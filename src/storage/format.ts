@@ -9,18 +9,19 @@
  * @module storage/format
  */
 import type { ScenarioData } from './contract'
+import { encodeLine, lineOf } from './line-format'
 
 /** Name written into every save, so other JSON is never mistaken for one. */
 export const SAVE_FORMAT = 'stb-track'
 
 /**
  * The Racing Line Simulator's save format, which this project was spun off from. Its version 1
- * saves hold the same track and background, so they open here; their line, input and car fields are dropped.
+ * saves hold the same track, racing line changes and background, so they open here; their input and car fields are dropped.
  */
 export const SIMULATOR_SAVE_FORMAT = 'rls-scenario'
 
 /** Current format version. Raise it, and add an upgrade step, whenever the saved shape changes. */
-export const SAVE_FORMAT_VERSION = 1
+export const SAVE_FORMAT_VERSION = 2
 
 /** A save as written: the envelope plus the scenario fields. */
 export interface SaveFile extends ScenarioData {
@@ -32,9 +33,12 @@ export interface SaveFile extends ScenarioData {
 
 /**
  * Upgrade steps by the version they upgrade from: step n turns a version n save
- * into version n + 1. Empty while version 1 is the only one.
+ * into version n + 1.
  */
-const UPGRADES: Readonly<Record<number, (old: Record<string, unknown>) => Record<string, unknown>>> = {}
+const UPGRADES: Readonly<Record<number, (old: Record<string, unknown>) => Record<string, unknown>>> = {
+  // Version 2 added the optional racing line fields (LINE-3); a version 1 save has the default line, so nothing changes.
+  1: (old) => old,
+}
 
 /** Element kinds a saved track may hold. */
 const KINDS = new Set(['straight', 'corner', 'chicane'])
@@ -49,7 +53,7 @@ export function encodeScenario(data: ScenarioData): SaveFile {
   // Only known fields are written, so nothing stray from the app state leaks in.
   const file: SaveFile = { format: SAVE_FORMAT, version: SAVE_FORMAT_VERSION, track: data.track }
   const background = data.background ? { background: data.background } : {}
-  return { ...file, ...background }
+  return { ...file, ...encodeLine(data), ...background }
 }
 
 /**
@@ -120,18 +124,18 @@ export function decodeScenario(raw: unknown): ScenarioData | null {
   const current = upgrade(raw as Record<string, unknown>, version)
   if (!current || !isTrack(current.track)) return null
   // Step 3: hand back only the scenario fields; optional ones only when present and well formed.
-  return { track: current.track, ...backgroundOf(current.background) }
+  return { track: current.track, ...lineOf(current), ...backgroundOf(current.background) }
 }
 
 /**
- * Reads a Racing Line Simulator version 1 save: its track and background, which share this
- * project's shapes. The racing line, inputs and car it may also hold are left behind.
+ * Reads a Racing Line Simulator version 1 save: its track, racing line changes and background, which share this
+ * project's shapes. The inputs and car it may also hold are left behind.
  *
  * @param raw - The parsed simulator save.
- * @returns The track and background, or null if the track is damaged.
+ * @returns The track, line changes and background, or null if the track is damaged.
  */
 function simulatorSaveOf(raw: Record<string, unknown>): ScenarioData | null {
   // Only the shared fields are checked and kept.
   if (!isTrack(raw.track)) return null
-  return { track: raw.track, ...backgroundOf(raw.background) }
+  return { track: raw.track, ...lineOf(raw), ...backgroundOf(raw.background) }
 }

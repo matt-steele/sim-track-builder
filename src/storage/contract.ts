@@ -8,6 +8,7 @@
  * @module storage/contract
  */
 import type { TrackSpec } from '@core/geometry'
+import type { AddedPoint, HandleEdit } from '@core/line'
 
 /**
  * A photo or plan shown behind the track, as saved (TRK-13). Only a reference to the
@@ -36,12 +37,16 @@ export interface SavedBackground {
 }
 
 /**
- * Everything a saved scenario holds: the track and the image behind it.
+ * Everything a saved scenario holds: the track, the racing line's changes and the image behind it.
  * Fields added later are optional, so older saves still load (TRK-9).
  */
 export interface ScenarioData {
   /** The track as the user built it, including its rotation and start pose. */
   readonly track: TrackSpec
+  /** Moves of the racing line's own entry, apex and exit points, by id; missing means none (LINE-3, format version 2). */
+  readonly lineEdits?: Readonly<Record<string, HandleEdit>>
+  /** Points the user added to the racing line; missing means none (LINE-3, format version 2). */
+  readonly addedPoints?: readonly AddedPoint[]
   /** The image behind the track; missing means none (TRK-13). */
   readonly background?: SavedBackground
 }

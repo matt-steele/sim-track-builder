@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { decodeScenario, encodeScenario, SAVE_FORMAT, SAVE_FORMAT_VERSION, SIMULATOR_SAVE_FORMAT } from '@storage'
 import { SAMPLE } from './storage.suite'
 import v1 from './__fixtures__/scenario-v1.json'
+import v2 from './__fixtures__/scenario-v2.json'
 import simulatorV1 from './__fixtures__/simulator-scenario-v1.json'
 
 describe('save format (TRK-9)', () => {
@@ -20,12 +21,38 @@ describe('save format (TRK-9)', () => {
     expect(data?.track.rotationRad).toBe(0.25)
   })
 
-  it('opens a Racing Line Simulator version 1 save for its track, leaving its line behind', () => {
+  it('opens a version 1 save with the default line', () => {
+    const data = decodeScenario(v1)
+    expect(data).not.toHaveProperty('lineEdits')
+    expect(data).not.toHaveProperty('addedPoints')
+  })
+
+  it('still opens a save written by version 2, with its racing line changes (LINE-3)', () => {
+    // Frozen too.
+    const data = decodeScenario(v2)
+    expect(data?.track).toEqual(decodeScenario(v1)?.track)
+    expect(data?.lineEdits).toEqual({ 'c0-apex-0': { alongM: 1.5, offsetM: -2 }, 'c0-exit': { alongM: 0, offsetM: 0, removed: true } })
+    expect(data?.addedPoints?.map((p) => p.id)).toEqual(['u1', 'u2'])
+  })
+
+  it('drops damaged line entries and keeps the rest', () => {
+    const data = decodeScenario({ ...v2, lineEdits: { a: { alongM: 'x', offsetM: 0 }, b: { alongM: 1, offsetM: 2 } }, addedPoints: [{ id: 'u1', trackS: 1, offsetM: 0, kind: 'corner' }, { id: 'u2', trackS: 2, offsetM: 0 }] })
+    expect(data?.lineEdits).toEqual({ b: { alongM: 1, offsetM: 2 } })
+    expect(data?.addedPoints).toEqual([{ id: 'u2', trackS: 2, offsetM: 0 }])
+    expect(decodeScenario({ ...v2, lineEdits: [], addedPoints: {} })).not.toHaveProperty('lineEdits')
+  })
+
+  it('writes line changes only when there are any', () => {
+    expect(encodeScenario({ ...SAMPLE, lineEdits: {}, addedPoints: [] })).not.toHaveProperty('lineEdits')
+    expect(encodeScenario({ ...SAMPLE, lineEdits: {}, addedPoints: [] })).not.toHaveProperty('addedPoints')
+  })
+
+  it('opens a Racing Line Simulator version 1 save for its track and line', () => {
     // Also frozen: a save from the simulator this project was spun off from.
     expect(simulatorV1.format).toBe(SIMULATOR_SAVE_FORMAT)
     const data = decodeScenario(simulatorV1)
     expect(data?.track).toEqual(decodeScenario(v1)?.track)
-    expect(data).not.toHaveProperty('lineEdits')
+    expect(data?.lineEdits).toEqual({ 'c0-apex-0': { alongM: 30, offsetM: -1 } })
     expect(decodeScenario({ ...simulatorV1, version: 2 })).toBeNull()
     expect(decodeScenario({ ...simulatorV1, track: { elements: [] } })).toBeNull()
   })

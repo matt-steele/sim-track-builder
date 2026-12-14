@@ -1,16 +1,18 @@
 /**
- * The top-down track view: track surface, direction and selection, with pan, pinch-zoom,
+ * The top-down track view: track surface, direction, selection and the racing line, with pan, pinch-zoom,
  * wheel-zoom, tap-to-select and fit-to-track (VIZ-1).
  *
  * @module render/TrackView
  */
 import { useMemo, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import type { TrackGeometry } from '@core/geometry'
+import type { RacingLine } from '@core/line'
 import { BackgroundLayer } from './BackgroundLayer'
 import type { BackgroundLayerData } from './background-math'
 import type { Projection } from './contract'
 import { DirectionLayer } from './DirectionLayer'
 import { elementAtPoint } from './hit-test'
+import { RacingLineLayer } from './RacingLineLayer'
 import { ScaleBar } from './ScaleBar'
 import { SelectionLayer } from './SelectionLayer'
 import { TrackSurfaceLayer } from './TrackSurfaceLayer'
@@ -23,6 +25,8 @@ import { svgTransform } from './view-transform'
 export interface TrackViewProps {
   /** The track to draw. */
   readonly geometry: TrackGeometry
+  /** The racing line to draw over the track, or nothing (LINE-1). */
+  readonly line?: RacingLine
   /** A photo or plan drawn under the track, for tracing (TRK-13). */
   readonly background?: BackgroundLayerData
   /** Index of the selected element, or -1. */
@@ -83,9 +87,10 @@ function useTapDetection(base: ReturnType<typeof usePanZoom>['handlers'], onTap:
  * @param props.onTap - Called with every tap's map position and the projection.
  * @param props.overlay - Extra controls drawn over the map.
  * @param props.background - A photo or plan drawn under the track.
+ * @param props.line - The racing line to draw, if any.
  * @returns The interactive SVG view with its fit button, scale bar and any overlay.
  */
-export function TrackView({ geometry, selectedIndex, units, onSelect, onTap, overlay, background }: TrackViewProps) {
+export function TrackView({ geometry, selectedIndex, units, onSelect, onTap, overlay, background, line }: TrackViewProps) {
   // Step 1: pan and zoom, fitted to the track until the user takes over.
   const svgRef = useRef<SVGSVGElement>(null)
   const { view, fit, pin, handlers, outerHandlers } = usePanZoom(svgRef, geometry.bounds)
@@ -105,6 +110,7 @@ export function TrackView({ geometry, selectedIndex, units, onSelect, onTap, ove
           <TrackSurfaceLayer data={geometry} pxPerMeter={px} />
           <DirectionLayer data={geometry} pxPerMeter={px} />
           <SelectionLayer data={{ geometry, selectedIndex }} pxPerMeter={px} />
+          {line && <RacingLineLayer data={line} pxPerMeter={px} />}
         </g>
       </svg>
       <button type="button" className="fit-button" onClick={fit} aria-label="Fit track to screen">

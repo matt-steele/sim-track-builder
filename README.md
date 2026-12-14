@@ -4,7 +4,7 @@ A web tool for building physically accurate track layouts top-down, from straigh
 
 The plan:
 
-1. **2D layout (today).** Build the track from elements with real dimensions: lengths, widths, radii, degrees of turn, chicanes, closed loops, rotation, and a background photo or plan to trace over.
+1. **2D layout (today).** Build the track from elements with real dimensions: lengths, widths, radii, degrees of turn, chicanes, closed loops, rotation, and a background photo or plan to trace over. In **Line** mode, place the racing line's entry, apex and exit points; Assetto Corsa's AI line (`ai/fast_lane.ai`) will be written from it. AC needs that line for AI opponents and its driving aids, not for solo driving.
 2. **3D surface.** Elevation, camber and banking, and surface attributes, on top of the 2D layout. The sampled geometry already carries slope, a cross-slope profile across the width, vertical curvature and grip per sample, all flat or neutral for now.
 3. **Export.** Write the track out in the format Assetto Corsa mods use.
 4. **Environment.** Generate the landscaping, sky and surroundings.
@@ -13,9 +13,9 @@ It is a static React + Vite + TypeScript app with no backend. It installs as a P
 
 ## Where it came from
 
-This codebase was spun off from [Racing Line Simulator](https://github.com/matt-steele/racing-line-simulator) at commit `5cffee8` (Dec 14, 2026). It keeps the simulator's track construction model, map view and track editor, and leaves out the racing line, speed solver, car model, inputs and replay. The two codebases are now independent copies; a fix in one does not reach the other.
+This codebase was spun off from [Racing Line Simulator](https://github.com/matt-steele/racing-line-simulator) at commit `5cffee8` (Dec 14, 2026). It keeps the simulator's track construction model, map view and track editor, and leaves out the speed solver, car model, inputs and replay. The racing line's point placement (the line generator and its Line mode editing) was ported over afterwards, on Dec 14, 2026, without the driving simulation. The two codebases are now independent copies; a fix in one does not reach the other.
 
-Track files from the simulator still open here: **Import file** reads a `.rlsim` file (or a simulator save) for its track and background image, and leaves its line, inputs and car behind.
+Track files from the simulator still open here: **Import file** reads a `.rlsim` file (or a simulator save) for its track, racing line points and background image, and leaves its inputs and car behind.
 
 ## Module map
 
@@ -25,6 +25,7 @@ The code is split by category (NFR-11). Each category has one entry point (`inde
 | --- | --- | --- | --- |
 | `src/core/units` | `@core/units` | SI unit types and angle helpers | (shared types) |
 | `src/core/contract` | `@core/contract` | The one contract every computed component implements | `CoreComponent<Input, Output>` |
+| `src/core/line` | `@core/line` | Track geometry and the user's moved or added points in; the racing line through them out, plus the AI line (points with distances to each track edge) that `fast_lane.ai` is written from (LINE) | `LineGenerator` |
 | `src/core/geometry` | `@core/geometry` | Track spec (or raw samples) in; sampled centreline with slope, cross-slope profile, vertical curvature and grip per sample, edges, corners, closed loops and rotation out (TRK) | `TrackGeometryBuilder` |
 | `src/render` | `@render` | SVG drawing layers for the track view, and the one projection every tap, drag and on-map button converts through (VIZ, VIZ-9) | `LayerProps<Data>`, `Projection` |
 | `src/ui` | `@ui` | Editor controls and panels | `ControlProps<Value>` |
@@ -37,7 +38,7 @@ Rules of the road:
 - Taps, drags, hit tests and on-map buttons convert between screen and track positions only through a `Projection` (VIZ-9), never through the 2D view transform, so a 3D camera can replace the top-down view. Every projection passes `describeProjectionContract`.
 - Saves go only through a `ScenarioStorage` (PREF-8), never straight to local storage, so cloud saves can be added later. Every storage passes `describeStorageContract`. Saves carry a format version (TRK-9): when the saved shape changes, raise `SAVE_FORMAT_VERSION`, add an upgrade step in `src/storage/format.ts`, and add a frozen fixture for the new version beside `src/storage/__fixtures__/scenario-v1.json`.
 - App files (`.stbtrack`, TRK-19) wrap the same versioned saves in an envelope with its own version (`APP_FILE_VERSION` in `src/storage/app-file.ts`); a frozen fixture sits beside the save fixture. Built-in presets are `.stbtrack` files in `presets/tracks/`, bundled at build time; see `presets/README.md`.
-- Every computed component passes the shared contract suite (`describeCoreContract`), and every geometry builder passes `describeGeometryContract`.
+- Every computed component passes the shared contract suite (`describeCoreContract`), every geometry builder passes `describeGeometryContract`, and every line generator passes `describeLineContract`.
 - Files stay under 250 lines and functions under 50 (NFR-11).
 - Every function, interface and type has a doc comment covering purpose, inputs, outputs and units, and every function body is commented step by step (NFR-13).
 

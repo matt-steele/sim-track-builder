@@ -1,7 +1,7 @@
 // The app file format (TRK-19): export and import round trips, damaged files, and the shipped presets (TRK-6).
 import { describe, expect, it } from 'vitest'
 import { arcIntegratorGeometry } from '@core/geometry'
-import { APP_FILE_FORMAT, APP_FILE_VERSION, appFileName, BUILT_IN_PRESETS, decodeAppFile, encodeAppFile, encodeScenario, parseAppFile, readPresets, SIMULATOR_APP_FILE_FORMAT, withoutAssets } from '@storage'
+import { APP_FILE_FORMAT, APP_FILE_VERSION, appFileName, BUILT_IN_PRESETS, decodeAppFile, encodeAppFile, encodeScenario, parseAppFile, readPresets, SAVE_FORMAT_VERSION, SIMULATOR_APP_FILE_FORMAT, withoutAssets } from '@storage'
 import { PRESET_FILES } from './presets'
 import { SAMPLE } from './storage.suite'
 import fixtureV1 from './__fixtures__/app-file-v1.stbtrack?raw'
@@ -22,8 +22,16 @@ describe('app file (TRK-19)', () => {
 
   it('writes a track file with only the track, and reads it as a track', () => {
     const file = encodeAppFile({ kind: 'track', name: 'T', track: SAMPLE.track }, WHEN)
-    expect(file.scenario).toEqual({ format: 'stb-track', version: 1, track: SAMPLE.track })
+    expect(file.scenario).toEqual({ format: 'stb-track', version: SAVE_FORMAT_VERSION, track: SAMPLE.track })
     expect(roundTrip(file)).toMatchObject({ kind: 'track', track: SAMPLE.track })
+  })
+
+  it('carries the racing line with a track (LINE-3)', () => {
+    const lineEdits = { 'c0-apex-0': { alongM: 1, offsetM: -2 } }
+    const addedPoints = [{ id: 'u1', trackS: 3, offsetM: 0.5, kind: 'apex' as const }]
+    const file = encodeAppFile({ kind: 'track', name: 'T', track: SAMPLE.track, lineEdits, addedPoints }, WHEN)
+    expect(roundTrip(file)).toMatchObject({ kind: 'track', lineEdits, addedPoints })
+    expect(roundTrip(encodeAppFile({ kind: 'track', name: 'T', track: SAMPLE.track, lineEdits: {}, addedPoints: [] }, WHEN))).not.toHaveProperty('lineEdits')
   })
 
   it('carries the background photo with a track', () => {
@@ -64,11 +72,11 @@ describe('app file (TRK-19)', () => {
     expect(contents).toMatchObject({ kind: 'track', name: 'Fixture hairpin', track: { rotationRad: 0.25 }, background: { assetId: 'a1' }, assets: { a1: { dataUrl: 'data:image/png;base64,iVBORw0KGgo=' } } })
   })
 
-  it('opens a Racing Line Simulator file for its track and images, leaving its line, inputs and car behind', () => {
+  it('opens a Racing Line Simulator file for its track, line and images, leaving its inputs and car behind', () => {
     // Frozen too: a file from the simulator this project was spun off from.
     const contents = parseAppFile(simulatorFixtureV1)
     expect(contents).toMatchObject({ kind: 'scenario', name: 'Fixture hairpin', assets: { a1: { dataUrl: 'data:image/png;base64,iVBORw0KGgo=' } } })
-    expect(contents?.kind === 'scenario' && contents.scenario).toEqual({ track: expect.objectContaining({ rotationRad: 0.25 }) })
+    expect(contents?.kind === 'scenario' && contents.scenario).toEqual({ track: expect.objectContaining({ rotationRad: 0.25 }), lineEdits: { 'c0-apex-0': { alongM: 2, offsetM: -1 } } })
     const raw = JSON.parse(simulatorFixtureV1) as Record<string, unknown>
     expect(raw.format).toBe(SIMULATOR_APP_FILE_FORMAT)
     expect(decodeAppFile({ ...raw, kind: 'car' })).toBeNull()

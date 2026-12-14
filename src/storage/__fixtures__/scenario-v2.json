@@ -1,0 +1,56 @@
+{
+  "format": "stb-track",
+  "version": 2,
+  "track": {
+    "elements": [
+      {
+        "id": "e1",
+        "kind": "straight",
+        "widthM": 8
+      },
+      {
+        "id": "e2",
+        "kind": "corner",
+        "widthM": 8,
+        "direction": "right",
+        "tightness": 0.5,
+        "turnDeg": 90,
+        "radiusChange": 0,
+        "widthChange": 0,
+        "apexType": "single"
+      },
+      {
+        "id": "e3",
+        "kind": "chicane",
+        "widthM": 8,
+        "direction": "left-right",
+        "restriction": 0.5
+      }
+    ],
+    "rotationRad": 0.25
+  },
+  "lineEdits": {
+    "c0-apex-0": {
+      "alongM": 1.5,
+      "offsetM": -2
+    },
+    "c0-exit": {
+      "alongM": 0,
+      "offsetM": 0,
+      "removed": true
+    }
+  },
+  "addedPoints": [
+    {
+      "id": "u1",
+      "trackS": 20,
+      "offsetM": 1.25,
+      "kind": "entry"
+    },
+    {
+      "id": "u2",
+      "trackS": 5,
+      "offsetM": 0
+    }
+  ]
+}

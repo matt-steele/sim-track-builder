@@ -10,6 +10,7 @@
 import { create } from 'zustand'
 import { exitWidthM, startBefore, startForRotation, TRACK_ORIGIN, type TrackElementKind, type TrackElementSpec, type TrackSpec } from '@core/geometry'
 import { createElement, switchKind, type KindMemory } from './element-factory'
+import { DEFAULT_LINE, lineActions, type LineActions, type LineFields } from './line-edits'
 import { EMPTY_HISTORY, record, redo, undo, type History } from './history'
 import { nextIdFor, type OpenSave } from './scenario-io'
 import type { SavedBackground, ScenarioData } from '@storage'
@@ -21,7 +22,7 @@ export type UnitSystem = 'metric' | 'imperial'
 export const MIN_ELEMENTS = 2
 
 /** The store's data. */
-export interface ScenarioState {
+export interface ScenarioState extends LineFields {
   /** The track being built. */
   readonly track: TrackSpec
   /** Id of the element open in the editor, or null. */
@@ -41,10 +42,10 @@ export interface ScenarioState {
 }
 
 /** The part of the state that undo and redo restore: everything the user edits. */
-export type UndoSnapshot = Pick<ScenarioState, 'track' | 'kindMemory' | 'nextId' | 'background' | 'openSave'>
+export type UndoSnapshot = Pick<ScenarioState, 'track' | 'kindMemory' | 'nextId' | 'lineEdits' | 'addedPoints' | 'background' | 'openSave'>
 
 /** The store's actions. */
-export interface ScenarioActions {
+export interface ScenarioActions extends LineActions {
   /** Appends a new element at the open end of the track and selects it. */
   addElement(kind: TrackElementKind): void
   /** Adds a new element in front of the first one, building backwards without moving the rest, and selects it (PREF-6). */
@@ -92,6 +93,7 @@ export const INITIAL_STATE: ScenarioState = {
   units: 'metric',
   nextId: 4,
   kindMemory: {},
+  ...DEFAULT_LINE,
   background: null,
   openSave: null,
   history: EMPTY_HISTORY,
@@ -101,18 +103,18 @@ export const INITIAL_STATE: ScenarioState = {
  * The undoable part of a state.
  *
  * @param state - Any scenario state.
- * @returns Its track, type memory, id counter, background and open save.
+ * @returns Its track, type memory, id counter, line edits, background and open save.
  */
-const snapshotOf = (state: ScenarioState): UndoSnapshot => ({ track: state.track, kindMemory: state.kindMemory, nextId: state.nextId, background: state.background, openSave: state.openSave })
+const snapshotOf = (state: ScenarioState): UndoSnapshot => ({ track: state.track, kindMemory: state.kindMemory, nextId: state.nextId, lineEdits: state.lineEdits, addedPoints: state.addedPoints, background: state.background, openSave: state.openSave })
 
 /**
  * The state fields a loaded scenario replaces (PREF-2).
  *
  * @param data - The scenario from storage.
  * @param openSave - The named save it came from, or null for the autosaved working copy with no name.
- * @returns The patch: the track and background, a fresh id counter and type memory, and no selection.
+ * @returns The patch: the track, line edits and background, a fresh id counter and type memory, and no selection.
  */
-const loaded = (data: ScenarioData, openSave: OpenSave | null): Partial<ScenarioState> => ({ track: data.track, background: data.background ?? null, nextId: nextIdFor(data.track), kindMemory: {}, selectedId: null, openSave })
+const loaded = (data: ScenarioData, openSave: OpenSave | null): Partial<ScenarioState> => ({ track: data.track, lineEdits: data.lineEdits ?? {}, addedPoints: data.addedPoints ?? [], background: data.background ?? null, nextId: nextIdFor(data.track), kindMemory: {}, selectedId: null, openSave })
 
 /**
  * Applies an edit and records the state before it as an undo step (NFR-5).
@@ -254,8 +256,10 @@ function kindChanged(state: ScenarioState, id: string, kind: TrackElementKind): 
 }
 
 /** The scenario store hook. */
-export const useScenarioStore = create<ScenarioState & ScenarioActions>()((set) => ({
+export const useScenarioStore = create<ScenarioState & ScenarioActions>()((set, get) => ({
   ...INITIAL_STATE,
+  // The line's actions live in line-edits; each commits through this store's undo history.
+  ...lineActions(get, (patch, key) => set((state) => commit(state, patch, key))),
   addElement: (kind) => set((state) => appendTo(state, kind)),
   prependElement: (kind) => set((state) => prependTo(state, kind)),
   insertElement: (kind, index) => set((state) => insertAt(state, kind, index)),

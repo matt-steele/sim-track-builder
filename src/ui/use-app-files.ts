@@ -33,7 +33,7 @@ export function exportInput(kind: AppFileKind): AppFileInput {
   // Named after the open save.
   const state = useScenarioStore.getState()
   const name = state.openSave?.name ?? 'Track'
-  if (kind === 'track') return { kind, name, track: state.track, ...(state.background ? { background: state.background } : {}) }
+  if (kind === 'track') return { kind, name, track: state.track, lineEdits: state.lineEdits, addedPoints: state.addedPoints, ...(state.background ? { background: state.background } : {}) }
   return { kind, name, scenario: scenarioOf(state) }
 }
 
@@ -61,7 +61,7 @@ export function download(text: string, fileName: string): void {
  */
 export async function openContents(contents: AppFileContents): Promise<string> {
   // Step 1: store the photo, if the file brings one, under the id it gets here.
-  const { background: given, ...rest } = contents.kind === 'track' ? { track: contents.track, background: contents.background } : contents.scenario
+  const { background: given, ...rest } = contents.kind === 'track' ? { track: contents.track, lineEdits: contents.lineEdits, addedPoints: contents.addedPoints, background: contents.background } : contents.scenario
   const background = await importBackground(given, contents.assets)
   // Step 2: open it in place of the current track; undo brings the old one back.
   const label = contents.name ? `“${contents.name}”` : 'the file'
