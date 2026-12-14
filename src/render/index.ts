@@ -6,6 +6,7 @@
 export type { Layer, LayerProps, Projection } from './contract'
 export { BackgroundLayer } from './BackgroundLayer'
 export { backgroundTransform, type BackgroundLayerData, type BackgroundPlacement } from './background-math'
+export { RacingLineLayer } from './RacingLineLayer'
 export { TrackView, type TrackViewProps } from './TrackView'
 export { isMultiPointer } from './use-pan-zoom'
 export { formatLength, fromDisplayLength, lengthUnit, toDisplayLength, type DisplayUnits } from './units'

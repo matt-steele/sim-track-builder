@@ -4,6 +4,7 @@
  * @module state/scenario-io
  */
 import type { TrackSpec } from '@core/geometry'
+import type { AddedPoint, HandleEdit } from '@core/line'
 import type { SavedBackground, ScenarioData } from '@storage'
 
 /** The named save the scenario came from or was last saved as, so Save can update it. */
@@ -20,6 +21,10 @@ export interface ScenarioFields {
   readonly track: TrackSpec
   /** The image behind the track, or null (TRK-13). */
   readonly background: SavedBackground | null
+  /** Moves of the racing line's own points, by id (LINE-3). */
+  readonly lineEdits: Readonly<Record<string, HandleEdit>>
+  /** Points the user added to the racing line (LINE-3). */
+  readonly addedPoints: readonly AddedPoint[]
 }
 
 /**
@@ -29,8 +34,10 @@ export interface ScenarioFields {
  * @returns The scenario to save.
  */
 export function scenarioOf(state: ScenarioFields): ScenarioData {
-  // The track and the background image's place.
-  return { track: state.track, ...(state.background ? { background: state.background } : {}) }
+  // The track, the line's changes when there are any, and the background image's place.
+  const edits = Object.keys(state.lineEdits).length > 0 ? { lineEdits: state.lineEdits } : {}
+  const added = state.addedPoints.length > 0 ? { addedPoints: state.addedPoints } : {}
+  return { track: state.track, ...edits, ...added, ...(state.background ? { background: state.background } : {}) }
 }
 
 /**

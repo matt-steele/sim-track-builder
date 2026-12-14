@@ -1200,3 +1200,256 @@ button:disabled {
   color: var(--text);
   font: inherit;
 }
+
+/* Racing line authoring (LINE-1 to LINE-5): the line, its placement points, the point card and the Entry / Apex / Exit chooser. */
+.line-glow,
+.line-main {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.line-glow {
+  stroke: var(--accent);
+  stroke-opacity: 0.25;
+}
+
+.line-main {
+  stroke: var(--accent);
+}
+
+/* Placement points (LINE-3): a 44 px touch target around a small dot. */
+.line-handle {
+  position: absolute;
+  z-index: 2;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: none;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  cursor: grab;
+}
+
+.line-handle:active {
+  cursor: grabbing;
+}
+
+.line-handle span {
+  position: absolute;
+  inset: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+  border: 2.5px solid var(--accent);
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: 0 0 0 4px rgb(15 23 42 / 0.35);
+  transition: transform 0.1s;
+}
+
+.line-handle-apex span {
+  width: 18px;
+  height: 18px;
+  margin: -9px;
+  border-color: #1f1300;
+  background: var(--apex);
+}
+
+.line-handle-edited span {
+  box-shadow: 0 0 0 4px rgb(34 211 238 / 0.35);
+}
+
+.line-handle:active span,
+.line-handle:focus-visible span {
+  transform: scale(1.35);
+}
+
+/* Added points (LINE-3) are smaller cyan dots, so they read apart from entry, apex and exit. */
+.line-handle-point span {
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+  border-color: var(--panel);
+  background: #22d3ee;
+}
+
+/* Points the user added keep their kind's look, a size smaller, so they read apart from the corner's own. */
+.line-handle-added.line-handle-entry span,
+.line-handle-added.line-handle-exit span {
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+}
+
+.line-handle-added.line-handle-apex span {
+  width: 15px;
+  height: 15px;
+  margin: -7.5px;
+}
+
+/* The selected point gets a white ring, so it is clear which point the sliders move. */
+.line-handle-selected span {
+  box-shadow: 0 0 0 4px #fff;
+  transform: scale(1.25);
+}
+
+/* Selected point's card (LINE-3): along the bottom of the map, above undo and redo. */
+.point-editor {
+  position: absolute;
+  z-index: 4;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: calc(0.9rem + var(--tap) + 0.5rem);
+  max-width: 420px;
+  padding: 0.2rem 0.5rem 0 0.9rem;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: rgb(22 33 58);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.45);
+}
+
+.point-editor .control {
+  margin-bottom: 0.35rem;
+}
+
+.point-editor .control-label {
+  margin-bottom: 0;
+}
+
+.point-editor-head {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.point-editor-head {
+  /* The header is the handle the card is dragged by (LINE-3). */
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.point-editor-head:active {
+  cursor: grabbing;
+}
+
+.point-editor-grip {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-right: 0.2rem;
+}
+
+.point-editor-title {
+  flex: 1;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.point-editor-remove,
+.point-editor-close {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.point-editor-remove {
+  color: #f87171;
+  font-size: 0.85rem;
+}
+
+.point-editor-close {
+  font-size: 1.4rem;
+}
+
+/* The Entry / Apex / Exit chooser a tap on the track opens in Line mode (LINE-3). */
+.tap-chooser {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: rgb(15 23 42 / 0.92);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.4);
+  transform: translate(-50%, calc(-100% - 14px));
+  white-space: nowrap;
+}
+
+.tap-chooser-below {
+  transform: translate(-50%, 14px);
+}
+
+.tap-chooser-option {
+  min-height: calc(var(--tap) - 8px);
+  padding: 0 0.9rem;
+  border: none;
+  border-radius: 999px;
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tap-chooser-entry,
+.tap-chooser-exit {
+  background: var(--accent);
+  color: #111;
+}
+
+.tap-chooser-apex {
+  background: var(--apex);
+  color: #1f1300;
+}
+
+.tap-chooser-option:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.tap-chooser-close {
+  min-width: calc(var(--tap) - 8px);
+  min-height: calc(var(--tap) - 8px);
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+/* The racing line's numbers in the Line panel. */
+.line-stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+}
+
+.line-stats dt {
+  color: var(--muted);
+}
+
+.line-stats dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The Track / Line switch sits at the end of the header, before the menu, even when the title is hidden. */
+.mode-switch {
+  margin-left: auto;
+}
+
+/* The Line panel's help reads as a paragraph, not a centred empty-state hint. */
+.line-hint {
+  text-align: left;
+}

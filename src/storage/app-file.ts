@@ -9,7 +9,7 @@
  * Share links (TRK-7) and cloud saves (v2) carry the same object, without
  * its `assets`, which they keep by reference instead.
  *
- * Racing Line Simulator `.rlsim` files open too: their track and background are kept,
+ * Racing Line Simulator `.rlsim` files open too: their track, racing line changes and background are kept,
  * and a car-only file is refused.
  *
  * @module storage/app-file
@@ -79,15 +79,18 @@ interface ContentsBase {
   readonly assets: Readonly<Record<string, AppFileAsset>>
 }
 
+/** The racing line's changes a track file carries with its track (LINE-3); missing fields mean the default line. */
+type TrackLine = Pick<ScenarioData, 'lineEdits' | 'addedPoints'>
+
 /** What an app file holds once read and upgraded to the current shapes. */
 export type AppFileContents =
   | (ContentsBase & { readonly kind: 'scenario'; readonly scenario: ScenarioData })
-  | (ContentsBase & { readonly kind: 'track'; readonly track: TrackSpec; readonly background?: SavedBackground })
+  | (ContentsBase & TrackLine & { readonly kind: 'track'; readonly track: TrackSpec; readonly background?: SavedBackground })
 
 /** What to write into a file: the contents, without the bookkeeping the encoder adds. */
 export type AppFileInput =
   | { readonly kind: 'scenario'; readonly name: string; readonly description?: string; readonly scenario: ScenarioData; readonly assets?: Readonly<Record<string, AppFileAsset>> }
-  | { readonly kind: 'track'; readonly name: string; readonly description?: string; readonly track: TrackSpec; readonly background?: SavedBackground; readonly assets?: Readonly<Record<string, AppFileAsset>> }
+  | (TrackLine & { readonly kind: 'track'; readonly name: string; readonly description?: string; readonly track: TrackSpec; readonly background?: SavedBackground; readonly assets?: Readonly<Record<string, AppFileAsset>> })
 
 /**
  * Upgrade steps by the envelope version they upgrade from: step n turns a version n
@@ -106,8 +109,8 @@ const UPGRADES: Readonly<Record<number, (old: Record<string, unknown>) => Record
 export function encodeAppFile(input: AppFileInput, createdAt: Date = new Date()): AppFile {
   // Step 1: the envelope.
   const head = { format: APP_FILE_FORMAT, version: APP_FILE_VERSION, kind: input.kind, name: cleanName(input.name), ...(input.description ? { description: input.description } : {}), createdAt: createdAt.toISOString() } as const
-  // Step 2: the body through the existing save formats; a track file is a scenario with only its track and the photo it was traced over.
-  const scenario = input.kind === 'scenario' ? encodeScenario(input.scenario) : encodeScenario({ track: input.track, ...(input.background ? { background: input.background } : {}) })
+  // Step 2: the body through the existing save formats; a track file is a scenario with only its track, its racing line and the photo it was traced over.
+  const scenario = input.kind === 'scenario' ? encodeScenario(input.scenario) : encodeScenario({ track: input.track, lineEdits: input.lineEdits, addedPoints: input.addedPoints, ...(input.background ? { background: input.background } : {}) })
   const assets = input.assets && Object.keys(input.assets).length > 0 ? { assets: input.assets } : {}
   return { ...head, scenario, ...assets }
 }
@@ -163,11 +166,12 @@ function upgrade(raw: Record<string, unknown>, version: number): Record<string, 
  * @returns The contents, or null if the body is missing or damaged.
  */
 function bodyOf(file: Record<string, unknown>, base: ContentsBase): AppFileContents | null {
-  // A scenario or track file holds a scenario save; a track file keeps only its track and background.
+  // A scenario or track file holds a scenario save; a track file keeps only its track, racing line and background.
   const scenario = decodeScenario(file.scenario)
   if (!scenario) return null
   if (file.kind === 'scenario') return { ...base, kind: 'scenario', scenario }
-  return { ...base, kind: 'track', track: scenario.track, ...(scenario.background ? { background: scenario.background } : {}) }
+  const { lineEdits, addedPoints } = scenario
+  return { ...base, kind: 'track', track: scenario.track, ...(lineEdits ? { lineEdits } : {}), ...(addedPoints ? { addedPoints } : {}), ...(scenario.background ? { background: scenario.background } : {}) }
 }
 
 /**
@@ -218,7 +222,7 @@ function baseOf(file: Record<string, unknown>): ContentsBase {
 
 /**
  * Reads a Racing Line Simulator version 1 app file. Its scenario save opens through the
- * save decoder, which keeps only the track and background; a car file holds no track and is refused.
+ * save decoder, which keeps the track, racing line changes and background; a car file holds no track and is refused.
  *
  * @param file - The parsed simulator file.
  * @returns The contents, or null for a car file or a damaged one.
