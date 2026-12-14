@@ -1,0 +1,2047 @@
+/* Racing Line Simulator: dark, night-race look with big touch targets (NFR-2, NFR-4). */
+
+:root {
+  --bg: #0a0f1c;
+  --panel: #0f172a;
+  --panel-raised: #16213a;
+  --line-soft: #23304d;
+  --text: #e8eef9;
+  --muted: #8a9ab5;
+  --accent: #22d3ee;
+  --accent-strong: #06b6d4;
+  --apex: #fbbf24;
+  --danger: #fb7185;
+  --asphalt: #2b303b;
+  --kerb-red: #e11d48;
+  --grass-1: #0c2418;
+  --grass-2: #081a11;
+  --radius: 14px;
+  --tap: 44px;
+
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-tap-highlight-color: transparent;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* ---------- Layout ---------- */
+
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100dvh;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.9rem;
+  background: linear-gradient(90deg, #0f172a, #111c34);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.app-header h1 {
+  flex: 1;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.app-header .control {
+  margin: 0;
+}
+
+.app-header .control-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.app-main {
+  display: grid;
+  /* Phone portrait: the editor pane takes at most 40% of the screen (PREF-5). */
+  grid-template-rows: minmax(0, 1fr) minmax(0, 40dvh);
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Editor mode off: the track fills everything below the header, on every layout. */
+/* The replay bar takes its own row below the map (SCORE-1). */
+.app-main.app-main-full {
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.panel {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--panel);
+  border-top: 1px solid var(--line-soft);
+}
+
+/* ---------- Mode bar (PREF-5): editing is an amber session with one way out ---------- */
+
+.app-header-editing {
+  background: linear-gradient(90deg, #2a2208, #231d0a);
+  border-bottom-color: #6b5410;
+}
+
+.mode-label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--apex);
+  white-space: nowrap;
+}
+
+.app-header .mode-label {
+  flex: none;
+}
+
+.mode-hint {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.85rem;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mode-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: var(--tap);
+  padding: 0 1rem;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: transparent;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mode-done {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #04222a;
+}
+
+.mode-done:hover {
+  background: var(--accent-strong);
+}
+
+.mode-edit:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* The map wears an amber edge while editing, so the mode shows even with the header out of view. */
+.app-main-editing {
+  position: relative;
+}
+
+.app-main-editing::after {
+  content: '';
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  border: 3px solid rgb(251 191 36 / 0.45);
+  border-top: none;
+  pointer-events: none;
+}
+
+@media (max-width: 599px) {
+  .mode-hint,
+  .mode-long {
+    display: none;
+  }
+
+  /* Without the hint, the label takes the free space so the buttons stay right. */
+  .app-header .mode-label {
+    flex: 1;
+  }
+
+  .mode-button {
+    padding: 0 0.85rem;
+  }
+
+  /* No room for the name beside Edit track on a phone; the logo stays and screen readers still hear it. */
+  .app-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .app-header:not(.app-header-editing) .mode-edit {
+    margin-left: auto;
+  }
+}
+
+/* ---------- Header menu (PREF-5) ---------- */
+
+.app-menu {
+  position: relative;
+}
+
+.app-menu-button {
+  width: var(--tap);
+  height: var(--tap);
+  border: 1px solid var(--line-soft);
+  border-radius: 50%;
+  background: var(--bg);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.app-menu-list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 230px;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--panel-raised);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.45);
+}
+
+.app-menu-list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 0.7rem;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.app-menu-list button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.app-menu-list small {
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+/* Presets (TRK-6): each one shows its name with its description underneath. */
+.app-menu-list .preset-item button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  max-width: 300px;
+  padding: 0.4rem 0.7rem 0.4rem 1.4rem;
+}
+
+.app-menu-list .preset-item small {
+  color: var(--muted);
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--line-soft);
+  transition: background 0.15s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+.switch-on {
+  background: var(--accent);
+}
+
+.switch-on::after {
+  transform: translateX(18px);
+}
+
+.pane-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.75rem 0.9rem 2rem;
+}
+
+/* Tablet and desktop: track on the left, panel on the right. */
+@media (min-width: 900px) {
+  .app-main {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr) 400px;
+  }
+
+  .panel {
+    border-top: none;
+    border-left: 1px solid var(--line-soft);
+  }
+}
+
+/* Phone landscape: side by side with a narrower panel. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-header {
+    padding: 0.25rem 0.75rem;
+  }
+
+  .app-main {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 42vw);
+  }
+
+  .panel {
+    border-top: none;
+    border-left: 1px solid var(--line-soft);
+  }
+}
+
+/* ---------- Track view ---------- */
+
+.track-view {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.05) 1px, transparent 0) 0 0 / 22px 22px,
+    radial-gradient(ellipse at 50% 40%, var(--grass-1), var(--grass-2));
+}
+
+.track-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.track-svg:active {
+  cursor: grabbing;
+}
+
+.asphalt {
+  fill: var(--asphalt);
+}
+
+.edge-line {
+  fill: none;
+  stroke: #f8fafc;
+  stroke-opacity: 0.85;
+  stroke-linejoin: round;
+}
+
+.kerb-base,
+.kerb-stripe {
+  fill: none;
+}
+
+.kerb-base {
+  stroke: #f1f5f9;
+}
+
+.kerb-stripe {
+  stroke: var(--kerb-red);
+}
+
+.start-line {
+  stroke: #f8fafc;
+}
+
+.finish-line-base {
+  stroke: #f8fafc;
+}
+
+.finish-line {
+  stroke: #0b0f19;
+}
+
+.selected-element {
+  fill: var(--accent);
+  fill-opacity: 0.14;
+  stroke: var(--accent);
+  stroke-opacity: 0.6;
+  stroke-width: 0.12;
+}
+
+.join-tick {
+  stroke: #f8fafc;
+  stroke-opacity: 0.25;
+  stroke-dasharray: 0.5 0.5;
+}
+
+.line-glow,
+.line-main {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.line-glow {
+  stroke: var(--accent);
+  stroke-opacity: 0.25;
+}
+
+.line-main {
+  stroke: var(--accent);
+}
+
+/* Under a speed-coloured line the glow is neutral, so it doesn't tint the speed colours (VIZ-5). */
+.line-glow-neutral {
+  stroke: #f8fafc;
+  stroke-opacity: 0.12;
+}
+
+.handle {
+  fill: var(--panel);
+  stroke: var(--accent);
+}
+
+.handle-apex {
+  fill: var(--apex);
+  stroke: #1f1300;
+}
+
+/* Draggable line handles (LINE-3): a 44 px touch target around a small dot. */
+.line-handle {
+  position: absolute;
+  z-index: 2;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: none;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  cursor: grab;
+}
+
+.line-handle:active {
+  cursor: grabbing;
+}
+
+.line-handle span {
+  position: absolute;
+  inset: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+  border: 2.5px solid var(--accent);
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: 0 0 0 4px rgb(15 23 42 / 0.35);
+  transition: transform 0.1s;
+}
+
+.line-handle-apex span {
+  width: 18px;
+  height: 18px;
+  margin: -9px;
+  border-color: #1f1300;
+  background: var(--apex);
+}
+
+.line-handle-edited span {
+  box-shadow: 0 0 0 4px rgb(34 211 238 / 0.35);
+}
+
+.line-handle:active span,
+.line-handle:focus-visible span {
+  transform: scale(1.35);
+}
+
+/* Added points (LINE-3) are smaller cyan dots, so they read apart from entry, apex and exit. */
+.line-handle-point span {
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+  border-color: var(--panel);
+  background: #22d3ee;
+}
+
+/* Points the user added keep their kind's look, a size smaller, so they read apart from the corner's own. */
+.line-handle-added.line-handle-entry span,
+.line-handle-added.line-handle-exit span {
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+}
+
+.line-handle-added.line-handle-apex span {
+  width: 15px;
+  height: 15px;
+  margin: -7.5px;
+}
+
+/* The selected point gets a white ring, so it is clear which point the sliders move. */
+.line-handle-selected span {
+  box-shadow: 0 0 0 4px #fff;
+  transform: scale(1.25);
+}
+
+/* Selected point's card (LINE-3): along the bottom of the map, above undo and redo. */
+.point-editor {
+  position: absolute;
+  z-index: 4;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: calc(0.9rem + var(--tap) + 0.5rem);
+  max-width: 420px;
+  padding: 0.2rem 0.5rem 0 0.9rem;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: rgb(22 33 58);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.45);
+}
+
+.point-editor .control {
+  margin-bottom: 0.35rem;
+}
+
+.point-editor .control-label {
+  margin-bottom: 0;
+}
+
+.point-editor-head {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.point-editor-head {
+  /* The header is the handle the card is dragged by (LINE-3, INP-1). */
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.point-editor-head:active {
+  cursor: grabbing;
+}
+
+.point-editor-grip {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-right: 0.2rem;
+}
+
+.point-editor-title {
+  flex: 1;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.point-editor-remove,
+.point-editor-close {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.point-editor-remove {
+  color: #f87171;
+  font-size: 0.85rem;
+}
+
+.point-editor-close {
+  font-size: 1.4rem;
+}
+
+.fit-button {
+  position: absolute;
+  z-index: 3;
+  /* Bottom-left, above the scale bar, so the right side is free for the gear and the + (PREF-6). */
+  left: 0.75rem;
+  bottom: 2.9rem;
+  width: var(--tap);
+  height: var(--tap);
+  border: 1px solid var(--line-soft);
+  border-radius: 50%;
+  background: rgb(15 23 42 / 0.85);
+  font-size: 1.3rem;
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+
+/* ---------- Map controls (TRK-2) ---------- */
+
+.map-button {
+  width: var(--tap);
+  height: var(--tap);
+  border: 1px solid var(--line-soft);
+  border-radius: 50%;
+  background: rgb(15 23 42 / 0.85);
+  font-size: 1.35rem;
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+
+.map-button[aria-expanded='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* The background image button (TRK-13), top right of the map in track editor mode, with its lock under it. */
+.track-settings {
+  position: absolute;
+  z-index: 5;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  max-width: calc(100% - 1.5rem);
+  max-height: calc(100% - 1.5rem);
+}
+
+.track-settings-card {
+  width: min(340px, calc(100vw - 1.5rem));
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.75rem 0.9rem 0.25rem;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: rgb(22 33 58 / 0.96);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.45);
+  outline: none;
+}
+
+/* On-map editing (PREF-6): each anchor is the button's centre. */
+.map-add,
+.map-delete {
+  position: absolute;
+  z-index: 4;
+  transform: translate(-50%, -50%);
+}
+
+.map-add-button {
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--accent);
+  color: var(--accent);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* A seam's + is smaller and quieter than the end ones, so a long track stays uncluttered (TRK-1). Its tap target stays 44 px. */
+.map-add-seam .map-add-button {
+  position: relative;
+  background: transparent;
+  border: none;
+  font-size: 1.1rem;
+}
+
+.map-add-seam .map-add-button::before {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  z-index: -1;
+  border: 1.5px dashed var(--accent);
+  border-radius: 50%;
+  background: rgb(15 23 42 / 0.85);
+}
+
+.map-add-menu {
+  position: absolute;
+  display: flex;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: var(--panel-raised);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.45);
+}
+
+.map-add-menu-down {
+  top: calc(100% + 6px);
+}
+
+.map-add-menu-up {
+  bottom: calc(100% + 6px);
+}
+
+.map-add-menu-centre {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.map-add-menu-left {
+  left: -6px;
+}
+
+.map-add-menu-right {
+  right: -6px;
+}
+
+.map-add-menu button {
+  min-height: var(--tap);
+  padding: 0 0.9rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.map-delete {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
+  cursor: pointer;
+}
+
+/* A bigger invisible hit area keeps the badge a 44 px touch target (NFR-2). */
+.map-delete::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.scale-bar {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.9rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.scale-bar-line {
+  height: 6px;
+  margin-bottom: 3px;
+  border: 2px solid var(--muted);
+  border-top: none;
+}
+
+/* The box around the whole track and its rotate handle, in track editor mode (TRK-18). */
+.track-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.track-frame polygon {
+  fill: none;
+  stroke: var(--accent);
+  stroke-opacity: 0.45;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+}
+
+.track-rotate {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  transform: translate(-50%, -50%);
+  touch-action: none;
+}
+
+.track-rotate-readout {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: var(--panel-raised);
+  color: var(--text, inherit);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+/* Undo and redo, bottom-right of the map (LINE-5, NFR-5). */
+.undo-controls {
+  position: absolute;
+  z-index: 3;
+  right: 0.75rem;
+  bottom: 0.9rem;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.map-round-button {
+  width: var(--tap);
+  height: var(--tap);
+  border: 1px solid var(--line-soft);
+  border-radius: 50%;
+  background: rgb(15 23 42 / 0.85);
+  color: inherit;
+  font-size: 1.3rem;
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+
+.map-round-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ---------- Panel ---------- */
+
+.panel-section {
+  margin-bottom: 1rem;
+}
+
+.element-icon {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  flex: none;
+}
+
+.icon-button,
+.text-button {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 0.9rem;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: var(--panel-raised);
+  cursor: pointer;
+}
+
+.icon-button-danger {
+  color: var(--danger);
+}
+
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.editor {
+  padding: 0.9rem;
+  border: 1px solid var(--line-soft);
+  border-radius: calc(var(--radius) + 4px);
+  background: linear-gradient(180deg, var(--panel-raised), var(--panel));
+}
+
+.editor-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.8rem;
+  font-size: 1.05rem;
+}
+
+.editor-index {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.hint {
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- Controls ---------- */
+
+.control {
+  margin-bottom: 0.9rem;
+}
+
+.control-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.control-label-row {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* The readout and any words after it, such as a preset's name. */
+.control-readout {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.control-detail {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.control-value {
+  color: var(--text);
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.segmented {
+  display: flex;
+  padding: 3px;
+  gap: 3px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line-soft);
+}
+
+.segment {
+  flex: 1;
+  min-height: calc(var(--tap) - 6px);
+  padding: 0 0.6rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.segment-on {
+  background: var(--accent);
+  color: #04202a;
+  font-weight: 700;
+}
+
+.spectrum {
+  padding-bottom: 0.6rem;
+}
+
+.spectrum-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -0.35rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.slider {
+  width: 100%;
+  height: var(--tap);
+  margin: 0;
+  accent-color: var(--accent);
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line-soft);
+}
+
+.slider::-webkit-slider-thumb {
+  width: 28px;
+  height: 28px;
+  margin-top: -11px;
+  border: 3px solid var(--panel);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.4);
+  appearance: none;
+}
+
+.slider::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line-soft);
+}
+
+.slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--panel);
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* Marks under a slider, centred under the thumb, which travels half its width in from each end. */
+.slider-ticks {
+  position: relative;
+  height: 1.3rem;
+  margin: -0.55rem 14px 0.35rem;
+}
+
+.slider-tick {
+  position: absolute;
+  top: 0;
+  padding-top: 7px;
+  transform: translateX(-50%);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.slider-tick::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 5px;
+  margin-left: -1px;
+  background: #41506f;
+}
+
+.slider-tick-on {
+  color: var(--accent);
+}
+
+.slider-tick-on::before {
+  background: var(--accent);
+}
+
+.chip-group {
+  margin: -0.3rem 0 0.9rem;
+}
+
+.chip-section {
+  margin-bottom: 0.4rem;
+}
+
+.chip-heading {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: var(--tap);
+  padding: 0 0.8rem;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.chip small {
+  color: var(--muted);
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.length-field .text-button {
+  margin-top: -0.4rem;
+  font-size: 0.85rem;
+}
+
+.build {
+  margin-top: 1.5rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+/* ---------- Outcomes strip (SCORE-1, VIZ-5) ---------- */
+
+/* The info HUD: top-left of the map, leaving the top-right for the gear. The strip, the car line, then the time delta. */
+.hud {
+  position: absolute;
+  z-index: 4;
+  top: 0.75rem;
+  left: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  max-width: calc(100% - 1.5rem - var(--tap) - 0.5rem);
+  pointer-events: none;
+}
+
+.hud > * {
+  pointer-events: auto;
+}
+
+/* One tap collapses the strip to the time. */
+.outcomes {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 100%;
+  min-height: var(--tap);
+  padding: 0.3rem 0.85rem;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: rgb(15 23 42 / 0.85);
+  backdrop-filter: blur(6px);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.outcomes-time {
+  display: flex;
+  align-items: baseline;
+  gap: 0.15rem;
+}
+
+.outcomes-value {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.outcomes-unit {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* The car line under the strip (SCORE-1): read-only, small, and as wide as the strip, wrapping inside it
+   (zero width plus full min-width keeps it from widening the HUD). */
+.car-summary {
+  box-sizing: border-box;
+  width: 0;
+  min-width: 100%;
+  margin: 0;
+  padding: 0.2rem 0.7rem;
+  border-radius: var(--radius);
+  background: rgb(15 23 42 / 0.75);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* What the adjustment in progress does to the lap time, under the car line; fades in and out (SCORE-1, INP-4). */
+.time-delta {
+  display: flex;
+  align-items: baseline;
+  gap: 0.15rem;
+  padding: 0.2rem 0.8rem;
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+  animation: time-delta-in 150ms ease-out;
+  transition: opacity 400ms ease-in;
+}
+
+.time-delta-fading {
+  opacity: 0;
+}
+
+@keyframes time-delta-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .time-delta {
+    animation: none;
+    transition: none;
+  }
+}
+
+.time-delta-even {
+  border: 1px solid rgb(148 163 184 / 0.6);
+  background: rgb(15 23 42 / 0.9);
+  color: #cbd5e1;
+}
+
+.time-delta-added {
+  border: 1px solid rgb(248 113 113 / 0.6);
+  background: rgb(69 10 10 / 0.9);
+  color: #f87171;
+}
+
+.time-delta-saved {
+  border: 1px solid rgb(74 222 128 / 0.6);
+  background: rgb(5 46 22 / 0.9);
+  color: #4ade80;
+}
+
+.time-delta-value {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.time-delta-unit {
+  font-size: 0.85rem;
+}
+
+.outcomes-speeds {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--line-soft);
+}
+
+.outcomes-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.outcomes-bar {
+  width: clamp(48px, 18vw, 110px);
+  height: 6px;
+  border-radius: 3px;
+}
+
+.outcomes-avg {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.outcomes-avg strong {
+  color: var(--text);
+}
+
+.line-speed {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Track saves (PREF-2) in the editor pane, under the selected element. */
+.saves-inline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+.saves-inline .editor-title {
+  margin: 0;
+}
+
+/* Export and import buttons under a saves section (TRK-19): outlined, so Save stays the main action. */
+.file-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.file-buttons-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.file-button {
+  flex: 1 1 auto;
+  min-height: var(--tap);
+  padding: 0 0.8rem;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Vehicle editor sheet (CAR-1): a bottom sheet on a phone, a card at the top right on wider screens. */
+.saves-panel {
+  position: fixed;
+  z-index: 30;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 70vh;
+  padding: 0.75rem 0.9rem calc(0.75rem + env(safe-area-inset-bottom));
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--panel-raised);
+  box-shadow: 0 -12px 30px rgb(0 0 0 / 0.45);
+}
+
+@media (min-width: 700px) {
+  .saves-panel {
+    top: 4.25rem;
+    right: 0.75rem;
+    bottom: auto;
+    left: auto;
+    width: 360px;
+    border-radius: var(--radius);
+  }
+}
+
+.saves-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.saves-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.saves-form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.saves-form input,
+.save-rename {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 0.7rem;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+}
+
+.saves-save {
+  min-width: 5.5rem;
+  min-height: var(--tap);
+  border: none;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #111;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.saves-status,
+.saves-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.saves-list {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.save-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+.save-load {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0.35rem 0.25rem;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.save-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.save-load small {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.save-row-open .save-name::before {
+  content: '● ';
+  color: var(--accent);
+}
+
+.save-icon {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.save-delete-confirm {
+  padding: 0 0.6rem;
+  background: var(--danger);
+  color: #111;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* ---------- Driving tools (PREF-5, INP-1 to INP-4) ---------- */
+
+/* Line / Inputs pill: bottom-left, above the fit button, clear of undo and the scale bar. */
+.tool-pill {
+  position: absolute;
+  z-index: 3;
+  left: 0.75rem;
+  bottom: calc(2.9rem + var(--tap) + 0.5rem);
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: rgb(15 23 42 / 0.85);
+  backdrop-filter: blur(6px);
+}
+
+.tool-pill-option {
+  min-width: 4.2rem;
+  min-height: calc(var(--tap) - 8px);
+  padding: 0 0.8rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.tool-pill-on {
+  background: var(--accent);
+  color: #0b1220;
+  font-weight: 600;
+}
+
+/* Input ribbons (INP-1, INP-2): red brake and green throttle bands beside the line; they never take taps. */
+.input-ribbons {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ribbon {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.75;
+}
+
+.ribbon-brake {
+  stroke: #ef4444;
+}
+
+.ribbon-throttle {
+  stroke: #22c55e;
+}
+
+/* Input markers: a 44 px target around a circle showing its 0-100 value. */
+.input-marker {
+  position: absolute;
+  z-index: 2;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: none;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  cursor: pointer;
+}
+
+.input-marker span {
+  position: absolute;
+  inset: 50%;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -12px;
+  border: 2px solid #0b1220;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 3px rgb(15 23 42 / 0.35);
+  transition: transform 0.1s;
+}
+
+.input-marker-brake span {
+  background: #dc2626;
+}
+
+.input-marker-throttle span {
+  background: #16a34a;
+}
+
+.input-marker-selected {
+  z-index: 3;
+}
+
+.input-marker-selected span {
+  box-shadow: 0 0 0 3px #fff;
+  transform: scale(1.25);
+}
+
+/* Direction-of-travel chevrons (VIZ-1): faint, so they read without competing with the line. */
+.direction-arrow {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.5);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The ghost line (INP-4): dashed white over the planned line, where the driver's inputs take the car. */
+.ghost-line {
+  fill: none;
+  stroke: #f8fafc;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.9;
+}
+
+/* The Brake / Throttle chooser a tap on the line opens with the Inputs tool (INP-1, INP-2). */
+.add-input {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: rgb(15 23 42 / 0.92);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.4);
+  transform: translate(-50%, calc(-100% - 14px));
+  white-space: nowrap;
+}
+
+.add-input-below {
+  transform: translate(-50%, 14px);
+}
+
+.add-input-option {
+  min-height: calc(var(--tap) - 8px);
+  padding: 0 0.9rem;
+  border: none;
+  border-radius: 999px;
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add-input-brake {
+  background: #dc2626;
+}
+
+.add-input-throttle {
+  background: #16a34a;
+}
+
+.add-input-entry,
+.add-input-exit {
+  background: var(--accent);
+  color: #111;
+}
+
+.add-input-apex {
+  background: var(--apex);
+  color: #1f1300;
+}
+
+.add-input-option:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.add-input-close {
+  min-width: calc(var(--tap) - 8px);
+  min-height: calc(var(--tap) - 8px);
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+/* Settings (PREF-1): the same sheet as the Vehicle editor. */
+.settings-note {
+  margin-top: -0.4rem;
+  color: var(--muted);
+}
+
+.settings-panel .build {
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line-soft);
+  font-family: ui-monospace, monospace;
+  color: var(--muted);
+}
+
+/* Car panel (CAR-1, CAR-2): shares the saves panel's sheet; the footer pairs the note with Reset. */
+.car-panel {
+  overflow-y: auto;
+}
+
+.car-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.car-foot small {
+  color: var(--muted);
+}
+
+.reset-inputs {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+.reset-inputs small {
+  color: var(--muted);
+}
+
+.reset-inputs .saves-save {
+  flex: none;
+}
+
+.car-panel .control {
+  margin-bottom: 0.25rem;
+}
+
+.car-panel .control-label {
+  margin-bottom: 0;
+}
+
+/* Engine and Drive side by side when both show (CAR-3). */
+.car-driveline {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.car-driveline > .control {
+  flex: 1;
+}
+
+/* The vehicle icon on the line (SCORE-1): a white outline to scale, turned to its heading, never in the way of a tap. */
+.vehicle-icon {
+  position: absolute;
+  z-index: 3;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.25px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.vehicle-icon * {
+  vector-effect: non-scaling-stroke;
+}
+
+/* Replay bar (SCORE-1): big readouts, then the player controls and the scrub bar. */
+.replay {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line-soft);
+  background: var(--panel);
+}
+
+.replay-readouts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.replay-readouts dt {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.replay-readouts dd {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.replay-readouts small {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.replay-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.replay-button {
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
+  border: 1px solid var(--line-soft);
+  border-radius: 50%;
+  background: var(--panel-raised);
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.replay-play {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: #04111a;
+}
+
+.replay-scrub {
+  flex: 1;
+  min-width: 0;
+  height: var(--tap);
+  accent-color: var(--accent);
+}
+
+/* Phone landscape: the replay is a narrow column beside the map, so the map keeps its height. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-main.app-main-full {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 13rem;
+  }
+
+  .replay {
+    align-content: center;
+    gap: 0.6rem;
+    padding: 0.5rem calc(0.75rem + env(safe-area-inset-right)) 0.5rem 0.75rem;
+    border-top: none;
+    border-left: 1px solid var(--line-soft);
+  }
+
+  .replay-readouts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.3rem;
+  }
+
+  .replay-readouts dd {
+    font-size: 1.2rem;
+  }
+
+  .replay-controls {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .replay-scrub {
+    flex-basis: 100%;
+  }
+}
+
+/* Close or open the loop, beside the start line (TRK-12). */
+.map-loop {
+  position: absolute;
+  z-index: 4;
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  border: 2px dashed var(--accent);
+  border-radius: 999px;
+  background: rgb(15 23 42 / 0.9);
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+
+.map-loop[aria-pressed='true'] {
+  border-style: solid;
+}
+
+.map-loop-broken {
+  border-color: #fbbf24;
+  color: #fbbf24;
+}
+
+/* ---------- Background image (TRK-13) ---------- */
+
+.background-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.background-frame polygon {
+  fill: none;
+  stroke: #fbbf24;
+  stroke-opacity: 0.7;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+}
+
+.background-handle {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  color: #fbbf24;
+  border-color: rgb(251 191 36 / 0.6);
+  transform: translate(-50%, -50%);
+  touch-action: none;
+}
+
+.background-readout {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: var(--panel-raised);
+  color: var(--text, inherit);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.background-lock {
+  font-size: 1.1rem;
+}
+
+.background-lock[aria-pressed='false'] {
+  border-color: rgb(251 191 36 / 0.6);
+}
+
+.background-settings {
+  margin-top: 0.75rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+.background-settings h3 {
+  margin: 0 0 0.4rem;
+}
+
+.background-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.background-button {
+  flex: 1;
+  min-height: 2.5rem;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: var(--panel-raised);
+  color: inherit;
+  cursor: pointer;
+}
+
+.background-remove {
+  flex: 0 0 auto;
+  padding: 0 1rem;
+  color: #f87171;
+}
+
+.background-status {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* A readout that can be tapped to type an exact value, such as a corner's degrees (Matt, Dec 14). */
+.typed-value {
+  padding: 0.1rem 0.45rem;
+  border: 1px dashed var(--line-soft);
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  cursor: text;
+}
+
+.typed-value-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.typed-value-input {
+  width: 4.5rem;
+  padding: 0.1rem 0.35rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--panel-raised);
+  color: var(--text);
+  font: inherit;
+  text-align: right;
+}
+
+/* Shown instead of a blank page when the app fails while drawing (Matt, Dec 14). */
+.crash-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 32rem;
+  margin: 3rem auto;
+  padding: 1.25rem;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.crash-screen h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.crash-error {
+  overflow-x: auto;
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: var(--panel-raised);
+  color: var(--danger);
+  white-space: pre-wrap;
+}
+
+.crash-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.crash-screen button {
+  min-height: var(--tap);
+  padding: 0 1rem;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--panel-raised);
+  color: var(--text);
+  font: inherit;
+}

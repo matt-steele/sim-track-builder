@@ -1,0 +1,88 @@
+# Runs on every pull request and every push to main.
+# Each job maps to a requirement so a red check says what broke.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, type check, unit and property tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # NFR-11, NFR-12, NFR-13: file and function size, import boundaries, doc comments.
+      - run: npm run lint
+      - run: npm run typecheck
+      # NFR-10: unit, property and component tests, with the 90% geometry coverage gate.
+      - run: npm run test:coverage
+
+  build:
+    name: Build and bundle size
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # NFR-9: initial download under 500 KB gzipped.
+      - run: npm run size
+      # NFR-7: the build must ship a web manifest and a service worker for offline use.
+      - name: PWA files present
+        run: test -f dist/manifest.webmanifest && test -f dist/sw.js
+
+  e2e:
+    name: End-to-end (phone, tablet, desktop)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # NFR-2, NFR-3: real flows on four viewports, with touch on phone and tablet.
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
+
+  api-docs:
+    name: API docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/api-docs/package-lock.json
+      # TypeDoc reads the app's types (React, Vite), so the app's packages must be installed too.
+      - run: npm ci
+      # NFR-13: build HTML API docs from the doc comments; download them from the run's Artifacts.
+      - run: npm run docs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: api-docs
+          path: api-docs
+          retention-days: 14

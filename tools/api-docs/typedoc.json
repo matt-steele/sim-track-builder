@@ -1,0 +1,12 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "Sim Track Builder API",
+  "tsconfig": "../../tsconfig.app.json",
+  "entryPointStrategy": "expand",
+  "entryPoints": ["../../src"],
+  "exclude": ["**/*.test.ts", "**/*.test.tsx", "**/*.suite.ts", "**/src/test/**", "**/main.tsx"],
+  "out": "../../api-docs",
+  "readme": "none",
+  "excludePrivate": true,
+  "treatWarningsAsErrors": false
+}

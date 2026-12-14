@@ -1,0 +1,132 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc", "unicorn", "jsdoc", "import", "vitest"],
+  "jsPlugins": [{ "name": "jsdoc-js", "specifier": "eslint-plugin-jsdoc" }],
+  "categories": {
+    "correctness": "error"
+  },
+  "ignorePatterns": ["dist", "api-docs", "coverage", "playwright-report", "test-results", "node_modules"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+
+    // NFR-11: Small, single-purpose modules and functions.
+    "max-lines": ["error", { "max": 250, "skipBlankLines": true, "skipComments": true }],
+    "max-lines-per-function": ["error", { "max": 50, "skipBlankLines": true, "skipComments": true }],
+    "max-params": ["error", { "max": 4 }],
+    "max-depth": ["error", { "max": 3 }],
+    "complexity": ["error", { "max": 12 }],
+    "import/no-cycle": "error",
+
+    // NFR-12: talk to other categories only through their entry point, never their internal files.
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          { "group": ["../*", "../**"], "message": "Import other folders through their alias (@core/<category>, @render, @ui, @state, @storage), not a relative path." },
+          { "group": ["@core/*/*", "!@core/*/*.suite"], "message": "Import a category through its entry point, for example @core/geometry, not its internal files (NFR-12). Contract suites (*.suite) are the exception." }
+        ]
+      }
+    ],
+
+    // NFR-13: Every function has a doc comment with a description, parameters and return value.
+    "jsdoc-js/require-jsdoc": [
+      "error",
+      {
+        "publicOnly": false,
+        "require": {
+          "FunctionDeclaration": true,
+          "FunctionExpression": true,
+          "ArrowFunctionExpression": false,
+          "MethodDefinition": true,
+          "ClassDeclaration": true
+        },
+        // Named arrow functions at module level are documented like any function. Small inline
+        // lambdas inside a function are covered by that function's step-by-step comments.
+        "contexts": [
+          "Program > VariableDeclaration > VariableDeclarator > ArrowFunctionExpression",
+          "ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > ArrowFunctionExpression",
+          "TSInterfaceDeclaration",
+          "TSTypeAliasDeclaration",
+          "TSInterfaceBody > TSMethodSignature",
+          "TSInterfaceBody > TSPropertySignature"
+        ],
+        "checkConstructors": false
+      }
+    ],
+    "jsdoc-js/require-description": ["error", { "contexts": ["any"] }],
+    "jsdoc/require-param": "error",
+    "jsdoc/require-param-description": "error",
+    "jsdoc/require-returns-description": "error",
+    "jsdoc/check-tag-names": ["error", { "definedTags": ["remarks", "category", "requirement"] }]
+  },
+  "overrides": [
+    {
+      // NFR-10: the physics core is pure TypeScript with no UI imports.
+      "files": ["src/core/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "name": "react", "message": "The physics core must not import UI code (NFR-10)." },
+              { "name": "react-dom", "message": "The physics core must not import UI code (NFR-10)." },
+              { "name": "@render", "message": "The physics core must not import rendering code (NFR-10)." },
+              { "name": "@ui", "message": "The physics core must not import UI code (NFR-10)." },
+              { "name": "@state", "message": "The physics core must not import app state (NFR-10)." },
+              { "name": "@storage", "message": "The physics core must not import storage (NFR-10)." }
+            ],
+            "patterns": [
+              { "group": ["../*", "../**"], "message": "Import other folders through their alias, not a relative path." },
+              { "group": ["@core/*/*", "!@core/*/*.suite"], "message": "Import a category through its entry point (NFR-12). Contract suites (*.suite) are the exception." },
+              { "group": ["react/*", "react-dom/*", "@testing-library/*"], "message": "The physics core must not import UI code (NFR-10)." }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // why: Tests are allowed long describe blocks and inline callbacks without doc comments.
+      "files": ["**/*.test.ts", "**/*.test.tsx", "**/*.suite.ts", "**/*.perf.ts", "**/*.spec.ts", "e2e/**", "src/test/**"],
+      "rules": {
+        "max-lines-per-function": "off",
+        "jsdoc-js/require-jsdoc": "off",
+        "jsdoc-js/require-description": "off",
+        "jsdoc/require-param": "off",
+        "jsdoc/require-returns-description": "off"
+      }
+    },
+    {
+      // why: tests and contract suites build tracks from element specs to set up their cases; they keep the plain src/core rules.
+      "files": ["src/core/**/*.test.ts", "src/core/**/*.suite.ts", "src/core/**/*.perf.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "name": "react", "message": "The physics core must not import UI code (NFR-10)." },
+              { "name": "react-dom", "message": "The physics core must not import UI code (NFR-10)." },
+              { "name": "@render", "message": "The physics core must not import rendering code (NFR-10)." },
+              { "name": "@ui", "message": "The physics core must not import UI code (NFR-10)." },
+              { "name": "@state", "message": "The physics core must not import app state (NFR-10)." },
+              { "name": "@storage", "message": "The physics core must not import storage (NFR-10)." }
+            ],
+            "patterns": [
+              { "group": ["../*", "../**"], "message": "Import other folders through their alias, not a relative path." },
+              { "group": ["@core/*/*", "!@core/*/*.suite"], "message": "Import a category through its entry point (NFR-12). Contract suites (*.suite) are the exception." },
+              { "group": ["react/*", "react-dom/*", "@testing-library/*"], "message": "The physics core must not import UI code (NFR-10)." }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // why: Config files and scripts are tooling, not app code.
+      "files": ["*.config.ts", "scripts/**"],
+      "rules": {
+        "jsdoc-js/require-jsdoc": "off",
+        "jsdoc-js/require-description": "off"
+      }
+    }
+  ]
+}

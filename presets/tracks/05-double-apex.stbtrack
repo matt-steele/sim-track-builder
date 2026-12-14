@@ -1,0 +1,39 @@
+{
+  "format": "stb-file",
+  "version": 1,
+  "kind": "track",
+  "name": "Double-apex corner",
+  "description": "A long 160\u00b0 corner with two apexes.",
+  "createdAt": "2026-12-14T00:00:00.000Z",
+  "scenario": {
+    "format": "stb-track",
+    "version": 1,
+    "track": {
+      "elements": [
+        {
+          "id": "e1",
+          "kind": "straight",
+          "widthM": 8,
+          "lengthM": 60
+        },
+        {
+          "id": "e2",
+          "kind": "corner",
+          "widthM": 8,
+          "direction": "right",
+          "tightness": 0.5,
+          "turnDeg": 160,
+          "radiusChange": 0,
+          "widthChange": 0,
+          "apexType": "multi"
+        },
+        {
+          "id": "e3",
+          "kind": "straight",
+          "widthM": 8,
+          "lengthM": 80
+        }
+      ]
+    }
+  }
+}

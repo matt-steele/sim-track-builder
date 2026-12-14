@@ -1,0 +1,56 @@
+{
+  "format": "stb-file",
+  "version": 1,
+  "kind": "track",
+  "name": "Fixture hairpin",
+  "description": "Frozen v1 app file. Never edit: newer versions must still read it (TRK-9).",
+  "createdAt": "2026-12-14T00:00:00.000Z",
+  "scenario": {
+    "format": "stb-track",
+    "version": 1,
+    "track": {
+      "elements": [
+        {
+          "id": "e1",
+          "kind": "straight",
+          "widthM": 8,
+          "lengthM": 40
+        },
+        {
+          "id": "e2",
+          "kind": "corner",
+          "widthM": 8,
+          "direction": "right",
+          "tightness": 1,
+          "turnDeg": 180,
+          "radiusChange": 0,
+          "widthChange": 0,
+          "apexType": "single"
+        },
+        {
+          "id": "e3",
+          "kind": "straight",
+          "widthM": 8,
+          "lengthM": 60
+        }
+      ],
+      "rotationRad": 0.25
+    },
+    "background": {
+      "assetId": "a1",
+      "centreX": 1,
+      "centreY": 2,
+      "rotationRad": 0.1,
+      "widthM": 120,
+      "aspect": 0.75,
+      "opacity": 0.5,
+      "locked": false,
+      "hidden": false
+    }
+  },
+  "assets": {
+    "a1": {
+      "dataUrl": "data:image/png;base64,iVBORw0KGgo="
+    }
+  }
+}

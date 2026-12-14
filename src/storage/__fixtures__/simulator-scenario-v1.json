@@ -1,0 +1,13 @@
+{
+  "format": "rls-scenario",
+  "version": 1,
+  "track": {
+    "elements": [
+      { "id": "e1", "kind": "straight", "widthM": 8 },
+      { "id": "e2", "kind": "corner", "widthM": 8, "direction": "right", "tightness": 0.5, "turnDeg": 90, "radiusChange": 0, "widthChange": 0, "apexType": "single" },
+      { "id": "e3", "kind": "chicane", "widthM": 8, "direction": "left-right", "restriction": 0.5 }
+    ],
+    "rotationRad": 0.25
+  },
+  "lineEdits": { "c0-apex-0": { "alongM": 30, "offsetM": -1 } }
+}
