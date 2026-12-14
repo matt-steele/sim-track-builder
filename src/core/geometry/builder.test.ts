@@ -62,7 +62,7 @@ describe('corner attributes visibly change the geometry (TRK-4)', () => {
     expect(Math.abs(inCorner[inCorner.length - 1]!.curvature)).toBeGreaterThan(Math.abs(inCorner[1]!.curvature) * 2)
   })
 
-  it('a double-apex corner has two apexes; a single-apex corner has one (LINE-4)', () => {
+  it('a double-apex corner has two apexes; a single-apex corner has one (TRK-4)', () => {
     expect(withCorner({ apexType: 'multi' }).corners[0]!.apexS).toHaveLength(2)
     expect(withCorner({}).corners[0]!.apexS).toHaveLength(1)
   })
@@ -73,7 +73,7 @@ describe('corner attributes visibly change the geometry (TRK-4)', () => {
     expect(c.apexS[0]).toBeCloseTo((c.startS + c.endS) / 2, 6)
   })
 
-  it('a 0° corner is not a corner for the racing line', () => {
+  it('a 0° corner is not counted as a corner', () => {
     expect(withCorner({ turnDeg: 0 }).corners).toHaveLength(0)
   })
 })

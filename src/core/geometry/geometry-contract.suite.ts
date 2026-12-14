@@ -6,7 +6,7 @@
  */
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { describePhysicsContract } from '@core/contract/physics-contract.suite'
+import { describeCoreContract } from '@core/contract/core-contract.suite'
 import { chicane, corner, mirrorTrack, straight, trackArb } from '@test/track-arbitraries'
 import type { TrackGeometry, TrackGeometryBuilder } from './contract'
 import { lengthRangeM } from './limits'
@@ -30,7 +30,7 @@ function netTurn(g: TrackGeometry): number {
 export function describeGeometryContract(builder: TrackGeometryBuilder): void {
   const build = (spec: TrackSpec) => builder.compute(spec)
 
-  describePhysicsContract(builder, () => [
+  describeCoreContract(builder, () => [
     { elements: [straight('a'), corner('b')] },
     { elements: [corner('a', { apexType: 'multi' }), chicane('b'), straight('c')] },
   ])

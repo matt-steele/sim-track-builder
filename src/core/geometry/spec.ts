@@ -12,7 +12,7 @@ import type { Pose } from './contract'
 /** Which way a corner turns. */
 export type TurnDirection = 'left' | 'right'
 
-/** Single-apex or double-apex corner (TRK-4, LINE-4). */
+/** Single-apex or double-apex corner (TRK-4). */
 export type ApexType = 'single' | 'multi'
 
 /** Order of the two corners in a chicane (TRK-5). */

@@ -53,7 +53,7 @@ export function screenDirection(projection: Projection, at: Vec2, direction: Vec
 }
 
 /**
- * Track position under a screen point: distance along and offset across the track (LINE-3).
+ * Track position under a screen point: distance along and offset across the track (VIZ-9).
  *
  * @param projection - The projection.
  * @param geometry - The track.

@@ -62,24 +62,24 @@
   },
   "overrides": [
     {
-      // NFR-10: the physics core is pure TypeScript with no UI imports.
+      // NFR-10: the track core is pure TypeScript with no UI imports.
       "files": ["src/core/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
           {
             "paths": [
-              { "name": "react", "message": "The physics core must not import UI code (NFR-10)." },
-              { "name": "react-dom", "message": "The physics core must not import UI code (NFR-10)." },
-              { "name": "@render", "message": "The physics core must not import rendering code (NFR-10)." },
-              { "name": "@ui", "message": "The physics core must not import UI code (NFR-10)." },
-              { "name": "@state", "message": "The physics core must not import app state (NFR-10)." },
-              { "name": "@storage", "message": "The physics core must not import storage (NFR-10)." }
+              { "name": "react", "message": "The track core must not import UI code (NFR-10)." },
+              { "name": "react-dom", "message": "The track core must not import UI code (NFR-10)." },
+              { "name": "@render", "message": "The track core must not import rendering code (NFR-10)." },
+              { "name": "@ui", "message": "The track core must not import UI code (NFR-10)." },
+              { "name": "@state", "message": "The track core must not import app state (NFR-10)." },
+              { "name": "@storage", "message": "The track core must not import storage (NFR-10)." }
             ],
             "patterns": [
               { "group": ["../*", "../**"], "message": "Import other folders through their alias, not a relative path." },
               { "group": ["@core/*/*", "!@core/*/*.suite"], "message": "Import a category through its entry point (NFR-12). Contract suites (*.suite) are the exception." },
-              { "group": ["react/*", "react-dom/*", "@testing-library/*"], "message": "The physics core must not import UI code (NFR-10)." }
+              { "group": ["react/*", "react-dom/*", "@testing-library/*"], "message": "The track core must not import UI code (NFR-10)." }
             ]
           }
         ]
@@ -104,17 +104,17 @@
           "error",
           {
             "paths": [
-              { "name": "react", "message": "The physics core must not import UI code (NFR-10)." },
-              { "name": "react-dom", "message": "The physics core must not import UI code (NFR-10)." },
-              { "name": "@render", "message": "The physics core must not import rendering code (NFR-10)." },
-              { "name": "@ui", "message": "The physics core must not import UI code (NFR-10)." },
-              { "name": "@state", "message": "The physics core must not import app state (NFR-10)." },
-              { "name": "@storage", "message": "The physics core must not import storage (NFR-10)." }
+              { "name": "react", "message": "The track core must not import UI code (NFR-10)." },
+              { "name": "react-dom", "message": "The track core must not import UI code (NFR-10)." },
+              { "name": "@render", "message": "The track core must not import rendering code (NFR-10)." },
+              { "name": "@ui", "message": "The track core must not import UI code (NFR-10)." },
+              { "name": "@state", "message": "The track core must not import app state (NFR-10)." },
+              { "name": "@storage", "message": "The track core must not import storage (NFR-10)." }
             ],
             "patterns": [
               { "group": ["../*", "../**"], "message": "Import other folders through their alias, not a relative path." },
               { "group": ["@core/*/*", "!@core/*/*.suite"], "message": "Import a category through its entry point (NFR-12). Contract suites (*.suite) are the exception." },
-              { "group": ["react/*", "react-dom/*", "@testing-library/*"], "message": "The physics core must not import UI code (NFR-10)." }
+              { "group": ["react/*", "react-dom/*", "@testing-library/*"], "message": "The track core must not import UI code (NFR-10)." }
             ]
           }
         ]

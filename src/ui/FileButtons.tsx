@@ -1,6 +1,6 @@
 /**
  * Export and import buttons for app files (TRK-19), under a saves section.
- * Track saves offer the whole scenario or the track alone; car saves offer the car.
+ * Track saves offer the whole scenario or the track alone.
  *
  * @module ui/FileButtons
  */

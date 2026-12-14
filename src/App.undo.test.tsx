@@ -1,4 +1,4 @@
-// Undo and redo buttons on the map and the keyboard shortcuts (LINE-5, NFR-5).
+// Undo and redo buttons on the map and the keyboard shortcuts (NFR-5).
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { INITIAL_STATE, INITIAL_UI, useScenarioStore, useUiStore } from '@state'

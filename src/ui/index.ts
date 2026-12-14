@@ -6,7 +6,6 @@
 export type { Control, ControlProps } from './contract'
 export { AppMenu } from './AppMenu'
 export { BackgroundControl } from './BackgroundControl'
-export { ChipGroup } from './ChipGroup'
 export { CrashBoundary, type CrashBoundaryProps } from './CrashScreen'
 export { EditorPanel } from './EditorPanel'
 export { ElementEditor } from './ElementEditor'

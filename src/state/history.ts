@@ -1,5 +1,5 @@
 /**
- * Undo and redo history for the scenario (LINE-5, NFR-5).
+ * Undo and redo history for the scenario (NFR-5).
  *
  * The history holds whole snapshots of the undoable data. Snapshots are plain,
  * immutable objects that share unchanged parts, so keeping a hundred costs little.
@@ -9,7 +9,7 @@
  * @module state/history
  */
 
-/** Most undo steps kept. LINE-5 asks for at least 50. */
+/** Most undo steps kept. NFR-5 asks for at least 50. */
 export const HISTORY_LIMIT = 100
 
 /** Changes with the same key closer together than this merge into one undo step, in milliseconds. */

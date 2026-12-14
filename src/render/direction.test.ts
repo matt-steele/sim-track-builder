@@ -1,4 +1,4 @@
-// Direction-of-travel arrows: spaced along the track, pointing the way the car drives (VIZ-1).
+// Direction-of-travel arrows: spaced along the track, pointing the way of travel (VIZ-1).
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { arcIntegratorGeometry, trackAt } from '@core/geometry'

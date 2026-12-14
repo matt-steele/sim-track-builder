@@ -1,9 +1,9 @@
-// Undo history: steps, merging of one gesture, the step limit and redo (LINE-5, NFR-5).
+// Undo history: steps, merging of one gesture, the step limit and redo (NFR-5).
 import { describe, expect, it } from 'vitest'
 import { EMPTY_HISTORY, HISTORY_LIMIT, MERGE_WINDOW_MS, record, redo, undo, type History } from './history'
 
 describe('undo history', () => {
-  it('keeps at least 50 steps and at most the limit (LINE-5)', () => {
+  it('keeps at least 50 steps and at most the limit (NFR-5)', () => {
     let h: History<number> = EMPTY_HISTORY
     for (let i = 0; i < HISTORY_LIMIT + 20; i++) h = record(h, i, null, i * 10_000)
     expect(HISTORY_LIMIT).toBeGreaterThanOrEqual(50)

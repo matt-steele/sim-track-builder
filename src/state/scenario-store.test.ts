@@ -138,7 +138,7 @@ describe('inserting at a seam (TRK-1)', () => {
   })
 })
 
-describe('undo and redo (LINE-5, NFR-5)', () => {
+describe('undo and redo (NFR-5)', () => {
   it('undoes and redoes adding, editing and removing elements', () => {
     state().addElement('chicane')
     state().removeElement('e1')

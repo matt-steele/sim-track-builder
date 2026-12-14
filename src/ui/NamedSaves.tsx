@@ -1,6 +1,6 @@
 /**
  * A saves section (PREF-2): a name field with Save or Update, a status line, and the
- * list of saves to open, rename or delete. Used for track saves and car saves.
+ * list of saves to open, rename or delete. Used for track saves.
  *
  * @module ui/NamedSaves
  */
@@ -11,7 +11,7 @@ import type { Saves } from './use-saves'
 
 /** Props for {@link NamedSaves}. */
 export interface NamedSavesProps {
-  /** What is saved, in lower case: "track" or "car". */
+  /** What is saved, in lower case, such as "track". */
   readonly noun: string
   /** The list and its actions. */
   readonly saves: Saves
@@ -48,7 +48,7 @@ export function NamedSaves({ noun, saves, openId, initialName = '', updates }: N
         <input aria-label="Save name" placeholder={`Name this ${noun}`} value={name} maxLength={MAX_NAME_LENGTH} onChange={(e) => setName(e.target.value)} />
         <button type="submit" className="saves-save">{updates(name) ? 'Update' : 'Save'}</button>
       </form>
-      <p className="saves-status" role="status">{saves.status || (noun === 'track' ? 'Your work also saves itself as you go.' : 'Saved cars open on any track.')}</p>
+      <p className="saves-status" role="status">{saves.status || 'Your work also saves itself as you go.'}</p>
       {saves.list?.length === 0 && <p className="saves-empty">No saves yet. Name this {noun} and tap Save.</p>}
       <ul className="saves-list">
         {saves.list?.map((s) => (

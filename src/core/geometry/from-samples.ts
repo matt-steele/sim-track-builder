@@ -2,12 +2,12 @@
  * Track geometry from raw centreline samples alone, with no element list (NFR-14).
  *
  * This is how an imported track or a telemetry trace will enter the app in v2.
- * Corners are found from the curvature itself, so the line, solver and scoring
+ * Corners are found from the curvature itself, so everything downstream
  * work on any sampled track, not only one built from elements.
  *
  * @module core/geometry/from-samples
  */
-import type { PhysicsComponent } from '@core/contract'
+import type { CoreComponent } from '@core/contract'
 import { degToRad, type Meters } from '@core/units'
 import type { CornerFeature, TrackGeometry, TrackSample } from './contract'
 import { computeBounds } from './edges'
@@ -88,7 +88,7 @@ function fromSamples(raw: RawTrack): TrackGeometry {
 }
 
 /** Geometry from raw samples, for imported tracks (NFR-14). */
-export const sampledGeometry: PhysicsComponent<RawTrack, TrackGeometry> = {
+export const sampledGeometry: CoreComponent<RawTrack, TrackGeometry> = {
   id: 'geometry/from-samples',
   description: 'Takes evenly spaced centreline samples as given and finds corners from runs of curvature in one direction.',
   compute: fromSamples,

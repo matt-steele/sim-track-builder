@@ -85,11 +85,6 @@ button {
 }
 
 /* Editor mode off: the track fills everything below the header, on every layout. */
-/* The replay bar takes its own row below the map (SCORE-1). */
-.app-main.app-main-full {
-  grid-template-rows: minmax(0, 1fr) auto;
-  grid-template-columns: minmax(0, 1fr);
-}
 
 .panel {
   position: relative;
@@ -109,58 +104,6 @@ button {
   border-bottom-color: #6b5410;
 }
 
-.mode-label {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  color: var(--apex);
-  white-space: nowrap;
-}
-
-.app-header .mode-label {
-  flex: none;
-}
-
-.mode-hint {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  font-size: 0.85rem;
-  color: var(--muted);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.mode-button {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: var(--tap);
-  padding: 0 1rem;
-  border: 1px solid var(--line-soft);
-  border-radius: 999px;
-  background: transparent;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.mode-done {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #04222a;
-}
-
-.mode-done:hover {
-  background: var(--accent-strong);
-}
-
-.mode-edit:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
 /* The map wears an amber edge while editing, so the mode shows even with the header out of view. */
 .app-main-editing {
   position: relative;
@@ -177,19 +120,6 @@ button {
 }
 
 @media (max-width: 599px) {
-  .mode-hint,
-  .mode-long {
-    display: none;
-  }
-
-  /* Without the hint, the label takes the free space so the buttons stay right. */
-  .app-header .mode-label {
-    flex: 1;
-  }
-
-  .mode-button {
-    padding: 0 0.85rem;
-  }
 
   /* No room for the name beside Edit track on a phone; the logo stays and screen readers still hear it. */
   .app-title {
@@ -198,10 +128,6 @@ button {
     height: 1px;
     overflow: hidden;
     clip: rect(0 0 0 0);
-  }
-
-  .app-header:not(.app-header-editing) .mode-edit {
-    margin-left: auto;
   }
 }
 
@@ -273,36 +199,6 @@ button {
 
 .app-menu-list .preset-item small {
   color: var(--muted);
-}
-
-.switch {
-  position: relative;
-  flex: none;
-  width: 40px;
-  height: 22px;
-  border-radius: 999px;
-  background: var(--line-soft);
-  transition: background 0.15s;
-}
-
-.switch::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #fff;
-  transition: transform 0.15s;
-}
-
-.switch-on {
-  background: var(--accent);
-}
-
-.switch-on::after {
-  transform: translateX(18px);
 }
 
 .pane-scroll {
@@ -377,19 +273,6 @@ button {
   stroke-linejoin: round;
 }
 
-.kerb-base,
-.kerb-stripe {
-  fill: none;
-}
-
-.kerb-base {
-  stroke: #f1f5f9;
-}
-
-.kerb-stripe {
-  stroke: var(--kerb-red);
-}
-
 .start-line {
   stroke: #f8fafc;
 }
@@ -414,187 +297,6 @@ button {
   stroke: #f8fafc;
   stroke-opacity: 0.25;
   stroke-dasharray: 0.5 0.5;
-}
-
-.line-glow,
-.line-main {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.line-glow {
-  stroke: var(--accent);
-  stroke-opacity: 0.25;
-}
-
-.line-main {
-  stroke: var(--accent);
-}
-
-/* Under a speed-coloured line the glow is neutral, so it doesn't tint the speed colours (VIZ-5). */
-.line-glow-neutral {
-  stroke: #f8fafc;
-  stroke-opacity: 0.12;
-}
-
-.handle {
-  fill: var(--panel);
-  stroke: var(--accent);
-}
-
-.handle-apex {
-  fill: var(--apex);
-  stroke: #1f1300;
-}
-
-/* Draggable line handles (LINE-3): a 44 px touch target around a small dot. */
-.line-handle {
-  position: absolute;
-  z-index: 2;
-  width: var(--tap);
-  height: var(--tap);
-  padding: 0;
-  border: none;
-  background: transparent;
-  transform: translate(-50%, -50%);
-  touch-action: none;
-  cursor: grab;
-}
-
-.line-handle:active {
-  cursor: grabbing;
-}
-
-.line-handle span {
-  position: absolute;
-  inset: 50%;
-  width: 14px;
-  height: 14px;
-  margin: -7px;
-  border: 2.5px solid var(--accent);
-  border-radius: 50%;
-  background: var(--panel);
-  box-shadow: 0 0 0 4px rgb(15 23 42 / 0.35);
-  transition: transform 0.1s;
-}
-
-.line-handle-apex span {
-  width: 18px;
-  height: 18px;
-  margin: -9px;
-  border-color: #1f1300;
-  background: var(--apex);
-}
-
-.line-handle-edited span {
-  box-shadow: 0 0 0 4px rgb(34 211 238 / 0.35);
-}
-
-.line-handle:active span,
-.line-handle:focus-visible span {
-  transform: scale(1.35);
-}
-
-/* Added points (LINE-3) are smaller cyan dots, so they read apart from entry, apex and exit. */
-.line-handle-point span {
-  width: 12px;
-  height: 12px;
-  margin: -6px;
-  border-color: var(--panel);
-  background: #22d3ee;
-}
-
-/* Points the user added keep their kind's look, a size smaller, so they read apart from the corner's own. */
-.line-handle-added.line-handle-entry span,
-.line-handle-added.line-handle-exit span {
-  width: 12px;
-  height: 12px;
-  margin: -6px;
-}
-
-.line-handle-added.line-handle-apex span {
-  width: 15px;
-  height: 15px;
-  margin: -7.5px;
-}
-
-/* The selected point gets a white ring, so it is clear which point the sliders move. */
-.line-handle-selected span {
-  box-shadow: 0 0 0 4px #fff;
-  transform: scale(1.25);
-}
-
-/* Selected point's card (LINE-3): along the bottom of the map, above undo and redo. */
-.point-editor {
-  position: absolute;
-  z-index: 4;
-  left: 0.75rem;
-  right: 0.75rem;
-  bottom: calc(0.9rem + var(--tap) + 0.5rem);
-  max-width: 420px;
-  padding: 0.2rem 0.5rem 0 0.9rem;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius);
-  background: rgb(22 33 58);
-  box-shadow: 0 12px 30px rgb(0 0 0 / 0.45);
-}
-
-.point-editor .control {
-  margin-bottom: 0.35rem;
-}
-
-.point-editor .control-label {
-  margin-bottom: 0;
-}
-
-.point-editor-head {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.point-editor-head {
-  /* The header is the handle the card is dragged by (LINE-3, INP-1). */
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-
-.point-editor-head:active {
-  cursor: grabbing;
-}
-
-.point-editor-grip {
-  color: var(--muted);
-  font-size: 0.9rem;
-  margin-right: 0.2rem;
-}
-
-.point-editor-title {
-  flex: 1;
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.point-editor-remove,
-.point-editor-close {
-  min-width: var(--tap);
-  min-height: var(--tap);
-  border: none;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
-}
-
-.point-editor-remove {
-  color: #f87171;
-  font-size: 0.85rem;
-}
-
-.point-editor-close {
-  font-size: 1.4rem;
 }
 
 .fit-button {
@@ -819,7 +521,7 @@ button {
   white-space: nowrap;
 }
 
-/* Undo and redo, bottom-right of the map (LINE-5, NFR-5). */
+/* Undo and redo, bottom-right of the map (NFR-5). */
 .undo-controls {
   position: absolute;
   z-index: 3;
@@ -862,7 +564,6 @@ button {
   flex: none;
 }
 
-.icon-button,
 .text-button {
   min-width: var(--tap);
   min-height: var(--tap);
@@ -871,10 +572,6 @@ button {
   border-radius: 999px;
   background: var(--panel-raised);
   cursor: pointer;
-}
-
-.icon-button-danger {
-  color: var(--danger);
 }
 
 button:disabled {
@@ -1068,17 +765,6 @@ button:disabled {
   margin: -0.3rem 0 0.9rem;
 }
 
-.chip-section {
-  margin-bottom: 0.4rem;
-}
-
-.chip-heading {
-  display: block;
-  margin-bottom: 0.25rem;
-  font-size: 0.72rem;
-  color: var(--muted);
-}
-
 .chip-row {
   display: flex;
   flex-wrap: wrap;
@@ -1126,175 +812,6 @@ button:disabled {
   }
 }
 
-/* ---------- Outcomes strip (SCORE-1, VIZ-5) ---------- */
-
-/* The info HUD: top-left of the map, leaving the top-right for the gear. The strip, the car line, then the time delta. */
-.hud {
-  position: absolute;
-  z-index: 4;
-  top: 0.75rem;
-  left: 0.75rem;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.4rem;
-  max-width: calc(100% - 1.5rem - var(--tap) - 0.5rem);
-  pointer-events: none;
-}
-
-.hud > * {
-  pointer-events: auto;
-}
-
-/* One tap collapses the strip to the time. */
-.outcomes {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  max-width: 100%;
-  min-height: var(--tap);
-  padding: 0.3rem 0.85rem;
-  border: 1px solid var(--line-soft);
-  border-radius: 999px;
-  background: rgb(15 23 42 / 0.85);
-  backdrop-filter: blur(6px);
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  font-variant-numeric: tabular-nums;
-}
-
-.outcomes-time {
-  display: flex;
-  align-items: baseline;
-  gap: 0.15rem;
-}
-
-.outcomes-value {
-  font-size: 1.25rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-
-.outcomes-unit {
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-
-/* The car line under the strip (SCORE-1): read-only, small, and as wide as the strip, wrapping inside it
-   (zero width plus full min-width keeps it from widening the HUD). */
-.car-summary {
-  box-sizing: border-box;
-  width: 0;
-  min-width: 100%;
-  margin: 0;
-  padding: 0.2rem 0.7rem;
-  border-radius: var(--radius);
-  background: rgb(15 23 42 / 0.75);
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
-}
-
-/* What the adjustment in progress does to the lap time, under the car line; fades in and out (SCORE-1, INP-4). */
-.time-delta {
-  display: flex;
-  align-items: baseline;
-  gap: 0.15rem;
-  padding: 0.2rem 0.8rem;
-  border-radius: var(--radius);
-  font-variant-numeric: tabular-nums;
-  box-shadow: 0 8px 20px rgb(0 0 0 / 0.35);
-  pointer-events: none;
-  animation: time-delta-in 150ms ease-out;
-  transition: opacity 400ms ease-in;
-}
-
-.time-delta-fading {
-  opacity: 0;
-}
-
-@keyframes time-delta-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .time-delta {
-    animation: none;
-    transition: none;
-  }
-}
-
-.time-delta-even {
-  border: 1px solid rgb(148 163 184 / 0.6);
-  background: rgb(15 23 42 / 0.9);
-  color: #cbd5e1;
-}
-
-.time-delta-added {
-  border: 1px solid rgb(248 113 113 / 0.6);
-  background: rgb(69 10 10 / 0.9);
-  color: #f87171;
-}
-
-.time-delta-saved {
-  border: 1px solid rgb(74 222 128 / 0.6);
-  background: rgb(5 46 22 / 0.9);
-  color: #4ade80;
-}
-
-.time-delta-value {
-  font-size: 1.6rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-
-.time-delta-unit {
-  font-size: 0.85rem;
-}
-
-.outcomes-speeds {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-  padding-left: 0.75rem;
-  border-left: 1px solid var(--line-soft);
-}
-
-.outcomes-legend {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.outcomes-bar {
-  width: clamp(48px, 18vw, 110px);
-  height: 6px;
-  border-radius: 3px;
-}
-
-.outcomes-avg {
-  font-size: 0.7rem;
-  color: var(--muted);
-}
-
-.outcomes-avg strong {
-  color: var(--text);
-}
-
-.line-speed {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 /* Track saves (PREF-2) in the editor pane, under the selected element. */
 .saves-inline {
   display: flex;
@@ -1334,7 +851,7 @@ button:disabled {
   cursor: pointer;
 }
 
-/* Vehicle editor sheet (CAR-1): a bottom sheet on a phone, a card at the top right on wider screens. */
+/* Saves panel (PREF-2): a bottom sheet on a phone, a card at the top right on wider screens. */
 .saves-panel {
   position: fixed;
   z-index: 30;
@@ -1477,199 +994,12 @@ button:disabled {
   font-weight: 700;
 }
 
-/* ---------- Driving tools (PREF-5, INP-1 to INP-4) ---------- */
-
-/* Line / Inputs pill: bottom-left, above the fit button, clear of undo and the scale bar. */
-.tool-pill {
-  position: absolute;
-  z-index: 3;
-  left: 0.75rem;
-  bottom: calc(2.9rem + var(--tap) + 0.5rem);
-  display: flex;
-  padding: 3px;
-  border: 1px solid var(--line-soft);
-  border-radius: 999px;
-  background: rgb(15 23 42 / 0.85);
-  backdrop-filter: blur(6px);
-}
-
-.tool-pill-option {
-  min-width: 4.2rem;
-  min-height: calc(var(--tap) - 8px);
-  padding: 0 0.8rem;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-
-.tool-pill-on {
-  background: var(--accent);
-  color: #0b1220;
-  font-weight: 600;
-}
-
-/* Input ribbons (INP-1, INP-2): red brake and green throttle bands beside the line; they never take taps. */
-.input-ribbons {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.ribbon {
-  fill: none;
-  stroke-width: 6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.75;
-}
-
-.ribbon-brake {
-  stroke: #ef4444;
-}
-
-.ribbon-throttle {
-  stroke: #22c55e;
-}
-
-/* Input markers: a 44 px target around a circle showing its 0-100 value. */
-.input-marker {
-  position: absolute;
-  z-index: 2;
-  width: var(--tap);
-  height: var(--tap);
-  padding: 0;
-  border: none;
-  background: transparent;
-  transform: translate(-50%, -50%);
-  touch-action: none;
-  cursor: pointer;
-}
-
-.input-marker span {
-  position: absolute;
-  inset: 50%;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  margin: -12px;
-  border: 2px solid #0b1220;
-  border-radius: 50%;
-  color: #fff;
-  font-size: 0.62rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  box-shadow: 0 0 0 3px rgb(15 23 42 / 0.35);
-  transition: transform 0.1s;
-}
-
-.input-marker-brake span {
-  background: #dc2626;
-}
-
-.input-marker-throttle span {
-  background: #16a34a;
-}
-
-.input-marker-selected {
-  z-index: 3;
-}
-
-.input-marker-selected span {
-  box-shadow: 0 0 0 3px #fff;
-  transform: scale(1.25);
-}
-
 /* Direction-of-travel chevrons (VIZ-1): faint, so they read without competing with the line. */
 .direction-arrow {
   fill: none;
   stroke: rgb(255 255 255 / 0.5);
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-/* The ghost line (INP-4): dashed white over the planned line, where the driver's inputs take the car. */
-.ghost-line {
-  fill: none;
-  stroke: #f8fafc;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.9;
-}
-
-/* The Brake / Throttle chooser a tap on the line opens with the Inputs tool (INP-1, INP-2). */
-.add-input {
-  position: absolute;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--line-soft);
-  border-radius: 999px;
-  background: rgb(15 23 42 / 0.92);
-  box-shadow: 0 8px 20px rgb(0 0 0 / 0.4);
-  transform: translate(-50%, calc(-100% - 14px));
-  white-space: nowrap;
-}
-
-.add-input-below {
-  transform: translate(-50%, 14px);
-}
-
-.add-input-option {
-  min-height: calc(var(--tap) - 8px);
-  padding: 0 0.9rem;
-  border: none;
-  border-radius: 999px;
-  color: #fff;
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.add-input-brake {
-  background: #dc2626;
-}
-
-.add-input-throttle {
-  background: #16a34a;
-}
-
-.add-input-entry,
-.add-input-exit {
-  background: var(--accent);
-  color: #111;
-}
-
-.add-input-apex {
-  background: var(--apex);
-  color: #1f1300;
-}
-
-.add-input-option:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.add-input-close {
-  min-width: calc(var(--tap) - 8px);
-  min-height: calc(var(--tap) - 8px);
-  border: none;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 1.2rem;
-  cursor: pointer;
 }
 
 /* Settings (PREF-1): the same sheet as the Vehicle editor. */
@@ -1683,181 +1013,6 @@ button:disabled {
   border-top: 1px solid var(--line-soft);
   font-family: ui-monospace, monospace;
   color: var(--muted);
-}
-
-/* Car panel (CAR-1, CAR-2): shares the saves panel's sheet; the footer pairs the note with Reset. */
-.car-panel {
-  overflow-y: auto;
-}
-
-.car-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.car-foot small {
-  color: var(--muted);
-}
-
-.reset-inputs {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--line-soft);
-}
-
-.reset-inputs small {
-  color: var(--muted);
-}
-
-.reset-inputs .saves-save {
-  flex: none;
-}
-
-.car-panel .control {
-  margin-bottom: 0.25rem;
-}
-
-.car-panel .control-label {
-  margin-bottom: 0;
-}
-
-/* Engine and Drive side by side when both show (CAR-3). */
-.car-driveline {
-  display: flex;
-  gap: 0.75rem;
-}
-
-.car-driveline > .control {
-  flex: 1;
-}
-
-/* The vehicle icon on the line (SCORE-1): a white outline to scale, turned to its heading, never in the way of a tap. */
-.vehicle-icon {
-  position: absolute;
-  z-index: 3;
-  overflow: visible;
-  pointer-events: none;
-  fill: none;
-  stroke: #fff;
-  stroke-width: 1.25px;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.vehicle-icon * {
-  vector-effect: non-scaling-stroke;
-}
-
-/* Replay bar (SCORE-1): big readouts, then the player controls and the scrub bar. */
-.replay {
-  display: grid;
-  gap: 0.35rem;
-  padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--line-soft);
-  background: var(--panel);
-}
-
-.replay-readouts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-  width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
-}
-
-.replay-readouts dt {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-}
-
-.replay-readouts dd {
-  margin: 0;
-  font-size: 1.35rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.replay-readouts small {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--muted);
-}
-
-.replay-controls {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
-}
-
-.replay-button {
-  flex: none;
-  width: var(--tap);
-  height: var(--tap);
-  border: 1px solid var(--line-soft);
-  border-radius: 50%;
-  background: var(--panel-raised);
-  color: var(--text);
-  font-size: 1rem;
-}
-
-.replay-play {
-  background: var(--accent-strong);
-  border-color: var(--accent-strong);
-  color: #04111a;
-}
-
-.replay-scrub {
-  flex: 1;
-  min-width: 0;
-  height: var(--tap);
-  accent-color: var(--accent);
-}
-
-/* Phone landscape: the replay is a narrow column beside the map, so the map keeps its height. */
-@media (orientation: landscape) and (max-height: 520px) {
-  .app-main.app-main-full {
-    grid-template-rows: minmax(0, 1fr);
-    grid-template-columns: minmax(0, 1fr) 13rem;
-  }
-
-  .replay {
-    align-content: center;
-    gap: 0.6rem;
-    padding: 0.5rem calc(0.75rem + env(safe-area-inset-right)) 0.5rem 0.75rem;
-    border-top: none;
-    border-left: 1px solid var(--line-soft);
-  }
-
-  .replay-readouts {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.3rem;
-  }
-
-  .replay-readouts dd {
-    font-size: 1.2rem;
-  }
-
-  .replay-controls {
-    flex-wrap: wrap;
-    justify-content: space-between;
-  }
-
-  .replay-scrub {
-    flex-basis: 100%;
-  }
 }
 
 /* Close or open the loop, beside the start line (TRK-12). */

@@ -1,9 +1,9 @@
 /**
- * Cross-slope across the track width: camber, banking and crowned surfaces (SIM-6).
+ * Cross-slope across the track width: camber, banking and crowned surfaces.
  *
  * A single bank angle per sample cannot describe a crowned road, where the two halves
  * fall away from the middle. Each sample instead carries a profile of cross-slope
- * against lateral offset, and the solver reads it at the racing line's own offset.
+ * against lateral offset, and the 3D surface and export read it at any offset.
  * Every v1 sample is flat.
  *
  * @module core/geometry/cross-slope

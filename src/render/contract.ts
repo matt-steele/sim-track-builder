@@ -13,7 +13,7 @@ import type { Vec2 } from '@core/units'
 
 /** Props every drawing layer receives. */
 export interface LayerProps<Data> {
-  /** What to draw, in SI units from the physics core. */
+  /** What to draw, in SI units from the track core. */
   readonly data: Data
   /**
    * Current zoom, in screen pixels per metre. Layers divide by this to keep

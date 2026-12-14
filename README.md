@@ -24,7 +24,7 @@ The code is split by category (NFR-11). Each category has one entry point (`inde
 | Folder | Alias | What lives here | Contract |
 | --- | --- | --- | --- |
 | `src/core/units` | `@core/units` | SI unit types and angle helpers | (shared types) |
-| `src/core/contract` | `@core/contract` | The one contract every computed component implements | `PhysicsComponent<Input, Output>` |
+| `src/core/contract` | `@core/contract` | The one contract every computed component implements | `CoreComponent<Input, Output>` |
 | `src/core/geometry` | `@core/geometry` | Track spec (or raw samples) in; sampled centreline with slope, cross-slope profile, vertical curvature and grip per sample, edges, corners, closed loops and rotation out (TRK) | `TrackGeometryBuilder` |
 | `src/render` | `@render` | SVG drawing layers for the track view, and the one projection every tap, drag and on-map button converts through (VIZ, VIZ-9) | `LayerProps<Data>`, `Projection` |
 | `src/ui` | `@ui` | Editor controls and panels | `ControlProps<Value>` |
@@ -37,7 +37,7 @@ Rules of the road:
 - Taps, drags, hit tests and on-map buttons convert between screen and track positions only through a `Projection` (VIZ-9), never through the 2D view transform, so a 3D camera can replace the top-down view. Every projection passes `describeProjectionContract`.
 - Saves go only through a `ScenarioStorage` (PREF-8), never straight to local storage, so cloud saves can be added later. Every storage passes `describeStorageContract`. Saves carry a format version (TRK-9): when the saved shape changes, raise `SAVE_FORMAT_VERSION`, add an upgrade step in `src/storage/format.ts`, and add a frozen fixture for the new version beside `src/storage/__fixtures__/scenario-v1.json`.
 - App files (`.stbtrack`, TRK-19) wrap the same versioned saves in an envelope with its own version (`APP_FILE_VERSION` in `src/storage/app-file.ts`); a frozen fixture sits beside the save fixture. Built-in presets are `.stbtrack` files in `presets/tracks/`, bundled at build time; see `presets/README.md`.
-- Every computed component passes the shared contract suite (`describePhysicsContract`), and every geometry builder passes `describeGeometryContract`.
+- Every computed component passes the shared contract suite (`describeCoreContract`), and every geometry builder passes `describeGeometryContract`.
 - Files stay under 250 lines and functions under 50 (NFR-11).
 - Every function, interface and type has a doc comment covering purpose, inputs, outputs and units, and every function body is commented step by step (NFR-13).
 

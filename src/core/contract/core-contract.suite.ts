@@ -1,23 +1,23 @@
 /**
- * Contract test suite that every {@link PhysicsComponent} must pass (NFR-12).
+ * Contract test suite that every {@link CoreComponent} must pass (NFR-12).
  *
- * Each implementation's own test file calls {@link describePhysicsContract}
+ * Each implementation's own test file calls {@link describeCoreContract}
  * with a few sample inputs. Swapping in a new implementation is safe once it
  * passes this suite plus its category's suite.
  *
- * @module core/contract/physics-contract.suite
+ * @module core/contract/core-contract.suite
  */
 import { describe, expect, it } from 'vitest'
-import type { PhysicsComponent } from './physics-component'
+import type { CoreComponent } from './core-component'
 
 /**
- * Registers the shared physics contract tests for one implementation.
+ * Registers the shared core contract tests for one implementation.
  *
  * @param component - The implementation under test.
  * @param makeInputs - Builds fresh sample inputs; called once per test so tests cannot leak state.
  */
-export function describePhysicsContract<I, O>(component: PhysicsComponent<I, O>, makeInputs: () => I[]): void {
-  describe(`physics contract: ${component.id}`, () => {
+export function describeCoreContract<I, O>(component: CoreComponent<I, O>, makeInputs: () => I[]): void {
+  describe(`core contract: ${component.id}`, () => {
     it('has a non-empty id and description', () => {
       // Ids show up in logs and golden files, so they must be readable.
       expect(component.id.trim()).not.toBe('')

@@ -1,11 +1,11 @@
-// SIM-6: cross-slope profiles across the width, for crowned and banked surfaces.
+// Cross-slope profiles across the width, for crowned and banked surfaces.
 import { describe, expect, it } from 'vitest'
 import { crossSlopeAt, FLAT_CROSS_SLOPE, isFlatCrossSlope, uniformCrossSlope } from './cross-slope'
 
 /** A crowned road: each half falls toward its own edge. */
 const crown = { offsetsM: [-4, 0, 4], slopesRad: [-0.04, 0, 0.04] }
 
-describe('cross-slope profile (SIM-6)', () => {
+describe('cross-slope profile', () => {
   it('is flat everywhere with no points', () => {
     expect(crossSlopeAt(FLAT_CROSS_SLOPE, 3)).toBe(0)
     expect(isFlatCrossSlope(FLAT_CROSS_SLOPE)).toBe(true)
