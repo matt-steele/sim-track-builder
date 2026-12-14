@@ -38,7 +38,7 @@ export function LinePanel({ geometry, line }: LinePanelProps) {
         <section className="panel-section" aria-label="Racing line">
           <h2 className="editor-title">Racing line</h2>
           <p className="hint line-hint">Tap the track to add an entry, apex or exit point. Tap a point to move it or remove it. The line takes the gentlest path through every point.</p>
-          <p className="hint line-hint">Assetto Corsa uses this line for AI drivers and its driving aids. Solo driving works without one.</p>
+          <p className="hint line-hint">This line is exported as the track's AI line, which guides AI drivers and driving aids in Formula Libre. Solo driving works without one.</p>
           <dl className="line-stats">
             <dt>Length</dt>
             <dd>{formatLength(line.lengthM, units)}</dd>

@@ -1,12 +1,12 @@
 # Sim Track Builder
 
-A web tool for building physically accurate track layouts top-down, from straights, corners and chicanes, as the foundation for 3D tracks.
+A web tool for building physically accurate track layouts top-down, from straights, corners and chicanes, as the foundation for 3D tracks for the Formula Libre simulator.
 
 The plan:
 
 1. **2D layout (today).** Build the track from elements with real dimensions: lengths, widths, radii, degrees of turn, chicanes, closed loops, rotation, and a background photo or plan to trace over. In **Line** mode, place the racing line's entry, apex and exit points; Assetto Corsa's AI line (`ai/fast_lane.ai`) will be written from it. AC needs that line for AI opponents and its driving aids, not for solo driving.
 2. **3D surface.** Elevation, camber and banking, and surface attributes, on top of the 2D layout. The sampled geometry already carries slope, a cross-slope profile across the width, vertical curvature and grip per sample, all flat or neutral for now.
-3. **Export.** Write the track out in the format Assetto Corsa mods use.
+3. **Export.** Write the track out in the AC1 format that Formula Libre loads (the original Assetto Corsa track format that most track mods use).
 4. **Environment.** Generate the landscaping, sky and surroundings.
 
 It is a static React + Vite + TypeScript app with no backend. It installs as a PWA and works offline after the first visit.

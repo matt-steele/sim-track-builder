@@ -1,4 +1,4 @@
-// The AI line for Assetto Corsa's fast_lane.ai: spacing, distances along the line and edge distances.
+// The AI line for an AC1 track's fast_lane.ai, for Formula Libre: spacing, distances along the line and edge distances.
 import { describe, expect, it } from 'vitest'
 import { arcIntegratorGeometry, type TrackSpec } from '@core/geometry'
 import { corner, straight } from '@test/track-arbitraries'
