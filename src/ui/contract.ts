@@ -1,7 +1,7 @@
 /**
  * The UI category's contract (NFR-12).
  *
- * Every editor control (slider, segmented picker, chip group, toggle) takes
+ * Every editor control (slider, segmented picker, toggle) takes
  * {@link ControlProps}. Panels compose controls only through these props, so
  * any control can be restyled or replaced without touching the panels.
  *

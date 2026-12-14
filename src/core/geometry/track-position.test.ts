@@ -1,4 +1,4 @@
-// World points and track positions convert both ways (VIZ-9, LINE-3).
+// World points and track positions convert both ways (VIZ-9).
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
 import { corner, straight } from '@test/track-arbitraries'

@@ -1,5 +1,5 @@
 /**
- * Finds the corners (and their apexes) the racing line must negotiate (TRK-4, TRK-5, LINE-4).
+ * Finds the corners and their apexes (TRK-4, TRK-5).
  *
  * @module core/geometry/features
  */

@@ -17,9 +17,9 @@ export interface Saves {
   readonly list: readonly SaveSummary[] | null
   /** A short note on the last action, such as "Saved Kart hairpin", or an error. */
   readonly status: string
-  /** Saves the current scenario or car: over the matching save when the name matches it, otherwise as a new save. */
+  /** Saves the current scenario: over the matching save when the name matches it, otherwise as a new save. */
   save(name: string): Promise<void>
-  /** Opens a save in place of the current scenario or car (undoable). */
+  /** Opens a save in place of the current scenario (undoable). */
   load(id: string): Promise<void>
   /** Renames a save. */
   rename(id: string, name: string): Promise<void>

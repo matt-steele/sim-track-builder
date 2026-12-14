@@ -1,5 +1,5 @@
 /**
- * Undo and redo buttons on the map, with Ctrl+Z / Ctrl+Shift+Z (Cmd on a Mac) on desktop (LINE-5, NFR-5).
+ * Undo and redo buttons on the map, with Ctrl+Z / Ctrl+Shift+Z (Cmd on a Mac) on desktop (NFR-5).
  *
  * @module ui/UndoControls
  */

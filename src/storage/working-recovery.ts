@@ -1,6 +1,6 @@
 /**
  * Ways back in when the autosaved working copy stops the app from starting (Matt, Dec 14): read it
- * out for download, take the brake and throttle changes out of it, or set it aside as a backup.
+ * out for download, or set it aside as a backup.
  * None of them deletes the user's data.
  *
  * @module storage/working-recovery

@@ -3,5 +3,5 @@
  *
  * @module core/units
  */
-export type { Kilograms, Meters, MetersPerSecond, PerMeter, Radians, Seconds, Vec2, Watts } from './types'
+export type { Meters, PerMeter, Radians, Vec2 } from './types'
 export { degToRad, wrapAngle } from './angles'

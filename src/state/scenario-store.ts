@@ -2,7 +2,7 @@
  * The single scenario store: the track being built, the selected element and preferences.
  *
  * Everything in it is plain, serializable data. Every change to the track goes
- * through {@link commit}, which records an undo step (LINE-5, NFR-5); selection
+ * through {@link commit}, which records an undo step (NFR-5); selection
  * and display units are not undoable, because they are not edits.
  *
  * @module state/scenario-store
@@ -36,7 +36,7 @@ export interface ScenarioState {
   readonly background: SavedBackground | null
   /** The named save this scenario came from or was last saved as, or null (PREF-2). */
   readonly openSave: OpenSave | null
-  /** Undo and redo stacks of {@link UndoSnapshot}s (LINE-5). */
+  /** Undo and redo stacks of {@link UndoSnapshot}s (NFR-5). */
   readonly history: History<UndoSnapshot>
 }
 
@@ -77,9 +77,9 @@ export interface ScenarioActions {
   restoreScenario(data: ScenarioData, openSave: OpenSave | null): void
   /** Records which named save the scenario now belongs to, after Save, rename or delete. */
   setOpenSave(openSave: OpenSave | null): void
-  /** Steps back one edit, if there is one (LINE-5). */
+  /** Steps back one edit, if there is one (NFR-5). */
   undo(): void
-  /** Steps forward one undone edit, if there is one (LINE-5). */
+  /** Steps forward one undone edit, if there is one (NFR-5). */
   redo(): void
 }
 

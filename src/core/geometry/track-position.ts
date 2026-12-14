@@ -1,5 +1,5 @@
 /**
- * Converts between world points and track positions: distance along the centreline and offset across it (VIZ-9, LINE-3).
+ * Converts between world points and track positions: distance along the centreline and offset across it (VIZ-9).
  *
  * @module core/geometry/track-position
  */

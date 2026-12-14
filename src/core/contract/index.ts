@@ -1,6 +1,6 @@
 /**
- * Public entry point for the physics-core contract.
+ * Public entry point for the track-core contract.
  *
  * @module core/contract
  */
-export type { PhysicsComponent } from './physics-component'
+export type { CoreComponent } from './core-component'

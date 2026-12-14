@@ -1,5 +1,5 @@
 /**
- * Angle helpers shared by the physics core. All angles are radians.
+ * Angle helpers shared by the track core. All angles are radians.
  *
  * @module core/units/angles
  */

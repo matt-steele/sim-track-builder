@@ -1,4 +1,4 @@
-// Placeholder physics-core tests (T-008): one known-answer test and one fast-check property.
+// Angle helper tests: one known-answer test and one fast-check property.
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { degToRad, wrapAngle } from './angles'

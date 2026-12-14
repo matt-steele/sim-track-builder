@@ -1,7 +1,7 @@
 /**
  * A list of named items on a key-value store (PREF-2, PREF-8): one key holds the
  * list, and each item sits under its own key, written by the caller's encoder.
- * Track saves and car saves both use it.
+ * Track saves use it.
  *
  * @module storage/named-store
  */

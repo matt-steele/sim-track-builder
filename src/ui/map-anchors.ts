@@ -62,7 +62,7 @@ export function startAddAnchor(geometry: TrackGeometry, projection: Projection):
 
 /**
  * Screen position of the red X for an element: beside its middle, on the
- * outside of a corner so it stays clear of the apex and the racing line.
+ * outside of a corner so it stays clear of the apex.
  *
  * @param geometry - The track.
  * @param projection - The view's projection.

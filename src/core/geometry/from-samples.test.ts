@@ -50,7 +50,7 @@ describe('geometry from raw samples (NFR-14)', () => {
   })
 })
 
-describe('cross-slope under a point (SIM-6)', () => {
+describe('cross-slope under a point', () => {
   it('reads each side\'s profile at the offset and blends along the track, clamped to the ends', () => {
     const flat = samplesOf([0, 0, 0])
     const samples = flat.map((p, i) => ({ ...p, crossSlope: uniformCrossSlope(i * 0.1) }))
