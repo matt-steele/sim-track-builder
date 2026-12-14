@@ -33,4 +33,4 @@ A `.stbtrack` file is plain JSON:
 - `kind` is `track` or `scenario`. Today both hold a track and its background image; `scenario` is the whole working state and leaves room for more, such as 3D surface data.
 - `scenario` is the same versioned save file the app keeps on the device (TRK-9), so every upgrade step for saves also upgrades files. The envelope has its own `version` and upgrade steps in `src/storage/app-file.ts`.
 - `assets` holds images the track refers to by id, such as a background photo (TRK-13). Saves on the device keep only the id and store the image once on their own; only a file embeds it.
-- The app also opens a bare save, as found in local storage, and Racing Line Simulator `.rlsim` files and saves (version 1), keeping their track and background only.
+- The app also opens a bare save, as found in local storage.

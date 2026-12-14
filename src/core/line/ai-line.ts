@@ -1,11 +1,11 @@
 /**
- * The racing line as Assetto Corsa's AI line wants it: points spaced along the line, each with
+ * The racing line as the AI line of an AC1 track wants it, for Formula Libre: points spaced along the line, each with
  * its distance along the line and its distance to the left and right track edges. This is what
  * `ai/fast_lane.ai` holds per point (see notes/ac1-format-notes.md in the project files), so the
- * AC export can write the file straight from it.
+ * AC1 export can write the file straight from it.
  *
  * Coordinates stay in the track's own 2D frame here (x, y in metres, flat). The exporter maps
- * them into AC's Y-up world when it writes the file.
+ * them into the AC1 format's Y-up world when it writes the file.
  *
  * @module core/line/ai-line
  */
@@ -20,7 +20,7 @@ export const AI_POINT_STEP_M = 1.5
 export interface AiLinePoint {
   /** World x, metres. */
   readonly x: Meters
-  /** World y (AC's z once exported), metres. */
+  /** World y (z once exported to AC1), metres. */
   readonly y: Meters
   /** Distance along the racing line from its start, metres. */
   readonly s: Meters

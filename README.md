@@ -1,21 +1,19 @@
 # Sim Track Builder
 
-A web tool for building physically accurate track layouts top-down, from straights, corners and chicanes, as the foundation for 3D tracks.
+A web tool for building physically accurate track layouts top-down, from straights, corners and chicanes, as the foundation for 3D tracks for the Formula Libre simulator.
 
 The plan:
 
 1. **2D layout (today).** Build the track from elements with real dimensions: lengths, widths, radii, degrees of turn, chicanes, closed loops, rotation, and a background photo or plan to trace over. In **Line** mode, place the racing line's entry, apex and exit points; Assetto Corsa's AI line (`ai/fast_lane.ai`) will be written from it. AC needs that line for AI opponents and its driving aids, not for solo driving.
 2. **3D surface.** Elevation, camber and banking, and surface attributes, on top of the 2D layout. The sampled geometry already carries slope, a cross-slope profile across the width, vertical curvature and grip per sample, all flat or neutral for now.
-3. **Export.** Write the track out in the format Assetto Corsa mods use.
+3. **Export.** Write the track out in the AC1 format that Formula Libre loads (the original Assetto Corsa track format that most track mods use).
 4. **Environment.** Generate the landscaping, sky and surroundings.
 
 It is a static React + Vite + TypeScript app with no backend. It installs as a PWA and works offline after the first visit.
 
 ## Where it came from
 
-This codebase was spun off from [Racing Line Simulator](https://github.com/matt-steele/racing-line-simulator) at commit `5cffee8` (Dec 14, 2026). It keeps the simulator's track construction model, map view and track editor, and leaves out the speed solver, car model, inputs and replay. The racing line's point placement (the line generator and its Line mode editing) was ported over afterwards, on Dec 14, 2026, without the driving simulation. The two codebases are now independent copies; a fix in one does not reach the other.
-
-Track files from the simulator still open here: **Import file** reads a `.rlsim` file (or a simulator save) for its track, racing line points and background image, and leaves its inputs and car behind.
+This codebase was spun off from [Racing Line Simulator](https://github.com/matt-steele/racing-line-simulator) at commit `5cffee8` (Dec 14, 2026), and its racing line point placement was ported over later that day. The two codebases are now independent copies; a fix in one does not reach the other.
 
 ## Module map
 
@@ -42,7 +40,7 @@ Rules of the road:
 - Files stay under 250 lines and functions under 50 (NFR-11).
 - Every function, interface and type has a doc comment covering purpose, inputs, outputs and units, and every function body is commented step by step (NFR-13).
 
-The requirement ids (TRK, VIZ, PREF, NFR) come from the simulator's requirements and plan, and are kept so the history of each rule stays traceable.
+The requirement ids (TRK, VIZ, PREF, NFR) come from the original requirements and plan, and are kept so the history of each rule stays traceable.
 
 ## Develop
 
@@ -72,4 +70,4 @@ The first time you run E2E tests locally, install the browser with `npx playwrig
 
 ## Hosting
 
-Not set up yet. The app builds to static files in `dist/` (`npm run build`), so any static host works; the simulator uses Cloudflare Pages with the build command `npm run build`, output directory `dist`, and the Node version from `.nvmrc`.
+Not set up yet. The app builds to static files in `dist/` (`npm run build`), so any static host works. For Cloudflare Pages, use the build command `npm run build`, output directory `dist`, and the Node version from `.nvmrc`.
