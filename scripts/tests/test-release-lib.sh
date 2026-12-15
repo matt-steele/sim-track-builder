@@ -116,6 +116,57 @@ test_exe_suffix() {
   assert_eq "exe_suffix linux" "" "$(exe_suffix linux)"
 }
 
+test_copy_project() {
+  local src="$work/proj"
+  mkdir -p "$src/ui" "$src/tests/unit" "$src/visual" "$src/.godot/imported" "$src/bin"
+  touch "$src/project.godot" "$src/ui/a.gd" "$src/tests/unit/t.gd" "$src/visual/v.gd" \
+    "$src/.godot/imported/x" "$src/bin/libstb_godot.so"
+  echo "res://stb.gdextension" >"$src/.godot/extension_list.cfg"
+  copy_project "$src" "$work/proj-out"
+  local listing
+  listing="$(cd "$work/proj-out" && find . -type f | sort | tr '\n' ' ')"
+  assert_eq "copy_project files" "./.godot/extension_list.cfg ./bin/libstb_godot.so ./project.godot ./ui/a.gd " "$listing"
+  copy_project "$work/not-a-project" "$work/none" 2>/dev/null
+  assert_fails "copy_project no project" $?
+}
+
+test_make_archive() {
+  mkdir -p "$work/arch/bundle-x"
+  printf 'hi' >"$work/arch/bundle-x/file.txt"
+  local out
+  out="$(make_archive linux "$work/arch" bundle-x "$work/arch/out.tar.gz")"
+  assert_eq "make_archive tar path" "$work/arch/out.tar.gz" "$out"
+  assert_eq "make_archive tar contents" "bundle-x/file.txt" "$(tar -tzf "$out" | grep file.txt)"
+  # Zip needs 7z or zip; skip quietly on machines with neither.
+  if command -v 7z >/dev/null 2>&1 || command -v zip >/dev/null 2>&1; then
+    out="$(make_archive windows "$work/arch" bundle-x "$work/arch/out.zip")"
+    assert_eq "make_archive zip made" yes "$([ -s "$out" ] && echo yes || echo no)"
+  fi
+}
+
+test_missing_platforms() {
+  mkdir -p "$work/rel"
+  touch "$work/rel/$(archive_name 1.0.0 linux)"
+  assert_eq "missing_platforms one" windows "$(missing_platforms "$work/rel" 1.0.0)"
+  touch "$work/rel/$(archive_name 1.0.0 windows)"
+  assert_eq "missing_platforms none" "" "$(missing_platforms "$work/rel" 1.0.0)"
+}
+
+test_write_checksums() {
+  mkdir -p "$work/sums"
+  printf 'abc' >"$work/sums/$STB_ARCHIVE_PREFIX-1-linux.tar.gz"
+  printf 'other' >"$work/sums/unrelated.txt"
+  local file
+  file="$(write_checksums "$work/sums")"
+  assert_eq "write_checksums path" "$work/sums/$STB_CHECKSUM_FILE" "$file"
+  assert_eq "write_checksums line" \
+    "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  $STB_ARCHIVE_PREFIX-1-linux.tar.gz" \
+    "$(cat "$file")"
+  mkdir -p "$work/empty"
+  write_checksums "$work/empty" 2>/dev/null
+  assert_fails "write_checksums empty" $?
+}
+
 # Every helper in the library must have a test_<name> here (the scripts' version of
 # the 100% function coverage gate the Rust and GDScript code have).
 for fn in $(bash -c ". '$here/../lib/release.sh' && declare -F" | awk '{ print $3 }'); do

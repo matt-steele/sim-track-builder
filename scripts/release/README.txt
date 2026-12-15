@@ -1,0 +1,27 @@
+Sim Track Builder @VERSION@ (@PLATFORM@)
+========================================
+
+A track authoring tool for Formula Libre. Tracks export in the AC1 (Assetto Corsa)
+format and also drive in Assetto Corsa itself.
+
+Start the app
+  Windows:        double-click run.bat
+  Linux / macOS:  run ./run.sh from this folder
+
+  macOS builds are unsigned test builds. If macOS refuses to open them, run
+  `xattr -dr com.apple.quarantine .` in this folder first.
+
+Command-line tools (in tools/)
+  stb-export     exports a track without the app, e.g.
+                   tools/stb-export layout --file my.stbtrack --out tracks --id my_track
+  stb-validate   checks an exported track folder, e.g.
+                   tools/stb-validate tracks/my_track
+  Run either with --help for every option.
+
+Folders
+  godot-app/   the Godot @GODOT@ runtime the app runs on
+  project/     the app itself, with its Rust extension in project/bin
+  tools/       the command-line exporter and validator
+  LICENSES/    licences of the software included here
+
+Source code and issues: https://github.com/matt-steele/sim-track-builder
