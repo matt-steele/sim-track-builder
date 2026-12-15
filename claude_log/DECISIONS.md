@@ -13,3 +13,8 @@ Format: date, decision, why, and how to reverse it.
 - **Lengths can be typed past the length slider's end.** The slider covers 1/3 to 3x the default, like the web app, but circuits need longer straights (the start grid needs about 170 m). Reverse: `FieldInfo::open_ended`.
 - **Out-of-range values are not refused at `set_field`.** The layout build clamps them, as the web app does. The review suggested refusing them, and that is still open as a small follow-up.
 - **Follow-up branches are named `<thread branch>-2`.** The stacked PR needed a second branch next to this thread's assigned one.
+
+## 2026-12-15: map navigation fixes (after Matt's Mac test)
+
+- **A left drag on the map pans, and a click selects when the button comes up.** Why: on a Mac trackpad, Ctrl-click is the right button and there's usually no middle button, so dragging was only reachable through Ctrl. A press that moves more than 4 px becomes a pan. Reverse: `DRAG_THRESHOLD_PX` and `_on_button` in `ui/track_view.gd`.
+- **Two-finger scroll pans and pinch zooms, which is the macOS map convention.** The mouse wheel zooms. View rotation is on Shift+scroll, Alt/Option+drag and Q/E, with R to put north back up, because Godot has no trackpad rotate gesture. A hint line in the map's corner lists the controls.
