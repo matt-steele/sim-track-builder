@@ -187,3 +187,40 @@ fn a_short_straight_exports_with_a_note_about_the_grid() {
         "{text}"
     );
 }
+
+#[test]
+fn auto_close_exports_an_open_preset() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().to_str().unwrap();
+    let preset = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../presets/tracks/03-medium-90.stbtrack"
+    );
+    let args = ["layout", "--file", preset, "--out", out, "--id", "p3"];
+    let mut text = Vec::new();
+    let closing = [&args[..], &["--auto-close", "--texture-size", "16"]].concat();
+    run(&parse(&closing), &mut text).unwrap();
+    let text = String::from_utf8(text).unwrap();
+    assert!(text.contains("Auto-closed the layout with"), "{text}");
+    assert!(dir.path().join("p3/p3.kn5").is_file());
+}
+
+#[test]
+fn auto_close_reports_a_closed_layout_unchanged() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut editor = Editor::default();
+    let file = circuit_file(dir.path());
+    editor
+        .open(
+            open_file(&std::fs::read_to_string(file).unwrap()).unwrap(),
+            0,
+        )
+        .unwrap();
+    let mut text = Vec::new();
+    auto_close(&mut editor, &mut text).unwrap();
+    assert!(
+        String::from_utf8(text)
+            .unwrap()
+            .contains("with 0 new elements")
+    );
+}
