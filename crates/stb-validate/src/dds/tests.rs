@@ -67,6 +67,15 @@ fn reads_dx10_headers() {
 }
 
 #[test]
+fn a_crafted_array_size_cannot_overflow() {
+    // 16384x16384 RGBA32F with 15 mips in an array of 2^32 - 1: from the PR 18 review.
+    let mut b = fourcc(*b"DX10", 16_384, 16_384, 15, DX10_HEADER);
+    set(&mut b, at::DXGI, 2);
+    set(&mut b, at::DX10_ARRAY, u32::MAX);
+    assert_eq!(check_dds(&b), Err(DdsError::TooLarge));
+}
+
+#[test]
 fn knows_the_formats_ac_uses() {
     // Every listed family maps to a layout; others are refused.
     for code in [b"DXT1", b"ATI1", b"BC4U", b"BC4S"] {
@@ -152,6 +161,7 @@ fn errors_describe_themselves() {
         DdsError::BadBitCount(12),
         DdsError::Volume,
         DdsError::Truncated(10, 5),
+        DdsError::TooLarge,
     ];
     for e in all {
         assert!(!e.to_string().is_empty() && !e.to_string().contains('\n'));

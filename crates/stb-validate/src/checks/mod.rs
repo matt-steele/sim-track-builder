@@ -9,7 +9,7 @@ mod structure;
 mod textures;
 mod vertex_limit;
 
-pub use data_files::{DataFiles, UI_LENGTH, UI_PITBOXES, json_number};
+pub use data_files::{DataFiles, MAP_SECTION, UI_LENGTH, UI_PITBOXES, json_number};
 pub use kn5::Kn5Read;
 pub use structure::{RECOMMENDED, REQUIRED, Structure};
 pub use textures::Textures;

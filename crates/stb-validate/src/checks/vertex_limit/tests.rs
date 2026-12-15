@@ -53,3 +53,10 @@ fn oversized_meshes_are_listed_with_counts() {
     let finding = over_limit("t.kn5", "big", Some(70_000));
     assert!(finding.message.contains("has 70000 vertices"));
 }
+
+#[test]
+fn the_description_quotes_the_real_limit() {
+    // The human-readable number must stay in step with the constant.
+    let quoted = VertexLimit.description().replace(',', "");
+    assert!(quoted.contains(&MAX_MESH_VERTICES.to_string()));
+}

@@ -1,7 +1,7 @@
 //! Every texture is one the sims can load: embedded `.kn5` textures and skin
 //! files are valid DDS, and the PNG images decode at the size `map.ini` says.
 
-use super::parsed_kn5s;
+use super::{MAP_SECTION, parsed_kn5s};
 use crate::check::{Check, Finding};
 use crate::dds::check_dds;
 use crate::png::png_size;
@@ -13,8 +13,6 @@ const IMAGES: [&str; 3] = [MAP_PNG, OUTLINE_PNG, PREVIEW_PNG];
 const PNG_SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
 /// How far `map.png` may differ from `map.ini`'s size, pixels (Mugello rounds down a fraction).
 const MAP_SIZE_TOLERANCE_PX: f64 = 1.0;
-/// The `map.ini` section and keys giving the image size.
-const MAP_SECTION: &str = "PARAMETERS";
 /// `map.ini` width key.
 const MAP_WIDTH: &str = "WIDTH";
 /// `map.ini` height key.

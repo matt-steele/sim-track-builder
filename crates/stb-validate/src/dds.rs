@@ -33,7 +33,7 @@ const CAPS2_VOLUME: u32 = 0x20_0000;
 /// DX10 misc flag: a cube map.
 const DX10_MISC_CUBE: u32 = 0x4;
 /// Faces of a cube map.
-const CUBE_FACES: usize = 6;
+const CUBE_FACES: u64 = 6;
 /// Side of a compression block, pixels.
 const BLOCK_SIDE: u32 = 4;
 /// Bits in a byte.
@@ -104,7 +104,9 @@ pub enum DdsError {
     /// A volume texture, which tracks do not use.
     Volume,
     /// Less pixel data than the header needs; holds the bytes needed and present.
-    Truncated(usize, usize),
+    Truncated(u64, u64),
+    /// The header describes more data than any file could hold (a crafted array size).
+    TooLarge,
 }
 
 impl fmt::Display for DdsError {
@@ -127,6 +129,7 @@ impl fmt::Display for DdsError {
             Self::UnknownDxgi(n) => write!(f, "unknown DX10 DXGI format {n}"),
             Self::BadBitCount(n) => write!(f, "uncompressed DDS with {n} bits per pixel"),
             Self::Volume => write!(f, "volume DDS textures are not supported"),
+            Self::TooLarge => write!(f, "DDS header describes an impossibly large texture"),
             Self::Truncated(need, have) => {
                 write!(f, "DDS needs {need} bytes of pixel data but has {have}")
             }
@@ -174,18 +177,22 @@ fn dxgi_layout(format: u32) -> Result<Layout, DdsError> {
 }
 
 /// Bytes one mip of `width` x `height` takes.
-fn mip_bytes(layout: Layout, width: u32, height: u32) -> usize {
+///
+/// Sides are at most [`MAX_SIDE`] and units at most 16 bytes, so this fits a `u64` easily.
+fn mip_bytes(layout: Layout, width: u32, height: u32) -> u64 {
     match layout {
         Layout::Blocks(block) => {
-            let blocks = |side: u32| side.div_ceil(BLOCK_SIDE).max(1) as usize;
-            blocks(width) * blocks(height) * block
+            let blocks = |side: u32| u64::from(side.div_ceil(BLOCK_SIDE).max(1));
+            blocks(width) * blocks(height) * block as u64
         }
-        Layout::Pixels(bpp) => width as usize * height as usize * bpp,
+        Layout::Pixels(bpp) => u64::from(width) * u64::from(height) * bpp as u64,
     }
 }
 
 /// Bytes the whole mip chain takes for one face.
-fn chain_bytes(info: &DdsInfo) -> usize {
+///
+/// At most 32 mips of at most `MAX_SIDE`² x 16 bytes each, so the sum fits a `u64`.
+fn chain_bytes(info: &DdsInfo) -> u64 {
     // Each mip halves both sides, never below 1.
     (0..info.mips)
         .map(|level| {
@@ -204,7 +211,7 @@ fn max_mips(width: u32, height: u32) -> u32 {
 }
 
 /// The layout, data offset and face count from the pixel format (and DX10 header).
-fn format(bytes: &[u8]) -> Result<(Layout, usize, usize), DdsError> {
+fn format(bytes: &[u8]) -> Result<(Layout, usize, u64), DdsError> {
     let flags = word(bytes, at::PF_FLAGS);
     let cube = word(bytes, at::CAPS2) & CAPS2_CUBEMAP != 0;
     let faces = if cube { CUBE_FACES } else { 1 };
@@ -220,7 +227,7 @@ fn format(bytes: &[u8]) -> Result<(Layout, usize, usize), DdsError> {
             return Err(DdsError::TooShort);
         }
         let cube = word(bytes, at::DX10_MISC) & DX10_MISC_CUBE != 0;
-        let array = word(bytes, at::DX10_ARRAY).max(1) as usize;
+        let array = u64::from(word(bytes, at::DX10_ARRAY).max(1));
         let faces = array * if cube { CUBE_FACES } else { 1 };
         return Ok((
             dxgi_layout(word(bytes, at::DXGI))?,
@@ -286,8 +293,11 @@ pub fn check_dds(bytes: &[u8]) -> Result<DdsInfo, DdsError> {
         mips,
         layout,
     };
-    let need = chain_bytes(&info) * faces;
-    let have = bytes.len().saturating_sub(start);
+    // A crafted array size can make this overflow even a u64: that is never a real texture.
+    let need = chain_bytes(&info)
+        .checked_mul(faces)
+        .ok_or(DdsError::TooLarge)?;
+    let have = bytes.len().saturating_sub(start) as u64;
     if have < need {
         return Err(DdsError::Truncated(need, have));
     }
