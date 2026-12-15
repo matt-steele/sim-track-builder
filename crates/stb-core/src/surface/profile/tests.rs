@@ -114,3 +114,17 @@ fn errors_read_as_sentences() {
     }
     assert!(ProfileError::BadHeight.to_string().contains("12%"));
 }
+
+#[test]
+fn a_camber_falls_to_the_other_side_driving_the_other_way() {
+    assert_eq!(
+        ProfilePreset::CamberLeft.mirrored(),
+        ProfilePreset::CamberRight
+    );
+    assert_eq!(
+        ProfilePreset::CamberRight.mirrored(),
+        ProfilePreset::CamberLeft
+    );
+    assert_eq!(ProfilePreset::Flat.mirrored(), ProfilePreset::Flat);
+    assert_eq!(ProfilePreset::Crowned.mirrored(), ProfilePreset::Crowned);
+}

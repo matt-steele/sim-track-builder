@@ -105,6 +105,16 @@ impl ProfilePreset {
         }
     }
 
+    /// The preset as seen driving the other way: left and right swap.
+    #[must_use]
+    pub const fn mirrored(self) -> Self {
+        match self {
+            Self::CamberLeft => Self::CamberRight,
+            Self::CamberRight => Self::CamberLeft,
+            other => other,
+        }
+    }
+
     /// The preset with this id, if any.
     #[must_use]
     pub fn from_id(id: &str) -> Option<Self> {

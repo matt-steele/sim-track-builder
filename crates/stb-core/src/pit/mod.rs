@@ -16,6 +16,7 @@ mod export;
 mod markings;
 mod paint;
 mod place;
+mod reverse;
 mod shape;
 mod spec;
 #[cfg(test)]
@@ -35,6 +36,7 @@ pub use markings::{
 };
 pub use paint::{PAINT_LIFT_M, Paint, PaintQuad, PitPaint, pit_paint};
 pub use place::{beside_track, station_of, track_at_wrapped};
+pub use reverse::{PitReverseError, reversed_pit};
 pub use shape::{PitBox, PitPart, PitSample, PitShape, PitShapeError, PitWarning};
 
 pub use check::{
