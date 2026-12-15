@@ -30,8 +30,8 @@ pub use fit::{
 };
 pub use kerb::{KERB_STRIPE_TILE_M, KERB_STRIPS, kerb_meshes, kerb_nodes, road_range};
 pub use markers::{
-    MAX_SLOTS, MarkerLayout, grid_slot_offset, is_marker, marker_extent, marker_mesh,
-    place_markers, place_markers_with_pits,
+    MAX_SLOTS, MarkerLayout, is_marker, marker_extent, marker_mesh, place_markers,
+    place_markers_with_pits,
 };
 pub use material::{AreaTextures, SceneAssets, surface_material};
 pub use pit::PitScene;

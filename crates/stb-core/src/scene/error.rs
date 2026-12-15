@@ -3,6 +3,7 @@
 use std::fmt;
 
 use super::markers::MAX_SLOTS;
+use crate::grid::GridError;
 use crate::mesh::RibbonError;
 use crate::naming::NameError;
 use crate::timing::TimingError;
@@ -31,6 +32,8 @@ pub enum SceneError {
     Line(CentrelineError),
     /// The grass band is wider than the tightest turn leaves room for.
     GrassTooWide,
+    /// The grid or pit box shape is out of its limits (T-023).
+    BadGrid(GridError),
     /// The sector lines cannot be timed (T-024).
     Timing(TimingError),
 }
@@ -48,6 +51,7 @@ impl fmt::Display for SceneError {
                 f,
                 "{what} must be unique, non-empty letters, digits, - _ or ."
             ),
+            Self::BadGrid(e) => write!(f, "{e}"),
             Self::GrassTooWide => {
                 write!(f, "the grass band is wider than the tightest turn allows")
             }
@@ -66,3 +70,6 @@ impl fmt::Display for SceneError {
 }
 
 impl std::error::Error for SceneError {}
+
+#[cfg(test)]
+mod tests;

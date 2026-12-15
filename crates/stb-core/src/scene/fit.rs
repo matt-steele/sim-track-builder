@@ -2,9 +2,11 @@
 //! straightest stretch, fits as many grid slots and pit boxes as that stretch
 //! holds, and narrows the grass so tight turns do not fold it.
 
-use super::build::{STRAIGHT_TOLERANCE_RAD, SceneError};
+use super::build::STRAIGHT_TOLERANCE_RAD;
+use super::error::SceneError;
 use super::markers::{MarkerLayout, marker_extent};
 use super::straight::SMALLEST_MARKERS;
+use crate::grid::GridShape;
 use crate::track::Centreline;
 
 /// Candidate start lines are tried this far apart, metres.
@@ -41,7 +43,8 @@ pub fn starting_at(line: &Centreline, distance: f64) -> Result<Centreline, Scene
     Centreline::new(rotated, length).map_err(SceneError::Line)
 }
 
-/// The loop restarted where the grid and pit boxes find the straightest road.
+/// The loop restarted where the grid and pit boxes, placed in `shape`, find the
+/// straightest road.
 ///
 /// # Errors
 /// [`SceneError::NotStraight`] (with the length needed) if no stretch of the lap is
@@ -49,18 +52,24 @@ pub fn starting_at(line: &Centreline, distance: f64) -> Result<Centreline, Scene
 pub fn start_on_straight(
     line: &Centreline,
     layout: MarkerLayout,
+    shape: &GridShape,
 ) -> Result<Centreline, SceneError> {
-    starting_at(line, straightest_start(line, layout)?)
+    starting_at(line, straightest_start(line, layout, shape)?)
 }
 
-/// Lap distance of the start line on the straightest stretch for `layout`'s markers.
+/// Lap distance of the start line on the straightest stretch for `layout`'s markers,
+/// placed in `shape`.
 ///
 /// # Errors
 /// [`SceneError::NotStraight`] (with the length needed) if no stretch is straight enough.
-pub fn straightest_start(line: &Centreline, layout: MarkerLayout) -> Result<f64, SceneError> {
+pub fn straightest_start(
+    line: &Centreline,
+    layout: MarkerLayout,
+    shape: &GridShape,
+) -> Result<f64, SceneError> {
     // Score every candidate by the most the heading changes over the markers' stretch;
     // a later candidate wins only if it is clearly straighter.
-    let (behind, ahead) = marker_extent(layout);
+    let (behind, ahead) = marker_extent(layout, shape);
     let candidates = (line.length() / CANDIDATE_STEP_M).ceil() as usize;
     let (best, bend) = (0..candidates)
         .map(|i| i as f64 * CANDIDATE_STEP_M)
@@ -75,8 +84,8 @@ pub fn straightest_start(line: &Centreline, layout: MarkerLayout) -> Result<f64,
 }
 
 /// The loop restarted on its straightest stretch, with the most grid slots and pit
-/// boxes, up to `wanted`, that the stretch holds (TRK-12). Slots and boxes shrink
-/// together, so there is always a pit box for every car on the grid.
+/// boxes, up to `wanted` and placed in `shape`, that the stretch holds (TRK-12). Slots
+/// and boxes shrink together, so there is always a pit box for every car on the grid.
 ///
 /// # Errors
 /// [`SceneError::NotStraight`], holding the length one slot and one box need, if
@@ -84,8 +93,9 @@ pub fn straightest_start(line: &Centreline, layout: MarkerLayout) -> Result<f64,
 pub fn fit_markers(
     line: &Centreline,
     wanted: MarkerLayout,
+    shape: &GridShape,
 ) -> Result<(Centreline, MarkerLayout), SceneError> {
-    let (distance, markers) = fit_markers_at(line, wanted)?;
+    let (distance, markers) = fit_markers_at(line, wanted, shape)?;
     Ok((starting_at(line, distance)?, markers))
 }
 
@@ -97,6 +107,7 @@ pub fn fit_markers(
 pub fn fit_markers_at(
     line: &Centreline,
     wanted: MarkerLayout,
+    shape: &GridShape,
 ) -> Result<(f64, MarkerLayout), SceneError> {
     // Try the full count first, then one fewer each time, down to one of each.
     let most = wanted.grid_slots.max(wanted.pit_boxes);
@@ -105,13 +116,13 @@ pub fn fit_markers_at(
             grid_slots: wanted.grid_slots.min(count),
             pit_boxes: wanted.pit_boxes.min(count),
         };
-        match straightest_start(line, layout) {
+        match straightest_start(line, layout, shape) {
             Ok(distance) => return Ok((distance, layout)),
             Err(SceneError::NotStraight(_)) => {}
             Err(other) => return Err(other),
         }
     }
-    let (behind, ahead) = marker_extent(SMALLEST_MARKERS);
+    let (behind, ahead) = marker_extent(SMALLEST_MARKERS, shape);
     Err(SceneError::NotStraight(behind + ahead))
 }
 

@@ -157,7 +157,7 @@ impl ExportJob {
         let folder = write_files(&self.out_dir, &built.files).map_err(describe_error)?;
         Ok(ExportReport {
             folder: folder.display().to_string(),
-            note: built.marker_note(&spec),
+            note: built.marker_note(),
         })
     }
 }
