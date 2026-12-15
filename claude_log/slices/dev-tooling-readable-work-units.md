@@ -2,7 +2,7 @@
 
 **Done when:** a person can read any slice, thread or PR title and know which part of the product it is about, and the tracker, the log and PR titles use the same words.
 
-**Status:** in review (PR opened from this note's stack).
+**Status:** merged (PR #194). Tracker backfill applied: Feature column, renamed slices, new legend.
 
 ## What exists now
 
