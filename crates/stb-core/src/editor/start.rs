@@ -14,6 +14,7 @@
 use serde_json::{Map, Value, json};
 
 use super::document::{Document, EditError};
+use super::start_run::straight_run;
 use super::state::{Editor, Placement};
 use crate::export::{ExportError, StartAt};
 use crate::layout::ElementSpec;
@@ -148,6 +149,30 @@ impl Editor {
             distance_m: start + fit.line_m,
             markers: fit.markers,
         }))
+    }
+
+    /// Makes the straight at `index` (and its run of straights) the start/finish and
+    /// puts the start line `line_m` metres along that run, clamped to it, in one undo
+    /// step (T-139: a click on the map).
+    ///
+    /// # Errors
+    /// [`EditError::NoSuchElement`] past the end; [`EditError::BadField`] for an element
+    /// that is not a straight or a distance that is not finite.
+    pub fn place_start(&mut self, index: usize, line_m: f64, now_ms: u64) -> Result<(), EditError> {
+        if !line_m.is_finite() {
+            return Err(EditError::BadField(
+                "the start line position must be a number".to_owned(),
+            ));
+        }
+        // The run's length bounds the line; a non-straight is refused by the edit below.
+        let run = straight_run(&self.document().track.elements, index);
+        let length: f64 = run.map(|i| self.layout().element_length_m(i)).sum();
+        let at = line_m.clamp(0.0, length);
+        self.apply_placed(Placement::AsEdited, None, now_ms, |d| {
+            d.set_start_element(Some(index))?;
+            d.start_line_m = Some(at);
+            Ok(None)
+        })
     }
 
     /// Drags the start line to `line_m` metres along the chosen straight (clamped to it).

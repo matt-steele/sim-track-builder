@@ -117,6 +117,9 @@ impl Document {
             .iter_mut()
             .flatten()
             .for_each(|l| go(&mut l.at));
+        if let Some(at) = self.timing_line.as_mut() {
+            go(at);
+        }
         if let Some(pit) = self.pit.as_mut() {
             for point in [&mut pit.anchor.at, &mut pit.entry.at, &mut pit.exit.at] {
                 go(&mut point.station);

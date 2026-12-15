@@ -99,6 +99,7 @@ impl Document {
         // And walls and sector lines.
         self.reverse_walls();
         self.reverse_sector_lines();
+        self.reverse_timing_line();
         // The line keeps its place: its distance from the straight's other end.
         if let (Some(run), Some(line_m)) = (self.start_run_before_reversal(), self.start_line_m) {
             let length: f64 = run.map(|i| layout.element_length_m(i)).sum();

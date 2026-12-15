@@ -152,3 +152,35 @@ fn only_a_finite_number_is_read_as_the_line_position() {
     extras.insert(START_LINE_FIELD.to_owned(), json!(7.5));
     assert_eq!(take_start_line(&mut extras), Some(7.5));
 }
+
+/// An editor holding the default straight, corner, straight track.
+fn editor() -> Editor {
+    let mut ed = Editor::default();
+    ed.open(doc(), 0).unwrap();
+    ed
+}
+
+#[test]
+fn place_start_chooses_the_straight_and_puts_the_line_in_one_step() {
+    let mut ed = editor();
+    ed.place_start(2, 20.0, 1_000).unwrap();
+    assert_eq!(ed.document().start_element(), Some(2));
+    assert_eq!(ed.document().start_line_m(), Some(20.0));
+    // One step brings back automatic placement.
+    assert!(ed.undo());
+    assert_eq!(ed.document().start_element(), None);
+}
+
+#[test]
+fn place_start_clamps_and_refuses_what_is_not_a_straight() {
+    let mut ed = editor();
+    ed.place_start(2, 1.0e9, 1_000).unwrap();
+    let (_, length) = ed.start_straight().unwrap();
+    assert!((ed.document().start_line_m().unwrap() - length).abs() < 1e-9);
+    // Element 1 is the corner; 99 is past the end; NaN is not a place.
+    assert!(ed.place_start(1, 5.0, 2_000).is_err());
+    assert!(ed.place_start(99, 5.0, 2_000).is_err());
+    assert!(ed.place_start(2, f64::NAN, 2_000).is_err());
+    // The refused edits changed nothing.
+    assert_eq!(ed.document().start_element(), Some(2));
+}
