@@ -49,13 +49,15 @@ else
   chmod +x "$bundle/run.sh" "$bundle/tools/"*
 fi
 
-# 4. README with this build's details, and Godot's licence and notices (MIT terms).
+# 4. README with this build's details, and Godot's licence and notices (their own terms).
 sed -e "s/@VERSION@/$version/" -e "s/@PLATFORM@/$platform/" -e "s/@GODOT@/$(pin GODOT_VERSION)/" \
   "$STB_ROOT/scripts/release/README.txt" >"$bundle/README.txt"
 echo "$version" >"$bundle/VERSION"
 notices="$(pin GODOT_NOTICES_BASE)"
 fetch_verified "$notices/LICENSE.txt" 256 "$(pin GODOT_LICENSE_SHA256)" "$bundle/LICENSES/godot-LICENSE.txt"
 fetch_verified "$notices/COPYRIGHT.txt" 256 "$(pin GODOT_COPYRIGHT_SHA256)" "$bundle/LICENSES/godot-COPYRIGHT.txt"
+# Our own licence and the third-party notices the dependencies' licences require.
+cp "$STB_ROOT/LICENSE" "$STB_ROOT/THIRD_PARTY_NOTICES.md" "$bundle/LICENSES/"
 
 # 5. Archive it and drop the staging folder.
 make_archive "$platform" "$stage" "$name" "$out_dir/$archive"
