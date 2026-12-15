@@ -49,6 +49,26 @@ func test_end_labels_show_for_spectrum_sliders() -> void:
 	ends.free()
 
 
+func test_a_slider_with_a_unit_shows_its_range_under_the_end_words() -> void:
+	var radius := {"name": "radiusM", "label": "Radius", "type": "slider", "value": 25.0,
+		"min": 5.0, "max": 50.0, "step": 0.5, "unit": "m", "start_label": "Hairpin", "end_label": "Fast", "open_ended": false}
+	var row := _row(radius, [])
+	check(row._end_nodes[0].text == "Hairpin · 5 m" and row._end_nodes[1].text == "Fast · 50 m", row._end_nodes[0].text)
+	# A new range (another width) changes the words; a unitless slider keeps them plain.
+	radius["max"] = 80.0
+	row.update(radius)
+	check(row._end_nodes[1].text == "Fast · 80 m", "range change not shown")
+	check(_row(SPECTRUM, [])._end_nodes[1].text == "Hairpin", "plain words")
+	check(row._end_text("", 3.0) == "", "no words")
+
+
+func test_log_scale_fields_move_their_slider_by_ratio() -> void:
+	var length := SLIDER.duplicate()
+	length["log_scale"] = true
+	check(_row(length, []).slider.exp_edit, "not exponential")
+	check(not _row(SLIDER, []).slider.exp_edit, "plain slider exponential")
+
+
 func test_on_number_keeps_slider_and_box_together() -> void:
 	var seen := []
 	var row := _row(SLIDER, seen)

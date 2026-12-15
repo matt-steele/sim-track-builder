@@ -68,3 +68,27 @@ fn bad_fields_change_nothing() {
     );
     assert_eq!(doc, before);
 }
+
+#[test]
+fn a_corner_radius_in_metres_sets_its_tightness() {
+    let mut doc = Document::default();
+    // A new corner on 8 m track: 5 m is the hairpin end and 50 m the fast end.
+    doc.set_field(1, "radiusM", json!(5.0)).expect("hairpin");
+    let ElementSpec::Corner(c) = doc.element(1).expect("there") else {
+        panic!("not a corner");
+    };
+    assert_eq!(c.tightness, 1.0);
+    doc.set_field(1, "radiusM", json!(500.0))
+        .expect("past fast");
+    let ElementSpec::Corner(c) = doc.element(1).expect("there") else {
+        panic!("not a corner");
+    };
+    assert_eq!(c.tightness, 0.0, "past the fast end clamps to it");
+}
+
+#[test]
+fn a_radius_must_be_a_number_and_belongs_to_corners() {
+    let mut doc = Document::default();
+    assert!(doc.set_field(1, "radiusM", json!("wide")).is_err());
+    assert!(doc.set_field(0, "radiusM", json!(30.0)).is_err());
+}

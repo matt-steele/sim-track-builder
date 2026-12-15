@@ -16,6 +16,9 @@ const RANGE_MIN_FRACTION: f64 = 1.0 / 3.0;
 const RANGE_MAX_FACTOR: f64 = 3.0;
 /// ... and never tops out below this many metres.
 const RANGE_MAX_FLOOR_M: f64 = 20.0;
+/// A straight's length slider always ends here, metres, whatever its width, so the thumb
+/// shows how long it is (U-03). Longer straights may still be typed.
+pub const STRAIGHT_RANGE_MAX_M: f64 = 1000.0;
 
 /// Ratio of a shape's peak curvature weight to its mean weight (1 for a flat shape).
 fn peak_to_mean(shape: &Shape) -> f64 {
@@ -63,15 +66,16 @@ pub fn effective_length_m(element: &ElementSpec) -> f64 {
     wanted.max(minimum_length_m(element))
 }
 
-/// The range the length slider offers, `(min, max)` in metres.
+/// The range the length slider offers, `(min, max)` in metres. A straight's is fixed;
+/// the others follow their size.
 #[must_use]
 pub fn length_range_m(element: &ElementSpec) -> (f64, f64) {
+    if matches!(element, ElementSpec::Straight(_)) {
+        return (MIN_STRAIGHT_LENGTH_M, STRAIGHT_RANGE_MAX_M);
+    }
     let minimum = minimum_length_m(element);
     let base = default_length_m(element).max(minimum);
-    let min = match element {
-        ElementSpec::Straight(_) => MIN_STRAIGHT_LENGTH_M,
-        _ => minimum.max(base * RANGE_MIN_FRACTION),
-    };
+    let min = minimum.max(base * RANGE_MIN_FRACTION);
     (min, (base * RANGE_MAX_FACTOR).max(RANGE_MAX_FLOOR_M))
 }
 

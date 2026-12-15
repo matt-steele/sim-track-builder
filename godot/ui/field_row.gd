@@ -26,6 +26,10 @@ var number: SpinBox
 var _values: Array = []
 ## The field's metric unit (from the description), such as "m".
 var _unit := ""
+## The words under the slider's ends (`start_label`, `end_label` of the description).
+var _end_words := ["", ""]
+## The labels showing them, or empty when the field has none.
+var _end_nodes: Array[Label] = []
 
 
 ## Builds the controls for `field` and shows its value.
@@ -61,6 +65,8 @@ func _build_slider(field: Dictionary) -> void:
 	number.get_line_edit().expand_to_text_length = true
 	# Some values (lengths) may be typed past the slider's end.
 	number.allow_greater = field["open_ended"]
+	# A slider over a huge range moves by ratio, so short values stay reachable.
+	slider.exp_edit = field.get("log_scale", false)
 	# The slider and box show the same value; either one edits it.
 	slider.value_changed.connect(func(v: float) -> void: _on_number(v))
 	number.value_changed.connect(func(v: float) -> void: _on_number(v))
@@ -68,7 +74,10 @@ func _build_slider(field: Dictionary) -> void:
 	row.add_child(number)
 	add_child(row)
 	if field["start_label"] != "":
-		add_child(_end_labels(field["start_label"], field["end_label"]))
+		_end_words = [field["start_label"], field["end_label"]]
+		var ends := _end_labels(field["start_label"], field["end_label"])
+		_end_nodes.assign([ends.get_child(0), ends.get_child(1)])
+		add_child(ends)
 
 
 ## A row with words under each end of the slider, such as "Fast" and "Hairpin".
@@ -82,6 +91,14 @@ func _end_labels(start: String, end: String) -> HBoxContainer:
 	row.add_child(low)
 	row.add_child(high)
 	return row
+
+
+## The end labels' text: the words alone for a unitless slider, or the words with the
+## value at each end ("Hairpin · 5 m") for one with a unit, whose range can change.
+func _end_text(words: String, value_m: float) -> String:
+	if _unit == "" or words == "":
+		return words
+	return "%s · %s" % [words, Units.text(value_m, _unit, Units.current, 0)]
 
 
 ## Keeps the slider and box together, then reports the change in the metric unit.
@@ -99,6 +116,9 @@ func update(field: Dictionary) -> void:
 	# Shown in the current units; the description is always metric.
 	var system := Units.current
 	number.suffix = Units.label(_unit, system)
+	if _end_nodes.size() == 2:
+		_end_nodes[0].text = _end_text(_end_words[0], field["min"])
+		_end_nodes[1].text = _end_text(_end_words[1], field["max"])
 	for range_control: Range in [slider, number]:
 		# A new range can clamp the value, which would report a change nobody made.
 		range_control.set_block_signals(true)

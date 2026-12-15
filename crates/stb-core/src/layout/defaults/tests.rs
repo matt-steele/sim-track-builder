@@ -62,3 +62,28 @@ fn default_lengths_by_kind() {
     });
     assert_eq!(default_length_m(&flat), MIN_ELEMENT_LENGTH_M);
 }
+
+#[test]
+fn the_radius_range_runs_from_hairpin_to_fast() {
+    assert_eq!(corner_radius_range(10.0), (6.0, 60.0));
+    // It is the radius at the slider's two ends.
+    let (hairpin, fast) = corner_radius_range(10.0);
+    assert!((default_corner_radius(&corner(1.0)) - hairpin).abs() < 1e-9);
+    assert!((default_corner_radius(&corner(0.0)) - fast).abs() < 1e-9);
+}
+
+#[test]
+fn tightness_for_radius_inverts_the_radius() {
+    for tightness in [0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0] {
+        let radius = default_corner_radius(&corner(tightness));
+        assert!((tightness_for_radius(10.0, radius) - tightness).abs() < 1e-9);
+    }
+}
+
+#[test]
+fn tightness_for_radius_clamps_and_survives_bad_numbers() {
+    assert_eq!(tightness_for_radius(10.0, 1.0), 1.0);
+    assert_eq!(tightness_for_radius(10.0, 1000.0), 0.0);
+    // Not a number counts as the medium radius.
+    assert_eq!(tightness_for_radius(10.0, f64::NAN), 0.5);
+}
