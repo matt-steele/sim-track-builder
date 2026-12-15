@@ -7,10 +7,17 @@ use godot::prelude::*;
 
 use crate::TrackSession;
 use crate::glue::{index, outcome};
+use crate::session::Session;
 
 /// Element duplicate, move and split.
 #[godot_api(secondary)]
 impl TrackSession {
+    /// The shortest either half of a split straight may be, metres.
+    #[func]
+    fn min_split_length() -> f64 {
+        Session::min_split_length_m()
+    }
+
     /// Duplicates element `at` after itself; an empty string, or why it failed.
     #[func]
     fn duplicate_element(&mut self, at: i64) -> GString {

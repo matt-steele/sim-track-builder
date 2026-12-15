@@ -3,7 +3,7 @@
 //! map points across the road at the chosen share of the straight, and a point on the
 //! map converts back to that share, so the marker can be dragged along the straight.
 
-use stb_core::layout::{Layout, offset_point};
+use stb_core::layout::{Layout, MIN_STRAIGHT_LENGTH_M, offset_point};
 
 use super::line::{to_map, to_plan};
 use super::{Session, describe_error};
@@ -16,6 +16,12 @@ fn distance_of(layout: &Layout, index: usize, fraction: f64) -> Option<f64> {
 }
 
 impl Session {
+    /// The shortest either half of a split straight may be, metres.
+    #[must_use]
+    pub fn min_split_length_m() -> f64 {
+        MIN_STRAIGHT_LENGTH_M
+    }
+
     /// Duplicates element `index` after itself and selects the copy.
     ///
     /// # Errors
