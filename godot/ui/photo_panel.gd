@@ -5,6 +5,7 @@
 extends "res://ui/panel.gd"
 
 const UnitSpin := preload("res://ui/unit_spin.gd")
+const GlobalDialog := preload("res://ui/shell/global_dialog.gd")
 
 const PhotoImage := preload("res://ui/photo_image.gd")
 
@@ -43,6 +44,8 @@ var distance_box: SpinBox = UnitSpin.new()
 var apply_button := Button.new()
 var hint := Label.new()
 var dialog := FileDialog.new()
+## The global look and remembered place of the dialog.
+var place: RefCounted = GlobalDialog.new(dialog, "photo_file", null)
 ## The scale marks placed so far, map metres (0, 1 or 2).
 var marks := PackedVector2Array()
 
@@ -105,7 +108,8 @@ func _show_dialog() -> void:
 	var folder := remembered_folder(FOLDER_KEY)
 	if folder != "":
 		dialog.current_dir = folder
-	dialog.popup_file_dialog()
+	place.prefs = prefs
+	place.show()
 
 
 ## Reads the photo at `path`, prepares it and adds it (replacing any photo).

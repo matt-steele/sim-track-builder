@@ -57,6 +57,12 @@ const ICON_VARIATION := &"IconButton"
 const PADDING_ICON := 7
 ## Theme type variation for small section headings.
 const HEADING_VARIATION := &"SectionHeading"
+## Theme type variation for global (app-wide) dialogs, which look unlike tool cards.
+const GLOBAL_DIALOG_VARIATION := &"GlobalDialog"
+## Dim laid over the window behind an open global dialog.
+const COLOUR_BACKDROP := Color(0.03, 0.04, 0.07, 0.55)
+## Outline of a global dialog and its title bar, pixels.
+const BORDER_GLOBAL_DIALOG := 2
 ## Theme type variation for the main window title.
 const TITLE_VARIATION := &"WindowTitle"
 
@@ -218,3 +224,16 @@ static func _add_menus(theme: Theme) -> void:
 	theme.set_stylebox("embedded_border", "Window", dialog)
 	theme.set_stylebox("embedded_unfocused_border", "Window", dialog)
 	theme.set_color("title_color", "Window", COLOUR_TEXT)
+	_add_global_dialog(theme, dialog)
+
+
+## The global dialog look: the dialog panel with an accent outline and accent title text.
+## Tool cards keep the plain dark border, so the two are told apart at a glance.
+static func _add_global_dialog(theme: Theme, base: StyleBoxFlat) -> void:
+	theme.set_type_variation(GLOBAL_DIALOG_VARIATION, "AcceptDialog")
+	var framed: StyleBoxFlat = base.duplicate()
+	framed.set_border_width_all(BORDER_GLOBAL_DIALOG)
+	framed.border_color = COLOUR_ACCENT
+	for item in ["panel", "embedded_border", "embedded_unfocused_border"]:
+		theme.set_stylebox(item, GLOBAL_DIALOG_VARIATION, framed)
+	theme.set_color("title_color", GLOBAL_DIALOG_VARIATION, COLOUR_ACCENT)

@@ -150,3 +150,4 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - 2026-12-15: Usability slice B (B-04, B-07, U-36): map clicks never switch tool; changing tool clears the selection; see `DECISIONS.md`.
 - 2026-12-15: Slice A (usability): inspector and tool card anchored to the screen, draggable with remembered places; see DECISIONS.md.
 - 2026-12-15: Usability review and approved slices A to O, test harness findings (B-10), macOS menu branding (#143), tracker id-reuse rule.
+- 2026-12-15: Slice K (usability): global dialogs share one look (accent outline, dimmed backdrop) and reopen where they were left; see DECISIONS.md.

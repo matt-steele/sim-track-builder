@@ -11,6 +11,7 @@ extends "res://ui/panel.gd"
 signal exported(ok: bool, message: String)
 
 const Preferences := preload("res://ui/preferences.gd")
+const GlobalDialog := preload("res://ui/shell/global_dialog.gd")
 
 ## Text of the button that puts in the suggested id; %s is that id.
 const FIX_TEXT := "Use \"%s\""
@@ -38,6 +39,8 @@ var out_dir := LineEdit.new()
 var live := CheckBox.new()
 var export_button := Button.new()
 var dialog := FileDialog.new()
+## The global look and remembered place of the dialog.
+var place: RefCounted = GlobalDialog.new(dialog, "export_folder", null)
 var timer := Timer.new()
 ## Says whether an export is running, or how the last one went.
 var export_status := Label.new()
@@ -45,6 +48,12 @@ var export_status := Label.new()
 var poll_timer := Timer.new()
 ## Whether the last reported export succeeded.
 var last_ok := false
+
+
+## Shows the folder chooser where the user last left it.
+func show_folder_dialog() -> void:
+	place.prefs = prefs
+	place.show()
 
 
 func _build() -> void:
@@ -62,7 +71,7 @@ func _build() -> void:
 	out_dir.text = remembered_folder(Preferences.KEY_EXPORT_FOLDER, default_folder())
 	var browse := Button.new()
 	browse.text = "Choose folder..."
-	browse.pressed.connect(func() -> void: dialog.popup_file_dialog())
+	browse.pressed.connect(show_folder_dialog)
 	add_child(browse)
 	dialog.file_mode = FileDialog.FILE_MODE_OPEN_DIR
 	dialog.access = FileDialog.ACCESS_FILESYSTEM
