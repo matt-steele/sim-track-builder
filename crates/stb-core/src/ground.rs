@@ -37,7 +37,7 @@ pub use area::{
 pub use check::{AreaError, MIN_POINT_GAP_M, MIN_SPAN_M, ROAD_TOLERANCE_M, check_numbers};
 pub use clearance::{CLEARANCE_STEP_M, Clearance, clearance};
 pub use curve::{BOUNDARY_STEP_M, catmull_rom};
-pub use fill::{interior_points, point_in_ring};
+pub use fill::{FLAT_TRIANGLE_SHAPE, interior_points, is_flat_triangle, point_in_ring};
 pub use footprint::{FILL_SPACING_M, GroundError, GroundMesh, ground_mesh, triangulate};
 pub use land::{
     HoleIndex, LAND_BLEND_M, LAND_MARGIN_M, LAND_SHOULDER_M, LAND_SPACING_M, LandError,

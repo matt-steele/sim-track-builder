@@ -164,3 +164,87 @@ fn a_gravel_trap_round_a_hairpin_builds_level_on_a_level_road() {
     assert!(mesh.triangles.iter().all(|t| signed_area(&mesh, *t) > 0.0));
     assert!(mesh.vertices.iter().all(|v| v.height_m.abs() < 1e-9));
 }
+
+/// A 690 m grass verge on a straight road edge (x = -25), as T-088 found it: the
+/// seam is the outside of the triangulation, and its x values are a float step
+/// (about 4e-15 m) either side of the line, as computing them from the road leaves
+/// them. The boundary bulges 15 m out at the middle. Heights are a tilted plane.
+fn long_verge_on_a_straight_edge() -> AreaOutline {
+    // One float step in or out of the line, in a repeating pattern.
+    const NUDGE: [i64; 5] = [0, 1, -1, 0, 1];
+    let plane = |x: f64, y: f64| 0.1 * x + 0.01 * y;
+    let vertex = |(x, y): PlanPoint| GroundVertex {
+        x,
+        y,
+        height_m: plane(x, y),
+    };
+    let (edge_x, from, to): (f64, f64, f64) = (-25.000_000_555_175_87, -950.0, -260.0);
+    let count: u32 = 691;
+    let seam = (0..=count)
+        .map(|k| {
+            let y = from + (to - from) * f64::from(k) / f64::from(count);
+            let bits = edge_x.to_bits().cast_signed() + NUDGE[k as usize % NUDGE.len()];
+            let x = if k == 0 || k == count {
+                edge_x
+            } else {
+                f64::from_bits(bits.cast_unsigned())
+            };
+            vertex((x, y))
+        })
+        .collect();
+    let knots = [
+        (edge_x, from),
+        (edge_x + 15.0, f64::midpoint(from, to)),
+        (edge_x, to),
+    ];
+    let (outer, _) = crate::ground::catmull_rom(&knots, crate::ground::BOUNDARY_STEP_M);
+    AreaOutline {
+        id: "verge".to_owned(),
+        surface: SurfaceKind::Grass,
+        layer: 0,
+        seam,
+        outer: outer.into_iter().map(vertex).collect(),
+    }
+}
+
+#[test]
+fn flat_slivers_on_a_straight_outside_edge_are_left_out() {
+    // Regression (T-088): slivers along the seam hid it from the outside, so its
+    // vertices were not fixed and the solve moved them off the road.
+    let strip = long_verge_on_a_straight_edge();
+    let mesh = triangulate(std::slice::from_ref(&strip), FILL_SPACING_M).unwrap();
+    for t in &mesh.triangles {
+        let [a, b, c] = t.map(|i| mesh.vertices[i].plan());
+        assert!(!is_flat_triangle(a, b, c), "flat triangle {t:?}");
+    }
+    // Nothing inside was left out: the triangles cover the outline's area exactly.
+    let covered: f64 = mesh
+        .triangles
+        .iter()
+        .map(|t| signed_area(&mesh, *t) / 2.0)
+        .sum();
+    let ring = strip.ring();
+    let enclosed = (0..ring.len())
+        .map(|i| {
+            let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
+            a.x * b.y - b.x * a.y
+        })
+        .sum::<f64>()
+        .abs()
+        / 2.0;
+    assert!(
+        (covered - enclosed).abs() < 1e-6 * enclosed,
+        "{covered} vs {enclosed}"
+    );
+    for (v, fixed) in mesh.vertices.iter().zip(&mesh.fixed) {
+        if (v.x + 25.0).abs() < 1e-6 {
+            assert!(fixed, "seam vertex {v:?} is not fixed");
+        }
+    }
+    // Solved, the plane is carried across and the seam keeps the road's heights.
+    let mesh = ground_mesh(&[strip]).unwrap();
+    for v in &mesh.vertices {
+        let expected = 0.1 * v.x + 0.01 * v.y;
+        assert!((v.height_m - expected).abs() < 1e-6, "{v:?}");
+    }
+}
