@@ -8,7 +8,7 @@ use super::document::EditError;
 use super::element::ElementKind;
 use super::pit_points::PitPlace;
 use super::state::{Editor, Placement};
-use crate::pit::{PitEnd, Side};
+use crate::pit::{PitEnd, PitShape, PitShapeError, Side, build_pit};
 
 /// The name of a pit end in merge keys.
 fn end_name(end: PitEnd) -> &'static str {
@@ -27,6 +27,14 @@ fn place_name(place: PitPlace) -> &'static str {
 }
 
 impl Editor {
+    /// The pit lane built on the current layout, or `None` when the track has none.
+    /// Built on demand: it takes well under a millisecond for a typical lane.
+    #[must_use]
+    pub fn pit_shape(&self) -> Option<Result<PitShape, PitShapeError>> {
+        let spec = self.document().pit_lane()?;
+        Some(build_pit(spec, self.document().ids(), self.layout()))
+    }
+
     /// Adds a pit lane beside main element `index`.
     ///
     /// # Errors

@@ -1,0 +1,183 @@
+//! The built pit lane: an evenly sampled path from the entry merge, through the
+//! body, to the exit merge, with its boxes, limiter zone and any warnings (T-039).
+//! The editor draws it, and export turns it into the pit surface, `AC_PIT_n`
+//! dummies and `ai/pit_lane.ai`.
+
+use std::fmt;
+
+use super::spec::PitEnd;
+use crate::layout::{LayoutError, Pose};
+
+/// Which part of the pit lane a sample lies in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PitPart {
+    /// From the entry merge to the body: the taper, then the blend.
+    Entry,
+    /// The body built from the pit elements.
+    Body,
+    /// From the body to the exit merge: the blend, then the taper.
+    Exit,
+}
+
+/// One evenly spaced sample of the pit lane.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PitSample {
+    /// Distance from the entry merge along the pit lane, metres.
+    pub s: f64,
+    /// Position and heading in the plan.
+    pub pose: Pose,
+    /// Half the lane's width, metres.
+    pub half_width: f64,
+    /// Which part it lies in.
+    pub part: PitPart,
+}
+
+/// Something the user should fix or know about; the pit lane still builds.
+#[derive(Debug, Clone, PartialEq)]
+pub enum PitWarning {
+    /// The merge is on the other side of the track from the body, so the lane
+    /// crosses the track: it needs a bridge or tunnel, which needs elevation.
+    CrossesTrack(PitEnd),
+    /// A blend bends tighter than [`super::MIN_BLEND_RADIUS_M`].
+    TightBlend {
+        /// Which blend.
+        end: PitEnd,
+        /// Its tightest radius, metres.
+        radius_m: f64,
+    },
+    /// Not every box fits on the body.
+    BoxesDontFit {
+        /// Boxes that fit.
+        fit: usize,
+        /// Boxes asked for.
+        wanted: usize,
+    },
+}
+
+/// The name of a pit end in messages.
+fn end_word(end: PitEnd) -> &'static str {
+    match end {
+        PitEnd::Entry => "entry",
+        PitEnd::Exit => "exit",
+    }
+}
+
+impl fmt::Display for PitWarning {
+    /// A one-line description for the UI.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::CrossesTrack(end) => write!(
+                f,
+                "the pit {} crosses the track; it needs a bridge or tunnel, which comes with elevation",
+                end_word(*end)
+            ),
+            Self::TightBlend { end, radius_m } => write!(
+                f,
+                "the pit {} bends as tight as {radius_m:.0} m; move its merge or blend points",
+                end_word(*end)
+            ),
+            Self::BoxesDontFit { fit, wanted } => {
+                write!(
+                    f,
+                    "{fit} of {wanted} pit boxes fit; lengthen the pit lane or space them closer"
+                )
+            }
+        }
+    }
+}
+
+/// Why a pit lane could not be built.
+#[derive(Debug, Clone, PartialEq)]
+pub enum PitShapeError {
+    /// A place names an element the main track does not have.
+    UnknownElement(String),
+    /// The body's elements could not be built.
+    Body(LayoutError),
+}
+
+impl fmt::Display for PitShapeError {
+    /// A one-line description for the UI.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnknownElement(id) => write!(f, "the pit lane refers to a missing element {id}"),
+            Self::Body(e) => write!(f, "the pit lane body: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for PitShapeError {}
+
+/// A pit box: where a car parks, facing along the lane (`AC_PIT_n`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PitBox {
+    /// Distance along the pit lane, metres.
+    pub s: f64,
+    /// Where the car parks.
+    pub pose: Pose,
+}
+
+/// A built pit lane.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PitShape {
+    /// Samples from the entry merge to the exit merge, about [`super::PIT_STEP_M`] apart.
+    pub samples: Vec<PitSample>,
+    /// Length from merge to merge, metres.
+    pub length_m: f64,
+    /// Where the body starts along the pit lane, metres.
+    pub body_start_s: f64,
+    /// Where each body element starts along the pit lane, metres.
+    pub element_starts: Vec<f64>,
+    /// Where the body ends along the pit lane, metres.
+    pub body_end_s: f64,
+    /// The entry merge's distance along the main track, metres.
+    pub entry_track_s: f64,
+    /// The exit merge's distance along the main track, metres.
+    pub exit_track_s: f64,
+    /// The boxes that fit, in order.
+    pub boxes: Vec<PitBox>,
+    /// The speed-limited stretch along the pit lane, `(from, to)` metres.
+    pub limiter: (f64, f64),
+    /// Things to fix or know about.
+    pub warnings: Vec<PitWarning>,
+}
+
+impl PitShape {
+    /// The pit lane at distance `s` along it (clamped to its ends), blended between
+    /// the two samples either side.
+    #[must_use]
+    pub fn sample_at(&self, s: f64) -> PitSample {
+        // Samples are about even, so find the pair by search rather than by ratio.
+        let s = s.clamp(0.0, self.length_m);
+        let upper = self
+            .samples
+            .partition_point(|p| p.s < s)
+            .clamp(1, self.samples.len() - 1);
+        let (a, b) = (self.samples[upper - 1], self.samples[upper]);
+        let span = b.s - a.s;
+        let t = if span > 0.0 { (s - a.s) / span } else { 0.0 };
+        let mix = |p: f64, q: f64| p + (q - p) * t;
+        PitSample {
+            s,
+            pose: Pose {
+                x: mix(a.pose.x, b.pose.x),
+                y: mix(a.pose.y, b.pose.y),
+                heading: a.pose.heading
+                    + super::build::wrap_angle(b.pose.heading - a.pose.heading) * t,
+            },
+            half_width: mix(a.half_width, b.half_width),
+            part: if t < 1.0 { a.part } else { b.part },
+        }
+    }
+
+    /// True when export can use this pit lane: it does not cross the track.
+    #[must_use]
+    pub fn can_export(&self) -> bool {
+        !self
+            .warnings
+            .iter()
+            .any(|w| matches!(w, PitWarning::CrossesTrack(_)))
+    }
+}
+
+#[cfg(test)]
+mod tests;

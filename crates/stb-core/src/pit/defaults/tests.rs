@@ -53,7 +53,7 @@ fn beside_lays_one_straight_along_the_element() {
         panic!("the body should be a straight");
     };
     assert_eq!(body.width_m, DEFAULT_PIT_WIDTH_M);
-    assert!((body.length_m.unwrap() - 200.0).abs() < 1e-9);
+    assert!((body.length_m.unwrap() - 250.0).abs() < 1e-9);
     // Every place is on the same element and side, entry before body before exit.
     for point in [&spec.entry.at, &spec.anchor.at, &spec.exit.at] {
         assert_eq!(point.element, "e4");

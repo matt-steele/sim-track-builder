@@ -1,0 +1,181 @@
+use super::*;
+use crate::pit::test_support::{ROAD_WIDTH_M, STRAIGHT_M, ids, stadium};
+use crate::pit::{PIT_STEP_M, PitSample, Side};
+
+/// Half the stadium road's width, metres.
+const ROAD_HALF_M: f64 = ROAD_WIDTH_M / 2.0;
+/// The main track is read between its samples, so places on it are this close, metres.
+const EDGE_TOLERANCE_M: f64 = 0.05;
+
+/// The default pit lane beside the stadium's first straight, on the inside (left).
+fn lane() -> PitLaneSpec {
+    PitLaneSpec::beside("e1", STRAIGHT_M, Side::Left)
+}
+
+/// `spec` built on the stadium.
+fn built(spec: &PitLaneSpec) -> PitShape {
+    build_pit(spec, &ids(), &stadium()).unwrap()
+}
+
+#[test]
+fn the_default_lane_runs_from_edge_to_edge_through_the_body() {
+    let spec = lane();
+    let shape = built(&spec);
+    let half = spec.elements[0].spec.width_m() / 2.0;
+    // It starts and ends just outside the left (north) edge of the straight.
+    let (first, last) = (shape.samples[0], shape.samples[shape.samples.len() - 1]);
+    let near = |p: PitSample, x: f64| {
+        (p.pose.x - x).abs() < EDGE_TOLERANCE_M
+            && (p.pose.y - (ROAD_HALF_M + half)).abs() < EDGE_TOLERANCE_M
+    };
+    assert!(near(first, 0.0), "{first:?}");
+    assert!(near(last, STRAIGHT_M), "{last:?}");
+    // The body sits the gap away, and is as long as its element.
+    let body = shape.sample_at(f64::midpoint(shape.body_start_s, shape.body_end_s));
+    assert_eq!(body.part, PitPart::Body);
+    assert!((body.pose.y - (ROAD_HALF_M + spec.anchor.gap_m + half)).abs() < 1e-6);
+    assert!((shape.body_end_s - shape.body_start_s - 0.5 * STRAIGHT_M).abs() < 0.5);
+    assert_eq!(shape.element_starts, vec![shape.body_start_s]);
+    assert_eq!((shape.entry_track_s, shape.exit_track_s), (0.0, STRAIGHT_M));
+    assert!(shape.warnings.is_empty(), "{:?}", shape.warnings);
+    assert!(shape.can_export());
+}
+
+#[test]
+fn samples_are_even_and_in_part_order() {
+    let shape = built(&lane());
+    for w in shape.samples.windows(2) {
+        let step = (w[1].pose.x - w[0].pose.x).hypot(w[1].pose.y - w[0].pose.y);
+        assert!(step <= PIT_STEP_M + 1e-6);
+        assert!(w[1].s > w[0].s);
+    }
+    let parts: Vec<PitPart> = shape.samples.iter().map(|p| p.part).collect();
+    let entry_end = parts.iter().rposition(|p| *p == PitPart::Entry).unwrap();
+    let exit_start = parts.iter().position(|p| *p == PitPart::Exit).unwrap();
+    assert!(
+        parts[entry_end + 1..exit_start]
+            .iter()
+            .all(|p| *p == PitPart::Body)
+    );
+}
+
+#[test]
+fn boxes_and_limiter_follow_the_body() {
+    let spec = lane();
+    let shape = built(&spec);
+    // 200 m of body: the first box at 20 m, then every 10 m, so all 12 fit.
+    assert_eq!(shape.boxes.len(), spec.boxes.count);
+    let first = shape.boxes[0];
+    assert!((first.s - shape.body_start_s - spec.boxes.first_m).abs() < 1e-9);
+    // Garages are on the left, away from the track: boxes sit left of the lane's centre.
+    let centre = shape.sample_at(first.s);
+    assert!(first.pose.y > centre.pose.y);
+    assert_eq!(
+        shape.limiter,
+        (shape.body_start_s - 10.0, shape.body_end_s + 10.0)
+    );
+}
+
+#[test]
+fn too_many_boxes_are_cut_and_flagged() {
+    let mut spec = lane();
+    spec.boxes.count = 24;
+    let shape = built(&spec);
+    assert_eq!(
+        shape.boxes.len(),
+        19,
+        "{} {}",
+        shape.body_start_s,
+        shape.body_end_s
+    );
+    assert!(shape.warnings.contains(&PitWarning::BoxesDontFit {
+        fit: 19,
+        wanted: 24
+    }));
+}
+
+#[test]
+fn a_merge_on_the_far_side_crosses_the_track() {
+    let mut spec = lane();
+    spec.exit.at.side = Side::Right;
+    let shape = built(&spec);
+    assert!(
+        shape
+            .warnings
+            .contains(&PitWarning::CrossesTrack(PitEnd::Exit))
+    );
+    assert!(!shape.can_export());
+    let last = shape.samples[shape.samples.len() - 1];
+    assert!(last.pose.y < -ROAD_HALF_M);
+}
+
+#[test]
+fn a_short_blend_is_flagged_as_tight() {
+    let mut spec = lane();
+    spec.exit.at.fraction = 0.8;
+    spec.exit.taper_m = 0.0;
+    let shape = built(&spec);
+    assert!(shape.warnings.iter().any(|w| matches!(
+        w,
+        PitWarning::TightBlend {
+            end: PitEnd::Exit,
+            ..
+        }
+    )));
+}
+
+#[test]
+fn blend_points_reshape_the_entry() {
+    let mut spec = lane();
+    let plain = built(&spec);
+    spec.entry.points.push(crate::pit::BlendPoint {
+        id: "n1".to_owned(),
+        along: 0.5,
+        offset_m: 8.0,
+    });
+    let pushed = built(&spec);
+    let peak = |s: &PitShape| {
+        s.samples
+            .iter()
+            .filter(|p| p.part == PitPart::Entry)
+            .map(|p| p.pose.y)
+            .fold(f64::MIN, f64::max)
+    };
+    assert!(peak(&pushed) > peak(&plain) + 1.0);
+}
+
+#[test]
+fn missing_elements_and_bad_bodies_are_errors() {
+    let mut spec = lane();
+    spec.exit.at.element = "e9".to_owned();
+    assert_eq!(
+        build_pit(&spec, &ids(), &stadium()),
+        Err(PitShapeError::UnknownElement("e9".to_owned()))
+    );
+    let mut spec = lane();
+    spec.anchor.at.element = "e8".to_owned();
+    assert_eq!(
+        build_pit(&spec, &ids(), &stadium()),
+        Err(PitShapeError::UnknownElement("e8".to_owned()))
+    );
+    let mut spec = lane();
+    if let crate::layout::ElementSpec::Straight(s) = &mut spec.elements[0].spec {
+        s.width_m = f64::NAN;
+    }
+    assert!(matches!(
+        build_pit(&spec, &ids(), &stadium()),
+        Err(PitShapeError::Body(_))
+    ));
+}
+
+#[test]
+fn shape_warnings_need_both_checks() {
+    let spec = lane();
+    let straight = vec![(0.0, 0.0), (1.0, 0.0), (2.0, 0.0)];
+    let blends = Blends {
+        entry: straight.clone(),
+        exit: straight,
+    };
+    assert!(shape_warnings(&spec, &blends).is_empty());
+    assert!(merge_station(&spec, PitEnd::Exit, &ids(), &stadium()).is_ok());
+}

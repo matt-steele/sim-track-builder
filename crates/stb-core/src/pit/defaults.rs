@@ -11,7 +11,7 @@ pub const DEFAULT_PIT_WIDTH_M: f64 = 10.0;
 /// Gap between the main track's edge and a new body's near edge, metres.
 pub const DEFAULT_GAP_M: f64 = 12.0;
 /// Taper length of a new merge, metres.
-pub const DEFAULT_TAPER_M: f64 = 40.0;
+pub const DEFAULT_TAPER_M: f64 = 20.0;
 /// A new pit speed limit, km/h.
 pub const DEFAULT_SPEED_KMH: f64 = 60.0;
 /// A new limiter starts this far before the body (negative: in the entry blend), metres.
@@ -21,11 +21,11 @@ pub const DEFAULT_LIMITER_END_M: f64 = 10.0;
 /// Distance from the body's start to the first box, metres.
 pub const DEFAULT_FIRST_BOX_M: f64 = 20.0;
 /// Distance between boxes, metres.
-pub const DEFAULT_BOX_SPACING_M: f64 = 12.0;
+pub const DEFAULT_BOX_SPACING_M: f64 = 10.0;
 /// Where a new body starts along its main-track element (0 to 1).
-const BODY_START_FRACTION: f64 = 0.3;
+const BODY_START_FRACTION: f64 = 0.25;
 /// Share of the main-track element's length a new body runs beside.
-const BODY_SHARE: f64 = 0.4;
+const BODY_SHARE: f64 = 0.5;
 /// The entry merge of a new pit lane, as a fraction along the element.
 const ENTRY_FRACTION: f64 = 0.0;
 /// The exit merge of a new pit lane, as a fraction along the element.
