@@ -4,6 +4,7 @@ use std::fmt;
 
 use crate::acdata::{AiError, DataError};
 use crate::ground::{AreaError, GroundError, LandError};
+use crate::kerb::KerbError;
 use crate::kn5::Kn5Error;
 use crate::layout::LayoutError;
 use crate::pit::PitExportError;
@@ -44,6 +45,8 @@ pub enum ExportError {
     Land(LandError),
     /// A wall does not fit the layout; holds its id and why (T-022).
     Wall(String, WallError),
+    /// A kerb could not be placed on the track (T-020).
+    Kerb(KerbError),
     /// A setting is out of range; holds which one.
     BadSetting(&'static str),
     /// A written file failed its check; holds what was wrong.
@@ -71,6 +74,7 @@ impl fmt::Display for ExportError {
             Self::Ground(e) => write!(f, "areas: {e}"),
             Self::Land(e) => write!(f, "land: {e}"),
             Self::Wall(id, e) => write!(f, "wall {id}: {e}"),
+            Self::Kerb(e) => write!(f, "kerbs: {e}"),
             Self::BadSetting(what) => write!(f, "{what} is out of range"),
             Self::Verify(what) => write!(f, "check failed: {what}"),
             Self::Io(e) => write!(f, "writing files: {e}"),
@@ -105,6 +109,7 @@ from_error! {
     CurveError => Surface,
     GroundError => Ground,
     LandError => Land,
+    KerbError => Kerb,
     std::io::Error => Io,
 }
 

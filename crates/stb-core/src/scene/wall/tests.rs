@@ -125,3 +125,25 @@ fn walls_with_no_ground_stand_at_the_road_height_and_none_make_nothing() {
     let none = wall_parts(&[], &SurfaceProbe::default(), 0, 60_000);
     assert!(none.materials.is_empty() && none.nodes.is_empty() && none.textures.is_empty());
 }
+
+#[test]
+fn added_walls_follow_the_scenes_own_materials_and_nodes() {
+    let mut kn5 = Kn5::default();
+    kn5.materials.push(wall_material(WallKind::Concrete));
+    kn5.root
+        .children
+        .push(Node::dummy("AC_START_0", crate::kn5::IDENTITY));
+    add_walls(
+        &mut kn5,
+        &[build(WallKind::Armco, 0.0)],
+        &level(0.0),
+        60_000,
+    );
+    // The Armco material is the second, and its mesh points at it.
+    assert_eq!(kn5.materials[1].name, "wall_armco");
+    assert_eq!(kn5.textures.len(), 1);
+    let NodeKind::Mesh(m) = &kn5.root.children[1].kind else {
+        panic!("a mesh after the dummy");
+    };
+    assert_eq!(m.material, 1);
+}

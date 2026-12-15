@@ -17,7 +17,8 @@ fn each_kind_has_its_own_file_name_and_image() {
             "grass.dds",
             "runoff.dds",
             "gravel.dds",
-            "sand.dds"
+            "sand.dds",
+            "kerb.dds"
         ]
     );
     let makers = [asphalt, grass, runoff, gravel, sand];
@@ -90,5 +91,9 @@ fn each_surface_samples_its_own_texture() {
     assert_eq!(
         SurfaceTexture::for_surface(Surface::Sand),
         SurfaceTexture::Sand
+    );
+    assert_eq!(
+        SurfaceTexture::for_surface(Surface::Kerb),
+        SurfaceTexture::Kerb
     );
 }

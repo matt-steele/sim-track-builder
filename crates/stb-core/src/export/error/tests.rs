@@ -29,6 +29,8 @@ fn area_errors_name_the_area() {
     assert!(ground.to_string().starts_with("areas"));
     let land = ExportError::from(LandError::NoSeams);
     assert!(land.to_string().starts_with("land"));
+    let kerb = ExportError::from(crate::kerb::KerbError::Backwards("k1".to_owned()));
+    assert!(kerb.to_string().starts_with("kerbs"));
 }
 
 #[test]

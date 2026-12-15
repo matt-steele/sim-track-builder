@@ -8,7 +8,7 @@
 
 use super::material::{GRASS_LOOK, MaterialLook, material};
 use crate::kn5::probe::SurfaceProbe;
-use crate::kn5::{Material, MaterialProperty, Mesh, Node, Texture};
+use crate::kn5::{Kn5, Material, MaterialProperty, Mesh, Node, Texture};
 use crate::math::Vec3;
 use crate::texture::{Image, armco, concrete, encode_dds, fence, tyres};
 use crate::wall::{WallKind, WallSection, wall_meshes};
@@ -137,6 +137,16 @@ pub(super) fn wall_parts(
         }
     }
     parts
+}
+
+/// Adds `walls`, standing on `ground`, to `kn5`: their meshes under its root and
+/// their materials and textures after its own, each mesh under `limit` vertices.
+pub(super) fn add_walls(kn5: &mut Kn5, walls: &[WallBuild], ground: &SurfaceProbe, limit: usize) {
+    let first = i32::try_from(kn5.materials.len()).unwrap_or(i32::MAX);
+    let parts = wall_parts(walls, ground, first, limit);
+    kn5.root.children.extend(parts.nodes);
+    kn5.materials.extend(parts.materials);
+    kn5.textures.extend(parts.textures);
 }
 
 #[cfg(test)]

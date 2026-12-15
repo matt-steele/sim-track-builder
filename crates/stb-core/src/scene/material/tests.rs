@@ -41,6 +41,7 @@ fn surface_materials_use_the_exported_looks() {
         (Surface::Runoff, "runoff", 0.1),
         (Surface::Gravel, "gravel", 0.0),
         (Surface::Sand, "sand", 0.0),
+        (Surface::Kerb, "kerb", 0.1),
     ];
     for (surface, name, specular) in cases {
         let m = surface_material(surface, "t.dds");

@@ -1,0 +1,197 @@
+//! Kerb meshes (T-020, MESH-2): one strip per run of kerb along each road edge, on
+//! the same cross-sections as the road, so the kerb's inner edge is the narrowed
+//! road's edge and its outer edge is the road's own edge, with no seam either side.
+//!
+//! The road ribbon's lateral range comes from [`road_range`], which cuts the kerbs
+//! out; [`kerb_nodes`] fills the cut with `KERB` collision meshes whose profile rises
+//! between the two edges.
+
+use super::Surface;
+use crate::kerb::{KerbBands, KerbCross};
+use crate::kn5::{Mesh, Node, Vertex};
+use crate::mesh::ground_mesh;
+use crate::pit::Side;
+use crate::track::{Centreline, Frame};
+
+/// Strips across a kerb, enough for its hump to look round.
+pub const KERB_STRIPS: usize = 6;
+/// Metres along the kerb per texture repeat: one red and one white block.
+pub const KERB_STRIPE_TILE_M: f64 = 2.0;
+/// Narrowest a kerb row may be and still slope its normals, metres.
+const MIN_SLOPED_WIDTH_M: f64 = 1e-6;
+
+/// The road's lateral range at `frame`, with the kerbs on either side cut out of it.
+#[must_use]
+pub fn road_range(kerbs: &KerbBands, frame: &Frame) -> (f64, f64) {
+    let (left, right) = (frame.half_width_left, frame.half_width_right);
+    let s = frame.distance;
+    (
+        -right + kerbs.width_at(Side::Right, s, right),
+        left - kerbs.width_at(Side::Left, s, left),
+    )
+}
+
+/// The kerb on `side` at `frame`, if any.
+fn cross(kerbs: &KerbBands, side: Side, frame: &Frame) -> Option<KerbCross> {
+    let half = match side {
+        Side::Left => frame.half_width_left,
+        Side::Right => frame.half_width_right,
+    };
+    kerbs.cross_at(side, frame.distance, half)
+}
+
+/// The runs of rows with a kerb on `side`, as `(first, last)` row numbers that count
+/// on past the end of the lap (row `i` is frame `i % len`). Each run includes the
+/// kerb-free row before and after it, where it tapers to nothing; a kerb right round
+/// the lap is one run from row 0 to row `len`.
+fn runs(line: &Centreline, kerbs: &KerbBands, side: Side) -> Vec<(usize, usize)> {
+    let n = line.len();
+    let on: Vec<bool> = line
+        .frames()
+        .iter()
+        .map(|f| cross(kerbs, side, f).is_some())
+        .collect();
+    // Start the scan on a kerb-free row, so no run is split by the lap's end.
+    let Some(free) = on.iter().position(|o| !o) else {
+        return vec![(0, n)];
+    };
+    let mut found = Vec::new();
+    let mut start = None;
+    for row in free..=free + n {
+        match (on[row % n], start) {
+            (true, None) => start = Some(row - 1),
+            (false, Some(first)) => {
+                found.push((first, row));
+                start = None;
+            }
+            _ => {}
+        }
+    }
+    found
+}
+
+/// One kerb vertex, `t` across from its inner edge (0) to the road edge (1).
+fn vertex(frame: &Frame, side: Side, kerb: Option<KerbCross>, t: f64, v: f64) -> Vertex {
+    let width = kerb.map_or(0.0, |k| k.width_m);
+    // Lateral position: the edge, then inward by the kerb's width at t = 0.
+    let (edge, inward) = match side {
+        Side::Left => (frame.half_width_left, -1.0),
+        Side::Right => (-frame.half_width_right, 1.0),
+    };
+    let lateral = if t >= 1.0 {
+        edge
+    } else {
+        edge + inward * width * (1.0 - t)
+    };
+    let base = frame.normal_at(lateral);
+    let (rise, normal) = match kerb {
+        Some(k) if width > MIN_SLOPED_WIDTH_M => {
+            // d(rise)/d(lateral): t grows towards the edge, which is -inward.
+            let dlat = -inward / width;
+            let tilt = k.height_m * k.profile.slope(t) * dlat;
+            let across = frame.across().normalized();
+            (k.rise_at(t), (base - across * tilt).normalized())
+        }
+        _ => (0.0, base),
+    };
+    Vertex {
+        position: (frame.ground_point(lateral) + base * rise).to_f32(),
+        normal: normal.to_f32(),
+        uv: [t as f32, v as f32],
+        tangent: frame.across().normalized().to_f32(),
+    }
+}
+
+/// Whether two vertices of a triangle sit at the same place (a tapered end's rows).
+/// Positions are compared exactly on purpose: a tapered end's vertices are computed
+/// from the same numbers, so they are bit-for-bit equal.
+#[allow(clippy::float_cmp)]
+fn degenerate(vertices: &[Vertex], tri: [u16; 3]) -> bool {
+    let p = tri.map(|i| vertices[usize::from(i)].position);
+    p[0] == p[1] || p[1] == p[2] || p[0] == p[2]
+}
+
+/// The mesh for rows `first..=last` of one run on `side`, columns ordered from low
+/// lateral to high so the triangles face up like the road's.
+fn run_mesh(
+    line: &Centreline,
+    kerbs: &KerbBands,
+    side: Side,
+    rows: (usize, usize),
+    material: i32,
+) -> Mesh {
+    let cols = KERB_STRIPS + 1;
+    let lap_rows = line.len();
+    let mut vertices = Vec::with_capacity(cols * (rows.1 - rows.0 + 1));
+    for row in rows.0..=rows.1 {
+        let frame = line.wrapped(row);
+        // Lap distance keeps counting past the start line, so the stripes run on.
+        let lap = frame.distance + line.length() * (row / lap_rows) as f64;
+        let kerb = cross(kerbs, side, frame);
+        for c in 0..cols {
+            let along = c as f64 / KERB_STRIPS as f64;
+            // Left kerbs rise towards high lateral (their edge); right ones towards low.
+            let t = if side == Side::Left {
+                along
+            } else {
+                1.0 - along
+            };
+            vertices.push(vertex(frame, side, kerb, t, lap / KERB_STRIPE_TILE_M));
+        }
+    }
+    let mut indices = Vec::new();
+    for q in 0..rows.1 - rows.0 {
+        for strip in 0..KERB_STRIPS {
+            let a = (q * cols + strip) as u16;
+            let (b, c, d) = (a + 1, a + cols as u16, a + cols as u16 + 1);
+            for tri in [[a, c, b], [c, d, b]] {
+                if !degenerate(&vertices, tri) {
+                    indices.extend(tri);
+                }
+            }
+        }
+    }
+    ground_mesh(vertices, indices, material)
+}
+
+/// Splits a run into pieces of at most `max_rows` rows that share their border rows.
+fn pieces((first, last): (usize, usize), max_rows: usize) -> Vec<(usize, usize)> {
+    let step = max_rows.saturating_sub(1).max(1);
+    let mut out = Vec::new();
+    let mut from = first;
+    while from < last {
+        let to = (from + step).min(last);
+        out.push((from, to));
+        from = to;
+    }
+    out
+}
+
+/// The kerb meshes along `line` (the exported lap, whose distances `kerbs` is measured
+/// on), left edge then right, named `<sector>KERB<number>` with `counter` numbering
+/// them after the meshes before. Each mesh has at most `max_vertices` vertices.
+#[must_use]
+pub fn kerb_nodes(
+    line: &Centreline,
+    kerbs: &KerbBands,
+    material: i32,
+    max_vertices: usize,
+    counter: &mut usize,
+) -> Vec<Node> {
+    let max_rows = max_vertices / (KERB_STRIPS + 1);
+    let mut nodes = Vec::new();
+    for side in [Side::Left, Side::Right] {
+        for run in runs(line, kerbs, side) {
+            for rows in pieces(run, max_rows) {
+                *counter += 1;
+                let mesh = run_mesh(line, kerbs, side, rows, material);
+                let name = Surface::Kerb.mesh_name(nodes.len() + 1, *counter);
+                nodes.push(Node::mesh(&name, mesh));
+            }
+        }
+    }
+    nodes
+}
+
+#[cfg(test)]
+mod tests;
