@@ -2,10 +2,9 @@
 //! checked by re-reading them, then written to disk.
 //!
 //! Folder layout follows the Mugello reference: `<id>.kn5`, `models.ini`,
-//! `data/surfaces.ini`, `data/map.ini`, `data/cameras.ini`, `ai/fast_lane.ai`, `ui/ui_track.json`,
+//! `data/surfaces.ini`, `data/map.ini`, `ai/fast_lane.ai`, `ui/ui_track.json`,
 //! `ui/outline.png`, `ui/preview.png` and `map.png`.
 
-mod cameras;
 mod error;
 mod files;
 mod paths;
@@ -15,7 +14,6 @@ mod textures;
 mod verify;
 mod write;
 
-pub use cameras::{CAMERA_SET_NAME, CameraPlan, plan_cameras};
 pub use error::ExportError;
 pub use files::{
     DEFAULT_TEXTURE_SIDE, ExportSpec, PitAi, TrackFile, TrackFiles, build_track_files,
