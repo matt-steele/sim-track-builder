@@ -100,6 +100,9 @@ pub enum SceneError {
     /// The road bends within the stretch the grid and pit boxes need; holds that
     /// stretch's length, metres.
     NotStraight(f64),
+    /// The chosen start/finish straight is too short for the grid and pit boxes; holds
+    /// the length they need, metres (T-073).
+    StartTooShort(f64),
     /// Moving the start line produced an invalid loop.
     Line(CentrelineError),
     /// The grass band is wider than the tightest turn leaves room for.
@@ -122,6 +125,10 @@ impl fmt::Display for SceneError {
                 write!(f, "the grass band is wider than the tightest turn allows")
             }
             Self::Line(e) => write!(f, "{e}"),
+            Self::StartTooShort(needed_m) => write!(
+                f,
+                "the start/finish straight must be at least {needed_m:.0} m long for the grid and pit boxes"
+            ),
             Self::NotStraight(needed_m) => write!(
                 f,
                 "the grid and pit boxes need a straight at least {needed_m:.0} m long; lengthen one straight to that"

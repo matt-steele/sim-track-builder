@@ -82,6 +82,7 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     };
     // The racing line edits are the editor's own; whatever else is left is kept as read.
     let line = LineEdits::take_from(&mut scenario_extras);
+    let start = super::start::take_start(&mut scenario_extras);
     let meta = FileMeta {
         name: text(&root, "name").unwrap_or_default(),
         description: text(&root, "description"),
@@ -91,6 +92,7 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     };
     let mut doc = Document::from_track(track, ids, meta);
     doc.line = line;
+    doc.start = start;
     Ok(doc)
 }
 
@@ -122,6 +124,7 @@ impl Document {
         save.insert("track".to_owned(), track);
         save.extend(self.meta.scenario_extras.clone());
         self.line.write_into(&mut save);
+        self.write_start(&mut save);
         self.envelope(name, now, Value::Object(save)).to_string()
     }
 

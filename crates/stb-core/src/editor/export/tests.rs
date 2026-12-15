@@ -83,3 +83,22 @@ fn a_cut_down_grid_is_noted_with_the_length_the_full_one_needs() {
         serde_json::from_slice(built.files.get("ui/ui_track.json").unwrap()).unwrap();
     assert_eq!(ui["pitboxes"], built.markers.pit_boxes.to_string());
 }
+
+#[test]
+fn a_chosen_start_straight_holds_the_grid_or_says_it_is_too_short() {
+    // The stadium's second straight (element 2) is long enough for the full grid.
+    let mut editor = stadium_editor();
+    editor.set_start_element(Some(2), 0).unwrap();
+    let spec = ExportSpec::new("stb_test");
+    let built = editor.build_export(&spec).unwrap();
+    assert_eq!(built.marker_note(&spec), None);
+    // Shortened to 30 m, it cannot hold even one slot and box, and the error says so.
+    editor
+        .set_field(2, "lengthM", serde_json::json!(30.0), 10_000)
+        .unwrap();
+    editor
+        .set_field(0, "lengthM", serde_json::json!(30.0), 20_000)
+        .unwrap();
+    let error = editor.build_export(&spec).unwrap_err().to_string();
+    assert!(error.contains("start/finish straight"), "{error}");
+}

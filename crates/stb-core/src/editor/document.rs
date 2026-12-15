@@ -79,6 +79,8 @@ pub struct Document {
     pub(super) meta: FileMeta,
     /// The racing line edits (LINE-3).
     pub(super) line: LineEdits,
+    /// Id of the straight chosen as the start/finish, if any (T-073); see `editor::start`.
+    pub(super) start: Option<String>,
 }
 
 impl Default for Document {
@@ -129,6 +131,7 @@ impl Document {
             kind_memory: BTreeMap::new(),
             meta,
             line: LineEdits::default(),
+            start: None,
         }
     }
 

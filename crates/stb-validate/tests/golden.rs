@@ -24,7 +24,7 @@ const EXPORT_WARNINGS: [&str; 2] = [
 fn export(line: &Centreline, id: &str, out: &Path) -> PathBuf {
     let mut spec = ExportSpec::new(id);
     spec.texture_side = TEXTURE_SIDE;
-    let (line, spec) = prepare_line(line, &spec).unwrap();
+    let (line, spec) = prepare_line(line, &spec, None).unwrap();
     write_files(out, &build_track_files(&line, &spec).unwrap()).unwrap()
 }
 

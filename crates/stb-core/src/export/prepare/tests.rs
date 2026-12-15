@@ -50,7 +50,7 @@ fn a_user_layout_exports_once_prepared() {
     // Unprepared, the grid lands on the short straight; prepared, the whole folder verifies.
     let line = circuit(250.0);
     assert!(build_track_files(&line, &spec()).is_err());
-    let (placed, fitted) = prepare_line(&line, &spec()).unwrap();
+    let (placed, fitted) = prepare_line(&line, &spec(), None).unwrap();
     assert!(fitted.scene.grass_width_m < spec().scene.grass_width_m);
     verify(&build_track_files(&placed, &fitted).unwrap()).unwrap();
 }
@@ -58,7 +58,7 @@ fn a_user_layout_exports_once_prepared() {
 #[test]
 fn short_straights_export_with_a_smaller_grid() {
     // 60 m straights cannot hold the default dozen, but a smaller grid and pits fit and verify.
-    let (placed, fitted) = prepare_line(&circuit(60.0), &spec()).unwrap();
+    let (placed, fitted) = prepare_line(&circuit(60.0), &spec(), None).unwrap();
     assert!(fitted.scene.grid_slots < spec().scene.grid_slots);
     assert_eq!(fitted.scene.grid_slots, fitted.scene.pit_boxes);
     verify(&build_track_files(&placed, &fitted).unwrap()).unwrap();
@@ -67,7 +67,7 @@ fn short_straights_export_with_a_smaller_grid() {
 #[test]
 fn layouts_with_no_long_straight_report_why() {
     assert!(matches!(
-        prepare_line(&circuit_of(20.0, 20.0), &spec()),
+        prepare_line(&circuit_of(20.0, 20.0), &spec(), None),
         Err(ExportError::Scene(_))
     ));
 }

@@ -54,7 +54,8 @@ impl Editor {
     pub fn build_export(&self, spec: &ExportSpec) -> Result<BuiltTrack, ExportError> {
         // Fit the road for export: start line on a straight, grass width that fits.
         let road = self.layout().centreline()?;
-        let (road, spec) = prepare_line(&road, spec)?;
+        let within = super::start::start_span(self.document(), self.layout());
+        let (road, spec) = prepare_line(&road, spec, within)?;
         // The AI drives the racing line, starting where the road's start line now is.
         let start = road.frames()[0].position;
         let ai_line = ai_centreline(self.layout(), self.racing_line(), start)?;

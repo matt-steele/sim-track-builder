@@ -17,6 +17,7 @@ mod line_edits;
 mod line_state;
 mod patch;
 mod presets;
+mod start;
 mod state;
 
 pub use anchor::{ANCHOR_POINTS_PER_ELEMENT, Anchor};

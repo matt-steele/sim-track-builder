@@ -72,7 +72,7 @@ fn layouts_without_a_long_straight_are_refused() {
 fn a_short_straight_gets_as_many_markers_as_fit() {
     // 60 m straights hold fewer than the 168 m the default dozen need.
     let line = rectangle(60.0, 50.0, 0.5);
-    let (placed, fitted) = fit_markers(&line, layout()).unwrap();
+    let (placed, fitted) = fit_markers(&line, layout(), None).unwrap();
     assert!(fitted.grid_slots >= 1 && fitted.grid_slots < 12);
     assert_eq!(fitted.grid_slots, fitted.pit_boxes);
     let (behind, ahead) = marker_extent(fitted);
@@ -88,7 +88,7 @@ fn a_short_straight_gets_as_many_markers_as_fit() {
 #[test]
 fn a_long_straight_keeps_the_full_count() {
     let line = rectangle(300.0, 50.0, 0.5);
-    let (_, fitted) = fit_markers(&line, layout()).unwrap();
+    let (_, fitted) = fit_markers(&line, layout(), None).unwrap();
     assert_eq!(fitted, layout());
 }
 
@@ -99,7 +99,7 @@ fn uneven_counts_shrink_together_but_never_grow() {
         grid_slots: 2,
         pit_boxes: 20,
     };
-    let (_, fitted) = fit_markers(&line, wanted).unwrap();
+    let (_, fitted) = fit_markers(&line, wanted, None).unwrap();
     assert_eq!(fitted.grid_slots, 2);
     assert!(fitted.pit_boxes < 20);
 }
@@ -109,7 +109,7 @@ fn no_straight_for_even_one_slot_says_how_long_one_must_be() {
     // 20 m straights are shorter than the 40 m one slot and one box need.
     let line = rectangle(20.0, 20.0, 0.5);
     assert_eq!(
-        fit_markers(&line, layout()).unwrap_err(),
+        fit_markers(&line, layout(), None).unwrap_err(),
         SceneError::NotStraight(40.0)
     );
 }
@@ -121,4 +121,35 @@ fn grass_narrows_for_tight_turns() {
     assert!((MIN_GRASS_M..30.0).contains(&fitted));
     let sweepers = rectangle(300.0, 50.0, 0.0);
     assert_eq!(fit_grass_width(&sweepers, 30.0), 30.0);
+}
+
+#[test]
+fn a_chosen_stretch_holds_the_start_line_and_markers() {
+    // The 300 m straights start after the first 50 m one and its corner.
+    let line = rectangle(300.0, 50.0, 0.5);
+    let (behind, ahead) = marker_extent(layout());
+    // Pick the second long straight by finding a stretch of it on the original line.
+    let within = (line.length() - 300.0 - 40.0, line.length() - 40.0);
+    let placed = start_within(&line, layout(), Some(within)).unwrap();
+    let origin = placed.frames()[0].position;
+    let inside = (0..=150)
+        .map(|k| within.0 + behind + f64::from(k) * (within.1 - within.0 - behind - ahead) / 150.0)
+        .any(|d| (line.sample_at(d).position - origin).length() < 2.0);
+    assert!(inside, "the start line is inside the chosen stretch");
+}
+
+#[test]
+fn a_chosen_stretch_too_short_says_so() {
+    let line = rectangle(300.0, 50.0, 0.5);
+    assert_eq!(
+        start_within(&line, layout(), Some((0.0, 50.0))).unwrap_err(),
+        SceneError::StartTooShort(168.0)
+    );
+    // Fitting shrinks the grid to what fits, and refuses below one slot and box.
+    let (_, fitted) = fit_markers(&line, layout(), Some((0.0, 50.0))).unwrap();
+    assert!(fitted.grid_slots < 12);
+    assert_eq!(
+        fit_markers(&line, layout(), Some((0.0, 20.0))).unwrap_err(),
+        SceneError::StartTooShort(40.0)
+    );
 }
