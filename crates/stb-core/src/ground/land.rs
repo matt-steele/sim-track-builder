@@ -19,21 +19,22 @@
 //!   embankment (see [`seams::conform`] and [`crate::terrain::BlendSpec`]).
 //! - Triangles inside a hole (road, pit lane, area) are left out.
 
+mod error;
 mod holes;
 mod seams;
 mod sources;
 
 use std::collections::HashMap;
-use std::fmt;
 
 use spade::handles::FixedVertexHandle;
-use spade::{ConstrainedDelaunayTriangulation, HasPosition, InsertionError, Point2, Triangulation};
+use spade::{ConstrainedDelaunayTriangulation, HasPosition, Point2, Triangulation};
 
 use super::fill::Buckets;
 use super::{GroundMesh, GroundVertex, Landform, SurfaceKind};
 use crate::layout::PlanPoint;
 use crate::terrain::{BlendSpec, DEFAULT_MAX_BLEND_M, DEFAULT_MAX_SLOPE};
 
+pub use error::LandError;
 pub use holes::HoleIndex;
 pub use seams::{NearestSeam, SeamIndex, conform};
 
@@ -97,34 +98,6 @@ pub struct LandSources {
     /// Places the land leaves out, each a set of rings under the even-odd rule.
     pub holes: Vec<Vec<Vec<PlanPoint>>>,
 }
-
-/// Why the land could not be built.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LandError {
-    /// A spacing, margin, shoulder or blend is not a usable number.
-    BadSpec,
-    /// There is nothing for the land to meet.
-    NoSeams,
-    /// The land would need more than [`MAX_LAND_NODES`] grid nodes.
-    TooLarge,
-    /// A vertex could not be triangulated (not finite, or far too large).
-    Triangulation(InsertionError),
-}
-
-impl fmt::Display for LandError {
-    /// A one-line description for logs and the UI.
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        // One message per case.
-        match self {
-            Self::BadSpec => write!(f, "the land's spacing, margin and blend must be positive"),
-            Self::NoSeams => write!(f, "the land has no road to meet"),
-            Self::TooLarge => write!(f, "the land would need more than {MAX_LAND_NODES} points"),
-            Self::Triangulation(e) => write!(f, "the land could not be triangulated ({e:?})"),
-        }
-    }
-}
-
-impl std::error::Error for LandError {}
 
 /// A vertex in the land's triangulation.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -355,6 +328,8 @@ fn compact(cdt: &Cdt, holes: &HoleIndex) -> GroundMesh {
     mesh
 }
 
+#[cfg(test)]
+mod embankment_tests;
 #[cfg(test)]
 mod grid_tests;
 #[cfg(test)]
