@@ -64,5 +64,9 @@ func _run() -> void:
 				failed += 1
 				for failure in failures:
 					printerr("FAIL %s %s: %s" % [path.get_file(), name, failure])
+	# Let the last test's nodes finish freeing so the exit reports no leaks.
+	for child in root.get_children():
+		child.queue_free()
+	await process_frame
 	print("GDSCRIPT TESTS: %d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 or passed == 0 else 0)

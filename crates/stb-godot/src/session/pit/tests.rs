@@ -59,11 +59,14 @@ fn handles_are_the_merges_the_body_and_blend_points() {
     let (offset_s, offset) = s.editor().layout().position_of(entry[0], -entry[1], None);
     assert!(offset_s.abs() < 0.5);
     let road_half = s.editor().layout().track_at(0.0).half_width;
+    // A flared merge is a point: the tip's half width out from the edge.
     assert!(
-        (offset - (road_half + stb_core::pit::DEFAULT_PIT_WIDTH_M / 2.0)).abs() < 0.05,
+        (offset - (road_half + stb_core::pit::MOUTH_TIP_HALF_M)).abs() < 0.05,
         "{offset}"
     );
-    // A narrower merge sits nearer the edge: its own half width out.
+    // Without a flare the lane starts square: its own half width out, a narrower one nearer.
+    s.set_pit_setting("/entry/flareM", serde_json::json!(0.0))
+        .unwrap();
     s.set_pit_setting("/entry/widthM", serde_json::json!(6.0))
         .unwrap();
     let entry = handle(&s, ENTRY_HANDLE);

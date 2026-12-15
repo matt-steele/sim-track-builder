@@ -3,6 +3,10 @@ extends "res://tests/unit_test.gd"
 
 const Helpers := preload("res://tests/helpers.gd")
 
+## How long a test waits for a background export, and how often it checks, milliseconds.
+const EXPORT_WAIT_LIMIT_MS := 10000
+const EXPORT_WAIT_STEP_MS := 10
+
 
 func test_static_queries() -> void:
 	check(TrackSession.core_version() != "", "no version")
@@ -96,10 +100,26 @@ func test_files_presets_and_export() -> void:
 	check(t.open_file(path) == "" and t.track_name() == "Oval", "open")
 	check(t.open_file(dir.path_join("missing.stbtrack")) != "", "missing file")
 	check(t.load_preset(0) == "" and t.load_preset(99) != "", "presets")
-	var result: Dictionary = s.export_track(dir, "gd_track")
+	var result: Dictionary = _export_and_wait(s, dir, "gd_track")
 	check(result["ok"], "export: %s" % result["message"])
-	check(not TrackSession.new().export_track(dir, "x")["ok"], "open layout exported")
+	check(not _export_and_wait(TrackSession.new(), dir, "x")["ok"], "open layout exported")
 	Helpers.remove_folder(dir)
+
+
+## Exports through the background API (`start_export` then `poll_export`) and waits
+## for the result. A start that is refused comes back as a failed result.
+func _export_and_wait(session: TrackSession, dir: String, id: String) -> Dictionary:
+	var problem: String = session.start_export(dir, id)
+	if not problem.is_empty():
+		return {"ready": true, "ok": false, "message": problem, "note": ""}
+	var waited := 0
+	while waited < EXPORT_WAIT_LIMIT_MS:
+		var result: Dictionary = session.poll_export()
+		if result["ready"]:
+			return result
+		OS.delay_msec(EXPORT_WAIT_STEP_MS)
+		waited += EXPORT_WAIT_STEP_MS
+	return {"ready": true, "ok": false, "message": "export timed out", "note": ""}
 
 
 func test_racing_line_queries() -> void:

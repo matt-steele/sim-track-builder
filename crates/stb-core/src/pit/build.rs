@@ -6,7 +6,7 @@ use std::f64::consts::PI;
 
 use super::place::{beside_track, station_of};
 use super::shape::{PitBox, PitPart, PitSample, PitShape, PitShapeError};
-use super::spec::{PitLaneSpec, Side};
+use super::spec::{Merge, PitLaneSpec, Side};
 use crate::layout::{Layout, PlanPoint, Pose, TrackSpec, build_layout, offset_point, smootherstep};
 
 /// Spacing of a built pit lane's samples, metres (the export's centreline step).
@@ -49,6 +49,12 @@ pub(super) fn flared_half(from_merge_m: f64, flare_m: f64, half_m: f64) -> f64 {
         return half_m;
     }
     tip + (half_m - tip) * smootherstep((from_merge_m / flare_m).clamp(0.0, 1.0))
+}
+
+/// Half the lane's width right at `merge`: the tip's when it flares, else the full width's.
+#[must_use]
+pub fn merge_tip_half_m(merge: &Merge) -> f64 {
+    flared_half(0.0, merge.flare_m, merge.width_m / 2.0)
 }
 
 /// A merge's taper along the track edge, from the merge at `merge_s` out to `far_s`,

@@ -89,8 +89,8 @@ and an Export button. `crates/stb-godot` is the Rust extension it loads; all the
 ```sh
 scripts/build-godot.sh debug      # builds the extension into godot/bin
 godot --path godot                # runs the app (Godot version: scripts/godot/pins.env)
-godot --headless --path godot --script res://tests/smoke.gd -- /tmp/out   # headless smoke test
-godot --headless --path godot --script res://tests/run_tests.gd           # GDScript unit tests
+scripts/run-godot-tests.sh godot smoke /tmp/out   # headless smoke test; also fails on any script or engine error line
+scripts/run-godot-tests.sh godot unit             # GDScript unit tests, same error check
 ```
 
 Known issue: `godot --headless --import` (and closing the editor) aborts on exit with the extension

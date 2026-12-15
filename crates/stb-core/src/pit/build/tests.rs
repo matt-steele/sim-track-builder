@@ -138,3 +138,13 @@ fn no_box_fits_when_the_first_is_past_the_body() {
     let shape = crate::pit::build_pit(&spec, &ids(), &stadium()).unwrap();
     assert!(place_boxes(&spec, &shape).is_empty());
 }
+
+#[test]
+fn a_merge_tip_is_pointed_only_when_it_flares() {
+    let mut merge = crate::pit::PitLaneSpec::beside("e1", 100.0, Side::Left).entry;
+    merge.width_m = 8.0;
+    merge.flare_m = 10.0;
+    assert_eq!(merge_tip_half_m(&merge), MOUTH_TIP_HALF_M);
+    merge.flare_m = 0.0;
+    assert_eq!(merge_tip_half_m(&merge), 4.0);
+}

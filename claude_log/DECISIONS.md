@@ -251,3 +251,9 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Choice**: the six UI visual goldens changed by the new dock order and larger view icons were regenerated with `scripts/visual-check.sh --update` (Mesa software GL under xvfb) because the CI artifact host is not reachable from the dev container. CI's visual check stays the arbiter.
 - **Alternatives**: download the CI artifact (blocked by network policy); ask the reviewer to fetch it.
 - **Reverse**: replace the goldens with the CI run's `visual-checks` artifact pictures.
+## 2026-12-15: Test runners fail on engine errors (slice N, B-10)
+
+- **Choice:** `scripts/run-godot-tests.sh` runs the smoke and unit suites and fails on any `SCRIPT ERROR`, `ERROR:`, parse error, missing function or invalid-window line, not just on the exit code. CI uses it. Lines a test provokes on purpose (garbage image bytes) or the `--headless` dummy renderer causes are listed with reasons in `godot/tests/expected-engine-errors.txt`; the broken-test case is covered in `scripts/tests/test-godot-log.sh`.
+- **Alternatives:** fail on every line (the unit run has deliberate bad-image tests and headless render limits); skip those tests (loses coverage of the failure paths).
+- **Follow-up for Matt:** the unit run still reports exit-time leaks of DPITexture and FontFile instances held by static theme/icon caches (allowlisted, smoke run is clean). Worth a cleanup slice.
+- Repaired: `smoke.gd` used a removed `preview_button` (now `show_view`); `test_track_session` called `export_track` on the Rust session (now `start_export`/`poll_export`); also fixed a test opening two exclusive dialogs and a test cleaning a folder before it existed.
