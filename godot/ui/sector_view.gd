@@ -90,8 +90,9 @@ func _handle_sector_drag(event: InputEvent) -> bool:
 ## Sector lines go over every other overlay, so they stay visible on kerbs and the line.
 func _draw_overlays() -> void:
 	super._draw_overlays()
-	for line: Dictionary in _sectors:
-		_draw_sector(line)
+	if layer_drawn(MapLayers.SECTOR_LINES, sector_editing):
+		for line: Dictionary in _sectors:
+			_draw_sector(line)
 
 
 ## Draws one line: dashed across the road, its label, and its handles while editing.

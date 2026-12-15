@@ -25,6 +25,8 @@ const TerrainPanel := preload("res://ui/terrain_panel.gd")
 const TerrainInspector := preload("res://ui/terrain_inspector.gd")
 const WallPanel := preload("res://ui/wall_panel.gd")
 const WallInspector := preload("res://ui/wall_inspector.gd")
+const MapLayers := preload("res://ui/map_layers.gd")
+const LayersPopover := preload("res://ui/shell/layers_popover.gd")
 const KerbPanel := preload("res://ui/kerb_panel.gd")
 const GridPanel := preload("res://ui/grid_panel.gd")
 const KerbInspector := preload("res://ui/kerb_inspector.gd")
@@ -102,6 +104,9 @@ var tool_card: PanelContainer = ToolCard.new()
 var inspector: PanelContainer = FloatingInspector.new()
 ## The Ctrl+K command palette.
 var palette: PopupPanel = CommandPalette.new()
+## Which map layers are drawn, and the popover that switches them; built in _ready.
+var layers: RefCounted
+var layers_popover: PopupPanel = LayersPopover.new()
 ## Opens and closes tools; built in _ready.
 var tools: RefCounted
 ## The menu bar, the view column over the canvas, and the dialogs it opens.
@@ -142,6 +147,9 @@ func _ready() -> void:
 	kerb_inspector.kerb_panel = kerb_panel
 	if prefs != null:
 		Units.current = Units.system_from_name(prefs.get_text(Preferences.KEY_UNITS))
+	layers = MapLayers.new(prefs)
+	view.layers = layers
+	layers_popover.setup(layers)
 	tools = ToolSwitcher.new(self)
 	_build_ui()
 	for card: PanelContainer in [tool_card, inspector]:
@@ -165,6 +173,7 @@ func _ready() -> void:
 	menu_bar.build(commands)
 	menu_bar.search_pressed.connect(show_palette)
 	view_column.chosen.connect(func(which: int) -> void: map_area.show_view(which))
+	view_column.layers_pressed.connect(show_layers)
 	tool_dock.tool_pressed.connect(tools.toggle)
 	preferences_dialog.units_changed.connect(set_units)
 	tool_card.close_pressed.connect(tools.close)
@@ -263,6 +272,7 @@ func _build_ui() -> void:
 	add_child(file_actions)
 	add_child(preferences_dialog)
 	add_child(palette)
+	add_child(layers_popover)
 	_build_export_dialog()
 
 
@@ -726,6 +736,12 @@ func move_start_line(at: Vector2) -> bool:
 		return false
 	on_edited()
 	return true
+
+
+## Opens the Layers popover just under `button` (the view column's), its right edges lined up.
+func show_layers(button: Button) -> void:
+	var rect := button.get_global_rect()
+	layers_popover.open_at(Vector2i(int(rect.end.x), int(rect.end.y)))
 
 
 ## Opens the kind menu for a + button at the start or the finish.

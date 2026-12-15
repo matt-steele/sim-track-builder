@@ -2,6 +2,7 @@
 extends "res://tests/unit_test.gd"
 
 const EditorCommands := preload("res://ui/shell/editor_commands.gd")
+const MapLayers := preload("res://ui/map_layers.gd")
 const MainScene := preload("res://main.tscn")
 
 
@@ -82,3 +83,15 @@ func test_every_shortcut_shown_in_a_menu_reaches_its_own_command() -> void:
 		var found: RefCounted = main.commands.matching(press)
 		var reached: bool = found == entry or not entry.is_enabled()
 		check(reached, "%s (%s) runs %s" % [entry.label, entry.shortcut_text(), found.id if found != null else "nothing"])
+
+
+func test_layer_entries_check_each_layer_and_toggle_it() -> void:
+	var layers := MapLayers.new()
+	layers.set_on(MapLayers.WALLS, false)
+	var entries: Array = EditorCommands.layer_entries(layers)
+	check(entries.size() == MapLayers.IDS.size(), "entries")
+	check(entries[0]["checked"] and not entries[1]["checked"], "checks")
+	entries[1]["action"].call()
+	check(layers.is_on(MapLayers.WALLS), "toggled on")
+	entries[0]["action"].call()
+	check(not layers.is_on(MapLayers.KERBS), "toggled off")

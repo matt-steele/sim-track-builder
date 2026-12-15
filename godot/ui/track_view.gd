@@ -14,6 +14,7 @@ signal end_pressed(at_start: bool)
 const MapCamera := preload("res://ui/map_camera.gd")
 const Painter := preload("res://ui/track_painter.gd")
 const DirectionPainter := preload("res://ui/direction_painter.gd")
+const MapLayers := preload("res://ui/map_layers.gd")
 
 ## Colours, named once so the look can be changed in one place.
 const BACKGROUND := Color(0.11, 0.12, 0.14)
@@ -73,6 +74,15 @@ var _press_at := Vector2.ZERO
 var _dragged := false
 ## The session whose layout is shown, set by the editor so clicks can pick elements.
 var session: TrackSession
+## Which feature layers are drawn (ui/map_layers.gd); null draws all of them.
+var layers: RefCounted:
+	set(value):
+		if layers != null and layers.changed.is_connected(queue_redraw):
+			layers.changed.disconnect(queue_redraw)
+		layers = value
+		if layers != null:
+			layers.changed.connect(queue_redraw)
+		queue_redraw()
 
 
 func _ready() -> void:
@@ -256,6 +266,12 @@ func rotate_at(pixel: Vector2, radians: float) -> void:
 func pan(pixels: Vector2) -> void:
 	camera.pan(pixels)
 	queue_redraw()
+
+
+## Whether feature layer `id` (MapLayers ids) is drawn: switched on, or its tool is open
+## (`editing`). With no layers object everything is drawn.
+func layer_drawn(id: String, editing := false) -> bool:
+	return layers == null or layers.is_drawn(id, editing)
 
 
 ## Whether a layer above draws the start/finish itself, so the plain line at the layout's
