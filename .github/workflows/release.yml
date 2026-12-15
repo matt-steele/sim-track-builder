@@ -53,13 +53,19 @@ jobs:
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       # A tag must match the workspace version; other builds are <version>-dev.<sha>.
+      # Event values go through env, never straight into the script (a tag name could
+      # carry shell metacharacters).
       - name: Work out the version
         id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
         run: |
           . scripts/lib/release.sh
           tag=""
-          if [ "${{ github.ref_type }}" = tag ]; then tag="${{ github.ref_name }}"; fi
-          version="$(release_version "$tag" "$(workspace_version)" "${{ github.sha }}")"
+          if [ "$REF_TYPE" = tag ]; then tag="$REF_NAME"; fi
+          version="$(release_version "$tag" "$(workspace_version)" "$SHA")"
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build the Rust extension and tools
         run: |
@@ -69,16 +75,22 @@ jobs:
         run: scripts/fetch-godot.sh ${{ matrix.platform }} godot-app
       - name: Package
         id: package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          archive="$(scripts/release/package.sh ${{ matrix.platform }} "${{ steps.version.outputs.version }}" godot-app dist)"
+          archive="$(scripts/release/package.sh ${{ matrix.platform }} "$VERSION" godot-app dist)"
           echo "archive=$archive" >> "$GITHUB_OUTPUT"
       - name: Check the bundle starts and exports
         timeout-minutes: 5
-        run: scripts/release/check-bundle.sh ${{ matrix.platform }} "${{ steps.package.outputs.archive }}"
+        env:
+          ARCHIVE: ${{ steps.package.outputs.archive }}
+        run: scripts/release/check-bundle.sh ${{ matrix.platform }} "$ARCHIVE"
+      # A relative glob, not the step output: on Windows that is a Git Bash path
+      # (/d/a/...) which upload-artifact cannot read.
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.platform }}
-          path: ${{ steps.package.outputs.archive }}
+          path: dist/sim-track-builder-*
           if-no-files-found: error
           retention-days: 14
 
@@ -102,9 +114,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
         run: |
           . scripts/lib/release.sh
-          version="$(release_version "$TAG" "$(workspace_version)" "${{ github.sha }}")"
+          version="$(release_version "$TAG" "$(workspace_version)" "$SHA")"
           missing="$(missing_platforms dist "$version")"
           if [ -n "$missing" ]; then
             echo "::error::release is missing required platforms: $missing"
