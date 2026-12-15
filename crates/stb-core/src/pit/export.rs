@@ -13,6 +13,7 @@ use crate::export::PitAi;
 use crate::layout::{PlanPoint, Pose, to_world};
 use crate::math::{UP, Vec3};
 use crate::scene::PitScene;
+use crate::surface::CrossProfile;
 use crate::track::{Centreline, CentrelineError, Frame};
 
 /// How far the pit lane's road sits above the ground, metres, so it wins over the
@@ -107,15 +108,36 @@ fn plan_pose(frame: &Frame) -> Pose {
     }
 }
 
+/// `frame` raised so the lower of its two edges sits where the frame was (on the ground
+/// plus [`PIT_LIFT_M`]): a crowned lane then rises to a crest in the middle and meets the
+/// ground at its edges, instead of sinking under the grass and leaving a step.
+fn raised_to_edges(mut frame: Frame) -> Frame {
+    let lowest_edge = frame
+        .point_at(frame.half_width_left)
+        .y
+        .min(frame.point_at(-frame.half_width_right).y);
+    frame.position.y += frame.position.y - lowest_edge;
+    frame
+}
+
 /// The lane's centreline in world space, lifted onto the ground.
-fn lane_line(shape: &PitShape, ground: Ground) -> Result<Centreline, CentrelineError> {
+fn lane_line(
+    shape: &PitShape,
+    ground: Ground,
+    profile: CrossProfile,
+) -> Result<Centreline, CentrelineError> {
     let points: Vec<Vec3> = shape
         .samples
         .iter()
         .map(|p| world((p.pose.x, p.pose.y), ground, PIT_LIFT_M))
         .collect();
     let halves: Vec<f64> = shape.samples.iter().map(|p| p.half_width).collect();
-    let frames = frames_through(&points, &halves);
+    // Each frame carries the lane's cross-section; it scales with the frame's half
+    // width, so it fades to nothing at a flared tip.
+    let frames: Vec<Frame> = frames_through(&points, &halves)
+        .into_iter()
+        .map(|f| raised_to_edges(f.with_profile(profile)))
+        .collect();
     // A centreline's distances stay below its length, so the open lane ends a step past its last sample.
     let length = frames.last().map_or(0.0, |f| f.distance) + PIT_STEP_M;
     Centreline::new(frames, length)
@@ -191,7 +213,8 @@ pub fn pit_export(
     if shape.boxes.is_empty() {
         return Err(PitExportError::NoBoxes);
     }
-    let lane = lane_line(shape, ground).map_err(PitExportError::Line)?;
+    let lane =
+        lane_line(shape, ground, spec.profile.cross_profile()).map_err(PitExportError::Line)?;
     let boxes = shape
         .boxes
         .iter()

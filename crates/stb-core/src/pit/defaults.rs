@@ -5,6 +5,7 @@ use super::spec::{
 };
 use crate::layout::{CornerSpec, ElementSpec, Station, StraightSpec, TrackSpec, TurnDirection};
 use crate::scene::DEFAULT_PIT_BOXES;
+use crate::surface::ProfilePreset;
 
 /// Width of a new pit lane body, metres.
 pub const DEFAULT_PIT_WIDTH_M: f64 = 10.0;
@@ -105,6 +106,7 @@ impl PitLaneSpec {
                 start_m: DEFAULT_LIMITER_START_M,
                 end_m: DEFAULT_LIMITER_END_M,
             },
+            profile: ProfilePreset::Flat,
         }
     }
 }

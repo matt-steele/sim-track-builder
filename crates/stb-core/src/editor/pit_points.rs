@@ -10,7 +10,7 @@ use crate::pit::{BlendPoint, PitEnd, PitLaneSpec, Side, TrackPoint};
 
 /// The pit lane settings [`Document::set_pit_setting`] accepts, as JSON pointers into
 /// the pit lane's save form. Places, elements and blend points have their own edits.
-pub const PIT_SETTINGS: [&str; 18] = [
+pub const PIT_SETTINGS: [&str; 20] = [
     "/anchor/at/side",
     "/anchor/gapM",
     "/anchor/headingDeg",
@@ -29,7 +29,14 @@ pub const PIT_SETTINGS: [&str; 18] = [
     "/limiter/speedKmh",
     "/limiter/startM",
     "/limiter/endM",
+    PROFILE_SETTING,
+    BODY_WIDTH_SETTING,
 ];
+/// The pit lane's cross-section setting (a [`ProfilePreset`](crate::surface::ProfilePreset) id).
+pub const PROFILE_SETTING: &str = "/profile";
+/// The width of the whole pit area: one number that sets every body element's width.
+/// It is not in the save form (each element keeps its own width), so it is handled apart.
+pub const BODY_WIDTH_SETTING: &str = "/bodyWidthM";
 /// Prefix of blend point ids (`n1`, `n2`, ...).
 const BLEND_ID_PREFIX: &str = "n";
 
@@ -48,12 +55,27 @@ fn with_setting(spec: &PitLaneSpec, path: &str, value: Value) -> Result<PitLaneS
     if !PIT_SETTINGS.contains(&path) {
         return Err(bad(format!("the pit lane has no setting `{path}`")));
     }
+    if path == BODY_WIDTH_SETTING {
+        return with_body_width(spec, &value);
+    }
     // The pit lane always writes as JSON, and every listed setting is present in it.
     let mut form = serde_json::to_value(spec).unwrap_or_default();
     if let Some(slot) = form.pointer_mut(path) {
         *slot = whole_if_counted(slot, value);
     }
     serde_json::from_value(form).map_err(|e| bad(format!("bad value for `{path}`: {e}")))
+}
+
+/// `spec` with every body element at the width `value` names.
+fn with_body_width(spec: &PitLaneSpec, value: &Value) -> Result<PitLaneSpec, EditError> {
+    let width = value
+        .as_f64()
+        .ok_or_else(|| EditError::BadField(format!("bad value for `{BODY_WIDTH_SETTING}`")))?;
+    let mut next = spec.clone();
+    for element in &mut next.elements {
+        element.spec.set_width_m(width);
+    }
+    Ok(next)
 }
 
 /// `value` as a whole number when the setting it replaces is one (a count) and it has

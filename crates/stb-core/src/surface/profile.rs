@@ -59,10 +59,12 @@ impl Pivot {
     }
 }
 
-/// The built-in cross-sections offered for every slice.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// The built-in cross-sections offered for every slice. Saved by [`id`](ProfilePreset::id).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum ProfilePreset {
     /// Level across.
+    #[default]
     Flat,
     /// A 2% fall from the centre to each edge.
     Crowned,
@@ -107,6 +109,15 @@ impl ProfilePreset {
     #[must_use]
     pub fn from_id(id: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|p| p.id() == id)
+    }
+
+    /// The preset as a cross-section on the shared columns, pinned at the centre,
+    /// ready to put on a frame.
+    #[must_use]
+    pub fn cross_profile(self) -> CrossProfile {
+        // The presets are checked by their own tests, so they always build; flat is the safe fallback.
+        ProfileCurve::new(&self.points(), Pivot::Centre)
+            .map_or(CrossProfile::FLAT, |curve| curve.columns())
     }
 
     /// The preset's points, left edge first.

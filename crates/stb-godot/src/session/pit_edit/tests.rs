@@ -151,7 +151,11 @@ fn body_elements_list_and_edit() {
 #[test]
 fn settings_list_by_group_and_set_by_path() {
     let mut s = with_pit();
-    assert_eq!(s.pit_settings("lane").len(), 10);
+    assert_eq!(s.pit_settings("lane").len(), 12);
+    assert_eq!(s.pit_settings("entry")[3].name, "/entry/flareM");
+    assert!(s.pit_settings("lane").iter().any(|f| f.name == "/profile"));
+    s.set_pit_setting("/bodyWidthM", json!(13.0)).unwrap();
+    assert_eq!(spec(&s).elements[0].spec.width_m(), 13.0);
     assert_eq!(s.pit_settings("entry")[1].name, "/entry/widthM");
     assert_eq!(s.pit_settings("entry")[2].name, "/entry/taperM");
     assert_eq!(s.pit_settings("exit")[0].name, "/exit/at/side");

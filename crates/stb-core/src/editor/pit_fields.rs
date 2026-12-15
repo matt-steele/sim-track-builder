@@ -5,9 +5,11 @@
 use serde_json::Value;
 
 use super::fields::{Control, FieldInfo};
+use super::pit_points::{BODY_WIDTH_SETTING, PROFILE_SETTING};
 use crate::layout::{MAX_WIDTH_M, MIN_WIDTH_M};
 use crate::pit::{BOX_SPACING_RANGE_M, HEADING_RANGE_DEG, PitEnd, PitLaneSpec, SPEED_RANGE_KMH};
 use crate::scene::MAX_SLOTS;
+use crate::surface::ProfilePreset;
 
 /// Which group of pit lane settings: the whole lane, or one merge's attributes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,6 +55,18 @@ const fn slider(min: f64, max: f64, step: f64, unit: &'static str) -> Control {
 /// A row of the settings table: `(path, label, control)`.
 type Row = (&'static str, &'static str, Control);
 
+/// The cross-sections a pit lane offers: a camber would leave one edge standing proud of
+/// the ground beside the track, so only flat and crowned are offered.
+const PIT_PROFILES: [ProfilePreset; 2] = [ProfilePreset::Flat, ProfilePreset::Crowned];
+
+/// The cross-section choices: each preset's save id and label.
+fn profile_choices() -> &'static [(&'static str, &'static str)] {
+    // Built once: the presets' ids and labels never change while the app runs.
+    static CHOICES: std::sync::OnceLock<Vec<(&'static str, &'static str)>> =
+        std::sync::OnceLock::new();
+    CHOICES.get_or_init(|| PIT_PROFILES.iter().map(|p| (p.id(), p.label())).collect())
+}
+
 /// Where the body sits and its speed limit, in card order.
 fn place_rows() -> Vec<Row> {
     let shift = slider(-DISTANCE_SLIDER_MAX_M, DISTANCE_SLIDER_MAX_M, WHOLE, METRES);
@@ -77,6 +91,16 @@ fn place_rows() -> Vec<Row> {
             "/limiter/speedKmh",
             "Speed limit",
             slider(*speed.start(), *speed.end(), SPEED_STEP_KMH, KMH),
+        ),
+        (
+            BODY_WIDTH_SETTING,
+            "Pit area width",
+            slider(MIN_WIDTH_M, MAX_WIDTH_M, HALF_METRE, METRES),
+        ),
+        (
+            PROFILE_SETTING,
+            "Pit area cross-section",
+            Control::Choice(profile_choices()),
         ),
         ("/limiter/startM", "Limit starts (from body start)", shift),
         ("/limiter/endM", "Limit ends (from body end)", shift),
@@ -155,7 +179,14 @@ pub fn pit_fields(spec: &PitLaneSpec, group: PitFieldGroup) -> Vec<FieldInfo> {
         PitFieldGroup::Merge(end) => merge_table(end),
     };
     // Values come from the save form, so paths and values always match what set_pit_setting takes.
-    let form = serde_json::to_value(spec).unwrap_or(Value::Null);
+    let mut form = serde_json::to_value(spec).unwrap_or(Value::Null);
+    // The area width is not saved as one number: show the first element's.
+    if let (Some(first), Some(map)) = (spec.elements.first(), form.as_object_mut()) {
+        map.insert(
+            BODY_WIDTH_SETTING.trim_start_matches('/').to_owned(),
+            Value::from(first.spec.width_m()),
+        );
+    }
     table
         .into_iter()
         .map(|(name, label, control)| FieldInfo {

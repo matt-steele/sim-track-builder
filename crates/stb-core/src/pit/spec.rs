@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use super::defaults::{DEFAULT_FLARE_M, DEFAULT_PIT_WIDTH_M};
 use crate::layout::{ElementSpec, Station};
+use crate::surface::ProfilePreset;
 
 /// A side of a lane, looking in the driving direction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -167,6 +168,10 @@ pub struct PitLaneSpec {
     pub boxes: PitBoxes,
     /// The speed limit zone.
     pub limiter: Limiter,
+    /// The cross-section of the whole lane (flat, crowned or cambered), the same
+    /// presets as the road profile's. Files saved before it existed are flat.
+    #[serde(default)]
+    pub profile: ProfilePreset,
 }
 
 /// Which end of the pit lane a merge is.

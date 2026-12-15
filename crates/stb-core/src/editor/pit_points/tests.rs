@@ -155,3 +155,28 @@ fn the_anchor_moves_with_its_gap_in_one_edit() {
         Err(EditError::NoSuchElement(9))
     );
 }
+
+#[test]
+fn the_area_width_sets_every_body_element_and_the_profile_a_preset() {
+    let mut doc = with_pit();
+    doc.insert_pit_element(crate::editor::ElementKind::Straight, 1)
+        .unwrap();
+    doc.set_pit_setting(BODY_WIDTH_SETTING, json!(14.0))
+        .unwrap();
+    assert!(pit(&doc).elements.iter().all(|e| e.spec.width_m() == 14.0));
+    doc.set_pit_setting(PROFILE_SETTING, json!("crowned"))
+        .unwrap();
+    assert_eq!(pit(&doc).profile, crate::surface::ProfilePreset::Crowned);
+    assert!(
+        doc.set_pit_setting(PROFILE_SETTING, json!("steep"))
+            .is_err()
+    );
+    assert!(
+        doc.set_pit_setting(BODY_WIDTH_SETTING, json!("wide"))
+            .is_err()
+    );
+    assert!(
+        doc.set_pit_setting(BODY_WIDTH_SETTING, json!(500.0))
+            .is_err()
+    );
+}

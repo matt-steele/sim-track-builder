@@ -115,6 +115,15 @@ impl ElementSpec {
             Self::Chicane(c) => c.width_m,
         }
     }
+
+    /// Sets the element's width, metres (the caller keeps it in range).
+    pub fn set_width_m(&mut self, width_m: f64) {
+        match self {
+            Self::Straight(s) => s.width_m = width_m,
+            Self::Corner(c) => c.width_m = width_m,
+            Self::Chicane(c) => c.width_m = width_m,
+        }
+    }
 }
 
 /// A whole layout (TRK-1).

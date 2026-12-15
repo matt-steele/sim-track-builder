@@ -3,6 +3,7 @@
 use super::*;
 use crate::editor::{Document, PIT_SETTINGS};
 use crate::pit::Side;
+use crate::surface::ProfilePreset;
 
 /// A pit lane beside `e1`.
 fn lane() -> PitLaneSpec {
@@ -81,4 +82,24 @@ fn slider_values_set_back_through_the_document() {
             ends: ("", "")
         }
     );
+}
+
+#[test]
+fn the_lane_card_offers_the_area_width_and_cross_section() {
+    let mut spec = lane();
+    spec.elements[0].spec.set_width_m(11.0);
+    spec.profile = ProfilePreset::Crowned;
+    let fields = pit_fields(&spec, PitFieldGroup::Lane);
+    let width = fields
+        .iter()
+        .find(|f| f.name == BODY_WIDTH_SETTING)
+        .unwrap();
+    assert_eq!(width.value.as_f64(), Some(11.0));
+    let profile = fields.iter().find(|f| f.name == PROFILE_SETTING).unwrap();
+    assert_eq!(profile.value, "crowned");
+    let Control::Choice(options) = profile.control else {
+        panic!("the cross-section is a choice");
+    };
+    assert_eq!(options.len(), 2);
+    assert_eq!(options[1], ("crowned", "Crowned"));
 }
