@@ -54,6 +54,10 @@ static func take(tree: SceneTree) -> Dictionary:
 	main.on_edited()
 	await _settle(tree)
 	pictures["ui_elevation_view"] = _grab(tree)
+	# The same hills in the 3D preview, drawn with the track shaders and sky (T-057).
+	main.map_area.show_view(main.map_area.View.PREVIEW)
+	await _settle(tree)
+	pictures["ui_preview_3d"] = _grab(tree)
 	tree.root.remove_child(main)
 	main.free()
 	return pictures
