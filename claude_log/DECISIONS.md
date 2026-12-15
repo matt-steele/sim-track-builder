@@ -216,12 +216,19 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 
 - **Choice:** one command list drives the menus, shortcuts and Ctrl+K palette; menus show keys but never run them. Export modules are scripts in `ui/shell/export_targets.gd` (Assetto Corsa first). Opening a tool turns its map editing on and hides the old "Edit on map" switches. The inspector anchors to the clicked map point and docks top-right when there is none. Units are one app-wide display setting; text from the core is converted by rewriting "<number> m". **Alternatives and details:** [`decisions/panel-access.md`](decisions/panel-access.md).
 
+## 2026-12-15: Safe tool switching and selection (usability slice B: B-04, B-07, U-36)
+
+- **Choice:** a map click never switches the open tool. A road click selects an element only in the Elements tool (or with no tool open); in any other tool a click that misses that tool's own objects clears the selection. Opening, switching or closing a tool clears every selection and hides the inspector. B-07 (selection changing on tool switch) is covered by the same rule, as the selection is now always empty after a tool change.
+- **Alternatives:** ignore road clicks entirely in other tools (keeps a stale selection); require Alt/Ctrl to select across tools (hidden gesture). Clearing on a miss matches what a click on empty canvas does elsewhere.
+- **Not done:** view changes (2D, Elevation, 3D) do not clear the selection; U-36 and Matt's note name the tool. Easy to add if wanted.
+
 ## 2026-12-15: Slice A, cards stay where the screen puts them (B-01, U-01, U-08, U-21)
 
 - **Choice**: the inspector and the tool card are anchored to the screen, never to the map. The inspector docks top-right (left of the view column) every time and no longer follows the selection or the map; the pin button is gone because docked is now the only default. Both cards drag by their header, clamp inside the canvas, remember their place per card (`card_positions` in preferences) and reopen there; double-clicking a header puts a card back. Alternatives: keep "follow the selection" as an opt-in (more code and a setting for a behaviour that caused the bug), one remembered place per tool (more places to lose track of).
 - **U-08 / U-21**: the Elements list grows with the track (10 to 60 rows, the card scrolls past the window); the Add/Insert/Delete row now sits above it. Status labels in tool cards reserve two lines, and Timing's list moved below all its buttons, so primary buttons stay at a fixed y.
 - **Not in this slice**: global dialogs (Matt items 3 and 5, U-30/U-31) get the same movable rule in their own slice; they are separate windows.
 - Reverse: `ui/shell/floating_card.gd`, `floating_inspector.gd`, `card_layout.gd`.
+
 ## 2026-12-15: usability review slices and tracker ids
 
 - **Matt approved every item of the usability review** (including his own notes U-30 to U-37 and B-10), so slices A to O are queued from the report in `usability-review/` (project files). Chicane removal (slice O) must keep old and web-app files opening by converting each chicane into straights and corners.

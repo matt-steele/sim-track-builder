@@ -6,6 +6,8 @@ extends RefCounted
 
 ## Group names, in dock order.
 const GROUPS := ["Layout", "Shape", "Surfaces", "Race"]
+## The tool that selects road elements; the only one a road click may select in.
+const ELEMENTS_ID := "elements"
 ## Every tool: id, title, group, key, icon (ui/shell/icons.gd) and the editor's
 ## member holding its panel.
 const TOOLS := [

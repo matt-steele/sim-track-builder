@@ -159,17 +159,54 @@ func test_place_cards_keeps_remembered_places_inside_the_canvas() -> void:
 	check(main.inspector.keep_right >= main.view_column.size.x, "view column room")
 
 
-func test_tools_open_from_the_dock_and_follow_a_map_selection() -> void:
+func test_tools_open_from_the_dock_and_close() -> void:
 	var main := _main()
 	main.tool_dock.buttons["kerbs"].pressed.emit()
 	check(main.tool_card.open_id == "kerbs" and main.kerb_panel.editing(), "kerbs not open for editing")
 	check(not main.kerb_panel.edit_toggle.visible, "edit switch shown")
-	main.pick(1)
-	check(main.tool_card.open_id == "elements" and not main.kerb_panel.editing(), "did not follow the element")
 	main.tool_card.close_button.pressed.emit()
 	check(main.tool_card.open_id == "" and not main.tool_card.visible, "not closed")
 	main.pick(2)
 	check(main.tool_card.open_id == "", "a closed card opened on selection")
+
+
+func test_selecting_never_switches_the_open_tool() -> void:
+	# B-04: picking something (a road click, a kerb) leaves the open tool alone.
+	var main := _main()
+	main.tools.open("timing")
+	main.pick(1)
+	check(main.tool_card.open_id == "timing", "an element pick switched tool")
+	main.pick_kerb("k1")
+	check(main.tool_card.open_id == "timing", "a kerb pick switched tool")
+
+
+func test_road_click_selects_only_in_the_elements_tool_or_none() -> void:
+	var main := _main()
+	main.pick_from_map(1)
+	check(main.session.selected() == 1, "no tool: click did not select")
+	main.tools.open("elements")
+	main.pick_from_map(2)
+	check(main.session.selected() == 2 and main.tool_card.open_id == "elements", "elements: click did not select")
+	main.tools.open("timing")
+	main.pick_from_map(1)
+	check(main.session.selected() == -1 and main.tool_card.open_id == "timing", "timing: road click selected or switched")
+
+
+func test_changing_tool_clears_the_selection() -> void:
+	# U-36: opening, switching and closing a tool all clear what was selected.
+	var main := _main()
+	main.pick(1)
+	main.tools.open("kerbs")
+	check(main.session.selected() == -1, "open kept the selection")
+	main.pick(1)
+	main.tools.open("walls")
+	check(main.session.selected() == -1, "switch kept the selection")
+	main.pick(1)
+	main.tools.close()
+	check(main.session.selected() == -1 and not main.inspector.visible, "close kept the selection or inspector")
+	main.line_panel.selected_point = "x"
+	main.tools.open("line")
+	check(main.line_panel.selected_point == "", "line point kept")
 
 
 func test_status_card_shows_only_with_a_message() -> void:
@@ -559,8 +596,8 @@ func test_fit_view_fits_the_showing_view_and_deselect_clears() -> void:
 func test_escape_backs_out_selection_then_tool() -> void:
 	var main := _main()
 	main.tools.open("kerbs")
-	main.pick(1)
 	main.tools.open("elements")
+	main.pick(1)
 	check(main.handle_shortcut(_key(KEY_ESCAPE)) and main.session.selected() == -1, "selection kept")
 	check(main.tool_card.open_id == "elements", "tool closed too early")
 	check(main.handle_shortcut(_key(KEY_ESCAPE)) and main.tool_card.open_id == "", "tool kept")
