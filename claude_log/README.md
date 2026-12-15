@@ -16,7 +16,8 @@ The commands for the repeated chores (running the CI gates, opening PRs, stack s
 
 ## How to keep it current
 
-- **Each slice keeps its status in its own note**: copy [`slices/TEMPLATE.md`](slices/TEMPLATE.md) to `slices/<slice>.md` in the slice's first PR and bring it to its final state in the last one. Do not add to the Status list or the Changelog in `PROJECT_CONTEXT.md`: they are frozen history, and one shared list meant slices running side by side kept conflicting.
+- **Work is named Milestone > Feature > Slice > PR** ([`WORK_UNITS.md`](WORK_UNITS.md)). A slice is `<Feature>: <outcome>`, with the feature from [`features.txt`](features.txt).
+- **Each slice keeps its status in its own note**: `scripts/slice.sh new "<Feature>: <outcome>" "<done when>"` creates `slices/<slug>.md` from [`slices/TEMPLATE.md`](slices/TEMPLATE.md) in the slice's first PR and bring it to its final state in the last one. Do not add to the Status list or the Changelog in `PROJECT_CONTEXT.md`: they are frozen history, and one shared list meant slices running side by side kept conflicting.
 - Reversible choices go in [`DECISIONS.md`](DECISIONS.md), one dated section per slice.
 - Edit `PROJECT_CONTEXT.md` only when the goal, architecture, standards, process or a key link changes.
 - Keep notes short and scannable: link to the source of truth instead of copying it.

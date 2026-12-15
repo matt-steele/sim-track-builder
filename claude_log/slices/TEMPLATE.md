@@ -1,4 +1,4 @@
-# <Slice name> (<ticket ids>)
+# <Feature>: <outcome> (<ticket ids>)
 
 **Done when:** <the slice's one-line acceptance criterion>
 

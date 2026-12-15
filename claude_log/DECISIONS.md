@@ -353,6 +353,16 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Each slice writes its status to `claude_log/slices/<slice>.md`; the Status list and Changelog in `PROJECT_CONTEXT.md` are frozen.** Why: every slice appended to the same two lists, so parallel slices conflicted (this thread hit one) and the file grew to 46 KB. Alternatives: union merge for that file (rejected: an edited entry would be kept twice); moving the old entries now (deferred: open PRs still append there, and the move is mechanical). Decisions stay in `DECISIONS.md`, as the project instructions say. Reverse: unfreeze the list and delete the notes folder.
 - **`scripts/coverage.sh` prints a digest, not llvm-cov's per-file table** (reviewer feedback: `ci-failures.sh` showed the whole table). It lists each file with an untested function, then the totals; `STB_COVERAGE_TABLE=1` brings the table back. A failing run is now about 3 lines instead of about 2,100. If no table was produced (build or test failure), the last 40 lines are shown.
 
+## 2026-12-15: Dev tooling: readable work units
+
+- **Done when:** a person can read any slice, thread or PR title and know which part of the product it is about, and the tracker, the log and PR titles use the same words.
+- **One hierarchy: Milestone > Feature > Slice > PR, with tickets attached to slices** (`WORK_UNITS.md`). Matt asked for a way to merge how people divide the work with how agents do. The feature is the level people already use ("the pit lane"); the slice stays the agent-sized unit.
+- **A slice is named `<Feature>: <outcome>`**, replacing letters ("Slice I") and loose theme names ("Pit slice"). Alternatives: keep the letters with a legend (rejected: nobody should need a legend); number slices within a feature (rejected: a number says nothing either); put the milestone in the name (rejected: it is already a tracker column and slices sometimes move).
+- **A fixed list of 20 features** (`features.txt`), by what a user sees, not by the requirement codes (TRK, VIZ, SURF), which stay in the tracker's Category column. `Editor` and `Dev tooling` catch shell and process work. Reverse: edit the list.
+- **PR titles are `<slice name> (N/M): <what>`**, so the brackets keep the count apart from the two colons. Old titles (`M2 3/8: ...`, `Reverse with a pit lane 1/3: ...`) are not rewritten; `WORK_UNITS.md` maps old names to new.
+- **`scripts/slice.sh` enforces the name** (known feature, an outcome, at most 60 characters) and creates the slice note, so the scheme is checked by a tool, not by memory.
+- **All 142 tickets were mapped to a feature and the 18 existing slices renamed**; the tracker thread applies the backfill (a Feature column, the renamed Slice values, a new legend).
+
 ## 2026-12-15: CI refreshes visual goldens
 
 - **A `workflow_dispatch` workflow (`refresh-visual-goldens.yml -f pr=N`), not a PR label trigger.** Why: a dispatch is explicit, needs write access by construction, and takes the PR number as the only input; labels can be set by anyone with triage and would run on every relabel. Reverse: add a `pull_request: labeled` trigger.

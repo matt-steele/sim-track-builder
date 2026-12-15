@@ -2,7 +2,7 @@
 
 **Done when:** <!-- First PR of a slice: the slice's one-line acceptance criterion. Later PRs: repeat it or delete this line. -->
 
-<!-- Stacked PR? Say "Merge after #N." here, and title it "<Slice> 2/3: <what>". -->
+<!-- Title: "<Feature>: <outcome> (N/M): <what this PR does>", e.g. "Pit lane: reverse direction (2/3): turn the pit lane round". Stacked PR? Say "Merge after #N." here. -->
 
 ## Requirements
 

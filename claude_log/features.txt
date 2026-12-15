@@ -1,0 +1,23 @@
+# The product's features, named by what a user sees. Every slice belongs to exactly one.
+# One name per line; scripts/slice.sh reads this file. Add a feature only when no
+# existing one fits (see WORK_UNITS.md), and tell the tracker so its list matches.
+Track layout
+Background photo
+Elevation and road profile
+Kerbs
+Drivable areas and verges
+Walls and barriers
+Start, grid and pit boxes
+Timing
+Pit lane
+Racing line and AI
+Terrain
+Road mesh and materials
+3D preview
+Editor
+Files and preferences
+Export
+Sim testing
+Scenery
+AI assistant
+Dev tooling
