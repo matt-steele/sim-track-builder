@@ -47,6 +47,19 @@ fn splits_into_chunks_under_the_vertex_limit() {
 }
 
 #[test]
+fn an_open_ribbon_stops_at_the_last_sample() {
+    // One quad fewer than a loop, ending on the last sample rather than wrapping to the first.
+    let line = line();
+    let meshes = open_ribbon_meshes(&line, &spec(&road, 100)).unwrap();
+    let quads: usize = meshes.iter().map(|m| m.indices.len() / 6).sum();
+    assert_eq!(quads, line.len() - 1);
+    let last = &meshes[meshes.len() - 1].vertices;
+    let end = line.frames()[line.len() - 1].point_at(-5.0).to_f32();
+    assert_eq!(last[last.len() - 2].position, end);
+    assert!(open_ribbon_meshes(&line, &spec(&road, 1)).is_err());
+}
+
+#[test]
 fn indices_stay_in_range() {
     // Every index points at a vertex of its own mesh.
     for m in ribbon_meshes(&line(), &spec(&road, 100)).unwrap() {

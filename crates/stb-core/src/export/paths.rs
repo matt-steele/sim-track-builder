@@ -10,6 +10,8 @@ pub(super) const SURFACES_INI: &str = "data/surfaces.ini";
 pub(super) const MAP_INI: &str = "data/map.ini";
 /// The AI line.
 pub(super) const FAST_LANE: &str = "ai/fast_lane.ai";
+/// The AI line through the pits, written when the track has a pit lane.
+pub const PIT_LANE: &str = "ai/pit_lane.ai";
 /// Track picker details.
 pub(super) const UI_JSON: &str = "ui/ui_track.json";
 /// Outline image for the track picker.

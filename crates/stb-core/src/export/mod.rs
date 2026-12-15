@@ -14,7 +14,10 @@ mod verify;
 mod write;
 
 pub use error::ExportError;
-pub use files::{ExportSpec, TrackFile, TrackFiles, build_track_files, build_track_files_with_ai};
+pub use files::{
+    ExportSpec, PitAi, TrackFile, TrackFiles, build_track_files, build_track_files_with_ai,
+};
+pub use paths::PIT_LANE;
 pub use prepare::{StartAt, prepare_line};
 pub use render::{Bounds, MapView, draw_track};
 pub use verify::verify;

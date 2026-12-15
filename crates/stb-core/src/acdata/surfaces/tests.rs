@@ -31,13 +31,25 @@ fn ini_text_has_every_key_in_order() {
     assert!(text.starts_with("[SURFACE_0]\r\nKEY=ROAD\r\nFRICTION=0.99\r\nDAMPING=0\r\nWAV=\r\n"));
     assert!(text.contains("\r\n\r\n[SURFACE_1]\r\nKEY=GRASS\r\nFRICTION=0.6\r\n"));
     assert!(text.contains("IS_VALID_TRACK=0\r\n"));
-    assert!(text.ends_with("VIBRATION_LENGTH=0.6\r\n"));
-    assert_eq!(text.matches("KEY=").count(), 2);
-    assert_eq!(text.lines().filter(|l| l.contains('=')).count(), 28);
+    assert!(text.contains("\r\n\r\n[SURFACE_2]\r\nKEY=PIT\r\nFRICTION=0.99\r\n"));
+    assert!(text.ends_with("IS_PITLANE=1\r\nVIBRATION_GAIN=0\r\nVIBRATION_LENGTH=0\r\n"));
+    assert_eq!(text.matches("KEY=").count(), 3);
+    assert_eq!(text.lines().filter(|l| l.contains('=')).count(), 42);
 }
 
 #[test]
 fn no_surfaces_gives_an_empty_file() {
     // Nothing to write.
     assert_eq!(surfaces_ini(&[]), "");
+}
+
+#[test]
+fn the_pit_lane_is_road_flagged_as_pit_lane() {
+    let pit = surface_def(Surface::Pit);
+    let road = surface_def(Surface::Road);
+    assert_eq!((pit.key, pit.is_pitlane), ("PIT", true));
+    assert_eq!(
+        (pit.friction, pit.is_valid_track),
+        (road.friction, road.is_valid_track)
+    );
 }

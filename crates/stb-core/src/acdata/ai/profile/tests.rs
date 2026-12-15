@@ -55,3 +55,25 @@ fn limits_carry_across_the_start_line() {
     let speeds = speed_profile(&radii, 5.0, &params());
     assert!(speeds[39] < 50.0 && speeds[1] < 50.0);
 }
+
+#[test]
+fn an_open_line_brakes_for_its_caps_without_wrapping() {
+    // A straight open line capped at 10 m/s from point 40 to 49.
+    let caps: Vec<f64> = (0..120)
+        .map(|i| {
+            if (40..50).contains(&i) {
+                10.0
+            } else {
+                f64::INFINITY
+            }
+        })
+        .collect();
+    let speeds = open_speed_profile(&[10_000.0; 120], 5.0, &params(), &caps);
+    assert!(speeds[40..50].iter().all(|s| (s - 10.0).abs() < 1e-9));
+    // It slows before the cap and speeds up after it, reaching top speed at both ends.
+    assert!(speeds[39] > 10.0 && speeds[39] < speeds[35]);
+    assert!(speeds[50] > 10.0 && speeds[50] < speeds[55]);
+    assert!((speeds[0] - 50.0).abs() < 1e-9 && (speeds[119] - 50.0).abs() < 1e-9);
+    // Nothing carries from one end to the other.
+    assert!(open_speed_profile(&[], 5.0, &params(), &[]).is_empty());
+}

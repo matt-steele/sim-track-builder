@@ -2,18 +2,18 @@
 
 use super::error::ExportError;
 use super::paths::{
-    FAST_LANE, KN5_EXTENSION, MAP_INI, MAP_PNG, MODELS_INI, OUTLINE_PNG, PREVIEW_PNG, SURFACES_INI,
-    UI_JSON,
+    FAST_LANE, KN5_EXTENSION, MAP_INI, MAP_PNG, MODELS_INI, OUTLINE_PNG, PIT_LANE, PREVIEW_PNG,
+    SURFACES_INI, UI_JSON,
 };
 use super::render::{Bounds, MapView, draw_track};
 use crate::acdata::{
-    AiParams, MapPlacement, Run, TrackInfo, map_ini, models_ini, surfaces_ini, ui_track_json,
-    write_fast_lane,
+    AiParams, MapPlacement, Run, SpeedLimit, TrackInfo, map_ini, models_ini, surfaces_ini,
+    ui_track_json, write_fast_lane, write_pit_lane,
 };
 use crate::kn5::{Texture, write_kn5};
 use crate::scene::{SceneAssets, SceneSpec, Surface, build_scene};
 use crate::texture::{Image, asphalt, encode_dds, encode_png, grass};
-use crate::track::Centreline;
+use crate::track::{Centreline, Frame};
 
 /// Smallest procedural texture side, pixels.
 pub const MIN_TEXTURE_SIDE: u32 = 4;
@@ -54,6 +54,16 @@ const PREVIEW_BACKGROUND: [u8; 4] = [38, 42, 46, 255];
 /// Light grey track of the preview.
 const PREVIEW_TRACK: [u8; 4] = [190, 195, 200, 255];
 
+/// The AI line through the pits (T-039).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PitAi {
+    /// The open path in world space, from where it leaves the racing line to where it
+    /// rejoins it, with distances rising from 0.
+    pub path: Vec<Frame>,
+    /// The pit speed limit along it.
+    pub limit: SpeedLimit,
+}
+
 /// Everything the exporter needs besides the centreline.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ExportSpec {
@@ -71,6 +81,8 @@ pub struct ExportSpec {
     pub city: String,
     /// Side of the procedural textures, pixels.
     pub texture_side: u32,
+    /// The pit lane's AI line, when the track has a pit lane (`scene.pit` holds its road).
+    pub pit_ai: Option<PitAi>,
 }
 
 impl ExportSpec {
@@ -85,6 +97,7 @@ impl ExportSpec {
             country: DEFAULT_PLACE.to_owned(),
             city: DEFAULT_PLACE.to_owned(),
             texture_side: DEFAULT_TEXTURE_SIDE,
+            pit_ai: None,
         }
     }
 }
@@ -197,7 +210,7 @@ fn ui_json(line: &Centreline, spec: &ExportSpec) -> Result<TrackFile, ExportErro
         city: spec.city.clone(),
         length_m: line.length_3d(),
         width_m: line.mean_width(),
-        pitboxes: spec.scene.pit_boxes,
+        pitboxes: spec.scene.box_count(),
         run,
     };
     Ok(text_file(UI_JSON, ui_track_json(&info)?))
@@ -212,7 +225,8 @@ pub fn build_track_files(line: &Centreline, spec: &ExportSpec) -> Result<TrackFi
 }
 
 /// Builds every file of the track folder for the road `line`, writing `ai/fast_lane.ai`
-/// from `ai_line` (the racing line, see [`ai_centreline`](crate::line::ai_centreline)).
+/// from `ai_line` (the racing line, see [`ai_centreline`](crate::line::ai_centreline)),
+/// and `ai/pit_lane.ai` when `spec` has a pit lane.
 ///
 /// # Errors
 /// [`ExportError`] if any part of the track cannot be built.
@@ -243,6 +257,12 @@ pub fn build_track_files_with_ai(
         },
         ui_json(line, spec)?,
     ];
+    if let Some(pit) = &spec.pit_ai {
+        files.push(TrackFile {
+            path: PIT_LANE.to_owned(),
+            bytes: write_pit_lane(&pit.path, &spec.ai, Some(pit.limit))?,
+        });
+    }
     files.extend(map_files(line)?);
     files.extend(ui_images(line)?);
     Ok(TrackFiles {

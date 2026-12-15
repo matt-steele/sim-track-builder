@@ -137,12 +137,20 @@ impl Session {
             line: [beside(pose, half), beside(pose, -half)],
             forward: forward(pose),
             grid_slots: marks.markers.grid_slots,
-            pit_boxes: marks.markers.pit_boxes,
+            pit_boxes: self.pit_box_count().unwrap_or(marks.markers.pit_boxes),
             full_slots: stb_core::editor::WANTED_MARKERS.grid_slots,
             full_grid_m: marks.full_grid_m,
             chosen: marks.chosen,
             slots,
         })
+    }
+}
+
+impl Session {
+    /// The boxes on the pit lane, when the track has one that builds; they replace the
+    /// boxes beside the straight (T-039).
+    fn pit_box_count(&self) -> Option<usize> {
+        Some(self.editor().pit_shape()?.ok()?.boxes.len())
     }
 }
 

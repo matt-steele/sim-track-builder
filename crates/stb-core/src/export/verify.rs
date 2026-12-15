@@ -2,7 +2,7 @@
 
 use super::error::ExportError;
 use super::files::TrackFiles;
-use super::paths::{FAST_LANE, IMAGES, KN5_EXTENSION, REQUIRED_FILES, SURFACES_INI};
+use super::paths::{FAST_LANE, IMAGES, KN5_EXTENSION, PIT_LANE, REQUIRED_FILES, SURFACES_INI};
 use crate::acdata::read_fast_lane;
 use crate::kn5::{NodeKind, read_kn5};
 use crate::scene::Surface;
@@ -88,6 +88,10 @@ pub fn verify(files: &TrackFiles) -> Result<(), ExportError> {
         }
     }
     read_fast_lane(files.get(FAST_LANE).unwrap_or_default())?;
+    // The pit lane's line is optional, but when written it must read back.
+    if let Some(bytes) = files.get(PIT_LANE) {
+        read_fast_lane(bytes)?;
+    }
     for path in IMAGES {
         decode_png(files.get(path).unwrap_or_default())
             .map_err(|e| fail(format!("{path}: {e}")))?;

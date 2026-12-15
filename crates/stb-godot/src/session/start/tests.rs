@@ -54,3 +54,15 @@ fn nothing_to_draw_without_a_circuit_or_choice() {
         "a chosen straight shows on an open layout"
     );
 }
+
+#[test]
+fn a_pit_lane_counts_its_own_boxes() {
+    let mut s = stadium();
+    s.add_pit_lane(0).unwrap();
+    s.set_pit_setting("/boxes/count", json!(3.0)).unwrap();
+    assert_eq!(s.start_view().unwrap().pit_boxes, 3);
+    // A lane that does not build leaves the boxes beside the straight.
+    assert_eq!(s.pit_box_count(), Some(3));
+    s.remove_pit_lane().unwrap();
+    assert_eq!(s.pit_box_count(), None);
+}

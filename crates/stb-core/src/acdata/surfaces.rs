@@ -58,7 +58,8 @@ const GRASS_VIBRATION_LENGTH_M: f64 = 0.6;
 const NO_FF_EFFECT: &str = "NULL";
 
 /// Default grip and behaviour for a [`Surface`], modelled on Mugello's
-/// `TARMAC-MUG-A` (road) and `GRS-CUT` (grass) sections.
+/// `TARMAC-MUG-A` (road) and `GRS-CUT` (grass) sections; the pit lane is road
+/// flagged as pit lane.
 #[must_use]
 pub fn surface_def(surface: Surface) -> SurfaceDef {
     // Start from a neutral valid surface and set what differs.
@@ -80,6 +81,10 @@ pub fn surface_def(surface: Surface) -> SurfaceDef {
     };
     match surface {
         Surface::Road => base,
+        Surface::Pit => SurfaceDef {
+            is_pitlane: true,
+            ..base
+        },
         Surface::Grass => SurfaceDef {
             friction: GRASS_FRICTION,
             wav: GRASS_WAV,

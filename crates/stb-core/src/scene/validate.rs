@@ -1,0 +1,68 @@
+//! Checks a scene spec before anything is built: names, counts, sizes, the grass
+//! against the tightest turn, and a straight stretch for the grid and pit boxes.
+
+use super::build::{STRAIGHT_TOLERANCE_RAD, SceneAssets, SceneError, SceneSpec};
+use super::markers::{MAX_SLOTS, marker_extent};
+use crate::track::Centreline;
+
+/// Whether `name` is non-empty and made only of letters, digits, `-`, `_` and `.`.
+fn is_plain_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+}
+
+/// Checks the sizes, counts and names in a spec and its textures, and that
+/// the road is straight where the grid and pit boxes go.
+pub(super) fn validate(
+    line: &Centreline,
+    spec: &SceneSpec,
+    assets: &SceneAssets,
+) -> Result<(), SceneError> {
+    // Names become file and node names, and samplers find textures by name.
+    for (what, name) in [
+        ("track name", spec.name.as_str()),
+        ("road texture name", assets.road.name.as_str()),
+        ("grass texture name", assets.grass.name.as_str()),
+    ] {
+        if !is_plain_name(name) {
+            return Err(SceneError::BadName(what));
+        }
+    }
+    if assets.road.name == assets.grass.name {
+        return Err(SceneError::BadName("texture names"));
+    }
+    for (what, n) in [
+        ("grid slots", spec.grid_slots),
+        ("pit boxes", spec.box_count()),
+    ] {
+        if !(1..=MAX_SLOTS).contains(&n) {
+            return Err(SceneError::BadSlots(what));
+        }
+    }
+    for (what, v) in [
+        ("grass width", spec.grass_width_m),
+        ("texture length along the track", spec.uv_along_tile_m),
+        ("grass tile size", spec.grass_tile_m),
+    ] {
+        if !(v.is_finite() && v > 0.0) {
+            return Err(SceneError::BadSize(what));
+        }
+    }
+    // The inner grass band must not reach past the centre of the tightest turn, or it folds over.
+    let widest_half = line
+        .frames()
+        .iter()
+        .map(|f| f.half_width_left.max(f.half_width_right))
+        .fold(0.0, f64::max);
+    if widest_half + spec.grass_width_m >= line.min_turn_radius() {
+        return Err(SceneError::GrassTooWide);
+    }
+    // The grid and pits are placed by distance, so that stretch must be straight.
+    let (behind, ahead) = marker_extent(spec.road_markers());
+    if line.max_heading_change(-behind, ahead) > STRAIGHT_TOLERANCE_RAD {
+        return Err(SceneError::NotStraight(behind + ahead));
+    }
+    Ok(())
+}

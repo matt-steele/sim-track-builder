@@ -204,3 +204,22 @@ fn extent_covers_the_grid_and_pits() {
         (20.0, 20.0)
     );
 }
+
+#[test]
+fn given_pit_frames_replace_the_boxes_beside_the_road() {
+    let line = line();
+    let layout = MarkerLayout {
+        grid_slots: 2,
+        pit_boxes: 12,
+    };
+    let pits = [line.sample_at(50.0), line.sample_at(60.0)];
+    let nodes = place_markers_with_pits(&line, layout, &pits, 0);
+    let boxes: Vec<&Node> = nodes
+        .iter()
+        .filter(|n| n.name.starts_with("AC_PIT_"))
+        .collect();
+    assert_eq!(boxes.len(), 2);
+    assert!((position(find(&nodes, "AC_PIT_1")) - pits[1].position).length() < 1e-4);
+    // Without given frames, the layout's count of boxes goes beside the road.
+    assert_eq!(beside_road_pits(&line, 3).len(), 3);
+}

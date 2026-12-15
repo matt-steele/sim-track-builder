@@ -45,8 +45,8 @@ pub struct MarkerLayout {
 /// How far behind and ahead of the start line the markers reach, in metres, as
 /// `(behind, ahead)`. Both are positive. The stretch must be straight road.
 ///
-/// Pit boxes sit beside the road on the grass for now; a pit lane surface
-/// and its AI line come with the pit lane work (tracker T-039).
+/// Without a pit lane the pit boxes sit beside the road on the grass, ahead of the
+/// line; a pit lane (T-039) places them on the lane instead.
 #[must_use]
 pub fn marker_extent(layout: MarkerLayout) -> (f64, f64) {
     // The hotlap start sits a gap behind the last grid row; pits run ahead of the line.
@@ -160,6 +160,36 @@ pub fn marker_mesh(material: i32) -> Mesh {
 /// start/finish line, with gates 1 and 2 a third and two thirds round the lap.
 #[must_use]
 pub fn place_markers(line: &Centreline, layout: MarkerLayout, material: i32) -> Vec<Node> {
+    place_markers_with_pits(
+        line,
+        layout,
+        &beside_road_pits(line, layout.pit_boxes),
+        material,
+    )
+}
+
+/// Where `count` pit boxes go on a track without a pit lane: right of the road, in
+/// order along the straight past the start line.
+fn beside_road_pits(line: &Centreline, count: usize) -> Vec<Frame> {
+    (0..count)
+        .map(|index| {
+            let distance = PIT_FIRST_M + index as f64 * PIT_GAP_M;
+            let edge = line.sample_at(distance).half_width_right;
+            placed(line, distance, -(edge + PIT_OFFSET_M))
+        })
+        .collect()
+}
+
+/// Builds every marker node as [`place_markers`] does, but with the pit boxes at
+/// `pits` (a pit lane's boxes, T-039) instead of beside the road. `layout.pit_boxes`
+/// is not used: there is one `AC_PIT_n` per frame in `pits`.
+#[must_use]
+pub fn place_markers_with_pits(
+    line: &Centreline,
+    layout: MarkerLayout,
+    pits: &[Frame],
+    material: i32,
+) -> Vec<Node> {
     let mut nodes = Vec::new();
     // Grid: two staggered columns, `ROW_GAP_M` between slots in a column, pole at the front.
     for slot in 0..layout.grid_slots {
@@ -167,12 +197,8 @@ pub fn place_markers(line: &Centreline, layout: MarkerLayout, material: i32) -> 
         let frame = placed(line, -behind, lateral);
         nodes.push(marker(&format!("AC_START_{slot}"), &frame, material));
     }
-    // Pits: right of the road, in order along the straight.
-    for index in 0..layout.pit_boxes {
-        let distance = PIT_FIRST_M + index as f64 * PIT_GAP_M;
-        let edge = line.sample_at(distance).half_width_right;
-        let frame = placed(line, distance, -(edge + PIT_OFFSET_M));
-        nodes.push(marker(&format!("AC_PIT_{index}"), &frame, material));
+    for (index, frame) in pits.iter().enumerate() {
+        nodes.push(marker(&format!("AC_PIT_{index}"), frame, material));
     }
     nodes.push(marker(
         "AC_HOTLAP_START_0",
