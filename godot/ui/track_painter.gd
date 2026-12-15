@@ -3,6 +3,11 @@
 ## functions that draw on the CanvasItem they are given, so the view stays small.
 extends RefCounted
 
+## Width of the antialiased outline drawn along a filled band's edges, pixels. Triangle
+## fills are not smoothed on the Compatibility (GLES3) renderer, where 2D MSAA is
+## unavailable, so this feathered outline in the fill colour smooths the boundary.
+const BAND_OUTLINE_PX := 1.5
+
 
 ## Every `stride`-th point (always keeping the last) in a new array; the input is never changed.
 static func thin(points: PackedVector2Array, stride: int) -> PackedVector2Array:
@@ -50,6 +55,9 @@ static func fill_band(canvas: CanvasItem, left: PackedVector2Array, right: Packe
 	colours.resize(points.size())
 	colours.fill(colour)
 	RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), indices, points, colours)
+	# Smooth the jagged boundary: antialiased lines (which work on every renderer) in the fill colour.
+	canvas.draw_polyline(left, colour, BAND_OUTLINE_PX, true)
+	canvas.draw_polyline(right, colour, BAND_OUTLINE_PX, true)
 
 
 ## Map grid lines every `step_m` metres across the visible area, unless they would be closer than `min_px`.

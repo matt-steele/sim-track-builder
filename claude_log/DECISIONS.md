@@ -65,3 +65,7 @@ Format: date, decision, why, and how to reverse it.
   - The fallback is a best fit over every element, used only when every element changed (the all-widths control).
   - Reverse: `Anchor::held_run` in `editor/anchor.rs`. Return an empty run there to get the PR #26 behaviour back.
 - **Points along an element are interpolated between samples, not snapped to the nearest one.** Sample spacing changes with the total length, so snapping made an untouched element look up to about 0.1 m off.
+
+## 2026-12-15: antialiasing fallback for the Compatibility renderer
+
+- **Band fills get an antialiased outline in their own colour.** Why: Matt's Mac log says 2D MSAA is not supported on GLES3 (the Compatibility renderer), so PR 29's setting does nothing there; antialiased lines work on every renderer. The MSAA setting stays for renderers that support it. Reverse: remove the two `draw_polyline` calls in `fill_band`, or switch renderer.
