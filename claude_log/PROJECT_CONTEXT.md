@@ -152,3 +152,4 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - 2026-12-15: Usability review and approved slices A to O, test harness findings (B-10), macOS menu branding (#143), tracker id-reuse rule.
 - 2026-12-15: Pit lane geometry (flared entry and exit, area width, cross-section): status, decisions in `decisions/pit-geometry.md`.
 - 2026-12-15: Slice K (usability): global dialogs share one look (accent outline, dimmed backdrop) and reopen where they were left; see DECISIONS.md.
+- 2026-12-15: Slice L: dock order and larger view icons (U-32 to U-34).

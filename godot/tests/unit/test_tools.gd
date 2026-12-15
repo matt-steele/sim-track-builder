@@ -16,10 +16,17 @@ func test_every_tool_is_complete_and_unique() -> void:
 		check(not MAP_KEYS.has(tool["key"]), "map key used by " + tool["id"])
 		check(not keys.has(tool["key"]), "key used twice: " + tool["id"])
 		keys.append(tool["key"])
-	check(Tools.ids().size() == Tools.TOOLS.size() and Tools.ids()[0] == "elements", "ids")
+	check(Tools.ids().size() == Tools.TOOLS.size() and Tools.ids()[0] == "track", "ids")
 
 
 func test_find_and_tip() -> void:
 	check(Tools.find("kerbs")["panel"] == "kerb_panel", "find")
 	check(Tools.find("export").is_empty(), "export is not a tool")
 	check(Tools.tip(Tools.find("kerbs")) == "Kerbs (K)", Tools.tip(Tools.find("kerbs")))
+
+
+func test_dock_order_and_keys_match() -> void:
+	var ids := Tools.ids()
+	check(ids.find("track") < ids.find("elements"), "track before elements")
+	check(ids.find("pit") < ids.find("grid"), "pit lane before grid and pits")
+	check(Tools.find("track")["key"] == KEY_1 and Tools.find("elements")["key"] == KEY_2, "keys follow order")

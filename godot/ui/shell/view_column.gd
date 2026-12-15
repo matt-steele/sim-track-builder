@@ -15,6 +15,9 @@ const TIPS := ["Map (Ctrl+1)", "Elevation (Ctrl+2)", "3D preview (Ctrl+3)"]
 ## Padding inside the column and the gap between its buttons, pixels.
 const PADDING := 5
 const GAP := 2
+## Icon and button sizes, pixels: 75% larger than the 20 and 36 pixel originals.
+const ICON_SIZE := 35
+const BUTTON_SIZE := 63
 
 ## The buttons, in MapArea.View order.
 var buttons: Array[Button] = []
@@ -28,9 +31,10 @@ func _init() -> void:
 	var group := ButtonGroup.new()
 	for which in ICONS.size():
 		var button := Button.new()
-		button.icon = Icons.texture(ICONS[which])
+		button.icon = Icons.texture(ICONS[which], ICON_SIZE)
 		button.tooltip_text = TIPS[which]
 		button.toggle_mode = true
+		button.custom_minimum_size = Vector2(BUTTON_SIZE, BUTTON_SIZE)
 		button.button_group = group
 		button.theme_type_variation = EditorTheme.ICON_VARIATION
 		button.pressed.connect(chosen.emit.bind(which))
