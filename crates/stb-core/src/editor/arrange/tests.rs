@@ -46,6 +46,21 @@ fn featured() -> Document {
         Station::new("e1", 0.1),
         Station::new("e1", 0.9),
     )];
+    doc.runoff = vec![crate::ground::RunoffArea {
+        id: "a1".to_owned(),
+        name: "Gravel".to_owned(),
+        surface: crate::ground::SurfaceKind::Gravel,
+        layer: 0,
+        road: crate::ground::RoadRef::Track,
+        side: Side::Left,
+        start: Station::new("e1", 0.25),
+        end: Station::new("e1", 0.75),
+        points: vec![crate::ground::BoundaryPoint {
+            at: Station::new("e1", 0.5),
+            offset_m: 5.0,
+            height_offset_m: 0.0,
+        }],
+    }];
     doc.sectors = Some(vec![SectorLine::new("s1", Station::new("e1", 0.75))]);
     doc.slices = vec![crate::editor::profile::ProfileSlice {
         id: "p1".to_owned(),
