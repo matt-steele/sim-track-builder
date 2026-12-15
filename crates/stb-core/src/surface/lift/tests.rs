@@ -1,0 +1,97 @@
+//! Unit tests for the parent module.
+use super::*;
+use crate::math::Vec3;
+use crate::surface::{ElevationAnchor, ElevationBaseline, Ends, FlatSurface};
+use crate::track::{CentrelineSource, OvalSpec};
+
+/// Tolerance for results that go through the curve maths.
+const EPS: f64 = 1e-9;
+
+/// The default oval as a flat centreline.
+fn oval() -> Centreline {
+    OvalSpec::default().centreline().unwrap()
+}
+
+/// A baseline rising from 0 m at the start to 10 m halfway round and back.
+fn hill(line: &Centreline) -> ElevationBaseline {
+    let half = line.length() / 2.0;
+    let anchors = [
+        ElevationAnchor::level(0.0, 0.0),
+        ElevationAnchor::level(half, 10.0),
+    ];
+    ElevationBaseline::new(
+        &anchors,
+        Ends::Periodic {
+            period: line.length(),
+        },
+    )
+    .unwrap()
+}
+
+#[test]
+fn a_flat_surface_leaves_the_centreline_unchanged() {
+    // Lifting onto the level road gives back the same frames.
+    let line = oval();
+    let lifted = lift(&line, &FlatSurface).unwrap();
+    assert_eq!(lifted.len(), line.len());
+    for (a, b) in line.frames().iter().zip(lifted.frames()) {
+        assert!((a.position - b.position).length() < EPS);
+        assert!((a.forward - b.forward).length() < EPS);
+        assert_eq!(b.cross_slope, 0.0);
+    }
+    assert!((lifted.length_3d() - line.length()).abs() < EPS);
+}
+
+#[test]
+fn heights_follow_the_baseline_and_headings_tilt_with_the_grade() {
+    // Halfway round is the top of the hill; on the way up the heading points up.
+    let line = oval();
+    let lifted = lift(&line, &hill(&line)).unwrap();
+    // Between samples the height is interpolated linearly, so allow a millimetre.
+    let top = lifted.sample_at(line.length() / 2.0);
+    assert!((top.position.y - 10.0).abs() < 1e-3);
+    let climbing = lifted.sample_at(line.length() / 4.0);
+    assert!(climbing.forward.y > 0.0);
+    assert!((climbing.forward.length() - 1.0).abs() < EPS);
+    // The side stays level, and the plan position is untouched.
+    assert!(climbing.side.y.abs() < EPS);
+    let flat = line.sample_at(line.length() / 4.0);
+    assert!((climbing.position.x - flat.position.x).abs() < EPS);
+    // Climbing makes the 3D lap longer than the plan lap.
+    assert!(lifted.length_3d() > line.length());
+}
+
+#[test]
+fn split_edges_bank_the_road_by_shearing() {
+    // Left edge 1 m up, right edge level: the left edge point sits 1 m higher.
+    let line = oval();
+    let anchors = [ElevationAnchor {
+        s: 0.0,
+        left_m: 1.0,
+        right_m: 0.0,
+    }];
+    let banked = ElevationBaseline::new(
+        &anchors,
+        Ends::Periodic {
+            period: line.length(),
+        },
+    )
+    .unwrap();
+    let lifted = lift(&line, &banked).unwrap();
+    let f = lifted.frames()[0];
+    let left_edge = f.point_at(f.half_width_left);
+    let right_edge = f.point_at(-f.half_width_right);
+    assert!((left_edge.y - 1.0).abs() < EPS);
+    assert!(right_edge.y.abs() < EPS);
+    // The footprint is the map's: edge points keep their plan offsets.
+    let plan = line.frames()[0].point_at(f.half_width_left);
+    assert!((Vec3::new(left_edge.x, 0.0, left_edge.z) - plan).length() < EPS);
+}
+
+#[test]
+fn lift_frame_levels_a_tilted_input_before_adding_the_grade() {
+    // A frame that already climbs is re-tilted from its plan heading, not stacked.
+    let tilted = Frame::flat(Vec3::default(), Vec3::new(1.0, 1.0, 0.0), 0.0, 5.0, 5.0);
+    let lifted = lift_frame(&tilted, &FlatSurface);
+    assert!((lifted.forward - Vec3::new(1.0, 0.0, 0.0)).length() < EPS);
+}
