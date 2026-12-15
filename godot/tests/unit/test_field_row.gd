@@ -38,6 +38,7 @@ func test_build_slider_sets_limits_and_unit() -> void:
 	check(row.slider.max_value == 270.0 and row.number.suffix == "°", "limits or unit")
 	check(row.slider.value == 90.0 and row.number.value == 90.0, "value")
 	check(row.get_child_count() == 2, "no end labels expected")
+	check(row.number.get_line_edit().expand_to_text_length, "box does not grow with its text")
 
 
 func test_end_labels_show_for_spectrum_sliders() -> void:
