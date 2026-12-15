@@ -123,7 +123,7 @@ static func handle_radius(handle: Dictionary) -> float:
 
 func _draw_overlays() -> void:
 	super._draw_overlays()
-	if not has_pit_shape():
+	if not has_pit_shape() or not layer_drawn(MapLayers.PIT_LANE, pit_editing):
 		return
 	_draw_lane()
 	if pit_editing:

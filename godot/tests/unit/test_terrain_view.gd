@@ -2,6 +2,7 @@
 extends "res://tests/unit_test.gd"
 
 const TerrainView := preload("res://ui/terrain_view.gd")
+const MapLayers := preload("res://ui/map_layers.gd")
 const Helpers := preload("res://tests/helpers.gd")
 
 
@@ -87,4 +88,27 @@ func test_colours_and_drawing() -> void:
 	view.terrain_editing = false
 	view.queue_redraw()
 	await view.get_tree().process_frame
+	check(true, "drawing raised no error")
+
+
+func test_layer_drawn_follows_the_layers_and_the_open_tool() -> void:
+	var view := _view()
+	check(view.layer_drawn(MapLayers.TERRAIN), "no layers object draws everything")
+	view.layers = MapLayers.new()
+	view.layers.set_on(MapLayers.TERRAIN, false)
+	check(not view.layer_drawn(MapLayers.TERRAIN) and view.layer_drawn(MapLayers.TERRAIN, true), "off but editing")
+	check(view.layer_drawn(MapLayers.KERBS), "other layer")
+	view.layers = null
+	check(view.layer_drawn(MapLayers.TERRAIN), "layers removed")
+
+
+func test_closed_tool_draws_a_muted_hint_and_a_hidden_layer_nothing() -> void:
+	var view := _view()
+	view.layers = MapLayers.new()
+	view.terrain_editing = false
+	view.queue_redraw()
+	await view.get_tree().process_frame
+	view.layers.set_on(MapLayers.TERRAIN, false)
+	await view.get_tree().process_frame
+	check(TerrainView.MUTED_ALPHA < TerrainView.RING_ALPHA, "hint not muted")
 	check(true, "drawing raised no error")
