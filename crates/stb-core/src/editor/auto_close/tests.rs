@@ -1,0 +1,139 @@
+//! Unit tests for auto-close in the editor.
+
+use super::*;
+use crate::editor::{PRESET_COUNT, open_preset};
+use crate::layout::{MAX_LAYOUT_LENGTH_M, StraightSpec};
+use crate::scene::{SMALLEST_MARKERS, marker_extent, straightest_start};
+
+/// An editor holding preset `index`.
+fn preset(index: usize) -> Editor {
+    let mut editor = Editor::default();
+    editor
+        .open(open_preset(index).unwrap().unwrap(), 0)
+        .unwrap();
+    editor
+}
+
+#[test]
+fn every_preset_auto_closes_as_one_undo_step() {
+    for index in 0..PRESET_COUNT {
+        let mut editor = preset(index);
+        assert!(editor.can_auto_close(), "preset {index} is open");
+        let before = editor.document().clone();
+        let count = before.track().elements.len();
+        editor.auto_close(1_000).unwrap();
+        // Closed, with the user's elements untouched and the new ones after them.
+        assert!(
+            editor.layout().closed && !editor.can_auto_close(),
+            "preset {index}"
+        );
+        assert_eq!(
+            &editor.document().track().elements[..count],
+            &before.track().elements[..]
+        );
+        assert_eq!(&editor.document().ids()[..count], before.ids());
+        assert!(editor.document().track().elements.len() > count);
+        // The first new element is selected, and one undo puts everything back.
+        assert_eq!(editor.selected(), Some(count));
+        assert!(editor.undo());
+        assert_eq!(editor.document(), &before);
+    }
+}
+
+#[test]
+fn a_closed_layout_is_left_alone() {
+    let mut editor = preset(0);
+    let open = editor.document().clone();
+    editor.auto_close(1_000).unwrap();
+    let closed = editor.document().clone();
+    editor.auto_close(5_000).unwrap();
+    assert_eq!(editor.document(), &closed);
+    // The second press recorded nothing: one undo is back to the open preset.
+    assert!(editor.undo());
+    assert_eq!(editor.document(), &open);
+}
+
+#[test]
+fn ends_that_already_meet_just_close() {
+    let mut editor = preset(0);
+    editor.auto_close(1_000).unwrap();
+    // Opening the circuit again leaves ends that meet: auto-close only closes it.
+    editor.set_closed(false, 5_000).unwrap();
+    let count = editor.document().track().elements.len();
+    assert!(editor.can_auto_close());
+    editor.select(None).unwrap();
+    editor.auto_close(9_000).unwrap();
+    assert!(editor.layout().closed);
+    assert_eq!(editor.document().track().elements.len(), count);
+    assert_eq!(editor.selected(), None);
+}
+
+#[test]
+fn a_layout_with_no_closing_path_is_refused_unchanged() {
+    // Two straights near the length limit: any closing path makes it too long.
+    let text = format!(
+        r#"{{"format": "stb-track", "version": 2, "track": {{"elements": [
+        {{"kind": "straight", "widthM": 10, "lengthM": {}}},
+        {{"kind": "straight", "widthM": 10, "lengthM": 4}}]}}}}"#,
+        MAX_LAYOUT_LENGTH_M - 5.0
+    );
+    let mut editor = Editor::default();
+    editor
+        .open(crate::editor::open_file(&text).unwrap(), 0)
+        .unwrap();
+    let before = editor.document().clone();
+    let err = editor.auto_close(1_000).unwrap_err();
+    assert_eq!(err, EditError::BadField(AUTO_CLOSE_REFUSAL.to_owned()));
+    assert_eq!(editor.document(), &before);
+}
+
+/// An open kart hairpin: 5 m wide, with no straight long enough for the grid.
+const KART: &str = r#"{"format": "stb-track", "version": 2, "track": {"elements": [
+    {"kind": "straight", "widthM": 5, "lengthM": 30},
+    {"kind": "corner", "widthM": 5, "direction": "right", "tightness": 1, "turnDeg": 180,
+      "radiusChange": 0, "widthChange": 0, "apexType": "single"},
+    {"kind": "straight", "widthM": 5, "lengthM": 40}]}}"#;
+
+#[test]
+fn a_track_with_no_room_for_the_grid_gets_a_lead_straight() {
+    let mut editor = Editor::default();
+    editor
+        .open(crate::editor::open_file(KART).unwrap(), 0)
+        .unwrap();
+    editor.auto_close(1_000).unwrap();
+    let track = editor.document().track();
+    assert_eq!(
+        track.elements[3],
+        ElementSpec::Straight(StraightSpec {
+            width_m: 5.0,
+            length_m: Some(grid_lead_m()),
+        })
+    );
+    let line = editor.layout().centreline().unwrap();
+    assert!(straightest_start(&line, SMALLEST_MARKERS).is_ok());
+}
+
+#[test]
+fn the_grid_lead_covers_the_smallest_grid_with_margin() {
+    let (behind, ahead) = marker_extent(SMALLEST_MARKERS);
+    assert!((grid_lead_m() - behind - ahead - GRID_LEAD_MARGIN_M).abs() < 1e-12);
+}
+
+#[test]
+fn grid_fits_needs_a_closed_track_with_a_long_straight() {
+    let open = Editor::default();
+    assert!(!grid_fits(open.document().track()));
+    let mut editor = preset(0);
+    editor.auto_close(1_000).unwrap();
+    assert!(grid_fits(editor.document().track()));
+}
+
+#[test]
+fn closing_for_export_keeps_a_plain_closing_that_fits_the_grid() {
+    let editor = preset(0);
+    let (spec, layout) = (editor.document().track(), editor.layout());
+    assert_eq!(
+        closing_for_export(spec, layout),
+        closing_elements(spec, layout, 0.0)
+    );
+}
