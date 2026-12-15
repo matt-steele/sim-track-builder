@@ -40,3 +40,13 @@ func test_refresh_and_toggle_loop() -> void:
 	panel.refresh()
 	check(panel.loop_button.text == "Open loop" and panel.length_label.text.contains("circuit"), "closed text")
 	check(panel.toggle_loop() and not s.loop_state()["wanted"], "not opened")
+
+
+func test_reverse_direction_flips_the_track_and_undo_restores_it() -> void:
+	var s := Helpers.stadium()
+	var panel := _panel(s)
+	var first: Vector2 = s.edge(TrackSession.EDGE_CENTRE)[1]
+	check(panel.reverse_button.text != "", "button label")
+	check(panel.reverse_direction(), "reverse refused")
+	check(s.edge(TrackSession.EDGE_CENTRE)[1] != first, "direction unchanged")
+	check(s.undo() and s.edge(TrackSession.EDGE_CENTRE)[1].is_equal_approx(first), "undo")
