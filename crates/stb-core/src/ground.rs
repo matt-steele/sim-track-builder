@@ -8,10 +8,13 @@
 //! so areas follow layout edits. Heights come from the road's elevation baseline
 //! carried outward (see [`outline`]), plus each point's own offset.
 //!
+//! Land terrain ([`landform`]) is the natural ground beyond the road and the areas:
+//! a flat plane plus the sum of every terrain point's bump.
+//!
 //! Calculation order: the layout, then the road's heights, then the areas' outlines,
 //! then one triangulation of every area (overlaps are layers, the top one's surface
-//! wins) with interior heights from a membrane solve. Each step only reads the ones
-//! before it.
+//! wins) with interior heights from a membrane solve, then the land. Each step only
+//! reads the ones before it.
 
 mod area;
 mod check;
@@ -19,6 +22,7 @@ mod clearance;
 mod curve;
 mod fill;
 mod footprint;
+mod landform;
 mod membrane;
 mod outline;
 #[cfg(test)]
@@ -33,5 +37,10 @@ pub use clearance::{CLEARANCE_STEP_M, Clearance, clearance};
 pub use curve::{BOUNDARY_STEP_M, catmull_rom};
 pub use fill::{interior_points, point_in_ring};
 pub use footprint::{FILL_SPACING_M, GroundError, GroundMesh, ground_mesh, triangulate};
+pub use landform::{
+    DEFAULT_BASE_HEIGHT_M, DEFAULT_RADIUS_M, Landform, LandformError, MAX_COORDINATE_M,
+    MAX_RADIUS_M, MAX_TERRAIN_HEIGHT_M, MAX_TERRAIN_POINTS, MIN_RADIUS_M, TERRAIN_ID_PREFIX,
+    TerrainPoint, check_points, falloff,
+};
 pub use membrane::{MAX_ITERATIONS, SOLVER_TOLERANCE, solve_heights};
 pub use outline::{AreaOutline, GroundVertex, outline, outlines};
