@@ -1,0 +1,115 @@
+# Release downloads (T-008, NFR-7). Pushing a tag vX.Y.Z (matching Cargo.toml's
+# workspace version) builds the app bundle for Windows, Linux and macOS, checks each
+# one starts and exports, and attaches them with SHA256SUMS.txt to a DRAFT GitHub
+# release. Publishing the draft stays a person's step on the Releases page.
+#
+# Pull requests that touch the release scripts run the same build and checks as a
+# dry run (archives uploaded as run artifacts, nothing published). "Run workflow"
+# on the Actions tab does the same for any branch. See docs/RELEASING.md.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/release/**
+      - scripts/lib/release.sh
+      - scripts/godot/pins.env
+      - scripts/fetch-godot.sh
+      - scripts/launchers/**
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Read-only by default; only the publish job may write (to create the draft release).
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Release bundle (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, platform: linux }
+          - { os: windows-latest, platform: windows }
+          - { os: macos-latest, platform: macos }
+    runs-on: ${{ matrix.os }}
+    # macOS builds are test builds (see rust.yml) and never hold up a release.
+    continue-on-error: ${{ matrix.platform == 'macos' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      # A tag must match the workspace version; other builds are <version>-dev.<sha>.
+      - name: Work out the version
+        id: version
+        run: |
+          . scripts/lib/release.sh
+          tag=""
+          if [ "${{ github.ref_type }}" = tag ]; then tag="${{ github.ref_name }}"; fi
+          version="$(release_version "$tag" "$(workspace_version)" "${{ github.sha }}")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build the Rust extension and tools
+        run: |
+          scripts/build-godot.sh release
+          cargo build --release -p stb-cli -p stb-validate
+      - name: Download Godot
+        run: scripts/fetch-godot.sh ${{ matrix.platform }} godot-app
+      - name: Package
+        id: package
+        run: |
+          archive="$(scripts/release/package.sh ${{ matrix.platform }} "${{ steps.version.outputs.version }}" godot-app dist)"
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+      - name: Check the bundle starts and exports
+        timeout-minutes: 5
+        run: scripts/release/check-bundle.sh ${{ matrix.platform }} "${{ steps.package.outputs.archive }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.platform }}
+          path: ${{ steps.package.outputs.archive }}
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Draft GitHub release
+    needs: build
+    # Only for tags. Runs even if the (optional) macOS build failed; the step below
+    # still refuses a release that lacks a required platform.
+    if: ${{ !cancelled() && github.ref_type == 'tag' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+      - name: Create the draft release with checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          . scripts/lib/release.sh
+          version="$(release_version "$TAG" "$(workspace_version)" "${{ github.sha }}")"
+          missing="$(missing_platforms dist "$version")"
+          if [ -n "$missing" ]; then
+            echo "::error::release is missing required platforms: $missing"
+            exit 1
+          fi
+          sums="$(write_checksums dist)"
+          gh release create "$TAG" --draft --verify-tag --generate-notes \
+            --title "Sim Track Builder $version" dist/"$STB_ARCHIVE_PREFIX"-* "$sums"

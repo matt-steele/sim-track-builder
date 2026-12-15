@@ -32,7 +32,7 @@ jobs:
       # runner) and their unit tests, one per helper function.
       - name: Release scripts (shellcheck and tests)
         run: |
-          shellcheck -x scripts/fetch-godot.sh scripts/lib/release.sh scripts/tests/test-release-lib.sh
+          shellcheck -x scripts/fetch-godot.sh scripts/lib/*.sh scripts/release/*.sh scripts/tests/*.sh
           scripts/tests/test-release-lib.sh
 
   coverage:
