@@ -39,3 +39,16 @@ fn sliders_cover_the_limits_and_choices_hold_the_value() {
         }
     }
 }
+
+#[test]
+fn the_first_box_slider_reaches_behind_the_line() {
+    // T-074: the slider runs from the grid-side limit to the far limit.
+    let pits = grid_fields(&GridDesign::default(), GridFieldGroup::Pits);
+    let first = pits.iter().find(|f| f.name == "pitFirstM").unwrap();
+    match first.control {
+        Control::Slider { min, max, .. } => {
+            assert_eq!((min, max), (MIN_PIT_FIRST_M, MAX_PIT_FIRST_M));
+        }
+        Control::Choice(_) => panic!("pitFirstM is a slider"),
+    }
+}

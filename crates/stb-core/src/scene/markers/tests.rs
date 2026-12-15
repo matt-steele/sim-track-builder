@@ -225,6 +225,26 @@ fn given_pit_frames_replace_the_boxes_beside_the_road() {
 }
 
 #[test]
+fn pits_beside_the_grid_need_no_room_ahead() {
+    // T-074: six boxes from 40 m behind the line (-40 to 0) share the grid's stretch: 40 m back is under the 64 m the dozen slots and hotlap start need, and nothing is needed ahead.
+    let shape = GridShape {
+        pit_first_m: -40.0,
+        ..GridShape::default()
+    };
+    let layout = MarkerLayout {
+        grid_slots: 12,
+        pit_boxes: 6,
+    };
+    assert_eq!(marker_extent(layout, &shape), (64.0, 0.0));
+    // Boxes starting further back than the grid reaches set the room behind.
+    let far = GridShape {
+        pit_first_m: -100.0,
+        ..GridShape::default()
+    };
+    assert_eq!(marker_extent(layout, &far), (100.0, 0.0));
+}
+
+#[test]
 fn moved_slots_and_boxes_widen_the_extent_and_export_where_they_were_moved() {
     use crate::grid::Nudge;
     let mut shape = GridShape::default();

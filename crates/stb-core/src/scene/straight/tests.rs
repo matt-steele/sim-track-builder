@@ -65,3 +65,16 @@ fn asking_for_none_still_places_one_of_each() {
     let fit = fit_on_straight(100.0, None, none, &GridShape::default()).unwrap();
     assert_eq!(fit.markers, SMALLEST_MARKERS);
 }
+
+#[test]
+fn boxes_beside_the_grid_fit_more_slots_on_a_short_straight() {
+    // T-074: on 96 m, boxes ahead of the line cap the count; boxes beside the grid do not.
+    let ahead = fit_on_straight(96.0, None, DOZEN, &GridShape::default()).unwrap();
+    let beside = GridShape {
+        pit_first_m: -40.0,
+        ..GridShape::default()
+    };
+    let fit = fit_on_straight(96.0, None, DOZEN, &beside).unwrap();
+    assert!(fit.markers.grid_slots > ahead.markers.grid_slots);
+    assert_eq!(fit.markers.grid_slots, fit.markers.pit_boxes);
+}

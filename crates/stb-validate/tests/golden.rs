@@ -252,3 +252,28 @@ fn a_designed_grid_and_pit_boxes_export_and_validate() {
     }
     assert!(!text.contains("error:"), "{text}");
 }
+
+#[test]
+fn pit_boxes_beside_the_grid_export_and_validate() {
+    // T-074: a dozen slots with six boxes starting 40 m behind the start line: the boxes
+    // stand beside the grid on the hilly land, none buried, and the markers check passes.
+    let fixture = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/beside-grid-circuit.stbtrack"
+    );
+    let doc = open_file(&std::fs::read_to_string(fixture).unwrap()).unwrap();
+    assert!(doc.grid().shape.pit_first_m < 0.0);
+    let mut editor = Editor::default();
+    editor.open(doc, 0).unwrap();
+    let mut spec = ExportSpec::new("beside_grid_circuit");
+    spec.texture_side = TEXTURE_SIDE;
+    let built = editor.build_export(&spec).unwrap();
+    assert_eq!((built.markers.grid_slots, built.markers.pit_boxes), (12, 6));
+    let dir = tempfile::tempdir().unwrap();
+    let folder = write_files(dir.path(), &built.files).unwrap();
+    let text = validate(&folder).to_text();
+    for check in ["spawn-height", "markers", "ground-gaps"] {
+        assert!(text.contains(&format!("[PASS] {check}")), "{text}");
+    }
+    assert!(!text.contains("error:"), "{text}");
+}
