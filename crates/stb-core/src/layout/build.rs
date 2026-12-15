@@ -5,6 +5,7 @@ use std::fmt;
 
 use super::blend::{Placed, blend_width_joins};
 use super::check::{MAX_LAYOUT_LENGTH_M, fade_seam, validate};
+use super::place::rotate_pose;
 use super::spec::{Pose, TrackSpec};
 use super::table::{Table, build_table};
 use crate::math::Vec3;
@@ -101,16 +102,6 @@ pub fn to_world(x: f64, y: f64) -> Vec3 {
     Vec3::new(x, 0.0, -y)
 }
 
-/// Rotates a pose about the origin by `angle` radians counter-clockwise.
-fn rotate(p: Pose, angle: f64) -> Pose {
-    let (sin, cos) = angle.sin_cos();
-    Pose {
-        x: p.x * cos - p.y * sin,
-        y: p.x * sin + p.y * cos,
-        heading: p.heading + angle,
-    }
-}
-
 /// The sample `s` metres along a placed table (interpolated between fine entries).
 fn sample_table(placed: &Placed, s: f64, element: usize) -> LayoutSample {
     let table: &Table = &placed.table;
@@ -179,7 +170,7 @@ pub fn build_layout(spec: &TrackSpec) -> Result<Layout, LayoutError> {
     validate(spec)?;
     let n = spec.elements.len();
     // Each element starts where the previous one ended; the rotation turns the start pose.
-    let mut start = rotate(
+    let mut start = rotate_pose(
         spec.start.unwrap_or_default(),
         spec.rotation_rad.unwrap_or(0.0),
     );

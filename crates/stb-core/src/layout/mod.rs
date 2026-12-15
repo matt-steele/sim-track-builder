@@ -15,16 +15,25 @@ mod check;
 mod defaults;
 mod file;
 mod limits;
+mod place;
 mod shapes;
 mod spec;
 mod table;
 
-pub use build::{Layout, LayoutError, LayoutSample, build_layout, to_world};
+pub use build::{
+    LOOP_DISTANCE_M, LOOP_HEADING_DEG, Layout, LayoutError, LayoutSample, MAX_ELEMENTS,
+    build_layout, to_world,
+};
 pub use check::MAX_LAYOUT_LENGTH_M;
-pub use defaults::{default_corner_radius, default_length_m};
+pub use defaults::{
+    DEFAULT_RESTRICTION, DEFAULT_TIGHTNESS, default_corner_radius, default_length_m,
+};
 pub use file::{FileError, MAX_FILE_BYTES, parse_track_file};
 pub use limits::{effective_length_m, length_range_m, minimum_length_m};
+pub use place::{LoopGap, exit_width_m, rotate_pose, start_before, start_for_rotation};
+pub use shapes::{MAX_TURN_DEG, clamp_change};
 pub use spec::{
     ApexType, ChicaneDirection, ChicaneSpec, CornerSpec, ElementSpec, Pose, StraightSpec,
     TrackSpec, TurnDirection,
 };
+pub use table::{MAX_WIDTH_M, MIN_WIDTH_M, clamp_width};

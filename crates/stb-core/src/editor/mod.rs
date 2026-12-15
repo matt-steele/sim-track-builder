@@ -1,0 +1,27 @@
+//! The top-down layout editor's model (VIZ-12): the element list with stable ids,
+//! every edit the editor offers (add, insert, remove, change type, set a field,
+//! widths, close the loop, rotate), undo and redo, `.stbtrack` files and the
+//! built-in presets. Engine-free, so the Godot app is a thin view over it.
+//!
+//! Every successful edit rebuilds the layout at once, so the preview and the
+//! export always show the current document (live editing).
+
+mod document;
+mod element;
+mod fields;
+mod file;
+mod history;
+mod patch;
+mod presets;
+mod state;
+
+pub use document::{Document, EditError, FileMeta, MIN_ELEMENTS};
+pub use element::{DEFAULT_WIDTH_M, ElementKind, kind_of, new_element};
+pub use fields::{
+    ALL_WIDTHS_FIELD, Control, FieldInfo, LENGTH_FIELD, ROTATION_FIELD, fields_of, layout_fields,
+    length_is_auto,
+};
+pub use file::{OpenError, open_file};
+pub use history::{HISTORY_LIMIT, History, MERGE_WINDOW_MS};
+pub use presets::{PRESET_COUNT, open_preset};
+pub use state::Editor;
