@@ -20,7 +20,10 @@ assert_eq() {
 }
 
 # A handoff in miniature: rules, a status list with a nested entry, then a later section.
-mkdir -p "$work/decisions" "$work/designs" "$work/spikes"
+mkdir -p "$work/decisions" "$work/designs" "$work/spikes" "$work/slices"
+printf '# Kerb profiles (T-200)\n\n**Status:** merged.\n' >"$work/slices/kerb-profiles.md"
+printf '# Pit wall\n\nMentions ARMCO in its text.\n' >"$work/slices/pit-wall.md"
+printf '# <Slice name>\n\nA form that mentions kerb and armco.\n' >"$work/slices/TEMPLATE.md"
 cat >"$work/PROJECT_CONTEXT.md" <<'DOC'
 # Project context
 
@@ -89,6 +92,24 @@ test_context_files() {
   assert_eq "files by name" "$work/decisions/kerbs.md" "$(context_files "$work" kerb)"
   assert_eq "files by text" "$work/designs/barriers.md" "$(context_files "$work" armco)"
   assert_eq "files no match" "" "$(context_files "$work" pitlane)"
+}
+
+test_context_note_files() {
+  # Sorted, and the template is never a note.
+  assert_eq "note files" "$(printf '%s\n' "$work/slices/kerb-profiles.md" "$work/slices/pit-wall.md")" "$(context_note_files "$work")"
+  assert_eq "note files no folder" "" "$(context_note_files "$work/nowhere")"
+}
+
+test_context_note_titles() {
+  assert_eq "note titles" "$(printf 'kerb-profiles.md: Kerb profiles (T-200)\npit-wall.md: Pit wall')" "$(context_note_titles "$work")"
+}
+
+test_context_notes() {
+  assert_eq "notes by name" "# Kerb profiles (T-200)" "$(context_notes "$work" kerb | head -1)"
+  assert_eq "notes by text" "# Pit wall" "$(context_notes "$work" armco | head -1)"
+  # A note that matches two words is printed once.
+  assert_eq "notes once" 1 "$(context_notes "$work" kerb t-200 | grep -c '^# ')"
+  assert_eq "notes no match" "" "$(context_notes "$work" pitlane)"
 }
 
 # Every helper in the library must have a test_<name> here (the scripts' version of

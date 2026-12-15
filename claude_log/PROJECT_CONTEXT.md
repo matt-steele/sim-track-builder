@@ -48,11 +48,14 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - **Model casting**: Sonnet 5.5 by default (docs, UI wiring on set patterns, tests against clear specs, CI, setup). Opus 5.5 for core and format work (kn5 and AI writers, Rust/Godot architecture, mesh/terrain generation, live regeneration) and for reviews. **Never Fable.**
 - **Machines**: AC testing happens supervised on Matt's own machines, coordinated with him. **Never use any of his machines without asking.** Machine specifics live in the private project files, not in this public repo.
 - **Scripted chores** (use these, not hand-written `gh api` calls; the table is in the root `CLAUDE.md`): `scripts/context.sh <words>` reads only the relevant part of this log; `scripts/check-all.sh` runs the CI gates locally; `scripts/open-pr.sh` opens a PR with the attribution lines, "Done when" and "Merge after #N" in order; `scripts/pr-stack.sh status|retarget|merge|sync` drives a PR stack (merge refuses anything not green on the default branch); `scripts/ci-failures.sh <pr>` shows the failing part of each red check's log.
+- **Status goes in a per-slice note**: `claude_log/slices/<slice>.md` (done when, status, what exists now, follow-ups). Decisions still go in `DECISIONS.md`. Only goal, architecture, standards or process changes edit this file.
 - **CI finds things by name**: `scripts/lint-scripts.sh` shellchecks every `scripts/**/*.sh` and runs every `scripts/tests/test-*.sh`; `scripts/coverage.sh` exempts every Godot bridge named `*_api.rs`. A new script, script test or bridge needs no workflow edit.
 - Test builds: every CI run uploads `stb-export` and the app bundle for Linux and Windows as artifacts. **macOS** jobs run on main and on a manual run of the Rust workflow (Actions > Rust > Run workflow, pick the branch), not on pull requests.
 - **Legacy web CI** (`ci.yml`) is skipped on PRs that change no web files; `scripts/lib/areas.sh` holds the path table, shared with `check-all.sh`.
 
 ## Status (2026-12-15)
+
+> **Frozen list.** New slices do not add entries here or to the Changelog: each writes its own note in [`slices/`](slices/) (form: `slices/TEMPLATE.md`), so slices running side by side never edit the same file. `scripts/context.sh` reads both. Edit an entry below only to correct it.
 
 - **M2 merged** (PRs #4 to #11): Rust workspace and CI, kn5 reader/writer, oval centreline and ribbon meshes, track kn5 with markers, DDS encoder and procedural textures, AC data files and AI line, whole-track export, `stb-export oval` command.
 - The flat oval **drives in AC** in Practice and Race, with grip, grass, timing, map marker and AI working.
