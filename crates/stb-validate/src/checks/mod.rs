@@ -3,16 +3,24 @@
 //! Each check owns the files it reports on; checks that depend on another
 //! check's file skip quietly when it cannot be read, so a problem is reported once.
 
+mod ai_lines;
 mod data_files;
 mod kn5;
+mod markers;
 mod structure;
+mod surfaces;
 mod textures;
+mod time_attack;
 mod vertex_limit;
 
+pub use ai_lines::AiLines;
 pub use data_files::{DataFiles, MAP_SECTION, UI_LENGTH, UI_PITBOXES, json_number};
 pub use kn5::Kn5Read;
+pub use markers::{Markers, REQUIRED as REQUIRED_MARKERS};
 pub use structure::{RECOMMENDED, REQUIRED, Structure};
+pub use surfaces::{BUILTIN_KEYS, Surfaces};
 pub use textures::Textures;
+pub use time_attack::{SUSPECTS, TimeAttack};
 pub use vertex_limit::VertexLimit;
 
 use stb_core::kn5::Kn5;
@@ -37,6 +45,10 @@ pub fn builtin() -> Vec<Box<dyn Check>> {
         Box::new(Kn5Read),
         Box::new(VertexLimit),
         Box::new(Textures),
+        Box::new(Surfaces),
+        Box::new(AiLines),
+        Box::new(Markers),
+        Box::new(TimeAttack),
     ]
 }
 

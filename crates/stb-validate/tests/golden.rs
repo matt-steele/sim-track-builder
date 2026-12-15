@@ -1,0 +1,93 @@
+//! Golden tests: tracks we know are good must pass with exactly the expected warnings.
+//!
+//! Our own exports (both oval directions and a closed layout) run everywhere. The
+//! Mugello reference is not in the repository (it is 400 MB and not ours to publish):
+//! set `STB_MUGELLO_DIR` to the unpacked `mugello/` folder from the project files and
+//! run `cargo test --release -p stb-validate -- --ignored`.
+
+use std::path::{Path, PathBuf};
+
+use stb_core::export::{ExportSpec, build_track_files, prepare_line, write_files};
+use stb_core::layout::parse_track_file;
+use stb_core::track::{Centreline, CentrelineSource, OvalSpec, Turn};
+use stb_validate::{Report, Severity, TrackFolder, Validator};
+
+/// Texture side for exports, small so the tests stay fast.
+const TEXTURE_SIDE: u32 = 16;
+/// Warnings every export has today: the Time Attack prerequisites we do not write yet.
+const EXPORT_WARNINGS: [&str; 2] = [
+    "warning: ai/pit_lane.ai: missing",
+    "warning: data/ideal_line.ai: missing",
+];
+
+/// Exports `line` as track `id` under `out` and returns the folder.
+fn export(line: &Centreline, id: &str, out: &Path) -> PathBuf {
+    let mut spec = ExportSpec::new(id);
+    spec.texture_side = TEXTURE_SIDE;
+    let (line, spec) = prepare_line(line, &spec).unwrap();
+    write_files(out, &build_track_files(&line, &spec).unwrap()).unwrap()
+}
+
+/// Validates a folder with every built-in check.
+fn validate(folder: &Path) -> Report {
+    Validator::builtin().run(&TrackFolder::open(folder).unwrap())
+}
+
+/// Asserts the report has no errors and its warnings start with exactly `expected`, in order.
+fn assert_warnings(report: &Report, expected: &[&str]) {
+    let text = report.to_text();
+    assert_eq!(report.count(Severity::Error), 0, "{text}");
+    let warnings: Vec<String> = report.findings().map(ToString::to_string).collect();
+    assert_eq!(warnings.len(), expected.len(), "{text}");
+    for (warning, prefix) in warnings.iter().zip(expected) {
+        assert!(
+            warning.starts_with(prefix),
+            "{warning} should start with {prefix}"
+        );
+    }
+}
+
+#[test]
+fn ovals_in_both_directions_pass() {
+    // Left and right turning ovals differ in every marker heading and gate side.
+    let dir = tempfile::tempdir().unwrap();
+    for (turn, id) in [(Turn::Left, "oval_left"), (Turn::Right, "oval_right")] {
+        let line = OvalSpec {
+            turn,
+            ..OvalSpec::default()
+        }
+        .centreline()
+        .unwrap();
+        assert_warnings(&validate(&export(&line, id, dir.path())), &EXPORT_WARNINGS);
+    }
+}
+
+#[test]
+fn a_closed_layout_passes() {
+    // The square circuit fixture goes through the editor's layout path.
+    let dir = tempfile::tempdir().unwrap();
+    let fixture = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/square-circuit.stbtrack"
+    );
+    let text = std::fs::read_to_string(fixture).unwrap();
+    let line = parse_track_file(&text).unwrap().centreline().unwrap();
+    assert_warnings(
+        &validate(&export(&line, "square", dir.path())),
+        &EXPORT_WARNINGS,
+    );
+}
+
+/// Mugello, made with Kunos's own tools, passes every check. Its only warning is that it
+/// relies on AC's built-in surfaces, which Formula Libre may not define.
+#[test]
+#[ignore = "needs the Mugello reference track; set STB_MUGELLO_DIR"]
+fn mugello_passes() {
+    let dir = std::env::var("STB_MUGELLO_DIR").expect("STB_MUGELLO_DIR");
+    let report = validate(Path::new(&dir));
+    print!("{}", report.to_text());
+    assert_warnings(
+        &report,
+        &["warning: data/surfaces.ini: meshes use AC's built-in GRASS, ROAD, SAND, WALL"],
+    );
+}

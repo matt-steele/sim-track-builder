@@ -112,3 +112,39 @@ pub fn mesh(count: usize) -> Mesh {
         renderable: true,
     }
 }
+
+/// An AI point at ground position (`x`, `z`), `distance` metres along, heading +X.
+pub fn ai_point(x: f64, z: f64, distance: f32) -> stb_core::acdata::AiPoint {
+    use stb_core::math::Vec3;
+    stb_core::acdata::AiPoint {
+        position: Vec3::new(x, 0.0, z),
+        distance,
+        speed: 10.0,
+        gas: 0.0,
+        brake: 0.0,
+        lateral_g: 0.0,
+        radius: 100.0,
+        left: 5.0,
+        right: 5.0,
+        forward: Vec3::new(1.0, 0.0, 0.0),
+    }
+}
+
+/// The node named `name` anywhere under `node`.
+pub fn node_mut<'a>(
+    node: &'a mut stb_core::kn5::Node,
+    name: &str,
+) -> Option<&'a mut stb_core::kn5::Node> {
+    if node.name == name {
+        return Some(node);
+    }
+    node.children.iter_mut().find_map(|c| node_mut(c, name))
+}
+
+/// Removes every node named `name` under `node`.
+pub fn remove_node(node: &mut stb_core::kn5::Node, name: &str) {
+    node.children.retain(|c| c.name != name);
+    for child in &mut node.children {
+        remove_node(child, name);
+    }
+}
