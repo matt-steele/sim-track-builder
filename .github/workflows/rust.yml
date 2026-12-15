@@ -48,6 +48,9 @@ jobs:
         # Windows and Linux are the release targets; macOS is used for testing builds.
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    # macOS is for Matt's test builds, not a release target, and GitHub's macOS
+    # runners are often short of capacity, so a macOS failure must not block a PR.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
       - run: rustup toolchain install

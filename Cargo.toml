@@ -9,7 +9,7 @@ version = "0.1.0"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/matt-steele/sim-track-builder"
-rust-version = "1.90"
+rust-version = "1.97"
 
 [workspace.lints.rust]
 # NFR-13: every public item carries a doc comment.
