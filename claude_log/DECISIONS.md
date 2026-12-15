@@ -14,6 +14,17 @@ Format: date, decision, why, and how to reverse it.
 - **Out-of-range values are not refused at `set_field`.** The layout build clamps them, as the web app does. The review suggested refusing them, and that is still open as a small follow-up.
 - **Follow-up branches are named `<thread branch>-2`.** The stacked PR needed a second branch next to this thread's assigned one.
 
+## 2026-12-15: AC1 export validator slice (PRs #16, #18, #19 and the CI PR)
+
+- **A separate crate (`stb-validate`) that reads folders from disk**, rather than extending `stb-core::export::verify` (which checks files in memory before writing). Why: it must also judge folders we did not make (Mugello, hand-edited exports, other tools), and the CI job runs it as a separate binary. Reverse: fold the checks into `stb-core`.
+- **Time Attack checks are warnings, not errors.** The cause of the crash is unconfirmed, so a missing `pit_lane.ai` or `ideal_line.ai` must not fail CI yet. Reverse: change their severity in `checks/time_attack.rs` once AC testing confirms the cause.
+- **AC's built-in surfaces are assumed to be ROAD, GRASS, KERB, SAND and WALL** (from memory; Mugello relies on ROAD and WALL). Meshes using them with no `surfaces.ini` section get one warning, because Formula Libre may not define them. Reverse: edit `BUILTIN_KEYS`.
+- **Placement limits are calibrated on Mugello and the oval** (grid within 20 m of the AI line and 3 m of its height, facing within about 45 degrees; pits within 40 m; lap within 5% of `ui_track.json`; AI steps up to 25 m; pit lane ends within 15 m of the fast lane). Each is a named constant next to its Mugello measurement.
+- **Block-compressed DDS must have sides that are multiples of 4**, as Direct3D 11 requires. All 112 Mugello textures pass.
+- **The external-loader protocol is stdout lines** starting with `error:` or `warning:`, plus the exit code, with a 5-minute timeout. Why: a loader in any language can join with no Rust code. Reverse: none needed; it is additive.
+- **Presets are exported and checked automatically once they export.** Today all 7 are open sections, so CI lists them as skipped.
+- **Stack branches are named `<thread branch>-2`, `-3` and `-4`**, following the editor slice's convention.
+
 ## 2026-12-15: map navigation fixes (after Matt's Mac test)
 
 - **A left drag on the map pans, and a click selects when the button comes up.** Why: on a Mac trackpad, Ctrl-click is the right button and there's usually no middle button, so dragging was only reachable through Ctrl. A press that moves more than 4 px becomes a pan. Reverse: `DRAG_THRESHOLD_PX` and `_on_button` in `ui/track_view.gd`.

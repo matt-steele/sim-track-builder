@@ -1,0 +1,72 @@
+//! The built-in checks, one module each.
+//!
+//! Each check owns the files it reports on; checks that depend on another
+//! check's file skip quietly when it cannot be read, so a problem is reported once.
+
+mod ai_lines;
+mod data_files;
+mod external;
+mod kn5;
+mod markers;
+mod structure;
+mod surfaces;
+mod textures;
+mod time_attack;
+mod vertex_limit;
+
+pub use ai_lines::AiLines;
+pub use data_files::{DataFiles, MAP_SECTION, UI_LENGTH, UI_PITBOXES, json_number};
+pub use external::External;
+pub use kn5::Kn5Read;
+pub use markers::{Markers, REQUIRED as REQUIRED_MARKERS};
+pub use structure::{RECOMMENDED, REQUIRED, Structure};
+pub use surfaces::{BUILTIN_KEYS, Surfaces};
+pub use textures::Textures;
+pub use time_attack::{SUSPECTS, TimeAttack};
+pub use vertex_limit::VertexLimit;
+
+use stb_core::kn5::Kn5;
+
+use crate::check::Check;
+use crate::track::TrackFolder;
+
+/// Each model that parsed, with its file name. Models that failed are the kn5 check's to report.
+pub(crate) fn parsed_kn5s(track: &TrackFolder) -> impl Iterator<Item = (&str, &Kn5)> {
+    track
+        .kn5s()
+        .iter()
+        .filter_map(|m| m.kn5.as_ref().ok().map(|k| (m.file.as_str(), k)))
+}
+
+/// Every built-in check, cheapest first, so a broken layout is reported before heavy parsing.
+#[must_use]
+pub fn builtin() -> Vec<Box<dyn Check>> {
+    vec![
+        Box::new(Structure),
+        Box::new(DataFiles),
+        Box::new(Kn5Read),
+        Box::new(VertexLimit),
+        Box::new(Textures),
+        Box::new(Surfaces),
+        Box::new(AiLines),
+        Box::new(Markers),
+        Box::new(TimeAttack),
+    ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn builtin_ids_are_unique() {
+        // Ids select checks and label reports, so they must not clash.
+        let checks = builtin();
+        let ids: Vec<_> = checks.iter().map(|c| c.id()).collect();
+        let mut unique = ids.clone();
+        unique.sort_unstable();
+        unique.dedup();
+        assert_eq!(ids.len(), unique.len());
+        assert!(builtin().iter().all(|c| !c.description().is_empty()));
+    }
+}

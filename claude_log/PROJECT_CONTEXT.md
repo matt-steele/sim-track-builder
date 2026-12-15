@@ -56,6 +56,7 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - **PR #12** (Godot app, merge first): Godot 4.7.2 shell with oval settings, live preview and export; per-OS runnable bundles from CI; GDScript unit-test runner. Its oval UI is temporary and is replaced by the editor screen.
 - **PR #14** (merge after #12): `stb-core::layout` ports the legacy element geometry (straights, corners, chicanes, close loop); it matches the TS geometry within 1e-6 m on all reference tracks (`crates/stb-core/tests/layout_reference.rs`, fixture refreshed by the vitest file snapshot `src/core/geometry/rust-reference.test.ts`). Loads `.stbtrack` files and presets. `stb-export layout --file x.stbtrack` exports a closed layout: the start goes on the straightest stretch (needs about 170 m of straight with the default grid and pits) and the grass narrows for tight turns.
 - **Top-down editor screen (VIZ-12)**: stacked PRs #15 (editor model in `stb-core::editor`) then the Godot editor screen (element list, + buttons on the map, attributes from the core, close loop, rotate, undo, presets, `.stbtrack` open/save, export with optional live re-export). Earlier note, kept for history: A draft is on branch `claude/m3-editor-wip` (not a PR). Its Rust editor core in `crates/stb-godot/src/editor/` (add/insert/delete, type change with memory, every field with limits from the core, undo with drag merging, close loop, load/save in the web app's format, pick, export) is unit tested and worth reusing. Its GDScript screen (`main.gd`, `element_panel.gd`, `track_view.gd`) is untested and **its smoke test hangs**, so debug that first. It also predates the GDScript test runner and the settings-from-core rule.
+- **AC1 export validator** (PRs #16, #18, #19 and the CI PR): `crates/stb-validate`, the `stb-validate <track_dir>` command, re-reads an export with our own parsers. Checks: structure vs the Mugello reference, ini/json, kn5 read-back, the 65,535-vertex limit, DDS/PNG textures, surfaces and collision mesh names, marker presence and placement, the AI lines (closed, length vs ui_track.json, pit lane joins), and Time Attack prerequisites (warnings only). Mugello passes with one warning (built-in surfaces). The CI job **AC1 export validator** exports the oval in both directions, the closed square layout and every preset that exports, validates them with annotations and a summary table, and requires 6 deliberately broken copies to fail. Checks are pluggable (the `Check` trait); `--external ID=PROGRAM` runs any loader that prints `error:`/`warning:` lines, which is how Formula Libre's headless loader can join later. The Mugello golden test is ignored by default (`STB_MUGELLO_DIR`).
 - **Open follow-ups**:
   - **Time Attack crashes** in `evaluateTimeFromTrackSpline`. Suspects: a missing `ai/pit_lane.ai`, or a missing `data/ideal_line.ai` (a different, version 3 format).
   - **`ai/pit_lane.ai`** is not written yet.
@@ -63,7 +64,9 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
   - `godot --headless --import` aborts on exit with the extension loaded (CI works around it; see `crates/README.md`).
 ## Open questions
 
-- CI access to Formula Libre's headless AC1 loader (to validate exports automatically).
+- CI access to Formula Libre's headless AC1 loader. When it exists, add it with `stb-validate --external formula-libre=<loader>` in `scripts/validate-exports.sh`.
+- The validator handles single-layout tracks only. Multi-layout tracks keep `ui/<layout>/ui_track.json`, `models_<layout>.ini` and `<layout>/data` and `<layout>/ai`. Add that before pointing it at third-party tracks.
+- Which surfaces AC (and Formula Libre) define built in. The validator assumes ROAD, GRASS, KERB, SAND, WALL from memory (Mugello uses ROAD and WALL meshes with no section).
 - Time Attack crash cause and the `pit_lane.ai` format details. The fast lane's trailing block is decoded (a spatial grid: header, bounding box, cell size 10, then per cell a count and point indices) and is not needed: AC drives without it.
 
 ## Changelog
@@ -71,4 +74,5 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - 2026-12-15: Created the log from the project's state after M2.
 - 2026-12-15: Review fixes: removed private links and machine specifics (public repo), dropped guessed PR numbers.
 - 2026-12-15: Status after PRs #12 and #14; editor draft branch, GDScript test rule, open follow-ups (Time Attack, pit_lane.ai, preset export).
+- 2026-12-15: AC1 export validator slice (`stb-validate`, CI job, Mugello golden test).
 - 2026-12-15: Editor screen PRs (#15 and its follow-up); GDScript tests live in `godot/tests/unit/`, one file per script.
