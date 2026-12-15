@@ -5,6 +5,9 @@
 //! Godot dependency, so the same code runs inside the Godot app (through the
 //! `stb-godot` extension), in the `stb-export` command-line exporter, and in tests.
 
+// Tests are exempt from the function length limit, as in the TypeScript lint rules.
+#![cfg_attr(test, allow(clippy::too_many_lines))]
+
 /// Version of the core crate, reported by the CLI and the Godot app's about box.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
