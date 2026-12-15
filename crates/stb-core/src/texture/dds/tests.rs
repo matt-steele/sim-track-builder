@@ -54,9 +54,22 @@ fn rejects_bad_files() {
     dxt[80 - 4..80].copy_from_slice(&4u32.to_le_bytes());
     assert_eq!(decode_dds(&dxt), Err(DdsError::Unsupported));
     assert_eq!(decode_dds(&good[..130]), Err(DdsError::Truncated));
+    let mut huge = good.clone();
+    huge[12..20].copy_from_slice(&[0xff; 8]);
+    assert_eq!(decode_dds(&huge), Err(DdsError::BadHeader));
+    let mut mips = good.clone();
+    mips[28..32].copy_from_slice(&12u32.to_le_bytes());
+    assert_eq!(decode_dds(&mips), Err(DdsError::BadMipCount));
     let mut zero = good;
     zero[12..16].copy_from_slice(&0u32.to_le_bytes());
     assert_eq!(decode_dds(&zero), Err(DdsError::BadHeader));
+}
+
+#[test]
+fn chain_sizes_sum_every_level() {
+    // 4x2: 32 + 8 (2x1) + 4 (1x1) bytes; 1x1 is just itself.
+    assert_eq!(chain_sizes(4, 2), (32, 44));
+    assert_eq!(chain_sizes(1, 1), (4, 4));
 }
 
 #[test]
@@ -65,4 +78,5 @@ fn errors_describe_themselves() {
     assert!(DdsError::BadHeader.to_string().contains("not a DDS"));
     assert!(DdsError::Unsupported.to_string().contains("BGRA"));
     assert!(DdsError::Truncated.to_string().contains("shorter"));
+    assert!(DdsError::BadMipCount.to_string().contains("mip count"));
 }

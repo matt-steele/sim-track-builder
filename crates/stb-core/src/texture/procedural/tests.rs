@@ -59,3 +59,9 @@ fn edges_match_so_the_texture_tiles() {
         assert!((px(0, y) - px(127, y)).abs() < 25, "row {y}");
     }
 }
+
+#[test]
+fn size_zero_is_clamped_instead_of_panicking() {
+    // A zero size gives a 1x1 texture.
+    assert_eq!((asphalt(0).width(), grass(0).height()), (1, 1));
+}

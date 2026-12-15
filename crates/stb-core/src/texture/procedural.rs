@@ -3,8 +3,10 @@
 //! Both use tileable value noise: the lattice wraps, so the edges of the
 //! image match and the texture repeats without seams. Output is deterministic.
 
-use super::Image;
+use super::{Image, MAX_SIDE};
 
+/// Spacing between texture seeds, so no two textures share an octave's noise lattice.
+const SEED_STRIDE: u32 = 100;
 /// Noise octaves summed for each texture.
 const OCTAVES: u32 = 4;
 /// Base lattice cells across the image for the first octave.
@@ -49,7 +51,8 @@ fn value_noise(u: f32, v: f32, cells: u32, seed: u32) -> f32 {
 fn fractal(u: f32, v: f32, seed: u32) -> f32 {
     let (mut sum, mut weight, mut total) = (0.0, 1.0, 0.0);
     for octave in 0..OCTAVES {
-        sum += weight * value_noise(u, v, BASE_CELLS << octave, seed + octave);
+        let octave_seed = seed * SEED_STRIDE + octave;
+        sum += weight * value_noise(u, v, BASE_CELLS << octave, octave_seed);
         total += weight;
         weight /= 2.0;
     }
@@ -58,6 +61,7 @@ fn fractal(u: f32, v: f32, seed: u32) -> f32 {
 
 /// Builds a square image whose colour at each pixel comes from `colour(noise)`.
 fn square(size: u32, seed: u32, colour: impl Fn(f32) -> [f32; 3]) -> Image {
+    let size = size.clamp(1, MAX_SIDE);
     let mut rgba = Vec::with_capacity((size * size * 4) as usize);
     for y in 0..size {
         for x in 0..size {
@@ -66,10 +70,11 @@ fn square(size: u32, seed: u32, colour: impl Fn(f32) -> [f32; 3]) -> Image {
             rgba.extend([r, g, b, 255.0].map(|c| c.clamp(0.0, 255.0).round() as u8));
         }
     }
-    Image::new(size, size, rgba).expect("square image has matching dimensions and data")
+    // The side is clamped above, so dimensions and data always match.
+    Image::new(size, size, rgba).expect("clamped square image is valid")
 }
 
-/// A tileable asphalt texture, `size` pixels square.
+/// A tileable asphalt texture, `size` pixels square (clamped to 1 to [`MAX_SIDE`]).
 #[must_use]
 pub fn asphalt(size: u32) -> Image {
     square(size, 1, |n| {
@@ -78,7 +83,7 @@ pub fn asphalt(size: u32) -> Image {
     })
 }
 
-/// A tileable grass texture, `size` pixels square.
+/// A tileable grass texture, `size` pixels square (clamped to 1 to [`MAX_SIDE`]).
 #[must_use]
 pub fn grass(size: u32) -> Image {
     square(size, 2, |n| {

@@ -6,5 +6,5 @@ mod image;
 mod procedural;
 
 pub use dds::{DdsError, decode_dds, encode_dds};
-pub use image::{Image, ImageError};
+pub use image::{Image, ImageError, MAX_SIDE};
 pub use procedural::{asphalt, grass};

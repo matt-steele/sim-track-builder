@@ -8,6 +8,10 @@ fn new_checks_size_and_length() {
     assert_eq!(Image::new(0, 2, vec![]), Err(ImageError::Empty));
     assert_eq!(Image::new(2, 0, vec![]), Err(ImageError::Empty));
     assert_eq!(Image::new(2, 2, vec![0; 15]), Err(ImageError::SizeMismatch));
+    assert_eq!(
+        Image::new(MAX_SIDE + 1, 1, vec![]),
+        Err(ImageError::TooLarge)
+    );
     let image = Image::new(2, 1, vec![1, 2, 3, 4, 5, 6, 7, 8]).unwrap();
     assert_eq!((image.width(), image.height()), (2, 1));
     assert_eq!(image.rgba(), [1, 2, 3, 4, 5, 6, 7, 8]);
@@ -51,4 +55,5 @@ fn errors_describe_themselves() {
             .to_string()
             .contains("width * height")
     );
+    assert!(ImageError::TooLarge.to_string().contains("16384"));
 }

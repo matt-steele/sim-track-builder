@@ -6,7 +6,7 @@
 
 use std::fmt;
 
-use super::Image;
+use super::{Image, MAX_SIDE};
 
 /// Magic bytes at the start of every DDS file.
 const MAGIC: &[u8; 4] = b"DDS ";
@@ -36,6 +36,8 @@ pub enum DdsError {
     Unsupported,
     /// The pixel data is shorter than the header says.
     Truncated,
+    /// The mip count does not match the image size.
+    BadMipCount,
 }
 
 impl fmt::Display for DdsError {
@@ -46,6 +48,7 @@ impl fmt::Display for DdsError {
             Self::BadHeader => write!(f, "not a DDS file"),
             Self::Unsupported => write!(f, "only uncompressed 32-bit BGRA DDS is supported"),
             Self::Truncated => write!(f, "DDS pixel data is shorter than its header says"),
+            Self::BadMipCount => write!(f, "DDS mip count does not match the image size"),
         }
     }
 }
@@ -103,6 +106,20 @@ pub fn encode_dds(image: &Image) -> Vec<u8> {
     out
 }
 
+/// Byte size of the top level and of the whole mip chain for a `width` by `height` image.
+fn chain_sizes(width: u32, height: u32) -> (usize, usize) {
+    // Each level is half the last, never below 1, four bytes a pixel.
+    let (mut w, mut h) = (width as usize, height as usize);
+    let (top, mut total) = (w * h * 4, 0);
+    loop {
+        total += w * h * 4;
+        if w == 1 && h == 1 {
+            return (top, total);
+        }
+        (w, h) = ((w / 2).max(1), (h / 2).max(1));
+    }
+}
+
 /// Reads a `u32` at `offset`, or `None` past the end.
 fn word(bytes: &[u8], offset: usize) -> Option<u32> {
     let raw = bytes.get(offset..offset + 4)?;
@@ -121,17 +138,26 @@ pub fn decode_dds(bytes: &[u8]) -> Result<(Image, u32), DdsError> {
     }
     let field = |offset| word(bytes, offset).ok_or(DdsError::BadHeader);
     let (height, width, mips) = (field(12)?, field(16)?, field(28)?);
+    // Sides must be sane before any size is calculated from them.
+    if width == 0 || height == 0 || width > MAX_SIDE || height > MAX_SIDE {
+        return Err(DdsError::BadHeader);
+    }
     // Pixel format block at byte 76: size, flags, fourcc, bits, masks.
     let pf = |i: usize| field(76 + 4 * i);
     let masks_match = (0..4).all(|i| pf(4 + i).is_ok_and(|m| m == MASKS[i]));
     if pf(1)? != PF_RGB_ALPHA || pf(3)? != BITS || !masks_match {
         return Err(DdsError::Unsupported);
     }
+    // A full chain has one level per halving, down to 1x1, and all must be present.
+    if mips != width.max(height).ilog2() + 1 {
+        return Err(DdsError::BadMipCount);
+    }
+    let (top, total) = chain_sizes(width, height);
+    if bytes.len() < DATA_START + total {
+        return Err(DdsError::Truncated);
+    }
     // Take the first level's pixels and swap back to R, G, B, A.
-    let len = (u64::from(width) * u64::from(height) * 4) as usize;
-    let data = bytes
-        .get(DATA_START..DATA_START + len)
-        .ok_or(DdsError::Truncated)?;
+    let data = &bytes[DATA_START..DATA_START + top];
     let rgba = data
         .chunks_exact(4)
         .flat_map(|p| [p[2], p[1], p[0], p[3]])

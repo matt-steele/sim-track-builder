@@ -9,7 +9,12 @@ pub enum ImageError {
     Empty,
     /// The pixel buffer is not `width * height * 4` bytes.
     SizeMismatch,
+    /// A side is longer than [`MAX_SIDE`].
+    TooLarge,
 }
+
+/// Longest side an image may have, pixels. Keeps every size calculation in `u32`.
+pub const MAX_SIDE: u32 = 16_384;
 
 impl fmt::Display for ImageError {
     /// A one-line description for logs and the UI.
@@ -18,6 +23,7 @@ impl fmt::Display for ImageError {
         match self {
             Self::Empty => write!(f, "image width and height must be at least 1"),
             Self::SizeMismatch => write!(f, "image data is not width * height * 4 bytes"),
+            Self::TooLarge => write!(f, "image sides may be at most {MAX_SIDE} pixels"),
         }
     }
 }
@@ -39,11 +45,14 @@ impl Image {
     /// An image from raw RGBA bytes.
     ///
     /// # Errors
-    /// [`ImageError`] if a side is zero or the buffer has the wrong length.
+    /// [`ImageError`] if a side is zero or over [`MAX_SIDE`], or the buffer has the wrong length.
     pub fn new(width: u32, height: u32, rgba: Vec<u8>) -> Result<Self, ImageError> {
         // Check the sides first, then that the buffer fits them exactly.
         if width == 0 || height == 0 {
             return Err(ImageError::Empty);
+        }
+        if width > MAX_SIDE || height > MAX_SIDE {
+            return Err(ImageError::TooLarge);
         }
         if u64::try_from(rgba.len()) != Ok(u64::from(width) * u64::from(height) * 4) {
             return Err(ImageError::SizeMismatch);
