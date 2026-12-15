@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Works out which parts of the project a change touches, so the costly checks for a part
+# run only when it changed. One table serves both sides: CI uses it to skip the legacy
+# web app's jobs, and scripts/check-all.sh uses it to add the Godot and web gates without
+# being asked. Sourced by scripts/changed-areas.sh, scripts/check-all.sh and
+# scripts/tests/test-areas.sh.
+
+# Paths (extended regular expressions on repository-relative paths) that belong to the
+# legacy web app, including the fixtures its tests share with the Rust core and its workflow.
+AREA_WEB='^(src/|e2e/|public/|tools/|presets/|index\.html$|package(-lock)?\.json$|tsconfig|vite\.config|vitest\.config|playwright\.config|\.oxlintrc|\.nvmrc$|scripts/check-size\.mjs$|crates/stb-core/tests/fixtures/|\.github/workflows/ci\.yml$)'
+# Paths that the Godot app's smoke and unit tests cover: the project, the bridge crate
+# and the scripts that build, fetch and run Godot.
+AREA_GODOT='^(godot/|crates/stb-godot/|scripts/godot/|scripts/lib/godot-log\.sh$|scripts/(build-godot|fetch-godot|run-godot-tests)\.sh$)'
+# Every area name, in the order they are printed.
+AREAS="godot web"
+
+# Reads paths on stdin (one per line) and prints the areas they touch, one per line.
+areas_for_paths() {
+  local paths area pattern
+  paths=$(cat)
+  for area in $AREAS; do
+    case "$area" in
+      godot) pattern=$AREA_GODOT ;;
+      web) pattern=$AREA_WEB ;;
+    esac
+    if echo "$paths" | grep -Eq -- "$pattern"; then
+      echo "$area"
+    fi
+  done
+}
+
+# Prints the paths that differ from base ref $1 (default origin/main): commits on this
+# branch since it left the base, plus uncommitted and untracked files. Fails when the
+# base is unknown, so a caller can fall back to checking everything.
+changed_paths() {
+  local base=${1:-origin/main} fork
+  fork=$(git merge-base "$base" HEAD 2>/dev/null) || {
+    echo "changed_paths: cannot find '$base'; fetch it or name another base" >&2
+    return 1
+  }
+  {
+    git diff --name-only "$fork" HEAD
+    git diff --name-only HEAD
+    git ls-files --others --exclude-standard
+  } | sort -u
+}

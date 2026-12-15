@@ -35,7 +35,7 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - Comment well: doc comments on every public item (`missing_docs` denied) and step-by-step comments inside functions (NFR-13). Use interfaces/traits at boundaries. **No hard-coded values**: use named constants or config.
 - Memory safety: no `unsafe` outside the Godot binding; watch for leaks, especially in Godot-side objects.
 - GDScript: every script function has a unit test in `godot/tests/unit/test_*.gd`, run by the headless runner `godot/tests/run_tests.gd` in the Godot CI job (NFR-10). A smoke test (`godot/tests/smoke.gd`) drives the real UI end to end. UI values (defaults, ranges, ids) come from the extension, never copied into GDScript (NFR-18).
-- Strict lint: functions under 50 lines, files at most 250 code lines (NFR-11), clippy pedantic, `cargo fmt`. Local gate: `scripts/check-all.sh` runs every CI gate with one line each (`--fast` for fmt, clippy, file size, scripts and tests; `--with godot` adds the Godot smoke and unit tests).
+- Strict lint: functions under 50 lines, files at most 250 code lines (NFR-11), clippy pedantic, `cargo fmt`. Local gate: `scripts/check-all.sh` runs every CI gate with one line each (`--fast` for fmt, clippy, file size, scripts and tests; the Godot and web gates are added automatically when the branch changes their files).
 - Pinned toolchain: Rust 1.97.0 (`rust-toolchain.toml`), Node via `.nvmrc`.
 - Small **stacked PRs** titled like `M2 3/8: <what>`, each with "Merge after #N" in the body.
 - Do a **bug review before handoff** of a PR.
@@ -49,7 +49,8 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - **Machines**: AC testing happens supervised on Matt's own machines, coordinated with him. **Never use any of his machines without asking.** Machine specifics live in the private project files, not in this public repo.
 - **Scripted chores** (use these, not hand-written `gh api` calls; the table is in the root `CLAUDE.md`): `scripts/context.sh <words>` reads only the relevant part of this log; `scripts/check-all.sh` runs the CI gates locally; `scripts/open-pr.sh` opens a PR with the attribution lines, "Done when" and "Merge after #N" in order; `scripts/pr-stack.sh status|retarget|merge|sync` drives a PR stack (merge refuses anything not green on the default branch); `scripts/ci-failures.sh <pr>` shows the failing part of each red check's log.
 - **CI finds things by name**: `scripts/lint-scripts.sh` shellchecks every `scripts/**/*.sh` and runs every `scripts/tests/test-*.sh`; `scripts/coverage.sh` exempts every Godot bridge named `*_api.rs`. A new script, script test or bridge needs no workflow edit.
-- Test builds: every CI run uploads `stb-export` for Linux, Windows and macOS as artifacts.
+- Test builds: every CI run uploads `stb-export` and the app bundle for Linux and Windows as artifacts. **macOS** jobs run on main and on a manual run of the Rust workflow (Actions > Rust > Run workflow, pick the branch), not on pull requests.
+- **Legacy web CI** (`ci.yml`) is skipped on PRs that change no web files; `scripts/lib/areas.sh` holds the path table, shared with `check-all.sh`.
 
 ## Status (2026-12-15)
 
@@ -177,3 +178,4 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - 2026-12-15: Slice F (usability): track details in Export settings, self-clearing toast with history, Saved notice and unsaved dot, far pit lane warning; see DECISIONS.md.
 - 2026-12-15: Workflow tooling: `CLAUDE.md`, `scripts/context.sh`, `check-all.sh`, `open-pr.sh`, `pr-stack.sh`, `ci-failures.sh`, `lint-scripts.sh`, `coverage.sh`; new PR template; this log is now read through `scripts/context.sh`. Decisions in `DECISIONS.md`.
 - 2026-12-15: Visual goldens refreshed by CI (`refresh-visual-goldens.yml`, shared `visual-setup` action).
+- 2026-12-15: CI follow-ups: macOS on main and manual runs only, web jobs skipped unless web files change, `check-all.sh` adds Godot and web gates from changed files, dead trigger branch removed, actions updated.

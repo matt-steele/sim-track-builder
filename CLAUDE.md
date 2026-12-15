@@ -18,7 +18,7 @@ task is about the log itself. For binary format work also read `claude_log/AC1_F
 
 | Chore | Command |
 | --- | --- |
-| Run the CI gates before pushing | `scripts/check-all.sh` (`--fast` while iterating, `--with godot` for GDScript or bridge changes, `--list` to see the gates) |
+| Run the CI gates before pushing | `scripts/check-all.sh` (`--fast` while iterating, `--list` to see the gates). The Godot and web gates are added by themselves when the branch changes their files. |
 | Open a PR with the required body parts | `scripts/open-pr.sh --base <branch> --title "<Slice> 1/3: ..." --body body.md --done-when "..." [--after N]` |
 | See where a PR stack stands and what to do next | `scripts/pr-stack.sh status <pr>...` (bottom first) |
 | Why is CI red? | `scripts/ci-failures.sh <pr>` |
@@ -40,6 +40,7 @@ optional macOS checks, and they refuse unsafe steps (merging a red or stacked PR
   Rust coverage by that name (`scripts/coverage.sh`). Logic goes in engine-free modules.
 - Visual goldens come from CI only. Never commit locally rendered goldens.
 - Never skip or disable a test to get green.
+- macOS jobs run on main and on a manual run of the Rust workflow, not on pull requests. The legacy web app's jobs are skipped unless web files changed (`scripts/changed-areas.sh`).
 
 ## Flow for a slice
 
