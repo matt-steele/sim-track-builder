@@ -11,8 +11,8 @@ mod surface;
 mod validate;
 
 pub use build::{
-    DEFAULT_GRID_SLOTS, DEFAULT_PIT_BOXES, ROAD_STRIPS, SceneAssets, SceneError, SceneSpec,
-    build_scene,
+    DEFAULT_GRID_SLOTS, DEFAULT_PIT_BOXES, MAX_ROAD_COLUMN_M, ROAD_STRIPS, SceneAssets, SceneError,
+    SceneSpec, build_scene, road_strips,
 };
 pub use fit::{
     MIN_GRASS_M, fit_grass_width, fit_markers, fit_markers_at, start_on_straight, starting_at,

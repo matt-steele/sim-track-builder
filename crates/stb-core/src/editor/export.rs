@@ -125,4 +125,6 @@ fn road_height(layout: &Layout, surface: &dyn RoadSurface, x: f64, y: f64) -> f6
 }
 
 #[cfg(test)]
+mod profile_tests;
+#[cfg(test)]
 mod tests;
