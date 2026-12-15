@@ -188,3 +188,41 @@ fn signed_area_is_positive_for_a_clockwise_lap_on_the_map() {
     let square = Centreline::new(frames, 40.0).unwrap();
     assert!((square.signed_area_xz() - 200.0).abs() < 1e-9);
 }
+
+#[test]
+fn banking_raises_the_side_and_tilts_the_normal() {
+    // A 10% bank towards the side: 3 m out is 0.3 m up, and the normal leans away.
+    let f = frame().with_cross_slope(0.1);
+    let p = f.point_at(3.0);
+    assert!((p - Vec3::new(0.0, 0.3, -3.0)).length() < 1e-12);
+    assert_eq!(f.across(), Vec3::new(0.0, 0.1, -1.0));
+    let n = f.normal();
+    assert!((n.length() - 1.0).abs() < 1e-12);
+    assert!(n.y > 0.99 && n.z > 0.0);
+    // A level frame's normal is straight up.
+    assert_eq!(frame().normal(), UP);
+}
+
+#[test]
+fn sampling_blends_the_banking_and_3d_length_counts_climbs() {
+    // Two frames, the second banked and 3 m higher, 4 m apart in plan on an 8 m lap.
+    let a = frame();
+    let mut b = Frame::flat(
+        Vec3::new(4.0, 3.0, 0.0),
+        Vec3::new(1.0, 0.0, 0.0),
+        4.0,
+        7.0,
+        7.0,
+    )
+    .with_cross_slope(0.2);
+    let line = Centreline::new(vec![a, b], 8.0).unwrap();
+    assert!((line.sample_at(2.0).cross_slope - 0.1).abs() < 1e-12);
+    // Up 3 m over 4 m and back down: two 5 m steps.
+    assert!((line.length_3d() - 10.0).abs() < 1e-12);
+    // Level, the 3D length is the plan length.
+    b.position.y = 0.0;
+    let level = Centreline::new(vec![a, b], 8.0).unwrap();
+    assert!((level.length_3d() - 8.0).abs() < 1e-12);
+    assert_eq!(level.next_distance(0), 4.0);
+    assert_eq!(level.next_distance(1), 8.0);
+}

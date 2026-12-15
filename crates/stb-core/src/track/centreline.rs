@@ -8,6 +8,8 @@ use crate::math::{UP, Vec3};
 ///
 /// `side` is `UP × forward`, the "left" side used by AC's `AC_TIME_n_L`
 /// dummies (as measured on Mugello). Lateral offsets are positive towards `side`.
+/// `side` stays level: a banked road rises along it by `cross_slope` (a shear,
+/// so the road's footprint matches the map), and a climb tilts `forward`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Frame {
     /// Centre of the track at this sample, metres.
@@ -22,6 +24,8 @@ pub struct Frame {
     pub half_width_left: f64,
     /// Road half-width away from `side` ("right"), metres.
     pub half_width_right: f64,
+    /// Rise per metre towards `side` across the road (banking); 0 on a level road.
+    pub cross_slope: f64,
 }
 
 impl Frame {
@@ -47,13 +51,36 @@ impl Frame {
             distance,
             half_width_left,
             half_width_right,
+            cross_slope: 0.0,
         }
     }
 
-    /// The point `lateral` metres from the centre, positive towards `side`.
+    /// The same frame banked by `cross_slope` metres of rise per metre towards `side`.
+    #[must_use]
+    pub fn with_cross_slope(mut self, cross_slope: f64) -> Self {
+        self.cross_slope = cross_slope;
+        self
+    }
+
+    /// The point `lateral` metres from the centre, positive towards `side`,
+    /// on the road's surface (raised or lowered by the banking).
     #[must_use]
     pub fn point_at(&self, lateral: f64) -> Vec3 {
-        self.position + self.side * lateral
+        self.position + self.across() * lateral
+    }
+
+    /// The road's slope across: `side` plus the banking's rise per metre (not unit length,
+    /// so `across() * lateral` keeps the plan offset `lateral`).
+    #[must_use]
+    pub fn across(&self) -> Vec3 {
+        self.side + UP * self.cross_slope
+    }
+
+    /// Unit normal of the road surface at the centre, facing up.
+    #[must_use]
+    pub fn normal(&self) -> Vec3 {
+        // forward × across faces up for a level road (forward × side = UP).
+        self.forward.cross(self.across()).normalized()
     }
 
     /// Full road width at this sample, metres.
@@ -129,6 +156,17 @@ impl Centreline {
         &self.frames[index % self.frames.len()]
     }
 
+    /// Lap distance of the frame after `index`. The one after the last frame is
+    /// the first, one lap further on, so this is the lap length there.
+    fn next_distance(&self, index: usize) -> f64 {
+        // Past the end of the list, the loop closes at the lap length.
+        if index + 1 >= self.frames.len() {
+            self.length
+        } else {
+            self.frames[index + 1].distance
+        }
+    }
+
     /// A frame interpolated at `distance` metres along the lap. Distances
     /// outside `0..length` wrap round the loop, so -10 is ten metres before the start line.
     #[must_use]
@@ -140,13 +178,7 @@ impl Centreline {
             .partition_point(|f| f.distance <= lap_pos)
             .saturating_sub(1);
         let (prev, next) = (&self.frames[index], self.wrapped(index + 1));
-        // The sample after the last one is the first, one lap further on.
-        let next_distance = if index + 1 >= self.frames.len() {
-            self.length
-        } else {
-            next.distance
-        };
-        let span = next_distance - prev.distance;
+        let span = self.next_distance(index) - prev.distance;
         let blend = if span > 0.0 {
             (lap_pos - prev.distance) / span
         } else {
@@ -160,6 +192,23 @@ impl Centreline {
             prev.half_width_left + (next.half_width_left - prev.half_width_left) * blend,
             prev.half_width_right + (next.half_width_right - prev.half_width_right) * blend,
         )
+        .with_cross_slope(prev.cross_slope + (next.cross_slope - prev.cross_slope) * blend)
+    }
+
+    /// Lap length measured in 3D, metres: each step's plan distance combined with
+    /// its change in height. Equals [`length`](Self::length) on a level track and
+    /// grows with climbs and drops.
+    #[must_use]
+    pub fn length_3d(&self) -> f64 {
+        // Each step runs to the next frame, the last one closing the loop at the lap length.
+        let count = self.frames.len();
+        (0..count)
+            .map(|i| {
+                let (here, next) = (self.wrapped(i), self.wrapped(i + 1));
+                let rise = next.position.y - here.position.y;
+                (self.next_distance(i) - here.distance).hypot(rise)
+            })
+            .sum()
     }
 
     /// The largest angle, radians, between the heading at `from` and the heading
@@ -195,16 +244,11 @@ impl Centreline {
         (0..count)
             .map(|i| {
                 let (here, next) = (self.wrapped(i), self.wrapped(i + 1));
-                let next_distance = if i + 1 >= count {
-                    self.length
-                } else {
-                    next.distance
-                };
                 let turn = here.forward.dot(next.forward).clamp(-1.0, 1.0).acos();
                 if turn < 1e-12 {
                     f64::INFINITY
                 } else {
-                    (next_distance - here.distance) / turn
+                    (self.next_distance(i) - here.distance) / turn
                 }
             })
             .fold(f64::INFINITY, f64::min)
