@@ -17,7 +17,7 @@ use super::document::{Document, EditError};
 use super::start_run::straight_run;
 use super::state::{Editor, Placement};
 use crate::export::{ExportError, StartAt};
-use crate::layout::ElementSpec;
+use crate::layout::{ElementSpec, station_at};
 use crate::scene::{SceneError, StraightFit, fit_on_straight};
 
 /// Save field holding the start/finish element's id. The web app ignores it.
@@ -173,6 +173,31 @@ impl Editor {
             d.start_line_m = Some(at);
             Ok(None)
         })
+    }
+
+    /// Makes the straight at lap distance `s` the start/finish and puts the start line
+    /// there, in one undo step: what a click on the map does (T-139).
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] for a place on a corner or off the track, or a distance
+    /// that is not finite.
+    pub fn place_start_at(&mut self, s: f64, now_ms: u64) -> Result<(), EditError> {
+        // Which element holds the place, and where its run of straights begins.
+        let doc = self.document();
+        let layout = self.layout();
+        let station = s
+            .is_finite()
+            .then(|| station_at(s, doc.ids(), layout))
+            .flatten()
+            .ok_or_else(|| EditError::BadField("pick a place on the track".to_owned()))?;
+        let index = doc
+            .ids()
+            .iter()
+            .position(|id| *id == station.element)
+            .ok_or_else(|| EditError::BadField("pick a place on the track".to_owned()))?;
+        let run = straight_run(&doc.track.elements, index);
+        let along = s.clamp(0.0, layout.length_m) - layout.element_starts[*run.start()];
+        self.place_start(index, along, now_ms)
     }
 
     /// Drags the start line to `line_m` metres along the chosen straight (clamped to it).
