@@ -1,0 +1,16 @@
+# Background photo decisions
+
+Reversible choices for the background photo slice (T-015, two-point scale, with the photo itself ported from the web app's TRK-13), for Matt's review. Kept in its own file so parallel threads don't conflict.
+
+Done when: you can add a background photo under the map, move, turn and scale it with handles or by marking two points a known distance apart, change its opacity, lock or hide it, undo each step, and it saves into `.stbtrack` and reopens in the web app's format.
+
+## Photo 1/3: core placement, two-point scale and saving (2026-12-15)
+
+- **The Godot app had no background photo yet**, so T-015 (two-point scale) starts by porting the web app's (TRK-13): `stb-core::photo` holds the placement maths (corners, move, turn, scale, starting size) and `editor::photo` the document field and edits. Alternative: two-point scale alone, which has nothing to scale.
+- **Same save format as the web app:** the placement is the save's `background` field with the web app's names (`assetId`, `centreX`, `centreY`, `rotationRad`, `widthM`, `aspect`, `opacity`, `locked`, `hidden`), in plan metres (x east, y north, turns counter-clockwise); the image is a data URL under the file's `assets`. Asset ids use the web app's FNV-1a formula, so the same photo gets the same id in both apps. Files read the way the web app reads them: non-finite numbers or a non-positive width or shape drop the placement (it stays as an unknown field), opacity is held to 0 to 1.
+- **The image is held in an `Arc`, not as JSON in `FileMeta.assets`.** Undo keeps whole document snapshots, so a 3 MB photo kept as JSON would be copied on every edit (up to 100 copies). Now every snapshot shares one copy. Other assets the file carries are still kept as read.
+- **Two-point scale keeps the first mark fixed:** you mark two features on the photo and type their real distance; the photo scales about the first mark, so that feature stays where it is and the second lands the real distance away. Alternative: scale about the photo's centre or the marks' midpoint, which moves both features. Marks must be at least 0.5 m apart on the map (`MIN_MARK_GAP_M`) and the result must stay 5 m to 20 km wide (the web app's limits).
+- **Lock blocks move, turn and scale (handles and two-point scale) but not opacity or hide**, as in the web app.
+- **Replacing the photo starts a fresh placement** sized to cover the track, as the web app's Replace does. A file whose image is missing keeps its placement (nothing is drawn), as in the web app.
+- **Limits:** opacity 10% to 100% when edited (the web app's slider), images JPEG, PNG or WebP up to 8 MiB encoded (`MAX_IMAGE_BYTES`, so a file stays under the 16 MiB reader limit), turn drags rounded to 0.1°. The app scales an added photo to at most 2048 px and re-encodes it as JPEG at 85% (`MAX_IMAGE_PX`, `JPEG_QUALITY`, both the web app's numbers).
+- **New dependency: `base64` 0.22** in `stb-core` for the data URLs (widely used, MIT/Apache).
