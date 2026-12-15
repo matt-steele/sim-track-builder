@@ -143,7 +143,7 @@ func _show_list(slices: Array) -> void:
 		var button := Button.new()
 		button.toggle_mode = true
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.text = ROW_TEXT % [slice["number"], slice_name(slice), slice["s"]]
+		button.text = Units.convert_text(ROW_TEXT % [slice["number"], slice_name(slice), slice["s"]])
 		button.set_pressed_no_signal(slice["id"] == selected_slice)
 		var id: String = slice["id"]
 		button.pressed.connect(func() -> void: select_slice(id))

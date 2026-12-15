@@ -7,6 +7,8 @@
 ## shows; drags in the view come here as edits too.
 extends "res://ui/panel.gd"
 
+const UnitSpin := preload("res://ui/unit_spin.gd")
+
 const RunoffView := preload("res://ui/runoff_view.gd")
 const BandTool := preload("res://ui/runoff_band_tool.gd")
 
@@ -37,7 +39,7 @@ var edit_toggle := CheckButton.new()
 var point_button := Button.new()
 var hint := Label.new()
 var band_menu := MenuButton.new()
-var band_width := SpinBox.new()
+var band_width: SpinBox = UnitSpin.new()
 ## Remembers a verge band's first click while it is being placed.
 var band := BandTool.new()
 ## The selection: an area id, and one of its handle ids (such as `a1/0`) or empty.
@@ -89,11 +91,8 @@ func _band_row() -> HBoxContainer:
 		band_menu.get_popup().add_item(surface["label"])
 	band_menu.get_popup().index_pressed.connect(func(i: int) -> void: start_adding_band(_surfaces[i]["value"]))
 	var limits: Dictionary = TrackSession.runoff_band_defaults()
-	band_width.min_value = limits["min_m"]
-	band_width.max_value = limits["max_m"]
-	band_width.step = limits["step_m"]
-	band_width.value = limits["width_m"]
-	band_width.suffix = "m"
+	band_width.set_metric_range(limits["min_m"], limits["max_m"], limits["step_m"])
+	band_width.show_metric(limits["width_m"])
 	band_width.tooltip_text = BAND_WIDTH_TEXT
 	row.add_child(band_menu)
 	row.add_child(band_width)
@@ -136,7 +135,7 @@ func start_adding_area(surface: String) -> void:
 ## Waits for two map clicks to place a verge band of `surface` at the width in the box.
 func start_adding_band(surface: String) -> void:
 	_stop_adding()
-	band.begin(surface, band_width.value)
+	band.begin(surface, band_width.metric_value())
 	adding_kind = Adding.BAND
 	edit_toggle.set_pressed_no_signal(true)
 	selection_changed.emit()

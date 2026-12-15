@@ -5,6 +5,7 @@ const MainScene := preload("res://main.tscn")
 const Main := preload("res://main.gd")
 const Helpers := preload("res://tests/helpers.gd")
 const MapArea := preload("res://ui/map_area.gd")
+const Units := preload("res://ui/units.gd")
 
 
 func _main() -> Control:
@@ -580,3 +581,14 @@ func test_single_keys_open_tools() -> void:
 	var main := _main()
 	check(main.handle_shortcut(_key(KEY_W)) and main.tool_card.open_id == "walls", "W")
 	check(main.handle_shortcut(_key(KEY_W)) and main.tool_card.open_id == "", "W again closes")
+
+
+func test_units_change_shows_lengths_in_feet() -> void:
+	var main := _main()
+	main.preferences_dialog.set_units(Units.System.IMPERIAL)
+	check(main.layout_panel.length_label.text.ends_with("ft (open)") or main.layout_panel.length_label.text.contains(" ft "), main.layout_panel.length_label.text)
+	check(main.element_list.list.get_item_text(0).contains("ft"), main.element_list.list.get_item_text(0))
+	main.show_status("ends 10 m apart", true)
+	check(main.status.text == "ends 33 ft apart", main.status.text)
+	main.set_units(Units.System.METRIC)
+	check(main.element_list.list.get_item_text(0).ends_with(" m"), "back to metric")

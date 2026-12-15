@@ -1,7 +1,11 @@
 ## One editable setting, built from a field description the extension gives
 ## (TrackSession.fields / layout_fields): a label, then either a choice of
 ## options or a slider with a number box. Nothing about the field is hard-coded here.
+## Lengths and speeds show in the user's units (ui/units.gd) and are reported in
+## the field's own metric unit.
 extends VBoxContainer
+
+const Units := preload("res://ui/units.gd")
 
 ## The user changed the value: `value` is the option's save value or the number.
 signal changed(field_name: String, value: Variant)
@@ -20,6 +24,8 @@ var slider: HSlider
 var number: SpinBox
 ## Save values of the options, by item index.
 var _values: Array = []
+## The field's metric unit (from the description), such as "m".
+var _unit := ""
 
 
 ## Builds the controls for `field` and shows its value.
@@ -49,7 +55,8 @@ func _build_slider(field: Dictionary) -> void:
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	number = SpinBox.new()
-	number.suffix = field["unit"]
+	_unit = field["unit"]
+	number.suffix = Units.label(_unit, Units.current)
 	# Long units (km/h) would otherwise scroll the number out of a narrow box.
 	number.get_line_edit().expand_to_text_length = true
 	# Some values (lengths) may be typed past the slider's end.
@@ -77,11 +84,11 @@ func _end_labels(start: String, end: String) -> HBoxContainer:
 	return row
 
 
-## Keeps the slider and box together, then reports the change.
+## Keeps the slider and box together, then reports the change in the metric unit.
 func _on_number(value: float) -> void:
 	slider.set_value_no_signal(value)
 	number.set_value_no_signal(value)
-	changed.emit(field_name, value)
+	changed.emit(field_name, Units.from_display(value, _unit, Units.current))
 
 
 ## Shows `field`'s value and limits without reporting a change.
@@ -89,8 +96,14 @@ func update(field: Dictionary) -> void:
 	if options != null:
 		options.select(_values.find(field["value"]))
 		return
+	# Shown in the current units; the description is always metric.
+	var system := Units.current
+	number.suffix = Units.label(_unit, system)
 	for range_control: Range in [slider, number]:
-		range_control.min_value = field["min"]
-		range_control.max_value = field["max"]
-		range_control.step = field["step"]
-		range_control.set_value_no_signal(field["value"])
+		# A new range can clamp the value, which would report a change nobody made.
+		range_control.set_block_signals(true)
+		range_control.min_value = Units.to_display(field["min"], _unit, system)
+		range_control.max_value = Units.to_display(field["max"], _unit, system)
+		range_control.step = Units.nice_step(field["step"], _unit, system)
+		range_control.set_value_no_signal(Units.to_display(field["value"], _unit, system))
+		range_control.set_block_signals(false)

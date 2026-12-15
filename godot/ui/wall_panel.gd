@@ -143,7 +143,7 @@ func refresh() -> void:
 static func row_text(wall: Dictionary) -> String:
 	if wall["error"] != "":
 		return BROKEN_ROW_TEXT % [wall["number"], wall["label"]]
-	return ROW_TEXT % [wall["number"], wall["label"], wall["side"], wall["length"]]
+	return Units.convert_text(ROW_TEXT % [wall["number"], wall["label"], wall["side"], wall["length"]])
 
 
 ## Rebuilds the wall list: one button per wall, the selected one pressed.

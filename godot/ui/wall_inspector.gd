@@ -4,9 +4,11 @@
 ## core (NFR-18).
 extends "res://ui/panel.gd"
 
+const UnitSpin := preload("res://ui/unit_spin.gd")
+
 ## Words shown in the card.
 const TITLE_TEXT := "Wall %d"
-const LENGTH_TEXT := "%.0f m long"
+const LENGTH_TEXT := "%s long"
 const HINT_TEXT := "The gap is from the road edge to the wall's face. Changing the kind resets the height to that kind's usual one. Delete removes the wall."
 ## The sides, as the core names them, and their words.
 const SIDES := ["left", "right"]
@@ -20,8 +22,8 @@ var length_label := Label.new()
 var error_label := Label.new()
 var kind_picker := OptionButton.new()
 var side_picker := OptionButton.new()
-var height_spin := SpinBox.new()
-var offset_spin := SpinBox.new()
+var height_spin: SpinBox = UnitSpin.new()
+var offset_spin: SpinBox = UnitSpin.new()
 var remove_button := Button.new()
 var hint := Label.new()
 ## The Walls card that holds the selection; set before `setup`.
@@ -43,8 +45,8 @@ func _build() -> void:
 		side_picker.add_item(label)
 	side_picker.item_selected.connect(set_side)
 	add_child(side_picker)
-	add_child(_row("Height (m)", height_spin, TrackSession.wall_min_height(), TrackSession.wall_max_height(), HEIGHT_STEP_M, set_height))
-	add_child(_row("Gap from road (m)", offset_spin, 0.0, TrackSession.wall_max_offset(), OFFSET_STEP_M, set_gap))
+	add_child(_row("Height", height_spin, TrackSession.wall_min_height(), TrackSession.wall_max_height(), HEIGHT_STEP_M, set_height))
+	add_child(_row("Gap from road", offset_spin, 0.0, TrackSession.wall_max_offset(), OFFSET_STEP_M, set_gap))
 	remove_button.text = "Remove wall"
 	remove_button.pressed.connect(func() -> void: wall_panel.remove_selected())
 	add_child(remove_button)
@@ -61,10 +63,8 @@ static func _row(text: String, spin: SpinBox, low: float, high: float, step: flo
 	label.text = text
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
-	spin.min_value = low
-	spin.max_value = high
-	spin.step = step
-	spin.value_changed.connect(apply)
+	spin.set_metric_range(low, high, step)
+	spin.metric_changed.connect(apply)
 	row.add_child(spin)
 	return row
 
@@ -101,10 +101,10 @@ func refresh() -> void:
 	if wall.is_empty():
 		return
 	title.text = TITLE_TEXT % wall["number"]
-	length_label.text = LENGTH_TEXT % wall["length"]
+	length_label.text = LENGTH_TEXT % Units.length(wall["length"], 0)
 	error_label.text = wall["error"]
 	error_label.visible = wall["error"] != ""
 	kind_picker.select(Array(TrackSession.wall_kind_names()).find(wall["kind"]))
 	side_picker.select(SIDES.find(wall["side"]))
-	height_spin.set_value_no_signal(wall["height"])
-	offset_spin.set_value_no_signal(wall["offset"])
+	height_spin.show_metric(wall["height"])
+	offset_spin.show_metric(wall["offset"])

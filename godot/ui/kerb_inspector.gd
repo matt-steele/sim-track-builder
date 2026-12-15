@@ -3,9 +3,11 @@
 ## Kerbs card. Ranges and profile names come from the core (NFR-18).
 extends "res://ui/panel.gd"
 
+const UnitSpin := preload("res://ui/unit_spin.gd")
+
 ## Words shown in the card.
 const TITLE_TEXT := "Kerb %d"
-const LENGTH_TEXT := "%.1f m long"
+const LENGTH_TEXT := "%s long"
 const HINT_TEXT := "Width is measured in from the road edge; a kerb never takes more than 40% of the road's half width. Height is the top of its profile above the road. Delete removes the kerb."
 ## The sides, in the order the side menu lists them, and their labels.
 const SIDES := ["left", "right"]
@@ -18,8 +20,8 @@ var title := Label.new()
 var length_label := Label.new()
 var side_menu := OptionButton.new()
 var profile_menu := OptionButton.new()
-var width_spin := SpinBox.new()
-var height_spin := SpinBox.new()
+var width_spin: SpinBox = UnitSpin.new()
+var height_spin: SpinBox = UnitSpin.new()
 var remove_button := Button.new()
 var hint := Label.new()
 ## The Kerbs card that holds the selection; set before `setup`.
@@ -33,8 +35,8 @@ func _build() -> void:
 	add_child(_menu_row("Side", side_menu, SIDE_LABELS, func(i: int) -> void: set_side(SIDES[i])))
 	var profiles := TrackSession.kerb_profiles()
 	add_child(_menu_row("Profile", profile_menu, TrackSession.kerb_profile_labels(), func(i: int) -> void: set_profile(profiles[i])))
-	add_child(_spin_row("Width (m)", width_spin, TrackSession.kerb_min_width(), TrackSession.kerb_max_width(), WIDTH_STEP_M, set_width))
-	add_child(_spin_row("Height (m)", height_spin, 0.0, TrackSession.kerb_max_height(), HEIGHT_STEP_M, set_height))
+	add_child(_spin_row("Width", width_spin, TrackSession.kerb_min_width(), TrackSession.kerb_max_width(), WIDTH_STEP_M, set_width))
+	add_child(_spin_row("Height", height_spin, 0.0, TrackSession.kerb_max_height(), HEIGHT_STEP_M, set_height))
 	remove_button.text = "Remove kerb"
 	remove_button.pressed.connect(func() -> void: kerb_panel.remove_selected())
 	add_child(remove_button)
@@ -65,10 +67,8 @@ static func _menu_row(text: String, menu: OptionButton, items: Array, apply: Cal
 
 ## A labelled number box from `low` to `high` in `step`s that calls `apply` on change.
 static func _spin_row(text: String, spin: SpinBox, low: float, high: float, step: float, apply: Callable) -> HBoxContainer:
-	spin.min_value = low
-	spin.max_value = high
-	spin.step = step
-	spin.value_changed.connect(apply)
+	spin.set_metric_range(low, high, step)
+	spin.metric_changed.connect(apply)
 	return _labelled(text, spin)
 
 
@@ -104,8 +104,8 @@ func refresh() -> void:
 	if kerb.is_empty():
 		return
 	title.text = TITLE_TEXT % kerb["number"]
-	length_label.text = LENGTH_TEXT % kerb["length"]
+	length_label.text = LENGTH_TEXT % Units.length(kerb["length"])
 	side_menu.select(SIDES.find(kerb["side"]))
 	profile_menu.select(Array(TrackSession.kerb_profiles()).find(kerb["profile"]))
-	width_spin.set_value_no_signal(kerb["width"])
-	height_spin.set_value_no_signal(kerb["height"])
+	width_spin.show_metric(kerb["width"])
+	height_spin.show_metric(kerb["height"])

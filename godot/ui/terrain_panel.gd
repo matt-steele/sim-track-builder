@@ -118,7 +118,7 @@ func _show_list(points: Array) -> void:
 		var button := Button.new()
 		button.toggle_mode = true
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.text = ROW_TEXT % [point["number"], point["height"], point["radius"] * 2.0]
+		button.text = Units.convert_text(ROW_TEXT % [point["number"], point["height"], point["radius"] * 2.0])
 		button.set_pressed_no_signal(point["id"] == selected_point)
 		var id: String = point["id"]
 		button.pressed.connect(func() -> void: select_point(id))

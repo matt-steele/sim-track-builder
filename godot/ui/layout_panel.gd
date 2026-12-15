@@ -58,9 +58,9 @@ func reverse_direction() -> bool:
 ## The loop button's words for a loop state.
 static func loop_text(state: Dictionary) -> String:
 	if not state["wanted"]:
-		return "Close loop" if state["can_close"] else "Close loop (ends %.1f m apart)" % state["gap_m"]
+		return "Close loop" if state["can_close"] else Units.convert_text("Close loop (ends %.1f m apart)" % state["gap_m"])
 	if not state["closed"]:
-		return "Open loop (ends %.1f m apart)" % state["gap_m"]
+		return Units.convert_text("Open loop (ends %.1f m apart)" % state["gap_m"])
 	return "Open loop"
 
 
@@ -73,6 +73,6 @@ func refresh() -> void:
 	auto_close_button.visible = session.can_auto_close()
 	auto_close_button.disabled = state["can_close"]
 	var shape := "circuit" if state["closed"] else "open"
-	length_label.text = "Length: %.0f m (%s)" % [session.length_m(), shape]
+	length_label.text = Units.convert_text("Length: %.0f m (%s)" % [session.length_m(), shape])
 	for field: Dictionary in session.layout_fields():
 		rows[field["name"]].update(field)

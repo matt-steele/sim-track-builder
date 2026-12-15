@@ -4,6 +4,8 @@
 ## mark clicks on the map come here as edits too; the view only reports them.
 extends "res://ui/panel.gd"
 
+const UnitSpin := preload("res://ui/unit_spin.gd")
+
 const PhotoImage := preload("res://ui/photo_image.gd")
 
 ## Words shown in the card.
@@ -37,7 +39,7 @@ var opacity_slider := HSlider.new()
 var edit_toggle := CheckButton.new()
 var mark_button := Button.new()
 var mark_label := Label.new()
-var distance_box := SpinBox.new()
+var distance_box: SpinBox = UnitSpin.new()
 var apply_button := Button.new()
 var hint := Label.new()
 var dialog := FileDialog.new()
@@ -77,10 +79,7 @@ func _build_settings() -> void:
 	mark_button.toggle_mode = true
 	mark_button.text = MARK_TEXT
 	mark_button.toggled.connect(func(on: bool) -> void: set_marking(on))
-	distance_box.min_value = MIN_DISTANCE_M
-	distance_box.max_value = TrackSession.photo_max_mark_distance()
-	distance_box.step = DISTANCE_STEP
-	distance_box.suffix = "m"
+	distance_box.set_metric_range(MIN_DISTANCE_M, TrackSession.photo_max_mark_distance(), DISTANCE_STEP)
 	apply_button.text = APPLY_TEXT
 	apply_button.pressed.connect(apply_scale)
 	hint.text = HINT_TEXT
@@ -162,7 +161,7 @@ func add_mark(at: Vector2) -> void:
 		marks = PackedVector2Array()
 	marks.append(at)
 	if marks.size() == 2:
-		distance_box.set_value_no_signal(maxf(marks[0].distance_to(marks[1]), MIN_DISTANCE_M))
+		distance_box.show_metric(maxf(marks[0].distance_to(marks[1]), MIN_DISTANCE_M))
 	selection_changed.emit()
 
 
@@ -170,7 +169,7 @@ func add_mark(at: Vector2) -> void:
 func apply_scale() -> bool:
 	if marks.size() < 2:
 		return report(MARK_FIRST_TEXT)
-	var error: String = session.scale_photo_by_marks(marks[0], marks[1], distance_box.value)
+	var error: String = session.scale_photo_by_marks(marks[0], marks[1], distance_box.metric_value())
 	if error == "":
 		set_marking(false)
 	return report(error)
@@ -203,7 +202,7 @@ func refresh() -> void:
 		marks = PackedVector2Array()
 		mark_button.set_pressed_no_signal(false)
 		return
-	state_label.text = STATE_TEXT % [view["width"], view["rotation_deg"]]
+	state_label.text = Units.convert_text(STATE_TEXT % [view["width"], view["rotation_deg"]])
 	if not view["has_image"]:
 		state_label.text += " " + MISSING_TEXT
 	show_toggle.set_pressed_no_signal(not view["hidden"])
@@ -215,7 +214,7 @@ func refresh() -> void:
 
 ## The marking prompt and the distance controls, for the marks placed so far.
 func _show_marking() -> void:
-	var prompts := [MARK_FIRST_TEXT, MARK_SECOND_TEXT, MARKED_TEXT % (marks[0].distance_to(marks[1]) if marks.size() == 2 else 0.0)]
+	var prompts := [MARK_FIRST_TEXT, MARK_SECOND_TEXT, Units.convert_text(MARKED_TEXT % (marks[0].distance_to(marks[1]) if marks.size() == 2 else 0.0))]
 	mark_label.visible = marking()
 	mark_label.text = prompts[mini(marks.size(), 2)]
 	distance_box.visible = marking() and marks.size() == 2

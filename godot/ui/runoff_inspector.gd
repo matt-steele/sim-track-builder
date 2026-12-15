@@ -87,19 +87,19 @@ func reset_height() -> bool:
 
 ## Metres to one decimal place, as the facts show them.
 static func metres(value: float) -> String:
-	return "%.1f m" % value
+	return Units.length(value)
 
 
 ## The facts about a point or anchor, as `[label, value]` pairs.
 static func handle_facts(info: Dictionary) -> Array:
 	var rows := [
 		["Nearest edge", "%s, %s" % [info["element"], info["side"]]],
-		["Along the lap", "%.0f m" % info["along_m"]],
+		["Along the lap", Units.length(info["along_m"], 0)],
 	]
 	if info["kind"] == KIND_POINT:
 		rows.append(["Out from the edge", metres(info["out_m"])])
 		rows.append(["Baseline bank there", "%.1f°" % info["bank_deg"]])
-		rows.append(["Default height", "%.2f m" % info["default_height_m"]])
+		rows.append(["Default height", Units.length(info["default_height_m"], 2)])
 	else:
 		rows.append(["Height", "road edge, %.2f m" % info["height_m"]])
 	return rows
@@ -154,7 +154,7 @@ func _show_handle(info: Dictionary) -> void:
 	_show_facts(handle_facts(info))
 	var id: String = runoff_panel.selected_handle
 	fields.show_fields(session.runoff_point_fields(id) if is_point else [], id)
-	final_height.text = "Final height: %.2f m" % info["height_m"]
+	final_height.text = "Final height: %s" % Units.length(info["height_m"], 2)
 	remove_button.text = "Remove point"
 	note.text = POINT_NOTE if is_point else ANCHOR_NOTE
 

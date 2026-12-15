@@ -26,6 +26,16 @@ const CONVERSIONS := {
 }
 
 
+## A number followed by a metric unit, in text written elsewhere (the core's summaries
+## and messages): the number, then the unit. Longest units first so "km/h" wins over "km".
+const METRIC_IN_TEXT := "(-?\\d+(?:\\.\\d+)?) ?(km/h|km|cm|m)\\b"
+
+## The units the editor shows now. Set from preferences at start and when the user
+## changes them; everything that shows a length reads it at refresh.
+static var current: System = System.METRIC
+static var _pattern: RegEx
+
+
 ## The system saved under `name`, or metric when the name is unknown.
 static func system_from_name(name: String) -> System:
 	var at := SYSTEM_NAMES.find(name)
@@ -68,4 +78,37 @@ static func from_display(value: float, unit: String, system: System) -> float:
 ## A metric value as text in `system`, such as "16.4 ft", with `decimals` places.
 static func text(value: float, unit: String, system: System, decimals := 1) -> String:
 	var shown := to_display(value, unit, system)
-	return "%s %s" % [String.num(shown, decimals), label(unit, system).strip_edges()]
+	# A fixed number of decimals, as the metric texts were written ("1.50 m").
+	var number := ("%." + str(decimals) + "f") % shown
+	return "%s %s" % [number, label(unit, system).strip_edges()]
+
+
+## A metric value as text in the current units, such as "16.4 ft".
+static func length(value: float, decimals := 1, unit := "m") -> String:
+	return text(value, unit, current, decimals)
+
+
+## A step for a number box showing `unit` in `system`: the metric step converted, then
+## rounded down to a power of ten so the box counts in tidy numbers (0.05 m -> 0.1 ft).
+static func nice_step(step: float, unit: String, system: System) -> float:
+	if not converts(unit, system) or step <= 0.0:
+		return step
+	return pow(10.0, floorf(log(step * factor(unit, system)) / log(10.0)))
+
+
+## `metric_text` with every "<number> <metric unit>" rewritten in the current units,
+## keeping the number of decimals it had. For text the core writes (element summaries,
+## messages), which is always metric.
+static func convert_text(metric_text: String) -> String:
+	if current == System.METRIC:
+		return metric_text
+	if _pattern == null:
+		_pattern = RegEx.create_from_string(METRIC_IN_TEXT)
+	var result := ""
+	var at := 0
+	for found in _pattern.search_all(metric_text):
+		var number := found.get_string(1)
+		var decimals := number.length() - number.find(".") - 1 if number.contains(".") else 0
+		result += metric_text.substr(at, found.get_start() - at) + text(number.to_float(), found.get_string(2), current, decimals)
+		at = found.get_end()
+	return result + metric_text.substr(at)

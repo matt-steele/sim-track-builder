@@ -5,6 +5,7 @@
 extends SceneTree
 
 const AppState := preload("res://ui/app_state.gd")
+const Units := preload("res://ui/units.gd")
 
 ## Folder holding the test scripts, and their name prefix.
 const TEST_DIR := "res://tests/unit"
@@ -33,6 +34,8 @@ func _run_one(script: GDScript, method: String) -> Array[String]:
 	var test: RefCounted = script.new()
 	test.tree = self
 	await test.call(method)
+	# Display units are app-wide; a test that changed them must not change the next one.
+	Units.current = Units.System.METRIC
 	# Free whatever the test added, so tests cannot affect each other.
 	for child in root.get_children():
 		child.queue_free()

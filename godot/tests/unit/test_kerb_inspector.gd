@@ -21,7 +21,7 @@ func test_shows_the_selected_kerb_and_hides_without_one() -> void:
 	var inspector := _inspector()
 	check(inspector.visible, "hidden with a selection")
 	check(inspector.title.text == KerbInspector.TITLE_TEXT % 1, "title")
-	check(inspector.length_label.text == KerbInspector.LENGTH_TEXT % 20.0, "length: " + inspector.length_label.text)
+	check(inspector.length_label.text == "20.0 m long", "length: " + inspector.length_label.text)
 	check(inspector.side_menu.selected == 0, "side")
 	check(inspector.profile_menu.item_count == TrackSession.kerb_profiles().size(), "profiles from the core")
 	check(inspector.profile_menu.get_item_text(1) == TrackSession.kerb_profile_labels()[1], "labels from the core")

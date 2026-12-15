@@ -135,7 +135,7 @@ func refresh() -> void:
 		selected_point = -1
 		return
 	title.text = (TITLE_TEXT % slice["number"]).to_upper()
-	where_label.text = WHERE_TEXT % [slice["element"] + 1, slice["s"]]
+	where_label.text = Units.convert_text(WHERE_TEXT % [slice["element"] + 1, slice["s"]])
 	var ids := TrackSession.profile_preset_ids()
 	for k in preset_row.get_child_count():
 		(preset_row.get_child(k) as Button).set_pressed_no_signal(ids[k] == slice["preset"])
