@@ -12,6 +12,8 @@ const LayoutPanel := preload("res://ui/layout_panel.gd")
 const LinePanel := preload("res://ui/line_panel.gd")
 const PitPanel := preload("res://ui/pit_panel.gd")
 const PitInspector := preload("res://ui/pit_inspector.gd")
+const RunoffPanel := preload("res://ui/runoff_panel.gd")
+const RunoffInspector := preload("res://ui/runoff_inspector.gd")
 const ElevationPanel := preload("res://ui/elevation_panel.gd")
 const ProfilePanel := preload("res://ui/profile_panel.gd")
 const ProfileInspector := preload("res://ui/profile_inspector.gd")
@@ -31,7 +33,7 @@ const COLUMN_PADDING := 20
 ## Colour of error messages.
 const ERROR_COLOUR := EditorTheme.COLOUR_ERROR
 ## Shown in the inspector while nothing is selected.
-const EMPTY_INSPECTOR_TEXT := "Select an element in the list or on the map, a pit lane part, a profile slice or a terrain point, to edit it."
+const EMPTY_INSPECTOR_TEXT := "Select an element in the list or on the map, a pit lane part, a profile slice, a drivable area or a terrain point, to edit it."
 
 var session := TrackSession.new()
 var view: Control = MapViewScript.new()
@@ -44,6 +46,8 @@ var layout_panel: VBoxContainer = LayoutPanel.new()
 var line_panel: VBoxContainer = LinePanel.new()
 var pit_panel: VBoxContainer = PitPanel.new()
 var pit_inspector: VBoxContainer = PitInspector.new()
+var runoff_panel: VBoxContainer = RunoffPanel.new()
+var runoff_inspector: VBoxContainer = RunoffInspector.new()
 var elevation_panel: VBoxContainer = ElevationPanel.new()
 var profile_panel: VBoxContainer = ProfilePanel.new()
 var profile_inspector: VBoxContainer = ProfileInspector.new()
@@ -55,6 +59,7 @@ var status := Label.new()
 var inspector_hint := Label.new()
 var element_card: PanelContainer
 var pit_card: PanelContainer
+var runoff_card: PanelContainer
 var profile_card: PanelContainer
 var terrain_card: PanelContainer
 ## The kind menu shown by the view's + buttons, and which end it adds to.
@@ -72,6 +77,7 @@ func _ready() -> void:
 		file_bar.prefs = prefs
 		export_panel.prefs = prefs
 	pit_inspector.pit_panel = pit_panel
+	runoff_inspector.runoff_panel = runoff_panel
 	profile_inspector.profile_panel = profile_panel
 	terrain_inspector.terrain_panel = terrain_panel
 	_build_ui()
@@ -88,19 +94,25 @@ func _ready() -> void:
 	view.line_point_picked.connect(line_panel.select_point)
 	view.line_point_moved.connect(line_panel.move_point)
 	view.line_tapped.connect(line_panel.add_point)
-	view.pit_handle_picked.connect(pit_panel.select_handle)
+	view.pit_handle_picked.connect(pick_pit_handle)
 	view.pit_handle_moved.connect(pit_panel.move_handle)
 	view.pit_tapped.connect(pit_panel.add_blend_point)
 	view.start_line_moved.connect(move_start_line)
-	view.profile_slice_picked.connect(profile_panel.select_slice)
+	view.runoff_handle_picked.connect(pick_runoff.bind(true))
+	view.runoff_area_picked.connect(pick_runoff.bind(false))
+	view.runoff_handle_moved.connect(runoff_panel.move_handle)
+	view.runoff_tapped.connect(runoff_panel.tapped)
+	view.profile_slice_picked.connect(pick_profile_slice)
 	view.profile_slice_moved.connect(profile_panel.move_slice)
 	view.profile_tapped.connect(profile_panel.add_slice)
-	view.terrain_point_picked.connect(terrain_panel.select_point)
+	view.terrain_point_picked.connect(pick_terrain_point)
 	view.terrain_point_moved.connect(terrain_panel.move_point)
 	view.terrain_tapped.connect(terrain_panel.add_point)
 	map_area.preview.elevation_picked.connect(elevation_panel.select_point)
 	map_area.preview.elevation_added.connect(elevation_panel.point_added)
 	map_area.preview.elevation_edited.connect(elevation_panel.point_dragged)
+	map_area.preview.runoff_picked.connect(pick_runoff.bind(true))
+	map_area.preview.runoff_edited.connect(on_edited)
 	_restore_state()
 	refresh()
 
@@ -117,7 +129,7 @@ func _restore_state() -> void:
 
 ## The side panels, top to bottom.
 func panels() -> Array:
-	return [file_bar, element_list, element_panel, layout_panel, line_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, elevation_panel, terrain_panel, terrain_inspector, export_panel]
+	return [file_bar, element_list, element_panel, layout_panel, line_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, runoff_panel, runoff_inspector, elevation_panel, terrain_panel, terrain_inspector, export_panel]
 
 
 func _build_ui() -> void:
@@ -152,7 +164,7 @@ func _build_left_column() -> Control:
 	status.visible = false
 	side.add_child(status)
 	side.add_child(file_bar)
-	for panel in [element_list, layout_panel, line_panel, pit_panel, profile_panel, elevation_panel, terrain_panel, export_panel]:
+	for panel in [element_list, layout_panel, line_panel, pit_panel, profile_panel, runoff_panel, elevation_panel, terrain_panel, export_panel]:
 		side.add_child(card(panel))
 	return scroll_of(side)
 
@@ -166,6 +178,9 @@ func _build_inspector() -> Control:
 	pit_card = card(pit_inspector)
 	pit_card.visible = false
 	side.add_child(pit_card)
+	runoff_card = card(runoff_inspector)
+	runoff_card.visible = false
+	side.add_child(runoff_card)
 	profile_card = card(profile_inspector)
 	profile_card.visible = false
 	side.add_child(profile_card)
@@ -213,8 +228,9 @@ func sync_inspector() -> void:
 	element_card.visible = element_panel.visible
 	pit_card.visible = pit_inspector.visible
 	profile_card.visible = profile_inspector.visible
+	runoff_card.visible = runoff_inspector.visible
 	terrain_card.visible = terrain_inspector.visible
-	inspector_hint.visible = not (element_panel.visible or pit_inspector.visible or profile_inspector.visible or terrain_inspector.visible)
+	inspector_hint.visible = not (element_panel.visible or pit_inspector.visible or profile_inspector.visible or runoff_inspector.visible or terrain_inspector.visible)
 
 
 ## After a successful edit: clear old errors, refresh everything, and schedule a live export.
@@ -246,6 +262,7 @@ func refresh() -> void:
 	sync_inspector()
 	sync_line_view()
 	sync_pit_view()
+	sync_runoff_view()
 	sync_profile_view()
 	sync_terrain_view()
 	sync_elevation_view()
@@ -274,6 +291,17 @@ func sync_profile_view() -> void:
 	view.profile_adding = profile_panel.adding()
 
 
+## Passes the drivable areas panel's editing state (handles shown, selection, adding) to the
+## map, and the editing state and selection to the 3D preview's knobs.
+func sync_runoff_view() -> void:
+	view.runoff_editing = runoff_panel.editing()
+	view.runoff_area = runoff_panel.selected_area
+	view.runoff_selected = runoff_panel.selected_handle
+	view.runoff_adding = runoff_panel.adding()
+	map_area.preview.runoff_editing = runoff_panel.editing()
+	map_area.preview.runoff_selected = runoff_panel.selected_handle
+
+
 ## Passes the Land terrain card's editing state (points shown, selection, adding) to the view.
 func sync_terrain_view() -> void:
 	view.terrain_editing = terrain_panel.editing()
@@ -296,10 +324,46 @@ func sync_elevation_view() -> void:
 ## slice or terrain point selection.
 func pick(index: int) -> void:
 	pit_panel.clear_selection()
+	runoff_panel.clear_selection()
 	profile_panel.clear_selection()
 	terrain_panel.clear_selection()
 	session.select(index)
 	refresh()
+
+
+## Selects pit handle `id` clicked in the view; it replaces any slice or drivable area selection.
+func pick_pit_handle(id: String) -> void:
+	profile_panel.clear_selection()
+	runoff_panel.clear_selection()
+	pit_panel.select_handle(id)
+
+
+## Selects profile slice `id` clicked in the view; it replaces any pit or drivable area selection.
+func pick_profile_slice(id: String) -> void:
+	pit_panel.clear_selection()
+	runoff_panel.clear_selection()
+	terrain_panel.clear_selection()
+	profile_panel.select_slice(id)
+
+
+## Selects a terrain point clicked in the view; it replaces any pit, drivable area or slice selection.
+func pick_terrain_point(id: String) -> void:
+	pit_panel.clear_selection()
+	runoff_panel.clear_selection()
+	profile_panel.clear_selection()
+	terrain_panel.select_point(id)
+
+
+## Selects a drivable area handle (`is_handle`) or a whole area clicked in the view; it
+## replaces any pit or slice selection.
+func pick_runoff(id: String, is_handle: bool) -> void:
+	pit_panel.clear_selection()
+	profile_panel.clear_selection()
+	terrain_panel.clear_selection()
+	if is_handle:
+		runoff_panel.select_handle(id)
+	else:
+		runoff_panel.select_area(id)
 
 
 ## Slides the start line to the point on the start/finish straight nearest map position `at`.
@@ -339,7 +403,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 ## Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo, Delete removes the selected racing line point,
 ## else the selected pit blend point or body element, else the selected profile point or
-## slice, else the selected elevation point, else the selected terrain point,
+## slice, else the selected drivable area point (or area), else the selected elevation point,
+## else the selected terrain point,
 ## else the selected element. Returns true if handled.
 func handle_shortcut(key: InputEventKey) -> bool:
 	var command := key.ctrl_pressed or key.meta_pressed
@@ -353,6 +418,8 @@ func handle_shortcut(key: InputEventKey) -> bool:
 		return pit_panel.remove_selected()
 	if key.keycode == KEY_DELETE and profile_panel.selected_slice != "":
 		return profile_inspector.remove_selected()
+	if key.keycode == KEY_DELETE and runoff_panel.can_remove_selected():
+		return runoff_panel.remove_selected()
 	if key.keycode == KEY_DELETE and elevation_panel.selected_point != "":
 		return elevation_panel.remove_selected()
 	if key.keycode == KEY_DELETE and terrain_panel.selected_point != "":

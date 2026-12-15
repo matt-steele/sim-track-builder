@@ -5,7 +5,7 @@
 ## claims the drag (so it moves the handle instead of panning the map); a click while
 ## adding a blend point reports where. The view only reports what the user did; the pit
 ## panel makes the edits.
-extends "res://ui/track_view.gd"
+extends "res://ui/runoff_view.gd"
 
 ## A handle was pressed (to select it); `id` is its handle id, such as `entry` or `exit/n1`.
 signal pit_handle_picked(id: String)

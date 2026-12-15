@@ -8,6 +8,11 @@
 ## edge knobs and a slide arrow (elevation_knobs.gd). Dragging one edits the track
 ## live, redrawing only the ground tiles that changed; `elevation_edited` fires when
 ## the drag ends. With `elevation_adding` on, a click on the road adds a point.
+##
+## Drivable areas (ground model G 5/5): the ground under every area is always drawn
+## in its surface's colours (area_layer.gd). With `runoff_editing` on, each boundary
+## point has a knob; dragging it raises or lowers the point live, and `runoff_edited`
+## fires when the drag ends.
 extends SubViewportContainer
 
 ## An elevation point's knob or arrow was pressed.
@@ -16,12 +21,17 @@ signal elevation_picked(id: String)
 signal elevation_edited
 ## A click on the road added elevation point `id`.
 signal elevation_added(id: String)
+## A drivable area point's knob was pressed; `id` is its handle id.
+signal runoff_picked(id: String)
+## A drag changed a drivable area point's height; the editor should refresh and save.
+signal runoff_edited
 
 const OrbitCamera := preload("res://ui/preview3d/orbit_camera.gd")
 const MeshBuilder := preload("res://ui/preview3d/mesh_builder.gd")
 const HeightHandle := preload("res://ui/preview3d/height_handle.gd")
 const OrbitControls := preload("res://ui/preview3d/orbit_controls.gd")
 const ElevationKnobs := preload("res://ui/preview3d/elevation_knobs.gd")
+const AreaLayer := preload("res://ui/preview3d/area_layer.gd")
 
 ## Colours, named once so the look can be changed in one place.
 const SKY := Color(0.11, 0.12, 0.14)
@@ -38,6 +48,7 @@ const CAMERA_FAR_M := 30000.0
 ## The controls hint in the corner: text, font size and inset, pixels.
 const HINT_TEXT := "Click ground: place handle · Drag knob: raise or lower · Drag or two-finger scroll: pan · Pinch or wheel: zoom · Option/Alt+drag, right-drag or Shift+scroll: turn · F: frame"
 const HINT_ELEVATION_TEXT := "Drag a knob: raise or lower that edge · Drag the arrow: slide the point · Add point, then click the road: add one · Drag elsewhere: pan · Option/Alt+drag or right-drag: turn · F: frame"
+const HINT_RUNOFF_TEXT := "Drag a knob: raise or lower that boundary point · Drag elsewhere: pan · Option/Alt+drag or right-drag: turn · F: frame"
 const HINT_FONT_PX := 12
 const HINT_INSET_PX := 8.0
 
@@ -46,6 +57,7 @@ var orbit: RefCounted = OrbitCamera.new()
 var controls: RefCounted = OrbitControls.new(orbit)
 var handle: Node3D = HeightHandle.new()
 var knobs: Node3D = ElevationKnobs.new()
+var areas: Node3D = AreaLayer.new()
 var viewport := SubViewport.new()
 var camera := Camera3D.new()
 ## One MeshInstance3D per terrain tile, row by row, and the road strip.
@@ -69,6 +81,14 @@ var elevation_selected := "":
 ## Whether an elevation point is being dragged, and whether the drag changed it.
 var _elevation_dragging := false
 var _elevation_moved := false
+## Drivable areas: knobs shown and draggable, and the selected point's handle id.
+var runoff_editing := false:
+	set = set_runoff_editing
+var runoff_selected := "":
+	set = set_runoff_selected
+## Whether an area point is being dragged, and whether the drag changed it.
+var _runoff_dragging := false
+var _runoff_moved := false
 
 
 func _init() -> void:
@@ -89,6 +109,7 @@ func _init() -> void:
 	viewport.add_child(handle)
 	knobs.visible = false
 	viewport.add_child(knobs)
+	viewport.add_child(areas)
 	_hint.text = HINT_TEXT
 	_hint.add_theme_font_size_override("font_size", HINT_FONT_PX)
 	_hint.add_theme_color_override("font_color", HINT)
@@ -141,6 +162,7 @@ func rebuild() -> String:
 	road.mesh = MeshBuilder.array_mesh(preview.road_mesh())
 	_sync_handle()
 	_sync_knobs()
+	_sync_areas()
 	if first:
 		frame()
 	return ""
@@ -172,6 +194,7 @@ func frame() -> void:
 	var first := true
 	var parts: Array[MeshInstance3D] = tiles.duplicate()
 	parts.append(road)
+	parts.append_array(areas._meshes)
 	for instance in parts:
 		if instance.mesh == null:
 			continue
@@ -187,16 +210,49 @@ func _apply_camera() -> void:
 	camera.transform = orbit.transform()
 	_sync_handle()
 	knobs.rescale(camera.transform.origin)
+	areas.rescale(camera.transform.origin)
 
 
 ## Turns elevation mode on or off: the knobs show, and the hint says what to do.
 func set_elevation_editing(on: bool) -> void:
 	elevation_editing = on
 	knobs.visible = on
-	_hint.text = HINT_ELEVATION_TEXT if on else HINT_TEXT
+	_sync_hint()
 	if not on:
 		elevation_adding = false
 	_sync_knobs()
+
+
+## Turns drivable area editing on or off: the point knobs show, and the hint says what to do.
+func set_runoff_editing(on: bool) -> void:
+	runoff_editing = on
+	_sync_hint()
+	_sync_areas()
+
+
+## Highlights drivable area point `id` (empty for none).
+func set_runoff_selected(id: String) -> void:
+	runoff_selected = id
+	_sync_areas()
+
+
+## The hint for the mode: elevation, then drivable areas, else the terrain handle's.
+func _sync_hint() -> void:
+	if elevation_editing:
+		_hint.text = HINT_ELEVATION_TEXT
+	elif runoff_editing:
+		_hint.text = HINT_RUNOFF_TEXT
+	else:
+		_hint.text = HINT_TEXT
+
+
+## Redraws the areas' ground, and their knobs while area editing is on.
+func _sync_areas() -> void:
+	if _session == null:
+		return
+	areas.show_ground(_session)
+	areas.selected = runoff_selected
+	areas.show_knobs(_session.runoff_knobs() if runoff_editing else [], camera.transform.origin)
 
 
 ## Highlights elevation point `id` (empty for none).
@@ -221,6 +277,7 @@ func update_track() -> void:
 		update_tile(index)
 	road.mesh = MeshBuilder.array_mesh(preview.road_mesh())
 	_sync_knobs()
+	_sync_areas()
 
 
 ## Shows the handle where the core says it is, sized for the camera.
@@ -245,6 +302,8 @@ func handle_input(event: InputEvent) -> bool:
 		return _drag_handle(event.position)
 	if event is InputEventMouseMotion and _elevation_dragging:
 		return _drag_elevation(event.position)
+	if event is InputEventMouseMotion and _runoff_dragging:
+		return _drag_runoff(event.position)
 	if event is InputEventKey:
 		if event.pressed and event.keycode == KEY_F:
 			frame()
@@ -265,6 +324,8 @@ func handle_input(event: InputEvent) -> bool:
 func _on_left(pressed: bool, pixel: Vector2) -> bool:
 	var origin := camera.project_ray_origin(pixel)
 	var direction := camera.project_ray_normal(pixel)
+	if _runoff_dragging or (runoff_editing and pressed and areas.knob_at(origin, direction) != ""):
+		return _on_left_runoff(pressed, pixel, origin, direction)
 	if elevation_editing:
 		return _on_left_elevation(pressed, pixel, origin, direction)
 	if pressed:
@@ -335,4 +396,30 @@ func _drag_elevation(pixel: Vector2) -> bool:
 	if _session.drag_elevation(camera.project_ray_origin(pixel), camera.project_ray_normal(pixel)):
 		_elevation_moved = true
 		update_track()
+	return true
+
+
+## Drivable area editing's left button: a press on a knob grabs it (or, looking straight
+## down its stalk, starts a press that pans); a release ends the drag.
+func _on_left_runoff(pressed: bool, pixel: Vector2, origin: Vector3, direction: Vector3) -> bool:
+	if pressed:
+		var id: String = areas.knob_at(origin, direction)
+		_runoff_dragging = _session.grab_runoff(id, origin, direction) == ""
+		runoff_picked.emit(id)
+		controls.left(not _runoff_dragging, pixel)
+		return true
+	controls.left(false, pixel)
+	_runoff_dragging = false
+	_session.end_runoff_drag()
+	if _runoff_moved:
+		_runoff_moved = false
+		runoff_edited.emit()
+	return true
+
+
+## Raises or lowers the grabbed area point to follow the mouse at `pixel`, redrawing the areas live.
+func _drag_runoff(pixel: Vector2) -> bool:
+	if _session.drag_runoff(camera.project_ray_origin(pixel), camera.project_ray_normal(pixel)):
+		_runoff_moved = true
+		_sync_areas()
 	return true
