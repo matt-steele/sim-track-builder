@@ -81,7 +81,7 @@ impl Document {
 
     /// Runs `change` on a copy of area `id` and keeps it, unless it stops the area
     /// from building (see the module notes).
-    fn edit_area<T>(
+    pub(super) fn edit_area<T>(
         &mut self,
         id: &str,
         layout: &Layout,

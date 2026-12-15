@@ -33,14 +33,16 @@ pub const LENGTH_FIELD: &str = "lengthM";
 
 /// Fields whose slider covers the usual range but which may be typed larger: lengths,
 /// the pit lane's gap, tapers and first box (T-039), which the pit lane checks, and
-/// how far out an area's boundary point sits (ground model), which the area checks.
-const OPEN_ENDED_FIELDS: [&str; 6] = [
+/// how far out an area's boundary point sits (ground model) and an area's even width
+/// (T-021), which the area checks.
+const OPEN_ENDED_FIELDS: [&str; 7] = [
     LENGTH_FIELD,
     "/anchor/gapM",
     "/entry/taperM",
     "/exit/taperM",
     "/boxes/firstM",
     super::runoff_fields::OFFSET_FIELD,
+    super::runoff_fields::WIDTH_FIELD,
 ];
 
 /// How a field is edited.
