@@ -8,6 +8,9 @@
 //! so areas follow layout edits. Heights come from the road's elevation baseline
 //! carried outward (see [`outline`]), plus each point's own offset.
 //!
+//! A verge band ([`plan_band`]) is an area planned for the user: an even width of one
+//! surface along a stretch of edge.
+//!
 //! Land terrain ([`landform`]) is the natural ground beyond the road and the areas:
 //! a flat plane plus the sum of every terrain point's bump.
 //!
@@ -17,6 +20,7 @@
 //! reads the ones before it.
 
 mod area;
+mod band;
 mod check;
 mod clearance;
 mod curve;
@@ -34,6 +38,7 @@ pub use area::{
     BoundaryPoint, MAX_AREAS, MAX_HEIGHT_OFFSET_M, MAX_OFFSET_M, MAX_POINTS, MIN_OFFSET_M, RoadRef,
     RunoffArea, SurfaceKind,
 };
+pub use band::{BAND_POINT_SPACING_M, BandPlan, DEFAULT_BAND_WIDTH_M, even_width, plan_band};
 pub use check::{AreaError, MIN_POINT_GAP_M, MIN_SPAN_M, ROAD_TOLERANCE_M, check_numbers};
 pub use clearance::{CLEARANCE_STEP_M, Clearance, clearance};
 pub use curve::{BOUNDARY_STEP_M, catmull_rom};

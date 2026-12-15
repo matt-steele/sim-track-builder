@@ -50,3 +50,22 @@ fn a_point_has_its_offset_and_height() {
     };
     assert_eq!((min, max), (-HEIGHT_SLIDER_M, HEIGHT_SLIDER_M));
 }
+
+#[test]
+fn an_area_shows_its_furthest_point_as_its_width() {
+    let mut shaped = area();
+    shaped.points.push(BoundaryPoint {
+        at: Station::new("e1", 0.3),
+        offset_m: 20.0,
+        height_offset_m: 0.0,
+    });
+    let fields = area_fields(&shaped);
+    assert_eq!(fields[1].name, WIDTH_FIELD);
+    assert_eq!(fields[1].value, Value::from(20.0));
+    // The same open-ended slider as a point's distance out.
+    assert!(fields[1].open_ended());
+    assert_eq!(
+        fields[1].control,
+        point_fields(&shaped.points[0])[0].control
+    );
+}

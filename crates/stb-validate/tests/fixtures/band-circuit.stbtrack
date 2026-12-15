@@ -1,0 +1,825 @@
+{
+  "elevationPoints": [
+    {
+      "element": "e1",
+      "fraction": 0.5,
+      "id": "h1",
+      "leftM": 0.0,
+      "linked": true,
+      "rightM": 0.0
+    },
+    {
+      "element": "e3",
+      "fraction": 0.5,
+      "id": "h2",
+      "leftM": 12.6,
+      "linked": false,
+      "rightM": 11.4
+    },
+    {
+      "element": "e4",
+      "fraction": 0.5,
+      "id": "h3",
+      "leftM": 14.0,
+      "linked": true,
+      "rightM": 14.0
+    },
+    {
+      "element": "e5",
+      "fraction": 0.5,
+      "id": "h4",
+      "leftM": 6.0,
+      "linked": true,
+      "rightM": 6.0
+    },
+    {
+      "element": "e7",
+      "fraction": 0.5,
+      "id": "h5",
+      "leftM": -3.0,
+      "linked": true,
+      "rightM": -3.0
+    }
+  ],
+  "format": "stb-track",
+  "runoffAreas": [
+    {
+      "end": {
+        "element": "e3",
+        "fraction": 0.85
+      },
+      "id": "a1",
+      "layer": 1,
+      "name": "Grass 1",
+      "points": [
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.06600000000000002
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.09800000000000002
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.13000000000000003
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.16200000000000003
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.19400000000000003
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.22600000000000006
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.25800000000000006
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.2900000000000001
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.32200000000000006
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.3540000000000001
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.38600000000000007
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.4180000000000001
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.4499999999999999
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.4819999999999999
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.5139999999999999
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.5459999999999999
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.578
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.6099999999999999
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.6419999999999999
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.6739999999999999
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.706
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.738
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.7699999999999999
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.8019999999999999
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.834
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        }
+      ],
+      "road": "track",
+      "side": "left",
+      "start": {
+        "element": "e3",
+        "fraction": 0.05000000000000001
+      },
+      "surface": "grass"
+    },
+    {
+      "end": {
+        "element": "e3",
+        "fraction": 0.85
+      },
+      "id": "a2",
+      "layer": 2,
+      "name": "Grass 2",
+      "points": [
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.06600000000000002
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.09800000000000002
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.13000000000000003
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.16200000000000003
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.19400000000000003
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.22600000000000006
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.25800000000000006
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.2900000000000001
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.32200000000000006
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.3540000000000001
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.38600000000000007
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.4180000000000001
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.4499999999999999
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.4819999999999999
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.5139999999999999
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.5459999999999999
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.578
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.6099999999999999
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.6419999999999999
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.6739999999999999
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.706
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.738
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.7699999999999999
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.8019999999999999
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.834
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 4.0
+        }
+      ],
+      "road": "track",
+      "side": "right",
+      "start": {
+        "element": "e3",
+        "fraction": 0.05000000000000001
+      },
+      "surface": "grass"
+    },
+    {
+      "end": {
+        "element": "e5",
+        "fraction": 0.1
+      },
+      "id": "a3",
+      "layer": 3,
+      "name": "Gravel trap 1",
+      "points": [
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.96
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 15.0
+        },
+        {
+          "at": {
+            "element": "e3",
+            "fraction": 0.9898328399128209
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 15.0
+        },
+        {
+          "at": {
+            "element": "e4",
+            "fraction": 0.10432967178378165
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 15.0
+        },
+        {
+          "at": {
+            "element": "e4",
+            "fraction": 0.2625978030702695
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 15.0
+        },
+        {
+          "at": {
+            "element": "e4",
+            "fraction": 0.4208659343567573
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 15.0
+        },
+        {
+          "at": {
+            "element": "e4",
+            "fraction": 0.5791340656432427
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 15.0
+        },
+        {
+          "at": {
+            "element": "e4",
+            "fraction": 0.7374021969297305
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 15.0
+        },
+        {
+          "at": {
+            "element": "e4",
+            "fraction": 0.8956703282162184
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 15.0
+        },
+        {
+          "at": {
+            "element": "e5",
+            "fraction": 0.010167160087179127
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 15.0
+        },
+        {
+          "at": {
+            "element": "e5",
+            "fraction": 0.04
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 15.0
+        }
+      ],
+      "road": "track",
+      "side": "left",
+      "start": {
+        "element": "e3",
+        "fraction": 0.9
+      },
+      "surface": "gravel"
+    },
+    {
+      "end": {
+        "element": "e1",
+        "fraction": 0.2
+      },
+      "id": "a4",
+      "layer": 4,
+      "name": "Asphalt runoff 1",
+      "points": [
+        {
+          "at": {
+            "element": "e7",
+            "fraction": 0.812
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 3.0
+        },
+        {
+          "at": {
+            "element": "e7",
+            "fraction": 0.8433608644008546
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 3.0
+        },
+        {
+          "at": {
+            "element": "e7",
+            "fraction": 0.8747217288017101
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 3.0
+        },
+        {
+          "at": {
+            "element": "e7",
+            "fraction": 0.9060825932025646
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 3.0
+        },
+        {
+          "at": {
+            "element": "e7",
+            "fraction": 0.9374434576034191
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 3.0
+        },
+        {
+          "at": {
+            "element": "e7",
+            "fraction": 0.9688043220042746
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 3.0
+        },
+        {
+          "at": {
+            "element": "e8",
+            "fraction": 0.0008763410969294043
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 3.0
+        },
+        {
+          "at": {
+            "element": "e8",
+            "fraction": 0.167250894064618
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 3.0
+        },
+        {
+          "at": {
+            "element": "e8",
+            "fraction": 0.3336254470323114
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 3.0
+        },
+        {
+          "at": {
+            "element": "e8",
+            "fraction": 0.5
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 3.0
+        },
+        {
+          "at": {
+            "element": "e8",
+            "fraction": 0.6663745529676885
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 3.0
+        },
+        {
+          "at": {
+            "element": "e8",
+            "fraction": 0.832749105935382
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 3.0
+        },
+        {
+          "at": {
+            "element": "e8",
+            "fraction": 0.9991236589030706
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 3.0
+        },
+        {
+          "at": {
+            "element": "e1",
+            "fraction": 0.031195677995725417
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 3.0
+        },
+        {
+          "at": {
+            "element": "e1",
+            "fraction": 0.06255654239658089
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 3.0
+        },
+        {
+          "at": {
+            "element": "e1",
+            "fraction": 0.09391740679743543
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 3.0
+        },
+        {
+          "at": {
+            "element": "e1",
+            "fraction": 0.12527827119829
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 3.0
+        },
+        {
+          "at": {
+            "element": "e1",
+            "fraction": 0.15663913559914544
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 3.0
+        },
+        {
+          "at": {
+            "element": "e1",
+            "fraction": 0.188
+          },
+          "heightOffsetM": 0.0,
+          "offsetM": 3.0
+        }
+      ],
+      "road": "track",
+      "side": "right",
+      "start": {
+        "element": "e7",
+        "fraction": 0.8
+      },
+      "surface": "asphalt"
+    }
+  ],
+  "track": {
+    "closed": true,
+    "elements": [
+      {
+        "id": "e1",
+        "kind": "straight",
+        "lengthM": 250.0,
+        "widthM": 10.0
+      },
+      {
+        "apexType": "single",
+        "direction": "right",
+        "id": "e2",
+        "kind": "corner",
+        "radiusChange": 0.0,
+        "tightness": 0.5,
+        "turnDeg": 90.0,
+        "widthChange": 0.0,
+        "widthM": 10.0
+      },
+      {
+        "id": "e3",
+        "kind": "straight",
+        "lengthM": 250.0,
+        "widthM": 10.0
+      },
+      {
+        "apexType": "single",
+        "direction": "right",
+        "id": "e4",
+        "kind": "corner",
+        "radiusChange": 0.0,
+        "tightness": 0.5,
+        "turnDeg": 90.0,
+        "widthChange": 0.0,
+        "widthM": 10.0
+      },
+      {
+        "id": "e5",
+        "kind": "straight",
+        "lengthM": 250.0,
+        "widthM": 10.0
+      },
+      {
+        "apexType": "single",
+        "direction": "right",
+        "id": "e6",
+        "kind": "corner",
+        "radiusChange": 0.0,
+        "tightness": 0.5,
+        "turnDeg": 90.0,
+        "widthChange": 0.0,
+        "widthM": 10.0
+      },
+      {
+        "id": "e7",
+        "kind": "straight",
+        "lengthM": 250.0,
+        "widthM": 10.0
+      },
+      {
+        "apexType": "single",
+        "direction": "right",
+        "id": "e8",
+        "kind": "corner",
+        "radiusChange": 0.0,
+        "tightness": 0.5,
+        "turnDeg": 90.0,
+        "widthChange": 0.0,
+        "widthM": 10.0
+      }
+    ]
+  },
+  "version": 2
+}

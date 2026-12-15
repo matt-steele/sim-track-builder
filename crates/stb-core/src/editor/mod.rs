@@ -41,6 +41,7 @@ mod reverse;
 mod reverse_line;
 mod road3d;
 mod runoff;
+mod runoff_band;
 mod runoff_edit;
 mod runoff_fields;
 mod runoff_state;
@@ -87,7 +88,8 @@ pub use road3d::PREVIEW_STEP_M;
 pub use runoff::RUNOFF_FIELD;
 pub use runoff_edit::{AREA_ID_PREFIX, AreaEnd, MAX_AREA_NAME_CHARS};
 pub use runoff_fields::{
-    HEIGHT_OFFSET_FIELD, OFFSET_FIELD, SURFACE_FIELD, area_fields, point_fields,
+    HEIGHT_OFFSET_FIELD, OFFSET_FIELD, OFFSET_STEP_M, SURFACE_FIELD, WIDTH_FIELD, area_fields,
+    point_fields,
 };
 pub use sectors::SECTOR_LINES_FIELD;
 pub use start::{START_FIELD, START_LINE_FIELD};

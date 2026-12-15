@@ -118,3 +118,52 @@ func test_refresh_drops_a_selection_that_is_gone() -> void:
 	panel.session.remove_runoff_area("a1")
 	panel.refresh()
 	check(not panel.has_selection(), "area kept")
+
+
+func test_band_row_takes_its_limits_from_the_session() -> void:
+	var panel := _panel()
+	var limits: Dictionary = TrackSession.runoff_band_defaults()
+	check(panel.band_width.value == limits["width_m"], "default width")
+	check(panel.band_width.min_value == limits["min_m"] and panel.band_width.max_value == limits["max_m"], "limits")
+	check(panel.band_width.step == limits["step_m"], "step")
+	check(panel.band_menu.get_popup().item_count == TrackSession.runoff_surfaces().size(), "surface menu")
+
+
+func test_two_clicks_add_a_band_and_select_it() -> void:
+	var counts := {}
+	var panel := _panel(counts)
+	panel.band_width.value = 3.0
+	panel.start_adding_band("grass")
+	check(panel.adding() and panel.adding_kind == panel.Adding.BAND, "placing a band")
+	panel.refresh()
+	check(panel.band_menu.text == panel.BAND_START_TEXT, "start text")
+	check(panel.hint.text == panel.BAND_HINT_TEXT, "band hint")
+	check(panel.tapped(Helpers.beside_left(panel.session, 230.0, 2.0)), "first click")
+	panel.refresh()
+	check(panel.band_menu.text == panel.BAND_END_TEXT and panel.adding(), "end text")
+	check(panel.tapped(Helpers.beside_left(panel.session, 290.0, 2.0)), "second click")
+	check(panel.selected_area == "a2" and not panel.adding(), "new band selected")
+	panel.refresh()
+	check(panel.band_menu.text == panel.ADD_BAND_TEXT, "idle text")
+	check(counts["edited"] == 1, "one edit")
+
+
+func test_a_refused_band_reports_failure() -> void:
+	var counts := {}
+	var panel := _panel(counts)
+	panel.start_adding_band("sand")
+	var at := Helpers.beside_left(panel.session, 230.0, 2.0)
+	panel.tapped(at)
+	check(not panel.tapped(at), "too short")
+	check(counts["failed"] == 1 and not panel.adding(), "reported and stopped")
+
+
+func test_other_adds_cancel_a_band() -> void:
+	var panel := _panel()
+	panel.start_adding_band("sand")
+	panel.tapped(Helpers.beside_left(panel.session, 230.0, 2.0))
+	panel.start_adding_area("gravel")
+	check(not panel.band.active() and panel.adding_kind == panel.Adding.AREA, "area replaces band")
+	panel.start_adding_band("sand")
+	panel.set_editing(false)
+	check(not panel.band.active(), "editing off cancels")
