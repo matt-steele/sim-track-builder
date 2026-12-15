@@ -31,6 +31,7 @@ pub mod surface;
 pub mod terrain;
 pub mod texture;
 pub mod track;
+pub mod wall;
 
 #[cfg(test)]
 mod tests {
