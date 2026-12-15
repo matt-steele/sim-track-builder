@@ -1,0 +1,182 @@
+//! Walls in the session (T-022): each wall as the map draws it (its road-facing face
+//! as a line, with a handle at each end), and picking a wall or an end under the
+//! pointer. The edits are in `wall_edit.rs`. Map coordinates are metres with x east
+//! and y south, as the rest of the preview, which is world `x`, `z`.
+
+use stb_core::pit::Side;
+use stb_core::wall::{WallKind, WallSection, wall_sections};
+
+use super::Session;
+
+/// Separates a wall's id from the end in a handle id (`w1/start`).
+pub const WALL_HANDLE_SEPARATOR: char = '/';
+/// The name of a wall's start in handle ids.
+pub const WALL_START: &str = "start";
+/// The name of a wall's end in handle ids.
+pub const WALL_END: &str = "end";
+
+/// One wall as the map and the inspector show it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct WallView {
+    /// Stable id, used for every edit.
+    pub id: String,
+    /// Its number in the order added, from 1, for labels.
+    pub number: usize,
+    /// Its kind's save name (`tyreWall`).
+    pub kind: &'static str,
+    /// Its kind's words (`Tyre wall`).
+    pub label: &'static str,
+    /// `left` or `right`.
+    pub side: &'static str,
+    /// Gap from the road edge, metres.
+    pub offset_m: f64,
+    /// Height, metres.
+    pub height_m: f64,
+    /// Its thickness, metres, for drawing.
+    pub thickness_m: f64,
+    /// Length along its road-facing face, metres (0 when it does not fit).
+    pub length_m: f64,
+    /// Its road-facing face along the map, metres; empty when it does not fit.
+    pub points: Vec<[f32; 2]>,
+    /// Why it does not fit the layout, or empty.
+    pub error: String,
+}
+
+/// The save name of `side`.
+pub(super) fn side_name(side: Side) -> &'static str {
+    match side {
+        Side::Left => "left",
+        Side::Right => "right",
+    }
+}
+
+/// A side by its save name.
+pub(super) fn side_named(name: &str) -> Result<Side, String> {
+    [Side::Left, Side::Right]
+        .into_iter()
+        .find(|s| side_name(*s) == name)
+        .ok_or_else(|| format!("unknown side `{name}`"))
+}
+
+/// A wall kind by its save name.
+pub(super) fn kind_named(name: &str) -> Result<WallKind, String> {
+    WallKind::from_name(name).ok_or_else(|| format!("unknown wall kind `{name}`"))
+}
+
+/// A world point as a map position.
+fn map_point(section: &WallSection) -> [f32; 2] {
+    [section.near.x as f32, section.near.z as f32]
+}
+
+/// The distance from `p` to the segment `a`-`b`, metres.
+fn segment_distance(p: [f64; 2], a: [f32; 2], b: [f32; 2]) -> f64 {
+    let (a, b) = (a.map(f64::from), b.map(f64::from));
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let length2 = dx * dx + dy * dy;
+    // The nearest point's place along the segment, held to its ends.
+    let t = if length2 > 0.0 {
+        (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length2).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    (p[0] - a[0] - t * dx).hypot(p[1] - a[1] - t * dy)
+}
+
+impl Session {
+    /// The wall kinds' save names, in chooser order.
+    #[must_use]
+    pub fn wall_kind_names() -> Vec<&'static str> {
+        WallKind::ALL.iter().map(|k| k.name()).collect()
+    }
+
+    /// The wall kinds' words, in chooser order.
+    #[must_use]
+    pub fn wall_kind_labels() -> Vec<&'static str> {
+        WallKind::ALL.iter().map(|k| k.label()).collect()
+    }
+
+    /// Every wall, in the order added, as the map draws it.
+    #[must_use]
+    pub fn walls(&self) -> Vec<WallView> {
+        let layout = self.editor.layout();
+        self.editor
+            .wall_spans()
+            .into_iter()
+            .enumerate()
+            .map(|(i, (wall, span))| {
+                // A wall that fits is traced along its face; one that does not says why.
+                let (points, error) = match span {
+                    Ok(span) => {
+                        let sections = wall_sections(wall, span, layout, &|_| 0.0);
+                        (sections.iter().map(map_point).collect(), String::new())
+                    }
+                    Err(e) => (Vec::new(), e.to_string()),
+                };
+                let length_m = polyline_length(&points);
+                WallView {
+                    id: wall.id.clone(),
+                    number: i + 1,
+                    kind: wall.kind.name(),
+                    label: wall.kind.label(),
+                    side: side_name(wall.side),
+                    offset_m: wall.offset_m,
+                    height_m: wall.height_m,
+                    thickness_m: wall.kind.thickness_m(),
+                    length_m,
+                    points,
+                    error,
+                }
+            })
+            .collect()
+    }
+
+    /// The id of the wall whose face passes within `radius_m` of map position `at`,
+    /// the nearest if several do.
+    #[must_use]
+    pub fn wall_at(&self, at: [f64; 2], radius_m: f64) -> Option<String> {
+        self.walls()
+            .into_iter()
+            .filter_map(|w| {
+                let near = w
+                    .points
+                    .windows(2)
+                    .map(|p| segment_distance(at, p[0], p[1]))
+                    .fold(f64::INFINITY, f64::min);
+                (near <= radius_m).then_some((near, w.id))
+            })
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, id)| id)
+    }
+
+    /// The handle id (`w1/start`) of the wall end within `radius_m` of map position
+    /// `at`, the nearest if several are.
+    #[must_use]
+    pub fn wall_handle_at(&self, at: [f64; 2], radius_m: f64) -> Option<String> {
+        let mut ends = Vec::new();
+        for w in self.walls() {
+            if let (Some(first), Some(last)) = (w.points.first(), w.points.last()) {
+                ends.push((
+                    *first,
+                    format!("{}{WALL_HANDLE_SEPARATOR}{WALL_START}", w.id),
+                ));
+                ends.push((*last, format!("{}{WALL_HANDLE_SEPARATOR}{WALL_END}", w.id)));
+            }
+        }
+        ends.into_iter()
+            .map(|(p, id)| (segment_distance(at, p, p), id))
+            .filter(|(d, _)| *d <= radius_m)
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, id)| id)
+    }
+}
+
+/// The length of the line through `points`, metres.
+fn polyline_length(points: &[[f32; 2]]) -> f64 {
+    points
+        .windows(2)
+        .map(|p| segment_distance(p[0].map(f64::from), p[1], p[1]))
+        .sum()
+}
+
+#[cfg(test)]
+mod tests;

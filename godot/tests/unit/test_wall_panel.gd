@@ -1,0 +1,80 @@
+## Unit tests for ui/wall_panel.gd.
+extends "res://tests/unit_test.gd"
+
+const WallPanel := preload("res://ui/wall_panel.gd")
+const Helpers := preload("res://tests/helpers.gd")
+
+
+## A panel on the stadium, adding on, with one wall added (selected) when `with_wall`.
+func _panel(with_wall := true) -> VBoxContainer:
+	var panel: VBoxContainer = add(WallPanel.new())
+	panel.setup(Helpers.stadium())
+	panel.set_editing(true)
+	panel.add_button.button_pressed = true
+	if with_wall:
+		var centre: PackedVector2Array = panel.session.edge(0)
+		check(panel.tapped(centre[2]), "first tap refused")
+		check(panel.tapped(centre[10]), "wall not added")
+	return panel
+
+
+func test_a_plain_track_shows_no_walls() -> void:
+	var panel := _panel(false)
+	check(panel.state_label.text == WallPanel.NONE_TEXT, "summary")
+	check(panel.wall_list.get_child_count() == 0, "list")
+	check(panel.kind_picker.item_count == TrackSession.wall_kind_names().size(), "kinds")
+	check(panel.chosen_kind() == "concrete", "default kind")
+
+
+func test_adding_takes_two_clicks_and_says_which() -> void:
+	var panel := _panel(false)
+	panel.refresh()
+	check(panel.adding() and panel.add_button.text == WallPanel.FIRST_TEXT, "first prompt")
+	check(panel.tapped(Vector2(1, 1)) and panel.has_first_point, "first click")
+	panel.refresh()
+	check(panel.add_button.text == WallPanel.SECOND_TEXT, "second prompt")
+	# Toggling add off forgets the half-placed wall.
+	panel.add_button.button_pressed = false
+	check(not panel.has_first_point, "first point kept")
+	panel.refresh()
+	check(panel.add_button.text == WallPanel.ADD_TEXT, "idle text")
+
+
+func test_adding_selects_lists_and_ends_adding() -> void:
+	var panel := _panel()
+	check(panel.selected_wall != "" and not panel.adding(), "not selected or still adding")
+	panel.refresh()
+	check(panel.state_label.text == WallPanel.COUNT_TEXT % 1, "summary")
+	var row: Button = panel.wall_list.get_child(0)
+	check(row.button_pressed and row.text.begins_with("1 · Concrete wall"), "row: " + row.text)
+
+
+func test_a_refused_wall_reports_why() -> void:
+	var panel := _panel(false)
+	var errors: Array[String] = []
+	panel.failed.connect(func(m: String) -> void: errors.append(m))
+	panel.kind_picker.select(0)
+	panel.tapped(Vector2(1, 1))
+	check(not panel.tapped(Vector2(1, 1)) and errors.size() == 1, "a zero-length wall was accepted")
+
+
+func test_list_moves_and_removes_edit() -> void:
+	var panel := _panel()
+	var id: String = panel.selected_wall
+	panel.clear_selection()
+	panel.refresh()
+	(panel.wall_list.get_child(0) as Button).pressed.emit()
+	check(panel.selected_wall == id, "list did not select")
+	var before: float = panel.selected_view(panel.session.walls())["length"]
+	check(panel.move_handle(id + "/end", panel.session.edge(0)[20]), "move refused")
+	check(panel.selected_view(panel.session.walls())["length"] > before, "end did not move")
+	check(panel.remove_selected() and panel.session.walls().is_empty(), "remove")
+	check(panel.selected_view([]).is_empty(), "selected view")
+
+
+func test_turning_editing_off_clears_and_rows_name_broken_walls() -> void:
+	var panel := _panel()
+	panel.set_editing(false)
+	check(panel.selected_wall == "" and not panel.adding(), "not cleared")
+	var broken := {"number": 2, "label": "Armco", "error": "too far", "side": "left", "length": 0.0}
+	check(WallPanel.row_text(broken) == WallPanel.BROKEN_ROW_TEXT % [2, "Armco"], "broken row")

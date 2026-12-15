@@ -1,0 +1,166 @@
+//! Editing walls from the map and the inspector (T-022): add a wall between two
+//! clicks, drag either end along the road, and change its kind, side, height or gap.
+//! Each edit is an undo step, with drags merged.
+
+use stb_core::editor::WallEnd;
+use stb_core::pit::Side;
+use stb_core::wall::{DEFAULT_OFFSET_M, MAX_OFFSET_M, MIN_WALL_LENGTH_M};
+
+use super::line::to_plan;
+use super::wall::{WALL_END, WALL_HANDLE_SEPARATOR, WALL_START, kind_named, side_named};
+use super::{Session, describe_error};
+
+/// Why two clicks too close together along the road make no wall.
+const TOO_CLOSE: &str = "click further along the road for the wall's end";
+
+/// Where a click lies against the road: its centreline distance, which side, and the
+/// gap from that side's edge (0 on the road).
+struct RoadSpot {
+    /// Centreline distance, metres.
+    s: f64,
+    /// The side of the road it is on.
+    side: Side,
+    /// Metres beyond that side's edge.
+    gap_m: f64,
+}
+
+impl Session {
+    /// Where map position `at` lies against the road.
+    fn wall_spot(&self, at: [f64; 2]) -> RoadSpot {
+        let layout = self.editor.layout();
+        let (x, y) = to_plan(at);
+        let (s, offset) = layout.position_of(x, y, None);
+        let side = if offset >= 0.0 {
+            Side::Left
+        } else {
+            Side::Right
+        };
+        let gap_m = offset.abs() - layout.track_at(s).half_width;
+        RoadSpot {
+            s,
+            side,
+            gap_m: gap_m.max(0.0),
+        }
+    }
+
+    /// Adds a wall of `kind` from the road beside map position `from` to the road
+    /// beside `to`, on the side of the road `from` is on, as far from the road as
+    /// `from` is (the default gap for a click on the road). On a circuit it takes the
+    /// shorter way round, so the clicks may come in either order. Returns its id.
+    ///
+    /// # Errors
+    /// An unknown kind or a refused edit, as text.
+    pub fn add_wall_between(
+        &mut self,
+        kind: &str,
+        from: [f64; 2],
+        to: [f64; 2],
+    ) -> Result<String, String> {
+        let kind = kind_named(kind)?;
+        let (start, end) = (self.wall_spot(from), self.wall_spot(to));
+        let gap_m = if start.gap_m > 0.0 {
+            start.gap_m.min(MAX_OFFSET_M)
+        } else {
+            DEFAULT_OFFSET_M
+        };
+        // The span runs in the driving direction; flip clicks made against it.
+        let layout = self.editor.layout();
+        let ahead = (end.s - start.s).rem_euclid(layout.length_m);
+        // Two clicks at one place would make a whole lap of wall on a circuit.
+        if ahead.min(layout.length_m - ahead) < MIN_WALL_LENGTH_M {
+            return Err(TOO_CLOSE.to_owned());
+        }
+        let backwards = if layout.closed {
+            ahead > layout.length_m / 2.0
+        } else {
+            end.s < start.s
+        };
+        let span = if backwards {
+            (end.s, start.s)
+        } else {
+            (start.s, end.s)
+        };
+        let now = self.now();
+        self.editor
+            .add_wall((kind, start.side), span, gap_m, now)
+            .map_err(describe_error)
+    }
+
+    /// Drags wall end `handle` (`w1/start` or `w1/end`) to the road beside map position `at`.
+    ///
+    /// # Errors
+    /// A bad handle id or a refused edit, as text.
+    pub fn move_wall_handle(&mut self, handle: &str, at: [f64; 2]) -> Result<(), String> {
+        let (id, end) = handle
+            .split_once(WALL_HANDLE_SEPARATOR)
+            .ok_or_else(|| format!("unknown wall handle `{handle}`"))?;
+        let end = match end {
+            WALL_START => WallEnd::Start,
+            WALL_END => WallEnd::End,
+            _ => return Err(format!("unknown wall handle `{handle}`")),
+        };
+        let s = self.wall_spot(at).s;
+        let now = self.now();
+        self.editor
+            .move_wall_end(id, end, s, now)
+            .map_err(describe_error)
+    }
+
+    /// Changes wall `id` to the kind saved as `kind`.
+    ///
+    /// # Errors
+    /// An unknown kind or a refused edit, as text.
+    pub fn set_wall_kind(&mut self, id: &str, kind: &str) -> Result<(), String> {
+        let kind = kind_named(kind)?;
+        let now = self.now();
+        self.editor
+            .set_wall_kind(id, kind, now)
+            .map_err(describe_error)
+    }
+
+    /// Moves wall `id` to `side` (`left` or `right`) of the road.
+    ///
+    /// # Errors
+    /// An unknown side or a refused edit, as text.
+    pub fn set_wall_side(&mut self, id: &str, side: &str) -> Result<(), String> {
+        let side = side_named(side)?;
+        let now = self.now();
+        self.editor
+            .set_wall_side(id, side, now)
+            .map_err(describe_error)
+    }
+
+    /// Sets wall `id`'s height, metres. One drag is one undo step.
+    ///
+    /// # Errors
+    /// A refused edit, as text.
+    pub fn set_wall_height(&mut self, id: &str, height_m: f64) -> Result<(), String> {
+        let now = self.now();
+        self.editor
+            .set_wall_height(id, height_m, now)
+            .map_err(describe_error)
+    }
+
+    /// Sets wall `id`'s gap from the road edge, metres. One drag is one undo step.
+    ///
+    /// # Errors
+    /// A refused edit, as text.
+    pub fn set_wall_offset(&mut self, id: &str, offset_m: f64) -> Result<(), String> {
+        let now = self.now();
+        self.editor
+            .set_wall_offset(id, offset_m, now)
+            .map_err(describe_error)
+    }
+
+    /// Removes wall `id`.
+    ///
+    /// # Errors
+    /// An unknown id, as text.
+    pub fn remove_wall(&mut self, id: &str) -> Result<(), String> {
+        let now = self.now();
+        self.editor.remove_wall(id, now).map_err(describe_error)
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests;

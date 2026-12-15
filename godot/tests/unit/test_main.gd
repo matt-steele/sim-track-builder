@@ -13,7 +13,7 @@ func _main() -> Control:
 
 func test_ready_connects_panels_and_view() -> void:
 	var main := _main()
-	check(main.panels().size() == 16, "panels")
+	check(main.panels().size() == 18, "panels")
 	for panel in main.panels():
 		check(panel.session == main.session, "panel without the session")
 	check(main.view.session == main.session, "view without the session")
@@ -321,6 +321,35 @@ func test_land_terrain_card_drives_the_map_and_inspector() -> void:
 	key.keycode = KEY_DELETE
 	check(main.handle_shortcut(key), "delete not handled")
 	check(main.session.land_points().is_empty(), "point not removed")
+
+
+func test_walls_card_drives_the_map_and_inspector() -> void:
+	# Editing passes on; two taps add a wall and show the inspector; a handle drag
+	# moves an end; an element pick clears it; Delete removes the wall.
+	var main := _main()
+	main.wall_panel.set_editing(true)
+	main.wall_panel.add_button.button_pressed = true
+	main.refresh()
+	check(main.view.wall_editing and main.view.wall_adding, "editing not passed on")
+	var centre: PackedVector2Array = main.session.edge(0)
+	main.view.wall_tapped.emit(centre[2])
+	check(main.view.wall_has_first, "first click not passed on")
+	main.view.wall_tapped.emit(centre[12])
+	var id: String = main.wall_panel.selected_wall
+	check(id != "" and main.wall_card.visible, "wall not added or inspector hidden")
+	check(main.view.wall_selected == id, "selection not passed on")
+	var before: float = main.session.walls()[0]["length"]
+	main.view.wall_handle_moved.emit(id + "/end", centre[20])
+	check(main.session.walls()[0]["length"] > before, "end not moved")
+	main.pick(0)
+	check(main.wall_panel.selected_wall == "", "element pick kept the wall")
+	main.terrain_panel.selected_point = "x"
+	main.view.wall_picked.emit(id)
+	check(main.wall_panel.selected_wall == id and main.terrain_panel.selected_point == "", "wall not picked")
+	var key := InputEventKey.new()
+	key.keycode = KEY_DELETE
+	check(main.handle_shortcut(key), "delete not handled")
+	check(main.session.walls().is_empty(), "wall not removed")
 
 
 func test_background_photo_card_drives_the_map() -> void:
