@@ -18,6 +18,7 @@ func _start(fits: int) -> Dictionary:
 	return {
 		"left": LEFT, "right": RIGHT, "forward": EAST, "grid_slots": fits, "pit_boxes": fits,
 		"full_slots": 12, "full_grid_m": 171.4, "chosen": true, "slots": slots,
+		"boxes": [{"at": Vector2(20, 18), "forward": EAST}],
 	}
 
 
@@ -95,3 +96,11 @@ func test_pixels_converts_through_the_camera() -> void:
 	var camera := MapCamera.new()
 	var out := StartPainter._pixels(PackedVector2Array([LEFT]), camera)
 	check(out.size() == 1 and out[0].is_equal_approx(camera.to_view(LEFT)), "pixels")
+
+
+func test_box_outline_is_a_closed_car_sized_bay_along_the_road() -> void:
+	var outline := StartPainter.box_outline(Vector2(20, 18), EAST)
+	check(outline.size() == 5 and outline[0] == outline[4], "closed")
+	check_near(outline[0].distance_to(outline[1]), StartPainter.PIT_BOX_WIDTH_M, "width across")
+	check_near(outline[1].distance_to(outline[2]), StartPainter.PIT_BOX_LENGTH_M, "length along")
+	check_near((outline[0] + outline[2]).x / 2.0, 20.0, "centred")

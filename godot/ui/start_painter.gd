@@ -1,7 +1,8 @@
 ## Geometry and drawing for the start/finish on the map (T-073): the black-and-white
 ## checkered start line, each grid slot's markings drawn like a real grid box (a white
 ## front bar across the slot with legs running back, and yellow position lines carrying
-## the bar on to either side), and the badge that counts the grid spots. The geometry functions
+## the bar on to either side), the pit boxes beside the road as outlined bays (T-023),
+## and the badge that counts the grid spots. The geometry functions
 ## work in map metres and return new arrays, so they can be tested without drawing;
 ## the draw functions convert through the camera and draw on the canvas they are given.
 extends RefCounted
@@ -14,6 +15,7 @@ const SLOT_YELLOW := Color(1.0, 0.82, 0.1)
 const BADGE_BACK := Color(0.08, 0.09, 0.1, 0.85)
 const BADGE_TEXT := Color(1, 1, 1)
 const BADGE_WARN := Color(1.0, 0.75, 0.3)
+const PIT_BOX := Color(0.45, 0.8, 1.0)
 ## Side of one checker square, metres, and the rows of squares across the road.
 const CHECKER_M := 1.0
 const CHECKER_ROWS := 2
@@ -26,6 +28,9 @@ const PLAIN_LINE_PX := 3.0
 const SLOT_WIDTH_M := 2.0
 const SLOT_LEG_M := 3.0
 const POSITION_LINE_M := 1.5
+## A pit box bay: its width across and its length along the road, metres (about a car's).
+const PIT_BOX_WIDTH_M := 3.0
+const PIT_BOX_LENGTH_M := 6.0
 ## Width of the slot markings, pixels, never thinner than the minimum.
 const SLOT_LINE_M := 0.2
 const MIN_SLOT_LINE_PX := 1.0
@@ -91,6 +96,16 @@ static func slot_mark(at: Vector2, forward: Vector2, lateral: float, half_road: 
 	}
 
 
+## The outline of a pit box bay centred on `at`, facing unit `forward`, in map metres:
+## a closed rectangle (five points, the first repeated last) PIT_BOX_WIDTH_M across and
+## PIT_BOX_LENGTH_M along the direction of travel.
+static func box_outline(at: Vector2, forward: Vector2) -> PackedVector2Array:
+	var along := forward.normalized() * (PIT_BOX_LENGTH_M / 2.0)
+	var across := Vector2(along.y, -along.x).normalized() * (PIT_BOX_WIDTH_M / 2.0)
+	var corners := [at + along + across, at + along - across, at - along - across, at - along + across]
+	return PackedVector2Array(corners + [corners[0]])
+
+
 ## How far `at` is left of the middle of the line from `left` to `right` (negative when
 ## right of it), metres, with `forward` the direction of travel.
 static func lateral_of(at: Vector2, left: Vector2, right: Vector2, forward: Vector2) -> float:
@@ -106,14 +121,16 @@ static func count_text(start: Dictionary) -> String:
 	return text
 
 
-## Draws the start/finish described by `start` (TrackSession.start_view()): the slots,
-## the checkered line, then the count badge.
+## Draws the start/finish described by `start` (TrackSession.start_view()): the pit
+## boxes beside the road, the slots, the checkered line, then the count badge.
 static func draw_start(canvas: CanvasItem, camera: RefCounted, start: Dictionary, antialias: bool) -> void:
 	var left: Vector2 = start["left"]
 	var right: Vector2 = start["right"]
 	var forward: Vector2 = start["forward"]
 	var line_px := maxf(MIN_SLOT_LINE_PX, SLOT_LINE_M * camera.scale)
 	var half_road := left.distance_to(right) / 2.0
+	for bay: Dictionary in start.get("boxes", []):
+		canvas.draw_polyline(_pixels(box_outline(bay["at"], bay["forward"]), camera), PIT_BOX, line_px, antialias)
 	for slot: Dictionary in start["slots"]:
 		var lateral := lateral_of(slot["at"], left, right, forward)
 		_draw_slot(canvas, camera, slot_mark(slot["at"], slot["forward"], lateral, half_road), line_px, antialias)

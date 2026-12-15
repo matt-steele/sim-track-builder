@@ -22,3 +22,9 @@ Done when: the Grid and pits card sets the grid's slot count, columns, row spaci
 
 - **Two setting groups, `grid` and `pits`**, read with `grid_settings(group)` and set with `set_grid_setting(name, value)`, the same shape as the pit lane's `pit_settings` / `set_pit_setting`, so the card reuses the shared field rows. They live in `start_api.rs` beside the start view they change.
 - **The start view now carries the pit boxes beside the road** (`boxes`, each `{at, forward}`), so the map can draw them; it is empty when a pit lane holds the boxes. `grid_pits_on_lane()` lets the card say why the box settings do nothing then.
+
+## Grid 3/3: the Grid and pits card and the map (2026-12-15)
+
+- **A Grid and pits card in the left column, after Racing line**, built from the extension's two setting groups with the shared field rows (sliders with typed values, choices as drop-downs). It has no edit mode: every change shows at once on the map. When a pit lane holds the boxes, a note says the box settings apply only without one. Alternative: put the settings in the inspector when the start line is clicked; the grid is a whole-track setting, like the other left-column cards.
+- **The map draws the pit boxes beside the road** as light-blue car-sized bays (3 m by 6 m) at each `AC_PIT_n`, under the grid slots. They were not drawn before; with a pit lane, the lane's own drawing shows its boxes.
+- **No new visual golden**: the existing editor shots do not show the start line, and all of them still pass. A screenshot of the card and map is in the project files (`grid/grid-and-pits-card.png`).
