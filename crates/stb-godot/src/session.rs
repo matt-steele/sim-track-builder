@@ -11,6 +11,7 @@ mod elevation;
 mod elevation_drag;
 mod elevation_section;
 mod files;
+mod grid;
 mod kerb;
 mod land;
 mod line;
@@ -39,6 +40,7 @@ pub use elevation::{EDGE_BOTH, EDGE_LEFT_NAME, EDGE_RIGHT_NAME, ElevationView, R
 pub use elevation_drag::PART_SLIDE;
 pub use elevation_section::{ElementSpan, SectionSample};
 pub use files::{ExportJob, ExportReport};
+pub use grid::{GRID_GROUP, PITS_GROUP};
 pub use kerb::{KerbView, NEW_KERB_HALF_M, OUTLINE_STEP_M, side_name};
 pub use land::{LandPointView, NEW_POINT_HEIGHT_M};
 pub use line::HandleView;

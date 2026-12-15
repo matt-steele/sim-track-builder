@@ -6,7 +6,7 @@ use stb_core::layout::{Layout, Pose};
 
 use super::{Session, describe_error};
 
-/// One grid slot as the map draws it.
+/// One grid slot or pit box as the map draws it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SlotView {
     /// Map position of the slot's front centre (where the car's nose stops), metres.
@@ -34,6 +34,8 @@ pub struct StartView {
     pub chosen: bool,
     /// Each grid slot, pole first.
     pub slots: Vec<SlotView>,
+    /// Each pit box beside the road, first box first; empty when a pit lane holds them.
+    pub boxes: Vec<SlotView>,
 }
 
 /// The pose and half width at lap distance `s`, between the nearest samples.
@@ -122,17 +124,14 @@ impl Session {
         let marks = self.editor().start_marks()?;
         let layout = self.editor().layout();
         let (pose, half) = pose_at(layout, marks.line_s);
-        let slots = marks
-            .slots
-            .iter()
-            .map(|&(s, lateral)| {
-                let (slot_pose, _) = pose_at(layout, s);
-                SlotView {
-                    at: beside(slot_pose, lateral),
-                    forward: forward(slot_pose),
-                }
-            })
-            .collect();
+        // Slots and boxes are both a lap distance and a sideways offset.
+        let place = |&(s, lateral): &(f64, f64)| {
+            let (slot_pose, _) = pose_at(layout, s);
+            SlotView {
+                at: beside(slot_pose, lateral),
+                forward: forward(slot_pose),
+            }
+        };
         Some(StartView {
             line: [beside(pose, half), beside(pose, -half)],
             forward: forward(pose),
@@ -141,7 +140,8 @@ impl Session {
             full_slots: self.editor().document().wanted_markers().grid_slots,
             full_grid_m: marks.full_grid_m,
             chosen: marks.chosen,
-            slots,
+            slots: marks.slots.iter().map(place).collect(),
+            boxes: marks.boxes.iter().map(place).collect(),
         })
     }
 }

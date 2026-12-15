@@ -13,6 +13,7 @@ fn a_closed_circuit_shows_the_automatic_start() {
     assert!(!view.chosen);
     assert_eq!(view.grid_slots, view.full_slots);
     assert_eq!(view.slots.len(), view.grid_slots);
+    assert_eq!(view.boxes.len(), view.pit_boxes);
     // The line spans the road: its ends are a road width apart.
     let [a, b] = view.line;
     let width = (a[0] - b[0]).hypot(a[1] - b[1]);
@@ -61,6 +62,9 @@ fn a_pit_lane_counts_its_own_boxes() {
     s.add_pit_lane(0).unwrap();
     s.set_pit_setting("/boxes/count", json!(3.0)).unwrap();
     assert_eq!(s.start_view().unwrap().pit_boxes, 3);
+    // The lane's boxes are drawn on the lane, not beside the straight.
+    assert!(s.start_view().unwrap().boxes.is_empty());
+    assert!(s.grid_pits_on_lane());
     // A lane that does not build leaves the boxes beside the straight.
     assert_eq!(s.pit_box_count(), Some(3));
     s.remove_pit_lane().unwrap();
