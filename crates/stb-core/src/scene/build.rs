@@ -13,6 +13,7 @@ use super::material::{
 };
 use super::spawn::{SPAWN_CLEARANCE_M, ground_probe, stand_spawns};
 use super::validate::validate;
+use super::wall::{WallBuild, add_walls};
 use crate::ground::GroundMesh;
 use crate::kerb::KerbBands;
 use crate::kn5::{Kn5, Mesh, Node};
@@ -79,6 +80,8 @@ pub struct SceneSpec {
     /// The land round the track (ground model, L 2/4). When present it replaces the
     /// fixed grass bands; the oval command, which has no land, keeps the bands.
     pub land: Option<GroundMesh>,
+    /// Walls, barriers and fences (T-022), stood on the ground once it is built.
+    pub walls: Vec<WallBuild>,
     /// The kerbs (T-020), measured along the exported lap; empty for none. They are cut
     /// out of the road's edges and built as their own meshes.
     pub kerbs: KerbBands,
@@ -98,6 +101,7 @@ impl SceneSpec {
             pit: None,
             ground: None,
             land: None,
+            walls: Vec::new(),
             kerbs: KerbBands::default(),
         }
     }
@@ -287,7 +291,7 @@ fn ground_nodes(line: &Centreline, spec: &SceneSpec) -> Result<Vec<Node>, SceneE
 }
 
 /// Builds the `.kn5` for a track: road, grass and pit lane meshes named for AC's
-/// surface lookup, and the grid, pit, hotlap and timing dummies.
+/// surface lookup, the grid, pit, hotlap and timing dummies, then the walls.
 ///
 /// # Errors
 /// [`SceneError`] for a bad spec or a mesh that cannot be built.
@@ -310,18 +314,18 @@ pub fn build_scene(
         None => place_markers(line, spec.road_markers(), MARKER_MATERIAL_INDEX),
     };
     // Spawns stand a set height above the ground just built, not on the centreline's idea of it.
-    stand_spawns(
-        &mut markers,
-        &ground_probe(&root.children),
-        SPAWN_CLEARANCE_M,
-    );
+    let ground = ground_probe(&root.children);
+    stand_spawns(&mut markers, &ground, SPAWN_CLEARANCE_M);
     root.children.extend(markers);
-    Ok(Kn5 {
+    let mut kn5 = Kn5 {
         textures,
         materials,
         root,
         ..Kn5::default()
-    })
+    };
+    // Walls stand on that same ground, with their materials after the scene's own.
+    add_walls(&mut kn5, &spec.walls, &ground, MESH_VERTEX_LIMIT);
+    Ok(kn5)
 }
 
 #[cfg(test)]

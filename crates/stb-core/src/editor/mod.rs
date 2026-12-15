@@ -47,6 +47,7 @@ mod state;
 mod terrain;
 mod terrain_state;
 mod wall;
+mod wall_export;
 mod wall_state;
 
 pub use anchor::{ANCHOR_POINTS_PER_ELEMENT, Anchor};

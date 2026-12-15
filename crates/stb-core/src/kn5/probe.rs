@@ -17,6 +17,8 @@ use crate::math::Vec3;
 
 /// Surface key of drivable road meshes.
 const ROAD_KEY: &str = "ROAD";
+/// AC treats any physical mesh with this anywhere in its name as a wall, not ground.
+const WALL_KEY: &str = "WALL";
 /// Side of a grid cell on the ground, metres. About a road's width, so each probe tests few triangles.
 pub const CELL_M: f64 = 10.0;
 /// Heights closer than this at one point are the same surface layer, metres.
@@ -42,14 +44,17 @@ pub fn is_road_mesh(name: &str) -> bool {
     rest.len() < name.len() && rest.starts_with(ROAD_KEY)
 }
 
-/// Whether `name` is any collision mesh: a physics number above 0, then a surface key
-/// that starts with a letter (`1ROAD`, `01GRASS3`). A visual mesh has no number or 0.
+/// Whether `name` is a ground collision mesh: a physics number above 0, then a surface key
+/// that starts with a letter (`1ROAD`, `01GRASS3`). A visual mesh has no number or 0,
+/// and a wall (`WALL` anywhere in the name, as AC reads it) is not ground.
 #[must_use]
 pub fn is_ground_mesh(name: &str) -> bool {
     // The leading digits are the physics id; all zeros means visual only.
     let rest = name.trim_start_matches(|c: char| c.is_ascii_digit());
     let id = &name[..name.len() - rest.len()];
-    id.bytes().any(|b| b != b'0') && rest.starts_with(|c: char| c.is_ascii_alphabetic())
+    id.bytes().any(|b| b != b'0')
+        && rest.starts_with(|c: char| c.is_ascii_alphabetic())
+        && !rest.contains(WALL_KEY)
 }
 
 /// `a` then `b`, for row-major matrices with row vectors (as `.kn5` stores them).
