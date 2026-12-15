@@ -196,6 +196,15 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Picked "walls in the 3D preview" as the next slice**: the tracker is in private files this thread could not read, so I took a named "still to do" from the log that needs no AC test. Reverse: none needed; pick another item next.
 - Other choices (ground, materials, golden) are in [`decisions/walls.md`](decisions/walls.md).
 
+
+## 2026-12-15: tool and panel access (design only)
+
+- **Matt picked "C+"** (floating, canvas-first, with a menu bar) from four clickable directions. Spec: [`designs/panel-access.md`](designs/panel-access.md); mockup source in project files `mockups/panel-access/`.
+- **Export moves out of the tools into File**, with "Export to" listing export modules so more simulators can join later. Why: Matt's call; export is a file action, not an editing tool.
+- **Units preference is display-only**; `.stbtrack` files and exports keep metres. Why: files stay portable between users and the web app. Reverse: none needed until a slice builds it.
+- **One active tool at a time** replaces the per-card "Edit on map" switches, so handles on the map always belong to the open tool. Reverse: let tools stack again in the dock state.
+- **Tool shortcut keys avoid Q, E, F and R**, which the map already uses. The exact letters are a proposal for the building slice to confirm.
+
 ## 2026-12-15: start/finish slides along a whole run of straights
 
 - **Choice**: the start/finish straight is the whole run of consecutive straight elements around the chosen one (`Document::start_run`). The start line slides along all of it, and export fits the grid and pit boxes to the combined length. `startLineM` is now measured from the run's start (identical to before when the chosen straight has no straight neighbours; a save that pinned an element inside a longer run reads from the run's start instead).
