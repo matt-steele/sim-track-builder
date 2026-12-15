@@ -1,0 +1,177 @@
+use super::*;
+use crate::pit::{BlendPoint, PitElement, Side};
+
+/// The main track's element ids used by these tests.
+fn ids() -> Vec<String> {
+    vec!["e1".to_owned(), "e2".to_owned()]
+}
+
+/// A valid pit lane beside `e1`.
+fn lane() -> PitLaneSpec {
+    PitLaneSpec::beside("e1", 300.0, Side::Right)
+}
+
+/// The `what` of an out-of-range error, or a panic for anything else.
+fn what(result: Result<(), PitError>) -> &'static str {
+    match result {
+        Err(PitError::OutOfRange { what, .. }) => what,
+        other => panic!("expected an out-of-range error, got {other:?}"),
+    }
+}
+
+/// A blend point with this id and place.
+fn point(id: &str, along: f64, offset_m: f64) -> BlendPoint {
+    BlendPoint {
+        id: id.to_owned(),
+        along,
+        offset_m,
+    }
+}
+
+#[test]
+fn a_valid_lane_passes() {
+    assert_eq!(lane().check(&ids()), Ok(()));
+}
+
+#[test]
+fn the_body_needs_an_element_and_not_too_many() {
+    let mut spec = lane();
+    spec.elements.clear();
+    assert_eq!(spec.check(&ids()), Err(PitError::NoBody));
+    let one = lane().elements[0].clone();
+    spec.elements = (0..=MAX_PIT_ELEMENTS)
+        .map(|i| PitElement {
+            id: format!("p{i}"),
+            ..one.clone()
+        })
+        .collect();
+    assert_eq!(spec.check(&ids()), Err(PitError::TooManyElements));
+}
+
+#[test]
+fn body_ids_must_be_unique() {
+    let mut spec = lane();
+    spec.elements.push(spec.elements[0].clone());
+    assert_eq!(
+        spec.check(&ids()),
+        Err(PitError::DuplicateId("p1".to_owned()))
+    );
+}
+
+#[test]
+fn body_width_must_be_a_track_width() {
+    let mut spec = lane();
+    if let crate::layout::ElementSpec::Straight(s) = &mut spec.elements[0].spec {
+        s.width_m = 1.0;
+    }
+    assert_eq!(what(spec.check(&ids())), "the pit lane width");
+}
+
+#[test]
+fn every_track_point_must_name_a_main_element() {
+    let mut spec = lane();
+    spec.anchor.at.element = "e9".to_owned();
+    assert_eq!(
+        spec.check(&ids()),
+        Err(PitError::UnknownElement("e9".to_owned()))
+    );
+    let mut spec = lane();
+    spec.exit.at.element = "e7".to_owned();
+    assert_eq!(
+        spec.check(&ids()),
+        Err(PitError::UnknownElement("e7".to_owned()))
+    );
+}
+
+#[test]
+fn fractions_gap_and_heading_must_be_in_range() {
+    let mut spec = lane();
+    spec.entry.at.fraction = 1.5;
+    assert_eq!(what(spec.check(&ids())), "the place along the element");
+    let mut spec = lane();
+    spec.anchor.gap_m = -1.0;
+    assert_eq!(what(spec.check(&ids())), "the gap to the track");
+    let mut spec = lane();
+    spec.anchor.heading_deg = f64::NAN;
+    assert_eq!(what(spec.check(&ids())), "the body's turn");
+}
+
+#[test]
+fn merge_taper_and_blend_points_must_be_valid() {
+    let mut spec = lane();
+    spec.exit.taper_m = 900.0;
+    assert_eq!(what(spec.check(&ids())), "the merge taper");
+    let mut spec = lane();
+    spec.entry.points = vec![point("n1", 0.5, 0.0), point("n1", 0.6, 0.0)];
+    assert_eq!(
+        spec.check(&ids()),
+        Err(PitError::DuplicateId("n1".to_owned()))
+    );
+    let mut spec = lane();
+    spec.entry.points = vec![point("n1", 1.0, 0.0)];
+    assert_eq!(what(spec.check(&ids())), "a blend point's place");
+    let mut spec = lane();
+    spec.exit.points = vec![point("n1", 0.5, f64::INFINITY)];
+    assert_eq!(what(spec.check(&ids())), "a blend point's offset");
+}
+
+#[test]
+fn the_same_point_id_may_appear_in_both_blends() {
+    let mut spec = lane();
+    spec.entry.points = vec![point("n1", 0.5, 1.0)];
+    spec.exit.points = vec![point("n1", 0.5, -1.0)];
+    assert_eq!(spec.check(&ids()), Ok(()));
+}
+
+#[test]
+fn boxes_must_be_in_range() {
+    let mut spec = lane();
+    spec.boxes.count = 0;
+    assert_eq!(what(spec.check(&ids())), "the number of pit boxes");
+    spec.boxes.count = MAX_SLOTS + 1;
+    assert_eq!(what(spec.check(&ids())), "the number of pit boxes");
+    let mut spec = lane();
+    spec.boxes.first_m = -5.0;
+    assert_eq!(what(spec.check(&ids())), "the first box's place");
+    let mut spec = lane();
+    spec.boxes.spacing_m = 1.0;
+    assert_eq!(what(spec.check(&ids())), "the box spacing");
+}
+
+#[test]
+fn limiter_must_be_in_range() {
+    let mut spec = lane();
+    spec.limiter.speed_kmh = 0.0;
+    assert_eq!(what(spec.check(&ids())), "the pit speed limit");
+    let mut spec = lane();
+    spec.limiter.start_m = -2000.0;
+    assert_eq!(what(spec.check(&ids())), "the limiter start");
+    let mut spec = lane();
+    spec.limiter.end_m = 2000.0;
+    assert_eq!(what(spec.check(&ids())), "the limiter end");
+}
+
+#[test]
+fn errors_read_as_one_line_each() {
+    let cases = [
+        (PitError::NoBody, "at least one element"),
+        (PitError::TooManyElements, "at most 50"),
+        (PitError::DuplicateId("p1".to_owned()), "p1 is used twice"),
+        (
+            PitError::UnknownElement("e9".to_owned()),
+            "missing element e9",
+        ),
+        (
+            PitError::OutOfRange {
+                what: "the box spacing",
+                value: 1.0,
+                min: 4.0,
+                max: 50.0,
+            },
+            "the box spacing must be 4 to 50, not 1",
+        ),
+    ];
+    for (error, text) in cases {
+        assert!(error.to_string().contains(text), "{error}");
+    }
+}
