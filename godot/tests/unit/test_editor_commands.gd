@@ -14,7 +14,7 @@ func test_build_lists_the_menus_in_order() -> void:
 	var main := _main()
 	var menus: PackedStringArray = main.commands.menus()
 	check(menus[0] == EditorCommands.FILE and menus[1] == EditorCommands.EDIT and menus[menus.size() - 1] == EditorCommands.HELP, "menus %s" % menus)
-	for id in ["new", "open", "save", "save_as", "export", "export_to", "preferences", "quit", "undo", "redo", "delete", "fit", "about"]:
+	for id in ["new", "open", "save", "save_as", "export", "export_to", "preferences", "quit", "undo", "redo", "delete", "fit", "about", "getting_started"]:
 		check(main.commands.find(id) != null, "missing " + id)
 	check(main.commands.find("export").label == "Export to Assetto Corsa", main.commands.find("export").label)
 

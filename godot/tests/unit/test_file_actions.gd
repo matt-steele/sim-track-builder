@@ -97,7 +97,7 @@ func test_prefs_remember_folders_recent_files_and_the_current_file() -> void:
 	check(actions.open_file(track), "open failed")
 	check(prefs.get_text(FileActions.Preferences.KEY_OPEN_FOLDER) == folder, "open folder not remembered")
 	check(actions.recent_files() == PackedStringArray([track]), "recent %s" % actions.recent_files())
-	actions._start_in_remembered(actions.open_dialog, FileActions.Preferences.KEY_OPEN_FOLDER)
+	actions._start_in(actions.open_dialog, FileActions.Preferences.KEY_OPEN_FOLDER)
 	check(actions.open_dialog.current_dir.trim_suffix("/") == folder.trim_suffix("/"), "dialog folder")
 	var again := _actions([], prefs)
 	check(again.current_path == track, "current file not restored")
@@ -113,3 +113,24 @@ func test_a_save_says_so_and_a_failed_save_does_not() -> void:
 	check(actions.save_file(path) and saved == [path], "saved signal: %s" % [saved])
 	check(not actions.save_file(dir.path_join("no/such/folder/x.stbtrack")) and saved.size() == 1, "failed save announced")
 	Helpers.remove_folder(dir)
+
+
+func test_dialogs_start_in_the_track_folder_then_the_last_folder_then_documents() -> void:
+	var folder := Helpers.temp_folder("actions-start")
+	var other := Helpers.temp_folder("actions-start-other")
+	var key: String = FileActions.Preferences.KEY_OPEN_FOLDER
+	var prefs: RefCounted = FileActions.Preferences.new(folder.path_join("p.cfg"))
+	var actions := _actions([], prefs)
+	# Nothing known: the Documents folder.
+	check(actions.start_folder(key) == OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS), "documents")
+	# A remembered folder beats Documents; one that is gone is skipped.
+	prefs.set_text(key, other)
+	check(actions.start_folder(key) == other, "remembered folder")
+	prefs.set_text(key, other.path_join("gone"))
+	check(actions.start_folder(key) == OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS), "missing folder")
+	# The track's own folder beats both.
+	actions.current_path = folder.path_join("t.stbtrack")
+	prefs.set_text(key, other)
+	check(actions.start_folder(key) == folder, "track folder")
+	Helpers.remove_folder(folder)
+	Helpers.remove_folder(other)

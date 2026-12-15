@@ -357,3 +357,18 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Shared composite action `.github/actions/visual-setup`** for the build/download steps used by the check and the refresh. Why: the two can never render with different tooling. Reverse: inline the steps again.
 - **The refresh pushes goldens even if the diff is large; review them in the PR diff.** Why: CI is the source of truth; a human or the reviewer decides whether the change is intended.
 - **Known: a refresh rewrites every golden CI renders, so near-identical pictures show as changed binaries.** The dry run (PR 176, since closed) changed 9 files though only one was deliberately wrong; all still pass within tolerance. Why accepted: CI is the source of truth and the pictures are within tolerance. Follow-up if the noise bothers review: commit only goldens whose actual differs beyond tolerance.
+
+## 2026-12-15: slice J, small editor polish
+
+Checked each report item against the current code first. None of the ten items was fully fixed already (U-20 had only a note). The Editor Preferences page now holds the preferred views (U-35), so only the empty Export and Appearance pages went; the report's candidate pages (export folder, snap sizes, UI scale) were not added.
+
+- **Kerb labels say "Element N", not "T2 apex".** Why: corners have no names in the model, only element numbers; the same label text (`KerbPanel.row_text`) feeds the list and the Ctrl+K palette. Reverse: add corner names to the layout and use them there.
+- **Default kerbs skip corners turning under 15 degrees** (`MIN_CORNER_DEG`), taken from a new `CornerFeature::turn_deg`. Why: the report's 5 degree artefact corner and chicane slivers. Not done: "Place default kerbs on the selected corners only" (needs a multi-select of corners that does not exist yet); left for a later slice.
+- **The automatic start line is draggable without a tick.** The first drag chooses the straight under the pointer and moves the line in one undo step; a drag that ends on a corner is refused with the usual message. Why: the tool already made a real choice, so Matt can move it. Not done: showing the tick on "Start/finish here" before a drag.
+- **Wall gap: the default is now always 3 m, Shift keeps the clicked distance.** `add_wall_between` takes `free_gap`. Not done: showing the gap live while placing.
+- **Racing line legend is three coloured dots in the card.** Not done: the racing line colour in the Elevation view.
+- **Grid card tabs (Grid, Pit boxes), no Presets row.** Why: the preset values (formation, standing start, rolling) need a design from Matt. With a pit lane the Pit boxes tab hides its settings and links to the Pit lane card (`pit_lane_requested`).
+- **File dialogs start in the track's folder, then the last folder, then Documents; the dialogs stay Godot's own.** Why: the global dialog look, backdrop and remembered position (slice K) are built around them; an OS-native dialog would skip all of it. Reverse: set `use_native_dialog` in `FileActions._setup_dialog`.
+- **Preferences drops the Export and Appearance placeholder pages.** The page list is `PAGES`; add a page when it has settings. The sidebar duplicate tooltip from the report was not reproducible by reading the code and is left alone.
+- **Help gets "Getting started": the report's ten-step build order as a dialog** (`HelpDialogs.START_STEPS`). Not done: linking each tool card's hint to it.
+
