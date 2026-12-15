@@ -99,7 +99,7 @@ From the assettocorsamods.net "Build your first track" guide (read 2026-12-15). 
 - **The main kn5 shares the folder's name, in lowercase**; `models.ini` relaxes this. [already checked through models.ini]
 - **Physics IDs above 0 only**; one surface key per mesh name; `WALL` anywhere makes a wall. [ID 0 is visual; warns on two keys]
 - **Built-in surfaces:** ROAD, GRASS, KERB, SAND, plus WALL and PIT. [all six are known built-ins]
-- **Spawn dummies** (AC_START, AC_PIT, AC_HOTLAP_START) sit 1 to 2 m above the road, pivot Y up and Z forward; too low can cause problems. Mugello's sit about 0.35 m up and our oval's at 0 m, and both drive. [not checked; tracker row to investigate]
+- **Spawn dummies** (AC_START, AC_PIT, AC_HOTLAP_START) sit 1 to 2 m above the road, pivot Y up and Z forward; too low can cause problems. Mugello's stand 0.56 to 0.71 m above its collision ground (grid 0.63, pits 0.71, hotlap 0.56); our first exports stood at 0 m and drove. [exports stand every spawn 0.6 m above the ground under it; `spawn-height` errors on a buried spawn or one over no ground, warns above 2 m (T-070)]
 - **No leading zeros:** `AC_PIT_01` is not read. [warns, and padded names no longer count]
 - **Timing gates:** `AC_TIME_0` plus at most two intermediates. [warns past gate 2]
 - **Point-to-point tracks** use `AC_AB_START_L/R` and `AC_AB_FINISH_L/R` instead of a lap gate, with no grid. [not supported: the validator still requires AC_START_0 and AC_TIME_0; tracker row]
