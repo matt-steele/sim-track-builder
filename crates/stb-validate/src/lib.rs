@@ -26,6 +26,7 @@ pub mod ini;
 pub mod output;
 pub mod png;
 pub mod report;
+pub mod road_surface;
 pub mod track;
 mod validator;
 

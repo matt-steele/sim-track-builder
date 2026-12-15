@@ -19,6 +19,7 @@ fn road(n: usize) -> Vec<RoadSample> {
         .map(|i| RoadSample {
             position: Vec3::new(i as f64 * 5.0, 0.0, 0.0),
             half_width_m: 5.0,
+            cross_slope: 0.0,
         })
         .collect()
 }

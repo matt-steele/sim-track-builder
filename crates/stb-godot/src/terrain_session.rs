@@ -274,6 +274,7 @@ fn road_samples(left: &[[f32; 2]], right: &[[f32; 2]]) -> Result<Vec<RoadSample>
             RoadSample {
                 position: Vec3::new(f64::midpoint(l[0], r[0]), 0.0, f64::midpoint(l[1], r[1])),
                 half_width_m: (l[0] - r[0]).hypot(l[1] - r[1]) / 2.0,
+                cross_slope: 0.0,
             }
         })
         .collect())

@@ -139,7 +139,8 @@ fn sample_points(line: &Centreline, params: &AiParams) -> Vec<AiPoint> {
     // Radius from the heading change over one step, and the speed the grip allows there.
     let radii: Vec<f64> = (0..count)
         .map(|i| {
-            let (a, b) = (frames[i].forward, frames[(i + 1) % count].forward);
+            // Turns are measured on the map, so crests and dips don't slow the AI like corners.
+            let (a, b) = (frames[i].heading(), frames[(i + 1) % count].heading());
             let turn = a.dot(b).clamp(-1.0, 1.0).acos();
             if turn < STRAIGHT_TURN_RAD {
                 STRAIGHT_RADIUS_M

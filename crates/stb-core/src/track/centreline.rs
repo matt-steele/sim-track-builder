@@ -69,11 +69,29 @@ impl Frame {
         self.position + self.across() * lateral
     }
 
+    /// The point `lateral` metres from the centre on the ground: on the road's
+    /// banked surface between its edges, and level with the nearer edge beyond them,
+    /// so grass beside a banked road does not keep climbing.
+    #[must_use]
+    pub fn ground_point(&self, lateral: f64) -> Vec3 {
+        // The banking stops at the road's edges.
+        let on_road = lateral.clamp(-self.half_width_right, self.half_width_left);
+        self.position + self.side * lateral + UP * (self.cross_slope * on_road)
+    }
+
     /// The road's slope across: `side` plus the banking's rise per metre (not unit length,
     /// so `across() * lateral` keeps the plan offset `lateral`).
     #[must_use]
     pub fn across(&self) -> Vec3 {
         self.side + UP * self.cross_slope
+    }
+
+    /// Unit direction of travel on the map (the heading without its climb). Turns are
+    /// measured with this, so a crest on a straight is not a bend.
+    #[must_use]
+    pub fn heading(&self) -> Vec3 {
+        // The side is level and square to the heading, so this is level and unit length.
+        self.side.cross(UP)
     }
 
     /// Unit normal of the road surface at the centre, facing up.
@@ -217,7 +235,7 @@ impl Centreline {
     #[must_use]
     pub fn max_heading_change(&self, from: f64, to: f64) -> f64 {
         // Compare each sample in the stretch, and its two ends, with the heading at `from`.
-        let start = self.sample_at(from).forward;
+        let start = self.sample_at(from).heading();
         let span = to - from;
         // Frames are in distance order, so the stretch is one run starting at the
         // first frame at or past `from`: walk it instead of scanning the whole lap.
@@ -228,9 +246,9 @@ impl Centreline {
         let inside = (0..count)
             .map(|k| &self.frames[(first + k) % count])
             .take_while(|f| (f.distance - from).rem_euclid(self.length) <= span)
-            .map(|f| f.forward);
+            .map(Frame::heading);
         inside
-            .chain([self.sample_at(to).forward])
+            .chain([self.sample_at(to).heading()])
             .map(|dir| start.dot(dir).clamp(-1.0, 1.0).acos())
             .fold(0.0, f64::max)
     }
@@ -244,7 +262,7 @@ impl Centreline {
         (0..count)
             .map(|i| {
                 let (here, next) = (self.wrapped(i), self.wrapped(i + 1));
-                let turn = here.forward.dot(next.forward).clamp(-1.0, 1.0).acos();
+                let turn = here.heading().dot(next.heading()).clamp(-1.0, 1.0).acos();
                 if turn < 1e-12 {
                     f64::INFINITY
                 } else {

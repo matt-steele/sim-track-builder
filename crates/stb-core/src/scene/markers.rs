@@ -73,12 +73,18 @@ pub fn grid_slot_offset(slot: usize) -> (f64, f64) {
     (POLE_SETBACK_M + slot as f64 * SLOT_STAGGER_M, lateral)
 }
 
-/// The 4x4 row-major matrix for a node at `frame` heading along the track.
+/// The 4x4 row-major matrix for a node at `frame` heading along the track. The
+/// axes are orthonormal and follow the road: up is the surface normal, forward
+/// is the heading kept square to it, so a car placed on a slope or a banking
+/// sits flat on the road.
 fn matrix(frame: &Frame) -> [f32; 16] {
     // Rows: side (x axis), up (y axis), forward (z axis), then the translation.
-    let [sx, sy, sz] = frame.side.to_f32();
-    let [ux, uy, uz] = UP.to_f32();
-    let [fx, fy, fz] = frame.forward.to_f32();
+    let up = frame.normal();
+    let forward = (frame.forward - up * frame.forward.dot(up)).normalized();
+    let side = up.cross(forward);
+    let [sx, sy, sz] = side.to_f32();
+    let [ux, uy, uz] = up.to_f32();
+    let [fx, fy, fz] = forward.to_f32();
     let [px, py, pz] = frame.position.to_f32();
     [
         sx, sy, sz, 0.0, ux, uy, uz, 0.0, fx, fy, fz, 0.0, px, py, pz, 1.0,

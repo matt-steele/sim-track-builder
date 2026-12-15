@@ -95,3 +95,27 @@ fn lift_frame_levels_a_tilted_input_before_adding_the_grade() {
     let lifted = lift_frame(&tilted, &FlatSurface);
     assert!((lifted.forward - Vec3::new(1.0, 0.0, 0.0)).length() < EPS);
 }
+
+#[test]
+fn tilt_to_grade_follows_raised_points() {
+    // Raise the oval's frames on a ramp by hand, then tilt: headings climb with it.
+    let line = oval();
+    let lap = line.length();
+    let raised: Vec<Frame> = line
+        .frames()
+        .iter()
+        .map(|f| {
+            let mut f = *f;
+            f.position.y = (f.distance / lap * std::f64::consts::TAU).sin() * 5.0;
+            f
+        })
+        .collect();
+    let tilted = tilt_to_grade(&Centreline::new(raised, lap).unwrap()).unwrap();
+    let start = tilted.frames()[0];
+    let expected = 5.0 * std::f64::consts::TAU / lap;
+    assert!((start.forward.y / start.forward.dot(start.forward).sqrt() - expected).abs() < 1e-3);
+    assert_eq!(start.position, tilted.frames()[0].position);
+    // One frame alone has no neighbours to climb towards.
+    let single = Centreline::new(vec![line.frames()[0]], lap).unwrap();
+    assert_eq!(tilt_to_grade(&single).unwrap().frames()[0].forward.y, 0.0);
+}

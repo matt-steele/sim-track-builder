@@ -8,6 +8,7 @@ mod data_files;
 mod external;
 mod kn5;
 mod markers;
+mod road_shape;
 mod structure;
 mod surfaces;
 mod textures;
@@ -19,6 +20,9 @@ pub use data_files::{DataFiles, MAP_SECTION, UI_LENGTH, UI_PITBOXES, json_number
 pub use external::External;
 pub use kn5::Kn5Read;
 pub use markers::{Markers, REQUIRED as REQUIRED_MARKERS};
+pub use road_shape::{
+    MAX_GRADE, MAX_TWIST_PER_M, MIN_CLEARANCE_M, MIN_CREST_RADIUS_M, RoadShape, SAME_LEVEL_M,
+};
 pub use structure::{RECOMMENDED, REQUIRED, Structure};
 pub use surfaces::{BUILTIN_KEYS, Surfaces};
 pub use textures::Textures;
@@ -50,6 +54,7 @@ pub fn builtin() -> Vec<Box<dyn Check>> {
         Box::new(Surfaces),
         Box::new(AiLines),
         Box::new(Markers),
+        Box::new(RoadShape),
         Box::new(TimeAttack),
     ]
 }
