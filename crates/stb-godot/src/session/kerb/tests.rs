@@ -1,0 +1,138 @@
+//! Unit tests for the parent module.
+use super::*;
+use stb_core::kerb::{DEFAULT_WIDTH_M, MAX_HEIGHT_M};
+
+use crate::session::tests::stadium as stadium_session;
+
+/// A map point at `out_m` metres left of the stadium's first straight, `along_m` along it.
+fn beside_first_straight(session: &Session, along_m: f64, out_m: f64) -> [f64; 2] {
+    let layout = session.editor().layout();
+    let sample = layout.track_at(along_m);
+    let (x, y) = offset_point(&sample.pose, out_m);
+    let at = to_map(x, y);
+    [f64::from(at[0]), f64::from(at[1])]
+}
+
+#[test]
+fn default_kerbs_are_listed_with_their_outlines() {
+    let mut session = stadium_session();
+    let count = session.place_default_kerbs().unwrap();
+    let views = session.kerb_views();
+    assert_eq!(views.len(), count);
+    assert!(count > 0);
+    let first = &views[0];
+    assert_eq!(first.number, 1);
+    assert_eq!(first.profile, "rounded");
+    assert_eq!(first.width_m, DEFAULT_WIDTH_M);
+    assert_eq!(first.inner.len(), first.outer.len());
+    assert!(first.inner.len() as f64 >= first.length_m / OUTLINE_STEP_M);
+    // The ends taper: inner and outer meet there; mid-way they are a kerb's width apart.
+    let gap = |i: usize| {
+        let (a, b) = (first.inner[i], first.outer[i]);
+        f64::from((a[0] - b[0]).hypot(a[1] - b[1]))
+    };
+    assert!(gap(0) < 1e-3);
+    assert!((gap(first.inner.len() / 2) - DEFAULT_WIDTH_M).abs() < 1e-3);
+}
+
+#[test]
+fn kerbs_are_added_picked_and_edited() {
+    let mut session = stadium_session();
+    // Half a metre in from the left edge.
+    let half = session.editor().layout().track_at(100.0).half_width;
+    let on_left = beside_first_straight(&session, 100.0, half - 0.5);
+    let id = session.add_kerb_at(on_left).unwrap();
+    let view = &session.kerb_views()[0];
+    assert_eq!(view.side, "left");
+    assert!((view.length_m - 2.0 * NEW_KERB_HALF_M).abs() < 1e-6);
+    // Picked on its strip, not in the middle of the road or on the right.
+    assert_eq!(session.kerb_at(on_left, 0.5), Some(id.clone()));
+    let centre = beside_first_straight(&session, 100.0, 0.0);
+    assert_eq!(session.kerb_at(centre, 0.5), None);
+    let right = beside_first_straight(&session, 100.0, -(half - 0.5));
+    assert_eq!(session.kerb_at(right, 0.5), None);
+    // Edits.
+    session.set_kerb_width(&id, 2.0).unwrap();
+    session.set_kerb_height(&id, MAX_HEIGHT_M).unwrap();
+    session.set_kerb_profile(&id, "ramp").unwrap();
+    session.set_kerb_side(&id, "right").unwrap();
+    let view = &session.kerb_views()[0];
+    assert_eq!((view.side, view.profile), ("right", "ramp"));
+    assert_eq!((view.width_m, view.height_m), (2.0, MAX_HEIGHT_M));
+    assert_eq!(session.kerb_at(right, 0.5), Some(id.clone()));
+    // Bad names and values are refused with a reason.
+    assert!(session.set_kerb_profile(&id, "square").is_err());
+    assert!(session.set_kerb_side(&id, "middle").is_err());
+    assert!(session.set_kerb_width(&id, 99.0).is_err());
+    assert!(session.set_kerb_height("k99", 0.1).is_err());
+    session.remove_kerb(&id).unwrap();
+    assert!(session.kerb_views().is_empty());
+    assert!(session.remove_kerb(&id).is_err());
+}
+
+#[test]
+fn dragging_an_end_slides_it_along_its_edge() {
+    let mut session = stadium_session();
+    let half = session.editor().layout().track_at(100.0).half_width;
+    let id = session
+        .add_kerb_at(beside_first_straight(&session, 100.0, half))
+        .unwrap();
+    // Drag the end 30 m further along (and well off the road: it stays on the edge).
+    let to = beside_first_straight(&session, 140.0, half + 20.0);
+    session.move_kerb_end(&id, false, to).unwrap();
+    let view = &session.kerb_views()[0];
+    assert!(
+        (view.length_m - (140.0 - 90.0)).abs() < 0.5,
+        "{}",
+        view.length_m
+    );
+    let back = beside_first_straight(&session, 95.0, half);
+    session.move_kerb_end(&id, true, back).unwrap();
+    assert!((session.kerb_views()[0].length_m - 45.0).abs() < 0.5);
+    assert!(session.move_kerb_end("k99", true, back).is_err());
+}
+
+#[test]
+fn names_round_trip() {
+    assert_eq!(side_of(side_name(Side::Left)), Ok(Side::Left));
+    assert_eq!(side_of(side_name(Side::Right)), Ok(Side::Right));
+    assert_eq!(profile_of("flat"), Ok(KerbProfile::Flat));
+    assert!(profile_of("x").is_err());
+}
+
+#[test]
+fn a_kerb_that_does_not_fit_hides_the_list() {
+    // An open section: a kerb that runs backwards cannot be placed, so nothing is listed.
+    let mut session = stadium_session();
+    session.set_closed(false).unwrap();
+    let ids = session.editor().document().ids().to_vec();
+    let layout = session.editor().layout().clone();
+    let start = station(500.0, &ids, &layout).unwrap();
+    let end = station(100.0, &ids, &layout).unwrap();
+    let now = session.now();
+    session
+        .editor
+        .add_kerb(Side::Left, (start, end), now)
+        .unwrap();
+    assert!(session.kerb_views().is_empty());
+    assert_eq!(session.kerb_at([0.0, 0.0], 1.0), None);
+    // Positions past an open section's ends are held to it.
+    assert!(station(-10.0, &ids, &layout).is_ok());
+    // Ids that do not match the layout's elements give no station.
+    assert!(station(10.0, &[], &layout).is_err());
+}
+
+#[test]
+fn where_kerbs_overlap_the_widest_is_picked() {
+    // Two kerbs on the same stretch of the left edge: the wider one wins the pick.
+    let mut session = stadium_session();
+    let half = session.editor().layout().track_at(100.0).half_width;
+    let on_left = beside_first_straight(&session, 100.0, half - 0.5);
+    let narrow = session.add_kerb_at(on_left).unwrap();
+    let wide = session.add_kerb_at(on_left).unwrap();
+    session.set_kerb_width(&wide, 2.0).unwrap();
+    assert_eq!(session.kerb_at(on_left, 0.5), Some(wide.clone()));
+    // Kerbs are capped at 40% of the half width, so make the other one narrower instead.
+    session.set_kerb_width(&wide, 0.5).unwrap();
+    assert_eq!(session.kerb_at(on_left, 0.5), Some(narrow));
+}

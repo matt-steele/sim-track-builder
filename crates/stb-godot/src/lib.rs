@@ -14,6 +14,7 @@ mod elevation_api;
 mod elevation_section_api;
 mod export_api;
 mod glue;
+mod kerb_api;
 mod land_api;
 mod line_api;
 mod naming_api;
