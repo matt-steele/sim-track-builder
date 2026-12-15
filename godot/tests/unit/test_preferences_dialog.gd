@@ -20,17 +20,18 @@ func test_builds_pages_with_general_first() -> void:
 	check(dialog.example.text.contains("12.0 m"), dialog.example.text)
 
 
-func test_placeholder_names_its_page() -> void:
-	var page: VBoxContainer = PreferencesDialog._placeholder("Export")
-	check((page.get_child(0) as Label).text.contains("Export settings"), "placeholder text")
-	page.free()
+func test_every_page_has_settings() -> void:
+	# No placeholder pages (U-26): each page holds a control, not just a note.
+	var dialog: AcceptDialog = add(PreferencesDialog.new())
+	check(PreferencesDialog.PAGES == ["General", "Editor"], "pages %s" % [PreferencesDialog.PAGES])
+	check(dialog.unit_buttons.size() == 2 and not dialog.view_choices.is_empty(), "General and Editor have controls")
 
 
 func test_show_page_switches_the_visible_page() -> void:
 	var dialog: AcceptDialog = add(PreferencesDialog.new())
-	dialog.show_page(2)
-	check(dialog.pages[2].visible and not dialog.pages[0].visible, "page 2")
-	check(dialog.page_list.is_selected(2), "list selection")
+	dialog.show_page(1)
+	check(dialog.pages[1].visible and not dialog.pages[0].visible, "page 1")
+	check(dialog.page_list.is_selected(1), "list selection")
 
 
 func test_set_units_saves_reports_and_updates_the_example() -> void:

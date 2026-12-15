@@ -42,25 +42,33 @@ func _setup_dialog(dialog: FileDialog, mode: FileDialog.FileMode, on_path: Calla
 	add_child(dialog)
 
 
-## Shows the open dialog, starting in the last folder opened from.
+## Shows the open dialog, starting in the track's own folder (see `start_folder`).
 func show_open() -> void:
-	_start_in_remembered(open_dialog, Preferences.KEY_OPEN_FOLDER)
+	_start_in(open_dialog, Preferences.KEY_OPEN_FOLDER)
 	open_place.prefs = prefs
 	open_place.show()
 
 
-## Shows the save dialog (Save as), starting in the last folder saved to.
+## Shows the save dialog (Save as), starting in the track's own folder (see `start_folder`).
 func show_save_as() -> void:
-	_start_in_remembered(save_dialog, Preferences.KEY_SAVE_FOLDER)
+	_start_in(save_dialog, Preferences.KEY_SAVE_FOLDER)
 	save_place.prefs = prefs
 	save_place.show()
 
 
-## Makes `dialog` open in the folder remembered under `key`, when there is one.
-func _start_in_remembered(dialog: FileDialog, key: String) -> void:
-	var folder := remembered_folder(key)
-	if folder != "":
-		dialog.current_dir = folder
+## Makes `dialog` open in `start_folder(key)`.
+func _start_in(dialog: FileDialog, key: String) -> void:
+	dialog.current_dir = start_folder(key)
+
+
+## Where a file dialog starts (U-25): the folder of the track being edited, else the
+## folder remembered under `key`, else the user's Documents folder. A folder that no
+## longer exists is skipped.
+func start_folder(key: String) -> String:
+	var own := current_path.get_base_dir()
+	if current_path != "" and DirAccess.dir_exists_absolute(own):
+		return own
+	return remembered_folder(key, OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS))
 
 
 ## The name shown for the track's file, such as "mugello.stbtrack" or "Untitled".

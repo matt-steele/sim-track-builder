@@ -47,3 +47,14 @@ func test_history_dialog_lists_the_messages_newest_first() -> void:
 func _history_text(dialog: AcceptDialog) -> String:
 	var scroll: ScrollContainer = dialog.find_children("*", "ScrollContainer", true, false)[0]
 	return (scroll.get_child(0) as Label).text
+
+
+func test_getting_started_lists_the_numbered_steps() -> void:
+	var dialog: AcceptDialog = add(HelpDialogs.getting_started_dialog())
+	check(dialog.title == HelpDialogs.START_TITLE, "title")
+	# Only the step labels, not the dialog's own (empty) message label.
+	var scroll := dialog.find_children("*", "ScrollContainer", true, false)[0]
+	var labels := scroll.find_children("*", "Label", true, false)
+	check(labels.size() == HelpDialogs.START_STEPS.size(), "step count %d" % labels.size())
+	check((labels[0] as Label).text.begins_with("1.  "), "first number")
+	check((labels[labels.size() - 1] as Label).text.begins_with("%d.  " % labels.size()), "last number")

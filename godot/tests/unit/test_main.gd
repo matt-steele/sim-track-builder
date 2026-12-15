@@ -621,7 +621,9 @@ func test_dialogs_open() -> void:
 	# Dialogs are exclusive: close the shortcuts before opening About, as a user must.
 	(main.get_child(main.get_child_count() - 1) as Window).hide()
 	main.show_about()
-	check(main.get_child_count() == before + 2, "help dialogs")
+	(main.get_child(main.get_child_count() - 1) as Window).hide()
+	main.show_getting_started()
+	check(main.get_child_count() == before + 3, "help dialogs")
 
 
 func test_global_dialogs_share_the_global_look() -> void:

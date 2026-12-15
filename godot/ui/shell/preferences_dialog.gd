@@ -1,7 +1,7 @@
 ## Preferences (File > Preferences..., Ctrl+,): a list of pages on the left and the
 ## chosen page on the right. General holds the display units (metric or imperial);
-## Editor holds the view each tool prefers (U-35); Export and Appearance are
-## placeholders for settings still to come.
+## Editor holds the view each tool prefers (U-35). A page is added here only when it has
+## settings (U-26): there are no empty placeholder pages.
 ## Changes apply at once and are saved in preferences.cfg.
 extends AcceptDialog
 
@@ -15,10 +15,8 @@ const Tools := preload("res://ui/shell/tools.gd")
 const ToolViews := preload("res://ui/shell/tool_views.gd")
 const MapArea := preload("res://ui/map_area.gd")
 
-## Page names, in list order; General and Editor have settings so far.
-const PAGES := ["General", "Editor", "Export", "Appearance"]
-## Text on the pages that have no settings yet; %s is the page name.
-const PLACEHOLDER_TEXT := "%s settings will appear here as they are added."
+## Page names, in list order.
+const PAGES := ["General", "Editor"]
 ## Index of the page with the units, and of the page with the tool views.
 const GENERAL_PAGE := 0
 const EDITOR_PAGE := 1
@@ -65,14 +63,7 @@ func _init() -> void:
 	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	split.add_child(stack)
 	for name: String in PAGES:
-		var page: VBoxContainer
-		match pages.size():
-			GENERAL_PAGE:
-				page = _general_page()
-			EDITOR_PAGE:
-				page = _editor_page()
-			_:
-				page = _placeholder(name)
+		var page: VBoxContainer = _general_page() if pages.size() == GENERAL_PAGE else _editor_page()
 		page.set_anchors_preset(Control.PRESET_FULL_RECT)
 		stack.add_child(page)
 		pages.append(page)
@@ -145,17 +136,6 @@ func _editor_page() -> VBoxContainer:
 		row.add_child(choice)
 		page.add_child(row)
 		view_choices[tool["id"]] = choice
-	return page
-
-
-## A page with no settings yet.
-static func _placeholder(name: String) -> VBoxContainer:
-	var page := VBoxContainer.new()
-	var text := Label.new()
-	text.text = PLACEHOLDER_TEXT % name
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
-	page.add_child(text)
 	return page
 
 

@@ -461,6 +461,15 @@ func show_preferences() -> void:
 	preferences_place.show()
 
 
+## Help > Getting started: the build order, step by step.
+func show_getting_started() -> void:
+	var dialog := HelpDialogs.getting_started_dialog()
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	add_child(dialog)
+	GlobalDialog.new(dialog, "getting_started", prefs).show()
+
+
 ## Help > Keyboard shortcuts, listed from the command list.
 func show_shortcuts() -> void:
 	var dialog := HelpDialogs.shortcuts_dialog(commands)
