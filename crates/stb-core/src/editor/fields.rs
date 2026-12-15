@@ -6,8 +6,8 @@
 use serde_json::Value;
 
 use crate::layout::{
-    ElementSpec, MAX_TURN_DEG, MAX_WIDTH_M, MIN_WIDTH_M, TrackSpec, effective_length_m,
-    length_range_m,
+    CornerSpec, ElementSpec, MAX_TURN_DEG, MAX_WIDTH_M, MIN_WIDTH_M, TrackSpec,
+    corner_radius_range, default_corner_radius, effective_length_m, length_range_m,
 };
 
 /// Slider step for widths, metres.
@@ -16,6 +16,8 @@ const WIDTH_STEP_M: f64 = 0.5;
 const LENGTH_STEP_M: f64 = 1.0;
 /// Slider step for degrees of turn.
 const TURN_STEP_DEG: f64 = 1.0;
+/// Slider step for a corner's radius, metres.
+const RADIUS_STEP_M: f64 = 0.5;
 /// Slider step for the 0..1 and -1..1 shape sliders.
 const SHAPE_STEP: f64 = 0.01;
 /// Unit shown after metres.
@@ -30,6 +32,9 @@ pub const ROTATION_FIELD: &str = "rotationDeg";
 const MAX_ROTATION_DEG: f64 = 180.0;
 /// The optional length field, which reads as its effective length when unset.
 pub const LENGTH_FIELD: &str = "lengthM";
+/// A corner's radius in metres (U-04). It is not a save field: setting it sets the
+/// saved `tightness` that gives that radius at the corner's width.
+pub const RADIUS_FIELD: &str = "radiusM";
 
 /// Fields whose slider covers the usual range but which may be typed larger: lengths,
 /// the pit lane's gap, tapers and first box (T-039), which the pit lane checks, and
@@ -85,6 +90,13 @@ impl FieldInfo {
     pub fn open_ended(&self) -> bool {
         OPEN_ENDED_FIELDS.contains(&self.name)
     }
+
+    /// True when the slider should move by ratio rather than evenly: a length spans
+    /// from metres to a kilometre, so an even slider leaves its short half unusable (U-03).
+    #[must_use]
+    pub fn log_scale(&self) -> bool {
+        self.name == LENGTH_FIELD
+    }
 }
 
 /// A fixed slider with no unit, labelled at both ends.
@@ -111,8 +123,8 @@ const WIDTH: (&str, &str, Control) = (
     },
 );
 
-/// A corner's fields (TRK-4).
-const CORNER: [(&str, &str, Control); 7] = [
+/// A corner's fields up to its radius (TRK-4).
+const CORNER_BEFORE_RADIUS: [(&str, &str, Control); 3] = [
     (
         "direction",
         "Direction",
@@ -134,7 +146,10 @@ const CORNER: [(&str, &str, Control); 7] = [
             ends: ("", ""),
         },
     ),
-    ("tightness", "Radius", spectrum(0.0, ("Fast", "Hairpin"))),
+];
+
+/// A corner's fields after its radius.
+const CORNER_AFTER_RADIUS: [(&str, &str, Control); 3] = [
     (
         "radiusChange",
         "Radius change",
@@ -163,6 +178,23 @@ const CHICANE: [(&str, &str, Control); 3] = [
     WIDTH,
 ];
 
+/// A corner's radius slider in metres, from the tightest to the widest it can be at its
+/// width (U-04). The slider's ends are the hairpin and the fast sweeper.
+fn radius_control(corner: &CornerSpec) -> (&'static str, &'static str, Control) {
+    let (min, max) = corner_radius_range(corner.width_m);
+    (
+        RADIUS_FIELD,
+        "Radius",
+        Control::Slider {
+            min,
+            max,
+            step: RADIUS_STEP_M,
+            unit: METRES,
+            ends: ("Hairpin", "Fast"),
+        },
+    )
+}
+
 /// The length slider for `element`, whose range depends on its other settings (TRK-3).
 fn length_control(element: &ElementSpec) -> (&'static str, &'static str, Control) {
     let (min, max) = length_range_m(element);
@@ -184,7 +216,11 @@ fn length_control(element: &ElementSpec) -> (&'static str, &'static str, Control
 pub fn fields_of(element: &ElementSpec) -> Vec<FieldInfo> {
     let table: Vec<(&str, &str, Control)> = match element {
         ElementSpec::Straight(_) => vec![WIDTH, length_control(element)],
-        ElementSpec::Corner(_) => CORNER.to_vec(),
+        ElementSpec::Corner(c) => CORNER_BEFORE_RADIUS
+            .into_iter()
+            .chain([radius_control(c)])
+            .chain(CORNER_AFTER_RADIUS)
+            .collect(),
         ElementSpec::Chicane(_) => CHICANE
             .into_iter()
             .chain([length_control(element)])
@@ -195,10 +231,10 @@ pub fn fields_of(element: &ElementSpec) -> Vec<FieldInfo> {
     table
         .into_iter()
         .map(|(name, label, control)| {
-            let value = if name == LENGTH_FIELD {
-                Value::from(effective_length_m(element))
-            } else {
-                saved.get(name).cloned().unwrap_or(Value::Null)
+            let value = match (name, element) {
+                (LENGTH_FIELD, _) => Value::from(effective_length_m(element)),
+                (RADIUS_FIELD, ElementSpec::Corner(c)) => Value::from(default_corner_radius(c)),
+                _ => saved.get(name).cloned().unwrap_or(Value::Null),
             };
             FieldInfo {
                 name,

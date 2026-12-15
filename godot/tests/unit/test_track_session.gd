@@ -50,7 +50,8 @@ func test_fields_describe_choices_and_sliders() -> void:
 	check(direction["options"][0]["value"] == "left", "options")
 	var degrees: Dictionary = fields[2]
 	check(degrees["type"] == "slider" and degrees["max"] == 270.0 and degrees["unit"] == "°", "degrees")
-	check(fields[3]["start_label"] == "Fast", "spectrum labels")
+	check(fields[3]["name"] == "radiusM" and fields[3]["unit"] == "m" and fields[3]["start_label"] == "Hairpin", "radius in metres")
+	check(fields[3]["value"] == 25.0 and fields[3]["min"] == 5.0 and fields[3]["max"] == 50.0, "radius range")
 	check(s.fields(-1).is_empty(), "missing element")
 
 

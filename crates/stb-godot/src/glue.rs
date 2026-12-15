@@ -55,7 +55,7 @@ fn to_variant(value: &Value) -> Variant {
 
 /// One field as `{name, label, type, value, ...}`: `type` is `choice` (with `options`
 /// as `[{value, label}]`) or `slider` (with `min`, `max`, `step`, `unit`, `start_label`, `end_label`, and
-/// `open_ended` when a value past `max` may be typed).
+/// `open_ended` when a value past `max` may be typed, `log_scale` when the slider moves by ratio).
 pub fn field_dict(field: &FieldInfo) -> VarDictionary {
     let mut d = VarDictionary::new();
     d.set("name", field.name);
@@ -88,6 +88,7 @@ pub fn field_dict(field: &FieldInfo) -> VarDictionary {
             d.set("start_label", ends.0);
             d.set("end_label", ends.1);
             d.set("open_ended", field.open_ended());
+            d.set("log_scale", field.log_scale());
         }
     }
     d

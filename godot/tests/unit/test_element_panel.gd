@@ -80,3 +80,20 @@ func test_start_here_shows_on_straights_and_picks_the_start() -> void:
 	check(not panel.set_start_here(true), "corner accepted as the start")
 	panel.refresh()
 	check(not panel.start_here.visible, "shown on a corner")
+
+
+func test_typing_a_length_unticks_automatic_length() -> void:
+	var panel := _panel(0)
+	check(panel.auto_length.button_pressed, "auto at start")
+	panel.rows[TrackSession.length_field()].number.value = 123.0
+	panel.refresh()
+	check(not panel.session.length_is_auto(0) and not panel.auto_length.button_pressed, "automatic still ticked")
+
+
+func test_a_corners_radius_is_typed_in_metres() -> void:
+	var panel := _panel(1)
+	check(panel.rows.has("radiusM") and not panel.rows.has("tightness"), "radius row")
+	panel.rows["radiusM"].number.value = 12.0
+	panel.refresh()
+	check_near(panel.rows["radiusM"].number.value, 12.0, "radius not kept", 0.01)
+	check(panel.session.summary(1).contains("R 12"), panel.session.summary(1))

@@ -32,7 +32,11 @@ fn straights_may_be_short_and_keep_their_length() {
     assert_eq!(effective_length_m(&straight(Some(0.2))), 1.0);
     assert_eq!(effective_length_m(&straight(Some(123.0))), 123.0);
     assert_eq!(effective_length_m(&straight(Some(f64::NAN))), 60.0);
-    assert_eq!(length_range_m(&straight(None)), (1.0, 180.0));
+    // The slider's range is fixed, so its thumb says how long the straight is (U-03).
+    assert_eq!(length_range_m(&straight(None)), (1.0, STRAIGHT_RANGE_MAX_M));
+    let mut wide = straight(None);
+    wide.set_width_m(20.0);
+    assert_eq!(length_range_m(&wide), length_range_m(&straight(None)));
 }
 
 #[test]
