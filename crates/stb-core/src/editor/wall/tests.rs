@@ -7,6 +7,9 @@ use crate::layout::build_layout;
 use crate::pit::test_support::{ids, stadium, stadium_spec};
 use crate::wall::{DEFAULT_OFFSET_M, MAX_OFFSET_M};
 
+/// The gap new walls get in these tests, metres.
+const GAP_M: f64 = DEFAULT_OFFSET_M;
+
 /// The stadium document with no walls.
 fn document() -> Document {
     Document::from_track(stadium_spec(), ids(), FileMeta::default())
@@ -26,7 +29,7 @@ fn wall(id: &str, from: f64, to: f64) -> Wall {
 /// Adds a concrete wall on the left of the first straight; returns its id.
 fn add(doc: &mut Document, from: f64, to: f64) -> String {
     let ends = (Station::new("e1", from), Station::new("e1", to));
-    doc.add_wall((WallKind::Concrete, Side::Left), ends, &stadium())
+    doc.add_wall((WallKind::Concrete, Side::Left), ends, GAP_M, &stadium())
         .unwrap()
 }
 
@@ -97,7 +100,7 @@ fn add_wall_numbers_ids_and_refuses_bad_walls() {
         build_layout(&spec).unwrap()
     };
     assert!(
-        doc.add_wall((WallKind::Armco, Side::Right), ends, &open)
+        doc.add_wall((WallKind::Armco, Side::Right), ends, GAP_M, &open)
             .is_err()
     );
     assert_eq!(doc.walls().len(), 2);
@@ -111,7 +114,7 @@ fn add_wall_stops_at_the_limit() {
         .collect();
     doc.set_walls(many).unwrap();
     let ends = (Station::new("e1", 0.1), Station::new("e1", 0.2));
-    let refused = doc.add_wall((WallKind::Concrete, Side::Left), ends, &stadium());
+    let refused = doc.add_wall((WallKind::Concrete, Side::Left), ends, GAP_M, &stadium());
     assert!(refused.unwrap_err().to_string().contains("at most"));
 }
 
@@ -151,7 +154,7 @@ fn a_wall_that_fits_cannot_be_folded_but_a_broken_one_can_be_mended() {
     // The left side is inside the hairpin e2.
     let ends = (Station::new("e2", 0.1), Station::new("e2", 0.9));
     let id = doc
-        .add_wall((WallKind::Concrete, Side::Left), ends, &layout)
+        .add_wall((WallKind::Concrete, Side::Left), ends, GAP_M, &layout)
         .unwrap();
     assert!(doc.set_wall_offset(&id, MAX_OFFSET_M, &layout).is_err());
     // Forced into a folded place (as a layout edit could), any good value is taken.
@@ -168,7 +171,7 @@ fn removing_an_element_drops_its_walls_and_reversing_keeps_them_in_place() {
     let mut doc = document();
     add(&mut doc, 0.1, 0.4);
     let ends = (Station::new("e3", 0.1), Station::new("e3", 0.4));
-    doc.add_wall((WallKind::Armco, Side::Right), ends, &stadium())
+    doc.add_wall((WallKind::Armco, Side::Right), ends, GAP_M, &stadium())
         .unwrap();
     doc.reverse_walls();
     assert_eq!(doc.walls()[0].side, Side::Right);
@@ -176,4 +179,23 @@ fn removing_an_element_drops_its_walls_and_reversing_keeps_them_in_place() {
     doc.remove(0).unwrap();
     assert_eq!(doc.walls().len(), 1);
     assert_eq!(doc.walls()[0].start.element, "e3");
+}
+
+#[test]
+fn add_wall_takes_its_gap_and_refuses_a_bad_one() {
+    let mut doc = document();
+    let ends = (Station::new("e1", 0.1), Station::new("e1", 0.4));
+    doc.add_wall(
+        (WallKind::TyreWall, Side::Right),
+        ends.clone(),
+        7.5,
+        &stadium(),
+    )
+    .unwrap();
+    assert_eq!(doc.walls()[0].offset_m, 7.5);
+    assert!(
+        doc.add_wall((WallKind::TyreWall, Side::Right), ends, -1.0, &stadium())
+            .is_err()
+    );
+    assert_eq!(doc.walls().len(), 1);
 }

@@ -43,7 +43,7 @@ impl Editor {
     }
 
     /// Adds a wall of `kind` on `side` between centreline distances `from_s` and
-    /// `to_s`; returns its id.
+    /// `to_s`, `offset_m` from the road edge; returns its id.
     ///
     /// # Errors
     /// See [`super::Document::add_wall`].
@@ -51,11 +51,12 @@ impl Editor {
         &mut self,
         (kind, side): (WallKind, Side),
         (from_s, to_s): (f64, f64),
+        offset_m: f64,
         now_ms: u64,
     ) -> Result<String, EditError> {
         let ends = (self.station_at_s(from_s)?, self.station_at_s(to_s)?);
         self.apply_surface(None, now_ms, |d, layout| {
-            d.add_wall((kind, side), ends, layout)
+            d.add_wall((kind, side), ends, offset_m, layout)
         })
     }
 
