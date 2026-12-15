@@ -1,5 +1,7 @@
 //! Every `.ini` parses, `ui/ui_track.json` parses and has the fields AC reads,
-//! and `data/map.ini` places the map with usable numbers.
+//! `data/map.ini` places the map with usable numbers, and camera sets are consistent.
+
+mod cameras;
 
 use serde_json::Value;
 
@@ -46,6 +48,7 @@ impl Check for DataFiles {
         }
         ui_json(track, &mut out);
         map_ini(track, &mut out);
+        cameras::check_cameras(track, &mut out);
         out
     }
 }
