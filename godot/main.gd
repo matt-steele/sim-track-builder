@@ -12,6 +12,8 @@ const LayoutPanel := preload("res://ui/layout_panel.gd")
 const LinePanel := preload("res://ui/line_panel.gd")
 const PitPanel := preload("res://ui/pit_panel.gd")
 const PitInspector := preload("res://ui/pit_inspector.gd")
+const RunoffPanel := preload("res://ui/runoff_panel.gd")
+const RunoffInspector := preload("res://ui/runoff_inspector.gd")
 const ElevationPanel := preload("res://ui/elevation_panel.gd")
 const ExportPanel := preload("res://ui/export_panel.gd")
 const EditorTheme := preload("res://ui/editor_theme.gd")
@@ -27,7 +29,7 @@ const COLUMN_PADDING := 20
 ## Colour of error messages.
 const ERROR_COLOUR := EditorTheme.COLOUR_ERROR
 ## Shown in the inspector while nothing is selected.
-const EMPTY_INSPECTOR_TEXT := "Select an element in the list or on the map, or a pit lane part, to edit it."
+const EMPTY_INSPECTOR_TEXT := "Select an element in the list or on the map, a pit lane part or a drivable area, to edit it."
 
 var session := TrackSession.new()
 var view: Control = LineViewScript.new()
@@ -40,6 +42,8 @@ var layout_panel: VBoxContainer = LayoutPanel.new()
 var line_panel: VBoxContainer = LinePanel.new()
 var pit_panel: VBoxContainer = PitPanel.new()
 var pit_inspector: VBoxContainer = PitInspector.new()
+var runoff_panel: VBoxContainer = RunoffPanel.new()
+var runoff_inspector: VBoxContainer = RunoffInspector.new()
 var elevation_panel: VBoxContainer = ElevationPanel.new()
 var export_panel: VBoxContainer = ExportPanel.new()
 var status := Label.new()
@@ -47,6 +51,7 @@ var status := Label.new()
 var inspector_hint := Label.new()
 var element_card: PanelContainer
 var pit_card: PanelContainer
+var runoff_card: PanelContainer
 ## The kind menu shown by the view's + buttons, and which end it adds to.
 var end_menu := PopupMenu.new()
 ## Remembered choices and the saved app state; null when persistence is off (tests).
@@ -62,6 +67,7 @@ func _ready() -> void:
 		file_bar.prefs = prefs
 		export_panel.prefs = prefs
 	pit_inspector.pit_panel = pit_panel
+	runoff_inspector.runoff_panel = runoff_panel
 	_build_ui()
 	for panel in panels():
 		panel.setup(session)
@@ -76,10 +82,14 @@ func _ready() -> void:
 	view.line_point_picked.connect(line_panel.select_point)
 	view.line_point_moved.connect(line_panel.move_point)
 	view.line_tapped.connect(line_panel.add_point)
-	view.pit_handle_picked.connect(pit_panel.select_handle)
+	view.pit_handle_picked.connect(pick_pit_handle)
 	view.pit_handle_moved.connect(pit_panel.move_handle)
 	view.pit_tapped.connect(pit_panel.add_blend_point)
 	view.start_line_moved.connect(move_start_line)
+	view.runoff_handle_picked.connect(pick_runoff.bind(true))
+	view.runoff_area_picked.connect(pick_runoff.bind(false))
+	view.runoff_handle_moved.connect(runoff_panel.move_handle)
+	view.runoff_tapped.connect(runoff_panel.tapped)
 	map_area.preview.elevation_picked.connect(elevation_panel.select_point)
 	map_area.preview.elevation_added.connect(elevation_panel.point_added)
 	map_area.preview.elevation_edited.connect(elevation_panel.point_dragged)
@@ -99,7 +109,7 @@ func _restore_state() -> void:
 
 ## The side panels, top to bottom.
 func panels() -> Array:
-	return [file_bar, element_list, element_panel, layout_panel, line_panel, pit_panel, pit_inspector, elevation_panel, export_panel]
+	return [file_bar, element_list, element_panel, layout_panel, line_panel, pit_panel, pit_inspector, runoff_panel, runoff_inspector, elevation_panel, export_panel]
 
 
 func _build_ui() -> void:
@@ -134,7 +144,7 @@ func _build_left_column() -> Control:
 	status.visible = false
 	side.add_child(status)
 	side.add_child(file_bar)
-	for panel in [element_list, layout_panel, line_panel, pit_panel, elevation_panel, export_panel]:
+	for panel in [element_list, layout_panel, line_panel, pit_panel, runoff_panel, elevation_panel, export_panel]:
 		side.add_child(card(panel))
 	return scroll_of(side)
 
@@ -148,6 +158,9 @@ func _build_inspector() -> Control:
 	pit_card = card(pit_inspector)
 	pit_card.visible = false
 	side.add_child(pit_card)
+	runoff_card = card(runoff_inspector)
+	runoff_card.visible = false
+	side.add_child(runoff_card)
 	inspector_hint.text = EMPTY_INSPECTOR_TEXT
 	inspector_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	inspector_hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
@@ -188,7 +201,8 @@ static func card(panel: Control) -> PanelContainer:
 func sync_inspector() -> void:
 	element_card.visible = element_panel.visible
 	pit_card.visible = pit_inspector.visible
-	inspector_hint.visible = not (element_panel.visible or pit_inspector.visible)
+	runoff_card.visible = runoff_inspector.visible
+	inspector_hint.visible = not (element_panel.visible or pit_inspector.visible or runoff_inspector.visible)
 
 
 ## After a successful edit: clear old errors, refresh everything, and schedule a live export.
@@ -220,6 +234,7 @@ func refresh() -> void:
 	sync_inspector()
 	sync_line_view()
 	sync_pit_view()
+	sync_runoff_view()
 	sync_elevation_view()
 	view.show_session(session)
 	map_area.show_session(session)
@@ -239,6 +254,14 @@ func sync_pit_view() -> void:
 	view.pit_adding = pit_panel.adding()
 
 
+## Passes the drivable areas panel's editing state (handles shown, selection, adding) to the view.
+func sync_runoff_view() -> void:
+	view.runoff_editing = runoff_panel.editing()
+	view.runoff_area = runoff_panel.selected_area
+	view.runoff_selected = runoff_panel.selected_handle
+	view.runoff_adding = runoff_panel.adding()
+
+
 ## Passes the elevation card's editing state to the 3D preview, opening the preview
 ## when editing starts (elevation points are edited in 3D).
 func sync_elevation_view() -> void:
@@ -253,8 +276,25 @@ func sync_elevation_view() -> void:
 ## Selects the element clicked in the view (or clears the selection); it replaces any pit selection.
 func pick(index: int) -> void:
 	pit_panel.clear_selection()
+	runoff_panel.clear_selection()
 	session.select(index)
 	refresh()
+
+
+## Selects pit handle `id` clicked in the view; it replaces any drivable area selection.
+func pick_pit_handle(id: String) -> void:
+	runoff_panel.clear_selection()
+	pit_panel.select_handle(id)
+
+
+## Selects a drivable area handle (`is_handle`) or a whole area clicked in the view; it
+## replaces any pit selection.
+func pick_runoff(id: String, is_handle: bool) -> void:
+	pit_panel.clear_selection()
+	if is_handle:
+		runoff_panel.select_handle(id)
+	else:
+		runoff_panel.select_area(id)
 
 
 ## Slides the start line to the point on the start/finish straight nearest map position `at`.
@@ -293,8 +333,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 ## Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo, Delete removes the selected racing line point,
-## else the selected pit blend point or body element, else the selected elevation point,
-## else the selected element. Returns true if handled.
+## else the selected pit blend point or body element, else the selected drivable area point
+## (or area), else the selected elevation point, else the selected element. Returns true if handled.
 func handle_shortcut(key: InputEventKey) -> bool:
 	var command := key.ctrl_pressed or key.meta_pressed
 	if command and key.keycode == KEY_Z and not key.shift_pressed:
@@ -305,6 +345,8 @@ func handle_shortcut(key: InputEventKey) -> bool:
 		return line_panel.remove_selected()
 	if key.keycode == KEY_DELETE and pit_panel.can_remove_selected():
 		return pit_panel.remove_selected()
+	if key.keycode == KEY_DELETE and runoff_panel.can_remove_selected():
+		return runoff_panel.remove_selected()
 	if key.keycode == KEY_DELETE and elevation_panel.selected_point != "":
 		return elevation_panel.remove_selected()
 	if key.keycode == KEY_DELETE and session.selected() >= 0:

@@ -240,6 +240,11 @@ func _draws_start() -> bool:
 	return false
 
 
+## Draws anything layered under the track (over the grid). Does nothing here; a view that adds layers overrides it.
+func _draw_underlays() -> void:
+	pass
+
+
 ## Draws anything layered over the track. Does nothing here; a view that adds layers overrides it.
 func _draw_overlays() -> void:
 	pass
@@ -251,6 +256,7 @@ func _draw() -> void:
 		camera.fit(_left + _right, size, MARGIN_PX)
 	draw_rect(Rect2(Vector2.ZERO, size), BACKGROUND)
 	Painter.draw_grid(self, camera, size, GRID_M, MIN_GRID_PX, GRID)
+	_draw_underlays()
 	if _left.size() >= 2:
 		var left := Painter.to_pixels(_left, camera, MAX_DRAW_SEGMENTS)
 		var right := Painter.to_pixels(_right, camera, MAX_DRAW_SEGMENTS)

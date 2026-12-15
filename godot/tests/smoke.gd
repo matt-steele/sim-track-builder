@@ -32,6 +32,7 @@ func _run() -> void:
 	var main: Control = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	_build_stadium(main)
+	_drivable_area(main)
 	_preview_3d(main)
 	_export(main, args[0])
 	for failure in _failures:
@@ -57,6 +58,24 @@ func _build_stadium(main: Control) -> void:
 	main.layout_panel.toggle_loop()
 	_check(main.session.loop_state()["closed"], "loop not closed")
 	_check(main.element_list.list.item_count == 4, "list not refreshed")
+
+
+## Adds a gravel trap beside the first straight through the Drivable areas card and a
+## map click, then raises its first point from the area inspector.
+func _drivable_area(main: Control) -> void:
+	var panel: VBoxContainer = main.runoff_panel
+	panel.start_adding_area("gravel")
+	main.refresh()
+	var left: PackedVector2Array = main.session.edge(TrackSession.EDGE_LEFT)
+	var right: PackedVector2Array = main.session.edge(TrackSession.EDGE_RIGHT)
+	var i := roundi(150.0 / main.session.length_m() * (left.size() - 1))
+	main.view.runoff_tapped.emit(left[i] + (left[i] - right[i]).normalized() * 20.0)
+	_check(main.session.runoff_views().size() == 1, "area not added: " + main.status.text)
+	main.view.runoff_handle_picked.emit(panel.selected_area + "/0")
+	_check(main.runoff_card.visible, "area inspector not shown")
+	_check(main.runoff_inspector.set_value("heightOffsetM", 1.0), "point not raised")
+	var info: Dictionary = main.session.runoff_handle_info(panel.selected_handle)
+	_check(is_equal_approx(info["height_offset_m"], 1.0), "height offset not set")
 
 
 func _export(main: Control, out_dir: String) -> void:

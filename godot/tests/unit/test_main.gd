@@ -12,7 +12,7 @@ func _main() -> Control:
 
 func test_ready_connects_panels_and_view() -> void:
 	var main := _main()
-	check(main.panels().size() == 9, "panels")
+	check(main.panels().size() == 11, "panels")
 	for panel in main.panels():
 		check(panel.session == main.session, "panel without the session")
 	check(main.view.session == main.session, "view without the session")
@@ -204,3 +204,25 @@ func test_elevation_card_drives_the_preview() -> void:
 	key.keycode = KEY_DELETE
 	check(main.handle_shortcut(key), "delete not handled")
 	check(main.session.elevation_points().is_empty(), "point not removed")
+
+
+func test_drivable_areas_drive_the_view_and_delete() -> void:
+	var main := _main()
+	main.session = Helpers.stadium()
+	for panel in main.panels():
+		panel.session = main.session
+	main.view.session = main.session
+	Helpers.add_area(main.session)
+	main.runoff_panel.set_editing(true)
+	main.pick_pit_handle("entry")
+	main.view.runoff_handle_picked.emit("a1/0")
+	check(main.runoff_panel.selected_handle == "a1/0" and main.pit_panel.selected_handle == "", "handle pick")
+	main.refresh()
+	check(main.view.runoff_editing and main.view.runoff_selected == "a1/0", "view not synced")
+	check(main.runoff_card.visible, "inspector card hidden")
+	main.view.runoff_area_picked.emit("a1")
+	check(main.runoff_panel.selected_area == "a1" and main.runoff_panel.selected_handle == "", "area pick")
+	check(main.handle_shortcut(_key(KEY_DELETE)), "delete not handled")
+	check(main.session.runoff_views().is_empty(), "area not removed")
+	main.pick(0)
+	check(not main.runoff_panel.has_selection(), "element pick keeps the area selection")
