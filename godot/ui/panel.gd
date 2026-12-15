@@ -17,6 +17,8 @@ const GAP := EditorTheme.SPACING_FIELD
 
 ## The track being edited, shared by every panel.
 var session: TrackSession
+## Remembered choices (ui/preferences.gd or anything with the same methods); null means none are kept.
+var prefs: RefCounted
 
 
 func _init() -> void:
@@ -38,6 +40,22 @@ func _build() -> void:
 ## Shows the session's current state without reporting edits. Panels override this.
 func refresh() -> void:
 	pass
+
+
+## The remembered text for `key`, or `fallback` when nothing is remembered.
+func remembered(key: String, fallback := "") -> String:
+	return fallback if prefs == null else prefs.get_text(key, fallback)
+
+
+## The remembered folder for `key` if it still exists, else `fallback`.
+func remembered_folder(key: String, fallback := "") -> String:
+	return fallback if prefs == null else prefs.folder(key, fallback)
+
+
+## Remembers `value` under `key`, if preferences are kept.
+func remember(key: String, value: String) -> void:
+	if prefs != null:
+		prefs.set_text(key, value)
 
 
 ## Reports an edit call's result (empty means success); returns true on success.

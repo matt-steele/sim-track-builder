@@ -67,3 +67,19 @@ func test_export_track_adds_the_note_for_a_short_straight() -> void:
 	check(panel.export_track(), "export failed: %s" % [seen])
 	check(seen[0][1].contains("grid slots"), "no note: %s" % [seen])
 	Helpers.remove_folder(dir)
+
+
+func test_export_remembers_the_folder_and_id_and_the_next_panel_starts_there() -> void:
+	var folder := Helpers.temp_folder("export-prefs")
+	var prefs: RefCounted = ExportPanel.Preferences.new(folder.path_join("p.cfg"))
+	var panel: VBoxContainer = add(ExportPanel.new())
+	panel.prefs = prefs
+	panel.setup(Helpers.stadium())
+	panel.out_dir.text = folder
+	panel.track_id.text = "remembered_id"
+	check(panel.export_track(), "export failed")
+	var next: VBoxContainer = add(ExportPanel.new())
+	next.prefs = prefs
+	next.setup(TrackSession.new())
+	check(next.out_dir.text == folder and next.track_id.text == "remembered_id", "defaults not remembered")
+	Helpers.remove_folder(folder)

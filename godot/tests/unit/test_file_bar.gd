@@ -71,3 +71,18 @@ func test_refresh_enables_undo_and_redo() -> void:
 	bar.session.append("straight")
 	bar.refresh()
 	check(not bar.undo_button.disabled, "undo disabled")
+
+
+func test_open_and_save_remember_their_folders_and_dialogs_start_there() -> void:
+	var folder := Helpers.temp_folder("bar-prefs")
+	var bar: VBoxContainer = add(FileBar.new())
+	bar.prefs = bar.Preferences.new(folder.path_join("p.cfg"))
+	bar.setup(Helpers.stadium())
+	var track := folder.path_join("t.stbtrack")
+	check(bar.save_file(track), "save failed")
+	check(bar.prefs.get_text(bar.Preferences.KEY_SAVE_FOLDER) == folder, "save folder not remembered")
+	check(bar.open_file(track), "open failed")
+	check(bar.prefs.get_text(bar.Preferences.KEY_OPEN_FOLDER) == folder, "open folder not remembered")
+	bar._start_in_remembered(bar.open_dialog, bar.Preferences.KEY_OPEN_FOLDER)
+	check(bar.open_dialog.current_dir.trim_suffix("/") == folder.trim_suffix("/"), "dialog folder")
+	Helpers.remove_folder(folder)

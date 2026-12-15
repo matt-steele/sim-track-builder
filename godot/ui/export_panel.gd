@@ -6,6 +6,8 @@ extends "res://ui/panel.gd"
 ## Sent after each export attempt with the result to show.
 signal exported(ok: bool, message: String)
 
+const Preferences := preload("res://ui/preferences.gd")
+
 ## Track id (folder name) shown at start.
 const DEFAULT_ID := "my_track"
 ## Seconds to wait after the last edit before a live re-export, so a drag exports once.
@@ -22,9 +24,9 @@ var timer := Timer.new()
 func _build() -> void:
 	add_child(heading("Export"))
 	_add_labelled("Track id (folder name)", track_id)
-	track_id.text = DEFAULT_ID
+	track_id.text = remembered(Preferences.KEY_TRACK_ID, DEFAULT_ID)
 	_add_labelled("Export into folder", out_dir)
-	out_dir.text = default_folder()
+	out_dir.text = remembered_folder(Preferences.KEY_EXPORT_FOLDER, default_folder())
 	var browse := Button.new()
 	browse.text = "Choose folder..."
 	browse.pressed.connect(func() -> void: dialog.popup_file_dialog())
@@ -72,6 +74,8 @@ func export_track() -> bool:
 	var message: String = result["message"]
 	var note: String = result.get("note", "")
 	if ok:
+		remember(Preferences.KEY_EXPORT_FOLDER, out_dir.text)
+		remember(Preferences.KEY_TRACK_ID, track_id.text)
 		message = "Exported to %s\nCopy that folder into assettocorsa/content/tracks." % message
 		if not note.is_empty():
 			message += "\n" + note

@@ -5,6 +5,8 @@
 ## Exits 0 when every picture matches its golden, 1 on any mismatch, 2 on bad arguments.
 extends SceneTree
 
+const AppState := preload("res://ui/app_state.gd")
+
 const Config := preload("res://visual/visual_config.gd")
 const Runner := preload("res://visual/visual_runner.gd")
 const TrackRenderer := preload("res://visual/track_renderer.gd")
@@ -12,6 +14,8 @@ const UiShots := preload("res://visual/ui_shots.gd")
 
 
 func _init() -> void:
+	# Never read or write the real user's saved state during a test run.
+	AppState.enabled = false
 	# Start once the first frame is up so the renderer is ready.
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
 

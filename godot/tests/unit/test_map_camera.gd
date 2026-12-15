@@ -77,3 +77,18 @@ func test_visible_map_box_covers_the_corners() -> void:
 	for corner in [Vector2.ZERO, Vector2(200, 100), Vector2(0, 100)]:
 		var p: Vector2 = camera.to_map(corner)
 		check(p.x >= box[0].x - 1e-3 and p.y <= box[1].y + 1e-3, "corner outside box")
+
+
+func test_to_dict_and_from_dict_round_trip() -> void:
+	var original := _camera()
+	var copy: RefCounted = MapCamera.new()
+	check(copy.from_dict(original.to_dict()), "rejected a valid camera")
+	check(copy.scale == 2.0 and copy.offset == Vector2(30, 40) and copy.angle == 0.5, "values")
+
+
+func test_from_dict_rejects_bad_data_and_clamps_scale() -> void:
+	var camera: RefCounted = MapCamera.new()
+	check(not camera.from_dict(null) and not camera.from_dict({"scale": "x"}), "bad data accepted")
+	check(camera.scale == 1.0, "changed by bad data")
+	camera.from_dict({"scale": 9999.0, "offset": Vector2.ZERO, "angle": 0.0})
+	check(camera.scale == MapCamera.MAX_SCALE, "scale not clamped")
