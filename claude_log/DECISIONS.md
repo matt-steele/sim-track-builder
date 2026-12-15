@@ -187,3 +187,7 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 ## 2026-12-15: pit boxes beside the grid are a negative first-box distance (T-074)
 
 - **Choice:** `pitFirstM` may go down to -150 m instead of adding a switch; the start straight's reach takes the further of grid and pits on each side. **Alternatives:** a "beside the grid" toggle, or a centre-on-grid button. **Why:** one field, no save-format change, default exports unchanged. Details in `decisions/grid.md`.
+
+## 2026-12-15: replay cameras dropped (T-040)
+
+- **Replay cameras (`cameras.ini`) are not built here.** Matt: they will be handled in the Formula Libre sim application itself. PRs #131 and #132 (writer, planner, export wiring) were merged and then reverted; #133 (validator, docs) was closed unmerged. Why: the sim owns its replay cameras. Reverse: re-apply the reverts of #131 and #132 (the work is in git history). The other optional data files in T-040's description (`crew.ini`, `lighting.ini`, `audio_sources.ini`, `AC_POBJECT`/`AC_AUDIO` dummies) were never started and stay unscheduled.

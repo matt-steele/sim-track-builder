@@ -137,3 +137,4 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - 2026-12-15: Single grid slots and pit boxes (T-090, Grid slots 1/3 to 3/3): move, add, remove and put back one on the map; saved as nudges in the `grid` field.
 - 2026-12-15: Verge bands (T-021): status, `band-circuit` fixture, decisions in `decisions/verge-bands.md`.
 - 2026-12-15: Pit boxes beside the grid (T-074): status, `beside-grid-circuit` fixture, decisions in `decisions/grid.md`.
+- 2026-12-15: Replay cameras (T-040) dropped: Matt will handle them in the sim itself. #131/#132 reverted, #133 closed; see `DECISIONS.md`.
