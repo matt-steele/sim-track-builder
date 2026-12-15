@@ -71,6 +71,6 @@ static func draw_grid(canvas: CanvasItem, camera: RefCounted, view_size: Vector2
 
 ## A filled circle with a + sign at `at`.
 static func draw_add_button(canvas: CanvasItem, at: Vector2, radius: float, arm: float, width: float, fill: Color, sign: Color) -> void:
-	canvas.draw_circle(at, radius, fill)
+	canvas.draw_circle(at, radius, fill, true, -1.0, true)
 	canvas.draw_line(at - Vector2(arm, 0), at + Vector2(arm, 0), sign, width)
 	canvas.draw_line(at - Vector2(0, arm), at + Vector2(0, arm), sign, width)
