@@ -26,6 +26,7 @@ var selected_kerb := ""
 
 func _build() -> void:
 	add_child(heading("Kerbs"))
+	reserve_lines(state_label)
 	add_child(state_label)
 	defaults_button.text = DEFAULTS_TEXT
 	defaults_button.pressed.connect(place_defaults)

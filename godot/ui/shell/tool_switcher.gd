@@ -98,12 +98,3 @@ func selection_tool() -> String:
 			return owner[0]
 	return ""
 
-
-## Text that changes whenever the selection does (what is selected, not where).
-func selection_key() -> String:
-	var e := editor
-	return "|".join([e.session.selected(), e.line_panel.selected_point, e.pit_panel.selected_handle,
-		e.profile_panel.selected_slice, e.runoff_panel.selected_area, e.runoff_panel.selected_handle,
-		e.elevation_panel.selected_point, e.terrain_panel.selected_point, e.kerb_panel.selected_kerb,
-		e.wall_panel.selected_wall, e.sector_panel.selected_line, e.grid_panel.selected_kind,
-		e.grid_panel.selected_index])

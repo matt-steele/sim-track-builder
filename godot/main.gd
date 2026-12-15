@@ -50,8 +50,6 @@ const Units := preload("res://ui/units.gd")
 
 ## Gap between the canvas edge and the floating parts, pixels.
 const FLOAT_MARGIN := 12
-## Room the inspector keeps clear at the canvas's bottom for the dock, pixels.
-const DOCK_ROOM := 90.0
 ## The dock sits this far above the canvas bottom, clear of the map's controls hint, pixels.
 const DOCK_LIFT := 34
 ## Size of the export settings dialog, pixels.
@@ -102,9 +100,6 @@ var inspector: PanelContainer = FloatingInspector.new()
 var palette: PopupPanel = CommandPalette.new()
 ## Opens and closes tools; built in _ready.
 var tools: RefCounted
-## The selection the inspector was placed for, and its place on the map (INF: none).
-var _selection_key := ""
-var _anchor_map := Vector2.INF
 ## The menu bar, the view column over the canvas, and the dialogs it opens.
 var menu_bar: PanelContainer = MenuBarScript.new()
 var view_column: PanelContainer = ViewColumn.new()
@@ -142,6 +137,9 @@ func _ready() -> void:
 		Units.current = Units.system_from_name(prefs.get_text(Preferences.KEY_UNITS))
 	tools = ToolSwitcher.new(self)
 	_build_ui()
+	for card: PanelContainer in [tool_card, inspector]:
+		card.prefs = prefs
+		card.restore_position()
 	preferences_dialog.setup(prefs)
 	for panel in panels():
 		panel.setup(session)
@@ -158,8 +156,7 @@ func _ready() -> void:
 	preferences_dialog.units_changed.connect(set_units)
 	tool_card.close_pressed.connect(tools.close)
 	inspector.close_pressed.connect(deselect)
-	view.draw.connect(place_inspector)
-	canvas.resized.connect(place_inspector)
+	canvas.resized.connect(place_cards)
 	map_area.view_changed.connect(view_column.show_current)
 	view.session = session
 	view.element_picked.connect(pick_from_map)
@@ -301,31 +298,18 @@ func _build_export_dialog() -> void:
 	add_child(export_dialog)
 
 
-## Shows the inspector only while something is selected. A new selection moves it
-## beside the selected object (where the map was clicked). It never changes the open tool.
+## Shows the inspector only while something is selected. It never changes the open tool.
 func sync_inspector() -> void:
-	var key: String = tools.selection_key()
-	if key != _selection_key:
-		_selection_key = key
-		_anchor_map = _clicked_map_point()
 	inspector.keep_right = view_column.size.x + FLOAT_MARGIN
-	inspector.keep_bottom = DOCK_ROOM
 	inspector.sync()
-	place_inspector()
 
 
-## The map point under the mouse when the map is showing and the mouse is over it, else INF.
-func _clicked_map_point() -> Vector2:
-	var at: Vector2 = view.get_local_mouse_position()
-	if not view.is_visible_in_tree() or not Rect2(Vector2.ZERO, view.size).has_point(at):
-		return Vector2.INF
-	return view.camera.to_map(at)
-
-
-## Keeps the inspector beside its selection as the map pans and zooms.
-func place_inspector() -> void:
-	var anchored := _anchor_map != Vector2.INF and view.is_visible_in_tree()
-	inspector.anchor = view.camera.to_view(_anchor_map) + view.global_position - canvas.global_position if anchored else Vector2.INF
+## Puts both floating cards back inside the canvas, at the user's remembered place (the
+## canvas was resized). They are anchored to the screen, never to the map, so nothing
+## else moves them (B-01).
+func place_cards() -> void:
+	inspector.keep_right = view_column.size.x + FLOAT_MARGIN
+	tool_card.place()
 	inspector.place()
 
 

@@ -222,6 +222,13 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Alternatives:** ignore road clicks entirely in other tools (keeps a stale selection); require Alt/Ctrl to select across tools (hidden gesture). Clearing on a miss matches what a click on empty canvas does elsewhere.
 - **Not done:** view changes (2D, Elevation, 3D) do not clear the selection; U-36 and Matt's note name the tool. Easy to add if wanted.
 
+## 2026-12-15: Slice A, cards stay where the screen puts them (B-01, U-01, U-08, U-21)
+
+- **Choice**: the inspector and the tool card are anchored to the screen, never to the map. The inspector docks top-right (left of the view column) every time and no longer follows the selection or the map; the pin button is gone because docked is now the only default. Both cards drag by their header, clamp inside the canvas, remember their place per card (`card_positions` in preferences) and reopen there; double-clicking a header puts a card back. Alternatives: keep "follow the selection" as an opt-in (more code and a setting for a behaviour that caused the bug), one remembered place per tool (more places to lose track of).
+- **U-08 / U-21**: the Elements list grows with the track (10 to 60 rows, the card scrolls past the window); the Add/Insert/Delete row now sits above it. Status labels in tool cards reserve two lines, and Timing's list moved below all its buttons, so primary buttons stay at a fixed y.
+- **Not in this slice**: global dialogs (Matt items 3 and 5, U-30/U-31) get the same movable rule in their own slice; they are separate windows.
+- Reverse: `ui/shell/floating_card.gd`, `floating_inspector.gd`, `card_layout.gd`.
+
 ## 2026-12-15: usability review slices and tracker ids
 
 - **Matt approved every item of the usability review** (including his own notes U-30 to U-37 and B-10), so slices A to O are queued from the report in `usability-review/` (project files). Chicane removal (slice O) must keep old and web-app files opening by converting each chicane into straights and corners.
