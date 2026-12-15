@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::layout::{ApexType, CornerSpec, ElementSpec, StraightSpec, TrackSpec, TurnDirection};
-use crate::track::CentrelineSource;
+use crate::track::{CentrelineSource, Frame};
 
 /// A closed rectangle: two straights of `long` metres, two of `short`, four right 90° corners.
 fn rectangle(long: f64, short: f64, tightness: f64) -> Centreline {
@@ -121,4 +121,33 @@ fn grass_narrows_for_tight_turns() {
     assert!((MIN_GRASS_M..30.0).contains(&fitted));
     let sweepers = rectangle(300.0, 50.0, 0.0);
     assert_eq!(fit_grass_width(&sweepers, 30.0), 30.0);
+}
+
+#[test]
+fn float_noise_does_not_move_the_start_to_a_later_straight() {
+    // The first straight's headings wobble by 1e-7 rad (as sampled layouts do); the
+    // second is exact. Both are straight, so the first one keeps the start.
+    let oval = crate::track::OvalSpec::default();
+    let line = oval.centreline().unwrap();
+    let frames = line
+        .frames()
+        .iter()
+        .enumerate()
+        .map(|(i, f)| {
+            if f.distance >= oval.straight_m {
+                return *f;
+            }
+            let wobble = if i % 2 == 0 { 1e-7 } else { -1e-7 };
+            Frame::flat(
+                f.position,
+                f.forward + f.side * wobble,
+                f.distance,
+                7.0,
+                7.0,
+            )
+        })
+        .collect();
+    let noisy = Centreline::new(frames, line.length()).unwrap();
+    let start = straightest_start(&noisy, SMALLEST_MARKERS).unwrap();
+    assert!(start < oval.straight_m, "start {start}");
 }

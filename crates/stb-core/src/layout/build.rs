@@ -20,9 +20,10 @@ pub const LOOP_DISTANCE_M: f64 = 1.0;
 pub const LOOP_HEADING_DEG: f64 = 5.0;
 /// Most elements a layout may have, which bounds memory use.
 pub const MAX_ELEMENTS: usize = 500;
-/// Spacing of the exported centreline, metres: inside MESH-1's 0.5 to 2 m, and
-/// a whole number of plan samples so every exported frame is an exact sample.
-pub const EXPORT_STEP_M: f64 = 1.0;
+/// Spacing of the layout's centreline, metres: the bottom of MESH-1's 0.5 to 2 m,
+/// and a whole number of plan samples so every frame is an exact sample. Export
+/// thins it adaptively (T-025), so plain stretches end up as much as 2 m apart.
+pub const EXPORT_STEP_M: f64 = 0.5;
 
 /// One evenly spaced sample of a layout, in the plan view.
 #[derive(Debug, Clone, Copy, PartialEq)]

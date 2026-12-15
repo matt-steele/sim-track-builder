@@ -13,7 +13,7 @@ use crate::line::ai_centreline_on;
 use crate::pit::{PitExportError, pit_export};
 use crate::scene::{GroundScene, MarkerLayout, marker_extent};
 use crate::surface::{RoadSurface, lift};
-use crate::track::Centreline;
+use crate::track::{Centreline, ThinSpec};
 
 /// A built and checked track folder, ready to write.
 #[derive(Debug)]
@@ -87,6 +87,9 @@ impl Editor {
         // Fit the road for export: start line on a straight, grass width that fits.
         let start = self.export_start()?;
         let (road, spec) = prepare_line(&road, spec, start)?;
+        // Space the road's cross-sections by its shape (T-025): close in tight turns
+        // and over crests, up to 2 m apart on plain stretches. The start line stays.
+        let road = road.thinned(ThinSpec::DEFAULT);
         // The AI drives the racing line, starting where the road's start line now is.
         let start = road.frames()[0].position;
         let ai_line = ai_centreline_on(self.layout(), self.racing_line(), start, &surface)?;
@@ -198,3 +201,5 @@ mod area_tests;
 mod profile_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod thin_tests;
