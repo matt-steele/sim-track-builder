@@ -6,6 +6,7 @@
 //! Every successful edit rebuilds the layout at once, so the preview and the
 //! export always show the current document (live editing).
 
+mod anchor;
 mod document;
 mod element;
 mod fields;
@@ -17,6 +18,7 @@ mod patch;
 mod presets;
 mod state;
 
+pub use anchor::{ANCHOR_POINTS_PER_ELEMENT, Anchor};
 pub use document::{Document, EditError, FileMeta, MIN_ELEMENTS};
 pub use element::{DEFAULT_WIDTH_M, ElementKind, kind_of, new_element};
 pub use fields::{

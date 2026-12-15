@@ -10,10 +10,10 @@ signal selection_changed
 ## An edit was refused; `message` says why.
 signal failed(message: String)
 
+const EditorTheme := preload("res://ui/editor_theme.gd")
+
 ## Spacing between rows, pixels.
-const GAP := 6
-## Font size of section headings, pixels.
-const HEADING_FONT_SIZE := 16
+const GAP := EditorTheme.SPACING_FIELD
 
 ## The track being edited, shared by every panel.
 var session: TrackSession
@@ -49,9 +49,9 @@ func report(error: String) -> bool:
 	return false
 
 
-## A bold-looking section heading.
+## A small-caps section heading.
 static func heading(text: String) -> Label:
 	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", HEADING_FONT_SIZE)
+	label.text = text.to_upper()
+	label.theme_type_variation = EditorTheme.HEADING_VARIATION
 	return label

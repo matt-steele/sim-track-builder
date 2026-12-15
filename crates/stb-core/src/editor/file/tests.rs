@@ -83,3 +83,17 @@ fn ids_and_texts_are_read_defensively() {
     );
     assert_eq!(text(&json!({"a": 1}), "a"), None);
 }
+
+#[test]
+fn saved_numbers_reopen_bit_for_bit() {
+    // Held-still edits leave arbitrary start poses; a save must not round them.
+    let mut doc = Document::default();
+    doc.track.start = Some(crate::layout::Pose {
+        x: -83.407_027_619_549_08,
+        y: 105.086_327_040_871_24,
+        heading: -0.810_588_701_160_560_9,
+    });
+    let text = doc.to_file_text("Exact", "2026-12-15T00:00:00Z");
+    let reopened = open_file(&text).expect("opens");
+    assert_eq!(reopened.track().start, doc.track().start);
+}

@@ -11,8 +11,26 @@ func _view() -> Control:
 	view.size = Vector2(600, 400)
 	view.session = TrackSession.new()
 	view.show_session(view.session)
-	view._apply_fit()
+	view.camera.fit(view._left + view._right, view.size, view.MARGIN_PX)
+	view._fit_pending = false
 	return view
+
+
+## A mouse button event.
+func _button(index: MouseButton, pressed: bool, at: Vector2) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.button_index = index
+	e.pressed = pressed
+	e.position = at
+	return e
+
+
+## A mouse motion event.
+func _motion(at: Vector2, relative: Vector2) -> InputEventMouseMotion:
+	var e := InputEventMouseMotion.new()
+	e.position = at
+	e.relative = relative
+	return e
 
 
 func test_show_session_takes_edges_selection_and_ends() -> void:
@@ -24,32 +42,31 @@ func test_show_session_takes_edges_selection_and_ends() -> void:
 	check(view._sel_left.size() > 2, "selection not shown")
 
 
-func test_fit_marks_pending() -> void:
+func test_redrawing_never_changes_the_track_points() -> void:
+	# Regression: drawing used to convert the stored points in place, so a pan made the track vanish.
+	var view := _view()
+	var before: PackedVector2Array = view._left.duplicate()
+	view.pan(Vector2(40, 30))
+	await tree.process_frame
+	view.pan(Vector2(5, 5))
+	await tree.process_frame
+	check(view._left == before, "track points changed by drawing")
+
+
+func test_fit_and_reset_rotation() -> void:
 	var view := _view()
 	view.fit()
 	check(view._fit_pending, "fit not pending")
+	view.rotate_at(Vector2(10, 10), 1.0)
+	view.reset_rotation()
+	check_near(view.camera.angle, 0.0, "north not up")
 
 
-func test_apply_fit_keeps_the_layout_inside_the_margin() -> void:
+func test_add_buttons_follow_the_camera_and_are_found() -> void:
 	var view := _view()
-	for p: Vector2 in view._left + view._right:
-		var px: Vector2 = view.to_view(p)
-		check(px.x >= view.MARGIN_PX - 0.5 and px.x <= 600.0 - view.MARGIN_PX + 0.5, "x out: %s" % px)
-		check(px.y >= view.MARGIN_PX - 0.5 and px.y <= 400.0 - view.MARGIN_PX + 0.5, "y out: %s" % px)
-
-
-func test_to_map_and_to_view_are_inverses() -> void:
-	var view := _view()
-	var p := Vector2(12.5, -3.0)
-	var back: Vector2 = view.to_map(view.to_view(p))
-	check_near(back.x, p.x, "x")
-	check_near(back.y, p.y, "y")
-
-
-func test_add_buttons_sit_beyond_the_ends_and_are_found() -> void:
-	var view := _view()
+	view.rotate_at(view.size / 2.0, 0.7)
 	var start: Vector2 = view._add_button_at(view._ends[0])
-	check(start.distance_to(view.to_view(view._ends[0]["at"])) > view.ADD_GAP_PX, "too close")
+	check(start.distance_to(view.camera.to_view(view._ends[0]["at"])) > view.ADD_GAP_PX, "too close")
 	check(view._end_under(start) == 0, "start button not found")
 	check(view._end_under(view._add_button_at(view._ends[1])) == 1, "finish button not found")
 	check(view._end_under(Vector2(-100, -100)) == -1, "found a button off the view")
@@ -61,67 +78,118 @@ func test_click_presses_buttons_or_picks() -> void:
 	view.end_pressed.connect(func(at_start: bool) -> void: seen.append(at_start))
 	view.element_picked.connect(func(i: int) -> void: seen.append(i))
 	view.click(view._add_button_at(view._ends[1]), view.session)
-	view.click(view.to_view(Vector2(10, 0)), view.session)
+	view.click(view.camera.to_view(Vector2(10, 0)), view.session)
 	view.click(Vector2(1, 1), view.session)
 	check(seen == [false, 0, -1], "got %s" % [seen])
 
 
-func test_gui_input_clicks_zooms_and_pans() -> void:
+func test_gui_input_routes_each_event_kind() -> void:
+	var view := _view()
+	var scale: float = view.camera.scale
+	var pinch := InputEventMagnifyGesture.new()
+	pinch.factor = 2.0
+	view._gui_input(pinch)
+	check_near(view.camera.scale, scale * 2.0, "pinch did not zoom")
+	var scroll := InputEventPanGesture.new()
+	scroll.delta = Vector2(1, 0)
+	var offset: Vector2 = view.camera.offset
+	view._gui_input(scroll)
+	check(view.camera.offset != offset, "scroll did not pan")
+
+
+func test_on_button_clicks_on_release_but_not_after_a_drag() -> void:
 	var view := _view()
 	var picks := []
 	view.element_picked.connect(func(i: int) -> void: picks.append(i))
-	var press := InputEventMouseButton.new()
-	press.pressed = true
-	press.button_index = MOUSE_BUTTON_LEFT
-	press.position = view.to_view(Vector2(10, 0))
-	view._gui_input(press)
-	check(picks == [0], "click not picked")
-	var scale: float = view._scale
-	press.button_index = MOUSE_BUTTON_WHEEL_UP
-	view._gui_input(press)
-	check(view._scale > scale, "no zoom in")
-	press.button_index = MOUSE_BUTTON_WHEEL_DOWN
-	view._gui_input(press)
-	check_near(view._scale, scale, "no zoom out")
-	press.button_index = MOUSE_BUTTON_RIGHT
-	view._gui_input(press)
-	var motion := InputEventMouseMotion.new()
-	motion.relative = Vector2(5, 7)
-	var offset: Vector2 = view._offset
-	view._gui_input(motion)
-	check(view._offset == offset + Vector2(5, 7), "no pan")
+	var road: Vector2 = view.camera.to_view(Vector2(10, 0))
+	view._on_button(_button(MOUSE_BUTTON_LEFT, true, road))
+	check(picks.is_empty(), "picked on press")
+	view._on_button(_button(MOUSE_BUTTON_LEFT, false, road))
+	check(picks == [0], "not picked on release")
+	view._on_button(_button(MOUSE_BUTTON_LEFT, true, road))
+	view._on_motion(_motion(road + Vector2(20, 0), Vector2(20, 0)))
+	view._on_button(_button(MOUSE_BUTTON_LEFT, false, road + Vector2(20, 0)))
+	check(picks == [0], "a drag clicked")
 
 
-func test_zoom_at_keeps_the_point_under_the_mouse() -> void:
+func test_on_button_wheel_zooms_and_shift_wheel_turns() -> void:
 	var view := _view()
-	var pixel := Vector2(200, 150)
-	var before: Vector2 = view.to_map(pixel)
-	view.zoom_at(pixel, 2.0)
-	var after: Vector2 = view.to_map(pixel)
-	check_near(before.x, after.x, "x moved")
-	check_near(before.y, after.y, "y moved")
+	var scale: float = view.camera.scale
+	view._on_button(_button(MOUSE_BUTTON_WHEEL_UP, true, Vector2(100, 100)))
+	check(view.camera.scale > scale, "no zoom in")
+	view._on_button(_button(MOUSE_BUTTON_WHEEL_DOWN, true, Vector2(100, 100)))
+	check_near(view.camera.scale, scale, "no zoom out")
+	view._on_button(_button(MOUSE_BUTTON_WHEEL_DOWN, false, Vector2(100, 100)))
+	check_near(view.camera.scale, scale, "release zoomed")
+	var turn := _button(MOUSE_BUTTON_WHEEL_UP, true, Vector2(100, 100))
+	turn.shift_pressed = true
+	view._on_button(turn)
+	check_near(view.camera.angle, view.ROTATE_STEP, "no turn")
 
 
-func test_pan_moves_the_offset() -> void:
+func test_on_motion_pans_with_any_button_and_turns_with_alt() -> void:
 	var view := _view()
-	var offset: Vector2 = view._offset
+	var offset: Vector2 = view.camera.offset
+	view._on_motion(_motion(Vector2(50, 50), Vector2(5, 0)))
+	check(view.camera.offset == offset, "panned with no button held")
+	for index in [MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_RIGHT]:
+		view._on_button(_button(index, true, Vector2(50, 50)))
+		view._on_motion(_motion(Vector2(55, 50), Vector2(5, 0)))
+		view._on_button(_button(index, false, Vector2(55, 50)))
+	check(view.camera.offset == offset + Vector2(10, 0), "middle or right drag did not pan")
+	view._on_button(_button(MOUSE_BUTTON_LEFT, true, Vector2(500, 200)))
+	var turn := _motion(Vector2(500, 300), Vector2(0, 100))
+	turn.alt_pressed = true
+	view._on_motion(turn)
+	check(absf(view.camera.angle) > 0.1, "alt drag did not turn")
+
+
+func test_on_scroll_pans_turns_or_zooms() -> void:
+	var view := _view()
+	var scroll := InputEventPanGesture.new()
+	scroll.delta = Vector2(0, 1)
+	var offset: Vector2 = view.camera.offset
+	view._on_scroll(scroll)
+	check(view.camera.offset == offset - Vector2(0, view.PAN_GESTURE_PX), "no pan")
+	scroll.shift_pressed = true
+	view._on_scroll(scroll)
+	check(absf(view.camera.angle) > 0.0, "no turn")
+	scroll.shift_pressed = false
+	scroll.meta_pressed = true
+	var scale: float = view.camera.scale
+	view._on_scroll(scroll)
+	check(view.camera.scale < scale, "no zoom")
+
+
+func test_keys_turn_fit_and_reset() -> void:
+	var view := _view()
+	check(view.handle_key(KEY_E) and view.camera.angle > 0.0, "E")
+	check(view.handle_key(KEY_Q) and absf(view.camera.angle) < 1e-6, "Q")
+	view.handle_key(KEY_E)
+	check(view.handle_key(KEY_R) and absf(view.camera.angle) < 1e-6, "R")
+	check(view.handle_key(KEY_F) and view._fit_pending, "F")
+	check(not view.handle_key(KEY_A), "other key handled")
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_E
+	view._unhandled_key_input(key)
+	check(view.camera.angle > 0.0, "unhandled key ignored")
+	key.ctrl_pressed = true
+	var angle: float = view.camera.angle
+	view._unhandled_key_input(key)
+	check(view.camera.angle == angle, "ctrl key turned the view")
+
+
+func test_zoom_rotate_and_pan_forward_to_the_camera() -> void:
+	var view := _view()
+	var scale: float = view.camera.scale
+	view.zoom_at(Vector2(10, 10), 2.0)
+	view.rotate_at(Vector2(10, 10), 0.2)
+	var offset: Vector2 = view.camera.offset
 	view.pan(Vector2(3, 4))
-	check(view._offset == offset + Vector2(3, 4), "not moved")
-
-
-func test_thin_keeps_every_nth_and_the_last() -> void:
-	var pts := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(2, 0), Vector2(3, 0), Vector2(4, 0), Vector2(5, 0)])
-	check(TrackView.thin(pts, 1) == pts, "stride 1 changed the points")
-	check(TrackView.thin(pts, 2) == PackedVector2Array([Vector2(0, 0), Vector2(2, 0), Vector2(4, 0), Vector2(5, 0)]), "stride 2")
-	check(TrackView.thin(pts, 5) == PackedVector2Array([Vector2(0, 0), Vector2(5, 0)]), "stride 5")
-
-
-func test_to_view_thin_bounds_the_segment_count() -> void:
-	var view := _view()
-	var many := PackedVector2Array()
-	for i in view.MAX_DRAW_SEGMENTS * 3:
-		many.append(Vector2(i, 0))
-	check(view._to_view_thin(many).size() <= view.MAX_DRAW_SEGMENTS + 2, "not thinned")
+	check_near(view.camera.scale, scale * 2.0, "zoom")
+	check_near(view.camera.angle, 0.2, "rotate")
+	check(view.camera.offset == offset + Vector2(3, 4), "pan")
 
 
 func test_drawing_runs_for_empty_open_and_closed_layouts() -> void:
@@ -138,6 +206,5 @@ func test_drawing_runs_for_empty_open_and_closed_layouts() -> void:
 	view._left = PackedVector2Array()
 	view.queue_redraw()
 	await tree.process_frame
+	view._draw_overlays()
 	check(draws[0] >= 3, "drew %d times" % draws[0])
-	# The pieces draw on their own too.
-	view._fill_band(PackedVector2Array(), PackedVector2Array(), Color.RED)

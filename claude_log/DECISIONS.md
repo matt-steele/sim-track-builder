@@ -14,6 +14,36 @@ Format: date, decision, why, and how to reverse it.
 - **Out-of-range values are not refused at `set_field`.** The layout build clamps them, as the web app does. The review suggested refusing them, and that is still open as a small follow-up.
 - **Follow-up branches are named `<thread branch>-2`.** The stacked PR needed a second branch next to this thread's assigned one.
 
+## 2026-12-15: AC1 export validator slice (PRs #16, #18, #19 and the CI PR)
+
+- **A separate crate (`stb-validate`) that reads folders from disk**, rather than extending `stb-core::export::verify` (which checks files in memory before writing). Why: it must also judge folders we did not make (Mugello, hand-edited exports, other tools), and the CI job runs it as a separate binary. Reverse: fold the checks into `stb-core`.
+- **Time Attack checks are warnings, not errors.** The cause of the crash is unconfirmed, so a missing `pit_lane.ai` or `ideal_line.ai` must not fail CI yet. Reverse: change their severity in `checks/time_attack.rs` once AC testing confirms the cause.
+- **AC's built-in surfaces are assumed to be ROAD, GRASS, KERB, SAND and WALL** (from memory; Mugello relies on ROAD and WALL). Meshes using them with no `surfaces.ini` section get one warning, because Formula Libre may not define them. Reverse: edit `BUILTIN_KEYS`.
+- **Placement limits are calibrated on Mugello and the oval** (grid within 20 m of the AI line and 3 m of its height, facing within about 45 degrees; pits within 40 m; lap within 5% of `ui_track.json`; AI steps up to 25 m; pit lane ends within 15 m of the fast lane). Each is a named constant next to its Mugello measurement.
+- **Block-compressed DDS must have sides that are multiples of 4**, as Direct3D 11 requires. All 112 Mugello textures pass.
+- **The external-loader protocol is stdout lines** starting with `error:` or `warning:`, plus the exit code, with a 5-minute timeout. Why: a loader in any language can join with no Rust code. Reverse: none needed; it is additive.
+- **Presets are exported and checked automatically once they export.** Today all 7 are open sections, so CI lists them as skipped.
+- **Stack branches are named `<thread branch>-2`, `-3` and `-4`**, following the editor slice's convention.
+
+## 2026-12-15: Editor UI polish ("Calm Cards" look, split layout)
+
+- **Matt picked mockup A's look with C's layout idea**: whole-track panels (file, elements, track, export) in the left column, only the selected element's attributes in a right inspector, map in the middle. The three mockups were published as an artifact (source kept in project files `mockups/ui-polish/`). Reverse: edit `_build_ui` in `main.gd`.
+- **One code-built `Theme` (`ui/editor_theme.gd`)** instead of a `.tres`: every colour, radius and spacing is a named constant, and it is unit tested. Reverse: export it to a resource.
+- **Cards are `PanelContainer`s wrapped around the existing panels** by `main.gd`, so panel classes and their public names are unchanged.
+- **Section headings are upper-cased in code** (small-caps look) rather than using a font feature.
+
+## 2026-12-15: map navigation fixes (after Matt's Mac test)
+
+- **A left drag on the map pans, and a click selects when the button comes up.** Why: on a Mac trackpad, Ctrl-click is the right button and there's usually no middle button, so dragging was only reachable through Ctrl. A press that moves more than 4 px becomes a pan. Reverse: `DRAG_THRESHOLD_PX` and `_on_button` in `ui/track_view.gd`.
+- **Two-finger scroll pans and pinch zooms, which is the macOS map convention.** The mouse wheel zooms. View rotation is on Shift+scroll, Alt/Option+drag and Q/E, with R to put north back up, because Godot has no trackpad rotate gesture. A hint line in the map's corner lists the controls.
+
+## 2026-12-15: the track holds still while it is edited (after Matt's Mac test)
+
+- **After each edit, the whole layout is moved by the turn and shift that best match the layout from before the edit** (a weighted least-squares fit over 8 points per element shared by id, weighted by element length). Before, elements chained from a fixed start, so changing one element swung everything after it, and changing the first swung the whole track. Now the track's overall position and heading hold, and the change spreads around it. Why this approach: it takes every element into account and has no special cases. A centroid with a principal axis is ambiguous for round or square tracks and can flip by 180°. A fixed anchor element would just move the problem to another element. Reverse: use `Placement::AsEdited` for every edit in `editor/state.rs`.
+- **One drag matches the layout from where the drag started**, so a slider dragged back to its first value puts the track exactly where it was. Each new gesture (a different key, a pause past the 1 s merge window, or an undo) takes the current layout as its reference.
+- **Rotating and opening a file or preset are placed as they are**, so a rotation is not undone and a file keeps its saved placement. Adding at the open end, or in front of the first element, already leaves every other element in place, so the fit changes nothing there.
+- **The fit is stored in the document's start pose; the rotation setting is unchanged.** The export, the preview and saved files therefore all use the same placement. Saves now round-trip floats exactly (serde_json `float_roundtrip`), so a reopened file matches bit for bit.
+
 ## 2026-12-15: racing line port (Racing line PRs 1/3 to 3/3)
 
 - **Ported the line from this repo's `src/core/line`, not straight from racing-line-simulator.** Why: it is a near-verbatim copy of the legacy generator (only the AI-line helper differs), already wired to this repo's geometry, and its vitest snapshot gives the Rust port an exact reference (`tests/line_reference.rs`, matching to about 1e-11 m). Input simulation was left out, as Matt asked. Reverse: none needed.

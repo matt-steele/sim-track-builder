@@ -17,6 +17,7 @@ var _built_for := []
 
 
 func _build() -> void:
+	title.theme_type_variation = EditorTheme.HEADING_VARIATION
 	add_child(title)
 	for name in TrackSession.kind_names():
 		kind.add_item(name.capitalize())
@@ -76,7 +77,7 @@ func refresh() -> void:
 	else:
 		for field: Dictionary in fields:
 			rows[field["name"]].update(field)
-	title.text = "Element %d" % (at + 1)
+	title.text = ("Element %d" % (at + 1)).to_upper()
 	kind.select(TrackSession.kind_names().find(session.kind_name(at)))
 	auto_length.visible = rows.has(TrackSession.length_field())
 	auto_length.set_pressed_no_signal(session.length_is_auto(at))

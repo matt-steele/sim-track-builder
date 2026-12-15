@@ -6,17 +6,26 @@ use std::mem;
 
 use serde_json::Value;
 
+use super::anchor::Anchor;
 use super::document::{Document, EditError};
 use super::element::ElementKind;
 use super::history::History;
 use super::line_state::racing_line;
 use crate::layout::{Layout, Pose, build_layout, rotate_pose};
-use crate::line::RacingLine;
 
 /// Merge key for rotate drags.
 const ROTATE_KEY: &str = "rotate";
 /// Merge key for the all-widths control.
 const WIDTHS_KEY: &str = "widths";
+
+/// Where an edited layout goes on the map.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Placement {
+    /// Moved to best match the layout before the gesture, so it holds still overall.
+    HoldStill,
+    /// Exactly where the edit puts it (rotating, opening a file).
+    AsEdited,
+}
 
 /// The layout being edited, with undo and a selected element.
 #[derive(Debug, Clone)]
@@ -29,8 +38,10 @@ pub struct Editor {
     history: History<Document>,
     /// Id of the selected element, if any.
     selected: Option<String>,
+    /// The layout from before the current gesture, which held-still edits match.
+    anchor: Option<Anchor>,
     /// The racing line on the layout, with the document's line edits (LINE-1 to LINE-5).
-    pub(super) line: RacingLine,
+    pub(super) line: crate::line::RacingLine,
 }
 
 impl Default for Editor {
@@ -44,6 +55,7 @@ impl Default for Editor {
             layout,
             history: History::default(),
             selected: None,
+            anchor: None,
             line,
         }
     }
@@ -89,8 +101,17 @@ impl Editor {
 
     /// Runs `edit` on a copy; keeps it, with an undo step, only if the layout builds.
     /// `edit` returns the index to select, if any. An edit that changes nothing records nothing.
-    pub(super) fn apply<F>(
+    fn apply<F>(&mut self, key: Option<&str>, now_ms: u64, edit: F) -> Result<(), EditError>
+    where
+        F: FnOnce(&mut Document) -> Result<Option<usize>, EditError>,
+    {
+        self.apply_placed(Placement::HoldStill, key, now_ms, edit)
+    }
+
+    /// As [`Self::apply`], placing the result as `placement` says.
+    pub(super) fn apply_placed<F>(
         &mut self,
+        placement: Placement,
         key: Option<&str>,
         now_ms: u64,
         edit: F,
@@ -103,8 +124,15 @@ impl Editor {
         if next == self.doc {
             return Ok(());
         }
-        self.layout = build_layout(next.track()).map_err(EditError::Layout)?;
-        self.line = racing_line(&next, &self.layout);
+        let mut layout = build_layout(next.track()).map_err(EditError::Layout)?;
+        if placement == Placement::HoldStill {
+            layout = self.hold_still(&mut next, layout, key, now_ms)?;
+        } else {
+            self.anchor = None;
+        }
+        // The line is built on the final, placed layout.
+        self.line = racing_line(&next, &layout);
+        self.layout = layout;
         self.history
             .record(mem::replace(&mut self.doc, next), key, now_ms);
         if pick.is_some() {
@@ -113,6 +141,30 @@ impl Editor {
             self.selected = None;
         }
         Ok(())
+    }
+
+    /// Moves `next` (built as `layout`) to best match the layout from before this
+    /// gesture, so the track holds still overall; returns the moved layout. A new
+    /// gesture takes the current layout as its anchor, so one drag never drifts.
+    fn hold_still(
+        &mut self,
+        next: &mut Document,
+        layout: Layout,
+        key: Option<&str>,
+        now_ms: u64,
+    ) -> Result<Layout, EditError> {
+        if self.anchor.is_none() || !self.history.continues(key, now_ms) {
+            self.anchor = Some(Anchor::of(&self.doc, &self.layout));
+        }
+        let motion = self
+            .anchor
+            .as_ref()
+            .and_then(|a| a.motion_to(next, &layout));
+        let Some(motion) = motion else {
+            return Ok(layout);
+        };
+        next.move_by(motion);
+        build_layout(next.track()).map_err(EditError::Layout)
     }
 
     /// Adds an element at the open end and selects it.
@@ -216,7 +268,7 @@ impl Editor {
     /// [`EditError::Layout`] if the layout would not build.
     pub fn rotate_to(&mut self, rotation_rad: f64, now_ms: u64) -> Result<(), EditError> {
         let pivot = self.rotation_pivot();
-        self.apply(Some(ROTATE_KEY), now_ms, |d| {
+        self.apply_placed(Placement::AsEdited, Some(ROTATE_KEY), now_ms, |d| {
             d.rotate_to(rotation_rad, pivot);
             Ok(None)
         })
@@ -227,7 +279,7 @@ impl Editor {
     /// # Errors
     /// [`EditError::Layout`] if the file's layout cannot be built.
     pub fn open(&mut self, doc: Document, now_ms: u64) -> Result<(), EditError> {
-        self.apply(None, now_ms, |d| {
+        self.apply_placed(Placement::AsEdited, None, now_ms, |d| {
             *d = doc;
             Ok(None)
         })?;
@@ -272,6 +324,7 @@ impl Editor {
         }
         self.line = racing_line(&snapshot, &self.layout);
         self.doc = snapshot;
+        self.anchor = None;
         if self.selected().is_none() {
             self.selected = None;
         }

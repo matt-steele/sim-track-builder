@@ -31,6 +31,6 @@ func test_report_emits_edited_or_failed() -> void:
 
 func test_heading_uses_the_heading_size() -> void:
 	var label: Label = PanelBase.heading("Hi")
-	check(label.text == "Hi", "text")
-	check(label.get_theme_font_size("font_size") == PanelBase.HEADING_FONT_SIZE, "size")
+	check(label.text == "HI", "text")
+	check(label.theme_type_variation == PanelBase.EditorTheme.HEADING_VARIATION, "variation")
 	label.free()

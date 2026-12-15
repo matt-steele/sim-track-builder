@@ -23,6 +23,7 @@ pub mod cli;
 pub mod dds;
 pub mod geometry;
 pub mod ini;
+pub mod output;
 pub mod png;
 pub mod report;
 pub mod track;
