@@ -54,12 +54,33 @@ const GRASS_SIN_LENGTH_M: f64 = 0.5;
 const GRASS_VIBRATION_GAIN: f64 = 0.2;
 /// Wavelength of the vibration on grass, metres.
 const GRASS_VIBRATION_LENGTH_M: f64 = 0.6;
+/// Asphalt runoff's grip multiplier (design starting value, to tune in AC).
+const RUNOFF_FRICTION: f64 = 0.97;
+/// A gravel trap's grip multiplier.
+const GRAVEL_FRICTION: f64 = 0.55;
+/// A gravel trap's rolling damping, which slows the car.
+const GRAVEL_DAMPING: f64 = 0.12;
+/// Height of gravel bumps, metres.
+const GRAVEL_SIN_HEIGHT_M: f64 = 0.02;
+/// Length of gravel bumps, metres.
+const GRAVEL_SIN_LENGTH_M: f64 = 0.3;
+/// Sand's grip multiplier.
+const SAND_FRICTION: f64 = 0.5;
+/// Sand's rolling damping.
+const SAND_DAMPING: f64 = 0.15;
+/// Height of sand bumps, metres.
+const SAND_SIN_HEIGHT_M: f64 = 0.02;
+/// Length of sand bumps, metres.
+const SAND_SIN_LENGTH_M: f64 = 0.4;
+/// Dirt gravel and sand throw onto tyres, 0 to 1 (as grass).
+const LOOSE_DIRT_ADDITIVE: f64 = 1.0;
 /// The force-feedback effect value that means "none".
 const NO_FF_EFFECT: &str = "NULL";
 
 /// Default grip and behaviour for a [`Surface`], modelled on Mugello's
 /// `TARMAC-MUG-A` (road) and `GRS-CUT` (grass) sections; the pit lane is road
-/// flagged as pit lane.
+/// flagged as pit lane. Runoff, gravel and sand use the ground model design's
+/// starting values, to tune in an AC test session.
 #[must_use]
 pub fn surface_def(surface: Surface) -> SurfaceDef {
     // Start from a neutral valid surface and set what differs.
@@ -81,6 +102,7 @@ pub fn surface_def(surface: Surface) -> SurfaceDef {
     };
     match surface {
         Surface::Road => base,
+        Surface::Runoff | Surface::Gravel | Surface::Sand => off_track_def(surface, &base),
         Surface::Pit => SurfaceDef {
             is_pitlane: true,
             ..base
@@ -96,6 +118,37 @@ pub fn surface_def(surface: Surface) -> SurfaceDef {
             vibration_gain: GRASS_VIBRATION_GAIN,
             vibration_length: GRASS_VIBRATION_LENGTH_M,
             ..base
+        },
+    }
+}
+
+/// Runoff, gravel or sand: `base` with their grip, drag and bumps. None of them count
+/// for laps, and none black-flag a car (they are there to be used).
+fn off_track_def(surface: Surface, base: &SurfaceDef) -> SurfaceDef {
+    let invalid = SurfaceDef {
+        is_valid_track: false,
+        ..base.clone()
+    };
+    match surface {
+        Surface::Gravel => SurfaceDef {
+            friction: GRAVEL_FRICTION,
+            damping: GRAVEL_DAMPING,
+            dirt_additive: LOOSE_DIRT_ADDITIVE,
+            sin_height: GRAVEL_SIN_HEIGHT_M,
+            sin_length: GRAVEL_SIN_LENGTH_M,
+            ..invalid
+        },
+        Surface::Sand => SurfaceDef {
+            friction: SAND_FRICTION,
+            damping: SAND_DAMPING,
+            dirt_additive: LOOSE_DIRT_ADDITIVE,
+            sin_height: SAND_SIN_HEIGHT_M,
+            sin_length: SAND_SIN_LENGTH_M,
+            ..invalid
+        },
+        _ => SurfaceDef {
+            friction: RUNOFF_FRICTION,
+            ..invalid
         },
     }
 }

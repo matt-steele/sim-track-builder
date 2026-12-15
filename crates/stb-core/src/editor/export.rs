@@ -6,10 +6,11 @@ use super::state::Editor;
 use crate::export::{
     ExportError, ExportSpec, TrackFiles, build_track_files_with_ai, prepare_line, verify,
 };
+use crate::ground::{AreaOutline, clearance, ground_mesh, outline};
 use crate::layout::Layout;
 use crate::line::ai_centreline_on;
 use crate::pit::{PitExportError, pit_export};
-use crate::scene::{MarkerLayout, marker_extent};
+use crate::scene::{GroundScene, MarkerLayout, marker_extent};
 use crate::surface::{RoadSurface, lift};
 use crate::track::Centreline;
 
@@ -73,6 +74,7 @@ impl Editor {
         let start = road.frames()[0].position;
         let ai_line = ai_centreline_on(self.layout(), self.racing_line(), start, &surface)?;
         let spec = self.with_pit_lane(spec, &ai_line, &surface)?;
+        let spec = self.with_ground(spec, &road, &surface)?;
         let files = build_track_files_with_ai(&road, &ai_line, &spec)?;
         verify(&files)?;
         Ok(BuiltTrack {
@@ -110,6 +112,44 @@ impl Editor {
     }
 }
 
+impl Editor {
+    /// `spec` with the track's drivable off-track areas, if it has any: their solved
+    /// ground mesh, and how far they reach beyond each edge measured from the start
+    /// line of `road` (the exported lap), so the grass bands give way to them.
+    ///
+    /// # Errors
+    /// [`ExportError::Area`] naming the first area that cannot be built, or
+    /// [`ExportError::Ground`] if the areas cannot be triangulated.
+    fn with_ground(
+        &self,
+        mut spec: ExportSpec,
+        road: &Centreline,
+        surface: &dyn RoadSurface,
+    ) -> Result<ExportSpec, ExportError> {
+        let doc = self.document();
+        if doc.runoff_areas().is_empty() {
+            return Ok(spec);
+        }
+        let layout = self.layout();
+        let outlines: Vec<AreaOutline> = doc
+            .runoff_areas()
+            .iter()
+            .map(|a| {
+                outline(a, doc.ids(), layout, surface)
+                    .map_err(|e| ExportError::Area(a.name.clone(), e))
+            })
+            .collect::<Result<_, _>>()?;
+        // The export's lap starts at its start line; find where that is on the layout.
+        let start = road.frames()[0].position;
+        let (start_s, _) = layout.position_of(start.x, -start.z, None);
+        spec.scene.ground = Some(GroundScene {
+            mesh: ground_mesh(&outlines)?,
+            clearance: clearance(&outlines, layout).starting_at(start_s),
+        });
+        Ok(spec)
+    }
+}
+
 /// The main road's height under plan point `(x, y)`: the height of the road's cross
 /// section at its nearest station, with the sideways offset held to the road's edges,
 /// so a pit lane beside the track sits level with the road edge it runs along.
@@ -124,6 +164,8 @@ fn road_height(layout: &Layout, surface: &dyn RoadSurface, x: f64, y: f64) -> f6
     )
 }
 
+#[cfg(test)]
+mod area_tests;
 #[cfg(test)]
 mod profile_tests;
 #[cfg(test)]

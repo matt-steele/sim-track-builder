@@ -31,3 +31,7 @@ Reversible choices made while building the Road profile slice of the [road profi
 - **Adaptive steps along the lap are deferred.** At the 2 m export step a 60 m crest (the validator's warning limit) sags 8 mm between frames (h²/8R), and profile blends change far more slowly than that. Shorter steps would mean re-lifting extra frames from the flat layout; worth doing only if AC driving shows facets. Reverse: refine in `editor::export` before `lift`.
 - **The twist warning already exists** (E 3/4's `road-shape` check probes the collision meshes), so profiled tracks are covered by it.
 - **CI exports a crowned and cambered circuit** (`crates/stb-validate/tests/fixtures/profiled-circuit.stbtrack`: the hilly circuit with crowned straights and corners cambered into the turn) and it must pass `stb-validate`. It passes locally with only the two known Time Attack warnings.
+
+## Integration with drivable areas (2026-12-15)
+
+- **Drivable off-track areas start from the profiled road edge**: when main gained the ground model (PRs 60, 62, 66), the merge switched `Editor::runoff_outlines` to `road_surface()` and the outline's edge height and outward slope to `RoadSurface::height` plus the profile's slope at the edge, so an area beside a crowned or cambered road meets it without a step. Without slices nothing changes.

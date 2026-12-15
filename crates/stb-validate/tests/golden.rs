@@ -119,3 +119,29 @@ fn a_layout_with_a_pit_lane_passes_with_its_boxes_on_the_lane() {
     // With pit_lane.ai written, only the ideal line is still missing.
     assert_warnings(&validate(&folder), &EXPORT_WARNINGS[1..]);
 }
+
+#[test]
+fn a_layout_with_runoff_areas_passes_with_every_area_surface_defined() {
+    // The hilly circuit with a gravel trap behind an asphalt runoff, sand and a grass
+    // verge, exported through the editor; the file also reopens unchanged.
+    let fixture = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/runoff-circuit.stbtrack"
+    );
+    let doc = open_file(&std::fs::read_to_string(fixture).unwrap()).unwrap();
+    assert_eq!(doc.runoff_areas().len(), 4);
+    let reopened = open_file(&doc.to_file_text("", "2026-12-15T00:00:00Z")).unwrap();
+    assert_eq!(reopened.runoff_areas(), doc.runoff_areas());
+    let mut editor = Editor::default();
+    editor.open(doc, 0).unwrap();
+    let mut spec = ExportSpec::new("runoff_circuit");
+    spec.texture_side = TEXTURE_SIDE;
+    let built = editor.build_export(&spec).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let folder = write_files(dir.path(), &built.files).unwrap();
+    let ini = std::fs::read_to_string(folder.join("data/surfaces.ini")).unwrap();
+    for key in ["RUNOFF", "GRAVEL", "SAND", "GRASS"] {
+        assert!(ini.contains(&format!("KEY={key}\r\n")), "{key}");
+    }
+    assert_warnings(&validate(&folder), &EXPORT_WARNINGS);
+}

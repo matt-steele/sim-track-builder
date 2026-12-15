@@ -4,10 +4,14 @@ use std::fmt;
 
 use super::PitScene;
 use super::Surface;
+use super::area::{GroundScene, area_nodes};
 use super::markers::{MAX_SLOTS, MarkerLayout, place_markers, place_markers_with_pits};
-use super::material::{GRASS_LOOK, MARKER_LOOK, ROAD_LOOK, material};
+use super::material::{
+    GRASS_MATERIAL_INDEX, MARKER_MATERIAL_INDEX, ROAD_MATERIAL_INDEX, SceneAssets, material_of,
+    scene_materials,
+};
 use super::validate::validate;
-use crate::kn5::{Kn5, Mesh, Node, Texture};
+use crate::kn5::{Kn5, Mesh, Node};
 use crate::mesh::{RibbonError, RibbonSpec, open_ribbon_meshes, ribbon_meshes};
 use crate::track::{Centreline, CentrelineError, Frame};
 
@@ -23,12 +27,6 @@ pub const DEFAULT_GRID_SLOTS: usize = 12;
 pub const DEFAULT_PIT_BOXES: usize = 12;
 /// Largest vertex count per ground mesh; stays under the kn5 limit.
 const MESH_VERTEX_LIMIT: usize = 60_000;
-/// Material indices, matching the order the materials are written.
-const ROAD_MATERIAL_INDEX: i32 = 0;
-/// Index of the grass material.
-const GRASS_MATERIAL_INDEX: i32 = 1;
-/// Index of the marker material.
-const MARKER_MATERIAL_INDEX: i32 = 2;
 /// Most the heading may change, radians, over the stretch the grid and pits use (about 0.6 degrees).
 pub(super) const STRAIGHT_TOLERANCE_RAD: f64 = 0.01;
 /// Strips across a road with no profile (MESH-1 asks for 4 or more). Banking alone
@@ -71,6 +69,8 @@ pub struct SceneSpec {
     /// The pit lane, if the track has one (T-039): its road and its boxes, which
     /// replace the boxes beside the road.
     pub pit: Option<PitScene>,
+    /// Drivable off-track areas, if the track has any (ground model).
+    pub ground: Option<GroundScene>,
 }
 
 impl SceneSpec {
@@ -85,6 +85,7 @@ impl SceneSpec {
             grid_slots: DEFAULT_GRID_SLOTS,
             pit_boxes: DEFAULT_PIT_BOXES,
             pit: None,
+            ground: None,
         }
     }
 
@@ -106,15 +107,6 @@ impl SceneSpec {
     pub fn box_count(&self) -> usize {
         self.pit.as_ref().map_or(self.pit_boxes, |p| p.boxes.len())
     }
-}
-
-/// The textures the materials sample. Each is a whole DDS file.
-#[derive(Debug, Clone, PartialEq)]
-pub struct SceneAssets {
-    /// Road texture, named by its `name` field in the `.kn5`.
-    pub road: Texture,
-    /// Grass texture.
-    pub grass: Texture,
 }
 
 /// Why a scene could not be built.
@@ -224,13 +216,9 @@ type Range<'a> = &'a dyn Fn(&Frame) -> (f64, f64);
 /// road on its own open line if there is one, numbered in that order.
 fn ground_nodes(line: &Centreline, spec: &SceneSpec) -> Result<Vec<Node>, SceneError> {
     let road = |f: &Frame| (-f.half_width_right, f.half_width_left);
-    let left = |f: &Frame| (f.half_width_left, f.half_width_left + spec.grass_width_m);
-    let right = |f: &Frame| {
-        (
-            -f.half_width_right - spec.grass_width_m,
-            -f.half_width_right,
-        )
-    };
+    // Each grass band starts where any area beside it ends.
+    let left = |f: &Frame| spec.grass_range(true, f);
+    let right = |f: &Frame| spec.grass_range(false, f);
     // The road texture spans the road once across; grass repeats every `grass_tile_m`.
     let road_look = RibbonLook {
         material: ROAD_MATERIAL_INDEX,
@@ -264,6 +252,14 @@ fn ground_nodes(line: &Centreline, spec: &SceneSpec) -> Result<Vec<Node>, SceneE
     for (on, surface, range, look) in ribbons {
         nodes.extend(named_ribbons(on, surface, range, spec, look, &mut count)?);
     }
+    if let Some(ground) = &spec.ground {
+        nodes.extend(area_nodes(
+            ground,
+            &material_of,
+            MESH_VERTEX_LIMIT,
+            &mut count,
+        ));
+    }
     Ok(nodes)
 }
 
@@ -278,12 +274,8 @@ pub fn build_scene(
     assets: SceneAssets,
 ) -> Result<Kn5, SceneError> {
     validate(line, spec, &assets)?;
-    // Materials: road, grass, then the plain one for marker cubes.
-    let materials = vec![
-        material(&ROAD_LOOK, Some(&assets.road.name)),
-        material(&GRASS_LOOK, Some(&assets.grass.name)),
-        material(&MARKER_LOOK, None),
-    ];
+    // Materials: road, grass, the plain one for marker cubes, then the areas' if any.
+    let (materials, textures) = scene_materials(assets, spec.ground.is_some());
     let mut root = Node::dummy(&format!("FBX: {}.fbx", spec.name), crate::kn5::IDENTITY);
     root.children.extend(ground_nodes(line, spec)?);
     // The markers go after the ground, with the boxes on the pit lane if there is one.
@@ -295,13 +287,15 @@ pub fn build_scene(
     };
     root.children.extend(markers);
     Ok(Kn5 {
-        textures: vec![assets.road, assets.grass],
+        textures,
         materials,
         root,
         ..Kn5::default()
     })
 }
 
+#[cfg(test)]
+mod area_tests;
 #[cfg(test)]
 mod strips_tests;
 #[cfg(test)]
