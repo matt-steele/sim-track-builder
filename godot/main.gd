@@ -6,11 +6,12 @@
 ## so all edits are live.
 extends Control
 
-const MapViewScript := preload("res://ui/grid_view.gd")
+const MapViewScript := preload("res://ui/split_view.gd")
 const FileActions := preload("res://ui/file_actions.gd")
 const ElementList := preload("res://ui/element_list.gd")
 const ElementPanel := preload("res://ui/element_panel.gd")
 const LayoutPanel := preload("res://ui/layout_panel.gd")
+const TrackCard := preload("res://ui/track_card.gd")
 const PhotoPanel := preload("res://ui/photo_panel.gd")
 const LinePanel := preload("res://ui/line_panel.gd")
 const PitPanel := preload("res://ui/pit_panel.gd")
@@ -71,6 +72,8 @@ var file_actions: VBoxContainer = FileActions.new()
 var element_list: VBoxContainer = ElementList.new()
 var element_panel: VBoxContainer = ElementPanel.new()
 var layout_panel: VBoxContainer = LayoutPanel.new()
+## The Track tool's page: the track settings above the elements list (T-100).
+var track_card: VBoxContainer = TrackCard.new()
 var photo_panel: VBoxContainer = PhotoPanel.new()
 var line_panel: VBoxContainer = LinePanel.new()
 var pit_panel: VBoxContainer = PitPanel.new()
@@ -155,6 +158,8 @@ func _ready() -> void:
 	file_actions.fit_requested.connect(view.fit)
 	elevation_panel.fit_requested.connect(fit_view)
 	export_panel.exported.connect(on_exported)
+	for panel in [element_list, element_panel]:
+		panel.edited.connect(follow_edit)
 	commands = EditorCommands.build(self)
 	menu_bar.build(commands)
 	menu_bar.search_pressed.connect(show_palette)
@@ -196,6 +201,7 @@ func _ready() -> void:
 	view.sector_picked.connect(pick_sector)
 	view.sector_moved.connect(sector_panel.move_line)
 	view.sector_tapped.connect(sector_panel.add_line)
+	view.split_moved.connect(element_list.split_to_point)
 	view.marker_picked.connect(pick_marker)
 	view.marker_moved.connect(grid_panel.move_marker)
 	view.marker_tapped.connect(grid_panel.add_marker)
@@ -274,6 +280,7 @@ func _build_canvas() -> Control:
 	tool_dock.offset_top -= DOCK_LIFT
 	tool_dock.offset_bottom -= DOCK_LIFT
 	_float(tool_card, Control.PRESET_TOP_LEFT)
+	track_card.compose(layout_panel, element_list)
 	tools.add_pages()
 	canvas.add_child(inspector)
 	for panel in [element_panel, pit_inspector, runoff_inspector, profile_inspector, terrain_inspector, wall_inspector, kerb_inspector]:
@@ -332,6 +339,12 @@ func on_edited() -> void:
 	export_panel.on_edited()
 
 
+## After an edit made in the Elements list or the element's inspector: refits the map
+## if the selected element has run off it (U-05). The view being shown is the map's.
+func follow_edit() -> void:
+	view.follow_selection()
+
+
 ## Shows a refused edit's reason, and puts every control back to the session's real values.
 func show_error(message: String) -> void:
 	show_status(message, true)
@@ -361,6 +374,7 @@ func refresh() -> void:
 	sync_kerb_view()
 	sync_sector_view()
 	sync_grid_view()
+	sync_split_view()
 	sync_photo_view()
 	sync_elevation_view()
 	view.show_session(session)
@@ -533,6 +547,12 @@ func sync_sector_view() -> void:
 	view.sector_editing = sector_panel.editing()
 	view.sector_selected = sector_panel.selected_line
 	view.sector_adding = sector_panel.adding()
+
+
+## Shows the Elements list's split marker on the map, only while the Track tool is open.
+func sync_split_view() -> void:
+	var open: bool = tool_card.open_id == Tools.ELEMENTS_ID
+	view.set_split_marker(element_list.split_marker() if open else {})
 
 
 ## Passes the Grid and pits card's marker editing state (handles shown, selection, adding) to the view.

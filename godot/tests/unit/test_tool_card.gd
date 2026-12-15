@@ -3,6 +3,7 @@ extends "res://tests/unit_test.gd"
 
 const ToolCard := preload("res://ui/shell/tool_card.gd")
 const Tools := preload("res://ui/shell/tools.gd")
+const TrackCard := preload("res://ui/track_card.gd")
 
 
 ## A tool card inside a canvas of the given height, with two pages.
@@ -72,3 +73,14 @@ func test_add_page_hides_the_panels_own_heading() -> void:
 	var bare := Control.new()
 	ToolCard.hide_own_heading(bare)
 	bare.free()
+
+
+func test_show_tool_asks_a_multi_panel_page_to_hide_its_headings() -> void:
+	var canvas: Control = add(Control.new())
+	var card: PanelContainer = ToolCard.new()
+	canvas.add_child(card)
+	var panel := TrackCard.new()
+	panel.compose(Control.new(), Control.new())
+	card.add_page("track", panel)
+	card.show_tool(Tools.find("track"))
+	check(card.pages["track"].visible and card.open_id == "track", "track page not shown")

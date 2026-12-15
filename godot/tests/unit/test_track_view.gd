@@ -221,3 +221,24 @@ func test_restore_camera_keeps_the_saved_view_instead_of_fitting() -> void:
 
 func test_the_plain_view_draws_the_layout_start_itself() -> void:
 	check(not _view()._draws_start(), "plain view leaves the start line to a layer")
+
+
+func test_the_view_follows_a_selected_element_that_runs_off_screen() -> void:
+	var view := _view()
+	# Selecting an element that is fully on screen leaves the view alone.
+	view.session.select(1)
+	view.show_session(view.session)
+	check(not view.selection_off_screen() and not view.follow_selection(), "refit with the element in view")
+	# Zoomed in far past the element, it is off screen, so the view refits.
+	view.camera.zoom_at(Vector2.ZERO, 50.0)
+	check(view.selection_off_screen(), "element not off screen")
+	check(view.follow_selection() and view._fit_pending, "view did not refit")
+
+
+func test_nothing_selected_or_no_size_never_follows() -> void:
+	var view := _view()
+	check(not view.selection_off_screen() and not view.follow_selection(), "followed with no selection")
+	view.session.select(1)
+	view.show_session(view.session)
+	view.size = Vector2.ZERO
+	check(not view.selection_off_screen(), "off screen with no size")

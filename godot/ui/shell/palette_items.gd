@@ -35,7 +35,7 @@ static func objects(editor: Control) -> Array:
 	var session: TrackSession = editor.session
 	for i in session.element_count():
 		entries.append({"label": ELEMENT_LABEL % [i + 1, session.summary(i)], "hint": OBJECT_HINT,
-			"action": select_object.bind(editor, "elements", editor.pick.bind(i))})
+			"action": select_object.bind(editor, Tools.ELEMENTS_ID, editor.pick.bind(i))})
 	var kerbs: Array = session.kerbs()
 	for i in kerbs.size():
 		entries.append({"label": KERB_LABEL % (i + 1), "hint": OBJECT_HINT,

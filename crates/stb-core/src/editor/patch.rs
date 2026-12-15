@@ -5,7 +5,8 @@
 use serde_json::Value;
 
 use super::document::{Document, EditError};
-use crate::layout::ElementSpec;
+use super::fields::RADIUS_FIELD;
+use crate::layout::{ElementSpec, tightness_for_radius};
 
 /// The tag field, which changes only through [`Document::change_kind`].
 const KIND_FIELD: &str = "kind";
@@ -19,13 +20,35 @@ pub(super) fn set_width(element: &mut ElementSpec, width_m: f64) {
     }
 }
 
-/// `element` with field `name` set to `value`; `null` clears an optional field.
+/// The save field and value that set a corner's radius to `value` metres: its
+/// `tightness`, for the corner's width. Other fields pass through unchanged.
+fn saved_form(
+    element: &ElementSpec,
+    name: &str,
+    value: Value,
+) -> Result<(String, Value), EditError> {
+    let (ElementSpec::Corner(corner), RADIUS_FIELD) = (element, name) else {
+        return Ok((name.to_owned(), value));
+    };
+    let radius = value
+        .as_f64()
+        .ok_or_else(|| EditError::BadField("bad value for `radiusM`: not a number".to_owned()))?;
+    Ok((
+        "tightness".to_owned(),
+        Value::from(tightness_for_radius(corner.width_m, radius)),
+    ))
+}
+
+/// `element` with field `name` set to `value`; `null` clears an optional field. A
+/// corner's `radiusM` sets its tightness.
 pub(super) fn patched(
     element: &ElementSpec,
     name: &str,
     value: Value,
 ) -> Result<ElementSpec, EditError> {
     let bad = |why: String| EditError::BadField(why);
+    let (name, value) = saved_form(element, name, value)?;
+    let name = name.as_str();
     if name == KIND_FIELD {
         return Err(bad(
             "change the element type with its type control".to_owned()

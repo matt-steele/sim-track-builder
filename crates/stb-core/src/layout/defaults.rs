@@ -98,6 +98,36 @@ pub fn default_corner_radius(corner: &CornerSpec) -> f64 {
     mix(from.0, to.0, f) * corner.width_m + mix(from.1, to.1, f)
 }
 
+/// The radii a corner of `width_m` can have, `(tightest, widest)` in metres: the hairpin
+/// end and the fast end of the slider (U-04).
+#[must_use]
+pub fn corner_radius_range(width_m: f64) -> (f64, f64) {
+    let radius_at = |anchor: (f64, f64)| anchor.0 * width_m + anchor.1;
+    (radius_at(RADIUS_ANCHORS[2]), radius_at(RADIUS_ANCHORS[0]))
+}
+
+/// The slider value (0 fast to 1 hairpin) that gives a corner of `width_m` a centreline
+/// radius of `radius_m`; radii outside [`corner_radius_range`] give its nearest end.
+/// The inverse of [`default_corner_radius`] (U-04).
+#[must_use]
+pub fn tightness_for_radius(width_m: f64, radius_m: f64) -> f64 {
+    let (hairpin, fast) = corner_radius_range(width_m);
+    let medium = RADIUS_ANCHORS[1].0 * width_m + RADIUS_ANCHORS[1].1;
+    // Step 1: not a number counts as the medium radius.
+    let radius = if radius_m.is_finite() {
+        radius_m
+    } else {
+        medium
+    };
+    // Step 2: find which half of the slider holds it, then how far along that half.
+    let tightness = if radius >= medium {
+        SLIDER_MID * (fast - radius) / (fast - medium)
+    } else {
+        SLIDER_MID + SLIDER_MID * (medium - radius) / (medium - hairpin)
+    };
+    tightness.clamp(0.0, 1.0)
+}
+
 /// Default length of a chicane: two arcs and the link, metres.
 fn default_chicane_length(chicane: &ChicaneSpec) -> f64 {
     let rule = chicane_rule(chicane.restriction);

@@ -185,9 +185,9 @@ func test_road_click_selects_only_in_the_elements_tool_or_none() -> void:
 	var main := _main()
 	main.pick_from_map(1)
 	check(main.session.selected() == 1, "no tool: click did not select")
-	main.tools.open("elements")
+	main.tools.open("track")
 	main.pick_from_map(2)
-	check(main.session.selected() == 2 and main.tool_card.open_id == "elements", "elements: click did not select")
+	check(main.session.selected() == 2 and main.tool_card.open_id == "track", "elements: click did not select")
 	main.tools.open("timing")
 	main.pick_from_map(1)
 	check(main.session.selected() == -1 and main.tool_card.open_id == "timing", "timing: road click selected or switched")
@@ -649,10 +649,10 @@ func test_fit_view_fits_the_showing_view_and_deselect_clears() -> void:
 func test_escape_backs_out_selection_then_tool() -> void:
 	var main := _main()
 	main.tools.open("kerbs")
-	main.tools.open("elements")
+	main.tools.open("track")
 	main.pick(1)
 	check(main.handle_shortcut(_key(KEY_ESCAPE)) and main.session.selected() == -1, "selection kept")
-	check(main.tool_card.open_id == "elements", "tool closed too early")
+	check(main.tool_card.open_id == "track", "tool closed too early")
 	check(main.handle_shortcut(_key(KEY_ESCAPE)) and main.tool_card.open_id == "", "tool kept")
 	check(not main.handle_shortcut(_key(KEY_ESCAPE)), "nothing left to leave")
 
@@ -689,3 +689,26 @@ func test_units_change_shows_lengths_in_feet() -> void:
 	check(main.status.text == "ends 33 ft apart", main.status.text)
 	main.set_units(Units.System.METRIC)
 	check(main.element_list.list.get_item_text(0).ends_with(" m"), "back to metric")
+
+
+func test_the_split_marker_shows_only_while_the_track_tool_is_open() -> void:
+	var main := _main()
+	main.tools.open("track")
+	main.pick(0)
+	main.element_list.set_splitting(true)
+	check(not main.view._split.is_empty(), "marker not shown in the track tool")
+	main.tools.open("kerbs")
+	check(main.view._split.is_empty(), "marker shown in another tool")
+	main.tools.open("track")
+	check(main.view._split.is_empty(), "marker kept after leaving the track tool")
+
+
+func test_an_edit_that_pushes_the_element_off_screen_refits_the_map() -> void:
+	var main := _main()
+	main.view.size = Vector2(600, 400)
+	main.tools.open("track")
+	main.pick(0)
+	main.view.camera.zoom_at(Vector2.ZERO, 50.0)
+	main.view._fit_pending = false
+	main.follow_edit()
+	check(main.view._fit_pending, "map did not follow the element")

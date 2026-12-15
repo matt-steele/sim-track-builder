@@ -6,13 +6,13 @@ extends RefCounted
 
 ## Group names, in dock order.
 const GROUPS := ["Layout", "Shape", "Surfaces", "Race"]
-## The tool that selects road elements; the only one a road click may select in.
-const ELEMENTS_ID := "elements"
+## The tool that selects road elements (the Track tool, which holds the elements
+## list); the only one a road click may select in.
+const ELEMENTS_ID := "track"
 ## Every tool: id, title, group, key, icon (ui/shell/icons.gd) and the editor's
 ## member holding its panel.
 const TOOLS := [
-	{"id": "track", "title": "Track", "group": "Layout", "key": KEY_1, "icon": "track", "panel": "layout_panel"},
-	{"id": "elements", "title": "Elements", "group": "Layout", "key": KEY_2, "icon": "elements", "panel": "element_list"},
+	{"id": "track", "title": "Track", "group": "Layout", "key": KEY_1, "icon": "track", "panel": "track_card"},
 	{"id": "photo", "title": "Background photo", "group": "Layout", "key": KEY_B, "icon": "photo", "panel": "photo_panel"},
 	{"id": "elevation", "title": "Elevation", "group": "Shape", "key": KEY_H, "icon": "elevation_tool", "panel": "elevation_panel"},
 	{"id": "profile", "title": "Road profile", "group": "Shape", "key": KEY_C, "icon": "profile", "panel": "profile_panel"},

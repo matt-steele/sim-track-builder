@@ -33,7 +33,12 @@ func show_tool(tool: Dictionary) -> void:
 	set_header(tool["title"], tool["icon"])
 	for id: String in pages:
 		pages[id].visible = id == open_id
-	hide_own_heading(pages[open_id].get_child(0))
+	var panel: Node = pages[open_id].get_child(0)
+	# A card of several panels hides its own headings; any other hides its first.
+	if panel.has_method("hide_headings"):
+		panel.hide_headings()
+	else:
+		hide_own_heading(panel)
 	visible = true
 	fit_height()
 

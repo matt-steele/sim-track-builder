@@ -43,4 +43,4 @@ func test_running_entries_opens_tools_runs_commands_and_selects_objects() -> voi
 	_entry(PaletteItems.objects(main), "Wall 1")["action"].call()
 	check(main.tool_card.open_id == "walls" and main.wall_panel.selected_wall != "", "wall not selected")
 	_entry(objects, "Element 2 · %s" % main.session.summary(1))["action"].call()
-	check(main.session.selected() == 1 and main.tool_card.open_id == "elements", "element not selected")
+	check(main.session.selected() == 1 and main.tool_card.open_id == "track", "element not selected")

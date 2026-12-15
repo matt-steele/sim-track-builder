@@ -37,12 +37,13 @@ pub use close_path::{
     ClosingPath, CornerStyle, MIN_CLOSING_TURN_DEG, closing_paths, relative_pose,
 };
 pub use defaults::{
-    DEFAULT_RESTRICTION, DEFAULT_TIGHTNESS, default_corner_radius, default_length_m,
+    DEFAULT_RESTRICTION, DEFAULT_TIGHTNESS, MIN_STRAIGHT_LENGTH_M, corner_radius_range,
+    default_corner_radius, default_length_m, tightness_for_radius,
 };
 pub use features::CornerFeature;
 pub use file::{FileError, MAX_FILE_BYTES, parse_track_file};
 pub use fit::{PlanPoint, PointPair, RigidMotion, best_fit};
-pub use limits::{effective_length_m, length_range_m, minimum_length_m};
+pub use limits::{STRAIGHT_RANGE_MAX_M, effective_length_m, length_range_m, minimum_length_m};
 pub use lookup::offset_point;
 pub use place::{LoopGap, exit_width_m, rotate_pose, start_before, start_for_rotation};
 pub use shapes::{MAX_TURN_DEG, MAX_WIDTH_CHANGE, clamp_change, smootherstep};
