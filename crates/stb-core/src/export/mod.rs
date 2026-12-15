@@ -10,6 +10,7 @@ mod files;
 mod paths;
 mod prepare;
 mod render;
+mod textures;
 mod verify;
 mod write;
 
@@ -20,5 +21,6 @@ pub use files::{
 pub use paths::PIT_LANE;
 pub use prepare::{StartAt, prepare_line};
 pub use render::{Bounds, MapView, draw_track};
+pub use textures::{MAX_CACHED_SIDE, SurfaceTexture, encoded, surface_texture};
 pub use verify::verify;
 pub use write::write_files;
