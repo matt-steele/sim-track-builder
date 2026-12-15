@@ -1,0 +1,417 @@
+{
+  "createdAt": "2026-12-15T00:00:00Z",
+  "format": "stb-file",
+  "kind": "track",
+  "name": "Kerb circuit",
+  "scenario": {
+    "elevationPoints": [
+      {
+        "element": "e1",
+        "fraction": 0.5,
+        "id": "h1",
+        "leftM": 0.0,
+        "linked": true,
+        "rightM": 0.0
+      },
+      {
+        "element": "e3",
+        "fraction": 0.5,
+        "id": "h2",
+        "leftM": 12.6,
+        "linked": false,
+        "rightM": 11.4
+      },
+      {
+        "element": "e4",
+        "fraction": 0.5,
+        "id": "h3",
+        "leftM": 14.0,
+        "linked": true,
+        "rightM": 14.0
+      },
+      {
+        "element": "e5",
+        "fraction": 0.5,
+        "id": "h4",
+        "leftM": 6.0,
+        "linked": true,
+        "rightM": 6.0
+      },
+      {
+        "element": "e7",
+        "fraction": 0.5,
+        "id": "h5",
+        "leftM": -3.0,
+        "linked": true,
+        "rightM": -3.0
+      }
+    ],
+    "format": "stb-track",
+    "kerbs": [
+      {
+        "end": {
+          "element": "e2",
+          "fraction": 0.7499999999999991
+        },
+        "heightM": 0.05,
+        "id": "k1",
+        "profile": "rounded",
+        "side": "right",
+        "start": {
+          "element": "e2",
+          "fraction": 0.2499999999999997
+        },
+        "widthM": 1.2
+      },
+      {
+        "end": {
+          "element": "e3",
+          "fraction": 0.04800000000000001
+        },
+        "heightM": 0.15,
+        "id": "k2",
+        "profile": "ramp",
+        "side": "left",
+        "start": {
+          "element": "e2",
+          "fraction": 0.7499999999999991
+        },
+        "widthM": 1.2
+      },
+      {
+        "end": {
+          "element": "e4",
+          "fraction": 0.75
+        },
+        "heightM": 0.05,
+        "id": "k3",
+        "profile": "flat",
+        "side": "right",
+        "start": {
+          "element": "e4",
+          "fraction": 0.25
+        },
+        "widthM": 1.2
+      },
+      {
+        "end": {
+          "element": "e5",
+          "fraction": 0.048
+        },
+        "heightM": 0.05,
+        "id": "k4",
+        "profile": "rounded",
+        "side": "left",
+        "start": {
+          "element": "e4",
+          "fraction": 0.75
+        },
+        "widthM": 2.5
+      },
+      {
+        "end": {
+          "element": "e6",
+          "fraction": 0.75
+        },
+        "heightM": 0.05,
+        "id": "k5",
+        "profile": "rounded",
+        "side": "right",
+        "start": {
+          "element": "e6",
+          "fraction": 0.25
+        },
+        "widthM": 1.2
+      },
+      {
+        "end": {
+          "element": "e7",
+          "fraction": 0.048
+        },
+        "heightM": 0.05,
+        "id": "k6",
+        "profile": "rounded",
+        "side": "left",
+        "start": {
+          "element": "e6",
+          "fraction": 0.75
+        },
+        "widthM": 1.2
+      },
+      {
+        "end": {
+          "element": "e8",
+          "fraction": 0.7500000000000024
+        },
+        "heightM": 0.05,
+        "id": "k7",
+        "profile": "rounded",
+        "side": "right",
+        "start": {
+          "element": "e8",
+          "fraction": 0.24999999999999759
+        },
+        "widthM": 1.2
+      },
+      {
+        "end": {
+          "element": "e1",
+          "fraction": 0.048
+        },
+        "heightM": 0.05,
+        "id": "k8",
+        "profile": "rounded",
+        "side": "left",
+        "start": {
+          "element": "e8",
+          "fraction": 0.7500000000000024
+        },
+        "widthM": 1.2
+      }
+    ],
+    "runoffAreas": [
+      {
+        "end": {
+          "element": "e3",
+          "fraction": 0.1
+        },
+        "id": "a1",
+        "layer": 0,
+        "name": "Gravel trap 1",
+        "points": [
+          {
+            "at": {
+              "element": "e2",
+              "fraction": 0.2
+            },
+            "heightOffsetM": 0.0,
+            "offsetM": 30.0
+          },
+          {
+            "at": {
+              "element": "e2",
+              "fraction": 0.5
+            },
+            "heightOffsetM": 1.0,
+            "offsetM": 40.0
+          },
+          {
+            "at": {
+              "element": "e2",
+              "fraction": 0.8
+            },
+            "heightOffsetM": 0.0,
+            "offsetM": 30.0
+          }
+        ],
+        "road": "track",
+        "side": "left",
+        "start": {
+          "element": "e1",
+          "fraction": 0.9
+        },
+        "surface": "gravel"
+      },
+      {
+        "end": {
+          "element": "e3",
+          "fraction": 0.05
+        },
+        "id": "a2",
+        "layer": 1,
+        "name": "Asphalt runoff 1",
+        "points": [
+          {
+            "at": {
+              "element": "e2",
+              "fraction": 0.25
+            },
+            "heightOffsetM": 0.0,
+            "offsetM": 8.0
+          },
+          {
+            "at": {
+              "element": "e2",
+              "fraction": 0.5
+            },
+            "heightOffsetM": 0.0,
+            "offsetM": 10.0
+          },
+          {
+            "at": {
+              "element": "e2",
+              "fraction": 0.75
+            },
+            "heightOffsetM": 0.0,
+            "offsetM": 8.0
+          }
+        ],
+        "road": "track",
+        "side": "left",
+        "start": {
+          "element": "e1",
+          "fraction": 0.95
+        },
+        "surface": "asphalt"
+      },
+      {
+        "end": {
+          "element": "e5",
+          "fraction": 0.6
+        },
+        "id": "a3",
+        "layer": 0,
+        "name": "Sand 1",
+        "points": [
+          {
+            "at": {
+              "element": "e5",
+              "fraction": 0.4
+            },
+            "heightOffsetM": -0.5,
+            "offsetM": 12.0
+          },
+          {
+            "at": {
+              "element": "e5",
+              "fraction": 0.5
+            },
+            "heightOffsetM": 0.0,
+            "offsetM": 12.0
+          }
+        ],
+        "road": "track",
+        "side": "left",
+        "start": {
+          "element": "e5",
+          "fraction": 0.3
+        },
+        "surface": "sand"
+      },
+      {
+        "end": {
+          "element": "e7",
+          "fraction": 0.8
+        },
+        "id": "a4",
+        "layer": 0,
+        "name": "Grass verge",
+        "points": [
+          {
+            "at": {
+              "element": "e7",
+              "fraction": 0.5
+            },
+            "heightOffsetM": 2.0,
+            "offsetM": 15.0
+          }
+        ],
+        "road": "track",
+        "side": "right",
+        "start": {
+          "element": "e7",
+          "fraction": 0.2
+        },
+        "surface": "grass"
+      }
+    ],
+    "terrainPoints": [
+      {
+        "heightM": 12.0,
+        "id": "t1",
+        "radiusM": 80.0,
+        "x": 125.0,
+        "z": 155.0
+      },
+      {
+        "heightM": 18.0,
+        "id": "t2",
+        "radiusM": 70.0,
+        "x": 350.0,
+        "z": 150.0
+      },
+      {
+        "heightM": -4.0,
+        "id": "t3",
+        "radiusM": 40.0,
+        "x": -90.0,
+        "z": 250.0
+      }
+    ],
+    "track": {
+      "closed": true,
+      "elements": [
+        {
+          "id": "e1",
+          "kind": "straight",
+          "lengthM": 250.0,
+          "widthM": 10.0
+        },
+        {
+          "apexType": "single",
+          "direction": "right",
+          "id": "e2",
+          "kind": "corner",
+          "radiusChange": 0.0,
+          "tightness": 0.5,
+          "turnDeg": 90.0,
+          "widthChange": 0.0,
+          "widthM": 10.0
+        },
+        {
+          "id": "e3",
+          "kind": "straight",
+          "lengthM": 250.0,
+          "widthM": 10.0
+        },
+        {
+          "apexType": "single",
+          "direction": "right",
+          "id": "e4",
+          "kind": "corner",
+          "radiusChange": 0.0,
+          "tightness": 0.5,
+          "turnDeg": 90.0,
+          "widthChange": 0.0,
+          "widthM": 10.0
+        },
+        {
+          "id": "e5",
+          "kind": "straight",
+          "lengthM": 250.0,
+          "widthM": 10.0
+        },
+        {
+          "apexType": "single",
+          "direction": "right",
+          "id": "e6",
+          "kind": "corner",
+          "radiusChange": 0.0,
+          "tightness": 0.5,
+          "turnDeg": 90.0,
+          "widthChange": 0.0,
+          "widthM": 10.0
+        },
+        {
+          "id": "e7",
+          "kind": "straight",
+          "lengthM": 250.0,
+          "widthM": 10.0
+        },
+        {
+          "apexType": "single",
+          "direction": "right",
+          "id": "e8",
+          "kind": "corner",
+          "radiusChange": 0.0,
+          "tightness": 0.5,
+          "turnDeg": 90.0,
+          "widthChange": 0.0,
+          "widthM": 10.0
+        }
+      ]
+    },
+    "version": 2
+  },
+  "version": 1
+}

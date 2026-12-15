@@ -36,8 +36,9 @@ fn ini_text_has_every_key_in_order() {
     assert!(
         text.contains("\r\n\r\n[SURFACE_4]\r\nKEY=GRAVEL\r\nFRICTION=0.55\r\nDAMPING=0.12\r\n")
     );
-    assert_eq!(text.matches("KEY=").count(), 6);
-    assert_eq!(text.lines().filter(|l| l.contains('=')).count(), 84);
+    assert!(text.contains("\r\n\r\n[SURFACE_6]\r\nKEY=KERB\r\nFRICTION=0.92\r\n"));
+    assert_eq!(text.matches("KEY=").count(), 7);
+    assert_eq!(text.lines().filter(|l| l.contains('=')).count(), 98);
 }
 
 #[test]

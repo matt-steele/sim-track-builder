@@ -15,18 +15,21 @@ pub enum Surface {
     Gravel,
     /// Sand.
     Sand,
+    /// A kerb along the road edge (T-020).
+    Kerb,
 }
 
 impl Surface {
     /// Every surface, in the order they are written to `surfaces.ini`. New surfaces
     /// go at the end, so existing section numbers never change.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Road,
         Self::Grass,
         Self::Pit,
         Self::Runoff,
         Self::Gravel,
         Self::Sand,
+        Self::Kerb,
     ];
 
     /// The key in collision mesh names (`01ROAD1`) and in `surfaces.ini`.
@@ -39,6 +42,7 @@ impl Surface {
             Self::Runoff => "RUNOFF",
             Self::Gravel => "GRAVEL",
             Self::Sand => "SAND",
+            Self::Kerb => "KERB",
         }
     }
 
@@ -66,6 +70,7 @@ mod tests {
         assert_eq!(Surface::Gravel.mesh_name(3, 41), "03GRAVEL41");
         assert_eq!(Surface::Runoff.key(), "RUNOFF");
         assert_eq!(Surface::Sand.key(), "SAND");
-        assert_eq!(Surface::ALL.len(), 6);
+        assert_eq!(Surface::Kerb.mesh_name(2, 9), "02KERB9");
+        assert_eq!(Surface::ALL.len(), 7);
     }
 }

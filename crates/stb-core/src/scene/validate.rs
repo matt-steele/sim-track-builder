@@ -45,6 +45,26 @@ fn check_area_textures(spec: &SceneSpec, assets: &SceneAssets) -> Result<(), Sce
     }
 }
 
+/// Kerbs need their own texture, with a plain name no other texture has.
+fn check_kerb_texture(spec: &SceneSpec, assets: &SceneAssets) -> Result<(), SceneError> {
+    if spec.kerbs.is_empty() {
+        return Ok(());
+    }
+    let kerb = assets
+        .kerb
+        .as_ref()
+        .ok_or(SceneError::BadName("kerb texture"))?;
+    let mut others = vec![&assets.road, &assets.grass];
+    if let Some(areas) = &assets.areas {
+        others.extend([&areas.runoff, &areas.gravel, &areas.sand]);
+    }
+    if is_plain_name(&kerb.name) && others.iter().all(|t| t.name != kerb.name) {
+        Ok(())
+    } else {
+        Err(SceneError::BadName("kerb texture name"))
+    }
+}
+
 pub(super) fn validate(
     line: &Centreline,
     spec: &SceneSpec,
@@ -65,6 +85,7 @@ pub(super) fn validate(
         return Err(SceneError::BadName("texture names"));
     }
     check_area_textures(spec, assets)?;
+    check_kerb_texture(spec, assets)?;
     for (what, n) in [
         ("grid slots", spec.grid_slots),
         ("pit boxes", spec.box_count()),

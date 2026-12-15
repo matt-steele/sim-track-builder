@@ -8,6 +8,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
+use super::material::material_of;
 use super::{SceneSpec, Surface};
 use crate::ground::{Clearance, GroundMesh, SurfaceKind};
 use crate::kn5::{Mesh, Node, Vertex};
@@ -190,6 +191,22 @@ pub(super) fn mesh_nodes(
         }
     }
     nodes
+}
+
+/// The mesh nodes of `spec`'s areas, then its land, sharing one sector count per
+/// surface and numbered on from `counter`; each mesh has at most `limit` vertices.
+pub(super) fn area_and_land_nodes(
+    spec: &SceneSpec,
+    limit: usize,
+    counter: &mut usize,
+) -> Vec<Node> {
+    let mut sectors = HashMap::new();
+    let meshes = [spec.ground.as_ref().map(|g| &g.mesh), spec.land.as_ref()];
+    meshes
+        .into_iter()
+        .flatten()
+        .flat_map(|mesh| mesh_nodes(mesh, &material_of, limit, counter, &mut sectors))
+        .collect()
 }
 
 /// The solved ground as meshes for a live preview (ground model G 5/5): per surface

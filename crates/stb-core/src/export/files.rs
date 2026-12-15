@@ -235,6 +235,7 @@ pub fn build_track_files_with_ai(
             gravel: surface_texture(SurfaceTexture::Gravel, side),
             sand: surface_texture(SurfaceTexture::Sand, side),
         }),
+        kerb: (!spec.scene.kerbs.is_empty()).then(|| surface_texture(SurfaceTexture::Kerb, side)),
     };
     let kn5_name = format!("{id}.{KN5_EXTENSION}");
     let mut files = vec![

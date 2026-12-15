@@ -133,15 +133,15 @@ fn skips_when_its_inputs_are_broken() {
 
 #[test]
 fn builtin_keys_are_known() {
-    // 1KERB is one of AC's own surfaces: a built-in warning, not an unknown mesh. (Our
-    // exports define PIT themselves, so it is no longer an example.)
+    // 1WALL is one of AC's own surfaces: a built-in warning, not an unknown mesh. (Our
+    // exports define PIT and, since T-020, KERB themselves, so they are no examples.)
     let fx = Fixture::oval("oval");
     fx.edit_kn5("oval.kn5", |kn5| {
-        kn5.root.children.push(Node::mesh("1KERB_A", mesh(3)));
+        kn5.root.children.push(Node::mesh("1WALL_A", mesh(3)));
     });
     let found = fx.run(&Surfaces);
     assert_eq!(found.len(), 1, "{found:?}");
-    assert!(mentions(&found, "built-in KERB with no section"));
+    assert!(mentions(&found, "built-in WALL with no section"));
 }
 
 #[test]
