@@ -32,10 +32,12 @@ pub struct MarkerLayout {
 /// (T-039) places them on the lane instead.
 #[must_use]
 pub fn marker_extent(layout: MarkerLayout, shape: &GridShape) -> (f64, f64) {
-    // The hotlap start sits a gap behind the back of the grid; pits run ahead of the line.
+    // The hotlap start sits a gap behind the back of the grid; pits run ahead of the
+    // line, or start behind it beside the grid (T-074), so each side takes the further
+    // reach of the grid and the pits.
     (
-        hotlap_setback(layout, shape),
-        shape.pits_reach(layout.pit_boxes),
+        hotlap_setback(layout, shape).max(shape.pits_behind()),
+        shape.pits_reach(layout.pit_boxes).max(0.0),
     )
 }
 

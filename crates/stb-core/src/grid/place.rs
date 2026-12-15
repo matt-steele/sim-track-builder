@@ -49,10 +49,18 @@ impl GridShape {
     }
 
     /// How far past the start line the last of `boxes` pit boxes is, metres (the first
-    /// box's distance with one box or none).
+    /// box's distance with one box or none). Negative when every box is behind the line.
     #[must_use]
     pub fn pits_reach(&self, boxes: usize) -> f64 {
         self.pit_ahead(boxes.saturating_sub(1))
+    }
+
+    /// How far behind the start line the first pit box is, metres, or 0 when the boxes
+    /// start at or past the line. Boxes behind the line sit beside the grid (T-074), so
+    /// the straight must reach back that far too.
+    #[must_use]
+    pub fn pits_behind(&self) -> f64 {
+        (-self.pit_first_m).max(0.0)
     }
 
     /// The lateral offset of a pit box beside a road whose edges are `half_left` and

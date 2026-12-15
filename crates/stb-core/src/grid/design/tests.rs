@@ -83,3 +83,18 @@ fn saves_flat_in_camel_case_and_fills_missing_fields() {
     let back: GridDesign = serde_json::from_value(text).unwrap();
     assert_eq!(back, GridDesign::default());
 }
+
+#[test]
+fn the_first_pit_box_may_start_behind_the_line_but_no_further_than_its_limit() {
+    // T-074: a negative first-box distance puts the boxes beside the grid.
+    let mut shape = GridShape {
+        pit_first_m: MIN_PIT_FIRST_M,
+        ..GridShape::default()
+    };
+    assert_eq!(shape.check(), Ok(()));
+    shape.pit_first_m = MIN_PIT_FIRST_M - 1.0;
+    assert_eq!(
+        shape.check(),
+        Err(GridError::BadDistance("pitFirstM", MIN_PIT_FIRST_M - 1.0))
+    );
+}

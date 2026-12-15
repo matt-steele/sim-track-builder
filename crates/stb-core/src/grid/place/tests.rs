@@ -92,3 +92,17 @@ fn pit_boxes_run_ahead_and_beside_the_road() {
     };
     near(left.pit_lateral(5.0, 6.0), 15.0);
 }
+
+#[test]
+fn pit_boxes_behind_the_line_sit_beside_the_grid() {
+    // T-074: the first box 40 m behind the line, 8 m apart: boxes at -40, -32, -24.
+    let shape = GridShape {
+        pit_first_m: -40.0,
+        ..GridShape::default()
+    };
+    near(shape.pit_ahead(0), -40.0);
+    near(shape.pits_reach(3), -24.0);
+    near(shape.pits_behind(), 40.0);
+    // Boxes at or past the line need no room behind it.
+    near(GridShape::default().pits_behind(), 0.0);
+}

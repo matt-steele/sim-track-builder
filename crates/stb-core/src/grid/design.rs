@@ -61,6 +61,9 @@ pub const MAX_PIT_OFFSET_M: f64 = 50.0;
 /// How far a new track's pit boxes sit outside the road edge, metres.
 pub const DEFAULT_PIT_OFFSET_M: f64 = 10.0;
 
+/// Furthest behind the start line the first pit box may be, metres, as a negative
+/// distance past the line (T-074). Behind the line the boxes sit beside the grid.
+pub const MIN_PIT_FIRST_M: f64 = -150.0;
 /// Furthest past the start line the first pit box may be, metres.
 pub const MAX_PIT_FIRST_M: f64 = 300.0;
 /// How far past the start line a new track's first pit box is, metres.
@@ -183,7 +186,12 @@ impl GridShape {
             MIN_PIT_OFFSET_M,
             MAX_PIT_OFFSET_M,
         )?;
-        in_range("pitFirstM", self.pit_first_m, 0.0, MAX_PIT_FIRST_M)
+        in_range(
+            "pitFirstM",
+            self.pit_first_m,
+            MIN_PIT_FIRST_M,
+            MAX_PIT_FIRST_M,
+        )
     }
 }
 
