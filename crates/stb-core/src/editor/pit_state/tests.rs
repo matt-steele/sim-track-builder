@@ -117,3 +117,13 @@ fn blend_points_go_through_the_editor() {
             .is_err()
     );
 }
+
+#[test]
+fn the_pit_shape_follows_the_document() {
+    let mut editor = Editor::default();
+    assert!(editor.pit_shape().is_none());
+    editor.add_pit_lane(0, 0).unwrap();
+    let shape = editor.pit_shape().unwrap().unwrap();
+    assert!(shape.length_m > 0.0);
+    assert!(!shape.boxes.is_empty());
+}

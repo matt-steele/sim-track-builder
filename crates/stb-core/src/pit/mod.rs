@@ -2,13 +2,26 @@
 //! track, an entry and an exit that blend it into the track on either side, the
 //! pit boxes and the speed limit zone.
 //!
-//! This module holds the description the user edits and its checks. Building
-//! the pit lane's shape, and exporting its surface, `AC_PIT_n` boxes and
-//! `ai/pit_lane.ai`, come in later steps of the pit lane work.
+//! This module holds the description the user edits, its checks, and the built
+//! lane ([`build_pit`]). Exporting its surface, `AC_PIT_n` boxes and
+//! `ai/pit_lane.ai` comes in a later step of the pit lane work.
 
+mod assemble;
+mod blend;
+mod build;
 mod check;
 mod defaults;
+mod place;
+mod shape;
 mod spec;
+#[cfg(test)]
+mod test_support;
+
+pub use assemble::build_pit;
+pub use blend::{BLEND_STEP_M, blend_curve, min_radius_m};
+pub use build::{MIN_BLEND_RADIUS_M, PIT_STEP_M, wrap_angle};
+pub use place::{beside_track, station_of, track_at_wrapped};
+pub use shape::{PitBox, PitPart, PitSample, PitShape, PitShapeError, PitWarning};
 
 pub use check::{
     ALONG_RANGE, BLEND_OFFSET_RANGE_M, BOX_SPACING_RANGE_M, FIRST_BOX_RANGE_M, FRACTION_RANGE,
