@@ -2,6 +2,7 @@
 
 use std::fmt::Write;
 
+use super::error::{DataError, check_positive};
 use super::ini::CRLF;
 
 /// Which way round the lap goes.
@@ -69,8 +70,14 @@ fn json_string(text: &str) -> String {
 }
 
 /// `ui_track.json` text: tab-indented with CRLF endings and numbers as strings, as in Mugello.
-#[must_use]
-pub fn ui_track_json(info: &TrackInfo) -> String {
+///
+/// # Errors
+/// [`DataError::BadNumber`] if the length or width is not a finite positive number.
+pub fn ui_track_json(info: &TrackInfo) -> Result<String, DataError> {
+    check_positive(&[
+        ("track length", info.length_m),
+        ("track width", info.width_m),
+    ])?;
     let tags: Vec<String> = info.tags.iter().map(|t| json_string(t)).collect();
     // Lengths round to whole metres, as the picker shows them.
     let fields = [
@@ -88,7 +95,10 @@ pub fn ui_track_json(info: &TrackInfo) -> String {
         .iter()
         .map(|(k, v)| format!("\t\"{k}\": {v}"))
         .collect();
-    format!("{{{CRLF}{}{CRLF}}}", body.join(&format!(",{CRLF}")))
+    Ok(format!(
+        "{{{CRLF}{}{CRLF}}}",
+        body.join(&format!(",{CRLF}"))
+    ))
 }
 
 #[cfg(test)]

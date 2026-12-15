@@ -30,6 +30,8 @@ const DIRECTION: f32 = -1.0;
 pub const STRAIGHT_RADIUS_M: f64 = 10_000.0;
 /// Standard gravity, m/s², for lateral acceleration in g.
 const GRAVITY: f64 = 9.81;
+/// Most points an AI line may have, which bounds memory use (a 2 km lap at 1 cm).
+pub const MAX_POINTS: usize = 200_000;
 
 /// How the AI line is sampled and how fast it asks cars to go.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -106,9 +108,14 @@ pub struct AiPoint {
     pub forward: Vec3,
 }
 
+/// Number of AI points for `line` at the requested spacing (at least 3).
+fn point_count(line: &Centreline, params: &AiParams) -> usize {
+    (line.length() / params.spacing_m).ceil().max(3.0) as usize
+}
+
 /// Samples `line` into AI points: positions, widths, headings and a speed profile.
 fn sample_points(line: &Centreline, params: &AiParams) -> Vec<AiPoint> {
-    let count = (line.length() / params.spacing_m).ceil().max(3.0) as usize;
+    let count = point_count(line, params);
     let step = line.length() / count as f64;
     let frames: Vec<_> = (0..count)
         .map(|i| line.sample_at(i as f64 * step))
@@ -141,7 +148,7 @@ fn sample_points(line: &Centreline, params: &AiParams) -> Vec<AiPoint> {
                 speed: speeds[i] as f32,
                 gas: (accel / params.acceleration).clamp(0.0, 1.0) as f32,
                 brake: (-accel / params.braking).clamp(0.0, 1.0) as f32,
-                lateral_g: (side_sign * speeds[i] * speeds[i] / radii[i] / GRAVITY) as f32,
+                lateral_g: lateral_g(side_sign, speeds[i], radii[i]),
                 radius: radii[i] as f32,
                 left: f.half_width_left as f32,
                 right: f.half_width_right as f32,
@@ -149,6 +156,15 @@ fn sample_points(line: &Centreline, params: &AiParams) -> Vec<AiPoint> {
             }
         })
         .collect()
+}
+
+/// Lateral acceleration in g: `speed² / radius`, signed by turn direction, and 0 on straights.
+fn lateral_g(side_sign: f64, speed: f64, radius: f64) -> f32 {
+    // Straights carry the stand-in radius, which would give a phantom cornering force.
+    if radius >= STRAIGHT_RADIUS_M {
+        return 0.0;
+    }
+    (side_sign * speed * speed / radius / GRAVITY) as f32
 }
 
 /// Checks the parameters are positive finite numbers.
@@ -173,11 +189,16 @@ fn check(params: &AiParams) -> Result<(), AiError> {
 /// [`AiError::BadParams`] if any parameter is not a positive number.
 pub fn write_fast_lane(line: &Centreline, params: &AiParams) -> Result<Vec<u8>, AiError> {
     check(params)?;
+    // Refuse spacings that would need an unreasonable number of points.
+    if point_count(line, params) > MAX_POINTS {
+        return Err(AiError::BadParams);
+    }
     let points = sample_points(line, params);
+    let count = i32::try_from(points.len()).map_err(|_| AiError::BadParams)?;
     let mut out =
         Vec::with_capacity(HEADER_BYTES + points.len() * (POINT_BYTES + DETAIL_BYTES) + 4);
     // Header: version, point count, lap time (unknown, 0), sample count (0).
-    for word in [VERSION, points.len() as i32, 0, 0] {
+    for word in [VERSION, count, 0, 0] {
         out.extend(word.to_le_bytes());
     }
     // Points: position, distance, index.
@@ -189,12 +210,14 @@ pub fn write_fast_lane(line: &Centreline, params: &AiParams) -> Result<Vec<u8>, 
         out.extend((index as i32).to_le_bytes());
     }
     // Details: a count, then 18 floats per point.
-    out.extend((points.len() as i32).to_le_bytes());
+    out.extend(count.to_le_bytes());
     for (index, p) in points.iter().enumerate() {
         let next = points[(index + 1) % points.len()];
         let length = (next.position - p.position).length() as f32;
         let up = [0.0, 1.0, 0.0];
         let [fx, fy, fz] = p.forward.to_f32();
+        // Slots 16 and 17 are the tag (0) and the grade, the road's slope, which equals forward.y
+        // (checked against Mugello's records).
         let record: [f32; DETAIL_FLOATS] = [
             p.speed,
             p.gas,

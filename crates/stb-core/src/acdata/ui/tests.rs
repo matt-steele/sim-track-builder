@@ -20,7 +20,7 @@ fn info() -> TrackInfo {
 #[test]
 fn writes_mugellos_shape() {
     // Tab-indented keys, string-typed numbers, CRLF endings, no trailing newline.
-    let text = ui_track_json(&info());
+    let text = ui_track_json(&info()).unwrap();
     assert!(text.starts_with("{\r\n\t\"name\": \"Flat \\\"Oval\\\"\",\r\n"));
     assert!(text.contains("\t\"tags\": [\"circuit\",\"oval\"],\r\n"));
     assert!(text.contains("\t\"length\": \"2000\",\r\n"));
@@ -52,6 +52,25 @@ fn empty_tags_are_an_empty_list() {
     let text = ui_track_json(&TrackInfo {
         tags: vec![],
         ..info()
-    });
+    })
+    .unwrap();
     assert!(text.contains("\"tags\": [],"));
+}
+
+#[test]
+fn refuses_bad_lengths_and_widths() {
+    // NaN, zero and negative values would put nonsense in the track picker.
+    let bad = |length_m: f64, width_m: f64| {
+        ui_track_json(&TrackInfo {
+            length_m,
+            width_m,
+            ..info()
+        })
+    };
+    assert_eq!(
+        bad(f64::NAN, 14.0),
+        Err(DataError::BadNumber("track length"))
+    );
+    assert_eq!(bad(2000.0, 0.0), Err(DataError::BadNumber("track width")));
+    assert_eq!(bad(-5.0, 14.0), Err(DataError::BadNumber("track length")));
 }

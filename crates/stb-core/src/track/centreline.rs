@@ -181,6 +181,30 @@ impl Centreline {
             .fold(0.0, f64::max)
     }
 
+    /// The tightest turn radius along the lap, metres: sample spacing divided by
+    /// the heading change to the next sample. [`f64::INFINITY`] if perfectly straight.
+    #[must_use]
+    pub fn min_turn_radius(&self) -> f64 {
+        // For each sample, compare its heading with the next one's.
+        let count = self.frames.len();
+        (0..count)
+            .map(|i| {
+                let (here, next) = (self.wrapped(i), self.wrapped(i + 1));
+                let next_distance = if i + 1 >= count {
+                    self.length
+                } else {
+                    next.distance
+                };
+                let turn = here.forward.dot(next.forward).clamp(-1.0, 1.0).acos();
+                if turn < 1e-12 {
+                    f64::INFINITY
+                } else {
+                    (next_distance - here.distance) / turn
+                }
+            })
+            .fold(f64::INFINITY, f64::min)
+    }
+
     /// Mean road width over all samples, metres.
     #[must_use]
     pub fn mean_width(&self) -> f64 {

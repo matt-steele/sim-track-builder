@@ -1,5 +1,6 @@
 //! `data/map.ini`: ties `map.png` pixels to world X and Z.
 
+use super::error::{DataError, check_positive};
 use super::ini::IniWriter;
 
 /// How a map image sits over the world, in the units of `map.ini`.
@@ -24,8 +25,21 @@ pub struct MapPlacement {
 }
 
 /// `map.ini` text for a placement.
-#[must_use]
-pub fn map_ini(p: &MapPlacement) -> String {
+///
+/// # Errors
+/// [`DataError::BadNumber`] if a size or scale is not a finite positive number,
+/// or an offset is not finite.
+pub fn map_ini(p: &MapPlacement) -> Result<String, DataError> {
+    check_positive(&[
+        ("map width", p.width),
+        ("map height", p.height),
+        ("map scale factor", p.scale_factor),
+        ("map max size", p.max_size),
+        ("map drawing size", p.drawing_size),
+    ])?;
+    if !(p.margin.is_finite() && p.x_offset.is_finite() && p.z_offset.is_finite()) {
+        return Err(DataError::BadNumber("map margin and offsets"));
+    }
     // A single [PARAMETERS] section, keys in Mugello's order.
     let mut ini = IniWriter::default();
     ini.section("PARAMETERS")
@@ -37,7 +51,7 @@ pub fn map_ini(p: &MapPlacement) -> String {
         .entry("X_OFFSET", p.x_offset)
         .entry("Z_OFFSET", p.z_offset)
         .entry("DRAWING_SIZE", p.drawing_size);
-    ini.finish()
+    Ok(ini.finish())
 }
 
 #[cfg(test)]

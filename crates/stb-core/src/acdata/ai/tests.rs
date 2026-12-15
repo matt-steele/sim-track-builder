@@ -132,3 +132,25 @@ fn trailing_bytes_are_ignored() {
     bytes.extend([7u8; 100]);
     assert_eq!(read_fast_lane(&bytes).unwrap().len(), count);
 }
+
+#[test]
+fn straights_report_no_lateral_force() {
+    // Phantom cornering on straights would show as non-zero lateral g where the radius is the stand-in.
+    let points = read_fast_lane(&write_fast_lane(&line(), &AiParams::default()).unwrap()).unwrap();
+    assert!(
+        points
+            .iter()
+            .filter(|p| p.radius == STRAIGHT_RADIUS_M as f32)
+            .all(|p| p.lateral_g == 0.0)
+    );
+    assert_eq!(lateral_g(1.0, 30.0, STRAIGHT_RADIUS_M), 0.0);
+    assert!((lateral_g(-1.0, 10.0, 98.1) + 0.1039).abs() < 1e-3);
+}
+
+#[test]
+fn a_huge_claimed_count_is_a_bad_file_not_an_overflow() {
+    // The size arithmetic is checked, so i32::MAX points just fail the length test.
+    let mut bytes = write_fast_lane(&line(), &AiParams::default()).unwrap();
+    bytes[4..8].copy_from_slice(&i32::MAX.to_le_bytes());
+    assert_eq!(read_fast_lane(&bytes), Err(AiError::BadFile));
+}
