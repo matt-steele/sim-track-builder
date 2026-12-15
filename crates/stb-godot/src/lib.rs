@@ -30,6 +30,7 @@ pub mod shading_view;
 mod start_api;
 mod terrain_api;
 pub mod terrain_session;
+mod wall_api;
 pub mod worker;
 
 use std::path::Path;

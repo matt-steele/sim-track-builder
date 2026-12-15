@@ -1,0 +1,111 @@
+## Unit tests for ui/wall_view.gd.
+extends "res://tests/unit_test.gd"
+
+const WallView := preload("res://ui/wall_view.gd")
+const Helpers := preload("res://tests/helpers.gd")
+
+
+## A 600 by 400 view of the stadium with one wall, fitted, with wall editing on.
+func _view() -> Control:
+	var view: Control = add(WallView.new())
+	view.size = Vector2(600, 400)
+	view.session = Helpers.stadium()
+	var centre: PackedVector2Array = view.session.edge(0)
+	view.session.add_wall_between("tyreWall", centre[2], centre[centre.size() / 4])
+	view.wall_editing = true
+	view.show_session(view.session)
+	view.camera.fit(view._left + view._right, view.size, view.MARGIN_PX)
+	view._fit_pending = false
+	return view
+
+
+## A left button event.
+func _left(pressed: bool, at: Vector2) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = pressed
+	e.position = at
+	return e
+
+
+## The pixel at point `index` of the view's first wall (-1 for its end).
+func _wall_pixel(view: Control, index: int) -> Vector2:
+	var line: PackedVector2Array = view._walls[0]["points"]
+	return view.camera.to_view(line[index if index >= 0 else line.size() - 1])
+
+
+func test_show_session_takes_the_walls() -> void:
+	var view := _view()
+	check(view._walls.size() == 1 and view._walls[0]["kind"] == "tyreWall", "walls")
+
+
+func test_handles_and_walls_are_picked_only_while_editing() -> void:
+	var view := _view()
+	var id: String = view._walls[0]["id"]
+	check(view.wall_handle_under(_wall_pixel(view, 0)) == id + "/start", "start handle")
+	check(view.wall_handle_under(_wall_pixel(view, -1)) == id + "/end", "end handle")
+	var middle: int = view._walls[0]["points"].size() / 2
+	check(view.wall_under(_wall_pixel(view, middle)) == id, "wall")
+	check(view.wall_under(Vector2(-500, -500)) == "", "far away")
+	view.wall_editing = false
+	check(view.wall_handle_under(_wall_pixel(view, 0)) == "", "handle picked while not editing")
+	check(view.wall_under(_wall_pixel(view, middle)) == "", "wall picked while not editing")
+
+
+func test_click_adds_while_adding_and_picks_otherwise() -> void:
+	var view := _view()
+	var taps: Array = []
+	var picks: Array = []
+	view.wall_tapped.connect(func(at: Vector2) -> void: taps.append(at))
+	view.element_picked.connect(func(index: int) -> void: picks.append(index))
+	view.wall_adding = true
+	view.click(Vector2(10, 10), view.session)
+	check(taps.size() == 1 and picks.is_empty(), "tap")
+	view.wall_adding = false
+	view.click(Vector2(10, 10), view.session)
+	check(picks.size() == 1, "pick")
+
+
+func test_press_drag_and_release_move_an_end() -> void:
+	var view := _view()
+	var picked: Array = []
+	var moved: Array = []
+	view.wall_picked.connect(func(id: String) -> void: picked.append(id))
+	view.wall_handle_moved.connect(func(handle: String, at: Vector2) -> void: moved.append(handle))
+	var at := _wall_pixel(view, -1)
+	check(view._handle_wall_drag(_left(true, at)), "press not claimed")
+	var motion := InputEventMouseMotion.new()
+	motion.position = at + Vector2(20, 0)
+	view._gui_input(motion)
+	check(picked == [view._walls[0]["id"]] and moved.size() == 1, "drag not reported")
+	check(moved[0].ends_with("/end"), "wrong handle")
+	check(view._handle_wall_drag(_left(false, at)), "release not claimed")
+	check(not view._handle_wall_drag(_left(false, at)), "second release claimed")
+	check(not view._handle_wall_drag(_left(true, Vector2(-500, -500))), "empty press claimed")
+	check(not view._handle_wall_drag(motion), "motion without a drag claimed")
+
+
+func test_a_press_on_a_wall_selects_it_without_a_drag() -> void:
+	var view := _view()
+	var picked: Array = []
+	view.wall_picked.connect(func(id: String) -> void: picked.append(id))
+	var middle: int = view._walls[0]["points"].size() / 2
+	check(view._handle_wall_drag(_left(true, _wall_pixel(view, middle))), "press not claimed")
+	check(picked.size() == 1 and view._wall_drag == "", "not picked, or dragging")
+	check(not view._handle_wall_drag(_left(false, Vector2.ZERO)), "release claimed")
+
+
+func test_colours_and_drawing() -> void:
+	check(WallView.wall_colour("armco") == WallView.WALL_COLOURS["armco"], "kind colour")
+	check(WallView.wall_colour("hedge") == Color.WHITE, "unknown colour")
+	var view := _view()
+	view.wall_selected = view._walls[0]["id"]
+	view.wall_adding = true
+	view.wall_has_first = true
+	view.queue_redraw()
+	await view.get_tree().process_frame
+	view.wall_editing = false
+	view._walls.append({"id": "w9", "points": PackedVector2Array(), "kind": "armco", "thickness": 0.3})
+	view.queue_redraw()
+	await view.get_tree().process_frame
+	check(true, "drawing raised no error")

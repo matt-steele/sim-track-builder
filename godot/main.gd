@@ -20,6 +20,8 @@ const ProfilePanel := preload("res://ui/profile_panel.gd")
 const ProfileInspector := preload("res://ui/profile_inspector.gd")
 const TerrainPanel := preload("res://ui/terrain_panel.gd")
 const TerrainInspector := preload("res://ui/terrain_inspector.gd")
+const WallPanel := preload("res://ui/wall_panel.gd")
+const WallInspector := preload("res://ui/wall_inspector.gd")
 const KerbPanel := preload("res://ui/kerb_panel.gd")
 const KerbInspector := preload("res://ui/kerb_inspector.gd")
 const ExportPanel := preload("res://ui/export_panel.gd")
@@ -36,7 +38,7 @@ const COLUMN_PADDING := 20
 ## Colour of error messages.
 const ERROR_COLOUR := EditorTheme.COLOUR_ERROR
 ## Shown in the inspector while nothing is selected.
-const EMPTY_INSPECTOR_TEXT := "Select an element in the list or on the map, a pit lane part, a profile slice, a drivable area, a terrain point or a kerb, to edit it."
+const EMPTY_INSPECTOR_TEXT := "Select an element in the list or on the map, a pit lane part, a profile slice, a drivable area, a terrain point, a kerb or a wall, to edit it."
 
 var session := TrackSession.new()
 var view: Control = MapViewScript.new()
@@ -57,6 +59,8 @@ var profile_panel: VBoxContainer = ProfilePanel.new()
 var profile_inspector: VBoxContainer = ProfileInspector.new()
 var terrain_panel: VBoxContainer = TerrainPanel.new()
 var terrain_inspector: VBoxContainer = TerrainInspector.new()
+var wall_panel: VBoxContainer = WallPanel.new()
+var wall_inspector: VBoxContainer = WallInspector.new()
 var kerb_panel: VBoxContainer = KerbPanel.new()
 var kerb_inspector: VBoxContainer = KerbInspector.new()
 var export_panel: VBoxContainer = ExportPanel.new()
@@ -68,6 +72,7 @@ var pit_card: PanelContainer
 var runoff_card: PanelContainer
 var profile_card: PanelContainer
 var terrain_card: PanelContainer
+var wall_card: PanelContainer
 var kerb_card: PanelContainer
 ## The kind menu shown by the view's + buttons, and which end it adds to.
 var end_menu := PopupMenu.new()
@@ -88,6 +93,7 @@ func _ready() -> void:
 	runoff_inspector.runoff_panel = runoff_panel
 	profile_inspector.profile_panel = profile_panel
 	terrain_inspector.terrain_panel = terrain_panel
+	wall_inspector.wall_panel = wall_panel
 	kerb_inspector.kerb_panel = kerb_panel
 	_build_ui()
 	for panel in panels():
@@ -117,6 +123,9 @@ func _ready() -> void:
 	view.terrain_point_picked.connect(pick_terrain_point)
 	view.terrain_point_moved.connect(terrain_panel.move_point)
 	view.terrain_tapped.connect(terrain_panel.add_point)
+	view.wall_picked.connect(pick_wall)
+	view.wall_handle_moved.connect(wall_panel.move_handle)
+	view.wall_tapped.connect(wall_panel.tapped)
 	view.kerb_picked.connect(pick_kerb)
 	view.kerb_end_moved.connect(kerb_panel.move_end)
 	view.kerb_tapped.connect(kerb_panel.add_kerb)
@@ -149,7 +158,7 @@ func _restore_state() -> void:
 
 ## The side panels, top to bottom.
 func panels() -> Array:
-	return [file_bar, element_list, element_panel, layout_panel, photo_panel, line_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, runoff_panel, runoff_inspector, elevation_panel, terrain_panel, terrain_inspector, kerb_panel, kerb_inspector, export_panel]
+	return [file_bar, element_list, element_panel, layout_panel, photo_panel, line_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, runoff_panel, runoff_inspector, elevation_panel, terrain_panel, terrain_inspector, kerb_panel, kerb_inspector, wall_panel, wall_inspector, export_panel]
 
 
 func _build_ui() -> void:
@@ -184,7 +193,7 @@ func _build_left_column() -> Control:
 	status.visible = false
 	side.add_child(status)
 	side.add_child(file_bar)
-	for panel in [element_list, layout_panel, photo_panel, line_panel, pit_panel, profile_panel, runoff_panel, elevation_panel, terrain_panel, kerb_panel, export_panel]:
+	for panel in [element_list, layout_panel, photo_panel, line_panel, pit_panel, profile_panel, runoff_panel, elevation_panel, terrain_panel, kerb_panel, wall_panel, export_panel]:
 		side.add_child(card(panel))
 	return scroll_of(side)
 
@@ -207,6 +216,9 @@ func _build_inspector() -> Control:
 	terrain_card = card(terrain_inspector)
 	terrain_card.visible = false
 	side.add_child(terrain_card)
+	wall_card = card(wall_inspector)
+	wall_card.visible = false
+	side.add_child(wall_card)
 	kerb_card = card(kerb_inspector)
 	kerb_card.visible = false
 	side.add_child(kerb_card)
@@ -254,7 +266,8 @@ func sync_inspector() -> void:
 	runoff_card.visible = runoff_inspector.visible
 	terrain_card.visible = terrain_inspector.visible
 	kerb_card.visible = kerb_inspector.visible
-	inspector_hint.visible = not (element_panel.visible or pit_inspector.visible or profile_inspector.visible or runoff_inspector.visible or terrain_inspector.visible or kerb_inspector.visible)
+	wall_card.visible = wall_inspector.visible
+	inspector_hint.visible = not (element_panel.visible or pit_inspector.visible or profile_inspector.visible or runoff_inspector.visible or terrain_inspector.visible or kerb_inspector.visible or wall_inspector.visible)
 
 
 ## After a successful edit: clear old errors, refresh everything, and schedule a live export.
@@ -289,6 +302,7 @@ func refresh() -> void:
 	sync_runoff_view()
 	sync_profile_view()
 	sync_terrain_view()
+	sync_wall_view()
 	sync_kerb_view()
 	sync_photo_view()
 	sync_elevation_view()
@@ -335,6 +349,13 @@ func sync_terrain_view() -> void:
 	view.terrain_adding = terrain_panel.adding()
 
 
+## Passes the Walls card's editing state (handles shown, selection, adding) to the view.
+func sync_wall_view() -> void:
+	view.wall_editing = wall_panel.editing()
+	view.wall_selected = wall_panel.selected_wall
+	view.wall_adding = wall_panel.adding()
+	view.wall_first = wall_panel.first_point
+	view.wall_has_first = wall_panel.has_first_point
 ## Passes the Kerbs card's editing state (ends shown, selection, adding) to the view.
 func sync_kerb_view() -> void:
 	view.kerb_editing = kerb_panel.editing()
@@ -371,6 +392,7 @@ func pick(index: int) -> void:
 	runoff_panel.clear_selection()
 	profile_panel.clear_selection()
 	terrain_panel.clear_selection()
+	wall_panel.clear_selection()
 	kerb_panel.clear_selection()
 	session.select(index)
 	refresh()
@@ -380,6 +402,7 @@ func pick(index: int) -> void:
 func pick_pit_handle(id: String) -> void:
 	profile_panel.clear_selection()
 	runoff_panel.clear_selection()
+	wall_panel.clear_selection()
 	kerb_panel.clear_selection()
 	pit_panel.select_handle(id)
 
@@ -389,6 +412,7 @@ func pick_profile_slice(id: String) -> void:
 	pit_panel.clear_selection()
 	runoff_panel.clear_selection()
 	terrain_panel.clear_selection()
+	wall_panel.clear_selection()
 	kerb_panel.clear_selection()
 	profile_panel.select_slice(id)
 
@@ -398,6 +422,7 @@ func pick_terrain_point(id: String) -> void:
 	pit_panel.clear_selection()
 	runoff_panel.clear_selection()
 	profile_panel.clear_selection()
+	wall_panel.clear_selection()
 	kerb_panel.clear_selection()
 	terrain_panel.select_point(id)
 
@@ -408,7 +433,18 @@ func pick_kerb(id: String) -> void:
 	runoff_panel.clear_selection()
 	profile_panel.clear_selection()
 	terrain_panel.clear_selection()
+	wall_panel.clear_selection()
 	kerb_panel.select_kerb(id)
+
+
+## Selects wall `id` clicked in the view; it replaces any pit, area, slice, terrain point or kerb selection.
+func pick_wall(id: String) -> void:
+	pit_panel.clear_selection()
+	runoff_panel.clear_selection()
+	profile_panel.clear_selection()
+	terrain_panel.clear_selection()
+	kerb_panel.clear_selection()
+	wall_panel.select_wall(id)
 
 
 ## Selects a drivable area handle (`is_handle`) or a whole area clicked in the view; it
@@ -417,6 +453,7 @@ func pick_runoff(id: String, is_handle: bool) -> void:
 	pit_panel.clear_selection()
 	profile_panel.clear_selection()
 	terrain_panel.clear_selection()
+	wall_panel.clear_selection()
 	kerb_panel.clear_selection()
 	if is_handle:
 		runoff_panel.select_handle(id)
@@ -462,7 +499,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 ## Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo, Delete removes the selected racing line point,
 ## else the selected pit blend point or body element, else the selected profile point or
 ## slice, else the selected drivable area point (or area), else the selected elevation point,
-## else the selected terrain point, else the selected kerb,
+## else the selected terrain point, else the selected kerb, else the selected wall,
 ## else the selected element. Returns true if handled.
 func handle_shortcut(key: InputEventKey) -> bool:
 	var command := key.ctrl_pressed or key.meta_pressed
@@ -484,6 +521,8 @@ func handle_shortcut(key: InputEventKey) -> bool:
 		return terrain_panel.remove_selected()
 	if key.keycode == KEY_DELETE and kerb_panel.selected_kerb != "":
 		return kerb_panel.remove_selected()
+	if key.keycode == KEY_DELETE and wall_panel.selected_wall != "":
+		return wall_panel.remove_selected()
 	if key.keycode == KEY_DELETE and session.selected() >= 0:
 		return element_list.delete_selected()
 	return false

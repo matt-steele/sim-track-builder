@@ -1,0 +1,153 @@
+//! Walls as seen from `GDScript` (T-022): the walls to draw on the map, picking a
+//! wall or an end, the Walls card's and inspector's edits, and the core's limits for
+//! the controls (NFR-18). Like `lib.rs` this only converts types and runs inside
+//! Godot, so the `GDScript` unit tests in `godot/tests/` cover it.
+
+use godot::prelude::*;
+
+use stb_core::wall::{MAX_HEIGHT_M, MAX_OFFSET_M, MIN_HEIGHT_M};
+
+use crate::TrackSession;
+use crate::glue::{made, outcome, points};
+use crate::session::{Session, WallView};
+
+/// A map position as the session takes it.
+fn map(at: Vector2) -> [f64; 2] {
+    [f64::from(at.x), f64::from(at.y)]
+}
+
+/// One wall as `{id, number, kind, label, side, offset, height, thickness, length,
+/// points, error}`.
+fn wall_dict(v: WallView) -> VarDictionary {
+    let mut d = VarDictionary::new();
+    d.set("id", &GString::from(&v.id));
+    d.set("number", v.number as i64);
+    d.set("kind", &GString::from(v.kind));
+    d.set("label", &GString::from(v.label));
+    d.set("side", &GString::from(v.side));
+    d.set("offset", v.offset_m);
+    d.set("height", v.height_m);
+    d.set("thickness", v.thickness_m);
+    d.set("length", v.length_m);
+    d.set("points", &points(v.points));
+    d.set("error", &GString::from(&v.error));
+    d
+}
+
+/// A string reply: the text, or "" for none.
+fn text(found: Option<String>) -> GString {
+    found.map_or_else(GString::new, |s| GString::from(&s))
+}
+
+/// Wall queries and edits.
+#[godot_api(secondary)]
+impl TrackSession {
+    /// The wall kinds' save names, in chooser order.
+    #[func]
+    fn wall_kind_names() -> PackedStringArray {
+        Session::wall_kind_names()
+            .into_iter()
+            .map(GString::from)
+            .collect()
+    }
+
+    /// The wall kinds' words, in chooser order.
+    #[func]
+    fn wall_kind_labels() -> PackedStringArray {
+        Session::wall_kind_labels()
+            .into_iter()
+            .map(GString::from)
+            .collect()
+    }
+
+    /// The lowest a wall may be, metres.
+    #[func]
+    fn wall_min_height() -> f64 {
+        MIN_HEIGHT_M
+    }
+
+    /// The tallest a wall may be, metres.
+    #[func]
+    fn wall_max_height() -> f64 {
+        MAX_HEIGHT_M
+    }
+
+    /// The furthest a wall may stand from the road edge, metres.
+    #[func]
+    fn wall_max_offset() -> f64 {
+        MAX_OFFSET_M
+    }
+
+    /// Every wall as a dictionary (see `wall_dict`), in the order added.
+    #[func]
+    fn walls(&self) -> VarArray {
+        let mut list = VarArray::new();
+        for v in self.session.walls() {
+            list.push(&wall_dict(v).to_variant());
+        }
+        list
+    }
+
+    /// The id of the wall within `radius_m` of map position `at`, or "".
+    #[func]
+    fn wall_at(&self, at: Vector2, radius_m: f64) -> GString {
+        text(self.session.wall_at(map(at), radius_m))
+    }
+
+    /// The handle id (`w1/start`) of the wall end within `radius_m` of `at`, or "".
+    #[func]
+    fn wall_handle_at(&self, at: Vector2, radius_m: f64) -> GString {
+        text(self.session.wall_handle_at(map(at), radius_m))
+    }
+
+    /// Adds a `kind` wall beside the road from `from` to `to`; returns `{id, error}`.
+    #[func]
+    fn add_wall_between(&mut self, kind: GString, from: Vector2, to: Vector2) -> VarDictionary {
+        made(
+            self.session
+                .add_wall_between(&kind.to_string(), map(from), map(to)),
+        )
+    }
+
+    /// Drags wall end `handle` to the road beside `at`. Returns "" or the reason.
+    #[func]
+    fn move_wall_handle(&mut self, handle: GString, at: Vector2) -> GString {
+        outcome(self.session.move_wall_handle(&handle.to_string(), map(at)))
+    }
+
+    /// Changes wall `id`'s kind. Returns "" or the reason.
+    #[func]
+    fn set_wall_kind(&mut self, id: GString, kind: GString) -> GString {
+        outcome(
+            self.session
+                .set_wall_kind(&id.to_string(), &kind.to_string()),
+        )
+    }
+
+    /// Moves wall `id` to `side` (`left` or `right`). Returns "" or the reason.
+    #[func]
+    fn set_wall_side(&mut self, id: GString, side: GString) -> GString {
+        outcome(
+            self.session
+                .set_wall_side(&id.to_string(), &side.to_string()),
+        )
+    }
+
+    /// Sets wall `id`'s height, metres. Returns "" or the reason.
+    #[func]
+    fn set_wall_height(&mut self, id: GString, height_m: f64) -> GString {
+        outcome(self.session.set_wall_height(&id.to_string(), height_m))
+    }
+
+    /// Sets wall `id`'s gap from the road edge, metres. Returns "" or the reason.
+    #[func]
+    fn set_wall_offset(&mut self, id: GString, offset_m: f64) -> GString {
+        outcome(self.session.set_wall_offset(&id.to_string(), offset_m))
+    }
+
+    /// Removes wall `id`. Returns "" or the reason.
+    #[func]
+    fn remove_wall(&mut self, id: GString) -> GString {
+        outcome(self.session.remove_wall(&id.to_string()))
+    }
+}
