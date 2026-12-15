@@ -23,6 +23,7 @@ const TerrainInspector := preload("res://ui/terrain_inspector.gd")
 const WallPanel := preload("res://ui/wall_panel.gd")
 const WallInspector := preload("res://ui/wall_inspector.gd")
 const KerbPanel := preload("res://ui/kerb_panel.gd")
+const GridPanel := preload("res://ui/grid_panel.gd")
 const KerbInspector := preload("res://ui/kerb_inspector.gd")
 const SectorPanel := preload("res://ui/sector_panel.gd")
 const ExportPanel := preload("res://ui/export_panel.gd")
@@ -63,6 +64,7 @@ var terrain_inspector: VBoxContainer = TerrainInspector.new()
 var wall_panel: VBoxContainer = WallPanel.new()
 var wall_inspector: VBoxContainer = WallInspector.new()
 var kerb_panel: VBoxContainer = KerbPanel.new()
+var grid_panel: VBoxContainer = GridPanel.new()
 var kerb_inspector: VBoxContainer = KerbInspector.new()
 var sector_panel: VBoxContainer = SectorPanel.new()
 var export_panel: VBoxContainer = ExportPanel.new()
@@ -163,7 +165,7 @@ func _restore_state() -> void:
 
 ## The side panels, top to bottom.
 func panels() -> Array:
-	return [file_bar, element_list, element_panel, layout_panel, photo_panel, line_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, runoff_panel, runoff_inspector, elevation_panel, terrain_panel, terrain_inspector, kerb_panel, kerb_inspector, wall_panel, wall_inspector, sector_panel, export_panel]
+	return [file_bar, element_list, element_panel, layout_panel, photo_panel, line_panel, grid_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, runoff_panel, runoff_inspector, elevation_panel, terrain_panel, terrain_inspector, kerb_panel, kerb_inspector, wall_panel, wall_inspector, sector_panel, export_panel]
 
 
 func _build_ui() -> void:
@@ -198,7 +200,7 @@ func _build_left_column() -> Control:
 	status.visible = false
 	side.add_child(status)
 	side.add_child(file_bar)
-	for panel in [element_list, layout_panel, photo_panel, line_panel, pit_panel, profile_panel, runoff_panel, elevation_panel, terrain_panel, kerb_panel, wall_panel, sector_panel, export_panel]:
+	for panel in [element_list, layout_panel, photo_panel, line_panel, grid_panel, pit_panel, profile_panel, runoff_panel, elevation_panel, terrain_panel, kerb_panel, wall_panel, sector_panel, export_panel]:
 		side.add_child(card(panel))
 	return scroll_of(side)
 
