@@ -284,3 +284,16 @@ fn an_export_snapshot_builds_the_same_folder_without_the_history() {
     let b = snapshot.build_export(&spec).unwrap();
     assert_eq!(a.files, b.files);
 }
+
+#[test]
+fn pit_scene_is_the_lane_and_boxes_the_export_builds() {
+    // No pit lane, no scene.
+    assert!(stadium_editor().pit_scene().is_none());
+    // With one, the scene holds the lane's road and every box, as the shape has them.
+    let mut editor = stadium_editor();
+    editor.add_pit_lane(0, 0).unwrap();
+    let shape = editor.pit_shape().unwrap().unwrap();
+    let scene = editor.pit_scene().unwrap();
+    assert_eq!(scene.lane.len(), shape.samples.len());
+    assert_eq!(scene.boxes.len(), shape.boxes.len());
+}

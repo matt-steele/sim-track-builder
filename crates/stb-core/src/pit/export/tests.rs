@@ -149,3 +149,13 @@ fn a_flat_lane_has_flat_frames_and_a_crowned_one_falls_to_its_edges() {
     let tip = crowned.frames()[0];
     assert!((tip.position.y - PIT_LIFT_M).abs() < 0.01);
 }
+
+#[test]
+fn the_lane_scene_matches_the_exports_scene() {
+    // The preview draws `pit_lane_scene`; the export must carry the same lane and boxes.
+    let spec = lane();
+    let shape = build_pit(&spec, &ids(), &stadium()).unwrap();
+    let scene = pit_lane_scene(&spec, &shape, &flat).unwrap();
+    let export = pit_export(&spec, &shape, &racing_line(), &flat).unwrap();
+    assert_eq!(scene, export.scene);
+}

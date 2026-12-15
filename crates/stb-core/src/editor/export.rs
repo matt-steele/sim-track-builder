@@ -11,8 +11,8 @@ use crate::grid::GridShape;
 use crate::ground::{AreaOutline, clearance, ground_mesh, outline};
 use crate::layout::Layout;
 use crate::line::ai_centreline_on;
-use crate::pit::{PitExportError, pit_export};
-use crate::scene::{GroundScene, MarkerLayout, marker_extent};
+use crate::pit::{PitExportError, pit_export, pit_lane_scene};
+use crate::scene::{GroundScene, MarkerLayout, PitScene, marker_extent};
 use crate::surface::{RoadSurface, lift};
 use crate::track::{Centreline, ThinSpec};
 
@@ -160,6 +160,18 @@ impl Editor {
 }
 
 impl Editor {
+    /// The pit lane's road and boxes as the export builds them, on the main road's
+    /// heights; the 3D preview draws these. `None` when the track has no pit lane or
+    /// the lane does not build or cannot be exported (the map says why).
+    #[must_use]
+    pub fn pit_scene(&self) -> Option<PitScene> {
+        let spec = self.document().pit_lane()?;
+        let shape = self.pit_shape()?.ok()?;
+        let surface = self.road_surface().ok()?;
+        let ground = |x: f64, y: f64| road_height(self.layout(), &surface, x, y);
+        pit_lane_scene(spec, &shape, &ground).ok()
+    }
+
     /// `spec` with the track's drivable off-track areas, if it has any: their solved
     /// ground mesh, and how far they reach beyond each edge measured from the start
     /// line of `road` (the exported lap), so the grass bands give way to them.

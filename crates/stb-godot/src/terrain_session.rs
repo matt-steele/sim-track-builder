@@ -11,6 +11,7 @@
 mod arrays;
 mod grid;
 mod land;
+mod pit;
 mod walls;
 
 use stb_core::handle::{AxisDrag, DragConstraint, Ray};
@@ -19,7 +20,7 @@ use crate::session::describe_error;
 use grid::{bounds, covers, tiles_holding};
 use stb_core::kerb::KerbBands;
 use stb_core::math::{UP, Vec3};
-use stb_core::scene::WallBuild;
+use stb_core::scene::{PitScene, WallBuild};
 use stb_core::terrain::{
     Brush, ConformSpec, Falloff, GridSpec, Heightfield, RoadSample, TerrainMeshSpec, TileId, brush,
     conform_to_road, raycast, tile_counts, tile_mesh, tiles_near,
@@ -92,6 +93,8 @@ pub struct TerrainSession {
     kerbs: KerbBands,
     /// The walls beside the road (T-022), at the road edge's height.
     walls: Vec<WallBuild>,
+    /// The pit lane's road (T-132), as the export builds it.
+    pit: Option<PitScene>,
 }
 
 impl Default for TerrainSession {
@@ -117,6 +120,7 @@ impl Default for TerrainSession {
             land: Vec::new(),
             kerbs: KerbBands::default(),
             walls: Vec::new(),
+            pit: None,
         }
     }
 }

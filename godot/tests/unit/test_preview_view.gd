@@ -92,6 +92,20 @@ func test_kerbs_are_drawn_with_the_kerb_material_and_removed() -> void:
 	check(view.kerbs.is_empty(), "kerbs after removing")
 
 
+func test_the_pit_lane_is_drawn_in_the_road_material_and_removed() -> void:
+	# Adding a pit lane and redrawing gives the lane a mesh; removing it clears the mesh.
+	var view := _view()
+	check(view.pit_lane.mesh == null, "pit lane before adding")
+	check(view._session.add_pit_lane(0) == "", "add pit lane")
+	view.update_track()
+	check(view.pit_lane.mesh != null, "pit lane mesh")
+	check(view.pit_lane.material_override == view.track_materials.for_part("road"), "pit lane material")
+	check(view.pit_lane.get_parent() == view.world, "pit lane parent")
+	check(view._session.remove_pit_lane() == "", "remove pit lane")
+	view.rebuild()
+	check(view.pit_lane.mesh == null, "pit lane after removing")
+
+
 func test_walls_are_drawn_in_their_kind_material_and_removed() -> void:
 	# Adding a wall and redrawing adds instances for its meshes; removing it frees them.
 	var view := _view()
