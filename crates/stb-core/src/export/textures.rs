@@ -11,10 +11,10 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::kn5::Texture;
-use crate::texture::{Image, asphalt, encode_dds, grass, gravel, runoff, sand};
+use crate::texture::{Image, asphalt, encode_dds, grass, gravel, kerb, runoff, sand};
 
-/// Largest texture side kept between exports, pixels: five 1,024 px textures with
-/// their mip maps are about 28 MB, while a 4,096 px one alone would be 89 MB.
+/// Largest texture side kept between exports, pixels: six 1,024 px textures with
+/// their mip maps are about 34 MB, while a 4,096 px one alone would be 89 MB.
 pub const MAX_CACHED_SIDE: u32 = 1024;
 /// The texture kind AC writes for ordinary diffuse maps.
 const TEXTURE_KIND: i32 = 1;
@@ -32,16 +32,19 @@ pub enum SurfaceTexture {
     Gravel,
     /// Sand.
     Sand,
+    /// Kerbs' red and white stripes (T-020).
+    Kerb,
 }
 
 impl SurfaceTexture {
     /// Every kind, in cache slot order.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Road,
         Self::Grass,
         Self::Runoff,
         Self::Gravel,
         Self::Sand,
+        Self::Kerb,
     ];
 
     /// The texture's file name inside the `.kn5`.
@@ -53,6 +56,7 @@ impl SurfaceTexture {
             Self::Runoff => "runoff.dds",
             Self::Gravel => "gravel.dds",
             Self::Sand => "sand.dds",
+            Self::Kerb => "kerb.dds",
         }
     }
 
@@ -65,6 +69,7 @@ impl SurfaceTexture {
             Self::Runoff => runoff(side),
             Self::Gravel => gravel(side),
             Self::Sand => sand(side),
+            Self::Kerb => kerb(side),
         }
     }
 

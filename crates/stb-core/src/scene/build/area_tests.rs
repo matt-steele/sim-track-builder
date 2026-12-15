@@ -7,7 +7,7 @@ use crate::kn5::{NodeKind, Texture};
 use crate::scene::MIN_GRASS_BAND_M;
 use crate::scene::material::{
     AreaTextures, GRASS_MATERIAL_INDEX, GRAVEL_MATERIAL_INDEX, RUNOFF_MATERIAL_INDEX,
-    SAND_MATERIAL_INDEX,
+    SAND_MATERIAL_INDEX, kerb_material_index, material_of,
 };
 use crate::track::{CentrelineSource, OvalSpec};
 
@@ -30,6 +30,7 @@ fn assets() -> SceneAssets {
             gravel: tex("gravel.dds"),
             sand: tex("sand.dds"),
         }),
+        kerb: Some(tex("kerb.dds")),
     }
 }
 
@@ -123,4 +124,8 @@ fn every_surface_has_a_material() {
     assert_eq!(material_of(Surface::Grass), GRASS_MATERIAL_INDEX);
     assert_eq!(material_of(Surface::Runoff), RUNOFF_MATERIAL_INDEX);
     assert_eq!(material_of(Surface::Sand), SAND_MATERIAL_INDEX);
+    // Kerbs: last, after the areas' materials when there are any.
+    assert_eq!(material_of(Surface::Kerb), kerb_material_index(true));
+    assert_eq!(kerb_material_index(false), 3);
+    assert_eq!(kerb_material_index(true), 6);
 }

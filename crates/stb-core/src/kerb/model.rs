@@ -79,7 +79,10 @@ impl KerbProfile {
     /// share of its height: 0 at both edges, at most 1. `t` is held to 0 to 1.
     #[must_use]
     pub fn rise(self, t: f64) -> f64 {
-        let t = t.clamp(0.0, 1.0);
+        // Exactly flush at and past both edges (sin(pi) is not quite 0 in floats).
+        if t <= 0.0 || t >= 1.0 {
+            return 0.0;
+        }
         match self {
             Self::Flat => 0.0,
             Self::Rounded => (PI * t).sin(),

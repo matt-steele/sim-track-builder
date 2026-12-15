@@ -61,6 +61,21 @@ fn edges_match_so_the_texture_tiles() {
 }
 
 #[test]
+fn the_kerb_texture_is_red_then_white_along_it() {
+    // The top half (first along the kerb) is red, the bottom half white.
+    let image = kerb(32);
+    let px = |x: usize, y: usize| {
+        let i = (y * 32 + x) * 4;
+        [image.rgba()[i], image.rgba()[i + 1], image.rgba()[i + 2]]
+    };
+    let red = px(10, 5);
+    assert!(red[0] > 150 && red[1] < 80, "{red:?}");
+    let white = px(10, 25);
+    assert!(white.iter().all(|&c| c > 190), "{white:?}");
+    assert_eq!(kerb(32), image);
+}
+
+#[test]
 fn size_zero_is_clamped_instead_of_panicking() {
     // A zero size gives a 1x1 texture.
     assert_eq!((asphalt(0).width(), grass(0).height()), (1, 1));

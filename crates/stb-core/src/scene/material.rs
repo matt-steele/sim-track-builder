@@ -16,6 +16,20 @@ pub(super) const GRAVEL_MATERIAL_INDEX: i32 = 4;
 /// Index of the sand material.
 pub(super) const SAND_MATERIAL_INDEX: i32 = 5;
 
+/// Index of the kerb material when the track has areas (after sand).
+pub(super) const KERB_MATERIAL_AFTER_AREAS: i32 = 6;
+/// Index of the kerb material when the track has no areas (after the markers).
+pub(super) const KERB_MATERIAL_NO_AREAS: i32 = 3;
+
+/// The kerb material's index: last, after the area materials when there are any.
+pub(super) fn kerb_material_index(with_areas: bool) -> i32 {
+    if with_areas {
+        KERB_MATERIAL_AFTER_AREAS
+    } else {
+        KERB_MATERIAL_NO_AREAS
+    }
+}
+
 /// Name of the material the marker cubes use.
 pub(super) const MARKER_MATERIAL: &str = "markers";
 /// AC shader every material here uses.
@@ -69,6 +83,11 @@ pub(super) const SAND_LOOK: MaterialLook = MaterialLook {
     name: "sand",
     ..GRASS_LOOK
 };
+/// Kerbs: painted concrete, a little shiny.
+pub(super) const KERB_LOOK: MaterialLook = MaterialLook {
+    name: "kerb",
+    ..ROAD_LOOK
+};
 /// Marker cubes: matte and untextured.
 pub(super) const MARKER_LOOK: MaterialLook = MaterialLook {
     name: MARKER_MATERIAL,
@@ -119,6 +138,8 @@ pub struct SceneAssets {
     pub grass: Texture,
     /// Runoff, gravel and sand textures, needed when the spec has areas.
     pub areas: Option<AreaTextures>,
+    /// The kerb texture, needed when the spec has kerbs (T-020).
+    pub kerb: Option<Texture>,
 }
 
 /// The textures of the off-track area surfaces.
@@ -140,14 +161,18 @@ pub(super) fn material_of(surface: Surface) -> i32 {
         Surface::Runoff => RUNOFF_MATERIAL_INDEX,
         Surface::Gravel => GRAVEL_MATERIAL_INDEX,
         Surface::Sand => SAND_MATERIAL_INDEX,
+        // Kerbs come after every other material; see `kerb_material_index`.
+        Surface::Kerb => KERB_MATERIAL_AFTER_AREAS,
     }
 }
 
 /// The scene's materials and the textures they sample, in index order: road, grass,
-/// markers, then (only `with_areas`, and when the assets have them) runoff, gravel and sand.
+/// markers, then (only `with_areas`, and when the assets have them) runoff, gravel and
+/// sand, then (only `with_kerbs`, and when the assets have it) the kerb.
 pub(super) fn scene_materials(
     assets: SceneAssets,
     with_areas: bool,
+    with_kerbs: bool,
 ) -> (Vec<Material>, Vec<Texture>) {
     let mut materials = vec![
         material(&ROAD_LOOK, Some(&assets.road.name)),
@@ -164,6 +189,10 @@ pub(super) fn scene_materials(
             materials.push(material(look, Some(&texture.name)));
             textures.push(texture);
         }
+    }
+    if let Some(kerb) = assets.kerb.filter(|_| with_kerbs) {
+        materials.push(material(&KERB_LOOK, Some(&kerb.name)));
+        textures.push(kerb);
     }
     (materials, textures)
 }

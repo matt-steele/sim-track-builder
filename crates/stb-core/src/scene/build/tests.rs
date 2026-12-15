@@ -15,6 +15,7 @@ fn assets() -> SceneAssets {
         road: tex("road.dds"),
         grass: tex("grass.dds"),
         areas: None,
+        kerb: Some(tex("kerb.dds")),
     }
 }
 

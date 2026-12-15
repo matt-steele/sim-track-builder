@@ -16,7 +16,8 @@ fn each_kind_has_its_own_file_name_and_image() {
             "grass.dds",
             "runoff.dds",
             "gravel.dds",
-            "sand.dds"
+            "sand.dds",
+            "kerb.dds"
         ]
     );
     let makers = [asphalt, grass, runoff, gravel, sand];
