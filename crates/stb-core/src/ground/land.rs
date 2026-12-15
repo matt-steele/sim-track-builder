@@ -8,8 +8,11 @@
 //!   seam's own vertices and heights, so the land shares those vertices and there is
 //!   no gap or lip. Where two seams cross, the new vertex takes the height along the
 //!   seam inserted later (the road goes last, so it wins).
-//! - A regular grid of points [`LAND_SPACING_M`] apart fills the rest, kept clear of
-//!   the holes and of the seam vertices.
+//! - A grid of points [`LAND_SPACING_M`] apart fills the rest, kept clear of the
+//!   holes and of the seam vertices. Every other row is shifted half a spacing (a
+//!   staggered grid), so no four points lie on one circle: a square grid's cells
+//!   are all such ties, which sent each of the triangulation's in-circle tests down
+//!   its slow exact path and made the land a third of a large export (T-029).
 //! - A grid point's height is the natural ground, held at the nearest seam's height
 //!   out to a shoulder and blended back over [`LAND_BLEND_M`] (see [`seams::conform`]).
 //! - Triangles inside a hole (road, pit lane, area) are left out.
@@ -41,6 +44,8 @@ pub const LAND_SHOULDER_M: f64 = 2.0;
 /// Distance past the shoulder over which the land blends to its natural height, metres
 /// (the design's `blendM`).
 pub const LAND_BLEND_M: f64 = 20.0;
+/// Share of a spacing that odd grid rows are shifted east.
+pub const ROW_SHIFT: f64 = 0.5;
 /// Most grid nodes the land may have, which bounds memory and export time (a 8 km
 /// square at the default spacing).
 pub const MAX_LAND_NODES: usize = 4_000_000;
@@ -183,6 +188,13 @@ fn grid_range(lo: f64, hi: f64, spec: &LandSpec) -> (i64, i64) {
     )
 }
 
+/// The plan position of grid point `(i, j)`: column `i`, row `j`, with odd rows
+/// shifted half a spacing east (the staggered grid, see the module notes).
+fn grid_point(i: i64, j: i64, spacing_m: f64) -> PlanPoint {
+    let shift = if j.rem_euclid(2) == 1 { ROW_SHIFT } else { 0.0 };
+    ((i as f64 + shift) * spacing_m, j as f64 * spacing_m)
+}
+
 /// The grid points outside every hole and at least half a spacing from every seam
 /// vertex, with their conformed heights.
 fn grid_nodes(
@@ -217,7 +229,7 @@ fn grid_nodes(
     let mut nodes = Vec::new();
     for j in j0..=j1 {
         for i in i0..=i1 {
-            let p = (i as f64 * spec.spacing_m, j as f64 * spec.spacing_m);
+            let p = grid_point(i, j, spec.spacing_m);
             if holes.contains(p) || near.any_near(p, spec.spacing_m / 2.0) {
                 continue;
             }
@@ -321,5 +333,7 @@ fn compact(cdt: &Cdt, holes: &HoleIndex) -> GroundMesh {
     mesh
 }
 
+#[cfg(test)]
+mod grid_tests;
 #[cfg(test)]
 mod tests;

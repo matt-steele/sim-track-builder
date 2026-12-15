@@ -137,21 +137,22 @@ fn the_land_rings_the_hole_and_keeps_its_seam_vertices() {
         assert!(!holes.contains(c), "{c:?}");
     }
     assert!(mesh.surfaces.iter().all(|&s| s == SurfaceKind::Grass));
-    // The land reaches the margin and is level beyond the blend.
+    // The land reaches the margin (odd rows half a spacing further east) and is
+    // level beyond the blend.
     let xs = mesh.vertices.iter().map(|m| m.x);
     assert_eq!(xs.clone().fold(f64::MAX, f64::min), -20.0);
-    assert_eq!(xs.fold(f64::MIN, f64::max), 60.0);
+    assert_eq!(xs.fold(f64::MIN, f64::max), 62.0);
     let corner = mesh
         .vertices
         .iter()
-        .find(|m| m.plan() == (-20.0, -20.0))
+        .find(|m| m.plan() == (-20.0, -16.0))
         .unwrap();
     assert_eq!(corner.height_m, 0.0);
     // Just off the seam the land holds its height (the shoulder).
     let near = mesh
         .vertices
         .iter()
-        .find(|m| m.plan() == (-4.0, 20.0))
+        .find(|m| m.plan() == (-4.0, 16.0))
         .unwrap();
     assert!(
         near.height_m > 0.0 && near.height_m < 3.0,
@@ -162,11 +163,12 @@ fn the_land_rings_the_hole_and_keeps_its_seam_vertices() {
 
 #[test]
 fn terrain_points_raise_the_land_away_from_the_seams() {
-    // A hill 40 m west of the hole's edge stands at full height at its top.
+    // A hill 40 m west of the hole's edge stands at full height at its top (on an
+    // even, unshifted grid row).
     let hill = [TerrainPoint {
         id: "t1".to_owned(),
         x: -40.0,
-        z: -20.0,
+        z: -24.0,
         height_m: 6.0,
         radius_m: 20.0,
     }];
@@ -178,7 +180,7 @@ fn terrain_points_raise_the_land_away_from_the_seams() {
     let top = mesh
         .vertices
         .iter()
-        .find(|m| m.plan() == (-40.0, 20.0))
+        .find(|m| m.plan() == (-40.0, 24.0))
         .unwrap();
     assert_eq!(top.height_m, 6.0);
 }
