@@ -83,3 +83,8 @@ Source: the assettocorsamods.net "Build your first track" guide Matt linked. It 
 - **Skipped an `AC_POBJECT` count limit**: the guide's "about 15" is too vague to check.
 - **CI preset export ids are lowercased and cut to 32 characters** in `scripts/validate-exports.sh`, so our own exports meet the new rule.
 - **Exporter and feature gaps went to the tracker, not this PR:** the exporter still allows uppercase, `-` and `.` in track ids; point-to-point (A-to-B) tracks; spawn height; pit lane surface; walls; optional data files; multi-layout folders.
+
+## 2026-12-15: Mac test environment fixes
+
+- **`scripts/build-godot.sh` deletes the old library before copying the new one.** On macOS, copying over a signed `.dylib` in place keeps a stale cached code signature, and Godot is killed on load (exit 137, no output). Reverse: none needed.
+- **2D MSAA is off (`msaa_2d` removed from `project.godot`).** The app uses the Compatibility renderer everywhere, which does not support 2D MSAA and warned about it on every start. The edge antialiasing in `fill_band` (PR 33) does the job instead. This supersedes the MSAA lines in the two antialiasing entries above. Reverse: set `msaa_2d` again only if the app moves to Forward+ or Mobile.
