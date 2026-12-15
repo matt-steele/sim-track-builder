@@ -11,3 +11,7 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
+png = "0.18"
+
+[dev-dependencies]
+tempfile = "3"

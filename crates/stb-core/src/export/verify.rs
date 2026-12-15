@@ -1,0 +1,108 @@
+//! Reads a built track folder back and checks what AC needs from it.
+
+use super::error::ExportError;
+use super::files::TrackFiles;
+use crate::acdata::read_fast_lane;
+use crate::kn5::{NodeKind, read_kn5};
+use crate::scene::Surface;
+use crate::texture::{decode_dds, decode_png};
+
+/// Dummies every track needs.
+const REQUIRED_DUMMIES: [&str; 5] = [
+    "AC_START_0",
+    "AC_PIT_0",
+    "AC_HOTLAP_START_0",
+    "AC_TIME_0_L",
+    "AC_TIME_0_R",
+];
+/// Files every track folder holds, besides the `.kn5`.
+const REQUIRED_FILES: [&str; 8] = [
+    "models.ini",
+    "data/surfaces.ini",
+    "data/map.ini",
+    "ai/fast_lane.ai",
+    "ui/ui_track.json",
+    "ui/outline.png",
+    "ui/preview.png",
+    "map.png",
+];
+
+/// A failed check.
+fn fail(what: impl Into<String>) -> ExportError {
+    ExportError::Verify(what.into())
+}
+
+/// The surface key of a collision mesh name such as `01ROAD1`, if it has one.
+fn collision_key(name: &str) -> Option<&str> {
+    // Leading digits are the sector, trailing digits the mesh number.
+    let rest = name.trim_start_matches(|c: char| c.is_ascii_digit());
+    let key = rest.trim_end_matches(|c: char| c.is_ascii_digit());
+    (rest.len() < name.len() && !key.is_empty()).then_some(key)
+}
+
+/// Checks the `.kn5`: textures decode, dummies exist, and every ground mesh has a known surface.
+fn check_kn5(bytes: &[u8]) -> Result<(), ExportError> {
+    // Reading also enforces vertex limits and index ranges.
+    let kn5 = read_kn5(bytes)?;
+    for texture in &kn5.textures {
+        decode_dds(&texture.data).map_err(|e| fail(format!("texture {}: {e}", texture.name)))?;
+    }
+    let nodes = kn5.root.walk();
+    for name in REQUIRED_DUMMIES {
+        let found = nodes
+            .iter()
+            .any(|n| n.name == name && matches!(n.kind, NodeKind::Dummy { .. }));
+        if !found {
+            return Err(fail(format!("missing dummy {name}")));
+        }
+    }
+    let known: Vec<&str> = Surface::ALL.iter().map(|s| s.key()).collect();
+    let mut ground = 0;
+    for node in nodes.iter().filter(|n| matches!(n.kind, NodeKind::Mesh(_))) {
+        if let Some(key) = collision_key(&node.name) {
+            if !known.contains(&key) {
+                return Err(fail(format!(
+                    "mesh {} has unknown surface {key}",
+                    node.name
+                )));
+            }
+            ground += 1;
+        }
+    }
+    if ground == 0 {
+        return Err(fail("no ground meshes"));
+    }
+    Ok(())
+}
+
+/// Reads the folder back and checks it is complete and consistent.
+///
+/// # Errors
+/// [`ExportError::Verify`] naming the first problem, or the error from reading a file.
+pub fn verify(files: &TrackFiles) -> Result<(), ExportError> {
+    for path in REQUIRED_FILES {
+        if files.get(path).is_none_or(<[u8]>::is_empty) {
+            return Err(fail(format!("missing or empty {path}")));
+        }
+    }
+    let kn5_path = format!("{}.kn5", files.id);
+    let kn5 = files
+        .get(&kn5_path)
+        .ok_or_else(|| fail(format!("missing {kn5_path}")))?;
+    check_kn5(kn5)?;
+    let surfaces = String::from_utf8_lossy(files.get("data/surfaces.ini").unwrap_or_default());
+    for surface in Surface::ALL {
+        if !surfaces.contains(&format!("KEY={}", surface.key())) {
+            return Err(fail(format!("surfaces.ini lacks {}", surface.key())));
+        }
+    }
+    read_fast_lane(files.get("ai/fast_lane.ai").unwrap_or_default())?;
+    for path in ["ui/outline.png", "ui/preview.png", "map.png"] {
+        decode_png(files.get(path).unwrap_or_default())
+            .map_err(|e| fail(format!("{path}: {e}")))?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests;

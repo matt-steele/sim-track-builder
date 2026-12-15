@@ -1,0 +1,76 @@
+//! The error type for exporting a track folder.
+
+use std::fmt;
+
+use crate::acdata::{AiError, DataError};
+use crate::kn5::Kn5Error;
+use crate::scene::SceneError;
+use crate::texture::{ImageError, PngError};
+
+/// Why a track folder could not be built, checked or written.
+#[derive(Debug)]
+pub enum ExportError {
+    /// The scene could not be built.
+    Scene(SceneError),
+    /// The `.kn5` could not be written or read back.
+    Kn5(Kn5Error),
+    /// A text data file could not be written.
+    Data(DataError),
+    /// The AI line could not be written or read back.
+    Ai(AiError),
+    /// An image could not be made.
+    Image(ImageError),
+    /// A PNG could not be encoded.
+    Png(PngError),
+    /// A setting is out of range; holds which one.
+    BadSetting(&'static str),
+    /// A written file failed its check; holds what was wrong.
+    Verify(String),
+    /// A file or folder could not be written.
+    Io(std::io::Error),
+}
+
+impl fmt::Display for ExportError {
+    /// A one-line description for logs and the UI.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // Wrapped errors are shown with a short prefix saying which stage failed.
+        match self {
+            Self::Scene(e) => write!(f, "scene: {e}"),
+            Self::Kn5(e) => write!(f, "kn5: {e}"),
+            Self::Data(e) => write!(f, "data file: {e}"),
+            Self::Ai(e) => write!(f, "AI line: {e}"),
+            Self::Image(e) => write!(f, "image: {e}"),
+            Self::Png(e) => write!(f, "png: {e}"),
+            Self::BadSetting(what) => write!(f, "{what} is out of range"),
+            Self::Verify(what) => write!(f, "check failed: {what}"),
+            Self::Io(e) => write!(f, "writing files: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for ExportError {}
+
+/// Lets `?` convert each stage's error.
+macro_rules! from_error {
+    ($($source:ty => $variant:ident),* $(,)?) => {
+        $(impl From<$source> for ExportError {
+            /// Wraps the stage's error.
+            fn from(e: $source) -> Self {
+                Self::$variant(e)
+            }
+        })*
+    };
+}
+
+from_error! {
+    SceneError => Scene,
+    Kn5Error => Kn5,
+    DataError => Data,
+    AiError => Ai,
+    ImageError => Image,
+    PngError => Png,
+    std::io::Error => Io,
+}
+
+#[cfg(test)]
+mod tests;
