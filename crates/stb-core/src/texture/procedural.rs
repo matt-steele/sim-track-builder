@@ -20,6 +20,13 @@ const GRASS_BASE: [f32; 3] = [48.0, 98.0, 36.0];
 /// Grass colour swing from noise.
 const GRASS_RANGE: [f32; 3] = [30.0, 45.0, 20.0];
 
+/// Noise seed of the asphalt texture.
+const ASPHALT_SEED: u32 = 1;
+/// Noise seed of the grass texture.
+const GRASS_SEED: u32 = 2;
+/// How much bluer than grey the asphalt is (blue channel multiplier).
+const ASPHALT_BLUE_TINT: f32 = 1.02;
+
 /// A pseudo-random value in 0..1 for lattice point `(x, y)` and `seed`.
 fn hash(x: u32, y: u32, seed: u32) -> f32 {
     // A small integer hash (xorshift-multiply mix), then scaled to 0..1.
@@ -77,16 +84,16 @@ fn square(size: u32, seed: u32, colour: impl Fn(f32) -> [f32; 3]) -> Image {
 /// A tileable asphalt texture, `size` pixels square (clamped to 1 to [`MAX_SIDE`]).
 #[must_use]
 pub fn asphalt(size: u32) -> Image {
-    square(size, 1, |n| {
+    square(size, ASPHALT_SEED, |n| {
         let grey = ASPHALT_BASE + (n - 0.5) * 2.0 * ASPHALT_RANGE;
-        [grey, grey, grey * 1.02]
+        [grey, grey, grey * ASPHALT_BLUE_TINT]
     })
 }
 
 /// A tileable grass texture, `size` pixels square (clamped to 1 to [`MAX_SIDE`]).
 #[must_use]
 pub fn grass(size: u32) -> Image {
-    square(size, 2, |n| {
+    square(size, GRASS_SEED, |n| {
         let swing = (n - 0.5) * 2.0;
         [0, 1, 2].map(|i| GRASS_BASE[i] + swing * GRASS_RANGE[i])
     })

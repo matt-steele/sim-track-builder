@@ -1,9 +1,6 @@
 //! The speed an AI car should hold at each point of a closed line.
 
-use super::AiParams;
-
-/// Gravity, m/s².
-const GRAVITY: f64 = 9.81;
+use super::{AiParams, GRAVITY};
 
 /// Target speeds, m/s, for points `step` metres apart on a closed loop with
 /// the given corner `radii`.
