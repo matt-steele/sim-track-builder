@@ -1,5 +1,5 @@
 //! Engine-free half of `TrackShaders` (T-057): the 3D preview's parts named as the
-//! editor names them (`road`, `land`, and the drivable area kinds), mapped to the
+//! editor names them (`road`, `land`, `kerb`, and the drivable area kinds), mapped to the
 //! export surface they stand for, and the procedural texture behind a `.kn5`
 //! texture name. `shading_api.rs` only converts the results for Godot.
 
@@ -13,17 +13,20 @@ use stb_core::texture::Image;
 pub const ROAD_PART: &str = "road";
 /// The preview part name for the land round the track, which exports as grass.
 pub const LAND_PART: &str = "land";
+/// The preview part name for the kerbs (T-020).
+pub const KERB_PART: &str = "kerb";
 /// Texture side the preview asks for, pixels: the export's default, so the preview
 /// looks like an export made with default settings.
 pub const PREVIEW_TEXTURE_SIDE: u32 = DEFAULT_TEXTURE_SIDE;
 
-/// The export surface a preview part stands for: `road`, `land`, or a drivable
-/// area kind's save name (`asphalt`, `gravel`, `grass`, `sand`).
+/// The export surface a preview part stands for: `road`, `land`, `kerb`, or a
+/// drivable area kind's save name (`asphalt`, `gravel`, `grass`, `sand`).
 #[must_use]
 pub fn part_surface(part: &str) -> Option<Surface> {
     match part {
         ROAD_PART => Some(Surface::Road),
         LAND_PART => Some(Surface::Grass),
+        KERB_PART => Some(Surface::Kerb),
         _ => SurfaceKind::from_name(part).map(area_surface),
     }
 }

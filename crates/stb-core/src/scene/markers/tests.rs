@@ -44,7 +44,7 @@ fn forward(node: &Node) -> Vec3 {
 
 #[test]
 fn places_every_required_marker() {
-    // Grid, pits, hotlap start, and three timing gates with a left and right each.
+    // Grid, pits and hotlap start; the timing gates come from `scene::timing`.
     let nodes = place_markers(
         &line(),
         MarkerLayout {
@@ -61,14 +61,11 @@ fn places_every_required_marker() {
         "AC_PIT_0",
         "AC_PIT_1",
         "AC_HOTLAP_START_0",
-        "AC_TIME_0_L",
-        "AC_TIME_0_R",
-        "AC_TIME_2_L",
-        "AC_TIME_2_R",
     ] {
         assert!(names.contains(&want), "missing {want}");
     }
-    assert_eq!(nodes.len(), 4 + 2 + 1 + 6);
+    assert_eq!(nodes.len(), 4 + 2 + 1);
+    assert!(names.iter().all(|n| !n.starts_with("AC_TIME")));
     assert!(nodes.iter().all(is_marker));
 }
 
@@ -105,13 +102,7 @@ fn markers_face_the_direction_of_travel() {
         &GridShape::default(),
         0,
     );
-    for name in [
-        "AC_START_0",
-        "AC_START_1",
-        "AC_PIT_0",
-        "AC_HOTLAP_START_0",
-        "AC_TIME_0_L",
-    ] {
+    for name in ["AC_START_0", "AC_START_1", "AC_PIT_0", "AC_HOTLAP_START_0"] {
         assert!(
             (forward(find(&nodes, name)) - Vec3::new(1.0, 0.0, 0.0)).length() < 1e-5,
             "{name}"
@@ -144,8 +135,8 @@ fn grid_runs_back_from_the_line_in_two_staggered_columns() {
 }
 
 #[test]
-fn pits_sit_right_of_the_road_and_gates_straddle_it() {
-    // Right of the road is +Z here (away from the side vector). Gates are 1 m outside the 7 m edges.
+fn pits_sit_right_of_the_road() {
+    // Right of the road is +Z here (away from the side vector), 10 m beyond the 7 m edge.
     let nodes = place_markers(
         &line(),
         MarkerLayout {
@@ -157,9 +148,6 @@ fn pits_sit_right_of_the_road_and_gates_straddle_it() {
     );
     assert!((position(find(&nodes, "AC_PIT_0")).z - 17.0).abs() < 1e-5);
     assert!((position(find(&nodes, "AC_PIT_1")).x - 278.0).abs() < 1e-5);
-    assert!((position(find(&nodes, "AC_TIME_0_L")).z + 8.0).abs() < 1e-5);
-    assert!((position(find(&nodes, "AC_TIME_0_R")).z - 8.0).abs() < 1e-5);
-    assert!(position(find(&nodes, "AC_TIME_1_L")).x.abs() > 1.0);
 }
 
 #[test]
