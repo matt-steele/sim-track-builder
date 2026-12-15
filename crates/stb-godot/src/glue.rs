@@ -93,6 +93,28 @@ pub fn field_dict(field: &FieldInfo) -> VarDictionary {
     d
 }
 
+/// Field descriptions as an array of field dictionaries (see [`field_dict`]).
+pub fn field_list(fields: &[FieldInfo]) -> VarArray {
+    let mut list = VarArray::new();
+    for field in fields {
+        list.push(&field_dict(field).to_variant());
+    }
+    list
+}
+
+/// An `{id, error}` reply for an edit that makes something: its id on success, else
+/// an empty id and the reason.
+pub fn made(result: Result<String, String>) -> VarDictionary {
+    let (id, error) = match result {
+        Ok(id) => (id, String::new()),
+        Err(error) => (String::new(), error),
+    };
+    let mut d = VarDictionary::new();
+    d.set("id", &GString::from(&id));
+    d.set("error", &GString::from(&error));
+    d
+}
+
 /// Map points as a packed array.
 pub fn points(list: Vec<[f32; 2]>) -> PackedVector2Array {
     list.into_iter().map(|[x, y]| Vector2::new(x, y)).collect()

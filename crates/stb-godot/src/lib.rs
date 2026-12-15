@@ -17,6 +17,7 @@ mod pit_api;
 mod profile_api;
 mod render_api;
 pub mod render_scene;
+mod runoff_api;
 pub mod session;
 mod start_api;
 mod terrain_api;
