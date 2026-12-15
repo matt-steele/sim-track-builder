@@ -8,6 +8,8 @@
 name: Refresh visual goldens
 
 on:
+  push:
+    branches: [claude/dryrun-goldens-amz44f]
   workflow_dispatch:
     inputs:
       pr:
