@@ -7,6 +7,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
+use super::nudge::{NO_NUDGES, Nudge, Nudges, all_none};
 use crate::pit::Side;
 
 /// Most grid slots and pit boxes AC supports (`AC_START_0` to `AC_START_23`).
@@ -126,6 +127,12 @@ pub struct GridShape {
     pub pit_offset_m: f64,
     /// How far past the start line the first pit box is, metres.
     pub pit_first_m: f64,
+    /// How far each grid slot is moved from its designed place (T-090), by slot number.
+    #[serde(skip_serializing_if = "all_none")]
+    pub slot_nudges: Nudges,
+    /// How far each pit box is moved from its designed place (T-090), by box number.
+    #[serde(skip_serializing_if = "all_none")]
+    pub box_nudges: Nudges,
 }
 
 impl Default for GridShape {
@@ -143,6 +150,8 @@ impl Default for GridShape {
             pit_spacing_m: DEFAULT_PIT_SPACING_M,
             pit_offset_m: DEFAULT_PIT_OFFSET_M,
             pit_first_m: DEFAULT_PIT_FIRST_M,
+            slot_nudges: NO_NUDGES,
+            box_nudges: NO_NUDGES,
         }
     }
 }
@@ -191,7 +200,11 @@ impl GridShape {
             self.pit_first_m,
             MIN_PIT_FIRST_M,
             MAX_PIT_FIRST_M,
-        )
+        )?;
+        self.slot_nudges
+            .iter()
+            .chain(&self.box_nudges)
+            .try_for_each(Nudge::check)
     }
 }
 

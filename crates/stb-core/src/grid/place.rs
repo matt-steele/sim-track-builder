@@ -30,11 +30,16 @@ impl GridShape {
         let behind = self.setback_m + row as f64 * self.row_gap_m + stagger;
         // Columns are spread evenly about the centreline, pole column outermost on its side.
         let from_centre = ((columns - 1) as f64 / 2.0 - column as f64) * self.column_gap_m;
-        (behind, self.pole_side.sign() * from_centre)
+        // A moved slot (T-090): further along means less far behind.
+        let nudge = self.slot_nudges.get(slot).copied().unwrap_or_default();
+        (
+            behind - nudge.along_m,
+            self.pole_side.sign() * from_centre + nudge.lateral_m,
+        )
     }
 
-    /// How far behind the start line the last of `slots` grid slots sits, metres: the
-    /// back of the grid. With no slots it is the pole's setback.
+    /// How far behind the start line the back of the first `slots` grid slots sits,
+    /// metres. With no slots it is the pole's setback.
     #[must_use]
     pub fn grid_depth(&self, slots: usize) -> f64 {
         (0..slots)
@@ -45,33 +50,48 @@ impl GridShape {
     /// How far past the start line pit box `index` is, metres.
     #[must_use]
     pub fn pit_ahead(&self, index: usize) -> f64 {
-        self.pit_first_m + index as f64 * self.pit_spacing_m
+        let nudge = self.box_nudges.get(index).copied().unwrap_or_default();
+        self.pit_first_m + index as f64 * self.pit_spacing_m + nudge.along_m
     }
 
-    /// How far past the start line the last of `boxes` pit boxes is, metres (the first
-    /// box's distance with one box or none). Negative when every box is behind the line.
+    /// How far past the start line the furthest of `boxes` pit boxes is, metres (the
+    /// first box's distance with none).
     #[must_use]
     pub fn pits_reach(&self, boxes: usize) -> f64 {
-        self.pit_ahead(boxes.saturating_sub(1))
+        (0..boxes.max(1))
+            .map(|index| self.pit_ahead(index))
+            .fold(f64::MIN, f64::max)
     }
 
-    /// How far behind the start line the first pit box is, metres, or 0 when the boxes
-    /// start at or past the line. Boxes behind the line sit beside the grid (T-074), so
-    /// the straight must reach back that far too.
+    /// How far past the start line the front of the first `slots` grid slots reaches,
+    /// metres: zero unless a slot was moved ahead of the line.
     #[must_use]
-    pub fn pits_behind(&self) -> f64 {
-        (-self.pit_first_m).max(0.0)
+    pub fn grid_front(&self, slots: usize) -> f64 {
+        (0..slots)
+            .map(|slot| -self.slot_offset(slot).0)
+            .fold(0.0, f64::max)
+    }
+
+    /// How far behind the start line the furthest-back of `boxes` pit boxes is, metres:
+    /// zero unless a box was moved behind the line.
+    #[must_use]
+    pub fn pits_behind(&self, boxes: usize) -> f64 {
+        (0..boxes)
+            .map(|index| -self.pit_ahead(index))
+            .fold(0.0, f64::max)
     }
 
     /// The lateral offset of a pit box beside a road whose edges are `half_left` and
-    /// `half_right` metres from the centreline: outside the edge on the pit side.
+    /// `half_right` metres from the centreline: outside the edge on the pit side, then
+    /// moved by the box's nudge.
     #[must_use]
-    pub fn pit_lateral(&self, half_left: f64, half_right: f64) -> f64 {
+    pub fn pit_lateral(&self, index: usize, half_left: f64, half_right: f64) -> f64 {
         let edge = match self.pit_side {
             Side::Left => half_left,
             Side::Right => half_right,
         };
-        self.pit_side.sign() * (edge + self.pit_offset_m)
+        let nudge = self.box_nudges.get(index).copied().unwrap_or_default();
+        self.pit_side.sign() * (edge + self.pit_offset_m) + nudge.lateral_m
     }
 }
 

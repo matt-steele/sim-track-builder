@@ -28,3 +28,12 @@ Done when: the Grid and pits card sets the grid's slot count, columns, row spaci
 - **A Grid and pits card in the left column, after Racing line**, built from the extension's two setting groups with the shared field rows (sliders with typed values, choices as drop-downs). It has no edit mode: every change shows at once on the map. When a pit lane holds the boxes, a note says the box settings apply only without one. Alternative: put the settings in the inspector when the start line is clicked; the grid is a whole-track setting, like the other left-column cards.
 - **The map draws the pit boxes beside the road** as light-blue car-sized bays (3 m by 6 m) at each `AC_PIT_n`, under the grid slots. They were not drawn before; with a pit lane, the lane's own drawing shows its boxes.
 - **No new visual golden**: the existing editor shots do not show the start line, and all of them still pass. A screenshot of the card and map is in the project files (`grid/grid-and-pits-card.png`).
+
+## Single slots and boxes 1/3: per-marker nudges in the design (T-090, 2026-12-15)
+
+Done when: a single grid slot or pit box can be moved, added or removed on the map, the rest renumber, and it saves, undoes and exports.
+
+- **A move is a nudge from the designed place**, not an absolute position: `slotNudges` and `boxNudges` (`{alongM, lateralM}` per number, up to 24, along is the direction of travel). Alternative: absolute positions per slot. Nudges keep the design's rules working (changing the row gap still moves everything, the moved ones keep their offset) and keep the design `Copy` (fixed arrays, so the placing code needed no new plumbing).
+- **Limits:** 40 m along, 20 m across (named constants); NaN is refused. Fields are written only when some nudge is set, so every existing save and default export is byte-identical.
+- **Numbers follow list position.** Removing marker N moves the later ones up a number and carries their nudges with them; adding appends. `AC_START_n` and `AC_PIT_n` stay contiguous, as AC needs. At least one slot and one box stay.
+- **The fit uses the moved places:** a box moved behind the line, or a slot moved ahead of it, widens the straight that side (`marker_extent`).

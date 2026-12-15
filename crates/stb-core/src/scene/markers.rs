@@ -33,11 +33,12 @@ pub struct MarkerLayout {
 #[must_use]
 pub fn marker_extent(layout: MarkerLayout, shape: &GridShape) -> (f64, f64) {
     // The hotlap start sits a gap behind the back of the grid; pits run ahead of the
-    // line, or start behind it beside the grid (T-074), so each side takes the further
-    // reach of the grid and the pits.
+    // line. A slot or box moved (T-090) to the other side of the line widens that side.
     (
-        hotlap_setback(layout, shape).max(shape.pits_behind()),
-        shape.pits_reach(layout.pit_boxes).max(0.0),
+        hotlap_setback(layout, shape).max(shape.pits_behind(layout.pit_boxes)),
+        shape
+            .pits_reach(layout.pit_boxes)
+            .max(shape.grid_front(layout.grid_slots)),
     )
 }
 
@@ -149,7 +150,7 @@ fn beside_road_pits(line: &Centreline, count: usize, shape: &GridShape) -> Vec<F
         .map(|index| {
             let distance = shape.pit_ahead(index);
             let frame = line.sample_at(distance);
-            let lateral = shape.pit_lateral(frame.half_width_left, frame.half_width_right);
+            let lateral = shape.pit_lateral(index, frame.half_width_left, frame.half_width_right);
             placed(line, distance, lateral)
         })
         .collect()
