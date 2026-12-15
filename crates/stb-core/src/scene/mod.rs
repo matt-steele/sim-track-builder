@@ -8,6 +8,7 @@ mod fit;
 mod kerb;
 mod markers;
 mod material;
+mod paint;
 mod pit;
 mod spawn;
 mod straight;
@@ -34,6 +35,10 @@ pub use markers::{
     place_markers_with_pits,
 };
 pub use material::{AreaTextures, SceneAssets, surface_material};
+pub use paint::{
+    PAINT_MESH_PREFIX, PAINT_TEXTURE_SIDE, paint_image, paint_material, paint_meshes,
+    paint_texture_name,
+};
 pub use pit::PitScene;
 pub use spawn::{SPAWN_CLEARANCE_M, ground_probe, is_spawn_marker, stand_spawns};
 pub use straight::{SMALLEST_MARKERS, StraightFit, fit_on_straight};

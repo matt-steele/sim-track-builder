@@ -344,6 +344,11 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **`DECISIONS.md` merges by union** (`.gitattributes`), so two slices appending to it do not conflict in local merges. It can leave a line under the wrong heading, so check the end of the file after such a merge. GitHub's own merge button does not use it, so a conflict there is still resolved by merging main locally.
 - **The visual golden check is not in `check-all.sh`.** CI is the only source of goldens (the manual refresh workflow), so a local render proves nothing.
 - **The legacy web PR template was replaced** (it asked for a Cloudflare preview and phone viewports) with one that carries "Done when", merge order and the current definition of done.
+- **macOS jobs run on main pushes and manual runs, not on pull requests** (Matt approved after asking what it changes). Why: most of the last 72 "failed" runs were only a cancelled macOS job, so red meant nothing. Effect: a Mac-only break shows after merge, and a branch's macOS bundle needs a manual run of the Rust workflow. Reverse: remove the two `exclude` entries in `rust.yml`.
+- **The legacy web jobs are skipped when no web file changed**, by a `changes` job and job-level `if`, not by workflow `paths`. Why: the four web checks are required by the main ruleset, and a workflow that never starts leaves a required check waiting forever, while a skipped job passes it. The fixtures the web tests write for the Rust core count as web files. Reverse: drop the `if` lines in `ci.yml`.
+- **`check-all.sh` adds the Godot and web gates from the changed files** (`scripts/lib/areas.sh`, the same table CI uses). Why: Godot smoke and unit tests were 12 of the 24 failed CI jobs and only ran in CI. `--no-auto` turns it off; an unknown base runs both.
+- **The Godot CI job works out its platform from the runner** (launcher, archive type), replacing the per-platform matrix `include`, because `include` entries would bring an excluded macOS back.
+- **Actions updated** to `checkout@v7`, `setup-node@v7`, `upload-artifact@v7` (GitHub warned about Node 20). `release.yml` keeps its `upload-artifact`/`download-artifact` pair on v4: its publish job only runs on a tag, so a new pair could not be tested here.
 
 ## 2026-12-15: CI refreshes visual goldens
 

@@ -2,6 +2,7 @@
 //! lane, and where each pit box's car parks. The pit lane module builds it from the
 //! editor's lane; the scene only meshes and places it.
 
+use crate::pit::PitPaint;
 use crate::track::{Centreline, Frame};
 
 /// A pit lane ready for the scene.
@@ -11,4 +12,6 @@ pub struct PitScene {
     pub lane: Centreline,
     /// Where each box's car parks, facing along the lane, in box order.
     pub boxes: Vec<Frame>,
+    /// The painted lane lines and box outlines, as visual-only meshes (T-136).
+    pub paint: PitPaint,
 }

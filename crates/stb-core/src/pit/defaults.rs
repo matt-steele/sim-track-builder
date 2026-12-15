@@ -1,5 +1,6 @@
 //! A new pit lane with sensible defaults, laid beside one main-track element.
 
+use super::markings::PitMarkings;
 use super::spec::{
     BodyAnchor, Limiter, Merge, PitBoxes, PitElement, PitLaneSpec, Side, TrackPoint,
 };
@@ -117,6 +118,7 @@ impl PitLaneSpec {
                 end_m: DEFAULT_LIMITER_END_M,
             },
             profile: ProfilePreset::Flat,
+            markings: PitMarkings::standard(),
         }
     }
 }

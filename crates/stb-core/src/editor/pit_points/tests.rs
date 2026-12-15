@@ -74,8 +74,19 @@ fn every_listed_setting_can_be_set() {
         json!(80.0),
         json!(-20.0),
         json!(25.0),
+        json!(0.2),
+        json!(5.5),
+        json!(2.5),
+        json!(7.0),
+        json!(3.0),
     ];
-    for (path, value) in PIT_SETTINGS.iter().zip(values) {
+    // The profile and the area width have their own test: they are not plain save fields.
+    let plain: Vec<&&str> = PIT_SETTINGS
+        .iter()
+        .filter(|p| **p != PROFILE_SETTING && **p != BODY_WIDTH_SETTING)
+        .collect();
+    assert_eq!(values.len(), plain.len());
+    for (path, value) in plain.into_iter().zip(values) {
         doc.set_pit_setting(path, value.clone()).unwrap();
         let form = serde_json::to_value(pit(&doc)).unwrap();
         assert_eq!(form.pointer(path), Some(&value), "{path}");

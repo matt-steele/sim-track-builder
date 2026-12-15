@@ -9,6 +9,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::defaults::{DEFAULT_AREA_TAPER_M, DEFAULT_FLARE_M, DEFAULT_PIT_WIDTH_M};
+use super::markings::PitMarkings;
 use crate::layout::{ElementSpec, Station};
 use crate::surface::ProfilePreset;
 
@@ -194,6 +195,9 @@ pub struct PitLaneSpec {
     /// presets as the road profile's. Files saved before it existed are flat.
     #[serde(default)]
     pub profile: ProfilePreset,
+    /// The painted lines and pit box outlines. Files saved before they existed paint nothing.
+    #[serde(default)]
+    pub markings: PitMarkings,
 }
 
 /// Which end of the pit lane a merge is.

@@ -114,3 +114,30 @@ fn the_lane_card_offers_the_area_width_and_cross_section() {
     assert_eq!(options.len(), 2);
     assert_eq!(options[1], ("crowned", "Crowned"));
 }
+
+#[test]
+fn the_lane_card_offers_the_markings_with_zero_meaning_none() {
+    let mut spec = lane();
+    spec.markings.hot_lane_m = 4.5;
+    let fields = pit_fields(&spec, PitFieldGroup::Lane);
+    let names: Vec<&str> = fields.iter().map(|f| f.name).collect();
+    for name in [
+        "/markings/lineWidthM",
+        "/markings/hotLaneM",
+        "/markings/secondaryLaneM",
+        "/markings/boxLengthM",
+        "/markings/boxWidthM",
+    ] {
+        assert!(names.contains(&name), "{name}");
+    }
+    let hot = fields
+        .iter()
+        .find(|f| f.name == "/markings/hotLaneM")
+        .unwrap();
+    assert_eq!(hot.value.as_f64(), Some(4.5));
+    // Each slider reaches zero, which leaves its marking out.
+    let Control::Slider { min, .. } = hot.control else {
+        panic!("a width is a slider");
+    };
+    assert_eq!(min, 0.0);
+}

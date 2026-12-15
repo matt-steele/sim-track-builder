@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use std::fmt;
 use std::ops::RangeInclusive;
 
+use super::markings::{BOX_OUTLINE_RANGE_M, LINE_WIDTH_RANGE_M, MARKING_LANE_RANGE_M, PitMarkings};
 use super::spec::{Merge, PitLaneSpec, TrackPoint};
 use crate::layout::{MAX_WIDTH_M, MIN_WIDTH_M};
 use crate::scene::MAX_SLOTS;
@@ -159,6 +160,27 @@ fn check_merge(merge: &Merge, main_ids: &[String]) -> Result<(), PitError> {
     Ok(())
 }
 
+/// Checks the painted markings' sizes.
+fn check_markings(m: &PitMarkings) -> Result<(), PitError> {
+    in_range(
+        "the marking line width",
+        m.line_width_m,
+        &LINE_WIDTH_RANGE_M,
+    )?;
+    in_range(
+        "the hot pit lane width",
+        m.hot_lane_m,
+        &MARKING_LANE_RANGE_M,
+    )?;
+    in_range(
+        "the secondary lane width",
+        m.secondary_lane_m,
+        &MARKING_LANE_RANGE_M,
+    )?;
+    in_range("the pit box length", m.box_length_m, &BOX_OUTLINE_RANGE_M)?;
+    in_range("the pit box width", m.box_width_m, &BOX_OUTLINE_RANGE_M)
+}
+
 impl PitLaneSpec {
     /// Checks the pit lane against the main track's element ids.
     ///
@@ -187,6 +209,7 @@ impl PitLaneSpec {
         )?;
         check_merge(&self.entry, main_ids)?;
         check_merge(&self.exit, main_ids)?;
+        check_markings(&self.markings)?;
         self.check_boxes_and_limiter()
     }
 

@@ -8,8 +8,9 @@ use super::fields::{Control, FieldInfo};
 use super::pit_points::{BODY_WIDTH_SETTING, PROFILE_SETTING};
 use crate::layout::{MAX_WIDTH_M, MIN_WIDTH_M};
 use crate::pit::{
-    AREA_OFFSET_RANGE_M, AREA_TAPER_RANGE_M, BOX_SPACING_RANGE_M, HEADING_RANGE_DEG,
-    LEAVE_RANGE_DEG, PitEnd, PitLaneSpec, SPEED_RANGE_KMH,
+    AREA_OFFSET_RANGE_M, AREA_TAPER_RANGE_M, BOX_OUTLINE_RANGE_M, BOX_SPACING_RANGE_M,
+    HEADING_RANGE_DEG, LEAVE_RANGE_DEG, LINE_WIDTH_RANGE_M, MARKING_LANE_RANGE_M, PitEnd,
+    PitLaneSpec, SPEED_RANGE_KMH,
 };
 use crate::scene::MAX_SLOTS;
 use crate::surface::ProfilePreset;
@@ -31,6 +32,8 @@ const DISTANCE_SLIDER_MAX_M: f64 = 200.0;
 const GAP_SLIDER_MAX_M: f64 = 100.0;
 /// Slider steps: half metres, whole metres, degrees, km/h and boxes.
 const HALF_METRE: f64 = 0.5;
+/// Step of the painted line width, metres.
+const LINE_STEP_M: f64 = 0.01;
 /// A whole metre or degree.
 const WHOLE: f64 = 1.0;
 /// Speed limit step, km/h.
@@ -133,9 +136,54 @@ fn box_rows() -> Vec<Row> {
     ]
 }
 
+/// The painted markings, in card order (T-136). A width of zero leaves that marking out.
+fn marking_rows() -> Vec<Row> {
+    let (width_range, lane_range, box_range) = (
+        &LINE_WIDTH_RANGE_M,
+        &MARKING_LANE_RANGE_M,
+        &BOX_OUTLINE_RANGE_M,
+    );
+    vec![
+        (
+            "/markings/lineWidthM",
+            "Marking line width (0 = none)",
+            slider(
+                *width_range.start(),
+                *width_range.end(),
+                LINE_STEP_M,
+                METRES,
+            ),
+        ),
+        (
+            "/markings/hotLaneM",
+            "Hot pit lane width (0 = no line)",
+            slider(*lane_range.start(), *lane_range.end(), HALF_METRE, METRES),
+        ),
+        (
+            "/markings/secondaryLaneM",
+            "Secondary lane width (0 = no line)",
+            slider(*lane_range.start(), *lane_range.end(), HALF_METRE, METRES),
+        ),
+        (
+            "/markings/boxLengthM",
+            "Box marking length (0 = none)",
+            slider(*box_range.start(), *box_range.end(), HALF_METRE, METRES),
+        ),
+        (
+            "/markings/boxWidthM",
+            "Box marking width (0 = none)",
+            slider(*box_range.start(), *box_range.end(), HALF_METRE, METRES),
+        ),
+    ]
+}
+
 /// The whole lane's settings, in card order.
 fn lane_table() -> Vec<Row> {
-    place_rows().into_iter().chain(box_rows()).collect()
+    place_rows()
+        .into_iter()
+        .chain(box_rows())
+        .chain(marking_rows())
+        .collect()
 }
 
 /// The save paths of one merge's attributes, in the order the inspector shows them.

@@ -101,9 +101,13 @@ func test_the_pit_lane_is_drawn_in_the_road_material_and_removed() -> void:
 	check(view.pit_lane.mesh != null, "pit lane mesh")
 	check(view.pit_lane.material_override == view.track_materials.for_part("road"), "pit lane material")
 	check(view.pit_lane.get_parent() == view.world, "pit lane parent")
+	# A new lane is painted: lane lines and box outlines in yellow and white.
+	check(view.pit_paint.size() == view.preview.pit_paint_meshes().size() and view.pit_paint.size() > 1, "paint instances")
+	check(view.pit_paint[0].material_override == view.track_materials.for_part("paint_yellow"), "yellow paint material")
+	check(view.pit_paint[0].mesh != null and view.pit_paint[0].get_parent() == view._pit_paint_root, "paint mesh")
 	check(view._session.remove_pit_lane() == "", "remove pit lane")
 	view.rebuild()
-	check(view.pit_lane.mesh == null, "pit lane after removing")
+	check(view.pit_lane.mesh == null and view.pit_paint.is_empty(), "pit lane after removing")
 
 
 func test_walls_are_drawn_in_their_kind_material_and_removed() -> void:
