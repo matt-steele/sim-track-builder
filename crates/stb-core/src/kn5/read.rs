@@ -5,7 +5,10 @@ use super::binary::{ByteReader, Kn5Error};
 use super::model::{
     Kn5, Material, MaterialProperty, Mesh, Node, NodeKind, Sampler, Texture, Vertex,
 };
-use super::{MAGIC, MAX_NODE_DEPTH, MIN_VERSION, VERSION, VERTEX_BYTES, min_bytes};
+use super::validate::validate_mesh;
+use super::{
+    MAGIC, MAX_NODE_DEPTH, MIN_VERSION, NODE_DUMMY, NODE_MESH, VERSION, VERTEX_BYTES, min_bytes,
+};
 
 /// Reads a whole `.kn5` file. Versions 5 and 6 are accepted.
 ///
@@ -26,7 +29,7 @@ pub fn read_kn5(data: &[u8]) -> Result<Kn5, Kn5Error> {
     // Textures and materials are flat lists; the node tree is recursive.
     let textures = read_list(&mut r, "texture", min_bytes::TEXTURE, read_texture)?;
     let materials = read_list(&mut r, "material", min_bytes::MATERIAL, read_material)?;
-    let root = read_node(&mut r, 1)?;
+    let root = read_node(&mut r, 1, materials.len())?;
     // A well-formed file ends exactly after the tree.
     if r.remaining() > 0 {
         return Err(Kn5Error::TrailingBytes(r.remaining()));
@@ -94,7 +97,7 @@ fn read_sampler(r: &mut ByteReader) -> Result<Sampler, Kn5Error> {
 }
 
 /// Reads a node at nesting level `depth` (root is 1) and, depth first, its children.
-fn read_node(r: &mut ByteReader, depth: usize) -> Result<Node, Kn5Error> {
+fn read_node(r: &mut ByteReader, depth: usize, materials: usize) -> Result<Node, Kn5Error> {
     // Stop corrupt files from nesting deep enough to exhaust the stack.
     if depth > MAX_NODE_DEPTH {
         return Err(Kn5Error::TooDeep);
@@ -106,12 +109,16 @@ fn read_node(r: &mut ByteReader, depth: usize) -> Result<Node, Kn5Error> {
     let active = r.u8()? != 0;
     // Type-specific payload.
     let kind = match node_type {
-        1 => NodeKind::Dummy { matrix: r.f32s()? },
-        2 => NodeKind::Mesh(Box::new(read_mesh(r)?)),
+        NODE_DUMMY => NodeKind::Dummy { matrix: r.f32s()? },
+        NODE_MESH => {
+            let mesh = read_mesh(r)?;
+            validate_mesh(&name, &mesh, materials)?;
+            NodeKind::Mesh(Box::new(mesh))
+        }
         other => return Err(Kn5Error::UnsupportedNode(other)),
     };
     let children = (0..child_count)
-        .map(|_| read_node(r, depth + 1))
+        .map(|_| read_node(r, depth + 1, materials))
         .collect::<Result<_, _>>()?;
     Ok(Node {
         name,
