@@ -11,6 +11,8 @@
 
 mod glue;
 pub mod session;
+mod terrain_api;
+pub mod terrain_session;
 
 use std::path::Path;
 

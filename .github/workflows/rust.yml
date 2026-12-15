@@ -38,8 +38,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@cargo-llvm-cov
       # Every function must be run by at least one test, and at least 90% of lines.
-      # The Godot glue (stb-godot/src/lib.rs and glue.rs) only runs inside Godot, so the GDScript tests and smoke test cover it.
-      - run: cargo llvm-cov --workspace --ignore-filename-regex 'stb-godot/src/(lib|glue)\.rs' --fail-under-functions 100 --fail-under-lines 90 --summary-only
+      # The Godot glue (stb-godot/src/lib.rs, glue.rs and terrain_api.rs) only runs inside Godot, so the GDScript tests and smoke test cover it.
+      - run: cargo llvm-cov --workspace --ignore-filename-regex 'stb-godot/src/(lib|glue|terrain_api)\.rs' --fail-under-functions 100 --fail-under-lines 90 --summary-only
 
   validate:
     # A required check on every PR: our exports must read back the way AC and Formula

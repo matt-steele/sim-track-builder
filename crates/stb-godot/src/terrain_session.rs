@@ -1,0 +1,283 @@
+//! The 3D preview's terrain (T-054 spike): ground round the track that meets the
+//! road, and one height handle that raises or lowers it. Plain Rust with no Godot
+//! types, so it is unit tested; `terrain_api.rs` only converts types.
+//!
+//! Edits are non-destructive: brushes change the *natural* ground, and the ground
+//! shown is always the natural ground conformed to the current road. So moving the
+//! road never loses sculpting, and sculpting never covers the road.
+
+mod arrays;
+
+use stb_core::handle::{AxisDrag, DragConstraint, Ray};
+use stb_core::math::{UP, Vec3};
+use stb_core::terrain::{
+    Brush, ConformSpec, Falloff, GridSpec, Heightfield, RoadSample, TerrainMeshSpec, TileId, brush,
+    conform_to_road, raycast, tile_counts, tile_mesh, tiles_near,
+};
+
+pub use arrays::{MeshArrays, road_arrays};
+
+/// Grid spacing of the preview terrain, metres. Coarse enough to rebuild while dragging.
+pub const GRID_SPACING_M: f64 = 4.0;
+/// Ground kept round the track's bounding box, metres.
+pub const MARGIN_M: f64 = 200.0;
+/// Radius of the height handle's brush, metres.
+pub const BRUSH_RADIUS_M: f64 = 40.0;
+/// Farthest the mouse ray looks for the ground, metres.
+pub const MAX_RAY_M: f64 = 20_000.0;
+/// How far the preview ground sits under the road, metres: deeper than the
+/// core's default so the road stays on top at a distance in the viewport.
+pub const PREVIEW_SINK_M: f64 = 0.25;
+/// Material index the preview tiles carry (the preview has one ground material).
+const GROUND_MATERIAL: i32 = 0;
+
+/// What a click in the 3D view did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pick {
+    /// The click hit neither the handle nor the ground.
+    Nothing,
+    /// The click hit the ground, and the handle moved there.
+    Moved,
+    /// The click grabbed the handle; mouse moves now drag it.
+    Grabbed,
+}
+
+/// A height drag in progress.
+#[derive(Debug, Clone, Copy)]
+struct HeightDrag {
+    /// Turns mouse rays into metres moved up or down.
+    constraint: AxisDrag,
+    /// The natural height of the handle's node when the drag began, metres.
+    start_m: f64,
+}
+
+/// The preview terrain and its handle.
+#[derive(Debug, Clone)]
+pub struct TerrainSession {
+    /// The sculpted ground, before it is fitted to the road. `None` until a road is set.
+    natural: Option<Heightfield>,
+    /// The ground as shown: `natural` conformed to `road`.
+    shown: Option<Heightfield>,
+    /// The road's centre line, for conforming.
+    road: Vec<RoadSample>,
+    /// How the ground is cut into meshes.
+    tiling: TerrainMeshSpec,
+    /// The handle's brush.
+    brush: Brush,
+    /// How the ground meets the road.
+    conform: ConformSpec,
+    /// The grid node the handle sits on.
+    handle: Option<(usize, usize)>,
+    /// The drag in progress, if any.
+    drag: Option<HeightDrag>,
+}
+
+impl Default for TerrainSession {
+    /// An empty session: no ground until [`TerrainSession::set_road`].
+    fn default() -> Self {
+        Self {
+            natural: None,
+            shown: None,
+            road: Vec::new(),
+            tiling: TerrainMeshSpec::new(GROUND_MATERIAL),
+            brush: Brush {
+                radius_m: BRUSH_RADIUS_M,
+                falloff: Falloff::Smooth,
+            },
+            conform: ConformSpec {
+                sink_m: PREVIEW_SINK_M,
+                ..ConformSpec::default()
+            },
+            handle: None,
+            drag: None,
+        }
+    }
+}
+
+impl TerrainSession {
+    /// Sets the road from the map's left and right edges (metres, x east and
+    /// y south, paired point by point). Keeps the sculpted ground if the road
+    /// still fits on it; otherwise starts a new, level grid round the road.
+    ///
+    /// # Errors
+    /// A message when the edges are empty, differ in length, or give a bad grid.
+    pub fn set_road(
+        &mut self,
+        left: &[[f32; 2]],
+        right: &[[f32; 2]],
+        closed: bool,
+    ) -> Result<(), String> {
+        // Turn edge pairs into centre samples, closing the loop if asked.
+        let mut road = road_samples(left, right)?;
+        if closed && road.len() > 1 {
+            road.push(road[0]);
+        }
+        let (lo, hi) = bounds(&road);
+        let fits = self
+            .natural
+            .as_ref()
+            .is_some_and(|n| covers(n.spec(), lo, hi));
+        if !fits {
+            let spec =
+                GridSpec::around(lo, hi, MARGIN_M, GRID_SPACING_M).map_err(|e| e.to_string())?;
+            self.natural = Some(Heightfield::flat(spec, 0.0).map_err(|e| e.to_string())?);
+            self.handle = None;
+        }
+        self.road = road;
+        self.drag = None;
+        self.reconform();
+        Ok(())
+    }
+
+    /// Recomputes the shown ground from the natural ground and the road.
+    fn reconform(&mut self) {
+        self.shown = self.natural.clone().map(|mut hf| {
+            conform_to_road(&mut hf, &self.road, &self.conform);
+            hf
+        });
+    }
+
+    /// Tiles along X and Z; (0, 0) before a road is set.
+    #[must_use]
+    pub fn tile_counts(&self) -> (usize, usize) {
+        self.shown
+            .as_ref()
+            .map_or((0, 0), |hf| tile_counts(hf, &self.tiling))
+    }
+
+    /// The mesh arrays of tile `index` (row by row), in Godot's winding.
+    ///
+    /// # Errors
+    /// A message before a road is set or for an index past the last tile.
+    pub fn tile_arrays(&self, index: usize) -> Result<MeshArrays, String> {
+        let hf = self.shown.as_ref().ok_or("no terrain yet")?;
+        let (cols, _) = self.tile_counts();
+        let id = TileId {
+            col: index % cols,
+            row: index / cols,
+        };
+        let mesh = tile_mesh(hf, &self.tiling, id).map_err(|e| e.to_string())?;
+        Ok(MeshArrays::from_mesh(&mesh))
+    }
+
+    /// The road's centre samples, for drawing the road strip.
+    #[must_use]
+    pub fn road(&self) -> &[RoadSample] {
+        &self.road
+    }
+
+    /// The handle's position on the shown ground, if it has been placed.
+    #[must_use]
+    pub fn handle_position(&self) -> Option<Vec3> {
+        let (hf, (col, row)) = (self.shown.as_ref()?, self.handle?);
+        Some(hf.node_position(col, row))
+    }
+
+    /// Handles a click: grabs the handle if `ray` passes within `grab_radius_m`
+    /// of its knob (`knob_height_m` above the ground point), else moves the
+    /// handle to the ground under the ray. The UI sizes the knob for the camera.
+    pub fn pick(&mut self, ray: &Ray, knob_height_m: f64, grab_radius_m: f64) -> Pick {
+        // The handle wins over the ground behind it.
+        if let Some(at) = self.handle_position() {
+            let knob = at + UP * knob_height_m;
+            if ray.hit_sphere(knob, grab_radius_m).is_some()
+                && let Some(constraint) = AxisDrag::begin(knob, UP, ray)
+            {
+                let natural = self.natural.as_ref().map_or(0.0, |n| n.sample(at.x, at.z));
+                self.drag = Some(HeightDrag {
+                    constraint,
+                    start_m: natural,
+                });
+                return Pick::Grabbed;
+            }
+        }
+        let Some(hf) = self.shown.as_ref() else {
+            return Pick::Nothing;
+        };
+        let Some(hit) = raycast(hf, ray, MAX_RAY_M) else {
+            return Pick::Nothing;
+        };
+        self.handle = Some(hf.nearest_node(hit.x, hit.z));
+        Pick::Moved
+    }
+
+    /// Drags the grabbed handle to follow `ray`. Returns the indexes of the
+    /// tiles that changed (to rebuild), empty when nothing is being dragged.
+    pub fn drag_to(&mut self, ray: &Ray) -> Vec<usize> {
+        // Move the natural ground under the handle, then refit and list the touched tiles.
+        let (Some(drag), Some(node), Some(natural)) =
+            (self.drag, self.handle, self.natural.as_mut())
+        else {
+            return Vec::new();
+        };
+        let Some(moved) = drag.constraint.update(ray) else {
+            return Vec::new();
+        };
+        if brush::raise_to(natural, node, drag.start_m + moved, &self.brush).is_err() {
+            return Vec::new();
+        }
+        let centre = natural.node_position(node.0, node.1);
+        self.reconform();
+        let (cols, _) = self.tile_counts();
+        let Some(hf) = self.shown.as_ref() else {
+            return Vec::new();
+        };
+        tiles_near(hf, &self.tiling, centre.x, centre.z, self.brush.radius_m)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|id| id.row * cols + id.col)
+            .collect()
+    }
+
+    /// Ends a drag; returns whether one was in progress.
+    pub fn end_drag(&mut self) -> bool {
+        self.drag.take().is_some()
+    }
+}
+
+/// Centre samples from paired edge points (map x, y → world x, z; the road is level at 0 m for now).
+fn road_samples(left: &[[f32; 2]], right: &[[f32; 2]]) -> Result<Vec<RoadSample>, String> {
+    if left.is_empty() || left.len() != right.len() {
+        return Err("the road edges must be non-empty and the same length".into());
+    }
+    Ok(left
+        .iter()
+        .zip(right)
+        .map(|(l, r)| {
+            let (l, r) = (
+                [f64::from(l[0]), f64::from(l[1])],
+                [f64::from(r[0]), f64::from(r[1])],
+            );
+            RoadSample {
+                position: Vec3::new(f64::midpoint(l[0], r[0]), 0.0, f64::midpoint(l[1], r[1])),
+                half_width_m: (l[0] - r[0]).hypot(l[1] - r[1]) / 2.0,
+            }
+        })
+        .collect())
+}
+
+/// The X/Z box round the road, widened by each sample's half width.
+fn bounds(road: &[RoadSample]) -> ([f64; 2], [f64; 2]) {
+    let mut lo = [f64::MAX; 2];
+    let mut hi = [f64::MIN; 2];
+    for s in road {
+        let (p, w) = (s.position, s.half_width_m);
+        lo = [lo[0].min(p.x - w), lo[1].min(p.z - w)];
+        hi = [hi[0].max(p.x + w), hi[1].max(p.z + w)];
+    }
+    (lo, hi)
+}
+
+/// Whether a grid covers the box `lo`..`hi` with at least half the margin to spare.
+fn covers(spec: &GridSpec, lo: [f64; 2], hi: [f64; 2]) -> bool {
+    let spare = MARGIN_M / 2.0;
+    let far_x = spec.origin_x + (spec.cols - 1) as f64 * spec.spacing_m;
+    let far_z = spec.origin_z + (spec.rows - 1) as f64 * spec.spacing_m;
+    lo[0] - spare >= spec.origin_x
+        && lo[1] - spare >= spec.origin_z
+        && hi[0] + spare <= far_x
+        && hi[1] + spare <= far_z
+}
+
+#[cfg(test)]
+mod tests;
