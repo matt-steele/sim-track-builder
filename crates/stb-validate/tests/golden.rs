@@ -200,3 +200,29 @@ fn a_long_drivable_area_on_a_straight_meets_the_road_with_no_gaps() {
     );
     assert_warnings(&report, &EXPORT_WARNINGS);
 }
+
+#[test]
+fn walls_of_every_kind_export_and_validate() {
+    // T-022: the terrain circuit with a tyre wall, concrete, Armco over the start line
+    // and a catch fence. Walls are not ground, so ground-gaps and spawn heights ignore them.
+    let fixture = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/walls-circuit.stbtrack"
+    );
+    let doc = open_file(&std::fs::read_to_string(fixture).unwrap()).unwrap();
+    assert_eq!(doc.walls().len(), 4);
+    let mut editor = Editor::default();
+    editor.open(doc, 0).unwrap();
+    let mut spec = ExportSpec::new("walls_circuit");
+    spec.texture_side = TEXTURE_SIDE;
+    let built = editor.build_export(&spec).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let folder = write_files(dir.path(), &built.files).unwrap();
+    let text = validate(&folder).to_text();
+    for check in ["ground-gaps", "spawn-height", "kn5", "vertex-limit"] {
+        assert!(text.contains(&format!("[PASS] {check}")), "{text}");
+    }
+    // The only new warning is AC's built-in WALL surface having no section.
+    assert!(text.contains("built-in WALL"), "{text}");
+    assert!(!text.contains("error:"), "{text}");
+}

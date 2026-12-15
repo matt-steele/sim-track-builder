@@ -13,6 +13,7 @@ use super::material::{
 };
 use super::spawn::{SPAWN_CLEARANCE_M, ground_probe, stand_spawns};
 use super::validate::validate;
+use super::wall::{WallBuild, wall_parts};
 use crate::ground::GroundMesh;
 use crate::kn5::{Kn5, Mesh, Node};
 use crate::mesh::{RibbonError, RibbonSpec, open_ribbon_meshes, ribbon_meshes};
@@ -78,6 +79,8 @@ pub struct SceneSpec {
     /// The land round the track (ground model, L 2/4). When present it replaces the
     /// fixed grass bands; the oval command, which has no land, keeps the bands.
     pub land: Option<GroundMesh>,
+    /// Walls, barriers and fences (T-022), stood on the ground once it is built.
+    pub walls: Vec<WallBuild>,
 }
 
 impl SceneSpec {
@@ -94,6 +97,7 @@ impl SceneSpec {
             pit: None,
             ground: None,
             land: None,
+            walls: Vec::new(),
         }
     }
 
@@ -281,7 +285,7 @@ fn ground_nodes(line: &Centreline, spec: &SceneSpec) -> Result<Vec<Node>, SceneE
 }
 
 /// Builds the `.kn5` for a track: road, grass and pit lane meshes named for AC's
-/// surface lookup, and the grid, pit, hotlap and timing dummies.
+/// surface lookup, the grid, pit, hotlap and timing dummies, then the walls.
 ///
 /// # Errors
 /// [`SceneError`] for a bad spec or a mesh that cannot be built.
@@ -303,12 +307,19 @@ pub fn build_scene(
         None => place_markers(line, spec.road_markers(), MARKER_MATERIAL_INDEX),
     };
     // Spawns stand a set height above the ground just built, not on the centreline's idea of it.
-    stand_spawns(
-        &mut markers,
-        &ground_probe(&root.children),
-        SPAWN_CLEARANCE_M,
-    );
+    let ground = ground_probe(&root.children);
+    stand_spawns(&mut markers, &ground, SPAWN_CLEARANCE_M);
     root.children.extend(markers);
+    // Walls stand on that same ground, with their materials after the scene's own.
+    let walls = wall_parts(
+        &spec.walls,
+        &ground,
+        materials.len() as i32,
+        MESH_VERTEX_LIMIT,
+    );
+    root.children.extend(walls.nodes);
+    let materials = [materials, walls.materials].concat();
+    let textures = [textures, walls.textures].concat();
     Ok(Kn5 {
         textures,
         materials,

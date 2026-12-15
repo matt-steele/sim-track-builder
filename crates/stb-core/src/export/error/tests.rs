@@ -30,3 +30,9 @@ fn area_errors_name_the_area() {
     let land = ExportError::from(LandError::NoSeams);
     assert!(land.to_string().starts_with("land"));
 }
+
+#[test]
+fn wall_errors_name_the_wall() {
+    let wall = ExportError::Wall("w3".to_owned(), crate::wall::WallError::TooFarInside);
+    assert!(wall.to_string().starts_with("wall w3: "));
+}
