@@ -83,3 +83,29 @@ fn helpers_name_pivots_and_measure_segments() {
     assert!((segment_distance([3.0, 0.0], [-1.0, 0.0], [1.0, 0.0]) - 2.0).abs() < 1e-12);
     assert!((segment_distance([0.0, 2.0], [0.0, 0.0], [0.0, 0.0]) - 2.0).abs() < 1e-12);
 }
+
+#[test]
+fn a_click_near_the_road_lands_within_the_grace_and_misses_beyond_it() {
+    // Just past the edge: refused with the default grace, accepted with a wider one.
+    let mut s = stadium();
+    let at = on_track(100.0);
+    let half = s.editor().layout().track_at(100.0).half_width;
+    // Step sideways (map y is the lap's lateral axis on the first straight).
+    let off = [at[0], at[1] + half + 4.0];
+    assert!(s.add_profile_slice_at(off).is_err());
+    assert!(s.add_profile_slice_near(off, 8.0).is_ok());
+    assert!(s.add_profile_slice_near([50.0, 500.0], 8.0).is_err());
+}
+
+#[test]
+fn slices_slide_to_a_distance_and_refuse_bad_ones() {
+    // The slider's distance wraps onto the lap; a crowded or non-finite one is refused.
+    let mut s = stadium();
+    let id = s.add_profile_slice_at(on_track(100.0)).unwrap();
+    s.add_profile_slice_at(on_track(300.0)).unwrap();
+    s.move_profile_slice_to_s(&id, 150.0).unwrap();
+    assert!((s.profile_slices()[0].s - 150.0).abs() < 1.0);
+    assert!(s.move_profile_slice_to_s(&id, 300.2).is_err());
+    assert!(s.move_profile_slice_to_s(&id, f64::NAN).is_err());
+    assert!(s.move_profile_slice_to_s("v9", 10.0).is_err());
+}

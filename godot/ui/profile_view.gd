@@ -1,16 +1,19 @@
 ## The map with profile slices on top: while slice editing is on it shades the road
 ## by its fall across (blue falls left, orange falls right) and draws each slice as a
 ## numbered bar across the road. A left press on a bar claims the drag (so it slides
-## the slice instead of panning); a click on the road while adding a slice reports
-## where. The view only reports what the user did; the Road profile card edits.
+## the slice instead of panning); a click on the road while slices are edited reports
+## where, and a right-click on a bar asks to remove it. The view only reports what the user did; the Road profile card edits.
 extends "res://ui/line_view.gd"
 
 ## Slice `id` was pressed (to select it).
 signal profile_slice_picked(id: String)
 ## Slice `id` was dragged to map position `at`, metres.
 signal profile_slice_moved(id: String, at: Vector2)
-## The road was clicked at map position `at` while a slice is being added.
-signal profile_tapped(at: Vector2)
+## The map was clicked at `at` (map metres) while slices are edited: add a slice if
+## that is within `grace_m` of the road.
+signal profile_tapped(at: Vector2, grace_m: float)
+## A slice's bar was right-clicked, asking to remove slice `id`.
+signal profile_slice_delete_requested(id: String)
 
 ## Shading colours: a level road keeps its own colour; a fall tints it towards these.
 const FALLS_LEFT := Color(0.35, 0.66, 0.9)
@@ -34,6 +37,8 @@ const LABEL_FILL := Color(0.12, 0.14, 0.18)
 const LABEL_FONT_PX := 12
 ## How close a press must be to a bar to pick it, pixels.
 const SLICE_PICK_PX := 8.0
+## How far past the road's edge a click still adds a slice, pixels (U-12).
+const SLICE_SNAP_PX := 20.0
 
 ## The slices as TrackSession.profile_slices() gives them, and the shading samples.
 var _slices: Array = []
@@ -61,10 +66,11 @@ func slice_under(pixel: Vector2) -> String:
 	return session.profile_slice_at(camera.to_map(pixel), metres(SLICE_PICK_PX))
 
 
-## A click on the road adds a slice while adding; otherwise as the line view does.
+## While slices are edited, a click that is not on a bar or a + button tries to add a
+## slice there (T-104); otherwise as the line view does.
 func click(pixel: Vector2, track_session: TrackSession) -> void:
-	if profile_adding:
-		profile_tapped.emit(camera.to_map(pixel))
+	if profile_editing and _end_under(pixel) < 0:
+		profile_tapped.emit(camera.to_map(pixel), metres(SLICE_SNAP_PX))
 	else:
 		super.click(pixel, track_session)
 
@@ -77,6 +83,12 @@ func _gui_input(event: InputEvent) -> void:
 ## Handles a press on a slice bar, the drag that follows and its release. Returns true if used.
 func _handle_slice_drag(event: InputEvent) -> bool:
 	var button := event as InputEventMouseButton
+	if button != null and button.button_index == MOUSE_BUTTON_RIGHT and button.pressed:
+		var doomed := slice_under(button.position)
+		if doomed != "":
+			profile_slice_picked.emit(doomed)
+			profile_slice_delete_requested.emit(doomed)
+		return doomed != ""
 	if button != null and button.button_index == MOUSE_BUTTON_LEFT:
 		if button.pressed:
 			_slice_drag = slice_under(button.position)

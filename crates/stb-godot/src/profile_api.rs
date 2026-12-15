@@ -99,12 +99,37 @@ impl TrackSession {
             .map_or_else(GString::new, |id| GString::from(&id))
     }
 
-    /// Adds a slice where map position `at` is on the road; returns its id, or "" off the road.
+    /// Adds a slice where map position `at` is within `grace_m` of the road; returns
+    /// its id, or "" off the road.
     #[func]
-    fn add_profile_slice_at(&mut self, at: Vector2) -> GString {
+    fn add_profile_slice_at(&mut self, at: Vector2, grace_m: f64) -> GString {
         self.session
-            .add_profile_slice_at(map(at))
+            .add_profile_slice_near(map(at), grace_m)
             .map_or_else(|_| GString::new(), |id| GString::from(&id))
+    }
+
+    /// Slides slice `id` to plan distance `s`. Returns "" or the reason.
+    #[func]
+    fn move_profile_slice_to_s(&mut self, id: GString, s: f64) -> GString {
+        outcome(self.session.move_profile_slice_to_s(&id.to_string(), s))
+    }
+
+    /// Copies slice `id`'s cross-section for pasting. Returns "" or the reason.
+    #[func]
+    fn copy_profile_shape(&mut self, id: GString) -> GString {
+        outcome(self.session.copy_profile_shape(&id.to_string()))
+    }
+
+    /// Whether a cross-section has been copied.
+    #[func]
+    fn has_profile_clipboard(&self) -> bool {
+        self.session.has_profile_clipboard()
+    }
+
+    /// Gives slice `id` the copied cross-section. Returns "" or the reason.
+    #[func]
+    fn paste_profile_shape(&mut self, id: GString) -> GString {
+        outcome(self.session.paste_profile_shape(&id.to_string()))
     }
 
     /// Slides slice `id` to the road under map position `at`. Returns "" or the reason.

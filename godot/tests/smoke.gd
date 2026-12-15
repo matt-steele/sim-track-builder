@@ -6,6 +6,8 @@ extends SceneTree
 const AppState := preload("res://ui/app_state.gd")
 
 ## The centreline sample the profile slice goes on (on the first straight).
+## How far past the road a click still adds a slice, metres.
+const SLICE_GRACE_M := 1.0
 const SLICE_SAMPLE := 20
 ## Where the smoke test's hill goes, from the profile slice's sample (map metres), and its height.
 const TERRAIN_OFFSET := Vector2(0, 80)
@@ -84,7 +86,7 @@ func _profile(main: Control) -> void:
 	var panel: VBoxContainer = main.profile_panel
 	panel.set_editing(true)
 	panel.add_button.button_pressed = true
-	main.view.profile_tapped.emit(main.session.edge(TrackSession.EDGE_CENTRE)[SLICE_SAMPLE])
+	main.view.profile_tapped.emit(main.session.edge(TrackSession.EDGE_CENTRE)[SLICE_SAMPLE], SLICE_GRACE_M)
 	_check(panel.selected_slice != "", "profile slice not added: " + main.status.text)
 	_check(main.profile_inspector.set_preset("crowned"), "crowned preset refused")
 	_check(main.session.profile_slices()[0]["preset"] == "crowned", "slice not crowned")

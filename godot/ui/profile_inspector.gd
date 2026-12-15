@@ -10,8 +10,14 @@ const ProfileCurve := preload("res://ui/profile_curve.gd")
 const TITLE_TEXT := "Slice %d"
 const WHERE_TEXT := "On element %d · %.0f m along the lap"
 const POINT_TEXT := "Point at %+.0f%% across, %+.1f cm"
+const POSITION_TEXT := "Position along the lap"
+const COPY_TEXT := "Copy curve"
+const PASTE_TEXT := "Paste curve"
+const NOTHING_COPIED_TEXT := "Copy a slice's curve first"
+## Slider step, metres: the layout's sample spacing.
+const POSITION_STEP_M := 0.5
 const NO_POINT_TEXT := "Drag a point. Double-click to add one."
-const HINT_TEXT := "Heights are drawn ten times taller than they are. The end points stay on the road's edges. Delete removes the selected point, or the slice."
+const HINT_TEXT := "Heights are drawn ten times taller than they are. The end points stay on the road's edges. Delete removes the selected point, or the slice. Copy curve and Paste curve move a cross-section between slices."
 const PIVOT_LABELS := {"centre": "Centre", "leftEdge": "Left edge", "rightEdge": "Right edge"}
 ## Samples across the road for the drawn curve, the factor turning fractions into
 ## percent, and centimetres per metre.
@@ -26,6 +32,9 @@ var pivot_option := OptionButton.new()
 var curve: Control = ProfileCurve.new()
 var point_label := Label.new()
 var remove_point_button := Button.new()
+var position_slider := HSlider.new()
+var copy_button := Button.new()
+var paste_button := Button.new()
 var remove_slice_button := Button.new()
 var hint := Label.new()
 ## The Road profile card that holds the selection; set before `setup`.
@@ -40,6 +49,10 @@ func _build() -> void:
 	title.theme_type_variation = EditorTheme.HEADING_VARIATION
 	add_child(title)
 	add_child(where_label)
+	position_slider.step = POSITION_STEP_M
+	position_slider.tooltip_text = POSITION_TEXT
+	position_slider.value_changed.connect(func(value: float) -> void: slide_to(value))
+	add_child(position_slider)
 	var ids := TrackSession.profile_preset_ids()
 	var labels := TrackSession.profile_preset_labels()
 	for k in ids.size():
@@ -59,6 +72,14 @@ func _build() -> void:
 	curve.point_moved.connect(move_point)
 	curve.point_added.connect(add_point)
 	add_child(curve)
+	var copy_row := HBoxContainer.new()
+	copy_button.text = COPY_TEXT
+	copy_button.pressed.connect(copy_curve)
+	paste_button.text = PASTE_TEXT
+	paste_button.pressed.connect(paste_curve)
+	copy_row.add_child(copy_button)
+	copy_row.add_child(paste_button)
+	add_child(copy_row)
 	add_child(point_label)
 	remove_point_button.text = "Remove point"
 	remove_point_button.pressed.connect(remove_point)
@@ -86,6 +107,27 @@ func set_preset(preset_id: String) -> bool:
 ## Pins the selected slice at the `index`-th pivot.
 func set_pivot(index: int) -> bool:
 	return report(session.set_profile_pivot(slice_id(), TrackSession.profile_pivot_names()[index]))
+
+
+## Slides the selected slice to plan distance `s_m` along the lap.
+func slide_to(s_m: float) -> bool:
+	return profile_panel.move_slice_to_s(slice_id(), s_m)
+
+
+## Copies the selected slice's cross-section (points and pivot) for pasting onto another.
+func copy_curve() -> bool:
+	var error: String = session.copy_profile_shape(slice_id())
+	if error != "":
+		return report(error)
+	# Nothing in the document changed, but Paste can now be offered.
+	selection_changed.emit()
+	return true
+
+
+## Gives the selected slice the copied cross-section.
+func paste_curve() -> bool:
+	selected_point = -1
+	return report(session.paste_profile_shape(slice_id()))
 
 
 ## Selects point `index` of the slice.
@@ -140,6 +182,10 @@ func refresh() -> void:
 	for k in preset_row.get_child_count():
 		(preset_row.get_child(k) as Button).set_pressed_no_signal(ids[k] == slice["preset"])
 	pivot_option.select(TrackSession.profile_pivot_names().find(slice["pivot"]))
+	position_slider.max_value = profile_panel.lap_length()
+	position_slider.set_value_no_signal(slice["s"])
+	paste_button.disabled = not session.has_profile_clipboard()
+	paste_button.tooltip_text = "" if session.has_profile_clipboard() else NOTHING_COPIED_TEXT
 	var points: PackedVector2Array = session.profile_points(slice["id"])
 	if selected_point >= points.size():
 		selected_point = -1

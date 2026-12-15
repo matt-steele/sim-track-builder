@@ -162,6 +162,22 @@ impl Document {
         Ok(())
     }
 
+    /// Gives slice `id` a copy of `shape`: its points and its pivot, so it draws the
+    /// same cross-section as the slice the shape came from (copy and paste).
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] for an unknown id or a shape that does not build.
+    pub fn set_profile_shape(&mut self, id: &str, shape: ProfileShape) -> Result<(), EditError> {
+        let index = self.slice_index(id)?;
+        if !shape.is_valid() {
+            return Err(EditError::BadField(
+                "that profile shape is not valid".to_owned(),
+            ));
+        }
+        self.slices[index].shape = shape;
+        Ok(())
+    }
+
     /// Sets the default profile (used where there are no slices) to a preset.
     pub fn set_default_profile(&mut self, preset: ProfilePreset) {
         self.default_profile = ProfileShape::preset(preset);

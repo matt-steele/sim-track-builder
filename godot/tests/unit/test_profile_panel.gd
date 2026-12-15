@@ -3,6 +3,8 @@ extends "res://tests/unit_test.gd"
 
 const ProfilePanel := preload("res://ui/profile_panel.gd")
 const Helpers := preload("res://tests/helpers.gd")
+## How far past the road a click still lands in these tests, metres.
+const GRACE_M := 1.0
 
 
 ## A panel on the stadium, with one slice added on the first straight (selected) when `with_slice`.
@@ -10,7 +12,7 @@ func _panel(with_slice := true) -> VBoxContainer:
 	var panel: VBoxContainer = add(ProfilePanel.new())
 	panel.setup(Helpers.stadium())
 	if with_slice:
-		check(panel.add_slice(road_point(panel.session, 20)), "slice not added")
+		check(panel.add_slice(road_point(panel.session, 20), GRACE_M), "slice not added")
 	return panel
 
 
@@ -49,7 +51,10 @@ func test_adding_selects_and_lists_the_slice() -> void:
 	check(row.button_pressed and row.text.begins_with("1 · Flat"), "row: " + row.text)
 	var errors: Array[String] = []
 	panel.failed.connect(func(m: String) -> void: errors.append(m))
-	check(not panel.add_slice(Vector2(5000, 5000)) and errors.size() == 1, "off-road add accepted")
+	check(not panel.add_slice(Vector2(5000, 5000), GRACE_M) and errors.is_empty(), "plain miss spoke")
+	panel.set_editing(true)
+	panel.add_button.button_pressed = true
+	check(not panel.add_slice(Vector2(5000, 5000), GRACE_M) and errors == [ProfilePanel.MISS_TEXT], "armed miss silent")
 
 
 func test_list_buttons_select_and_moves_and_removes_edit() -> void:
@@ -88,3 +93,15 @@ func test_select_slice_emits() -> void:
 	panel.selection_changed.connect(func() -> void: fired[0] = true)
 	panel.select_slice("v9")
 	check(fired[0] and panel.selected_slice == "v9", "select")
+
+
+func test_slides_to_a_distance_and_removes_by_id() -> void:
+	var panel := _panel()
+	var id: String = panel.selected_slice
+	check(panel.lap_length() > 100.0, "lap length")
+	check(panel.move_slice_to_s(id, 120.0), "slide refused")
+	check_near(panel.session.profile_slices()[0]["s"], 120.0, "slid", 1.0)
+	check(not panel.move_slice_to_s(id, NAN), "bad distance accepted")
+	panel.clear_selection()
+	check(panel.remove_slice(id) and panel.session.profile_slices().is_empty(), "not removed")
+	check(panel.lap_length() > 0.0, "lap length after")

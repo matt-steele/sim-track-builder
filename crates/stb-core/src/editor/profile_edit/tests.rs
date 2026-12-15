@@ -175,3 +175,24 @@ fn open_sections_measure_gaps_and_copy_shapes_without_wrapping() {
     );
     assert!(refusal(doc.add_profile_slice(Station::new("e1", 0.5005), &layout)).contains("apart"));
 }
+
+#[test]
+fn a_pasted_shape_replaces_points_and_pivot_and_must_build() {
+    // The copy keeps the pivot; a shape that does not build is refused unchanged.
+    let (mut doc, layout) = with_slice();
+    doc.add_profile_slice(Station::new("e3", 0.5), &layout)
+        .unwrap();
+    doc.set_profile_preset("v1", ProfilePreset::CamberLeft)
+        .unwrap();
+    doc.set_profile_pivot("v1", Pivot::LeftEdge).unwrap();
+    let shape = doc.profile_slices()[0].shape.clone();
+    doc.set_profile_shape("v2", shape.clone()).unwrap();
+    assert_eq!(doc.profile_slices()[1].shape, shape);
+    let broken = ProfileShape {
+        points: vec![],
+        pivot: Pivot::Centre,
+    };
+    assert!(refusal(doc.set_profile_shape("v2", broken)).contains("not valid"));
+    assert_eq!(doc.profile_slices()[1].shape, shape);
+    assert!(refusal(doc.set_profile_shape("v9", shape)).contains("no profile slice"));
+}
