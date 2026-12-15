@@ -53,3 +53,9 @@ Reversible choices for the [off-track ground model design](../designs/ground-mod
 - **A 3D knob drags the point's height offset straight up or down** (the same vertical axis drag as elevation knobs); its plan position is edited on the map only. Why: one gesture per knob, as in elevation mode. Alternative: a second handle to slide the point in 3D.
 - **The preview ground is not yet cut away under the areas**: where a lowered area dips under the preview's flat ground it is hidden there. Land terrain (L 2/4) stitches terrain to area edges, which fixes this for real.
 - **PR branches** for the stack are `claude/project-thread-pfnwg8`, `-2` and `-3`, as earlier slices did.
+
+## Drivable area tools: 2D only, default areas, remove and change type (2026-12-15, T-131, T-133, T-134)
+
+- **Done when:** opening Drivable areas keeps you in 2D and never drops a terrain handle, "Place default areas" fills the outside of every corner in one undo step (the export passes `stb-validate`), and a selected area can be removed or switched to another surface from the card.
+- **Drivable areas are a 2D tool (T-131).** `areas` is map-only in `ui/shell/tool_views.gd`, so opening it from the 3D preview or Elevation view brings up the map and the old view returns on close. Matt's report (3D view, map click made a terrain control) came from the tool staying in 3D (it listed 3D as a supported view) where a bare-ground click fell through to the T-054 terrain handle. Alternatives: keep 3D supported and only block the handle (the tool would still sit in 3D). Reverse: put `MapArea.View.PREVIEW` back in the table.
+- **While areas are being edited the 3D preview never places the terrain handle** (every left press and release goes to the area code: knob drags, bare ground pans). You can still open the 3D view by hand to see areas and drag their height knobs.
