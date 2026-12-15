@@ -20,6 +20,22 @@ const GRASS_BASE: [f32; 3] = [48.0, 98.0, 36.0];
 /// Grass colour swing from noise.
 const GRASS_RANGE: [f32; 3] = [30.0, 45.0, 20.0];
 
+/// Asphalt runoff's base grey: a little lighter than the road, so the edge shows.
+const RUNOFF_BASE: f32 = 92.0;
+/// Gravel's base colour (R, G, B): a warm, pale stone.
+const GRAVEL_BASE: [f32; 3] = [176.0, 152.0, 112.0];
+/// Gravel colour swing from noise: coarse and contrasty.
+const GRAVEL_RANGE: [f32; 3] = [50.0, 45.0, 40.0];
+/// Sand's base colour (R, G, B).
+const SAND_BASE: [f32; 3] = [214.0, 194.0, 142.0];
+/// Sand colour swing from noise: fine and soft.
+const SAND_RANGE: [f32; 3] = [18.0, 16.0, 14.0];
+/// Noise seed of the runoff texture.
+const RUNOFF_SEED: u32 = 3;
+/// Noise seed of the gravel texture.
+const GRAVEL_SEED: u32 = 4;
+/// Noise seed of the sand texture.
+const SAND_SEED: u32 = 5;
 /// Noise seed of the asphalt texture.
 const ASPHALT_SEED: u32 = 1;
 /// Noise seed of the grass texture.
@@ -97,6 +113,35 @@ pub fn grass(size: u32) -> Image {
         let swing = (n - 0.5) * 2.0;
         [0, 1, 2].map(|i| GRASS_BASE[i] + swing * GRASS_RANGE[i])
     })
+}
+
+/// A colour texture: `base` moved by up to `range` with the noise, per channel.
+fn tinted(size: u32, seed: u32, base: [f32; 3], range: [f32; 3]) -> Image {
+    square(size, seed, |n| {
+        let swing = (n - 0.5) * 2.0;
+        [0, 1, 2].map(|i| base[i] + swing * range[i])
+    })
+}
+
+/// A tileable asphalt runoff texture: lighter than the road.
+#[must_use]
+pub fn runoff(size: u32) -> Image {
+    square(size, RUNOFF_SEED, |n| {
+        let grey = RUNOFF_BASE + (n - 0.5) * 2.0 * ASPHALT_RANGE;
+        [grey, grey, grey * ASPHALT_BLUE_TINT]
+    })
+}
+
+/// A tileable gravel texture.
+#[must_use]
+pub fn gravel(size: u32) -> Image {
+    tinted(size, GRAVEL_SEED, GRAVEL_BASE, GRAVEL_RANGE)
+}
+
+/// A tileable sand texture.
+#[must_use]
+pub fn sand(size: u32) -> Image {
+    tinted(size, SAND_SEED, SAND_BASE, SAND_RANGE)
 }
 
 #[cfg(test)]

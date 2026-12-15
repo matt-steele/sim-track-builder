@@ -3,6 +3,7 @@
 use std::fmt;
 
 use crate::acdata::{AiError, DataError};
+use crate::ground::{AreaError, GroundError};
 use crate::kn5::Kn5Error;
 use crate::layout::LayoutError;
 use crate::pit::PitExportError;
@@ -34,6 +35,10 @@ pub enum ExportError {
     Pit(PitExportError),
     /// The elevation points could not be made into a road surface.
     Surface(CurveError),
+    /// An off-track area cannot be built; holds its name and why.
+    Area(String, AreaError),
+    /// The off-track areas could not be triangulated.
+    Ground(GroundError),
     /// A setting is out of range; holds which one.
     BadSetting(&'static str),
     /// A written file failed its check; holds what was wrong.
@@ -57,6 +62,8 @@ impl fmt::Display for ExportError {
             Self::Png(e) => write!(f, "png: {e}"),
             Self::Pit(e) => write!(f, "{e}"),
             Self::Surface(e) => write!(f, "elevation: {e}"),
+            Self::Area(name, e) => write!(f, "area \"{name}\": {e}"),
+            Self::Ground(e) => write!(f, "areas: {e}"),
             Self::BadSetting(what) => write!(f, "{what} is out of range"),
             Self::Verify(what) => write!(f, "check failed: {what}"),
             Self::Io(e) => write!(f, "writing files: {e}"),
@@ -89,6 +96,7 @@ from_error! {
     PngError => Png,
     PitExportError => Pit,
     CurveError => Surface,
+    GroundError => Ground,
     std::io::Error => Io,
 }
 

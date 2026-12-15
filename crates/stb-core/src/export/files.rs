@@ -11,8 +11,8 @@ use crate::acdata::{
     ui_track_json, write_fast_lane, write_pit_lane,
 };
 use crate::kn5::{Texture, write_kn5};
-use crate::scene::{SceneAssets, SceneSpec, Surface, build_scene};
-use crate::texture::{Image, asphalt, encode_dds, encode_png, grass};
+use crate::scene::{AreaTextures, SceneAssets, SceneSpec, Surface, build_scene};
+use crate::texture::{Image, asphalt, encode_dds, encode_png, grass, gravel, runoff, sand};
 use crate::track::{Centreline, Frame};
 
 /// Smallest procedural texture side, pixels.
@@ -31,6 +31,12 @@ const TRACK_TAG: &str = "circuit";
 const ROAD_TEXTURE: &str = "road.dds";
 /// File name of the grass texture inside the `.kn5`.
 const GRASS_TEXTURE: &str = "grass.dds";
+/// File name of the asphalt runoff texture inside the `.kn5`.
+const RUNOFF_TEXTURE: &str = "runoff.dds";
+/// File name of the gravel texture inside the `.kn5`.
+const GRAVEL_TEXTURE: &str = "gravel.dds";
+/// File name of the sand texture inside the `.kn5`.
+const SAND_TEXTURE: &str = "sand.dds";
 /// The texture kind AC writes for ordinary diffuse maps.
 const TEXTURE_KIND: i32 = 1;
 /// Size of `ui/outline.png`, pixels (as Mugello).
@@ -242,6 +248,11 @@ pub fn build_track_files_with_ai(
     let assets = SceneAssets {
         road: texture(ROAD_TEXTURE, &asphalt(spec.texture_side)),
         grass: texture(GRASS_TEXTURE, &grass(spec.texture_side)),
+        areas: spec.scene.ground.as_ref().map(|_| AreaTextures {
+            runoff: texture(RUNOFF_TEXTURE, &runoff(spec.texture_side)),
+            gravel: texture(GRAVEL_TEXTURE, &gravel(spec.texture_side)),
+            sand: texture(SAND_TEXTURE, &sand(spec.texture_side)),
+        }),
     };
     let kn5_name = format!("{id}.{KN5_EXTENSION}");
     let mut files = vec![

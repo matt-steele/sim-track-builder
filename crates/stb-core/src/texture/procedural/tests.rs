@@ -65,3 +65,26 @@ fn size_zero_is_clamped_instead_of_panicking() {
     // A zero size gives a 1x1 texture.
     assert_eq!((asphalt(0).width(), grass(0).height()), (1, 1));
 }
+
+#[test]
+fn off_track_textures_differ_from_each_other_and_the_road() {
+    // Each has its own colour, so the edges of areas show in the sim.
+    let mean = |image: &Image| {
+        let px = image.rgba();
+        let n = (px.len() / 4) as f64;
+        [0, 1, 2].map(|c| {
+            px.iter()
+                .skip(c)
+                .step_by(4)
+                .map(|&v| f64::from(v))
+                .sum::<f64>()
+                / n
+        })
+    };
+    let (road, run, grav, sandy) = (asphalt(32), runoff(32), gravel(32), sand(32));
+    assert!(mean(&run)[0] > mean(&road)[0] + 10.0);
+    assert!(mean(&grav)[0] > mean(&grav)[2] + 30.0);
+    assert!(mean(&sandy)[0] > mean(&grav)[0]);
+    assert_eq!(gravel(32), grav);
+    assert_eq!(tinted(4, 1, [10.0; 3], [0.0; 3]).rgba()[0], 10);
+}
