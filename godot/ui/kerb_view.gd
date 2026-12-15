@@ -104,8 +104,9 @@ func _handle_kerb_drag(event: InputEvent) -> bool:
 ## Kerbs are part of the road, so they go under every other overlay (the racing line,
 ## the pit lane and terrain handles).
 func _draw_overlays() -> void:
-	for kerb: Dictionary in _kerbs:
-		_draw_kerb(kerb)
+	if layer_drawn(MapLayers.KERBS, kerb_editing):
+		for kerb: Dictionary in _kerbs:
+			_draw_kerb(kerb)
 	super._draw_overlays()
 
 

@@ -78,7 +78,14 @@ func show_session(track_session: TrackSession) -> void:
 func runoff_handle_under(pixel: Vector2) -> String:
 	if not runoff_editing or session == null:
 		return ""
-	return session.runoff_handle_at(camera.to_map(pixel), RUNOFF_PICK_RADIUS_PX / camera.scale)
+	var id: String = session.runoff_handle_at(camera.to_map(pixel), RUNOFF_PICK_RADIUS_PX / camera.scale)
+	return id if handle_shown(id) else ""
+
+
+## Whether handle `id` is drawn and can be picked: only the selected area's handles are,
+## so an area's boundary points do not bury the map (U-15). Empty ids never are.
+func handle_shown(id: String) -> bool:
+	return id != "" and area_of(id) == runoff_area
 
 
 ## The id of the topmost area whose fill is under `pixel`, or empty.
@@ -151,6 +158,8 @@ static func height_label(offset_m: float) -> String:
 ## Fills every area under the road, bottom of the stack first.
 func _draw_underlays() -> void:
 	super._draw_underlays()
+	if not layer_drawn(MapLayers.AREAS, runoff_editing):
+		return
 	for area: Dictionary in _areas:
 		_fill_area(area["ring"], surface_colour(area["surface"]))
 
@@ -176,7 +185,8 @@ func _draw_overlays() -> void:
 	for area: Dictionary in _areas:
 		_draw_area_boundary(area)
 	for handle: Dictionary in _runoff_handles:
-		_draw_area_handle(handle)
+		if handle_shown(handle["id"]):
+			_draw_area_handle(handle)
 
 
 ## Draws an area's boundary curve; a broken area shows the straight line through its knots.

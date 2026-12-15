@@ -102,7 +102,7 @@ static func kind_colour(kind: String) -> Color:
 
 func _draw_overlays() -> void:
 	super._draw_overlays()
-	if _line.size() >= 2:
+	if _line.size() >= 2 and layer_drawn(MapLayers.RACING_LINE, line_editing):
 		draw_polyline(Painter.to_pixels(_line, camera, MAX_DRAW_SEGMENTS), RACING_LINE, RACING_LINE_PX, ANTIALIAS)
 	if not line_editing:
 		return
