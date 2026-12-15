@@ -116,3 +116,13 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Spike limits kept on purpose:** the road is level and drawn as a strip from the map edges, and terrain edits have no undo and are not saved. Each is listed as a follow-up in the spike write-up.
 - **The UI goldens (`ui_default`, `ui_preset_selected`) were refreshed** for the new Map / 3D preview switch row above the map; the track renders are unchanged.
 - **`terrain_api.rs` joins `lib.rs` and `glue.rs` outside llvm-cov**, since it only runs inside Godot. `test_terrain_preview.gd` covers it.
+
+## 2026-12-15: pit lane authoring (T-039, concept A, PRs "Pit lane 1/5" onward)
+
+- **Matt picked concept A (the pit lane as its own element chain) plus extras.** Pitch: project file `mockups/pit-lane/index.html`. Extras: merges on either side of the track, merges draggable along the track, blend control points like the racing line, a body that can be any shape and size.
+- **"Profile curves" read as: the body uses the full element set** (straights, corners, chicanes with width change), so its shape, length and width profile are free. Body widths use the main track's 5 to 20 m range. Reverse: add a separate width-profile curve to `PitLaneSpec` if Matt meant a cross-section.
+- **Every place on the main track is an element id plus a fraction** (`TrackPoint`), like the start/finish line. Why: edits elsewhere never move the pit lane. Reverse: store centreline distances instead.
+- **Merge attributes are side, place, taper length and blend points.** The taper is how far the lane runs along the track edge before turning away. More attributes (such as an exit angle) can be added to `Merge` without breaking saves.
+- **A merge on the other side from the body is allowed in the model** (`crosses_track`) but needs elevation to build. Until the 3D work lands, the editor warns and export refuses it.
+- **Defaults:** a new pit lane goes on the inside of the circuit (net corner turn), beside 40% of the chosen element, 12 m off the track, 10 m wide, 12 boxes 12 m apart, 60 km/h with the limiter starting 10 m before the body and ending 10 m after it. All of these are constants in `pit/defaults.rs`.
+- **Body element ids are `p1`, `p2`, ... and blend point ids `n1`, `n2`, ... per blend**, so they never clash with main-track `e` ids.
