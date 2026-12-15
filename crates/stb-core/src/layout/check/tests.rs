@@ -61,9 +61,41 @@ fn refuses_files_that_would_exhaust_memory() {
         restriction: 0.5,
     });
     assert_eq!(validate(&spec(vec![chicane, straight(10.0, None)])), Ok(()));
-    for e in [LayoutError::BadNumber(0), LayoutError::TooLong(1.0)] {
+    for e in [
+        LayoutError::BadNumber(0),
+        LayoutError::TooLong(1.0),
+        LayoutError::BadPlacement,
+    ] {
         assert!(!e.to_string().is_empty());
     }
+}
+
+#[test]
+fn refuses_unusable_shape_sliders_and_placement() {
+    let corner = |radius_change| {
+        ElementSpec::Corner(CornerSpec {
+            width_m: 10.0,
+            direction: TurnDirection::Left,
+            tightness: 0.5,
+            turn_deg: 90.0,
+            radius_change,
+            width_change: 0.0,
+            apex_type: ApexType::Single,
+        })
+    };
+    assert_eq!(
+        validate(&spec(vec![corner(f64::NAN)])),
+        Err(LayoutError::BadNumber(0))
+    );
+    let mut placed = spec(vec![corner(0.0)]);
+    placed.rotation_rad = Some(f64::NAN);
+    assert_eq!(validate(&placed), Err(LayoutError::BadPlacement));
+    placed.rotation_rad = None;
+    placed.start = Some(Pose {
+        x: f64::INFINITY,
+        ..Pose::default()
+    });
+    assert_eq!(validate(&placed), Err(LayoutError::BadPlacement));
 }
 
 /// A sample at `s` with half width `w`.

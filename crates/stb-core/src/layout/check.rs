@@ -14,7 +14,13 @@ fn numbers_ok(element: &ElementSpec) -> bool {
     let width = element.width_m();
     let numbers: &[f64] = match element {
         ElementSpec::Straight(_) => &[width],
-        ElementSpec::Corner(c) => &[width, c.tightness, c.turn_deg],
+        ElementSpec::Corner(c) => &[
+            width,
+            c.tightness,
+            c.turn_deg,
+            c.radius_change,
+            c.width_change,
+        ],
         ElementSpec::Chicane(c) => &[width, c.restriction],
     };
     width > 0.0 && numbers.iter().all(|n| n.is_finite())
@@ -32,6 +38,16 @@ pub(super) fn validate(spec: &TrackSpec) -> Result<(), LayoutError> {
     }
     if let Some(i) = spec.elements.iter().position(|e| !numbers_ok(e)) {
         return Err(LayoutError::BadNumber(i));
+    }
+    let start = spec.start.unwrap_or_default();
+    let placement = [
+        start.x,
+        start.y,
+        start.heading,
+        spec.rotation_rad.unwrap_or(0.0),
+    ];
+    if !placement.iter().all(|n| n.is_finite()) {
+        return Err(LayoutError::BadPlacement);
     }
     let total: f64 = spec.elements.iter().map(effective_length_m).sum();
     if !(total.is_finite() && total <= MAX_LAYOUT_LENGTH_M) {

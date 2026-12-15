@@ -48,6 +48,10 @@ fn a_closed_square_becomes_a_centreline() {
     assert_eq!(layout.element_starts.len(), 8);
     let line = layout.centreline().unwrap();
     assert!((line.length() - layout.length_m).abs() < 1e-9);
+    // Exported frames are thinned to the export spacing.
+    let gaps = line.frames().windows(2).map(|w| w[1].distance - w[0].distance);
+    assert!(gaps.fold(0.0, f64::max) <= EXPORT_STEP_M + 1e-6);
+    assert!(line.len() <= (layout.length_m / EXPORT_STEP_M).ceil() as usize + 1);
     // Driving east first: the first frame heads +X, and north maps to -Z.
     let f = &line.frames()[0];
     assert!((f.forward.x - 1.0).abs() < 1e-9);

@@ -18,6 +18,9 @@ pub const LOOP_DISTANCE_M: f64 = 1.0;
 pub const LOOP_HEADING_DEG: f64 = 5.0;
 /// Most elements a layout may have, which bounds memory use.
 pub const MAX_ELEMENTS: usize = 500;
+/// Spacing of the exported centreline, metres: inside MESH-1's 0.5 to 2 m, and
+/// a whole number of plan samples so every exported frame is an exact sample.
+pub const EXPORT_STEP_M: f64 = 1.0;
 
 /// One evenly spaced sample of a layout, in the plan view.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -54,6 +57,8 @@ pub enum LayoutError {
     BadElementCount(usize),
     /// Element `n` has a width, angle or slider value that is not a usable number.
     BadNumber(usize),
+    /// The start position, heading or rotation is not a usable number.
+    BadPlacement,
     /// The layout is longer than the limit; holds its length, metres.
     TooLong(f64),
     /// Export needs a closed circuit; holds the gap between the ends, metres.
@@ -74,6 +79,7 @@ impl fmt::Display for LayoutError {
                 "element {} has a value that is not a usable number",
                 i + 1
             ),
+            Self::BadPlacement => write!(f, "the track's start or rotation is not a usable number"),
             Self::TooLong(m) => write!(
                 f,
                 "the track is {m:.0} m long; the limit is {MAX_LAYOUT_LENGTH_M:.0} m"
@@ -226,9 +232,12 @@ impl Layout {
         if !self.closed {
             return Err(LayoutError::NotClosed(self.end_gap_m()));
         }
-        // The last sample repeats the first, so it is left out.
+        // The last sample repeats the first, so it is left out; the rest are thinned
+        // to the export spacing so meshes are not denser than they need to be.
+        let stride = (EXPORT_STEP_M / SAMPLE_STEP_M).round().max(1.0) as usize;
         let frames = self.samples[..self.samples.len() - 1]
             .iter()
+            .step_by(stride)
             .map(|p| {
                 let (sin, cos) = p.pose.heading.sin_cos();
                 let forward = Vec3::new(cos, 0.0, -sin);
