@@ -116,7 +116,7 @@ fn a_grass_band_sits_beside_the_road() {
 fn rejects_bad_inputs() {
     // Each kind of bad input gets its own error.
     let l = line();
-    let tiny = Centreline::new(l.frames()[..2].to_vec(), 2.0);
+    let tiny = Centreline::new(l.frames()[..2].to_vec(), 2.0).unwrap();
     assert_eq!(
         ribbon_meshes(&tiny, &spec(&road, 100)),
         Err(RibbonError::TooFewSamples)
@@ -158,7 +158,11 @@ fn bounding_sphere_contains_every_vertex() {
 fn errors_describe_themselves() {
     // Each message names the problem.
     assert!(RibbonError::TooFewSamples.to_string().contains('3'));
-    assert!(RibbonError::BadVertexLimit.to_string().contains("65,535"));
+    assert!(
+        RibbonError::BadVertexLimit
+            .to_string()
+            .contains("4 to 65535")
+    );
     assert!(RibbonError::BadTileSize.to_string().contains("tile"));
     assert!(RibbonError::BadRange(4).to_string().contains('4'));
 }

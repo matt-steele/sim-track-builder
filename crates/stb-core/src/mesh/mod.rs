@@ -5,4 +5,4 @@
 
 mod ribbon;
 
-pub use ribbon::{RibbonError, RibbonSpec, ribbon_meshes};
+pub use ribbon::{MIN_VERTEX_LIMIT, RibbonError, RibbonSpec, bounding_sphere, ribbon_meshes};

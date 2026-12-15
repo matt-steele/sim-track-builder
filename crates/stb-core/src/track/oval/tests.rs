@@ -143,6 +143,11 @@ fn rejects_roads_too_wide_and_too_many_samples() {
         ..small()
     };
     assert_eq!(dense.sample_count(), Err(OvalError::TooManySamples));
+    let coarse = OvalSpec {
+        spacing_m: 1000.0,
+        ..small()
+    };
+    assert_eq!(coarse.sample_count(), Err(OvalError::SpacingTooCoarse));
 }
 
 #[test]
@@ -154,5 +159,12 @@ fn errors_describe_themselves() {
             .contains("radius")
     );
     assert!(OvalError::TooWide.to_string().contains("wider"));
-    assert!(OvalError::TooManySamples.to_string().contains("samples"));
+    assert!(OvalError::TooManySamples.to_string().contains("more than"));
+    assert!(
+        OvalError::SpacingTooCoarse
+            .to_string()
+            .contains("fewer than")
+    );
+    let inner = OvalError::Centreline(CentrelineError::Empty);
+    assert!(inner.to_string().contains("no samples"));
 }

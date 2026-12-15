@@ -7,8 +7,8 @@ use crate::kn5::{MAX_MESH_VERTICES, Mesh, Vertex};
 use crate::math::Vec3;
 use crate::track::{Centreline, Frame};
 
-/// Fewest samples a chunk may span; below this a chunk has no quad to draw.
-const MIN_QUADS_PER_CHUNK: usize = 1;
+/// Smallest vertex limit that still holds one quad (two vertices per sample, two samples).
+pub const MIN_VERTEX_LIMIT: usize = 4;
 
 /// Describes one ribbon of surface.
 pub struct RibbonSpec<'a> {
@@ -44,7 +44,12 @@ impl fmt::Display for RibbonError {
         // One message per case.
         match self {
             Self::TooFewSamples => write!(f, "ribbon needs at least 3 centreline samples"),
-            Self::BadVertexLimit => write!(f, "ribbon vertex limit must be 4 to 65,535"),
+            Self::BadVertexLimit => {
+                write!(
+                    f,
+                    "ribbon vertex limit must be {MIN_VERTEX_LIMIT} to {MAX_MESH_VERTICES}"
+                )
+            }
             Self::BadTileSize => write!(f, "ribbon UV tile sizes must be positive"),
             Self::BadRange(i) => write!(f, "ribbon has an empty lateral range at sample {i}"),
         }
@@ -65,7 +70,7 @@ pub fn ribbon_meshes(line: &Centreline, spec: &RibbonSpec) -> Result<Vec<Mesh>, 
     // Check the inputs before building anything.
     validate(line, spec)?;
     // Each chunk of `k` quads needs `2 * (k + 1)` vertices.
-    let quads_per_chunk = (spec.max_vertices / 2 - 1).max(MIN_QUADS_PER_CHUNK);
+    let quads_per_chunk = spec.max_vertices / 2 - 1;
     let mut meshes = Vec::new();
     let mut first = 0;
     // Chunks run to the end of the loop; the final quad wraps back to sample 0.
@@ -82,7 +87,7 @@ fn validate(line: &Centreline, spec: &RibbonSpec) -> Result<(), RibbonError> {
     if line.len() < 3 {
         return Err(RibbonError::TooFewSamples);
     }
-    if spec.max_vertices < 4 || spec.max_vertices > MAX_MESH_VERTICES {
+    if spec.max_vertices < MIN_VERTEX_LIMIT || spec.max_vertices > MAX_MESH_VERTICES {
         return Err(RibbonError::BadVertexLimit);
     }
     for tile in [spec.uv_along_tile_m, spec.uv_across_tile_m] {
@@ -190,7 +195,8 @@ pub fn bounding_sphere(vertices: &[Vertex]) -> ([f32; 3], f32) {
                 .length()
         })
         .fold(0.0, f64::max);
-    (centre, radius as f32)
+    // Round the radius up so the sphere still contains every vertex after the f32 conversion.
+    (centre, (radius as f32).next_up())
 }
 
 #[cfg(test)]

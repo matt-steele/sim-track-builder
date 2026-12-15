@@ -34,7 +34,7 @@ fn loop_accessors_wrap() {
         6.0,
         8.0,
     );
-    let line = Centreline::new(vec![a, b], 18.0);
+    let line = Centreline::new(vec![a, b], 18.0).unwrap();
     assert_eq!(
         (line.len(), line.is_empty(), line.length()),
         (2, false, 18.0)
@@ -46,9 +46,15 @@ fn loop_accessors_wrap() {
 }
 
 #[test]
-fn empty_centreline_has_no_width() {
-    // No samples means no width and no panic.
-    let line = Centreline::new(vec![], 0.0);
-    assert!(line.is_empty());
-    assert_eq!(line.mean_width(), 0.0);
+fn refuses_empty_loops_and_bad_lengths() {
+    // No frames, or a length that is not a positive number, is an error.
+    assert_eq!(Centreline::new(vec![], 10.0), Err(CentrelineError::Empty));
+    for length in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+        assert_eq!(
+            Centreline::new(vec![frame()], length),
+            Err(CentrelineError::BadLength)
+        );
+    }
+    assert!(CentrelineError::Empty.to_string().contains("no samples"));
+    assert!(CentrelineError::BadLength.to_string().contains("positive"));
 }

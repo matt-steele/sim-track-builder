@@ -1,5 +1,7 @@
 //! The sampled centreline of a closed track and the trait that produces one.
 
+use std::fmt;
+
 use crate::math::{UP, Vec3};
 
 /// One sample along the centreline, with the local frame and track width.
@@ -72,9 +74,19 @@ pub struct Centreline {
 
 impl Centreline {
     /// A centreline from its frames and lap length (metres).
-    #[must_use]
-    pub fn new(frames: Vec<Frame>, length: f64) -> Self {
-        Self { frames, length }
+    ///
+    /// # Errors
+    /// [`CentrelineError::Empty`] with no frames, or
+    /// [`CentrelineError::BadLength`] if the length is not a positive finite number.
+    pub fn new(frames: Vec<Frame>, length: f64) -> Result<Self, CentrelineError> {
+        // Reject inputs that would make later indexing or UV maths fail.
+        if frames.is_empty() {
+            return Err(CentrelineError::Empty);
+        }
+        if !(length.is_finite() && length > 0.0) {
+            return Err(CentrelineError::BadLength);
+        }
+        Ok(Self { frames, length })
     }
 
     /// The frames in driving order.
@@ -89,7 +101,7 @@ impl Centreline {
         self.frames.len()
     }
 
-    /// Whether there are no samples.
+    /// Whether there are no samples. Always false, as construction refuses empty loops.
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.frames.is_empty()
@@ -103,23 +115,40 @@ impl Centreline {
 
     /// The frame at `index`, wrapping round the loop so the last is followed by the first.
     ///
-    /// # Panics
-    /// If the centreline is empty.
     #[must_use]
     pub fn wrapped(&self, index: usize) -> &Frame {
         &self.frames[index % self.frames.len()]
     }
 
-    /// Mean road width over all samples, metres (0 when empty).
+    /// Mean road width over all samples, metres.
     #[must_use]
     pub fn mean_width(&self) -> f64 {
-        // Average the per-sample widths; an empty loop has no width.
-        if self.frames.is_empty() {
-            return 0.0;
-        }
+        // Average the per-sample widths.
         self.frames.iter().map(Frame::width).sum::<f64>() / self.frames.len() as f64
     }
 }
+
+/// Why a [`Centreline`] could not be built.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CentrelineError {
+    /// No frames were given.
+    Empty,
+    /// The lap length is zero, negative, NaN or infinite.
+    BadLength,
+}
+
+impl fmt::Display for CentrelineError {
+    /// A one-line description for logs and the UI.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // One message per case.
+        match self {
+            Self::Empty => write!(f, "centreline has no samples"),
+            Self::BadLength => write!(f, "centreline lap length must be a positive number"),
+        }
+    }
+}
+
+impl std::error::Error for CentrelineError {}
 
 /// Anything that can describe a track as a [`Centreline`]: the flat oval today,
 /// the element-based layout editor in milestone M3.

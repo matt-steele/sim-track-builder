@@ -4,7 +4,7 @@
 use std::f64::consts::PI;
 use std::fmt;
 
-use super::{Centreline, CentrelineSource, Frame};
+use super::{Centreline, CentrelineError, CentrelineSource, Frame};
 use crate::math::{UP, Vec3};
 
 /// Default straight length, metres.
@@ -15,6 +15,8 @@ pub const DEFAULT_RADIUS_M: f64 = 150.0;
 pub const DEFAULT_WIDTH_M: f64 = 14.0;
 /// Default distance between samples, metres.
 pub const DEFAULT_SPACING_M: f64 = 5.0;
+/// Fewest samples an oval may be cut into, so the turns still look round.
+pub const MIN_SAMPLES: usize = 16;
 /// Most samples an oval may be cut into, which bounds memory use.
 pub const MAX_SAMPLES: usize = 200_000;
 
@@ -64,6 +66,10 @@ pub enum OvalError {
     TooWide,
     /// The spacing would need more than [`MAX_SAMPLES`] samples.
     TooManySamples,
+    /// The spacing is so coarse that fewer than [`MIN_SAMPLES`] samples result.
+    SpacingTooCoarse,
+    /// The sampled loop was rejected as a centreline.
+    Centreline(CentrelineError),
 }
 
 impl fmt::Display for OvalError {
@@ -74,6 +80,10 @@ impl fmt::Display for OvalError {
             Self::NotPositive(what) => write!(f, "oval {what} must be a positive number"),
             Self::TooWide => write!(f, "oval road is wider than its turn radius allows"),
             Self::TooManySamples => write!(f, "oval spacing needs more than {MAX_SAMPLES} samples"),
+            Self::SpacingTooCoarse => {
+                write!(f, "oval spacing leaves fewer than {MIN_SAMPLES} samples")
+            }
+            Self::Centreline(e) => write!(f, "{e}"),
         }
     }
 }
@@ -107,6 +117,9 @@ impl OvalSpec {
         let n = (self.lap_length() / self.spacing_m).ceil();
         if n > MAX_SAMPLES as f64 {
             return Err(OvalError::TooManySamples);
+        }
+        if n < MIN_SAMPLES as f64 {
+            return Err(OvalError::SpacingTooCoarse);
         }
         Ok(n as usize)
     }
@@ -196,7 +209,7 @@ impl CentrelineSource for OvalSpec {
                 Frame::flat(position, forward, s, half, half)
             })
             .collect();
-        Ok(Centreline::new(frames, length))
+        Centreline::new(frames, length).map_err(OvalError::Centreline)
     }
 }
 
