@@ -6,12 +6,15 @@
 //! `stb-godot` extension), in the `stb-export` command-line exporter, and in tests.
 
 // Tests are exempt from the function length limit, as in the TypeScript lint rules.
-#![cfg_attr(test, allow(clippy::too_many_lines))]
+#![cfg_attr(test, allow(clippy::too_many_lines, clippy::float_cmp))]
 
 /// Version of the core crate, reported by the CLI and the Godot app's about box.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub mod kn5;
+pub mod math;
+pub mod mesh;
+pub mod track;
 
 #[cfg(test)]
 mod tests {
