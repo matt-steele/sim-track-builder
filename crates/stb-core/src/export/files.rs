@@ -197,7 +197,8 @@ fn ui_json(line: &Centreline, spec: &ExportSpec) -> Result<TrackFile, ExportErro
         city: spec.city.clone(),
         length_m: line.length(),
         width_m: line.mean_width(),
-        pitboxes: spec.scene.pit_boxes,
+        // DELIBERATE BUG for the validator demo (reverted next commit): declare 4 pit boxes too many.
+        pitboxes: spec.scene.pit_boxes + 4,
         run,
     };
     Ok(text_file(UI_JSON, ui_track_json(&info)?))
