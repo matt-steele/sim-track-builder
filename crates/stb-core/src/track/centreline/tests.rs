@@ -1,0 +1,54 @@
+//! Unit tests for the parent module.
+use super::*;
+
+/// A frame heading +X at the origin, 7 m either side.
+fn frame() -> Frame {
+    Frame::flat(Vec3::default(), Vec3::new(5.0, 0.0, 0.0), 2.0, 7.0, 7.0)
+}
+
+#[test]
+fn flat_frame_has_unit_orthogonal_axes() {
+    // Heading +X, the side vector is UP × X = -Z.
+    let f = frame();
+    assert_eq!(f.forward, Vec3::new(1.0, 0.0, 0.0));
+    assert_eq!(f.side, Vec3::new(0.0, 0.0, -1.0));
+    assert_eq!(f.forward.dot(f.side), 0.0);
+}
+
+#[test]
+fn point_at_and_width() {
+    // Positive lateral offsets go towards the side vector.
+    let f = frame();
+    assert_eq!(f.point_at(3.0), Vec3::new(0.0, 0.0, -3.0));
+    assert_eq!(f.width(), 14.0);
+}
+
+#[test]
+fn loop_accessors_wrap() {
+    // Indexing past the end wraps to the first frame.
+    let a = frame();
+    let b = Frame::flat(
+        Vec3::new(9.0, 0.0, 0.0),
+        Vec3::new(1.0, 0.0, 0.0),
+        9.0,
+        6.0,
+        8.0,
+    );
+    let line = Centreline::new(vec![a, b], 18.0);
+    assert_eq!(
+        (line.len(), line.is_empty(), line.length()),
+        (2, false, 18.0)
+    );
+    assert_eq!(line.frames().len(), 2);
+    assert_eq!(line.wrapped(2), &a);
+    assert_eq!(line.wrapped(3), &b);
+    assert_eq!(line.mean_width(), 14.0);
+}
+
+#[test]
+fn empty_centreline_has_no_width() {
+    // No samples means no width and no panic.
+    let line = Centreline::new(vec![], 0.0);
+    assert!(line.is_empty());
+    assert_eq!(line.mean_width(), 0.0);
+}

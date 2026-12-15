@@ -1,0 +1,11 @@
+//! Track centrelines: the sampled path every mesh, dummy and data file is built from.
+//!
+//! A [`CentrelineSource`] turns a track description into a [`Centreline`].
+//! The M2 spike has one source, the flat [`OvalSpec`]; the element-based
+//! geometry core ported from TypeScript in M3 will be another.
+
+mod centreline;
+mod oval;
+
+pub use centreline::{Centreline, CentrelineSource, Frame};
+pub use oval::{OvalError, OvalSpec, Turn};
