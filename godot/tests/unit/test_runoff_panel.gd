@@ -167,3 +167,19 @@ func test_other_adds_cancel_a_band() -> void:
 	panel.start_adding_band("sand")
 	panel.set_editing(false)
 	check(not panel.band.active(), "editing off cancels")
+
+
+func test_place_defaults_replaces_the_areas_and_reports_one_edit() -> void:
+	var counts := {}
+	var panel := _panel(counts)
+	panel.select_area("a1")
+	panel.start_adding_area("sand")
+	check(panel.place_defaults(), "defaults refused")
+	var views: Array = panel.session.runoff_views()
+	check(views.size() == 4 and views[0]["surface"] == "gravel" and views[1]["surface"] == "asphalt", "the defaults")
+	check(panel.selected_area == "" and panel.adding_kind == panel.Adding.NOTHING, "selection and add dropped")
+	check(counts["edited"] == 1, "one edit")
+	check(panel.defaults_button.text == panel.DEFAULTS_TEXT, "button text")
+	check(panel.session.undo(), "undo")
+	check(panel.session.runoff_views().size() == 1, "undo restores the area it replaced")
+

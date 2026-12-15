@@ -109,3 +109,23 @@ fn the_defaults_come_from_the_core() {
     assert_eq!(BAND_DEFAULTS.spacing_m, BAND_POINT_SPACING_M);
     assert_eq!(BAND_DEFAULTS.step_m, OFFSET_STEP_M);
 }
+
+#[test]
+fn default_areas_replace_every_area_and_undo_in_one_step() {
+    let mut s = stadium();
+    s.add_runoff_band_at(
+        "grass",
+        6.0,
+        (
+            beside(&s, 100.0, half(&s) + 2.0),
+            beside(&s, 220.0, half(&s) + 8.0),
+        ),
+    )
+    .unwrap();
+    // The stadium's two hairpins each get a gravel trap and asphalt over it.
+    assert_eq!(s.place_default_areas().unwrap(), 4);
+    let surfaces: Vec<&str> = s.runoff_views().iter().map(|v| v.surface).collect();
+    assert_eq!(surfaces, ["gravel", "asphalt", "gravel", "asphalt"]);
+    assert!(s.undo());
+    assert_eq!(s.runoff_views().len(), 1);
+}

@@ -5,6 +5,10 @@
 # Run it (needs write access) with the PR number:
 #   gh workflow run refresh-visual-goldens.yml -f pr=123
 # Until this file is on the default branch, add: --ref <branch containing this file>.
+#
+# Trust assumption: this checks out the PR's own code and runs its build scripts and composite
+# action with a write token. That is acceptable because dispatching a workflow already requires
+# write access to the repository, and fork PRs are refused below. Do not widen who can dispatch.
 name: Refresh visual goldens
 
 on:
