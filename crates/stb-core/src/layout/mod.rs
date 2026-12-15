@@ -37,8 +37,8 @@ pub use close_path::{
     ClosingPath, CornerStyle, MIN_CLOSING_TURN_DEG, closing_paths, relative_pose,
 };
 pub use defaults::{
-    DEFAULT_RESTRICTION, DEFAULT_TIGHTNESS, corner_radius_range, default_corner_radius,
-    default_length_m, tightness_for_radius,
+    DEFAULT_RESTRICTION, DEFAULT_TIGHTNESS, MIN_STRAIGHT_LENGTH_M, corner_radius_range,
+    default_corner_radius, default_length_m, tightness_for_radius,
 };
 pub use features::CornerFeature;
 pub use file::{FileError, MAX_FILE_BYTES, parse_track_file};

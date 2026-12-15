@@ -4,6 +4,7 @@
 //!
 //! Every edit rebuilds the layout at once, so the preview and export are always live.
 
+mod arrange;
 mod auto_close;
 mod describe;
 mod direction;

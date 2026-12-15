@@ -8,6 +8,7 @@
 //! export always show the current document (live editing).
 
 mod anchor;
+mod arrange;
 mod auto_close;
 mod document;
 mod element;
