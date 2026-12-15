@@ -30,3 +30,22 @@ fn an_untextured_material_has_no_samplers_and_grass_is_matte() {
     assert_eq!(marker.name, MARKER_MATERIAL);
     assert_eq!(property(&material(&GRASS_LOOK, None), "ksSpecular"), 0.0);
 }
+
+#[test]
+fn surface_materials_use_the_exported_looks() {
+    // Every surface gets the look its exported meshes use; the pit lane is road.
+    let cases = [
+        (Surface::Road, "road", 0.1),
+        (Surface::Pit, "road", 0.1),
+        (Surface::Grass, "grass", 0.0),
+        (Surface::Runoff, "runoff", 0.1),
+        (Surface::Gravel, "gravel", 0.0),
+        (Surface::Sand, "sand", 0.0),
+    ];
+    for (surface, name, specular) in cases {
+        let m = surface_material(surface, "t.dds");
+        assert_eq!(m.name, name, "{surface:?}");
+        assert_eq!(property(&m, "ksSpecular"), specular, "{surface:?}");
+        assert_eq!(m.samplers[0].texture, "t.dds");
+    }
+}

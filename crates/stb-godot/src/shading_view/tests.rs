@@ -1,0 +1,36 @@
+//! Unit tests for the preview's shading lookups.
+
+use super::*;
+
+#[test]
+fn preview_parts_stand_for_export_surfaces() {
+    // The road, the land as grass, and each drivable area kind as its export surface.
+    assert_eq!(part_surface(ROAD_PART), Some(Surface::Road));
+    assert_eq!(part_surface(LAND_PART), Some(Surface::Grass));
+    assert_eq!(part_surface("asphalt"), Some(Surface::Runoff));
+    assert_eq!(part_surface("gravel"), Some(Surface::Gravel));
+    assert_eq!(part_surface("grass"), Some(Surface::Grass));
+    assert_eq!(part_surface("sand"), Some(Surface::Sand));
+    assert_eq!(part_surface("lava"), None);
+}
+
+#[test]
+fn part_shading_follows_the_export_material() {
+    // The road samples the asphalt with a little shine; an unknown part has none.
+    let road = part_shading(ROAD_PART).unwrap();
+    assert_eq!(road.textures, vec![("tx_diffuse", "road.dds".to_owned())]);
+    assert_eq!(road.float("ks_specular"), Some(0.1));
+    let gravel = part_shading("gravel").unwrap();
+    assert_eq!(gravel.textures[0].1, "gravel.dds");
+    assert!(part_shading("lava").is_none());
+}
+
+#[test]
+fn texture_images_come_from_the_procedural_set() {
+    // Each exported texture name gives its image at the asked size; others give none.
+    let image = texture_image("sand.dds", 16).unwrap();
+    assert_eq!((image.width(), image.height()), (16, 16));
+    assert_eq!(image, SurfaceTexture::Sand.image(16));
+    assert!(texture_image("missing.dds", 16).is_none());
+    assert_eq!(PREVIEW_TEXTURE_SIDE, DEFAULT_TEXTURE_SIDE);
+}
