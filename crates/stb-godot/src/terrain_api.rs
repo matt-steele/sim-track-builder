@@ -4,6 +4,7 @@
 
 use crate::TrackSession;
 use crate::glue::{outcome, ray, to_vector3};
+use crate::shading_view::wall_part;
 use crate::terrain_session::{MeshArrays, Pick, TerrainSession};
 use godot::prelude::*;
 
@@ -76,6 +77,21 @@ impl TerrainPreview {
     #[func]
     fn kerb_meshes(&self) -> Array<VarDictionary> {
         self.terrain.kerb_arrays().iter().map(arrays_dict).collect()
+    }
+
+    /// The walls' meshes (T-022), one dictionary per mesh as `tile_mesh` plus `part`,
+    /// the name to draw it with (`TrackShaders.part_shading(part)`).
+    #[func]
+    fn wall_meshes(&self) -> Array<VarDictionary> {
+        self.terrain
+            .wall_arrays()
+            .iter()
+            .map(|w| {
+                let mut d = arrays_dict(&w.arrays);
+                d.set("part", wall_part(w.kind).as_str());
+                d
+            })
+            .collect()
     }
 
     /// Whether the handle has been placed.
@@ -156,6 +172,9 @@ impl TerrainPreview {
         // Kerbs that no longer fit the layout are left out of the preview, as the map does.
         let kerbs = track.session.editor().kerb_bands().unwrap_or_default();
         self.terrain.set_kerbs(kerbs);
+        // Likewise walls that no longer fit.
+        self.terrain
+            .set_walls(track.session.editor().wall_builds().unwrap_or_default());
         changed.sort_unstable();
         changed.dedup();
         Ok(changed)

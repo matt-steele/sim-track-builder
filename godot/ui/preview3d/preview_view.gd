@@ -21,6 +21,9 @@
 ## Kerbs (T-020): the kerbs are drawn as the export builds them, in the kerb track
 ## shader material, with the road cut away under them; on an open layout they stop
 ## at the road's ends.
+##
+## Walls (T-022): every wall that fits is drawn as the export builds it, in its kind's
+## wall material, standing on the ground shown here.
 extends SubViewportContainer
 
 ## An elevation point's knob or arrow was pressed.
@@ -78,6 +81,9 @@ var road := MeshInstance3D.new()
 ## One MeshInstance3D per kerb mesh, under their own node.
 var kerbs: Array[MeshInstance3D] = []
 var _kerb_root := Node3D.new()
+## One MeshInstance3D per wall mesh, under their own node.
+var walls: Array[MeshInstance3D] = []
+var _wall_root := Node3D.new()
 var _terrain_root := Node3D.new()
 ## Track shader materials, shared by every preview so their textures are made once
 ## per run (at most one per surface texture, so memory stays bounded).
@@ -126,6 +132,7 @@ func _init() -> void:
 	areas.track_materials = track_materials
 	viewport.add_child(road)
 	viewport.add_child(_kerb_root)
+	viewport.add_child(_wall_root)
 	viewport.add_child(handle)
 	knobs.visible = false
 	viewport.add_child(knobs)
@@ -191,6 +198,7 @@ func rebuild() -> String:
 	_rebuild_tiles()
 	road.mesh = MeshBuilder.array_mesh(preview.road_mesh())
 	sync_kerbs()
+	sync_walls()
 	_sync_handle()
 	_sync_knobs()
 	_sync_areas()
@@ -225,6 +233,21 @@ func sync_kerbs() -> void:
 		kerbs.append(instance)
 	for i in list.size():
 		kerbs[i].mesh = MeshBuilder.array_mesh(list[i])
+
+
+## Redraws the walls from the core, reusing the mesh instances already there; each
+## takes the material of its wall kind.
+func sync_walls() -> void:
+	var list: Array = preview.wall_meshes()
+	while walls.size() > list.size():
+		walls.pop_back().queue_free()
+	while walls.size() < list.size():
+		var instance := MeshInstance3D.new()
+		_wall_root.add_child(instance)
+		walls.append(instance)
+	for i in list.size():
+		walls[i].material_override = track_materials.for_part(list[i]["part"])
+		walls[i].mesh = MeshBuilder.array_mesh(list[i])
 
 
 ## Refills tile `index` from the core.
@@ -322,6 +345,7 @@ func update_track() -> void:
 		update_tile(index)
 	road.mesh = MeshBuilder.array_mesh(preview.road_mesh())
 	sync_kerbs()
+	sync_walls()
 	_sync_knobs()
 	_sync_areas()
 

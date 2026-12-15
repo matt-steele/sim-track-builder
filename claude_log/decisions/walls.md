@@ -27,4 +27,13 @@ Done when: walls (concrete, tyre wall, Armco, catch fence) can be placed by stre
 - **A Walls card on the left and a wall card in the inspector**, like the Land terrain pair: Edit walls, a kind chooser, Add wall, and a list (number, kind, side, length, or "does not fit"); the inspector has kind, side, height, gap from road, length, why it does not fit, and Remove. Delete removes the selected wall. Ranges come from the core (NFR-18).
 - **A wall is added with two clicks beside the road**: the first sets the start, the side (whichever side of the centreline it is on) and the gap (how far beyond that edge it is; a click on the road gives the default 3 m); the second sets the end. On a circuit the shorter way round is taken, so the clicks may come in either order; two clicks under 1 m apart are refused (otherwise a circuit would get a whole lap of wall). Alternative: drag out a wall in one gesture; two clicks match how areas and terrain points are added.
 - **Walls are always drawn on the map**, as a thick line along the road-facing face, as wide as the wall (at least 2 px) and coloured by kind (light grey concrete, black tyres, steel-blue Armco, pale yellow fence). Handles at both ends show only while editing; dragging one slides that end along the road. A press on a wall selects it. Alternative: show walls only while editing; walls change how the track drives, so they stay visible.
-- **The 3D preview does not draw walls yet.** The export and its visual check do; adding them to the preview's ground meshes is a small follow-up.
+- **The 3D preview did not draw walls at first.** Added in the next section.
+
+## Walls in the 3D preview (2026-12-15)
+
+Done when: the 3D preview draws every wall that fits the layout, as the export builds it (same meshes and wall materials), standing on the ground the preview shows, and the `ui_preview_walls` golden shows it.
+
+- **The preview reuses the export's wall meshes** (`wall_meshes`) from `Editor::wall_builds` (the walls that fit, at road edge height; the export shares the same `wall_build`). A wall that no longer fits is left out, as kerbs are.
+- **Walls stand on the preview's ground** (the natural ground fitted to the road), not the export's collision probe, so they can differ by centimetres from the export on steep land. Alternative: build the full collision ground for the preview; too slow for live edits.
+- **One material per wall kind** through preview parts `wall_concrete`, `wall_tyrewall`, `wall_armco`, `wall_catchfence` (`TrackShaders.part_shading`); Armco and fence use the cut-out shader like the export's alpha-tested materials.
+- **Golden `ui_preview_walls.png` was made on a Linux software-GL machine, not CI.** If CI's picture differs beyond tolerance, refresh it with `scripts/visual-check.sh ... --update` from the CI artifact. Existing goldens were left untouched.

@@ -1,0 +1,119 @@
+//! Unit tests for the parent module.
+use super::*;
+use stb_core::wall::WallSection;
+
+/// A straight wall 100 m long along +X, `offset` m from the line z = 0, at height `y`.
+fn wall(kind: WallKind, y: f64) -> WallBuild {
+    let sections = (0..=10)
+        .map(|i| {
+            let x = f64::from(i) * 10.0;
+            WallSection {
+                near: Vec3::new(x, y, 6.0),
+                far: Vec3::new(x, y, 6.5),
+                along_m: x,
+            }
+        })
+        .collect();
+    WallBuild {
+        kind,
+        height_m: 1.0,
+        sections,
+    }
+}
+
+/// The lowest and highest Y of a mesh's vertices.
+fn y_range(a: &MeshArrays) -> (f32, f32) {
+    a.positions
+        .iter()
+        .fold((f32::MAX, f32::MIN), |(lo, hi), p| {
+            (lo.min(p[1]), hi.max(p[1]))
+        })
+}
+
+#[test]
+fn no_walls_draw_nothing() {
+    // A fresh session has no walls, and clearing them draws none.
+    let mut s = TerrainSession::default();
+    assert!(s.wall_arrays().is_empty());
+    s.set_walls(vec![wall(WallKind::Armco, 0.0)]);
+    s.set_walls(Vec::new());
+    assert!(s.wall_arrays().is_empty());
+}
+
+#[test]
+fn a_wall_stands_on_its_own_height_before_any_ground_exists() {
+    // With no ground the foot sinks under the wall's own edge height and the top is
+    // the wall's height above it.
+    let mut s = TerrainSession::default();
+    s.set_walls(vec![wall(WallKind::Concrete, 2.0)]);
+    let walls = s.wall_arrays();
+    assert_eq!(walls.len(), 1);
+    assert_eq!(walls[0].kind, WallKind::Concrete);
+    let (lo, hi) = y_range(&walls[0].arrays);
+    assert!((f64::from(lo) - (2.0 - stb_core::wall::WALL_SINK_M)).abs() < 1e-4);
+    assert!((f64::from(hi) - 3.0).abs() < 1e-4);
+}
+
+#[test]
+fn a_wall_stands_on_the_shown_ground_and_keeps_its_kind() {
+    // On the level test road (ground at 0 m) the wall's own height is ignored.
+    let mut s = TerrainSession::default();
+    let frames: Vec<_> = (0..=20)
+        .map(|i| {
+            let x = f64::from(i) * 10.0;
+            stb_core::track::Frame::flat(
+                Vec3::new(x, 0.0, 0.0),
+                Vec3::new(1.0, 0.0, 0.0),
+                x,
+                5.0,
+                5.0,
+            )
+        })
+        .collect();
+    s.set_road(&frames, false).unwrap();
+    s.set_walls(vec![
+        wall(WallKind::Armco, 5.0),
+        wall(WallKind::TyreWall, 5.0),
+    ]);
+    let walls = s.wall_arrays();
+    assert_eq!(walls.len(), 2);
+    assert_eq!(walls[1].kind, WallKind::TyreWall);
+    let (_, hi) = y_range(&walls[0].arrays);
+    assert!(
+        hi < 1.5,
+        "stood on the ground, not on the edge height: {hi}"
+    );
+    // Godot's winding: every triangle's indices are in range.
+    assert!(
+        walls[0]
+            .arrays
+            .indices
+            .iter()
+            .all(|&i| (i as usize) < walls[0].arrays.positions.len())
+    );
+}
+
+#[test]
+fn walls_placed_in_the_editor_are_drawn_standing_on_the_ground() {
+    // A wall placed with two clicks beside the stadium's first straight gives meshes.
+    let mut session = crate::session::tests::stadium();
+    let point = |s: f64| {
+        let pose = session.editor().layout().track_at(s).pose;
+        let (x, y) = stb_core::layout::offset_point(&pose, -1.0);
+        [x, -y]
+    };
+    let (from, to) = (point(40.0), point(90.0));
+    session.add_wall_between("armco", from, to).unwrap();
+    let (frames, closed) = session.road_3d().unwrap();
+    let mut terrain = TerrainSession::default();
+    terrain.set_road(&frames, closed).unwrap();
+    assert!(terrain.wall_arrays().is_empty());
+    terrain.set_walls(session.editor().wall_builds().unwrap());
+    let walls = terrain.wall_arrays();
+    assert!(!walls.is_empty());
+    assert!(
+        walls
+            .iter()
+            .all(|w| w.kind == stb_core::wall::WallKind::Armco)
+    );
+}

@@ -99,3 +99,33 @@ fn a_wall_that_no_longer_fits_stops_the_export() {
     let error = ed.build_export(&ExportSpec::new("walls")).unwrap_err();
     assert!(error.to_string().starts_with("wall w7"), "{error}");
 }
+
+#[test]
+fn wall_builds_match_the_exports_walls_and_skip_those_that_do_not_fit() {
+    // Two walls that fit give two builds, kind and height as saved, in order.
+    let ed = editor(vec![
+        wall("w1", WallKind::Concrete, Side::Left, ("e1", 0.1, 0.6)),
+        wall("w2", WallKind::CatchFence, Side::Right, ("e2", 0.0, 1.0)),
+    ]);
+    let builds = ed.wall_builds().unwrap();
+    assert_eq!(builds.len(), 2);
+    assert_eq!(builds[0].kind, WallKind::Concrete);
+    assert_eq!(builds[1].kind, WallKind::CatchFence);
+    assert!(builds.iter().all(|b| b.sections.len() >= 2));
+    // On an open track a wall that runs backwards does not fit, so it is left out.
+    let mut spec = stadium_spec();
+    spec.closed = false;
+    let mut doc = Document::from_track(spec, ids(), FileMeta::default());
+    doc.set_walls(vec![wall(
+        "w3",
+        WallKind::Armco,
+        Side::Left,
+        ("e1", 0.6, 0.1),
+    )])
+    .unwrap();
+    let mut open = Editor::default();
+    open.open(doc, 0).unwrap();
+    assert!(open.wall_builds().unwrap().is_empty());
+    // No walls, no builds.
+    assert!(editor(Vec::new()).wall_builds().unwrap().is_empty());
+}

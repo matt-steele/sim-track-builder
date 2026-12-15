@@ -11,6 +11,7 @@
 mod arrays;
 mod grid;
 mod land;
+mod walls;
 
 use stb_core::handle::{AxisDrag, DragConstraint, Ray};
 
@@ -18,6 +19,7 @@ use crate::session::describe_error;
 use grid::{bounds, covers, tiles_holding};
 use stb_core::kerb::KerbBands;
 use stb_core::math::{UP, Vec3};
+use stb_core::scene::WallBuild;
 use stb_core::terrain::{
     Brush, ConformSpec, Falloff, GridSpec, Heightfield, RoadSample, TerrainMeshSpec, TileId, brush,
     conform_to_road, raycast, tile_counts, tile_mesh, tiles_near,
@@ -25,6 +27,7 @@ use stb_core::terrain::{
 use stb_core::track::Frame;
 
 pub use arrays::{MeshArrays, kerb_arrays, road_arrays};
+pub use walls::WallArrays;
 
 /// Grid spacing of the preview terrain, metres. Coarse enough to rebuild while dragging.
 pub const GRID_SPACING_M: f64 = 4.0;
@@ -87,6 +90,8 @@ pub struct TerrainSession {
     land: Vec<stb_core::ground::TerrainPoint>,
     /// The kerbs on the road (T-020), measured from the layout's start like `frames`.
     kerbs: KerbBands,
+    /// The walls beside the road (T-022), at the road edge's height.
+    walls: Vec<WallBuild>,
 }
 
 impl Default for TerrainSession {
@@ -111,6 +116,7 @@ impl Default for TerrainSession {
             drag: None,
             land: Vec::new(),
             kerbs: KerbBands::default(),
+            walls: Vec::new(),
         }
     }
 }

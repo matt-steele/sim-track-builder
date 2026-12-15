@@ -4,8 +4,8 @@
 use super::state::Editor;
 use crate::export::{ExportError, ExportSpec};
 use crate::scene::WallBuild;
-use crate::surface::RoadSurface;
-use crate::wall::{wall_sections, wall_span};
+use crate::surface::{CurveError, RoadSurface};
+use crate::wall::{Wall, WallError, wall_sections, wall_span};
 
 impl Editor {
     /// `spec` with the document's walls, measured on the layout with road heights
@@ -18,22 +18,46 @@ impl Editor {
         mut spec: ExportSpec,
         surface: &dyn RoadSurface,
     ) -> Result<ExportSpec, ExportError> {
-        let (doc, layout) = (self.document(), self.layout());
-        for wall in doc.walls() {
-            let span = wall_span(wall, doc.ids(), layout)
+        for wall in self.document().walls() {
+            let build = self
+                .wall_build(wall, surface)
                 .map_err(|e| ExportError::Wall(wall.id.clone(), e))?;
-            // The wall's road edge: its side of the road at full half width.
-            let edge_height = |s: f64| {
-                let half = layout.track_at(s).half_width;
-                surface.height(s, wall.side.sign() * half, half, half)
-            };
-            spec.scene.walls.push(WallBuild {
-                kind: wall.kind,
-                height_m: wall.height_m,
-                sections: wall_sections(wall, span, layout, &edge_height),
-            });
+            spec.scene.walls.push(build);
         }
         Ok(spec)
+    }
+
+    /// The walls that fit the current layout, as the export measures them (at the
+    /// road edge's height, for the caller to stand on its ground); the 3D preview
+    /// draws these. A wall that no longer fits is left out, as the map shows it
+    /// "does not fit".
+    ///
+    /// # Errors
+    /// [`CurveError`] only for a layout too degenerate to hold distinct points.
+    pub fn wall_builds(&self) -> Result<Vec<WallBuild>, CurveError> {
+        let surface = self.road_surface()?;
+        Ok(self
+            .document()
+            .walls()
+            .iter()
+            .filter_map(|wall| self.wall_build(wall, &surface).ok())
+            .collect())
+    }
+
+    /// One wall's cross-sections on the layout, with road heights from `surface`.
+    fn wall_build(&self, wall: &Wall, surface: &dyn RoadSurface) -> Result<WallBuild, WallError> {
+        let (doc, layout) = (self.document(), self.layout());
+        let span = wall_span(wall, doc.ids(), layout)?;
+        // The wall's road edge: its side of the road at full half width.
+        let edge_height = |s: f64| {
+            let half = layout.track_at(s).half_width;
+            surface.height(s, wall.side.sign() * half, half, half)
+        };
+        Ok(WallBuild {
+            kind: wall.kind,
+            height_m: wall.height_m,
+            sections: wall_sections(wall, span, layout, &edge_height),
+        })
     }
 }
 
