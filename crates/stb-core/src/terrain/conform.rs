@@ -65,6 +65,10 @@ struct Nearest {
     beyond_edge_m: f64,
     /// Road height at the closest point, metres.
     road_height_m: f64,
+    /// Horizontal distance to the road's centre line, metres.
+    centre_distance_m: f64,
+    /// Index of the road segment this is the closest point on.
+    segment: usize,
 }
 
 /// Levels and blends the ground along the road polyline `samples` (consecutive
@@ -94,7 +98,12 @@ pub fn conform_to_road(hf: &mut Heightfield, samples: &[RoadSample], spec: &Conf
 fn nearest_road(hf: &Heightfield, samples: &[RoadSample], reach_m: f64) -> Vec<Option<Nearest>> {
     let spec = *hf.spec();
     let mut best: Vec<Option<Nearest>> = vec![None; spec.cols * spec.rows];
-    for pair in samples.windows(2) {
+    // A loop repeats its first sample at the end, so its last segment meets its first.
+    let ring = Ring {
+        segments: samples.len().saturating_sub(1),
+        closed: samples.len() > 2 && samples[0].position == samples[samples.len() - 1].position,
+    };
+    for (segment, pair) in samples.windows(2).enumerate() {
         let (a, b) = (pair[0], pair[1]);
         let pad = a.half_width_m.max(b.half_width_m) + reach_m;
         let lo = [
@@ -111,12 +120,12 @@ fn nearest_road(hf: &Heightfield, samples: &[RoadSample], reach_m: f64) -> Vec<O
         for row in rows {
             for col in cols.clone() {
                 let p = hf.node_position(col, row);
-                let found = segment_distance(&a, &b, p.x, p.z);
+                let found = segment_distance(&a, &b, p.x, p.z, segment);
                 if found.beyond_edge_m > reach_m {
                     continue;
                 }
                 let slot = &mut best[row * spec.cols + col];
-                if slot.is_none_or(|s| closer(&found, &s)) {
+                if slot.is_none_or(|s| closer(&found, &s, ring)) {
                     *slot = Some(found);
                 }
             }
@@ -125,12 +134,35 @@ fn nearest_road(hf: &Heightfield, samples: &[RoadSample], reach_m: f64) -> Vec<O
     best
 }
 
+/// How the road's segments join up, for telling a bend of one road from a crossing.
+#[derive(Debug, Clone, Copy)]
+struct Ring {
+    /// Number of segments.
+    segments: usize,
+    /// Whether the last segment meets the first (a closed loop).
+    closed: bool,
+}
+
+impl Ring {
+    /// Whether segments `a` and `b` are the same or neighbours along the road.
+    fn neighbours(self, a: usize, b: usize) -> bool {
+        let gap = a.abs_diff(b);
+        gap <= 1 || (self.closed && gap + 1 == self.segments)
+    }
+}
+
 /// Whether `found` should replace `best` as a node's road: the nearer road wins,
-/// except where both cover the node (a crossing), where the lower road wins so
-/// the ground passes under the bridge rather than up to its deck.
-fn closer(found: &Nearest, best: &Nearest) -> bool {
-    // Both on top of the node: a crossing.
+/// except where both cover the node. Neighbouring segments of one road cover a node
+/// near their joint; the nearer centre wins there, because on a steep road the
+/// lower neighbour would pull the ground well below the surface. Where two stretches
+/// that are not neighbours cover it (a crossing), the lower road wins so the ground
+/// passes under the bridge rather than up to its deck.
+fn closer(found: &Nearest, best: &Nearest, ring: Ring) -> bool {
+    // Both on top of the node: a bend of one road, or a crossing.
     if found.beyond_edge_m <= 0.0 && best.beyond_edge_m <= 0.0 {
+        if ring.neighbours(found.segment, best.segment) {
+            return found.centre_distance_m < best.centre_distance_m;
+        }
         return found.road_height_m < best.road_height_m;
     }
     found.beyond_edge_m < best.beyond_edge_m
@@ -155,7 +187,7 @@ fn node_box(
 
 /// Distance from ground point `gx`, `gz` to the road between `a` and `b`, beyond
 /// the road edge, with the road height at the closest point.
-fn segment_distance(a: &RoadSample, b: &RoadSample, gx: f64, gz: f64) -> Nearest {
+fn segment_distance(a: &RoadSample, b: &RoadSample, gx: f64, gz: f64, segment: usize) -> Nearest {
     // Project onto the segment in the ground plane, clamped to its ends.
     let (dx, dz) = (b.position.x - a.position.x, b.position.z - a.position.z);
     let len2 = dx * dx + dz * dz;
@@ -181,11 +213,16 @@ fn segment_distance(a: &RoadSample, b: &RoadSample, gx: f64, gz: f64) -> Nearest
         0.0
     };
     let on_road = lateral.clamp(-half, half);
+    let centre_distance_m = (gx - cx).hypot(gz - cz);
     Nearest {
-        beyond_edge_m: (gx - cx).hypot(gz - cz) - half,
+        beyond_edge_m: centre_distance_m - half,
         road_height_m: centre + slope * on_road + profile.height_at(on_road, half, half),
+        centre_distance_m,
+        segment,
     }
 }
 
+#[cfg(test)]
+mod steep_tests;
 #[cfg(test)]
 mod tests;

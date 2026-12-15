@@ -206,16 +206,24 @@ fn at_a_crossing_the_lower_road_wins() {
     // Off the low road, under the bridge only, the ground rises to the deck.
     assert!((at(&both, 0.0, -15.0) - 6.0).abs() < EPS);
     // The tie-break itself: covered both ways, lower wins; otherwise the nearer.
-    let on = |h| Nearest {
+    let ring = Ring {
+        segments: 5,
+        closed: false,
+    };
+    let on = |h, segment| Nearest {
         beyond_edge_m: -1.0,
         road_height_m: h,
+        centre_distance_m: 4.0,
+        segment,
     };
-    assert!(closer(&on(0.0), &on(6.0)) && !closer(&on(6.0), &on(0.0)));
+    assert!(closer(&on(0.0, 0), &on(6.0, 3), ring) && !closer(&on(6.0, 3), &on(0.0, 0), ring));
     let off = Nearest {
         beyond_edge_m: 2.0,
         road_height_m: 0.0,
+        centre_distance_m: 7.0,
+        segment: 0,
     };
-    assert!(closer(&on(6.0), &off));
+    assert!(closer(&on(6.0, 3), &off, ring));
 }
 
 #[test]
