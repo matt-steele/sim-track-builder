@@ -14,6 +14,7 @@ mod build;
 mod check;
 mod defaults;
 mod file;
+mod fit;
 mod limits;
 mod place;
 mod shapes;
@@ -29,6 +30,7 @@ pub use defaults::{
     DEFAULT_RESTRICTION, DEFAULT_TIGHTNESS, default_corner_radius, default_length_m,
 };
 pub use file::{FileError, MAX_FILE_BYTES, parse_track_file};
+pub use fit::{PlanPoint, PointPair, RigidMotion, best_fit};
 pub use limits::{effective_length_m, length_range_m, minimum_length_m};
 pub use place::{LoopGap, exit_width_m, rotate_pose, start_before, start_for_rotation};
 pub use shapes::{MAX_TURN_DEG, clamp_change};
