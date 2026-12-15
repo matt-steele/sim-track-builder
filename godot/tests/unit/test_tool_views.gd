@@ -22,6 +22,14 @@ func test_every_tool_has_a_supported_view_and_most_are_map_only() -> void:
 		check(not Tools.find(id).is_empty(), "unknown tool in the table: " + id)
 
 
+func test_drivable_areas_are_map_only_and_leave_3d_on_open() -> void:
+	check(ToolViews.supported("areas") == [MAP], "areas are 2D only")
+	var views := ToolViews.new()
+	check(views.on_open("areas", PREVIEW) == MAP, "areas from 3D go to the map")
+	check(views.on_close(MAP) == PREVIEW, "3D comes back on close")
+	check(views.on_open("areas", ELEVATION) == MAP, "areas from Elevation go to the map")
+
+
 func test_opening_keeps_a_view_the_tool_works_in() -> void:
 	var views := ToolViews.new()
 	check(views.on_open("kerbs", MAP) == MAP, "map tool on map")

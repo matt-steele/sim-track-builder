@@ -8,6 +8,8 @@
 extends "res://ui/panel.gd"
 
 const UnitSpin := preload("res://ui/unit_spin.gd")
+## Field name of an area's surface, as TrackSession.runoff_area_fields gives it.
+const SURFACE_FIELD := "surface"
 
 const RunoffView := preload("res://ui/runoff_view.gd")
 const BandTool := preload("res://ui/runoff_band_tool.gd")
@@ -17,6 +19,11 @@ enum Adding { NOTHING, AREA, POINT, BAND }
 ## Words shown in the card.
 const NO_AREAS_TEXT := "No drivable areas yet. Add one, then click beside the track to place it."
 const EDIT_HINT_TEXT := "Drag the square anchors along the road edge and the round points to shape an area. Select a point to raise or lower it."
+const DEFAULTS_TEXT := "Place default areas"
+const DEFAULTS_TOOLTIP := "Replace every area with a gravel trap and asphalt run-off on the outside of each corner (one undo step)"
+const SURFACE_TEXT := "Surface: %s"
+const CHANGE_SURFACE_TEXT := "Change surface"
+const REMOVE_AREA_TEXT := "Remove area"
 const ADD_AREA_TEXT := "Add area"
 const PLACE_AREA_TEXT := "Click beside the track"
 const ADD_POINT_TEXT := "Add point"
@@ -31,8 +38,11 @@ const BROKEN_MARK := "  ⚠"
 const VISIBLE_ROWS := 5
 const ROW_PX := 24
 
+var defaults_button := Button.new()
 var layer_list := ItemList.new()
 var add_menu := MenuButton.new()
+var surface_menu := MenuButton.new()
+var remove_button := Button.new()
 var up_button := Button.new()
 var down_button := Button.new()
 var edit_toggle := CheckButton.new()
@@ -55,6 +65,10 @@ var _surfaces: Array = []
 
 func _build() -> void:
 	add_child(heading("Drivable areas"))
+	defaults_button.text = DEFAULTS_TEXT
+	defaults_button.tooltip_text = DEFAULTS_TOOLTIP
+	defaults_button.pressed.connect(place_defaults)
+	add_child(defaults_button)
 	layer_list.custom_minimum_size.y = VISIBLE_ROWS * ROW_PX
 	layer_list.item_selected.connect(func(i: int) -> void: select_area(_listed[i]))
 	add_child(layer_list)
@@ -71,6 +85,7 @@ func _build() -> void:
 	for control in [add_menu, up_button, down_button]:
 		row.add_child(control)
 	add_child(row)
+	add_child(_selected_row())
 	add_child(_band_row())
 	edit_toggle.text = "Edit on map"
 	edit_toggle.toggled.connect(set_editing)
@@ -81,6 +96,21 @@ func _build() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
 	add_child(hint)
+
+
+## What can be done to the selected area from the card: change its surface, or remove it
+## (T-134). Both wait for an area to be selected; the area inspector has them too.
+func _selected_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	surface_menu.flat = false
+	for surface: Dictionary in _surfaces:
+		surface_menu.get_popup().add_item(surface["label"])
+	surface_menu.get_popup().index_pressed.connect(func(i: int) -> void: change_surface(_surfaces[i]["value"]))
+	remove_button.text = REMOVE_AREA_TEXT
+	remove_button.pressed.connect(remove_selected_area)
+	row.add_child(surface_menu)
+	row.add_child(remove_button)
+	return row
 
 
 ## The "Add band" menu (one item per surface) and the band width box, limits from the session.
@@ -226,6 +256,28 @@ func band_menu_text() -> String:
 	return BAND_END_TEXT if band.has_start else BAND_START_TEXT
 
 
+## Replaces every area with the defaults at the corners (one undo step), dropping the
+## selection and any pending add.
+func place_defaults() -> bool:
+	_stop_adding()
+	clear_selection()
+	return report(session.place_default_areas())
+
+
+## Changes the selected area to `surface` (a save name such as "gravel").
+func change_surface(surface: String) -> bool:
+	return selected_area != "" and report(session.set_runoff_area_field(selected_area, SURFACE_FIELD, surface))
+
+
+## Removes the whole selected area, whichever of its handles is selected (one undo step).
+func remove_selected_area() -> bool:
+	if selected_area == "":
+		return false
+	var area := selected_area
+	clear_selection()
+	return report(session.remove_runoff_area(area))
+
+
 ## Moves the selected area up or down the stack.
 func shift(up: bool) -> bool:
 	return report(session.shift_runoff_layer(selected_area, up))
@@ -254,12 +306,17 @@ func remove_selected() -> bool:
 	return report(session.remove_runoff_area(area))
 
 
+## The words for surface `value` (a save name), or empty for an unknown one.
+func surface_label(value: String) -> String:
+	for surface: Dictionary in _surfaces:
+		if surface["value"] == value:
+			return surface["label"]
+	return ""
+
+
 ## The list's text for one area view: its name and surface, marked when it does not build.
 func row_text(view: Dictionary) -> String:
-	var label := ""
-	for surface: Dictionary in _surfaces:
-		if surface["value"] == view["surface"]:
-			label = surface["label"]
+	var label := surface_label(view["surface"])
 	var mark := BROKEN_MARK if view["error"] != "" else ""
 	return "%s · %s%s" % [view["name"], label, mark]
 
@@ -280,9 +337,20 @@ func refresh() -> void:
 	band_menu.text = band_menu_text()
 	up_button.disabled = selected_area == ""
 	down_button.disabled = selected_area == ""
+	remove_button.disabled = selected_area == ""
+	surface_menu.disabled = selected_area == ""
+	surface_menu.text = _surface_menu_text(views)
 	point_button.disabled = not editing() or selected_area == ""
 	point_button.text = ADDING_POINT_TEXT if adding_kind == Adding.POINT else ADD_POINT_TEXT
 	hint.text = _hint_text(views.is_empty())
+
+
+## The surface menu's text: the selected area's surface, or a prompt with none selected.
+func _surface_menu_text(views: Array) -> String:
+	for view: Dictionary in views:
+		if view["id"] == selected_area:
+			return SURFACE_TEXT % surface_label(view["surface"])
+	return CHANGE_SURFACE_TEXT
 
 
 ## The hint under the card: how to place a band while placing one, otherwise how to start or edit.

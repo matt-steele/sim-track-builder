@@ -61,6 +61,10 @@ pub struct LayoutArgs {
     /// its ends are too far apart to close as they are (T-014).
     #[arg(long)]
     pub auto_close: bool,
+    /// Replace the layout's drivable areas with the defaults: a gravel trap with
+    /// asphalt run-off over it on the outside of every corner (T-133).
+    #[arg(long)]
+    pub default_areas: bool,
 }
 
 /// Which way the oval's turns go.
@@ -144,6 +148,9 @@ fn export_layout(args: &LayoutArgs, out: &mut impl Write) -> Result<(), Box<dyn 
     if args.auto_close {
         auto_close(&mut editor, out)?;
     }
+    if args.default_areas {
+        default_areas(&mut editor, out)?;
+    }
     let mut spec = ExportSpec::new(&args.id);
     if let Some(side) = args.texture_size {
         spec.texture_side = side;
@@ -163,6 +170,13 @@ fn auto_close(editor: &mut Editor, out: &mut impl Write) -> Result<(), Box<dyn E
     editor.auto_close(0)?;
     let added = editor.document().track().elements.len() - before;
     writeln!(out, "Auto-closed the layout with {added} new elements")?;
+    Ok(())
+}
+
+/// Replaces the editor's areas with the defaults at its corners, saying how many it made.
+fn default_areas(editor: &mut Editor, out: &mut impl Write) -> Result<(), Box<dyn Error>> {
+    let made = editor.place_default_areas(0)?;
+    writeln!(out, "Placed {made} default drivable areas")?;
     Ok(())
 }
 

@@ -482,7 +482,9 @@ func handle_input(event: InputEvent) -> bool:
 func _on_left(pressed: bool, pixel: Vector2) -> bool:
 	var origin := _ray_origin(pixel)
 	var direction := _ray_direction(pixel)
-	if _runoff_dragging or (runoff_editing and pressed and areas.knob_at(origin, direction) != ""):
+	# While areas are edited, every left press and release belongs to them: a knob drags,
+	# bare ground pans, and nothing drops the terrain handle (T-131).
+	if runoff_editing or _runoff_dragging:
 		return _on_left_runoff(pressed, pixel, origin, direction)
 	if elevation_editing:
 		return _on_left_elevation(pressed, pixel, origin, direction)
@@ -563,7 +565,8 @@ func _on_left_runoff(pressed: bool, pixel: Vector2, origin: Vector3, direction: 
 	if pressed:
 		var id: String = areas.knob_at(origin, direction)
 		_runoff_dragging = _session.grab_runoff(id, origin, direction) == ""
-		runoff_picked.emit(id)
+		if id != "":
+			runoff_picked.emit(id)
 		controls.left(not _runoff_dragging, pixel)
 		return true
 	controls.left(false, pixel)

@@ -371,6 +371,18 @@ func test_areas_are_drawn_and_their_knobs_show_while_editing() -> void:
 	check(view.areas._meshes.size() == 1, "ground hidden when not editing")
 
 
+func test_a_click_on_bare_ground_while_editing_areas_places_no_terrain_handle() -> void:
+	var view := _runoff_view()
+	var picked := [0]
+	view.runoff_picked.connect(func(_id: String) -> void: picked[0] += 1)
+	var had_handle: bool = view.preview.has_handle()
+	var pixel := Vector2(300, 380)
+	check(view.handle_input(_button(MOUSE_BUTTON_LEFT, true, pixel)), "press used")
+	check(view.handle_input(_button(MOUSE_BUTTON_LEFT, false, pixel)), "release used")
+	check(view.preview.has_handle() == had_handle, "a terrain handle was placed")
+	check(picked[0] == 0, "bare ground reported a pick")
+
+
 func test_dragging_an_area_knob_raises_its_point_live() -> void:
 	var view := _runoff_view()
 	var picked := [""]
