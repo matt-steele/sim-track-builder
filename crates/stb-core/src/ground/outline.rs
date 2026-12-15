@@ -88,18 +88,17 @@ impl Edge<'_> {
         offset_point(&sample.pose, self.sign * (sample.half_width + out_m))
     }
 
-    /// The edge's height at `s` and the road's rise per metre outward across it.
+    /// The edge's height at `s` (banking and profile included) and the road's rise
+    /// per metre outward across it at that edge.
     pub(super) fn height(&self, s: f64) -> (f64, f64) {
-        // Section heights are given per edge; the cross slope rises to the left.
+        // Lateral offsets are positive to the left; the slopes rise to the left.
         let s = self.lap(s);
         let half = self.layout.track_at(s).half_width;
-        let section = self.surface.section(s);
-        let edge = if self.sign > 0.0 {
-            section.left_m
-        } else {
-            section.right_m
-        };
-        (edge, self.sign * section.cross_slope(half, half))
+        let lateral = self.sign * half;
+        let edge = self.surface.height(s, lateral, half, half);
+        let slope = self.surface.section(s).cross_slope(half, half)
+            + self.surface.profile(s).slope_at(lateral, half, half);
+        (edge, self.sign * slope)
     }
 
     /// The edge point at `s` as an outline vertex.

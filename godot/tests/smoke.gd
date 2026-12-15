@@ -5,6 +5,8 @@ extends SceneTree
 
 const AppState := preload("res://ui/app_state.gd")
 
+## The centreline sample the profile slice goes on (on the first straight).
+const SLICE_SAMPLE := 20
 ## Files the export must produce, relative to the track folder.
 const EXPECTED := ["smoke_track.kn5", "models.ini", "map.png", "ai/fast_lane.ai", "ui/ui_track.json"]
 
@@ -32,6 +34,7 @@ func _run() -> void:
 	var main: Control = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	_build_stadium(main)
+	_profile(main)
 	_drivable_area(main)
 	_preview_3d(main)
 	_export(main, args[0])
@@ -58,6 +61,18 @@ func _build_stadium(main: Control) -> void:
 	main.layout_panel.toggle_loop()
 	_check(main.session.loop_state()["closed"], "loop not closed")
 	_check(main.element_list.list.item_count == 4, "list not refreshed")
+
+
+## Adds a crowned profile slice on the first straight through the Road profile card and inspector.
+func _profile(main: Control) -> void:
+	var panel: VBoxContainer = main.profile_panel
+	panel.set_editing(true)
+	panel.add_button.button_pressed = true
+	main.view.profile_tapped.emit(main.session.edge(TrackSession.EDGE_CENTRE)[SLICE_SAMPLE])
+	_check(panel.selected_slice != "", "profile slice not added: " + main.status.text)
+	_check(main.profile_inspector.set_preset("crowned"), "crowned preset refused")
+	_check(main.session.profile_slices()[0]["preset"] == "crowned", "slice not crowned")
+	panel.set_editing(false)
 
 
 ## Adds a gravel trap beside the first straight through the Drivable areas card and a

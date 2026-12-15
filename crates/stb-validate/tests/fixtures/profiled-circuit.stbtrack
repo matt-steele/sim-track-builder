@@ -1,0 +1,257 @@
+{
+  "format": "stb-track",
+  "version": 2,
+  "track": {
+    "closed": true,
+    "elements": [
+      {
+        "kind": "straight",
+        "widthM": 10,
+        "lengthM": 250
+      },
+      {
+        "kind": "corner",
+        "widthM": 10,
+        "direction": "right",
+        "tightness": 0.5,
+        "turnDeg": 90,
+        "radiusChange": 0,
+        "widthChange": 0,
+        "apexType": "single"
+      },
+      {
+        "kind": "straight",
+        "widthM": 10,
+        "lengthM": 250
+      },
+      {
+        "kind": "corner",
+        "widthM": 10,
+        "direction": "right",
+        "tightness": 0.5,
+        "turnDeg": 90,
+        "radiusChange": 0,
+        "widthChange": 0,
+        "apexType": "single"
+      },
+      {
+        "kind": "straight",
+        "widthM": 10,
+        "lengthM": 250
+      },
+      {
+        "kind": "corner",
+        "widthM": 10,
+        "direction": "right",
+        "tightness": 0.5,
+        "turnDeg": 90,
+        "radiusChange": 0,
+        "widthChange": 0,
+        "apexType": "single"
+      },
+      {
+        "kind": "straight",
+        "widthM": 10,
+        "lengthM": 250
+      },
+      {
+        "kind": "corner",
+        "widthM": 10,
+        "direction": "right",
+        "tightness": 0.5,
+        "turnDeg": 90,
+        "radiusChange": 0,
+        "widthChange": 0,
+        "apexType": "single"
+      }
+    ]
+  },
+  "elevationPoints": [
+    {
+      "id": "h1",
+      "element": "e1",
+      "fraction": 0.5,
+      "leftM": 0,
+      "rightM": 0,
+      "linked": true
+    },
+    {
+      "id": "h2",
+      "element": "e3",
+      "fraction": 0.5,
+      "leftM": 12.6,
+      "rightM": 11.4,
+      "linked": false
+    },
+    {
+      "id": "h3",
+      "element": "e4",
+      "fraction": 0.5,
+      "leftM": 14,
+      "rightM": 14,
+      "linked": true
+    },
+    {
+      "id": "h4",
+      "element": "e5",
+      "fraction": 0.5,
+      "leftM": 6,
+      "rightM": 6,
+      "linked": true
+    },
+    {
+      "id": "h5",
+      "element": "e7",
+      "fraction": 0.5,
+      "leftM": -3,
+      "rightM": -3,
+      "linked": true
+    }
+  ],
+  "profileSlices": [
+    {
+      "id": "v1",
+      "element": "e1",
+      "fraction": 0.5,
+      "points": [
+        {
+          "u": -1,
+          "h": -0.02
+        },
+        {
+          "u": 0,
+          "h": 0
+        },
+        {
+          "u": 1,
+          "h": -0.02
+        }
+      ],
+      "pivot": "centre"
+    },
+    {
+      "id": "v2",
+      "element": "e2",
+      "fraction": 0.5,
+      "points": [
+        {
+          "u": -1,
+          "h": 0.04
+        },
+        {
+          "u": 1,
+          "h": -0.04
+        }
+      ],
+      "pivot": "centre"
+    },
+    {
+      "id": "v3",
+      "element": "e3",
+      "fraction": 0.5,
+      "points": [
+        {
+          "u": -1,
+          "h": -0.02
+        },
+        {
+          "u": 0,
+          "h": 0
+        },
+        {
+          "u": 1,
+          "h": -0.02
+        }
+      ],
+      "pivot": "centre"
+    },
+    {
+      "id": "v4",
+      "element": "e4",
+      "fraction": 0.5,
+      "points": [
+        {
+          "u": -1,
+          "h": 0.04
+        },
+        {
+          "u": 1,
+          "h": -0.04
+        }
+      ],
+      "pivot": "centre"
+    },
+    {
+      "id": "v5",
+      "element": "e5",
+      "fraction": 0.5,
+      "points": [
+        {
+          "u": -1,
+          "h": -0.02
+        },
+        {
+          "u": 0,
+          "h": 0
+        },
+        {
+          "u": 1,
+          "h": -0.02
+        }
+      ],
+      "pivot": "centre"
+    },
+    {
+      "id": "v6",
+      "element": "e6",
+      "fraction": 0.5,
+      "points": [
+        {
+          "u": -1,
+          "h": 0.04
+        },
+        {
+          "u": 1,
+          "h": -0.04
+        }
+      ],
+      "pivot": "centre"
+    },
+    {
+      "id": "v7",
+      "element": "e7",
+      "fraction": 0.5,
+      "points": [
+        {
+          "u": -1,
+          "h": -0.02
+        },
+        {
+          "u": 0,
+          "h": 0
+        },
+        {
+          "u": 1,
+          "h": -0.02
+        }
+      ],
+      "pivot": "centre"
+    },
+    {
+      "id": "v8",
+      "element": "e8",
+      "fraction": 0.5,
+      "points": [
+        {
+          "u": -1,
+          "h": 0.04
+        },
+        {
+          "u": 1,
+          "h": -0.04
+        }
+      ],
+      "pivot": "centre"
+    }
+  ]
+}

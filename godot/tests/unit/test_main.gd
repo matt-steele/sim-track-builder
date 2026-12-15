@@ -12,7 +12,7 @@ func _main() -> Control:
 
 func test_ready_connects_panels_and_view() -> void:
 	var main := _main()
-	check(main.panels().size() == 11, "panels")
+	check(main.panels().size() == 13, "panels")
 	for panel in main.panels():
 		check(panel.session == main.session, "panel without the session")
 	check(main.view.session == main.session, "view without the session")
@@ -206,6 +206,26 @@ func test_elevation_card_drives_the_preview() -> void:
 	check(main.session.elevation_points().is_empty(), "point not removed")
 
 
+func test_road_profile_card_drives_the_map_and_inspector() -> void:
+	# Editing shows bars on the map; a bar pick selects in the card and shows the inspector; Delete removes it.
+	var main := _main()
+	var at: Vector2 = main.session.edge(TrackSession.EDGE_CENTRE)[20]
+	main.profile_panel.set_editing(true)
+	check(main.view.profile_editing, "view not editing")
+	main.view.profile_tapped.emit(at)
+	var id: String = main.profile_panel.selected_slice
+	check(id != "" and main.profile_card.visible, "slice not added or inspector hidden")
+	main.view.profile_slice_picked.emit(id)
+	check(main.view.profile_selected == id, "pick not passed on")
+	main.pick(0)
+	check(main.profile_panel.selected_slice == "", "element pick kept the slice")
+	main.profile_panel.select_slice(id)
+	var key := InputEventKey.new()
+	key.keycode = KEY_DELETE
+	check(main.handle_shortcut(key), "delete not handled")
+	check(main.session.profile_slices().is_empty(), "slice not removed")
+
+
 func test_drivable_areas_drive_the_view_and_delete() -> void:
 	var main := _main()
 	main.session = Helpers.stadium()
@@ -226,3 +246,23 @@ func test_drivable_areas_drive_the_view_and_delete() -> void:
 	check(main.session.runoff_views().is_empty(), "area not removed")
 	main.pick(0)
 	check(not main.runoff_panel.has_selection(), "element pick keeps the area selection")
+
+
+func test_slice_pit_and_area_picks_replace_each_other() -> void:
+	# Only one of a profile slice, a pit handle or a drivable area is selected at a time.
+	var main := _main()
+	main.session = Helpers.stadium()
+	for panel in main.panels():
+		panel.session = main.session
+	main.view.session = main.session
+	Helpers.add_area(main.session)
+	main.profile_panel.set_editing(true)
+	main.view.profile_tapped.emit(main.session.edge(TrackSession.EDGE_CENTRE)[20])
+	var slice: String = main.profile_panel.selected_slice
+	check(slice != "", "slice not added")
+	main.pick_runoff("a1/0", true)
+	check(main.profile_panel.selected_slice == "" and main.runoff_panel.selected_handle == "a1/0", "area pick kept the slice")
+	main.pick_profile_slice(slice)
+	check(main.profile_panel.selected_slice == slice and not main.runoff_panel.has_selection(), "slice pick kept the area")
+	main.pick_pit_handle("entry")
+	check(main.profile_panel.selected_slice == "", "pit pick kept the slice")
