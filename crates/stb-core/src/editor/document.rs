@@ -10,6 +10,7 @@ use serde_json::{Map, Value};
 use super::element::{DEFAULT_WIDTH_M, ElementKind, kind_of, new_element};
 use super::elevation::ElevationPoint;
 use super::line_edits::LineEdits;
+use super::photo::BackgroundPhoto;
 use super::profile::{ProfileShape, ProfileSlice};
 use crate::ground::{RunoffArea, TerrainPoint};
 use crate::layout::{
@@ -103,6 +104,8 @@ pub struct Document {
     pub(super) runoff: Vec<RunoffArea>,
     /// Land terrain points (ground model); see `editor::terrain`.
     pub(super) terrain: Vec<TerrainPoint>,
+    /// The background photo traced over (T-015); see `editor::photo`.
+    pub(super) photo: Option<BackgroundPhoto>,
 }
 
 impl Default for Document {
@@ -161,6 +164,7 @@ impl Document {
             default_profile: ProfileShape::default(),
             runoff: Vec::new(),
             terrain: Vec::new(),
+            photo: None,
         }
     }
 
