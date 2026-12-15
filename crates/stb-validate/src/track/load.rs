@@ -6,7 +6,7 @@ use std::path::Path;
 
 use serde_json::Value;
 use stb_core::acdata::{AiPoint, read_fast_lane};
-use stb_core::kn5::read_kn5;
+use stb_core::kn5::{Kn5Error, read_kn5};
 
 use super::{KN5_EXTENSION, MODEL_FILE_KEY, MODELS_INI, ModelKn5, Models, TrackFolder};
 use crate::ini::{Ini, parse_ini};
@@ -25,6 +25,8 @@ pub enum LoadError {
     Io(String),
     /// The file was read but is malformed; holds the parser's message.
     Parse(String),
+    /// A `.kn5` was read but does not parse; kept whole so checks can tell the causes apart.
+    Kn5(Kn5Error),
 }
 
 impl fmt::Display for LoadError {
@@ -38,6 +40,7 @@ impl fmt::Display for LoadError {
             }
             Self::Io(e) => write!(f, "cannot read: {e}"),
             Self::Parse(e) => write!(f, "{e}"),
+            Self::Kn5(e) => write!(f, "{e}"),
         }
     }
 }
@@ -119,7 +122,7 @@ pub(super) fn kn5s(track: &TrackFolder) -> Vec<ModelKn5> {
                 .to_owned();
             let kn5 = track
                 .read(&file)
-                .and_then(|bytes| read_kn5(&bytes).map_err(|e| LoadError::Parse(e.to_string())));
+                .and_then(|bytes| read_kn5(&bytes).map_err(LoadError::Kn5));
             ModelKn5 { file, kn5 }
         })
         .collect()

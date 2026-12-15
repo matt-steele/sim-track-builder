@@ -7,7 +7,7 @@ use crate::check::{Check, Finding};
 use crate::track::{INI_EXTENSION, MAP_INI, TrackFolder, UI_JSON};
 
 /// The `map.ini` section AC reads.
-const MAP_SECTION: &str = "PARAMETERS";
+pub const MAP_SECTION: &str = "PARAMETERS";
 /// `map.ini` values that must be positive numbers.
 const MAP_POSITIVE: [&str; 3] = ["WIDTH", "HEIGHT", "SCALE_FACTOR"];
 /// `map.ini` values that must be numbers.

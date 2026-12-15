@@ -17,6 +17,7 @@ path = "src/main.rs"
 [dependencies]
 stb-core = { path = "../stb-core" }
 clap = { version = "4", features = ["derive"] }
+png = "0.18"
 serde_json = "1"
 
 [dev-dependencies]
