@@ -133,6 +133,11 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **The map shows the start/finish even with no straight chosen**: the checkered line and grid boxes sit where export will put them, on the straightest stretch of a closed circuit. It's drawn the same way, but can't be dragged until a straight is chosen.
 - **Grid count UI: option C (on the map)**, Matt's pick from the mockups. Grid slots are drawn as on a real grid (a white front bar with legs running back, plus a yellow position line), with a small badge for the count.
 
+## 2026-12-15: preferences log fix and flaky heading test
+
+- **`Preferences.get_value` checks `has_section_key` first.** `ConfigFile.get_value` logs an error for a missing key when the default is null (seen on a Mac first launch).
+- **The "no heading jumps" property test now allows 1.25x `maxCurvature * step` instead of 1.01x.** Why: curvature is sampled only at points, so it can peak between two samples. A shrunk fast-check counterexample (seed 1035041649) showed the old bound failing by a hair, and 600 random tracks reach about 1.10. A real jump is many times larger. Reverse: tighten `HEADING_STEP_TOLERANCE` if the sampler gains a curvature bound.
+
 ## 2026-12-15: pit lane authoring (T-039, concept A, PRs "Pit lane 1/5" onward)
 
 - **Matt picked concept A (the pit lane as its own element chain) plus extras.** Pitch: project file `mockups/pit-lane/index.html`. Extras: merges on either side of the track, merges draggable along the track, blend control points like the racing line, a body that can be any shape and size.
