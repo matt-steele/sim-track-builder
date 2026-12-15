@@ -1,6 +1,6 @@
 # Project context (read this first)
 
-_Last updated: 2026-12-15 (after the road profile slice, PRs #63 to #67). Update the Status and Changelog sections whenever things change._
+_Last updated: 2026-12-15 (auto-close slice, T-014). Update the Status and Changelog sections whenever things change._
 
 ## Goal
 
@@ -66,11 +66,12 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - **Off-track ground model design approved** (2026-12-15): drivable off-track areas (boundary curves from track to track, default heights from the elevation baseline) and land terrain points (summed bumps), computed after the road. Build order: Drivable areas, then Land terrain. See [`designs/ground-model.md`](designs/ground-model.md).
 - **Pit lane authoring (T-039, concept A, PRs #50, #52, #55, #57)**: a pit lane is its own element chain (`stb-core::pit`) beside the track, with entry and exit merges you drag along either side, a merge width of their own, blend control points you add and remove like the racing line, and a body of any elements, length and width. The editor's "Pit lane" card and inspector (`godot/ui/pit_*.gd`) edit it; it saves in `.stbtrack`. Export writes it as a `PIT` road (`IS_PITLANE=1`) on the road's heights, puts the `AC_PIT` boxes on the lane, and writes `ai/pit_lane.ai`; `stb-validate` passes. Still to do: a supervised AC check that cars use the pits, crossing over or under the track (needs the 3D work), and reversing a track with a pit lane. Choices in [`DECISIONS.md`](DECISIONS.md).
 - **Drivable off-track areas, core and export (Ground G 1/5 to 3/5)**: `stb-core::ground` models areas (asphalt runoff, gravel, grass, sand) anchored to the track by stations, with a Catmull-Rom boundary, default heights carried out from the elevation baseline, one constrained Delaunay triangulation of every area (`spade`; overlaps are layers, top wins) and a membrane solve for the inside. Saved as `runoffAreas`; exported as `RUNOFF`, `GRAVEL`, `SAND` and `GRASS` meshes with their own `surfaces.ini` entries, and the grass bands give way to them. Map editing and the 3D preview (G 4/5, 5/5): a Drivable areas card (layers, add with a surface then click the map, Up/Down, Edit on map, Add point), the map fills areas by surface and drags anchors and points, the area inspector shows a point's place, default height, out-from-edge and height offset; the 3D preview draws the areas' ground and has knobs to raise or lower points. Choices in [`decisions/ground-model.md`](decisions/ground-model.md). Still to do: a supervised AC drive of the area surfaces.
+- **Auto-close (T-014, Auto-close 1/3 to 3/3)**: any open layout closes into a circuit: `layout::closing_elements` appends a corner, a straight and a corner (or fewer) solved against the real corner elements, led by a straight when the track has no room for the start grid; `Editor::auto_close` does it as one undo step. The Track card has an "Auto-close" button, and `stb-export layout --auto-close` does the same; CI exports and validates all 7 presets auto-closed. Choices in [`decisions/auto-close.md`](decisions/auto-close.md).
 - **Open follow-ups**:
   - **Time Attack crashes** in `evaluateTimeFromTrackSpline`. Suspects: a missing `ai/pit_lane.ai` (now written when the track has a pit lane; recheck in AC), or a missing `data/ideal_line.ai` (a different, version 3 format).
   - **`data/ideal_line.ai`** is not written yet. `ai/pit_lane.ai` is written only for tracks with a pit lane.
   - Racing line points past a closed circuit's start line are hidden and fixed (as in the web app); wrapping them onto the lap is a generator change.
-  - None of the 7 presets can export as is: they are open sections. Exporting them needs a closed loop (or a future auto-close).
+  - The presets are still open sections; they export with auto-close (CI uses `--auto-close`). Auto-close does not check whether the closing path crosses the track.
   - `godot --headless --import` aborts on exit with the extension loaded (CI works around it; see `crates/README.md`).
 ## Open questions
 
@@ -99,3 +100,4 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - 2026-12-15: Drivable off-track areas, core and export (Ground G 1/5 to 3/5).
 - 2026-12-15: Road profile slice merged (#63, #64, #65, #67): status, decisions in `decisions/road-profile.md`.
 - 2026-12-15: Drivable areas map editing and 3D preview (Ground G 4/5 and 5/5).
+- 2026-12-15: Auto-close slice (T-014): status, follow-ups, decisions in `decisions/auto-close.md`.
