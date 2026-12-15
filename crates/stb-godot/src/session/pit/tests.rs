@@ -78,7 +78,10 @@ fn picking_finds_the_nearest_handle_in_reach() {
     );
     assert_eq!(s.pit_handle_at([body[0] + 50.0, body[1] + 50.0], 3.0), None);
     // With every handle in reach, the nearest still wins.
-    assert_eq!(s.pit_handle_at(body, 10_000.0).as_deref(), Some(BODY_HANDLE));
+    assert_eq!(
+        s.pit_handle_at(body, 10_000.0).as_deref(),
+        Some(BODY_HANDLE)
+    );
 }
 
 #[test]
