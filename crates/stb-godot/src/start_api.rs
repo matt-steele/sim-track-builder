@@ -1,6 +1,6 @@
 //! The start/finish and the driving direction as seen from `GDScript` (T-073): choosing
 //! the start straight, dragging its start line, the line and grid slots to draw, and
-//! reversing the direction. Like `lib.rs` this only
+//! reversing the direction, and auto-closing an open layout (T-014). Like `lib.rs` this only
 //! converts types and runs inside Godot, so the `GDScript` unit tests in `godot/tests/`
 //! cover it.
 
@@ -81,5 +81,18 @@ impl TrackSession {
     #[func]
     fn reverse_direction(&mut self) -> GString {
         outcome(self.session.reverse_direction())
+    }
+
+    /// True when the layout is open, so auto-close has something to do.
+    #[func]
+    fn can_auto_close(&self) -> bool {
+        self.session.can_auto_close()
+    }
+
+    /// Closes an open layout, adding a corner, a straight and a corner to join its ends
+    /// when needed. Returns an empty string, or the reason it was refused.
+    #[func]
+    fn auto_close(&mut self) -> GString {
+        outcome(self.session.auto_close())
     }
 }

@@ -205,7 +205,7 @@ impl Document {
     }
 
     /// Places `element` at `index` with a fresh id; returns that index.
-    fn put(&mut self, index: usize, element: ElementSpec) -> Result<usize, EditError> {
+    pub(super) fn put(&mut self, index: usize, element: ElementSpec) -> Result<usize, EditError> {
         if self.track.elements.len() >= MAX_ELEMENTS {
             return Err(EditError::TooManyElements);
         }
