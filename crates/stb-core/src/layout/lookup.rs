@@ -65,7 +65,35 @@ impl Layout {
     /// stretch, so a drag stays on its own leg of a hairpin. A port of the web app's `trackPositionOf`.
     #[must_use]
     pub fn position_of(&self, x: f64, y: f64, range: Option<(f64, f64)>) -> (f64, f64) {
-        // Step 1: the nearest sample in the range (a straight scan: a few thousand samples, once per pointer move).
+        // Step 1: the nearest sample in the range; the whole lap goes through the grid.
+        let step = self.sample_step_m();
+        let near = &self.samples[self.nearest_sample(x, y, range)];
+        // Step 2: slide along the tangent by the point's forward distance, at most one sample step either way.
+        let (sin, cos) = near.pose.heading.sin_cos();
+        let along = (x - near.pose.x) * cos + (y - near.pose.y) * sin;
+        let s = (near.s + along.clamp(-step, step)).clamp(0.0, self.length_m);
+        // Step 3: the sideways offset from the refined centreline point along its left normal.
+        let pose = self.track_at(s).pose;
+        let (sin, cos) = pose.heading.sin_cos();
+        (s, -(x - pose.x) * sin + (y - pose.y) * cos)
+    }
+}
+
+impl Layout {
+    /// The index of the sample nearest plan point `(x, y)`, the lowest of equally
+    /// near ones, searched within `range` (metres) when given. A whole-lap search
+    /// uses the layout's [`SampleGrid`](super::nearest::SampleGrid) (T-029); a range,
+    /// a drag's short window, is scanned.
+    fn nearest_sample(&self, x: f64, y: f64, range: Option<(f64, f64)>) -> usize {
+        if range.is_none()
+            && let Some(index) = self
+                .nearest
+                .grid(&self.samples)
+                .and_then(|grid| grid.nearest(&self.samples, x, y))
+        {
+            return index;
+        }
+        // A straight scan of the range: the first sample at the smallest distance.
         let (step, last) = (self.sample_step_m(), self.samples.len() - 1);
         let (from, to) = range.map_or((0, last), |(a, b)| {
             (
@@ -77,17 +105,9 @@ impl Layout {
             let p = self.samples[*i].pose;
             (x - p.x).powi(2) + (y - p.y).powi(2)
         };
-        let near = (from.min(last)..=to.max(from.min(last)))
+        (from.min(last)..=to.max(from.min(last)))
             .min_by(|a, b| distance(a).total_cmp(&distance(b)))
-            .map_or(&self.samples[0], |i| &self.samples[i]);
-        // Step 2: slide along the tangent by the point's forward distance, at most one sample step either way.
-        let (sin, cos) = near.pose.heading.sin_cos();
-        let along = (x - near.pose.x) * cos + (y - near.pose.y) * sin;
-        let s = (near.s + along.clamp(-step, step)).clamp(0.0, self.length_m);
-        // Step 3: the sideways offset from the refined centreline point along its left normal.
-        let pose = self.track_at(s).pose;
-        let (sin, cos) = pose.heading.sin_cos();
-        (s, -(x - pose.x) * sin + (y - pose.y) * cos)
+            .unwrap_or(0)
     }
 }
 

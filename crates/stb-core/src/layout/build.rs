@@ -6,6 +6,7 @@ use std::fmt;
 use super::blend::{Placed, blend_width_joins};
 use super::check::{MAX_LAYOUT_LENGTH_M, fade_seam, validate};
 use super::features::{CornerFeature, element_corners};
+use super::nearest::NearestCache;
 use super::place::rotate_pose;
 use super::spec::{Pose, TrackSpec};
 use super::table::{Table, build_table};
@@ -44,6 +45,7 @@ pub struct LayoutSample {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Layout {
     /// Samples from start to end, both included. When closed the last equals the first.
+    /// Fixed once built: position lookups keep a grid of them (see `nearest`).
     pub samples: Vec<LayoutSample>,
     /// Distance where each element starts, metres.
     pub element_starts: Vec<f64>,
@@ -53,6 +55,8 @@ pub struct Layout {
     pub closed: bool,
     /// The corners in driving order, for the racing line (LINE-1).
     pub corners: Vec<CornerFeature>,
+    /// The samples' grid for [`Layout::position_of`], built on first use (T-029).
+    pub(crate) nearest: NearestCache,
 }
 
 /// Why a layout could not be built or exported.
@@ -207,6 +211,7 @@ pub fn build_layout(spec: &TrackSpec) -> Result<Layout, LayoutError> {
         length_m: start_s,
         closed,
         corners,
+        nearest: NearestCache::default(),
     })
 }
 
