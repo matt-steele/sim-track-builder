@@ -107,8 +107,9 @@ static func wall_colour(kind: String) -> Color:
 
 func _draw_overlays() -> void:
 	super._draw_overlays()
-	for wall: Dictionary in _walls:
-		_draw_wall(wall)
+	if layer_drawn(MapLayers.WALLS, wall_editing):
+		for wall: Dictionary in _walls:
+			_draw_wall(wall)
 	if wall_adding and wall_has_first:
 		draw_arc(camera.to_view(wall_first), WALL_FIRST_RING_PX, 0.0, TAU, 24, WALL_SELECTED, RING_SELECTED_PX, ANTIALIAS)
 

@@ -153,6 +153,7 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - 2026-12-15: Pit boxes beside the grid (T-074): status, `beside-grid-circuit` fixture, decisions in `decisions/grid.md`.
 - 2026-12-15: Replay cameras (T-040) dropped: Matt will handle them in the sim itself. #131/#132 reverted, #133 closed; see `DECISIONS.md`.
 - 2026-12-15: Walls in the 3D preview (T-022 follow-up): status and decisions in `decisions/walls.md`.
+- 2026-12-15: Usability slice E (U-14, U-15): map layers popover and View > Layers (kerbs, walls, terrain, areas, racing line, pit lane, sector lines); area handles for the selected area only (see DECISIONS.md).
 - 2026-12-15: Usability slice B (B-04, B-07, U-36): map clicks never switch tool; changing tool clears the selection; see `DECISIONS.md`.
 - 2026-12-15: Slice A (usability): inspector and tool card anchored to the screen, draggable with remembered places; see DECISIONS.md.
 - 2026-12-15: Usability review and approved slices A to O, test harness findings (B-10), macOS menu branding (#143), tracker id-reuse rule.

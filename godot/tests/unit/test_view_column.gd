@@ -29,3 +29,12 @@ func test_buttons_are_enlarged() -> void:
 	for button in column.buttons:
 		check(button.icon.get_width() == ViewColumn.ICON_SIZE, "icon size")
 		check(button.custom_minimum_size == Vector2(ViewColumn.BUTTON_SIZE, ViewColumn.BUTTON_SIZE), "button size")
+
+
+func test_layers_button_reports_itself() -> void:
+	var column: PanelContainer = add(ViewColumn.new())
+	var seen := []
+	column.layers_pressed.connect(func(button: Button) -> void: seen.append(button))
+	check(column.layers_button.icon != null and column.layers_button.tooltip_text == ViewColumn.LAYERS_TIP, "button set up")
+	column.layers_button.pressed.emit()
+	check(seen == [column.layers_button], "not reported")

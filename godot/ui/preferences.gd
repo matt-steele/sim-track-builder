@@ -25,6 +25,8 @@ const KEY_DIALOG_POSITIONS := "dialog_positions"
 const KEY_UNITS := "units"
 ## The view each tool takes when the one showing does not suit it: tool id to MapArea.View.
 const KEY_TOOL_VIEWS := "tool_views"
+## Which map layers are drawn (ui/map_layers.gd): layer id to a bool.
+const KEY_MAP_LAYERS := "map_layers"
 ## The most recently opened or saved track files, newest first (File > Open recent).
 const KEY_RECENT_FILES := "recent_files"
 ## The export target picked under File > Export to (ui/shell/export_targets.gd).
