@@ -17,11 +17,61 @@ fn wrap_angle_folds_into_a_half_turn() {
 }
 
 #[test]
-fn tapers_follow_the_track_edge() {
-    let points = taper(&stadium(), 10.0, 20.0, Side::Left, 0.0);
-    assert_eq!(points.len(), 11);
-    assert!(points.iter().all(|p| (p.1 - 6.0).abs() < 1e-6));
-    assert_eq!(taper(&stadium(), 5.0, 5.0, Side::Left, 0.0).len(), 2);
+fn flared_half_opens_from_the_tip_to_full_width() {
+    let tip = MOUTH_TIP_HALF_M;
+    assert!((flared_half(0.0, 10.0, 5.0) - tip).abs() < 1e-12);
+    assert!((flared_half(10.0, 10.0, 5.0) - 5.0).abs() < 1e-12);
+    assert!((flared_half(99.0, 10.0, 5.0) - 5.0).abs() < 1e-12);
+    // Halfway along, the smooth ease is exactly halfway between.
+    assert!((flared_half(5.0, 10.0, 5.0) - f64::midpoint(tip, 5.0)).abs() < 1e-12);
+    // No flare means full width at once; a lane narrower than the tip keeps its width.
+    assert_eq!(flared_half(0.0, 0.0, 5.0), 5.0);
+    assert_eq!(flared_half(0.0, 10.0, 0.05), 0.05);
+}
+
+#[test]
+fn flared_tapers_keep_the_near_edge_on_the_track_edge() {
+    // The stadium's road is 12 m wide, so its left edge is at y = 6.
+    let points = flared_taper(&stadium(), (10.0, 30.0), Side::Left, 5.0, 10.0);
+    assert_eq!(points.len(), 21);
+    for ((_, y), half) in points.iter().map(|(p, h)| (*p, *h)) {
+        assert!((y - half - 6.0).abs() < 1e-6, "near edge at {}", y - half);
+    }
+    // Pointed at the merge, full width from the end of the flare on.
+    assert!((points[0].1 - MOUTH_TIP_HALF_M).abs() < 1e-9);
+    assert!((points[10].1 - 5.0).abs() < 1e-9);
+    assert!((points[20].1 - 5.0).abs() < 1e-9);
+}
+
+#[test]
+fn a_flare_is_clamped_to_its_taper() {
+    // A 50 m flare on a 4 m taper still ends at full width.
+    let points = flared_taper(&stadium(), (10.0, 14.0), Side::Left, 5.0, 50.0);
+    assert!((points[points.len() - 1].1 - 5.0).abs() < 1e-9);
+    // A zero-length taper is one step with both ends at the merge.
+    assert_eq!(
+        flared_taper(&stadium(), (5.0, 5.0), Side::Left, 5.0, 10.0).len(),
+        2
+    );
+}
+
+#[test]
+fn flared_tapers_run_backwards_for_an_exit() {
+    let points = flared_taper(&stadium(), (30.0, 10.0), Side::Left, 5.0, 10.0);
+    assert!(points[0].0.0 > points[20].0.0);
+    assert!((points[0].1 - MOUTH_TIP_HALF_M).abs() < 1e-9);
+}
+
+#[test]
+fn push_flared_gives_each_point_its_own_width() {
+    let mut out = Vec::new();
+    push_flared(
+        &mut out,
+        &[((0.0, 0.0), 1.0), ((1.0, 0.0), 2.0)],
+        PitPart::Entry,
+    );
+    let halves: Vec<f64> = out.iter().map(|r| r.half_width).collect();
+    assert_eq!(halves, [1.0, 2.0]);
 }
 
 #[test]

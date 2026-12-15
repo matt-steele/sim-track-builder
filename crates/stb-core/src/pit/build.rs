@@ -17,6 +17,9 @@ pub const MIN_BLEND_RADIUS_M: f64 = 12.0;
 const BOX_OFFSET_SHARE: f64 = 0.5;
 /// Slack when fitting boxes, metres: the sampled body can read a hair shorter than its elements.
 const FIT_TOLERANCE_M: f64 = 0.05;
+/// Half the width of a flared merge's tip, metres: the lane never closes to a
+/// zero-width point, which would leave degenerate triangles in the road mesh.
+pub const MOUTH_TIP_HALF_M: f64 = 0.1;
 /// Points closer than this are merged when joining the parts, metres.
 const JOIN_TOLERANCE_M: f64 = 1e-6;
 
@@ -37,20 +40,36 @@ pub(super) struct Raw {
     pub part: PitPart,
 }
 
-/// Points along the track edge from `from_s` to `to_s`, `beyond_m` outside the edge on `side`.
-pub(super) fn taper(
+/// The half width of a flared lane `from_merge_m` along from its merge: the tip's
+/// half width at the merge, easing smoothly to `half_m` once `flare_m` has gone.
+/// Without a flare the lane is at full width at once.
+pub(super) fn flared_half(from_merge_m: f64, flare_m: f64, half_m: f64) -> f64 {
+    let tip = MOUTH_TIP_HALF_M.min(half_m);
+    if flare_m <= 0.0 {
+        return half_m;
+    }
+    tip + (half_m - tip) * smootherstep((from_merge_m / flare_m).clamp(0.0, 1.0))
+}
+
+/// A merge's taper along the track edge, from the merge at `merge_s` out to `far_s`,
+/// each point with its half width: the lane opens over `flare_m` (at most the taper's
+/// length) from a point at the merge, with its near edge always on the track edge.
+pub(super) fn flared_taper(
     track: &Layout,
-    from_s: f64,
-    to_s: f64,
+    (merge_s, far_s): (f64, f64),
     side: Side,
-    beyond_m: f64,
-) -> Vec<PlanPoint> {
-    let steps = ((to_s - from_s).abs() / PIT_STEP_M).ceil().max(1.0) as usize;
+    half_m: f64,
+    flare_m: f64,
+) -> Vec<(PlanPoint, f64)> {
+    let flare_m = flare_m.min((far_s - merge_s).abs());
+    let steps = ((far_s - merge_s).abs() / PIT_STEP_M).ceil().max(1.0) as usize;
     (0..=steps)
         .map(|k| {
-            let s = from_s + (to_s - from_s) * k as f64 / steps as f64;
-            let pose = beside_track(track, s, side, beyond_m);
-            (pose.x, pose.y)
+            let s = merge_s + (far_s - merge_s) * k as f64 / steps as f64;
+            let half = flared_half((s - merge_s).abs(), flare_m, half_m);
+            // The centre sits one half width out, so the near edge stays on the track edge.
+            let pose = beside_track(track, s, side, half);
+            ((pose.x, pose.y), half)
         })
         .collect()
 }
@@ -72,6 +91,13 @@ pub(super) fn push(raw: &mut Vec<Raw>, points: &[PlanPoint], half_width: f64, pa
                 part,
             }),
         }
+    }
+}
+
+/// Appends `points` (each with its own half width) to `raw` as `part`, as [`push`] does.
+pub(super) fn push_flared(raw: &mut Vec<Raw>, points: &[(PlanPoint, f64)], part: PitPart) {
+    for &(at, half) in points {
+        push(raw, &[at], half, part);
     }
 }
 

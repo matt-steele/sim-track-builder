@@ -12,6 +12,8 @@ pub const DEFAULT_PIT_WIDTH_M: f64 = 10.0;
 pub const DEFAULT_GAP_M: f64 = 12.0;
 /// Taper length of a new merge, metres.
 pub const DEFAULT_TAPER_M: f64 = 20.0;
+/// Flare length of a new merge, metres: the lane opens from a point on the track edge.
+pub const DEFAULT_FLARE_M: f64 = 15.0;
 /// A new pit speed limit, km/h.
 pub const DEFAULT_SPEED_KMH: f64 = 60.0;
 /// A new limiter starts this far before the body (negative: in the entry blend), metres.
@@ -72,6 +74,7 @@ impl PitLaneSpec {
         let merge = |fraction| Merge {
             at: point(fraction),
             taper_m: DEFAULT_TAPER_M,
+            flare_m: DEFAULT_FLARE_M,
             width_m: DEFAULT_PIT_WIDTH_M,
             points: Vec::new(),
         };

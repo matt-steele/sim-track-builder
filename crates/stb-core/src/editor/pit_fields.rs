@@ -113,9 +113,19 @@ fn lane_table() -> Vec<Row> {
 
 /// One merge's attributes: `(path, label, control)`.
 fn merge_table(end: PitEnd) -> Vec<Row> {
-    let (side, taper, width) = match end {
-        PitEnd::Entry => ("/entry/at/side", "/entry/taperM", "/entry/widthM"),
-        PitEnd::Exit => ("/exit/at/side", "/exit/taperM", "/exit/widthM"),
+    let (side, taper, flare, width) = match end {
+        PitEnd::Entry => (
+            "/entry/at/side",
+            "/entry/taperM",
+            "/entry/flareM",
+            "/entry/widthM",
+        ),
+        PitEnd::Exit => (
+            "/exit/at/side",
+            "/exit/taperM",
+            "/exit/flareM",
+            "/exit/widthM",
+        ),
     };
     vec![
         (side, "Joins the track on", Control::Choice(SIDES)),
@@ -127,6 +137,11 @@ fn merge_table(end: PitEnd) -> Vec<Row> {
         (
             taper,
             "Taper along the edge",
+            slider(0.0, DISTANCE_SLIDER_MAX_M, WHOLE, METRES),
+        ),
+        (
+            flare,
+            "Opens out over (flare)",
             slider(0.0, DISTANCE_SLIDER_MAX_M, WHOLE, METRES),
         ),
     ]
