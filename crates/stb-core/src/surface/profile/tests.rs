@@ -57,6 +57,8 @@ fn the_pivot_sits_on_the_baseline() {
     let right = ProfileCurve::new(&camber, Pivot::RightEdge).unwrap();
     assert!(right.height(1.0).abs() < EPS);
     assert!((right.height(-1.0) - 0.08).abs() < EPS);
+    // Unpinned heights are the points' own.
+    assert!((right.unpinned(-1.0) - 0.04).abs() < EPS);
 }
 
 #[test]

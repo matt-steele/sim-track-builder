@@ -1,6 +1,7 @@
 //! The top-down layout editor's model (VIZ-12): the element list with stable ids,
 //! every edit the editor offers (add, insert, remove, change type, set a field,
-//! widths, close the loop, rotate, racing line points), undo and redo, `.stbtrack` files and the
+//! widths, close the loop, rotate, racing line points, elevation points, profile
+//! slices), undo and redo, `.stbtrack` files and the
 //! built-in presets. Engine-free, so the Godot app is a thin view over it.
 //!
 //! Every successful edit rebuilds the layout at once, so the preview and the
@@ -24,6 +25,9 @@ mod pit_lane;
 mod pit_points;
 mod pit_state;
 mod presets;
+mod profile;
+mod profile_edit;
+mod profile_state;
 mod reverse;
 mod reverse_line;
 mod road3d;
@@ -49,6 +53,10 @@ pub use pit_fields::{PitFieldGroup, pit_fields};
 pub use pit_lane::PIT_LANE_FIELD;
 pub use pit_points::{PIT_SETTINGS, PitPlace};
 pub use presets::{PRESET_COUNT, open_preset};
+pub use profile::{
+    DEFAULT_PROFILE_FIELD, PROFILE_FIELD, ProfileShape, ProfileSlice, resolve_slices,
+};
+pub use profile_edit::MIN_SLICE_GAP_M;
 pub use reverse::{PIT_LANE_REFUSAL, reversed_element};
 pub use reverse_line::{HANDLE_MATCH_M, mirrored_kind};
 pub use road3d::PREVIEW_STEP_M;
