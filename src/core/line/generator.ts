@@ -16,7 +16,7 @@ import { usableEnvelope } from './usable-envelope'
 import { solvePath } from './path-solver'
 
 /** Spacing of the B-spline control points along the centreline, in metres. */
-const CONTROL_STEP_M = 1
+export const CONTROL_STEP_M = 1
 
 /** Spacing of the output line points, in metres. */
 const OUTPUT_STEP_M = 0.25
