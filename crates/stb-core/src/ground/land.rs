@@ -13,8 +13,10 @@
 //!   staggered grid), so no four points lie on one circle: a square grid's cells
 //!   are all such ties, which sent each of the triangulation's in-circle tests down
 //!   its slow exact path and made the land a third of a large export (T-029).
-//! - A grid point's height is the natural ground, held at the nearest seam's height
-//!   out to a shoulder and blended back over [`LAND_BLEND_M`] (see [`seams::conform`]).
+//! - A grid point's height is the natural ground blended into every seam near it:
+//!   held at a seam's height out to a shoulder, then eased back over a width that grows
+//!   with the seam's height above or below the ground, so a high road gets a gentle
+//!   embankment (see [`seams::conform`] and [`crate::terrain::BlendSpec`]).
 //! - Triangles inside a hole (road, pit lane, area) are left out.
 
 mod holes;
@@ -30,6 +32,7 @@ use spade::{ConstrainedDelaunayTriangulation, HasPosition, InsertionError, Point
 use super::fill::Buckets;
 use super::{GroundMesh, GroundVertex, Landform, SurfaceKind};
 use crate::layout::PlanPoint;
+use crate::terrain::{BlendSpec, DEFAULT_MAX_BLEND_M, DEFAULT_MAX_SLOPE};
 
 pub use holes::HoleIndex;
 pub use seams::{NearestSeam, SeamIndex, conform};
@@ -41,9 +44,13 @@ pub const LAND_MARGIN_M: f64 = 100.0;
 pub const LAND_SPACING_M: f64 = 4.0;
 /// Land beyond a seam kept at the seam's height, metres (as the terrain conform step).
 pub const LAND_SHOULDER_M: f64 = 2.0;
-/// Distance past the shoulder over which the land blends to its natural height, metres
-/// (the design's `blendM`).
+/// Narrowest distance past the shoulder over which the land blends to its natural
+/// height, metres (the design's `blendM`).
 pub const LAND_BLEND_M: f64 = 20.0;
+/// Widest the blend may grow beside a road far above or below the natural ground, metres.
+pub const LAND_MAX_BLEND_M: f64 = DEFAULT_MAX_BLEND_M;
+/// Steepest embankment the land aims for (rise over run).
+pub const LAND_MAX_SLOPE: f64 = DEFAULT_MAX_SLOPE;
 /// Share of a spacing that odd grid rows are shifted east.
 pub const ROW_SHIFT: f64 = 0.5;
 /// Most grid nodes the land may have, which bounds memory and export time (a 8 km
@@ -59,8 +66,12 @@ pub struct LandSpec {
     pub spacing_m: f64,
     /// Width held at a seam's height, metres.
     pub shoulder_m: f64,
-    /// Width of the blend back to the natural height, metres.
+    /// Narrowest width of the blend back to the natural height, metres.
     pub blend_m: f64,
+    /// Widest the blend may grow to keep the embankment gentle, metres.
+    pub max_blend_m: f64,
+    /// Steepest embankment grade (rise over run); zero or less keeps the blend at `blend_m`.
+    pub max_slope: f64,
 }
 
 impl Default for LandSpec {
@@ -71,6 +82,8 @@ impl Default for LandSpec {
             spacing_m: LAND_SPACING_M,
             shoulder_m: LAND_SHOULDER_M,
             blend_m: LAND_BLEND_M,
+            max_blend_m: LAND_MAX_BLEND_M,
+            max_slope: LAND_MAX_SLOPE,
         }
     }
 }
@@ -137,6 +150,17 @@ impl HasPosition for Node {
 type Cdt = ConstrainedDelaunayTriangulation<Node>;
 
 impl LandSpec {
+    /// The blend's settings for the seams.
+    #[must_use]
+    pub fn blend(&self) -> BlendSpec {
+        BlendSpec {
+            shoulder_m: self.shoulder_m,
+            blend_m: self.blend_m,
+            max_blend_m: self.max_blend_m,
+            max_slope: self.max_slope,
+        }
+    }
+
     /// Checks every size is a positive finite number (the shoulder may be zero).
     ///
     /// # Errors
@@ -147,7 +171,9 @@ impl LandSpec {
             && positive(self.spacing_m)
             && positive(self.blend_m)
             && self.shoulder_m.is_finite()
-            && self.shoulder_m >= 0.0;
+            && self.shoulder_m >= 0.0
+            && self.max_blend_m.is_finite()
+            && self.max_slope.is_finite();
         if ok { Ok(()) } else { Err(LandError::BadSpec) }
     }
 }
@@ -225,7 +251,8 @@ fn grid_nodes(
     }
     let holes = HoleIndex::new(&sources.holes, spec.spacing_m);
     let near = Buckets::new(&plans, spec.spacing_m);
-    let index = SeamIndex::new(segments_of(sources), spec.shoulder_m + spec.blend_m);
+    let blend = spec.blend();
+    let index = SeamIndex::new(segments_of(sources), blend.reach_m());
     let mut nodes = Vec::new();
     for j in j0..=j1 {
         for i in i0..=i1 {
@@ -233,12 +260,7 @@ fn grid_nodes(
             if holes.contains(p) || near.any_near(p, spec.spacing_m / 2.0) {
                 continue;
             }
-            let height_m = conform(
-                land.height_at(p),
-                index.nearest(p),
-                spec.shoulder_m,
-                spec.blend_m,
-            );
+            let height_m = conform(&index, p, land.height_at(p), &blend);
             nodes.push(Node {
                 position: Point2::new(p.0, p.1),
                 height_m,

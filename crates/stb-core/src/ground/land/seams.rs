@@ -1,15 +1,16 @@
 //! Where the land meets the road and the areas: every seam segment, bucketed into
-//! square cells, so the land can find the nearest seam and its height without
-//! testing them all. The land holds the seam's height out to a shoulder, then blends
-//! back to its own height (the conform step the design names).
+//! square cells, so the land can find the seams near a point and their heights without
+//! testing them all. The land holds a seam's height out to a shoulder, then blends
+//! back to its own height; every seam in reach counts, so the height stays continuous
+//! where the nearest seam changes ([`crate::terrain::BlendAccumulator`], T-127).
 
 use std::collections::HashMap;
 
 use crate::ground::GroundVertex;
 use crate::layout::PlanPoint;
-use crate::terrain::smoothstep;
+use crate::terrain::{BlendAccumulator, BlendSpec};
 
-/// The nearest seam to a point.
+/// The closest point of one seam segment to a point.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct NearestSeam {
     /// Plan distance to the seam, metres.
@@ -61,14 +62,14 @@ impl SeamIndex {
         )
     }
 
-    /// The nearest seam within the reach of `p`, if any.
-    #[must_use]
-    pub fn nearest(&self, p: PlanPoint) -> Option<NearestSeam> {
-        let list = self.cells.get(&self.key(p))?;
-        list.iter()
-            .map(|&i| closest_on(&self.segments[i], p))
+    /// Every seam segment within the reach of `p`, each as its closest point to `p`.
+    pub fn near(&self, p: PlanPoint) -> impl Iterator<Item = NearestSeam> + '_ {
+        self.cells
+            .get(&self.key(p))
+            .into_iter()
+            .flatten()
+            .map(move |&i| closest_on(&self.segments[i], p))
             .filter(|n| n.distance_m <= self.reach_m)
-            .min_by(|a, b| a.distance_m.total_cmp(&b.distance_m))
     }
 }
 
@@ -89,21 +90,16 @@ fn closest_on([from, to]: &[GroundVertex; 2], p: PlanPoint) -> NearestSeam {
     }
 }
 
-/// The land's height where its natural height is `natural_m` and the nearest seam is
-/// `seam`: the seam's height out to `shoulder_m`, easing over `blend_m` to the
-/// natural height, which it keeps beyond (and with no seam in reach).
+/// The land's height at `p` where its natural height is `natural_m`: the natural
+/// height blended into every seam of `index` in reach (see [`BlendSpec`]), which it
+/// keeps with no seam in reach.
 #[must_use]
-pub fn conform(natural_m: f64, seam: Option<NearestSeam>, shoulder_m: f64, blend_m: f64) -> f64 {
-    let Some(seam) = seam else {
-        return natural_m;
-    };
-    // A zero blend steps straight from the shoulder to the natural height.
-    let t = if blend_m > 0.0 {
-        (seam.distance_m - shoulder_m) / blend_m
-    } else {
-        f64::from(u8::from(seam.distance_m > shoulder_m))
-    };
-    seam.height_m + (natural_m - seam.height_m) * smoothstep(t)
+pub fn conform(index: &SeamIndex, p: PlanPoint, natural_m: f64, spec: &BlendSpec) -> f64 {
+    let mut blend = BlendAccumulator::default();
+    for seam in index.near(p) {
+        blend.add(spec, seam.distance_m, seam.height_m, natural_m);
+    }
+    blend.height(natural_m)
 }
 
 #[cfg(test)]

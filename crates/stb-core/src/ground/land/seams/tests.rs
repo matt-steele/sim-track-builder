@@ -37,8 +37,8 @@ fn closest_point_clamps_to_the_segment_and_mixes_heights() {
 }
 
 #[test]
-fn nearest_finds_the_closest_seam_within_reach() {
-    // Two parallel seams; the nearer wins, and nothing past the reach is found.
+fn near_lists_every_segment_within_reach() {
+    // Two parallel seams: both are listed near the middle, one at the edge, none far off.
     let index = SeamIndex::new(
         vec![
             [v(0.0, 0.0, 1.0), v(100.0, 0.0, 1.0)],
@@ -46,49 +46,58 @@ fn nearest_finds_the_closest_seam_within_reach() {
         ],
         20.0,
     );
-    let near_low = index.nearest((50.0, 2.0)).unwrap();
-    assert_eq!(near_low.height_m, 1.0);
-    assert!((near_low.distance_m - 2.0).abs() < 1e-12);
-    assert_eq!(index.nearest((50.0, 9.0)).unwrap().height_m, 3.0);
-    // Just inside the reach, and beyond it (or in a cell no segment reaches).
-    assert!(index.nearest((50.0, 29.5)).is_some());
-    assert!(index.nearest((50.0, 31.0)).is_none());
-    assert!(index.nearest((5_000.0, 5_000.0)).is_none());
+    let mut heights: Vec<f64> = index.near((50.0, 2.0)).map(|n| n.height_m).collect();
+    heights.sort_by(f64::total_cmp);
+    assert_eq!(heights, vec![1.0, 3.0]);
+    // Past the first seam's reach only the second is listed.
+    let far: Vec<_> = index.near((50.0, 29.5)).collect();
+    assert_eq!(far.len(), 1);
+    assert_eq!(far[0].height_m, 3.0);
+    assert_eq!(index.near((50.0, 31.0)).count(), 0);
+    assert_eq!(index.near((5_000.0, 5_000.0)).count(), 0);
 }
 
 #[test]
 fn conform_holds_the_shoulder_then_eases_to_the_natural_height() {
-    // Seam at 10 m, natural ground at 0 m, 2 m shoulder, 20 m blend.
-    let at = |d: f64| {
-        conform(
-            0.0,
-            Some(NearestSeam {
-                distance_m: d,
-                height_m: 10.0,
-            }),
-            2.0,
-            20.0,
-        )
+    // One seam at 4 m, natural ground at 0 m, 2 m shoulder, 20 m blend.
+    let spec = BlendSpec {
+        shoulder_m: 2.0,
+        blend_m: 20.0,
+        max_blend_m: 20.0,
+        max_slope: 0.6,
     };
-    assert_eq!(at(0.0), 10.0);
-    assert_eq!(at(2.0), 10.0);
-    assert!((at(12.0) - 5.0).abs() < 1e-12);
+    let index = SeamIndex::new(vec![[v(0.0, 0.0, 4.0), v(100.0, 0.0, 4.0)]], spec.reach_m());
+    let at = |d: f64| conform(&index, (50.0, d), 0.0, &spec);
+    assert_eq!(at(0.0), 4.0);
+    assert_eq!(at(2.0), 4.0);
+    assert!((at(12.0) - 2.0).abs() < 1e-9);
     assert_eq!(at(22.0), 0.0);
-    assert_eq!(at(40.0), 0.0);
     // With no seam in reach the natural height is kept.
-    assert_eq!(conform(4.0, None, 2.0, 20.0), 4.0);
-    // A zero blend steps at the shoulder.
-    let step = |d: f64| {
-        conform(
-            0.0,
-            Some(NearestSeam {
-                distance_m: d,
-                height_m: 10.0,
-            }),
-            2.0,
-            0.0,
-        )
+    assert_eq!(conform(&index, (50.0, 40.0), 4.0, &spec), 4.0);
+}
+
+#[test]
+fn conform_is_continuous_between_seams_at_different_heights() {
+    // Two parallel roads 40 m apart, 10 m and 30 m up: the land between has no step.
+    let spec = BlendSpec {
+        shoulder_m: 2.0,
+        blend_m: 20.0,
+        max_blend_m: 100.0,
+        max_slope: 0.6,
     };
-    assert_eq!(step(1.0), 10.0);
-    assert_eq!(step(3.0), 0.0);
+    let index = SeamIndex::new(
+        vec![
+            [v(0.0, 0.0, 10.0), v(100.0, 0.0, 10.0)],
+            [v(0.0, 40.0, 30.0), v(100.0, 40.0, 30.0)],
+        ],
+        spec.reach_m(),
+    );
+    let mut previous = conform(&index, (50.0, 0.0), 0.0, &spec);
+    let mut y = 0.1;
+    while y <= 40.0 {
+        let now = conform(&index, (50.0, y), 0.0, &spec);
+        assert!((now - previous).abs() < 0.3, "step at {y}");
+        previous = now;
+        y += 0.1;
+    }
 }
