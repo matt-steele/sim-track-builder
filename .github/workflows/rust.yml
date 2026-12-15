@@ -38,8 +38,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@cargo-llvm-cov
       # Every function must be run by at least one test, and at least 90% of lines.
-      # The Godot glue (stb-godot/src/lib.rs, glue.rs, line_api.rs and terrain_api.rs) only runs inside Godot, so the GDScript tests and smoke test cover it.
-      - run: cargo llvm-cov --workspace --ignore-filename-regex 'stb-godot/src/(lib|glue|line_api|terrain_api)\.rs' --fail-under-functions 100 --fail-under-lines 90 --summary-only
+      # The Godot glue (stb-godot/src/lib.rs, glue.rs, line_api.rs, render_api.rs and terrain_api.rs) only runs inside Godot, so the GDScript tests and smoke test cover it.
+      - run: cargo llvm-cov --workspace --ignore-filename-regex 'stb-godot/src/(lib|glue|line_api|render_api|terrain_api)\.rs' --fail-under-functions 100 --fail-under-lines 90 --summary-only
 
   validate:
     # A required check on every PR: our exports must read back the way AC and Formula
@@ -62,6 +62,46 @@ jobs:
         with:
           name: validated-exports
           path: exports
+          if-no-files-found: ignore
+          retention-days: 14
+
+  visual:
+    # Draws the exported tracks and the editor screen in Godot (Compatibility / GLES3, as on
+    # the Mac) and compares them with goldens in godot/tests/golden, so overnight changes
+    # that look wrong fail even when every unit test passes. To accept an intended change,
+    # run scripts/visual-check.sh with --update (see crates/README.md) and commit the goldens.
+    name: Visual checks (Godot renders)
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.7.2-stable
+      GODOT_ZIP: Godot_v4.7.2-stable_linux.x86_64.zip
+      # From the release's SHA512-SUMS.txt; pinned here so a swapped download fails.
+      GODOT_SHA512: 9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Software OpenGL and a virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1 libgl1-mesa-dri libxcursor1 libxinerama1 libxi6 libxrandr2
+      - run: scripts/build-godot.sh release
+      - run: cargo build --release --bin stb-export
+      - name: Download Godot
+        run: |
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/${GODOT_ZIP}"
+          echo "${GODOT_SHA512}  godot.zip" | sha512sum -c -
+          unzip -q godot.zip -d godot-app
+          chmod +x godot-app/Godot_v4.7.2-stable_linux.x86_64
+      - name: Compare renders with the goldens
+        timeout-minutes: 10
+        run: scripts/visual-check.sh godot-app/Godot_v4.7.2-stable_linux.x86_64 target/release visual-work
+      # Actual and diff pictures (differences in red), to see what changed or adopt new goldens.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-checks
+          path: visual-work/out
           if-no-files-found: ignore
           retention-days: 14
 

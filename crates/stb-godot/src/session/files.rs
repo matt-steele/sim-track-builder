@@ -99,13 +99,14 @@ impl Session {
             .map_err(describe_error)
     }
 
-    /// Builds, checks and writes the closed layout to `<out_dir>/<id>/`; returns that folder.
-    /// The start line goes on the straightest stretch, the grass is fitted to the turns, and
+    /// Builds, checks and writes the closed layout to `<out_dir>/<id>/`; reports that
+    /// folder, with a note when the grid and pits were cut down to fit. The start line
+    /// goes on the straightest stretch, the grass is fitted to the turns, and
     /// `ai/fast_lane.ai` follows the racing line.
     ///
     /// # Errors
     /// The reason, as text for the UI (for example, the loop is not closed yet).
-    pub fn export(&self, out_dir: &Path, id: &str) -> Result<String, String> {
+    pub fn export(&self, out_dir: &Path, id: &str) -> Result<ExportReport, String> {
         if out_dir.as_os_str().is_empty() {
             return Err("choose a folder to export into".to_owned());
         }
@@ -115,8 +116,20 @@ impl Session {
         }
         let built = self.editor.build_export(&spec).map_err(describe_error)?;
         let folder = write_files(out_dir, &built.files).map_err(describe_error)?;
-        Ok(folder.display().to_string())
+        Ok(ExportReport {
+            folder: folder.display().to_string(),
+            note: built.marker_note(&spec),
+        })
     }
+}
+
+/// What an export wrote, for the UI.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExportReport {
+    /// The track folder written.
+    pub folder: String,
+    /// Something the user should know about the export (fewer grid slots than asked), if any.
+    pub note: Option<String>,
 }
 
 #[cfg(test)]

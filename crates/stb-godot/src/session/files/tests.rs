@@ -77,7 +77,10 @@ fn closed_layouts_export_and_open_ones_say_why_not() {
     let file = dir.path().join("named.stbtrack");
     s.save_path(&file, "My Stadium").expect("save");
     s.open_path(&file).expect("open");
-    let folder = s.export(dir.path(), "stadium").expect("export");
+    let report = s.export(dir.path(), "stadium").expect("export");
+    // The stadium's straights hold the full grid, so there is nothing to tell the user.
+    assert_eq!(report.note, None);
+    let folder = report.folder;
     assert!(Path::new(&folder).join("stadium.kn5").is_file());
     let ui = fs::read_to_string(Path::new(&folder).join("ui/ui_track.json")).expect("ui");
     assert!(ui.contains("My Stadium"));
@@ -85,4 +88,16 @@ fn closed_layouts_export_and_open_ones_say_why_not() {
     let ai = fs::read(Path::new(&folder).join("ai/fast_lane.ai")).expect("ai");
     let points = stb_core::acdata::read_fast_lane(&ai).expect("read ai");
     assert!((points[0].left - points[0].right).abs() > 0.5);
+}
+
+#[test]
+fn a_short_straight_exports_with_a_note() {
+    let dir = tempfile::tempdir().expect("temp");
+    let mut s = stadium();
+    s.set_field(0, "lengthM", serde_json::json!(60.0))
+        .expect("short");
+    s.set_field(2, "lengthM", serde_json::json!(60.0))
+        .expect("short");
+    let report = s.export(dir.path(), "short").expect("export");
+    assert!(report.note.expect("noted").contains("grid slots"));
 }

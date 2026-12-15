@@ -84,6 +84,25 @@ Source: the assettocorsamods.net "Build your first track" guide Matt linked. It 
 - **CI preset export ids are lowercased and cut to 32 characters** in `scripts/validate-exports.sh`, so our own exports meet the new rule.
 - **Exporter and feature gaps went to the tracker, not this PR:** the exporter still allows uppercase, `-` and `.` in track ids; point-to-point (A-to-B) tracks; spawn height; pit lane surface; walls; optional data files; multi-layout folders.
 
+## 2026-12-15: automated visual checks in CI (T-060)
+
+- **Pictures come from our own `.kn5` reader, drawn in Godot, not from an AC or Formula Libre loader.** Godot cannot read `.kn5`, so `stb-godot` gets a `Kn5Scene` class (engine-free flattening in `render_scene.rs`, unit tested). Alternative: a Rust software rasteriser, rejected because the point is to exercise Godot's Compatibility (GLES3) renderer, which is what the Mac uses. Reverse: delete `godot/visual/` and the `visual` CI job.
+- **Flat unlit colour per surface, no textures, no lighting, no MSAA.** Why: pictures stay stable across Mesa versions and GPUs, so the tolerance can be tight. Textures are checked by the validator (`stb-validate`), not by pictures.
+- **Tolerances: 12/255 per channel, 0.2% of pixels for tracks, 2% for editor screenshots.** Goldens are drawn by software GL (llvmpipe) on Linux, so CI should match closely; text in editor shots is allowed more drift. If CI differs from goldens made elsewhere, regenerate from the CI artifact.
+- **Goldens live in `godot/tests/golden/` (about 200 KB).** Two tracks (the oval and the square circuit), two views each, and two editor states.
+- **Linux only.** The Mac and Windows jobs do not render: their GL stacks differ and macOS runners are scarce. The check runs the Compatibility renderer, which is the one that matters for Matt's Mac.
+- **The job proves it can fail** by checking a wrong track under the oval's golden name.
+- **One branch, one PR.** This thread may only push to its own branch, so the planned two-PR stack (Rust `Kn5Scene`, then GDScript and CI) is one PR with two commits.
+
+## 2026-12-15: Mac test environment fixes
+
+- **`scripts/build-godot.sh` deletes the old library before copying the new one.** On macOS, copying over a signed `.dylib` in place keeps a stale cached code signature, and Godot is killed on load (exit 137, no output). Reverse: none needed.
+- **2D MSAA is off (`msaa_2d` removed from `project.godot`).** The app uses the Compatibility renderer everywhere, which does not support 2D MSAA and warned about it on every start. The edge antialiasing in `fill_band` (PR 33) does the job instead. This supersedes the MSAA lines in the two antialiasing entries above. Reverse: set `msaa_2d` again only if the app moves to Forward+ or Mobile.
+
+## 2026-12-15: short start straights export with a smaller grid (Matt's Mac export failure)
+
+- **Export fits as many grid slots and pit boxes as the straightest stretch holds**, up to the default 12, instead of failing. Slots and boxes shrink together so every car on the grid has a pit box, and `ui_track.json` lists the boxes actually placed. The export message tells the user how many fit and how long a straight the full count needs (168 m for 12). Why: short club and kart layouts (Matt's 499 m test track has 42 to 48 m straights) should still export, and the start line was already placed automatically on the straightest stretch. Reverse: call `start_on_straight` instead of `fit_markers` in `export/prepare.rs`.
+- **The error that remains says how long a straight must be.** Only a layout with no straight stretch of 40 m (one slot plus one box) still fails, and the message gives that length. Choosing the start/finish element, and laying the pit boxes alongside the grid rather than ahead of it to fit more on a short straight, are open follow-ups.
 ## 2026-12-15: Gizmo3D and Terrain3D spike (T-054, Spike PRs 1/3 to 3/3)
 
 Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
@@ -95,4 +114,5 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **The preview's terrain uses 4 m spacing and a 200 m margin, and sits 0.25 m under the road; the camera's near plane is 1 m.** Why: coarse enough to rebuild while dragging, and the road no longer flickers at a distance. The core default sink stays 5 cm for the export. Reverse: constants in `terrain_session.rs` and `preview_view.gd`.
 - **The 3D preview sits behind a Map / 3D preview switch above the map** (`ui/map_area.gd`), and the map stays the default. Why: the 2D schematic is the home base (VIZ-12). It is the smallest change to `main.gd`, which the racing-line slice also edits. Reverse: show both side by side.
 - **Spike limits kept on purpose:** the road is level and drawn as a strip from the map edges, and terrain edits have no undo and are not saved. Each is listed as a follow-up in the spike write-up.
+- **The UI goldens (`ui_default`, `ui_preset_selected`) were refreshed** for the new Map / 3D preview switch row above the map; the track renders are unchanged.
 - **`terrain_api.rs` joins `lib.rs` and `glue.rs` outside llvm-cov**, since it only runs inside Godot. `test_terrain_preview.gd` covers it.

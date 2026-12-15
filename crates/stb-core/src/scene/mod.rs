@@ -8,6 +8,6 @@ mod material;
 mod surface;
 
 pub use build::{SceneAssets, SceneError, SceneSpec, build_scene};
-pub use fit::{MIN_GRASS_M, fit_grass_width, start_on_straight, starting_at};
+pub use fit::{MIN_GRASS_M, fit_grass_width, fit_markers, start_on_straight, starting_at};
 pub use markers::{MAX_SLOTS, MarkerLayout, is_marker, marker_extent, marker_mesh, place_markers};
 pub use surface::Surface;
