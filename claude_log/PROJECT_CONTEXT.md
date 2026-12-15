@@ -4,7 +4,7 @@ _Last updated: 2026-12-15 (verge bands, T-021; single grid slots and boxes, T-09
 
 ## Goal
 
-A standalone **track authoring tool for Formula Libre**. Always say "Formula Libre", never "AJ" or "AJ's sim".
+A standalone **track authoring tool for Formula Libre**.
 
 - Formula Libre is a custom Godot-engine sim that loads **AC1 (Assetto Corsa) content**.
 - Exports must also work in **Assetto Corsa itself**.
