@@ -149,6 +149,18 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **A merge on the other side from the body is allowed in the model** (`crosses_track`) but needs elevation to build. Until the 3D work lands, the editor warns and export refuses it.
 - **Defaults:** a new pit lane goes on the inside of the circuit (net corner turn), beside 40% of the chosen element, 12 m off the track, 10 m wide, 12 boxes 12 m apart, 60 km/h with the limiter starting 10 m before the body and ending 10 m after it. All of these are constants in `pit/defaults.rs`.
 - **Body element ids are `p1`, `p2`, ... and blend point ids `n1`, `n2`, ... per blend**, so they never clash with main-track `e` ids.
+- **Removing the element a pit lane sits beside rehomes the lane** onto the nearest remaining element rather than deleting it. Why: one track edit should not silently lose the pit lane. Reverse: drop the lane instead.
+- **A pit lane that no longer builds is kept in the save** and flagged in the editor, instead of being dropped. Why: saves never lose work; the user fixes or removes it.
+- **Pit lane settings are edited by JSON pointer** (`/entry/widthM`, `/exit/at/side`, ...), one core call for every field, so new attributes need no new glue. Alternatives: one setter per field.
+- **Merge drags stay within a window around their element**, like the start line, so a drag can't jump to the other leg of a hairpin.
+- **Merges have their own width** (default the pit lane's 10 m, same 5 to 20 m range), and the blend eases from the merge width to the body width with a smootherstep by distance. Why: Matt asked for entry and exit widths that differ from the lane and blend properly.
+- **`PIT` is always defined in `surfaces.ini`** (`IS_PITLANE=1`, otherwise like ROAD), even with no pit lane. Why: one fixed surface table is simpler to test and harmless when unused.
+- **The pit road sits 2 cm above the ground** (`PIT_LIFT_M`) so it never z-fights the grass where they overlap.
+- **`pit_lane.ai` leaves the racing line 50 m before the entry and rejoins 50 m after the exit** (`AI_LEAD_M`), with the limiter speed as a cap between the limiter lines. The fast lane and pit lane share one encoder (`Ends::Closed`, `Ends::Open`). Reverse: `pit/export.rs`.
+- **With a pit lane, the pit boxes are the lane's own** and are not cut to the start straight; `ui_track.json` `pitboxes` follows them.
+- **A pit lane that crosses the track is refused at export** (and a lane with no room for boxes), until the 3D crossing work lands.
+- **The pit lane follows the main road's heights**: each lane, box and AI point takes the road surface's height at its nearest station, with the sideways offset held to the road edge. Agreed with the elevation thread. Reverse: give the pit lane its own elevation points.
+
 ## 2026-12-15: 3D preview navigation matches the map (after Matt's Mac test)
 
 - **The 3D preview steers like the top-down map**: two-finger scroll or a left drag pans, pinch or the wheel zooms, and Option/Alt+drag, a right (two-finger click) drag or Shift+scroll turns and tilts. Cmd/Ctrl+scroll zooms. A left click that does not move places the handle, and a press on the knob drags it. Why: a Mac trackpad has no wheel or middle button, so the first version could only rotate there. Reverse: `godot/ui/preview3d/orbit_controls.gd`.

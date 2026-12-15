@@ -1,6 +1,6 @@
 # Project context (read this first)
 
-_Last updated: 2026-12-15 (after PRs #12 and #14). Update the Status and Changelog sections whenever things change._
+_Last updated: 2026-12-15 (after the pit lane slice, PRs #50 to #57). Update the Status and Changelog sections whenever things change._
 
 ## Goal
 
@@ -62,9 +62,10 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - **Gizmo3D and Terrain3D spike (T-054, Spike PRs 1/3 to 3/3)**: both addons were tried on Godot 4.7.2 and **replaced** by our own code. Both are MIT, but neither fits a Rust-owned model whose viewport shows the export meshes ([write-up](spikes/T-054-gizmo-terrain.md)). New: `stb-core::terrain` (heightfield, brushes, conform-to-road, raycast, kn5 tiles with incremental rebuild), `stb-core::handle` (axis and ring drags for height and camber handles), and a **3D preview** behind a Map / 3D preview switch (`godot/ui/preview3d/`, `TerrainPreview` in `stb-godot/src/terrain_api.rs`). There you click the ground to place a handle and drag it to raise or lower terrain that always meets the road. It is a spike: the road is level, and terrain edits have no undo and are not saved.
 - **Road profile and elevation design approved** (2026-12-15): profile slices plus edge elevation points blended into one `RoadSurface` in the core. Build order: Elevation slice, then Road profile. See [`designs/road-profile-elevation.md`](designs/road-profile-elevation.md).
 - **Off-track ground model design approved** (2026-12-15): drivable off-track areas (boundary curves from track to track, default heights from the elevation baseline) and land terrain points (summed bumps), computed after the road. Build order: Drivable areas, then Land terrain. See [`designs/ground-model.md`](designs/ground-model.md).
+- **Pit lane authoring (T-039, concept A, PRs #50, #52, #55, #57)**: a pit lane is its own element chain (`stb-core::pit`) beside the track, with entry and exit merges you drag along either side, a merge width of their own, blend control points you add and remove like the racing line, and a body of any elements, length and width. The editor's "Pit lane" card and inspector (`godot/ui/pit_*.gd`) edit it; it saves in `.stbtrack`. Export writes it as a `PIT` road (`IS_PITLANE=1`) on the road's heights, puts the `AC_PIT` boxes on the lane, and writes `ai/pit_lane.ai`; `stb-validate` passes. Still to do: a supervised AC check that cars use the pits, crossing over or under the track (needs the 3D work), and reversing a track with a pit lane. Choices in [`DECISIONS.md`](DECISIONS.md).
 - **Open follow-ups**:
-  - **Time Attack crashes** in `evaluateTimeFromTrackSpline`. Suspects: a missing `ai/pit_lane.ai`, or a missing `data/ideal_line.ai` (a different, version 3 format).
-  - **`ai/pit_lane.ai`** and **`data/ideal_line.ai`** are not written yet.
+  - **Time Attack crashes** in `evaluateTimeFromTrackSpline`. Suspects: a missing `ai/pit_lane.ai` (now written when the track has a pit lane; recheck in AC), or a missing `data/ideal_line.ai` (a different, version 3 format).
+  - **`data/ideal_line.ai`** is not written yet. `ai/pit_lane.ai` is written only for tracks with a pit lane.
   - Racing line points past a closed circuit's start line are hidden and fixed (as in the web app); wrapping them onto the lap is a generator change.
   - None of the 7 presets can export as is: they are open sections. Exporting them needs a closed loop (or a future auto-close).
   - `godot --headless --import` aborts on exit with the extension loaded (CI works around it; see `crates/README.md`).
@@ -90,3 +91,4 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - 2026-12-15: Gizmo3D and Terrain3D spike (T-054): both replaced by core code, 3D preview added; write-up in `spikes/`.
 - 2026-12-15: Road profile and elevation design approved; write-up in `designs/`.
 - 2026-12-15: Off-track ground model design approved; write-up in `designs/`, choices in `decisions/ground-model.md`.
+- 2026-12-15: Pit lane authoring slice merged (#50, #52, #55, #57): status, follow-ups, decisions.
