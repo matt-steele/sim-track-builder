@@ -89,3 +89,43 @@ fn sector_lines_too_close_are_refused() {
     assert!(matches!(err, SceneError::Timing(TimingError::TooClose(_))));
     assert!(err.to_string().starts_with("sector lines: "));
 }
+
+/// The default oval built with the timing line `timing_start` of the lap past the
+/// start line and one sector line a tenth of the lap past the timing line.
+fn built_with_timing_line(timing_start: f64) -> Result<Kn5, SceneError> {
+    let line = OvalSpec::default().centreline().unwrap();
+    let mut spec = SceneSpec::new("oval");
+    spec.sector_fractions = vec![0.1];
+    spec.timing_start = timing_start;
+    build_scene(&line, &spec, assets())
+}
+
+#[test]
+fn a_new_spec_puts_the_timing_line_on_the_start_line() {
+    assert!(SceneSpec::new("x").timing_start.abs() < f64::EPSILON);
+}
+
+#[test]
+fn a_separate_timing_line_carries_the_sectors_with_it() {
+    // Gate 0 sits at its share of the lap; gate 1 a tenth of the lap further on.
+    let line = OvalSpec::default().centreline().unwrap();
+    let kn5 = built_with_timing_line(0.25).unwrap();
+    for (gate, share) in [("AC_TIME_0", 0.25), ("AC_TIME_1", 0.35)] {
+        // The gate pair straddles the centreline, so its midpoint is on it.
+        let (left, right) = (
+            position(&kn5, &format!("{gate}_L")),
+            position(&kn5, &format!("{gate}_R")),
+        );
+        let want = line.sample_at(share * line.length()).position;
+        let mid = (left + right) * 0.5;
+        assert!((mid - want).length() < 0.5, "{gate}: {mid:?} vs {want:?}");
+    }
+}
+
+#[test]
+fn a_timing_line_off_the_lap_is_refused() {
+    for bad in [-0.1, 1.5, f64::NAN] {
+        let err = built_with_timing_line(bad).unwrap_err();
+        assert!(matches!(err, SceneError::Timing(TimingError::OffLap)));
+    }
+}

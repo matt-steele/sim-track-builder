@@ -29,7 +29,7 @@ impl Document {
 }
 
 /// The run of consecutive straights holding the straight at `at`.
-fn straight_run(elements: &[ElementSpec], at: usize) -> RangeInclusive<usize> {
+pub(super) fn straight_run(elements: &[ElementSpec], at: usize) -> RangeInclusive<usize> {
     let is_straight = |i: usize| matches!(elements.get(i), Some(ElementSpec::Straight(_)));
     // Walk outwards while the neighbours are straights too.
     let mut first = at;

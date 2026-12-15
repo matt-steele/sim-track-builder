@@ -20,7 +20,7 @@ use crate::ground::GroundMesh;
 use crate::kerb::KerbBands;
 use crate::kn5::{Kn5, Mesh, Node};
 use crate::mesh::{RibbonSpec, open_ribbon_meshes, ribbon_meshes};
-use crate::timing::{AUTOMATIC_SECTOR_FRACTIONS, sector_distances};
+use crate::timing::{AUTOMATIC_SECTOR_FRACTIONS, TimingError, sector_distances};
 use crate::track::{Centreline, Frame};
 
 /// Default grass band width either side of the road, metres.
@@ -89,6 +89,11 @@ pub struct SceneSpec {
     /// Where the sector lines cross the lap (T-024), each as a share of the lap from
     /// the start line, 0 to 1, at most two; empty for a lap timed as one sector.
     pub sector_fractions: Vec<f64>,
+    /// Where the timing and scoring line (gate 0) crosses the lap, as a share of it
+    /// from the start line, 0 to 1 (T-140). 0 puts it on the start line, which is
+    /// the one start/finish line most tracks have; the sector lines'
+    /// `sector_fractions` are measured from the timing line.
+    pub timing_start: f64,
 }
 
 impl SceneSpec {
@@ -109,6 +114,7 @@ impl SceneSpec {
             walls: Vec::new(),
             kerbs: KerbBands::default(),
             sector_fractions: AUTOMATIC_SECTOR_FRACTIONS.to_vec(),
+            timing_start: 0.0,
         }
     }
 
@@ -251,6 +257,10 @@ pub fn build_scene(
     assets: SceneAssets,
 ) -> Result<Kn5, SceneError> {
     validate(line, spec, &assets)?;
+    // The timing line is a share of the lap; the sectors are counted from it.
+    if !(0.0..=1.0).contains(&spec.timing_start) {
+        return Err(SceneError::Timing(TimingError::OffLap));
+    }
     let sector_m =
         sector_distances(&spec.sector_fractions, line.length()).map_err(SceneError::Timing)?;
     // Materials: road, grass, the plain one for marker cubes, then the areas' if any.
@@ -266,7 +276,13 @@ pub fn build_scene(
         }
         None => place_markers(line, counts, shape, MARKER_MATERIAL_INDEX),
     };
-    markers.extend(timing_gates(line, &sector_m, MARKER_MATERIAL_INDEX));
+    let timing_m = spec.timing_start * line.length();
+    markers.extend(timing_gates(
+        line,
+        timing_m,
+        &sector_m,
+        MARKER_MATERIAL_INDEX,
+    ));
     // Spawns stand a set height above the ground just built, not on the centreline's idea of it.
     let ground = ground_probe(&root.children);
     stand_spawns(&mut markers, &ground, SPAWN_CLEARANCE_M);

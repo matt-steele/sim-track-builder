@@ -143,3 +143,73 @@ fn a_lap_with_no_lines_exports_only_the_start_gate() {
     ed.remove_sector_line(&id, 2_000).unwrap();
     assert_eq!(gates(&ed).len(), 2);
 }
+
+#[test]
+fn a_separate_timing_line_is_where_the_sectors_count_from() {
+    let mut ed = editor();
+    let lap = ed.layout().length_m;
+    let id = ed.add_sector_line(Station::new("e3", 0.5), 1_000).unwrap();
+    let s = s_of(&ed, &Station::new("e3", 0.5));
+    // With one line, the sector counts from the start line...
+    let from_start = ed.sector_fractions(ed.timing_origin_s())[0];
+    // ...and with a timing line 40 m before the sector, it is 40 m from it.
+    let timing = Station::new("e3", 0.5 - 40.0 / ed.layout().element_length_m(2));
+    ed.set_timing_line(timing, 2_000).unwrap();
+    let fractions = ed.sector_fractions(ed.timing_origin_s());
+    assert!((fractions[0] - 40.0 / lap).abs() < 1e-9, "{fractions:?}");
+    assert_ne!(from_start.to_bits(), fractions[0].to_bits());
+    assert_eq!(ed.sector_line_places()[0], (id, s));
+}
+
+#[test]
+fn export_puts_gate_zero_on_the_separate_timing_line_and_the_sector_after_it() {
+    let mut ed = editor();
+    let (timing, sector) = (Station::new("e3", 0.3), Station::new("e3", 0.7));
+    ed.set_timing_line(timing.clone(), 1_000).unwrap();
+    ed.add_sector_line(sector.clone(), 2_000).unwrap();
+    let found = gates(&ed);
+    assert_eq!(found.len(), 4);
+    // Each pair straddles its line, so the midpoint is on the centreline there.
+    for (pair, at) in [(0, &timing), (2, &sector)] {
+        let (x, y) = (
+            f64::midpoint(found[pair].1, found[pair + 1].1),
+            f64::midpoint(found[pair].2, found[pair + 1].2),
+        );
+        let (s, offset) = ed.layout().position_of(x, y, None);
+        assert!((s - s_of(&ed, at)).abs() < 0.5, "gate {pair}: {s}");
+        assert!(offset.abs() < 0.5, "{offset}");
+    }
+}
+
+#[test]
+fn add_automatic_sectors_places_two_lines_at_thirds_from_the_timing_line() {
+    let mut ed = editor();
+    ed.add_automatic_sectors(1_000).unwrap();
+    let lap = ed.layout().length_m;
+    let from_timing: Vec<f64> = ed
+        .sector_line_places()
+        .iter()
+        .map(|(_, s)| ed.distance_from_timing(*s) / lap)
+        .collect();
+    assert_eq!(from_timing.len(), 2);
+    assert!((from_timing[0] - 1.0 / 3.0).abs() < 1e-6, "{from_timing:?}");
+    assert!((from_timing[1] - 2.0 / 3.0).abs() < 1e-6, "{from_timing:?}");
+    // They export in the same places as the automatic timing did.
+    assert_eq!(gates(&ed).len(), 6);
+    // One undo step puts the track back on automatic timing.
+    assert!(ed.undo());
+    assert_eq!(ed.document().sector_lines(), None);
+}
+
+#[test]
+fn add_automatic_sectors_follows_a_separate_timing_line() {
+    let mut ed = editor();
+    ed.set_timing_line(Station::new("e3", 0.5), 500).unwrap();
+    ed.add_automatic_sectors(1_000).unwrap();
+    let lap = ed.layout().length_m;
+    let first = ed.sector_line_places()[0].1;
+    assert!((ed.distance_from_timing(first) - lap / 3.0).abs() < 1e-6);
+    // Doing it again replaces the lines instead of adding to them.
+    ed.add_automatic_sectors(3_000).unwrap();
+    assert_eq!(ed.sector_line_places().len(), 2);
+}

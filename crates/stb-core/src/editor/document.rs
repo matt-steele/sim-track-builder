@@ -17,7 +17,7 @@ use crate::grid::GridDesign;
 use crate::ground::{RunoffArea, TerrainPoint};
 use crate::kerb::Kerb;
 use crate::layout::{
-    ElementSpec, LayoutError, MAX_ELEMENTS, Pose, TrackSpec, exit_width_m, start_before,
+    ElementSpec, LayoutError, MAX_ELEMENTS, Pose, Station, TrackSpec, exit_width_m, start_before,
     start_for_rotation,
 };
 use crate::pit::{PitError, PitLaneSpec};
@@ -121,6 +121,8 @@ pub struct Document {
     pub(super) details: TrackDetails,
     /// Sector lines (T-024); `None` for automatic timing. See `editor::sectors`.
     pub(super) sectors: Option<Vec<SectorLine>>,
+    /// A timing line apart from the start line (T-140); see `editor::timing_line`.
+    pub(super) timing_line: Option<Station>,
     /// The elements the last auto-close made, as they were made (B-03); see `editor::generated`.
     pub(super) generated: Vec<(String, ElementSpec)>,
 }
@@ -187,6 +189,7 @@ impl Document {
             grid: GridDesign::default(),
             details: TrackDetails::default(),
             sectors: None,
+            timing_line: None,
             generated: Vec::new(),
         }
     }
@@ -301,6 +304,8 @@ impl Document {
         self.drop_walls_on(index);
         // And sector lines on it.
         self.drop_sector_lines_on(index);
+        // And a separate timing line on it.
+        self.drop_timing_line_on(index);
         self.track.elements.remove(index);
         let id = self.ids.remove(index);
         self.kind_memory.remove(&id);

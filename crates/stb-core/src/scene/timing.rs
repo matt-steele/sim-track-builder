@@ -9,14 +9,24 @@ use crate::track::Centreline;
 /// How far timing gate markers sit outside the road edge, metres.
 pub const GATE_MARGIN_M: f64 = 1.0;
 
-/// The timing gate nodes for a lap whose start line is at distance 0, with sector
-/// lines at `sector_m` (metres along the lap, in lap order, as
-/// [`crate::timing::sector_distances`] gives them). Gate 0 is the start/finish line;
-/// gate `n` is the `n`th sector line. Two nodes per gate: left, then right.
+/// The timing gate nodes for a lap whose timing line is `origin_m` metres past the
+/// export's start line (0 when the start line is also the timing line, T-140), with
+/// sector lines at `sector_m` (metres past the timing line, in lap order, as
+/// [`crate::timing::sector_distances`] gives them). Gate 0 is the timing line (the
+/// start/finish line unless the track has a separate one); gate `n` is the `n`th
+/// sector line. Two nodes per gate: left, then right.
 #[must_use]
-pub fn timing_gates(line: &Centreline, sector_m: &[f64], material: i32) -> Vec<Node> {
-    // The start line first, then each sector line.
-    let distances = std::iter::once(0.0).chain(sector_m.iter().copied());
+pub fn timing_gates(
+    line: &Centreline,
+    origin_m: f64,
+    sector_m: &[f64],
+    material: i32,
+) -> Vec<Node> {
+    // The timing line first, then each sector line, all measured round the lap.
+    let lap_m = line.length();
+    let distances = std::iter::once(0.0)
+        .chain(sector_m.iter().copied())
+        .map(|past| (origin_m + past).rem_euclid(lap_m));
     let mut nodes = Vec::with_capacity(2 * (sector_m.len() + 1));
     for (gate, distance) in distances.enumerate() {
         // Each side's marker stands a margin beyond that side's road edge.
