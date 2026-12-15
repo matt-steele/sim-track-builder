@@ -38,7 +38,7 @@ pub struct Cli {
 pub enum Command {
     /// A flat oval: two straights joined by two half-circle turns.
     Oval(OvalArgs),
-    /// A closed layout saved by the editor (`.stbtrack` or a save file).
+    /// A layout saved by the editor (`.stbtrack` or a save file): closed, or open with `--auto-close`.
     Layout(LayoutArgs),
 }
 
@@ -57,6 +57,10 @@ pub struct LayoutArgs {
     /// Side of the generated textures, pixels.
     #[arg(long)]
     pub texture_size: Option<u32>,
+    /// Close an open layout first, adding a corner, a straight and a corner where
+    /// its ends are too far apart to close as they are (T-014).
+    #[arg(long)]
+    pub auto_close: bool,
 }
 
 /// Which way the oval's turns go.
@@ -137,6 +141,9 @@ fn export_layout(args: &LayoutArgs, out: &mut impl Write) -> Result<(), Box<dyn 
     // The editor model reads the layout and the file's racing line edits, and builds the line.
     let mut editor = Editor::default();
     editor.open(open_file(&text)?, 0)?;
+    if args.auto_close {
+        auto_close(&mut editor, out)?;
+    }
     let mut spec = ExportSpec::new(&args.id);
     if let Some(side) = args.texture_size {
         spec.texture_side = side;
@@ -147,6 +154,15 @@ fn export_layout(args: &LayoutArgs, out: &mut impl Write) -> Result<(), Box<dyn 
     if let Some(note) = built.marker_note(&spec) {
         writeln!(out, "{note}")?;
     }
+    Ok(())
+}
+
+/// Closes the editor's layout, saying how many elements that added.
+fn auto_close(editor: &mut Editor, out: &mut impl Write) -> Result<(), Box<dyn Error>> {
+    let before = editor.document().track().elements.len();
+    editor.auto_close(0)?;
+    let added = editor.document().track().elements.len() - before;
+    writeln!(out, "Auto-closed the layout with {added} new elements")?;
     Ok(())
 }
 

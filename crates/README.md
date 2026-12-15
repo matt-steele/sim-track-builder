@@ -52,6 +52,13 @@ after building every file in memory and re-reading it to check it. Files with th
 overwritten; other files already in that folder are left alone. Any option left out uses the core's default.
 Copy the folder into `assettocorsa/content/tracks/` to try it in the sim.
 
+A saved layout exports with `layout --file x.stbtrack`. An open layout needs `--auto-close`, which first appends a
+corner, a straight and a corner joining its ends (T-014), as the editor's Auto-close button does:
+
+```sh
+cargo run -p stb-cli -- layout --file presets/tracks/03-medium-90.stbtrack --out ./tracks --id medium_90 --auto-close
+```
+
 ## Validating an export
 
 ```sh
@@ -62,7 +69,7 @@ cargo run --release -p stb-validate -- --strict tracks/my_oval   # fail on warni
 
 Exit code 0 means pass, 1 means a track failed, and 2 means the command couldn't run. `--format github` adds CI annotations and
 `--summary <file>` appends a Markdown table. The CI job **AC1 export validator** runs
-`scripts/validate-exports.sh` (oval both ways, the closed square layout, and presets once they export) and
+`scripts/validate-exports.sh` (oval both ways, the closed layout fixtures, and every preset auto-closed with `--auto-close`) and
 `scripts/check-broken-exports.sh` (deliberately broken copies must fail). The validated folders are uploaded as
 the `validated-exports` artifact.
 

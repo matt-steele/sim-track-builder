@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Exports every test track and checks each with stb-validate.
-# The oval (both directions) and a closed layout must pass; each preset is exported
-# and checked too once the exporter accepts it (today they are open sections, so they
-# are listed as skipped). In GitHub Actions the findings become annotations and a
+# The oval (both directions), the closed layout fixtures and every preset (auto-closed)
+# must pass. In GitHub Actions the findings become annotations and a
 # summary table on the job's page.
 # Usage: scripts/validate-exports.sh <folder with stb-export and stb-validate> <output folder>
 set -euo pipefail
@@ -30,23 +29,19 @@ mkdir -p "$out"
 tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit" "$out/hilly_circuit"
   "$out/profiled_circuit" "$out/runoff_circuit")
 
-# Presets join automatically once they export. The only accepted refusal is an open
-# (unclosed) layout; any other export failure is a regression and fails the job.
-open_layout="close the track into a circuit first"
+# Every preset is an open section, so each is exported auto-closed (T-014): a corner,
+# a straight and a corner join its ends. Every one must export and validate.
 echo "## AC1 export validator" >> "$summary"
 for preset in presets/tracks/*.stbtrack; do
   # AC track ids are lowercase a-z, 0-9 and _, at most 32 characters.
   id="preset_$(basename "$preset" .stbtrack | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' '_')"
   id="${id:0:32}"
-  if reason=$("$bin/stb-export" layout --file "$preset" --out "$out" --id "$id" 2>&1); then
-    tracks+=("$out/$id")
-  elif [[ "$reason" != *"$open_layout"* ]]; then
-    echo "Export of $preset failed: $reason"
+  if ! report=$("$bin/stb-export" layout --file "$preset" --out "$out" --id "$id" --auto-close 2>&1); then
+    echo "Export of $preset failed: $report"
     exit 1
-  else
-    echo "Skipped $preset: ${reason##*: }"
-    echo "- Skipped \`$preset\`: ${reason##*: }" >> "$summary"
   fi
+  tracks+=("$out/$id")
+  echo "- \`$preset\`: ${report%%$'\n'*}" >> "$summary"
 done
 echo >> "$summary"
 
