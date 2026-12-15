@@ -1,6 +1,7 @@
 //! Unit tests for the parent module.
 use super::*;
 use stb_core::kn5::Vertex;
+use stb_core::math::Vec3;
 
 /// The Y component of a triangle's face normal for the given index order.
 fn face_y(p: &[[f32; 3]], tri: &[i32]) -> f32 {
@@ -13,13 +14,18 @@ fn face_y(p: &[[f32; 3]], tri: &[i32]) -> f32 {
     e1[1] * e2[0] - e1[0] * e2[1]
 }
 
-/// A straight road east along z = 0, 10 m wide, with `n` samples 5 m apart.
-fn road(n: usize) -> Vec<RoadSample> {
+/// A straight level road east along z = 0, 10 m wide, with `n` frames 5 m apart.
+fn road(n: usize) -> Vec<Frame> {
     (0..n)
-        .map(|i| RoadSample {
-            position: Vec3::new(i as f64 * 5.0, 0.0, 0.0),
-            half_width_m: 5.0,
-            cross_slope: 0.0,
+        .map(|i| {
+            let x = i as f64 * 5.0;
+            Frame::flat(
+                Vec3::new(x, 0.0, 0.0),
+                Vec3::new(1.0, 0.0, 0.0),
+                x,
+                5.0,
+                5.0,
+            )
         })
         .collect()
 }
@@ -67,25 +73,54 @@ fn from_mesh_copies_vertices_and_reverses_winding() {
 
 #[test]
 fn road_strip_spans_edge_to_edge_in_godot_winding() {
-    // Three samples: six vertices, four triangles, all mirrored from up-facing.
-    let a = road_arrays(&road(3));
-    assert_eq!(a.positions.len(), 6);
-    assert_eq!(a.indices.len(), 12);
-    // Driving east, left is north (-Z): the first vertex is at z = -5.
+    // Three frames of ROAD_STRIPS + 1 columns; two segments of ROAD_STRIPS quads each.
+    let cols = ROAD_STRIPS + 1;
+    let a = road_arrays(&road(3), false);
+    assert_eq!(a.positions.len(), 3 * cols);
+    assert_eq!(a.indices.len(), 2 * ROAD_STRIPS * 6);
+    // Driving east, left is north (-Z): each row runs from z = -5 to z = 5.
     assert_eq!(a.positions[0], [0.0, 0.0, -5.0]);
-    assert_eq!(a.positions[1], [0.0, 0.0, 5.0]);
+    assert_eq!(a.positions[cols - 1], [0.0, 0.0, 5.0]);
     assert!(a.indices.chunks(3).all(|t| face_y(&a.positions, t) < 0.0));
-    // V runs along the road (sample 2 is 10 m along, one repeat); U runs across it.
-    assert_eq!(a.uvs[4], [0.0, 1.0]);
-    assert_eq!(a.uvs[5], [1.0, 1.0]);
+    // V runs along the road (frame 2 is 10 m along, one repeat); U runs across it.
+    assert_eq!(a.uvs[2 * cols], [0.0, 1.0]);
+    assert_eq!(a.uvs[3 * cols - 1], [1.0, 1.0]);
     assert!(a.normals.iter().all(|n| *n == [0.0, 1.0, 0.0]));
 }
 
 #[test]
+fn a_closed_strip_joins_its_last_row_to_its_first() {
+    // Closing adds one more segment of quads, wrapping to row 0.
+    let a = road_arrays(&road(3), true);
+    assert_eq!(a.indices.len(), 3 * ROAD_STRIPS * 6);
+    assert!(a.indices.contains(&0) && a.indices.iter().all(|&i| (i as usize) < a.positions.len()));
+}
+
+#[test]
+fn a_banked_frame_tilts_the_strip_and_its_normals() {
+    // A 10% cross slope raises the left edge 0.5 m and tilts the normal towards the right.
+    let banked: Vec<Frame> = road(2)
+        .into_iter()
+        .map(|f| f.with_cross_slope(0.1))
+        .collect();
+    let a = road_arrays(&banked, false);
+    assert!((a.positions[0][1] - 0.5).abs() < 1e-5);
+    assert!((a.positions[ROAD_STRIPS][1] + 0.5).abs() < 1e-5);
+    assert!(a.normals[0][1] < 1.0 && a.normals[0][2] > 0.0);
+}
+
+#[test]
 fn road_strip_needs_two_samples() {
-    // No segment to draw from zero or one sample.
-    assert_eq!(road_arrays(&[]), MeshArrays::default());
-    assert_eq!(road_arrays(&road(1)), MeshArrays::default());
+    // No segment to draw from zero or one frame.
+    assert_eq!(road_arrays(&[], false), MeshArrays::default());
+    assert_eq!(road_arrays(&road(1), true), MeshArrays::default());
+}
+
+#[test]
+fn strip_indices_join_rows_strip_by_strip() {
+    // Two rows of two columns: one quad, two up-facing triangles; closed adds the way back.
+    assert_eq!(strip_indices(2, 2, false), vec![1, 2, 0, 1, 3, 2]);
+    assert_eq!(strip_indices(2, 2, true).len(), 12);
 }
 
 #[test]

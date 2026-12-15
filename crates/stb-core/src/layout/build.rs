@@ -10,7 +10,7 @@ use super::place::rotate_pose;
 use super::spec::{Pose, TrackSpec};
 use super::table::{Table, build_table};
 use crate::math::Vec3;
-use crate::track::{Centreline, CentrelineError, CentrelineSource, Frame};
+use crate::track::{Centreline, CentrelineError, CentrelineSource};
 
 /// Spacing of the output samples, metres (as the web app).
 pub const SAMPLE_STEP_M: f64 = 0.25;
@@ -234,17 +234,7 @@ impl Layout {
         let frames = self.samples[..self.samples.len() - 1]
             .iter()
             .step_by(stride)
-            .map(|p| {
-                let (sin, cos) = p.pose.heading.sin_cos();
-                let forward = Vec3::new(cos, 0.0, -sin);
-                Frame::flat(
-                    to_world(p.pose.x, p.pose.y),
-                    forward,
-                    p.s,
-                    p.half_width,
-                    p.half_width,
-                )
-            })
+            .map(LayoutSample::frame)
             .collect();
         Centreline::new(frames, self.length_m).map_err(LayoutError::Centreline)
     }

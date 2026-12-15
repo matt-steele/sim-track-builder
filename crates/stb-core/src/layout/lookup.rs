@@ -1,8 +1,27 @@
 //! Reads a layout at any centreline distance by interpolating its even samples,
 //! as the web app's `core/geometry/lookup.ts` does.
 
-use super::build::{Layout, LayoutSample};
+use super::build::{Layout, LayoutSample, to_world};
 use super::spec::Pose;
+use crate::math::Vec3;
+use crate::track::Frame;
+
+impl LayoutSample {
+    /// The sample as a level centreline frame in the AC1 world (Y up): its centre,
+    /// heading, distance `s` and half-width either side.
+    #[must_use]
+    pub fn frame(&self) -> Frame {
+        // The plan heading turns into a world direction the way positions do.
+        let (sin, cos) = self.pose.heading.sin_cos();
+        Frame::flat(
+            to_world(self.pose.x, self.pose.y),
+            Vec3::new(cos, 0.0, -sin),
+            self.s,
+            self.half_width,
+            self.half_width,
+        )
+    }
+}
 
 impl Layout {
     /// Spacing of the layout's samples, metres: the length divided evenly.

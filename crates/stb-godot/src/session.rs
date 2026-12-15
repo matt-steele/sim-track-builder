@@ -6,6 +6,8 @@
 
 mod describe;
 mod direction;
+mod elevation;
+mod elevation_drag;
 mod files;
 mod line;
 mod pit;
@@ -21,6 +23,8 @@ use stb_core::editor::{
     length_is_auto,
 };
 
+pub use elevation::{EDGE_BOTH, EDGE_LEFT_NAME, EDGE_RIGHT_NAME, ElevationView, ROAD_GRACE_M};
+pub use elevation_drag::PART_SLIDE;
 pub use files::ExportReport;
 pub use line::HandleView;
 pub use pit::{
@@ -46,6 +50,8 @@ pub struct Session {
     editor: Editor,
     /// When the session began; edits are timed from it so drags merge into one undo step.
     started: Instant,
+    /// The elevation point being dragged in the 3D preview, if any.
+    elevation_drag: Option<elevation_drag::ElevationDrag>,
 }
 
 impl Default for Session {
@@ -54,6 +60,7 @@ impl Default for Session {
         Self {
             editor: Editor::default(),
             started: Instant::now(),
+            elevation_drag: None,
         }
     }
 }
