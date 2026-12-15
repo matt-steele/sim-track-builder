@@ -142,3 +142,14 @@ fn serde_uses_the_designs_field_names() {
     assert_eq!(written["heightM"], 6.0);
     assert_eq!(written["radiusM"], 40.0);
 }
+
+#[test]
+fn the_height_range_spans_every_hill_and_hollow() {
+    let points = [
+        point("t1", 0.0, 0.0, 12.0, 50.0),
+        point("t2", 90.0, 0.0, -4.0, 50.0),
+        point("t3", 0.0, 90.0, 5.0, 50.0),
+    ];
+    assert_eq!(Landform::new(&points).height_range(), (-4.0, 17.0));
+    assert_eq!(Landform::new(&[]).height_range(), (0.0, 0.0));
+}

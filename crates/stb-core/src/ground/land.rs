@@ -32,7 +32,9 @@ use spade::{ConstrainedDelaunayTriangulation, HasPosition, Point2, Triangulation
 use super::fill::Buckets;
 use super::{GroundMesh, GroundVertex, Landform, SurfaceKind};
 use crate::layout::PlanPoint;
-use crate::terrain::{BlendSpec, DEFAULT_MAX_BLEND_M, DEFAULT_MAX_SLOPE};
+use crate::terrain::{
+    BlendSpec, DEFAULT_BLEND_M, DEFAULT_MAX_BLEND_M, DEFAULT_MAX_SLOPE, DEFAULT_SHOULDER_M,
+};
 
 pub use error::LandError;
 pub use holes::HoleIndex;
@@ -44,10 +46,10 @@ pub const LAND_MARGIN_M: f64 = 100.0;
 /// and the blend, coarse enough that a large circuit stays a few hundred thousand vertices.
 pub const LAND_SPACING_M: f64 = 4.0;
 /// Land beyond a seam kept at the seam's height, metres (as the terrain conform step).
-pub const LAND_SHOULDER_M: f64 = 2.0;
+pub const LAND_SHOULDER_M: f64 = DEFAULT_SHOULDER_M;
 /// Narrowest distance past the shoulder over which the land blends to its natural
 /// height, metres (the design's `blendM`).
-pub const LAND_BLEND_M: f64 = 20.0;
+pub const LAND_BLEND_M: f64 = DEFAULT_BLEND_M;
 /// Widest the blend may grow beside a road far above or below the natural ground, metres.
 pub const LAND_MAX_BLEND_M: f64 = DEFAULT_MAX_BLEND_M;
 /// Steepest embankment the land aims for (rise over run).
@@ -144,9 +146,7 @@ impl LandSpec {
             && positive(self.spacing_m)
             && positive(self.blend_m)
             && self.shoulder_m.is_finite()
-            && self.shoulder_m >= 0.0
-            && self.max_blend_m.is_finite()
-            && self.max_slope.is_finite();
+            && self.blend().is_valid();
         if ok { Ok(()) } else { Err(LandError::BadSpec) }
     }
 }
@@ -225,7 +225,13 @@ fn grid_nodes(
     let holes = HoleIndex::new(&sources.holes, spec.spacing_m);
     let near = Buckets::new(&plans, spec.spacing_m);
     let blend = spec.blend();
-    let index = SeamIndex::new(segments_of(sources), blend.reach_m());
+    let natural = land.height_range();
+    let index = SeamIndex::new(segments_of(sources), blend.reach_m(), |[a, b]| {
+        blend.reach_for(
+            (a.height_m.min(b.height_m), a.height_m.max(b.height_m)),
+            natural,
+        )
+    });
     let mut nodes = Vec::new();
     for j in j0..=j1 {
         for i in i0..=i1 {

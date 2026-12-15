@@ -72,3 +72,26 @@ fn land_between_two_roads_at_different_heights_has_no_step() {
     }
     assert!(height_at(&mesh, 100.0, 0.0) == 4.0 && height_at(&mesh, 100.0, 60.0) == 20.0);
 }
+
+#[test]
+fn the_land_spec_converts_to_its_blend() {
+    let spec = LandSpec::default();
+    assert_eq!(
+        spec.blend(),
+        BlendSpec {
+            shoulder_m: LAND_SHOULDER_M,
+            blend_m: LAND_BLEND_M,
+            max_blend_m: LAND_MAX_BLEND_M,
+            max_slope: LAND_MAX_SLOPE,
+        }
+    );
+}
+
+#[test]
+fn a_blend_wider_than_the_limit_is_refused() {
+    let huge = LandSpec {
+        max_blend_m: 1e6,
+        ..LandSpec::default()
+    };
+    assert_eq!(huge.check(), Err(LandError::BadSpec));
+}

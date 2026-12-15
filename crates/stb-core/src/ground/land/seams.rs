@@ -19,31 +19,41 @@ pub struct NearestSeam {
     pub height_m: f64,
 }
 
-/// Seam segments bucketed for nearest lookups within a fixed reach.
+/// Seam segments bucketed for lookups within each segment's own reach.
 #[derive(Debug, Clone)]
 pub struct SeamIndex {
-    /// Farthest a lookup searches, metres; also the cell size.
-    reach_m: f64,
+    /// Cell size, metres.
+    cell_m: f64,
     /// Every segment's two ends.
     segments: Vec<[GroundVertex; 2]>,
-    /// Per cell, the segments that come within the reach of it.
+    /// How far each segment reaches, metres.
+    reaches: Vec<f64>,
+    /// Per cell, the segments that come within their reach of it.
     cells: HashMap<(i64, i64), Vec<usize>>,
 }
 
 impl SeamIndex {
-    /// An index of `segments` for lookups up to `reach_m` (positive) away.
+    /// An index of `segments` in cells `cell_m` (positive) wide, where `reach_of` says
+    /// how far each segment reaches (a segment far above the ground reaches further).
     #[must_use]
-    pub fn new(segments: Vec<[GroundVertex; 2]>, reach_m: f64) -> Self {
+    pub fn new(
+        segments: Vec<[GroundVertex; 2]>,
+        cell_m: f64,
+        reach_of: impl Fn(&[GroundVertex; 2]) -> f64,
+    ) -> Self {
+        let reaches: Vec<f64> = segments.iter().map(reach_of).collect();
         let mut index = Self {
-            reach_m,
+            cell_m,
             segments,
+            reaches,
             cells: HashMap::new(),
         };
-        // A segment joins every cell its box, widened by the reach, touches.
+        // A segment joins every cell its box, widened by its reach, touches.
         for (i, [a, b]) in index.segments.iter().enumerate() {
+            let reach = index.reaches[i];
             let (lo, hi) = (
-                index.key((a.x.min(b.x) - reach_m, a.y.min(b.y) - reach_m)),
-                index.key((a.x.max(b.x) + reach_m, a.y.max(b.y) + reach_m)),
+                index.key((a.x.min(b.x) - reach, a.y.min(b.y) - reach)),
+                index.key((a.x.max(b.x) + reach, a.y.max(b.y) + reach)),
             );
             for cx in lo.0..=hi.0 {
                 for cy in lo.1..=hi.1 {
@@ -57,8 +67,8 @@ impl SeamIndex {
     /// The cell holding `p`.
     fn key(&self, p: PlanPoint) -> (i64, i64) {
         (
-            (p.0 / self.reach_m).floor() as i64,
-            (p.1 / self.reach_m).floor() as i64,
+            (p.0 / self.cell_m).floor() as i64,
+            (p.1 / self.cell_m).floor() as i64,
         )
     }
 
@@ -68,8 +78,9 @@ impl SeamIndex {
             .get(&self.key(p))
             .into_iter()
             .flatten()
-            .map(move |&i| closest_on(&self.segments[i], p))
-            .filter(|n| n.distance_m <= self.reach_m)
+            .map(move |&i| (closest_on(&self.segments[i], p), self.reaches[i]))
+            .filter(|(n, reach)| n.distance_m <= *reach)
+            .map(|(n, _)| n)
     }
 }
 
@@ -99,7 +110,7 @@ pub fn conform(index: &SeamIndex, p: PlanPoint, natural_m: f64, spec: &BlendSpec
     for seam in index.near(p) {
         blend.add(spec, seam.distance_m, seam.height_m, natural_m);
     }
-    blend.height(natural_m)
+    blend.height(spec, natural_m)
 }
 
 #[cfg(test)]

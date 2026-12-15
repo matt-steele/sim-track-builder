@@ -45,6 +45,7 @@ fn near_lists_every_segment_within_reach() {
             [v(0.0, 10.0, 3.0), v(100.0, 10.0, 3.0)],
         ],
         20.0,
+        |_| 20.0,
     );
     let mut heights: Vec<f64> = index.near((50.0, 2.0)).map(|n| n.height_m).collect();
     heights.sort_by(f64::total_cmp);
@@ -66,7 +67,11 @@ fn conform_holds_the_shoulder_then_eases_to_the_natural_height() {
         max_blend_m: 20.0,
         max_slope: 0.6,
     };
-    let index = SeamIndex::new(vec![[v(0.0, 0.0, 4.0), v(100.0, 0.0, 4.0)]], spec.reach_m());
+    let index = SeamIndex::new(
+        vec![[v(0.0, 0.0, 4.0), v(100.0, 0.0, 4.0)]],
+        spec.reach_m(),
+        |_| spec.reach_m(),
+    );
     let at = |d: f64| conform(&index, (50.0, d), 0.0, &spec);
     assert_eq!(at(0.0), 4.0);
     assert_eq!(at(2.0), 4.0);
@@ -91,6 +96,7 @@ fn conform_is_continuous_between_seams_at_different_heights() {
             [v(0.0, 40.0, 30.0), v(100.0, 40.0, 30.0)],
         ],
         spec.reach_m(),
+        |_| spec.reach_m(),
     );
     let mut previous = conform(&index, (50.0, 0.0), 0.0, &spec);
     let mut y = 0.1;
@@ -100,4 +106,21 @@ fn conform_is_continuous_between_seams_at_different_heights() {
         previous = now;
         y += 0.1;
     }
+}
+
+#[test]
+fn each_segment_reaches_only_as_far_as_its_own_reach() {
+    // A short-reach seam and a long-reach one 100 m apart: 30 m from each, only the
+    // long one is found; the cell size does not widen the short one.
+    let index = SeamIndex::new(
+        vec![
+            [v(0.0, 0.0, 1.0), v(100.0, 0.0, 1.0)],
+            [v(0.0, 100.0, 30.0), v(100.0, 100.0, 30.0)],
+        ],
+        20.0,
+        |[a, _]| if a.height_m > 10.0 { 60.0 } else { 20.0 },
+    );
+    let found: Vec<f64> = index.near((50.0, 70.0)).map(|n| n.height_m).collect();
+    assert_eq!(found, vec![30.0]);
+    assert_eq!(index.near((50.0, 30.0)).count(), 0);
 }

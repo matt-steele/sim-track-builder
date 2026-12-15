@@ -1,0 +1,151 @@
+//! Tests for the widened, multi-road blend beside roads far above the ground (T-127).
+use super::*;
+use crate::surface::CrossProfile;
+use crate::terrain::MAX_BLEND_LIMIT_M;
+
+/// A 76 x 76 grid at 4 m spacing from (-150, -150), all at 0 m.
+fn field() -> Heightfield {
+    let spec = GridSpec {
+        origin_x: -150.0,
+        origin_z: -150.0,
+        spacing_m: 4.0,
+        cols: 76,
+        rows: 76,
+    };
+    Heightfield::flat(spec, 0.0).unwrap()
+}
+
+/// A level road, 10 m wide, from `from` to `to` through the middle, at height `y`.
+fn level_road(from: Vec3, to: Vec3, y: f64) -> Vec<RoadSample> {
+    let at = |p: Vec3, t: f64| Vec3::new(p.x + (to.x - from.x) * t, y, p.z + (to.z - from.z) * t);
+    [0.0, 0.5, 1.0]
+        .into_iter()
+        .map(|t| RoadSample {
+            position: at(from, t),
+            half_width_m: 5.0,
+            cross_slope: 0.0,
+            profile: CrossProfile::FLAT,
+        })
+        .collect()
+}
+
+/// A road along X at z = `z` and height `y`.
+fn along_x(z: f64, y: f64) -> Vec<RoadSample> {
+    level_road(Vec3::new(-140.0, y, z), Vec3::new(140.0, y, z), y)
+}
+
+/// The ground heights at x = 0 for z from `z0` to `z1`, one per grid row (4 m).
+fn column(hf: &Heightfield, z0: i32, z1: i32) -> Vec<f64> {
+    (z0..=z1)
+        .step_by(4)
+        .map(|z| hf.sample(0.0, f64::from(z)))
+        .collect()
+}
+
+/// The ground's steepest grade between neighbouring samples `step` metres apart.
+fn steepest(heights: &[f64], step: f64) -> f64 {
+    heights
+        .windows(2)
+        .map(|w| (w[1] - w[0]).abs() / step)
+        .fold(0.0, f64::max)
+}
+
+#[test]
+fn a_tall_road_gets_a_gentle_long_embankment() {
+    // A road 30 m up on flat ground: still at its height in the shoulder, still well
+    // up 40 m out (a 20 m blend would be flat by 22 m), and never steeper than ~0.7.
+    let mut hf = field();
+    conform_to_road(&mut hf, &along_x(0.0, 30.0), &ConformSpec::default());
+    let ground = column(&hf, 8, 120);
+    assert!((ground[0] - 29.95).abs() < 0.1, "{}", ground[0]);
+    assert!(hf.sample(0.0, 45.0) > 5.0);
+    assert!(steepest(&ground, 4.0) < 0.7, "{}", steepest(&ground, 4.0));
+    // The old fixed blend would be a cliff by comparison.
+    let mut narrow = field();
+    let fixed = ConformSpec {
+        max_blend_m: 0.0,
+        max_slope: 0.0,
+        ..ConformSpec::default()
+    };
+    conform_to_road(&mut narrow, &along_x(0.0, 30.0), &fixed);
+    assert!(steepest(&column(&narrow, 8, 120), 4.0) > 1.0);
+}
+
+#[test]
+fn ground_between_two_roads_at_different_heights_has_no_step() {
+    // Roads 100 m apart, 5 m and 25 m up: the ground between them rises steadily.
+    let mut hf = field();
+    let mut roads = along_x(-50.0, 5.0);
+    // A separate polyline: leave a gap so the two are not one road (a repeat of the
+    // first sample would close a loop).
+    roads.extend(along_x(50.0, 25.0));
+    conform_to_road(&mut hf, &roads[..3], &ConformSpec::default());
+    let mut both = field();
+    conform_to_road(&mut both, &roads, &ConformSpec::default());
+    let ground = column(&both, -44, 44);
+    assert!(steepest(&ground, 4.0) < 1.0, "{}", steepest(&ground, 4.0));
+    assert!(ground.first().unwrap() < ground.last().unwrap());
+}
+
+#[test]
+fn ground_beside_an_overpass_stays_bounded_by_the_decks_height() {
+    // A level road along X at 0 m crossed by a deck along Z at 8 m. Far from the
+    // crossing the lower road's ground is untouched; beside the crossing the deck pulls
+    // it up, but never above the deck and never below the road.
+    let mut hf = field();
+    let mut roads = along_x(0.0, 0.0);
+    roads.extend(level_road(
+        Vec3::new(0.0, 8.0, -140.0),
+        Vec3::new(0.0, 8.0, 140.0),
+        8.0,
+    ));
+    conform_to_road(&mut hf, &roads, &ConformSpec::default());
+    assert!(hf.sample(-100.0, 8.0).abs() < 0.1);
+    let beside = hf.sample(12.0, 8.0);
+    assert!((0.0..=8.0).contains(&beside), "{beside}");
+}
+
+#[test]
+fn only_nodes_within_a_segments_reach_are_covered() {
+    // A road level with the ground reaches 22 m past its edge; one 30 m up reaches 102 m.
+    let covered = |y: f64| {
+        let hf = field();
+        let covers = cover_nodes(&hf, &along_x(0.0, y), &ConformSpec::default());
+        let cols = hf.spec().cols;
+        // The node at x = 0 and z = 60 (60 - 5 = 55 m past the edge).
+        covers[(60 + 150) / 4 * cols + 150 / 4].nearest.is_some()
+    };
+    assert!(!covered(0.0));
+    assert!(covered(30.0));
+}
+
+#[test]
+fn a_segments_reach_grows_with_height_and_banking() {
+    let blend = ConformSpec::default().blend();
+    let sample = |y: f64, cross_slope: f64| RoadSample {
+        position: Vec3::new(0.0, y, 0.0),
+        half_width_m: 5.0,
+        cross_slope,
+        profile: CrossProfile::FLAT,
+    };
+    let flat = segment_reach_m(&blend, &sample(0.0, 0.0), &sample(0.0, 0.0), (0.0, 0.0));
+    let tall = segment_reach_m(&blend, &sample(30.0, 0.0), &sample(30.0, 0.0), (0.0, 0.0));
+    let banked = segment_reach_m(&blend, &sample(8.0, 0.2), &sample(8.0, 0.2), (0.0, 0.0));
+    let level = segment_reach_m(&blend, &sample(8.0, 0.0), &sample(8.0, 0.0), (0.0, 0.0));
+    assert_eq!(flat, blend.shoulder_m + blend.blend_m);
+    assert!(tall > flat && banked >= level);
+}
+
+#[test]
+fn the_conform_spec_converts_to_a_capped_blend() {
+    let spec = ConformSpec {
+        max_blend_m: 1e9,
+        ..ConformSpec::default()
+    };
+    let blend = spec.blend();
+    assert_eq!(blend.max_blend_m, MAX_BLEND_LIMIT_M);
+    assert_eq!(
+        (blend.shoulder_m, blend.blend_m, blend.max_slope),
+        (spec.shoulder_m, spec.blend_m, spec.max_slope)
+    );
+}

@@ -17,7 +17,7 @@ fn height(spec: &BlendSpec, seams: &[(f64, f64)]) -> f64 {
     for &(d, h) in seams {
         acc.add(spec, d, h, 0.0);
     }
-    acc.height(0.0)
+    acc.height(spec, 0.0)
 }
 
 #[test]
@@ -137,7 +137,7 @@ fn a_point_on_a_seam_takes_its_height_exactly() {
     let mut acc = BlendAccumulator::default();
     acc.add(&s, 0.0, 7.0, 1.0);
     acc.add(&s, 1.0, 100.0, 1.0);
-    assert_eq!(acc.height(1.0), 7.0);
+    assert_eq!(acc.height(&s, 1.0), 7.0);
 }
 
 #[test]
@@ -155,4 +155,89 @@ fn between_two_parallel_seams_far_from_both_the_height_is_a_straight_line() {
     let third = at(100.0 / 3.0);
     let expected = (30.0 * 2.0 / 3.0 + 60.0 / 3.0) * s.strength(100.0 / 3.0, 200.0);
     assert!((third - expected).abs() < 2.0, "{third} vs {expected}");
+}
+
+#[test]
+fn a_spec_is_valid_only_with_usable_bounded_numbers() {
+    assert!(spec().is_valid());
+    for bad in [
+        BlendSpec {
+            blend_m: 0.0,
+            ..spec()
+        },
+        BlendSpec {
+            shoulder_m: -1.0,
+            ..spec()
+        },
+        BlendSpec {
+            max_slope: f64::NAN,
+            ..spec()
+        },
+        BlendSpec {
+            max_blend_m: 1e6,
+            ..spec()
+        },
+        BlendSpec {
+            max_blend_m: f64::INFINITY,
+            ..spec()
+        },
+    ] {
+        assert!(!bad.is_valid());
+    }
+    assert_eq!(
+        BlendSpec {
+            max_blend_m: 1e6,
+            ..spec()
+        }
+        .capped()
+        .max_blend_m,
+        MAX_BLEND_LIMIT_M
+    );
+    assert_eq!(spec().capped(), spec());
+}
+
+#[test]
+fn reach_for_a_seam_follows_its_height_above_the_ground() {
+    let s = spec();
+    // Level with the ground: the narrowest reach. 40 m up: the widest.
+    assert_eq!(s.reach_for((0.0, 0.0), (0.0, 0.0)), 22.0);
+    assert_eq!(s.reach_for((0.0, 40.0), (0.0, 0.0)), 102.0);
+    // Hills in the natural ground count too (a road 30 m below a 30 m hill).
+    assert!(s.reach_for((0.0, 0.0), (0.0, 30.0)) > 22.0);
+}
+
+#[test]
+fn strength_is_one_in_the_shoulder_and_fades_to_zero() {
+    let s = spec();
+    assert_eq!(s.strength(1.0, 20.0), 1.0);
+    assert!((s.strength(12.0, 20.0) - 0.5).abs() < 1e-12);
+    assert_eq!(s.strength(30.0, 20.0), 0.0);
+    assert_eq!(s.strength(2.0, 0.0), 1.0);
+    assert_eq!(s.strength(2.5, 0.0), 0.0);
+}
+
+#[test]
+fn weighted_sums_give_the_distance_weighted_mean() {
+    let mut w = Weighted::default();
+    assert_eq!(
+        w,
+        Weighted {
+            weight: 0.0,
+            offset: 0.0
+        }
+    );
+    // Equal distances and strengths: the plain mean. Half the strength: half the pull.
+    w.add(1.0, 2.0, 10.0, 1);
+    w.add(1.0, 2.0, 20.0, 1);
+    assert!((w.mean() - 15.0).abs() < 1e-12);
+    w.add(0.5, 1.0, 30.0, 2);
+    assert!((w.weight - (0.5 + 0.5 + 0.5)).abs() < 1e-12);
+    assert!((w.mean() - (5.0 + 10.0 + 15.0) / 1.5).abs() < 1e-12);
+}
+
+#[test]
+fn a_fresh_accumulator_leaves_the_natural_height() {
+    let acc = BlendAccumulator::default();
+    assert_eq!(acc.nearest_m, f64::INFINITY);
+    assert_eq!(acc.height(&spec(), 3.5), 3.5);
 }

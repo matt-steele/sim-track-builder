@@ -3,7 +3,10 @@
 
 use std::ops::RangeInclusive;
 
-use super::blend::{BlendAccumulator, BlendSpec, DEFAULT_MAX_BLEND_M, DEFAULT_MAX_SLOPE};
+use super::blend::{
+    BlendAccumulator, BlendSpec, DEFAULT_BLEND_M, DEFAULT_MAX_BLEND_M, DEFAULT_MAX_SLOPE,
+    DEFAULT_SHOULDER_M,
+};
 use super::{GridSpec, Heightfield};
 use crate::math::Vec3;
 use crate::surface::CrossProfile;
@@ -58,8 +61,8 @@ impl Default for ConformSpec {
     /// and the ground 5 cm under the road.
     fn default() -> Self {
         Self {
-            shoulder_m: 2.0,
-            blend_m: 20.0,
+            shoulder_m: DEFAULT_SHOULDER_M,
+            blend_m: DEFAULT_BLEND_M,
             max_blend_m: DEFAULT_MAX_BLEND_M,
             max_slope: DEFAULT_MAX_SLOPE,
             sink_m: 0.05,
@@ -70,13 +73,29 @@ impl Default for ConformSpec {
 impl ConformSpec {
     /// The blend's settings for the road's edges.
     fn blend(&self) -> BlendSpec {
+        // The widest blend is capped, so a careless setting cannot make the search huge.
         BlendSpec {
             shoulder_m: self.shoulder_m,
             blend_m: self.blend_m,
             max_blend_m: self.max_blend_m,
             max_slope: self.max_slope,
         }
+        .capped()
     }
+}
+
+/// Allowance for a road edge's height beyond its centre's, besides banking, metres
+/// (the cross-section profile's rise), for working out how far a segment reaches.
+const EDGE_PROFILE_ALLOWANCE_M: f64 = 1.0;
+
+/// How far past its edge a road segment can affect the ground, metres: the blend's reach
+/// for the segment's edge heights over the natural ground's `natural` (low, high) range.
+fn segment_reach_m(blend: &BlendSpec, a: &RoadSample, b: &RoadSample, natural: (f64, f64)) -> f64 {
+    let slope = a.cross_slope.abs().max(b.cross_slope.abs());
+    let spread = a.half_width_m.max(b.half_width_m) * slope + EDGE_PROFILE_ALLOWANCE_M;
+    let low = a.position.y.min(b.position.y) - spread;
+    let high = a.position.y.max(b.position.y) + spread;
+    blend.reach_for((low, high), natural)
 }
 
 /// The closest road found so far for one node.
@@ -108,6 +127,7 @@ struct Cover {
 pub fn conform_to_road(hf: &mut Heightfield, samples: &[RoadSample], spec: &ConformSpec) {
     // Find what covers each node, then set its height from that.
     let covers = cover_nodes(hf, samples, spec);
+    let blend = spec.blend();
     let cols = hf.spec().cols;
     for (i, cover) in covers.iter().enumerate() {
         let Some(n) = cover.nearest else { continue };
@@ -118,7 +138,7 @@ pub fn conform_to_road(hf: &mut Heightfield, samples: &[RoadSample], spec: &Conf
             hf.set_height(col, row, n.road_height_m - spec.sink_m);
         } else {
             // Beside it: the natural ground blended into every road edge near it.
-            hf.set_height(col, row, cover.blend.height(natural));
+            hf.set_height(col, row, cover.blend.height(&blend, natural));
         }
     }
 }
@@ -129,7 +149,7 @@ pub fn conform_to_road(hf: &mut Heightfield, samples: &[RoadSample], spec: &Conf
 fn cover_nodes(hf: &Heightfield, samples: &[RoadSample], conform: &ConformSpec) -> Vec<Cover> {
     let spec = *hf.spec();
     let blend = conform.blend();
-    let reach_m = blend.reach_m();
+    let natural = hf.height_range();
     let mut best: Vec<Cover> = vec![Cover::default(); spec.cols * spec.rows];
     // A loop repeats its first sample at the end, so its last segment meets its first.
     let ring = Ring {
@@ -138,6 +158,7 @@ fn cover_nodes(hf: &Heightfield, samples: &[RoadSample], conform: &ConformSpec) 
     };
     for (segment, pair) in samples.windows(2).enumerate() {
         let (a, b) = (pair[0], pair[1]);
+        let reach_m = segment_reach_m(&blend, &a, &b, natural);
         let pad = a.half_width_m.max(b.half_width_m) + reach_m;
         let lo = [
             a.position.x.min(b.position.x) - pad,
@@ -265,6 +286,8 @@ fn segment_distance(a: &RoadSample, b: &RoadSample, gx: f64, gz: f64, segment: u
     }
 }
 
+#[cfg(test)]
+mod embankment_tests;
 #[cfg(test)]
 mod steep_tests;
 #[cfg(test)]

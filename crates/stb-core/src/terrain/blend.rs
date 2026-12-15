@@ -17,6 +17,14 @@
 
 use super::smoothstep;
 
+/// Ground held at a seam's height beyond it, metres (the design's shoulder).
+pub const DEFAULT_SHOULDER_M: f64 = 2.0;
+/// Narrowest distance past the shoulder over which the ground returns to its own height,
+/// metres (the design's `blendM`).
+pub const DEFAULT_BLEND_M: f64 = 20.0;
+/// Widest a blend may ever be set to, metres. It bounds the search reach, so a
+/// careless setting cannot make a build cost nodes times segments.
+pub const MAX_BLEND_LIMIT_M: f64 = 1000.0;
 /// Steepest grade the embankment may have, as rise over run (0.6 is about 31 degrees),
 /// before the blend is widened to keep within it.
 pub const DEFAULT_MAX_SLOPE: f64 = 0.6;
@@ -53,7 +61,46 @@ pub struct BlendSpec {
 }
 
 impl BlendSpec {
-    /// How far past a seam the ground can still be affected, metres: the search reach.
+    /// Whether every number is usable: finite, a non-negative shoulder, a positive blend
+    /// and a widest blend and slope within [`MAX_BLEND_LIMIT_M`].
+    #[must_use]
+    pub fn is_valid(&self) -> bool {
+        let finite = [
+            self.shoulder_m,
+            self.blend_m,
+            self.max_blend_m,
+            self.max_slope,
+        ]
+        .iter()
+        .all(|v| v.is_finite());
+        finite
+            && self.shoulder_m >= 0.0
+            && self.blend_m > 0.0
+            && self.max_blend_m <= MAX_BLEND_LIMIT_M
+    }
+
+    /// A copy with the widest blend capped at [`MAX_BLEND_LIMIT_M`], for callers that
+    /// cannot refuse a spec.
+    #[must_use]
+    pub fn capped(&self) -> Self {
+        Self {
+            max_blend_m: self.max_blend_m.min(MAX_BLEND_LIMIT_M),
+            ..*self
+        }
+    }
+
+    /// How far past a seam whose heights lie in `seam_m` (low, high) the ground can be
+    /// affected, over natural ground within `natural_m` (low, high), metres. A flat
+    /// circuit on flat land keeps the narrowest reach.
+    #[must_use]
+    pub fn reach_for(&self, seam_m: (f64, f64), natural_m: (f64, f64)) -> f64 {
+        let largest_offset = (seam_m.1 - natural_m.0)
+            .abs()
+            .max((seam_m.0 - natural_m.1).abs());
+        self.shoulder_m + self.width_for(largest_offset)
+    }
+
+    /// How far past any seam the ground can be affected, metres: the widest reach.
     #[must_use]
     pub fn reach_m(&self) -> f64 {
         self.shoulder_m + self.blend_m.max(self.max_blend_m)
@@ -118,8 +165,6 @@ pub struct BlendAccumulator {
     nearest_m: f64,
     /// The offset of a seam the point lies on, which then decides the height outright.
     on_seam: Option<f64>,
-    /// The shoulder, metres, where the weighting starts to ease to the smooth one.
-    shoulder_m: f64,
 }
 
 impl Default for BlendAccumulator {
@@ -131,14 +176,14 @@ impl Default for BlendAccumulator {
             strength: 0.0,
             nearest_m: f64::INFINITY,
             on_seam: None,
-            shoulder_m: 0.0,
         }
     }
 }
 
 impl BlendAccumulator {
     /// Adds a seam `distance_m` away (plan distance to its closest point) whose height
-    /// there is `seam_height_m`, over natural ground of height `natural_m`.
+    /// there is `seam_height_m`, over natural ground of height `natural_m`. A seam within
+    /// a millimetre counts as the point being on it, and the last such seam added wins.
     pub fn add(&mut self, spec: &BlendSpec, distance_m: f64, seam_height_m: f64, natural_m: f64) {
         let offset = seam_height_m - natural_m;
         if distance_m <= ON_SEAM_M {
@@ -154,13 +199,13 @@ impl BlendAccumulator {
             .add(strength, distance_m, offset, SMOOTH_EXPONENT);
         self.strength = self.strength.max(strength);
         self.nearest_m = self.nearest_m.min(distance_m);
-        self.shoulder_m = spec.shoulder_m;
     }
 
-    /// The ground's height at the point, given its natural height: the natural height
+    /// The ground's height at the point, given the blend `spec` the seams were added
+    /// with and its natural height: the natural height
     /// moved by the blended offset, or unchanged if no seam reached it.
     #[must_use]
-    pub fn height(&self, natural_m: f64) -> f64 {
+    pub fn height(&self, spec: &BlendSpec, natural_m: f64) -> f64 {
         if let Some(offset) = self.on_seam {
             return natural_m + offset;
         }
@@ -168,7 +213,7 @@ impl BlendAccumulator {
             return natural_m;
         }
         // Sharp weighting beside the nearest seam, easing to the smooth one past it.
-        let ease = smoothstep((self.nearest_m - self.shoulder_m) / CROSSFADE_M);
+        let ease = smoothstep((self.nearest_m - spec.shoulder_m) / CROSSFADE_M);
         let offset = self.sharp.mean() * (1.0 - ease) + self.smooth.mean() * ease;
         natural_m + self.strength * offset
     }
