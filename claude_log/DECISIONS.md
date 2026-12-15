@@ -84,6 +84,16 @@ Source: the assettocorsamods.net "Build your first track" guide Matt linked. It 
 - **CI preset export ids are lowercased and cut to 32 characters** in `scripts/validate-exports.sh`, so our own exports meet the new rule.
 - **Exporter and feature gaps went to the tracker, not this PR:** the exporter still allows uppercase, `-` and `.` in track ids; point-to-point (A-to-B) tracks; spawn height; pit lane surface; walls; optional data files; multi-layout folders.
 
+## 2026-12-15: automated visual checks in CI (T-060)
+
+- **Pictures come from our own `.kn5` reader, drawn in Godot, not from an AC or Formula Libre loader.** Godot cannot read `.kn5`, so `stb-godot` gets a `Kn5Scene` class (engine-free flattening in `render_scene.rs`, unit tested). Alternative: a Rust software rasteriser, rejected because the point is to exercise Godot's Compatibility (GLES3) renderer, which is what the Mac uses. Reverse: delete `godot/visual/` and the `visual` CI job.
+- **Flat unlit colour per surface, no textures, no lighting, no MSAA.** Why: pictures stay stable across Mesa versions and GPUs, so the tolerance can be tight. Textures are checked by the validator (`stb-validate`), not by pictures.
+- **Tolerances: 12/255 per channel, 0.2% of pixels for tracks, 2% for editor screenshots.** Goldens are drawn by software GL (llvmpipe) on Linux, so CI should match closely; text in editor shots is allowed more drift. If CI differs from goldens made elsewhere, regenerate from the CI artifact.
+- **Goldens live in `godot/tests/golden/` (about 200 KB).** Two tracks (the oval and the square circuit), two views each, and two editor states.
+- **Linux only.** The Mac and Windows jobs do not render: their GL stacks differ and macOS runners are scarce. The check runs the Compatibility renderer, which is the one that matters for Matt's Mac.
+- **The job proves it can fail** by checking a wrong track under the oval's golden name.
+- **One branch, one PR.** This thread may only push to its own branch, so the planned two-PR stack (Rust `Kn5Scene`, then GDScript and CI) is one PR with two commits.
+
 ## 2026-12-15: Mac test environment fixes
 
 - **`scripts/build-godot.sh` deletes the old library before copying the new one.** On macOS, copying over a signed `.dylib` in place keeps a stale cached code signature, and Godot is killed on load (exit 137, no output). Reverse: none needed.
