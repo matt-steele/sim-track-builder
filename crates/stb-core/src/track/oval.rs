@@ -7,6 +7,8 @@ use std::fmt;
 use super::{Centreline, CentrelineError, CentrelineSource, Frame};
 use crate::math::{UP, Vec3};
 
+/// The direction the first straight runs.
+const EAST: Vec3 = Vec3::new(1.0, 0.0, 0.0);
 /// Default straight length, metres.
 pub const DEFAULT_STRAIGHT_M: f64 = 500.0;
 /// Default turn radius to the centreline, metres.
@@ -133,7 +135,7 @@ impl OvalSpec {
     /// The unit vector the turns bend towards, for travel along +X.
     fn turn_side(&self) -> Vec3 {
         // UP × X is the frame's side (-Z); a right turn goes the other way.
-        let side = UP.cross(Vec3::new(1.0, 0.0, 0.0));
+        let side = UP.cross(EAST);
         match self.turn {
             Turn::Left => side,
             Turn::Right => -side,
@@ -148,7 +150,7 @@ impl OvalSpec {
     pub fn locate(&self, s: f64) -> (Vec3, Vec3) {
         let (len, radius) = (self.straight_m, self.radius_m);
         let turn = self.turn_side();
-        let east = Vec3::new(1.0, 0.0, 0.0);
+        let east = EAST;
         let arc = PI * radius;
         // Walk the pieces: each has a start point, a start heading (0 or PI) and a length.
         let across = turn * (2.0 * radius);
@@ -177,15 +179,14 @@ impl OvalSpec {
 
 /// Unit heading when rotated `phi` radians from +X towards the turn side `t`.
 fn heading(phi: f64, t: Vec3) -> Vec3 {
-    Vec3::new(1.0, 0.0, 0.0) * phi.cos() + t * phi.sin()
+    EAST * phi.cos() + t * phi.sin()
 }
 
 /// A point `along` metres into a half turn of radius `r` that starts at `base`
 /// heading `phi0` and bends towards `t`. Returns the position and heading.
 fn arc_point(base: Vec3, phi0: f64, t: Vec3, r: f64, along: f64) -> (Vec3, Vec3) {
     // Inward normal for a heading phi: the heading's derivative, -sin(phi) X + cos(phi) t.
-    let x = Vec3::new(1.0, 0.0, 0.0);
-    let normal = |phi: f64| x * -phi.sin() + t * phi.cos();
+    let normal = |phi: f64| EAST * -phi.sin() + t * phi.cos();
     // The centre sits one radius inward of the start; the point is one radius back from it.
     let centre = base + normal(phi0) * r;
     let phi = phi0 + along / r;

@@ -13,6 +13,7 @@ fn spec(range: &dyn Fn(&Frame) -> (f64, f64), max_vertices: usize) -> RibbonSpec
         lateral_range: range,
         uv_along_tile_m: 10.0,
         uv_across_tile_m: 14.0,
+        strips: 1,
         material: 3,
         max_vertices,
     }
@@ -158,11 +159,51 @@ fn bounding_sphere_contains_every_vertex() {
 fn errors_describe_themselves() {
     // Each message names the problem.
     assert!(RibbonError::TooFewSamples.to_string().contains('3'));
-    assert!(
-        RibbonError::BadVertexLimit
-            .to_string()
-            .contains("4 to 65535")
-    );
+    assert!(RibbonError::BadVertexLimit.to_string().contains("two rows"));
+    assert!(RibbonError::BadStrips.to_string().contains("1 strip"));
     assert!(RibbonError::BadTileSize.to_string().contains("tile"));
     assert!(RibbonError::BadRange(4).to_string().contains('4'));
+}
+
+#[test]
+fn several_strips_add_rows_of_vertices_across_the_road() {
+    // 4 strips means 5 vertices per row, evenly spaced across the road, 2 triangles per strip.
+    let mut s = spec(&road, 500);
+    s.strips = 4;
+    let meshes = ribbon_meshes(&line(), &s).unwrap();
+    assert!(
+        meshes
+            .iter()
+            .all(|m| m.vertices.len() <= 500 && m.vertices.len() % 5 == 0)
+    );
+    let quads: usize = meshes.iter().map(|m| m.indices.len() / (6 * 4)).sum();
+    assert_eq!(quads, line().len());
+    let first = &meshes[0];
+    let lateral = |i: usize| f64::from(first.vertices[i].uv[0]) * 14.0;
+    assert!((0..5).all(|i| (lateral(i) - 2.5 * i as f64).abs() < 1e-4));
+    // Every triangle still faces up and every index is valid.
+    for m in &meshes {
+        assert!(m.indices.iter().all(|&i| usize::from(i) < m.vertices.len()));
+        for t in m.indices.chunks(3) {
+            let p = |i: u16| {
+                let [x, y, z] = m.vertices[usize::from(i)].position;
+                Vec3::new(f64::from(x), f64::from(y), f64::from(z))
+            };
+            assert!((p(t[1]) - p(t[0])).cross(p(t[2]) - p(t[0])).y > 0.0);
+        }
+    }
+}
+
+#[test]
+fn strip_counts_and_limits_are_checked_together() {
+    // Zero strips is an error; the limit must hold two rows of the chosen width.
+    let mut s = spec(&road, 100);
+    s.strips = 0;
+    assert_eq!(ribbon_meshes(&line(), &s), Err(RibbonError::BadStrips));
+    s.strips = 4;
+    s.max_vertices = 9;
+    assert_eq!(ribbon_meshes(&line(), &s), Err(RibbonError::BadVertexLimit));
+    s.max_vertices = min_vertex_limit(4);
+    assert!(ribbon_meshes(&line(), &s).is_ok());
+    assert_eq!(min_vertex_limit(1), 4);
 }
