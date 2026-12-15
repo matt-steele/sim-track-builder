@@ -8,7 +8,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::defaults::DEFAULT_PIT_WIDTH_M;
+use super::defaults::{DEFAULT_FLARE_M, DEFAULT_PIT_WIDTH_M};
 use crate::layout::{ElementSpec, Station};
 
 /// A side of a lane, looking in the driving direction.
@@ -70,6 +70,12 @@ const fn default_merge_width_m() -> f64 {
     DEFAULT_PIT_WIDTH_M
 }
 
+/// The flare a file without one gets: the default flare, so older pit lanes open
+/// smoothly from the track edge too.
+const fn default_flare_m() -> f64 {
+    DEFAULT_FLARE_M
+}
+
 /// One end of the pit lane where it leaves or rejoins the main track, with the
 /// "merge attributes" the user edits.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -80,6 +86,12 @@ pub struct Merge {
     pub at: TrackPoint,
     /// Distance the lane runs alongside the track edge before it turns away, metres.
     pub taper_m: f64,
+    /// Length over which the lane opens from a point on the track edge to its full
+    /// width, metres, at the merge end of the taper. Zero starts the lane square,
+    /// at full width. Never longer than the taper (the build clamps it), so the lane
+    /// has its full width where the blend starts.
+    #[serde(default = "default_flare_m")]
+    pub flare_m: f64,
     /// Width of the lane at the merge, metres. The taper keeps it, and the blend
     /// eases it smoothly to the body's width. Files saved before it existed get the
     /// default pit lane width.

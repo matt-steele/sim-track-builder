@@ -1,6 +1,6 @@
 use super::*;
 use crate::pit::test_support::{ROAD_WIDTH_M, STRAIGHT_M, ids, stadium};
-use crate::pit::{PIT_STEP_M, PitSample, Side};
+use crate::pit::{MOUTH_TIP_HALF_M, PIT_STEP_M, PitSample, Side};
 
 /// Half the stadium road's width, metres.
 const ROAD_HALF_M: f64 = ROAD_WIDTH_M / 2.0;
@@ -22,11 +22,11 @@ fn the_default_lane_runs_from_edge_to_edge_through_the_body() {
     let spec = lane();
     let shape = built(&spec);
     let half = spec.elements[0].spec.width_m() / 2.0;
-    // It starts and ends just outside the left (north) edge of the straight.
+    // It starts and ends as a point on the left (north) edge of the straight.
     let (first, last) = (shape.samples[0], shape.samples[shape.samples.len() - 1]);
     let near = |p: PitSample, x: f64| {
         (p.pose.x - x).abs() < EDGE_TOLERANCE_M
-            && (p.pose.y - (ROAD_HALF_M + half)).abs() < EDGE_TOLERANCE_M
+            && (p.pose.y - (ROAD_HALF_M + MOUTH_TIP_HALF_M)).abs() < EDGE_TOLERANCE_M
     };
     assert!(near(first, 0.0), "{first:?}");
     assert!(near(last, STRAIGHT_M), "{last:?}");
@@ -45,6 +45,7 @@ fn the_default_lane_runs_from_edge_to_edge_through_the_body() {
 fn merges_keep_their_own_width_and_blend_into_the_body() {
     let mut spec = lane();
     (spec.entry.width_m, spec.exit.width_m) = (6.0, 14.0);
+    (spec.entry.flare_m, spec.exit.flare_m) = (0.0, 0.0);
     let shape = built(&spec);
     let body_half = spec.elements[0].spec.width_m() / 2.0;
     let (first, last) = (shape.samples[0], shape.samples[shape.samples.len() - 1]);
@@ -200,4 +201,40 @@ fn shape_warnings_need_both_checks() {
         exit: straight,
     };
     assert!(shape_warnings(&spec, &blends).is_empty());
+}
+
+#[test]
+fn flared_merges_open_from_a_point_on_the_track_edge() {
+    let mut spec = lane();
+    (spec.entry.width_m, spec.exit.width_m) = (6.0, 14.0);
+    let shape = built(&spec);
+    let (first, last) = (shape.samples[0], shape.samples[shape.samples.len() - 1]);
+    // Both ends start as points on the edge, not squared off at the full width.
+    assert!((first.half_width - MOUTH_TIP_HALF_M).abs() < 1e-9);
+    assert!((last.half_width - MOUTH_TIP_HALF_M).abs() < 1e-9);
+    // The near edge stays on the track edge all the way along the flare.
+    for p in shape
+        .samples
+        .iter()
+        .filter(|p| p.pose.x < spec.entry.flare_m)
+    {
+        assert!((p.pose.y - p.half_width - ROAD_HALF_M).abs() < EDGE_TOLERANCE_M);
+    }
+    // Full width by the end of the flare, and no jump between samples.
+    let after = shape.sample_at(spec.entry.flare_m + 1.0);
+    assert!((after.half_width - 3.0).abs() < 1e-9);
+    assert!(
+        shape
+            .samples
+            .windows(2)
+            .all(|w| (w[1].half_width - w[0].half_width).abs() < 1.0)
+    );
+}
+
+#[test]
+fn a_zero_flare_starts_square_as_before() {
+    let mut spec = lane();
+    (spec.entry.flare_m, spec.exit.flare_m) = (0.0, 0.0);
+    let first = built(&spec).samples[0];
+    assert!((first.half_width - spec.entry.width_m / 2.0).abs() < 1e-9);
 }

@@ -20,6 +20,8 @@ pub const GAP_RANGE_M: RangeInclusive<f64> = 0.0..=500.0;
 pub const HEADING_RANGE_DEG: RangeInclusive<f64> = -90.0..=90.0;
 /// Allowed merge taper, metres.
 pub const TAPER_RANGE_M: RangeInclusive<f64> = 0.0..=500.0;
+/// Allowed merge flare, metres.
+pub const FLARE_RANGE_M: RangeInclusive<f64> = 0.0..=500.0;
 /// Allowed place of a blend point along its blend; the ends belong to the merge and the body.
 pub const ALONG_RANGE: RangeInclusive<f64> = 0.01..=0.99;
 /// Allowed sideways shift of a blend point, metres.
@@ -122,6 +124,7 @@ fn check_point(point: &TrackPoint, main_ids: &[String]) -> Result<(), PitError> 
 fn check_merge(merge: &Merge, main_ids: &[String]) -> Result<(), PitError> {
     check_point(&merge.at, main_ids)?;
     in_range("the merge taper", merge.taper_m, &TAPER_RANGE_M)?;
+    in_range("the merge flare", merge.flare_m, &FLARE_RANGE_M)?;
     in_range(
         "the merge width",
         merge.width_m,

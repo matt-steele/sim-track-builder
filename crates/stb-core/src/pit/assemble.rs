@@ -3,7 +3,8 @@
 
 use super::blend::{blend_curve, min_radius_m};
 use super::build::{
-    MIN_BLEND_RADIUS_M, Raw, place_boxes, push, push_eased, resample, running, taper,
+    MIN_BLEND_RADIUS_M, Raw, flared_taper, place_boxes, push, push_eased, push_flared, resample,
+    running,
 };
 use super::ends::{Parts, parts};
 use super::shape::{PitPart, PitShape, PitShapeError, PitWarning};
@@ -35,8 +36,14 @@ fn join(
     // Entry: along the track edge for the taper, then blend into the body's start.
     let mut raw = Vec::new();
     let (entry_half, exit_half) = (e.width_m / 2.0, x.width_m / 2.0);
-    let entry_taper = taper(track, entry_s, entry_s + e.taper_m, e.at.side, entry_half);
-    push(&mut raw, &entry_taper, entry_half, PitPart::Entry);
+    let entry_taper = flared_taper(
+        track,
+        (entry_s, entry_s + e.taper_m),
+        e.at.side,
+        entry_half,
+        e.flare_m,
+    );
+    push_flared(&mut raw, &entry_taper, PitPart::Entry);
     push_eased(
         &mut raw,
         &blends.entry,
@@ -58,8 +65,16 @@ fn join(
         (last.half_width, exit_half),
         PitPart::Exit,
     );
-    let exit_taper = taper(track, exit_s - x.taper_m, exit_s, x.at.side, exit_half);
-    push(&mut raw, &exit_taper, exit_half, PitPart::Exit);
+    // The exit's taper is built from its merge outward, then driven in reverse.
+    let mut exit_taper = flared_taper(
+        track,
+        (exit_s, exit_s - x.taper_m),
+        x.at.side,
+        exit_half,
+        x.flare_m,
+    );
+    exit_taper.reverse();
+    push_flared(&mut raw, &exit_taper, PitPart::Exit);
     Ok((raw, blends, parts))
 }
 
