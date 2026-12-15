@@ -24,6 +24,7 @@ mod profile_api;
 mod render_api;
 pub mod render_scene;
 mod runoff_api;
+mod sector_api;
 pub mod session;
 mod shading_api;
 pub mod shading_view;
