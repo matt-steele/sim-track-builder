@@ -47,6 +47,7 @@ func _to_view(points: PackedVector2Array, fit: Dictionary) -> PackedVector2Array
 	return out
 
 
+## Paints the background, then the road band, its edges and the centre line.
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), BACKGROUND)
 	if _left.size() < 3:

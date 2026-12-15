@@ -64,3 +64,23 @@ fn exports_a_track_folder() {
     // An empty folder is refused rather than meaning the current directory.
     assert!(Session::default().export(Path::new(""), "x").is_err());
 }
+
+#[test]
+fn settings_report_the_oval_and_its_ranges() {
+    let mut session = Session::default();
+    let [straight, radius, width] = session.settings();
+    let oval = OvalSpec::default();
+    assert_eq!(
+        (straight.value, radius.value, width.value),
+        (oval.straight_m, oval.radius_m, oval.width_m)
+    );
+    for s in session.settings() {
+        assert!(s.min <= s.value && s.value <= s.max, "{s:?}");
+        assert!(!s.label.is_empty());
+    }
+    session.set_oval(600.0, 200.0, 12.0, false).unwrap();
+    assert_eq!(session.settings()[0].value, 600.0);
+    assert!(!session.turns_left());
+    session.set_oval(600.0, 200.0, 12.0, true).unwrap();
+    assert!(session.turns_left());
+}

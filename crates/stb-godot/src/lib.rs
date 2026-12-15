@@ -6,8 +6,6 @@
 
 // Tests are exempt from the function length and float comparison lints.
 #![cfg_attr(test, allow(clippy::too_many_lines, clippy::float_cmp))]
-// The Godot extension entry point is `unsafe impl` by design; no other unsafe code is written here.
-#![allow(unsafe_code)]
 
 pub mod session;
 
@@ -17,10 +15,18 @@ use godot::prelude::*;
 use session::{Edge, Session};
 
 /// The extension's entry point, registered with Godot through `stb.gdextension`.
-struct StbExtension;
+/// Kept in its own module so the `unsafe impl` that gdext requires is the only
+/// code where unsafe is allowed (the macro drops attributes on the impl itself).
+mod entry {
+    #![allow(unsafe_code)]
+    use godot::prelude::*;
 
-#[gdextension]
-unsafe impl ExtensionLibrary for StbExtension {}
+    /// The extension library type Godot initialises.
+    struct StbExtension;
+
+    #[gdextension]
+    unsafe impl ExtensionLibrary for StbExtension {}
+}
 
 /// One track being edited, as seen from `GDScript`.
 #[derive(GodotClass)]
@@ -32,6 +38,37 @@ pub struct TrackSession {
 
 #[godot_api]
 impl TrackSession {
+    /// Edge index of the centre line, for `outline`.
+    #[constant]
+    const EDGE_CENTRE: i64 = session::EDGE_CENTRE;
+    /// Edge index of the left edge.
+    #[constant]
+    const EDGE_LEFT: i64 = session::EDGE_LEFT;
+    /// Edge index of the right edge.
+    #[constant]
+    const EDGE_RIGHT: i64 = session::EDGE_RIGHT;
+
+    /// The oval settings as `[{label, value, min, max}]`, in the order `set_oval` takes them.
+    #[func]
+    fn settings(&self) -> VarArray {
+        let mut list = VarArray::new();
+        for s in self.session.settings() {
+            let mut entry = VarDictionary::new();
+            entry.set("label", s.label);
+            entry.set("value", s.value);
+            entry.set("min", s.min);
+            entry.set("max", s.max);
+            list.push(&entry.to_variant());
+        }
+        list
+    }
+
+    /// True when the oval turns left.
+    #[func]
+    fn turns_left(&self) -> bool {
+        self.session.turns_left()
+    }
+
     /// Version of the core library.
     #[func]
     fn core_version() -> GString {
