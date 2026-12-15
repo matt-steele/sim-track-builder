@@ -13,6 +13,7 @@ use super::line_edits::LineEdits;
 use super::photo::BackgroundPhoto;
 use super::profile::{ProfileShape, ProfileSlice};
 use crate::ground::{RunoffArea, TerrainPoint};
+use crate::kerb::Kerb;
 use crate::layout::{
     ElementSpec, LayoutError, MAX_ELEMENTS, Pose, TrackSpec, exit_width_m, start_before,
     start_for_rotation,
@@ -104,6 +105,8 @@ pub struct Document {
     pub(super) runoff: Vec<RunoffArea>,
     /// Land terrain points (ground model); see `editor::terrain`.
     pub(super) terrain: Vec<TerrainPoint>,
+    /// Kerbs (T-020); see `editor::kerbs`.
+    pub(super) kerbs: Vec<Kerb>,
     /// The background photo traced over (T-015); see `editor::photo`.
     pub(super) photo: Option<BackgroundPhoto>,
 }
@@ -164,6 +167,7 @@ impl Document {
             default_profile: ProfileShape::default(),
             runoff: Vec::new(),
             terrain: Vec::new(),
+            kerbs: Vec::new(),
             photo: None,
         }
     }
@@ -271,8 +275,9 @@ impl Document {
         // Elevation points and profile slices on it go with it.
         self.drop_elevation_on(index);
         self.drop_slices_on(index);
-        // So do off-track areas anchored to it.
+        // So do off-track areas and kerbs anchored to it.
         self.drop_runoff_on(index);
+        self.drop_kerbs_on(index);
         self.track.elements.remove(index);
         let id = self.ids.remove(index);
         self.kind_memory.remove(&id);
