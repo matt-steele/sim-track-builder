@@ -62,3 +62,15 @@ func test_frame_centres_and_backs_off() -> void:
 	cam.frame(AABB(Vector3(0, 0, 0), Vector3(200, 0, 100)))
 	check(cam.target == Vector3(100, 0, 50), "not centred")
 	check_near(cam.distance, Vector3(200, 0, 100).length() * 0.5 * OrbitCamera.FRAME_FACTOR, "distance")
+
+
+func test_frame_sets_zoom_limits_from_the_framed_size() -> void:
+	var cam: RefCounted = OrbitCamera.new()
+	cam.frame(AABB(Vector3(0, 0, 0), Vector3(2000, 0, 1000)))
+	check(cam.min_distance > OrbitCamera.MIN_DISTANCE, "closest zoom follows the framed size")
+	check_near(cam.min_distance, cam.distance * OrbitCamera.MIN_FRAME_FRACTION, "closest fraction")
+	cam.zoom(1e-9)
+	check(cam.distance == cam.min_distance, "wheel cannot reach ground level")
+	cam.zoom(1e9)
+	check_near(cam.distance, cam.max_distance, "wheel cannot lose the track")
+	check(cam.max_distance <= OrbitCamera.MAX_DISTANCE, "absolute cap")

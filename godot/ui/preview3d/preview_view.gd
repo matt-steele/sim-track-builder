@@ -44,6 +44,8 @@ const OrbitControls := preload("res://ui/preview3d/orbit_controls.gd")
 const ElevationKnobs := preload("res://ui/preview3d/elevation_knobs.gd")
 const AreaLayer := preload("res://ui/preview3d/area_layer.gd")
 const TrackMaterials := preload("res://ui/preview3d/track_materials.gd")
+const Relief := preload("res://ui/preview3d/relief.gd")
+const PreviewOptions := preload("res://ui/preview3d/preview_options.gd")
 const SKY_SHADER := preload("res://shaders/track_sky.gdshader")
 
 ## Colour of the controls hint.
@@ -85,6 +87,14 @@ var _kerb_root := Node3D.new()
 var walls: Array[MeshInstance3D] = []
 var _wall_root := Node3D.new()
 var _terrain_root := Node3D.new()
+## Holds everything drawn from the track, so the height exaggeration can stretch it
+## while the camera, sun and sky stay put. Rays are mapped back with `_ray_*`.
+var world := Node3D.new()
+## The relief overlay, its switch and the ground material copy that chains it.
+var relief: RefCounted = Relief.new()
+var relief_on: bool = Relief.DEFAULT_RELIEF
+var options := PreviewOptions.new()
+var _land_material: Material
 ## Track shader materials, shared by every preview so their textures are made once
 ## per run (at most one per surface texture, so memory stays bounded).
 static var _shared_materials: RefCounted
@@ -127,16 +137,17 @@ func _init() -> void:
 	camera.near = CAMERA_NEAR_M
 	camera.far = CAMERA_FAR_M
 	viewport.add_child(camera)
-	viewport.add_child(_terrain_root)
+	viewport.add_child(world)
+	world.add_child(_terrain_root)
 	road.material_override = track_materials.for_part(TrackShaders.road_part())
 	areas.track_materials = track_materials
-	viewport.add_child(road)
-	viewport.add_child(_kerb_root)
-	viewport.add_child(_wall_root)
-	viewport.add_child(handle)
+	world.add_child(road)
+	world.add_child(_kerb_root)
+	world.add_child(_wall_root)
+	world.add_child(handle)
 	knobs.visible = false
-	viewport.add_child(knobs)
-	viewport.add_child(areas)
+	world.add_child(knobs)
+	world.add_child(areas)
 	_hint.text = HINT_TEXT
 	_hint.add_theme_font_size_override("font_size", HINT_FONT_PX)
 	_hint.add_theme_color_override("font_color", HINT)
@@ -147,6 +158,9 @@ func _init() -> void:
 	_hint.offset_right = -HINT_INSET_PX
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hint)
+	options.relief_changed.connect(set_relief)
+	options.exaggeration_changed.connect(set_exaggeration)
+	add_child(options)
 	_apply_camera()
 
 
@@ -214,7 +228,7 @@ func _rebuild_tiles() -> void:
 		tiles.pop_back().queue_free()
 	while tiles.size() < count:
 		var tile := MeshInstance3D.new()
-		tile.material_override = track_materials.for_part(TrackShaders.land_part())
+		tile.material_override = _ground_material()
 		_terrain_root.add_child(tile)
 		tiles.append(tile)
 	for i in count:
@@ -256,29 +270,68 @@ func update_tile(index: int) -> void:
 		tiles[index].mesh = MeshBuilder.array_mesh(preview.tile_mesh(index))
 
 
-## Centres the camera on everything drawn.
+## Centres the camera on the track: the road and the drivable areas, not the whole
+## ground square (which is far bigger and left the road a thin line). Falls back to the
+## ground when there is no road yet. The box is stretched by the height exaggeration.
 func frame() -> void:
 	var box := AABB()
 	var first := true
-	var parts: Array[MeshInstance3D] = tiles.duplicate()
-	parts.append(road)
+	var parts: Array[MeshInstance3D] = [road]
 	parts.append_array(areas._meshes)
+	if road.mesh == null:
+		parts.append_array(tiles)
 	for instance in parts:
 		if instance.mesh == null:
 			continue
 		box = instance.get_aabb() if first else box.merge(instance.get_aabb())
 		first = false
 	if not first:
-		orbit.frame(box)
+		orbit.frame(world.transform * box)
 		_apply_camera()
+
+
+## Switches the relief overlay (hillshade, tint, contours) on the ground on or off.
+func set_relief(on: bool) -> void:
+	relief_on = on
+	_land_material = null
+	for tile in tiles:
+		tile.material_override = _ground_material()
+
+
+## Stretches heights by `factor` (1 is true height) for a clearer look at hills; the
+## track data and the export are untouched, and the camera reframes to the taller scene.
+func set_exaggeration(factor: float) -> void:
+	world.scale = Vector3(1.0, maxf(factor, 1.0), 1.0)
+	frame()
+
+
+## The ground material: the shared land material with the relief overlay chained on when it is on.
+func _ground_material() -> Material:
+	if _land_material == null:
+		_land_material = relief.ground_material(track_materials.for_part(TrackShaders.land_part()), relief_on)
+	return _land_material
+
+
+## The camera's position and a mouse ray's origin and direction in the track's own
+## (unstretched) space, so picking and knob sizes are right under any height exaggeration.
+func _eye() -> Vector3:
+	return world.transform.affine_inverse() * camera.transform.origin
+
+
+func _ray_origin(pixel: Vector2) -> Vector3:
+	return world.transform.affine_inverse() * camera.project_ray_origin(pixel)
+
+
+func _ray_direction(pixel: Vector2) -> Vector3:
+	return (world.transform.basis.inverse() * camera.project_ray_normal(pixel)).normalized()
 
 
 ## Moves the Camera3D to the orbit camera's pose and resizes the handle and knobs to match.
 func _apply_camera() -> void:
 	camera.transform = orbit.transform()
 	_sync_handle()
-	knobs.rescale(camera.transform.origin)
-	areas.rescale(camera.transform.origin)
+	knobs.rescale(_eye())
+	areas.rescale(_eye())
 
 
 ## Turns elevation mode on or off: the knobs show, and the hint says what to do.
@@ -320,7 +373,7 @@ func _sync_areas() -> void:
 		return
 	areas.show_ground(_session)
 	areas.selected = runoff_selected
-	areas.show_knobs(_session.runoff_knobs() if runoff_editing else [], camera.transform.origin)
+	areas.show_knobs(_session.runoff_knobs() if runoff_editing else [], _eye())
 
 
 ## Highlights elevation point `id` (empty for none).
@@ -334,7 +387,7 @@ func _sync_knobs() -> void:
 	if _session == null or not elevation_editing:
 		return
 	knobs.selected = elevation_selected
-	knobs.show_points(_session.elevation_points(), camera.transform.origin)
+	knobs.show_points(_session.elevation_points(), _eye())
 
 
 ## Redraws after a live edit: only the ground tiles that changed, the road and the knobs.
@@ -354,7 +407,7 @@ func update_track() -> void:
 func _sync_handle() -> void:
 	if preview.has_handle():
 		var ground: Vector3 = preview.handle_position()
-		handle.place(ground, camera.transform.origin.distance_to(ground))
+		handle.place(ground, _eye().distance_to(ground))
 	else:
 		handle.visible = false
 
@@ -392,8 +445,8 @@ func handle_input(event: InputEvent) -> bool:
 ## A left press grabs the knob, or starts a press that pans if dragged; a release
 ## ends a knob drag, or places the handle when the press did not move.
 func _on_left(pressed: bool, pixel: Vector2) -> bool:
-	var origin := camera.project_ray_origin(pixel)
-	var direction := camera.project_ray_normal(pixel)
+	var origin := _ray_origin(pixel)
+	var direction := _ray_direction(pixel)
 	if _runoff_dragging or (runoff_editing and pressed and areas.knob_at(origin, direction) != ""):
 		return _on_left_runoff(pressed, pixel, origin, direction)
 	if elevation_editing:
@@ -417,7 +470,7 @@ func _on_left(pressed: bool, pixel: Vector2) -> bool:
 
 ## Drags the grabbed knob to follow the mouse at `pixel`, rebuilding only the tiles that changed.
 func _drag_handle(pixel: Vector2) -> bool:
-	for index in preview.drag_to(camera.project_ray_origin(pixel), camera.project_ray_normal(pixel)):
+	for index in preview.drag_to(_ray_origin(pixel), _ray_direction(pixel)):
 		update_tile(index)
 	_sync_handle()
 	return true
@@ -463,7 +516,7 @@ func _add_elevation(origin: Vector3, direction: Vector3) -> String:
 
 ## Drags the grabbed elevation point to follow the mouse at `pixel`, redrawing live.
 func _drag_elevation(pixel: Vector2) -> bool:
-	if _session.drag_elevation(camera.project_ray_origin(pixel), camera.project_ray_normal(pixel)):
+	if _session.drag_elevation(_ray_origin(pixel), _ray_direction(pixel)):
 		_elevation_moved = true
 		update_track()
 	return true
@@ -489,7 +542,7 @@ func _on_left_runoff(pressed: bool, pixel: Vector2, origin: Vector3, direction: 
 
 ## Raises or lowers the grabbed area point to follow the mouse at `pixel`, redrawing the areas live.
 func _drag_runoff(pixel: Vector2) -> bool:
-	if _session.drag_runoff(camera.project_ray_origin(pixel), camera.project_ray_normal(pixel)):
+	if _session.drag_runoff(_ray_origin(pixel), _ray_direction(pixel)):
 		_runoff_moved = true
 		_sync_areas()
 	return true

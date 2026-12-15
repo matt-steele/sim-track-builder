@@ -41,7 +41,7 @@ func _place_handle(view: SubViewportContainer) -> void:
 func test_init_builds_the_scene() -> void:
 	var view: SubViewportContainer = add(PreviewView.new())
 	check(view.stretch and view.viewport.own_world_3d, "viewport")
-	check(view.camera.get_parent() == view.viewport and view.handle.get_parent() == view.viewport, "camera or handle")
+	check(view.camera.get_parent() == view.viewport and view.handle.get_parent() == view.world, "camera or handle")
 	check(view._hint.text == PreviewView.HINT_TEXT, "hint")
 
 
@@ -64,7 +64,9 @@ func test_road_and_ground_use_the_shared_track_materials() -> void:
 	other.free()
 	var road: ShaderMaterial = view.road.material_override
 	check(road == view.track_materials.for_part("road"), "road material")
-	check(view.tiles[0].material_override == view.track_materials.for_part("land"), "land material")
+	# The ground is a copy of the shared land material (so the relief overlay can chain on).
+	var land: ShaderMaterial = view.tiles[0].material_override
+	check(land.shader == view.track_materials.for_part("land").shader, "land material")
 	check(view.areas.track_materials == view.track_materials, "areas share them")
 
 
@@ -382,3 +384,50 @@ func test_sync_areas_without_a_track_does_nothing() -> void:
 	view.runoff_editing = true
 	view._sync_areas()
 	check(view.areas._meshes.is_empty() and view.areas.knobs.is_empty(), "drew with no track")
+
+
+func test_frame_fits_the_road_not_the_whole_ground_square() -> void:
+	var view := _view()
+	view.frame()
+	var road_box: AABB = view.road.get_aabb()
+	var ground_box: AABB = view.tiles[0].get_aabb()
+	for tile: MeshInstance3D in view.tiles:
+		ground_box = ground_box.merge(tile.get_aabb())
+	check(ground_box.size.length() > road_box.size.length() * 1.5, "ground should be much bigger than the road")
+	var expected: float = road_box.size.length() * 0.5 * view.orbit.FRAME_FACTOR
+	check_near(view.orbit.distance, expected, "framed distance follows the road", 1.0)
+	check(view.orbit.min_distance >= view.orbit.MIN_DISTANCE, "zoom limit set from the frame")
+
+
+func test_exaggeration_stretches_the_world_and_keeps_picking_true() -> void:
+	var view := _view()
+	view.set_exaggeration(3.0)
+	check_near(view.world.scale.y, 3.0, "world stretched")
+	check_near(view.world.scale.x, 1.0, "flat size untouched")
+	# A ray through the screen centre maps back into the track's own space unit length.
+	var direction: Vector3 = view._ray_direction(view.size / 2.0)
+	check_near(direction.length(), 1.0, "ray direction normalised")
+	var eye: Vector3 = view._eye()
+	check_near(eye.y * 3.0, view.camera.transform.origin.y, "eye mapped back to track space")
+	view.set_exaggeration(0.2)
+	check_near(view.world.scale.y, 1.0, "never squashed below true height")
+
+
+func test_relief_switch_chains_the_overlay_on_the_ground_only() -> void:
+	var view := _view()
+	var shared: Material = view.track_materials.for_part(TrackShaders.land_part())
+	check(view.tiles[0].material_override.next_pass != null, "relief on by default")
+	check(shared.next_pass == null, "shared ground material left alone")
+	view.set_relief(false)
+	check(view.tiles[0].material_override.next_pass == null, "overlay removed")
+	view.set_relief(true)
+	check(view.tiles[0].material_override.next_pass != null, "overlay back")
+
+
+func test_options_row_drives_the_view() -> void:
+	var view := _view()
+	view.options.exaggeration_box.select(2)
+	view.options.exaggeration_box.item_selected.emit(2)
+	check_near(view.world.scale.y, 3.0, "height choice applied")
+	view.options.relief_box.toggled.emit(false)
+	check(not view.relief_on, "relief switch applied")

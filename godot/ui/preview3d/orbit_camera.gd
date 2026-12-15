@@ -6,9 +6,13 @@ extends RefCounted
 ## Tilt limits above the horizon, radians: never quite flat, never past straight down.
 const MIN_PITCH := 0.05
 const MAX_PITCH := PI / 2.0 - 0.01
-## Distance limits from the target, metres.
-const MIN_DISTANCE := 5.0
+## Absolute distance limits from the target, metres.
+const MIN_DISTANCE := 20.0
 const MAX_DISTANCE := 20000.0
+## Once a box is framed, the limits follow its size: as close as this fraction of the
+## framed distance (never ground level) and as far as this multiple of it.
+const MIN_FRAME_FRACTION := 0.04
+const MAX_FRAME_MULTIPLE := 6.0
 ## Turn and tilt per pixel of mouse drag, radians.
 const ORBIT_PER_PX := 0.008
 ## Fraction of the distance the target moves per pixel of pan.
@@ -27,6 +31,9 @@ var yaw := START_YAW
 var pitch := START_PITCH
 ## Distance from the target, metres.
 var distance := 500.0
+## The distance limits now in force, metres (widened or narrowed by `frame`).
+var min_distance := MIN_DISTANCE
+var max_distance := MAX_DISTANCE
 
 
 ## The camera's world position.
@@ -49,7 +56,7 @@ func orbit(delta_px: Vector2) -> void:
 
 ## Moves closer (factor below 1) or farther (above 1), within the limits.
 func zoom(factor: float) -> void:
-	distance = clampf(distance * factor, MIN_DISTANCE, MAX_DISTANCE)
+	distance = clampf(distance * factor, min_distance, max_distance)
 
 
 ## Slides the target across the ground by a mouse drag of `delta_px` pixels,
@@ -61,7 +68,10 @@ func pan(delta_px: Vector2) -> void:
 	target += (-right * delta_px.x + forward * delta_px.y) * step
 
 
-## Centres on a box and backs off far enough to see all of it.
+## Centres on a box, backs off far enough to see all of it, and sets the zoom limits
+## from its size so the wheel can neither dive to ground level nor lose the track.
 func frame(box: AABB) -> void:
 	target = box.get_center()
 	distance = clampf(box.size.length() * 0.5 * FRAME_FACTOR, MIN_DISTANCE, MAX_DISTANCE)
+	min_distance = clampf(distance * MIN_FRAME_FRACTION, MIN_DISTANCE, distance)
+	max_distance = clampf(distance * MAX_FRAME_MULTIPLE, distance, MAX_DISTANCE)
