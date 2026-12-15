@@ -9,6 +9,7 @@ mod describe;
 mod direction;
 mod elevation;
 mod elevation_drag;
+mod elevation_section;
 mod files;
 mod land;
 mod line;
@@ -33,6 +34,7 @@ use stb_core::editor::{
 
 pub use elevation::{EDGE_BOTH, EDGE_LEFT_NAME, EDGE_RIGHT_NAME, ElevationView, ROAD_GRACE_M};
 pub use elevation_drag::PART_SLIDE;
+pub use elevation_section::{ElementSpan, SectionSample};
 pub use files::{ExportJob, ExportReport};
 pub use land::{LandPointView, NEW_POINT_HEIGHT_M};
 pub use line::HandleView;
