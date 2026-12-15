@@ -35,6 +35,9 @@ fn spec() -> ConformSpec {
     ConformSpec {
         shoulder_m: 2.0,
         blend_m: 10.0,
+        // Fixed width, so the round numbers hold for any height difference.
+        max_blend_m: 0.0,
+        max_slope: 0.0,
         sink_m: 0.0,
     }
 }

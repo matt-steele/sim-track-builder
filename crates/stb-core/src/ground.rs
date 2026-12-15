@@ -45,8 +45,9 @@ pub use curve::{BOUNDARY_STEP_M, catmull_rom};
 pub use fill::{FLAT_TRIANGLE_SHAPE, interior_points, is_flat_triangle, point_in_ring};
 pub use footprint::{FILL_SPACING_M, GroundError, GroundMesh, ground_mesh, triangulate};
 pub use land::{
-    HoleIndex, LAND_BLEND_M, LAND_MARGIN_M, LAND_SHOULDER_M, LAND_SPACING_M, LandError,
-    LandSources, LandSpec, MAX_LAND_NODES, NearestSeam, SeamIndex, build_land, conform,
+    HoleIndex, LAND_BLEND_M, LAND_MARGIN_M, LAND_MAX_BLEND_M, LAND_MAX_SLOPE, LAND_SHOULDER_M,
+    LAND_SPACING_M, LandError, LandSources, LandSpec, MAX_LAND_NODES, NearestSeam, SeamIndex,
+    build_land, conform,
 };
 pub use landform::{
     DEFAULT_BASE_HEIGHT_M, DEFAULT_RADIUS_M, Landform, LandformError, MAX_COORDINATE_M,

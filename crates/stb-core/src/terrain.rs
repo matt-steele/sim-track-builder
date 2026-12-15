@@ -10,6 +10,7 @@
 //! clipmap renderer would draw a different surface from the one we export.
 //! See `claude_log/DECISIONS.md`.
 
+mod blend;
 pub mod brush;
 mod conform;
 mod grid;
@@ -18,6 +19,10 @@ mod raycast;
 
 use std::fmt;
 
+pub use blend::{
+    BlendAccumulator, BlendSpec, DEFAULT_BLEND_M, DEFAULT_MAX_BLEND_M, DEFAULT_MAX_SLOPE,
+    DEFAULT_SHOULDER_M, MAX_BLEND_LIMIT_M,
+};
 pub use brush::{Brush, Falloff};
 pub use conform::{ConformSpec, RoadSample, conform_to_road};
 pub use grid::{GridSpec, Heightfield};

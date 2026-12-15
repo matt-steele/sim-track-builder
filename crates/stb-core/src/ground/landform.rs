@@ -150,6 +150,15 @@ impl<'a> Landform<'a> {
         }
     }
 
+    /// The lowest and highest the natural ground can be anywhere, metres: the base plus
+    /// every hollow's depth and every hill's height (the bumps may all overlap).
+    #[must_use]
+    pub fn height_range(&self) -> (f64, f64) {
+        let low: f64 = self.points.iter().map(|t| t.height_m.min(0.0)).sum();
+        let high: f64 = self.points.iter().map(|t| t.height_m.max(0.0)).sum();
+        (self.base_m + low, self.base_m + high)
+    }
+
     /// The natural ground's height at plan point `p`, metres.
     #[must_use]
     pub fn height_at(&self, p: PlanPoint) -> f64 {

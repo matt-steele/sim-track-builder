@@ -1,9 +1,10 @@
 //! Unit tests for the parent module.
 use super::*;
 use crate::ground::TerrainPoint;
+use spade::InsertionError;
 
 /// A ground vertex at plan (`x`, `y`) with `height_m`.
-fn v(x: f64, y: f64, height_m: f64) -> GroundVertex {
+pub(super) fn v(x: f64, y: f64, height_m: f64) -> GroundVertex {
     GroundVertex { x, y, height_m }
 }
 
@@ -19,7 +20,7 @@ fn square(lo: f64, hi: f64, step: f64, height_m: f64) -> Vec<GroundVertex> {
 }
 
 /// Sources for a square "road" hole from 0 to 40 m at `height_m`, its edge a closed seam.
-fn square_hole(height_m: f64) -> LandSources {
+pub(super) fn square_hole(height_m: f64) -> LandSources {
     let ring = square(0.0, 40.0, 2.0, height_m);
     let mut seam = ring.clone();
     seam.push(ring[0]);
@@ -30,12 +31,15 @@ fn square_hole(height_m: f64) -> LandSources {
 }
 
 /// A small spec: 20 m margin, 4 m grid, 2 m shoulder, 8 m blend.
-fn small() -> LandSpec {
+pub(super) fn small() -> LandSpec {
     LandSpec {
         margin_m: 20.0,
         spacing_m: 4.0,
         shoulder_m: 2.0,
         blend_m: 8.0,
+        // Not wider than the blend, so the small land never widens it.
+        max_blend_m: 8.0,
+        max_slope: LAND_MAX_SLOPE,
     }
 }
 
@@ -73,6 +77,14 @@ fn spec_check_wants_positive_sizes() {
         },
         LandSpec {
             shoulder_m: -1.0,
+            ..small()
+        },
+        LandSpec {
+            max_slope: f64::NAN,
+            ..small()
+        },
+        LandSpec {
+            max_blend_m: f64::INFINITY,
             ..small()
         },
     ] {
