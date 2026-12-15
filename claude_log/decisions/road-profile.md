@@ -31,3 +31,13 @@ Reversible choices made while building the Road profile slice of the [road profi
 - **Adaptive steps along the lap are deferred.** At the 2 m export step a 60 m crest (the validator's warning limit) sags 8 mm between frames (h²/8R), and profile blends change far more slowly than that. Shorter steps would mean re-lifting extra frames from the flat layout; worth doing only if AC driving shows facets. Reverse: refine in `editor::export` before `lift`.
 - **The twist warning already exists** (E 3/4's `road-shape` check probes the collision meshes), so profiled tracks are covered by it.
 - **CI exports a crowned and cambered circuit** (`crates/stb-validate/tests/fixtures/profiled-circuit.stbtrack`: the hilly circuit with crowned straights and corners cambered into the turn) and it must pass `stb-validate`. It passes locally with only the two known Time Attack warnings.
+
+## P 4/4: Godot (2026-12-15)
+
+- **Slices are edited on the 2D map** (as the design says), not in the 3D preview: a "Road profile" card in the left column turns on slice editing, which draws each slice as a numbered bar across the road and shades the road by its fall across (blue falls left, orange falls right, the mockup's colours). Drag a bar to slide the slice; "Add slice" then a click on the road adds one. The 3D preview shows the blended road automatically (it draws the same surface the export builds).
+- **The selected slice's card sits in the right inspector** (title, where it is, preset buttons, pivot, the curve editor, remove point, remove slice), as the mockup lays it out. Picking an element clears the slice selection, so the two inspectors never fight.
+- **The curve editor shows heights measured from the pivot**, ten times exaggerated (the mockup's "heights ×10"), and the readout gives the point in percent across and centimetres on this road. As in the mockup, a drag sets the point's height relative to the pivot as the curve was before the drag, so with a centre pivot the centre point itself stays on the baseline and moving an inner point lowers or raises the edges relative to it.
+- **Delete removes the selected inner point, else the selected slice** (after racing line and pit selections, before elevation points and elements).
+- **Default profile** is a preset dropdown on the card. Preset ids, labels, pivots and limits come from the extension (NFR-18).
+- **The smoke test now adds a crowned slice through the card and inspector** before exporting.
+- **Not done here**: the mockup's Copy/Paste/Duplicate ahead buttons. "Add slice" already copies the shape of the slice before it, which covers "hold a shape over a stretch". Easy to add if Matt wants them.
