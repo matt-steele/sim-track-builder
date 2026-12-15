@@ -17,6 +17,8 @@ const KEY_TRACK_ID := "track_id"
 ## The map camera (scale, offset, angle) and the window's size, position and maximised flag.
 const KEY_CAMERA := "map_camera"
 const KEY_WINDOW := "window"
+## Where the user left each floating card: card id to {x, y} in canvas pixels.
+const KEY_CARD_POSITIONS := "card_positions"
 ## Display units: "metric" or "imperial" (ui/units.gd). Files always store metres.
 const KEY_UNITS := "units"
 ## The most recently opened or saved track files, newest first (File > Open recent).

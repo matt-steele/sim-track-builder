@@ -45,6 +45,7 @@ var selected_point := ""
 
 func _build() -> void:
 	add_child(heading("Elevation"))
+	reserve_lines(state_label)
 	add_child(state_label)
 	edit_toggle.text = "Edit points"
 	edit_toggle.toggled.connect(func(on: bool) -> void: set_editing(on))
