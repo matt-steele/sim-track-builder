@@ -56,3 +56,13 @@ func test_view_commands_switch_views() -> void:
 	var main := _main()
 	check(main.commands.run("view_preview") and main.map_area.current == main.MapArea.View.PREVIEW, "3D")
 	check(main.commands.run("view_map") and main.map_area.current == main.MapArea.View.MAP, "map")
+
+
+func test_tool_commands_toggle_tools_and_split_groups() -> void:
+	var main := _main()
+	var entries: Array = main.commands.in_menu(EditorCommands.TOOLS)
+	check(entries.size() == EditorCommands.Tools.TOOLS.size(), "one per tool")
+	check(main.commands.find("tool_kerbs").key == KEY_K and not main.commands.find("tool_kerbs").command, "single key")
+	check(main.commands.find("tool_photo").separator_before == false and main.commands.find("tool_elevation").separator_before, "group separators")
+	check(main.commands.run("tool_kerbs") and main.tool_card.open_id == "kerbs", "not opened")
+	check(main.commands.run("tool_kerbs") and main.tool_card.open_id == "", "not closed")

@@ -120,35 +120,56 @@ func test_unhandled_key_input_ignores_releases() -> void:
 	check(main.session.element_count() == 3, "press not handled")
 
 
-func test_layout_puts_whole_track_panels_left_and_the_element_inspector_right() -> void:
+func test_layout_puts_tools_in_the_card_and_inspectors_in_the_floating_inspector() -> void:
 	var main := _main()
-	var left: Node = main.element_list.get_parent().get_parent()
-	check(left == main.layout_panel.get_parent().get_parent(), "layout card not in the left column")
-	check(not left.is_ancestor_of(main.element_panel), "element panel must not be on the left")
+	check(main.tool_card.is_ancestor_of(main.element_list) and main.tool_card.is_ancestor_of(main.layout_panel), "tools not in the card")
+	check(main.inspector.is_ancestor_of(main.element_panel), "element panel not in the inspector")
+	check(main.canvas.is_ancestor_of(main.tool_dock) and main.canvas.is_ancestor_of(main.status_card), "floating parts")
 	check(main.theme != null, "theme not applied")
 
 
-func test_inspector_shows_the_card_only_with_a_selection() -> void:
+func test_inspector_shows_only_with_a_selection() -> void:
 	var main := _main()
 	main.session.select(-1)
 	main.refresh()
-	check(not main.element_card.visible and main.inspector_hint.visible, "empty state")
+	check(not main.inspector.visible, "empty state")
 	main.pick(1)
-	check(main.element_card.visible and not main.inspector_hint.visible, "selected state")
+	check(main.inspector.visible and main.element_panel.visible, "selected state")
+	main.deselect()
+	check(not main.inspector.visible, "not hidden on deselect")
 
 
-func test_card_wraps_a_panel() -> void:
-	var inner := Label.new()
-	var wrapper := Main.card(inner)
-	check(inner.get_parent() == wrapper, "not wrapped")
-	check(wrapper.theme_type_variation == Main.EditorTheme.CARD_VARIATION, "variation")
-	wrapper.free()
-
-
-func test_scroll_of_finds_the_column_scroll_container() -> void:
+func test_place_inspector_docks_without_an_anchor_and_follows_one() -> void:
 	var main := _main()
-	var column: Control = main.scroll_of(main.element_list.get_parent().get_parent())
-	check(column is ScrollContainer and column.is_inside_tree(), "column scroll not in the tree")
+	main.pick(1)
+	main._anchor_map = Vector2.INF
+	main.place_inspector()
+	check(main.inspector.anchor == Vector2.INF, "anchored without a point")
+	main._anchor_map = Vector2(10, 20)
+	main.place_inspector()
+	var expected: Vector2 = main.view.camera.to_view(Vector2(10, 20)) + main.view.global_position - main.canvas.global_position
+	check(main.inspector.anchor.is_equal_approx(expected), "anchor %s" % main.inspector.anchor)
+
+
+func test_tools_open_from_the_dock_and_follow_a_map_selection() -> void:
+	var main := _main()
+	main.tool_dock.buttons["kerbs"].pressed.emit()
+	check(main.tool_card.open_id == "kerbs" and main.kerb_panel.editing(), "kerbs not open for editing")
+	check(not main.kerb_panel.edit_toggle.visible, "edit switch shown")
+	main.pick(1)
+	check(main.tool_card.open_id == "elements" and not main.kerb_panel.editing(), "did not follow the element")
+	main.tool_card.close_button.pressed.emit()
+	check(main.tool_card.open_id == "" and not main.tool_card.visible, "not closed")
+	main.pick(2)
+	check(main.tool_card.open_id == "", "a closed card opened on selection")
+
+
+func test_status_card_shows_only_with_a_message() -> void:
+	var main := _main()
+	main.show_status("hello", false)
+	check(main.status_card.visible, "status hidden")
+	main.show_status("", false)
+	check(not main.status_card.visible, "status shown")
 
 
 func test_line_view_follows_the_line_panel() -> void:
@@ -241,7 +262,7 @@ func test_road_profile_card_drives_the_map_and_inspector() -> void:
 	check(main.view.profile_editing, "view not editing")
 	main.view.profile_tapped.emit(at)
 	var id: String = main.profile_panel.selected_slice
-	check(id != "" and main.profile_card.visible, "slice not added or inspector hidden")
+	check(id != "" and main.profile_inspector.visible, "slice not added or inspector hidden")
 	main.view.profile_slice_picked.emit(id)
 	check(main.view.profile_selected == id, "pick not passed on")
 	main.pick(0)
@@ -266,7 +287,7 @@ func test_drivable_areas_drive_the_view_and_delete() -> void:
 	check(main.runoff_panel.selected_handle == "a1/0" and main.pit_panel.selected_handle == "", "handle pick")
 	main.refresh()
 	check(main.view.runoff_editing and main.view.runoff_selected == "a1/0", "view not synced")
-	check(main.runoff_card.visible, "inspector card hidden")
+	check(main.runoff_inspector.visible, "inspector card hidden")
 	main.view.runoff_area_picked.emit("a1")
 	check(main.runoff_panel.selected_area == "a1" and main.runoff_panel.selected_handle == "", "area pick")
 	check(main.handle_shortcut(_key(KEY_DELETE)), "delete not handled")
@@ -306,7 +327,7 @@ func test_land_terrain_card_drives_the_map_and_inspector() -> void:
 	check(main.view.terrain_adding, "adding not passed on")
 	main.view.terrain_tapped.emit(Vector2(50, 80))
 	var id: String = main.terrain_panel.selected_point
-	check(id != "" and main.terrain_card.visible, "point not added or inspector hidden")
+	check(id != "" and main.terrain_inspector.visible, "point not added or inspector hidden")
 	check(main.view.terrain_selected == id, "selection not passed on")
 	main.view.terrain_point_moved.emit(id, Vector2(60, 90))
 	check(main.session.land_points()[0]["at"] == Vector2(60, 90), "move not applied")
@@ -337,7 +358,7 @@ func test_kerbs_card_drives_the_map_and_inspector() -> void:
 	var count: int = main.session.kerbs().size()
 	main.view.kerb_tapped.emit(main.session.edge(TrackSession.EDGE_LEFT)[10])
 	var id: String = main.kerb_panel.selected_kerb
-	check(id != "" and main.kerb_card.visible, "kerb not added or inspector hidden")
+	check(id != "" and main.kerb_inspector.visible, "kerb not added or inspector hidden")
 	check(main.session.kerbs().size() == count + 1, "kerb count")
 	check(main.view.kerb_selected == id, "selection not passed on")
 	var before: float = main.kerb_panel.selected_view(main.session.kerbs())["length"]
@@ -368,7 +389,7 @@ func test_walls_card_drives_the_map_and_inspector() -> void:
 	check(main.view.wall_has_first, "first click not passed on")
 	main.view.wall_tapped.emit(centre[12])
 	var id: String = main.wall_panel.selected_wall
-	check(id != "" and main.wall_card.visible, "wall not added or inspector hidden")
+	check(id != "" and main.wall_inspector.visible, "wall not added or inspector hidden")
 	check(main.view.wall_selected == id, "selection not passed on")
 	var before: float = main.session.walls()[0]["length"]
 	main.view.wall_handle_moved.emit(id + "/end", centre[20])

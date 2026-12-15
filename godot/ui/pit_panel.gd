@@ -208,6 +208,7 @@ func refresh() -> void:
 	add_lane_button.visible = not has_lane
 	for control in _lane_controls:
 		control.visible = has_lane
+	edit_toggle.visible = has_lane and shows_edit_switch
 	var view: Dictionary = session.pit_view()
 	summary.text = summary_text(view)
 	summary.visible = has_lane

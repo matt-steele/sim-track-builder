@@ -17,6 +17,9 @@ const GAP := EditorTheme.SPACING_FIELD
 
 ## The track being edited, shared by every panel.
 var session: TrackSession
+## Whether the panel shows its own "Edit on map" switch. The tool shell turns it off,
+## because opening a tool there is its edit mode.
+var shows_edit_switch := true
 ## Remembered choices (ui/preferences.gd or anything with the same methods); null means none are kept.
 var prefs: RefCounted
 

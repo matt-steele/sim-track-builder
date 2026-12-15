@@ -103,7 +103,7 @@ func _drivable_area(main: Control) -> void:
 	main.view.runoff_tapped.emit(left[i] + (left[i] - right[i]).normalized() * 20.0)
 	_check(main.session.runoff_views().size() == 1, "area not added: " + main.status.text)
 	main.view.runoff_handle_picked.emit(panel.selected_area + "/0")
-	_check(main.runoff_card.visible, "area inspector not shown")
+	_check(main.runoff_inspector.visible, "area inspector not shown")
 	_check(main.runoff_inspector.set_value("heightOffsetM", 1.0), "point not raised")
 	var info: Dictionary = main.session.runoff_handle_info(panel.selected_handle)
 	_check(is_equal_approx(info["height_offset_m"], 1.0), "height offset not set")
@@ -120,7 +120,7 @@ func _verge_band(main: Control, left: PackedVector2Array, right: PackedVector2Ar
 		var i := roundi(along_m / main.session.length_m() * (left.size() - 1))
 		main.view.runoff_tapped.emit(right[i] + (right[i] - left[i]).normalized() * 2.0)
 	_check(main.session.runoff_views().size() == 2, "band not added: " + main.status.text)
-	_check(main.runoff_card.visible, "band inspector not shown")
+	_check(main.runoff_inspector.visible, "band inspector not shown")
 	_check(main.runoff_inspector.set_value("evenWidthM", 8.0), "band not widened: " + main.status.text)
 
 

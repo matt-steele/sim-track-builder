@@ -21,7 +21,7 @@ var buttons: Array[Button] = []
 
 
 func _init() -> void:
-	add_theme_stylebox_override("panel", EditorTheme.box(EditorTheme.COLOUR_CARD, EditorTheme.RADIUS_CARD, EditorTheme.COLOUR_BORDER, PADDING, PADDING))
+	add_theme_stylebox_override("panel", EditorTheme.floating(PADDING))
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation", GAP)
 	add_child(stack)

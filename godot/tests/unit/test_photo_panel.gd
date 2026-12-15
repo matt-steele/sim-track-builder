@@ -144,3 +144,13 @@ func test_a_missing_image_is_reported() -> void:
 	panel.refresh()
 	check(panel.state_label.text.ends_with(PhotoPanel.MISSING_TEXT), "missing not said: " + panel.state_label.text)
 	Helpers.remove_folder(folder)
+
+
+func test_set_editing_shows_the_frame_and_reports() -> void:
+	var panel := _panel()
+	var changes := []
+	panel.selection_changed.connect(func() -> void: changes.append(true))
+	panel.set_editing(true)
+	check(panel.editing() and changes.size() == 1, "editing not on")
+	panel.set_editing(false)
+	check(not panel.editing(), "editing not off")
