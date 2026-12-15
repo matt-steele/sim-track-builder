@@ -245,3 +245,9 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Choice**: dock order is now Track then Elements, and Pit lane then Grid and pits; the Track and Elements keys swapped too (Track 1, Elements 2) so the key order matches the icon order, as the review suggested. Pit lane and Grid keys stay P and G. The view icons are 35 px in 63 px buttons (75% over 20 and 36), set by constants in `view_column.gd`.
 - **Alternatives**: keep keys 1 and 2 on their old tools (key order would disagree with icon order); scale through the theme (the buttons share the dock's icon style).
 - **Reverse**: swap the entries back in `tools.gd` and restore the constants.
+
+## 2026-12-15: Slice L goldens regenerated locally
+
+- **Choice**: the six UI visual goldens changed by the new dock order and larger view icons were regenerated with `scripts/visual-check.sh --update` (Mesa software GL under xvfb) because the CI artifact host is not reachable from the dev container. CI's visual check stays the arbiter.
+- **Alternatives**: download the CI artifact (blocked by network policy); ask the reviewer to fetch it.
+- **Reverse**: replace the goldens with the CI run's `visual-checks` artifact pictures.
