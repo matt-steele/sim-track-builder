@@ -9,6 +9,7 @@ func test_take_returns_every_state_and_frees_the_editor() -> void:
 	var pictures: Dictionary = await UiShots.take(tree)
 	check(pictures.has("ui_default") and pictures.has("ui_preset_selected"), "both shots")
 	check(pictures.has("ui_elevation_view"), "elevation view shot")
+	check(pictures.has("ui_preview_3d"), "3D preview shot")
 	check(tree.root.get_child_count() == before, "editor freed")
 
 
