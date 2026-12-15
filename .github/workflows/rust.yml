@@ -45,7 +45,7 @@ jobs:
       - uses: taiki-e/install-action@cargo-llvm-cov
       # Every function must be run by at least one test, and at least 90% of lines.
       # The Godot glue (stb-godot/src/lib.rs, glue.rs and the *_api.rs files) only runs inside Godot, so the GDScript tests and smoke test cover it.
-      - run: cargo llvm-cov --workspace --ignore-filename-regex 'stb-godot/src/(lib|glue|line_api|render_api|terrain_api|start_api|pit_api|elevation_api|elevation_section_api|profile_api|runoff_api|land_api|photo_api|naming_api|export_api|shading_api|wall_api)\.rs' --fail-under-functions 100 --fail-under-lines 90 --summary-only
+      - run: cargo llvm-cov --workspace --ignore-filename-regex 'stb-godot/src/(lib|glue|line_api|render_api|terrain_api|start_api|pit_api|elevation_api|elevation_section_api|profile_api|runoff_api|land_api|photo_api|naming_api|export_api|shading_api|kerb_api|wall_api)\.rs' --fail-under-functions 100 --fail-under-lines 90 --summary-only
 
   validate:
     # A required check on every PR: our exports must read back the way AC and Formula

@@ -32,7 +32,8 @@ pub struct KerbSpan {
 impl KerbSpan {
     /// The kerb's width at `s` metres along a lap of `lap_m` (`closed` when it is a
     /// circuit), before the road limit: 0 outside it, tapering at each end.
-    fn width_at(&self, s: f64, lap_m: f64, closed: bool) -> f64 {
+    #[must_use]
+    pub fn width_at(&self, s: f64, lap_m: f64, closed: bool) -> f64 {
         let into = if closed {
             (s - self.start_s).rem_euclid(lap_m)
         } else {
