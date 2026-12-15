@@ -1,4 +1,4 @@
-# Workflow tooling (scripted chores for threads)
+# Dev tooling: scripted chores
 
 **Done when:** a thread can read its context, run every CI gate, open a PR, read a stack's state and triage a red check with one tested command each, and CI calls the same scripts.
 
