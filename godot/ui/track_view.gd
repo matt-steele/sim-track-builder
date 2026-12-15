@@ -28,6 +28,8 @@ const ADD_SIGN := Color(1, 1, 1)
 const HINT := Color(1, 1, 1, 0.45)
 ## Space kept free round the track when fitting, pixels.
 const MARGIN_PX := 64.0
+## How near the view's edge the selected element may reach before the view follows it, pixels.
+const FOLLOW_MARGIN_PX := 12.0
 ## Width of the edge and start lines, pixels.
 const LINE_PX := 2.0
 ## Whether lines are drawn antialiased (smooth edges).
@@ -88,6 +90,28 @@ func show_session(track_session: TrackSession) -> void:
 	_sel_right = track_session.element_edge(selected, TrackSession.EDGE_RIGHT)
 	_ends = track_session.open_ends()
 	queue_redraw()
+
+
+## Whether the selected element reaches past the edge of the view (or off it).
+func selection_off_screen() -> bool:
+	if size.x <= 0.0 or _sel_left.is_empty():
+		return false
+	var visible_box := Rect2(Vector2.ZERO, size).grow(-FOLLOW_MARGIN_PX)
+	for edge: PackedVector2Array in [_sel_left, _sel_right]:
+		for point in edge:
+			if not visible_box.has_point(camera.to_view(point)):
+				return true
+	return false
+
+
+## Refits the view when the selected element has run off it (U-05): adding or
+## lengthening an element at the end of a layout that already fills the view. Returns
+## true when it refits.
+func follow_selection() -> bool:
+	if not selection_off_screen():
+		return false
+	fit()
+	return true
 
 
 ## Fits the whole layout in the view on the next draw.

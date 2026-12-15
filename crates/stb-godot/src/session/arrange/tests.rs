@@ -60,3 +60,13 @@ fn the_marker_spans_the_road_and_holds_to_the_straight() {
     assert_eq!(s.split_marker(9, 0.5), None);
     assert_eq!(s.split_marker(0, 2.0), s.split_marker(0, 1.0));
 }
+
+#[test]
+fn halves_of_a_split_may_not_be_shorter_than_a_straight_can_be() {
+    let mut s = stadium();
+    let min = crate::session::Session::min_split_length_m();
+    assert_eq!(min, 1.0);
+    // 300 m straight: a split 0.5 m from the end leaves a half under the minimum.
+    assert!(s.split_element(0, 0.5 / 300.0).is_err());
+    assert!(s.split_element(0, min / 300.0 + 1e-9).is_ok());
+}
