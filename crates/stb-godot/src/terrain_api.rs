@@ -140,9 +140,15 @@ impl TerrainPreview {
 impl TerrainPreview {
     /// Reads the 3D road from the core session and hands it to the terrain.
     fn take_road(&mut self, track: &Gd<TrackSession>) -> Result<Vec<usize>, String> {
+        // The road first (it may make a new grid), then the terrain points on it.
         let track = track.bind();
         let (frames, closed) = track.session.road_3d()?;
-        self.terrain.set_road(&frames, closed)
+        let mut changed = self.terrain.set_road(&frames, closed)?;
+        let points = track.session.editor().document().terrain_points();
+        changed.extend(self.terrain.set_land(points));
+        changed.sort_unstable();
+        changed.dedup();
+        Ok(changed)
     }
 }
 

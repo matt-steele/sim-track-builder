@@ -1,0 +1,68 @@
+//! Unit tests for the parent module.
+use super::*;
+
+#[test]
+fn points_are_added_listed_picked_and_edited() {
+    // Add two points, then pick, move, raise, resize and remove one.
+    let mut session = Session::default();
+    let first = session.add_land_point_at([10.0, 20.0]).unwrap();
+    let second = session.add_land_point_at([100.0, 20.0]).unwrap();
+    let views = session.land_points();
+    assert_eq!(views.len(), 2);
+    assert_eq!(views[0].id, first);
+    assert_eq!(views[0].number, 1);
+    assert_eq!(views[0].at, [10.0, 20.0]);
+    assert_eq!(views[0].height_m, NEW_POINT_HEIGHT_M);
+    assert_eq!(views[0].radius_m, DEFAULT_RADIUS_M);
+    // Picking takes the nearest within reach.
+    assert_eq!(
+        session.land_point_at([12.0, 21.0], 5.0),
+        Some(first.clone())
+    );
+    assert_eq!(
+        session.land_point_at([98.0, 20.0], 5.0),
+        Some(second.clone())
+    );
+    assert_eq!(session.land_point_at([55.0, 20.0], 5.0), None);
+    // With both in reach, the nearer one wins.
+    assert_eq!(
+        session.land_point_at([60.0, 20.0], 100.0),
+        Some(second.clone())
+    );
+    session.move_land_point(&first, [30.0, -5.0]).unwrap();
+    session.set_land_height(&first, -3.0).unwrap();
+    session.set_land_radius(&first, 80.0).unwrap();
+    let moved = &session.land_points()[0];
+    assert_eq!(
+        (moved.at, moved.height_m, moved.radius_m),
+        ([30.0, -5.0], -3.0, 80.0)
+    );
+    session.remove_land_point(&second).unwrap();
+    assert_eq!(session.land_points().len(), 1);
+}
+
+#[test]
+fn refused_edits_say_why() {
+    let mut session = Session::default();
+    let id = session.add_land_point_at([0.0, 0.0]).unwrap();
+    assert!(
+        session
+            .set_land_radius(&id, 1.0)
+            .unwrap_err()
+            .contains("radius")
+    );
+    assert!(
+        session
+            .set_land_height(&id, 1e9)
+            .unwrap_err()
+            .contains("height")
+    );
+    assert!(
+        session
+            .move_land_point("t99", [0.0, 0.0])
+            .unwrap_err()
+            .contains("t99")
+    );
+    assert!(session.remove_land_point("t99").is_err());
+    assert!(session.add_land_point_at([1e9, 0.0]).is_err());
+}

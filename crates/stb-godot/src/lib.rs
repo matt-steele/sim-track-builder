@@ -11,6 +11,7 @@
 
 mod elevation_api;
 mod glue;
+mod land_api;
 mod line_api;
 mod pit_api;
 mod profile_api;

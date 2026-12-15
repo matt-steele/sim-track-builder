@@ -9,6 +9,7 @@ mod direction;
 mod elevation;
 mod elevation_drag;
 mod files;
+mod land;
 mod line;
 mod pit;
 mod pit_edit;
@@ -31,6 +32,7 @@ use stb_core::editor::{
 pub use elevation::{EDGE_BOTH, EDGE_LEFT_NAME, EDGE_RIGHT_NAME, ElevationView, ROAD_GRACE_M};
 pub use elevation_drag::PART_SLIDE;
 pub use files::ExportReport;
+pub use land::{LandPointView, NEW_POINT_HEIGHT_M};
 pub use line::HandleView;
 pub use pit::{
     BLEND_ADD_RADIUS_M, BODY_HANDLE, ENTRY_HANDLE, EXIT_HANDLE, PitHandleView, PitView, pit_end,
