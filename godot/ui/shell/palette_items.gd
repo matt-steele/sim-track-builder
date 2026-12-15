@@ -1,15 +1,15 @@
 ## What the Ctrl+K palette lists: every tool, every command (with its menu and
 ## key as a hint), and the objects on the track (elements, kerbs, walls). Each
-## entry is {label, hint, action}; choosing an object opens its tool and selects it.
+## entry is {label, hint, action}; kerbs and walls are labelled as in their tools' lists; choosing an object opens its tool and selects it.
 extends RefCounted
 
 const Tools := preload("res://ui/shell/tools.gd")
+const KerbPanel := preload("res://ui/kerb_panel.gd")
+const WallPanel := preload("res://ui/wall_panel.gd")
 
 ## Hints shown beside entries.
 const TOOL_HINT := "Tool · %s"
 const ELEMENT_LABEL := "Element %d · %s"
-const KERB_LABEL := "Kerb %d"
-const WALL_LABEL := "Wall %d"
 const OBJECT_HINT := "On the track"
 
 
@@ -38,11 +38,11 @@ static func objects(editor: Control) -> Array:
 			"action": select_object.bind(editor, Tools.ELEMENTS_ID, editor.pick.bind(i))})
 	var kerbs: Array = session.kerbs()
 	for i in kerbs.size():
-		entries.append({"label": KERB_LABEL % (i + 1), "hint": OBJECT_HINT,
+		entries.append({"label": KerbPanel.row_text(kerbs[i]), "hint": OBJECT_HINT,
 			"action": select_object.bind(editor, "kerbs", editor.pick_kerb.bind(kerbs[i]["id"]))})
 	var walls: Array = session.walls()
 	for i in walls.size():
-		entries.append({"label": WALL_LABEL % (i + 1), "hint": OBJECT_HINT,
+		entries.append({"label": WallPanel.row_text(walls[i]), "hint": OBJECT_HINT,
 			"action": select_object.bind(editor, "walls", editor.pick_wall.bind(walls[i]["id"]))})
 	return entries
 

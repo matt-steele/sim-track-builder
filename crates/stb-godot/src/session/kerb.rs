@@ -24,6 +24,8 @@ pub struct KerbView {
     pub id: String,
     /// 1-based number in the order the kerbs were added, for labels.
     pub number: usize,
+    /// 1-based number of the element the kerb starts on, for labels (U-13).
+    pub element: usize,
     /// Which edge: `left` or `right`.
     pub side: &'static str,
     /// Its profile's save name.
@@ -47,6 +49,13 @@ pub fn side_name(side: Side) -> &'static str {
         Side::Left => "left",
         Side::Right => "right",
     }
+}
+
+/// The 1-based number of the element `station` sits on, or 0 when it is on none.
+fn element_number(station: &Station, ids: &[String]) -> usize {
+    ids.iter()
+        .position(|id| *id == station.element)
+        .map_or(0, |index| index + 1)
 }
 
 /// The side saved as `name`.
@@ -107,7 +116,8 @@ impl Session {
             return Vec::new();
         };
         let layout = self.editor.layout();
-        let kerbs = self.editor.document().kerbs();
+        let doc = self.editor.document();
+        let kerbs = doc.kerbs();
         kerbs
             .iter()
             .zip(&bands.spans)
@@ -117,6 +127,7 @@ impl Session {
                 KerbView {
                     id: kerb.id.clone(),
                     number: i + 1,
+                    element: element_number(&kerb.start, doc.ids()),
                     side: side_name(kerb.side),
                     profile: kerb.profile.name(),
                     width_m: kerb.width_m,

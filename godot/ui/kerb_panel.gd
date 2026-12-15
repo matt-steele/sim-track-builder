@@ -11,8 +11,8 @@ const ADD_TEXT := "Add kerb"
 const ADDING_TEXT := "Click the map by an edge to place it"
 const NONE_TEXT := "No kerbs"
 const COUNT_TEXT := "%d kerbs"
-const ROW_TEXT := "%d · %s · %.0f m"
-const HINT_TEXT := "Kerbs sit on the road's outer strip, flush with it at both edges. Default kerbs replace every kerb with one inside each apex and one outside each corner exit; drag an end to slide it along the edge."
+const ROW_TEXT := "Kerb %d · Element %d · %s · %.0f m"
+const HINT_TEXT := "Kerbs sit on the road's outer strip, flush with it at both edges. Default kerbs replace every kerb with one inside each apex and one outside each corner exit (corners under 15° get none); drag an end to slide it along the edge."
 
 var state_label := Label.new()
 var defaults_button := Button.new()
@@ -122,6 +122,13 @@ func refresh() -> void:
 	_show_list(kerbs)
 
 
+## The list row for `kerb` (also the palette's label): its number, the element it starts
+## on, its side and its length in the display units (U-13).
+static func row_text(kerb: Dictionary) -> String:
+	var side := String(kerb["side"]).capitalize()
+	return Units.convert_text(ROW_TEXT % [kerb["number"], kerb["element"], side, kerb["length"]])
+
+
 ## Rebuilds the kerb list: one button per kerb, the selected one pressed.
 func _show_list(kerbs: Array) -> void:
 	for child in kerb_list.get_children():
@@ -131,7 +138,7 @@ func _show_list(kerbs: Array) -> void:
 		var button := Button.new()
 		button.toggle_mode = true
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.text = Units.convert_text(ROW_TEXT % [kerb["number"], String(kerb["side"]).capitalize(), kerb["length"]])
+		button.text = row_text(kerb)
 		button.set_pressed_no_signal(kerb["id"] == selected_kerb)
 		var id: String = kerb["id"]
 		button.pressed.connect(func() -> void: select_kerb(id))

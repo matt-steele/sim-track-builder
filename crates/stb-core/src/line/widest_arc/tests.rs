@@ -23,6 +23,7 @@ fn a_corner_lead_uses_its_mean_radius() {
         end_s: 10.0 + 25.0 * FRAC_PI_2,
         apex_s: vec![],
         side: 1.0,
+        turn_deg: 90.0,
     };
     assert_eq!(
         corner_lead(&corner, FRAC_PI_2, 3.0),

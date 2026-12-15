@@ -43,6 +43,7 @@ fn a_single_apex_sits_mid_corner_and_a_double_apex_has_two() {
         (2, 100.0, 140.0, 1.0)
     );
     assert!((c.apex_s[0] - 120.0).abs() < 1e-9);
+    assert!((c.turn_deg - 90.0).abs() < 1e-9);
     // Step 2: a right double apex has two apexes, one in each half.
     let right = element_corners(
         &corner(120.0, TurnDirection::Right, ApexType::Multi),
@@ -51,6 +52,7 @@ fn a_single_apex_sits_mid_corner_and_a_double_apex_has_two() {
         40.0,
     );
     assert_eq!(right[0].side, -1.0);
+    assert!((right[0].turn_deg - 120.0).abs() < 1e-9);
     assert_eq!(right[0].apex_s.len(), 2);
     assert!(right[0].apex_s[0] < 20.0 && right[0].apex_s[1] > 20.0);
 }

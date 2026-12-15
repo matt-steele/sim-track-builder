@@ -2,7 +2,7 @@
 //! start line, and the line and grid slots the map draws, in map coordinates (metres,
 //! x east, y south, as the rest of the preview).
 
-use stb_core::layout::{Layout, Pose};
+use stb_core::layout::{Layout, LayoutSample, Pose};
 
 use super::{Session, describe_error};
 
@@ -97,35 +97,45 @@ impl Session {
             .map_err(describe_error)
     }
 
-    /// Moves the chosen straight's start line to the point on it nearest map point `at`.
+    /// Moves the start line to the point on its straight nearest map point `at`. With no
+    /// straight chosen (automatic placement) it first chooses the straight nearest `at`,
+    /// in the same undo step, so the line the tool placed can be dragged too (U-22).
     ///
     /// # Errors
-    /// The reason, as text for the UI (for example, no straight is chosen).
+    /// The reason, as text for the UI (for example, the nearest element is not a straight).
     pub fn drag_start_line(&mut self, at: [f64; 2]) -> Result<(), String> {
-        let run = self
-            .editor()
-            .document()
-            .start_run()
-            .ok_or_else(|| "choose a start/finish straight first".to_owned())?;
-        // The nearest centreline sample within the straight (all of its elements) gives
-        // the distance along it.
         let layout = self.editor().layout();
         let (x, y) = (at[0], -at[1]);
+        let distance = |s: &&LayoutSample| (s.pose.x - x).hypot(s.pose.y - y);
+        // Step 1: the straight to slide along: the chosen one, else the one nearest the pointer.
+        let chosen = self.editor().document().start_run();
+        let run = if let Some(run) = &chosen {
+            run.clone()
+        } else {
+            let near = layout
+                .samples
+                .iter()
+                .min_by(|a, b| distance(a).total_cmp(&distance(b)))
+                .ok_or("the track has no elements")?;
+            self.editor().document().run_around(near.element)
+        };
+        // Step 2: the nearest centreline sample within the straight (all of its elements)
+        // gives the distance along it.
         let nearest = layout
             .samples
             .iter()
             .filter(|s| run.contains(&s.element))
-            .min_by(|a, b| {
-                let da = (a.pose.x - x).hypot(a.pose.y - y);
-                let db = (b.pose.x - x).hypot(b.pose.y - y);
-                da.total_cmp(&db)
-            })
+            .min_by(|a, b| distance(a).total_cmp(&distance(b)))
             .map_or(0.0, |s| s.s);
         let along = nearest - layout.element_starts[*run.start()];
+        // Step 3: slide the line, choosing the straight first when it was automatic.
         let now = self.now();
-        self.editor
-            .set_start_line(along, now)
-            .map_err(describe_error)
+        if chosen.is_some() {
+            self.editor.set_start_line(along, now)
+        } else {
+            self.editor.place_start(*run.start(), along, now)
+        }
+        .map_err(describe_error)
     }
 
     /// The start/finish to draw, or `None` when there is none yet.

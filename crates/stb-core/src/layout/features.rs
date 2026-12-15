@@ -24,6 +24,8 @@ pub struct CornerFeature {
     pub apex_s: Vec<f64>,
     /// +1 for a left turn, -1 for a right turn.
     pub side: f64,
+    /// How far the corner turns in total, degrees (always positive).
+    pub turn_deg: f64,
 }
 
 /// The curvature-weighted mean of `u` between `from` and `to`: the corner's geometric apex.
@@ -54,12 +56,13 @@ pub(super) fn element_corners(
 ) -> Vec<CornerFeature> {
     // Step 1: map a fraction of the element to a centreline distance.
     let at = |u: f64| start_s + u * length_m;
-    let feature = |from: f64, to: f64, apex_s: Vec<f64>, side: f64| CornerFeature {
+    let feature = |from: f64, to: f64, apex_s: Vec<f64>, side: f64, turn: f64| CornerFeature {
         element: index,
         start_s: at(from),
         end_s: at(to),
         apex_s,
         side,
+        turn_deg: turn.abs().to_degrees(),
     };
     match Shape::of(element) {
         // Step 2: straights have nothing for the line to negotiate.
@@ -84,6 +87,7 @@ pub(super) fn element_corners(
                 1.0,
                 apexes.into_iter().map(at).collect(),
                 side,
+                total_turn,
             )]
         }
     }

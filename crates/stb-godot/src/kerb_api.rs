@@ -16,11 +16,12 @@ fn map(at: Vector2) -> [f64; 2] {
     [f64::from(at.x), f64::from(at.y)]
 }
 
-/// One kerb as `{id, number, side, profile, width, height, length, inner, outer}`.
+/// One kerb as `{id, number, element, side, profile, width, height, length, inner, outer}`.
 fn kerb_dict(v: &KerbView) -> VarDictionary {
     let mut d = VarDictionary::new();
     d.set("id", &GString::from(&v.id));
     d.set("number", v.number as i64);
+    d.set("element", v.element as i64);
     d.set("side", &GString::from(v.side));
     d.set("profile", &GString::from(v.profile));
     d.set("width", v.width_m);

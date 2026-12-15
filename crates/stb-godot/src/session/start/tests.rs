@@ -25,7 +25,6 @@ fn a_closed_circuit_shows_the_automatic_start() {
 #[test]
 fn choosing_and_dragging_the_start_line() {
     let mut s = stadium();
-    assert!(s.drag_start_line([0.0, 0.0]).is_err(), "nothing chosen");
     assert!(s.set_start_element(Some(1)).is_err(), "a corner");
     s.set_start_element(Some(2)).expect("straight");
     assert_eq!(s.start_element(), Some(2));
@@ -88,4 +87,25 @@ fn the_start_line_drags_along_a_whole_run_of_straights() {
     s.drag_start_line([target.x, -target.y]).expect("drag");
     let line = s.editor().document().start_line_m().expect("dragged");
     assert!(line > first_length, "{line} should be past {first_length}");
+}
+
+#[test]
+fn dragging_the_automatic_start_line_chooses_the_nearest_straight() {
+    let mut s = stadium();
+    assert_eq!(s.start_element(), None);
+    // A point on the first straight chooses it and puts the line there, in one undo step.
+    let layout = s.editor().layout();
+    let target = layout.samples.iter().find(|p| p.element == 2).unwrap().pose;
+    s.drag_start_line([target.x, -target.y]).expect("drag");
+    assert_eq!(s.start_element(), Some(2));
+    assert!(s.start_view().expect("chosen").chosen);
+    assert!(s.undo());
+    assert_eq!(s.start_element(), None);
+    // A point on a corner cannot hold the line, and nothing changes.
+    let layout = s.editor().layout();
+    let bend: Vec<_> = layout.samples.iter().filter(|p| p.element == 1).collect();
+    let bend = bend[bend.len() / 2].pose;
+    let r = s.drag_start_line([bend.x, -bend.y]);
+    assert!(r.is_err());
+    assert_eq!(s.start_element(), None);
 }

@@ -21,6 +21,16 @@ impl Document {
         Some(straight_run(&self.track.elements, chosen))
     }
 
+    /// Indices of the run of consecutive straights around element `index` (just `index`
+    /// when it is not a straight), whether or not a start/finish is chosen.
+    #[must_use]
+    pub fn run_around(&self, index: usize) -> RangeInclusive<usize> {
+        match self.track.elements.get(index) {
+            Some(ElementSpec::Straight(_)) => straight_run(&self.track.elements, index),
+            _ => index..=index,
+        }
+    }
+
     /// Whether the element at `index` is part of the chosen start/finish straight.
     #[must_use]
     pub fn in_start_run(&self, index: usize) -> bool {

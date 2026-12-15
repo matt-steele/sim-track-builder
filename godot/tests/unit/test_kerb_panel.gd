@@ -50,7 +50,8 @@ func test_adding_selects_and_lists_the_kerb() -> void:
 	panel.refresh()
 	check(panel.state_label.text == KerbPanel.COUNT_TEXT % 1, "summary")
 	var row: Button = panel.kerb_list.get_child(0)
-	check(row.button_pressed and row.text.begins_with("1 · Left · 20 m"), "row: " + row.text)
+	check(row.button_pressed and row.text.begins_with("Kerb 1 · Element "), "row: " + row.text)
+	check(row.text.ends_with(" · Left · 20 m"), "row end: " + row.text)
 
 
 func test_list_buttons_select_and_drags_and_removes_edit() -> void:
@@ -74,3 +75,8 @@ func test_refresh_drops_a_vanished_selection() -> void:
 	panel.session.remove_kerb(panel.selected_kerb)
 	panel.refresh()
 	check(panel.selected_kerb == "", "kept a removed kerb")
+
+
+func test_row_text_names_the_kerb_by_number_element_side_and_length() -> void:
+	var kerb := {"number": 3, "element": 5, "side": "right", "length": 27.0}
+	check(KerbPanel.row_text(kerb) == "Kerb 3 · Element 5 · Right · 27 m", "row: " + KerbPanel.row_text(kerb))
