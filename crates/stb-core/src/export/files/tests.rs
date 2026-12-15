@@ -108,3 +108,41 @@ fn bad_scene_settings_surface_as_scene_errors() {
         Err(ExportError::Scene(_))
     ));
 }
+
+/// A value from a `map.ini` text.
+fn map_value(files: &TrackFiles, key: &str) -> f64 {
+    let text = String::from_utf8(files.get("data/map.ini").unwrap().to_vec()).unwrap();
+    let prefix = format!("{key}=");
+    text.lines()
+        .find_map(|l| l.strip_prefix(&prefix))
+        .unwrap()
+        .trim()
+        .parse()
+        .unwrap()
+}
+
+#[test]
+fn map_ini_uses_metres_per_pixel_and_metre_offsets() {
+    // A big oval is scaled down to fit the map, so scale and offsets differ from 1 px/m.
+    let big = OvalSpec {
+        straight_m: 6000.0,
+        radius_m: 1500.0,
+        ..OvalSpec::default()
+    }
+    .centreline()
+    .unwrap();
+    let files = build_track_files(&big, &spec()).unwrap();
+    let scale = map_value(&files, "SCALE_FACTOR");
+    assert!(scale > 1.0, "{scale}");
+    // The track's low corner lands on the margin: pixel = (world + offset) / scale.
+    let bounds = crate::export::Bounds::of(&big);
+    let margin = map_value(&files, "MARGIN");
+    let x = (bounds.min_x + map_value(&files, "X_OFFSET")) / scale;
+    let z = (bounds.min_z + map_value(&files, "Z_OFFSET")) / scale;
+    assert!(
+        (x - margin).abs() < 1e-6 && (z - margin).abs() < 1e-6,
+        "{x} {z}"
+    );
+    // The image fits the declared maximum.
+    assert!(map_value(&files, "WIDTH") <= map_value(&files, "MAX_SIZE") + 1.0);
+}

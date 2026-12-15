@@ -7,6 +7,7 @@
 
 mod error;
 mod files;
+mod paths;
 mod render;
 mod verify;
 mod write;
