@@ -85,10 +85,50 @@ fn pit_boxes_run_ahead_and_beside_the_road() {
     near(shape.pits_reach(12), 108.0);
     near(shape.pits_reach(0), 20.0);
     // Right of a road 5 m to the left edge and 6 m to the right: 16 m right.
-    near(shape.pit_lateral(5.0, 6.0), -16.0);
+    near(shape.pit_lateral(0, 5.0, 6.0), -16.0);
     let left = GridShape {
         pit_side: Side::Left,
         ..GridShape::default()
     };
-    near(left.pit_lateral(5.0, 6.0), 15.0);
+    near(left.pit_lateral(0, 5.0, 6.0), 15.0);
+}
+
+#[test]
+fn a_nudged_slot_moves_along_and_across_and_the_rest_stay() {
+    let mut shape = GridShape::default();
+    let (behind, lateral) = shape.slot_offset(2);
+    shape.slot_nudges[2] = super::super::Nudge {
+        along_m: 3.0,
+        lateral_m: -1.5,
+    };
+    let (moved_behind, moved_lateral) = shape.slot_offset(2);
+    near(moved_behind, behind - 3.0);
+    near(moved_lateral, lateral - 1.5);
+    assert_eq!(shape.slot_offset(3), GridShape::default().slot_offset(3));
+}
+
+#[test]
+fn a_nudged_box_moves_and_the_reaches_follow() {
+    let mut shape = GridShape::default();
+    shape.box_nudges[1] = super::super::Nudge {
+        along_m: 40.0,
+        lateral_m: 2.0,
+    };
+    near(shape.pit_ahead(1), 20.0 + 8.0 + 40.0);
+    near(shape.pit_lateral(1, 5.0, 6.0), -16.0 + 2.0);
+    // The moved box is now the furthest of the first two.
+    near(shape.pits_reach(2), 68.0);
+    near(shape.pits_behind(12), 0.0);
+    shape.box_nudges[0].along_m = -40.0;
+    near(shape.pits_behind(12), 20.0);
+}
+
+#[test]
+fn a_slot_moved_past_the_line_reaches_ahead_of_it() {
+    let mut shape = GridShape::default();
+    near(shape.grid_front(12), 0.0);
+    shape.slot_nudges[0].along_m = 12.0;
+    // Pole is 8 m behind the line, moved 12 m along: 4 m ahead.
+    near(shape.grid_front(12), 4.0);
+    near(shape.grid_front(0), 0.0);
 }

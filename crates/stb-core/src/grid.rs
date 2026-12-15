@@ -8,6 +8,7 @@
 //! edits are in `editor::grid`.
 
 mod design;
+mod nudge;
 mod place;
 
 pub use design::{
@@ -18,3 +19,4 @@ pub use design::{
     MIN_COLUMN_GAP_M, MIN_COLUMNS, MIN_PIT_OFFSET_M, MIN_PIT_SPACING_M, MIN_ROW_GAP_M,
     MIN_SETBACK_M, MIN_SLOTS, RowStyle,
 };
+pub use nudge::{MAX_NUDGE_ALONG_M, MAX_NUDGE_LATERAL_M, MarkerKind, Nudge};
