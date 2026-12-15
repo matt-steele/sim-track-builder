@@ -23,3 +23,7 @@ Reversible choices made while building the Road profile slice of the [road profi
 - **Removing an element removes its slices in the same undo step; reversing the track mirrors every shape** (points flip across the centreline, a left-edge pivot becomes right-edge, the default profile too), so the road itself is unchanged.
 - **Profile edits skip the layout rebuild** like elevation edits (`Editor::apply_surface`, now shared). One drag of one slice, or of one point of one slice, is one undo step.
 - **`Editor::road_surface()` replaces `elevation_baseline()` for the preview and export**, so the 3D preview, AI line, pit lane heights and export all see the profile.
+
+## Integration with drivable areas (2026-12-15)
+
+- **Drivable off-track areas start from the profiled road edge**: when main gained the ground model (PRs 60, 62, 66), the merge switched `Editor::runoff_outlines` to `road_surface()` and the outline's edge height and outward slope to `RoadSurface::height` plus the profile's slope at the edge, so an area beside a crowned or cambered road meets it without a step. Without slices nothing changes.

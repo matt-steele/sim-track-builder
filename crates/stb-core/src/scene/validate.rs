@@ -1,8 +1,9 @@
 //! Checks a scene spec before anything is built: names, counts, sizes, the grass
 //! against the tightest turn, and a straight stretch for the grid and pit boxes.
 
-use super::build::{STRAIGHT_TOLERANCE_RAD, SceneAssets, SceneError, SceneSpec};
+use super::build::{STRAIGHT_TOLERANCE_RAD, SceneError, SceneSpec};
 use super::markers::{MAX_SLOTS, marker_extent};
+use super::material::SceneAssets;
 use crate::track::Centreline;
 
 /// Whether `name` is non-empty and made only of letters, digits, `-`, `_` and `.`.
@@ -15,6 +16,34 @@ fn is_plain_name(name: &str) -> bool {
 
 /// Checks the sizes, counts and names in a spec and its textures, and that
 /// the road is straight where the grid and pit boxes go.
+/// Areas need their own textures, each with a plain name of its own.
+fn check_area_textures(spec: &SceneSpec, assets: &SceneAssets) -> Result<(), SceneError> {
+    if spec.ground.is_none() {
+        return Ok(());
+    }
+    let areas = assets
+        .areas
+        .as_ref()
+        .ok_or(SceneError::BadName("area textures"))?;
+    let names = [
+        &assets.road,
+        &assets.grass,
+        &areas.runoff,
+        &areas.gravel,
+        &areas.sand,
+    ]
+    .map(|t| t.name.as_str());
+    let unique = names
+        .iter()
+        .enumerate()
+        .all(|(i, n)| !names[..i].contains(n));
+    if unique && names.iter().all(|n| is_plain_name(n)) {
+        Ok(())
+    } else {
+        Err(SceneError::BadName("area texture names"))
+    }
+}
+
 pub(super) fn validate(
     line: &Centreline,
     spec: &SceneSpec,
@@ -33,6 +62,7 @@ pub(super) fn validate(
     if assets.road.name == assets.grass.name {
         return Err(SceneError::BadName("texture names"));
     }
+    check_area_textures(spec, assets)?;
     for (what, n) in [
         ("grid slots", spec.grid_slots),
         ("pit boxes", spec.box_count()),

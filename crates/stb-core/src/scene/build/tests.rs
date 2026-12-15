@@ -1,7 +1,7 @@
 //! Unit tests for scene assembly.
 
 use super::*;
-use crate::kn5::{NodeKind, read_kn5, write_kn5};
+use crate::kn5::{NodeKind, Texture, read_kn5, write_kn5};
 use crate::track::{CentrelineSource, OvalSpec};
 
 /// Two tiny stand-in textures.
@@ -14,6 +14,7 @@ fn assets() -> SceneAssets {
     SceneAssets {
         road: tex("road.dds"),
         grass: tex("grass.dds"),
+        areas: None,
     }
 }
 

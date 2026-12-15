@@ -32,9 +32,12 @@ fn ini_text_has_every_key_in_order() {
     assert!(text.contains("\r\n\r\n[SURFACE_1]\r\nKEY=GRASS\r\nFRICTION=0.6\r\n"));
     assert!(text.contains("IS_VALID_TRACK=0\r\n"));
     assert!(text.contains("\r\n\r\n[SURFACE_2]\r\nKEY=PIT\r\nFRICTION=0.99\r\n"));
-    assert!(text.ends_with("IS_PITLANE=1\r\nVIBRATION_GAIN=0\r\nVIBRATION_LENGTH=0\r\n"));
-    assert_eq!(text.matches("KEY=").count(), 3);
-    assert_eq!(text.lines().filter(|l| l.contains('=')).count(), 42);
+    assert!(text.contains("IS_PITLANE=1\r\nVIBRATION_GAIN=0\r\nVIBRATION_LENGTH=0\r\n"));
+    assert!(
+        text.contains("\r\n\r\n[SURFACE_4]\r\nKEY=GRAVEL\r\nFRICTION=0.55\r\nDAMPING=0.12\r\n")
+    );
+    assert_eq!(text.matches("KEY=").count(), 6);
+    assert_eq!(text.lines().filter(|l| l.contains('=')).count(), 84);
 }
 
 #[test]
@@ -52,4 +55,28 @@ fn the_pit_lane_is_road_flagged_as_pit_lane() {
         (pit.friction, pit.is_valid_track),
         (road.friction, road.is_valid_track)
     );
+}
+
+#[test]
+fn off_track_surfaces_slow_the_car_but_never_count_or_black_flag() {
+    // Design starting values: runoff grips like road; gravel and sand drag and bump.
+    let runoff = surface_def(Surface::Runoff);
+    assert_eq!(
+        (runoff.key, runoff.friction, runoff.damping),
+        ("RUNOFF", 0.97, 0.0)
+    );
+    let gravel = surface_def(Surface::Gravel);
+    assert_eq!(
+        (gravel.friction, gravel.damping, gravel.sin_height),
+        (0.55, 0.12, 0.02)
+    );
+    let sand = surface_def(Surface::Sand);
+    assert_eq!(
+        (sand.friction, sand.damping, sand.sin_length),
+        (0.5, 0.15, 0.4)
+    );
+    for d in [runoff, gravel, sand] {
+        assert!(!d.is_valid_track && !d.is_pitlane);
+        assert_eq!(d.black_flag_time, 0.0);
+    }
 }
