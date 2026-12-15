@@ -51,3 +51,35 @@ Format: date, decision, why, and how to reverse it.
 - **`ai/fast_lane.ai` follows the racing line, starting at the line point nearest the road's start line.** Edge distances come from the line's offset. The oval CLI export (no layout, so no line) still writes the centreline. Reverse: pass the road centreline as the AI line.
 - **`pit_lane.ai` and `data/ideal_line.ai` are not written yet.** The builder has no pit lane geometry, and `ideal_line.ai` is an undecoded version 3 format, so neither was "easy". Both stay open follow-ups.
 - **Racing line edits are first-class in the editor model** (`Document::line_edits`, one undo step per drag), read from and written to the web app's `lineEdits` and `addedPoints` save fields. A field that does not parse is kept as read, as before.
+- **Line editing in the Godot editor is a "Racing line" card plus the map.** The racing line is always drawn (red); its entry, apex and exit points show only while "Edit points" is on. Pressing a point claims the drag (so it moves the point, not the map); a new entry, apex or exit is placed with "Add point" and then a click on the road; Delete or "Remove point" removes the selected point; "Reset line" goes back to the generated line. Reverse: UI only.
+- **A point past a closed circuit's start line is not drawn.** The legacy generator ignores edits to points outside 0 to the lap length (the closed-lap padding puts some exits there), and the web app hides them, so the port does too rather than showing a point that cannot move. Follow-up: wrap such points onto the lap in the generator, which needs a new reference case.
+- **One export sequence for the CLI and the app (`Editor::build_export`).** Centreline, prepare, racing-line AI, build and verify run in one place, so `stb-export` and the Godot app cannot drift (review nit on PR 28). `ExportError` gained `Layout` and `Centreline` variants for it.
+
+## 2026-12-15: resizable window and antialiasing
+
+- **Content scaling is `disabled`** (was `canvas_items`), so maximizing keeps the side panels at 360 px and only the map grows. Reverse: set `display/window/stretch/mode` back.
+- **Antialiasing uses 4x MSAA for 2D plus antialiased line and circle drawing.** Polygon fills rely on MSAA. Reverse: lower `msaa_2d` if it is slow on weak GPUs.
+- **Window minimum is 960x600** so the two fixed panels never squeeze the map to nothing.
+
+## 2026-12-15: the track stays fully static while it is edited (Matt's second Mac note)
+
+- **Replaces the best-fit approach above (PR #26).** The best fit spread each change around the whole track, so the track still turned a little as a slider moved. Now an edit puts back the longest stretch of elements it did not touch exactly where it was: same id, same settings, and still joined to the same neighbour. The edited element and the shorter side move around that stretch. The stretch's shape is unchanged, so it neither moves nor turns. For example, editing the first corner leaves everything after it in place.
+  - Why not a fixed anchor element: whichever element is chosen, editing that one would swing the rest.
+  - The fallback is a best fit over every element, used only when every element changed (the all-widths control).
+  - Reverse: `Anchor::held_run` in `editor/anchor.rs`. Return an empty run there to get the PR #26 behaviour back.
+- **Points along an element are interpolated between samples, not snapped to the nearest one.** Sample spacing changes with the total length, so snapping made an untouched element look up to about 0.1 m off.
+
+## 2026-12-15: antialiasing fallback for the Compatibility renderer
+
+- **Band fills get an antialiased outline in their own colour.** Why: Matt's Mac log says 2D MSAA is not supported on GLES3 (the Compatibility renderer), so PR 29's setting does nothing there; antialiased lines work on every renderer. The MSAA setting stays for renderers that support it. Reverse: remove the two `draw_polyline` calls in `fill_band`, or switch renderer.
+
+## 2026-12-15: AC track-building guide folded in (validator follow-up)
+
+Source: the assettocorsamods.net "Build your first track" guide Matt linked. It is community lore, not a spec, so new rules are warnings, never errors, until Formula Libre or AC confirms them.
+
+- **New validator warnings:** a folder name over 32 characters or outside `[a-z0-9_]`; collision mesh names that mention a second surface key (any case); zero-padded markers such as `AC_PIT_01`, which AC ignores (they no longer count towards pit boxes or numbering); timing gates past `AC_TIME_2`. Reverse: delete the helper (`track_id`, `extra_keys`, `ignored`).
+- **A mesh whose physics ID is 0 (`0ROAD`) is visual, not collision**, as the guide says only IDs above 0 are physical. Mugello has none, so its result is unchanged.
+- **`PIT` joins the built-in surface keys** (ROAD, GRASS, KERB, SAND confirmed by the guide; WALL and PIT also built in). Only ROAD still counts as drivable for the "something drivable" check.
+- **Skipped an `AC_POBJECT` count limit**: the guide's "about 15" is too vague to check.
+- **CI preset export ids are lowercased and cut to 32 characters** in `scripts/validate-exports.sh`, so our own exports meet the new rule.
+- **Exporter and feature gaps went to the tracker, not this PR:** the exporter still allows uppercase, `-` and `.` in track ids; point-to-point (A-to-B) tracks; spawn height; pit lane surface; walls; optional data files; multi-layout folders.

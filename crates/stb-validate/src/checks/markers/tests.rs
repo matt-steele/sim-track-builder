@@ -127,6 +127,51 @@ fn names_parse_strictly() {
     assert_eq!(numbered("AC_PIT_", PIT_PREFIX), None);
     assert_eq!(numbered("AC_PIT_1x", PIT_PREFIX), None);
     assert_eq!(numbered("AC_START_0", PIT_PREFIX), None);
+    assert_eq!(numbered("AC_PIT_01", PIT_PREFIX), None);
+    assert_eq!(numbered("AC_PIT_0", PIT_PREFIX), Some(0));
+    assert_eq!(numbered("AC_PIT_10", PIT_PREFIX), Some(10));
     assert!(REQUIRED.contains(&HOTLAP));
     assert!(GATE_PREFIX.starts_with("AC_") && START_PREFIX.starts_with("AC_"));
+}
+
+#[test]
+fn zero_padded_markers_are_ignored_by_ac() {
+    // AC_PIT_01 and AC_TIME_01_L are not read; plain numbers and other names are fine.
+    assert!(names::zero_padded("AC_PIT_01"));
+    assert!(names::zero_padded("AC_START_00"));
+    assert!(names::zero_padded("AC_TIME_01_L"));
+    assert!(!names::zero_padded("AC_PIT_10"));
+    assert!(!names::zero_padded("AC_TIME_0_R"));
+    assert!(!names::zero_padded("AC_TIME_01"));
+    assert!(!names::zero_padded("AC_HOTLAP_START_0"));
+    let fx = Fixture::oval("oval");
+    fx.edit_kn5("oval.kn5", |kn5| {
+        node_mut(&mut kn5.root, "AC_PIT_11").unwrap().name = "AC_PIT_011".into();
+    });
+    let found = fx.run(&Markers);
+    assert!(
+        mentions(&found, "warning: oval.kn5: AC_PIT_011 has a leading zero"),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn gates_past_two_intermediates_warn() {
+    // A fourth gate (AC_TIME_3) is more than AC reads.
+    let fx = Fixture::oval("oval");
+    fx.edit_kn5("oval.kn5", |kn5| {
+        for end in ["L", "R"] {
+            let mut copy = node_mut(&mut kn5.root, &format!("AC_TIME_2_{end}"))
+                .unwrap()
+                .clone();
+            copy.name = format!("AC_TIME_3_{end}");
+            kn5.root.children.push(copy);
+        }
+    });
+    let found = fx.run(&Markers);
+    assert!(
+        mentions(&found, "AC reads timing gates 0 to 2 only"),
+        "{found:?}"
+    );
+    assert_eq!(names::MAX_GATE, 2);
 }

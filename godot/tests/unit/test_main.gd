@@ -3,6 +3,7 @@ extends "res://tests/unit_test.gd"
 
 const MainScene := preload("res://main.tscn")
 const Main := preload("res://main.gd")
+const Helpers := preload("res://tests/helpers.gd")
 
 
 func _main() -> Control:
@@ -11,7 +12,7 @@ func _main() -> Control:
 
 func test_ready_connects_panels_and_view() -> void:
 	var main := _main()
-	check(main.panels().size() == 5, "panels")
+	check(main.panels().size() == 6, "panels")
 	for panel in main.panels():
 		check(panel.session == main.session, "panel without the session")
 	check(main.view.session == main.session, "view without the session")
@@ -147,3 +148,24 @@ func test_scroll_of_finds_the_column_scroll_container() -> void:
 	var main := _main()
 	var column: Control = main.scroll_of(main.element_list.get_parent().get_parent())
 	check(column is ScrollContainer and column.is_inside_tree(), "column scroll not in the tree")
+
+
+func test_line_view_follows_the_line_panel() -> void:
+	var main := _main()
+	main.line_panel.set_editing(true)
+	main.line_panel.add_button.button_pressed = true
+	main.refresh()
+	check(main.view.line_editing and main.view.line_adding, "view not synced")
+
+
+func test_delete_removes_a_selected_line_point_first() -> void:
+	var main := _main()
+	main.session = Helpers.stadium()
+	for panel in main.panels():
+		panel.session = main.session
+	main.view.session = main.session
+	var added: Dictionary = main.session.add_line_point(main.session.line_handles()[0]["at"], 4.0, "apex")
+	main.line_panel.select_point(added["id"])
+	main.session.select(0)
+	check(main.handle_shortcut(_key(KEY_DELETE)), "delete")
+	check(main.session.element_count() == 4 and not main.session.line_edited(), "removed the element, not the point")

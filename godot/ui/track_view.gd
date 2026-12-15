@@ -28,6 +28,8 @@ const HINT := Color(1, 1, 1, 0.45)
 const MARGIN_PX := 64.0
 ## Width of the edge and start lines, pixels.
 const LINE_PX := 2.0
+## Whether lines are drawn antialiased (smooth edges).
+const ANTIALIAS := true
 ## Grid spacing, metres, and the closest the grid lines may be drawn, pixels.
 const GRID_M := 50.0
 const MIN_GRID_PX := 8.0
@@ -238,10 +240,10 @@ func _draw() -> void:
 		Painter.fill_band(self, left, right, ROAD)
 		var sel_left := Painter.to_pixels(_sel_left, camera, MAX_DRAW_SEGMENTS)
 		Painter.fill_band(self, sel_left, Painter.to_pixels(_sel_right, camera, MAX_DRAW_SEGMENTS), SELECTED)
-		draw_polyline(left, EDGE, LINE_PX)
-		draw_polyline(right, EDGE, LINE_PX)
-		draw_polyline(Painter.to_pixels(_centre, camera, MAX_DRAW_SEGMENTS), CENTRE, 1.0)
-		draw_line(left[0], right[0], START, LINE_PX * 2.0)
+		draw_polyline(left, EDGE, LINE_PX, ANTIALIAS)
+		draw_polyline(right, EDGE, LINE_PX, ANTIALIAS)
+		draw_polyline(Painter.to_pixels(_centre, camera, MAX_DRAW_SEGMENTS), CENTRE, 1.0, ANTIALIAS)
+		draw_line(left[0], right[0], START, LINE_PX * 2.0, ANTIALIAS)
 		for end in _ends:
 			Painter.draw_add_button(self, _add_button_at(end), ADD_RADIUS_PX, ADD_ARM_PX, LINE_PX, ADD_BUTTON, ADD_SIGN)
 	_draw_overlays()

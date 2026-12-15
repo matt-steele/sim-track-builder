@@ -1,7 +1,7 @@
 //! The folder holds the files the Mugello reference has that AC needs, and
 //! `models.ini` lists `.kn5` files that exist.
 
-use crate::check::{Check, Finding};
+use crate::check::{Check, Finding, Severity};
 use crate::ini::Section;
 use crate::track::{
     FAST_LANE, KN5_EXTENSION, MAP_INI, MAP_PNG, MODEL_FILE_KEY, MODELS_INI, OUTLINE_PNG,
@@ -16,6 +16,8 @@ pub const RECOMMENDED: [&str; 4] = [MAP_PNG, MAP_INI, OUTLINE_PNG, PREVIEW_PNG];
 const TRIPLE_KEYS: [&str; 2] = ["POSITION", "ROTATION"];
 /// Values in a triple.
 const TRIPLE_LEN: usize = 3;
+/// Longest track folder name AC accepts (the AC track guide).
+pub const MAX_ID_LEN: usize = 32;
 
 /// Checks the folder layout against the Mugello reference.
 pub struct Structure;
@@ -32,6 +34,7 @@ impl Check for Structure {
     fn run(&self, track: &TrackFolder) -> Vec<Finding> {
         // Reference files first, then the model list and its entries.
         let mut out = Vec::new();
+        track_id(track.id(), &mut out);
         for path in REQUIRED {
             presence(track, path, true, &mut out);
         }
@@ -46,6 +49,19 @@ impl Check for Structure {
         }
         unlisted_models(track, &mut out);
         out
+    }
+}
+
+/// Warns when the folder name breaks the AC track guide's rule: at most [`MAX_ID_LEN`]
+/// characters, all lowercase letters, digits or underscores.
+fn track_id(id: &str, out: &mut Vec<Finding>) {
+    let allowed = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_';
+    if id.len() > MAX_ID_LEN || !id.bytes().all(allowed) {
+        out.push(Finding::new(
+            Severity::Warning,
+            None,
+            format!("folder name {id} should be at most {MAX_ID_LEN} characters of a-z, 0-9 and _"),
+        ));
     }
 }
 
