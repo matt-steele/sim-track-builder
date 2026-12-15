@@ -546,3 +546,37 @@ func test_fit_view_fits_the_showing_view_and_deselect_clears() -> void:
 	main.session.select(1)
 	main.deselect()
 	check(main.session.selected() == -1, "not deselected")
+
+
+func test_escape_backs_out_selection_then_tool() -> void:
+	var main := _main()
+	main.tools.open("kerbs")
+	main.pick(1)
+	main.tools.open("elements")
+	check(main.handle_shortcut(_key(KEY_ESCAPE)) and main.session.selected() == -1, "selection kept")
+	check(main.tool_card.open_id == "elements", "tool closed too early")
+	check(main.handle_shortcut(_key(KEY_ESCAPE)) and main.tool_card.open_id == "", "tool kept")
+	check(not main.handle_shortcut(_key(KEY_ESCAPE)), "nothing left to leave")
+
+
+func test_deselect_clears_line_and_elevation_points() -> void:
+	var main := _main()
+	main.line_panel.selected_point = "x"
+	main.elevation_panel.selected_point = "y"
+	main.deselect()
+	check(main.line_panel.selected_point == "" and main.elevation_panel.selected_point == "", "points kept")
+
+
+func test_ctrl_k_and_the_search_button_open_the_palette() -> void:
+	var main := _main()
+	check(main.handle_shortcut(_key(KEY_K, true)) and main.palette.visible, "ctrl+k")
+	main.palette.hide()
+	main.menu_bar.search_button.pressed.emit()
+	check(main.palette.visible and main.palette.list.item_count > 0, "search button")
+	main.palette.hide()
+
+
+func test_single_keys_open_tools() -> void:
+	var main := _main()
+	check(main.handle_shortcut(_key(KEY_W)) and main.tool_card.open_id == "walls", "W")
+	check(main.handle_shortcut(_key(KEY_W)) and main.tool_card.open_id == "", "W again closes")

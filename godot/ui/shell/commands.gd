@@ -26,6 +26,8 @@ class Command:
 	var items := Callable()
 	## A separator is drawn above it in its menu.
 	var separator_before := false
+	## Whether the Ctrl+K palette lists it (off for key-only twins such as Ctrl+Y).
+	var in_palette := true
 
 	## Whether the command can run now.
 	func is_enabled() -> bool:
@@ -111,6 +113,11 @@ func menus() -> PackedStringArray:
 		if entry.menu != "" and not names.has(entry.menu):
 			names.append(entry.menu)
 	return names
+
+
+## The commands the palette lists: runnable (not submenus) and not hidden from it.
+func for_palette() -> Array[Command]:
+	return _list.filter(func(entry: Command) -> bool: return entry.in_palette and not entry.is_submenu())
 
 
 ## The enabled command whose key is `event`, or null.
