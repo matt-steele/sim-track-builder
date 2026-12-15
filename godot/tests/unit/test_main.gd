@@ -13,7 +13,7 @@ func _main() -> Control:
 
 func test_ready_connects_panels_and_view() -> void:
 	var main := _main()
-	check(main.panels().size() == 20, "panels")
+	check(main.panels().size() == 21, "panels")
 	for panel in main.panels():
 		check(panel.session == main.session, "panel without the session")
 	check(main.view.session == main.session, "view without the session")
@@ -382,6 +382,31 @@ func test_walls_card_drives_the_map_and_inspector() -> void:
 	key.keycode = KEY_DELETE
 	check(main.handle_shortcut(key), "delete not handled")
 	check(main.session.walls().is_empty(), "wall not removed")
+
+
+func test_timing_card_drives_the_map() -> void:
+	# Editing passes on; a tap adds a sector line; a drag moves it; an element pick
+	# clears it; a pick selects it and clears others; Delete removes it.
+	var main := _main()
+	main.sector_panel.set_editing(true)
+	main.sector_panel.add_button.button_pressed = true
+	main.refresh()
+	check(main.view.sector_editing and main.view.sector_adding, "editing not passed on")
+	var centre: PackedVector2Array = main.session.edge(TrackSession.EDGE_CENTRE)
+	main.view.sector_tapped.emit(centre[10])
+	var id: String = main.sector_panel.selected_line
+	check(id != "" and main.view._sectors.size() == 1, "line not added or not on the map")
+	check(main.view.sector_selected == id and not main.view.sector_adding, "selection not passed on")
+	var before: float = main.session.sector_lines()[0]["s"]
+	main.view.sector_moved.emit(id, centre[20])
+	check(main.session.sector_lines()[0]["s"] > before, "line not moved")
+	main.pick(0)
+	check(main.sector_panel.selected_line == "", "element pick kept the line")
+	main.kerb_panel.selected_kerb = "x"
+	main.view.sector_picked.emit(id)
+	check(main.sector_panel.selected_line == id and main.kerb_panel.selected_kerb == "", "line not picked")
+	check(main.handle_shortcut(_key(KEY_DELETE)), "delete not handled")
+	check(main.session.sector_lines().is_empty(), "line not removed")
 
 
 func test_background_photo_card_drives_the_map() -> void:
