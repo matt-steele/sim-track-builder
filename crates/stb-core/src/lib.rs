@@ -16,6 +16,7 @@ pub mod editor;
 pub mod export;
 pub mod ground;
 pub mod handle;
+pub mod kerb;
 pub mod kn5;
 pub mod layout;
 pub mod line;

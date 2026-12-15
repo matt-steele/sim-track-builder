@@ -1,0 +1,14 @@
+# Kerbs (T-020)
+
+Reversible choices for the kerbs slice (SURF-1), for Matt's review. Kept in its own file so parallel threads don't conflict.
+
+Done when: kerbs can be placed by stretch and side (with width, height and profile, defaults at every apex and corner exit), save in `.stbtrack` with undo, export as `KERB` meshes that share the road's edge vertices and pass `stb-validate` in CI, and are edited from a Kerbs card on the map.
+
+## Model (Kerbs 1/3, 2026-12-15)
+
+- **A kerb lies on the road's outermost strip, inside its edge**, not beyond it. Its outer edge is the road edge and both its edges are flush with the road, so the road, the drivable areas and the land keep meeting exactly where they do now (no new seams for `ground-gaps` to find). The road beside a kerb narrows by the kerb's width. Alternative: kerbs outside the edge, widening the drivable strip; that needs the areas and the land to seam to the kerb instead of the road, a much larger change. Revisit if Matt wants track limits painted inside the kerbs.
+- **Saved as `kerbs`**: a list of `{id, side, start, end, widthM, heightM, profile}`, anchored by stations (element id and fraction) like the drivable areas, so kerbs follow layout edits. Removing an element drops the kerbs with an end on it (undo brings them back); reversing the track keeps them on the ground (ends swap, fractions flip, side flips).
+- **Three profiles**: `flat` (painted, no rise), `rounded` (a sine hump, highest in the middle) and `ramp` (rises to its top at 80% of the width, then drops back to the road edge, a sawtooth kerb). All are flush at both edges for the seam reason above.
+- **Numbers**: default width 1.2 m (0.3 to 3 m), default height 5 cm (0 to 15 cm), default profile rounded. A kerb never covers more than 40% of the road's half width (`MAX_ROAD_SHARE`), so a wide kerb on a narrow road is trimmed rather than refused. Each end tapers over 2 m (`TAPER_M`, or a third of a short kerb), so the narrowing road has no step. At most 256 kerbs a track.
+- **Default placement** ("Place default kerbs", one undo step, replaces every kerb): for each corner the layout finds (a chicane gives two), an apex kerb on the inside from halfway into the turn-in to halfway out of the last apex, and an exit kerb on the outside from there to 12 m past the corner's end (`EXIT_RUN_M`). Stretches under 4 m are left out. On a circuit, kerbs may run through the start line; on an open layout they stop at its ends. Alternatives considered: entry kerbs on the outside at turn-in too (left out to match SURF-1's "apexes and exits"; easy to add later), or placing kerbs from the racing line's own apex points (the layout's corner apexes are simpler and don't move when the line is edited).
+- **Where two kerbs overlap on one side, the wider one wins** there, with its height and profile.
