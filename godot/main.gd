@@ -223,6 +223,7 @@ func _ready() -> void:
 	view.marker_picked.connect(pick_marker)
 	view.marker_moved.connect(grid_panel.move_marker)
 	view.marker_tapped.connect(grid_panel.add_marker)
+	grid_panel.pit_lane_requested.connect(func() -> void: tools.open(Tools.PIT_ID))
 	view.photo_drag_started.connect(photo_panel.begin_drag)
 	view.photo_dragged.connect(photo_panel.drag_to)
 	view.photo_drag_ended.connect(photo_panel.end_drag)

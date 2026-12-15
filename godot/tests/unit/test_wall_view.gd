@@ -11,7 +11,7 @@ func _view() -> Control:
 	view.size = Vector2(600, 400)
 	view.session = Helpers.stadium()
 	var centre: PackedVector2Array = view.session.edge(0)
-	view.session.add_wall_between("tyreWall", centre[2], centre[centre.size() / 4])
+	view.session.add_wall_between("tyreWall", centre[2], centre[centre.size() / 4], true)
 	view.wall_editing = true
 	view.show_session(view.session)
 	view.camera.fit(view._left + view._right, view.size, view.MARGIN_PX)

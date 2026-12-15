@@ -78,3 +78,16 @@ func test_turning_editing_off_clears_and_rows_name_broken_walls() -> void:
 	check(panel.selected_wall == "" and not panel.adding(), "not cleared")
 	var broken := {"number": 2, "label": "Armco", "error": "too far", "side": "left", "length": 0.0}
 	check(WallPanel.row_text(broken) == WallPanel.BROKEN_ROW_TEXT % [2, "Armco"], "broken row")
+
+
+func test_the_gap_snaps_unless_shift_frees_it() -> void:
+	# Two clicks 10 m beyond the road's left edge: snapped, then (Shift) kept as clicked.
+	var panel := _panel(false)
+	var edge: PackedVector2Array = panel.session.edge(0)
+	var out := Vector2(0, -10)
+	check(panel.tapped(edge[2] + out, false) and panel.tapped(edge[10] + out, false), "snapped wall")
+	panel.add_button.button_pressed = true
+	check(panel.tapped(edge[2] + out, true) and panel.tapped(edge[10] + out, true), "free wall")
+	var walls: Array = panel.session.walls()
+	check(walls.size() == 2, "walls: %d" % walls.size())
+	check(walls[1]["offset"] > walls[0]["offset"] + 1.0, "offsets %s %s" % [walls[0]["offset"], walls[1]["offset"]])

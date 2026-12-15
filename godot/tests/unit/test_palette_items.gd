@@ -41,7 +41,7 @@ func test_running_entries_opens_tools_runs_commands_and_selects_objects() -> voi
 	var objects := PaletteItems.objects(main)
 	_entry(objects, KerbPanel.row_text(main.session.kerbs()[0]))["action"].call()
 	check(main.tool_card.open_id == "kerbs" and main.kerb_panel.selected_kerb != "", "kerb not selected")
-	main.session.add_wall_between("concrete", main.session.edge(0)[2], main.session.edge(0)[20])
+	main.session.add_wall_between("concrete", main.session.edge(0)[2], main.session.edge(0)[20], true)
 	_entry(PaletteItems.objects(main), WallPanel.row_text(main.session.walls()[0]))["action"].call()
 	check(main.tool_card.open_id == "walls" and main.wall_panel.selected_wall != "", "wall not selected")
 	_entry(objects, "Element 2 · %s" % main.session.summary(1))["action"].call()

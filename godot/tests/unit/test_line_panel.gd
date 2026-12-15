@@ -3,6 +3,7 @@ extends "res://tests/unit_test.gd"
 
 const LinePanel := preload("res://ui/line_panel.gd")
 const Helpers := preload("res://tests/helpers.gd")
+const LineView := preload("res://ui/line_view.gd")
 
 
 func _panel(s: TrackSession) -> VBoxContainer:
@@ -68,3 +69,15 @@ func test_refresh_drops_a_selection_that_is_gone() -> void:
 	panel.selected_point = "gone"
 	panel.refresh()
 	check(panel.selected_point == "" and panel.remove_button.disabled, "kept a missing point")
+
+
+func test_the_legend_names_each_point_kind_in_its_map_colour() -> void:
+	var panel: VBoxContainer = add(LinePanel.new())
+	panel.setup(Helpers.stadium())
+	var legend := panel.get_child(panel.remove_button.get_index() - 1) as HBoxContainer
+	check(legend != null and legend.get_child_count() == LinePanel.LEGEND_KINDS.size(), "legend rows")
+	for k in LinePanel.LEGEND_KINDS.size():
+		var label: Label = legend.get_child(k)
+		var kind: String = LinePanel.LEGEND_KINDS[k]
+		check(label.text == LinePanel.LEGEND_DOT % kind.capitalize(), "text %s" % label.text)
+		check(label.get_theme_color("font_color") == LineView.kind_colour(kind), "colour of %s" % kind)

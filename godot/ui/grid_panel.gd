@@ -1,8 +1,13 @@
 ## The Grid and pits card (T-023, SURF-4): the grid's slot count, columns, row style,
 ## pole side and gaps, and the pit boxes beside the road (count, side, spacing, gap
-## from the road edge and first box). Every label and limit comes from the extension
-## (NFR-18); the map shows the result at the start line straight away.
+## from the road edge and first box), on two tabs (U-19). Once the track has a pit lane
+## its own card holds the boxes, so the Pit boxes tab only points there (U-20). Every
+## label and limit comes from the extension (NFR-18); the map shows the result at the
+## start line straight away.
 extends "res://ui/panel.gd"
+
+## The Pit lane card was asked for from the Pit boxes tab.
+signal pit_lane_requested
 
 const FieldGroup := preload("res://ui/field_group.gd")
 
@@ -23,10 +28,20 @@ const EDIT_HINT_TEXT := "Drag a slot or box to move it. Removing one renumbers t
 const SLOT_KIND := "slot"
 const BOX_KIND := "box"
 const LANE_TEXT := "This track's pit lane has its own boxes, set in the Pit lane card; these box settings apply only without one."
+const LANE_LINK_TEXT := "Open the Pit lane card"
+## The tabs, in order: the grid settings and the pit box settings.
+const TABS := ["Grid", "Pit boxes"]
+const GRID_TAB := 0
+const PITS_TAB := 1
 
+var tab_bar := TabBar.new()
+## What each tab shows: the grid settings, and the pit box settings with the lane note.
+var grid_box := VBoxContainer.new()
+var pits_box := VBoxContainer.new()
 var grid_fields: VBoxContainer = FieldGroup.new()
 var pit_fields: VBoxContainer = FieldGroup.new()
 var lane_note := Label.new()
+var lane_link := Button.new()
 var hint := Label.new()
 var edit_toggle := CheckButton.new()
 var add_slot_button := Button.new()
@@ -41,18 +56,36 @@ var selected_index := -1
 
 func _build() -> void:
 	add_child(heading("Grid and pits"))
+	for name: String in TABS:
+		tab_bar.add_tab(name)
+	tab_bar.tab_changed.connect(show_tab)
+	add_child(tab_bar)
 	grid_fields.changed.connect(set_setting)
-	add_child(grid_fields)
-	add_child(heading("Pit boxes"))
+	grid_box.add_child(grid_fields)
+	add_child(grid_box)
 	lane_note.text = LANE_TEXT
 	_mute(lane_note)
-	add_child(lane_note)
+	pits_box.add_child(lane_note)
+	lane_link.text = LANE_LINK_TEXT
+	lane_link.pressed.connect(pit_lane_requested.emit)
+	pits_box.add_child(lane_link)
 	pit_fields.changed.connect(set_setting)
-	add_child(pit_fields)
+	pits_box.add_child(pit_fields)
+	add_child(pits_box)
 	hint.text = HINT_TEXT
 	_mute(hint)
 	add_child(hint)
 	_build_marker_editing()
+	show_tab(GRID_TAB)
+
+
+## Shows tab `index`: the grid settings and Add slot, or the pit box settings and Add box.
+func show_tab(index: int) -> void:
+	tab_bar.current_tab = index
+	grid_box.visible = index == GRID_TAB
+	pits_box.visible = index == PITS_TAB
+	add_slot_button.visible = index == GRID_TAB
+	add_box_button.visible = index == PITS_TAB
 
 
 ## Builds the controls for editing single slots and boxes on the map (T-090).
@@ -84,7 +117,11 @@ func _build_marker_editing() -> void:
 func refresh() -> void:
 	grid_fields.show_fields(session.grid_settings(GRID_GROUP))
 	pit_fields.show_fields(session.grid_settings(PITS_GROUP))
-	lane_note.visible = session.grid_pits_on_lane()
+	# A pit lane holds the boxes itself: the box settings give way to a link to its card.
+	var on_lane: bool = session.grid_pits_on_lane()
+	lane_note.visible = on_lane
+	lane_link.visible = on_lane
+	pit_fields.visible = not on_lane
 	_refresh_marker_editing()
 
 

@@ -27,6 +27,7 @@ func test_find_and_tip() -> void:
 
 func test_track_and_elements_are_one_tool() -> void:
 	check(Tools.find("elements").is_empty(), "elements is no longer its own tool")
+	check(Tools.find(Tools.PIT_ID)["panel"] == "pit_panel", "the pit id names the pit lane tool")
 	check(Tools.ELEMENTS_ID == "track" and Tools.find(Tools.ELEMENTS_ID)["panel"] == "track_card", "track holds the elements")
 
 

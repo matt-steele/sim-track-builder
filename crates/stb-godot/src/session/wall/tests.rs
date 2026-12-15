@@ -7,7 +7,7 @@ use crate::session::wall_edit::tests::road_point;
 fn with_wall() -> (Session, String) {
     let mut s = stadium();
     let (from, to) = (road_point(&s, 50.0, 12.0), road_point(&s, 150.0, 12.0));
-    let id = s.add_wall_between("concrete", from, to).unwrap();
+    let id = s.add_wall_between("concrete", from, to, true).unwrap();
     (s, id)
 }
 
@@ -101,7 +101,7 @@ fn the_nearest_of_several_walls_and_ends_wins() {
     let (mut s, first) = with_wall();
     // A second wall carrying on from 152 m: both are near the 151 m mark.
     let (from, to) = (road_point(&s, 152.0, 12.0), road_point(&s, 250.0, 12.0));
-    let second = s.add_wall_between("armco", from, to).unwrap();
+    let second = s.add_wall_between("armco", from, to, true).unwrap();
     let near_first = road_point(&s, 150.5, 12.0);
     assert_eq!(s.wall_at(near_first, 5.0), Some(first.clone()));
     assert_eq!(

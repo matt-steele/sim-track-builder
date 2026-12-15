@@ -1,6 +1,7 @@
 ## Unit tests for main.gd.
 extends "res://tests/unit_test.gd"
 
+const Tools := preload("res://ui/shell/tools.gd")
 const EditorTheme := preload("res://ui/editor_theme.gd")
 const MainScene := preload("res://main.tscn")
 const Main := preload("res://main.gd")
@@ -751,3 +752,9 @@ func test_the_message_history_command_opens_a_dialog() -> void:
 	var scroll: ScrollContainer = dialog.find_children("*", "ScrollContainer", true, false)[0]
 	check((scroll.get_child(0) as Label).text.contains("first problem"), "message missing")
 	dialog.hide()
+
+
+func test_the_grid_cards_pit_lane_link_opens_the_pit_lane_tool() -> void:
+	var main := _main()
+	main.grid_panel.pit_lane_requested.emit()
+	check(main.tool_card.open_id == Tools.PIT_ID, "pit lane card not opened: %s" % main.tool_card.open_id)

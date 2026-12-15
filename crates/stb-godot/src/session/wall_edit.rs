@@ -44,9 +44,10 @@ impl Session {
     }
 
     /// Adds a wall of `kind` from the road beside map position `from` to the road
-    /// beside `to`, on the side of the road `from` is on, as far from the road as
-    /// `from` is (the default gap for a click on the road). On a circuit it takes the
-    /// shorter way round, so the clicks may come in either order. Returns its id.
+    /// beside `to`, on the side of the road `from` is on. The gap is the default
+    /// ([`DEFAULT_OFFSET_M`]) unless `free_gap` is set (Shift held), when it is as far
+    /// from the road as `from` is (U-17). On a circuit it takes the shorter way round,
+    /// so the clicks may come in either order. Returns its id.
     ///
     /// # Errors
     /// An unknown kind or a refused edit, as text.
@@ -55,10 +56,11 @@ impl Session {
         kind: &str,
         from: [f64; 2],
         to: [f64; 2],
+        free_gap: bool,
     ) -> Result<String, String> {
         let kind = kind_named(kind)?;
         let (start, end) = (self.wall_spot(from), self.wall_spot(to));
-        let gap_m = if start.gap_m > 0.0 {
+        let gap_m = if free_gap && start.gap_m > 0.0 {
             start.gap_m.min(MAX_OFFSET_M)
         } else {
             DEFAULT_OFFSET_M
