@@ -52,6 +52,12 @@ Format: date, decision, why, and how to reverse it.
 - **`pit_lane.ai` and `data/ideal_line.ai` are not written yet.** The builder has no pit lane geometry, and `ideal_line.ai` is an undecoded version 3 format, so neither was "easy". Both stay open follow-ups.
 - **Racing line edits are first-class in the editor model** (`Document::line_edits`, one undo step per drag), read from and written to the web app's `lineEdits` and `addedPoints` save fields. A field that does not parse is kept as read, as before.
 
+## 2026-12-15: resizable window and antialiasing
+
+- **Content scaling is `disabled`** (was `canvas_items`), so maximizing keeps the side panels at 360 px and only the map grows. Reverse: set `display/window/stretch/mode` back.
+- **Antialiasing uses 4x MSAA for 2D plus antialiased line and circle drawing.** Polygon fills rely on MSAA. Reverse: lower `msaa_2d` if it is slow on weak GPUs.
+- **Window minimum is 960x600** so the two fixed panels never squeeze the map to nothing.
+
 ## 2026-12-15: the track stays fully static while it is edited (Matt's second Mac note)
 
 - **Replaces the best-fit approach above (PR #26).** The best fit spread each change around the whole track, so the track still turned a little as a slider moved. Now an edit puts back the longest stretch of elements it did not touch exactly where it was: same id, same settings, and still joined to the same neighbour. The edited element and the shorter side move around that stretch. The stretch's shape is unchanged, so it neither moves nor turns. For example, editing the first corner leaves everything after it in place.
