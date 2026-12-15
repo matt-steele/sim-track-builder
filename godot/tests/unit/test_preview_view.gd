@@ -48,8 +48,24 @@ func test_init_builds_the_scene() -> void:
 func test_environment_sets_the_sky() -> void:
 	var view: SubViewportContainer = add(PreviewView.new())
 	var world: WorldEnvironment = view._environment()
-	check(world.environment.background_color == PreviewView.SKY, "sky")
+	check(world.environment.background_mode == Environment.BG_SKY, "sky background")
+	var sky_material: ShaderMaterial = world.environment.sky.sky_material
+	check(sky_material.shader == PreviewView.SKY_SHADER, "track sky shader")
+	check(world.environment.ambient_light_color == PreviewView.AMBIENT_COLOUR, "ambient")
 	world.free()
+
+
+func test_road_and_ground_use_the_shared_track_materials() -> void:
+	# Every preview shares one set, so the textures are made once per run.
+	var view := _view()
+	check(view.track_materials == PreviewView.shared_materials(), "shared")
+	var other: SubViewportContainer = PreviewView.new()
+	check(other.track_materials == view.track_materials, "same for a second preview")
+	other.free()
+	var road: ShaderMaterial = view.road.material_override
+	check(road == view.track_materials.for_part("road"), "road material")
+	check(view.tiles[0].material_override == view.track_materials.for_part("land"), "land material")
+	check(view.areas.track_materials == view.track_materials, "areas share them")
 
 
 func test_show_session_draws_and_frames_when_visible() -> void:

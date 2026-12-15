@@ -28,9 +28,10 @@ func test_show_ground_makes_and_trims_mesh_instances() -> void:
 
 func test_materials_are_made_once_per_surface() -> void:
 	var layer: Node3D = add(AreaLayer.new())
+	layer.track_materials.texture_side = 8
 	var gravel: Material = layer.material_for("gravel")
 	check(layer.material_for("gravel") == gravel and layer.material_for("sand") != gravel, "cache")
-	check(is_equal_approx(gravel.albedo_color.a, 1.0), "opaque")
+	check(gravel is ShaderMaterial and gravel.shader.resource_path == "res://shaders/track_lit.gdshader", "track shader")
 
 
 func test_knobs_are_drawn_scaled_and_replaced() -> void:
