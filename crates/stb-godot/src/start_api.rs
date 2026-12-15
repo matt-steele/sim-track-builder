@@ -1,5 +1,6 @@
-//! The start/finish as seen from `GDScript` (T-073): choosing the start straight,
-//! dragging its start line, and the line and grid slots to draw. Like `lib.rs` this only
+//! The start/finish and the driving direction as seen from `GDScript` (T-073): choosing
+//! the start straight, dragging its start line, the line and grid slots to draw, and
+//! reversing the direction. Like `lib.rs` this only
 //! converts types and runs inside Godot, so the `GDScript` unit tests in `godot/tests/`
 //! cover it.
 
@@ -42,7 +43,7 @@ fn start_dict(view: &StartView) -> VarDictionary {
     d
 }
 
-/// Start/finish queries and edits.
+/// Start/finish and direction queries and edits.
 #[godot_api(secondary)]
 impl TrackSession {
     /// Index of the chosen start/finish straight, or -1 for automatic placement.
@@ -74,5 +75,11 @@ impl TrackSession {
         self.session
             .start_view()
             .map_or_else(VarDictionary::new, |v| start_dict(&v))
+    }
+
+    /// Reverses the driving direction. Returns an empty string, or the reason it was refused.
+    #[func]
+    fn reverse_direction(&mut self) -> GString {
+        outcome(self.session.reverse_direction())
     }
 }

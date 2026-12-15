@@ -5,6 +5,7 @@
 //! Every edit rebuilds the layout at once, so the preview and export are always live.
 
 mod describe;
+mod direction;
 mod files;
 mod line;
 mod preview;

@@ -1,0 +1,140 @@
+//! Reversing the driving direction (Matt's direction request): the same road, driven
+//! the other way. The elements run in the opposite order, each one mirrored so its
+//! shape is unchanged when driven backwards; the layout starts where it used to end,
+//! facing back; the start line keeps its place on the start/finish straight; and the
+//! racing line edits move with the road (see `reverse_line`). The grid, the pits and
+//! the export follow the new direction because they are all built from the layout.
+//!
+//! Element ids are kept, so the selection, the start/finish choice and each element's
+//! memory of its other kinds follow their elements. Reversing twice gives back the
+//! layout it started from, except for a corner that narrows by more than the width
+//! slider can widen (see [`reversed_element`]). One reversal is one undo step.
+
+use std::f64::consts::PI;
+
+use super::document::{Document, EditError};
+use super::reverse_line::{default_line, reversed_line_edits};
+use super::state::{Editor, Placement};
+use crate::layout::{
+    CornerSpec, ElementSpec, Layout, MAX_WIDTH_CHANGE, Pose, TurnDirection, build_layout,
+    clamp_change, exit_width_m, rotate_pose,
+};
+
+/// Why a layout with a pit lane is not reversed yet.
+pub const PIT_LANE_REFUSAL: &str =
+    "remove the pit lane before reversing the track; pit lanes can't be reversed yet";
+
+/// `element` as it looks driven the other way, so the reversed layout keeps the same road.
+///
+/// - A straight is unchanged.
+/// - A corner turns the other way; a radius that tightened toward the exit now tightens
+///   toward the entry (the slider's sign flips); it starts at the width it used to end
+///   at, and its width change is the inverse ratio. A corner that narrows by more than
+///   about 23 % would need to widen by more than the slider's 30 %, so it widens by 30 %.
+/// - A chicane is unchanged: its first corner, driven backwards, is the old second
+///   corner turned the other way, so a left-right chicane stays left-right.
+#[must_use]
+pub fn reversed_element(element: &ElementSpec) -> ElementSpec {
+    match element {
+        ElementSpec::Corner(c) => ElementSpec::Corner(reversed_corner(c)),
+        other => other.clone(),
+    }
+}
+
+/// A corner driven the other way; see [`reversed_element`].
+fn reversed_corner(c: &CornerSpec) -> CornerSpec {
+    // Exit width w * (1 + k * c) becomes the entry width; the new change c' satisfies
+    // 1 + k * c' = 1 / (1 + k * c), which is c' = -c / (1 + k * c).
+    let change = clamp_change(c.width_change);
+    let width_change = clamp_change(-change / (1.0 + MAX_WIDTH_CHANGE * change));
+    CornerSpec {
+        width_m: exit_width_m(&ElementSpec::Corner(c.clone())),
+        direction: match c.direction {
+            TurnDirection::Left => TurnDirection::Right,
+            TurnDirection::Right => TurnDirection::Left,
+        },
+        radius_change: -c.radius_change,
+        width_change,
+        // Tightness, degrees and the apex type (one or two) read the same both ways.
+        ..c.clone()
+    }
+}
+
+/// The unrotated start pose of the reversed layout: where `layout` ends (on a circuit,
+/// where it starts, so the lap's start stays put), facing back the way it came.
+fn reversed_start(layout: &Layout, rotation_rad: f64) -> Pose {
+    let at = if layout.closed {
+        layout.samples[0].pose
+    } else {
+        layout.samples[layout.samples.len() - 1].pose
+    };
+    let flipped = Pose {
+        heading: at.heading + PI,
+        ..at
+    };
+    // The layout's rotation is applied on top of the start pose when it is built.
+    rotate_pose(flipped, -rotation_rad)
+}
+
+impl Document {
+    /// Reverses the elements and their memories, starts the layout at `start`, and keeps
+    /// the start line at the same place on the start/finish straight, which `layout`
+    /// (this document's built layout) measures.
+    fn reverse_elements(&mut self, start: Pose, layout: &Layout) {
+        self.track.elements.reverse();
+        for element in &mut self.track.elements {
+            *element = reversed_element(element);
+        }
+        self.ids.reverse();
+        for memory in self.kind_memory.values_mut() {
+            for spec in memory.values_mut() {
+                *spec = reversed_element(spec);
+            }
+        }
+        self.track.start = Some(start);
+        // The line keeps its place: its distance from the straight's other end.
+        if let (Some(index), Some(line_m)) =
+            (self.start_element_before_reversal(), self.start_line_m)
+        {
+            self.start_line_m = Some(layout.element_length_m(index) - line_m);
+        }
+    }
+
+    /// Index of the start/finish straight counted in the order before reversal, read
+    /// after the ids were reversed.
+    fn start_element_before_reversal(&self) -> Option<usize> {
+        let reversed = self.start_element()?;
+        Some(self.ids.len() - 1 - reversed)
+    }
+}
+
+impl Editor {
+    /// Reverses the driving direction; one undo step. The road stays where it is.
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] with [`PIT_LANE_REFUSAL`] when the layout has a pit lane;
+    /// [`EditError::Layout`] if the reversed layout does not build.
+    pub fn reverse_direction(&mut self, now_ms: u64) -> Result<(), EditError> {
+        if self.document().pit.is_some() {
+            return Err(EditError::BadField(PIT_LANE_REFUSAL.to_owned()));
+        }
+        let rotation = self.document().track.rotation_rad.unwrap_or(0.0);
+        let mut next = self.document().clone();
+        next.reverse_elements(reversed_start(self.layout(), rotation), self.layout());
+        // The line edits are moved by matching the old line onto the reversed road.
+        let reversed = build_layout(next.track()).map_err(EditError::Layout)?;
+        next.line = reversed_line_edits(
+            self.racing_line(),
+            self.document().line_edits(),
+            &default_line(&reversed),
+            &reversed,
+        );
+        self.apply_placed(Placement::AsEdited, None, now_ms, move |doc| {
+            *doc = next;
+            Ok(None)
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests;
