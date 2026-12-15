@@ -11,6 +11,7 @@
 
 mod glue;
 mod line_api;
+mod pit_api;
 mod render_api;
 pub mod render_scene;
 pub mod session;
