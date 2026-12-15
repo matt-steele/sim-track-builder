@@ -10,7 +10,7 @@ use crate::pit::{BlendPoint, PitEnd, PitLaneSpec, Side, TrackPoint};
 
 /// The pit lane settings [`Document::set_pit_setting`] accepts, as JSON pointers into
 /// the pit lane's save form. Places, elements and blend points have their own edits.
-pub const PIT_SETTINGS: [&str; 20] = [
+pub const PIT_SETTINGS: [&str; 24] = [
     "/anchor/at/side",
     "/anchor/gapM",
     "/anchor/headingDeg",
@@ -18,10 +18,14 @@ pub const PIT_SETTINGS: [&str; 20] = [
     "/entry/taperM",
     "/entry/flareM",
     "/entry/widthM",
+    "/entry/areaTaperM",
+    "/entry/leaveDeg",
     "/exit/at/side",
     "/exit/taperM",
     "/exit/flareM",
     "/exit/widthM",
+    "/exit/areaTaperM",
+    "/exit/leaveDeg",
     "/boxes/count",
     "/boxes/firstM",
     "/boxes/spacingM",

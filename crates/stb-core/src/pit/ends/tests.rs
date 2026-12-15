@@ -24,3 +24,19 @@ fn a_missing_merge_element_is_an_error() {
         Err(PitShapeError::UnknownElement("e9".to_owned()))
     );
 }
+
+#[test]
+fn the_leave_angle_turns_each_blend_toward_its_side_and_back() {
+    let mut spec = PitLaneSpec::beside("e1", STRAIGHT_M, Side::Left);
+    (spec.entry.leave_deg, spec.exit.leave_deg) = (20.0, 10.0);
+    let ends = blend_ends(&spec, &ids(), &stadium()).unwrap();
+    // The track runs along +x, so the entry turns left (+) and the exit arrives turned right (-).
+    assert!((ends.entry.0.heading - 20.0_f64.to_radians()).abs() < 1e-9);
+    assert!((ends.exit.1.heading + 10.0_f64.to_radians()).abs() < 1e-9);
+    // On the right of the track the turns mirror.
+    spec.entry.at.side = Side::Right;
+    spec.exit.at.side = Side::Right;
+    let ends = blend_ends(&spec, &ids(), &stadium()).unwrap();
+    assert!((ends.entry.0.heading + 20.0_f64.to_radians()).abs() < 1e-9);
+    assert!((ends.exit.1.heading - 10.0_f64.to_radians()).abs() < 1e-9);
+}

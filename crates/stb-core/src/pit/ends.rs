@@ -64,15 +64,16 @@ pub(super) fn parts(
     );
     let (first, last) = (body.samples[0], body.samples[body.samples.len() - 1]);
     let (e, x) = (&spec.entry, &spec.exit);
+    // The track-side pose of each blend, turned by the merge's leave angle: an entry
+    // turns toward its side of the track (away from the edge), an exit arrives turning
+    // back toward the track.
+    let mut entry_pose = beside_track(track, merge_s.0 + e.taper_m, e.at.side, e.width_m / 2.0);
+    entry_pose.heading += e.at.side.sign() * e.leave_deg.to_radians();
+    let mut exit_pose = beside_track(track, merge_s.1 - x.taper_m, x.at.side, x.width_m / 2.0);
+    exit_pose.heading -= x.at.side.sign() * x.leave_deg.to_radians();
     let ends = BlendEnds {
-        entry: (
-            beside_track(track, merge_s.0 + e.taper_m, e.at.side, e.width_m / 2.0),
-            first.pose,
-        ),
-        exit: (
-            last.pose,
-            beside_track(track, merge_s.1 - x.taper_m, x.at.side, x.width_m / 2.0),
-        ),
+        entry: (entry_pose, first.pose),
+        exit: (last.pose, exit_pose),
     };
     Ok(Parts {
         ends,

@@ -42,3 +42,29 @@ fn a_wide_crowned_pit_lane_with_long_flares_passes() {
     assert!(folder.join("ai/pit_lane.ai").is_file());
     assert_warnings(&validate(&folder), &EXPORT_WARNINGS[1..]);
 }
+
+#[test]
+fn narrow_entry_and_exit_roads_tapering_into_a_wide_pit_area_pass() {
+    // Static 7 m roads that leave at an angle and widen into a 14 m pit area over 25 m.
+    let mut editor = Editor::default();
+    editor.open(open_file(STADIUM).unwrap(), 0).unwrap();
+    editor.add_pit_lane(0, 0).unwrap();
+    for (path, value) in [
+        ("/bodyWidthM", serde_json::json!(14.0)),
+        ("/entry/widthM", serde_json::json!(7.0)),
+        ("/exit/widthM", serde_json::json!(7.0)),
+        ("/entry/areaTaperM", serde_json::json!(25.0)),
+        ("/exit/areaTaperM", serde_json::json!(25.0)),
+        ("/entry/leaveDeg", serde_json::json!(12.0)),
+        ("/exit/leaveDeg", serde_json::json!(12.0)),
+    ] {
+        editor.set_pit_setting(path, value, 0).unwrap();
+    }
+    let mut spec = ExportSpec::new("pit_static_roads");
+    spec.texture_side = TEXTURE_SIDE;
+    let built = editor.build_export(&spec).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let folder = write_files(dir.path(), &built.files).unwrap();
+    assert!(folder.join("ai/pit_lane.ai").is_file());
+    assert_warnings(&validate(&folder), &EXPORT_WARNINGS[1..]);
+}
