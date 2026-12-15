@@ -4,7 +4,7 @@
 ## then every panel and the view refresh from it, so all edits are live.
 extends Control
 
-const MapViewScript := preload("res://ui/sector_view.gd")
+const MapViewScript := preload("res://ui/grid_view.gd")
 const FileBar := preload("res://ui/file_bar.gd")
 const ElementList := preload("res://ui/element_list.gd")
 const ElementPanel := preload("res://ui/element_panel.gd")
@@ -136,6 +136,9 @@ func _ready() -> void:
 	view.sector_picked.connect(pick_sector)
 	view.sector_moved.connect(sector_panel.move_line)
 	view.sector_tapped.connect(sector_panel.add_line)
+	view.marker_picked.connect(pick_marker)
+	view.marker_moved.connect(grid_panel.move_marker)
+	view.marker_tapped.connect(grid_panel.add_marker)
 	view.photo_drag_started.connect(photo_panel.begin_drag)
 	view.photo_dragged.connect(photo_panel.drag_to)
 	view.photo_drag_ended.connect(photo_panel.end_drag)
@@ -312,6 +315,7 @@ func refresh() -> void:
 	sync_wall_view()
 	sync_kerb_view()
 	sync_sector_view()
+	sync_grid_view()
 	sync_photo_view()
 	sync_elevation_view()
 	view.show_session(session)
@@ -378,6 +382,14 @@ func sync_sector_view() -> void:
 	view.sector_adding = sector_panel.adding()
 
 
+## Passes the Grid and pits card's marker editing state (handles shown, selection, adding) to the view.
+func sync_grid_view() -> void:
+	view.marker_editing = grid_panel.editing()
+	view.marker_selected_kind = grid_panel.selected_kind
+	view.marker_selected_index = grid_panel.selected_index
+	view.marker_adding = grid_panel.adding_kind() != ""
+
+
 ## Passes the Background photo card's state (frame and handles shown, marking, marks) to the view.
 func sync_photo_view() -> void:
 	view.photo_editing = photo_panel.editing()
@@ -410,6 +422,7 @@ func pick(index: int) -> void:
 	wall_panel.clear_selection()
 	kerb_panel.clear_selection()
 	sector_panel.clear_selection()
+	grid_panel.clear_selection()
 	session.select(index)
 	refresh()
 
@@ -421,6 +434,7 @@ func pick_pit_handle(id: String) -> void:
 	wall_panel.clear_selection()
 	kerb_panel.clear_selection()
 	sector_panel.clear_selection()
+	grid_panel.clear_selection()
 	pit_panel.select_handle(id)
 
 
@@ -432,6 +446,7 @@ func pick_profile_slice(id: String) -> void:
 	wall_panel.clear_selection()
 	kerb_panel.clear_selection()
 	sector_panel.clear_selection()
+	grid_panel.clear_selection()
 	profile_panel.select_slice(id)
 
 
@@ -443,6 +458,7 @@ func pick_terrain_point(id: String) -> void:
 	wall_panel.clear_selection()
 	kerb_panel.clear_selection()
 	sector_panel.clear_selection()
+	grid_panel.clear_selection()
 	terrain_panel.select_point(id)
 
 
@@ -454,6 +470,7 @@ func pick_kerb(id: String) -> void:
 	terrain_panel.clear_selection()
 	wall_panel.clear_selection()
 	sector_panel.clear_selection()
+	grid_panel.clear_selection()
 	kerb_panel.select_kerb(id)
 
 
@@ -465,6 +482,7 @@ func pick_wall(id: String) -> void:
 	terrain_panel.clear_selection()
 	kerb_panel.clear_selection()
 	sector_panel.clear_selection()
+	grid_panel.clear_selection()
 	wall_panel.select_wall(id)
 
 
@@ -476,7 +494,21 @@ func pick_sector(id: String) -> void:
 	terrain_panel.clear_selection()
 	kerb_panel.clear_selection()
 	wall_panel.clear_selection()
+	grid_panel.clear_selection()
 	sector_panel.select_line(id)
+
+
+## Selects grid slot or pit box `index` of `kind` clicked in the view; it replaces any other map selection.
+func pick_marker(kind: String, index: int) -> void:
+	pit_panel.clear_selection()
+	runoff_panel.clear_selection()
+	profile_panel.clear_selection()
+	terrain_panel.clear_selection()
+	kerb_panel.clear_selection()
+	wall_panel.clear_selection()
+	sector_panel.clear_selection()
+	grid_panel.clear_selection()
+	grid_panel.select_marker(kind, index)
 
 
 ## Selects a drivable area handle (`is_handle`) or a whole area clicked in the view; it
@@ -488,6 +520,7 @@ func pick_runoff(id: String, is_handle: bool) -> void:
 	wall_panel.clear_selection()
 	kerb_panel.clear_selection()
 	sector_panel.clear_selection()
+	grid_panel.clear_selection()
 	if is_handle:
 		runoff_panel.select_handle(id)
 	else:
@@ -533,7 +566,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 ## else the selected pit blend point or body element, else the selected profile point or
 ## slice, else the selected drivable area point (or area), else the selected elevation point,
 ## else the selected terrain point, else the selected kerb, else the selected wall,
-## else the selected sector line, else the selected element. Returns true if handled.
+## else the selected sector line, else the selected grid slot or pit box, else the selected element. Returns true if handled.
 func handle_shortcut(key: InputEventKey) -> bool:
 	var command := key.ctrl_pressed or key.meta_pressed
 	if command and key.keycode == KEY_Z and not key.shift_pressed:
@@ -558,6 +591,8 @@ func handle_shortcut(key: InputEventKey) -> bool:
 		return wall_panel.remove_selected()
 	if key.keycode == KEY_DELETE and sector_panel.selected_line != "":
 		return sector_panel.remove_selected()
+	if key.keycode == KEY_DELETE and grid_panel.selected_kind != "":
+		return grid_panel.remove_selected()
 	if key.keycode == KEY_DELETE and session.selected() >= 0:
 		return element_list.delete_selected()
 	return false

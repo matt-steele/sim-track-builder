@@ -98,6 +98,45 @@ impl TrackSession {
         outcome(result)
     }
 
+    /// Moves grid slot or pit box `index` of `kind` (`slot` or `box`) to map position `at`.
+    /// Returns an empty string, or the reason it was refused.
+    #[func]
+    fn move_grid_marker(&mut self, kind: GString, index: i64, at: Vector2) -> GString {
+        let at = [f64::from(at.x), f64::from(at.y)];
+        outcome(
+            self.session
+                .move_grid_marker(&kind.to_string(), crate::glue::index(index), at),
+        )
+    }
+
+    /// Adds a grid slot or pit box of `kind` at map position `at`.
+    /// Returns an empty string, or the reason it was refused.
+    #[func]
+    fn add_grid_marker(&mut self, kind: GString, at: Vector2) -> GString {
+        let at = [f64::from(at.x), f64::from(at.y)];
+        outcome(self.session.add_grid_marker(&kind.to_string(), at))
+    }
+
+    /// Removes grid slot or pit box `index` of `kind`; the later ones move up a number.
+    /// Returns an empty string, or the reason it was refused.
+    #[func]
+    fn remove_grid_marker(&mut self, kind: GString, index: i64) -> GString {
+        outcome(
+            self.session
+                .remove_grid_marker(&kind.to_string(), crate::glue::index(index)),
+        )
+    }
+
+    /// Puts grid slot or pit box `index` of `kind` back where the design places it.
+    /// Returns an empty string, or the reason it was refused.
+    #[func]
+    fn reset_grid_marker(&mut self, kind: GString, index: i64) -> GString {
+        outcome(
+            self.session
+                .reset_grid_marker(&kind.to_string(), crate::glue::index(index)),
+        )
+    }
+
     /// True when a pit lane holds the boxes, so the pit box settings do not apply.
     #[func]
     fn grid_pits_on_lane(&self) -> bool {

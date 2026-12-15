@@ -409,6 +409,36 @@ func test_timing_card_drives_the_map() -> void:
 	check(main.session.sector_lines().is_empty(), "line not removed")
 
 
+func test_grid_card_drives_the_map() -> void:
+	# Editing passes on; a pick selects a slot and clears other picks; a drag moves it;
+	# a tap adds a box; Delete removes the selected marker.
+	var main := _main()
+	main.session = Helpers.stadium()
+	for panel in main.panels():
+		panel.session = main.session
+	main.view.session = main.session
+	main.grid_panel.set_editing(true)
+	main.refresh()
+	check(main.view.marker_editing and not main.view.marker_adding, "editing not passed on")
+	main.kerb_panel.selected_kerb = "x"
+	main.view.marker_picked.emit("slot", 1)
+	check(main.grid_panel.selected_kind == "slot" and main.kerb_panel.selected_kerb == "", "slot not picked")
+	main.refresh()
+	check(main.view.marker_selected_kind == "slot" and main.view.marker_selected_index == 1, "selection not passed on")
+	var before: Vector2 = main.session.start_view()["slots"][1]["at"]
+	main.view.marker_moved.emit("slot", 1, before + Vector2(2, 0))
+	check(main.session.start_view()["slots"][1]["at"] != before, "slot not moved")
+	main.pick(0)
+	check(main.grid_panel.selected_kind == "", "element pick kept the slot")
+	main.grid_panel.add_box_button.button_pressed = true
+	main.refresh()
+	check(main.view.marker_adding, "adding not passed on")
+	main.view.marker_tapped.emit(before)
+	check(main.session.start_view()["boxes"].size() == 13, "box not added")
+	check(main.handle_shortcut(_key(KEY_DELETE)), "delete not handled")
+	check(main.session.start_view()["boxes"].size() == 12, "box not removed")
+
+
 func test_background_photo_card_drives_the_map() -> void:
 	# Adding a photo and turning on editing shows its handles; a handle drag moves it;
 	# marking passes clicks on to the card as scale marks.
