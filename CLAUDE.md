@@ -1,0 +1,51 @@
+# Working in this repository
+
+Sim Track Builder: a Godot 4.7 app with a Rust core that authors tracks for Formula Libre
+and Assetto Corsa. The repository is public: never commit secrets, private links, thread
+URLs or machine details.
+
+## Start here (do this instead of reading all of claude_log)
+
+```sh
+scripts/context.sh                 # the rules for every task, plus an index of what exists
+scripts/context.sh kerb T-020      # the rules, plus only the status, decisions and notes on your topic
+```
+
+`claude_log/PROJECT_CONTEXT.md` and `DECISIONS.md` are long. Read them whole only when the
+task is about the log itself. For binary format work also read `claude_log/AC1_FORMAT_NOTES.md`.
+
+## Commands (one per chore; each prints a few lines, not a log)
+
+| Chore | Command |
+| --- | --- |
+| Run the CI gates before pushing | `scripts/check-all.sh` (`--fast` while iterating, `--with godot` for GDScript or bridge changes, `--list` to see the gates) |
+| Open a PR with the required body parts | `scripts/open-pr.sh --base <branch> --title "<Slice> 1/3: ..." --body body.md --done-when "..." [--after N]` |
+| See where a PR stack stands and what to do next | `scripts/pr-stack.sh status <pr>...` (bottom first) |
+| Why is CI red? | `scripts/ci-failures.sh <pr>` |
+| Carry a fix up a stack of branches | `scripts/pr-stack.sh sync <branch>...` |
+| Retarget the next PR after a merge (reviewer) | `scripts/pr-stack.sh retarget <pr>...` |
+| Merge a green PR with a merge commit (reviewer) | `scripts/pr-stack.sh merge <pr>` |
+
+Use these rather than hand-written `gh api` calls: they are tested, they ignore the
+optional macOS checks, and they refuse unsafe steps (merging a red or stacked PR).
+
+## Rules that CI enforces
+
+- Every function has a unit test: Rust (100% function coverage, 90% lines), GDScript
+  (`godot/tests/unit/test_<script>.gd`) and shell (`scripts/tests/test-<lib>.sh` has a
+  `test_<function>` for each library function).
+- Doc comments on every item, step-by-step comments in bodies, functions under 50 lines,
+  files at most 250 code lines, clippy pedantic, `cargo fmt`. No hard-coded values.
+- Godot bridge files are named `*_api.rs` and only convert types; they are exempt from
+  Rust coverage by that name (`scripts/coverage.sh`). Logic goes in engine-free modules.
+- Visual goldens come from CI only. Never commit locally rendered goldens.
+- Never skip or disable a test to get green.
+
+## Flow for a slice
+
+1. State a one-line "done when". It goes at the top of the first PR.
+2. Small stacked PRs titled `<Slice> N/M: <what>`, each with "Merge after #N" (the script adds it).
+3. Run `scripts/check-all.sh`, review your own diff for bugs, then open the PRs.
+4. Log reversible choices in `claude_log/DECISIONS.md` (date, choice, alternatives, why) and
+   update `claude_log/PROJECT_CONTEXT.md` (Status and Changelog) in the same stack.
+5. Merge commits only. Branches delete themselves on merge.

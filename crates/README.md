@@ -18,12 +18,13 @@ In `stb-core`, `layout` builds element layouts and `editor` is the top-down edit
 Install Rust with [rustup](https://rustup.rs); `rust-toolchain.toml` picks the pinned version.
 
 ```sh
+scripts/check-all.sh                          # every CI gate, one line each (--fast, --list, --with godot)
 cargo build                                   # everything
 cargo test --workspace                        # unit tests
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all
 scripts/check-rust-file-size.sh               # at most 250 code lines per file (NFR-11)
-cargo llvm-cov --workspace --fail-under-functions 100 --fail-under-lines 90 --summary-only  # as CI
+scripts/coverage.sh                           # the coverage gate, as CI (needs cargo-llvm-cov)
 cargo run --bin stb-export                    # the command-line exporter
 ```
 
