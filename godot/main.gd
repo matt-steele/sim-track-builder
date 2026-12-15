@@ -55,7 +55,7 @@ const FLOAT_MARGIN := 12
 ## The dock sits this far above the canvas bottom, clear of the map's controls hint, pixels.
 const DOCK_LIFT := 34
 ## Size of the export settings dialog, pixels.
-const EXPORT_DIALOG_SIZE := Vector2i(420, 560)
+const EXPORT_DIALOG_SIZE := Vector2i(440, 720)
 ## The menu bar's status: the file, then the last export (when there was one).
 const STATUS_TEXT := "%s"
 const STATUS_EXPORT_TEXT := "%s  ·  %s to %s"
@@ -312,7 +312,12 @@ func _build_export_dialog() -> void:
 	export_dialog.title = "Export settings"
 	export_dialog.ok_button_text = "Done"
 	export_dialog.size = EXPORT_DIALOG_SIZE
-	export_dialog.add_child(export_panel)
+	# The details group makes the card taller than a small window, so it scrolls.
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	export_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(export_panel)
+	export_dialog.add_child(scroll)
 	add_child(export_dialog)
 
 

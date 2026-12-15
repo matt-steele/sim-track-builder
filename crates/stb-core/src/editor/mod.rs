@@ -10,6 +10,7 @@
 mod anchor;
 mod arrange;
 mod auto_close;
+mod details;
 mod document;
 mod element;
 mod elevation;
@@ -61,6 +62,7 @@ mod wall_state;
 
 pub use anchor::{ANCHOR_POINTS_PER_ELEMENT, Anchor};
 pub use auto_close::{AUTO_CLOSE_REFUSAL, AutoCloseReport};
+pub use details::DETAILS_FIELD;
 pub use document::{Document, EditError, FileMeta, MIN_ELEMENTS};
 pub use element::{DEFAULT_WIDTH_M, ElementKind, kind_of, new_element};
 pub use elevation::{ELEVATION_FIELD, ElevationPoint, ends_for, lap_s, resolve};

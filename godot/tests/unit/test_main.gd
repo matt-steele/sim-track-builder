@@ -573,7 +573,7 @@ func test_menu_bar_and_view_column_are_built_and_linked() -> void:
 	var main := _main()
 	check(main.menu_bar.is_inside_tree() and main.view_column.is_inside_tree(), "shell parts")
 	check(main.menu_bar.popups.has("File") and main.menu_bar.popups.has("Help"), "menus")
-	check(main.export_panel.get_parent() == main.export_dialog, "export panel in its dialog")
+	check(main.export_dialog.is_ancestor_of(main.export_panel), "export panel in its dialog")
 	main.view_column.buttons[MapArea.View.ELEVATION].pressed.emit()
 	check(main.map_area.current == MapArea.View.ELEVATION, "column does not switch")
 	main.map_area.show_view(MapArea.View.PREVIEW)

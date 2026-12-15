@@ -11,6 +11,7 @@ use crate::acdata::{
     AiParams, MapPlacement, Run, SpeedLimit, TrackInfo, map_ini, models_ini, surfaces_ini,
     ui_track_json, write_fast_lane, write_pit_lane,
 };
+use crate::details::DEFAULT_TAGS;
 use crate::kn5::write_kn5;
 use crate::scene::{AreaTextures, SceneAssets, SceneSpec, Surface, build_scene};
 use crate::texture::{Image, encode_png};
@@ -26,8 +27,6 @@ pub const DEFAULT_TEXTURE_SIDE: u32 = 512;
 const DEFAULT_DESCRIPTION: &str = "Track made with Sim Track Builder";
 /// Country and city shown until the user sets them.
 const DEFAULT_PLACE: &str = "Unknown";
-/// The picker tag for a closed circuit.
-const TRACK_TAG: &str = "circuit";
 /// Size of `ui/outline.png`, pixels (as Mugello).
 pub const OUTLINE_SIZE: (u32, u32) = (365, 192);
 /// Size of `ui/preview.png`, pixels.
@@ -74,6 +73,12 @@ pub struct ExportSpec {
     pub country: String,
     /// City shown in the picker.
     pub city: String,
+    /// Picker tags, such as `circuit`.
+    pub tags: Vec<String>,
+    /// Who made the track; left out of `ui_track.json` when empty.
+    pub author: String,
+    /// The track's own version text; left out of `ui_track.json` when empty.
+    pub version: String,
     /// Side of the procedural textures, pixels.
     pub texture_side: u32,
     /// The pit lane's AI line, when the track has a pit lane (`scene.pit` holds its road).
@@ -91,6 +96,9 @@ impl ExportSpec {
             description: DEFAULT_DESCRIPTION.to_owned(),
             country: DEFAULT_PLACE.to_owned(),
             city: DEFAULT_PLACE.to_owned(),
+            tags: DEFAULT_TAGS.iter().map(|t| (*t).to_owned()).collect(),
+            author: String::new(),
+            version: String::new(),
             texture_side: DEFAULT_TEXTURE_SIDE,
             pit_ai: None,
         }
@@ -191,13 +199,15 @@ fn ui_json(line: &Centreline, spec: &ExportSpec) -> Result<TrackFile, ExportErro
     let info = TrackInfo {
         name: spec.display_name.clone(),
         description: spec.description.clone(),
-        tags: vec![TRACK_TAG.to_owned()],
+        tags: spec.tags.clone(),
         country: spec.country.clone(),
         city: spec.city.clone(),
         length_m: line.length_3d(),
         width_m: line.mean_width(),
         pitboxes: spec.scene.box_count(),
         run,
+        author: spec.author.clone(),
+        version: spec.version.clone(),
     };
     Ok(text_file(UI_JSON, ui_track_json(&info)?))
 }

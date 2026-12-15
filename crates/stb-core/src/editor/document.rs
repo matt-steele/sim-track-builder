@@ -12,6 +12,7 @@ use super::elevation::ElevationPoint;
 use super::line_edits::LineEdits;
 use super::photo::BackgroundPhoto;
 use super::profile::{ProfileShape, ProfileSlice};
+use crate::details::TrackDetails;
 use crate::grid::GridDesign;
 use crate::ground::{RunoffArea, TerrainPoint};
 use crate::kerb::Kerb;
@@ -116,6 +117,8 @@ pub struct Document {
     pub(super) walls: Vec<Wall>,
     /// The grid and pit box design (T-023); see `editor::grid`.
     pub(super) grid: GridDesign,
+    /// The track's picker details (B-09); see `editor::details`.
+    pub(super) details: TrackDetails,
     /// Sector lines (T-024); `None` for automatic timing. See `editor::sectors`.
     pub(super) sectors: Option<Vec<SectorLine>>,
     /// The elements the last auto-close made, as they were made (B-03); see `editor::generated`.
@@ -182,6 +185,7 @@ impl Document {
             photo: None,
             walls: Vec::new(),
             grid: GridDesign::default(),
+            details: TrackDetails::default(),
             sectors: None,
             generated: Vec::new(),
         }

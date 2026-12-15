@@ -200,3 +200,14 @@ func test_folder_dialog_opens_through_its_remembered_place() -> void:
 	check(panel.dialog.visible, "folder dialog not shown")
 	check(panel.place.dialog == panel.dialog, "place")
 	panel.dialog.hide()
+
+
+func test_details_group_is_part_of_the_panel_and_passes_edits_on() -> void:
+	var seen := []
+	var panel := _panel(Helpers.stadium(), seen)
+	check(panel.details.get_parent() == panel and panel.details.inputs.size() == 7, "details group")
+	panel.details.inputs["city"].text = "Scarperia"
+	panel.details.commit("city")
+	check(seen.is_empty(), "export result reported for an edit")
+	panel.refresh()
+	check(panel.details.text_of("city") == "Scarperia", "refresh lost the city")

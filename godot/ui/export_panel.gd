@@ -12,6 +12,7 @@ signal exported(ok: bool, message: String)
 
 const Preferences := preload("res://ui/preferences.gd")
 const GlobalDialog := preload("res://ui/shell/global_dialog.gd")
+const DetailsPanel := preload("res://ui/details_panel.gd")
 
 ## Text of the button that puts in the suggested id; %s is that id.
 const FIX_TEXT := "Use \"%s\""
@@ -44,6 +45,8 @@ var place: RefCounted = GlobalDialog.new(dialog, "export_folder", null)
 var timer := Timer.new()
 ## Says whether an export is running, or how the last one went.
 var export_status := Label.new()
+## The track details group (B-09); its edits count as this panel's edits.
+var details: VBoxContainer = DetailsPanel.new()
 ## Checks a running export for its result.
 var poll_timer := Timer.new()
 ## Whether the last reported export succeeded.
@@ -57,6 +60,7 @@ func show_folder_dialog() -> void:
 
 
 func _build() -> void:
+	_build_details()
 	add_child(heading("Export"))
 	_add_labelled("Track id (folder name)", track_id)
 	track_id.text = remembered(Preferences.KEY_TRACK_ID, TrackSession.default_track_id())
@@ -93,6 +97,21 @@ func _build() -> void:
 	poll_timer.timeout.connect(poll_export)
 	add_child(poll_timer)
 	check_id()
+
+
+## Adds the track details group on top, and passes its edits and refusals on.
+func _build_details() -> void:
+	details.prefs = prefs
+	details.setup(session)
+	details.edited.connect(edited.emit)
+	details.failed.connect(failed.emit)
+	add_child(details)
+
+
+## Shows the session's current track details.
+func refresh() -> void:
+	if details.session != null:
+		details.refresh()
 
 
 func _add_labelled(text: String, field: Control) -> void:
