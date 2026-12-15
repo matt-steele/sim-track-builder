@@ -55,13 +55,21 @@ impl Finding {
 
     /// A finding at `severity`, about `file` if given.
     #[must_use]
+    ///
+    /// Control characters (such as a newline inside a mesh name read from a file) become
+    /// spaces, so a finding is always one line and can never inject a CI workflow command.
     pub fn new(severity: Severity, file: Option<&str>, message: impl Into<String>) -> Self {
         Self {
             severity,
-            file: file.map(str::to_owned),
-            message: message.into(),
+            file: file.map(one_line),
+            message: one_line(&message.into()),
         }
     }
+}
+
+/// `text` with every control character replaced by a space.
+fn one_line(text: &str) -> String {
+    text.replace(char::is_control, " ")
 }
 
 impl fmt::Display for Finding {
@@ -114,6 +122,9 @@ mod tests {
         assert_eq!(w.severity, Severity::Warning);
         assert_eq!(w.file.as_deref(), Some("b.ini"));
         let bare = Finding::new(Severity::Warning, None, "general");
+        // A newline from file content cannot start a new output line.
+        let crafted = Finding::new(Severity::Error, Some("a\nb"), "mesh x\n::error::injected");
+        assert_eq!(crafted.to_string(), "error: a b: mesh x ::error::injected");
         assert_eq!(bare.to_string(), "warning: general");
     }
 }

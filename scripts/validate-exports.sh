@@ -20,12 +20,17 @@ mkdir -p "$out"
 "$bin/stb-export" layout --file "$layout_fixture" --out "$out" --id square_circuit
 tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit")
 
-# Presets join automatically once they export.
+# Presets join automatically once they export. The only accepted refusal is an open
+# (unclosed) layout; any other export failure is a regression and fails the job.
+open_layout="close the track into a circuit first"
 echo "## AC1 export validator" >> "$summary"
 for preset in presets/tracks/*.stbtrack; do
   id="preset_$(basename "$preset" .stbtrack | tr -c 'a-zA-Z0-9\n' '_')"
   if reason=$("$bin/stb-export" layout --file "$preset" --out "$out" --id "$id" 2>&1); then
     tracks+=("$out/$id")
+  elif [[ "$reason" != *"$open_layout"* ]]; then
+    echo "Export of $preset failed: $reason"
+    exit 1
   else
     echo "Skipped $preset: ${reason##*: }"
     echo "- Skipped \`$preset\`: ${reason##*: }" >> "$summary"
