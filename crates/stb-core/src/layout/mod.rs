@@ -28,8 +28,8 @@ mod table;
 
 pub use autoclose::{CLOSING_TIGHTNESS, closing_elements};
 pub use build::{
-    LOOP_DISTANCE_M, LOOP_HEADING_DEG, Layout, LayoutError, LayoutSample, MAX_ELEMENTS,
-    build_layout, to_world,
+    EXPORT_STEP_M, LOOP_DISTANCE_M, LOOP_HEADING_DEG, Layout, LayoutError, LayoutSample,
+    MAX_ELEMENTS, build_layout, to_world,
 };
 pub use check::MAX_LAYOUT_LENGTH_M;
 pub use close_path::{
