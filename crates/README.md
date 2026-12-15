@@ -38,3 +38,14 @@ The same rules as the TypeScript code, enforced in CI (`.github/workflows/rust.y
 ## Test builds
 
 Every CI run uploads `stb-export` for Linux, Windows and macOS under the run's **Artifacts**.
+
+## Exporting a track from the command line
+
+```sh
+cargo run -p stb-cli -- oval --out ./tracks --id my_oval --straight 600 --radius 120 --turn right
+```
+
+This writes `./tracks/my_oval/` (the `.kn5`, `models.ini`, `data/`, `ai/`, `ui/` and `map.png`),
+after building every file in memory and re-reading it to check it. Files with the same names are
+overwritten; other files already in that folder are left alone. Any option left out uses the core's default.
+Copy the folder into `assettocorsa/content/tracks/` to try it in the sim.
