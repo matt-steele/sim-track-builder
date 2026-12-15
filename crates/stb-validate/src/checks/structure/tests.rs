@@ -1,5 +1,6 @@
 use super::*;
 use crate::testing::{Fixture, mentions};
+use stb_core::naming::MAX_TRACK_ID_LEN;
 
 #[test]
 fn the_exported_oval_matches_the_reference() {
@@ -103,14 +104,24 @@ fn triples_need_three_finite_numbers() {
 
 #[test]
 fn folder_names_follow_the_ac_rule() {
-    // Uppercase, a dash, or more than 32 characters each get the folder-name warning.
-    for id in ["Oval", "oval-track", &"o".repeat(MAX_ID_LEN + 1)] {
-        let found = Fixture::oval(id).run(&Structure);
+    // The exporter refuses these ids, so export a good one and rename the folder, as a
+    // third-party track might be named. Each gets the warning with a suggested id.
+    let too_long = "o".repeat(MAX_TRACK_ID_LEN + 1);
+    for (id, suggestion) in [
+        ("Oval", "oval"),
+        ("oval-track", "oval_track"),
+        (too_long.as_str(), &too_long[..MAX_TRACK_ID_LEN]),
+    ] {
+        let found = Fixture::oval_in_folder(id).run(&Structure);
         assert!(
-            mentions(&found, &format!("warning: folder name {id} should be")),
+            mentions(&found, &format!("warning: folder name: track id \"{id}\"")),
+            "{id}: {found:?}"
+        );
+        assert!(
+            mentions(&found, &format!("try \"{suggestion}\"")),
             "{id}: {found:?}"
         );
     }
-    let longest = "o".repeat(MAX_ID_LEN);
+    let longest = "o".repeat(MAX_TRACK_ID_LEN);
     assert!(Fixture::oval(&longest).run(&Structure).is_empty());
 }

@@ -15,6 +15,7 @@ use super::validate::validate;
 use crate::ground::GroundMesh;
 use crate::kn5::{Kn5, Mesh, Node};
 use crate::mesh::{RibbonError, RibbonSpec, open_ribbon_meshes, ribbon_meshes};
+use crate::naming::NameError;
 use crate::track::{Centreline, CentrelineError, Frame};
 
 /// Default grass band width either side of the road, metres.
@@ -124,8 +125,10 @@ pub enum SceneError {
     BadSlots(&'static str),
     /// A width or tile size is not a positive finite number; holds which one.
     BadSize(&'static str),
-    /// The track name or a texture name is empty, has odd characters, or repeats; holds which.
+    /// A texture name is empty, has odd characters, or repeats; holds which.
     BadName(&'static str),
+    /// The track name breaks AC's track id rule (T-069).
+    BadTrackId(NameError),
     /// The road bends within the stretch the grid and pit boxes need; holds that
     /// stretch's length, metres.
     NotStraight(f64),
@@ -146,6 +149,7 @@ impl fmt::Display for SceneError {
             Self::Mesh(e) => write!(f, "{e}"),
             Self::BadSlots(what) => write!(f, "{what} must be between 1 and {MAX_SLOTS}"),
             Self::BadSize(what) => write!(f, "{what} must be a positive number"),
+            Self::BadTrackId(e) => write!(f, "{e}"),
             Self::BadName(what) => write!(
                 f,
                 "{what} must be unique, non-empty letters, digits, - _ or ."

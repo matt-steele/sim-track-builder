@@ -167,10 +167,17 @@ fn rejects_bad_names_and_bendy_start_lines() {
         build_scene(&line, &SceneSpec::new("x"), dup),
         Err(SceneError::BadName("texture names"))
     );
+    // The track name follows AC's id rule, and the error says what to use (T-069).
+    let err = crate::naming::TRACK_ID.check("../x").unwrap_err();
     assert_eq!(
         build_scene(&line, &SceneSpec::new("../x"), assets()),
-        Err(SceneError::BadName("track name"))
+        Err(SceneError::BadTrackId(err.clone()))
     );
+    assert_eq!(
+        SceneError::BadTrackId(err).to_string(),
+        "track id \"../x\" has '.'; use only a-z, 0-9 and _; try \"x\""
+    );
+    assert!(build_scene(&line, &SceneSpec::new("Upper"), assets()).is_err());
     let empty = SceneAssets {
         road: Texture {
             name: String::new(),
@@ -200,7 +207,7 @@ fn rejects_bad_names_and_bendy_start_lines() {
             .contains("start/finish straight must be at least 40 m")
     );
     assert!(
-        SceneError::BadName("track name")
+        SceneError::BadName("road texture name")
             .to_string()
             .contains("unique")
     );
