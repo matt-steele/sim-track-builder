@@ -170,7 +170,8 @@ impl Session {
             (PitEnd::Exit, EXIT_HANDLE, ends.exit.0),
         ] {
             let merge = spec.merge(end);
-            let half = lane_half_width(spec, end);
+            // The merge sits its own half width outside the track edge, as the taper does.
+            let half = merge.width_m / 2.0;
             if let Some(s) = station_of(&merge.at, doc.ids(), track) {
                 let at = beside_track(track, s, merge.at.side, half);
                 list.push(handle(id.to_owned(), "merge", at.x, at.y));

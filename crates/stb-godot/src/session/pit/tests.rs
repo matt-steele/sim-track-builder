@@ -63,6 +63,12 @@ fn handles_are_the_merges_the_body_and_blend_points() {
         (offset - (road_half + stb_core::pit::DEFAULT_PIT_WIDTH_M / 2.0)).abs() < 0.05,
         "{offset}"
     );
+    // A narrower merge sits nearer the edge: its own half width out.
+    s.set_pit_setting("/entry/widthM", serde_json::json!(6.0))
+        .unwrap();
+    let entry = handle(&s, ENTRY_HANDLE);
+    let (_, offset) = s.editor().layout().position_of(entry[0], -entry[1], None);
+    assert!((offset - (road_half + 3.0)).abs() < 0.05, "{offset}");
     s.editor.add_blend_point(PitEnd::Exit, 0.5, 0.0, 0).unwrap();
     let last = s.pit_handles().pop().unwrap();
     assert_eq!((last.id.as_str(), last.kind), ("exit/n1", "blend"));

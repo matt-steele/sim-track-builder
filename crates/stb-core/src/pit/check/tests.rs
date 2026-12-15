@@ -97,10 +97,13 @@ fn fractions_gap_and_heading_must_be_in_range() {
 }
 
 #[test]
-fn merge_taper_and_blend_points_must_be_valid() {
+fn merge_taper_width_and_blend_points_must_be_valid() {
     let mut spec = lane();
     spec.exit.taper_m = 900.0;
     assert_eq!(what(spec.check(&ids())), "the merge taper");
+    let mut spec = lane();
+    spec.entry.width_m = 0.5;
+    assert_eq!(what(spec.check(&ids())), "the merge width");
     let mut spec = lane();
     spec.entry.points = vec![point("n1", 0.5, 0.0), point("n1", 0.6, 0.0)];
     assert_eq!(

@@ -5,6 +5,7 @@
 use serde_json::Value;
 
 use super::fields::{Control, FieldInfo};
+use crate::layout::{MAX_WIDTH_M, MIN_WIDTH_M};
 use crate::pit::{BOX_SPACING_RANGE_M, HEADING_RANGE_DEG, PitEnd, PitLaneSpec, SPEED_RANGE_KMH};
 use crate::scene::MAX_SLOTS;
 
@@ -13,7 +14,7 @@ use crate::scene::MAX_SLOTS;
 pub enum PitFieldGroup {
     /// Where the body sits, the boxes and the limiter (the left column's card).
     Lane,
-    /// One merge: its side of the track and its taper (the inspector, when selected).
+    /// One merge: its side of the track, its width and its taper (the inspector, when selected).
     Merge(PitEnd),
 }
 
@@ -112,12 +113,17 @@ fn lane_table() -> Vec<Row> {
 
 /// One merge's attributes: `(path, label, control)`.
 fn merge_table(end: PitEnd) -> Vec<Row> {
-    let (side, taper) = match end {
-        PitEnd::Entry => ("/entry/at/side", "/entry/taperM"),
-        PitEnd::Exit => ("/exit/at/side", "/exit/taperM"),
+    let (side, taper, width) = match end {
+        PitEnd::Entry => ("/entry/at/side", "/entry/taperM", "/entry/widthM"),
+        PitEnd::Exit => ("/exit/at/side", "/exit/taperM", "/exit/widthM"),
     };
     vec![
         (side, "Joins the track on", Control::Choice(SIDES)),
+        (
+            width,
+            "Width at the merge",
+            slider(MIN_WIDTH_M, MAX_WIDTH_M, HALF_METRE, METRES),
+        ),
         (
             taper,
             "Taper along the edge",

@@ -42,6 +42,29 @@ fn the_default_lane_runs_from_edge_to_edge_through_the_body() {
 }
 
 #[test]
+fn merges_keep_their_own_width_and_blend_into_the_body() {
+    let mut spec = lane();
+    (spec.entry.width_m, spec.exit.width_m) = (6.0, 14.0);
+    let shape = built(&spec);
+    let body_half = spec.elements[0].spec.width_m() / 2.0;
+    let (first, last) = (shape.samples[0], shape.samples[shape.samples.len() - 1]);
+    assert!((first.half_width - 3.0).abs() < 1e-9, "{first:?}");
+    assert!((last.half_width - 7.0).abs() < 1e-9, "{last:?}");
+    // Each merge sits its own half width outside the road edge.
+    assert!((first.pose.y - (ROAD_HALF_M + 3.0)).abs() < EDGE_TOLERANCE_M);
+    assert!((last.pose.y - (ROAD_HALF_M + 7.0)).abs() < EDGE_TOLERANCE_M);
+    // The body keeps its width, and the width never jumps between samples.
+    let body = shape.sample_at(f64::midpoint(shape.body_start_s, shape.body_end_s));
+    assert!((body.half_width - body_half).abs() < 1e-9);
+    assert!(
+        shape
+            .samples
+            .windows(2)
+            .all(|w| (w[1].half_width - w[0].half_width).abs() < 0.5)
+    );
+}
+
+#[test]
 fn samples_are_even_and_in_part_order() {
     let shape = built(&lane());
     for w in shape.samples.windows(2) {
