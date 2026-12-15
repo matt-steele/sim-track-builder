@@ -37,6 +37,12 @@ fn ends(layout: &Layout, s: f64) -> ([f32; 2], [f32; 2]) {
     (to_map(lx, ly), to_map(rx, ry))
 }
 
+/// The message for a station asked of a layout with no elements (never the case in an
+/// editor, which keeps at least two).
+fn no_elements() -> String {
+    "the track has no elements".to_owned()
+}
+
 impl Session {
     /// The most sector lines a track may have (AC reads two).
     #[must_use]
@@ -115,7 +121,7 @@ impl Session {
         // Either edge gives the same distance along; only the distance is used.
         let (doc, layout) = (self.editor.document(), self.editor.layout());
         let place = locate(layout, Side::Left, to_plan(at), near);
-        station_at(place.s, doc.ids(), layout).ok_or_else(|| "the track has no elements".to_owned())
+        station_at(place.s, doc.ids(), layout).ok_or_else(no_elements)
     }
 
     /// Adds a sector line across the road at the place nearest map position `at`;

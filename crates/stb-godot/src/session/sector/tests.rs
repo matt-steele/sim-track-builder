@@ -125,3 +125,8 @@ fn the_nearest_of_two_close_lines_is_picked() {
         Some(second)
     );
 }
+
+#[test]
+fn a_layout_without_elements_is_named_in_the_error() {
+    assert_eq!(no_elements(), "the track has no elements");
+}
