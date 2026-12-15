@@ -33,6 +33,9 @@ mod reverse;
 mod reverse_line;
 mod road3d;
 mod runoff;
+mod runoff_edit;
+mod runoff_fields;
+mod runoff_state;
 mod start;
 mod start_marks;
 mod state;
@@ -64,6 +67,10 @@ pub use reverse::{PIT_LANE_REFUSAL, reversed_element};
 pub use reverse_line::{HANDLE_MATCH_M, mirrored_kind};
 pub use road3d::PREVIEW_STEP_M;
 pub use runoff::RUNOFF_FIELD;
+pub use runoff_edit::{AREA_ID_PREFIX, AreaEnd, MAX_AREA_NAME_CHARS};
+pub use runoff_fields::{
+    HEIGHT_OFFSET_FIELD, OFFSET_FIELD, SURFACE_FIELD, area_fields, point_fields,
+};
 pub use start::{START_FIELD, START_LINE_FIELD, WANTED_MARKERS};
 pub use start_marks::StartMarks;
 pub use state::Editor;

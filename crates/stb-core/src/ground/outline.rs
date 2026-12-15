@@ -63,18 +63,18 @@ impl AreaOutline {
 }
 
 /// One road edge of a layout with its heights.
-struct Edge<'a> {
+pub(super) struct Edge<'a> {
     /// The built layout.
-    layout: &'a Layout,
+    pub(super) layout: &'a Layout,
     /// The road's heights.
-    surface: &'a dyn RoadSurface,
+    pub(super) surface: &'a dyn RoadSurface,
     /// `1.0` for the left edge, `-1.0` for the right.
-    sign: f64,
+    pub(super) sign: f64,
 }
 
 impl Edge<'_> {
     /// `s` brought into the lap on a circuit (an open section's ends are real places).
-    fn lap(&self, s: f64) -> f64 {
+    pub(super) fn lap(&self, s: f64) -> f64 {
         if self.layout.closed {
             s.rem_euclid(self.layout.length_m)
         } else {
@@ -83,14 +83,14 @@ impl Edge<'_> {
     }
 
     /// The plan point `out_m` metres outward from the edge at `s`.
-    fn point(&self, s: f64, out_m: f64) -> PlanPoint {
+    pub(super) fn point(&self, s: f64, out_m: f64) -> PlanPoint {
         let sample = self.layout.track_at(self.lap(s));
         offset_point(&sample.pose, self.sign * (sample.half_width + out_m))
     }
 
     /// The edge's height at `s` (banking and profile included) and the road's rise
     /// per metre outward across it at that edge.
-    fn height(&self, s: f64) -> (f64, f64) {
+    pub(super) fn height(&self, s: f64) -> (f64, f64) {
         // Lateral offsets are positive to the left; the slopes rise to the left.
         let s = self.lap(s);
         let half = self.layout.track_at(s).half_width;
@@ -102,7 +102,7 @@ impl Edge<'_> {
     }
 
     /// The edge point at `s` as an outline vertex.
-    fn vertex(&self, s: f64) -> GroundVertex {
+    pub(super) fn vertex(&self, s: f64) -> GroundVertex {
         let (x, y) = self.point(s, 0.0);
         GroundVertex {
             x,
@@ -113,7 +113,11 @@ impl Edge<'_> {
 }
 
 /// The centreline distance of `station`, or the error naming its missing element.
-fn resolve_s(station: &Station, ids: &[String], layout: &Layout) -> Result<f64, AreaError> {
+pub(super) fn resolve_s(
+    station: &Station,
+    ids: &[String],
+    layout: &Layout,
+) -> Result<f64, AreaError> {
     station_s(station, ids, layout)
         .ok_or_else(|| AreaError::UnknownElement(station.element.clone()))
 }

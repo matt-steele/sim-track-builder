@@ -32,13 +32,15 @@ const MAX_ROTATION_DEG: f64 = 180.0;
 pub const LENGTH_FIELD: &str = "lengthM";
 
 /// Fields whose slider covers the usual range but which may be typed larger: lengths,
-/// and the pit lane's gap, tapers and first box (T-039), which the pit lane checks.
-const OPEN_ENDED_FIELDS: [&str; 5] = [
+/// the pit lane's gap, tapers and first box (T-039), which the pit lane checks, and
+/// how far out an area's boundary point sits (ground model), which the area checks.
+const OPEN_ENDED_FIELDS: [&str; 6] = [
     LENGTH_FIELD,
     "/anchor/gapM",
     "/entry/taperM",
     "/exit/taperM",
     "/boxes/firstM",
+    super::runoff_fields::OFFSET_FIELD,
 ];
 
 /// How a field is edited.

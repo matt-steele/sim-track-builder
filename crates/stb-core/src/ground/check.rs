@@ -62,7 +62,7 @@ impl std::error::Error for AreaError {}
 ///
 /// # Errors
 /// [`AreaError::PointCount`] or [`AreaError::BadNumber`].
-pub(super) fn check_numbers(area: &RunoffArea) -> Result<(), AreaError> {
+pub fn check_numbers(area: &RunoffArea) -> Result<(), AreaError> {
     if area.points.is_empty() || area.points.len() > MAX_POINTS {
         return Err(AreaError::PointCount);
     }
