@@ -22,3 +22,11 @@ Done when: kerbs can be placed by stretch and side (with width, height and profi
 - **Kerb normals follow the hump** (the profile's slope across), so a rounded kerb shades round. Six strips across a kerb.
 - **New CI fixture `kerb-circuit.stbtrack`**: the terrain circuit with the default kerbs (8), one changed to a 15 cm ramp, one flat and one 2.5 m wide. `scripts/validate-exports.sh` exports and validates it, and a golden test does the same under `cargo test`; `ground-gaps` passes.
 - **Not in this slice**: the 3D preview still draws the road without kerbs (its road is built by the preview, not the export; and the shader thread owns the preview this week). Logged as a follow-up.
+
+## Editor (Kerbs 3/3, 2026-12-15)
+
+- **Kerbs always show on the map**, in red and white blocks one metre long, because they are part of the road. Handles (both ends) and the selected kerb's outline show only while "Edit kerbs" is on, like the other cards' editing modes. Kerbs draw under every other overlay (racing line, pit lane, terrain points).
+- **Editing on the map**: drag an end handle to slide that end along its edge (the search stays near where the end is, so it can't jump to another part of the track); press a kerb's strip to select it; "Add kerb" then click near an edge adds a 20 m kerb centred there on the nearer edge. Width, height, profile and side are set in the inspector. Delete removes the selected kerb.
+- **"Place default kerbs" replaces every kerb** (one undo step) rather than adding to them, so pressing it twice doesn't stack duplicates. Undo brings hand-made kerbs back.
+- **No kerbs in the 3D preview yet.** The preview builds its own road and the shader thread (T-057) is changing it now; adding kerbs there is a follow-up once that lands.
+- **New visual golden `ui_kerbs`**: the first preset with the default kerbs, editing on and the exit kerb selected, zoomed in.

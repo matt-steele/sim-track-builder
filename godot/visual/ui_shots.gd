@@ -12,6 +12,10 @@ const SELECTED_ELEMENT := 1
 ## distance and height, metres, then the point split and banked by raising its left edge.
 const ELEVATION_POINTS := [Vector2(40.0, 4.0), Vector2(110.0, -2.0), Vector2(190.0, 6.0)]
 const BANKED_LEFT_M := 7.5
+## The fourth picture (kerbs, T-020): how far to zoom in on the first kerb so its
+## stripes show, and which kerb is selected.
+const KERB_ZOOM := 6.0
+const KERB_SELECTED := 1
 
 
 ## Frames the editor needs after a change before it has laid out and drawn.
@@ -35,6 +39,25 @@ static func _add_hills(session: TrackSession) -> void:
 	session.set_elevation_height(id, "left", BANKED_LEFT_M)
 
 
+## Places the default kerbs on the preset, turns kerb editing on with one selected, and
+## zooms the map in on that kerb.
+static func _show_kerbs(tree: SceneTree, main: Control) -> void:
+	main.map_area.show_view(main.map_area.View.MAP)
+	main.kerb_panel.place_defaults()
+	main.kerb_panel.set_editing(true)
+	var kerb: Dictionary = main.session.kerbs()[KERB_SELECTED]
+	main.pick(-1)
+	main.pick_kerb(kerb["id"])
+	main.view.fit()
+	await _settle(tree)
+	var outer: PackedVector2Array = kerb["outer"]
+	var at: Vector2 = main.view.camera.to_view(outer[outer.size() / 2])
+	main.view.camera.pan(main.view.size / 2.0 - at)
+	main.view.camera.zoom_at(main.view.size / 2.0, KERB_ZOOM)
+	main.view.queue_redraw()
+	await _settle(tree)
+
+
 ## Loads the editor into the window and returns `{shot name: Image}` for its fixed states.
 ## The editor is freed afterwards.
 static func take(tree: SceneTree) -> Dictionary:
@@ -54,6 +77,8 @@ static func take(tree: SceneTree) -> Dictionary:
 	main.on_edited()
 	await _settle(tree)
 	pictures["ui_elevation_view"] = _grab(tree)
+	await _show_kerbs(tree, main)
+	pictures["ui_kerbs"] = _grab(tree)
 	tree.root.remove_child(main)
 	main.free()
 	return pictures

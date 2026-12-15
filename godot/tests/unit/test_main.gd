@@ -13,7 +13,7 @@ func _main() -> Control:
 
 func test_ready_connects_panels_and_view() -> void:
 	var main := _main()
-	check(main.panels().size() == 16, "panels")
+	check(main.panels().size() == 18, "panels")
 	for panel in main.panels():
 		check(panel.session == main.session, "panel without the session")
 	check(main.view.session == main.session, "view without the session")
@@ -321,6 +321,38 @@ func test_land_terrain_card_drives_the_map_and_inspector() -> void:
 	key.keycode = KEY_DELETE
 	check(main.handle_shortcut(key), "delete not handled")
 	check(main.session.land_points().is_empty(), "point not removed")
+
+
+func test_kerbs_card_drives_the_map_and_inspector() -> void:
+	# Default kerbs show on the map; editing and adding a kerb selects it and shows the
+	# inspector; an end drag edits it; an element pick clears it; Delete removes it.
+	var main := _main()
+	main.kerb_panel.defaults_button.pressed.emit()
+	check(main.view._kerbs.size() == main.session.kerbs().size(), "kerbs not on the map")
+	main.kerb_panel.set_editing(true)
+	check(main.view.kerb_editing, "view not editing")
+	main.kerb_panel.add_button.button_pressed = true
+	main.refresh()
+	check(main.view.kerb_adding, "adding not passed on")
+	var count: int = main.session.kerbs().size()
+	main.view.kerb_tapped.emit(main.session.edge(TrackSession.EDGE_LEFT)[10])
+	var id: String = main.kerb_panel.selected_kerb
+	check(id != "" and main.kerb_card.visible, "kerb not added or inspector hidden")
+	check(main.session.kerbs().size() == count + 1, "kerb count")
+	check(main.view.kerb_selected == id, "selection not passed on")
+	var before: float = main.kerb_panel.selected_view(main.session.kerbs())["length"]
+	main.view.kerb_end_moved.emit(id, false, main.session.edge(TrackSession.EDGE_LEFT)[20])
+	var after: float = main.kerb_panel.selected_view(main.session.kerbs())["length"]
+	check(after != before, "end drag not applied")
+	main.pick(0)
+	check(main.kerb_panel.selected_kerb == "", "element pick kept the kerb")
+	main.terrain_panel.selected_point = "x"
+	main.view.kerb_picked.emit(id)
+	check(main.kerb_panel.selected_kerb == id and main.terrain_panel.selected_point == "", "kerb not picked")
+	var key := InputEventKey.new()
+	key.keycode = KEY_DELETE
+	check(main.handle_shortcut(key), "delete not handled")
+	check(main.session.kerbs().size() == count, "kerb not removed")
 
 
 func test_background_photo_card_drives_the_map() -> void:
