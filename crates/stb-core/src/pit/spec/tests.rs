@@ -106,9 +106,3 @@ fn the_profile_saves_by_its_preset_id() {
     let value = serde_json::to_value(&spec).unwrap();
     assert_eq!(value["profile"], ProfilePreset::CamberLeft.id());
 }
-fn a_file_without_a_flare_takes_the_default_flare() {
-    let mut value = serde_json::to_value(lane(Side::Right, Side::Right)).unwrap();
-    value["entry"].as_object_mut().unwrap().remove("flareM");
-    let back: PitLaneSpec = serde_json::from_value(value).unwrap();
-    assert_eq!(back.entry.flare_m, crate::pit::DEFAULT_FLARE_M);
-}
