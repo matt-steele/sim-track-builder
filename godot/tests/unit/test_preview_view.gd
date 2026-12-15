@@ -75,6 +75,21 @@ func test_show_session_draws_and_frames_when_visible() -> void:
 	check(view.orbit.distance > 100.0, "not framed")
 
 
+func test_kerbs_are_drawn_with_the_kerb_material_and_removed() -> void:
+	# Placing kerbs and redrawing adds one instance per kerb mesh; removing them frees those.
+	var view := _view()
+	check(view.kerbs.is_empty(), "kerbs before placing")
+	check(view._session.place_default_kerbs() == "", "place kerbs")
+	view.update_track()
+	check(view.kerbs.size() == view.preview.kerb_meshes().size() and view.kerbs.size() > 0, "kerb instances")
+	check(view.kerbs[0].material_override == view.track_materials.for_part("kerb"), "kerb material")
+	check(view.kerbs[0].mesh != null and view.kerbs[0].get_parent() == view._kerb_root, "kerb mesh")
+	for kerb: Dictionary in view._session.kerbs():
+		view._session.remove_kerb(kerb["id"])
+	view.rebuild()
+	check(view.kerbs.is_empty(), "kerbs after removing")
+
+
 func test_hidden_preview_waits_until_shown() -> void:
 	var view: SubViewportContainer = add(PreviewView.new())
 	view.visible = false
