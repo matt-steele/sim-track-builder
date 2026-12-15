@@ -12,7 +12,7 @@ func _main() -> Control:
 
 func test_ready_connects_panels_and_view() -> void:
 	var main := _main()
-	check(main.panels().size() == 11, "panels")
+	check(main.panels().size() == 13, "panels")
 	for panel in main.panels():
 		check(panel.session == main.session, "panel without the session")
 	check(main.view.session == main.session, "view without the session")
@@ -224,3 +224,27 @@ func test_road_profile_card_drives_the_map_and_inspector() -> void:
 	key.keycode = KEY_DELETE
 	check(main.handle_shortcut(key), "delete not handled")
 	check(main.session.profile_slices().is_empty(), "slice not removed")
+
+
+func test_land_terrain_card_drives_the_map_and_inspector() -> void:
+	# Editing shows points on the map; adding selects and shows the inspector; an element
+	# pick clears it; Delete removes the point.
+	var main := _main()
+	main.terrain_panel.set_editing(true)
+	check(main.view.terrain_editing, "view not editing")
+	main.terrain_panel.add_button.button_pressed = true
+	main.refresh()
+	check(main.view.terrain_adding, "adding not passed on")
+	main.view.terrain_tapped.emit(Vector2(50, 80))
+	var id: String = main.terrain_panel.selected_point
+	check(id != "" and main.terrain_card.visible, "point not added or inspector hidden")
+	check(main.view.terrain_selected == id, "selection not passed on")
+	main.view.terrain_point_moved.emit(id, Vector2(60, 90))
+	check(main.session.land_points()[0]["at"] == Vector2(60, 90), "move not applied")
+	main.pick(0)
+	check(main.terrain_panel.selected_point == "", "element pick kept the point")
+	main.view.terrain_point_picked.emit(id)
+	var key := InputEventKey.new()
+	key.keycode = KEY_DELETE
+	check(main.handle_shortcut(key), "delete not handled")
+	check(main.session.land_points().is_empty(), "point not removed")

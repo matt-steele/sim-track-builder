@@ -4,7 +4,7 @@
 ## then every panel and the view refresh from it, so all edits are live.
 extends Control
 
-const MapViewScript := preload("res://ui/profile_view.gd")
+const MapViewScript := preload("res://ui/terrain_view.gd")
 const FileBar := preload("res://ui/file_bar.gd")
 const ElementList := preload("res://ui/element_list.gd")
 const ElementPanel := preload("res://ui/element_panel.gd")
@@ -15,6 +15,8 @@ const PitInspector := preload("res://ui/pit_inspector.gd")
 const ElevationPanel := preload("res://ui/elevation_panel.gd")
 const ProfilePanel := preload("res://ui/profile_panel.gd")
 const ProfileInspector := preload("res://ui/profile_inspector.gd")
+const TerrainPanel := preload("res://ui/terrain_panel.gd")
+const TerrainInspector := preload("res://ui/terrain_inspector.gd")
 const ExportPanel := preload("res://ui/export_panel.gd")
 const EditorTheme := preload("res://ui/editor_theme.gd")
 const Preferences := preload("res://ui/preferences.gd")
@@ -29,7 +31,7 @@ const COLUMN_PADDING := 20
 ## Colour of error messages.
 const ERROR_COLOUR := EditorTheme.COLOUR_ERROR
 ## Shown in the inspector while nothing is selected.
-const EMPTY_INSPECTOR_TEXT := "Select an element in the list or on the map, a pit lane part, or a profile slice, to edit it."
+const EMPTY_INSPECTOR_TEXT := "Select an element in the list or on the map, a pit lane part, a profile slice or a terrain point, to edit it."
 
 var session := TrackSession.new()
 var view: Control = MapViewScript.new()
@@ -45,6 +47,8 @@ var pit_inspector: VBoxContainer = PitInspector.new()
 var elevation_panel: VBoxContainer = ElevationPanel.new()
 var profile_panel: VBoxContainer = ProfilePanel.new()
 var profile_inspector: VBoxContainer = ProfileInspector.new()
+var terrain_panel: VBoxContainer = TerrainPanel.new()
+var terrain_inspector: VBoxContainer = TerrainInspector.new()
 var export_panel: VBoxContainer = ExportPanel.new()
 var status := Label.new()
 ## The right-hand inspector column's cards, and its empty-state hint.
@@ -52,6 +56,7 @@ var inspector_hint := Label.new()
 var element_card: PanelContainer
 var pit_card: PanelContainer
 var profile_card: PanelContainer
+var terrain_card: PanelContainer
 ## The kind menu shown by the view's + buttons, and which end it adds to.
 var end_menu := PopupMenu.new()
 ## Remembered choices and the saved app state; null when persistence is off (tests).
@@ -68,6 +73,7 @@ func _ready() -> void:
 		export_panel.prefs = prefs
 	pit_inspector.pit_panel = pit_panel
 	profile_inspector.profile_panel = profile_panel
+	terrain_inspector.terrain_panel = terrain_panel
 	_build_ui()
 	for panel in panels():
 		panel.setup(session)
@@ -89,6 +95,9 @@ func _ready() -> void:
 	view.profile_slice_picked.connect(profile_panel.select_slice)
 	view.profile_slice_moved.connect(profile_panel.move_slice)
 	view.profile_tapped.connect(profile_panel.add_slice)
+	view.terrain_point_picked.connect(terrain_panel.select_point)
+	view.terrain_point_moved.connect(terrain_panel.move_point)
+	view.terrain_tapped.connect(terrain_panel.add_point)
 	map_area.preview.elevation_picked.connect(elevation_panel.select_point)
 	map_area.preview.elevation_added.connect(elevation_panel.point_added)
 	map_area.preview.elevation_edited.connect(elevation_panel.point_dragged)
@@ -108,7 +117,7 @@ func _restore_state() -> void:
 
 ## The side panels, top to bottom.
 func panels() -> Array:
-	return [file_bar, element_list, element_panel, layout_panel, line_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, elevation_panel, export_panel]
+	return [file_bar, element_list, element_panel, layout_panel, line_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, elevation_panel, terrain_panel, terrain_inspector, export_panel]
 
 
 func _build_ui() -> void:
@@ -143,7 +152,7 @@ func _build_left_column() -> Control:
 	status.visible = false
 	side.add_child(status)
 	side.add_child(file_bar)
-	for panel in [element_list, layout_panel, line_panel, pit_panel, profile_panel, elevation_panel, export_panel]:
+	for panel in [element_list, layout_panel, line_panel, pit_panel, profile_panel, elevation_panel, terrain_panel, export_panel]:
 		side.add_child(card(panel))
 	return scroll_of(side)
 
@@ -160,6 +169,9 @@ func _build_inspector() -> Control:
 	profile_card = card(profile_inspector)
 	profile_card.visible = false
 	side.add_child(profile_card)
+	terrain_card = card(terrain_inspector)
+	terrain_card.visible = false
+	side.add_child(terrain_card)
 	inspector_hint.text = EMPTY_INSPECTOR_TEXT
 	inspector_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	inspector_hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
@@ -201,7 +213,8 @@ func sync_inspector() -> void:
 	element_card.visible = element_panel.visible
 	pit_card.visible = pit_inspector.visible
 	profile_card.visible = profile_inspector.visible
-	inspector_hint.visible = not (element_panel.visible or pit_inspector.visible or profile_inspector.visible)
+	terrain_card.visible = terrain_inspector.visible
+	inspector_hint.visible = not (element_panel.visible or pit_inspector.visible or profile_inspector.visible or terrain_inspector.visible)
 
 
 ## After a successful edit: clear old errors, refresh everything, and schedule a live export.
@@ -234,6 +247,7 @@ func refresh() -> void:
 	sync_line_view()
 	sync_pit_view()
 	sync_profile_view()
+	sync_terrain_view()
 	sync_elevation_view()
 	view.show_session(session)
 	map_area.show_session(session)
@@ -260,6 +274,13 @@ func sync_profile_view() -> void:
 	view.profile_adding = profile_panel.adding()
 
 
+## Passes the Land terrain card's editing state (points shown, selection, adding) to the view.
+func sync_terrain_view() -> void:
+	view.terrain_editing = terrain_panel.editing()
+	view.terrain_selected = terrain_panel.selected_point
+	view.terrain_adding = terrain_panel.adding()
+
+
 ## Passes the elevation card's editing state to the 3D preview, opening the preview
 ## when editing starts (elevation points are edited in 3D).
 func sync_elevation_view() -> void:
@@ -271,10 +292,12 @@ func sync_elevation_view() -> void:
 	preview.elevation_selected = elevation_panel.selected_point
 
 
-## Selects the element clicked in the view (or clears the selection); it replaces any pit or slice selection.
+## Selects the element clicked in the view (or clears the selection); it replaces any pit,
+## slice or terrain point selection.
 func pick(index: int) -> void:
 	pit_panel.clear_selection()
 	profile_panel.clear_selection()
+	terrain_panel.clear_selection()
 	session.select(index)
 	refresh()
 
@@ -316,7 +339,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 ## Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo, Delete removes the selected racing line point,
 ## else the selected pit blend point or body element, else the selected profile point or
-## slice, else the selected elevation point,
+## slice, else the selected elevation point, else the selected terrain point,
 ## else the selected element. Returns true if handled.
 func handle_shortcut(key: InputEventKey) -> bool:
 	var command := key.ctrl_pressed or key.meta_pressed
@@ -332,6 +355,8 @@ func handle_shortcut(key: InputEventKey) -> bool:
 		return profile_inspector.remove_selected()
 	if key.keycode == KEY_DELETE and elevation_panel.selected_point != "":
 		return elevation_panel.remove_selected()
+	if key.keycode == KEY_DELETE and terrain_panel.selected_point != "":
+		return terrain_panel.remove_selected()
 	if key.keycode == KEY_DELETE and session.selected() >= 0:
 		return element_list.delete_selected()
 	return false
