@@ -9,9 +9,11 @@
 //! The plan view uses x east and y north with headings counter-clockwise from
 //! east, as the web app does. World space maps north to -Z (see [`to_world`]).
 
+mod autoclose;
 mod blend;
 mod build;
 mod check;
+mod close_path;
 mod defaults;
 mod features;
 mod file;
@@ -24,11 +26,15 @@ mod spec;
 mod station;
 mod table;
 
+pub use autoclose::{CLOSING_TIGHTNESS, closing_elements};
 pub use build::{
     LOOP_DISTANCE_M, LOOP_HEADING_DEG, Layout, LayoutError, LayoutSample, MAX_ELEMENTS,
     build_layout, to_world,
 };
 pub use check::MAX_LAYOUT_LENGTH_M;
+pub use close_path::{
+    ClosingPath, CornerStyle, MIN_CLOSING_TURN_DEG, closing_paths, relative_pose,
+};
 pub use defaults::{
     DEFAULT_RESTRICTION, DEFAULT_TIGHTNESS, default_corner_radius, default_length_m,
 };

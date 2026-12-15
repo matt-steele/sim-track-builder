@@ -1,6 +1,6 @@
 //! The top-down layout editor's model (VIZ-12): the element list with stable ids,
 //! every edit the editor offers (add, insert, remove, change type, set a field,
-//! widths, close the loop, rotate, racing line points, elevation points, profile
+//! widths, close the loop (or auto-close it), rotate, racing line points, elevation points, profile
 //! slices, off-track areas, land terrain points), undo and redo, `.stbtrack` files and the
 //! built-in presets. Engine-free, so the Godot app is a thin view over it.
 //!
@@ -8,6 +8,7 @@
 //! export always show the current document (live editing).
 
 mod anchor;
+mod auto_close;
 mod document;
 mod element;
 mod elevation;
@@ -43,6 +44,7 @@ mod terrain;
 mod terrain_state;
 
 pub use anchor::{ANCHOR_POINTS_PER_ELEMENT, Anchor};
+pub use auto_close::AUTO_CLOSE_REFUSAL;
 pub use document::{Document, EditError, FileMeta, MIN_ELEMENTS};
 pub use element::{DEFAULT_WIDTH_M, ElementKind, kind_of, new_element};
 pub use elevation::{ELEVATION_FIELD, ElevationPoint, ends_for, lap_s, resolve};
