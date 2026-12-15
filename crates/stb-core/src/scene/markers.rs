@@ -1,4 +1,5 @@
-//! The dummies AC reads for the grid, pit boxes, hotlap start and timing gates.
+//! The dummies AC reads for the grid, pit boxes and hotlap start. The timing gates
+//! are placed by `scene::timing` (T-024).
 //!
 //! Each is a transform node with a unit-cube mesh of the same name beneath it,
 //! as in Mugello. The transform's matrix is row-major: side, up and forward
@@ -28,10 +29,6 @@ const PIT_OFFSET_M: f64 = 10.0;
 const PIT_FIRST_M: f64 = 20.0;
 /// Distance between pit boxes, metres.
 const PIT_GAP_M: f64 = 8.0;
-/// How far timing gate markers sit outside the road edge, metres.
-const GATE_MARGIN_M: f64 = 1.0;
-/// Number of timing gates: start/finish plus two sector lines.
-pub const TIMING_GATES: usize = 3;
 
 /// How many of each marker to place.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -92,7 +89,7 @@ fn matrix(frame: &Frame) -> [f32; 16] {
 }
 
 /// A frame at `distance` along the lap, moved `lateral` metres towards the side.
-fn placed(line: &Centreline, distance: f64, lateral: f64) -> Frame {
+pub(super) fn placed(line: &Centreline, distance: f64, lateral: f64) -> Frame {
     // Sample the loop, then shift the centre sideways keeping the heading.
     let mut frame = line.sample_at(distance);
     frame.position = frame.point_at(lateral);
@@ -100,7 +97,7 @@ fn placed(line: &Centreline, distance: f64, lateral: f64) -> Frame {
 }
 
 /// A dummy named `name` at `frame`, with a unit-cube mesh of the same name beneath it.
-fn marker(name: &str, frame: &Frame, material: i32) -> Node {
+pub(super) fn marker(name: &str, frame: &Frame, material: i32) -> Node {
     let mut node = Node::dummy(name, matrix(frame));
     node.children.push(Node::mesh(name, marker_mesh(material)));
     node
@@ -156,8 +153,8 @@ pub fn marker_mesh(material: i32) -> Mesh {
 /// Inputs: the centreline, how many slots and boxes, and the material the
 /// marker cubes use. Output: nodes to add under the root. Grid slot 0 is the
 /// pole, nearest the start line; slots alternate sides going back. Pit boxes
-/// run along the right of the road past the start line. Timing gate 0 is the
-/// start/finish line, with gates 1 and 2 a third and two thirds round the lap.
+/// run along the right of the road past the start line. The timing gates are
+/// not included: see [`super::timing_gates`].
 #[must_use]
 pub fn place_markers(line: &Centreline, layout: MarkerLayout, material: i32) -> Vec<Node> {
     place_markers_with_pits(
@@ -205,18 +202,6 @@ pub fn place_markers_with_pits(
         &placed(line, -hotlap_setback(layout), 0.0),
         material,
     ));
-    // Timing gates sit just outside each road edge, facing along the track.
-    for gate in 0..TIMING_GATES {
-        let distance = line.length() * gate as f64 / TIMING_GATES as f64;
-        let frame = line.sample_at(distance);
-        for (suffix, lateral) in [
-            ("L", frame.half_width_left + GATE_MARGIN_M),
-            ("R", -(frame.half_width_right + GATE_MARGIN_M)),
-        ] {
-            let at = placed(line, distance, lateral);
-            nodes.push(marker(&format!("AC_TIME_{gate}_{suffix}"), &at, material));
-        }
-    }
     nodes
 }
 

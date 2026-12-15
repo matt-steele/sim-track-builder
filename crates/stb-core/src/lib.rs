@@ -30,6 +30,7 @@ pub mod shading;
 pub mod surface;
 pub mod terrain;
 pub mod texture;
+pub mod timing;
 pub mod track;
 pub mod wall;
 
