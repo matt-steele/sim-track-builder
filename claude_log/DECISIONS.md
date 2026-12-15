@@ -222,3 +222,7 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **U-08 / U-21**: the Elements list grows with the track (10 to 60 rows, the card scrolls past the window); the Add/Insert/Delete row now sits above it. Status labels in tool cards reserve two lines, and Timing's list moved below all its buttons, so primary buttons stay at a fixed y.
 - **Not in this slice**: global dialogs (Matt items 3 and 5, U-30/U-31) get the same movable rule in their own slice; they are separate windows.
 - Reverse: `ui/shell/floating_card.gd`, `floating_inspector.gd`, `card_layout.gd`.
+## 2026-12-15: usability review slices and tracker ids
+
+- **Matt approved every item of the usability review** (including his own notes U-30 to U-37 and B-10), so slices A to O are queued from the report in `usability-review/` (project files). Chicane removal (slice O) must keep old and web-app files opening by converting each chicane into straights and corners.
+- **Never reuse a tracker id for different work.** Cited ids in PRs, logs and tests would silently change meaning. New work gets a new id; a dropped task keeps its id marked dropped (as T-040).
