@@ -14,12 +14,14 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub mod acdata;
 pub mod editor;
 pub mod export;
+pub mod handle;
 pub mod kn5;
 pub mod layout;
 pub mod line;
 pub mod math;
 pub mod mesh;
 pub mod scene;
+pub mod terrain;
 pub mod texture;
 pub mod track;
 

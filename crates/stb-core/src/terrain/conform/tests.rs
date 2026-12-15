@@ -1,0 +1,156 @@
+//! Unit tests for the parent module.
+use super::*;
+
+/// Tolerance for heights stored as `f32`.
+const EPS: f64 = 1e-4;
+
+/// A 101 x 41 grid at 1 m spacing from (-50, -20), all at `height`.
+fn field(height: f64) -> Heightfield {
+    let spec = GridSpec {
+        origin_x: -50.0,
+        origin_z: -20.0,
+        spacing_m: 1.0,
+        cols: 101,
+        rows: 41,
+    };
+    Heightfield::flat(spec, height).unwrap()
+}
+
+/// A straight road along X at z = 0, 10 m wide, rising from 0 m at x = -40 to 4 m at x = 40.
+fn road() -> Vec<RoadSample> {
+    [-40.0, 0.0, 40.0]
+        .into_iter()
+        .map(|x| RoadSample {
+            position: Vec3::new(x, (x + 40.0) / 20.0, 0.0),
+            half_width_m: 5.0,
+        })
+        .collect()
+}
+
+/// A 2 m shoulder, 10 m blend and no sink, for round numbers.
+fn spec() -> ConformSpec {
+    ConformSpec {
+        shoulder_m: 2.0,
+        blend_m: 10.0,
+        sink_m: 0.0,
+    }
+}
+
+/// Node index for world point (x, z) on [`field`].
+fn node(x: f64, z: f64) -> (usize, usize) {
+    ((x + 50.0) as usize, (z + 20.0) as usize)
+}
+
+/// Height of [`field`] at world node (x, z).
+fn at(hf: &Heightfield, x: f64, z: f64) -> f64 {
+    let (c, r) = node(x, z);
+    hf.height(c, r)
+}
+
+#[test]
+fn default_spec_has_a_small_sink() {
+    // The defaults keep the ground just under the road.
+    let d = ConformSpec::default();
+    assert!(d.sink_m > 0.0 && d.sink_m < 0.1);
+    assert!(d.shoulder_m > 0.0 && d.blend_m > d.shoulder_m);
+}
+
+#[test]
+fn ground_is_level_with_the_road_and_shoulder() {
+    // Under the road and its shoulder (up to 7 m from the centre) the ground takes the road's height.
+    let mut hf = field(10.0);
+    conform_to_road(&mut hf, &road(), &spec());
+    for (x, z) in [(0.0, 0.0), (20.0, 4.0), (-20.0, -7.0), (40.0, 0.0)] {
+        let want = (x + 40.0) / 20.0;
+        assert!((at(&hf, x, z) - want).abs() < EPS, "at {x},{z}");
+    }
+}
+
+#[test]
+fn ground_blends_back_and_far_ground_is_untouched() {
+    // Halfway through the blend the ground is halfway between road and natural height.
+    let mut hf = field(10.0);
+    conform_to_road(&mut hf, &road(), &spec());
+    let mid = at(&hf, 0.0, 12.0);
+    // Road 2 m, natural 10 m: halfway is 6 m.
+    assert!((mid - 6.0).abs() < EPS);
+    // Heights rise steadily through the blend.
+    let heights: Vec<f64> = (7..=17).map(|z| at(&hf, 0.0, f64::from(z))).collect();
+    assert!(heights.windows(2).all(|w| w[1] >= w[0]));
+    // Past the blend nothing changes, on either side.
+    assert_eq!(at(&hf, 0.0, 18.0), 10.0);
+    assert_eq!(at(&hf, 0.0, -20.0), 10.0);
+}
+
+#[test]
+fn sink_lowers_the_level_ground() {
+    // The ground sits sink_m under the road.
+    let mut hf = field(10.0);
+    let s = ConformSpec {
+        sink_m: 0.25,
+        ..spec()
+    };
+    conform_to_road(&mut hf, &road(), &s);
+    assert!((at(&hf, 0.0, 0.0) - (2.0 - 0.25)).abs() < EPS);
+}
+
+#[test]
+fn zero_blend_is_a_hard_edge() {
+    // With no blend the shoulder steps straight back to the natural height.
+    let mut hf = field(10.0);
+    let s = ConformSpec {
+        blend_m: 0.0,
+        ..spec()
+    };
+    conform_to_road(&mut hf, &road(), &s);
+    assert!((at(&hf, 0.0, 7.0) - 2.0).abs() < EPS);
+    assert_eq!(at(&hf, 0.0, 8.0), 10.0);
+}
+
+#[test]
+fn repeated_and_lone_samples_are_harmless() {
+    // A level road at -1 m.
+    let mut hf = field(0.0);
+    let low = RoadSample {
+        position: Vec3::new(-30.0, -1.0, 0.0),
+        half_width_m: 3.0,
+    };
+    let high = RoadSample {
+        position: Vec3::new(30.0, -1.0, 0.0),
+        half_width_m: 3.0,
+    };
+    // A zero-length segment (repeated sample) and a lone sample add nothing odd.
+    conform_to_road(&mut hf, &[low, high, high], &spec());
+    assert!((at(&hf, 0.0, 0.0) + 1.0).abs() < EPS);
+    let before = hf.clone();
+    conform_to_road(&mut hf, &[low], &spec());
+    conform_to_road(&mut hf, &[], &spec());
+    assert_eq!(hf, before);
+}
+
+#[test]
+fn roads_off_the_grid_change_nothing() {
+    // A road entirely outside the grid's box.
+    let mut hf = field(3.0);
+    let far: Vec<RoadSample> = [500.0, 600.0]
+        .into_iter()
+        .map(|x| RoadSample {
+            position: Vec3::new(x, 0.0, 500.0),
+            half_width_m: 5.0,
+        })
+        .collect();
+    conform_to_road(&mut hf, &far, &spec());
+    assert_eq!(hf, field(3.0));
+}
+
+#[test]
+fn node_box_rounds_inwards_and_clamps() {
+    // Nodes inside (-2.5, -1.5)..(3.5, 2.2): columns 48..=53, rows 19..=22.
+    let hf = field(0.0);
+    let (c, r) = node_box(hf.spec(), [-2.5, -1.5], [3.5, 2.2]).unwrap();
+    assert_eq!((c, r), (48..=53, 19..=22));
+    // A box hanging over the edge is clamped; a box beside the grid is None.
+    let (c, _) = node_box(hf.spec(), [-80.0, 0.0], [-49.0, 1.0]).unwrap();
+    assert_eq!(c, 0..=1);
+    assert_eq!(node_box(hf.spec(), [-80.0, 0.0], [-60.0, 1.0]), None);
+}
