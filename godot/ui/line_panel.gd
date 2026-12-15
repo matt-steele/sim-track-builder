@@ -25,6 +25,7 @@ var selected_point := ""
 
 func _build() -> void:
 	add_child(heading("Racing line"))
+	reserve_lines(state_label)
 	add_child(state_label)
 	edit_toggle.text = "Edit points"
 	edit_toggle.toggled.connect(func(_on: bool) -> void: set_editing(_on))

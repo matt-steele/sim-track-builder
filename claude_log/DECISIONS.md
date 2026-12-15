@@ -215,3 +215,10 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 ## 2026-12-15: C+ editor layout built (menu bar, floating tools, palette, units)
 
 - **Choice:** one command list drives the menus, shortcuts and Ctrl+K palette; menus show keys but never run them. Export modules are scripts in `ui/shell/export_targets.gd` (Assetto Corsa first). Opening a tool turns its map editing on and hides the old "Edit on map" switches. The inspector anchors to the clicked map point and docks top-right when there is none. Units are one app-wide display setting; text from the core is converted by rewriting "<number> m". **Alternatives and details:** [`decisions/panel-access.md`](decisions/panel-access.md).
+
+## 2026-12-15: Slice A, cards stay where the screen puts them (B-01, U-01, U-08, U-21)
+
+- **Choice**: the inspector and the tool card are anchored to the screen, never to the map. The inspector docks top-right (left of the view column) every time and no longer follows the selection or the map; the pin button is gone because docked is now the only default. Both cards drag by their header, clamp inside the canvas, remember their place per card (`card_positions` in preferences) and reopen there; double-clicking a header puts a card back. Alternatives: keep "follow the selection" as an opt-in (more code and a setting for a behaviour that caused the bug), one remembered place per tool (more places to lose track of).
+- **U-08 / U-21**: the Elements list grows with the track (10 to 60 rows, the card scrolls past the window); the Add/Insert/Delete row now sits above it. Status labels in tool cards reserve two lines, and Timing's list moved below all its buttons, so primary buttons stay at a fixed y.
+- **Not in this slice**: global dialogs (Matt items 3 and 5, U-30/U-31) get the same movable rule in their own slice; they are separate windows.
+- Reverse: `ui/shell/floating_card.gd`, `floating_inspector.gd`, `card_layout.gd`.
