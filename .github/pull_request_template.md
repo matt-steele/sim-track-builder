@@ -23,4 +23,4 @@
 - [ ] No hard-coded values: named constants or config; UI values come from the core (NFR-18).
 - [ ] Bug review done on the diff before handoff; no leaks (freed Godot objects, closed files, cleaned temp files).
 - [ ] Visual goldens changed on purpose were refreshed by CI, not rendered locally.
-- [ ] `claude_log/` updated where status, decisions or process changed; decisions in `DECISIONS.md`.
+- [ ] The slice's note in `claude_log/slices/` is current, and decisions are in `claude_log/DECISIONS.md`.

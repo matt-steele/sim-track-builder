@@ -17,8 +17,10 @@ pub const MAX_PIT_ELEMENTS: usize = 50;
 pub const FRACTION_RANGE: RangeInclusive<f64> = 0.0..=1.0;
 /// Allowed gap between the main track and the body, metres.
 pub const GAP_RANGE_M: RangeInclusive<f64> = 0.0..=500.0;
-/// Allowed turn of the body's first element from the track heading, degrees.
-pub const HEADING_RANGE_DEG: RangeInclusive<f64> = -90.0..=90.0;
+/// Allowed turn of the body's first element from the track heading, degrees. A full
+/// half turn either way, so a body that doubles back (a U-shaped lane) can be driven
+/// in reverse, when its far end becomes the start (slice I).
+pub const HEADING_RANGE_DEG: RangeInclusive<f64> = -180.0..=180.0;
 /// Allowed merge taper, metres.
 pub const TAPER_RANGE_M: RangeInclusive<f64> = 0.0..=500.0;
 /// Allowed taper into the pit area, metres. Zero would be a step in the road's width.

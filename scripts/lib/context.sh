@@ -9,6 +9,10 @@ CONTEXT_DIR="${CONTEXT_DIR:-$(dirname "${BASH_SOURCE[0]}")/../../claude_log}"
 CONTEXT_STATUS_HEADING='## Status'
 # How much of a status entry context_titles shows, in characters.
 CONTEXT_TITLE_WIDTH=110
+# Where each slice keeps its own status note (one file per slice, so slices running side
+# by side never edit the same file), and the file there that is a form, not a note.
+CONTEXT_NOTES_SUBDIR=slices
+CONTEXT_NOTES_TEMPLATE=TEMPLATE.md
 
 # Prints the part of project context file $1 every task needs: everything above the
 # Status section (goal, architecture, links, standards, process).
@@ -74,4 +78,33 @@ context_files() {
     grep -rilF --include='*.md' -- "$word" "$dir/decisions" "$dir/designs" "$dir/spikes" 2>/dev/null
     find "$dir/decisions" "$dir/designs" "$dir/spikes" -iname "*$word*.md" 2>/dev/null
   done | sort -u
+}
+
+# Prints the paths of the slice notes under handoff folder $1, sorted, without the template.
+context_note_files() {
+  find "$1/$CONTEXT_NOTES_SUBDIR" -name '*.md' -not -name "$CONTEXT_NOTES_TEMPLATE" 2>/dev/null | sort
+}
+
+# Prints one index line per slice note under folder $1: "<file name>: <its first line>".
+context_note_titles() {
+  local note
+  while IFS= read -r note; do
+    echo "$(basename "$note"): $(head -n 1 "$note" | sed 's/^#* *//')"
+  done < <(context_note_files "$1")
+}
+
+# Prints in full every slice note under folder $1 whose name or text mentions any of the
+# words after it, ignoring case. Notes are short, so the whole note is the useful unit.
+context_notes() {
+  local dir=$1 note word
+  shift
+  while IFS= read -r note; do
+    for word in "$@"; do
+      if echo "$note" | grep -qiF -- "$word" || grep -qiF -- "$word" "$note"; then
+        cat "$note"
+        echo
+        break
+      fi
+    done
+  done < <(context_note_files "$dir")
 }

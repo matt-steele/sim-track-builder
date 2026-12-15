@@ -19,12 +19,13 @@ fn vector(p: [f32; 2]) -> Vector2 {
     Vector2::new(p[0], p[1])
 }
 
-/// One sector line as `{id, number, s, left, right}`.
+/// One sector line as `{id, number, s, from_timing, left, right}`.
 fn sector_dict(v: &SectorView) -> VarDictionary {
     let mut d = VarDictionary::new();
     d.set("id", &GString::from(&v.id));
     d.set("number", v.number as i64);
     d.set("s", v.s);
+    d.set("from_timing", v.from_timing_m);
     d.set("left", vector(v.left));
     d.set("right", vector(v.right));
     d
@@ -92,6 +93,51 @@ impl TrackSession {
     #[func]
     fn remove_sector_line(&mut self, id: GString) -> GString {
         outcome(self.session.remove_sector_line(&id.to_string()))
+    }
+
+    /// Places the automatic sectors as two real lines (T-137). Returns "" or the reason.
+    #[func]
+    fn add_automatic_sectors(&mut self) -> GString {
+        outcome(self.session.add_automatic_sectors())
+    }
+
+    /// The separate timing line to draw as `{left, right, past_start}`, or an empty
+    /// dictionary when the start line is the timing line (T-140).
+    #[func]
+    fn timing_line_view(&self) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        if let Some(v) = self.session.timing_line_view() {
+            d.set("left", vector(v.left));
+            d.set("right", vector(v.right));
+            d.set("past_start", v.past_start_m);
+        }
+        d
+    }
+
+    /// Whether map position `at` is on the separate timing line, within `reach_m`.
+    #[func]
+    fn timing_line_at(&self, at: Vector2, reach_m: f64) -> bool {
+        self.session.timing_line_at(map(at), reach_m)
+    }
+
+    /// Puts the separate timing line across the road at map position `at` (or drags
+    /// it there). Returns "" or the reason.
+    #[func]
+    fn set_timing_line_at(&mut self, at: Vector2) -> GString {
+        outcome(self.session.set_timing_line_at(map(at)))
+    }
+
+    /// Makes the start line the timing line again. Returns "" or the reason.
+    #[func]
+    fn clear_timing_line(&mut self) -> GString {
+        outcome(self.session.clear_timing_line())
+    }
+
+    /// Makes the straight at map position `at` the start/finish and puts the start
+    /// line there (T-139). Returns "" or the reason.
+    #[func]
+    fn place_start_at(&mut self, at: Vector2) -> GString {
+        outcome(self.session.place_start_at(map(at)))
     }
 
     /// Times the lap automatically again. Returns "" or the reason.

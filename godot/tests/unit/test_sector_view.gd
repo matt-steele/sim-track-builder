@@ -100,3 +100,45 @@ func test_draws_lines_with_and_without_handles() -> void:
 	view.queue_redraw()
 	await view.get_tree().process_frame
 	check(true, "drew")
+
+
+func test_click_places_the_timing_line_or_the_start_while_pending() -> void:
+	var view := _view()
+	var timing: Array[Vector2] = []
+	var start: Array[Vector2] = []
+	view.timing_tapped.connect(func(at: Vector2) -> void: timing.append(at))
+	view.start_tapped.connect(func(at: Vector2) -> void: start.append(at))
+	view.timing_adding = true
+	view.click(Vector2(300, 200), view.session)
+	check(timing.size() == 1 and start.is_empty(), "timing tap")
+	view.timing_adding = false
+	view.start_adding = true
+	view.click(Vector2(300, 200), view.session)
+	check(timing.size() == 1 and start.size() == 1, "start tap")
+	check(start[0].is_equal_approx(view.camera.to_map(Vector2(300, 200))), "start position")
+
+
+## The pixel in the middle of the separate timing line.
+func _timing_pixel(view: Control) -> Vector2:
+	return view.camera.to_view((view._timing["left"] + view._timing["right"]) / 2.0)
+
+
+func test_the_timing_line_is_picked_and_dragged_only_while_editing() -> void:
+	var view := _view()
+	check(not view.timing_under(Vector2(300, 200)), "picked with no timing line")
+	view.session.set_timing_line_at(view.session.edge(TrackSession.EDGE_CENTRE)[40])
+	view.show_session(view.session)
+	check(view.timing_under(_timing_pixel(view)), "not picked")
+	check(not view.timing_under(Vector2(-500, -500)), "far away")
+	var moves: Array[Vector2] = []
+	view.timing_moved.connect(func(at: Vector2) -> void: moves.append(at))
+	view._gui_input(_left(true, _timing_pixel(view)))
+	var motion := InputEventMouseMotion.new()
+	motion.position = _timing_pixel(view) + Vector2(5, 0)
+	view._gui_input(motion)
+	check(moves.size() == 1, "not dragged")
+	view._gui_input(_left(false, motion.position))
+	view._gui_input(motion)
+	check(moves.size() == 1, "dragged after release")
+	view.sector_editing = false
+	check(not view.timing_under(_timing_pixel(view)), "picked while not editing")

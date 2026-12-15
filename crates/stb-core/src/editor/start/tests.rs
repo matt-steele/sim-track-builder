@@ -184,3 +184,17 @@ fn place_start_clamps_and_refuses_what_is_not_a_straight() {
     // The refused edits changed nothing.
     assert_eq!(ed.document().start_element(), Some(2));
 }
+
+#[test]
+fn place_start_at_a_distance_picks_the_straight_there() {
+    let mut ed = editor();
+    // The default track's last element is a straight; a place 10 m into it.
+    let start = ed.layout().element_starts[2];
+    ed.place_start_at(start + 10.0, 1_000).unwrap();
+    assert_eq!(ed.document().start_element(), Some(2));
+    assert!((ed.document().start_line_m().unwrap() - 10.0).abs() < 1e-6);
+    // A place on the corner, or no place at all, is refused.
+    let corner = ed.layout().element_starts[1] + 5.0;
+    assert!(ed.place_start_at(corner, 2_000).is_err());
+    assert!(ed.place_start_at(f64::NAN, 2_000).is_err());
+}

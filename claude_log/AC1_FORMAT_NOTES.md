@@ -101,7 +101,7 @@ From the assettocorsamods.net "Build your first track" guide (read 2026-12-15). 
 - **Built-in surfaces:** ROAD, GRASS, KERB, SAND, plus WALL and PIT. [all six are known built-ins]
 - **Spawn dummies** (AC_START, AC_PIT, AC_HOTLAP_START) sit 1 to 2 m above the road, pivot Y up and Z forward; too low can cause problems. Mugello's stand 0.56 to 0.71 m above its collision ground (grid 0.63, pits 0.71, hotlap 0.56); our first exports stood at 0 m and drove. [exports stand every spawn 0.6 m above the ground under it; `spawn-height` errors on a buried spawn or one over no ground, warns above 2 m (T-070)]
 - **No leading zeros:** `AC_PIT_01` is not read. [warns, and padded names no longer count]
-- **Timing gates:** `AC_TIME_0` plus at most two intermediates. [warns past gate 2]
+- **Timing gates:** `AC_TIME_0` plus at most two intermediates. [warns past gate 2] *(from knowledge of AC; the supervised AC check is still to do)* `AC_TIME_0` is the lap timing line and does not have to sit on `AC_START_0`: a track can start the race on one line and time laps on another (Circuit of the Americas). [exports write gate 0 on the separate timing line when one is set, and count the sector gates from it (T-140)]
 - **Point-to-point tracks** use `AC_AB_START_L/R` and `AC_AB_FINISH_L/R` instead of a lap gate, with no grid. [not supported: the validator still requires AC_START_0 and AC_TIME_0; tracker row]
 - **"Zero cars" in AC** means badly named spawns or a ui_track.json pit count above the AC_PIT dummies. [both already checked]
 - **`AC_POBJECT_n`:** at most about 15 movable objects. `AC_AUDIO_*` dummies place sounds. [not checked: the limit is vague]

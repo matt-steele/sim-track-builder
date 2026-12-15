@@ -40,13 +40,14 @@ optional macOS checks, and they refuse unsafe steps (merging a red or stacked PR
   Rust coverage by that name (`scripts/coverage.sh`). Logic goes in engine-free modules.
 - Visual goldens come from CI only. Never commit locally rendered goldens.
 - Never skip or disable a test to get green.
-- macOS jobs run on main and on a manual run of the Rust workflow, not on pull requests. The legacy web app's jobs are skipped unless web files changed (`scripts/changed-areas.sh`).
+- macOS jobs run on main and on a manual run of the Rust workflow, not on pull requests. Runs on main are never cancelled. The legacy web app's jobs are skipped unless web files changed (`scripts/changed-areas.sh`).
 
 ## Flow for a slice
 
 1. State a one-line "done when". It goes at the top of the first PR.
 2. Small stacked PRs titled `<Slice> N/M: <what>`, each with "Merge after #N" (the script adds it).
 3. Run `scripts/check-all.sh`, review your own diff for bugs, then open the PRs.
-4. Log reversible choices in `claude_log/DECISIONS.md` (date, choice, alternatives, why) and
-   update `claude_log/PROJECT_CONTEXT.md` (Status and Changelog) in the same stack.
+4. Log reversible choices in `claude_log/DECISIONS.md` (date, choice, alternatives, why). Write
+   the slice's status in its own note, `claude_log/slices/<slice>.md` (copy `TEMPLATE.md`), in
+   the same stack. Do not add to the Status list or Changelog in `PROJECT_CONTEXT.md`.
 5. Merge commits only. Branches delete themselves on merge.

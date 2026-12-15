@@ -219,6 +219,9 @@ func _ready() -> void:
 	view.sector_picked.connect(pick_sector)
 	view.sector_moved.connect(sector_panel.move_line)
 	view.sector_tapped.connect(sector_panel.add_line)
+	view.timing_moved.connect(sector_panel.move_timing_line)
+	view.timing_tapped.connect(sector_panel.place_timing_line)
+	view.start_tapped.connect(sector_panel.place_start)
 	view.split_moved.connect(element_list.split_to_point)
 	view.marker_picked.connect(pick_marker)
 	view.marker_moved.connect(grid_panel.move_marker)
@@ -600,6 +603,8 @@ func sync_sector_view() -> void:
 	view.sector_editing = sector_panel.editing()
 	view.sector_selected = sector_panel.selected_line
 	view.sector_adding = sector_panel.adding()
+	view.timing_adding = sector_panel.placing_timing()
+	view.start_adding = sector_panel.placing_start()
 
 
 ## Shows the Elements list's split marker on the map, only while the Track tool is open.

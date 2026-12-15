@@ -130,3 +130,34 @@ fn the_nearest_of_two_close_lines_is_picked() {
 fn a_layout_without_elements_is_named_in_the_error() {
     assert_eq!(no_elements(), "the track has no elements");
 }
+
+#[test]
+fn lines_report_their_distance_from_the_timing_line_and_number_by_it() {
+    let mut session = stadium_session();
+    let lap = session.editor().layout().length_m;
+    let start = session.editor().start_line_s();
+    session
+        .add_sector_line_at(on_track(&session, 150.0, 0.0))
+        .unwrap();
+    let from_start = session.sector_views()[0].from_timing_m;
+    assert!((from_start - (150.0 - start).rem_euclid(lap)).abs() < 0.1);
+    // A separate timing line 40 m before it makes the line 40 m from the timing line.
+    session
+        .set_timing_line_at(on_track(&session, 110.0, 0.0))
+        .unwrap();
+    let from_timing = session.sector_views()[0].from_timing_m;
+    assert!((from_timing - 40.0).abs() < 0.2, "{from_timing}");
+}
+
+#[test]
+fn add_automatic_sectors_makes_two_numbered_lines_a_third_apart() {
+    let mut session = stadium_session();
+    session.add_automatic_sectors().unwrap();
+    assert!(!session.sectors_automatic());
+    let views = session.sector_views();
+    let lap = session.editor().layout().length_m;
+    assert_eq!(views.len(), 2);
+    assert_eq!((views[0].number, views[1].number), (1, 2));
+    assert!((views[0].from_timing_m - lap / 3.0).abs() < 0.1);
+    assert!((views[1].from_timing_m - 2.0 * lap / 3.0).abs() < 0.1);
+}

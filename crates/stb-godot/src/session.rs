@@ -32,6 +32,7 @@ mod runoff_edit;
 mod saved;
 mod sector;
 mod start;
+mod timing_line;
 mod wall;
 mod wall_edit;
 
@@ -68,6 +69,7 @@ pub use runoff_band::{BAND_DEFAULTS, BandDefaults};
 pub use runoff_edit::{NEW_AREA_HALF_SPAN_M, NEW_AREA_MIN_OUT_M, POINT_ADD_RADIUS_M};
 pub use sector::SectorView;
 pub use start::{SlotView, StartView};
+pub use timing_line::TimingLineView;
 pub use wall::{WALL_END, WALL_HANDLE_SEPARATOR, WALL_START, WallView};
 
 /// An error as the text the UI shows.
