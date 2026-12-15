@@ -112,7 +112,7 @@ func selection_tool() -> String:
 		["walls", e.wall_panel.selected_wall != ""],
 		["timing", e.sector_panel.selected_line != ""],
 		["grid", e.grid_panel.selected_kind != ""],
-		["elements", e.session.selected() >= 0],
+		["track", e.session.selected() >= 0],
 	]
 	for owner: Array in owners:
 		if owner[1]:

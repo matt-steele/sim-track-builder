@@ -11,6 +11,7 @@ const FileActions := preload("res://ui/file_actions.gd")
 const ElementList := preload("res://ui/element_list.gd")
 const ElementPanel := preload("res://ui/element_panel.gd")
 const LayoutPanel := preload("res://ui/layout_panel.gd")
+const TrackCard := preload("res://ui/track_card.gd")
 const PhotoPanel := preload("res://ui/photo_panel.gd")
 const LinePanel := preload("res://ui/line_panel.gd")
 const PitPanel := preload("res://ui/pit_panel.gd")
@@ -71,6 +72,8 @@ var file_actions: VBoxContainer = FileActions.new()
 var element_list: VBoxContainer = ElementList.new()
 var element_panel: VBoxContainer = ElementPanel.new()
 var layout_panel: VBoxContainer = LayoutPanel.new()
+## The Track tool's page: the track settings above the elements list (T-100).
+var track_card: VBoxContainer = TrackCard.new()
 var photo_panel: VBoxContainer = PhotoPanel.new()
 var line_panel: VBoxContainer = LinePanel.new()
 var pit_panel: VBoxContainer = PitPanel.new()
@@ -271,6 +274,7 @@ func _build_canvas() -> Control:
 	tool_dock.offset_top -= DOCK_LIFT
 	tool_dock.offset_bottom -= DOCK_LIFT
 	_float(tool_card, Control.PRESET_TOP_LEFT)
+	track_card.compose(layout_panel, element_list)
 	tools.add_pages()
 	canvas.add_child(inspector)
 	for panel in [element_panel, pit_inspector, runoff_inspector, profile_inspector, terrain_inspector, wall_inspector, kerb_inspector]:

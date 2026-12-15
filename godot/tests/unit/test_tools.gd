@@ -25,8 +25,12 @@ func test_find_and_tip() -> void:
 	check(Tools.tip(Tools.find("kerbs")) == "Kerbs (K)", Tools.tip(Tools.find("kerbs")))
 
 
+func test_track_and_elements_are_one_tool() -> void:
+	check(Tools.find("elements").is_empty(), "elements is no longer its own tool")
+	check(Tools.ELEMENTS_ID == "track" and Tools.find(Tools.ELEMENTS_ID)["panel"] == "track_card", "track holds the elements")
+
+
 func test_dock_order_and_keys_match() -> void:
 	var ids := Tools.ids()
-	check(ids.find("track") < ids.find("elements"), "track before elements")
 	check(ids.find("pit") < ids.find("grid"), "pit lane before grid and pits")
-	check(Tools.find("track")["key"] == KEY_1 and Tools.find("elements")["key"] == KEY_2, "keys follow order")
+	check(Tools.find("track")["key"] == KEY_1 and Tools.find("photo")["key"] == KEY_B, "track keeps key 1")
