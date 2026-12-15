@@ -18,7 +18,7 @@
 
 ## Definition of done
 
-- [ ] `scripts/check-all.sh` passes locally (add `--with godot` when GDScript or the bridge changed).
+- [ ] `scripts/check-all.sh` passes locally (it adds the Godot and web gates when their files changed).
 - [ ] Every new function has a unit test (Rust, GDScript and shell alike) and a doc comment; bodies are commented step by step (NFR-10, NFR-13).
 - [ ] No hard-coded values: named constants or config; UI values come from the core (NFR-18).
 - [ ] Bug review done on the diff before handoff; no leaks (freed Godot objects, closed files, cleaned temp files).

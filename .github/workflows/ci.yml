@@ -1,23 +1,47 @@
-# Runs on every pull request and every push to main or the current default branch (no main yet).
-# Each job maps to a requirement so a red check says what broke.
+# The legacy web app's checks. The workflow starts on every pull request and push to main,
+# but its jobs run only when web files changed (scripts/lib/areas.sh); otherwise they are
+# skipped, which still satisfies the required checks. Each job maps to a requirement so a
+# red check says what broke.
 name: CI
 
 on:
   pull_request:
   push:
-    branches: [main, claude/project-thread-sr398d]
+    branches: [main]
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Which parts changed
+    runs-on: ubuntu-latest
+    outputs:
+      web: ${{ steps.areas.outputs.web }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Full history, so the branch can be compared with where it left its base.
+          fetch-depth: 0
+      - id: areas
+        env:
+          # Pull requests are compared with their base branch. A push to main has no
+          # base to compare with, so every area counts as changed there.
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'none' }}
+        run: |
+          areas="$(scripts/changed-areas.sh "$BASE")"
+          echo "Changed areas: ${areas:-none}"
+          echo "web=$(echo "$areas" | grep -qx web && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
   checks:
     name: Lint, type check, unit and property tests
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -30,10 +54,12 @@ jobs:
 
   build:
     name: Build and bundle size
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -47,10 +73,12 @@ jobs:
 
   e2e:
     name: End-to-end (phone, tablet, desktop)
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -58,7 +86,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       # NFR-2, NFR-3: real flows on four viewports, with touch on phone and tablet.
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report
@@ -67,10 +95,12 @@ jobs:
 
   api-docs:
     name: API docs
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -81,7 +111,7 @@ jobs:
       - run: npm ci
       # NFR-13: build HTML API docs from the doc comments; download them from the run's Artifacts.
       - run: npm run docs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: api-docs
           path: api-docs

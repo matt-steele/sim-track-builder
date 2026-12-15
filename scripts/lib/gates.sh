@@ -7,7 +7,8 @@
 # Gates in the order they run: cheapest first, so a slip shows up in seconds.
 GATES_FAST="fmt clippy file-size scripts test"
 GATES_FULL="$GATES_FAST coverage exports"
-# Gates that need more than the Rust toolchain; asked for by name.
+# Gates that need more than the Rust toolchain. Each is named after the area of the
+# project it covers (scripts/lib/areas.sh), and joins a run when that area changed.
 # shellcheck disable=SC2034 # Read by scripts/check-all.sh and the tests.
 GATES_EXTRA="godot web"
 # How many lines of a failed gate's output to show.
@@ -51,7 +52,7 @@ gate_command() {
         "&& scripts/run-godot-tests.sh \"\$bin\" smoke $work/smoke" \
         "&& scripts/run-godot-tests.sh \"\$bin\" unit"
       ;;
-    web) echo "npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run size" ;;
+    web) echo "npm ci && npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run size" ;;
     *)
       echo "gate_command: unknown gate '$1'" >&2
       return 1

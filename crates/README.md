@@ -18,7 +18,7 @@ In `stb-core`, `layout` builds element layouts and `editor` is the top-down edit
 Install Rust with [rustup](https://rustup.rs); `rust-toolchain.toml` picks the pinned version.
 
 ```sh
-scripts/check-all.sh                          # every CI gate, one line each (--fast, --list, --with godot)
+scripts/check-all.sh                          # every CI gate, one line each (--fast, --list; adds the Godot and web gates when their files changed)
 cargo build                                   # everything
 cargo test --workspace                        # unit tests
 cargo clippy --workspace --all-targets -- -D warnings
@@ -40,7 +40,7 @@ The same rules as the TypeScript code, enforced in CI (`.github/workflows/rust.y
 
 ## Test builds
 
-Every CI run uploads `stb-export` for Linux, Windows and macOS under the run's **Artifacts**.
+Every CI run uploads `stb-export` for Linux and Windows under the run's **Artifacts**. macOS builds come from runs on main, or from a manual run of the Rust workflow on any branch.
 
 ## Exporting a track from the command line
 

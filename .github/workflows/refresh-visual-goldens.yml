@@ -52,7 +52,7 @@ jobs:
           [ "$head_repo" = "$GITHUB_REPOSITORY" ] || { echo "PR $PR is from a fork" >&2; exit 1; }
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ steps.pr.outputs.sha }}
       - uses: ./.github/actions/visual-setup
