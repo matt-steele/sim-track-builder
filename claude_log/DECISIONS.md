@@ -329,6 +329,7 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **U-16:** the land terrain list row now reads "N · +H m · R m radius" (was "2R m across"), matching the inspector.
 - **Alternatives:** exaggeration inside the vertex shader (rejected: the handle, knobs and picking would not follow); saving the two options in the preferences (not done: they are per-session view settings, easy to add if wanted); a contour interval that follows the exaggeration (rejected: contours should stay at real heights).
 - **Known effects:** with exaggeration above 1×, knob and handle shapes are stretched with the world (they still pick correctly). Three preview goldens were regenerated locally (`ui_preview_3d`, `ui_preview_kerbs`, `ui_preview_walls`); CI's visual check stays the arbiter.
+- **2026-12-15 Drivable area tools (T-131, T-133, T-134):** Drivable areas are a 2D-only tool (opening from 3D or Elevation brings up the map, the 3D click no longer drops a terrain handle); "Place default areas" replaces all areas with gravel plus asphalt run-off outside every corner (like default kerbs). Details and alternatives in [`decisions/ground-model.md`](decisions/ground-model.md).
 
 ## 2026-12-15: workflow tooling (scripted chores for threads)
 
@@ -339,10 +340,9 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Godot bridges are exempt from Rust coverage by name (`*_api.rs`)**, not by a hand-kept list. Why: 6 of the 24 failed CI jobs in the last 72 failed runs were the coverage gate, and the list needed a hand edit for every new bridge. It matches the same 19 files as before. Risk: logic could hide in a file named `*_api.rs`; the reviewer checklist covers it. Reverse: restore the list in `scripts/coverage.sh`.
 - **`pr-stack.sh merge` refuses unless the PR is open, on the default branch, free of conflicts and green on every required check**, and always uses a merge commit. macOS checks are optional (as `continue-on-error` in CI), via `STB_OPTIONAL_CHECKS`.
 - **`claude_log` was not restructured.** `scripts/context.sh` selects from the existing files instead. Why: slices in flight edit the Status section, and moving it would conflict with them. Reading the rules plus an index is about 10 KB against 106 KB for the two files. Alternative for later: split Status into per-feature files.
-- **`DECISIONS.md` merges by union** (`.gitattributes`), so two slices appending to it do not conflict in local merges. GitHub's own merge button does not use it, so a conflict there is still resolved by merging main locally.
+- **`DECISIONS.md` merges by union** (`.gitattributes`), so two slices appending to it do not conflict in local merges. It can leave a line under the wrong heading, so check the end of the file after such a merge. GitHub's own merge button does not use it, so a conflict there is still resolved by merging main locally.
 - **The visual golden check is not in `check-all.sh`.** CI is the only source of goldens (the manual refresh workflow), so a local render proves nothing.
 - **The legacy web PR template was replaced** (it asked for a Cloudflare preview and phone viewports) with one that carries "Done when", merge order and the current definition of done.
-- **2026-12-15 Drivable area tools (T-131, T-133, T-134):** Drivable areas are a 2D-only tool (opening from 3D or Elevation brings up the map, the 3D click no longer drops a terrain handle); "Place default areas" replaces all areas with gravel plus asphalt run-off outside every corner (like default kerbs). Details and alternatives in [`decisions/ground-model.md`](decisions/ground-model.md).
 
 ## 2026-12-15: CI refreshes visual goldens
 
