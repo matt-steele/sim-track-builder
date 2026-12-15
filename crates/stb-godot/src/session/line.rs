@@ -41,7 +41,12 @@ impl Session {
     /// The racing line's points in map coordinates, start to finish.
     #[must_use]
     pub fn line_points(&self) -> Vec<[f32; 2]> {
-        self.editor.racing_line().points.iter().map(|p| to_map(p.x, p.y)).collect()
+        self.editor
+            .racing_line()
+            .points
+            .iter()
+            .map(|p| to_map(p.x, p.y))
+            .collect()
     }
 
     /// The racing line's points that lie on the track, in driving order. An entry or exit
@@ -55,8 +60,15 @@ impl Session {
             .iter()
             .filter(|h| (0.0..=layout.length_m).contains(&h.track_s))
             .map(|h| {
-                let (x, y) = stb_core::layout::offset_point(&layout.track_at(h.track_s).pose, h.offset_m);
-                HandleView { id: h.id.clone(), kind: h.kind.name(), at: to_map(x, y), edited: h.edited, added: h.added }
+                let (x, y) =
+                    stb_core::layout::offset_point(&layout.track_at(h.track_s).pose, h.offset_m);
+                HandleView {
+                    id: h.id.clone(),
+                    kind: h.kind.name(),
+                    at: to_map(x, y),
+                    edited: h.edited,
+                    added: h.added,
+                }
             })
             .collect()
     }
@@ -64,7 +76,8 @@ impl Session {
     /// The id of the drawn point nearest map position `at`, if one is within `radius_m`.
     #[must_use]
     pub fn line_handle_at(&self, at: [f64; 2], radius_m: f64) -> Option<String> {
-        let distance = |h: &HandleView| (f64::from(h.at[0]) - at[0]).hypot(f64::from(h.at[1]) - at[1]);
+        let distance =
+            |h: &HandleView| (f64::from(h.at[0]) - at[0]).hypot(f64::from(h.at[1]) - at[1]);
         self.line_handles()
             .into_iter()
             .map(|h| (distance(&h), h))
@@ -81,7 +94,11 @@ impl Session {
         // Step 1: a tap near the line keeps the point on it.
         let (x, y) = to_plan(at);
         let line = self.editor.racing_line();
-        let nearest = line.points.iter().min_by(|a, b| (a.x - x).hypot(a.y - y).total_cmp(&(b.x - x).hypot(b.y - y)));
+        let nearest = line.points.iter().min_by(|a, b| {
+            (a.x - x)
+                .hypot(a.y - y)
+                .total_cmp(&(b.x - x).hypot(b.y - y))
+        });
         if let Some(p) = nearest.filter(|p| (p.x - x).hypot(p.y - y) <= snap_m) {
             return Some((p.track_s, p.offset_m));
         }
@@ -101,11 +118,21 @@ impl Session {
     ///
     /// # Errors
     /// An unknown kind, or a tap off the track, as text for the UI.
-    pub fn add_line_point(&mut self, at: [f64; 2], snap_m: f64, kind_name: &str) -> Result<String, String> {
-        let kind = HandleKind::from_name(kind_name).ok_or_else(|| format!("unknown point type `{kind_name}`"))?;
-        let (s, offset) = self.line_spot_at(at, snap_m).ok_or_else(|| "tap on the track to add a point".to_owned())?;
+    pub fn add_line_point(
+        &mut self,
+        at: [f64; 2],
+        snap_m: f64,
+        kind_name: &str,
+    ) -> Result<String, String> {
+        let kind = HandleKind::from_name(kind_name)
+            .ok_or_else(|| format!("unknown point type `{kind_name}`"))?;
+        let (s, offset) = self
+            .line_spot_at(at, snap_m)
+            .ok_or_else(|| "tap on the track to add a point".to_owned())?;
         let now = self.now();
-        self.editor.add_line_point(s, offset, Some(kind), now).map_err(describe_error)
+        self.editor
+            .add_line_point(s, offset, Some(kind), now)
+            .map_err(describe_error)
     }
 
     /// Drags point `id` to map position `at`, kept to its own stretch of track. One drag is one undo step.
@@ -115,14 +142,20 @@ impl Session {
     pub fn move_line_point(&mut self, id: &str, at: [f64; 2]) -> Result<(), String> {
         // Step 1: the point's room along the track, so the drag stays on its own leg of a hairpin.
         let line = self.editor.racing_line();
-        let handle = line.handles.iter().find(|h| h.id == id).ok_or_else(|| format!("there is no racing line point {id}"))?;
+        let handle = line
+            .handles
+            .iter()
+            .find(|h| h.id == id)
+            .ok_or_else(|| format!("there is no racing line point {id}"))?;
         let layout = self.editor.layout();
         let (from, to) = point_room(line, handle, layout.length_m);
         // Step 2: the track position under the pointer, inside that room.
         let (x, y) = to_plan(at);
         let (s, offset) = layout.position_of(x, y, Some((from, to)));
         let now = self.now();
-        self.editor.move_line_point(id, s.clamp(from, to.max(from)), offset, now).map_err(describe_error)
+        self.editor
+            .move_line_point(id, s.clamp(from, to.max(from)), offset, now)
+            .map_err(describe_error)
     }
 
     /// Removes point `id`: an added point goes; one of the line's own is hidden until reset or undo.
@@ -131,7 +164,9 @@ impl Session {
     /// An unknown id, as text for the UI.
     pub fn remove_line_point(&mut self, id: &str) -> Result<(), String> {
         let now = self.now();
-        self.editor.remove_line_point(id, now).map_err(describe_error)
+        self.editor
+            .remove_line_point(id, now)
+            .map_err(describe_error)
     }
 
     /// Puts the racing line back to the default line (LINE-5).

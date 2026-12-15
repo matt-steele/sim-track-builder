@@ -4,12 +4,18 @@ use std::fmt;
 
 use crate::acdata::{AiError, DataError};
 use crate::kn5::Kn5Error;
+use crate::layout::LayoutError;
 use crate::scene::SceneError;
 use crate::texture::{ImageError, PngError};
+use crate::track::CentrelineError;
 
 /// Why a track folder could not be built, checked or written.
 #[derive(Debug)]
 pub enum ExportError {
+    /// The layout's centreline could not be built.
+    Layout(LayoutError),
+    /// The AI line could not be laid out along the racing line.
+    Centreline(CentrelineError),
     /// The scene could not be built.
     Scene(SceneError),
     /// The `.kn5` could not be written or read back.
@@ -35,6 +41,8 @@ impl fmt::Display for ExportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         // Wrapped errors are shown with a short prefix saying which stage failed.
         match self {
+            Self::Layout(e) => write!(f, "layout: {e}"),
+            Self::Centreline(e) => write!(f, "racing line: {e}"),
             Self::Scene(e) => write!(f, "scene: {e}"),
             Self::Kn5(e) => write!(f, "kn5: {e}"),
             Self::Data(e) => write!(f, "data file: {e}"),
@@ -63,6 +71,8 @@ macro_rules! from_error {
 }
 
 from_error! {
+    LayoutError => Layout,
+    CentrelineError => Centreline,
     SceneError => Scene,
     Kn5Error => Kn5,
     DataError => Data,

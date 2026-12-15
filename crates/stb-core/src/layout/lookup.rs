@@ -49,7 +49,10 @@ impl Layout {
         // Step 1: the nearest sample in the range (a straight scan: a few thousand samples, once per pointer move).
         let (step, last) = (self.sample_step_m(), self.samples.len() - 1);
         let (from, to) = range.map_or((0, last), |(a, b)| {
-            ((a / step).floor().max(0.0) as usize, ((b / step).ceil().max(0.0) as usize).min(last))
+            (
+                (a / step).floor().max(0.0) as usize,
+                ((b / step).ceil().max(0.0) as usize).min(last),
+            )
         });
         let distance = |i: &usize| {
             let p = self.samples[*i].pose;

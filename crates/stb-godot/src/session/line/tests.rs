@@ -5,7 +5,11 @@ use crate::session::tests::stadium;
 
 /// The map position of the drawn point with id `id`.
 fn at(s: &Session, id: &str) -> [f64; 2] {
-    let h = s.line_handles().into_iter().find(|h| h.id == id).expect("handle");
+    let h = s
+        .line_handles()
+        .into_iter()
+        .find(|h| h.id == id)
+        .expect("handle");
     [f64::from(h.at[0]), f64::from(h.at[1])]
 }
 
@@ -34,7 +38,8 @@ fn picks_the_nearest_point_within_reach() {
 fn drags_a_point_within_its_room() {
     let mut s = Session::default();
     let apex = at(&s, "c0-apex-0");
-    s.move_line_point("c0-apex-0", [apex[0], apex[1]]).expect("move");
+    s.move_line_point("c0-apex-0", [apex[0], apex[1]])
+        .expect("move");
     assert!(s.line_edited());
     assert!(s.move_line_point("nope", apex).is_err());
 }
@@ -48,7 +53,9 @@ fn adds_a_point_on_the_line_or_under_the_tap_and_refuses_off_track_taps() {
     assert!((spot.0 - p.track_s).abs() < 1e-9 && (spot.1 - p.offset_m).abs() < 1e-9);
     // Away from the line but on the track: the spot is under the tap, inside the usable width.
     let centre = s.editor().layout().track_at(p.track_s).pose;
-    let spot = s.line_spot_at([centre.x, -centre.y], 0.0).expect("on track");
+    let spot = s
+        .line_spot_at([centre.x, -centre.y], 0.0)
+        .expect("on track");
     assert!(spot.1.abs() < 0.01);
     assert!(s.line_spot_at([centre.x, -centre.y + 500.0], 0.0).is_none());
     let id = s.add_line_point(on_line, 1.0, "apex").expect("add");
@@ -67,7 +74,8 @@ fn resets_the_line_and_hides_points_past_an_open_end() {
     s.reset_line().expect("reset");
     assert!(!s.line_edited());
     // A track that starts mid-corner puts the first entry before the start; it is not drawn.
-    s.set_field(0, "lengthM", serde_json::json!(5.0)).expect("short straight");
+    s.set_field(0, "lengthM", serde_json::json!(5.0))
+        .expect("short straight");
     let drawn = s.line_handles().len();
     assert!(drawn <= s.editor().racing_line().handles.len());
 }

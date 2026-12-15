@@ -30,7 +30,10 @@ impl TrackSession {
     /// The kinds of point the user can add, in chooser order.
     #[func]
     fn line_kind_names() -> PackedStringArray {
-        Session::line_kind_names().into_iter().map(GString::from).collect()
+        Session::line_kind_names()
+            .into_iter()
+            .map(GString::from)
+            .collect()
     }
 
     /// Map points along the racing line, start to finish.
@@ -52,13 +55,22 @@ impl TrackSession {
     /// The id of the point nearest map position `at` within `radius_m` metres, or empty.
     #[func]
     fn line_handle_at(&self, at: Vector2, radius_m: f64) -> GString {
-        GString::from(&self.session.line_handle_at(map(at), radius_m).unwrap_or_default())
+        GString::from(
+            &self
+                .session
+                .line_handle_at(map(at), radius_m)
+                .unwrap_or_default(),
+        )
     }
 
     /// Adds a point of `kind` where a tap at `at` lands (snapping to the line within `snap_m`).
     #[func]
     fn add_line_point(&mut self, at: Vector2, snap_m: f64, kind: GString) -> GString {
-        outcome(self.session.add_line_point(map(at), snap_m, &kind.to_string()).map(|_| ()))
+        outcome(
+            self.session
+                .add_line_point(map(at), snap_m, &kind.to_string())
+                .map(|_| ()),
+        )
     }
 
     /// Drags point `id` to map position `at`; one drag is one undo step.

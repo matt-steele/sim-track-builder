@@ -29,7 +29,11 @@ pub fn point_room(line: &RacingLine, handle: &LineHandle, total_m: f64) -> (f64,
         return (handle.min_track_s, handle.max_track_s);
     }
     // Step 2: an added point runs up to the nearest point either side.
-    let others = line.handles.iter().filter(|h| h.id != handle.id).map(|h| h.track_s);
+    let others = line
+        .handles
+        .iter()
+        .filter(|h| h.id != handle.id)
+        .map(|h| h.track_s);
     let from = others
         .clone()
         .filter(|&s| s < handle.track_s)

@@ -9,6 +9,7 @@
 mod anchor;
 mod document;
 mod element;
+mod export;
 mod fields;
 mod file;
 mod history;
@@ -21,6 +22,7 @@ mod state;
 pub use anchor::{ANCHOR_POINTS_PER_ELEMENT, Anchor};
 pub use document::{Document, EditError, FileMeta, MIN_ELEMENTS};
 pub use element::{DEFAULT_WIDTH_M, ElementKind, kind_of, new_element};
+pub use export::BuiltTrack;
 pub use fields::{
     ALL_WIDTHS_FIELD, Control, FieldInfo, LENGTH_FIELD, ROTATION_FIELD, fields_of, layout_fields,
     length_is_auto,
