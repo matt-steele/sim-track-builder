@@ -23,6 +23,8 @@ const KEY_CARD_POSITIONS := "card_positions"
 const KEY_DIALOG_POSITIONS := "dialog_positions"
 ## Display units: "metric" or "imperial" (ui/units.gd). Files always store metres.
 const KEY_UNITS := "units"
+## The view each tool takes when the one showing does not suit it: tool id to MapArea.View.
+const KEY_TOOL_VIEWS := "tool_views"
 ## The most recently opened or saved track files, newest first (File > Open recent).
 const KEY_RECENT_FILES := "recent_files"
 ## The export target picked under File > Export to (ui/shell/export_targets.gd).
