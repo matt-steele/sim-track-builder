@@ -8,6 +8,7 @@ The Rust side lives here, as a Cargo workspace rooted at the repository's `Cargo
 | --- | --- |
 | `stb-core` | Engine-free core: track geometry, meshes and the AC1 writers (`.kn5`, `.ai`, `.ini`, DDS). No Godot dependency. |
 | `stb-cli` | The `stb-export` command-line exporter, for tests and batch rebuilds. |
+| `stb-validate` | The `stb-validate` checker: re-reads an exported track folder and reports what AC and Formula Libre would reject. Runs in CI on every PR. |
 | `stb-godot` | The thin godot-rust (gdext) extension the Godot app loads. `session/` is the engine-free, unit-tested editing session; `lib.rs` and `glue.rs` only convert types and are covered by the GDScript tests. |
 
 In `stb-core`, `layout` builds element layouts and `editor` is the top-down editor's model (edits, undo, field descriptions, `.stbtrack` files, presets), so the Godot UI holds no editing logic or limits of its own.
@@ -50,6 +51,27 @@ This writes `./tracks/my_oval/` (the `.kn5`, `models.ini`, `data/`, `ai/`, `ui/`
 after building every file in memory and re-reading it to check it. Files with the same names are
 overwritten; other files already in that folder are left alone. Any option left out uses the core's default.
 Copy the folder into `assettocorsa/content/tracks/` to try it in the sim.
+
+## Validating an export
+
+```sh
+cargo run --release -p stb-validate -- tracks/my_oval            # one or more track folders
+cargo run --release -p stb-validate -- --list                    # the checks
+cargo run --release -p stb-validate -- --strict tracks/my_oval   # fail on warnings too
+```
+
+Exit code 0 means pass, 1 means a track failed, and 2 means the command couldn't run. `--format github` adds CI annotations and
+`--summary <file>` appends a Markdown table. The CI job **AC1 export validator** runs
+`scripts/validate-exports.sh` (oval both ways, the closed square layout, and presets once they export) and
+`scripts/check-broken-exports.sh` (deliberately broken copies must fail). The validated folders are uploaded as
+the `validated-exports` artifact.
+
+Another loader can join as a check without Rust code:
+`--external formula-libre=/path/to/loader --headless`. The loader gets the track folder as its last argument,
+prints `error: ...` or `warning: ...` lines, and exits non-zero on failure. In Rust, implement the `Check` trait and
+pass it to `Validator::with`.
+
+Mugello golden test: `STB_MUGELLO_DIR=/path/to/mugello cargo test --release -p stb-validate -- --ignored`.
 
 ## The editor app (Godot)
 

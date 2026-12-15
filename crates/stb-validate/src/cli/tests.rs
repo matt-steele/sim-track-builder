@@ -78,3 +78,58 @@ fn a_missing_folder_is_a_usage_error() {
     assert_eq!(code, EXIT_USAGE);
     assert!(text.contains("/definitely/not/here"));
 }
+
+#[test]
+fn github_format_adds_annotations_and_a_summary() {
+    // A broken track: annotations name the file, and the summary file gets a section.
+    let fx = Fixture::oval("oval");
+    fx.remove(crate::track::UI_JSON);
+    let summary = fx.root.parent().unwrap().join("summary.md");
+    let path = fx.root.to_str().unwrap();
+    let cli = parse(&[
+        "--format",
+        "github",
+        "--summary",
+        summary.to_str().unwrap(),
+        path,
+    ]);
+    let (code, text) = run_text(&cli);
+    assert_eq!(code, EXIT_FAIL);
+    assert!(
+        text.contains(&format!("::error file={path}/ui/ui_track.json,")),
+        "{text}"
+    );
+    let md = std::fs::read_to_string(&summary).unwrap();
+    assert!(md.starts_with("### `oval`: ❌ FAIL"));
+}
+
+#[test]
+fn external_options_parse() {
+    // ID=PROGRAM ARGS; anything else is refused.
+    let check = parse_external("fl=loader --headless").unwrap();
+    assert_eq!(crate::check::Check::id(&check), "fl");
+    for bad in ["noequals", "=prog", "id=", "id=  "] {
+        assert!(parse_external(bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn external_checks_join_the_run() {
+    // A missing program fails the run as an error under its own id; a bad spec is a usage error.
+    let fx = Fixture::oval("oval");
+    let path = fx.root.to_str().unwrap();
+    let (code, text) = run_text(&parse(&[
+        "--external",
+        "fl=/no/such/loader",
+        "--only",
+        "fl",
+        path,
+    ]));
+    assert_eq!(code, EXIT_FAIL);
+    assert!(
+        text.contains("[FAIL] fl: external loader: /no/such/loader"),
+        "{text}"
+    );
+    let (code, _) = run_text(&parse(&["--external", "broken", path]));
+    assert_eq!(code, EXIT_USAGE);
+}

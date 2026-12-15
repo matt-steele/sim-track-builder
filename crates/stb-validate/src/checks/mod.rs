@@ -5,6 +5,7 @@
 
 mod ai_lines;
 mod data_files;
+mod external;
 mod kn5;
 mod markers;
 mod structure;
@@ -15,6 +16,7 @@ mod vertex_limit;
 
 pub use ai_lines::AiLines;
 pub use data_files::{DataFiles, MAP_SECTION, UI_LENGTH, UI_PITBOXES, json_number};
+pub use external::External;
 pub use kn5::Kn5Read;
 pub use markers::{Markers, REQUIRED as REQUIRED_MARKERS};
 pub use structure::{RECOMMENDED, REQUIRED, Structure};
@@ -59,7 +61,8 @@ mod tests {
     #[test]
     fn builtin_ids_are_unique() {
         // Ids select checks and label reports, so they must not clash.
-        let ids: Vec<_> = builtin().iter().map(|c| c.id()).collect();
+        let checks = builtin();
+        let ids: Vec<_> = checks.iter().map(|c| c.id()).collect();
         let mut unique = ids.clone();
         unique.sort_unstable();
         unique.dedup();

@@ -83,10 +83,10 @@ impl fmt::Display for Finding {
 /// the owning check already reports it.
 pub trait Check {
     /// Short stable id in kebab case, such as `kn5-read`. Used in reports and to select checks.
-    fn id(&self) -> &'static str;
+    fn id(&self) -> &str;
 
     /// One-line description of what the check verifies, for reports.
-    fn description(&self) -> &'static str;
+    fn description(&self) -> &str;
 
     /// Looks at the track and returns every problem found (empty when it passes).
     fn run(&self, track: &TrackFolder) -> Vec<Finding>;

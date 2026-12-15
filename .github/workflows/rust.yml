@@ -41,6 +41,30 @@ jobs:
       # The Godot glue (stb-godot/src/lib.rs and glue.rs) only runs inside Godot, so the GDScript tests and smoke test cover it.
       - run: cargo llvm-cov --workspace --ignore-filename-regex 'stb-godot/src/(lib|glue)\.rs' --fail-under-functions 100 --fail-under-lines 90 --summary-only
 
+  validate:
+    # A required check on every PR: our exports must read back the way AC and Formula
+    # Libre read them, and deliberately broken copies must be caught. Findings appear as
+    # annotations, and the job summary shows a table per track.
+    name: AC1 export validator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --bin stb-export --bin stb-validate
+      - name: Export and validate the test tracks
+        run: scripts/validate-exports.sh target/release exports
+      - name: Deliberately broken exports must fail
+        run: scripts/check-broken-exports.sh target/release exports/oval_right
+      # The validated folders, ready to copy into assettocorsa/content/tracks/ for a test drive.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validated-exports
+          path: exports
+          if-no-files-found: ignore
+          retention-days: 14
+
   test:
     name: Test (${{ matrix.os }})
     strategy:
