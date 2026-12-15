@@ -1,0 +1,159 @@
+## The selected profile slice's card in the inspector: where it is, a preset row
+## (flat, crowned, camber left, camber right), its pivot, and the cross-section
+## editor (drag points, double-click to add, remove the selected one). The selection
+## itself lives in the Road profile card.
+extends "res://ui/panel.gd"
+
+const ProfileCurve := preload("res://ui/profile_curve.gd")
+
+## Words shown in the card.
+const TITLE_TEXT := "Slice %d"
+const WHERE_TEXT := "On element %d · %.0f m along the lap"
+const POINT_TEXT := "Point at %+.0f%% across, %+.1f cm"
+const NO_POINT_TEXT := "Drag a point. Double-click to add one."
+const HINT_TEXT := "Heights are drawn ten times taller than they are. The end points stay on the road's edges. Delete removes the selected point, or the slice."
+const PIVOT_LABELS := {"centre": "Centre", "leftEdge": "Left edge", "rightEdge": "Right edge"}
+## Samples across the road for the drawn curve, the factor turning fractions into
+## percent, and centimetres per metre.
+const CURVE_SAMPLES := 60
+const PERCENT := 100.0
+const CM_PER_M := 100.0
+
+var title := Label.new()
+var where_label := Label.new()
+var preset_row := HBoxContainer.new()
+var pivot_option := OptionButton.new()
+var curve: Control = ProfileCurve.new()
+var point_label := Label.new()
+var remove_point_button := Button.new()
+var remove_slice_button := Button.new()
+var hint := Label.new()
+## The Road profile card that holds the selection; set before `setup`.
+var profile_panel: VBoxContainer
+## The selected point of the selected slice, or -1.
+var selected_point := -1
+## The half-width of the road at the slice, metres, for the height readout.
+var _half_width := 0.0
+
+
+func _build() -> void:
+	title.theme_type_variation = EditorTheme.HEADING_VARIATION
+	add_child(title)
+	add_child(where_label)
+	var ids := TrackSession.profile_preset_ids()
+	var labels := TrackSession.profile_preset_labels()
+	for k in ids.size():
+		var button := Button.new()
+		button.toggle_mode = true
+		button.text = labels[k]
+		var id := ids[k]
+		button.pressed.connect(func() -> void: set_preset(id))
+		preset_row.add_child(button)
+	add_child(preset_row)
+	for pivot in TrackSession.profile_pivot_names():
+		pivot_option.add_item("Pivot: " + PIVOT_LABELS.get(pivot, pivot))
+	pivot_option.item_selected.connect(set_pivot)
+	add_child(pivot_option)
+	curve.max_height = TrackSession.max_profile_height()
+	curve.point_selected.connect(select_point)
+	curve.point_moved.connect(move_point)
+	curve.point_added.connect(add_point)
+	add_child(curve)
+	add_child(point_label)
+	remove_point_button.text = "Remove point"
+	remove_point_button.pressed.connect(remove_point)
+	add_child(remove_point_button)
+	remove_slice_button.text = "Remove slice"
+	remove_slice_button.pressed.connect(func() -> void: profile_panel.remove_selected())
+	add_child(remove_slice_button)
+	hint.text = HINT_TEXT
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
+	add_child(hint)
+
+
+## The selected slice's id, or empty.
+func slice_id() -> String:
+	return profile_panel.selected_slice
+
+
+## Gives the selected slice preset `preset_id`'s points.
+func set_preset(preset_id: String) -> bool:
+	selected_point = -1
+	return report(session.set_profile_preset(slice_id(), preset_id))
+
+
+## Pins the selected slice at the `index`-th pivot.
+func set_pivot(index: int) -> bool:
+	return report(session.set_profile_pivot(slice_id(), TrackSession.profile_pivot_names()[index]))
+
+
+## Selects point `index` of the slice.
+func select_point(index: int) -> void:
+	selected_point = index
+	selection_changed.emit()
+
+
+## Moves point `index` to `u` across and height `h`.
+func move_point(index: int, u: float, h: float) -> bool:
+	selected_point = index
+	return report(session.set_profile_point(slice_id(), index, u, h))
+
+
+## Adds a point at `u` across and selects it.
+func add_point(u: float) -> bool:
+	var index: int = session.add_profile_point(slice_id(), u)
+	if index < 0:
+		return report("A point needs room between its neighbours.")
+	selected_point = index
+	return report("")
+
+
+## Removes the selected point (the edge points stay).
+func remove_point() -> bool:
+	var index := selected_point
+	selected_point = -1
+	return report(session.remove_profile_point(slice_id(), index))
+
+
+## Delete removes the selected inner point if there is one, else the slice.
+func remove_selected() -> bool:
+	if can_remove_point():
+		return remove_point()
+	return profile_panel.remove_selected()
+
+
+## Whether an inner point (not an edge) is selected.
+func can_remove_point() -> bool:
+	return selected_point > 0 and selected_point < curve.points.size() - 1
+
+
+func refresh() -> void:
+	var slice: Dictionary = profile_panel.selected_view(session.profile_slices())
+	visible = not slice.is_empty()
+	if slice.is_empty():
+		selected_point = -1
+		return
+	title.text = (TITLE_TEXT % slice["number"]).to_upper()
+	where_label.text = WHERE_TEXT % [slice["element"] + 1, slice["s"]]
+	var ids := TrackSession.profile_preset_ids()
+	for k in preset_row.get_child_count():
+		(preset_row.get_child(k) as Button).set_pressed_no_signal(ids[k] == slice["preset"])
+	pivot_option.select(TrackSession.profile_pivot_names().find(slice["pivot"]))
+	var points: PackedVector2Array = session.profile_points(slice["id"])
+	if selected_point >= points.size():
+		selected_point = -1
+	curve.show_curve(points, session.profile_curve(slice["id"], CURVE_SAMPLES), selected_point)
+	var left: Vector2 = slice["left"]
+	_half_width = left.distance_to(slice["right"]) / 2.0
+	_show_point(points)
+
+
+## The selected point's readout, and whether it can be removed.
+func _show_point(points: PackedVector2Array) -> void:
+	remove_point_button.disabled = not can_remove_point()
+	if selected_point < 0:
+		point_label.text = NO_POINT_TEXT
+		return
+	var p := points[selected_point]
+	point_label.text = POINT_TEXT % [p.x * PERCENT, p.y * _half_width * CM_PER_M]

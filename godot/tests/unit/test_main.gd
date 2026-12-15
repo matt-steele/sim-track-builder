@@ -12,7 +12,7 @@ func _main() -> Control:
 
 func test_ready_connects_panels_and_view() -> void:
 	var main := _main()
-	check(main.panels().size() == 9, "panels")
+	check(main.panels().size() == 11, "panels")
 	for panel in main.panels():
 		check(panel.session == main.session, "panel without the session")
 	check(main.view.session == main.session, "view without the session")
@@ -204,3 +204,23 @@ func test_elevation_card_drives_the_preview() -> void:
 	key.keycode = KEY_DELETE
 	check(main.handle_shortcut(key), "delete not handled")
 	check(main.session.elevation_points().is_empty(), "point not removed")
+
+
+func test_road_profile_card_drives_the_map_and_inspector() -> void:
+	# Editing shows bars on the map; a bar pick selects in the card and shows the inspector; Delete removes it.
+	var main := _main()
+	var at: Vector2 = main.session.edge(TrackSession.EDGE_CENTRE)[20]
+	main.profile_panel.set_editing(true)
+	check(main.view.profile_editing, "view not editing")
+	main.view.profile_tapped.emit(at)
+	var id: String = main.profile_panel.selected_slice
+	check(id != "" and main.profile_card.visible, "slice not added or inspector hidden")
+	main.view.profile_slice_picked.emit(id)
+	check(main.view.profile_selected == id, "pick not passed on")
+	main.pick(0)
+	check(main.profile_panel.selected_slice == "", "element pick kept the slice")
+	main.profile_panel.select_slice(id)
+	var key := InputEventKey.new()
+	key.keycode = KEY_DELETE
+	check(main.handle_shortcut(key), "delete not handled")
+	check(main.session.profile_slices().is_empty(), "slice not removed")
