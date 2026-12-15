@@ -11,7 +11,7 @@ use super::element::{DEFAULT_WIDTH_M, ElementKind, kind_of, new_element};
 use super::elevation::ElevationPoint;
 use super::line_edits::LineEdits;
 use super::profile::{ProfileShape, ProfileSlice};
-use crate::ground::RunoffArea;
+use crate::ground::{RunoffArea, TerrainPoint};
 use crate::layout::{
     ElementSpec, LayoutError, MAX_ELEMENTS, Pose, TrackSpec, exit_width_m, start_before,
     start_for_rotation,
@@ -101,6 +101,8 @@ pub struct Document {
     pub(super) default_profile: ProfileShape,
     /// Drivable off-track areas (ground model); see `editor::runoff`.
     pub(super) runoff: Vec<RunoffArea>,
+    /// Land terrain points (ground model); see `editor::terrain`.
+    pub(super) terrain: Vec<TerrainPoint>,
 }
 
 impl Default for Document {
@@ -158,6 +160,7 @@ impl Document {
             slices: Vec::new(),
             default_profile: ProfileShape::default(),
             runoff: Vec::new(),
+            terrain: Vec::new(),
         }
     }
 
