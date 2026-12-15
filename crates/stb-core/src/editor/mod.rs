@@ -18,6 +18,7 @@ mod line_state;
 mod patch;
 mod presets;
 mod start;
+mod start_marks;
 mod state;
 
 pub use anchor::{ANCHOR_POINTS_PER_ELEMENT, Anchor};
@@ -32,4 +33,6 @@ pub use file::{OpenError, open_file};
 pub use history::{HISTORY_LIMIT, History, MERGE_WINDOW_MS};
 pub use line_edits::LineEdits;
 pub use presets::{PRESET_COUNT, open_preset};
+pub use start::{START_FIELD, START_LINE_FIELD, WANTED_MARKERS};
+pub use start_marks::StartMarks;
 pub use state::Editor;

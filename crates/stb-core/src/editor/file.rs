@@ -83,6 +83,7 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     // The racing line edits are the editor's own; whatever else is left is kept as read.
     let line = LineEdits::take_from(&mut scenario_extras);
     let start = super::start::take_start(&mut scenario_extras);
+    let start_line_m = super::start::take_start_line(&mut scenario_extras);
     let meta = FileMeta {
         name: text(&root, "name").unwrap_or_default(),
         description: text(&root, "description"),
@@ -93,6 +94,7 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     let mut doc = Document::from_track(track, ids, meta);
     doc.line = line;
     doc.start = start;
+    doc.start_line_m = start_line_m;
     Ok(doc)
 }
 

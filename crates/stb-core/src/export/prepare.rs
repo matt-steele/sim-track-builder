@@ -1,28 +1,42 @@
 //! Adapts the export settings to a user's layout before building: the start line
-//! goes on the straightest stretch, the grid and pit boxes are cut to what that
-//! stretch holds, and the grass narrows for tight turns.
+//! goes where the user put it on their start/finish straight, or else on the
+//! straightest stretch; the grid and pit boxes are cut to what fits; and the grass
+//! narrows for tight turns.
 
 use super::error::ExportError;
 use super::files::ExportSpec;
-use crate::scene::{MarkerLayout, fit_grass_width, fit_markers};
+use crate::scene::{MarkerLayout, fit_grass_width, fit_markers, starting_at};
 use crate::track::Centreline;
 
-/// The loop restarted on its straightest stretch (inside lap distances `within`, the
-/// chosen start/finish straight, when given), and `spec` with its grid slots, pit
-/// boxes and grass fitted to the layout.
+/// A start line chosen by the user (T-073): where it is and which markers fit there.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct StartAt {
+    /// Lap distance of the start line, metres.
+    pub distance_m: f64,
+    /// The grid slots and pit boxes to place around it.
+    pub markers: MarkerLayout,
+}
+
+/// The loop restarted at the start line, and `spec` with its grid slots, pit boxes
+/// and grass fitted to the layout. The start line is `start` when given, else the
+/// straightest stretch, holding as many markers as fit.
 ///
 /// # Errors
-/// [`ExportError::Scene`] if no stretch is straight enough for even one slot and box.
+/// [`ExportError::Scene`] if, with no `start`, no stretch is straight enough for even
+/// one slot and box.
 pub fn prepare_line(
     line: &Centreline,
     spec: &ExportSpec,
-    within: Option<(f64, f64)>,
+    start: Option<StartAt>,
 ) -> Result<(Centreline, ExportSpec), ExportError> {
-    let layout = MarkerLayout {
+    let wanted = MarkerLayout {
         grid_slots: spec.scene.grid_slots,
         pit_boxes: spec.scene.pit_boxes,
     };
-    let (placed, markers) = fit_markers(line, layout, within)?;
+    let (placed, markers) = match start {
+        Some(at) => (starting_at(line, at.distance_m)?, at.markers),
+        None => fit_markers(line, wanted)?,
+    };
     let mut fitted = spec.clone();
     fitted.scene.grid_slots = markers.grid_slots;
     fitted.scene.pit_boxes = markers.pit_boxes;
