@@ -85,3 +85,15 @@ fn reversing_keeps_the_area_on_the_ground() {
     assert!((twice.points[0].at.fraction - 0.3).abs() < 1e-12);
     assert_eq!(twice.start.element, area.start.element);
 }
+
+#[test]
+fn surface_kinds_have_save_names_and_labels() {
+    // Every kind reads back from the name it saves as, which matches serde's.
+    for kind in SurfaceKind::ALL {
+        assert_eq!(SurfaceKind::from_name(kind.name()), Some(kind));
+        assert_eq!(serde_json::to_value(kind).unwrap(), json!(kind.name()));
+        assert!(!kind.label().is_empty());
+    }
+    assert_eq!(SurfaceKind::Gravel.label(), "Gravel trap");
+    assert_eq!(SurfaceKind::from_name("lava"), None);
+}
