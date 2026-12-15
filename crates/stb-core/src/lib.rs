@@ -14,6 +14,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub mod kn5;
 pub mod math;
 pub mod mesh;
+pub mod scene;
 pub mod track;
 
 #[cfg(test)]

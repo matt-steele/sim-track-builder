@@ -1,0 +1,200 @@
+//! Unit tests for scene assembly.
+
+use super::*;
+use crate::kn5::{NodeKind, read_kn5, write_kn5};
+use crate::track::{CentrelineSource, OvalSpec};
+
+/// Two tiny stand-in textures.
+fn assets() -> SceneAssets {
+    let tex = |name: &str| Texture {
+        kind: 1,
+        name: name.into(),
+        data: vec![0; 8],
+    };
+    SceneAssets {
+        road: tex("road.dds"),
+        grass: tex("grass.dds"),
+    }
+}
+
+/// The default oval and a default scene spec.
+fn built() -> Kn5 {
+    let line = OvalSpec::default().centreline().unwrap();
+    build_scene(&line, &SceneSpec::new("oval"), assets()).unwrap()
+}
+
+#[test]
+fn builds_named_ground_meshes_and_markers() {
+    // Road mesh `01ROAD1`, two grass bands, and the marker dummies.
+    let kn5 = built();
+    let names: Vec<_> = kn5.root.children.iter().map(|n| n.name.as_str()).collect();
+    assert_eq!(kn5.root.name, "FBX: oval.fbx");
+    assert_eq!(&names[..3], ["01ROAD1", "01GRASS2", "01GRASS3"]);
+    for want in [
+        "AC_START_0",
+        "AC_START_11",
+        "AC_PIT_0",
+        "AC_PIT_11",
+        "AC_HOTLAP_START_0",
+        "AC_TIME_0_L",
+        "AC_TIME_0_R",
+    ] {
+        assert!(names.contains(&want), "missing {want}");
+    }
+}
+
+#[test]
+fn materials_point_at_the_textures() {
+    // Road and grass sample their textures by name; markers sample none.
+    let kn5 = built();
+    assert_eq!(kn5.textures.len(), 2);
+    assert_eq!(kn5.materials[0].samplers[0].texture, "road.dds");
+    assert_eq!(kn5.materials[1].samplers[0].texture, "grass.dds");
+    assert!(kn5.materials[2].samplers.is_empty());
+    let first = &kn5.root.children[0];
+    let NodeKind::Mesh(mesh) = &first.kind else {
+        panic!("not a mesh")
+    };
+    assert_eq!(mesh.material, 0);
+}
+
+#[test]
+fn the_scene_survives_a_kn5_round_trip() {
+    // Written to bytes and read back, the tree is identical.
+    let kn5 = built();
+    assert_eq!(read_kn5(&write_kn5(&kn5).unwrap()).unwrap(), kn5);
+}
+
+#[test]
+fn big_tracks_are_split_under_the_vertex_limit() {
+    // A 1 m spacing oval has ~3,300 samples: still one chunk. A 0.05 m one needs several.
+    let dense = OvalSpec {
+        spacing_m: 0.02,
+        straight_m: 600.0,
+        ..OvalSpec::default()
+    };
+    let line = dense.centreline().unwrap();
+    let kn5 = build_scene(&line, &SceneSpec::new("big"), assets()).unwrap();
+    let roads: Vec<_> = kn5
+        .root
+        .children
+        .iter()
+        .filter(|n| n.name.contains("ROAD"))
+        .collect();
+    assert!(roads.len() > 1);
+    assert_eq!(roads[1].name, "02ROAD2");
+    assert!(write_kn5(&kn5).is_ok());
+}
+
+#[test]
+fn rejects_bad_specs() {
+    // Slot counts outside 1..=24 and non-positive sizes are errors that name the field.
+    let line = OvalSpec::default().centreline().unwrap();
+    let try_with = |f: &dyn Fn(&mut SceneSpec)| {
+        let mut spec = SceneSpec::new("x");
+        f(&mut spec);
+        build_scene(&line, &spec, assets())
+    };
+    assert_eq!(
+        try_with(&|s| s.grid_slots = 0),
+        Err(SceneError::BadSlots("grid slots"))
+    );
+    assert_eq!(
+        try_with(&|s| s.pit_boxes = 25),
+        Err(SceneError::BadSlots("pit boxes"))
+    );
+    assert_eq!(
+        try_with(&|s| s.grass_width_m = 0.0),
+        Err(SceneError::BadSize("grass width"))
+    );
+    assert!(matches!(
+        try_with(&|s| s.grass_tile_m = f64::NAN),
+        Err(SceneError::BadSize(_))
+    ));
+}
+
+#[test]
+fn errors_describe_themselves() {
+    // Each message names the problem.
+    assert!(
+        SceneError::BadSlots("grid slots")
+            .to_string()
+            .contains("1 and 24")
+    );
+    assert!(
+        SceneError::BadSize("grass width")
+            .to_string()
+            .contains("grass width")
+    );
+    assert!(
+        SceneError::Mesh(RibbonError::TooFewSamples)
+            .to_string()
+            .contains("samples")
+    );
+}
+
+#[test]
+fn road_texture_spans_the_road_once_whatever_the_grass_tile() {
+    // The road's u runs 0 to 1 across the 14 m road, even with a very fine grass tile.
+    let line = OvalSpec::default().centreline().unwrap();
+    let mut spec = SceneSpec::new("oval");
+    spec.grass_tile_m = 2.0;
+    let kn5 = build_scene(&line, &spec, assets()).unwrap();
+    let NodeKind::Mesh(road) = &kn5.root.children[0].kind else {
+        panic!("not a mesh")
+    };
+    // Four strips across means the last vertex of the first row is vertex 4.
+    assert!((road.vertices[4].uv[0] - 1.0).abs() < 1e-5);
+    let NodeKind::Mesh(grass) = &kn5.root.children[1].kind else {
+        panic!("not a mesh")
+    };
+    assert!((grass.vertices[1].uv[0] - 30.0 / 2.0).abs() < 1e-4);
+}
+
+#[test]
+fn rejects_bad_names_and_bendy_start_lines() {
+    // Duplicate or odd names, and a straight too short for the grid and pits, are refused.
+    let line = OvalSpec::default().centreline().unwrap();
+    let dup = SceneAssets {
+        grass: Texture {
+            name: "road.dds".into(),
+            ..assets().grass
+        },
+        ..assets()
+    };
+    assert_eq!(
+        build_scene(&line, &SceneSpec::new("x"), dup),
+        Err(SceneError::BadName("texture names"))
+    );
+    assert_eq!(
+        build_scene(&line, &SceneSpec::new("../x"), assets()),
+        Err(SceneError::BadName("track name"))
+    );
+    let empty = SceneAssets {
+        road: Texture {
+            name: String::new(),
+            ..assets().road
+        },
+        ..assets()
+    };
+    assert_eq!(
+        build_scene(&line, &SceneSpec::new("x"), empty),
+        Err(SceneError::BadName("road texture name"))
+    );
+    let short = OvalSpec {
+        straight_m: 60.0,
+        ..OvalSpec::default()
+    }
+    .centreline()
+    .unwrap();
+    assert_eq!(
+        build_scene(&short, &SceneSpec::new("x"), assets()),
+        Err(SceneError::NotStraight)
+    );
+    assert!(SceneError::NotStraight.to_string().contains("straighter"));
+    assert!(
+        SceneError::BadName("track name")
+            .to_string()
+            .contains("unique")
+    );
+}

@@ -77,7 +77,9 @@ impl Centreline {
     ///
     /// # Errors
     /// [`CentrelineError::Empty`] with no frames, or
-    /// [`CentrelineError::BadLength`] if the length is not a positive finite number.
+    /// [`CentrelineError::BadLength`] if the length is not a positive finite number, or
+    /// [`CentrelineError::BadDistances`] unless the frames' distances start at 0, never
+    /// decrease, and stay below the length.
     pub fn new(frames: Vec<Frame>, length: f64) -> Result<Self, CentrelineError> {
         // Reject inputs that would make later indexing or UV maths fail.
         if frames.is_empty() {
@@ -85,6 +87,13 @@ impl Centreline {
         }
         if !(length.is_finite() && length > 0.0) {
             return Err(CentrelineError::BadLength);
+        }
+        let sorted = frames
+            .windows(2)
+            .all(|pair| pair[0].distance <= pair[1].distance);
+        let in_lap = frames[0].distance == 0.0 && frames.iter().all(|f| f.distance < length);
+        if !(sorted && in_lap) {
+            return Err(CentrelineError::BadDistances);
         }
         Ok(Self { frames, length })
     }
@@ -113,11 +122,63 @@ impl Centreline {
         self.length
     }
 
-    /// The frame at `index`, wrapping round the loop so the last is followed by the first.
-    ///
+    /// The frame at `index`, wrapping round the loop so the last is followed by
+    /// the first. Never panics, because a centreline always has frames.
     #[must_use]
     pub fn wrapped(&self, index: usize) -> &Frame {
         &self.frames[index % self.frames.len()]
+    }
+
+    /// A frame interpolated at `distance` metres along the lap. Distances
+    /// outside `0..length` wrap round the loop, so -10 is ten metres before the start line.
+    #[must_use]
+    pub fn sample_at(&self, distance: f64) -> Frame {
+        // Wrap into one lap and find the sample at or before it.
+        let lap_pos = distance.rem_euclid(self.length);
+        let index = self
+            .frames
+            .partition_point(|f| f.distance <= lap_pos)
+            .saturating_sub(1);
+        let (prev, next) = (&self.frames[index], self.wrapped(index + 1));
+        // The sample after the last one is the first, one lap further on.
+        let next_distance = if index + 1 >= self.frames.len() {
+            self.length
+        } else {
+            next.distance
+        };
+        let span = next_distance - prev.distance;
+        let blend = if span > 0.0 {
+            (lap_pos - prev.distance) / span
+        } else {
+            0.0
+        };
+        // Blend position, heading and widths, then rebuild a clean frame.
+        Frame::flat(
+            prev.position.lerp(next.position, blend),
+            prev.forward.lerp(next.forward, blend),
+            lap_pos,
+            prev.half_width_left + (next.half_width_left - prev.half_width_left) * blend,
+            prev.half_width_right + (next.half_width_right - prev.half_width_right) * blend,
+        )
+    }
+
+    /// The largest angle, radians, between the heading at `from` and the heading
+    /// anywhere up to `to` (both metres along the lap, `from <= to`, wrapping).
+    /// Zero means the stretch is perfectly straight.
+    #[must_use]
+    pub fn max_heading_change(&self, from: f64, to: f64) -> f64 {
+        // Compare each sample in the stretch, and its two ends, with the heading at `from`.
+        let start = self.sample_at(from).forward;
+        let span = to - from;
+        let inside = self
+            .frames
+            .iter()
+            .filter(|f| (f.distance - from).rem_euclid(self.length) <= span)
+            .map(|f| f.forward);
+        inside
+            .chain([self.sample_at(to).forward])
+            .map(|dir| start.dot(dir).clamp(-1.0, 1.0).acos())
+            .fold(0.0, f64::max)
     }
 
     /// Mean road width over all samples, metres.
@@ -135,6 +196,8 @@ pub enum CentrelineError {
     Empty,
     /// The lap length is zero, negative, NaN or infinite.
     BadLength,
+    /// Frame distances do not start at 0, go backwards, or reach the lap length.
+    BadDistances,
 }
 
 impl fmt::Display for CentrelineError {
@@ -144,6 +207,10 @@ impl fmt::Display for CentrelineError {
         match self {
             Self::Empty => write!(f, "centreline has no samples"),
             Self::BadLength => write!(f, "centreline lap length must be a positive number"),
+            Self::BadDistances => write!(
+                f,
+                "centreline distances must rise from 0 to under the lap length"
+            ),
         }
     }
 }

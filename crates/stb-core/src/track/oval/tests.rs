@@ -168,3 +168,17 @@ fn errors_describe_themselves() {
     let inner = OvalError::Centreline(CentrelineError::Empty);
     assert!(inner.to_string().contains("no samples"));
 }
+
+#[test]
+fn the_start_line_is_mid_straight() {
+    // Distance 0 is halfway along the first straight, heading +X; a quarter of the way
+    // round the straight later, the position moves on by the same distance.
+    let line = small().centreline().unwrap();
+    let first = line.frames()[0];
+    assert!(close(first.position, Vec3::new(50.0, 0.0, 0.0)));
+    assert!(close(first.forward, Vec3::new(1.0, 0.0, 0.0)));
+    assert!(close(
+        line.sample_at(-30.0).position,
+        Vec3::new(20.0, 0.0, 0.0)
+    ));
+}

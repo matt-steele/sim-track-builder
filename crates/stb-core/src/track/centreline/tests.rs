@@ -3,7 +3,7 @@ use super::*;
 
 /// A frame heading +X at the origin, 7 m either side.
 fn frame() -> Frame {
-    Frame::flat(Vec3::default(), Vec3::new(5.0, 0.0, 0.0), 2.0, 7.0, 7.0)
+    Frame::flat(Vec3::default(), Vec3::new(5.0, 0.0, 0.0), 0.0, 7.0, 7.0)
 }
 
 #[test]
@@ -57,4 +57,72 @@ fn refuses_empty_loops_and_bad_lengths() {
     }
     assert!(CentrelineError::Empty.to_string().contains("no samples"));
     assert!(CentrelineError::BadLength.to_string().contains("positive"));
+    assert!(CentrelineError::BadDistances.to_string().contains("rise"));
+}
+
+#[test]
+fn sample_at_interpolates_and_wraps() {
+    // A square-ish 4-sample loop of length 40: halfway between samples is the midpoint.
+    let at = |i: usize, x: f64, z: f64| {
+        Frame::flat(
+            Vec3::new(x, 0.0, z),
+            Vec3::new(1.0, 0.0, 0.0),
+            i as f64 * 10.0,
+            5.0,
+            5.0,
+        )
+    };
+    let line = Centreline::new(
+        vec![
+            at(0, 0.0, 0.0),
+            at(1, 10.0, 0.0),
+            at(2, 20.0, 0.0),
+            at(3, 30.0, 0.0),
+        ],
+        40.0,
+    )
+    .unwrap();
+    assert_eq!(line.sample_at(5.0).position, Vec3::new(5.0, 0.0, 0.0));
+    assert_eq!(line.sample_at(5.0).distance, 5.0);
+    // Between the last sample and the first, the loop closes (here back through x = 40 -> 0 lerp).
+    assert_eq!(line.sample_at(35.0).position, Vec3::new(15.0, 0.0, 0.0));
+    // Negative distances wrap: -10 is 30 m into the lap.
+    assert_eq!(line.sample_at(-10.0), line.sample_at(30.0));
+    assert_eq!(line.sample_at(41.0).distance, 1.0);
+    assert_eq!(line.sample_at(0.0).half_width_left, 5.0);
+}
+
+#[test]
+fn refuses_unordered_distances() {
+    // First distance not 0, a backwards step, or a distance at the lap length are all refused.
+    let at = |d: f64| Frame::flat(Vec3::default(), Vec3::new(1.0, 0.0, 0.0), d, 5.0, 5.0);
+    for distances in [[1.0, 2.0], [0.0, 0.0 - 1.0], [0.0, 10.0]] {
+        let frames = distances.iter().map(|&d| at(d)).collect();
+        assert_eq!(
+            Centreline::new(frames, 10.0),
+            Err(CentrelineError::BadDistances)
+        );
+    }
+    assert!(Centreline::new(vec![at(0.0), at(0.0), at(9.0)], 10.0).is_ok());
+}
+
+#[test]
+fn max_heading_change_is_zero_on_straights_and_grows_round_a_bend() {
+    // Four samples: straight for 20 m, then a 90 degree turn at the end.
+    let at = |d: f64, dir: Vec3| Frame::flat(Vec3::new(d, 0.0, 0.0), dir, d, 5.0, 5.0);
+    let east = Vec3::new(1.0, 0.0, 0.0);
+    let line = Centreline::new(
+        vec![
+            at(0.0, east),
+            at(10.0, east),
+            at(20.0, east),
+            at(30.0, Vec3::new(0.0, 0.0, 1.0)),
+        ],
+        40.0,
+    )
+    .unwrap();
+    assert_eq!(line.max_heading_change(0.0, 20.0), 0.0);
+    assert!((line.max_heading_change(0.0, 30.0) - std::f64::consts::FRAC_PI_2).abs() < 1e-9);
+    // A stretch that wraps past the lap end includes the first samples again.
+    assert!(line.max_heading_change(35.0, 45.0) > 0.0);
 }

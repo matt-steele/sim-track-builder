@@ -1,0 +1,205 @@
+//! Unit tests for marker placement.
+
+use super::*;
+use crate::kn5::NodeKind;
+use crate::track::{CentrelineSource, OvalSpec};
+
+/// The default oval's centreline.
+fn line() -> Centreline {
+    OvalSpec::default().centreline().unwrap()
+}
+
+/// Position stored in a marker's matrix.
+fn position(node: &Node) -> Vec3 {
+    let NodeKind::Dummy { matrix } = node.kind else {
+        panic!("not a dummy")
+    };
+    Vec3::new(
+        f64::from(matrix[12]),
+        f64::from(matrix[13]),
+        f64::from(matrix[14]),
+    )
+}
+
+/// The marker named `name` among `nodes`.
+fn find<'a>(nodes: &'a [Node], name: &str) -> &'a Node {
+    nodes
+        .iter()
+        .find(|n| n.name == name)
+        .unwrap_or_else(|| panic!("no {name}"))
+}
+
+/// Forward axis (matrix row 2) of a marker.
+fn forward(node: &Node) -> Vec3 {
+    let NodeKind::Dummy { matrix } = node.kind else {
+        panic!("not a dummy")
+    };
+    Vec3::new(
+        f64::from(matrix[8]),
+        f64::from(matrix[9]),
+        f64::from(matrix[10]),
+    )
+}
+
+#[test]
+fn places_every_required_marker() {
+    // Grid, pits, hotlap start, and three timing gates with a left and right each.
+    let nodes = place_markers(
+        &line(),
+        MarkerLayout {
+            grid_slots: 4,
+            pit_boxes: 2,
+        },
+        1,
+    );
+    let names: Vec<_> = nodes.iter().map(|n| n.name.as_str()).collect();
+    for want in [
+        "AC_START_0",
+        "AC_START_3",
+        "AC_PIT_0",
+        "AC_PIT_1",
+        "AC_HOTLAP_START_0",
+        "AC_TIME_0_L",
+        "AC_TIME_0_R",
+        "AC_TIME_2_L",
+        "AC_TIME_2_R",
+    ] {
+        assert!(names.contains(&want), "missing {want}");
+    }
+    assert_eq!(nodes.len(), 4 + 2 + 1 + 6);
+    assert!(nodes.iter().all(is_marker));
+}
+
+#[test]
+fn each_dummy_holds_a_mesh_of_the_same_name() {
+    // As in Mugello, `AC_START_0` has a child mesh `AC_START_0`.
+    for node in place_markers(
+        &line(),
+        MarkerLayout {
+            grid_slots: 1,
+            pit_boxes: 1,
+        },
+        7,
+    ) {
+        assert_eq!(node.children.len(), 1);
+        assert_eq!(node.children[0].name, node.name);
+        let NodeKind::Mesh(mesh) = &node.children[0].kind else {
+            panic!("not a mesh")
+        };
+        assert_eq!(mesh.material, 7);
+    }
+}
+
+#[test]
+fn markers_face_the_direction_of_travel() {
+    // The oval's start line is mid-straight heading +X; every marker's forward axis is +X there.
+    let nodes = place_markers(
+        &line(),
+        MarkerLayout {
+            grid_slots: 2,
+            pit_boxes: 1,
+        },
+        0,
+    );
+    for name in [
+        "AC_START_0",
+        "AC_START_1",
+        "AC_PIT_0",
+        "AC_HOTLAP_START_0",
+        "AC_TIME_0_L",
+    ] {
+        assert!(
+            (forward(find(&nodes, name)) - Vec3::new(1.0, 0.0, 0.0)).length() < 1e-5,
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn grid_runs_back_from_the_line_in_two_columns() {
+    // The line is at x = 250. Slot 0 is the pole: 8 m behind it. Slot 2 is one row (8 m) further back, same column.
+    let nodes = place_markers(
+        &line(),
+        MarkerLayout {
+            grid_slots: 3,
+            pit_boxes: 1,
+        },
+        0,
+    );
+    let (s0, s1, s2) = (
+        position(find(&nodes, "AC_START_0")),
+        position(find(&nodes, "AC_START_1")),
+        position(find(&nodes, "AC_START_2")),
+    );
+    assert!((s0.x - 242.0).abs() < 1e-5 && (s2.x - 234.0).abs() < 1e-5);
+    assert!((s0.z - s2.z).abs() < 1e-5);
+    // Heading +X, side is -Z: slot 0 sits 3 m to the side, slot 1 on the other column.
+    assert!((s0.z + 3.0).abs() < 1e-5 && (s1.z - 3.0).abs() < 1e-5);
+}
+
+#[test]
+fn pits_sit_right_of_the_road_and_gates_straddle_it() {
+    // Right of the road is +Z here (away from the side vector). Gates are 1 m outside the 7 m edges.
+    let nodes = place_markers(
+        &line(),
+        MarkerLayout {
+            grid_slots: 1,
+            pit_boxes: 2,
+        },
+        0,
+    );
+    assert!((position(find(&nodes, "AC_PIT_0")).z - 17.0).abs() < 1e-5);
+    assert!((position(find(&nodes, "AC_PIT_1")).x - 278.0).abs() < 1e-5);
+    assert!((position(find(&nodes, "AC_TIME_0_L")).z + 8.0).abs() < 1e-5);
+    assert!((position(find(&nodes, "AC_TIME_0_R")).z - 8.0).abs() < 1e-5);
+    assert!(position(find(&nodes, "AC_TIME_1_L")).x.abs() > 1.0);
+}
+
+#[test]
+fn marker_cube_is_a_unit_outward_cube() {
+    // 24 vertices, 36 indices, radius sqrt(3)/2, and every triangle faces along its normal.
+    let mesh = marker_mesh(5);
+    assert_eq!(
+        (mesh.vertices.len(), mesh.indices.len(), mesh.material),
+        (24, 36, 5)
+    );
+    assert!((f64::from(mesh.bounds_radius) - 0.75_f64.sqrt()).abs() < 1e-4);
+    for tri in mesh.indices.chunks(3) {
+        let p = |i: u16| {
+            let [x, y, z] = mesh.vertices[usize::from(i)].position;
+            Vec3::new(f64::from(x), f64::from(y), f64::from(z))
+        };
+        let [nx, ny, nz] = mesh.vertices[usize::from(tri[0])].normal;
+        let normal = Vec3::new(f64::from(nx), f64::from(ny), f64::from(nz));
+        let face = (p(tri[1]) - p(tri[0])).cross(p(tri[2]) - p(tri[0]));
+        assert!(face.dot(normal) > 0.0);
+    }
+}
+
+#[test]
+fn is_marker_needs_an_ac_name_and_a_dummy() {
+    // A mesh named AC_x, or a dummy with another name, is not a marker.
+    assert!(is_marker(&Node::dummy("AC_PIT_3", crate::kn5::IDENTITY)));
+    assert!(!is_marker(&Node::dummy("road", crate::kn5::IDENTITY)));
+    assert!(!is_marker(&Node::mesh("AC_X", marker_mesh(0))));
+}
+
+#[test]
+fn extent_covers_the_grid_and_pits() {
+    // 12 slots: last row is 5, so the grid is 8 + 5 * 8 = 48 m deep and the hotlap start 12 m behind it. 12 pits: 20 + 11 * 8 = 108 m ahead.
+    assert_eq!(
+        marker_extent(MarkerLayout {
+            grid_slots: 12,
+            pit_boxes: 12
+        }),
+        (60.0, 108.0)
+    );
+    // A single slot still reaches back to the pole and the hotlap start.
+    assert_eq!(
+        marker_extent(MarkerLayout {
+            grid_slots: 1,
+            pit_boxes: 1
+        }),
+        (20.0, 20.0)
+    );
+}
