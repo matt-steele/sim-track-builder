@@ -349,6 +349,7 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **`check-all.sh` adds the Godot and web gates from the changed files** (`scripts/lib/areas.sh`, the same table CI uses). Why: Godot smoke and unit tests were 12 of the 24 failed CI jobs and only ran in CI. `--no-auto` turns it off; an unknown base runs both.
 - **The Godot CI job works out its platform from the runner** (launcher, archive type), replacing the per-platform matrix `include`, because `include` entries would bring an excluded macOS back.
 - **Actions updated** to `checkout@v7`, `setup-node@v7`, `upload-artifact@v7` (GitHub warned about Node 20). `release.yml` keeps its `upload-artifact`/`download-artifact` pair on v4: its publish job only runs on a tag, so a new pair could not be tested here.
+- **`scripts/coverage.sh` prints a digest, not llvm-cov's per-file table** (reviewer feedback: `ci-failures.sh` showed the whole table). It lists each file with an untested function, then the totals; `STB_COVERAGE_TABLE=1` brings the table back. A failing run is now about 3 lines instead of about 2,100. If no table was produced (build or test failure), the last 40 lines are shown.
 
 ## 2026-12-15: CI refreshes visual goldens
 
