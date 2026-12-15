@@ -2,7 +2,8 @@
 
 use super::binary::{ByteWriter, Kn5Error};
 use super::model::{Kn5, Material, Mesh, Node, NodeKind, Texture};
-use super::{MAGIC, MAX_MESH_VERTICES, MAX_NODE_DEPTH, MIN_VERSION};
+use super::validate::validate_mesh;
+use super::{MAGIC, MAX_NODE_DEPTH, MIN_VERSION, NODE_DUMMY, NODE_MESH};
 
 /// Writes a whole `.kn5` file to bytes, using the version stored in `kn5`.
 ///
@@ -31,7 +32,7 @@ pub fn write_kn5(kn5: &Kn5) -> Result<Vec<u8>, Kn5Error> {
     for m in &kn5.materials {
         write_material(&mut w, m)?;
     }
-    write_node(&mut w, &kn5.root, 1)?;
+    write_node(&mut w, &kn5.root, 1, kn5.materials.len())?;
     Ok(w.buf)
 }
 
@@ -72,15 +73,20 @@ fn write_material(w: &mut ByteWriter, m: &Material) -> Result<(), Kn5Error> {
 }
 
 /// Writes a node at nesting level `depth` (root is 1) and, depth first, its children.
-fn write_node(w: &mut ByteWriter, node: &Node, depth: usize) -> Result<(), Kn5Error> {
+fn write_node(
+    w: &mut ByteWriter,
+    node: &Node,
+    depth: usize,
+    materials: usize,
+) -> Result<(), Kn5Error> {
     // Refuse trees the reader would refuse.
     if depth > MAX_NODE_DEPTH {
         return Err(Kn5Error::TooDeep);
     }
     // Common header: type, name, child count, active flag.
     let node_type = match node.kind {
-        NodeKind::Dummy { .. } => 1,
-        NodeKind::Mesh(_) => 2,
+        NodeKind::Dummy { .. } => NODE_DUMMY,
+        NodeKind::Mesh(_) => NODE_MESH,
     };
     w.i32(node_type);
     w.string(&node.name)?;
@@ -89,36 +95,18 @@ fn write_node(w: &mut ByteWriter, node: &Node, depth: usize) -> Result<(), Kn5Er
     // Type-specific payload.
     match &node.kind {
         NodeKind::Dummy { matrix } => w.f32s(matrix),
-        NodeKind::Mesh(mesh) => write_mesh(w, &node.name, mesh)?,
+        NodeKind::Mesh(mesh) => write_mesh(w, &node.name, mesh, materials)?,
     }
     // Children follow their parent directly.
     for child in &node.children {
-        write_node(w, child, depth + 1)?;
-    }
-    Ok(())
-}
-
-/// Checks a mesh is drawable: under the vertex limit, a whole number of
-/// triangles, and every index pointing at a vertex.
-fn validate_mesh(name: &str, m: &Mesh) -> Result<(), Kn5Error> {
-    if m.vertices.len() > MAX_MESH_VERTICES {
-        return Err(Kn5Error::TooManyVertices(name.to_owned()));
-    }
-    if !m.indices.len().is_multiple_of(3) {
-        return Err(Kn5Error::NotTriangles(name.to_owned()));
-    }
-    if m.indices
-        .iter()
-        .any(|&i| usize::from(i) >= m.vertices.len())
-    {
-        return Err(Kn5Error::IndexOutOfRange(name.to_owned()));
+        write_node(w, child, depth + 1, materials)?;
     }
     Ok(())
 }
 
 /// Writes a mesh payload: flags, vertices, indices, material and bounds.
-fn write_mesh(w: &mut ByteWriter, name: &str, m: &Mesh) -> Result<(), Kn5Error> {
-    validate_mesh(name, m)?;
+fn write_mesh(w: &mut ByteWriter, name: &str, m: &Mesh, materials: usize) -> Result<(), Kn5Error> {
+    validate_mesh(name, m, materials)?;
     w.u8(u8::from(m.cast_shadows));
     w.u8(u8::from(m.visible));
     w.u8(u8::from(m.transparent));
