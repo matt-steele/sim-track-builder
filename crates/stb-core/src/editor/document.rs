@@ -13,6 +13,7 @@ use crate::layout::{
     ElementSpec, LayoutError, MAX_ELEMENTS, Pose, TrackSpec, exit_width_m, start_before,
     start_for_rotation,
 };
+use crate::pit::{PitError, PitLaneSpec};
 
 /// Fewest elements a layout may have (TRK-1); the web app refuses files with fewer.
 pub const MIN_ELEMENTS: usize = 2;
@@ -32,6 +33,8 @@ pub enum EditError {
     BadField(String),
     /// The edited layout cannot be built.
     Layout(LayoutError),
+    /// The edited pit lane is not valid (T-039).
+    Pit(PitError),
 }
 
 impl fmt::Display for EditError {
@@ -43,6 +46,7 @@ impl fmt::Display for EditError {
             Self::TooManyElements => write!(f, "a track can have at most {MAX_ELEMENTS} elements"),
             Self::BadField(why) => write!(f, "{why}"),
             Self::Layout(e) => write!(f, "{e}"),
+            Self::Pit(e) => write!(f, "{e}"),
         }
     }
 }
@@ -84,6 +88,8 @@ pub struct Document {
     /// Where the user put the start line on that straight, metres from its start;
     /// `None` puts it where the most grid slots fit.
     pub(super) start_line_m: Option<f64>,
+    /// The pit lane, if the track has one (T-039); see `editor::pit_lane`.
+    pub(super) pit: Option<PitLaneSpec>,
 }
 
 impl Default for Document {
@@ -136,6 +142,7 @@ impl Document {
             line: LineEdits::default(),
             start: None,
             start_line_m: None,
+            pit: None,
         }
     }
 
@@ -237,6 +244,8 @@ impl Document {
         if self.track.elements.len() <= MIN_ELEMENTS {
             return Err(EditError::TooFewElements);
         }
+        // A pit lane place on this element moves to a neighbour first.
+        self.rehome_pit_points(index);
         self.track.elements.remove(index);
         let id = self.ids.remove(index);
         self.kind_memory.remove(&id);
