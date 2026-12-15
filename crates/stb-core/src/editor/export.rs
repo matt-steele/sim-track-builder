@@ -96,6 +96,7 @@ impl Editor {
         let spec = self.with_pit_lane(spec, &ai_line, &surface)?;
         let spec = self.with_ground(spec, &road, &surface)?;
         let spec = self.with_land(spec, &road, &surface)?;
+        let spec = self.with_walls(spec, &surface)?;
         let spec = self.with_kerbs(spec, &road)?;
         let files = build_track_files_with_ai(&road, &ai_line, &spec)?;
         verify(&files)?;

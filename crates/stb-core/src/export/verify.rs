@@ -5,7 +5,7 @@ use super::files::TrackFiles;
 use super::paths::{FAST_LANE, IMAGES, KN5_EXTENSION, PIT_LANE, REQUIRED_FILES, SURFACES_INI};
 use crate::acdata::read_fast_lane;
 use crate::kn5::{NodeKind, read_kn5};
-use crate::scene::Surface;
+use crate::scene::{Surface, WALL_KEY};
 use crate::texture::{decode_dds, decode_png};
 
 /// Dummies every track needs.
@@ -29,7 +29,8 @@ fn collision_key(name: &str) -> Option<&str> {
     (rest.len() < name.len() && !key.is_empty()).then_some(key)
 }
 
-/// Checks the `.kn5`: textures decode, dummies exist, and every ground mesh has a known surface.
+/// Checks the `.kn5`: textures decode, dummies exist, and every ground mesh has a known
+/// surface (walls use AC's built-in `WALL`).
 fn check_kn5(bytes: &[u8]) -> Result<(), ExportError> {
     // Reading also enforces vertex limits and index ranges.
     let kn5 = read_kn5(bytes)?;
@@ -49,6 +50,10 @@ fn check_kn5(bytes: &[u8]) -> Result<(), ExportError> {
     let mut ground = 0;
     for node in nodes.iter().filter(|n| matches!(n.kind, NodeKind::Mesh(_))) {
         if let Some(key) = collision_key(&node.name) {
+            // Walls (T-022) use AC's built-in WALL surface and are not ground.
+            if key == WALL_KEY {
+                continue;
+            }
             if !known.contains(&key) {
                 return Err(fail(format!(
                     "mesh {} has unknown surface {key}",

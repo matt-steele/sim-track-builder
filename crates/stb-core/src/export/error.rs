@@ -12,6 +12,7 @@ use crate::scene::SceneError;
 use crate::surface::CurveError;
 use crate::texture::{ImageError, PngError};
 use crate::track::CentrelineError;
+use crate::wall::WallError;
 
 /// Why a track folder could not be built, checked or written.
 #[derive(Debug)]
@@ -42,6 +43,8 @@ pub enum ExportError {
     Ground(GroundError),
     /// The land round the track could not be built.
     Land(LandError),
+    /// A wall does not fit the layout; holds its id and why (T-022).
+    Wall(String, WallError),
     /// A kerb could not be placed on the track (T-020).
     Kerb(KerbError),
     /// A setting is out of range; holds which one.
@@ -70,6 +73,7 @@ impl fmt::Display for ExportError {
             Self::Area(name, e) => write!(f, "area \"{name}\": {e}"),
             Self::Ground(e) => write!(f, "areas: {e}"),
             Self::Land(e) => write!(f, "land: {e}"),
+            Self::Wall(id, e) => write!(f, "wall {id}: {e}"),
             Self::Kerb(e) => write!(f, "kerbs: {e}"),
             Self::BadSetting(what) => write!(f, "{what} is out of range"),
             Self::Verify(what) => write!(f, "check failed: {what}"),

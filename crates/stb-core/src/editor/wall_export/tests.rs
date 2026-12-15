@@ -1,0 +1,101 @@
+//! Unit tests for exporting walls from the editor.
+use super::*;
+use crate::editor::{Document, FileMeta};
+use crate::kn5::probe::{SurfaceProbe, is_ground_mesh};
+use crate::kn5::{Kn5, NodeKind, read_kn5};
+use crate::math::Vec3;
+use crate::pit::Side;
+use crate::pit::test_support::{ids, stadium_spec};
+use crate::wall::{WALL_SINK_M, Wall, WallKind};
+
+/// An editor holding the stadium with `walls`.
+fn editor(walls: Vec<Wall>) -> Editor {
+    let mut doc = Document::from_track(stadium_spec(), ids(), FileMeta::default());
+    doc.set_walls(walls).unwrap();
+    let mut editor = Editor::default();
+    editor.open(doc, 0).unwrap();
+    editor
+}
+
+/// A `kind` wall `id` on `side` of element `element`, from `from` to `to` along it.
+fn wall(id: &str, kind: WallKind, side: Side, (element, from, to): (&str, f64, f64)) -> Wall {
+    use crate::layout::Station;
+    Wall::new(
+        id,
+        kind,
+        side,
+        Station::new(element, from),
+        Station::new(element, to),
+    )
+}
+
+/// The exported `.kn5` of `editor`.
+fn export(editor: &Editor) -> Kn5 {
+    let mut spec = ExportSpec::new("walls");
+    spec.texture_side = 16;
+    let built = editor.build_export(&spec).unwrap();
+    read_kn5(built.files.get("walls.kn5").unwrap()).unwrap()
+}
+
+#[test]
+fn walls_export_as_wall_meshes_with_their_materials() {
+    let ed = editor(vec![
+        wall("w1", WallKind::Concrete, Side::Left, ("e1", 0.1, 0.6)),
+        wall("w2", WallKind::CatchFence, Side::Right, ("e2", 0.0, 1.0)),
+    ]);
+    let kn5 = export(&ed);
+    let walls: Vec<_> = kn5
+        .root
+        .walk()
+        .into_iter()
+        .filter(|n| n.name.contains("WALL"))
+        .collect();
+    assert_eq!(walls.len(), 2);
+    assert!(walls[0].name.starts_with("01WALL") && walls[1].name.starts_with("02WALL"));
+    // Their materials and textures are written, after the scene's own.
+    let names: Vec<&str> = kn5.materials.iter().map(|m| m.name.as_str()).collect();
+    assert!(names.ends_with(&["wall_concrete", "wall_catchfence"]));
+    assert!(kn5.textures.iter().any(|t| t.name == "wall_catchfence.dds"));
+    // The walls are not ground, so spawns and the ground probe ignore them.
+    assert!(walls.iter().all(|n| !is_ground_mesh(&n.name)));
+}
+
+#[test]
+fn walls_stand_on_the_exported_ground() {
+    let ed = editor(vec![wall(
+        "w1",
+        WallKind::Armco,
+        Side::Left,
+        ("e1", 0.2, 0.4),
+    )]);
+    let kn5 = export(&ed);
+    let ground = SurfaceProbe::from_nodes([&kn5.root], is_ground_mesh);
+    let node = kn5
+        .root
+        .walk()
+        .into_iter()
+        .find(|n| n.name.contains("WALL"))
+        .unwrap();
+    let NodeKind::Mesh(mesh) = &node.kind else {
+        panic!("a mesh");
+    };
+    // Every foot vertex is sunk just under the ground beneath it.
+    let low = mesh
+        .vertices
+        .iter()
+        .map(|v| v.position[1])
+        .fold(f32::MAX, f32::min);
+    let foot = mesh.vertices.iter().find(|v| v.position[1] == low).unwrap();
+    let [x, y, z] = foot.position.map(f64::from);
+    let under = ground.nearest_height(Vec3::new(x, y, z)).unwrap();
+    assert!((under - WALL_SINK_M - y).abs() < 1e-3, "{under} {y}");
+}
+
+#[test]
+fn a_wall_that_no_longer_fits_stops_the_export() {
+    let mut folded = wall("w7", WallKind::Concrete, Side::Left, ("e2", 0.1, 0.9));
+    folded.offset_m = crate::wall::MAX_OFFSET_M;
+    let ed = editor(vec![folded]);
+    let error = ed.build_export(&ExportSpec::new("walls")).unwrap_err();
+    assert!(error.to_string().starts_with("wall w7"), "{error}");
+}

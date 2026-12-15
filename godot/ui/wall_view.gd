@@ -1,0 +1,132 @@
+## The map with walls on top (T-022): every wall is drawn as a thick line along its
+## road-facing face, coloured by kind. While wall editing is on, each wall's ends get
+## round handles; a left press on a handle claims the drag (so it slides that end
+## along the road instead of panning), a press on a wall selects it, and clicks while
+## adding report where. The view only reports what the user did; the Walls card edits.
+extends "res://ui/terrain_view.gd"
+
+## Wall `id` was pressed (to select it).
+signal wall_picked(id: String)
+## Wall end `handle` (`w1/start`) was dragged to map position `at`, metres.
+signal wall_handle_moved(handle: String, at: Vector2)
+## The map was clicked at map position `at` while a wall is being added.
+signal wall_tapped(at: Vector2)
+
+## Colours per kind, in TrackSession.wall_kind_names() order, and for the selection.
+const WALL_COLOURS := {
+	"concrete": Color(0.78, 0.78, 0.76),
+	"tyreWall": Color(0.16, 0.16, 0.18),
+	"armco": Color(0.62, 0.7, 0.78),
+	"catchFence": Color(0.86, 0.86, 0.5),
+}
+const WALL_OUTLINE := Color(0.05, 0.05, 0.06, 0.8)
+const WALL_SELECTED := Color(0.3, 0.55, 1.0)
+const WALL_HANDLE_FILL := Color(0.12, 0.14, 0.18)
+## Least drawn width of a wall, pixels, so thin fences still show when zoomed out.
+const WALL_MIN_PX := 2.0
+## Extra width of the outline and of a selected wall, pixels.
+const WALL_OUTLINE_PX := 1.5
+const WALL_SELECTED_PX := 3.0
+## Handle radius, pixels, and how close a press must be to pick a handle or a wall.
+const WALL_HANDLE_PX := 7.0
+const WALL_PICK_PX := 10.0
+## Where a half-placed wall starts is marked with a ring this big, pixels.
+const WALL_FIRST_RING_PX := 9.0
+
+## The walls as TrackSession.walls() gives them.
+var _walls: Array = []
+## Whether walls can be picked and dragged, set by the editor from the card.
+var wall_editing := false
+## The selected wall's id, and whether map clicks add a wall.
+var wall_selected := ""
+var wall_adding := false
+## Where a half-placed wall starts, when there is one (map metres).
+var wall_first := Vector2.ZERO
+var wall_has_first := false
+## The handle being dragged, or empty.
+var _wall_drag := ""
+
+
+## Shows the layout, its other layers and its walls.
+func show_session(track_session: TrackSession) -> void:
+	super.show_session(track_session)
+	_walls = track_session.walls()
+
+
+## The handle id under `pixel`, or empty when none is (or editing is off).
+func wall_handle_under(pixel: Vector2) -> String:
+	if not wall_editing or session == null:
+		return ""
+	return session.wall_handle_at(camera.to_map(pixel), metres(WALL_PICK_PX))
+
+
+## The id of the wall under `pixel`, or empty when none is (or editing is off).
+func wall_under(pixel: Vector2) -> String:
+	if not wall_editing or session == null:
+		return ""
+	return session.wall_at(camera.to_map(pixel), metres(WALL_PICK_PX))
+
+
+## A click adds a wall's end while adding; otherwise as the terrain view does.
+func click(pixel: Vector2, track_session: TrackSession) -> void:
+	if wall_adding:
+		wall_tapped.emit(camera.to_map(pixel))
+	else:
+		super.click(pixel, track_session)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not _handle_wall_drag(event):
+		super._gui_input(event)
+
+
+## Handles a press on a handle or a wall, a handle's drag and its release. Returns true if used.
+func _handle_wall_drag(event: InputEvent) -> bool:
+	var button := event as InputEventMouseButton
+	if button != null and button.button_index == MOUSE_BUTTON_LEFT and not wall_adding:
+		if button.pressed:
+			_wall_drag = wall_handle_under(button.position)
+			var id := _wall_drag.get_slice("/", 0) if _wall_drag != "" else wall_under(button.position)
+			if id != "":
+				wall_picked.emit(id)
+			return id != ""
+		var was_dragging := _wall_drag != ""
+		_wall_drag = ""
+		return was_dragging
+	var motion := event as InputEventMouseMotion
+	if motion != null and _wall_drag != "":
+		wall_handle_moved.emit(_wall_drag, camera.to_map(motion.position))
+		return true
+	return false
+
+
+## The colour a wall of save name `kind` is drawn in.
+static func wall_colour(kind: String) -> Color:
+	return WALL_COLOURS.get(kind, Color.WHITE)
+
+
+func _draw_overlays() -> void:
+	super._draw_overlays()
+	for wall: Dictionary in _walls:
+		_draw_wall(wall)
+	if wall_adding and wall_has_first:
+		draw_arc(camera.to_view(wall_first), WALL_FIRST_RING_PX, 0.0, TAU, 24, WALL_SELECTED, RING_SELECTED_PX, ANTIALIAS)
+
+
+## Draws one wall: its face as a thick outlined line, then its end handles while editing.
+func _draw_wall(wall: Dictionary) -> void:
+	var line: PackedVector2Array = wall["points"]
+	if line.size() < 2:
+		return
+	var pixels := PackedVector2Array()
+	for p in line:
+		pixels.append(camera.to_view(p))
+	var selected: bool = wall["id"] == wall_selected
+	var width := maxf(float(wall["thickness"]) * camera.scale, WALL_MIN_PX)
+	draw_polyline(pixels, WALL_SELECTED if selected else WALL_OUTLINE, width + (WALL_SELECTED_PX if selected else WALL_OUTLINE_PX), ANTIALIAS)
+	draw_polyline(pixels, wall_colour(wall["kind"]), width, ANTIALIAS)
+	if not wall_editing:
+		return
+	for end in [pixels[0], pixels[pixels.size() - 1]]:
+		draw_circle(end, WALL_HANDLE_PX, WALL_SELECTED if selected else WALL_HANDLE_FILL, true, -1.0, ANTIALIAS)
+		draw_arc(end, WALL_HANDLE_PX, 0.0, TAU, 24, wall_colour(wall["kind"]), RING_PX, ANTIALIAS)

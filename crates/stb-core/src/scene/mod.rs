@@ -12,6 +12,7 @@ mod spawn;
 mod straight;
 mod surface;
 mod validate;
+mod wall;
 
 pub use area::{
     AREA_CHUNK_M, AREA_TILE_M, GroundScene, MIN_GRASS_BAND_M, area_surface, preview_meshes,
@@ -34,3 +35,7 @@ pub use pit::PitScene;
 pub use spawn::{SPAWN_CLEARANCE_M, ground_probe, is_spawn_marker, stand_spawns};
 pub use straight::{SMALLEST_MARKERS, StraightFit, fit_on_straight};
 pub use surface::Surface;
+pub use wall::{
+    WALL_KEY, WALL_TEXTURE_SIDE, WallBuild, is_cut_out, wall_image, wall_material,
+    wall_texture_name,
+};

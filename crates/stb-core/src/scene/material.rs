@@ -41,15 +41,15 @@ const DIFFUSE_SLOT: i32 = 0;
 /// The lighting values of one material, as AC's `ksPerPixel` shader reads them.
 pub(super) struct MaterialLook {
     /// Material name in the `.kn5`.
-    name: &'static str,
+    pub(super) name: &'static str,
     /// Ambient light factor.
-    ambient: f32,
+    pub(super) ambient: f32,
     /// Diffuse light factor.
-    diffuse: f32,
+    pub(super) diffuse: f32,
     /// Specular highlight strength.
-    specular: f32,
+    pub(super) specular: f32,
     /// Specular highlight sharpness.
-    specular_exp: f32,
+    pub(super) specular_exp: f32,
 }
 
 /// Asphalt: slightly shiny.

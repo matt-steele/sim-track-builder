@@ -32,3 +32,9 @@ fn area_errors_name_the_area() {
     let kerb = ExportError::from(crate::kerb::KerbError::Backwards("k1".to_owned()));
     assert!(kerb.to_string().starts_with("kerbs"));
 }
+
+#[test]
+fn wall_errors_name_the_wall() {
+    let wall = ExportError::Wall("w3".to_owned(), crate::wall::WallError::TooFarInside);
+    assert!(wall.to_string().starts_with("wall w3: "));
+}

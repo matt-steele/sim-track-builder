@@ -48,6 +48,8 @@ fn ground_meshes_are_any_physics_number_then_a_key() {
     // Road, grass and sand all count; visual meshes (no number or 0) and bare numbers do not.
     assert!(is_ground_mesh("1ROAD") && is_ground_mesh("01GRASS3") && is_ground_mesh("2SAND"));
     assert!(!is_ground_mesh("GRASS") && !is_ground_mesh("0GRASS") && !is_ground_mesh("12"));
+    // Walls are not ground, wherever the key is (T-022).
+    assert!(!is_ground_mesh("01WALL3") && !is_ground_mesh("1ROADWALL"));
 }
 
 #[test]
