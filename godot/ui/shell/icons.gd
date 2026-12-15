@@ -16,7 +16,6 @@ const SHAPES := {
 	"elevation": "<path d=\"M3 18l5-7 4 4 3-5 6 8\"/><path d=\"M3 21h18\"/>",
 	"preview": "<path d=\"M12 3l8 4.5v9L12 21l-8-4.5v-9z\"/><path d=\"M4 7.5l8 4.5 8-4.5M12 12v9\"/>",
 	# Tools, in dock order.
-	"elements": "<path d=\"M4 19c4 0 4-14 8-14s4 14 8 14\"/><circle cx=\"4\" cy=\"19\" r=\"1.5\"/><circle cx=\"20\" cy=\"19\" r=\"1.5\"/>",
 	"track": "<rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"6\"/>",
 	"photo": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"M21 16l-5-5-8 8\"/>",
 	"elevation_tool": "<path d=\"M3 17l5-6 4 3 4-7 5 10\"/>",
