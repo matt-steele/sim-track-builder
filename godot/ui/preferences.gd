@@ -40,7 +40,7 @@ func save_file() -> bool:
 
 ## The stored text for `key`, or `fallback` when none is stored.
 func get_text(key: String, fallback := "") -> String:
-	return str(_config.get_value(SECTION, key, fallback))
+	return str(get_value(key, fallback))
 
 
 ## The stored folder for `key` if it still exists on disk, otherwise `fallback`.
@@ -57,6 +57,9 @@ func set_text(key: String, value: String) -> bool:
 
 ## The stored value (any type) for `key`, or `fallback` when none is stored.
 func get_value(key: String, fallback: Variant = null) -> Variant:
+	# Checked first: ConfigFile logs an error for a missing key when the default is null.
+	if not _config.has_section_key(SECTION, key):
+		return fallback
 	return _config.get_value(SECTION, key, fallback)
 
 
