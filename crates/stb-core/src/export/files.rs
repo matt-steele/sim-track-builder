@@ -1,0 +1,242 @@
+//! Builds every file of a track folder in memory.
+
+use super::error::ExportError;
+use super::paths::{
+    FAST_LANE, KN5_EXTENSION, MAP_INI, MAP_PNG, MODELS_INI, OUTLINE_PNG, PREVIEW_PNG, SURFACES_INI,
+    UI_JSON,
+};
+use super::render::{Bounds, MapView, draw_track};
+use crate::acdata::{
+    AiParams, MapPlacement, Run, TrackInfo, map_ini, models_ini, surfaces_ini, ui_track_json,
+    write_fast_lane,
+};
+use crate::kn5::{Texture, write_kn5};
+use crate::scene::{SceneAssets, SceneSpec, Surface, build_scene};
+use crate::texture::{Image, asphalt, encode_dds, encode_png, grass};
+use crate::track::Centreline;
+
+/// Smallest procedural texture side, pixels.
+pub const MIN_TEXTURE_SIDE: u32 = 4;
+/// Largest procedural texture side, pixels.
+pub const MAX_TEXTURE_SIDE: u32 = 4096;
+/// Default procedural texture side, pixels.
+pub const DEFAULT_TEXTURE_SIDE: u32 = 512;
+/// Description of a track nobody has described yet.
+const DEFAULT_DESCRIPTION: &str = "Track made with Sim Track Builder";
+/// Country and city shown until the user sets them.
+const DEFAULT_PLACE: &str = "Unknown";
+/// The picker tag for a closed circuit.
+const TRACK_TAG: &str = "circuit";
+/// File name of the road texture inside the `.kn5`.
+const ROAD_TEXTURE: &str = "road.dds";
+/// File name of the grass texture inside the `.kn5`.
+const GRASS_TEXTURE: &str = "grass.dds";
+/// The texture kind AC writes for ordinary diffuse maps.
+const TEXTURE_KIND: i32 = 1;
+/// Size of `ui/outline.png`, pixels (as Mugello).
+pub const OUTLINE_SIZE: (u32, u32) = (365, 192);
+/// Size of `ui/preview.png`, pixels.
+pub const PREVIEW_SIZE: (u32, u32) = (355, 200);
+/// Empty border round the track in the UI images, pixels.
+const UI_MARGIN_PX: f64 = 12.0;
+/// Empty border round the track in `map.png`, pixels.
+pub const MAP_MARGIN_PX: f64 = 20.0;
+/// Longest side of `map.png`, pixels.
+pub const MAP_MAX_SIDE_PX: f64 = 2048.0;
+/// Size of the car marker AC draws on the map, pixels.
+const MAP_DRAWING_SIZE_PX: f64 = 10.0;
+/// Fully transparent pixel.
+const CLEAR: [u8; 4] = [0, 0, 0, 0];
+/// White, for the outline and map.
+const WHITE: [u8; 4] = [255, 255, 255, 255];
+/// Dark grey backdrop of the preview.
+const PREVIEW_BACKGROUND: [u8; 4] = [38, 42, 46, 255];
+/// Light grey track of the preview.
+const PREVIEW_TRACK: [u8; 4] = [190, 195, 200, 255];
+
+/// Everything the exporter needs besides the centreline.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExportSpec {
+    /// Scene settings; `scene.name` is the track id (folder and `.kn5` name).
+    pub scene: SceneSpec,
+    /// AI line settings.
+    pub ai: AiParams,
+    /// Name shown in the track picker.
+    pub display_name: String,
+    /// One-line description.
+    pub description: String,
+    /// Country shown in the picker.
+    pub country: String,
+    /// City shown in the picker.
+    pub city: String,
+    /// Side of the procedural textures, pixels.
+    pub texture_side: u32,
+}
+
+impl ExportSpec {
+    /// Defaults for a track whose id is `id`; the display name starts as the id.
+    #[must_use]
+    pub fn new(id: &str) -> Self {
+        Self {
+            scene: SceneSpec::new(id),
+            ai: AiParams::default(),
+            display_name: id.to_owned(),
+            description: DEFAULT_DESCRIPTION.to_owned(),
+            country: DEFAULT_PLACE.to_owned(),
+            city: DEFAULT_PLACE.to_owned(),
+            texture_side: DEFAULT_TEXTURE_SIDE,
+        }
+    }
+}
+
+/// One file of the folder: its path under the track folder and its bytes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TrackFile {
+    /// Forward-slash path relative to the track folder, such as `ai/fast_lane.ai`.
+    pub path: String,
+    /// File contents.
+    pub bytes: Vec<u8>,
+}
+
+/// The whole track folder, in memory.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TrackFiles {
+    /// The track id, which names the `.kn5`.
+    pub id: String,
+    /// Every file.
+    pub files: Vec<TrackFile>,
+}
+
+impl TrackFiles {
+    /// The bytes of the file at `path`, if present.
+    #[must_use]
+    pub fn get(&self, path: &str) -> Option<&[u8]> {
+        self.files
+            .iter()
+            .find(|f| f.path == path)
+            .map(|f| f.bytes.as_slice())
+    }
+}
+
+/// A file made from text.
+fn text_file(path: &str, text: String) -> TrackFile {
+    TrackFile {
+        path: path.to_owned(),
+        bytes: text.into_bytes(),
+    }
+}
+
+/// A PNG file.
+fn png_file(path: &str, image: &Image) -> Result<TrackFile, ExportError> {
+    Ok(TrackFile {
+        path: path.to_owned(),
+        bytes: encode_png(image)?,
+    })
+}
+
+/// A `.kn5` texture holding the DDS of `image`.
+fn texture(name: &str, image: &Image) -> Texture {
+    Texture {
+        kind: TEXTURE_KIND,
+        name: name.to_owned(),
+        data: encode_dds(image),
+    }
+}
+
+/// `map.png` and the `map.ini` that places it.
+fn map_files(line: &Centreline) -> Result<[TrackFile; 2], ExportError> {
+    let view = MapView::at_scale(&Bounds::of(line), MAP_MARGIN_PX, MAP_MAX_SIDE_PX);
+    let image = draw_track(line, &view, CLEAR, WHITE);
+    let placement = MapPlacement {
+        width: f64::from(view.width_px),
+        height: f64::from(view.height_px),
+        margin: MAP_MARGIN_PX,
+        // AC maps a world point to pixel = (world + offset) / scale_factor, so the scale is
+        // metres per pixel and the offsets are in metres.
+        scale_factor: 1.0 / view.px_per_m,
+        max_size: f64::from(view.width_px.max(view.height_px)),
+        x_offset: view.origin_x / view.px_per_m,
+        z_offset: view.origin_z / view.px_per_m,
+        drawing_size: MAP_DRAWING_SIZE_PX,
+    };
+    Ok([
+        png_file(MAP_PNG, &image)?,
+        text_file(MAP_INI, map_ini(&placement)?),
+    ])
+}
+
+/// The two UI images.
+fn ui_images(line: &Centreline) -> Result<[TrackFile; 2], ExportError> {
+    let bounds = Bounds::of(line);
+    let draw = |(w, h): (u32, u32), background, colour| {
+        let view = MapView::fit(&bounds, w, h, UI_MARGIN_PX);
+        draw_track(line, &view, background, colour)
+    };
+    Ok([
+        png_file(OUTLINE_PNG, &draw(OUTLINE_SIZE, CLEAR, WHITE))?,
+        png_file(
+            PREVIEW_PNG,
+            &draw(PREVIEW_SIZE, PREVIEW_BACKGROUND, PREVIEW_TRACK),
+        )?,
+    ])
+}
+
+/// `ui/ui_track.json` for the track.
+fn ui_json(line: &Centreline, spec: &ExportSpec) -> Result<TrackFile, ExportError> {
+    // Positive area means clockwise on the map (Z down), as calibrated on Mugello.
+    let run = if line.signed_area_xz() > 0.0 {
+        Run::Clockwise
+    } else {
+        Run::Anticlockwise
+    };
+    let info = TrackInfo {
+        name: spec.display_name.clone(),
+        description: spec.description.clone(),
+        tags: vec![TRACK_TAG.to_owned()],
+        country: spec.country.clone(),
+        city: spec.city.clone(),
+        length_m: line.length(),
+        width_m: line.mean_width(),
+        pitboxes: spec.scene.pit_boxes,
+        run,
+    };
+    Ok(text_file(UI_JSON, ui_track_json(&info)?))
+}
+
+/// Builds every file of the track folder for `line`.
+///
+/// # Errors
+/// [`ExportError`] if any part of the track cannot be built.
+pub fn build_track_files(line: &Centreline, spec: &ExportSpec) -> Result<TrackFiles, ExportError> {
+    if !(MIN_TEXTURE_SIDE..=MAX_TEXTURE_SIDE).contains(&spec.texture_side) {
+        return Err(ExportError::BadSetting("texture size"));
+    }
+    let id = &spec.scene.name;
+    let assets = SceneAssets {
+        road: texture(ROAD_TEXTURE, &asphalt(spec.texture_side)),
+        grass: texture(GRASS_TEXTURE, &grass(spec.texture_side)),
+    };
+    let kn5_name = format!("{id}.{KN5_EXTENSION}");
+    let mut files = vec![
+        TrackFile {
+            path: kn5_name.clone(),
+            bytes: write_kn5(&build_scene(line, &spec.scene, assets)?)?,
+        },
+        text_file(MODELS_INI, models_ini(&[&kn5_name])),
+        text_file(SURFACES_INI, surfaces_ini(&Surface::ALL)),
+        TrackFile {
+            path: FAST_LANE.to_owned(),
+            bytes: write_fast_lane(line, &spec.ai)?,
+        },
+        ui_json(line, spec)?,
+    ];
+    files.extend(map_files(line)?);
+    files.extend(ui_images(line)?);
+    Ok(TrackFiles {
+        id: id.clone(),
+        files,
+    })
+}
+
+#[cfg(test)]
+mod tests;

@@ -3,8 +3,10 @@
 
 mod dds;
 mod image;
+mod png;
 mod procedural;
 
 pub use dds::{DdsError, decode_dds, encode_dds};
 pub use image::{Image, ImageError, MAX_SIDE};
+pub use png::{PngError, decode_png, encode_png};
 pub use procedural::{asphalt, grass};

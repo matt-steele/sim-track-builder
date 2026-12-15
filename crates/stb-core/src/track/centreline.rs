@@ -205,6 +205,21 @@ impl Centreline {
             .fold(f64::INFINITY, f64::min)
     }
 
+    /// Twice the signed area of the loop's outline in the ground (x, z) plane, metres squared.
+    ///
+    /// Positive when the lap runs clockwise on a map whose Z axis points down the page
+    /// (calibrated on Mugello); negative when it runs anticlockwise.
+    #[must_use]
+    pub fn signed_area_xz(&self) -> f64 {
+        // Shoelace sum over each edge, the last wrapping back to the first.
+        (0..self.frames.len())
+            .map(|i| {
+                let (a, b) = (self.wrapped(i).position, self.wrapped(i + 1).position);
+                a.x * b.z - b.x * a.z
+            })
+            .sum()
+    }
+
     /// Mean road width over all samples, metres.
     #[must_use]
     pub fn mean_width(&self) -> f64 {

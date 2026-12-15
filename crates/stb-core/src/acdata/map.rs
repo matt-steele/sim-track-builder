@@ -12,13 +12,13 @@ pub struct MapPlacement {
     pub height: f64,
     /// Empty border around the track, pixels.
     pub margin: f64,
-    /// World metres per pixel divisor (1 = one pixel per metre).
+    /// Metres per pixel: AC maps a world point to `(world + offset) / scale_factor`.
     pub scale_factor: f64,
     /// Longest side of the map the game will draw, pixels.
     pub max_size: f64,
-    /// Pixels from the image's left edge to world X = 0.
+    /// Metres from world X = 0 to the image's left edge (the origin's pixel column times the scale).
     pub x_offset: f64,
-    /// Pixels from the image's top edge to world Z = 0.
+    /// Metres from world Z = 0 to the image's top edge (the origin's pixel row times the scale).
     pub z_offset: f64,
     /// Size of the car marker, pixels.
     pub drawing_size: f64,

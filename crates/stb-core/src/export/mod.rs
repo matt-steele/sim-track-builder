@@ -1,0 +1,19 @@
+//! Writing a whole track folder: every file AC needs, built in memory,
+//! checked by re-reading them, then written to disk.
+//!
+//! Folder layout follows the Mugello reference: `<id>.kn5`, `models.ini`,
+//! `data/surfaces.ini`, `data/map.ini`, `ai/fast_lane.ai`, `ui/ui_track.json`,
+//! `ui/outline.png`, `ui/preview.png` and `map.png`.
+
+mod error;
+mod files;
+mod paths;
+mod render;
+mod verify;
+mod write;
+
+pub use error::ExportError;
+pub use files::{ExportSpec, TrackFile, TrackFiles, build_track_files};
+pub use render::{Bounds, MapView, draw_track};
+pub use verify::verify;
+pub use write::write_files;

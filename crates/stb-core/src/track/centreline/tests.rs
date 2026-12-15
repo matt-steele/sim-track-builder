@@ -1,5 +1,6 @@
 //! Unit tests for the parent module.
 use super::*;
+use crate::track::{CentrelineSource, OvalSpec, Turn};
 
 /// A frame heading +X at the origin, 7 m either side.
 fn frame() -> Frame {
@@ -144,4 +145,46 @@ fn min_turn_radius_is_infinite_on_a_straight_and_finite_round_a_bend() {
     )
     .unwrap();
     assert!((bend.min_turn_radius() - 10.0 / std::f64::consts::FRAC_PI_2).abs() < 1e-9);
+}
+
+#[test]
+fn signed_area_flips_with_direction() {
+    // The same oval turning each way has opposite signs and equal size (two straights of
+    // 100 m plus a 50 m radius circle: area about 100 * 100 + pi * 50^2, doubled).
+    let area = |turn| {
+        OvalSpec {
+            straight_m: 100.0,
+            radius_m: 50.0,
+            turn,
+            ..OvalSpec::default()
+        }
+        .centreline()
+        .unwrap()
+        .signed_area_xz()
+    };
+    let (left, right) = (area(Turn::Left), area(Turn::Right));
+    assert!((left + right).abs() < 1e-6, "{left} {right}");
+    let expected = 2.0 * (100.0 * 100.0 + std::f64::consts::PI * 50.0 * 50.0);
+    assert!((left.abs() - expected).abs() / expected < 0.01, "{left}");
+}
+
+#[test]
+fn signed_area_is_positive_for_a_clockwise_lap_on_the_map() {
+    // Going +X, then +Z (down the page), then back is clockwise on a map with Z down.
+    let corners = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)];
+    let frames = corners
+        .iter()
+        .enumerate()
+        .map(|(i, &(x, z))| {
+            Frame::flat(
+                Vec3::new(x, 0.0, z),
+                Vec3::new(1.0, 0.0, 0.0),
+                10.0 * i as f64,
+                5.0,
+                5.0,
+            )
+        })
+        .collect();
+    let square = Centreline::new(frames, 40.0).unwrap();
+    assert!((square.signed_area_xz() - 200.0).abs() < 1e-9);
 }
