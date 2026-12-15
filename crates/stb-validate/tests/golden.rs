@@ -145,3 +145,31 @@ fn a_layout_with_runoff_areas_passes_with_every_area_surface_defined() {
     }
     assert_warnings(&validate(&folder), &EXPORT_WARNINGS);
 }
+
+#[test]
+fn a_layout_with_land_terrain_passes_with_hills_that_meet_the_road() {
+    // The runoff circuit with an infield hill, an outside hill and a dip: the file reopens
+    // with the same points, and the export's land meets the road and runoff with no gaps.
+    let fixture = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/terrain-circuit.stbtrack"
+    );
+    let doc = open_file(&std::fs::read_to_string(fixture).unwrap()).unwrap();
+    assert_eq!(doc.terrain_points().len(), 3);
+    let reopened = open_file(&doc.to_file_text("", "2026-12-15T00:00:00Z")).unwrap();
+    assert_eq!(reopened.terrain_points(), doc.terrain_points());
+    let mut editor = Editor::default();
+    editor.open(doc, 0).unwrap();
+    let mut spec = ExportSpec::new("terrain_circuit");
+    spec.texture_side = TEXTURE_SIDE;
+    let built = editor.build_export(&spec).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let folder = write_files(dir.path(), &built.files).unwrap();
+    let report = validate(&folder);
+    assert!(
+        report.to_text().contains("[PASS] ground-gaps"),
+        "{}",
+        report.to_text()
+    );
+    assert_warnings(&report, &EXPORT_WARNINGS);
+}

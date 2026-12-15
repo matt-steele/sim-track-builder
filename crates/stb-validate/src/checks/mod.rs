@@ -6,6 +6,7 @@
 mod ai_lines;
 mod data_files;
 mod external;
+mod ground_gaps;
 mod kn5;
 mod markers;
 mod road_shape;
@@ -18,6 +19,7 @@ mod vertex_limit;
 pub use ai_lines::AiLines;
 pub use data_files::{DataFiles, MAP_SECTION, UI_LENGTH, UI_PITBOXES, json_number};
 pub use external::External;
+pub use ground_gaps::{GAP_TOLERANCE_M, GroundGaps, MAX_STEP_M};
 pub use kn5::Kn5Read;
 pub use markers::{Markers, REQUIRED as REQUIRED_MARKERS};
 pub use road_shape::{
@@ -55,6 +57,7 @@ pub fn builtin() -> Vec<Box<dyn Check>> {
         Box::new(AiLines),
         Box::new(Markers),
         Box::new(RoadShape),
+        Box::new(GroundGaps),
         Box::new(TimeAttack),
     ]
 }

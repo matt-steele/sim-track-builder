@@ -1,5 +1,7 @@
 //! The drivable road surface read back from a track's `.kn5` files, for checks
 //! that need heights under a point: banking (twist) and pit crossover clearance.
+//! The same structure also holds every collision surface (road, runoff, grass,
+//! land), for the ground gap check.
 //!
 //! Road meshes are the collision meshes whose name is a physics number then
 //! `ROAD` (`1ROAD`, `01ROAD3`), as AC reads them. Their triangles are placed in
@@ -33,6 +35,19 @@ pub fn is_road_mesh(name: &str) -> bool {
     rest.len() < name.len() && rest.starts_with(ROAD_KEY)
 }
 
+/// Whether `name` is any collision mesh: a physics number above 0, then a surface key
+/// that starts with a letter (`1ROAD`, `01GRASS3`). A visual mesh has no number or 0.
+#[must_use]
+pub fn is_ground_mesh(name: &str) -> bool {
+    // The leading digits are the physics id; all zeros means visual only.
+    let rest = name.trim_start_matches(|c: char| c.is_ascii_digit());
+    let id = &name[..name.len() - rest.len()];
+    id.bytes().any(|b| b != b'0') && rest.starts_with(|c: char| c.is_ascii_alphabetic())
+}
+
+/// Picks the nodes whose meshes (and their children's meshes) a surface holds, by name.
+type MeshFilter = fn(&str) -> bool;
+
 /// Every road triangle of a track, ready for vertical probes.
 #[derive(Debug, Default)]
 pub struct RoadSurface {
@@ -46,10 +61,21 @@ impl RoadSurface {
     /// The road surface of every model in `kn5s`.
     #[must_use]
     pub fn from_kn5s<'a>(kn5s: impl IntoIterator<Item = &'a Kn5>) -> Self {
+        Self::with_filter(kn5s, is_road_mesh)
+    }
+
+    /// Every collision surface (any [`is_ground_mesh`] name) of every model in `kn5s`.
+    #[must_use]
+    pub fn ground_from_kn5s<'a>(kn5s: impl IntoIterator<Item = &'a Kn5>) -> Self {
+        Self::with_filter(kn5s, is_ground_mesh)
+    }
+
+    /// The triangles of the meshes `wanted` picks in every model in `kn5s`.
+    fn with_filter<'a>(kn5s: impl IntoIterator<Item = &'a Kn5>, wanted: MeshFilter) -> Self {
         // Collect the triangles, then bucket each one by its ground box.
         let mut surface = Self::default();
         for kn5 in kn5s {
-            collect(&kn5.root, &IDENTITY, false, &mut surface.triangles);
+            collect(&kn5.root, &IDENTITY, wanted, false, &mut surface.triangles);
         }
         for (index, tri) in surface.triangles.iter().enumerate() {
             let (lo, hi) = (cell_of(min_xz(tri)), cell_of(max_xz(tri)));
@@ -66,6 +92,12 @@ impl RoadSurface {
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.triangles.is_empty()
+    }
+
+    /// Every triangle, as three world points.
+    #[must_use]
+    pub fn triangles(&self) -> &[[Vec3; 3]] {
+        &self.triangles
     }
 
     /// Heights of every road surface directly above or below ground point `x`, `z`, metres.
@@ -86,12 +118,18 @@ impl RoadSurface {
     }
 }
 
-/// Adds the world triangles of road meshes under `node` (with parent transform `parent`).
-/// `in_road` is set once an ancestor is a road node, so meshes grouped under a
-/// `1ROAD` dummy count too.
-fn collect(node: &Node, parent: &[f32; 16], in_road: bool, out: &mut Vec<[Vec3; 3]>) {
-    // Dummies add their transform; road meshes add their triangles.
-    let road = in_road || is_road_mesh(&node.name);
+/// Adds the world triangles of the meshes `wanted` picks under `node` (with parent
+/// transform `parent`). `in_road` is set once an ancestor is picked, so meshes grouped
+/// under a `1ROAD` dummy count too.
+fn collect(
+    node: &Node,
+    parent: &[f32; 16],
+    wanted: MeshFilter,
+    in_road: bool,
+    out: &mut Vec<[Vec3; 3]>,
+) {
+    // Dummies add their transform; picked meshes add their triangles.
+    let road = in_road || wanted(&node.name);
     let world = match &node.kind {
         NodeKind::Dummy { matrix } => multiply(matrix, parent),
         NodeKind::Mesh(mesh) => {
@@ -112,7 +150,7 @@ fn collect(node: &Node, parent: &[f32; 16], in_road: bool, out: &mut Vec<[Vec3; 
         }
     };
     for child in &node.children {
-        collect(child, &world, road, out);
+        collect(child, &world, wanted, road, out);
     }
 }
 
