@@ -1,0 +1,64 @@
+## Materials for the 3D preview drawn with our own track shaders (T-057): each
+## preview part (`road`, `land`, or a drivable area kind) gets a ShaderMaterial
+## built from TrackShaders' description, which is the same `.kn5` material the
+## export writes. Materials and textures are made once per part and texture name
+## and shared, so redrawing the preview never builds them again.
+extends RefCounted
+
+## Used for a part TrackShaders does not know, so a typo shows as plain grey.
+const FALLBACK_COLOUR := Color(0.5, 0.5, 0.5)
+
+## Texture side, pixels (TrackShaders' preview size unless a test asks for less).
+var texture_side: int = TrackShaders.PREVIEW_TEXTURE_SIDE
+## Part name to Material, and `.kn5` texture name to Texture2D.
+var _materials := {}
+var _textures := {}
+
+
+## The material for preview part `part`, made on first use.
+func for_part(part: String) -> Material:
+	if not _materials.has(part):
+		_materials[part] = build(TrackShaders.part_shading(part))
+	return _materials[part]
+
+
+## A ShaderMaterial for a TrackShaders description, or a grey StandardMaterial3D
+## when the description is empty or its shader is missing.
+func build(description: Dictionary) -> Material:
+	var shader: Shader = null
+	if description.has("shader") and ResourceLoader.exists(description["shader"]):
+		shader = load(description["shader"])
+	if shader == null:
+		var plain := StandardMaterial3D.new()
+		plain.albedo_color = FALLBACK_COLOUR
+		return plain
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	var floats: Dictionary = description["floats"]
+	for uniform in floats:
+		material.set_shader_parameter(uniform, floats[uniform])
+	var emissive: Color = description["emissive"]
+	material.set_shader_parameter(description["emissive_uniform"], Vector3(emissive.r, emissive.g, emissive.b))
+	var textures: Dictionary = description["textures"]
+	for uniform in textures:
+		var texture := texture_named(textures[uniform])
+		if texture != null:
+			material.set_shader_parameter(uniform, texture)
+	return material
+
+
+## The texture for `.kn5` texture name `name`, with mip maps, made on first use;
+## null for a name the export never writes.
+func texture_named(name: String) -> Texture2D:
+	if not _textures.has(name):
+		_textures[name] = image_texture(TrackShaders.texture_rgba(name, texture_side))
+	return _textures[name]
+
+
+## An ImageTexture with mip maps from TrackShaders.texture_rgba's dictionary, or null when it is empty.
+static func image_texture(data: Dictionary) -> ImageTexture:
+	if not data.has("rgba"):
+		return null
+	var image := Image.create_from_data(data["width"], data["height"], false, Image.FORMAT_RGBA8, data["rgba"])
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
