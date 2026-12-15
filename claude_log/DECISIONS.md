@@ -226,3 +226,9 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 
 - **Matt approved every item of the usability review** (including his own notes U-30 to U-37 and B-10), so slices A to O are queued from the report in `usability-review/` (project files). Chicane removal (slice O) must keep old and web-app files opening by converting each chicane into straights and corners.
 - **Never reuse a tracker id for different work.** Cited ids in PRs, logs and tests would silently change meaning. New work gets a new id; a dropped task keeps its id marked dropped (as T-040).
+
+## 2026-12-15: Slice K, global dialogs movable and distinct (U-30, U-31)
+
+- **Choice**: every global dialog (Preferences, Export settings, Open, Save as, photo and export-folder choosers, Keyboard shortcuts, About) is wrapped by `ui/shell/global_dialog.gd`. It reopens where the user last closed it (`dialog_positions` in preferences, pulled back inside the window if it shrank) and the dialog's own title bar drags it. Looks: a `GlobalDialog` theme variation (accent outline and accent title text) plus a dimmed backdrop over the window while one is open. Tool cards stay plain dark floating panels with a tool icon.
+- **Alternatives**: our own drag code on the title (more code; Godot's embedded windows already drag); a different title-bar fill (the title bar is part of the border style, so only the outline and text colour change cleanly); one shared backdrop node (needs the three panels to share an owner, so each dialog owns its backdrop instead).
+- **Not stored**: dialog size (position only). Reverse: delete `global_dialog.gd` and restore `popup_centered`.

@@ -36,6 +36,7 @@ func test_show_dialogs_pop_them_up() -> void:
 	actions.open_dialog.hide()
 	actions.show_save_as()
 	check(actions.save_dialog.visible, "save not shown")
+	check(actions.open_place.dialog == actions.open_dialog and actions.save_place.dialog == actions.save_dialog, "places")
 	actions.save_dialog.hide()
 
 

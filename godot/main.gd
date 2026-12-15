@@ -39,6 +39,7 @@ const PreferencesDialog := preload("res://ui/shell/preferences_dialog.gd")
 const EditorCommands := preload("res://ui/shell/editor_commands.gd")
 const ExportTargets := preload("res://ui/shell/export_targets.gd")
 const HelpDialogs := preload("res://ui/shell/help_dialogs.gd")
+const GlobalDialog := preload("res://ui/shell/global_dialog.gd")
 const ToolDock := preload("res://ui/shell/tool_dock.gd")
 const ToolCard := preload("res://ui/shell/tool_card.gd")
 const ToolSwitcher := preload("res://ui/shell/tool_switcher.gd")
@@ -106,6 +107,9 @@ var menu_bar: PanelContainer = MenuBarScript.new()
 var view_column: PanelContainer = ViewColumn.new()
 var preferences_dialog: AcceptDialog = PreferencesDialog.new()
 var export_dialog := AcceptDialog.new()
+## The global look and remembered places of the two dialogs above; built in _ready.
+var preferences_place: RefCounted
+var export_place: RefCounted
 ## Every command (menus, shortcuts); built in _ready.
 var commands: RefCounted
 ## Ends the app after File > Quit; tests swap it so the test run keeps going.
@@ -142,6 +146,8 @@ func _ready() -> void:
 		card.prefs = prefs
 		card.restore_position()
 	preferences_dialog.setup(prefs)
+	preferences_place = GlobalDialog.new(preferences_dialog, "preferences", prefs)
+	export_place = GlobalDialog.new(export_dialog, "export_settings", prefs)
 	for panel in panels():
 		panel.setup(session)
 		panel.edited.connect(on_edited)
@@ -400,12 +406,12 @@ func export_with(target_id: String) -> bool:
 
 ## File > Export settings...
 func show_export_settings() -> void:
-	export_dialog.popup_centered()
+	export_place.show()
 
 
 ## File > Preferences... (Ctrl+,)
 func show_preferences() -> void:
-	preferences_dialog.popup_centered()
+	preferences_place.show()
 
 
 ## Help > Keyboard shortcuts, listed from the command list.
@@ -414,7 +420,7 @@ func show_shortcuts() -> void:
 	dialog.confirmed.connect(dialog.queue_free)
 	dialog.canceled.connect(dialog.queue_free)
 	add_child(dialog)
-	dialog.popup_centered()
+	GlobalDialog.new(dialog, "shortcuts", prefs).show()
 
 
 ## Help > About.
@@ -423,7 +429,7 @@ func show_about() -> void:
 	dialog.confirmed.connect(dialog.queue_free)
 	dialog.canceled.connect(dialog.queue_free)
 	add_child(dialog)
-	dialog.popup_centered()
+	GlobalDialog.new(dialog, "about", prefs).show()
 
 
 ## File > Quit (Ctrl+Q): closes the way the window's close button does, so the app's

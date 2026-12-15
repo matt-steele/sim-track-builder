@@ -154,3 +154,9 @@ func test_set_editing_shows_the_frame_and_reports() -> void:
 	check(panel.editing() and changes.size() == 1, "editing not on")
 	panel.set_editing(false)
 	check(not panel.editing(), "editing not off")
+
+
+func test_photo_dialog_has_a_remembered_place() -> void:
+	var panel := PhotoPanel.new()
+	add(panel)
+	check(panel.place.dialog == panel.dialog, "place")

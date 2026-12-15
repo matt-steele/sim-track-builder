@@ -1,6 +1,7 @@
 ## Unit tests for main.gd.
 extends "res://tests/unit_test.gd"
 
+const EditorTheme := preload("res://ui/editor_theme.gd")
 const MainScene := preload("res://main.tscn")
 const Main := preload("res://main.gd")
 const Helpers := preload("res://tests/helpers.gd")
@@ -534,6 +535,14 @@ func test_dialogs_open() -> void:
 	main.show_shortcuts()
 	main.show_about()
 	check(main.get_child_count() == before + 2, "help dialogs")
+
+
+func test_global_dialogs_share_the_global_look() -> void:
+	var main := _main()
+	for dialog: AcceptDialog in [main.export_dialog, main.preferences_dialog]:
+		check(dialog.theme_type_variation == EditorTheme.GLOBAL_DIALOG_VARIATION, "look")
+	check(main.preferences_place.dialog == main.preferences_dialog, "preferences place")
+	check(main.export_place.dialog == main.export_dialog, "export place")
 
 
 func test_quit_ends_the_app_through_end_app() -> void:

@@ -19,6 +19,8 @@ const KEY_CAMERA := "map_camera"
 const KEY_WINDOW := "window"
 ## Where the user left each floating card: card id to {x, y} in canvas pixels.
 const KEY_CARD_POSITIONS := "card_positions"
+## Where the user left each global dialog: dialog id to {x, y} in window pixels.
+const KEY_DIALOG_POSITIONS := "dialog_positions"
 ## Display units: "metric" or "imperial" (ui/units.gd). Files always store metres.
 const KEY_UNITS := "units"
 ## The most recently opened or saved track files, newest first (File > Open recent).

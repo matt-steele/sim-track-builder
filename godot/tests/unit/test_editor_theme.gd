@@ -26,6 +26,16 @@ func test_build_defines_the_variations() -> void:
 	check(theme.get_font_size("font_size", EditorTheme.TITLE_VARIATION) == EditorTheme.FONT_SIZE_TITLE, "title")
 
 
+func test_global_dialogs_have_their_own_accent_outlined_look() -> void:
+	var theme := EditorTheme.build()
+	var global_box: StyleBoxFlat = theme.get_stylebox("panel", EditorTheme.GLOBAL_DIALOG_VARIATION)
+	var plain_box: StyleBoxFlat = theme.get_stylebox("panel", "AcceptDialog")
+	check(global_box.border_color == EditorTheme.COLOUR_ACCENT, "accent outline")
+	check(global_box.border_width_left == EditorTheme.BORDER_GLOBAL_DIALOG, "outline width")
+	check(plain_box.border_color != EditorTheme.COLOUR_ACCENT, "plain dialogs must differ")
+	check(theme.get_color("title_color", EditorTheme.GLOBAL_DIALOG_VARIATION) == EditorTheme.COLOUR_ACCENT, "title")
+
+
 func test_buttons_have_every_state_and_the_primary_uses_the_accent() -> void:
 	var theme := EditorTheme.build()
 	for state in ["normal", "hover", "pressed", "disabled"]:
