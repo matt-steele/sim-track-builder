@@ -132,6 +132,24 @@ pub struct AreaTextures {
     pub sand: Texture,
 }
 
+/// The lighting look a surface's meshes are exported with (the pit lane is road).
+fn look_of(surface: Surface) -> &'static MaterialLook {
+    match surface {
+        Surface::Road | Surface::Pit => &ROAD_LOOK,
+        Surface::Grass => &GRASS_LOOK,
+        Surface::Runoff => &RUNOFF_LOOK,
+        Surface::Gravel => &GRAVEL_LOOK,
+        Surface::Sand => &SAND_LOOK,
+    }
+}
+
+/// The `.kn5` material `surface`'s meshes are exported with, sampling `texture`.
+/// The 3D preview reads the same material (T-057), so what it draws matches the export.
+#[must_use]
+pub fn surface_material(surface: Surface, texture: &str) -> Material {
+    material(look_of(surface), Some(texture))
+}
+
 /// The material index each surface's meshes use.
 pub(super) fn material_of(surface: Surface) -> i32 {
     match surface {

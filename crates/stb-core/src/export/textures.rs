@@ -11,6 +11,7 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::kn5::Texture;
+use crate::scene::Surface;
 use crate::texture::{Image, asphalt, encode_dds, grass, gravel, runoff, sand};
 
 /// Largest texture side kept between exports, pixels: five 1,024 px textures with
@@ -43,6 +44,18 @@ impl SurfaceTexture {
         Self::Gravel,
         Self::Sand,
     ];
+
+    /// The texture `surface`'s meshes sample (the pit lane uses the road's).
+    #[must_use]
+    pub fn for_surface(surface: Surface) -> Self {
+        match surface {
+            Surface::Road | Surface::Pit => Self::Road,
+            Surface::Grass => Self::Grass,
+            Surface::Runoff => Self::Runoff,
+            Surface::Gravel => Self::Gravel,
+            Surface::Sand => Self::Sand,
+        }
+    }
 
     /// The texture's file name inside the `.kn5`.
     #[must_use]

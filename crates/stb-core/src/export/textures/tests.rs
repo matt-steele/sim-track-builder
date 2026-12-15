@@ -1,6 +1,7 @@
 //! Unit tests for the export's surface texture cache.
 
 use super::{MAX_CACHED_SIDE, SurfaceTexture, encoded, is_cached, surface_texture};
+use crate::scene::Surface;
 use crate::texture::{asphalt, decode_dds, encode_dds, grass, gravel, runoff, sand};
 
 // Each test uses its own sides, so tests running at once in one process never
@@ -61,4 +62,33 @@ fn a_kn5_texture_carries_the_kind_name_and_bytes() {
     assert_eq!(texture.kind, 1);
     assert_eq!(texture.name, "road.dds");
     assert_eq!(texture.data, encode_dds(&asphalt(4)));
+}
+
+#[test]
+fn each_surface_samples_its_own_texture() {
+    // The pit lane shares the road's asphalt; every other surface has its own.
+    assert_eq!(
+        SurfaceTexture::for_surface(Surface::Road),
+        SurfaceTexture::Road
+    );
+    assert_eq!(
+        SurfaceTexture::for_surface(Surface::Pit),
+        SurfaceTexture::Road
+    );
+    assert_eq!(
+        SurfaceTexture::for_surface(Surface::Grass),
+        SurfaceTexture::Grass
+    );
+    assert_eq!(
+        SurfaceTexture::for_surface(Surface::Runoff),
+        SurfaceTexture::Runoff
+    );
+    assert_eq!(
+        SurfaceTexture::for_surface(Surface::Gravel),
+        SurfaceTexture::Gravel
+    );
+    assert_eq!(
+        SurfaceTexture::for_surface(Surface::Sand),
+        SurfaceTexture::Sand
+    );
 }
