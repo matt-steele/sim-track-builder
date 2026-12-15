@@ -2,7 +2,9 @@
 //! strips as the main road so what you see is what the export writes.
 
 use stb_core::kerb::KerbBands;
-use stb_core::scene::PitScene;
+use stb_core::kn5::MAX_MESH_VERTICES;
+use stb_core::pit::Paint;
+use stb_core::scene::{PitScene, paint_meshes};
 
 use super::{MeshArrays, TerrainSession, road_arrays};
 
@@ -28,6 +30,39 @@ impl TerrainSession {
             p[1] += PIT_PREVIEW_RAISE_M as f32;
         }
         Some(arrays)
+    }
+}
+
+/// One colour of pit paint's mesh arrays, to draw with that colour's material.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PaintArrays {
+    /// The paint's colour, which picks its material.
+    pub paint: Paint,
+    /// The mesh to draw.
+    pub arrays: MeshArrays,
+}
+
+impl TerrainSession {
+    /// The pit lane's paint meshes (T-136), one per mesh and colour, lifted with the lane.
+    /// Empty with no lane or no markings.
+    #[must_use]
+    pub fn pit_paint_arrays(&self) -> Vec<PaintArrays> {
+        let Some(pit) = self.pit.as_ref() else {
+            return Vec::new();
+        };
+        paint_meshes(&pit.paint, MAX_MESH_VERTICES)
+            .iter()
+            .map(|(paint, mesh)| {
+                let mut arrays = MeshArrays::from_mesh(mesh);
+                for p in &mut arrays.positions {
+                    p[1] += PIT_PREVIEW_RAISE_M as f32;
+                }
+                PaintArrays {
+                    paint: *paint,
+                    arrays,
+                }
+            })
+            .collect()
     }
 }
 

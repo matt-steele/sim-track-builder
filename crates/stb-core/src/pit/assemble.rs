@@ -150,4 +150,6 @@ pub fn build_pit(
 }
 
 #[cfg(test)]
+mod offset_tests;
+#[cfg(test)]
 mod tests;

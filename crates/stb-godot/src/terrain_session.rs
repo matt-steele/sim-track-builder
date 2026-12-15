@@ -28,6 +28,7 @@ use stb_core::terrain::{
 use stb_core::track::Frame;
 
 pub use arrays::{MeshArrays, kerb_arrays, road_arrays};
+pub use pit::PaintArrays;
 pub use walls::WallArrays;
 
 /// Grid spacing of the preview terrain, metres. Coarse enough to rebuild while dragging.

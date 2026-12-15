@@ -20,6 +20,7 @@ fn scene() -> PitScene {
     PitScene {
         lane: Centreline::new(frames, 25.0).unwrap(),
         boxes: Vec::new(),
+        paint: stb_core::pit::PitPaint::default(),
     }
 }
 
@@ -49,4 +50,39 @@ fn a_pit_lane_is_drawn_as_an_open_raised_strip() {
             .iter()
             .all(|p| (f64::from(p[1]) - PIT_PREVIEW_RAISE_M).abs() < 1e-6)
     );
+}
+
+#[test]
+fn pit_paint_is_drawn_per_colour_and_lifted_with_the_lane() {
+    use stb_core::pit::{Paint, PitPaint};
+    // No lane, no paint.
+    let mut s = TerrainSession::default();
+    assert!(s.pit_paint_arrays().is_empty());
+    // One yellow and one white quad, each lying at height 1 m.
+    let quad = |x: f64| {
+        [
+            Vec3::new(x, 1.0, 0.0),
+            Vec3::new(x + 1.0, 1.0, 0.0),
+            Vec3::new(x + 1.0, 1.0, 1.0),
+            Vec3::new(x, 1.0, 1.0),
+        ]
+    };
+    let mut lane = scene();
+    lane.paint = PitPaint {
+        yellow: vec![quad(0.0)],
+        white: vec![quad(4.0)],
+    };
+    s.set_pit(Some(lane));
+    let paint = s.pit_paint_arrays();
+    let colours: Vec<Paint> = paint.iter().map(|p| p.paint).collect();
+    assert_eq!(colours, [Paint::Yellow, Paint::White]);
+    for p in &paint {
+        assert_eq!(p.arrays.indices.len(), 6);
+        assert!(
+            p.arrays
+                .positions
+                .iter()
+                .all(|v| (f64::from(v[1]) - 1.0 - PIT_PREVIEW_RAISE_M).abs() < 1e-6)
+        );
+    }
 }

@@ -59,3 +59,15 @@ fn every_wall_kind_has_a_part_with_its_own_material_and_texture() {
     let concrete = part_shading(&wall_part(WallKind::Concrete)).unwrap();
     assert_ne!(armco.variant, concrete.variant);
 }
+
+#[test]
+fn paint_parts_use_the_export_paint_materials_and_textures() {
+    // Each colour has a part name that reads back, a material and a solid-colour texture.
+    assert_eq!(paint_part(Paint::Yellow), "paint_yellow");
+    assert_eq!(part_paint("paint_white"), Some(Paint::White));
+    assert_eq!(part_paint("paint_red"), None);
+    let shading = part_shading("paint_yellow").unwrap();
+    assert_eq!(shading.textures[0].1, "paint_yellow.dds");
+    let image = texture_image("paint_white.dds", 8).unwrap();
+    assert_eq!(image, paint_image(Paint::White, 8));
+}

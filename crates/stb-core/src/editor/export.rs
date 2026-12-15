@@ -264,6 +264,8 @@ mod grid_tests;
 #[cfg(test)]
 mod kerb_tests;
 #[cfg(test)]
+mod pit_tests;
+#[cfg(test)]
 mod profile_tests;
 #[cfg(test)]
 mod tests;

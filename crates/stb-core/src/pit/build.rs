@@ -14,7 +14,7 @@ pub const PIT_STEP_M: f64 = 1.0;
 /// Blends tighter than this radius are flagged, metres.
 pub const MIN_BLEND_RADIUS_M: f64 = 12.0;
 /// How far from the lane's centre a parked car sits, as a share of the half width.
-const BOX_OFFSET_SHARE: f64 = 0.5;
+pub(super) const BOX_OFFSET_SHARE: f64 = 0.5;
 /// Slack when fitting boxes, metres: the sampled body can read a hair shorter than its elements.
 const FIT_TOLERANCE_M: f64 = 0.05;
 /// Half the width of a flared merge's tip, metres: the lane never closes to a

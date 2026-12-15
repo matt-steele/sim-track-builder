@@ -13,6 +13,8 @@ mod check;
 mod defaults;
 mod ends;
 mod export;
+mod markings;
+mod paint;
 mod place;
 mod shape;
 mod spec;
@@ -26,6 +28,12 @@ pub use ends::{BlendEnds, blend_ends};
 pub use export::{
     AI_LEAD_M, Ground, PIT_LIFT_M, PitExport, PitExportError, pit_export, pit_lane_scene,
 };
+pub use markings::{
+    BOX_OUTLINE_RANGE_M, DEFAULT_BOX_LENGTH_M, DEFAULT_BOX_WIDTH_M, DEFAULT_HOT_LANE_M,
+    DEFAULT_LINE_WIDTH_M, DEFAULT_SECONDARY_LANE_M, LINE_WIDTH_RANGE_M, MARKING_LANE_RANGE_M,
+    PitMarkings,
+};
+pub use paint::{PAINT_LIFT_M, Paint, PaintQuad, PitPaint, pit_paint};
 pub use place::{beside_track, station_of, track_at_wrapped};
 pub use shape::{PitBox, PitPart, PitSample, PitShape, PitShapeError, PitWarning};
 

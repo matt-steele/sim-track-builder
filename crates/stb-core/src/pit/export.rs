@@ -6,6 +6,7 @@ use std::fmt;
 
 use super::blend::blend_curve;
 use super::build::PIT_STEP_M;
+use super::paint::pit_paint;
 use super::shape::{PitShape, PitShapeError};
 use super::spec::PitLaneSpec;
 use crate::acdata::SpeedLimit;
@@ -224,7 +225,8 @@ pub fn pit_lane_scene(
             Frame::flat(at, forward(b.pose.heading), b.s, 0.0, 0.0)
         })
         .collect();
-    Ok(PitScene { lane, boxes })
+    let paint = pit_paint(spec, shape, &lane);
+    Ok(PitScene { lane, boxes, paint })
 }
 
 /// `shape` (built from `spec`) ready to export beside the racing line `ai_line`, on
