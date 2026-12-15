@@ -1,0 +1,56 @@
+//! Unit tests for the start/finish in the session.
+
+use super::*;
+use crate::session::describe::START_MARK;
+use crate::session::tests::stadium;
+use serde_json::json;
+
+#[test]
+fn a_closed_circuit_shows_the_automatic_start() {
+    let s = stadium();
+    assert_eq!(s.start_element(), None);
+    let view = s.start_view().expect("closed circuit");
+    assert!(!view.chosen);
+    assert_eq!(view.grid_slots, view.full_slots);
+    assert_eq!(view.slots.len(), view.grid_slots);
+    // The line spans the road: its ends are a road width apart.
+    let [a, b] = view.line;
+    let width = (a[0] - b[0]).hypot(a[1] - b[1]);
+    assert!((width - 8.0).abs() < 0.5, "{width}");
+    // Forward is a unit vector.
+    assert!((view.forward[0].hypot(view.forward[1]) - 1.0).abs() < 1e-4);
+}
+
+#[test]
+fn choosing_and_dragging_the_start_line() {
+    let mut s = stadium();
+    assert!(s.drag_start_line([0.0, 0.0]).is_err(), "nothing chosen");
+    assert!(s.set_start_element(Some(1)).is_err(), "a corner");
+    s.set_start_element(Some(2)).expect("straight");
+    assert_eq!(s.start_element(), Some(2));
+    assert!(s.summary(2).ends_with(START_MARK));
+    assert!(!s.summary(0).ends_with(START_MARK));
+    // Drag the line to the pole slot's position: it moves back along the straight.
+    let before = s.start_view().expect("chosen");
+    assert!(before.chosen);
+    let pole = before.slots[0].at;
+    s.drag_start_line([f64::from(pole[0]), f64::from(pole[1])])
+        .expect("drag");
+    let after = s.start_view().expect("chosen");
+    let moved = (after.line[0][0] - before.line[0][0]).hypot(after.line[0][1] - before.line[0][1]);
+    assert!(moved > 4.0, "{moved}");
+    s.set_start_element(None).expect("auto");
+    assert_eq!(s.start_element(), None);
+}
+
+#[test]
+fn nothing_to_draw_without_a_circuit_or_choice() {
+    let mut s = Session::default();
+    assert_eq!(s.start_view(), None);
+    s.set_field(0, "lengthM", json!(200.0)).expect("long");
+    s.set_start_element(Some(0)).expect("straight");
+    assert!(
+        s.start_view().is_some(),
+        "a chosen straight shows on an open layout"
+    );
+}

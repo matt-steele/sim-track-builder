@@ -216,3 +216,7 @@ func test_restore_camera_keeps_the_saved_view_instead_of_fitting() -> void:
 	check(view.restore_camera({"scale": 4.0, "offset": Vector2(1, 2), "angle": 0.0}), "rejected")
 	check(not view._fit_pending and view.camera.scale == 4.0, "fit still pending")
 	check(not view.restore_camera("junk"), "junk accepted")
+
+
+func test_the_plain_view_draws_the_layout_start_itself() -> void:
+	check(not _view()._draws_start(), "plain view leaves the start line to a layer")

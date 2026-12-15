@@ -116,8 +116,9 @@ fn markers_face_the_direction_of_travel() {
 }
 
 #[test]
-fn grid_runs_back_from_the_line_in_two_columns() {
-    // The line is at x = 250. Slot 0 is the pole: 8 m behind it. Slot 2 is one row (8 m) further back, same column.
+fn grid_runs_back_from_the_line_in_two_staggered_columns() {
+    // The line is at x = 250. Slot 0 is the pole: 8 m behind it. Slot 1 is staggered 4 m
+    // further back on the other column; slot 2 is 8 m behind the pole, same column.
     let nodes = place_markers(
         &line(),
         MarkerLayout {
@@ -132,7 +133,7 @@ fn grid_runs_back_from_the_line_in_two_columns() {
         position(find(&nodes, "AC_START_2")),
     );
     assert!((s0.x - 242.0).abs() < 1e-5 && (s2.x - 234.0).abs() < 1e-5);
-    assert!((s0.z - s2.z).abs() < 1e-5);
+    assert!((s1.x - 238.0).abs() < 1e-5 && (s0.z - s2.z).abs() < 1e-5);
     // Heading +X, side is -Z: slot 0 sits 3 m to the side, slot 1 on the other column.
     assert!((s0.z + 3.0).abs() < 1e-5 && (s1.z - 3.0).abs() < 1e-5);
 }
@@ -186,13 +187,13 @@ fn is_marker_needs_an_ac_name_and_a_dummy() {
 
 #[test]
 fn extent_covers_the_grid_and_pits() {
-    // 12 slots: last row is 5, so the grid is 8 + 5 * 8 = 48 m deep and the hotlap start 12 m behind it. 12 pits: 20 + 11 * 8 = 108 m ahead.
+    // 12 staggered slots 4 m apart: the grid is 8 + 11 * 4 = 52 m deep and the hotlap start 12 m behind it. 12 pits: 20 + 11 * 8 = 108 m ahead.
     assert_eq!(
         marker_extent(MarkerLayout {
             grid_slots: 12,
             pit_boxes: 12
         }),
-        (60.0, 108.0)
+        (64.0, 108.0)
     );
     // A single slot still reaches back to the pole and the hotlap start.
     assert_eq!(

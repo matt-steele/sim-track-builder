@@ -183,7 +183,7 @@ fn a_short_straight_exports_with_a_note_about_the_grid() {
     .unwrap();
     let text = String::from_utf8(text).unwrap();
     assert!(
-        text.contains("grid slots") && text.contains("168 m"),
+        text.contains("grid slots") && text.contains("172 m"),
         "{text}"
     );
 }

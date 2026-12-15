@@ -8,6 +8,7 @@ mod describe;
 mod files;
 mod line;
 mod preview;
+mod start;
 
 use std::time::Instant;
 
@@ -20,6 +21,7 @@ use stb_core::editor::{
 pub use files::ExportReport;
 pub use line::HandleView;
 pub use preview::{EDGE_CENTRE, EDGE_LEFT, EDGE_RIGHT, Edge, EndMarker};
+pub use start::{SlotView, StartView};
 
 /// An error as the text the UI shows.
 pub(crate) fn describe_error(error: impl std::fmt::Display) -> String {

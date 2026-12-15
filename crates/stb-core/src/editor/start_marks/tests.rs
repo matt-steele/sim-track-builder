@@ -31,7 +31,7 @@ fn a_closed_circuit_shows_where_export_puts_the_start() {
     assert!(!marks.chosen);
     assert_eq!(marks.markers, WANTED_MARKERS);
     assert_eq!(marks.slots.len(), WANTED_MARKERS.grid_slots);
-    assert!((marks.full_grid_m - 168.0).abs() < 1e-9);
+    assert!((marks.full_grid_m - 172.0).abs() < 1e-9);
     // Pole is just behind the line, on the left.
     let (pole_s, pole_lateral) = marks.slots[0];
     assert!(pole_s < marks.line_s && pole_lateral > 0.0);

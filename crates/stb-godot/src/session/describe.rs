@@ -6,6 +6,9 @@ use stb_core::layout::{ElementSpec, TurnDirection, default_corner_radius, effect
 
 use super::Session;
 
+/// Added to the start/finish straight's summary in the element list.
+pub const START_MARK: &str = " · start/finish";
+
 /// One element in a few words, e.g. `Corner · right 120° · R 25 m`.
 #[must_use]
 pub fn summary(element: &ElementSpec) -> String {
@@ -50,14 +53,21 @@ pub struct LoopState {
 }
 
 impl Session {
-    /// Summary of the element at `index`, empty past the end.
+    /// Summary of the element at `index`, empty past the end. The chosen start/finish
+    /// straight says so.
     #[must_use]
     pub fn summary(&self, index: usize) -> String {
-        self.editor()
+        let text = self
+            .editor()
             .document()
             .element(index)
             .map(summary)
-            .unwrap_or_default()
+            .unwrap_or_default();
+        if self.editor().document().start_element() == Some(index) {
+            format!("{text}{START_MARK}")
+        } else {
+            text
+        }
     }
 
     /// Lap length, or open length, metres.

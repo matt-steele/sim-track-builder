@@ -1,9 +1,9 @@
-## The schematic with the racing line on top (LINE-3, LINE-5): draws the line the AI
+## The schematic with the start/finish and the racing line on top (LINE-3, LINE-5): draws the line the AI
 ## drives and, while line editing is on, its entry, apex and exit points. A left press
 ## on a point claims the drag (so it moves the point instead of panning the map); a
 ## click on the road while adding a point reports where. The view only reports what the
 ## user did; the line panel makes the edits.
-extends "res://ui/track_view.gd"
+extends "res://ui/start_view.gd"
 
 ## A point was pressed (to select it); `id` is the point's id.
 signal line_point_picked(id: String)
@@ -101,6 +101,7 @@ static func kind_colour(kind: String) -> Color:
 
 
 func _draw_overlays() -> void:
+	super._draw_overlays()
 	if _line.size() >= 2:
 		draw_polyline(Painter.to_pixels(_line, camera, MAX_DRAW_SEGMENTS), RACING_LINE, RACING_LINE_PX, ANTIALIAS)
 	if not line_editing:

@@ -60,3 +60,16 @@ func test_set_auto_length_fixes_and_frees_the_length() -> void:
 	check(panel.auto_length.visible and panel.auto_length.button_pressed, "auto at start")
 	check(panel.set_auto_length(false) and not panel.session.length_is_auto(0), "not fixed")
 	check(panel.set_auto_length(true) and panel.session.length_is_auto(0), "not automatic")
+
+
+func test_start_here_shows_on_straights_and_picks_the_start() -> void:
+	var panel := _panel(0)
+	check(panel.start_here.visible and not panel.start_here.button_pressed, "straight, not yet start")
+	check(panel.set_start_here(true) and panel.session.start_element() == 0, "not chosen")
+	panel.refresh()
+	check(panel.start_here.button_pressed, "not shown as chosen")
+	check(panel.set_start_here(false) and panel.session.start_element() == panel.NO_ELEMENT, "not cleared")
+	panel.session.select(1)
+	check(not panel.set_start_here(true), "corner accepted as the start")
+	panel.refresh()
+	check(not panel.start_here.visible, "shown on a corner")
