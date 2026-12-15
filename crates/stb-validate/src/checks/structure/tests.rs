@@ -100,3 +100,17 @@ fn triples_need_three_finite_numbers() {
     assert!(!is_triple("1,a,3"));
     assert!(!is_triple("1,inf,3"));
 }
+
+#[test]
+fn folder_names_follow_the_ac_rule() {
+    // Uppercase, a dash, or more than 32 characters each get the folder-name warning.
+    for id in ["Oval", "oval-track", &"o".repeat(MAX_ID_LEN + 1)] {
+        let found = Fixture::oval(id).run(&Structure);
+        assert!(
+            mentions(&found, &format!("warning: folder name {id} should be")),
+            "{id}: {found:?}"
+        );
+    }
+    let longest = "o".repeat(MAX_ID_LEN);
+    assert!(Fixture::oval(&longest).run(&Structure).is_empty());
+}

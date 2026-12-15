@@ -2,7 +2,7 @@
 
 Formula Libre is the simulator this track builder targets. It loads tracks in the AC1 format, the track format of the original Assetto Corsa that most track mods use, so the builder's export has to write that format.
 
-Source: `mugello.zip` in the project files (45 files, about 400 MB unpacked). Everything below was read straight from those files with a throwaway parser, unless marked *(from memory)*.
+Source: `mugello.zip` in the project files (45 files, about 400 MB unpacked). Everything below was read straight from those files with a throwaway parser, unless marked *(from memory)* or *(guide)*. *(guide)* means the assettocorsamods.net "Build your first track" guide: community knowledge, not a spec, so the validator only warns on it. The full list from that guide is in "Rules from the AC track guide" at the end.
 
 ## Folder layout
 
@@ -45,19 +45,19 @@ Strings are an int32 length followed by the bytes, with no terminator. Indices a
 
 ### Naming rules that drive gameplay
 
-- **Collision meshes** are named `<digits><SURFACE KEY><anything>`, such as `01ROAD1`, `19KERB1415`, `04GRASS53`, `11TARMAC-MUG-A…`. The KEY must match a `KEY=` in `data/surfaces.ini`. In Mugello they all sit in `1.kn5`, cut into numbered sectors 01 to 19.
+- **Collision meshes** are named `<digits><SURFACE KEY><anything>`, such as `01ROAD1`, `19KERB1415`, `04GRASS53`, `11TARMAC-MUG-A…`. The KEY must match a `KEY=` in `data/surfaces.ini`. In Mugello they all sit in `1.kn5`, cut into numbered sectors 01 to 19. *(guide)* The leading number is the physics ID: only an ID above 0 is physical, so `0ROAD` (or no number) is graphics only. Name one key per mesh: `1GRASS_road` makes AC pick a surface unpredictably, and `WALL` anywhere in a physical mesh's name makes it a wall.
 - **Dummies**, each a type 1 node with a type 2 mesh under it of the same name:
   - `AC_START_0..23`: grid slots
   - `AC_PIT_0..23`: pit boxes (count = `pitboxes` in ui_track.json)
   - `AC_HOTLAP_START_0`: hotlap start
-  - `AC_TIME_0_L/R` .. `AC_TIME_2_L/R`: timing gates (0 is start/finish)
+  - `AC_TIME_0_L/R` .. `AC_TIME_2_L/R`: timing gates (0 is start/finish). *(guide)* Only two intermediates (1 and 2) are read.
   - `AC_CREW_n_LODA/B`: pit crew, `AC_POBJECT_n`: movable objects, `AC_AUDIO_*`: audio emitters
 - *(from memory)* A minimal drivable track needs at least AC_START_0, AC_PIT_0, AC_HOTLAP_START_0 and AC_TIME_0_L/R, plus a road mesh whose name matches a surface.
 
 ## data/surfaces.ini
 
 One `[SURFACE_n]` section per surface: KEY, FRICTION, DAMPING, WAV, WAV_PITCH, FF_EFFECT, DIRT_ADDITIVE, BLACK_FLAG_TIME, IS_VALID_TRACK, SIN_HEIGHT, SIN_LENGTH, IS_PITLANE, VIBRATION_GAIN, VIBRATION_LENGTH.
-Mugello's keys and friction: CONCRETE 0.96, CARPET 0.96, PITS-MUG 0.96 (pit lane), CURB 0.99, OUT 0.91, TARMAC-MUG-A 0.99, KERB 0.92, CUTRD 0.95, GRS-CUT 0.6. *(from memory)* ROAD, GRASS, SAND and KERB are Assetto Corsa's built-in default surfaces (still to confirm for Formula Libre), which explains why `01ROAD1` and `GRASS` meshes appear without their own section here. This maps straight onto our planned "surface attribute" controls: each surface type in the editor becomes a mesh name prefix plus a surfaces.ini entry.
+Mugello's keys and friction: CONCRETE 0.96, CARPET 0.96, PITS-MUG 0.96 (pit lane), CURB 0.99, OUT 0.91, TARMAC-MUG-A 0.99, KERB 0.92, CUTRD 0.95, GRS-CUT 0.6. ROAD, GRASS, SAND and KERB are Assetto Corsa's built-in default surfaces *(guide, which confirms the earlier from-memory list; still to confirm for Formula Libre)*, which explains why `01ROAD1` and `GRASS` meshes appear without their own section here. *(guide)* `WALL` and `PIT` (`1PIT`, the pit lane) are built in too; a custom pit surface sets `IS_PITLANE=1`. A dedicated server only needs `data/surfaces.ini` from the track. This maps straight onto our planned "surface attribute" controls: each surface type in the editor becomes a mesh name prefix plus a surfaces.ini entry.
 
 ## ai/fast_lane.ai and pit_lane.ai (binary, version 7)
 
@@ -76,8 +76,8 @@ Mugello's keys and friction: CONCRETE 0.96, CARPET 0.96, PITS-MUG 0.96 (pit lane
 - `drs_zones.ini`: DETECTION, START and END as lap fractions.
 - `cameras*.ini`: TV camera sets (POSITION, FORWARD, UP, FOV, IN_POINT/OUT_POINT as lap fractions). We can generate these later.
 - `overlays.ini`: checkpoint overlays with WORLD_POSITION and ORIENTATION.
-- `lighting.ini`: SUN_PITCH_ANGLE, SUN_HEADING_ANGLE.
-- `groove.ini`, `crew.ini` (pit crew side), `audio_sources.ini` (reverb zones tied to AC_PIT nodes), `startinglights.ini`, `camera_facing.ini` (crowd billboards, which point at `content/texture/people_sit.dds`).
+- `lighting.ini`: SUN_PITCH_ANGLE, SUN_HEADING_ANGLE. The guide spells it `lightning.ini`; Mugello's file is `lighting.ini`, so trust Mugello.
+- `groove.ini`, `crew.ini` (pit crew side: 1 is left, -1 is right, per the guide), `audio_sources.ini` (reverb zones tied to AC_PIT nodes), `startinglights.ini`, `camera_facing.ini` (crowd billboards, which point at `content/texture/people_sit.dds`).
 - `*.csv` (up5m_soft, down10m_hard, mug1, mug2, dolly1…): lists of x, y, z points, most likely camera or animation splines. Not needed for a first export.
 
 ## What a first flat-track export needs
@@ -90,3 +90,18 @@ Mugello's keys and friction: CONCRETE 0.96, CARPET 0.96, PITS-MUG 0.96 (pit lane
 6. `ui/ui_track.json` with length, width, pitboxes and run direction taken from the track.
 
 Two harder pieces: DDS textures (we need a DDS encoder, or a pre-made DDS asset set) and keeping meshes under the 65,535-vertex limit.
+
+## Rules from the AC track guide
+
+From the assettocorsamods.net "Build your first track" guide (read 2026-12-15). What the validator does with each is in brackets.
+
+- **Track folder name:** at most 32 characters, lowercase `a-z`, `0-9` and `_`. A layout folder name: at most 15. [warns on the track folder name; our exporter still allows more, see the tracker]
+- **The main kn5 shares the folder's name, in lowercase**; `models.ini` relaxes this. [already checked through models.ini]
+- **Physics IDs above 0 only**; one surface key per mesh name; `WALL` anywhere makes a wall. [ID 0 is visual; warns on two keys]
+- **Built-in surfaces:** ROAD, GRASS, KERB, SAND, plus WALL and PIT. [all six are known built-ins]
+- **Spawn dummies** (AC_START, AC_PIT, AC_HOTLAP_START) sit 1 to 2 m above the road, pivot Y up and Z forward; too low can cause problems. Mugello's sit about 0.35 m up and our oval's at 0 m, and both drive. [not checked; tracker row to investigate]
+- **No leading zeros:** `AC_PIT_01` is not read. [warns, and padded names no longer count]
+- **Timing gates:** `AC_TIME_0` plus at most two intermediates. [warns past gate 2]
+- **Point-to-point tracks** use `AC_AB_START_L/R` and `AC_AB_FINISH_L/R` instead of a lap gate, with no grid. [not supported: the validator still requires AC_START_0 and AC_TIME_0; tracker row]
+- **"Zero cars" in AC** means badly named spawns or a ui_track.json pit count above the AC_PIT dummies. [both already checked]
+- **`AC_POBJECT_n`:** at most about 15 movable objects. `AC_AUDIO_*` dummies place sounds. [not checked: the limit is vague]

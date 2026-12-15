@@ -72,3 +72,14 @@ Format: date, decision, why, and how to reverse it.
 ## 2026-12-15: antialiasing fallback for the Compatibility renderer
 
 - **Band fills get an antialiased outline in their own colour.** Why: Matt's Mac log says 2D MSAA is not supported on GLES3 (the Compatibility renderer), so PR 29's setting does nothing there; antialiased lines work on every renderer. The MSAA setting stays for renderers that support it. Reverse: remove the two `draw_polyline` calls in `fill_band`, or switch renderer.
+
+## 2026-12-15: AC track-building guide folded in (validator follow-up)
+
+Source: the assettocorsamods.net "Build your first track" guide Matt linked. It is community lore, not a spec, so new rules are warnings, never errors, until Formula Libre or AC confirms them.
+
+- **New validator warnings:** a folder name over 32 characters or outside `[a-z0-9_]`; collision mesh names that mention a second surface key (any case); zero-padded markers such as `AC_PIT_01`, which AC ignores (they no longer count towards pit boxes or numbering); timing gates past `AC_TIME_2`. Reverse: delete the helper (`track_id`, `extra_keys`, `ignored`).
+- **A mesh whose physics ID is 0 (`0ROAD`) is visual, not collision**, as the guide says only IDs above 0 are physical. Mugello has none, so its result is unchanged.
+- **`PIT` joins the built-in surface keys** (ROAD, GRASS, KERB, SAND confirmed by the guide; WALL and PIT also built in). Only ROAD still counts as drivable for the "something drivable" check.
+- **Skipped an `AC_POBJECT` count limit**: the guide's "about 15" is too vague to check.
+- **CI preset export ids are lowercased and cut to 32 characters** in `scripts/validate-exports.sh`, so our own exports meet the new rule.
+- **Exporter and feature gaps went to the tracker, not this PR:** the exporter still allows uppercase, `-` and `.` in track ids; point-to-point (A-to-B) tracks; spawn height; pit lane surface; walls; optional data files; multi-layout folders.
