@@ -10,6 +10,7 @@ use serde_json::{Map, Value};
 use super::element::{DEFAULT_WIDTH_M, ElementKind, kind_of, new_element};
 use super::elevation::ElevationPoint;
 use super::line_edits::LineEdits;
+use crate::ground::RunoffArea;
 use crate::layout::{
     ElementSpec, LayoutError, MAX_ELEMENTS, Pose, TrackSpec, exit_width_m, start_before,
     start_for_rotation,
@@ -93,6 +94,8 @@ pub struct Document {
     pub(super) pit: Option<PitLaneSpec>,
     /// Elevation points (T-018); see `editor::elevation`.
     pub(super) elevation: Vec<ElevationPoint>,
+    /// Drivable off-track areas (ground model); see `editor::runoff`.
+    pub(super) runoff: Vec<RunoffArea>,
 }
 
 impl Default for Document {
@@ -147,6 +150,7 @@ impl Document {
             start_line_m: None,
             pit: None,
             elevation: Vec::new(),
+            runoff: Vec::new(),
         }
     }
 
@@ -252,6 +256,8 @@ impl Document {
         self.rehome_pit_points(index);
         // Elevation points on it go with it.
         self.drop_elevation_on(index);
+        // So do off-track areas anchored to it.
+        self.drop_runoff_on(index);
         self.track.elements.remove(index);
         let id = self.ids.remove(index);
         self.kind_memory.remove(&id);
