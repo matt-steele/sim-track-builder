@@ -8,6 +8,10 @@ const MAIN_SCENE := "res://main.tscn"
 const PRESET_INDEX := 0
 ## Element selected in the second picture.
 const SELECTED_ELEMENT := 1
+## Elevation points added for the third picture (the Elevation view, T-052): plan
+## distance and height, metres, then the point split and banked by raising its left edge.
+const ELEVATION_POINTS := [Vector2(40.0, 4.0), Vector2(110.0, -2.0), Vector2(190.0, 6.0)]
+const BANKED_LEFT_M := 7.5
 
 
 ## Frames the editor needs after a change before it has laid out and drawn.
@@ -19,6 +23,16 @@ static func _settle(tree: SceneTree) -> void:
 ## Grabs the window as an image.
 static func _grab(tree: SceneTree) -> Image:
 	return tree.root.get_texture().get_image()
+
+
+## Raises the track at ELEVATION_POINTS and banks the last one.
+static func _add_hills(session: TrackSession) -> void:
+	var id := ""
+	for p: Vector2 in ELEVATION_POINTS:
+		id = session.add_elevation_at_s(p.x)
+		session.set_elevation_height(id, "both", p.y)
+	session.set_elevation_linked(id, false)
+	session.set_elevation_height(id, "left", BANKED_LEFT_M)
 
 
 ## Loads the editor into the window and returns `{shot name: Image}` for its fixed states.
@@ -35,6 +49,11 @@ static func take(tree: SceneTree) -> Dictionary:
 	main.view.fit()
 	await _settle(tree)
 	pictures["ui_preset_selected"] = _grab(tree)
+	_add_hills(main.session)
+	main.map_area.show_view(main.map_area.View.ELEVATION)
+	main.on_edited()
+	await _settle(tree)
+	pictures["ui_elevation_view"] = _grab(tree)
 	tree.root.remove_child(main)
 	main.free()
 	return pictures

@@ -1,8 +1,9 @@
-## The Elevation card (T-018): turn point editing on (which opens the 3D preview),
+## The Elevation card (T-018): turn point editing on (which opens the 3D preview
+## unless the side-on Elevation view is showing),
 ## add a point where the road is next clicked there, and for the selected point set
 ## its height, link or split its edges, see the grade either side, or remove it. The
 ## long-section strip shows the road's height round the whole lap. Knob and arrow
-## drags in the 3D preview come here as edits too.
+## drags in the 3D preview and the Elevation view come here as edits too.
 extends "res://ui/panel.gd"
 
 const LongSection := preload("res://ui/long_section.gd")
@@ -12,9 +13,9 @@ const EDGE_BOTH := "both"
 const EDGE_LEFT := "left"
 const EDGE_RIGHT := "right"
 ## Words shown in the card.
-const HINT_TEXT := "In the 3D preview, drag a knob to raise or lower that edge, or the arrow to slide the point along the road. Linked edges move together; split them to bank the road."
+const HINT_TEXT := "In the 3D preview or the Elevation view, drag a knob to raise or lower that edge, or the arrow to slide the point along the road. Linked edges move together; split them to bank the road. In the Elevation view, double-click to add a point."
 const ADD_TEXT := "Add point"
-const ADDING_TEXT := "Click the road in the 3D preview"
+const ADDING_TEXT := "Click the road in the 3D preview or Elevation view"
 const FLAT_TEXT := "Flat: no elevation points yet"
 const COUNT_TEXT := "%d elevation points, %.1f m to %.1f m"
 const NONE_SELECTED_TEXT := "Select a point's knob or arrow to edit it."
