@@ -132,14 +132,41 @@ fn skips_when_its_inputs_are_broken() {
 }
 
 #[test]
-fn keys_match_the_longest_prefix() {
-    // GRS-CUT-B uses GRS-CUT; a name without digits is not a collision mesh.
-    let keys = ["GRS", "GRS-CUT", "ROAD"];
-    assert_eq!(
-        mesh_key("1GRS-CUT-B", keys.into_iter()),
-        MeshKey::Key("GRS-CUT")
+fn builtin_pit_is_known() {
+    // 1PIT is AC's own pit lane surface: a built-in warning, not an unknown mesh.
+    let fx = Fixture::oval("oval");
+    fx.edit_kn5("oval.kn5", |kn5| {
+        kn5.root.children.push(Node::mesh("1PIT_LANE", mesh(3)));
+    });
+    let found = fx.run(&Surfaces);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(mentions(&found, "built-in PIT with no section"));
+}
+
+#[test]
+fn physics_id_zero_is_not_collision() {
+    // 0XYZ would be an unknown surface if it were physical; ID 0 makes it graphics only.
+    let fx = Fixture::oval("oval");
+    fx.edit_kn5("oval.kn5", |kn5| {
+        kn5.root.children.push(Node::mesh("0XYZ", mesh(3)));
+    });
+    assert_eq!(fx.run(&Surfaces), Vec::<String>::new());
+}
+
+#[test]
+fn two_keys_in_one_name_warn() {
+    // 1GRASS_road names GRASS and ROAD: one warning quoting the mesh.
+    let fx = Fixture::oval("oval");
+    fx.edit_kn5("oval.kn5", |kn5| {
+        kn5.root.children.push(Node::mesh("1GRASS_road", mesh(3)));
+    });
+    let found = fx.run(&Surfaces);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        mentions(
+            &found,
+            "warning: data/surfaces.ini: 1 collision mesh(es) name more than one surface key, so AC may pick the wrong one: oval.kn5:1GRASS_road (ROAD)"
+        ),
+        "{found:?}"
     );
-    assert_eq!(mesh_key("01ROAD1", keys.into_iter()), MeshKey::Key("ROAD"));
-    assert_eq!(mesh_key("12XYZ", keys.into_iter()), MeshKey::Unknown);
-    assert_eq!(mesh_key("ROAD", keys.into_iter()), MeshKey::Visual);
 }
