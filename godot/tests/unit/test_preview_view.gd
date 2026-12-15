@@ -272,3 +272,62 @@ func test_drag_elevation_with_nothing_grabbed_changes_nothing() -> void:
 	var before: Array = view._session.elevation_points()
 	check(view._drag_elevation(Vector2(10, 10)), "not handled")
 	check(view._session.elevation_points() == before, "changed")
+
+
+## A preview of the stadium with gravel trap `a1`, in drivable area editing mode.
+func _runoff_view() -> SubViewportContainer:
+	var session := Helpers.stadium()
+	Helpers.add_area(session)
+	var view: SubViewportContainer = add(PreviewView.new())
+	view.size = Vector2(600, 400)
+	view.show_session(session)
+	view.runoff_editing = true
+	return view
+
+
+func test_areas_are_drawn_and_their_knobs_show_while_editing() -> void:
+	var view := _runoff_view()
+	check(view.areas._meshes.size() == 1 and view.areas._meshes[0].mesh != null, "ground")
+	check(view.areas.knobs.size() == 2, "knobs")
+	check(view._hint.text == PreviewView.HINT_RUNOFF_TEXT, "hint")
+	view.runoff_selected = "a1/1"
+	check(view.areas.selected == "a1/1", "selection")
+	view.elevation_editing = true
+	check(view._hint.text == PreviewView.HINT_ELEVATION_TEXT, "elevation hint wins")
+	view.elevation_editing = false
+	view.runoff_editing = false
+	check(view.areas.knobs.is_empty() and view._hint.text == PreviewView.HINT_TEXT, "off")
+	check(view.areas._meshes.size() == 1, "ground hidden when not editing")
+
+
+func test_dragging_an_area_knob_raises_its_point_live() -> void:
+	var view := _runoff_view()
+	var picked := [""]
+	var edited := [0]
+	view.runoff_picked.connect(func(id: String) -> void: picked[0] = id)
+	view.runoff_edited.connect(func() -> void: edited[0] += 1)
+	var knob: Dictionary = view.areas.knobs[0]
+	var eye: Vector3 = view.camera.transform.origin
+	var size: float = view.areas.size_for(knob["at"], eye)
+	var top: Vector3 = knob["at"] + Vector3.UP * view.areas.STALK_LENGTH * size
+	var press_px: Vector2 = view.camera.unproject_position(top)
+	check(view.handle_input(_button(MOUSE_BUTTON_LEFT, true, press_px)), "press")
+	check(view._runoff_dragging and picked[0] == knob["id"], "not grabbed")
+	var up_px: Vector2 = view.camera.unproject_position(top + Vector3(0, 3, 0))
+	check(view.handle_input(_motion(up_px)), "drag")
+	var info: Dictionary = view._session.runoff_handle_info(knob["id"])
+	check(info["height_offset_m"] > 1.0, "not raised: %s" % info["height_offset_m"])
+	check(view.handle_input(_button(MOUSE_BUTTON_LEFT, false, up_px)), "release")
+	check(not view._runoff_dragging and edited[0] == 1, "drag not ended")
+	# A press and release without moving reports no edit.
+	view._on_left_runoff(true, press_px, view.camera.project_ray_origin(press_px), view.camera.project_ray_normal(press_px))
+	view._on_left_runoff(false, press_px, Vector3.ZERO, Vector3.DOWN)
+	check(edited[0] == 1, "an unmoved grab reported an edit")
+	check(view._drag_runoff(Vector2(10, 10)), "a drag with nothing grabbed is still handled")
+
+
+func test_sync_areas_without_a_track_does_nothing() -> void:
+	var view: SubViewportContainer = add(PreviewView.new())
+	view.runoff_editing = true
+	view._sync_areas()
+	check(view.areas._meshes.is_empty() and view.areas.knobs.is_empty(), "drew with no track")

@@ -147,7 +147,7 @@ impl TerrainPreview {
 }
 
 /// Mesh arrays as the dictionary the `GDScript` mesh builder reads.
-fn arrays_dict(a: &MeshArrays) -> VarDictionary {
+pub(crate) fn arrays_dict(a: &MeshArrays) -> VarDictionary {
     let v3 = |list: &[[f32; 3]]| -> PackedVector3Array {
         list.iter()
             .map(|p| Vector3::new(p[0], p[1], p[2]))

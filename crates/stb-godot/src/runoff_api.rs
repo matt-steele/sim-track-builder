@@ -7,8 +7,9 @@ use godot::prelude::*;
 use stb_core::ground::SurfaceKind;
 
 use crate::TrackSession;
-use crate::glue::{field_list, made, outcome, points, to_json};
+use crate::glue::{field_list, made, outcome, points, ray, to_json, to_vector3};
 use crate::session::{AreaHandleInfo, AreaHandleView, AreaView};
+use crate::terrain_api::arrays_dict;
 
 /// A map position from Godot as the session's `[x, y]`.
 fn map(at: Vector2) -> [f64; 2] {
@@ -188,5 +189,56 @@ impl TrackSession {
                 .set_runoff_point_field(&id.to_string(), &name.to_string(), &v)
         });
         outcome(result)
+    }
+
+    /// The solved ground under the areas for the 3D preview, as `[{surface, mesh}]`;
+    /// `mesh` holds the arrays the preview's mesh builder reads.
+    #[func]
+    fn runoff_meshes(&self) -> VarArray {
+        let mut list = VarArray::new();
+        for m in self.session.runoff_meshes() {
+            let mut d = VarDictionary::new();
+            d.set("surface", m.surface);
+            d.set("mesh", &arrays_dict(&m.arrays));
+            list.push(&d.to_variant());
+        }
+        list
+    }
+
+    /// Every boundary point at its final height, as `[{id, at, height_offset_m}]`.
+    #[func]
+    fn runoff_knobs(&self) -> VarArray {
+        let mut list = VarArray::new();
+        for k in self.session.runoff_knobs() {
+            let mut d = VarDictionary::new();
+            d.set("id", &GString::from(&k.id));
+            d.set("at", to_vector3(k.at));
+            d.set("height_offset_m", k.height_offset_m);
+            list.push(&d.to_variant());
+        }
+        list
+    }
+
+    /// Grabs boundary point `id`'s knob with the camera ray. Returns "" or the reason.
+    #[func]
+    fn grab_runoff(&mut self, id: GString, origin: Vector3, direction: Vector3) -> GString {
+        outcome(
+            self.session
+                .grab_runoff(&id.to_string(), &ray(origin, direction)),
+        )
+    }
+
+    /// Raises or lowers the grabbed point along the camera ray; returns whether it changed.
+    #[func]
+    fn drag_runoff(&mut self, origin: Vector3, direction: Vector3) -> bool {
+        self.session
+            .drag_runoff(&ray(origin, direction))
+            .unwrap_or(false)
+    }
+
+    /// Ends a height drag; false when none was in progress.
+    #[func]
+    fn end_runoff_drag(&mut self) -> bool {
+        self.session.end_runoff_drag()
     }
 }

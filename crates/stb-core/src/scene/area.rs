@@ -192,5 +192,25 @@ pub(super) fn mesh_nodes(
     nodes
 }
 
+/// The solved ground as meshes for a live preview (ground model G 5/5): per surface
+/// kind, in [`SurfaceKind::ALL`] order, each mesh under `limit` vertices, with the
+/// export's positions, normals and texture coordinates. Material indexes are 0; the
+/// preview colours each mesh by its kind.
+#[must_use]
+pub fn preview_meshes(mesh: &GroundMesh, limit: usize) -> Vec<(SurfaceKind, Mesh)> {
+    let world = positions(mesh);
+    let normal = normals(mesh, &world);
+    let mut out = Vec::new();
+    for kind in SurfaceKind::ALL {
+        let list: Vec<usize> = (0..mesh.triangles.len())
+            .filter(|&t| mesh.surfaces[t] == kind)
+            .collect();
+        for part in chunk_meshes(mesh, &list, (&world, &normal), limit, 0) {
+            out.push((kind, part));
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests;
