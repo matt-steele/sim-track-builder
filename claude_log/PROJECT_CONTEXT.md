@@ -77,3 +77,4 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - 2026-12-15: AC1 export validator slice (`stb-validate`, CI job, Mugello golden test).
 - 2026-12-15: Editor screen PRs (#15 and its follow-up); GDScript tests live in `godot/tests/unit/`, one file per script.
 - 2026-12-15: Editor slice merged (#15, #17, #22); status and follow-ups updated.
+- 2026-12-15: Editor UI restyled (PR #23): "Calm Cards" theme in `godot/ui/editor_theme.gd`, left column for whole-track panels, right inspector for the selected element. Mockups are in the project files (`mockups/ui-polish/`).
