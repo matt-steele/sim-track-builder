@@ -5,6 +5,12 @@ use std::collections::HashMap;
 
 use crate::layout::PlanPoint;
 
+/// A triangle flatter than this has no inside: its doubled area is below this share
+/// of its longest side squared (about the sine of its sharpest angle). Points that
+/// lie on one straight line in exact maths (a straight road edge) come out of float
+/// maths a few 1e-15 off it, and the triangulation can join them into such slivers.
+pub const FLAT_TRIANGLE_SHAPE: f64 = 1e-9;
+
 /// Whether `p` lies inside the closed polygon `ring` (even-odd rule).
 #[must_use]
 pub fn point_in_ring(p: PlanPoint, ring: &[PlanPoint]) -> bool {
@@ -22,6 +28,17 @@ pub fn point_in_ring(p: PlanPoint, ring: &[PlanPoint]) -> bool {
         j = i;
     }
     inside
+}
+
+/// Whether the plan triangle `a b c` is flat: its corners lie on one line up to
+/// [`FLAT_TRIANGLE_SHAPE`], so it covers no ground and has no inside to test.
+#[must_use]
+pub fn is_flat_triangle(a: PlanPoint, b: PlanPoint, c: PlanPoint) -> bool {
+    // Twice the area against the longest side squared: scale free, 0 when collinear.
+    let doubled_area = ((b.0 - a.0) * (c.1 - a.1) - (b.1 - a.1) * (c.0 - a.0)).abs();
+    let side2 = |p: PlanPoint, q: PlanPoint| (p.0 - q.0).powi(2) + (p.1 - q.1).powi(2);
+    let longest2 = side2(a, b).max(side2(b, c)).max(side2(c, a));
+    doubled_area <= FLAT_TRIANGLE_SHAPE * longest2
 }
 
 /// The smallest box holding `ring`: `(min, max)` corners.

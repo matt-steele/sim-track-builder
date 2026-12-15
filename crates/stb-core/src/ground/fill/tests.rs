@@ -67,3 +67,25 @@ fn the_grid_fills_the_inside_clear_of_the_edges() {
     );
     assert!(interior_points(&[], 2.0).is_empty());
 }
+
+#[test]
+fn flat_triangles_have_their_corners_on_one_line() {
+    // Collinear, in any order and at any scale.
+    assert!(is_flat_triangle((0.0, 0.0), (1.0, 0.0), (5.0, 0.0)));
+    assert!(is_flat_triangle(
+        (-25.0, -950.0),
+        (-25.0, -949.0),
+        (-25.0, -260.0)
+    ));
+    // A float step off the line is still flat; a real sliver is not.
+    let nudged = f64::from_bits((-25.0_f64).to_bits() + 1);
+    assert!(is_flat_triangle(
+        (-25.0, -950.0),
+        (nudged, -949.0),
+        (-25.0, -260.0)
+    ));
+    assert!(!is_flat_triangle((0.0, 0.0), (100.0, 0.0), (50.0, 0.01)));
+    assert!(!is_flat_triangle((0.0, 0.0), (1.0, 0.0), (0.0, 1.0)));
+    // A point repeated three times is flat too.
+    assert!(is_flat_triangle((2.0, 3.0), (2.0, 3.0), (2.0, 3.0)));
+}
