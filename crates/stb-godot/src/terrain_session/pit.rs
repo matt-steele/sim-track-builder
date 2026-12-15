@@ -1,0 +1,35 @@
+//! The pit lane in the 3D preview (T-132): the export's `PIT` road, drawn on the same
+//! strips as the main road so what you see is what the export writes.
+
+use stb_core::kerb::KerbBands;
+use stb_core::scene::PitScene;
+
+use super::{MeshArrays, TerrainSession, road_arrays};
+
+/// How far the preview draws the pit lane above its exported height, metres, so it
+/// never z-fights the ground tiles it lies on (the export's own lift is 2 cm).
+pub const PIT_PREVIEW_RAISE_M: f64 = 0.03;
+
+impl TerrainSession {
+    /// Sets the pit lane drawn beside the road, or `None` for no lane. It changes no
+    /// ground, so no tiles need redrawing; redraw the pit lane.
+    pub fn set_pit(&mut self, pit: Option<PitScene>) {
+        self.pit = pit;
+    }
+
+    /// The pit lane's mesh arrays, for drawing with the road material; `None` with no
+    /// lane. The lane is an open road: its ends are not joined.
+    #[must_use]
+    pub fn pit_arrays(&self) -> Option<MeshArrays> {
+        let pit = self.pit.as_ref()?;
+        let mut arrays = road_arrays(pit.lane.frames(), false, &KerbBands::default());
+        // Lift every vertex a little so the lane wins over the ground in the depth test.
+        for p in &mut arrays.positions {
+            p[1] += PIT_PREVIEW_RAISE_M as f32;
+        }
+        Some(arrays)
+    }
+}
+
+#[cfg(test)]
+mod tests;

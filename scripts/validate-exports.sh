@@ -94,7 +94,7 @@ tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit" "$out/hilly_cir
 echo "## AC1 export validator" >> "$summary"
 for preset in presets/tracks/*.stbtrack; do
   # AC track ids are lowercase a-z, 0-9 and _, at most 32 characters.
-  id="preset_$(basename "$preset" .stbtrack | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' '_')"
+  id="preset_$(basename "$preset" .stbtrack | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9\n' '_')"
   id="${id:0:32}"
   if ! report=$("$bin/stb-export" layout --file "$preset" --out "$out" --id "$id" --auto-close 2>&1); then
     echo "Export of $preset failed: $report"

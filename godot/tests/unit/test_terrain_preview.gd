@@ -17,6 +17,7 @@ func test_empty_preview_has_nothing() -> void:
 	check(p.tile_mesh(0).is_empty() and p.tile_mesh(-1).is_empty(), "tile mesh")
 	check(p.road_mesh()["indices"].is_empty(), "road")
 	check(p.kerb_meshes().is_empty(), "kerbs")
+	check(p.pit_mesh().is_empty(), "pit lane")
 	check(p.wall_meshes().is_empty(), "walls")
 	check(not p.has_handle() and p.handle_position() == Vector3.ZERO, "handle")
 	check(p.pick(Vector3(0, 10, 0), Vector3.DOWN, 0.0, 1.0) == TerrainPreview.PICK_NOTHING, "pick")

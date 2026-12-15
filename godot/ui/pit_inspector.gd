@@ -15,6 +15,8 @@ enum Mode { NONE, ELEMENT, MERGE, BLEND, BODY }
 ## Titles and hints for each kind of selection.
 const ELEMENT_TITLE := "Pit element %d"
 const MERGE_TITLES := {"entry": "Pit entry", "exit": "Pit exit"}
+## The handles where a road meets the pit area (T-135), each showing its merge's settings.
+const AREA_ENDS := {"entry_area": "entry", "exit_area": "exit"}
 const BLEND_TITLE := "Blend point"
 const BODY_TITLE := "Pit lane start"
 const MERGE_HINT := "Drag the merge along the track. Put it on the other side to cross over or under the track (export needs elevation for that)."
@@ -56,7 +58,7 @@ func mode() -> Mode:
 	if pit_panel.selected_element != pit_panel.NO_ELEMENT:
 		return Mode.ELEMENT
 	var id: String = pit_panel.selected_handle
-	if MERGE_TITLES.has(id):
+	if MERGE_TITLES.has(id) or AREA_ENDS.has(id):
 		return Mode.MERGE
 	if id == BODY_ID:
 		return Mode.BODY
@@ -66,6 +68,8 @@ func mode() -> Mode:
 ## The pit end of the selection: the merge itself, or the blend a blend point is on.
 func selected_end() -> String:
 	var id: String = pit_panel.selected_handle
+	if AREA_ENDS.has(id):
+		return AREA_ENDS[id]
 	return id if MERGE_TITLES.has(id) else pit_panel.blend_end(id)
 
 
@@ -105,7 +109,7 @@ func refresh() -> void:
 		Mode.ELEMENT:
 			_show_element(pit_panel.selected_element)
 		Mode.MERGE:
-			_show(MERGE_TITLES[pit_panel.selected_handle], MERGE_HINT, session.pit_settings(selected_end()), selected_end())
+			_show(MERGE_TITLES[selected_end()], MERGE_HINT, session.pit_settings(selected_end()), selected_end())
 		Mode.BLEND:
 			_show(BLEND_TITLE, BLEND_HINT, [], null)
 			remove_button.text = "Remove point"

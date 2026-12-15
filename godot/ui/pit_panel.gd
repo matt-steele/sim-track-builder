@@ -21,7 +21,7 @@ const VISIBLE_ROWS := 5
 const ROW_PX := 24
 ## Words shown in the card.
 const NO_LANE_TEXT := "No pit lane yet. One is added beside the selected element (or the first)."
-const EDIT_HINT_TEXT := "Drag the entry and exit along either side of the track, the lane's start to slide it, and blend points to shape the curves."
+const EDIT_HINT_TEXT := "Drag the entry and exit along either side of the track, the pink dots to move where each road meets the pit area, the lane's start to slide it, and blend points to shape the curves."
 const ADD_BLEND_TEXT := "Add blend point"
 const ADDING_BLEND_TEXT := "Click near a blend curve"
 const BOXES_TEXT := "%d of %d boxes fit"

@@ -28,6 +28,7 @@ const PIT_HANDLE_COLOURS := {
 	"entry": Color(0.3, 0.75, 1.0),
 	"exit": Color(0.4, 0.9, 0.5),
 	"body": Color(0.95, 0.95, 1.0),
+	"area": Color(0.95, 0.55, 0.9),
 	"blend": Color(1.0, 0.8, 0.25),
 }
 const PIT_HANDLE_OUTLINE := Color(0.08, 0.09, 0.1)

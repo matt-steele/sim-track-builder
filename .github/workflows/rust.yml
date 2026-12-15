@@ -31,13 +31,10 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       # NFR-11: files under 250 lines.
       - run: scripts/check-rust-file-size.sh
-      # Release and Godot download scripts (T-008): shellcheck (preinstalled on the
-      # runner) and their unit tests, one per helper function.
-      - name: Release scripts (shellcheck and tests)
-        run: |
-          shellcheck -x scripts/fetch-godot.sh scripts/time-export.sh scripts/run-godot-tests.sh scripts/lib/*.sh scripts/release/*.sh scripts/brand-macos-app.sh scripts/tests/*.sh
-          scripts/tests/test-release-lib.sh
-          scripts/tests/test-godot-log.sh
+      # Every shell script under scripts/ (shellcheck is preinstalled on the runner) and
+      # every script unit test, one test per helper function. Found by name, not listed.
+      - name: Scripts (shellcheck and tests)
+        run: scripts/lint-scripts.sh
 
   coverage:
     name: Every function tested (coverage)
@@ -47,9 +44,9 @@ jobs:
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@cargo-llvm-cov
-      # Every function must be run by at least one test, and at least 90% of lines.
-      # The Godot glue (stb-godot/src/lib.rs, glue.rs and the *_api.rs files) only runs inside Godot, so the GDScript tests and smoke test cover it.
-      - run: cargo llvm-cov --workspace --ignore-filename-regex 'stb-godot/src/(lib|glue|line_api|render_api|terrain_api|start_api|pit_api|elevation_api|elevation_section_api|profile_api|runoff_api|land_api|photo_api|naming_api|export_api|shading_api|kerb_api|wall_api|sector_api|arrange_api|details_api)\.rs' --fail-under-functions 100 --fail-under-lines 90 --summary-only
+      # Every function must be run by at least one test, and at least 90% of lines. The
+      # limits and the Godot glue left out (lib.rs, glue.rs, *_api.rs) are in the script.
+      - run: scripts/coverage.sh
 
   validate:
     # A required check on every PR: our exports must read back the way AC and Formula

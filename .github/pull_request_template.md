@@ -1,23 +1,26 @@
+<!-- Keep the two attribution lines from the project instructions as the first lines of this body. -->
+
+**Done when:** <!-- First PR of a slice: the slice's one-line acceptance criterion. Later PRs: repeat it or delete this line. -->
+
+<!-- Stacked PR? Say "Merge after #N." here, and title it "<Slice> 2/3: <what>". -->
+
 ## Requirements
 
-<!-- List every requirement ID this PR covers, and the tracker task, e.g. "TRK-1, TRK-4 (T-013)". -->
-
-Requirement IDs:
-Tracker task:
+<!-- Every requirement id this PR covers and its tracker task, e.g. "TRK-1, TRK-4 (T-013)". -->
 
 ## What changed
 
-<!-- A few sentences on what this PR does and why. -->
+<!-- A few sentences on what this PR does and why. Link decisions logged in claude_log/DECISIONS.md. -->
 
-## How to try it
+## How to check it
 
-<!-- What to tap or look at on the Cloudflare preview link. -->
+<!-- What a reviewer can run or look at: a command, a test name, a screenshot, a CI artifact. -->
 
 ## Definition of done
 
-- [ ] Linked to at least one requirement ID.
-- [ ] Tests added or updated for that requirement, and all CI checks green.
-- [ ] Works on a phone-size viewport as well as desktop.
-- [ ] Preview build link posted on the pull request for a quick look.
-- [ ] Every new function has a doc comment (purpose, inputs, outputs, units) and step-by-step comments in its body (NFR-13).
-- [ ] New code sits in the right category folder and talks to other categories only through their interface (NFR-11, NFR-12).
+- [ ] `scripts/check-all.sh` passes locally (add `--with godot` when GDScript or the bridge changed).
+- [ ] Every new function has a unit test (Rust, GDScript and shell alike) and a doc comment; bodies are commented step by step (NFR-10, NFR-13).
+- [ ] No hard-coded values: named constants or config; UI values come from the core (NFR-18).
+- [ ] Bug review done on the diff before handoff; no leaks (freed Godot objects, closed files, cleaned temp files).
+- [ ] Visual goldens changed on purpose were refreshed by CI, not rendered locally.
+- [ ] `claude_log/` updated where status, decisions or process changed; decisions in `DECISIONS.md`.

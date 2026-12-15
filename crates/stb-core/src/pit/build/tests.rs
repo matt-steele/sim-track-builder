@@ -213,3 +213,35 @@ fn a_merge_tip_is_pointed_only_when_it_flares() {
     merge.flare_m = 0.0;
     assert_eq!(merge_tip_half_m(&merge), 4.0);
 }
+
+#[test]
+fn settled_into_area_slides_the_road_back_to_the_centre_over_the_ease() {
+    // A straight blend along +x that meets the area 2 m to the left (+y) of its centre.
+    let points: Vec<PlanPoint> = (0..=10).map(|i| (f64::from(i), 2.0)).collect();
+    let entry = settled_into_area(&points, 2.0, EaseOn::Last(4.0));
+    // Before the ease the road keeps its offset; at the end it is back on the centre.
+    assert!((entry[0].1 - 2.0).abs() < 1e-12);
+    assert!((entry[6].1 - 2.0).abs() < 1e-12);
+    assert!(entry[10].1.abs() < 1e-12);
+    // It moves monotonically across the ease.
+    assert!(entry[6..].windows(2).all(|w| w[1].1 <= w[0].1));
+    // An exit blend starts 2 m left of the centre; it is on the centre where the road leaves
+    // the area and has slid out to the offset by the end of the ease.
+    let exit = settled_into_area(&points, 2.0, EaseOn::First(4.0));
+    assert!(exit[0].1.abs() < 1e-12);
+    assert!((exit[4].1 - 2.0).abs() < 1e-12);
+    assert!((exit[10].1 - 2.0).abs() < 1e-12);
+}
+
+#[test]
+fn settled_into_area_with_no_offset_or_one_point_changes_nothing() {
+    let points: Vec<PlanPoint> = (0..=5).map(|i| (f64::from(i), 1.0)).collect();
+    assert_eq!(settled_into_area(&points, 0.0, EaseOn::Last(3.0)), points);
+    assert_eq!(
+        settled_into_area(&points[..1], 2.0, EaseOn::Last(3.0)),
+        points[..1].to_vec()
+    );
+    // A zero-length ease is a step at the end of the blend.
+    let step = settled_into_area(&points, 1.0, EaseOn::Last(0.0));
+    assert!((step[4].1 - 1.0).abs() < 1e-12 && (step[5].1 - 0.0).abs() < 1e-12);
+}

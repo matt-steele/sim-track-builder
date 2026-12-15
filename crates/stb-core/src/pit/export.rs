@@ -196,17 +196,18 @@ fn path_frames(points: &[(PlanPoint, f64)], ground: Ground) -> Vec<Frame> {
     frames_through(&at, &halves)
 }
 
-/// `shape` (built from `spec`) ready to export beside the racing line `ai_line`, on
-/// the `ground` (the main road's heights).
+/// The pit lane's road and boxes for the scene, built from `shape` (made from `spec`)
+/// on the `ground` (the main road's heights). The export and the 3D preview both draw
+/// this, so what you see is what is written.
 ///
 /// # Errors
 /// [`PitExportError`] if the lane crosses the track, holds no box, or has no usable line.
-pub fn pit_export(
+pub fn pit_lane_scene(
     spec: &PitLaneSpec,
     shape: &PitShape,
-    ai_line: &Centreline,
     ground: Ground,
-) -> Result<PitExport, PitExportError> {
+) -> Result<PitScene, PitExportError> {
+    // A lane that crosses the track or holds no box cannot be exported or drawn.
     if !shape.can_export() {
         return Err(PitExportError::CrossesTrack);
     }
@@ -223,12 +224,27 @@ pub fn pit_export(
             Frame::flat(at, forward(b.pose.heading), b.s, 0.0, 0.0)
         })
         .collect();
+    Ok(PitScene { lane, boxes })
+}
+
+/// `shape` (built from `spec`) ready to export beside the racing line `ai_line`, on
+/// the `ground` (the main road's heights).
+///
+/// # Errors
+/// [`PitExportError`] if the lane crosses the track, holds no box, or has no usable line.
+pub fn pit_export(
+    spec: &PitLaneSpec,
+    shape: &PitShape,
+    ai_line: &Centreline,
+    ground: Ground,
+) -> Result<PitExport, PitExportError> {
+    let scene = pit_lane_scene(spec, shape, ground)?;
     let (points, lane_start) = ai_points(shape, ai_line);
     let path = path_frames(&points, ground);
     // The limiter is measured along the lane; the AI path starts a lead-in earlier.
     let lead_in = path[lane_start].distance;
     Ok(PitExport {
-        scene: PitScene { lane, boxes },
+        scene,
         ai: PitAi {
             path,
             limit: SpeedLimit {

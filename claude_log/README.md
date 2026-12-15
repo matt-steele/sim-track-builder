@@ -4,11 +4,15 @@ A living handoff for Claude sessions (and humans) working on the Sim Track Build
 
 ## How to use it
 
-1. A new session reads [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) first. It covers the goal, decisions, standards, process and current status.
+The log is long, so do not read it top to bottom. From the repository root:
+
+1. Run `scripts/context.sh <words about your task>` (for example `scripts/context.sh kerb T-020`). It prints the rules every task needs (goal, architecture, standards, process: the top of [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md)), then only the status entries, decisions and notes that mention your words. With no words it prints the rules and an index of every status entry.
 2. For binary format work, read [`AC1_FORMAT_NOTES.md`](AC1_FORMAT_NOTES.md) (a repo copy of what we learned from the Mugello reference track).
-3. [`DECISIONS.md`](DECISIONS.md) lists reversible choices threads made on their own, for Matt to review. Add one line per decision.
+3. [`DECISIONS.md`](DECISIONS.md) lists reversible choices threads made on their own, for Matt to review. Add a dated section per slice (date, choice, alternatives, why); `decisions/` holds the longer per-feature write-ups.
 4. `spikes/` holds spike write-ups (question, what was tried, verdict, follow-ups); `designs/` holds approved feature designs.
 5. Where the log and the code disagree, the code and the linked requirements doc win. Fix the log.
+
+The commands for the repeated chores (running the CI gates, opening PRs, stack status, CI failures) are listed in the root [`CLAUDE.md`](../CLAUDE.md).
 
 ## How to keep it current
 

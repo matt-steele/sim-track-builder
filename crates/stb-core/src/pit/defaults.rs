@@ -20,6 +20,9 @@ pub const DEFAULT_AREA_TAPER_M: f64 = 20.0;
 /// Angle at which a new merge's road leaves or joins the track edge, degrees: it runs
 /// along the edge, then curves away.
 pub const DEFAULT_LEAVE_DEG: f64 = 0.0;
+/// Where a new merge's road meets the pit area across its width, metres from the
+/// area's centre: in the middle.
+pub const DEFAULT_AREA_OFFSET_M: f64 = 0.0;
 /// A new pit speed limit, km/h.
 pub const DEFAULT_SPEED_KMH: f64 = 60.0;
 /// A new limiter starts this far before the body (negative: in the entry blend), metres.
@@ -83,6 +86,7 @@ impl PitLaneSpec {
             width_m: DEFAULT_PIT_WIDTH_M,
             area_taper_m: DEFAULT_AREA_TAPER_M,
             leave_deg: DEFAULT_LEAVE_DEG,
+            area_offset_m: DEFAULT_AREA_OFFSET_M,
             points: Vec::new(),
         };
         let body = ElementSpec::Straight(StraightSpec {
