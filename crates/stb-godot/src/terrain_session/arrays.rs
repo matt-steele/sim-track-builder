@@ -3,8 +3,9 @@
 //! the reverse of the up-facing winding the kn5 meshes use).
 
 use stb_core::kn5::Mesh;
-use stb_core::math::{UP, Vec3};
-use stb_core::terrain::RoadSample;
+use stb_core::math::UP;
+use stb_core::scene::ROAD_STRIPS;
+use stb_core::track::Frame;
 
 /// How far the road strip is drawn above its true height, metres. Zero: the
 /// terrain already sits under the road (`ConformSpec::sink_m`).
@@ -46,47 +47,51 @@ fn godot_winding(indices: impl Iterator<Item = i32>) -> Vec<i32> {
         .collect()
 }
 
-/// A flat strip along the road's centre samples, edge to edge, for the preview.
-/// Empty for fewer than two samples.
+/// The road surface for the preview (T-018): the same 3D road the export builds,
+/// raised, tilted and banked, with [`ROAD_STRIPS`] strips across like the export's
+/// road mesh and normals from the surface maths. A closed road joins its last row
+/// back to its first. Empty for fewer than two frames.
 #[must_use]
-pub fn road_arrays(road: &[RoadSample]) -> MeshArrays {
-    // Two vertices per sample (left, right), then two triangles per segment.
-    if road.len() < 2 {
+pub fn road_arrays(frames: &[Frame], closed: bool) -> MeshArrays {
+    // One row of `ROAD_STRIPS + 1` vertices per frame, left edge first.
+    if frames.len() < 2 {
         return MeshArrays::default();
     }
+    let cols = ROAD_STRIPS + 1;
     let mut out = MeshArrays::default();
     let mut along = 0.0;
-    for (i, s) in road.iter().enumerate() {
+    for (i, f) in frames.iter().enumerate() {
         if i > 0 {
-            along += (s.position - road[i - 1].position).length();
+            along += (f.position - frames[i - 1].position).length();
         }
-        let left = left_of(road, i) * s.half_width_m;
-        let centre = s.position + UP * ROAD_LIFT_M;
         let v = (along / ROAD_UV_ALONG_M) as f32;
-        for (offset, u) in [(left, 0.0), (-left, 1.0)] {
-            out.positions.push((centre + offset).to_f32());
-            out.normals.push(UP.to_f32());
-            out.uvs.push([u, v]);
+        for k in 0..cols {
+            let t = k as f64 / ROAD_STRIPS as f64;
+            let lateral = f.half_width_left - t * f.width();
+            out.positions
+                .push((f.ground_point(lateral) + UP * ROAD_LIFT_M).to_f32());
+            out.normals.push(f.normal().to_f32());
+            out.uvs.push([t as f32, v]);
         }
     }
-    // Per segment, with l/r the left and right vertices: (r0, l1, l0) and (r0, r1, l1) face up.
-    let mut up_facing = Vec::with_capacity((road.len() - 1) * 6);
-    for i in 0..road.len() - 1 {
-        let (l0, r0, l1, r1) = (2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 3);
-        up_facing.extend([r0, l1, l0, r0, r1, l1].map(|n| n as i32));
-    }
-    out.indices = godot_winding(up_facing.into_iter());
+    out.indices = godot_winding(strip_indices(frames.len(), cols, closed).into_iter());
     out
 }
 
-/// The unit direction to the driver's left at sample `i`, level, from the
-/// direction between its neighbours.
-fn left_of(road: &[RoadSample], i: usize) -> Vec3 {
-    let prev = road[i.saturating_sub(1)].position;
-    let next = road[(i + 1).min(road.len() - 1)].position;
-    let f = next - prev;
-    // Up x forward points left with Y up, X east and Z south.
-    Vec3::new(f.z, 0.0, -f.x).normalized()
+/// Up-facing triangles joining `rows` rows of `cols` vertices (left to right), and
+/// the last row back to the first when `closed`.
+fn strip_indices(rows: usize, cols: usize, closed: bool) -> Vec<i32> {
+    // For each strip, with a/b this row (left, right) and c/d the next: (b, c, a) and (b, d, c).
+    let segments = if closed { rows } else { rows - 1 };
+    let mut up_facing = Vec::with_capacity(segments * (cols - 1) * 6);
+    for i in 0..segments {
+        let (here, next) = (i * cols, (i + 1) % rows * cols);
+        for k in 0..cols - 1 {
+            let (a, b, c, d) = (here + k, here + k + 1, next + k, next + k + 1);
+            up_facing.extend([b, c, a, b, d, c].map(|n| n as i32));
+        }
+    }
+    up_facing
 }
 
 #[cfg(test)]

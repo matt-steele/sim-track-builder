@@ -3,12 +3,25 @@
 ## orbit camera and one height handle. Click the ground to move the handle there,
 ## drag its knob up or down to raise or lower the ground; the ground always meets
 ## the road. Navigation matches the map (see orbit_controls.gd), and F frames the track.
+##
+## Elevation mode (T-018): with `elevation_editing` on, each elevation point shows
+## edge knobs and a slide arrow (elevation_knobs.gd). Dragging one edits the track
+## live, redrawing only the ground tiles that changed; `elevation_edited` fires when
+## the drag ends. With `elevation_adding` on, a click on the road adds a point.
 extends SubViewportContainer
+
+## An elevation point's knob or arrow was pressed.
+signal elevation_picked(id: String)
+## A drag changed an elevation point; the editor should refresh and save.
+signal elevation_edited
+## A click on the road added elevation point `id`.
+signal elevation_added(id: String)
 
 const OrbitCamera := preload("res://ui/preview3d/orbit_camera.gd")
 const MeshBuilder := preload("res://ui/preview3d/mesh_builder.gd")
 const HeightHandle := preload("res://ui/preview3d/height_handle.gd")
 const OrbitControls := preload("res://ui/preview3d/orbit_controls.gd")
+const ElevationKnobs := preload("res://ui/preview3d/elevation_knobs.gd")
 
 ## Colours, named once so the look can be changed in one place.
 const SKY := Color(0.11, 0.12, 0.14)
@@ -24,6 +37,7 @@ const CAMERA_NEAR_M := 1.0
 const CAMERA_FAR_M := 30000.0
 ## The controls hint in the corner: text, font size and inset, pixels.
 const HINT_TEXT := "Click ground: place handle · Drag knob: raise or lower · Drag or two-finger scroll: pan · Pinch or wheel: zoom · Option/Alt+drag, right-drag or Shift+scroll: turn · F: frame"
+const HINT_ELEVATION_TEXT := "Drag a knob: raise or lower that edge · Drag the arrow: slide the point · Add point, then click the road: add one · Drag elsewhere: pan · Option/Alt+drag or right-drag: turn · F: frame"
 const HINT_FONT_PX := 12
 const HINT_INSET_PX := 8.0
 
@@ -31,6 +45,7 @@ var preview := TerrainPreview.new()
 var orbit: RefCounted = OrbitCamera.new()
 var controls: RefCounted = OrbitControls.new(orbit)
 var handle: Node3D = HeightHandle.new()
+var knobs: Node3D = ElevationKnobs.new()
 var viewport := SubViewport.new()
 var camera := Camera3D.new()
 ## One MeshInstance3D per terrain tile, row by row, and the road strip.
@@ -45,6 +60,15 @@ var _session: TrackSession
 var _dirty := false
 ## Whether the handle is being dragged.
 var _dragging := false
+## Elevation mode: points shown and draggable, the next road click adds one, and the selection.
+var elevation_editing := false:
+	set = set_elevation_editing
+var elevation_adding := false
+var elevation_selected := "":
+	set = set_elevation_selected
+## Whether an elevation point is being dragged, and whether the drag changed it.
+var _elevation_dragging := false
+var _elevation_moved := false
 
 
 func _init() -> void:
@@ -63,6 +87,8 @@ func _init() -> void:
 	road.material_override = _road_material
 	viewport.add_child(road)
 	viewport.add_child(handle)
+	knobs.visible = false
+	viewport.add_child(knobs)
 	_hint.text = HINT_TEXT
 	_hint.add_theme_font_size_override("font_size", HINT_FONT_PX)
 	_hint.add_theme_color_override("font_color", HINT)
@@ -114,6 +140,7 @@ func rebuild() -> String:
 	_rebuild_tiles()
 	road.mesh = MeshBuilder.array_mesh(preview.road_mesh())
 	_sync_handle()
+	_sync_knobs()
 	if first:
 		frame()
 	return ""
@@ -155,10 +182,45 @@ func frame() -> void:
 		_apply_camera()
 
 
-## Moves the Camera3D to the orbit camera's pose and resizes the handle to match.
+## Moves the Camera3D to the orbit camera's pose and resizes the handle and knobs to match.
 func _apply_camera() -> void:
 	camera.transform = orbit.transform()
 	_sync_handle()
+	knobs.rescale(camera.transform.origin)
+
+
+## Turns elevation mode on or off: the knobs show, and the hint says what to do.
+func set_elevation_editing(on: bool) -> void:
+	elevation_editing = on
+	knobs.visible = on
+	_hint.text = HINT_ELEVATION_TEXT if on else HINT_TEXT
+	if not on:
+		elevation_adding = false
+	_sync_knobs()
+
+
+## Highlights elevation point `id` (empty for none).
+func set_elevation_selected(id: String) -> void:
+	elevation_selected = id
+	_sync_knobs()
+
+
+## Redraws the elevation points from the track, while elevation mode is on.
+func _sync_knobs() -> void:
+	if _session == null or not elevation_editing:
+		return
+	knobs.selected = elevation_selected
+	knobs.show_points(_session.elevation_points(), camera.transform.origin)
+
+
+## Redraws after a live edit: only the ground tiles that changed, the road and the knobs.
+func update_track() -> void:
+	if _session == null:
+		return
+	for index in preview.update_track(_session):
+		update_tile(index)
+	road.mesh = MeshBuilder.array_mesh(preview.road_mesh())
+	_sync_knobs()
 
 
 ## Shows the handle where the core says it is, sized for the camera.
@@ -181,6 +243,8 @@ func handle_input(event: InputEvent) -> bool:
 		return _on_left(event.pressed, event.position)
 	if event is InputEventMouseMotion and _dragging:
 		return _drag_handle(event.position)
+	if event is InputEventMouseMotion and _elevation_dragging:
+		return _drag_elevation(event.position)
 	if event is InputEventKey:
 		if event.pressed and event.keycode == KEY_F:
 			frame()
@@ -201,6 +265,8 @@ func handle_input(event: InputEvent) -> bool:
 func _on_left(pressed: bool, pixel: Vector2) -> bool:
 	var origin := camera.project_ray_origin(pixel)
 	var direction := camera.project_ray_normal(pixel)
+	if elevation_editing:
+		return _on_left_elevation(pressed, pixel, origin, direction)
 	if pressed:
 		var knob_height: float = handle.knob_position().y - handle.position.y
 		_dragging = preview.grab(origin, direction, knob_height, handle.grab_radius())
@@ -223,4 +289,50 @@ func _drag_handle(pixel: Vector2) -> bool:
 	for index in preview.drag_to(camera.project_ray_origin(pixel), camera.project_ray_normal(pixel)):
 		update_tile(index)
 	_sync_handle()
+	return true
+
+
+## Elevation mode's left button: a press on a knob or arrow grabs it (else starts a
+## press that pans if dragged); a release ends the drag, or adds a point where the
+## road was clicked while adding.
+func _on_left_elevation(pressed: bool, pixel: Vector2, origin: Vector3, direction: Vector3) -> bool:
+	if _session == null:
+		return false
+	if pressed:
+		var part: Dictionary = knobs.part_at(origin, direction)
+		if not part.is_empty():
+			_elevation_dragging = _session.grab_elevation(part["id"], part["part"], origin, direction) == ""
+			elevation_picked.emit(part["id"])
+		controls.left(not _elevation_dragging, pixel)
+		return true
+	var was_click: bool = not _elevation_dragging and not controls.left_dragged()
+	controls.left(false, pixel)
+	if _elevation_dragging:
+		_elevation_dragging = false
+		_session.end_elevation_drag()
+		if _elevation_moved:
+			_elevation_moved = false
+			elevation_edited.emit()
+		return true
+	if was_click and elevation_adding:
+		_add_elevation(origin, direction)
+	return true
+
+
+## Adds an elevation point where the mouse ray meets the road; returns its id, or "" off the road.
+func _add_elevation(origin: Vector3, direction: Vector3) -> String:
+	var hit: Dictionary = _session.road_hit(origin, direction)
+	if not hit["hit"]:
+		return ""
+	var id: String = _session.add_elevation_at(hit["at"])
+	if id != "":
+		elevation_added.emit(id)
+	return id
+
+
+## Drags the grabbed elevation point to follow the mouse at `pixel`, redrawing live.
+func _drag_elevation(pixel: Vector2) -> bool:
+	if _session.drag_elevation(camera.project_ray_origin(pixel), camera.project_ray_normal(pixel)):
+		_elevation_moved = true
+		update_track()
 	return true

@@ -1,0 +1,187 @@
+## The Elevation card (T-018): turn point editing on (which opens the 3D preview),
+## add a point where the road is next clicked there, and for the selected point set
+## its height, link or split its edges, see the grade either side, or remove it. The
+## long-section strip shows the road's height round the whole lap. Knob and arrow
+## drags in the 3D preview come here as edits too.
+extends "res://ui/panel.gd"
+
+const LongSection := preload("res://ui/long_section.gd")
+
+## Edge names, as TrackSession.set_elevation_height takes them.
+const EDGE_BOTH := "both"
+const EDGE_LEFT := "left"
+const EDGE_RIGHT := "right"
+## Words shown in the card.
+const HINT_TEXT := "In the 3D preview, drag a knob to raise or lower that edge, or the arrow to slide the point along the road. Linked edges move together; split them to bank the road."
+const ADD_TEXT := "Add point"
+const ADDING_TEXT := "Click the road in the 3D preview"
+const FLAT_TEXT := "Flat: no elevation points yet"
+const COUNT_TEXT := "%d elevation points, %.1f m to %.1f m"
+const NONE_SELECTED_TEXT := "Select a point's knob or arrow to edit it."
+const SELECTED_TEXT := "Point at %.0f m"
+const GRADE_TEXT := "Grade in %+.1f%%, out %+.1f%%"
+## Height field step, metres, and the factor turning a grade into a percentage.
+const HEIGHT_STEP_M := 0.1
+const PERCENT := 100.0
+
+var state_label := Label.new()
+var edit_toggle := CheckButton.new()
+var add_button := Button.new()
+var strip: Control = LongSection.new()
+var selected_label := Label.new()
+var height_spin := SpinBox.new()
+var left_spin := SpinBox.new()
+var right_spin := SpinBox.new()
+var link_toggle := CheckBox.new()
+var grade_label := Label.new()
+var remove_button := Button.new()
+var hint := Label.new()
+## The selected point's id, or empty.
+var selected_point := ""
+
+
+func _build() -> void:
+	add_child(heading("Elevation"))
+	add_child(state_label)
+	edit_toggle.text = "Edit points"
+	edit_toggle.toggled.connect(func(on: bool) -> void: set_editing(on))
+	add_child(edit_toggle)
+	add_button.toggle_mode = true
+	add_button.text = ADD_TEXT
+	add_button.toggled.connect(func(_on: bool) -> void: selection_changed.emit())
+	add_child(add_button)
+	add_child(strip)
+	add_child(selected_label)
+	add_child(_height_row("Height (m)", height_spin, EDGE_BOTH))
+	add_child(_height_row("Left edge (m)", left_spin, EDGE_LEFT))
+	add_child(_height_row("Right edge (m)", right_spin, EDGE_RIGHT))
+	link_toggle.text = "Link edges"
+	link_toggle.toggled.connect(func(on: bool) -> void: set_linked(on))
+	add_child(link_toggle)
+	add_child(grade_label)
+	remove_button.text = "Remove point"
+	remove_button.pressed.connect(remove_selected)
+	add_child(remove_button)
+	hint.text = HINT_TEXT
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
+	add_child(hint)
+
+
+## A labelled height field that sets `edge` of the selected point.
+func _height_row(text: String, spin: SpinBox, edge: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var label := Label.new()
+	label.text = text
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	var limit: float = TrackSession.max_elevation_m()
+	spin.min_value = -limit
+	spin.max_value = limit
+	spin.step = HEIGHT_STEP_M
+	spin.value_changed.connect(func(value: float) -> void: set_height(edge, value))
+	row.add_child(spin)
+	return row
+
+
+## Whether the points are shown and editable in the 3D preview.
+func editing() -> bool:
+	return edit_toggle.button_pressed
+
+
+## Whether the next road click in the 3D preview adds a point.
+func adding() -> bool:
+	return editing() and add_button.button_pressed
+
+
+## Turns point editing on or off; turning it off drops the selection and any pending add.
+func set_editing(on: bool) -> void:
+	edit_toggle.set_pressed_no_signal(on)
+	if not on:
+		selected_point = ""
+		add_button.set_pressed_no_signal(false)
+	selection_changed.emit()
+
+
+## Selects point `id`.
+func select_point(id: String) -> void:
+	selected_point = id
+	selection_changed.emit()
+
+
+## A click in the 3D preview added point `id`: select it, end adding, and report the edit.
+func point_added(id: String) -> bool:
+	selected_point = id
+	add_button.set_pressed_no_signal(false)
+	return report("")
+
+
+## A drag in the 3D preview changed a point: report the edit.
+func point_dragged() -> bool:
+	return report("")
+
+
+## Sets `edge` ("both", "left" or "right") of the selected point to `height_m`.
+func set_height(edge: String, height_m: float) -> bool:
+	return report(session.set_elevation_height(selected_point, edge, height_m))
+
+
+## Links or splits the selected point's edges.
+func set_linked(on: bool) -> bool:
+	return report(session.set_elevation_linked(selected_point, on))
+
+
+## Removes the selected point.
+func remove_selected() -> bool:
+	var id := selected_point
+	selected_point = ""
+	return report(session.remove_elevation(id))
+
+
+## The selected point as TrackSession.elevation_points() gives it, or empty.
+func selected_view(points: Array) -> Dictionary:
+	for point: Dictionary in points:
+		if point["id"] == selected_point:
+			return point
+	return {}
+
+
+func refresh() -> void:
+	# A point that is gone (removed or undone) cannot stay selected.
+	var points: Array = session.elevation_points()
+	var view := selected_view(points)
+	if view.is_empty():
+		selected_point = ""
+	state_label.text = _summary(points)
+	add_button.disabled = not editing()
+	add_button.text = ADDING_TEXT if adding() else ADD_TEXT
+	strip.show_profile(session, points, selected_point)
+	_show_selected(view)
+
+
+## The card's one-line summary of the points.
+func _summary(points: Array) -> String:
+	if points.is_empty():
+		return FLAT_TEXT
+	var heights := points.map(func(p: Dictionary) -> float: return (p["left_m"] + p["right_m"]) / 2.0)
+	return COUNT_TEXT % [points.size(), heights.min(), heights.max()]
+
+
+## Shows the selected point's controls, or hides them when nothing is selected.
+func _show_selected(view: Dictionary) -> void:
+	var has := not view.is_empty()
+	selected_label.text = SELECTED_TEXT % view["s"] if has else NONE_SELECTED_TEXT
+	var linked: bool = has and view["linked"]
+	height_spin.get_parent().visible = linked
+	left_spin.get_parent().visible = has and not linked
+	right_spin.get_parent().visible = has and not linked
+	link_toggle.visible = has
+	grade_label.visible = has
+	remove_button.disabled = not has
+	if not has:
+		return
+	height_spin.set_value_no_signal((view["left_m"] + view["right_m"]) / 2.0)
+	left_spin.set_value_no_signal(view["left_m"])
+	right_spin.set_value_no_signal(view["right_m"])
+	link_toggle.set_pressed_no_signal(linked)
+	grade_label.text = GRADE_TEXT % [view["grade_in"] * PERCENT, view["grade_out"] * PERCENT]

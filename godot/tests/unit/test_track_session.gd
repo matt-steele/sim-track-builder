@@ -127,3 +127,54 @@ func test_racing_line_edits() -> void:
 	check(s.remove_line_point(added["id"]) == "", "remove")
 	var bad: Dictionary = s.add_line_point(first["at"], 4.0, "hairpin")
 	check(bad["error"] != "" and bad["id"] == "", "bad kind accepted")
+
+
+## The stadium with one elevation point added 100 m along its first straight (x = -152).
+func _with_elevation() -> TrackSession:
+	var s := Helpers.stadium()
+	var hit: Dictionary = s.road_hit(Vector3(-152, 50, 0), Vector3.DOWN)
+	check(hit["hit"], "road not hit")
+	check(s.add_elevation_at(hit["at"]) != "", "point not added")
+	return s
+
+
+func test_elevation_queries() -> void:
+	check(TrackSession.max_elevation_m() > 100.0, "limit")
+	var s := _with_elevation()
+	var points: Array = s.elevation_points()
+	check(points.size() == 1, "points")
+	var p: Dictionary = points[0]
+	for key in ["id", "s", "left", "right", "centre", "heading", "left_m", "right_m", "linked", "grade_in", "grade_out"]:
+		check(p.has(key), "missing " + key)
+	check_near(p["s"], 100.0, "distance", 0.5)
+	check(p["linked"] and p["left"].distance_to(p["right"]) > 5.0, "edges")
+	check(not s.road_hit(Vector3(-152, 50, 0), Vector3.UP)["hit"], "hit the sky")
+	check(s.add_elevation_at(Vector3(-152, 0, 300)) == "", "added off the road")
+	var strip: PackedVector2Array = s.long_section(20)
+	check(strip.size() == 20 and strip[0] == Vector2.ZERO, "long section")
+	check(s.long_section(-1).size() == 2, "negative count")
+
+
+func test_elevation_edits() -> void:
+	var s := _with_elevation()
+	var id: String = s.elevation_points()[0]["id"]
+	check(s.set_elevation_height(id, "both", 6.0) == "", "height")
+	check_near(s.elevation_points()[0]["left_m"], 6.0, "height set")
+	check(s.set_elevation_height(id, "top", 1.0) != "", "bad edge accepted")
+	check(s.set_elevation_linked(id, false) == "" and not s.elevation_points()[0]["linked"], "split")
+	check(s.remove_elevation(id) == "" and s.elevation_points().is_empty(), "remove")
+	check(s.remove_elevation(id) != "", "removed twice")
+
+
+func test_elevation_drags() -> void:
+	# Grab the point's left knob from outside the stadium and point 4 m higher.
+	var s := _with_elevation()
+	var p: Dictionary = s.elevation_points()[0]
+	var eye: Vector3 = p["centre"] + Vector3(0, 0, 40)
+	var left: Vector3 = p["left"]
+	check(s.grab_elevation(p["id"], "left", eye, left - eye) == "", "grab")
+	check(s.drag_elevation(eye, left + Vector3(0, 4, 0) - eye), "drag")
+	check_near(s.elevation_points()[0]["left_m"], 4.0, "raised", 0.01)
+	check(s.end_elevation_drag() and not s.end_elevation_drag(), "end")
+	check(not s.drag_elevation(eye, left - eye), "dragged with nothing grabbed")
+	check(s.grab_elevation("nope", "left", eye, left - eye) != "", "grabbed a missing point")

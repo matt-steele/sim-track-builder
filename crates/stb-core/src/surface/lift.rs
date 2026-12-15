@@ -15,13 +15,20 @@ use crate::track::{Centreline, CentrelineError, Frame};
 /// Never in practice: the frames' distances are unchanged, so the result is as
 /// valid as `line`. The error is passed on from [`Centreline::new`].
 pub fn lift(line: &Centreline, surface: &dyn RoadSurface) -> Result<Centreline, CentrelineError> {
+    // Lift the frames; their distances are unchanged, so the loop stays valid.
+    Centreline::new(lift_frames(line.frames(), surface), line.length())
+}
+
+/// `frames` raised onto `surface`, as [`lift`] does, for runs of frames that are not a
+/// closed loop (an open section in the preview). `distance` is the plan distance the
+/// surface is queried at.
+#[must_use]
+pub fn lift_frames(frames: &[Frame], surface: &dyn RoadSurface) -> Vec<Frame> {
     // Lift each frame on its own; the surface is smooth, so neighbours agree.
-    let frames = line
-        .frames()
+    frames
         .iter()
         .map(|frame| lift_frame(frame, surface))
-        .collect();
-    Centreline::new(frames, line.length())
+        .collect()
 }
 
 /// One frame raised, tilted and banked to match `surface`.

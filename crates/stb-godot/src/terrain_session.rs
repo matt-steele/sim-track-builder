@@ -16,6 +16,7 @@ use stb_core::terrain::{
     Brush, ConformSpec, Falloff, GridSpec, Heightfield, RoadSample, TerrainMeshSpec, TileId, brush,
     conform_to_road, raycast, tile_counts, tile_mesh, tiles_near,
 };
+use stb_core::track::Frame;
 
 pub use arrays::{MeshArrays, road_arrays};
 
@@ -62,6 +63,10 @@ pub struct TerrainSession {
     shown: Option<Heightfield>,
     /// The road's centre line, for conforming.
     road: Vec<RoadSample>,
+    /// The 3D road it came from, for drawing, and whether it is a closed circuit.
+    frames: Vec<Frame>,
+    /// Whether the road closes into a circuit.
+    closed: bool,
     /// How the ground is cut into meshes.
     tiling: TerrainMeshSpec,
     /// The handle's brush.
@@ -81,6 +86,8 @@ impl Default for TerrainSession {
             natural: None,
             shown: None,
             road: Vec::new(),
+            frames: Vec::new(),
+            closed: false,
             tiling: TerrainMeshSpec::new(GROUND_MATERIAL),
             brush: Brush {
                 radius_m: BRUSH_RADIUS_M,
@@ -97,20 +104,20 @@ impl Default for TerrainSession {
 }
 
 impl TerrainSession {
-    /// Sets the road from the map's left and right edges (metres, x east and
-    /// y south, paired point by point). Keeps the sculpted ground if the road
-    /// still fits on it; otherwise starts a new, level grid round the road.
+    /// Sets the road from its 3D frames (raised onto the elevation surface; see
+    /// `Editor::road_frames`). Keeps the sculpted ground if the road still fits on
+    /// it; otherwise starts a new, level grid round the road. Returns the indexes of
+    /// the tiles whose ground changed, so a live edit redraws only those (every tile
+    /// on a new grid).
     ///
     /// # Errors
-    /// A message when the edges are empty, differ in length, or give a bad grid.
-    pub fn set_road(
-        &mut self,
-        left: &[[f32; 2]],
-        right: &[[f32; 2]],
-        closed: bool,
-    ) -> Result<(), String> {
-        // Turn edge pairs into centre samples, closing the loop if asked.
-        let mut road = road_samples(left, right)?;
+    /// A message when there are no frames or the grid would be too large.
+    pub fn set_road(&mut self, frames: &[Frame], closed: bool) -> Result<Vec<usize>, String> {
+        // Centre samples follow the frames, closing the loop if asked.
+        if frames.is_empty() {
+            return Err("the road has no samples".into());
+        }
+        let mut road: Vec<RoadSample> = frames.iter().map(RoadSample::from_frame).collect();
         if closed && road.len() > 1 {
             road.push(road[0]);
         }
@@ -119,16 +126,54 @@ impl TerrainSession {
             .natural
             .as_ref()
             .is_some_and(|n| covers(n.spec(), lo, hi));
+        let before = if fits { self.shown.take() } else { None };
         if !fits {
             let spec =
                 GridSpec::around(lo, hi, MARGIN_M, GRID_SPACING_M).map_err(describe_error)?;
             self.natural = Some(Heightfield::flat(spec, 0.0).map_err(describe_error)?);
             self.handle = None;
         }
-        self.road = road;
+        (self.road, self.frames, self.closed) = (road, frames.to_vec(), closed);
         self.drag = None;
         self.reconform();
-        Ok(())
+        Ok(self.changed_tiles(before.as_ref()))
+    }
+
+    /// Tiles whose shown ground differs from `before` (all of them with no `before`).
+    fn changed_tiles(&self, before: Option<&Heightfield>) -> Vec<usize> {
+        // Mark the tiles holding each changed node; nodes on a tile border belong to both.
+        let (cols, rows) = self.tile_counts();
+        let Some(shown) = self.shown.as_ref() else {
+            return Vec::new();
+        };
+        let Some(before) = before else {
+            return (0..cols * rows).collect();
+        };
+        let cells = self.tiling.tile_cells;
+        let spec = shown.spec();
+        let mut changed = vec![false; cols * rows];
+        for row in 0..spec.rows {
+            for col in 0..spec.cols {
+                if before
+                    .height(col, row)
+                    .total_cmp(&shown.height(col, row))
+                    .is_ne()
+                {
+                    for tr in tiles_holding(row, cells, rows) {
+                        for tc in tiles_holding(col, cells, cols) {
+                            changed[tr * cols + tc] = true;
+                        }
+                    }
+                }
+            }
+        }
+        (0..changed.len()).filter(|&i| changed[i]).collect()
+    }
+
+    /// The road surface's mesh arrays, for drawing (T-018).
+    #[must_use]
+    pub fn road_arrays(&self) -> MeshArrays {
+        road_arrays(&self.frames, self.closed)
     }
 
     /// Recomputes the shown ground from the natural ground and the road.
@@ -258,26 +303,15 @@ impl TerrainSession {
     }
 }
 
-/// Centre samples from paired edge points (map x, y → world x, z; the road is level at 0 m for now).
-fn road_samples(left: &[[f32; 2]], right: &[[f32; 2]]) -> Result<Vec<RoadSample>, String> {
-    if left.is_empty() || left.len() != right.len() {
-        return Err("the road edges must be non-empty and the same length".into());
-    }
-    Ok(left
-        .iter()
-        .zip(right)
-        .map(|(l, r)| {
-            let (l, r) = (
-                [f64::from(l[0]), f64::from(l[1])],
-                [f64::from(r[0]), f64::from(r[1])],
-            );
-            RoadSample {
-                position: Vec3::new(f64::midpoint(l[0], r[0]), 0.0, f64::midpoint(l[1], r[1])),
-                half_width_m: (l[0] - r[0]).hypot(l[1] - r[1]) / 2.0,
-                cross_slope: 0.0,
-            }
-        })
-        .collect())
+/// The tiles along one axis that hold node `node`: its own, and the one before
+/// when it sits on their shared border. `tiles` is the tile count on that axis.
+fn tiles_holding(node: usize, cells: usize, tiles: usize) -> impl Iterator<Item = usize> {
+    // Node n lies in tile n / cells; a border node also closes the previous tile.
+    let own = (node / cells).min(tiles.saturating_sub(1));
+    let previous = (node.is_multiple_of(cells) && node > 0).then(|| node / cells - 1);
+    std::iter::once(own)
+        .chain(previous.filter(|&p| p != own))
+        .filter(move |&t| t < tiles)
 }
 
 /// The X/Z box round the road, widened by each sample's half width.
