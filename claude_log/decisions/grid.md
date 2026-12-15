@@ -28,3 +28,12 @@ Done when: the Grid and pits card sets the grid's slot count, columns, row spaci
 - **A Grid and pits card in the left column, after Racing line**, built from the extension's two setting groups with the shared field rows (sliders with typed values, choices as drop-downs). It has no edit mode: every change shows at once on the map. When a pit lane holds the boxes, a note says the box settings apply only without one. Alternative: put the settings in the inspector when the start line is clicked; the grid is a whole-track setting, like the other left-column cards.
 - **The map draws the pit boxes beside the road** as light-blue car-sized bays (3 m by 6 m) at each `AC_PIT_n`, under the grid slots. They were not drawn before; with a pit lane, the lane's own drawing shows its boxes.
 - **No new visual golden**: the existing editor shots do not show the start line, and all of them still pass. A screenshot of the card and map is in the project files (`grid/grid-and-pits-card.png`).
+
+## Pit boxes beside the grid (T-074, 2026-12-15)
+
+Done when: the first pit box can be set behind the start line, so the boxes sit beside the grid, a short straight then fits more slots, and the design saves, exports and passes `stb-validate`.
+
+- **No new setting: `pitFirstM` may be negative** (limit `MIN_PIT_FIRST_M` = -150 m; the slider in the Grid and pits card reads it from the core). Alternative: a separate "beside the grid" switch or a "centre on the grid" button; a negative number says the same thing with one field and keeps saved files compatible (default files are unchanged).
+- **The straight's reach is the further of the grid and the pits on each side**: behind = max(back of grid + hotlap gap, first box's distance behind the line); ahead = max(0, last box's distance past the line). So boxes beside the grid cost no room ahead, and a dozen slots with six boxes from -40 m need 64 m behind and none ahead.
+- **Alternative not taken:** forbid boxes beside the grid unless the pit side differs from the pole side. They are on the road edge's outside, so they never overlap grid slots on either side.
+- **New CI fixture `beside-grid-circuit.stbtrack`** (the terrain circuit, 12 slots, 6 boxes from -40 m); the golden test `pit_boxes_beside_the_grid_export_and_validate` and `scripts/validate-exports.sh` export and validate it. Not done: an AC check that cars find the boxes; box numbers still run in driving order, so with a negative start the first box is the rearmost.
