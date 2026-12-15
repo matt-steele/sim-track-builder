@@ -42,21 +42,21 @@ func test_on_edited_starts_the_timer_only_when_live() -> void:
 	panel.timer.stop()
 
 
-func test_export_track_reports_success_and_failure() -> void:
+func test_export_and_wait_reports_success_and_failure() -> void:
 	var seen := []
 	var open := _panel(TrackSession.new(), seen)
-	check(not open.export_track(), "open layout exported")
+	check(not open.export_and_wait(), "open layout exported")
 	var dir := Helpers.temp_folder("export")
 	var panel := _panel(Helpers.stadium(), seen)
 	panel.out_dir.text = dir
 	panel.track_id.text = "unit_track"
-	check(panel.export_track(), "export failed: %s" % [seen])
+	check(panel.export_and_wait(), "export failed: %s" % [seen])
 	check(seen[0][1].begins_with("Export failed") and seen[1][1].begins_with("Exported to"), "messages %s" % [seen])
 	check(FileAccess.file_exists(dir.path_join("unit_track/unit_track.kn5")), "kn5 missing")
 	Helpers.remove_folder(dir)
 
 
-func test_export_track_adds_the_note_for_a_short_straight() -> void:
+func test_export_and_wait_adds_the_note_for_a_short_straight() -> void:
 	var seen := []
 	var s := Helpers.stadium()
 	s.set_field(0, "lengthM", 60.0)
@@ -65,7 +65,7 @@ func test_export_track_adds_the_note_for_a_short_straight() -> void:
 	var panel := _panel(s, seen)
 	panel.out_dir.text = dir
 	panel.track_id.text = "short_track"
-	check(panel.export_track(), "export failed: %s" % [seen])
+	check(panel.export_and_wait(), "export failed: %s" % [seen])
 	check(seen[0][1].contains("grid slots"), "no note: %s" % [seen])
 	Helpers.remove_folder(dir)
 
@@ -78,7 +78,7 @@ func test_export_remembers_the_folder_and_id_and_the_next_panel_starts_there() -
 	panel.setup(Helpers.stadium())
 	panel.out_dir.text = folder
 	panel.track_id.text = "remembered_id"
-	check(panel.export_track(), "export failed")
+	check(panel.export_and_wait(), "export failed")
 	var next: VBoxContainer = add(ExportPanel.new())
 	next.prefs = prefs
 	next.setup(TrackSession.new())
@@ -131,7 +131,64 @@ func test_export_refuses_a_bad_id_with_the_suggestion() -> void:
 	var panel := _panel(Helpers.stadium(), seen)
 	panel.out_dir.text = dir
 	panel.track_id.text = "Bad Id"
-	check(not panel.export_track(), "bad id exported")
+	check(not panel.export_and_wait(), "bad id exported")
 	check(seen[0][1].contains("try \"bad_id\""), "message %s" % [seen])
 	check(not DirAccess.dir_exists_absolute(dir.path_join("Bad Id")), "folder written")
 	Helpers.remove_folder(dir)
+
+
+func test_export_track_runs_in_the_background_and_poll_reports_it() -> void:
+	var seen := []
+	var dir := Helpers.temp_folder("export-bg")
+	var panel := _panel(Helpers.stadium(), seen)
+	panel.out_dir.text = dir
+	panel.track_id.text = "bg_track"
+	check(panel.export_track(), "did not start")
+	# Started, not finished: the status says so and the poll timer runs.
+	check(panel.export_status.visible and panel.export_status.text == panel.EXPORTING_TEXT, "status %s" % panel.export_status.text)
+	check(not panel.poll_timer.is_stopped(), "not polling")
+	var waited := 0
+	while not panel.poll_export() and waited < panel.WAIT_LIMIT_MS:
+		OS.delay_msec(panel.WAIT_STEP_MS)
+		waited += panel.WAIT_STEP_MS
+	check(panel.poll_timer.is_stopped(), "still polling")
+	check(panel.last_ok and seen.size() == 1 and seen[0][1].begins_with("Exported to"), "result %s" % [seen])
+	check(panel.export_status.text.begins_with("Exported at"), "status %s" % panel.export_status.text)
+	check(FileAccess.file_exists(dir.path_join("bg_track/bg_track.kn5")), "kn5 missing")
+	Helpers.remove_folder(dir)
+
+
+func test_export_track_with_no_folder_fails_at_once() -> void:
+	var seen := []
+	var panel := _panel(Helpers.stadium(), seen)
+	panel.out_dir.text = ""
+	check(not panel.export_track(), "started with no folder")
+	check(panel.poll_timer.is_stopped(), "polling with nothing running")
+	check(seen.size() == 1 and seen[0][1].contains("choose a folder"), "message %s" % [seen])
+	check(panel.export_status.text.begins_with("Export failed at"), "status %s" % panel.export_status.text)
+
+
+func test_poll_export_with_nothing_running_stops_polling() -> void:
+	var panel := _panel(TrackSession.new(), [])
+	panel.poll_timer.start()
+	check(not panel.poll_export(), "reported a result")
+	check(panel.poll_timer.is_stopped(), "still polling")
+
+
+func test_report_and_show_status_set_the_status_line() -> void:
+	var seen := []
+	var panel := _panel(TrackSession.new(), seen)
+	panel._show_status("x")
+	check(panel.export_status.visible and panel.export_status.text == "x", "status")
+	panel._report({"ok": false, "message": "why", "note": ""})
+	check(not panel.last_ok and seen[0] == [false, "Export failed: why"], "failure %s" % [seen])
+	panel._report({"ok": true, "message": "/tmp/t", "note": "a note"})
+	check(panel.last_ok and seen[1][1].ends_with("a note"), "success %s" % [seen])
+	check(panel.export_status.text.begins_with("Exported at"), "status %s" % panel.export_status.text)
+
+
+func test_live_timer_and_poll_timer_are_wired() -> void:
+	var panel := _panel(TrackSession.new(), [])
+	check(panel.poll_timer.wait_time == panel.POLL_S and panel.poll_timer.is_inside_tree(), "poll timer")
+	check(panel.poll_timer.timeout.is_connected(panel.poll_export), "poll timer not wired")
+	check(panel.timer.timeout.is_connected(panel.export_track), "live timer not wired")

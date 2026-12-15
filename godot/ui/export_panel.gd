@@ -1,6 +1,8 @@
 ## Export to an Assetto Corsa track folder. With "Re-export after each change"
 ## on, every edit re-exports shortly after the editing pauses, so the folder AC
-## loads always holds the current layout. The track id is checked against AC's
+## loads always holds the current layout. Exports run in the background (T-051):
+## the editor keeps working while one runs, a newer edit replaces a waiting
+## export, and a status line under the button says exporting, done or failed. The track id is checked against AC's
 ## rule as you type (T-069): a hint says what is wrong, a button puts in the nearest
 ## id that works, and Export stays off until the id is fixed.
 extends "res://ui/panel.gd"
@@ -14,6 +16,18 @@ const Preferences := preload("res://ui/preferences.gd")
 const FIX_TEXT := "Use \"%s\""
 ## Seconds to wait after the last edit before a live re-export, so a drag exports once.
 const LIVE_DELAY_S := 0.6
+## Seconds between checks on a running export.
+const POLL_S := 0.05
+## Milliseconds `export_and_wait` sleeps between checks.
+const WAIT_STEP_MS := 5
+## Longest `export_and_wait` waits for an export, milliseconds.
+const WAIT_LIMIT_MS := 120000
+## Status line while an export runs.
+const EXPORTING_TEXT := "Exporting..."
+## Status line after an export; %s is the time it finished.
+const EXPORTED_TEXT := "Exported at %s"
+## Status line after a failed export; %s is the time it failed.
+const FAILED_TEXT := "Export failed at %s"
 
 var track_id := LineEdit.new()
 ## Says what is wrong with the typed id; hidden while it is fine.
@@ -25,6 +39,12 @@ var live := CheckBox.new()
 var export_button := Button.new()
 var dialog := FileDialog.new()
 var timer := Timer.new()
+## Says whether an export is running, or how the last one went.
+var export_status := Label.new()
+## Checks a running export for its result.
+var poll_timer := Timer.new()
+## Whether the last reported export succeeded.
+var last_ok := false
 
 
 func _build() -> void:
@@ -52,12 +72,17 @@ func _build() -> void:
 	export_button.theme_type_variation = EditorTheme.PRIMARY_VARIATION
 	export_button.pressed.connect(export_track)
 	add_child(export_button)
+	export_status.visible = false
+	add_child(export_status)
 	live.text = "Re-export after each change"
 	add_child(live)
 	timer.one_shot = true
 	timer.wait_time = LIVE_DELAY_S
 	timer.timeout.connect(export_track)
 	add_child(timer)
+	poll_timer.wait_time = POLL_S
+	poll_timer.timeout.connect(poll_export)
+	add_child(poll_timer)
 	check_id()
 
 
@@ -99,20 +124,70 @@ func on_edited() -> void:
 		timer.start()
 
 
-## Writes the track folder and reports where, or why not, plus any note from the
-## export (such as a grid cut down to fit a short straight). Returns true on success.
+## Starts writing the track folder in the background, in place of any export
+## still waiting; `poll_export` reports the result when it is done. Returns false,
+## and reports why, when the export could not start.
 func export_track() -> bool:
-	var result: Dictionary = session.export_track(out_dir.text, track_id.text)
+	var problem: String = session.start_export(out_dir.text, track_id.text)
+	if not problem.is_empty():
+		_report({"ok": false, "message": problem, "note": ""})
+		return false
+	_show_status(EXPORTING_TEXT)
+	poll_timer.start()
+	return true
+
+
+## Checks the running export: when it has finished, stops checking and reports the
+## result. Returns true when a result was reported.
+func poll_export() -> bool:
+	var result: Dictionary = session.poll_export()
+	if not result["ready"]:
+		# Nothing running any more means the result was already taken.
+		if not session.export_busy():
+			poll_timer.stop()
+		return false
+	poll_timer.stop()
+	_report(result)
+	return true
+
+
+## Starts an export and waits for it, blocking; returns true when it succeeded.
+## For the smoke test and scripts; the editor itself never waits.
+func export_and_wait() -> bool:
+	if not export_track():
+		return false
+	var waited := 0
+	while not poll_export():
+		if waited >= WAIT_LIMIT_MS:
+			return false
+		OS.delay_msec(WAIT_STEP_MS)
+		waited += WAIT_STEP_MS
+	return last_ok
+
+
+## Shows an export's result: remembers the folder and id on success, sets the
+## status line, and sends `exported` with the message for the status bar, plus
+## any note from the export (such as a grid cut down to fit a short straight).
+func _report(result: Dictionary) -> void:
 	var ok: bool = result["ok"]
 	var message: String = result["message"]
 	var note: String = result.get("note", "")
+	var time := Time.get_time_string_from_system()
 	if ok:
 		remember(Preferences.KEY_EXPORT_FOLDER, out_dir.text)
 		remember(Preferences.KEY_TRACK_ID, track_id.text)
 		message = "Exported to %s\nCopy that folder into assettocorsa/content/tracks." % message
 		if not note.is_empty():
 			message += "\n" + note
+		_show_status(EXPORTED_TEXT % time)
 	else:
 		message = "Export failed: %s" % message
+		_show_status(FAILED_TEXT % time)
+	last_ok = ok
 	exported.emit(ok, message)
-	return ok
+
+
+## Shows `text` on the export status line.
+func _show_status(text: String) -> void:
+	export_status.text = text
+	export_status.visible = true
