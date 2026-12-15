@@ -1,114 +1,169 @@
-## The editor window: oval settings on the left, a live preview on the right,
-## and an Export button that writes an Assetto Corsa track folder.
+## The editor window (VIZ-12): the top-down schematic on the right, and on the
+## left the tools to add, change and remove track elements, close the loop,
+## open and save track files, and export an Assetto Corsa track folder.
+## Every edit redraws the schematic straight away.
 extends Control
 
 ## Panel width, pixels.
-const PANEL_WIDTH := 320.0
+const PANEL_WIDTH := 340.0
 ## Spacing between rows, pixels.
-const GAP := 8
-## Defaults shown when the app starts, metres (the same oval the command line makes).
-const DEFAULT_STRAIGHT := 500.0
-const DEFAULT_RADIUS := 150.0
-const DEFAULT_WIDTH := 14.0
+const GAP := 6
+## Track id offered for export.
 const DEFAULT_ID := "my_track"
-## Settings limits, metres.
-const MIN_STRAIGHT := 100.0
-const MAX_STRAIGHT := 3000.0
-const MIN_RADIUS := 30.0
-const MAX_RADIUS := 600.0
-const MIN_WIDTH := 6.0
-const MAX_WIDTH := 30.0
-## Preview edge indexes understood by the extension.
-const EDGE_CENTRE := 0
-const EDGE_LEFT := 1
-const EDGE_RIGHT := 2
+## Where the bundled presets live, and their file extension.
+const PRESET_DIR := "res://presets"
+const TRACK_EXTENSION := "stbtrack"
+## Element kinds as the core numbers them.
+const KIND_STRAIGHT := 0
+const KIND_CORNER := 1
+const KIND_CHICANE := 2
 
-var session := TrackSession.new()
 ## Loaded by path so the app runs without the editor's class cache (fresh checkouts, CI).
 const TrackViewScript := preload("res://track_view.gd")
+const ElementPanelScript := preload("res://element_panel.gd")
 
+var editor := TrackEditor.new()
 var view: Control = TrackViewScript.new()
-var straight := SpinBox.new()
-var radius := SpinBox.new()
-var road_width := SpinBox.new()
-var turn := OptionButton.new()
+var panel: VBoxContainer = ElementPanelScript.new()
+var status := Label.new()
+var loop_button := Button.new()
+var undo_button := Button.new()
+var redo_button := Button.new()
+var delete_button := Button.new()
+var presets := OptionButton.new()
 var track_id := LineEdit.new()
 var out_dir := LineEdit.new()
-var status := Label.new()
-var lap := Label.new()
-var dialog := FileDialog.new()
+var export_status := Label.new()
+var folder_dialog := FileDialog.new()
+var open_dialog := FileDialog.new()
+var save_dialog := FileDialog.new()
+var _preset_paths: Array[String] = []
 
 
 func _ready() -> void:
 	_build_ui()
-	_refresh()
+	panel.edited.connect(refresh)
+	view.ground_clicked.connect(_on_ground_clicked)
+	_select(-1)
 
 
-## Creates a labelled spin box row and returns the box.
-func _add_number(parent: Control, text: String, box: SpinBox, lo: float, hi: float, value: float) -> void:
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed:
+		return
+	if key.is_command_or_control_pressed() and key.keycode == KEY_Z:
+		if key.shift_pressed:
+			_redo()
+		else:
+			_undo()
+	elif key.keycode == KEY_DELETE:
+		_delete()
+
+
+## Makes a button that calls `action` and adds it to `parent`.
+func _button(parent: Control, text: String, action: Callable, button := Button.new()) -> Button:
+	button.text = text
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+
+func _row(parent: Control) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	return row
+
+
+func _heading(parent: Control, text: String) -> void:
+	parent.add_child(HSeparator.new())
 	var label := Label.new()
 	label.text = text
 	parent.add_child(label)
-	box.min_value = lo
-	box.max_value = hi
-	box.step = 1.0
-	box.value = value
-	box.suffix = "m"
-	box.value_changed.connect(func(_v: float) -> void: _refresh())
-	parent.add_child(box)
 
 
 func _build_ui() -> void:
 	var split := HBoxContainer.new()
 	split.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(split)
-	var panel := VBoxContainer.new()
-	panel.custom_minimum_size.x = PANEL_WIDTH
-	panel.add_theme_constant_override("separation", GAP)
-	split.add_child(panel)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size.x = PANEL_WIDTH
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	split.add_child(scroll)
+	var side := VBoxContainer.new()
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.add_theme_constant_override("separation", GAP)
+	scroll.add_child(side)
 	var title := Label.new()
-	title.text = "Sim Track Builder (core %s)" % TrackSession.core_version()
-	panel.add_child(title)
-	_add_number(panel, "Straight length", straight, MIN_STRAIGHT, MAX_STRAIGHT, DEFAULT_STRAIGHT)
-	_add_number(panel, "Turn radius", radius, MIN_RADIUS, MAX_RADIUS, DEFAULT_RADIUS)
-	_add_number(panel, "Road width", road_width, MIN_WIDTH, MAX_WIDTH, DEFAULT_WIDTH)
-	turn.add_item("Turns left")
-	turn.add_item("Turns right")
-	turn.item_selected.connect(func(_i: int) -> void: _refresh())
-	panel.add_child(turn)
-	panel.add_child(lap)
-	_add_export_controls(panel)
+	title.text = "Sim Track Builder (core %s)" % TrackEditor.core_version()
+	side.add_child(title)
+	_add_edit_tools(side)
+	_heading(side, "Selected element")
+	side.add_child(panel)
+	_add_file_tools(side)
+	_add_export_tools(side)
 	view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	split.add_child(view)
+	var fit := Button.new()
+	fit.text = "Fit to view"
+	fit.pressed.connect(view.fit)
+	view.add_child(fit)
 
 
-## The id, folder chooser, Export button and status line.
-func _add_export_controls(panel: Control) -> void:
-	var id_label := Label.new()
-	id_label.text = "Track id (folder name)"
-	panel.add_child(id_label)
-	track_id.text = DEFAULT_ID
-	panel.add_child(track_id)
-	var folder_label := Label.new()
-	folder_label.text = "Export into folder"
-	panel.add_child(folder_label)
-	out_dir.text = _default_folder()
-	panel.add_child(out_dir)
-	var browse := Button.new()
-	browse.text = "Choose folder..."
-	browse.pressed.connect(func() -> void: dialog.popup_centered_ratio(0.6))
-	panel.add_child(browse)
-	dialog.file_mode = FileDialog.FILE_MODE_OPEN_DIR
-	dialog.access = FileDialog.ACCESS_FILESYSTEM
-	dialog.dir_selected.connect(func(path: String) -> void: out_dir.text = path)
-	add_child(dialog)
-	var export_button := Button.new()
-	export_button.text = "Export track"
-	export_button.pressed.connect(export_track)
-	panel.add_child(export_button)
+## Add, delete, undo, redo, close loop and the status line.
+func _add_edit_tools(side: Control) -> void:
+	var add := _row(side)
+	_button(add, "+ Straight", func() -> void: _add(KIND_STRAIGHT))
+	_button(add, "+ Corner", func() -> void: _add(KIND_CORNER))
+	_button(add, "+ Chicane", func() -> void: _add(KIND_CHICANE))
+	var history := _row(side)
+	_button(history, "Delete", _delete, delete_button)
+	_button(history, "Undo", _undo, undo_button)
+	_button(history, "Redo", _redo, redo_button)
+	_button(side, "Close loop", _toggle_loop, loop_button)
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	panel.add_child(status)
+	side.add_child(status)
+
+
+## Open, save and the bundled presets.
+func _add_file_tools(side: Control) -> void:
+	_heading(side, "Track files")
+	var files := _row(side)
+	_button(files, "Open...", func() -> void: open_dialog.popup_centered_ratio(0.6))
+	_button(files, "Save as...", func() -> void: save_dialog.popup_centered_ratio(0.6))
+	for dialog in [open_dialog, save_dialog, folder_dialog]:
+		dialog.access = FileDialog.ACCESS_FILESYSTEM
+		add_child(dialog)
+	open_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	save_dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE
+	for dialog in [open_dialog, save_dialog]:
+		dialog.add_filter("*.%s" % TRACK_EXTENSION, "Track files")
+	open_dialog.file_selected.connect(open_file)
+	save_dialog.file_selected.connect(save_file)
+	presets.add_item("Start from a preset...")
+	for file in DirAccess.get_files_at(PRESET_DIR):
+		if file.get_extension() == TRACK_EXTENSION:
+			_preset_paths.append(PRESET_DIR.path_join(file))
+			presets.add_item(file.get_basename())
+	presets.item_selected.connect(_on_preset)
+	side.add_child(presets)
+
+
+## Track id, export folder, Export button and its result.
+func _add_export_tools(side: Control) -> void:
+	_heading(side, "Export to Assetto Corsa")
+	track_id.text = DEFAULT_ID
+	track_id.placeholder_text = "Track id (folder name)"
+	side.add_child(track_id)
+	out_dir.text = _default_folder()
+	side.add_child(out_dir)
+	_button(side, "Choose folder...", func() -> void: folder_dialog.popup_centered_ratio(0.6))
+	folder_dialog.file_mode = FileDialog.FILE_MODE_OPEN_DIR
+	folder_dialog.dir_selected.connect(func(path: String) -> void: out_dir.text = path)
+	_button(side, "Export track", export_track)
+	export_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	side.add_child(export_status)
 
 
 ## Documents if the system has one, else the app's own data folder.
@@ -117,22 +172,102 @@ func _default_folder() -> String:
 	return docs if docs != "" else OS.get_user_data_dir()
 
 
-## Pushes the settings to the extension and redraws the preview.
-func _refresh() -> void:
-	var error := session.set_oval(straight.value, radius.value, road_width.value, turn.selected == 0)
-	if error != "":
-		status.text = "%s\n(The preview and export still use the last valid settings.)" % error
+## Redraws the schematic and updates the buttons and status line.
+func refresh() -> void:
+	var state: Dictionary = editor.status()
+	view.set_track(editor.preview(), state["closed"], editor.selected())
+	undo_button.disabled = not state["can_undo"]
+	redo_button.disabled = not state["can_redo"]
+	delete_button.disabled = editor.selected() < 0
+	loop_button.text = "Open loop" if state["wants_closed"] else "Close loop"
+	loop_button.disabled = not (state["wants_closed"] or state["can_close"])
+	status.text = _status_text(state)
+
+
+func _status_text(state: Dictionary) -> String:
+	if state["error"] != "":
+		return state["error"]
+	var text := "Length: %.0f m, %d elements." % [state["length_m"], editor.element_count()]
+	if state["closed"]:
+		return text + " Closed circuit, ready to export."
+	if state["wants_closed"]:
+		return text + " Ends are %.1f m apart; line them up to close the loop again." % state["gap_m"]
+	if state["can_close"]:
+		return text + " The ends meet: press Close loop."
+	return text + " Ends are %.1f m apart. Close the loop to export." % state["gap_m"]
+
+
+func _select(i: int) -> void:
+	editor.select(i)
+	panel.show_element(editor, editor.selected())
+	refresh()
+
+
+func _add(kind: int) -> void:
+	editor.add(kind)
+	_select(editor.selected())
+
+
+func _delete() -> void:
+	if editor.selected() < 0:
 		return
-	status.text = ""
-	lap.text = "Lap length: %.0f m" % session.lap_length()
-	view.set_outline(session.outline(EDGE_LEFT), session.outline(EDGE_RIGHT), session.outline(EDGE_CENTRE))
+	var error: String = editor.remove(editor.selected())
+	if error != "":
+		status.text = error
+		return
+	_select(editor.selected())
+
+
+func _undo() -> void:
+	editor.undo()
+	_select(editor.selected())
+
+
+func _redo() -> void:
+	editor.redo()
+	_select(editor.selected())
+
+
+func _toggle_loop() -> void:
+	editor.set_closed(not editor.status()["wants_closed"])
+	refresh()
+
+
+func _on_ground_clicked(point: Vector2) -> void:
+	_select(editor.pick(point.x, point.y))
+
+
+func _on_preset(item: int) -> void:
+	presets.select(0)
+	if item > 0:
+		open_file(ProjectSettings.globalize_path(_preset_paths[item - 1]))
+
+
+## Opens a track file in place of the current layout. Returns true on success.
+func open_file(path: String) -> bool:
+	var error: String = editor.load_file(path)
+	if error != "":
+		status.text = "Could not open %s: %s" % [path.get_file(), error]
+		return false
+	_select(-1)
+	view.fit()
+	return true
+
+
+## Saves the layout. Returns true on success.
+func save_file(path: String) -> bool:
+	if path.get_extension() != TRACK_EXTENSION:
+		path += "." + TRACK_EXTENSION
+	var error: String = editor.save_file(path)
+	status.text = "Saved %s" % path.get_file() if error == "" else "Could not save: %s" % error
+	return error == ""
 
 
 ## Writes the track folder and reports where, or why not. Returns true on success.
 func export_track() -> bool:
-	var result := session.export_track(out_dir.text, track_id.text)
+	var result: Dictionary = editor.export_track(out_dir.text, track_id.text)
 	if result["ok"]:
-		status.text = "Exported to %s\nCopy that folder into assettocorsa/content/tracks." % result["message"]
+		export_status.text = "Exported to %s\nCopy that folder into assettocorsa/content/tracks." % result["message"]
 	else:
-		status.text = "Export failed: %s" % result["message"]
+		export_status.text = "Export failed: %s" % result["message"]
 	return result["ok"]

@@ -33,3 +33,4 @@ test-results
 /target
 godot/bin/
 godot/.godot/
+godot/presets/

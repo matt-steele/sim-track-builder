@@ -16,4 +16,7 @@ done
 # (the editor's import step currently aborts on exit with this extension; see crates/README.md).
 mkdir -p "$root/godot/.godot"
 echo "res://stb.gdextension" > "$root/godot/.godot/extension_list.cfg"
-echo "Extension copied to godot/bin"
+# Bundle the starter layouts so the app's preset menu can offer them.
+mkdir -p "$root/godot/presets"
+cp "$root"/presets/tracks/*.stbtrack "$root/godot/presets/"
+echo "Extension copied to godot/bin, presets to godot/presets"

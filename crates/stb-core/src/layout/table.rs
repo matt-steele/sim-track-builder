@@ -23,6 +23,16 @@ pub fn clamp_width(width_m: f64) -> f64 {
     width_m.clamp(MIN_WIDTH_M, MAX_WIDTH_M)
 }
 
+/// The width an element ends at, metres: only corners change width along their length (TRK-8).
+#[must_use]
+pub fn exit_width_m(element: &ElementSpec) -> f64 {
+    let multiplier = match element {
+        ElementSpec::Corner(c) => width_multiplier(c.width_change, 1.0),
+        _ => 1.0,
+    };
+    clamp_width(element.width_m() * multiplier)
+}
+
 /// Fine samples through one element at evenly spaced `u`; every vector has `steps + 1` entries.
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct Table {

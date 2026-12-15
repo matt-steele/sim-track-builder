@@ -6,6 +6,28 @@ use crate::layout::spec::{
 };
 
 #[test]
+fn exit_widths_follow_corner_width_change() {
+    let corner = |width_change| {
+        ElementSpec::Corner(CornerSpec {
+            width_m: 10.0,
+            direction: TurnDirection::Left,
+            tightness: 0.5,
+            turn_deg: 90.0,
+            radius_change: 0.0,
+            width_change,
+            apex_type: ApexType::Single,
+        })
+    };
+    let straight = ElementSpec::Straight(StraightSpec {
+        width_m: 30.0,
+        length_m: None,
+    });
+    assert!((exit_width_m(&corner(1.0)) - 13.0).abs() < 1e-9);
+    assert!((exit_width_m(&corner(-1.0)) - 7.0).abs() < 1e-9);
+    assert_eq!(exit_width_m(&straight), MAX_WIDTH_M);
+}
+
+#[test]
 fn widths_are_clamped() {
     assert_eq!(
         (clamp_width(1.0), clamp_width(50.0), clamp_width(9.0)),
