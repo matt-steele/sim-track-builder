@@ -43,6 +43,8 @@ const ToolDock := preload("res://ui/shell/tool_dock.gd")
 const ToolCard := preload("res://ui/shell/tool_card.gd")
 const ToolSwitcher := preload("res://ui/shell/tool_switcher.gd")
 const FloatingInspector := preload("res://ui/shell/floating_inspector.gd")
+const CommandPalette := preload("res://ui/shell/command_palette.gd")
+const PaletteItems := preload("res://ui/shell/palette_items.gd")
 
 ## Gap between the canvas edge and the floating parts, pixels.
 const FLOAT_MARGIN := 12
@@ -94,6 +96,8 @@ var canvas := Control.new()
 var tool_dock: PanelContainer = ToolDock.new()
 var tool_card: PanelContainer = ToolCard.new()
 var inspector: PanelContainer = FloatingInspector.new()
+## The Ctrl+K command palette.
+var palette: PopupPanel = CommandPalette.new()
 ## Opens and closes tools; built in _ready.
 var tools: RefCounted
 ## The selection the inspector was placed for, and its place on the map (INF: none).
@@ -144,7 +148,7 @@ func _ready() -> void:
 	export_panel.exported.connect(on_exported)
 	commands = EditorCommands.build(self)
 	menu_bar.build(commands)
-	menu_bar.search_pressed.connect(show_shortcuts)
+	menu_bar.search_pressed.connect(show_palette)
 	view_column.chosen.connect(func(which: int) -> void: map_area.show_view(which))
 	tool_dock.tool_pressed.connect(tools.toggle)
 	tool_card.close_pressed.connect(tools.close)
@@ -239,6 +243,7 @@ func _build_ui() -> void:
 	# File actions have no controls; they hold the open and save dialogs.
 	add_child(file_actions)
 	add_child(preferences_dialog)
+	add_child(palette)
 	_build_export_dialog()
 
 
@@ -441,9 +446,29 @@ func fit_view() -> void:
 		view.fit()
 
 
-## Edit > Deselect: clears every map selection.
+## Clears every selection (elements, map objects, racing line and elevation points).
 func deselect() -> void:
+	line_panel.select_point("")
+	elevation_panel.select_point("")
 	pick(-1)
+
+
+## Esc (Edit > Deselect): backs out one level, first the selection, then the open
+## tool (the palette and dialogs close themselves). Returns false when there was nothing to leave.
+func back_out() -> bool:
+	if tools.selection_tool() != "":
+		deselect()
+		return true
+	if tool_card.open_id != "":
+		tools.close()
+		return true
+	return false
+
+
+## View > Search tools and commands (Ctrl+K): the command palette over every tool,
+## command and object on the track.
+func show_palette() -> void:
+	palette.open(PaletteItems.build(self))
 
 
 ## Passes the line panel's editing state (points shown, selection, adding) to the view.

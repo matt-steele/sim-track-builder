@@ -82,3 +82,11 @@ func test_matching_and_run_skip_disabled_commands() -> void:
 	check(not commands.run("missing"), "missing")
 	commands.add("empty", "Empty", "File")
 	check(not commands.run("empty"), "no action")
+
+
+func test_for_palette_skips_submenus_and_hidden_commands() -> void:
+	var commands := Commands.new()
+	commands.add("a", "A", "File")
+	commands.add("sub", "Sub", "File").items = func() -> Array: return []
+	commands.add("hidden", "Hidden", "").in_palette = false
+	check(commands.for_palette().map(func(c: RefCounted) -> String: return c.id) == ["a"], "palette list")

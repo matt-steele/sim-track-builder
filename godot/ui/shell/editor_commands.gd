@@ -67,9 +67,17 @@ static func _add_edit(commands: RefCounted, editor: Control) -> void:
 	var redo: RefCounted = _key(commands.add("redo", "Redo", EDIT, files.redo), KEY_Z, true, true)
 	redo.enabled = editor.session.can_redo
 	# Ctrl+Y also redoes; listed for the key only, so the menu shows one Redo.
-	_key(commands.add("redo_alt", "Redo", "", files.redo), KEY_Y, true).enabled = editor.session.can_redo
+	var redo_alt: RefCounted = _key(commands.add("redo_alt", "Redo", "", files.redo), KEY_Y, true)
+	redo_alt.enabled = editor.session.can_redo
+	redo_alt.in_palette = false
 	_key(commands.add("delete", "Delete selected", EDIT, editor.delete_selected), KEY_DELETE).separator_before = true
-	commands.add("deselect", "Deselect", EDIT, editor.deselect)
+	# Esc backs out one level: the selection, then the open tool (the palette closes itself).
+	_key(commands.add("deselect", "Deselect", EDIT, editor.back_out), KEY_ESCAPE)
+	# Palette-only commands: common one-click actions from the tools.
+	commands.add("auto_close", "Auto-close the track", "", editor.layout_panel.auto_close)
+	commands.add("reverse", "Reverse direction", "", editor.layout_panel.reverse_direction)
+	commands.add("default_kerbs", "Place default kerbs", "", editor.kerb_panel.place_defaults)
+	commands.add("reset_line", "Reset racing line", "", editor.line_panel.reset_line)
 
 
 static func _add_view(commands: RefCounted, editor: Control) -> void:
@@ -79,6 +87,7 @@ static func _add_view(commands: RefCounted, editor: Control) -> void:
 		_key(commands.add(VIEW_IDS[which], MapArea.LABELS[which], VIEW, area.show_view.bind(which)), keys[which], true)
 	_key(commands.add("fit", "Fit view", VIEW, editor.fit_view), KEY_F).separator_before = true
 	_key(commands.add("north_up", "North up", VIEW, editor.view.reset_rotation), KEY_R)
+	_key(commands.add("search", "Search tools and commands", VIEW, editor.show_palette), KEY_K, true).separator_before = true
 
 
 ## One command per tool, with its single key; each opens or closes its tool.
