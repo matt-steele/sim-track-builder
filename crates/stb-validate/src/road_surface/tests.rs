@@ -83,3 +83,25 @@ fn triangle_helpers() {
     m[12] = 3.0;
     assert_eq!(transform([1.0, 2.0, 3.0], &m), Vec3::new(4.0, 2.0, 3.0));
 }
+
+#[test]
+fn ground_meshes_are_any_physics_number_then_a_key() {
+    // Road, grass and sand all count; visual meshes (no number or 0) and bare numbers do not.
+    assert!(is_ground_mesh("1ROAD") && is_ground_mesh("01GRASS3") && is_ground_mesh("2SAND"));
+    assert!(!is_ground_mesh("GRASS") && !is_ground_mesh("0GRASS") && !is_ground_mesh("12"));
+}
+
+#[test]
+fn the_ground_surface_holds_every_collision_mesh() {
+    // Grass counts as ground, not as road; a visual mesh counts as neither.
+    let mut kn5 = Kn5::default();
+    kn5.root.children = vec![
+        square("1ROAD", 0.0),
+        square("1GRASS", 3.0),
+        square("tree", 9.0),
+    ];
+    let ground = RoadSurface::ground_from_kn5s([&kn5]);
+    assert_eq!(ground.heights_at(5.0, 5.0), vec![0.0, 3.0]);
+    assert_eq!(ground.triangles().len(), 4);
+    assert_eq!(RoadSurface::from_kn5s([&kn5]).triangles().len(), 2);
+}

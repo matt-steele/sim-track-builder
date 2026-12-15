@@ -1,0 +1,90 @@
+## Unit tests for ui/terrain_view.gd.
+extends "res://tests/unit_test.gd"
+
+const TerrainView := preload("res://ui/terrain_view.gd")
+const Helpers := preload("res://tests/helpers.gd")
+
+
+## A 600 by 400 view of the stadium with one terrain point, fitted, with terrain editing on.
+func _view() -> Control:
+	var view: Control = add(TerrainView.new())
+	view.size = Vector2(600, 400)
+	view.session = Helpers.stadium()
+	view.session.add_land_point_at(Vector2(150, 50))
+	view.terrain_editing = true
+	view.show_session(view.session)
+	view.camera.fit(view._left + view._right, view.size, view.MARGIN_PX)
+	view._fit_pending = false
+	return view
+
+
+## A left button event.
+func _left(pressed: bool, at: Vector2) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = pressed
+	e.position = at
+	return e
+
+
+## The pixel at the view's first point.
+func _point_pixel(view: Control) -> Vector2:
+	return view.camera.to_view(view._terrain[0]["at"])
+
+
+func test_show_session_takes_the_points() -> void:
+	var view := _view()
+	check(view._terrain.size() == 1, "points")
+
+
+func test_terrain_under_picks_points_only_while_editing() -> void:
+	var view := _view()
+	check(view.terrain_under(_point_pixel(view)) == view._terrain[0]["id"], "point")
+	check(view.terrain_under(Vector2(-500, -500)) == "", "far away")
+	view.terrain_editing = false
+	check(view.terrain_under(_point_pixel(view)) == "", "picked while not editing")
+
+
+func test_click_adds_while_adding_and_picks_otherwise() -> void:
+	var view := _view()
+	var taps: Array = []
+	var picks: Array = []
+	view.terrain_tapped.connect(func(at: Vector2) -> void: taps.append(at))
+	view.element_picked.connect(func(index: int) -> void: picks.append(index))
+	view.terrain_adding = true
+	view.click(Vector2(10, 10), view.session)
+	check(taps.size() == 1 and picks.is_empty(), "tap")
+	view.terrain_adding = false
+	view.click(Vector2(10, 10), view.session)
+	check(picks.size() == 1, "pick")
+
+
+func test_press_drag_and_release_move_a_point() -> void:
+	var view := _view()
+	var picked: Array = []
+	var moved: Array = []
+	view.terrain_point_picked.connect(func(id: String) -> void: picked.append(id))
+	view.terrain_point_moved.connect(func(id: String, at: Vector2) -> void: moved.append(at))
+	var at := _point_pixel(view)
+	check(view._handle_terrain_drag(_left(true, at)), "press not claimed")
+	var motion := InputEventMouseMotion.new()
+	motion.position = at + Vector2(20, 0)
+	view._gui_input(motion)
+	check(picked.size() == 1 and moved.size() == 1, "drag not reported")
+	check(view._handle_terrain_drag(_left(false, at)), "release not claimed")
+	check(not view._handle_terrain_drag(_left(false, at)), "second release claimed")
+	check(not view._handle_terrain_drag(_left(true, Vector2(-500, -500))), "empty press claimed")
+	check(not view._handle_terrain_drag(motion), "motion without a drag claimed")
+
+
+func test_colours_and_drawing() -> void:
+	check(TerrainView.point_colour(2.0) == TerrainView.HILL, "hill")
+	check(TerrainView.point_colour(-2.0) == TerrainView.HOLLOW, "hollow")
+	var view := _view()
+	view.terrain_selected = view._terrain[0]["id"]
+	view.queue_redraw()
+	await view.get_tree().process_frame
+	view.terrain_editing = false
+	view.queue_redraw()
+	await view.get_tree().process_frame
+	check(true, "drawing raised no error")

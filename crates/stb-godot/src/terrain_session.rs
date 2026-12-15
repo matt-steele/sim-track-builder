@@ -4,9 +4,12 @@
 //!
 //! Edits are non-destructive: brushes change the *natural* ground, and the ground
 //! shown is always the natural ground conformed to the current road. So moving the
-//! road never loses sculpting, and sculpting never covers the road.
+//! road never loses sculpting, and sculpting never covers the road. The natural ground
+//! starts from the document's terrain points (see `land`); a change to them rebuilds
+//! it, which also clears any unsaved brush sculpting.
 
 mod arrays;
+mod land;
 
 use stb_core::handle::{AxisDrag, DragConstraint, Ray};
 
@@ -77,6 +80,8 @@ pub struct TerrainSession {
     handle: Option<(usize, usize)>,
     /// The drag in progress, if any.
     drag: Option<HeightDrag>,
+    /// The terrain points the natural ground is built from (ground model, L 3/4).
+    land: Vec<stb_core::ground::TerrainPoint>,
 }
 
 impl Default for TerrainSession {
@@ -99,6 +104,7 @@ impl Default for TerrainSession {
             },
             handle: None,
             drag: None,
+            land: Vec::new(),
         }
     }
 }
@@ -131,6 +137,7 @@ impl TerrainSession {
             let spec =
                 GridSpec::around(lo, hi, MARGIN_M, GRID_SPACING_M).map_err(describe_error)?;
             self.natural = Some(Heightfield::flat(spec, 0.0).map_err(describe_error)?);
+            self.apply_land();
             self.handle = None;
         }
         (self.road, self.frames, self.closed) = (road, frames.to_vec(), closed);

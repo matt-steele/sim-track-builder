@@ -7,6 +7,9 @@ const AppState := preload("res://ui/app_state.gd")
 
 ## The centreline sample the profile slice goes on (on the first straight).
 const SLICE_SAMPLE := 20
+## Where the smoke test's hill goes, from the profile slice's sample (map metres), and its height.
+const TERRAIN_OFFSET := Vector2(0, 80)
+const TERRAIN_HEIGHT_M := 6.0
 ## Files the export must produce, relative to the track folder.
 const EXPECTED := ["smoke_track.kn5", "models.ini", "map.png", "ai/fast_lane.ai", "ui/ui_track.json"]
 
@@ -36,6 +39,7 @@ func _run() -> void:
 	_build_stadium(main)
 	_profile(main)
 	_drivable_area(main)
+	_terrain(main)
 	_preview_3d(main)
 	_export(main, args[0])
 	for failure in _failures:
@@ -61,6 +65,18 @@ func _build_stadium(main: Control) -> void:
 	main.layout_panel.toggle_loop()
 	_check(main.session.loop_state()["closed"], "loop not closed")
 	_check(main.element_list.list.item_count == 4, "list not refreshed")
+
+
+## Adds a hill beside the circuit through the Land terrain card and inspector.
+func _terrain(main: Control) -> void:
+	var panel: VBoxContainer = main.terrain_panel
+	panel.set_editing(true)
+	panel.add_button.button_pressed = true
+	main.refresh()
+	main.view.terrain_tapped.emit(main.session.edge(TrackSession.EDGE_CENTRE)[SLICE_SAMPLE] + TERRAIN_OFFSET)
+	_check(panel.selected_point != "", "terrain point not added: " + main.status.text)
+	_check(main.terrain_inspector.set_height(TERRAIN_HEIGHT_M), "terrain height refused")
+	_check(main.session.land_points()[0]["height"] == TERRAIN_HEIGHT_M, "terrain height not set")
 
 
 ## Adds a crowned profile slice on the first straight through the Road profile card and inspector.
