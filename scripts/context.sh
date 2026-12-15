@@ -22,11 +22,15 @@ fi
 if [ "$#" -eq 0 ]; then
   echo "## Status entries (ask for one in full: scripts/context.sh --no-rules <word>)"
   context_titles "$project"
+  echo
+  echo "## Slice notes (claude_log/slices)"
+  context_note_titles "$CONTEXT_DIR"
   exit 0
 fi
 
 echo "## Status entries mentioning: $*"
 context_status "$project" "$@"
+context_notes "$CONTEXT_DIR" "$@"
 echo
 echo "## Decisions mentioning: $*"
 context_decisions "$CONTEXT_DIR/DECISIONS.md" "$@"
