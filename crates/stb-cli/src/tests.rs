@@ -65,7 +65,7 @@ fn exports_a_verified_folder() {
     let cli = parse(&["oval", "--out", out, "--id", "t1", "--texture-size", "16"]);
     let mut text = Vec::new();
     run(&cli, &mut text).unwrap();
-    assert!(String::from_utf8(text).unwrap().contains("Wrote 10 files"));
+    assert!(String::from_utf8(text).unwrap().contains("Wrote 9 files"));
     assert!(dir.path().join("t1/t1.kn5").is_file());
     assert!(dir.path().join("t1/ai/fast_lane.ai").is_file());
 }

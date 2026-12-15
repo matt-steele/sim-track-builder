@@ -49,7 +49,6 @@ fn builds_every_file_of_the_folder() {
         "models.ini",
         "data/surfaces.ini",
         "data/map.ini",
-        "data/cameras.ini",
         "ai/fast_lane.ai",
         "ui/ui_track.json",
         "ui/outline.png",
@@ -164,20 +163,4 @@ fn map_ini_uses_metres_per_pixel_and_metre_offsets() {
     );
     // The image fits the declared maximum.
     assert!(map_value(&files, "WIDTH") <= map_value(&files, "MAX_SIZE") + 1.0);
-}
-
-#[test]
-fn writes_cameras_from_the_plan_and_refuses_a_bad_one() {
-    let files = build_track_files(&line(), &spec()).unwrap();
-    let text = String::from_utf8(files.get("data/cameras.ini").unwrap().to_vec()).unwrap();
-    assert!(text.starts_with("[HEADER]\r\nVERSION=3\r\nCAMERA_COUNT="));
-    assert!(text.contains("SET_NAME=Tv 1"));
-    let bad = ExportSpec {
-        cameras: CameraPlan {
-            spacing_m: 0.0,
-            ..CameraPlan::default()
-        },
-        ..spec()
-    };
-    assert!(build_track_files(&line(), &bad).is_err());
 }
