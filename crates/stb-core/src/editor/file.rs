@@ -99,6 +99,9 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     doc.pit = super::pit_lane::take_pit_lane(&mut doc.meta.scenario_extras, &doc.ids);
     // Elevation points likewise, only when every one sits on this track.
     doc.elevation = super::elevation::take_elevation(&mut doc.meta.scenario_extras, &doc.ids);
+    // Profile slices and the default profile likewise.
+    doc.slices = super::profile::take_slices(&mut doc.meta.scenario_extras, &doc.ids);
+    doc.default_profile = super::profile::take_default(&mut doc.meta.scenario_extras);
     Ok(doc)
 }
 
@@ -133,6 +136,7 @@ impl Document {
         self.write_start(&mut save);
         self.write_pit_lane(&mut save);
         self.write_elevation(&mut save);
+        self.write_profile(&mut save);
         self.envelope(name, now, Value::Object(save)).to_string()
     }
 

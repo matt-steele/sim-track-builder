@@ -92,8 +92,9 @@ impl Document {
             }
         }
         self.track.start = Some(start);
-        // Elevation points stay where they were on the road.
+        // Elevation points and profile slices stay where they were on the road.
         self.reverse_elevation();
+        self.reverse_slices();
         // The line keeps its place: its distance from the straight's other end.
         if let (Some(index), Some(line_m)) =
             (self.start_element_before_reversal(), self.start_line_m)

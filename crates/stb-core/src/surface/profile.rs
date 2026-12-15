@@ -213,6 +213,12 @@ impl ProfileCurve {
         self.curve.value(u) - self.offset
     }
 
+    /// Height at `u` on the points' own scale, before pinning at the pivot.
+    #[must_use]
+    pub fn unpinned(&self, u: f64) -> f64 {
+        self.curve.value(u)
+    }
+
     /// The curve on the shared columns, ready to blend.
     #[must_use]
     pub fn columns(&self) -> CrossProfile {

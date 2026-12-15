@@ -10,6 +10,7 @@ use serde_json::{Map, Value};
 use super::element::{DEFAULT_WIDTH_M, ElementKind, kind_of, new_element};
 use super::elevation::ElevationPoint;
 use super::line_edits::LineEdits;
+use super::profile::{ProfileShape, ProfileSlice};
 use crate::layout::{
     ElementSpec, LayoutError, MAX_ELEMENTS, Pose, TrackSpec, exit_width_m, start_before,
     start_for_rotation,
@@ -93,6 +94,10 @@ pub struct Document {
     pub(super) pit: Option<PitLaneSpec>,
     /// Elevation points (T-018); see `editor::elevation`.
     pub(super) elevation: Vec<ElevationPoint>,
+    /// Profile slices; see `editor::profile`.
+    pub(super) slices: Vec<ProfileSlice>,
+    /// The cross-section used everywhere when there are no slices.
+    pub(super) default_profile: ProfileShape,
 }
 
 impl Default for Document {
@@ -147,6 +152,8 @@ impl Document {
             start_line_m: None,
             pit: None,
             elevation: Vec::new(),
+            slices: Vec::new(),
+            default_profile: ProfileShape::default(),
         }
     }
 
@@ -250,8 +257,9 @@ impl Document {
         }
         // A pit lane place on this element moves to a neighbour first.
         self.rehome_pit_points(index);
-        // Elevation points on it go with it.
+        // Elevation points and profile slices on it go with it.
         self.drop_elevation_on(index);
+        self.drop_slices_on(index);
         self.track.elements.remove(index);
         let id = self.ids.remove(index);
         self.kind_memory.remove(&id);

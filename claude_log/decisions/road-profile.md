@@ -12,3 +12,14 @@ Reversible choices made while building the Road profile slice of the [road profi
 - **The heading tilts with the baseline's grade only.** A profile's change along the lap moves the centre only for edge-pinned slices, by centimetres; positions stay exact either way.
 - **`RoadSurface` gains `profile(s)` and `height(s, lateral, left, right)`** as default methods (flat profile), so `FlatSurface` and `ElevationBaseline` are unchanged and `ProfiledSurface` stacks a `ProfileBlend` on the baseline. The AI line, pit lane heights and terrain conform all read `height`/the frame's profile.
 - **`dirty_range` reach is shared** (`surface::reach`): a profile slice edit dirties slices k−2 to k+2, exactly like an elevation point.
+
+## P 2/4: document (2026-12-15)
+
+- **Saved as `profileSlices`**: `[{ id, element, fraction, points: [{ u, h }], pivot }]`, the station and the shape flattened like elevation points. Ids are `v1`, `v2`, … A non-flat default profile is saved as `defaultProfile: { points, pivot }`. Both are left out when unused, so tracks without profiles save exactly as before. A field that doesn't fit the track (unknown element, fraction outside 0 to 1, a shape that doesn't build) stays an unknown field and is written back as read.
+- **A new slice copies the shape of the slice before it** (wrapping round a circuit), or the default profile when there is none, so adding a slice changes nothing until it is edited ("hold a shape over a stretch" needs no extra step). Alternative: copy the blended shape at that spot, which would need 25 points to match exactly.
+- **Slices are at least 1 m apart** (`MIN_SLICE_GAP_M`), like elevation points.
+- **Point drags never fail**: `u` is kept between the neighbouring points (at least 0.05 apart) and `h` within ±12%; the edge points keep `u` = ±1 and cannot be removed. Adding a point puts it on the current curve, so the shape doesn't change until it is dragged. Picking a preset keeps the slice's pivot.
+- **The default profile is set from a preset** (the card's "Default profile"), pinned at the centre.
+- **Removing an element removes its slices in the same undo step; reversing the track mirrors every shape** (points flip across the centreline, a left-edge pivot becomes right-edge, the default profile too), so the road itself is unchanged.
+- **Profile edits skip the layout rebuild** like elevation edits (`Editor::apply_surface`, now shared). One drag of one slice, or of one point of one slice, is one undo step.
+- **`Editor::road_surface()` replaces `elevation_baseline()` for the preview and export**, so the 3D preview, AI line, pit lane heights and export all see the profile.

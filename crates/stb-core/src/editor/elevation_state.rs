@@ -17,7 +17,7 @@ const HEIGHT_KEY: &str = "elevation-height";
 impl Editor {
     /// Runs `edit` on a copy of the document with the current layout; keeps it, with
     /// an undo step, when it succeeds and changes something.
-    fn apply_surface<T>(
+    pub(super) fn apply_surface<T>(
         &mut self,
         key: Option<&str>,
         now_ms: u64,
