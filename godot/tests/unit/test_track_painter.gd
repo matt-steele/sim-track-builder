@@ -41,3 +41,7 @@ func test_drawing_helpers_run_on_a_canvas() -> void:
 	canvas.queue_redraw()
 	await tree.process_frame
 	check(calls[0] >= 1, "did not draw")
+
+
+func test_band_outline_is_a_visible_width() -> void:
+	check(Painter.BAND_OUTLINE_PX > 0.0, "outline width")
