@@ -99,6 +99,8 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     doc.pit = super::pit_lane::take_pit_lane(&mut doc.meta.scenario_extras, &doc.ids);
     // Elevation points likewise, only when every one sits on this track.
     doc.elevation = super::elevation::take_elevation(&mut doc.meta.scenario_extras, &doc.ids);
+    // And off-track areas, only when every station sits on this track.
+    doc.runoff = super::runoff::take_runoff(&mut doc.meta.scenario_extras, &doc.ids);
     Ok(doc)
 }
 
@@ -133,6 +135,7 @@ impl Document {
         self.write_start(&mut save);
         self.write_pit_lane(&mut save);
         self.write_elevation(&mut save);
+        self.write_runoff(&mut save);
         self.envelope(name, now, Value::Object(save)).to_string()
     }
 

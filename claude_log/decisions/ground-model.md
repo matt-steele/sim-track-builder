@@ -14,3 +14,13 @@ Reversible choices for the [off-track ground model design](../designs/ground-mod
 - **Terrain points replace the spike's freeform brushes;** land terrain (physical grass) replaces the fixed 30 m grass bands once L 2/4 lands.
 - **`spade`** (MIT or Apache 2.0, pure Rust) for constrained Delaunay triangulation; the only new dependency.
 - **Surface values are starting points** to tune in Matt's AC test window.
+
+## Drivable areas, core and export (2026-12-15, PRs "Ground G 1/5" to "G 3/5")
+
+- **This slice is the core and export half (G 1/5 to 3/5); map editing and the 3D preview (G 4/5, 5/5) are the next slice.** Why: the design's five PRs are too big for one small stack, and the core half can be checked end to end with a saved file and `stb-validate`. Its done-when: a `.stbtrack` with a gravel trap behind an asphalt runoff saves and reopens unchanged and exports a track whose areas have their own surfaces and heights and pass `stb-validate`.
+- **Areas anchor to the main track only** (`"road": "track"`). The pit lane value can be added later without changing saves. Reverse: add a `RoadRef::Pit` variant.
+- **A control point's default height uses its own station** (the place it is measured from), not a fresh nearest-point search. Its plan position is defined from that station, so they are the same place unless the point sits in a tight corner's shadow. Reverse: `Edge::height` in `ground/outline.rs`.
+- **Every area needs at least one control point, 0.5 m to 500 m off the edge, with height offsets within ±100 m; at most 64 areas of 64 points each.** Limits bound memory and are named constants in `ground/area.rs`.
+- **The `ground` save field (`baseHeightM`, `blendM`, `fadeBankingM`, `surfaces`) is left out for now.** `baseHeightM` and `blendM` belong to land terrain, and banking fade is off by default. Files that carry it keep it as an unknown field. Reverse: add a `GroundSettings` struct with those fields.
+- **Removing an element drops the areas anchored to it** (undo brings them back), as for elevation points. **Reversing the track keeps each area on the same ground**: start and end swap, fractions count from the other end, the side flips and points run backwards.
+- **Areas that do not fit the track when a file opens stay as an unknown field**, so saving writes them back as read (same rule as the pit lane and elevation points).
