@@ -3,7 +3,8 @@
 //! shape is unchanged when driven backwards; the layout starts where it used to end,
 //! facing back; the start line keeps its place on the start/finish straight; and the
 //! racing line edits move with the road (see `reverse_line`). The grid, the pits and
-//! the export follow the new direction because they are all built from the layout.
+//! the export follow the new direction because they are all built from the layout. A
+//! pit lane is turned round with it (see `pit::reversed_pit`).
 //!
 //! Element ids are kept, so the selection, the start/finish choice and each element's
 //! memory of its other kinds follow their elements. Reversing twice gives back the
@@ -19,10 +20,7 @@ use crate::layout::{
     CornerSpec, ElementSpec, Layout, MAX_WIDTH_CHANGE, Pose, TurnDirection, build_layout,
     clamp_change, exit_width_m, rotate_pose,
 };
-
-/// Why a layout with a pit lane is not reversed yet.
-pub const PIT_LANE_REFUSAL: &str =
-    "remove the pit lane before reversing the track; pit lanes can't be reversed yet";
+use crate::pit::reversed_pit;
 
 /// `element` as it looks driven the other way, so the reversed layout keeps the same road.
 ///
@@ -120,14 +118,18 @@ impl Editor {
     /// Reverses the driving direction; one undo step. The road stays where it is.
     ///
     /// # Errors
-    /// [`EditError::BadField`] with [`PIT_LANE_REFUSAL`] when the layout has a pit lane;
-    /// [`EditError::Layout`] if the reversed layout does not build.
+    /// [`EditError::BadField`] with the reason when the pit lane cannot be turned round
+    /// (see [`reversed_pit`]); [`EditError::Layout`] if the reversed layout does not build.
     pub fn reverse_direction(&mut self, now_ms: u64) -> Result<(), EditError> {
-        if self.document().pit.is_some() {
-            return Err(EditError::BadField(PIT_LANE_REFUSAL.to_owned()));
-        }
         let rotation = self.document().track.rotation_rad.unwrap_or(0.0);
         let mut next = self.document().clone();
+        // The pit lane is turned round on the layout as it is now, before the ids reverse.
+        next.pit = next
+            .pit
+            .as_ref()
+            .map(|pit| reversed_pit(pit, self.document().ids(), self.layout()))
+            .transpose()
+            .map_err(|e| EditError::BadField(e.to_string()))?;
         next.reverse_elements(reversed_start(self.layout(), rotation), self.layout());
         // The line edits are moved by matching the old line onto the reversed road.
         let reversed = build_layout(next.track()).map_err(EditError::Layout)?;
@@ -144,5 +146,7 @@ impl Editor {
     }
 }
 
+#[cfg(test)]
+mod pit_tests;
 #[cfg(test)]
 mod tests;
