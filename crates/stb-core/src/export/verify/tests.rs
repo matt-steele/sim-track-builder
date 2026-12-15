@@ -61,6 +61,16 @@ fn surfaces_ini_must_list_every_surface() {
 }
 
 #[test]
+fn surface_keys_must_match_whole_lines() {
+    let files = with(
+        good(),
+        "data/surfaces.ini",
+        b"[SURFACE_0]\r\nKEY=ROADSIDE\r\n[SURFACE_1]\r\nKEY=GRASSY\r\n",
+    );
+    assert!(matches!(verify(&files), Err(ExportError::Verify(_))));
+}
+
+#[test]
 fn collision_keys_are_parsed() {
     assert_eq!(collision_key("01ROAD1"), Some("ROAD"));
     assert_eq!(collision_key("12GRASS34"), Some("GRASS"));

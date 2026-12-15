@@ -167,3 +167,24 @@ fn signed_area_flips_with_direction() {
     let expected = 2.0 * (100.0 * 100.0 + std::f64::consts::PI * 50.0 * 50.0);
     assert!((left.abs() - expected).abs() / expected < 0.01, "{left}");
 }
+
+#[test]
+fn signed_area_is_positive_for_a_clockwise_lap_on_the_map() {
+    // Going +X, then +Z (down the page), then back is clockwise on a map with Z down.
+    let corners = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)];
+    let frames = corners
+        .iter()
+        .enumerate()
+        .map(|(i, &(x, z))| {
+            Frame::flat(
+                Vec3::new(x, 0.0, z),
+                Vec3::new(1.0, 0.0, 0.0),
+                10.0 * i as f64,
+                5.0,
+                5.0,
+            )
+        })
+        .collect();
+    let square = Centreline::new(frames, 40.0).unwrap();
+    assert!((square.signed_area_xz() - 200.0).abs() < 1e-9);
+}

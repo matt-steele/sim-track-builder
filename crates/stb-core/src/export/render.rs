@@ -94,8 +94,10 @@ impl MapView {
     #[must_use]
     pub fn at_scale(bounds: &Bounds, margin_px: f64, max_side_px: f64) -> Self {
         // Scale down only when the track would not fit.
-        let longest = bounds.width().max(bounds.depth()).max(1.0) + 2.0 * margin_px;
-        Self::with_scale(bounds, (max_side_px / longest).min(1.0), margin_px)
+        // The margins keep their size, so only the track's own extent gets the room that is left.
+        let longest = bounds.width().max(bounds.depth()).max(1.0);
+        let room = (max_side_px - 2.0 * margin_px).max(1.0);
+        Self::with_scale(bounds, (room / longest).min(1.0), margin_px)
     }
 
     /// A view that fits `bounds` inside a `width` by `height` image, centred, with a margin.

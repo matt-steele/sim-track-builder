@@ -92,7 +92,9 @@ pub fn verify(files: &TrackFiles) -> Result<(), ExportError> {
     check_kn5(kn5)?;
     let surfaces = String::from_utf8_lossy(files.get("data/surfaces.ini").unwrap_or_default());
     for surface in Surface::ALL {
-        if !surfaces.contains(&format!("KEY={}", surface.key())) {
+        // Whole-line match, so `KEY=ROADSIDE` does not stand in for `KEY=ROAD`.
+        let wanted = format!("KEY={}", surface.key());
+        if !surfaces.lines().any(|line| line.trim() == wanted) {
             return Err(fail(format!("surfaces.ini lacks {}", surface.key())));
         }
     }

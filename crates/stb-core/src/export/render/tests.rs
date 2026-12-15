@@ -32,13 +32,15 @@ fn bounds_cover_both_edges() {
 
 #[test]
 fn at_scale_is_one_pixel_per_metre_unless_too_big() {
-    // 210 m + 2 * 20 margin = 250 px; with a 100 px cap the scale shrinks to 0.4.
+    // 210 m + 2 * 20 margin = 250 px; with a 100 px cap the track gets 60 px, and the
+    // whole image stays within the cap.
     let b = Bounds::of(&line());
     let full = MapView::at_scale(&b, 20.0, 4096.0);
     assert_eq!(full.px_per_m, 1.0);
     assert_eq!((full.width_px, full.height_px), (250, 150));
     let small = MapView::at_scale(&b, 20.0, 100.0);
-    assert!((small.px_per_m - 100.0 / 250.5).abs() < 0.01);
+    assert!((small.px_per_m - 60.0 / 210.5).abs() < 0.01);
+    assert!(small.width_px <= 101 && small.height_px <= 101);
 }
 
 #[test]

@@ -8,9 +8,9 @@ use super::files::TrackFiles;
 
 /// The path of a folder file under `root`, refusing anything that could escape it.
 fn target(root: &Path, relative: &str) -> Result<PathBuf, ExportError> {
-    let safe = Path::new(relative)
-        .components()
-        .all(|c| matches!(c, Component::Normal(_)));
+    // At least one component, and every one a plain name.
+    let mut parts = Path::new(relative).components().peekable();
+    let safe = parts.peek().is_some() && parts.all(|c| matches!(c, Component::Normal(_)));
     if safe {
         Ok(root.join(relative))
     } else {

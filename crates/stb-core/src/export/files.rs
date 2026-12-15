@@ -171,6 +171,7 @@ fn ui_images(line: &Centreline) -> Result<[TrackFile; 2], ExportError> {
 
 /// `ui/ui_track.json` for the track.
 fn ui_json(line: &Centreline, spec: &ExportSpec) -> Result<TrackFile, ExportError> {
+    // Positive area means clockwise on the map (Z down), as calibrated on Mugello.
     let run = if line.signed_area_xz() > 0.0 {
         Run::Clockwise
     } else {

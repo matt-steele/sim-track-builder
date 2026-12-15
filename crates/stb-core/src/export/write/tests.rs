@@ -32,7 +32,14 @@ fn writes_files_and_creates_folders() {
 #[test]
 fn refuses_paths_that_escape_the_folder() {
     let dir = tempfile::tempdir().unwrap();
-    for (id, path) in [("t", "../evil"), ("t", "/abs"), ("..", "b"), ("a/..", "b")] {
+    for (id, path) in [
+        ("", "b"),
+        ("t", ""),
+        ("t", "../evil"),
+        ("t", "/abs"),
+        ("..", "b"),
+        ("a/..", "b"),
+    ] {
         assert!(
             matches!(
                 write_files(dir.path(), &files(id, path)),
