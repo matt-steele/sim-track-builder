@@ -6,9 +6,8 @@ use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use stb_core::editor::{PRESET_COUNT, open_file, open_preset};
-use stb_core::export::{ExportSpec, build_track_files_with_ai, prepare_line, verify, write_files};
+use stb_core::export::{ExportSpec, write_files};
 use stb_core::layout::{FileError, MAX_FILE_BYTES};
-use stb_core::line::ai_centreline;
 
 use super::{Session, describe_error};
 
@@ -110,19 +109,12 @@ impl Session {
         if out_dir.as_os_str().is_empty() {
             return Err("choose a folder to export into".to_owned());
         }
-        let line = self.editor.layout().centreline().map_err(describe_error)?;
         let mut spec = ExportSpec::new(id);
         if !self.name().trim().is_empty() {
             self.name().trim().clone_into(&mut spec.display_name);
         }
-        let (line, spec) = prepare_line(&line, &spec).map_err(describe_error)?;
-        // The AI drives the racing line, starting where the road's start line now is.
-        let start = line.frames()[0].position;
-        let ai_line = ai_centreline(self.editor.layout(), self.editor.racing_line(), start)
-            .map_err(describe_error)?;
-        let files = build_track_files_with_ai(&line, &ai_line, &spec).map_err(describe_error)?;
-        verify(&files).map_err(describe_error)?;
-        let folder = write_files(out_dir, &files).map_err(describe_error)?;
+        let built = self.editor.build_export(&spec).map_err(describe_error)?;
+        let folder = write_files(out_dir, &built.files).map_err(describe_error)?;
         Ok(folder.display().to_string())
     }
 }

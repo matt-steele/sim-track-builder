@@ -100,3 +100,30 @@ func test_files_presets_and_export() -> void:
 	check(result["ok"], "export: %s" % result["message"])
 	check(not TrackSession.new().export_track(dir, "x")["ok"], "open layout exported")
 	Helpers.remove_folder(dir)
+
+
+func test_racing_line_queries() -> void:
+	check(TrackSession.line_kind_names() == PackedStringArray(["entry", "apex", "exit"]), "kinds")
+	var s := Helpers.stadium()
+	check(s.line_points().size() > 100, "line points")
+	var points: Array = s.line_handles()
+	check(points.size() >= 5, "handles")
+	var first: Dictionary = points[0]
+	check(first["kind"] in ["entry", "apex", "exit", "point"] and not first["edited"] and not first["added"], "handle keys")
+	check(s.line_handle_at(first["at"], 1.0) == first["id"], "pick at a point")
+	check(s.line_handle_at(Vector2(1e5, 1e5), 1.0) == "", "pick far away")
+	check(not s.line_edited(), "fresh line edited")
+
+
+func test_racing_line_edits() -> void:
+	var s := Helpers.stadium()
+	var first: Dictionary = s.line_handles()[0]
+	check(s.move_line_point(first["id"], first["at"] + Vector2(1, 1)) == "" and s.line_edited(), "move")
+	check(s.move_line_point("nope", Vector2.ZERO) != "", "moved a missing point")
+	check(s.reset_line() == "" and not s.line_edited(), "reset")
+	var added: Dictionary = s.add_line_point(first["at"], 4.0, "apex")
+	check(added["error"] == "" and added["id"] != "", "add")
+	check(s.line_handles().any(func(p: Dictionary) -> bool: return p["id"] == added["id"] and p["added"]), "added point shown")
+	check(s.remove_line_point(added["id"]) == "", "remove")
+	var bad: Dictionary = s.add_line_point(first["at"], 4.0, "hairpin")
+	check(bad["error"] != "" and bad["id"] == "", "bad kind accepted")

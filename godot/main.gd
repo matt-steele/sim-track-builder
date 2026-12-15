@@ -4,11 +4,12 @@
 ## then every panel and the view refresh from it, so all edits are live.
 extends Control
 
-const TrackViewScript := preload("res://ui/track_view.gd")
+const LineViewScript := preload("res://ui/line_view.gd")
 const FileBar := preload("res://ui/file_bar.gd")
 const ElementList := preload("res://ui/element_list.gd")
 const ElementPanel := preload("res://ui/element_panel.gd")
 const LayoutPanel := preload("res://ui/layout_panel.gd")
+const LinePanel := preload("res://ui/line_panel.gd")
 const ExportPanel := preload("res://ui/export_panel.gd")
 const EditorTheme := preload("res://ui/editor_theme.gd")
 
@@ -23,11 +24,12 @@ const ERROR_COLOUR := EditorTheme.COLOUR_ERROR
 const EMPTY_INSPECTOR_TEXT := "Select an element in the list or on the map to edit it."
 
 var session := TrackSession.new()
-var view: Control = TrackViewScript.new()
+var view: Control = LineViewScript.new()
 var file_bar: VBoxContainer = FileBar.new()
 var element_list: VBoxContainer = ElementList.new()
 var element_panel: VBoxContainer = ElementPanel.new()
 var layout_panel: VBoxContainer = LayoutPanel.new()
+var line_panel: VBoxContainer = LinePanel.new()
 var export_panel: VBoxContainer = ExportPanel.new()
 var status := Label.new()
 ## The right-hand inspector column's cards, and its empty-state hint.
@@ -50,12 +52,15 @@ func _ready() -> void:
 	view.session = session
 	view.element_picked.connect(pick)
 	view.end_pressed.connect(show_end_menu)
+	view.line_point_picked.connect(line_panel.select_point)
+	view.line_point_moved.connect(line_panel.move_point)
+	view.line_tapped.connect(line_panel.add_point)
 	refresh()
 
 
 ## The side panels, top to bottom.
 func panels() -> Array:
-	return [file_bar, element_list, element_panel, layout_panel, export_panel]
+	return [file_bar, element_list, element_panel, layout_panel, line_panel, export_panel]
 
 
 func _build_ui() -> void:
@@ -90,7 +95,7 @@ func _build_left_column() -> Control:
 	status.visible = false
 	side.add_child(status)
 	side.add_child(file_bar)
-	for panel in [element_list, layout_panel, export_panel]:
+	for panel in [element_list, layout_panel, line_panel, export_panel]:
 		side.add_child(card(panel))
 	return scroll_of(side)
 
@@ -168,7 +173,15 @@ func refresh() -> void:
 	for panel in panels():
 		panel.refresh()
 	sync_inspector()
+	sync_line_view()
 	view.show_session(session)
+
+
+## Passes the line panel's editing state (points shown, selection, adding) to the view.
+func sync_line_view() -> void:
+	view.line_editing = line_panel.editing()
+	view.line_selected = line_panel.selected_point
+	view.line_adding = line_panel.adding()
 
 
 ## Selects the element clicked in the view (or clears the selection).
@@ -202,13 +215,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	handle_shortcut(key)
 
 
-## Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo, Delete removes the selection. Returns true if handled.
+## Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo, Delete removes the selected racing line point,
+## else the selected element. Returns true if handled.
 func handle_shortcut(key: InputEventKey) -> bool:
 	var command := key.ctrl_pressed or key.meta_pressed
 	if command and key.keycode == KEY_Z and not key.shift_pressed:
 		return file_bar.undo()
 	if command and (key.keycode == KEY_Y or (key.keycode == KEY_Z and key.shift_pressed)):
 		return file_bar.redo()
+	if key.keycode == KEY_DELETE and line_panel.selected_point != "":
+		return line_panel.remove_selected()
 	if key.keycode == KEY_DELETE and session.selected() >= 0:
 		return element_list.delete_selected()
 	return false
