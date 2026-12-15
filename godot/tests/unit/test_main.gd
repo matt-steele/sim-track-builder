@@ -1,0 +1,110 @@
+## Unit tests for main.gd.
+extends "res://tests/unit_test.gd"
+
+const MainScene := preload("res://main.tscn")
+
+
+func _main() -> Control:
+	return add(MainScene.instantiate())
+
+
+func test_ready_connects_panels_and_view() -> void:
+	var main := _main()
+	check(main.panels().size() == 5, "panels")
+	for panel in main.panels():
+		check(panel.session == main.session, "panel without the session")
+	check(main.view.session == main.session, "view without the session")
+	check(main.element_list.list.item_count == 3, "list not filled")
+
+
+func test_build_ui_adds_the_side_and_view() -> void:
+	var main := _main()
+	check(main.view.is_inside_tree() and main.status.is_inside_tree(), "missing parts")
+	check(main.end_menu.item_count == TrackSession.kind_names().size(), "end menu")
+
+
+func test_on_edited_refreshes_and_clears_errors() -> void:
+	var main := _main()
+	main.show_status("old", true)
+	main.session.append("straight")
+	main.on_edited()
+	check(main.status.text == "" and not main.status.visible, "status not cleared")
+	check(main.element_list.list.item_count == 4, "list not refreshed")
+
+
+func test_show_error_and_status() -> void:
+	var main := _main()
+	main.show_error("bad")
+	check(main.status.text == "bad" and main.status.visible, "error not shown")
+	check(main.status.get_theme_color("font_color") == main.ERROR_COLOUR, "error colour")
+	main.show_status("fine", false)
+	check(main.status.get_theme_color("font_color") == Color.WHITE, "normal colour")
+
+
+func test_refresh_updates_the_view() -> void:
+	var main := _main()
+	main.session.select(1)
+	main.refresh()
+	check(not main.view._sel_left.is_empty(), "view not refreshed")
+
+
+func test_pick_selects_from_the_view() -> void:
+	var main := _main()
+	main.pick(2)
+	check(main.session.selected() == 2 and main.element_panel.visible, "not selected")
+	main.pick(-1)
+	check(main.session.selected() == -1, "not cleared")
+
+
+func test_end_menu_adds_at_either_end() -> void:
+	var main := _main()
+	main.show_end_menu(true)
+	check(main.end_menu.visible, "menu not shown")
+	main.end_menu.hide()
+	check(main.add_at_end_menu(1) and main.session.kind_name(0) == "corner", "not prepended")
+	main.show_end_menu(false)
+	main.end_menu.hide()
+	check(main.add_at_end_menu(2) and main.session.kind_name(4) == "chicane", "not appended")
+
+
+func test_add_at_end_menu_reports_errors() -> void:
+	var main := _main()
+	# Just under the 50 km limit, so a new corner (about 52 m) takes it over.
+	check(main.session.set_field(0, "lengthM", 49880.0) == "", "setup")
+	main.show_end_menu(false)
+	main.end_menu.hide()
+	check(not main.add_at_end_menu(1), "too long accepted")
+	check(main.status.visible, "error not shown")
+
+
+## A key event for shortcut tests.
+func _key(keycode: Key, ctrl := false, shift := false) -> InputEventKey:
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = keycode
+	key.ctrl_pressed = ctrl
+	key.shift_pressed = shift
+	return key
+
+
+func test_shortcuts_undo_redo_and_delete() -> void:
+	var main := _main()
+	main.session.append("straight")
+	check(main.handle_shortcut(_key(KEY_Z, true)), "undo")
+	check(main.handle_shortcut(_key(KEY_Z, true, true)), "redo shift")
+	check(main.handle_shortcut(_key(KEY_Z, true)) and main.handle_shortcut(_key(KEY_Y, true)), "redo y")
+	check(not main.handle_shortcut(_key(KEY_DELETE)), "deleted with no selection")
+	main.session.select(0)
+	check(main.handle_shortcut(_key(KEY_DELETE)) and main.session.element_count() == 3, "delete")
+	check(not main.handle_shortcut(_key(KEY_A)), "other key handled")
+
+
+func test_unhandled_key_input_ignores_releases() -> void:
+	var main := _main()
+	main.session.append("straight")
+	var release := _key(KEY_Z, true)
+	release.pressed = false
+	main._unhandled_key_input(release)
+	check(main.session.element_count() == 4, "release handled")
+	main._unhandled_key_input(_key(KEY_Z, true))
+	check(main.session.element_count() == 3, "press not handled")

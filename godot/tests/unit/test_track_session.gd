@@ -1,0 +1,102 @@
+## Unit tests for the TrackSession extension class (lib.rs and glue.rs).
+extends "res://tests/unit_test.gd"
+
+const Helpers := preload("res://tests/helpers.gd")
+
+
+func test_static_queries() -> void:
+	check(TrackSession.core_version() != "", "no version")
+	check(TrackSession.kind_names() == PackedStringArray(["straight", "corner", "chicane"]), "kinds")
+	check(TrackSession.preset_names().size() == 7, "presets")
+	check(TrackSession.length_field() == "lengthM", "length field")
+
+
+func test_add_insert_remove_and_change_kind() -> void:
+	var s := TrackSession.new()
+	check(s.append("chicane") == "", "append")
+	check(s.prepend("corner") == "", "prepend")
+	check(s.insert("straight", 2) == "", "insert")
+	check(s.element_count() == 6 and s.selected() == 2, "count or selection")
+	check(s.change_kind(2, "corner") == "" and s.kind_name(2) == "corner", "change kind")
+	check(s.remove(0) == "", "remove")
+	check(s.append("hairpin") != "", "bad kind accepted")
+	check(s.remove(-1) != "", "negative index accepted")
+	check(s.kind_name(99) == "" and s.summary(99) == "", "past the end")
+
+
+func test_set_field_converts_values() -> void:
+	var s := TrackSession.new()
+	check(s.set_field(1, "direction", "left") == "", "string")
+	check(s.set_field(1, "turnDeg", 90) == "", "int")
+	check(s.set_field(1, "turnDeg", 45.5) == "", "float")
+	check(s.set_field(0, "lengthM", 30.0) == "" and not s.length_is_auto(0), "length")
+	check(s.set_field(0, "lengthM", null) == "" and s.length_is_auto(0), "null clears")
+	check(s.set_field(0, "lengthM", NAN) != "", "nan accepted")
+	check(s.set_field(0, "lengthM", Vector2.ONE) != "", "vector accepted")
+	check(s.set_field(0, "lengthM", true) != "", "bool accepted for a number")
+	check(s.summary(1).contains("left 46°"), "summary: " + s.summary(1))
+
+
+func test_fields_describe_choices_and_sliders() -> void:
+	var s := TrackSession.new()
+	var fields: Array = s.fields(1)
+	check(fields.size() == 7, "corner fields")
+	var direction: Dictionary = fields[0]
+	check(direction["type"] == "choice" and direction["value"] == "right", "direction")
+	check(direction["options"][0]["value"] == "left", "options")
+	var degrees: Dictionary = fields[2]
+	check(degrees["type"] == "slider" and degrees["max"] == 270.0 and degrees["unit"] == "°", "degrees")
+	check(fields[3]["start_label"] == "Fast", "spectrum labels")
+	check(s.fields(-1).is_empty(), "missing element")
+
+
+func test_layout_fields_loop_and_rotation() -> void:
+	var s := TrackSession.new()
+	var fields: Array = s.layout_fields()
+	check(fields.size() == 2, "layout fields")
+	check(s.set_layout_field(fields[1]["name"], 30.0) == "", "rotate")
+	check_near(s.rotation_deg(), 30.0, "rotation")
+	check(s.set_layout_field(fields[0]["name"], 10) == "", "widths")
+	check(s.set_layout_field("tilt", 1.0) != "", "unknown setting")
+	var state: Dictionary = s.loop_state()
+	check(not state["wanted"] and not state["closed"] and state["gap_m"] > 1.0, "open loop")
+	check(s.set_closed(true) == "" and s.loop_state()["wanted"], "close")
+	check(Helpers.stadium().loop_state()["closed"], "stadium closes")
+
+
+func test_select_undo_redo() -> void:
+	var s := TrackSession.new()
+	check(not s.can_undo() and not s.can_redo(), "fresh history")
+	check(s.select(1) == "" and s.selected() == 1, "select")
+	check(s.select(-1) == "" and s.selected() == -1, "clear")
+	check(s.select(9) != "", "bad select")
+	s.append("straight")
+	check(s.can_undo() and s.undo() and s.can_redo() and s.redo(), "undo and redo")
+
+
+func test_preview_geometry() -> void:
+	var s := TrackSession.new()
+	var left: PackedVector2Array = s.edge(TrackSession.EDGE_LEFT)
+	check(left.size() == s.edge(TrackSession.EDGE_CENTRE).size(), "edge sizes")
+	check(s.edge(9).is_empty(), "bad edge")
+	check(s.element_edge(1, TrackSession.EDGE_RIGHT).size() > 2, "element edge")
+	check(s.element_edge(1, 9).is_empty(), "bad element edge")
+	check(s.pick(Vector2(10, 0)) == 0 and s.pick(Vector2(10, -500)) == -1, "pick")
+	check(s.open_ends().size() == 2 and Helpers.stadium().open_ends().is_empty(), "open ends")
+	check(s.seams().size() == 2, "seams")
+	check(s.length_m() > 100.0, "length")
+
+
+func test_files_presets_and_export() -> void:
+	var dir := Helpers.temp_folder("session")
+	var s := Helpers.stadium()
+	var path := dir.path_join("t.stbtrack")
+	check(s.save_file(path, "Oval") == "", "save")
+	var t := TrackSession.new()
+	check(t.open_file(path) == "" and t.track_name() == "Oval", "open")
+	check(t.open_file(dir.path_join("missing.stbtrack")) != "", "missing file")
+	check(t.load_preset(0) == "" and t.load_preset(99) != "", "presets")
+	var result: Dictionary = s.export_track(dir, "gd_track")
+	check(result["ok"], "export: %s" % result["message"])
+	check(not TrackSession.new().export_track(dir, "x")["ok"], "open layout exported")
+	Helpers.remove_folder(dir)

@@ -1,171 +1,234 @@
-//! The editing session behind the Godot UI: the track being edited, a preview of
-//! it, and export. Plain Rust with no Godot types, so it is fully unit tested;
-//! `lib.rs` only forwards calls to it.
+//! The editing session behind the Godot UI (VIZ-12): the layout editor, a preview
+//! of its layout, files and export. Plain Rust with no Godot types, so it is fully
+//! unit tested; `lib.rs` only converts types and forwards calls here.
+//!
+//! Every edit rebuilds the layout at once, so the preview and export are always live.
 
-use std::path::Path;
+mod describe;
+mod files;
+mod preview;
 
-use stb_core::export::{ExportSpec, build_track_files, verify, write_files};
-use stb_core::track::{Centreline, CentrelineSource, OvalSpec, Turn};
+use std::time::Instant;
 
-/// UI index of the centre line.
-pub const EDGE_CENTRE: i64 = 0;
-/// UI index of the left edge.
-pub const EDGE_LEFT: i64 = 1;
-/// UI index of the right edge.
-pub const EDGE_RIGHT: i64 = 2;
+use serde_json::Value;
+use stb_core::editor::{
+    ALL_WIDTHS_FIELD, Editor, ElementKind, FieldInfo, ROTATION_FIELD, fields_of, layout_fields,
+    length_is_auto,
+};
 
-/// Range the UI offers for the straight length, metres.
-pub const STRAIGHT_RANGE_M: (f64, f64) = (100.0, 3000.0);
-/// Range the UI offers for the turn radius, metres.
-pub const RADIUS_RANGE_M: (f64, f64) = (30.0, 600.0);
-/// Range the UI offers for the road width, metres.
-pub const WIDTH_RANGE_M: (f64, f64) = (6.0, 30.0);
-
-/// One oval setting as the UI shows it: its value now and its slider range.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Setting {
-    /// The label the UI shows.
-    pub label: &'static str,
-    /// Current value, metres.
-    pub value: f64,
-    /// Lowest value offered, metres.
-    pub min: f64,
-    /// Highest value offered, metres.
-    pub max: f64,
-}
+pub use preview::{EDGE_CENTRE, EDGE_LEFT, EDGE_RIGHT, Edge, EndMarker};
 
 /// An error as the text the UI shows.
-fn describe(error: impl std::fmt::Display) -> String {
+pub(crate) fn describe_error(error: impl std::fmt::Display) -> String {
     error.to_string()
 }
 
-/// Which edge of the road a preview line follows.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Edge {
-    /// The middle of the road.
-    Centre,
-    /// The edge on the frame's side vector.
-    Left,
-    /// The opposite edge.
-    Right,
+/// The element kind with a UI name.
+fn kind(name: &str) -> Result<ElementKind, String> {
+    ElementKind::from_name(name).ok_or_else(|| format!("unknown element type `{name}`"))
 }
 
-impl Edge {
-    /// The edge for the index the UI passes: 0 centre, 1 left, 2 right.
-    ///
-    /// # Errors
-    /// A message for any other number.
-    pub fn from_index(index: i64) -> Result<Self, String> {
-        match index {
-            EDGE_CENTRE => Ok(Self::Centre),
-            EDGE_LEFT => Ok(Self::Left),
-            EDGE_RIGHT => Ok(Self::Right),
-            other => Err(format!("unknown edge {other}")),
-        }
-    }
-}
-
-/// A track being edited: its settings and the geometry built from them.
+/// The track being edited.
 #[derive(Debug, Clone)]
 pub struct Session {
-    /// The oval's settings.
-    oval: OvalSpec,
-    /// The geometry for `oval`, rebuilt on every change.
-    line: Centreline,
+    /// The editor holding the document, layout, undo history and selection.
+    editor: Editor,
+    /// When the session began; edits are timed from it so drags merge into one undo step.
+    started: Instant,
 }
 
 impl Default for Session {
-    /// A session holding the default oval.
+    /// A session holding the starting layout.
     fn default() -> Self {
-        let oval = OvalSpec::default();
-        let line = oval.centreline().expect("the default oval is always valid");
-        Self { oval, line }
+        Self {
+            editor: Editor::default(),
+            started: Instant::now(),
+        }
     }
 }
 
 impl Session {
-    /// Replaces the oval's settings. On error the session keeps its previous track.
+    /// The editor, for read-only queries.
+    #[must_use]
+    pub fn editor(&self) -> &Editor {
+        &self.editor
+    }
+
+    /// Milliseconds since the session began.
+    fn now(&self) -> u64 {
+        u64::try_from(self.started.elapsed().as_millis()).unwrap_or(u64::MAX)
+    }
+
+    /// The element type names, in the order the add menus list them.
+    #[must_use]
+    pub fn kind_names() -> Vec<&'static str> {
+        ElementKind::ALL.iter().map(|k| k.name()).collect()
+    }
+
+    /// Adds an element of type `kind` at the open end and selects it.
     ///
     /// # Errors
-    /// The reason the settings cannot make a track, as text for the UI.
-    pub fn set_oval(
-        &mut self,
-        straight_m: f64,
-        radius_m: f64,
-        width_m: f64,
-        turn_left: bool,
-    ) -> Result<(), String> {
-        let oval = OvalSpec {
-            straight_m,
-            radius_m,
-            width_m,
-            turn: if turn_left { Turn::Left } else { Turn::Right },
-            ..self.oval
-        };
-        self.line = oval.centreline().map_err(describe)?;
-        self.oval = oval;
-        Ok(())
+    /// The reason, as text for the UI.
+    pub fn append(&mut self, kind_name: &str) -> Result<(), String> {
+        let now = self.now();
+        self.editor
+            .append(kind(kind_name)?, now)
+            .map_err(describe_error)
     }
 
-    /// The straight, radius and width settings, in the order `set_oval` takes them.
-    #[must_use]
-    pub fn settings(&self) -> [Setting; 3] {
-        let setting = |label, value, (min, max)| Setting {
-            label,
-            value,
-            min,
-            max,
-        };
-        [
-            setting("Straight length", self.oval.straight_m, STRAIGHT_RANGE_M),
-            setting("Turn radius", self.oval.radius_m, RADIUS_RANGE_M),
-            setting("Road width", self.oval.width_m, WIDTH_RANGE_M),
-        ]
-    }
-
-    /// True when the oval turns left.
-    #[must_use]
-    pub fn turns_left(&self) -> bool {
-        self.oval.turn == Turn::Left
-    }
-
-    /// Lap length, metres.
-    #[must_use]
-    pub fn lap_length(&self) -> f64 {
-        self.line.length()
-    }
-
-    /// Ground-plane points `[x, z]` along one edge of the road, in driving order.
-    #[must_use]
-    pub fn outline(&self, edge: Edge) -> Vec<[f32; 2]> {
-        // The lateral offset is measured from the centre along each frame's side vector.
-        self.line
-            .frames()
-            .iter()
-            .map(|f| {
-                let lateral = match edge {
-                    Edge::Centre => 0.0,
-                    Edge::Left => f.half_width_left,
-                    Edge::Right => -f.half_width_right,
-                };
-                let p = f.point_at(lateral);
-                [p.x as f32, p.z as f32]
-            })
-            .collect()
-    }
-
-    /// Builds, checks and writes the track to `<out_dir>/<id>/`; returns that folder.
+    /// Adds an element before the first and selects it.
     ///
     /// # Errors
-    /// The reason the export failed, as text for the UI.
-    pub fn export(&self, out_dir: &Path, id: &str) -> Result<String, String> {
-        if out_dir.as_os_str().is_empty() {
-            return Err("choose a folder to export into".to_owned());
+    /// The reason, as text for the UI.
+    pub fn prepend(&mut self, kind_name: &str) -> Result<(), String> {
+        let now = self.now();
+        self.editor
+            .prepend(kind(kind_name)?, now)
+            .map_err(describe_error)
+    }
+
+    /// Inserts an element at the seam before `index` and selects it.
+    ///
+    /// # Errors
+    /// The reason, as text for the UI.
+    pub fn insert(&mut self, kind_name: &str, index: usize) -> Result<(), String> {
+        let now = self.now();
+        self.editor
+            .insert(kind(kind_name)?, index, now)
+            .map_err(describe_error)
+    }
+
+    /// Removes the element at `index`.
+    ///
+    /// # Errors
+    /// The reason, as text for the UI.
+    pub fn remove(&mut self, index: usize) -> Result<(), String> {
+        let now = self.now();
+        self.editor.remove(index, now).map_err(describe_error)
+    }
+
+    /// Changes the type of the element at `index`.
+    ///
+    /// # Errors
+    /// The reason, as text for the UI.
+    pub fn change_kind(&mut self, index: usize, kind_name: &str) -> Result<(), String> {
+        let now = self.now();
+        self.editor
+            .change_kind(index, kind(kind_name)?, now)
+            .map_err(describe_error)
+    }
+
+    /// Sets one field of an element by its save name; `null` makes a length automatic.
+    ///
+    /// # Errors
+    /// The reason, as text for the UI.
+    pub fn set_field(&mut self, index: usize, name: &str, value: Value) -> Result<(), String> {
+        let now = self.now();
+        self.editor
+            .set_field(index, name, value, now)
+            .map_err(describe_error)
+    }
+
+    /// Sets every element's width, metres.
+    ///
+    /// # Errors
+    /// The reason, as text for the UI.
+    pub fn set_all_widths(&mut self, width_m: f64) -> Result<(), String> {
+        let now = self.now();
+        self.editor
+            .set_all_widths(width_m, now)
+            .map_err(describe_error)
+    }
+
+    /// Closes the layout into a circuit, or opens it.
+    ///
+    /// # Errors
+    /// The reason, as text for the UI.
+    pub fn set_closed(&mut self, closed: bool) -> Result<(), String> {
+        let now = self.now();
+        self.editor.set_closed(closed, now).map_err(describe_error)
+    }
+
+    /// Turns the layout to `degrees` counter-clockwise about its centre.
+    ///
+    /// # Errors
+    /// The reason, as text for the UI.
+    pub fn rotate_to_deg(&mut self, degrees: f64) -> Result<(), String> {
+        let now = self.now();
+        self.editor
+            .rotate_to(degrees.to_radians(), now)
+            .map_err(describe_error)
+    }
+
+    /// The whole-layout settings (all widths, rotation), described like element fields.
+    #[must_use]
+    pub fn layout_fields(&self) -> Vec<FieldInfo> {
+        layout_fields(self.editor.document().track())
+    }
+
+    /// Sets a whole-layout setting by the name [`Session::layout_fields`] gives it.
+    ///
+    /// # Errors
+    /// The reason, as text for the UI.
+    pub fn set_layout_field(&mut self, name: &str, value: &Value) -> Result<(), String> {
+        let number = value
+            .as_f64()
+            .ok_or_else(|| format!("`{name}` must be a number"))?;
+        match name {
+            ALL_WIDTHS_FIELD => self.set_all_widths(number),
+            ROTATION_FIELD => self.rotate_to_deg(number),
+            other => Err(format!("the track has no setting `{other}`")),
         }
-        let files = build_track_files(&self.line, &ExportSpec::new(id)).map_err(describe)?;
-        verify(&files).map_err(describe)?;
-        let folder = write_files(out_dir, &files).map_err(describe)?;
-        Ok(folder.display().to_string())
+    }
+
+    /// Steps back one edit; false when there is none.
+    pub fn undo(&mut self) -> bool {
+        self.editor.undo()
+    }
+
+    /// Steps forward one undone edit; false when there is none.
+    pub fn redo(&mut self) -> bool {
+        self.editor.redo()
+    }
+
+    /// Selects an element, or clears the selection with `None`.
+    ///
+    /// # Errors
+    /// The reason, as text for the UI.
+    pub fn select(&mut self, index: Option<usize>) -> Result<(), String> {
+        self.editor.select(index).map_err(describe_error)
+    }
+
+    /// Number of elements.
+    #[must_use]
+    pub fn element_count(&self) -> usize {
+        self.editor.document().track().elements.len()
+    }
+
+    /// The type name of the element at `index`, or `None` past the end.
+    #[must_use]
+    pub fn kind_name(&self, index: usize) -> Option<&'static str> {
+        let element = self.editor.document().element(index).ok()?;
+        Some(stb_core::editor::kind_of(element).name())
+    }
+
+    /// The editable fields of the element at `index`, empty past the end.
+    #[must_use]
+    pub fn fields(&self, index: usize) -> Vec<FieldInfo> {
+        self.editor
+            .document()
+            .element(index)
+            .map(fields_of)
+            .unwrap_or_default()
+    }
+
+    /// True when the element's length is automatic (and for a missing element).
+    #[must_use]
+    pub fn length_is_auto(&self, index: usize) -> bool {
+        self.editor
+            .document()
+            .element(index)
+            .map_or(true, length_is_auto)
     }
 }
 

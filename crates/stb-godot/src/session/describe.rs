@@ -1,0 +1,107 @@
+//! Words for the UI: a one-line summary of each element for the element list, and
+//! the layout's lap and loop state for the status line.
+
+use stb_core::editor::LENGTH_FIELD;
+use stb_core::layout::{ElementSpec, TurnDirection, default_corner_radius, effective_length_m};
+
+use super::Session;
+
+/// One element in a few words, e.g. `Corner · right 120° · R 25 m`.
+#[must_use]
+pub fn summary(element: &ElementSpec) -> String {
+    let length = effective_length_m(element);
+    match element {
+        ElementSpec::Straight(_) => format!("Straight · {length:.0} m"),
+        ElementSpec::Corner(c) => {
+            let side = if c.direction == TurnDirection::Left {
+                "left"
+            } else {
+                "right"
+            };
+            format!(
+                "Corner · {side} {:.0}° · R {:.0} m",
+                c.turn_deg,
+                default_corner_radius(c)
+            )
+        }
+        ElementSpec::Chicane(c) => {
+            let order = serde_json::to_value(c.direction).ok();
+            let order = order
+                .as_ref()
+                .and_then(|v| v.as_str())
+                .unwrap_or_default()
+                .to_owned();
+            format!("Chicane · {order} · {length:.0} m")
+        }
+    }
+}
+
+/// The layout's loop state, for the loop button and status line.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LoopState {
+    /// True when the user asked for a closed circuit.
+    pub wanted: bool,
+    /// True when the layout is a closed circuit now (wanted, and the ends meet).
+    pub closed: bool,
+    /// True when the ends are close enough to close.
+    pub can_close: bool,
+    /// Distance between the ends, metres (0 when closed).
+    pub gap_m: f64,
+}
+
+impl Session {
+    /// Summary of the element at `index`, empty past the end.
+    #[must_use]
+    pub fn summary(&self, index: usize) -> String {
+        self.editor()
+            .document()
+            .element(index)
+            .map(summary)
+            .unwrap_or_default()
+    }
+
+    /// Lap length, or open length, metres.
+    #[must_use]
+    pub fn length_m(&self) -> f64 {
+        self.editor().layout().length_m
+    }
+
+    /// The loop state.
+    #[must_use]
+    pub fn loop_state(&self) -> LoopState {
+        let layout = self.editor().layout();
+        let gap = layout.loop_gap();
+        LoopState {
+            wanted: self.editor().document().track().closed,
+            closed: layout.closed,
+            can_close: gap.can_close(),
+            gap_m: gap.distance_m,
+        }
+    }
+
+    /// The layout's rotation, degrees counter-clockwise.
+    #[must_use]
+    pub fn rotation_deg(&self) -> f64 {
+        self.editor()
+            .document()
+            .track()
+            .rotation_rad
+            .unwrap_or(0.0)
+            .to_degrees()
+    }
+
+    /// The document's name, empty when it has none.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.editor().document().meta().name
+    }
+
+    /// The save name of the optional length field, for the UI's "auto" control.
+    #[must_use]
+    pub fn length_field() -> &'static str {
+        LENGTH_FIELD
+    }
+}
+
+#[cfg(test)]
+mod tests;

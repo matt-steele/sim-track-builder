@@ -1,86 +1,90 @@
-//! Unit tests for the editing session.
+//! Unit tests for the editing session, and a closed layout the other session tests share.
 
 use super::*;
+use serde_json::json;
 
-#[test]
-fn default_session_has_a_lap() {
-    let s = Session::default();
-    assert!(s.lap_length() > 1000.0);
-    assert!(s.outline(Edge::Centre).len() >= 16);
-}
-
-#[test]
-fn edges_are_a_road_width_apart() {
-    let s = Session::default();
-    let (l, r) = (s.outline(Edge::Left), s.outline(Edge::Right));
-    assert_eq!(l.len(), r.len());
-    // The default oval is 14 m wide, and the first frame heads along +X.
-    let gap = (l[0][1] - r[0][1]).abs();
-    assert!((gap - 14.0).abs() < 0.01, "{gap}");
-}
-
-#[test]
-fn set_oval_changes_the_track_or_keeps_the_old_one() {
+/// A closed stadium: two 300 m straights joined by two left 180° corners.
+pub(crate) fn stadium() -> Session {
     let mut s = Session::default();
-    let before = s.lap_length();
-    s.set_oval(300.0, 100.0, 10.0, false).unwrap();
-    assert!(s.lap_length() < before);
-    // A bad radius is reported and leaves the track as it was.
-    let kept = s.lap_length();
-    assert!(s.set_oval(300.0, -1.0, 10.0, true).is_err());
-    assert_eq!(s.lap_length(), kept);
+    // Start from straight, corner, straight; make the corner a left 180° and add the other half.
+    s.set_field(0, "lengthM", json!(300.0)).expect("length");
+    s.set_field(1, "direction", json!("left")).expect("left");
+    s.set_field(1, "turnDeg", json!(180.0)).expect("degrees");
+    s.set_field(2, "lengthM", json!(300.0)).expect("length");
+    s.append("corner").expect("corner");
+    s.set_field(3, "direction", json!("left")).expect("left");
+    s.set_field(3, "turnDeg", json!(180.0)).expect("degrees");
+    s.set_closed(true).expect("close");
+    assert!(s.editor().layout().closed, "the stadium closes");
+    s
 }
 
 #[test]
-fn turn_direction_mirrors_the_track() {
+fn starts_with_three_elements_and_lists_kinds() {
+    let s = Session::default();
+    assert_eq!(s.element_count(), 3);
+    assert_eq!(Session::kind_names(), ["straight", "corner", "chicane"]);
+    assert_eq!(s.kind_name(1), Some("corner"));
+    assert_eq!(s.kind_name(9), None);
+}
+
+#[test]
+fn edits_forward_to_the_editor() {
     let mut s = Session::default();
-    s.set_oval(300.0, 100.0, 10.0, true).unwrap();
-    let left = s.outline(Edge::Centre);
-    s.set_oval(300.0, 100.0, 10.0, false).unwrap();
-    let right = s.outline(Edge::Centre);
-    // Same length, different sides of the first straight.
-    assert_eq!(left.len(), right.len());
-    assert!(
-        left.iter()
-            .zip(&right)
-            .any(|(a, b)| (a[1] - b[1]).abs() > 1.0)
-    );
+    s.append("chicane").expect("append");
+    s.prepend("corner").expect("prepend");
+    s.insert("straight", 2).expect("insert");
+    assert_eq!(s.element_count(), 6);
+    assert_eq!(s.editor().selected(), Some(2));
+    s.change_kind(2, "corner").expect("kind");
+    s.remove(0).expect("remove");
+    s.set_all_widths(12.0).expect("widths");
+    s.rotate_to_deg(90.0).expect("rotate");
+    assert!(s.undo() && s.redo());
+    s.select(None).expect("clear");
+    assert_eq!(s.editor().selected(), None);
 }
 
 #[test]
-fn edge_indexes_are_checked() {
-    assert_eq!(Edge::from_index(0), Ok(Edge::Centre));
-    assert_eq!(Edge::from_index(1), Ok(Edge::Left));
-    assert_eq!(Edge::from_index(2), Ok(Edge::Right));
-    assert!(Edge::from_index(3).is_err());
+fn bad_input_is_reported_as_text() {
+    let mut s = Session::default();
+    assert!(s.append("hairpin").unwrap_err().contains("hairpin"));
+    assert!(s.prepend("x").is_err() && s.insert("x", 1).is_err());
+    assert!(s.change_kind(0, "x").is_err());
+    assert!(s.remove(7).is_err());
+    assert!(s.set_field(0, "wings", json!(1)).is_err());
+    assert!(s.select(Some(7)).is_err());
+    assert!(s.set_all_widths(f64::NAN).is_err());
+    assert!(s.rotate_to_deg(f64::NAN).is_err());
+    assert!(s.set_closed(true).is_ok());
 }
 
 #[test]
-fn exports_a_track_folder() {
-    let dir = tempfile::tempdir().unwrap();
-    let folder = Session::default().export(dir.path(), "godot_test").unwrap();
-    assert!(Path::new(&folder).join("godot_test.kn5").is_file());
-    assert!(Session::default().export(dir.path(), "bad id!").is_err());
-    // An empty folder is refused rather than meaning the current directory.
-    assert!(Session::default().export(Path::new(""), "x").is_err());
+fn fields_and_auto_length_follow_the_element() {
+    let mut s = Session::default();
+    assert_eq!(s.fields(0).len(), 2);
+    assert_eq!(s.fields(1).len(), 7);
+    assert!(s.fields(9).is_empty());
+    assert!(s.length_is_auto(0) && s.length_is_auto(9));
+    s.set_field(0, "lengthM", json!(40.0)).expect("set");
+    assert!(!s.length_is_auto(0));
+    assert!(!s.undo() || s.length_is_auto(0));
 }
 
 #[test]
-fn settings_report_the_oval_and_its_ranges() {
-    let mut session = Session::default();
-    let [straight, radius, width] = session.settings();
-    let oval = OvalSpec::default();
-    assert_eq!(
-        (straight.value, radius.value, width.value),
-        (oval.straight_m, oval.radius_m, oval.width_m)
-    );
-    for s in session.settings() {
-        assert!(s.min <= s.value && s.value <= s.max, "{s:?}");
-        assert!(!s.label.is_empty());
-    }
-    session.set_oval(600.0, 200.0, 12.0, false).unwrap();
-    assert_eq!(session.settings()[0].value, 600.0);
-    assert!(!session.turns_left());
-    session.set_oval(600.0, 200.0, 12.0, true).unwrap();
-    assert!(session.turns_left());
+fn the_stadium_helper_closes() {
+    let s = stadium();
+    assert!(s.loop_state().closed);
+}
+
+#[test]
+fn layout_fields_set_widths_and_rotation() {
+    let mut s = Session::default();
+    let names: Vec<&str> = s.layout_fields().iter().map(|f| f.name).collect();
+    s.set_layout_field(names[0], &json!(11.0)).expect("widths");
+    assert_eq!(s.layout_fields()[0].value, 11.0);
+    s.set_layout_field(names[1], &json!(45)).expect("rotation");
+    assert!((s.rotation_deg() - 45.0).abs() < 1e-9);
+    assert!(s.set_layout_field(names[1], &json!("a")).is_err());
+    assert!(s.set_layout_field("tilt", &json!(1)).is_err());
 }

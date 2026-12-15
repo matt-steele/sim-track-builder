@@ -464,6 +464,7 @@ name = "stb-godot"
 version = "0.1.0"
 dependencies = [
  "godot",
+ "serde_json",
  "stb-core",
  "tempfile",
 ]

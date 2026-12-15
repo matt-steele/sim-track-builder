@@ -1,42 +1,63 @@
-## Headless smoke test: loads the extension and the main scene, edits the oval,
-## exports, and checks the files. Run with:
+## Headless smoke test: loads the extension and the main scene, builds a closed
+## circuit through the editor's own controls, exports it, and checks the files. Run with:
 ##   godot --headless --path godot --script res://tests/smoke.gd -- <output folder>
 extends SceneTree
 
 ## Files the export must produce, relative to the track folder.
 const EXPECTED := ["smoke_track.kn5", "models.ini", "map.png", "ai/fast_lane.ai", "ui/ui_track.json"]
 
+var _failures: Array[String] = []
+
 
 func _init() -> void:
-	var failures: Array[String] = []
+	# Run after the first frame so the scene is fully ready; quit on every path so CI never hangs.
+	process_frame.connect(_run, CONNECT_ONE_SHOT)
+
+
+func _check(ok: bool, what: String) -> void:
+	if not ok:
+		_failures.append(what)
+
+
+func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() != 1:
 		printerr("usage: godot --headless --path godot --script res://tests/smoke.gd -- <output folder>")
 		quit(2)
 		return
-	var out_dir := args[0]
 	var main: Control = load("res://main.tscn").instantiate()
 	root.add_child(main)
-	# The default oval has a lap and a preview.
-	if main.session.lap_length() < 1000.0:
-		failures.append("default lap too short")
-	if main.session.outline(1).size() < 16:
-		failures.append("preview outline missing")
-	# A bad setting is reported and not applied.
-	var lap_before: float = main.session.lap_length()
-	if main.session.set_oval(500.0, -1.0, 14.0, true) == "":
-		failures.append("bad radius accepted")
-	if main.session.lap_length() != lap_before:
-		failures.append("bad settings changed the track")
-	# Export through the real UI path.
-	main.out_dir.text = out_dir
-	main.track_id.text = "smoke_track"
-	if not main.export_track():
-		failures.append("export failed: " + main.status.text)
-	for file: String in EXPECTED:
-		if not FileAccess.file_exists(out_dir.path_join("smoke_track").path_join(file)):
-			failures.append("missing " + file)
-	for failure in failures:
+	_build_stadium(main)
+	_export(main, args[0])
+	for failure in _failures:
 		printerr("SMOKE FAIL: ", failure)
-	print("SMOKE ", "FAILED" if failures.size() > 0 else "OK")
-	quit(1 if failures.size() > 0 else 0)
+	print("SMOKE ", "FAILED" if _failures.size() > 0 else "OK")
+	quit(1 if _failures.size() > 0 else 0)
+
+
+## Straight, left 180, straight, left 180, then Close loop, all through the panels.
+func _build_stadium(main: Control) -> void:
+	var list: VBoxContainer = main.element_list
+	var panel: VBoxContainer = main.element_panel
+	for index in [0, 2]:
+		main.pick(index)
+		panel.set_auto_length(false)
+		panel.set_field("lengthM", 300.0)
+	list.add_at_end(TrackSession.kind_names().find("corner"))
+	for index in [1, 3]:
+		main.pick(index)
+		panel.set_field("direction", "left")
+		panel.set_field("turnDeg", 180.0)
+	_check(not main.layout_panel.loop_button.disabled, "loop cannot close")
+	main.layout_panel.toggle_loop()
+	_check(main.session.loop_state()["closed"], "loop not closed")
+	_check(main.element_list.list.item_count == 4, "list not refreshed")
+
+
+func _export(main: Control, out_dir: String) -> void:
+	var export_panel: VBoxContainer = main.export_panel
+	export_panel.out_dir.text = out_dir
+	export_panel.track_id.text = "smoke_track"
+	_check(export_panel.export_track(), "export failed: " + main.status.text)
+	for file: String in EXPECTED:
+		_check(FileAccess.file_exists(out_dir.path_join("smoke_track").path_join(file)), "missing " + file)
