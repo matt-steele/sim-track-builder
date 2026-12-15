@@ -22,11 +22,6 @@ pub struct TimingLineView {
     pub past_start_m: f64,
 }
 
-/// The message for a position the layout cannot place a line at.
-fn no_elements() -> String {
-    "the track has no elements".to_owned()
-}
-
 impl Session {
     /// The separate timing line to draw, or `None` when the start line is the timing line.
     #[must_use]
@@ -71,8 +66,11 @@ impl Session {
     pub fn set_timing_line_at(&mut self, at: [f64; 2]) -> Result<(), String> {
         let near = self.editor.timing_line_s();
         let place = locate(self.editor.layout(), Side::Left, to_plan(at), near);
-        let station = station_at(place.s, self.editor.document().ids(), self.editor.layout())
-            .ok_or_else(no_elements)?;
+        let ids = self.editor.document().ids();
+        // An editor always keeps elements, so this only guards the type.
+        let Some(station) = station_at(place.s, ids, self.editor.layout()) else {
+            return Err("the track has no elements".to_owned());
+        };
         let now = self.now();
         self.editor
             .set_timing_line(station, now)
