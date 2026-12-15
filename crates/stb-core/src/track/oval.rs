@@ -195,17 +195,20 @@ fn arc_point(base: Vec3, phi0: f64, t: Vec3, r: f64, along: f64) -> (Vec3, Vec3)
 impl CentrelineSource for OvalSpec {
     type Error = OvalError;
 
-    /// Samples the oval at equal distances, starting at the origin heading +X.
+    /// Samples the oval at equal distances. The start line is the middle of the
+    /// first straight, at `(straight / 2, 0, 0)` heading +X, so the grid and
+    /// hotlap start behind it sit on straight road.
     fn centreline(&self) -> Result<Centreline, OvalError> {
         // Validate, then place `n` samples at equal steps round the lap.
         let n = self.sample_count()?;
         let length = self.lap_length();
         let step = length / n as f64;
         let half = self.width_m / 2.0;
+        let start_offset = self.straight_m / 2.0;
         let frames = (0..n)
             .map(|i| {
                 let s = i as f64 * step;
-                let (position, forward) = self.locate(s);
+                let (position, forward) = self.locate((s + start_offset) % length);
                 Frame::flat(position, forward, s, half, half)
             })
             .collect();

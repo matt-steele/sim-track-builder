@@ -120,6 +120,39 @@ impl Centreline {
         &self.frames[index % self.frames.len()]
     }
 
+    /// A frame interpolated at `distance` metres along the lap. Distances
+    /// outside `0..length` wrap round the loop, so -10 is ten metres before the start line.
+    #[must_use]
+    pub fn sample_at(&self, distance: f64) -> Frame {
+        // Wrap into one lap and find the sample at or before it.
+        let lap_pos = distance.rem_euclid(self.length);
+        let index = self
+            .frames
+            .partition_point(|f| f.distance <= lap_pos)
+            .saturating_sub(1);
+        let (prev, next) = (&self.frames[index], self.wrapped(index + 1));
+        // The sample after the last one is the first, one lap further on.
+        let next_distance = if index + 1 >= self.frames.len() {
+            self.length
+        } else {
+            next.distance
+        };
+        let span = next_distance - prev.distance;
+        let blend = if span > 0.0 {
+            (lap_pos - prev.distance) / span
+        } else {
+            0.0
+        };
+        // Blend position, heading and widths, then rebuild a clean frame.
+        Frame::flat(
+            prev.position.lerp(next.position, blend),
+            prev.forward.lerp(next.forward, blend),
+            lap_pos,
+            prev.half_width_left + (next.half_width_left - prev.half_width_left) * blend,
+            prev.half_width_right + (next.half_width_right - prev.half_width_right) * blend,
+        )
+    }
+
     /// Mean road width over all samples, metres.
     #[must_use]
     pub fn mean_width(&self) -> f64 {

@@ -21,7 +21,9 @@ mod write;
 mod tests;
 
 pub use binary::Kn5Error;
-pub use model::{Kn5, Material, MaterialProperty, Mesh, Node, NodeKind, Sampler, Texture, Vertex};
+pub use model::{
+    IDENTITY, Kn5, Material, MaterialProperty, Mesh, Node, NodeKind, Sampler, Texture, Vertex,
+};
 pub use read::read_kn5;
 pub use write::write_kn5;
 

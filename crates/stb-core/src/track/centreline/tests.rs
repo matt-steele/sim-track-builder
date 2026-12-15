@@ -58,3 +58,35 @@ fn refuses_empty_loops_and_bad_lengths() {
     assert!(CentrelineError::Empty.to_string().contains("no samples"));
     assert!(CentrelineError::BadLength.to_string().contains("positive"));
 }
+
+#[test]
+fn sample_at_interpolates_and_wraps() {
+    // A square-ish 4-sample loop of length 40: halfway between samples is the midpoint.
+    let at = |i: usize, x: f64, z: f64| {
+        Frame::flat(
+            Vec3::new(x, 0.0, z),
+            Vec3::new(1.0, 0.0, 0.0),
+            i as f64 * 10.0,
+            5.0,
+            5.0,
+        )
+    };
+    let line = Centreline::new(
+        vec![
+            at(0, 0.0, 0.0),
+            at(1, 10.0, 0.0),
+            at(2, 20.0, 0.0),
+            at(3, 30.0, 0.0),
+        ],
+        40.0,
+    )
+    .unwrap();
+    assert_eq!(line.sample_at(5.0).position, Vec3::new(5.0, 0.0, 0.0));
+    assert_eq!(line.sample_at(5.0).distance, 5.0);
+    // Between the last sample and the first, the loop closes (here back through x = 40 -> 0 lerp).
+    assert_eq!(line.sample_at(35.0).position, Vec3::new(15.0, 0.0, 0.0));
+    // Negative distances wrap: -10 is 30 m into the lap.
+    assert_eq!(line.sample_at(-10.0), line.sample_at(30.0));
+    assert_eq!(line.sample_at(41.0).distance, 1.0);
+    assert_eq!(line.sample_at(0.0).half_width_left, 5.0);
+}
