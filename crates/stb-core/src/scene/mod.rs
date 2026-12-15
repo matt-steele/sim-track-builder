@@ -6,5 +6,5 @@ mod markers;
 mod surface;
 
 pub use build::{SceneAssets, SceneError, SceneSpec, build_scene};
-pub use markers::{MAX_SLOTS, MarkerLayout, is_marker, marker_mesh, place_markers};
+pub use markers::{MAX_SLOTS, MarkerLayout, is_marker, marker_extent, marker_mesh, place_markers};
 pub use surface::Surface;

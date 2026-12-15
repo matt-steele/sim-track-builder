@@ -132,3 +132,68 @@ fn errors_describe_themselves() {
             .contains("samples")
     );
 }
+
+#[test]
+fn road_texture_spans_the_road_once_whatever_the_grass_tile() {
+    // The road's u runs 0 to 1 across the 14 m road, even with a very fine grass tile.
+    let line = OvalSpec::default().centreline().unwrap();
+    let mut spec = SceneSpec::new("oval");
+    spec.grass_tile_m = 2.0;
+    let kn5 = build_scene(&line, &spec, assets()).unwrap();
+    let NodeKind::Mesh(road) = &kn5.root.children[0].kind else {
+        panic!("not a mesh")
+    };
+    assert!((road.vertices[1].uv[0] - 1.0).abs() < 1e-5);
+    let NodeKind::Mesh(grass) = &kn5.root.children[1].kind else {
+        panic!("not a mesh")
+    };
+    assert!((grass.vertices[1].uv[0] - 30.0 / 2.0).abs() < 1e-4);
+}
+
+#[test]
+fn rejects_bad_names_and_bendy_start_lines() {
+    // Duplicate or odd names, and a straight too short for the grid and pits, are refused.
+    let line = OvalSpec::default().centreline().unwrap();
+    let dup = SceneAssets {
+        grass: Texture {
+            name: "road.dds".into(),
+            ..assets().grass
+        },
+        ..assets()
+    };
+    assert_eq!(
+        build_scene(&line, &SceneSpec::new("x"), dup),
+        Err(SceneError::BadName("texture names"))
+    );
+    assert_eq!(
+        build_scene(&line, &SceneSpec::new("../x"), assets()),
+        Err(SceneError::BadName("track name"))
+    );
+    let empty = SceneAssets {
+        road: Texture {
+            name: String::new(),
+            ..assets().road
+        },
+        ..assets()
+    };
+    assert_eq!(
+        build_scene(&line, &SceneSpec::new("x"), empty),
+        Err(SceneError::BadName("road texture name"))
+    );
+    let short = OvalSpec {
+        straight_m: 60.0,
+        ..OvalSpec::default()
+    }
+    .centreline()
+    .unwrap();
+    assert_eq!(
+        build_scene(&short, &SceneSpec::new("x"), assets()),
+        Err(SceneError::NotStraight)
+    );
+    assert!(SceneError::NotStraight.to_string().contains("straighter"));
+    assert!(
+        SceneError::BadName("track name")
+            .to_string()
+            .contains("unique")
+    );
+}

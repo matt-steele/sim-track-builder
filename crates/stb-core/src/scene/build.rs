@@ -3,7 +3,7 @@
 use std::fmt;
 
 use super::Surface;
-use super::markers::{MAX_SLOTS, MarkerLayout, place_markers};
+use super::markers::{MAX_SLOTS, MarkerLayout, marker_extent, place_markers};
 use crate::kn5::{Kn5, Material, MaterialProperty, Mesh, Node, Sampler, Texture};
 use crate::mesh::{RibbonError, RibbonSpec, ribbon_meshes};
 use crate::track::{Centreline, Frame};
@@ -22,6 +22,14 @@ pub const DEFAULT_PIT_BOXES: usize = 12;
 const MESH_VERTEX_LIMIT: usize = 60_000;
 /// Name of the material the marker cubes use.
 const MARKER_MATERIAL: &str = "markers";
+/// Material indices, matching the order the materials are written.
+const ROAD_MATERIAL_INDEX: i32 = 0;
+/// Index of the grass material.
+const GRASS_MATERIAL_INDEX: i32 = 1;
+/// Index of the marker material.
+const MARKER_MATERIAL_INDEX: i32 = 2;
+/// Most the heading may change, radians, over the stretch the grid and pits use (about 0.6 degrees).
+const STRAIGHT_TOLERANCE_RAD: f64 = 0.01;
 /// AC shader every material here uses.
 const SHADER: &str = "ksPerPixel";
 
@@ -75,6 +83,10 @@ pub enum SceneError {
     BadSlots(&'static str),
     /// A width or tile size is not a positive finite number; holds which one.
     BadSize(&'static str),
+    /// The track name or a texture name is empty, has odd characters, or repeats; holds which.
+    BadName(&'static str),
+    /// The road bends within the stretch the grid and pit boxes need.
+    NotStraight,
 }
 
 impl fmt::Display for SceneError {
@@ -85,6 +97,11 @@ impl fmt::Display for SceneError {
             Self::Mesh(e) => write!(f, "{e}"),
             Self::BadSlots(what) => write!(f, "{what} must be between 1 and {MAX_SLOTS}"),
             Self::BadSize(what) => write!(f, "{what} must be a positive number"),
+            Self::BadName(what) => write!(
+                f,
+                "{what} must be unique, non-empty letters, digits, - _ or ."
+            ),
+            Self::NotStraight => write!(f, "the grid and pit boxes need a straighter start line"),
         }
     }
 }
@@ -122,8 +139,30 @@ fn material(name: &str, texture: Option<&str>, specular: f32) -> Material {
     }
 }
 
-/// Checks the sizes and counts in a spec.
-fn validate(spec: &SceneSpec) -> Result<(), SceneError> {
+/// Whether `name` is non-empty and made only of letters, digits, `-`, `_` and `.`.
+fn is_plain_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+}
+
+/// Checks the sizes, counts and names in a spec and its textures, and that
+/// the road is straight where the grid and pit boxes go.
+fn validate(line: &Centreline, spec: &SceneSpec, assets: &SceneAssets) -> Result<(), SceneError> {
+    // Names become file and node names, and samplers find textures by name.
+    for (what, name) in [
+        ("track name", spec.name.as_str()),
+        ("road texture name", assets.road.name.as_str()),
+        ("grass texture name", assets.grass.name.as_str()),
+    ] {
+        if !is_plain_name(name) {
+            return Err(SceneError::BadName(what));
+        }
+    }
+    if assets.road.name == assets.grass.name {
+        return Err(SceneError::BadName("texture names"));
+    }
     for (what, n) in [
         ("grid slots", spec.grid_slots),
         ("pit boxes", spec.pit_boxes),
@@ -141,6 +180,15 @@ fn validate(spec: &SceneSpec) -> Result<(), SceneError> {
             return Err(SceneError::BadSize(what));
         }
     }
+    // The grid and pits are placed by distance, so that stretch must be straight.
+    let layout = MarkerLayout {
+        grid_slots: spec.grid_slots,
+        pit_boxes: spec.pit_boxes,
+    };
+    let (behind, ahead) = marker_extent(layout);
+    if line.max_heading_change(-behind, ahead) > STRAIGHT_TOLERANCE_RAD {
+        return Err(SceneError::NotStraight);
+    }
     Ok(())
 }
 
@@ -150,13 +198,13 @@ fn named_ribbons(
     surface: Surface,
     range: &dyn Fn(&Frame) -> (f64, f64),
     spec: &SceneSpec,
-    material: i32,
+    (material, across_tile_m): (i32, f64),
     counter: &mut usize,
 ) -> Result<Vec<Node>, SceneError> {
     let ribbon = RibbonSpec {
         lateral_range: range,
         uv_along_tile_m: spec.uv_along_tile_m,
-        uv_across_tile_m: spec.grass_tile_m,
+        uv_across_tile_m: across_tile_m,
         material,
         max_vertices: MESH_VERTEX_LIMIT,
     };
@@ -182,7 +230,7 @@ pub fn build_scene(
     spec: &SceneSpec,
     assets: SceneAssets,
 ) -> Result<Kn5, SceneError> {
-    validate(spec)?;
+    validate(line, spec, &assets)?;
     // Materials: road, grass, then the plain one for marker cubes.
     let materials = vec![
         material("road", Some(&assets.road.name), 0.1),
@@ -200,20 +248,28 @@ pub fn build_scene(
     };
     let mut count = 0;
     let mut root = Node::dummy(&format!("FBX: {}.fbx", spec.name), crate::kn5::IDENTITY);
-    for (surface, range, mat) in [
-        (Surface::Road, &road as &dyn Fn(&Frame) -> (f64, f64), 0),
-        (Surface::Grass, &left, 1),
-        (Surface::Grass, &right, 1),
+    // The road texture spans the road once across; grass repeats every `grass_tile_m`.
+    let road_look = (ROAD_MATERIAL_INDEX, line.mean_width());
+    let grass_look = (GRASS_MATERIAL_INDEX, spec.grass_tile_m);
+    for (surface, range, look) in [
+        (
+            Surface::Road,
+            &road as &dyn Fn(&Frame) -> (f64, f64),
+            road_look,
+        ),
+        (Surface::Grass, &left, grass_look),
+        (Surface::Grass, &right, grass_look),
     ] {
         root.children
-            .extend(named_ribbons(line, surface, range, spec, mat, &mut count)?);
+            .extend(named_ribbons(line, surface, range, spec, look, &mut count)?);
     }
     // Markers go in the same list, after the ground.
     let layout = MarkerLayout {
         grid_slots: spec.grid_slots,
         pit_boxes: spec.pit_boxes,
     };
-    root.children.extend(place_markers(line, layout, 2));
+    root.children
+        .extend(place_markers(line, layout, MARKER_MATERIAL_INDEX));
     Ok(Kn5 {
         textures: vec![assets.road, assets.grass],
         materials,

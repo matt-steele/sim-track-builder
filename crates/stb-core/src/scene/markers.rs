@@ -39,6 +39,18 @@ pub struct MarkerLayout {
     pub pit_boxes: usize,
 }
 
+/// How far behind and ahead of the start line the markers reach, in metres, as
+/// `(behind, ahead)`. Both are positive. The stretch must be straight road.
+#[must_use]
+pub fn marker_extent(layout: MarkerLayout) -> (f64, f64) {
+    // The grid reaches back by its last row; the hotlap start may reach further on tiny grids.
+    let last_row = (layout.grid_slots.saturating_sub(1) / 2) as f64;
+    let behind = (POLE_SETBACK_M + last_row * ROW_GAP_M).max(HOTLAP_SETBACK_M);
+    // Pit boxes run ahead of the line; the timing gate at the line needs nothing more.
+    let ahead = PIT_FIRST_M + layout.pit_boxes.saturating_sub(1) as f64 * PIT_GAP_M;
+    (behind, ahead)
+}
+
 /// The 4x4 row-major matrix for a node at `frame` heading along the track.
 fn matrix(frame: &Frame) -> [f32; 16] {
     // Rows: side (x axis), up (y axis), forward (z axis), then the translation.
