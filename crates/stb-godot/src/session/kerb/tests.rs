@@ -118,4 +118,21 @@ fn a_kerb_that_does_not_fit_hides_the_list() {
     assert_eq!(session.kerb_at([0.0, 0.0], 1.0), None);
     // Positions past an open section's ends are held to it.
     assert!(station(-10.0, &ids, &layout).is_ok());
+    // Ids that do not match the layout's elements give no station.
+    assert!(station(10.0, &[], &layout).is_err());
+}
+
+#[test]
+fn where_kerbs_overlap_the_widest_is_picked() {
+    // Two kerbs on the same stretch of the left edge: the wider one wins the pick.
+    let mut session = stadium_session();
+    let half = session.editor().layout().track_at(100.0).half_width;
+    let on_left = beside_first_straight(&session, 100.0, half - 0.5);
+    let narrow = session.add_kerb_at(on_left).unwrap();
+    let wide = session.add_kerb_at(on_left).unwrap();
+    session.set_kerb_width(&wide, 2.0).unwrap();
+    assert_eq!(session.kerb_at(on_left, 0.5), Some(wide.clone()));
+    // Kerbs are capped at 40% of the half width, so make the other one narrower instead.
+    session.set_kerb_width(&wide, 0.5).unwrap();
+    assert_eq!(session.kerb_at(on_left, 0.5), Some(narrow));
 }
