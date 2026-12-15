@@ -25,6 +25,13 @@ Format: date, decision, why, and how to reverse it.
 - **Presets are exported and checked automatically once they export.** Today all 7 are open sections, so CI lists them as skipped.
 - **Stack branches are named `<thread branch>-2`, `-3` and `-4`**, following the editor slice's convention.
 
+## 2026-12-15: Editor UI polish ("Calm Cards" look, split layout)
+
+- **Matt picked mockup A's look with C's layout idea**: whole-track panels (file, elements, track, export) in the left column, only the selected element's attributes in a right inspector, map in the middle. The three mockups were published as an artifact (source kept in project files `mockups/ui-polish/`). Reverse: edit `_build_ui` in `main.gd`.
+- **One code-built `Theme` (`ui/editor_theme.gd`)** instead of a `.tres`: every colour, radius and spacing is a named constant, and it is unit tested. Reverse: export it to a resource.
+- **Cards are `PanelContainer`s wrapped around the existing panels** by `main.gd`, so panel classes and their public names are unchanged.
+- **Section headings are upper-cased in code** (small-caps look) rather than using a font feature.
+
 ## 2026-12-15: map navigation fixes (after Matt's Mac test)
 
 - **A left drag on the map pans, and a click selects when the button comes up.** Why: on a Mac trackpad, Ctrl-click is the right button and there's usually no middle button, so dragging was only reachable through Ctrl. A press that moves more than 4 px becomes a pan. Reverse: `DRAG_THRESHOLD_PX` and `_on_button` in `ui/track_view.gd`.
