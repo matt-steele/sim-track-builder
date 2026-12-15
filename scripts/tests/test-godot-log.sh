@@ -56,6 +56,8 @@ test_godot_judge() {
 
 # A stand-in for Godot that prints what it is told to and exits with a status.
 make_fake_godot() {
+  # The single quotes are deliberate: $1 and $2 belong to the generated script.
+  # shellcheck disable=SC2016
   printf '#!/usr/bin/env bash\nprintf "%%b" "$1"\nexit "$2"\n' >"$work/fake"
   chmod +x "$work/fake"
 }
