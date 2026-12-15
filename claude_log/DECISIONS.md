@@ -72,3 +72,8 @@ Format: date, decision, why, and how to reverse it.
 ## 2026-12-15: antialiasing fallback for the Compatibility renderer
 
 - **Band fills get an antialiased outline in their own colour.** Why: Matt's Mac log says 2D MSAA is not supported on GLES3 (the Compatibility renderer), so PR 29's setting does nothing there; antialiased lines work on every renderer. The MSAA setting stays for renderers that support it. Reverse: remove the two `draw_polyline` calls in `fill_band`, or switch renderer.
+
+## 2026-12-15: Mac test environment fixes
+
+- **`scripts/build-godot.sh` deletes the old library before copying the new one.** On macOS, copying over a signed `.dylib` in place keeps a stale cached code signature, and Godot is killed on load (exit 137, no output). Reverse: none needed.
+- **2D MSAA is off (`msaa_2d` removed from `project.godot`).** The app uses the Compatibility renderer everywhere, which does not support 2D MSAA and warned about it on every start. The edge antialiasing in `fill_band` (PR 33) does the job instead. This supersedes the MSAA lines in the two antialiasing entries above. Reverse: set `msaa_2d` again only if the app moves to Forward+ or Mobile.
