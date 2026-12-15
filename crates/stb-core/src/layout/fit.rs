@@ -96,19 +96,22 @@ pub fn best_fit(pairs: &[PointPair]) -> Option<RigidMotion> {
 }
 
 impl Layout {
-    /// The plan point `s` metres from the start, at the nearest sample.
+    /// The plan point `s` metres from the start, between the two nearest samples
+    /// (clamped to the ends). Interpolating keeps points still when an edit elsewhere
+    /// changes the sample spacing.
     #[must_use]
     pub fn point_at(&self, s: f64) -> PlanPoint {
         let last = self.samples.len() - 1;
-        let k = if self.length_m > 0.0 {
-            (s / self.length_m * last as f64)
-                .round()
-                .clamp(0.0, last as f64) as usize
-        } else {
-            0
-        };
-        let pose = self.samples[k].pose;
-        (pose.x, pose.y)
+        if last == 0 || self.length_m <= 0.0 {
+            let pose = self.samples[0].pose;
+            return (pose.x, pose.y);
+        }
+        // Samples are evenly spaced, so the fractional index is a plain ratio.
+        let at = (s / self.length_m * last as f64).clamp(0.0, last as f64);
+        let lower = (at.floor() as usize).min(last - 1);
+        let blend = at - lower as f64;
+        let (a, b) = (self.samples[lower].pose, self.samples[lower + 1].pose);
+        (a.x + (b.x - a.x) * blend, a.y + (b.y - a.y) * blend)
     }
 
     /// Length of element `index`, metres; 0 past the end.

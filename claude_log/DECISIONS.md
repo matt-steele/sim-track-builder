@@ -57,3 +57,11 @@ Format: date, decision, why, and how to reverse it.
 - **Content scaling is `disabled`** (was `canvas_items`), so maximizing keeps the side panels at 360 px and only the map grows. Reverse: set `display/window/stretch/mode` back.
 - **Antialiasing uses 4x MSAA for 2D plus antialiased line and circle drawing.** Polygon fills rely on MSAA. Reverse: lower `msaa_2d` if it is slow on weak GPUs.
 - **Window minimum is 960x600** so the two fixed panels never squeeze the map to nothing.
+
+## 2026-12-15: the track stays fully static while it is edited (Matt's second Mac note)
+
+- **Replaces the best-fit approach above (PR #26).** The best fit spread each change around the whole track, so the track still turned a little as a slider moved. Now an edit puts back the longest stretch of elements it did not touch exactly where it was: same id, same settings, and still joined to the same neighbour. The edited element and the shorter side move around that stretch. The stretch's shape is unchanged, so it neither moves nor turns. For example, editing the first corner leaves everything after it in place.
+  - Why not a fixed anchor element: whichever element is chosen, editing that one would swing the rest.
+  - The fallback is a best fit over every element, used only when every element changed (the all-widths control).
+  - Reverse: `Anchor::held_run` in `editor/anchor.rs`. Return an empty run there to get the PR #26 behaviour back.
+- **Points along an element are interpolated between samples, not snapped to the nearest one.** Sample spacing changes with the total length, so snapping made an untouched element look up to about 0.1 m off.
