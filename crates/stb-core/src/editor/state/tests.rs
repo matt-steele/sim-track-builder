@@ -151,19 +151,22 @@ fn opening_a_preset_replaces_the_document_and_can_be_undone() {
     assert!(editor.document().meta().name.is_empty());
 }
 
-/// Total distance between the shared elements' points in two layouts, metres.
-fn displacement(before: &Editor, doc: &Document, layout: &Layout) -> f64 {
-    let anchor = Anchor::of(before.document(), before.layout());
-    let after = Anchor::of(doc, layout);
-    doc.ids()
-        .iter()
-        .filter_map(|id| Some((anchor.points_of(id)?, after.points_of(id)?)))
-        .flat_map(|(a, b)| a.iter().zip(b).map(|(p, q)| (p.0 - q.0).hypot(p.1 - q.1)))
-        .sum()
+/// Largest distance any point of element `id` moved between two editors, metres.
+fn moved_m(before: &Editor, after: &Editor, id: &str) -> f64 {
+    let a = Anchor::of(before.document(), before.layout());
+    let b = Anchor::of(after.document(), after.layout());
+    let (p, q) = (
+        a.points_of(id).expect("before"),
+        b.points_of(id).expect("after"),
+    );
+    p.iter()
+        .zip(q)
+        .map(|(p, q)| (p.0 - q.0).hypot(p.1 - q.1))
+        .fold(0.0, f64::max)
 }
 
 #[test]
-fn editing_the_first_corner_holds_the_track_still_overall() {
+fn editing_the_first_corner_leaves_the_rest_of_the_track_exactly_in_place() {
     let preset = open_preset(0).expect("exists").expect("opens");
     let mut editor = Editor::default();
     editor.open(preset, 0).expect("open");
@@ -171,23 +174,22 @@ fn editing_the_first_corner_holds_the_track_still_overall() {
     let corner = (0..count(&editor))
         .find(|&i| kind_of(&editor.document().track().elements[i]) == ElementKind::Corner)
         .expect("has a corner");
-    editor
-        .set_field(corner, "turnDeg", json!(60.0), 5000)
-        .expect("set");
-    // The same edit without holding still: elements chained from a fixed start.
-    let mut chained = before.document().clone();
-    chained
-        .set_field(corner, "turnDeg", json!(60.0))
-        .expect("set");
-    let chained_layout = build_layout(chained.track()).expect("builds");
-    let held = displacement(&before, editor.document(), editor.layout());
-    let swung = displacement(&before, &chained, &chained_layout);
-    assert!(held < swung, "held {held} vs chained {swung}");
-    // The held layout is already the best match, so matching again moves nothing.
-    let again = Anchor::of(before.document(), before.layout())
-        .motion_to(editor.document(), editor.layout())
-        .expect("fits");
-    assert!(again.angle.abs() < 1e-6 && again.dx.hypot(again.dy) < 1e-3);
+    // One slider drag through several values.
+    for (k, deg) in [150.0, 120.0, 60.0].into_iter().enumerate() {
+        editor
+            .set_field(corner, "turnDeg", json!(deg), 5000 + k as u64 * 100)
+            .expect("set");
+    }
+    // Everything after the corner is the longer untouched stretch, so it does not move or turn.
+    let ids = before.document().ids().to_vec();
+    for id in &ids[corner + 1..] {
+        let moved = moved_m(&before, &editor, id);
+        assert!(moved < 1e-6, "{id} moved {moved} m");
+    }
+    assert!(
+        moved_m(&before, &editor, &ids[corner]) > 1.0,
+        "the corner changed"
+    );
 }
 
 #[test]

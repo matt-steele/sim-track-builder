@@ -34,3 +34,17 @@ fn offsets_to_the_left_of_the_heading() {
     let (x, y) = offset_point(&layout.track_at(20.0).pose, 3.0);
     assert!((x - 20.0).abs() < 1e-9 && (y - 3.0).abs() < 1e-9);
 }
+
+#[test]
+fn finds_the_track_position_of_a_point() {
+    let layout = straight();
+    let (s, offset) = layout.position_of(30.1, -2.5, None);
+    assert!((s - 30.1).abs() < 1e-9 && (offset + 2.5).abs() < 1e-9);
+    // Past the end the distance stops at the track's end.
+    assert_eq!(layout.position_of(150.0, 0.0, None).0, 100.0);
+    // A range keeps the search to its own stretch.
+    let (s, _) = layout.position_of(80.0, 0.0, Some((10.0, 20.0)));
+    assert!((s - 20.25).abs() < 1e-9);
+    // A range past the end still finds a sample.
+    assert_eq!(layout.position_of(80.0, 0.0, Some((500.0, 600.0))).0, 99.75);
+}

@@ -25,7 +25,9 @@ tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit")
 open_layout="close the track into a circuit first"
 echo "## AC1 export validator" >> "$summary"
 for preset in presets/tracks/*.stbtrack; do
-  id="preset_$(basename "$preset" .stbtrack | tr -c 'a-zA-Z0-9\n' '_')"
+  # AC track ids are lowercase a-z, 0-9 and _, at most 32 characters.
+  id="preset_$(basename "$preset" .stbtrack | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' '_')"
+  id="${id:0:32}"
   if reason=$("$bin/stb-export" layout --file "$preset" --out "$out" --id "$id" 2>&1); then
     tracks+=("$out/$id")
   elif [[ "$reason" != *"$open_layout"* ]]; then
