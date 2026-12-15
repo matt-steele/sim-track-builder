@@ -9,7 +9,9 @@ use serde_json::Value;
 use super::document::{Document, EditError};
 use super::element::ElementKind;
 use super::history::History;
+use super::line_state::racing_line;
 use crate::layout::{Layout, Pose, build_layout, rotate_pose};
+use crate::line::RacingLine;
 
 /// Merge key for rotate drags.
 const ROTATE_KEY: &str = "rotate";
@@ -27,6 +29,8 @@ pub struct Editor {
     history: History<Document>,
     /// Id of the selected element, if any.
     selected: Option<String>,
+    /// The racing line on the layout, with the document's line edits (LINE-1 to LINE-5).
+    pub(super) line: RacingLine,
 }
 
 impl Default for Editor {
@@ -34,11 +38,13 @@ impl Default for Editor {
     fn default() -> Self {
         let doc = Document::default();
         let layout = build_layout(doc.track()).expect("the default layout always builds");
+        let line = racing_line(&doc, &layout);
         Self {
             doc,
             layout,
             history: History::default(),
             selected: None,
+            line,
         }
     }
 }
@@ -83,7 +89,12 @@ impl Editor {
 
     /// Runs `edit` on a copy; keeps it, with an undo step, only if the layout builds.
     /// `edit` returns the index to select, if any. An edit that changes nothing records nothing.
-    fn apply<F>(&mut self, key: Option<&str>, now_ms: u64, edit: F) -> Result<(), EditError>
+    pub(super) fn apply<F>(
+        &mut self,
+        key: Option<&str>,
+        now_ms: u64,
+        edit: F,
+    ) -> Result<(), EditError>
     where
         F: FnOnce(&mut Document) -> Result<Option<usize>, EditError>,
     {
@@ -93,6 +104,7 @@ impl Editor {
             return Ok(());
         }
         self.layout = build_layout(next.track()).map_err(EditError::Layout)?;
+        self.line = racing_line(&next, &self.layout);
         self.history
             .record(mem::replace(&mut self.doc, next), key, now_ms);
         if pick.is_some() {
@@ -258,6 +270,7 @@ impl Editor {
         if let Ok(layout) = build_layout(snapshot.track()) {
             self.layout = layout;
         }
+        self.line = racing_line(&snapshot, &self.layout);
         self.doc = snapshot;
         if self.selected().is_none() {
             self.selected = None;

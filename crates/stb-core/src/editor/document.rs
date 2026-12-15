@@ -8,6 +8,7 @@ use std::fmt;
 use serde_json::{Map, Value};
 
 use super::element::{DEFAULT_WIDTH_M, ElementKind, kind_of, new_element};
+use super::line_edits::LineEdits;
 use crate::layout::{
     ElementSpec, LayoutError, MAX_ELEMENTS, Pose, TrackSpec, exit_width_m, start_before,
     start_for_rotation,
@@ -57,7 +58,7 @@ pub struct FileMeta {
     pub description: Option<String>,
     /// When the file was first created (ISO 8601), if known.
     pub created_at: Option<String>,
-    /// Save fields this app does not edit yet (racing line, background photo), kept as read.
+    /// Save fields this app does not edit (such as the background photo), kept as read.
     pub scenario_extras: Map<String, Value>,
     /// Embedded images the extras refer to, kept as read.
     pub assets: Option<Value>,
@@ -76,6 +77,8 @@ pub struct Document {
     pub(super) kind_memory: BTreeMap<String, BTreeMap<ElementKind, ElementSpec>>,
     /// The file it came from.
     pub(super) meta: FileMeta,
+    /// The racing line edits (LINE-3).
+    pub(super) line: LineEdits,
 }
 
 impl Default for Document {
@@ -125,6 +128,7 @@ impl Document {
             next_id,
             kind_memory: BTreeMap::new(),
             meta,
+            line: LineEdits::default(),
         }
     }
 

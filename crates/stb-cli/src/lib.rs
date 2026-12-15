@@ -9,8 +9,10 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use stb_core::export::{ExportSpec, build_track_files, prepare_line, verify, write_files};
-use stb_core::layout::{FileError, MAX_FILE_BYTES, parse_track_file};
+use stb_core::editor::{Editor, open_file};
+use stb_core::export::{ExportSpec, build_track_files_with_ai, prepare_line, verify, write_files};
+use stb_core::layout::{FileError, MAX_FILE_BYTES};
+use stb_core::line::ai_centreline;
 use stb_core::track::{Centreline, CentrelineSource, OvalSpec, Turn};
 
 /// Track id used by `oval` when none is given.
@@ -132,23 +134,33 @@ fn export_layout(args: &LayoutArgs, out: &mut impl Write) -> Result<(), Box<dyn 
         return Err(Box::new(FileError::TooLarge));
     }
     let text = std::fs::read_to_string(&args.file)?;
-    let line = parse_track_file(&text)?.centreline()?;
+    // The editor model reads the layout and the file's racing line edits, and builds the line.
+    let mut editor = Editor::default();
+    editor.open(open_file(&text)?, 0)?;
+    let line = editor.layout().centreline()?;
     let mut spec = ExportSpec::new(&args.id);
     if let Some(side) = args.texture_size {
         spec.texture_side = side;
     }
     let (line, spec) = prepare_line(&line, &spec)?;
-    write_track(&line, &spec, &args.out, out)
+    // The AI drives the racing line, starting where the road's start line now is.
+    let ai_line = ai_centreline(
+        editor.layout(),
+        editor.racing_line(),
+        line.frames()[0].position,
+    )?;
+    write_track(&line, &ai_line, &spec, &args.out, out)
 }
 
-/// Builds, checks and writes a track, then reports where.
+/// Builds, checks and writes a track whose AI follows `ai_line`, then reports where.
 fn write_track(
     line: &Centreline,
+    ai_line: &Centreline,
     spec: &ExportSpec,
     out_dir: &Path,
     out: &mut impl Write,
 ) -> Result<(), Box<dyn Error>> {
-    let files = build_track_files(line, spec)?;
+    let files = build_track_files_with_ai(line, ai_line, spec)?;
     verify(&files)?;
     let folder = write_files(out_dir, &files)?;
     writeln!(
@@ -168,7 +180,7 @@ fn export_oval(args: &OvalArgs, out: &mut impl Write) -> Result<(), Box<dyn Erro
     if let Some(side) = args.texture_size {
         spec.texture_side = side;
     }
-    write_track(&line, &spec, &args.out, out)
+    write_track(&line, &line, &spec, &args.out, out)
 }
 
 #[cfg(test)]

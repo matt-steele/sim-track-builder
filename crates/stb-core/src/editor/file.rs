@@ -1,12 +1,14 @@
 //! Opening and saving `.stbtrack` files (TRK-9, TRK-19) in the web app's format, so
-//! files move freely between the two. Element ids, the racing line, the background
-//! photo and embedded images are kept as read, so saving here loses nothing.
+//! files move freely between the two. Element ids, the background photo and embedded
+//! images are kept as read, and the racing line edits are read into the document, so
+//! saving here loses nothing.
 
 use std::fmt;
 
 use serde_json::{Map, Value, json};
 
 use super::document::{Document, FileMeta};
+use super::line_edits::LineEdits;
 use crate::layout::{FileError, TrackSpec, parse_track_file};
 
 /// App file envelope name and version written.
@@ -71,13 +73,15 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     };
     let ids = element_ids(&save);
     // Everything in the save besides the envelope and layout is kept for saving back.
-    let scenario_extras: Map<String, Value> = match save {
+    let mut scenario_extras: Map<String, Value> = match save {
         Value::Object(fields) => fields
             .into_iter()
             .filter(|(k, _)| !SAVE_OWN_FIELDS.contains(&k.as_str()))
             .collect(),
         _ => Map::new(),
     };
+    // The racing line edits are the editor's own; whatever else is left is kept as read.
+    let line = LineEdits::take_from(&mut scenario_extras);
     let meta = FileMeta {
         name: text(&root, "name").unwrap_or_default(),
         description: text(&root, "description"),
@@ -85,7 +89,9 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
         scenario_extras,
         assets: root.get("assets").cloned(),
     };
-    Ok(Document::from_track(track, ids, meta))
+    let mut doc = Document::from_track(track, ids, meta);
+    doc.line = line;
+    Ok(doc)
 }
 
 impl Document {
@@ -115,6 +121,7 @@ impl Document {
         save.insert("version".to_owned(), json!(SAVE_VERSION));
         save.insert("track".to_owned(), track);
         save.extend(self.meta.scenario_extras.clone());
+        self.line.write_into(&mut save);
         self.envelope(name, now, Value::Object(save)).to_string()
     }
 
