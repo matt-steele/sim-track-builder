@@ -8,6 +8,7 @@ use std::fmt;
 use serde_json::{Map, Value};
 
 use super::element::{DEFAULT_WIDTH_M, ElementKind, kind_of, new_element};
+use super::elevation::ElevationPoint;
 use super::line_edits::LineEdits;
 use crate::layout::{
     ElementSpec, LayoutError, MAX_ELEMENTS, Pose, TrackSpec, exit_width_m, start_before,
@@ -90,6 +91,8 @@ pub struct Document {
     pub(super) start_line_m: Option<f64>,
     /// The pit lane, if the track has one (T-039); see `editor::pit_lane`.
     pub(super) pit: Option<PitLaneSpec>,
+    /// Elevation points (T-018); see `editor::elevation`.
+    pub(super) elevation: Vec<ElevationPoint>,
 }
 
 impl Default for Document {
@@ -143,6 +146,7 @@ impl Document {
             start: None,
             start_line_m: None,
             pit: None,
+            elevation: Vec::new(),
         }
     }
 
@@ -246,6 +250,8 @@ impl Document {
         }
         // A pit lane place on this element moves to a neighbour first.
         self.rehome_pit_points(index);
+        // Elevation points on it go with it.
+        self.drop_elevation_on(index);
         self.track.elements.remove(index);
         let id = self.ids.remove(index);
         self.kind_memory.remove(&id);
