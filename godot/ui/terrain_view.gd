@@ -17,6 +17,9 @@ const HILL := Color(0.92, 0.66, 0.3)
 const HOLLOW := Color(0.4, 0.68, 0.95)
 const TERRAIN_SELECTED := Color(0.3, 0.55, 1.0)
 const RING_ALPHA := 0.6
+## Opacity of a point drawn while the Land terrain tool is closed, and its dot radius, pixels.
+const MUTED_ALPHA := 0.45
+const HINT_DOT_RADIUS_PX := 3.5
 const DOT_FILL := Color(0.12, 0.14, 0.18)
 ## Dot radius, ring width and label size, pixels; segments per ring.
 const DOT_RADIUS_PX := 9.0
@@ -90,10 +93,23 @@ static func point_colour(height: float) -> Color:
 
 func _draw_overlays() -> void:
 	super._draw_overlays()
-	if not terrain_editing:
+	if not layer_drawn(MapLayers.TERRAIN, terrain_editing):
 		return
 	for point: Dictionary in _terrain:
-		_draw_terrain_point(point)
+		if terrain_editing:
+			_draw_terrain_point(point)
+		else:
+			_draw_terrain_hint(point)
+
+
+## Draws a point while its tool is closed: just a muted ring at its radius and a small
+## dot, no number, so the hills show without competing with the layout.
+func _draw_terrain_hint(point: Dictionary) -> void:
+	var colour := point_colour(point["height"])
+	colour.a = MUTED_ALPHA
+	var centre := camera.to_view(point["at"])
+	draw_arc(centre, point["radius"] * camera.scale, 0.0, TAU, RING_SEGMENTS, colour, RING_PX, ANTIALIAS)
+	draw_circle(centre, HINT_DOT_RADIUS_PX, colour, true, -1.0, ANTIALIAS)
 
 
 ## Draws one point: its ring at the radius, then a numbered dot at its centre.

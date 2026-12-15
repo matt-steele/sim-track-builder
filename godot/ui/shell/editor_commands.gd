@@ -6,6 +6,7 @@ extends RefCounted
 const Commands := preload("res://ui/shell/commands.gd")
 const ExportTargets := preload("res://ui/shell/export_targets.gd")
 const MapArea := preload("res://ui/map_area.gd")
+const MapLayers := preload("res://ui/map_layers.gd")
 const Tools := preload("res://ui/shell/tools.gd")
 
 ## Menu titles, in menu bar order.
@@ -85,6 +86,8 @@ static func _add_view(commands: RefCounted, editor: Control) -> void:
 	var keys := [KEY_1, KEY_2, KEY_3]
 	for which: int in MapArea.View.values():
 		_key(commands.add(VIEW_IDS[which], MapArea.LABELS[which], VIEW, area.show_view.bind(which)), keys[which], true)
+	commands.add("layers", "Layers", VIEW).items = layer_entries.bind(editor.layers)
+	commands.add("show_all_layers", "Show all layers", "", editor.layers.show_all)
 	_key(commands.add("fit", "Fit view", VIEW, editor.fit_view), KEY_F).separator_before = true
 	_key(commands.add("north_up", "North up", VIEW, editor.view.reset_rotation), KEY_R)
 	_key(commands.add("search", "Search tools and commands", VIEW, editor.show_palette), KEY_K, true).separator_before = true
@@ -120,6 +123,15 @@ static func preset_entries(files: Node) -> Array:
 	var names := TrackSession.preset_names()
 	for i in names.size():
 		entries.append({"label": names[i], "action": files.load_preset.bind(i)})
+	return entries
+
+
+## Layers' entries: a check item per map layer, switching it on or off.
+static func layer_entries(layers: RefCounted) -> Array:
+	var entries := []
+	for i in MapLayers.IDS.size():
+		var id: String = MapLayers.IDS[i]
+		entries.append({"label": MapLayers.LABELS[i], "checked": layers.is_on(id), "action": func() -> void: layers.set_on(id, not layers.is_on(id))})
 	return entries
 
 

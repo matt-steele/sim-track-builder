@@ -2,6 +2,7 @@
 extends "res://tests/unit_test.gd"
 
 const RunoffView := preload("res://ui/runoff_view.gd")
+const MapLayers := preload("res://ui/map_layers.gd")
 const Helpers := preload("res://tests/helpers.gd")
 
 
@@ -15,6 +16,7 @@ func _view() -> Control:
 	view.camera.fit(view._left + view._right, view.size, view.MARGIN_PX)
 	view._fit_pending = false
 	view.runoff_editing = true
+	view.runoff_area = "a1"
 	return view
 
 
@@ -132,3 +134,24 @@ func test_drawing_runs_with_and_without_editing() -> void:
 	view._draw_underlays()
 	view._draw_overlays()
 	check(draws[0] >= 3, "drew %d times" % draws[0])
+
+
+func test_only_the_selected_areas_handles_are_shown_and_picked() -> void:
+	var view := _view()
+	var point := _handle_pixel(view, "a1/0")
+	check(view.handle_shown("a1/0") and not view.handle_shown("a2/0") and not view.handle_shown(""), "shown")
+	view.runoff_area = ""
+	check(not view.handle_shown("a1/0"), "shown with no area selected")
+	check(view.runoff_handle_under(point) == "", "picked a hidden area's handle")
+	view.runoff_area = "a1"
+	check(view.runoff_handle_under(point) == "a1/0", "selected area's handle not picked")
+
+
+func test_areas_layer_hides_the_fill_unless_editing() -> void:
+	var view := _view()
+	view.layers = MapLayers.new()
+	view.layers.set_on(MapLayers.AREAS, false)
+	check(view.layer_drawn(MapLayers.AREAS, view.runoff_editing), "hidden while its tool is open")
+	view.runoff_editing = false
+	check(not view.layer_drawn(MapLayers.AREAS, view.runoff_editing), "drawn while off")
+	view.queue_redraw()
