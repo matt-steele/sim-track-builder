@@ -100,12 +100,19 @@ impl TrackSession {
         text(self.session.wall_handle_at(map(at), radius_m))
     }
 
-    /// Adds a `kind` wall beside the road from `from` to `to`; returns `{id, error}`.
+    /// Adds a `kind` wall beside the road from `from` to `to`, at the default gap or, with
+    /// `free_gap`, as far from the road as `from` is; returns `{id, error}`.
     #[func]
-    fn add_wall_between(&mut self, kind: GString, from: Vector2, to: Vector2) -> VarDictionary {
+    fn add_wall_between(
+        &mut self,
+        kind: GString,
+        from: Vector2,
+        to: Vector2,
+        free_gap: bool,
+    ) -> VarDictionary {
         made(
             self.session
-                .add_wall_between(&kind.to_string(), map(from), map(to)),
+                .add_wall_between(&kind.to_string(), map(from), map(to), free_gap),
         )
     }
 

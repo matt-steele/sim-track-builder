@@ -87,7 +87,7 @@ static func _show_preview_walls(tree: SceneTree, main: Control) -> void:
 	var span := WALL_LAST_SAMPLE - WALL_FIRST_SAMPLE
 	for i in WALL_KINDS.size():
 		var from := WALL_FIRST_SAMPLE + i * span
-		main.session.add_wall_between(WALL_KINDS[i], edge[from], edge[from + span - 1])
+		main.session.add_wall_between(WALL_KINDS[i], edge[from], edge[from + span - 1], true)
 	var preview: SubViewportContainer = main.map_area.preview
 	main.on_edited()
 	main.map_area.show_view(main.map_area.View.PREVIEW)

@@ -9,6 +9,8 @@ const GROUPS := ["Layout", "Shape", "Surfaces", "Race"]
 ## The tool that selects road elements (the Track tool, which holds the elements
 ## list); the only one a road click may select in.
 const ELEMENTS_ID := "track"
+## The pit lane tool, which the Grid card links to.
+const PIT_ID := "pit"
 ## Every tool: id, title, group, key, icon (ui/shell/icons.gd) and the editor's
 ## member holding its panel.
 const TOOLS := [

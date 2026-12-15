@@ -12,7 +12,7 @@ const NONE_TEXT := "No walls"
 const COUNT_TEXT := "%d walls"
 const ROW_TEXT := "%d · %s · %s · %.0f m"
 const BROKEN_ROW_TEXT := "%d · %s · does not fit"
-const HINT_TEXT := "A wall stands as far from the road as your first click, on that side (a click on the road gives a 3 m gap). Drag its end handles along the road. Walls export as solid barriers cars stop against."
+const HINT_TEXT := "A wall stands 3 m from the road on the side of your first click; hold Shift to put it as far out as that click. Drag its end handles along the road. Walls export as solid barriers cars stop against."
 
 var state_label := Label.new()
 var edit_toggle := CheckButton.new()
@@ -90,15 +90,16 @@ func clear_selection() -> void:
 
 
 ## A map click while adding: the first marks the start, the second adds the wall,
-## selects it and ends adding.
-func tapped(at: Vector2) -> bool:
+## selects it and ends adding. The wall stands DEFAULT gap from the road, or as far as
+## the first click with `free_gap` (Shift held), U-17.
+func tapped(at: Vector2, free_gap := Input.is_key_pressed(KEY_SHIFT)) -> bool:
 	if not has_first_point:
 		first_point = at
 		has_first_point = true
 		selection_changed.emit()
 		return true
 	has_first_point = false
-	var result: Dictionary = session.add_wall_between(chosen_kind(), first_point, at)
+	var result: Dictionary = session.add_wall_between(chosen_kind(), first_point, at, free_gap)
 	if result["id"] == "":
 		return report(result["error"])
 	selected_wall = result["id"]

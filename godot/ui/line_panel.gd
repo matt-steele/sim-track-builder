@@ -3,12 +3,17 @@
 ## line to the generated widest-arc line. Drags in the view come here as edits too.
 extends "res://ui/panel.gd"
 
+const LineView := preload("res://ui/line_view.gd")
+
 ## Words shown in the card.
 const HINT_TEXT := "Drag a point to move it along and across the road. Points stay between their neighbours."
 const ADD_TEXT := "Add point"
 const ADDING_TEXT := "Click the road to place it"
 const STATE_EDITED := "Edited by hand"
 const STATE_DEFAULT := "Generated widest-arc line"
+## The legend under the point buttons: each kind of point in its map colour (U-18).
+const LEGEND_KINDS := ["entry", "apex", "exit"]
+const LEGEND_DOT := "● %s"
 ## How close to the line a new point snaps onto it, metres.
 const SNAP_M := 4.0
 
@@ -40,6 +45,7 @@ func _build() -> void:
 	add_button.toggled.connect(func(_on: bool) -> void: selection_changed.emit())
 	add_row.add_child(add_button)
 	add_child(add_row)
+	add_child(_legend())
 	remove_button.text = "Remove point"
 	remove_button.pressed.connect(remove_selected)
 	add_child(remove_button)
@@ -50,6 +56,18 @@ func _build() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
 	add_child(hint)
+
+
+## A row naming each kind of point beside a dot in its colour on the map.
+func _legend() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", EditorTheme.SPACING_SECTION)
+	for kind: String in LEGEND_KINDS:
+		var label := Label.new()
+		label.text = LEGEND_DOT % kind.capitalize()
+		label.add_theme_color_override("font_color", LineView.kind_colour(kind))
+		row.add_child(label)
+	return row
 
 
 ## Whether the points are shown and editable.

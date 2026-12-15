@@ -34,11 +34,30 @@ func test_a_setting_is_an_edit_and_a_bad_one_fails() -> void:
 	check(errors.size() == 1, "no failure reported")
 
 
-func test_a_pit_lane_shows_the_note() -> void:
+func test_a_pit_lane_swaps_the_box_settings_for_a_link_to_its_card() -> void:
 	var panel := _panel()
+	panel.refresh()
+	check(panel.pit_fields.visible and not panel.lane_link.visible, "no lane: settings only")
 	check(panel.session.add_pit_lane(0) == "", "pit lane")
 	panel.refresh()
-	check(panel.lane_note.visible, "lane note hidden")
+	check(panel.lane_note.visible and panel.lane_link.visible, "lane note and link hidden")
+	check(not panel.pit_fields.visible, "box settings still shown")
+	var asked := [0]
+	panel.pit_lane_requested.connect(func() -> void: asked[0] += 1)
+	panel.lane_link.pressed.emit()
+	check(asked[0] == 1, "link did not ask for the Pit lane card")
+
+
+func test_tabs_split_the_grid_settings_from_the_pit_boxes() -> void:
+	var panel := _panel()
+	check(panel.tab_bar.tab_count == GridPanel.TABS.size(), "tabs")
+	check(panel.grid_box.visible and not panel.pits_box.visible, "opens on the grid")
+	check(panel.add_slot_button.visible and not panel.add_box_button.visible, "add slot only")
+	panel.tab_bar.current_tab = GridPanel.PITS_TAB
+	check(not panel.grid_box.visible and panel.pits_box.visible, "pit tab contents")
+	check(panel.add_box_button.visible and not panel.add_slot_button.visible, "add box only")
+	panel.show_tab(GridPanel.GRID_TAB)
+	check(panel.tab_bar.current_tab == GridPanel.GRID_TAB and panel.grid_box.visible, "back to grid")
 
 
 func test_mute_wraps_the_label() -> void:

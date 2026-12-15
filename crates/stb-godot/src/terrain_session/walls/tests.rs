@@ -103,7 +103,7 @@ fn walls_placed_in_the_editor_are_drawn_standing_on_the_ground() {
         [x, -y]
     };
     let (from, to) = (point(40.0), point(90.0));
-    session.add_wall_between("armco", from, to).unwrap();
+    session.add_wall_between("armco", from, to, true).unwrap();
     let (frames, closed) = session.road_3d().unwrap();
     let mut terrain = TerrainSession::default();
     terrain.set_road(&frames, closed).unwrap();
