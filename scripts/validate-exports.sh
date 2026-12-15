@@ -13,6 +13,7 @@ profiled_fixture=crates/stb-validate/tests/fixtures/profiled-circuit.stbtrack
 runoff_fixture=crates/stb-validate/tests/fixtures/runoff-circuit.stbtrack
 terrain_fixture=crates/stb-validate/tests/fixtures/terrain-circuit.stbtrack
 large_fixture=crates/stb-validate/tests/fixtures/large-circuit.stbtrack
+long_verge_fixture=crates/stb-validate/tests/fixtures/long-verge-circuit.stbtrack
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 format=text
 if [ -n "${GITHUB_ACTIONS:-}" ]; then format=github; fi
@@ -32,8 +33,12 @@ mkdir -p "$out"
 "$bin/stb-export" layout --file "$terrain_fixture" --out "$out" --id terrain_circuit
 # The terrain circuit stretched to 5 km with profile slices: the export timing track (T-029).
 "$bin/stb-export" layout --file "$large_fixture" --out "$out" --id large_circuit
+# The large circuit with its grass verge stretched to 690 m along a straight (T-088):
+# a long straight seam once left gaps against the road that ground-gaps reports.
+"$bin/stb-export" layout --file "$long_verge_fixture" --out "$out" --id long_verge_circuit
 tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit" "$out/hilly_circuit"
-  "$out/profiled_circuit" "$out/runoff_circuit" "$out/terrain_circuit" "$out/large_circuit")
+  "$out/profiled_circuit" "$out/runoff_circuit" "$out/terrain_circuit" "$out/large_circuit"
+  "$out/long_verge_circuit")
 
 # Every preset is an open section, so each is exported auto-closed (T-014): a corner,
 # a straight and a corner join its ends. Every one must export and validate.

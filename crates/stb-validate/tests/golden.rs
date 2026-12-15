@@ -173,3 +173,30 @@ fn a_layout_with_land_terrain_passes_with_hills_that_meet_the_road() {
     );
     assert_warnings(&report, &EXPORT_WARNINGS);
 }
+
+#[test]
+fn a_long_drivable_area_on_a_straight_meets_the_road_with_no_gaps() {
+    // T-088: the large circuit with its grass verge stretched to 690 m along a straight.
+    // Before the fix, flat slivers along its straight seam left 180 gaps of up to 0.84 m.
+    let fixture = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/long-verge-circuit.stbtrack"
+    );
+    let doc = open_file(&std::fs::read_to_string(fixture).unwrap()).unwrap();
+    let verge = doc.runoff_areas().iter().find(|a| a.id == "a4").unwrap();
+    assert_eq!(verge.name, "Long grass verge");
+    let mut editor = Editor::default();
+    editor.open(doc, 0).unwrap();
+    let mut spec = ExportSpec::new("long_verge_circuit");
+    spec.texture_side = TEXTURE_SIDE;
+    let built = editor.build_export(&spec).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let folder = write_files(dir.path(), &built.files).unwrap();
+    let report = validate(&folder);
+    assert!(
+        report.to_text().contains("[PASS] ground-gaps"),
+        "{}",
+        report.to_text()
+    );
+    assert_warnings(&report, &EXPORT_WARNINGS);
+}

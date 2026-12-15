@@ -25,4 +25,4 @@ After the slice: 6.1 billion instructions (43% fewer). Wall time on the cloud ma
 
 ## Found on the way
 
-- **A long drivable area can leave gaps.** On the terrain circuit stretched to 5 km, the "Grass verge" area (690 m long, one point 15 m out and 2 m up) gives 818 `ground-gaps` errors of up to 1 m. It fails the same way on `main`, so it isn't caused by this slice. The timing fixture keeps the verge at its original 150 m. Logged as a tracker follow-up.
+- **A long drivable area can leave gaps.** On the terrain circuit stretched to 5 km, the "Grass verge" area (690 m long, one point 15 m out and 2 m up) gives 818 `ground-gaps` errors of up to 1 m. It fails the same way on `main`, so it isn't caused by this slice. The timing fixture keeps the verge at its original 150 m. Logged as a tracker follow-up; fixed by T-088 ([`ground-gaps.md`](ground-gaps.md)).
