@@ -19,6 +19,7 @@ kerb_fixture=crates/stb-validate/tests/fixtures/kerb-circuit.stbtrack
 grid_fixture=crates/stb-validate/tests/fixtures/grid-circuit.stbtrack
 grid_nudge_fixture=crates/stb-validate/tests/fixtures/grid-nudge-circuit.stbtrack
 sector_fixture=crates/stb-validate/tests/fixtures/sector-circuit.stbtrack
+timing_line_fixture=crates/stb-validate/tests/fixtures/timing-line-circuit.stbtrack
 band_fixture=crates/stb-validate/tests/fixtures/band-circuit.stbtrack
 beside_fixture=crates/stb-validate/tests/fixtures/beside-grid-circuit.stbtrack
 steep_fixture=crates/stb-validate/tests/fixtures/steep-circuit.stbtrack
@@ -62,6 +63,9 @@ mkdir -p "$out"
 # The square circuit with its two sector lines placed by hand (T-024): one mid-straight,
 # one mid-corner, so the AC_TIME_1 and AC_TIME_2 gates are not at the automatic thirds.
 "$bin/stb-export" layout --file "$sector_fixture" --out "$out" --id sector_circuit
+# The same circuit starting on its first straight and timed on its third, with a sector
+# line counted from the timing line (T-140): gate 0 is away from the grid.
+"$bin/stb-export" layout --file "$timing_line_fixture" --out "$out" --id timing_line_circuit
 # The hilly circuit with verge bands made by the band tool (T-021): grass either side
 # of a straight, gravel round a corner and asphalt through the start line.
 "$bin/stb-export" layout --file "$band_fixture" --out "$out" --id band_circuit
@@ -81,7 +85,7 @@ done
 tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit" "$out/hilly_circuit"
   "$out/profiled_circuit" "$out/runoff_circuit" "$out/terrain_circuit" "$out/large_circuit"
   "$out/long_verge_circuit" "$out/kerb_circuit" "$out/walls_circuit" "$out/grid_circuit"
-  "$out/grid_nudge_circuit" "$out/sector_circuit" "$out/band_circuit"
+  "$out/grid_nudge_circuit" "$out/sector_circuit" "$out/timing_line_circuit" "$out/band_circuit"
   "$out/beside_grid_circuit" "$out/steep_circuit" "$out/legacy_chicane"
   "${default_area_tracks[@]}")
 

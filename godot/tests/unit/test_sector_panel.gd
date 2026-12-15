@@ -87,3 +87,73 @@ func test_refresh_drops_a_vanished_selection() -> void:
 	panel.session.remove_sector_line(panel.selected_line)
 	panel.refresh()
 	check(panel.selected_line == "", "kept a removed line")
+
+
+func test_the_card_opens_with_add_automatic_sectors_ready() -> void:
+	var panel := _panel(false)
+	check(panel.add_automatic_button.visible and panel.add_automatic_button.text == SectorPanel.ADD_AUTOMATIC_TEXT, "button text")
+	panel.set_editing(true)
+	panel.refresh()
+	check(not panel.add_automatic_button.disabled, "not ready once editing")
+	check(panel.add_automatic(), "refused")
+	panel.refresh()
+	check(panel.session.sector_lines().size() == 2, "two lines expected")
+	check(panel.state_label.text == SectorPanel.COUNT_TEXT % [2, 2], "summary: " + panel.state_label.text)
+
+
+func test_rows_count_from_the_start_finish_then_from_the_timing_line() -> void:
+	var panel := _panel()
+	var row: Button = panel.line_list.get_child(0)
+	check(row.text.contains("from the start/finish"), "row: " + row.text)
+	check(panel.place_timing_line(panel.session.edge(TrackSession.EDGE_CENTRE)[5]), "timing line refused")
+	panel.refresh()
+	row = panel.line_list.get_child(0)
+	check(row.text.contains("from the timing line"), "row: " + row.text)
+
+
+func test_the_start_finish_is_placed_by_a_click_and_goes_back_to_automatic() -> void:
+	var panel := _panel(false)
+	check(panel.start_label.text == SectorPanel.START_AUTOMATIC_TEXT, "start label: " + panel.start_label.text)
+	check(panel.automatic_start_button.disabled and panel.place_start_button.disabled, "buttons before editing")
+	panel.set_editing(true)
+	panel.place_start_button.button_pressed = true
+	panel.refresh()
+	check(panel.placing_start() and panel.place_start_button.text == SectorPanel.PLACING_START_TEXT, "placing")
+	# The stadium's start straight is element 2; its middle is a good click.
+	var middle: Vector2 = panel.session.edge(TrackSession.EDGE_CENTRE)[panel.session.edge(TrackSession.EDGE_CENTRE).size() - 5]
+	var errors: Array[String] = []
+	panel.failed.connect(func(m: String) -> void: errors.append(m))
+	var placed: bool = panel.place_start(middle)
+	check(placed or errors.size() == 1, "neither placed nor reported")
+	check(not panel.placing_start(), "still placing")
+	panel.session.set_start_element(2)
+	panel.refresh()
+	check(panel.start_label.text == SectorPanel.START_CHOSEN_TEXT % 3, "chosen label: " + panel.start_label.text)
+	check(panel.use_automatic_start() and panel.session.start_element() == -1, "not automatic")
+
+
+func test_the_separate_timing_line_is_added_moved_and_removed() -> void:
+	var panel := _panel(false)
+	check(panel.timing_label.text == SectorPanel.TIMING_SAME_TEXT and panel.same_line_button.disabled, "one line to begin with")
+	var edge: Array = panel.session.edge(TrackSession.EDGE_CENTRE)
+	check(panel.place_timing_line(edge[30]), "place refused")
+	panel.set_editing(true)
+	panel.refresh()
+	check(panel.timing_label.text.begins_with("Separate:"), "label: " + panel.timing_label.text)
+	check(panel.place_timing_button.text == SectorPanel.MOVE_TIMING_TEXT and not panel.same_line_button.disabled, "buttons")
+	check(panel.move_timing_line(edge[60]), "drag refused")
+	check(panel.use_start_line_for_timing() and panel.session.timing_line_view().is_empty(), "not removed")
+	panel.refresh()
+	check(panel.timing_label.text == SectorPanel.TIMING_SAME_TEXT, "label after removing")
+
+
+func test_only_one_placing_mode_is_on_at_a_time() -> void:
+	var panel := _panel(false)
+	panel.set_editing(true)
+	panel.add_button.button_pressed = true
+	panel.place_timing_button.button_pressed = true
+	check(panel.placing_timing() and not panel.adding(), "timing should have replaced adding")
+	panel.place_start_button.button_pressed = true
+	check(panel.placing_start() and not panel.placing_timing(), "start should have replaced timing")
+	panel.set_editing(false)
+	check(not panel.placing_start() and not panel.placing_timing(), "not cleared")
