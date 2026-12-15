@@ -12,7 +12,7 @@ func _main() -> Control:
 
 func test_ready_connects_panels_and_view() -> void:
 	var main := _main()
-	check(main.panels().size() == 15, "panels")
+	check(main.panels().size() == 16, "panels")
 	for panel in main.panels():
 		check(panel.session == main.session, "panel without the session")
 	check(main.view.session == main.session, "view without the session")
@@ -294,3 +294,24 @@ func test_land_terrain_card_drives_the_map_and_inspector() -> void:
 	key.keycode = KEY_DELETE
 	check(main.handle_shortcut(key), "delete not handled")
 	check(main.session.land_points().is_empty(), "point not removed")
+
+
+func test_background_photo_card_drives_the_map() -> void:
+	# Adding a photo and turning on editing shows its handles; a handle drag moves it;
+	# marking passes clicks on to the card as scale marks.
+	var main := _main()
+	var image := Image.create_empty(200, 100, false, Image.FORMAT_RGB8)
+	image.fill(Color.OLIVE)
+	check(main.photo_panel.load_image(image), "photo not added")
+	main.photo_panel.edit_toggle.button_pressed = true
+	main.refresh()
+	check(main.view.photo_editing and main.view.photo_handles_live(), "view not editing")
+	var centre: Vector2 = main.session.photo_view()["centre"]
+	main.view.photo_drag_started.emit(TrackSession.photo_handles()[0], centre)
+	main.view.photo_dragged.emit(centre + Vector2(5, 0))
+	main.view.photo_drag_ended.emit()
+	check(main.session.photo_view()["centre"].is_equal_approx(centre + Vector2(5, 0)), "drag not applied")
+	main.photo_panel.mark_button.button_pressed = true
+	check(main.view.photo_marking, "marking not passed on")
+	main.view.photo_marked.emit(Vector2(1, 2))
+	check(main.view.photo_marks == PackedVector2Array([Vector2(1, 2)]), "mark not passed on")
