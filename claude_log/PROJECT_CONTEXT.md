@@ -45,6 +45,7 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 ## Process
 
 - A separate **on-demand reviewer thread** reviews PRs and merges them in sequence, with Matt's approval.
+- **Every thread ends in an explicit finished state** (Matt's rule). Slice and one-off threads are **resolved** when their work is done: last step of a slice's wrap-up is to update claude_log, confirm the PR stack is merged, post the final result, then resolve the thread. Nothing is left in limbo. **Standing threads** (reviewer, requirements/tracker, standards and handoff log, Mac and PC setup) stay open on purpose and are listed here as standing; a new standing thread must be added to this list.
 - **Model casting**: Sonnet 5.5 by default (docs, UI wiring on set patterns, tests against clear specs, CI, setup). Opus 5.5 for core and format work (kn5 and AI writers, Rust/Godot architecture, mesh/terrain generation, live regeneration) and for reviews. **Never Fable.**
 - **Machines**: AC testing happens supervised on Matt's own machines, coordinated with him. **Never use any of his machines without asking.** Machine specifics live in the private project files, not in this public repo.
 - **Scripted chores** (use these, not hand-written `gh api` calls; the table is in the root `CLAUDE.md`): `scripts/context.sh <words>` reads only the relevant part of this log; `scripts/check-all.sh` runs the CI gates locally; `scripts/open-pr.sh` opens a PR with the attribution lines, "Done when" and "Merge after #N" in order; `scripts/pr-stack.sh status|retarget|merge|sync` drives a PR stack (merge refuses anything not green on the default branch); `scripts/ci-failures.sh <pr>` shows the failing part of each red check's log.
@@ -184,3 +185,4 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - 2026-12-15: Visual goldens refreshed by CI (`refresh-visual-goldens.yml`, shared `visual-setup` action).
 - 2026-12-15: CI follow-ups: macOS on main and manual runs only, web jobs skipped unless web files change, `check-all.sh` adds Godot and web gates from changed files, dead trigger branch removed, actions updated.
 - 2026-12-15: `scripts/coverage.sh` prints only the files with untested functions and the totals.
+- 2026-12-15: Process: every thread ends resolved, except the standing threads listed under Process.
