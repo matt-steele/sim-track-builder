@@ -1,25 +1,26 @@
 //! Builds the whole `.kn5` for a track from its centreline.
 
-use std::fmt;
-
 use super::PitScene;
 use super::Surface;
 use super::area::{GroundScene, area_and_land_nodes};
+// Re-exported here too, where the scene modules have always found it.
+pub use super::error::SceneError;
 use super::kerb::{kerb_nodes, road_range};
-use super::markers::{MAX_SLOTS, MarkerLayout, place_markers, place_markers_with_pits};
+use super::markers::{MarkerLayout, place_markers, place_markers_with_pits};
 use super::material::kerb_material_index;
 use super::material::{
     GRASS_MATERIAL_INDEX, MARKER_MATERIAL_INDEX, ROAD_MATERIAL_INDEX, SceneAssets, scene_materials,
 };
 use super::spawn::{SPAWN_CLEARANCE_M, ground_probe, stand_spawns};
+use super::timing::timing_gates;
 use super::validate::validate;
 use super::wall::{WallBuild, add_walls};
 use crate::ground::GroundMesh;
 use crate::kerb::KerbBands;
 use crate::kn5::{Kn5, Mesh, Node};
-use crate::mesh::{RibbonError, RibbonSpec, open_ribbon_meshes, ribbon_meshes};
-use crate::naming::NameError;
-use crate::track::{Centreline, CentrelineError, Frame};
+use crate::mesh::{RibbonSpec, open_ribbon_meshes, ribbon_meshes};
+use crate::timing::{AUTOMATIC_SECTOR_FRACTIONS, sector_distances};
+use crate::track::{Centreline, Frame};
 
 /// Default grass band width either side of the road, metres.
 pub const DEFAULT_GRASS_M: f64 = 30.0;
@@ -85,6 +86,9 @@ pub struct SceneSpec {
     /// The kerbs (T-020), measured along the exported lap; empty for none. They are cut
     /// out of the road's edges and built as their own meshes.
     pub kerbs: KerbBands,
+    /// Where the sector lines cross the lap (T-024), each as a share of the lap from
+    /// the start line, 0 to 1, at most two; empty for a lap timed as one sector.
+    pub sector_fractions: Vec<f64>,
 }
 
 impl SceneSpec {
@@ -103,6 +107,7 @@ impl SceneSpec {
             land: None,
             walls: Vec::new(),
             kerbs: KerbBands::default(),
+            sector_fractions: AUTOMATIC_SECTOR_FRACTIONS.to_vec(),
         }
     }
 
@@ -125,62 +130,6 @@ impl SceneSpec {
         self.pit.as_ref().map_or(self.pit_boxes, |p| p.boxes.len())
     }
 }
-
-/// Why a scene could not be built.
-#[derive(Debug, Clone, PartialEq)]
-pub enum SceneError {
-    /// A ground mesh could not be built.
-    Mesh(RibbonError),
-    /// A slot count is 0 or above 24; holds which one.
-    BadSlots(&'static str),
-    /// A width or tile size is not a positive finite number; holds which one.
-    BadSize(&'static str),
-    /// A texture name is empty, has odd characters, or repeats; holds which.
-    BadName(&'static str),
-    /// The track name breaks AC's track id rule (T-069).
-    BadTrackId(NameError),
-    /// The road bends within the stretch the grid and pit boxes need; holds that
-    /// stretch's length, metres.
-    NotStraight(f64),
-    /// The chosen start/finish straight is too short for the grid and pit boxes; holds
-    /// the length they need, metres (T-073).
-    StartTooShort(f64),
-    /// Moving the start line produced an invalid loop.
-    Line(CentrelineError),
-    /// The grass band is wider than the tightest turn leaves room for.
-    GrassTooWide,
-}
-
-impl fmt::Display for SceneError {
-    /// A one-line description for logs and the UI.
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        // One message per case.
-        match self {
-            Self::Mesh(e) => write!(f, "{e}"),
-            Self::BadSlots(what) => write!(f, "{what} must be between 1 and {MAX_SLOTS}"),
-            Self::BadSize(what) => write!(f, "{what} must be a positive number"),
-            Self::BadTrackId(e) => write!(f, "{e}"),
-            Self::BadName(what) => write!(
-                f,
-                "{what} must be unique, non-empty letters, digits, - _ or ."
-            ),
-            Self::GrassTooWide => {
-                write!(f, "the grass band is wider than the tightest turn allows")
-            }
-            Self::Line(e) => write!(f, "{e}"),
-            Self::StartTooShort(needed_m) => write!(
-                f,
-                "the start/finish straight must be at least {needed_m:.0} m long for the grid and pit boxes"
-            ),
-            Self::NotStraight(needed_m) => write!(
-                f,
-                "the grid and pit boxes need a straight at least {needed_m:.0} m long; lengthen one straight to that"
-            ),
-        }
-    }
-}
-
-impl std::error::Error for SceneError {}
 
 /// Builds the ribbons for one surface and names each mesh `<sector><KEY><n>`.
 fn named_ribbons(
@@ -301,6 +250,8 @@ pub fn build_scene(
     assets: SceneAssets,
 ) -> Result<Kn5, SceneError> {
     validate(line, spec, &assets)?;
+    let sector_m =
+        sector_distances(&spec.sector_fractions, line.length()).map_err(SceneError::Timing)?;
     // Materials: road, grass, the plain one for marker cubes, then the areas' if any.
     let with_kerbs = !spec.kerbs.is_empty();
     let (materials, textures) = scene_materials(assets, spec.ground.is_some(), with_kerbs);
@@ -313,6 +264,7 @@ pub fn build_scene(
         }
         None => place_markers(line, spec.road_markers(), MARKER_MATERIAL_INDEX),
     };
+    markers.extend(timing_gates(line, &sector_m, MARKER_MATERIAL_INDEX));
     // Spawns stand a set height above the ground just built, not on the centreline's idea of it.
     let ground = ground_probe(&root.children);
     stand_spawns(&mut markers, &ground, SPAWN_CLEARANCE_M);
@@ -338,3 +290,5 @@ mod land_tests;
 mod strips_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod timing_tests;
