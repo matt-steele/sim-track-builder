@@ -101,3 +101,21 @@ fn spectrum_sliders_run_to_one_with_no_unit() {
     };
     assert_eq!((min, max, unit, ends), (-1.0, 1.0, "", ("a", "b")));
 }
+
+#[test]
+fn layout_fields_hold_width_and_rotation() {
+    let mut doc = Document::default();
+    doc.rotate_to(std::f64::consts::FRAC_PI_2, (0.0, 0.0));
+    let fields = layout_fields(doc.track());
+    assert_eq!(fields[0].name, ALL_WIDTHS_FIELD);
+    assert_eq!(fields[0].value, 8.0);
+    assert_eq!(fields[1].name, ROTATION_FIELD);
+    assert!((fields[1].value.as_f64().expect("number") - 90.0).abs() < 1e-9);
+    assert_eq!(layout_fields(&TrackSpec::default())[0].value, 0.0);
+}
+
+#[test]
+fn only_lengths_are_open_ended() {
+    let straight = fields_of(&new_element(ElementKind::Straight, 8.0));
+    assert!(!straight[0].open_ended() && straight[1].open_ended());
+}

@@ -17,7 +17,10 @@ mod state;
 
 pub use document::{Document, EditError, FileMeta, MIN_ELEMENTS};
 pub use element::{DEFAULT_WIDTH_M, ElementKind, kind_of, new_element};
-pub use fields::{Control, FieldInfo, LENGTH_FIELD, fields_of, length_is_auto};
+pub use fields::{
+    ALL_WIDTHS_FIELD, Control, FieldInfo, LENGTH_FIELD, ROTATION_FIELD, fields_of, layout_fields,
+    length_is_auto,
+};
 pub use file::{OpenError, open_file};
 pub use history::{HISTORY_LIMIT, History, MERGE_WINDOW_MS};
 pub use presets::{PRESET_COUNT, open_preset};

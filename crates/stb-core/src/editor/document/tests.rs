@@ -170,4 +170,10 @@ fn errors_describe_themselves() {
     ] {
         assert!(!e.to_string().is_empty());
     }
+    // The largest index (a negative index from the UI) does not overflow.
+    assert!(
+        EditError::NoSuchElement(usize::MAX)
+            .to_string()
+            .contains("no element")
+    );
 }

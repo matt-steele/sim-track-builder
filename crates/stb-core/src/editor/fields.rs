@@ -6,7 +6,8 @@
 use serde_json::Value;
 
 use crate::layout::{
-    ElementSpec, MAX_TURN_DEG, MAX_WIDTH_M, MIN_WIDTH_M, effective_length_m, length_range_m,
+    ElementSpec, MAX_TURN_DEG, MAX_WIDTH_M, MIN_WIDTH_M, TrackSpec, effective_length_m,
+    length_range_m,
 };
 
 /// Slider step for widths, metres.
@@ -21,6 +22,12 @@ const SHAPE_STEP: f64 = 0.01;
 const METRES: &str = "m";
 /// Unit shown after degrees.
 const DEGREES: &str = "°";
+/// The layout field that sets every element's width (TRK-2).
+pub const ALL_WIDTHS_FIELD: &str = "allWidthsM";
+/// The layout field that turns the whole layout, degrees counter-clockwise (TRK-18).
+pub const ROTATION_FIELD: &str = "rotationDeg";
+/// Rotation slider limit either way, degrees.
+const MAX_ROTATION_DEG: f64 = 180.0;
 /// The optional length field, which reads as its effective length when unset.
 pub const LENGTH_FIELD: &str = "lengthM";
 
@@ -55,6 +62,15 @@ pub struct FieldInfo {
     pub control: Control,
     /// Its value now: a string for choices, a number for sliders.
     pub value: Value,
+}
+
+impl FieldInfo {
+    /// True when a value past the slider's top may be typed: the length slider covers
+    /// the usual range, but a straight or chicane may be as long as the track needs.
+    #[must_use]
+    pub fn open_ended(&self) -> bool {
+        self.name == LENGTH_FIELD
+    }
 }
 
 /// A fixed slider with no unit, labelled at both ends.
@@ -178,6 +194,34 @@ pub fn fields_of(element: &ElementSpec) -> Vec<FieldInfo> {
             }
         })
         .collect()
+}
+
+/// The whole-layout settings: one width for every element, and the rotation.
+/// Values are the first element's width and the rotation in degrees.
+#[must_use]
+pub fn layout_fields(track: &TrackSpec) -> Vec<FieldInfo> {
+    let width = track.elements.first().map_or(0.0, ElementSpec::width_m);
+    let rotation = Control::Slider {
+        min: -MAX_ROTATION_DEG,
+        max: MAX_ROTATION_DEG,
+        step: TURN_STEP_DEG,
+        unit: DEGREES,
+        ends: ("", ""),
+    };
+    vec![
+        FieldInfo {
+            name: ALL_WIDTHS_FIELD,
+            label: "All widths",
+            control: WIDTH.2,
+            value: Value::from(width),
+        },
+        FieldInfo {
+            name: ROTATION_FIELD,
+            label: "Rotation",
+            control: rotation,
+            value: Value::from(track.rotation_rad.unwrap_or(0.0).to_degrees()),
+        },
+    ]
 }
 
 /// True when the element's length follows its other settings (always for corners).

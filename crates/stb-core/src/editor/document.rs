@@ -37,7 +37,7 @@ impl fmt::Display for EditError {
     /// A one-line description for the UI.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NoSuchElement(i) => write!(f, "there is no element {}", i + 1),
+            Self::NoSuchElement(i) => write!(f, "there is no element {}", i.saturating_add(1)),
             Self::TooFewElements => write!(f, "a track needs at least {MIN_ELEMENTS} elements"),
             Self::TooManyElements => write!(f, "a track can have at most {MAX_ELEMENTS} elements"),
             Self::BadField(why) => write!(f, "{why}"),
