@@ -5,6 +5,9 @@ extends RefCounted
 ## Title and size of the shortcuts dialog.
 const SHORTCUTS_TITLE := "Keyboard shortcuts"
 const SHORTCUTS_SIZE := Vector2i(460, 520)
+## Title and size of the message history dialog.
+const HISTORY_TITLE := "Message history"
+const HISTORY_SIZE := Vector2i(520, 360)
 ## Map keys that are not commands (the map handles them itself).
 const MAP_KEYS := [["Q / E", "Turn the map"], ["Drag, wheel, pinch", "Pan and zoom the map"]]
 ## About text; %s is the core library's version.
@@ -46,4 +49,19 @@ static func about_dialog() -> AcceptDialog:
 	var dialog := AcceptDialog.new()
 	dialog.title = "About"
 	dialog.dialog_text = ABOUT_TEXT % TrackSession.core_version()
+	return dialog
+
+
+## The message history dialog: every status message so far, newest first (B-05).
+static func history_dialog(log: RefCounted) -> AcceptDialog:
+	var dialog := AcceptDialog.new()
+	dialog.title = HISTORY_TITLE
+	dialog.size = HISTORY_SIZE
+	var scroll := ScrollContainer.new()
+	var label := Label.new()
+	label.text = log.text()
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(label)
+	dialog.add_child(scroll)
 	return dialog

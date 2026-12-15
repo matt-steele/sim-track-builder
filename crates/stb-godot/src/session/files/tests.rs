@@ -16,7 +16,7 @@ fn timestamps_are_iso_utc() {
 fn saving_and_opening_round_trip() {
     let dir = tempfile::tempdir().expect("temp");
     let path = dir.path().join("t.stbtrack");
-    let saved = stadium();
+    let mut saved = stadium();
     saved.save_path(&path, "Stadium").expect("save");
     let mut s = Session::default();
     s.open_path(&path).expect("open");

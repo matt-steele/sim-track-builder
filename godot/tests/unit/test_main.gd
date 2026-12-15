@@ -712,3 +712,33 @@ func test_an_edit_that_pushes_the_element_off_screen_refits_the_map() -> void:
 	main.view._fit_pending = false
 	main.follow_edit()
 	check(main.view._fit_pending, "map did not follow the element")
+
+
+func test_a_save_shows_a_notice_and_the_unsaved_dot_follows_edits() -> void:
+	var main := _main()
+	check(not main.menu_bar.status.text.begins_with(main.UNSAVED_MARK), "dot on a clean track")
+	main.session.append("straight")
+	main.on_edited()
+	check(main.menu_bar.status.text.begins_with(main.UNSAVED_MARK), "no dot after an edit")
+	var dir := Helpers.temp_folder("main-saved")
+	var path := dir.path_join("Dot.stbtrack")
+	check(main.file_actions.save_file(path), "save failed")
+	check(main.status.text == main.SAVED_TEXT % "Dot.stbtrack" and main.status_card.visible, "no Saved notice: %s" % main.status.text)
+	check(main.menu_bar.status.text == "Dot.stbtrack", "dot after saving: %s" % main.menu_bar.status.text)
+	main.session.undo()
+	main.on_edited()
+	check(main.menu_bar.status.text.begins_with(main.UNSAVED_MARK), "no dot after undo")
+	Helpers.remove_folder(dir)
+
+
+func test_the_message_history_command_opens_a_dialog() -> void:
+	var main := _main()
+	main.show_error("first problem")
+	check(main.commands.find("history") != null, "no command")
+	var before: int = main.get_child_count()
+	main.show_history()
+	check(main.get_child_count() == before + 1, "no dialog")
+	var dialog: AcceptDialog = main.get_child(main.get_child_count() - 1)
+	var scroll: ScrollContainer = dialog.find_children("*", "ScrollContainer", true, false)[0]
+	check((scroll.get_child(0) as Label).text.contains("first problem"), "message missing")
+	dialog.hide()
