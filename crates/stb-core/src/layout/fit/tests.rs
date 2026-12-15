@@ -182,3 +182,18 @@ fn element_points_sit_in_the_middle_of_each_share() {
     assert!((points[0].0 - 112.5).abs() < 0.25 && (points[1].0 - 137.5).abs() < 0.25);
     assert!(layout.element_points(5, 2).is_empty());
 }
+
+#[test]
+fn point_at_interpolates_between_samples() {
+    let layout = two_straights();
+    // 60.1 m lies between samples; a straight east puts it at x = 60.1 exactly.
+    let (x, y) = layout.point_at(60.1);
+    assert!((x - 60.1).abs() < 1e-9 && y.abs() < EPS);
+}
+
+#[test]
+fn point_at_of_a_single_sample_layout_is_that_sample() {
+    let mut layout = two_straights();
+    layout.samples.truncate(1);
+    assert_eq!(layout.point_at(10.0), (0.0, 0.0));
+}

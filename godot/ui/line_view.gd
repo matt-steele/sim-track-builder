@@ -102,7 +102,7 @@ static func kind_colour(kind: String) -> Color:
 
 func _draw_overlays() -> void:
 	if _line.size() >= 2:
-		draw_polyline(Painter.to_pixels(_line, camera, MAX_DRAW_SEGMENTS), RACING_LINE, RACING_LINE_PX)
+		draw_polyline(Painter.to_pixels(_line, camera, MAX_DRAW_SEGMENTS), RACING_LINE, RACING_LINE_PX, ANTIALIAS)
 	if not line_editing:
 		return
 	for point: Dictionary in _points:
@@ -112,9 +112,9 @@ func _draw_overlays() -> void:
 ## Draws one point: a filled dot, with a ring when edited and a wider one when selected.
 func _draw_point(point: Dictionary) -> void:
 	var at := camera.to_view(point["at"])
-	draw_circle(at, POINT_RADIUS_PX + OUTLINE_PX, POINT_OUTLINE)
-	draw_circle(at, POINT_RADIUS_PX, kind_colour(point["kind"]))
+	draw_circle(at, POINT_RADIUS_PX + OUTLINE_PX, POINT_OUTLINE, true, -1.0, ANTIALIAS)
+	draw_circle(at, POINT_RADIUS_PX, kind_colour(point["kind"]), true, -1.0, ANTIALIAS)
 	if point["edited"] or point["added"]:
-		draw_arc(at, POINT_RADIUS_PX + RING_GAP_PX, 0.0, TAU, 24, EDITED_RING, OUTLINE_PX)
+		draw_arc(at, POINT_RADIUS_PX + RING_GAP_PX, 0.0, TAU, 24, EDITED_RING, OUTLINE_PX, ANTIALIAS)
 	if point["id"] == line_selected:
-		draw_arc(at, POINT_RADIUS_PX + RING_GAP_PX * 2.0, 0.0, TAU, 24, SELECTED_RING, OUTLINE_PX * 2.0)
+		draw_arc(at, POINT_RADIUS_PX + RING_GAP_PX * 2.0, 0.0, TAU, 24, SELECTED_RING, OUTLINE_PX * 2.0, ANTIALIAS)

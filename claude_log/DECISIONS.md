@@ -54,3 +54,17 @@ Format: date, decision, why, and how to reverse it.
 - **Line editing in the Godot editor is a "Racing line" card plus the map.** The racing line is always drawn (red); its entry, apex and exit points show only while "Edit points" is on. Pressing a point claims the drag (so it moves the point, not the map); a new entry, apex or exit is placed with "Add point" and then a click on the road; Delete or "Remove point" removes the selected point; "Reset line" goes back to the generated line. Reverse: UI only.
 - **A point past a closed circuit's start line is not drawn.** The legacy generator ignores edits to points outside 0 to the lap length (the closed-lap padding puts some exits there), and the web app hides them, so the port does too rather than showing a point that cannot move. Follow-up: wrap such points onto the lap in the generator, which needs a new reference case.
 - **One export sequence for the CLI and the app (`Editor::build_export`).** Centreline, prepare, racing-line AI, build and verify run in one place, so `stb-export` and the Godot app cannot drift (review nit on PR 28). `ExportError` gained `Layout` and `Centreline` variants for it.
+
+## 2026-12-15: resizable window and antialiasing
+
+- **Content scaling is `disabled`** (was `canvas_items`), so maximizing keeps the side panels at 360 px and only the map grows. Reverse: set `display/window/stretch/mode` back.
+- **Antialiasing uses 4x MSAA for 2D plus antialiased line and circle drawing.** Polygon fills rely on MSAA. Reverse: lower `msaa_2d` if it is slow on weak GPUs.
+- **Window minimum is 960x600** so the two fixed panels never squeeze the map to nothing.
+
+## 2026-12-15: the track stays fully static while it is edited (Matt's second Mac note)
+
+- **Replaces the best-fit approach above (PR #26).** The best fit spread each change around the whole track, so the track still turned a little as a slider moved. Now an edit puts back the longest stretch of elements it did not touch exactly where it was: same id, same settings, and still joined to the same neighbour. The edited element and the shorter side move around that stretch. The stretch's shape is unchanged, so it neither moves nor turns. For example, editing the first corner leaves everything after it in place.
+  - Why not a fixed anchor element: whichever element is chosen, editing that one would swing the rest.
+  - The fallback is a best fit over every element, used only when every element changed (the all-widths control).
+  - Reverse: `Anchor::held_run` in `editor/anchor.rs`. Return an empty run there to get the PR #26 behaviour back.
+- **Points along an element are interpolated between samples, not snapped to the nearest one.** Sample spacing changes with the total length, so snapping made an untouched element look up to about 0.1 m off.
