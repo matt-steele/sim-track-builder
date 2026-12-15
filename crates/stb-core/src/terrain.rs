@@ -1,7 +1,7 @@
 //! Ground terrain around the track, owned by the core (ENV-1, MESH-4, VIZ-7).
 //!
 //! The terrain is a regular [`Heightfield`] grid. Brushes ([`brush`]) raise and
-//! lower it, [`conform_to_road`] makes it meet the road, and [`terrain_meshes`]
+//! lower it, [`conform_to_road`] makes it meet the road, [`raycast`] finds where the mouse points, and [`terrain_meshes`]
 //! turns it into the same [`crate::kn5::Mesh`] tiles that the export writes and
 //! the 3D preview draws, so the viewport shows exactly what gets exported.
 //!
@@ -13,6 +13,7 @@ pub mod brush;
 mod conform;
 mod grid;
 mod mesh;
+mod raycast;
 
 use std::fmt;
 
@@ -20,6 +21,7 @@ pub use brush::{Brush, Falloff};
 pub use conform::{ConformSpec, RoadSample, conform_to_road};
 pub use grid::{GridSpec, Heightfield};
 pub use mesh::{TerrainMeshSpec, TileId, terrain_meshes, tile_mesh, tiles_near};
+pub use raycast::{MAX_RAY_STEPS, raycast};
 
 /// Fewest grid nodes along a side: one cell.
 pub const MIN_NODES_PER_SIDE: usize = 2;
