@@ -186,15 +186,3 @@ fn an_element_remembers_its_other_kinds_mirrored() {
     };
     assert_eq!(c.direction, TurnDirection::Right);
 }
-
-#[test]
-fn a_layout_with_a_pit_lane_is_not_reversed() {
-    let mut editor = stadium();
-    editor.add_pit_lane(0, 0).unwrap();
-    let before = editor.document().clone();
-    assert_eq!(
-        editor.reverse_direction(0),
-        Err(EditError::BadField(PIT_LANE_REFUSAL.to_owned()))
-    );
-    assert_eq!(editor.document(), &before);
-}

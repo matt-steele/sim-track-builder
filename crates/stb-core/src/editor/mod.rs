@@ -90,7 +90,7 @@ pub use profile::{
     DEFAULT_PROFILE_FIELD, PROFILE_FIELD, ProfileShape, ProfileSlice, resolve_slices,
 };
 pub use profile_edit::MIN_SLICE_GAP_M;
-pub use reverse::{PIT_LANE_REFUSAL, reversed_element};
+pub use reverse::reversed_element;
 pub use reverse_line::{HANDLE_MATCH_M, mirrored_kind};
 pub use road3d::PREVIEW_STEP_M;
 pub use runoff::RUNOFF_FIELD;
