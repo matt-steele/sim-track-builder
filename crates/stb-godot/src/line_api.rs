@@ -64,13 +64,20 @@ impl TrackSession {
     }
 
     /// Adds a point of `kind` where a tap at `at` lands (snapping to the line within `snap_m`).
+    /// Returns `{id, error}`: the new point's id on success, else an empty id and the reason.
     #[func]
-    fn add_line_point(&mut self, at: Vector2, snap_m: f64, kind: GString) -> GString {
-        outcome(
-            self.session
-                .add_line_point(map(at), snap_m, &kind.to_string())
-                .map(|_| ()),
-        )
+    fn add_line_point(&mut self, at: Vector2, snap_m: f64, kind: GString) -> VarDictionary {
+        let (id, error) = match self
+            .session
+            .add_line_point(map(at), snap_m, &kind.to_string())
+        {
+            Ok(id) => (id, String::new()),
+            Err(error) => (String::new(), error),
+        };
+        let mut d = VarDictionary::new();
+        d.set("id", &GString::from(&id));
+        d.set("error", &GString::from(&error));
+        d
     }
 
     /// Drags point `id` to map position `at`; one drag is one undo step.

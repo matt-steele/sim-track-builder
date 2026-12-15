@@ -32,6 +32,8 @@ fn picks_the_nearest_point_within_reach() {
     let apex = at(&s, "c0-apex-0");
     assert_eq!(s.line_handle_at(apex, 1.0).as_deref(), Some("c0-apex-0"));
     assert_eq!(s.line_handle_at([apex[0] + 50.0, apex[1]], 1.0), None);
+    // With every point in reach, the nearest still wins.
+    assert_eq!(s.line_handle_at(apex, 1e6).as_deref(), Some("c0-apex-0"));
 }
 
 #[test]
@@ -78,4 +80,20 @@ fn resets_the_line_and_hides_points_past_an_open_end() {
         .expect("short straight");
     let drawn = s.line_handles().len();
     assert!(drawn <= s.editor().racing_line().handles.len());
+}
+
+#[test]
+fn hides_a_point_past_a_closed_lap_start_which_the_generator_keeps_fixed() {
+    let s = stadium();
+    let line = s.editor().racing_line();
+    let length = s.editor().layout().length_m;
+    // The stadium's second corner exits past the start line; the generator ignores edits
+    // to such a point (as the web app does), so it is not drawn for dragging.
+    let past = line
+        .handles
+        .iter()
+        .find(|h| h.track_s > length)
+        .expect("a point past the start");
+    assert!(s.line_handles().iter().all(|h| h.id != past.id));
+    assert_eq!(s.line_handles().len(), line.handles.len() - 1);
 }
