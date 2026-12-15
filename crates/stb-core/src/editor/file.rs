@@ -9,7 +9,7 @@ use serde_json::{Map, Value, json};
 
 use super::document::{Document, FileMeta};
 use super::line_edits::LineEdits;
-use crate::layout::{FileError, TrackSpec, parse_track_file};
+use crate::layout::{FileError, TrackSpec, migrate_chicanes, parse_track_file};
 
 /// App file envelope name and version written.
 const APP_FILE_FORMAT: &str = "stb-file";
@@ -64,13 +64,16 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     // The reader has already checked this is JSON, so parsing it again cannot fail.
     let mut root: Value = serde_json::from_str(text_in).unwrap_or_default();
     let app = root.get("scenario").is_some();
-    let save = if app {
+    let mut save = if app {
         root.get_mut("scenario")
             .map(Value::take)
             .unwrap_or_default()
     } else {
         root.take()
     };
+    // Older saves may hold chicanes, which become straights and corners (U-37); the same
+    // conversion as the layout reader's, so ids and anchored places agree with the track.
+    migrate_chicanes(&mut save);
     let ids = element_ids(&save);
     // Everything in the save besides the envelope and layout is kept for saving back.
     let mut scenario_extras: Map<String, Value> = match save {

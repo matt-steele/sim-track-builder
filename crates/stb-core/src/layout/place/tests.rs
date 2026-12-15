@@ -2,9 +2,7 @@
 
 use super::*;
 use crate::layout::build::build_layout;
-use crate::layout::spec::{
-    ApexType, ChicaneDirection, ChicaneSpec, CornerSpec, StraightSpec, TrackSpec, TurnDirection,
-};
+use crate::layout::spec::{ApexType, CornerSpec, StraightSpec, TrackSpec, TurnDirection};
 use std::f64::consts::FRAC_PI_2;
 
 /// Tolerance for positions, metres.
@@ -51,12 +49,10 @@ fn exit_width_follows_corner_width_change_within_limits() {
     assert!((exit_width_m(&corner(1.0)) - 13.0).abs() < EPS);
     assert!((exit_width_m(&corner(-1.0)) - 7.0).abs() < EPS);
     assert!((exit_width_m(&straight(10.0)) - 10.0).abs() < EPS);
-    // A chicane ends at its set width, clamped to the limits.
-    let wide = ElementSpec::Chicane(ChicaneSpec {
+    // A wide element ends at its set width, clamped to the limits.
+    let wide = ElementSpec::Straight(StraightSpec {
         width_m: 99.0,
         length_m: None,
-        direction: ChicaneDirection::LeftRight,
-        restriction: 0.5,
     });
     assert!((exit_width_m(&wide) - 20.0).abs() < EPS);
 }

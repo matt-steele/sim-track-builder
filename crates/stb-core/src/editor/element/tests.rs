@@ -21,16 +21,18 @@ fn new_elements_have_the_kind_and_width_asked_for() {
 }
 
 #[test]
-fn new_corners_and_chicanes_use_the_web_defaults() {
+fn new_corners_use_the_web_defaults() {
     let ElementSpec::Corner(c) = new_element(ElementKind::Corner, 8.0) else {
         panic!("not a corner");
     };
     assert_eq!(c.turn_deg, 120.0);
     assert_eq!(c.direction, TurnDirection::Right);
     assert_eq!(c.tightness, DEFAULT_TIGHTNESS);
-    let ElementSpec::Chicane(ch) = new_element(ElementKind::Chicane, 8.0) else {
-        panic!("not a chicane");
-    };
-    assert_eq!(ch.direction, ChicaneDirection::LeftRight);
-    assert!(ch.length_m.is_none());
+}
+
+#[test]
+fn there_is_no_chicane_kind() {
+    // A chicane is built from corners and straights (U-37).
+    assert_eq!(ElementKind::from_name("chicane"), None);
+    assert_eq!(ElementKind::ALL.len(), 2);
 }

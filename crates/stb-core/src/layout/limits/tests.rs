@@ -1,9 +1,7 @@
 //! Unit tests for length limits.
 
 use super::*;
-use crate::layout::spec::{
-    ApexType, ChicaneDirection, ChicaneSpec, CornerSpec, StraightSpec, TurnDirection,
-};
+use crate::layout::spec::{ApexType, CornerSpec, StraightSpec, TurnDirection};
 
 /// A straight of the given set length.
 fn straight(length_m: Option<f64>) -> ElementSpec {
@@ -47,22 +45,6 @@ fn corners_never_fold_and_ignore_set_lengths() {
     assert!(effective_length_m(&h) >= min);
     let (lo, hi) = length_range_m(&h);
     assert!(lo >= min && hi >= 20.0);
-}
-
-#[test]
-fn chicanes_have_a_minimum_and_respect_their_set_length() {
-    let chicane = |length_m| {
-        ElementSpec::Chicane(ChicaneSpec {
-            width_m: 10.0,
-            length_m,
-            direction: ChicaneDirection::LeftRight,
-            restriction: 1.0,
-        })
-    };
-    let min = minimum_length_m(&chicane(None));
-    assert!(min > 2.0);
-    assert_eq!(effective_length_m(&chicane(Some(1.0))), min);
-    assert_eq!(effective_length_m(&chicane(Some(500.0))), 500.0);
 }
 
 #[test]

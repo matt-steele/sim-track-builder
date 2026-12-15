@@ -11,8 +11,6 @@ fn summaries_name_kind_and_size() {
     assert_eq!(s.summary(1), "Corner · right 120° · R 25 m");
     s.set_field(1, "direction", json!("left")).expect("left");
     assert!(s.summary(1).starts_with("Corner · left"));
-    s.change_kind(2, "chicane").expect("kind");
-    assert!(s.summary(2).starts_with("Chicane · left-right · "));
     assert_eq!(s.summary(9), "");
 }
 

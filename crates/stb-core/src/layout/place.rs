@@ -28,7 +28,7 @@ pub fn exit_width_m(element: &ElementSpec) -> f64 {
     // Only corners change width along their length.
     let multiplier = match element {
         ElementSpec::Corner(c) => width_multiplier(c.width_change, EXIT_U),
-        _ => 1.0,
+        ElementSpec::Straight(_) => 1.0,
     };
     clamp_width(element.width_m() * multiplier)
 }

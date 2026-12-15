@@ -2,9 +2,7 @@
 
 use super::*;
 use crate::layout::build::build_layout;
-use crate::layout::spec::{
-    ApexType, ChicaneDirection, ChicaneSpec, CornerSpec, Pose, StraightSpec, TurnDirection,
-};
+use crate::layout::spec::{ApexType, CornerSpec, Pose, StraightSpec, TurnDirection};
 
 /// A straight of the given width and length.
 fn straight(width_m: f64, length_m: Option<f64>) -> ElementSpec {
@@ -54,13 +52,7 @@ fn refuses_files_that_would_exhaust_memory() {
         validate(&spec(vec![bad_corner])),
         Err(LayoutError::BadNumber(0))
     );
-    let chicane = ElementSpec::Chicane(ChicaneSpec {
-        width_m: 10.0,
-        length_m: None,
-        direction: ChicaneDirection::LeftRight,
-        restriction: 0.5,
-    });
-    assert_eq!(validate(&spec(vec![chicane, straight(10.0, None)])), Ok(()));
+    assert_eq!(validate(&spec(vec![straight(10.0, None)])), Ok(()));
     for e in [
         LayoutError::BadNumber(0),
         LayoutError::TooLong(1.0),

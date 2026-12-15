@@ -45,7 +45,7 @@ fn body_edits_go_through_the_editor() {
         .insert_pit_element(ElementKind::Corner, 1, 10_000)
         .unwrap();
     editor
-        .change_pit_kind(1, ElementKind::Chicane, 20_000)
+        .change_pit_kind(1, ElementKind::Straight, 20_000)
         .unwrap();
     editor
         .set_pit_field(0, "lengthM", json!(120.0), 30_000)

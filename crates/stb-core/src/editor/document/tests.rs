@@ -53,7 +53,7 @@ fn ids_from_a_file_are_kept_only_when_unique() {
 fn append_starts_at_the_exit_width_with_a_fresh_id() {
     let mut doc = Document::default();
     doc.set_field(2, "widthM", 12.0.into()).expect("set");
-    assert_eq!(doc.append(ElementKind::Chicane), Ok(3));
+    assert_eq!(doc.append(ElementKind::Corner), Ok(3));
     assert_eq!(doc.element(3).expect("added").width_m(), 12.0);
     assert_eq!(doc.ids()[3], "e4");
 }
@@ -72,15 +72,15 @@ fn prepend_moves_the_start_so_the_rest_stays_put() {
 fn insert_only_at_seams() {
     let mut doc = Document::default();
     assert_eq!(
-        doc.insert(ElementKind::Chicane, 0),
+        doc.insert(ElementKind::Corner, 0),
         Err(EditError::NoSuchElement(0))
     );
     assert_eq!(
-        doc.insert(ElementKind::Chicane, 3),
+        doc.insert(ElementKind::Corner, 3),
         Err(EditError::NoSuchElement(3))
     );
-    assert_eq!(doc.insert(ElementKind::Chicane, 1), Ok(1));
-    assert_eq!(kinds(&doc)[1], ElementKind::Chicane);
+    assert_eq!(doc.insert(ElementKind::Corner, 1), Ok(1));
+    assert_eq!(kinds(&doc)[1], ElementKind::Corner);
 }
 
 #[test]
@@ -139,7 +139,7 @@ fn changing_kind_remembers_the_old_settings() {
 #[test]
 fn removing_forgets_kind_memory() {
     let mut doc = Document::default();
-    doc.change_kind(1, ElementKind::Chicane).expect("change");
+    doc.change_kind(1, ElementKind::Straight).expect("change");
     assert!(doc.kind_memory.contains_key("e2"));
     doc.remove(1).expect("remove");
     assert!(doc.kind_memory.is_empty());

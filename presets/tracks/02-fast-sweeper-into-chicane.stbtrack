@@ -3,7 +3,7 @@
   "version": 1,
   "kind": "track",
   "name": "Fast sweeper into chicane",
-  "description": "A flat-out left sweeper straight into a medium chicane.",
+  "description": "A flat-out left sweeper straight into a medium chicane (a right and a left corner).",
   "createdAt": "2026-12-14T00:00:00.000Z",
   "scenario": {
     "format": "stb-track",
@@ -35,10 +35,25 @@
         },
         {
           "id": "e4",
-          "kind": "chicane",
+          "kind": "corner",
           "widthM": 8,
-          "direction": "right-left",
-          "restriction": 0.5
+          "direction": "right",
+          "tightness": 0.645,
+          "turnDeg": 45,
+          "radiusChange": 0,
+          "widthChange": 0,
+          "apexType": "single"
+        },
+        {
+          "id": "e6",
+          "kind": "corner",
+          "widthM": 8,
+          "direction": "left",
+          "tightness": 0.645,
+          "turnDeg": 45,
+          "radiusChange": 0,
+          "widthChange": 0,
+          "apexType": "single"
         },
         {
           "id": "e5",
