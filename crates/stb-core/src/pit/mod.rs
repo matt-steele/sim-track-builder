@@ -2,9 +2,9 @@
 //! track, an entry and an exit that blend it into the track on either side, the
 //! pit boxes and the speed limit zone.
 //!
-//! This module holds the description the user edits, its checks, and the built
-//! lane ([`build_pit`]). Exporting its surface, `AC_PIT_n` boxes and
-//! `ai/pit_lane.ai` comes in a later step of the pit lane work.
+//! This module holds the description the user edits, its checks, the built lane
+//! ([`build_pit`]), and the lane made ready for export ([`pit_export`]): its `PIT`
+//! road, `AC_PIT_n` boxes and `ai/pit_lane.ai` line.
 
 mod assemble;
 mod blend;
@@ -12,6 +12,7 @@ mod build;
 mod check;
 mod defaults;
 mod ends;
+mod export;
 mod place;
 mod shape;
 mod spec;
@@ -22,6 +23,7 @@ pub use assemble::build_pit;
 pub use blend::{BLEND_STEP_M, blend_curve, locate_on_blend, min_radius_m, pushed};
 pub use build::{MIN_BLEND_RADIUS_M, PIT_STEP_M, wrap_angle};
 pub use ends::{BlendEnds, blend_ends};
+pub use export::{AI_LEAD_M, Ground, PIT_LIFT_M, PitExport, PitExportError, pit_export};
 pub use place::{beside_track, station_of, track_at_wrapped};
 pub use shape::{PitBox, PitPart, PitSample, PitShape, PitShapeError, PitWarning};
 

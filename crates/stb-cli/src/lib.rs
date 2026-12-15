@@ -184,6 +184,7 @@ fn export_oval(args: &OvalArgs, out: &mut impl Write) -> Result<(), Box<dyn Erro
             grid_slots: spec.scene.grid_slots,
             pit_boxes: spec.scene.pit_boxes,
         },
+        has_pit_lane: false,
     };
     write_built(&built, &args.out, out)
 }

@@ -1,4 +1,5 @@
-//! `ai/fast_lane.ai`: the line AI cars follow, version 7.
+//! `ai/fast_lane.ai` and `ai/pit_lane.ai`: the lines AI cars follow, version 7. The
+//! racing line is a closed loop; the pit lane line is open (see [`write_pit_lane`]).
 //!
 //! Layout, from the Mugello reference: a header of four `i32` (version, point
 //! count, lap time, sample count); then per point `x y z` (`f32`), the distance
@@ -6,12 +7,17 @@
 //! 18 `f32` per point. Mugello's file carries a further 1.2 MB block that is not
 //! decoded yet; the reader ignores trailing bytes and the writer omits them.
 
+mod encode;
+mod open;
 mod profile;
 
 use std::fmt;
 
-use crate::math::{UP, Vec3};
-use crate::track::Centreline;
+use crate::math::Vec3;
+use crate::track::{Centreline, Frame};
+pub use encode::Ends;
+use encode::encode;
+pub use open::{SpeedLimit, write_pit_lane};
 use profile::speed_profile;
 
 /// File version written and read.
@@ -122,25 +128,31 @@ pub struct AiPoint {
     pub forward: Vec3,
 }
 
-/// Number of AI points for `line` at the requested spacing (at least 3).
-fn point_count(line: &Centreline, params: &AiParams) -> usize {
-    (line.length() / params.spacing_m)
-        .ceil()
-        .max(MIN_POINTS as f64) as usize
+/// Number of AI points for a line `length_m` long at the requested spacing (at least 3).
+fn point_count(length_m: f64, params: &AiParams) -> usize {
+    (length_m / params.spacing_m).ceil().max(MIN_POINTS as f64) as usize
 }
 
 /// Samples `line` into AI points: positions, widths, headings and a speed profile.
 fn sample_points(line: &Centreline, params: &AiParams) -> Vec<AiPoint> {
-    let count = point_count(line, params);
+    let count = point_count(line.length(), params);
     let step = line.length() / count as f64;
     let frames: Vec<_> = (0..count)
         .map(|i| line.sample_at(i as f64 * step))
         .collect();
-    // Radius from the heading change over one step, and the speed the grip allows there.
-    let radii: Vec<f64> = (0..count)
+    let radii = radii(&frames, step, Ends::Closed);
+    let speeds = speed_profile(&radii, step, params);
+    points_from(&frames, &radii, &speeds, step, params, Ends::Closed)
+}
+
+/// The corner radius at each of `frames`, `step` metres apart, from the heading change
+/// to the next frame ([`STRAIGHT_RADIUS_M`] on straights and at an open line's end).
+fn radii(frames: &[Frame], step: f64, ends: Ends) -> Vec<f64> {
+    let count = frames.len();
+    (0..count)
         .map(|i| {
             // Turns are measured on the map, so crests and dips don't slow the AI like corners.
-            let (a, b) = (frames[i].heading(), frames[(i + 1) % count].heading());
+            let (a, b) = (frames[i].heading(), frames[ends.next(i, count)].heading());
             let turn = a.dot(b).clamp(-1.0, 1.0).acos();
             if turn < STRAIGHT_TURN_RAD {
                 STRAIGHT_RADIUS_M
@@ -148,17 +160,25 @@ fn sample_points(line: &Centreline, params: &AiParams) -> Vec<AiPoint> {
                 (step / turn).min(STRAIGHT_RADIUS_M)
             }
         })
-        .collect();
-    let speeds = speed_profile(&radii, step, params);
+        .collect()
+}
+
+/// AI points for `frames`, `step` metres apart, with their corner `radii` and target `speeds`:
+/// throttle and brake from the speed change to the next point, and the lateral force.
+fn points_from(
+    frames: &[Frame],
+    radii: &[f64],
+    speeds: &[f64],
+    step: f64,
+    params: &AiParams,
+    ends: Ends,
+) -> Vec<AiPoint> {
+    let count = frames.len();
     (0..count)
         .map(|i| {
-            let f = &frames[i];
-            let next_speed = speeds[(i + 1) % count];
-            let accel = (next_speed * next_speed - speeds[i] * speeds[i]) / (2.0 * step);
-            let side_sign = f
-                .side
-                .dot(frames[(i + 1) % count].forward - f.forward)
-                .signum();
+            let (f, next) = (&frames[i], ends.next(i, count));
+            let accel = (speeds[next] * speeds[next] - speeds[i] * speeds[i]) / (2.0 * step);
+            let side_sign = f.side.dot(frames[next].forward - f.forward).signum();
             AiPoint {
                 position: f.position,
                 distance: (i as f64 * step) as f32,
@@ -207,59 +227,10 @@ fn check(params: &AiParams) -> Result<(), AiError> {
 pub fn write_fast_lane(line: &Centreline, params: &AiParams) -> Result<Vec<u8>, AiError> {
     check(params)?;
     // Refuse spacings that would need an unreasonable number of points.
-    if point_count(line, params) > MAX_POINTS {
+    if point_count(line.length(), params) > MAX_POINTS {
         return Err(AiError::BadParams);
     }
-    let points = sample_points(line, params);
-    let count = i32::try_from(points.len()).map_err(|_| AiError::BadParams)?;
-    let mut out =
-        Vec::with_capacity(HEADER_BYTES + points.len() * (POINT_BYTES + DETAIL_BYTES) + 4);
-    // Header: version, point count, lap time (unknown, 0), sample count (0).
-    for word in [VERSION, count, 0, 0] {
-        out.extend(word.to_le_bytes());
-    }
-    // Points: position, distance, index.
-    for (index, p) in points.iter().enumerate() {
-        for v in p.position.to_f32() {
-            out.extend(v.to_le_bytes());
-        }
-        out.extend(p.distance.to_le_bytes());
-        out.extend((index as i32).to_le_bytes());
-    }
-    // Details: a count, then 18 floats per point.
-    out.extend(count.to_le_bytes());
-    for (index, p) in points.iter().enumerate() {
-        let next = points[(index + 1) % points.len()];
-        let length = (next.position - p.position).length() as f32;
-        let up = UP.to_f32();
-        let [fx, fy, fz] = p.forward.to_f32();
-        // Slots 16 and 17 are the tag (0) and the grade, the road's slope, which equals forward.y
-        // (checked against Mugello's records).
-        let record: [f32; DETAIL_FLOATS] = [
-            p.speed,
-            p.gas,
-            p.brake,
-            p.lateral_g,
-            p.radius,
-            p.left,
-            p.right,
-            0.0,
-            DIRECTION,
-            up[0],
-            up[1],
-            up[2],
-            length,
-            fx,
-            fy,
-            fz,
-            0.0,
-            fy,
-        ];
-        for v in record {
-            out.extend(v.to_le_bytes());
-        }
-    }
-    Ok(out)
+    encode(&sample_points(line, params), Ends::Closed)
 }
 
 /// Reads a `i32` at `offset`.

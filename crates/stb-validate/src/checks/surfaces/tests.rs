@@ -132,15 +132,16 @@ fn skips_when_its_inputs_are_broken() {
 }
 
 #[test]
-fn builtin_pit_is_known() {
-    // 1PIT is AC's own pit lane surface: a built-in warning, not an unknown mesh.
+fn builtin_keys_are_known() {
+    // 1KERB is one of AC's own surfaces: a built-in warning, not an unknown mesh. (Our
+    // exports define PIT themselves, so it is no longer an example.)
     let fx = Fixture::oval("oval");
     fx.edit_kn5("oval.kn5", |kn5| {
-        kn5.root.children.push(Node::mesh("1PIT_LANE", mesh(3)));
+        kn5.root.children.push(Node::mesh("1KERB_A", mesh(3)));
     });
     let found = fx.run(&Surfaces);
     assert_eq!(found.len(), 1, "{found:?}");
-    assert!(mentions(&found, "built-in PIT with no section"));
+    assert!(mentions(&found, "built-in KERB with no section"));
 }
 
 #[test]

@@ -6,9 +6,12 @@ use super::state::Editor;
 use crate::export::{
     ExportError, ExportSpec, TrackFiles, build_track_files_with_ai, prepare_line, verify,
 };
+use crate::layout::Layout;
 use crate::line::ai_centreline_on;
+use crate::pit::{PitExportError, pit_export};
 use crate::scene::{MarkerLayout, marker_extent};
-use crate::surface::lift;
+use crate::surface::{RoadSurface, lift};
+use crate::track::Centreline;
 
 /// A built and checked track folder, ready to write.
 #[derive(Debug)]
@@ -18,8 +21,10 @@ pub struct BuiltTrack {
     /// The lap length of the exported road, in metres.
     pub length_m: f64,
     /// The grid slots and pit boxes written, which may be fewer than asked for
-    /// when the longest straight is short.
+    /// when the longest straight is short (or, with a pit lane, its body).
     pub markers: MarkerLayout,
+    /// Whether the folder has a pit lane, whose boxes are its own and not cut to the straight.
+    pub has_pit_lane: bool,
 }
 
 impl BuiltTrack {
@@ -27,9 +32,14 @@ impl BuiltTrack {
     /// `spec` asked for, saying how long a straight the full count needs.
     #[must_use]
     pub fn marker_note(&self, spec: &ExportSpec) -> Option<String> {
+        // A pit lane's boxes are not placed on the straight, so only the grid is compared.
         let wanted = MarkerLayout {
             grid_slots: spec.scene.grid_slots,
-            pit_boxes: spec.scene.pit_boxes,
+            pit_boxes: if self.has_pit_lane {
+                self.markers.pit_boxes
+            } else {
+                spec.scene.pit_boxes
+            },
         };
         if self.markers == wanted {
             return None;
@@ -62,6 +72,7 @@ impl Editor {
         // The AI drives the racing line, starting where the road's start line now is.
         let start = road.frames()[0].position;
         let ai_line = ai_centreline_on(self.layout(), self.racing_line(), start, &surface)?;
+        let spec = self.with_pit_lane(spec, &ai_line, &surface)?;
         let files = build_track_files_with_ai(&road, &ai_line, &spec)?;
         verify(&files)?;
         Ok(BuiltTrack {
@@ -69,10 +80,47 @@ impl Editor {
             length_m: road.length(),
             markers: MarkerLayout {
                 grid_slots: spec.scene.grid_slots,
-                pit_boxes: spec.scene.pit_boxes,
+                pit_boxes: spec.scene.box_count(),
             },
+            has_pit_lane: spec.scene.pit.is_some(),
         })
     }
+
+    /// `spec` with the track's pit lane, if it has one: its road and boxes in the
+    /// scene and its AI line beside the racing line `ai_line` (T-039). The lane sits
+    /// on the main road's heights from `surface` (see [`road_height`]).
+    ///
+    /// # Errors
+    /// [`ExportError::Pit`] if the pit lane does not build or cannot be exported.
+    fn with_pit_lane(
+        &self,
+        mut spec: ExportSpec,
+        ai_line: &Centreline,
+        surface: &dyn RoadSurface,
+    ) -> Result<ExportSpec, ExportError> {
+        let (Some(pit), Some(shape)) = (self.document().pit_lane(), self.pit_shape()) else {
+            return Ok(spec);
+        };
+        let shape = shape.map_err(PitExportError::Shape)?;
+        let ground = |x: f64, y: f64| road_height(self.layout(), surface, x, y);
+        let export = pit_export(pit, &shape, ai_line, &ground)?;
+        spec.scene.pit = Some(export.scene);
+        spec.pit_ai = Some(export.ai);
+        Ok(spec)
+    }
+}
+
+/// The main road's height under plan point `(x, y)`: the height of the road's cross
+/// section at its nearest station, with the sideways offset held to the road's edges,
+/// so a pit lane beside the track sits level with the road edge it runs along.
+fn road_height(layout: &Layout, surface: &dyn RoadSurface, x: f64, y: f64) -> f64 {
+    let (s, offset) = layout.position_of(x, y, None);
+    let half_width = layout.track_at(s).half_width;
+    surface.section(s).height_at(
+        offset.clamp(-half_width, half_width),
+        half_width,
+        half_width,
+    )
 }
 
 #[cfg(test)]

@@ -117,3 +117,13 @@ fn kn5_checks_catch_missing_pieces() {
     kn5.root.children.push(Node::mesh("01ROAD1", mesh));
     check_kn5(&write_kn5(&kn5).unwrap()).unwrap();
 }
+
+#[test]
+fn a_pit_lane_line_must_read_back_when_present() {
+    let mut files = good();
+    files.files.push(crate::export::TrackFile {
+        path: PIT_LANE.to_owned(),
+        bytes: b"junk".to_vec(),
+    });
+    assert!(verify(&files).is_err());
+}

@@ -7,6 +7,7 @@
 
 use std::path::{Path, PathBuf};
 
+use stb_core::editor::{Editor, open_file};
 use stb_core::export::{ExportSpec, build_track_files, prepare_line, write_files};
 use stb_core::layout::parse_track_file;
 use stb_core::track::{Centreline, CentrelineSource, OvalSpec, Turn};
@@ -90,4 +91,31 @@ fn mugello_passes() {
         &report,
         &["warning: data/surfaces.ini: meshes use AC's built-in GRASS, ROAD, SAND, WALL"],
     );
+}
+
+/// A closed stadium: two 300 m straights joined by two left 180° corners.
+const STADIUM: &str = r#"{"format": "stb-file", "version": 1, "kind": "track", "name": "stadium",
+  "createdAt": "2026-12-15T00:00:00Z", "scenario": {"format": "stb-track", "version": 2,
+  "track": {"closed": true, "elements": [
+    {"kind": "straight", "widthM": 12, "lengthM": 300, "id": "e0"},
+    {"kind": "corner", "widthM": 12, "direction": "left", "tightness": 0.3, "turnDeg": 180,
+      "radiusChange": 0, "widthChange": 0, "apexType": "single", "id": "e1"},
+    {"kind": "straight", "widthM": 12, "lengthM": 300, "id": "e2"},
+    {"kind": "corner", "widthM": 12, "direction": "left", "tightness": 0.3, "turnDeg": 180,
+      "radiusChange": 0, "widthChange": 0, "apexType": "single", "id": "e3"}]}}}"#;
+
+#[test]
+fn a_layout_with_a_pit_lane_passes_with_its_boxes_on_the_lane() {
+    // The editor's default pit lane beside the first straight, exported through the editor.
+    let mut editor = Editor::default();
+    editor.open(open_file(STADIUM).unwrap(), 0).unwrap();
+    editor.add_pit_lane(0, 0).unwrap();
+    let mut spec = ExportSpec::new("pit_stadium");
+    spec.texture_side = TEXTURE_SIDE;
+    let built = editor.build_export(&spec).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let folder = write_files(dir.path(), &built.files).unwrap();
+    assert!(folder.join("ai/pit_lane.ai").is_file());
+    // With pit_lane.ai written, only the ideal line is still missing.
+    assert_warnings(&validate(&folder), &EXPORT_WARNINGS[1..]);
 }

@@ -1,17 +1,19 @@
 //! Surface types. Each is a mesh-name key AC looks up in `data/surfaces.ini`.
 
-/// A drivable or off-track surface the spike can build.
+/// A drivable or off-track surface the exporter builds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Surface {
     /// Asphalt the car drives on.
     Road,
     /// Grass beside the road.
     Grass,
+    /// The pit lane: road surface that AC treats as pit lane (`IS_PITLANE=1`).
+    Pit,
 }
 
 impl Surface {
     /// Every surface, in the order they are written to `surfaces.ini`.
-    pub const ALL: [Self; 2] = [Self::Road, Self::Grass];
+    pub const ALL: [Self; 3] = [Self::Road, Self::Grass, Self::Pit];
 
     /// The key in collision mesh names (`01ROAD1`) and in `surfaces.ini`.
     #[must_use]
@@ -19,6 +21,7 @@ impl Surface {
         match self {
             Self::Road => "ROAD",
             Self::Grass => "GRASS",
+            Self::Pit => "PIT",
         }
     }
 
@@ -42,6 +45,7 @@ mod tests {
         assert_eq!(Surface::Road.mesh_name(1, 1), "01ROAD1");
         assert_eq!(Surface::Grass.mesh_name(12, 30), "12GRASS30");
         assert_eq!(Surface::Grass.mesh_name(105, 2), "105GRASS2");
-        assert_eq!(Surface::ALL.len(), 2);
+        assert_eq!(Surface::Pit.mesh_name(1, 7), "01PIT7");
+        assert_eq!(Surface::ALL.len(), 3);
     }
 }

@@ -6,7 +6,7 @@ use crate::editor::Edge;
 use crate::editor::open_file;
 use crate::export::ExportSpec;
 use crate::kn5::{NodeKind, read_kn5};
-use crate::layout::Station;
+use crate::layout::{Station, station_s};
 use crate::line::ai_centreline;
 
 /// A closed stadium circuit: two 300 m straights joined by two left 180° corners.
@@ -180,4 +180,85 @@ fn a_hilly_track_exports_with_road_ai_and_grid_on_the_heights() {
         .build_export(&ExportSpec::new("stb_test"))
         .unwrap();
     assert_eq!(ground_heights(&flat), (0.0, 0.0));
+}
+
+#[test]
+fn a_pit_lane_exports_its_road_boxes_and_ai_line() {
+    let mut editor = stadium_editor();
+    editor.add_pit_lane(0, 0).unwrap();
+    let shape = editor.pit_shape().unwrap().unwrap();
+    let spec = ExportSpec::new("stb_test");
+    let built = editor.build_export(&spec).unwrap();
+    assert!(built.has_pit_lane);
+    assert_eq!(built.markers.pit_boxes, shape.boxes.len());
+    assert_eq!(built.marker_note(&spec), None);
+    // The pit lane's AI line reads back, starting and ending on the racing line.
+    let pit = read_fast_lane(built.files.get("ai/pit_lane.ai").unwrap()).unwrap();
+    assert!(pit.len() > 100);
+    // The model has PIT road meshes and one AC_PIT box per box on the lane.
+    let kn5 = read_kn5(built.files.get("stb_test.kn5").unwrap()).unwrap();
+    let names: Vec<&str> = kn5.root.walk().iter().map(|n| n.name.as_str()).collect();
+    assert!(names.iter().any(|n| n.starts_with("01PIT")));
+    let pits = names.iter().filter(|n| n.starts_with("AC_PIT_")).count();
+    // Each box is a dummy with a same-named cube beneath it.
+    assert_eq!(pits, 2 * shape.boxes.len());
+    let ui: serde_json::Value =
+        serde_json::from_slice(built.files.get("ui/ui_track.json").unwrap()).unwrap();
+    assert_eq!(ui["pitboxes"], shape.boxes.len().to_string());
+    let surfaces = String::from_utf8_lossy(built.files.get("data/surfaces.ini").unwrap());
+    assert!(surfaces.contains("KEY=PIT\r\n"));
+}
+
+#[test]
+fn a_crossing_pit_lane_is_refused_at_export() {
+    let mut editor = stadium_editor();
+    editor.add_pit_lane(0, 0).unwrap();
+    let side = editor
+        .document()
+        .pit_lane()
+        .unwrap()
+        .anchor
+        .at
+        .side
+        .opposite();
+    let value = serde_json::to_value(side).unwrap();
+    editor
+        .set_pit_setting("/exit/at/side", value, 10_000)
+        .unwrap();
+    let error = editor
+        .build_export(&ExportSpec::new("stb_test"))
+        .unwrap_err();
+    assert!(
+        matches!(error, ExportError::Pit(PitExportError::CrossesTrack)),
+        "{error}"
+    );
+}
+
+#[test]
+fn the_road_height_holds_off_road_points_to_the_road_edge() {
+    // The far straight's left edge raised to 3 m, its right edge at 1 m.
+    let mut editor = stadium_editor();
+    let point = editor
+        .add_elevation_point(Station::new("e2", 0.5), 1.0, 0)
+        .unwrap();
+    editor.set_elevation_linked(&point, false, 0).unwrap();
+    editor
+        .set_elevation_height(&point, Edge::Left, 3.0, 0)
+        .unwrap();
+    let surface = editor.elevation_baseline().unwrap();
+    let layout = editor.layout();
+    let s = station_s(&Station::new("e2", 0.5), editor.document().ids(), layout).unwrap();
+    let sample = layout.track_at(s);
+    let (x, y) = (sample.pose.x, sample.pose.y);
+    let section = surface.section(s);
+    let on_centre = road_height(layout, &surface, x, y);
+    assert!(
+        (on_centre - section.height_at(0.0, sample.half_width, sample.half_width)).abs() < 1e-6
+    );
+    // 30 m off either side reads the edge's own height.
+    let (sin, cos) = sample.pose.heading.sin_cos();
+    let left = road_height(layout, &surface, x - 30.0 * sin, y + 30.0 * cos);
+    let right = road_height(layout, &surface, x + 30.0 * sin, y - 30.0 * cos);
+    assert!((left - section.left_m).abs() < 1e-6, "{left}");
+    assert!((right - section.right_m).abs() < 1e-6, "{right}");
 }

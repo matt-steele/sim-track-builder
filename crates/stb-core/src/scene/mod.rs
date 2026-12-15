@@ -5,8 +5,10 @@ mod build;
 mod fit;
 mod markers;
 mod material;
+mod pit;
 mod straight;
 mod surface;
+mod validate;
 
 pub use build::{
     DEFAULT_GRID_SLOTS, DEFAULT_PIT_BOXES, SceneAssets, SceneError, SceneSpec, build_scene,
@@ -16,7 +18,9 @@ pub use fit::{
     straightest_start,
 };
 pub use markers::{
-    MAX_SLOTS, MarkerLayout, grid_slot_offset, is_marker, marker_extent, marker_mesh, place_markers,
+    MAX_SLOTS, MarkerLayout, grid_slot_offset, is_marker, marker_extent, marker_mesh,
+    place_markers, place_markers_with_pits,
 };
+pub use pit::PitScene;
 pub use straight::{SMALLEST_MARKERS, StraightFit, fit_on_straight};
 pub use surface::Surface;

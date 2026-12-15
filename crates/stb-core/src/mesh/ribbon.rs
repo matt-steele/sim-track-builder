@@ -79,15 +79,34 @@ impl std::error::Error for RibbonError {}
 /// # Errors
 /// [`RibbonError`] for an unusable centreline, limit, tile size or range.
 pub fn ribbon_meshes(line: &Centreline, spec: &RibbonSpec) -> Result<Vec<Mesh>, RibbonError> {
+    // A loop has one quad per sample: the final quad wraps back to sample 0.
+    chunked_meshes(line, spec, line.len())
+}
+
+/// Builds the meshes for a ribbon along an open line (the pit lane), from its first
+/// sample to its last, without joining the ends.
+///
+/// # Errors
+/// [`RibbonError`] for an unusable centreline, limit, tile size or range.
+pub fn open_ribbon_meshes(line: &Centreline, spec: &RibbonSpec) -> Result<Vec<Mesh>, RibbonError> {
+    // An open line has one quad fewer than it has samples.
+    chunked_meshes(line, spec, line.len().saturating_sub(1))
+}
+
+/// Builds `total` quads of the ribbon from sample 0, cut into meshes under the vertex limit.
+fn chunked_meshes(
+    line: &Centreline,
+    spec: &RibbonSpec,
+    total: usize,
+) -> Result<Vec<Mesh>, RibbonError> {
     // Check the inputs before building anything.
     validate(line, spec)?;
     // Each chunk of `k` quads needs `(strips + 1) * (k + 1)` vertices.
     let quads_per_chunk = spec.max_vertices / (spec.strips + 1) - 1;
     let mut meshes = Vec::new();
     let mut first = 0;
-    // Chunks run to the end of the loop; the final quad wraps back to sample 0.
-    while first < line.len() {
-        let quads = quads_per_chunk.min(line.len() - first);
+    while first < total {
+        let quads = quads_per_chunk.min(total - first);
         meshes.push(build_chunk(line, spec, first, quads));
         first += quads;
     }

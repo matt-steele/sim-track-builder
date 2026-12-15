@@ -10,7 +10,9 @@ mod map;
 mod surfaces;
 mod ui;
 
-pub use ai::{AiError, AiParams, AiPoint, read_fast_lane, write_fast_lane};
+pub use ai::{
+    AiError, AiParams, AiPoint, Ends, SpeedLimit, read_fast_lane, write_fast_lane, write_pit_lane,
+};
 pub use error::DataError;
 pub use ini::{IniWriter, models_ini};
 pub use map::{MapPlacement, map_ini};
