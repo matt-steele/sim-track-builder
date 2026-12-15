@@ -6,11 +6,17 @@
 
 use std::error::Error;
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use stb_core::export::{ExportSpec, build_track_files, verify, write_files};
-use stb_core::track::{CentrelineSource, OvalSpec, Turn};
+use stb_core::export::{ExportSpec, build_track_files, prepare_line, verify, write_files};
+use stb_core::layout::parse_track_file;
+use stb_core::track::{Centreline, CentrelineSource, OvalSpec, Turn};
+
+/// Track id used by `oval` when none is given.
+pub const DEFAULT_OVAL_ID: &str = "stb_oval";
+/// Track id used by `layout` when none is given.
+pub const DEFAULT_LAYOUT_ID: &str = "stb_layout";
 
 /// The command line.
 #[derive(Debug, Parser)]
@@ -30,6 +36,22 @@ pub struct Cli {
 pub enum Command {
     /// A flat oval: two straights joined by two half-circle turns.
     Oval(OvalArgs),
+    /// A closed layout saved by the editor (`.stbtrack` or a save file).
+    Layout(LayoutArgs),
+}
+
+/// Settings for the `layout` command.
+#[derive(Debug, Args)]
+pub struct LayoutArgs {
+    /// The track file to read.
+    #[arg(long)]
+    pub file: PathBuf,
+    /// Folder to write the track folder into; `<out>/<id>/` is created.
+    #[arg(long)]
+    pub out: PathBuf,
+    /// Track id: the folder name and the `.kn5` name.
+    #[arg(long, default_value = DEFAULT_LAYOUT_ID)]
+    pub id: String,
 }
 
 /// Which way the oval's turns go.
@@ -49,7 +71,7 @@ pub struct OvalArgs {
     #[arg(long)]
     pub out: PathBuf,
     /// Track id: the folder name and the `.kn5` name.
-    #[arg(long, default_value = "stb_oval")]
+    #[arg(long, default_value = DEFAULT_OVAL_ID)]
     pub id: String,
     /// Length of each straight, metres.
     #[arg(long)]
@@ -95,7 +117,36 @@ pub fn run(cli: &Cli, out: &mut impl Write) -> Result<(), Box<dyn Error>> {
     match &cli.command {
         None => writeln!(out, "stb-export {}", stb_core::VERSION)?,
         Some(Command::Oval(args)) => export_oval(args, out)?,
+        Some(Command::Layout(args)) => export_layout(args, out)?,
     }
+    Ok(())
+}
+
+/// Reads a layout file, fits the start line and grass to it, then builds, checks and writes it.
+fn export_layout(args: &LayoutArgs, out: &mut impl Write) -> Result<(), Box<dyn Error>> {
+    let text = std::fs::read_to_string(&args.file)?;
+    let line = parse_track_file(&text)?.centreline()?;
+    let (line, spec) = prepare_line(&line, &ExportSpec::new(&args.id))?;
+    write_track(&line, &spec, &args.out, out)
+}
+
+/// Builds, checks and writes a track, then reports where.
+fn write_track(
+    line: &Centreline,
+    spec: &ExportSpec,
+    out_dir: &Path,
+    out: &mut impl Write,
+) -> Result<(), Box<dyn Error>> {
+    let files = build_track_files(line, spec)?;
+    verify(&files)?;
+    let folder = write_files(out_dir, &files)?;
+    writeln!(
+        out,
+        "Wrote {} files to {} ({:.0} m lap)",
+        files.files.len(),
+        folder.display(),
+        line.length()
+    )?;
     Ok(())
 }
 
@@ -106,17 +157,7 @@ fn export_oval(args: &OvalArgs, out: &mut impl Write) -> Result<(), Box<dyn Erro
     if let Some(side) = args.texture_size {
         spec.texture_side = side;
     }
-    let files = build_track_files(&line, &spec)?;
-    verify(&files)?;
-    let folder = write_files(&args.out, &files)?;
-    writeln!(
-        out,
-        "Wrote {} files to {} ({:.0} m lap)",
-        files.files.len(),
-        folder.display(),
-        line.length()
-    )?;
-    Ok(())
+    write_track(&line, &spec, &args.out, out)
 }
 
 #[cfg(test)]

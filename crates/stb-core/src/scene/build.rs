@@ -28,7 +28,7 @@ const GRASS_MATERIAL_INDEX: i32 = 1;
 /// Index of the marker material.
 const MARKER_MATERIAL_INDEX: i32 = 2;
 /// Most the heading may change, radians, over the stretch the grid and pits use (about 0.6 degrees).
-const STRAIGHT_TOLERANCE_RAD: f64 = 0.01;
+pub(super) const STRAIGHT_TOLERANCE_RAD: f64 = 0.01;
 /// Strips across the road, so camber and banking can bend it later (MESH-1 asks for 4 or more).
 pub const ROAD_STRIPS: usize = 4;
 /// Strips across a grass band.

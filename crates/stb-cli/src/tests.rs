@@ -88,3 +88,49 @@ fn bad_settings_are_errors_not_panics() {
     let cli = parse(&["oval", "--out", out, "--radius", "-5"]);
     assert!(run(&cli, &mut Vec::new()).is_err());
 }
+
+/// A closed square circuit with long straights, as a save file.
+fn circuit_file(dir: &std::path::Path) -> String {
+    let corner = r#"{"kind":"corner","widthM":10,"direction":"right","tightness":0.5,"turnDeg":90,"radiusChange":0,"widthChange":0,"apexType":"single"}"#;
+    let straight = r#"{"kind":"straight","widthM":10,"lengthM":250}"#;
+    let elements = [straight, corner].repeat(4).join(",");
+    let text = format!(
+        r#"{{"format":"stb-track","version":2,"track":{{"closed":true,"elements":[{elements}]}}}}"#
+    );
+    let path = dir.join("circuit.stbtrack");
+    std::fs::write(&path, text).unwrap();
+    path.to_str().unwrap().to_owned()
+}
+
+#[test]
+fn exports_a_layout_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = circuit_file(dir.path());
+    let out = dir.path().to_str().unwrap();
+    let mut text = Vec::new();
+    run(
+        &parse(&["layout", "--file", &file, "--out", out]),
+        &mut text,
+    )
+    .unwrap();
+    assert!(dir.path().join("stb_layout/stb_layout.kn5").is_file());
+    // A missing file and an open preset are errors.
+    assert!(
+        run(
+            &parse(&["layout", "--file", "/nope", "--out", out]),
+            &mut Vec::new()
+        )
+        .is_err()
+    );
+    let preset = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../presets/tracks/03-medium-90.stbtrack"
+    );
+    assert!(
+        run(
+            &parse(&["layout", "--file", preset, "--out", out]),
+            &mut Vec::new()
+        )
+        .is_err()
+    );
+}
