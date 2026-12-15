@@ -5,6 +5,7 @@ use std::fmt;
 
 use super::blend::{Placed, blend_width_joins};
 use super::check::{MAX_LAYOUT_LENGTH_M, fade_seam, validate};
+use super::features::{CornerFeature, element_corners};
 use super::place::rotate_pose;
 use super::spec::{Pose, TrackSpec};
 use super::table::{Table, build_table};
@@ -49,6 +50,8 @@ pub struct Layout {
     pub length_m: f64,
     /// True when the layout was closed into a circuit.
     pub closed: bool,
+    /// The corners in driving order, for the racing line (LINE-1).
+    pub corners: Vec<CornerFeature>,
 }
 
 /// Why a layout could not be built or exported.
@@ -174,11 +177,12 @@ pub fn build_layout(spec: &TrackSpec) -> Result<Layout, LayoutError> {
         spec.start.unwrap_or_default(),
         spec.rotation_rad.unwrap_or(0.0),
     );
-    let (mut placed, mut start_s) = (Vec::with_capacity(n), 0.0);
-    for element in &spec.elements {
+    let (mut placed, mut start_s, mut corners) = (Vec::with_capacity(n), 0.0, Vec::new());
+    for (index, element) in spec.elements.iter().enumerate() {
         let table = build_table(element, start);
         start = table.end();
         let length = table.length_m;
+        corners.extend(element_corners(element, index, start_s, length));
         placed.push(Placed { table, start_s });
         start_s += length;
     }
@@ -201,6 +205,7 @@ pub fn build_layout(spec: &TrackSpec) -> Result<Layout, LayoutError> {
         element_starts: placed.iter().map(|p| p.start_s).collect(),
         length_m: start_s,
         closed,
+        corners,
     })
 }
 
