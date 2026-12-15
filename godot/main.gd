@@ -12,6 +12,7 @@ const LayoutPanel := preload("res://ui/layout_panel.gd")
 const LinePanel := preload("res://ui/line_panel.gd")
 const PitPanel := preload("res://ui/pit_panel.gd")
 const PitInspector := preload("res://ui/pit_inspector.gd")
+const ElevationPanel := preload("res://ui/elevation_panel.gd")
 const ExportPanel := preload("res://ui/export_panel.gd")
 const EditorTheme := preload("res://ui/editor_theme.gd")
 const Preferences := preload("res://ui/preferences.gd")
@@ -39,6 +40,7 @@ var layout_panel: VBoxContainer = LayoutPanel.new()
 var line_panel: VBoxContainer = LinePanel.new()
 var pit_panel: VBoxContainer = PitPanel.new()
 var pit_inspector: VBoxContainer = PitInspector.new()
+var elevation_panel: VBoxContainer = ElevationPanel.new()
 var export_panel: VBoxContainer = ExportPanel.new()
 var status := Label.new()
 ## The right-hand inspector column's cards, and its empty-state hint.
@@ -78,6 +80,9 @@ func _ready() -> void:
 	view.pit_handle_moved.connect(pit_panel.move_handle)
 	view.pit_tapped.connect(pit_panel.add_blend_point)
 	view.start_line_moved.connect(move_start_line)
+	map_area.preview.elevation_picked.connect(elevation_panel.select_point)
+	map_area.preview.elevation_added.connect(elevation_panel.point_added)
+	map_area.preview.elevation_edited.connect(elevation_panel.point_dragged)
 	_restore_state()
 	refresh()
 
@@ -94,7 +99,7 @@ func _restore_state() -> void:
 
 ## The side panels, top to bottom.
 func panels() -> Array:
-	return [file_bar, element_list, element_panel, layout_panel, line_panel, pit_panel, pit_inspector, export_panel]
+	return [file_bar, element_list, element_panel, layout_panel, line_panel, pit_panel, pit_inspector, elevation_panel, export_panel]
 
 
 func _build_ui() -> void:
@@ -129,7 +134,7 @@ func _build_left_column() -> Control:
 	status.visible = false
 	side.add_child(status)
 	side.add_child(file_bar)
-	for panel in [element_list, layout_panel, line_panel, pit_panel, export_panel]:
+	for panel in [element_list, layout_panel, line_panel, pit_panel, elevation_panel, export_panel]:
 		side.add_child(card(panel))
 	return scroll_of(side)
 
@@ -215,6 +220,7 @@ func refresh() -> void:
 	sync_inspector()
 	sync_line_view()
 	sync_pit_view()
+	sync_elevation_view()
 	view.show_session(session)
 	map_area.show_session(session)
 
@@ -231,6 +237,17 @@ func sync_pit_view() -> void:
 	view.pit_editing = pit_panel.editing()
 	view.pit_selected = pit_panel.selected_handle
 	view.pit_adding = pit_panel.adding()
+
+
+## Passes the elevation card's editing state to the 3D preview, opening the preview
+## when editing starts (elevation points are edited in 3D).
+func sync_elevation_view() -> void:
+	var preview: SubViewportContainer = map_area.preview
+	if elevation_panel.editing() and not preview.elevation_editing:
+		map_area.show_preview(true)
+	preview.elevation_editing = elevation_panel.editing()
+	preview.elevation_adding = elevation_panel.adding()
+	preview.elevation_selected = elevation_panel.selected_point
 
 
 ## Selects the element clicked in the view (or clears the selection); it replaces any pit selection.
@@ -276,7 +293,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 ## Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo, Delete removes the selected racing line point,
-## else the selected pit blend point or body element, else the selected element. Returns true if handled.
+## else the selected pit blend point or body element, else the selected elevation point,
+## else the selected element. Returns true if handled.
 func handle_shortcut(key: InputEventKey) -> bool:
 	var command := key.ctrl_pressed or key.meta_pressed
 	if command and key.keycode == KEY_Z and not key.shift_pressed:
@@ -287,6 +305,8 @@ func handle_shortcut(key: InputEventKey) -> bool:
 		return line_panel.remove_selected()
 	if key.keycode == KEY_DELETE and pit_panel.can_remove_selected():
 		return pit_panel.remove_selected()
+	if key.keycode == KEY_DELETE and elevation_panel.selected_point != "":
+		return elevation_panel.remove_selected()
 	if key.keycode == KEY_DELETE and session.selected() >= 0:
 		return element_list.delete_selected()
 	return false

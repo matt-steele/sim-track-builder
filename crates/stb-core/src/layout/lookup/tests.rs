@@ -1,7 +1,8 @@
 //! Unit tests for layout lookup.
 
 use crate::layout::spec::{ElementSpec, StraightSpec, TrackSpec};
-use crate::layout::{build_layout, offset_point};
+use crate::layout::{LayoutSample, Pose, build_layout, offset_point};
+use crate::math::Vec3;
 
 /// A 100 m straight along +x, 8 m wide.
 fn straight() -> crate::layout::Layout {
@@ -47,4 +48,27 @@ fn finds_the_track_position_of_a_point() {
     assert!((s - 20.25).abs() < 1e-9);
     // A range past the end still finds a sample.
     assert_eq!(layout.position_of(80.0, 0.0, Some((500.0, 600.0))).0, 99.75);
+}
+
+#[test]
+fn samples_turn_into_level_world_frames() {
+    // A sample heading north (90°) at plan (3, 4) faces world -Z at (3, 0, -4).
+    let sample = LayoutSample {
+        s: 12.0,
+        pose: Pose {
+            x: 3.0,
+            y: 4.0,
+            heading: std::f64::consts::FRAC_PI_2,
+        },
+        curvature: 0.0,
+        half_width: 5.0,
+        element: 0,
+    };
+    let f = sample.frame();
+    assert!((f.position - Vec3::new(3.0, 0.0, -4.0)).length() < 1e-12);
+    assert!((f.forward - Vec3::new(0.0, 0.0, -1.0)).length() < 1e-12);
+    assert_eq!(
+        (f.distance, f.half_width_left, f.half_width_right),
+        (12.0, 5.0, 5.0)
+    );
 }

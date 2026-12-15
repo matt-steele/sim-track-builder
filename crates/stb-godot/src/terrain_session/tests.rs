@@ -1,19 +1,26 @@
 //! Unit tests for the parent module.
 use super::*;
 
-/// Map edges of a straight road 200 m east from the origin, 10 m wide (y south, so left is -y).
-fn edges() -> (Vec<[f32; 2]>, Vec<[f32; 2]>) {
-    let xs = (0..=20).map(|i| i as f32 * 10.0);
-    let left = xs.clone().map(|x| [x, -5.0]).collect();
-    let right = xs.map(|x| [x, 5.0]).collect();
-    (left, right)
+/// Frames of a level road 200 m east from x = `dx`, 10 m wide, every 10 m (left is -Z).
+fn frames(dx: f64) -> Vec<Frame> {
+    (0..=20)
+        .map(|i| {
+            let x = f64::from(i) * 10.0;
+            Frame::flat(
+                Vec3::new(x + dx, 0.0, 0.0),
+                Vec3::new(1.0, 0.0, 0.0),
+                x,
+                5.0,
+                5.0,
+            )
+        })
+        .collect()
 }
 
 /// A session with the straight road set.
 fn session() -> TerrainSession {
-    let (l, r) = edges();
     let mut s = TerrainSession::default();
-    s.set_road(&l, &r, false).unwrap();
+    s.set_road(&frames(0.0), false).unwrap();
     s
 }
 
@@ -29,6 +36,7 @@ fn starts_empty() {
     assert_eq!(s.tile_counts(), (0, 0));
     assert!(s.tile_arrays(0).is_err());
     assert!(s.road().is_empty());
+    assert_eq!(s.road_arrays(), MeshArrays::default());
     assert_eq!(s.handle_position(), None);
     assert_eq!(s.pick(&down_at(0.0, 0.0), 0.0, 1.0), Pick::Nothing);
     assert!(s.drag_to(&down_at(0.0, 0.0)).is_empty());
@@ -47,26 +55,67 @@ fn set_road_builds_ground_round_the_track() {
     let tile = s.tile_arrays(0).unwrap();
     assert!(!tile.positions.is_empty() && tile.indices.len().is_multiple_of(3));
     assert!(s.tile_arrays(cols * rows).is_err());
+    // The road mesh is drawn from the same frames.
+    assert_eq!(s.road_arrays(), road_arrays(&frames(0.0), false));
 }
 
 #[test]
-fn set_road_refuses_bad_edges_and_closes_loops() {
-    // Mismatched or empty edges are refused; a closed road repeats its first sample.
+fn set_road_refuses_no_frames_and_closes_loops() {
+    // No frames is refused; a closed road repeats its first sample.
     let mut s = TerrainSession::default();
-    assert!(s.set_road(&[], &[], false).is_err());
-    assert!(s.set_road(&[[0.0, 0.0]], &[], false).is_err());
-    let (l, r) = edges();
-    s.set_road(&l, &r, true).unwrap();
+    assert!(s.set_road(&[], false).is_err());
+    s.set_road(&frames(0.0), true).unwrap();
     assert_eq!(s.road().len(), 22);
     assert_eq!(s.road()[21], s.road()[0]);
 }
 
 #[test]
 fn set_road_refuses_a_grid_too_large() {
-    // Edges 100 km apart need more nodes than a grid may have.
+    // Frames 100 km apart need more nodes than a grid may have.
     let mut s = TerrainSession::default();
-    let far = [[0.0, 0.0], [100_000.0, 0.0]];
-    assert!(s.set_road(&far, &far, false).is_err());
+    let east = Vec3::new(1.0, 0.0, 0.0);
+    let far = [
+        Frame::flat(Vec3::new(0.0, 0.0, 0.0), east, 0.0, 5.0, 5.0),
+        Frame::flat(Vec3::new(100_000.0, 0.0, 0.0), east, 100_000.0, 5.0, 5.0),
+    ];
+    assert!(s.set_road(&far, false).is_err());
+}
+
+#[test]
+fn set_road_lists_only_the_tiles_whose_ground_changed() {
+    // A new grid redraws every tile; the same road again redraws none.
+    let mut s = TerrainSession::default();
+    let (cols, rows) = {
+        let all = s.set_road(&frames(0.0), false).unwrap();
+        let counts = s.tile_counts();
+        assert_eq!(all.len(), counts.0 * counts.1);
+        counts
+    };
+    assert!(s.set_road(&frames(0.0), false).unwrap().is_empty());
+    // Raising the far end lifts the ground there but not at the start.
+    let mut hill = frames(0.0);
+    for f in &mut hill[15..] {
+        f.position.y = 6.0;
+    }
+    let changed = s.set_road(&hill, false).unwrap();
+    assert!(!changed.is_empty() && changed.len() < cols * rows);
+    assert!(changed.iter().all(|&i| i < cols * rows));
+}
+
+#[test]
+fn tiles_holding_counts_border_nodes_in_both_tiles() {
+    // With 8 cells a tile: node 3 is in tile 0, node 8 closes tile 0 and opens tile 1.
+    assert_eq!(tiles_holding(3, 8, 4).collect::<Vec<_>>(), vec![0]);
+    assert_eq!(tiles_holding(8, 8, 4).collect::<Vec<_>>(), vec![1, 0]);
+    assert_eq!(tiles_holding(0, 8, 4).collect::<Vec<_>>(), vec![0]);
+    // The last node clamps to the last tile.
+    assert_eq!(tiles_holding(32, 8, 4).collect::<Vec<_>>(), vec![3]);
+}
+
+#[test]
+fn changed_tiles_is_empty_without_ground() {
+    // Before a road is set there are no tiles to list.
+    assert!(TerrainSession::default().changed_tiles(None).is_empty());
 }
 
 #[test]
@@ -114,13 +163,9 @@ fn moving_the_road_keeps_sculpting_when_it_still_fits() {
     let eye = Vec3::new(at.x, at.y, at.z + 50.0);
     s.pick(&Ray::new(eye, at - eye), 0.0, 2.0);
     s.drag_to(&Ray::new(eye, at + Vec3::new(0.0, 3.0, 0.0) - eye));
-    let (l, r) = edges();
-    let shift = |e: &[[f32; 2]], dx: f32| e.iter().map(|p| [p[0] + dx, p[1]]).collect::<Vec<_>>();
-    s.set_road(&shift(&l, 10.0), &shift(&r, 10.0), false)
-        .unwrap();
+    s.set_road(&frames(10.0), false).unwrap();
     assert!(s.handle_position().unwrap().y > 2.0);
-    s.set_road(&shift(&l, 5000.0), &shift(&r, 5000.0), false)
-        .unwrap();
+    s.set_road(&frames(5000.0), false).unwrap();
     assert_eq!(s.handle_position(), None);
 }
 
@@ -140,7 +185,11 @@ fn a_miss_and_a_parallel_grab_do_nothing() {
 #[test]
 fn helpers_compute_bounds_and_coverage() {
     // The box includes half widths; coverage needs half the margin to spare.
-    let road = road_samples(&[[0.0, -5.0], [100.0, -5.0]], &[[0.0, 5.0], [100.0, 5.0]]).unwrap();
+    let east = Vec3::new(1.0, 0.0, 0.0);
+    let road: Vec<RoadSample> = [Vec3::new(0.0, 0.0, 0.0), Vec3::new(100.0, 0.0, 0.0)]
+        .into_iter()
+        .map(|p| RoadSample::from_frame(&Frame::flat(p, east, p.x, 5.0, 5.0)))
+        .collect();
     let (lo, hi) = bounds(&road);
     assert_eq!((lo, hi), ([-5.0, -5.0], [105.0, 5.0]));
     let spec = GridSpec::around(lo, hi, MARGIN_M, GRID_SPACING_M).unwrap();
