@@ -120,6 +120,12 @@ impl TrackSession {
         )
     }
 
+    /// Replaces every area with the defaults at the corners. Returns "" or the reason.
+    #[func]
+    fn place_default_areas(&mut self) -> GString {
+        outcome(self.session.place_default_areas().map(|_| ()))
+    }
+
     /// The band tool's starting width and limits, as `{width_m, min_m, max_m, step_m, spacing_m}`.
     #[func]
     fn runoff_band_defaults() -> VarDictionary {

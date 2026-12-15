@@ -24,6 +24,7 @@ mod band;
 mod check;
 mod clearance;
 mod curve;
+mod defaults;
 mod fill;
 mod footprint;
 mod land;
@@ -42,6 +43,10 @@ pub use band::{BAND_POINT_SPACING_M, BandPlan, DEFAULT_BAND_WIDTH_M, even_width,
 pub use check::{AreaError, MIN_POINT_GAP_M, MIN_SPAN_M, ROAD_TOLERANCE_M, check_numbers};
 pub use clearance::{CLEARANCE_STEP_M, Clearance, clearance};
 pub use curve::{BOUNDARY_STEP_M, catmull_rom};
+pub use defaults::{
+    DEFAULT_EXIT_RUN_M, DEFAULT_GRAVEL_WIDTH_M, DEFAULT_LAYERS, DEFAULT_MIN_STRETCH_M,
+    DEFAULT_RUNOFF_WIDTH_M, DEFAULT_WIDTH_SHARES, Stretch, default_stretches,
+};
 pub use fill::{FLAT_TRIANGLE_SHAPE, interior_points, is_flat_triangle, point_in_ring};
 pub use footprint::{FILL_SPACING_M, GroundError, GroundMesh, ground_mesh, triangulate};
 pub use land::{

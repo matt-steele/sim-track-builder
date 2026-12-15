@@ -17,6 +17,8 @@ enum Adding { NOTHING, AREA, POINT, BAND }
 ## Words shown in the card.
 const NO_AREAS_TEXT := "No drivable areas yet. Add one, then click beside the track to place it."
 const EDIT_HINT_TEXT := "Drag the square anchors along the road edge and the round points to shape an area. Select a point to raise or lower it."
+const DEFAULTS_TEXT := "Place default areas"
+const DEFAULTS_TOOLTIP := "Replace every area with a gravel trap and asphalt run-off on the outside of each corner (one undo step)"
 const ADD_AREA_TEXT := "Add area"
 const PLACE_AREA_TEXT := "Click beside the track"
 const ADD_POINT_TEXT := "Add point"
@@ -31,6 +33,7 @@ const BROKEN_MARK := "  ⚠"
 const VISIBLE_ROWS := 5
 const ROW_PX := 24
 
+var defaults_button := Button.new()
 var layer_list := ItemList.new()
 var add_menu := MenuButton.new()
 var up_button := Button.new()
@@ -55,6 +58,10 @@ var _surfaces: Array = []
 
 func _build() -> void:
 	add_child(heading("Drivable areas"))
+	defaults_button.text = DEFAULTS_TEXT
+	defaults_button.tooltip_text = DEFAULTS_TOOLTIP
+	defaults_button.pressed.connect(place_defaults)
+	add_child(defaults_button)
 	layer_list.custom_minimum_size.y = VISIBLE_ROWS * ROW_PX
 	layer_list.item_selected.connect(func(i: int) -> void: select_area(_listed[i]))
 	add_child(layer_list)
@@ -224,6 +231,14 @@ func band_menu_text() -> String:
 	if adding_kind != Adding.BAND:
 		return ADD_BAND_TEXT
 	return BAND_END_TEXT if band.has_start else BAND_START_TEXT
+
+
+## Replaces every area with the defaults at the corners (one undo step), dropping the
+## selection and any pending add.
+func place_defaults() -> bool:
+	_stop_adding()
+	clear_selection()
+	return report(session.place_default_areas())
 
 
 ## Moves the selected area up or down the stack.

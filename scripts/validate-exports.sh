@@ -71,11 +71,19 @@ mkdir -p "$out"
 # A 120 m-straight circuit climbing 40 m in a few hundred metres (T-110): the road-shape
 # grade warning is expected; the land must still meet the road with no gaps (ground-gaps).
 "$bin/stb-export" layout --file "$steep_fixture" --out "$out" --id steep_circuit
+# Default drivable areas (T-133): the square, hilly and steep circuits with a gravel trap
+# and asphalt run-off outside every corner. They must export and pass like any other.
+for fixture in "$layout_fixture" "$hilly_fixture" "$steep_fixture"; do
+  id="areas_$(basename "$fixture" .stbtrack | tr -c 'a-z0-9\n' '_')"
+  "$bin/stb-export" layout --file "$fixture" --out "$out" --id "$id" --default-areas
+  default_area_tracks+=("$out/$id")
+done
 tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit" "$out/hilly_circuit"
   "$out/profiled_circuit" "$out/runoff_circuit" "$out/terrain_circuit" "$out/large_circuit"
   "$out/long_verge_circuit" "$out/kerb_circuit" "$out/walls_circuit" "$out/grid_circuit"
   "$out/grid_nudge_circuit" "$out/sector_circuit" "$out/band_circuit"
-  "$out/beside_grid_circuit" "$out/steep_circuit" "$out/legacy_chicane")
+  "$out/beside_grid_circuit" "$out/steep_circuit" "$out/legacy_chicane"
+  "${default_area_tracks[@]}")
 
 # Every preset is an open section, so each is exported auto-closed (T-014): a corner,
 # a straight and a corner join its ends. Every one must export and validate.
@@ -90,6 +98,13 @@ for preset in presets/tracks/*.stbtrack; do
   fi
   tracks+=("$out/$id")
   echo "- \`$preset\`: ${report%%$'\n'*}" >> "$summary"
+  # The same preset again with default drivable areas (T-133), under a shorter id.
+  area_id="a_${id:7:24}"
+  if ! report=$("$bin/stb-export" layout --file "$preset" --out "$out" --id "$area_id" --auto-close --default-areas 2>&1); then
+    echo "Export of $preset with default areas failed: $report"
+    exit 1
+  fi
+  tracks+=("$out/$area_id")
 done
 echo >> "$summary"
 
