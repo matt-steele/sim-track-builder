@@ -8,7 +8,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::defaults::{DEFAULT_FLARE_M, DEFAULT_PIT_WIDTH_M};
+use super::defaults::{DEFAULT_AREA_TAPER_M, DEFAULT_FLARE_M, DEFAULT_PIT_WIDTH_M};
 use crate::layout::{ElementSpec, Station};
 use crate::surface::ProfilePreset;
 
@@ -77,6 +77,12 @@ const fn default_flare_m() -> f64 {
     DEFAULT_FLARE_M
 }
 
+/// The area taper a file without one gets: the default, so older pit lanes keep a
+/// static-width road and ease into the pit area only over this distance.
+const fn default_area_taper_m() -> f64 {
+    DEFAULT_AREA_TAPER_M
+}
+
 /// One end of the pit lane where it leaves or rejoins the main track, with the
 /// "merge attributes" the user edits.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -93,11 +99,21 @@ pub struct Merge {
     /// has its full width where the blend starts.
     #[serde(default = "default_flare_m")]
     pub flare_m: f64,
-    /// Width of the lane at the merge, metres. The taper keeps it, and the blend
-    /// eases it smoothly to the body's width. Files saved before it existed get the
-    /// default pit lane width.
+    /// Width of the entry or exit road, metres. It stays this wide from the flare to
+    /// the pit area's taper, then eases to the body's width. Files saved before it
+    /// existed get the default pit lane width.
     #[serde(default = "default_merge_width_m")]
     pub width_m: f64,
+    /// Length of the stretch next to the pit area over which the road eases from
+    /// its own width to the pit area's, metres. Longer than the blend, it covers
+    /// the whole blend.
+    #[serde(default = "default_area_taper_m")]
+    pub area_taper_m: f64,
+    /// How sharply the road turns off the track edge at the end of the taper, degrees:
+    /// zero leaves along the edge and curves away smoothly; more cuts away at an
+    /// angle (an entry turns toward the pit, an exit arrives turning toward the track).
+    #[serde(default)]
+    pub leave_deg: f64,
     /// Control points that reshape the blend between the merge and the body.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub points: Vec<BlendPoint>,

@@ -107,22 +107,48 @@ pub(super) fn push_flared(raw: &mut Vec<Raw>, points: &[(PlanPoint, f64)], part:
     }
 }
 
-/// Pushes a blend's `points`, its width easing smoothly by distance from `from_half`
-/// (half width) at the first point to `to_half` at the last, so a merge narrower or
-/// wider than the body widens or narrows without a kink.
+/// Which stretch of a blend the width change happens on.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) enum EaseOn {
+    /// The last this-many metres of the blend (an entry's, next to the pit area).
+    Last(f64),
+    /// The first this-many metres of the blend (an exit's, next to the pit area).
+    First(f64),
+}
+
+impl EaseOn {
+    /// The `(start, end)` distances along a blend `total_m` long between which the width eases.
+    /// A stretch longer than the blend covers all of it.
+    fn window(self, total_m: f64) -> (f64, f64) {
+        match self {
+            Self::Last(m) => ((total_m - m).max(0.0), total_m),
+            Self::First(m) => (0.0, m.min(total_m)),
+        }
+    }
+}
+
+/// Pushes a blend's `points`. The width holds at `from_half` and eases smoothly to
+/// `to_half` over the `ease` stretch only, so a road narrower or wider than the pit
+/// area keeps its width until it nears the area, then widens or narrows without a kink.
 pub(super) fn push_eased(
     raw: &mut Vec<Raw>,
     points: &[PlanPoint],
     (from_half, to_half): (f64, f64),
-    part: PitPart,
+    (ease, part): (EaseOn, PitPart),
 ) {
     let mut along = vec![0.0];
     for w in points.windows(2) {
         along.push(along[along.len() - 1] + (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1));
     }
     let total = along[along.len() - 1];
+    let (start, end) = ease.window(total);
     for (at, s) in points.iter().zip(along) {
-        let t = if total > 0.0 { s / total } else { 1.0 };
+        // A zero-length stretch is a step at its position.
+        let t = if end > start {
+            ((s - start) / (end - start)).clamp(0.0, 1.0)
+        } else {
+            f64::from(u8::from(s >= end))
+        };
         let half = from_half + (to_half - from_half) * smootherstep(t);
         push(raw, &[*at], half, part);
     }

@@ -238,3 +238,48 @@ fn a_zero_flare_starts_square_as_before() {
     let first = built(&spec).samples[0];
     assert!((first.half_width - spec.entry.width_m / 2.0).abs() < 1e-9);
 }
+
+#[test]
+fn a_narrow_entry_road_keeps_its_width_until_the_pit_area_taper() {
+    let mut spec = lane();
+    (spec.entry.width_m, spec.entry.flare_m) = (6.0, 0.0);
+    spec.entry.area_taper_m = 5.0;
+    let shape = built(&spec);
+    // Static through the middle of the blend, well clear of the taper into the area.
+    for s in [spec.entry.taper_m + 5.0, shape.body_start_s - 10.0] {
+        assert!((shape.sample_at(s).half_width - 3.0).abs() < 1e-9, "{s}");
+    }
+    // The body's full width is reached where the blend meets it.
+    let start = shape.sample_at(shape.body_start_s);
+    assert!((start.half_width - 5.0).abs() < 0.05, "{start:?}");
+    // Half way into the taper the width is part way between the two.
+    let mid = shape.sample_at(shape.body_start_s - 2.5).half_width;
+    assert!(mid > 3.0 && mid < 5.0, "{mid}");
+}
+
+#[test]
+fn a_narrow_exit_road_eases_next_to_the_body_then_stays_static() {
+    let mut spec = lane();
+    (spec.exit.width_m, spec.exit.flare_m) = (6.0, 0.0);
+    spec.exit.area_taper_m = 5.0;
+    let shape = built(&spec);
+    assert!((shape.sample_at(shape.body_end_s).half_width - 5.0).abs() < 0.05);
+    let past = shape.sample_at(shape.body_end_s + 10.0);
+    assert!((past.half_width - 3.0).abs() < 1e-9, "{past:?}");
+}
+
+#[test]
+fn a_leave_angle_turns_the_road_off_the_edge_and_back() {
+    let mut straight = lane();
+    straight.entry.flare_m = 0.0;
+    let mut angled = straight.clone();
+    (angled.entry.leave_deg, angled.exit.leave_deg) = (20.0, 20.0);
+    let (a, b) = (built(&straight), built(&angled));
+    // Just after the entry taper the angled road has turned toward the pit (left, +y).
+    let at = |shape: &PitShape, s: f64| shape.sample_at(s).pose.y;
+    let s = straight.entry.taper_m + 6.0;
+    assert!(at(&b, s) > at(&a, s));
+    // Both still build and join the body at its start.
+    assert!(b.can_export());
+    assert!((b.sample_at(b.body_start_s).pose.y - a.sample_at(a.body_start_s).pose.y).abs() < 0.5);
+}

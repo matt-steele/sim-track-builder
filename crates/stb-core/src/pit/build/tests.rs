@@ -90,7 +90,12 @@ fn push_skips_a_repeated_join() {
 fn push_eased_eases_the_width_by_distance() {
     let mut out = Vec::new();
     let points = [(0.0, 0.0), (1.0, 0.0), (2.0, 0.0), (4.0, 0.0)];
-    push_eased(&mut out, &points, (3.0, 5.0), PitPart::Entry);
+    push_eased(
+        &mut out,
+        &points,
+        (3.0, 5.0),
+        (EaseOn::Last(4.0), PitPart::Entry),
+    );
     let halves: Vec<f64> = out.iter().map(|r| r.half_width).collect();
     assert_eq!((halves[0], halves[3]), (3.0, 5.0));
     // Halfway along (2 m of 4) the smooth ease is exactly halfway between.
@@ -98,8 +103,68 @@ fn push_eased_eases_the_width_by_distance() {
     assert!(halves.windows(2).all(|w| w[1] >= w[0]));
     // A blend with no length takes the far width at once.
     let mut single = Vec::new();
-    push_eased(&mut single, &[(0.0, 0.0)], (3.0, 5.0), PitPart::Exit);
+    push_eased(
+        &mut single,
+        &[(0.0, 0.0)],
+        (3.0, 5.0),
+        (EaseOn::First(0.0), PitPart::Exit),
+    );
     assert_eq!(single[0].half_width, 5.0);
+}
+
+#[test]
+fn ease_window_clamps_to_the_blend() {
+    assert_eq!(EaseOn::Last(3.0).window(10.0), (7.0, 10.0));
+    assert_eq!(EaseOn::First(3.0).window(10.0), (0.0, 3.0));
+    // A stretch longer than the blend covers all of it.
+    assert_eq!(EaseOn::Last(30.0).window(10.0), (0.0, 10.0));
+    assert_eq!(EaseOn::First(30.0).window(10.0), (0.0, 10.0));
+}
+
+#[test]
+fn an_entry_road_keeps_its_width_until_the_pit_area_taper() {
+    let mut out = Vec::new();
+    let points: Vec<PlanPoint> = (0..=10).map(|i| (f64::from(i), 0.0)).collect();
+    push_eased(
+        &mut out,
+        &points,
+        (3.0, 5.0),
+        (EaseOn::Last(4.0), PitPart::Entry),
+    );
+    let halves: Vec<f64> = out.iter().map(|r| r.half_width).collect();
+    // Static for the first 6 m, full width at the end, and no jump in between.
+    assert!(halves[..=6].iter().all(|h| (h - 3.0).abs() < 1e-12));
+    assert!((halves[10] - 5.0).abs() < 1e-12);
+    assert!(halves.windows(2).all(|w| w[1] >= w[0] && w[1] - w[0] < 1.0));
+}
+
+#[test]
+fn an_exit_road_eases_straight_away_then_stays_static() {
+    let mut out = Vec::new();
+    let points: Vec<PlanPoint> = (0..=10).map(|i| (f64::from(i), 0.0)).collect();
+    push_eased(
+        &mut out,
+        &points,
+        (5.0, 3.0),
+        (EaseOn::First(4.0), PitPart::Exit),
+    );
+    let halves: Vec<f64> = out.iter().map(|r| r.half_width).collect();
+    assert!((halves[0] - 5.0).abs() < 1e-12);
+    assert!(halves[4..].iter().all(|h| (h - 3.0).abs() < 1e-12));
+}
+
+#[test]
+fn a_zero_length_taper_is_a_step_at_the_end() {
+    let mut out = Vec::new();
+    let points: Vec<PlanPoint> = (0..=3).map(|i| (f64::from(i), 0.0)).collect();
+    push_eased(
+        &mut out,
+        &points,
+        (3.0, 5.0),
+        (EaseOn::Last(0.0), PitPart::Entry),
+    );
+    let halves: Vec<f64> = out.iter().map(|r| r.half_width).collect();
+    assert_eq!(halves, vec![3.0, 3.0, 3.0, 5.0]);
 }
 
 #[test]

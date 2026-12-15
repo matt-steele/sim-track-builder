@@ -15,6 +15,11 @@ pub const DEFAULT_GAP_M: f64 = 12.0;
 pub const DEFAULT_TAPER_M: f64 = 20.0;
 /// Flare length of a new merge, metres: the lane opens from a point on the track edge.
 pub const DEFAULT_FLARE_M: f64 = 15.0;
+/// Length over which a new merge's road narrows or widens into the pit area, metres.
+pub const DEFAULT_AREA_TAPER_M: f64 = 20.0;
+/// Angle at which a new merge's road leaves or joins the track edge, degrees: it runs
+/// along the edge, then curves away.
+pub const DEFAULT_LEAVE_DEG: f64 = 0.0;
 /// A new pit speed limit, km/h.
 pub const DEFAULT_SPEED_KMH: f64 = 60.0;
 /// A new limiter starts this far before the body (negative: in the entry blend), metres.
@@ -77,6 +82,8 @@ impl PitLaneSpec {
             taper_m: DEFAULT_TAPER_M,
             flare_m: DEFAULT_FLARE_M,
             width_m: DEFAULT_PIT_WIDTH_M,
+            area_taper_m: DEFAULT_AREA_TAPER_M,
+            leave_deg: DEFAULT_LEAVE_DEG,
             points: Vec::new(),
         };
         let body = ElementSpec::Straight(StraightSpec {

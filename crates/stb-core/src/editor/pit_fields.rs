@@ -7,7 +7,10 @@ use serde_json::Value;
 use super::fields::{Control, FieldInfo};
 use super::pit_points::{BODY_WIDTH_SETTING, PROFILE_SETTING};
 use crate::layout::{MAX_WIDTH_M, MIN_WIDTH_M};
-use crate::pit::{BOX_SPACING_RANGE_M, HEADING_RANGE_DEG, PitEnd, PitLaneSpec, SPEED_RANGE_KMH};
+use crate::pit::{
+    AREA_TAPER_RANGE_M, BOX_SPACING_RANGE_M, HEADING_RANGE_DEG, LEAVE_RANGE_DEG, PitEnd,
+    PitLaneSpec, SPEED_RANGE_KMH,
+};
 use crate::scene::MAX_SLOTS;
 use crate::surface::ProfilePreset;
 
@@ -135,38 +138,68 @@ fn lane_table() -> Vec<Row> {
     place_rows().into_iter().chain(box_rows()).collect()
 }
 
+/// The save paths of one merge's attributes, in the order the inspector shows them.
+struct MergePaths {
+    /// Which edge of the track it joins.
+    side: &'static str,
+    /// Road width.
+    width: &'static str,
+    /// Taper along the track edge.
+    taper: &'static str,
+    /// Flare at the merge.
+    flare: &'static str,
+    /// Angle off the track edge.
+    leave: &'static str,
+    /// Taper into the pit area.
+    area: &'static str,
+}
+
+/// The entry merge's paths.
+const ENTRY_PATHS: MergePaths = MergePaths {
+    side: "/entry/at/side",
+    width: "/entry/widthM",
+    taper: "/entry/taperM",
+    flare: "/entry/flareM",
+    leave: "/entry/leaveDeg",
+    area: "/entry/areaTaperM",
+};
+
+/// The exit merge's paths.
+const EXIT_PATHS: MergePaths = MergePaths {
+    side: "/exit/at/side",
+    width: "/exit/widthM",
+    taper: "/exit/taperM",
+    flare: "/exit/flareM",
+    leave: "/exit/leaveDeg",
+    area: "/exit/areaTaperM",
+};
+
 /// One merge's attributes: `(path, label, control)`.
 fn merge_table(end: PitEnd) -> Vec<Row> {
-    let (side, taper, flare, width) = match end {
-        PitEnd::Entry => (
-            "/entry/at/side",
-            "/entry/taperM",
-            "/entry/flareM",
-            "/entry/widthM",
-        ),
-        PitEnd::Exit => (
-            "/exit/at/side",
-            "/exit/taperM",
-            "/exit/flareM",
-            "/exit/widthM",
-        ),
+    let p = match end {
+        PitEnd::Entry => ENTRY_PATHS,
+        PitEnd::Exit => EXIT_PATHS,
     };
+    let distance = slider(0.0, DISTANCE_SLIDER_MAX_M, WHOLE, METRES);
+    let (leave, area) = (&LEAVE_RANGE_DEG, &AREA_TAPER_RANGE_M);
     vec![
-        (side, "Joins the track on", Control::Choice(SIDES)),
+        (p.side, "Joins the track on", Control::Choice(SIDES)),
         (
-            width,
-            "Width at the merge",
+            p.width,
+            "Road width (entry/exit road)",
             slider(MIN_WIDTH_M, MAX_WIDTH_M, HALF_METRE, METRES),
         ),
+        (p.taper, "Taper along the edge", distance),
+        (p.flare, "Opens out over (flare)", distance),
         (
-            taper,
-            "Taper along the edge",
-            slider(0.0, DISTANCE_SLIDER_MAX_M, WHOLE, METRES),
+            p.leave,
+            "Leave angle off the track",
+            slider(*leave.start(), *leave.end(), WHOLE, DEGREES),
         ),
         (
-            flare,
-            "Opens out over (flare)",
-            slider(0.0, DISTANCE_SLIDER_MAX_M, WHOLE, METRES),
+            p.area,
+            "Taper into the pit area",
+            slider(*area.start(), DISTANCE_SLIDER_MAX_M, WHOLE, METRES),
         ),
     ]
 }

@@ -105,6 +105,12 @@ fn merge_taper_width_and_blend_points_must_be_valid() {
     spec.entry.width_m = 0.5;
     assert_eq!(what(spec.check(&ids())), "the merge width");
     let mut spec = lane();
+    spec.entry.area_taper_m = 0.0;
+    assert_eq!(what(spec.check(&ids())), "the taper into the pit area");
+    let mut spec = lane();
+    spec.exit.leave_deg = 45.0;
+    assert_eq!(what(spec.check(&ids())), "the leave angle");
+    let mut spec = lane();
     spec.entry.points = vec![point("n1", 0.5, 0.0), point("n1", 0.6, 0.0)];
     assert_eq!(
         spec.check(&ids()),
