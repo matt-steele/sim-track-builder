@@ -106,6 +106,8 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     doc.runoff = super::runoff::take_runoff(&mut doc.meta.scenario_extras, &doc.ids);
     // Terrain points are world positions, so they only need to read and check.
     doc.terrain = super::terrain::take_terrain(&mut doc.meta.scenario_extras);
+    // The background photo, with its image moved out of the kept assets.
+    doc.photo = super::photo::take_photo(&mut doc.meta.scenario_extras, &mut doc.meta.assets);
     Ok(doc)
 }
 
@@ -143,6 +145,7 @@ impl Document {
         self.write_profile(&mut save);
         self.write_runoff(&mut save);
         self.write_terrain(&mut save);
+        self.write_photo(&mut save);
         self.envelope(name, now, Value::Object(save)).to_string()
     }
 
@@ -163,8 +166,8 @@ impl Document {
         if let Some(description) = &self.meta.description {
             file["description"] = json!(description);
         }
-        if let Some(assets) = &self.meta.assets {
-            file["assets"] = assets.clone();
+        if let Some(assets) = self.assets_value() {
+            file["assets"] = assets;
         }
         file
     }
