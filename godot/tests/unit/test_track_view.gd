@@ -206,6 +206,7 @@ func test_drawing_runs_for_empty_open_and_closed_layouts() -> void:
 	view._left = PackedVector2Array()
 	view.queue_redraw()
 	await tree.process_frame
+	view._draw_underlays()
 	view._draw_overlays()
 	check(draws[0] >= 3, "drew %d times" % draws[0])
 
