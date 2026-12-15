@@ -32,7 +32,7 @@ func _init() -> void:
 		button.tooltip_text = TIPS[which]
 		button.toggle_mode = true
 		button.button_group = group
-		button.flat = true
+		button.theme_type_variation = EditorTheme.ICON_VARIATION
 		button.pressed.connect(chosen.emit.bind(which))
 		stack.add_child(button)
 		buttons.append(button)

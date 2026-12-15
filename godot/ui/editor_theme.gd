@@ -47,6 +47,11 @@ const LIST_SEPARATION := 4
 const CARD_VARIATION := &"Card"
 ## Theme type variation for the primary action button.
 const PRIMARY_VARIATION := &"PrimaryButton"
+## Theme type variation for icon-only buttons (view column, tool dock): no fill until
+## hovered, and an accent-tinted fill while on.
+const ICON_VARIATION := &"IconButton"
+## Padding inside an icon button, pixels.
+const PADDING_ICON := 7
 ## Theme type variation for small section headings.
 const HEADING_VARIATION := &"SectionHeading"
 ## Theme type variation for the main window title.
@@ -100,6 +105,15 @@ static func _add_buttons(theme: Theme) -> void:
 	theme.set_color("font_color", PRIMARY_VARIATION, Color.WHITE)
 	theme.set_color("font_hover_color", PRIMARY_VARIATION, Color.WHITE)
 	theme.set_color("font_pressed_color", PRIMARY_VARIATION, Color.WHITE)
+	theme.set_type_variation(ICON_VARIATION, "Button")
+	theme.set_stylebox("normal", ICON_VARIATION, box(Color.TRANSPARENT, RADIUS_CONTROL, Color.TRANSPARENT, PADDING_ICON, PADDING_ICON))
+	theme.set_stylebox("hover", ICON_VARIATION, box(COLOUR_CONTROL_HOVER, RADIUS_CONTROL, Color.TRANSPARENT, PADDING_ICON, PADDING_ICON))
+	theme.set_stylebox("pressed", ICON_VARIATION, box(COLOUR_SELECTION, RADIUS_CONTROL, Color.TRANSPARENT, PADDING_ICON, PADDING_ICON))
+	theme.set_stylebox("hover_pressed", ICON_VARIATION, box(COLOUR_SELECTION, RADIUS_CONTROL, Color.TRANSPARENT, PADDING_ICON, PADDING_ICON))
+	theme.set_color("icon_normal_color", ICON_VARIATION, COLOUR_TEXT_MUTED)
+	theme.set_color("icon_hover_color", ICON_VARIATION, Color.WHITE)
+	theme.set_color("icon_pressed_color", ICON_VARIATION, COLOUR_ACCENT.lightened(0.3))
+	theme.set_color("icon_hover_pressed_color", ICON_VARIATION, COLOUR_ACCENT.lightened(0.3))
 	for type in ["CheckBox", "CheckButton"]:
 		theme.set_color("font_color", type, COLOUR_TEXT)
 		theme.set_constant("h_separation", type, PADDING_CONTROL_X)

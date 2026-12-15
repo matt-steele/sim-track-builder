@@ -57,3 +57,5 @@ func test_menus_and_dialogs_are_styled() -> void:
 		check(theme.has_stylebox(state, "MenuBar"), "menu bar " + state)
 	check(theme.has_stylebox("panel", "AcceptDialog") and theme.has_stylebox("embedded_border", "Window"), "dialogs")
 	check(theme.get_color("font_pressed_color", "Button") == Color.WHITE, "pressed toggles")
+	check(theme.get_type_variation_base(EditorTheme.ICON_VARIATION) == &"Button", "icon buttons")
+	check(theme.has_stylebox("pressed", EditorTheme.ICON_VARIATION), "icon pressed look")
