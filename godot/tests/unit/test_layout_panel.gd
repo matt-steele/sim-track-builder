@@ -50,3 +50,22 @@ func test_reverse_direction_flips_the_track_and_undo_restores_it() -> void:
 	check(panel.reverse_direction(), "reverse refused")
 	check(s.edge(TrackSession.EDGE_CENTRE)[1] != first, "direction unchanged")
 	check(s.undo() and s.edge(TrackSession.EDGE_CENTRE)[1].is_equal_approx(first), "undo")
+
+
+func test_auto_close_closes_an_open_layout_and_undo_reopens_it() -> void:
+	var s := TrackSession.new()
+	var panel := _panel(s)
+	var count: int = s.element_count()
+	check(panel.auto_close_button.visible and not panel.auto_close_button.disabled, "offered on an open layout")
+	check(panel.auto_close(), "auto-close refused")
+	check(s.loop_state()["closed"] and s.element_count() > count, "not closed")
+	panel.refresh()
+	check(not panel.auto_close_button.visible, "still offered on a circuit")
+	check(s.undo() and not s.loop_state()["closed"] and s.element_count() == count, "undo")
+
+
+func test_auto_close_waits_for_the_loop_button_when_the_ends_meet() -> void:
+	var s := Helpers.stadium()
+	s.set_closed(false)
+	var panel := _panel(s)
+	check(panel.auto_close_button.visible and panel.auto_close_button.disabled, "use Close loop instead")

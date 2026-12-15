@@ -1,0 +1,14 @@
+# Auto-close decisions (T-014)
+
+Reversible choices made while building auto-close, for Matt's review. Kept in its own file so parallel threads don't conflict in `DECISIONS.md`.
+
+## 2026-12-15: auto-close any open layout (Auto-close 1/3 to 3/3)
+
+- **Auto-close appends elements instead of reshaping the last one.** It adds a corner, a straight and a corner (the shape of a shortest car path between two poses, Dubins' "turn, straight, turn") after the open end, then closes the loop. Why: changing only the last element gives at most two free values (a corner's turn and speed, or a straight's length), and closing needs three (two positions and a heading), so it can't close most layouts. Appending leaves the user's elements exactly as they were, and the new ones are ordinary elements that can be edited, removed or undone. Alternative: reshape the last two or three elements, which would silently change work the user made. Reverse: `layout/autoclose.rs`, `layout/close_path.rs`.
+- **The paths are solved against the real corner elements**, not ideal arcs: the two turns must add up to the heading change, which leaves one free turn; the straight must point at what is left of the gap, a one-dimensional root found by a 1° scan and bisection. Every candidate is then built as a whole closed layout, and the first that really closes wins.
+- **Shortest path at the first corner speed that works**: medium corners first (the editor's default), then 0.25, 0.75, 0 and 1 (hairpin). Paths with one corner or none are tried too. Alternative: shortest over all speeds, which tends to pick hairpins.
+- **Closing corners are constant** (no radius or width change, one apex), at least 1° and at most 270°; the closing elements take the last element's exit width (TRK-8). A straight shorter than 1 m is left out, and the layout's own 1 m / 5° closing tolerance absorbs it.
+- **A track with no straight long enough for the start grid gets a lead straight**: when the plain closing would leave nowhere for the smallest grid (one slot and one pit box), the closing elements start with a straight as long as that grid needs plus 20 m (`GRID_LEAD_MARGIN_M`). Only the indoor kart hairpin preset needs this. Why: an auto-closed track should always export. Reverse: `editor/auto_close.rs`.
+- **Ends that already meet are just closed**, and a closed layout is left alone. The whole action is one undo step and selects the first new element.
+- **The Track card shows "Auto-close" while the layout is open**, greyed out when the ends already meet (Close loop does that). `stb-export layout --auto-close` does the same from the command line, and CI now exports and validates all 7 presets auto-closed instead of skipping them.
+- **Not checked**: whether the closing path crosses the rest of the track. No layout check looks for self-crossings yet; the user can see it on the map and undo.
