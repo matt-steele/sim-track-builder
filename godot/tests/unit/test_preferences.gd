@@ -57,3 +57,10 @@ func test_folder_returns_only_existing_folders() -> void:
 func test_save_to_an_unwritable_path_reports_failure() -> void:
 	var prefs := Preferences.new("user://no-such-folder-xyz/prefs.cfg")
 	check(not prefs.save_file(), "save should fail")
+
+
+func test_a_missing_key_gives_the_fallback_even_when_it_is_null() -> void:
+	var prefs := Preferences.new("user://never-written.cfg")
+	check(prefs.get_value("window") == null, "null fallback")
+	check(prefs.get_value("window", 7) == 7, "value fallback")
+	check(prefs.get_text("window", "x") == "x", "text fallback")
