@@ -156,12 +156,12 @@ fn build_chunk(line: &Centreline, spec: &RibbonSpec, first: usize, quads: usize)
 fn vertex(frame: &Frame, lateral: f64, low: f64, lap: f64, spec: &RibbonSpec) -> Vertex {
     Vertex {
         position: frame.point_at(lateral).to_f32(),
-        normal: frame.forward.cross(frame.side).to_f32(),
+        normal: frame.normal().to_f32(),
         uv: [
             ((lateral - low) / spec.uv_across_tile_m) as f32,
             (lap / spec.uv_along_tile_m) as f32,
         ],
-        tangent: frame.side.to_f32(),
+        tangent: frame.across().normalized().to_f32(),
     }
 }
 
