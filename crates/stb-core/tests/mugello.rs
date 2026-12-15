@@ -3,6 +3,8 @@
 //! Set `STB_MUGELLO_DIR` to the unpacked `mugello/` folder (from `mugello.zip`
 //! in the project files) and run `cargo test --release -- --ignored`.
 
+#![allow(clippy::float_cmp)]
+
 use stb_core::acdata::read_fast_lane;
 use stb_core::kn5::{read_kn5, write_kn5};
 
