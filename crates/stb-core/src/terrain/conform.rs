@@ -5,6 +5,7 @@ use std::ops::RangeInclusive;
 
 use super::{GridSpec, Heightfield, smoothstep};
 use crate::math::Vec3;
+use crate::surface::CrossProfile;
 use crate::track::Frame;
 
 /// One point on the road's centre line, in world metres.
@@ -17,16 +18,19 @@ pub struct RoadSample {
     /// Rise per metre across the road towards its left (banking), as on [`Frame`].
     /// Beyond the edges the ground meets the nearer edge's height.
     pub cross_slope: f64,
+    /// The road's cross-section on top of the banking, zero at the centre, as on [`Frame`].
+    pub profile: CrossProfile,
 }
 
 impl RoadSample {
-    /// The sample for a road frame: its centre, its mean half-width and its banking.
+    /// The sample for a road frame: its centre, its mean half-width, its banking and its profile.
     #[must_use]
     pub fn from_frame(frame: &Frame) -> Self {
         Self {
             position: frame.position,
             half_width_m: frame.width() / 2.0,
             cross_slope: frame.cross_slope,
+            profile: frame.profile,
         }
     }
 }
@@ -167,17 +171,19 @@ fn segment_distance(a: &RoadSample, b: &RoadSample, gx: f64, gz: f64) -> Nearest
     let half = lerp(a.half_width_m, b.half_width_m);
     let centre = lerp(a.position.y, b.position.y);
     let slope = lerp(a.cross_slope, b.cross_slope);
+    let profile = a.profile.lerp(&b.profile, along);
     // Offset towards the road's left (`UP × forward` is (z, 0, -x) for a heading (x, 0, z)),
-    // with the banking held at the edge beyond it.
+    // with the banking and profile held at the edge beyond it.
     let len = len2.sqrt();
     let lateral = if len > 0.0 {
         ((gx - cx) * dz - (gz - cz) * dx) / len
     } else {
         0.0
     };
+    let on_road = lateral.clamp(-half, half);
     Nearest {
         beyond_edge_m: (gx - cx).hypot(gz - cz) - half,
-        road_height_m: centre + slope * lateral.clamp(-half, half),
+        road_height_m: centre + slope * on_road + profile.height_at(on_road, half, half),
     }
 }
 

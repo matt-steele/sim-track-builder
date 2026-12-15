@@ -243,3 +243,51 @@ fn heading_ignores_the_climb() {
     let f = Frame::flat(Vec3::default(), Vec3::new(1.0, 1.0, 0.0), 0.0, 5.0, 5.0);
     assert!((f.heading() - Vec3::new(1.0, 0.0, 0.0)).length() < 1e-12);
 }
+
+/// A 2% fall to the right, as a cross-section (+2% at the left edge, −2% at the right).
+fn falls_right() -> crate::surface::CrossProfile {
+    use crate::surface::{Pivot, ProfileCurve, ProfilePreset};
+    ProfileCurve::new(&ProfilePreset::CamberRight.points(), Pivot::LeftEdge)
+        .unwrap()
+        .columns()
+}
+
+#[test]
+fn profiles_shape_the_surface_from_the_centre() {
+    // Pinned at the left edge, the shape is recentred so the centre stays put.
+    let f = frame().with_profile(falls_right());
+    assert_eq!(f.profile.value(0.0), 0.0);
+    let half = f.half_width_left;
+    // Left edge 4% of the half-width above the centre, the right edge as far below.
+    assert!((f.point_at(half).y - f.position.y - 0.04 * half).abs() < 1e-9);
+    assert!((f.point_at(-half).y - f.position.y + 0.04 * half).abs() < 1e-9);
+    // On the ground beyond the edge the height holds.
+    assert!((f.ground_point(half + 3.0).y - f.point_at(half).y).abs() < 1e-9);
+}
+
+#[test]
+fn normals_follow_the_profile_on_the_road_and_level_off_beyond_it() {
+    // Rising 4% towards the left: the normal leans right (away from `side`).
+    let f = frame().with_profile(falls_right());
+    let n = f.normal_at(0.5);
+    assert!(n.dot(f.side) < 0.0);
+    assert!((n.length() - 1.0).abs() < 1e-12);
+    // Past the edge the ground is level: the normal is straight up.
+    let beyond = f.normal_at(f.half_width_left + 1.0);
+    assert!(beyond.dot(f.side).abs() < 1e-12);
+    // A flat frame's normal is the same everywhere.
+    assert_eq!(frame().normal_at(1.0), frame().normal());
+}
+
+#[test]
+fn sampling_blends_the_profile() {
+    // Halfway between a flat and a profiled frame the shape is halfway too.
+    let a = frame();
+    let mut b = frame().with_profile(falls_right());
+    b.distance = 10.0;
+    b.position = a.position + a.forward * 10.0;
+    let line = Centreline::new(vec![a, b], 20.0).unwrap();
+    let mid = line.sample_at(5.0);
+    let expected = b.profile.value(-1.0) / 2.0;
+    assert!((mid.profile.value(-1.0) - expected).abs() < 1e-12);
+}

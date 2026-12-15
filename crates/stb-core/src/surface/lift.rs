@@ -8,8 +8,10 @@ use crate::track::{Centreline, CentrelineError, Frame};
 ///
 /// Each frame keeps its plan position, plan distance and widths. Its centre is
 /// raised to the surface's height on the centreline, its heading tilts with the
-/// grade, and it is banked by the cross slope between the two edges. The side
-/// vector stays level, so the road's footprint is unchanged (design choice 3).
+/// grade, it is banked by the cross slope between the two edges, and it carries the
+/// surface's cross-section on top. The side vector stays level, so the road's
+/// footprint is unchanged (design choice 3). With a profile that is not pinned at
+/// the centre the centre rises or falls by the profile's height there.
 ///
 /// # Errors
 /// Never in practice: the frames' distances are unchanged, so the result is as
@@ -31,16 +33,22 @@ pub fn lift_frames(frames: &[Frame], surface: &dyn RoadSurface) -> Vec<Frame> {
         .collect()
 }
 
-/// One frame raised, tilted and banked to match `surface`.
+/// One frame raised, tilted, banked and shaped to match `surface`.
+///
+/// The heading tilts with the baseline's grade only: a profile's change along the
+/// lap moves the centre only for slices pinned at an edge, and then by centimetres.
 fn lift_frame(frame: &Frame, surface: &dyn RoadSurface) -> Frame {
     // Heights and their rates along the lap, measured on the centreline.
     let (left, right) = (frame.half_width_left, frame.half_width_right);
     let section = surface.section(frame.distance);
     let rates = surface.section_slope(frame.distance);
+    let profile = surface.profile(frame.distance);
     let mut position = frame.position;
-    position.y = section.height_at(0.0, left, right);
+    position.y = section.height_at(0.0, left, right) + profile.height_at(0.0, left, right);
     let grade = rates.height_at(0.0, left, right);
-    graded(frame, position, grade).with_cross_slope(section.cross_slope(left, right))
+    graded(frame, position, grade)
+        .with_cross_slope(section.cross_slope(left, right))
+        .with_profile(profile)
 }
 
 /// `frame` moved to `position` with its heading tilted to climb `grade` metres per
@@ -56,6 +64,7 @@ fn graded(frame: &Frame, position: Vec3, grade: f64) -> Frame {
         frame.half_width_right,
     )
     .with_cross_slope(frame.cross_slope)
+    .with_profile(frame.profile)
 }
 
 /// The same loop with each heading tilted to the climb between its neighbours

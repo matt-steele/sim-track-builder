@@ -129,3 +129,53 @@ fn lift_frames_raises_an_open_run() {
     assert_eq!(run.len(), 3);
     assert_eq!(run[0].position.y, surface.section(0.0).left_m);
 }
+
+/// Camber right pinned at its left edge, everywhere on the lap of `line`.
+fn cambered(line: &Centreline) -> crate::surface::ProfiledSurface {
+    use crate::surface::{
+        CrossProfile, Pivot, ProfileAnchor, ProfileBlend, ProfileCurve, ProfilePreset,
+        ProfiledSurface,
+    };
+    let lap = Ends::Periodic {
+        period: line.length(),
+    };
+    let shape = ProfileCurve::new(&ProfilePreset::CamberRight.points(), Pivot::LeftEdge)
+        .unwrap()
+        .columns();
+    let blend = ProfileBlend::new(
+        &[ProfileAnchor {
+            s: 0.0,
+            profile: shape,
+        }],
+        CrossProfile::FLAT,
+        lap,
+    )
+    .unwrap();
+    ProfiledSurface::new(ElevationBaseline::new(&[], lap).unwrap(), blend)
+}
+
+#[test]
+fn profiles_ride_on_the_lifted_frames_and_move_an_edge_pinned_centre() {
+    // Pinned at the left edge, the centre drops by 4% of the half-width and the right edge by 8%.
+    let line = oval();
+    let lifted = lift(&line, &cambered(&line)).unwrap();
+    for f in lifted.frames().iter().step_by(25) {
+        let half = f.half_width_left;
+        assert!((f.position.y + 0.04 * half).abs() < EPS);
+        assert!(f.point_at(half).y.abs() < EPS);
+        assert!((f.point_at(-f.half_width_right).y + 0.08 * half).abs() < EPS);
+        assert_eq!(f.cross_slope, 0.0);
+    }
+}
+
+#[test]
+fn surfaces_without_slices_are_flat_across() {
+    // The trait's default profile is flat, and height is the baseline line alone.
+    use crate::surface::RoadSurface;
+    assert!(FlatSurface.profile(10.0).is_flat());
+    assert_eq!(FlatSurface.height(10.0, 3.0, 5.0, 5.0), 0.0);
+    let line = oval();
+    let hilly = hill(&line);
+    let half = line.length() / 2.0;
+    assert!((hilly.height(half, 2.0, 5.0, 5.0) - 10.0).abs() < EPS);
+}

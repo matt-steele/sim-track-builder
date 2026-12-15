@@ -101,6 +101,8 @@ fn dirty_range_reaches_two_anchors_each_way_and_wraps() {
     );
     assert!(wrap.contains(900.0) && wrap.contains(100.0) && !wrap.contains(400.0));
     assert_eq!(b.dirty_range(SurfaceEdit::Elevation(9)), LapRange::Empty);
+    // Profile slices are not this surface's business.
+    assert_eq!(b.dirty_range(SurfaceEdit::Profile(0)), LapRange::Empty);
 }
 
 #[test]
@@ -162,5 +164,5 @@ fn reach_covers_the_whole_lap_with_few_anchors() {
         .map(|k| ElevationAnchor::level(f64::from(k) * 200.0, 1.0))
         .collect();
     let b = ElevationBaseline::new(&anchors, Ends::Periodic { period: LAP }).unwrap();
-    assert_eq!(b.reach(1), LapRange::Whole);
+    assert_eq!(b.dirty_range(SurfaceEdit::Elevation(1)), LapRange::Whole);
 }

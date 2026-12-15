@@ -60,9 +60,9 @@ pub fn ai_centreline_on(
             let (sin, cos) = p.heading.sin_cos();
             let forward = Vec3::new(cos, 0.0, -sin);
             let (left, right) = ((half - p.offset_m).max(0.0), (half + p.offset_m).max(0.0));
-            // Step 3: the road's height under the point, on its banked surface.
+            // Step 3: the road's height under the point, on its banked and profiled surface.
             let mut position = to_world(p.x, p.y);
-            position.y = surface.section(p.track_s).height_at(p.offset_m, half, half);
+            position.y = surface.height(p.track_s, p.offset_m, half, half);
             Frame::flat(position, forward, distance, left, right)
         })
         .collect();
