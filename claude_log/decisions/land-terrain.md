@@ -30,7 +30,7 @@ Done when: you can add, move, raise and remove terrain points, undo, save and re
 - **Terrain points are edited on the map, like profile slices:** a **Land terrain** card (Edit points, Add point, a list), dots with their number and a ring at the radius (warm for hills, cool for hollows) that you drag to move, and an inspector card with height and radius boxes (ranges from the core) and Remove. Delete removes the selected point. Alternative: edit in the 3D preview; the map is where the plan position is chosen, and the 3D preview already follows every edit.
 - **A new point is 5 m high with a 40 m radius** (`NEW_POINT_HEIGHT_M`, `DEFAULT_RADIUS_M`), so it shows at once.
 - **The 3D preview's ground now starts from the terrain points** (the flat plane plus their bumps on its 4 m grid, then fitted to the road). It is an approximation of the export: it does not stitch to areas or the pit lane. The T-054 spike's brush handle is still there; it is not saved, and a change to the terrain points rebuilds the ground, which clears brush sculpting. Follow-up: retire the brush handle once the drivable-area 3D preview (G 5/5) has merged, to avoid conflicting edits to `preview_view.gd`.
-- **The map view chain gains `terrain_view.gd`** on top of `profile_view.gd`; `main.gd` uses it as the map. When the drivable-area map view (G 4/5b) merges, whichever lands second puts the two views in one chain.
+- **The map view chain gains `terrain_view.gd`** on top of `profile_view.gd`; `main.gd` uses it as the map. After merging with the drivable-area map view the chain is terrain, profile, line, start, pit, runoff, track. Picking a terrain point, a drivable area or a slice clears the other two selections.
 
 ## L 4/4: the ground-gap check and the terrain fixture (2026-12-15)
 
