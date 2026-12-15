@@ -6,13 +6,14 @@ use super::paths::{
     SURFACES_INI, UI_JSON,
 };
 use super::render::{Bounds, MapView, draw_track};
+use super::textures::{SurfaceTexture, surface_texture};
 use crate::acdata::{
     AiParams, MapPlacement, Run, SpeedLimit, TrackInfo, map_ini, models_ini, surfaces_ini,
     ui_track_json, write_fast_lane, write_pit_lane,
 };
-use crate::kn5::{Texture, write_kn5};
+use crate::kn5::write_kn5;
 use crate::scene::{AreaTextures, SceneAssets, SceneSpec, Surface, build_scene};
-use crate::texture::{Image, asphalt, encode_dds, encode_png, grass, gravel, runoff, sand};
+use crate::texture::{Image, encode_png};
 use crate::track::{Centreline, Frame};
 
 /// Smallest procedural texture side, pixels.
@@ -27,18 +28,6 @@ const DEFAULT_DESCRIPTION: &str = "Track made with Sim Track Builder";
 const DEFAULT_PLACE: &str = "Unknown";
 /// The picker tag for a closed circuit.
 const TRACK_TAG: &str = "circuit";
-/// File name of the road texture inside the `.kn5`.
-const ROAD_TEXTURE: &str = "road.dds";
-/// File name of the grass texture inside the `.kn5`.
-const GRASS_TEXTURE: &str = "grass.dds";
-/// File name of the asphalt runoff texture inside the `.kn5`.
-const RUNOFF_TEXTURE: &str = "runoff.dds";
-/// File name of the gravel texture inside the `.kn5`.
-const GRAVEL_TEXTURE: &str = "gravel.dds";
-/// File name of the sand texture inside the `.kn5`.
-const SAND_TEXTURE: &str = "sand.dds";
-/// The texture kind AC writes for ordinary diffuse maps.
-const TEXTURE_KIND: i32 = 1;
 /// Size of `ui/outline.png`, pixels (as Mugello).
 pub const OUTLINE_SIZE: (u32, u32) = (365, 192);
 /// Size of `ui/preview.png`, pixels.
@@ -153,15 +142,6 @@ fn png_file(path: &str, image: &Image) -> Result<TrackFile, ExportError> {
     })
 }
 
-/// A `.kn5` texture holding the DDS of `image`.
-fn texture(name: &str, image: &Image) -> Texture {
-    Texture {
-        kind: TEXTURE_KIND,
-        name: name.to_owned(),
-        data: encode_dds(image),
-    }
-}
-
 /// `map.png` and the `map.ini` that places it.
 fn map_files(line: &Centreline) -> Result<[TrackFile; 2], ExportError> {
     let view = MapView::at_scale(&Bounds::of(line), MAP_MARGIN_PX, MAP_MAX_SIDE_PX);
@@ -245,13 +225,15 @@ pub fn build_track_files_with_ai(
         return Err(ExportError::BadSetting("texture size"));
     }
     let id = &spec.scene.name;
+    // The surface textures depend only on their size, so repeat exports reuse them (T-029).
+    let side = spec.texture_side;
     let assets = SceneAssets {
-        road: texture(ROAD_TEXTURE, &asphalt(spec.texture_side)),
-        grass: texture(GRASS_TEXTURE, &grass(spec.texture_side)),
+        road: surface_texture(SurfaceTexture::Road, side),
+        grass: surface_texture(SurfaceTexture::Grass, side),
         areas: spec.scene.ground.as_ref().map(|_| AreaTextures {
-            runoff: texture(RUNOFF_TEXTURE, &runoff(spec.texture_side)),
-            gravel: texture(GRAVEL_TEXTURE, &gravel(spec.texture_side)),
-            sand: texture(SAND_TEXTURE, &sand(spec.texture_side)),
+            runoff: surface_texture(SurfaceTexture::Runoff, side),
+            gravel: surface_texture(SurfaceTexture::Gravel, side),
+            sand: surface_texture(SurfaceTexture::Sand, side),
         }),
     };
     let kn5_name = format!("{id}.{KN5_EXTENSION}");
