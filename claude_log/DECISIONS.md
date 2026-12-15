@@ -51,3 +51,16 @@ Format: date, decision, why, and how to reverse it.
 - **`ai/fast_lane.ai` follows the racing line, starting at the line point nearest the road's start line.** Edge distances come from the line's offset. The oval CLI export (no layout, so no line) still writes the centreline. Reverse: pass the road centreline as the AI line.
 - **`pit_lane.ai` and `data/ideal_line.ai` are not written yet.** The builder has no pit lane geometry, and `ideal_line.ai` is an undecoded version 3 format, so neither was "easy". Both stay open follow-ups.
 - **Racing line edits are first-class in the editor model** (`Document::line_edits`, one undo step per drag), read from and written to the web app's `lineEdits` and `addedPoints` save fields. A field that does not parse is kept as read, as before.
+
+## 2026-12-15: Gizmo3D and Terrain3D spike (T-054, Spike PRs 1/3 to 3/3)
+
+Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
+
+- **Replace Gizmo3D with our own handles** (`stb-core::handle` and `godot/ui/preview3d/height_handle.gd`). Gizmo3D is MIT and runs on 4.7.2, but it edits node transforms rather than model values, leaks an `Object` on every selection, needs the editor's class cache (which our project avoids), and is a single untested 1,632-line file. Reverse: vendor it under `godot/addons/` with its MIT and Godot notices, and drive it through its `_edit_translate` hook.
+- **Replace Terrain3D with core-owned terrain** (`stb-core::terrain`). Terrain3D is MIT and runs on 4.7.2 (built from source), but it renders its own clipmap instead of our export meshes, bakes single meshes far over the kn5 vertex limit, would be a second store of heights, and adds an 18 MB native binary per platform with unsigned macOS builds. Reverse, or add later for very large terrain: feed it the Rust heightfield as a display layer through its image import.
+- **Terrain edits are non-destructive**: the core keeps the sculpted "natural" ground and shows it conformed to the current road (2 m shoulder, 20 m blend). Why: moving the road must not lose sculpting, and sculpting must never cover the road. Reverse: conform once and store the result.
+- **Square terrain tiles of 64 × 64 cells** (4,225 vertices), sharing border nodes. Why: they stay well under the 65,535 limit, cull well, and let a drag rebuild only its own tiles. Reverse: `TerrainMeshSpec::DEFAULT_TILE_CELLS`.
+- **The preview's terrain uses 4 m spacing and a 200 m margin, and sits 0.25 m under the road; the camera's near plane is 1 m.** Why: coarse enough to rebuild while dragging, and the road no longer flickers at a distance. The core default sink stays 5 cm for the export. Reverse: constants in `terrain_session.rs` and `preview_view.gd`.
+- **The 3D preview sits behind a Map / 3D preview switch above the map** (`ui/map_area.gd`), and the map stays the default. Why: the 2D schematic is the home base (VIZ-12). It is the smallest change to `main.gd`, which the racing-line slice also edits. Reverse: show both side by side.
+- **Spike limits kept on purpose:** the road is level and drawn as a strip from the map edges, and terrain edits have no undo and are not saved. Each is listed as a follow-up in the spike write-up.
+- **`terrain_api.rs` joins `lib.rs` and `glue.rs` outside llvm-cov**, since it only runs inside Godot. `test_terrain_preview.gd` covers it.
