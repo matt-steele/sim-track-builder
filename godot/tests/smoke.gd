@@ -28,6 +28,7 @@ func _run() -> void:
 	var main: Control = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	_build_stadium(main)
+	_preview_3d(main)
 	_export(main, args[0])
 	for failure in _failures:
 		printerr("SMOKE FAIL: ", failure)
@@ -61,3 +62,13 @@ func _export(main: Control, out_dir: String) -> void:
 	_check(export_panel.export_track(), "export failed: " + main.status.text)
 	for file: String in EXPECTED:
 		_check(FileAccess.file_exists(out_dir.path_join("smoke_track").path_join(file)), "missing " + file)
+
+
+## Switches to the 3D preview with its button: the ground and road are drawn from the stadium.
+func _preview_3d(main: Control) -> void:
+	var area: VBoxContainer = main.map_area
+	area.preview_button.pressed.emit()
+	_check(area.preview.visible and not main.view.visible, "3D preview not shown")
+	_check(area.preview.tiles.size() > 0 and area.preview.road.mesh != null, "3D preview not drawn")
+	area.map_button.pressed.emit()
+	_check(main.view.visible, "map not shown again")
