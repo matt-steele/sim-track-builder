@@ -14,3 +14,9 @@ Done when: you can add a background photo under the map, move, turn and scale it
 - **Replacing the photo starts a fresh placement** sized to cover the track, as the web app's Replace does. A file whose image is missing keeps its placement (nothing is drawn), as in the web app.
 - **Limits:** opacity 10% to 100% when edited (the web app's slider), images JPEG, PNG or WebP up to 8 MiB encoded (`MAX_IMAGE_BYTES`, so a file stays under the 16 MiB reader limit), turn drags rounded to 0.1°. The app scales an added photo to at most 2048 px and re-encodes it as JPEG at 85% (`MAX_IMAGE_PX`, `JPEG_QUALITY`, both the web app's numbers).
 - **New dependency: `base64` 0.22** in `stb-core` for the data URLs (widely used, MIT/Apache).
+
+## Photo 2/3: the Godot bridge (2026-12-15)
+
+- **The session flips `y` at one boundary:** the map is x east, y south (Godot's canvas) and the photo is stored in plan metres, y north (the web app's); `session/photo.rs` converts every point in and out, nowhere else does.
+- **Handle drags are held in the session** (`begin_photo_drag`, `drag_photo_to`, `end_photo_drag`), measured from the placement at the start of the drag as the web app does, so long drags do not pile up rounding error. A photo locked mid-drag refuses the rest of it.
+- **Loading or removing a photo ends any drag in progress.** The image's shape comes from the decoded pixel size the app passes in.
