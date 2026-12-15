@@ -15,9 +15,7 @@ use super::document::{Document, EditError};
 use super::state::{Editor, Placement};
 use crate::export::{ExportError, StartAt};
 use crate::layout::ElementSpec;
-use crate::scene::{
-    DEFAULT_GRID_SLOTS, DEFAULT_PIT_BOXES, MarkerLayout, SceneError, StraightFit, fit_on_straight,
-};
+use crate::scene::{SceneError, StraightFit, fit_on_straight};
 
 /// Save field holding the start/finish element's id. The web app ignores it.
 pub const START_FIELD: &str = "startElement";
@@ -25,11 +23,6 @@ pub const START_FIELD: &str = "startElement";
 pub const START_LINE_FIELD: &str = "startLineM";
 /// Merge key for dragging the start line, so one drag is one undo step.
 const START_LINE_KEY: &str = "start-line";
-/// The grid and pits asked for when none are set: the export defaults.
-pub const WANTED_MARKERS: MarkerLayout = MarkerLayout {
-    grid_slots: DEFAULT_GRID_SLOTS,
-    pit_boxes: DEFAULT_PIT_BOXES,
-};
 
 /// Takes the start/finish id out of a save's extra fields, if it is there and a string.
 pub(super) fn take_start(extras: &mut Map<String, Value>) -> Option<String> {
@@ -113,8 +106,8 @@ impl Editor {
         })
     }
 
-    /// The start line and the markers that fit around it on the chosen straight, or
-    /// `None` for automatic placement.
+    /// The start line and the markers that fit around it on the chosen straight, as the
+    /// grid design asks for them (T-023), or `None` for automatic placement.
     ///
     /// # Errors
     /// [`SceneError::StartTooShort`] when the straight cannot hold one slot and one box.
@@ -122,10 +115,12 @@ impl Editor {
     pub fn start_fit(&self) -> Option<Result<StraightFit, SceneError>> {
         let index = self.document().start_element()?;
         let length = self.layout().element_length_m(index);
+        let doc = self.document();
         Some(fit_on_straight(
             length,
-            self.document().start_line_m(),
-            WANTED_MARKERS,
+            doc.start_line_m(),
+            doc.wanted_markers(),
+            &doc.grid().shape,
         ))
     }
 

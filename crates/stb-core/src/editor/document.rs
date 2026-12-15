@@ -12,6 +12,7 @@ use super::elevation::ElevationPoint;
 use super::line_edits::LineEdits;
 use super::photo::BackgroundPhoto;
 use super::profile::{ProfileShape, ProfileSlice};
+use crate::grid::GridDesign;
 use crate::ground::{RunoffArea, TerrainPoint};
 use crate::kerb::Kerb;
 use crate::layout::{
@@ -113,6 +114,8 @@ pub struct Document {
     pub(super) photo: Option<BackgroundPhoto>,
     /// Walls, barriers and fences (T-022); see `editor::wall`.
     pub(super) walls: Vec<Wall>,
+    /// The grid and pit box design (T-023); see `editor::grid`.
+    pub(super) grid: GridDesign,
     /// Sector lines (T-024); `None` for automatic timing. See `editor::sectors`.
     pub(super) sectors: Option<Vec<SectorLine>>,
 }
@@ -176,6 +179,7 @@ impl Document {
             kerbs: Vec::new(),
             photo: None,
             walls: Vec::new(),
+            grid: GridDesign::default(),
             sectors: None,
         }
     }

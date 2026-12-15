@@ -15,6 +15,7 @@ use super::spawn::{SPAWN_CLEARANCE_M, ground_probe, stand_spawns};
 use super::timing::timing_gates;
 use super::validate::validate;
 use super::wall::{WallBuild, add_walls};
+use crate::grid::GridShape;
 use crate::ground::GroundMesh;
 use crate::kerb::KerbBands;
 use crate::kn5::{Kn5, Mesh, Node};
@@ -28,10 +29,7 @@ pub const DEFAULT_GRASS_M: f64 = 30.0;
 pub const DEFAULT_UV_ALONG_M: f64 = 10.0;
 /// Default metres per texture repeat across a grass band.
 pub const DEFAULT_GRASS_TILE_M: f64 = 10.0;
-/// Default number of grid slots.
-pub const DEFAULT_GRID_SLOTS: usize = 12;
-/// Default number of pit boxes.
-pub const DEFAULT_PIT_BOXES: usize = 12;
+pub use crate::grid::{DEFAULT_GRID_SLOTS, DEFAULT_PIT_BOXES};
 /// Largest vertex count per ground mesh; stays under the kn5 limit.
 const MESH_VERTEX_LIMIT: usize = 60_000;
 /// Most the heading may change, radians, over the stretch the grid and pits use (about 0.6 degrees).
@@ -73,6 +71,8 @@ pub struct SceneSpec {
     pub grid_slots: usize,
     /// Pit boxes to place, 1 to 24, when there is no pit lane.
     pub pit_boxes: usize,
+    /// Where the grid slots and the pit boxes beside the road go (T-023).
+    pub grid: GridShape,
     /// The pit lane, if the track has one (T-039): its road and its boxes, which
     /// replace the boxes beside the road.
     pub pit: Option<PitScene>,
@@ -102,6 +102,7 @@ impl SceneSpec {
             grass_tile_m: DEFAULT_GRASS_TILE_M,
             grid_slots: DEFAULT_GRID_SLOTS,
             pit_boxes: DEFAULT_PIT_BOXES,
+            grid: GridShape::default(),
             pit: None,
             ground: None,
             land: None,
@@ -258,11 +259,12 @@ pub fn build_scene(
     let mut root = Node::dummy(&format!("FBX: {}.fbx", spec.name), crate::kn5::IDENTITY);
     root.children.extend(ground_nodes(line, spec)?);
     // The markers go after the ground, with the boxes on the pit lane if there is one.
+    let (counts, shape) = (spec.road_markers(), &spec.grid);
     let mut markers = match &spec.pit {
         Some(pit) => {
-            place_markers_with_pits(line, spec.road_markers(), &pit.boxes, MARKER_MATERIAL_INDEX)
+            place_markers_with_pits(line, counts, shape, &pit.boxes, MARKER_MATERIAL_INDEX)
         }
-        None => place_markers(line, spec.road_markers(), MARKER_MATERIAL_INDEX),
+        None => place_markers(line, counts, shape, MARKER_MATERIAL_INDEX),
     };
     markers.extend(timing_gates(line, &sector_m, MARKER_MATERIAL_INDEX));
     // Spawns stand a set height above the ground just built, not on the centreline's idea of it.

@@ -29,8 +29,14 @@ fn an_open_layout_with_no_chosen_straight_has_no_start() {
 fn a_closed_circuit_shows_where_export_puts_the_start() {
     let marks = stadium().start_marks().expect("closed circuit");
     assert!(!marks.chosen);
-    assert_eq!(marks.markers, WANTED_MARKERS);
-    assert_eq!(marks.slots.len(), WANTED_MARKERS.grid_slots);
+    let wanted = stadium().document().wanted_markers();
+    assert_eq!(marks.markers, wanted);
+    assert_eq!(marks.slots.len(), wanted.grid_slots);
+    // The boxes run ahead of the line, right of the road (10 m half width, 10 m gap).
+    assert_eq!(marks.boxes.len(), wanted.pit_boxes);
+    let (first_s, first_lateral) = marks.boxes[0];
+    assert!((first_s - (marks.line_s + 20.0)).abs() < 1e-6);
+    assert!((first_lateral + 15.0).abs() < 1e-6);
     assert!((marks.full_grid_m - 172.0).abs() < 1e-9);
     // Pole is just behind the line, on the left.
     let (pole_s, pole_lateral) = marks.slots[0];
@@ -65,4 +71,22 @@ fn slots_behind_the_lap_start_wrap_round() {
     let marks = editor.start_marks().expect("chosen");
     let length = editor.layout().length_m;
     assert!(marks.slots.iter().all(|&(s, _)| (0.0..length).contains(&s)));
+}
+
+#[test]
+fn the_marks_follow_the_grid_design() {
+    // Pole on the right, single file, six slots and boxes on the left.
+    let mut editor = stadium();
+    for (name, value) in [
+        ("poleSide", json!("right")),
+        ("columns", json!(1)),
+        ("slots", json!(6.0)),
+        ("pitSide", json!("left")),
+    ] {
+        editor.set_grid_setting(name, value, 0).unwrap();
+    }
+    let marks = editor.start_marks().expect("closed circuit");
+    assert_eq!(marks.slots.len(), 6);
+    assert!(marks.slots.iter().all(|&(_, lateral)| lateral == 0.0));
+    assert!(marks.boxes.iter().all(|&(_, lateral)| lateral > 0.0));
 }

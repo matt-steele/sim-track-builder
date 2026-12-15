@@ -11,15 +11,9 @@ use stb_core::editor::{Editor, open_file};
 use stb_core::export::{ExportSpec, build_track_files, prepare_line, write_files};
 use stb_core::layout::parse_track_file;
 use stb_core::track::{Centreline, CentrelineSource, OvalSpec, Turn};
-use stb_validate::{Report, Severity, TrackFolder, Validator};
 
-/// Texture side for exports, small so the tests stay fast.
-const TEXTURE_SIDE: u32 = 16;
-/// Warnings every export has today: the Time Attack prerequisites we do not write yet.
-const EXPORT_WARNINGS: [&str; 2] = [
-    "warning: ai/pit_lane.ai: missing",
-    "warning: data/ideal_line.ai: missing",
-];
+mod common;
+use common::{EXPORT_WARNINGS, TEXTURE_SIDE, assert_warnings, validate};
 
 /// Exports `line` as track `id` under `out` and returns the folder.
 fn export(line: &Centreline, id: &str, out: &Path) -> PathBuf {
@@ -27,25 +21,6 @@ fn export(line: &Centreline, id: &str, out: &Path) -> PathBuf {
     spec.texture_side = TEXTURE_SIDE;
     let (line, spec) = prepare_line(line, &spec, None).unwrap();
     write_files(out, &build_track_files(&line, &spec).unwrap()).unwrap()
-}
-
-/// Validates a folder with every built-in check.
-fn validate(folder: &Path) -> Report {
-    Validator::builtin().run(&TrackFolder::open(folder).unwrap())
-}
-
-/// Asserts the report has no errors and its warnings start with exactly `expected`, in order.
-fn assert_warnings(report: &Report, expected: &[&str]) {
-    let text = report.to_text();
-    assert_eq!(report.count(Severity::Error), 0, "{text}");
-    let warnings: Vec<String> = report.findings().map(ToString::to_string).collect();
-    assert_eq!(warnings.len(), expected.len(), "{text}");
-    for (warning, prefix) in warnings.iter().zip(expected) {
-        assert!(
-            warning.starts_with(prefix),
-            "{warning} should start with {prefix}"
-        );
-    }
 }
 
 #[test]
@@ -254,37 +229,26 @@ fn walls_of_every_kind_export_and_validate() {
 }
 
 #[test]
-fn verge_bands_export_and_validate() {
-    // T-021: the hilly circuit with bands added by the editor's band tool: grass
-    // verges either side of a straight, a gravel band round the outside of a corner
-    // and an asphalt band through the start line. Each is an area of one even width,
-    // so they export like any area and must meet the road and land with no gaps.
+fn a_designed_grid_and_pit_boxes_export_and_validate() {
+    // T-023: the terrain circuit with nine slots three abreast, pole on the right, and
+    // six boxes left of the road: every spawn stands on the hilly land, none buried.
     let fixture = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/band-circuit.stbtrack"
+        "/tests/fixtures/grid-circuit.stbtrack"
     );
     let doc = open_file(&std::fs::read_to_string(fixture).unwrap()).unwrap();
-    let areas = doc.runoff_areas();
-    assert_eq!(areas.len(), 4);
-    for area in areas {
-        let first = area.points[0].offset_m;
-        assert!(
-            area.points
-                .iter()
-                .all(|p| (p.offset_m - first).abs() < 1e-9),
-            "{}",
-            area.name
-        );
-    }
+    assert_eq!((doc.grid().slots, doc.grid().shape.columns), (9, 3));
     let mut editor = Editor::default();
     editor.open(doc, 0).unwrap();
-    let mut spec = ExportSpec::new("band_circuit");
+    let mut spec = ExportSpec::new("grid_circuit");
     spec.texture_side = TEXTURE_SIDE;
     let built = editor.build_export(&spec).unwrap();
+    assert_eq!((built.markers.grid_slots, built.markers.pit_boxes), (9, 6));
     let dir = tempfile::tempdir().unwrap();
     let folder = write_files(dir.path(), &built.files).unwrap();
-    let report = validate(&folder);
-    let text = report.to_text();
-    assert!(text.contains("[PASS] ground-gaps"), "{text}");
-    assert_warnings(&report, &EXPORT_WARNINGS);
+    let text = validate(&folder).to_text();
+    for check in ["spawn-height", "markers", "ground-gaps"] {
+        assert!(text.contains(&format!("[PASS] {check}")), "{text}");
+    }
+    assert!(!text.contains("error:"), "{text}");
 }

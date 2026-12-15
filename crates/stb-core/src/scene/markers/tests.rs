@@ -1,6 +1,7 @@
 //! Unit tests for marker placement.
 
 use super::*;
+use crate::grid::GridShape;
 use crate::kn5::NodeKind;
 use crate::track::{CentrelineSource, OvalSpec};
 
@@ -50,6 +51,7 @@ fn places_every_required_marker() {
             grid_slots: 4,
             pit_boxes: 2,
         },
+        &GridShape::default(),
         1,
     );
     let names: Vec<_> = nodes.iter().map(|n| n.name.as_str()).collect();
@@ -76,6 +78,7 @@ fn each_dummy_holds_a_mesh_of_the_same_name() {
             grid_slots: 1,
             pit_boxes: 1,
         },
+        &GridShape::default(),
         7,
     ) {
         assert_eq!(node.children.len(), 1);
@@ -96,6 +99,7 @@ fn markers_face_the_direction_of_travel() {
             grid_slots: 2,
             pit_boxes: 1,
         },
+        &GridShape::default(),
         0,
     );
     for name in ["AC_START_0", "AC_START_1", "AC_PIT_0", "AC_HOTLAP_START_0"] {
@@ -116,6 +120,7 @@ fn grid_runs_back_from_the_line_in_two_staggered_columns() {
             grid_slots: 3,
             pit_boxes: 1,
         },
+        &GridShape::default(),
         0,
     );
     let (s0, s1, s2) = (
@@ -138,6 +143,7 @@ fn pits_sit_right_of_the_road() {
             grid_slots: 1,
             pit_boxes: 2,
         },
+        &GridShape::default(),
         0,
     );
     assert!((position(find(&nodes, "AC_PIT_0")).z - 17.0).abs() < 1e-5);
@@ -177,18 +183,24 @@ fn is_marker_needs_an_ac_name_and_a_dummy() {
 fn extent_covers_the_grid_and_pits() {
     // 12 staggered slots 4 m apart: the grid is 8 + 11 * 4 = 52 m deep and the hotlap start 12 m behind it. 12 pits: 20 + 11 * 8 = 108 m ahead.
     assert_eq!(
-        marker_extent(MarkerLayout {
-            grid_slots: 12,
-            pit_boxes: 12
-        }),
+        marker_extent(
+            MarkerLayout {
+                grid_slots: 12,
+                pit_boxes: 12
+            },
+            &GridShape::default()
+        ),
         (64.0, 108.0)
     );
     // A single slot still reaches back to the pole and the hotlap start.
     assert_eq!(
-        marker_extent(MarkerLayout {
-            grid_slots: 1,
-            pit_boxes: 1
-        }),
+        marker_extent(
+            MarkerLayout {
+                grid_slots: 1,
+                pit_boxes: 1
+            },
+            &GridShape::default()
+        ),
         (20.0, 20.0)
     );
 }
@@ -201,7 +213,7 @@ fn given_pit_frames_replace_the_boxes_beside_the_road() {
         pit_boxes: 12,
     };
     let pits = [line.sample_at(50.0), line.sample_at(60.0)];
-    let nodes = place_markers_with_pits(&line, layout, &pits, 0);
+    let nodes = place_markers_with_pits(&line, layout, &GridShape::default(), &pits, 0);
     let boxes: Vec<&Node> = nodes
         .iter()
         .filter(|n| n.name.starts_with("AC_PIT_"))
@@ -209,5 +221,5 @@ fn given_pit_frames_replace_the_boxes_beside_the_road() {
     assert_eq!(boxes.len(), 2);
     assert!((position(find(&nodes, "AC_PIT_1")) - pits[1].position).length() < 1e-4);
     // Without given frames, the layout's count of boxes goes beside the road.
-    assert_eq!(beside_road_pits(&line, 3).len(), 3);
+    assert_eq!(beside_road_pits(&line, 3, &GridShape::default()).len(), 3);
 }

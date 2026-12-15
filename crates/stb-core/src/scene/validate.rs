@@ -112,8 +112,9 @@ pub(super) fn validate(
     if widest_half + spec.grass_width_m >= line.min_turn_radius() {
         return Err(SceneError::GrassTooWide);
     }
+    spec.grid.check().map_err(SceneError::BadGrid)?;
     // The grid and pits are placed by distance, so that stretch must be straight.
-    let (behind, ahead) = marker_extent(spec.road_markers());
+    let (behind, ahead) = marker_extent(spec.road_markers(), &spec.grid);
     if line.max_heading_change(-behind, ahead) > STRAIGHT_TOLERANCE_RAD {
         return Err(SceneError::NotStraight(behind + ahead));
     }
