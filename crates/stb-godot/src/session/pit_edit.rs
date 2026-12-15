@@ -4,11 +4,13 @@
 
 use serde_json::Value;
 use stb_core::editor::{FieldInfo, PitFieldGroup, PitPlace, fields_of, kind_of, pit_fields};
-use stb_core::layout::station_at;
-use stb_core::pit::{PitEnd, station_of};
+use stb_core::layout::{offset_point, station_at};
+use stb_core::pit::{AREA_OFFSET_RANGE_M, PitEnd, station_of};
 
 use super::line::to_plan;
-use super::pit::{BLEND_ADD_RADIUS_M, BODY_HANDLE, lane_half_width, pit_end, side_of};
+use super::pit::{
+    BLEND_ADD_RADIUS_M, BODY_HANDLE, area_handle_end, lane_half_width, pit_end, side_of,
+};
 use super::{Session, describe_error, kind};
 
 /// How far along the track either way a merge or body drag looks for the pointer, metres.
@@ -78,6 +80,9 @@ impl Session {
                 .move_blend_point(end, point, along, offset, now)
                 .map_err(describe_error);
         }
+        if let Some(end) = area_handle_end(id) {
+            return self.move_area_handle(end, at);
+        }
         let around = self.handle_station(id)?;
         let (index, fraction, offset, road_half) = self
             .track_place(at, around)
@@ -99,6 +104,40 @@ impl Session {
         let place = PitPlace::Merge(pit_end(id)?);
         self.editor
             .set_pit_place(place, index, fraction, side, now)
+            .map_err(describe_error)
+    }
+
+    /// Drags the road's join with the pit area at `end` across the area: the offset
+    /// becomes how far `at` lies to the left of the area's centre line there (T-135).
+    fn move_area_handle(&mut self, end: PitEnd, at: [f64; 2]) -> Result<(), String> {
+        let ends = self.pit_blend_ends().ok_or_else(no_build)?;
+        let offset = self
+            .editor
+            .document()
+            .pit_lane()
+            .ok_or("this track has no pit lane")?
+            .merge(end)
+            .area_offset_m;
+        // The area's centre pose: the blend's end, moved back by the current offset.
+        let end_pose = if end == PitEnd::Entry {
+            ends.entry.1
+        } else {
+            ends.exit.0
+        };
+        let (cx, cy) = offset_point(&end_pose, -offset);
+        let plan = to_plan(at);
+        // The left normal of the heading is (-sin, cos); project the pointer onto it.
+        let across =
+            -(plan.0 - cx) * end_pose.heading.sin() + (plan.1 - cy) * end_pose.heading.cos();
+        let clamped = across.clamp(*AREA_OFFSET_RANGE_M.start(), *AREA_OFFSET_RANGE_M.end());
+        let path = if end == PitEnd::Entry {
+            "/entry/areaOffsetM"
+        } else {
+            "/exit/areaOffsetM"
+        };
+        let now = self.now();
+        self.editor
+            .set_pit_setting(path, Value::from(clamped), now)
             .map_err(describe_error)
     }
 

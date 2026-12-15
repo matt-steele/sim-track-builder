@@ -8,8 +8,8 @@ use super::fields::{Control, FieldInfo};
 use super::pit_points::{BODY_WIDTH_SETTING, PROFILE_SETTING};
 use crate::layout::{MAX_WIDTH_M, MIN_WIDTH_M};
 use crate::pit::{
-    AREA_TAPER_RANGE_M, BOX_SPACING_RANGE_M, HEADING_RANGE_DEG, LEAVE_RANGE_DEG, PitEnd,
-    PitLaneSpec, SPEED_RANGE_KMH,
+    AREA_OFFSET_RANGE_M, AREA_TAPER_RANGE_M, BOX_SPACING_RANGE_M, HEADING_RANGE_DEG,
+    LEAVE_RANGE_DEG, PitEnd, PitLaneSpec, SPEED_RANGE_KMH,
 };
 use crate::scene::MAX_SLOTS;
 use crate::surface::ProfilePreset;
@@ -152,6 +152,8 @@ struct MergePaths {
     leave: &'static str,
     /// Taper into the pit area.
     area: &'static str,
+    /// Offset of the road's join across the pit area.
+    offset: &'static str,
 }
 
 /// The entry merge's paths.
@@ -162,6 +164,7 @@ const ENTRY_PATHS: MergePaths = MergePaths {
     flare: "/entry/flareM",
     leave: "/entry/leaveDeg",
     area: "/entry/areaTaperM",
+    offset: "/entry/areaOffsetM",
 };
 
 /// The exit merge's paths.
@@ -172,6 +175,7 @@ const EXIT_PATHS: MergePaths = MergePaths {
     flare: "/exit/flareM",
     leave: "/exit/leaveDeg",
     area: "/exit/areaTaperM",
+    offset: "/exit/areaOffsetM",
 };
 
 /// One merge's attributes: `(path, label, control)`.
@@ -182,6 +186,7 @@ fn merge_table(end: PitEnd) -> Vec<Row> {
     };
     let distance = slider(0.0, DISTANCE_SLIDER_MAX_M, WHOLE, METRES);
     let (leave, area) = (&LEAVE_RANGE_DEG, &AREA_TAPER_RANGE_M);
+    let offset = &AREA_OFFSET_RANGE_M;
     vec![
         (p.side, "Joins the track on", Control::Choice(SIDES)),
         (
@@ -200,6 +205,11 @@ fn merge_table(end: PitEnd) -> Vec<Row> {
             p.area,
             "Taper into the pit area",
             slider(*area.start(), DISTANCE_SLIDER_MAX_M, WHOLE, METRES),
+        ),
+        (
+            p.offset,
+            "Offset in the pit area (+ left)",
+            slider(*offset.start(), *offset.end(), HALF_METRE, METRES),
         ),
     ]
 }

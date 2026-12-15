@@ -177,3 +177,25 @@ fn blend_handles_split_into_end_and_point() {
 fn the_build_reason_reads_plainly() {
     assert!(no_build().contains("does not build"));
 }
+
+#[test]
+fn dragging_an_area_handle_sets_the_roads_offset_in_the_pit_area() {
+    let mut s = with_pit();
+    let centre = handle(&s, "entry_area");
+    // Drag it 4 m to the left of the area's centre, then 2 m to the right of it.
+    let (x, y) = left_of(&s, centre, 4.0);
+    s.move_pit_handle("entry_area", [x, y]).unwrap();
+    assert!((spec(&s).entry.area_offset_m - 4.0).abs() < 0.05);
+    let (x, y) = left_of(&s, handle(&s, "body"), -2.0);
+    s.move_pit_handle("entry_area", [x, y]).unwrap();
+    assert!((spec(&s).entry.area_offset_m + 2.0).abs() < 0.05);
+    // The exit's handle sets the exit's own offset, and a far drag is held in range.
+    let exit = handle(&s, "exit_area");
+    let (x, y) = left_of(&s, exit, 500.0);
+    s.move_pit_handle("exit_area", [x, y]).unwrap();
+    assert_eq!(
+        spec(&s).exit.area_offset_m,
+        *stb_core::pit::AREA_OFFSET_RANGE_M.end()
+    );
+    assert!((spec(&s).entry.area_offset_m + 2.0).abs() < 0.05);
+}

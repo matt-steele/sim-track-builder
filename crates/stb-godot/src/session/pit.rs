@@ -2,7 +2,7 @@
 //! limiter and warnings) and its handles: the entry and exit merges, the body's
 //! start and the blend points. Map coordinates are metres, x east and y south.
 
-use stb_core::layout::offset_point;
+use stb_core::layout::{Pose, offset_point};
 use stb_core::pit::{
     ALONG_RANGE, BLEND_OFFSET_RANGE_M, BlendEnds, PitEnd, PitLaneSpec, PitShape, Side,
     beside_track, blend_ends, locate_on_blend, merge_tip_half_m, pushed, station_of,
@@ -17,8 +17,16 @@ pub const ENTRY_HANDLE: &str = "entry";
 pub const EXIT_HANDLE: &str = "exit";
 /// Handle id of the body's start.
 pub const BODY_HANDLE: &str = "body";
+/// Handle id of where the entry road meets the pit area; drag it across the area to set
+/// the road's offset there (T-135).
+pub const ENTRY_AREA_HANDLE: &str = "entry_area";
+/// Handle id of where the exit road leaves the pit area.
+pub const EXIT_AREA_HANDLE: &str = "exit_area";
 /// Separates a blend's end from a blend point's id in a handle id.
 const BLEND_SEPARATOR: char = '/';
+/// How far along the road from the pit area an area handle sits, metres, so it is
+/// never under the body's start handle.
+pub const AREA_HANDLE_SETBACK_M: f64 = 8.0;
 /// A click further than this from both blends adds no blend point, metres.
 pub const BLEND_ADD_RADIUS_M: f64 = 15.0;
 
@@ -48,9 +56,9 @@ pub struct PitView {
 /// One pit lane handle as the map draws it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PitHandleView {
-    /// Stable id: `entry`, `exit`, `body`, or `entry/n1` and the like for blend points.
+    /// Stable id: `entry`, `exit`, `body`, `entry_area`, `exit_area`, or `entry/n1` and the like for blend points.
     pub id: String,
-    /// What it is: `merge`, `body` or `blend`.
+    /// What it is: `merge`, `body`, `area` or `blend`.
     pub kind: &'static str,
     /// Map position, metres.
     pub at: [f32; 2],
@@ -165,11 +173,15 @@ impl Session {
             at: to_map(x, y),
         };
         let mut list = Vec::new();
-        for (end, id, lane_pose) in [
-            (PitEnd::Entry, ENTRY_HANDLE, ends.entry.1),
-            (PitEnd::Exit, EXIT_HANDLE, ends.exit.0),
+        for (end, id, area_id, lane_pose) in [
+            (PitEnd::Entry, ENTRY_HANDLE, ENTRY_AREA_HANDLE, ends.entry.1),
+            (PitEnd::Exit, EXIT_HANDLE, EXIT_AREA_HANDLE, ends.exit.0),
         ] {
             let merge = spec.merge(end);
+            // Where the road meets the pit area, `area_offset_m` off the area's centre,
+            // set back along the road so it does not sit on the body's handle.
+            let (x, y) = area_handle_spot(&lane_pose, end);
+            list.push(handle(area_id.to_owned(), "area", x, y));
             // The merge sits the tip's half width outside the track edge, as the lane does there.
             let half = merge_tip_half_m(merge);
             if let Some(s) = station_of(&merge.at, doc.ids(), track) {
@@ -177,12 +189,9 @@ impl Session {
                 list.push(handle(id.to_owned(), "merge", at.x, at.y));
             }
             if end == PitEnd::Entry {
-                list.push(handle(
-                    BODY_HANDLE.to_owned(),
-                    "body",
-                    lane_pose.x,
-                    lane_pose.y,
-                ));
+                // The body starts on the area's centre: undo the road's offset.
+                let (x, y) = offset_point(&lane_pose, -merge.area_offset_m);
+                list.push(handle(BODY_HANDLE.to_owned(), "body", x, y));
             }
         }
         for end in [PitEnd::Entry, PitEnd::Exit] {
@@ -227,6 +236,28 @@ impl Session {
             clamp(along, &ALONG_RANGE),
             clamp(offset, &BLEND_OFFSET_RANGE_M),
         ))
+    }
+}
+
+/// Where the area handle of `end` sits: on the blend's end pose `lane_pose`, moved back
+/// along the road ([`AREA_HANDLE_SETBACK_M`]) into the entry blend, or on into the exit's.
+fn area_handle_spot(lane_pose: &Pose, end: PitEnd) -> (f64, f64) {
+    let along = match end {
+        PitEnd::Entry => -AREA_HANDLE_SETBACK_M,
+        PitEnd::Exit => AREA_HANDLE_SETBACK_M,
+    };
+    (
+        lane_pose.x + along * lane_pose.heading.cos(),
+        lane_pose.y + along * lane_pose.heading.sin(),
+    )
+}
+
+/// The pit end an area handle `id` (`entry_area` or `exit_area`) belongs to, if it is one.
+pub(super) fn area_handle_end(id: &str) -> Option<PitEnd> {
+    match id {
+        ENTRY_AREA_HANDLE => Some(PitEnd::Entry),
+        EXIT_AREA_HANDLE => Some(PitEnd::Exit),
+        _ => None,
     }
 }
 

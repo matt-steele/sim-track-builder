@@ -24,6 +24,8 @@ pub const TAPER_RANGE_M: RangeInclusive<f64> = 0.0..=500.0;
 pub const AREA_TAPER_RANGE_M: RangeInclusive<f64> = 1.0..=500.0;
 /// Allowed angle at which the road leaves the track edge, degrees.
 pub const LEAVE_RANGE_DEG: RangeInclusive<f64> = 0.0..=30.0;
+/// Allowed offset of the road's join with the pit area from the area's centre, metres.
+pub const AREA_OFFSET_RANGE_M: RangeInclusive<f64> = -50.0..=50.0;
 /// Allowed merge flare, metres.
 pub const FLARE_RANGE_M: RangeInclusive<f64> = 0.0..=500.0;
 /// Allowed place of a blend point along its blend; the ends belong to the merge and the body.
@@ -140,6 +142,11 @@ fn check_merge(merge: &Merge, main_ids: &[String]) -> Result<(), PitError> {
         &AREA_TAPER_RANGE_M,
     )?;
     in_range("the leave angle", merge.leave_deg, &LEAVE_RANGE_DEG)?;
+    in_range(
+        "the road's offset in the pit area",
+        merge.area_offset_m,
+        &AREA_OFFSET_RANGE_M,
+    )?;
     unique(merge.points.iter().map(|p| &p.id))?;
     for point in &merge.points {
         in_range("a blend point's place", point.along, &ALONG_RANGE)?;

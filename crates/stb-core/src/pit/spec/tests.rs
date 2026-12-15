@@ -112,7 +112,9 @@ fn a_file_without_the_taper_into_the_pit_area_or_leave_angle_gets_the_defaults()
     let mut value = serde_json::to_value(lane(Side::Right, Side::Right)).unwrap();
     value["exit"].as_object_mut().unwrap().remove("areaTaperM");
     value["exit"].as_object_mut().unwrap().remove("leaveDeg");
+    value["exit"].as_object_mut().unwrap().remove("areaOffsetM");
     let back: PitLaneSpec = serde_json::from_value(value).unwrap();
     assert_eq!(back.exit.area_taper_m, crate::pit::DEFAULT_AREA_TAPER_M);
     assert_eq!(back.exit.leave_deg, crate::pit::DEFAULT_LEAVE_DEG);
+    assert_eq!(back.exit.area_offset_m, crate::pit::DEFAULT_AREA_OFFSET_M);
 }

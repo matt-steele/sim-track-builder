@@ -44,11 +44,16 @@ fn merge_fields_follow_their_end() {
     spec.exit.width_m = 7.5;
     spec.exit.area_taper_m = 18.0;
     spec.exit.leave_deg = 9.0;
+    spec.exit.area_offset_m = -3.5;
     let exit = pit_fields(&spec, PitFieldGroup::Merge(PitEnd::Exit));
-    assert_eq!(exit.len(), 6);
+    assert_eq!(exit.len(), 7);
     assert_eq!(
-        (exit[4].value.as_f64(), exit[5].value.as_f64()),
-        (Some(9.0), Some(18.0))
+        (
+            exit[4].value.as_f64(),
+            exit[5].value.as_f64(),
+            exit[6].value.as_f64()
+        ),
+        (Some(9.0), Some(18.0), Some(-3.5))
     );
     assert_eq!(
         (

@@ -68,3 +68,27 @@ fn narrow_entry_and_exit_roads_tapering_into_a_wide_pit_area_pass() {
     assert!(folder.join("ai/pit_lane.ai").is_file());
     assert_warnings(&validate(&folder), &EXPORT_WARNINGS[1..]);
 }
+
+#[test]
+fn entry_and_exit_roads_lined_up_with_opposite_sides_of_the_pit_area_pass() {
+    // 7 m roads into a 14 m area: the entry lines up with its right edge, the exit with its left.
+    let mut editor = Editor::default();
+    editor.open(open_file(STADIUM).unwrap(), 0).unwrap();
+    editor.add_pit_lane(0, 0).unwrap();
+    for (path, value) in [
+        ("/bodyWidthM", serde_json::json!(14.0)),
+        ("/entry/widthM", serde_json::json!(7.0)),
+        ("/exit/widthM", serde_json::json!(7.0)),
+        ("/entry/areaOffsetM", serde_json::json!(-3.5)),
+        ("/exit/areaOffsetM", serde_json::json!(3.5)),
+    ] {
+        editor.set_pit_setting(path, value, 0).unwrap();
+    }
+    let mut spec = ExportSpec::new("pit_offset_roads");
+    spec.texture_side = TEXTURE_SIDE;
+    let built = editor.build_export(&spec).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let folder = write_files(dir.path(), &built.files).unwrap();
+    assert!(folder.join("ai/pit_lane.ai").is_file());
+    assert_warnings(&validate(&folder), &EXPORT_WARNINGS[1..]);
+}

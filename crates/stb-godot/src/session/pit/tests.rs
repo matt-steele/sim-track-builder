@@ -53,7 +53,16 @@ fn the_view_has_the_lane_boxes_and_limiter() {
 fn handles_are_the_merges_the_body_and_blend_points() {
     let mut s = with_pit();
     let ids: Vec<String> = s.pit_handles().into_iter().map(|h| h.id).collect();
-    assert_eq!(ids, [ENTRY_HANDLE, BODY_HANDLE, EXIT_HANDLE]);
+    assert_eq!(
+        ids,
+        [
+            ENTRY_AREA_HANDLE,
+            ENTRY_HANDLE,
+            BODY_HANDLE,
+            EXIT_AREA_HANDLE,
+            EXIT_HANDLE
+        ]
+    );
     // The entry merge sits on the inside (left) edge where the first straight starts.
     let entry = handle(&s, ENTRY_HANDLE);
     let (offset_s, offset) = s.editor().layout().position_of(entry[0], -entry[1], None);
@@ -111,4 +120,30 @@ fn names_sides_and_half_widths() {
     assert_eq!(lane_half_width(&spec, PitEnd::Exit), 5.0);
     spec.elements.clear();
     assert_eq!(lane_half_width(&spec, PitEnd::Entry), 0.0);
+}
+
+#[test]
+fn an_area_handle_sits_back_along_the_road_at_its_offset() {
+    let mut s = with_pit();
+    let body = handle(&s, BODY_HANDLE);
+    // With no offset the entry's handle is on the area's centre line, set back from the body.
+    let area = handle(&s, ENTRY_AREA_HANDLE);
+    let apart = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]);
+    assert!((apart(area, body) - AREA_HANDLE_SETBACK_M).abs() < 1e-6);
+    // A 3 m offset moves it 3 m across the road, and not the body's handle.
+    s.set_pit_setting("/entry/areaOffsetM", serde_json::json!(3.0))
+        .unwrap();
+    assert_eq!(handle(&s, BODY_HANDLE), body);
+    let moved = handle(&s, ENTRY_AREA_HANDLE);
+    assert!((apart(area, moved) - 3.0).abs() < 1e-6);
+    // The exit's handle is set back the other way: past the body's end, not before it.
+    let (exit, entry) = (handle(&s, EXIT_AREA_HANDLE), handle(&s, ENTRY_AREA_HANDLE));
+    assert!(exit[0] > entry[0]);
+}
+
+#[test]
+fn area_handle_ids_name_their_end() {
+    assert_eq!(area_handle_end(ENTRY_AREA_HANDLE), Some(PitEnd::Entry));
+    assert_eq!(area_handle_end(EXIT_AREA_HANDLE), Some(PitEnd::Exit));
+    assert_eq!(area_handle_end(BODY_HANDLE), None);
 }
