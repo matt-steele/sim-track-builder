@@ -12,9 +12,12 @@ const Preferences := preload("res://ui/preferences.gd")
 ## The views a tool works in when it is not listed in `SUPPORTED`: the map only.
 const DEFAULT_SUPPORTED := [MapArea.View.MAP]
 ## The views of tools that work somewhere other than the map only, preferred view first.
+## Drivable areas are 2D only (T-131): opening them from the 3D preview or the Elevation
+## view brings the map up, and the view you left comes back when the tool closes. The 3D
+## preview still draws the areas, and you may open it by hand while the tool is open.
 const SUPPORTED := {
 	"elevation": [MapArea.View.ELEVATION, MapArea.View.PREVIEW],
-	"areas": [MapArea.View.MAP, MapArea.View.PREVIEW],
+	"areas": [MapArea.View.MAP],
 	"terrain": [MapArea.View.MAP, MapArea.View.PREVIEW],
 }
 ## Remembered choices (ui/preferences.gd); null keeps choices for this run only.
