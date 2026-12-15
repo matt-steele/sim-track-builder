@@ -20,6 +20,10 @@ One archive per platform, `sim-track-builder-<version>-<platform>.zip` (Windows)
 Linux and Windows are required. macOS bundles are unsigned test builds: they are
 attached when they build, and a macOS failure never blocks a release.
 
+On macOS the menu bar shows the app bundle's name, so `package.sh` renames the bundled
+Godot app to "Sim Track Builder" (`brand_macos_app` in `scripts/lib/release.sh`). To get
+the same name from a Godot.app you run locally, use `scripts/brand-macos-app.sh <Godot.app>`.
+
 ## Making a release
 
 1. On `main`, set `[workspace.package] version` in `Cargo.toml` to the new version
