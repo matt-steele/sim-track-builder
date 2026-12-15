@@ -1,11 +1,13 @@
 ## Whole-track settings: one width for every element (TRK-2), the rotation
-## (TRK-18), closing the layout into a circuit (TRK-12), and the lap length.
+## (TRK-18), closing the layout into a circuit (TRK-12), reversing the driving
+## direction, and the lap length.
 extends "res://ui/panel.gd"
 
 const FieldRow := preload("res://ui/field_row.gd")
 
 var length_label := Label.new()
 var loop_button := Button.new()
+var reverse_button := Button.new()
 ## The field rows, by field name.
 var rows := {}
 
@@ -15,6 +17,10 @@ func _build() -> void:
 	add_child(length_label)
 	loop_button.pressed.connect(toggle_loop)
 	add_child(loop_button)
+	reverse_button.text = "Reverse direction"
+	reverse_button.tooltip_text = "Drive the same road the other way: the arrows on the map show the direction."
+	reverse_button.pressed.connect(reverse_direction)
+	add_child(reverse_button)
 	for field: Dictionary in session.layout_fields():
 		var row: VBoxContainer = FieldRow.new()
 		row.configure(field)
@@ -32,6 +38,11 @@ func set_layout_field(field_name: String, value: Variant) -> bool:
 func toggle_loop() -> bool:
 	var state: Dictionary = session.loop_state()
 	return report(session.set_closed(not state["wanted"]))
+
+
+## Reverses the driving direction; the road stays where it is.
+func reverse_direction() -> bool:
+	return report(session.reverse_direction())
 
 
 ## The loop button's words for a loop state.

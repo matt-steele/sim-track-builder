@@ -180,27 +180,48 @@ impl TerrainSession {
     /// handle to the ground under the ray. The UI sizes the knob for the camera.
     pub fn pick(&mut self, ray: &Ray, knob_height_m: f64, grab_radius_m: f64) -> Pick {
         // The handle wins over the ground behind it.
-        if let Some(at) = self.handle_position() {
-            let knob = at + UP * knob_height_m;
-            if ray.hit_sphere(knob, grab_radius_m).is_some()
-                && let Some(constraint) = AxisDrag::begin(knob, UP, ray)
-            {
-                let natural = self.natural.as_ref().map_or(0.0, |n| n.sample(at.x, at.z));
-                self.drag = Some(HeightDrag {
-                    constraint,
-                    start_m: natural,
-                });
-                return Pick::Grabbed;
-            }
+        if self.grab(ray, knob_height_m, grab_radius_m) {
+            Pick::Grabbed
+        } else if self.place(ray) {
+            Pick::Moved
+        } else {
+            Pick::Nothing
         }
+    }
+
+    /// Starts a height drag if `ray` passes within `grab_radius_m` of the knob
+    /// (`knob_height_m` above the handle's ground point); returns whether it did.
+    /// A ray straight down the handle's axis cannot drive a drag, so it does not grab.
+    pub fn grab(&mut self, ray: &Ray, knob_height_m: f64, grab_radius_m: f64) -> bool {
+        let Some(at) = self.handle_position() else {
+            return false;
+        };
+        let knob = at + UP * knob_height_m;
+        let constraint = match ray.hit_sphere(knob, grab_radius_m) {
+            Some(_) => AxisDrag::begin(knob, UP, ray),
+            None => None,
+        };
+        let Some(constraint) = constraint else {
+            return false;
+        };
+        let natural = self.natural.as_ref().map_or(0.0, |n| n.sample(at.x, at.z));
+        self.drag = Some(HeightDrag {
+            constraint,
+            start_m: natural,
+        });
+        true
+    }
+
+    /// Moves the handle to the ground node under `ray`; false when the ray misses the ground.
+    pub fn place(&mut self, ray: &Ray) -> bool {
         let Some(hf) = self.shown.as_ref() else {
-            return Pick::Nothing;
+            return false;
         };
         let Some(hit) = raycast(hf, ray, MAX_RAY_M) else {
-            return Pick::Nothing;
+            return false;
         };
         self.handle = Some(hf.nearest_node(hit.x, hit.z));
-        Pick::Moved
+        true
     }
 
     /// Drags the grabbed handle to follow `ray`. Returns the indexes of the

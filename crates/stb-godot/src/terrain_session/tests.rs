@@ -160,3 +160,24 @@ fn the_knob_above_the_ground_is_what_grabs() {
     assert_eq!(s.pick(&at_ground, 10.0, 1.0), Pick::Moved);
     assert_eq!(s.pick(&at_knob, 10.0, 1.0), Pick::Grabbed);
 }
+
+#[test]
+fn grab_and_place_are_separate_steps() {
+    // grab never moves the handle; place never starts a drag.
+    let mut s = session();
+    assert!(
+        !s.grab(&down_at(100.0, 60.0), 0.0, 2.0),
+        "nothing to grab yet"
+    );
+    assert!(s.place(&down_at(100.0, 60.0)));
+    let at = s.handle_position().unwrap();
+    assert!(!s.end_drag(), "place started a drag");
+    let eye = Vec3::new(at.x, at.y, at.z + 50.0);
+    let elsewhere = Ray::new(eye, Vec3::new(at.x + 30.0, 0.0, at.z) - eye);
+    assert!(!s.grab(&elsewhere, 0.0, 2.0));
+    assert_eq!(s.handle_position(), Some(at), "grab moved the handle");
+    assert!(s.grab(&Ray::new(eye, at - eye), 0.0, 2.0));
+    assert!(s.end_drag());
+    let sky = Ray::new(Vec3::new(0.0, 10.0, 0.0), Vec3::new(0.0, 1.0, 0.0));
+    assert!(!s.place(&sky));
+}
