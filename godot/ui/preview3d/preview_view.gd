@@ -2,13 +2,13 @@
 ## the road and the ground round it, drawn from the Rust core's meshes, with an
 ## orbit camera and one height handle. Click the ground to move the handle there,
 ## drag its knob up or down to raise or lower the ground; the ground always meets
-## the road. Right-drag turns the view, middle-drag or Shift+right-drag pans,
-## the wheel zooms and F frames the track.
+## the road. Navigation matches the map (see orbit_controls.gd), and F frames the track.
 extends SubViewportContainer
 
 const OrbitCamera := preload("res://ui/preview3d/orbit_camera.gd")
 const MeshBuilder := preload("res://ui/preview3d/mesh_builder.gd")
 const HeightHandle := preload("res://ui/preview3d/height_handle.gd")
+const OrbitControls := preload("res://ui/preview3d/orbit_controls.gd")
 
 ## Colours, named once so the look can be changed in one place.
 const SKY := Color(0.11, 0.12, 0.14)
@@ -22,15 +22,14 @@ const AMBIENT_ENERGY := 0.6
 ## that the road never flickers through the ground just under it.
 const CAMERA_NEAR_M := 1.0
 const CAMERA_FAR_M := 30000.0
-## Zoom per wheel notch.
-const ZOOM_STEP := 1.15
 ## The controls hint in the corner: text, font size and inset, pixels.
-const HINT_TEXT := "Click ground: place handle · Drag knob: raise or lower · Right-drag: turn · Middle or Shift+right-drag: pan · Wheel: zoom · F: frame"
+const HINT_TEXT := "Click ground: place handle · Drag knob: raise or lower · Drag or two-finger scroll: pan · Pinch or wheel: zoom · Option/Alt+drag, right-drag or Shift+scroll: turn · F: frame"
 const HINT_FONT_PX := 12
 const HINT_INSET_PX := 8.0
 
 var preview := TerrainPreview.new()
 var orbit: RefCounted = OrbitCamera.new()
+var controls: RefCounted = OrbitControls.new(orbit)
 var handle: Node3D = HeightHandle.new()
 var viewport := SubViewport.new()
 var camera := Camera3D.new()
@@ -44,10 +43,8 @@ var _hint := Label.new()
 ## The track to show, and whether it changed since it was last drawn.
 var _session: TrackSession
 var _dirty := false
-## Whether the handle is being dragged, and whether the view is turning or panning.
+## Whether the handle is being dragged.
 var _dragging := false
-var _orbiting := false
-var _panning := false
 
 
 func _init() -> void:
@@ -180,61 +177,50 @@ func _gui_input(event: InputEvent) -> void:
 
 ## Routes one input event; returns true if it was used.
 func handle_input(event: InputEvent) -> bool:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		return _on_left(event.pressed, event.position)
+	if event is InputEventMouseMotion and _dragging:
+		return _drag_handle(event.position)
+	if event is InputEventKey:
+		if event.pressed and event.keycode == KEY_F:
+			frame()
+			return true
+		return false
+	var used: bool = controls.gesture(event)
 	if event is InputEventMouseButton:
-		return _on_button(event)
-	if event is InputEventMouseMotion:
-		return _on_motion(event)
-	if event is InputEventKey and event.pressed and event.keycode == KEY_F:
-		frame()
-		return true
-	return false
+		used = controls.button(event)
+	elif event is InputEventMouseMotion:
+		used = controls.motion(event)
+	if used:
+		_apply_camera()
+	return used
 
 
-## Left press picks or grabs, release ends a drag; right and middle turn and pan; the wheel zooms.
-func _on_button(event: InputEventMouseButton) -> bool:
-	match event.button_index:
-		MOUSE_BUTTON_LEFT:
-			return _on_left(event.pressed, event.position)
-		MOUSE_BUTTON_RIGHT:
-			_orbiting = event.pressed and not event.shift_pressed
-			_panning = event.pressed and event.shift_pressed
-		MOUSE_BUTTON_MIDDLE:
-			_panning = event.pressed
-		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
-			if event.pressed:
-				orbit.zoom(1.0 / ZOOM_STEP if event.button_index == MOUSE_BUTTON_WHEEL_UP else ZOOM_STEP)
-				_apply_camera()
-		_:
-			return false
-	return true
-
-
-## A left press picks the handle or the ground under `pixel`; a release ends a drag.
+## A left press grabs the knob, or starts a press that pans if dragged; a release
+## ends a knob drag, or places the handle when the press did not move.
 func _on_left(pressed: bool, pixel: Vector2) -> bool:
-	if not pressed:
+	var origin := camera.project_ray_origin(pixel)
+	var direction := camera.project_ray_normal(pixel)
+	if pressed:
+		var knob_height: float = handle.knob_position().y - handle.position.y
+		_dragging = preview.grab(origin, direction, knob_height, handle.grab_radius())
+		handle.set_hot(_dragging)
+		controls.left(not _dragging, pixel)
+		return true
+	var was_click: bool = not _dragging and not controls.left_dragged()
+	controls.left(false, pixel)
+	if _dragging:
 		_dragging = false
 		handle.set_hot(false)
 		return preview.end_drag()
-	var knob_height: float = handle.knob_position().y - handle.position.y
-	var result: int = preview.pick(camera.project_ray_origin(pixel), camera.project_ray_normal(pixel), knob_height, handle.grab_radius())
-	_dragging = result == TerrainPreview.PICK_GRABBED
-	handle.set_hot(_dragging)
-	_sync_handle()
-	return result != TerrainPreview.PICK_NOTHING
-
-
-## Drags the handle, or turns or pans the view.
-func _on_motion(event: InputEventMouseMotion) -> bool:
-	if _dragging:
-		for index in preview.drag_to(camera.project_ray_origin(event.position), camera.project_ray_normal(event.position)):
-			update_tile(index)
+	if was_click and preview.place(origin, direction):
 		_sync_handle()
-		return true
-	if _orbiting:
-		orbit.orbit(event.relative)
-	elif _panning:
-		orbit.pan(event.relative)
-	else:
-		return false
-	_apply_camera()
+	return true
+
+
+## Drags the grabbed knob to follow the mouse at `pixel`, rebuilding only the tiles that changed.
+func _drag_handle(pixel: Vector2) -> bool:
+	for index in preview.drag_to(camera.project_ray_origin(pixel), camera.project_ray_normal(pixel)):
+		update_tile(index)
+	_sync_handle()
 	return true
