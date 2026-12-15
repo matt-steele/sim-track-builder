@@ -64,7 +64,7 @@ fn pit_boxes_must_cover_ui_track_json() {
 
 #[test]
 fn misplaced_grid_slots_are_errors() {
-    // Far off the line, buried under it, and turned backwards.
+    // Far off the line, buried under it (10 m down from its 0.6 m spawn height), and turned backwards.
     let fx = Fixture::oval("oval");
     move_dummy(&fx, "AC_START_0", |m| m[12] += 500.0);
     move_dummy(&fx, "AC_START_1", |m| m[13] -= 10.0);
@@ -76,7 +76,7 @@ fn misplaced_grid_slots_are_errors() {
     let found = fx.errors(&Markers);
     assert!(mentions(&found, "AC_START_0 is"), "{found:?}");
     assert!(mentions(&found, "from the AI line (limit 20 m)"));
-    assert!(mentions(&found, "AC_START_1 is -10.0 m above the road"));
+    assert!(mentions(&found, "AC_START_1 is -9.4 m above the road"));
     assert!(mentions(
         &found,
         "AC_HOTLAP_START_0 does not face the direction of travel"

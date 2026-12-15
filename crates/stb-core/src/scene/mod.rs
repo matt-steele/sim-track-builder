@@ -7,6 +7,7 @@ mod fit;
 mod markers;
 mod material;
 mod pit;
+mod spawn;
 mod straight;
 mod surface;
 mod validate;
@@ -28,5 +29,6 @@ pub use markers::{
 };
 pub use material::{AreaTextures, SceneAssets};
 pub use pit::PitScene;
+pub use spawn::{SPAWN_CLEARANCE_M, ground_probe, is_spawn_marker, stand_spawns};
 pub use straight::{SMALLEST_MARKERS, StraightFit, fit_on_straight};
 pub use surface::Surface;
