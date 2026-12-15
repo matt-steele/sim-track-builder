@@ -202,6 +202,32 @@ fn a_long_drivable_area_on_a_straight_meets_the_road_with_no_gaps() {
 }
 
 #[test]
+fn a_layout_with_kerbs_passes_with_kerbs_that_meet_the_road() {
+    // T-020: the terrain circuit with the default kerbs (an apex and an exit kerb per
+    // corner), one a 15 cm ramp, one flat and one 2.5 m wide. The kerb meshes share
+    // the road's edges, so nothing opens a gap; the file reopens with the same kerbs.
+    let fixture = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/kerb-circuit.stbtrack"
+    );
+    let doc = open_file(&std::fs::read_to_string(fixture).unwrap()).unwrap();
+    assert_eq!(doc.kerbs().len(), 8);
+    let reopened = open_file(&doc.to_file_text("", "2026-12-15T00:00:00Z")).unwrap();
+    assert_eq!(reopened.kerbs(), doc.kerbs());
+    let mut editor = Editor::default();
+    editor.open(doc, 0).unwrap();
+    let mut spec = ExportSpec::new("kerb_circuit");
+    spec.texture_side = TEXTURE_SIDE;
+    let built = editor.build_export(&spec).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let folder = write_files(dir.path(), &built.files).unwrap();
+    let report = validate(&folder);
+    let text = report.to_text();
+    assert!(text.contains("[PASS] ground-gaps"), "{text}");
+    assert_warnings(&report, &EXPORT_WARNINGS);
+}
+
+#[test]
 fn walls_of_every_kind_export_and_validate() {
     // T-022: the terrain circuit with a tyre wall, concrete, Armco over the start line
     // and a catch fence. Walls are not ground, so ground-gaps and spawn heights ignore them.

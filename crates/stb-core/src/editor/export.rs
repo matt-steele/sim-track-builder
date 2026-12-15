@@ -97,6 +97,7 @@ impl Editor {
         let spec = self.with_ground(spec, &road, &surface)?;
         let spec = self.with_land(spec, &road, &surface)?;
         let spec = self.with_walls(spec, &surface)?;
+        let spec = self.with_kerbs(spec, &road)?;
         let files = build_track_files_with_ai(&road, &ai_line, &spec)?;
         verify(&files)?;
         Ok(BuiltTrack {
@@ -182,6 +183,28 @@ impl Editor {
     }
 }
 
+impl Editor {
+    /// `spec` with the track's kerbs (T-020) measured along `road` (the exported lap),
+    /// whose start line may not be the layout's start.
+    ///
+    /// # Errors
+    /// [`ExportError::Kerb`] for a kerb that does not fit the layout.
+    fn with_kerbs(
+        &self,
+        mut spec: ExportSpec,
+        road: &Centreline,
+    ) -> Result<ExportSpec, ExportError> {
+        if self.document().kerbs().is_empty() {
+            return Ok(spec);
+        }
+        // The export's lap starts at its start line; find where that is on the layout.
+        let start = road.frames()[0].position;
+        let (start_s, _) = self.layout().position_of(start.x, -start.z, None);
+        spec.scene.kerbs = self.kerb_bands()?.starting_at(start_s);
+        Ok(spec)
+    }
+}
+
 /// The main road's height under plan point `(x, y)`: the height of the road's cross
 /// section at its nearest station, with the sideways offset held to the road's edges,
 /// so a pit lane beside the track sits level with the road edge it runs along.
@@ -198,6 +221,8 @@ fn road_height(layout: &Layout, surface: &dyn RoadSurface, x: f64, y: f64) -> f6
 
 #[cfg(test)]
 mod area_tests;
+#[cfg(test)]
+mod kerb_tests;
 #[cfg(test)]
 mod profile_tests;
 #[cfg(test)]

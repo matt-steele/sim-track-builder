@@ -1,20 +1,21 @@
 //! Builds the whole `.kn5` for a track from its centreline.
 
-use std::collections::HashMap;
 use std::fmt;
 
 use super::PitScene;
 use super::Surface;
-use super::area::{GroundScene, mesh_nodes};
+use super::area::{GroundScene, area_and_land_nodes};
+use super::kerb::{kerb_nodes, road_range};
 use super::markers::{MAX_SLOTS, MarkerLayout, place_markers, place_markers_with_pits};
+use super::material::kerb_material_index;
 use super::material::{
-    GRASS_MATERIAL_INDEX, MARKER_MATERIAL_INDEX, ROAD_MATERIAL_INDEX, SceneAssets, material_of,
-    scene_materials,
+    GRASS_MATERIAL_INDEX, MARKER_MATERIAL_INDEX, ROAD_MATERIAL_INDEX, SceneAssets, scene_materials,
 };
 use super::spawn::{SPAWN_CLEARANCE_M, ground_probe, stand_spawns};
 use super::validate::validate;
-use super::wall::{WallBuild, wall_parts};
+use super::wall::{WallBuild, add_walls};
 use crate::ground::GroundMesh;
+use crate::kerb::KerbBands;
 use crate::kn5::{Kn5, Mesh, Node};
 use crate::mesh::{RibbonError, RibbonSpec, open_ribbon_meshes, ribbon_meshes};
 use crate::naming::NameError;
@@ -81,6 +82,9 @@ pub struct SceneSpec {
     pub land: Option<GroundMesh>,
     /// Walls, barriers and fences (T-022), stood on the ground once it is built.
     pub walls: Vec<WallBuild>,
+    /// The kerbs (T-020), measured along the exported lap; empty for none. They are cut
+    /// out of the road's edges and built as their own meshes.
+    pub kerbs: KerbBands,
 }
 
 impl SceneSpec {
@@ -98,6 +102,7 @@ impl SceneSpec {
             ground: None,
             land: None,
             walls: Vec::new(),
+            kerbs: KerbBands::default(),
         }
     }
 
@@ -228,10 +233,12 @@ pub fn road_strips(frames: &[Frame]) -> usize {
 type Range<'a> = &'a dyn Fn(&Frame) -> (f64, f64);
 
 /// The ground meshes: the road, a grass band beyond each edge (unless there is land),
-/// the pit lane's road on its own open line if there is one, then the areas and the
-/// land, numbered in that order.
+/// the pit lane's road on its own open line if there is one, then the areas, the
+/// land and the kerbs, numbered in that order.
 fn ground_nodes(line: &Centreline, spec: &SceneSpec) -> Result<Vec<Node>, SceneError> {
-    let road = |f: &Frame| (-f.half_width_right, f.half_width_left);
+    // The road narrows wherever a kerb takes its outer strip.
+    let road = |f: &Frame| road_range(&spec.kerbs, f);
+    let pit_road = |f: &Frame| (-f.half_width_right, f.half_width_left);
     // Each grass band starts where any area beside it ends.
     let left = |f: &Frame| spec.grass_range(true, f);
     let right = |f: &Frame| spec.grass_range(false, f);
@@ -262,25 +269,24 @@ fn ground_nodes(line: &Centreline, spec: &SceneSpec) -> Result<Vec<Node>, SceneE
     ribbons.extend(
         spec.pit
             .iter()
-            .map(|p| (&p.lane, Surface::Pit, &road as Range, pit_look(&p.lane))),
+            .map(|p| (&p.lane, Surface::Pit, &pit_road as Range, pit_look(&p.lane))),
     );
     let mut count = 0;
     let mut nodes = Vec::new();
     for (on, surface, range, look) in ribbons {
         nodes.extend(named_ribbons(on, surface, range, spec, look, &mut count)?);
     }
-    // The areas, then the land, sharing one sector count per surface.
-    let mut sectors = HashMap::new();
-    let meshes = [spec.ground.as_ref().map(|g| &g.mesh), spec.land.as_ref()];
-    for mesh in meshes.into_iter().flatten() {
-        nodes.extend(mesh_nodes(
-            mesh,
-            &material_of,
-            MESH_VERTEX_LIMIT,
-            &mut count,
-            &mut sectors,
-        ));
-    }
+    // The areas and the land, then the kerbs last, so a track without kerbs exports
+    // exactly as before.
+    nodes.extend(area_and_land_nodes(spec, MESH_VERTEX_LIMIT, &mut count));
+    let kerb_material = kerb_material_index(spec.ground.is_some());
+    nodes.extend(kerb_nodes(
+        line,
+        &spec.kerbs,
+        kerb_material,
+        MESH_VERTEX_LIMIT,
+        &mut count,
+    ));
     Ok(nodes)
 }
 
@@ -296,7 +302,8 @@ pub fn build_scene(
 ) -> Result<Kn5, SceneError> {
     validate(line, spec, &assets)?;
     // Materials: road, grass, the plain one for marker cubes, then the areas' if any.
-    let (materials, textures) = scene_materials(assets, spec.ground.is_some());
+    let with_kerbs = !spec.kerbs.is_empty();
+    let (materials, textures) = scene_materials(assets, spec.ground.is_some(), with_kerbs);
     let mut root = Node::dummy(&format!("FBX: {}.fbx", spec.name), crate::kn5::IDENTITY);
     root.children.extend(ground_nodes(line, spec)?);
     // The markers go after the ground, with the boxes on the pit lane if there is one.
@@ -310,26 +317,21 @@ pub fn build_scene(
     let ground = ground_probe(&root.children);
     stand_spawns(&mut markers, &ground, SPAWN_CLEARANCE_M);
     root.children.extend(markers);
-    // Walls stand on that same ground, with their materials after the scene's own.
-    let walls = wall_parts(
-        &spec.walls,
-        &ground,
-        materials.len() as i32,
-        MESH_VERTEX_LIMIT,
-    );
-    root.children.extend(walls.nodes);
-    let materials = [materials, walls.materials].concat();
-    let textures = [textures, walls.textures].concat();
-    Ok(Kn5 {
+    let mut kn5 = Kn5 {
         textures,
         materials,
         root,
         ..Kn5::default()
-    })
+    };
+    // Walls stand on that same ground, with their materials after the scene's own.
+    add_walls(&mut kn5, &spec.walls, &ground, MESH_VERTEX_LIMIT);
+    Ok(kn5)
 }
 
 #[cfg(test)]
 mod area_tests;
+#[cfg(test)]
+mod kerb_tests;
 #[cfg(test)]
 mod land_tests;
 #[cfg(test)]

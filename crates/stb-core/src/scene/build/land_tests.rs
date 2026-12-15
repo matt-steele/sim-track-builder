@@ -46,6 +46,7 @@ fn land_replaces_the_grass_bands_and_follows_the_areas() {
             gravel: tex("gravel.dds"),
             sand: tex("sand.dds"),
         }),
+        kerb: None,
     };
     let kn5 = build_scene(&line, &spec, assets).unwrap();
     let ground: Vec<&str> = kn5

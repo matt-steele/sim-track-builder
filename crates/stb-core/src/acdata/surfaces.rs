@@ -74,6 +74,12 @@ const SAND_SIN_HEIGHT_M: f64 = 0.02;
 const SAND_SIN_LENGTH_M: f64 = 0.4;
 /// Dirt gravel and sand throw onto tyres, 0 to 1 (as grass).
 const LOOSE_DIRT_ADDITIVE: f64 = 1.0;
+/// A kerb's grip multiplier (Mugello's `KERB`).
+const KERB_FRICTION: f64 = 0.92;
+/// Strength of the vibration over a kerb (starting value, to tune in AC).
+const KERB_VIBRATION_GAIN: f64 = 0.5;
+/// Wavelength of the vibration over a kerb, metres: one red and one white block.
+const KERB_VIBRATION_LENGTH_M: f64 = 2.0;
 /// The force-feedback effect value that means "none".
 const NO_FF_EFFECT: &str = "NULL";
 
@@ -105,6 +111,13 @@ pub fn surface_def(surface: Surface) -> SurfaceDef {
         Surface::Runoff | Surface::Gravel | Surface::Sand => off_track_def(surface, &base),
         Surface::Pit => SurfaceDef {
             is_pitlane: true,
+            ..base
+        },
+        // Kerbs count for laps but grip a little less and shake the wheel.
+        Surface::Kerb => SurfaceDef {
+            friction: KERB_FRICTION,
+            vibration_gain: KERB_VIBRATION_GAIN,
+            vibration_length: KERB_VIBRATION_LENGTH_M,
             ..base
         },
         Surface::Grass => SurfaceDef {
