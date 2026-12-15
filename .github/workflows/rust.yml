@@ -28,6 +28,12 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       # NFR-11: files under 250 lines.
       - run: scripts/check-rust-file-size.sh
+      # Release and Godot download scripts (T-008): shellcheck (preinstalled on the
+      # runner) and their unit tests, one per helper function.
+      - name: Release scripts (shellcheck and tests)
+        run: |
+          shellcheck -x scripts/fetch-godot.sh scripts/lib/release.sh scripts/tests/test-release-lib.sh
+          scripts/tests/test-release-lib.sh
 
   coverage:
     name: Every function tested (coverage)
@@ -72,11 +78,6 @@ jobs:
     # run scripts/visual-check.sh with --update (see crates/README.md) and commit the goldens.
     name: Visual checks (Godot renders)
     runs-on: ubuntu-latest
-    env:
-      GODOT_VERSION: 4.7.2-stable
-      GODOT_ZIP: Godot_v4.7.2-stable_linux.x86_64.zip
-      # From the release's SHA512-SUMS.txt; pinned here so a swapped download fails.
-      GODOT_SHA512: 9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65
     steps:
       - uses: actions/checkout@v4
       - run: rustup toolchain install
@@ -87,15 +88,16 @@ jobs:
           sudo apt-get install -y xvfb libgl1 libgl1-mesa-dri libxcursor1 libxinerama1 libxi6 libxrandr2
       - run: scripts/build-godot.sh release
       - run: cargo build --release --bin stb-export
+      # Version and checksum are pinned in scripts/godot/pins.env.
       - name: Download Godot
+        id: godot
+        # A plain assignment keeps the script's exit status, so a bad download fails here.
         run: |
-          curl -fsSL -o godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/${GODOT_ZIP}"
-          echo "${GODOT_SHA512}  godot.zip" | sha512sum -c -
-          unzip -q godot.zip -d godot-app
-          chmod +x godot-app/Godot_v4.7.2-stable_linux.x86_64
+          bin="$(scripts/fetch-godot.sh linux godot-app)"
+          echo "bin=$bin" >> "$GITHUB_OUTPUT"
       - name: Compare renders with the goldens
         timeout-minutes: 10
-        run: scripts/visual-check.sh godot-app/Godot_v4.7.2-stable_linux.x86_64 target/release visual-work
+        run: scripts/visual-check.sh "${{ steps.godot.outputs.bin }}" target/release visual-work
       # Actual and diff pictures (differences in red), to see what changed or adopt new goldens.
       - uses: actions/upload-artifact@v4
         if: always()
@@ -139,39 +141,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Godot download names and checksums are pinned per platform in scripts/godot/pins.env.
         include:
           - os: ubuntu-latest
-            godot_zip: Godot_v4.7.2-stable_linux.x86_64.zip
-            # From the release's SHA512-SUMS.txt; pinned here so a swapped download fails.
-            godot_sha512: 9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65
-            godot_bin: Godot_v4.7.2-stable_linux.x86_64
+            platform: linux
             launcher: run.sh
-            extract: unzip -q godot.zip -d godot-app
             archive: tar -czf bundle.tar.gz bundle
             artifact: bundle.tar.gz
           - os: windows-latest
-            godot_zip: Godot_v4.7.2-stable_win64.exe.zip
-            # From the release's SHA512-SUMS.txt; pinned here so a swapped download fails.
-            godot_sha512: 83decd58fdf67b9d657958a1ae6bf1929c20785315a81effe245874cdc57acb709bf868e00778a96984338c1b29dafdb453c6847747694621c6ecf5da2259993
-            godot_bin: Godot_v4.7.2-stable_win64_console.exe
+            platform: windows
             launcher: run.bat
-            extract: 7z x -y godot.zip -ogodot-app
             archive: 7z a -tzip bundle.zip bundle
             artifact: bundle.zip
           - os: macos-latest
-            godot_zip: Godot_v4.7.2-stable_macos.universal.zip
-            # From the release's SHA512-SUMS.txt; pinned here so a swapped download fails.
-            godot_sha512: 38aa16e5bba2083941fc5b3e54be0089bd4cc35e32415f5b9fd9a8a6a7b9818255d44532ea8ef94b5aef56c4b407c2d634fa4f657e4ebe681ebbf59b7bac69ca
-            godot_bin: Godot.app/Contents/MacOS/Godot
+            platform: macos
             launcher: run.sh
-            extract: unzip -q godot.zip -d godot-app
             archive: tar -czf bundle.tar.gz bundle
             artifact: bundle.tar.gz
     runs-on: ${{ matrix.os }}
     # macOS is for test builds only, as above.
     continue-on-error: ${{ matrix.os == 'macos-latest' }}
-    env:
-      GODOT_VERSION: 4.7.2-stable
     defaults:
       run:
         shell: bash
@@ -182,23 +171,22 @@ jobs:
       - name: Build the Rust extension
         run: scripts/build-godot.sh release
       - name: Download Godot
+        id: godot
+        # Version and checksums are pinned in scripts/godot/pins.env. A plain assignment
+        # keeps the script's exit status, so a bad download fails here.
         run: |
-          curl -fsSL -o godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/${{ matrix.godot_zip }}"
-          # sha512sum on Linux and Windows (Git Bash), shasum on macOS.
-          sum="sha512sum"; command -v sha512sum >/dev/null || sum="shasum -a 512"
-          echo "${{ matrix.godot_sha512 }}  godot.zip" | $sum -c -
-          ${{ matrix.extract }}
-          chmod +x "godot-app/${{ matrix.godot_bin }}" || true
+          bin="$(scripts/fetch-godot.sh ${{ matrix.platform }} godot-app)"
+          echo "bin=$bin" >> "$GITHUB_OUTPUT"
       - name: Smoke test (load the extension, edit, export, check files)
         # A script error leaves Godot running, so cap the time.
         timeout-minutes: 5
         run: |
           mkdir smoke-out
-          "godot-app/${{ matrix.godot_bin }}" --headless --path godot --script res://tests/smoke.gd -- "$PWD/smoke-out"
+          "${{ steps.godot.outputs.bin }}" --headless --path godot --script res://tests/smoke.gd -- "$PWD/smoke-out"
       - name: GDScript unit tests (every script function, NFR-10)
         timeout-minutes: 5
         run: |
-          "godot-app/${{ matrix.godot_bin }}" --headless --path godot --script res://tests/run_tests.gd
+          "${{ steps.godot.outputs.bin }}" --headless --path godot --script res://tests/run_tests.gd
       - name: Assemble a runnable bundle
         run: |
           mkdir -p bundle/godot-app
