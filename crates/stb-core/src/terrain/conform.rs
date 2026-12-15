@@ -187,13 +187,7 @@ fn node_box(
 
 /// Distance from ground point `gx`, `gz` to the road between `a` and `b`, beyond
 /// the road edge, with the road height at the closest point.
-fn segment_distance(
-    a: &RoadSample,
-    b: &RoadSample,
-    gx: f64,
-    gz: f64,
-    segment: usize,
-) -> Nearest {
+fn segment_distance(a: &RoadSample, b: &RoadSample, gx: f64, gz: f64, segment: usize) -> Nearest {
     // Project onto the segment in the ground plane, clamped to its ends.
     let (dx, dz) = (b.position.x - a.position.x, b.position.z - a.position.z);
     let len2 = dx * dx + dz * dz;
@@ -228,5 +222,7 @@ fn segment_distance(
     }
 }
 
+#[cfg(test)]
+mod steep_tests;
 #[cfg(test)]
 mod tests;

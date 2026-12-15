@@ -21,6 +21,7 @@ grid_nudge_fixture=crates/stb-validate/tests/fixtures/grid-nudge-circuit.stbtrac
 sector_fixture=crates/stb-validate/tests/fixtures/sector-circuit.stbtrack
 band_fixture=crates/stb-validate/tests/fixtures/band-circuit.stbtrack
 beside_fixture=crates/stb-validate/tests/fixtures/beside-grid-circuit.stbtrack
+steep_fixture=crates/stb-validate/tests/fixtures/steep-circuit.stbtrack
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 format=text
 if [ -n "${GITHUB_ACTIONS:-}" ]; then format=github; fi
@@ -63,11 +64,14 @@ mkdir -p "$out"
 # The terrain circuit with its six pit boxes starting 40 m behind the start line, beside
 # the grid (T-074), so a dozen slots fit with little room ahead of the line.
 "$bin/stb-export" layout --file "$beside_fixture" --out "$out" --id beside_grid_circuit
+# A 120 m-straight circuit climbing 40 m in a few hundred metres (T-110): the road-shape
+# grade warning is expected; the land must still meet the road with no gaps (ground-gaps).
+"$bin/stb-export" layout --file "$steep_fixture" --out "$out" --id steep_circuit
 tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit" "$out/hilly_circuit"
   "$out/profiled_circuit" "$out/runoff_circuit" "$out/terrain_circuit" "$out/large_circuit"
   "$out/long_verge_circuit" "$out/kerb_circuit" "$out/walls_circuit" "$out/grid_circuit"
   "$out/grid_nudge_circuit" "$out/sector_circuit" "$out/band_circuit"
-  "$out/beside_grid_circuit")
+  "$out/beside_grid_circuit" "$out/steep_circuit")
 
 # Every preset is an open section, so each is exported auto-closed (T-014): a corner,
 # a straight and a corner join its ends. Every one must export and validate.

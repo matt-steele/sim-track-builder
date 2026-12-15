@@ -262,3 +262,10 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Done when:** choosing a tool never changes the view (Map, Elevation, 3D preview) unless the tool cannot work in it, and the view comes back when the tool closes or is replaced.
 - **Choice:** `ui/shell/tool_views.gd` lists the views each tool works in. Map-only: every tool except Elevation (Elevation view or 3D preview, Elevation view preferred), Drivable areas and Land terrain (Map or 3D preview, Map preferred). A tool opens in the showing view if it works there; otherwise it takes its preferred view and remembers the view it left, which returns on close or when another tool replaces it. Picking a view yourself cancels the return and, when the open tool works there, becomes that tool's preferred view (saved as `tool_views` in preferences; also set on Preferences > Editor). This removes the old "Elevation editing opens the 3D preview" jump (pressing H on the map).
 - **Alternatives:** always jump to the preferred view on open (disorienting, the tester's complaint); never return the view on close (leaves the user in a view the tool forced on them); let Kerbs, Walls and others work in Elevation or 3D (they edit on the map only).
+
+## 2026-12-15 T-110: terrain gap on steep roads
+- **Done when:** the 3D preview's ground meets a steep road's edge with no gap, and a steep circuit exports and passes `stb-validate`.
+- **Choice:** neighbouring road segments count as one road in `conform_to_road`'s tie-break (nearer centre wins); only non-neighbours (crossings) take the lower road. Export unchanged (it had no gap). Details in `decisions/steep-terrain.md`.
+- **Alternatives:** a height-difference threshold (fragile on steep roads); a slope-limited wide blend for the export land (tried, steps between roads at different heights, dropped).
+- **Why:** the lower neighbour pulled the ground about 1 m under a 45% road at its edge. For Matt: if a gap shows in an exported model, send the track.
+
