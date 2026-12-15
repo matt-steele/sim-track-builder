@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Unit tests for scripts/lib/context.sh: one test per function (NFR-10), run against a
+# small handoff folder written here, so they do not depend on the real claude_log.
+# Usage: scripts/tests/test-context.sh   (exits non-zero if any test fails)
+set -uo pipefail
+
+here="$(cd "$(dirname "$0")" && pwd)"
+work="$(mktemp -d "${TMPDIR:-/tmp}/stb-context-test.XXXXXX")"
+trap 'rm -rf "$work"' EXIT
+# shellcheck source=scripts/lib/context.sh
+. "$here/../lib/context.sh"
+
+failures=0
+# Compares two values and reports a failure with the test's name.
+assert_eq() {
+  if [ "$2" != "$3" ]; then
+    echo "FAIL $1: expected '$2', got '$3'"
+    failures=$((failures + 1))
+  fi
+}
+
+# A handoff in miniature: rules, a status list with a nested entry, then a later section.
+mkdir -p "$work/decisions" "$work/designs" "$work/spikes"
+cat >"$work/PROJECT_CONTEXT.md" <<'DOC'
+# Project context
+
+## Goal
+
+Build it.
+
+## Status (today)
+
+- **Kerbs (T-020)**: kerb stretches.
+- **Walls**: concrete and Armco.
+- **Open follow-ups**:
+  - Time Attack crashes.
+  - A kerb follow-up that is nested.
+
+## Open questions
+
+- Not status, even though it says kerb.
+DOC
+cat >"$work/DECISIONS.md" <<'DOC'
+# Decision log
+
+Intro that mentions walls but is not a section.
+
+## Kerbs slice
+
+- Kerb width is clamped.
+
+## Walls slice
+
+- Armco posts every 4 m.
+DOC
+echo "Kerb choices." >"$work/decisions/kerbs.md"
+echo "Mentions ARMCO only in its text." >"$work/designs/barriers.md"
+echo "Unrelated." >"$work/spikes/other.md"
+
+test_context_essentials() {
+  assert_eq "essentials stop before status" "$(printf '# Project context\n\n## Goal\n\nBuild it.\n')" \
+    "$(context_essentials "$work/PROJECT_CONTEXT.md")"
+}
+
+test_context_status() {
+  local file="$work/PROJECT_CONTEXT.md"
+  assert_eq "status one word" "- **Walls**: concrete and Armco." "$(context_status "$file" walls)"
+  # Matching ignores case, a nested bullet brings its whole entry, and later sections are not status.
+  assert_eq "status nested and case" 4 "$(context_status "$file" KERB | grep -c .)"
+  assert_eq "status any word" 2 "$(context_status "$file" armco t-020 | wc -l | tr -d ' ')"
+  assert_eq "status no match" "" "$(context_status "$file" pitlane)"
+}
+
+test_context_titles() {
+  assert_eq "titles count" 3 "$(context_titles "$work/PROJECT_CONTEXT.md" | wc -l | tr -d ' ')"
+  assert_eq "titles cut long entries" "- **Ker..." "$(CONTEXT_TITLE_WIDTH=7 context_titles "$work/PROJECT_CONTEXT.md" | head -1)"
+}
+
+test_context_decisions() {
+  local file="$work/DECISIONS.md"
+  assert_eq "decisions by heading" "$(printf '## Kerbs slice\n\n- Kerb width is clamped.\n')" "$(context_decisions "$file" kerbs)"
+  assert_eq "decisions by text" "## Walls slice" "$(context_decisions "$file" armco | head -1)"
+  # The text above the first heading is never a section.
+  assert_eq "decisions skip intro" 1 "$(context_decisions "$file" walls | grep -c '^## ')"
+  assert_eq "decisions no match" "" "$(context_decisions "$file" pitlane)"
+}
+
+test_context_files() {
+  assert_eq "files by name" "$work/decisions/kerbs.md" "$(context_files "$work" kerb)"
+  assert_eq "files by text" "$work/designs/barriers.md" "$(context_files "$work" armco)"
+  assert_eq "files no match" "" "$(context_files "$work" pitlane)"
+}
+
+# Every helper in the library must have a test_<name> here (the scripts' version of
+# the 100% function coverage gate the Rust and GDScript code have).
+for fn in $(bash -c ". '$here/../lib/context.sh' && declare -F" | awk '{ print $3 }'); do
+  if ! declare -F "test_$fn" >/dev/null; then
+    echo "FAIL coverage: $fn has no test_$fn"
+    failures=$((failures + 1))
+  fi
+done
+
+# Run every test_* function defined above, so a new test cannot be forgotten.
+for t in $(declare -F | awk '$3 ~ /^test_/ { print $3 }'); do
+  "$t"
+done
+if [ "$failures" -gt 0 ]; then
+  echo "$failures context helper check(s) failed"
+  exit 1
+fi
+echo "context helper tests passed"

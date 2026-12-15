@@ -35,7 +35,7 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - Comment well: doc comments on every public item (`missing_docs` denied) and step-by-step comments inside functions (NFR-13). Use interfaces/traits at boundaries. **No hard-coded values**: use named constants or config.
 - Memory safety: no `unsafe` outside the Godot binding; watch for leaks, especially in Godot-side objects.
 - GDScript: every script function has a unit test in `godot/tests/unit/test_*.gd`, run by the headless runner `godot/tests/run_tests.gd` in the Godot CI job (NFR-10). A smoke test (`godot/tests/smoke.gd`) drives the real UI end to end. UI values (defaults, ranges, ids) come from the extension, never copied into GDScript (NFR-18).
-- Strict lint: functions under 50 lines, files at most 250 code lines (NFR-11), clippy pedantic, `cargo fmt`. Local gate: `cargo test --workspace`, `cargo clippy --workspace --all-targets -- -D warnings`, `scripts/check-rust-file-size.sh`.
+- Strict lint: functions under 50 lines, files at most 250 code lines (NFR-11), clippy pedantic, `cargo fmt`. Local gate: `scripts/check-all.sh` runs every CI gate with one line each (`--fast` for fmt, clippy, file size, scripts and tests; `--with godot` adds the Godot smoke and unit tests).
 - Pinned toolchain: Rust 1.97.0 (`rust-toolchain.toml`), Node via `.nvmrc`.
 - Small **stacked PRs** titled like `M2 3/8: <what>`, each with "Merge after #N" in the body.
 - Do a **bug review before handoff** of a PR.
@@ -47,6 +47,8 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - A separate **on-demand reviewer thread** reviews PRs and merges them in sequence, with Matt's approval.
 - **Model casting**: Sonnet 5.5 by default (docs, UI wiring on set patterns, tests against clear specs, CI, setup). Opus 5.5 for core and format work (kn5 and AI writers, Rust/Godot architecture, mesh/terrain generation, live regeneration) and for reviews. **Never Fable.**
 - **Machines**: AC testing happens supervised on Matt's own machines, coordinated with him. **Never use any of his machines without asking.** Machine specifics live in the private project files, not in this public repo.
+- **Scripted chores** (use these, not hand-written `gh api` calls; the table is in the root `CLAUDE.md`): `scripts/context.sh <words>` reads only the relevant part of this log; `scripts/check-all.sh` runs the CI gates locally; `scripts/open-pr.sh` opens a PR with the attribution lines, "Done when" and "Merge after #N" in order; `scripts/pr-stack.sh status|retarget|merge|sync` drives a PR stack (merge refuses anything not green on the default branch); `scripts/ci-failures.sh <pr>` shows the failing part of each red check's log.
+- **CI finds things by name**: `scripts/lint-scripts.sh` shellchecks every `scripts/**/*.sh` and runs every `scripts/tests/test-*.sh`; `scripts/coverage.sh` exempts every Godot bridge named `*_api.rs`. A new script, script test or bridge needs no workflow edit.
 - Test builds: every CI run uploads `stb-export` for Linux, Windows and macOS as artifacts.
 
 ## Status (2026-12-15)
@@ -170,3 +172,4 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - 2026-12-15: Slice C (usability): one Track tool, radius in metres, fixed length ranges, camera follow, split, duplicate and move elements; see DECISIONS.md.
 - 2026-12-15: Slice D (loop closing and auto-close, T-101, B-03, U-07): status and `decisions/auto-close.md`.
 - 2026-12-15: Slice F (usability): track details in Export settings, self-clearing toast with history, Saved notice and unsaved dot, far pit lane warning; see DECISIONS.md.
+- 2026-12-15: Workflow tooling: `CLAUDE.md`, `scripts/context.sh`, `check-all.sh`, `open-pr.sh`, `pr-stack.sh`, `ci-failures.sh`, `lint-scripts.sh`, `coverage.sh`; new PR template; this log is now read through `scripts/context.sh`. Decisions in `DECISIONS.md`.
