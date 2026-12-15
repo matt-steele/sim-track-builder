@@ -128,7 +128,7 @@ change that looks wrong fails even when every unit test passes. It runs
   are flat unlit colours (ROAD grey, GRASS green, ...) so pictures do not depend on the GPU.
 - Screenshots the editor screen empty, with a preset loaded, in the Elevation view, in the 3D
   preview, which draws with our track shaders and sky (T-057, `godot/shaders/`), and with the
-  default kerbs placed and one selected (zoomed in on it).
+  default kerbs placed and one selected (zoomed in on it), and those kerbs in the 3D preview.
 - Compares each with `godot/tests/golden/*.png`: a pixel differs when a channel is more than 12/255
   off; a track picture fails above 0.2% differing pixels, an editor picture above 2% (text). All the
   numbers are in `godot/visual/visual_config.gd`.
@@ -144,3 +144,9 @@ scripts/visual-check.sh <godot> target/release /tmp/visual --update
 
 The CI artifact holds the pictures CI drew, which is the safest source when goldens made on your
 machine differ from CI's by more than the tolerance.
+
+The goldens are plain files, read with `Image.load_from_file`, not Godot resources, so
+`godot/tests/golden/.gdignore` keeps the editor from importing them: no `*.png.import` files appear
+there. Elsewhere in `godot/`, commit the `*.uid` files Godot writes beside scripts and shaders (Godot
+4.4 and later resolve `uid://` references through them) and any `*.import` file of a real imported
+resource; only `godot/.godot/` is ignored.

@@ -56,7 +56,10 @@ fn set_road_builds_ground_round_the_track() {
     assert!(!tile.positions.is_empty() && tile.indices.len().is_multiple_of(3));
     assert!(s.tile_arrays(cols * rows).is_err());
     // The road mesh is drawn from the same frames.
-    assert_eq!(s.road_arrays(), road_arrays(&frames(0.0), false));
+    assert_eq!(
+        s.road_arrays(),
+        road_arrays(&frames(0.0), false, &KerbBands::default())
+    );
 }
 
 #[test]
@@ -229,4 +232,46 @@ fn grab_and_place_are_separate_steps() {
     assert!(s.end_drag());
     let sky = Ray::new(Vec3::new(0.0, 10.0, 0.0), Vec3::new(0.0, 1.0, 0.0));
     assert!(!s.place(&sky));
+}
+
+#[test]
+fn kerbs_set_on_a_circuit_are_drawn_and_cut_the_road() {
+    // A straight closed "lap" of the test road with one left kerb from 50 m to 150 m.
+    use stb_core::kerb::{KerbProfile, KerbSpan};
+    use stb_core::pit::Side;
+    let mut s = TerrainSession::default();
+    s.set_road(&frames(0.0), true).unwrap();
+    assert!(s.kerb_arrays().is_empty());
+    let full = s.road_arrays();
+    s.set_kerbs(KerbBands {
+        spans: vec![KerbSpan {
+            side: Side::Left,
+            start_s: 50.0,
+            length_m: 100.0,
+            width_m: 1.0,
+            height_m: 0.05,
+            profile: KerbProfile::Flat,
+        }],
+        lap_m: 210.0,
+        closed: true,
+    });
+    assert_eq!(s.kerb_arrays().len(), 1);
+    assert_ne!(s.road_arrays(), full);
+    // Clearing the kerbs restores the full road.
+    s.set_kerbs(KerbBands::default());
+    assert!(s.kerb_arrays().is_empty());
+    assert_eq!(s.road_arrays(), full);
+}
+
+#[test]
+fn default_kerbs_on_an_open_section_are_drawn() {
+    // An open stadium ends on a frame at its full length; its kerbs still draw.
+    let mut session = crate::session::tests::stadium();
+    session.set_closed(false).unwrap();
+    session.place_default_kerbs().unwrap();
+    let (frames, closed) = session.road_3d().unwrap();
+    let mut terrain = TerrainSession::default();
+    terrain.set_road(&frames, closed).unwrap();
+    terrain.set_kerbs(session.editor().kerb_bands().unwrap());
+    assert_eq!(terrain.kerb_arrays().len(), session.kerb_views().len());
 }

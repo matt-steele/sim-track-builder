@@ -7,6 +7,7 @@ fn preview_parts_stand_for_export_surfaces() {
     // The road, the land as grass, and each drivable area kind as its export surface.
     assert_eq!(part_surface(ROAD_PART), Some(Surface::Road));
     assert_eq!(part_surface(LAND_PART), Some(Surface::Grass));
+    assert_eq!(part_surface(KERB_PART), Some(Surface::Kerb));
     assert_eq!(part_surface("asphalt"), Some(Surface::Runoff));
     assert_eq!(part_surface("gravel"), Some(Surface::Gravel));
     assert_eq!(part_surface("grass"), Some(Surface::Grass));
@@ -22,6 +23,8 @@ fn part_shading_follows_the_export_material() {
     assert_eq!(road.float("ks_specular"), Some(0.1));
     let gravel = part_shading("gravel").unwrap();
     assert_eq!(gravel.textures[0].1, "gravel.dds");
+    let kerb = part_shading(KERB_PART).unwrap();
+    assert_eq!(kerb.textures[0].1, "kerb.dds");
     assert!(part_shading("lava").is_none());
 }
 

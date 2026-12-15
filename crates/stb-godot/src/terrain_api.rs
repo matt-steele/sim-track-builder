@@ -65,10 +65,17 @@ impl TerrainPreview {
             .map_or_else(|_| VarDictionary::new(), |a| arrays_dict(&a))
     }
 
-    /// The road surface's arrays, as `tile_mesh`.
+    /// The road surface's arrays, as `tile_mesh`, cut where kerbs are drawn.
     #[func]
     fn road_mesh(&self) -> VarDictionary {
         arrays_dict(&self.terrain.road_arrays())
+    }
+
+    /// The kerbs' arrays (T-020), one dictionary per mesh as `tile_mesh`; draw them
+    /// with `TrackShaders.kerb_part()`'s material.
+    #[func]
+    fn kerb_meshes(&self) -> Array<VarDictionary> {
+        self.terrain.kerb_arrays().iter().map(arrays_dict).collect()
     }
 
     /// Whether the handle has been placed.
@@ -146,6 +153,9 @@ impl TerrainPreview {
         let mut changed = self.terrain.set_road(&frames, closed)?;
         let points = track.session.editor().document().terrain_points();
         changed.extend(self.terrain.set_land(points));
+        // Kerbs that no longer fit the layout are left out of the preview, as the map does.
+        let kerbs = track.session.editor().kerb_bands().unwrap_or_default();
+        self.terrain.set_kerbs(kerbs);
         changed.sort_unstable();
         changed.dedup();
         Ok(changed)
