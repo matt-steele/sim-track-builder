@@ -11,6 +11,7 @@ use super::material::{
     GRASS_MATERIAL_INDEX, MARKER_MATERIAL_INDEX, ROAD_MATERIAL_INDEX, SceneAssets, material_of,
     scene_materials,
 };
+use super::spawn::{SPAWN_CLEARANCE_M, ground_probe, stand_spawns};
 use super::validate::validate;
 use crate::ground::GroundMesh;
 use crate::kn5::{Kn5, Mesh, Node};
@@ -295,12 +296,18 @@ pub fn build_scene(
     let mut root = Node::dummy(&format!("FBX: {}.fbx", spec.name), crate::kn5::IDENTITY);
     root.children.extend(ground_nodes(line, spec)?);
     // The markers go after the ground, with the boxes on the pit lane if there is one.
-    let markers = match &spec.pit {
+    let mut markers = match &spec.pit {
         Some(pit) => {
             place_markers_with_pits(line, spec.road_markers(), &pit.boxes, MARKER_MATERIAL_INDEX)
         }
         None => place_markers(line, spec.road_markers(), MARKER_MATERIAL_INDEX),
     };
+    // Spawns stand a set height above the ground just built, not on the centreline's idea of it.
+    stand_spawns(
+        &mut markers,
+        &ground_probe(&root.children),
+        SPAWN_CLEARANCE_M,
+    );
     root.children.extend(markers);
     Ok(Kn5 {
         textures,
