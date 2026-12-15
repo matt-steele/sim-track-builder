@@ -188,6 +188,7 @@ func _ready() -> void:
 	view.profile_slice_picked.connect(pick_profile_slice)
 	view.profile_slice_moved.connect(profile_panel.move_slice)
 	view.profile_tapped.connect(profile_panel.add_slice)
+	view.profile_slice_delete_requested.connect(profile_panel.remove_slice)
 	view.terrain_point_picked.connect(pick_terrain_point)
 	view.terrain_point_moved.connect(terrain_panel.move_point)
 	view.terrain_tapped.connect(terrain_panel.add_point)

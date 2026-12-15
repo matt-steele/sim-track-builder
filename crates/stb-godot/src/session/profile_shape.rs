@@ -95,6 +95,40 @@ impl Session {
             .map_err(describe_error)
     }
 
+    /// Copies slice `id`'s cross-section (points and pivot) to the clipboard.
+    ///
+    /// # Errors
+    /// An unknown slice, as text.
+    pub fn copy_profile_shape(&mut self, id: &str) -> Result<(), String> {
+        let shape = self
+            .slice_shape(id)
+            .cloned()
+            .ok_or_else(|| format!("there is no profile slice {id}"))?;
+        self.profile_clipboard = Some(shape);
+        Ok(())
+    }
+
+    /// Whether a cross-section has been copied and can be pasted.
+    #[must_use]
+    pub fn has_profile_clipboard(&self) -> bool {
+        self.profile_clipboard.is_some()
+    }
+
+    /// Gives slice `id` the copied cross-section, as one undo step.
+    ///
+    /// # Errors
+    /// Nothing copied yet, an unknown slice, or a refused edit, as text.
+    pub fn paste_profile_shape(&mut self, id: &str) -> Result<(), String> {
+        let shape = self
+            .profile_clipboard
+            .clone()
+            .ok_or("copy a slice's curve first")?;
+        let now = self.now();
+        self.editor
+            .set_profile_shape(id, shape, now)
+            .map_err(describe_error)
+    }
+
     /// Sets the default profile to preset `preset_id`.
     ///
     /// # Errors

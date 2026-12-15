@@ -11,3 +11,12 @@ Reversible choices made while building Matt's P1 elevation and profile tickets, 
 - **Delete: right-click a knob** in the Elevation view, beside the card's Remove point button and the Delete key (T-106).
 - **Height zoom: drag up or down in the strip of height labels (up zooms in), or Ctrl + wheel, or wheel over the strip**, about the height under the pointer; limits 0.5 m to 4000 m of range (T-108). Alternative: drag anywhere on the plot; rejected because plot drags pan and add.
 - **The height axis now holds still through edits** (U-10): it fits on first view of a track, grows only when the road leaves it, and a hand zoom is never overridden. **Fit view** (card button, View > Fit view, F) releases a hand zoom and fits the whole lap and every height (T-109).
+
+## G 2/2: Road profile (2026-12-15)
+
+- **While "Edit slices" is on, a click on the map that is not on a bar or a + button adds a slice** (T-104). A miss is silent unless the Add slice button is armed, then a toast says "Click on the road to add a slice." Why: a silent miss on a plain click avoids nagging when the user clicks the background. This replaces picking an element by clicking the road while slices are edited; turn Edit slices off to pick.
+- **The click snap is 20 px past the road's edge** (U-12), converted to metres at the current zoom; it was a fixed 1 m before.
+- **Slide: bar drag (existing) plus a "Position along the lap" slider** in the slice's inspector card (T-105). Slices still must stay 1 m apart.
+- **Delete: right-click a bar**, beside Remove slice and the Delete key (T-106).
+- **Copy curve and Paste curve in the slice card** (T-107). The copy is the whole cross-section, points and pivot, so the pasted slice draws exactly the same shape; the clipboard lives in the session (cleared on restart, not saved), and a paste is one undo step. Alternative: points only; rejected because a camber pinned at the left edge would change meaning under a centre pivot.
+- **Not done**: U-12's "Apply to element with a ramp length" and the corner inspector's "Camber this corner", and U-11's numeric table. Larger designs; suggest as their own slice.
