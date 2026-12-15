@@ -33,7 +33,7 @@ use stb_core::editor::{
 
 pub use elevation::{EDGE_BOTH, EDGE_LEFT_NAME, EDGE_RIGHT_NAME, ElevationView, ROAD_GRACE_M};
 pub use elevation_drag::PART_SLIDE;
-pub use files::ExportReport;
+pub use files::{ExportJob, ExportReport};
 pub use land::{LandPointView, NEW_POINT_HEIGHT_M};
 pub use line::HandleView;
 pub use photo::{PHOTO_MOVE, PHOTO_SCALE, PHOTO_TURN, PhotoView};
@@ -278,4 +278,4 @@ impl Session {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

@@ -2,6 +2,7 @@
 //! prepare → racing line AI → build → verify) that the CLI and the Godot app share,
 //! so both always export the same way.
 
+use super::history::History;
 use super::state::Editor;
 use crate::export::{
     ExportError, ExportSpec, TrackFiles, build_track_files_with_ai, prepare_line, verify,
@@ -58,6 +59,22 @@ impl BuiltTrack {
 }
 
 impl Editor {
+    /// A copy of the editor to build an export from somewhere else, such as a
+    /// background thread (T-051): the same document, layout and racing line, but no
+    /// undo history, selection or gesture. It is cheap to make because the history,
+    /// the largest part of an editor, is left behind.
+    #[must_use]
+    pub fn export_snapshot(&self) -> Self {
+        Self {
+            doc: self.doc.clone(),
+            layout: self.layout.clone(),
+            history: History::default(),
+            selected: None,
+            anchor: None,
+            line: self.line.clone(),
+        }
+    }
+
     /// Builds and checks the track folder for the current layout, with the AI on the
     /// racing line. `spec` may be adjusted (e.g. grass width) the way export needs.
     ///

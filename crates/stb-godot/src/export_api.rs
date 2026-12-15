@@ -1,0 +1,69 @@
+//! Exporting as seen from `GDScript` (T-051). Every export runs off the UI thread
+//! through [`crate::background_export::BackgroundExport`]: `start_export` queues
+//! the layout as it is now, and the Export card calls `poll_export` until the
+//! result arrives. Like `lib.rs` this only converts types and runs inside Godot,
+//! so the `GDScript` unit tests and smoke test in `godot/tests/` cover it.
+
+use std::path::Path;
+
+use godot::prelude::*;
+
+use crate::TrackSession;
+use crate::background_export::ExportOutcome;
+
+/// Exports for the Export card.
+#[godot_api(secondary)]
+impl TrackSession {
+    /// Starts exporting the layout as it is now to `<dir>/<id>/` in the background,
+    /// in place of any export still waiting. Returns an empty string once queued,
+    /// else why it could not start.
+    #[func]
+    fn start_export(&mut self, dir: GString, id: GString) -> GString {
+        let started =
+            self.exports
+                .start(&self.session, Path::new(&dir.to_string()), &id.to_string());
+        match started {
+            Ok(_) => GString::new(),
+            Err(reason) => GString::from(&reason),
+        }
+    }
+
+    /// Exports to `<dir>/<id>/` on the calling thread. Returns `{ready, ok, message,
+    /// note}` like `poll_export`. Kept until the Export card moves to `start_export`.
+    #[func]
+    fn export_track(&self, dir: GString, id: GString) -> VarDictionary {
+        export_reply(Some(
+            self.session
+                .export(Path::new(&dir.to_string()), &id.to_string()),
+        ))
+    }
+
+    /// True while the newest export waits or runs.
+    #[func]
+    fn export_busy(&self) -> bool {
+        self.exports.is_busy()
+    }
+
+    /// The newest export's result, once: `{ready, ok, message, note}`. `ready` is
+    /// false until it finishes; then `message` is the folder written or the reason
+    /// it failed, and `note` is extra advice for the user, or empty.
+    #[func]
+    fn poll_export(&mut self) -> VarDictionary {
+        export_reply(self.exports.poll())
+    }
+}
+
+/// An export outcome (or `None` for "not yet") as the dictionary `poll_export` returns.
+fn export_reply(outcome: Option<ExportOutcome>) -> VarDictionary {
+    let (ready, ok, message, note) = match outcome {
+        None => (false, false, String::new(), String::new()),
+        Some(Ok(report)) => (true, true, report.folder, report.note.unwrap_or_default()),
+        Some(Err(reason)) => (true, false, reason, String::new()),
+    };
+    let mut reply = VarDictionary::new();
+    reply.set("ready", ready);
+    reply.set("ok", ok);
+    reply.set("message", &GString::from(&message));
+    reply.set("note", &GString::from(&note));
+    reply
+}

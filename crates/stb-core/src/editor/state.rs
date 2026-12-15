@@ -33,13 +33,13 @@ pub struct Editor {
     /// The document.
     pub(super) doc: Document,
     /// The document's layout, rebuilt on every change.
-    layout: Layout,
+    pub(super) layout: Layout,
     /// Undo and redo snapshots of the document.
     pub(super) history: History<Document>,
     /// Id of the selected element, if any.
-    selected: Option<String>,
+    pub(super) selected: Option<String>,
     /// The layout from before the current gesture, which held-still edits match.
-    anchor: Option<Anchor>,
+    pub(super) anchor: Option<Anchor>,
     /// The racing line on the layout, with the document's line edits (LINE-1 to LINE-5).
     pub(super) line: crate::line::RacingLine,
 }

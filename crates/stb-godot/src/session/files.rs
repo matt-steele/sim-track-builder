@@ -2,10 +2,10 @@
 //! the built-in presets, and exporting the layout as an Assetto Corsa track folder.
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use stb_core::editor::{PRESET_COUNT, open_file, open_preset};
+use stb_core::editor::{Editor, PRESET_COUNT, open_file, open_preset};
 use stb_core::export::{ExportSpec, write_files};
 use stb_core::layout::{FileError, MAX_FILE_BYTES};
 
@@ -107,15 +107,54 @@ impl Session {
     /// # Errors
     /// The reason, as text for the UI (for example, the loop is not closed yet).
     pub fn export(&self, out_dir: &Path, id: &str) -> Result<ExportReport, String> {
+        self.export_job(out_dir, id)?.run()
+    }
+
+    /// The export of the layout as it is now, to run later or on another thread
+    /// (T-051). Taking it is cheap: the job holds a copy of the document, layout and
+    /// racing line, not the undo history, so later edits do not change it.
+    ///
+    /// # Errors
+    /// The reason, as text for the UI, when no folder was chosen.
+    pub fn export_job(&self, out_dir: &Path, id: &str) -> Result<ExportJob, String> {
         if out_dir.as_os_str().is_empty() {
             return Err("choose a folder to export into".to_owned());
         }
-        let mut spec = ExportSpec::new(id);
-        if !self.name().trim().is_empty() {
-            self.name().trim().clone_into(&mut spec.display_name);
+        Ok(ExportJob {
+            editor: self.editor.export_snapshot(),
+            name: self.name().trim().to_owned(),
+            out_dir: out_dir.to_path_buf(),
+            id: id.to_owned(),
+        })
+    }
+}
+
+/// One export, taken from the session by [`Session::export_job`], that builds,
+/// checks and writes the track folder when run.
+#[derive(Debug)]
+pub struct ExportJob {
+    /// A snapshot of the editor at the time the job was taken.
+    editor: Editor,
+    /// The track's display name, trimmed; empty to keep the export's default.
+    name: String,
+    /// The folder the track folder goes into.
+    out_dir: PathBuf,
+    /// The track id, which is also the track folder's name.
+    id: String,
+}
+
+impl ExportJob {
+    /// Builds, checks and writes the track folder; see [`Session::export`].
+    ///
+    /// # Errors
+    /// The reason, as text for the UI.
+    pub fn run(self) -> Result<ExportReport, String> {
+        let mut spec = ExportSpec::new(&self.id);
+        if !self.name.is_empty() {
+            spec.display_name = self.name;
         }
         let built = self.editor.build_export(&spec).map_err(describe_error)?;
-        let folder = write_files(out_dir, &built.files).map_err(describe_error)?;
+        let folder = write_files(&self.out_dir, &built.files).map_err(describe_error)?;
         Ok(ExportReport {
             folder: folder.display().to_string(),
             note: built.marker_note(&spec),
