@@ -174,3 +174,16 @@ func test_delete_removes_a_selected_line_point_first() -> void:
 func test_persistence_is_off_under_test_so_real_user_files_are_untouched() -> void:
 	var main := _main()
 	check(main.prefs == null and main.app_state == null, "state kept during a test run")
+
+
+func test_move_start_line_slides_the_line_or_reports_why_not() -> void:
+	var main := _main()
+	main.session = Helpers.stadium()
+	main.element_panel.session = main.session
+	check(not main.move_start_line(Vector2.ZERO), "dragged with no start straight chosen")
+	check(main.status.visible, "error not shown")
+	main.session.set_start_element(0)
+	var before: Dictionary = main.session.start_view()
+	check(main.move_start_line(before["left"] + Vector2(-40, 0)), "drag refused")
+	check(not main.status.visible, "error left showing")
+	check(main.session.start_view()["left"] != before["left"], "line did not move")

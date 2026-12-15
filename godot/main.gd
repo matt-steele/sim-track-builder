@@ -68,6 +68,7 @@ func _ready() -> void:
 	view.line_point_picked.connect(line_panel.select_point)
 	view.line_point_moved.connect(line_panel.move_point)
 	view.line_tapped.connect(line_panel.add_point)
+	view.start_line_moved.connect(move_start_line)
 	_restore_state()
 	refresh()
 
@@ -215,6 +216,16 @@ func sync_line_view() -> void:
 func pick(index: int) -> void:
 	session.select(index)
 	refresh()
+
+
+## Slides the start line to the point on the start/finish straight nearest map position `at`.
+func move_start_line(at: Vector2) -> bool:
+	var error: String = session.drag_start_line(at)
+	if error != "":
+		show_error(error)
+		return false
+	on_edited()
+	return true
 
 
 ## Opens the kind menu for a + button at the start or the finish.

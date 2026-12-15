@@ -1,0 +1,161 @@
+## Geometry and drawing for the start/finish on the map (T-073): the black-and-white
+## checkered start line, each grid slot's markings drawn like a real grid box (a white
+## front bar across the slot with legs running back, and yellow position lines carrying
+## the bar on to either side), and the badge that counts the grid spots. The geometry functions
+## work in map metres and return new arrays, so they can be tested without drawing;
+## the draw functions convert through the camera and draw on the canvas they are given.
+extends RefCounted
+
+## Colours of the checkers, the slot markings and the badge.
+const CHECKER_DARK := Color(0.05, 0.05, 0.05)
+const CHECKER_LIGHT := Color(1, 1, 1)
+const SLOT_WHITE := Color(1, 1, 1)
+const SLOT_YELLOW := Color(1.0, 0.82, 0.1)
+const BADGE_BACK := Color(0.08, 0.09, 0.1, 0.85)
+const BADGE_TEXT := Color(1, 1, 1)
+const BADGE_WARN := Color(1.0, 0.75, 0.3)
+## Side of one checker square, metres, and the rows of squares across the road.
+const CHECKER_M := 1.0
+const CHECKER_ROWS := 2
+## Below this many pixels per square the checkers would be noise, so a plain line is drawn.
+const MIN_CHECKER_PX := 2.0
+## Width of the plain line drawn instead of tiny checkers, pixels.
+const PLAIN_LINE_PX := 3.0
+## A grid box: the front bar's width across the road (about a car's), the legs' length
+## back from it, and the furthest the yellow position lines reach past each end, metres.
+const SLOT_WIDTH_M := 2.0
+const SLOT_LEG_M := 3.0
+const POSITION_LINE_M := 1.5
+## Width of the slot markings, pixels, never thinner than the minimum.
+const SLOT_LINE_M := 0.2
+const MIN_SLOT_LINE_PX := 1.0
+## The badge: font size, padding round the text and its gap from the line's left end, pixels.
+const BADGE_FONT_PX := 13
+const BADGE_PAD_PX := 4.0
+const BADGE_GAP_PX := 14.0
+## The badge's wording.
+const COUNT_FORMAT := "%d grid · %d pits"
+const SHORT_FORMAT := "  (%d need %d m)"
+
+
+## The checker squares across the line from `left` to `right`, each a 4-point polygon in
+## map metres, with `forward` the unit direction of travel. Squares alternate colour along
+## and across the line; `dark_first(i)` tells the colour of square `i`. Rows run back
+## from the line, so the line itself is the squares' front edge.
+static func checker_squares(left: Vector2, right: Vector2, forward: Vector2) -> Array[PackedVector2Array]:
+	var squares: Array[PackedVector2Array] = []
+	var across := right - left
+	var count := maxi(1, ceili(across.length() / CHECKER_M))
+	var step := across / count
+	var back := -forward.normalized() * CHECKER_M
+	for row in CHECKER_ROWS:
+		for i in count:
+			var a := left + step * i + back * row
+			squares.append(PackedVector2Array([a, a + step, a + step + back, a + back]))
+	return squares
+
+
+## Whether square `index` of `checker_squares` (for a line `count` squares across) is dark.
+static func is_dark(index: int, count: int) -> bool:
+	return (index % count + index / count) % 2 == 0
+
+
+## Squares across a line from `left` to `right`, as `checker_squares` lays them out.
+static func squares_across(left: Vector2, right: Vector2) -> int:
+	return maxi(1, ceili((right - left).length() / CHECKER_M))
+
+
+## The markings of one grid slot whose front centre is `at`, facing unit `forward`, in map
+## metres: `bar` (the front bar's two ends), `legs` (two segments running back from its
+## ends) and `position` (the yellow lines that carry the bar's line on past each end, as
+## on a real grid). `lateral` is the slot's signed distance left of the road's middle and
+## `half_road` the road's half width; the yellow lines stop at the road edge outside and
+## at the middle inside, so slots near the edge of a narrow road still draw on the road.
+static func slot_mark(at: Vector2, forward: Vector2, lateral: float, half_road: float) -> Dictionary:
+	var ahead := forward.normalized()
+	# The left of travel on a y-south map is the forward vector turned a quarter anticlockwise on screen.
+	var outward := Vector2(ahead.y, -ahead.x) * (1.0 if lateral >= 0.0 else -1.0)
+	var half_slot := SLOT_WIDTH_M / 2.0
+	var back := -ahead * SLOT_LEG_M
+	var outer := at + outward * half_slot
+	var inner := at - outward * half_slot
+	var room_out := clampf(half_road - absf(lateral) - half_slot, 0.0, POSITION_LINE_M)
+	var room_in := clampf(absf(lateral) - half_slot, 0.0, POSITION_LINE_M)
+	return {
+		"bar": PackedVector2Array([inner, outer]),
+		"legs": [PackedVector2Array([inner, inner + back]), PackedVector2Array([outer, outer + back])],
+		"position": [
+			PackedVector2Array([outer, outer + outward * room_out]),
+			PackedVector2Array([inner, inner - outward * room_in]),
+		],
+	}
+
+
+## How far `at` is left of the middle of the line from `left` to `right` (negative when
+## right of it), metres, with `forward` the direction of travel.
+static func lateral_of(at: Vector2, left: Vector2, right: Vector2, forward: Vector2) -> float:
+	var ahead := forward.normalized()
+	return (at - (left + right) / 2.0).dot(Vector2(ahead.y, -ahead.x))
+
+
+## The badge text for a start view: the counts, and what the full grid needs when fewer fit.
+static func count_text(start: Dictionary) -> String:
+	var text := COUNT_FORMAT % [start["grid_slots"], start["pit_boxes"]]
+	if start["grid_slots"] < start["full_slots"]:
+		text += SHORT_FORMAT % [start["full_slots"], ceili(start["full_grid_m"])]
+	return text
+
+
+## Draws the start/finish described by `start` (TrackSession.start_view()): the slots,
+## the checkered line, then the count badge.
+static func draw_start(canvas: CanvasItem, camera: RefCounted, start: Dictionary, antialias: bool) -> void:
+	var left: Vector2 = start["left"]
+	var right: Vector2 = start["right"]
+	var forward: Vector2 = start["forward"]
+	var line_px := maxf(MIN_SLOT_LINE_PX, SLOT_LINE_M * camera.scale)
+	var half_road := left.distance_to(right) / 2.0
+	for slot: Dictionary in start["slots"]:
+		var lateral := lateral_of(slot["at"], left, right, forward)
+		_draw_slot(canvas, camera, slot_mark(slot["at"], slot["forward"], lateral, half_road), line_px, antialias)
+	_draw_checkers(canvas, camera, left, right, forward)
+	_draw_badge(canvas, camera.to_view(left), count_text(start), start["grid_slots"] < start["full_slots"])
+
+
+## Draws one slot's markings, already laid out by `slot_mark`.
+static func _draw_slot(canvas: CanvasItem, camera: RefCounted, mark: Dictionary, line_px: float, antialias: bool) -> void:
+	canvas.draw_polyline(_pixels(mark["bar"], camera), SLOT_WHITE, line_px, antialias)
+	for leg: PackedVector2Array in mark["legs"]:
+		canvas.draw_polyline(_pixels(leg, camera), SLOT_WHITE, line_px, antialias)
+	for line: PackedVector2Array in mark["position"]:
+		if line[0] != line[1]:
+			canvas.draw_polyline(_pixels(line, camera), SLOT_YELLOW, line_px, antialias)
+
+
+## Draws the checkered line, or a plain white line when the squares would be too small to see.
+static func _draw_checkers(canvas: CanvasItem, camera: RefCounted, left: Vector2, right: Vector2, forward: Vector2) -> void:
+	if CHECKER_M * camera.scale < MIN_CHECKER_PX:
+		canvas.draw_line(camera.to_view(left), camera.to_view(right), CHECKER_LIGHT, PLAIN_LINE_PX)
+		return
+	var count := squares_across(left, right)
+	var squares := checker_squares(left, right, forward)
+	for i in squares.size():
+		canvas.draw_colored_polygon(_pixels(squares[i], camera), CHECKER_DARK if is_dark(i, count) else CHECKER_LIGHT)
+
+
+## Draws the count badge beside pixel `anchor`; the text is amber when the grid is short.
+static func _draw_badge(canvas: CanvasItem, anchor: Vector2, text: String, short: bool) -> void:
+	var font := ThemeDB.fallback_font
+	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, BADGE_FONT_PX)
+	var corner := anchor + Vector2(BADGE_GAP_PX, -BADGE_GAP_PX - text_size.y)
+	canvas.draw_rect(Rect2(corner, text_size).grow(BADGE_PAD_PX), BADGE_BACK)
+	var baseline := corner + Vector2(0.0, font.get_ascent(BADGE_FONT_PX))
+	canvas.draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, BADGE_FONT_PX, BADGE_WARN if short else BADGE_TEXT)
+
+
+## Map points as view pixels, in a new array.
+static func _pixels(points: PackedVector2Array, camera: RefCounted) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	out.resize(points.size())
+	for i in points.size():
+		out[i] = camera.to_view(points[i])
+	return out

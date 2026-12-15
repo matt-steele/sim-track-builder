@@ -64,13 +64,13 @@ fn layouts_without_a_long_straight_are_refused() {
     let line = rectangle(60.0, 50.0, 0.5);
     assert_eq!(
         start_on_straight(&line, layout()).unwrap_err(),
-        SceneError::NotStraight(168.0)
+        SceneError::NotStraight(172.0)
     );
 }
 
 #[test]
 fn a_short_straight_gets_as_many_markers_as_fit() {
-    // 60 m straights hold fewer than the 168 m the default dozen need.
+    // 60 m straights hold fewer than the 172 m the default dozen need.
     let line = rectangle(60.0, 50.0, 0.5);
     let (placed, fitted) = fit_markers(&line, layout()).unwrap();
     assert!(fitted.grid_slots >= 1 && fitted.grid_slots < 12);

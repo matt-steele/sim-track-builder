@@ -1,0 +1,150 @@
+//! The start/finish in the session (T-073): choosing the start straight, dragging its
+//! start line, and the line and grid slots the map draws, in map coordinates (metres,
+//! x east, y south, as the rest of the preview).
+
+use stb_core::layout::{Layout, Pose};
+
+use super::{Session, describe_error};
+
+/// One grid slot as the map draws it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SlotView {
+    /// Map position of the slot's front centre (where the car's nose stops), metres.
+    pub at: [f32; 2],
+    /// Unit direction of travel, in map coordinates.
+    pub forward: [f32; 2],
+}
+
+/// The start/finish as the map draws it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StartView {
+    /// The start line's ends at the left and right road edges, map metres.
+    pub line: [[f32; 2]; 2],
+    /// Unit direction of travel at the line, in map coordinates.
+    pub forward: [f32; 2],
+    /// Grid slots that fit.
+    pub grid_slots: usize,
+    /// Pit boxes that fit.
+    pub pit_boxes: usize,
+    /// How many slots the full grid has.
+    pub full_slots: usize,
+    /// Metres of straight the full grid needs.
+    pub full_grid_m: f64,
+    /// True on a straight the user chose, where the line can be dragged.
+    pub chosen: bool,
+    /// Each grid slot, pole first.
+    pub slots: Vec<SlotView>,
+}
+
+/// The pose and half width at lap distance `s`, between the nearest samples.
+fn pose_at(layout: &Layout, s: f64) -> (Pose, f64) {
+    let (x, y) = layout.point_at(s);
+    let last = layout.samples.len() - 1;
+    let k = ((s / layout.length_m) * last as f64)
+        .round()
+        .clamp(0.0, last as f64) as usize;
+    let sample = layout.samples[k];
+    (
+        Pose {
+            x,
+            y,
+            heading: sample.pose.heading,
+        },
+        sample.half_width,
+    )
+}
+
+/// The map point `lateral` metres left of `pose`.
+fn beside(pose: Pose, lateral: f64) -> [f32; 2] {
+    // The left normal of heading h (counter-clockwise from east, y north) is (-sin h, cos h).
+    let (sin, cos) = pose.heading.sin_cos();
+    [
+        (pose.x - sin * lateral) as f32,
+        -(pose.y + cos * lateral) as f32,
+    ]
+}
+
+/// The direction of travel at `pose`, in map coordinates.
+fn forward(pose: Pose) -> [f32; 2] {
+    let (sin, cos) = pose.heading.sin_cos();
+    [cos as f32, -sin as f32]
+}
+
+impl Session {
+    /// Index of the chosen start/finish straight, or `None` for automatic placement.
+    #[must_use]
+    pub fn start_element(&self) -> Option<usize> {
+        self.editor().document().start_element()
+    }
+
+    /// Chooses the straight at `index` as the start/finish, or automatic with `None`.
+    ///
+    /// # Errors
+    /// The reason, as text for the UI (for example, the element is not a straight).
+    pub fn set_start_element(&mut self, index: Option<usize>) -> Result<(), String> {
+        let now = self.now();
+        self.editor
+            .set_start_element(index, now)
+            .map_err(describe_error)
+    }
+
+    /// Moves the chosen straight's start line to the point on it nearest map point `at`.
+    ///
+    /// # Errors
+    /// The reason, as text for the UI (for example, no straight is chosen).
+    pub fn drag_start_line(&mut self, at: [f64; 2]) -> Result<(), String> {
+        let index = self
+            .start_element()
+            .ok_or_else(|| "choose a start/finish straight first".to_owned())?;
+        // The nearest centreline sample within the straight gives the distance along it.
+        let layout = self.editor().layout();
+        let (x, y) = (at[0], -at[1]);
+        let nearest = layout
+            .samples
+            .iter()
+            .filter(|s| s.element == index)
+            .min_by(|a, b| {
+                let da = (a.pose.x - x).hypot(a.pose.y - y);
+                let db = (b.pose.x - x).hypot(b.pose.y - y);
+                da.total_cmp(&db)
+            })
+            .map_or(0.0, |s| s.s);
+        let along = nearest - layout.element_starts[index];
+        let now = self.now();
+        self.editor
+            .set_start_line(along, now)
+            .map_err(describe_error)
+    }
+
+    /// The start/finish to draw, or `None` when there is none yet.
+    #[must_use]
+    pub fn start_view(&self) -> Option<StartView> {
+        let marks = self.editor().start_marks()?;
+        let layout = self.editor().layout();
+        let (pose, half) = pose_at(layout, marks.line_s);
+        let slots = marks
+            .slots
+            .iter()
+            .map(|&(s, lateral)| {
+                let (slot_pose, _) = pose_at(layout, s);
+                SlotView {
+                    at: beside(slot_pose, lateral),
+                    forward: forward(slot_pose),
+                }
+            })
+            .collect();
+        Some(StartView {
+            line: [beside(pose, half), beside(pose, -half)],
+            forward: forward(pose),
+            grid_slots: marks.markers.grid_slots,
+            pit_boxes: marks.markers.pit_boxes,
+            full_slots: stb_core::editor::WANTED_MARKERS.grid_slots,
+            full_grid_m: marks.full_grid_m,
+            chosen: marks.chosen,
+            slots,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -232,6 +232,12 @@ func pan(pixels: Vector2) -> void:
 	queue_redraw()
 
 
+## Whether a layer above draws the start/finish itself, so the plain line at the layout's
+## start is left out. False here; a view that draws the start/finish overrides it.
+func _draws_start() -> bool:
+	return false
+
+
 ## Draws anything layered over the track. Does nothing here; a view that adds layers overrides it.
 func _draw_overlays() -> void:
 	pass
@@ -252,7 +258,8 @@ func _draw() -> void:
 		draw_polyline(left, EDGE, LINE_PX, ANTIALIAS)
 		draw_polyline(right, EDGE, LINE_PX, ANTIALIAS)
 		draw_polyline(Painter.to_pixels(_centre, camera, MAX_DRAW_SEGMENTS), CENTRE, 1.0, ANTIALIAS)
-		draw_line(left[0], right[0], START, LINE_PX * 2.0, ANTIALIAS)
+		if not _draws_start():
+			draw_line(left[0], right[0], START, LINE_PX * 2.0, ANTIALIAS)
 		for end in _ends:
 			Painter.draw_add_button(self, _add_button_at(end), ADD_RADIUS_PX, ADD_ARM_PX, LINE_PX, ADD_BUTTON, ADD_SIGN)
 	_draw_overlays()

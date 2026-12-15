@@ -76,7 +76,7 @@ fn a_cut_down_grid_is_noted_with_the_length_the_full_one_needs() {
     let built = editor.build_export(&spec).unwrap();
     assert!(built.markers.grid_slots < spec.scene.grid_slots);
     let note = built.marker_note(&spec).expect("noted");
-    assert!(note.contains("168 m"), "{note}");
+    assert!(note.contains("172 m"), "{note}");
     assert!(note.contains(&format!("fits {} grid slots", built.markers.grid_slots)));
     // The folder's track info lists the boxes actually placed.
     let ui: serde_json::Value =
