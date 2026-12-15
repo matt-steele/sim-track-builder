@@ -90,6 +90,26 @@ func test_kerbs_are_drawn_with_the_kerb_material_and_removed() -> void:
 	check(view.kerbs.is_empty(), "kerbs after removing")
 
 
+func test_walls_are_drawn_in_their_kind_material_and_removed() -> void:
+	# Adding a wall and redrawing adds instances for its meshes; removing it frees them.
+	var view := _view()
+	check(view.walls.is_empty(), "walls before adding")
+	var edge: PackedVector2Array = view._session.edge(0)
+	var made: Dictionary = view._session.add_wall_between("armco", edge[2], edge[10])
+	check(made["id"] != "", "add wall")
+	view.update_track()
+	check(view.walls.size() == view.preview.wall_meshes().size() and view.walls.size() > 0, "wall instances")
+	check(view.walls[0].material_override == view.track_materials.for_part("wall_armco"), "armco material")
+	check(view.walls[0].mesh != null and view.walls[0].get_parent() == view._wall_root, "wall mesh")
+	# Changing the kind swaps the material on the same instances.
+	check(view._session.set_wall_kind(made["id"], "concrete") == "", "change kind")
+	view.update_track()
+	check(view.walls[0].material_override == view.track_materials.for_part("wall_concrete"), "concrete material")
+	check(view._session.remove_wall(made["id"]) == "", "remove wall")
+	view.rebuild()
+	check(view.walls.is_empty(), "walls after removing")
+
+
 func test_hidden_preview_waits_until_shown() -> void:
 	var view: SubViewportContainer = add(PreviewView.new())
 	view.visible = false

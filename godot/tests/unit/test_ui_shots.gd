@@ -12,6 +12,7 @@ func test_take_returns_every_state_and_frees_the_editor() -> void:
 	check(pictures.has("ui_preview_3d"), "3D preview shot")
 	check(pictures.has("ui_kerbs"), "kerbs shot")
 	check(pictures.has("ui_preview_kerbs"), "kerbs in 3D shot")
+	check(pictures.has("ui_preview_walls"), "walls in 3D shot")
 	check(tree.root.get_child_count() == before, "editor freed")
 
 

@@ -191,3 +191,8 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 ## 2026-12-15: replay cameras dropped (T-040)
 
 - **Replay cameras (`cameras.ini`) are not built here.** Matt: they will be handled in the Formula Libre sim application itself. PRs #131 and #132 (writer, planner, export wiring) were merged and then reverted; #133 (validator, docs) was closed unmerged. Why: the sim owns its replay cameras. Reverse: re-apply the reverts of #131 and #132 (the work is in git history). The other optional data files in T-040's description (`crew.ini`, `lighting.ini`, `audio_sources.ini`, `AC_POBJECT`/`AC_AUDIO` dummies) were never started and stay unscheduled.
+## 2026-12-15: walls in the 3D preview (T-022 follow-up)
+
+- **Picked "walls in the 3D preview" as the next slice**: the tracker is in private files this thread could not read, so I took a named "still to do" from the log that needs no AC test. Reverse: none needed; pick another item next.
+- Other choices (ground, materials, golden) are in [`decisions/walls.md`](decisions/walls.md).
+
