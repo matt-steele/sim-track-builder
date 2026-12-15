@@ -20,3 +20,13 @@ Done when: you can add a background photo under the map, move, turn and scale it
 - **The session flips `y` at one boundary:** the map is x east, y south (Godot's canvas) and the photo is stored in plan metres, y north (the web app's); `session/photo.rs` converts every point in and out, nowhere else does.
 - **Handle drags are held in the session** (`begin_photo_drag`, `drag_photo_to`, `end_photo_drag`), measured from the placement at the start of the drag as the web app does, so long drags do not pile up rounding error. A photo locked mid-drag refuses the rest of it.
 - **Loading or removing a photo ends any drag in progress.** The image's shape comes from the decoded pixel size the app passes in.
+
+## Photo 3/3: the Background photo card and the map (2026-12-15)
+
+- **A Background photo card in the left column, under Track** (the web app keeps it in its track settings): Add or Replace photo, Remove, Show photo, Lock in place, Opacity, Edit on map, and Set scale from two points. Alternative: a toolbar button; the card matches the other whole-track settings.
+- **Handles as in the web app:** with Edit on map on, the photo's frame shows with a move handle beside the middle of its right edge, a turn handle at its top-left corner and a scale handle at its bottom-left, each 22 px outside the frame so they never cover the track. Dragging the photo's body does nothing, so a click on the track still selects it.
+- **Two-point scale flow:** press Set scale from two points, click the first and second features (A and B are drawn with a line), and the distance box starts at their map distance so you only correct it; Apply scales the photo and leaves marking. A third click starts a new pair. It is disabled while the photo is locked.
+- **The photo draws under everything else** (grid lines excepted): under the drivable areas, the road and every overlay, at its opacity.
+- **The app prepares a picked photo the web app's way:** lays it on white, scales its longest side to at most 2048 px and re-encodes it as JPEG at 85%, so a 12 MP phone photo becomes a few hundred kB in the `.stbtrack`. The texture is decoded once per image and dropped when the image changes or is removed.
+- **The photo picker remembers its folder** (`photo_folder` in the preferences file).
+- **Not done:** the 3D preview does not show the photo (tracing is a top-down job); the photo is never exported.
