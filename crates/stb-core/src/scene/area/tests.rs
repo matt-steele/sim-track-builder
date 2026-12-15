@@ -134,3 +134,34 @@ fn nodes_are_named_per_surface_and_numbered_on() {
     };
     assert_eq!(sand.material, 5);
 }
+
+#[test]
+fn preview_meshes_come_per_surface_under_the_limit() {
+    // Two overlapping rectangles: gravel underneath, asphalt on top of part of it.
+    let mesh = ground_mesh(&[
+        rectangle(
+            "g",
+            (0.0, 0.0, 30.0, 20.0),
+            1,
+            SurfaceKind::Gravel,
+            &|_, _| 0.0,
+        ),
+        rectangle(
+            "a",
+            (0.0, 0.0, 30.0, 6.0),
+            2,
+            SurfaceKind::Asphalt,
+            &|_, _| 0.0,
+        ),
+    ])
+    .unwrap();
+    let meshes = preview_meshes(&mesh, 60_000);
+    let kinds: Vec<SurfaceKind> = meshes.iter().map(|m| m.0).collect();
+    assert_eq!(kinds, [SurfaceKind::Asphalt, SurfaceKind::Gravel]);
+    let triangles: usize = meshes.iter().map(|m| m.1.indices.len() / 3).sum();
+    assert_eq!(triangles, mesh.triangles.len());
+    // A small limit splits a surface into several meshes.
+    let split = preview_meshes(&mesh, 40);
+    assert!(split.len() > meshes.len());
+    assert!(split.iter().all(|m| m.1.vertices.len() <= 40));
+}

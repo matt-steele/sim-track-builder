@@ -14,6 +14,7 @@ mod pit;
 mod pit_edit;
 mod preview;
 mod runoff;
+mod runoff_3d;
 mod runoff_edit;
 mod start;
 
@@ -37,6 +38,7 @@ pub use runoff::{
     AREA_HANDLE_SEPARATOR, AreaHandleInfo, AreaHandleView, AreaView, END_PART, KIND_ANCHOR,
     KIND_POINT, START_PART,
 };
+pub use runoff_3d::{AREA_MESH_VERTEX_LIMIT, AREA_PREVIEW_LIFT_M, AreaKnobView, AreaMeshView};
 pub use runoff_edit::{NEW_AREA_HALF_SPAN_M, NEW_AREA_MIN_OUT_M, POINT_ADD_RADIUS_M};
 pub use start::{SlotView, StartView};
 
@@ -59,6 +61,10 @@ pub struct Session {
     started: Instant,
     /// The elevation point being dragged in the 3D preview, if any.
     elevation_drag: Option<elevation_drag::ElevationDrag>,
+    /// The area point whose height is being dragged in the 3D preview, if any, and its handle id.
+    runoff_drag: Option<runoff_3d::RunoffDrag>,
+    /// See `runoff_drag`; empty with no drag.
+    runoff_drag_id: String,
 }
 
 impl Default for Session {
@@ -68,6 +74,8 @@ impl Default for Session {
             editor: Editor::default(),
             started: Instant::now(),
             elevation_drag: None,
+            runoff_drag: None,
+            runoff_drag_id: String::new(),
         }
     }
 }

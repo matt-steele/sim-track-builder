@@ -11,7 +11,9 @@ mod straight;
 mod surface;
 mod validate;
 
-pub use area::{AREA_CHUNK_M, AREA_TILE_M, GroundScene, MIN_GRASS_BAND_M, area_surface};
+pub use area::{
+    AREA_CHUNK_M, AREA_TILE_M, GroundScene, MIN_GRASS_BAND_M, area_surface, preview_meshes,
+};
 pub use build::{
     DEFAULT_GRID_SLOTS, DEFAULT_PIT_BOXES, ROAD_STRIPS, SceneError, SceneSpec, build_scene,
 };

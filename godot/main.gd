@@ -93,6 +93,8 @@ func _ready() -> void:
 	map_area.preview.elevation_picked.connect(elevation_panel.select_point)
 	map_area.preview.elevation_added.connect(elevation_panel.point_added)
 	map_area.preview.elevation_edited.connect(elevation_panel.point_dragged)
+	map_area.preview.runoff_picked.connect(pick_runoff.bind(true))
+	map_area.preview.runoff_edited.connect(on_edited)
 	_restore_state()
 	refresh()
 
@@ -254,12 +256,15 @@ func sync_pit_view() -> void:
 	view.pit_adding = pit_panel.adding()
 
 
-## Passes the drivable areas panel's editing state (handles shown, selection, adding) to the view.
+## Passes the drivable areas panel's editing state (handles shown, selection, adding) to the
+## map, and the editing state and selection to the 3D preview's knobs.
 func sync_runoff_view() -> void:
 	view.runoff_editing = runoff_panel.editing()
 	view.runoff_area = runoff_panel.selected_area
 	view.runoff_selected = runoff_panel.selected_handle
 	view.runoff_adding = runoff_panel.adding()
+	map_area.preview.runoff_editing = runoff_panel.editing()
+	map_area.preview.runoff_selected = runoff_panel.selected_handle
 
 
 ## Passes the elevation card's editing state to the 3D preview, opening the preview
