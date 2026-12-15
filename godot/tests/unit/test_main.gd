@@ -4,6 +4,7 @@ extends "res://tests/unit_test.gd"
 const MainScene := preload("res://main.tscn")
 const Main := preload("res://main.gd")
 const Helpers := preload("res://tests/helpers.gd")
+const MapArea := preload("res://ui/map_area.gd")
 
 
 func _main() -> Control:
@@ -205,6 +206,32 @@ func test_elevation_card_drives_the_preview() -> void:
 	check(main.handle_shortcut(key), "delete not handled")
 	check(main.session.elevation_points().is_empty(), "point not removed")
 
+
+
+func test_elevation_view_edits_points_and_picks_elements() -> void:
+	# With the Elevation view showing, turning editing on keeps it; its picks, adds and
+	# drags reach the card, and a band click selects the element.
+	var main := _main()
+	main.session = Helpers.stadium()
+	for panel in main.panels():
+		panel.session = main.session
+	main.map_area.show_view(MapArea.View.ELEVATION)
+	main.elevation_panel.set_editing(true)
+	var view: Control = main.map_area.elevation
+	check(view.visible and not main.map_area.preview.visible, "editing left the Elevation view")
+	main.elevation_panel.add_button.button_pressed = true
+	check(view.adding, "adding not passed on")
+	var id: String = main.session.add_elevation_at_s(100.0)
+	view.point_added.emit(id)
+	check(main.elevation_panel.selected_point == id and view.selected_point == id, "add not passed on")
+	check(not view.adding, "still adding")
+	main.session.set_elevation_height(id, "both", 3.0)
+	view.point_edited.emit()
+	check(main.elevation_panel.state_label.text != main.elevation_panel.FLAT_TEXT, "edit not refreshed")
+	view.point_picked.emit("")
+	check(main.elevation_panel.selected_point == "", "pick not passed on")
+	view.element_picked.emit(2)
+	check(main.session.selected() == 2 and view._data["selected_element"] == 2, "element not picked")
 
 func test_road_profile_card_drives_the_map_and_inspector() -> void:
 	# Editing shows bars on the map; a bar pick selects in the card and shows the inspector; Delete removes it.

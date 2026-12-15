@@ -118,6 +118,10 @@ func _ready() -> void:
 	map_area.preview.elevation_picked.connect(elevation_panel.select_point)
 	map_area.preview.elevation_added.connect(elevation_panel.point_added)
 	map_area.preview.elevation_edited.connect(elevation_panel.point_dragged)
+	map_area.elevation.point_picked.connect(elevation_panel.select_point)
+	map_area.elevation.point_added.connect(elevation_panel.point_added)
+	map_area.elevation.point_edited.connect(elevation_panel.point_dragged)
+	map_area.elevation.element_picked.connect(pick)
 	map_area.preview.runoff_picked.connect(pick_runoff.bind(true))
 	map_area.preview.runoff_edited.connect(on_edited)
 	_restore_state()
@@ -324,15 +328,19 @@ func sync_photo_view() -> void:
 	view.photo_marks = photo_panel.marks
 
 
-## Passes the elevation card's editing state to the 3D preview, opening the preview
-## when editing starts (elevation points are edited in 3D).
+## Passes the elevation card's editing state to the 3D preview and the Elevation view.
+## Turning editing on opens the 3D preview unless the Elevation view is showing, since
+## points are edited in either.
 func sync_elevation_view() -> void:
 	var preview: SubViewportContainer = map_area.preview
-	if elevation_panel.editing() and not preview.elevation_editing:
+	var starting: bool = elevation_panel.editing() and not preview.elevation_editing
+	if starting and map_area.current != MapArea.View.ELEVATION:
 		map_area.show_preview(true)
 	preview.elevation_editing = elevation_panel.editing()
 	preview.elevation_adding = elevation_panel.adding()
 	preview.elevation_selected = elevation_panel.selected_point
+	map_area.elevation.adding = elevation_panel.adding()
+	map_area.elevation.selected_point = elevation_panel.selected_point
 
 
 ## Selects the element clicked in the view (or clears the selection); it replaces any pit,

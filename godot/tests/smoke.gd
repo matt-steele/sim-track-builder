@@ -118,11 +118,15 @@ func _export(main: Control, out_dir: String) -> void:
 		_check(FileAccess.file_exists(out_dir.path_join("smoke_track").path_join(file)), "missing " + file)
 
 
-## Switches to the 3D preview with its button: the ground and road are drawn from the stadium.
+## Switches to the 3D preview with its button: the ground and road are drawn from the stadium;
+## then to the Elevation view, which draws the lap side-on.
 func _preview_3d(main: Control) -> void:
 	var area: VBoxContainer = main.map_area
 	area.preview_button.pressed.emit()
 	_check(area.preview.visible and not main.view.visible, "3D preview not shown")
 	_check(area.preview.tiles.size() > 0 and area.preview.road.mesh != null, "3D preview not drawn")
+	area.elevation_button.pressed.emit()
+	_check(area.elevation.visible and not main.view.visible, "Elevation view not shown")
+	_check(area.elevation._data["section"].size() > 1, "Elevation view not drawn")
 	area.map_button.pressed.emit()
 	_check(main.view.visible, "map not shown again")
