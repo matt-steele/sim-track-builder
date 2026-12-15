@@ -25,6 +25,7 @@ pub mod naming;
 pub mod photo;
 pub mod pit;
 pub mod scene;
+pub mod shading;
 pub mod surface;
 pub mod terrain;
 pub mod texture;
