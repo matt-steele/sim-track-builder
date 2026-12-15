@@ -2,6 +2,7 @@
 //! written by `src/core/line/rust-reference.test.ts` (presets plus hand-built cases with edits).
 
 use serde::Deserialize;
+use serde_json::Value;
 use stb_core::layout::{TrackSpec, build_layout};
 use stb_core::line::{
     AddedPoint, HandleEdits, HandleKind, LineGenerator, LineInput, WidestArcLine,
@@ -29,7 +30,7 @@ struct Handle {
 #[serde(rename_all = "camelCase")]
 struct Reference {
     name: String,
-    track: TrackSpec,
+    track: Value,
     edge_margin_m: f64,
     #[serde(default)]
     edits: HandleEdits,
@@ -48,6 +49,12 @@ const STRIDE: usize = 20;
 const TOLERANCE: f64 = 1e-6;
 /// Largest difference allowed in curvature, 1/m (a second derivative, so less exact).
 const CURVATURE_TOLERANCE: f64 = 1e-5;
+
+/// True when a reference's track holds a chicane element, which this app no longer has.
+fn has_chicane(track: &Value) -> bool {
+    let elements = track["elements"].as_array().map_or(&[][..], Vec::as_slice);
+    elements.iter().any(|e| e["kind"] == "chicane")
+}
 
 /// Asserts two numbers agree within `tolerance`.
 fn close(got: f64, want: f64, tolerance: f64, what: &str) {
@@ -90,10 +97,17 @@ fn check_handles(r: &Reference, got: &[stb_core::line::LineHandle]) {
 fn matches_the_web_app_line() {
     let text = include_str!("fixtures/line-reference.json");
     let references: Vec<Reference> = serde_json::from_str(text).unwrap();
-    assert!(references.len() >= 10);
-    for r in &references {
+    // The web app's generator treats a chicane element as one unit; this app no longer has the
+    // element (U-37), so cases that use one have nothing to compare against.
+    let comparable: Vec<&Reference> = references
+        .iter()
+        .filter(|r| !has_chicane(&r.track))
+        .collect();
+    assert!(comparable.len() >= 10);
+    for r in comparable {
         // Step 1: build the same line.
-        let layout = build_layout(&r.track).unwrap();
+        let track: TrackSpec = serde_json::from_value(r.track.clone()).unwrap();
+        let layout = build_layout(&track).unwrap();
         let line = WidestArcLine.compute(&LineInput {
             layout: &layout,
             edge_margin_m: r.edge_margin_m,

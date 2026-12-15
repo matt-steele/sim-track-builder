@@ -76,7 +76,7 @@ func test_end_menu_adds_at_either_end() -> void:
 	check(main.add_at_end_menu(1) and main.session.kind_name(0) == "corner", "not prepended")
 	main.show_end_menu(false)
 	main.end_menu.hide()
-	check(main.add_at_end_menu(2) and main.session.kind_name(4) == "chicane", "not appended")
+	check(main.add_at_end_menu(0) and main.session.kind_name(4) == "straight", "not appended")
 
 
 func test_add_at_end_menu_reports_errors() -> void:

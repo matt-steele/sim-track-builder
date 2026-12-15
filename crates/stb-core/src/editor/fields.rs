@@ -85,7 +85,7 @@ pub struct FieldInfo {
 
 impl FieldInfo {
     /// True when a value past the slider's top may be typed: the length slider covers
-    /// the usual range, but a straight or chicane may be as long as the track needs.
+    /// the usual range, but a straight may be as long as the track needs.
     #[must_use]
     pub fn open_ended(&self) -> bool {
         OPEN_ENDED_FIELDS.contains(&self.name)
@@ -163,21 +163,6 @@ const CORNER_AFTER_RADIUS: [(&str, &str, Control); 3] = [
     ),
 ];
 
-/// A chicane's fields, before its length (TRK-5).
-const CHICANE: [(&str, &str, Control); 3] = [
-    (
-        "direction",
-        "Direction",
-        Control::Choice(&[("left-right", "Left-right"), ("right-left", "Right-left")]),
-    ),
-    (
-        "restriction",
-        "Restriction",
-        spectrum(0.0, ("Open", "Tight")),
-    ),
-    WIDTH,
-];
-
 /// A corner's radius slider in metres, from the tightest to the widest it can be at its
 /// width (U-04). The slider's ends are the hairpin and the fast sweeper.
 fn radius_control(corner: &CornerSpec) -> (&'static str, &'static str, Control) {
@@ -220,10 +205,6 @@ pub fn fields_of(element: &ElementSpec) -> Vec<FieldInfo> {
             .into_iter()
             .chain([radius_control(c)])
             .chain(CORNER_AFTER_RADIUS)
-            .collect(),
-        ElementSpec::Chicane(_) => CHICANE
-            .into_iter()
-            .chain([length_control(element)])
             .collect(),
     };
     // Values come from the save form, so names and values always match what set_field takes.
@@ -279,7 +260,6 @@ pub fn layout_fields(track: &TrackSpec) -> Vec<FieldInfo> {
 pub fn length_is_auto(element: &ElementSpec) -> bool {
     match element {
         ElementSpec::Straight(s) => s.length_m.is_none(),
-        ElementSpec::Chicane(c) => c.length_m.is_none(),
         ElementSpec::Corner(_) => true,
     }
 }

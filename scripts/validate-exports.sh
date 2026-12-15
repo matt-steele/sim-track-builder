@@ -22,6 +22,7 @@ sector_fixture=crates/stb-validate/tests/fixtures/sector-circuit.stbtrack
 band_fixture=crates/stb-validate/tests/fixtures/band-circuit.stbtrack
 beside_fixture=crates/stb-validate/tests/fixtures/beside-grid-circuit.stbtrack
 steep_fixture=crates/stb-validate/tests/fixtures/steep-circuit.stbtrack
+legacy_chicane_fixture=crates/stb-validate/tests/fixtures/legacy-chicane-circuit.stbtrack
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 format=text
 if [ -n "${GITHUB_ACTIONS:-}" ]; then format=github; fi
@@ -47,6 +48,9 @@ mkdir -p "$out"
 # The terrain circuit with the default kerbs, one a 15 cm ramp, one flat and one 2.5 m
 # wide (T-020): kerb meshes must meet the road with no gaps.
 "$bin/stb-export" layout --file "$kerb_fixture" --out "$out" --id kerb_circuit
+# A circuit saved before chicanes were removed (U-37): its chicane opens as two corners and
+# the kerbs, walls, elevation, areas, sector lines and pit lane round it must still export.
+"$bin/stb-export" layout --file "$legacy_chicane_fixture" --out "$out" --id legacy_chicane
 # The terrain circuit with walls of every kind (T-022): a tyre wall behind the gravel,
 # concrete over the hills, Armco over the start line and a catch fence.
 "$bin/stb-export" layout --file "$walls_fixture" --out "$out" --id walls_circuit
@@ -71,7 +75,7 @@ tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit" "$out/hilly_cir
   "$out/profiled_circuit" "$out/runoff_circuit" "$out/terrain_circuit" "$out/large_circuit"
   "$out/long_verge_circuit" "$out/kerb_circuit" "$out/walls_circuit" "$out/grid_circuit"
   "$out/grid_nudge_circuit" "$out/sector_circuit" "$out/band_circuit"
-  "$out/beside_grid_circuit" "$out/steep_circuit")
+  "$out/beside_grid_circuit" "$out/steep_circuit" "$out/legacy_chicane")
 
 # Every preset is an open section, so each is exported auto-closed (T-014): a corner,
 # a straight and a corner join its ends. Every one must export and validate.

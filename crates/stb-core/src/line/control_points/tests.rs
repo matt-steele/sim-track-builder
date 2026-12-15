@@ -73,7 +73,12 @@ fn corners_close_together_form_one_complex() {
     assert_eq!(kinds(&track(40.0)).len(), 6);
     // A chicane and the corner right after it are one complex too.
     let l = layout(
-        vec![straight(None), chicane(0.5), left(), straight(None)],
+        [
+            vec![straight(None)],
+            chicane(),
+            vec![left(), straight(None)],
+        ]
+        .concat(),
         false,
     );
     assert_eq!(

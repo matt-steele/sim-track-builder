@@ -1,7 +1,7 @@
 //! Unit tests for corner features.
 
 use super::*;
-use crate::layout::spec::{ChicaneDirection, ChicaneSpec, CornerSpec, StraightSpec, TurnDirection};
+use crate::layout::spec::{CornerSpec, StraightSpec, TurnDirection};
 
 /// A corner of `turn_deg` degrees, `apex` apexes, turning `direction`.
 fn corner(turn_deg: f64, direction: TurnDirection, apex: ApexType) -> ElementSpec {
@@ -53,21 +53,6 @@ fn a_single_apex_sits_mid_corner_and_a_double_apex_has_two() {
     assert_eq!(right[0].side, -1.0);
     assert_eq!(right[0].apex_s.len(), 2);
     assert!(right[0].apex_s[0] < 20.0 && right[0].apex_s[1] > 20.0);
-}
-
-#[test]
-fn a_chicane_is_two_opposite_corners() {
-    let chicane = ElementSpec::Chicane(ChicaneSpec {
-        width_m: 8.0,
-        direction: ChicaneDirection::RightLeft,
-        restriction: 0.5,
-        length_m: None,
-    });
-    let corners = element_corners(&chicane, 1, 10.0, 60.0);
-    assert_eq!(corners.len(), 2);
-    assert_eq!((corners[0].side, corners[1].side), (-1.0, 1.0));
-    assert_eq!(corners[0].end_s, corners[1].start_s);
-    assert!(corners[0].apex_s[0] < 40.0 && corners[1].apex_s[0] > 40.0);
 }
 
 #[test]

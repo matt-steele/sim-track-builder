@@ -23,7 +23,9 @@ pub(crate) fn stadium() -> Session {
 fn starts_with_three_elements_and_lists_kinds() {
     let s = Session::default();
     assert_eq!(s.element_count(), 3);
-    assert_eq!(Session::kind_names(), ["straight", "corner", "chicane"]);
+    assert_eq!(Session::kind_names(), ["straight", "corner"]);
+    // A chicane is no element kind any more (U-37).
+    assert_eq!(s.kind_name(0), Some("straight"));
     assert_eq!(s.kind_name(1), Some("corner"));
     assert_eq!(s.kind_name(9), None);
 }
@@ -31,7 +33,8 @@ fn starts_with_three_elements_and_lists_kinds() {
 #[test]
 fn edits_forward_to_the_editor() {
     let mut s = Session::default();
-    s.append("chicane").expect("append");
+    s.append("corner").expect("append");
+    assert!(s.append("chicane").is_err());
     s.prepend("corner").expect("prepend");
     s.insert("straight", 2).expect("insert");
     assert_eq!(s.element_count(), 6);

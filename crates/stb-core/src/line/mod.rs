@@ -2,8 +2,8 @@
 //! (the web app's `src/core/line`), LINE-1 to LINE-5.
 //!
 //! Outside-inside-outside placement points go on every corner (entry, apex, exit),
-//! corners joined by short straights share one entry and exit, chicanes take their
-//! least-bend path, and the path solver finds the minimum-curvature line through
+//! corners joined by short straights share one entry and exit, opposite corners with no
+//! room between them drop the points that would zig-zag, and the path solver finds the minimum-curvature line through
 //! every point inside the usable width. The user's moves, removals and added points
 //! re-run the same solver, so the line always stays smooth and on the track.
 //! [`LineGenerator`] is the interface; [`WidestArcLine`] the implementation.
@@ -11,7 +11,6 @@
 mod ai;
 mod banded;
 mod bspline;
-mod chicanes;
 mod contract;
 mod control_points;
 mod generator;

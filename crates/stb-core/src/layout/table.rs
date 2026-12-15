@@ -78,19 +78,6 @@ impl Table {
         }
     }
 
-    /// Headings and curvature for a chicane: two equal opposite arcs, net turn exactly zero.
-    fn fill_chicane(&mut self, shape: &Shape, first: f64, lobe_turn: f64, lobe_fraction: f64) {
-        let start = self.heading[0];
-        let lobe_curvature = lobe_turn / (lobe_fraction * self.length_m);
-        for i in 0..=self.steps {
-            let u = i as f64 / self.steps as f64;
-            // Rises through the first arc, holds through the link, returns by u = 1.
-            let progress = (u / lobe_fraction).min(1.0).min((1.0 - u) / lobe_fraction);
-            self.heading[i] = start + first * lobe_turn * progress;
-            self.curvature[i] = shape.weight(u) * lobe_curvature;
-        }
-    }
-
     /// Positions from headings, using each interval's mid heading.
     fn fill_positions(&mut self) {
         let ds = self.length_m / self.steps as f64;
@@ -105,7 +92,7 @@ impl Table {
     fn fill_widths(&mut self, element: &ElementSpec) {
         let change = match element {
             ElementSpec::Corner(c) => c.width_change,
-            _ => 0.0,
+            ElementSpec::Straight(_) => 0.0,
         };
         // The profile spans at least PROFILE_MIN_M so a short corner cannot pinch abruptly.
         let span = self.length_m.max(PROFILE_MIN_M);
@@ -133,13 +120,6 @@ pub(super) fn build_table(element: &ElementSpec, start: Pose) -> Table {
     (table.x[0], table.y[0], table.heading[0]) = (start.x, start.y, start.heading);
     let shape = Shape::of(element);
     match shape {
-        Shape::Chicane {
-            first,
-            lobe_turn,
-            lobe_fraction,
-        } => {
-            table.fill_chicane(&shape, first, lobe_turn, lobe_fraction);
-        }
         Shape::Corner { total_turn, .. } => table.fill_corner(&shape, total_turn),
         Shape::Straight => table.fill_corner(&shape, 0.0),
     }

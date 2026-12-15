@@ -10,14 +10,15 @@ const EXPORT_WAIT_STEP_MS := 10
 
 func test_static_queries() -> void:
 	check(TrackSession.core_version() != "", "no version")
-	check(TrackSession.kind_names() == PackedStringArray(["straight", "corner", "chicane"]), "kinds")
+	check(TrackSession.kind_names() == PackedStringArray(["straight", "corner"]), "kinds")
 	check(TrackSession.preset_names().size() == 7, "presets")
 	check(TrackSession.length_field() == "lengthM", "length field")
 
 
 func test_add_insert_remove_and_change_kind() -> void:
 	var s := TrackSession.new()
-	check(s.append("chicane") == "", "append")
+	check(s.append("corner") == "", "append")
+	check(s.append("chicane") != "", "a chicane is no kind any more")
 	check(s.prepend("corner") == "", "prepend")
 	check(s.insert("straight", 2) == "", "insert")
 	check(s.element_count() == 6 and s.selected() == 2, "count or selection")

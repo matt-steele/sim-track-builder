@@ -8,13 +8,13 @@ use super::spec::{ApexType, ElementSpec};
 const MIN_CORNER_TURN_DEG: f64 = 1.0;
 /// Number of slices used to find a corner's curvature centroid.
 const CENTROID_SLICES: usize = 400;
-/// Where a chicane's two corners meet, and where a double apex splits, as a fraction of the element.
+/// Where a double apex splits, as a fraction of the element.
 const HALF: f64 = 0.5;
 
-/// One corner of a layout. A chicane contributes two.
+/// One corner of a layout.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CornerFeature {
-    /// Index of the element the corner belongs to. Two corners with the same index form a chicane.
+    /// Index of the element the corner belongs to.
     pub element: usize,
     /// Centreline distance where the corner starts turning, metres.
     pub start_s: f64,
@@ -45,7 +45,7 @@ fn curvature_centroid(shape: &Shape, from: f64, to: f64) -> f64 {
 
 /// The corner features of one placed element.
 ///
-/// Zero for straights and near-zero corners, one for a corner, two for a chicane.
+/// Zero for straights and near-zero corners, one for a corner.
 pub(super) fn element_corners(
     element: &ElementSpec,
     index: usize,
@@ -64,19 +64,7 @@ pub(super) fn element_corners(
     match Shape::of(element) {
         // Step 2: straights have nothing for the line to negotiate.
         Shape::Straight => Vec::new(),
-        // Step 3: a chicane is two short opposite corners, each apex in the middle of its arc.
-        Shape::Chicane {
-            first,
-            lobe_fraction,
-            ..
-        } => {
-            let half = lobe_fraction / 2.0;
-            vec![
-                feature(0.0, HALF, vec![at(half)], first),
-                feature(HALF, 1.0, vec![at(1.0 - half)], -first),
-            ]
-        }
-        // Step 4: a corner has one apex at its curvature centre, or one per half for a double apex.
+        // Step 3: a corner has one apex at its curvature centre, or one per half for a double apex.
         shape @ Shape::Corner {
             total_turn, apex, ..
         } => {

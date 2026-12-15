@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::editor::{ElementKind, open_file};
-use crate::layout::{ChicaneDirection, ChicaneSpec, StraightSpec};
+use crate::layout::StraightSpec;
 
 /// A closed stadium: two 300 m straights joined by left 180° corners.
 const STADIUM: &str = r#"{"format": "stb-track", "version": 2, "track": {"closed": true, "elements": [
@@ -57,19 +57,12 @@ fn assert_same_road(before: &Layout, after: &Layout) {
 }
 
 #[test]
-fn straights_and_chicanes_read_the_same_both_ways() {
+fn a_straight_reads_the_same_both_ways() {
     let straight = ElementSpec::Straight(StraightSpec {
         width_m: 9.0,
         length_m: Some(80.0),
     });
-    let chicane = ElementSpec::Chicane(ChicaneSpec {
-        width_m: 9.0,
-        length_m: None,
-        direction: ChicaneDirection::LeftRight,
-        restriction: 0.7,
-    });
     assert_eq!(reversed_element(&straight), straight);
-    assert_eq!(reversed_element(&chicane), chicane);
 }
 
 #[test]

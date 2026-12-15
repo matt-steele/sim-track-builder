@@ -21,7 +21,6 @@ fn numbers_ok(element: &ElementSpec) -> bool {
             c.radius_change,
             c.width_change,
         ],
-        ElementSpec::Chicane(c) => &[width, c.restriction],
     };
     width > 0.0 && numbers.iter().all(|n| n.is_finite())
 }
