@@ -62,6 +62,10 @@ godot --path godot                # runs the app (Godot 4.7.2)
 godot --headless --path godot --script res://tests/smoke.gd -- /tmp/out   # headless smoke test
 ```
 
+Known issue: `godot --headless --import` (and closing the editor) aborts on exit with the extension
+loaded. Running the app is unaffected; the build script registers the extension directly so no import
+step is needed. To be investigated with the next gdext release that targets Godot 4.7.
+
 Each pull request's CI run also uploads a ready-to-run bundle per OS (`sim-track-builder-Windows`,
 `-Linux`, `-macOS`): unzip it and run `run.bat` (Windows) or `run.sh` (Linux, macOS). On macOS you
 may need to allow the app in System Settings, Privacy and Security, the first time.

@@ -24,7 +24,10 @@ const EDGE_LEFT := 1
 const EDGE_RIGHT := 2
 
 var session := TrackSession.new()
-var view := TrackView.new()
+## Loaded by path so the app runs without the editor's class cache (fresh checkouts, CI).
+const TrackViewScript := preload("res://track_view.gd")
+
+var view: Control = TrackViewScript.new()
 var straight := SpinBox.new()
 var radius := SpinBox.new()
 var road_width := SpinBox.new()

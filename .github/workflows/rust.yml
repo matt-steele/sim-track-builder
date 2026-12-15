@@ -117,9 +117,10 @@ jobs:
           ${{ matrix.extract }}
           chmod +x "godot-app/${{ matrix.godot_bin }}" || true
       - name: Smoke test (load the extension, edit, export, check files)
+        # A script error leaves Godot running, so cap the time.
+        timeout-minutes: 5
         run: |
           mkdir smoke-out
-          "godot-app/${{ matrix.godot_bin }}" --headless --import --path godot
           "godot-app/${{ matrix.godot_bin }}" --headless --path godot --script res://tests/smoke.gd -- "$PWD/smoke-out"
       - name: Assemble a runnable bundle
         run: |

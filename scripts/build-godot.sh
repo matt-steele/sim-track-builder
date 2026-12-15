@@ -12,4 +12,8 @@ mkdir -p "$root/godot/bin"
 for lib in libstb_godot.so stb_godot.dll libstb_godot.dylib; do
   [ -f "$root/target/$profile/$lib" ] && cp "$root/target/$profile/$lib" "$root/godot/bin/"
 done
+# Register the extension so Godot loads it without first opening the project in the editor
+# (the editor's import step currently aborts on exit with this extension; see crates/README.md).
+mkdir -p "$root/godot/.godot"
+echo "res://stb.gdextension" > "$root/godot/.godot/extension_list.cfg"
 echo "Extension copied to godot/bin"
