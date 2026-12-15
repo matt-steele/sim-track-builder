@@ -84,6 +84,11 @@ Source: the assettocorsamods.net "Build your first track" guide Matt linked. It 
 - **CI preset export ids are lowercased and cut to 32 characters** in `scripts/validate-exports.sh`, so our own exports meet the new rule.
 - **Exporter and feature gaps went to the tracker, not this PR:** the exporter still allows uppercase, `-` and `.` in track ids; point-to-point (A-to-B) tracks; spawn height; pit lane surface; walls; optional data files; multi-layout folders.
 
+## 2026-12-15: Mac test environment fixes
+
+- **`scripts/build-godot.sh` deletes the old library before copying the new one.** On macOS, copying over a signed `.dylib` in place keeps a stale cached code signature, and Godot is killed on load (exit 137, no output). Reverse: none needed.
+- **2D MSAA is off (`msaa_2d` removed from `project.godot`).** The app uses the Compatibility renderer everywhere, which does not support 2D MSAA and warned about it on every start. The edge antialiasing in `fill_band` (PR 33) does the job instead. This supersedes the MSAA lines in the two antialiasing entries above. Reverse: set `msaa_2d` again only if the app moves to Forward+ or Mobile.
+
 ## 2026-12-15: short start straights export with a smaller grid (Matt's Mac export failure)
 
 - **Export fits as many grid slots and pit boxes as the straightest stretch holds**, up to the default 12, instead of failing. Slots and boxes shrink together so every car on the grid has a pit box, and `ui_track.json` lists the boxes actually placed. The export message tells the user how many fit and how long a straight the full count needs (168 m for 12). Why: short club and kart layouts (Matt's 499 m test track has 42 to 48 m straights) should still export, and the start line was already placed automatically on the straightest stretch. Reverse: call `start_on_straight` instead of `fit_markers` in `export/prepare.rs`.
