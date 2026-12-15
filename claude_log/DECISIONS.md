@@ -211,3 +211,7 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Alternatives**: keep it per element and let the line cross element ends (compatible saves, but a clunky coordinate); merge elements in the data (loses the user's structure).
 - **Limits**: a run does not wrap across the lap origin (last plus first element count as two runs). Automatic placement already works on heading, so it was never limited to one element. Reverse: restore `start_straight` to the single element's length.
 - Choosing another element of the same run keeps the line where it is; every element of the run shows the start mark.
+
+## 2026-12-15: C+ editor layout built (menu bar, floating tools, palette, units)
+
+- **Choice:** one command list drives the menus, shortcuts and Ctrl+K palette; menus show keys but never run them. Export modules are scripts in `ui/shell/export_targets.gd` (Assetto Corsa first). Opening a tool turns its map editing on and hides the old "Edit on map" switches. The inspector anchors to the clicked map point and docks top-right when there is none. Units are one app-wide display setting; text from the core is converted by rewriting "<number> m". **Alternatives and details:** [`decisions/panel-access.md`](decisions/panel-access.md).

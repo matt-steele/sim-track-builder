@@ -3,6 +3,8 @@
 ## Land terrain card. Ranges come from the core (NFR-18).
 extends "res://ui/panel.gd"
 
+const UnitSpin := preload("res://ui/unit_spin.gd")
+
 ## Words shown in the card.
 const TITLE_TEXT := "Terrain point %d"
 const WHERE_TEXT := "At %.0f m %s, %.0f m %s"
@@ -13,8 +15,8 @@ const RADIUS_STEP_M := 1.0
 
 var title := Label.new()
 var where_label := Label.new()
-var height_spin := SpinBox.new()
-var radius_spin := SpinBox.new()
+var height_spin: SpinBox = UnitSpin.new()
+var radius_spin: SpinBox = UnitSpin.new()
 var remove_button := Button.new()
 var hint := Label.new()
 ## The Land terrain card that holds the selection; set before `setup`.
@@ -26,8 +28,8 @@ func _build() -> void:
 	add_child(title)
 	add_child(where_label)
 	var limit: float = TrackSession.land_max_height()
-	add_child(_row("Height (m)", height_spin, -limit, limit, HEIGHT_STEP_M, set_height))
-	add_child(_row("Radius (m)", radius_spin, TrackSession.land_min_radius(), TrackSession.land_max_radius(), RADIUS_STEP_M, set_radius))
+	add_child(_row("Height", height_spin, -limit, limit, HEIGHT_STEP_M, set_height))
+	add_child(_row("Radius", radius_spin, TrackSession.land_min_radius(), TrackSession.land_max_radius(), RADIUS_STEP_M, set_radius))
 	remove_button.text = "Remove point"
 	remove_button.pressed.connect(func() -> void: terrain_panel.remove_selected())
 	add_child(remove_button)
@@ -44,10 +46,8 @@ static func _row(text: String, spin: SpinBox, low: float, high: float, step: flo
 	label.text = text
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
-	spin.min_value = low
-	spin.max_value = high
-	spin.step = step
-	spin.value_changed.connect(apply)
+	spin.set_metric_range(low, high, step)
+	spin.metric_changed.connect(apply)
 	row.add_child(spin)
 	return row
 
@@ -75,12 +75,12 @@ func refresh() -> void:
 		return
 	title.text = TITLE_TEXT % point["number"]
 	where_label.text = where_text(point["at"])
-	height_spin.set_value_no_signal(point["height"])
-	radius_spin.set_value_no_signal(point["radius"])
+	height_spin.show_metric(point["height"])
+	radius_spin.show_metric(point["radius"])
 
 
 ## Where map position `at` is, in words: metres east or west, and south or north (map Y is south).
 static func where_text(at: Vector2) -> String:
 	var east_west := "east" if at.x >= 0.0 else "west"
 	var south_north := "south" if at.y >= 0.0 else "north"
-	return WHERE_TEXT % [absf(at.x), east_west, absf(at.y), south_north]
+	return Units.convert_text(WHERE_TEXT % [absf(at.x), east_west, absf(at.y), south_north])

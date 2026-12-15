@@ -66,7 +66,7 @@ func delete_selected() -> bool:
 func refresh() -> void:
 	list.clear()
 	for i in session.element_count():
-		list.add_item("%d. %s" % [i + 1, session.summary(i)])
+		list.add_item(Units.convert_text("%d. %s" % [i + 1, session.summary(i)]))
 	var selected: int = session.selected()
 	if selected >= 0:
 		list.select(selected)

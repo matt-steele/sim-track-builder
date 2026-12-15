@@ -45,6 +45,7 @@ const ToolSwitcher := preload("res://ui/shell/tool_switcher.gd")
 const FloatingInspector := preload("res://ui/shell/floating_inspector.gd")
 const CommandPalette := preload("res://ui/shell/command_palette.gd")
 const PaletteItems := preload("res://ui/shell/palette_items.gd")
+const Units := preload("res://ui/units.gd")
 
 ## Gap between the canvas edge and the floating parts, pixels.
 const FLOAT_MARGIN := 12
@@ -136,6 +137,8 @@ func _ready() -> void:
 	terrain_inspector.terrain_panel = terrain_panel
 	wall_inspector.wall_panel = wall_panel
 	kerb_inspector.kerb_panel = kerb_panel
+	if prefs != null:
+		Units.current = Units.system_from_name(prefs.get_text(Preferences.KEY_UNITS))
 	tools = ToolSwitcher.new(self)
 	_build_ui()
 	preferences_dialog.setup(prefs)
@@ -151,6 +154,7 @@ func _ready() -> void:
 	menu_bar.search_pressed.connect(show_palette)
 	view_column.chosen.connect(func(which: int) -> void: map_area.show_view(which))
 	tool_dock.tool_pressed.connect(tools.toggle)
+	preferences_dialog.units_changed.connect(set_units)
 	tool_card.close_pressed.connect(tools.close)
 	inspector.close_pressed.connect(deselect)
 	view.draw.connect(place_inspector)
@@ -343,7 +347,8 @@ func show_error(message: String) -> void:
 
 ## Shows a message in the status line; errors are coloured.
 func show_status(message: String, is_error: bool) -> void:
-	status.text = message
+	# Messages from the core are metric; show them in the user's units.
+	status.text = Units.convert_text(message)
 	status.visible = message != ""
 	status_card.visible = status.visible
 	status.add_theme_color_override("font_color", ERROR_COLOUR if is_error else Color.WHITE)
@@ -463,6 +468,12 @@ func back_out() -> bool:
 		tools.close()
 		return true
 	return false
+
+
+## Preferences changed the display units: every panel shows them from now on.
+func set_units(system: int) -> void:
+	Units.current = system as Units.System
+	refresh()
 
 
 ## View > Search tools and commands (Ctrl+K): the command palette over every tool,

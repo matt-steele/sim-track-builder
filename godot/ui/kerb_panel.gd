@@ -130,7 +130,7 @@ func _show_list(kerbs: Array) -> void:
 		var button := Button.new()
 		button.toggle_mode = true
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.text = ROW_TEXT % [kerb["number"], String(kerb["side"]).capitalize(), kerb["length"]]
+		button.text = Units.convert_text(ROW_TEXT % [kerb["number"], String(kerb["side"]).capitalize(), kerb["length"]])
 		button.set_pressed_no_signal(kerb["id"] == selected_kerb)
 		var id: String = kerb["id"]
 		button.pressed.connect(func() -> void: select_kerb(id))

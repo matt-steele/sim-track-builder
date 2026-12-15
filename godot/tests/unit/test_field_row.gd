@@ -84,3 +84,31 @@ func test_open_ended_fields_take_typed_values_past_the_slider() -> void:
 	check(row.number.value == 500.0 and row.slider.value == 270.0, "typed value clamped")
 	check(seen == [["turnDeg", 500.0]], "got %s" % [seen])
 	check(not _row(SLIDER, []).number.allow_greater, "closed slider allows more")
+
+
+func test_lengths_show_in_feet_in_imperial_and_report_metres() -> void:
+	var units: GDScript = FieldRow.Units
+	units.current = units.System.IMPERIAL
+	var length := {"name": "lengthM", "label": "Length", "type": "slider", "value": 10.0,
+		"min": 0.0, "max": 100.0, "step": 0.5, "unit": "m", "start_label": "", "end_label": "", "open_ended": true}
+	var seen := []
+	var row := _row(length, seen)
+	check(row.number.suffix == "ft", "suffix")
+	check_near(row.number.value, 32.8, "feet shown", 0.5)
+	check_near(row.slider.max_value, 328.08, "range in feet", 0.01)
+	row.number.value = 50.0
+	check_near(seen[0][1], 15.24, "metres reported", 1e-3)
+	units.current = units.System.METRIC
+
+
+func test_a_units_switch_reports_no_change() -> void:
+	var units: GDScript = FieldRow.Units
+	var length := {"name": "lengthM", "label": "Length", "type": "slider", "value": 90.0,
+		"min": 0.0, "max": 100.0, "step": 0.5, "unit": "m", "start_label": "", "end_label": "", "open_ended": false}
+	var seen := []
+	units.current = units.System.IMPERIAL
+	var row := _row(length, seen)
+	units.current = units.System.METRIC
+	row.update(length)
+	check(seen.is_empty(), "reported %s" % [seen])
+	check_near(row.number.value, 90.0, "metric value")

@@ -11,6 +11,8 @@ signal selection_changed
 signal failed(message: String)
 
 const EditorTheme := preload("res://ui/editor_theme.gd")
+## Display units, for panels that show lengths (ui/units.gd).
+const Units := preload("res://ui/units.gd")
 
 ## Spacing between rows, pixels.
 const GAP := EditorTheme.SPACING_FIELD

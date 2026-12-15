@@ -146,7 +146,7 @@ func _show_list(lines: Array) -> void:
 		var button := Button.new()
 		button.toggle_mode = true
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.text = ROW_TEXT % [line["number"], line["s"]]
+		button.text = Units.convert_text(ROW_TEXT % [line["number"], line["s"]])
 		button.set_pressed_no_signal(line["id"] == selected_line)
 		var id: String = line["id"]
 		button.pressed.connect(func() -> void: select_line(id))

@@ -6,6 +6,8 @@
 ## drags in the 3D preview and the Elevation view come here as edits too.
 extends "res://ui/panel.gd"
 
+const UnitSpin := preload("res://ui/unit_spin.gd")
+
 const LongSection := preload("res://ui/long_section.gd")
 
 ## Edge names, as TrackSession.set_elevation_height takes them.
@@ -30,9 +32,9 @@ var edit_toggle := CheckButton.new()
 var add_button := Button.new()
 var strip: Control = LongSection.new()
 var selected_label := Label.new()
-var height_spin := SpinBox.new()
-var left_spin := SpinBox.new()
-var right_spin := SpinBox.new()
+var height_spin: SpinBox = UnitSpin.new()
+var left_spin: SpinBox = UnitSpin.new()
+var right_spin: SpinBox = UnitSpin.new()
 var link_toggle := CheckBox.new()
 var grade_label := Label.new()
 var remove_button := Button.new()
@@ -53,9 +55,9 @@ func _build() -> void:
 	add_child(add_button)
 	add_child(strip)
 	add_child(selected_label)
-	add_child(_height_row("Height (m)", height_spin, EDGE_BOTH))
-	add_child(_height_row("Left edge (m)", left_spin, EDGE_LEFT))
-	add_child(_height_row("Right edge (m)", right_spin, EDGE_RIGHT))
+	add_child(_height_row("Height", height_spin, EDGE_BOTH))
+	add_child(_height_row("Left edge", left_spin, EDGE_LEFT))
+	add_child(_height_row("Right edge", right_spin, EDGE_RIGHT))
 	link_toggle.text = "Link edges"
 	link_toggle.toggled.connect(func(on: bool) -> void: set_linked(on))
 	add_child(link_toggle)
@@ -77,10 +79,8 @@ func _height_row(text: String, spin: SpinBox, edge: String) -> HBoxContainer:
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
 	var limit: float = TrackSession.max_elevation_m()
-	spin.min_value = -limit
-	spin.max_value = limit
-	spin.step = HEIGHT_STEP_M
-	spin.value_changed.connect(func(value: float) -> void: set_height(edge, value))
+	spin.set_metric_range(-limit, limit, HEIGHT_STEP_M)
+	spin.metric_changed.connect(func(value: float) -> void: set_height(edge, value))
 	row.add_child(spin)
 	return row
 
@@ -165,13 +165,13 @@ func _summary(points: Array) -> String:
 	if points.is_empty():
 		return FLAT_TEXT
 	var heights := points.map(func(p: Dictionary) -> float: return (p["left_m"] + p["right_m"]) / 2.0)
-	return COUNT_TEXT % [points.size(), heights.min(), heights.max()]
+	return Units.convert_text(COUNT_TEXT % [points.size(), heights.min(), heights.max()])
 
 
 ## Shows the selected point's controls, or hides them when nothing is selected.
 func _show_selected(view: Dictionary) -> void:
 	var has := not view.is_empty()
-	selected_label.text = SELECTED_TEXT % view["s"] if has else NONE_SELECTED_TEXT
+	selected_label.text = Units.convert_text(SELECTED_TEXT % view["s"]) if has else NONE_SELECTED_TEXT
 	var linked: bool = has and view["linked"]
 	height_spin.get_parent().visible = linked
 	left_spin.get_parent().visible = has and not linked
@@ -181,8 +181,8 @@ func _show_selected(view: Dictionary) -> void:
 	remove_button.disabled = not has
 	if not has:
 		return
-	height_spin.set_value_no_signal((view["left_m"] + view["right_m"]) / 2.0)
-	left_spin.set_value_no_signal(view["left_m"])
-	right_spin.set_value_no_signal(view["right_m"])
+	height_spin.show_metric((view["left_m"] + view["right_m"]) / 2.0)
+	left_spin.show_metric(view["left_m"])
+	right_spin.show_metric(view["right_m"])
 	link_toggle.set_pressed_no_signal(linked)
 	grade_label.text = GRADE_TEXT % [view["grade_in"] * PERCENT, view["grade_out"] * PERCENT]
