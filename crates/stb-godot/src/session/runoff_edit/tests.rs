@@ -157,5 +157,6 @@ fn stations_wrap_on_a_circuit() {
     let wrapped = station(-10.0, doc.ids(), layout).unwrap();
     let s_back = station_s(&wrapped, doc.ids(), layout).unwrap();
     assert!((s_back - (layout.length_m - 10.0)).abs() < 1e-6);
+    assert!(station(10.0, &[], layout).is_err());
     assert!(no_handle("x").contains('x'));
 }
