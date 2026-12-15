@@ -95,6 +95,8 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     doc.line = line;
     doc.start = start;
     doc.start_line_m = start_line_m;
+    // The pit lane is taken only when it fits this track's elements; otherwise it stays an extra.
+    doc.pit = super::pit_lane::take_pit_lane(&mut doc.meta.scenario_extras, &doc.ids);
     Ok(doc)
 }
 
@@ -127,6 +129,7 @@ impl Document {
         save.extend(self.meta.scenario_extras.clone());
         self.line.write_into(&mut save);
         self.write_start(&mut save);
+        self.write_pit_lane(&mut save);
         self.envelope(name, now, Value::Object(save)).to_string()
     }
 

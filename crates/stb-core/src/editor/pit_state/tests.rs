@@ -1,0 +1,119 @@
+//! Unit tests for the editor's pit lane edits and their undo steps.
+
+use serde_json::json;
+
+use super::*;
+
+/// An editor with a pit lane beside element 0, added at time 0.
+fn editor() -> Editor {
+    let mut editor = Editor::default();
+    editor.add_pit_lane(0, 0).unwrap();
+    editor
+}
+
+/// The editor's pit lane.
+fn pit(editor: &Editor) -> &crate::pit::PitLaneSpec {
+    editor.document().pit_lane().unwrap()
+}
+
+#[test]
+fn names_are_stable() {
+    assert_eq!(end_name(PitEnd::Entry), "entry");
+    assert_eq!(end_name(PitEnd::Exit), "exit");
+    assert_eq!(place_name(PitPlace::Body), "body");
+    assert_eq!(place_name(PitPlace::Merge(PitEnd::Exit)), "exit");
+}
+
+#[test]
+fn adding_and_removing_are_undo_steps_that_leave_the_track_still() {
+    let mut editor = Editor::default();
+    let before = editor.layout().samples.clone();
+    editor.add_pit_lane(0, 0).unwrap();
+    assert_eq!(editor.layout().samples, before);
+    editor.remove_pit_lane(10_000).unwrap();
+    assert!(editor.document().pit_lane().is_none());
+    assert!(editor.undo());
+    assert!(editor.document().pit_lane().is_some());
+    assert!(editor.undo());
+    assert!(editor.document().pit_lane().is_none());
+}
+
+#[test]
+fn body_edits_go_through_the_editor() {
+    let mut editor = editor();
+    editor
+        .insert_pit_element(ElementKind::Corner, 1, 10_000)
+        .unwrap();
+    editor
+        .change_pit_kind(1, ElementKind::Chicane, 20_000)
+        .unwrap();
+    editor
+        .set_pit_field(0, "lengthM", json!(120.0), 30_000)
+        .unwrap();
+    assert_eq!(pit(&editor).elements.len(), 2);
+    editor.remove_pit_element(1, 40_000).unwrap();
+    assert_eq!(pit(&editor).elements.len(), 1);
+    assert!(editor.remove_pit_element(0, 50_000).is_err());
+}
+
+#[test]
+fn a_drag_of_a_place_is_one_undo_step() {
+    let mut editor = editor();
+    for (i, fraction) in [0.1, 0.2, 0.3].into_iter().enumerate() {
+        let now = 10_000 + i as u64 * 50;
+        editor
+            .set_pit_place(
+                PitPlace::Merge(PitEnd::Entry),
+                0,
+                fraction,
+                Side::Right,
+                now,
+            )
+            .unwrap();
+    }
+    assert_eq!(pit(&editor).entry.at.fraction, 0.3);
+    assert!(editor.undo());
+    assert_eq!(pit(&editor).entry.at.fraction, 0.0);
+}
+
+#[test]
+fn settings_merge_while_typing() {
+    let mut editor = editor();
+    editor
+        .set_pit_setting("/boxes/count", json!(5), 10_000)
+        .unwrap();
+    editor
+        .set_pit_setting("/boxes/count", json!(6), 10_050)
+        .unwrap();
+    assert_eq!(pit(&editor).boxes.count, 6);
+    assert!(editor.undo());
+    assert_eq!(pit(&editor).boxes.count, crate::scene::DEFAULT_PIT_BOXES);
+}
+
+#[test]
+fn blend_points_go_through_the_editor() {
+    let mut editor = editor();
+    let id = editor
+        .add_blend_point(PitEnd::Exit, 0.5, 1.0, 10_000)
+        .unwrap();
+    assert_eq!(id, "n1");
+    editor
+        .move_blend_point(PitEnd::Exit, &id, 0.4, 2.0, 20_000)
+        .unwrap();
+    assert_eq!(pit(&editor).exit.points[0].offset_m, 2.0);
+    editor
+        .remove_blend_point(PitEnd::Exit, &id, 30_000)
+        .unwrap();
+    assert!(pit(&editor).exit.points.is_empty());
+    editor
+        .add_blend_point(PitEnd::Exit, 0.5, 1.0, 40_000)
+        .unwrap();
+    editor.reset_blend(PitEnd::Exit, 50_000).unwrap();
+    assert!(pit(&editor).exit.points.is_empty());
+    // A failed add returns the error and records nothing.
+    assert!(
+        editor
+            .add_blend_point(PitEnd::Exit, 2.0, 0.0, 60_000)
+            .is_err()
+    );
+}

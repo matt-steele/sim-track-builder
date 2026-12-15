@@ -20,7 +20,11 @@ pub(super) fn set_width(element: &mut ElementSpec, width_m: f64) {
 }
 
 /// `element` with field `name` set to `value`; `null` clears an optional field.
-fn patched(element: &ElementSpec, name: &str, value: Value) -> Result<ElementSpec, EditError> {
+pub(super) fn patched(
+    element: &ElementSpec,
+    name: &str,
+    value: Value,
+) -> Result<ElementSpec, EditError> {
     let bad = |why: String| EditError::BadField(why);
     if name == KIND_FIELD {
         return Err(bad(
