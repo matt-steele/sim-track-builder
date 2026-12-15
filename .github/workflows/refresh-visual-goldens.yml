@@ -1,0 +1,87 @@
+# Re-renders the visual-check goldens (godot/tests/golden) on CI's own runner and commits them
+# to a pull request's branch, so CI is the single source of goldens. Cloud threads cannot
+# download CI artifacts and goldens made elsewhere can differ beyond the tolerance.
+#
+# Run it (needs write access) with the PR number:
+#   gh workflow run refresh-visual-goldens.yml -f pr=123
+# Until this file is on the default branch, add: --ref <branch containing this file>.
+name: Refresh visual goldens
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Number of the open pull request (from this repository) to refresh
+        required: true
+        type: string
+
+# One refresh per PR at a time; a second request waits rather than racing the first push.
+concurrency:
+  group: refresh-goldens-${{ inputs.pr }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    name: Render and commit goldens
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write   # push the golden commit to the PR branch
+      pull-requests: read
+      actions: write    # dispatch the Rust workflow on the new commit
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ inputs.pr }}
+    steps:
+      # Inputs reach the shell only through env vars, and the PR must be a number.
+      - name: Resolve the pull request
+        id: pr
+        run: |
+          [[ "$PR" =~ ^[0-9]+$ ]] || { echo "pr must be a number" >&2; exit 1; }
+          read -r state head_repo ref sha < <(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" \
+            --jq '[.state, .head.repo.full_name, .head.ref, .head.sha] | @tsv')
+          [ "$state" = open ] || { echo "PR $PR is not open" >&2; exit 1; }
+          # Never push to a fork's branch, and never run fork code with a write token.
+          [ "$head_repo" = "$GITHUB_REPOSITORY" ] || { echo "PR $PR is from a fork" >&2; exit 1; }
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.pr.outputs.sha }}
+      - uses: ./.github/actions/visual-setup
+        id: setup
+      - name: Rewrite the goldens
+        timeout-minutes: 10
+        run: scripts/visual-check.sh "${{ steps.setup.outputs.godot-bin }}" target/release visual-work --update
+      - name: Commit and push changed goldens
+        id: commit
+        env:
+          BRANCH: ${{ steps.pr.outputs.ref }}
+          EXPECTED_SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          git add --all godot/tests/golden
+          if git diff --cached --quiet; then
+            echo "Goldens already match CI's renders; nothing to commit."
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --cached --stat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh visual goldens from CI (PR $PR)"
+          # Refuse to push over commits made since this run started.
+          [ "$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)" = "$EXPECTED_SHA" ] \
+            || { echo "$BRANCH moved while rendering; run again" >&2; exit 1; }
+          git push origin "HEAD:refs/heads/$BRANCH"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+      # A push made with GITHUB_TOKEN triggers no workflows (this also prevents any loop with the
+      # check itself), so start the Rust workflow on the new commit by hand: its checks attach
+      # to the PR's head commit.
+      - name: Run the checks on the new commit
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          BRANCH: ${{ steps.pr.outputs.ref }}
+        run: gh workflow run rust.yml --ref "$BRANCH"
