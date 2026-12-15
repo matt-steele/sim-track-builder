@@ -128,7 +128,7 @@ change that looks wrong fails even when every unit test passes. It runs
   are flat unlit colours (ROAD grey, GRASS green, ...) so pictures do not depend on the GPU.
 - Screenshots the editor screen empty, with a preset loaded, in the Elevation view, in the 3D
   preview, which draws with our track shaders and sky (T-057, `godot/shaders/`), and with the
-  default kerbs placed and one selected (zoomed in on it).
+  default kerbs placed and one selected (zoomed in on it), and those kerbs in the 3D preview.
 - Compares each with `godot/tests/golden/*.png`: a pixel differs when a channel is more than 12/255
   off; a track picture fails above 0.2% differing pixels, an editor picture above 2% (text). All the
   numbers are in `godot/visual/visual_config.gd`.
