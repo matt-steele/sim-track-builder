@@ -98,3 +98,26 @@ fn the_first_pit_box_may_start_behind_the_line_but_no_further_than_its_limit() {
         Err(GridError::BadDistance("pitFirstM", MIN_PIT_FIRST_M - 1.0))
     );
 }
+
+#[test]
+fn nudges_are_left_out_of_a_save_until_one_is_set() {
+    let mut design = GridDesign::default();
+    let plain = serde_json::to_value(design).unwrap();
+    assert!(plain.get("slotNudges").is_none());
+    assert!(plain.get("boxNudges").is_none());
+    design.shape.box_nudges[2].lateral_m = 1.5;
+    let saved = serde_json::to_value(design).unwrap();
+    assert!(saved.get("slotNudges").is_none());
+    let back: GridDesign = serde_json::from_value(saved).unwrap();
+    assert_eq!(back, design);
+}
+
+#[test]
+fn a_nudge_out_of_its_limits_fails_the_design() {
+    let mut design = GridDesign::default();
+    design.shape.slot_nudges[0].along_m = 1000.0;
+    assert_eq!(
+        design.check(),
+        Err(GridError::BadDistance("alongM", 1000.0))
+    );
+}

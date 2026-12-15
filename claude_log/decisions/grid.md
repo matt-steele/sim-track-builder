@@ -37,3 +37,12 @@ Done when: the first pit box can be set behind the start line, so the boxes sit 
 - **The straight's reach is the further of the grid and the pits on each side**: behind = max(back of grid + hotlap gap, first box's distance behind the line); ahead = max(0, last box's distance past the line). So boxes beside the grid cost no room ahead, and a dozen slots with six boxes from -40 m need 64 m behind and none ahead.
 - **Alternative not taken:** forbid boxes beside the grid unless the pit side differs from the pole side. They are on the road edge's outside, so they never overlap grid slots on either side.
 - **New CI fixture `beside-grid-circuit.stbtrack`** (the terrain circuit, 12 slots, 6 boxes from -40 m); the golden test `pit_boxes_beside_the_grid_export_and_validate` and `scripts/validate-exports.sh` export and validate it. Not done: an AC check that cars find the boxes; box numbers still run in driving order, so with a negative start the first box is the rearmost.
+
+## Single slots and boxes 1/3: per-marker nudges in the design (T-090, 2026-12-15)
+
+Done when: a single grid slot or pit box can be moved, added or removed on the map, the rest renumber, and it saves, undoes and exports.
+
+- **A move is a nudge from the designed place**, not an absolute position: `slotNudges` and `boxNudges` (`{alongM, lateralM}` per number, up to 24, along is the direction of travel). Alternative: absolute positions per slot. Nudges keep the design's rules working (changing the row gap still moves everything, the moved ones keep their offset) and keep the design `Copy` (fixed arrays, so the placing code needed no new plumbing).
+- **Limits:** 40 m along, 20 m across (named constants); NaN is refused. Fields are written only when some nudge is set, so every existing save and default export is byte-identical.
+- **Numbers follow list position.** Removing marker N moves the later ones up a number and carries their nudges with them; adding appends. `AC_START_n` and `AC_PIT_n` stay contiguous, as AC needs. At least one slot and one box stay.
+- **The fit uses the moved places:** a box moved behind the line, or a slot moved ahead of it, widens the straight that side (`marker_extent`).
