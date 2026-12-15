@@ -40,6 +40,16 @@ fn annotations_point_at_files_in_the_repository() {
 }
 
 #[test]
+fn annotation_paths_use_forward_slashes() {
+    // Windows folders are converted; a trailing slash is not doubled.
+    assert_eq!(
+        annotation_path(Path::new("out\\oval"), "ui/a.json"),
+        "out/oval/ui/a.json"
+    );
+    assert_eq!(annotation_path(Path::new("out/"), "a.kn5"), "out/a.kn5");
+}
+
+#[test]
 fn escaping_follows_githubs_rules() {
     // Data escapes %, CR and LF; properties also escape : and ,.
     assert_eq!(escape_data("a%b\r\nc"), "a%25b%0D%0Ac");

@@ -95,10 +95,10 @@ fn github_format_adds_annotations_and_a_summary() {
     ]);
     let (code, text) = run_text(&cli);
     assert_eq!(code, EXIT_FAIL);
-    assert!(
-        text.contains(&format!("::error file={path}/ui/ui_track.json,")),
-        "{text}"
-    );
+    // Annotation paths use / and escape the drive colon on Windows.
+    let root = path.replace('\\', "/").replace(':', "%3A");
+    let expected = format!("::error file={root}/ui/ui_track.json,");
+    assert!(text.contains(&expected), "{text}");
     let md = std::fs::read_to_string(&summary).unwrap();
     assert!(md.starts_with("### `oval`: ❌ FAIL"));
 }

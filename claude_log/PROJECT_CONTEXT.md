@@ -65,6 +65,7 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 ## Open questions
 
 - CI access to Formula Libre's headless AC1 loader. When it exists, add it with `stb-validate --external formula-libre=<loader>` in `scripts/validate-exports.sh`.
+- The validator handles single-layout tracks only. Multi-layout tracks keep `ui/<layout>/ui_track.json`, `models_<layout>.ini` and `<layout>/data` and `<layout>/ai`. Add that before pointing it at third-party tracks.
 - Which surfaces AC (and Formula Libre) define built in. The validator assumes ROAD, GRASS, KERB, SAND, WALL from memory (Mugello uses ROAD and WALL meshes with no section).
 - Time Attack crash cause and the `pit_lane.ai` format details. The fast lane's trailing block is decoded (a spatial grid: header, bounding box, cell size 10, then per cell a count and point indices) and is not needed: AC drives without it.
 

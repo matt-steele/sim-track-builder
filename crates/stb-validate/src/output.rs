@@ -31,6 +31,12 @@ const fn level(severity: Severity) -> &'static str {
     }
 }
 
+/// `file` inside `folder` with `/` separators, as GitHub matches annotation paths on every OS.
+fn annotation_path(folder: &Path, file: &str) -> String {
+    let base = folder.to_string_lossy().replace('\\', "/");
+    format!("{}/{file}", base.trim_end_matches('/'))
+}
+
 /// One `::error file=...,title=...::message` line per finding. `folder` is the
 /// track folder as given on the command line, so file paths point into the repository.
 #[must_use]
@@ -42,12 +48,7 @@ pub fn github_annotations(report: &Report, folder: &Path) -> String {
             let file = finding
                 .file
                 .as_ref()
-                .map(|f| {
-                    format!(
-                        "file={},",
-                        escape_property(&folder.join(f).to_string_lossy())
-                    )
-                })
+                .map(|f| format!("file={},", escape_property(&annotation_path(folder, f))))
                 .unwrap_or_default();
             // Writing to a String cannot fail.
             let _ = writeln!(
