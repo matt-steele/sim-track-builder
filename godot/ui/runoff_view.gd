@@ -45,6 +45,8 @@ const AREA_ANCHOR_HALF_PX := 6.0
 const AREA_HANDLE_OUTLINE_PX := 2.0
 ## How close a press must be to a handle to pick it, pixels.
 const RUNOFF_PICK_RADIUS_PX := 10.0
+## Precision of a point's height label, metres.
+const AREA_HEIGHT_LABEL_STEP_M := 0.1
 ## Offset of a point's height label from the point, pixels, and its font size.
 const AREA_LABEL_OFFSET := Vector2(10, -8)
 const AREA_LABEL_FONT_PX := 11
@@ -137,11 +139,13 @@ static func area_of(handle_id: String) -> String:
 	return handle_id.get_slice("/", 0)
 
 
-## The label shown beside a point raised or lowered by `offset_m`, empty for none.
+## The label shown beside a point raised or lowered by `offset_m`, empty for none. The value
+## is snapped (halves round up) before formatting, because the C formatter rounds exact
+## halves differently on Windows and Linux.
 static func height_label(offset_m: float) -> String:
 	if is_zero_approx(offset_m):
 		return ""
-	return "%+.1f m" % offset_m
+	return "%+.1f m" % snappedf(offset_m, AREA_HEIGHT_LABEL_STEP_M)
 
 
 ## Fills every area under the road, bottom of the stack first.
