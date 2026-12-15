@@ -120,8 +120,10 @@ func test_apply_camera_and_sync_handle() -> void:
 
 func test_gui_input_and_handle_input_route_events() -> void:
 	var view := _view()
+	var yaw: float = view.orbit.yaw
 	view._gui_input(_button(MOUSE_BUTTON_RIGHT, true))
-	check(view._orbiting, "gui input not routed")
+	view._gui_input(_motion(Vector2(10, 10), Vector2(5, 0)))
+	check(view.orbit.yaw != yaw, "right drag through gui input did not turn")
 	var key := InputEventKey.new()
 	key.pressed = true
 	key.keycode = KEY_F
@@ -131,17 +133,29 @@ func test_gui_input_and_handle_input_route_events() -> void:
 	check(not view.handle_input(InputEventMouseButton.new()), "button 0 handled")
 
 
-func test_buttons_turn_pan_and_zoom() -> void:
+func test_trackpad_pinch_and_scroll_move_the_camera() -> void:
 	var view := _view()
-	view._on_button(_button(MOUSE_BUTTON_RIGHT, true, Vector2.ZERO, true))
-	check(view._panning and not view._orbiting, "shift right pans")
-	view._on_button(_button(MOUSE_BUTTON_MIDDLE, false))
-	check(not view._panning, "middle release")
 	var d: float = view.orbit.distance
-	view._on_button(_button(MOUSE_BUTTON_WHEEL_UP, true))
-	check(view.orbit.distance < d, "wheel up zooms in")
-	view._on_button(_button(MOUSE_BUTTON_WHEEL_DOWN, true))
-	check_near(view.orbit.distance, d, "wheel down zooms out")
+	var pinch := InputEventMagnifyGesture.new()
+	pinch.factor = 2.0
+	check(view.handle_input(pinch), "pinch not handled")
+	check_near(view.orbit.distance, d / 2.0, "pinch did not zoom in", 0.5)
+	check(view.camera.transform.is_equal_approx(view.orbit.transform()), "camera not moved")
+	var target: Vector3 = view.orbit.target
+	var scroll := InputEventPanGesture.new()
+	scroll.delta = Vector2(1, 0)
+	check(view.handle_input(scroll) and view.orbit.target != target, "two-finger scroll did not pan")
+
+
+func test_left_drag_on_the_ground_pans_without_placing() -> void:
+	var view := _view()
+	var target: Vector3 = view.orbit.target
+	var from: Vector2 = view.camera.unproject_position(target + Vector3(0, 0, -200))
+	view.handle_input(_button(MOUSE_BUTTON_LEFT, true, from))
+	check(view.handle_input(_motion(from + Vector2(30, 0), Vector2(30, 0))), "drag not used")
+	view.handle_input(_button(MOUSE_BUTTON_LEFT, false, from + Vector2(30, 0)))
+	check(view.orbit.target != target, "left drag did not pan")
+	check(not view.preview.has_handle(), "a drag placed the handle")
 
 
 func test_left_click_places_then_drag_raises_the_ground() -> void:
@@ -155,22 +169,18 @@ func test_left_click_places_then_drag_raises_the_ground() -> void:
 	view.orbit.distance = 80.0
 	view._apply_camera()
 	var knob_px: Vector2 = view.camera.unproject_position(view.handle.knob_position())
-	check(view._on_left(true, knob_px), "knob not grabbed")
-	check(view._dragging, "not dragging")
+	check(view._on_left(true, knob_px), "press not handled")
+	check(view._dragging, "knob not grabbed")
 	var up_px: Vector2 = view.camera.unproject_position(view.handle.knob_position() + Vector3(0, 5, 0))
-	check(view._on_motion(_motion(up_px)), "drag not handled")
+	check(view.handle_input(_motion(up_px)), "drag not handled")
 	check(view.preview.handle_position().y > 1.0, "ground not raised")
 	check(view._on_left(false, up_px), "release did not end the drag")
 	check(not view._dragging, "still dragging")
+	check(view.preview.handle_position().y > 1.0, "release moved the handle")
 
 
-func test_motion_turns_pans_or_passes() -> void:
+func test_drag_handle_rebuilds_and_syncs() -> void:
 	var view := _view()
-	check(not view._on_motion(_motion(Vector2.ZERO, Vector2(5, 0))), "idle motion used")
-	view._orbiting = true
-	var yaw: float = view.orbit.yaw
-	check(view._on_motion(_motion(Vector2.ZERO, Vector2(5, 0))) and view.orbit.yaw != yaw, "orbit")
-	view._orbiting = false
-	view._panning = true
-	var target: Vector3 = view.orbit.target
-	check(view._on_motion(_motion(Vector2.ZERO, Vector2(5, 0))) and view.orbit.target != target, "pan")
+	# With nothing grabbed the drag is a no-op that still reports it was handled.
+	check(view._drag_handle(Vector2(10, 10)), "not handled")
+	check(not view.handle.visible, "handle shown without a placement")

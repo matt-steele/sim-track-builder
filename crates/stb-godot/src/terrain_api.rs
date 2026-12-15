@@ -104,6 +104,26 @@ impl TerrainPreview {
         }
     }
 
+    /// Grabs the handle's knob if the camera ray passes within `grab_radius_m`
+    /// of it (`knob_height_m` above the ground); returns whether it did.
+    #[func]
+    fn grab(
+        &mut self,
+        origin: Vector3,
+        direction: Vector3,
+        knob_height_m: f64,
+        grab_radius_m: f64,
+    ) -> bool {
+        let r = ray(origin, direction);
+        self.terrain.grab(&r, knob_height_m, grab_radius_m)
+    }
+
+    /// Moves the handle to the ground under the camera ray; false when it misses.
+    #[func]
+    fn place(&mut self, origin: Vector3, direction: Vector3) -> bool {
+        self.terrain.place(&ray(origin, direction))
+    }
+
     /// Drags the grabbed handle along the camera ray; returns the tiles to rebuild.
     #[func]
     fn drag_to(&mut self, origin: Vector3, direction: Vector3) -> PackedInt32Array {

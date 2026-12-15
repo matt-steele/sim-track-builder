@@ -147,3 +147,7 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **A merge on the other side from the body is allowed in the model** (`crosses_track`) but needs elevation to build. Until the 3D work lands, the editor warns and export refuses it.
 - **Defaults:** a new pit lane goes on the inside of the circuit (net corner turn), beside 40% of the chosen element, 12 m off the track, 10 m wide, 12 boxes 12 m apart, 60 km/h with the limiter starting 10 m before the body and ending 10 m after it. All of these are constants in `pit/defaults.rs`.
 - **Body element ids are `p1`, `p2`, ... and blend point ids `n1`, `n2`, ... per blend**, so they never clash with main-track `e` ids.
+## 2026-12-15: 3D preview navigation matches the map (after Matt's Mac test)
+
+- **The 3D preview steers like the top-down map**: two-finger scroll or a left drag pans, pinch or the wheel zooms, and Option/Alt+drag, a right (two-finger click) drag or Shift+scroll turns and tilts. Cmd/Ctrl+scroll zooms. A left click that does not move places the handle, and a press on the knob drags it. Why: a Mac trackpad has no wheel or middle button, so the first version could only rotate there. Reverse: `godot/ui/preview3d/orbit_controls.gd`.
+- **Grabbing and placing the handle are separate core calls** (`grab`, `place`; `pick` still does both), so a press can wait to see whether it becomes a pan before it moves the handle.

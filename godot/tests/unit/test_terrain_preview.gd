@@ -44,3 +44,13 @@ func test_pick_places_then_drag_raises() -> void:
 	check(changed.size() > 0, "no tiles changed")
 	check_near(p.handle_position().y, 6.0, "height", 0.01)
 	check(p.end_drag(), "end drag")
+
+
+func test_grab_and_place_are_separate() -> void:
+	var p := _preview()
+	check(not p.grab(Vector3(0, 100, -150), Vector3.DOWN, 0.0, 2.0), "grabbed with no handle")
+	check(p.place(Vector3(0, 100, -150), Vector3.DOWN), "place")
+	var at := p.handle_position()
+	var eye := at + Vector3(60, 0, 0)
+	check(p.grab(eye, at - eye, 0.0, 2.0) and p.end_drag(), "grab")
+	check(not p.place(Vector3(0, 10, 0), Vector3.UP), "placed on the sky")
