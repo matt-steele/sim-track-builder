@@ -88,7 +88,7 @@ and an Export button. `crates/stb-godot` is the Rust extension it loads; all the
 
 ```sh
 scripts/build-godot.sh debug      # builds the extension into godot/bin
-godot --path godot                # runs the app (Godot 4.7.2)
+godot --path godot                # runs the app (Godot version: scripts/godot/pins.env)
 godot --headless --path godot --script res://tests/smoke.gd -- /tmp/out   # headless smoke test
 godot --headless --path godot --script res://tests/run_tests.gd           # GDScript unit tests
 ```
@@ -100,6 +100,11 @@ step is needed. To be investigated with the next gdext release that targets Godo
 Each pull request's CI run also uploads a ready-to-run bundle per OS (`sim-track-builder-Windows`,
 `-Linux`, `-macOS`): unzip it and run `run.bat` (Windows) or `run.sh` (Linux, macOS). On macOS you
 may need to allow the app in System Settings, Privacy and Security, the first time.
+
+Tagged releases (`vX.Y.Z`) build the same bundle, with `stb-export` and `stb-validate` and the
+licences, as a draft GitHub release: see [`docs/RELEASING.md`](../docs/RELEASING.md). The Godot
+version and checksums for CI, visual checks and releases are pinned once, in
+`scripts/godot/pins.env`, and downloaded by `scripts/fetch-godot.sh [platform] [dir]`.
 
 ## Visual checks
 
