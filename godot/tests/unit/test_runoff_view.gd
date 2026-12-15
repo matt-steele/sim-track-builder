@@ -106,8 +106,9 @@ func test_static_helpers() -> void:
 	check(is_equal_approx(RunoffView.surface_colour("gravel").a, RunoffView.AREA_FILL_ALPHA), "alpha")
 	check(RunoffView.surface_colour("lava") == RunoffView.surface_colour("grass"), "fallback")
 	check(RunoffView.area_of("a12/3") == "a12", "area of")
-	check(RunoffView.height_label(0.0) == "" and RunoffView.height_label(1.25) == "+1.2 m", "label")
+	check(RunoffView.height_label(0.0) == "" and RunoffView.height_label(1.25) == "+1.3 m", "label")
 	check(RunoffView.height_label(-2.0) == "-2.0 m", "negative label")
+	check(RunoffView.height_label(-1.25) == "-1.2 m", "halves round up")
 
 
 func test_drawing_runs_with_and_without_editing() -> void:
