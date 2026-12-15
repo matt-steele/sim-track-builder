@@ -23,6 +23,24 @@ fn spec() -> ExportSpec {
 }
 
 #[test]
+fn writes_the_ai_line_from_its_own_frames() {
+    // A wider oval's frames stand in for a racing line: the AI file follows them, not the road.
+    let road = line();
+    let ai = OvalSpec {
+        straight_m: 500.0,
+        radius_m: 80.0,
+        width_m: 20.0,
+        ..OvalSpec::default()
+    }
+    .centreline()
+    .unwrap();
+    let files = build_track_files_with_ai(&road, &ai, &spec()).unwrap();
+    let points = crate::acdata::read_fast_lane(files.get("ai/fast_lane.ai").unwrap()).unwrap();
+    let own = crate::acdata::read_fast_lane(&write_fast_lane(&ai, &spec().ai).unwrap()).unwrap();
+    assert_eq!(points, own);
+}
+
+#[test]
 fn builds_every_file_of_the_folder() {
     let files = build_track_files(&line(), &spec()).unwrap();
     assert_eq!(files.id, "testoval");

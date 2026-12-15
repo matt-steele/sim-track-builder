@@ -10,6 +10,7 @@ use super::anchor::Anchor;
 use super::document::{Document, EditError};
 use super::element::ElementKind;
 use super::history::History;
+use super::line_state::racing_line;
 use crate::layout::{Layout, Pose, build_layout, rotate_pose};
 
 /// Merge key for rotate drags.
@@ -19,7 +20,7 @@ const WIDTHS_KEY: &str = "widths";
 
 /// Where an edited layout goes on the map.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Placement {
+pub(super) enum Placement {
     /// Moved to best match the layout before the gesture, so it holds still overall.
     HoldStill,
     /// Exactly where the edit puts it (rotating, opening a file).
@@ -39,6 +40,8 @@ pub struct Editor {
     selected: Option<String>,
     /// The layout from before the current gesture, which held-still edits match.
     anchor: Option<Anchor>,
+    /// The racing line on the layout, with the document's line edits (LINE-1 to LINE-5).
+    pub(super) line: crate::line::RacingLine,
 }
 
 impl Default for Editor {
@@ -46,12 +49,14 @@ impl Default for Editor {
     fn default() -> Self {
         let doc = Document::default();
         let layout = build_layout(doc.track()).expect("the default layout always builds");
+        let line = racing_line(&doc, &layout);
         Self {
             doc,
             layout,
             history: History::default(),
             selected: None,
             anchor: None,
+            line,
         }
     }
 }
@@ -104,7 +109,7 @@ impl Editor {
     }
 
     /// As [`Self::apply`], placing the result as `placement` says.
-    fn apply_placed<F>(
+    pub(super) fn apply_placed<F>(
         &mut self,
         placement: Placement,
         key: Option<&str>,
@@ -125,6 +130,8 @@ impl Editor {
         } else {
             self.anchor = None;
         }
+        // The line is built on the final, placed layout.
+        self.line = racing_line(&next, &layout);
         self.layout = layout;
         self.history
             .record(mem::replace(&mut self.doc, next), key, now_ms);
@@ -315,6 +322,7 @@ impl Editor {
         if let Ok(layout) = build_layout(snapshot.track()) {
             self.layout = layout;
         }
+        self.line = racing_line(&snapshot, &self.layout);
         self.doc = snapshot;
         self.anchor = None;
         if self.selected().is_none() {

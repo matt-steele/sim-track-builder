@@ -6,8 +6,9 @@ use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use stb_core::editor::{PRESET_COUNT, open_file, open_preset};
-use stb_core::export::{ExportSpec, build_track_files, prepare_line, verify, write_files};
+use stb_core::export::{ExportSpec, build_track_files_with_ai, prepare_line, verify, write_files};
 use stb_core::layout::{FileError, MAX_FILE_BYTES};
+use stb_core::line::ai_centreline;
 
 use super::{Session, describe_error};
 
@@ -100,7 +101,8 @@ impl Session {
     }
 
     /// Builds, checks and writes the closed layout to `<out_dir>/<id>/`; returns that folder.
-    /// The start line goes on the straightest stretch and the grass is fitted to the turns.
+    /// The start line goes on the straightest stretch, the grass is fitted to the turns, and
+    /// `ai/fast_lane.ai` follows the racing line.
     ///
     /// # Errors
     /// The reason, as text for the UI (for example, the loop is not closed yet).
@@ -114,7 +116,11 @@ impl Session {
             self.name().trim().clone_into(&mut spec.display_name);
         }
         let (line, spec) = prepare_line(&line, &spec).map_err(describe_error)?;
-        let files = build_track_files(&line, &spec).map_err(describe_error)?;
+        // The AI drives the racing line, starting where the road's start line now is.
+        let start = line.frames()[0].position;
+        let ai_line = ai_centreline(self.editor.layout(), self.editor.racing_line(), start)
+            .map_err(describe_error)?;
+        let files = build_track_files_with_ai(&line, &ai_line, &spec).map_err(describe_error)?;
         verify(&files).map_err(describe_error)?;
         let folder = write_files(out_dir, &files).map_err(describe_error)?;
         Ok(folder.display().to_string())

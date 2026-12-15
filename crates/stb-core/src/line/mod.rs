@@ -8,6 +8,7 @@
 //! re-run the same solver, so the line always stays smooth and on the track.
 //! [`LineGenerator`] is the interface; [`WidestArcLine`] the implementation.
 
+mod ai;
 mod banded;
 mod bspline;
 mod chicanes;
@@ -24,6 +25,7 @@ mod rows;
 mod test_support;
 mod widest_arc;
 
+pub use ai::ai_centreline;
 pub use contract::{
     AddedPoint, HandleEdit, HandleEdits, HandleKind, LineGenerator, LineHandle, LineInput,
     LinePoint, RacingLine,
@@ -32,6 +34,11 @@ pub use generator::{OUTPUT_STEP_M, WidestArcLine};
 pub use handles::MIN_HANDLE_GAP_M;
 
 use crate::layout::Pose;
+
+/// How far the line's centre stays from each track edge, metres: half a typical GT car's
+/// width (about 1.9 m) plus a small gap. The track builder has no car, so it uses one fixed
+/// margin, as the web app does.
+pub const DEFAULT_EDGE_MARGIN_M: f64 = 1.05;
 use min_curvature::CurvatureProblem;
 use rows::LineRows;
 

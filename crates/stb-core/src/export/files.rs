@@ -203,11 +203,24 @@ fn ui_json(line: &Centreline, spec: &ExportSpec) -> Result<TrackFile, ExportErro
     Ok(text_file(UI_JSON, ui_track_json(&info)?))
 }
 
-/// Builds every file of the track folder for `line`.
+/// Builds every file of the track folder for `line`, its AI line following the centreline.
 ///
 /// # Errors
 /// [`ExportError`] if any part of the track cannot be built.
 pub fn build_track_files(line: &Centreline, spec: &ExportSpec) -> Result<TrackFiles, ExportError> {
+    build_track_files_with_ai(line, line, spec)
+}
+
+/// Builds every file of the track folder for the road `line`, writing `ai/fast_lane.ai`
+/// from `ai_line` (the racing line, see [`ai_centreline`](crate::line::ai_centreline)).
+///
+/// # Errors
+/// [`ExportError`] if any part of the track cannot be built.
+pub fn build_track_files_with_ai(
+    line: &Centreline,
+    ai_line: &Centreline,
+    spec: &ExportSpec,
+) -> Result<TrackFiles, ExportError> {
     if !(MIN_TEXTURE_SIDE..=MAX_TEXTURE_SIDE).contains(&spec.texture_side) {
         return Err(ExportError::BadSetting("texture size"));
     }
@@ -226,7 +239,7 @@ pub fn build_track_files(line: &Centreline, spec: &ExportSpec) -> Result<TrackFi
         text_file(SURFACES_INI, surfaces_ini(&Surface::ALL)),
         TrackFile {
             path: FAST_LANE.to_owned(),
-            bytes: write_fast_lane(line, &spec.ai)?,
+            bytes: write_fast_lane(ai_line, &spec.ai)?,
         },
         ui_json(line, spec)?,
     ];

@@ -81,4 +81,8 @@ fn closed_layouts_export_and_open_ones_say_why_not() {
     assert!(Path::new(&folder).join("stadium.kn5").is_file());
     let ui = fs::read_to_string(Path::new(&folder).join("ui/ui_track.json")).expect("ui");
     assert!(ui.contains("My Stadium"));
+    // The AI line follows the racing line: its first point sits off the centreline.
+    let ai = fs::read(Path::new(&folder).join("ai/fast_lane.ai")).expect("ai");
+    let points = stb_core::acdata::read_fast_lane(&ai).expect("read ai");
+    assert!((points[0].left - points[0].right).abs() > 0.5);
 }
