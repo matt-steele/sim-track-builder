@@ -104,6 +104,7 @@ static func _add_tools(commands: RefCounted, editor: Control) -> void:
 
 static func _add_help(commands: RefCounted, editor: Control) -> void:
 	commands.add("shortcuts", "Keyboard shortcuts", HELP, editor.show_shortcuts)
+	commands.add("history", "Message history", HELP, editor.show_history)
 	commands.add("about", "About Sim Track Builder", HELP, editor.show_about)
 
 

@@ -51,6 +51,7 @@ const FloatingInspector := preload("res://ui/shell/floating_inspector.gd")
 const CommandPalette := preload("res://ui/shell/command_palette.gd")
 const PaletteItems := preload("res://ui/shell/palette_items.gd")
 const Units := preload("res://ui/units.gd")
+const StatusToast := preload("res://ui/shell/status_toast.gd")
 
 ## Gap between the canvas edge and the floating parts, pixels.
 const FLOAT_MARGIN := 12
@@ -60,6 +61,10 @@ const DOCK_LIFT := 34
 const EXPORT_DIALOG_SIZE := Vector2i(440, 720)
 ## The menu bar's status: the file, then the last export (when there was one).
 const STATUS_TEXT := "%s"
+## Put before the file name while there are edits not saved yet (U-28).
+const UNSAVED_MARK := "● "
+## The notice after a save; %s is the file name.
+const SAVED_TEXT := "Saved %s"
 const STATUS_EXPORT_TEXT := "%s  ·  %s to %s"
 ## Added to the status while live re-export is on.
 const STATUS_LIVE_TEXT := "  ·  live re-export"
@@ -94,9 +99,11 @@ var grid_panel: VBoxContainer = GridPanel.new()
 var kerb_inspector: VBoxContainer = KerbInspector.new()
 var sector_panel: VBoxContainer = SectorPanel.new()
 var export_panel: VBoxContainer = ExportPanel.new()
-var status := Label.new()
-## The floating card the status line sits in, at the top centre of the canvas.
-var status_card := PanelContainer.new()
+## The floating card the status line sits in, at the top centre of the canvas. It clears
+## itself after a few seconds, has a close button and keeps a history (B-05).
+var status_card: PanelContainer = StatusToast.new()
+## The status line's text, inside the card.
+var status: Label = status_card.label
 ## The canvas under the menu bar, the tool dock, the open tool's card and the inspector.
 var canvas := Control.new()
 var tool_dock: PanelContainer = ToolDock.new()
@@ -165,6 +172,7 @@ func _ready() -> void:
 		panel.failed.connect(show_error)
 	layout_panel.noticed.connect(show_notice)
 	file_actions.fit_requested.connect(view.fit)
+	file_actions.saved.connect(on_saved)
 	elevation_panel.fit_requested.connect(fit_view)
 	export_panel.exported.connect(on_exported)
 	for panel in [element_list, element_panel]:
@@ -308,11 +316,7 @@ func _float(part: Control, preset: Control.LayoutPreset) -> void:
 
 ## The status line: a small floating card at the top centre, shown only with a message.
 func _build_status() -> void:
-	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status.custom_minimum_size.x = FloatingInspector.WIDTH
-	status_card.add_theme_stylebox_override("panel", EditorTheme.floating(EditorTheme.PADDING_CONTROL_X))
-	status_card.add_child(status)
-	status_card.visible = false
 	_float(status_card, Control.PRESET_CENTER_TOP)
 	status_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 
@@ -367,6 +371,13 @@ func show_error(message: String) -> void:
 	refresh()
 
 
+## After a save: tells the user, since a save changes nothing on the map (U-28).
+func on_saved(path: String) -> void:
+	show_notice(SAVED_TEXT % path.get_file())
+	# The file name becomes the saved file's only after the save, so show it now.
+	refresh_menu_status()
+
+
 ## Shows a note about an edit that worked (not an error), such as what Auto-close added.
 func show_notice(message: String) -> void:
 	show_status(message, false)
@@ -375,10 +386,7 @@ func show_notice(message: String) -> void:
 ## Shows a message in the status line; errors are coloured.
 func show_status(message: String, is_error: bool) -> void:
 	# Messages from the core are metric; show them in the user's units.
-	status.text = Units.convert_text(message)
-	status.visible = message != ""
-	status_card.visible = status.visible
-	status.add_theme_color_override("font_color", ERROR_COLOUR if is_error else Color.WHITE)
+	status_card.show_message(Units.convert_text(message), is_error)
 
 
 ## Refreshes every panel and the view from the session.
@@ -405,9 +413,12 @@ func refresh() -> void:
 
 ## Shows the file name and the last export (with live re-export) on the menu bar.
 func refresh_menu_status() -> void:
-	var text := STATUS_TEXT % file_actions.file_name()
+	var name: String = file_actions.file_name()
+	if session.is_modified():
+		name = UNSAVED_MARK + name
+	var text := STATUS_TEXT % name
 	if export_panel.export_status.visible:
-		text = STATUS_EXPORT_TEXT % [file_actions.file_name(), export_panel.export_status.text, export_target.label()]
+		text = STATUS_EXPORT_TEXT % [name, export_panel.export_status.text, export_target.label()]
 	if export_panel.live.button_pressed:
 		text += STATUS_LIVE_TEXT
 	menu_bar.set_status(text)
@@ -453,6 +464,15 @@ func show_shortcuts() -> void:
 	dialog.canceled.connect(dialog.queue_free)
 	add_child(dialog)
 	GlobalDialog.new(dialog, "shortcuts", prefs).show()
+
+
+## Help > Message history: the status messages shown so far, which clear themselves.
+func show_history() -> void:
+	var dialog := HelpDialogs.history_dialog(status_card.log)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	add_child(dialog)
+	GlobalDialog.new(dialog, "history", prefs).show()
 
 
 ## Help > About.

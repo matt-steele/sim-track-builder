@@ -6,6 +6,8 @@ extends "res://ui/panel.gd"
 
 ## Sent when the view should fit the whole layout (after a new track, file or preset).
 signal fit_requested
+## Sent after a successful save, with the path written (U-28).
+signal saved(path: String)
 
 const Preferences := preload("res://ui/preferences.gd")
 const GlobalDialog := preload("res://ui/shell/global_dialog.gd")
@@ -107,6 +109,7 @@ func save_file(path: String) -> bool:
 	if ok:
 		remember(Preferences.KEY_SAVE_FOLDER, path.get_base_dir())
 		_set_current(path)
+		saved.emit(path)
 	return ok
 
 

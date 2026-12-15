@@ -306,6 +306,11 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Alternatives:** store them with the export settings (lost on a new track, not in the file); a free-form `ui_track.json` editor; emit empty `author` and `version` keys always (Mugello has none, so omitted).
 - **Not done:** geotags and `url` (the report did not ask for them); the Export settings dialog now scrolls because the group makes it taller.
 
+## 2026-12-15 Slice F 2/3: toast clears itself, "Saved" and the unsaved dot (B-05, U-28)
+- **Choice:** the status card is now a `StatusToast`: it clears itself after 6 s (messages and errors alike), has a close "×" button, and keeps every message in a bounded history (100) shown by Help > Message history. A save shows "Saved <file>". The menu bar's file name gets a "● " before it while the track has unsaved edits. "Unsaved" is the session comparing the document with the one last opened, saved, or started as new or from a preset, so undoing back to the saved state clears the dot (`Session::is_modified`).
+- **Alternatives:** a dirty flag set on every edit (never clears on undo, and misses edits that skip the panels); errors that stay until dismissed (the report's complaint); a status bar history panel on screen (a dialog costs no space).
+- **Note:** the shown file name now updates right after Save as (before, it caught up on the next edit).
+
 ## 2026-12-15 Slice E (U-14, U-15): map layers and visibility
 - **Done when:** a Layers popover (View menu and view column) switches kerbs, walls, land terrain, drivable areas, racing line, pit lane and sector lines on and off on the map, terrain points show muted outside their tool, and a drivable area's boundary points show only for the selected area.
 - **Choice:** one `MapLayers` object (`godot/ui/map_layers.gd`), saved in the preferences (`map_layers`), all layers on by default. A layer whose tool is open is always drawn, whatever its switch says, so editing never works on something invisible. Kerbs and walls were already drawn outside their tools in the current build, so for them this slice adds the switch; terrain points were the layer that was truly hidden, and now show as a muted ring and small dot (no number) while their tool is closed.

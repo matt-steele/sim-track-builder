@@ -28,6 +28,7 @@ mod runoff;
 mod runoff_3d;
 mod runoff_band;
 mod runoff_edit;
+mod saved;
 mod sector;
 mod start;
 mod wall;
@@ -95,6 +96,9 @@ pub struct Session {
     photo_drag: Option<photo::PhotoDrag>,
     /// The cross-section last copied from a profile slice, ready to paste onto another.
     profile_clipboard: Option<stb_core::editor::ProfileShape>,
+    /// The document as it was last opened or saved, to tell whether there are unsaved
+    /// edits (U-28); see `session::saved`.
+    saved: stb_core::editor::Document,
 }
 
 impl Default for Session {
@@ -108,6 +112,7 @@ impl Default for Session {
             runoff_drag_id: String::new(),
             photo_drag: None,
             profile_clipboard: None,
+            saved: stb_core::editor::Document::default(),
         }
     }
 }

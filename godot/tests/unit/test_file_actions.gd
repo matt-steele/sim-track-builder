@@ -102,3 +102,14 @@ func test_prefs_remember_folders_recent_files_and_the_current_file() -> void:
 	var again := _actions([], prefs)
 	check(again.current_path == track, "current file not restored")
 	Helpers.remove_folder(folder)
+
+
+func test_a_save_says_so_and_a_failed_save_does_not() -> void:
+	var actions := _actions([])
+	var saved := []
+	actions.saved.connect(func(path: String) -> void: saved.append(path))
+	var dir := Helpers.temp_folder("file-actions-saved")
+	var path := dir.path_join("S.stbtrack")
+	check(actions.save_file(path) and saved == [path], "saved signal: %s" % [saved])
+	check(not actions.save_file(dir.path_join("no/such/folder/x.stbtrack")) and saved.size() == 1, "failed save announced")
+	Helpers.remove_folder(dir)
