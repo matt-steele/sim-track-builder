@@ -183,3 +183,7 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Moves are stored as nudges from the design's own place** (`slotNudges`, `boxNudges`), not absolute positions. Alternative: absolute positions per slot. Why: the grid's rules (row gap, columns, road width) keep working and moved markers keep their offset; the design stays `Copy`. Reverse: replace the arrays with absolute places in `grid/nudge.rs`.
 - **Add appends, remove renumbers.** Numbers follow list position so `AC_START_n` and `AC_PIT_n` stay contiguous, as AC needs. Alternative: free-form numbering.
 - **Edit mode is a switch in the Grid and pits card**, so clicks on the map are not grabbed when it is off. Details in `decisions/grid.md`.
+
+## 2026-12-15: pit boxes beside the grid are a negative first-box distance (T-074)
+
+- **Choice:** `pitFirstM` may go down to -150 m instead of adding a switch; the start straight's reach takes the further of grid and pits on each side. **Alternatives:** a "beside the grid" toggle, or a centre-on-grid button. **Why:** one field, no save-format change, default exports unchanged. Details in `decisions/grid.md`.

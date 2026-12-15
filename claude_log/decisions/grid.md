@@ -29,6 +29,15 @@ Done when: the Grid and pits card sets the grid's slot count, columns, row spaci
 - **The map draws the pit boxes beside the road** as light-blue car-sized bays (3 m by 6 m) at each `AC_PIT_n`, under the grid slots. They were not drawn before; with a pit lane, the lane's own drawing shows its boxes.
 - **No new visual golden**: the existing editor shots do not show the start line, and all of them still pass. A screenshot of the card and map is in the project files (`grid/grid-and-pits-card.png`).
 
+## Pit boxes beside the grid (T-074, 2026-12-15)
+
+Done when: the first pit box can be set behind the start line, so the boxes sit beside the grid, a short straight then fits more slots, and the design saves, exports and passes `stb-validate`.
+
+- **No new setting: `pitFirstM` may be negative** (limit `MIN_PIT_FIRST_M` = -150 m; the slider in the Grid and pits card reads it from the core). Alternative: a separate "beside the grid" switch or a "centre on the grid" button; a negative number says the same thing with one field and keeps saved files compatible (default files are unchanged).
+- **The straight's reach is the further of the grid and the pits on each side**: behind = max(back of grid + hotlap gap, first box's distance behind the line); ahead = max(0, last box's distance past the line). So boxes beside the grid cost no room ahead, and a dozen slots with six boxes from -40 m need 64 m behind and none ahead.
+- **Alternative not taken:** forbid boxes beside the grid unless the pit side differs from the pole side. They are on the road edge's outside, so they never overlap grid slots on either side.
+- **New CI fixture `beside-grid-circuit.stbtrack`** (the terrain circuit, 12 slots, 6 boxes from -40 m); the golden test `pit_boxes_beside_the_grid_export_and_validate` and `scripts/validate-exports.sh` export and validate it. Not done: an AC check that cars find the boxes; box numbers still run in driving order, so with a negative start the first box is the rearmost.
+
 ## Single slots and boxes 1/3: per-marker nudges in the design (T-090, 2026-12-15)
 
 Done when: a single grid slot or pit box can be moved, added or removed on the map, the rest renumber, and it saves, undoes and exports.

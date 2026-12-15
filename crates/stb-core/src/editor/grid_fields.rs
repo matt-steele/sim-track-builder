@@ -10,7 +10,7 @@ use super::fields::{Control, FieldInfo};
 use crate::grid::{
     GridDesign, MAX_COLUMN_GAP_M, MAX_COLUMNS, MAX_PIT_FIRST_M, MAX_PIT_OFFSET_M,
     MAX_PIT_SPACING_M, MAX_ROW_GAP_M, MAX_SETBACK_M, MAX_SLOTS, MIN_COLUMN_GAP_M, MIN_COLUMNS,
-    MIN_PIT_OFFSET_M, MIN_PIT_SPACING_M, MIN_ROW_GAP_M, MIN_SETBACK_M, MIN_SLOTS,
+    MIN_PIT_FIRST_M, MIN_PIT_OFFSET_M, MIN_PIT_SPACING_M, MIN_ROW_GAP_M, MIN_SETBACK_M, MIN_SLOTS,
 };
 
 /// Which group of settings: the grid's, or the pit boxes beside the road.
@@ -103,8 +103,8 @@ fn pit_rows() -> Vec<Row> {
         ),
         (
             "pitFirstM",
-            "First box past the line",
-            slider(0.0, MAX_PIT_FIRST_M, ONE, METRES),
+            "First box past the line (negative: beside the grid)",
+            slider(MIN_PIT_FIRST_M, MAX_PIT_FIRST_M, ONE, METRES),
         ),
     ]
 }
