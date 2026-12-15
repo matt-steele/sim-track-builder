@@ -24,6 +24,14 @@ Reversible choices made while building the Road profile slice of the [road profi
 - **Profile edits skip the layout rebuild** like elevation edits (`Editor::apply_surface`, now shared). One drag of one slice, or of one point of one slice, is one undo step.
 - **`Editor::road_surface()` replaces `elevation_baseline()` for the preview and export**, so the 3D preview, AI line, pit lane heights and export all see the profile.
 
+## P 3/4: mesh detail (2026-12-15)
+
+- **A profiled road gets columns at most 0.75 m across** (`MAX_ROAD_COLUMN_M`; 14 strips on a 10 m road), worked out from its widest frame (`scene::road_strips`). **A road with no profile keeps the classic 4 strips**, so tracks without slices export byte for byte as before and the visual-check goldens are unchanged. Banking alone keeps the road a plane, so it needs no extra columns. The 3D preview's road strip uses the same count.
+- **Normals come from the surface maths and are smooth across the road**: each column's slope is the central difference of its neighbours, blended between columns, so a rounded crown shades smoothly rather than in facets. Grass beyond the edge is level, as before.
+- **Adaptive steps along the lap are deferred.** At the 2 m export step a 60 m crest (the validator's warning limit) sags 8 mm between frames (h²/8R), and profile blends change far more slowly than that. Shorter steps would mean re-lifting extra frames from the flat layout; worth doing only if AC driving shows facets. Reverse: refine in `editor::export` before `lift`.
+- **The twist warning already exists** (E 3/4's `road-shape` check probes the collision meshes), so profiled tracks are covered by it.
+- **CI exports a crowned and cambered circuit** (`crates/stb-validate/tests/fixtures/profiled-circuit.stbtrack`: the hilly circuit with crowned straights and corners cambered into the turn) and it must pass `stb-validate`. It passes locally with only the two known Time Attack warnings.
+
 ## Integration with drivable areas (2026-12-15)
 
 - **Drivable off-track areas start from the profiled road edge**: when main gained the ground model (PRs 60, 62, 66), the merge switched `Editor::runoff_outlines` to `road_surface()` and the outline's edge height and outward slope to `RoadSurface::height` plus the profile's slope at the edge, so an area beside a crowned or cambered road meets it without a step. Without slices nothing changes.

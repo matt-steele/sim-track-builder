@@ -4,7 +4,7 @@
 
 use stb_core::kn5::Mesh;
 use stb_core::math::UP;
-use stb_core::scene::ROAD_STRIPS;
+use stb_core::scene::road_strips;
 use stb_core::track::Frame;
 
 /// How far the road strip is drawn above its true height, metres. Zero: the
@@ -48,16 +48,17 @@ fn godot_winding(indices: impl Iterator<Item = i32>) -> Vec<i32> {
 }
 
 /// The road surface for the preview (T-018): the same 3D road the export builds,
-/// raised, tilted and banked, with [`ROAD_STRIPS`] strips across like the export's
-/// road mesh and normals from the surface maths. A closed road joins its last row
+/// raised, tilted, banked and profiled, with as many strips across as the export's
+/// road mesh ([`road_strips`]) and normals from the surface maths. A closed road joins its last row
 /// back to its first. Empty for fewer than two frames.
 #[must_use]
 pub fn road_arrays(frames: &[Frame], closed: bool) -> MeshArrays {
-    // One row of `ROAD_STRIPS + 1` vertices per frame, left edge first.
+    // One row of `strips + 1` vertices per frame, left edge first.
     if frames.len() < 2 {
         return MeshArrays::default();
     }
-    let cols = ROAD_STRIPS + 1;
+    let strips = road_strips(frames);
+    let cols = strips + 1;
     let mut out = MeshArrays::default();
     let mut along = 0.0;
     for (i, f) in frames.iter().enumerate() {
@@ -66,11 +67,11 @@ pub fn road_arrays(frames: &[Frame], closed: bool) -> MeshArrays {
         }
         let v = (along / ROAD_UV_ALONG_M) as f32;
         for k in 0..cols {
-            let t = k as f64 / ROAD_STRIPS as f64;
+            let t = k as f64 / strips as f64;
             let lateral = f.half_width_left - t * f.width();
             out.positions
                 .push((f.ground_point(lateral) + UP * ROAD_LIFT_M).to_f32());
-            out.normals.push(f.normal().to_f32());
+            out.normals.push(f.normal_at(lateral).to_f32());
             out.uvs.push([t as f32, v]);
         }
     }

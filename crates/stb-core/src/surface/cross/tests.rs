@@ -77,6 +77,24 @@ fn recentring_and_blending_work_column_by_column() {
 }
 
 #[test]
+fn slopes_are_smoothed_between_columns() {
+    // A kink at the centre column: slopes ease through it rather than jumping.
+    let mut columns = [0.0; PROFILE_COLUMNS];
+    for (j, h) in columns.iter_mut().enumerate() {
+        *h = -0.02 * column_u(j).abs();
+    }
+    let crown = CrossProfile::from_columns(columns);
+    assert!(crown.slope(0.0).abs() < EPS);
+    assert!((crown.slope(-0.5) - 0.02).abs() < EPS);
+    let step = 2.0 / (PROFILE_COLUMNS - 1) as f64;
+    let halfway = crown.slope(step / 2.0);
+    assert!(halfway < 0.0 && halfway > -0.02);
+    // The edge columns use their one neighbour.
+    assert!((crown.column_slope(0) - 0.02).abs() < EPS);
+    assert!((crown.column_slope(PROFILE_COLUMNS - 1) + 0.02).abs() < EPS);
+}
+
+#[test]
 fn locating_clamps_into_the_last_segment() {
     // The right edge belongs to the last segment, at its far end.
     assert_eq!(CrossProfile::locate(1.0), (PROFILE_COLUMNS - 2, 1.0));

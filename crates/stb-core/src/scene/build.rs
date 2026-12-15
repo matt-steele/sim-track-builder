@@ -29,8 +29,12 @@ pub const DEFAULT_PIT_BOXES: usize = 12;
 const MESH_VERTEX_LIMIT: usize = 60_000;
 /// Most the heading may change, radians, over the stretch the grid and pits use (about 0.6 degrees).
 pub(super) const STRAIGHT_TOLERANCE_RAD: f64 = 0.01;
-/// Strips across the road, so camber and banking can bend it later (MESH-1 asks for 4 or more).
+/// Strips across a road with no profile (MESH-1 asks for 4 or more). Banking alone
+/// keeps the road a plane across, so these are enough.
 pub const ROAD_STRIPS: usize = 4;
+/// Widest a road column may be when the road has a profile, metres, so a crown or
+/// camber drives smoothly over the collision mesh (the road meshes are `1ROAD`).
+pub const MAX_ROAD_COLUMN_M: f64 = 0.75;
 /// Strips across a grass band.
 pub const GRASS_STRIPS: usize = 1;
 
@@ -192,6 +196,19 @@ fn named_ribbons(
         .collect())
 }
 
+/// Strips across the road for `frames`: [`ROAD_STRIPS`] for a road without a
+/// profile (so such tracks export exactly as before), otherwise enough that no
+/// column is wider than [`MAX_ROAD_COLUMN_M`] on the widest frame.
+#[must_use]
+pub fn road_strips(frames: &[Frame]) -> usize {
+    // Only a profiled road needs the finer columns.
+    if frames.iter().all(|f| f.profile.is_flat()) {
+        return ROAD_STRIPS;
+    }
+    let widest = frames.iter().map(Frame::width).fold(0.0, f64::max);
+    ((widest / MAX_ROAD_COLUMN_M).ceil() as usize).max(ROAD_STRIPS)
+}
+
 /// A lateral range at a frame, as [`RibbonSpec::lateral_range`] takes.
 type Range<'a> = &'a dyn Fn(&Frame) -> (f64, f64);
 
@@ -206,7 +223,7 @@ fn ground_nodes(line: &Centreline, spec: &SceneSpec) -> Result<Vec<Node>, SceneE
     let road_look = RibbonLook {
         material: ROAD_MATERIAL_INDEX,
         across_tile_m: line.mean_width(),
-        strips: ROAD_STRIPS,
+        strips: road_strips(line.frames()),
         open: false,
     };
     let grass_look = RibbonLook {
@@ -215,8 +232,9 @@ fn ground_nodes(line: &Centreline, spec: &SceneSpec) -> Result<Vec<Node>, SceneE
         strips: GRASS_STRIPS,
         open: false,
     };
-    let pit_look = RibbonLook {
+    let pit_look = |lane: &Centreline| RibbonLook {
         open: true,
+        strips: road_strips(lane.frames()),
         ..road_look
     };
     let mut ribbons: Vec<(&Centreline, Surface, Range, RibbonLook)> = vec![
@@ -227,7 +245,7 @@ fn ground_nodes(line: &Centreline, spec: &SceneSpec) -> Result<Vec<Node>, SceneE
     ribbons.extend(
         spec.pit
             .iter()
-            .map(|p| (&p.lane, Surface::Pit, &road as Range, pit_look)),
+            .map(|p| (&p.lane, Surface::Pit, &road as Range, pit_look(&p.lane))),
     );
     let mut count = 0;
     let mut nodes = Vec::new();
@@ -278,5 +296,7 @@ pub fn build_scene(
 
 #[cfg(test)]
 mod area_tests;
+#[cfg(test)]
+mod strips_tests;
 #[cfg(test)]
 mod tests;
