@@ -42,6 +42,7 @@ const HelpDialogs := preload("res://ui/shell/help_dialogs.gd")
 const ToolDock := preload("res://ui/shell/tool_dock.gd")
 const ToolCard := preload("res://ui/shell/tool_card.gd")
 const ToolSwitcher := preload("res://ui/shell/tool_switcher.gd")
+const Tools := preload("res://ui/shell/tools.gd")
 const FloatingInspector := preload("res://ui/shell/floating_inspector.gd")
 const CommandPalette := preload("res://ui/shell/command_palette.gd")
 const PaletteItems := preload("res://ui/shell/palette_items.gd")
@@ -161,7 +162,7 @@ func _ready() -> void:
 	canvas.resized.connect(place_inspector)
 	map_area.view_changed.connect(view_column.show_current)
 	view.session = session
-	view.element_picked.connect(pick)
+	view.element_picked.connect(pick_from_map)
 	view.end_pressed.connect(show_end_menu)
 	view.line_point_picked.connect(line_panel.select_point)
 	view.line_point_moved.connect(line_panel.move_point)
@@ -202,7 +203,7 @@ func _ready() -> void:
 	map_area.elevation.point_picked.connect(elevation_panel.select_point)
 	map_area.elevation.point_added.connect(elevation_panel.point_added)
 	map_area.elevation.point_edited.connect(elevation_panel.point_dragged)
-	map_area.elevation.element_picked.connect(pick)
+	map_area.elevation.element_picked.connect(pick_from_map)
 	map_area.preview.runoff_picked.connect(pick_runoff.bind(true))
 	map_area.preview.runoff_edited.connect(on_edited)
 	_restore_state()
@@ -301,14 +302,12 @@ func _build_export_dialog() -> void:
 
 
 ## Shows the inspector only while something is selected. A new selection moves it
-## beside the selected object (where the map was clicked) and, while a tool is open,
-## switches to that object's tool.
+## beside the selected object (where the map was clicked). It never changes the open tool.
 func sync_inspector() -> void:
 	var key: String = tools.selection_key()
 	if key != _selection_key:
 		_selection_key = key
 		_anchor_map = _clicked_map_point()
-		tools.follow_selection()
 	inspector.keep_right = view_column.size.x + FLOAT_MARGIN
 	inspector.keep_bottom = DOCK_ROOM
 	inspector.sync()
@@ -585,6 +584,18 @@ func pick(index: int) -> void:
 	grid_panel.clear_selection()
 	session.select(index)
 	refresh()
+
+
+## A click on the road, in the map or the elevation view, that missed every object of
+## the open tool. Only the Elements tool (or no tool) selects road elements; in any other
+## tool the click means "none of my objects", so it clears the selection and never
+## switches tool or selects across tools (B-04).
+func pick_from_map(index: int) -> void:
+	var open: String = tool_card.open_id
+	if open == "" or open == Tools.ELEMENTS_ID:
+		pick(index)
+	else:
+		deselect()
 
 
 ## Selects pit handle `id` clicked in the view; it replaces any slice or drivable area selection.

@@ -1,8 +1,8 @@
 ## Opens and closes the editing tools (C+ design): one tool at a time, shown in the
 ## tool card and pressed in the dock. Opening a tool is its edit mode (it turns the
 ## panel's map editing on), so the old per-card "Edit on map" switches are hidden.
-## It also knows which tool owns the current selection, so a click on the map can
-## switch the open tool to the clicked object's tool.
+## Changing tool clears the selection (U-36), and a map click never switches tool
+## (B-04), so what is selected always belongs to the open tool.
 extends RefCounted
 
 const Tools := preload("res://ui/shell/tools.gd")
@@ -38,6 +38,7 @@ func open(id: String) -> void:
 	if editor.tool_card.open_id == id:
 		return
 	busy = true
+	editor.deselect()
 	_set_editing(editor.tool_card.open_id, false)
 	editor.tool_card.show_tool(Tools.find(id))
 	editor.tool_dock.show_open(id)
@@ -51,6 +52,7 @@ func close() -> void:
 	if editor.tool_card.open_id == "":
 		return
 	busy = true
+	editor.deselect()
 	_set_editing(editor.tool_card.open_id, false)
 	editor.tool_card.close()
 	editor.tool_dock.show_open("")
@@ -105,11 +107,3 @@ func selection_key() -> String:
 		e.elevation_panel.selected_point, e.terrain_panel.selected_point, e.kerb_panel.selected_kerb,
 		e.wall_panel.selected_wall, e.sector_panel.selected_line, e.grid_panel.selected_kind,
 		e.grid_panel.selected_index])
-
-
-## After a new selection: while a tool is open, switches to the selection's tool.
-func follow_selection() -> void:
-	var owner := selection_tool()
-	if busy or editor.tool_card.open_id == "" or owner == "" or owner == editor.tool_card.open_id:
-		return
-	open(owner)

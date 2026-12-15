@@ -215,3 +215,9 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 ## 2026-12-15: C+ editor layout built (menu bar, floating tools, palette, units)
 
 - **Choice:** one command list drives the menus, shortcuts and Ctrl+K palette; menus show keys but never run them. Export modules are scripts in `ui/shell/export_targets.gd` (Assetto Corsa first). Opening a tool turns its map editing on and hides the old "Edit on map" switches. The inspector anchors to the clicked map point and docks top-right when there is none. Units are one app-wide display setting; text from the core is converted by rewriting "<number> m". **Alternatives and details:** [`decisions/panel-access.md`](decisions/panel-access.md).
+
+## 2026-12-15: Safe tool switching and selection (usability slice B: B-04, B-07, U-36)
+
+- **Choice:** a map click never switches the open tool. A road click selects an element only in the Elements tool (or with no tool open); in any other tool a click that misses that tool's own objects clears the selection. Opening, switching or closing a tool clears every selection and hides the inspector. B-07 (selection changing on tool switch) is covered by the same rule, as the selection is now always empty after a tool change.
+- **Alternatives:** ignore road clicks entirely in other tools (keeps a stale selection); require Alt/Ctrl to select across tools (hidden gesture). Clearing on a miss matches what a click on empty canvas does elsewhere.
+- **Not done:** view changes (2D, Elevation, 3D) do not clear the selection; U-36 and Matt's note name the tool. Easy to add if wanted.
