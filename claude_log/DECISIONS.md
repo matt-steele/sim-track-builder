@@ -204,3 +204,10 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Units preference is display-only**; `.stbtrack` files and exports keep metres. Why: files stay portable between users and the web app. Reverse: none needed until a slice builds it.
 - **One active tool at a time** replaces the per-card "Edit on map" switches, so handles on the map always belong to the open tool. Reverse: let tools stack again in the dock state.
 - **Tool shortcut keys avoid Q, E, F and R**, which the map already uses. The exact letters are a proposal for the building slice to confirm.
+
+## 2026-12-15: start/finish slides along a whole run of straights
+
+- **Choice**: the start/finish straight is the whole run of consecutive straight elements around the chosen one (`Document::start_run`). The start line slides along all of it, and export fits the grid and pit boxes to the combined length. `startLineM` is now measured from the run's start (identical to before when the chosen straight has no straight neighbours; a save that pinned an element inside a longer run reads from the run's start instead).
+- **Alternatives**: keep it per element and let the line cross element ends (compatible saves, but a clunky coordinate); merge elements in the data (loses the user's structure).
+- **Limits**: a run does not wrap across the lap origin (last plus first element count as two runs). Automatic placement already works on heading, so it was never limited to one element. Reverse: restore `start_straight` to the single element's length.
+- Choosing another element of the same run keeps the line where it is; every element of the run shows the start mark.

@@ -102,6 +102,7 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 
 - 2026-12-15: Created the log from the project's state after M2.
 - 2026-12-15: Review fixes: removed private links and machine specifics (public repo), dropped guessed PR numbers.
+- 2026-12-15: Start/finish line slides along the whole run of consecutive straights; export fits markers to the combined length (see DECISIONS.md).
 - 2026-12-15: Status after PRs #12 and #14; editor draft branch, GDScript test rule, open follow-ups (Time Attack, pit_lane.ai, preset export).
 - 2026-12-15: AC1 export validator slice (`stb-validate`, CI job, Mugello golden test).
 - 2026-12-15: Editor screen PRs (#15 and its follow-up); GDScript tests live in `godot/tests/unit/`, one file per script.

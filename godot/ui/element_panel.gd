@@ -98,4 +98,4 @@ func refresh() -> void:
 	auto_length.visible = rows.has(TrackSession.length_field())
 	auto_length.set_pressed_no_signal(session.length_is_auto(at))
 	start_here.visible = session.kind_name(at) == START_KIND
-	start_here.set_pressed_no_signal(session.start_element() == at)
+	start_here.set_pressed_no_signal(session.in_start_run(at))

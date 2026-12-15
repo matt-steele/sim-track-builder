@@ -7,7 +7,9 @@
 //! turning it into a corner falls back to automatic placement, and undo brings it back.
 //!
 //! On a chosen straight the start line is a draggable part of it: its distance from
-//! the straight's start is kept, the grid fits behind it and the pits ahead.
+//! the straight's start is kept, the grid fits behind it and the pits ahead. The straight
+//! is the whole run of consecutive straight elements around the chosen one (see
+//! `start_run`), so its length and start are those of the run.
 
 use serde_json::{Map, Value, json};
 
@@ -64,8 +66,9 @@ impl Document {
                 "only a straight can be the start/finish".to_owned(),
             ));
         }
-        // A different straight starts with its line at the best place.
-        if self.start.as_ref() != Some(&self.ids[index]) {
+        // A different straight starts with its line at the best place; another element of
+        // the same run of straights is the same straight, so the line stays put.
+        if !self.in_start_run(index) {
             self.start_line_m = None;
         }
         self.start = Some(self.ids[index].clone());
@@ -113,8 +116,7 @@ impl Editor {
     /// [`SceneError::StartTooShort`] when the straight cannot hold one slot and one box.
     #[must_use]
     pub fn start_fit(&self) -> Option<Result<StraightFit, SceneError>> {
-        let index = self.document().start_element()?;
-        let length = self.layout().element_length_m(index);
+        let (_, length) = self.start_straight()?;
         let doc = self.document();
         Some(fit_on_straight(
             length,
@@ -129,8 +131,8 @@ impl Editor {
     #[must_use]
     pub fn start_line_distance(&self) -> Option<f64> {
         let fit = self.start_fit()?.ok()?;
-        let index = self.document().start_element()?;
-        Some(self.layout().element_starts[index] + fit.line_m)
+        let (start, _) = self.start_straight()?;
+        Some(start + fit.line_m)
     }
 
     /// The start line export should use: the chosen one, or `None` for automatic placement.
@@ -141,9 +143,9 @@ impl Editor {
         let Some(fit) = self.start_fit().transpose()? else {
             return Ok(None);
         };
-        let index = self.document().start_element().unwrap_or_default();
+        let (start, _) = self.start_straight().unwrap_or_default();
         Ok(Some(StartAt {
-            distance_m: self.layout().element_starts[index] + fit.line_m,
+            distance_m: start + fit.line_m,
             markers: fit.markers,
         }))
     }
@@ -154,7 +156,7 @@ impl Editor {
     /// # Errors
     /// [`EditError::BadField`] with no straight chosen or a value that is not finite.
     pub fn set_start_line(&mut self, line_m: f64, now_ms: u64) -> Result<(), EditError> {
-        let index = self.document().start_element().ok_or_else(|| {
+        let (_, length) = self.start_straight().ok_or_else(|| {
             EditError::BadField("choose a start/finish straight first".to_owned())
         })?;
         if !line_m.is_finite() {
@@ -162,7 +164,7 @@ impl Editor {
                 "the start line position must be a number".to_owned(),
             ));
         }
-        let at = line_m.clamp(0.0, self.layout().element_length_m(index));
+        let at = line_m.clamp(0.0, length);
         self.apply_placed(Placement::AsEdited, Some(START_LINE_KEY), now_ms, |d| {
             d.start_line_m = Some(at);
             Ok(None)
