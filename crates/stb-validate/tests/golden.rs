@@ -96,6 +96,31 @@ fn a_layout_with_a_pit_lane_passes_with_its_boxes_on_the_lane() {
 }
 
 #[test]
+fn a_wide_crowned_pit_lane_with_long_flares_passes() {
+    // A wider pit area, crowned, with long flares at both ends, exported through the editor.
+    let mut editor = Editor::default();
+    editor.open(open_file(STADIUM).unwrap(), 0).unwrap();
+    editor.add_pit_lane(0, 0).unwrap();
+    for (path, value) in [
+        ("/bodyWidthM", serde_json::json!(14.0)),
+        ("/profile", serde_json::json!("crowned")),
+        ("/entry/flareM", serde_json::json!(20.0)),
+        ("/exit/flareM", serde_json::json!(20.0)),
+        ("/entry/widthM", serde_json::json!(8.0)),
+        ("/exit/widthM", serde_json::json!(8.0)),
+    ] {
+        editor.set_pit_setting(path, value, 0).unwrap();
+    }
+    let mut spec = ExportSpec::new("pit_crowned");
+    spec.texture_side = TEXTURE_SIDE;
+    let built = editor.build_export(&spec).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let folder = write_files(dir.path(), &built.files).unwrap();
+    assert!(folder.join("ai/pit_lane.ai").is_file());
+    assert_warnings(&validate(&folder), &EXPORT_WARNINGS[1..]);
+}
+
+#[test]
 fn a_layout_with_runoff_areas_passes_with_every_area_surface_defined() {
     // The hilly circuit with a gravel trap behind an asphalt runoff, sand and a grass
     // verge, exported through the editor; the file also reopens unchanged.

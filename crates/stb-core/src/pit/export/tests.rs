@@ -3,6 +3,7 @@
 use super::*;
 use crate::pit::test_support::{STRAIGHT_M, ids, stadium};
 use crate::pit::{PitEnd, Side, build_pit};
+use crate::surface::ProfilePreset;
 
 /// The default pit lane beside the stadium's first straight, on the inside (left).
 fn lane() -> PitLaneSpec {
@@ -128,4 +129,23 @@ fn errors_describe_themselves() {
     assert!(shape.to_string().contains("missing element x"));
     let line = PitExportError::Line(CentrelineError::Empty);
     assert!(line.to_string().starts_with("pit lane: "));
+}
+
+#[test]
+fn a_flat_lane_has_flat_frames_and_a_crowned_one_falls_to_its_edges() {
+    let mut spec = lane();
+    let flat_lane = exported(&spec).unwrap().scene.lane;
+    assert!(flat_lane.frames().iter().all(|f| f.profile.is_flat()));
+    spec.profile = ProfilePreset::Crowned;
+    let crowned = exported(&spec).unwrap().scene.lane;
+    // Mid-lane the crest is above its edges, and the edges stay at the lane's lift
+    // above the ground, so the crowned lane meets the ground with no step.
+    let mid = crowned.frames()[crowned.len() / 2];
+    for edge in [mid.half_width_left, -mid.half_width_right] {
+        assert!((mid.point_at(edge).y - PIT_LIFT_M).abs() < 1e-9);
+    }
+    assert!(mid.position.y > PIT_LIFT_M + 0.05);
+    // The pointed tip has next to no crown.
+    let tip = crowned.frames()[0];
+    assert!((tip.position.y - PIT_LIFT_M).abs() < 0.01);
 }

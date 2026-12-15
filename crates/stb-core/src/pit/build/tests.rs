@@ -23,7 +23,7 @@ fn flared_half_opens_from_the_tip_to_full_width() {
     assert!((flared_half(10.0, 10.0, 5.0) - 5.0).abs() < 1e-12);
     assert!((flared_half(99.0, 10.0, 5.0) - 5.0).abs() < 1e-12);
     // Halfway along, the smooth ease is exactly halfway between.
-    assert!((flared_half(5.0, 10.0, 5.0) - (tip + 5.0) / 2.0).abs() < 1e-12);
+    assert!((flared_half(5.0, 10.0, 5.0) - f64::midpoint(tip, 5.0)).abs() < 1e-12);
     // No flare means full width at once; a lane narrower than the tip keeps its width.
     assert_eq!(flared_half(0.0, 0.0, 5.0), 5.0);
     assert_eq!(flared_half(0.0, 10.0, 0.05), 0.05);

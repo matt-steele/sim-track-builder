@@ -2,6 +2,7 @@ use serde_json::json;
 
 use super::*;
 use crate::layout::StraightSpec;
+use crate::surface::ProfilePreset;
 
 /// A small pit lane on the right of element `e1`, entering and leaving on `entry_side`/`exit_side`.
 fn lane(entry_side: Side, exit_side: Side) -> PitLaneSpec {
@@ -86,4 +87,22 @@ fn missing_optional_fields_take_defaults() {
     assert_eq!(back.anchor.heading_deg, 0.0);
     assert_eq!(back.exit.width_m, crate::pit::DEFAULT_PIT_WIDTH_M);
     assert!(back.entry.points.is_empty());
+}
+
+#[test]
+fn a_file_without_a_profile_or_flare_is_flat_with_the_default_flare() {
+    let mut value = serde_json::to_value(lane(Side::Right, Side::Right)).unwrap();
+    value.as_object_mut().unwrap().remove("profile");
+    value["entry"].as_object_mut().unwrap().remove("flareM");
+    let back: PitLaneSpec = serde_json::from_value(value).unwrap();
+    assert_eq!(back.profile, ProfilePreset::Flat);
+    assert_eq!(back.entry.flare_m, crate::pit::DEFAULT_FLARE_M);
+}
+
+#[test]
+fn the_profile_saves_by_its_preset_id() {
+    let mut spec = lane(Side::Right, Side::Right);
+    spec.profile = ProfilePreset::CamberLeft;
+    let value = serde_json::to_value(&spec).unwrap();
+    assert_eq!(value["profile"], ProfilePreset::CamberLeft.id());
 }
