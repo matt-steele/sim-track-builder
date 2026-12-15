@@ -9,11 +9,14 @@
 //! it, which also clears any unsaved brush sculpting.
 
 mod arrays;
+mod grid;
 mod land;
 
 use stb_core::handle::{AxisDrag, DragConstraint, Ray};
 
 use crate::session::describe_error;
+use grid::{bounds, covers, tiles_holding};
+use stb_core::kerb::KerbBands;
 use stb_core::math::{UP, Vec3};
 use stb_core::terrain::{
     Brush, ConformSpec, Falloff, GridSpec, Heightfield, RoadSample, TerrainMeshSpec, TileId, brush,
@@ -21,7 +24,7 @@ use stb_core::terrain::{
 };
 use stb_core::track::Frame;
 
-pub use arrays::{MeshArrays, road_arrays};
+pub use arrays::{MeshArrays, kerb_arrays, road_arrays};
 
 /// Grid spacing of the preview terrain, metres. Coarse enough to rebuild while dragging.
 pub const GRID_SPACING_M: f64 = 4.0;
@@ -82,6 +85,8 @@ pub struct TerrainSession {
     drag: Option<HeightDrag>,
     /// The terrain points the natural ground is built from (ground model, L 3/4).
     land: Vec<stb_core::ground::TerrainPoint>,
+    /// The kerbs on the road (T-020), measured from the layout's start like `frames`.
+    kerbs: KerbBands,
 }
 
 impl Default for TerrainSession {
@@ -105,6 +110,7 @@ impl Default for TerrainSession {
             handle: None,
             drag: None,
             land: Vec::new(),
+            kerbs: KerbBands::default(),
         }
     }
 }
@@ -177,10 +183,22 @@ impl TerrainSession {
         (0..changed.len()).filter(|&i| changed[i]).collect()
     }
 
-    /// The road surface's mesh arrays, for drawing (T-018).
+    /// Sets the kerbs drawn on the road (T-020). They change no ground, so no tiles
+    /// need redrawing; redraw the road and the kerbs.
+    pub fn set_kerbs(&mut self, kerbs: KerbBands) {
+        self.kerbs = kerbs;
+    }
+
+    /// The road surface's mesh arrays, for drawing (T-018), cut where kerbs are drawn.
     #[must_use]
     pub fn road_arrays(&self) -> MeshArrays {
-        road_arrays(&self.frames, self.closed)
+        road_arrays(&self.frames, self.closed, &self.kerbs)
+    }
+
+    /// The kerbs' mesh arrays, for drawing with the kerb material (T-020).
+    #[must_use]
+    pub fn kerb_arrays(&self) -> Vec<MeshArrays> {
+        kerb_arrays(&self.frames, &self.kerbs)
     }
 
     /// Recomputes the shown ground from the natural ground and the road.
@@ -308,40 +326,6 @@ impl TerrainSession {
     pub fn end_drag(&mut self) -> bool {
         self.drag.take().is_some()
     }
-}
-
-/// The tiles along one axis that hold node `node`: its own, and the one before
-/// when it sits on their shared border. `tiles` is the tile count on that axis.
-fn tiles_holding(node: usize, cells: usize, tiles: usize) -> impl Iterator<Item = usize> {
-    // Node n lies in tile n / cells; a border node also closes the previous tile.
-    let own = (node / cells).min(tiles.saturating_sub(1));
-    let previous = (node.is_multiple_of(cells) && node > 0).then(|| node / cells - 1);
-    std::iter::once(own)
-        .chain(previous.filter(|&p| p != own))
-        .filter(move |&t| t < tiles)
-}
-
-/// The X/Z box round the road, widened by each sample's half width.
-fn bounds(road: &[RoadSample]) -> ([f64; 2], [f64; 2]) {
-    let mut lo = [f64::MAX; 2];
-    let mut hi = [f64::MIN; 2];
-    for s in road {
-        let (p, w) = (s.position, s.half_width_m);
-        lo = [lo[0].min(p.x - w), lo[1].min(p.z - w)];
-        hi = [hi[0].max(p.x + w), hi[1].max(p.z + w)];
-    }
-    (lo, hi)
-}
-
-/// Whether a grid covers the box `lo`..`hi` with at least half the margin to spare.
-fn covers(spec: &GridSpec, lo: [f64; 2], hi: [f64; 2]) -> bool {
-    let spare = MARGIN_M / 2.0;
-    let far_x = spec.origin_x + (spec.cols - 1) as f64 * spec.spacing_m;
-    let far_z = spec.origin_z + (spec.rows - 1) as f64 * spec.spacing_m;
-    lo[0] - spare >= spec.origin_x
-        && lo[1] - spare >= spec.origin_z
-        && hi[0] + spare <= far_x
-        && hi[1] + spare <= far_z
 }
 
 #[cfg(test)]

@@ -30,6 +30,9 @@ func test_track_shaders_give_texture_pixels() -> void:
 	check(d["rgba"].size() == TEST_SIDE * TEST_SIDE * 4, "bytes")
 	check(TrackShaders.texture_rgba("missing.dds", TEST_SIDE).is_empty(), "unknown texture")
 	check(TrackShaders.land_part() == "land", "land part name")
+	check(TrackShaders.kerb_part() == "kerb", "kerb part name")
+	var kerb: Dictionary = TrackShaders.part_shading(TrackShaders.kerb_part())
+	check(kerb["textures"].values().has("kerb.dds"), "kerb texture")
 
 
 func test_every_shader_variant_compiles() -> void:

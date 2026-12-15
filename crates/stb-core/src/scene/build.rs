@@ -3,6 +3,7 @@
 use super::PitScene;
 use super::Surface;
 use super::area::{GroundScene, area_and_land_nodes};
+// Re-exported here too, where the scene modules have always found it.
 pub use super::error::SceneError;
 use super::kerb::{kerb_nodes, road_range};
 use super::markers::{MarkerLayout, place_markers, place_markers_with_pits};
@@ -11,6 +12,7 @@ use super::material::{
     GRASS_MATERIAL_INDEX, MARKER_MATERIAL_INDEX, ROAD_MATERIAL_INDEX, SceneAssets, scene_materials,
 };
 use super::spawn::{SPAWN_CLEARANCE_M, ground_probe, stand_spawns};
+use super::timing::timing_gates;
 use super::validate::validate;
 use super::wall::{WallBuild, add_walls};
 use crate::grid::GridShape;
@@ -18,6 +20,7 @@ use crate::ground::GroundMesh;
 use crate::kerb::KerbBands;
 use crate::kn5::{Kn5, Mesh, Node};
 use crate::mesh::{RibbonSpec, open_ribbon_meshes, ribbon_meshes};
+use crate::timing::{AUTOMATIC_SECTOR_FRACTIONS, sector_distances};
 use crate::track::{Centreline, Frame};
 
 /// Default grass band width either side of the road, metres.
@@ -83,6 +86,9 @@ pub struct SceneSpec {
     /// The kerbs (T-020), measured along the exported lap; empty for none. They are cut
     /// out of the road's edges and built as their own meshes.
     pub kerbs: KerbBands,
+    /// Where the sector lines cross the lap (T-024), each as a share of the lap from
+    /// the start line, 0 to 1, at most two; empty for a lap timed as one sector.
+    pub sector_fractions: Vec<f64>,
 }
 
 impl SceneSpec {
@@ -102,6 +108,7 @@ impl SceneSpec {
             land: None,
             walls: Vec::new(),
             kerbs: KerbBands::default(),
+            sector_fractions: AUTOMATIC_SECTOR_FRACTIONS.to_vec(),
         }
     }
 
@@ -244,6 +251,8 @@ pub fn build_scene(
     assets: SceneAssets,
 ) -> Result<Kn5, SceneError> {
     validate(line, spec, &assets)?;
+    let sector_m =
+        sector_distances(&spec.sector_fractions, line.length()).map_err(SceneError::Timing)?;
     // Materials: road, grass, the plain one for marker cubes, then the areas' if any.
     let with_kerbs = !spec.kerbs.is_empty();
     let (materials, textures) = scene_materials(assets, spec.ground.is_some(), with_kerbs);
@@ -257,6 +266,7 @@ pub fn build_scene(
         }
         None => place_markers(line, counts, shape, MARKER_MATERIAL_INDEX),
     };
+    markers.extend(timing_gates(line, &sector_m, MARKER_MATERIAL_INDEX));
     // Spawns stand a set height above the ground just built, not on the centreline's idea of it.
     let ground = ground_probe(&root.children);
     stand_spawns(&mut markers, &ground, SPAWN_CLEARANCE_M);
@@ -282,3 +292,5 @@ mod land_tests;
 mod strips_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod timing_tests;

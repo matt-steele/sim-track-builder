@@ -105,11 +105,40 @@ fn a_kerb_through_the_start_line_is_one_run_and_one_right_round_is_the_lap() {
         vec![span(Side::Left, 0.0, lap, KerbProfile::Rounded)],
     );
     let mut wide = all.clone();
-    // A taper-free whole lap: every row has a kerb.
+    // Starting half a row before the line and running two laps, every row has a kerb.
+    wide.spans[0].start_s = -line.wrapped(1).distance / 2.0;
+    wide.spans[0].length_m = lap * 2.0;
+    assert_eq!(runs(&line, &wide, Side::Left), vec![(0, n)]);
+}
+
+#[test]
+fn an_open_roads_runs_stop_at_its_ends() {
+    // The same kerbs on an open road: one through the start splits in two, and
+    // one along the whole road runs from the first row to the last.
+    let line = oval();
+    let n = line.len();
+    let lap = line.length();
+    let mut through = bands(
+        &line,
+        vec![span(Side::Left, lap - 20.0, 40.0, KerbProfile::Rounded)],
+    );
+    through.closed = false;
+    let found = runs(&line, &through, Side::Left);
+    assert!(found.iter().all(|&(first, last)| first < last && last < n));
+    let mut wide = through.clone();
     wide.spans[0].start_s = -1.0;
     wide.spans[0].length_m = lap * 2.0;
-    wide.closed = false;
-    assert_eq!(runs(&line, &wide, Side::Left), vec![(0, n)]);
+    assert_eq!(runs(&line, &wide, Side::Left), vec![(0, n - 1)]);
+}
+
+#[test]
+fn open_runs_include_the_bare_rows_inside_the_road() {
+    assert_eq!(
+        open_runs(&[false, true, true, false, true]),
+        vec![(0, 3), (3, 4)]
+    );
+    assert_eq!(open_runs(&[true, false]), vec![(0, 1)]);
+    assert!(open_runs(&[false, false]).is_empty());
 }
 
 #[test]
@@ -221,4 +250,34 @@ fn long_runs_split_under_the_vertex_limit() {
     let nodes = kerb_nodes(&line, &kerbs, 3, limit, &mut counter);
     assert!(nodes.len() > 1);
     assert!(meshes(&nodes).iter().all(|m| m.vertices.len() <= limit));
+}
+
+#[test]
+fn kerb_meshes_are_the_named_nodes_meshes_left_then_right() {
+    // The preview's unnamed meshes match the export's nodes one for one, in order.
+    let line = oval();
+    let kerbs = bands(
+        &line,
+        vec![
+            span(Side::Right, 100.0, 30.0, KerbProfile::Rounded),
+            span(Side::Left, 300.0, 30.0, KerbProfile::Ramp),
+        ],
+    );
+    let plain = kerb_meshes(&line, &kerbs, 5, LIMIT);
+    let mut counter = 0;
+    let nodes = kerb_nodes(&line, &kerbs, 5, LIMIT, &mut counter);
+    assert_eq!(plain.len(), 2);
+    assert_eq!(meshes(&nodes), plain.iter().collect::<Vec<_>>());
+    // Left first: its mesh lies on the high-lateral side, round s = 300.
+    let first = line.sample_at(315.0);
+    let p = plain[0].vertices[0].position;
+    let near = (f64::from(p[0]) - first.position.x).hypot(f64::from(p[2]) - first.position.z);
+    assert!(near < 30.0, "{near}");
+    assert!(plain.iter().all(|m| m.material == 5));
+}
+
+#[test]
+fn no_kerbs_make_no_meshes() {
+    let line = oval();
+    assert!(kerb_meshes(&line, &bands(&line, Vec::new()), 0, LIMIT).is_empty());
 }

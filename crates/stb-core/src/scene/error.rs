@@ -1,4 +1,4 @@
-//! Why a scene could not be built.
+//! Why a scene could not be built, with a one-line message for each case.
 
 use std::fmt;
 
@@ -6,6 +6,7 @@ use super::markers::MAX_SLOTS;
 use crate::grid::GridError;
 use crate::mesh::RibbonError;
 use crate::naming::NameError;
+use crate::timing::TimingError;
 use crate::track::CentrelineError;
 
 /// Why a scene could not be built.
@@ -33,6 +34,8 @@ pub enum SceneError {
     GrassTooWide,
     /// The grid or pit box shape is out of its limits (T-023).
     BadGrid(GridError),
+    /// The sector lines cannot be timed (T-024).
+    Timing(TimingError),
 }
 
 impl fmt::Display for SceneError {
@@ -53,6 +56,7 @@ impl fmt::Display for SceneError {
                 write!(f, "the grass band is wider than the tightest turn allows")
             }
             Self::Line(e) => write!(f, "{e}"),
+            Self::Timing(e) => write!(f, "sector lines: {e}"),
             Self::StartTooShort(needed_m) => write!(
                 f,
                 "the start/finish straight must be at least {needed_m:.0} m long for the grid and pit boxes"
