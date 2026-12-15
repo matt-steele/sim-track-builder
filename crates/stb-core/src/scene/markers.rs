@@ -17,8 +17,8 @@ const POLE_SETBACK_M: f64 = 8.0;
 const ROW_GAP_M: f64 = 8.0;
 /// Lateral offset of each grid column from the centreline, metres.
 const GRID_COLUMN_M: f64 = 3.0;
-/// Distance of the hotlap start behind the start line, metres.
-const HOTLAP_SETBACK_M: f64 = 5.0;
+/// Gap between the back of the grid and the hotlap start, metres.
+const HOTLAP_GAP_M: f64 = 12.0;
 /// How far pit boxes sit outside the road edge, metres.
 const PIT_OFFSET_M: f64 = 10.0;
 /// Distance of the first pit box past the start line, metres.
@@ -41,14 +41,20 @@ pub struct MarkerLayout {
 
 /// How far behind and ahead of the start line the markers reach, in metres, as
 /// `(behind, ahead)`. Both are positive. The stretch must be straight road.
+///
+/// Pit boxes sit beside the road on the grass for now; a pit lane surface
+/// and its AI line come with the pit lane work (tracker T-039).
 #[must_use]
 pub fn marker_extent(layout: MarkerLayout) -> (f64, f64) {
-    // The grid reaches back by its last row; the hotlap start may reach further on tiny grids.
-    let last_row = (layout.grid_slots.saturating_sub(1) / 2) as f64;
-    let behind = (POLE_SETBACK_M + last_row * ROW_GAP_M).max(HOTLAP_SETBACK_M);
-    // Pit boxes run ahead of the line; the timing gate at the line needs nothing more.
+    // The hotlap start sits a gap behind the last grid row; pits run ahead of the line.
     let ahead = PIT_FIRST_M + layout.pit_boxes.saturating_sub(1) as f64 * PIT_GAP_M;
-    (behind, ahead)
+    (hotlap_setback(layout), ahead)
+}
+
+/// Distance of the hotlap start behind the start line: past the back of the grid.
+fn hotlap_setback(layout: MarkerLayout) -> f64 {
+    let last_row = (layout.grid_slots.saturating_sub(1) / 2) as f64;
+    POLE_SETBACK_M + last_row * ROW_GAP_M + HOTLAP_GAP_M
 }
 
 /// The 4x4 row-major matrix for a node at `frame` heading along the track.
@@ -153,7 +159,7 @@ pub fn place_markers(line: &Centreline, layout: MarkerLayout, material: i32) -> 
     }
     nodes.push(marker(
         "AC_HOTLAP_START_0",
-        &placed(line, -HOTLAP_SETBACK_M, 0.0),
+        &placed(line, -hotlap_setback(layout), 0.0),
         material,
     ));
     // Timing gates sit just outside each road edge, facing along the track.

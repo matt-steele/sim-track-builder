@@ -3,6 +3,7 @@
 
 mod build;
 mod markers;
+mod material;
 mod surface;
 
 pub use build::{SceneAssets, SceneError, SceneSpec, build_scene};
