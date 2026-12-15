@@ -142,3 +142,38 @@ fn ahead_moves_along_the_heading() {
     );
     assert!((p.x - 1.0).abs() < 1e-12 && (p.y - 12.0).abs() < 1e-12);
 }
+
+#[test]
+fn without_slivers_drops_only_the_small_corners() {
+    let kept = [
+        straight(50.0),
+        corner(TurnDirection::Left, MIN_CLOSING_CORNER_DEG),
+        corner(TurnDirection::Right, 90.0),
+    ];
+    let mut all = vec![corner(TurnDirection::Left, MIN_CLOSING_CORNER_DEG - 1.0)];
+    all.extend(kept.iter().cloned());
+    assert_eq!(without_slivers(&all), kept.to_vec());
+    assert!(without_slivers(&[]).is_empty());
+}
+
+#[test]
+fn closing_never_adds_a_sliver_corner_when_it_can_close_without() {
+    // Ends a few degrees off line: a naive solve adds a tiny corner for the difference.
+    for tilt in [3.0, 6.0, 8.0] {
+        let s = spec(vec![
+            straight(200.0),
+            corner(TurnDirection::Right, 180.0 - tilt),
+            straight(200.0),
+        ]);
+        let layout = build_layout(&s).unwrap();
+        let Some(extra) = closing_elements(&s, &layout, 0.0) else {
+            continue;
+        };
+        assert!(
+            extra.iter().all(
+                |e| !matches!(e, ElementSpec::Corner(c) if c.turn_deg < MIN_CLOSING_CORNER_DEG)
+            ),
+            "tilt {tilt}: {extra:?}"
+        );
+    }
+}

@@ -118,6 +118,8 @@ pub struct Document {
     pub(super) grid: GridDesign,
     /// Sector lines (T-024); `None` for automatic timing. See `editor::sectors`.
     pub(super) sectors: Option<Vec<SectorLine>>,
+    /// The elements the last auto-close made, as they were made (B-03); see `editor::generated`.
+    pub(super) generated: Vec<(String, ElementSpec)>,
 }
 
 impl Default for Document {
@@ -181,6 +183,7 @@ impl Document {
             walls: Vec::new(),
             grid: GridDesign::default(),
             sectors: None,
+            generated: Vec::new(),
         }
     }
 

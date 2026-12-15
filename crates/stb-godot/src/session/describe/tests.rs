@@ -19,6 +19,7 @@ fn loop_state_reports_gap_and_closure() {
     let s = Session::default();
     let open = s.loop_state();
     assert!(!open.wanted && !open.closed && !open.can_close && open.gap_m > 1.0);
+    assert!(open.gap_deg >= 0.0 && closed_deg_ok(&stadium()));
     let closed = stadium().loop_state();
     assert!(closed.wanted && closed.closed && closed.can_close && closed.gap_m < 1e-6);
 }
@@ -31,4 +32,9 @@ fn length_rotation_and_name_read_back() {
     assert!((s.rotation_deg() - 30.0).abs() < 1e-9);
     assert_eq!(s.name(), "");
     assert_eq!(Session::length_field(), "lengthM");
+}
+
+/// A closed layout's ends line up in heading too.
+fn closed_deg_ok(s: &Session) -> bool {
+    s.loop_state().gap_deg < 1e-6
 }

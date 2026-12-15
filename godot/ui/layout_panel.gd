@@ -5,7 +5,13 @@ extends "res://ui/panel.gd"
 
 const FieldRow := preload("res://ui/field_row.gd")
 
+## A successful edit that deserves a line of explanation (U-07), such as what Auto-close added.
+signal noticed(message: String)
+
 var length_label := Label.new()
+## Says how far apart the ends are while they do not meet, in words of its own so the loop
+## button always reads as its action (B-02).
+var gap_label := Label.new()
 var loop_button := Button.new()
 var auto_close_button := Button.new()
 var reverse_button := Button.new()
@@ -18,8 +24,10 @@ func _build() -> void:
 	add_child(length_label)
 	loop_button.pressed.connect(toggle_loop)
 	add_child(loop_button)
+	reserve_lines(gap_label)
+	add_child(gap_label)
 	auto_close_button.text = "Auto-close"
-	auto_close_button.tooltip_text = "Join the ends with a corner, a straight and a corner, then close the circuit. Undo removes them."
+	auto_close_button.tooltip_text = "Join the ends with a corner, a straight and a corner, then close the circuit. Again re-solves the ones it made. Undo removes them."
 	auto_close_button.pressed.connect(auto_close)
 	add_child(auto_close_button)
 	reverse_button.text = "Reverse direction"
@@ -39,15 +47,24 @@ func set_layout_field(field_name: String, value: Variant) -> bool:
 	return report(session.set_layout_field(field_name, value))
 
 
-## Closes the layout, or opens it again.
+## Closes the layout, or opens it again. Closing an open layout whose ends do not meet
+## joins them with new elements, as Auto-close does (T-101), so the button always works.
 func toggle_loop() -> bool:
 	var state: Dictionary = session.loop_state()
+	if not state["wanted"] and not state["can_close"]:
+		return auto_close()
 	return report(session.set_closed(not state["wanted"]))
 
 
-## Closes an open layout, adding the elements that join its ends when they are far apart.
+## Closes an open layout, adding the elements that join its ends when they are far apart
+## (and replacing those an earlier Auto-close made). Says what was added.
 func auto_close() -> bool:
-	return report(session.auto_close())
+	var result: Dictionary = session.auto_close()
+	if not report(result["error"]):
+		return false
+	if result["notice"] != "":
+		noticed.emit(result["notice"])
+	return true
 
 
 ## Reverses the driving direction; the road stays where it is.
@@ -55,23 +72,28 @@ func reverse_direction() -> bool:
 	return report(session.reverse_direction())
 
 
-## The loop button's words for a loop state.
+## The loop button's words for a loop state: always the action a press does.
 static func loop_text(state: Dictionary) -> String:
-	if not state["wanted"]:
-		return "Close loop" if state["can_close"] else Units.convert_text("Close loop (ends %.1f m apart)" % state["gap_m"])
-	if not state["closed"]:
-		return Units.convert_text("Open loop (ends %.1f m apart)" % state["gap_m"])
-	return "Open loop"
+	return "Open loop" if state["wanted"] else "Close loop"
+
+
+## What to tell about the ends of a loop that does not meet, or "" when they meet.
+static func gap_text(state: Dictionary) -> String:
+	if state["closed"] or (not state["wanted"] and state["can_close"]):
+		return ""
+	var apart := Units.convert_text("Ends %.1f m apart, %.0f° off." % [state["gap_m"], state["gap_deg"]])
+	if state["wanted"]:
+		return "Loop no longer closes. " + apart
+	return apart + " Close loop adds elements to join them."
 
 
 func refresh() -> void:
 	var state: Dictionary = session.loop_state()
 	loop_button.text = loop_text(state)
-	# Closing needs the ends to meet; opening is always allowed.
-	loop_button.disabled = not state["wanted"] and not state["can_close"]
-	# Auto-close is for ends too far apart for the loop button; a closed track hides it.
+	gap_label.text = gap_text(state)
+	gap_label.visible = gap_label.text != ""
+	# Auto-close is for open layouts; a closed track hides it.
 	auto_close_button.visible = session.can_auto_close()
-	auto_close_button.disabled = state["can_close"]
 	var shape := "circuit" if state["closed"] else "open"
 	length_label.text = Units.convert_text("Length: %.0f m (%s)" % [session.length_m(), shape])
 	for field: Dictionary in session.layout_fields():

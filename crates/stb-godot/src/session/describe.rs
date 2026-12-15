@@ -41,6 +41,8 @@ pub struct LoopState {
     pub can_close: bool,
     /// Distance between the ends, metres (0 when closed).
     pub gap_m: f64,
+    /// How far the end's heading is from the start's, degrees (0 when closed).
+    pub gap_deg: f64,
 }
 
 impl Session {
@@ -77,6 +79,7 @@ impl Session {
             closed: layout.closed,
             can_close: gap.can_close(),
             gap_m: gap.distance_m,
+            gap_deg: gap.heading_rad.abs().to_degrees(),
         }
     }
 

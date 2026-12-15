@@ -3,7 +3,7 @@
 use super::*;
 use crate::editor::{PRESET_COUNT, open_preset};
 use crate::grid::GridShape;
-use crate::layout::{MAX_LAYOUT_LENGTH_M, StraightSpec};
+use crate::layout::{ElementSpec, MAX_LAYOUT_LENGTH_M, StraightSpec};
 use crate::scene::{SMALLEST_MARKERS, marker_extent, straightest_start};
 
 /// An editor holding preset `index`.
@@ -34,8 +34,8 @@ fn every_preset_auto_closes_as_one_undo_step() {
         );
         assert_eq!(&editor.document().ids()[..count], before.ids());
         assert!(editor.document().track().elements.len() > count);
-        // The first new element is selected, and one undo puts everything back.
-        assert_eq!(editor.selected(), Some(count));
+        // The selection stays where it was (U-07), and one undo puts everything back.
+        assert_eq!(editor.selected(), None);
         assert!(editor.undo());
         assert_eq!(editor.document(), &before);
     }
@@ -138,5 +138,68 @@ fn closing_for_export_keeps_a_plain_closing_that_fits_the_grid() {
     assert_eq!(
         closing_for_export(spec, layout, &GridShape::default()),
         closing_elements(spec, layout, 0.0)
+    );
+}
+
+#[test]
+fn auto_closing_again_replaces_the_elements_it_made() {
+    let mut editor = preset(0);
+    let report = editor.auto_close(1_000).unwrap();
+    assert!(!report.added.is_empty() && report.replaced == 0);
+    let made = editor.document().track().elements.len();
+    // Pull the ends apart by lengthening the first straight, then ask again.
+    let straight = editor
+        .document()
+        .track()
+        .elements
+        .iter()
+        .position(|e| matches!(e, ElementSpec::Straight(_)))
+        .unwrap();
+    editor
+        .set_field(straight, "lengthM", serde_json::json!(300.0), 2_000)
+        .unwrap();
+    assert!(editor.can_auto_close());
+    let again = editor.auto_close(3_000).unwrap();
+    assert_eq!(again.replaced, report.added.len());
+    // Re-solved, not piled on: no more elements than a fresh closing would need (at most three).
+    assert!(editor.document().track().elements.len() <= made - report.added.len() + 3);
+    assert!(editor.layout().closed);
+}
+
+#[test]
+fn a_hand_edited_closing_element_is_kept() {
+    let mut editor = preset(0);
+    editor.auto_close(1_000).unwrap();
+    let last = editor.document().track().elements.len() - 1;
+    editor
+        .set_field(last, "widthM", serde_json::json!(15.0), 2_000)
+        .unwrap();
+    let before = editor.document().track().elements.len();
+    let again = editor.auto_close(3_000);
+    // Either it closes fresh or refuses, but it never removed the user's element.
+    if let Ok(report) = again {
+        assert_eq!(report.replaced, 0);
+        assert!(editor.document().track().elements.len() >= before);
+    }
+}
+
+#[test]
+fn the_summary_names_each_new_element() {
+    let mut editor = preset(0);
+    let report = editor.auto_close(1_000).unwrap();
+    let text = report.summary();
+    assert!(text.starts_with("Auto-close added"), "{text}");
+    assert!(text.contains(" m straight") || text.contains('°'), "{text}");
+    assert_eq!(
+        AutoCloseReport::default().summary(),
+        "Closed the loop; the ends already met."
+    );
+    let one = AutoCloseReport {
+        added: vec![report.added[0].clone()],
+        replaced: 2,
+    };
+    assert!(
+        one.summary()
+            .contains("1 element (replacing the 2 from the last auto-close)")
     );
 }

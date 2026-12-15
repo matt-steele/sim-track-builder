@@ -16,6 +16,11 @@ use super::defaults::MIN_STRAIGHT_LENGTH_M;
 use super::place::exit_width_m;
 use super::spec::{ElementSpec, Pose, StraightSpec, TrackSpec};
 
+/// Closing corners that turn less than this, degrees, are left out when the loop still
+/// closes without them: a corner of a few degrees is an artefact that would only collect
+/// a default kerb (B-03).
+pub const MIN_CLOSING_CORNER_DEG: f64 = 10.0;
+
 /// Corner speeds tried for the closing corners, in order: medium first (the editor's
 /// default for a new corner), then fast and slow, then the extremes.
 pub const CLOSING_TIGHTNESS: [f64; 5] = [DEFAULT_TIGHTNESS, 0.25, 0.75, 0.0, 1.0];
@@ -54,8 +59,23 @@ pub fn closing_elements(
                     .chain(path.elements)
                     .collect::<Vec<_>>()
             })
-            .find(|elements| closes(spec, elements))
+            // Prefer the path without slivers when it closes as well.
+            .find_map(|elements| {
+                let trimmed = without_slivers(&elements);
+                [trimmed, elements]
+                    .into_iter()
+                    .find(|candidate| closes(spec, candidate))
+            })
     })
+}
+
+/// `elements` without the corners that turn under [`MIN_CLOSING_CORNER_DEG`].
+fn without_slivers(elements: &[ElementSpec]) -> Vec<ElementSpec> {
+    elements
+        .iter()
+        .filter(|e| !matches!(e, ElementSpec::Corner(c) if c.turn_deg < MIN_CLOSING_CORNER_DEG))
+        .cloned()
+        .collect()
 }
 
 /// The straight leading the closing elements, if `lead_m` is long enough to be one.

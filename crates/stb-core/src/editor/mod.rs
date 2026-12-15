@@ -18,6 +18,7 @@ mod elevation_state;
 mod export;
 mod fields;
 mod file;
+mod generated;
 mod grid;
 mod grid_edit;
 mod grid_fields;
@@ -59,7 +60,7 @@ mod wall_export;
 mod wall_state;
 
 pub use anchor::{ANCHOR_POINTS_PER_ELEMENT, Anchor};
-pub use auto_close::AUTO_CLOSE_REFUSAL;
+pub use auto_close::{AUTO_CLOSE_REFUSAL, AutoCloseReport};
 pub use document::{Document, EditError, FileMeta, MIN_ELEMENTS};
 pub use element::{DEFAULT_WIDTH_M, ElementKind, kind_of, new_element};
 pub use elevation::{ELEVATION_FIELD, ElevationPoint, ends_for, lap_s, resolve};

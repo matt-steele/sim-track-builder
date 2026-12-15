@@ -10,13 +10,17 @@ impl Session {
         self.editor.can_auto_close()
     }
 
-    /// Closes the layout, adding the elements that join its ends when needed.
+    /// Closes the layout, adding the elements that join its ends when needed (and
+    /// replacing those an earlier auto-close made). Returns a line saying what was done.
     ///
     /// # Errors
     /// The reason, as text for the UI, when no closing path is found.
-    pub fn auto_close(&mut self) -> Result<(), String> {
+    pub fn auto_close(&mut self) -> Result<String, String> {
         let now = self.now();
-        self.editor.auto_close(now).map_err(describe_error)
+        self.editor
+            .auto_close(now)
+            .map(|report| report.summary())
+            .map_err(describe_error)
     }
 }
 
