@@ -11,7 +11,7 @@ use spade::handles::FixedVertexHandle;
 use spade::{ConstrainedDelaunayTriangulation, HasPosition, InsertionError, Point2, Triangulation};
 
 use super::area::SurfaceKind;
-use super::fill::{interior_points, point_in_ring};
+use super::fill::{interior_points, is_flat_triangle, point_in_ring};
 use super::outline::{AreaOutline, GroundVertex};
 use crate::layout::PlanPoint;
 
@@ -147,6 +147,11 @@ pub fn ground_mesh(outlines: &[AreaOutline]) -> Result<GroundMesh, GroundError> 
 }
 
 /// Every triangle inside at least one outline, with the surface of the topmost one.
+/// Flat triangles are left out: where a straight outline edge lies on the outside of
+/// the triangulation, its vertices can be joined into slivers with no inside, whose
+/// centre lands on the edge itself and so falls either side of it by rounding. Kept,
+/// such a sliver hid the edge from the outside, so its heights were not fixed and the
+/// solve moved them off the road (T-088).
 fn classify(
     cdt: &Cdt,
     plans: &[Vec<PlanPoint>],
@@ -158,6 +163,9 @@ fn classify(
             // The centroid decides which outlines hold the triangle.
             let corners = face.vertices().map(|v| v.fix().index());
             let [a, b, c] = face.positions();
+            if is_flat_triangle((a.x, a.y), (b.x, b.y), (c.x, c.y)) {
+                return None;
+            }
             let centre = ((a.x + b.x + c.x) / 3.0, (a.y + b.y + c.y) / 3.0);
             let top = order
                 .iter()
