@@ -1,15 +1,17 @@
 //! Adapts the export settings to a user's layout before building: the start line
-//! goes on the straightest stretch and the grass narrows for tight turns.
+//! goes on the straightest stretch, the grid and pit boxes are cut to what that
+//! stretch holds, and the grass narrows for tight turns.
 
 use super::error::ExportError;
 use super::files::ExportSpec;
-use crate::scene::{MarkerLayout, fit_grass_width, start_on_straight};
+use crate::scene::{MarkerLayout, fit_grass_width, fit_markers};
 use crate::track::Centreline;
 
-/// The loop restarted on its straightest stretch, and `spec` with its grass fitted.
+/// The loop restarted on its straightest stretch, and `spec` with its grid slots,
+/// pit boxes and grass fitted to the layout.
 ///
 /// # Errors
-/// [`ExportError::Scene`] if no stretch is straight enough for the grid and pits.
+/// [`ExportError::Scene`] if no stretch is straight enough for even one slot and box.
 pub fn prepare_line(
     line: &Centreline,
     spec: &ExportSpec,
@@ -18,8 +20,10 @@ pub fn prepare_line(
         grid_slots: spec.scene.grid_slots,
         pit_boxes: spec.scene.pit_boxes,
     };
-    let placed = start_on_straight(line, layout)?;
+    let (placed, markers) = fit_markers(line, layout)?;
     let mut fitted = spec.clone();
+    fitted.scene.grid_slots = markers.grid_slots;
+    fitted.scene.pit_boxes = markers.pit_boxes;
     fitted.scene.grass_width_m = fit_grass_width(&placed, spec.scene.grass_width_m);
     Ok((placed, fitted))
 }

@@ -173,19 +173,21 @@ impl TrackSession {
         outcome(self.session.load_preset(index(at)))
     }
 
-    /// Exports to `<dir>/<id>/`. Returns `{ok, message}`: the folder on success, else the reason.
+    /// Exports to `<dir>/<id>/`. Returns `{ok, message, note}`: the folder on success,
+    /// else the reason; `note` is extra advice for the user, or empty.
     #[func]
     fn export_track(&self, dir: GString, id: GString) -> VarDictionary {
-        let (ok, message) = match self
+        let (ok, message, note) = match self
             .session
             .export(Path::new(&dir.to_string()), &id.to_string())
         {
-            Ok(folder) => (true, folder),
-            Err(reason) => (false, reason),
+            Ok(report) => (true, report.folder, report.note.unwrap_or_default()),
+            Err(reason) => (false, reason, String::new()),
         };
         let mut reply = VarDictionary::new();
         reply.set("ok", ok);
         reply.set("message", &GString::from(&message));
+        reply.set("note", &GString::from(&note));
         reply
     }
 }
