@@ -20,7 +20,7 @@ pub const HEIGHT_OFFSET_FIELD: &str = "heightOffsetM";
 /// [`crate::ground::MAX_OFFSET_M`]).
 const OFFSET_SLIDER_MAX_M: f64 = 100.0;
 /// Step of the out-from-edge slider, metres.
-const OFFSET_STEP_M: f64 = 0.5;
+pub const OFFSET_STEP_M: f64 = 0.5;
 /// Reach of the height offset slider either way, metres. Far enough for a raised
 /// verge or a sunken trap; the 3D preview's knobs reach the full limit.
 const HEIGHT_SLIDER_M: f64 = 20.0;

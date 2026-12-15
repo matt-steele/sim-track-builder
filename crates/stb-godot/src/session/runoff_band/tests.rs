@@ -107,4 +107,5 @@ fn the_defaults_come_from_the_core() {
         (MIN_OFFSET_M, MAX_OFFSET_M)
     );
     assert_eq!(BAND_DEFAULTS.spacing_m, BAND_POINT_SPACING_M);
+    assert_eq!(BAND_DEFAULTS.step_m, OFFSET_STEP_M);
 }

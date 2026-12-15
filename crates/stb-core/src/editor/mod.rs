@@ -83,7 +83,8 @@ pub use road3d::PREVIEW_STEP_M;
 pub use runoff::RUNOFF_FIELD;
 pub use runoff_edit::{AREA_ID_PREFIX, AreaEnd, MAX_AREA_NAME_CHARS};
 pub use runoff_fields::{
-    HEIGHT_OFFSET_FIELD, OFFSET_FIELD, SURFACE_FIELD, WIDTH_FIELD, area_fields, point_fields,
+    HEIGHT_OFFSET_FIELD, OFFSET_FIELD, OFFSET_STEP_M, SURFACE_FIELD, WIDTH_FIELD, area_fields,
+    point_fields,
 };
 pub use sectors::SECTOR_LINES_FIELD;
 pub use start::{START_FIELD, START_LINE_FIELD, WANTED_MARKERS};

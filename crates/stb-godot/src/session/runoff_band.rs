@@ -2,6 +2,7 @@
 //! where a band of one surface starts and ends, and it is added as a drivable area
 //! of one even width along that stretch of edge.
 
+use stb_core::editor::OFFSET_STEP_M;
 use stb_core::ground::{
     BAND_POINT_SPACING_M, DEFAULT_BAND_WIDTH_M, MAX_OFFSET_M, MIN_OFFSET_M, locate, locate_side,
 };
@@ -21,6 +22,8 @@ pub struct BandDefaults {
     pub min_m: f64,
     /// Widest band.
     pub max_m: f64,
+    /// Step of the width control, the same as a boundary point's distance out.
+    pub step_m: f64,
     /// Most distance along the road between a band's boundary points.
     pub spacing_m: f64,
 }
@@ -30,6 +33,7 @@ pub const BAND_DEFAULTS: BandDefaults = BandDefaults {
     width_m: DEFAULT_BAND_WIDTH_M,
     min_m: MIN_OFFSET_M,
     max_m: MAX_OFFSET_M,
+    step_m: OFFSET_STEP_M,
     spacing_m: BAND_POINT_SPACING_M,
 };
 

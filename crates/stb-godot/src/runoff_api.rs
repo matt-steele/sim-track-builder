@@ -120,13 +120,14 @@ impl TrackSession {
         )
     }
 
-    /// The band tool's starting width and limits, as `{width_m, min_m, max_m, spacing_m}`.
+    /// The band tool's starting width and limits, as `{width_m, min_m, max_m, step_m, spacing_m}`.
     #[func]
     fn runoff_band_defaults() -> VarDictionary {
         let mut d = VarDictionary::new();
         d.set("width_m", BAND_DEFAULTS.width_m);
         d.set("min_m", BAND_DEFAULTS.min_m);
         d.set("max_m", BAND_DEFAULTS.max_m);
+        d.set("step_m", BAND_DEFAULTS.step_m);
         d.set("spacing_m", BAND_DEFAULTS.spacing_m);
         d
     }
