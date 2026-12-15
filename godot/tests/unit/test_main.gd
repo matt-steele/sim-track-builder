@@ -23,6 +23,13 @@ func test_build_ui_adds_the_side_and_view() -> void:
 	var main := _main()
 	check(main.view.is_inside_tree() and main.status.is_inside_tree(), "missing parts")
 	check(main.end_menu.item_count == TrackSession.kind_names().size(), "end menu")
+	check(main.map_area.is_inside_tree() and main.view.get_parent() == main.map_area, "map area")
+
+
+func test_refresh_passes_the_track_to_the_3d_preview() -> void:
+	var main := _main()
+	main.refresh()
+	check(main.map_area.preview._session == main.session, "preview without the session")
 
 
 func test_on_edited_refreshes_and_clears_errors() -> void:
