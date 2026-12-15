@@ -24,15 +24,53 @@ pub const REQUIRED: [&str; 5] = [
 ];
 /// Gate end suffixes.
 const GATE_ENDS: [&str; 2] = ["_L", "_R"];
+/// Highest timing gate AC reads: start/finish (0) plus two intermediates (the AC track guide).
+pub const MAX_GATE: usize = 2;
 
-/// The number in `prefix<n>` (digits only), such as 3 for `AC_PIT_3`.
+/// The number in `prefix<n>`, such as 3 for `AC_PIT_3`. Only plain numbers count:
+/// AC does not read `AC_PIT_01` as pit box 1 (the AC track guide).
 #[must_use]
 pub fn numbered(name: &str, prefix: &str) -> Option<usize> {
     let digits = name.strip_prefix(prefix)?;
-    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+    if !is_number(digits) || is_padded(digits) {
         return None;
     }
     digits.parse().ok()
+}
+
+/// Whether `digits` is one or more ASCII digits.
+fn is_number(digits: &str) -> bool {
+    !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
+}
+
+/// Whether a number has a leading zero, such as `01`.
+fn is_padded(digits: &str) -> bool {
+    digits.len() > 1 && digits.starts_with('0')
+}
+
+/// Whether `name` is a grid, pit or gate marker numbered with a leading zero, such as `AC_PIT_01`.
+pub(super) fn zero_padded(name: &str) -> bool {
+    let gate = name
+        .strip_prefix(GATE_PREFIX)
+        .and_then(|rest| GATE_ENDS.iter().find_map(|end| rest.strip_suffix(end)));
+    let number = [START_PREFIX, PIT_PREFIX]
+        .iter()
+        .find_map(|prefix| name.strip_prefix(prefix))
+        .or(gate);
+    number.is_some_and(|n| is_number(n) && is_padded(n))
+}
+
+/// Warns about markers AC ignores: zero-padded numbers and gates past [`MAX_GATE`].
+fn ignored(file: &str, dummies: &[Placed], gates: &[usize], out: &mut Vec<Finding>) {
+    for d in dummies.iter().filter(|d| zero_padded(&d.name)) {
+        out.push(Finding::warning(
+            file,
+            format!("{} has a leading zero, so AC ignores it", d.name),
+        ));
+    }
+    if gates.iter().any(|g| *g > MAX_GATE) {
+        out.push(Finding::warning(file, format!("AC reads timing gates 0 to {MAX_GATE} only (start/finish and two intermediates); higher gates are ignored")));
+    }
 }
 
 /// The gate number of `AC_TIME_<n>_L` or `_R`.
@@ -84,6 +122,7 @@ pub(super) fn check(file: &str, dummies: &[Placed], pitboxes: Option<usize>) -> 
     gates.sort_unstable();
     gates.dedup();
     contiguous(file, "AC_TIME", &gates, &mut out);
+    ignored(file, dummies, &gates, &mut out);
     for gate in gates {
         for end in GATE_ENDS {
             if !seen.contains_key(format!("{GATE_PREFIX}{gate}{end}").as_str()) {
