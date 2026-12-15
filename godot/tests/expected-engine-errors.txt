@@ -1,0 +1,19 @@
+# Engine error lines a headless test run is allowed to print (one extended regex per line;
+# blank lines and # comments ignored). Used by scripts/lib/godot-log.sh. Keep this short:
+# every entry is an error a test provokes on purpose or a limit of the --headless renderer.
+
+# test_photo_image feeds garbage bytes and a text file to the PNG/image decoders on purpose.
+ERR_FILE_CORRUPT
+Condition "err" is true. Returning: Ref<Image>\(\)
+Condition "image.is_null\(\)" is true. Returning: ERR_PARSE_ERROR
+Error loading image: '.*/test-photo-image/t\.png'
+
+# --headless uses a dummy renderer with no textures, so reading a rendered picture back
+# (test_track_renderer, test_ui_shots) logs this; the Visual job checks real renders.
+Parameter "t" is null\.
+
+# Exit-time leak report of the unit run: every leaked instance is a DPITexture or FontFile
+# held by the app's static theme and icon caches, which Godot does not clear before its leak
+# check. The smoke run, which also builds the whole UI, reports none. See DECISIONS.md (B-10).
+resources still in use at exit
+RID allocations of type .* were leaked at exit

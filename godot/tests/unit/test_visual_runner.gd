@@ -20,6 +20,9 @@ func _solid(colour: Color) -> Image:
 
 ## Removes the scratch folder's files so each test starts clean.
 func _clean(dir: String) -> void:
+	# Nothing to clean before the first test has made the folder.
+	if not DirAccess.dir_exists_absolute(dir):
+		return
 	for file in DirAccess.get_files_at(dir):
 		DirAccess.remove_absolute(dir.path_join(file))
 	for sub in DirAccess.get_directories_at(dir):
