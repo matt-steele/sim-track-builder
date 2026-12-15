@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use stb_core::export::{ExportSpec, build_track_files, prepare_line, verify, write_files};
-use stb_core::layout::parse_track_file;
+use stb_core::layout::{FileError, MAX_FILE_BYTES, parse_track_file};
 use stb_core::track::{Centreline, CentrelineSource, OvalSpec, Turn};
 
 /// Track id used by `oval` when none is given.
@@ -52,6 +52,9 @@ pub struct LayoutArgs {
     /// Track id: the folder name and the `.kn5` name.
     #[arg(long, default_value = DEFAULT_LAYOUT_ID)]
     pub id: String,
+    /// Side of the generated textures, pixels.
+    #[arg(long)]
+    pub texture_size: Option<u32>,
 }
 
 /// Which way the oval's turns go.
@@ -124,9 +127,17 @@ pub fn run(cli: &Cli, out: &mut impl Write) -> Result<(), Box<dyn Error>> {
 
 /// Reads a layout file, fits the start line and grass to it, then builds, checks and writes it.
 fn export_layout(args: &LayoutArgs, out: &mut impl Write) -> Result<(), Box<dyn Error>> {
+    // Check the size before reading, so a huge or endless file is refused rather than loaded.
+    if std::fs::metadata(&args.file)?.len() > MAX_FILE_BYTES as u64 {
+        return Err(Box::new(FileError::TooLarge));
+    }
     let text = std::fs::read_to_string(&args.file)?;
     let line = parse_track_file(&text)?.centreline()?;
-    let (line, spec) = prepare_line(&line, &ExportSpec::new(&args.id))?;
+    let mut spec = ExportSpec::new(&args.id);
+    if let Some(side) = args.texture_size {
+        spec.texture_side = side;
+    }
+    let (line, spec) = prepare_line(&line, &spec)?;
     write_track(&line, &spec, &args.out, out)
 }
 

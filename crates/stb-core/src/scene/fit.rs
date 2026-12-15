@@ -15,7 +15,7 @@ pub const MIN_GRASS_M: f64 = 0.5;
 /// The same loop with lap distance 0 moved to the sample at or after `distance`.
 ///
 /// # Errors
-/// Never in practice: the rebuilt loop has the same samples, re-based to start at 0.
+/// [`SceneError::Line`] if re-basing breaks the loop, which the same samples should never do.
 pub fn starting_at(line: &Centreline, distance: f64) -> Result<Centreline, SceneError> {
     // Find the first sample at or past the new start, then rotate the list and re-base distances.
     let length = line.length();
@@ -32,7 +32,7 @@ pub fn starting_at(line: &Centreline, distance: f64) -> Result<Centreline, Scene
             f
         })
         .collect();
-    Centreline::new(rotated, length).map_err(|_| SceneError::NotStraight)
+    Centreline::new(rotated, length).map_err(SceneError::Line)
 }
 
 /// The loop restarted where the grid and pit boxes find the straightest road.

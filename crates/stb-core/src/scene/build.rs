@@ -7,7 +7,7 @@ use super::markers::{MAX_SLOTS, MarkerLayout, marker_extent, place_markers};
 use super::material::{GRASS_LOOK, MARKER_LOOK, ROAD_LOOK, material};
 use crate::kn5::{Kn5, Mesh, Node, Texture};
 use crate::mesh::{RibbonError, RibbonSpec, ribbon_meshes};
-use crate::track::{Centreline, Frame};
+use crate::track::{Centreline, CentrelineError, Frame};
 
 /// Default grass band width either side of the road, metres.
 pub const DEFAULT_GRASS_M: f64 = 30.0;
@@ -99,6 +99,8 @@ pub enum SceneError {
     BadName(&'static str),
     /// The road bends within the stretch the grid and pit boxes need.
     NotStraight,
+    /// Moving the start line produced an invalid loop.
+    Line(CentrelineError),
     /// The grass band is wider than the tightest turn leaves room for.
     GrassTooWide,
 }
@@ -118,6 +120,7 @@ impl fmt::Display for SceneError {
             Self::GrassTooWide => {
                 write!(f, "the grass band is wider than the tightest turn allows")
             }
+            Self::Line(e) => write!(f, "{e}"),
             Self::NotStraight => write!(f, "the grid and pit boxes need a straighter start line"),
         }
     }

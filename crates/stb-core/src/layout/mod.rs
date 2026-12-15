@@ -11,6 +11,7 @@
 
 mod blend;
 mod build;
+mod check;
 mod defaults;
 mod file;
 mod limits;
@@ -19,8 +20,9 @@ mod spec;
 mod table;
 
 pub use build::{Layout, LayoutError, LayoutSample, build_layout, to_world};
+pub use check::MAX_LAYOUT_LENGTH_M;
 pub use defaults::{default_corner_radius, default_length_m};
-pub use file::{FileError, parse_track_file};
+pub use file::{FileError, MAX_FILE_BYTES, parse_track_file};
 pub use limits::{effective_length_m, length_range_m, minimum_length_m};
 pub use spec::{
     ApexType, ChicaneDirection, ChicaneSpec, CornerSpec, ElementSpec, Pose, StraightSpec,

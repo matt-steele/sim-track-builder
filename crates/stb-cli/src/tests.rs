@@ -109,11 +109,33 @@ fn exports_a_layout_file() {
     let out = dir.path().to_str().unwrap();
     let mut text = Vec::new();
     run(
-        &parse(&["layout", "--file", &file, "--out", out]),
+        &parse(&[
+            "layout",
+            "--file",
+            &file,
+            "--out",
+            out,
+            "--texture-size",
+            "16",
+        ]),
         &mut text,
     )
     .unwrap();
     assert!(dir.path().join("stb_layout/stb_layout.kn5").is_file());
+    // A file over the size cap is refused before it is read.
+    let big = dir.path().join("big.stbtrack");
+    std::fs::File::create(&big)
+        .unwrap()
+        .set_len(stb_core::layout::MAX_FILE_BYTES as u64 + 1)
+        .unwrap();
+    let big = big.to_str().unwrap();
+    assert!(
+        run(
+            &parse(&["layout", "--file", big, "--out", out]),
+            &mut Vec::new()
+        )
+        .is_err()
+    );
     // A missing file and an open preset are errors.
     assert!(
         run(

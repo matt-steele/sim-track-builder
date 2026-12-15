@@ -4,6 +4,7 @@
 use std::fmt;
 
 use super::blend::{Placed, blend_width_joins};
+use super::check::{MAX_LAYOUT_LENGTH_M, fade_seam, validate};
 use super::spec::{Pose, TrackSpec};
 use super::table::{Table, build_table};
 use crate::math::Vec3;
@@ -51,6 +52,10 @@ pub struct Layout {
 pub enum LayoutError {
     /// The layout has no elements, or more than [`MAX_ELEMENTS`].
     BadElementCount(usize),
+    /// Element `n` has a width, angle or slider value that is not a usable number.
+    BadNumber(usize),
+    /// The layout is longer than the limit; holds its length, metres.
+    TooLong(f64),
     /// Export needs a closed circuit; holds the gap between the ends, metres.
     NotClosed(f64),
     /// The samples could not form a centreline.
@@ -64,6 +69,15 @@ impl fmt::Display for LayoutError {
             Self::BadElementCount(n) => {
                 write!(f, "a track needs 1 to {MAX_ELEMENTS} elements, not {n}")
             }
+            Self::BadNumber(i) => write!(
+                f,
+                "element {} has a value that is not a usable number",
+                i + 1
+            ),
+            Self::TooLong(m) => write!(
+                f,
+                "the track is {m:.0} m long; the limit is {MAX_LAYOUT_LENGTH_M:.0} m"
+            ),
             Self::NotClosed(gap) => write!(
                 f,
                 "close the track into a circuit first (ends are {gap:.1} m apart)"
@@ -156,10 +170,8 @@ fn close(samples: &mut [LayoutSample], dx: f64, dy: f64, dh: f64, total: f64) {
 /// # Errors
 /// [`LayoutError::BadElementCount`] for an empty or oversized layout.
 pub fn build_layout(spec: &TrackSpec) -> Result<Layout, LayoutError> {
+    validate(spec)?;
     let n = spec.elements.len();
-    if n == 0 || n > MAX_ELEMENTS {
-        return Err(LayoutError::BadElementCount(n));
-    }
     // Each element starts where the previous one ended; the rotation turns the start pose.
     let mut start = rotate(
         spec.start.unwrap_or_default(),
@@ -185,6 +197,7 @@ pub fn build_layout(spec: &TrackSpec) -> Result<Layout, LayoutError> {
         spec.closed && dx.hypot(dy) <= LOOP_DISTANCE_M && dh.abs() <= LOOP_HEADING_DEG.to_radians();
     if closed {
         close(&mut samples, dx, dy, dh, start_s);
+        fade_seam(&mut samples);
     }
     Ok(Layout {
         samples,
