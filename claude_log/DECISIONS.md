@@ -221,3 +221,8 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Choice:** a map click never switches the open tool. A road click selects an element only in the Elements tool (or with no tool open); in any other tool a click that misses that tool's own objects clears the selection. Opening, switching or closing a tool clears every selection and hides the inspector. B-07 (selection changing on tool switch) is covered by the same rule, as the selection is now always empty after a tool change.
 - **Alternatives:** ignore road clicks entirely in other tools (keeps a stale selection); require Alt/Ctrl to select across tools (hidden gesture). Clearing on a miss matches what a click on empty canvas does elsewhere.
 - **Not done:** view changes (2D, Elevation, 3D) do not clear the selection; U-36 and Matt's note name the tool. Easy to add if wanted.
+
+## 2026-12-15: usability review slices and tracker ids
+
+- **Matt approved every item of the usability review** (including his own notes U-30 to U-37 and B-10), so slices A to O are queued from the report in `usability-review/` (project files). Chicane removal (slice O) must keep old and web-app files opening by converting each chicane into straights and corners.
+- **Never reuse a tracker id for different work.** Cited ids in PRs, logs and tests would silently change meaning. New work gets a new id; a dropped task keeps its id marked dropped (as T-040).
