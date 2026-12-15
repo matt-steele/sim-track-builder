@@ -40,6 +40,35 @@ impl Layout {
     }
 }
 
+impl Layout {
+    /// The track position of plan point `(x, y)`: its centreline distance and its signed offset
+    /// (positive left), metres. `range`, `(from_s, to_s)` in metres, limits the search to one
+    /// stretch, so a drag stays on its own leg of a hairpin. A port of the web app's `trackPositionOf`.
+    #[must_use]
+    pub fn position_of(&self, x: f64, y: f64, range: Option<(f64, f64)>) -> (f64, f64) {
+        // Step 1: the nearest sample in the range (a straight scan: a few thousand samples, once per pointer move).
+        let (step, last) = (self.sample_step_m(), self.samples.len() - 1);
+        let (from, to) = range.map_or((0, last), |(a, b)| {
+            ((a / step).floor().max(0.0) as usize, ((b / step).ceil().max(0.0) as usize).min(last))
+        });
+        let distance = |i: &usize| {
+            let p = self.samples[*i].pose;
+            (x - p.x).powi(2) + (y - p.y).powi(2)
+        };
+        let near = (from.min(last)..=to.max(from.min(last)))
+            .min_by(|a, b| distance(a).total_cmp(&distance(b)))
+            .map_or(&self.samples[0], |i| &self.samples[i]);
+        // Step 2: slide along the tangent by the point's forward distance, at most one sample step either way.
+        let (sin, cos) = near.pose.heading.sin_cos();
+        let along = (x - near.pose.x) * cos + (y - near.pose.y) * sin;
+        let s = (near.s + along.clamp(-step, step)).clamp(0.0, self.length_m);
+        // Step 3: the sideways offset from the refined centreline point along its left normal.
+        let pose = self.track_at(s).pose;
+        let (sin, cos) = pose.heading.sin_cos();
+        (s, -(x - pose.x) * sin + (y - pose.y) * cos)
+    }
+}
+
 /// The point `offset_m` metres to the left of `pose` (negative is right).
 #[must_use]
 pub fn offset_point(pose: &Pose, offset_m: f64) -> (f64, f64) {
