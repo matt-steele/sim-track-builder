@@ -164,6 +164,7 @@ func _ready() -> void:
 	inspector.close_pressed.connect(deselect)
 	canvas.resized.connect(place_cards)
 	map_area.view_changed.connect(view_column.show_current)
+	map_area.view_changed.connect(tools.on_view_changed)
 	view.session = session
 	view.element_picked.connect(pick_from_map)
 	view.end_pressed.connect(show_end_menu)
@@ -547,13 +548,9 @@ func sync_photo_view() -> void:
 
 
 ## Passes the elevation card's editing state to the 3D preview and the Elevation view.
-## Turning editing on opens the 3D preview unless the Elevation view is showing, since
-## points are edited in either.
+## It never changes the view: the Elevation tool picks its own when it opens (tool_views.gd).
 func sync_elevation_view() -> void:
 	var preview: SubViewportContainer = map_area.preview
-	var starting: bool = elevation_panel.editing() and not preview.elevation_editing
-	if starting and map_area.current != MapArea.View.ELEVATION:
-		map_area.show_preview(true)
 	preview.elevation_editing = elevation_panel.editing()
 	preview.elevation_adding = elevation_panel.adding()
 	preview.elevation_selected = elevation_panel.selected_point
