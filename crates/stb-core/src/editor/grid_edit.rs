@@ -6,8 +6,17 @@
 
 use super::document::{Document, EditError};
 use super::state::Editor;
-use crate::grid::{GridShape, MAX_NUDGE_ALONG_M, MAX_NUDGE_LATERAL_M, MarkerKind, Nudge};
+use crate::grid::{
+    GridError, GridShape, MAX_NUDGE_ALONG_M, MAX_NUDGE_LATERAL_M, MarkerKind, Nudge,
+};
 use crate::layout::Layout;
+
+impl From<GridError> for EditError {
+    /// A grid design error as the editor's refusal, with its one-line description.
+    fn from(error: GridError) -> Self {
+        Self::BadField(error.to_string())
+    }
+}
 
 /// Merge key prefix for drags of one marker, so a drag is one undo step.
 const MOVE_KEY: &str = "grid-move";
@@ -101,9 +110,7 @@ impl Editor {
                 return Err(EditError::BadField(format!("no {kind:?} {index}")));
             }
             let nudge = nudge_for(&doc.grid.shape, layout, kind, index, line_s, place);
-            doc.grid
-                .nudge(kind, index, nudge)
-                .map_err(|e| EditError::BadField(e.to_string()))
+            doc.grid.nudge(kind, index, nudge).map_err(EditError::from)
         })
     }
 
@@ -122,17 +129,13 @@ impl Editor {
         let line_s = self.grid_line_s(kind)?;
         self.apply_surface(None, now_ms, |doc, layout| {
             // Add it where the rules put it, then move it to the place asked for.
-            doc.grid
-                .add_marker(kind, Nudge::NONE)
-                .map_err(|e| EditError::BadField(e.to_string()))?;
+            doc.grid.add_marker(kind, Nudge::NONE)?;
             let index = match kind {
                 MarkerKind::Slot => doc.grid.slots,
                 MarkerKind::Box => doc.grid.boxes,
             } - 1;
             let nudge = nudge_for(&doc.grid.shape, layout, kind, index, line_s, place);
-            doc.grid
-                .nudge(kind, index, nudge)
-                .map_err(|e| EditError::BadField(e.to_string()))
+            doc.grid.nudge(kind, index, nudge).map_err(EditError::from)
         })
     }
 
@@ -147,9 +150,7 @@ impl Editor {
         now_ms: u64,
     ) -> Result<(), EditError> {
         self.apply_surface(None, now_ms, |doc, _| {
-            doc.grid
-                .remove_marker(kind, index)
-                .map_err(|e| EditError::BadField(e.to_string()))
+            doc.grid.remove_marker(kind, index).map_err(EditError::from)
         })
     }
 
@@ -166,7 +167,7 @@ impl Editor {
         self.apply_surface(None, now_ms, |doc, _| {
             doc.grid
                 .nudge(kind, index, Nudge::NONE)
-                .map_err(|e| EditError::BadField(e.to_string()))
+                .map_err(EditError::from)
         })
     }
 }

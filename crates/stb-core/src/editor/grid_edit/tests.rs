@@ -129,3 +129,16 @@ fn open_layouts_do_not_wrap_the_distance() {
     assert_eq!(wrapped(80.0, &layout), -20.0);
     assert_eq!(wrapped(-80.0, &layout), 20.0);
 }
+
+#[test]
+fn adding_past_the_most_is_refused_with_the_designs_reason() {
+    let mut ed = editor();
+    let (s, lateral) = place_of(&ed, MarkerKind::Slot, 0);
+    ed.set_grid_setting("slots", serde_json::json!(24), 0)
+        .unwrap();
+    let error = ed
+        .add_marker_at(MarkerKind::Slot, (s, lateral), 1)
+        .unwrap_err();
+    assert!(error.to_string().contains("count"), "{error}");
+    assert_eq!(ed.document().grid().slots, 24);
+}
