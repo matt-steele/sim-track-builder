@@ -183,3 +183,4 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - 2026-12-15: Workflow tooling: `CLAUDE.md`, `scripts/context.sh`, `check-all.sh`, `open-pr.sh`, `pr-stack.sh`, `ci-failures.sh`, `lint-scripts.sh`, `coverage.sh`; new PR template; this log is now read through `scripts/context.sh`. Decisions in `DECISIONS.md`.
 - 2026-12-15: Visual goldens refreshed by CI (`refresh-visual-goldens.yml`, shared `visual-setup` action).
 - 2026-12-15: CI follow-ups: macOS on main and manual runs only, web jobs skipped unless web files change, `check-all.sh` adds Godot and web gates from changed files, dead trigger branch removed, actions updated.
+- 2026-12-15: `scripts/coverage.sh` prints only the files with untested functions and the totals.
