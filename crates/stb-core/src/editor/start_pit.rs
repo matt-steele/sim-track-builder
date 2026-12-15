@@ -69,9 +69,10 @@ impl Document {
         let ids = self.ids.clone();
         self.edit_pit(|pit| {
             for point in [&mut pit.anchor.at, &mut pit.entry.at, &mut pit.exit.at] {
-                let here = lap_s(&point.station, &ids, layout).ok_or_else(|| {
-                    EditError::BadField("the pit lane is off the track".to_owned())
-                })?;
+                // A place off the track is left for the pit lane's own check to refuse.
+                let Some(here) = lap_s(&point.station, &ids, layout) else {
+                    continue;
+                };
                 let to = here + shift_m;
                 if !layout.closed && !(0.0..=layout.length_m).contains(&to) {
                     return Err(EditError::BadField(
@@ -83,9 +84,9 @@ impl Document {
                 } else {
                     to
                 };
-                point.station = station_at(wrapped, &ids, layout).ok_or_else(|| {
-                    EditError::BadField("the pit lane is off the track".to_owned())
-                })?;
+                if let Some(station) = station_at(wrapped, &ids, layout) {
+                    point.station = station;
+                }
             }
             Ok(())
         })
