@@ -1,21 +1,14 @@
 ## The selected element's attributes (TRK-2 to TRK-5): its type, then one control
 ## per field as the extension describes them, and an automatic-length switch for
-## straights, and on straights a switch that makes it the start/finish
-## straight (T-073). Every change goes straight to the session, so the
+## straights. The start/finish is placed from the Timing card (T-139). Every change goes straight to the session, so the
 ## preview and export update live.
 extends "res://ui/panel.gd"
 
 const FieldRow := preload("res://ui/field_row.gd")
 
-## The element type that can hold the start/finish (the grid needs a straight).
-const START_KIND := "straight"
-## TrackSession's index for "no element": automatic start/finish placement.
-const NO_ELEMENT := -1
-
 var title := Label.new()
 var kind := OptionButton.new()
 var auto_length := CheckBox.new()
-var start_here := CheckBox.new()
 var fields_box := VBoxContainer.new()
 ## The field rows now shown, by field name.
 var rows := {}
@@ -34,10 +27,6 @@ func _build() -> void:
 	auto_length.text = "Automatic length"
 	auto_length.toggled.connect(set_auto_length)
 	add_child(auto_length)
-	start_here.text = "Start/finish here"
-	start_here.tooltip_text = "Put the start line and grid on this straight; drag the checkered line on the map to move it."
-	start_here.toggled.connect(set_start_here)
-	add_child(start_here)
 
 
 ## Changes the selected element to the `kind_index`-th type.
@@ -57,11 +46,6 @@ func set_auto_length(on: bool) -> bool:
 	if not on:
 		value = rows[field].number.value if rows.has(field) else null
 	return report(session.set_field(session.selected(), field, value))
-
-
-## Makes the selected straight the start/finish (`on`), or goes back to automatic placement.
-func set_start_here(on: bool) -> bool:
-	return report(session.set_start_element(session.selected() if on else NO_ELEMENT))
 
 
 ## Rebuilds the field rows for the element now selected.
@@ -97,5 +81,3 @@ func refresh() -> void:
 	kind.select(TrackSession.kind_names().find(session.kind_name(at)))
 	auto_length.visible = rows.has(TrackSession.length_field())
 	auto_length.set_pressed_no_signal(session.length_is_auto(at))
-	start_here.visible = session.kind_name(at) == START_KIND
-	start_here.set_pressed_no_signal(session.in_start_run(at))

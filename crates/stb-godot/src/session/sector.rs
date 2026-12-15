@@ -21,6 +21,9 @@ pub struct SectorView {
     pub number: usize,
     /// Plan distance along the layout, metres.
     pub s: f64,
+    /// Distance past the timing line (the start/finish line unless the track has a
+    /// separate one), metres round the lap; lines are numbered by it (T-138).
+    pub from_timing_m: f64,
     /// Map position of its left end, where the left gate marker stands.
     pub left: [f32; 2],
     /// Map position of its right end, where the right gate marker stands.
@@ -28,7 +31,7 @@ pub struct SectorView {
 }
 
 /// The line across the road at `s` on `layout`, gate marker to gate marker, as map points.
-fn ends(layout: &Layout, s: f64) -> ([f32; 2], [f32; 2]) {
+pub(super) fn ends(layout: &Layout, s: f64) -> ([f32; 2], [f32; 2]) {
     // The gates stand a margin outside each edge, as the export places them.
     let sample = layout.track_at(s);
     let reach = sample.half_width + GATE_MARGIN_M;
@@ -66,19 +69,26 @@ impl Session {
     /// Every sector line the user placed, numbered along the layout.
     #[must_use]
     pub fn sector_views(&self) -> Vec<SectorView> {
-        // Sort by distance along the layout so the numbers read in driving order.
+        // Sort by distance past the timing line so the numbers read in driving order from
+        // the start/finish, as AC numbers its gates.
         let layout = self.editor.layout();
-        let mut places = self.editor.sector_line_places();
-        places.sort_by(|a, b| a.1.total_cmp(&b.1));
+        let mut places: Vec<(String, f64, f64)> = self
+            .editor
+            .sector_line_places()
+            .into_iter()
+            .map(|(id, s)| (id, s, self.editor.distance_from_timing(s)))
+            .collect();
+        places.sort_by(|a, b| a.2.total_cmp(&b.2));
         places
             .into_iter()
             .enumerate()
-            .map(|(i, (id, s))| {
+            .map(|(i, (id, s, from_timing_m))| {
                 let (left, right) = ends(layout, s);
                 SectorView {
                     id,
                     number: i + 1,
                     s,
+                    from_timing_m,
                     left,
                     right,
                 }
@@ -166,6 +176,18 @@ impl Session {
         let now = self.now();
         self.editor
             .remove_sector_line(id, now)
+            .map_err(describe_error)
+    }
+
+    /// Places the automatic sectors as two real lines, a third and two thirds of the lap
+    /// from the timing line, replacing any lines there are (T-137).
+    ///
+    /// # Errors
+    /// The reason, as text, for a layout with nothing to put them on.
+    pub fn add_automatic_sectors(&mut self) -> Result<(), String> {
+        let now = self.now();
+        self.editor
+            .add_automatic_sectors(now)
             .map_err(describe_error)
     }
 

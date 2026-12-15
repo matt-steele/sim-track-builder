@@ -67,3 +67,43 @@ fn a_steep_circuit_exports_with_its_ground_meeting_the_road() {
     expected.extend(EXPORT_WARNINGS);
     assert_warnings(&report, &expected);
 }
+
+/// The plan position `(x, z)` of the dummy named `name` in a track's kn5.
+fn dummy_at(kn5: &stb_core::kn5::Kn5, name: &str) -> (f64, f64) {
+    let node = kn5.root.children.iter().find(|n| n.name == name).unwrap();
+    let stb_core::kn5::NodeKind::Dummy { matrix } = node.kind else {
+        panic!("{name} is not a dummy")
+    };
+    (f64::from(matrix[12]), f64::from(matrix[14]))
+}
+
+#[test]
+fn a_separate_timing_line_exports_apart_from_the_start_and_validates() {
+    // T-140: a square circuit that starts on its first straight and times laps on the
+    // third (as at Circuit of the Americas), with a sector line counted from that line.
+    let fixture = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/timing-line-circuit.stbtrack"
+    );
+    let doc = open_file(&std::fs::read_to_string(fixture).unwrap()).unwrap();
+    assert!(doc.timing_line().is_some());
+    let mut editor = Editor::default();
+    editor.open(doc, 0).unwrap();
+    let mut spec = ExportSpec::new("timing_line_circuit");
+    spec.texture_side = TEXTURE_SIDE;
+    let built = editor.build_export(&spec).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let folder = write_files(dir.path(), &built.files).unwrap();
+    let report = validate(&folder);
+    assert_warnings(&report, &EXPORT_WARNINGS);
+    // Gate 0 is on the timing line, away from the grid's start; gate 1 follows it.
+    let kn5 =
+        stb_core::kn5::read_kn5(&std::fs::read(folder.join("timing_line_circuit.kn5")).unwrap())
+            .unwrap();
+    let apart = |a: &str, b: &str| {
+        let ((ax, az), (bx, bz)) = (dummy_at(&kn5, a), dummy_at(&kn5, b));
+        (ax - bx).hypot(az - bz)
+    };
+    assert!(apart("AC_START_0", "AC_TIME_0_L") > 200.0);
+    assert!(apart("AC_TIME_0_L", "AC_TIME_1_L") > 100.0);
+}

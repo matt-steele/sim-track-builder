@@ -330,6 +330,7 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Alternatives:** exaggeration inside the vertex shader (rejected: the handle, knobs and picking would not follow); saving the two options in the preferences (not done: they are per-session view settings, easy to add if wanted); a contour interval that follows the exaggeration (rejected: contours should stay at real heights).
 - **Known effects:** with exaggeration above 1×, knob and handle shapes are stretched with the world (they still pick correctly). Three preview goldens were regenerated locally (`ui_preview_3d`, `ui_preview_kerbs`, `ui_preview_walls`); CI's visual check stays the arbiter.
 - **2026-12-15 Drivable area tools (T-131, T-133, T-134):** Drivable areas are a 2D-only tool (opening from 3D or Elevation brings up the map, the 3D click no longer drops a terrain handle); "Place default areas" replaces all areas with gravel plus asphalt run-off outside every corner (like default kerbs). Details and alternatives in [`decisions/ground-model.md`](decisions/ground-model.md).
+- **2026-12-15 Timing tool rework (T-137 to T-140):** optional separate timing line, sectors counted from the timing line, start/finish placed from the Timing card, "Add automatic sectors". Table in [`decisions/timing.md`](decisions/timing.md). The "Start/finish here" checkbox is removed from the Elements inspector. For Matt: the supervised AC check of a separate timing line is still to do.
 
 ## 2026-12-15: workflow tooling (scripted chores for threads)
 
