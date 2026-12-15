@@ -13,7 +13,7 @@ fn editor() -> Editor {
 
 /// Adds a concrete wall on the left from 50 m to 150 m; returns its id.
 fn add(ed: &mut Editor, now_ms: u64) -> String {
-    ed.add_wall((WallKind::Concrete, Side::Left), (50.0, 150.0), now_ms)
+    ed.add_wall((WallKind::Concrete, Side::Left), (50.0, 150.0), 3.0, now_ms)
         .unwrap()
 }
 
@@ -85,7 +85,7 @@ fn refused_edits_leave_no_undo_step() {
             .is_err()
     );
     assert!(
-        ed.add_wall((WallKind::Armco, Side::Left), (f64::NAN, 1.0), 4_000)
+        ed.add_wall((WallKind::Armco, Side::Left), (f64::NAN, 1.0), 3.0, 4_000)
             .is_err()
     );
     assert!(ed.undo());

@@ -118,8 +118,8 @@ impl Document {
         format!("{WALL_ID_PREFIX}{}", used.max().unwrap_or(0) + 1)
     }
 
-    /// Adds a wall of `kind` on `side` from `start` to `end`, with the kind's default
-    /// height and gap; returns its id.
+    /// Adds a wall of `kind` on `side` from `start` to `end`, `offset_m` from the road
+    /// edge, with the kind's default height; returns its id.
     ///
     /// # Errors
     /// [`EditError::BadField`] at the wall limit, or when the wall does not fit `layout`.
@@ -127,6 +127,7 @@ impl Document {
         &mut self,
         (kind, side): (WallKind, Side),
         (start, end): (Station, Station),
+        offset_m: f64,
         layout: &Layout,
     ) -> Result<String, EditError> {
         if self.walls.len() >= MAX_WALLS {
@@ -134,7 +135,8 @@ impl Document {
                 "a track can have at most {MAX_WALLS} walls"
             )));
         }
-        let wall = Wall::new(&self.next_wall_id(), kind, side, start, end);
+        let mut wall = Wall::new(&self.next_wall_id(), kind, side, start, end);
+        wall.offset_m = offset_m;
         wall_span(&wall, &self.ids, layout).map_err(|e| EditError::BadField(e.to_string()))?;
         let id = wall.id.clone();
         self.walls.push(wall);
