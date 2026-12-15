@@ -25,7 +25,10 @@ fn points_are_added_listed_picked_and_edited() {
     );
     assert_eq!(session.land_point_at([55.0, 20.0], 5.0), None);
     // With both in reach, the nearer one wins.
-    assert_eq!(session.land_point_at([60.0, 20.0], 100.0), Some(second.clone()));
+    assert_eq!(
+        session.land_point_at([60.0, 20.0], 100.0),
+        Some(second.clone())
+    );
     session.move_land_point(&first, [30.0, -5.0]).unwrap();
     session.set_land_height(&first, -3.0).unwrap();
     session.set_land_radius(&first, 80.0).unwrap();
