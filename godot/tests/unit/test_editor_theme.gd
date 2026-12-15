@@ -59,3 +59,8 @@ func test_menus_and_dialogs_are_styled() -> void:
 	check(theme.get_color("font_pressed_color", "Button") == Color.WHITE, "pressed toggles")
 	check(theme.get_type_variation_base(EditorTheme.ICON_VARIATION) == &"Button", "icon buttons")
 	check(theme.has_stylebox("pressed", EditorTheme.ICON_VARIATION), "icon pressed look")
+
+
+func test_floating_cards_have_a_shadow_and_padding() -> void:
+	var style := EditorTheme.floating(7)
+	check(style.shadow_size == EditorTheme.SHADOW_SIZE and style.content_margin_left == 7, "floating look")

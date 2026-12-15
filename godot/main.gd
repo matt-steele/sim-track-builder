@@ -1,5 +1,7 @@
-## The editor window (VIZ-12, C+ design): the menu bar on top, then the whole-track
-## cards, the map with its view column, and the selection's inspector. Every edit
+## The editor window (VIZ-12, C+ design): the menu bar on top and the map filling
+## the rest, with floating parts over it: the view column (top right), the open
+## tool's card (top left), the tool dock (bottom centre) and the selection's
+## inspector beside the selected object. Every edit
 ## goes to the shared TrackSession, then every panel and the view refresh from it,
 ## so all edits are live.
 extends Control
@@ -37,14 +39,17 @@ const PreferencesDialog := preload("res://ui/shell/preferences_dialog.gd")
 const EditorCommands := preload("res://ui/shell/editor_commands.gd")
 const ExportTargets := preload("res://ui/shell/export_targets.gd")
 const HelpDialogs := preload("res://ui/shell/help_dialogs.gd")
+const ToolDock := preload("res://ui/shell/tool_dock.gd")
+const ToolCard := preload("res://ui/shell/tool_card.gd")
+const ToolSwitcher := preload("res://ui/shell/tool_switcher.gd")
+const FloatingInspector := preload("res://ui/shell/floating_inspector.gd")
 
-## Width of the left column (whole-track panels) and of the right inspector, pixels.
-const PANEL_WIDTH := 360.0
-const INSPECTOR_WIDTH := 360.0
-## Padding around each column's content, pixels.
-const COLUMN_PADDING := 20
-## Gap between the canvas edge and the floating view column, pixels.
+## Gap between the canvas edge and the floating parts, pixels.
 const FLOAT_MARGIN := 12
+## Room the inspector keeps clear at the canvas's bottom for the dock, pixels.
+const DOCK_ROOM := 90.0
+## The dock sits this far above the canvas bottom, clear of the map's controls hint, pixels.
+const DOCK_LIFT := 34
 ## Size of the export settings dialog, pixels.
 const EXPORT_DIALOG_SIZE := Vector2i(420, 560)
 ## The menu bar's status: the file, then the last export (when there was one).
@@ -54,8 +59,6 @@ const STATUS_EXPORT_TEXT := "%s  ·  %s to %s"
 const STATUS_LIVE_TEXT := "  ·  live re-export"
 ## Colour of error messages.
 const ERROR_COLOUR := EditorTheme.COLOUR_ERROR
-## Shown in the inspector while nothing is selected.
-const EMPTY_INSPECTOR_TEXT := "Select an element in the list or on the map, a pit lane part, a profile slice, a drivable area, a terrain point, a kerb or a wall, to edit it."
 
 var session := TrackSession.new()
 var view: Control = MapViewScript.new()
@@ -84,6 +87,18 @@ var kerb_inspector: VBoxContainer = KerbInspector.new()
 var sector_panel: VBoxContainer = SectorPanel.new()
 var export_panel: VBoxContainer = ExportPanel.new()
 var status := Label.new()
+## The floating card the status line sits in, at the top centre of the canvas.
+var status_card := PanelContainer.new()
+## The canvas under the menu bar, the tool dock, the open tool's card and the inspector.
+var canvas := Control.new()
+var tool_dock: PanelContainer = ToolDock.new()
+var tool_card: PanelContainer = ToolCard.new()
+var inspector: PanelContainer = FloatingInspector.new()
+## Opens and closes tools; built in _ready.
+var tools: RefCounted
+## The selection the inspector was placed for, and its place on the map (INF: none).
+var _selection_key := ""
+var _anchor_map := Vector2.INF
 ## The menu bar, the view column over the canvas, and the dialogs it opens.
 var menu_bar: PanelContainer = MenuBarScript.new()
 var view_column: PanelContainer = ViewColumn.new()
@@ -95,15 +110,6 @@ var commands: RefCounted
 var end_app := func() -> void: get_tree().quit()
 ## The export module File > Export uses (ui/shell/export_targets.gd).
 var export_target: RefCounted = ExportTargets.all()[0]
-## The right-hand inspector column's cards, and its empty-state hint.
-var inspector_hint := Label.new()
-var element_card: PanelContainer
-var pit_card: PanelContainer
-var runoff_card: PanelContainer
-var profile_card: PanelContainer
-var terrain_card: PanelContainer
-var wall_card: PanelContainer
-var kerb_card: PanelContainer
 ## The kind menu shown by the view's + buttons, and which end it adds to.
 var end_menu := PopupMenu.new()
 ## Remembered choices and the saved app state; null when persistence is off (tests).
@@ -126,6 +132,7 @@ func _ready() -> void:
 	terrain_inspector.terrain_panel = terrain_panel
 	wall_inspector.wall_panel = wall_panel
 	kerb_inspector.kerb_panel = kerb_panel
+	tools = ToolSwitcher.new(self)
 	_build_ui()
 	preferences_dialog.setup(prefs)
 	for panel in panels():
@@ -139,6 +146,11 @@ func _ready() -> void:
 	menu_bar.build(commands)
 	menu_bar.search_pressed.connect(show_shortcuts)
 	view_column.chosen.connect(func(which: int) -> void: map_area.show_view(which))
+	tool_dock.tool_pressed.connect(tools.toggle)
+	tool_card.close_pressed.connect(tools.close)
+	inspector.close_pressed.connect(deselect)
+	view.draw.connect(place_inspector)
+	canvas.resized.connect(place_inspector)
 	map_area.view_changed.connect(view_column.show_current)
 	view.session = session
 	view.element_picked.connect(pick)
@@ -219,9 +231,7 @@ func _build_ui() -> void:
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	split.add_theme_constant_override("separation", 0)
 	rows.add_child(split)
-	split.add_child(_build_left_column())
 	split.add_child(_build_canvas())
-	split.add_child(_build_inspector())
 	for kind in TrackSession.kind_names():
 		end_menu.add_item(kind.capitalize())
 	end_menu.index_pressed.connect(add_at_end_menu)
@@ -232,18 +242,44 @@ func _build_ui() -> void:
 	_build_export_dialog()
 
 
-## The canvas: the map area filling it, and the view column floating top-right.
+## The canvas: the map area filling it, with the floating parts over it.
 func _build_canvas() -> Control:
-	var canvas := Control.new()
 	canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	canvas.clip_contents = true
 	map_area.setup(view)
 	map_area.set_anchors_preset(Control.PRESET_FULL_RECT)
 	canvas.add_child(map_area)
-	view_column.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, FLOAT_MARGIN)
+	_float(view_column, Control.PRESET_TOP_RIGHT)
 	view_column.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	canvas.add_child(view_column)
+	_float(tool_dock, Control.PRESET_CENTER_BOTTOM)
+	tool_dock.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	tool_dock.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	tool_dock.offset_top -= DOCK_LIFT
+	tool_dock.offset_bottom -= DOCK_LIFT
+	_float(tool_card, Control.PRESET_TOP_LEFT)
+	tools.add_pages()
+	canvas.add_child(inspector)
+	for panel in [element_panel, pit_inspector, runoff_inspector, profile_inspector, terrain_inspector, wall_inspector, kerb_inspector]:
+		inspector.add_panel(panel)
+	_build_status()
 	return canvas
+
+
+## Adds `part` to the canvas, held at `preset` with the floating margin.
+func _float(part: Control, preset: Control.LayoutPreset) -> void:
+	canvas.add_child(part)
+	part.set_anchors_and_offsets_preset(preset, Control.PRESET_MODE_MINSIZE, FLOAT_MARGIN)
+
+
+## The status line: a small floating card at the top centre, shown only with a message.
+func _build_status() -> void:
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status.custom_minimum_size.x = FloatingInspector.WIDTH
+	status_card.add_theme_stylebox_override("panel", EditorTheme.floating(EditorTheme.PADDING_CONTROL_X))
+	status_card.add_child(status)
+	status_card.visible = false
+	_float(status_card, Control.PRESET_CENTER_TOP)
+	status_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 
 
 ## File > Export settings: the export card (track id, folder, live re-export) in a dialog.
@@ -255,87 +291,34 @@ func _build_export_dialog() -> void:
 	add_child(export_dialog)
 
 
-## The left column: status, then the whole-track cards.
-func _build_left_column() -> Control:
-	var side := _column(PANEL_WIDTH)
-	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	status.visible = false
-	side.add_child(status)
-	for panel in [element_list, layout_panel, photo_panel, line_panel, grid_panel, pit_panel, profile_panel, runoff_panel, elevation_panel, terrain_panel, kerb_panel, wall_panel, sector_panel]:
-		side.add_child(card(panel))
-	return scroll_of(side)
-
-
-## The right column: the selected element's card, the pit selection's card, or a hint when neither is selected.
-func _build_inspector() -> Control:
-	var side := _column(INSPECTOR_WIDTH)
-	element_card = card(element_panel)
-	element_card.visible = false
-	side.add_child(element_card)
-	pit_card = card(pit_inspector)
-	pit_card.visible = false
-	side.add_child(pit_card)
-	runoff_card = card(runoff_inspector)
-	runoff_card.visible = false
-	side.add_child(runoff_card)
-	profile_card = card(profile_inspector)
-	profile_card.visible = false
-	side.add_child(profile_card)
-	terrain_card = card(terrain_inspector)
-	terrain_card.visible = false
-	side.add_child(terrain_card)
-	wall_card = card(wall_inspector)
-	wall_card.visible = false
-	side.add_child(wall_card)
-	kerb_card = card(kerb_inspector)
-	kerb_card.visible = false
-	side.add_child(kerb_card)
-	inspector_hint.text = EMPTY_INSPECTOR_TEXT
-	inspector_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	inspector_hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
-	side.add_child(inspector_hint)
-	return scroll_of(side)
-
-
-## The scroll container of a column made by `_column` (box -> margin -> scroll).
-static func scroll_of(column_box: Control) -> Control:
-	return column_box.get_parent().get_parent()
-
-
-## A scrolling column of the given width; returns the VBox to fill (its parent is the column).
-func _column(width: float) -> VBoxContainer:
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.x = width
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var margin := MarginContainer.new()
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for side_name in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side_name, COLUMN_PADDING)
-	scroll.add_child(margin)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", EditorTheme.SPACING_SECTION)
-	margin.add_child(box)
-	return box
-
-
-## Wraps a panel in a rounded card; the card is hidden whenever the panel is.
-static func card(panel: Control) -> PanelContainer:
-	var wrapper := PanelContainer.new()
-	wrapper.theme_type_variation = EditorTheme.CARD_VARIATION
-	wrapper.add_child(panel)
-	return wrapper
-
-
-## Shows each inspector card only while its panel has a selection to show, the hint otherwise.
+## Shows the inspector only while something is selected. A new selection moves it
+## beside the selected object (where the map was clicked) and, while a tool is open,
+## switches to that object's tool.
 func sync_inspector() -> void:
-	element_card.visible = element_panel.visible
-	pit_card.visible = pit_inspector.visible
-	profile_card.visible = profile_inspector.visible
-	runoff_card.visible = runoff_inspector.visible
-	terrain_card.visible = terrain_inspector.visible
-	kerb_card.visible = kerb_inspector.visible
-	wall_card.visible = wall_inspector.visible
-	inspector_hint.visible = not (element_panel.visible or pit_inspector.visible or profile_inspector.visible or runoff_inspector.visible or terrain_inspector.visible or kerb_inspector.visible or wall_inspector.visible)
+	var key: String = tools.selection_key()
+	if key != _selection_key:
+		_selection_key = key
+		_anchor_map = _clicked_map_point()
+		tools.follow_selection()
+	inspector.keep_right = view_column.size.x + FLOAT_MARGIN
+	inspector.keep_bottom = DOCK_ROOM
+	inspector.sync()
+	place_inspector()
+
+
+## The map point under the mouse when the map is showing and the mouse is over it, else INF.
+func _clicked_map_point() -> Vector2:
+	var at: Vector2 = view.get_local_mouse_position()
+	if not view.is_visible_in_tree() or not Rect2(Vector2.ZERO, view.size).has_point(at):
+		return Vector2.INF
+	return view.camera.to_map(at)
+
+
+## Keeps the inspector beside its selection as the map pans and zooms.
+func place_inspector() -> void:
+	var anchored := _anchor_map != Vector2.INF and view.is_visible_in_tree()
+	inspector.anchor = view.camera.to_view(_anchor_map) + view.global_position - canvas.global_position if anchored else Vector2.INF
+	inspector.place()
 
 
 ## After a successful edit: clear old errors, refresh everything, and schedule a live export.
@@ -357,6 +340,7 @@ func show_error(message: String) -> void:
 func show_status(message: String, is_error: bool) -> void:
 	status.text = message
 	status.visible = message != ""
+	status_card.visible = status.visible
 	status.add_theme_color_override("font_color", ERROR_COLOUR if is_error else Color.WHITE)
 
 

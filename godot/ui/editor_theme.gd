@@ -39,6 +39,9 @@ const FONT_SIZE_HEADING := 11
 ## Thickness of a slider's track and the size of its grabber, pixels.
 const SLIDER_TRACK := 5
 const SLIDER_GRABBER := 14
+## Shadow under floating cards (dock, tool card, inspector, view column), so they read over a busy map.
+const SHADOW_SIZE := 12
+const COLOUR_SHADOW := Color(0, 0, 0, 0.45)
 ## Padding inside a drop-down menu, pixels.
 const PADDING_MENU := 5
 ## Vertical gap between list rows, pixels.
@@ -84,6 +87,14 @@ static func box(fill: Color, radius: int, border := Color.TRANSPARENT, pad_x := 
 	style.content_margin_right = pad_x
 	style.content_margin_top = pad_y
 	style.content_margin_bottom = pad_y
+	return style
+
+
+## A card that floats over the map: the card look plus a soft shadow.
+static func floating(pad: int) -> StyleBoxFlat:
+	var style := box(COLOUR_CARD, RADIUS_CARD, COLOUR_BORDER, pad, pad)
+	style.shadow_size = SHADOW_SIZE
+	style.shadow_color = COLOUR_SHADOW
 	return style
 
 

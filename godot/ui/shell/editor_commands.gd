@@ -6,6 +6,7 @@ extends RefCounted
 const Commands := preload("res://ui/shell/commands.gd")
 const ExportTargets := preload("res://ui/shell/export_targets.gd")
 const MapArea := preload("res://ui/map_area.gd")
+const Tools := preload("res://ui/shell/tools.gd")
 
 ## Menu titles, in menu bar order.
 const FILE := "File"
@@ -29,6 +30,7 @@ static func build(editor: Control) -> RefCounted:
 	_add_file(commands, editor)
 	_add_edit(commands, editor)
 	_add_view(commands, editor)
+	_add_tools(commands, editor)
 	_add_help(commands, editor)
 	return commands
 
@@ -77,6 +79,15 @@ static func _add_view(commands: RefCounted, editor: Control) -> void:
 		_key(commands.add(VIEW_IDS[which], MapArea.LABELS[which], VIEW, area.show_view.bind(which)), keys[which], true)
 	_key(commands.add("fit", "Fit view", VIEW, editor.fit_view), KEY_F).separator_before = true
 	_key(commands.add("north_up", "North up", VIEW, editor.view.reset_rotation), KEY_R)
+
+
+## One command per tool, with its single key; each opens or closes its tool.
+static func _add_tools(commands: RefCounted, editor: Control) -> void:
+	var group := ""
+	for tool: Dictionary in Tools.TOOLS:
+		var entry: RefCounted = _key(commands.add("tool_" + tool["id"], tool["title"], TOOLS, editor.tools.toggle.bind(tool["id"])), tool["key"])
+		entry.separator_before = group != "" and tool["group"] != group
+		group = tool["group"]
 
 
 static func _add_help(commands: RefCounted, editor: Control) -> void:

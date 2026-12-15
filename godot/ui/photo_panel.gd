@@ -132,6 +132,12 @@ func remove_photo() -> bool:
 	return report(session.remove_photo())
 
 
+## Shows (true) or hides the photo's frame and handles on the map.
+func set_editing(on: bool) -> void:
+	edit_toggle.set_pressed_no_signal(on)
+	selection_changed.emit()
+
+
 ## Whether the photo's frame and handles show on the map.
 func editing() -> bool:
 	return edit_toggle.button_pressed and not session.photo_view().is_empty()

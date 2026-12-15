@@ -129,3 +129,14 @@ func test_refresh_drops_a_selection_that_is_gone_and_shows_warnings() -> void:
 	panel.session.set_pit_setting("/exit/at/side", "left" if side == "right" else "right")
 	panel.refresh()
 	check(panel.warnings.visible and panel.warnings.text != "", "no warning for a crossing")
+
+
+func test_the_edit_switch_stays_hidden_when_the_shell_owns_editing() -> void:
+	var panel := _panel(false)
+	panel.session.select(1)
+	panel.add_lane()
+	panel.refresh()
+	check(panel.edit_toggle.visible, "switch hidden in a plain panel")
+	panel.shows_edit_switch = false
+	panel.refresh()
+	check(not panel.edit_toggle.visible, "switch shown under the shell")

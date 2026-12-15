@@ -1,0 +1,25 @@
+## Unit tests for ui/shell/tools.gd.
+extends "res://tests/unit_test.gd"
+
+const Tools := preload("res://ui/shell/tools.gd")
+const Icons := preload("res://ui/shell/icons.gd")
+
+## Keys the map keeps for itself.
+const MAP_KEYS := [KEY_Q, KEY_E, KEY_F, KEY_R]
+
+
+func test_every_tool_is_complete_and_unique() -> void:
+	var keys := []
+	for tool: Dictionary in Tools.TOOLS:
+		check(Tools.GROUPS.has(tool["group"]), "group of " + tool["id"])
+		check(Icons.has(tool["icon"]), "icon of " + tool["id"])
+		check(not MAP_KEYS.has(tool["key"]), "map key used by " + tool["id"])
+		check(not keys.has(tool["key"]), "key used twice: " + tool["id"])
+		keys.append(tool["key"])
+	check(Tools.ids().size() == Tools.TOOLS.size() and Tools.ids()[0] == "elements", "ids")
+
+
+func test_find_and_tip() -> void:
+	check(Tools.find("kerbs")["panel"] == "kerb_panel", "find")
+	check(Tools.find("export").is_empty(), "export is not a tool")
+	check(Tools.tip(Tools.find("kerbs")) == "Kerbs (K)", Tools.tip(Tools.find("kerbs")))
