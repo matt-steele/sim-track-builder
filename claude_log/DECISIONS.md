@@ -215,3 +215,8 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 ## 2026-12-15: C+ editor layout built (menu bar, floating tools, palette, units)
 
 - **Choice:** one command list drives the menus, shortcuts and Ctrl+K palette; menus show keys but never run them. Export modules are scripts in `ui/shell/export_targets.gd` (Assetto Corsa first). Opening a tool turns its map editing on and hides the old "Edit on map" switches. The inspector anchors to the clicked map point and docks top-right when there is none. Units are one app-wide display setting; text from the core is converted by rewriting "<number> m". **Alternatives and details:** [`decisions/panel-access.md`](decisions/panel-access.md).
+
+## 2026-12-15: usability review slices and tracker ids
+
+- **Matt approved every item of the usability review** (including his own notes U-30 to U-37 and B-10), so slices A to O are queued from the report in `usability-review/` (project files). Chicane removal (slice O) must keep old and web-app files opening by converting each chicane into straights and corners.
+- **Never reuse a tracker id for different work.** Cited ids in PRs, logs and tests would silently change meaning. New work gets a new id; a dropped task keeps its id marked dropped (as T-040).
