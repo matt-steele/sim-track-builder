@@ -57,6 +57,8 @@ fn handles_run_anchor_points_anchor_and_can_be_picked() {
     let at = [f64::from(handles[1].at[0]), f64::from(handles[1].at[1])];
     assert_eq!(s.runoff_handle_at(at, 1.0).as_deref(), Some("a1/0"));
     assert_eq!(s.runoff_handle_at([at[0] + 50.0, at[1]], 1.0), None);
+    // With a wide reach the nearest of several wins.
+    assert_eq!(s.runoff_handle_at(at, 1000.0).as_deref(), Some("a1/0"));
 }
 
 #[test]

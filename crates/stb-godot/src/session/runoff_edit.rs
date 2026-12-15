@@ -109,31 +109,32 @@ impl Session {
         let (area_id, part) = split_handle(id).ok_or_else(|| no_handle(id))?;
         let area = self.area_or_error(area_id)?;
         let (doc, layout) = (self.editor.document(), self.editor.layout());
-        let current = match part {
-            START_PART => &area.start,
-            END_PART => &area.end,
-            index => {
-                let index: usize = index.parse().map_err(|_| no_handle(id))?;
-                &area.points.get(index).ok_or_else(|| no_handle(id))?.at
-            }
+        // A point handle's part is its index; anchors have none.
+        let point = match part {
+            START_PART | END_PART => None,
+            index => Some(index.parse::<usize>().map_err(|_| no_handle(id))?),
+        };
+        let current = match (part, point) {
+            (_, Some(index)) => &area.points.get(index).ok_or_else(|| no_handle(id))?.at,
+            (START_PART, _) => &area.start,
+            _ => &area.end,
         };
         let near = station_s(current, doc.ids(), layout);
         let place = locate(layout, area.side, to_plan(at), near);
         let to = station(place.s, doc.ids(), layout)?;
         let now = self.now();
-        let result = match part {
-            START_PART => self
-                .editor
-                .set_runoff_anchor(area_id, AreaEnd::Start, to, now),
-            END_PART => self
-                .editor
-                .set_runoff_anchor(area_id, AreaEnd::End, to, now),
-            index => {
-                let index: usize = index.parse().map_err(|_| no_handle(id))?;
+        let result = match (part, point) {
+            (_, Some(index)) => {
                 let out = place.out_m.clamp(MIN_OFFSET_M, MAX_OFFSET_M);
                 self.editor
                     .move_runoff_point(area_id, index, (to, out), now)
             }
+            (START_PART, _) => self
+                .editor
+                .set_runoff_anchor(area_id, AreaEnd::Start, to, now),
+            _ => self
+                .editor
+                .set_runoff_anchor(area_id, AreaEnd::End, to, now),
         };
         result.map_err(describe_error)
     }
@@ -156,7 +157,7 @@ impl Session {
             .map(|w| segment_distance(click, w[0], w[1]))
             .enumerate()
             .min_by(|a, b| a.1.total_cmp(&b.1))
-            .ok_or_else(|| no_handle(area_id))?;
+            .unwrap_or((0, f64::INFINITY));
         if distance > POINT_ADD_RADIUS_M {
             return Err("click on the area's boundary to add a point".to_owned());
         }
@@ -174,7 +175,7 @@ impl Session {
     }
 
     /// The point index a handle id names, with its area id.
-    fn point_handle(id: &str) -> Result<(&str, usize), String> {
+    pub(super) fn point_handle(id: &str) -> Result<(&str, usize), String> {
         let (area, part) = split_handle(id).ok_or_else(|| no_handle(id))?;
         let index = part
             .parse()
