@@ -5,9 +5,18 @@ mod build;
 mod fit;
 mod markers;
 mod material;
+mod straight;
 mod surface;
 
-pub use build::{SceneAssets, SceneError, SceneSpec, build_scene};
-pub use fit::{MIN_GRASS_M, fit_grass_width, fit_markers, start_on_straight, starting_at};
-pub use markers::{MAX_SLOTS, MarkerLayout, is_marker, marker_extent, marker_mesh, place_markers};
+pub use build::{
+    DEFAULT_GRID_SLOTS, DEFAULT_PIT_BOXES, SceneAssets, SceneError, SceneSpec, build_scene,
+};
+pub use fit::{
+    MIN_GRASS_M, fit_grass_width, fit_markers, fit_markers_at, start_on_straight, starting_at,
+    straightest_start,
+};
+pub use markers::{
+    MAX_SLOTS, MarkerLayout, grid_slot_offset, is_marker, marker_extent, marker_mesh, place_markers,
+};
+pub use straight::{SMALLEST_MARKERS, StraightFit, fit_on_straight};
 pub use surface::Surface;

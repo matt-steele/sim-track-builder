@@ -124,3 +124,11 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Spike limits kept on purpose:** the road is level and drawn as a strip from the map edges, and terrain edits have no undo and are not saved. Each is listed as a follow-up in the spike write-up.
 - **The UI goldens (`ui_default`, `ui_preset_selected`) were refreshed** for the new Map / 3D preview switch row above the map; the track renders are unchanged.
 - **`terrain_api.rs` joins `lib.rs` and `glue.rs` outside llvm-cov**, since it only runs inside Godot. `test_terrain_preview.gd` covers it.
+
+
+## 2026-12-15: choosing the start/finish straight (T-073)
+
+- **Any straight can be pinned as the start/finish; with none chosen, export still uses the straightest stretch.** The choice is stored by element id in the save's `startElement` field, which the web app ignores. It only counts while that element exists and is a straight. Deleting the straight or turning it into a corner falls back to automatic placement, and undo brings the choice back. Why: the choice follows the straight through other edits and can never point at a corner. Reverse: `editor/start.rs`.
+- **On a chosen straight the start line is a draggable part of it**, kept as metres from the straight's start (`startLineM`). The grid fits behind the line and the pits ahead, both inside the straight, shrinking together to what fits. A line dragged too near an end is moved to where one slot and one box still fit. With no drag, the line goes where the most fit, with the spare room shared evenly. Choosing another straight resets the line. Under 40 m (one slot plus one box), export fails with an error that names the start/finish straight. Corners can't be chosen because markers are placed by distance on straight road.
+- **The map shows the start/finish even with no straight chosen**: the checkered line and grid boxes sit where export will put them, on the straightest stretch of a closed circuit. It's drawn the same way, but can't be dragged until a straight is chosen.
+- **Grid count UI: option C (on the map)**, Matt's pick from the mockups. Grid slots are drawn as on a real grid (a white front bar with legs running back, plus a yellow position line), with a small badge for the count.
