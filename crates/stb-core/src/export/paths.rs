@@ -1,0 +1,34 @@
+//! Where each file sits in the track folder, defined once for the builder and the checker.
+
+/// Extension of the track model.
+pub(super) const KN5_EXTENSION: &str = "kn5";
+/// Model list.
+pub(super) const MODELS_INI: &str = "models.ini";
+/// Surface definitions.
+pub(super) const SURFACES_INI: &str = "data/surfaces.ini";
+/// Map placement.
+pub(super) const MAP_INI: &str = "data/map.ini";
+/// The AI line.
+pub(super) const FAST_LANE: &str = "ai/fast_lane.ai";
+/// Track picker details.
+pub(super) const UI_JSON: &str = "ui/ui_track.json";
+/// Outline image for the track picker.
+pub(super) const OUTLINE_PNG: &str = "ui/outline.png";
+/// Preview image for the track picker.
+pub(super) const PREVIEW_PNG: &str = "ui/preview.png";
+/// The in-game map.
+pub(super) const MAP_PNG: &str = "map.png";
+
+/// Every file besides the `.kn5`.
+pub(super) const REQUIRED_FILES: [&str; 8] = [
+    MODELS_INI,
+    SURFACES_INI,
+    MAP_INI,
+    FAST_LANE,
+    UI_JSON,
+    OUTLINE_PNG,
+    PREVIEW_PNG,
+    MAP_PNG,
+];
+/// The images, which must decode.
+pub(super) const IMAGES: [&str; 3] = [OUTLINE_PNG, PREVIEW_PNG, MAP_PNG];

@@ -2,6 +2,7 @@
 
 use super::error::ExportError;
 use super::files::TrackFiles;
+use super::paths::{FAST_LANE, IMAGES, KN5_EXTENSION, REQUIRED_FILES, SURFACES_INI};
 use crate::acdata::read_fast_lane;
 use crate::kn5::{NodeKind, read_kn5};
 use crate::scene::Surface;
@@ -15,18 +16,6 @@ const REQUIRED_DUMMIES: [&str; 5] = [
     "AC_TIME_0_L",
     "AC_TIME_0_R",
 ];
-/// Files every track folder holds, besides the `.kn5`.
-const REQUIRED_FILES: [&str; 8] = [
-    "models.ini",
-    "data/surfaces.ini",
-    "data/map.ini",
-    "ai/fast_lane.ai",
-    "ui/ui_track.json",
-    "ui/outline.png",
-    "ui/preview.png",
-    "map.png",
-];
-
 /// A failed check.
 fn fail(what: impl Into<String>) -> ExportError {
     ExportError::Verify(what.into())
@@ -85,12 +74,12 @@ pub fn verify(files: &TrackFiles) -> Result<(), ExportError> {
             return Err(fail(format!("missing or empty {path}")));
         }
     }
-    let kn5_path = format!("{}.kn5", files.id);
+    let kn5_path = format!("{}.{KN5_EXTENSION}", files.id);
     let kn5 = files
         .get(&kn5_path)
         .ok_or_else(|| fail(format!("missing {kn5_path}")))?;
     check_kn5(kn5)?;
-    let surfaces = String::from_utf8_lossy(files.get("data/surfaces.ini").unwrap_or_default());
+    let surfaces = String::from_utf8_lossy(files.get(SURFACES_INI).unwrap_or_default());
     for surface in Surface::ALL {
         // Whole-line match, so `KEY=ROADSIDE` does not stand in for `KEY=ROAD`.
         let wanted = format!("KEY={}", surface.key());
@@ -98,8 +87,8 @@ pub fn verify(files: &TrackFiles) -> Result<(), ExportError> {
             return Err(fail(format!("surfaces.ini lacks {}", surface.key())));
         }
     }
-    read_fast_lane(files.get("ai/fast_lane.ai").unwrap_or_default())?;
-    for path in ["ui/outline.png", "ui/preview.png", "map.png"] {
+    read_fast_lane(files.get(FAST_LANE).unwrap_or_default())?;
+    for path in IMAGES {
         decode_png(files.get(path).unwrap_or_default())
             .map_err(|e| fail(format!("{path}: {e}")))?;
     }

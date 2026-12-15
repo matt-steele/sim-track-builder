@@ -4,6 +4,8 @@ use crate::math::Vec3;
 use crate::texture::Image;
 use crate::track::Centreline;
 
+/// Smallest extent used when fitting, so a degenerate track cannot divide by zero, metres.
+const MIN_EXTENT_M: f64 = 1e-9;
 /// The smallest line width drawn, pixels, so thin tracks stay visible.
 const MIN_LINE_PX: f64 = 3.0;
 /// Pixels between samples when stamping along a segment.
@@ -106,7 +108,8 @@ impl MapView {
         // The scale is limited by whichever side is tighter.
         let room_x = (f64::from(width) - 2.0 * margin_px).max(1.0);
         let room_z = (f64::from(height) - 2.0 * margin_px).max(1.0);
-        let px_per_m = (room_x / bounds.width().max(1e-9)).min(room_z / bounds.depth().max(1e-9));
+        let px_per_m = (room_x / bounds.width().max(MIN_EXTENT_M))
+            .min(room_z / bounds.depth().max(MIN_EXTENT_M));
         let mut view = Self::with_scale(bounds, px_per_m, margin_px);
         // Centre the track in the image and use the exact requested size.
         view.origin_x += (f64::from(width) - f64::from(view.width_px)) / 2.0;

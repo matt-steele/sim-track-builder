@@ -1,6 +1,10 @@
 //! Builds every file of a track folder in memory.
 
 use super::error::ExportError;
+use super::paths::{
+    FAST_LANE, KN5_EXTENSION, MAP_INI, MAP_PNG, MODELS_INI, OUTLINE_PNG, PREVIEW_PNG, SURFACES_INI,
+    UI_JSON,
+};
 use super::render::{Bounds, MapView, draw_track};
 use crate::acdata::{
     AiParams, MapPlacement, Run, TrackInfo, map_ini, models_ini, surfaces_ini, ui_track_json,
@@ -17,6 +21,12 @@ pub const MIN_TEXTURE_SIDE: u32 = 4;
 pub const MAX_TEXTURE_SIDE: u32 = 4096;
 /// Default procedural texture side, pixels.
 pub const DEFAULT_TEXTURE_SIDE: u32 = 512;
+/// Description of a track nobody has described yet.
+const DEFAULT_DESCRIPTION: &str = "Track made with Sim Track Builder";
+/// Country and city shown until the user sets them.
+const DEFAULT_PLACE: &str = "Unknown";
+/// The picker tag for a closed circuit.
+const TRACK_TAG: &str = "circuit";
 /// File name of the road texture inside the `.kn5`.
 const ROAD_TEXTURE: &str = "road.dds";
 /// File name of the grass texture inside the `.kn5`.
@@ -71,9 +81,9 @@ impl ExportSpec {
             scene: SceneSpec::new(id),
             ai: AiParams::default(),
             display_name: id.to_owned(),
-            description: "Track made with Sim Track Builder".to_owned(),
-            country: "Unknown".to_owned(),
-            city: "Unknown".to_owned(),
+            description: DEFAULT_DESCRIPTION.to_owned(),
+            country: DEFAULT_PLACE.to_owned(),
+            city: DEFAULT_PLACE.to_owned(),
             texture_side: DEFAULT_TEXTURE_SIDE,
         }
     }
@@ -141,15 +151,17 @@ fn map_files(line: &Centreline) -> Result<[TrackFile; 2], ExportError> {
         width: f64::from(view.width_px),
         height: f64::from(view.height_px),
         margin: MAP_MARGIN_PX,
-        scale_factor: view.px_per_m,
+        // AC maps a world point to pixel = (world + offset) / scale_factor, so the scale is
+        // metres per pixel and the offsets are in metres.
+        scale_factor: 1.0 / view.px_per_m,
         max_size: f64::from(view.width_px.max(view.height_px)),
-        x_offset: view.origin_x,
-        z_offset: view.origin_z,
+        x_offset: view.origin_x / view.px_per_m,
+        z_offset: view.origin_z / view.px_per_m,
         drawing_size: MAP_DRAWING_SIZE_PX,
     };
     Ok([
-        png_file("map.png", &image)?,
-        text_file("data/map.ini", map_ini(&placement)?),
+        png_file(MAP_PNG, &image)?,
+        text_file(MAP_INI, map_ini(&placement)?),
     ])
 }
 
@@ -161,9 +173,9 @@ fn ui_images(line: &Centreline) -> Result<[TrackFile; 2], ExportError> {
         draw_track(line, &view, background, colour)
     };
     Ok([
-        png_file("ui/outline.png", &draw(OUTLINE_SIZE, CLEAR, WHITE))?,
+        png_file(OUTLINE_PNG, &draw(OUTLINE_SIZE, CLEAR, WHITE))?,
         png_file(
-            "ui/preview.png",
+            PREVIEW_PNG,
             &draw(PREVIEW_SIZE, PREVIEW_BACKGROUND, PREVIEW_TRACK),
         )?,
     ])
@@ -180,7 +192,7 @@ fn ui_json(line: &Centreline, spec: &ExportSpec) -> Result<TrackFile, ExportErro
     let info = TrackInfo {
         name: spec.display_name.clone(),
         description: spec.description.clone(),
-        tags: vec!["circuit".to_owned()],
+        tags: vec![TRACK_TAG.to_owned()],
         country: spec.country.clone(),
         city: spec.city.clone(),
         length_m: line.length(),
@@ -188,7 +200,7 @@ fn ui_json(line: &Centreline, spec: &ExportSpec) -> Result<TrackFile, ExportErro
         pitboxes: spec.scene.pit_boxes,
         run,
     };
-    Ok(text_file("ui/ui_track.json", ui_track_json(&info)?))
+    Ok(text_file(UI_JSON, ui_track_json(&info)?))
 }
 
 /// Builds every file of the track folder for `line`.
@@ -204,16 +216,16 @@ pub fn build_track_files(line: &Centreline, spec: &ExportSpec) -> Result<TrackFi
         road: texture(ROAD_TEXTURE, &asphalt(spec.texture_side)),
         grass: texture(GRASS_TEXTURE, &grass(spec.texture_side)),
     };
-    let kn5_name = format!("{id}.kn5");
+    let kn5_name = format!("{id}.{KN5_EXTENSION}");
     let mut files = vec![
         TrackFile {
             path: kn5_name.clone(),
             bytes: write_kn5(&build_scene(line, &spec.scene, assets)?)?,
         },
-        text_file("models.ini", models_ini(&[&kn5_name])),
-        text_file("data/surfaces.ini", surfaces_ini(&Surface::ALL)),
+        text_file(MODELS_INI, models_ini(&[&kn5_name])),
+        text_file(SURFACES_INI, surfaces_ini(&Surface::ALL)),
         TrackFile {
-            path: "ai/fast_lane.ai".to_owned(),
+            path: FAST_LANE.to_owned(),
             bytes: write_fast_lane(line, &spec.ai)?,
         },
         ui_json(line, spec)?,
