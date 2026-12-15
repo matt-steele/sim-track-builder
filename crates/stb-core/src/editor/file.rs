@@ -1,0 +1,146 @@
+//! Opening and saving `.stbtrack` files (TRK-9, TRK-19) in the web app's format, so
+//! files move freely between the two. Element ids, the racing line, the background
+//! photo and embedded images are kept as read, so saving here loses nothing.
+
+use std::fmt;
+
+use serde_json::{Map, Value, json};
+
+use super::document::{Document, FileMeta};
+use crate::layout::{FileError, TrackSpec, parse_track_file};
+
+/// App file envelope name and version written.
+const APP_FILE_FORMAT: &str = "stb-file";
+/// App file version written.
+const APP_FILE_VERSION: u64 = 1;
+/// Save envelope name.
+const SAVE_FORMAT: &str = "stb-track";
+/// Save version written (2 added the optional racing line fields).
+const SAVE_VERSION: u64 = 2;
+/// Kind of app file written: a track, not a whole scenario.
+const APP_FILE_KIND: &str = "track";
+/// Save fields owned by the envelope or the layout, which are not extras.
+const SAVE_OWN_FIELDS: [&str; 3] = ["format", "version", "track"];
+/// Name used for a file that has none.
+const UNNAMED: &str = "Untitled track";
+
+/// Why a file could not be opened.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OpenError(pub FileError);
+
+impl fmt::Display for OpenError {
+    /// The reader's one-line description.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl std::error::Error for OpenError {}
+
+/// A string field of a JSON object, if present.
+fn text(value: &Value, key: &str) -> Option<String> {
+    value.get(key).and_then(Value::as_str).map(str::to_owned)
+}
+
+/// The element ids listed in a save's track, in order (empty strings where missing).
+fn element_ids(save: &Value) -> Vec<String> {
+    let elements = save.pointer("/track/elements").and_then(Value::as_array);
+    elements.map_or_else(Vec::new, |list| {
+        list.iter()
+            .map(|e| text(e, "id").unwrap_or_default())
+            .collect()
+    })
+}
+
+/// Opens an app file or bare save as a document.
+///
+/// # Errors
+/// [`OpenError`] when the file is too large, malformed or unsupported.
+pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
+    // The layout reader checks size, envelopes and versions first.
+    let track: TrackSpec = parse_track_file(text_in).map_err(OpenError)?;
+    // The reader has already checked this is JSON, so parsing it again cannot fail.
+    let mut root: Value = serde_json::from_str(text_in).unwrap_or_default();
+    let app = root.get("scenario").is_some();
+    let save = if app {
+        root.get_mut("scenario")
+            .map(Value::take)
+            .unwrap_or_default()
+    } else {
+        root.take()
+    };
+    let ids = element_ids(&save);
+    // Everything in the save besides the envelope and layout is kept for saving back.
+    let scenario_extras: Map<String, Value> = match save {
+        Value::Object(fields) => fields
+            .into_iter()
+            .filter(|(k, _)| !SAVE_OWN_FIELDS.contains(&k.as_str()))
+            .collect(),
+        _ => Map::new(),
+    };
+    let meta = FileMeta {
+        name: text(&root, "name").unwrap_or_default(),
+        description: text(&root, "description"),
+        created_at: text(&root, "createdAt"),
+        scenario_extras,
+        assets: root.get("assets").cloned(),
+    };
+    Ok(Document::from_track(track, ids, meta))
+}
+
+impl Document {
+    /// The document as a `.stbtrack` app file. `name` replaces the file's name when not
+    /// empty; `now` (ISO 8601) is the creation time for a file that has none.
+    #[must_use]
+    pub fn to_file_text(&self, name: &str, now: &str) -> String {
+        // Each element is written with its id first, as the web app does.
+        let elements: Vec<Value> = self
+            .track
+            .elements
+            .iter()
+            .zip(&self.ids)
+            .map(|(e, id)| {
+                let mut fields = Map::new();
+                fields.insert("id".to_owned(), json!(id));
+                if let Ok(Value::Object(rest)) = serde_json::to_value(e) {
+                    fields.extend(rest);
+                }
+                Value::Object(fields)
+            })
+            .collect();
+        let mut track = serde_json::to_value(&self.track).unwrap_or_default();
+        track["elements"] = Value::Array(elements);
+        let mut save = Map::new();
+        save.insert("format".to_owned(), json!(SAVE_FORMAT));
+        save.insert("version".to_owned(), json!(SAVE_VERSION));
+        save.insert("track".to_owned(), track);
+        save.extend(self.meta.scenario_extras.clone());
+        self.envelope(name, now, Value::Object(save)).to_string()
+    }
+
+    /// The app file envelope around a save.
+    fn envelope(&self, name: &str, now: &str, save: Value) -> Value {
+        let name = [name.trim(), self.meta.name.trim(), UNNAMED]
+            .into_iter()
+            .find(|n| !n.is_empty())
+            .unwrap_or(UNNAMED);
+        let mut file = json!({
+            "format": APP_FILE_FORMAT,
+            "version": APP_FILE_VERSION,
+            "kind": APP_FILE_KIND,
+            "name": name,
+            "createdAt": self.meta.created_at.as_deref().unwrap_or(now),
+        });
+        file["scenario"] = save;
+        if let Some(description) = &self.meta.description {
+            file["description"] = json!(description);
+        }
+        if let Some(assets) = &self.meta.assets {
+            file["assets"] = assets.clone();
+        }
+        file
+    }
+}
+
+#[cfg(test)]
+mod tests;
