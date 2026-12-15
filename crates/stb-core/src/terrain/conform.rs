@@ -3,7 +3,8 @@
 
 use std::ops::RangeInclusive;
 
-use super::{GridSpec, Heightfield, smoothstep};
+use super::blend::{BlendAccumulator, BlendSpec, DEFAULT_MAX_BLEND_M, DEFAULT_MAX_SLOPE};
+use super::{GridSpec, Heightfield};
 use crate::math::Vec3;
 use crate::surface::CrossProfile;
 use crate::track::Frame;
@@ -40,20 +41,40 @@ impl RoadSample {
 pub struct ConformSpec {
     /// Ground beyond the road edge kept at road height, metres.
     pub shoulder_m: f64,
-    /// Distance past the shoulder over which the ground blends back to its own height, metres.
+    /// Narrowest distance past the shoulder over which the ground blends back to its own
+    /// height, metres.
     pub blend_m: f64,
+    /// Widest that distance may grow beside a road far above or below the ground, metres.
+    pub max_blend_m: f64,
+    /// Steepest embankment grade (rise over run); zero or less keeps the blend at `blend_m`.
+    pub max_slope: f64,
     /// How far the ground sits under the road surface, so the two never flicker
     /// through each other in the viewport, metres.
     pub sink_m: f64,
 }
 
 impl Default for ConformSpec {
-    /// A 2 m shoulder, a 20 m blend and the ground 5 cm under the road.
+    /// A 2 m shoulder, a 20 m blend that widens up to 100 m to keep within a 0.6 grade,
+    /// and the ground 5 cm under the road.
     fn default() -> Self {
         Self {
             shoulder_m: 2.0,
             blend_m: 20.0,
+            max_blend_m: DEFAULT_MAX_BLEND_M,
+            max_slope: DEFAULT_MAX_SLOPE,
             sink_m: 0.05,
+        }
+    }
+}
+
+impl ConformSpec {
+    /// The blend's settings for the road's edges.
+    fn blend(&self) -> BlendSpec {
+        BlendSpec {
+            shoulder_m: self.shoulder_m,
+            blend_m: self.blend_m,
+            max_blend_m: self.max_blend_m,
+            max_slope: self.max_slope,
         }
     }
 }
@@ -71,33 +92,45 @@ struct Nearest {
     segment: usize,
 }
 
+/// What the road does to one node: the road it lies on or nearest to, and the blend
+/// of every road edge near it.
+#[derive(Debug, Clone, Copy, Default)]
+struct Cover {
+    /// The closest road found so far.
+    nearest: Option<Nearest>,
+    /// Every road edge beside the node, blended (used when the node is off the road).
+    blend: BlendAccumulator,
+}
+
 /// Levels and blends the ground along the road polyline `samples` (consecutive
 /// samples form segments; repeat the first sample at the end for a closed loop).
 /// Ground farther than `shoulder_m + blend_m` from the road is untouched.
 pub fn conform_to_road(hf: &mut Heightfield, samples: &[RoadSample], spec: &ConformSpec) {
-    // Find each node's nearest road segment, then set its height from that.
-    let nearest = nearest_road(hf, samples, spec.shoulder_m + spec.blend_m);
+    // Find what covers each node, then set its height from that.
+    let covers = cover_nodes(hf, samples, spec);
     let cols = hf.spec().cols;
-    for (i, found) in nearest.iter().enumerate() {
-        let Some(n) = found else { continue };
+    for (i, cover) in covers.iter().enumerate() {
+        let Some(n) = cover.nearest else { continue };
         let (col, row) = (i % cols, i / cols);
-        let target = n.road_height_m - spec.sink_m;
-        // Level on the road and shoulder, then ease back to the natural height.
-        let t = if spec.blend_m > 0.0 {
-            (n.beyond_edge_m - spec.shoulder_m) / spec.blend_m
-        } else {
-            f64::from(u8::from(n.beyond_edge_m > spec.shoulder_m))
-        };
         let natural = hf.height(col, row);
-        hf.set_height(col, row, target + (natural - target) * smoothstep(t));
+        if n.beyond_edge_m <= 0.0 {
+            // On the road: the road's own height, just under its surface.
+            hf.set_height(col, row, n.road_height_m - spec.sink_m);
+        } else {
+            // Beside it: the natural ground blended into every road edge near it.
+            hf.set_height(col, row, cover.blend.height(natural));
+        }
     }
 }
 
-/// For every node, the nearest road segment within `reach_m` of the road edge.
-/// Visits only the nodes in each segment's padded bounding box.
-fn nearest_road(hf: &Heightfield, samples: &[RoadSample], reach_m: f64) -> Vec<Option<Nearest>> {
+/// For every node, the nearest road segment within the blend's reach of the road edge
+/// and the blend of every segment edge near it. Visits only the nodes in each
+/// segment's padded bounding box.
+fn cover_nodes(hf: &Heightfield, samples: &[RoadSample], conform: &ConformSpec) -> Vec<Cover> {
     let spec = *hf.spec();
-    let mut best: Vec<Option<Nearest>> = vec![None; spec.cols * spec.rows];
+    let blend = conform.blend();
+    let reach_m = blend.reach_m();
+    let mut best: Vec<Cover> = vec![Cover::default(); spec.cols * spec.rows];
     // A loop repeats its first sample at the end, so its last segment meets its first.
     let ring = Ring {
         segments: samples.len().saturating_sub(1),
@@ -125,8 +158,18 @@ fn nearest_road(hf: &Heightfield, samples: &[RoadSample], reach_m: f64) -> Vec<O
                     continue;
                 }
                 let slot = &mut best[row * spec.cols + col];
-                if slot.is_none_or(|s| closer(&found, &s, ring)) {
-                    *slot = Some(found);
+                if found.beyond_edge_m > 0.0 {
+                    // The edge pulls the ground towards the road's height (just under it).
+                    let seam_height = found.road_height_m - conform.sink_m;
+                    slot.blend.add(
+                        &blend,
+                        found.beyond_edge_m,
+                        seam_height,
+                        hf.height(col, row),
+                    );
+                }
+                if slot.nearest.is_none_or(|s| closer(&found, &s, ring)) {
+                    slot.nearest = Some(found);
                 }
             }
         }

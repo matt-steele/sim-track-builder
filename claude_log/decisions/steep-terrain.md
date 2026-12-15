@@ -24,3 +24,14 @@ Done when: the 3D preview's ground meets the road edge on a steep climb with no 
 
 - Land beside a road far above or below the natural ground is a steep embankment; make it gentler with a seam-combining blend (above). The same nearest-seam step exists today between roads closer than about 44 m at different heights.
 - The preview's ground and the export's land are two builds of the same idea (a 4 m grid conformed to the road, and a triangulation sharing the road's vertices). Drawing the export's land in the preview would remove this class of mismatch.
+
+## T-127: a gentle embankment from a continuous multi-seam blend (2026-12-15)
+
+Done when: terrain beside a very high road (and between roads at different heights) meets the road with no gap and falls away gently with no height steps, in both the 3D preview and the export, and a steep circuit passes `stb-validate`.
+
+- **One shared blend, `terrain::blend`:** both the export's land (`ground::land`) and the preview's heightfield (`terrain::conform`) now call `BlendAccumulator`, so they cannot drift apart. Each seam in reach pulls the ground by its offset (seam height minus natural ground), held through the shoulder then eased out. Alternative: keep the nearest seam only (the step the earlier attempt hit).
+- **Seams combine by inverse-distance weighting.** Beside a seam the weighting is sharp (exponent 6), so the nearest seam dominates and the ground meets it cleanly; past the shoulder it eases (over 10 m) to exponent 1, which makes the ground between two parallel roads a straight line from one height to the other. A single exponent could not do both: a low one pulled a steep road's shoulder 10 cm off its own neighbouring segment, a high one dropped most of the height difference within a few metres at the midline. Reverse: `SHARP_EXPONENT`, `SMOOTH_EXPONENT`, `CROSSFADE_M` in `terrain/blend.rs`.
+- **The blend widens with the height difference:** width = 1.5 x offset / slope, clamped between 20 m (the old blend) and 100 m, with a target grade of 0.6 (about 31 degrees, `DEFAULT_MAX_SLOPE`). A 40 m road beside flat ground now falls away over about 100 m instead of 20 m. Small offsets keep the old 20 m blend, so flat circuits are unchanged. Alternative: a fixed wider blend (flat circuits would lose their crisp edge).
+- **On the road the preview is unchanged** (exact road height under the surface); beside it, the neighbouring segment's pull moves the ground by under 5 cm on a 45% grade (the T-110 test's tolerance is now 5 cm past the edge, 2 cm on the road).
+- **Land reach grows to 102 m** (shoulder + widest blend); the preview's 200 m margin and the export's 100 m margin already cover it. The export's CI fixtures all still validate and export in the same time (about 14 s for the whole script, release).
+- **Still open:** the preview and export remain two builds of the same idea (see follow-ups above).

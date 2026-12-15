@@ -19,6 +19,12 @@ fn steep_road(grade: f64, step: f64) -> Vec<RoadSample> {
         .collect()
 }
 
+/// How far the ground just past the road edge may stray from the road's height, metres.
+/// Past the edge every nearby segment pulls the ground (so it stays continuous between
+/// roads), and on a 45% grade with 5 m samples the neighbouring segment's closest point
+/// is a little off in height (under 5 cm here); on the road itself the height is exact.
+const SHOULDER_TOLERANCE_M: f64 = 0.05;
+
 #[test]
 fn neighbouring_segments_of_a_steep_road_do_not_pull_the_ground_down() {
     // T-110: a node covered by two neighbouring segments used to take the lower one's
@@ -35,6 +41,8 @@ fn neighbouring_segments_of_a_steep_road_do_not_pull_the_ground_down() {
     let spec = ConformSpec {
         shoulder_m: 6.0,
         blend_m: 20.0,
+        max_blend_m: 0.0,
+        max_slope: 0.0,
         sink_m: 0.0,
     };
     conform_to_road(&mut hf, &steep_road(grade, 5.0), &spec);
@@ -44,7 +52,12 @@ fn neighbouring_segments_of_a_steep_road_do_not_pull_the_ground_down() {
         let x = -45.0 + f64::from(k);
         for z in [0.0, 3.0, 5.0, 6.0] {
             let want = (x + 50.0) * grade;
-            assert!((hf.sample(x, z) - want).abs() < 0.02, "at {x},{z}");
+            let tolerance = if z <= 4.0 { 0.02 } else { SHOULDER_TOLERANCE_M };
+            assert!(
+                (hf.sample(x, z) - want).abs() < tolerance,
+                "at {x},{z}: {}",
+                hf.sample(x, z) - want
+            );
         }
     }
 }

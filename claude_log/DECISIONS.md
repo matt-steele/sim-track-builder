@@ -287,3 +287,8 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Alternatives:** a height-difference threshold (fragile on steep roads); a slope-limited wide blend for the export land (tried, steps between roads at different heights, dropped).
 - **Why:** the lower neighbour pulled the ground about 1 m under a 45% road at its edge. For Matt: if a gap shows in an exported model, send the track.
 
+
+## 2026-12-15 T-127: gentle embankment beside high roads
+- **Done when:** terrain beside a very high road (and between roads at different heights) meets the road with no gap and falls away gently with no height steps, in the preview and the export; a steep circuit passes `stb-validate`.
+- **Choice:** every seam in reach shapes the ground (inverse-distance weighted, sharp beside a seam, linear between seams), and the blend widens with the height difference (target grade 0.6, 20 to 100 m). Shared `terrain::blend` used by the export land and the preview. Details in `decisions/steep-terrain.md`.
+- **Alternatives:** nearest seam only (steps between roads); one fixed exponent (either off-height shoulders or a cliff at the midline); fixed wider blend (loses the crisp edge on flat circuits).
