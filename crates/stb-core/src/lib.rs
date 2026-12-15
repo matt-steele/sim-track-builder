@@ -15,6 +15,7 @@ pub mod kn5;
 pub mod math;
 pub mod mesh;
 pub mod scene;
+pub mod texture;
 pub mod track;
 
 #[cfg(test)]
