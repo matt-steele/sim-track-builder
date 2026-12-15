@@ -65,7 +65,8 @@ pub struct TileId {
 }
 
 /// How many tiles cover the grid along X and Z.
-fn tile_counts(hf: &Heightfield, spec: &TerrainMeshSpec) -> (usize, usize) {
+#[must_use]
+pub fn tile_counts(hf: &Heightfield, spec: &TerrainMeshSpec) -> (usize, usize) {
     let g = hf.spec();
     (
         (g.cols - 1).div_ceil(spec.tile_cells),

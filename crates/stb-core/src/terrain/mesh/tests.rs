@@ -57,6 +57,7 @@ fn meshes_tile_the_grid_with_shared_borders() {
     // 11 x 6 nodes (10 x 5 cells) in 4-cell tiles: 3 x 2 tiles, edge tiles smaller.
     let hf = field(11, 6);
     let meshes = terrain_meshes(&hf, &tiling(4)).unwrap();
+    assert_eq!(tile_counts(&hf, &tiling(4)), (3, 2));
     assert_eq!(meshes.len(), 6);
     let counts: Vec<usize> = meshes.iter().map(|m| m.vertices.len()).collect();
     assert_eq!(counts, vec![25, 25, 15, 10, 10, 6]);

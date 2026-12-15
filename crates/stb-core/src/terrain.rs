@@ -21,7 +21,7 @@ use std::fmt;
 pub use brush::{Brush, Falloff};
 pub use conform::{ConformSpec, RoadSample, conform_to_road};
 pub use grid::{GridSpec, Heightfield};
-pub use mesh::{TerrainMeshSpec, TileId, terrain_meshes, tile_mesh, tiles_near};
+pub use mesh::{TerrainMeshSpec, TileId, terrain_meshes, tile_counts, tile_mesh, tiles_near};
 pub use raycast::{MAX_RAY_STEPS, raycast};
 
 /// Fewest grid nodes along a side: one cell.
