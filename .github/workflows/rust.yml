@@ -38,7 +38,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@cargo-llvm-cov
       # Every function must be run by at least one test, and at least 90% of lines.
-      - run: cargo llvm-cov --workspace --fail-under-functions 100 --fail-under-lines 90 --summary-only
+      - run: # The Godot glue (stb-godot/src/lib.rs) only runs inside Godot, so the headless smoke test covers it.
+      - run: cargo llvm-cov --workspace --ignore-filename-regex 'stb-godot/src/lib\.rs' --fail-under-functions 100 --fail-under-lines 90 --summary-only
 
   test:
     name: Test (${{ matrix.os }})
@@ -66,5 +67,61 @@ jobs:
           path: |
             target/release/stb-export
             target/release/stb-export.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  godot:
+    name: Godot app (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            godot_zip: Godot_v4.7.2-stable_linux.x86_64.zip
+            godot_bin: Godot_v4.7.2-stable_linux.x86_64
+            launcher: run.sh
+          - os: windows-latest
+            godot_zip: Godot_v4.7.2-stable_win64.exe.zip
+            godot_bin: Godot_v4.7.2-stable_win64_console.exe
+            launcher: run.bat
+          - os: macos-latest
+            godot_zip: Godot_v4.7.2-stable_macos.universal.zip
+            godot_bin: Godot.app/Contents/MacOS/Godot
+            launcher: run.sh
+    runs-on: ${{ matrix.os }}
+    # macOS is for test builds only, as above.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
+    env:
+      GODOT_VERSION: 4.7.2-stable
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the Rust extension
+        run: scripts/build-godot.sh release
+      - name: Download Godot
+        run: |
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/${{ matrix.godot_zip }}"
+          python3 -m zipfile -e godot.zip godot-app
+          chmod +x "godot-app/${{ matrix.godot_bin }}" || true
+      - name: Smoke test (load the extension, edit, export, check files)
+        run: |
+          mkdir smoke-out
+          "godot-app/${{ matrix.godot_bin }}" --headless --import --path godot
+          "godot-app/${{ matrix.godot_bin }}" --headless --path godot --script res://tests/smoke.gd -- "$PWD/smoke-out"
+      - name: Assemble a runnable bundle
+        run: |
+          mkdir -p bundle/godot-app
+          cp -r godot bundle/project
+          cp -r godot-app/. bundle/godot-app/
+          cp scripts/launchers/${{ matrix.launcher }} bundle/
+          chmod +x bundle/run.sh || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sim-track-builder-${{ runner.os }}
+          path: bundle
           if-no-files-found: error
           retention-days: 14

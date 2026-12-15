@@ -49,3 +49,19 @@ This writes `./tracks/my_oval/` (the `.kn5`, `models.ini`, `data/`, `ai/`, `ui/`
 after building every file in memory and re-reading it to check it. Files with the same names are
 overwritten; other files already in that folder are left alone. Any option left out uses the core's default.
 Copy the folder into `assettocorsa/content/tracks/` to try it in the sim.
+
+## The editor app (Godot)
+
+`godot/` is the Godot 4.7 project: a window with the oval's settings, a live top-down preview
+and an Export button. `crates/stb-godot` is the Rust extension it loads; all the logic is in
+`stb-core`, the extension only forwards calls.
+
+```sh
+scripts/build-godot.sh debug      # builds the extension into godot/bin
+godot --path godot                # runs the app (Godot 4.7.2)
+godot --headless --path godot --script res://tests/smoke.gd -- /tmp/out   # headless smoke test
+```
+
+Each pull request's CI run also uploads a ready-to-run bundle per OS (`sim-track-builder-Windows`,
+`-Linux`, `-macOS`): unzip it and run `run.bat` (Windows) or `run.sh` (Linux, macOS). On macOS you
+may need to allow the app in System Settings, Privacy and Security, the first time.
