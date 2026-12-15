@@ -110,6 +110,9 @@ impl Session {
     /// # Errors
     /// The reason the export failed, as text for the UI.
     pub fn export(&self, out_dir: &Path, id: &str) -> Result<String, String> {
+        if out_dir.as_os_str().is_empty() {
+            return Err("choose a folder to export into".to_owned());
+        }
         let files = build_track_files(&self.line, &ExportSpec::new(id)).map_err(describe)?;
         verify(&files).map_err(describe)?;
         let folder = write_files(out_dir, &files).map_err(describe)?;

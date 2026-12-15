@@ -9,7 +9,12 @@ const EXPECTED := ["smoke_track.kn5", "models.ini", "map.png", "ai/fast_lane.ai"
 
 func _init() -> void:
 	var failures: Array[String] = []
-	var out_dir := OS.get_cmdline_user_args()[0]
+	var args := OS.get_cmdline_user_args()
+	if args.size() != 1:
+		printerr("usage: godot --headless --path godot --script res://tests/smoke.gd -- <output folder>")
+		quit(2)
+		return
+	var out_dir := args[0]
 	var main: Control = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	# The default oval has a lap and a preview.
@@ -18,8 +23,11 @@ func _init() -> void:
 	if main.session.outline(1).size() < 16:
 		failures.append("preview outline missing")
 	# A bad setting is reported and not applied.
+	var lap_before: float = main.session.lap_length()
 	if main.session.set_oval(500.0, -1.0, 14.0, true) == "":
 		failures.append("bad radius accepted")
+	if main.session.lap_length() != lap_before:
+		failures.append("bad settings changed the track")
 	# Export through the real UI path.
 	main.out_dir.text = out_dir
 	main.track_id.text = "smoke_track"

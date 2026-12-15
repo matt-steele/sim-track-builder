@@ -61,4 +61,6 @@ fn exports_a_track_folder() {
     let folder = Session::default().export(dir.path(), "godot_test").unwrap();
     assert!(Path::new(&folder).join("godot_test.kn5").is_file());
     assert!(Session::default().export(dir.path(), "bad id!").is_err());
+    // An empty folder is refused rather than meaning the current directory.
+    assert!(Session::default().export(Path::new(""), "x").is_err());
 }

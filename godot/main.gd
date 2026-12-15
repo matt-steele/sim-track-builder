@@ -118,7 +118,7 @@ func _default_folder() -> String:
 func _refresh() -> void:
 	var error := session.set_oval(straight.value, radius.value, road_width.value, turn.selected == 0)
 	if error != "":
-		status.text = error
+		status.text = "%s\n(The preview and export still use the last valid settings.)" % error
 		return
 	status.text = ""
 	lap.text = "Lap length: %.0f m" % session.lap_length()
