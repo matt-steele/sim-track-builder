@@ -1,7 +1,8 @@
 ## The schematic with the start/finish on top (T-073): the checkered start line, the grid
 ## slots marked like a real grid, and a badge counting the grid spots and pit boxes that
-## fit. On a start/finish straight the user chose, a left press near the start line claims
-## the drag, so it slides the line along the straight instead of panning the map. The view
+## fit. A left press near the start line claims the drag, so it slides the line along its
+## straight instead of panning the map; on the automatic line the drag also chooses the
+## straight (U-22). The view
 ## only reports where the line was dragged; the editor makes the edit.
 extends "res://ui/pit_view.gd"
 
@@ -30,9 +31,9 @@ func _draws_start() -> bool:
 	return not _start.is_empty()
 
 
-## Whether `pixel` is close enough to the start line to drag it (only on a chosen straight).
+## Whether `pixel` is close enough to the start line to drag it, chosen or automatic.
 func start_line_under(pixel: Vector2) -> bool:
-	if _start.is_empty() or not _start["chosen"]:
+	if _start.is_empty():
 		return false
 	var a := camera.to_view(_start["left"])
 	var b := camera.to_view(_start["right"])

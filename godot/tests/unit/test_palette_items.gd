@@ -3,6 +3,8 @@ extends "res://tests/unit_test.gd"
 
 const PaletteItems := preload("res://ui/shell/palette_items.gd")
 const Tools := preload("res://ui/shell/tools.gd")
+const KerbPanel := preload("res://ui/kerb_panel.gd")
+const WallPanel := preload("res://ui/wall_panel.gd")
 const MainScene := preload("res://main.tscn")
 
 
@@ -37,10 +39,10 @@ func test_running_entries_opens_tools_runs_commands_and_selects_objects() -> voi
 	_entry(entries, "Place default kerbs")["action"].call()
 	check(main.session.kerbs().size() > 0, "command not run")
 	var objects := PaletteItems.objects(main)
-	_entry(objects, "Kerb 1")["action"].call()
+	_entry(objects, KerbPanel.row_text(main.session.kerbs()[0]))["action"].call()
 	check(main.tool_card.open_id == "kerbs" and main.kerb_panel.selected_kerb != "", "kerb not selected")
 	main.session.add_wall_between("concrete", main.session.edge(0)[2], main.session.edge(0)[20])
-	_entry(PaletteItems.objects(main), "Wall 1")["action"].call()
+	_entry(PaletteItems.objects(main), WallPanel.row_text(main.session.walls()[0]))["action"].call()
 	check(main.tool_card.open_id == "walls" and main.wall_panel.selected_wall != "", "wall not selected")
 	_entry(objects, "Element 2 · %s" % main.session.summary(1))["action"].call()
 	check(main.session.selected() == 1 and main.tool_card.open_id == "track", "element not selected")

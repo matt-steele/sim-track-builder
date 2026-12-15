@@ -83,3 +83,13 @@ fn export_fits_the_markers_to_the_combined_length() {
     let at = editor.export_start().unwrap().unwrap();
     assert_eq!(at.markers, wanted);
 }
+
+#[test]
+fn run_around_is_the_straights_run_or_just_a_corner() {
+    let editor = three_straights();
+    assert_eq!(editor.document().run_around(1), 0..=2);
+    // A corner is its own run, and so is an index past the end.
+    let plain = Editor::default();
+    assert_eq!(plain.document().run_around(1), 1..=1);
+    assert_eq!(plain.document().run_around(9), 9..=9);
+}

@@ -9,6 +9,9 @@ use crate::pit::Side;
 pub const EXIT_RUN_M: f64 = 12.0;
 /// Shortest kerb the defaults place, metres; shorter ones are left out.
 pub const MIN_KERB_M: f64 = 4.0;
+/// Corners turning less than this, degrees, get no default kerbs: a sliver of kerb on a
+/// slight bend is noise, not a corner (U-13).
+pub const MIN_CORNER_DEG: f64 = 15.0;
 /// Halfway between two distances.
 const HALF: f64 = 0.5;
 
@@ -85,12 +88,17 @@ fn kerb_on(stretch: &Stretch, id: String, ids: &[String], layout: &Layout) -> Op
 
 /// Default kerbs for every corner of `layout` (whose element ids are `ids`), numbered
 /// from `first_id` (`k<first_id>`, ...): an apex kerb on the inside and an exit kerb
-/// on the outside of each, in driving order. Stretches too short are left out.
+/// on the outside of each, in driving order. Corners turning under [`MIN_CORNER_DEG`] and
+/// stretches too short are left out.
 #[must_use]
 pub fn default_kerbs(layout: &Layout, ids: &[String], first_id: u64) -> Vec<Kerb> {
     let mut next = first_id;
     let mut kerbs = Vec::new();
-    for stretch in layout.corners.iter().flat_map(corner_stretches) {
+    let corners = layout
+        .corners
+        .iter()
+        .filter(|corner| corner.turn_deg >= MIN_CORNER_DEG);
+    for stretch in corners.flat_map(corner_stretches) {
         if let Some(kerb) = kerb_on(&stretch, format!("{KERB_ID_PREFIX}{next}"), ids, layout) {
             kerbs.push(kerb);
             next += 1;

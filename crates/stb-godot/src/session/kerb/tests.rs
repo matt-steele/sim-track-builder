@@ -22,6 +22,8 @@ fn default_kerbs_are_listed_with_their_outlines() {
     assert!(count > 0);
     let first = &views[0];
     assert_eq!(first.number, 1);
+    // The first stadium corner is the second element.
+    assert_eq!(first.element, 2);
     assert_eq!(first.profile, "rounded");
     assert_eq!(first.width_m, DEFAULT_WIDTH_M);
     assert_eq!(first.inner.len(), first.outer.len());
@@ -135,4 +137,11 @@ fn where_kerbs_overlap_the_widest_is_picked() {
     // Kerbs are capped at 40% of the half width, so make the other one narrower instead.
     session.set_kerb_width(&wide, 0.5).unwrap();
     assert_eq!(session.kerb_at(on_left, 0.5), Some(narrow));
+}
+
+#[test]
+fn a_station_off_the_layout_has_no_element_number() {
+    let ids = ["a".to_owned(), "b".to_owned()];
+    assert_eq!(element_number(&Station::new("b", 0.5), &ids), 2);
+    assert_eq!(element_number(&Station::new("zz", 0.5), &ids), 0);
 }

@@ -52,9 +52,9 @@ func test_an_open_layout_has_no_start_to_draw() -> void:
 	check(not view._draws_start(), "open layout start")
 
 
-func test_start_line_under_only_on_a_chosen_straight() -> void:
+func test_start_line_under_grabs_chosen_and_automatic_lines() -> void:
 	var auto := _view(false)
-	check(not auto.start_line_under(_line_pixel(auto)), "grabbed an automatic line")
+	check(auto.start_line_under(_line_pixel(auto)), "missed the automatic line")
 	var view := _view(true)
 	check(view.start_line_under(_line_pixel(view)), "missed the line")
 	check(not view.start_line_under(Vector2(-500, -500)), "grabbed far away")

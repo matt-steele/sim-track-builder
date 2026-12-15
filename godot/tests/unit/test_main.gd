@@ -282,11 +282,16 @@ func test_move_start_line_slides_the_line_or_reports_why_not() -> void:
 	var main := _main()
 	main.session = Helpers.stadium()
 	main.element_panel.session = main.session
-	check(not main.move_start_line(Vector2.ZERO), "dragged with no start straight chosen")
+	# The middle of the stadium's first hairpin (300 m straight, then a 180 degree left).
+	var corner_point := Vector2(73, -25)
+	check(not main.move_start_line(corner_point), "dragged onto a corner")
 	check(main.status.visible, "error not shown")
-	main.session.set_start_element(0)
+	check(main.session.start_element() == -1, "a corner was chosen")
+	# On the automatic line a drag along a straight chooses that straight (U-22).
+	check(main.move_start_line(main.session.edge(0)[2]), "automatic line refused")
+	check(main.session.start_element() == 0, "straight not chosen")
 	var before: Dictionary = main.session.start_view()
-	check(main.move_start_line(before["left"] + Vector2(-40, 0)), "drag refused")
+	check(main.move_start_line(Vector2(-100, 0)), "drag refused")
 	check(not main.status.visible, "error left showing")
 	check(main.session.start_view()["left"] != before["left"], "line did not move")
 

@@ -71,3 +71,19 @@ fn an_open_layout_holds_kerbs_to_its_ends_and_drops_short_ones() {
     let line = build_layout(&straight).expect("builds");
     assert!(default_kerbs(&line, &two[..1], 1).is_empty());
 }
+
+#[test]
+fn a_slight_bend_gets_no_default_kerbs() {
+    // Swap the stadium's first hairpin for a 10 degree bend: only the second hairpin
+    // keeps its two kerbs.
+    let mut spec = stadium_spec();
+    if let crate::layout::ElementSpec::Corner(corner) = &mut spec.elements[1] {
+        corner.turn_deg = MIN_CORNER_DEG - 5.0;
+    }
+    let layout = build_layout(&spec).expect("builds");
+    assert!(layout.corners[0].turn_deg < MIN_CORNER_DEG);
+    let kerbs = default_kerbs(&layout, &ids(), 1);
+    assert_eq!(kerbs.len(), 2);
+    let from = station_s(&kerbs[0].start, &ids(), &layout).expect("on the layout");
+    assert!(from > layout.corners[1].start_s);
+}
