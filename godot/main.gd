@@ -10,13 +10,17 @@ const ElementList := preload("res://ui/element_list.gd")
 const ElementPanel := preload("res://ui/element_panel.gd")
 const LayoutPanel := preload("res://ui/layout_panel.gd")
 const ExportPanel := preload("res://ui/export_panel.gd")
+const EditorTheme := preload("res://ui/editor_theme.gd")
 
-## Width of the side panel, pixels.
-const PANEL_WIDTH := 380.0
-## Spacing between sections, pixels.
-const GAP := 12
+## Width of the left column (whole-track panels) and of the right inspector, pixels.
+const PANEL_WIDTH := 360.0
+const INSPECTOR_WIDTH := 360.0
+## Padding around each column's content, pixels.
+const COLUMN_PADDING := 20
 ## Colour of error messages.
-const ERROR_COLOUR := Color(1.0, 0.55, 0.5)
+const ERROR_COLOUR := EditorTheme.COLOUR_ERROR
+## Shown in the inspector while nothing is selected.
+const EMPTY_INSPECTOR_TEXT := "Select an element in the list or on the map to edit it."
 
 var session := TrackSession.new()
 var view: Control = TrackViewScript.new()
@@ -26,6 +30,9 @@ var element_panel: VBoxContainer = ElementPanel.new()
 var layout_panel: VBoxContainer = LayoutPanel.new()
 var export_panel: VBoxContainer = ExportPanel.new()
 var status := Label.new()
+## The right-hand inspector column's cards, and its empty-state hint.
+var inspector_hint := Label.new()
+var element_card: PanelContainer
 ## The kind menu shown by the view's + buttons, and which end it adds to.
 var end_menu := PopupMenu.new()
 var _add_at_start := false
@@ -52,32 +59,83 @@ func panels() -> Array:
 
 
 func _build_ui() -> void:
+	theme = EditorTheme.build()
+	var backdrop := ColorRect.new()
+	backdrop.color = EditorTheme.COLOUR_SIDEBAR
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(backdrop)
 	var split := HBoxContainer.new()
 	split.set_anchors_preset(Control.PRESET_FULL_RECT)
+	split.add_theme_constant_override("separation", 0)
 	add_child(split)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.x = PANEL_WIDTH
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	split.add_child(scroll)
-	var side := VBoxContainer.new()
-	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	side.add_theme_constant_override("separation", GAP)
-	scroll.add_child(side)
+	split.add_child(_build_left_column())
+	view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	split.add_child(view)
+	split.add_child(_build_inspector())
+	for kind in TrackSession.kind_names():
+		end_menu.add_item(kind.capitalize())
+	end_menu.index_pressed.connect(add_at_end_menu)
+	add_child(end_menu)
+
+
+## The left column: title, status, toolbar, then the whole-track cards.
+func _build_left_column() -> Control:
+	var side := _column(PANEL_WIDTH)
 	var title := Label.new()
+	title.theme_type_variation = EditorTheme.TITLE_VARIATION
 	title.text = "Sim Track Builder (core %s)" % TrackSession.core_version()
 	side.add_child(title)
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status.visible = false
 	side.add_child(status)
-	for panel in panels():
-		side.add_child(panel)
-	view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	split.add_child(view)
-	for kind in TrackSession.kind_names():
-		end_menu.add_item(kind.capitalize())
-	end_menu.index_pressed.connect(add_at_end_menu)
-	add_child(end_menu)
+	side.add_child(file_bar)
+	for panel in [element_list, layout_panel, export_panel]:
+		side.add_child(card(panel))
+	return side.get_parent()
+
+
+## The right column: the selected element's card, or a hint when none is selected.
+func _build_inspector() -> Control:
+	var side := _column(INSPECTOR_WIDTH)
+	element_card = card(element_panel)
+	element_card.visible = false
+	side.add_child(element_card)
+	inspector_hint.text = EMPTY_INSPECTOR_TEXT
+	inspector_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	inspector_hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
+	side.add_child(inspector_hint)
+	return side.get_parent()
+
+
+## A scrolling column of the given width; returns the VBox to fill (its parent is the column).
+func _column(width: float) -> VBoxContainer:
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size.x = width
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side_name in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side_name, COLUMN_PADDING)
+	scroll.add_child(margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", EditorTheme.SPACING_SECTION)
+	margin.add_child(box)
+	return box
+
+
+## Wraps a panel in a rounded card; the card is hidden whenever the panel is.
+static func card(panel: Control) -> PanelContainer:
+	var wrapper := PanelContainer.new()
+	wrapper.theme_type_variation = EditorTheme.CARD_VARIATION
+	wrapper.add_child(panel)
+	return wrapper
+
+
+## Shows the element card only while the element panel has a selection to show, the hint otherwise.
+func sync_inspector() -> void:
+	element_card.visible = element_panel.visible
+	inspector_hint.visible = not element_panel.visible
 
 
 ## After a successful edit: clear old errors, refresh everything, and schedule a live export.
@@ -104,6 +162,7 @@ func show_status(message: String, is_error: bool) -> void:
 func refresh() -> void:
 	for panel in panels():
 		panel.refresh()
+	sync_inspector()
 	view.show_session(session)
 
 

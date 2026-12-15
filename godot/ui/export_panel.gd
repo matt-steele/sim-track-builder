@@ -34,6 +34,7 @@ func _build() -> void:
 	dialog.dir_selected.connect(func(path: String) -> void: out_dir.text = path)
 	add_child(dialog)
 	export_button.text = "Export track"
+	export_button.theme_type_variation = EditorTheme.PRIMARY_VARIATION
 	export_button.pressed.connect(export_track)
 	add_child(export_button)
 	live.text = "Re-export after each change"

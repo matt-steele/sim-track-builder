@@ -24,3 +24,10 @@ Format: date, decision, why, and how to reverse it.
 - **The external-loader protocol is stdout lines** starting with `error:` or `warning:`, plus the exit code, with a 5-minute timeout. Why: a loader in any language can join with no Rust code. Reverse: none needed; it is additive.
 - **Presets are exported and checked automatically once they export.** Today all 7 are open sections, so CI lists them as skipped.
 - **Stack branches are named `<thread branch>-2`, `-3` and `-4`**, following the editor slice's convention.
+
+## 2026-12-15: Editor UI polish ("Calm Cards" look, split layout)
+
+- **Matt picked mockup A's look with C's layout idea**: whole-track panels (file, elements, track, export) in the left column, only the selected element's attributes in a right inspector, map in the middle. The three mockups were published as an artifact (source kept in project files `mockups/ui-polish/`). Reverse: edit `_build_ui` in `main.gd`.
+- **One code-built `Theme` (`ui/editor_theme.gd`)** instead of a `.tres`: every colour, radius and spacing is a named constant, and it is unit tested. Reverse: export it to a resource.
+- **Cards are `PanelContainer`s wrapped around the existing panels** by `main.gd`, so panel classes and their public names are unchanged.
+- **Section headings are upper-cased in code** (small-caps look) rather than using a font feature.
