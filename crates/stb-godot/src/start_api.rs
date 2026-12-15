@@ -58,6 +58,13 @@ impl TrackSession {
         to_gd_index(self.session.start_element())
     }
 
+    /// Whether element `at` is part of the chosen start/finish straight (a run of
+    /// consecutive straights the start line slides along).
+    #[func]
+    fn in_start_run(&self, at: i64) -> bool {
+        at >= 0 && self.session.in_start_run(index(at))
+    }
+
     /// Chooses the straight at `at` as the start/finish, or automatic with -1.
     /// Returns an empty string, or the reason it was refused.
     #[func]

@@ -53,8 +53,8 @@ pub struct LoopState {
 }
 
 impl Session {
-    /// Summary of the element at `index`, empty past the end. The chosen start/finish
-    /// straight says so.
+    /// Summary of the element at `index`, empty past the end. Every element of the chosen
+    /// start/finish straight says so.
     #[must_use]
     pub fn summary(&self, index: usize) -> String {
         let text = self
@@ -63,7 +63,7 @@ impl Session {
             .element(index)
             .map(summary)
             .unwrap_or_default();
-        if self.editor().document().start_element() == Some(index) {
+        if self.editor().document().in_start_run(index) {
             format!("{text}{START_MARK}")
         } else {
             text

@@ -196,3 +196,9 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Picked "walls in the 3D preview" as the next slice**: the tracker is in private files this thread could not read, so I took a named "still to do" from the log that needs no AC test. Reverse: none needed; pick another item next.
 - Other choices (ground, materials, golden) are in [`decisions/walls.md`](decisions/walls.md).
 
+## 2026-12-15: start/finish slides along a whole run of straights
+
+- **Choice**: the start/finish straight is the whole run of consecutive straight elements around the chosen one (`Document::start_run`). The start line slides along all of it, and export fits the grid and pit boxes to the combined length. `startLineM` is now measured from the run's start (identical to before when the chosen straight has no straight neighbours; a save that pinned an element inside a longer run reads from the run's start instead).
+- **Alternatives**: keep it per element and let the line cross element ends (compatible saves, but a clunky coordinate); merge elements in the data (loses the user's structure).
+- **Limits**: a run does not wrap across the lap origin (last plus first element count as two runs). Automatic placement already works on heading, so it was never limited to one element. Reverse: restore `start_straight` to the single element's length.
+- Choosing another element of the same run keeps the line where it is; every element of the run shows the start mark.
