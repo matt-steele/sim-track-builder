@@ -50,6 +50,7 @@ var marks := PackedVector2Array()
 func _build() -> void:
 	add_child(heading("Background photo"))
 	state_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	reserve_lines(state_label)
 	add_child(state_label)
 	var row := HBoxContainer.new()
 	add_button.pressed.connect(_show_dialog)

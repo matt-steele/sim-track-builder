@@ -50,3 +50,13 @@ func test_remembered_values_come_back_from_preferences() -> void:
 	panel.remember("k", folder)
 	check(panel.remembered("k") == folder and panel.remembered_folder("k") == folder, "not remembered")
 	Helpers.remove_folder(folder)
+
+
+func test_reserve_lines_keeps_a_status_label_two_lines_tall() -> void:
+	var label: Label = add(Label.new())
+	PanelBase.reserve_lines(label)
+	label.text = "short"
+	var short := label.custom_minimum_size.y
+	label.text = "a much longer text that wraps onto a second line when the card is narrow"
+	check(short > 0.0 and label.custom_minimum_size.y == short, "height changed with the text")
+	check(label.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART, "no wrap")
