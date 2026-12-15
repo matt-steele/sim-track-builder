@@ -122,26 +122,111 @@ func test_band_click_picks_the_element() -> void:
 	check(picked[0] == 2, "element under 400 m is the far straight, got %d" % picked[0])
 
 
-func test_clicks_add_points_only_while_adding_or_on_double_click() -> void:
+func test_a_plain_click_on_bare_road_adds_a_point() -> void:
 	var view := _view()
 	var added := [""]
 	view.point_added.connect(func(id: String) -> void: added[0] = id)
 	var spot: Vector2 = view.axes.to_pixel(500.0, 0.0)
 	view.press(spot)
 	view.release(spot)
-	check(added[0] == "", "added without adding on")
-	view.adding = true
-	view.press(spot)
-	view.release(spot)
 	check(added[0] != "" and view.selected_point == added[0], "add")
-	var other: Vector2 = view.axes.to_pixel(700.0, 0.0)
-	view.reload(true)
-	check(view.handle_input(_left(other, true, true)), "double-click add")
 	var points: Array = view._session.elevation_points()
-	check(points.size() == 3, "three points")
-	check_near(points[points.size() - 1]["s"], 700.0, "where clicked", 1.0)
-	view.handle_input(_left(_handle(view, SideKnobs.PART_BOTH), true, true))
-	check(view._session.elevation_points().size() == 3, "double-click on a knob added")
+	check(points.size() == 2, "two points")
+	check_near(points[points.size() - 1]["s"], 500.0, "where clicked", 1.0)
+	# A click on a knob grabs it instead, and a drag pans instead of adding.
+	view.reload(true)
+	var knob := _handle(view, SideKnobs.PART_BOTH)
+	view.press(knob)
+	view.release(knob)
+	check(view._session.elevation_points().size() == 2, "click on a knob added")
+	var empty := Vector2(500, 30)
+	view.press(empty)
+	view.handle_input(_motion(empty + Vector2(5, 0), Vector2(5, 0)))
+	view.release(empty + Vector2(5, 0))
+	check(view._session.elevation_points().size() == 2, "a pan added")
+	var band := SideKnobs.band_rect(0.0, 50.0, view.axes).get_center()
+	view.press(band)
+	view.release(band)
+	check(view._session.elevation_points().size() == 2, "a band click added")
+
+
+func test_right_click_on_a_knob_asks_to_remove_its_point() -> void:
+	var view := _view()
+	var asked := [""]
+	view.point_delete_requested.connect(func(id: String) -> void: asked[0] = id)
+	var right := _left(_handle(view, SideKnobs.PART_BOTH), true)
+	right.button_index = MOUSE_BUTTON_RIGHT
+	check(view.handle_input(right) and asked[0] == view.selected_point and asked[0] != "", "asked")
+	right.position = Vector2(500, 30)
+	asked[0] = ""
+	check(not view.handle_input(right) and asked[0] == "", "asked on bare road")
+	right.pressed = false
+	check(not view.handle_input(right), "release used")
+
+
+func test_dragging_the_height_labels_zooms_the_heights() -> void:
+	var view := _view()
+	var axis := Vector2(20, 200)
+	var range_m: float = view.axes.high_m - view.axes.low_m
+	var anchor: float = view.axes.h_at(axis.y)
+	check(view.handle_input(_left(axis, true)), "press on the axis")
+	check(view.handle_input(_motion(axis - Vector2(0, 50), Vector2(0, -50))), "drag up")
+	var zoomed: float = view.axes.high_m - view.axes.low_m
+	check(zoomed < range_m, "dragging up zooms in")
+	check_near(view.axes.h_at(axis.y), anchor, "height under the press moved", 0.001)
+	view.handle_input(_motion(axis + Vector2(0, 80), Vector2(0, 130)))
+	check(view.axes.high_m - view.axes.low_m > range_m, "dragging down zooms out")
+	view.handle_input(_left(axis, false))
+	check(not view.drag_height_axis(10.0), "dragged after release")
+	check(not view.handle_input(_motion(axis)), "motion after release used")
+
+
+func test_a_hand_zoom_holds_through_edits_until_fit() -> void:
+	var view := _view()
+	view.zoom_heights_by(4.0, 200.0)
+	var range_m: float = view.axes.high_m - view.axes.low_m
+	var id: String = view._data["points"][0]["id"]
+	view._session.set_elevation_height(id, "both", 50.0)
+	view.reload(true)
+	check_near(view.axes.high_m - view.axes.low_m, range_m, "refit after a hand zoom")
+	view.fit()
+	check(view.axes.high_m >= 50.0, "fit did not show the new height")
+	check(view._fitted, "fit did not show the whole lap")
+
+
+func test_the_height_axis_holds_through_edits_but_grows_for_a_new_peak() -> void:
+	var view := _view()
+	var id: String = view._data["points"][0]["id"]
+	view._session.set_elevation_height(id, "both", 1.0)
+	view.reload(true)
+	var low: float = view.axes.low_m
+	var high: float = view.axes.high_m
+	view._session.set_elevation_height(id, "both", 0.5)
+	view.reload(true)
+	check_near(view.axes.low_m, low, "range moved for a small edit")
+	check_near(view.axes.high_m, high, "range moved for a small edit")
+	view._session.set_elevation_height(id, "both", 30.0)
+	view.reload(true)
+	check(view.axes.high_m >= 30.0, "range did not grow for a peak")
+	view.show_session(Helpers.stadium())
+	check(not view._heights_manual and view.axes.high_m < 30.0, "new track kept the old fit")
+
+
+func test_ctrl_wheel_and_wheel_over_the_axis_zoom_the_heights() -> void:
+	var view := _view()
+	var range_m: float = view.axes.high_m - view.axes.low_m
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	wheel.ctrl_pressed = true
+	wheel.position = Vector2(500, 200)
+	view.handle_input(wheel)
+	check(view.axes.high_m - view.axes.low_m < range_m, "ctrl wheel")
+	var lap: float = view.axes.m_per_px
+	wheel.ctrl_pressed = false
+	wheel.position = Vector2(20, 200)
+	view.handle_input(wheel)
+	check(is_equal_approx(view.axes.m_per_px, lap), "axis wheel zoomed the lap")
 
 
 func test_zoom_pan_and_fit() -> void:
