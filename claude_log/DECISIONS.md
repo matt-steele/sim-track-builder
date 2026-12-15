@@ -187,3 +187,9 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 ## 2026-12-15: pit boxes beside the grid are a negative first-box distance (T-074)
 
 - **Choice:** `pitFirstM` may go down to -150 m instead of adding a switch; the start straight's reach takes the further of grid and pits on each side. **Alternatives:** a "beside the grid" toggle, or a centre-on-grid button. **Why:** one field, no save-format change, default exports unchanged. Details in `decisions/grid.md`.
+
+## 2026-12-15: walls in the 3D preview (T-022 follow-up)
+
+- **Picked "walls in the 3D preview" as the next slice**: the tracker is in private files this thread could not read, so I took a named "still to do" from the log that needs no AC test. Reverse: none needed; pick another item next.
+- Other choices (ground, materials, golden) are in [`decisions/walls.md`](decisions/walls.md).
+
