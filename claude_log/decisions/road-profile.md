@@ -41,3 +41,7 @@ Reversible choices made while building the Road profile slice of the [road profi
 - **Default profile** is a preset dropdown on the card. Preset ids, labels, pivots and limits come from the extension (NFR-18).
 - **The smoke test now adds a crowned slice through the card and inspector** before exporting.
 - **Not done here**: the mockup's Copy/Paste/Duplicate ahead buttons. "Add slice" already copies the shape of the slice before it, which covers "hold a shape over a stretch". Easy to add if Matt wants them.
+
+## Integration with drivable areas (2026-12-15)
+
+- **Drivable off-track areas start from the profiled road edge**: when main gained the ground model (PRs 60, 62, 66), the merge switched `Editor::runoff_outlines` to `road_surface()` and the outline's edge height and outward slope to `RoadSurface::height` plus the profile's slope at the edge, so an area beside a crowned or cambered road meets it without a step. Without slices nothing changes.

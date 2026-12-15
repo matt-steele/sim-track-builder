@@ -11,6 +11,7 @@ out=${2:?usage: $0 <bin dir> <out dir>}
 layout_fixture=crates/stb-validate/tests/fixtures/square-circuit.stbtrack
 hilly_fixture=crates/stb-validate/tests/fixtures/hilly-circuit.stbtrack
 profiled_fixture=crates/stb-validate/tests/fixtures/profiled-circuit.stbtrack
+runoff_fixture=crates/stb-validate/tests/fixtures/runoff-circuit.stbtrack
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 format=text
 if [ -n "${GITHUB_ACTIONS:-}" ]; then format=github; fi
@@ -24,8 +25,10 @@ mkdir -p "$out"
 "$bin/stb-export" layout --file "$hilly_fixture" --out "$out" --id hilly_circuit
 # The hilly circuit with profile slices: crowned straights, cambered corners.
 "$bin/stb-export" layout --file "$profiled_fixture" --out "$out" --id profiled_circuit
+# The hilly circuit with drivable off-track areas: gravel behind runoff, sand, grass.
+"$bin/stb-export" layout --file "$runoff_fixture" --out "$out" --id runoff_circuit
 tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit" "$out/hilly_circuit"
-  "$out/profiled_circuit")
+  "$out/profiled_circuit" "$out/runoff_circuit")
 
 # Presets join automatically once they export. The only accepted refusal is an open
 # (unclosed) layout; any other export failure is a regression and fails the job.

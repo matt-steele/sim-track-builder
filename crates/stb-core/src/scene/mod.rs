@@ -1,6 +1,7 @@
 //! Assembling a track's `.kn5`: ground meshes, materials, and the dummies AC
 //! reads for the grid, pits, hotlap start and timing gates.
 
+mod area;
 mod build;
 mod fit;
 mod markers;
@@ -10,9 +11,10 @@ mod straight;
 mod surface;
 mod validate;
 
+pub use area::{AREA_CHUNK_M, AREA_TILE_M, GroundScene, MIN_GRASS_BAND_M, area_surface};
 pub use build::{
-    DEFAULT_GRID_SLOTS, DEFAULT_PIT_BOXES, MAX_ROAD_COLUMN_M, ROAD_STRIPS, SceneAssets, SceneError,
-    SceneSpec, build_scene, road_strips,
+    DEFAULT_GRID_SLOTS, DEFAULT_PIT_BOXES, MAX_ROAD_COLUMN_M, ROAD_STRIPS, SceneError, SceneSpec,
+    build_scene, road_strips,
 };
 pub use fit::{
     MIN_GRASS_M, fit_grass_width, fit_markers, fit_markers_at, start_on_straight, starting_at,
@@ -22,6 +24,7 @@ pub use markers::{
     MAX_SLOTS, MarkerLayout, grid_slot_offset, is_marker, marker_extent, marker_mesh,
     place_markers, place_markers_with_pits,
 };
+pub use material::{AreaTextures, SceneAssets};
 pub use pit::PitScene;
 pub use straight::{SMALLEST_MARKERS, StraightFit, fit_on_straight};
 pub use surface::Surface;

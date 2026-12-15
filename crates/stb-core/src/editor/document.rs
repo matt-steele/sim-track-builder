@@ -11,6 +11,7 @@ use super::element::{DEFAULT_WIDTH_M, ElementKind, kind_of, new_element};
 use super::elevation::ElevationPoint;
 use super::line_edits::LineEdits;
 use super::profile::{ProfileShape, ProfileSlice};
+use crate::ground::RunoffArea;
 use crate::layout::{
     ElementSpec, LayoutError, MAX_ELEMENTS, Pose, TrackSpec, exit_width_m, start_before,
     start_for_rotation,
@@ -98,6 +99,8 @@ pub struct Document {
     pub(super) slices: Vec<ProfileSlice>,
     /// The cross-section used everywhere when there are no slices.
     pub(super) default_profile: ProfileShape,
+    /// Drivable off-track areas (ground model); see `editor::runoff`.
+    pub(super) runoff: Vec<RunoffArea>,
 }
 
 impl Default for Document {
@@ -154,6 +157,7 @@ impl Document {
             elevation: Vec::new(),
             slices: Vec::new(),
             default_profile: ProfileShape::default(),
+            runoff: Vec::new(),
         }
     }
 
@@ -260,6 +264,8 @@ impl Document {
         // Elevation points and profile slices on it go with it.
         self.drop_elevation_on(index);
         self.drop_slices_on(index);
+        // So do off-track areas anchored to it.
+        self.drop_runoff_on(index);
         self.track.elements.remove(index);
         let id = self.ids.remove(index);
         self.kind_memory.remove(&id);
