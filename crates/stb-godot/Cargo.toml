@@ -1,0 +1,22 @@
+[package]
+name = "stb-godot"
+description = "Godot 4 extension: the track builder core exposed to the editor UI."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+# cdylib is what Godot loads; rlib lets `cargo test` run the engine-free session logic.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+stb-core = { path = "../stb-core" }
+godot = "0.5"
+
+[dev-dependencies]
+tempfile = "3"

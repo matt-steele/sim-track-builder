@@ -2,7 +2,7 @@
 # The TypeScript web app at the repository root stays until milestone 3 reaches parity.
 [workspace]
 resolver = "3"
-members = ["crates/stb-core", "crates/stb-cli"]
+members = ["crates/stb-core", "crates/stb-cli", "crates/stb-godot"]
 
 [workspace.package]
 version = "0.1.0"

@@ -31,3 +31,5 @@ test-results
 
 # Rust
 /target
+godot/bin/
+godot/.godot/
