@@ -9,6 +9,8 @@
 mod arrays;
 
 use stb_core::handle::{AxisDrag, DragConstraint, Ray};
+
+use crate::session::describe_error;
 use stb_core::math::{UP, Vec3};
 use stb_core::terrain::{
     Brush, ConformSpec, Falloff, GridSpec, Heightfield, RoadSample, TerrainMeshSpec, TileId, brush,
@@ -119,8 +121,8 @@ impl TerrainSession {
             .is_some_and(|n| covers(n.spec(), lo, hi));
         if !fits {
             let spec =
-                GridSpec::around(lo, hi, MARGIN_M, GRID_SPACING_M).map_err(|e| e.to_string())?;
-            self.natural = Some(Heightfield::flat(spec, 0.0).map_err(|e| e.to_string())?);
+                GridSpec::around(lo, hi, MARGIN_M, GRID_SPACING_M).map_err(describe_error)?;
+            self.natural = Some(Heightfield::flat(spec, 0.0).map_err(describe_error)?);
             self.handle = None;
         }
         self.road = road;
@@ -156,7 +158,7 @@ impl TerrainSession {
             col: index % cols,
             row: index / cols,
         };
-        let mesh = tile_mesh(hf, &self.tiling, id).map_err(|e| e.to_string())?;
+        let mesh = tile_mesh(hf, &self.tiling, id).map_err(describe_error)?;
         Ok(MeshArrays::from_mesh(&mesh))
     }
 
