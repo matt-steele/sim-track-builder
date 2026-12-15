@@ -20,6 +20,13 @@ const KERB_SELECTED := 1
 ## frames, and how steeply it looks down on it, degrees.
 const PREVIEW_KERB_MESH := 0
 const PREVIEW_KERB_PITCH_DEG := 25.0
+## The seventh picture (walls in the 3D preview, T-022): the preset's wall is one of each
+## kind along the first straight, between these road-edge sample indexes, and the camera
+## looks down on the first wall mesh at this angle, degrees.
+const WALL_KINDS := ["concrete", "tyreWall", "armco", "catchFence"]
+const WALL_FIRST_SAMPLE := 2
+const WALL_LAST_SAMPLE := 10
+const PREVIEW_WALL_PITCH_DEG := 30.0
 
 
 ## Frames the editor needs after a change before it has laid out and drawn.
@@ -73,6 +80,27 @@ static func _show_preview_kerbs(tree: SceneTree, main: Control) -> void:
 	await _settle(tree)
 
 
+## Puts one wall of each kind on the road, one after another on the left edge, and
+## shows the 3D preview with the camera framing them from a low angle.
+static func _show_preview_walls(tree: SceneTree, main: Control) -> void:
+	var edge: PackedVector2Array = main.session.edge(0)
+	var span := WALL_LAST_SAMPLE - WALL_FIRST_SAMPLE
+	for i in WALL_KINDS.size():
+		var from := WALL_FIRST_SAMPLE + i * span
+		main.session.add_wall_between(WALL_KINDS[i], edge[from], edge[from + span - 1])
+	var preview: SubViewportContainer = main.map_area.preview
+	main.on_edited()
+	main.map_area.show_view(main.map_area.View.PREVIEW)
+	await _settle(tree)
+	var frame := AABB()
+	for wall: MeshInstance3D in preview.walls:
+		frame = wall.get_aabb() if frame.size == Vector3.ZERO else frame.merge(wall.get_aabb())
+	preview.orbit.frame(frame)
+	preview.orbit.pitch = deg_to_rad(PREVIEW_WALL_PITCH_DEG)
+	preview._apply_camera()
+	await _settle(tree)
+
+
 ## Loads the editor into the window and returns `{shot name: Image}` for its fixed states.
 ## The editor is freed afterwards.
 static func take(tree: SceneTree) -> Dictionary:
@@ -101,6 +129,8 @@ static func take(tree: SceneTree) -> Dictionary:
 	pictures["ui_kerbs"] = _grab(tree)
 	await _show_preview_kerbs(tree, main)
 	pictures["ui_preview_kerbs"] = _grab(tree)
+	await _show_preview_walls(tree, main)
+	pictures["ui_preview_walls"] = _grab(tree)
 	tree.root.remove_child(main)
 	main.free()
 	return pictures
