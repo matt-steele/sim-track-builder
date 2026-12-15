@@ -1,0 +1,183 @@
+//! The saved description of a kerb: its side, where it starts and ends, its width,
+//! height and cross profile. Field names are camelCase (`kerbs` in a `.stbtrack` save).
+
+use std::f64::consts::PI;
+
+use serde::{Deserialize, Serialize};
+
+use crate::layout::Station;
+use crate::pit::Side;
+
+/// Most kerbs one track may have, which bounds memory and export time.
+pub const MAX_KERBS: usize = 256;
+/// Narrowest a kerb may be, metres.
+pub const MIN_WIDTH_M: f64 = 0.3;
+/// Widest a kerb may be, metres.
+pub const MAX_WIDTH_M: f64 = 3.0;
+/// Width of a new kerb, metres (a typical circuit kerb).
+pub const DEFAULT_WIDTH_M: f64 = 1.2;
+/// Highest a kerb's profile may rise above the road, metres.
+pub const MAX_HEIGHT_M: f64 = 0.15;
+/// Height of a new kerb, metres.
+pub const DEFAULT_HEIGHT_M: f64 = 0.05;
+/// Profile of a new kerb.
+pub const DEFAULT_PROFILE: KerbProfile = KerbProfile::Rounded;
+/// Length over which each end of a kerb tapers from nothing to its full width, metres.
+/// A short kerb tapers over a third of its length instead.
+pub const TAPER_M: f64 = 2.0;
+/// Most of a road's half width a kerb may cover, so the road always keeps a lane.
+pub const MAX_ROAD_SHARE: f64 = 0.4;
+/// Where across a ramp kerb its top is, from its inner edge (0) to its outer edge (1).
+pub const RAMP_PEAK: f64 = 0.8;
+/// Prefix of kerb ids (`k1`, `k2`, ...).
+pub const KERB_ID_PREFIX: &str = "k";
+
+/// A kerb's shape across, from its inner edge to the road edge. Every profile is flush
+/// with the road at both edges.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum KerbProfile {
+    /// Painted on the road: no rise.
+    Flat,
+    /// A smooth hump, highest in the middle.
+    Rounded,
+    /// Rises steadily to its top near the road edge, then drops back (a sawtooth kerb).
+    Ramp,
+}
+
+impl KerbProfile {
+    /// Every profile, in the order the editor lists them.
+    pub const ALL: [Self; 3] = [Self::Flat, Self::Rounded, Self::Ramp];
+
+    /// The name it saves as, which the editor also passes around (`rounded`).
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Flat => "flat",
+            Self::Rounded => "rounded",
+            Self::Ramp => "ramp",
+        }
+    }
+
+    /// The words the editor shows for it.
+    #[must_use]
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Flat => "Flat (painted)",
+            Self::Rounded => "Rounded",
+            Self::Ramp => "Ramp (sawtooth)",
+        }
+    }
+
+    /// The profile saved as `name`, if any.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|p| p.name() == name)
+    }
+
+    /// The rise at `t` across the kerb (0 at its inner edge, 1 at the road edge), as a
+    /// share of its height: 0 at both edges, at most 1. `t` is held to 0 to 1.
+    #[must_use]
+    pub fn rise(self, t: f64) -> f64 {
+        let t = t.clamp(0.0, 1.0);
+        match self {
+            Self::Flat => 0.0,
+            Self::Rounded => (PI * t).sin(),
+            Self::Ramp if t <= RAMP_PEAK => t / RAMP_PEAK,
+            Self::Ramp => (1.0 - t) / (1.0 - RAMP_PEAK),
+        }
+    }
+
+    /// How fast [`Self::rise`] changes with `t`, for the surface normals.
+    #[must_use]
+    pub fn slope(self, t: f64) -> f64 {
+        let t = t.clamp(0.0, 1.0);
+        match self {
+            Self::Flat => 0.0,
+            Self::Rounded => PI * (PI * t).cos(),
+            Self::Ramp if t < RAMP_PEAK => 1.0 / RAMP_PEAK,
+            Self::Ramp => -1.0 / (1.0 - RAMP_PEAK),
+        }
+    }
+}
+
+/// A kerb along one edge of the main track.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Kerb {
+    /// Unique id within the document (`k1`, `k2`, ...).
+    pub id: String,
+    /// Which edge of the road, looking in the driving direction.
+    pub side: Side,
+    /// Where it starts.
+    pub start: Station,
+    /// Where it ends, further along in the driving direction (past the start line on a
+    /// circuit when it wraps round it).
+    pub end: Station,
+    /// Width in from the road edge, metres.
+    pub width_m: f64,
+    /// Highest rise above the road, metres.
+    pub height_m: f64,
+    /// Shape across.
+    pub profile: KerbProfile,
+}
+
+impl Kerb {
+    /// Checks the numbers: a finite width and height in range, and fractions 0 to 1.
+    ///
+    /// # Errors
+    /// A sentence for the user naming what is out of range.
+    pub fn check(&self) -> Result<(), String> {
+        if !(MIN_WIDTH_M..=MAX_WIDTH_M).contains(&self.width_m) {
+            return Err(format!(
+                "a kerb's width must be {MIN_WIDTH_M} to {MAX_WIDTH_M} m"
+            ));
+        }
+        if !(0.0..=MAX_HEIGHT_M).contains(&self.height_m) {
+            return Err(format!("a kerb's height must be 0 to {MAX_HEIGHT_M} m"));
+        }
+        let on_element = |s: &Station| (0.0..=1.0).contains(&s.fraction);
+        if !(on_element(&self.start) && on_element(&self.end)) {
+            return Err("a kerb's ends must lie on their elements".to_owned());
+        }
+        Ok(())
+    }
+
+    /// Both stations: its start, then its end.
+    pub fn stations(&self) -> impl Iterator<Item = &Station> {
+        [&self.start, &self.end].into_iter()
+    }
+
+    /// The same kerb seen driving the other way: start and end swap, each is measured
+    /// from the other end of its element and the side flips, so it stays where it is.
+    #[must_use]
+    pub fn reversed(&self) -> Self {
+        let flip = |s: &Station| Station::new(&s.element, 1.0 - s.fraction);
+        Self {
+            side: self.side.opposite(),
+            start: flip(&self.end),
+            end: flip(&self.start),
+            ..self.clone()
+        }
+    }
+}
+
+/// Checks a whole list: at most [`MAX_KERBS`], unique ids, and each kerb's numbers.
+///
+/// # Errors
+/// A sentence for the user naming the first problem.
+pub fn check_kerbs(kerbs: &[Kerb]) -> Result<(), String> {
+    if kerbs.len() > MAX_KERBS {
+        return Err(format!("a track can have at most {MAX_KERBS} kerbs"));
+    }
+    let mut ids: Vec<&str> = kerbs.iter().map(|k| k.id.as_str()).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    if ids.len() != kerbs.len() {
+        return Err("every kerb needs its own id".to_owned());
+    }
+    kerbs.iter().try_for_each(Kerb::check)
+}
+
+#[cfg(test)]
+mod tests;
