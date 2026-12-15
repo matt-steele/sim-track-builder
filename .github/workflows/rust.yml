@@ -32,8 +32,9 @@ jobs:
       # runner) and their unit tests, one per helper function.
       - name: Release scripts (shellcheck and tests)
         run: |
-          shellcheck -x scripts/fetch-godot.sh scripts/time-export.sh scripts/lib/*.sh scripts/release/*.sh scripts/brand-macos-app.sh scripts/tests/*.sh
+          shellcheck -x scripts/fetch-godot.sh scripts/time-export.sh scripts/run-godot-tests.sh scripts/lib/*.sh scripts/release/*.sh scripts/brand-macos-app.sh scripts/tests/*.sh
           scripts/tests/test-release-lib.sh
+          scripts/tests/test-godot-log.sh
 
   coverage:
     name: Every function tested (coverage)
@@ -182,15 +183,16 @@ jobs:
           bin="$(scripts/fetch-godot.sh ${{ matrix.platform }} godot-app)"
           echo "bin=$bin" >> "$GITHUB_OUTPUT"
       - name: Smoke test (load the extension, edit, export, check files)
-        # A script error leaves Godot running, so cap the time.
+        # A script error leaves Godot running, so cap the time. The runner also fails on any
+        # SCRIPT ERROR or engine error line, since Godot prints those and still exits 0 (B-10).
         timeout-minutes: 5
         run: |
           mkdir smoke-out
-          "${{ steps.godot.outputs.bin }}" --headless --path godot --script res://tests/smoke.gd -- "$PWD/smoke-out"
+          scripts/run-godot-tests.sh "${{ steps.godot.outputs.bin }}" smoke "$PWD/smoke-out"
       - name: GDScript unit tests (every script function, NFR-10)
         timeout-minutes: 5
         run: |
-          "${{ steps.godot.outputs.bin }}" --headless --path godot --script res://tests/run_tests.gd
+          scripts/run-godot-tests.sh "${{ steps.godot.outputs.bin }}" unit
       - name: Assemble a runnable bundle
         run: |
           mkdir -p bundle/godot-app

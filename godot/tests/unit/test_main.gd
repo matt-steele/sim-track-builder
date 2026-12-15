@@ -570,6 +570,8 @@ func test_dialogs_open() -> void:
 	main.preferences_dialog.hide()
 	var before: int = main.get_child_count()
 	main.show_shortcuts()
+	# Dialogs are exclusive: close the shortcuts before opening About, as a user must.
+	(main.get_child(main.get_child_count() - 1) as Window).hide()
 	main.show_about()
 	check(main.get_child_count() == before + 2, "help dialogs")
 
