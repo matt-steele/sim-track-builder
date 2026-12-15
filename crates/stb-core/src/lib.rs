@@ -16,6 +16,7 @@ pub mod editor;
 pub mod export;
 pub mod kn5;
 pub mod layout;
+pub mod line;
 pub mod math;
 pub mod mesh;
 pub mod scene;
