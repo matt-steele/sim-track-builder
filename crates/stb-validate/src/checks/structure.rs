@@ -1,6 +1,8 @@
 //! The folder holds the files the Mugello reference has that AC needs, and
 //! `models.ini` lists `.kn5` files that exist.
 
+use stb_core::naming::TRACK_ID;
+
 use crate::check::{Check, Finding, Severity};
 use crate::ini::Section;
 use crate::track::{
@@ -16,8 +18,6 @@ pub const RECOMMENDED: [&str; 4] = [MAP_PNG, MAP_INI, OUTLINE_PNG, PREVIEW_PNG];
 const TRIPLE_KEYS: [&str; 2] = ["POSITION", "ROTATION"];
 /// Values in a triple.
 const TRIPLE_LEN: usize = 3;
-/// Longest track folder name AC accepts (the AC track guide).
-pub const MAX_ID_LEN: usize = 32;
 
 /// Checks the folder layout against the Mugello reference.
 pub struct Structure;
@@ -52,15 +52,15 @@ impl Check for Structure {
     }
 }
 
-/// Warns when the folder name breaks the AC track guide's rule: at most [`MAX_ID_LEN`]
-/// characters, all lowercase letters, digits or underscores.
+/// Warns when the folder name breaks the AC track guide's rule, checked with the
+/// same [`TRACK_ID`] rule the exporter enforces (T-069). Only a warning here: the
+/// validator also reads third-party tracks, which AC may still load.
 fn track_id(id: &str, out: &mut Vec<Finding>) {
-    let allowed = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_';
-    if id.len() > MAX_ID_LEN || !id.bytes().all(allowed) {
+    if let Err(e) = TRACK_ID.check(id) {
         out.push(Finding::new(
             Severity::Warning,
             None,
-            format!("folder name {id} should be at most {MAX_ID_LEN} characters of a-z, 0-9 and _"),
+            format!("folder name: {e}"),
         ));
     }
 }

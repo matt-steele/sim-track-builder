@@ -21,6 +21,7 @@ pub mod layout;
 pub mod line;
 pub mod math;
 pub mod mesh;
+pub mod naming;
 pub mod pit;
 pub mod scene;
 pub mod surface;

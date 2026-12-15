@@ -4,6 +4,7 @@
 use super::build::{STRAIGHT_TOLERANCE_RAD, SceneError, SceneSpec};
 use super::markers::{MAX_SLOTS, marker_extent};
 use super::material::SceneAssets;
+use crate::naming::TRACK_ID;
 use crate::track::Centreline;
 
 /// Whether `name` is non-empty and made only of letters, digits, `-`, `_` and `.`.
@@ -49,9 +50,10 @@ pub(super) fn validate(
     spec: &SceneSpec,
     assets: &SceneAssets,
 ) -> Result<(), SceneError> {
-    // Names become file and node names, and samplers find textures by name.
+    // The track name is the folder and `.kn5` name, so it follows AC's id rule (T-069).
+    TRACK_ID.check(&spec.name).map_err(SceneError::BadTrackId)?;
+    // Texture names become file names in the `.kn5`, and samplers find textures by name.
     for (what, name) in [
-        ("track name", spec.name.as_str()),
         ("road texture name", assets.road.name.as_str()),
         ("grass texture name", assets.grass.name.as_str()),
     ] {

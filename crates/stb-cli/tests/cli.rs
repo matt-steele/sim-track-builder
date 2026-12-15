@@ -48,5 +48,8 @@ fn failures_exit_non_zero_with_a_message() {
         .output()
         .unwrap();
     assert!(!out.status.success());
-    assert!(String::from_utf8_lossy(&out.stderr).contains("stb-export:"));
+    // The message names the id rule's fix (T-069).
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("stb-export:"), "{stderr}");
+    assert!(stderr.contains("try \"bad_id\""), "{stderr}");
 }

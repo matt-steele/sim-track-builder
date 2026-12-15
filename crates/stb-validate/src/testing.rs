@@ -12,6 +12,8 @@ use crate::track::TrackFolder;
 
 /// Texture side for exported fixtures, small so tests stay fast.
 const FIXTURE_TEXTURE_SIDE: u32 = 16;
+/// A track id the exporter accepts, for fixtures whose folder is renamed afterwards.
+const VALID_FIXTURE_ID: &str = "oval";
 
 /// A track folder in a temporary directory, deleted when dropped.
 pub struct Fixture {
@@ -39,6 +41,18 @@ impl Fixture {
         let files = build_track_files(&line, &spec).unwrap();
         let root = write_files(dir.path(), &files).unwrap();
         Self { _dir: dir, root }
+    }
+
+    /// The default oval exported as `oval`, in a folder renamed to `folder`, which may
+    /// break the id rule the exporter enforces (as a third-party track's folder might).
+    pub fn oval_in_folder(folder: &str) -> Self {
+        let Self { _dir: dir, root } = Self::oval(VALID_FIXTURE_ID);
+        let renamed = root.with_file_name(folder);
+        std::fs::rename(&root, &renamed).unwrap();
+        Self {
+            _dir: dir,
+            root: renamed,
+        }
     }
 
     /// The default oval raised onto `surface`, exported by the core into a folder named `id`.
