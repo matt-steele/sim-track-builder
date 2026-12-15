@@ -1,15 +1,16 @@
 //! Builds every file of a track folder in memory.
 
+use super::cameras::{CAMERA_SET_NAME, CameraPlan, plan_cameras};
 use super::error::ExportError;
 use super::paths::{
-    FAST_LANE, KN5_EXTENSION, MAP_INI, MAP_PNG, MODELS_INI, OUTLINE_PNG, PIT_LANE, PREVIEW_PNG,
-    SURFACES_INI, UI_JSON,
+    CAMERAS_INI, FAST_LANE, KN5_EXTENSION, MAP_INI, MAP_PNG, MODELS_INI, OUTLINE_PNG, PIT_LANE,
+    PREVIEW_PNG, SURFACES_INI, UI_JSON,
 };
 use super::render::{Bounds, MapView, draw_track};
 use super::textures::{SurfaceTexture, surface_texture};
 use crate::acdata::{
-    AiParams, MapPlacement, Run, SpeedLimit, TrackInfo, map_ini, models_ini, surfaces_ini,
-    ui_track_json, write_fast_lane, write_pit_lane,
+    AiParams, MapPlacement, Run, SpeedLimit, TrackInfo, cameras_ini, map_ini, models_ini,
+    surfaces_ini, ui_track_json, write_fast_lane, write_pit_lane,
 };
 use crate::kn5::write_kn5;
 use crate::scene::{AreaTextures, SceneAssets, SceneSpec, Surface, build_scene};
@@ -76,6 +77,8 @@ pub struct ExportSpec {
     pub city: String,
     /// Side of the procedural textures, pixels.
     pub texture_side: u32,
+    /// Where the replay cameras stand.
+    pub cameras: CameraPlan,
     /// The pit lane's AI line, when the track has a pit lane (`scene.pit` holds its road).
     pub pit_ai: Option<PitAi>,
 }
@@ -92,6 +95,7 @@ impl ExportSpec {
             country: DEFAULT_PLACE.to_owned(),
             city: DEFAULT_PLACE.to_owned(),
             texture_side: DEFAULT_TEXTURE_SIDE,
+            cameras: CameraPlan::default(),
             pit_ai: None,
         }
     }
@@ -245,6 +249,10 @@ pub fn build_track_files_with_ai(
         },
         text_file(MODELS_INI, models_ini(&[&kn5_name])),
         text_file(SURFACES_INI, surfaces_ini(&Surface::ALL)),
+        text_file(
+            CAMERAS_INI,
+            cameras_ini(CAMERA_SET_NAME, &plan_cameras(line, &spec.cameras)?)?,
+        ),
         TrackFile {
             path: FAST_LANE.to_owned(),
             bytes: write_fast_lane(ai_line, &spec.ai)?,
