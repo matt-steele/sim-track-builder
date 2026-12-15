@@ -93,3 +93,29 @@ step is needed. To be investigated with the next gdext release that targets Godo
 Each pull request's CI run also uploads a ready-to-run bundle per OS (`sim-track-builder-Windows`,
 `-Linux`, `-macOS`): unzip it and run `run.bat` (Windows) or `run.sh` (Linux, macOS). On macOS you
 may need to allow the app in System Settings, Privacy and Security, the first time.
+
+## Visual checks
+
+CI's **Visual checks** job draws what we export and compares it with committed pictures, so a
+change that looks wrong fails even when every unit test passes. It runs
+`scripts/visual-check.sh <godot> <bin dir> <work dir>`:
+
+- Exports the oval and the square circuit, loads each `.kn5` through the extension's `Kn5Scene`,
+  and draws a top-down and an isometric view in Godot's Compatibility (GLES3) renderer. Surfaces
+  are flat unlit colours (ROAD grey, GRASS green, ...) so pictures do not depend on the GPU.
+- Screenshots the editor screen empty and with a preset loaded.
+- Compares each with `godot/tests/golden/*.png`: a pixel differs when a channel is more than 12/255
+  off; a track picture fails above 0.2% differing pixels, an editor picture above 2% (text). All the
+  numbers are in `godot/visual/visual_config.gd`.
+- Proves it can fail: a different track under the oval's name must be caught.
+- Uploads `actual/` and `diff/` (differences in red) as the `visual-checks` artifact.
+
+It needs a display and software OpenGL (`xvfb-run`, Mesa), never `--headless`. To accept an intended
+change, rewrite the goldens, look at them, and commit them:
+
+```sh
+scripts/visual-check.sh <godot> target/release /tmp/visual --update
+```
+
+The CI artifact holds the pictures CI drew, which is the safest source when goldens made on your
+machine differ from CI's by more than the tolerance.

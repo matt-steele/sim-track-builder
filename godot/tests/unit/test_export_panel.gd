@@ -53,3 +53,17 @@ func test_export_track_reports_success_and_failure() -> void:
 	check(seen[0][1].begins_with("Export failed") and seen[1][1].begins_with("Exported to"), "messages %s" % [seen])
 	check(FileAccess.file_exists(dir.path_join("unit_track/unit_track.kn5")), "kn5 missing")
 	Helpers.remove_folder(dir)
+
+
+func test_export_track_adds_the_note_for_a_short_straight() -> void:
+	var seen := []
+	var s := Helpers.stadium()
+	s.set_field(0, "lengthM", 60.0)
+	s.set_field(2, "lengthM", 60.0)
+	var dir := Helpers.temp_folder("export-short")
+	var panel := _panel(s, seen)
+	panel.out_dir.text = dir
+	panel.track_id.text = "short_track"
+	check(panel.export_track(), "export failed: %s" % [seen])
+	check(seen[0][1].contains("grid slots"), "no note: %s" % [seen])
+	Helpers.remove_folder(dir)

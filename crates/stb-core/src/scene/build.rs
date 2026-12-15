@@ -97,8 +97,9 @@ pub enum SceneError {
     BadSize(&'static str),
     /// The track name or a texture name is empty, has odd characters, or repeats; holds which.
     BadName(&'static str),
-    /// The road bends within the stretch the grid and pit boxes need.
-    NotStraight,
+    /// The road bends within the stretch the grid and pit boxes need; holds that
+    /// stretch's length, metres.
+    NotStraight(f64),
     /// Moving the start line produced an invalid loop.
     Line(CentrelineError),
     /// The grass band is wider than the tightest turn leaves room for.
@@ -121,7 +122,10 @@ impl fmt::Display for SceneError {
                 write!(f, "the grass band is wider than the tightest turn allows")
             }
             Self::Line(e) => write!(f, "{e}"),
-            Self::NotStraight => write!(f, "the grid and pit boxes need a straighter start line"),
+            Self::NotStraight(needed_m) => write!(
+                f,
+                "the grid and pit boxes need a straight at least {needed_m:.0} m long; lengthen one straight to that"
+            ),
         }
     }
 }
@@ -185,7 +189,7 @@ fn validate(line: &Centreline, spec: &SceneSpec, assets: &SceneAssets) -> Result
     };
     let (behind, ahead) = marker_extent(layout);
     if line.max_heading_change(-behind, ahead) > STRAIGHT_TOLERANCE_RAD {
-        return Err(SceneError::NotStraight);
+        return Err(SceneError::NotStraight(behind + ahead));
     }
     Ok(())
 }

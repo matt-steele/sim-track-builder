@@ -12,6 +12,7 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 use stb_core::editor::{BuiltTrack, Editor, open_file};
 use stb_core::export::{ExportSpec, build_track_files, verify, write_files};
 use stb_core::layout::{FileError, MAX_FILE_BYTES};
+use stb_core::scene::MarkerLayout;
 use stb_core::track::{CentrelineSource, OvalSpec, Turn};
 
 /// Track id used by `oval` when none is given.
@@ -141,7 +142,12 @@ fn export_layout(args: &LayoutArgs, out: &mut impl Write) -> Result<(), Box<dyn 
         spec.texture_side = side;
     }
     let built = editor.build_export(&spec)?;
-    write_built(&built, &args.out, out)
+    write_built(&built, &args.out, out)?;
+    // Say so when the longest straight held fewer grid slots than asked for.
+    if let Some(note) = built.marker_note(&spec) {
+        writeln!(out, "{note}")?;
+    }
+    Ok(())
 }
 
 /// Writes a built track folder into `out_dir`, then reports where.
@@ -174,6 +180,10 @@ fn export_oval(args: &OvalArgs, out: &mut impl Write) -> Result<(), Box<dyn Erro
     let built = BuiltTrack {
         files,
         length_m: line.length(),
+        markers: MarkerLayout {
+            grid_slots: spec.scene.grid_slots,
+            pit_boxes: spec.scene.pit_boxes,
+        },
     };
     write_built(&built, &args.out, out)
 }

@@ -189,9 +189,10 @@ fn rejects_bad_names_and_bendy_start_lines() {
     .unwrap();
     assert_eq!(
         build_scene(&short, &SceneSpec::new("x"), assets()),
-        Err(SceneError::NotStraight)
+        Err(SceneError::NotStraight(168.0))
     );
-    assert!(SceneError::NotStraight.to_string().contains("straighter"));
+    // The message says how long a straight is needed.
+    assert!(SceneError::NotStraight(168.0).to_string().contains("168 m"));
     assert!(
         SceneError::BadName("track name")
             .to_string()
