@@ -14,6 +14,7 @@
 
 mod binary;
 mod model;
+pub mod probe;
 mod read;
 mod validate;
 mod write;

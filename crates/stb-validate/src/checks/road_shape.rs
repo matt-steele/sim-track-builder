@@ -51,7 +51,7 @@ impl Check for RoadShape {
 
     fn run(&self, track: &TrackFolder) -> Vec<Finding> {
         // Lines that can't be read are the AI check's to report.
-        let road = RoadSurface::from_kn5s(parsed_kn5s(track).map(|(_, k)| k));
+        let road = RoadSurface::road_from_kn5s(parsed_kn5s(track).map(|(_, k)| k));
         let mut out = Vec::new();
         if let Ok(line) = track.fast_lane() {
             let profile = Profile::closed(line);

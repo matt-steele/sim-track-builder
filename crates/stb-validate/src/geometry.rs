@@ -2,13 +2,12 @@
 //! distances from points to an AI line, measured on the ground (X and Z).
 
 use stb_core::acdata::AiPoint;
+pub(crate) use stb_core::kn5::probe::multiply;
 use stb_core::kn5::{IDENTITY, Node, NodeKind};
 use stb_core::math::Vec3;
 
 /// Values in a 4x4 matrix.
 const MATRIX_LEN: usize = 16;
-/// Side of a 4x4 matrix.
-const MATRIX_SIDE: usize = 4;
 /// Offset of the forward (Z) axis row in a row-major matrix.
 const FORWARD_ROW: usize = 8;
 /// Offset of the translation row in a row-major matrix.
@@ -23,19 +22,6 @@ pub struct Placed {
     pub position: Vec3,
     /// World forward (Z) axis; for grid slots and pits, the way the car faces.
     pub forward: Vec3,
-}
-
-/// `a` then `b`, for row-major matrices with row vectors (as `.kn5` stores them).
-pub(crate) fn multiply(a: &[f32; MATRIX_LEN], b: &[f32; MATRIX_LEN]) -> [f32; MATRIX_LEN] {
-    let mut out = [0.0; MATRIX_LEN];
-    for row in 0..MATRIX_SIDE {
-        for col in 0..MATRIX_SIDE {
-            out[row * MATRIX_SIDE + col] = (0..MATRIX_SIDE)
-                .map(|k| a[row * MATRIX_SIDE + k] * b[k * MATRIX_SIDE + col])
-                .sum();
-        }
-    }
-    out
 }
 
 /// Three matrix values from `offset` as a vector.

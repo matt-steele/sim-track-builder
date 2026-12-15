@@ -8,6 +8,7 @@ use crate::export::ExportSpec;
 use crate::kn5::{NodeKind, read_kn5};
 use crate::layout::{Station, station_s};
 use crate::line::ai_centreline;
+use crate::scene::SPAWN_CLEARANCE_M;
 
 /// A closed stadium circuit: two 300 m straights joined by two left 180° corners.
 const STADIUM: &str = r#"{"format": "stb-file", "version": 1, "kind": "track", "name": "stadium",
@@ -124,30 +125,25 @@ fn ground_heights(built: &BuiltTrack) -> (f32, f32) {
     range
 }
 
-/// How far the dummy called `name` sits above (or below) the nearest ground vertex
-/// in plan, in a built track's `.kn5`, metres.
-fn height_above_ground(built: &BuiltTrack, name: &str) -> f32 {
+/// How far the dummy called `name` sits above the collision ground under it, in a
+/// built track's `.kn5`, metres.
+fn height_above_ground(built: &BuiltTrack, name: &str) -> f64 {
     let kn5 = read_kn5(built.files.get("stb_test.kn5").unwrap()).unwrap();
-    let nodes = kn5.root.walk();
-    let at = nodes
+    let at = kn5
+        .root
+        .walk()
         .iter()
         .find_map(|n| match (&n.kind, n.name == name) {
-            (NodeKind::Dummy { matrix }, true) => Some([matrix[12], matrix[13], matrix[14]]),
+            (NodeKind::Dummy { matrix }, true) => Some(crate::math::Vec3::new(
+                f64::from(matrix[12]),
+                f64::from(matrix[13]),
+                f64::from(matrix[14]),
+            )),
             _ => None,
         })
         .unwrap();
-    let plan = |p: [f32; 3]| (p[0] - at[0]).hypot(p[2] - at[2]);
-    let nearest = nodes
-        .iter()
-        .filter(|n| !n.name.starts_with("AC_"))
-        .filter_map(|n| match &n.kind {
-            NodeKind::Mesh(mesh) => Some(mesh.vertices.iter().map(|v| v.position)),
-            NodeKind::Dummy { .. } => None,
-        })
-        .flatten()
-        .min_by(|a, b| plan(*a).total_cmp(&plan(*b)))
-        .unwrap();
-    at[1] - nearest[1]
+    let ground = crate::kn5::probe::SurfaceProbe::ground_from_kn5s([&kn5]);
+    at.y - ground.nearest_height(at).unwrap()
 }
 
 #[test]
@@ -168,13 +164,19 @@ fn a_hilly_track_exports_with_road_ai_and_grid_on_the_heights() {
     // The ground reaches the hill top (13 m at the raised edge) and never goes below 0.
     let (low, high) = ground_heights(&built);
     assert!(low > -0.01 && (high - 13.0).abs() < 0.05, "{low} {high}");
-    // The AI line climbs too, and the pole slot sits on the road.
+    // The AI line climbs too, and the pole slot and first pit box stand the spawn
+    // clearance above the ground under them (T-070).
     let ai = read_fast_lane(built.files.get("ai/fast_lane.ai").unwrap()).unwrap();
     let peak = ai.iter().map(|p| p.position.y).fold(f64::MIN, f64::max);
     assert!(peak > 11.0, "{peak}");
     assert!(ai.iter().any(|p| p.forward.y > 0.01));
-    assert!(height_above_ground(&built, "AC_START_0").abs() < 0.3);
-    assert!(height_above_ground(&built, "AC_PIT_0").abs() < 0.3);
+    for spawn in ["AC_START_0", "AC_PIT_0", "AC_HOTLAP_START_0"] {
+        let clearance = height_above_ground(&built, spawn);
+        assert!(
+            (clearance - SPAWN_CLEARANCE_M).abs() < 1e-3,
+            "{spawn} {clearance}"
+        );
+    }
     // A level track has no heights at all.
     let flat = stadium_editor()
         .build_export(&ExportSpec::new("stb_test"))

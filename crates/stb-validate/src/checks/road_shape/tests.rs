@@ -167,7 +167,7 @@ fn banking_probes_under_a_bridge_read_the_lower_road() {
     };
     let mut kn5 = Kn5::default();
     kn5.root.children = vec![deck("1ROAD", 0.0), deck("2ROAD", 7.0)];
-    let road = RoadSurface::from_kn5s([&kn5]);
+    let road = RoadSurface::road_from_kn5s([&kn5]);
     let line: Vec<_> = (0..4)
         .map(|i| ai_point(f64::from(i) * 3.0 + 1.0, 0.3, i as f32 * 3.0))
         .collect();

@@ -10,6 +10,7 @@ mod ground_gaps;
 mod kn5;
 mod markers;
 mod road_shape;
+mod spawn_height;
 mod structure;
 mod surfaces;
 mod textures;
@@ -24,6 +25,9 @@ pub use kn5::Kn5Read;
 pub use markers::{Markers, REQUIRED as REQUIRED_MARKERS};
 pub use road_shape::{
     MAX_GRADE, MAX_TWIST_PER_M, MIN_CLEARANCE_M, MIN_CREST_RADIUS_M, RoadShape, SAME_LEVEL_M,
+};
+pub use spawn_height::{
+    BURIED_REACH_M, MAX_SPAWN_CLEARANCE_M, SPAWN_TOLERANCE_M, SpawnHeight, Stand, is_spawn, stand,
 };
 pub use structure::{RECOMMENDED, REQUIRED, Structure};
 pub use surfaces::{BUILTIN_KEYS, Surfaces};
@@ -56,6 +60,7 @@ pub fn builtin() -> Vec<Box<dyn Check>> {
         Box::new(Surfaces),
         Box::new(AiLines),
         Box::new(Markers),
+        Box::new(SpawnHeight),
         Box::new(RoadShape),
         Box::new(GroundGaps),
         Box::new(TimeAttack),
