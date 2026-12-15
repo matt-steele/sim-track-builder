@@ -70,3 +70,27 @@ fn the_default_profile_is_set_by_preset() {
     assert!(s.set_default_profile("wavy").is_err());
     assert!(pivot_of("centre").is_ok() && preset_of("flat").is_ok());
 }
+
+#[test]
+fn a_copied_curve_pastes_onto_another_slice_with_its_pivot() {
+    // Nothing to paste at first; then a camber copied from one slice lands on another.
+    let (mut s, id) = with_slice();
+    let other = s
+        .add_profile_slice_at(super::super::profile::tests::on_track(300.0))
+        .unwrap();
+    assert!(!s.has_profile_clipboard());
+    assert!(s.paste_profile_shape(&other).is_err());
+    s.set_profile_preset(&id, "camberLeft").unwrap();
+    s.set_profile_pivot(&id, "leftEdge").unwrap();
+    s.copy_profile_shape(&id).unwrap();
+    assert!(s.has_profile_clipboard());
+    s.paste_profile_shape(&other).unwrap();
+    assert_eq!(s.profile_points(&other), s.profile_points(&id));
+    let views = s.profile_slices();
+    assert_eq!(
+        (views[1].preset, views[1].pivot),
+        ("camberLeft", "leftEdge")
+    );
+    assert!(s.copy_profile_shape("v9").is_err());
+    assert!(s.paste_profile_shape("v9").is_err());
+}

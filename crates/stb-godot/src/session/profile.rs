@@ -88,12 +88,13 @@ impl Session {
             .map(|(_, id)| id)
     }
 
-    /// The plan distance of the road under map position `at`, or `None` off the road.
-    fn slice_spot(&self, at: [f64; 2]) -> Option<f64> {
+    /// The plan distance of the road under map position `at`, or `None` when it is
+    /// more than `grace_m` beyond the road's edge.
+    fn slice_spot(&self, at: [f64; 2], grace_m: f64) -> Option<f64> {
         let layout = self.editor.layout();
         let (x, y) = to_plan(at);
         let (s, offset) = layout.position_of(x, y, None);
-        (offset.abs() <= layout.track_at(s).half_width + SLICE_GRACE_M).then_some(s)
+        (offset.abs() <= layout.track_at(s).half_width + grace_m).then_some(s)
     }
 
     /// Adds a slice where map position `at` is on the road; returns its id.
@@ -101,8 +102,17 @@ impl Session {
     /// # Errors
     /// A click off the road, or a refused edit, as text.
     pub fn add_profile_slice_at(&mut self, at: [f64; 2]) -> Result<String, String> {
+        self.add_profile_slice_near(at, SLICE_GRACE_M)
+    }
+
+    /// Adds a slice where map position `at` is within `grace_m` of the road (the
+    /// map passes about 20 pixels' worth, so a click near the edge still lands).
+    ///
+    /// # Errors
+    /// A click too far from the road, or a refused edit, as text.
+    pub fn add_profile_slice_near(&mut self, at: [f64; 2], grace_m: f64) -> Result<String, String> {
         let s = self
-            .slice_spot(at)
+            .slice_spot(at, grace_m)
             .ok_or("click on the road to add a slice")?;
         let station = self.station_at(s)?;
         let now = self.now();
@@ -116,8 +126,22 @@ impl Session {
     /// # Errors
     /// A spot off the road, or a refused edit, as text.
     pub fn move_profile_slice_to(&mut self, id: &str, at: [f64; 2]) -> Result<(), String> {
-        let s = self.slice_spot(at).ok_or("keep the slice on the road")?;
-        let station = self.station_at(s)?;
+        let s = self
+            .slice_spot(at, SLICE_GRACE_M)
+            .ok_or("keep the slice on the road")?;
+        self.move_profile_slice_to_s(id, s)
+    }
+
+    /// Slides slice `id` to plan distance `s` (wrapped or clamped onto the lap), for
+    /// the card's position slider.
+    ///
+    /// # Errors
+    /// A distance that is not a number, or a refused edit, as text.
+    pub fn move_profile_slice_to_s(&mut self, id: &str, s: f64) -> Result<(), String> {
+        if !s.is_finite() {
+            return Err(format!("{s} is not a distance along the track"));
+        }
+        let station = self.station_at(self.lap_distance(s))?;
         let now = self.now();
         self.editor
             .move_profile_slice(id, station, now)

@@ -345,7 +345,7 @@ func test_road_profile_card_drives_the_map_and_inspector() -> void:
 	var at: Vector2 = main.session.edge(TrackSession.EDGE_CENTRE)[20]
 	main.profile_panel.set_editing(true)
 	check(main.view.profile_editing, "view not editing")
-	main.view.profile_tapped.emit(at)
+	main.view.profile_tapped.emit(at, 1.0)
 	var id: String = main.profile_panel.selected_slice
 	check(id != "" and main.profile_inspector.visible, "slice not added or inspector hidden")
 	main.view.profile_slice_picked.emit(id)
@@ -357,6 +357,9 @@ func test_road_profile_card_drives_the_map_and_inspector() -> void:
 	key.keycode = KEY_DELETE
 	check(main.handle_shortcut(key), "delete not handled")
 	check(main.session.profile_slices().is_empty(), "slice not removed")
+	main.view.profile_tapped.emit(at, 1.0)
+	main.view.profile_slice_delete_requested.emit(main.profile_panel.selected_slice)
+	check(main.session.profile_slices().is_empty(), "right-click delete not passed on")
 
 
 func test_drivable_areas_drive_the_view_and_delete() -> void:
@@ -390,7 +393,7 @@ func test_slice_pit_and_area_picks_replace_each_other() -> void:
 	main.view.session = main.session
 	Helpers.add_area(main.session)
 	main.profile_panel.set_editing(true)
-	main.view.profile_tapped.emit(main.session.edge(TrackSession.EDGE_CENTRE)[20])
+	main.view.profile_tapped.emit(main.session.edge(TrackSession.EDGE_CENTRE)[20], 1.0)
 	var slice: String = main.profile_panel.selected_slice
 	check(slice != "", "slice not added")
 	main.pick_runoff("a1/0", true)

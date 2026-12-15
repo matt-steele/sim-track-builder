@@ -14,7 +14,7 @@ func _inspector() -> VBoxContainer:
 	var inspector: VBoxContainer = add(ProfileInspector.new())
 	inspector.profile_panel = panel
 	inspector.setup(s)
-	panel.add_slice(s.edge(TrackSession.EDGE_CENTRE)[20])
+	panel.add_slice(s.edge(TrackSession.EDGE_CENTRE)[20], 1.0)
 	inspector.refresh()
 	return inspector
 
@@ -84,3 +84,31 @@ func test_remove_slice_button_and_stale_point() -> void:
 	check(inspector.selected_point == -1, "stale point kept")
 	inspector.remove_slice_button.pressed.emit()
 	check(inspector.session.profile_slices().is_empty(), "slice not removed")
+
+
+func test_slider_slides_the_slice_and_shows_its_place() -> void:
+	var inspector := _inspector()
+	var before: float = inspector.profile_panel.selected_view(inspector.session.profile_slices())["s"]
+	check_near(inspector.position_slider.value, before, "slider shows the slice", 0.01)
+	check(inspector.position_slider.max_value > before, "slider range")
+	inspector.position_slider.value = before + 30.0
+	check_near(inspector.session.profile_slices()[0]["s"], before + 30.0, "slid", 1.0)
+	check(not inspector.slide_to(NAN), "bad distance accepted")
+
+
+func test_copy_and_paste_move_a_curve_between_slices() -> void:
+	var inspector := _inspector()
+	var s: TrackSession = inspector.session
+	var first: String = inspector.slice_id()
+	check(inspector.paste_button.disabled, "paste offered before a copy")
+	inspector.set_preset("camberLeft")
+	check(inspector.copy_curve(), "copy refused")
+	inspector.refresh()
+	check(not inspector.paste_button.disabled, "paste not offered after a copy")
+	check(inspector.profile_panel.add_slice(s.edge(TrackSession.EDGE_CENTRE)[120], 1.0), "second slice")
+	inspector.set_preset("crowned")
+	inspector.refresh()
+	check(inspector.slice_id() != first and inspector.paste_curve(), "paste refused")
+	check(s.profile_slices()[1]["preset"] == "camberLeft", "curve not pasted")
+	inspector.profile_panel.selected_slice = "v9"
+	check(not inspector.copy_curve() and not inspector.paste_curve(), "unknown slice")

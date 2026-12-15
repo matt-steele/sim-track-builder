@@ -10,7 +10,7 @@ func _view() -> Control:
 	var view: Control = add(ProfileView.new())
 	view.size = Vector2(600, 400)
 	view.session = Helpers.stadium()
-	view.session.add_profile_slice_at(view.session.edge(TrackSession.EDGE_CENTRE)[20])
+	view.session.add_profile_slice_at(view.session.edge(TrackSession.EDGE_CENTRE)[20], 1.0)
 	view.profile_editing = true
 	view.show_session(view.session)
 	view.camera.fit(view._left + view._right, view.size, view.MARGIN_PX)
@@ -49,18 +49,29 @@ func test_slice_under_picks_bars_only_while_editing() -> void:
 	check(view.slice_under(_bar_pixel(view)) == "", "picked while not editing")
 
 
-func test_click_adds_while_adding_and_picks_otherwise() -> void:
+func test_click_while_editing_taps_with_a_snap_and_picks_otherwise() -> void:
 	var view := _view()
 	var taps: Array = []
 	var picks: Array = []
-	view.profile_tapped.connect(func(at: Vector2) -> void: taps.append(at))
+	view.profile_tapped.connect(func(at: Vector2, grace_m: float) -> void: taps.append([at, grace_m]))
 	view.element_picked.connect(func(index: int) -> void: picks.append(index))
-	view.profile_adding = true
 	view.click(Vector2(10, 10), view.session)
-	check(taps.size() == 1, "tap")
-	view.profile_adding = false
+	check(taps.size() == 1 and picks.is_empty(), "tap")
+	check_near(taps[0][1], view.metres(ProfileView.SLICE_SNAP_PX), "snap distance")
+	view.profile_editing = false
 	view.click(Vector2(10, 10), view.session)
 	check(picks.size() == 1 and taps.size() == 1, "pick")
+
+
+func test_right_click_on_a_bar_asks_to_remove_the_slice() -> void:
+	var view := _view()
+	var asked: Array = []
+	view.profile_slice_delete_requested.connect(func(id: String) -> void: asked.append(id))
+	var right := _left(true, _bar_pixel(view))
+	right.button_index = MOUSE_BUTTON_RIGHT
+	check(view._handle_slice_drag(right) and asked == [view._slices[0]["id"]], "asked")
+	right.position = Vector2(-500, -500)
+	check(not view._handle_slice_drag(right) and asked.size() == 1, "asked off the bar")
 
 
 func test_pressing_a_bar_claims_the_drag() -> void:

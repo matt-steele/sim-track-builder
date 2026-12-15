@@ -3,6 +3,7 @@
 //! they never change the layout, so they skip the layout and racing line rebuild.
 
 use super::document::EditError;
+use super::profile::ProfileShape;
 use super::state::Editor;
 use crate::layout::Station;
 use crate::surface::{CurveError, Pivot, ProfilePreset, ProfiledSurface};
@@ -64,6 +65,19 @@ impl Editor {
         now_ms: u64,
     ) -> Result<(), EditError> {
         self.apply_surface(None, now_ms, |d, _| d.set_profile_preset(id, preset))
+    }
+
+    /// Gives slice `id` a copy of `shape` (copy and paste).
+    ///
+    /// # Errors
+    /// See [`Document::set_profile_shape`](super::Document::set_profile_shape).
+    pub fn set_profile_shape(
+        &mut self,
+        id: &str,
+        shape: ProfileShape,
+        now_ms: u64,
+    ) -> Result<(), EditError> {
+        self.apply_surface(None, now_ms, |d, _| d.set_profile_shape(id, shape))
     }
 
     /// Pins slice `id` at `pivot`.

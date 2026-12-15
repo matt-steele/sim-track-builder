@@ -90,6 +90,8 @@ pub struct Session {
     runoff_drag_id: String,
     /// The background photo handle being dragged on the map, if any.
     photo_drag: Option<photo::PhotoDrag>,
+    /// The cross-section last copied from a profile slice, ready to paste onto another.
+    profile_clipboard: Option<stb_core::editor::ProfileShape>,
 }
 
 impl Default for Session {
@@ -102,6 +104,7 @@ impl Default for Session {
             runoff_drag: None,
             runoff_drag_id: String::new(),
             photo_drag: None,
+            profile_clipboard: None,
         }
     }
 }

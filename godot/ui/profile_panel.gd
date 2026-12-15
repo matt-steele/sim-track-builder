@@ -12,7 +12,8 @@ const NONE_TEXT := "No slices: the whole road uses the default profile"
 const COUNT_TEXT := "%d profile slices"
 const ROW_TEXT := "%d · %s · %.0f m"
 const EDITED_NAME := "Custom"
-const HINT_TEXT := "Drag a slice's bar along the road to slide it. The road blends smoothly from one slice to the next. Blue shading falls left, orange falls right."
+const HINT_TEXT := "Click the road to add a slice. Drag a slice's bar along the road (or use the slider in its card) to slide it, and right-click a bar to remove it. The road blends smoothly from one slice to the next. Blue shading falls left, orange falls right."
+const MISS_TEXT := "Click on the road to add a slice."
 
 var state_label := Label.new()
 var edit_toggle := CheckButton.new()
@@ -82,11 +83,13 @@ func clear_selection() -> void:
 	selected_slice = ""
 
 
-## Adds a slice where map position `at` is on the road, selects it and ends adding.
-func add_slice(at: Vector2) -> bool:
-	var id: String = session.add_profile_slice_at(at)
+## Adds a slice where map position `at` is within `grace_m` of the road, selects it
+## and ends adding. A miss says so only while the Add slice button is armed; a plain
+## click on the background just does nothing.
+func add_slice(at: Vector2, grace_m: float) -> bool:
+	var id: String = session.add_profile_slice_at(at, grace_m)
 	if id == "":
-		return report("Click on the road to add a slice.")
+		return report(MISS_TEXT) if adding() else false
 	selected_slice = id
 	add_button.set_pressed_no_signal(false)
 	return report("")
@@ -95,6 +98,23 @@ func add_slice(at: Vector2) -> bool:
 ## Slides slice `id` to the road under map position `at`.
 func move_slice(id: String, at: Vector2) -> bool:
 	return report(session.move_profile_slice(id, at))
+
+
+## Slides slice `id` to plan distance `s_m` along the lap (the card's slider).
+func move_slice_to_s(id: String, s_m: float) -> bool:
+	return report(session.move_profile_slice_to_s(id, s_m))
+
+
+## Selects slice `id` and removes it (a right-click on its bar).
+func remove_slice(id: String) -> bool:
+	selected_slice = id
+	return remove_selected()
+
+
+## The lap's length, metres (the slider's far end).
+func lap_length() -> float:
+	var section: PackedVector4Array = session.elevation_section(2)
+	return section[section.size() - 1].x if section.size() > 1 else 0.0
 
 
 ## Removes the selected slice.

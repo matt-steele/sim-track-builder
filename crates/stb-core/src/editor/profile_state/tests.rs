@@ -82,3 +82,23 @@ fn the_road_surface_and_preview_follow_the_default_profile() {
     assert!(editor.undo());
     assert!(editor.road_surface().unwrap().profile(5.0).is_flat());
 }
+
+#[test]
+fn pasting_a_shape_is_one_undo_step() {
+    // The pasted slice takes the other's shape, and undo puts its own back.
+    let mut editor = editor();
+    let a = editor
+        .add_profile_slice(Station::new("e1", 0.3), 1_000)
+        .unwrap();
+    let b = editor
+        .add_profile_slice(Station::new("e1", 0.7), 2_000)
+        .unwrap();
+    editor
+        .set_profile_preset(&a, ProfilePreset::CamberRight, 3_000)
+        .unwrap();
+    let shape = editor.document().profile_slices()[0].shape.clone();
+    editor.set_profile_shape(&b, shape.clone(), 4_000).unwrap();
+    assert_eq!(editor.document().profile_slices()[1].shape, shape);
+    assert!(editor.undo());
+    assert_ne!(editor.document().profile_slices()[1].shape, shape);
+}
