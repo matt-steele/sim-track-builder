@@ -18,6 +18,7 @@ mod export;
 mod fields;
 mod file;
 mod grid;
+mod grid_edit;
 mod grid_fields;
 mod history;
 mod kerb_state;
