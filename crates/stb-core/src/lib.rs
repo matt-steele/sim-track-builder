@@ -11,6 +11,7 @@
 /// Version of the core crate, reported by the CLI and the Godot app's about box.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+pub mod acdata;
 pub mod kn5;
 pub mod math;
 pub mod mesh;

@@ -1,0 +1,95 @@
+//! `ui/ui_track.json`: the name, length and details shown in the track picker.
+
+use std::fmt::Write;
+
+use super::ini::CRLF;
+
+/// Which way round the lap goes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Run {
+    /// Clockwise on the map.
+    Clockwise,
+    /// Anticlockwise on the map.
+    Anticlockwise,
+}
+
+impl Run {
+    /// The word AC's UI uses.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Clockwise => "clockwise",
+            Self::Anticlockwise => "anticlockwise",
+        }
+    }
+}
+
+/// What the track picker shows.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TrackInfo {
+    /// Display name.
+    pub name: String,
+    /// One-line description.
+    pub description: String,
+    /// Tags such as `circuit`.
+    pub tags: Vec<String>,
+    /// Country name.
+    pub country: String,
+    /// City name.
+    pub city: String,
+    /// Lap length, metres.
+    pub length_m: f64,
+    /// Typical width, metres.
+    pub width_m: f64,
+    /// Number of pit boxes.
+    pub pitboxes: usize,
+    /// Direction of the lap.
+    pub run: Run,
+}
+
+/// A JSON string literal for `text`, escaping quotes, backslashes and control characters.
+fn json_string(text: &str) -> String {
+    let mut out = String::from("\"");
+    for c in text.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if u32::from(c) < 0x20 => {
+                // Writing to a String cannot fail.
+                let _ = write!(out, "\\u{:04x}", u32::from(c));
+            }
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+/// `ui_track.json` text: tab-indented with CRLF endings and numbers as strings, as in Mugello.
+#[must_use]
+pub fn ui_track_json(info: &TrackInfo) -> String {
+    let tags: Vec<String> = info.tags.iter().map(|t| json_string(t)).collect();
+    // Lengths round to whole metres, as the picker shows them.
+    let fields = [
+        ("name", json_string(&info.name)),
+        ("description", json_string(&info.description)),
+        ("tags", format!("[{}]", tags.join(","))),
+        ("country", json_string(&info.country)),
+        ("city", json_string(&info.city)),
+        ("length", json_string(&format!("{:.0}", info.length_m))),
+        ("width", json_string(&format!("{:.0}", info.width_m))),
+        ("pitboxes", json_string(&info.pitboxes.to_string())),
+        ("run", json_string(info.run.label())),
+    ];
+    let body: Vec<String> = fields
+        .iter()
+        .map(|(k, v)| format!("\t\"{k}\": {v}"))
+        .collect();
+    format!("{{{CRLF}{}{CRLF}}}", body.join(&format!(",{CRLF}")))
+}
+
+#[cfg(test)]
+mod tests;
