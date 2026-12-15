@@ -20,6 +20,7 @@ mod file;
 mod fit;
 mod limits;
 mod lookup;
+pub(crate) mod nearest;
 mod place;
 mod shapes;
 mod spec;
