@@ -29,6 +29,17 @@ jobs:
       # NFR-11: files under 250 lines.
       - run: scripts/check-rust-file-size.sh
 
+  coverage:
+    name: Every function tested (coverage)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@cargo-llvm-cov
+      # Every function must be run by at least one test, and at least 90% of lines.
+      - run: cargo llvm-cov --workspace --fail-under-functions 100 --fail-under-lines 90 --summary-only
+
   test:
     name: Test (${{ matrix.os }})
     strategy:

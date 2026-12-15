@@ -21,6 +21,7 @@ cargo test --workspace                        # unit tests
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all
 scripts/check-rust-file-size.sh               # files under 250 lines (NFR-11)
+cargo llvm-cov --workspace --fail-under-functions 100 --summary-only  # every function tested
 cargo run --bin stb-export                    # the command-line exporter
 ```
 
@@ -29,6 +30,7 @@ cargo run --bin stb-export                    # the command-line exporter
 The same rules as the TypeScript code, enforced in CI (`.github/workflows/rust.yml`):
 
 - Every public item has a doc comment (`missing_docs` is denied), and function bodies are commented step by step (NFR-13).
+- Every function has a unit test. CI fails if any function is never run by a test (`cargo llvm-cov --fail-under-functions 100`) or line coverage drops under 90%.
 - Functions stay under 50 lines (`clippy::too_many_lines`, threshold in `clippy.toml`) and files under 250 (NFR-11).
 - `stb-core` never depends on Godot, so it builds and tests anywhere.
 - No `unsafe` code outside the Godot binding.
