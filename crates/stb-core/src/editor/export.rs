@@ -97,6 +97,7 @@ impl Editor {
         let spec = self.with_land(spec, &road, &surface)?;
         let spec = self.with_walls(spec, &surface)?;
         let spec = self.with_kerbs(spec, &road)?;
+        let spec = self.with_timing(spec, &road);
         let files = build_track_files_with_ai(&road, &ai_line, &spec)?;
         verify(&files)?;
         // A pit lane's boxes are its own, not cut to the straight, so they are what was asked for.

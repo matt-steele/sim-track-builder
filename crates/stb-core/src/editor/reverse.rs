@@ -98,8 +98,9 @@ impl Document {
         // So do off-track areas and kerbs.
         self.reverse_runoff();
         self.reverse_kerbs();
-        // And walls.
+        // And walls and sector lines.
         self.reverse_walls();
+        self.reverse_sector_lines();
         // The line keeps its place: its distance from the straight's other end.
         if let (Some(index), Some(line_m)) =
             (self.start_element_before_reversal(), self.start_line_m)
