@@ -23,7 +23,9 @@ pub use assemble::build_pit;
 pub use blend::{BLEND_STEP_M, blend_curve, locate_on_blend, min_radius_m, pushed};
 pub use build::{MIN_BLEND_RADIUS_M, MOUTH_TIP_HALF_M, PIT_STEP_M, merge_tip_half_m, wrap_angle};
 pub use ends::{BlendEnds, blend_ends};
-pub use export::{AI_LEAD_M, Ground, PIT_LIFT_M, PitExport, PitExportError, pit_export};
+pub use export::{
+    AI_LEAD_M, Ground, PIT_LIFT_M, PitExport, PitExportError, pit_export, pit_lane_scene,
+};
 pub use place::{beside_track, station_of, track_at_wrapped};
 pub use shape::{PitBox, PitPart, PitSample, PitShape, PitShapeError, PitWarning};
 

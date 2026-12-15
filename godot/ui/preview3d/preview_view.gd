@@ -22,6 +22,8 @@
 ## shader material, with the road cut away under them; on an open layout they stop
 ## at the road's ends.
 ##
+## Pit lane (T-132): the lane's road is drawn as the export builds it, in the road material.
+##
 ## Walls (T-022): every wall that fits is drawn as the export builds it, in its kind's
 ## wall material, standing on the ground shown here.
 extends SubViewportContainer
@@ -86,6 +88,8 @@ var _kerb_root := Node3D.new()
 ## One MeshInstance3D per wall mesh, under their own node.
 var walls: Array[MeshInstance3D] = []
 var _wall_root := Node3D.new()
+## The pit lane's road, drawn with the road material; empty with no pit lane.
+var pit_lane := MeshInstance3D.new()
 var _terrain_root := Node3D.new()
 ## Holds everything drawn from the track, so the height exaggeration can stretch it
 ## while the camera, sun and sky stay put. Rays are mapped back with `_ray_*`.
@@ -142,6 +146,8 @@ func _init() -> void:
 	road.material_override = track_materials.for_part(TrackShaders.road_part())
 	areas.track_materials = track_materials
 	world.add_child(road)
+	pit_lane.material_override = track_materials.for_part(TrackShaders.road_part())
+	world.add_child(pit_lane)
 	world.add_child(_kerb_root)
 	world.add_child(_wall_root)
 	world.add_child(handle)
@@ -212,6 +218,7 @@ func rebuild() -> String:
 	_rebuild_tiles()
 	road.mesh = MeshBuilder.array_mesh(preview.road_mesh())
 	sync_kerbs()
+	sync_pit_lane()
 	sync_walls()
 	_sync_handle()
 	_sync_knobs()
@@ -247,6 +254,12 @@ func sync_kerbs() -> void:
 		kerbs.append(instance)
 	for i in list.size():
 		kerbs[i].mesh = MeshBuilder.array_mesh(list[i])
+
+
+## Redraws the pit lane's road from the core; no mesh (hidden) when there is no lane.
+func sync_pit_lane() -> void:
+	var arrays: Dictionary = preview.pit_mesh()
+	pit_lane.mesh = null if arrays.is_empty() else MeshBuilder.array_mesh(arrays)
 
 
 ## Redraws the walls from the core, reusing the mesh instances already there; each
@@ -398,6 +411,7 @@ func update_track() -> void:
 		update_tile(index)
 	road.mesh = MeshBuilder.array_mesh(preview.road_mesh())
 	sync_kerbs()
+	sync_pit_lane()
 	sync_walls()
 	_sync_knobs()
 	_sync_areas()

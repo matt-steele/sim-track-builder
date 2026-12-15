@@ -79,6 +79,15 @@ impl TerrainPreview {
         self.terrain.kerb_arrays().iter().map(arrays_dict).collect()
     }
 
+    /// The pit lane's road (T-132) as `tile_mesh`'s dictionary, empty when the track has
+    /// no pit lane that builds; draw it with `TrackShaders.road_part()`'s material.
+    #[func]
+    fn pit_mesh(&self) -> VarDictionary {
+        self.terrain
+            .pit_arrays()
+            .map_or_else(VarDictionary::new, |a| arrays_dict(&a))
+    }
+
     /// The walls' meshes (T-022), one dictionary per mesh as `tile_mesh` plus `part`,
     /// the name to draw it with (`TrackShaders.part_shading(part)`).
     #[func]
@@ -175,6 +184,8 @@ impl TerrainPreview {
         // Likewise walls that no longer fit.
         self.terrain
             .set_walls(track.session.editor().wall_builds().unwrap_or_default());
+        // The pit lane, if it builds, as the export lays it.
+        self.terrain.set_pit(track.session.editor().pit_scene());
         changed.sort_unstable();
         changed.dedup();
         Ok(changed)
