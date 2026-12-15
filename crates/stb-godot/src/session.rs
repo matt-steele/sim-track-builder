@@ -24,6 +24,7 @@ mod profile_shape;
 mod runoff;
 mod runoff_3d;
 mod runoff_edit;
+mod sector;
 mod start;
 mod wall;
 mod wall_edit;
@@ -57,6 +58,7 @@ pub use runoff::{
 };
 pub use runoff_3d::{AREA_MESH_VERTEX_LIMIT, AREA_PREVIEW_LIFT_M, AreaKnobView, AreaMeshView};
 pub use runoff_edit::{NEW_AREA_HALF_SPAN_M, NEW_AREA_MIN_OUT_M, POINT_ADD_RADIUS_M};
+pub use sector::SectorView;
 pub use start::{SlotView, StartView};
 pub use wall::{WALL_END, WALL_HANDLE_SEPARATOR, WALL_START, WallView};
 
