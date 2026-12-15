@@ -51,3 +51,11 @@ Format: date, decision, why, and how to reverse it.
 - **`ai/fast_lane.ai` follows the racing line, starting at the line point nearest the road's start line.** Edge distances come from the line's offset. The oval CLI export (no layout, so no line) still writes the centreline. Reverse: pass the road centreline as the AI line.
 - **`pit_lane.ai` and `data/ideal_line.ai` are not written yet.** The builder has no pit lane geometry, and `ideal_line.ai` is an undecoded version 3 format, so neither was "easy". Both stay open follow-ups.
 - **Racing line edits are first-class in the editor model** (`Document::line_edits`, one undo step per drag), read from and written to the web app's `lineEdits` and `addedPoints` save fields. A field that does not parse is kept as read, as before.
+
+## 2026-12-15: the track stays fully static while it is edited (Matt's second Mac note)
+
+- **Replaces the best-fit approach above (PR #26).** The best fit spread each change around the whole track, so the track still turned a little as a slider moved. Now an edit puts back the longest stretch of elements it did not touch exactly where it was: same id, same settings, and still joined to the same neighbour. The edited element and the shorter side move around that stretch. The stretch's shape is unchanged, so it neither moves nor turns. For example, editing the first corner leaves everything after it in place.
+  - Why not a fixed anchor element: whichever element is chosen, editing that one would swing the rest.
+  - The fallback is a best fit over every element, used only when every element changed (the all-widths control).
+  - Reverse: `Anchor::held_run` in `editor/anchor.rs`. Return an empty run there to get the PR #26 behaviour back.
+- **Points along an element are interpolated between samples, not snapped to the nearest one.** Sample spacing changes with the total length, so snapping made an untouched element look up to about 0.1 m off.
