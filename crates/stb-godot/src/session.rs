@@ -12,6 +12,7 @@ mod elevation_drag;
 mod files;
 mod land;
 mod line;
+mod photo;
 mod pit;
 mod pit_edit;
 mod preview;
@@ -35,6 +36,7 @@ pub use elevation_drag::PART_SLIDE;
 pub use files::ExportReport;
 pub use land::{LandPointView, NEW_POINT_HEIGHT_M};
 pub use line::HandleView;
+pub use photo::{PHOTO_MOVE, PHOTO_SCALE, PHOTO_TURN, PhotoView};
 pub use pit::{
     BLEND_ADD_RADIUS_M, BODY_HANDLE, ENTRY_HANDLE, EXIT_HANDLE, PitHandleView, PitView, pit_end,
 };
@@ -72,6 +74,8 @@ pub struct Session {
     runoff_drag: Option<runoff_3d::RunoffDrag>,
     /// See `runoff_drag`; empty with no drag.
     runoff_drag_id: String,
+    /// The background photo handle being dragged on the map, if any.
+    photo_drag: Option<photo::PhotoDrag>,
 }
 
 impl Default for Session {
@@ -83,6 +87,7 @@ impl Default for Session {
             elevation_drag: None,
             runoff_drag: None,
             runoff_drag_id: String::new(),
+            photo_drag: None,
         }
     }
 }
