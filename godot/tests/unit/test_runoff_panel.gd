@@ -183,3 +183,37 @@ func test_place_defaults_replaces_the_areas_and_reports_one_edit() -> void:
 	check(panel.session.undo(), "undo")
 	check(panel.session.runoff_views().size() == 1, "undo restores the area it replaced")
 
+
+
+func test_the_card_changes_the_selected_areas_surface() -> void:
+	var counts := {}
+	var panel := _panel(counts)
+	panel.refresh()
+	check(panel.surface_menu.disabled and panel.surface_menu.text == panel.CHANGE_SURFACE_TEXT, "nothing selected")
+	check(not panel.change_surface("sand"), "no area to change")
+	panel.select_area("a1")
+	panel.refresh()
+	check(not panel.surface_menu.disabled and panel.surface_menu.text == "Surface: Gravel trap", panel.surface_menu.text)
+	check(panel.change_surface("sand"), "changed")
+	panel.refresh()
+	check(panel.session.runoff_views()[0]["surface"] == "sand" and counts["edited"] == 1, "now sand")
+	check(panel.surface_menu.text == "Surface: Sand" and panel.layer_list.get_item_text(0).ends_with("Sand"), "card follows")
+	check(panel.surface_label("nonsense") == "", "unknown surface has no label")
+	check(not panel.change_surface("nonsense") and counts["failed"] == 1, "a bad surface is refused")
+	# The menu's items are the session's surfaces, so picking one changes the area.
+	panel.surface_menu.get_popup().index_pressed.emit(0)
+	check(panel.session.runoff_views()[0]["surface"] == TrackSession.runoff_surfaces()[0]["value"], "menu item")
+
+
+func test_the_card_removes_the_selected_area_even_with_a_handle_selected() -> void:
+	var counts := {}
+	var panel := _panel(counts)
+	check(not panel.remove_selected_area(), "nothing selected")
+	panel.refresh()
+	check(panel.remove_button.disabled, "disabled with no selection")
+	panel.select_handle("a1/0")
+	panel.refresh()
+	check(not panel.remove_button.disabled, "enabled with an area selected")
+	check(panel.remove_selected_area(), "removed")
+	check(panel.session.runoff_views().is_empty() and not panel.has_selection(), "gone")
+	check(panel.session.undo() and panel.session.runoff_views().size() == 1, "undoes")

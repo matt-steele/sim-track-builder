@@ -109,6 +109,9 @@ func _drivable_area(main: Control) -> void:
 	_check(main.runoff_inspector.set_value("heightOffsetM", 1.0), "point not raised")
 	var info: Dictionary = main.session.runoff_handle_info(panel.selected_handle)
 	_check(is_equal_approx(info["height_offset_m"], 1.0), "height offset not set")
+	# The card itself changes the area's surface (T-134).
+	_check(panel.change_surface("sand"), "surface not changed from the card")
+	_check(main.session.runoff_views()[0]["surface"] == "sand", "surface not sand")
 	_verge_band(main, left, right)
 
 
