@@ -144,3 +144,9 @@ scripts/visual-check.sh <godot> target/release /tmp/visual --update
 
 The CI artifact holds the pictures CI drew, which is the safest source when goldens made on your
 machine differ from CI's by more than the tolerance.
+
+The goldens are plain files, read with `Image.load_from_file`, not Godot resources, so
+`godot/tests/golden/.gdignore` keeps the editor from importing them: no `*.png.import` files appear
+there. Elsewhere in `godot/`, commit the `*.uid` files Godot writes beside scripts and shaders (Godot
+4.4 and later resolve `uid://` references through them) and any `*.import` file of a real imported
+resource; only `godot/.godot/` is ignored.
