@@ -69,7 +69,7 @@ fn a_full_grid_needs_no_note() {
     let spec = ExportSpec::new("stb_test");
     let built = stadium_editor().build_export(&spec).unwrap();
     assert_eq!(built.markers.grid_slots, spec.scene.grid_slots);
-    assert_eq!(built.marker_note(&spec), None);
+    assert_eq!(built.marker_note(), None);
 }
 
 #[test]
@@ -81,7 +81,7 @@ fn a_cut_down_grid_is_noted_with_the_length_the_full_one_needs() {
     let spec = ExportSpec::new("stb_test");
     let built = editor.build_export(&spec).unwrap();
     assert!(built.markers.grid_slots < spec.scene.grid_slots);
-    let note = built.marker_note(&spec).expect("noted");
+    let note = built.marker_note().expect("noted");
     assert!(note.contains("172 m"), "{note}");
     assert!(note.contains(&format!("fits {} grid slots", built.markers.grid_slots)));
     // The folder's track info lists the boxes actually placed.
@@ -97,7 +97,7 @@ fn a_chosen_start_straight_holds_the_grid_or_says_it_is_too_short() {
     editor.set_start_element(Some(2), 0).unwrap();
     let spec = ExportSpec::new("stb_test");
     let built = editor.build_export(&spec).unwrap();
-    assert_eq!(built.marker_note(&spec), None);
+    assert_eq!(built.marker_note(), None);
     // Shortened to 30 m, it cannot hold even one slot and box, and the error says so.
     editor
         .set_field(2, "lengthM", serde_json::json!(30.0), 10_000)
@@ -193,7 +193,7 @@ fn a_pit_lane_exports_its_road_boxes_and_ai_line() {
     let built = editor.build_export(&spec).unwrap();
     assert!(built.has_pit_lane);
     assert_eq!(built.markers.pit_boxes, shape.boxes.len());
-    assert_eq!(built.marker_note(&spec), None);
+    assert_eq!(built.marker_note(), None);
     // The pit lane's AI line reads back, starting and ending on the racing line.
     let pit = read_fast_lane(built.files.get("ai/pit_lane.ai").unwrap()).unwrap();
     assert!(pit.len() > 100);

@@ -3,9 +3,8 @@
 //! straight that is the user's (draggable) line; otherwise it is where export will
 //! put the line, on the straightest stretch of a closed circuit.
 
-use super::start::WANTED_MARKERS;
 use super::state::Editor;
-use crate::scene::{MarkerLayout, fit_markers_at, grid_slot_offset, marker_extent};
+use crate::scene::{MarkerLayout, fit_markers_at, marker_extent};
 
 /// The start/finish as the map shows it.
 #[derive(Debug, Clone, PartialEq)]
@@ -14,12 +13,15 @@ pub struct StartMarks {
     pub line_s: f64,
     /// The grid slots and pit boxes that fit.
     pub markers: MarkerLayout,
-    /// What the full default grid would need, metres of straight.
+    /// What the full grid the design asks for would need, metres of straight.
     pub full_grid_m: f64,
     /// True on a straight the user chose, where the line can be dragged.
     pub chosen: bool,
     /// Each grid slot as `(lap distance, metres left of the centreline)`, pole first.
     pub slots: Vec<(f64, f64)>,
+    /// Each pit box beside the road as `(lap distance, metres left of the centreline)`,
+    /// first box first; empty when a pit lane holds the boxes (T-039).
+    pub boxes: Vec<(f64, f64)>,
 }
 
 impl Editor {
@@ -27,28 +29,47 @@ impl Editor {
     /// and the layout is not a closed circuit, or nothing fits.
     #[must_use]
     pub fn start_marks(&self) -> Option<StartMarks> {
-        let chosen = self.document().start_element().is_some();
+        let doc = self.document();
+        let (wanted, shape) = (doc.wanted_markers(), &doc.grid().shape);
+        let chosen = doc.start_element().is_some();
         let (line_s, markers) = if chosen {
             let fit = self.start_fit()?.ok()?;
             (self.start_line_distance()?, fit.markers)
         } else {
             // Where export would put it: needs a closed circuit.
             let road = self.layout().centreline().ok()?;
-            fit_markers_at(&road, WANTED_MARKERS).ok()?
+            fit_markers_at(&road, wanted, shape).ok()?
         };
         let length = self.layout().length_m;
         let slots = (0..markers.grid_slots)
-            .map(grid_slot_offset)
+            .map(|slot| shape.slot_offset(slot))
             .map(|(behind, lateral)| ((line_s - behind).rem_euclid(length), lateral))
             .collect();
-        let (behind, ahead) = marker_extent(WANTED_MARKERS);
+        let (behind, ahead) = marker_extent(wanted, shape);
         Some(StartMarks {
             line_s,
             markers,
             full_grid_m: behind + ahead,
             chosen,
             slots,
+            boxes: self.beside_road_boxes(line_s, markers.pit_boxes),
         })
+    }
+
+    /// Where `count` pit boxes go beside the road past the start line at lap distance
+    /// `line_s`, as export places them; none when the track has a pit lane.
+    fn beside_road_boxes(&self, line_s: f64, count: usize) -> Vec<(f64, f64)> {
+        if self.document().pit_lane().is_some() {
+            return Vec::new();
+        }
+        let (layout, shape) = (self.layout(), &self.document().grid().shape);
+        (0..count)
+            .map(|index| (line_s + shape.pit_ahead(index)).rem_euclid(layout.length_m))
+            .map(|s| {
+                let half = layout.track_at(s).half_width;
+                (s, shape.pit_lateral(half, half))
+            })
+            .collect()
     }
 }
 

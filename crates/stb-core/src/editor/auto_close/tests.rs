@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::editor::{PRESET_COUNT, open_preset};
+use crate::grid::GridShape;
 use crate::layout::{MAX_LAYOUT_LENGTH_M, StraightSpec};
 use crate::scene::{SMALLEST_MARKERS, marker_extent, straightest_start};
 
@@ -106,26 +107,28 @@ fn a_track_with_no_room_for_the_grid_gets_a_lead_straight() {
         track.elements[3],
         ElementSpec::Straight(StraightSpec {
             width_m: 5.0,
-            length_m: Some(grid_lead_m()),
+            length_m: Some(grid_lead_m(&GridShape::default())),
         })
     );
     let line = editor.layout().centreline().unwrap();
-    assert!(straightest_start(&line, SMALLEST_MARKERS).is_ok());
+    assert!(straightest_start(&line, SMALLEST_MARKERS, &GridShape::default()).is_ok());
 }
 
 #[test]
 fn the_grid_lead_covers_the_smallest_grid_with_margin() {
-    let (behind, ahead) = marker_extent(SMALLEST_MARKERS);
-    assert!((grid_lead_m() - behind - ahead - GRID_LEAD_MARGIN_M).abs() < 1e-12);
+    let (behind, ahead) = marker_extent(SMALLEST_MARKERS, &GridShape::default());
+    assert!(
+        (grid_lead_m(&GridShape::default()) - behind - ahead - GRID_LEAD_MARGIN_M).abs() < 1e-12
+    );
 }
 
 #[test]
 fn grid_fits_needs_a_closed_track_with_a_long_straight() {
     let open = Editor::default();
-    assert!(!grid_fits(open.document().track()));
+    assert!(!grid_fits(open.document().track(), &GridShape::default()));
     let mut editor = preset(0);
     editor.auto_close(1_000).unwrap();
-    assert!(grid_fits(editor.document().track()));
+    assert!(grid_fits(editor.document().track(), &GridShape::default()));
 }
 
 #[test]
@@ -133,7 +136,7 @@ fn closing_for_export_keeps_a_plain_closing_that_fits_the_grid() {
     let editor = preset(0);
     let (spec, layout) = (editor.document().track(), editor.layout());
     assert_eq!(
-        closing_for_export(spec, layout),
+        closing_for_export(spec, layout, &GridShape::default()),
         closing_elements(spec, layout, 0.0)
     );
 }

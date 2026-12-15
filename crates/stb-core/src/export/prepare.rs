@@ -35,7 +35,7 @@ pub fn prepare_line(
     };
     let (placed, markers) = match start {
         Some(at) => (starting_at(line, at.distance_m)?, at.markers),
-        None => fit_markers(line, wanted)?,
+        None => fit_markers(line, wanted, &spec.scene.grid)?,
     };
     let mut fitted = spec.clone();
     fitted.scene.grid_slots = markers.grid_slots;

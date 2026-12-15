@@ -1,0 +1,30 @@
+# Grid and pit box designer decisions
+
+Reversible choices for the grid and pit box designer slice (T-023, SURF-4), for Matt's review. Kept in its own file so parallel threads don't conflict.
+
+Done when: the Grid and pits card sets the grid's slot count, columns, row spacing, stagger, pole side and setback, plus the count, spacing and side of the pit boxes beside the road. Those settings save in `.stbtrack` with undo, show on the map, and go into the export, which passes `stb-validate`.
+
+## Grid 1/3: the design, saving and export (2026-12-15)
+
+- **One design per track, saved as `grid`** (`{ slots, boxes, columns, rowStyle, poleSide, rowGapM, columnGapM, setbackM, pitSide, pitSpacingM, pitOffsetM, pitFirstM }`), written only when it differs from the default, so older files and files that keep the default grid read and write exactly as before. A design that fails its checks stays in the file as an unknown field and the default is used. `stb-core::grid` holds the model and the placing maths; `editor::grid` the save field and edits.
+- **The default design is the grid every export used before** (12 slots in two staggered columns 6 m apart, 8 m between cars in a column, pole on the left 8 m behind the line; 12 boxes 10 m right of the road edge, 8 m apart, the first 20 m past the line). Default exports are byte-identical to before (checked on a preset and the terrain circuit).
+- **Shape settings and limits:** 1 to 3 columns (3 for oval-style grids); rows staggered or side by side (staggered moves each column back by an equal share of the row gap, so two columns give the usual half-gap stagger); gap in a column 5 to 30 m (at least a car length); gap between columns 2 to 8 m; pole 1 to 50 m behind the line; pole side left or right. Pit boxes: 1 to 24, side left or right, 4 to 30 m apart, 3 to 50 m outside the road edge, first box 0 to 300 m past the line. All limits are named constants in `grid/design.rs`, and the card reads them from the core (NFR-18).
+- **Slots fill each row across from the pole side**: slot 0 is pole, slot 1 is beside (or staggered behind) it, and so on, so `AC_START_n` order is grid order. Alternative: fill each column first; nobody numbers a grid that way.
+- **Counts still shrink to fit the straight**, slots and boxes together, as before (T-072); the design's counts are what is asked for. The export note ("fits N grid slots ...; 12 and 12 need a straight of X m") now uses the design's counts and shape. `BuiltTrack::marker_note` no longer takes the export spec.
+- **With a pit lane the box settings here are not used**: the lane keeps its own box count, spacing and side (T-039). The card will say so.
+- **Reversing the track leaves the design alone.** Pole side and pit side are about the driver's view at the start line, which moves when the track is reversed, so keeping "pole on the left" is the expected result. Alternative: flip both sides to keep things on the same side of the ground.
+- **Undo:** each setting change is one step; a slider drag on one setting merges into one step. Grid edits skip the layout rebuild, like wall edits.
+- **Not in this slice:** moving, adding or removing single slots and boxes, and renumbering them (the rest of T-023's description). That needs per-slot overrides on top of the design; proposed as its own slice.
+- **New CI fixture `grid-circuit.stbtrack`**: the hilly terrain circuit with nine slots three abreast (side by side, pole right) and six boxes left of the road. `scripts/validate-exports.sh` exports and validates it, and the golden test `a_designed_grid_and_pit_boxes_export_and_validate` does the same in `cargo test`.
+- **`SceneError` moved to `scene/error.rs`** because `scene/build.rs` was at the 250-line limit; it gained `BadGrid`. (The timing lines thread made the same move for the same reason; whichever merges second keeps one file.)
+
+## Grid 2/3: the design in the app's extension (2026-12-15)
+
+- **Two setting groups, `grid` and `pits`**, read with `grid_settings(group)` and set with `set_grid_setting(name, value)`, the same shape as the pit lane's `pit_settings` / `set_pit_setting`, so the card reuses the shared field rows. They live in `start_api.rs` beside the start view they change.
+- **The start view now carries the pit boxes beside the road** (`boxes`, each `{at, forward}`), so the map can draw them; it is empty when a pit lane holds the boxes. `grid_pits_on_lane()` lets the card say why the box settings do nothing then.
+
+## Grid 3/3: the Grid and pits card and the map (2026-12-15)
+
+- **A Grid and pits card in the left column, after Racing line**, built from the extension's two setting groups with the shared field rows (sliders with typed values, choices as drop-downs). It has no edit mode: every change shows at once on the map. When a pit lane holds the boxes, a note says the box settings apply only without one. Alternative: put the settings in the inspector when the start line is clicked; the grid is a whole-track setting, like the other left-column cards.
+- **The map draws the pit boxes beside the road** as light-blue car-sized bays (3 m by 6 m) at each `AC_PIT_n`, under the grid slots. They were not drawn before; with a pit lane, the lane's own drawing shows its boxes.
+- **No new visual golden**: the existing editor shots do not show the start line, and all of them still pass. A screenshot of the card and map is in the project files (`grid/grid-and-pits-card.png`).
