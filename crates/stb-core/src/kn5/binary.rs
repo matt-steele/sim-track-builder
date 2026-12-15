@@ -19,6 +19,16 @@ pub enum Kn5Error {
     TrailingBytes(usize),
     /// A mesh has more vertices than `u16` indices can address; holds the mesh name.
     TooManyVertices(String),
+    /// The file version is outside the supported range.
+    UnsupportedVersion(i32),
+    /// Nodes nest deeper than [`super::MAX_NODE_DEPTH`].
+    TooDeep,
+    /// A list or blob is too long for its `i32` length field; holds what it was.
+    TooLarge(&'static str),
+    /// A mesh index points past its vertices; holds the mesh name.
+    IndexOutOfRange(String),
+    /// A mesh's index count is not a multiple of 3; holds the mesh name.
+    NotTriangles(String),
 }
 
 impl fmt::Display for Kn5Error {
@@ -33,6 +43,11 @@ impl fmt::Display for Kn5Error {
             Self::BadString => write!(f, "kn5 string is not valid UTF-8"),
             Self::TrailingBytes(n) => write!(f, "{n} unread bytes after the kn5 node tree"),
             Self::TooManyVertices(name) => write!(f, "mesh {name} has over 65,535 vertices"),
+            Self::UnsupportedVersion(v) => write!(f, "unsupported kn5 version {v}"),
+            Self::TooDeep => write!(f, "kn5 nodes nest too deeply"),
+            Self::TooLarge(what) => write!(f, "too many {what} entries for a kn5 file"),
+            Self::IndexOutOfRange(name) => write!(f, "mesh {name} has an index past its vertices"),
+            Self::NotTriangles(name) => write!(f, "mesh {name} index count is not a multiple of 3"),
         }
     }
 }
@@ -69,11 +84,18 @@ impl ByteWriter {
         self.buf.push(v);
     }
 
+    /// Appends a length or count as an `i32`, failing if it does not fit.
+    pub fn len(&mut self, what: &'static str, len: usize) -> Result<(), Kn5Error> {
+        let v = i32::try_from(len).map_err(|_| Kn5Error::TooLarge(what))?;
+        self.i32(v);
+        Ok(())
+    }
+
     /// Appends a length-prefixed string (no terminator).
-    pub fn string(&mut self, s: &str) {
-        // Strings are short names, so their length always fits an i32.
-        self.i32(s.len() as i32);
+    pub fn string(&mut self, s: &str) -> Result<(), Kn5Error> {
+        self.len("string byte", s.len())?;
         self.buf.extend_from_slice(s.as_bytes());
+        Ok(())
     }
 }
 
@@ -165,7 +187,7 @@ mod tests {
         w.f32(1.5);
         w.f32s(&[2.0, 3.0]);
         w.u8(9);
-        w.string("ab");
+        w.string("ab").unwrap();
         let mut r = ByteReader::new(&w.buf);
         assert_eq!(r.i32(), Ok(-5));
         assert_eq!(r.f32(), Ok(1.5));
@@ -179,8 +201,18 @@ mod tests {
     fn strings_are_length_prefixed_without_terminator() {
         // "ab" is the length 2 as an i32, then the two bytes.
         let mut w = ByteWriter::default();
-        w.string("ab");
+        w.string("ab").unwrap();
         assert_eq!(w.buf, [2, 0, 0, 0, b'a', b'b']);
+    }
+
+    #[test]
+    fn len_refuses_values_over_i32() {
+        // A length past i32::MAX cannot be stored and writes nothing.
+        let mut w = ByteWriter::default();
+        assert_eq!(w.len("thing", 1 << 31), Err(Kn5Error::TooLarge("thing")));
+        assert!(w.buf.is_empty());
+        assert_eq!(w.len("thing", 3), Ok(()));
+        assert_eq!(w.buf, [3, 0, 0, 0]);
     }
 
     #[test]

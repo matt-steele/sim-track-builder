@@ -1,14 +1,31 @@
 //! In-memory model of a `.kn5` file: textures, materials and the node tree.
 
 /// A whole `.kn5` file.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Kn5 {
+    /// File version (5 or 6). Kept so a file re-reads and re-writes unchanged.
+    pub version: i32,
+    /// The extra header `i32` that versions above 5 carry (0 in every file seen so far).
+    pub header_extra: i32,
     /// Embedded textures, usually DDS files, referenced by name from samplers.
     pub textures: Vec<Texture>,
     /// Materials, referenced by index from each mesh.
     pub materials: Vec<Material>,
     /// The root of the node tree.
     pub root: Node,
+}
+
+impl Default for Kn5 {
+    /// An empty version 6 file with an identity root.
+    fn default() -> Self {
+        Self {
+            version: super::VERSION,
+            header_extra: 0,
+            textures: Vec::new(),
+            materials: Vec::new(),
+            root: Node::default(),
+        }
+    }
 }
 
 /// One embedded texture.
@@ -130,10 +147,12 @@ impl Node {
     /// Every node in the tree, depth first, starting with this one.
     #[must_use]
     pub fn walk(&self) -> Vec<&Node> {
-        // Push this node, then each child's subtree in order.
-        let mut out = vec![self];
-        for child in &self.children {
-            out.extend(child.walk());
+        // Pop from an explicit stack, pushing children in reverse so the first is visited next.
+        let mut out = Vec::new();
+        let mut stack = vec![self];
+        while let Some(node) = stack.pop() {
+            out.push(node);
+            stack.extend(node.children.iter().rev());
         }
         out
     }
