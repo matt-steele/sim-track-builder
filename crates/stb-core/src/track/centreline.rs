@@ -170,10 +170,15 @@ impl Centreline {
         // Compare each sample in the stretch, and its two ends, with the heading at `from`.
         let start = self.sample_at(from).forward;
         let span = to - from;
-        let inside = self
+        // Frames are in distance order, so the stretch is one run starting at the
+        // first frame at or past `from`: walk it instead of scanning the whole lap.
+        let count = self.frames.len();
+        let first = self
             .frames
-            .iter()
-            .filter(|f| (f.distance - from).rem_euclid(self.length) <= span)
+            .partition_point(|f| f.distance < from.rem_euclid(self.length));
+        let inside = (0..count)
+            .map(|k| &self.frames[(first + k) % count])
+            .take_while(|f| (f.distance - from).rem_euclid(self.length) <= span)
             .map(|f| f.forward);
         inside
             .chain([self.sample_at(to).forward])

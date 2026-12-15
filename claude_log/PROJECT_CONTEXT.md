@@ -1,6 +1,6 @@
 # Project context (read this first)
 
-_Last updated: 2026-12-15. Update the Status and Changelog sections whenever things change._
+_Last updated: 2026-12-15 (after PRs #12 and #14). Update the Status and Changelog sections whenever things change._
 
 ## Goal
 
@@ -13,7 +13,7 @@ A standalone **track authoring tool for Formula Libre**. Always say "Formula Lib
 
 ## Architecture (decided)
 
-- Standalone **Godot 4.7** app with a **Rust core** via godot-rust (gdext). Rust crates in `crates/`: `stb-core` (engine-free geometry, meshes, AC1 writers for `.kn5`, `.ai`, `.ini`, DDS), `stb-cli` (`stb-export`). A `stb-godot` gdext crate is the thin bridge (in progress).
+- Standalone **Godot 4.7** app with a **Rust core** via godot-rust (gdext). Rust crates in `crates/`: `stb-core` (engine-free geometry, meshes, AC1 writers for `.kn5`, `.ai`, `.ini`, DDS), `stb-cli` (`stb-export`). `stb-godot` is the thin gdext bridge: engine-free logic in plain Rust modules (unit tested), with `lib.rs` only converting types. The Godot project is in `godot/`.
 - No browser build, no ksEditor or other external tools. LLM use is entirely optional. Procedural generation works offline.
 - Workflow Matt wants: start in the **top-down element editor** ported from the legacy web app (VIZ-12), **elevation mode second**, and every edit goes **live through the pipeline**.
 - We author our own **track and environment shaders** for Formula Libre to adopt.
@@ -34,6 +34,7 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - Unit tests for **every function**. CI enforces 100% function coverage and 90% line coverage (`cargo llvm-cov`); the web side has a 90% gate on `src/core`.
 - Comment well: doc comments on every public item (`missing_docs` denied) and step-by-step comments inside functions (NFR-13). Use interfaces/traits at boundaries. **No hard-coded values**: use named constants or config.
 - Memory safety: no `unsafe` outside the Godot binding; watch for leaks, especially in Godot-side objects.
+- GDScript: every script function has a unit test in `godot/tests/unit/test_*.gd`, run by the headless runner `godot/tests/run_tests.gd` in the Godot CI job (NFR-10). A smoke test (`godot/tests/smoke.gd`) drives the real UI end to end. UI values (defaults, ranges, ids) come from the extension, never copied into GDScript (NFR-18).
 - Strict lint: functions under 50 lines, files at most 250 code lines (NFR-11), clippy pedantic, `cargo fmt`. Local gate: `cargo test --workspace`, `cargo clippy --workspace --all-targets -- -D warnings`, `scripts/check-rust-file-size.sh`.
 - Pinned toolchain: Rust 1.97.0 (`rust-toolchain.toml`), Node via `.nvmrc`.
 - Small **stacked PRs** titled like `M2 3/8: <what>`, each with "Merge after #N" in the body.
@@ -51,17 +52,22 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 ## Status (2026-12-15)
 
 - **M2 merged** (PRs #4 to #11): Rust workspace and CI, kn5 reader/writer, oval centreline and ribbon meshes, track kn5 with markers, DDS encoder and procedural textures, AC data files and AI line, whole-track export, `stb-export oval` command.
-- The flat oval **drives in AC** in Practice and Race, with grip, grass, timing, map and AI working.
-- **Known issues**: Time Attack still crashes; `ai/pit_lane.ai` is not written yet.
-- **PR #12** (open): Godot shell with oval sliders. Check the open PR list for anything newer.
-- **Next** (check the open PRs and the tracker before starting; numbers change): element geometry and `.stbtrack` loading in Rust, then the Godot top-down editor, then photo tracing and the racing line.
-
+- The flat oval **drives in AC** in Practice and Race, with grip, grass, timing, map marker and AI working.
+- **PR #12** (Godot app, merge first): Godot 4.7.2 shell with oval settings, live preview and export; per-OS runnable bundles from CI; GDScript unit-test runner. Its oval UI is temporary and is replaced by the editor screen.
+- **PR #14** (merge after #12): `stb-core::layout` ports the legacy element geometry (straights, corners, chicanes, close loop); it matches the TS geometry within 1e-6 m on all reference tracks (`crates/stb-core/tests/layout_reference.rs`, fixture refreshed by the vitest file snapshot `src/core/geometry/rust-reference.test.ts`). Loads `.stbtrack` files and presets. `stb-export layout --file x.stbtrack` exports a closed layout: the start goes on the straightest stretch (needs about 170 m of straight with the default grid and pits) and the grass narrows for tight turns.
+- **Next: the top-down editor screen (VIZ-12)**, in its own thread. A draft is on branch `claude/m3-editor-wip` (not a PR). Its Rust editor core in `crates/stb-godot/src/editor/` (add/insert/delete, type change with memory, every field with limits from the core, undo with drag merging, close loop, load/save in the web app's format, pick, export) is unit tested and worth reusing. Its GDScript screen (`main.gd`, `element_panel.gd`, `track_view.gd`) is untested and **its smoke test hangs**, so debug that first. It also predates the GDScript test runner and the settings-from-core rule.
+- **Open follow-ups**:
+  - **Time Attack crashes** in `evaluateTimeFromTrackSpline`. Suspects: a missing `ai/pit_lane.ai`, or a missing `data/ideal_line.ai` (a different, version 3 format).
+  - **`ai/pit_lane.ai`** is not written yet.
+  - None of the 7 presets can export as is: they are open sections. Exporting them needs a closed loop (or a future auto-close).
+  - `godot --headless --import` aborts on exit with the extension loaded (CI works around it; see `crates/README.md`).
 ## Open questions
 
 - CI access to Formula Libre's headless AC1 loader (to validate exports automatically).
-- Time Attack crash cause and the `pit_lane.ai` format details (the fast lane's trailing 1.2 MB block is also undecoded).
+- Time Attack crash cause and the `pit_lane.ai` format details. The fast lane's trailing block is decoded (a spatial grid: header, bounding box, cell size 10, then per cell a count and point indices) and is not needed: AC drives without it.
 
 ## Changelog
 
 - 2026-12-15: Created the log from the project's state after M2.
 - 2026-12-15: Review fixes: removed private links and machine specifics (public repo), dropped guessed PR numbers.
+- 2026-12-15: Status after PRs #12 and #14; editor draft branch, GDScript test rule, open follow-ups (Time Attack, pit_lane.ai, preset export).
