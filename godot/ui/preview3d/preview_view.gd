@@ -4,6 +4,10 @@
 ## drag its knob up or down to raise or lower the ground; the ground always meets
 ## the road. Navigation matches the map (see orbit_controls.gd), and F frames the track.
 ##
+## Look (T-057): the road, ground and areas are drawn with our own track shaders
+## (godot/shaders/), from the same AC materials and textures the export writes,
+## under the track sky shader, so the preview shows what Formula Libre will draw.
+##
 ## Elevation mode (T-018): with `elevation_editing` on, each elevation point shows
 ## edge knobs and a slide arrow (elevation_knobs.gd). Dragging one edits the track
 ## live, redrawing only the ground tiles that changed; `elevation_edited` fires when
@@ -32,15 +36,19 @@ const HeightHandle := preload("res://ui/preview3d/height_handle.gd")
 const OrbitControls := preload("res://ui/preview3d/orbit_controls.gd")
 const ElevationKnobs := preload("res://ui/preview3d/elevation_knobs.gd")
 const AreaLayer := preload("res://ui/preview3d/area_layer.gd")
+const TrackMaterials := preload("res://ui/preview3d/track_materials.gd")
+const SKY_SHADER := preload("res://shaders/track_sky.gdshader")
 
-## Colours, named once so the look can be changed in one place.
-const SKY := Color(0.11, 0.12, 0.14)
-const GROUND := Color(0.36, 0.48, 0.30)
-const ROAD := Color(0.33, 0.34, 0.37)
+## Colour of the controls hint.
 const HINT := Color(1, 1, 1, 0.45)
-## Sun direction (pitch, yaw), degrees, and ambient light strength.
+## Sun direction (pitch, yaw), degrees, and strength. AC's materials scale the sun
+## by ksDiffuse (0.6 on our exports), so the sun is brighter than Godot's default
+## to keep the road at about the same brightness as AC shows it.
 const SUN_ROTATION_DEG := Vector3(-50.0, 30.0, 0.0)
-const AMBIENT_ENERGY := 0.6
+const SUN_ENERGY := 1.6
+## Ambient light colour and strength; materials scale it by ksAmbient.
+const AMBIENT_COLOUR := Color(0.75, 0.82, 0.92)
+const AMBIENT_ENERGY := 0.9
 ## Camera clip planes, metres. A 1 m near plane keeps enough depth precision
 ## that the road never flickers through the ground just under it.
 const CAMERA_NEAR_M := 1.0
@@ -64,8 +72,10 @@ var camera := Camera3D.new()
 var tiles: Array[MeshInstance3D] = []
 var road := MeshInstance3D.new()
 var _terrain_root := Node3D.new()
-var _ground_material := MeshBuilder.material(GROUND)
-var _road_material := MeshBuilder.material(ROAD)
+## Track shader materials, shared by every preview so their textures are made once
+## per run (at most one per surface texture, so memory stays bounded).
+static var _shared_materials: RefCounted
+var track_materials: RefCounted = shared_materials()
 var _hint := Label.new()
 ## The track to show, and whether it changed since it was last drawn.
 var _session: TrackSession
@@ -99,12 +109,14 @@ func _init() -> void:
 	viewport.add_child(_environment())
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = SUN_ROTATION_DEG
+	sun.light_energy = SUN_ENERGY
 	viewport.add_child(sun)
 	camera.near = CAMERA_NEAR_M
 	camera.far = CAMERA_FAR_M
 	viewport.add_child(camera)
 	viewport.add_child(_terrain_root)
-	road.material_override = _road_material
+	road.material_override = track_materials.for_part(TrackShaders.road_part())
+	areas.track_materials = track_materials
 	viewport.add_child(road)
 	viewport.add_child(handle)
 	knobs.visible = false
@@ -123,13 +135,23 @@ func _init() -> void:
 	_apply_camera()
 
 
-## A sky-coloured background with soft ambient light.
+## The track materials every preview shares, made on first use.
+static func shared_materials() -> RefCounted:
+	if _shared_materials == null:
+		_shared_materials = TrackMaterials.new()
+	return _shared_materials
+
+
+## The track sky shader behind the scene, with soft ambient light.
 func _environment() -> WorldEnvironment:
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = SKY
+	var sky_material := ShaderMaterial.new()
+	sky_material.shader = SKY_SHADER
+	env.background_mode = Environment.BG_SKY
+	env.sky = Sky.new()
+	env.sky.sky_material = sky_material
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color.WHITE
+	env.ambient_light_color = AMBIENT_COLOUR
 	env.ambient_light_energy = AMBIENT_ENERGY
 	var world := WorldEnvironment.new()
 	world.environment = env
@@ -175,7 +197,7 @@ func _rebuild_tiles() -> void:
 		tiles.pop_back().queue_free()
 	while tiles.size() < count:
 		var tile := MeshInstance3D.new()
-		tile.material_override = _ground_material
+		tile.material_override = track_materials.for_part(TrackShaders.land_part())
 		_terrain_root.add_child(tile)
 		tiles.append(tile)
 	for i in count:

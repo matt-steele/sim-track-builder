@@ -77,6 +77,12 @@ static func take(tree: SceneTree) -> Dictionary:
 	main.on_edited()
 	await _settle(tree)
 	pictures["ui_elevation_view"] = _grab(tree)
+	# The same hills in the 3D preview, drawn with the track shaders and sky (T-057).
+	main.map_area.show_view(main.map_area.View.PREVIEW)
+	await _settle(tree)
+	pictures["ui_preview_3d"] = _grab(tree)
+	# Back on the map's Elevation view, the default kerbs, one selected (T-020).
+	main.map_area.show_view(main.map_area.View.ELEVATION)
 	await _show_kerbs(tree, main)
 	pictures["ui_kerbs"] = _grab(tree)
 	tree.root.remove_child(main)

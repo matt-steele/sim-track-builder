@@ -1,12 +1,12 @@
 ## The drivable areas in the 3D preview (ground model G 5/5): the solved ground under
-## every area, one mesh per surface chunk in the surface's colour, and, while area
-## editing is on, a knob on a short stalk above each boundary point, which drags that
-## point's height. Knobs keep the same size on screen. This node only draws and
+## every area, one mesh per surface chunk drawn with its surface's track shader
+## material (T-057), and, while area editing is on, a knob on a short stalk above
+## each boundary point, which drags that point's height. Knobs keep the same size on screen. This node only draws and
 ## hit-tests; TrackSession (Rust) owns the areas and what a drag does.
 extends Node3D
 
 const MeshBuilder := preload("res://ui/preview3d/mesh_builder.gd")
-const RunoffView := preload("res://ui/runoff_view.gd")
+const TrackMaterials := preload("res://ui/preview3d/track_materials.gd")
 
 ## Size on screen, as a fraction of the camera distance to the knob.
 const SCREEN_FRACTION := 0.03
@@ -29,19 +29,15 @@ var selected := ""
 ## One MeshInstance3D per ground mesh, and one Node3D per knob (in the order of `knobs`).
 var _meshes: Array[MeshInstance3D] = []
 var _knob_nodes: Array[Node3D] = []
-## A material per surface, made once.
-var _materials := {}
+## Where surface materials come from; the 3D preview passes its shared one.
+var track_materials: RefCounted = TrackMaterials.new()
 var _knob_material := MeshBuilder.material(KNOB_COLOUR, true)
 var _selected_material := MeshBuilder.material(KNOB_SELECTED, true)
 
 
-## The material for surface `surface` (a save name), made on first use.
+## The material for surface `surface` (a save name), made once by the track materials.
 func material_for(surface: String) -> Material:
-	if not _materials.has(surface):
-		var colour: Color = RunoffView.surface_colour(surface)
-		colour.a = 1.0
-		_materials[surface] = MeshBuilder.material(colour)
-	return _materials[surface]
+	return track_materials.for_part(surface)
 
 
 ## Redraws the areas' ground from `session`, reusing mesh instances where it can.
