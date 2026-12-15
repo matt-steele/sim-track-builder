@@ -81,7 +81,9 @@ fn missing_optional_fields_take_defaults() {
         .as_object_mut()
         .unwrap()
         .remove("headingDeg");
+    value["exit"].as_object_mut().unwrap().remove("widthM");
     let back: PitLaneSpec = serde_json::from_value(value).unwrap();
     assert_eq!(back.anchor.heading_deg, 0.0);
+    assert_eq!(back.exit.width_m, crate::pit::DEFAULT_PIT_WIDTH_M);
     assert!(back.entry.points.is_empty());
 }

@@ -8,6 +8,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::defaults::DEFAULT_PIT_WIDTH_M;
 use crate::layout::{ElementSpec, Station};
 
 /// A side of a lane, looking in the driving direction.
@@ -64,6 +65,11 @@ pub struct BlendPoint {
     pub offset_m: f64,
 }
 
+/// The merge width a file without one gets: the default pit lane width.
+const fn default_merge_width_m() -> f64 {
+    DEFAULT_PIT_WIDTH_M
+}
+
 /// One end of the pit lane where it leaves or rejoins the main track, with the
 /// "merge attributes" the user edits.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -74,6 +80,11 @@ pub struct Merge {
     pub at: TrackPoint,
     /// Distance the lane runs alongside the track edge before it turns away, metres.
     pub taper_m: f64,
+    /// Width of the lane at the merge, metres. The taper keeps it, and the blend
+    /// eases it smoothly to the body's width. Files saved before it existed get the
+    /// default pit lane width.
+    #[serde(default = "default_merge_width_m")]
+    pub width_m: f64,
     /// Control points that reshape the blend between the merge and the body.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub points: Vec<BlendPoint>,

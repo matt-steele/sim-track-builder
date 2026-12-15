@@ -39,14 +39,18 @@ fn lane_fields_start_with_the_side_and_carry_the_box_count() {
 fn merge_fields_follow_their_end() {
     let mut spec = lane();
     spec.exit.taper_m = 33.0;
+    spec.exit.width_m = 7.5;
     let exit = pit_fields(&spec, PitFieldGroup::Merge(PitEnd::Exit));
-    assert_eq!(exit.len(), 2);
+    assert_eq!(exit.len(), 3);
     assert_eq!(
-        (exit[0].name, exit[1].value.as_f64()),
-        ("/exit/at/side", Some(33.0))
+        (exit[0].name, exit[1].value.as_f64(), exit[2].value.as_f64()),
+        ("/exit/at/side", Some(7.5), Some(33.0))
     );
     let entry = pit_fields(&spec, PitFieldGroup::Merge(PitEnd::Entry));
-    assert_eq!(entry[1].name, "/entry/taperM");
+    assert_eq!(
+        (entry[1].name, entry[2].name),
+        ("/entry/widthM", "/entry/taperM")
+    );
 }
 
 #[test]
