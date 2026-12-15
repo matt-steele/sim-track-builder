@@ -22,6 +22,8 @@ mod land_export;
 mod line_edits;
 mod line_state;
 mod patch;
+mod photo;
+mod photo_state;
 mod pit_fields;
 mod pit_lane;
 mod pit_points;
@@ -57,6 +59,7 @@ pub use fields::{
 pub use file::{OpenError, open_file};
 pub use history::{HISTORY_LIMIT, History, MERGE_WINDOW_MS};
 pub use line_edits::LineEdits;
+pub use photo::{BackgroundPhoto, PHOTO_FIELD};
 pub use pit_fields::{PitFieldGroup, pit_fields};
 pub use pit_lane::PIT_LANE_FIELD;
 pub use pit_points::{PIT_SETTINGS, PitPlace};
