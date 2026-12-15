@@ -75,12 +75,13 @@ fn the_exported_oval_passes() {
 #[test]
 fn buried_floating_and_high_spawns_are_reported_once_each() {
     // Two pit boxes in the ground (each spawn starts 0.6 m up), the pole off the map,
-    // the hotlap start 3 m up.
+    // the hotlap start 3 m up and slot 1 2.5 m up.
     let fx = Fixture::oval("oval");
     let up = SPAWN_CLEARANCE_M as f32;
     raise(&fx, "AC_PIT_0", -0.4 - up);
     raise(&fx, "AC_PIT_1", -0.2 - up);
     raise(&fx, HOTLAP, 3.0 - up);
+    raise(&fx, "AC_START_1", 2.5 - up);
     fx.edit_kn5("oval.kn5", |kn5| {
         let NodeKind::Dummy { matrix } = &mut node_mut(&mut kn5.root, "AC_START_0").unwrap().kind
         else {
@@ -100,7 +101,7 @@ fn buried_floating_and_high_spawns_are_reported_once_each() {
     ));
     assert!(mentions(
         &found,
-        "warning: oval.kn5: 1 spawn is more than 2 m above the ground, highest AC_HOTLAP_START_0 at 3.0 m"
+        "warning: oval.kn5: 2 spawns are more than 2 m above the ground, highest AC_HOTLAP_START_0 at 3.0 m: AC_HOTLAP_START_0, AC_START_1"
     ));
 }
 
