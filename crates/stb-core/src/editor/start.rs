@@ -185,15 +185,11 @@ impl Editor {
         // Which element holds the place, and where its run of straights begins.
         let doc = self.document();
         let layout = self.layout();
-        let station = s
+        let index = s
             .is_finite()
             .then(|| station_at(s, doc.ids(), layout))
             .flatten()
-            .ok_or_else(|| EditError::BadField("pick a place on the track".to_owned()))?;
-        let index = doc
-            .ids()
-            .iter()
-            .position(|id| *id == station.element)
+            .and_then(|st| doc.ids().iter().position(|id| *id == st.element))
             .ok_or_else(|| EditError::BadField("pick a place on the track".to_owned()))?;
         let run = straight_run(&doc.track.elements, index);
         let along = s.clamp(0.0, layout.length_m) - layout.element_starts[*run.start()];

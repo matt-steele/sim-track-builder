@@ -101,8 +101,10 @@ impl Editor {
                 station_at(s, self.document().ids(), self.layout())
             })
             .collect();
-        let stations =
-            stations.ok_or_else(|| EditError::BadField("the track has no elements".to_owned()))?;
+        // An editor always keeps elements, so this only guards the type.
+        let Some(stations) = stations else {
+            return Err(EditError::BadField("the track has no elements".to_owned()));
+        };
         // Number them from 1 in lap order, as the editor numbers lines it adds.
         let lines = stations
             .into_iter()
