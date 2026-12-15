@@ -1,0 +1,240 @@
+## The 3D preview (T-054 spike, groundwork for VIZ-7 and the elevation mode):
+## the road and the ground round it, drawn from the Rust core's meshes, with an
+## orbit camera and one height handle. Click the ground to move the handle there,
+## drag its knob up or down to raise or lower the ground; the ground always meets
+## the road. Right-drag turns the view, middle-drag or Shift+right-drag pans,
+## the wheel zooms and F frames the track.
+extends SubViewportContainer
+
+const OrbitCamera := preload("res://ui/preview3d/orbit_camera.gd")
+const MeshBuilder := preload("res://ui/preview3d/mesh_builder.gd")
+const HeightHandle := preload("res://ui/preview3d/height_handle.gd")
+
+## Colours, named once so the look can be changed in one place.
+const SKY := Color(0.11, 0.12, 0.14)
+const GROUND := Color(0.36, 0.48, 0.30)
+const ROAD := Color(0.33, 0.34, 0.37)
+const HINT := Color(1, 1, 1, 0.45)
+## Sun direction (pitch, yaw), degrees, and ambient light strength.
+const SUN_ROTATION_DEG := Vector3(-50.0, 30.0, 0.0)
+const AMBIENT_ENERGY := 0.6
+## Camera clip planes, metres. A 1 m near plane keeps enough depth precision
+## that the road never flickers through the ground just under it.
+const CAMERA_NEAR_M := 1.0
+const CAMERA_FAR_M := 30000.0
+## Zoom per wheel notch.
+const ZOOM_STEP := 1.15
+## The controls hint in the corner: text, font size and inset, pixels.
+const HINT_TEXT := "Click ground: place handle · Drag knob: raise or lower · Right-drag: turn · Middle or Shift+right-drag: pan · Wheel: zoom · F: frame"
+const HINT_FONT_PX := 12
+const HINT_INSET_PX := 8.0
+
+var preview := TerrainPreview.new()
+var orbit: RefCounted = OrbitCamera.new()
+var handle: Node3D = HeightHandle.new()
+var viewport := SubViewport.new()
+var camera := Camera3D.new()
+## One MeshInstance3D per terrain tile, row by row, and the road strip.
+var tiles: Array[MeshInstance3D] = []
+var road := MeshInstance3D.new()
+var _terrain_root := Node3D.new()
+var _ground_material := MeshBuilder.material(GROUND)
+var _road_material := MeshBuilder.material(ROAD)
+var _hint := Label.new()
+## The track to show, and whether it changed since it was last drawn.
+var _session: TrackSession
+var _dirty := false
+## Whether the handle is being dragged, and whether the view is turning or panning.
+var _dragging := false
+var _orbiting := false
+var _panning := false
+
+
+func _init() -> void:
+	stretch = true
+	focus_mode = Control.FOCUS_ALL
+	add_child(viewport)
+	viewport.own_world_3d = true
+	viewport.add_child(_environment())
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = SUN_ROTATION_DEG
+	viewport.add_child(sun)
+	camera.near = CAMERA_NEAR_M
+	camera.far = CAMERA_FAR_M
+	viewport.add_child(camera)
+	viewport.add_child(_terrain_root)
+	road.material_override = _road_material
+	viewport.add_child(road)
+	viewport.add_child(handle)
+	_hint.text = HINT_TEXT
+	_hint.add_theme_font_size_override("font_size", HINT_FONT_PX)
+	_hint.add_theme_color_override("font_color", HINT)
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_hint.offset_left = HINT_INSET_PX
+	_hint.offset_top = HINT_INSET_PX
+	_hint.offset_right = -HINT_INSET_PX
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_hint)
+	_apply_camera()
+
+
+## A sky-coloured background with soft ambient light.
+func _environment() -> WorldEnvironment:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color.WHITE
+	env.ambient_light_energy = AMBIENT_ENERGY
+	var world := WorldEnvironment.new()
+	world.environment = env
+	return world
+
+
+## Remembers the track; it is drawn now if the preview is showing, else when it is next shown.
+func show_session(session: TrackSession) -> void:
+	_session = session
+	_dirty = true
+	if is_visible_in_tree():
+		rebuild()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and is_visible_in_tree() and _dirty:
+		rebuild()
+
+
+## Rebuilds the ground and road from the track. Returns "" or the reason it failed.
+func rebuild() -> String:
+	if _session == null:
+		return "no track"
+	var first := tiles.is_empty()
+	var error: String = preview.set_track(_session)
+	_dirty = false
+	if error != "":
+		return error
+	_rebuild_tiles()
+	road.mesh = MeshBuilder.array_mesh(preview.road_mesh())
+	_sync_handle()
+	if first:
+		frame()
+	return ""
+
+
+## Makes one MeshInstance3D per tile (reusing the ones already there) and fills them.
+func _rebuild_tiles() -> void:
+	var count: int = preview.tile_columns() * preview.tile_rows()
+	while tiles.size() > count:
+		tiles.pop_back().queue_free()
+	while tiles.size() < count:
+		var tile := MeshInstance3D.new()
+		tile.material_override = _ground_material
+		_terrain_root.add_child(tile)
+		tiles.append(tile)
+	for i in count:
+		update_tile(i)
+
+
+## Refills tile `index` from the core.
+func update_tile(index: int) -> void:
+	if index >= 0 and index < tiles.size():
+		tiles[index].mesh = MeshBuilder.array_mesh(preview.tile_mesh(index))
+
+
+## Centres the camera on everything drawn.
+func frame() -> void:
+	var box := AABB()
+	var first := true
+	var parts: Array[MeshInstance3D] = tiles.duplicate()
+	parts.append(road)
+	for instance in parts:
+		if instance.mesh == null:
+			continue
+		box = instance.get_aabb() if first else box.merge(instance.get_aabb())
+		first = false
+	if not first:
+		orbit.frame(box)
+		_apply_camera()
+
+
+## Moves the Camera3D to the orbit camera's pose and resizes the handle to match.
+func _apply_camera() -> void:
+	camera.transform = orbit.transform()
+	_sync_handle()
+
+
+## Shows the handle where the core says it is, sized for the camera.
+func _sync_handle() -> void:
+	if preview.has_handle():
+		var ground: Vector3 = preview.handle_position()
+		handle.place(ground, camera.transform.origin.distance_to(ground))
+	else:
+		handle.visible = false
+
+
+func _gui_input(event: InputEvent) -> void:
+	if handle_input(event):
+		accept_event()
+
+
+## Routes one input event; returns true if it was used.
+func handle_input(event: InputEvent) -> bool:
+	if event is InputEventMouseButton:
+		return _on_button(event)
+	if event is InputEventMouseMotion:
+		return _on_motion(event)
+	if event is InputEventKey and event.pressed and event.keycode == KEY_F:
+		frame()
+		return true
+	return false
+
+
+## Left press picks or grabs, release ends a drag; right and middle turn and pan; the wheel zooms.
+func _on_button(event: InputEventMouseButton) -> bool:
+	match event.button_index:
+		MOUSE_BUTTON_LEFT:
+			return _on_left(event.pressed, event.position)
+		MOUSE_BUTTON_RIGHT:
+			_orbiting = event.pressed and not event.shift_pressed
+			_panning = event.pressed and event.shift_pressed
+		MOUSE_BUTTON_MIDDLE:
+			_panning = event.pressed
+		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+			if event.pressed:
+				orbit.zoom(1.0 / ZOOM_STEP if event.button_index == MOUSE_BUTTON_WHEEL_UP else ZOOM_STEP)
+				_apply_camera()
+		_:
+			return false
+	return true
+
+
+## A left press picks the handle or the ground under `pixel`; a release ends a drag.
+func _on_left(pressed: bool, pixel: Vector2) -> bool:
+	if not pressed:
+		_dragging = false
+		handle.set_hot(false)
+		return preview.end_drag()
+	var knob_height: float = handle.knob_position().y - handle.position.y
+	var result: int = preview.pick(camera.project_ray_origin(pixel), camera.project_ray_normal(pixel), knob_height, handle.grab_radius())
+	_dragging = result == TerrainPreview.PICK_GRABBED
+	handle.set_hot(_dragging)
+	_sync_handle()
+	return result != TerrainPreview.PICK_NOTHING
+
+
+## Drags the handle, or turns or pans the view.
+func _on_motion(event: InputEventMouseMotion) -> bool:
+	if _dragging:
+		for index in preview.drag_to(camera.project_ray_origin(event.position), camera.project_ray_normal(event.position)):
+			update_tile(index)
+		_sync_handle()
+		return true
+	if _orbiting:
+		orbit.orbit(event.relative)
+	elif _panning:
+		orbit.pan(event.relative)
+	else:
+		return false
+	_apply_camera()
+	return true

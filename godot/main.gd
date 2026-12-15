@@ -12,6 +12,7 @@ const LayoutPanel := preload("res://ui/layout_panel.gd")
 const LinePanel := preload("res://ui/line_panel.gd")
 const ExportPanel := preload("res://ui/export_panel.gd")
 const EditorTheme := preload("res://ui/editor_theme.gd")
+const MapArea := preload("res://ui/map_area.gd")
 
 ## Width of the left column (whole-track panels) and of the right inspector, pixels.
 const PANEL_WIDTH := 360.0
@@ -25,6 +26,8 @@ const EMPTY_INSPECTOR_TEXT := "Select an element in the list or on the map to ed
 
 var session := TrackSession.new()
 var view: Control = LineViewScript.new()
+## The map and the 3D preview, with the switch between them.
+var map_area: VBoxContainer = MapArea.new()
 var file_bar: VBoxContainer = FileBar.new()
 var element_list: VBoxContainer = ElementList.new()
 var element_panel: VBoxContainer = ElementPanel.new()
@@ -74,9 +77,9 @@ func _build_ui() -> void:
 	split.add_theme_constant_override("separation", 0)
 	add_child(split)
 	split.add_child(_build_left_column())
-	view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	split.add_child(view)
+	map_area.setup(view)
+	map_area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	split.add_child(map_area)
 	split.add_child(_build_inspector())
 	for kind in TrackSession.kind_names():
 		end_menu.add_item(kind.capitalize())
@@ -175,6 +178,7 @@ func refresh() -> void:
 	sync_inspector()
 	sync_line_view()
 	view.show_session(session)
+	map_area.show_session(session)
 
 
 ## Passes the line panel's editing state (points shown, selection, adding) to the view.
