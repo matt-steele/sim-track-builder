@@ -36,6 +36,27 @@ pub struct SurfaceDef {
     pub vibration_length: f64,
 }
 
+/// Mugello's `TARMAC-MUG-A` grip multiplier, used for the road and as the neutral base.
+const ROAD_FRICTION: f64 = 0.99;
+/// Mugello's `GRS-CUT` grip multiplier.
+const GRASS_FRICTION: f64 = 0.6;
+/// Sound the grass plays.
+const GRASS_WAV: &str = "grass.wav";
+/// Dirt the grass throws onto tyres, 0 to 1.
+const GRASS_DIRT_ADDITIVE: f64 = 1.0;
+/// Seconds on grass before a black flag.
+const GRASS_BLACK_FLAG_S: f64 = 10.0;
+/// Height of grass bumps, metres.
+const GRASS_SIN_HEIGHT_M: f64 = 0.03;
+/// Length of grass bumps, metres.
+const GRASS_SIN_LENGTH_M: f64 = 0.5;
+/// Strength of the vibration on grass.
+const GRASS_VIBRATION_GAIN: f64 = 0.2;
+/// Wavelength of the vibration on grass, metres.
+const GRASS_VIBRATION_LENGTH_M: f64 = 0.6;
+/// The force-feedback effect value that means "none".
+const NO_FF_EFFECT: &str = "NULL";
+
 /// Default grip and behaviour for a [`Surface`], modelled on Mugello's
 /// `TARMAC-MUG-A` (road) and `GRS-CUT` (grass) sections.
 #[must_use]
@@ -43,11 +64,11 @@ pub fn surface_def(surface: Surface) -> SurfaceDef {
     // Start from a neutral valid surface and set what differs.
     let base = SurfaceDef {
         key: surface.key(),
-        friction: 0.99,
+        friction: ROAD_FRICTION,
         damping: 0.0,
         wav: "",
         wav_pitch: 0.0,
-        ff_effect: "NULL",
+        ff_effect: NO_FF_EFFECT,
         dirt_additive: 0.0,
         black_flag_time: 0.0,
         is_valid_track: true,
@@ -60,15 +81,15 @@ pub fn surface_def(surface: Surface) -> SurfaceDef {
     match surface {
         Surface::Road => base,
         Surface::Grass => SurfaceDef {
-            friction: 0.6,
-            wav: "grass.wav",
-            dirt_additive: 1.0,
-            black_flag_time: 10.0,
+            friction: GRASS_FRICTION,
+            wav: GRASS_WAV,
+            dirt_additive: GRASS_DIRT_ADDITIVE,
+            black_flag_time: GRASS_BLACK_FLAG_S,
             is_valid_track: false,
-            sin_height: 0.03,
-            sin_length: 0.5,
-            vibration_gain: 0.2,
-            vibration_length: 0.6,
+            sin_height: GRASS_SIN_HEIGHT_M,
+            sin_length: GRASS_SIN_LENGTH_M,
+            vibration_gain: GRASS_VIBRATION_GAIN,
+            vibration_length: GRASS_VIBRATION_LENGTH_M,
             ..base
         },
     }

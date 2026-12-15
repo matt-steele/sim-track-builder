@@ -10,7 +10,7 @@ mod profile;
 
 use std::fmt;
 
-use crate::math::Vec3;
+use crate::math::{UP, Vec3};
 use crate::track::Centreline;
 use profile::speed_profile;
 
@@ -29,7 +29,21 @@ const DIRECTION: f32 = -1.0;
 /// Radius reported on straights, metres, as a stand-in for infinity.
 pub const STRAIGHT_RADIUS_M: f64 = 10_000.0;
 /// Standard gravity, m/s², for lateral acceleration in g.
-const GRAVITY: f64 = 9.81;
+pub(super) const GRAVITY: f64 = 9.81;
+/// Default distance between AI points, metres.
+pub const DEFAULT_SPACING_M: f64 = 2.0;
+/// Default cornering grip the line assumes, in g.
+pub const DEFAULT_LATERAL_G: f64 = 1.1;
+/// Default top speed asked for, m/s.
+pub const DEFAULT_MAX_SPEED: f64 = 80.0;
+/// Default braking the line assumes, m/s².
+pub const DEFAULT_BRAKING: f64 = 9.0;
+/// Default acceleration the line assumes, m/s².
+pub const DEFAULT_ACCELERATION: f64 = 5.0;
+/// Fewest points a line may have.
+const MIN_POINTS: usize = 3;
+/// Heading change below which a step counts as straight, radians.
+const STRAIGHT_TURN_RAD: f64 = 1e-9;
 /// Most points an AI line may have, which bounds memory use (a 2 km lap at 1 cm).
 pub const MAX_POINTS: usize = 200_000;
 
@@ -49,14 +63,14 @@ pub struct AiParams {
 }
 
 impl Default for AiParams {
-    /// 2 m points, 1.1 g cornering, 80 m/s top speed, 9 m/s² braking, 5 m/s² acceleration.
+    /// The `DEFAULT_*` values below.
     fn default() -> Self {
         Self {
-            spacing_m: 2.0,
-            lateral_g: 1.1,
-            max_speed: 80.0,
-            braking: 9.0,
-            acceleration: 5.0,
+            spacing_m: DEFAULT_SPACING_M,
+            lateral_g: DEFAULT_LATERAL_G,
+            max_speed: DEFAULT_MAX_SPEED,
+            braking: DEFAULT_BRAKING,
+            acceleration: DEFAULT_ACCELERATION,
         }
     }
 }
@@ -110,7 +124,9 @@ pub struct AiPoint {
 
 /// Number of AI points for `line` at the requested spacing (at least 3).
 fn point_count(line: &Centreline, params: &AiParams) -> usize {
-    (line.length() / params.spacing_m).ceil().max(3.0) as usize
+    (line.length() / params.spacing_m)
+        .ceil()
+        .max(MIN_POINTS as f64) as usize
 }
 
 /// Samples `line` into AI points: positions, widths, headings and a speed profile.
@@ -125,7 +141,7 @@ fn sample_points(line: &Centreline, params: &AiParams) -> Vec<AiPoint> {
         .map(|i| {
             let (a, b) = (frames[i].forward, frames[(i + 1) % count].forward);
             let turn = a.dot(b).clamp(-1.0, 1.0).acos();
-            if turn < 1e-9 {
+            if turn < STRAIGHT_TURN_RAD {
                 STRAIGHT_RADIUS_M
             } else {
                 (step / turn).min(STRAIGHT_RADIUS_M)
@@ -214,7 +230,7 @@ pub fn write_fast_lane(line: &Centreline, params: &AiParams) -> Result<Vec<u8>, 
     for (index, p) in points.iter().enumerate() {
         let next = points[(index + 1) % points.len()];
         let length = (next.position - p.position).length() as f32;
-        let up = [0.0, 1.0, 0.0];
+        let up = UP.to_f32();
         let [fx, fy, fz] = p.forward.to_f32();
         // Slots 16 and 17 are the tag (0) and the grade, the road's slope, which equals forward.y
         // (checked against Mugello's records).
@@ -270,9 +286,14 @@ pub fn read_fast_lane(bytes: &[u8]) -> Result<Vec<AiPoint>, AiError> {
         return Err(bad());
     }
     let count = usize::try_from(int_at(bytes, 4).ok_or_else(bad)?).map_err(|_| bad())?;
-    let details = HEADER_BYTES + count * POINT_BYTES;
-    let end = details
-        .checked_add(4 + count * DETAIL_BYTES)
+    // Sizes are checked so a huge count cannot overflow on 32-bit targets.
+    let details = count
+        .checked_mul(POINT_BYTES)
+        .and_then(|n| n.checked_add(HEADER_BYTES))
+        .ok_or_else(bad)?;
+    let end = count
+        .checked_mul(DETAIL_BYTES)
+        .and_then(|n| n.checked_add(details + 4))
         .ok_or_else(bad)?;
     if bytes.len() < end || int_at(bytes, details) != i32::try_from(count).ok() {
         return Err(bad());

@@ -39,6 +39,11 @@ impl IniWriter {
     }
 }
 
+/// Where every model sits: the origin.
+const MODEL_POSITION: &str = "0,0,0";
+/// No rotation.
+const MODEL_ROTATION: &str = "0,0,0";
+
 /// `models.ini` listing each `.kn5` file, all at the origin with no rotation.
 #[must_use]
 pub fn models_ini(files: &[&str]) -> String {
@@ -47,8 +52,8 @@ pub fn models_ini(files: &[&str]) -> String {
     for (index, file) in files.iter().enumerate() {
         ini.section(&format!("MODEL_{index}"))
             .entry("FILE", file)
-            .entry("POSITION", "0,0,0")
-            .entry("ROTATION", "0,0,0");
+            .entry("POSITION", MODEL_POSITION)
+            .entry("ROTATION", MODEL_ROTATION);
     }
     ini.finish()
 }
