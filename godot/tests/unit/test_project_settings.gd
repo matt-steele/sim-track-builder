@@ -1,0 +1,23 @@
+## Checks the window and rendering settings in project.godot: the UI must not
+## scale when the window grows (so the map gets the extra room), the window must
+## be resizable, and 2D edges are antialiased.
+extends "res://tests/unit_test.gd"
+
+## Content scaling mode that keeps the UI at its natural size.
+const STRETCH_DISABLED := "disabled"
+## msaa_2d values: 0 is off, 2 is 4x.
+const MSAA_OFF := 0
+
+
+func test_ui_does_not_stretch_with_the_window() -> void:
+	check(ProjectSettings.get_setting("display/window/stretch/mode") == STRETCH_DISABLED, "stretch mode")
+
+
+func test_window_is_resizable_with_a_minimum() -> void:
+	check(ProjectSettings.get_setting("display/window/size/resizable"), "not resizable")
+	check(int(ProjectSettings.get_setting("display/window/size/min_width")) > 0, "min width")
+	check(int(ProjectSettings.get_setting("display/window/size/min_height")) > 0, "min height")
+
+
+func test_2d_msaa_is_on() -> void:
+	check(int(ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_2d")) > MSAA_OFF, "msaa off")

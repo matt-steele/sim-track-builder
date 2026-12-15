@@ -1,10 +1,11 @@
 //! `data/surfaces.ini` defines usable surfaces, and every collision mesh
-//! (a mesh named `<digits><KEY>...`, such as `01ROAD1`) matches one of them.
+//! (a mesh named `<physics id above 0><KEY>...`, such as `01ROAD1`) matches one of them.
 
 use std::collections::BTreeSet;
 
 use stb_core::kn5::NodeKind;
 
+use self::naming::{MeshKey, extra_keys, mesh_key};
 use super::parsed_kn5s;
 use crate::check::{Check, Finding};
 use crate::ini::{Ini, Section};
@@ -22,9 +23,10 @@ const MAX_FRICTION: f64 = 2.0;
 const FLAGS: [&str; 2] = ["IS_VALID_TRACK", "IS_PITLANE"];
 /// Flag marking a surface as part of the track (not a cut).
 const VALID_TRACK: &str = "IS_VALID_TRACK";
-/// Surfaces AC defines itself, so a track may use them without a section. From memory
-/// (Mugello uses `ROAD` and `WALL` meshes with no section for them); unconfirmed for Formula Libre.
-pub const BUILTIN_KEYS: [&str; 5] = ["ROAD", "GRASS", "KERB", "SAND", "WALL"];
+/// Surfaces AC defines itself, so a track may use them without a section. The AC track guide
+/// lists ROAD, GRASS, KERB and SAND as defaults, WALL for walls and PIT for the pit lane (Mugello
+/// uses `ROAD` and `WALL` meshes with no section). Unconfirmed for Formula Libre.
+pub const BUILTIN_KEYS: [&str; 6] = ["ROAD", "GRASS", "KERB", "SAND", "WALL", "PIT"];
 /// The built-in surface that counts as drivable track.
 const BUILTIN_ROAD: &str = "ROAD";
 /// Most mesh names quoted in one finding.
@@ -130,33 +132,13 @@ fn fields(section: &Section, out: &mut Vec<Finding>) {
     }
 }
 
-/// What a mesh name says about its surface.
-#[derive(Debug, PartialEq, Eq)]
-enum MeshKey<'k> {
-    /// No leading digits: a visual mesh, not a collision mesh.
-    Visual,
-    /// A collision mesh whose name matches no known key.
-    Unknown,
-    /// A collision mesh using this key.
-    Key(&'k str),
-}
-
-/// The surface key a mesh name uses: the longest key its name starts with after the leading digits.
-fn mesh_key<'k>(name: &str, keys: impl Iterator<Item = &'k str>) -> MeshKey<'k> {
-    let rest = name.trim_start_matches(|c: char| c.is_ascii_digit());
-    if rest.len() == name.len() {
-        return MeshKey::Visual;
-    }
-    keys.filter(|k| rest.starts_with(k))
-        .max_by_key(|k| k.len())
-        .map_or(MeshKey::Unknown, MeshKey::Key)
-}
-
 /// What the collision meshes add up to.
 #[derive(Default)]
 struct Tally<'k> {
     /// `file:mesh` names that match no key.
     unknown: Vec<String>,
+    /// `file:mesh (KEY, ...)` names that also mention other keys.
+    mixed: Vec<String>,
     /// Built-in keys used with no section in `surfaces.ini`.
     builtin: BTreeSet<&'k str>,
     /// Collision meshes seen.
@@ -168,13 +150,25 @@ struct Tally<'k> {
 /// Sorts every collision mesh by the surface it uses.
 fn tally<'k>(names: &[(&str, &str)], defined: &'k [Defined]) -> Tally<'k> {
     let mut t = Tally::default();
+    let mut keys: Vec<&str> = defined
+        .iter()
+        .map(|d| d.key.as_str())
+        .chain(BUILTIN_KEYS)
+        .collect();
+    // A defined key may shadow a built-in one of the same name.
+    keys.sort_unstable();
+    keys.dedup();
     for &(file, name) in names {
-        let keys = defined.iter().map(|d| d.key.as_str()).chain(BUILTIN_KEYS);
-        match mesh_key(name, keys) {
+        match mesh_key(name, &keys) {
             MeshKey::Visual => continue,
             MeshKey::Unknown => t.unknown.push(format!("{file}:{name}")),
             // A key defined here counts by its own flag; a built-in one only if it is ROAD.
             MeshKey::Key(key) => {
+                let extra = extra_keys(name, key, &keys);
+                if !extra.is_empty() {
+                    t.mixed
+                        .push(format!("{file}:{name} ({})", extra.join(", ")));
+                }
                 if let Some(d) = defined.iter().find(|d| d.key == key) {
                     t.drivable |= d.valid;
                 } else {
@@ -192,18 +186,15 @@ fn tally<'k>(names: &[(&str, &str)], defined: &'k [Defined]) -> Tally<'k> {
 fn collision(names: &[(&str, &str)], defined: &[Defined], out: &mut Vec<Finding>) {
     let t = tally(names, defined);
     if !t.unknown.is_empty() {
-        let quoted = t
-            .unknown
-            .iter()
-            .take(MAX_QUOTED)
-            .cloned()
-            .collect::<Vec<_>>()
-            .join(", ");
-        let count = t.unknown.len();
+        let (count, quoted) = (t.unknown.len(), quote(&t.unknown));
         out.push(Finding::error(
             SURFACES_INI,
             format!("{count} collision mesh(es) match no surface key: {quoted}"),
         ));
+    }
+    if !t.mixed.is_empty() {
+        let (count, quoted) = (t.mixed.len(), quote(&t.mixed));
+        out.push(Finding::warning(SURFACES_INI, format!("{count} collision mesh(es) name more than one surface key, so AC may pick the wrong one: {quoted}")));
     }
     if !t.builtin.is_empty() {
         let keys = t.builtin.into_iter().collect::<Vec<_>>().join(", ");
@@ -222,5 +213,16 @@ fn collision(names: &[(&str, &str)], defined: &[Defined], out: &mut Vec<Finding>
     }
 }
 
+/// The first few names, comma separated.
+fn quote(names: &[String]) -> String {
+    names
+        .iter()
+        .take(MAX_QUOTED)
+        .cloned()
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+mod naming;
 #[cfg(test)]
 mod tests;

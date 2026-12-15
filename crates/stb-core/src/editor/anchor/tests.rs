@@ -91,3 +91,41 @@ fn points_of_finds_kept_elements_only() {
     );
     assert_eq!(anchor.points_of("nope"), None);
 }
+
+#[test]
+fn the_longest_untouched_stretch_is_held() {
+    let (doc, layout) = default_pair();
+    let anchor = Anchor::of(&doc, &layout);
+    // Nothing changed: everything is held.
+    assert_eq!(anchor.held_run(&doc), vec![0, 1, 2]);
+    // Changing the corner leaves two single-element stretches; the longer is held.
+    let mut edited = doc.clone();
+    edited.set_field(1, "turnDeg", 45.0.into()).expect("set");
+    let lengths = [layout.element_length_m(0), layout.element_length_m(2)];
+    let longer = if lengths[1] > lengths[0] { 2 } else { 0 };
+    assert_eq!(anchor.held_run(&edited), vec![longer]);
+}
+
+#[test]
+fn an_inserted_element_breaks_the_stretch() {
+    let (doc, layout) = default_pair();
+    let anchor = Anchor::of(&doc, &layout);
+    let mut edited = doc.clone();
+    edited
+        .insert(crate::editor::ElementKind::Straight, 1)
+        .expect("insert");
+    // e1 and e2 are no longer joined, so the stretch is e2 then e3 (indexes 2 and 3).
+    assert!(!anchor.still_joined(&edited, 1) && anchor.still_joined(&edited, 3));
+    assert_eq!(anchor.held_run(&edited), vec![2, 3]);
+}
+
+#[test]
+fn with_every_element_changed_the_whole_layout_is_fitted() {
+    let (doc, layout) = default_pair();
+    let anchor = Anchor::of(&doc, &layout);
+    let mut edited = doc.clone();
+    edited.set_all_widths(12.0);
+    assert!(anchor.held_run(&edited).is_empty());
+    let edited_layout = build_layout(edited.track()).expect("builds");
+    assert!(anchor.motion_to(&edited, &edited_layout).is_some());
+}
