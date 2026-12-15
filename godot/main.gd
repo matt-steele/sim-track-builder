@@ -4,11 +4,12 @@
 ## then every panel and the view refresh from it, so all edits are live.
 extends Control
 
-const MapViewScript := preload("res://ui/terrain_view.gd")
+const MapViewScript := preload("res://ui/photo_view.gd")
 const FileBar := preload("res://ui/file_bar.gd")
 const ElementList := preload("res://ui/element_list.gd")
 const ElementPanel := preload("res://ui/element_panel.gd")
 const LayoutPanel := preload("res://ui/layout_panel.gd")
+const PhotoPanel := preload("res://ui/photo_panel.gd")
 const LinePanel := preload("res://ui/line_panel.gd")
 const PitPanel := preload("res://ui/pit_panel.gd")
 const PitInspector := preload("res://ui/pit_inspector.gd")
@@ -43,6 +44,7 @@ var file_bar: VBoxContainer = FileBar.new()
 var element_list: VBoxContainer = ElementList.new()
 var element_panel: VBoxContainer = ElementPanel.new()
 var layout_panel: VBoxContainer = LayoutPanel.new()
+var photo_panel: VBoxContainer = PhotoPanel.new()
 var line_panel: VBoxContainer = LinePanel.new()
 var pit_panel: VBoxContainer = PitPanel.new()
 var pit_inspector: VBoxContainer = PitInspector.new()
@@ -76,6 +78,7 @@ func _ready() -> void:
 		prefs.load_file()
 		file_bar.prefs = prefs
 		export_panel.prefs = prefs
+		photo_panel.prefs = prefs
 	pit_inspector.pit_panel = pit_panel
 	runoff_inspector.runoff_panel = runoff_panel
 	profile_inspector.profile_panel = profile_panel
@@ -108,6 +111,10 @@ func _ready() -> void:
 	view.terrain_point_picked.connect(pick_terrain_point)
 	view.terrain_point_moved.connect(terrain_panel.move_point)
 	view.terrain_tapped.connect(terrain_panel.add_point)
+	view.photo_drag_started.connect(photo_panel.begin_drag)
+	view.photo_dragged.connect(photo_panel.drag_to)
+	view.photo_drag_ended.connect(photo_panel.end_drag)
+	view.photo_marked.connect(photo_panel.add_mark)
 	map_area.preview.elevation_picked.connect(elevation_panel.select_point)
 	map_area.preview.elevation_added.connect(elevation_panel.point_added)
 	map_area.preview.elevation_edited.connect(elevation_panel.point_dragged)
@@ -129,7 +136,7 @@ func _restore_state() -> void:
 
 ## The side panels, top to bottom.
 func panels() -> Array:
-	return [file_bar, element_list, element_panel, layout_panel, line_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, runoff_panel, runoff_inspector, elevation_panel, terrain_panel, terrain_inspector, export_panel]
+	return [file_bar, element_list, element_panel, layout_panel, photo_panel, line_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, runoff_panel, runoff_inspector, elevation_panel, terrain_panel, terrain_inspector, export_panel]
 
 
 func _build_ui() -> void:
@@ -164,7 +171,7 @@ func _build_left_column() -> Control:
 	status.visible = false
 	side.add_child(status)
 	side.add_child(file_bar)
-	for panel in [element_list, layout_panel, line_panel, pit_panel, profile_panel, runoff_panel, elevation_panel, terrain_panel, export_panel]:
+	for panel in [element_list, layout_panel, photo_panel, line_panel, pit_panel, profile_panel, runoff_panel, elevation_panel, terrain_panel, export_panel]:
 		side.add_child(card(panel))
 	return scroll_of(side)
 
@@ -265,6 +272,7 @@ func refresh() -> void:
 	sync_runoff_view()
 	sync_profile_view()
 	sync_terrain_view()
+	sync_photo_view()
 	sync_elevation_view()
 	view.show_session(session)
 	map_area.show_session(session)
@@ -307,6 +315,13 @@ func sync_terrain_view() -> void:
 	view.terrain_editing = terrain_panel.editing()
 	view.terrain_selected = terrain_panel.selected_point
 	view.terrain_adding = terrain_panel.adding()
+
+
+## Passes the Background photo card's state (frame and handles shown, marking, marks) to the view.
+func sync_photo_view() -> void:
+	view.photo_editing = photo_panel.editing()
+	view.photo_marking = photo_panel.marking()
+	view.photo_marks = photo_panel.marks
 
 
 ## Passes the elevation card's editing state to the 3D preview, opening the preview
