@@ -1,5 +1,5 @@
 //! The road in 3D for the editor's preview (T-018): the layout's centreline raised
-//! onto the elevation surface, open or closed, and the road at any one place.
+//! onto the road surface (elevation and profile), open or closed, and the road at any one place.
 //! Positions are AC1 world metres (Y up), as the export uses, and distances are
 //! layout plan metres, as stations resolve to.
 
@@ -13,7 +13,7 @@ use crate::track::Frame;
 pub const PREVIEW_STEP_M: f64 = 2.0;
 
 impl Editor {
-    /// The road's frames every [`PREVIEW_STEP_M`] or so, raised onto the elevation
+    /// The road's frames every [`PREVIEW_STEP_M`] or so, raised onto the road
     /// surface. A circuit's repeated closing sample is left out; an open section
     /// keeps its last sample, so the road reaches its end.
     ///
@@ -30,17 +30,17 @@ impl Editor {
             picked.push(&layout.samples[last]);
         }
         let flat: Vec<Frame> = picked.into_iter().map(LayoutSample::frame).collect();
-        Ok(lift_frames(&flat, &self.elevation_baseline()?))
+        Ok(lift_frames(&flat, &self.road_surface()?))
     }
 
-    /// The road's frame at plan distance `s`, raised onto the elevation surface.
+    /// The road's frame at plan distance `s`, raised onto the road surface.
     ///
     /// # Errors
     /// [`CurveError`] only for a layout too degenerate to hold distinct points.
     pub fn road_frame_at(&self, s: f64) -> Result<Frame, CurveError> {
         // One frame through the same lift as the whole road, so they always agree.
         let flat = self.layout().track_at(s).frame();
-        let surface = self.elevation_baseline()?;
+        let surface = self.road_surface()?;
         Ok(lift_frames(&[flat], &surface as &dyn RoadSurface)[0])
     }
 }

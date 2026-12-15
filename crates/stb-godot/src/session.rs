@@ -13,6 +13,8 @@ mod line;
 mod pit;
 mod pit_edit;
 mod preview;
+mod profile;
+mod profile_shape;
 mod runoff;
 mod runoff_edit;
 mod start;
@@ -33,6 +35,8 @@ pub use pit::{
     BLEND_ADD_RADIUS_M, BODY_HANDLE, ENTRY_HANDLE, EXIT_HANDLE, PitHandleView, PitView, pit_end,
 };
 pub use preview::{EDGE_CENTRE, EDGE_LEFT, EDGE_RIGHT, Edge, EndMarker};
+pub use profile::{FallSample, SLICE_GRACE_M, SliceView};
+pub use profile_shape::PIVOT_NAMES;
 pub use runoff::{
     AREA_HANDLE_SEPARATOR, AreaHandleInfo, AreaHandleView, AreaView, END_PART, KIND_ANCHOR,
     KIND_POINT, START_PART,

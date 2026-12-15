@@ -64,8 +64,8 @@ impl Editor {
     /// # Errors
     /// Returns an [`ExportError`] naming the stage that failed.
     pub fn build_export(&self, spec: &ExportSpec) -> Result<BuiltTrack, ExportError> {
-        // Raise the road onto the elevation surface, measured from the layout's start.
-        let surface = self.elevation_baseline()?;
+        // Raise the road onto its surface (elevation and profile), measured from the layout's start.
+        let surface = self.road_surface()?;
         let road = lift(&self.layout().centreline()?, &surface)?;
         // Fit the road for export: start line on a straight, grass width that fits.
         let start = self.export_start()?;
@@ -166,5 +166,7 @@ fn road_height(layout: &Layout, surface: &dyn RoadSurface, x: f64, y: f64) -> f6
 
 #[cfg(test)]
 mod area_tests;
+#[cfg(test)]
+mod profile_tests;
 #[cfg(test)]
 mod tests;

@@ -21,7 +21,7 @@ const STADIUM: &str = r#"{"format": "stb-file", "version": 1, "kind": "track", "
       "radiusChange": 0, "widthChange": 0, "apexType": "single", "id": "e3"}]}}}"#;
 
 /// An editor holding the stadium circuit.
-fn stadium_editor() -> Editor {
+pub(super) fn stadium_editor() -> Editor {
     let mut editor = Editor::default();
     editor.open(open_file(STADIUM).unwrap(), 0).unwrap();
     editor

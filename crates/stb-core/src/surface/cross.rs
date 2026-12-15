@@ -75,17 +75,27 @@ impl CrossProfile {
         self.columns[j] + (self.columns[j + 1] - self.columns[j]) * t
     }
 
-    /// Rate of change of [`value`](Self::value) with `u` (towards the right edge).
-    /// At a column it is the slope of the segment to its right (the last segment at
-    /// the right edge); zero beyond the edges.
+    /// Smoothed rate of change of [`value`](Self::value) with `u` (towards the right
+    /// edge), for normals: each column's slope is the central difference of its
+    /// neighbours (one-sided at the edges), and between columns it blends linearly,
+    /// so shading is smooth across the road rather than faceted. Zero beyond the edges.
     #[must_use]
     pub fn slope(&self, u: f64) -> f64 {
         // Beyond the road the shape is held level.
         if !(-1.0..=1.0).contains(&u) {
             return 0.0;
         }
-        let (j, _) = Self::locate(u);
-        (self.columns[j + 1] - self.columns[j]) * (PROFILE_COLUMNS - 1) as f64 / 2.0
+        let (segment, along) = Self::locate(u);
+        let (start, end) = (self.column_slope(segment), self.column_slope(segment + 1));
+        start + (end - start) * along
+    }
+
+    /// Slope at column `j`, from its neighbours (one-sided at the edges).
+    fn column_slope(&self, j: usize) -> f64 {
+        // Column spacing in u is 2 / (columns − 1).
+        let step = 2.0 / (PROFILE_COLUMNS - 1) as f64;
+        let (lo, hi) = (j.saturating_sub(1), (j + 1).min(PROFILE_COLUMNS - 1));
+        (self.columns[hi] - self.columns[lo]) / (step * (hi - lo) as f64)
     }
 
     /// The same shape moved up or down so the centreline column is zero.
