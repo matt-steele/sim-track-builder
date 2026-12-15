@@ -5,7 +5,7 @@
 use stb_core::layout::offset_point;
 use stb_core::pit::{
     ALONG_RANGE, BLEND_OFFSET_RANGE_M, BlendEnds, PitEnd, PitLaneSpec, PitShape, Side,
-    beside_track, blend_ends, locate_on_blend, pushed, station_of,
+    beside_track, blend_ends, locate_on_blend, merge_tip_half_m, pushed, station_of,
 };
 
 use super::line::{to_map, to_plan};
@@ -170,8 +170,8 @@ impl Session {
             (PitEnd::Exit, EXIT_HANDLE, ends.exit.0),
         ] {
             let merge = spec.merge(end);
-            // The merge sits its own half width outside the track edge, as the taper does.
-            let half = merge.width_m / 2.0;
+            // The merge sits the tip's half width outside the track edge, as the lane does there.
+            let half = merge_tip_half_m(merge);
             if let Some(s) = station_of(&merge.at, doc.ids(), track) {
                 let at = beside_track(track, s, merge.at.side, half);
                 list.push(handle(id.to_owned(), "merge", at.x, at.y));
