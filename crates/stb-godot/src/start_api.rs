@@ -163,9 +163,17 @@ impl TrackSession {
     }
 
     /// Closes an open layout, adding a corner, a straight and a corner to join its ends
-    /// when needed. Returns an empty string, or the reason it was refused.
+    /// when needed. Returns `{error, notice}`: `error` is empty on success, otherwise
+    /// the reason it was refused; `notice` says what was added.
     #[func]
-    fn auto_close(&mut self) -> GString {
-        outcome(self.session.auto_close())
+    fn auto_close(&mut self) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        let (error, notice) = match self.session.auto_close() {
+            Ok(notice) => (String::new(), notice),
+            Err(error) => (error, String::new()),
+        };
+        d.set("error", &GString::from(&error));
+        d.set("notice", &GString::from(&notice));
+        d
     }
 }

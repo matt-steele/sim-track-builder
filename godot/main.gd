@@ -155,6 +155,7 @@ func _ready() -> void:
 		panel.edited.connect(on_edited)
 		panel.selection_changed.connect(refresh)
 		panel.failed.connect(show_error)
+	layout_panel.noticed.connect(show_notice)
 	file_actions.fit_requested.connect(view.fit)
 	elevation_panel.fit_requested.connect(fit_view)
 	export_panel.exported.connect(on_exported)
@@ -349,6 +350,11 @@ func follow_edit() -> void:
 func show_error(message: String) -> void:
 	show_status(message, true)
 	refresh()
+
+
+## Shows a note about an edit that worked (not an error), such as what Auto-close added.
+func show_notice(message: String) -> void:
+	show_status(message, false)
 
 
 ## Shows a message in the status line; errors are coloured.

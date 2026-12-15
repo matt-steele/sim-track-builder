@@ -11,7 +11,9 @@
 use super::document::EditError;
 use super::state::{Editor, Placement};
 use crate::grid::GridShape;
-use crate::layout::{ElementSpec, Layout, TrackSpec, build_layout, closing_elements};
+use crate::layout::{
+    ElementSpec, Layout, TrackSpec, TurnDirection, build_layout, closing_elements,
+};
 use crate::scene::{SMALLEST_MARKERS, marker_extent, straightest_start};
 
 /// Extra straight beyond what the smallest grid needs, metres, so the corners' easing
@@ -28,31 +30,91 @@ impl Editor {
         !self.layout().closed
     }
 
-    /// Closes the layout into a circuit, first appending the elements that join its
-    /// ends when they are too far apart. Selects the first new element, if any. Does
-    /// nothing to a layout that is already closed. One undo step.
+    /// Closes the layout, first appending the elements that join its ends when they are
+    /// too far apart. Elements an earlier auto-close made and the user has not touched
+    /// are replaced rather than added to (B-03). Neither the selection nor the view's
+    /// place changes (U-07). Does nothing to a layout that is already closed. One undo step.
     ///
     /// # Errors
     /// [`EditError::BadField`] with [`AUTO_CLOSE_REFUSAL`] when no closing path is found;
     /// [`EditError::TooManyElements`] at the element limit.
-    pub fn auto_close(&mut self, now_ms: u64) -> Result<(), EditError> {
+    pub fn auto_close(&mut self, now_ms: u64) -> Result<AutoCloseReport, EditError> {
+        let mut report = AutoCloseReport::default();
         if !self.can_auto_close() {
-            return Ok(());
+            return Ok(report);
         }
-        let doc = self.document();
-        let elements = closing_for_export(doc.track(), self.layout(), &doc.grid().shape)
-            .ok_or_else(|| EditError::BadField(AUTO_CLOSE_REFUSAL.to_owned()))?;
+        let outcome = &mut report;
         // The new elements go after the last, where they leave the rest in place.
         self.apply_placed(Placement::AsEdited, None, now_ms, move |doc| {
+            outcome.replaced = doc.remove_generated_tail()?;
+            let mut open = doc.track().clone();
+            open.closed = false;
+            let layout = build_layout(&open).map_err(EditError::Layout)?;
+            let elements = closing_for_export(&open, &layout, &doc.grid().shape)
+                .ok_or_else(|| EditError::BadField(AUTO_CLOSE_REFUSAL.to_owned()))?;
             let first = doc.track().elements.len();
-            let added = elements.len();
-            for element in elements {
+            for element in &elements {
                 let at = doc.track().elements.len();
-                doc.put(at, element)?;
+                doc.put(at, element.clone())?;
             }
             doc.set_closed(true);
-            Ok((added > 0).then_some(first))
-        })
+            doc.mark_generated(first);
+            outcome.added = elements;
+            Ok(None)
+        })?;
+        Ok(report)
+    }
+}
+
+/// What an auto-close did, for the message under the Track card (U-07).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct AutoCloseReport {
+    /// The elements it added, in driving order; empty when the ends already met.
+    pub added: Vec<ElementSpec>,
+    /// How many elements from an earlier auto-close it replaced.
+    pub replaced: usize,
+}
+
+impl AutoCloseReport {
+    /// One line saying what happened, in metres and degrees (the app converts units).
+    #[must_use]
+    pub fn summary(&self) -> String {
+        if self.added.is_empty() {
+            return "Closed the loop; the ends already met.".to_owned();
+        }
+        let parts: Vec<String> = self.added.iter().map(describe_element).collect();
+        let noun = if self.added.len() == 1 {
+            "element"
+        } else {
+            "elements"
+        };
+        let replaced = if self.replaced > 0 {
+            format!(
+                " (replacing the {} from the last auto-close)",
+                self.replaced
+            )
+        } else {
+            String::new()
+        };
+        format!(
+            "Auto-close added {} {noun}{replaced}: {}. Undo removes them.",
+            self.added.len(),
+            parts.join(", ")
+        )
+    }
+}
+
+/// A short name for an element: "left 120°" or "734 m straight".
+fn describe_element(element: &ElementSpec) -> String {
+    match element {
+        ElementSpec::Straight(s) => format!("{:.0} m straight", s.length_m.unwrap_or_default()),
+        ElementSpec::Corner(c) => {
+            let side = match c.direction {
+                TurnDirection::Left => "left",
+                TurnDirection::Right => "right",
+            };
+            format!("{side} {:.0}°", c.turn_deg)
+        }
     }
 }
 

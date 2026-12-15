@@ -275,7 +275,7 @@ impl TrackSession {
         self.session.length_m()
     }
 
-    /// The loop state: `{wanted, closed, can_close, gap_m}`.
+    /// The loop state: `{wanted, closed, can_close, gap_m, gap_deg}`.
     #[func]
     fn loop_state(&self) -> VarDictionary {
         let state = self.session.loop_state();
@@ -284,6 +284,7 @@ impl TrackSession {
         d.set("closed", state.closed);
         d.set("can_close", state.can_close);
         d.set("gap_m", state.gap_m);
+        d.set("gap_deg", state.gap_deg);
         d
     }
 
