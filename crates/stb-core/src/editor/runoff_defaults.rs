@@ -78,15 +78,15 @@ impl Document {
         width_m: f64,
         layout: &Layout,
     ) -> Result<(), EditError> {
-        let mut last = None;
+        let mut last = EditError::BadField(NONE_FIT.to_owned());
         for share in DEFAULT_WIDTH_SHARES {
             let anchors = (start.clone(), end.clone());
             match self.add_runoff_band(surface, side, anchors, width_m * share, layout) {
                 Ok(_) => return Ok(()),
-                Err(refusal) => last = Some(refusal),
+                Err(refusal) => last = refusal,
             }
         }
-        Err(last.unwrap_or_else(|| EditError::BadField(NONE_FIT.to_owned())))
+        Err(last)
     }
 }
 
