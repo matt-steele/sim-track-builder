@@ -18,6 +18,7 @@ use crate::layout::{
     start_for_rotation,
 };
 use crate::pit::{PitError, PitLaneSpec};
+use crate::wall::Wall;
 
 /// Fewest elements a layout may have (TRK-1); the web app refuses files with fewer.
 pub const MIN_ELEMENTS: usize = 2;
@@ -106,6 +107,8 @@ pub struct Document {
     pub(super) terrain: Vec<TerrainPoint>,
     /// The background photo traced over (T-015); see `editor::photo`.
     pub(super) photo: Option<BackgroundPhoto>,
+    /// Walls, barriers and fences (T-022); see `editor::wall`.
+    pub(super) walls: Vec<Wall>,
 }
 
 impl Default for Document {
@@ -165,6 +168,7 @@ impl Document {
             runoff: Vec::new(),
             terrain: Vec::new(),
             photo: None,
+            walls: Vec::new(),
         }
     }
 
@@ -273,6 +277,8 @@ impl Document {
         self.drop_slices_on(index);
         // So do off-track areas anchored to it.
         self.drop_runoff_on(index);
+        // And walls with an end on it.
+        self.drop_walls_on(index);
         self.track.elements.remove(index);
         let id = self.ids.remove(index);
         self.kind_memory.remove(&id);

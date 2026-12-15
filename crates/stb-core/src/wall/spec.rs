@@ -1,0 +1,228 @@
+//! The saved description of a wall: what it is, which side of the road it is on,
+//! where it starts and ends, how far it stands from the road edge and how tall it is.
+//! Field names are camelCase, as the other `.stbtrack` fields (`walls` in a save).
+
+use std::fmt;
+
+use serde::{Deserialize, Serialize};
+
+use crate::layout::Station;
+use crate::pit::Side;
+
+/// Most walls one track may have, which bounds memory and export time.
+pub const MAX_WALLS: usize = 128;
+/// Lowest a wall may be, metres: lower than a tyre's width is a kerb, not a wall.
+pub const MIN_HEIGHT_M: f64 = 0.3;
+/// Tallest a wall may be, metres (the tallest catch fences are about 6 m).
+pub const MAX_HEIGHT_M: f64 = 10.0;
+/// Furthest a wall may stand from its road edge, metres.
+pub const MAX_OFFSET_M: f64 = 200.0;
+/// Gap between the road edge and a new wall's road-facing face, metres: room for a
+/// kerb and a strip of verge.
+pub const DEFAULT_OFFSET_M: f64 = 3.0;
+/// Prefix of wall ids (`w1`, `w2`, ...).
+pub const WALL_ID_PREFIX: &str = "w";
+
+/// What a wall is. Each kind has its own default height, thickness and look.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum WallKind {
+    /// A concrete wall: smooth, solid and grey.
+    Concrete,
+    /// Stacked tyres bolted together.
+    TyreWall,
+    /// A steel guard rail on posts.
+    Armco,
+    /// A tall wire-mesh fence that catches debris and cars.
+    CatchFence,
+}
+
+impl WallKind {
+    /// Every kind, in the order the editor lists them.
+    pub const ALL: [Self; 4] = [
+        Self::Concrete,
+        Self::TyreWall,
+        Self::Armco,
+        Self::CatchFence,
+    ];
+
+    /// The name it saves as, which the editor also passes around (`tyreWall`).
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Concrete => "concrete",
+            Self::TyreWall => "tyreWall",
+            Self::Armco => "armco",
+            Self::CatchFence => "catchFence",
+        }
+    }
+
+    /// The words the editor shows for it (`Tyre wall`).
+    #[must_use]
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Concrete => "Concrete wall",
+            Self::TyreWall => "Tyre wall",
+            Self::Armco => "Armco",
+            Self::CatchFence => "Catch fence",
+        }
+    }
+
+    /// The kind saved as `name`, if any.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|k| k.name() == name)
+    }
+
+    /// A new wall's height, metres, typical of real circuits.
+    #[must_use]
+    pub fn default_height_m(self) -> f64 {
+        match self {
+            Self::Concrete => 1.0,
+            Self::TyreWall => 0.9,
+            Self::Armco => 0.75,
+            Self::CatchFence => 4.0,
+        }
+    }
+
+    /// How thick the wall is across, metres. Fixed per kind (not edited).
+    #[must_use]
+    pub fn thickness_m(self) -> f64 {
+        match self {
+            Self::Concrete => 0.6,
+            Self::TyreWall => 0.8,
+            Self::Armco => 0.3,
+            Self::CatchFence => 0.1,
+        }
+    }
+}
+
+/// Why a wall is not valid, or cannot be placed on a layout.
+#[derive(Debug, Clone, PartialEq)]
+pub enum WallError {
+    /// The height is not a number between [`MIN_HEIGHT_M`] and [`MAX_HEIGHT_M`].
+    BadHeight(f64),
+    /// The gap from the road edge is not a number between 0 and [`MAX_OFFSET_M`].
+    BadOffset(f64),
+    /// A station's fraction is not a number between 0 and 1.
+    BadFraction(f64),
+    /// A station sits on an element the track does not have; holds its id.
+    NoSuchElement(String),
+    /// On an open track the end comes before the start.
+    Backwards,
+    /// The wall is shorter than the shortest allowed; holds its length, metres.
+    TooShort(f64),
+    /// The wall is so far inside a turn that it would fold back on itself.
+    TooFarInside,
+}
+
+impl fmt::Display for WallError {
+    /// A one-line description for the UI.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::BadHeight(h) => write!(
+                f,
+                "a wall's height must be {MIN_HEIGHT_M} to {MAX_HEIGHT_M} m, not {h}"
+            ),
+            Self::BadOffset(o) => write!(
+                f,
+                "a wall must stand 0 to {MAX_OFFSET_M} m from the road edge, not {o}"
+            ),
+            Self::BadFraction(t) => write!(f, "a wall end must be on an element, not at {t}"),
+            Self::NoSuchElement(id) => write!(f, "there is no element {id}"),
+            Self::Backwards => write!(f, "a wall must end after it starts"),
+            Self::TooShort(m) => write!(
+                f,
+                "a wall must be at least {} m long, not {m:.2} m",
+                super::MIN_WALL_LENGTH_M
+            ),
+            Self::TooFarInside => write!(
+                f,
+                "the wall is too far inside a turn; move it closer to the road"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for WallError {}
+
+/// A wall, barrier or fence along one side of the road.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Wall {
+    /// Unique id within the document (`w1`, `w2`, ...).
+    pub id: String,
+    /// What it is.
+    pub kind: WallKind,
+    /// Which side of the road, looking in the driving direction.
+    pub side: Side,
+    /// Where it starts.
+    pub start: Station,
+    /// Where it ends, further along in the driving direction (it may run past the
+    /// start line of a circuit).
+    pub end: Station,
+    /// Gap between the road edge and the wall's road-facing face, metres.
+    pub offset_m: f64,
+    /// Height above the ground, metres.
+    pub height_m: f64,
+}
+
+impl Wall {
+    /// A wall of `kind` from `start` to `end` on `side`, with the kind's default
+    /// height and the default gap from the road.
+    #[must_use]
+    pub fn new(id: &str, kind: WallKind, side: Side, start: Station, end: Station) -> Self {
+        Self {
+            id: id.to_owned(),
+            kind,
+            side,
+            start,
+            end,
+            offset_m: DEFAULT_OFFSET_M,
+            height_m: kind.default_height_m(),
+        }
+    }
+
+    /// Checks the values that do not depend on the layout: height, gap and fractions.
+    ///
+    /// # Errors
+    /// The first [`WallError`] found.
+    pub fn check(&self) -> Result<(), WallError> {
+        // NaN fails every range test, so `contains` catches it too.
+        if !(MIN_HEIGHT_M..=MAX_HEIGHT_M).contains(&self.height_m) {
+            return Err(WallError::BadHeight(self.height_m));
+        }
+        if !(0.0..=MAX_OFFSET_M).contains(&self.offset_m) {
+            return Err(WallError::BadOffset(self.offset_m));
+        }
+        for station in self.stations() {
+            if !(0.0..=1.0).contains(&station.fraction) {
+                return Err(WallError::BadFraction(station.fraction));
+            }
+        }
+        Ok(())
+    }
+
+    /// Both of the wall's stations: its start, then its end.
+    pub fn stations(&self) -> impl Iterator<Item = &Station> {
+        [&self.start, &self.end].into_iter()
+    }
+
+    /// The same wall seen driving the other way: start and end swap, each is
+    /// measured from the other end of its element and the side flips, so the wall
+    /// stays where it is on the ground.
+    #[must_use]
+    pub fn reversed(&self) -> Self {
+        // A station's fraction counts from the element's other end after a reversal.
+        let flip = |s: &Station| Station::new(&s.element, 1.0 - s.fraction);
+        Self {
+            side: self.side.opposite(),
+            start: flip(&self.end),
+            end: flip(&self.start),
+            ..self.clone()
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -97,6 +97,8 @@ impl Document {
         self.reverse_slices();
         // So do off-track areas.
         self.reverse_runoff();
+        // And walls.
+        self.reverse_walls();
         // The line keeps its place: its distance from the straight's other end.
         if let (Some(index), Some(line_m)) =
             (self.start_element_before_reversal(), self.start_line_m)

@@ -1,0 +1,17 @@
+//! Walls, barriers and fences along the track (T-022, SURF-3): concrete walls, tyre
+//! walls, Armco and catch fences placed by stretch and side.
+//!
+//! A wall is anchored to the road like the off-track areas: it starts and ends at a
+//! [`Station`](crate::layout::Station) on an element, sits on one side of the road
+//! and keeps a set gap from that road edge, so editing other elements never moves it.
+//! This module holds the saved description, its checks and where it lies on a layout;
+//! the editor's edits are in `editor::wall`.
+
+mod span;
+mod spec;
+
+pub use span::{MIN_WALL_LENGTH_M, WallSpan, on_lap, wall_span};
+pub use spec::{
+    DEFAULT_OFFSET_M, MAX_HEIGHT_M, MAX_OFFSET_M, MAX_WALLS, MIN_HEIGHT_M, WALL_ID_PREFIX, Wall,
+    WallError, WallKind,
+};
