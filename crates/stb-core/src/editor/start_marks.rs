@@ -64,10 +64,10 @@ impl Editor {
         }
         let (layout, shape) = (self.layout(), &self.document().grid().shape);
         (0..count)
-            .map(|index| (line_s + shape.pit_ahead(index)).rem_euclid(layout.length_m))
-            .map(|s| {
+            .map(|index| {
+                let s = (line_s + shape.pit_ahead(index)).rem_euclid(layout.length_m);
                 let half = layout.track_at(s).half_width;
-                (s, shape.pit_lateral(half, half))
+                (s, shape.pit_lateral(index, half, half))
             })
             .collect()
     }

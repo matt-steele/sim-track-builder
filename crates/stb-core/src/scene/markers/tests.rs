@@ -223,3 +223,44 @@ fn given_pit_frames_replace_the_boxes_beside_the_road() {
     // Without given frames, the layout's count of boxes goes beside the road.
     assert_eq!(beside_road_pits(&line, 3, &GridShape::default()).len(), 3);
 }
+
+#[test]
+fn moved_slots_and_boxes_widen_the_extent_and_export_where_they_were_moved() {
+    use crate::grid::Nudge;
+    let mut shape = GridShape::default();
+    let layout = MarkerLayout {
+        grid_slots: 12,
+        pit_boxes: 12,
+    };
+    let (behind, ahead) = marker_extent(layout, &shape);
+    // Pole moved 20 m ahead of the line reaches 12 m past it (8 m setback), less than the pits.
+    shape.slot_nudges[0] = Nudge {
+        along_m: 20.0,
+        lateral_m: 0.0,
+    };
+    assert_eq!(marker_extent(layout, &shape), (behind, ahead));
+    // A box moved 60 m back is 40 m behind the line (first box 20 m ahead).
+    shape.box_nudges[0] = Nudge {
+        along_m: -40.0,
+        lateral_m: 0.0,
+    };
+    assert_eq!(marker_extent(layout, &shape).0, behind.max(20.0));
+    shape.slot_nudges[0] = Nudge::NONE;
+    shape.slot_nudges[1] = Nudge {
+        along_m: 0.0,
+        lateral_m: 4.0,
+    };
+    let line = line();
+    let moved = place_markers(&line, layout, &shape, 0);
+    let plain = place_markers(&line, layout, &GridShape::default(), 0);
+    // Slot 1 moved 4 m left; slot 2 stayed.
+    let (a, b) = (
+        position(find(&moved, "AC_START_1")),
+        position(find(&plain, "AC_START_1")),
+    );
+    assert!(((a - b).length() - 4.0).abs() < 1e-3);
+    assert_eq!(
+        position(find(&moved, "AC_START_2")),
+        position(find(&plain, "AC_START_2"))
+    );
+}
