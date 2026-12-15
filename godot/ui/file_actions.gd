@@ -8,6 +8,7 @@ extends "res://ui/panel.gd"
 signal fit_requested
 
 const Preferences := preload("res://ui/preferences.gd")
+const GlobalDialog := preload("res://ui/shell/global_dialog.gd")
 
 ## File filter for track files.
 const FILTER := "*.stbtrack ; Track files"
@@ -16,6 +17,9 @@ const UNTITLED := "Untitled"
 
 var open_dialog := FileDialog.new()
 var save_dialog := FileDialog.new()
+## The global look and remembered places of the two dialogs (the preferences arrive after build).
+var open_place: RefCounted
+var save_place: RefCounted
 ## The file the track was last opened from or saved to; empty while untitled.
 var current_path := ""
 
@@ -23,6 +27,8 @@ var current_path := ""
 func _build() -> void:
 	_setup_dialog(open_dialog, FileDialog.FILE_MODE_OPEN_FILE, open_file)
 	_setup_dialog(save_dialog, FileDialog.FILE_MODE_SAVE_FILE, save_file)
+	open_place = GlobalDialog.new(open_dialog, "open_file", prefs)
+	save_place = GlobalDialog.new(save_dialog, "save_file", prefs)
 	current_path = remembered(Preferences.KEY_CURRENT_FILE)
 
 
@@ -37,13 +43,15 @@ func _setup_dialog(dialog: FileDialog, mode: FileDialog.FileMode, on_path: Calla
 ## Shows the open dialog, starting in the last folder opened from.
 func show_open() -> void:
 	_start_in_remembered(open_dialog, Preferences.KEY_OPEN_FOLDER)
-	open_dialog.popup_file_dialog()
+	open_place.prefs = prefs
+	open_place.show()
 
 
 ## Shows the save dialog (Save as), starting in the last folder saved to.
 func show_save_as() -> void:
 	_start_in_remembered(save_dialog, Preferences.KEY_SAVE_FOLDER)
-	save_dialog.popup_file_dialog()
+	save_place.prefs = prefs
+	save_place.show()
 
 
 ## Makes `dialog` open in the folder remembered under `key`, when there is one.

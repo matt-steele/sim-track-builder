@@ -39,9 +39,11 @@ const PreferencesDialog := preload("res://ui/shell/preferences_dialog.gd")
 const EditorCommands := preload("res://ui/shell/editor_commands.gd")
 const ExportTargets := preload("res://ui/shell/export_targets.gd")
 const HelpDialogs := preload("res://ui/shell/help_dialogs.gd")
+const GlobalDialog := preload("res://ui/shell/global_dialog.gd")
 const ToolDock := preload("res://ui/shell/tool_dock.gd")
 const ToolCard := preload("res://ui/shell/tool_card.gd")
 const ToolSwitcher := preload("res://ui/shell/tool_switcher.gd")
+const Tools := preload("res://ui/shell/tools.gd")
 const FloatingInspector := preload("res://ui/shell/floating_inspector.gd")
 const CommandPalette := preload("res://ui/shell/command_palette.gd")
 const PaletteItems := preload("res://ui/shell/palette_items.gd")
@@ -99,13 +101,14 @@ var inspector: PanelContainer = FloatingInspector.new()
 var palette: PopupPanel = CommandPalette.new()
 ## Opens and closes tools; built in _ready.
 var tools: RefCounted
-## The selection the inspector last showed (a change of selection switches tools).
-var _selection_key := ""
 ## The menu bar, the view column over the canvas, and the dialogs it opens.
 var menu_bar: PanelContainer = MenuBarScript.new()
 var view_column: PanelContainer = ViewColumn.new()
 var preferences_dialog: AcceptDialog = PreferencesDialog.new()
 var export_dialog := AcceptDialog.new()
+## The global look and remembered places of the two dialogs above; built in _ready.
+var preferences_place: RefCounted
+var export_place: RefCounted
 ## Every command (menus, shortcuts); built in _ready.
 var commands: RefCounted
 ## Ends the app after File > Quit; tests swap it so the test run keeps going.
@@ -142,6 +145,8 @@ func _ready() -> void:
 		card.prefs = prefs
 		card.restore_position()
 	preferences_dialog.setup(prefs)
+	preferences_place = GlobalDialog.new(preferences_dialog, "preferences", prefs)
+	export_place = GlobalDialog.new(export_dialog, "export_settings", prefs)
 	for panel in panels():
 		panel.setup(session)
 		panel.edited.connect(on_edited)
@@ -160,7 +165,7 @@ func _ready() -> void:
 	canvas.resized.connect(place_cards)
 	map_area.view_changed.connect(view_column.show_current)
 	view.session = session
-	view.element_picked.connect(pick)
+	view.element_picked.connect(pick_from_map)
 	view.end_pressed.connect(show_end_menu)
 	view.line_point_picked.connect(line_panel.select_point)
 	view.line_point_moved.connect(line_panel.move_point)
@@ -201,7 +206,7 @@ func _ready() -> void:
 	map_area.elevation.point_picked.connect(elevation_panel.select_point)
 	map_area.elevation.point_added.connect(elevation_panel.point_added)
 	map_area.elevation.point_edited.connect(elevation_panel.point_dragged)
-	map_area.elevation.element_picked.connect(pick)
+	map_area.elevation.element_picked.connect(pick_from_map)
 	map_area.preview.runoff_picked.connect(pick_runoff.bind(true))
 	map_area.preview.runoff_edited.connect(on_edited)
 	_restore_state()
@@ -299,14 +304,8 @@ func _build_export_dialog() -> void:
 	add_child(export_dialog)
 
 
-## Shows the inspector only while something is selected. A new selection moves it
-## beside the selected object (where the map was clicked) and, while a tool is open,
-## switches to that object's tool.
+## Shows the inspector only while something is selected. It never changes the open tool.
 func sync_inspector() -> void:
-	var key: String = tools.selection_key()
-	if key != _selection_key:
-		_selection_key = key
-		tools.follow_selection()
 	inspector.keep_right = view_column.size.x + FLOAT_MARGIN
 	inspector.sync()
 
@@ -400,12 +399,12 @@ func export_with(target_id: String) -> bool:
 
 ## File > Export settings...
 func show_export_settings() -> void:
-	export_dialog.popup_centered()
+	export_place.show()
 
 
 ## File > Preferences... (Ctrl+,)
 func show_preferences() -> void:
-	preferences_dialog.popup_centered()
+	preferences_place.show()
 
 
 ## Help > Keyboard shortcuts, listed from the command list.
@@ -414,7 +413,7 @@ func show_shortcuts() -> void:
 	dialog.confirmed.connect(dialog.queue_free)
 	dialog.canceled.connect(dialog.queue_free)
 	add_child(dialog)
-	dialog.popup_centered()
+	GlobalDialog.new(dialog, "shortcuts", prefs).show()
 
 
 ## Help > About.
@@ -423,7 +422,7 @@ func show_about() -> void:
 	dialog.confirmed.connect(dialog.queue_free)
 	dialog.canceled.connect(dialog.queue_free)
 	add_child(dialog)
-	dialog.popup_centered()
+	GlobalDialog.new(dialog, "about", prefs).show()
 
 
 ## File > Quit (Ctrl+Q): closes the way the window's close button does, so the app's
@@ -575,6 +574,18 @@ func pick(index: int) -> void:
 	grid_panel.clear_selection()
 	session.select(index)
 	refresh()
+
+
+## A click on the road, in the map or the elevation view, that missed every object of
+## the open tool. Only the Elements tool (or no tool) selects road elements; in any other
+## tool the click means "none of my objects", so it clears the selection and never
+## switches tool or selects across tools (B-04).
+func pick_from_map(index: int) -> void:
+	var open: String = tool_card.open_id
+	if open == "" or open == Tools.ELEMENTS_ID:
+		pick(index)
+	else:
+		deselect()
 
 
 ## Selects pit handle `id` clicked in the view; it replaces any slice or drivable area selection.

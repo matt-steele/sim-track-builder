@@ -192,3 +192,11 @@ func test_live_timer_and_poll_timer_are_wired() -> void:
 	check(panel.poll_timer.wait_time == panel.POLL_S and panel.poll_timer.is_inside_tree(), "poll timer")
 	check(panel.poll_timer.timeout.is_connected(panel.poll_export), "poll timer not wired")
 	check(panel.timer.timeout.is_connected(panel.export_track), "live timer not wired")
+
+
+func test_folder_dialog_opens_through_its_remembered_place() -> void:
+	var panel := _panel(TrackSession.new(), [])
+	panel.show_folder_dialog()
+	check(panel.dialog.visible, "folder dialog not shown")
+	check(panel.place.dialog == panel.dialog, "place")
+	panel.dialog.hide()
