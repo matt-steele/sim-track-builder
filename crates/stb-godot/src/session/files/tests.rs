@@ -101,3 +101,21 @@ fn a_short_straight_exports_with_a_note() {
     let report = s.export(dir.path(), "short").expect("export");
     assert!(report.note.expect("noted").contains("grid slots"));
 }
+
+#[test]
+fn an_export_job_keeps_the_layout_it_was_taken_from() {
+    let dir = tempfile::tempdir().expect("temp");
+    let mut s = stadium();
+    let job = s.export_job(dir.path(), "snap").expect("job");
+    // Opening the loop afterwards must not change the job: it still exports.
+    s.set_closed(false).expect("open the loop");
+    assert!(s.export(dir.path(), "open").is_err());
+    let report = job.run().expect("the snapshot is still a closed loop");
+    assert!(Path::new(&report.folder).join("snap.kn5").is_file());
+    // A job needs a folder, like an export.
+    assert!(
+        s.export_job(Path::new(""), "x")
+            .unwrap_err()
+            .contains("folder")
+    );
+}

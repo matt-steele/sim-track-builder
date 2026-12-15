@@ -262,3 +262,23 @@ fn the_road_height_holds_off_road_points_to_the_road_edge() {
     assert!((left - section.left_m).abs() < 1e-6, "{left}");
     assert!((right - section.right_m).abs() < 1e-6, "{right}");
 }
+
+#[test]
+fn an_export_snapshot_builds_the_same_folder_without_the_history() {
+    // Give the editor some undo history and a selection first.
+    let mut editor = stadium_editor();
+    editor.select(Some(0)).unwrap();
+    editor.set_all_widths(12.0, 5_000).unwrap();
+    assert!(editor.can_undo());
+    let snapshot = editor.export_snapshot();
+    // The snapshot carries the document, layout and line, and nothing else.
+    assert_eq!(snapshot.document(), editor.document());
+    assert_eq!(snapshot.layout(), editor.layout());
+    assert!(!snapshot.can_undo());
+    assert_eq!(snapshot.selected(), None);
+    // Both export byte for byte the same files.
+    let spec = ExportSpec::new("stb_test");
+    let a = editor.build_export(&spec).unwrap();
+    let b = snapshot.build_export(&spec).unwrap();
+    assert_eq!(a.files, b.files);
+}

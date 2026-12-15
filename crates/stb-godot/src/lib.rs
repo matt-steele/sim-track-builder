@@ -9,7 +9,9 @@
 // Godot passes strings and values by value, so #[func] signatures cannot take references.
 #![allow(clippy::needless_pass_by_value)]
 
+pub mod background_export;
 mod elevation_api;
+mod export_api;
 mod glue;
 mod land_api;
 mod line_api;
@@ -24,6 +26,7 @@ pub mod session;
 mod start_api;
 mod terrain_api;
 pub mod terrain_session;
+pub mod worker;
 
 use std::path::Path;
 
@@ -52,6 +55,8 @@ mod entry {
 pub struct TrackSession {
     /// The engine-free session this object forwards to.
     session: Session,
+    /// Exports running off the UI thread (T-051); see `export_api.rs`.
+    exports: background_export::BackgroundExport,
 }
 
 /// Static queries and edits.
@@ -183,24 +188,6 @@ impl TrackSession {
     #[func]
     fn load_preset(&mut self, at: i64) -> GString {
         outcome(self.session.load_preset(index(at)))
-    }
-
-    /// Exports to `<dir>/<id>/`. Returns `{ok, message, note}`: the folder on success,
-    /// else the reason; `note` is extra advice for the user, or empty.
-    #[func]
-    fn export_track(&self, dir: GString, id: GString) -> VarDictionary {
-        let (ok, message, note) = match self
-            .session
-            .export(Path::new(&dir.to_string()), &id.to_string())
-        {
-            Ok(report) => (true, report.folder, report.note.unwrap_or_default()),
-            Err(reason) => (false, reason, String::new()),
-        };
-        let mut reply = VarDictionary::new();
-        reply.set("ok", ok);
-        reply.set("message", &GString::from(&message));
-        reply.set("note", &GString::from(&note));
-        reply
     }
 }
 
