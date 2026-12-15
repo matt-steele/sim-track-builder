@@ -10,10 +10,10 @@ const DOZEN: MarkerLayout = MarkerLayout {
 
 #[test]
 fn a_long_straight_holds_everything_with_the_spare_room_shared() {
-    // A dozen need 60 m behind and 108 m ahead; 200 m leaves 32 m, 16 m each side.
+    // A dozen need 64 m behind and 108 m ahead; 200 m leaves 28 m, 14 m each side.
     let fit = fit_on_straight(200.0, None, DOZEN).unwrap();
     assert_eq!(fit.markers, DOZEN);
-    assert!((fit.line_m - 76.0).abs() < 1e-9, "{}", fit.line_m);
+    assert!((fit.line_m - 78.0).abs() < 1e-9, "{}", fit.line_m);
 }
 
 #[test]

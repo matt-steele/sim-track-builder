@@ -13,8 +13,11 @@ use crate::track::{Centreline, Frame};
 pub const MAX_SLOTS: usize = 24;
 /// Distance of the pole slot behind the start line, metres.
 const POLE_SETBACK_M: f64 = 8.0;
-/// Distance between grid rows, metres.
+/// Distance between slots in the same grid column, metres. The columns are staggered by
+/// half of this, as on a real grid, so each slot sits half a gap behind the one before.
 const ROW_GAP_M: f64 = 8.0;
+/// How far each slot sits behind the one before it (on the other column), metres.
+const SLOT_STAGGER_M: f64 = ROW_GAP_M / 2.0;
 /// Lateral offset of each grid column from the centreline, metres.
 const GRID_COLUMN_M: f64 = 3.0;
 /// Gap between the back of the grid and the hotlap start, metres.
@@ -53,22 +56,21 @@ pub fn marker_extent(layout: MarkerLayout) -> (f64, f64) {
 
 /// Distance of the hotlap start behind the start line: past the back of the grid.
 fn hotlap_setback(layout: MarkerLayout) -> f64 {
-    let last_row = (layout.grid_slots.saturating_sub(1) / 2) as f64;
-    POLE_SETBACK_M + last_row * ROW_GAP_M + HOTLAP_GAP_M
+    let last_slot = layout.grid_slots.saturating_sub(1) as f64;
+    POLE_SETBACK_M + last_slot * SLOT_STAGGER_M + HOTLAP_GAP_M
 }
 
 /// Where grid slot `slot` sits relative to the start line, as `(behind, lateral)` in
 /// metres: how far back along the track, and how far left of the centreline (negative
-/// is right). Slot 0 is pole; slots alternate sides going back.
+/// is right). Slot 0 is pole; slots alternate sides going back, staggered.
 #[must_use]
 pub fn grid_slot_offset(slot: usize) -> (f64, f64) {
-    let row = (slot / 2) as f64;
     let lateral = if slot.is_multiple_of(2) {
         GRID_COLUMN_M
     } else {
         -GRID_COLUMN_M
     };
-    (POLE_SETBACK_M + row * ROW_GAP_M, lateral)
+    (POLE_SETBACK_M + slot as f64 * SLOT_STAGGER_M, lateral)
 }
 
 /// The 4x4 row-major matrix for a node at `frame` heading along the track.
@@ -153,7 +155,7 @@ pub fn marker_mesh(material: i32) -> Mesh {
 #[must_use]
 pub fn place_markers(line: &Centreline, layout: MarkerLayout, material: i32) -> Vec<Node> {
     let mut nodes = Vec::new();
-    // Grid: two columns, `ROW_GAP_M` apart, pole at the front.
+    // Grid: two staggered columns, `ROW_GAP_M` between slots in a column, pole at the front.
     for slot in 0..layout.grid_slots {
         let (behind, lateral) = grid_slot_offset(slot);
         let frame = placed(line, -behind, lateral);

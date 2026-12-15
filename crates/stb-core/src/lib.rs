@@ -22,6 +22,7 @@ pub mod math;
 pub mod mesh;
 pub mod pit;
 pub mod scene;
+pub mod surface;
 pub mod terrain;
 pub mod texture;
 pub mod track;

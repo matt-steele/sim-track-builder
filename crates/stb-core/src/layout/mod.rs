@@ -38,7 +38,7 @@ pub use fit::{PlanPoint, PointPair, RigidMotion, best_fit};
 pub use limits::{effective_length_m, length_range_m, minimum_length_m};
 pub use lookup::offset_point;
 pub use place::{LoopGap, exit_width_m, rotate_pose, start_before, start_for_rotation};
-pub use shapes::{MAX_TURN_DEG, clamp_change, smootherstep};
+pub use shapes::{MAX_TURN_DEG, MAX_WIDTH_CHANGE, clamp_change, smootherstep};
 pub use spec::{
     ApexType, ChicaneDirection, ChicaneSpec, CornerSpec, ElementSpec, Pose, StraightSpec,
     TrackSpec, TurnDirection,

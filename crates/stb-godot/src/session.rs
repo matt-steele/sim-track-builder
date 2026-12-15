@@ -5,11 +5,13 @@
 //! Every edit rebuilds the layout at once, so the preview and export are always live.
 
 mod describe;
+mod direction;
 mod files;
 mod line;
 mod pit;
 mod pit_edit;
 mod preview;
+mod start;
 
 use std::time::Instant;
 
@@ -25,6 +27,7 @@ pub use pit::{
     BLEND_ADD_RADIUS_M, BODY_HANDLE, ENTRY_HANDLE, EXIT_HANDLE, PitHandleView, PitView, pit_end,
 };
 pub use preview::{EDGE_CENTRE, EDGE_LEFT, EDGE_RIGHT, Edge, EndMarker};
+pub use start::{SlotView, StartView};
 
 /// An error as the text the UI shows.
 pub(crate) fn describe_error(error: impl std::fmt::Display) -> String {

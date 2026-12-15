@@ -1,0 +1,97 @@
+## Unit tests for ui/start_painter.gd.
+extends "res://tests/unit_test.gd"
+
+const StartPainter := preload("res://ui/start_painter.gd")
+const MapCamera := preload("res://ui/map_camera.gd")
+
+## A line 6 m across the road (left edge north, right edge south), travel east.
+const LEFT := Vector2(0, -3)
+const RIGHT := Vector2(0, 3)
+const EAST := Vector2(1, 0)
+
+
+## A start view like TrackSession.start_view() gives: `fits` of 12 slots fit.
+func _start(fits: int) -> Dictionary:
+	var slots: Array = []
+	for i in fits:
+		slots.append({"at": Vector2(-8.0 * (i + 1), 3.0 if i % 2 == 0 else -3.0), "forward": EAST})
+	return {
+		"left": LEFT, "right": RIGHT, "forward": EAST, "grid_slots": fits, "pit_boxes": fits,
+		"full_slots": 12, "full_grid_m": 171.4, "chosen": true, "slots": slots,
+	}
+
+
+## A canvas in the live tree that draws `start` through a camera `scale` pixels per metre.
+func _drawn(start: Dictionary, scale: float) -> Control:
+	var canvas: Control = add(Control.new())
+	canvas.size = Vector2(400, 300)
+	var camera := MapCamera.new()
+	camera.fit(PackedVector2Array([LEFT, RIGHT]), canvas.size, 0.0)
+	camera.zoom_at(canvas.size / 2.0, scale / camera.scale)
+	canvas.draw.connect(func() -> void: StartPainter.draw_start(canvas, camera, start, true))
+	canvas.queue_redraw()
+	return canvas
+
+
+func test_checker_squares_tile_the_line_in_rows_running_back() -> void:
+	var squares := StartPainter.checker_squares(LEFT, RIGHT, EAST)
+	var across := StartPainter.squares_across(LEFT, RIGHT)
+	check(across == 6 and squares.size() == across * StartPainter.CHECKER_ROWS, "count")
+	check(squares[0][0].is_equal_approx(LEFT), "first square starts at the left edge")
+	check(squares[across - 1][1].is_equal_approx(RIGHT), "last square ends at the right edge")
+	check_near(squares[across][0].x, -StartPainter.CHECKER_M, "second row sits behind the line")
+
+
+func test_squares_across_is_at_least_one() -> void:
+	check(StartPainter.squares_across(LEFT, LEFT) == 1, "zero-width line")
+
+
+func test_is_dark_alternates_along_and_across() -> void:
+	check(StartPainter.is_dark(0, 6) and not StartPainter.is_dark(1, 6), "along")
+	check(not StartPainter.is_dark(6, 6) and StartPainter.is_dark(7, 6), "across")
+
+
+func test_slot_mark_has_a_front_bar_legs_back_and_yellow_lines_either_side() -> void:
+	var mark := StartPainter.slot_mark(Vector2(-8, 3), EAST, -3.0, 6.0)
+	var bar: PackedVector2Array = mark["bar"]
+	check_near(bar[0].distance_to(bar[1]), StartPainter.SLOT_WIDTH_M, "bar width")
+	check(bar[1].y > bar[0].y, "outer end is on the right (south) side")
+	for leg: PackedVector2Array in mark["legs"]:
+		check_near(leg[1].x - leg[0].x, -StartPainter.SLOT_LEG_M, "leg runs back")
+	var outside: PackedVector2Array = mark["position"][0]
+	var inside: PackedVector2Array = mark["position"][1]
+	check(outside[0].is_equal_approx(bar[1]) and inside[0].is_equal_approx(bar[0]), "lines start at the bar ends")
+	check_near(outside[1].y - outside[0].y, StartPainter.POSITION_LINE_M, "outside line reaches outward")
+	check_near(inside[1].y - inside[0].y, -StartPainter.POSITION_LINE_M, "inside line reaches inward")
+
+
+func test_slot_mark_keeps_the_yellow_lines_on_the_road() -> void:
+	var mark := StartPainter.slot_mark(Vector2(-8, -3), EAST, 3.0, 4.0)
+	var outside: PackedVector2Array = mark["position"][0]
+	check(outside[0].is_equal_approx(outside[1]), "outside line ran off a narrow road")
+	var near_middle := StartPainter.slot_mark(Vector2(-8, -2), EAST, 2.0, 4.0)
+	var inside: PackedVector2Array = near_middle["position"][1]
+	check_near(inside[1].y - inside[0].y, 1.0, "inside line stops at the middle")
+
+
+func test_lateral_of_measures_from_the_middle_leftward() -> void:
+	check_near(StartPainter.lateral_of(Vector2(-8, -3), LEFT, RIGHT, EAST), 3.0, "left slot")
+	check_near(StartPainter.lateral_of(Vector2(-8, 3), LEFT, RIGHT, EAST), -3.0, "right slot")
+
+
+func test_count_text_adds_what_the_full_grid_needs_when_short() -> void:
+	check(StartPainter.count_text(_start(12)) == "12 grid · 12 pits", "full")
+	check(StartPainter.count_text(_start(4)) == "4 grid · 4 pits  (12 need 172 m)", "short")
+
+
+func test_draw_start_runs_with_checkers_and_with_a_plain_line() -> void:
+	var near := _drawn(_start(4), 20.0)
+	var far := _drawn(_start(12), StartPainter.MIN_CHECKER_PX / 2.0)
+	await tree.process_frame
+	check(near.is_inside_tree() and far.is_inside_tree(), "canvas gone")
+
+
+func test_pixels_converts_through_the_camera() -> void:
+	var camera := MapCamera.new()
+	var out := StartPainter._pixels(PackedVector2Array([LEFT]), camera)
+	check(out.size() == 1 and out[0].is_equal_approx(camera.to_view(LEFT)), "pixels")
