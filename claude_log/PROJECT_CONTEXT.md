@@ -21,11 +21,9 @@ A standalone **track authoring tool for Formula Libre**. Always say "Formula Lib
 
 ## Key links
 
-- Requirements: https://docs.google.com/document/d/14JpPXOkDM4xfLs8cPcIwRxsHlj9R4ODO_6rjXyd1N28/edit
-- Tracker: https://docs.google.com/spreadsheets/d/1fs9F_XoCywLagLJpgEI7HKKkztx9ZNa8Nbxfp0PGxeE/edit
-- Architecture decision: https://claude.ai/artifact/GhYvyHgL9fhnHxEeHowwj4
-- Dev environment checklist: https://claude.ai/artifact/KBXuN4UkrwKpsbmAh6Aumv
-- AC1 format notes: [`AC1_FORMAT_NOTES.md`](AC1_FORMAT_NOTES.md) (copy of project file `notes/ac1-format-notes.md`)
+This repo is public, so the private links (requirements doc, tracker, architecture decision, dev environment checklist) are kept in the project's private files, not here. Ask Matt if you need them.
+
+- AC1 format notes: [`AC1_FORMAT_NOTES.md`](AC1_FORMAT_NOTES.md). This repo copy is now the source of truth; the project file `notes/ac1-format-notes.md` is the original.
 - Generic standards: project file `standards/DEV-STANDARDS.md` (add generically useful practices there, plus a changelog line)
 - Crate docs and commands: [`crates/README.md`](../crates/README.md)
 
@@ -47,7 +45,7 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 
 - A separate **on-demand reviewer thread** reviews PRs and merges them in sequence, with Matt's approval.
 - **Model casting**: Sonnet 5.5 by default (docs, UI wiring on set patterns, tests against clear specs, CI, setup). Opus 5.5 for core and format work (kn5 and AI writers, Rust/Godot architecture, mesh/terrain generation, live regeneration) and for reviews. **Never Fable.**
-- **Machines**: AC testing happens supervised on Matt's Windows PC (`C:\dev`, with Content Manager and CSP installed). The Mac (`~/dev`) is for testing builds and the web app. **Never use either without asking.**
+- **Machines**: AC testing happens supervised on Matt's own machines, coordinated with him. **Never use any of his machines without asking.** Machine specifics live in the private project files, not in this public repo.
 - Test builds: every CI run uploads `stb-export` for Linux, Windows and macOS as artifacts.
 
 ## Status (2026-12-15)
@@ -55,8 +53,8 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - **M2 merged** (PRs #4 to #11): Rust workspace and CI, kn5 reader/writer, oval centreline and ribbon meshes, track kn5 with markers, DDS encoder and procedural textures, AC data files and AI line, whole-track export, `stb-export oval` command.
 - The flat oval **drives in AC** in Practice and Race, with grip, grass, timing, map and AI working.
 - **Known issues**: Time Attack still crashes; `ai/pit_lane.ai` is not written yet.
-- **PR #12** (open): Godot shell with oval sliders.
-- **Next**: PR 13 element geometry and `.stbtrack` loading in Rust; PR 14 Godot top-down editor; PR 15 photo tracing and racing line.
+- **PR #12** (open): Godot shell with oval sliders. Check the open PR list for anything newer.
+- **Next** (check the open PRs and the tracker before starting; numbers change): element geometry and `.stbtrack` loading in Rust, then the Godot top-down editor, then photo tracing and the racing line.
 
 ## Open questions
 
@@ -66,3 +64,4 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 ## Changelog
 
 - 2026-12-15: Created the log from the project's state after M2.
+- 2026-12-15: Review fixes: removed private links and machine specifics (public repo), dropped guessed PR numbers.
