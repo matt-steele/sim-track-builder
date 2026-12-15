@@ -1,0 +1,87 @@
+use serde_json::json;
+
+use super::*;
+use crate::layout::StraightSpec;
+
+/// A small pit lane on the right of element `e1`, entering and leaving on `entry_side`/`exit_side`.
+fn lane(entry_side: Side, exit_side: Side) -> PitLaneSpec {
+    let mut spec = PitLaneSpec::beside("e1", 300.0, Side::Right);
+    spec.entry.at.side = entry_side;
+    spec.exit.at.side = exit_side;
+    spec
+}
+
+#[test]
+fn opposite_swaps_sides() {
+    assert_eq!(Side::Left.opposite(), Side::Right);
+    assert_eq!(Side::Right.opposite(), Side::Left);
+}
+
+#[test]
+fn sign_is_positive_left() {
+    assert_eq!(Side::Left.sign(), 1.0);
+    assert_eq!(Side::Right.sign(), -1.0);
+}
+
+#[test]
+fn merge_picks_the_named_end() {
+    let mut spec = lane(Side::Right, Side::Right);
+    spec.exit.taper_m = 77.0;
+    assert_eq!(spec.merge(PitEnd::Exit).taper_m, 77.0);
+    assert_eq!(spec.merge(PitEnd::Entry).taper_m, spec.entry.taper_m);
+    spec.merge_mut(PitEnd::Entry).taper_m = 5.0;
+    spec.merge_mut(PitEnd::Exit).taper_m = 6.0;
+    assert_eq!((spec.entry.taper_m, spec.exit.taper_m), (5.0, 6.0));
+}
+
+#[test]
+fn crossing_means_a_merge_on_the_other_side_from_the_body() {
+    let spec = lane(Side::Left, Side::Right);
+    assert!(spec.crosses_track(PitEnd::Entry));
+    assert!(!spec.crosses_track(PitEnd::Exit));
+}
+
+#[test]
+fn saves_in_camel_case_with_flattened_elements() {
+    let mut spec = lane(Side::Right, Side::Right);
+    spec.entry.points.push(BlendPoint {
+        id: "n1".to_owned(),
+        along: 0.5,
+        offset_m: -2.0,
+    });
+    let value = serde_json::to_value(&spec).unwrap();
+    assert_eq!(value["anchor"]["gapM"], json!(spec.anchor.gap_m));
+    assert_eq!(value["elements"][0]["kind"], json!("straight"));
+    assert_eq!(value["elements"][0]["id"], json!("p1"));
+    assert_eq!(value["entry"]["points"][0]["offsetM"], json!(-2.0));
+    assert_eq!(value["boxes"]["side"], json!("right"));
+    // Empty blend point lists are left out of the save.
+    assert!(value["exit"].get("points").is_none());
+}
+
+#[test]
+fn round_trips_through_json() {
+    let mut spec = lane(Side::Left, Side::Right);
+    spec.elements.push(PitElement {
+        id: "p2".to_owned(),
+        spec: ElementSpec::Straight(StraightSpec {
+            width_m: 9.0,
+            length_m: None,
+        }),
+    });
+    let text = serde_json::to_string(&spec).unwrap();
+    let back: PitLaneSpec = serde_json::from_str(&text).unwrap();
+    assert_eq!(back, spec);
+}
+
+#[test]
+fn missing_optional_fields_take_defaults() {
+    let mut value = serde_json::to_value(lane(Side::Right, Side::Right)).unwrap();
+    value["anchor"]
+        .as_object_mut()
+        .unwrap()
+        .remove("headingDeg");
+    let back: PitLaneSpec = serde_json::from_value(value).unwrap();
+    assert_eq!(back.anchor.heading_deg, 0.0);
+    assert!(back.entry.points.is_empty());
+}

@@ -1,0 +1,185 @@
+//! The serializable description of a pit lane (T-039, concept A): a body built
+//! from ordinary elements, plus an entry and an exit that blend it into the main
+//! track. Field names are camelCase, as in the rest of a `.stbtrack` save.
+//!
+//! Every place on the main track is held as an element id plus a fraction along
+//! that element, the same way the start/finish line is anchored, so editing
+//! another element never moves a merge point or the body.
+
+use serde::{Deserialize, Serialize};
+
+use crate::layout::ElementSpec;
+
+/// A side of a lane, looking in the driving direction.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Side {
+    /// The driver's left.
+    Left,
+    /// The driver's right.
+    Right,
+}
+
+impl Side {
+    /// The other side.
+    #[must_use]
+    pub fn opposite(self) -> Self {
+        match self {
+            Self::Left => Self::Right,
+            Self::Right => Self::Left,
+        }
+    }
+
+    /// `1.0` for left and `-1.0` for right: the sign of a leftward lateral offset.
+    #[must_use]
+    pub fn sign(self) -> f64 {
+        match self {
+            Self::Left => 1.0,
+            Self::Right => -1.0,
+        }
+    }
+}
+
+/// A place at one edge of the main track.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrackPoint {
+    /// Id of the main-track element it sits on.
+    pub element: String,
+    /// How far along that element, 0 (its start) to 1 (its end).
+    pub fraction: f64,
+    /// Which edge of the main track.
+    pub side: Side,
+}
+
+/// A user control point on a blend, like an added racing line point (LINE-3).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BlendPoint {
+    /// Unique within its blend (`n1`, `n2`, ...).
+    pub id: String,
+    /// How far along the blend, strictly between 0 (the merge) and 1 (the body).
+    pub along: f64,
+    /// Sideways shift from the blend's default curve, metres, positive left.
+    pub offset_m: f64,
+}
+
+/// One end of the pit lane where it leaves or rejoins the main track, with the
+/// "merge attributes" the user edits.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Merge {
+    /// Where the pit lane meets the main track's edge. Dragging it along the track
+    /// moves the merge closer to or further from the body; either side is allowed.
+    pub at: TrackPoint,
+    /// Distance the lane runs alongside the track edge before it turns away, metres.
+    pub taper_m: f64,
+    /// Control points that reshape the blend between the merge and the body.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub points: Vec<BlendPoint>,
+}
+
+/// Where the pit lane body starts, relative to the main track.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BodyAnchor {
+    /// The main-track point the body starts beside.
+    pub at: TrackPoint,
+    /// Gap between the main track's edge and the body's near edge, metres.
+    pub gap_m: f64,
+    /// Turn of the body's first element from the track's heading there, degrees, positive left.
+    #[serde(default)]
+    pub heading_deg: f64,
+}
+
+/// One element of the pit lane body: any main-track element kind, with an id.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PitElement {
+    /// Unique within the body (`p1`, `p2`, ...).
+    pub id: String,
+    /// The element itself, saved exactly like a main-track element.
+    #[serde(flatten)]
+    pub spec: ElementSpec,
+}
+
+/// The pit boxes (`AC_PIT_n` at export) laid along the body.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PitBoxes {
+    /// Number of boxes; also `pitboxes` in `ui_track.json`.
+    pub count: usize,
+    /// Distance from the body's start to the first box, metres.
+    pub first_m: f64,
+    /// Distance between neighbouring boxes, metres.
+    pub spacing_m: f64,
+    /// Which side of the pit lane the garages are on.
+    pub side: Side,
+}
+
+/// The speed-limited part of the pit lane.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Limiter {
+    /// The limit, km/h.
+    pub speed_kmh: f64,
+    /// Where the limit starts, metres from the body's start; negative is back in the entry blend.
+    pub start_m: f64,
+    /// Where it ends, metres from the body's end; positive is on into the exit blend.
+    pub end_m: f64,
+}
+
+/// A whole pit lane.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PitLaneSpec {
+    /// Where the body starts.
+    pub anchor: BodyAnchor,
+    /// The body's elements in driving order.
+    pub elements: Vec<PitElement>,
+    /// Where cars leave the main track.
+    pub entry: Merge,
+    /// Where cars rejoin it.
+    pub exit: Merge,
+    /// The pit boxes.
+    pub boxes: PitBoxes,
+    /// The speed limit zone.
+    pub limiter: Limiter,
+}
+
+/// Which end of the pit lane a merge is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PitEnd {
+    /// The pit entry.
+    Entry,
+    /// The pit exit.
+    Exit,
+}
+
+impl PitLaneSpec {
+    /// The merge at `end`.
+    #[must_use]
+    pub fn merge(&self, end: PitEnd) -> &Merge {
+        match end {
+            PitEnd::Entry => &self.entry,
+            PitEnd::Exit => &self.exit,
+        }
+    }
+
+    /// The merge at `end`, to change.
+    pub fn merge_mut(&mut self, end: PitEnd) -> &mut Merge {
+        match end {
+            PitEnd::Entry => &mut self.entry,
+            PitEnd::Exit => &mut self.exit,
+        }
+    }
+
+    /// True when a merge joins the track on the other side from the body, so the
+    /// blend has to cross the track (over or under it, which needs elevation).
+    #[must_use]
+    pub fn crosses_track(&self, end: PitEnd) -> bool {
+        self.merge(end).at.side != self.anchor.at.side
+    }
+}
+
+#[cfg(test)]
+mod tests;
