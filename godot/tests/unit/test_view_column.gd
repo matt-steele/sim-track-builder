@@ -22,3 +22,10 @@ func test_pressing_reports_and_show_current_presses_quietly() -> void:
 	column.show_current(1)
 	check(column.buttons[1].button_pressed and not column.buttons[0].button_pressed, "not pressed")
 	check(seen == [2], "show_current reported")
+
+
+func test_buttons_are_enlarged() -> void:
+	var column: PanelContainer = add(ViewColumn.new())
+	for button in column.buttons:
+		check(button.icon.get_width() == ViewColumn.ICON_SIZE, "icon size")
+		check(button.custom_minimum_size == Vector2(ViewColumn.BUTTON_SIZE, ViewColumn.BUTTON_SIZE), "button size")
