@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use stb_core::editor::{Editor, PRESET_COUNT, open_file, open_preset};
+use stb_core::editor::{Document, Editor, PRESET_COUNT, open_file, open_preset};
 use stb_core::export::{ExportSpec, write_files};
 use stb_core::layout::{FileError, MAX_FILE_BYTES};
 
@@ -96,6 +96,18 @@ impl Session {
         let now = self.now();
         self.editor
             .open(doc.map_err(describe_error)?, now)
+            .map_err(describe_error)
+    }
+
+    /// Replaces the layout with a new, default track (File > New track). Undoable, so
+    /// starting a new track by mistake loses nothing.
+    ///
+    /// # Errors
+    /// The reason, as text for the UI.
+    pub fn new_track(&mut self) -> Result<(), String> {
+        let now = self.now();
+        self.editor
+            .open(Document::default(), now)
             .map_err(describe_error)
     }
 

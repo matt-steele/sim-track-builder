@@ -48,3 +48,14 @@ func test_grabber_icon_is_a_filled_circle() -> void:
 	var middle := EditorTheme.SLIDER_GRABBER / 2
 	check(image.get_pixel(middle, middle) == Color.WHITE, "centre not filled")
 	check(image.get_pixel(0, 0).a == 0.0, "corner not transparent")
+
+
+func test_menus_and_dialogs_are_styled() -> void:
+	var theme := EditorTheme.build()
+	check(theme.has_stylebox("panel", "PopupMenu") and theme.has_stylebox("hover", "PopupMenu"), "popup menu")
+	for state in ["normal", "hover", "pressed"]:
+		check(theme.has_stylebox(state, "MenuBar"), "menu bar " + state)
+	check(theme.has_stylebox("panel", "AcceptDialog") and theme.has_stylebox("embedded_border", "Window"), "dialogs")
+	check(theme.get_color("font_pressed_color", "Button") == Color.WHITE, "pressed toggles")
+	check(theme.get_type_variation_base(EditorTheme.ICON_VARIATION) == &"Button", "icon buttons")
+	check(theme.has_stylebox("pressed", EditorTheme.ICON_VARIATION), "icon pressed look")

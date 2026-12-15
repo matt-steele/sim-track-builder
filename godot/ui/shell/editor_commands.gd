@@ -1,0 +1,114 @@
+## The editor's commands (C+ menu bar): what File, Edit, View and Help hold, with
+## their keys. Built once from the editor window, whose methods do the work, so
+## this file is only the list: names, menus, keys and when each is enabled.
+extends RefCounted
+
+const Commands := preload("res://ui/shell/commands.gd")
+const ExportTargets := preload("res://ui/shell/export_targets.gd")
+const MapArea := preload("res://ui/map_area.gd")
+
+## Menu titles, in menu bar order.
+const FILE := "File"
+const EDIT := "Edit"
+const VIEW := "View"
+const TOOLS := "Tools"
+const HELP := "Help"
+## Ids of the view commands, in MapArea.View order.
+const VIEW_IDS := ["view_map", "view_elevation", "view_preview"]
+## Label of the export command; %s is the current target's name.
+const EXPORT_TO_TEXT := "Export to %s"
+## Shown in Open recent while there are no recent files.
+const NO_RECENT_TEXT := "No recent files"
+## Shown under Export to for simulators still to come.
+const MORE_TARGETS_TEXT := "More simulators with new export modules"
+
+
+## The full command list for `editor` (main.gd).
+static func build(editor: Control) -> RefCounted:
+	var commands: RefCounted = Commands.new()
+	_add_file(commands, editor)
+	_add_edit(commands, editor)
+	_add_view(commands, editor)
+	_add_help(commands, editor)
+	return commands
+
+
+## Sets a command's key; `command` means Ctrl (Cmd on macOS).
+static func _key(entry: RefCounted, key: Key, command := false, shift := false) -> RefCounted:
+	entry.key = key
+	entry.command = command
+	entry.shift = shift
+	return entry
+
+
+static func _add_file(commands: RefCounted, editor: Control) -> void:
+	var files: Node = editor.file_actions
+	_key(commands.add("new", "New track", FILE, files.new_track), KEY_N, true)
+	_key(commands.add("open", "Open...", FILE, files.show_open), KEY_O, true)
+	commands.add("open_recent", "Open recent", FILE).items = recent_entries.bind(files)
+	commands.add("open_preset", "Open preset", FILE).items = preset_entries.bind(files)
+	_key(commands.add("save", "Save", FILE, files.save), KEY_S, true).separator_before = true
+	_key(commands.add("save_as", "Save as...", FILE, files.show_save_as), KEY_S, true, true)
+	var export: RefCounted = _key(commands.add("export", "", FILE, editor.export_track), KEY_E, true)
+	export.separator_before = true
+	export.label = EXPORT_TO_TEXT % editor.export_target.label()
+	commands.add("export_to", "Export to", FILE).items = target_entries.bind(editor)
+	commands.add("export_settings", "Export settings...", FILE, editor.show_export_settings)
+	_key(commands.add("preferences", "Preferences...", FILE, editor.show_preferences), KEY_COMMA, true).separator_before = true
+	_key(commands.add("quit", "Quit", FILE, editor.quit), KEY_Q, true).separator_before = true
+
+
+static func _add_edit(commands: RefCounted, editor: Control) -> void:
+	var files: Node = editor.file_actions
+	var undo: RefCounted = _key(commands.add("undo", "Undo", EDIT, files.undo), KEY_Z, true)
+	undo.enabled = editor.session.can_undo
+	var redo: RefCounted = _key(commands.add("redo", "Redo", EDIT, files.redo), KEY_Z, true, true)
+	redo.enabled = editor.session.can_redo
+	# Ctrl+Y also redoes; listed for the key only, so the menu shows one Redo.
+	_key(commands.add("redo_alt", "Redo", "", files.redo), KEY_Y, true).enabled = editor.session.can_redo
+	_key(commands.add("delete", "Delete selected", EDIT, editor.delete_selected), KEY_DELETE).separator_before = true
+	commands.add("deselect", "Deselect", EDIT, editor.deselect)
+
+
+static func _add_view(commands: RefCounted, editor: Control) -> void:
+	var area: VBoxContainer = editor.map_area
+	var keys := [KEY_1, KEY_2, KEY_3]
+	for which: int in MapArea.View.values():
+		_key(commands.add(VIEW_IDS[which], MapArea.LABELS[which], VIEW, area.show_view.bind(which)), keys[which], true)
+	_key(commands.add("fit", "Fit view", VIEW, editor.fit_view), KEY_F).separator_before = true
+	_key(commands.add("north_up", "North up", VIEW, editor.view.reset_rotation), KEY_R)
+
+
+static func _add_help(commands: RefCounted, editor: Control) -> void:
+	commands.add("shortcuts", "Keyboard shortcuts", HELP, editor.show_shortcuts)
+	commands.add("about", "About Sim Track Builder", HELP, editor.show_about)
+
+
+## Open recent's entries: the recent files, newest first, or a disabled note.
+static func recent_entries(files: Node) -> Array:
+	var entries := []
+	for path: String in files.recent_files():
+		entries.append({"label": path.get_file(), "action": files.open_file.bind(path)})
+	if entries.is_empty():
+		entries.append({"label": NO_RECENT_TEXT, "disabled": true})
+	return entries
+
+
+## Open preset's entries: the built-in presets.
+static func preset_entries(files: Node) -> Array:
+	var entries := []
+	var names := TrackSession.preset_names()
+	for i in names.size():
+		entries.append({"label": names[i], "action": files.load_preset.bind(i)})
+	return entries
+
+
+## Export to's entries: every export module, the current one checked, then a note.
+static func target_entries(editor: Control) -> Array:
+	var entries := []
+	for target: RefCounted in ExportTargets.all():
+		var text := "%s  (%s)" % [target.label(), target.note()]
+		var current: bool = target.id() == editor.export_target.id()
+		entries.append({"label": text, "checked": current, "action": editor.export_with.bind(target.id())})
+	entries.append({"label": MORE_TARGETS_TEXT, "disabled": true})
+	return entries

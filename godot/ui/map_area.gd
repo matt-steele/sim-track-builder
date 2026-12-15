@@ -1,7 +1,11 @@
-## The middle of the editor window: a switch between the top-down map, the
-## side-on Elevation view and the 3D preview, above whichever is showing. The map
-## stays the home base; the other views redraw from the same TrackSession.
+## The middle of the editor window: the top-down map, the side-on Elevation view
+## and the 3D preview, one showing at a time. The view column (ui/shell/view_column.gd)
+## and View menu switch between them. The map stays the home base; the other views
+## redraw from the same TrackSession.
 extends VBoxContainer
+
+## The view showing changed (by `show_view`), so switches can show it.
+signal view_changed(which: int)
 
 const PreviewView := preload("res://ui/preview3d/preview_view.gd")
 const ElevationView := preload("res://ui/elevation/elevation_view.gd")
@@ -9,10 +13,8 @@ const ElevationView := preload("res://ui/elevation/elevation_view.gd")
 ## The views, in switch order.
 enum View { MAP, ELEVATION, PREVIEW }
 
-## Labels of the views' switch buttons, in View order.
+## Names of the views, in View order.
 const LABELS := ["Map", "Elevation", "3D preview"]
-## Padding round the switch row, pixels.
-const SWITCH_PADDING := 8
 
 ## The top-down map, given by the editor window.
 var map: Control
@@ -20,9 +22,6 @@ var map: Control
 var elevation: Control = ElevationView.new()
 ## The 3D preview.
 var preview: SubViewportContainer = PreviewView.new()
-var map_button := Button.new()
-var elevation_button := Button.new()
-var preview_button := Button.new()
 ## The view showing.
 var current: View = View.MAP
 
@@ -31,7 +30,6 @@ var current: View = View.MAP
 func setup(map_view: Control) -> void:
 	map = map_view
 	add_theme_constant_override("separation", 0)
-	add_child(_switch_row())
 	for view in views():
 		view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		view.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -44,37 +42,14 @@ func views() -> Array[Control]:
 	return [map, elevation, preview]
 
 
-## The switch buttons, in View order.
-func buttons() -> Array[Button]:
-	return [map_button, elevation_button, preview_button]
-
-
-## The row of toggle buttons; exactly one is pressed.
-func _switch_row() -> Control:
-	var group := ButtonGroup.new()
-	var row := HBoxContainer.new()
-	for which: int in View.values():
-		var button: Button = buttons()[which]
-		button.text = LABELS[which]
-		button.toggle_mode = true
-		button.button_group = group
-		button.pressed.connect(show_view.bind(which))
-		row.add_child(button)
-	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, SWITCH_PADDING)
-	margin.add_child(row)
-	return margin
-
-
-## Shows view `which` and presses its button; the shown view takes keyboard focus.
+## Shows view `which` and reports it; the shown view takes keyboard focus.
 func show_view(which: View) -> void:
 	current = which
 	for k: int in View.values():
 		views()[k].visible = k == which
-		buttons()[k].set_pressed_no_signal(k == which)
 	if which != View.MAP:
 		views()[which].grab_focus.call_deferred()
+	view_changed.emit(which)
 
 
 ## Shows the 3D preview (true) or the map (false).

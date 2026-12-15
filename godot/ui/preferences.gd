@@ -17,6 +17,16 @@ const KEY_TRACK_ID := "track_id"
 ## The map camera (scale, offset, angle) and the window's size, position and maximised flag.
 const KEY_CAMERA := "map_camera"
 const KEY_WINDOW := "window"
+## Display units: "metric" or "imperial" (ui/units.gd). Files always store metres.
+const KEY_UNITS := "units"
+## The most recently opened or saved track files, newest first (File > Open recent).
+const KEY_RECENT_FILES := "recent_files"
+## The export target picked under File > Export to (ui/shell/export_targets.gd).
+const KEY_EXPORT_TARGET := "export_target"
+## The track file being edited, so the title shows it again after a restart; empty when untitled.
+const KEY_CURRENT_FILE := "current_file"
+## How many recent files are kept.
+const RECENT_LIMIT := 8
 
 ## The file this object reads and writes.
 var path: String
@@ -52,6 +62,27 @@ func folder(key: String, fallback := "") -> String:
 ## Stores `value` under `key` and saves at once, so a crash loses nothing. Returns true if saved.
 func set_text(key: String, value: String) -> bool:
 	_config.set_value(SECTION, key, value)
+	return save_file()
+
+
+## The remembered recent files, newest first. A copy: ConfigFile hands out the stored
+## array itself, so changing it in place would change the stored value too.
+func recent_files() -> PackedStringArray:
+	var stored: Variant = get_value(KEY_RECENT_FILES, PackedStringArray())
+	return (stored as PackedStringArray).duplicate() if stored is PackedStringArray else PackedStringArray()
+
+
+## Puts `file_path` first in the recent files (once), keeps at most RECENT_LIMIT and
+## saves. Returns true if saved.
+func add_recent_file(file_path: String) -> bool:
+	var files := recent_files()
+	var at := files.find(file_path)
+	if at >= 0:
+		files.remove_at(at)
+	files.insert(0, file_path)
+	if files.size() > RECENT_LIMIT:
+		files.resize(RECENT_LIMIT)
+	put_value(KEY_RECENT_FILES, files)
 	return save_file()
 
 

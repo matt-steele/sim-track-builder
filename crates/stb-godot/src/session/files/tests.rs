@@ -119,3 +119,15 @@ fn an_export_job_keeps_the_layout_it_was_taken_from() {
             .contains("folder")
     );
 }
+
+#[test]
+fn new_track_replaces_the_layout_and_can_be_undone() {
+    let mut s = Session::default();
+    let default_count = s.editor().document().track().elements.len();
+    s.load_preset(2).expect("load");
+    let preset_count = s.editor().document().track().elements.len();
+    s.new_track().expect("new");
+    assert_eq!(s.editor().document().track().elements.len(), default_count);
+    assert!(s.undo());
+    assert_eq!(s.editor().document().track().elements.len(), preset_count);
+}
