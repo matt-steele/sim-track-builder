@@ -221,3 +221,46 @@ fn wrapping_helpers() {
     };
     assert_eq!(v.plan(), (1.0, 2.0));
 }
+
+#[test]
+fn default_heights_start_from_a_profiled_edge() {
+    // A 2% crown everywhere: the seam sits 12 cm down at the edge and the ground keeps falling outward.
+    use crate::surface::{
+        CrossProfile, ElevationBaseline, Ends, Pivot, ProfileAnchor, ProfileBlend, ProfileCurve,
+        ProfilePreset, ProfiledSurface,
+    };
+    let layout = stadium();
+    let lap = Ends::Periodic {
+        period: layout.length_m,
+    };
+    let crown = ProfileCurve::new(&ProfilePreset::Crowned.points(), Pivot::Centre)
+        .unwrap()
+        .columns();
+    let blend = ProfileBlend::new(
+        &[ProfileAnchor {
+            s: 0.0,
+            profile: crown,
+        }],
+        CrossProfile::FLAT,
+        lap,
+    )
+    .unwrap();
+    let road = ProfiledSurface::new(ElevationBaseline::new(&[], lap).unwrap(), blend);
+    let mut left = trap();
+    left.side = Side::Left;
+    left.points = vec![point("e1", 0.5, 12.0)];
+    (left.start, left.end) = (Station::new("e1", 0.3), Station::new("e1", 0.7));
+    let out = outline(&left, &ids(), &layout, &road).unwrap();
+    let edge = -0.02 * ROAD_WIDTH_M / 2.0;
+    assert!(
+        (out.seam[0].height_m - edge).abs() < 1e-9,
+        "{}",
+        out.seam[0].height_m
+    );
+    let low = out
+        .outer
+        .iter()
+        .map(|v| v.height_m)
+        .fold(f64::MAX, f64::min);
+    assert!(low < edge, "outer {low}");
+}

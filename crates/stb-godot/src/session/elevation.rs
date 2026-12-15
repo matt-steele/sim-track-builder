@@ -225,7 +225,7 @@ impl Session {
     }
 
     /// The station at plan distance `s`.
-    fn station_at(&self, s: f64) -> Result<stb_core::layout::Station, String> {
+    pub(super) fn station_at(&self, s: f64) -> Result<stb_core::layout::Station, String> {
         let doc = self.editor.document();
         station_at(s, doc.ids(), self.editor.layout())
             .ok_or(NO_ELEMENTS)

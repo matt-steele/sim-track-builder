@@ -97,9 +97,9 @@ impl Editor {
     ///
     /// # Errors
     /// [`CurveError`] only for a layout too degenerate for the road heights
-    /// (see [`Editor::elevation_baseline`]).
+    /// (see [`Editor::road_surface`]).
     pub fn runoff_outlines(&self) -> Result<Vec<Result<AreaOutline, AreaError>>, CurveError> {
-        let surface = self.elevation_baseline()?;
+        let surface = self.road_surface()?;
         let doc = self.document();
         Ok(outlines(&doc.runoff, doc.ids(), self.layout(), &surface))
     }

@@ -2,6 +2,7 @@
 use super::*;
 use stb_core::kn5::Vertex;
 use stb_core::math::Vec3;
+use stb_core::scene::ROAD_STRIPS;
 
 /// The Y component of a triangle's face normal for the given index order.
 fn face_y(p: &[[f32; 3]], tri: &[i32]) -> f32 {
