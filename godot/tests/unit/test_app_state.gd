@@ -69,7 +69,7 @@ func test_the_window_is_saved_with_the_track() -> void:
 func test_close_request_saves_the_track() -> void:
 	var folder := Helpers.temp_folder("state-close")
 	var state := _state(Helpers.stadium(), folder)
-	state.notification(NOTIFICATION_WM_CLOSE_REQUEST)
+	state.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	check(FileAccess.file_exists(state.autosave_path), "not saved on close")
 	Helpers.remove_folder(folder)
 
