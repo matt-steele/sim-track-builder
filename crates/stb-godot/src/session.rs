@@ -13,6 +13,8 @@ mod line;
 mod pit;
 mod pit_edit;
 mod preview;
+mod runoff;
+mod runoff_edit;
 mod start;
 
 use std::time::Instant;
@@ -31,6 +33,11 @@ pub use pit::{
     BLEND_ADD_RADIUS_M, BODY_HANDLE, ENTRY_HANDLE, EXIT_HANDLE, PitHandleView, PitView, pit_end,
 };
 pub use preview::{EDGE_CENTRE, EDGE_LEFT, EDGE_RIGHT, Edge, EndMarker};
+pub use runoff::{
+    AREA_HANDLE_SEPARATOR, AreaHandleInfo, AreaHandleView, AreaView, END_PART, KIND_ANCHOR,
+    KIND_POINT, START_PART,
+};
+pub use runoff_edit::{NEW_AREA_HALF_SPAN_M, NEW_AREA_MIN_OUT_M, POINT_ADD_RADIUS_M};
 pub use start::{SlotView, StartView};
 
 /// An error as the text the UI shows.

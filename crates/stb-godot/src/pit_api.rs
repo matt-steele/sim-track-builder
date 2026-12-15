@@ -6,7 +6,7 @@
 use godot::prelude::*;
 
 use crate::TrackSession;
-use crate::glue::{field_dict, index, outcome, points, to_json};
+use crate::glue::{field_list, index, outcome, points, to_json};
 use crate::session::{PitHandleView, PitView};
 
 /// A map position from Godot as the session's `[x, y]`.
@@ -56,15 +56,6 @@ fn handle_dict(h: &PitHandleView) -> VarDictionary {
     d.set("kind", h.kind);
     d.set("at", Vector2::new(h.at[0], h.at[1]));
     d
-}
-
-/// Field descriptions as an array of field dictionaries (see `glue::field_dict`).
-fn field_list(fields: &[stb_core::editor::FieldInfo]) -> VarArray {
-    let mut list = VarArray::new();
-    for field in fields {
-        list.push(&field_dict(field).to_variant());
-    }
-    list
 }
 
 /// Pit lane queries and edits.

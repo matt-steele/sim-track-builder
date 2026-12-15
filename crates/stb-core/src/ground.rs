@@ -21,6 +21,7 @@ mod fill;
 mod footprint;
 mod membrane;
 mod outline;
+mod place;
 #[cfg(test)]
 pub(crate) mod test_support;
 
@@ -28,10 +29,13 @@ pub use area::{
     BoundaryPoint, MAX_AREAS, MAX_HEIGHT_OFFSET_M, MAX_OFFSET_M, MAX_POINTS, MIN_OFFSET_M, RoadRef,
     RunoffArea, SurfaceKind,
 };
-pub use check::{AreaError, MIN_POINT_GAP_M, MIN_SPAN_M, ROAD_TOLERANCE_M};
+pub use check::{AreaError, MIN_POINT_GAP_M, MIN_SPAN_M, ROAD_TOLERANCE_M, check_numbers};
 pub use clearance::{CLEARANCE_STEP_M, Clearance, clearance};
 pub use curve::{BOUNDARY_STEP_M, catmull_rom};
 pub use fill::{interior_points, point_in_ring};
 pub use footprint::{FILL_SPACING_M, GroundError, GroundMesh, ground_mesh, triangulate};
 pub use membrane::{MAX_ITERATIONS, SOLVER_TOLERANCE, solve_heights};
 pub use outline::{AreaOutline, GroundVertex, outline, outlines};
+pub use place::{
+    EdgePlace, LOCATE_WINDOW_M, PointInfo, edge_height, knots, locate, locate_side, point_info,
+};

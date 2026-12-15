@@ -37,6 +37,34 @@ pub enum SurfaceKind {
 impl SurfaceKind {
     /// Every kind, in the order the editor lists them.
     pub const ALL: [Self; 4] = [Self::Asphalt, Self::Gravel, Self::Grass, Self::Sand];
+
+    /// The name it saves as, which the editor also passes around (`gravel`).
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Asphalt => "asphalt",
+            Self::Gravel => "gravel",
+            Self::Grass => "grass",
+            Self::Sand => "sand",
+        }
+    }
+
+    /// The words the editor shows for it (`Gravel trap`).
+    #[must_use]
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Asphalt => "Asphalt runoff",
+            Self::Gravel => "Gravel trap",
+            Self::Grass => "Grass",
+            Self::Sand => "Sand",
+        }
+    }
+
+    /// The kind saved as `name`, if any.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|k| k.name() == name)
+    }
 }
 
 /// Which road an area is anchored to. Only the main track for now; the pit lane can
