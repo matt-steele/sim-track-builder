@@ -3,8 +3,8 @@
 
 use super::blend::{blend_curve, min_radius_m};
 use super::build::{
-    MIN_BLEND_RADIUS_M, Raw, flared_taper, place_boxes, push, push_eased, push_flared, resample,
-    running,
+    EaseOn, MIN_BLEND_RADIUS_M, Raw, flared_taper, place_boxes, push, push_eased, push_flared,
+    resample, running,
 };
 use super::ends::{Parts, parts};
 use super::shape::{PitPart, PitShape, PitShapeError, PitWarning};
@@ -48,7 +48,7 @@ fn join(
         &mut raw,
         &blends.entry,
         (entry_half, first.half_width),
-        PitPart::Entry,
+        (EaseOn::Last(e.area_taper_m), PitPart::Entry),
     );
     for sample in &body.samples {
         push(
@@ -63,7 +63,7 @@ fn join(
         &mut raw,
         &blends.exit,
         (last.half_width, exit_half),
-        PitPart::Exit,
+        (EaseOn::First(x.area_taper_m), PitPart::Exit),
     );
     // The exit's taper is built from its merge outward, then driven in reverse.
     let mut exit_taper = flared_taper(

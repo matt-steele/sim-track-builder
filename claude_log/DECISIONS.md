@@ -257,3 +257,8 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Alternatives:** fail on every line (the unit run has deliberate bad-image tests and headless render limits); skip those tests (loses coverage of the failure paths).
 - **Follow-up for Matt:** the unit run still reports exit-time leaks of DPITexture and FontFile instances held by static theme/icon caches (allowlisted, smoke run is clean). Worth a cleanup slice.
 - Repaired: `smoke.gd` used a removed `preview_button` (now `show_view`); `test_track_session` called `export_track` on the Rust session (now `start_export`/`poll_export`); also fixed a test opening two exclusive dialogs and a test cleaning a folder before it existed.
+## 2026-12-15: Pit entry and exit roads (T-102, T-103)
+
+- **Choice:** entry/exit roads keep their width until a new per-merge `areaTaperM` (default 20 m, also for old files) and ease into the pit area only there; a new `leaveDeg` (0 to 30°, default 0) turns the road off the track edge at an angle. Details in [`decisions/pit-roads.md`](decisions/pit-roads.md).
+- **Alternatives:** default the taper to the whole blend (the old look); auto-shorten the taper to hide the leave-angle corner; a draggable tension handle (later).
+- **Reverse:** set `areaTaperM` to 500 for the old uniform taper and `leaveDeg` to 0.

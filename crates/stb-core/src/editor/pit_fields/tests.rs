@@ -42,8 +42,14 @@ fn merge_fields_follow_their_end() {
     spec.exit.taper_m = 33.0;
     spec.exit.flare_m = 12.0;
     spec.exit.width_m = 7.5;
+    spec.exit.area_taper_m = 18.0;
+    spec.exit.leave_deg = 9.0;
     let exit = pit_fields(&spec, PitFieldGroup::Merge(PitEnd::Exit));
-    assert_eq!(exit.len(), 4);
+    assert_eq!(exit.len(), 6);
+    assert_eq!(
+        (exit[4].value.as_f64(), exit[5].value.as_f64()),
+        (Some(9.0), Some(18.0))
+    );
     assert_eq!(
         (
             exit[0].name,
