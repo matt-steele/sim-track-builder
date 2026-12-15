@@ -263,6 +263,10 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Alternatives:** default the taper to the whole blend (the old look); auto-shorten the taper to hide the leave-angle corner; a draggable tension handle (later).
 - **Reverse:** set `areaTaperM` to 500 for the old uniform taper and `leaveDeg` to 0.
 
+## 2026-12-15: Godot import abort fixed by the 4.7 API feature
+
+- **Choice:** removed the "`--import` aborts on exit" known issue from `crates/README.md`: building with `api-4-7` (#153) fixed it; Matt's Mac ran `--import` six times, including a fresh import, all exit 0. **Open item:** the exit-time DPITexture/FontFile leak noise in the unit run (see slice N entry) needs a tracker ticket (the tracker is in Matt's private files, so the coordinator adds it).
+
 ## 2026-12-15 Slice M: per-tool views (U-35)
 - **Done when:** choosing a tool never changes the view (Map, Elevation, 3D preview) unless the tool cannot work in it, and the view comes back when the tool closes or is replaced.
 - **Choice:** `ui/shell/tool_views.gd` lists the views each tool works in. Map-only: every tool except Elevation (Elevation view or 3D preview, Elevation view preferred), Drivable areas and Land terrain (Map or 3D preview, Map preferred). A tool opens in the showing view if it works there; otherwise it takes its preferred view and remembers the view it left, which returns on close or when another tool replaces it. Picking a view yourself cancels the return and, when the open tool works there, becomes that tool's preferred view (saved as `tool_views` in preferences; also set on Preferences > Editor). This removes the old "Elevation editing opens the 3D preview" jump (pressing H on the map).
