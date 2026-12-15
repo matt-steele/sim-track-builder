@@ -1,13 +1,17 @@
-## The top-down schematic (VIZ-12): draws the layout from above with north up,
-## highlights the selected element, and shows a + button at each open end.
-## Left click selects the element under the mouse or presses a + button; the
-## wheel zooms and a right or middle drag pans. Points are map metres (x east, y south).
+## The top-down schematic (VIZ-12): draws the layout from above, highlights the
+## selected element, and shows a + button at each open end. Navigation works with a
+## mouse or a trackpad: click to select or press a + button, drag (left, middle or
+## right) or two-finger scroll to pan, wheel or pinch to zoom, Shift+scroll, Option/Alt+drag
+## or Q and E to turn the view, F to fit and R to put north back up.
 extends Control
 
 ## The user clicked the road; `index` is the element under the mouse, or -1 for none.
 signal element_picked(index: int)
 ## The user pressed the + button at the start (`at_start`) or at the finish.
 signal end_pressed(at_start: bool)
+
+const MapCamera := preload("res://ui/map_camera.gd")
+const Painter := preload("res://ui/track_painter.gd")
 
 ## Colours, named once so the look can be changed in one place.
 const BACKGROUND := Color(0.11, 0.12, 0.14)
@@ -19,6 +23,7 @@ const CENTRE := Color(0.95, 0.8, 0.2, 0.6)
 const START := Color(1, 1, 1)
 const ADD_BUTTON := Color(0.2, 0.7, 0.4)
 const ADD_SIGN := Color(1, 1, 1)
+const HINT := Color(1, 1, 1, 0.45)
 ## Space kept free round the track when fitting, pixels.
 const MARGIN_PX := 64.0
 ## Width of the edge and start lines, pixels.
@@ -26,17 +31,27 @@ const LINE_PX := 2.0
 ## Grid spacing, metres, and the closest the grid lines may be drawn, pixels.
 const GRID_M := 50.0
 const MIN_GRID_PX := 8.0
-## Zoom step per wheel notch, and the zoom limits, pixels per metre.
+## Zoom per wheel notch.
 const ZOOM_STEP := 1.15
-const MIN_SCALE := 0.01
-const MAX_SCALE := 50.0
+## View turn per wheel notch or Q/E press, and per pixel of two-finger scroll, radians.
+const ROTATE_STEP := PI / 24.0
+const ROTATE_PER_SCROLL_PX := 0.01
+## Pixels of pan per unit of trackpad scroll.
+const PAN_GESTURE_PX := 8.0
+## A left press that moves further than this is a drag, not a click, pixels.
+const DRAG_THRESHOLD_PX := 4.0
 ## The + buttons: radius, distance beyond the end, and the arm length of the sign, pixels.
 const ADD_RADIUS_PX := 12.0
 const ADD_GAP_PX := 24.0
 const ADD_ARM_PX := 6.0
 ## Most road segments drawn; longer layouts are thinned so drawing stays fast.
 const MAX_DRAW_SEGMENTS := 4000
+## The controls hint in the corner: text, font size and inset, pixels.
+const HINT_TEXT := "Drag or two-finger scroll: pan · Wheel or pinch: zoom · Shift+scroll, Alt+drag, Q/E: turn · F: fit · R: north up"
+const HINT_FONT_PX := 12
+const HINT_INSET_PX := 8.0
 
+## Map points (metres) as given by the session; never changed here.
 var _left := PackedVector2Array()
 var _right := PackedVector2Array()
 var _centre := PackedVector2Array()
@@ -44,11 +59,12 @@ var _sel_left := PackedVector2Array()
 var _sel_right := PackedVector2Array()
 ## Open ends as given by TrackSession.open_ends(): empty when closed.
 var _ends: Array = []
-## Pixels per metre, and the pixel position of the map origin.
-var _scale := 1.0
-var _offset := Vector2.ZERO
+var camera: MapCamera = MapCamera.new()
 var _fit_pending := true
-var _panning := false
+## Mouse buttons held for dragging, where the left press began, and whether it became a drag.
+var _held := {}
+var _press_at := Vector2.ZERO
+var _dragged := false
 ## The session whose layout is shown, set by the editor so clicks can pick elements.
 var session: TrackSession
 
@@ -58,15 +74,15 @@ func _ready() -> void:
 	resized.connect(queue_redraw)
 
 
-## Shows the layout held by `session` and its selected element.
-func show_session(session: TrackSession) -> void:
-	_left = session.edge(TrackSession.EDGE_LEFT)
-	_right = session.edge(TrackSession.EDGE_RIGHT)
-	_centre = session.edge(TrackSession.EDGE_CENTRE)
-	var selected: int = session.selected()
-	_sel_left = session.element_edge(selected, TrackSession.EDGE_LEFT)
-	_sel_right = session.element_edge(selected, TrackSession.EDGE_RIGHT)
-	_ends = session.open_ends()
+## Shows the layout held by `track_session` and its selected element.
+func show_session(track_session: TrackSession) -> void:
+	_left = track_session.edge(TrackSession.EDGE_LEFT)
+	_right = track_session.edge(TrackSession.EDGE_RIGHT)
+	_centre = track_session.edge(TrackSession.EDGE_CENTRE)
+	var selected: int = track_session.selected()
+	_sel_left = track_session.element_edge(selected, TrackSession.EDGE_LEFT)
+	_sel_right = track_session.element_edge(selected, TrackSession.EDGE_RIGHT)
+	_ends = track_session.open_ends()
 	queue_redraw()
 
 
@@ -76,36 +92,16 @@ func fit() -> void:
 	queue_redraw()
 
 
-## Map point (metres) under a view pixel.
-func to_map(pixel: Vector2) -> Vector2:
-	return (pixel - _offset) / _scale
-
-
-## View pixel of a map point.
-func to_view(point: Vector2) -> Vector2:
-	return point * _scale + _offset
-
-
-## Scale and offset that fit the layout inside the view, leaving a margin.
-func _apply_fit() -> void:
-	_fit_pending = false
-	if _left.size() < 2 or size.x <= 0.0:
-		return
-	var lo := Vector2(INF, INF)
-	var hi := Vector2(-INF, -INF)
-	for p in _left + _right:
-		lo = lo.min(p)
-		hi = hi.max(p)
-	var span := (hi - lo).max(Vector2.ONE)
-	var room := (size - Vector2.ONE * MARGIN_PX * 2.0).max(Vector2.ONE)
-	_scale = clampf(minf(room.x / span.x, room.y / span.y), MIN_SCALE, MAX_SCALE)
-	_offset = (size - span * _scale) / 2.0 - lo * _scale
+## Puts north back up, keeping the view's centre in place.
+func reset_rotation() -> void:
+	camera.rotate_at(size / 2.0, -camera.angle)
+	queue_redraw()
 
 
 ## Pixel centre of the + button at an open end.
 func _add_button_at(end: Dictionary) -> Vector2:
 	var outward: Vector2 = end["outward"]
-	return to_view(end["at"]) + outward * (ADD_GAP_PX + ADD_RADIUS_PX)
+	return camera.to_view(end["at"]) + outward.rotated(camera.angle) * (ADD_GAP_PX + ADD_RADIUS_PX)
 
 
 ## Which + button is under `pixel`: 0 start, 1 finish, or -1 for none.
@@ -117,132 +113,137 @@ func _end_under(pixel: Vector2) -> int:
 
 
 ## Handles a left click: a + button first, else the road.
-func click(pixel: Vector2, session: TrackSession) -> void:
+func click(pixel: Vector2, track_session: TrackSession) -> void:
 	var end := _end_under(pixel)
 	if end >= 0:
 		end_pressed.emit(end == 0)
 	else:
-		element_picked.emit(session.pick(to_map(pixel)))
-
+		element_picked.emit(track_session.pick(camera.to_map(pixel)))
 
 
 func _gui_input(event: InputEvent) -> void:
-	var button := event as InputEventMouseButton
-	if button != null and button.pressed:
-		match button.button_index:
-			MOUSE_BUTTON_LEFT:
-				if session != null:
-					click(button.position, session)
-			MOUSE_BUTTON_WHEEL_UP:
-				zoom_at(button.position, ZOOM_STEP)
-			MOUSE_BUTTON_WHEEL_DOWN:
-				zoom_at(button.position, 1.0 / ZOOM_STEP)
-	if button != null and button.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
-		_panning = button.pressed
-	var motion := event as InputEventMouseMotion
-	if motion != null and _panning:
+	if event is InputEventMouseButton:
+		_on_button(event)
+	elif event is InputEventMouseMotion:
+		_on_motion(event)
+	elif event is InputEventPanGesture:
+		_on_scroll(event)
+	elif event is InputEventMagnifyGesture:
+		zoom_at(event.position, event.factor)
+
+
+## Wheel zooms (Shift+wheel turns); presses start drags; a left release that did not drag is a click.
+func _on_button(button: InputEventMouseButton) -> void:
+	var notches := button.factor if button.factor > 0.0 else 1.0
+	match button.button_index:
+		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+			if not button.pressed:
+				return
+			var sign := 1.0 if button.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
+			if button.shift_pressed:
+				rotate_at(button.position, sign * ROTATE_STEP * notches)
+			else:
+				zoom_at(button.position, pow(ZOOM_STEP, sign * notches))
+		MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_RIGHT:
+			_held[button.button_index] = button.pressed
+			if button.button_index != MOUSE_BUTTON_LEFT:
+				return
+			if button.pressed:
+				_press_at = button.position
+				_dragged = false
+			elif not _dragged and session != null:
+				click(button.position, session)
+
+
+## A drag with any held button pans; Alt with the left button turns the view about its centre.
+func _on_motion(motion: InputEventMouseMotion) -> void:
+	if _held.get(MOUSE_BUTTON_LEFT, false) and not _dragged:
+		_dragged = motion.position.distance_to(_press_at) > DRAG_THRESHOLD_PX
+		if not _dragged:
+			return
+	if not _held.values().has(true):
+		return
+	if motion.alt_pressed and _held.get(MOUSE_BUTTON_LEFT, false):
+		var centre := size / 2.0
+		var before := (motion.position - motion.relative - centre).angle()
+		rotate_at(centre, (motion.position - centre).angle() - before)
+	else:
 		pan(motion.relative)
+
+
+## Two-finger scroll pans; with Shift it turns the view, with Ctrl or Cmd it zooms.
+func _on_scroll(gesture: InputEventPanGesture) -> void:
+	if gesture.shift_pressed:
+		rotate_at(gesture.position, gesture.delta.y * ROTATE_PER_SCROLL_PX * PAN_GESTURE_PX)
+	elif gesture.ctrl_pressed or gesture.meta_pressed:
+		zoom_at(gesture.position, pow(ZOOM_STEP, -gesture.delta.y))
+	else:
+		pan(-gesture.delta * PAN_GESTURE_PX)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key != null and key.pressed and not key.echo and not (key.ctrl_pressed or key.meta_pressed):
+		handle_key(key.keycode)
+
+
+## Q and E turn the view, F fits it, R puts north up. Returns true if handled.
+func handle_key(keycode: Key) -> bool:
+	match keycode:
+		KEY_Q:
+			rotate_at(size / 2.0, -ROTATE_STEP)
+		KEY_E:
+			rotate_at(size / 2.0, ROTATE_STEP)
+		KEY_F:
+			fit()
+		KEY_R:
+			reset_rotation()
+		_:
+			return false
+	return true
 
 
 ## Zooms by `factor`, keeping the map point under `pixel` in place.
 func zoom_at(pixel: Vector2, factor: float) -> void:
-	var anchor := to_map(pixel)
-	_scale = clampf(_scale * factor, MIN_SCALE, MAX_SCALE)
-	_offset = pixel - anchor * _scale
+	camera.zoom_at(pixel, factor)
+	queue_redraw()
+
+
+## Turns the view by `radians` about `pixel`.
+func rotate_at(pixel: Vector2, radians: float) -> void:
+	camera.rotate_at(pixel, radians)
 	queue_redraw()
 
 
 ## Moves the view by `pixels`.
 func pan(pixels: Vector2) -> void:
-	_offset += pixels
+	camera.pan(pixels)
 	queue_redraw()
 
 
-## Every `stride`-th point (always keeping the last), so long layouts draw quickly.
-static func thin(points: PackedVector2Array, stride: int) -> PackedVector2Array:
-	if stride <= 1:
-		return points
-	var out := PackedVector2Array()
-	for i in range(0, points.size(), stride):
-		out.append(points[i])
-	if (points.size() - 1) % stride != 0:
-		out.append(points[points.size() - 1])
-	return out
-
-
-## Map points as view pixels, thinned to at most MAX_DRAW_SEGMENTS segments.
-func _to_view_thin(points: PackedVector2Array) -> PackedVector2Array:
-	var stride := ceili(float(points.size()) / MAX_DRAW_SEGMENTS)
-	var out := thin(points, stride)
-	for i in out.size():
-		out[i] = to_view(out[i])
-	return out
-
-
-## Fills the band between two edges as one triangle list (two triangles per segment).
-## Triangles are drawn as given, so a road that folds on a tight inside edge still draws.
-func _fill_band(left: PackedVector2Array, right: PackedVector2Array, colour: Color) -> void:
-	var count := mini(left.size(), right.size())
-	if count < 2:
-		return
-	var points := PackedVector2Array()
-	points.resize(count * 2)
-	for i in count:
-		points[i * 2] = left[i]
-		points[i * 2 + 1] = right[i]
-	var indices := PackedInt32Array()
-	indices.resize((count - 1) * 6)
-	for i in count - 1:
-		var k := i * 2
-		var at := i * 6
-		indices[at] = k
-		indices[at + 1] = k + 1
-		indices[at + 2] = k + 2
-		indices[at + 3] = k + 1
-		indices[at + 4] = k + 3
-		indices[at + 5] = k + 2
-	var colours := PackedColorArray()
-	colours.resize(points.size())
-	colours.fill(colour)
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), indices, points, colours)
-
-
-func _draw_grid() -> void:
-	var step := GRID_M * _scale
-	if step < MIN_GRID_PX:
-		return
-	var x := fposmod(_offset.x, step)
-	while x < size.x:
-		draw_line(Vector2(x, 0), Vector2(x, size.y), GRID)
-		x += step
-	var y := fposmod(_offset.y, step)
-	while y < size.y:
-		draw_line(Vector2(0, y), Vector2(size.x, y), GRID)
-		y += step
-
-
-## A green circle with a + sign at each open end.
-func _draw_add_buttons() -> void:
-	for end in _ends:
-		var at := _add_button_at(end)
-		draw_circle(at, ADD_RADIUS_PX, ADD_BUTTON)
-		draw_line(at - Vector2(ADD_ARM_PX, 0), at + Vector2(ADD_ARM_PX, 0), ADD_SIGN, LINE_PX)
-		draw_line(at - Vector2(0, ADD_ARM_PX), at + Vector2(0, ADD_ARM_PX), ADD_SIGN, LINE_PX)
+## Draws anything layered over the track. Does nothing here; a view that adds layers overrides it.
+func _draw_overlays() -> void:
+	pass
 
 
 func _draw() -> void:
 	if _fit_pending:
-		_apply_fit()
+		_fit_pending = false
+		camera.fit(_left + _right, size, MARGIN_PX)
 	draw_rect(Rect2(Vector2.ZERO, size), BACKGROUND)
-	_draw_grid()
-	if _left.size() < 2:
-		return
-	var left := _to_view_thin(_left)
-	var right := _to_view_thin(_right)
-	_fill_band(left, right, ROAD)
-	_fill_band(_to_view_thin(_sel_left), _to_view_thin(_sel_right), SELECTED)
-	draw_polyline(left, EDGE, LINE_PX)
-	draw_polyline(right, EDGE, LINE_PX)
-	draw_polyline(_to_view_thin(_centre), CENTRE, 1.0)
-	draw_line(left[0], right[0], START, LINE_PX * 2.0)
-	_draw_add_buttons()
+	Painter.draw_grid(self, camera, size, GRID_M, MIN_GRID_PX, GRID)
+	if _left.size() >= 2:
+		var left := Painter.to_pixels(_left, camera, MAX_DRAW_SEGMENTS)
+		var right := Painter.to_pixels(_right, camera, MAX_DRAW_SEGMENTS)
+		Painter.fill_band(self, left, right, ROAD)
+		var sel_left := Painter.to_pixels(_sel_left, camera, MAX_DRAW_SEGMENTS)
+		Painter.fill_band(self, sel_left, Painter.to_pixels(_sel_right, camera, MAX_DRAW_SEGMENTS), SELECTED)
+		draw_polyline(left, EDGE, LINE_PX)
+		draw_polyline(right, EDGE, LINE_PX)
+		draw_polyline(Painter.to_pixels(_centre, camera, MAX_DRAW_SEGMENTS), CENTRE, 1.0)
+		draw_line(left[0], right[0], START, LINE_PX * 2.0)
+		for end in _ends:
+			Painter.draw_add_button(self, _add_button_at(end), ADD_RADIUS_PX, ADD_ARM_PX, LINE_PX, ADD_BUTTON, ADD_SIGN)
+	_draw_overlays()
+	var font := ThemeDB.fallback_font
+	draw_string(font, Vector2(HINT_INSET_PX, size.y - HINT_INSET_PX), HINT_TEXT, HORIZONTAL_ALIGNMENT_LEFT, size.x - HINT_INSET_PX * 2.0, HINT_FONT_PX, HINT)

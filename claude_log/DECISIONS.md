@@ -24,3 +24,8 @@ Format: date, decision, why, and how to reverse it.
 - **The external-loader protocol is stdout lines** starting with `error:` or `warning:`, plus the exit code, with a 5-minute timeout. Why: a loader in any language can join with no Rust code. Reverse: none needed; it is additive.
 - **Presets are exported and checked automatically once they export.** Today all 7 are open sections, so CI lists them as skipped.
 - **Stack branches are named `<thread branch>-2`, `-3` and `-4`**, following the editor slice's convention.
+
+## 2026-12-15: map navigation fixes (after Matt's Mac test)
+
+- **A left drag on the map pans, and a click selects when the button comes up.** Why: on a Mac trackpad, Ctrl-click is the right button and there's usually no middle button, so dragging was only reachable through Ctrl. A press that moves more than 4 px becomes a pan. Reverse: `DRAG_THRESHOLD_PX` and `_on_button` in `ui/track_view.gd`.
+- **Two-finger scroll pans and pinch zooms, which is the macOS map convention.** The mouse wheel zooms. View rotation is on Shift+scroll, Alt/Option+drag and Q/E, with R to put north back up, because Godot has no trackpad rotate gesture. A hint line in the map's corner lists the controls.
