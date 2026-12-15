@@ -86,7 +86,8 @@ fn span(a: PlanPoint, da: Dir, b: PlanPoint, db: Dir, t: f64) -> (PlanPoint, (f6
 }
 
 /// Where blend point `p` sits: on the default curve from `from` to `to`, pushed to its left.
-fn pushed(from: Pose, to: Pose, p: &BlendPoint) -> PlanPoint {
+#[must_use]
+pub fn pushed(from: Pose, to: Pose, p: &BlendPoint) -> PlanPoint {
     let (a, b) = ((from.x, from.y), (to.x, to.y));
     let (at, slope) = span(a, dir_of(from.heading), b, dir_of(to.heading), p.along);
     let forward = unit(slope, dir_of(from.heading));
@@ -133,6 +134,45 @@ pub fn blend_curve(from: Pose, to: Pose, points: &[BlendPoint]) -> Vec<PlanPoint
         }));
     }
     out
+}
+
+/// The blend point a map position stands for, on the blend from `from` to `to`: how far
+/// along the default curve its nearest point is (0 to 1) and how far left of it, metres.
+/// The inverse of [`pushed`], used to drag and add blend points.
+#[must_use]
+pub fn locate_on_blend(from: Pose, to: Pose, at: PlanPoint) -> (f64, f64) {
+    // Step 1: the default curve, evenly spaced in its parameter.
+    let (a, b) = ((from.x, from.y), (to.x, to.y));
+    let (da, db) = (dir_of(from.heading), dir_of(to.heading));
+    let steps = (distance(a, b) / BLEND_STEP_M).ceil().max(1.0) as usize;
+    let curve: Vec<PlanPoint> = (0..=steps)
+        .map(|k| span(a, da, b, db, k as f64 / steps as f64).0)
+        .collect();
+    // Step 2: the nearest point on the polyline, as a parameter.
+    let (mut best_t, mut best_d) = (0.0, f64::INFINITY);
+    for (k, w) in curve.windows(2).enumerate() {
+        let (seg, rel) = (
+            (w[1].0 - w[0].0, w[1].1 - w[0].1),
+            (at.0 - w[0].0, at.1 - w[0].1),
+        );
+        let len2 = seg.0 * seg.0 + seg.1 * seg.1;
+        let u = if len2 > 0.0 {
+            ((rel.0 * seg.0 + rel.1 * seg.1) / len2).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let d = distance(at, (w[0].0 + seg.0 * u, w[0].1 + seg.1 * u));
+        if d < best_d {
+            (best_t, best_d) = ((k as f64 + u) / steps as f64, d);
+        }
+    }
+    // Step 3: the sideways offset from that point, positive left of the curve's direction.
+    let (point, slope) = span(a, da, b, db, best_t);
+    let forward = unit(slope, da);
+    (
+        best_t,
+        (at.1 - point.1) * forward.0 - (at.0 - point.0) * forward.1,
+    )
 }
 
 /// The tightest radius along a polyline, metres, from each run of three points;

@@ -83,7 +83,7 @@ pub(super) fn build_body(
 ) -> Result<Layout, PitShapeError> {
     let at = &spec.anchor.at;
     let s = station_of(at, ids, track)
-        .ok_or_else(|| PitShapeError::UnknownElement(at.element.clone()))?;
+        .ok_or_else(|| PitShapeError::UnknownElement(at.station.element.clone()))?;
     // The body's centre starts the gap plus its own half width outside the track edge.
     let half = spec.elements[0].spec.width_m() / 2.0;
     let mut start = beside_track(track, s, at.side, spec.anchor.gap_m + half);

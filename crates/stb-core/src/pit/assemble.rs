@@ -2,10 +2,8 @@
 //! blend, body, exit blend and taper, then the boxes, limiter and warnings.
 
 use super::blend::{blend_curve, min_radius_m};
-use super::build::{
-    MIN_BLEND_RADIUS_M, Raw, build_body, place_boxes, push, resample, running, taper,
-};
-use super::place::{beside_track, station_of};
+use super::build::{MIN_BLEND_RADIUS_M, Raw, place_boxes, push, resample, running, taper};
+use super::ends::{Parts, parts};
 use super::shape::{PitPart, PitShape, PitShapeError, PitWarning};
 use super::spec::{PitEnd, PitLaneSpec};
 use crate::layout::{Layout, PlanPoint};
@@ -18,40 +16,21 @@ struct Blends {
     exit: Vec<PlanPoint>,
 }
 
-/// The centreline distance of the merge at `end`.
-fn merge_station(
-    spec: &PitLaneSpec,
-    end: PitEnd,
-    ids: &[String],
-    track: &Layout,
-) -> Result<f64, PitShapeError> {
-    let at = &spec.merge(end).at;
-    station_of(at, ids, track).ok_or_else(|| PitShapeError::UnknownElement(at.element.clone()))
-}
-
-/// The raw points of the whole lane, and its two blends.
+/// The raw points of the whole lane, its two blends, and the parts they came from.
 fn join(
     spec: &PitLaneSpec,
     ids: &[String],
     track: &Layout,
-) -> Result<(Vec<Raw>, Blends, Layout), PitShapeError> {
-    let body = build_body(spec, ids, track)?;
-    let (entry_s, exit_s) = (
-        merge_station(spec, PitEnd::Entry, ids, track)?,
-        merge_station(spec, PitEnd::Exit, ids, track)?,
-    );
+) -> Result<(Vec<Raw>, Blends, Parts), PitShapeError> {
+    let parts = parts(spec, ids, track)?;
+    let (body, ends, (entry_s, exit_s)) = (&parts.body, parts.ends, parts.merge_s);
     let (first, last) = (body.samples[0], body.samples[body.samples.len() - 1]);
-    // Entry: along the track edge for the taper, then blend into the body's start.
     let (e, x) = (&spec.entry, &spec.exit);
-    let taper_end = beside_track(track, entry_s + e.taper_m, e.at.side, first.half_width);
     let blends = Blends {
-        entry: blend_curve(taper_end, first.pose, &e.points),
-        exit: blend_curve(
-            last.pose,
-            beside_track(track, exit_s - x.taper_m, x.at.side, last.half_width),
-            &x.points,
-        ),
+        entry: blend_curve(ends.entry.0, ends.entry.1, &e.points),
+        exit: blend_curve(ends.exit.0, ends.exit.1, &x.points),
     };
+    // Entry: along the track edge for the taper, then blend into the body's start.
     let mut raw = Vec::new();
     let entry_taper = taper(
         track,
@@ -80,7 +59,7 @@ fn join(
         last.half_width,
     );
     push(&mut raw, &exit_taper, last.half_width, PitPart::Exit);
-    Ok((raw, blends, body))
+    Ok((raw, blends, parts))
 }
 
 /// The warnings that do not need the boxes: crossings and tight blends.
@@ -107,11 +86,9 @@ pub fn build_pit(
     ids: &[String],
     track: &Layout,
 ) -> Result<PitShape, PitShapeError> {
-    let (raw, blends, body) = join(spec, ids, track)?;
-    let (entry_track_s, exit_track_s) = (
-        merge_station(spec, PitEnd::Entry, ids, track)?,
-        merge_station(spec, PitEnd::Exit, ids, track)?,
-    );
+    let (raw, blends, parts) = join(spec, ids, track)?;
+    let (entry_track_s, exit_track_s) = parts.merge_s;
+    let body = parts.body;
     // Where the body starts and ends along the joined lane.
     let along = running(&raw);
     let first_body = raw

@@ -56,11 +56,11 @@ fn beside_lays_one_straight_along_the_element() {
     assert!((body.length_m.unwrap() - 250.0).abs() < 1e-9);
     // Every place is on the same element and side, entry before body before exit.
     for point in [&spec.entry.at, &spec.anchor.at, &spec.exit.at] {
-        assert_eq!(point.element, "e4");
+        assert_eq!(point.station.element, "e4");
         assert_eq!(point.side, Side::Left);
     }
-    assert!(spec.entry.at.fraction < spec.anchor.at.fraction);
-    assert!(spec.anchor.at.fraction < spec.exit.at.fraction);
+    assert!(spec.entry.at.station.fraction < spec.anchor.at.station.fraction);
+    assert!(spec.anchor.at.station.fraction < spec.exit.at.station.fraction);
     assert_eq!(spec.boxes.side, Side::Left);
     assert_eq!(spec.boxes.count, DEFAULT_PIT_BOXES);
     assert_eq!(spec.limiter.speed_kmh, DEFAULT_SPEED_KMH);

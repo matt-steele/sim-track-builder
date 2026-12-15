@@ -1,0 +1,74 @@
+//! Unit tests for the pit lane's field descriptions.
+
+use super::*;
+use crate::editor::{Document, PIT_SETTINGS};
+use crate::pit::Side;
+
+/// A pit lane beside `e1`.
+fn lane() -> PitLaneSpec {
+    PitLaneSpec::beside("e1", 300.0, Side::Right)
+}
+
+#[test]
+fn every_field_is_a_settable_path_with_its_value() {
+    let spec = lane();
+    for group in [
+        PitFieldGroup::Lane,
+        PitFieldGroup::Merge(PitEnd::Entry),
+        PitFieldGroup::Merge(PitEnd::Exit),
+    ] {
+        for field in pit_fields(&spec, group) {
+            assert!(PIT_SETTINGS.contains(&field.name), "{}", field.name);
+            assert!(!field.value.is_null(), "{}", field.name);
+            assert!(!field.label.is_empty());
+        }
+    }
+}
+
+#[test]
+fn lane_fields_start_with_the_side_and_carry_the_box_count() {
+    let fields = pit_fields(&lane(), PitFieldGroup::Lane);
+    assert_eq!(fields[0].value, "right");
+    assert!(matches!(fields[0].control, Control::Choice(_)));
+    let count = fields.iter().find(|f| f.name == "/boxes/count").unwrap();
+    assert_eq!(count.value, 12);
+    assert!(matches!(count.control, Control::Slider { max, .. } if max == MAX_SLOTS as f64));
+}
+
+#[test]
+fn merge_fields_follow_their_end() {
+    let mut spec = lane();
+    spec.exit.taper_m = 33.0;
+    let exit = pit_fields(&spec, PitFieldGroup::Merge(PitEnd::Exit));
+    assert_eq!(exit.len(), 2);
+    assert_eq!(
+        (exit[0].name, exit[1].value.as_f64()),
+        ("/exit/at/side", Some(33.0))
+    );
+    let entry = pit_fields(&spec, PitFieldGroup::Merge(PitEnd::Entry));
+    assert_eq!(entry[1].name, "/entry/taperM");
+}
+
+#[test]
+fn slider_values_set_back_through_the_document() {
+    let mut doc = Document::default();
+    doc.add_pit_lane(0).unwrap();
+    for field in pit_fields(doc.pit_lane().unwrap(), PitFieldGroup::Lane) {
+        let value = match field.control {
+            Control::Slider { min, .. } => Value::from(min),
+            Control::Choice(options) => Value::from(options[0].0),
+        };
+        // Every slider's low end is a value the pit lane accepts.
+        doc.set_pit_setting(field.name, value).unwrap();
+    }
+    assert_eq!(
+        slider(1.0, 2.0, 0.5, METRES),
+        Control::Slider {
+            min: 1.0,
+            max: 2.0,
+            step: 0.5,
+            unit: METRES,
+            ends: ("", "")
+        }
+    );
+}

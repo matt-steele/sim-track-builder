@@ -11,6 +11,7 @@ mod blend;
 mod build;
 mod check;
 mod defaults;
+mod ends;
 mod place;
 mod shape;
 mod spec;
@@ -18,8 +19,9 @@ mod spec;
 mod test_support;
 
 pub use assemble::build_pit;
-pub use blend::{BLEND_STEP_M, blend_curve, min_radius_m};
+pub use blend::{BLEND_STEP_M, blend_curve, locate_on_blend, min_radius_m, pushed};
 pub use build::{MIN_BLEND_RADIUS_M, PIT_STEP_M, wrap_angle};
+pub use ends::{BlendEnds, blend_ends};
 pub use place::{beside_track, station_of, track_at_wrapped};
 pub use shape::{PitBox, PitPart, PitSample, PitShape, PitShapeError, PitWarning};
 

@@ -131,6 +131,24 @@ impl Editor {
         })
     }
 
+    /// Moves the body's start along the track and away from or toward it. One drag is one undo step.
+    ///
+    /// # Errors
+    /// See [`super::Document::set_pit_anchor`].
+    pub fn move_pit_anchor(
+        &mut self,
+        index: usize,
+        fraction: f64,
+        side: Side,
+        gap_m: f64,
+        now_ms: u64,
+    ) -> Result<(), EditError> {
+        self.apply_placed(Placement::AsEdited, Some("pit-anchor"), now_ms, |d| {
+            d.set_pit_anchor(index, fraction, side, gap_m)
+                .map(|()| None)
+        })
+    }
+
     /// Sets one pit lane setting. Rapid changes to the same setting make one undo step.
     ///
     /// # Errors

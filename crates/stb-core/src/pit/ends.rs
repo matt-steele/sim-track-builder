@@ -1,0 +1,97 @@
+//! Where each blend starts and ends (T-039): the entry blend runs from the end of the
+//! entry taper to the body's start, the exit blend from the body's end to the start
+//! of the exit taper. The editor uses these to place and drag blend points.
+
+use super::build::build_body;
+use super::place::{beside_track, station_of};
+use super::shape::PitShapeError;
+use super::spec::{PitEnd, PitLaneSpec};
+use crate::layout::{Layout, Pose};
+
+/// The `(from, to)` poses of both blends.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BlendEnds {
+    /// From the entry taper's end to the body's start.
+    pub entry: (Pose, Pose),
+    /// From the body's end to the exit taper's start.
+    pub exit: (Pose, Pose),
+}
+
+impl BlendEnds {
+    /// The ends of the blend at `end`.
+    #[must_use]
+    pub fn of(&self, end: PitEnd) -> (Pose, Pose) {
+        match end {
+            PitEnd::Entry => self.entry,
+            PitEnd::Exit => self.exit,
+        }
+    }
+}
+
+/// What the whole build needs from the parts: both blends' ends, the body, and the
+/// merges' distances along the main track.
+pub(super) struct Parts {
+    /// Both blends' ends.
+    pub ends: BlendEnds,
+    /// The body, laid out.
+    pub body: Layout,
+    /// The entry and exit merges' centreline distances, metres.
+    pub merge_s: (f64, f64),
+}
+
+/// The centreline distance of the merge at `end`.
+pub(super) fn merge_station(
+    spec: &PitLaneSpec,
+    end: PitEnd,
+    ids: &[String],
+    track: &Layout,
+) -> Result<f64, PitShapeError> {
+    let at = &spec.merge(end).at;
+    station_of(at, ids, track)
+        .ok_or_else(|| PitShapeError::UnknownElement(at.station.element.clone()))
+}
+
+/// The body and the blends' ends.
+pub(super) fn parts(
+    spec: &PitLaneSpec,
+    ids: &[String],
+    track: &Layout,
+) -> Result<Parts, PitShapeError> {
+    let body = build_body(spec, ids, track)?;
+    let merge_s = (
+        merge_station(spec, PitEnd::Entry, ids, track)?,
+        merge_station(spec, PitEnd::Exit, ids, track)?,
+    );
+    let (first, last) = (body.samples[0], body.samples[body.samples.len() - 1]);
+    let (e, x) = (&spec.entry, &spec.exit);
+    let ends = BlendEnds {
+        entry: (
+            beside_track(track, merge_s.0 + e.taper_m, e.at.side, first.half_width),
+            first.pose,
+        ),
+        exit: (
+            last.pose,
+            beside_track(track, merge_s.1 - x.taper_m, x.at.side, last.half_width),
+        ),
+    };
+    Ok(Parts {
+        ends,
+        body,
+        merge_s,
+    })
+}
+
+/// Both blends' ends for `spec` on the main track `track` with element ids `ids`.
+///
+/// # Errors
+/// [`PitShapeError`] when a place names a missing element or the body cannot be built.
+pub fn blend_ends(
+    spec: &PitLaneSpec,
+    ids: &[String],
+    track: &Layout,
+) -> Result<BlendEnds, PitShapeError> {
+    parts(spec, ids, track).map(|p| p.ends)
+}
+
+#[cfg(test)]
+mod tests;

@@ -112,7 +112,7 @@ fn a_merge_on_the_far_side_crosses_the_track() {
 #[test]
 fn a_short_blend_is_flagged_as_tight() {
     let mut spec = lane();
-    spec.exit.at.fraction = 0.8;
+    spec.exit.at.station.fraction = 0.8;
     spec.exit.taper_m = 0.0;
     let shape = built(&spec);
     assert!(shape.warnings.iter().any(|w| matches!(
@@ -147,13 +147,13 @@ fn blend_points_reshape_the_entry() {
 #[test]
 fn missing_elements_and_bad_bodies_are_errors() {
     let mut spec = lane();
-    spec.exit.at.element = "e9".to_owned();
+    spec.exit.at.station.element = "e9".to_owned();
     assert_eq!(
         build_pit(&spec, &ids(), &stadium()),
         Err(PitShapeError::UnknownElement("e9".to_owned()))
     );
     let mut spec = lane();
-    spec.anchor.at.element = "e8".to_owned();
+    spec.anchor.at.station.element = "e8".to_owned();
     assert_eq!(
         build_pit(&spec, &ids(), &stadium()),
         Err(PitShapeError::UnknownElement("e8".to_owned()))
@@ -177,5 +177,4 @@ fn shape_warnings_need_both_checks() {
         exit: straight,
     };
     assert!(shape_warnings(&spec, &blends).is_empty());
-    assert!(merge_station(&spec, PitEnd::Exit, &ids(), &stadium()).is_ok());
 }

@@ -22,12 +22,12 @@ pub struct HandleView {
 }
 
 /// A plan position in map coordinates.
-fn to_map(x: f64, y: f64) -> [f32; 2] {
+pub(super) fn to_map(x: f64, y: f64) -> [f32; 2] {
     [x as f32, -y as f32]
 }
 
 /// A map position as plan coordinates `(x east, y north)`.
-fn to_plan(at: [f64; 2]) -> (f64, f64) {
+pub(super) fn to_plan(at: [f64; 2]) -> (f64, f64) {
     (at[0], -at[1])
 }
 

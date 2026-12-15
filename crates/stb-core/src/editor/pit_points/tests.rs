@@ -26,10 +26,14 @@ fn places_move_to_any_element_and_either_side() {
         .unwrap();
     let exit = &pit(&doc).exit.at;
     assert_eq!(
-        (exit.element.as_str(), exit.fraction, exit.side),
+        (
+            exit.station.element.as_str(),
+            exit.station.fraction,
+            exit.side
+        ),
         ("e3", 0.25, Side::Left)
     );
-    assert_eq!(pit(&doc).anchor.at.element, "e2");
+    assert_eq!(pit(&doc).anchor.at.station.element, "e2");
     // Exit is now on the other side from the body: it crosses the track.
     assert!(pit(&doc).crosses_track(PitEnd::Exit));
     assert_eq!(
@@ -46,9 +50,12 @@ fn places_move_to_any_element_and_either_side() {
 fn every_listed_setting_can_be_set() {
     let mut doc = with_pit();
     let values = [
+        json!("left"),
         json!(20.0),
         json!(5.0),
+        json!("right"),
         json!(60.0),
+        json!("left"),
         json!(70.0),
         json!(8),
         json!(15.0),
@@ -110,4 +117,37 @@ fn next_blend_id_ignores_odd_ids() {
     };
     assert_eq!(next_blend_id(&[odd]), "n1");
     assert_eq!(next_blend_id(&[]), "n1");
+}
+
+#[test]
+fn counts_take_whole_floats_from_sliders() {
+    let mut doc = with_pit();
+    doc.set_pit_setting("/boxes/count", json!(7.0)).unwrap();
+    assert_eq!(pit(&doc).boxes.count, 7);
+    assert!(doc.set_pit_setting("/boxes/count", json!(7.5)).is_err());
+    assert_eq!(whole_if_counted(&json!(3), json!(-1.0)), json!(-1.0));
+    assert_eq!(whole_if_counted(&json!(3.5), json!(2.0)), json!(2.0));
+}
+
+#[test]
+fn the_anchor_moves_with_its_gap_in_one_edit() {
+    let mut doc = with_pit();
+    doc.set_pit_anchor(2, 0.4, Side::Left, 30.0).unwrap();
+    let anchor = &pit(&doc).anchor;
+    assert_eq!(
+        (
+            anchor.at.station.element.as_str(),
+            anchor.at.side,
+            anchor.gap_m
+        ),
+        ("e3", Side::Left, 30.0)
+    );
+    // A bad gap is refused and the place is left as it was.
+    let before = pit(&doc).clone();
+    assert!(doc.set_pit_anchor(0, 0.1, Side::Right, -1.0).is_err());
+    assert_eq!(pit(&doc), &before);
+    assert_eq!(
+        doc.set_pit_anchor(9, 0.1, Side::Right, 1.0),
+        Err(EditError::NoSuchElement(9))
+    );
 }
