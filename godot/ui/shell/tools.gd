@@ -11,8 +11,8 @@ const ELEMENTS_ID := "elements"
 ## Every tool: id, title, group, key, icon (ui/shell/icons.gd) and the editor's
 ## member holding its panel.
 const TOOLS := [
-	{"id": "elements", "title": "Elements", "group": "Layout", "key": KEY_1, "icon": "elements", "panel": "element_list"},
-	{"id": "track", "title": "Track", "group": "Layout", "key": KEY_2, "icon": "track", "panel": "layout_panel"},
+	{"id": "track", "title": "Track", "group": "Layout", "key": KEY_1, "icon": "track", "panel": "layout_panel"},
+	{"id": "elements", "title": "Elements", "group": "Layout", "key": KEY_2, "icon": "elements", "panel": "element_list"},
 	{"id": "photo", "title": "Background photo", "group": "Layout", "key": KEY_B, "icon": "photo", "panel": "photo_panel"},
 	{"id": "elevation", "title": "Elevation", "group": "Shape", "key": KEY_H, "icon": "elevation_tool", "panel": "elevation_panel"},
 	{"id": "profile", "title": "Road profile", "group": "Shape", "key": KEY_C, "icon": "profile", "panel": "profile_panel"},
@@ -21,8 +21,8 @@ const TOOLS := [
 	{"id": "terrain", "title": "Land terrain", "group": "Surfaces", "key": KEY_T, "icon": "terrain", "panel": "terrain_panel"},
 	{"id": "walls", "title": "Walls", "group": "Surfaces", "key": KEY_W, "icon": "walls", "panel": "wall_panel"},
 	{"id": "line", "title": "Racing line", "group": "Race", "key": KEY_L, "icon": "line", "panel": "line_panel"},
-	{"id": "grid", "title": "Grid and pits", "group": "Race", "key": KEY_G, "icon": "grid", "panel": "grid_panel"},
 	{"id": "pit", "title": "Pit lane", "group": "Race", "key": KEY_P, "icon": "pit", "panel": "pit_panel"},
+	{"id": "grid", "title": "Grid and pits", "group": "Race", "key": KEY_G, "icon": "grid", "panel": "grid_panel"},
 	{"id": "timing", "title": "Timing", "group": "Race", "key": KEY_S, "icon": "timing", "panel": "sector_panel"},
 ]
 
