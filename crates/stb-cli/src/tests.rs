@@ -75,8 +75,16 @@ fn bad_settings_are_errors_not_panics() {
     let dir = tempfile::tempdir().unwrap();
     let out = dir.path().to_str().unwrap();
     // Each of these parses but cannot be built.
-    for extra in ["--radius=-5", "--texture-size=1", "--id=bad id!"] {
+    for extra in [
+        "--radius=-5",
+        "--width=0",
+        "--texture-size=1",
+        "--id=bad id!",
+    ] {
         let cli = parse(&["oval", "--out", out, extra]);
         assert!(run(&cli, &mut Vec::new()).is_err(), "{extra}");
     }
+    // A negative number is read as a value, not a flag, so the core explains the problem.
+    let cli = parse(&["oval", "--out", out, "--radius", "-5"]);
+    assert!(run(&cli, &mut Vec::new()).is_err());
 }

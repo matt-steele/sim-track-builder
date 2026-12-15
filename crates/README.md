@@ -46,5 +46,6 @@ cargo run -p stb-cli -- oval --out ./tracks --id my_oval --straight 600 --radius
 ```
 
 This writes `./tracks/my_oval/` (the `.kn5`, `models.ini`, `data/`, `ai/`, `ui/` and `map.png`),
-after re-reading and checking every file. Any option left out uses the core's default.
+after building every file in memory and re-reading it to check it. Files with the same names are
+overwritten; other files already in that folder are left alone. Any option left out uses the core's default.
 Copy the folder into `assettocorsa/content/tracks/` to try it in the sim.

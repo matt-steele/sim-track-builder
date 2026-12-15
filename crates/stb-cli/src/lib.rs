@@ -43,6 +43,7 @@ pub enum TurnArg {
 
 /// Settings for the `oval` command. Anything left out uses the core's default.
 #[derive(Debug, Args)]
+#[command(allow_negative_numbers = true)]
 pub struct OvalArgs {
     /// Folder to write the track folder into; `<out>/<id>/` is created.
     #[arg(long)]
