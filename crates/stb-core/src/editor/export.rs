@@ -83,7 +83,7 @@ impl Editor {
         let surface = self.road_surface()?;
         let road = lift(&self.layout().centreline()?, &surface)?;
         // Fit the road for export: start line on a straight, grass width that fits.
-        let spec = self.with_grid(spec);
+        let spec = self.with_grid(&self.document().details().apply(spec));
         let start = self.export_start()?;
         let (road, spec) = prepare_line(&road, &spec, start)?;
         // Space the road's cross-sections by its shape (T-025): close in tight turns
@@ -245,6 +245,8 @@ fn road_height(layout: &Layout, surface: &dyn RoadSurface, x: f64, y: f64) -> f6
 
 #[cfg(test)]
 mod area_tests;
+#[cfg(test)]
+mod details_tests;
 #[cfg(test)]
 mod grid_tests;
 #[cfg(test)]

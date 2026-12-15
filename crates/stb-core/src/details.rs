@@ -1,0 +1,233 @@
+//! The track's picker details (B-09): the name, place, description, tags, author and
+//! version that `ui/ui_track.json` shows in AC's track list. They are saved with the
+//! track so each export of the same track carries them.
+//!
+//! Every field is text. Empty means "not set": the display name then falls back to
+//! the file's name, the tags to [`DEFAULT_TAGS`], the country and city to the
+//! exporter's placeholder, and the author and version are left out of the file.
+
+use serde::{Deserialize, Serialize};
+
+use crate::export::ExportSpec;
+
+/// Longest any one text may be, in characters (keeps `ui_track.json` readable in the picker).
+pub const MAX_TEXT_CHARS: usize = 500;
+/// Most tags a track may carry.
+pub const MAX_TAGS: usize = 12;
+/// Longest one tag may be, in characters.
+pub const MAX_TAG_CHARS: usize = 32;
+/// The tags a track gets when none are set: AC's picker groups closed circuits by this one.
+pub const DEFAULT_TAGS: [&str; 1] = ["circuit"];
+/// What separates tags in the text the user types.
+pub const TAG_SEPARATOR: char = ',';
+
+/// One editable detail: its save name, label and a hint of what to type.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DetailField {
+    /// Save name, passed back to [`TrackDetails::set`].
+    pub name: &'static str,
+    /// Label for the UI.
+    pub label: &'static str,
+    /// Greyed-out text shown while the field is empty, saying what it falls back to.
+    pub hint: &'static str,
+    /// True for the one field that may run over several lines.
+    pub multiline: bool,
+}
+
+/// Every detail the user can edit, in the order the UI lists them.
+pub const DETAIL_FIELDS: [DetailField; 7] = [
+    DetailField {
+        name: "displayName",
+        label: "Display name",
+        hint: "The file's name",
+        multiline: false,
+    },
+    DetailField {
+        name: "country",
+        label: "Country",
+        hint: "Unknown",
+        multiline: false,
+    },
+    DetailField {
+        name: "city",
+        label: "City",
+        hint: "Unknown",
+        multiline: false,
+    },
+    DetailField {
+        name: "description",
+        label: "Description",
+        hint: "Track made with Sim Track Builder",
+        multiline: true,
+    },
+    DetailField {
+        name: "tags",
+        label: "Tags (comma separated)",
+        hint: "circuit",
+        multiline: false,
+    },
+    DetailField {
+        name: "author",
+        label: "Author",
+        hint: "Left out",
+        multiline: false,
+    },
+    DetailField {
+        name: "version",
+        label: "Version",
+        hint: "Left out",
+        multiline: false,
+    },
+];
+
+/// Why a detail could not be set.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DetailError {
+    /// There is no detail with this save name.
+    Unknown(String),
+    /// A text is longer than [`MAX_TEXT_CHARS`].
+    TooLong(&'static str),
+    /// More than [`MAX_TAGS`] tags, or one longer than [`MAX_TAG_CHARS`].
+    BadTags,
+}
+
+impl std::fmt::Display for DetailError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Unknown(name) => write!(f, "the track has no detail `{name}`"),
+            Self::TooLong(label) => write!(f, "{label} is longer than {MAX_TEXT_CHARS} characters"),
+            Self::BadTags => write!(
+                f,
+                "use at most {MAX_TAGS} tags of up to {MAX_TAG_CHARS} characters each"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for DetailError {}
+
+/// The details of one track. `Default` is every field empty.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct TrackDetails {
+    /// Name shown in the track picker; empty uses the file's name.
+    pub display_name: String,
+    /// Country shown in the picker.
+    pub country: String,
+    /// City shown in the picker.
+    pub city: String,
+    /// One-line description.
+    pub description: String,
+    /// Picker tags, in the order typed.
+    pub tags: Vec<String>,
+    /// Who made the track.
+    pub author: String,
+    /// The track's own version text, such as `1.0`.
+    pub version: String,
+}
+
+/// The label of the detail called `name`, for messages.
+fn label_of(name: &str) -> &'static str {
+    DETAIL_FIELDS
+        .iter()
+        .find(|f| f.name == name)
+        .map_or("The text", |f| f.label)
+}
+
+/// Splits typed tag text into trimmed, non-empty tags without repeats.
+fn parse_tags(text: &str) -> Result<Vec<String>, DetailError> {
+    let mut tags: Vec<String> = Vec::new();
+    for raw in text.split(TAG_SEPARATOR) {
+        let tag = raw.trim();
+        if tag.is_empty() || tags.iter().any(|t| t.eq_ignore_ascii_case(tag)) {
+            continue;
+        }
+        if tag.chars().count() > MAX_TAG_CHARS {
+            return Err(DetailError::BadTags);
+        }
+        tags.push(tag.to_owned());
+    }
+    if tags.len() > MAX_TAGS {
+        return Err(DetailError::BadTags);
+    }
+    Ok(tags)
+}
+
+impl TrackDetails {
+    /// The text of the detail called `name` as the UI shows it (tags joined by commas).
+    ///
+    /// # Errors
+    /// [`DetailError::Unknown`] for a name that is not in [`DETAIL_FIELDS`].
+    pub fn get(&self, name: &str) -> Result<String, DetailError> {
+        Ok(match name {
+            "displayName" => self.display_name.clone(),
+            "country" => self.country.clone(),
+            "city" => self.city.clone(),
+            "description" => self.description.clone(),
+            "tags" => self.tags.join(&format!("{TAG_SEPARATOR} ")),
+            "author" => self.author.clone(),
+            "version" => self.version.clone(),
+            other => return Err(DetailError::Unknown(other.to_owned())),
+        })
+    }
+
+    /// Sets the detail called `name` to `text` (trimmed). Nothing changes on an error.
+    ///
+    /// # Errors
+    /// [`DetailError`] for an unknown name, a text that is too long, or bad tags.
+    pub fn set(&mut self, name: &str, text: &str) -> Result<(), DetailError> {
+        let text = text.trim();
+        if text.chars().count() > MAX_TEXT_CHARS {
+            return Err(DetailError::TooLong(label_of(name)));
+        }
+        let slot = match name {
+            "displayName" => &mut self.display_name,
+            "country" => &mut self.country,
+            "city" => &mut self.city,
+            "description" => &mut self.description,
+            "author" => &mut self.author,
+            "version" => &mut self.version,
+            "tags" => {
+                self.tags = parse_tags(text)?;
+                return Ok(());
+            }
+            other => return Err(DetailError::Unknown(other.to_owned())),
+        };
+        text.clone_into(slot);
+        Ok(())
+    }
+
+    /// True when every field is empty, so a save needs not hold them.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self == &Self::default()
+    }
+
+    /// `spec` with every set detail in place of the exporter's default. An empty
+    /// display name keeps the one already in `spec` (the file's name).
+    #[must_use]
+    pub fn apply(&self, spec: &ExportSpec) -> ExportSpec {
+        let mut spec = spec.clone();
+        // Only set fields replace defaults, so an untouched track exports as before.
+        let overrides = [
+            (&self.display_name, &mut spec.display_name),
+            (&self.country, &mut spec.country),
+            (&self.city, &mut spec.city),
+            (&self.description, &mut spec.description),
+        ];
+        for (text, slot) in overrides {
+            if !text.is_empty() {
+                text.clone_into(slot);
+            }
+        }
+        if !self.tags.is_empty() {
+            spec.tags.clone_from(&self.tags);
+        }
+        spec.author.clone_from(&self.author);
+        spec.version.clone_from(&self.version);
+        spec
+    }
+}
+
+#[cfg(test)]
+mod tests;

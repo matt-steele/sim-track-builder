@@ -7,6 +7,7 @@
 mod arrange;
 mod auto_close;
 mod describe;
+mod details;
 mod direction;
 mod elevation;
 mod elevation_drag;
@@ -40,6 +41,7 @@ use stb_core::editor::{
     length_is_auto,
 };
 
+pub use details::DetailRow;
 pub use elevation::{EDGE_BOTH, EDGE_LEFT_NAME, EDGE_RIGHT_NAME, ElevationView, ROAD_GRACE_M};
 pub use elevation_drag::PART_SLIDE;
 pub use elevation_section::{ElementSpan, SectionSample};
