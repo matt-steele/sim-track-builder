@@ -64,7 +64,53 @@ fn layouts_without_a_long_straight_are_refused() {
     let line = rectangle(60.0, 50.0, 0.5);
     assert_eq!(
         start_on_straight(&line, layout()).unwrap_err(),
-        SceneError::NotStraight
+        SceneError::NotStraight(168.0)
+    );
+}
+
+#[test]
+fn a_short_straight_gets_as_many_markers_as_fit() {
+    // 60 m straights hold fewer than the 168 m the default dozen need.
+    let line = rectangle(60.0, 50.0, 0.5);
+    let (placed, fitted) = fit_markers(&line, layout()).unwrap();
+    assert!(fitted.grid_slots >= 1 && fitted.grid_slots < 12);
+    assert_eq!(fitted.grid_slots, fitted.pit_boxes);
+    let (behind, ahead) = marker_extent(fitted);
+    assert!(placed.max_heading_change(-behind, ahead) <= STRAIGHT_TOLERANCE_RAD);
+    // One more of each would not fit anywhere.
+    let more = MarkerLayout {
+        grid_slots: fitted.grid_slots + 1,
+        pit_boxes: fitted.pit_boxes + 1,
+    };
+    assert!(start_on_straight(&line, more).is_err());
+}
+
+#[test]
+fn a_long_straight_keeps_the_full_count() {
+    let line = rectangle(300.0, 50.0, 0.5);
+    let (_, fitted) = fit_markers(&line, layout()).unwrap();
+    assert_eq!(fitted, layout());
+}
+
+#[test]
+fn uneven_counts_shrink_together_but_never_grow() {
+    let line = rectangle(60.0, 50.0, 0.5);
+    let wanted = MarkerLayout {
+        grid_slots: 2,
+        pit_boxes: 20,
+    };
+    let (_, fitted) = fit_markers(&line, wanted).unwrap();
+    assert_eq!(fitted.grid_slots, 2);
+    assert!(fitted.pit_boxes < 20);
+}
+
+#[test]
+fn no_straight_for_even_one_slot_says_how_long_one_must_be() {
+    // 20 m straights are shorter than the 40 m one slot and one box need.
+    let line = rectangle(20.0, 20.0, 0.5);
+    assert_eq!(
+        fit_markers(&line, layout()).unwrap_err(),
+        SceneError::NotStraight(40.0)
     );
 }
 

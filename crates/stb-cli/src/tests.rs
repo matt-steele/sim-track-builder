@@ -91,9 +91,14 @@ fn bad_settings_are_errors_not_panics() {
 
 /// A closed square circuit with long straights, as a save file.
 fn circuit_file(dir: &std::path::Path) -> String {
+    square_file(dir, 250.0)
+}
+
+/// A closed square circuit with straights of `side_m`, as a save file.
+fn square_file(dir: &std::path::Path, side_m: f64) -> String {
     let corner = r#"{"kind":"corner","widthM":10,"direction":"right","tightness":0.5,"turnDeg":90,"radiusChange":0,"widthChange":0,"apexType":"single"}"#;
-    let straight = r#"{"kind":"straight","widthM":10,"lengthM":250}"#;
-    let elements = [straight, corner].repeat(4).join(",");
+    let straight = format!(r#"{{"kind":"straight","widthM":10,"lengthM":{side_m}}}"#);
+    let elements = [straight.as_str(), corner].repeat(4).join(",");
     let text = format!(
         r#"{{"format":"stb-track","version":2,"track":{{"closed":true,"elements":[{elements}]}}}}"#
     );
@@ -154,5 +159,31 @@ fn exports_a_layout_file() {
             &mut Vec::new()
         )
         .is_err()
+    );
+}
+
+#[test]
+fn a_short_straight_exports_with_a_note_about_the_grid() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = square_file(dir.path(), 60.0);
+    let out = dir.path().to_str().unwrap();
+    let mut text = Vec::new();
+    run(
+        &parse(&[
+            "layout",
+            "--file",
+            &file,
+            "--out",
+            out,
+            "--texture-size",
+            "16",
+        ]),
+        &mut text,
+    )
+    .unwrap();
+    let text = String::from_utf8(text).unwrap();
+    assert!(
+        text.contains("grid slots") && text.contains("168 m"),
+        "{text}"
     );
 }

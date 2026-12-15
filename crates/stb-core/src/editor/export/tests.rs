@@ -57,3 +57,29 @@ fn reports_an_open_layout_as_a_layout_error() {
         .unwrap_err();
     assert!(matches!(err, ExportError::Layout(_)));
 }
+
+#[test]
+fn a_full_grid_needs_no_note() {
+    let spec = ExportSpec::new("stb_test");
+    let built = stadium_editor().build_export(&spec).unwrap();
+    assert_eq!(built.markers.grid_slots, spec.scene.grid_slots);
+    assert_eq!(built.marker_note(&spec), None);
+}
+
+#[test]
+fn a_cut_down_grid_is_noted_with_the_length_the_full_one_needs() {
+    // The stadium with 60 m straights holds fewer than the default dozen.
+    let short = STADIUM.replace("\"lengthM\": 300", "\"lengthM\": 60");
+    let mut editor = Editor::default();
+    editor.open(open_file(&short).unwrap(), 0).unwrap();
+    let spec = ExportSpec::new("stb_test");
+    let built = editor.build_export(&spec).unwrap();
+    assert!(built.markers.grid_slots < spec.scene.grid_slots);
+    let note = built.marker_note(&spec).expect("noted");
+    assert!(note.contains("168 m"), "{note}");
+    assert!(note.contains(&format!("fits {} grid slots", built.markers.grid_slots)));
+    // The folder's track info lists the boxes actually placed.
+    let ui: serde_json::Value =
+        serde_json::from_slice(built.files.get("ui/ui_track.json").unwrap()).unwrap();
+    assert_eq!(ui["pitboxes"], built.markers.pit_boxes.to_string());
+}

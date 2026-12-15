@@ -17,6 +17,7 @@ use stb_core::editor::{
     length_is_auto,
 };
 
+pub use files::ExportReport;
 pub use line::HandleView;
 pub use preview::{EDGE_CENTRE, EDGE_LEFT, EDGE_RIGHT, Edge, EndMarker};
 

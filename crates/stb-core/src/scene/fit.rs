@@ -1,5 +1,6 @@
 //! Fits scene settings to a user's layout: moves the start line onto the
-//! straightest stretch, and narrows the grass so tight turns do not fold it.
+//! straightest stretch, fits as many grid slots and pit boxes as that stretch
+//! holds, and narrows the grass so tight turns do not fold it.
 
 use super::build::{STRAIGHT_TOLERANCE_RAD, SceneError};
 use super::markers::{MarkerLayout, marker_extent};
@@ -9,6 +10,11 @@ use crate::track::Centreline;
 const CANDIDATE_STEP_M: f64 = 2.0;
 /// Share of the room inside the tightest turn the grass may use, so it never quite reaches the centre.
 const GRASS_ROOM_SHARE: f64 = 0.9;
+/// The fewest markers a track can have: one grid slot and one pit box.
+const SMALLEST_MARKERS: MarkerLayout = MarkerLayout {
+    grid_slots: 1,
+    pit_boxes: 1,
+};
 /// Narrowest grass band produced, metres.
 pub const MIN_GRASS_M: f64 = 0.5;
 
@@ -38,7 +44,8 @@ pub fn starting_at(line: &Centreline, distance: f64) -> Result<Centreline, Scene
 /// The loop restarted where the grid and pit boxes find the straightest road.
 ///
 /// # Errors
-/// [`SceneError::NotStraight`] if no stretch of the lap is straight enough for them.
+/// [`SceneError::NotStraight`] (with the length needed) if no stretch of the lap is
+/// straight enough for them.
 pub fn start_on_straight(
     line: &Centreline,
     layout: MarkerLayout,
@@ -51,9 +58,37 @@ pub fn start_on_straight(
         .map(|d| (d, line.max_heading_change(d - behind, d + ahead)))
         .fold((0.0, f64::INFINITY), |a, b| if b.1 < a.1 { b } else { a });
     if bend > STRAIGHT_TOLERANCE_RAD {
-        return Err(SceneError::NotStraight);
+        return Err(SceneError::NotStraight(behind + ahead));
     }
     starting_at(line, best)
+}
+
+/// The loop restarted on its straightest stretch, with the most grid slots and pit
+/// boxes, up to `wanted`, that the stretch holds (TRK-12). Slots and boxes shrink
+/// together, so there is always a pit box for every car on the grid.
+///
+/// # Errors
+/// [`SceneError::NotStraight`], holding the length one slot and one box need, if
+/// not even that fits; [`SceneError::Line`] as [`starting_at`].
+pub fn fit_markers(
+    line: &Centreline,
+    wanted: MarkerLayout,
+) -> Result<(Centreline, MarkerLayout), SceneError> {
+    // Try the full count first, then one fewer each time, down to one of each.
+    let most = wanted.grid_slots.max(wanted.pit_boxes);
+    for count in (1..=most).rev() {
+        let layout = MarkerLayout {
+            grid_slots: wanted.grid_slots.min(count),
+            pit_boxes: wanted.pit_boxes.min(count),
+        };
+        match start_on_straight(line, layout) {
+            Ok(placed) => return Ok((placed, layout)),
+            Err(SceneError::NotStraight(_)) => {}
+            Err(other) => return Err(other),
+        }
+    }
+    let (behind, ahead) = marker_extent(SMALLEST_MARKERS);
+    Err(SceneError::NotStraight(behind + ahead))
 }
 
 /// The widest grass band, up to `wanted_m`, that the tightest turn leaves room for.

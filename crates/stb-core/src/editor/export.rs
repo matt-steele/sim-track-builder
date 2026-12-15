@@ -7,6 +7,7 @@ use crate::export::{
     ExportError, ExportSpec, TrackFiles, build_track_files_with_ai, prepare_line, verify,
 };
 use crate::line::ai_centreline;
+use crate::scene::{MarkerLayout, marker_extent};
 
 /// A built and checked track folder, ready to write.
 #[derive(Debug)]
@@ -15,6 +16,33 @@ pub struct BuiltTrack {
     pub files: TrackFiles,
     /// The lap length of the exported road, in metres.
     pub length_m: f64,
+    /// The grid slots and pit boxes written, which may be fewer than asked for
+    /// when the longest straight is short.
+    pub markers: MarkerLayout,
+}
+
+impl BuiltTrack {
+    /// A note for the user when fewer grid slots or pit boxes were written than
+    /// `spec` asked for, saying how long a straight the full count needs.
+    #[must_use]
+    pub fn marker_note(&self, spec: &ExportSpec) -> Option<String> {
+        let wanted = MarkerLayout {
+            grid_slots: spec.scene.grid_slots,
+            pit_boxes: spec.scene.pit_boxes,
+        };
+        if self.markers == wanted {
+            return None;
+        }
+        let (behind, ahead) = marker_extent(wanted);
+        Some(format!(
+            "The longest straight fits {} grid slots and {} pit boxes; {} and {} need a straight of {:.0} m.",
+            self.markers.grid_slots,
+            self.markers.pit_boxes,
+            wanted.grid_slots,
+            wanted.pit_boxes,
+            behind + ahead
+        ))
+    }
 }
 
 impl Editor {
@@ -35,6 +63,10 @@ impl Editor {
         Ok(BuiltTrack {
             files,
             length_m: road.length(),
+            markers: MarkerLayout {
+                grid_slots: spec.scene.grid_slots,
+                pit_boxes: spec.scene.pit_boxes,
+            },
         })
     }
 }

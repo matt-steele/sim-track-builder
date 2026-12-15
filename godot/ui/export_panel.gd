@@ -64,13 +64,17 @@ func on_edited() -> void:
 		timer.start()
 
 
-## Writes the track folder and reports where, or why not. Returns true on success.
+## Writes the track folder and reports where, or why not, plus any note from the
+## export (such as a grid cut down to fit a short straight). Returns true on success.
 func export_track() -> bool:
 	var result: Dictionary = session.export_track(out_dir.text, track_id.text)
 	var ok: bool = result["ok"]
 	var message: String = result["message"]
+	var note: String = result.get("note", "")
 	if ok:
 		message = "Exported to %s\nCopy that folder into assettocorsa/content/tracks." % message
+		if not note.is_empty():
+			message += "\n" + note
 	else:
 		message = "Export failed: %s" % message
 	exported.emit(ok, message)
