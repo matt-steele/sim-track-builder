@@ -83,7 +83,7 @@ fn lengths(doc: &Document, n: usize) -> Vec<f64> {
         .iter()
         .map(|e| match e {
             ElementSpec::Straight(_) => effective_length_m(e),
-            _ => 0.0,
+            ElementSpec::Corner(_) => 0.0,
         })
         .collect()
 }

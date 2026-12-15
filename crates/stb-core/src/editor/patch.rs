@@ -16,7 +16,6 @@ pub(super) fn set_width(element: &mut ElementSpec, width_m: f64) {
     match element {
         ElementSpec::Straight(s) => s.width_m = width_m,
         ElementSpec::Corner(c) => c.width_m = width_m,
-        ElementSpec::Chicane(c) => c.width_m = width_m,
     }
 }
 
@@ -74,7 +73,7 @@ pub(super) fn patched(
 /// The optional field a kind may leave out of its save, if any.
 fn optional_field(element: &ElementSpec) -> Option<&'static str> {
     match element {
-        ElementSpec::Straight(_) | ElementSpec::Chicane(_) => Some("lengthM"),
+        ElementSpec::Straight(_) => Some("lengthM"),
         ElementSpec::Corner(_) => None,
     }
 }

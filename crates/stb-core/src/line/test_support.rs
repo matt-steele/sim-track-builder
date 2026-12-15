@@ -3,8 +3,7 @@
 
 use super::{AddedPoint, HandleEdits, LineGenerator, LineInput, RacingLine, WidestArcLine};
 use crate::layout::{
-    ApexType, ChicaneDirection, ChicaneSpec, CornerSpec, ElementSpec, Layout, StraightSpec,
-    TrackSpec, TurnDirection, build_layout,
+    ApexType, CornerSpec, ElementSpec, Layout, StraightSpec, TrackSpec, TurnDirection, build_layout,
 };
 
 /// Kart half width (0.7 m) plus a 0.1 m gap, as the web app's line tests use.
@@ -36,14 +35,16 @@ pub fn left() -> ElementSpec {
     ElementSpec::Corner(corner(TurnDirection::Left))
 }
 
-/// A left-right chicane, 8 m wide, with `restriction` from 0 (open) to 1 (tight).
-pub fn chicane(restriction: f64) -> ElementSpec {
-    ElementSpec::Chicane(ChicaneSpec {
-        width_m: 8.0,
-        direction: ChicaneDirection::LeftRight,
-        restriction,
-        length_m: None,
-    })
+/// A left-right chicane built from two 45 degree corners, 8 m wide (a chicane is no
+/// element of its own, U-37).
+pub fn chicane() -> Vec<ElementSpec> {
+    let lobe = |direction| {
+        ElementSpec::Corner(CornerSpec {
+            turn_deg: 45.0,
+            ..corner(direction)
+        })
+    };
+    vec![lobe(TurnDirection::Left), lobe(TurnDirection::Right)]
 }
 
 /// The layout of `elements`, closed into a circuit when `closed` and the ends meet.

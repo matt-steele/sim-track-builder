@@ -28,7 +28,7 @@ fn adding_selects_the_new_element() {
     assert_eq!(editor.selected(), Some(3));
     editor.prepend(ElementKind::Straight, 1).expect("prepend");
     assert_eq!(editor.selected(), Some(0));
-    editor.insert(ElementKind::Chicane, 2, 2).expect("insert");
+    editor.insert(ElementKind::Corner, 2, 2).expect("insert");
     assert_eq!(editor.selected(), Some(2));
     assert_eq!(count(&editor), 6);
 }

@@ -31,13 +31,11 @@ pub const PIT_LANE_REFUSAL: &str =
 ///   toward the entry (the slider's sign flips); it starts at the width it used to end
 ///   at, and its width change is the inverse ratio. A corner that narrows by more than
 ///   about 23 % would need to widen by more than the slider's 30 %, so it widens by 30 %.
-/// - A chicane is unchanged: its first corner, driven backwards, is the old second
-///   corner turned the other way, so a left-right chicane stays left-right.
 #[must_use]
 pub fn reversed_element(element: &ElementSpec) -> ElementSpec {
     match element {
         ElementSpec::Corner(c) => ElementSpec::Corner(reversed_corner(c)),
-        other => other.clone(),
+        ElementSpec::Straight(_) => element.clone(),
     }
 }
 

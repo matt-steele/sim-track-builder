@@ -42,7 +42,6 @@ const EXIT_FRACTION: f64 = 1.0;
 pub const FIRST_PIT_ELEMENT_ID: &str = "p1";
 
 /// The inside of a circuit: left when its corners turn left overall, else right.
-/// Chicanes turn back to where they started, so they do not count.
 #[must_use]
 pub fn inside_side(track: &TrackSpec) -> Side {
     let net_deg: f64 = track
@@ -57,7 +56,7 @@ pub fn inside_side(track: &TrackSpec) -> Side {
                 TurnDirection::Left => *turn_deg,
                 TurnDirection::Right => -turn_deg,
             },
-            _ => 0.0,
+            ElementSpec::Straight(_) => 0.0,
         })
         .sum();
     if net_deg >= 0.0 {

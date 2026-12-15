@@ -1,7 +1,7 @@
 //! Unit tests for curvature and width shapes.
 
 use super::*;
-use crate::layout::spec::{ChicaneSpec, StraightSpec};
+use crate::layout::spec::StraightSpec;
 
 /// A corner with the given options.
 fn corner(
@@ -57,27 +57,12 @@ fn corner_shapes_turn_and_weight() {
 }
 
 #[test]
-fn straight_and_chicane_shapes() {
+fn a_straight_has_no_curvature() {
     let straight = Shape::of(&ElementSpec::Straight(StraightSpec {
         width_m: 8.0,
         length_m: None,
     }));
     assert_eq!(straight.weight(0.5), 0.0);
-    let make = |direction| {
-        Shape::of(&ElementSpec::Chicane(ChicaneSpec {
-            width_m: 8.0,
-            length_m: None,
-            direction,
-            restriction: 1.0,
-        }))
-    };
-    let lr = make(ChicaneDirection::LeftRight);
-    let rl = make(ChicaneDirection::RightLeft);
-    assert_eq!(
-        (lr.weight(0.01), lr.weight(0.99), lr.weight(0.5)),
-        (1.0, -1.0, 0.0)
-    );
-    assert_eq!(rl.weight(0.01), -1.0);
 }
 
 #[test]

@@ -1,6 +1,6 @@
 ## The selected element's attributes (TRK-2 to TRK-5): its type, then one control
 ## per field as the extension describes them, and an automatic-length switch for
-## straights and chicanes, and on straights a switch that makes it the start/finish
+## straights, and on straights a switch that makes it the start/finish
 ## straight (T-073). Every change goes straight to the session, so the
 ## preview and export update live.
 extends "res://ui/panel.gd"

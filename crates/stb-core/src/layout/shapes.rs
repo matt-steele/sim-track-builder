@@ -1,8 +1,7 @@
 //! Curvature and width shapes along one element, as functions of position
 //! `u` (0 at the element's start, 1 at its end) (TRK-4, TRK-5).
 
-use super::defaults::chicane_layout;
-use super::spec::{ApexType, ChicaneDirection, CornerSpec, ElementSpec, TurnDirection};
+use super::spec::{ApexType, CornerSpec, ElementSpec, TurnDirection};
 use std::f64::consts::PI;
 
 /// Most a single corner can turn, degrees (TRK-4).
@@ -30,15 +29,6 @@ pub(super) enum Shape {
         /// One apex or two.
         apex: ApexType,
     },
-    /// Two opposite arcs with a straight link between.
-    Chicane {
-        /// +1 if the first arc turns left, -1 if right.
-        first: f64,
-        /// Turn of each arc, radians.
-        lobe_turn: f64,
-        /// Fraction of the length each arc takes.
-        lobe_fraction: f64,
-    },
 }
 
 /// Clamps a change slider to -1..1, treating anything that is not a number as 0.
@@ -57,19 +47,6 @@ impl Shape {
         match element {
             ElementSpec::Straight(_) => Self::Straight,
             ElementSpec::Corner(c) => Self::corner(c),
-            ElementSpec::Chicane(c) => {
-                let (lobe_turn, lobe_fraction) = chicane_layout(c.restriction);
-                let first = if c.direction == ChicaneDirection::LeftRight {
-                    1.0
-                } else {
-                    -1.0
-                };
-                Self::Chicane {
-                    first,
-                    lobe_turn,
-                    lobe_fraction,
-                }
-            }
         }
     }
 
@@ -92,7 +69,7 @@ impl Shape {
         }
     }
 
-    /// Relative curvature at `u`. Corners: never negative, averaging 1. Chicanes: signed, per lobe.
+    /// Relative curvature at `u`. Never negative for a corner, averaging 1.
     pub(super) fn weight(&self, u: f64) -> f64 {
         match *self {
             Self::Straight => 0.0,
@@ -110,19 +87,6 @@ impl Shape {
                     }
                 };
                 radius * apex
-            }
-            Self::Chicane {
-                first,
-                lobe_fraction,
-                ..
-            } => {
-                if u < lobe_fraction {
-                    first
-                } else if u > 1.0 - lobe_fraction {
-                    -first
-                } else {
-                    0.0
-                }
             }
         }
     }

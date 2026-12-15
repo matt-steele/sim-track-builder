@@ -2,7 +2,6 @@
 //! least-bend line through them (LINE-1, LINE-2). A port of the web app's `core/line/generator.ts`.
 
 use super::RowIndex;
-use super::chicanes::smooth_chicanes;
 use super::contract::{
     AddedPoint, HandleEdits, HandleKind, LineGenerator, LineHandle, LineInput, RacingLine,
 };
@@ -61,8 +60,6 @@ fn build_rows(layout: &Layout, points: &[ControlPoint], margin_m: f64) -> (LineR
         let (x, y) = offset_point(&layout.track_at(s(j)).pose, offset);
         (rows.x[j], rows.y[j], rows.track_s[j], rows.offset[j]) = (x, y, s(j), offset);
     }
-    // Step 4: take the least-bend path through every chicane.
-    smooth_chicanes(layout, &mut rows, points, &usable);
     (rows, usable)
 }
 

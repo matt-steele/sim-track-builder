@@ -79,7 +79,7 @@ fn a_double_apex_gets_two_apex_handles_and_a_chicane_runs_apex_to_apex() {
         .collect();
     assert_eq!(apexes, ["c0-apex-0", "c0-apex-1"]);
     let ch = line(&layout(
-        vec![straight(None), chicane(0.5), straight(None)],
+        [vec![straight(None)], chicane(), vec![straight(None)]].concat(),
         false,
     ));
     let shape: Vec<_> = ch
@@ -125,13 +125,15 @@ fn starts_and_ends_with_the_track_and_stays_inside_without_kinks() {
     assert!(ln.points[0].track_s.abs() < 1e-6);
     assert!((ln.points[ln.points.len() - 1].track_s - l.length_m).abs() < 1e-6);
     let busy = layout(
-        vec![
-            straight(None),
-            corner_with(|c| c.turn_deg = 120.0),
-            chicane(0.7),
-            corner_with(|c| c.apex_type = crate::layout::ApexType::Multi),
-            straight(None),
-        ],
+        [
+            vec![straight(None), corner_with(|c| c.turn_deg = 120.0)],
+            chicane(),
+            vec![
+                corner_with(|c| c.apex_type = crate::layout::ApexType::Multi),
+                straight(None),
+            ],
+        ]
+        .concat(),
         false,
     );
     let ln = line(&busy);

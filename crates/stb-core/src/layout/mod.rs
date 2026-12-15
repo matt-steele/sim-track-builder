@@ -1,4 +1,4 @@
-//! Track layouts built from elements: straights, corners and chicanes joined end
+//! Track layouts built from elements: straights and corners joined end
 //! to end, as in the top-down editor (TRK-1 to TRK-5, TRK-12, VIZ-12).
 //!
 //! A port of the web app's `src/core/geometry` arc integrator. Each element's
@@ -18,6 +18,7 @@ mod defaults;
 mod features;
 mod file;
 mod fit;
+mod legacy;
 mod limits;
 mod lookup;
 pub(crate) mod nearest;
@@ -37,19 +38,17 @@ pub use close_path::{
     ClosingPath, CornerStyle, MIN_CLOSING_TURN_DEG, closing_paths, relative_pose,
 };
 pub use defaults::{
-    DEFAULT_RESTRICTION, DEFAULT_TIGHTNESS, MIN_STRAIGHT_LENGTH_M, corner_radius_range,
-    default_corner_radius, default_length_m, tightness_for_radius,
+    DEFAULT_TIGHTNESS, MIN_STRAIGHT_LENGTH_M, corner_radius_range, default_corner_radius,
+    default_length_m, tightness_for_radius,
 };
 pub use features::CornerFeature;
 pub use file::{FileError, MAX_FILE_BYTES, parse_track_file};
 pub use fit::{PlanPoint, PointPair, RigidMotion, best_fit};
+pub use legacy::{ChicanePart, ChicaneRemap, migrate_chicanes};
 pub use limits::{STRAIGHT_RANGE_MAX_M, effective_length_m, length_range_m, minimum_length_m};
 pub use lookup::offset_point;
 pub use place::{LoopGap, exit_width_m, rotate_pose, start_before, start_for_rotation};
 pub use shapes::{MAX_TURN_DEG, MAX_WIDTH_CHANGE, clamp_change, smootherstep};
-pub use spec::{
-    ApexType, ChicaneDirection, ChicaneSpec, CornerSpec, ElementSpec, Pose, StraightSpec,
-    TrackSpec, TurnDirection,
-};
+pub use spec::{ApexType, CornerSpec, ElementSpec, Pose, StraightSpec, TrackSpec, TurnDirection};
 pub use station::{Station, station_at, station_s};
 pub use table::{MAX_WIDTH_M, MIN_WIDTH_M, clamp_width};

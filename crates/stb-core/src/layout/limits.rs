@@ -39,12 +39,10 @@ pub fn minimum_length_m(element: &ElementSpec) -> f64 {
     let growth = match element {
         ElementSpec::Straight(_) => return MIN_STRAIGHT_LENGTH_M,
         ElementSpec::Corner(c) => width_multiplier(c.width_change, 1.0).max(1.0),
-        ElementSpec::Chicane(_) => 1.0,
     };
     let min_radius = MIN_RADIUS_IN_HALF_WIDTHS * clamp_width(element.width_m() * growth) / 2.0;
     let shape = Shape::of(element);
     let turn = match shape {
-        Shape::Chicane { lobe_turn, .. } => 2.0 * lobe_turn,
         Shape::Corner { total_turn, .. } => total_turn.abs(),
         Shape::Straight => 0.0,
     };
@@ -57,7 +55,6 @@ pub fn effective_length_m(element: &ElementSpec) -> f64 {
     // Corners always use radius × degrees.
     let set = match element {
         ElementSpec::Straight(s) => s.length_m,
-        ElementSpec::Chicane(c) => c.length_m,
         ElementSpec::Corner(_) => None,
     };
     let wanted = set

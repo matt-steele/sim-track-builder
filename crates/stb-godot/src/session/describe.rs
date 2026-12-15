@@ -27,15 +27,6 @@ pub fn summary(element: &ElementSpec) -> String {
                 default_corner_radius(c)
             )
         }
-        ElementSpec::Chicane(c) => {
-            let order = serde_json::to_value(c.direction).ok();
-            let order = order
-                .as_ref()
-                .and_then(|v| v.as_str())
-                .unwrap_or_default()
-                .to_owned();
-            format!("Chicane · {order} · {length:.0} m")
-        }
     }
 }
 

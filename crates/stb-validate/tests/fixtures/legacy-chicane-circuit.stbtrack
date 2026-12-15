@@ -1,0 +1,1040 @@
+{
+ "createdAt": "2026-12-15T17:47:07.000Z",
+ "format": "stb-file",
+ "kind": "track",
+ "name": "Legacy chicane circuit",
+ "scenario": {
+  "defaultProfile": {
+   "pivot": "centre",
+   "points": [
+    {
+     "h": -0.02,
+     "u": -1.0
+    },
+    {
+     "h": 0.0,
+     "u": 0.0
+    },
+    {
+     "h": -0.02,
+     "u": 1.0
+    }
+   ]
+  },
+  "elevationPoints": [
+   {
+    "element": "e3",
+    "fraction": 0.7225888044053735,
+    "id": "h1",
+    "leftM": 2.0,
+    "linked": true,
+    "rightM": 2.0
+   },
+   {
+    "element": "e6",
+    "fraction": 0.945559400630415,
+    "id": "h2",
+    "leftM": 4.0,
+    "linked": true,
+    "rightM": 4.0
+   },
+   {
+    "element": "e10",
+    "fraction": 0.08121340359735878,
+    "id": "h3",
+    "leftM": 6.0,
+    "linked": true,
+    "rightM": 6.0
+   },
+   {
+    "element": "e10",
+    "fraction": 0.6282936450266506,
+    "id": "h4",
+    "leftM": -2.0,
+    "linked": true,
+    "rightM": -2.0
+   }
+  ],
+  "format": "stb-track",
+  "grid": {
+   "boxes": 12,
+   "columnGapM": 6.0,
+   "columns": 2,
+   "pitFirstM": 20.0,
+   "pitOffsetM": 10.0,
+   "pitSide": "right",
+   "pitSpacingM": 8.0,
+   "poleSide": "left",
+   "rowGapM": 8.0,
+   "rowStyle": "staggered",
+   "setbackM": 8.0,
+   "slots": 16
+  },
+  "kerbs": [
+   {
+    "end": {
+     "element": "e2",
+     "fraction": 0.7500000000000006
+    },
+    "heightM": 0.05,
+    "id": "k1",
+    "profile": "rounded",
+    "side": "right",
+    "start": {
+     "element": "e2",
+     "fraction": 0.25000000000000155
+    },
+    "widthM": 1.2
+   },
+   {
+    "end": {
+     "element": "e3",
+     "fraction": 0.048
+    },
+    "heightM": 0.05,
+    "id": "k2",
+    "profile": "rounded",
+    "side": "left",
+    "start": {
+     "element": "e2",
+     "fraction": 0.7500000000000006
+    },
+    "widthM": 1.2
+   },
+   {
+    "end": {
+     "element": "e4",
+     "fraction": 0.7499999999999983
+    },
+    "heightM": 0.05,
+    "id": "k3",
+    "profile": "rounded",
+    "side": "left",
+    "start": {
+     "element": "e4",
+     "fraction": 0.24999999999999944
+    },
+    "widthM": 1.2
+   },
+   {
+    "end": {
+     "element": "e5",
+     "fraction": 0.23505960825879915
+    },
+    "heightM": 0.05,
+    "id": "k4",
+    "profile": "rounded",
+    "side": "right",
+    "start": {
+     "element": "e4",
+     "fraction": 0.7499999999999983
+    },
+    "widthM": 1.2
+   },
+   {
+    "end": {
+     "element": "e5",
+     "fraction": 0.7500000000000006
+    },
+    "heightM": 0.05,
+    "id": "k5",
+    "profile": "rounded",
+    "side": "right",
+    "start": {
+     "element": "e5",
+     "fraction": 0.24999999999999944
+    },
+    "widthM": 1.2
+   },
+   {
+    "end": {
+     "element": "e6",
+     "fraction": 0.034285714285714274
+    },
+    "heightM": 0.05,
+    "id": "k6",
+    "profile": "rounded",
+    "side": "left",
+    "start": {
+     "element": "e5",
+     "fraction": 0.7500000000000006
+    },
+    "widthM": 1.2
+   },
+   {
+    "end": {
+     "element": "e7",
+     "fraction": 0.7500000000000018
+    },
+    "heightM": 0.05,
+    "id": "k7",
+    "profile": "rounded",
+    "side": "right",
+    "start": {
+     "element": "e7",
+     "fraction": 0.24999999999999828
+    },
+    "widthM": 1.2
+   },
+   {
+    "end": {
+     "element": "e8",
+     "fraction": 0.04
+    },
+    "heightM": 0.05,
+    "id": "k8",
+    "profile": "rounded",
+    "side": "left",
+    "start": {
+     "element": "e7",
+     "fraction": 0.7500000000000018
+    },
+    "widthM": 1.2
+   },
+   {
+    "end": {
+     "element": "e9",
+     "fraction": 0.75
+    },
+    "heightM": 0.05,
+    "id": "k9",
+    "profile": "rounded",
+    "side": "left",
+    "start": {
+     "element": "e9",
+     "fraction": 0.25
+    },
+    "widthM": 1.2
+   },
+   {
+    "end": {
+     "element": "e12",
+     "fraction": 0.3978873577297391
+    },
+    "heightM": 0.05,
+    "id": "k10",
+    "profile": "rounded",
+    "side": "right",
+    "start": {
+     "element": "e9",
+     "fraction": 0.75
+    },
+    "widthM": 1.2
+   },
+   {
+    "end": {
+     "element": "e12",
+     "fraction": 0.37500000000000094
+    },
+    "heightM": 0.05,
+    "id": "k11",
+    "profile": "rounded",
+    "side": "left",
+    "start": {
+     "element": "e12",
+     "fraction": 0.12499999999999528
+    },
+    "widthM": 1.5
+   },
+   {
+    "end": {
+     "element": "e12",
+     "fraction": 0.8978873577297429
+    },
+    "heightM": 0.05,
+    "id": "k12",
+    "profile": "rounded",
+    "side": "right",
+    "start": {
+     "element": "e12",
+     "fraction": 0.37500000000000094
+    },
+    "widthM": 1.2
+   },
+   {
+    "end": {
+     "element": "e10",
+     "fraction": 0.016347893902980654
+    },
+    "heightM": 0.05,
+    "id": "k14",
+    "profile": "rounded",
+    "side": "left",
+    "start": {
+     "element": "e12",
+     "fraction": 0.8749999999999972
+    },
+    "widthM": 1.2
+   },
+   {
+    "end": {
+     "element": "e11",
+     "fraction": 0.7500000000000017
+    },
+    "heightM": 0.05,
+    "id": "k15",
+    "profile": "rounded",
+    "side": "right",
+    "start": {
+     "element": "e11",
+     "fraction": 0.2499999999999983
+    },
+    "widthM": 1.2
+   },
+   {
+    "end": {
+     "element": "e14",
+     "fraction": 0.3937957683843872
+    },
+    "heightM": 0.05,
+    "id": "k16",
+    "profile": "rounded",
+    "side": "left",
+    "start": {
+     "element": "e11",
+     "fraction": 0.7500000000000017
+    },
+    "widthM": 1.2
+   },
+   {
+    "end": {
+     "element": "e14",
+     "fraction": 0.4725549220612646
+    },
+    "heightM": 0.05,
+    "id": "k17",
+    "profile": "rounded",
+    "side": "left",
+    "start": {
+     "element": "e13",
+     "fraction": 0.75
+    },
+    "widthM": 1.2
+   },
+   {
+    "end": {
+     "element": "e1",
+     "fraction": 0.02
+    },
+    "heightM": 0.05,
+    "id": "k18",
+    "profile": "rounded",
+    "side": "right",
+    "start": {
+     "element": "e15",
+     "fraction": 0.75
+    },
+    "widthM": 1.2
+   }
+  ],
+  "lineEdits": {
+   "c3-apex-0": {
+    "alongM": 15.908253685013051,
+    "offsetM": -11.845052057966878
+   }
+  },
+  "pitLane": {
+   "anchor": {
+    "at": {
+     "element": "e1",
+     "fraction": 0.25,
+     "side": "right"
+    },
+    "gapM": 12.0,
+    "headingDeg": 0.0
+   },
+   "boxes": {
+    "count": 12,
+    "firstM": 20.0,
+    "side": "right",
+    "spacingM": 10.0
+   },
+   "elements": [
+    {
+     "id": "p1",
+     "kind": "straight",
+     "lengthM": 300.0,
+     "widthM": 10.0
+    }
+   ],
+   "entry": {
+    "at": {
+     "element": "e1",
+     "fraction": 0.0,
+     "side": "right"
+    },
+    "taperM": 20.0,
+    "widthM": 10.0
+   },
+   "exit": {
+    "at": {
+     "element": "e1",
+     "fraction": 1.0,
+     "side": "right"
+    },
+    "taperM": 20.0,
+    "widthM": 10.0
+   },
+   "limiter": {
+    "endM": 10.0,
+    "speedKmh": 60.0,
+    "startM": -10.0
+   }
+  },
+  "profileSlices": [
+   {
+    "element": "e7",
+    "fraction": 0.5030860177921318,
+    "id": "v1",
+    "pivot": "centre",
+    "points": [
+     {
+      "h": 0.04,
+      "u": -1.0
+     },
+     {
+      "h": -0.04,
+      "u": 1.0
+     }
+    ]
+   },
+   {
+    "element": "e10",
+    "fraction": 0.6316142561785485,
+    "id": "v2",
+    "pivot": "centre",
+    "points": [
+     {
+      "h": -0.04,
+      "u": -1.0
+     },
+     {
+      "h": 0.04,
+      "u": 1.0
+     }
+    ]
+   }
+  ],
+  "runoffAreas": [
+   {
+    "end": {
+     "element": "e7",
+     "fraction": 0.5006896695885316
+    },
+    "id": "a1",
+    "layer": 1,
+    "name": "Gravel trap 1",
+    "points": [
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.4988321521595807
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.5210784125426583
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.5433246729257359
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.5655709333088136
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.5878171936918912
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.6100634540749694
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.6323097144580471
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.6545559748411247
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.6768022352242024
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.69904849560728
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.7212947559903576
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.7435410163734353
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.7657872767565128
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.7880335371395905
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.8102797975226688
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.8325260579057464
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.854772318288824
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.8770185786719016
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.8992648390549792
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.9215110994380569
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.9437573598211345
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.9660036202042122
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e6",
+       "fraction": 0.9882498805872904
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e7",
+       "fraction": 0.055683757294114386
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e7",
+       "fraction": 0.17370383413665438
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e7",
+       "fraction": 0.29172391097919437
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     },
+     {
+      "at": {
+       "element": "e7",
+       "fraction": 0.4097439878217344
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 6.0
+     }
+    ],
+    "road": "track",
+    "side": "left",
+    "start": {
+     "element": "e6",
+     "fraction": 0.4816892950167236
+    },
+    "surface": "gravel"
+   },
+   {
+    "end": {
+     "element": "e3",
+     "fraction": 0.814861686627471
+    },
+    "id": "a2",
+    "layer": 2,
+    "name": "Asphalt runoff 1",
+    "points": [
+     {
+      "at": {
+       "element": "e3",
+       "fraction": 0.19815666953782238
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 12.0
+     },
+     {
+      "at": {
+       "element": "e3",
+       "fraction": 0.22975139270946965
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 12.0
+     },
+     {
+      "at": {
+       "element": "e3",
+       "fraction": 0.26134611588111645
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 12.0
+     },
+     {
+      "at": {
+       "element": "e3",
+       "fraction": 0.29294083905276375
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 12.0
+     },
+     {
+      "at": {
+       "element": "e3",
+       "fraction": 0.32453556222441104
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 12.0
+     },
+     {
+      "at": {
+       "element": "e3",
+       "fraction": 0.3561302853960583
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 12.0
+     },
+     {
+      "at": {
+       "element": "e3",
+       "fraction": 0.38772500856770514
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 12.0
+     },
+     {
+      "at": {
+       "element": "e3",
+       "fraction": 0.4193197317393524
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 12.0
+     },
+     {
+      "at": {
+       "element": "e3",
+       "fraction": 0.4509144549109997
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 12.0
+     },
+     {
+      "at": {
+       "element": "e3",
+       "fraction": 0.4825091780826465
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 12.0
+     },
+     {
+      "at": {
+       "element": "e3",
+       "fraction": 0.5141039012542937
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 12.0
+     },
+     {
+      "at": {
+       "element": "e3",
+       "fraction": 0.5456986244259411
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 12.0
+     },
+     {
+      "at": {
+       "element": "e3",
+       "fraction": 0.5772933475975883
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 12.0
+     },
+     {
+      "at": {
+       "element": "e3",
+       "fraction": 0.6088880707692356
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 12.0
+     },
+     {
+      "at": {
+       "element": "e3",
+       "fraction": 0.6404827939408824
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 12.0
+     },
+     {
+      "at": {
+       "element": "e3",
+       "fraction": 0.6720775171125297
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 12.0
+     },
+     {
+      "at": {
+       "element": "e3",
+       "fraction": 0.7036722402841765
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 12.0
+     },
+     {
+      "at": {
+       "element": "e3",
+       "fraction": 0.7352669634558238
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 12.0
+     },
+     {
+      "at": {
+       "element": "e3",
+       "fraction": 0.766861686627471
+      },
+      "heightOffsetM": 0.0,
+      "offsetM": 12.0
+     }
+    ],
+    "road": "track",
+    "side": "left",
+    "start": {
+     "element": "e3",
+     "fraction": 0.1501566695378224
+    },
+    "surface": "asphalt"
+   }
+  ],
+  "sectorLines": [
+   {
+    "at": {
+     "element": "e3",
+     "fraction": 0.5349858773131964
+    },
+    "id": "s1"
+   },
+   {
+    "at": {
+     "element": "e8",
+     "fraction": 0.42977357221397444
+    },
+    "id": "s2"
+   }
+  ],
+  "terrainPoints": [
+   {
+    "heightM": 5.0,
+    "id": "t1",
+    "radiusM": 40.0,
+    "x": 295.6125183105469,
+    "z": 518.5912475585938
+   },
+   {
+    "heightM": 10.0,
+    "id": "t2",
+    "radiusM": 120.0,
+    "x": -404.0769958496094,
+    "z": 518.5912475585938
+   },
+   {
+    "heightM": 18.0,
+    "id": "t3",
+    "radiusM": 160.0,
+    "x": 346.3399963378906,
+    "z": 72.53916931152344
+   }
+  ],
+  "track": {
+   "closed": true,
+   "elements": [
+    {
+     "id": "e1",
+     "kind": "straight",
+     "lengthM": 600.0,
+     "widthM": 8.0
+    },
+    {
+     "apexType": "single",
+     "direction": "right",
+     "id": "e2",
+     "kind": "corner",
+     "radiusChange": 0.0,
+     "tightness": 0.3,
+     "turnDeg": 90.0,
+     "widthChange": 0.0,
+     "widthM": 8.0
+    },
+    {
+     "id": "e3",
+     "kind": "straight",
+     "lengthM": 250.0,
+     "widthM": 8.0
+    },
+    {
+     "apexType": "single",
+     "direction": "left",
+     "id": "e4",
+     "kind": "corner",
+     "radiusChange": 0.0,
+     "tightness": 0.35,
+     "turnDeg": 90.0,
+     "widthChange": 0.0,
+     "widthM": 8.0
+    },
+    {
+     "apexType": "single",
+     "direction": "right",
+     "id": "e5",
+     "kind": "corner",
+     "radiusChange": 0.0,
+     "tightness": 0.35,
+     "turnDeg": 90.0,
+     "widthChange": 0.0,
+     "widthM": 8.0
+    },
+    {
+     "id": "e6",
+     "kind": "straight",
+     "lengthM": 350.0,
+     "widthM": 8.0
+    },
+    {
+     "apexType": "single",
+     "direction": "right",
+     "id": "e7",
+     "kind": "corner",
+     "radiusChange": 0.0,
+     "tightness": 0.6,
+     "turnDeg": 180.0,
+     "widthChange": 0.0,
+     "widthM": 8.0
+    },
+    {
+     "id": "e8",
+     "kind": "straight",
+     "lengthM": 300.0,
+     "widthM": 8.0
+    },
+    {
+     "apexType": "single",
+     "direction": "left",
+     "id": "e9",
+     "kind": "corner",
+     "radiusChange": 0.0,
+     "tightness": 0.5,
+     "turnDeg": 63.253528851601445,
+     "widthChange": 0.0,
+     "widthM": 8.0
+    },
+    {
+     "direction": "left-right",
+     "id": "e12",
+     "kind": "chicane",
+     "restriction": 0.5,
+     "widthM": 8.0
+    },
+    {
+     "id": "e10",
+     "kind": "straight",
+     "lengthM": 734.039508160258,
+     "widthM": 8.0
+    },
+    {
+     "apexType": "single",
+     "direction": "right",
+     "id": "e11",
+     "kind": "corner",
+     "radiusChange": 0.0,
+     "tightness": 0.5,
+     "turnDeg": 153.25352885160143,
+     "widthChange": 0.0,
+     "widthM": 8.0
+    },
+    {
+     "apexType": "single",
+     "direction": "right",
+     "id": "e13",
+     "kind": "corner",
+     "radiusChange": 0.0,
+     "tightness": 0.5,
+     "turnDeg": 4.556371031233188,
+     "widthChange": 0.0,
+     "widthM": 8.0
+    },
+    {
+     "id": "e14",
+     "kind": "straight",
+     "lengthM": 25.393873684896736,
+     "widthM": 8.0
+    },
+    {
+     "apexType": "single",
+     "direction": "left",
+     "id": "e15",
+     "kind": "corner",
+     "radiusChange": 0.0,
+     "tightness": 0.5,
+     "turnDeg": 4.556371031233174,
+     "widthChange": 0.0,
+     "widthM": 8.0
+    }
+   ],
+   "start": {
+    "heading": 1.3735433779278232e-07,
+    "x": -552.0000135395906,
+    "y": -9.264650388866549e-05
+   }
+  },
+  "version": 2,
+  "walls": [
+   {
+    "end": {
+     "element": "e1",
+     "fraction": 0.9608047490862016
+    },
+    "heightM": 1.0,
+    "id": "w1",
+    "kind": "concrete",
+    "offsetM": 3.0,
+    "side": "left",
+    "start": {
+     "element": "e1",
+     "fraction": 0.0278854629937557
+    }
+   },
+   {
+    "end": {
+     "element": "e7",
+     "fraction": 0.49998486360795835
+    },
+    "heightM": 0.9,
+    "id": "w2",
+    "kind": "tyreWall",
+    "offsetM": 8.0,
+    "side": "left",
+    "start": {
+     "element": "e6",
+     "fraction": 0.6816005290287604
+    }
+   }
+  ]
+ },
+ "version": 1,
+ "description": "A circuit saved before chicanes were removed (U-37): e12 is a chicane, with kerbs, walls, elevation points, sector lines and a pit lane around it."
+}

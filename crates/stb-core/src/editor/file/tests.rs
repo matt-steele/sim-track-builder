@@ -32,7 +32,7 @@ fn web_files_open_with_their_ids_and_extras() {
 #[test]
 fn saving_and_reopening_keeps_everything() {
     let mut doc = open_file(WEB_FILE).expect("opens");
-    doc.append(ElementKind::Chicane).expect("add");
+    doc.append(ElementKind::Corner).expect("add");
     let saved = doc.to_file_text("", "2026-12-15T00:00:00Z");
     let again = open_file(&saved).expect("reopens");
     assert_eq!(again.track(), doc.track());

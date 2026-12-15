@@ -138,8 +138,9 @@ fn body_elements_list_and_edit() {
     let mut s = with_pit();
     assert_eq!(s.pit_element_kinds(), ["straight"]);
     s.insert_pit_element("corner", 1).unwrap();
-    s.change_pit_kind(1, "chicane").unwrap();
-    assert_eq!(s.pit_element_kinds(), ["straight", "chicane"]);
+    s.change_pit_kind(1, "straight").unwrap();
+    assert_eq!(s.pit_element_kinds(), ["straight", "straight"]);
+    assert!(s.change_pit_kind(1, "chicane").is_err());
     assert!(!s.pit_element_fields(1).is_empty());
     assert!(s.pit_element_fields(7).is_empty());
     s.set_pit_field(0, "lengthM", json!(120.0)).unwrap();

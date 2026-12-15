@@ -5,6 +5,7 @@ use std::fmt;
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::legacy::migrate_chicanes;
 use super::spec::TrackSpec;
 
 /// The envelope name of an app file.
@@ -80,6 +81,8 @@ pub fn parse_track_file(text: &str) -> Result<TrackSpec, FileError> {
         Some(SAVE_FORMAT) => check(&value, SAVE_FORMAT, MAX_SAVE_VERSION)?,
         other => return Err(FileError::Unsupported(format!("format {other:?}"))),
     }
+    // Older saves may hold chicanes, which become straights and corners (U-37).
+    migrate_chicanes(&mut value);
     let save: Save = serde_json::from_value(value).map_err(bad)?;
     Ok(save.track)
 }

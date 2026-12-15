@@ -11,7 +11,7 @@ func _list() -> VBoxContainer:
 
 
 func test_kind_label_capitalises() -> void:
-	check(ElementList.kind_label("chicane") == "Chicane", "label")
+	check(ElementList.kind_label("corner") == "Corner", "label")
 
 
 func test_build_makes_menus_from_the_kinds() -> void:
@@ -33,8 +33,8 @@ func test_select_selects_without_an_edit() -> void:
 
 func test_add_at_end_appends() -> void:
 	var list := _list()
-	check(list.add_at_end(2), "append failed")
-	check(list.session.element_count() == 4 and list.session.kind_name(3) == "chicane", "wrong element")
+	check(list.add_at_end(1), "append failed")
+	check(list.session.element_count() == 4 and list.session.kind_name(3) == "corner", "wrong element")
 
 
 func test_insert_before_prepends_or_inserts() -> void:
@@ -42,7 +42,7 @@ func test_insert_before_prepends_or_inserts() -> void:
 	check(list.insert_before(1), "prepend failed")
 	check(list.session.kind_name(0) == "corner", "not prepended")
 	list.session.select(2)
-	check(list.insert_before(2) and list.session.kind_name(2) == "chicane", "not inserted")
+	check(list.insert_before(0) and list.session.kind_name(2) == "straight", "not inserted")
 
 
 func test_delete_selected_removes_or_fails() -> void:

@@ -48,10 +48,10 @@ func test_rebuild_replaces_rows() -> void:
 
 func test_change_kind_and_set_field() -> void:
 	var panel := _panel(1)
-	check(panel.change_kind(2) and panel.session.kind_name(1) == "chicane", "kind")
+	check(panel.change_kind(0) and panel.session.kind_name(1) == "straight", "kind")
 	panel.refresh()
-	check(panel.rows.has("restriction"), "rows not rebuilt for the new kind")
-	check(panel.set_field("restriction", 0.9), "set field")
+	check(panel.rows.has("lengthM"), "rows not rebuilt for the new kind")
+	check(panel.set_field("lengthM", 90.0), "set field")
 	check(not panel.set_field("wings", 1.0), "bad field accepted")
 
 

@@ -1,9 +1,7 @@
 //! Unit tests for element tables.
 
 use super::*;
-use crate::layout::spec::{
-    ApexType, ChicaneDirection, ChicaneSpec, CornerSpec, StraightSpec, TurnDirection,
-};
+use crate::layout::spec::{ApexType, CornerSpec, StraightSpec, TurnDirection};
 
 #[test]
 fn widths_are_clamped() {
@@ -48,20 +46,6 @@ fn corners_turn_exactly_and_change_width() {
     assert!((t.end().heading + std::f64::consts::FRAC_PI_2).abs() < 1e-12);
     assert!(t.curvature.iter().all(|&k| k <= 0.0));
     assert!((t.half_width[t.steps] - 6.5).abs() < 1e-9);
-}
-
-#[test]
-fn chicanes_end_on_their_start_heading_offset_sideways() {
-    let c = ElementSpec::Chicane(ChicaneSpec {
-        width_m: 10.0,
-        length_m: None,
-        direction: ChicaneDirection::LeftRight,
-        restriction: 0.5,
-    });
-    let t = build_table(&c, Pose::default());
-    assert!(t.end().heading.abs() < 1e-12);
-    // Left first, then back: the exit is north of the entry line.
-    assert!(t.end().y > 1.0);
 }
 
 #[test]

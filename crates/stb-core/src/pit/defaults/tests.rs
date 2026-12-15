@@ -24,7 +24,7 @@ fn inside_is_left_when_corners_turn_left_overall() {
     let t = track(vec![
         corner(TurnDirection::Left, 180.0),
         corner(TurnDirection::Right, 90.0),
-        new_element(ElementKind::Chicane, 10.0),
+        new_element(ElementKind::Straight, 10.0),
     ]);
     assert_eq!(inside_side(&t), Side::Left);
 }
