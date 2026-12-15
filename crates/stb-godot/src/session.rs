@@ -21,6 +21,7 @@ mod line;
 mod photo;
 mod pit;
 mod pit_edit;
+mod pit_start;
 mod preview;
 mod profile;
 mod profile_shape;

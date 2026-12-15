@@ -105,6 +105,20 @@ impl TrackSession {
         outcome(result)
     }
 
+    /// A warning about the pit lane being far from the chosen start line (B-08), or an
+    /// empty string when there is nothing to warn about. Distances are in metres.
+    #[func]
+    fn pit_start_warning(&self) -> GString {
+        GString::from(&self.session.pit_start_warning().unwrap_or_default())
+    }
+
+    /// Moves the pit lane along the track to the chosen start line. Returns an empty
+    /// string, or the reason it was refused.
+    #[func]
+    fn move_pit_to_start(&mut self) -> GString {
+        outcome(self.session.move_pit_to_start())
+    }
+
     /// Moves grid slot or pit box `index` of `kind` (`slot` or `box`) to map position `at`.
     /// Returns an empty string, or the reason it was refused.
     #[func]

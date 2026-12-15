@@ -102,3 +102,35 @@ func test_auto_close_on_a_meeting_loop_just_closes_it() -> void:
 	var count: int = s.element_count()
 	check(panel.auto_close_button.visible and not panel.auto_close_button.disabled, "still offered")
 	check(panel.auto_close() and s.loop_state()["closed"] and s.element_count() == count, "added elements")
+
+
+## The stadium with 1 km straights, a pit lane on the first and the start on the second.
+func _far_pit_session() -> TrackSession:
+	var s := Helpers.stadium()
+	s.set_field(0, "lengthM", 1000.0)
+	s.set_field(2, "lengthM", 1000.0)
+	s.add_pit_lane(0)
+	s.set_start_element(2)
+	return s
+
+
+func test_a_far_pit_lane_shows_a_warning_and_a_button_that_moves_it() -> void:
+	var panel := _panel(Helpers.stadium())
+	check(not panel.pit_warning.visible and not panel.pit_to_start_button.visible, "warning on a plain track")
+	var s := _far_pit_session()
+	panel = _panel(s)
+	check(panel.pit_warning.visible and panel.pit_warning.text.begins_with("Pit lane is "), "no warning: %s" % panel.pit_warning.text)
+	check(panel.pit_to_start_button.visible and panel.pit_to_start_button.text == panel.PIT_TO_START_TEXT, "no button")
+	check(panel.move_pit_to_start(), "move refused")
+	panel.refresh()
+	check(not panel.pit_warning.visible and not panel.pit_to_start_button.visible, "warning stays after the move")
+	s.undo()
+	panel.refresh()
+	check(panel.pit_warning.visible, "undo does not bring the warning back")
+
+
+func test_moving_the_pit_lane_without_one_reports_why() -> void:
+	var panel := _panel(Helpers.stadium())
+	var failures := []
+	panel.failed.connect(func(m: String) -> void: failures.append(m))
+	check(not panel.move_pit_to_start() and failures.size() == 1, "no reason: %s" % [failures])

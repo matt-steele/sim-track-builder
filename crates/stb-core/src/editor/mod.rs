@@ -52,6 +52,7 @@ mod sector_state;
 mod sectors;
 mod start;
 mod start_marks;
+mod start_pit;
 mod start_run;
 mod state;
 mod terrain;
@@ -99,6 +100,7 @@ pub use runoff_fields::{
 pub use sectors::SECTOR_LINES_FIELD;
 pub use start::{START_FIELD, START_LINE_FIELD};
 pub use start_marks::StartMarks;
+pub use start_pit::PIT_FAR_M;
 pub use state::Editor;
 pub use terrain::TERRAIN_FIELD;
 pub use wall::{WALL_FIELD, WallEnd};
