@@ -1,5 +1,6 @@
 //! Unit tests for the parent module.
 use super::*;
+use crate::surface::CrossProfile;
 
 /// Tolerance for heights stored as `f32`.
 const EPS: f64 = 1e-4;
@@ -24,6 +25,7 @@ fn road() -> Vec<RoadSample> {
             position: Vec3::new(x, (x + 40.0) / 20.0, 0.0),
             half_width_m: 5.0,
             cross_slope: 0.0,
+            profile: CrossProfile::FLAT,
         })
         .collect()
 }
@@ -116,11 +118,13 @@ fn repeated_and_lone_samples_are_harmless() {
         position: Vec3::new(-30.0, -1.0, 0.0),
         half_width_m: 3.0,
         cross_slope: 0.0,
+        profile: CrossProfile::FLAT,
     };
     let high = RoadSample {
         position: Vec3::new(30.0, -1.0, 0.0),
         half_width_m: 3.0,
         cross_slope: 0.0,
+        profile: CrossProfile::FLAT,
     };
     // A zero-length segment (repeated sample) and a lone sample add nothing odd.
     conform_to_road(&mut hf, &[low, high, high], &spec());
@@ -141,6 +145,7 @@ fn roads_off_the_grid_change_nothing() {
             position: Vec3::new(x, 0.0, 500.0),
             half_width_m: 5.0,
             cross_slope: 0.0,
+            profile: CrossProfile::FLAT,
         })
         .collect();
     conform_to_road(&mut hf, &far, &spec());
@@ -169,6 +174,7 @@ fn banked_roads_tilt_the_ground_and_hold_the_edge_height_beyond() {
             position: Vec3::new(x, 0.0, 0.0),
             half_width_m: 5.0,
             cross_slope: 0.1,
+            profile: CrossProfile::FLAT,
         })
         .collect();
     conform_to_road(&mut hf, &banked, &spec());
@@ -184,6 +190,7 @@ fn at_a_crossing_the_lower_road_wins() {
         position: Vec3::new(x, y, z),
         half_width_m: 5.0,
         cross_slope: 0.0,
+        profile: CrossProfile::FLAT,
     };
     // One road: along X at 0 m, climbing round to 6 m, then back across itself on a bridge.
     let path = [
@@ -227,4 +234,27 @@ fn samples_come_from_frames() {
         (s.position, s.half_width_m, s.cross_slope),
         (f.position, 5.0, 0.05)
     );
+}
+
+#[test]
+fn crowned_roads_drop_the_ground_at_their_edges() {
+    // A 2% crown on a 10 m road: the edges 10 cm below the centre, held beyond them.
+    use crate::surface::{Pivot, ProfileCurve, ProfilePreset};
+    let crown = ProfileCurve::new(&ProfilePreset::Crowned.points(), Pivot::Centre)
+        .unwrap()
+        .columns();
+    let mut hf = field(0.0);
+    let crowned: Vec<RoadSample> = [-40.0, 40.0]
+        .into_iter()
+        .map(|x| RoadSample {
+            position: Vec3::new(x, 0.0, 0.0),
+            half_width_m: 5.0,
+            cross_slope: 0.0,
+            profile: crown,
+        })
+        .collect();
+    conform_to_road(&mut hf, &crowned, &spec());
+    assert!(at(&hf, 0.0, 0.0).abs() < EPS);
+    assert!((at(&hf, 0.0, -7.0) + 0.1).abs() < EPS);
+    assert!((at(&hf, 0.0, 7.0) + 0.1).abs() < EPS);
 }

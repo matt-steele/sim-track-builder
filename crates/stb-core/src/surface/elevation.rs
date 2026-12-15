@@ -1,11 +1,8 @@
 //! The elevation baseline: edge heights along the lap through the elevation points.
 
 use super::pchip::{CurveError, Ends, MonotoneCubic};
+use super::reach::anchor_reach;
 use super::{LapRange, RoadSurface, Section, SurfaceEdit};
-
-/// Anchors either side of an edited one whose curve segments can change: a
-/// knot's slope depends on its neighbours, and a segment on both its knots' slopes.
-const DIRTY_REACH: usize = 2;
 
 /// An elevation point resolved to a plan distance: both edge heights at `s`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -76,30 +73,6 @@ impl ElevationBaseline {
     pub fn anchors(&self) -> &[ElevationAnchor] {
         &self.anchors
     }
-
-    /// The stretch from `DIRTY_REACH` anchors before `index` to as many after,
-    /// wrapping on a closed lap and running to the ends of an open section.
-    fn reach(&self, index: usize) -> LapRange {
-        // Few enough anchors that every segment depends on the edited one.
-        let n = self.anchors.len();
-        match self.ends {
-            Ends::Periodic { .. } if n <= 2 * DIRTY_REACH => LapRange::Whole,
-            Ends::Periodic { .. } => LapRange::Span {
-                from: self.anchors[(index + n - DIRTY_REACH) % n].s,
-                to: self.anchors[(index + DIRTY_REACH) % n].s,
-            },
-            // An open section holds its end heights, so editing near an end changes everything beyond it.
-            Ends::Clamped => LapRange::Span {
-                from: index
-                    .checked_sub(DIRTY_REACH)
-                    .map_or(f64::NEG_INFINITY, |k| self.anchors[k].s),
-                to: self
-                    .anchors
-                    .get(index + DIRTY_REACH)
-                    .map_or(f64::INFINITY, |a| a.s),
-            },
-        }
-    }
 }
 
 impl RoadSurface for ElevationBaseline {
@@ -123,14 +96,17 @@ impl RoadSurface for ElevationBaseline {
             })
     }
 
-    /// Anchors `k - 2` to `k + 2` for anchor `k`; nothing for an index past the end.
+    /// Anchors `k - 2` to `k + 2` for anchor `k`; nothing for an index past the
+    /// end or for an edit of something else (a profile slice).
     fn dirty_range(&self, edit: SurfaceEdit) -> LapRange {
         // Only elevation edits touch this surface.
-        let SurfaceEdit::Elevation(index) = edit;
-        if index >= self.anchors.len() {
-            return LapRange::Empty;
+        match edit {
+            SurfaceEdit::Elevation(index) => {
+                let positions: Vec<f64> = self.anchors.iter().map(|a| a.s).collect();
+                anchor_reach(&positions, index, self.ends)
+            }
+            SurfaceEdit::Profile(_) => LapRange::Empty,
         }
-        self.reach(index)
     }
 }
 

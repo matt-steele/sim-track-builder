@@ -83,9 +83,27 @@ fn clamped_curves_hold_the_end_values_and_arrive_level() {
 }
 
 #[test]
+fn open_curves_keep_their_end_slopes_and_hold_beyond_them() {
+    // Two knots make a straight line: the ends take the segment's slope.
+    let line = MonotoneCubic::new(&[(-1.0, -0.04), (1.0, 0.04)], Ends::Open).unwrap();
+    for u in [-1.0, -0.3, 0.0, 0.8, 1.0] {
+        assert!((line.value(u) - 0.04 * u).abs() < EPS);
+        assert!((line.slope(u) - 0.04).abs() < EPS);
+    }
+    // Beyond the ends the value holds and the curve is level.
+    assert_eq!(line.value(3.0), 0.04);
+    assert_eq!(line.slope(-3.0), 0.0);
+    // A crown is level on top and still meets its edges at the edge secant.
+    let crown = MonotoneCubic::new(&[(-1.0, -0.02), (0.0, 0.0), (1.0, -0.02)], Ends::Open).unwrap();
+    assert!(crown.slope(0.0).abs() < EPS);
+    assert!((crown.slope(-1.0) - 0.02).abs() < EPS);
+    assert!(crown.value(-0.5) <= 0.0 && crown.value(-0.5) >= -0.02);
+}
+
+#[test]
 fn one_knot_is_a_constant() {
     // With one knot there is nothing to interpolate.
-    for ends in [Ends::Clamped, Ends::Periodic { period: 100.0 }] {
+    for ends in [Ends::Clamped, Ends::Open, Ends::Periodic { period: 100.0 }] {
         let c = MonotoneCubic::new(&[(40.0, 7.5)], ends).unwrap();
         assert_eq!(c.value(-3.0), 7.5);
         assert_eq!(c.value(99.0), 7.5);
@@ -158,7 +176,7 @@ fn internal_helpers_behave_at_the_edges() {
     // Locating clamps into the last segment, and only clamped curves have ends.
     let c = MonotoneCubic::new(&[(0.0, 0.0), (1.0, 1.0), (2.0, 0.0)], Ends::Clamped).unwrap();
     assert_eq!(c.locate(5.0), (1, 1.0, 1.0));
-    assert!(c.beyond_clamped_ends(-0.1) && !c.beyond_clamped_ends(1.5));
+    assert!(c.beyond_held_ends(-0.1) && !c.beyond_held_ends(1.5));
     assert_eq!(
         sorted_knots(&[(2.0, 0.0), (1.0, 3.0)], Ends::Clamped),
         Ok(vec![(1.0, 3.0), (2.0, 0.0)])

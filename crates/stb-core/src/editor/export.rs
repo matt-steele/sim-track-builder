@@ -116,7 +116,8 @@ impl Editor {
 fn road_height(layout: &Layout, surface: &dyn RoadSurface, x: f64, y: f64) -> f64 {
     let (s, offset) = layout.position_of(x, y, None);
     let half_width = layout.track_at(s).half_width;
-    surface.section(s).height_at(
+    surface.height(
+        s,
         offset.clamp(-half_width, half_width),
         half_width,
         half_width,

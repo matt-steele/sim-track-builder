@@ -3,13 +3,16 @@
 use std::fmt;
 
 use crate::math::{UP, Vec3};
+use crate::surface::CrossProfile;
 
 /// One sample along the centreline, with the local frame and track width.
 ///
 /// `side` is `UP × forward`, the "left" side used by AC's `AC_TIME_n_L`
 /// dummies (as measured on Mugello). Lateral offsets are positive towards `side`.
 /// `side` stays level: a banked road rises along it by `cross_slope` (a shear,
-/// so the road's footprint matches the map), and a climb tilts `forward`.
+/// so the road's footprint matches the map), and a climb tilts `forward`. On top of
+/// the banking the road may have a cross-section `profile` (a crown or camber),
+/// measured from the centre, so `position` is always on the road surface.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Frame {
     /// Centre of the track at this sample, metres.
@@ -26,6 +29,8 @@ pub struct Frame {
     pub half_width_right: f64,
     /// Rise per metre towards `side` across the road (banking); 0 on a level road.
     pub cross_slope: f64,
+    /// Shape across the road on top of the banking, zero at the centre; flat by default.
+    pub profile: CrossProfile,
 }
 
 impl Frame {
@@ -52,6 +57,7 @@ impl Frame {
             half_width_left,
             half_width_right,
             cross_slope: 0.0,
+            profile: CrossProfile::FLAT,
         }
     }
 
@@ -62,21 +68,35 @@ impl Frame {
         self
     }
 
+    /// The same frame with cross-section `profile`, recentred so the centre stays at `position`.
+    #[must_use]
+    pub fn with_profile(mut self, profile: CrossProfile) -> Self {
+        self.profile = profile.recentred();
+        self
+    }
+
+    /// The profile's height `lateral` metres from the centre, relative to the centre.
+    fn profile_rise(&self, lateral: f64) -> f64 {
+        self.profile
+            .height_at(lateral, self.half_width_left, self.half_width_right)
+    }
+
     /// The point `lateral` metres from the centre, positive towards `side`,
-    /// on the road's surface (raised or lowered by the banking).
+    /// on the road's surface (raised or lowered by the banking and the profile).
     #[must_use]
     pub fn point_at(&self, lateral: f64) -> Vec3 {
-        self.position + self.across() * lateral
+        self.position + self.across() * lateral + UP * self.profile_rise(lateral)
     }
 
     /// The point `lateral` metres from the centre on the ground: on the road's
-    /// banked surface between its edges, and level with the nearer edge beyond them,
-    /// so grass beside a banked road does not keep climbing.
+    /// surface between its edges, and level with the nearer edge beyond them,
+    /// so grass beside a banked or cambered road does not keep climbing.
     #[must_use]
     pub fn ground_point(&self, lateral: f64) -> Vec3 {
-        // The banking stops at the road's edges.
+        // The banking and the profile stop at the road's edges.
         let on_road = lateral.clamp(-self.half_width_right, self.half_width_left);
-        self.position + self.side * lateral + UP * (self.cross_slope * on_road)
+        let rise = self.cross_slope * on_road + self.profile_rise(on_road);
+        self.position + self.side * lateral + UP * rise
     }
 
     /// The road's slope across: `side` plus the banking's rise per metre (not unit length,
@@ -94,11 +114,30 @@ impl Frame {
         self.side.cross(UP)
     }
 
-    /// Unit normal of the road surface at the centre, facing up.
+    /// Unit normal of the banked plane through the centre, facing up (the profile
+    /// left out, so markers across the road share one up direction).
     #[must_use]
     pub fn normal(&self) -> Vec3 {
         // forward × across faces up for a level road (forward × side = UP).
         self.forward.cross(self.across()).normalized()
+    }
+
+    /// Unit normal of the road surface `lateral` metres from the centre, facing up:
+    /// the banking plus the profile's slope there. Level with the nearer edge's
+    /// banking beyond the road, as [`ground_point`](Self::ground_point) is.
+    #[must_use]
+    pub fn normal_at(&self, lateral: f64) -> Vec3 {
+        // The surface's slope across at this point, then the same cross product as `normal`.
+        let on_road = (-self.half_width_right..=self.half_width_left).contains(&lateral);
+        let slope = if on_road {
+            self.cross_slope
+                + self
+                    .profile
+                    .slope_at(lateral, self.half_width_left, self.half_width_right)
+        } else {
+            0.0
+        };
+        self.forward.cross(self.side + UP * slope).normalized()
     }
 
     /// Full road width at this sample, metres.
@@ -211,6 +250,7 @@ impl Centreline {
             prev.half_width_right + (next.half_width_right - prev.half_width_right) * blend,
         )
         .with_cross_slope(prev.cross_slope + (next.cross_slope - prev.cross_slope) * blend)
+        .with_profile(prev.profile.lerp(&next.profile, blend))
     }
 
     /// Lap length measured in 3D, metres: each step's plan distance combined with

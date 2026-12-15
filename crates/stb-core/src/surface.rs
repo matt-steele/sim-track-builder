@@ -3,24 +3,37 @@
 //! Every height in the export (road and collision meshes, the AI line, the grid
 //! and pit markers, the terrain that meets the road) comes from one
 //! [`RoadSurface`], so nothing else computes heights itself. Today's level road
-//! is [`FlatSurface`]; elevation points give an [`ElevationBaseline`], and the
-//! road profile slice will add a cross-section on top of it.
+//! is [`FlatSurface`]; elevation points give an [`ElevationBaseline`], and
+//! profile slices add a cross-section on top of it ([`ProfiledSurface`]).
 //!
 //! Positions along the lap are plan distances `s` in metres (the 2D map's
 //! distance, as in [`Frame::distance`](crate::track::Frame)), so anchors stay put
 //! when heights change. Across the road, heights are given at the two edges and
 //! the baseline is a straight line between them: banking shears the road rather
-//! than rotating it, so its footprint matches the map (design choice 3).
+//! than rotating it, so its footprint matches the map (design choice 3). The
+//! profile ([`CrossProfile`]) is added to that line:
+//! `height(s, u) = baseline(s, u) + profile(s, u) × half-width`.
 //!
 //! [`lift`] applies a surface to a flat centreline, giving 3D frames.
 
+mod blend;
+mod cross;
 mod elevation;
 mod lift;
 mod pchip;
+mod profile;
+mod reach;
 
+pub use blend::{ProfileAnchor, ProfileBlend, ProfiledSurface};
+pub use cross::{CrossProfile, PROFILE_COLUMNS, column_u};
 pub use elevation::{ElevationAnchor, ElevationBaseline};
 pub use lift::{lift, lift_frames, tilt_to_grade};
 pub use pchip::{CurveError, Ends, MonotoneCubic};
+pub use profile::{
+    MAX_PROFILE_HEIGHT, MIN_POINT_SPACING_U, Pivot, ProfileCurve, ProfileError, ProfilePoint,
+    ProfilePreset, check_points,
+};
+pub use reach::DIRTY_REACH;
 
 /// Heights (metres, Y up) of the road's two edges at one place along the lap,
 /// or their rates of change along it.
@@ -74,6 +87,8 @@ impl Section {
 pub enum SurfaceEdit {
     /// The elevation anchor at this index (in lap order) was moved, raised or added.
     Elevation(usize),
+    /// The profile slice at this index (in lap order) was moved, reshaped or added.
+    Profile(usize),
 }
 
 /// A stretch of the lap, in plan metres, that an edit changed.
@@ -114,6 +129,21 @@ pub trait RoadSurface {
 
     /// How fast the edge heights change at `s`: metres of rise per metre along the lap.
     fn section_slope(&self, s: f64) -> Section;
+
+    /// The cross-section added on top of the edge line at `s`. Flat unless the
+    /// surface has profile slices.
+    fn profile(&self, _s: f64) -> CrossProfile {
+        CrossProfile::FLAT
+    }
+
+    /// Height of the road surface `lateral` metres from the centreline (positive
+    /// towards the left edge) at `s`, on a road `left` and `right` metres either side
+    /// of the centreline: the edge line plus the profile.
+    fn height(&self, s: f64, lateral: f64, left: f64, right: f64) -> f64 {
+        // Baseline first, then the profile on top (the approved order).
+        self.section(s).height_at(lateral, left, right)
+            + self.profile(s).height_at(lateral, left, right)
+    }
 
     /// The stretch of lap whose heights `edit` can have changed, so live edits
     /// rebuild only the road sectors and terrain tiles that touch it.

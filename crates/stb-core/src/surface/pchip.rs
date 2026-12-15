@@ -22,6 +22,10 @@ pub enum Ends {
     },
     /// The curve holds the end knots' values beyond them, arriving level (an open section).
     Clamped,
+    /// Standard PCHIP ends: the end knots take the slope of their segment, so two
+    /// knots make a straight line. The curve holds the end values beyond them.
+    /// Used across the road, where a two-point camber must stay straight.
+    Open,
 }
 
 /// Why a [`MonotoneCubic`] could not be built.
@@ -76,7 +80,7 @@ impl MonotoneCubic {
         let sorted = sorted_knots(knots, ends)?;
         let (xs, ys) = match ends {
             Ends::Periodic { period } => pad_periodic(&sorted, period),
-            Ends::Clamped => sorted.into_iter().unzip(),
+            Ends::Clamped | Ends::Open => sorted.into_iter().unzip(),
         };
         let slopes = knot_slopes(&xs, &ys, ends);
         Ok(Self {
@@ -102,11 +106,11 @@ impl MonotoneCubic {
             + (t3 - t2) * h * self.slopes[i + 1]
     }
 
-    /// The curve's slope (dy/dx) at `x`. Zero past the ends of a clamped curve.
+    /// The curve's slope (dy/dx) at `x`. Zero past the ends of a clamped or open curve.
     #[must_use]
     pub fn slope(&self, x: f64) -> f64 {
-        // Past a clamped end, or with one knot, the curve is level.
-        if self.xs.len() == 1 || self.beyond_clamped_ends(x) {
+        // Past a held end, or with one knot, the curve is level.
+        if self.xs.len() == 1 || self.beyond_held_ends(x) {
             return 0.0;
         }
         // Differentiate the Hermite basis with respect to x (hence the 1/h on the values).
@@ -118,10 +122,11 @@ impl MonotoneCubic {
             + (3.0 * t2 - 2.0 * t) * self.slopes[i + 1]
     }
 
-    /// Whether `x` lies outside the knots of a clamped curve.
-    fn beyond_clamped_ends(&self, x: f64) -> bool {
+    /// Whether `x` lies outside the knots of a curve that holds its end values.
+    fn beyond_held_ends(&self, x: f64) -> bool {
         // Periodic curves have no ends.
-        self.ends == Ends::Clamped && (x < self.xs[0] || x > self.xs[self.xs.len() - 1])
+        !matches!(self.ends, Ends::Periodic { .. })
+            && (x < self.xs[0] || x > self.xs[self.xs.len() - 1])
     }
 
     /// The segment index, the position within it (0 to 1) and its length for `x`.
@@ -130,7 +135,7 @@ impl MonotoneCubic {
         let last = self.xs.len() - 1;
         let x = match self.ends {
             Ends::Periodic { period } => x.rem_euclid(period),
-            Ends::Clamped => x.clamp(self.xs[0], self.xs[last]),
+            Ends::Clamped | Ends::Open => x.clamp(self.xs[0], self.xs[last]),
         };
         // The segment starts at the last knot at or before x, never the final knot.
         let i = self
@@ -201,8 +206,8 @@ fn knot_slopes(xs: &[f64], ys: &[f64], ends: Ends) -> Vec<f64> {
             slopes[i] = (w_before + w_after) / (w_before / before + w_after / after);
         }
     }
-    // Periodic padding knots borrow the nearest secant; clamped ends arrive level.
-    if matches!(ends, Ends::Periodic { .. }) {
+    // Periodic padding knots and open ends borrow the nearest secant; clamped ends arrive level.
+    if matches!(ends, Ends::Periodic { .. } | Ends::Open) {
         slopes[0] = secants[0];
         slopes[count - 1] = secants[count - 2];
     }
