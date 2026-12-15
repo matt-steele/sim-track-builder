@@ -210,6 +210,40 @@ func test_changing_tool_clears_the_selection() -> void:
 	check(main.line_panel.selected_point == "", "line point kept")
 
 
+func test_tools_keep_the_view_unless_they_need_another() -> void:
+	# U-35: H on the map goes to the Elevation view (never the 3D preview) and closing
+	# returns to the map; a map tool opened from the Elevation view returns to the map;
+	# a tool that works in the showing view leaves it alone.
+	var main := _main()
+	var area: VBoxContainer = main.map_area
+	main.tools.open("elevation")
+	check(area.current == MapArea.View.ELEVATION, "elevation tool did not show the Elevation view")
+	main.tools.close()
+	check(area.current == MapArea.View.MAP, "closing did not return to the map")
+	main.tools.open("elevation")
+	main.tools.open("kerbs")
+	check(area.current == MapArea.View.MAP, "a map tool left the Elevation view showing")
+	area.show_view(MapArea.View.PREVIEW)
+	main.tools.open("terrain")
+	check(area.current == MapArea.View.PREVIEW, "terrain changed the 3D preview it works in")
+	main.tools.open("elevation")
+	check(area.current == MapArea.View.PREVIEW, "elevation changed the 3D preview it works in")
+	main.tools.close()
+	check(area.current == MapArea.View.PREVIEW, "closing changed a view the user chose")
+
+
+func test_choosing_a_view_cancels_the_return_and_is_remembered() -> void:
+	var main := _main()
+	main.tools.open("elevation")
+	main.view_column.buttons[MapArea.View.PREVIEW].pressed.emit()
+	main.tools.close()
+	check(main.map_area.current == MapArea.View.PREVIEW, "closing undid the user's own choice")
+	check(main.tools.views.preferred("elevation") == MapArea.View.PREVIEW, "choice not remembered")
+	main.map_area.show_view(MapArea.View.MAP)
+	main.tools.open("elevation")
+	check(main.map_area.current == MapArea.View.PREVIEW, "preferred view not used")
+
+
 func test_status_card_shows_only_with_a_message() -> void:
 	var main := _main()
 	main.show_status("hello", false)
@@ -258,12 +292,14 @@ func test_move_start_line_slides_the_line_or_reports_why_not() -> void:
 
 
 func test_elevation_card_drives_the_preview() -> void:
-	# Turning editing on opens the 3D preview in elevation mode; Delete removes the selected point.
+	# Turning editing on puts the 3D preview in elevation mode (it never switches view
+	# itself; the tool does, see test_tools_keep_the_view_unless_they_need_another); Delete removes the selected point.
 	var main := _main()
 	main.session = Helpers.stadium()
 	for panel in main.panels():
 		panel.session = main.session
 	var id: String = main.session.add_elevation_at(main.session.road_hit(Vector3(-152, 50, 0), Vector3.DOWN)["at"])
+	main.map_area.show_view(MapArea.View.PREVIEW)
 	main.elevation_panel.set_editing(true)
 	check(main.map_area.preview.visible and main.map_area.preview.elevation_editing, "preview not in elevation mode")
 	main.map_area.preview.elevation_picked.emit(id)

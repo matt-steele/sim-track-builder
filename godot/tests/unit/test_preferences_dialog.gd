@@ -5,6 +5,8 @@ const PreferencesDialog := preload("res://ui/shell/preferences_dialog.gd")
 const Preferences := preload("res://ui/preferences.gd")
 const Units := preload("res://ui/units.gd")
 const Helpers := preload("res://tests/helpers.gd")
+const ToolViews := preload("res://ui/shell/tool_views.gd")
+const MapArea := preload("res://ui/map_area.gd")
 
 
 func test_builds_pages_with_general_first() -> void:
@@ -46,3 +48,23 @@ func test_set_units_saves_reports_and_updates_the_example() -> void:
 	again.setup(prefs)
 	check(again.units == Units.System.IMPERIAL and again.unit_buttons[Units.System.IMPERIAL].button_pressed, "not restored")
 	Helpers.remove_folder(folder)
+
+
+func test_editor_page_sets_each_multi_view_tools_preferred_view() -> void:
+	var folder := Helpers.temp_folder("prefs-views")
+	var prefs: RefCounted = Preferences.new(folder.path_join("p.cfg"))
+	var dialog: AcceptDialog = add(PreferencesDialog.new())
+	dialog.setup(prefs)
+	check(dialog.view_choices.keys().has("elevation") and dialog.view_choices.keys().has("terrain"), "rows")
+	check(not dialog.view_choices.has("kerbs"), "a map-only tool has no choice")
+	var choice: OptionButton = dialog.view_choices["elevation"]
+	check(choice.get_item_id(choice.selected) == MapArea.View.ELEVATION, "default shown")
+	choice.select(choice.get_item_index(MapArea.View.PREVIEW))
+	choice.item_selected.emit(choice.selected)
+	check(ToolViews.new(prefs).preferred("elevation") == MapArea.View.PREVIEW, "choice not saved")
+	var again: AcceptDialog = add(PreferencesDialog.new())
+	again.setup(prefs)
+	var shown: OptionButton = again.view_choices["elevation"]
+	check(shown.get_item_id(shown.selected) == MapArea.View.PREVIEW, "saved choice not shown")
+	DirAccess.remove_absolute(prefs.path)
+	DirAccess.remove_absolute(folder)

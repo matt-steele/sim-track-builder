@@ -1,6 +1,7 @@
 ## Preferences (File > Preferences..., Ctrl+,): a list of pages on the left and the
 ## chosen page on the right. General holds the display units (metric or imperial);
-## Editor, Export and Appearance are placeholders for settings still to come.
+## Editor holds the view each tool prefers (U-35); Export and Appearance are
+## placeholders for settings still to come.
 ## Changes apply at once and are saved in preferences.cfg.
 extends AcceptDialog
 
@@ -10,11 +11,21 @@ signal units_changed(system: int)
 const EditorTheme := preload("res://ui/editor_theme.gd")
 const Preferences := preload("res://ui/preferences.gd")
 const Units := preload("res://ui/units.gd")
+const Tools := preload("res://ui/shell/tools.gd")
+const ToolViews := preload("res://ui/shell/tool_views.gd")
+const MapArea := preload("res://ui/map_area.gd")
 
-## Page names, in list order; General is first and the only one with settings yet.
+## Page names, in list order; General and Editor have settings so far.
 const PAGES := ["General", "Editor", "Export", "Appearance"]
 ## Text on the pages that have no settings yet; %s is the page name.
 const PLACEHOLDER_TEXT := "%s settings will appear here as they are added."
+## Index of the page with the units, and of the page with the tool views.
+const GENERAL_PAGE := 0
+const EDITOR_PAGE := 1
+## Heading, help and row label of the tool views choice (U-35).
+const VIEWS_HEADING := "Preferred views"
+const VIEWS_HELP := "A tool changes the view only when it cannot work in the one showing, and then takes the view chosen here. Choosing a view while the tool is open sets it too."
+const VIEWS_ROW_TEXT := "%s opens in"
 ## Help under the units choice.
 const UNITS_HELP := "Lengths and speeds are shown in these units. Track files always store metres."
 ## The example under the units choice: a road width in the chosen units.
@@ -33,6 +44,8 @@ var page_list := ItemList.new()
 var pages: Array[Control] = []
 ## The Metric and Imperial buttons, in Units.System order.
 var unit_buttons: Array[Button] = []
+## The view choice of each tool that works in more than one view: tool id to its drop-down.
+var view_choices := {}
 var example := Label.new()
 
 
@@ -52,7 +65,14 @@ func _init() -> void:
 	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	split.add_child(stack)
 	for name: String in PAGES:
-		var page := _general_page() if pages.is_empty() else _placeholder(name)
+		var page: VBoxContainer
+		match pages.size():
+			GENERAL_PAGE:
+				page = _general_page()
+			EDITOR_PAGE:
+				page = _editor_page()
+			_:
+				page = _placeholder(name)
 		page.set_anchors_preset(Control.PRESET_FULL_RECT)
 		stack.add_child(page)
 		pages.append(page)
@@ -65,6 +85,7 @@ func setup(preferences: RefCounted) -> void:
 	if prefs != null:
 		units = Units.system_from_name(prefs.get_text(Preferences.KEY_UNITS))
 	_show_units()
+	_show_views()
 
 
 ## The General page: the units choice, its help and a live example.
@@ -92,6 +113,38 @@ func _general_page() -> VBoxContainer:
 	help.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
 	page.add_child(help)
 	page.add_child(example)
+	return page
+
+
+## The Editor page: the preferred view of each tool that can work in more than one.
+func _editor_page() -> VBoxContainer:
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", EditorTheme.SPACING_FIELD)
+	var heading := Label.new()
+	heading.text = VIEWS_HEADING
+	heading.theme_type_variation = EditorTheme.TITLE_VARIATION
+	page.add_child(heading)
+	var help := Label.new()
+	help.text = VIEWS_HELP
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
+	page.add_child(help)
+	for tool: Dictionary in Tools.TOOLS:
+		var views := ToolViews.supported(tool["id"])
+		if views.size() < 2:
+			continue
+		var row := HBoxContainer.new()
+		var label := Label.new()
+		label.text = VIEWS_ROW_TEXT % tool["title"]
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+		var choice := OptionButton.new()
+		for view: int in views:
+			choice.add_item(MapArea.LABELS[view], view)
+		choice.item_selected.connect(_on_view_chosen.bind(tool["id"], choice))
+		row.add_child(choice)
+		page.add_child(row)
+		view_choices[tool["id"]] = choice
 	return page
 
 
@@ -127,3 +180,16 @@ func _show_units() -> void:
 	for k in unit_buttons.size():
 		unit_buttons[k].set_pressed_no_signal(k == units)
 	example.text = EXAMPLE_TEXT % Units.text(EXAMPLE_WIDTH_M, "m", units)
+
+
+## The drop-down of tool `id` picked an item: remember that view for the tool.
+func _on_view_chosen(index: int, id: String, choice: OptionButton) -> void:
+	ToolViews.new(prefs).set_preferred(id, choice.get_item_id(index))
+
+
+## Shows each tool's remembered preferred view in its drop-down.
+func _show_views() -> void:
+	var views := ToolViews.new(prefs)
+	for id: String in view_choices:
+		var choice: OptionButton = view_choices[id]
+		choice.select(choice.get_item_index(views.preferred(id)))
