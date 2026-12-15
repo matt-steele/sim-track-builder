@@ -95,7 +95,7 @@ godot --headless --path godot --script res://tests/run_tests.gd           # GDSc
 
 Known issue: `godot --headless --import` (and closing the editor) aborts on exit with the extension
 loaded. Running the app is unaffected; the build script registers the extension directly so no import
-step is needed. To be investigated with the next gdext release that targets Godot 4.7.
+step is needed. The extension now builds against the Godot 4.7 API (`api-4-7` feature) to match the pinned runtime; on Linux `--headless --import` then exits 0, so this may be fixed (confirm on Mac before removing this note).
 
 Each pull request's CI run also uploads a ready-to-run bundle per OS (`sim-track-builder-Windows`,
 `-Linux`, `-macOS`): unzip it and run `run.bat` (Windows) or `run.sh` (Linux, macOS). On macOS you
