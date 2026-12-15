@@ -43,13 +43,13 @@ impl Validator {
 
     /// The ids of the checks, in run order.
     #[must_use]
-    pub fn ids(&self) -> Vec<&'static str> {
+    pub fn ids(&self) -> Vec<&str> {
         self.checks.iter().map(|c| c.id()).collect()
     }
 
     /// Each check's id and description, in run order.
     #[must_use]
-    pub fn descriptions(&self) -> Vec<(&'static str, &'static str)> {
+    pub fn descriptions(&self) -> Vec<(&str, &str)> {
         self.checks
             .iter()
             .map(|c| (c.id(), c.description()))
@@ -64,8 +64,8 @@ impl Validator {
             .checks
             .iter()
             .map(|check| CheckResult {
-                id: check.id(),
-                description: check.description(),
+                id: check.id().to_owned(),
+                description: check.description().to_owned(),
                 findings: check.run(track),
             })
             .collect();

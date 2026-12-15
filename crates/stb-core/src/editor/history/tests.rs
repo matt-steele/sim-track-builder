@@ -75,3 +75,14 @@ fn the_oldest_steps_drop_off_past_the_limit() {
     assert_eq!(count, HISTORY_LIMIT);
     assert_eq!(last, Some(5));
 }
+
+#[test]
+fn continues_only_for_the_same_key_inside_the_window() {
+    let mut h: History<i32> = History::default();
+    assert!(!h.continues(Some("drag"), 0));
+    h.record(1, Some("drag"), 0);
+    assert!(h.continues(Some("drag"), MERGE_WINDOW_MS - 1));
+    assert!(!h.continues(Some("drag"), MERGE_WINDOW_MS));
+    assert!(!h.continues(Some("other"), 1));
+    assert!(!h.continues(None, 1));
+}

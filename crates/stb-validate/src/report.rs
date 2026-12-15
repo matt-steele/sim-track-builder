@@ -48,9 +48,9 @@ impl fmt::Display for Status {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CheckResult {
     /// The check's id.
-    pub id: &'static str,
+    pub id: String,
     /// What the check verifies.
-    pub description: &'static str,
+    pub description: String,
     /// Everything it found.
     pub findings: Vec<Finding>,
 }

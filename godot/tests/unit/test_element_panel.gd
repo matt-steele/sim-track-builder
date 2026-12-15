@@ -25,7 +25,7 @@ func test_refresh_hides_with_no_selection() -> void:
 
 func test_refresh_builds_a_row_per_field() -> void:
 	var panel := _panel(1)
-	check(panel.visible and panel.title.text == "Element 2", "title")
+	check(panel.visible and panel.title.text == "ELEMENT 2", "title")
 	check(panel.rows.size() == 7, "corner rows")
 	check(panel.kind.selected == 1, "kind shown")
 	check(not panel.auto_length.visible, "corners have no auto length")

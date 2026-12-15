@@ -41,9 +41,7 @@ impl<S> History<S> {
     pub fn record(&mut self, before: S, key: Option<&str>, now_ms: u64) {
         self.future.clear();
         // The same gesture continuing keeps the step that holds its starting point.
-        let merging = key.is_some()
-            && key == self.last_key.as_deref()
-            && now_ms.saturating_sub(self.last_at) < MERGE_WINDOW_MS;
+        let merging = self.continues(key, now_ms);
         self.last_at = now_ms;
         if merging {
             return;
@@ -54,6 +52,15 @@ impl<S> History<S> {
         }
         self.past.push_back(before);
         self.last_key = key.map(str::to_owned);
+    }
+
+    /// True when a change with `key` at `now_ms` would join the last step: the
+    /// same gesture, inside the merge window.
+    #[must_use]
+    pub fn continues(&self, key: Option<&str>, now_ms: u64) -> bool {
+        key.is_some()
+            && key == self.last_key.as_deref()
+            && now_ms.saturating_sub(self.last_at) < MERGE_WINDOW_MS
     }
 
     /// Steps back: returns the snapshot to restore, keeping `current` for redo.

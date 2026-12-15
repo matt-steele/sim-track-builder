@@ -1,10 +1,10 @@
 use super::*;
 
 /// A result with the given findings.
-fn result(id: &'static str, findings: Vec<Finding>) -> CheckResult {
+fn result(id: &str, findings: Vec<Finding>) -> CheckResult {
     CheckResult {
-        id,
-        description: "does a thing",
+        id: id.to_owned(),
+        description: "does a thing".to_owned(),
         findings,
     }
 }

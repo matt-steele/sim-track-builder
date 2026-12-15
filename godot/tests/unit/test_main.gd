@@ -2,6 +2,7 @@
 extends "res://tests/unit_test.gd"
 
 const MainScene := preload("res://main.tscn")
+const Main := preload("res://main.gd")
 
 
 func _main() -> Control:
@@ -108,3 +109,34 @@ func test_unhandled_key_input_ignores_releases() -> void:
 	check(main.session.element_count() == 4, "release handled")
 	main._unhandled_key_input(_key(KEY_Z, true))
 	check(main.session.element_count() == 3, "press not handled")
+
+
+func test_layout_puts_whole_track_panels_left_and_the_element_inspector_right() -> void:
+	var main := _main()
+	var left: Node = main.element_list.get_parent().get_parent()
+	check(left == main.layout_panel.get_parent().get_parent(), "layout card not in the left column")
+	check(not left.is_ancestor_of(main.element_panel), "element panel must not be on the left")
+	check(main.theme != null, "theme not applied")
+
+
+func test_inspector_shows_the_card_only_with_a_selection() -> void:
+	var main := _main()
+	main.session.select(-1)
+	main.refresh()
+	check(not main.element_card.visible and main.inspector_hint.visible, "empty state")
+	main.pick(1)
+	check(main.element_card.visible and not main.inspector_hint.visible, "selected state")
+
+
+func test_card_wraps_a_panel() -> void:
+	var inner := Label.new()
+	var wrapper := Main.card(inner)
+	check(inner.get_parent() == wrapper, "not wrapped")
+	check(wrapper.theme_type_variation == Main.EditorTheme.CARD_VARIATION, "variation")
+	wrapper.free()
+
+
+func test_scroll_of_finds_the_column_scroll_container() -> void:
+	var main := _main()
+	var column: Control = main.scroll_of(main.element_list.get_parent().get_parent())
+	check(column is ScrollContainer and column.is_inside_tree(), "column scroll not in the tree")

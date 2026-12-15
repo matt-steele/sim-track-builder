@@ -1,8 +1,9 @@
 //! The editor's racing line actions (LINE-3, LINE-5): drag a point, add one, remove one,
 //! reset. Each is one undo step (a drag merges into one), and the line is rebuilt after it.
+//! The layout does not change, so these edits are placed as they are, with no hold-still fit.
 
 use super::document::{Document, EditError};
-use super::state::Editor;
+use super::state::{Editor, Placement};
 use crate::layout::Layout;
 use crate::line::{
     DEFAULT_EDGE_MARGIN_M, HandleKind, LineGenerator, LineHandle, LineInput, RacingLine,
@@ -55,7 +56,7 @@ impl Editor {
         let handle = self.handle(id)?;
         let (added, along) = (handle.added, track_s - handle.default_track_s);
         let key = format!("{LINE_POINT_KEY}{id}");
-        self.apply(Some(&key), now_ms, |d| {
+        self.apply_placed(Placement::AsEdited, Some(&key), now_ms, |d| {
             if added {
                 d.move_point(id, track_s, offset_m)?;
             } else {
@@ -78,7 +79,7 @@ impl Editor {
         now_ms: u64,
     ) -> Result<String, EditError> {
         let mut id = String::new();
-        self.apply(None, now_ms, |d| {
+        self.apply_placed(Placement::AsEdited, None, now_ms, |d| {
             id = d.add_point(track_s, offset_m, kind)?;
             Ok(None)
         })?;
@@ -92,7 +93,7 @@ impl Editor {
     /// [`EditError::BadField`] for an unknown id.
     pub fn remove_line_point(&mut self, id: &str, now_ms: u64) -> Result<(), EditError> {
         let added = self.handle(id)?.added;
-        self.apply(None, now_ms, |d| {
+        self.apply_placed(Placement::AsEdited, None, now_ms, |d| {
             if added {
                 d.remove_point(id);
             } else {
@@ -107,7 +108,7 @@ impl Editor {
     /// # Errors
     /// Never in practice; kept for a uniform API.
     pub fn reset_line(&mut self, now_ms: u64) -> Result<(), EditError> {
-        self.apply(None, now_ms, |d| {
+        self.apply_placed(Placement::AsEdited, None, now_ms, |d| {
             d.reset_line();
             Ok(None)
         })

@@ -15,6 +15,7 @@ mod check;
 mod defaults;
 mod features;
 mod file;
+mod fit;
 mod limits;
 mod lookup;
 mod place;
@@ -32,6 +33,7 @@ pub use defaults::{
 };
 pub use features::CornerFeature;
 pub use file::{FileError, MAX_FILE_BYTES, parse_track_file};
+pub use fit::{PlanPoint, PointPair, RigidMotion, best_fit};
 pub use limits::{effective_length_m, length_range_m, minimum_length_m};
 pub use lookup::offset_point;
 pub use place::{LoopGap, exit_width_m, rotate_pose, start_before, start_for_rotation};
