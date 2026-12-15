@@ -4,7 +4,7 @@
 use super::blend::{blend_curve, min_radius_m};
 use super::build::{
     EaseOn, MIN_BLEND_RADIUS_M, Raw, flared_taper, place_boxes, push, push_eased, push_flared,
-    resample, running,
+    resample, running, settled_into_area,
 };
 use super::ends::{Parts, parts};
 use super::shape::{PitPart, PitShape, PitShapeError, PitWarning};
@@ -44,11 +44,12 @@ fn join(
         e.flare_m,
     );
     push_flared(&mut raw, &entry_taper, PitPart::Entry);
+    let entry_ease = EaseOn::Last(e.area_taper_m);
     push_eased(
         &mut raw,
-        &blends.entry,
+        &settled_into_area(&blends.entry, e.area_offset_m, entry_ease),
         (entry_half, first.half_width),
-        (EaseOn::Last(e.area_taper_m), PitPart::Entry),
+        (entry_ease, PitPart::Entry),
     );
     for sample in &body.samples {
         push(
@@ -59,11 +60,12 @@ fn join(
         );
     }
     // Exit: blend from the body's end to the taper, then along the track edge to the merge.
+    let exit_ease = EaseOn::First(x.area_taper_m);
     push_eased(
         &mut raw,
-        &blends.exit,
+        &settled_into_area(&blends.exit, x.area_offset_m, exit_ease),
         (last.half_width, exit_half),
-        (EaseOn::First(x.area_taper_m), PitPart::Exit),
+        (exit_ease, PitPart::Exit),
     );
     // The exit's taper is built from its merge outward, then driven in reverse.
     let mut exit_taper = flared_taper(

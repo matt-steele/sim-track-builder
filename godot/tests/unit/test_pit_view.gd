@@ -112,6 +112,7 @@ func test_handle_colour_and_radius() -> void:
 	check(PitView.handle_colour(entry) == PitView.PIT_HANDLE_COLOURS["entry"], "entry colour")
 	check(PitView.handle_colour({"id": "exit", "kind": "merge"}) == PitView.PIT_HANDLE_COLOURS["exit"], "exit colour")
 	check(PitView.handle_colour(blend) == PitView.PIT_HANDLE_COLOURS["blend"], "blend colour")
+	check(PitView.handle_colour({"id": "entry_area", "kind": "area"}) == PitView.PIT_HANDLE_COLOURS["area"], "area colour")
 	check(PitView.handle_colour({"id": "x", "kind": "other"}) == PitView.PIT_HANDLE_COLOURS["blend"], "fallback")
 	check(PitView.handle_radius(blend) == PitView.PIT_BLEND_RADIUS_PX, "blend radius")
 	check(PitView.handle_radius(entry) == PitView.PIT_HANDLE_RADIUS_PX, "merge radius")

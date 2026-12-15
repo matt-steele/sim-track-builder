@@ -114,6 +114,12 @@ pub struct Merge {
     /// angle (an entry turns toward the pit, an exit arrives turning toward the track).
     #[serde(default)]
     pub leave_deg: f64,
+    /// Where the road meets the pit area across its width, metres from the area's
+    /// centre, positive to the left of the driving direction. Zero joins in the
+    /// middle; a narrow road offset by half the difference of the two half widths lines
+    /// up with one edge of the pit area, and the road then widens on its other side only.
+    #[serde(default)]
+    pub area_offset_m: f64,
     /// Control points that reshape the blend between the merge and the body.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub points: Vec<BlendPoint>,

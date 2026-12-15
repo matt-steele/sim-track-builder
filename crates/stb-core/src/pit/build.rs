@@ -154,6 +154,57 @@ pub(super) fn push_eased(
     }
 }
 
+/// `points` (a blend) with the road's offset in the pit area settled out over the
+/// width-easing stretch `ease`: the blend meets the pit area `offset_m` to the left of
+/// its centre, and across the stretch the road slides back to the centre as it widens
+/// (an entry) or out from it as it narrows (an exit). With the offset that lines the
+/// road's edge up with the area's, that edge stays put while the other side moves.
+pub(super) fn settled_into_area(
+    points: &[PlanPoint],
+    offset_m: f64,
+    ease: EaseOn,
+) -> Vec<PlanPoint> {
+    if offset_m == 0.0 || points.len() < 2 {
+        return points.to_vec();
+    }
+    // Step 1: running distance along the blend, and the stretch the road slides over.
+    let mut along = vec![0.0];
+    for w in points.windows(2) {
+        along.push(along[along.len() - 1] + (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1));
+    }
+    let (start, end) = ease.window(along[along.len() - 1]);
+    let last = points.len() - 1;
+    points
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            // Step 2: how far through the stretch this point is; a zero-length stretch is a step.
+            let t = if end > start {
+                ((along[i] - start) / (end - start)).clamp(0.0, 1.0)
+            } else {
+                f64::from(u8::from(along[i] >= end))
+            };
+            let eased = smootherstep(t);
+            // An entry has slid back to the centre at its end; an exit starts at the centre.
+            let shift = match ease {
+                EaseOn::Last(_) => -offset_m * eased,
+                EaseOn::First(_) => -offset_m * (1.0 - eased),
+            };
+            // Step 3: slide along the left normal of the blend's local direction.
+            let (before, after) = (points[i.saturating_sub(1)], points[(i + 1).min(last)]);
+            let heading = (after.1 - before.1).atan2(after.0 - before.0);
+            offset_point(
+                &Pose {
+                    x: p.0,
+                    y: p.1,
+                    heading,
+                },
+                shift,
+            )
+        })
+        .collect()
+}
+
 /// The body laid out from its anchor beside the track.
 pub(super) fn build_body(
     spec: &PitLaneSpec,

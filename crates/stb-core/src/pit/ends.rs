@@ -6,7 +6,7 @@ use super::build::build_body;
 use super::place::{beside_track, station_of};
 use super::shape::PitShapeError;
 use super::spec::{PitEnd, PitLaneSpec};
-use crate::layout::{Layout, Pose};
+use crate::layout::{Layout, Pose, offset_point};
 
 /// The `(from, to)` poses of both blends.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -26,6 +26,12 @@ impl BlendEnds {
             PitEnd::Exit => self.exit,
         }
     }
+}
+
+/// `pose` moved `offset_m` to its left (negative is right), heading unchanged.
+fn shifted_left(pose: Pose, offset_m: f64) -> Pose {
+    let (x, y) = offset_point(&pose, offset_m);
+    Pose { x, y, ..pose }
 }
 
 /// What the whole build needs from the parts: both blends' ends, the body, and the
@@ -71,9 +77,11 @@ pub(super) fn parts(
     entry_pose.heading += e.at.side.sign() * e.leave_deg.to_radians();
     let mut exit_pose = beside_track(track, merge_s.1 - x.taper_m, x.at.side, x.width_m / 2.0);
     exit_pose.heading -= x.at.side.sign() * x.leave_deg.to_radians();
+    // Each blend meets the pit area `area_offset_m` to the left of its centre, so a
+    // narrow road can line up with one side of a wider area.
     let ends = BlendEnds {
-        entry: (entry_pose, first.pose),
-        exit: (last.pose, exit_pose),
+        entry: (entry_pose, shifted_left(first.pose, e.area_offset_m)),
+        exit: (shifted_left(last.pose, x.area_offset_m), exit_pose),
     };
     Ok(Parts {
         ends,

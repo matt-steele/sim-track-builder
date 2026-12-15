@@ -51,6 +51,18 @@ func test_element_mode_edits_the_body_element() -> void:
 	check(inspector.remove_selected() and inspector.session.pit_element_kinds().size() == 1, "remove")
 
 
+func test_an_area_handle_shows_its_merge_settings_including_the_offset() -> void:
+	# Selecting where the entry road meets the pit area shows the entry's settings.
+	var inspector := _inspector()
+	inspector.pit_panel.select_handle("entry_area")
+	inspector.refresh()
+	check(inspector.mode() == PitInspector.Mode.MERGE and inspector.selected_end() == "entry", "mode")
+	check(inspector.title.text == "PIT ENTRY", "title")
+	var names: Array = inspector.session.pit_settings("entry").map(func(f: Dictionary) -> String: return f["name"])
+	check(names.has("/entry/areaOffsetM"), "offset field")
+	check(not inspector.remove_button.visible, "nothing to remove")
+
+
 func test_merge_mode_shows_settings_and_resets() -> void:
 	var inspector := _inspector()
 	inspector.pit_panel.select_handle("exit")
