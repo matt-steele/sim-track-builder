@@ -257,3 +257,7 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Alternatives:** fail on every line (the unit run has deliberate bad-image tests and headless render limits); skip those tests (loses coverage of the failure paths).
 - **Follow-up for Matt:** the unit run still reports exit-time leaks of DPITexture and FontFile instances held by static theme/icon caches (allowlisted, smoke run is clean). Worth a cleanup slice.
 - Repaired: `smoke.gd` used a removed `preview_button` (now `show_view`); `test_track_session` called `export_track` on the Rust session (now `start_export`/`poll_export`); also fixed a test opening two exclusive dialogs and a test cleaning a folder before it existed.
+
+## 2026-12-15: Godot import abort fixed by the 4.7 API feature
+
+- **Choice:** removed the "`--import` aborts on exit" known issue from `crates/README.md`: building with `api-4-7` (#153) fixed it; Matt's Mac ran `--import` six times, including a fresh import, all exit 0. **Open item:** the exit-time DPITexture/FontFile leak noise in the unit run (see slice N entry) needs a tracker ticket (the tracker is in Matt's private files, so the coordinator adds it).

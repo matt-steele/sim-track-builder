@@ -93,9 +93,7 @@ scripts/run-godot-tests.sh godot smoke /tmp/out   # headless smoke test; also fa
 scripts/run-godot-tests.sh godot unit             # GDScript unit tests, same error check
 ```
 
-Known issue: `godot --headless --import` (and closing the editor) aborts on exit with the extension
-loaded. Running the app is unaffected; the build script registers the extension directly so no import
-step is needed. The extension now builds against the Godot 4.7 API (`api-4-7` feature) to match the pinned runtime; on Linux `--headless --import` then exits 0, so this may be fixed (confirm on Mac before removing this note).
+The extension builds against the Godot 4.7 API (`api-4-7` feature), matching the pinned runtime. With it, `godot --headless --import` exits cleanly (checked on Mac and Linux), and the build script still registers the extension directly so no import step is needed.
 
 Each pull request's CI run also uploads a ready-to-run bundle per OS (`sim-track-builder-Windows`,
 `-Linux`, `-macOS`): unzip it and run `run.bat` (Windows) or `run.sh` (Linux, macOS). On macOS you
