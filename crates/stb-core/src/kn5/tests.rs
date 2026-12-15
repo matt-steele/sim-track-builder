@@ -144,6 +144,7 @@ fn errors_describe_themselves() {
         (Kn5Error::TooLarge("index"), "index"),
         (Kn5Error::IndexOutOfRange("2ROAD".into()), "2ROAD"),
         (Kn5Error::NotTriangles("3ROAD".into()), "3ROAD"),
+        (Kn5Error::BadMaterial("4ROAD".into()), "4ROAD"),
     ];
     for (err, needle) in cases {
         assert!(err.to_string().contains(needle), "{err}");
@@ -248,5 +249,34 @@ fn refuses_broken_index_lists() {
     assert_eq!(
         write_kn5(&with_indices(vec![0, 1])),
         Err(Kn5Error::NotTriangles(name()))
+    );
+}
+
+#[test]
+fn writer_and_reader_both_refuse_a_missing_material() {
+    // The writer refuses a mesh whose material index is past the list.
+    let mut kn5 = sample();
+    if let NodeKind::Mesh(mesh) = &mut kn5.root.children[1].kind {
+        mesh.material = 5;
+    }
+    assert_eq!(write_kn5(&kn5), Err(Kn5Error::BadMaterial("1ROAD".into())));
+    // The reader refuses it too: patch the written material id (after the indices) to 5.
+    let mut bytes = write_kn5(&sample()).unwrap();
+    let indices = [0u8, 0, 1, 0, 2, 0];
+    let at = bytes.windows(6).position(|w| w == indices).unwrap() + 6;
+    bytes[at..at + 4].copy_from_slice(&5i32.to_le_bytes());
+    assert_eq!(read_kn5(&bytes), Err(Kn5Error::BadMaterial("1ROAD".into())));
+}
+
+#[test]
+fn the_reader_refuses_indices_past_the_vertices() {
+    // Patch the last index from 2 to 9 in a valid file.
+    let mut bytes = write_kn5(&sample()).unwrap();
+    let indices = [0u8, 0, 1, 0, 2, 0];
+    let at = bytes.windows(6).position(|w| w == indices).unwrap() + 4;
+    bytes[at] = 9;
+    assert_eq!(
+        read_kn5(&bytes),
+        Err(Kn5Error::IndexOutOfRange("1ROAD".into()))
     );
 }

@@ -7,8 +7,14 @@ use crate::kn5::{MAX_MESH_VERTICES, Mesh, Vertex};
 use crate::math::Vec3;
 use crate::track::{Centreline, Frame};
 
-/// Smallest vertex limit that still holds one quad (two vertices per sample, two samples).
-pub const MIN_VERTEX_LIMIT: usize = 4;
+/// Fewest centreline samples a ribbon can follow.
+const MIN_SAMPLES: usize = 3;
+
+/// Smallest vertex limit that still holds one quad row: `strips + 1` vertices per sample, two samples.
+#[must_use]
+pub const fn min_vertex_limit(strips: usize) -> usize {
+    2 * (strips + 1)
+}
 
 /// Describes one ribbon of surface.
 pub struct RibbonSpec<'a> {
@@ -19,6 +25,9 @@ pub struct RibbonSpec<'a> {
     pub uv_along_tile_m: f64,
     /// Metres across the ribbon over which the texture repeats once (the U direction).
     pub uv_across_tile_m: f64,
+    /// Strips across the ribbon, at least 1. Camber and banking need several
+    /// (the road uses 4), because each strip is flat.
+    pub strips: usize,
     /// Index of the material in the `.kn5` the meshes use.
     pub material: i32,
     /// Most vertices per mesh; at most [`MAX_MESH_VERTICES`].
@@ -30,8 +39,10 @@ pub struct RibbonSpec<'a> {
 pub enum RibbonError {
     /// The centreline has fewer than 3 samples.
     TooFewSamples,
-    /// `max_vertices` is too small to hold one quad, or above the kn5 limit.
+    /// `max_vertices` is too small to hold one quad row, or above the kn5 limit.
     BadVertexLimit,
+    /// The strip count is zero.
+    BadStrips,
     /// A UV tile size is zero, negative or not finite.
     BadTileSize,
     /// At some sample the lateral range is empty or not finite.
@@ -47,9 +58,10 @@ impl fmt::Display for RibbonError {
             Self::BadVertexLimit => {
                 write!(
                     f,
-                    "ribbon vertex limit must be {MIN_VERTEX_LIMIT} to {MAX_MESH_VERTICES}"
+                    "ribbon vertex limit must hold two rows and be at most {MAX_MESH_VERTICES}"
                 )
             }
+            Self::BadStrips => write!(f, "ribbon needs at least 1 strip across"),
             Self::BadTileSize => write!(f, "ribbon UV tile sizes must be positive"),
             Self::BadRange(i) => write!(f, "ribbon has an empty lateral range at sample {i}"),
         }
@@ -69,8 +81,8 @@ impl std::error::Error for RibbonError {}
 pub fn ribbon_meshes(line: &Centreline, spec: &RibbonSpec) -> Result<Vec<Mesh>, RibbonError> {
     // Check the inputs before building anything.
     validate(line, spec)?;
-    // Each chunk of `k` quads needs `2 * (k + 1)` vertices.
-    let quads_per_chunk = spec.max_vertices / 2 - 1;
+    // Each chunk of `k` quads needs `(strips + 1) * (k + 1)` vertices.
+    let quads_per_chunk = spec.max_vertices / (spec.strips + 1) - 1;
     let mut meshes = Vec::new();
     let mut first = 0;
     // Chunks run to the end of the loop; the final quad wraps back to sample 0.
@@ -84,10 +96,13 @@ pub fn ribbon_meshes(line: &Centreline, spec: &RibbonSpec) -> Result<Vec<Mesh>, 
 
 /// Checks the centreline and spec are usable.
 fn validate(line: &Centreline, spec: &RibbonSpec) -> Result<(), RibbonError> {
-    if line.len() < 3 {
+    if line.len() < MIN_SAMPLES {
         return Err(RibbonError::TooFewSamples);
     }
-    if spec.max_vertices < MIN_VERTEX_LIMIT || spec.max_vertices > MAX_MESH_VERTICES {
+    if spec.strips == 0 {
+        return Err(RibbonError::BadStrips);
+    }
+    if spec.max_vertices < min_vertex_limit(spec.strips) || spec.max_vertices > MAX_MESH_VERTICES {
         return Err(RibbonError::BadVertexLimit);
     }
     for tile in [spec.uv_along_tile_m, spec.uv_across_tile_m] {
@@ -107,8 +122,9 @@ fn validate(line: &Centreline, spec: &RibbonSpec) -> Result<(), RibbonError> {
 
 /// Builds the mesh for `quads` quads starting at sample `first`.
 fn build_chunk(line: &Centreline, spec: &RibbonSpec, first: usize, quads: usize) -> Mesh {
-    // Two vertices (low edge, high edge) per sample, quads + 1 samples.
-    let mut vertices = Vec::with_capacity(2 * (quads + 1));
+    // One row of `strips + 1` vertices per sample, quads + 1 samples.
+    let cols = spec.strips + 1;
+    let mut vertices = Vec::with_capacity(cols * (quads + 1));
     for i in first..=first + quads {
         let frame = line.wrapped(i);
         // The wrapped last sample continues the lap distance past the start line.
@@ -118,15 +134,20 @@ fn build_chunk(line: &Centreline, spec: &RibbonSpec, first: usize, quads: usize)
             frame.distance
         };
         let (low, high) = (spec.lateral_range)(frame);
-        for lateral in [low, high] {
+        for column in 0..cols {
+            let lateral = low + (high - low) * column as f64 / spec.strips as f64;
             vertices.push(vertex(frame, lateral, low, lap, spec));
         }
     }
-    // Triangles for each quad: (low_i, low_next, high_i) and (low_next, high_next, high_i).
-    let mut indices = Vec::with_capacity(quads * 6);
+    // Two triangles per strip per quad: (a, c, b) and (c, d, b), with a, b on this
+    // row (low then high) and c, d on the next.
+    let mut indices = Vec::with_capacity(quads * spec.strips * 6);
     for q in 0..quads {
-        let base = (2 * q) as u16;
-        indices.extend([base, base + 2, base + 1, base + 2, base + 3, base + 1]);
+        for strip in 0..spec.strips {
+            let a = (q * cols + strip) as u16;
+            let (b, c, d) = (a + 1, a + cols as u16, a + cols as u16 + 1);
+            indices.extend([a, c, b, c, d, b]);
+        }
     }
     make_mesh(vertices, indices, spec.material)
 }
