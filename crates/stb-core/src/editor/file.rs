@@ -110,6 +110,8 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     doc.kerbs = super::kerbs::take_kerbs(&mut doc.meta.scenario_extras, &doc.ids);
     // Walls, only when every one is good and sits on this track.
     doc.walls = super::wall::take_walls(&mut doc.meta.scenario_extras, &doc.ids);
+    // The grid design, only when it reads and is within its limits.
+    doc.grid = super::grid::take_grid(&mut doc.meta.scenario_extras);
     // The background photo, with its image moved out of the kept assets.
     doc.photo = super::photo::take_photo(&mut doc.meta.scenario_extras, &mut doc.meta.assets);
     Ok(doc)
@@ -151,6 +153,7 @@ impl Document {
         self.write_terrain(&mut save);
         self.write_kerbs(&mut save);
         self.write_walls(&mut save);
+        self.write_grid(&mut save);
         self.write_photo(&mut save);
         self.envelope(name, now, Value::Object(save)).to_string()
     }

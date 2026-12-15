@@ -101,7 +101,7 @@ fn the_start_line_defaults_to_the_best_place_and_follows_drags() {
         .unwrap();
     editor.set_start_element(Some(0), 5_000).unwrap();
     let fit = editor.start_fit().unwrap().unwrap();
-    assert_eq!(fit.markers, WANTED_MARKERS);
+    assert_eq!(fit.markers, editor.document().wanted_markers());
     assert!((editor.start_line_distance().unwrap() - fit.line_m).abs() < 1e-9);
     // Dragging it is one undo step and changes what fits.
     for (k, at) in [60.0, 40.0, 30.0].into_iter().enumerate() {
@@ -109,7 +109,7 @@ fn the_start_line_defaults_to_the_best_place_and_follows_drags() {
     }
     assert_eq!(editor.document().start_line_m(), Some(30.0));
     let dragged = editor.export_start().unwrap().unwrap();
-    assert!(dragged.markers.grid_slots < WANTED_MARKERS.grid_slots);
+    assert!(dragged.markers.grid_slots < editor.document().wanted_markers().grid_slots);
     assert!(editor.undo());
     assert_eq!(editor.document().start_line_m(), None);
     assert!(editor.set_start_line(f64::NAN, 20_000).is_err());

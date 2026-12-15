@@ -252,3 +252,28 @@ fn walls_of_every_kind_export_and_validate() {
     assert!(text.contains("built-in WALL"), "{text}");
     assert!(!text.contains("error:"), "{text}");
 }
+
+#[test]
+fn a_designed_grid_and_pit_boxes_export_and_validate() {
+    // T-023: the terrain circuit with nine slots three abreast, pole on the right, and
+    // six boxes left of the road: every spawn stands on the hilly land, none buried.
+    let fixture = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/grid-circuit.stbtrack"
+    );
+    let doc = open_file(&std::fs::read_to_string(fixture).unwrap()).unwrap();
+    assert_eq!((doc.grid().slots, doc.grid().shape.columns), (9, 3));
+    let mut editor = Editor::default();
+    editor.open(doc, 0).unwrap();
+    let mut spec = ExportSpec::new("grid_circuit");
+    spec.texture_side = TEXTURE_SIDE;
+    let built = editor.build_export(&spec).unwrap();
+    assert_eq!((built.markers.grid_slots, built.markers.pit_boxes), (9, 6));
+    let dir = tempfile::tempdir().unwrap();
+    let folder = write_files(dir.path(), &built.files).unwrap();
+    let text = validate(&folder).to_text();
+    for check in ["spawn-height", "markers", "ground-gaps"] {
+        assert!(text.contains(&format!("[PASS] {check}")), "{text}");
+    }
+    assert!(!text.contains("error:"), "{text}");
+}

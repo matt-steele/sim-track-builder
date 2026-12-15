@@ -1,6 +1,7 @@
 //! Unit tests for fitting the scene to a layout.
 
 use super::*;
+use crate::grid::GridShape;
 use crate::layout::{ApexType, CornerSpec, ElementSpec, StraightSpec, TrackSpec, TurnDirection};
 use crate::track::{CentrelineSource, Frame};
 
@@ -54,8 +55,8 @@ fn restarting_rebases_distances() {
 fn the_start_moves_onto_the_long_straight() {
     // The layout starts on a 50 m straight, too short for the grid; the 300 m one fits.
     let line = rectangle(300.0, 50.0, 0.5);
-    let placed = start_on_straight(&line, layout()).unwrap();
-    let (behind, ahead) = marker_extent(layout());
+    let placed = start_on_straight(&line, layout(), &GridShape::default()).unwrap();
+    let (behind, ahead) = marker_extent(layout(), &GridShape::default());
     assert!(placed.max_heading_change(-behind, ahead) <= STRAIGHT_TOLERANCE_RAD);
 }
 
@@ -63,7 +64,7 @@ fn the_start_moves_onto_the_long_straight() {
 fn layouts_without_a_long_straight_are_refused() {
     let line = rectangle(60.0, 50.0, 0.5);
     assert_eq!(
-        start_on_straight(&line, layout()).unwrap_err(),
+        start_on_straight(&line, layout(), &GridShape::default()).unwrap_err(),
         SceneError::NotStraight(172.0)
     );
 }
@@ -72,23 +73,23 @@ fn layouts_without_a_long_straight_are_refused() {
 fn a_short_straight_gets_as_many_markers_as_fit() {
     // 60 m straights hold fewer than the 172 m the default dozen need.
     let line = rectangle(60.0, 50.0, 0.5);
-    let (placed, fitted) = fit_markers(&line, layout()).unwrap();
+    let (placed, fitted) = fit_markers(&line, layout(), &GridShape::default()).unwrap();
     assert!(fitted.grid_slots >= 1 && fitted.grid_slots < 12);
     assert_eq!(fitted.grid_slots, fitted.pit_boxes);
-    let (behind, ahead) = marker_extent(fitted);
+    let (behind, ahead) = marker_extent(fitted, &GridShape::default());
     assert!(placed.max_heading_change(-behind, ahead) <= STRAIGHT_TOLERANCE_RAD);
     // One more of each would not fit anywhere.
     let more = MarkerLayout {
         grid_slots: fitted.grid_slots + 1,
         pit_boxes: fitted.pit_boxes + 1,
     };
-    assert!(start_on_straight(&line, more).is_err());
+    assert!(start_on_straight(&line, more, &GridShape::default()).is_err());
 }
 
 #[test]
 fn a_long_straight_keeps_the_full_count() {
     let line = rectangle(300.0, 50.0, 0.5);
-    let (_, fitted) = fit_markers(&line, layout()).unwrap();
+    let (_, fitted) = fit_markers(&line, layout(), &GridShape::default()).unwrap();
     assert_eq!(fitted, layout());
 }
 
@@ -99,7 +100,7 @@ fn uneven_counts_shrink_together_but_never_grow() {
         grid_slots: 2,
         pit_boxes: 20,
     };
-    let (_, fitted) = fit_markers(&line, wanted).unwrap();
+    let (_, fitted) = fit_markers(&line, wanted, &GridShape::default()).unwrap();
     assert_eq!(fitted.grid_slots, 2);
     assert!(fitted.pit_boxes < 20);
 }
@@ -109,7 +110,7 @@ fn no_straight_for_even_one_slot_says_how_long_one_must_be() {
     // 20 m straights are shorter than the 40 m one slot and one box need.
     let line = rectangle(20.0, 20.0, 0.5);
     assert_eq!(
-        fit_markers(&line, layout()).unwrap_err(),
+        fit_markers(&line, layout(), &GridShape::default()).unwrap_err(),
         SceneError::NotStraight(40.0)
     );
 }
@@ -148,6 +149,6 @@ fn float_noise_does_not_move_the_start_to_a_later_straight() {
         })
         .collect();
     let noisy = Centreline::new(frames, line.length()).unwrap();
-    let start = straightest_start(&noisy, SMALLEST_MARKERS).unwrap();
+    let start = straightest_start(&noisy, SMALLEST_MARKERS, &GridShape::default()).unwrap();
     assert!(start < oval.straight_m, "start {start}");
 }

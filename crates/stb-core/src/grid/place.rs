@@ -1,0 +1,71 @@
+//! Where each grid slot and pit box goes relative to the start line, from a
+//! [`GridShape`]. Distances are along the lap; lateral offsets are metres left of the
+//! centreline (negative is right), as everywhere in the core.
+
+use super::design::{GridShape, RowStyle};
+use crate::pit::Side;
+
+impl GridShape {
+    /// The column grid slot `slot` is in: slots fill each row across, pole first.
+    #[must_use]
+    pub fn column_of(&self, slot: usize) -> usize {
+        slot % self.columns.max(1)
+    }
+
+    /// Where grid slot `slot` sits relative to the start line, as `(behind, lateral)` in
+    /// metres: how far back along the track, and how far left of the centreline.
+    ///
+    /// Slot 0 is pole, in the column on the pole side. Each row is `row_gap_m` behind the
+    /// one before; staggered, each column is a further equal share of that gap back,
+    /// so two staggered columns put every slot half a row behind the previous one.
+    #[must_use]
+    pub fn slot_offset(&self, slot: usize) -> (f64, f64) {
+        // Row and column of the slot, counting from pole.
+        let columns = self.columns.max(1);
+        let (row, column) = (slot / columns, self.column_of(slot));
+        let stagger = match self.row_style {
+            RowStyle::Staggered => column as f64 * self.row_gap_m / columns as f64,
+            RowStyle::SideBySide => 0.0,
+        };
+        let behind = self.setback_m + row as f64 * self.row_gap_m + stagger;
+        // Columns are spread evenly about the centreline, pole column outermost on its side.
+        let from_centre = ((columns - 1) as f64 / 2.0 - column as f64) * self.column_gap_m;
+        (behind, self.pole_side.sign() * from_centre)
+    }
+
+    /// How far behind the start line the last of `slots` grid slots sits, metres: the
+    /// back of the grid. With no slots it is the pole's setback.
+    #[must_use]
+    pub fn grid_depth(&self, slots: usize) -> f64 {
+        (0..slots)
+            .map(|slot| self.slot_offset(slot).0)
+            .fold(self.setback_m, f64::max)
+    }
+
+    /// How far past the start line pit box `index` is, metres.
+    #[must_use]
+    pub fn pit_ahead(&self, index: usize) -> f64 {
+        self.pit_first_m + index as f64 * self.pit_spacing_m
+    }
+
+    /// How far past the start line the last of `boxes` pit boxes is, metres (the first
+    /// box's distance with one box or none).
+    #[must_use]
+    pub fn pits_reach(&self, boxes: usize) -> f64 {
+        self.pit_ahead(boxes.saturating_sub(1))
+    }
+
+    /// The lateral offset of a pit box beside a road whose edges are `half_left` and
+    /// `half_right` metres from the centreline: outside the edge on the pit side.
+    #[must_use]
+    pub fn pit_lateral(&self, half_left: f64, half_right: f64) -> f64 {
+        let edge = match self.pit_side {
+            Side::Left => half_left,
+            Side::Right => half_right,
+        };
+        self.pit_side.sign() * (edge + self.pit_offset_m)
+    }
+}
+
+#[cfg(test)]
+mod tests;

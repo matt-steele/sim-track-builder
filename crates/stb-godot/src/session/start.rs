@@ -138,7 +138,7 @@ impl Session {
             forward: forward(pose),
             grid_slots: marks.markers.grid_slots,
             pit_boxes: self.pit_box_count().unwrap_or(marks.markers.pit_boxes),
-            full_slots: stb_core::editor::WANTED_MARKERS.grid_slots,
+            full_slots: self.editor().document().wanted_markers().grid_slots,
             full_grid_m: marks.full_grid_m,
             chosen: marks.chosen,
             slots,

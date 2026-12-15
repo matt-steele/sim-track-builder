@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::kn5::{NodeKind, Texture, read_kn5, write_kn5};
+use crate::mesh::RibbonError;
 use crate::track::{CentrelineSource, OvalSpec};
 
 /// Two tiny stand-in textures.

@@ -3,8 +3,9 @@
 //! can be at a position the user dragged it to, or, by default, where the most
 //! markers fit with the spare room shared evenly before and after.
 
-use super::build::SceneError;
+use super::error::SceneError;
 use super::markers::{MarkerLayout, marker_extent};
+use crate::grid::GridShape;
 
 /// The fewest markers a track can have: one grid slot and one pit box.
 pub const SMALLEST_MARKERS: MarkerLayout = MarkerLayout {
@@ -21,9 +22,10 @@ pub struct StraightFit {
     pub markers: MarkerLayout,
 }
 
-/// The markers, up to `wanted`, that fit on a straight of `length_m` with the start
-/// line at `line_m` along it (or at the best place when `None`). A line too near an
-/// end for even one slot and one box is moved to the nearest place that fits them.
+/// The markers, up to `wanted` and placed in `shape`, that fit on a straight of
+/// `length_m` with the start line at `line_m` along it (or at the best place when
+/// `None`). A line too near an end for even one slot and one box is moved to the
+/// nearest place that fits them.
 /// Slots and boxes shrink together, so every car on the grid has a pit box.
 ///
 /// # Errors
@@ -33,8 +35,9 @@ pub fn fit_on_straight(
     length_m: f64,
     line_m: Option<f64>,
     wanted: MarkerLayout,
+    shape: &GridShape,
 ) -> Result<StraightFit, SceneError> {
-    let (least_behind, least_ahead) = marker_extent(SMALLEST_MARKERS);
+    let (least_behind, least_ahead) = marker_extent(SMALLEST_MARKERS, shape);
     if length_m.is_nan() || length_m < least_behind + least_ahead {
         return Err(SceneError::StartTooShort(least_behind + least_ahead));
     }
@@ -45,7 +48,7 @@ pub fn fit_on_straight(
             grid_slots: wanted.grid_slots.min(count),
             pit_boxes: wanted.pit_boxes.min(count),
         };
-        let (behind, ahead) = marker_extent(markers);
+        let (behind, ahead) = marker_extent(markers, shape);
         let spare = length_m - behind - ahead;
         let line_m = match line {
             // The grid must fit before the line and the pits after it.

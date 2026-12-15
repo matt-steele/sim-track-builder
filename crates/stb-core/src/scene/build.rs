@@ -1,12 +1,11 @@
 //! Builds the whole `.kn5` for a track from its centreline.
 
-use std::fmt;
-
 use super::PitScene;
 use super::Surface;
 use super::area::{GroundScene, area_and_land_nodes};
+pub use super::error::SceneError;
 use super::kerb::{kerb_nodes, road_range};
-use super::markers::{MAX_SLOTS, MarkerLayout, place_markers, place_markers_with_pits};
+use super::markers::{MarkerLayout, place_markers, place_markers_with_pits};
 use super::material::kerb_material_index;
 use super::material::{
     GRASS_MATERIAL_INDEX, MARKER_MATERIAL_INDEX, ROAD_MATERIAL_INDEX, SceneAssets, scene_materials,
@@ -14,12 +13,12 @@ use super::material::{
 use super::spawn::{SPAWN_CLEARANCE_M, ground_probe, stand_spawns};
 use super::validate::validate;
 use super::wall::{WallBuild, add_walls};
+use crate::grid::GridShape;
 use crate::ground::GroundMesh;
 use crate::kerb::KerbBands;
 use crate::kn5::{Kn5, Mesh, Node};
-use crate::mesh::{RibbonError, RibbonSpec, open_ribbon_meshes, ribbon_meshes};
-use crate::naming::NameError;
-use crate::track::{Centreline, CentrelineError, Frame};
+use crate::mesh::{RibbonSpec, open_ribbon_meshes, ribbon_meshes};
+use crate::track::{Centreline, Frame};
 
 /// Default grass band width either side of the road, metres.
 pub const DEFAULT_GRASS_M: f64 = 30.0;
@@ -27,10 +26,7 @@ pub const DEFAULT_GRASS_M: f64 = 30.0;
 pub const DEFAULT_UV_ALONG_M: f64 = 10.0;
 /// Default metres per texture repeat across a grass band.
 pub const DEFAULT_GRASS_TILE_M: f64 = 10.0;
-/// Default number of grid slots.
-pub const DEFAULT_GRID_SLOTS: usize = 12;
-/// Default number of pit boxes.
-pub const DEFAULT_PIT_BOXES: usize = 12;
+pub use crate::grid::{DEFAULT_GRID_SLOTS, DEFAULT_PIT_BOXES};
 /// Largest vertex count per ground mesh; stays under the kn5 limit.
 const MESH_VERTEX_LIMIT: usize = 60_000;
 /// Most the heading may change, radians, over the stretch the grid and pits use (about 0.6 degrees).
@@ -72,6 +68,8 @@ pub struct SceneSpec {
     pub grid_slots: usize,
     /// Pit boxes to place, 1 to 24, when there is no pit lane.
     pub pit_boxes: usize,
+    /// Where the grid slots and the pit boxes beside the road go (T-023).
+    pub grid: GridShape,
     /// The pit lane, if the track has one (T-039): its road and its boxes, which
     /// replace the boxes beside the road.
     pub pit: Option<PitScene>,
@@ -98,6 +96,7 @@ impl SceneSpec {
             grass_tile_m: DEFAULT_GRASS_TILE_M,
             grid_slots: DEFAULT_GRID_SLOTS,
             pit_boxes: DEFAULT_PIT_BOXES,
+            grid: GridShape::default(),
             pit: None,
             ground: None,
             land: None,
@@ -125,62 +124,6 @@ impl SceneSpec {
         self.pit.as_ref().map_or(self.pit_boxes, |p| p.boxes.len())
     }
 }
-
-/// Why a scene could not be built.
-#[derive(Debug, Clone, PartialEq)]
-pub enum SceneError {
-    /// A ground mesh could not be built.
-    Mesh(RibbonError),
-    /// A slot count is 0 or above 24; holds which one.
-    BadSlots(&'static str),
-    /// A width or tile size is not a positive finite number; holds which one.
-    BadSize(&'static str),
-    /// A texture name is empty, has odd characters, or repeats; holds which.
-    BadName(&'static str),
-    /// The track name breaks AC's track id rule (T-069).
-    BadTrackId(NameError),
-    /// The road bends within the stretch the grid and pit boxes need; holds that
-    /// stretch's length, metres.
-    NotStraight(f64),
-    /// The chosen start/finish straight is too short for the grid and pit boxes; holds
-    /// the length they need, metres (T-073).
-    StartTooShort(f64),
-    /// Moving the start line produced an invalid loop.
-    Line(CentrelineError),
-    /// The grass band is wider than the tightest turn leaves room for.
-    GrassTooWide,
-}
-
-impl fmt::Display for SceneError {
-    /// A one-line description for logs and the UI.
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        // One message per case.
-        match self {
-            Self::Mesh(e) => write!(f, "{e}"),
-            Self::BadSlots(what) => write!(f, "{what} must be between 1 and {MAX_SLOTS}"),
-            Self::BadSize(what) => write!(f, "{what} must be a positive number"),
-            Self::BadTrackId(e) => write!(f, "{e}"),
-            Self::BadName(what) => write!(
-                f,
-                "{what} must be unique, non-empty letters, digits, - _ or ."
-            ),
-            Self::GrassTooWide => {
-                write!(f, "the grass band is wider than the tightest turn allows")
-            }
-            Self::Line(e) => write!(f, "{e}"),
-            Self::StartTooShort(needed_m) => write!(
-                f,
-                "the start/finish straight must be at least {needed_m:.0} m long for the grid and pit boxes"
-            ),
-            Self::NotStraight(needed_m) => write!(
-                f,
-                "the grid and pit boxes need a straight at least {needed_m:.0} m long; lengthen one straight to that"
-            ),
-        }
-    }
-}
-
-impl std::error::Error for SceneError {}
 
 /// Builds the ribbons for one surface and names each mesh `<sector><KEY><n>`.
 fn named_ribbons(
@@ -307,11 +250,12 @@ pub fn build_scene(
     let mut root = Node::dummy(&format!("FBX: {}.fbx", spec.name), crate::kn5::IDENTITY);
     root.children.extend(ground_nodes(line, spec)?);
     // The markers go after the ground, with the boxes on the pit lane if there is one.
+    let (counts, shape) = (spec.road_markers(), &spec.grid);
     let mut markers = match &spec.pit {
         Some(pit) => {
-            place_markers_with_pits(line, spec.road_markers(), &pit.boxes, MARKER_MATERIAL_INDEX)
+            place_markers_with_pits(line, counts, shape, &pit.boxes, MARKER_MATERIAL_INDEX)
         }
-        None => place_markers(line, spec.road_markers(), MARKER_MATERIAL_INDEX),
+        None => place_markers(line, counts, shape, MARKER_MATERIAL_INDEX),
     };
     // Spawns stand a set height above the ground just built, not on the centreline's idea of it.
     let ground = ground_probe(&root.children);

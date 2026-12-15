@@ -16,6 +16,7 @@ large_fixture=crates/stb-validate/tests/fixtures/large-circuit.stbtrack
 long_verge_fixture=crates/stb-validate/tests/fixtures/long-verge-circuit.stbtrack
 walls_fixture=crates/stb-validate/tests/fixtures/walls-circuit.stbtrack
 kerb_fixture=crates/stb-validate/tests/fixtures/kerb-circuit.stbtrack
+grid_fixture=crates/stb-validate/tests/fixtures/grid-circuit.stbtrack
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 format=text
 if [ -n "${GITHUB_ACTIONS:-}" ]; then format=github; fi
@@ -44,9 +45,12 @@ mkdir -p "$out"
 # The terrain circuit with walls of every kind (T-022): a tyre wall behind the gravel,
 # concrete over the hills, Armco over the start line and a catch fence.
 "$bin/stb-export" layout --file "$walls_fixture" --out "$out" --id walls_circuit
+# The terrain circuit with a designed grid (T-023): nine slots three abreast, pole on the
+# right, and six pit boxes left of the road, all standing on the hilly land.
+"$bin/stb-export" layout --file "$grid_fixture" --out "$out" --id grid_circuit
 tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit" "$out/hilly_circuit"
   "$out/profiled_circuit" "$out/runoff_circuit" "$out/terrain_circuit" "$out/large_circuit"
-  "$out/long_verge_circuit" "$out/kerb_circuit" "$out/walls_circuit")
+  "$out/long_verge_circuit" "$out/kerb_circuit" "$out/walls_circuit" "$out/grid_circuit")
 
 # Every preset is an open section, so each is exported auto-closed (T-014): a corner,
 # a straight and a corner join its ends. Every one must export and validate.

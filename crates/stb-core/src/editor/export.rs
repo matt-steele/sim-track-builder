@@ -7,6 +7,7 @@ use super::state::Editor;
 use crate::export::{
     ExportError, ExportSpec, TrackFiles, build_track_files_with_ai, prepare_line, verify,
 };
+use crate::grid::GridShape;
 use crate::ground::{AreaOutline, clearance, ground_mesh, outline};
 use crate::layout::Layout;
 use crate::line::ai_centreline_on;
@@ -27,26 +28,22 @@ pub struct BuiltTrack {
     pub markers: MarkerLayout,
     /// Whether the folder has a pit lane, whose boxes are its own and not cut to the straight.
     pub has_pit_lane: bool,
+    /// The grid slots and pit boxes that were asked for (with a pit lane, its boxes).
+    pub wanted: MarkerLayout,
+    /// Where the slots and boxes were placed (T-023).
+    pub grid: GridShape,
 }
 
 impl BuiltTrack {
-    /// A note for the user when fewer grid slots or pit boxes were written than
-    /// `spec` asked for, saying how long a straight the full count needs.
+    /// A note for the user when fewer grid slots or pit boxes were written than were
+    /// asked for, saying how long a straight the full count needs.
     #[must_use]
-    pub fn marker_note(&self, spec: &ExportSpec) -> Option<String> {
-        // A pit lane's boxes are not placed on the straight, so only the grid is compared.
-        let wanted = MarkerLayout {
-            grid_slots: spec.scene.grid_slots,
-            pit_boxes: if self.has_pit_lane {
-                self.markers.pit_boxes
-            } else {
-                spec.scene.pit_boxes
-            },
-        };
+    pub fn marker_note(&self) -> Option<String> {
+        let wanted = self.wanted;
         if self.markers == wanted {
             return None;
         }
-        let (behind, ahead) = marker_extent(wanted);
+        let (behind, ahead) = marker_extent(wanted, &self.grid);
         Some(format!(
             "The longest straight fits {} grid slots and {} pit boxes; {} and {} need a straight of {:.0} m.",
             self.markers.grid_slots,
@@ -76,7 +73,8 @@ impl Editor {
     }
 
     /// Builds and checks the track folder for the current layout, with the AI on the
-    /// racing line. `spec` may be adjusted (e.g. grass width) the way export needs.
+    /// racing line. `spec` may be adjusted (e.g. grass width) the way export needs; its
+    /// grid slots, pit boxes and their shape come from the document's grid design (T-023).
     ///
     /// # Errors
     /// Returns an [`ExportError`] naming the stage that failed.
@@ -85,8 +83,9 @@ impl Editor {
         let surface = self.road_surface()?;
         let road = lift(&self.layout().centreline()?, &surface)?;
         // Fit the road for export: start line on a straight, grass width that fits.
+        let spec = self.with_grid(spec);
         let start = self.export_start()?;
-        let (road, spec) = prepare_line(&road, spec, start)?;
+        let (road, spec) = prepare_line(&road, &spec, start)?;
         // Space the road's cross-sections by its shape (T-025): close in tight turns
         // and over crests, up to 2 m apart on plain stretches. The start line stays.
         let road = road.thinned(ThinSpec::DEFAULT);
@@ -100,15 +99,39 @@ impl Editor {
         let spec = self.with_kerbs(spec, &road)?;
         let files = build_track_files_with_ai(&road, &ai_line, &spec)?;
         verify(&files)?;
+        // A pit lane's boxes are its own, not cut to the straight, so they are what was asked for.
+        let boxes = spec.scene.box_count();
+        let has_pit_lane = spec.scene.pit.is_some();
+        let wanted = self.document().wanted_markers();
         Ok(BuiltTrack {
             files,
             length_m: road.length(),
             markers: MarkerLayout {
                 grid_slots: spec.scene.grid_slots,
-                pit_boxes: spec.scene.box_count(),
+                pit_boxes: boxes,
             },
-            has_pit_lane: spec.scene.pit.is_some(),
+            has_pit_lane,
+            wanted: MarkerLayout {
+                pit_boxes: if has_pit_lane {
+                    boxes
+                } else {
+                    wanted.pit_boxes
+                },
+                ..wanted
+            },
+            grid: spec.scene.grid,
         })
+    }
+
+    /// `spec` with the grid slots, pit boxes and their shape from the document's grid
+    /// design (T-023).
+    fn with_grid(&self, spec: &ExportSpec) -> ExportSpec {
+        let design = self.document().grid();
+        let mut spec = spec.clone();
+        spec.scene.grid_slots = design.slots;
+        spec.scene.pit_boxes = design.boxes;
+        spec.scene.grid = design.shape;
+        spec
     }
 
     /// `spec` with the track's pit lane, if it has one: its road and boxes in the
@@ -221,6 +244,8 @@ fn road_height(layout: &Layout, surface: &dyn RoadSurface, x: f64, y: f64) -> f6
 
 #[cfg(test)]
 mod area_tests;
+#[cfg(test)]
+mod grid_tests;
 #[cfg(test)]
 mod kerb_tests;
 #[cfg(test)]
