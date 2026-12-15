@@ -126,3 +126,22 @@ fn max_heading_change_is_zero_on_straights_and_grows_round_a_bend() {
     // A stretch that wraps past the lap end includes the first samples again.
     assert!(line.max_heading_change(35.0, 45.0) > 0.0);
 }
+
+#[test]
+fn min_turn_radius_is_infinite_on_a_straight_and_finite_round_a_bend() {
+    // Four samples 10 m apart: a 90 degree turn at the end gives a radius of 10 / (pi/2).
+    let at = |d: f64, dir: Vec3| Frame::flat(Vec3::new(d, 0.0, 0.0), dir, d, 5.0, 5.0);
+    let east = Vec3::new(1.0, 0.0, 0.0);
+    let straight = Centreline::new(vec![at(0.0, east), at(10.0, east)], 20.0).unwrap();
+    assert_eq!(straight.min_turn_radius(), f64::INFINITY);
+    let bend = Centreline::new(
+        vec![
+            at(0.0, east),
+            at(10.0, east),
+            at(20.0, Vec3::new(0.0, 0.0, 1.0)),
+        ],
+        30.0,
+    )
+    .unwrap();
+    assert!((bend.min_turn_radius() - 10.0 / std::f64::consts::FRAC_PI_2).abs() < 1e-9);
+}

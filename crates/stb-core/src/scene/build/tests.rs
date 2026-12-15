@@ -198,3 +198,24 @@ fn rejects_bad_names_and_bendy_start_lines() {
             .contains("unique")
     );
 }
+
+#[test]
+fn rejects_grass_that_folds_over_inside_a_tight_turn() {
+    // A 40 m radius turn with 7 m half-width leaves 33 m of room; 60 m of grass would fold.
+    let tight = OvalSpec {
+        radius_m: 40.0,
+        spacing_m: 1.0,
+        ..OvalSpec::default()
+    }
+    .centreline()
+    .unwrap();
+    let mut spec = SceneSpec::new("x");
+    spec.grass_width_m = 60.0;
+    assert_eq!(
+        build_scene(&tight, &spec, assets()),
+        Err(SceneError::GrassTooWide)
+    );
+    spec.grass_width_m = 20.0;
+    assert!(build_scene(&tight, &spec, assets()).is_ok());
+    assert!(SceneError::GrassTooWide.to_string().contains("grass band"));
+}

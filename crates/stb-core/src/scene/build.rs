@@ -99,6 +99,8 @@ pub enum SceneError {
     BadName(&'static str),
     /// The road bends within the stretch the grid and pit boxes need.
     NotStraight,
+    /// The grass band is wider than the tightest turn leaves room for.
+    GrassTooWide,
 }
 
 impl fmt::Display for SceneError {
@@ -113,6 +115,9 @@ impl fmt::Display for SceneError {
                 f,
                 "{what} must be unique, non-empty letters, digits, - _ or ."
             ),
+            Self::GrassTooWide => {
+                write!(f, "the grass band is wider than the tightest turn allows")
+            }
             Self::NotStraight => write!(f, "the grid and pit boxes need a straighter start line"),
         }
     }
@@ -160,6 +165,15 @@ fn validate(line: &Centreline, spec: &SceneSpec, assets: &SceneAssets) -> Result
         if !(v.is_finite() && v > 0.0) {
             return Err(SceneError::BadSize(what));
         }
+    }
+    // The inner grass band must not reach past the centre of the tightest turn, or it folds over.
+    let widest_half = line
+        .frames()
+        .iter()
+        .map(|f| f.half_width_left.max(f.half_width_right))
+        .fold(0.0, f64::max);
+    if widest_half + spec.grass_width_m >= line.min_turn_radius() {
+        return Err(SceneError::GrassTooWide);
     }
     // The grid and pits are placed by distance, so that stretch must be straight.
     let layout = MarkerLayout {

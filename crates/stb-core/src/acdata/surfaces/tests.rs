@@ -1,0 +1,43 @@
+//! Unit tests for `surfaces.ini` generation.
+
+use super::*;
+
+#[test]
+fn road_is_grippy_and_valid() {
+    // Road matches Mugello's tarmac: friction 0.99, counts for laps.
+    let road = surface_def(Surface::Road);
+    assert_eq!(
+        (road.key, road.friction, road.is_valid_track),
+        ("ROAD", 0.99, true)
+    );
+    assert!(!road.is_pitlane);
+}
+
+#[test]
+fn grass_is_slow_and_invalid() {
+    // Grass matches Mugello's GRS-CUT: low grip, black flag after 10 s, not a valid lap surface.
+    let grass = surface_def(Surface::Grass);
+    assert_eq!(
+        (grass.key, grass.friction, grass.is_valid_track),
+        ("GRASS", 0.6, false)
+    );
+    assert_eq!(grass.black_flag_time, 10.0);
+}
+
+#[test]
+fn ini_text_has_every_key_in_order() {
+    // Each section lists the 14 keys in Mugello's order, with 0/1 flags and CRLF endings.
+    let text = surfaces_ini(&Surface::ALL);
+    assert!(text.starts_with("[SURFACE_0]\r\nKEY=ROAD\r\nFRICTION=0.99\r\nDAMPING=0\r\nWAV=\r\n"));
+    assert!(text.contains("\r\n\r\n[SURFACE_1]\r\nKEY=GRASS\r\nFRICTION=0.6\r\n"));
+    assert!(text.contains("IS_VALID_TRACK=0\r\n"));
+    assert!(text.ends_with("VIBRATION_LENGTH=0.6\r\n"));
+    assert_eq!(text.matches("KEY=").count(), 2);
+    assert_eq!(text.lines().filter(|l| l.contains('=')).count(), 28);
+}
+
+#[test]
+fn no_surfaces_gives_an_empty_file() {
+    // Nothing to write.
+    assert_eq!(surfaces_ini(&[]), "");
+}
