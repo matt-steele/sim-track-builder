@@ -1,11 +1,12 @@
 ## Checks the window and rendering settings in project.godot: the UI must not
 ## scale when the window grows (so the map gets the extra room), the window must
-## be resizable, and 2D edges are antialiased.
+## be resizable, and 2D MSAA stays off: the Compatibility (GLES3) renderer does
+## not support it and warns on every start (edges are antialiased in the painter).
 extends "res://tests/unit_test.gd"
 
 ## Content scaling mode that keeps the UI at its natural size.
 const STRETCH_DISABLED := "disabled"
-## msaa_2d values: 0 is off, 2 is 4x.
+## msaa_2d value for off.
 const MSAA_OFF := 0
 
 
@@ -19,5 +20,10 @@ func test_window_is_resizable_with_a_minimum() -> void:
 	check(int(ProjectSettings.get_setting("display/window/size/min_height")) > 0, "min height")
 
 
-func test_2d_msaa_is_on() -> void:
-	check(int(ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_2d")) > MSAA_OFF, "msaa off")
+## The app uses the Compatibility renderer, where 2D MSAA only produces a warning.
+const COMPATIBILITY_RENDERER := "gl_compatibility"
+
+
+func test_2d_msaa_is_off_on_the_compatibility_renderer() -> void:
+	check(ProjectSettings.get_setting("rendering/renderer/rendering_method") == COMPATIBILITY_RENDERER, "renderer")
+	check(int(ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_2d")) == MSAA_OFF, "msaa on")

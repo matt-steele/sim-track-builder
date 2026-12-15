@@ -1,0 +1,147 @@
+//! Making the terrain meet the road: level under the road and its shoulders,
+//! then blend smoothly back into the natural ground (ENV-1 "always meets the track").
+
+use std::ops::RangeInclusive;
+
+use super::{GridSpec, Heightfield, smoothstep};
+use crate::math::Vec3;
+
+/// One point on the road's centre line, in world metres.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RoadSample {
+    /// Centre of the road surface (Y is the road's height there).
+    pub position: Vec3,
+    /// Half the road's width at this point, metres.
+    pub half_width_m: f64,
+}
+
+/// How the ground meets the road.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ConformSpec {
+    /// Ground beyond the road edge kept at road height, metres.
+    pub shoulder_m: f64,
+    /// Distance past the shoulder over which the ground blends back to its own height, metres.
+    pub blend_m: f64,
+    /// How far the ground sits under the road surface, so the two never flicker
+    /// through each other in the viewport, metres.
+    pub sink_m: f64,
+}
+
+impl Default for ConformSpec {
+    /// A 2 m shoulder, a 20 m blend and the ground 5 cm under the road.
+    fn default() -> Self {
+        Self {
+            shoulder_m: 2.0,
+            blend_m: 20.0,
+            sink_m: 0.05,
+        }
+    }
+}
+
+/// The closest road found so far for one node.
+#[derive(Debug, Clone, Copy)]
+struct Nearest {
+    /// Horizontal distance beyond the road edge (negative on the road), metres.
+    beyond_edge_m: f64,
+    /// Road height at the closest point, metres.
+    road_height_m: f64,
+}
+
+/// Levels and blends the ground along the road polyline `samples` (consecutive
+/// samples form segments; repeat the first sample at the end for a closed loop).
+/// Ground farther than `shoulder_m + blend_m` from the road is untouched.
+pub fn conform_to_road(hf: &mut Heightfield, samples: &[RoadSample], spec: &ConformSpec) {
+    // Find each node's nearest road segment, then set its height from that.
+    let nearest = nearest_road(hf, samples, spec.shoulder_m + spec.blend_m);
+    let cols = hf.spec().cols;
+    for (i, found) in nearest.iter().enumerate() {
+        let Some(n) = found else { continue };
+        let (col, row) = (i % cols, i / cols);
+        let target = n.road_height_m - spec.sink_m;
+        // Level on the road and shoulder, then ease back to the natural height.
+        let t = if spec.blend_m > 0.0 {
+            (n.beyond_edge_m - spec.shoulder_m) / spec.blend_m
+        } else {
+            f64::from(u8::from(n.beyond_edge_m > spec.shoulder_m))
+        };
+        let natural = hf.height(col, row);
+        hf.set_height(col, row, target + (natural - target) * smoothstep(t));
+    }
+}
+
+/// For every node, the nearest road segment within `reach_m` of the road edge.
+/// Visits only the nodes in each segment's padded bounding box.
+fn nearest_road(hf: &Heightfield, samples: &[RoadSample], reach_m: f64) -> Vec<Option<Nearest>> {
+    let spec = *hf.spec();
+    let mut best: Vec<Option<Nearest>> = vec![None; spec.cols * spec.rows];
+    for pair in samples.windows(2) {
+        let (a, b) = (pair[0], pair[1]);
+        let pad = a.half_width_m.max(b.half_width_m) + reach_m;
+        let lo = [
+            a.position.x.min(b.position.x) - pad,
+            a.position.z.min(b.position.z) - pad,
+        ];
+        let hi = [
+            a.position.x.max(b.position.x) + pad,
+            a.position.z.max(b.position.z) + pad,
+        ];
+        let Some((cols, rows)) = node_box(&spec, lo, hi) else {
+            continue;
+        };
+        for row in rows {
+            for col in cols.clone() {
+                let p = hf.node_position(col, row);
+                let found = segment_distance(&a, &b, p.x, p.z);
+                if found.beyond_edge_m > reach_m {
+                    continue;
+                }
+                let slot = &mut best[row * spec.cols + col];
+                if slot.is_none_or(|s| found.beyond_edge_m < s.beyond_edge_m) {
+                    *slot = Some(found);
+                }
+            }
+        }
+    }
+    best
+}
+
+/// The node columns and rows inside the world box `lo`..`hi` (X, Z), or `None`
+/// when the box misses the grid.
+fn node_box(
+    spec: &GridSpec,
+    lo: [f64; 2],
+    hi: [f64; 2],
+) -> Option<(RangeInclusive<usize>, RangeInclusive<usize>)> {
+    // The first node at or after each low edge to the last at or before each high edge, on the grid.
+    let (c0, r0) = spec.to_grid(lo[0], lo[1]);
+    let (c1, r1) = spec.to_grid(hi[0], hi[1]);
+    let span = |a: f64, b: f64, n: usize| {
+        let last = (n - 1) as f64;
+        (b >= 0.0 && a <= last).then(|| a.ceil().max(0.0) as usize..=b.floor().min(last) as usize)
+    };
+    Some((span(c0, c1, spec.cols)?, span(r0, r1, spec.rows)?))
+}
+
+/// Distance from ground point `gx`, `gz` to the road between `a` and `b`, beyond
+/// the road edge, with the road height at the closest point.
+fn segment_distance(a: &RoadSample, b: &RoadSample, gx: f64, gz: f64) -> Nearest {
+    // Project onto the segment in the ground plane, clamped to its ends.
+    let (dx, dz) = (b.position.x - a.position.x, b.position.z - a.position.z);
+    let len2 = dx * dx + dz * dz;
+    let along = if len2 > 0.0 {
+        (((gx - a.position.x) * dx + (gz - a.position.z) * dz) / len2).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    // Interpolate the road's height and width at that point.
+    let cx = a.position.x + dx * along;
+    let cz = a.position.z + dz * along;
+    let half = a.half_width_m + (b.half_width_m - a.half_width_m) * along;
+    Nearest {
+        beyond_edge_m: (gx - cx).hypot(gz - cz) - half,
+        road_height_m: a.position.y + (b.position.y - a.position.y) * along,
+    }
+}
+
+#[cfg(test)]
+mod tests;

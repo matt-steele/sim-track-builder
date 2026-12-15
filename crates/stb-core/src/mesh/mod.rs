@@ -5,4 +5,5 @@
 
 mod ribbon;
 
+pub(crate) use ribbon::make_mesh as ground_mesh;
 pub use ribbon::{RibbonError, RibbonSpec, bounding_sphere, min_vertex_limit, ribbon_meshes};
