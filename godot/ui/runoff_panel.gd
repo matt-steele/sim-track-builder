@@ -1,15 +1,17 @@
 ## The drivable areas card (ground model G 4/5): the areas as layers, top of the stack
 ## first; "Add area" with a surface, then a click beside the track to place it; Up and
 ## Down to restack the selected area; "Edit on map" to show and drag the boundaries;
-## "Add point" for a click on the selected area's boundary. It also holds the area
+## "Add point" for a click on the selected area's boundary; "Add band" with a surface and
+## a width, then two clicks beside the road for a verge band (T-021). It also holds the area
 ## selection (an area, and optionally one of its handles), which the area inspector
 ## shows; drags in the view come here as edits too.
 extends "res://ui/panel.gd"
 
 const RunoffView := preload("res://ui/runoff_view.gd")
+const BandTool := preload("res://ui/runoff_band_tool.gd")
 
 ## What the next map click adds.
-enum Adding { NOTHING, AREA, POINT }
+enum Adding { NOTHING, AREA, POINT, BAND }
 ## Words shown in the card.
 const NO_AREAS_TEXT := "No drivable areas yet. Add one, then click beside the track to place it."
 const EDIT_HINT_TEXT := "Drag the square anchors along the road edge and the round points to shape an area. Select a point to raise or lower it."
@@ -17,6 +19,11 @@ const ADD_AREA_TEXT := "Add area"
 const PLACE_AREA_TEXT := "Click beside the track"
 const ADD_POINT_TEXT := "Add point"
 const ADDING_POINT_TEXT := "Click on the boundary"
+const ADD_BAND_TEXT := "Add band"
+const BAND_START_TEXT := "Click where it starts"
+const BAND_END_TEXT := "Click where it ends"
+const BAND_WIDTH_TEXT := "Band width"
+const BAND_HINT_TEXT := "Click beside the road where the band starts, then where it ends. It goes on the side of the first click."
 const BROKEN_MARK := "  ⚠"
 ## Rows the layer list shows before it scrolls, and the height of one, pixels.
 const VISIBLE_ROWS := 5
@@ -29,6 +36,10 @@ var down_button := Button.new()
 var edit_toggle := CheckButton.new()
 var point_button := Button.new()
 var hint := Label.new()
+var band_menu := MenuButton.new()
+var band_width := SpinBox.new()
+## Remembers a verge band's first click while it is being placed.
+var band := BandTool.new()
 ## The selection: an area id, and one of its handle ids (such as `a1/0`) or empty.
 var selected_area := ""
 var selected_handle := ""
@@ -58,6 +69,7 @@ func _build() -> void:
 	for control in [add_menu, up_button, down_button]:
 		row.add_child(control)
 	add_child(row)
+	add_child(_band_row())
 	edit_toggle.text = "Edit on map"
 	edit_toggle.toggled.connect(set_editing)
 	add_child(edit_toggle)
@@ -67,6 +79,25 @@ func _build() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
 	add_child(hint)
+
+
+## The "Add band" menu (one item per surface) and the band width box, limits from the session.
+func _band_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	band_menu.flat = false
+	for surface: Dictionary in _surfaces:
+		band_menu.get_popup().add_item(surface["label"])
+	band_menu.get_popup().index_pressed.connect(func(i: int) -> void: start_adding_band(_surfaces[i]["value"]))
+	var limits: Dictionary = TrackSession.runoff_band_defaults()
+	band_width.min_value = limits["min_m"]
+	band_width.max_value = limits["max_m"]
+	band_width.step = limits["step_m"]
+	band_width.value = limits["width_m"]
+	band_width.suffix = "m"
+	band_width.tooltip_text = BAND_WIDTH_TEXT
+	row.add_child(band_menu)
+	row.add_child(band_width)
+	return row
 
 
 ## Whether the boundaries and handles are shown and draggable.
@@ -95,8 +126,18 @@ func set_editing(on: bool) -> void:
 
 ## Waits for a map click to place a new area of `surface` (turning editing on).
 func start_adding_area(surface: String) -> void:
+	_stop_adding()
 	_pending_surface = surface
 	adding_kind = Adding.AREA
+	edit_toggle.set_pressed_no_signal(true)
+	selection_changed.emit()
+
+
+## Waits for two map clicks to place a verge band of `surface` at the width in the box.
+func start_adding_band(surface: String) -> void:
+	_stop_adding()
+	band.begin(surface, band_width.value)
+	adding_kind = Adding.BAND
 	edit_toggle.set_pressed_no_signal(true)
 	selection_changed.emit()
 
@@ -110,6 +151,7 @@ func _on_point_toggled(on: bool) -> void:
 func _stop_adding() -> void:
 	adding_kind = Adding.NOTHING
 	_pending_surface = ""
+	band.cancel()
 	point_button.set_pressed_no_signal(false)
 
 
@@ -143,9 +185,12 @@ func move_handle(id: String, at: Vector2) -> bool:
 	return report(session.move_runoff_handle(id, at))
 
 
-## A map click while adding: places the pending area there, or adds a point to the
-## selected area's boundary; either is selected afterwards.
+## A map click while adding: places the pending area there, marks one end of a band
+## (the band is added on the second), or adds a point to the selected area's
+## boundary; a new area or point is selected afterwards.
 func tapped(at: Vector2) -> bool:
+	if adding_kind == Adding.BAND:
+		return _band_tapped(at)
 	var kind := adding_kind
 	var surface := _pending_surface
 	_stop_adding()
@@ -159,6 +204,27 @@ func tapped(at: Vector2) -> bool:
 		if result["error"] == "":
 			_select(selected_area, result["id"])
 	return report(result["error"])
+
+
+## A click while placing a band: the first marks its start (and keeps waiting), the
+## second adds it and selects it.
+func _band_tapped(at: Vector2) -> bool:
+	var first := not band.has_start
+	var result: Dictionary = band.click(session, at)
+	if first:
+		selection_changed.emit()
+		return true
+	_stop_adding()
+	if result["error"] == "":
+		_select(result["id"], "")
+	return report(result["error"])
+
+
+## The band menu's text: what the next click does while placing a band.
+func band_menu_text() -> String:
+	if adding_kind != Adding.BAND:
+		return ADD_BAND_TEXT
+	return BAND_END_TEXT if band.has_start else BAND_START_TEXT
 
 
 ## Moves the selected area up or down the stack.
@@ -212,11 +278,19 @@ func refresh() -> void:
 			layer_list.select(layer_list.item_count - 1)
 	layer_list.visible = not views.is_empty()
 	add_menu.text = PLACE_AREA_TEXT if adding_kind == Adding.AREA else ADD_AREA_TEXT
+	band_menu.text = band_menu_text()
 	up_button.disabled = selected_area == ""
 	down_button.disabled = selected_area == ""
 	point_button.disabled = not editing() or selected_area == ""
 	point_button.text = ADDING_POINT_TEXT if adding_kind == Adding.POINT else ADD_POINT_TEXT
-	hint.text = NO_AREAS_TEXT if views.is_empty() else EDIT_HINT_TEXT
+	hint.text = _hint_text(views.is_empty())
+
+
+## The hint under the card: how to place a band while placing one, otherwise how to start or edit.
+func _hint_text(empty: bool) -> String:
+	if adding_kind == Adding.BAND:
+		return BAND_HINT_TEXT
+	return NO_AREAS_TEXT if empty else EDIT_HINT_TEXT
 
 
 ## Drops a selected area or handle that no longer exists (removed or undone).

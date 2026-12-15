@@ -107,6 +107,21 @@ func _drivable_area(main: Control) -> void:
 	_check(main.runoff_inspector.set_value("heightOffsetM", 1.0), "point not raised")
 	var info: Dictionary = main.session.runoff_handle_info(panel.selected_handle)
 	_check(is_equal_approx(info["height_offset_m"], 1.0), "height offset not set")
+	_verge_band(main, left, right)
+
+
+## Adds a grass verge band on the right of the first straight with two map clicks (T-021),
+## then widens it from the area inspector's width field.
+func _verge_band(main: Control, left: PackedVector2Array, right: PackedVector2Array) -> void:
+	var panel: VBoxContainer = main.runoff_panel
+	panel.start_adding_band("grass")
+	main.refresh()
+	for along_m in [40.0, 110.0]:
+		var i := roundi(along_m / main.session.length_m() * (left.size() - 1))
+		main.view.runoff_tapped.emit(right[i] + (right[i] - left[i]).normalized() * 2.0)
+	_check(main.session.runoff_views().size() == 2, "band not added: " + main.status.text)
+	_check(main.runoff_card.visible, "band inspector not shown")
+	_check(main.runoff_inspector.set_value("evenWidthM", 8.0), "band not widened: " + main.status.text)
 
 
 func _export(main: Control, out_dir: String) -> void:
