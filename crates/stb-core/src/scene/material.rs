@@ -1,6 +1,20 @@
 //! The materials a track uses: their names, lighting values and shader bindings.
 
-use crate::kn5::{Material, MaterialProperty, Sampler};
+use super::Surface;
+use crate::kn5::{Material, MaterialProperty, Sampler, Texture};
+
+/// Material indices, matching the order [`scene_materials`] writes them.
+pub(super) const ROAD_MATERIAL_INDEX: i32 = 0;
+/// Index of the grass material.
+pub(super) const GRASS_MATERIAL_INDEX: i32 = 1;
+/// Index of the marker material.
+pub(super) const MARKER_MATERIAL_INDEX: i32 = 2;
+/// Index of the runoff material, written after the marker one when the track has areas.
+pub(super) const RUNOFF_MATERIAL_INDEX: i32 = 3;
+/// Index of the gravel material.
+pub(super) const GRAVEL_MATERIAL_INDEX: i32 = 4;
+/// Index of the sand material.
+pub(super) const SAND_MATERIAL_INDEX: i32 = 5;
 
 /// Name of the material the marker cubes use.
 pub(super) const MARKER_MATERIAL: &str = "markers";
@@ -39,6 +53,21 @@ pub(super) const GRASS_LOOK: MaterialLook = MaterialLook {
     diffuse: 0.6,
     specular: 0.0,
     specular_exp: 10.0,
+};
+/// Asphalt runoff: as the road.
+pub(super) const RUNOFF_LOOK: MaterialLook = MaterialLook {
+    name: "runoff",
+    ..ROAD_LOOK
+};
+/// Gravel: matte.
+pub(super) const GRAVEL_LOOK: MaterialLook = MaterialLook {
+    name: "gravel",
+    ..GRASS_LOOK
+};
+/// Sand: matte.
+pub(super) const SAND_LOOK: MaterialLook = MaterialLook {
+    name: "sand",
+    ..GRASS_LOOK
 };
 /// Marker cubes: matte and untextured.
 pub(super) const MARKER_LOOK: MaterialLook = MaterialLook {
@@ -79,6 +108,64 @@ pub(super) fn material(look: &MaterialLook, texture: Option<&str>) -> Material {
             .into_iter()
             .collect(),
     }
+}
+
+/// The textures the materials sample. Each is a whole DDS file.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SceneAssets {
+    /// Road texture, named by its `name` field in the `.kn5`.
+    pub road: Texture,
+    /// Grass texture.
+    pub grass: Texture,
+    /// Runoff, gravel and sand textures, needed when the spec has areas.
+    pub areas: Option<AreaTextures>,
+}
+
+/// The textures of the off-track area surfaces.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AreaTextures {
+    /// Asphalt runoff texture.
+    pub runoff: Texture,
+    /// Gravel texture.
+    pub gravel: Texture,
+    /// Sand texture.
+    pub sand: Texture,
+}
+
+/// The material index each surface's meshes use.
+pub(super) fn material_of(surface: Surface) -> i32 {
+    match surface {
+        Surface::Road | Surface::Pit => ROAD_MATERIAL_INDEX,
+        Surface::Grass => GRASS_MATERIAL_INDEX,
+        Surface::Runoff => RUNOFF_MATERIAL_INDEX,
+        Surface::Gravel => GRAVEL_MATERIAL_INDEX,
+        Surface::Sand => SAND_MATERIAL_INDEX,
+    }
+}
+
+/// The scene's materials and the textures they sample, in index order: road, grass,
+/// markers, then (only `with_areas`, and when the assets have them) runoff, gravel and sand.
+pub(super) fn scene_materials(
+    assets: SceneAssets,
+    with_areas: bool,
+) -> (Vec<Material>, Vec<Texture>) {
+    let mut materials = vec![
+        material(&ROAD_LOOK, Some(&assets.road.name)),
+        material(&GRASS_LOOK, Some(&assets.grass.name)),
+        material(&MARKER_LOOK, None),
+    ];
+    let mut textures = vec![assets.road, assets.grass];
+    if let Some(areas) = assets.areas.filter(|_| with_areas) {
+        for (look, texture) in [
+            (&RUNOFF_LOOK, areas.runoff),
+            (&GRAVEL_LOOK, areas.gravel),
+            (&SAND_LOOK, areas.sand),
+        ] {
+            materials.push(material(look, Some(&texture.name)));
+            textures.push(texture);
+        }
+    }
+    (materials, textures)
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 //! Surface types. Each is a mesh-name key AC looks up in `data/surfaces.ini`.
 
 /// A drivable or off-track surface the exporter builds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Surface {
     /// Asphalt the car drives on.
     Road,
@@ -9,11 +9,25 @@ pub enum Surface {
     Grass,
     /// The pit lane: road surface that AC treats as pit lane (`IS_PITLANE=1`).
     Pit,
+    /// Asphalt runoff: grips like the road, but laps that use it do not count.
+    Runoff,
+    /// A gravel trap: low grip and high drag.
+    Gravel,
+    /// Sand.
+    Sand,
 }
 
 impl Surface {
-    /// Every surface, in the order they are written to `surfaces.ini`.
-    pub const ALL: [Self; 3] = [Self::Road, Self::Grass, Self::Pit];
+    /// Every surface, in the order they are written to `surfaces.ini`. New surfaces
+    /// go at the end, so existing section numbers never change.
+    pub const ALL: [Self; 6] = [
+        Self::Road,
+        Self::Grass,
+        Self::Pit,
+        Self::Runoff,
+        Self::Gravel,
+        Self::Sand,
+    ];
 
     /// The key in collision mesh names (`01ROAD1`) and in `surfaces.ini`.
     #[must_use]
@@ -22,6 +36,9 @@ impl Surface {
             Self::Road => "ROAD",
             Self::Grass => "GRASS",
             Self::Pit => "PIT",
+            Self::Runoff => "RUNOFF",
+            Self::Gravel => "GRAVEL",
+            Self::Sand => "SAND",
         }
     }
 
@@ -46,6 +63,9 @@ mod tests {
         assert_eq!(Surface::Grass.mesh_name(12, 30), "12GRASS30");
         assert_eq!(Surface::Grass.mesh_name(105, 2), "105GRASS2");
         assert_eq!(Surface::Pit.mesh_name(1, 7), "01PIT7");
-        assert_eq!(Surface::ALL.len(), 3);
+        assert_eq!(Surface::Gravel.mesh_name(3, 41), "03GRAVEL41");
+        assert_eq!(Surface::Runoff.key(), "RUNOFF");
+        assert_eq!(Surface::Sand.key(), "SAND");
+        assert_eq!(Surface::ALL.len(), 6);
     }
 }

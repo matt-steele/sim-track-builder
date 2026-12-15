@@ -19,3 +19,12 @@ fn every_error_has_a_message() {
     assert!(errors[6].to_string().contains("nope"));
     assert!(errors[4].to_string().starts_with("elevation"));
 }
+
+#[test]
+fn area_errors_name_the_area() {
+    // An area's error says which one; a triangulation error says areas.
+    let area = ExportError::Area("Gravel trap 1".to_owned(), AreaError::CrossesRoad);
+    assert!(area.to_string().contains("\"Gravel trap 1\""));
+    let ground = ExportError::from(GroundError(spade::InsertionError::NAN));
+    assert!(ground.to_string().starts_with("areas"));
+}
