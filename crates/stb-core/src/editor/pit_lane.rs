@@ -174,9 +174,9 @@ impl Document {
             None => (&self.ids[(index + 1) % self.ids.len()], 0.0),
         };
         for point in [&mut pit.anchor.at, &mut pit.entry.at, &mut pit.exit.at] {
-            if &point.element == gone {
-                point.element.clone_from(to);
-                point.fraction = fraction;
+            if &point.station.element == gone {
+                point.station.element.clone_from(to);
+                point.station.fraction = fraction;
             }
         }
     }

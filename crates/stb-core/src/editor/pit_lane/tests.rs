@@ -36,7 +36,7 @@ fn a_document_starts_with_no_pit_lane() {
 fn adding_puts_one_lane_beside_the_element_on_the_inside() {
     let mut doc = with_pit();
     let pit = doc.pit_lane().unwrap();
-    assert_eq!(pit.anchor.at.element, "e1");
+    assert_eq!(pit.anchor.at.station.element, "e1");
     // The default corner turns right, so the inside is the right.
     assert_eq!(pit.anchor.at.side, Side::Right);
     assert!(
@@ -125,7 +125,10 @@ fn removing_a_main_element_moves_pit_places_to_a_neighbour() {
     doc.remove(0).unwrap();
     let pit = doc.pit_lane().unwrap();
     for point in [&pit.anchor.at, &pit.entry.at, &pit.exit.at] {
-        assert_eq!((point.element.as_str(), point.fraction), ("e2", 0.0));
+        assert_eq!(
+            (point.station.element.as_str(), point.station.fraction),
+            ("e2", 0.0)
+        );
     }
     assert_eq!(pit.check(doc.ids()), Ok(()));
     // Places on a later element go to the end of the one before.
@@ -133,7 +136,10 @@ fn removing_a_main_element_moves_pit_places_to_a_neighbour() {
         .unwrap();
     doc.remove(2).unwrap();
     let at = &doc.pit_lane().unwrap().anchor.at;
-    assert_eq!((at.element.as_str(), at.fraction), ("e3", 1.0));
+    assert_eq!(
+        (at.station.element.as_str(), at.station.fraction),
+        ("e3", 1.0)
+    );
     // With no pit lane, removing still works.
     let mut plain = Document::default();
     plain.remove(0).unwrap();
@@ -155,7 +161,7 @@ fn the_pit_lane_saves_and_reopens() {
 #[test]
 fn a_pit_lane_that_does_not_fit_the_track_is_kept_as_read() {
     let mut doc = with_pit();
-    doc.pit.as_mut().unwrap().exit.at.element = "e99".to_owned();
+    doc.pit.as_mut().unwrap().exit.at.station.element = "e99".to_owned();
     let text = doc.to_file_text("Odd", "NOW");
     let again = open_file(&text).unwrap();
     assert!(again.pit_lane().is_none());

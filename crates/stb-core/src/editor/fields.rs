@@ -31,6 +31,16 @@ const MAX_ROTATION_DEG: f64 = 180.0;
 /// The optional length field, which reads as its effective length when unset.
 pub const LENGTH_FIELD: &str = "lengthM";
 
+/// Fields whose slider covers the usual range but which may be typed larger: lengths,
+/// and the pit lane's gap, tapers and first box (T-039), which the pit lane checks.
+const OPEN_ENDED_FIELDS: [&str; 5] = [
+    LENGTH_FIELD,
+    "/anchor/gapM",
+    "/entry/taperM",
+    "/exit/taperM",
+    "/boxes/firstM",
+];
+
 /// How a field is edited.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Control {
@@ -69,7 +79,7 @@ impl FieldInfo {
     /// the usual range, but a straight or chicane may be as long as the track needs.
     #[must_use]
     pub fn open_ended(&self) -> bool {
-        self.name == LENGTH_FIELD
+        OPEN_ENDED_FIELDS.contains(&self.name)
     }
 }
 

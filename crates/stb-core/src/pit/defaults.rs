@@ -3,7 +3,7 @@
 use super::spec::{
     BodyAnchor, Limiter, Merge, PitBoxes, PitElement, PitLaneSpec, Side, TrackPoint,
 };
-use crate::layout::{CornerSpec, ElementSpec, StraightSpec, TrackSpec, TurnDirection};
+use crate::layout::{CornerSpec, ElementSpec, Station, StraightSpec, TrackSpec, TurnDirection};
 use crate::scene::DEFAULT_PIT_BOXES;
 
 /// Width of a new pit lane body, metres.
@@ -66,8 +66,7 @@ impl PitLaneSpec {
     #[must_use]
     pub fn beside(element_id: &str, element_length_m: f64, side: Side) -> Self {
         let point = |fraction| TrackPoint {
-            element: element_id.to_owned(),
-            fraction,
+            station: Station::new(element_id, fraction),
             side,
         };
         let merge = |fraction| Merge {

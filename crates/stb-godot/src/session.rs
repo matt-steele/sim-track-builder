@@ -8,6 +8,8 @@ mod describe;
 mod direction;
 mod files;
 mod line;
+mod pit;
+mod pit_edit;
 mod preview;
 mod start;
 
@@ -21,6 +23,9 @@ use stb_core::editor::{
 
 pub use files::ExportReport;
 pub use line::HandleView;
+pub use pit::{
+    BLEND_ADD_RADIUS_M, BODY_HANDLE, ENTRY_HANDLE, EXIT_HANDLE, PitHandleView, PitView, pit_end,
+};
 pub use preview::{EDGE_CENTRE, EDGE_LEFT, EDGE_RIGHT, Edge, EndMarker};
 pub use start::{SlotView, StartView};
 
@@ -30,7 +35,7 @@ pub(crate) fn describe_error(error: impl std::fmt::Display) -> String {
 }
 
 /// The element kind with a UI name.
-fn kind(name: &str) -> Result<ElementKind, String> {
+pub(crate) fn kind(name: &str) -> Result<ElementKind, String> {
     ElementKind::from_name(name).ok_or_else(|| format!("unknown element type `{name}`"))
 }
 

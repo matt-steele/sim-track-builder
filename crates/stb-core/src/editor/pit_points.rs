@@ -5,14 +5,18 @@
 use serde_json::Value;
 
 use super::document::{Document, EditError};
+use crate::layout::Station;
 use crate::pit::{BlendPoint, PitEnd, PitLaneSpec, Side, TrackPoint};
 
 /// The pit lane settings [`Document::set_pit_setting`] accepts, as JSON pointers into
 /// the pit lane's save form. Places, elements and blend points have their own edits.
-pub const PIT_SETTINGS: [&str; 11] = [
+pub const PIT_SETTINGS: [&str; 14] = [
+    "/anchor/at/side",
     "/anchor/gapM",
     "/anchor/headingDeg",
+    "/entry/at/side",
     "/entry/taperM",
+    "/exit/at/side",
     "/exit/taperM",
     "/boxes/count",
     "/boxes/firstM",
@@ -43,9 +47,18 @@ fn with_setting(spec: &PitLaneSpec, path: &str, value: Value) -> Result<PitLaneS
     // The pit lane always writes as JSON, and every listed setting is present in it.
     let mut form = serde_json::to_value(spec).unwrap_or_default();
     if let Some(slot) = form.pointer_mut(path) {
-        *slot = value;
+        *slot = whole_if_counted(slot, value);
     }
     serde_json::from_value(form).map_err(|e| bad(format!("bad value for `{path}`: {e}")))
+}
+
+/// `value` as a whole number when the setting it replaces is one (a count) and it has
+/// no fraction, since sliders send every number as a float.
+fn whole_if_counted(current: &Value, value: Value) -> Value {
+    match value.as_f64() {
+        Some(v) if current.is_u64() && v >= 0.0 && v.fract() == 0.0 => Value::from(v as u64),
+        _ => value,
+    }
 }
 
 /// The next free blend point id in `points`: one past the largest `n<number>`.
@@ -88,10 +101,33 @@ impl Document {
                 PitPlace::Merge(end) => &mut pit.merge_mut(end).at,
             };
             *at = TrackPoint {
-                element,
-                fraction,
+                station: Station { element, fraction },
                 side,
             };
+            Ok(())
+        })
+    }
+
+    /// Moves the body's start to main element `index`, `fraction` along it, on `side`,
+    /// `gap_m` off the track edge: what dragging the body's handle does, in one edit.
+    ///
+    /// # Errors
+    /// [`EditError::NoSuchElement`], or the pit lane's checks.
+    pub fn set_pit_anchor(
+        &mut self,
+        index: usize,
+        fraction: f64,
+        side: Side,
+        gap_m: f64,
+    ) -> Result<(), EditError> {
+        self.element(index)?;
+        let element = self.ids[index].clone();
+        self.edit_pit(|pit| {
+            pit.anchor.at = TrackPoint {
+                station: Station { element, fraction },
+                side,
+            };
+            pit.anchor.gap_m = gap_m;
             Ok(())
         })
     }

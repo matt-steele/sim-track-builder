@@ -71,9 +71,9 @@ fn a_drag_of_a_place_is_one_undo_step() {
             )
             .unwrap();
     }
-    assert_eq!(pit(&editor).entry.at.fraction, 0.3);
+    assert_eq!(pit(&editor).entry.at.station.fraction, 0.3);
     assert!(editor.undo());
-    assert_eq!(pit(&editor).entry.at.fraction, 0.0);
+    assert_eq!(pit(&editor).entry.at.station.fraction, 0.0);
 }
 
 #[test]
@@ -126,4 +126,18 @@ fn the_pit_shape_follows_the_document() {
     let shape = editor.pit_shape().unwrap().unwrap();
     assert!(shape.length_m > 0.0);
     assert!(!shape.boxes.is_empty());
+}
+
+#[test]
+fn an_anchor_drag_is_one_undo_step() {
+    let mut editor = editor();
+    editor
+        .move_pit_anchor(0, 0.3, Side::Right, 20.0, 10_000)
+        .unwrap();
+    editor
+        .move_pit_anchor(0, 0.35, Side::Right, 25.0, 10_050)
+        .unwrap();
+    assert_eq!(pit(&editor).anchor.gap_m, 25.0);
+    assert!(editor.undo());
+    assert_eq!(pit(&editor).anchor.gap_m, crate::pit::DEFAULT_GAP_M);
 }

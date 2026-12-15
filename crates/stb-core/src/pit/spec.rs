@@ -8,7 +8,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::layout::ElementSpec;
+use crate::layout::{ElementSpec, Station};
 
 /// A side of a lane, looking in the driving direction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -40,14 +40,14 @@ impl Side {
     }
 }
 
-/// A place at one edge of the main track.
+/// A place at one edge of the main track: a shared [`Station`] plus the edge.
+/// Saved flat, as `{"element", "fraction", "side"}`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TrackPoint {
-    /// Id of the main-track element it sits on.
-    pub element: String,
-    /// How far along that element, 0 (its start) to 1 (its end).
-    pub fraction: f64,
+    /// The main-track element it sits on and how far along it.
+    #[serde(flatten)]
+    pub station: Station,
     /// Which edge of the main track.
     pub side: Side,
 }

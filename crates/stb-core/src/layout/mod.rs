@@ -21,6 +21,7 @@ mod lookup;
 mod place;
 mod shapes;
 mod spec;
+mod station;
 mod table;
 
 pub use build::{
@@ -42,4 +43,5 @@ pub use spec::{
     ApexType, ChicaneDirection, ChicaneSpec, CornerSpec, ElementSpec, Pose, StraightSpec,
     TrackSpec, TurnDirection,
 };
+pub use station::{Station, station_at, station_s};
 pub use table::{MAX_WIDTH_M, MIN_WIDTH_M, clamp_width};

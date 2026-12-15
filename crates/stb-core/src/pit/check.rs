@@ -108,12 +108,12 @@ fn unique<'a>(ids: impl IntoIterator<Item = &'a String>) -> Result<(), PitError>
 
 /// Checks a place on the main track: a known element and a fraction along it.
 fn check_point(point: &TrackPoint, main_ids: &[String]) -> Result<(), PitError> {
-    if !main_ids.contains(&point.element) {
-        return Err(PitError::UnknownElement(point.element.clone()));
+    if !main_ids.contains(&point.station.element) {
+        return Err(PitError::UnknownElement(point.station.element.clone()));
     }
     in_range(
         "the place along the element",
-        point.fraction,
+        point.station.fraction,
         &FRACTION_RANGE,
     )
 }

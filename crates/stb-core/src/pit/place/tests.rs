@@ -4,8 +4,7 @@ use crate::pit::test_support::{ROAD_WIDTH_M, STRAIGHT_M, ids, stadium};
 /// A point on element `element` at `fraction`, on `side`.
 fn point(element: &str, fraction: f64, side: Side) -> TrackPoint {
     TrackPoint {
-        element: element.to_owned(),
-        fraction,
+        station: crate::layout::Station::new(element, fraction),
         side,
     }
 }

@@ -2,15 +2,13 @@
 //! to a centreline distance, and poses beside the track at a sideways offset.
 
 use super::spec::{Side, TrackPoint};
-use crate::layout::{Layout, LayoutSample, Pose, offset_point};
+use crate::layout::{Layout, LayoutSample, Pose, offset_point, station_s};
 
 /// The centreline distance of `point` on `track`, metres, or `None` when its element
 /// is not in `ids` (the main track's element ids, in order).
 #[must_use]
 pub fn station_of(point: &TrackPoint, ids: &[String], track: &Layout) -> Option<f64> {
-    let index = ids.iter().position(|id| *id == point.element)?;
-    let start = *track.element_starts.get(index)?;
-    Some(start + point.fraction * track.element_length_m(index))
+    station_s(&point.station, ids, track)
 }
 
 /// The track at distance `s`, wrapping round a closed circuit and clamping an open layout.

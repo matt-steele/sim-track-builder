@@ -1,0 +1,242 @@
+//! The pit lane in the session (T-039): what the map draws (the lane, its boxes,
+//! limiter and warnings) and its handles: the entry and exit merges, the body's
+//! start and the blend points. Map coordinates are metres, x east and y south.
+
+use stb_core::layout::offset_point;
+use stb_core::pit::{
+    ALONG_RANGE, BLEND_OFFSET_RANGE_M, BlendEnds, PitEnd, PitLaneSpec, PitShape, Side,
+    beside_track, blend_ends, locate_on_blend, pushed, station_of,
+};
+
+use super::line::{to_map, to_plan};
+use super::{Session, describe_error};
+
+/// Handle id of the entry merge; its blend points are `entry/<id>`.
+pub const ENTRY_HANDLE: &str = "entry";
+/// Handle id of the exit merge; its blend points are `exit/<id>`.
+pub const EXIT_HANDLE: &str = "exit";
+/// Handle id of the body's start.
+pub const BODY_HANDLE: &str = "body";
+/// Separates a blend's end from a blend point's id in a handle id.
+const BLEND_SEPARATOR: char = '/';
+/// A click further than this from both blends adds no blend point, metres.
+pub const BLEND_ADD_RADIUS_M: f64 = 15.0;
+
+/// The built pit lane as the map draws it.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct PitView {
+    /// The lane's centreline, entry merge to exit merge.
+    pub centre: Vec<[f32; 2]>,
+    /// The lane's left and right edges.
+    pub left: Vec<[f32; 2]>,
+    /// See `left`.
+    pub right: Vec<[f32; 2]>,
+    /// Where each box's car parks.
+    pub boxes: Vec<[f32; 2]>,
+    /// The limiter's start and end, each as a line across the lane `[left, right]`.
+    pub limiter: [[[f32; 2]; 2]; 2],
+    /// A line across the lane at the start of each body element.
+    pub element_starts: Vec<[[f32; 2]; 2]>,
+    /// Warnings, as text for the UI.
+    pub warnings: Vec<String>,
+    /// Boxes asked for.
+    pub boxes_wanted: usize,
+    /// True when export can use the lane (it does not cross the track).
+    pub can_export: bool,
+}
+
+/// One pit lane handle as the map draws it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PitHandleView {
+    /// Stable id: `entry`, `exit`, `body`, or `entry/n1` and the like for blend points.
+    pub id: String,
+    /// What it is: `merge`, `body` or `blend`.
+    pub kind: &'static str,
+    /// Map position, metres.
+    pub at: [f32; 2],
+}
+
+/// The pit end named `name` (`entry` or `exit`).
+///
+/// # Errors
+/// Any other name, as text for the UI.
+pub fn pit_end(name: &str) -> Result<PitEnd, String> {
+    match name {
+        ENTRY_HANDLE => Ok(PitEnd::Entry),
+        EXIT_HANDLE => Ok(PitEnd::Exit),
+        other => Err(format!("the pit lane has no end `{other}`")),
+    }
+}
+
+/// The side a signed offset (positive left) lies on.
+pub(super) fn side_of(offset_m: f64) -> Side {
+    if offset_m >= 0.0 {
+        Side::Left
+    } else {
+        Side::Right
+    }
+}
+
+/// The line across the lane at distance `s`, `[left edge, right edge]`.
+fn across(shape: &PitShape, s: f64) -> [[f32; 2]; 2] {
+    let at = shape.sample_at(s);
+    [at.half_width, -at.half_width].map(|offset| {
+        let (x, y) = offset_point(&at.pose, offset);
+        to_map(x, y)
+    })
+}
+
+/// The map view of a built lane asking for `wanted` boxes.
+fn view_of(shape: &PitShape, wanted: usize) -> PitView {
+    let edge = |sign: f64| -> Vec<[f32; 2]> {
+        shape
+            .samples
+            .iter()
+            .map(|p| {
+                let (x, y) = offset_point(&p.pose, sign * p.half_width);
+                to_map(x, y)
+            })
+            .collect()
+    };
+    PitView {
+        centre: shape
+            .samples
+            .iter()
+            .map(|p| to_map(p.pose.x, p.pose.y))
+            .collect(),
+        left: edge(1.0),
+        right: edge(-1.0),
+        boxes: shape
+            .boxes
+            .iter()
+            .map(|b| to_map(b.pose.x, b.pose.y))
+            .collect(),
+        limiter: [
+            across(shape, shape.limiter.0),
+            across(shape, shape.limiter.1),
+        ],
+        element_starts: shape
+            .element_starts
+            .iter()
+            .map(|s| across(shape, *s))
+            .collect(),
+        warnings: shape.warnings.iter().map(ToString::to_string).collect(),
+        boxes_wanted: wanted,
+        can_export: shape.can_export(),
+    }
+}
+
+impl Session {
+    /// The pit lane, if the track has one.
+    fn pit_spec(&self) -> Option<&PitLaneSpec> {
+        self.editor.document().pit_lane()
+    }
+
+    /// True when the track has a pit lane.
+    #[must_use]
+    pub fn has_pit_lane(&self) -> bool {
+        self.pit_spec().is_some()
+    }
+
+    /// The pit lane as the map draws it, `None` without one, or the reason it does not build.
+    #[must_use]
+    pub fn pit_view(&self) -> Option<Result<PitView, String>> {
+        let wanted = self.pit_spec()?.boxes.count;
+        let shape = self.editor.pit_shape()?;
+        Some(shape.map(|s| view_of(&s, wanted)).map_err(describe_error))
+    }
+
+    /// Both blends' ends, when the track has a pit lane that builds.
+    pub(super) fn pit_blend_ends(&self) -> Option<BlendEnds> {
+        let doc = self.editor.document();
+        blend_ends(doc.pit_lane()?, doc.ids(), self.editor.layout()).ok()
+    }
+
+    /// Every pit lane handle: both merges, the body's start, then each blend's points.
+    #[must_use]
+    pub fn pit_handles(&self) -> Vec<PitHandleView> {
+        let (Some(spec), Some(ends)) = (self.pit_spec(), self.pit_blend_ends()) else {
+            return Vec::new();
+        };
+        let (doc, track) = (self.editor.document(), self.editor.layout());
+        let handle = |id: String, kind, x: f64, y: f64| PitHandleView {
+            id,
+            kind,
+            at: to_map(x, y),
+        };
+        let mut list = Vec::new();
+        for (end, id, lane_pose) in [
+            (PitEnd::Entry, ENTRY_HANDLE, ends.entry.1),
+            (PitEnd::Exit, EXIT_HANDLE, ends.exit.0),
+        ] {
+            let merge = spec.merge(end);
+            let half = lane_half_width(spec, end);
+            if let Some(s) = station_of(&merge.at, doc.ids(), track) {
+                let at = beside_track(track, s, merge.at.side, half);
+                list.push(handle(id.to_owned(), "merge", at.x, at.y));
+            }
+            if end == PitEnd::Entry {
+                list.push(handle(
+                    BODY_HANDLE.to_owned(),
+                    "body",
+                    lane_pose.x,
+                    lane_pose.y,
+                ));
+            }
+        }
+        for end in [PitEnd::Entry, PitEnd::Exit] {
+            let (from, to) = ends.of(end);
+            let name = if end == PitEnd::Entry {
+                ENTRY_HANDLE
+            } else {
+                EXIT_HANDLE
+            };
+            for point in &spec.merge(end).points {
+                let (x, y) = pushed(from, to, point);
+                list.push(handle(
+                    format!("{name}{BLEND_SEPARATOR}{}", point.id),
+                    "blend",
+                    x,
+                    y,
+                ));
+            }
+        }
+        list
+    }
+
+    /// The id of the pit handle nearest map position `at`, if one is within `radius_m`.
+    #[must_use]
+    pub fn pit_handle_at(&self, at: [f64; 2], radius_m: f64) -> Option<String> {
+        let distance =
+            |h: &PitHandleView| (f64::from(h.at[0]) - at[0]).hypot(f64::from(h.at[1]) - at[1]);
+        self.pit_handles()
+            .into_iter()
+            .map(|h| (distance(&h), h))
+            .filter(|(d, _)| *d <= radius_m)
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, h)| h.id)
+    }
+
+    /// The blend point a map position stands for on the blend at `end`, held in range.
+    pub(super) fn blend_spot(&self, end: PitEnd, at: [f64; 2]) -> Option<(f64, f64)> {
+        let (from, to) = self.pit_blend_ends()?.of(end);
+        let (along, offset) = locate_on_blend(from, to, to_plan(at));
+        let clamp = |v: f64, r: &std::ops::RangeInclusive<f64>| v.clamp(*r.start(), *r.end());
+        Some((
+            clamp(along, &ALONG_RANGE),
+            clamp(offset, &BLEND_OFFSET_RANGE_M),
+        ))
+    }
+}
+
+/// Half the lane's width where the blend at `end` meets the body.
+pub(super) fn lane_half_width(spec: &PitLaneSpec, end: PitEnd) -> f64 {
+    let element = match end {
+        PitEnd::Entry => spec.elements.first(),
+        PitEnd::Exit => spec.elements.last(),
+    };
+    element.map_or(0.0, |e| e.spec.width_m() / 2.0)
+}
+
+#[cfg(test)]
+mod tests;

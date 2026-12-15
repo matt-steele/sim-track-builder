@@ -1,0 +1,150 @@
+//! The pit lane's editable settings described like element fields (T-039), so the
+//! Godot UI builds its controls from them and hard-codes no label or limit (NFR-18).
+//! Field names are the paths [`Document::set_pit_setting`](super::Document::set_pit_setting) takes.
+
+use serde_json::Value;
+
+use super::fields::{Control, FieldInfo};
+use crate::pit::{BOX_SPACING_RANGE_M, HEADING_RANGE_DEG, PitEnd, PitLaneSpec, SPEED_RANGE_KMH};
+use crate::scene::MAX_SLOTS;
+
+/// Which group of pit lane settings: the whole lane, or one merge's attributes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PitFieldGroup {
+    /// Where the body sits, the boxes and the limiter (the left column's card).
+    Lane,
+    /// One merge: its side of the track and its taper (the inspector, when selected).
+    Merge(PitEnd),
+}
+
+/// Sides of the track or lane, as save value and label.
+const SIDES: &[(&str, &str)] = &[("left", "Left"), ("right", "Right")];
+/// Slider top for distances that may also be typed longer, metres.
+const DISTANCE_SLIDER_MAX_M: f64 = 200.0;
+/// Slider top for the gap to the track, metres; a larger gap may be typed.
+const GAP_SLIDER_MAX_M: f64 = 100.0;
+/// Slider steps: half metres, whole metres, degrees, km/h and boxes.
+const HALF_METRE: f64 = 0.5;
+/// A whole metre or degree.
+const WHOLE: f64 = 1.0;
+/// Speed limit step, km/h.
+const SPEED_STEP_KMH: f64 = 5.0;
+/// Units shown after numbers.
+const METRES: &str = "m";
+/// Degrees.
+const DEGREES: &str = "°";
+/// Kilometres per hour.
+const KMH: &str = "km/h";
+/// No unit (a count).
+const NO_UNIT: &str = "";
+
+/// A slider from `min` to `max` in `step`s, with `unit` and unlabelled ends.
+const fn slider(min: f64, max: f64, step: f64, unit: &'static str) -> Control {
+    Control::Slider {
+        min,
+        max,
+        step,
+        unit,
+        ends: ("", ""),
+    }
+}
+
+/// A row of the settings table: `(path, label, control)`.
+type Row = (&'static str, &'static str, Control);
+
+/// Where the body sits and its speed limit, in card order.
+fn place_rows() -> Vec<Row> {
+    let shift = slider(-DISTANCE_SLIDER_MAX_M, DISTANCE_SLIDER_MAX_M, WHOLE, METRES);
+    let (heading, speed) = (&HEADING_RANGE_DEG, &SPEED_RANGE_KMH);
+    vec![
+        (
+            "/anchor/at/side",
+            "Side of the track",
+            Control::Choice(SIDES),
+        ),
+        (
+            "/anchor/gapM",
+            "Gap to the track",
+            slider(0.0, GAP_SLIDER_MAX_M, HALF_METRE, METRES),
+        ),
+        (
+            "/anchor/headingDeg",
+            "Body turn",
+            slider(*heading.start(), *heading.end(), WHOLE, DEGREES),
+        ),
+        (
+            "/limiter/speedKmh",
+            "Speed limit",
+            slider(*speed.start(), *speed.end(), SPEED_STEP_KMH, KMH),
+        ),
+        ("/limiter/startM", "Limit starts (from body start)", shift),
+        ("/limiter/endM", "Limit ends (from body end)", shift),
+    ]
+}
+
+/// The pit boxes, in card order.
+fn box_rows() -> Vec<Row> {
+    let spacing = &BOX_SPACING_RANGE_M;
+    vec![
+        (
+            "/boxes/count",
+            "Pit boxes",
+            slider(1.0, MAX_SLOTS as f64, WHOLE, NO_UNIT),
+        ),
+        (
+            "/boxes/firstM",
+            "First box (from body start)",
+            slider(0.0, DISTANCE_SLIDER_MAX_M, WHOLE, METRES),
+        ),
+        (
+            "/boxes/spacingM",
+            "Box spacing",
+            slider(*spacing.start(), *spacing.end(), HALF_METRE, METRES),
+        ),
+        ("/boxes/side", "Garage side", Control::Choice(SIDES)),
+    ]
+}
+
+/// The whole lane's settings, in card order.
+fn lane_table() -> Vec<Row> {
+    place_rows().into_iter().chain(box_rows()).collect()
+}
+
+/// One merge's attributes: `(path, label, control)`.
+fn merge_table(end: PitEnd) -> Vec<Row> {
+    let (side, taper) = match end {
+        PitEnd::Entry => ("/entry/at/side", "/entry/taperM"),
+        PitEnd::Exit => ("/exit/at/side", "/exit/taperM"),
+    };
+    vec![
+        (side, "Joins the track on", Control::Choice(SIDES)),
+        (
+            taper,
+            "Taper along the edge",
+            slider(0.0, DISTANCE_SLIDER_MAX_M, WHOLE, METRES),
+        ),
+    ]
+}
+
+/// The settings of `group` with their values from `spec`.
+#[must_use]
+pub fn pit_fields(spec: &PitLaneSpec, group: PitFieldGroup) -> Vec<FieldInfo> {
+    let table = match group {
+        PitFieldGroup::Lane => lane_table(),
+        PitFieldGroup::Merge(end) => merge_table(end),
+    };
+    // Values come from the save form, so paths and values always match what set_pit_setting takes.
+    let form = serde_json::to_value(spec).unwrap_or(Value::Null);
+    table
+        .into_iter()
+        .map(|(name, label, control)| FieldInfo {
+            name,
+            label,
+            control,
+            value: form.pointer(name).cloned().unwrap_or(Value::Null),
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests;

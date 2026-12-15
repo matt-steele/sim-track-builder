@@ -101,3 +101,20 @@ fn min_radius_reads_a_circle() {
     assert!((min_radius_m(&circle) - 25.0).abs() < 1e-6);
     assert_eq!(min_radius_m(&circle[..2]), f64::INFINITY);
 }
+
+#[test]
+fn locate_inverts_pushed() {
+    let (from, to) = (pose(0.0, 0.0, 0.0), pose(60.0, 15.0, 0.0));
+    for (along, offset) in [(0.2, 3.0), (0.5, -6.0), (0.8, 0.0)] {
+        let at = pushed(from, to, &point(along, offset));
+        let (a, o) = locate_on_blend(from, to, at);
+        assert!((a - along).abs() < 1e-3, "{a} vs {along}");
+        assert!((o - offset).abs() < 1e-2, "{o} vs {offset}");
+    }
+    // Points past the ends clamp to them.
+    let (a, _) = locate_on_blend(from, to, (-20.0, 0.0));
+    assert_eq!(a, 0.0);
+    // A blend with no length still answers.
+    let same = pose(1.0, 1.0, 0.0);
+    assert_eq!(locate_on_blend(same, same, (1.0, 2.0)), (0.0, 1.0));
+}

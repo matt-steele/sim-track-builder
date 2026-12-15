@@ -70,13 +70,13 @@ fn body_width_must_be_a_track_width() {
 #[test]
 fn every_track_point_must_name_a_main_element() {
     let mut spec = lane();
-    spec.anchor.at.element = "e9".to_owned();
+    spec.anchor.at.station.element = "e9".to_owned();
     assert_eq!(
         spec.check(&ids()),
         Err(PitError::UnknownElement("e9".to_owned()))
     );
     let mut spec = lane();
-    spec.exit.at.element = "e7".to_owned();
+    spec.exit.at.station.element = "e7".to_owned();
     assert_eq!(
         spec.check(&ids()),
         Err(PitError::UnknownElement("e7".to_owned()))
@@ -86,7 +86,7 @@ fn every_track_point_must_name_a_main_element() {
 #[test]
 fn fractions_gap_and_heading_must_be_in_range() {
     let mut spec = lane();
-    spec.entry.at.fraction = 1.5;
+    spec.entry.at.station.fraction = 1.5;
     assert_eq!(what(spec.check(&ids())), "the place along the element");
     let mut spec = lane();
     spec.anchor.gap_m = -1.0;
