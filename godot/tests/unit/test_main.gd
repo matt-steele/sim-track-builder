@@ -134,3 +134,9 @@ func test_card_wraps_a_panel() -> void:
 	check(inner.get_parent() == wrapper, "not wrapped")
 	check(wrapper.theme_type_variation == Main.EditorTheme.CARD_VARIATION, "variation")
 	wrapper.free()
+
+
+func test_scroll_of_finds_the_column_scroll_container() -> void:
+	var main := _main()
+	var column: Control = main.scroll_of(main.element_list.get_parent().get_parent())
+	check(column is ScrollContainer and column.is_inside_tree(), "column scroll not in the tree")

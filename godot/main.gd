@@ -92,7 +92,7 @@ func _build_left_column() -> Control:
 	side.add_child(file_bar)
 	for panel in [element_list, layout_panel, export_panel]:
 		side.add_child(card(panel))
-	return side.get_parent()
+	return scroll_of(side)
 
 
 ## The right column: the selected element's card, or a hint when none is selected.
@@ -105,7 +105,12 @@ func _build_inspector() -> Control:
 	inspector_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	inspector_hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
 	side.add_child(inspector_hint)
-	return side.get_parent()
+	return scroll_of(side)
+
+
+## The scroll container of a column made by `_column` (box -> margin -> scroll).
+static func scroll_of(column_box: Control) -> Control:
+	return column_box.get_parent().get_parent()
 
 
 ## A scrolling column of the given width; returns the VBox to fill (its parent is the column).

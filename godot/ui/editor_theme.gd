@@ -38,6 +38,8 @@ const FONT_SIZE_HEADING := 11
 ## Thickness of a slider's track and the size of its grabber, pixels.
 const SLIDER_TRACK := 5
 const SLIDER_GRABBER := 14
+## Vertical gap between list rows, pixels.
+const LIST_SEPARATION := 4
 ## Theme type variation for a card (PanelContainer).
 const CARD_VARIATION := &"Card"
 ## Theme type variation for the primary action button.
@@ -152,7 +154,7 @@ static func _add_lists(theme: Theme) -> void:
 	theme.set_stylebox("selected", "ItemList", box(COLOUR_SELECTION, RADIUS_CONTROL))
 	theme.set_stylebox("selected_focus", "ItemList", box(COLOUR_SELECTION, RADIUS_CONTROL))
 	theme.set_stylebox("hovered", "ItemList", box(COLOUR_CONTROL_HOVER, RADIUS_CONTROL))
-	theme.set_constant("v_separation", "ItemList", 4)
+	theme.set_constant("v_separation", "ItemList", LIST_SEPARATION)
 	theme.set_color("font_color", "ItemList", COLOUR_TEXT_MUTED)
 	theme.set_color("font_selected_color", "ItemList", Color.WHITE)
 
