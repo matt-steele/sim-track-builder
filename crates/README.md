@@ -134,15 +134,36 @@ change that looks wrong fails even when every unit test passes. It runs
 - Proves it can fail: a different track under the oval's name must be caught.
 - Uploads `actual/` and `diff/` (differences in red) as the `visual-checks` artifact.
 
-It needs a display and software OpenGL (`xvfb-run`, Mesa), never `--headless`. To accept an intended
-change, rewrite the goldens, look at them, and commit them:
+It needs a display and software OpenGL (`xvfb-run`, Mesa), never `--headless`.
+
+### Refreshing goldens (CI is the only source)
+
+To accept an intended change, let CI render the goldens and commit them to the PR branch. Cloud
+threads cannot download CI artifacts, and goldens made on another machine can differ from CI's by
+more than the tolerance, so do not regenerate them locally.
 
 ```sh
-scripts/visual-check.sh <godot> target/release /tmp/visual --update
+gh workflow run refresh-visual-goldens.yml -f pr=123
+# before the workflow is on the default branch: add --ref <branch that has it>
 ```
 
-The CI artifact holds the pictures CI drew, which is the safest source when goldens made on your
-machine differ from CI's by more than the tolerance.
+The **Refresh visual goldens** workflow (`.github/workflows/refresh-visual-goldens.yml`) checks
+out the PR's head, runs `scripts/visual-check.sh ... --update` on the CI runner, and pushes a
+`Refresh visual goldens from CI` commit with only `godot/tests/golden/` changed (nothing is
+pushed if the goldens already match). Then it dispatches the Rust workflow on the branch,
+because a push made with `GITHUB_TOKEN` does not trigger the PR's own checks; those checks
+include the normal visual comparison, so the new goldens are verified. Look at the committed
+pictures in the PR diff before merging.
+
+Guards: the PR must be open and from this repository (never a fork); only the `pr` number
+input is accepted and it reaches the shell through an environment variable; the write token is
+scoped to that job; runs for one PR are serialised; a run refuses to push if the branch moved
+while it rendered (run it again). Because the commit is pushed with `GITHUB_TOKEN`, it cannot
+retrigger the refresh, so there is no loop. Pull the new commit before pushing more work.
+
+The `visual-check.sh --update` command still works for experiments, but the committed goldens
+should come from the workflow. A failed run's `visual-checks` artifact (14 days) still holds
+the pictures CI drew.
 
 The goldens are plain files, read with `Image.load_from_file`, not Godot resources, so
 `godot/tests/golden/.gdignore` keeps the editor from importing them: no `*.png.import` files appear

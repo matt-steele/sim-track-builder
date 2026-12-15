@@ -81,6 +81,17 @@ impl Session {
             .add_runoff_band(surface, side, anchors, width_m, now)
             .map_err(describe_error)
     }
+
+    /// Replaces every area with the defaults for the current corners (a gravel trap
+    /// with asphalt run-off over its inner part, outside each corner); one undo step.
+    /// Returns how many areas it made.
+    ///
+    /// # Errors
+    /// A layout with no corner to put areas beside, as text for the UI.
+    pub fn place_default_areas(&mut self) -> Result<usize, String> {
+        let now = self.now();
+        self.editor.place_default_areas(now).map_err(describe_error)
+    }
 }
 
 #[cfg(test)]

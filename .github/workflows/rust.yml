@@ -4,6 +4,9 @@ name: Rust
 
 on:
   pull_request:
+  # Also started by refresh-visual-goldens.yml: a push made with GITHUB_TOKEN does not trigger
+  # pull_request runs, so the refresh dispatches this to check the commit it just pushed.
+  workflow_dispatch:
   push:
     branches: [main, claude/project-thread-sr398d]
 
@@ -77,29 +80,16 @@ jobs:
     # Draws the exported tracks and the editor screen in Godot (Compatibility / GLES3, as on
     # the Mac) and compares them with goldens in godot/tests/golden, so overnight changes
     # that look wrong fail even when every unit test passes. To accept an intended change,
-    # run scripts/visual-check.sh with --update (see crates/README.md) and commit the goldens.
+    # dispatch the "Refresh visual goldens" workflow for the PR (see crates/README.md).
     name: Visual checks (Godot renders)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-      - name: Software OpenGL and a virtual display
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y xvfb libgl1 libgl1-mesa-dri libxcursor1 libxinerama1 libxi6 libxrandr2
-      - run: scripts/build-godot.sh release
-      - run: cargo build --release --bin stb-export
-      # Version and checksum are pinned in scripts/godot/pins.env.
-      - name: Download Godot
-        id: godot
-        # A plain assignment keeps the script's exit status, so a bad download fails here.
-        run: |
-          bin="$(scripts/fetch-godot.sh linux godot-app)"
-          echo "bin=$bin" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/visual-setup
+        id: setup
       - name: Compare renders with the goldens
         timeout-minutes: 10
-        run: scripts/visual-check.sh "${{ steps.godot.outputs.bin }}" target/release visual-work
+        run: scripts/visual-check.sh "${{ steps.setup.outputs.godot-bin }}" target/release visual-work
       # Actual and diff pictures (differences in red), to see what changed or adopt new goldens.
       - uses: actions/upload-artifact@v4
         if: always()

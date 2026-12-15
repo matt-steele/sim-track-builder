@@ -342,3 +342,13 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **`DECISIONS.md` merges by union** (`.gitattributes`), so two slices appending to it do not conflict in local merges. GitHub's own merge button does not use it, so a conflict there is still resolved by merging main locally.
 - **The visual golden check is not in `check-all.sh`.** CI is the only source of goldens (the manual refresh workflow), so a local render proves nothing.
 - **The legacy web PR template was replaced** (it asked for a Cloudflare preview and phone viewports) with one that carries "Done when", merge order and the current definition of done.
+- **2026-12-15 Drivable area tools (T-131, T-133, T-134):** Drivable areas are a 2D-only tool (opening from 3D or Elevation brings up the map, the 3D click no longer drops a terrain handle); "Place default areas" replaces all areas with gravel plus asphalt run-off outside every corner (like default kerbs). Details and alternatives in [`decisions/ground-model.md`](decisions/ground-model.md).
+
+## 2026-12-15: CI refreshes visual goldens
+
+- **A `workflow_dispatch` workflow (`refresh-visual-goldens.yml -f pr=N`), not a PR label trigger.** Why: a dispatch is explicit, needs write access by construction, and takes the PR number as the only input; labels can be set by anyone with triage and would run on every relabel. Reverse: add a `pull_request: labeled` trigger.
+- **Same-repo, open PRs only; write token only in the refresh job; one run per PR at a time.** Why: no fork code ever runs with `contents: write`. Reverse: none needed.
+- **The refresh dispatches `rust.yml` on the branch after pushing** (added `workflow_dispatch` to `rust.yml`). Why: pushes made with `GITHUB_TOKEN` trigger nothing, so without it the PR would have no checks on the golden commit. It is also what prevents loops. Reverse: use a bot PAT or GitHub App token instead and drop the dispatch.
+- **Shared composite action `.github/actions/visual-setup`** for the build/download steps used by the check and the refresh. Why: the two can never render with different tooling. Reverse: inline the steps again.
+- **The refresh pushes goldens even if the diff is large; review them in the PR diff.** Why: CI is the source of truth; a human or the reviewer decides whether the change is intended.
+- **Known: a refresh rewrites every golden CI renders, so near-identical pictures show as changed binaries.** The dry run (PR 176, since closed) changed 9 files though only one was deliberately wrong; all still pass within tolerance. Why accepted: CI is the source of truth and the pictures are within tolerance. Follow-up if the noise bothers review: commit only goldens whose actual differs beyond tolerance.

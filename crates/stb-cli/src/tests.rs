@@ -224,3 +224,30 @@ fn auto_close_reports_a_closed_layout_unchanged() {
             .contains("with 0 new elements")
     );
 }
+
+#[test]
+fn default_areas_export_a_circuit_with_gravel_and_run_off() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().to_str().unwrap();
+    let file = circuit_file(dir.path());
+    let args = [
+        "layout",
+        "--file",
+        &file,
+        "--out",
+        out,
+        "--id",
+        "areas",
+        "--default-areas",
+        "--texture-size",
+        "16",
+    ];
+    let mut text = Vec::new();
+    run(&parse(&args), &mut text).unwrap();
+    let text = String::from_utf8(text).unwrap();
+    assert!(
+        text.contains("Placed ") && text.contains("default drivable areas"),
+        "{text}"
+    );
+    assert!(dir.path().join("areas/areas.kn5").is_file());
+}
