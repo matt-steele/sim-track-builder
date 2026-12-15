@@ -1,0 +1,31 @@
+# Rust workspace for the track builder's core (see crates/README.md).
+# The TypeScript web app at the repository root stays until milestone 3 reaches parity.
+[workspace]
+resolver = "3"
+members = ["crates/stb-core", "crates/stb-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/matt-steele/sim-track-builder"
+rust-version = "1.90"
+
+[workspace.lints.rust]
+# NFR-13: every public item carries a doc comment.
+missing_docs = "deny"
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+# NFR-11: functions stay short (threshold in clippy.toml).
+too_many_lines = "deny"
+pedantic = { level = "warn", priority = -1 }
+# Geometry code converts between f32 (file formats) and f64 (maths) on purpose.
+cast_possible_truncation = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+cast_possible_wrap = "allow"
+module_name_repetitions = "allow"
+
+[profile.release]
+lto = "thin"

@@ -1,0 +1,56 @@
+# Rust core and command-line exporter: runs on every pull request, on pushes to
+# main, and on pushes to the current default branch (the repository has no main yet).
+name: Rust
+
+on:
+  pull_request:
+  push:
+    branches: [main, claude/project-thread-sr398d]
+
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint:
+    name: Format, clippy and file size
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # rust-toolchain.toml pins the version; this installs it with rustfmt and clippy.
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      # NFR-11, NFR-13: short functions and doc comments are clippy lints in Cargo.toml.
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      # NFR-11: files under 250 lines.
+      - run: scripts/check-rust-file-size.sh
+
+  test:
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows and Linux are the release targets; macOS is used for testing builds.
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --workspace
+      # Smoke test: the exporter binary starts and reports its version.
+      - run: cargo run --quiet --bin stb-export
+      # Ready-made exporter per platform, downloadable from the run's Artifacts for testing.
+      - run: cargo build --release --bin stb-export
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stb-export-${{ runner.os }}
+          path: |
+            target/release/stb-export
+            target/release/stb-export.exe
+          if-no-files-found: error
+          retention-days: 14

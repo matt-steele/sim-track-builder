@@ -1,0 +1,20 @@
+//! Engine-free core of the sim track builder.
+//!
+//! This crate owns everything that must be fast or exact: track geometry,
+//! mesh generation and the AC1 writers (`.kn5`, `.ai`, `.ini`, DDS). It has no
+//! Godot dependency, so the same code runs inside the Godot app (through the
+//! `stb-godot` extension), in the `stb-export` command-line exporter, and in tests.
+
+/// Version of the core crate, reported by the CLI and the Godot app's about box.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[cfg(test)]
+mod tests {
+    use super::VERSION;
+
+    #[test]
+    fn version_is_set() {
+        // The version comes from Cargo, so it should never be empty.
+        assert!(!VERSION.is_empty());
+    }
+}

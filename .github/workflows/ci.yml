@@ -1,11 +1,11 @@
-# Runs on every pull request and every push to main.
+# Runs on every pull request and every push to main or the current default branch (no main yet).
 # Each job maps to a requirement so a red check says what broke.
 name: CI
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, claude/project-thread-sr398d]
 
 concurrency:
   group: ci-${{ github.ref }}

@@ -1,0 +1,38 @@
+# Rust crates
+
+The desktop track builder is a Godot 4.7 app with a Rust core (see the
+[architecture decision](https://claude.ai/artifact/GhYvyHgL9fhnHxEeHowwj4)).
+The Rust side lives here, as a Cargo workspace rooted at the repository's `Cargo.toml`.
+
+| Crate | What it is |
+| --- | --- |
+| `stb-core` | Engine-free core: track geometry, meshes and the AC1 writers (`.kn5`, `.ai`, `.ini`, DDS). No Godot dependency. |
+| `stb-cli` | The `stb-export` command-line exporter, for tests and batch rebuilds. |
+
+Coming in milestone M2: `stb-godot`, the thin godot-rust (gdext) extension the Godot app loads.
+
+## Develop
+
+Install Rust with [rustup](https://rustup.rs); `rust-toolchain.toml` picks the pinned version.
+
+```sh
+cargo build                                   # everything
+cargo test --workspace                        # unit tests
+cargo clippy --workspace --all-targets -- -D warnings
+cargo fmt --all
+scripts/check-rust-file-size.sh               # files under 250 lines (NFR-11)
+cargo run --bin stb-export                    # the command-line exporter
+```
+
+## Rules
+
+The same rules as the TypeScript code, enforced in CI (`.github/workflows/rust.yml`):
+
+- Every public item has a doc comment (`missing_docs` is denied), and function bodies are commented step by step (NFR-13).
+- Functions stay under 50 lines (`clippy::too_many_lines`, threshold in `clippy.toml`) and files under 250 (NFR-11).
+- `stb-core` never depends on Godot, so it builds and tests anywhere.
+- No `unsafe` code outside the Godot binding.
+
+## Test builds
+
+Every CI run uploads `stb-export` for Linux, Windows and macOS under the run's **Artifacts**.

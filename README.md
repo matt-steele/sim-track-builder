@@ -11,6 +11,10 @@ The plan:
 
 It is a static React + Vite + TypeScript app with no backend. It installs as a PWA and works offline after the first visit.
 
+## Desktop app (in progress)
+
+The tool is moving to a standalone Godot 4.7 app with a Rust core. The Rust crates live in [`crates/`](crates/README.md); this web app stays as the reference until milestone M3 reaches parity.
+
 ## Where it came from
 
 This codebase was spun off from [Racing Line Simulator](https://github.com/matt-steele/racing-line-simulator) at commit `5cffee8` (Dec 14, 2026), and its racing line point placement was ported over later that day. The two codebases are now independent copies; a fix in one does not reach the other.
