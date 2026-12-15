@@ -5,9 +5,10 @@
 
 use stb_core::export::{DEFAULT_TEXTURE_SIDE, SurfaceTexture};
 use stb_core::ground::SurfaceKind;
-use stb_core::scene::{Surface, area_surface};
-use stb_core::shading::{TrackShading, surface_shading};
+use stb_core::scene::{Surface, area_surface, wall_image, wall_material, wall_texture_name};
+use stb_core::shading::{TrackShading, shading_of, surface_shading};
 use stb_core::texture::Image;
+use stb_core::wall::WallKind;
 
 /// The preview part name for the road (the pit lane draws with it).
 pub const ROAD_PART: &str = "road";
@@ -15,6 +16,8 @@ pub const ROAD_PART: &str = "road";
 pub const LAND_PART: &str = "land";
 /// The preview part name for the kerbs (T-020).
 pub const KERB_PART: &str = "kerb";
+/// What every wall's preview part name starts with; the kind's lower-case name follows.
+pub const WALL_PART_PREFIX: &str = "wall_";
 /// Texture side the preview asks for, pixels: the export's default, so the preview
 /// looks like an export made with default settings.
 pub const PREVIEW_TEXTURE_SIDE: u32 = DEFAULT_TEXTURE_SIDE;
@@ -31,9 +34,26 @@ pub fn part_surface(part: &str) -> Option<Surface> {
     }
 }
 
-/// How our shaders draw preview part `part`, if it names one.
+/// The preview part name of `kind`'s walls (T-022): `wall_concrete`, `wall_tyrewall`,
+/// `wall_armco`, `wall_catchfence`.
+#[must_use]
+pub fn wall_part(kind: WallKind) -> String {
+    format!("{WALL_PART_PREFIX}{}", kind.name().to_ascii_lowercase())
+}
+
+/// The wall kind a preview part name stands for, if it is a wall part.
+#[must_use]
+pub fn part_wall(part: &str) -> Option<WallKind> {
+    WallKind::ALL.into_iter().find(|k| wall_part(*k) == part)
+}
+
+/// How our shaders draw preview part `part`, if it names one. Walls use the export's
+/// wall materials, which have no [`Surface`] (AC's built-in `WALL` key).
 #[must_use]
 pub fn part_shading(part: &str) -> Option<TrackShading> {
+    if let Some(kind) = part_wall(part) {
+        return Some(shading_of(&wall_material(kind)));
+    }
     part_surface(part).map(|s| surface_shading(s).0)
 }
 
@@ -41,6 +61,13 @@ pub fn part_shading(part: &str) -> Option<TrackShading> {
 /// pixels square, or `None` for a name the export never writes.
 #[must_use]
 pub fn texture_image(name: &str, side: u32) -> Option<Image> {
+    // Wall textures (`wall_armco.dds`) come from the wall kinds, the rest from the surfaces.
+    if let Some(kind) = WallKind::ALL
+        .into_iter()
+        .find(|k| wall_texture_name(*k) == name)
+    {
+        return Some(wall_image(kind, side));
+    }
     SurfaceTexture::ALL
         .into_iter()
         .find(|k| k.file_name() == name)
