@@ -22,6 +22,7 @@ mod clearance;
 mod curve;
 mod fill;
 mod footprint;
+mod land;
 mod landform;
 mod membrane;
 mod outline;
@@ -37,6 +38,10 @@ pub use clearance::{CLEARANCE_STEP_M, Clearance, clearance};
 pub use curve::{BOUNDARY_STEP_M, catmull_rom};
 pub use fill::{interior_points, point_in_ring};
 pub use footprint::{FILL_SPACING_M, GroundError, GroundMesh, ground_mesh, triangulate};
+pub use land::{
+    HoleIndex, LAND_BLEND_M, LAND_MARGIN_M, LAND_SHOULDER_M, LAND_SPACING_M, LandError,
+    LandSources, LandSpec, MAX_LAND_NODES, NearestSeam, SeamIndex, build_land, conform,
+};
 pub use landform::{
     DEFAULT_BASE_HEIGHT_M, DEFAULT_RADIUS_M, Landform, LandformError, MAX_COORDINATE_M,
     MAX_RADIUS_M, MAX_TERRAIN_HEIGHT_M, MAX_TERRAIN_POINTS, MIN_RADIUS_M, TERRAIN_ID_PREFIX,

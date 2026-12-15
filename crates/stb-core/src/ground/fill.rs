@@ -40,8 +40,9 @@ fn bounds(ring: &[PlanPoint]) -> (PlanPoint, PlanPoint) {
     )
 }
 
-/// The ring's vertices bucketed into square cells `cell_m` wide, for nearby lookups.
-struct Buckets {
+/// Points bucketed into square cells `cell_m` wide, for nearby lookups (a ring's
+/// vertices here; the land's seam vertices in `land`).
+pub(super) struct Buckets {
     /// Cell side, metres.
     cell_m: f64,
     /// Points per cell.
@@ -58,7 +59,7 @@ impl Buckets {
     }
 
     /// Buckets for `points`.
-    fn new(points: &[PlanPoint], cell_m: f64) -> Self {
+    pub(super) fn new(points: &[PlanPoint], cell_m: f64) -> Self {
         let mut buckets = Self {
             cell_m,
             cells: HashMap::new(),
@@ -71,7 +72,7 @@ impl Buckets {
     }
 
     /// Whether any point lies within `radius_m` (at most one cell) of `p`.
-    fn any_near(&self, p: PlanPoint, radius_m: f64) -> bool {
+    pub(super) fn any_near(&self, p: PlanPoint, radius_m: f64) -> bool {
         // Look in the cell holding p and its eight neighbours.
         let (cx, cy) = self.key(p);
         (-1..=1).any(|dx| {

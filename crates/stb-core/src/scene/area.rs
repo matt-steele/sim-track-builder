@@ -1,5 +1,5 @@
-//! Drivable off-track areas in the scene (ground model, G 3/5): the solved ground
-//! mesh cut into chunks about 100 m square per surface, each under the vertex
+//! Drivable off-track areas and the land in the scene (ground model, G 3/5 and L 2/4):
+//! a solved ground mesh cut into chunks about 100 m square per surface, each under the vertex
 //! limit, named for AC's surface lookup.
 //!
 //! Chunks share the positions of the vertices along their cuts, so the ground stays
@@ -166,31 +166,27 @@ fn chunk_meshes(
     out
 }
 
-/// The area mesh nodes, numbered on from `counter` (the ground meshes' running number).
-/// `material` gives each surface's material index; `limit` is the vertex limit per mesh.
-pub(super) fn area_nodes(
-    ground: &GroundScene,
+/// The mesh nodes for a solved ground mesh (the areas, or the land), numbered on from
+/// `counter` (the ground meshes' running number) with sectors counted per surface in
+/// `sectors`, which the areas and the land share. `material` gives each surface's
+/// material index; `limit` is the vertex limit per mesh.
+pub(super) fn mesh_nodes(
+    mesh: &GroundMesh,
     material: &dyn Fn(Surface) -> i32,
     limit: usize,
     counter: &mut usize,
+    sectors: &mut HashMap<Surface, usize>,
 ) -> Vec<Node> {
-    let world = positions(&ground.mesh);
-    let normal = normals(&ground.mesh, &world);
+    let world = positions(mesh);
+    let normal = normals(mesh, &world);
     let mut nodes = Vec::new();
-    let mut sector: HashMap<Surface, usize> = HashMap::new();
-    for ((surface, _, _), list) in groups(&ground.mesh) {
-        for mesh in chunk_meshes(
-            &ground.mesh,
-            &list,
-            (&world, &normal),
-            limit,
-            material(surface),
-        ) {
+    for ((surface, _, _), list) in groups(mesh) {
+        for chunk in chunk_meshes(mesh, &list, (&world, &normal), limit, material(surface)) {
             // Sectors count within each surface; the number runs across every ground mesh.
-            let n = sector.entry(surface).or_default();
+            let n = sectors.entry(surface).or_default();
             *n += 1;
             *counter += 1;
-            nodes.push(Node::mesh(&surface.mesh_name(*n, *counter), mesh));
+            nodes.push(Node::mesh(&surface.mesh_name(*n, *counter), chunk));
         }
     }
     nodes
