@@ -11,6 +11,7 @@ use super::material::kerb_material_index;
 use super::material::{
     GRASS_MATERIAL_INDEX, MARKER_MATERIAL_INDEX, ROAD_MATERIAL_INDEX, SceneAssets, scene_materials,
 };
+use super::paint::add_paint;
 use super::spawn::{SPAWN_CLEARANCE_M, ground_probe, stand_spawns};
 use super::timing::timing_gates;
 use super::validate::validate;
@@ -295,6 +296,10 @@ pub fn build_scene(
     };
     // Walls stand on that same ground, with their materials after the scene's own.
     add_walls(&mut kn5, &spec.walls, &ground, MESH_VERTEX_LIMIT);
+    // The pit lane's paint is visual only, after everything else.
+    if let Some(pit) = &spec.pit {
+        add_paint(&mut kn5, &pit.paint, MESH_VERTEX_LIMIT);
+    }
     Ok(kn5)
 }
 

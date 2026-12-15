@@ -92,3 +92,37 @@ fn entry_and_exit_roads_lined_up_with_opposite_sides_of_the_pit_area_pass() {
     assert!(folder.join("ai/pit_lane.ai").is_file());
     assert_warnings(&validate(&folder), &EXPORT_WARNINGS[1..]);
 }
+
+#[test]
+fn a_painted_pit_lane_with_custom_markings_passes_and_unpainted_does_too() {
+    // Wider lane lines, a deep hot lane and big box outlines; then every marking off.
+    for (name, settings) in [
+        (
+            "pit_paint",
+            vec![
+                ("/markings/lineWidthM", serde_json::json!(0.25)),
+                ("/markings/hotLaneM", serde_json::json!(6.0)),
+                ("/markings/secondaryLaneM", serde_json::json!(2.0)),
+                ("/markings/boxLengthM", serde_json::json!(8.0)),
+                ("/markings/boxWidthM", serde_json::json!(4.0)),
+            ],
+        ),
+        (
+            "pit_no_paint",
+            vec![("/markings/lineWidthM", serde_json::json!(0.0))],
+        ),
+    ] {
+        let mut editor = Editor::default();
+        editor.open(open_file(STADIUM).unwrap(), 0).unwrap();
+        editor.add_pit_lane(0, 0).unwrap();
+        for (path, value) in settings {
+            editor.set_pit_setting(path, value, 0).unwrap();
+        }
+        let mut spec = ExportSpec::new(name);
+        spec.texture_side = TEXTURE_SIDE;
+        let built = editor.build_export(&spec).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let folder = write_files(dir.path(), &built.files).unwrap();
+        assert_warnings(&validate(&folder), &EXPORT_WARNINGS[1..]);
+    }
+}

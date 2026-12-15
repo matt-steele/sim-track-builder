@@ -10,7 +10,7 @@ use crate::pit::{BlendPoint, PitEnd, PitLaneSpec, Side, TrackPoint};
 
 /// The pit lane settings [`Document::set_pit_setting`] accepts, as JSON pointers into
 /// the pit lane's save form. Places, elements and blend points have their own edits.
-pub const PIT_SETTINGS: [&str; 26] = [
+pub const PIT_SETTINGS: [&str; 31] = [
     "/anchor/at/side",
     "/anchor/gapM",
     "/anchor/headingDeg",
@@ -37,6 +37,11 @@ pub const PIT_SETTINGS: [&str; 26] = [
     "/limiter/endM",
     PROFILE_SETTING,
     BODY_WIDTH_SETTING,
+    "/markings/lineWidthM",
+    "/markings/hotLaneM",
+    "/markings/secondaryLaneM",
+    "/markings/boxLengthM",
+    "/markings/boxWidthM",
 ];
 /// The pit lane's cross-section setting (a [`ProfilePreset`](crate::surface::ProfilePreset) id).
 pub const PROFILE_SETTING: &str = "/profile";

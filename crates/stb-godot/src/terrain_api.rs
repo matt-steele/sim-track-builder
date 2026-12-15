@@ -4,7 +4,7 @@
 
 use crate::TrackSession;
 use crate::glue::{outcome, ray, to_vector3};
-use crate::shading_view::wall_part;
+use crate::shading_view::{paint_part, wall_part};
 use crate::terrain_session::{MeshArrays, Pick, TerrainSession};
 use godot::prelude::*;
 
@@ -86,6 +86,21 @@ impl TerrainPreview {
         self.terrain
             .pit_arrays()
             .map_or_else(VarDictionary::new, |a| arrays_dict(&a))
+    }
+
+    /// The pit lane's paint meshes (T-136), one dictionary per mesh as `tile_mesh` plus
+    /// `part`, the name to draw it with (`TrackShaders.part_shading(part)`).
+    #[func]
+    fn pit_paint_meshes(&self) -> Array<VarDictionary> {
+        self.terrain
+            .pit_paint_arrays()
+            .iter()
+            .map(|p| {
+                let mut d = arrays_dict(&p.arrays);
+                d.set("part", paint_part(p.paint).as_str());
+                d
+            })
+            .collect()
     }
 
     /// The walls' meshes (T-022), one dictionary per mesh as `tile_mesh` plus `part`,

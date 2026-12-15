@@ -190,3 +190,29 @@ fn errors_read_as_one_line_each() {
         assert!(error.to_string().contains(text), "{error}");
     }
 }
+
+#[test]
+fn marking_sizes_are_range_checked() {
+    for (edit, what_it_is) in [
+        (
+            (|s: &mut PitLaneSpec| s.markings.line_width_m = 1.0) as fn(&mut PitLaneSpec),
+            "the marking line width",
+        ),
+        (|s| s.markings.hot_lane_m = -1.0, "the hot pit lane width"),
+        (
+            |s| s.markings.secondary_lane_m = 40.0,
+            "the secondary lane width",
+        ),
+        (|s| s.markings.box_length_m = 25.0, "the pit box length"),
+        (|s| s.markings.box_width_m = -2.0, "the pit box width"),
+    ] {
+        let mut spec = lane();
+        edit(&mut spec);
+        assert_eq!(what(spec.check(&ids())), what_it_is);
+    }
+    // The standard markings, and none at all, pass.
+    let mut spec = lane();
+    assert!(spec.check(&ids()).is_ok());
+    spec.markings = crate::pit::PitMarkings::default();
+    assert!(spec.check(&ids()).is_ok());
+}

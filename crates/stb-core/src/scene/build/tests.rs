@@ -251,6 +251,7 @@ fn with_pit(line: &Centreline, boxes: usize) -> SceneSpec {
         pit: Some(PitScene {
             lane: pit_line,
             boxes: frames[..boxes].to_vec(),
+            paint: crate::pit::PitPaint::default(),
         }),
         ..SceneSpec::new("oval")
     }

@@ -5,7 +5,11 @@
 
 use stb_core::export::{DEFAULT_TEXTURE_SIDE, SurfaceTexture};
 use stb_core::ground::SurfaceKind;
-use stb_core::scene::{Surface, area_surface, wall_image, wall_material, wall_texture_name};
+use stb_core::pit::Paint;
+use stb_core::scene::{
+    Surface, area_surface, paint_image, paint_material, paint_texture_name, wall_image,
+    wall_material, wall_texture_name,
+};
 use stb_core::shading::{TrackShading, shading_of, surface_shading};
 use stb_core::texture::Image;
 use stb_core::wall::WallKind;
@@ -34,6 +38,21 @@ pub fn part_surface(part: &str) -> Option<Surface> {
     }
 }
 
+/// What every pit paint's preview part name starts with; the colour's lower-case name follows.
+pub const PAINT_PART_PREFIX: &str = "paint_";
+
+/// The preview part name of `paint` (T-136): `paint_yellow` or `paint_white`.
+#[must_use]
+pub fn paint_part(paint: Paint) -> String {
+    format!("{PAINT_PART_PREFIX}{}", paint.name())
+}
+
+/// The paint colour a preview part name stands for, if it is a paint part.
+#[must_use]
+pub fn part_paint(part: &str) -> Option<Paint> {
+    Paint::ALL.into_iter().find(|p| paint_part(*p) == part)
+}
+
 /// The preview part name of `kind`'s walls (T-022): `wall_concrete`, `wall_tyrewall`,
 /// `wall_armco`, `wall_catchfence`.
 #[must_use]
@@ -54,6 +73,9 @@ pub fn part_shading(part: &str) -> Option<TrackShading> {
     if let Some(kind) = part_wall(part) {
         return Some(shading_of(&wall_material(kind)));
     }
+    if let Some(paint) = part_paint(part) {
+        return Some(shading_of(&paint_material(paint)));
+    }
     part_surface(part).map(|s| surface_shading(s).0)
 }
 
@@ -67,6 +89,13 @@ pub fn texture_image(name: &str, side: u32) -> Option<Image> {
         .find(|k| wall_texture_name(*k) == name)
     {
         return Some(wall_image(kind, side));
+    }
+    // Paint textures (`paint_white.dds`) are solid colours.
+    if let Some(paint) = Paint::ALL
+        .into_iter()
+        .find(|p| paint_texture_name(*p) == name)
+    {
+        return Some(paint_image(paint, side));
     }
     SurfaceTexture::ALL
         .into_iter()
