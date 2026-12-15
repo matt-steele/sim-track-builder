@@ -1,13 +1,13 @@
 //! The start/finish and the driving direction as seen from `GDScript` (T-073): choosing
-//! the start straight, dragging its start line, the line and grid slots to draw, and
-//! reversing the direction, and auto-closing an open layout (T-014). Like `lib.rs` this only
-//! converts types and runs inside Godot, so the `GDScript` unit tests in `godot/tests/`
-//! cover it.
+//! the start straight, dragging its start line, the line, grid slots and pit boxes to
+//! draw, the grid and pit box design (T-023), reversing the direction, and auto-closing
+//! an open layout (T-014). Like `lib.rs` this only converts types and runs inside Godot,
+//! so the `GDScript` unit tests in `godot/tests/` cover it.
 
 use godot::prelude::*;
 
 use crate::TrackSession;
-use crate::glue::{index, outcome, to_gd_index};
+use crate::glue::{field_list, index, outcome, to_gd_index, to_json};
 use crate::session::{SlotView, StartView};
 
 /// A map pair as a Godot vector.
@@ -23,8 +23,17 @@ fn slot_dict(slot: &SlotView) -> VarDictionary {
     d
 }
 
+/// A list of slots or boxes as an array of `{at, forward}`.
+fn slot_list(list: &[SlotView]) -> VarArray {
+    let mut out = VarArray::new();
+    for slot in list {
+        out.push(&slot_dict(slot).to_variant());
+    }
+    out
+}
+
 /// The start/finish as `{left, right, forward, grid_slots, pit_boxes, full_slots,
-/// full_grid_m, chosen, slots}`.
+/// full_grid_m, chosen, slots, boxes}`.
 fn start_dict(view: &StartView) -> VarDictionary {
     let mut d = VarDictionary::new();
     d.set("left", vector(view.line[0]));
@@ -35,11 +44,8 @@ fn start_dict(view: &StartView) -> VarDictionary {
     d.set("full_slots", view.full_slots as i64);
     d.set("full_grid_m", view.full_grid_m);
     d.set("chosen", view.chosen);
-    let mut slots = VarArray::new();
-    for slot in &view.slots {
-        slots.push(&slot_dict(slot).to_variant());
-    }
-    d.set("slots", &slots);
+    d.set("slots", &slot_list(&view.slots));
+    d.set("boxes", &slot_list(&view.boxes));
     d
 }
 
@@ -75,6 +81,27 @@ impl TrackSession {
         self.session
             .start_view()
             .map_or_else(VarDictionary::new, |v| start_dict(&v))
+    }
+
+    /// The grid design's `group` settings (`grid` or `pits`); each field's `name` is its save name.
+    #[func]
+    fn grid_settings(&self, group: GString) -> VarArray {
+        field_list(&self.session.grid_settings(&group.to_string()))
+    }
+
+    /// Sets the grid setting `name` (a `name` from `grid_settings`). Returns an empty
+    /// string, or the reason it was refused.
+    #[func]
+    fn set_grid_setting(&mut self, name: GString, value: Variant) -> GString {
+        let result =
+            to_json(&value).and_then(|v| self.session.set_grid_setting(&name.to_string(), v));
+        outcome(result)
+    }
+
+    /// True when a pit lane holds the boxes, so the pit box settings do not apply.
+    #[func]
+    fn grid_pits_on_lane(&self) -> bool {
+        self.session.grid_pits_on_lane()
     }
 
     /// Reverses the driving direction. Returns an empty string, or the reason it was refused.

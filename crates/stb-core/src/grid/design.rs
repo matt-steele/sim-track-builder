@@ -1,0 +1,231 @@
+//! The saved description of the grid and the pit boxes beside the road: how many of
+//! each, and their shape (columns, spacing, stagger, pole side, setback, pit side and
+//! spacing). Field names are camelCase, as the other `.stbtrack` fields (`grid` in a
+//! save). Every limit is a named constant so the editor can show it.
+
+use std::fmt;
+
+use serde::{Deserialize, Serialize};
+
+use crate::pit::Side;
+
+/// Most grid slots and pit boxes AC supports (`AC_START_0` to `AC_START_23`).
+pub const MAX_SLOTS: usize = 24;
+/// Fewest grid slots or pit boxes a track can have.
+pub const MIN_SLOTS: usize = 1;
+/// Grid slots a new track asks for.
+pub const DEFAULT_GRID_SLOTS: usize = 12;
+/// Pit boxes a new track asks for.
+pub const DEFAULT_PIT_BOXES: usize = 12;
+
+/// Fewest columns across the grid (single file).
+pub const MIN_COLUMNS: usize = 1;
+/// Most columns across the grid (three abreast, as on some oval grids).
+pub const MAX_COLUMNS: usize = 3;
+/// Columns a new grid has: two, as on most road course grids.
+pub const DEFAULT_COLUMNS: usize = 2;
+
+/// Shortest gap between slots in the same column, metres: one car length and a bit.
+pub const MIN_ROW_GAP_M: f64 = 5.0;
+/// Longest gap between slots in the same column, metres.
+pub const MAX_ROW_GAP_M: f64 = 30.0;
+/// Gap between slots in the same column on a new grid, metres. With two staggered
+/// columns each slot sits half of this behind the one before, as on a real grid.
+pub const DEFAULT_ROW_GAP_M: f64 = 8.0;
+
+/// Narrowest gap between neighbouring grid columns, metres: one car width and a bit.
+pub const MIN_COLUMN_GAP_M: f64 = 2.0;
+/// Widest gap between neighbouring grid columns, metres.
+pub const MAX_COLUMN_GAP_M: f64 = 8.0;
+/// Gap between the two columns of a new grid, metres (each 3 m off the centreline).
+pub const DEFAULT_COLUMN_GAP_M: f64 = 6.0;
+
+/// Shortest distance from the start line back to the pole slot, metres.
+pub const MIN_SETBACK_M: f64 = 1.0;
+/// Longest distance from the start line back to the pole slot, metres.
+pub const MAX_SETBACK_M: f64 = 50.0;
+/// Distance from the start line back to the pole slot on a new grid, metres.
+pub const DEFAULT_SETBACK_M: f64 = 8.0;
+
+/// Shortest gap between neighbouring pit boxes, metres.
+pub const MIN_PIT_SPACING_M: f64 = 4.0;
+/// Longest gap between neighbouring pit boxes, metres.
+pub const MAX_PIT_SPACING_M: f64 = 30.0;
+/// Gap between neighbouring pit boxes on a new track, metres.
+pub const DEFAULT_PIT_SPACING_M: f64 = 8.0;
+
+/// Nearest the pit boxes may sit to the road edge, metres, so a parked car is clear of it.
+pub const MIN_PIT_OFFSET_M: f64 = 3.0;
+/// Furthest the pit boxes may sit from the road edge, metres.
+pub const MAX_PIT_OFFSET_M: f64 = 50.0;
+/// How far a new track's pit boxes sit outside the road edge, metres.
+pub const DEFAULT_PIT_OFFSET_M: f64 = 10.0;
+
+/// Furthest past the start line the first pit box may be, metres.
+pub const MAX_PIT_FIRST_M: f64 = 300.0;
+/// How far past the start line a new track's first pit box is, metres.
+pub const DEFAULT_PIT_FIRST_M: f64 = 20.0;
+
+/// How each row of the grid is laid out across the road.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RowStyle {
+    /// Each column sits further back than the one before, by an equal share of the
+    /// row gap, as on a real road course grid.
+    Staggered,
+    /// The slots of a row sit side by side, level across the road, as on some oval grids.
+    SideBySide,
+}
+
+/// Why a grid design is not valid; holds the field's save name and the bad value.
+#[derive(Debug, Clone, PartialEq)]
+pub enum GridError {
+    /// A count (slots, boxes or columns) is out of its range.
+    BadCount(&'static str, usize),
+    /// A distance is not a number in its range.
+    BadDistance(&'static str, f64),
+}
+
+impl fmt::Display for GridError {
+    /// A one-line description for the UI.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::BadCount(field, n) => write!(f, "{field} cannot be {n}"),
+            Self::BadDistance(field, m) => write!(f, "{field} cannot be {m} m"),
+        }
+    }
+}
+
+impl std::error::Error for GridError {}
+
+/// The shape of the grid and of the pit boxes beside the road, without their counts.
+/// Positions are measured from the start line: the grid behind it, the pits ahead.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct GridShape {
+    /// Columns across the grid, 1 to [`MAX_COLUMNS`]. Slots fill a row across, pole first.
+    pub columns: usize,
+    /// Gap between slots in the same column, metres.
+    pub row_gap_m: f64,
+    /// Whether the rows are staggered or side by side.
+    pub row_style: RowStyle,
+    /// The side of the road the pole slot is on, looking in the driving direction.
+    pub pole_side: Side,
+    /// Distance from the start line back to the pole slot, metres.
+    pub setback_m: f64,
+    /// Gap between neighbouring columns, metres.
+    pub column_gap_m: f64,
+    /// The side of the road the pit boxes are on, when the track has no pit lane.
+    pub pit_side: Side,
+    /// Gap between neighbouring pit boxes, metres.
+    pub pit_spacing_m: f64,
+    /// How far the pit boxes sit outside the road edge, metres.
+    pub pit_offset_m: f64,
+    /// How far past the start line the first pit box is, metres.
+    pub pit_first_m: f64,
+}
+
+impl Default for GridShape {
+    /// Two staggered columns, pole on the left, and boxes on the right: the grid
+    /// every export used before the designer (T-073).
+    fn default() -> Self {
+        Self {
+            columns: DEFAULT_COLUMNS,
+            row_gap_m: DEFAULT_ROW_GAP_M,
+            row_style: RowStyle::Staggered,
+            pole_side: Side::Left,
+            setback_m: DEFAULT_SETBACK_M,
+            column_gap_m: DEFAULT_COLUMN_GAP_M,
+            pit_side: Side::Right,
+            pit_spacing_m: DEFAULT_PIT_SPACING_M,
+            pit_offset_m: DEFAULT_PIT_OFFSET_M,
+            pit_first_m: DEFAULT_PIT_FIRST_M,
+        }
+    }
+}
+
+/// `value` when it is a number from `min` to `max`, else the error naming `field`.
+fn in_range(field: &'static str, value: f64, min: f64, max: f64) -> Result<(), GridError> {
+    // NaN fails the range test too.
+    if (min..=max).contains(&value) {
+        Ok(())
+    } else {
+        Err(GridError::BadDistance(field, value))
+    }
+}
+
+impl GridShape {
+    /// Checks every value against its limits.
+    ///
+    /// # Errors
+    /// The first [`GridError`] found.
+    pub fn check(&self) -> Result<(), GridError> {
+        if !(MIN_COLUMNS..=MAX_COLUMNS).contains(&self.columns) {
+            return Err(GridError::BadCount("columns", self.columns));
+        }
+        in_range("rowGapM", self.row_gap_m, MIN_ROW_GAP_M, MAX_ROW_GAP_M)?;
+        in_range(
+            "columnGapM",
+            self.column_gap_m,
+            MIN_COLUMN_GAP_M,
+            MAX_COLUMN_GAP_M,
+        )?;
+        in_range("setbackM", self.setback_m, MIN_SETBACK_M, MAX_SETBACK_M)?;
+        in_range(
+            "pitSpacingM",
+            self.pit_spacing_m,
+            MIN_PIT_SPACING_M,
+            MAX_PIT_SPACING_M,
+        )?;
+        in_range(
+            "pitOffsetM",
+            self.pit_offset_m,
+            MIN_PIT_OFFSET_M,
+            MAX_PIT_OFFSET_M,
+        )?;
+        in_range("pitFirstM", self.pit_first_m, 0.0, MAX_PIT_FIRST_M)
+    }
+}
+
+/// The grid and pit boxes a track asks for: how many of each, and their shape. Export
+/// places as many as the start straight holds, up to these counts.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct GridDesign {
+    /// Grid slots asked for, 1 to [`MAX_SLOTS`].
+    pub slots: usize,
+    /// Pit boxes beside the road asked for, 1 to [`MAX_SLOTS`]. A pit lane has its own.
+    pub boxes: usize,
+    /// Where the slots and boxes go.
+    #[serde(flatten)]
+    pub shape: GridShape,
+}
+
+impl Default for GridDesign {
+    /// Twelve slots and twelve boxes in the default shape.
+    fn default() -> Self {
+        Self {
+            slots: DEFAULT_GRID_SLOTS,
+            boxes: DEFAULT_PIT_BOXES,
+            shape: GridShape::default(),
+        }
+    }
+}
+
+impl GridDesign {
+    /// Checks the counts and the shape against their limits.
+    ///
+    /// # Errors
+    /// The first [`GridError`] found.
+    pub fn check(&self) -> Result<(), GridError> {
+        for (field, count) in [("slots", self.slots), ("boxes", self.boxes)] {
+            if !(MIN_SLOTS..=MAX_SLOTS).contains(&count) {
+                return Err(GridError::BadCount(field, count));
+            }
+        }
+        self.shape.check()
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -151,7 +151,7 @@ fn export_layout(args: &LayoutArgs, out: &mut impl Write) -> Result<(), Box<dyn 
     let built = editor.build_export(&spec)?;
     write_built(&built, &args.out, out)?;
     // Say so when the longest straight held fewer grid slots than asked for.
-    if let Some(note) = built.marker_note(&spec) {
+    if let Some(note) = built.marker_note() {
         writeln!(out, "{note}")?;
     }
     Ok(())
@@ -193,14 +193,17 @@ fn export_oval(args: &OvalArgs, out: &mut impl Write) -> Result<(), Box<dyn Erro
     // An oval has no racing line edits; its AI follows the centreline.
     let files = build_track_files(&line, &spec)?;
     verify(&files)?;
+    let markers = MarkerLayout {
+        grid_slots: spec.scene.grid_slots,
+        pit_boxes: spec.scene.pit_boxes,
+    };
     let built = BuiltTrack {
         files,
         length_m: line.length(),
-        markers: MarkerLayout {
-            grid_slots: spec.scene.grid_slots,
-            pit_boxes: spec.scene.pit_boxes,
-        },
+        markers,
         has_pit_lane: false,
+        wanted: markers,
+        grid: spec.scene.grid,
     };
     write_built(&built, &args.out, out)
 }

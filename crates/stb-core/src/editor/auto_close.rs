@@ -10,6 +10,7 @@
 
 use super::document::EditError;
 use super::state::{Editor, Placement};
+use crate::grid::GridShape;
 use crate::layout::{ElementSpec, Layout, TrackSpec, build_layout, closing_elements};
 use crate::scene::{SMALLEST_MARKERS, marker_extent, straightest_start};
 
@@ -38,7 +39,8 @@ impl Editor {
         if !self.can_auto_close() {
             return Ok(());
         }
-        let elements = closing_for_export(self.document().track(), self.layout())
+        let doc = self.document();
+        let elements = closing_for_export(doc.track(), self.layout(), &doc.grid().shape)
             .ok_or_else(|| EditError::BadField(AUTO_CLOSE_REFUSAL.to_owned()))?;
         // The new elements go after the last, where they leave the rest in place.
         self.apply_placed(Placement::AsEdited, None, now_ms, move |doc| {
@@ -54,32 +56,38 @@ impl Editor {
     }
 }
 
-/// Length of the straight that leads the closing elements when the grid needs room, metres.
-fn grid_lead_m() -> f64 {
-    let (behind, ahead) = marker_extent(SMALLEST_MARKERS);
+/// Length of the straight that leads the closing elements when the grid, placed in
+/// `shape`, needs room, metres.
+fn grid_lead_m(shape: &GridShape) -> f64 {
+    let (behind, ahead) = marker_extent(SMALLEST_MARKERS, shape);
     behind + ahead + GRID_LEAD_MARGIN_M
 }
 
-/// Whether `spec`, built and closed, has a stretch straight enough for the smallest grid.
-fn grid_fits(spec: &TrackSpec) -> bool {
+/// Whether `spec`, built and closed, has a stretch straight enough for the smallest grid
+/// placed in `shape`.
+fn grid_fits(spec: &TrackSpec, shape: &GridShape) -> bool {
     build_layout(spec)
         .ok()
         .and_then(|layout| layout.centreline().ok())
-        .is_some_and(|line| straightest_start(&line, SMALLEST_MARKERS).is_ok())
+        .is_some_and(|line| straightest_start(&line, SMALLEST_MARKERS, shape).is_ok())
 }
 
 /// The closing elements for `spec` (built as `layout`), led by a straight for the grid
 /// when the plain closing would leave the track with no room for one.
-fn closing_for_export(spec: &TrackSpec, layout: &Layout) -> Option<Vec<ElementSpec>> {
+fn closing_for_export(
+    spec: &TrackSpec,
+    layout: &Layout,
+    shape: &GridShape,
+) -> Option<Vec<ElementSpec>> {
     let plain = closing_elements(spec, layout, 0.0)?;
     let mut closed = spec.clone();
     closed.elements.extend_from_slice(&plain);
     closed.closed = true;
-    if grid_fits(&closed) {
+    if grid_fits(&closed, shape) {
         return Some(plain);
     }
     // No room for the grid: lead with a straight for it, or keep the plain closing.
-    closing_elements(spec, layout, grid_lead_m()).or(Some(plain))
+    closing_elements(spec, layout, grid_lead_m(shape)).or(Some(plain))
 }
 
 #[cfg(test)]
