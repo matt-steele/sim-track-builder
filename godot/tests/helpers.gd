@@ -33,3 +33,18 @@ static func remove_folder(path: String) -> void:
 	for file in DirAccess.get_files_at(path):
 		DirAccess.remove_absolute(path.path_join(file))
 	DirAccess.remove_absolute(path)
+
+
+## The map point `out_m` metres outside the left edge of `session`'s layout, at the edge
+## sample `along_m` metres' worth into the edge's point list. The list need not start at
+## the lap's start, so this names a repeatable place, not a lap distance.
+static func beside_left(session: TrackSession, along_m: float, out_m: float) -> Vector2:
+	var left: PackedVector2Array = session.edge(TrackSession.EDGE_LEFT)
+	var right: PackedVector2Array = session.edge(TrackSession.EDGE_RIGHT)
+	var i := clampi(roundi(along_m / session.length_m() * (left.size() - 1)), 0, left.size() - 1)
+	return left[i] + (left[i] - right[i]).normalized() * out_m
+
+
+## `session` with a gravel trap placed 20 m outside the left edge of its first straight; returns its id.
+static func add_area(session: TrackSession) -> String:
+	return session.add_runoff_area_at("gravel", beside_left(session, 150.0, 20.0))["id"]

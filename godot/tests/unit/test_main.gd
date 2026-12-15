@@ -12,7 +12,7 @@ func _main() -> Control:
 
 func test_ready_connects_panels_and_view() -> void:
 	var main := _main()
-	check(main.panels().size() == 13, "panels")
+	check(main.panels().size() == 15, "panels")
 	for panel in main.panels():
 		check(panel.session == main.session, "panel without the session")
 	check(main.view.session == main.session, "view without the session")
@@ -226,6 +226,48 @@ func test_road_profile_card_drives_the_map_and_inspector() -> void:
 	check(main.session.profile_slices().is_empty(), "slice not removed")
 
 
+func test_drivable_areas_drive_the_view_and_delete() -> void:
+	var main := _main()
+	main.session = Helpers.stadium()
+	for panel in main.panels():
+		panel.session = main.session
+	main.view.session = main.session
+	Helpers.add_area(main.session)
+	main.runoff_panel.set_editing(true)
+	main.pick_pit_handle("entry")
+	main.view.runoff_handle_picked.emit("a1/0")
+	check(main.runoff_panel.selected_handle == "a1/0" and main.pit_panel.selected_handle == "", "handle pick")
+	main.refresh()
+	check(main.view.runoff_editing and main.view.runoff_selected == "a1/0", "view not synced")
+	check(main.runoff_card.visible, "inspector card hidden")
+	main.view.runoff_area_picked.emit("a1")
+	check(main.runoff_panel.selected_area == "a1" and main.runoff_panel.selected_handle == "", "area pick")
+	check(main.handle_shortcut(_key(KEY_DELETE)), "delete not handled")
+	check(main.session.runoff_views().is_empty(), "area not removed")
+	main.pick(0)
+	check(not main.runoff_panel.has_selection(), "element pick keeps the area selection")
+
+
+func test_slice_pit_and_area_picks_replace_each_other() -> void:
+	# Only one of a profile slice, a pit handle or a drivable area is selected at a time.
+	var main := _main()
+	main.session = Helpers.stadium()
+	for panel in main.panels():
+		panel.session = main.session
+	main.view.session = main.session
+	Helpers.add_area(main.session)
+	main.profile_panel.set_editing(true)
+	main.view.profile_tapped.emit(main.session.edge(TrackSession.EDGE_CENTRE)[20])
+	var slice: String = main.profile_panel.selected_slice
+	check(slice != "", "slice not added")
+	main.pick_runoff("a1/0", true)
+	check(main.profile_panel.selected_slice == "" and main.runoff_panel.selected_handle == "a1/0", "area pick kept the slice")
+	main.pick_profile_slice(slice)
+	check(main.profile_panel.selected_slice == slice and not main.runoff_panel.has_selection(), "slice pick kept the area")
+	main.pick_pit_handle("entry")
+	check(main.profile_panel.selected_slice == "", "pit pick kept the slice")
+
+
 func test_land_terrain_card_drives_the_map_and_inspector() -> void:
 	# Editing shows points on the map; adding selects and shows the inspector; an element
 	# pick clears it; Delete removes the point.
@@ -243,7 +285,11 @@ func test_land_terrain_card_drives_the_map_and_inspector() -> void:
 	check(main.session.land_points()[0]["at"] == Vector2(60, 90), "move not applied")
 	main.pick(0)
 	check(main.terrain_panel.selected_point == "", "element pick kept the point")
+	# Picking the point clears a drivable area or slice selection.
+	main.runoff_panel.selected_handle = "x"
 	main.view.terrain_point_picked.emit(id)
+	check(main.terrain_panel.selected_point == id, "point not picked")
+	check(main.runoff_panel.selected_handle == "", "area selection kept")
 	var key := InputEventKey.new()
 	key.keycode = KEY_DELETE
 	check(main.handle_shortcut(key), "delete not handled")
