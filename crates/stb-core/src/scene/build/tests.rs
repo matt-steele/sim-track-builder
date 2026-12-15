@@ -143,7 +143,8 @@ fn road_texture_spans_the_road_once_whatever_the_grass_tile() {
     let NodeKind::Mesh(road) = &kn5.root.children[0].kind else {
         panic!("not a mesh")
     };
-    assert!((road.vertices[1].uv[0] - 1.0).abs() < 1e-5);
+    // Four strips across means the last vertex of the first row is vertex 4.
+    assert!((road.vertices[4].uv[0] - 1.0).abs() < 1e-5);
     let NodeKind::Mesh(grass) = &kn5.root.children[1].kind else {
         panic!("not a mesh")
     };

@@ -186,13 +186,13 @@ fn is_marker_needs_an_ac_name_and_a_dummy() {
 
 #[test]
 fn extent_covers_the_grid_and_pits() {
-    // 12 slots: last row is 5, so 8 + 5 * 8 = 48 m back. 12 pits: 20 + 11 * 8 = 108 m ahead.
+    // 12 slots: last row is 5, so the grid is 8 + 5 * 8 = 48 m deep and the hotlap start 12 m behind it. 12 pits: 20 + 11 * 8 = 108 m ahead.
     assert_eq!(
         marker_extent(MarkerLayout {
             grid_slots: 12,
             pit_boxes: 12
         }),
-        (48.0, 108.0)
+        (60.0, 108.0)
     );
     // A single slot still reaches back to the pole and the hotlap start.
     assert_eq!(
@@ -200,6 +200,6 @@ fn extent_covers_the_grid_and_pits() {
             grid_slots: 1,
             pit_boxes: 1
         }),
-        (8.0, 20.0)
+        (20.0, 20.0)
     );
 }
