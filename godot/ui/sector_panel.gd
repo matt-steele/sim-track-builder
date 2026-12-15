@@ -31,7 +31,7 @@ var selected_line := ""
 
 func _build() -> void:
 	add_child(heading("Timing"))
-	state_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	reserve_lines(state_label)
 	add_child(state_label)
 	edit_toggle.text = "Edit sector lines"
 	edit_toggle.toggled.connect(func(on: bool) -> void: set_editing(on))
@@ -40,13 +40,14 @@ func _build() -> void:
 	add_button.text = ADD_TEXT
 	add_button.toggled.connect(func(_on: bool) -> void: selection_changed.emit())
 	add_child(add_button)
-	add_child(line_list)
 	remove_button.text = REMOVE_TEXT
 	remove_button.pressed.connect(remove_selected)
 	add_child(remove_button)
 	automatic_button.text = AUTOMATIC_BUTTON_TEXT
 	automatic_button.pressed.connect(use_automatic)
 	add_child(automatic_button)
+	# The list comes after every button, so the buttons stay put as lines are added.
+	add_child(line_list)
 	hint.text = HINT_TEXT % [TrackSession.max_sector_lines(), TrackSession.min_sector_gap()]
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)

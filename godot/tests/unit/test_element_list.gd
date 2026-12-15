@@ -61,3 +61,18 @@ func test_refresh_lists_summaries_and_selection() -> void:
 	list.session.select(1)
 	list.refresh()
 	check(list.list.is_selected(1) and not list.delete_button.disabled, "selection not shown")
+
+
+func test_list_height_grows_with_the_track_within_limits() -> void:
+	check(ElementList.list_height(0) == ElementList.MIN_ROWS * ElementList.ROW_PX, "minimum")
+	check(ElementList.list_height(25) == 25 * ElementList.ROW_PX, "grown")
+	check(ElementList.list_height(5000) == ElementList.MAX_ROWS * ElementList.ROW_PX, "capped")
+
+
+func test_buttons_come_before_the_list_so_they_do_not_move() -> void:
+	var list := _list()
+	check(list.list.get_index() > list.add_menu.get_parent().get_index(), "list above the buttons")
+	var before: float = list.list.custom_minimum_size.y
+	list.add_at_end(0)
+	list.add_at_end(0)
+	check(list.list.custom_minimum_size.y >= before, "list shrank")
