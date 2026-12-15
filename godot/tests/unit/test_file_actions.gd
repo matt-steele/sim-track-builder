@@ -1,0 +1,103 @@
+## Unit tests for ui/file_actions.gd.
+extends "res://tests/unit_test.gd"
+
+const FileActions := preload("res://ui/file_actions.gd")
+const Helpers := preload("res://tests/helpers.gd")
+
+
+## File actions and a list that records their fit requests.
+func _actions(fits: Array, prefs: RefCounted = null) -> VBoxContainer:
+	var actions: VBoxContainer = add(FileActions.new())
+	actions.prefs = prefs
+	actions.setup(TrackSession.new())
+	actions.fit_requested.connect(func() -> void: fits.append(true))
+	return actions
+
+
+func test_build_makes_the_dialogs_and_starts_untitled() -> void:
+	var actions := _actions([])
+	check(actions.open_dialog.file_mode == FileDialog.FILE_MODE_OPEN_FILE, "open dialog")
+	check(actions.save_dialog.file_mode == FileDialog.FILE_MODE_SAVE_FILE, "save dialog")
+	check(actions.open_dialog.filters.size() == 1, "filter")
+	check(actions.file_name() == FileActions.UNTITLED and actions.recent_files().is_empty(), "untitled")
+
+
+func test_setup_dialog_configures_and_adds() -> void:
+	var actions := _actions([])
+	var dialog := FileDialog.new()
+	actions._setup_dialog(dialog, FileDialog.FILE_MODE_OPEN_DIR, func(_p: String) -> void: pass)
+	check(dialog.get_parent() == actions and dialog.access == FileDialog.ACCESS_FILESYSTEM, "dialog")
+
+
+func test_show_dialogs_pop_them_up() -> void:
+	var actions := _actions([])
+	actions.show_open()
+	check(actions.open_dialog.visible, "open not shown")
+	actions.open_dialog.hide()
+	actions.show_save_as()
+	check(actions.save_dialog.visible, "save not shown")
+	actions.save_dialog.hide()
+
+
+func test_undo_and_redo() -> void:
+	var actions := _actions([])
+	check(not actions.undo() and not actions.redo(), "nothing to undo")
+	actions.session.append("straight")
+	check(actions.undo() and actions.session.element_count() == 3, "undo")
+	check(actions.redo() and actions.session.element_count() == 4, "redo")
+
+
+func test_save_and_open_file_track_the_current_file() -> void:
+	var fits := []
+	var actions := _actions(fits)
+	var dir := Helpers.temp_folder("file-actions")
+	var path := dir.path_join("Named.stbtrack")
+	check(actions.save_file(path) and actions.file_name() == "Named.stbtrack", "save")
+	check(actions.open_file(path) and actions.session.track_name() == "Named", "open takes the file name")
+	check(not actions.open_file(dir.path_join("missing.stbtrack")), "missing file opened")
+	check(actions.current_path == path, "a failed open keeps the file")
+	check(fits.size() == 1, "fit requests: %d" % fits.size())
+	Helpers.remove_folder(dir)
+
+
+func test_save_writes_back_or_asks_while_untitled() -> void:
+	var actions := _actions([])
+	check(not actions.save() and actions.save_dialog.visible, "untitled save should ask")
+	actions.save_dialog.hide()
+	var dir := Helpers.temp_folder("file-actions-save")
+	actions.save_file(dir.path_join("a.stbtrack"))
+	actions.session.append("straight")
+	check(actions.save(), "save to the current file")
+	check(not actions.save_dialog.visible, "asked again")
+	Helpers.remove_folder(dir)
+
+
+func test_new_track_and_presets_are_untitled_and_fit() -> void:
+	var fits := []
+	var actions := _actions(fits)
+	actions.current_path = "/x/old.stbtrack"
+	check(actions.load_preset(0) and fits.size() == 1, "preset")
+	check(actions.file_name() == FileActions.UNTITLED, "preset keeps the old file")
+	check(not actions.load_preset(99), "bad preset")
+	actions.current_path = "/x/old.stbtrack"
+	check(actions.new_track() and fits.size() == 2 and actions.current_path == "", "new track")
+	check(actions.session.element_count() == 3, "not the default track")
+	check(actions.undo() and actions.session.track_name() == TrackSession.preset_names()[0], "new track not undoable")
+
+
+func test_prefs_remember_folders_recent_files_and_the_current_file() -> void:
+	var folder := Helpers.temp_folder("actions-prefs")
+	var prefs: RefCounted = FileActions.Preferences.new(folder.path_join("p.cfg"))
+	var actions := _actions([], prefs)
+	actions.session = Helpers.stadium()
+	var track := folder.path_join("t.stbtrack")
+	check(actions.save_file(track), "save failed")
+	check(prefs.get_text(FileActions.Preferences.KEY_SAVE_FOLDER) == folder, "save folder not remembered")
+	check(actions.open_file(track), "open failed")
+	check(prefs.get_text(FileActions.Preferences.KEY_OPEN_FOLDER) == folder, "open folder not remembered")
+	check(actions.recent_files() == PackedStringArray([track]), "recent %s" % actions.recent_files())
+	actions._start_in_remembered(actions.open_dialog, FileActions.Preferences.KEY_OPEN_FOLDER)
+	check(actions.open_dialog.current_dir.trim_suffix("/") == folder.trim_suffix("/"), "dialog folder")
+	var again := _actions([], prefs)
+	check(again.current_path == track, "current file not restored")
+	Helpers.remove_folder(folder)

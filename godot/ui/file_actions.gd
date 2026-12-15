@@ -1,0 +1,128 @@
+## File handling behind the File and Edit menus (TRK-19, NFR-5): new track, open,
+## open recent, presets, save, save as, undo and redo. It has no controls of its own
+## (the menu bar and shortcuts call it), only the file dialogs. It remembers the file
+## being edited, so Save writes back to it, and keeps the recent files list.
+extends "res://ui/panel.gd"
+
+## Sent when the view should fit the whole layout (after a new track, file or preset).
+signal fit_requested
+
+const Preferences := preload("res://ui/preferences.gd")
+
+## File filter for track files.
+const FILTER := "*.stbtrack ; Track files"
+## Shown as the file name while the track has never been saved.
+const UNTITLED := "Untitled"
+
+var open_dialog := FileDialog.new()
+var save_dialog := FileDialog.new()
+## The file the track was last opened from or saved to; empty while untitled.
+var current_path := ""
+
+
+func _build() -> void:
+	_setup_dialog(open_dialog, FileDialog.FILE_MODE_OPEN_FILE, open_file)
+	_setup_dialog(save_dialog, FileDialog.FILE_MODE_SAVE_FILE, save_file)
+	current_path = remembered(Preferences.KEY_CURRENT_FILE)
+
+
+func _setup_dialog(dialog: FileDialog, mode: FileDialog.FileMode, on_path: Callable) -> void:
+	dialog.file_mode = mode
+	dialog.access = FileDialog.ACCESS_FILESYSTEM
+	dialog.filters = PackedStringArray([FILTER])
+	dialog.file_selected.connect(on_path)
+	add_child(dialog)
+
+
+## Shows the open dialog, starting in the last folder opened from.
+func show_open() -> void:
+	_start_in_remembered(open_dialog, Preferences.KEY_OPEN_FOLDER)
+	open_dialog.popup_file_dialog()
+
+
+## Shows the save dialog (Save as), starting in the last folder saved to.
+func show_save_as() -> void:
+	_start_in_remembered(save_dialog, Preferences.KEY_SAVE_FOLDER)
+	save_dialog.popup_file_dialog()
+
+
+## Makes `dialog` open in the folder remembered under `key`, when there is one.
+func _start_in_remembered(dialog: FileDialog, key: String) -> void:
+	var folder := remembered_folder(key)
+	if folder != "":
+		dialog.current_dir = folder
+
+
+## The name shown for the track's file, such as "mugello.stbtrack" or "Untitled".
+func file_name() -> String:
+	return UNTITLED if current_path == "" else current_path.get_file()
+
+
+## The recent files, newest first (empty when preferences are not kept).
+func recent_files() -> PackedStringArray:
+	return PackedStringArray() if prefs == null else prefs.recent_files()
+
+
+## Steps back one edit.
+func undo() -> bool:
+	return session.undo() and report("")
+
+
+## Steps forward one undone edit.
+func redo() -> bool:
+	return session.redo() and report("")
+
+
+## Starts a new, default track (undoable) and forgets the file, so Save asks for one.
+func new_track() -> bool:
+	var ok := report(session.new_track())
+	if ok:
+		_set_current("")
+		fit_requested.emit()
+	return ok
+
+
+## Opens a track file and fits the view to it.
+func open_file(path: String) -> bool:
+	var ok := report(session.open_file(path))
+	if ok:
+		remember(Preferences.KEY_OPEN_FOLDER, path.get_base_dir())
+		_set_current(path)
+		fit_requested.emit()
+	return ok
+
+
+## Saves the track to `path`; a track with no name takes the file's name.
+func save_file(path: String) -> bool:
+	var name := path.get_file().get_basename() if session.track_name() == "" else ""
+	var ok := report(session.save_file(path, name))
+	if ok:
+		remember(Preferences.KEY_SAVE_FOLDER, path.get_base_dir())
+		_set_current(path)
+	return ok
+
+
+## Saves to the current file, or asks for one (Save as) while untitled. Returns
+## true when it saved now.
+func save() -> bool:
+	if current_path == "":
+		show_save_as()
+		return false
+	return save_file(current_path)
+
+
+## Opens a built-in preset and fits the view to it; the preset is a new, untitled track.
+func load_preset(index: int) -> bool:
+	var ok := report(session.load_preset(index))
+	if ok:
+		_set_current("")
+		fit_requested.emit()
+	return ok
+
+
+## Remembers the file being edited, and puts a real file first in the recent list.
+func _set_current(path: String) -> void:
+	current_path = path
+	remember(Preferences.KEY_CURRENT_FILE, path)
+	if path != "" and prefs != null:
+		prefs.add_recent_file(path)

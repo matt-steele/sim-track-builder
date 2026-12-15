@@ -12,32 +12,26 @@ func _area() -> VBoxContainer:
 	return add(area)
 
 
-func test_setup_adds_the_switch_and_both_views() -> void:
+func test_setup_adds_the_three_views() -> void:
 	var area := _area()
-	check(area.get_child_count() == 4, "switch row and three views")
+	check(area.get_child_count() == 3, "three views")
 	check(area.map.get_parent() == area and area.preview.get_parent() == area and area.elevation.get_parent() == area, "views")
-	check(area.map_button.button_group == area.preview_button.button_group, "one group")
-	check(area.elevation_button.button_group == area.map_button.button_group, "elevation in the group")
-	check(area.elevation_button.text == MapArea.LABELS[MapArea.View.ELEVATION], "label")
+	check(area.views().size() == 3 and MapArea.LABELS.size() == 3, "labels")
 
 
-func test_switch_row_buttons_toggle_the_views() -> void:
+func test_show_view_toggles_the_views_and_reports_the_change() -> void:
 	var area := _area()
-	area.preview_button.pressed.emit()
+	var seen := []
+	area.view_changed.connect(func(which: int) -> void: seen.append(which))
+	check(area.map.visible and area.current == MapArea.View.MAP, "starts on the map")
+	area.show_preview(true)
 	check(area.preview.visible and not area.map.visible, "preview not shown")
-	area.elevation_button.pressed.emit()
+	area.show_view(MapArea.View.ELEVATION)
 	check(area.elevation.visible and not area.preview.visible and not area.map.visible, "elevation not shown")
 	check(area.current == MapArea.View.ELEVATION, "current")
-	area.map_button.pressed.emit()
+	area.show_preview(false)
 	check(area.map.visible and not area.preview.visible and not area.elevation.visible, "map not shown")
-
-
-func test_show_preview_starts_on_the_map_and_presses_the_right_button() -> void:
-	var area := _area()
-	check(area.map.visible and area.map_button.button_pressed, "starts on the map")
-	area.show_preview(true)
-	check(area.preview_button.button_pressed and not area.map_button.button_pressed, "buttons")
-	check(area.views().size() == 3 and area.buttons().size() == 3, "three views")
+	check(seen == [MapArea.View.PREVIEW, MapArea.View.ELEVATION, MapArea.View.MAP], "reported %s" % [seen])
 
 
 func test_show_session_reaches_the_preview() -> void:

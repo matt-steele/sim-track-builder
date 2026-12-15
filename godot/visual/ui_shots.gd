@@ -110,7 +110,7 @@ static func take(tree: SceneTree) -> Dictionary:
 	var pictures := {}
 	await _settle(tree)
 	pictures["ui_default"] = _grab(tree)
-	main.file_bar.load_preset(PRESET_INDEX)
+	main.file_actions.load_preset(PRESET_INDEX)
 	main.pick(SELECTED_ELEMENT)
 	main.view.fit()
 	await _settle(tree)

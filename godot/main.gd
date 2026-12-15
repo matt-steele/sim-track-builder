@@ -1,11 +1,11 @@
-## The editor window (VIZ-12): the top-down schematic on the right, and on the
-## left the toolbar, the element list, the selected element's attributes, the
-## whole-track settings and export. Every edit goes to the shared TrackSession,
-## then every panel and the view refresh from it, so all edits are live.
+## The editor window (VIZ-12, C+ design): the menu bar on top, then the whole-track
+## cards, the map with its view column, and the selection's inspector. Every edit
+## goes to the shared TrackSession, then every panel and the view refresh from it,
+## so all edits are live.
 extends Control
 
 const MapViewScript := preload("res://ui/grid_view.gd")
-const FileBar := preload("res://ui/file_bar.gd")
+const FileActions := preload("res://ui/file_actions.gd")
 const ElementList := preload("res://ui/element_list.gd")
 const ElementPanel := preload("res://ui/element_panel.gd")
 const LayoutPanel := preload("res://ui/layout_panel.gd")
@@ -31,12 +31,27 @@ const EditorTheme := preload("res://ui/editor_theme.gd")
 const Preferences := preload("res://ui/preferences.gd")
 const AppState := preload("res://ui/app_state.gd")
 const MapArea := preload("res://ui/map_area.gd")
+const MenuBarScript := preload("res://ui/shell/menu_bar.gd")
+const ViewColumn := preload("res://ui/shell/view_column.gd")
+const PreferencesDialog := preload("res://ui/shell/preferences_dialog.gd")
+const EditorCommands := preload("res://ui/shell/editor_commands.gd")
+const ExportTargets := preload("res://ui/shell/export_targets.gd")
+const HelpDialogs := preload("res://ui/shell/help_dialogs.gd")
 
 ## Width of the left column (whole-track panels) and of the right inspector, pixels.
 const PANEL_WIDTH := 360.0
 const INSPECTOR_WIDTH := 360.0
 ## Padding around each column's content, pixels.
 const COLUMN_PADDING := 20
+## Gap between the canvas edge and the floating view column, pixels.
+const FLOAT_MARGIN := 12
+## Size of the export settings dialog, pixels.
+const EXPORT_DIALOG_SIZE := Vector2i(420, 560)
+## The menu bar's status: the file, then the last export (when there was one).
+const STATUS_TEXT := "%s"
+const STATUS_EXPORT_TEXT := "%s  ·  %s to %s"
+## Added to the status while live re-export is on.
+const STATUS_LIVE_TEXT := "  ·  live re-export"
 ## Colour of error messages.
 const ERROR_COLOUR := EditorTheme.COLOUR_ERROR
 ## Shown in the inspector while nothing is selected.
@@ -46,7 +61,7 @@ var session := TrackSession.new()
 var view: Control = MapViewScript.new()
 ## The map and the 3D preview, with the switch between them.
 var map_area: VBoxContainer = MapArea.new()
-var file_bar: VBoxContainer = FileBar.new()
+var file_actions: VBoxContainer = FileActions.new()
 var element_list: VBoxContainer = ElementList.new()
 var element_panel: VBoxContainer = ElementPanel.new()
 var layout_panel: VBoxContainer = LayoutPanel.new()
@@ -69,6 +84,17 @@ var kerb_inspector: VBoxContainer = KerbInspector.new()
 var sector_panel: VBoxContainer = SectorPanel.new()
 var export_panel: VBoxContainer = ExportPanel.new()
 var status := Label.new()
+## The menu bar, the view column over the canvas, and the dialogs it opens.
+var menu_bar: PanelContainer = MenuBarScript.new()
+var view_column: PanelContainer = ViewColumn.new()
+var preferences_dialog: AcceptDialog = PreferencesDialog.new()
+var export_dialog := AcceptDialog.new()
+## Every command (menus, shortcuts); built in _ready.
+var commands: RefCounted
+## Ends the app after File > Quit; tests swap it so the test run keeps going.
+var end_app := func() -> void: get_tree().quit()
+## The export module File > Export uses (ui/shell/export_targets.gd).
+var export_target: RefCounted = ExportTargets.all()[0]
 ## The right-hand inspector column's cards, and its empty-state hint.
 var inspector_hint := Label.new()
 var element_card: PanelContainer
@@ -90,7 +116,8 @@ func _ready() -> void:
 	if AppState.enabled:
 		prefs = Preferences.new()
 		prefs.load_file()
-		file_bar.prefs = prefs
+		file_actions.prefs = prefs
+		export_target = ExportTargets.by_id(prefs.get_text(Preferences.KEY_EXPORT_TARGET))
 		export_panel.prefs = prefs
 		photo_panel.prefs = prefs
 	pit_inspector.pit_panel = pit_panel
@@ -100,13 +127,19 @@ func _ready() -> void:
 	wall_inspector.wall_panel = wall_panel
 	kerb_inspector.kerb_panel = kerb_panel
 	_build_ui()
+	preferences_dialog.setup(prefs)
 	for panel in panels():
 		panel.setup(session)
 		panel.edited.connect(on_edited)
 		panel.selection_changed.connect(refresh)
 		panel.failed.connect(show_error)
-	file_bar.fit_requested.connect(view.fit)
-	export_panel.exported.connect(func(ok: bool, message: String) -> void: show_status(message, not ok))
+	file_actions.fit_requested.connect(view.fit)
+	export_panel.exported.connect(on_exported)
+	commands = EditorCommands.build(self)
+	menu_bar.build(commands)
+	menu_bar.search_pressed.connect(show_shortcuts)
+	view_column.chosen.connect(func(which: int) -> void: map_area.show_view(which))
+	map_area.view_changed.connect(view_column.show_current)
 	view.session = session
 	view.element_picked.connect(pick)
 	view.end_pressed.connect(show_end_menu)
@@ -168,7 +201,7 @@ func _restore_state() -> void:
 
 ## The side panels, top to bottom.
 func panels() -> Array:
-	return [file_bar, element_list, element_panel, layout_panel, photo_panel, line_panel, grid_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, runoff_panel, runoff_inspector, elevation_panel, terrain_panel, terrain_inspector, kerb_panel, kerb_inspector, wall_panel, wall_inspector, sector_panel, export_panel]
+	return [file_actions, element_list, element_panel, layout_panel, photo_panel, line_panel, grid_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, runoff_panel, runoff_inspector, elevation_panel, terrain_panel, terrain_inspector, kerb_panel, kerb_inspector, wall_panel, wall_inspector, sector_panel, export_panel]
 
 
 func _build_ui() -> void:
@@ -177,33 +210,58 @@ func _build_ui() -> void:
 	backdrop.color = EditorTheme.COLOUR_SIDEBAR
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
+	var rows := VBoxContainer.new()
+	rows.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rows.add_theme_constant_override("separation", 0)
+	add_child(rows)
+	rows.add_child(menu_bar)
 	var split := HBoxContainer.new()
-	split.set_anchors_preset(Control.PRESET_FULL_RECT)
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	split.add_theme_constant_override("separation", 0)
-	add_child(split)
+	rows.add_child(split)
 	split.add_child(_build_left_column())
-	map_area.setup(view)
-	map_area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	split.add_child(map_area)
+	split.add_child(_build_canvas())
 	split.add_child(_build_inspector())
 	for kind in TrackSession.kind_names():
 		end_menu.add_item(kind.capitalize())
 	end_menu.index_pressed.connect(add_at_end_menu)
 	add_child(end_menu)
+	# File actions have no controls; they hold the open and save dialogs.
+	add_child(file_actions)
+	add_child(preferences_dialog)
+	_build_export_dialog()
 
 
-## The left column: title, status, toolbar, then the whole-track cards.
+## The canvas: the map area filling it, and the view column floating top-right.
+func _build_canvas() -> Control:
+	var canvas := Control.new()
+	canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	canvas.clip_contents = true
+	map_area.setup(view)
+	map_area.set_anchors_preset(Control.PRESET_FULL_RECT)
+	canvas.add_child(map_area)
+	view_column.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, FLOAT_MARGIN)
+	view_column.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	canvas.add_child(view_column)
+	return canvas
+
+
+## File > Export settings: the export card (track id, folder, live re-export) in a dialog.
+func _build_export_dialog() -> void:
+	export_dialog.title = "Export settings"
+	export_dialog.ok_button_text = "Done"
+	export_dialog.size = EXPORT_DIALOG_SIZE
+	export_dialog.add_child(export_panel)
+	add_child(export_dialog)
+
+
+## The left column: status, then the whole-track cards.
 func _build_left_column() -> Control:
 	var side := _column(PANEL_WIDTH)
-	var title := Label.new()
-	title.theme_type_variation = EditorTheme.TITLE_VARIATION
-	title.text = "Sim Track Builder (core %s)" % TrackSession.core_version()
-	side.add_child(title)
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status.visible = false
 	side.add_child(status)
-	side.add_child(file_bar)
-	for panel in [element_list, layout_panel, photo_panel, line_panel, grid_panel, pit_panel, profile_panel, runoff_panel, elevation_panel, terrain_panel, kerb_panel, wall_panel, sector_panel, export_panel]:
+	for panel in [element_list, layout_panel, photo_panel, line_panel, grid_panel, pit_panel, profile_panel, runoff_panel, elevation_panel, terrain_panel, kerb_panel, wall_panel, sector_panel]:
 		side.add_child(card(panel))
 	return scroll_of(side)
 
@@ -320,6 +378,88 @@ func refresh() -> void:
 	sync_elevation_view()
 	view.show_session(session)
 	map_area.show_session(session)
+	refresh_menu_status()
+
+
+## Shows the file name and the last export (with live re-export) on the menu bar.
+func refresh_menu_status() -> void:
+	var text := STATUS_TEXT % file_actions.file_name()
+	if export_panel.export_status.visible:
+		text = STATUS_EXPORT_TEXT % [file_actions.file_name(), export_panel.export_status.text, export_target.label()]
+	if export_panel.live.button_pressed:
+		text += STATUS_LIVE_TEXT
+	menu_bar.set_status(text)
+
+
+## After an export: the message in the status line, and the menu bar's export state.
+func on_exported(ok: bool, message: String) -> void:
+	show_status(message, not ok)
+	refresh_menu_status()
+
+
+## File > Export to <target> (Ctrl+E): exports with the current target. Returns
+## false, with the reason shown, when the export could not start.
+func export_track() -> bool:
+	var started: bool = export_target.start_export(export_panel)
+	refresh_menu_status()
+	return started
+
+
+## File > Export to > `target_id`: makes it the current target, remembers it and exports.
+func export_with(target_id: String) -> bool:
+	export_target = ExportTargets.by_id(target_id)
+	if prefs != null:
+		prefs.set_text(Preferences.KEY_EXPORT_TARGET, export_target.id())
+	commands.find("export").label = EditorCommands.EXPORT_TO_TEXT % export_target.label()
+	return export_track()
+
+
+## File > Export settings...
+func show_export_settings() -> void:
+	export_dialog.popup_centered()
+
+
+## File > Preferences... (Ctrl+,)
+func show_preferences() -> void:
+	preferences_dialog.popup_centered()
+
+
+## Help > Keyboard shortcuts, listed from the command list.
+func show_shortcuts() -> void:
+	var dialog := HelpDialogs.shortcuts_dialog(commands)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	add_child(dialog)
+	dialog.popup_centered()
+
+
+## Help > About.
+func show_about() -> void:
+	var dialog := HelpDialogs.about_dialog()
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	add_child(dialog)
+	dialog.popup_centered()
+
+
+## File > Quit (Ctrl+Q): closes the way the window's close button does, so the app's
+## state is saved first.
+func quit() -> void:
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+	end_app.call()
+
+
+## View > Fit view (F): fits whichever view is showing.
+func fit_view() -> void:
+	if map_area.current == MapArea.View.ELEVATION:
+		map_area.elevation.fit()
+	else:
+		view.fit()
+
+
+## Edit > Deselect: clears every map selection.
+func deselect() -> void:
+	pick(-1)
 
 
 ## Passes the line panel's editing state (points shown, selection, adding) to the view.
@@ -559,40 +699,47 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	handle_shortcut(key)
+	if handle_shortcut(key):
+		get_viewport().set_input_as_handled()
 
 
-## Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo, Delete removes the selected racing line point,
-## else the selected pit blend point or body element, else the selected profile point or
-## slice, else the selected drivable area point (or area), else the selected elevation point,
-## else the selected terrain point, else the selected kerb, else the selected wall,
-## else the selected sector line, else the selected grid slot or pit box, else the selected element. Returns true if handled.
+## Runs the command whose key `key` is (menus show the same keys). Returns the
+## command's own result when it gives one (false: nothing to do), true otherwise,
+## and false when no command has that key.
 func handle_shortcut(key: InputEventKey) -> bool:
-	var command := key.ctrl_pressed or key.meta_pressed
-	if command and key.keycode == KEY_Z and not key.shift_pressed:
-		return file_bar.undo()
-	if command and (key.keycode == KEY_Y or (key.keycode == KEY_Z and key.shift_pressed)):
-		return file_bar.redo()
-	if key.keycode == KEY_DELETE and line_panel.selected_point != "":
+	var entry: RefCounted = commands.matching(key)
+	if entry == null:
+		return false
+	var result: Variant = entry.action.call()
+	return result if result is bool else true
+
+
+## Edit > Delete selected (Delete): removes the selected racing line point, else the
+## selected pit blend point or body element, else the selected profile point or slice,
+## else the selected drivable area point (or area), else the selected elevation point,
+## else the selected terrain point, kerb, wall, sector line, grid slot or pit box, else
+## the selected element. Returns true if something was removed.
+func delete_selected() -> bool:
+	if line_panel.selected_point != "":
 		return line_panel.remove_selected()
-	if key.keycode == KEY_DELETE and pit_panel.can_remove_selected():
+	if pit_panel.can_remove_selected():
 		return pit_panel.remove_selected()
-	if key.keycode == KEY_DELETE and profile_panel.selected_slice != "":
+	if profile_panel.selected_slice != "":
 		return profile_inspector.remove_selected()
-	if key.keycode == KEY_DELETE and runoff_panel.can_remove_selected():
+	if runoff_panel.can_remove_selected():
 		return runoff_panel.remove_selected()
-	if key.keycode == KEY_DELETE and elevation_panel.selected_point != "":
+	if elevation_panel.selected_point != "":
 		return elevation_panel.remove_selected()
-	if key.keycode == KEY_DELETE and terrain_panel.selected_point != "":
+	if terrain_panel.selected_point != "":
 		return terrain_panel.remove_selected()
-	if key.keycode == KEY_DELETE and kerb_panel.selected_kerb != "":
+	if kerb_panel.selected_kerb != "":
 		return kerb_panel.remove_selected()
-	if key.keycode == KEY_DELETE and wall_panel.selected_wall != "":
+	if wall_panel.selected_wall != "":
 		return wall_panel.remove_selected()
-	if key.keycode == KEY_DELETE and sector_panel.selected_line != "":
+	if sector_panel.selected_line != "":
 		return sector_panel.remove_selected()
-	if key.keycode == KEY_DELETE and grid_panel.selected_kind != "":
+	if grid_panel.selected_kind != "":
 		return grid_panel.remove_selected()
-	if key.keycode == KEY_DELETE and session.selected() >= 0:
+	if session.selected() >= 0:
 		return element_list.delete_selected()
 	return false

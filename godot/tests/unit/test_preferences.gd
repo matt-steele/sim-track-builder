@@ -64,3 +64,17 @@ func test_a_missing_key_gives_the_fallback_even_when_it_is_null() -> void:
 	check(prefs.get_value("window") == null, "null fallback")
 	check(prefs.get_value("window", 7) == 7, "value fallback")
 	check(prefs.get_text("window", "x") == "x", "text fallback")
+
+
+func test_recent_files_put_the_newest_first_once_and_cap_the_list() -> void:
+	var prefs := _prefs(Helpers.temp_folder("prefs-recent"))
+	check(prefs.recent_files().is_empty(), "starts empty")
+	prefs.put_value(Preferences.KEY_RECENT_FILES, "not a list")
+	check(prefs.recent_files().is_empty(), "a wrong type reads as empty")
+	for i in Preferences.RECENT_LIMIT + 2:
+		check(prefs.add_recent_file("/t/%d.stbtrack" % i), "saved")
+	var files: PackedStringArray = prefs.recent_files()
+	check(files.size() == Preferences.RECENT_LIMIT, "capped")
+	check(files[0] == "/t/%d.stbtrack" % (Preferences.RECENT_LIMIT + 1), "newest first")
+	prefs.add_recent_file(files[3])
+	check(prefs.recent_files()[0] == files[3] and prefs.recent_files().size() == Preferences.RECENT_LIMIT, "moved, not duplicated")

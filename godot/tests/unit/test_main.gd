@@ -106,7 +106,7 @@ func test_shortcuts_undo_redo_and_delete() -> void:
 	check(not main.handle_shortcut(_key(KEY_DELETE)), "deleted with no selection")
 	main.session.select(0)
 	check(main.handle_shortcut(_key(KEY_DELETE)) and main.session.element_count() == 3, "delete")
-	check(not main.handle_shortcut(_key(KEY_A)), "other key handled")
+	check(not main.handle_shortcut(_key(KEY_J)), "other key handled")
 
 
 func test_unhandled_key_input_ignores_releases() -> void:
@@ -458,3 +458,70 @@ func test_background_photo_card_drives_the_map() -> void:
 	check(main.view.photo_marking, "marking not passed on")
 	main.view.photo_marked.emit(Vector2(1, 2))
 	check(main.view.photo_marks == PackedVector2Array([Vector2(1, 2)]), "mark not passed on")
+
+
+func test_menu_bar_and_view_column_are_built_and_linked() -> void:
+	var main := _main()
+	check(main.menu_bar.is_inside_tree() and main.view_column.is_inside_tree(), "shell parts")
+	check(main.menu_bar.popups.has("File") and main.menu_bar.popups.has("Help"), "menus")
+	check(main.export_panel.get_parent() == main.export_dialog, "export panel in its dialog")
+	main.view_column.buttons[MapArea.View.ELEVATION].pressed.emit()
+	check(main.map_area.current == MapArea.View.ELEVATION, "column does not switch")
+	main.map_area.show_view(MapArea.View.PREVIEW)
+	check(main.view_column.buttons[MapArea.View.PREVIEW].button_pressed, "column does not follow")
+
+
+func test_menu_status_shows_the_file_export_and_live_state() -> void:
+	var main := _main()
+	check(main.menu_bar.status.text == main.FileActions.UNTITLED, main.menu_bar.status.text)
+	main.export_panel.export_status.text = "Exported at 08:26"
+	main.export_panel.export_status.visible = true
+	main.export_panel.live.button_pressed = true
+	main.refresh_menu_status()
+	check(main.menu_bar.status.text.contains("Exported at 08:26 to Assetto Corsa"), main.menu_bar.status.text)
+	check(main.menu_bar.status.text.ends_with(main.STATUS_LIVE_TEXT), "live")
+	main.on_exported(false, "Export failed: x")
+	check(main.status.visible and main.status.text.contains("failed"), "export message")
+
+
+func test_export_commands_report_an_export_that_cannot_start() -> void:
+	var main := _main()
+	main.export_panel.out_dir.text = ""
+	check(not main.export_track(), "export with no folder started")
+	check(not main.export_with("assetto_corsa"), "export_with started")
+	check(main.export_target.id() == "assetto_corsa", "target")
+	check(main.commands.find("export").label == "Export to Assetto Corsa", "label")
+
+
+func test_dialogs_open() -> void:
+	var main := _main()
+	main.show_export_settings()
+	check(main.export_dialog.visible, "export settings")
+	main.export_dialog.hide()
+	main.show_preferences()
+	check(main.preferences_dialog.visible, "preferences")
+	main.preferences_dialog.hide()
+	var before: int = main.get_child_count()
+	main.show_shortcuts()
+	main.show_about()
+	check(main.get_child_count() == before + 2, "help dialogs")
+
+
+func test_quit_ends_the_app_through_end_app() -> void:
+	var main := _main()
+	var ended := []
+	main.end_app = func() -> void: ended.append(true)
+	main.quit()
+	check(ended.size() == 1, "not ended")
+
+
+func test_fit_view_fits_the_showing_view_and_deselect_clears() -> void:
+	var main := _main()
+	main.view._fit_pending = false
+	main.fit_view()
+	check(main.view._fit_pending, "map not fitted")
+	main.map_area.show_view(MapArea.View.ELEVATION)
+	main.fit_view()
+	main.session.select(1)
+	main.deselect()
+	check(main.session.selected() == -1, "not deselected")

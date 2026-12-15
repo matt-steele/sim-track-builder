@@ -39,6 +39,8 @@ const FONT_SIZE_HEADING := 11
 ## Thickness of a slider's track and the size of its grabber, pixels.
 const SLIDER_TRACK := 5
 const SLIDER_GRABBER := 14
+## Padding inside a drop-down menu, pixels.
+const PADDING_MENU := 5
 ## Vertical gap between list rows, pixels.
 const LIST_SEPARATION := 4
 ## Theme type variation for a card (PanelContainer).
@@ -61,6 +63,7 @@ static func build() -> Theme:
 	_add_sliders(theme)
 	_add_lists(theme)
 	_add_cards(theme)
+	_add_menus(theme)
 	return theme
 
 
@@ -109,7 +112,9 @@ static func _style_button(theme: Theme, type: StringName, fill: Color, border: C
 	var hover := fill.lightened(0.1)
 	theme.set_stylebox("normal", type, box(fill, RADIUS_CONTROL, border, PADDING_CONTROL_X, PADDING_CONTROL_Y))
 	theme.set_stylebox("hover", type, box(hover, RADIUS_CONTROL, border, PADDING_CONTROL_X, PADDING_CONTROL_Y))
-	theme.set_stylebox("pressed", type, box(fill.darkened(0.1), RADIUS_CONTROL, border, PADDING_CONTROL_X, PADDING_CONTROL_Y))
+	# Pressed also marks a toggle that is on (a chosen view, the chosen units), so it takes the accent.
+	theme.set_stylebox("pressed", type, box(COLOUR_SELECTION, RADIUS_CONTROL, COLOUR_ACCENT, PADDING_CONTROL_X, PADDING_CONTROL_Y))
+	theme.set_color("font_pressed_color", type, Color.WHITE)
 	theme.set_stylebox("disabled", type, box(COLOUR_CONTROL, RADIUS_CONTROL, COLOUR_BORDER, PADDING_CONTROL_X, PADDING_CONTROL_Y))
 	theme.set_color("font_disabled_color", type, COLOUR_TEXT_DISABLED)
 	theme.set_color("font_color", type, COLOUR_TEXT)
@@ -164,3 +169,27 @@ static func _add_lists(theme: Theme) -> void:
 static func _add_cards(theme: Theme) -> void:
 	theme.set_type_variation(CARD_VARIATION, "PanelContainer")
 	theme.set_stylebox("panel", CARD_VARIATION, box(COLOUR_CARD, RADIUS_CARD, COLOUR_BORDER, PADDING_CARD, PADDING_CARD))
+
+
+## The menu bar, its drop-down menus and dialogs: dark rounded panels like the cards,
+## with the accent-tinted selection the lists use.
+static func _add_menus(theme: Theme) -> void:
+	theme.set_stylebox("panel", "PopupMenu", box(COLOUR_SIDEBAR, RADIUS_CONTROL, COLOUR_CONTROL_BORDER, PADDING_MENU, PADDING_MENU))
+	theme.set_stylebox("hover", "PopupMenu", box(COLOUR_SELECTION, RADIUS_CONTROL - 2))
+	theme.set_color("font_color", "PopupMenu", COLOUR_TEXT)
+	theme.set_color("font_hover_color", "PopupMenu", Color.WHITE)
+	theme.set_color("font_disabled_color", "PopupMenu", COLOUR_TEXT_DISABLED)
+	theme.set_color("font_accelerator_color", "PopupMenu", COLOUR_TEXT_MUTED)
+	theme.set_constant("v_separation", "PopupMenu", PADDING_MENU * 2)
+	theme.set_constant("h_separation", "PopupMenu", PADDING_CONTROL_X)
+	for state in ["normal", "hover", "pressed"]:
+		var fill := Color.TRANSPARENT if state == "normal" else COLOUR_CONTROL_HOVER
+		theme.set_stylebox(state, "MenuBar", box(fill, RADIUS_CONTROL - 2, Color.TRANSPARENT, PADDING_MENU * 2, PADDING_MENU))
+	theme.set_color("font_color", "MenuBar", COLOUR_TEXT)
+	theme.set_color("font_hover_color", "MenuBar", Color.WHITE)
+	theme.set_color("font_pressed_color", "MenuBar", Color.WHITE)
+	var dialog := box(COLOUR_SIDEBAR, RADIUS_CARD, COLOUR_CONTROL_BORDER, PADDING_CARD, PADDING_CARD)
+	theme.set_stylebox("panel", "AcceptDialog", dialog)
+	theme.set_stylebox("embedded_border", "Window", dialog)
+	theme.set_stylebox("embedded_unfocused_border", "Window", dialog)
+	theme.set_color("title_color", "Window", COLOUR_TEXT)

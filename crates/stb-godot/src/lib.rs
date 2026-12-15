@@ -190,6 +190,12 @@ impl TrackSession {
         )
     }
 
+    /// Replaces the layout with a new, default track (undoable).
+    #[func]
+    fn new_track(&mut self) -> GString {
+        outcome(self.session.new_track())
+    }
+
     /// Opens a built-in preset (undoable).
     #[func]
     fn load_preset(&mut self, at: i64) -> GString {

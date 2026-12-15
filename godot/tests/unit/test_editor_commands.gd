@@ -1,0 +1,58 @@
+## Unit tests for ui/shell/editor_commands.gd, run against the real editor window.
+extends "res://tests/unit_test.gd"
+
+const EditorCommands := preload("res://ui/shell/editor_commands.gd")
+const MainScene := preload("res://main.tscn")
+
+
+func _main() -> Control:
+	return add(MainScene.instantiate())
+
+
+func test_build_lists_the_menus_in_order() -> void:
+	var main := _main()
+	var menus: PackedStringArray = main.commands.menus()
+	check(menus[0] == EditorCommands.FILE and menus[1] == EditorCommands.EDIT and menus[menus.size() - 1] == EditorCommands.HELP, "menus %s" % menus)
+	for id in ["new", "open", "save", "save_as", "export", "export_to", "preferences", "quit", "undo", "redo", "delete", "fit", "about"]:
+		check(main.commands.find(id) != null, "missing " + id)
+	check(main.commands.find("export").label == "Export to Assetto Corsa", main.commands.find("export").label)
+
+
+func test_key_sets_the_key_and_modifiers() -> void:
+	var entry: RefCounted = EditorCommands.Commands.Command.new()
+	EditorCommands._key(entry, KEY_S, true, true)
+	check(entry.key == KEY_S and entry.command and entry.shift, "key")
+
+
+func test_undo_and_redo_follow_the_session() -> void:
+	var main := _main()
+	check(not main.commands.find("undo").is_enabled(), "undo enabled with nothing to undo")
+	main.session.append("straight")
+	check(main.commands.find("undo").is_enabled(), "undo disabled")
+
+
+func test_recent_entries_list_files_or_a_note() -> void:
+	var main := _main()
+	var entries := EditorCommands.recent_entries(main.file_actions)
+	check(entries.size() == 1 and entries[0]["disabled"], "empty note")
+
+
+func test_preset_entries_list_every_preset() -> void:
+	var main := _main()
+	var entries := EditorCommands.preset_entries(main.file_actions)
+	check(entries.size() == TrackSession.preset_names().size(), "presets")
+	entries[0]["action"].call()
+	check(main.session.track_name() == TrackSession.preset_names()[0], "preset not opened")
+
+
+func test_target_entries_check_the_current_target_and_add_a_note() -> void:
+	var main := _main()
+	var entries := EditorCommands.target_entries(main)
+	check(entries[0]["checked"] and entries[0]["label"].contains("Assetto Corsa"), "current target")
+	check(entries[entries.size() - 1]["disabled"], "more simulators note")
+
+
+func test_view_commands_switch_views() -> void:
+	var main := _main()
+	check(main.commands.run("view_preview") and main.map_area.current == main.MapArea.View.PREVIEW, "3D")
+	check(main.commands.run("view_map") and main.map_area.current == main.MapArea.View.MAP, "map")
