@@ -9,6 +9,10 @@ use crate::track::Centreline;
 
 /// Candidate start lines are tried this far apart, metres.
 const CANDIDATE_STEP_M: f64 = 2.0;
+/// Bends closer than this, radians (about 0.00006 degrees), count as equally straight,
+/// so float noise in the samples (`acos` of a unit dot product is about 1.5e-8 off)
+/// never moves the start off the first of two straight stretches.
+const BEND_TIE_RAD: f64 = 1e-6;
 /// Share of the room inside the tightest turn the grass may use, so it never quite reaches the centre.
 const GRASS_ROOM_SHARE: f64 = 0.9;
 /// Narrowest grass band produced, metres.
@@ -54,13 +58,16 @@ pub fn start_on_straight(
 /// # Errors
 /// [`SceneError::NotStraight`] (with the length needed) if no stretch is straight enough.
 pub fn straightest_start(line: &Centreline, layout: MarkerLayout) -> Result<f64, SceneError> {
-    // Score every candidate by the most the heading changes over the markers' stretch.
+    // Score every candidate by the most the heading changes over the markers' stretch;
+    // a later candidate wins only if it is clearly straighter.
     let (behind, ahead) = marker_extent(layout);
     let candidates = (line.length() / CANDIDATE_STEP_M).ceil() as usize;
     let (best, bend) = (0..candidates)
         .map(|i| i as f64 * CANDIDATE_STEP_M)
         .map(|d| (d, line.max_heading_change(d - behind, d + ahead)))
-        .fold((0.0, f64::INFINITY), |a, b| if b.1 < a.1 { b } else { a });
+        .fold((0.0, f64::INFINITY), |a, b| {
+            if b.1 < a.1 - BEND_TIE_RAD { b } else { a }
+        });
     if bend > STRAIGHT_TOLERANCE_RAD {
         return Err(SceneError::NotStraight(behind + ahead));
     }

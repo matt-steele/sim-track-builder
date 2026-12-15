@@ -178,3 +178,30 @@ func test_elevation_drags() -> void:
 	check(s.end_elevation_drag() and not s.end_elevation_drag(), "end")
 	check(not s.drag_elevation(eye, left - eye), "dragged with nothing grabbed")
 	check(s.grab_elevation("nope", "left", eye, left - eye) != "", "grabbed a missing point")
+
+
+func test_elevation_section_queries() -> void:
+	# The side view's data: heights from start to end, spans end to end, a start line.
+	var s := Helpers.stadium()
+	var section: PackedVector4Array = s.elevation_section(20)
+	check(section.size() == 20 and is_zero_approx(section[0].x), "section ends")
+	check(is_zero_approx(section[10].y) and is_zero_approx(section[10].z) and is_zero_approx(section[10].w), "flat")
+	var spans: PackedVector3Array = s.element_spans()
+	check(spans.size() == 4 and spans[1].x == 1.0, "spans")
+	check_near(spans[0].z, 300.0, "first straight")
+	check_near(spans[3].z, section[19].x, "last span ends at the length", 0.01)
+	check(s.start_line_s() >= 0.0, "automatic start")
+	check(TrackSession.new().start_line_s() < 0.0, "open track has a start")
+	check_near(s.lap_distance(section[19].x + 5.0), 5.0, "wraps", 0.01)
+
+
+func test_elevation_section_edits() -> void:
+	# Points added and slid by distance; refusals come back as "" or a reason.
+	var s := Helpers.stadium()
+	var id: String = s.add_elevation_at_s(120.0)
+	check(id != "", "added")
+	check_near(s.elevation_points()[0]["s"], 120.0, "where asked", 0.01)
+	check(s.slide_elevation_to_s(id, 200.0) == "", "slid")
+	check_near(s.elevation_points()[0]["s"], 200.0, "slid there", 0.01)
+	check(s.add_elevation_at_s(200.2) == "", "crowded add accepted")
+	check(s.slide_elevation_to_s("nope", 50.0) != "", "unknown id accepted")

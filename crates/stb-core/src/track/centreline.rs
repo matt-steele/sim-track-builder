@@ -5,6 +5,9 @@ use std::fmt;
 use crate::math::{UP, Vec3};
 use crate::surface::CrossProfile;
 
+mod thin;
+pub use thin::{DEFAULT_MAX_STEP_M, DEFAULT_TOLERANCE_M, ThinSpec};
+
 /// One sample along the centreline, with the local frame and track width.
 ///
 /// `side` is `UP × forward`, the "left" side used by AC's `AC_TIME_n_L`

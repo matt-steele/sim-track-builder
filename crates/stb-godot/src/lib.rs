@@ -11,6 +11,7 @@
 
 pub mod background_export;
 mod elevation_api;
+mod elevation_section_api;
 mod export_api;
 mod glue;
 mod land_api;

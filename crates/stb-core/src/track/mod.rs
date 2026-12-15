@@ -7,5 +7,8 @@
 mod centreline;
 mod oval;
 
-pub use centreline::{Centreline, CentrelineError, CentrelineSource, Frame};
+pub use centreline::{
+    Centreline, CentrelineError, CentrelineSource, DEFAULT_MAX_STEP_M, DEFAULT_TOLERANCE_M, Frame,
+    ThinSpec,
+};
 pub use oval::{OvalError, OvalSpec, Turn};
