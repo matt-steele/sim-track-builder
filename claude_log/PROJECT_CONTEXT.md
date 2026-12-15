@@ -1,6 +1,6 @@
 # Project context (read this first)
 
-_Last updated: 2026-12-15 (release downloads, T-008). Update the Status and Changelog sections whenever things change._
+_Last updated: 2026-12-15 (background export, T-051; release downloads, T-008). Update the Status and Changelog sections whenever things change._
 
 ## Goal
 
@@ -71,6 +71,7 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - **Background photo and two-point scale (T-015, Photo 1/3 to 3/3)**: the web app's background photo (TRK-13) is ported: `stb-core::photo` (placement maths, data URL images with the web app's asset ids) and `editor::photo` (saved as the web app's `background` field and `assets`, so files move between the apps; the image is shared between undo snapshots). In the app, the Background photo card adds, replaces, shows or hides, locks and fades the photo; Edit on map shows its frame with move, turn and scale handles; Set scale from two points scales it about the first of two marked features so they are the typed distance apart. Choices in [`decisions/photo.md`](decisions/photo.md).
 - **Track id rule (T-069, Track id 1/3 to 3/3)**: `stb-core::naming` holds AC's folder rule (a-z, 0-9 and _; track id at most 32 characters, layout name at most 15). Every export refuses an id that breaks it and suggests the nearest valid one; `stb-validate` warns with the same rule; the app's Export card flags a bad id as you type, offers a one-click fix and keeps Export off until it is fixed. Choices in [`decisions/track-id.md`](decisions/track-id.md).
 - **Release downloads (T-008, Release 1/3 to 3/3)**: pushing a `vX.Y.Z` tag (equal to `Cargo.toml`'s workspace version) runs `.github/workflows/release.yml`: it builds Windows, Linux and macOS downloads (Godot runtime, the app without tests, `tools/stb-export` and `tools/stb-validate`, launcher, README, Godot's licence), checks each packaged archive (bundled tools export and validate the oval; the bundled app starts headless with the extension and no errors), and creates a **draft** release with `SHA256SUMS.txt`. A person publishes it. Linux and Windows are required, macOS optional. The Godot version and checksums live once in `scripts/godot/pins.env`, read by `scripts/fetch-godot.sh` in every workflow. How-to: [`docs/RELEASING.md`](../docs/RELEASING.md). For Matt before a first public release: add a LICENSE file, bundle the Rust dependency notices, and macOS signing. Choices in [`decisions/release.md`](decisions/release.md).
+- **Background export (T-051, Live export 1/3 to 3/3)**: "Export track" and "Re-export after each change" build and write on a background thread (`stb-godot/src/worker.rs`, a latest-wins worker: one thread, one waiting slot, only the newest result reported), so the editor keeps running while a track exports; the job is a snapshot of the editor without its undo history (`Editor::export_snapshot`). The Export card shows "Exporting...", "Exported at" or "Export failed at". Choices in [`decisions/live-export.md`](decisions/live-export.md).
 - **Open follow-ups**:
   - **Time Attack crashes** in `evaluateTimeFromTrackSpline`. Suspects: a missing `ai/pit_lane.ai` (now written when the track has a pit lane; recheck in AC), or a missing `data/ideal_line.ai` (a different, version 3 format).
   - **`data/ideal_line.ai`** is not written yet. `ai/pit_lane.ai` is written only for tracks with a pit lane.
@@ -109,3 +110,4 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - 2026-12-15: Background photo and two-point scale (T-015, Photo 1/3 to 3/3); decisions in `decisions/photo.md`.
 - 2026-12-15: Track id rule (T-069): status, decisions in `decisions/track-id.md`.
 - 2026-12-15: Release downloads (T-008): status, `docs/RELEASING.md`, decisions in `decisions/release.md`.
+- 2026-12-15: Background export (T-051): status, decisions in `decisions/live-export.md`.
