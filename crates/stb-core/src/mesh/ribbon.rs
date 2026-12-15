@@ -166,7 +166,8 @@ fn vertex(frame: &Frame, lateral: f64, low: f64, lap: f64, spec: &RibbonSpec) ->
 }
 
 /// Wraps vertices and indices in a visible, non-shadow-casting ground mesh.
-fn make_mesh(vertices: Vec<Vertex>, indices: Vec<u16>, material: i32) -> Mesh {
+/// Shared with the terrain tiles, so all ground meshes carry the same flags.
+pub(crate) fn make_mesh(vertices: Vec<Vertex>, indices: Vec<u16>, material: i32) -> Mesh {
     let (bounds_center, bounds_radius) = bounding_sphere(&vertices);
     Mesh {
         cast_shadows: false,
