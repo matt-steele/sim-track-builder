@@ -1,0 +1,84 @@
+//! Unit tests for files, presets and export.
+
+use super::*;
+use crate::session::tests::stadium;
+
+#[test]
+fn timestamps_are_iso_utc() {
+    assert_eq!(iso_utc(0), "1970-01-01T00:00:00.000Z");
+    assert_eq!(iso_utc(951_782_400), "2000-02-29T00:00:00.000Z");
+    assert_eq!(iso_utc(1_797_306_077), "2026-12-15T03:41:17.000Z");
+    assert!(now_iso().ends_with('Z'));
+    assert_eq!(civil_from_days(0), (1970, 1, 1));
+}
+
+#[test]
+fn saving_and_opening_round_trip() {
+    let dir = tempfile::tempdir().expect("temp");
+    let path = dir.path().join("t.stbtrack");
+    let saved = stadium();
+    saved.save_path(&path, "Stadium").expect("save");
+    let mut s = Session::default();
+    s.open_path(&path).expect("open");
+    assert_eq!(
+        s.editor().document().track(),
+        saved.editor().document().track()
+    );
+    assert_eq!(s.name(), "Stadium");
+    assert!(s.undo(), "opening is undoable");
+}
+
+#[test]
+fn bad_files_are_reported() {
+    let dir = tempfile::tempdir().expect("temp");
+    let mut s = Session::default();
+    assert!(s.open_path(&dir.path().join("missing.stbtrack")).is_err());
+    let junk = dir.path().join("junk.stbtrack");
+    fs::write(&junk, "not json").expect("write");
+    assert!(s.open_path(&junk).is_err());
+    let huge = dir.path().join("huge.stbtrack");
+    fs::File::create(&huge)
+        .and_then(|f| f.set_len(MAX_FILE_BYTES as u64 + 1))
+        .expect("huge");
+    assert!(s.open_path(&huge).unwrap_err().contains("larger"));
+    assert!(
+        s.save_path(dir.path(), "").is_err(),
+        "a folder is not a file"
+    );
+}
+
+#[test]
+fn presets_are_listed_and_load() {
+    let names = Session::preset_names();
+    assert_eq!(names.len(), PRESET_COUNT);
+    let mut s = Session::default();
+    s.load_preset(2).expect("load");
+    assert_eq!(s.name(), names[2]);
+    assert!(s.load_preset(PRESET_COUNT).is_err());
+    assert!(s.load_preset(usize::MAX).is_err());
+}
+
+#[test]
+fn closed_layouts_export_and_open_ones_say_why_not() {
+    let dir = tempfile::tempdir().expect("temp");
+    assert!(
+        Session::default()
+            .export(dir.path(), "x")
+            .unwrap_err()
+            .contains("close")
+    );
+    assert!(
+        stadium()
+            .export(Path::new(""), "x")
+            .unwrap_err()
+            .contains("folder")
+    );
+    let mut s = stadium();
+    let file = dir.path().join("named.stbtrack");
+    s.save_path(&file, "My Stadium").expect("save");
+    s.open_path(&file).expect("open");
+    let folder = s.export(dir.path(), "stadium").expect("export");
+    assert!(Path::new(&folder).join("stadium.kn5").is_file());
+    let ui = fs::read_to_string(Path::new(&folder).join("ui/ui_track.json")).expect("ui");
+    assert!(ui.contains("My Stadium"));
+}

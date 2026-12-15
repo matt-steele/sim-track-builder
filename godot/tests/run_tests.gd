@@ -41,6 +41,11 @@ func _run() -> void:
 	var failed := 0
 	for path in _scripts():
 		var script: GDScript = load(path)
+		# A script that does not parse counts as a failure rather than being skipped.
+		if script == null or not script.can_instantiate():
+			failed += 1
+			printerr("FAIL %s: script did not load" % path.get_file())
+			continue
 		for method in script.get_script_method_list():
 			var name: String = method["name"]
 			if not name.begins_with(PREFIX):

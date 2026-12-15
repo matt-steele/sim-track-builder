@@ -6,7 +6,8 @@ A living handoff for Claude sessions (and humans) working on the Sim Track Build
 
 1. A new session reads [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) first. It covers the goal, decisions, standards, process and current status.
 2. For binary format work, read [`AC1_FORMAT_NOTES.md`](AC1_FORMAT_NOTES.md) (a repo copy of what we learned from the Mugello reference track).
-3. Where the log and the code disagree, the code and the linked requirements doc win. Fix the log.
+3. [`DECISIONS.md`](DECISIONS.md) lists reversible choices threads made on their own, for Matt to review. Add one line per decision.
+4. Where the log and the code disagree, the code and the linked requirements doc win. Fix the log.
 
 ## How to keep it current
 

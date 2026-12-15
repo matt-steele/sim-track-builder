@@ -1,134 +1,150 @@
-## The editor window: oval settings on the left, a live preview on the right,
-## and an Export button that writes an Assetto Corsa track folder.
+## The editor window (VIZ-12): the top-down schematic on the right, and on the
+## left the toolbar, the element list, the selected element's attributes, the
+## whole-track settings and export. Every edit goes to the shared TrackSession,
+## then every panel and the view refresh from it, so all edits are live.
 extends Control
 
-## Panel width, pixels.
-const PANEL_WIDTH := 320.0
-## Spacing between rows, pixels.
-const GAP := 8
-## Track id offered for export.
-const DEFAULT_ID := "my_track"
-## Slider step for the oval settings, metres.
-const STEP_M := 1.0
+const TrackViewScript := preload("res://ui/track_view.gd")
+const FileBar := preload("res://ui/file_bar.gd")
+const ElementList := preload("res://ui/element_list.gd")
+const ElementPanel := preload("res://ui/element_panel.gd")
+const LayoutPanel := preload("res://ui/layout_panel.gd")
+const ExportPanel := preload("res://ui/export_panel.gd")
+
+## Width of the side panel, pixels.
+const PANEL_WIDTH := 380.0
+## Spacing between sections, pixels.
+const GAP := 12
+## Colour of error messages.
+const ERROR_COLOUR := Color(1.0, 0.55, 0.5)
 
 var session := TrackSession.new()
-## Loaded by path so the app runs without the editor's class cache (fresh checkouts, CI).
-const TrackViewScript := preload("res://track_view.gd")
-
 var view: Control = TrackViewScript.new()
-## One spin box per oval setting, in the order TrackSession.set_oval takes them.
-var boxes: Array[SpinBox] = []
-var turn := OptionButton.new()
-var track_id := LineEdit.new()
-var out_dir := LineEdit.new()
+var file_bar: VBoxContainer = FileBar.new()
+var element_list: VBoxContainer = ElementList.new()
+var element_panel: VBoxContainer = ElementPanel.new()
+var layout_panel: VBoxContainer = LayoutPanel.new()
+var export_panel: VBoxContainer = ExportPanel.new()
 var status := Label.new()
-var lap := Label.new()
-var dialog := FileDialog.new()
+## The kind menu shown by the view's + buttons, and which end it adds to.
+var end_menu := PopupMenu.new()
+var _add_at_start := false
 
 
-## Builds the window and shows the starting oval.
 func _ready() -> void:
 	_build_ui()
-	_refresh()
+	for panel in panels():
+		panel.setup(session)
+		panel.edited.connect(on_edited)
+		panel.selection_changed.connect(refresh)
+		panel.failed.connect(show_error)
+	file_bar.fit_requested.connect(view.fit)
+	export_panel.exported.connect(func(ok: bool, message: String) -> void: show_status(message, not ok))
+	view.session = session
+	view.element_picked.connect(pick)
+	view.end_pressed.connect(show_end_menu)
+	refresh()
 
 
-## Adds a labelled spin box for one setting from TrackSession.settings() and returns it.
-func _add_number(parent: Control, setting: Dictionary) -> SpinBox:
-	var label := Label.new()
-	label.text = setting["label"]
-	parent.add_child(label)
-	var box := SpinBox.new()
-	box.min_value = setting["min"]
-	box.max_value = setting["max"]
-	box.step = STEP_M
-	box.value = setting["value"]
-	box.suffix = "m"
-	box.value_changed.connect(func(_v: float) -> void: _refresh())
-	parent.add_child(box)
-	return box
+## The side panels, top to bottom.
+func panels() -> Array:
+	return [file_bar, element_list, element_panel, layout_panel, export_panel]
 
 
-## Lays out the settings panel on the left and the preview on the right.
 func _build_ui() -> void:
 	var split := HBoxContainer.new()
 	split.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(split)
-	var panel := VBoxContainer.new()
-	panel.custom_minimum_size.x = PANEL_WIDTH
-	panel.add_theme_constant_override("separation", GAP)
-	split.add_child(panel)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size.x = PANEL_WIDTH
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	split.add_child(scroll)
+	var side := VBoxContainer.new()
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.add_theme_constant_override("separation", GAP)
+	scroll.add_child(side)
 	var title := Label.new()
 	title.text = "Sim Track Builder (core %s)" % TrackSession.core_version()
-	panel.add_child(title)
-	# The settings, their ranges and the starting oval all come from the core.
-	for setting in session.settings():
-		boxes.append(_add_number(panel, setting))
-	turn.add_item("Turns left")
-	turn.add_item("Turns right")
-	turn.select(0 if session.turns_left() else 1)
-	turn.item_selected.connect(func(_i: int) -> void: _refresh())
-	panel.add_child(turn)
-	panel.add_child(lap)
-	_add_export_controls(panel)
+	side.add_child(title)
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status.visible = false
+	side.add_child(status)
+	for panel in panels():
+		side.add_child(panel)
 	view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	split.add_child(view)
+	for kind in TrackSession.kind_names():
+		end_menu.add_item(kind.capitalize())
+	end_menu.index_pressed.connect(add_at_end_menu)
+	add_child(end_menu)
 
 
-## The id, folder chooser, Export button and status line.
-func _add_export_controls(panel: Control) -> void:
-	var id_label := Label.new()
-	id_label.text = "Track id (folder name)"
-	panel.add_child(id_label)
-	track_id.text = DEFAULT_ID
-	panel.add_child(track_id)
-	var folder_label := Label.new()
-	folder_label.text = "Export into folder"
-	panel.add_child(folder_label)
-	out_dir.text = _default_folder()
-	panel.add_child(out_dir)
-	var browse := Button.new()
-	browse.text = "Choose folder..."
-	browse.pressed.connect(func() -> void: dialog.popup_centered_ratio(0.6))
-	panel.add_child(browse)
-	dialog.file_mode = FileDialog.FILE_MODE_OPEN_DIR
-	dialog.access = FileDialog.ACCESS_FILESYSTEM
-	dialog.dir_selected.connect(func(path: String) -> void: out_dir.text = path)
-	add_child(dialog)
-	var export_button := Button.new()
-	export_button.text = "Export track"
-	export_button.pressed.connect(export_track)
-	panel.add_child(export_button)
-	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	panel.add_child(status)
+## After a successful edit: clear old errors, refresh everything, and schedule a live export.
+func on_edited() -> void:
+	show_status("", false)
+	refresh()
+	export_panel.on_edited()
 
 
-## Documents if the system has one, else the app's own data folder.
-func _default_folder() -> String:
-	var docs := OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
-	return docs if docs != "" else OS.get_user_data_dir()
+## Shows a refused edit's reason, and puts every control back to the session's real values.
+func show_error(message: String) -> void:
+	show_status(message, true)
+	refresh()
 
 
-## Pushes the settings to the extension and redraws the preview.
-func _refresh() -> void:
-	var error := session.set_oval(boxes[0].value, boxes[1].value, boxes[2].value, turn.selected == 0)
+## Shows a message in the status line; errors are coloured.
+func show_status(message: String, is_error: bool) -> void:
+	status.text = message
+	status.visible = message != ""
+	status.add_theme_color_override("font_color", ERROR_COLOUR if is_error else Color.WHITE)
+
+
+## Refreshes every panel and the view from the session.
+func refresh() -> void:
+	for panel in panels():
+		panel.refresh()
+	view.show_session(session)
+
+
+## Selects the element clicked in the view (or clears the selection).
+func pick(index: int) -> void:
+	session.select(index)
+	refresh()
+
+
+## Opens the kind menu for a + button at the start or the finish.
+func show_end_menu(at_start: bool) -> void:
+	_add_at_start = at_start
+	end_menu.position = Vector2i(get_global_mouse_position())
+	end_menu.popup()
+
+
+## Adds the `kind_index`-th type at the end the menu was opened for.
+func add_at_end_menu(kind_index: int) -> bool:
+	var kind: String = TrackSession.kind_names()[kind_index]
+	var error: String = session.prepend(kind) if _add_at_start else session.append(kind)
 	if error != "":
-		status.text = "%s\n(The preview and export still use the last valid settings.)" % error
+		show_error(error)
+		return false
+	on_edited()
+	return true
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
 		return
-	status.text = ""
-	lap.text = "Lap length: %.0f m" % session.lap_length()
-	view.set_outline(
-		session.outline(TrackSession.EDGE_LEFT),
-		session.outline(TrackSession.EDGE_RIGHT),
-		session.outline(TrackSession.EDGE_CENTRE)
-	)
+	handle_shortcut(key)
 
 
-## Writes the track folder and reports where, or why not. Returns true on success.
-func export_track() -> bool:
-	var result := session.export_track(out_dir.text, track_id.text)
-	if result["ok"]:
-		status.text = "Exported to %s\nCopy that folder into assettocorsa/content/tracks." % result["message"]
-	else:
-		status.text = "Export failed: %s" % result["message"]
-	return result["ok"]
+## Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo, Delete removes the selection. Returns true if handled.
+func handle_shortcut(key: InputEventKey) -> bool:
+	var command := key.ctrl_pressed or key.meta_pressed
+	if command and key.keycode == KEY_Z and not key.shift_pressed:
+		return file_bar.undo()
+	if command and (key.keycode == KEY_Y or (key.keycode == KEY_Z and key.shift_pressed)):
+		return file_bar.redo()
+	if key.keycode == KEY_DELETE and session.selected() >= 0:
+		return element_list.delete_selected()
+	return false

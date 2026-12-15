@@ -8,8 +8,9 @@ The Rust side lives here, as a Cargo workspace rooted at the repository's `Cargo
 | --- | --- |
 | `stb-core` | Engine-free core: track geometry, meshes and the AC1 writers (`.kn5`, `.ai`, `.ini`, DDS). No Godot dependency. |
 | `stb-cli` | The `stb-export` command-line exporter, for tests and batch rebuilds. |
+| `stb-godot` | The thin godot-rust (gdext) extension the Godot app loads. `session/` is the engine-free, unit-tested editing session; `lib.rs` and `glue.rs` only convert types and are covered by the GDScript tests. |
 
-Coming in milestone M2: `stb-godot`, the thin godot-rust (gdext) extension the Godot app loads.
+In `stb-core`, `layout` builds element layouts and `editor` is the top-down editor's model (edits, undo, field descriptions, `.stbtrack` files, presets), so the Godot UI holds no editing logic or limits of its own.
 
 ## Develop
 

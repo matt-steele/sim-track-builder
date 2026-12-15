@@ -1,16 +1,20 @@
 //! Godot 4 extension: the track builder core exposed to the editor UI.
 //!
 //! The logic lives in [`session`], which has no Godot types and is unit tested.
-//! This file only converts between Godot's types and the session's, and is
-//! exercised by the headless smoke test in `godot/tests/`.
+//! This file and `glue.rs` only convert between Godot's types and the session's,
+//! and are exercised by the `GDScript` unit tests and smoke test in `godot/tests/`.
 
 // Tests are exempt from the function length and float comparison lints.
 #![cfg_attr(test, allow(clippy::too_many_lines, clippy::float_cmp))]
+// Godot passes strings and values by value, so #[func] signatures cannot take references.
+#![allow(clippy::needless_pass_by_value)]
 
+mod glue;
 pub mod session;
 
 use std::path::Path;
 
+use glue::{end_dict, field_dict, index, outcome, points, to_gd_index, to_json};
 use godot::prelude::*;
 use session::{Edge, Session};
 
@@ -28,7 +32,8 @@ mod entry {
     unsafe impl ExtensionLibrary for StbExtension {}
 }
 
-/// One track being edited, as seen from `GDScript`.
+/// The track being edited, as seen from `GDScript`. Edit calls return an empty
+/// string on success, else the reason; indexes are element positions, -1 for none.
 #[derive(GodotClass)]
 #[class(base=RefCounted, init)]
 pub struct TrackSession {
@@ -36,9 +41,10 @@ pub struct TrackSession {
     session: Session,
 }
 
+/// Static queries and edits.
 #[godot_api]
 impl TrackSession {
-    /// Edge index of the centre line, for `outline`.
+    /// Edge index of the centre line, for `edge` and `element_edge`.
     #[constant]
     const EDGE_CENTRE: i64 = session::EDGE_CENTRE;
     /// Edge index of the left edge.
@@ -48,77 +54,131 @@ impl TrackSession {
     #[constant]
     const EDGE_RIGHT: i64 = session::EDGE_RIGHT;
 
-    /// The oval settings as `[{label, value, min, max}]`, in the order `set_oval` takes them.
-    #[func]
-    fn settings(&self) -> VarArray {
-        let mut list = VarArray::new();
-        for s in self.session.settings() {
-            let mut entry = VarDictionary::new();
-            entry.set("label", s.label);
-            entry.set("value", s.value);
-            entry.set("min", s.min);
-            entry.set("max", s.max);
-            list.push(&entry.to_variant());
-        }
-        list
-    }
-
-    /// True when the oval turns left.
-    #[func]
-    fn turns_left(&self) -> bool {
-        self.session.turns_left()
-    }
-
     /// Version of the core library.
     #[func]
     fn core_version() -> GString {
         stb_core::VERSION.into()
     }
 
-    /// Sets the oval's size and turn direction. Returns an empty string, or the reason it failed.
+    /// The element type names, in add-menu order.
     #[func]
-    fn set_oval(
-        &mut self,
-        straight_m: f64,
-        radius_m: f64,
-        width_m: f64,
-        turn_left: bool,
-    ) -> GString {
-        match self
-            .session
-            .set_oval(straight_m, radius_m, width_m, turn_left)
-        {
-            Ok(()) => GString::new(),
-            Err(message) => GString::from(&message),
-        }
-    }
-
-    /// Lap length in metres.
-    #[func]
-    fn lap_length(&self) -> f64 {
-        self.session.lap_length()
-    }
-
-    /// Points `(x, z)` along an edge: 0 centre, 1 left, 2 right. Empty for any other value.
-    #[func]
-    fn outline(&self, edge: i64) -> PackedVector2Array {
-        Edge::from_index(edge)
-            .map(|e| self.session.outline(e))
-            .unwrap_or_default()
+    fn kind_names() -> PackedStringArray {
+        Session::kind_names()
             .into_iter()
-            .map(|[x, z]| Vector2::new(x, z))
+            .map(GString::from)
             .collect()
     }
 
+    /// The built-in presets' names, in menu order.
+    #[func]
+    fn preset_names() -> PackedStringArray {
+        Session::preset_names().iter().map(GString::from).collect()
+    }
+
+    /// The save name of the optional length field (`null` makes it automatic).
+    #[func]
+    fn length_field() -> GString {
+        Session::length_field().into()
+    }
+
+    /// Adds an element of type `kind` at the open end and selects it.
+    #[func]
+    fn append(&mut self, kind: GString) -> GString {
+        outcome(self.session.append(&kind.to_string()))
+    }
+
+    /// Adds an element before the first and selects it.
+    #[func]
+    fn prepend(&mut self, kind: GString) -> GString {
+        outcome(self.session.prepend(&kind.to_string()))
+    }
+
+    /// Inserts an element at the seam before element `at` and selects it.
+    #[func]
+    fn insert(&mut self, kind: GString, at: i64) -> GString {
+        outcome(self.session.insert(&kind.to_string(), index(at)))
+    }
+
+    /// Removes an element.
+    #[func]
+    fn remove(&mut self, at: i64) -> GString {
+        outcome(self.session.remove(index(at)))
+    }
+
+    /// Changes an element's type.
+    #[func]
+    fn change_kind(&mut self, at: i64, kind: GString) -> GString {
+        outcome(self.session.change_kind(index(at), &kind.to_string()))
+    }
+
+    /// Sets one field by its save name; `null` makes a length automatic.
+    #[func]
+    fn set_field(&mut self, at: i64, name: GString, value: Variant) -> GString {
+        let result =
+            to_json(&value).and_then(|v| self.session.set_field(index(at), &name.to_string(), v));
+        outcome(result)
+    }
+
+    /// Sets a whole-layout setting (all widths, rotation) by its name from `layout_fields`.
+    #[func]
+    fn set_layout_field(&mut self, name: GString, value: Variant) -> GString {
+        let result =
+            to_json(&value).and_then(|v| self.session.set_layout_field(&name.to_string(), &v));
+        outcome(result)
+    }
+
+    /// Closes the layout into a circuit, or opens it.
+    #[func]
+    fn set_closed(&mut self, closed: bool) -> GString {
+        outcome(self.session.set_closed(closed))
+    }
+
+    /// Selects an element, or clears the selection with -1.
+    #[func]
+    fn select(&mut self, at: i64) -> GString {
+        outcome(self.session.select((at >= 0).then(|| index(at))))
+    }
+
+    /// Steps back one edit; false when there is none.
+    #[func]
+    fn undo(&mut self) -> bool {
+        self.session.undo()
+    }
+
+    /// Steps forward one undone edit; false when there is none.
+    #[func]
+    fn redo(&mut self) -> bool {
+        self.session.redo()
+    }
+
+    /// Opens a `.stbtrack` file (undoable).
+    #[func]
+    fn open_file(&mut self, path: GString) -> GString {
+        outcome(self.session.open_path(Path::new(&path.to_string())))
+    }
+
+    /// Saves a `.stbtrack` file; `name` replaces the track's name when not empty.
+    #[func]
+    fn save_file(&self, path: GString, name: GString) -> GString {
+        outcome(
+            self.session
+                .save_path(Path::new(&path.to_string()), &name.to_string()),
+        )
+    }
+
+    /// Opens a built-in preset (undoable).
+    #[func]
+    fn load_preset(&mut self, at: i64) -> GString {
+        outcome(self.session.load_preset(index(at)))
+    }
+
     /// Exports to `<dir>/<id>/`. Returns `{ok, message}`: the folder on success, else the reason.
-    // Godot passes strings by value, so the signature cannot take references.
-    #[allow(clippy::needless_pass_by_value)]
     #[func]
     fn export_track(&self, dir: GString, id: GString) -> VarDictionary {
-        let result = self
+        let (ok, message) = match self
             .session
-            .export(Path::new(&dir.to_string()), &id.to_string());
-        let (ok, message) = match result {
+            .export(Path::new(&dir.to_string()), &id.to_string())
+        {
             Ok(folder) => (true, folder),
             Err(reason) => (false, reason),
         };
@@ -126,5 +186,141 @@ impl TrackSession {
         reply.set("ok", ok);
         reply.set("message", &GString::from(&message));
         reply
+    }
+}
+
+/// Read-only queries for the UI.
+#[godot_api(secondary)]
+impl TrackSession {
+    /// True when there is an edit to undo.
+    #[func]
+    fn can_undo(&self) -> bool {
+        self.session.editor().can_undo()
+    }
+
+    /// True when there is an edit to redo.
+    #[func]
+    fn can_redo(&self) -> bool {
+        self.session.editor().can_redo()
+    }
+
+    /// The selected element, or -1.
+    #[func]
+    fn selected(&self) -> i64 {
+        to_gd_index(self.session.editor().selected())
+    }
+
+    /// Number of elements.
+    #[func]
+    fn element_count(&self) -> i64 {
+        to_gd_index(Some(self.session.element_count()))
+    }
+
+    /// An element's type name, empty past the end.
+    #[func]
+    fn kind_name(&self, at: i64) -> GString {
+        self.session.kind_name(index(at)).unwrap_or_default().into()
+    }
+
+    /// One element in a few words, for the element list.
+    #[func]
+    fn summary(&self, at: i64) -> GString {
+        GString::from(&self.session.summary(index(at)))
+    }
+
+    /// An element's editable fields; see `glue::field_dict` for each entry's keys.
+    #[func]
+    fn fields(&self, at: i64) -> VarArray {
+        let mut list = VarArray::new();
+        for field in self.session.fields(index(at)) {
+            list.push(&field_dict(&field).to_variant());
+        }
+        list
+    }
+
+    /// The whole-layout settings, with the same keys as `fields`.
+    #[func]
+    fn layout_fields(&self) -> VarArray {
+        let mut list = VarArray::new();
+        for field in self.session.layout_fields() {
+            list.push(&field_dict(&field).to_variant());
+        }
+        list
+    }
+
+    /// True when an element's length is automatic.
+    #[func]
+    fn length_is_auto(&self, at: i64) -> bool {
+        self.session.length_is_auto(index(at))
+    }
+
+    /// Lap length (or open length), metres.
+    #[func]
+    fn length_m(&self) -> f64 {
+        self.session.length_m()
+    }
+
+    /// The loop state: `{wanted, closed, can_close, gap_m}`.
+    #[func]
+    fn loop_state(&self) -> VarDictionary {
+        let state = self.session.loop_state();
+        let mut d = VarDictionary::new();
+        d.set("wanted", state.wanted);
+        d.set("closed", state.closed);
+        d.set("can_close", state.can_close);
+        d.set("gap_m", state.gap_m);
+        d
+    }
+
+    /// The layout's rotation, degrees counter-clockwise.
+    #[func]
+    fn rotation_deg(&self) -> f64 {
+        self.session.rotation_deg()
+    }
+
+    /// The track's name, empty when it has none.
+    #[func]
+    fn track_name(&self) -> GString {
+        self.session.name().into()
+    }
+
+    /// Map points (x east, y south, metres) along an edge of the whole layout.
+    #[func]
+    fn edge(&self, edge: i64) -> PackedVector2Array {
+        points(
+            Edge::from_index(edge)
+                .map(|e| self.session.edge(e))
+                .unwrap_or_default(),
+        )
+    }
+
+    /// Map points along an edge of one element.
+    #[func]
+    fn element_edge(&self, at: i64, edge: i64) -> PackedVector2Array {
+        let list = Edge::from_index(edge).map(|e| self.session.element_edge(index(at), e));
+        points(list.unwrap_or_default())
+    }
+
+    /// The element under a map point, or -1.
+    #[func]
+    fn pick(&self, at: Vector2) -> i64 {
+        to_gd_index(self.session.pick(f64::from(at.x), f64::from(at.y)))
+    }
+
+    /// The open ends as `[start, finish]`, each `{at, outward}`; empty when closed.
+    #[func]
+    fn open_ends(&self) -> VarArray {
+        let mut list = VarArray::new();
+        if let Some((start, finish)) = self.session.open_ends() {
+            list.push(&end_dict(start).to_variant());
+            list.push(&end_dict(finish).to_variant());
+        }
+        list
+    }
+
+    /// Map points of the seams; entry `k` is where element `k + 1` begins.
+    #[func]
+    fn seams(&self) -> PackedVector2Array {
+        points(self.session.seams())
     }
 }
