@@ -58,6 +58,13 @@ Update every value in `scripts/godot/pins.env` (zip names, binaries, SHA-512 sum
 the Godot release's `SHA512-SUMS.txt`, and the licence file SHA-256 sums). CI, the visual
 checks and releases all read that one file.
 
+## Third-party notices
+
+`THIRD_PARTY_NOTICES.md` lists the Rust dependencies and their licences; release bundles
+carry it and `LICENSE` in `LICENSES/`. When `Cargo.lock` changes, rebuild the table from
+`cargo metadata --format-version 1 --locked` (non-workspace packages: name, version,
+`license`, `repository`) and re-check that no GPL or AGPL licence appears.
+
 ## Local packaging
 
 ```sh

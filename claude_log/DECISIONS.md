@@ -387,3 +387,7 @@ Checked each report item against the current code first. None of the ten items w
 - **Help gets "Getting started": the report's ten-step build order as a dialog** (`HelpDialogs.START_STEPS`). Not done: linking each tool card's hint to it.
 
 - **2026-12-15 Reversing a track with a pit lane (slice I, B-06, T-081):** reversing turns the pit lane round with the track (entry and exit swap, boxes counted from the other end, limiter and camber mirrored); the body's heading range widens to -180..180. Table in [`decisions/reverse-pit.md`](decisions/reverse-pit.md), design in [`designs/reverse-pit.md`](designs/reverse-pit.md).
+
+## Licence: proprietary (T-008)
+
+- **2026-12-15 The project is proprietary, not open source.** Workspace `license = "MIT"` became `license-file = "LICENSE"` (all rights reserved, no grant); added `THIRD_PARTY_NOTICES.md`, shipped with `LICENSE` in release bundles under `LICENSES/`. Alternatives: keep MIT; source-available licence. Why: Matt's call. Dependency check: no GPL or AGPL; `godot-rust` is MPL-2.0 (file-level, fine unmodified); `r-efi` offers MIT, used as MIT. The GitHub repo is still public (Matt's call whether to make it private); `package.json` was already `private: true`. macOS signing is out of scope (Windows and Linux only).
