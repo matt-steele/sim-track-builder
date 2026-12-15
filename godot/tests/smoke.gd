@@ -3,6 +3,8 @@
 ##   godot --headless --path godot --script res://tests/smoke.gd -- <output folder>
 extends SceneTree
 
+const AppState := preload("res://ui/app_state.gd")
+
 ## Files the export must produce, relative to the track folder.
 const EXPECTED := ["smoke_track.kn5", "models.ini", "map.png", "ai/fast_lane.ai", "ui/ui_track.json"]
 
@@ -10,6 +12,8 @@ var _failures: Array[String] = []
 
 
 func _init() -> void:
+	# Never read or write the real user's saved state during a test run.
+	AppState.enabled = false
 	# Run after the first frame so the scene is fully ready; quit on every path so CI never hangs.
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
 

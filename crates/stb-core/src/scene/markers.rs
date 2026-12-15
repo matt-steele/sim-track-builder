@@ -57,6 +57,20 @@ fn hotlap_setback(layout: MarkerLayout) -> f64 {
     POLE_SETBACK_M + last_row * ROW_GAP_M + HOTLAP_GAP_M
 }
 
+/// Where grid slot `slot` sits relative to the start line, as `(behind, lateral)` in
+/// metres: how far back along the track, and how far left of the centreline (negative
+/// is right). Slot 0 is pole; slots alternate sides going back.
+#[must_use]
+pub fn grid_slot_offset(slot: usize) -> (f64, f64) {
+    let row = (slot / 2) as f64;
+    let lateral = if slot.is_multiple_of(2) {
+        GRID_COLUMN_M
+    } else {
+        -GRID_COLUMN_M
+    };
+    (POLE_SETBACK_M + row * ROW_GAP_M, lateral)
+}
+
 /// The 4x4 row-major matrix for a node at `frame` heading along the track.
 fn matrix(frame: &Frame) -> [f32; 16] {
     // Rows: side (x axis), up (y axis), forward (z axis), then the translation.
@@ -141,13 +155,8 @@ pub fn place_markers(line: &Centreline, layout: MarkerLayout, material: i32) -> 
     let mut nodes = Vec::new();
     // Grid: two columns, `ROW_GAP_M` apart, pole at the front.
     for slot in 0..layout.grid_slots {
-        let row = (slot / 2) as f64;
-        let lateral = if slot % 2 == 0 {
-            GRID_COLUMN_M
-        } else {
-            -GRID_COLUMN_M
-        };
-        let frame = placed(line, -(POLE_SETBACK_M + row * ROW_GAP_M), lateral);
+        let (behind, lateral) = grid_slot_offset(slot);
+        let frame = placed(line, -behind, lateral);
         nodes.push(marker(&format!("AC_START_{slot}"), &frame, material));
     }
     // Pits: right of the road, in order along the straight.

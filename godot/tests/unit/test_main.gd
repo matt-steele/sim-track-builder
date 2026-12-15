@@ -169,3 +169,8 @@ func test_delete_removes_a_selected_line_point_first() -> void:
 	main.session.select(0)
 	check(main.handle_shortcut(_key(KEY_DELETE)), "delete")
 	check(main.session.element_count() == 4 and not main.session.line_edited(), "removed the element, not the point")
+
+
+func test_persistence_is_off_under_test_so_real_user_files_are_untouched() -> void:
+	var main := _main()
+	check(main.prefs == null and main.app_state == null, "state kept during a test run")

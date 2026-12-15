@@ -4,17 +4,13 @@
 
 use super::build::{STRAIGHT_TOLERANCE_RAD, SceneError};
 use super::markers::{MarkerLayout, marker_extent};
+use super::straight::SMALLEST_MARKERS;
 use crate::track::Centreline;
 
 /// Candidate start lines are tried this far apart, metres.
 const CANDIDATE_STEP_M: f64 = 2.0;
 /// Share of the room inside the tightest turn the grass may use, so it never quite reaches the centre.
 const GRASS_ROOM_SHARE: f64 = 0.9;
-/// The fewest markers a track can have: one grid slot and one pit box.
-const SMALLEST_MARKERS: MarkerLayout = MarkerLayout {
-    grid_slots: 1,
-    pit_boxes: 1,
-};
 /// Narrowest grass band produced, metres.
 pub const MIN_GRASS_M: f64 = 0.5;
 
@@ -50,6 +46,14 @@ pub fn start_on_straight(
     line: &Centreline,
     layout: MarkerLayout,
 ) -> Result<Centreline, SceneError> {
+    starting_at(line, straightest_start(line, layout)?)
+}
+
+/// Lap distance of the start line on the straightest stretch for `layout`'s markers.
+///
+/// # Errors
+/// [`SceneError::NotStraight`] (with the length needed) if no stretch is straight enough.
+pub fn straightest_start(line: &Centreline, layout: MarkerLayout) -> Result<f64, SceneError> {
     // Score every candidate by the most the heading changes over the markers' stretch.
     let (behind, ahead) = marker_extent(layout);
     let candidates = (line.length() / CANDIDATE_STEP_M).ceil() as usize;
@@ -60,7 +64,7 @@ pub fn start_on_straight(
     if bend > STRAIGHT_TOLERANCE_RAD {
         return Err(SceneError::NotStraight(behind + ahead));
     }
-    starting_at(line, best)
+    Ok(best)
 }
 
 /// The loop restarted on its straightest stretch, with the most grid slots and pit
@@ -74,6 +78,19 @@ pub fn fit_markers(
     line: &Centreline,
     wanted: MarkerLayout,
 ) -> Result<(Centreline, MarkerLayout), SceneError> {
+    let (distance, markers) = fit_markers_at(line, wanted)?;
+    Ok((starting_at(line, distance)?, markers))
+}
+
+/// As [`fit_markers`], giving the start line's lap distance instead of the restarted
+/// loop, so the editor can show where export will put it.
+///
+/// # Errors
+/// As [`fit_markers`].
+pub fn fit_markers_at(
+    line: &Centreline,
+    wanted: MarkerLayout,
+) -> Result<(f64, MarkerLayout), SceneError> {
     // Try the full count first, then one fewer each time, down to one of each.
     let most = wanted.grid_slots.max(wanted.pit_boxes);
     for count in (1..=most).rev() {
@@ -81,8 +98,8 @@ pub fn fit_markers(
             grid_slots: wanted.grid_slots.min(count),
             pit_boxes: wanted.pit_boxes.min(count),
         };
-        match start_on_straight(line, layout) {
-            Ok(placed) => return Ok((placed, layout)),
+        match straightest_start(line, layout) {
+            Ok(distance) => return Ok((distance, layout)),
             Err(SceneError::NotStraight(_)) => {}
             Err(other) => return Err(other),
         }

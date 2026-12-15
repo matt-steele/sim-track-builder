@@ -34,3 +34,19 @@ func test_heading_uses_the_heading_size() -> void:
 	check(label.text == "HI", "text")
 	check(label.theme_type_variation == PanelBase.EditorTheme.HEADING_VARIATION, "variation")
 	label.free()
+
+
+func test_remembering_does_nothing_without_preferences() -> void:
+	var panel: VBoxContainer = add(PanelBase.new())
+	panel.remember("k", "v")
+	check(panel.remembered("k", "fb") == "fb" and panel.remembered_folder("k", "fb") == "fb", "fallbacks")
+
+
+func test_remembered_values_come_back_from_preferences() -> void:
+	var Helpers := preload("res://tests/helpers.gd")
+	var folder := Helpers.temp_folder("panel-prefs")
+	var panel: VBoxContainer = add(PanelBase.new())
+	panel.prefs = preload("res://ui/preferences.gd").new(folder.path_join("p.cfg"))
+	panel.remember("k", folder)
+	check(panel.remembered("k") == folder and panel.remembered_folder("k") == folder, "not remembered")
+	Helpers.remove_folder(folder)

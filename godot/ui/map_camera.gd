@@ -69,3 +69,18 @@ func visible_map_box(view_size: Vector2) -> Array[Vector2]:
 		lo = lo.min(p)
 		hi = hi.max(p)
 	return [lo, hi]
+
+
+## The camera as plain values, for saving.
+func to_dict() -> Dictionary:
+	return {"scale": scale, "offset": offset, "angle": angle}
+
+
+## Restores a camera saved by `to_dict`. Returns false (changing nothing) if `data` is not a valid camera.
+func from_dict(data: Variant) -> bool:
+	if not (data is Dictionary and data.get("scale") is float and data.get("offset") is Vector2 and data.get("angle") is float):
+		return false
+	scale = clampf(data["scale"], MIN_SCALE, MAX_SCALE)
+	offset = data["offset"]
+	angle = wrapf(data["angle"], -PI, PI)
+	return true

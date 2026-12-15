@@ -94,6 +94,15 @@ func fit() -> void:
 	queue_redraw()
 
 
+## Restores a saved camera (pan, zoom, rotation) instead of fitting the layout. Returns true if `data` was valid.
+func restore_camera(data: Variant) -> bool:
+	if not camera.from_dict(data):
+		return false
+	_fit_pending = false
+	queue_redraw()
+	return true
+
+
 ## Puts north back up, keeping the view's centre in place.
 func reset_rotation() -> void:
 	camera.rotate_at(size / 2.0, -camera.angle)

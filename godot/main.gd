@@ -12,6 +12,8 @@ const LayoutPanel := preload("res://ui/layout_panel.gd")
 const LinePanel := preload("res://ui/line_panel.gd")
 const ExportPanel := preload("res://ui/export_panel.gd")
 const EditorTheme := preload("res://ui/editor_theme.gd")
+const Preferences := preload("res://ui/preferences.gd")
+const AppState := preload("res://ui/app_state.gd")
 const MapArea := preload("res://ui/map_area.gd")
 
 ## Width of the left column (whole-track panels) and of the right inspector, pixels.
@@ -40,10 +42,18 @@ var inspector_hint := Label.new()
 var element_card: PanelContainer
 ## The kind menu shown by the view's + buttons, and which end it adds to.
 var end_menu := PopupMenu.new()
+## Remembered choices and the saved app state; null when persistence is off (tests).
+var prefs: RefCounted
+var app_state: Node
 var _add_at_start := false
 
 
 func _ready() -> void:
+	if AppState.enabled:
+		prefs = Preferences.new()
+		prefs.load_file()
+		file_bar.prefs = prefs
+		export_panel.prefs = prefs
 	_build_ui()
 	for panel in panels():
 		panel.setup(session)
@@ -58,7 +68,18 @@ func _ready() -> void:
 	view.line_point_picked.connect(line_panel.select_point)
 	view.line_point_moved.connect(line_panel.move_point)
 	view.line_tapped.connect(line_panel.add_point)
+	_restore_state()
 	refresh()
+
+
+## Opens with the state the app was closed in (track, map view, window), and keeps saving it.
+func _restore_state() -> void:
+	if not AppState.enabled:
+		return
+	app_state = AppState.create(session, prefs, view, get_window())
+	add_child(app_state)
+	if not app_state.restore():
+		view.fit()
 
 
 ## The side panels, top to bottom.
@@ -155,6 +176,8 @@ func sync_inspector() -> void:
 func on_edited() -> void:
 	show_status("", false)
 	refresh()
+	if app_state != null:
+		app_state.schedule()
 	export_panel.on_edited()
 
 

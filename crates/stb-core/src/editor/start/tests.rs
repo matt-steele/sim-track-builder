@@ -1,0 +1,154 @@
+//! Unit tests for choosing the start/finish straight.
+
+use super::*;
+use crate::editor::{ElementKind, open_file};
+
+/// The default document: straight, corner, straight.
+fn doc() -> Document {
+    Document::default()
+}
+
+#[test]
+fn placement_is_automatic_until_a_straight_is_chosen() {
+    let mut d = doc();
+    assert_eq!(d.start_element(), None);
+    d.set_start_element(Some(2)).expect("straight");
+    assert_eq!(d.start_element(), Some(2));
+    d.set_start_element(None).expect("clear");
+    assert_eq!(d.start_element(), None);
+}
+
+#[test]
+fn only_existing_straights_can_be_chosen() {
+    let mut d = doc();
+    assert!(matches!(
+        d.set_start_element(Some(1)),
+        Err(EditError::BadField(_))
+    ));
+    assert_eq!(
+        d.set_start_element(Some(9)),
+        Err(EditError::NoSuchElement(9))
+    );
+    assert_eq!(d.start_element(), None, "a refused choice changes nothing");
+}
+
+#[test]
+fn the_choice_follows_its_straight_and_lapses_when_it_is_gone() {
+    let mut d = doc();
+    d.set_start_element(Some(2)).expect("straight");
+    // Adding in front moves the straight along; the choice follows it.
+    d.prepend(ElementKind::Corner).expect("prepend");
+    assert_eq!(d.start_element(), Some(3));
+    // As a corner it does not count; as a straight again it does.
+    d.change_kind(3, ElementKind::Corner).expect("corner");
+    assert_eq!(d.start_element(), None);
+    d.change_kind(3, ElementKind::Straight).expect("straight");
+    assert_eq!(d.start_element(), Some(3));
+    d.remove(3).expect("remove");
+    assert_eq!(d.start_element(), None);
+}
+
+#[test]
+fn the_choice_is_saved_and_reopened() {
+    let mut d = doc();
+    d.set_start_element(Some(2)).expect("straight");
+    let text = d.to_file_text("Pinned", "2026-12-15T00:00:00Z");
+    assert!(text.contains(START_FIELD));
+    let reopened = open_file(&text).expect("opens");
+    assert_eq!(reopened.start_element(), Some(2));
+    // Nothing chosen writes nothing.
+    assert!(!doc().to_file_text("Auto", "now").contains(START_FIELD));
+}
+
+#[test]
+fn only_a_non_empty_string_is_read_as_the_start() {
+    let mut extras = Map::new();
+    assert_eq!(take_start(&mut extras), None);
+    for bad in [json!(3), json!("")] {
+        extras.insert(START_FIELD.to_owned(), bad);
+        assert_eq!(take_start(&mut extras), None);
+        assert!(extras.is_empty(), "the field is taken either way");
+    }
+    extras.insert(START_FIELD.to_owned(), json!("e3"));
+    assert_eq!(take_start(&mut extras).as_deref(), Some("e3"));
+}
+
+#[test]
+fn choosing_in_the_editor_is_one_undo_step_and_moves_nothing() {
+    let mut editor = Editor::default();
+    let before = editor.layout().clone();
+    editor.set_start_element(Some(0), 0).expect("straight");
+    assert_eq!(editor.document().start_element(), Some(0));
+    assert_eq!(editor.layout(), &before);
+    assert!(editor.undo());
+    assert_eq!(editor.document().start_element(), None);
+    assert!(editor.set_start_element(Some(1), 5).is_err());
+}
+
+#[test]
+fn the_start_line_defaults_to_the_best_place_and_follows_drags() {
+    let mut editor = Editor::default();
+    assert_eq!(editor.start_fit(), None);
+    assert_eq!(editor.start_line_distance(), None);
+    assert!(matches!(editor.export_start(), Ok(None)));
+    assert!(
+        editor.set_start_line(10.0, 0).is_err(),
+        "no straight chosen"
+    );
+    // Make the first straight 200 m and choose it: the line goes where all 12 fit.
+    editor
+        .set_field(0, "lengthM", serde_json::json!(200.0), 0)
+        .unwrap();
+    editor.set_start_element(Some(0), 5_000).unwrap();
+    let fit = editor.start_fit().unwrap().unwrap();
+    assert_eq!(fit.markers, WANTED_MARKERS);
+    assert!((editor.start_line_distance().unwrap() - fit.line_m).abs() < 1e-9);
+    // Dragging it is one undo step and changes what fits.
+    for (k, at) in [60.0, 40.0, 30.0].into_iter().enumerate() {
+        editor.set_start_line(at, 10_000 + k as u64 * 100).unwrap();
+    }
+    assert_eq!(editor.document().start_line_m(), Some(30.0));
+    let dragged = editor.export_start().unwrap().unwrap();
+    assert!(dragged.markers.grid_slots < WANTED_MARKERS.grid_slots);
+    assert!(editor.undo());
+    assert_eq!(editor.document().start_line_m(), None);
+    assert!(editor.set_start_line(f64::NAN, 20_000).is_err());
+    // Past the end clamps to the straight.
+    editor.set_start_line(1e6, 30_000).unwrap();
+    assert!((editor.document().start_line_m().unwrap() - 200.0).abs() < 1e-6);
+}
+
+#[test]
+fn a_too_short_chosen_straight_is_an_export_error() {
+    let mut editor = Editor::default();
+    editor
+        .set_field(0, "lengthM", serde_json::json!(30.0), 0)
+        .unwrap();
+    editor.set_start_element(Some(0), 5_000).unwrap();
+    assert!(editor.start_fit().unwrap().is_err());
+    assert_eq!(editor.start_line_distance(), None);
+    assert!(editor.export_start().is_err());
+}
+
+#[test]
+fn the_line_position_is_saved_and_reset_for_another_straight() {
+    let mut d = doc();
+    d.set_start_element(Some(2)).unwrap();
+    d.start_line_m = Some(12.5);
+    let reopened = open_file(&d.to_file_text("Line", "now")).unwrap();
+    assert_eq!(reopened.start_line_m(), Some(12.5));
+    // Choosing the same straight keeps it; another straight resets it.
+    d.set_start_element(Some(2)).unwrap();
+    assert_eq!(d.start_line_m(), Some(12.5));
+    d.set_start_element(Some(0)).unwrap();
+    assert_eq!(d.start_line_m(), None);
+}
+
+#[test]
+fn only_a_finite_number_is_read_as_the_line_position() {
+    let mut extras = Map::new();
+    extras.insert(START_LINE_FIELD.to_owned(), json!("x"));
+    assert_eq!(take_start_line(&mut extras), None);
+    extras.insert(START_LINE_FIELD.to_owned(), json!(7.5));
+    assert_eq!(take_start_line(&mut extras), Some(7.5));
+}

@@ -103,6 +103,14 @@ Source: the assettocorsamods.net "Build your first track" guide Matt linked. It 
 
 - **Export fits as many grid slots and pit boxes as the straightest stretch holds**, up to the default 12, instead of failing. Slots and boxes shrink together so every car on the grid has a pit box, and `ui_track.json` lists the boxes actually placed. The export message tells the user how many fit and how long a straight the full count needs (168 m for 12). Why: short club and kart layouts (Matt's 499 m test track has 42 to 48 m straights) should still export, and the start line was already placed automatically on the straightest stretch. Reverse: call `start_on_straight` instead of `fit_markers` in `export/prepare.rs`.
 - **The error that remains says how long a straight must be.** Only a layout with no straight stretch of 40 m (one slot plus one box) still fails, and the message gives that length. Choosing the start/finish element, and laying the pit boxes alongside the grid rather than ahead of it to fit more on a short straight, are open follow-ups.
+
+
+## 2026-12-15: preferences and restore-on-launch
+
+- **Preferences are a `ConfigFile` at `user://preferences.cfg`** (path is a constructor argument), holding the last open, save and export folders, the export track id, the map camera and the window size, position and maximised flag. Panels only call `get_text`, `folder` and `set_text`, so storage can be swapped. Reverse: replace `ui/preferences.gd`.
+- **The track is autosaved to `user://autosave.stbtrack`**, one second after each edit and again when the window closes, never to a user-chosen path. It is restored on launch; with no autosave the view fits the default track. Why: a crash loses at most a second, and the user's own files are never overwritten.
+- **Tests must never touch the real user's state**: `AppState.enabled` is a static switch that the three test entry points (`run_tests.gd`, `smoke.gd`, `visual_check.gd`) turn off.
+- **A saved window position that is on no screen is ignored** (unplugged monitor); size is kept and clamped to the minimum.
 ## 2026-12-15: Gizmo3D and Terrain3D spike (T-054, Spike PRs 1/3 to 3/3)
 
 Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
@@ -116,6 +124,14 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **Spike limits kept on purpose:** the road is level and drawn as a strip from the map edges, and terrain edits have no undo and are not saved. Each is listed as a follow-up in the spike write-up.
 - **The UI goldens (`ui_default`, `ui_preset_selected`) were refreshed** for the new Map / 3D preview switch row above the map; the track renders are unchanged.
 - **`terrain_api.rs` joins `lib.rs` and `glue.rs` outside llvm-cov**, since it only runs inside Godot. `test_terrain_preview.gd` covers it.
+
+
+## 2026-12-15: choosing the start/finish straight (T-073)
+
+- **Any straight can be pinned as the start/finish; with none chosen, export still uses the straightest stretch.** The choice is stored by element id in the save's `startElement` field, which the web app ignores. It only counts while that element exists and is a straight. Deleting the straight or turning it into a corner falls back to automatic placement, and undo brings the choice back. Why: the choice follows the straight through other edits and can never point at a corner. Reverse: `editor/start.rs`.
+- **On a chosen straight the start line is a draggable part of it**, kept as metres from the straight's start (`startLineM`). The grid fits behind the line and the pits ahead, both inside the straight, shrinking together to what fits. A line dragged too near an end is moved to where one slot and one box still fit. With no drag, the line goes where the most fit, with the spare room shared evenly. Choosing another straight resets the line. Under 40 m (one slot plus one box), export fails with an error that names the start/finish straight. Corners can't be chosen because markers are placed by distance on straight road.
+- **The map shows the start/finish even with no straight chosen**: the checkered line and grid boxes sit where export will put them, on the straightest stretch of a closed circuit. It's drawn the same way, but can't be dragged until a straight is chosen.
+- **Grid count UI: option C (on the map)**, Matt's pick from the mockups. Grid slots are drawn as on a real grid (a white front bar with legs running back, plus a yellow position line), with a small badge for the count.
 
 ## 2026-12-15: pit lane authoring (T-039, concept A, PRs "Pit lane 1/5" onward)
 
