@@ -72,6 +72,7 @@ impl PitLaneSpec {
         let merge = |fraction| Merge {
             at: point(fraction),
             taper_m: DEFAULT_TAPER_M,
+            width_m: DEFAULT_PIT_WIDTH_M,
             points: Vec::new(),
         };
         let body = ElementSpec::Straight(StraightSpec {

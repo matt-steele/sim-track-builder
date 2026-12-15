@@ -152,7 +152,8 @@ fn body_elements_list_and_edit() {
 fn settings_list_by_group_and_set_by_path() {
     let mut s = with_pit();
     assert_eq!(s.pit_settings("lane").len(), 10);
-    assert_eq!(s.pit_settings("entry")[1].name, "/entry/taperM");
+    assert_eq!(s.pit_settings("entry")[1].name, "/entry/widthM");
+    assert_eq!(s.pit_settings("entry")[2].name, "/entry/taperM");
     assert_eq!(s.pit_settings("exit")[0].name, "/exit/at/side");
     assert!(s.pit_settings("odd").is_empty());
     s.set_pit_setting("/boxes/count", json!(6.0)).unwrap();

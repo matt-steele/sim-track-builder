@@ -2,7 +2,9 @@
 //! blend, body, exit blend and taper, then the boxes, limiter and warnings.
 
 use super::blend::{blend_curve, min_radius_m};
-use super::build::{MIN_BLEND_RADIUS_M, Raw, place_boxes, push, resample, running, taper};
+use super::build::{
+    MIN_BLEND_RADIUS_M, Raw, place_boxes, push, push_eased, resample, running, taper,
+};
 use super::ends::{Parts, parts};
 use super::shape::{PitPart, PitShape, PitShapeError, PitWarning};
 use super::spec::{PitEnd, PitLaneSpec};
@@ -32,15 +34,15 @@ fn join(
     };
     // Entry: along the track edge for the taper, then blend into the body's start.
     let mut raw = Vec::new();
-    let entry_taper = taper(
-        track,
-        entry_s,
-        entry_s + e.taper_m,
-        e.at.side,
-        first.half_width,
+    let (entry_half, exit_half) = (e.width_m / 2.0, x.width_m / 2.0);
+    let entry_taper = taper(track, entry_s, entry_s + e.taper_m, e.at.side, entry_half);
+    push(&mut raw, &entry_taper, entry_half, PitPart::Entry);
+    push_eased(
+        &mut raw,
+        &blends.entry,
+        (entry_half, first.half_width),
+        PitPart::Entry,
     );
-    push(&mut raw, &entry_taper, first.half_width, PitPart::Entry);
-    push(&mut raw, &blends.entry, first.half_width, PitPart::Entry);
     for sample in &body.samples {
         push(
             &mut raw,
@@ -50,15 +52,14 @@ fn join(
         );
     }
     // Exit: blend from the body's end to the taper, then along the track edge to the merge.
-    push(&mut raw, &blends.exit, last.half_width, PitPart::Exit);
-    let exit_taper = taper(
-        track,
-        exit_s - x.taper_m,
-        exit_s,
-        x.at.side,
-        last.half_width,
+    push_eased(
+        &mut raw,
+        &blends.exit,
+        (last.half_width, exit_half),
+        PitPart::Exit,
     );
-    push(&mut raw, &exit_taper, last.half_width, PitPart::Exit);
+    let exit_taper = taper(track, exit_s - x.taper_m, exit_s, x.at.side, exit_half);
+    push(&mut raw, &exit_taper, exit_half, PitPart::Exit);
     Ok((raw, blends, parts))
 }
 

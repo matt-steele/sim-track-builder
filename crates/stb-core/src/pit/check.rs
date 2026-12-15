@@ -122,6 +122,11 @@ fn check_point(point: &TrackPoint, main_ids: &[String]) -> Result<(), PitError> 
 fn check_merge(merge: &Merge, main_ids: &[String]) -> Result<(), PitError> {
     check_point(&merge.at, main_ids)?;
     in_range("the merge taper", merge.taper_m, &TAPER_RANGE_M)?;
+    in_range(
+        "the merge width",
+        merge.width_m,
+        &(MIN_WIDTH_M..=MAX_WIDTH_M),
+    )?;
     unique(merge.points.iter().map(|p| &p.id))?;
     for point in &merge.points {
         in_range("a blend point's place", point.along, &ALONG_RANGE)?;

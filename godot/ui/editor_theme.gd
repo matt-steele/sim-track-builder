@@ -20,6 +20,7 @@ const COLOUR_TEXT_DISABLED := Color("566073")
 const COLOUR_ACCENT := Color("4c8dff")
 const COLOUR_SELECTION := Color("2a3a58")
 const COLOUR_ERROR := Color(1.0, 0.55, 0.5)
+const COLOUR_WARNING := Color(1.0, 0.75, 0.35)
 
 ## Corner radius of cards and controls, pixels.
 const RADIUS_CARD := 12

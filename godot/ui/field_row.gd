@@ -50,6 +50,8 @@ func _build_slider(field: Dictionary) -> void:
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	number = SpinBox.new()
 	number.suffix = field["unit"]
+	# Long units (km/h) would otherwise scroll the number out of a narrow box.
+	number.get_line_edit().expand_to_text_length = true
 	# Some values (lengths) may be typed past the slider's end.
 	number.allow_greater = field["open_ended"]
 	# The slider and box show the same value; either one edits it.

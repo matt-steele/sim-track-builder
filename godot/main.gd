@@ -10,6 +10,8 @@ const ElementList := preload("res://ui/element_list.gd")
 const ElementPanel := preload("res://ui/element_panel.gd")
 const LayoutPanel := preload("res://ui/layout_panel.gd")
 const LinePanel := preload("res://ui/line_panel.gd")
+const PitPanel := preload("res://ui/pit_panel.gd")
+const PitInspector := preload("res://ui/pit_inspector.gd")
 const ExportPanel := preload("res://ui/export_panel.gd")
 const EditorTheme := preload("res://ui/editor_theme.gd")
 const Preferences := preload("res://ui/preferences.gd")
@@ -24,7 +26,7 @@ const COLUMN_PADDING := 20
 ## Colour of error messages.
 const ERROR_COLOUR := EditorTheme.COLOUR_ERROR
 ## Shown in the inspector while nothing is selected.
-const EMPTY_INSPECTOR_TEXT := "Select an element in the list or on the map to edit it."
+const EMPTY_INSPECTOR_TEXT := "Select an element in the list or on the map, or a pit lane part, to edit it."
 
 var session := TrackSession.new()
 var view: Control = LineViewScript.new()
@@ -35,11 +37,14 @@ var element_list: VBoxContainer = ElementList.new()
 var element_panel: VBoxContainer = ElementPanel.new()
 var layout_panel: VBoxContainer = LayoutPanel.new()
 var line_panel: VBoxContainer = LinePanel.new()
+var pit_panel: VBoxContainer = PitPanel.new()
+var pit_inspector: VBoxContainer = PitInspector.new()
 var export_panel: VBoxContainer = ExportPanel.new()
 var status := Label.new()
 ## The right-hand inspector column's cards, and its empty-state hint.
 var inspector_hint := Label.new()
 var element_card: PanelContainer
+var pit_card: PanelContainer
 ## The kind menu shown by the view's + buttons, and which end it adds to.
 var end_menu := PopupMenu.new()
 ## Remembered choices and the saved app state; null when persistence is off (tests).
@@ -54,6 +59,7 @@ func _ready() -> void:
 		prefs.load_file()
 		file_bar.prefs = prefs
 		export_panel.prefs = prefs
+	pit_inspector.pit_panel = pit_panel
 	_build_ui()
 	for panel in panels():
 		panel.setup(session)
@@ -68,6 +74,9 @@ func _ready() -> void:
 	view.line_point_picked.connect(line_panel.select_point)
 	view.line_point_moved.connect(line_panel.move_point)
 	view.line_tapped.connect(line_panel.add_point)
+	view.pit_handle_picked.connect(pit_panel.select_handle)
+	view.pit_handle_moved.connect(pit_panel.move_handle)
+	view.pit_tapped.connect(pit_panel.add_blend_point)
 	view.start_line_moved.connect(move_start_line)
 	_restore_state()
 	refresh()
@@ -85,7 +94,7 @@ func _restore_state() -> void:
 
 ## The side panels, top to bottom.
 func panels() -> Array:
-	return [file_bar, element_list, element_panel, layout_panel, line_panel, export_panel]
+	return [file_bar, element_list, element_panel, layout_panel, line_panel, pit_panel, pit_inspector, export_panel]
 
 
 func _build_ui() -> void:
@@ -120,17 +129,20 @@ func _build_left_column() -> Control:
 	status.visible = false
 	side.add_child(status)
 	side.add_child(file_bar)
-	for panel in [element_list, layout_panel, line_panel, export_panel]:
+	for panel in [element_list, layout_panel, line_panel, pit_panel, export_panel]:
 		side.add_child(card(panel))
 	return scroll_of(side)
 
 
-## The right column: the selected element's card, or a hint when none is selected.
+## The right column: the selected element's card, the pit selection's card, or a hint when neither is selected.
 func _build_inspector() -> Control:
 	var side := _column(INSPECTOR_WIDTH)
 	element_card = card(element_panel)
 	element_card.visible = false
 	side.add_child(element_card)
+	pit_card = card(pit_inspector)
+	pit_card.visible = false
+	side.add_child(pit_card)
 	inspector_hint.text = EMPTY_INSPECTOR_TEXT
 	inspector_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	inspector_hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
@@ -167,10 +179,11 @@ static func card(panel: Control) -> PanelContainer:
 	return wrapper
 
 
-## Shows the element card only while the element panel has a selection to show, the hint otherwise.
+## Shows each inspector card only while its panel has a selection to show, the hint otherwise.
 func sync_inspector() -> void:
 	element_card.visible = element_panel.visible
-	inspector_hint.visible = not element_panel.visible
+	pit_card.visible = pit_inspector.visible
+	inspector_hint.visible = not (element_panel.visible or pit_inspector.visible)
 
 
 ## After a successful edit: clear old errors, refresh everything, and schedule a live export.
@@ -201,6 +214,7 @@ func refresh() -> void:
 		panel.refresh()
 	sync_inspector()
 	sync_line_view()
+	sync_pit_view()
 	view.show_session(session)
 	map_area.show_session(session)
 
@@ -212,8 +226,16 @@ func sync_line_view() -> void:
 	view.line_adding = line_panel.adding()
 
 
-## Selects the element clicked in the view (or clears the selection).
+## Passes the pit panel's editing state (handles shown, selection, adding) to the view.
+func sync_pit_view() -> void:
+	view.pit_editing = pit_panel.editing()
+	view.pit_selected = pit_panel.selected_handle
+	view.pit_adding = pit_panel.adding()
+
+
+## Selects the element clicked in the view (or clears the selection); it replaces any pit selection.
 func pick(index: int) -> void:
+	pit_panel.clear_selection()
 	session.select(index)
 	refresh()
 
@@ -254,7 +276,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 ## Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo, Delete removes the selected racing line point,
-## else the selected element. Returns true if handled.
+## else the selected pit blend point or body element, else the selected element. Returns true if handled.
 func handle_shortcut(key: InputEventKey) -> bool:
 	var command := key.ctrl_pressed or key.meta_pressed
 	if command and key.keycode == KEY_Z and not key.shift_pressed:
@@ -263,6 +285,8 @@ func handle_shortcut(key: InputEventKey) -> bool:
 		return file_bar.redo()
 	if key.keycode == KEY_DELETE and line_panel.selected_point != "":
 		return line_panel.remove_selected()
+	if key.keycode == KEY_DELETE and pit_panel.can_remove_selected():
+		return pit_panel.remove_selected()
 	if key.keycode == KEY_DELETE and session.selected() >= 0:
 		return element_list.delete_selected()
 	return false

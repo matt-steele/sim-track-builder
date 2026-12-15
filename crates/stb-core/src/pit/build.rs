@@ -7,7 +7,7 @@ use std::f64::consts::PI;
 use super::place::{beside_track, station_of};
 use super::shape::{PitBox, PitPart, PitSample, PitShape, PitShapeError};
 use super::spec::{PitLaneSpec, Side};
-use crate::layout::{Layout, PlanPoint, Pose, TrackSpec, build_layout, offset_point};
+use crate::layout::{Layout, PlanPoint, Pose, TrackSpec, build_layout, offset_point, smootherstep};
 
 /// Spacing of a built pit lane's samples, metres (the export's centreline step).
 pub const PIT_STEP_M: f64 = 1.0;
@@ -72,6 +72,27 @@ pub(super) fn push(raw: &mut Vec<Raw>, points: &[PlanPoint], half_width: f64, pa
                 part,
             }),
         }
+    }
+}
+
+/// Pushes a blend's `points`, its width easing smoothly by distance from `from_half`
+/// (half width) at the first point to `to_half` at the last, so a merge narrower or
+/// wider than the body widens or narrows without a kink.
+pub(super) fn push_eased(
+    raw: &mut Vec<Raw>,
+    points: &[PlanPoint],
+    (from_half, to_half): (f64, f64),
+    part: PitPart,
+) {
+    let mut along = vec![0.0];
+    for w in points.windows(2) {
+        along.push(along[along.len() - 1] + (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1));
+    }
+    let total = along[along.len() - 1];
+    for (at, s) in points.iter().zip(along) {
+        let t = if total > 0.0 { s / total } else { 1.0 };
+        let half = from_half + (to_half - from_half) * smootherstep(t);
+        push(raw, &[*at], half, part);
     }
 }
 

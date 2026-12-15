@@ -37,6 +37,22 @@ fn push_skips_a_repeated_join() {
 }
 
 #[test]
+fn push_eased_eases_the_width_by_distance() {
+    let mut out = Vec::new();
+    let points = [(0.0, 0.0), (1.0, 0.0), (2.0, 0.0), (4.0, 0.0)];
+    push_eased(&mut out, &points, (3.0, 5.0), PitPart::Entry);
+    let halves: Vec<f64> = out.iter().map(|r| r.half_width).collect();
+    assert_eq!((halves[0], halves[3]), (3.0, 5.0));
+    // Halfway along (2 m of 4) the smooth ease is exactly halfway between.
+    assert!((halves[2] - 4.0).abs() < 1e-12);
+    assert!(halves.windows(2).all(|w| w[1] >= w[0]));
+    // A blend with no length takes the far width at once.
+    let mut single = Vec::new();
+    push_eased(&mut single, &[(0.0, 0.0)], (3.0, 5.0), PitPart::Exit);
+    assert_eq!(single[0].half_width, 5.0);
+}
+
+#[test]
 fn resample_spaces_points_a_step_apart() {
     let points = [
         raw(0.0, PitPart::Entry),

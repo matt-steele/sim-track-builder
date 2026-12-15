@@ -3,7 +3,7 @@
 ## fit. On a start/finish straight the user chose, a left press near the start line claims
 ## the drag, so it slides the line along the straight instead of panning the map. The view
 ## only reports where the line was dragged; the editor makes the edit.
-extends "res://ui/track_view.gd"
+extends "res://ui/pit_view.gd"
 
 ## The start line was dragged to map position `at`, metres.
 signal start_line_moved(at: Vector2)
@@ -62,5 +62,6 @@ func _handle_start_drag(event: InputEvent) -> bool:
 
 
 func _draw_overlays() -> void:
+	super._draw_overlays()
 	if not _start.is_empty():
 		StartPainter.draw_start(self, camera, _start, ANTIALIAS)

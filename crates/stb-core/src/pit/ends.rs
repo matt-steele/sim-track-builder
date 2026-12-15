@@ -66,12 +66,12 @@ pub(super) fn parts(
     let (e, x) = (&spec.entry, &spec.exit);
     let ends = BlendEnds {
         entry: (
-            beside_track(track, merge_s.0 + e.taper_m, e.at.side, first.half_width),
+            beside_track(track, merge_s.0 + e.taper_m, e.at.side, e.width_m / 2.0),
             first.pose,
         ),
         exit: (
             last.pose,
-            beside_track(track, merge_s.1 - x.taper_m, x.at.side, last.half_width),
+            beside_track(track, merge_s.1 - x.taper_m, x.at.side, x.width_m / 2.0),
         ),
     };
     Ok(Parts {
