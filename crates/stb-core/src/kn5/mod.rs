@@ -15,6 +15,7 @@
 mod binary;
 mod model;
 mod read;
+mod validate;
 mod write;
 
 #[cfg(test)]
@@ -32,6 +33,11 @@ pub const MAGIC: &[u8; 6] = b"sc6969";
 
 /// The file version this crate writes by default. Mugello and current AC tracks use 6.
 pub const VERSION: i32 = 6;
+
+/// Node type id of a transform (dummy) in the file.
+pub(crate) const NODE_DUMMY: i32 = 1;
+/// Node type id of a static mesh. Type 3, a skinned mesh, is not supported.
+pub(crate) const NODE_MESH: i32 = 2;
 
 /// Oldest file version the reader accepts.
 pub const MIN_VERSION: i32 = 5;

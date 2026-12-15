@@ -29,6 +29,8 @@ pub enum Kn5Error {
     IndexOutOfRange(String),
     /// A mesh's index count is not a multiple of 3; holds the mesh name.
     NotTriangles(String),
+    /// A mesh names a material that does not exist; holds the mesh name.
+    BadMaterial(String),
 }
 
 impl fmt::Display for Kn5Error {
@@ -47,6 +49,7 @@ impl fmt::Display for Kn5Error {
             Self::TooDeep => write!(f, "kn5 nodes nest too deeply"),
             Self::TooLarge(what) => write!(f, "too many {what} entries for a kn5 file"),
             Self::IndexOutOfRange(name) => write!(f, "mesh {name} has an index past its vertices"),
+            Self::BadMaterial(name) => write!(f, "mesh {name} uses a material that does not exist"),
             Self::NotTriangles(name) => write!(f, "mesh {name} index count is not a multiple of 3"),
         }
     }
