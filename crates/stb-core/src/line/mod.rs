@@ -20,6 +20,7 @@ mod looping;
 mod min_curvature;
 mod path_solver;
 mod profile;
+mod room;
 mod rows;
 #[cfg(test)]
 mod test_support;
@@ -32,6 +33,7 @@ pub use contract::{
 };
 pub use generator::{OUTPUT_STEP_M, WidestArcLine};
 pub use handles::MIN_HANDLE_GAP_M;
+pub use room::{ADDABLE_KINDS, NEIGHBOUR_GAP_M, point_room};
 
 use crate::layout::Pose;
 

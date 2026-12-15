@@ -10,6 +10,7 @@
 #![allow(clippy::needless_pass_by_value)]
 
 mod glue;
+mod line_api;
 pub mod session;
 
 use std::path::Path;

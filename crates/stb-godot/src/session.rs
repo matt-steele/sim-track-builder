@@ -6,6 +6,7 @@
 
 mod describe;
 mod files;
+mod line;
 mod preview;
 
 use std::time::Instant;
@@ -16,6 +17,7 @@ use stb_core::editor::{
     length_is_auto,
 };
 
+pub use line::HandleView;
 pub use preview::{EDGE_CENTRE, EDGE_LEFT, EDGE_RIGHT, Edge, EndMarker};
 
 /// An error as the text the UI shows.
