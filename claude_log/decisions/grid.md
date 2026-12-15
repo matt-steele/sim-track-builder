@@ -37,3 +37,11 @@ Done when: a single grid slot or pit box can be moved, added or removed on the m
 - **Limits:** 40 m along, 20 m across (named constants); NaN is refused. Fields are written only when some nudge is set, so every existing save and default export is byte-identical.
 - **Numbers follow list position.** Removing marker N moves the later ones up a number and carries their nudges with them; adding appends. `AC_START_n` and `AC_PIT_n` stay contiguous, as AC needs. At least one slot and one box stay.
 - **The fit uses the moved places:** a box moved behind the line, or a slot moved ahead of it, widens the straight that side (`marker_extent`).
+
+## Single slots and boxes 2/3: editing and the extension (T-090, 2026-12-15)
+
+- **The map reports where, the editor works out the nudge.** `Editor::move_marker`, `add_marker_at`, `remove_marker` and `reset_marker` take a lap distance and a sideways offset (what `Layout::position_of` gives), and `grid_edit::nudge_for` turns that into the nudge from the design's own place, held to the nudge limits so a far drag stops at the furthest allowed spot. A box's sideways place is measured from the road edge at its new distance, as export places it.
+- **Dragging one marker is one undo step** (merge key per marker); add, remove and reset are one step each. Like other grid edits they skip the layout rebuild.
+- **Adding appends** as the last number, at the clicked place; removing renumbers (the last of a kind cannot be removed).
+- **With a pit lane the boxes are not editable here** (the lane holds them); slots still are. Alternative: allow nudges anyway; they would have no effect, which would confuse.
+- **Extension API:** `move_grid_marker`, `add_grid_marker`, `remove_grid_marker`, `reset_grid_marker`, each with a kind name `slot` or `box`; the start view's `slots` and `boxes` lists are in number order, so the list index is the marker number.
