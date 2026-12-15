@@ -31,6 +31,10 @@ mkdir -p "$bundle/tools" "$bundle/LICENSES"
 # 1. The app project (without tests) and the Godot runtime it runs on.
 copy_project "$STB_ROOT/godot" "$bundle/project"
 cp -R "$godot_dir/." "$bundle/godot-app/"
+# On macOS the menu bar shows the bundle's name, so rename it from "Godot".
+if [ "$platform" = macos ]; then
+  brand_macos_app "$bundle/godot-app/Godot.app"
+fi
 
 # 2. The command-line tools.
 for tool in stb-export stb-validate; do

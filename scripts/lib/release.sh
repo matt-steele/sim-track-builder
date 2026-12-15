@@ -12,6 +12,9 @@ STB_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 STB_PINS_FILE="${STB_PINS_FILE:-$STB_ROOT/scripts/godot/pins.env}"
 # Archive name prefix for release downloads.
 STB_ARCHIVE_PREFIX="sim-track-builder"
+# Name macOS shows in the menu bar, the Dock and the About box (the app bundle's
+# CFBundleName). Keep in step with application/config/name in godot/project.godot.
+STB_APP_DISPLAY_NAME="Sim Track Builder"
 
 # Prints the platform name (linux, windows or macos) for a `uname -s` value.
 # Usage: host_platform [uname_s]   (defaults to this machine's `uname -s`)
@@ -203,4 +206,29 @@ write_checksums() {
     $tool $files >"$STB_CHECKSUM_FILE"
   ) || return 1
   echo "$dir/$STB_CHECKSUM_FILE"
+}
+
+# Renames a macOS Godot app bundle as far as macOS is concerned: sets CFBundleName and
+# CFBundleDisplayName in its Info.plist so the menu bar shows the app's name, not
+# "Godot". The folder and executable keep their names, so launchers are unaffected.
+# Then re-signs ad hoc (when codesign exists, i.e. on a Mac) because editing the plist
+# invalidates the signature. Needs a text (XML) Info.plist, as Godot's is.
+# Usage: brand_macos_app <Godot.app dir> [display_name]
+brand_macos_app() {
+  local app="$1" name="${2:-$STB_APP_DISPLAY_NAME}" plist tmp
+  plist="$app/Contents/Info.plist"
+  [ -f "$plist" ] || { echo "no Info.plist in $app" >&2; return 1; }
+  tmp="$(mktemp)" || return 1
+  # Replace the <string> on the line after each name key; leave everything else as is.
+  awk -v name="$name" '
+    swap && /<string>.*<\/string>/ { sub(/<string>.*<\/string>/, "<string>" name "</string>"); swap = 0 }
+    /<key>CFBundle(Display)?Name<\/key>/ { swap = 1; seen++ }
+    { print }
+    END { if (!seen) exit 3 }
+  ' "$plist" >"$tmp" || { rm -f "$tmp"; echo "no CFBundleName in $plist" >&2; return 1; }
+  cat "$tmp" >"$plist"
+  rm -f "$tmp"
+  if command -v codesign >/dev/null 2>&1; then
+    codesign --force --deep --sign - "$app" >/dev/null 2>&1 || true
+  fi
 }

@@ -167,6 +167,31 @@ test_write_checksums() {
   assert_fails "write_checksums empty" $?
 }
 
+test_brand_macos_app() {
+  local app="$work/Brand.app"
+  mkdir -p "$app/Contents"
+  cat >"$app/Contents/Info.plist" <<'PLIST'
+<dict>
+	<key>CFBundleName</key>
+	<string>Godot</string>
+	<key>CFBundleDisplayName</key>
+	<string>Godot</string>
+	<key>CFBundleExecutable</key>
+	<string>Godot</string>
+</dict>
+PLIST
+  brand_macos_app "$app" "Test Name"
+  assert_eq "brand_macos_app ok" 0 $?
+  assert_eq "brand_macos_app name" 2 "$(grep -c '<string>Test Name</string>' "$app/Contents/Info.plist")"
+  assert_eq "brand_macos_app keeps executable" 1 "$(grep -c '<string>Godot</string>' "$app/Contents/Info.plist")"
+  brand_macos_app "$work/Missing.app" 2>/dev/null
+  assert_fails "brand_macos_app no plist" $?
+  mkdir -p "$work/Bare.app/Contents"
+  echo "<dict></dict>" >"$work/Bare.app/Contents/Info.plist"
+  brand_macos_app "$work/Bare.app" 2>/dev/null
+  assert_fails "brand_macos_app no keys" $?
+}
+
 # Every helper in the library must have a test_<name> here (the scripts' version of
 # the 100% function coverage gate the Rust and GDScript code have).
 for fn in $(bash -c ". '$here/../lib/release.sh' && declare -F" | awk '{ print $3 }'); do
