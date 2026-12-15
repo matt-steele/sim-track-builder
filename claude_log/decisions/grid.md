@@ -17,3 +17,8 @@ Done when: the Grid and pits card sets the grid's slot count, columns, row spaci
 - **Not in this slice:** moving, adding or removing single slots and boxes, and renumbering them (the rest of T-023's description). That needs per-slot overrides on top of the design; proposed as its own slice.
 - **New CI fixture `grid-circuit.stbtrack`**: the hilly terrain circuit with nine slots three abreast (side by side, pole right) and six boxes left of the road. `scripts/validate-exports.sh` exports and validates it, and the golden test `a_designed_grid_and_pit_boxes_export_and_validate` does the same in `cargo test`.
 - **`SceneError` moved to `scene/error.rs`** because `scene/build.rs` was at the 250-line limit; it gained `BadGrid`. (The timing lines thread made the same move for the same reason; whichever merges second keeps one file.)
+
+## Grid 2/3: the design in the app's extension (2026-12-15)
+
+- **Two setting groups, `grid` and `pits`**, read with `grid_settings(group)` and set with `set_grid_setting(name, value)`, the same shape as the pit lane's `pit_settings` / `set_pit_setting`, so the card reuses the shared field rows. They live in `start_api.rs` beside the start view they change.
+- **The start view now carries the pit boxes beside the road** (`boxes`, each `{at, forward}`), so the map can draw them; it is empty when a pit lane holds the boxes. `grid_pits_on_lane()` lets the card say why the box settings do nothing then.
