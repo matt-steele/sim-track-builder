@@ -20,6 +20,7 @@ use crate::layout::{
     start_for_rotation,
 };
 use crate::pit::{PitError, PitLaneSpec};
+use crate::timing::SectorLine;
 use crate::wall::Wall;
 
 /// Fewest elements a layout may have (TRK-1); the web app refuses files with fewer.
@@ -115,6 +116,8 @@ pub struct Document {
     pub(super) walls: Vec<Wall>,
     /// The grid and pit box design (T-023); see `editor::grid`.
     pub(super) grid: GridDesign,
+    /// Sector lines (T-024); `None` for automatic timing. See `editor::sectors`.
+    pub(super) sectors: Option<Vec<SectorLine>>,
 }
 
 impl Default for Document {
@@ -177,6 +180,7 @@ impl Document {
             photo: None,
             walls: Vec::new(),
             grid: GridDesign::default(),
+            sectors: None,
         }
     }
 
@@ -288,6 +292,8 @@ impl Document {
         self.drop_kerbs_on(index);
         // And walls with an end on it.
         self.drop_walls_on(index);
+        // And sector lines on it.
+        self.drop_sector_lines_on(index);
         self.track.elements.remove(index);
         let id = self.ids.remove(index);
         self.kind_memory.remove(&id);
