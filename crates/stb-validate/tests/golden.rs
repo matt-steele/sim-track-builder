@@ -287,7 +287,7 @@ fn single_slots_and_boxes_moved_by_hand_export_and_validate() {
         "/tests/fixtures/grid-nudge-circuit.stbtrack"
     );
     let doc = open_file(&std::fs::read_to_string(fixture).unwrap()).unwrap();
-    assert_eq!(doc.grid().shape.slot_nudges[0].along_m, 3.0);
+    assert!((doc.grid().shape.slot_nudges[0].along_m - 3.0).abs() < 1e-9);
     let mut editor = Editor::default();
     editor.open(doc, 0).unwrap();
     let mut spec = ExportSpec::new("grid_nudge_circuit");
