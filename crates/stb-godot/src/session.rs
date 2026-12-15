@@ -12,6 +12,7 @@ mod elevation_drag;
 mod elevation_section;
 mod files;
 mod grid;
+mod grid_edit;
 mod kerb;
 mod land;
 mod line;

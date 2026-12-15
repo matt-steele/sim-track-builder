@@ -46,3 +46,19 @@ Done when: a single grid slot or pit box can be moved, added or removed on the m
 - **Limits:** 40 m along, 20 m across (named constants); NaN is refused. Fields are written only when some nudge is set, so every existing save and default export is byte-identical.
 - **Numbers follow list position.** Removing marker N moves the later ones up a number and carries their nudges with them; adding appends. `AC_START_n` and `AC_PIT_n` stay contiguous, as AC needs. At least one slot and one box stay.
 - **The fit uses the moved places:** a box moved behind the line, or a slot moved ahead of it, widens the straight that side (`marker_extent`).
+
+## Single slots and boxes 2/3: editing and the extension (T-090, 2026-12-15)
+
+- **The map reports where, the editor works out the nudge.** `Editor::move_marker`, `add_marker_at`, `remove_marker` and `reset_marker` take a lap distance and a sideways offset (what `Layout::position_of` gives), and `grid_edit::nudge_for` turns that into the nudge from the design's own place, held to the nudge limits so a far drag stops at the furthest allowed spot. A box's sideways place is measured from the road edge at its new distance, as export places it.
+- **Dragging one marker is one undo step** (merge key per marker); add, remove and reset are one step each. Like other grid edits they skip the layout rebuild.
+- **Adding appends** as the last number, at the clicked place; removing renumbers (the last of a kind cannot be removed).
+- **With a pit lane the boxes are not editable here** (the lane holds them); slots still are. Alternative: allow nudges anyway; they would have no effect, which would confuse.
+- **Extension API:** `move_grid_marker`, `add_grid_marker`, `remove_grid_marker`, `reset_grid_marker`, each with a kind name `slot` or `box`; the start view's `slots` and `boxes` lists are in number order, so the list index is the marker number.
+
+## Single slots and boxes 3/3: the map and the card (T-090, 2026-12-15)
+
+- **Edit mode in the Grid and pits card**, like the Timing and Walls cards: an "Edit single slots and boxes" switch shows a handle on every slot (yellow ring) and every box (blue ring); drag to move, click to select (blue), "Add slot" / "Add box" then click the map, "Remove" or Delete, and "Put back" returns one to the design's place. Without the switch the map is as before. Alternative: always-on handles, which would grab clicks meant for the road.
+- **`ui/grid_view.gd`** sits on top of the map view stack (`sector_view.gd`) and only reports picks, drags and taps; the card edits.
+- **Selection** is one marker at a time and is cleared when anything else on the map is picked, as for the other cards. With a pit lane the box buttons are off.
+- **New CI fixture `grid-nudge-circuit.stbtrack`**: the grid fixture with two slots and two boxes moved; `scripts/validate-exports.sh` and the golden test `single_slots_and_boxes_moved_by_hand_export_and_validate` export and validate it. The visual goldens did not change (checked with `scripts/visual-check.sh`).
+- **Not done:** snapping markers to the grid's rows, dragging several at once, and editing a pit lane's own boxes (that is the pit lane card's job).
