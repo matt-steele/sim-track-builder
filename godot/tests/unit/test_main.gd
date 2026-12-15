@@ -140,16 +140,23 @@ func test_inspector_shows_only_with_a_selection() -> void:
 	check(not main.inspector.visible, "not hidden on deselect")
 
 
-func test_place_inspector_docks_without_an_anchor_and_follows_one() -> void:
+func test_cards_stay_put_when_the_map_moves() -> void:
 	var main := _main()
 	main.pick(1)
-	main._anchor_map = Vector2.INF
-	main.place_inspector()
-	check(main.inspector.anchor == Vector2.INF, "anchored without a point")
-	main._anchor_map = Vector2(10, 20)
-	main.place_inspector()
-	var expected: Vector2 = main.view.camera.to_view(Vector2(10, 20)) + main.view.global_position - main.canvas.global_position
-	check(main.inspector.anchor.is_equal_approx(expected), "anchor %s" % main.inspector.anchor)
+	var before: Vector2 = main.inspector.position
+	main.view.camera.offset += Vector2(120, 80)
+	main.view.queue_redraw()
+	main.refresh()
+	check(main.inspector.position == before, "inspector moved with the map: %s" % main.inspector.position)
+
+
+func test_place_cards_keeps_remembered_places_inside_the_canvas() -> void:
+	var main := _main()
+	main.pick(1)
+	main.inspector.user_position = Vector2(100000, 100000)
+	main.place_cards()
+	check(main.inspector.position.x < 100000 and main.inspector.position.y < 100000, "left off the canvas")
+	check(main.inspector.keep_right >= main.view_column.size.x, "view column room")
 
 
 func test_tools_open_from_the_dock_and_follow_a_map_selection() -> void:

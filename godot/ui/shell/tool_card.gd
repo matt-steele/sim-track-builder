@@ -3,6 +3,9 @@
 ## shown or hidden, so each keeps its state while another tool is open.
 extends "res://ui/shell/floating_card.gd"
 
+## Id of the remembered position.
+const CARD_ID := "tool_card"
+
 ## The tool showing, or "" while the card is closed.
 var open_id := ""
 ## Each tool's page (a box holding its panel), by tool id.
@@ -11,6 +14,7 @@ var pages := {}
 
 func _init() -> void:
 	super()
+	card_id = CARD_ID
 	visible = false
 
 

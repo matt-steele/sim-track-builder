@@ -17,6 +17,9 @@ const Units := preload("res://ui/units.gd")
 ## Spacing between rows, pixels.
 const GAP := EditorTheme.SPACING_FIELD
 
+## Lines a status label reserves, so a panel's buttons below it stay put when the text wraps.
+const STATE_LINES := 2
+
 ## The track being edited, shared by every panel.
 var session: TrackSession
 ## Whether the panel shows its own "Edit on map" switch. The tool shell turns it off,
@@ -78,3 +81,15 @@ static func heading(text: String) -> Label:
 	label.text = text.to_upper()
 	label.theme_type_variation = EditorTheme.HEADING_VARIATION
 	return label
+
+
+## Makes `label` wrap and always take `STATE_LINES` lines of height (U-21: a primary action
+## button must not move when the status text gets shorter or longer). The height is set
+## again when the label enters the tree, where the editor theme's font is known.
+static func reserve_lines(label: Label) -> void:
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var apply := func() -> void:
+		var font := label.get_theme_font("font")
+		label.custom_minimum_size.y = STATE_LINES * font.get_height(label.get_theme_font_size("font_size"))
+	apply.call()
+	label.tree_entered.connect(apply)
