@@ -4,6 +4,8 @@
 use godot::prelude::*;
 use serde_json::Value;
 use stb_core::editor::{Control, FieldInfo};
+use stb_core::handle::Ray;
+use stb_core::math::Vec3;
 
 use crate::session::EndMarker;
 
@@ -102,4 +104,20 @@ pub fn end_dict(end: EndMarker) -> VarDictionary {
     d.set("at", Vector2::new(end.at[0], end.at[1]));
     d.set("outward", Vector2::new(end.outward[0], end.outward[1]));
     d
+}
+
+/// A Godot vector as a core one.
+pub fn from_vector3(g: Vector3) -> Vec3 {
+    Vec3::new(f64::from(g.x), f64::from(g.y), f64::from(g.z))
+}
+
+/// A core vector as a Godot one.
+pub fn to_vector3(v: Vec3) -> Vector3 {
+    let p = v.to_f32();
+    Vector3::new(p[0], p[1], p[2])
+}
+
+/// A camera ray from Godot vectors.
+pub fn ray(origin: Vector3, direction: Vector3) -> Ray {
+    Ray::new(from_vector3(origin), from_vector3(direction))
 }

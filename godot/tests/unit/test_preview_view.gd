@@ -184,3 +184,91 @@ func test_drag_handle_rebuilds_and_syncs() -> void:
 	# With nothing grabbed the drag is a no-op that still reports it was handled.
 	check(view._drag_handle(Vector2(10, 10)), "not handled")
 	check(not view.handle.visible, "handle shown without a placement")
+
+
+## The preview in elevation mode with one point 100 m along the stadium, seen from
+## low down outside it so the knobs are easy to aim at.
+func _elevation_view() -> SubViewportContainer:
+	var view := _view()
+	var s: TrackSession = view._session
+	s.add_elevation_at(s.road_hit(Vector3(-152, 50, 0), Vector3.DOWN)["at"])
+	view.elevation_editing = true
+	var p: Dictionary = s.elevation_points()[0]
+	view.orbit.target = p["centre"]
+	view.orbit.pitch = view.orbit.MIN_PITCH
+	view.orbit.distance = 60.0
+	view._apply_camera()
+	return view
+
+
+func test_elevation_mode_shows_knobs_and_its_hint() -> void:
+	var view := _elevation_view()
+	check(view.knobs.visible and view.knobs.points.size() == 1, "knobs")
+	check(view._hint.text == PreviewView.HINT_ELEVATION_TEXT, "hint")
+	view.elevation_selected = view.knobs.points[0]["id"]
+	check(view.knobs.selected == view.elevation_selected, "selection")
+	view.elevation_adding = true
+	view.elevation_editing = false
+	check(not view.knobs.visible and not view.elevation_adding, "not turned off")
+	check(view._hint.text == PreviewView.HINT_TEXT, "hint kept")
+
+
+func test_dragging_a_knob_raises_the_road_live() -> void:
+	var view := _elevation_view()
+	var picked := [""]
+	var edited := [0]
+	view.elevation_picked.connect(func(id: String) -> void: picked[0] = id)
+	view.elevation_edited.connect(func() -> void: edited[0] += 1)
+	var p: Dictionary = view.knobs.points[0]
+	var eye: Vector3 = view.camera.transform.origin
+	var knob: Vector3 = view.knobs.part_position(p, "right", eye)
+	var press_px: Vector2 = view.camera.unproject_position(knob)
+	check(view.handle_input(_button(MOUSE_BUTTON_LEFT, true, press_px)), "press")
+	check(view._elevation_dragging and picked[0] == p["id"], "not grabbed")
+	var up_px: Vector2 = view.camera.unproject_position(knob + Vector3(0, 4, 0))
+	check(view.handle_input(_motion(up_px)), "drag")
+	check(view._session.elevation_points()[0]["right_m"] > 1.0, "not raised")
+	check(view.handle_input(_button(MOUSE_BUTTON_LEFT, false, up_px)), "release")
+	check(not view._elevation_dragging and edited[0] == 1, "drag not ended")
+
+
+func test_a_press_and_release_without_moving_reports_no_edit() -> void:
+	var view := _elevation_view()
+	var edited := [0]
+	view.elevation_edited.connect(func() -> void: edited[0] += 1)
+	var p: Dictionary = view.knobs.points[0]
+	var px: Vector2 = view.camera.unproject_position(view.knobs.part_position(p, "slide", view.camera.transform.origin))
+	view._on_left(true, px)
+	view._on_left(false, px)
+	check(edited[0] == 0, "an unmoved grab reported an edit")
+
+
+func test_adding_clicks_put_a_point_on_the_road() -> void:
+	var view := _elevation_view()
+	var added := [""]
+	view.elevation_added.connect(func(id: String) -> void: added[0] = id)
+	# A click while not adding does nothing; while adding, it adds where the road is.
+	var road_px: Vector2 = view.camera.unproject_position(view._session.elevation_points()[0]["centre"] + Vector3(20, 0, 0))
+	view._on_left(true, road_px)
+	view._on_left(false, road_px)
+	check(added[0] == "", "added without adding on")
+	view.elevation_adding = true
+	view._on_left(true, road_px)
+	view._on_left(false, road_px)
+	check(added[0] != "" and view._session.elevation_points().size() == 2, "not added")
+	check(view._add_elevation(view.camera.transform.origin, Vector3.UP) == "", "added in the sky")
+
+
+func test_elevation_without_a_track_is_ignored() -> void:
+	var view: SubViewportContainer = add(PreviewView.new())
+	view.elevation_editing = true
+	check(not view._on_left_elevation(true, Vector2.ZERO, Vector3.ZERO, Vector3.DOWN), "used with no track")
+	view.update_track()
+	check(view.road.mesh == null, "drew with no track")
+
+
+func test_drag_elevation_with_nothing_grabbed_changes_nothing() -> void:
+	var view := _elevation_view()
+	var before: Array = view._session.elevation_points()
+	check(view._drag_elevation(Vector2(10, 10)), "not handled")
+	check(view._session.elevation_points() == before, "changed")

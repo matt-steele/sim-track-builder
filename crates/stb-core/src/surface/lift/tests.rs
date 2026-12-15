@@ -119,3 +119,13 @@ fn tilt_to_grade_follows_raised_points() {
     let single = Centreline::new(vec![line.frames()[0]], lap).unwrap();
     assert_eq!(tilt_to_grade(&single).unwrap().frames()[0].forward.y, 0.0);
 }
+
+#[test]
+fn lift_frames_raises_an_open_run() {
+    // The same lift without a loop: each frame goes to the surface's height.
+    let line = oval();
+    let surface = hill(&line);
+    let run = lift_frames(&line.frames()[..3], &surface);
+    assert_eq!(run.len(), 3);
+    assert_eq!(run[0].position.y, surface.section(0.0).left_m);
+}

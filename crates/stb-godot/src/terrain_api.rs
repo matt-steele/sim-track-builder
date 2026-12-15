@@ -2,14 +2,10 @@
 //! `GDScript` (T-054 spike). Like `lib.rs` this only converts types; the logic is
 //! in [`crate::terrain_session`], and the `GDScript` tests cover this file.
 
-use godot::prelude::*;
-use stb_core::handle::Ray;
-use stb_core::math::Vec3;
-
 use crate::TrackSession;
-use crate::glue::outcome;
-use crate::session::Edge;
-use crate::terrain_session::{MeshArrays, Pick, TerrainSession, road_arrays};
+use crate::glue::{outcome, ray, to_vector3};
+use crate::terrain_session::{MeshArrays, Pick, TerrainSession};
+use godot::prelude::*;
 
 /// The preview terrain. Feed it the track with `set_track`, draw `tile_mesh(i)`
 /// for each tile and `road_mesh()`, and forward clicks and drags.
@@ -32,15 +28,18 @@ impl TerrainPreview {
     #[constant]
     const PICK_GRABBED: i64 = 2;
 
-    /// Takes the road from the editor's track. Returns "" or the reason it failed.
+    /// Takes the 3D road from the editor's track. Returns "" or the reason it failed.
     #[func]
     fn set_track(&mut self, track: Gd<TrackSession>) -> GString {
-        // Read the edges straight from the core session, then hand them over.
-        let track = track.bind();
-        let left = track.session.edge(Edge::Left);
-        let right = track.session.edge(Edge::Right);
-        let closed = track.session.loop_state().closed;
-        outcome(self.terrain.set_road(&left, &right, closed))
+        outcome(self.take_road(&track).map(|_| ()))
+    }
+
+    /// As `set_track`, for live edits: returns the indexes of the tiles whose ground
+    /// changed (redraw only those), or an empty array when it failed.
+    #[func]
+    fn update_track(&mut self, track: Gd<TrackSession>) -> PackedInt32Array {
+        let changed = self.take_road(&track).unwrap_or_default();
+        changed.into_iter().map(|i| i as i32).collect()
     }
 
     /// Tiles along X.
@@ -66,10 +65,10 @@ impl TerrainPreview {
             .map_or_else(|_| VarDictionary::new(), |a| arrays_dict(&a))
     }
 
-    /// The road strip's arrays, as `tile_mesh`.
+    /// The road surface's arrays, as `tile_mesh`.
     #[func]
     fn road_mesh(&self) -> VarDictionary {
-        arrays_dict(&road_arrays(self.terrain.road()))
+        arrays_dict(&self.terrain.road_arrays())
     }
 
     /// Whether the handle has been placed.
@@ -138,16 +137,13 @@ impl TerrainPreview {
     }
 }
 
-/// A camera ray from Godot vectors.
-fn ray(origin: Vector3, direction: Vector3) -> Ray {
-    let v = |g: Vector3| Vec3::new(f64::from(g.x), f64::from(g.y), f64::from(g.z));
-    Ray::new(v(origin), v(direction))
-}
-
-/// A core vector as a Godot one.
-fn to_vector3(v: Vec3) -> Vector3 {
-    let p = v.to_f32();
-    Vector3::new(p[0], p[1], p[2])
+impl TerrainPreview {
+    /// Reads the 3D road from the core session and hands it to the terrain.
+    fn take_road(&mut self, track: &Gd<TrackSession>) -> Result<Vec<usize>, String> {
+        let track = track.bind();
+        let (frames, closed) = track.session.road_3d()?;
+        self.terrain.set_road(&frames, closed)
+    }
 }
 
 /// Mesh arrays as the dictionary the `GDScript` mesh builder reads.

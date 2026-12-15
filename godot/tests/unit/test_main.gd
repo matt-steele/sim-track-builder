@@ -12,7 +12,7 @@ func _main() -> Control:
 
 func test_ready_connects_panels_and_view() -> void:
 	var main := _main()
-	check(main.panels().size() == 8, "panels")
+	check(main.panels().size() == 9, "panels")
 	for panel in main.panels():
 		check(panel.session == main.session, "panel without the session")
 	check(main.view.session == main.session, "view without the session")
@@ -187,3 +187,20 @@ func test_move_start_line_slides_the_line_or_reports_why_not() -> void:
 	check(main.move_start_line(before["left"] + Vector2(-40, 0)), "drag refused")
 	check(not main.status.visible, "error left showing")
 	check(main.session.start_view()["left"] != before["left"], "line did not move")
+
+
+func test_elevation_card_drives_the_preview() -> void:
+	# Turning editing on opens the 3D preview in elevation mode; Delete removes the selected point.
+	var main := _main()
+	main.session = Helpers.stadium()
+	for panel in main.panels():
+		panel.session = main.session
+	var id: String = main.session.add_elevation_at(main.session.road_hit(Vector3(-152, 50, 0), Vector3.DOWN)["at"])
+	main.elevation_panel.set_editing(true)
+	check(main.map_area.preview.visible and main.map_area.preview.elevation_editing, "preview not in elevation mode")
+	main.map_area.preview.elevation_picked.emit(id)
+	check(main.elevation_panel.selected_point == id and main.map_area.preview.elevation_selected == id, "pick not passed on")
+	var key := InputEventKey.new()
+	key.keycode = KEY_DELETE
+	check(main.handle_shortcut(key), "delete not handled")
+	check(main.session.elevation_points().is_empty(), "point not removed")

@@ -19,7 +19,7 @@ mod lift;
 mod pchip;
 
 pub use elevation::{ElevationAnchor, ElevationBaseline};
-pub use lift::{lift, tilt_to_grade};
+pub use lift::{lift, lift_frames, tilt_to_grade};
 pub use pchip::{CurveError, Ends, MonotoneCubic};
 
 /// Heights (metres, Y up) of the road's two edges at one place along the lap,

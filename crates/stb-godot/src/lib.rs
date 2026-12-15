@@ -9,6 +9,7 @@
 // Godot passes strings and values by value, so #[func] signatures cannot take references.
 #![allow(clippy::needless_pass_by_value)]
 
+mod elevation_api;
 mod glue;
 mod line_api;
 mod pit_api;
