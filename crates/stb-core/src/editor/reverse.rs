@@ -95,8 +95,9 @@ impl Document {
         // Elevation points and profile slices stay where they were on the road.
         self.reverse_elevation();
         self.reverse_slices();
-        // So do off-track areas.
+        // So do off-track areas and kerbs.
         self.reverse_runoff();
+        self.reverse_kerbs();
         // And walls.
         self.reverse_walls();
         // The line keeps its place: its distance from the straight's other end.
