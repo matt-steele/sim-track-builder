@@ -6,31 +6,18 @@ extends Control
 const PANEL_WIDTH := 320.0
 ## Spacing between rows, pixels.
 const GAP := 8
-## Defaults shown when the app starts, metres (the same oval the command line makes).
-const DEFAULT_STRAIGHT := 500.0
-const DEFAULT_RADIUS := 150.0
-const DEFAULT_WIDTH := 14.0
+## Track id offered for export.
 const DEFAULT_ID := "my_track"
-## Settings limits, metres.
-const MIN_STRAIGHT := 100.0
-const MAX_STRAIGHT := 3000.0
-const MIN_RADIUS := 30.0
-const MAX_RADIUS := 600.0
-const MIN_WIDTH := 6.0
-const MAX_WIDTH := 30.0
-## Preview edge indexes understood by the extension.
-const EDGE_CENTRE := 0
-const EDGE_LEFT := 1
-const EDGE_RIGHT := 2
+## Slider step for the oval settings, metres.
+const STEP_M := 1.0
 
 var session := TrackSession.new()
 ## Loaded by path so the app runs without the editor's class cache (fresh checkouts, CI).
 const TrackViewScript := preload("res://track_view.gd")
 
 var view: Control = TrackViewScript.new()
-var straight := SpinBox.new()
-var radius := SpinBox.new()
-var road_width := SpinBox.new()
+## One spin box per oval setting, in the order TrackSession.set_oval takes them.
+var boxes: Array[SpinBox] = []
 var turn := OptionButton.new()
 var track_id := LineEdit.new()
 var out_dir := LineEdit.new()
@@ -39,25 +26,29 @@ var lap := Label.new()
 var dialog := FileDialog.new()
 
 
+## Builds the window and shows the starting oval.
 func _ready() -> void:
 	_build_ui()
 	_refresh()
 
 
-## Creates a labelled spin box row and returns the box.
-func _add_number(parent: Control, text: String, box: SpinBox, lo: float, hi: float, value: float) -> void:
+## Adds a labelled spin box for one setting from TrackSession.settings() and returns it.
+func _add_number(parent: Control, setting: Dictionary) -> SpinBox:
 	var label := Label.new()
-	label.text = text
+	label.text = setting["label"]
 	parent.add_child(label)
-	box.min_value = lo
-	box.max_value = hi
-	box.step = 1.0
-	box.value = value
+	var box := SpinBox.new()
+	box.min_value = setting["min"]
+	box.max_value = setting["max"]
+	box.step = STEP_M
+	box.value = setting["value"]
 	box.suffix = "m"
 	box.value_changed.connect(func(_v: float) -> void: _refresh())
 	parent.add_child(box)
+	return box
 
 
+## Lays out the settings panel on the left and the preview on the right.
 func _build_ui() -> void:
 	var split := HBoxContainer.new()
 	split.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -69,11 +60,12 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "Sim Track Builder (core %s)" % TrackSession.core_version()
 	panel.add_child(title)
-	_add_number(panel, "Straight length", straight, MIN_STRAIGHT, MAX_STRAIGHT, DEFAULT_STRAIGHT)
-	_add_number(panel, "Turn radius", radius, MIN_RADIUS, MAX_RADIUS, DEFAULT_RADIUS)
-	_add_number(panel, "Road width", road_width, MIN_WIDTH, MAX_WIDTH, DEFAULT_WIDTH)
+	# The settings, their ranges and the starting oval all come from the core.
+	for setting in session.settings():
+		boxes.append(_add_number(panel, setting))
 	turn.add_item("Turns left")
 	turn.add_item("Turns right")
+	turn.select(0 if session.turns_left() else 1)
 	turn.item_selected.connect(func(_i: int) -> void: _refresh())
 	panel.add_child(turn)
 	panel.add_child(lap)
@@ -119,13 +111,17 @@ func _default_folder() -> String:
 
 ## Pushes the settings to the extension and redraws the preview.
 func _refresh() -> void:
-	var error := session.set_oval(straight.value, radius.value, road_width.value, turn.selected == 0)
+	var error := session.set_oval(boxes[0].value, boxes[1].value, boxes[2].value, turn.selected == 0)
 	if error != "":
 		status.text = "%s\n(The preview and export still use the last valid settings.)" % error
 		return
 	status.text = ""
 	lap.text = "Lap length: %.0f m" % session.lap_length()
-	view.set_outline(session.outline(EDGE_LEFT), session.outline(EDGE_RIGHT), session.outline(EDGE_CENTRE))
+	view.set_outline(
+		session.outline(TrackSession.EDGE_LEFT),
+		session.outline(TrackSession.EDGE_RIGHT),
+		session.outline(TrackSession.EDGE_CENTRE)
+	)
 
 
 ## Writes the track folder and reports where, or why not. Returns true on success.

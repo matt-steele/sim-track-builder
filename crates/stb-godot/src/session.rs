@@ -7,6 +7,33 @@ use std::path::Path;
 use stb_core::export::{ExportSpec, build_track_files, verify, write_files};
 use stb_core::track::{Centreline, CentrelineSource, OvalSpec, Turn};
 
+/// UI index of the centre line.
+pub const EDGE_CENTRE: i64 = 0;
+/// UI index of the left edge.
+pub const EDGE_LEFT: i64 = 1;
+/// UI index of the right edge.
+pub const EDGE_RIGHT: i64 = 2;
+
+/// Range the UI offers for the straight length, metres.
+pub const STRAIGHT_RANGE_M: (f64, f64) = (100.0, 3000.0);
+/// Range the UI offers for the turn radius, metres.
+pub const RADIUS_RANGE_M: (f64, f64) = (30.0, 600.0);
+/// Range the UI offers for the road width, metres.
+pub const WIDTH_RANGE_M: (f64, f64) = (6.0, 30.0);
+
+/// One oval setting as the UI shows it: its value now and its slider range.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Setting {
+    /// The label the UI shows.
+    pub label: &'static str,
+    /// Current value, metres.
+    pub value: f64,
+    /// Lowest value offered, metres.
+    pub min: f64,
+    /// Highest value offered, metres.
+    pub max: f64,
+}
+
 /// An error as the text the UI shows.
 fn describe(error: impl std::fmt::Display) -> String {
     error.to_string()
@@ -30,9 +57,9 @@ impl Edge {
     /// A message for any other number.
     pub fn from_index(index: i64) -> Result<Self, String> {
         match index {
-            0 => Ok(Self::Centre),
-            1 => Ok(Self::Left),
-            2 => Ok(Self::Right),
+            EDGE_CENTRE => Ok(Self::Centre),
+            EDGE_LEFT => Ok(Self::Left),
+            EDGE_RIGHT => Ok(Self::Right),
             other => Err(format!("unknown edge {other}")),
         }
     }
@@ -78,6 +105,28 @@ impl Session {
         self.line = oval.centreline().map_err(describe)?;
         self.oval = oval;
         Ok(())
+    }
+
+    /// The straight, radius and width settings, in the order `set_oval` takes them.
+    #[must_use]
+    pub fn settings(&self) -> [Setting; 3] {
+        let setting = |label, value, (min, max)| Setting {
+            label,
+            value,
+            min,
+            max,
+        };
+        [
+            setting("Straight length", self.oval.straight_m, STRAIGHT_RANGE_M),
+            setting("Turn radius", self.oval.radius_m, RADIUS_RANGE_M),
+            setting("Road width", self.oval.width_m, WIDTH_RANGE_M),
+        ]
+    }
+
+    /// True when the oval turns left.
+    #[must_use]
+    pub fn turns_left(&self) -> bool {
+        self.oval.turn == Turn::Left
     }
 
     /// Lap length, metres.
