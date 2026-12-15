@@ -470,6 +470,8 @@ func quit() -> void:
 func fit_view() -> void:
 	if map_area.current == MapArea.View.ELEVATION:
 		map_area.elevation.fit()
+	elif map_area.current == MapArea.View.PREVIEW:
+		map_area.preview.frame()
 	else:
 		view.fit()
 
