@@ -75,6 +75,7 @@ impl Editor {
         let ai_line = ai_centreline_on(self.layout(), self.racing_line(), start, &surface)?;
         let spec = self.with_pit_lane(spec, &ai_line, &surface)?;
         let spec = self.with_ground(spec, &road, &surface)?;
+        let spec = self.with_land(spec, &road, &surface)?;
         let files = build_track_files_with_ai(&road, &ai_line, &spec)?;
         verify(&files)?;
         Ok(BuiltTrack {
@@ -126,19 +127,11 @@ impl Editor {
         road: &Centreline,
         surface: &dyn RoadSurface,
     ) -> Result<ExportSpec, ExportError> {
-        let doc = self.document();
-        if doc.runoff_areas().is_empty() {
+        if self.document().runoff_areas().is_empty() {
             return Ok(spec);
         }
         let layout = self.layout();
-        let outlines: Vec<AreaOutline> = doc
-            .runoff_areas()
-            .iter()
-            .map(|a| {
-                outline(a, doc.ids(), layout, surface)
-                    .map_err(|e| ExportError::Area(a.name.clone(), e))
-            })
-            .collect::<Result<_, _>>()?;
+        let outlines = self.area_outlines(surface)?;
         // The export's lap starts at its start line; find where that is on the layout.
         let start = road.frames()[0].position;
         let (start_s, _) = layout.position_of(start.x, -start.z, None);
@@ -147,6 +140,24 @@ impl Editor {
             clearance: clearance(&outlines, layout).starting_at(start_s),
         });
         Ok(spec)
+    }
+
+    /// Every area resolved onto the layout and the road heights of `surface`.
+    ///
+    /// # Errors
+    /// [`ExportError::Area`] naming the first area that cannot be built.
+    pub(super) fn area_outlines(
+        &self,
+        surface: &dyn RoadSurface,
+    ) -> Result<Vec<AreaOutline>, ExportError> {
+        let doc = self.document();
+        doc.runoff_areas()
+            .iter()
+            .map(|a| {
+                outline(a, doc.ids(), self.layout(), surface)
+                    .map_err(|e| ExportError::Area(a.name.clone(), e))
+            })
+            .collect()
     }
 }
 

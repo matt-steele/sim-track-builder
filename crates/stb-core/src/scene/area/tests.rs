@@ -9,14 +9,6 @@ fn ground(w: f64, h: f64, surface: SurfaceKind) -> GroundMesh {
     ground_mesh(&[rectangle("a", (0.0, 0.0, w, h), 0, surface, &|_, _| 1.5)]).unwrap()
 }
 
-/// The scene for `mesh`, with no clearance.
-fn scene(mesh: GroundMesh) -> GroundScene {
-    GroundScene {
-        mesh,
-        clearance: Clearance::none(100.0),
-    }
-}
-
 #[test]
 fn each_kind_exports_as_its_own_surface() {
     assert_eq!(area_surface(SurfaceKind::Asphalt), Surface::Runoff);
@@ -120,15 +112,19 @@ fn nodes_are_named_per_surface_and_numbered_on() {
         }
     }
     let mut counter = 3;
-    let nodes = area_nodes(
-        &scene(mesh),
+    let mut sectors = HashMap::new();
+    let nodes = mesh_nodes(
+        &mesh,
         &|s| if s == Surface::Sand { 5 } else { 4 },
         60_000,
         &mut counter,
+        &mut sectors,
     );
     let names: Vec<&str> = nodes.iter().map(|n| n.name.as_str()).collect();
     assert_eq!(names, ["01GRAVEL4", "02GRAVEL5", "01SAND6", "02SAND7"]);
     assert_eq!(counter, 7);
+    // The shared sector counts carry on into the next mesh (the land).
+    assert_eq!(sectors[&Surface::Gravel], 2);
     let NodeKind::Mesh(sand) = &nodes[2].kind else {
         panic!("not a mesh")
     };

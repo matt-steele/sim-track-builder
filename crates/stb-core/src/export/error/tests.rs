@@ -27,4 +27,6 @@ fn area_errors_name_the_area() {
     assert!(area.to_string().contains("\"Gravel trap 1\""));
     let ground = ExportError::from(GroundError(spade::InsertionError::NAN));
     assert!(ground.to_string().starts_with("areas"));
+    let land = ExportError::from(LandError::NoSeams);
+    assert!(land.to_string().starts_with("land"));
 }

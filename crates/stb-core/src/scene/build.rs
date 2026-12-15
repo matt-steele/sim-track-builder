@@ -1,16 +1,18 @@
 //! Builds the whole `.kn5` for a track from its centreline.
 
+use std::collections::HashMap;
 use std::fmt;
 
 use super::PitScene;
 use super::Surface;
-use super::area::{GroundScene, area_nodes};
+use super::area::{GroundScene, mesh_nodes};
 use super::markers::{MAX_SLOTS, MarkerLayout, place_markers, place_markers_with_pits};
 use super::material::{
     GRASS_MATERIAL_INDEX, MARKER_MATERIAL_INDEX, ROAD_MATERIAL_INDEX, SceneAssets, material_of,
     scene_materials,
 };
 use super::validate::validate;
+use crate::ground::GroundMesh;
 use crate::kn5::{Kn5, Mesh, Node};
 use crate::mesh::{RibbonError, RibbonSpec, open_ribbon_meshes, ribbon_meshes};
 use crate::track::{Centreline, CentrelineError, Frame};
@@ -71,6 +73,9 @@ pub struct SceneSpec {
     pub pit: Option<PitScene>,
     /// Drivable off-track areas, if the track has any (ground model).
     pub ground: Option<GroundScene>,
+    /// The land round the track (ground model, L 2/4). When present it replaces the
+    /// fixed grass bands; the oval command, which has no land, keeps the bands.
+    pub land: Option<GroundMesh>,
 }
 
 impl SceneSpec {
@@ -86,6 +91,7 @@ impl SceneSpec {
             pit_boxes: DEFAULT_PIT_BOXES,
             pit: None,
             ground: None,
+            land: None,
         }
     }
 
@@ -212,8 +218,9 @@ pub fn road_strips(frames: &[Frame]) -> usize {
 /// A lateral range at a frame, as [`RibbonSpec::lateral_range`] takes.
 type Range<'a> = &'a dyn Fn(&Frame) -> (f64, f64);
 
-/// The ground meshes: the road, a grass band beyond each edge, and the pit lane's
-/// road on its own open line if there is one, numbered in that order.
+/// The ground meshes: the road, a grass band beyond each edge (unless there is land),
+/// the pit lane's road on its own open line if there is one, then the areas and the
+/// land, numbered in that order.
 fn ground_nodes(line: &Centreline, spec: &SceneSpec) -> Result<Vec<Node>, SceneError> {
     let road = |f: &Frame| (-f.half_width_right, f.half_width_left);
     // Each grass band starts where any area beside it ends.
@@ -237,11 +244,12 @@ fn ground_nodes(line: &Centreline, spec: &SceneSpec) -> Result<Vec<Node>, SceneE
         strips: road_strips(lane.frames()),
         ..road_look
     };
-    let mut ribbons: Vec<(&Centreline, Surface, Range, RibbonLook)> = vec![
-        (line, Surface::Road, &road, road_look),
-        (line, Surface::Grass, &left, grass_look),
-        (line, Surface::Grass, &right, grass_look),
-    ];
+    let mut ribbons: Vec<(&Centreline, Surface, Range, RibbonLook)> =
+        vec![(line, Surface::Road, &road, road_look)];
+    if spec.land.is_none() {
+        ribbons.push((line, Surface::Grass, &left, grass_look));
+        ribbons.push((line, Surface::Grass, &right, grass_look));
+    }
     ribbons.extend(
         spec.pit
             .iter()
@@ -252,12 +260,16 @@ fn ground_nodes(line: &Centreline, spec: &SceneSpec) -> Result<Vec<Node>, SceneE
     for (on, surface, range, look) in ribbons {
         nodes.extend(named_ribbons(on, surface, range, spec, look, &mut count)?);
     }
-    if let Some(ground) = &spec.ground {
-        nodes.extend(area_nodes(
-            ground,
+    // The areas, then the land, sharing one sector count per surface.
+    let mut sectors = HashMap::new();
+    let meshes = [spec.ground.as_ref().map(|g| &g.mesh), spec.land.as_ref()];
+    for mesh in meshes.into_iter().flatten() {
+        nodes.extend(mesh_nodes(
+            mesh,
             &material_of,
             MESH_VERTEX_LIMIT,
             &mut count,
+            &mut sectors,
         ));
     }
     Ok(nodes)
@@ -296,6 +308,8 @@ pub fn build_scene(
 
 #[cfg(test)]
 mod area_tests;
+#[cfg(test)]
+mod land_tests;
 #[cfg(test)]
 mod strips_tests;
 #[cfg(test)]
