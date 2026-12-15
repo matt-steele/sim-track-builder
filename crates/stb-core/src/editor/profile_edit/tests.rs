@@ -153,3 +153,25 @@ fn removing_an_element_drops_its_slices_and_reversing_mirrors_them() {
         Some(ProfilePreset::CamberRight)
     );
 }
+
+#[test]
+fn open_sections_measure_gaps_and_copy_shapes_without_wrapping() {
+    // On an open section the slice before the first one is none: it takes the default.
+    let mut spec = stadium_spec();
+    spec.closed = false;
+    let layout = crate::layout::build_layout(&spec).unwrap();
+    let mut doc = Document::from_track(spec, ids(), FileMeta::default());
+    doc.set_default_profile(ProfilePreset::Crowned);
+    let late = doc
+        .add_profile_slice(Station::new("e3", 0.5), &layout)
+        .unwrap();
+    doc.set_profile_preset(&late, ProfilePreset::CamberLeft)
+        .unwrap();
+    doc.add_profile_slice(Station::new("e1", 0.5), &layout)
+        .unwrap();
+    assert_eq!(
+        doc.profile_slices()[1].shape.matching_preset(),
+        Some(ProfilePreset::Crowned)
+    );
+    assert!(refusal(doc.add_profile_slice(Station::new("e1", 0.5005), &layout)).contains("apart"));
+}

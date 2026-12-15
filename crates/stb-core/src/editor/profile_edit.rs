@@ -224,9 +224,8 @@ impl Document {
             ));
         }
         // On the stored points' own curve (before pinning), so the shape is unchanged.
-        let h = ProfileCurve::new(&shape.points, shape.pivot)
-            .map(|c| c.unpinned(u))
-            .map_err(|e| EditError::BadField(e.to_string()))?;
+        // Edits only ever store valid shapes; a hand-made broken one gets a level point.
+        let h = ProfileCurve::new(&shape.points, shape.pivot).map_or(0.0, |c| c.unpinned(u));
         self.slices[slice]
             .shape
             .points
