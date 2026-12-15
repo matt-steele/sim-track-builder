@@ -39,7 +39,10 @@ func test_the_map_camera_is_saved_and_restored() -> void:
 	view.camera.angle = 0.7
 	_state(Helpers.stadium(), folder, view).save()
 	var other: Control = add(TrackView.new())
-	check(_state(TrackSession.new(), folder, other).restore(), "not restored")
+	var second := _state(TrackSession.new(), folder, other)
+	# A new run starts by reading the preferences file, as main.gd does.
+	second.prefs.load_file()
+	check(second.restore(), "not restored")
 	check_near(other.camera.scale, 3.5, "scale")
 	check(other.camera.offset == Vector2(12, 34), "offset")
 	check_near(other.camera.angle, 0.7, "angle")
