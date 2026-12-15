@@ -31,11 +31,11 @@ pub(super) enum Placement {
 #[derive(Debug, Clone)]
 pub struct Editor {
     /// The document.
-    doc: Document,
+    pub(super) doc: Document,
     /// The document's layout, rebuilt on every change.
     layout: Layout,
     /// Undo and redo snapshots of the document.
-    history: History<Document>,
+    pub(super) history: History<Document>,
     /// Id of the selected element, if any.
     selected: Option<String>,
     /// The layout from before the current gesture, which held-still edits match.

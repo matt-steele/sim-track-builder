@@ -97,6 +97,8 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     doc.start_line_m = start_line_m;
     // The pit lane is taken only when it fits this track's elements; otherwise it stays an extra.
     doc.pit = super::pit_lane::take_pit_lane(&mut doc.meta.scenario_extras, &doc.ids);
+    // Elevation points likewise, only when every one sits on this track.
+    doc.elevation = super::elevation::take_elevation(&mut doc.meta.scenario_extras, &doc.ids);
     Ok(doc)
 }
 
@@ -130,6 +132,7 @@ impl Document {
         self.line.write_into(&mut save);
         self.write_start(&mut save);
         self.write_pit_lane(&mut save);
+        self.write_elevation(&mut save);
         self.envelope(name, now, Value::Object(save)).to_string()
     }
 

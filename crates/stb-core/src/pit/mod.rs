@@ -16,7 +16,7 @@ mod place;
 mod shape;
 mod spec;
 #[cfg(test)]
-mod test_support;
+pub(crate) mod test_support;
 
 pub use assemble::build_pit;
 pub use blend::{BLEND_STEP_M, blend_curve, locate_on_blend, min_radius_m, pushed};
