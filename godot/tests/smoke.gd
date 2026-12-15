@@ -113,7 +113,7 @@ func _export(main: Control, out_dir: String) -> void:
 	var export_panel: VBoxContainer = main.export_panel
 	export_panel.out_dir.text = out_dir
 	export_panel.track_id.text = "smoke_track"
-	_check(export_panel.export_track(), "export failed: " + main.status.text)
+	_check(export_panel.export_and_wait(), "export failed: " + main.status.text)
 	for file: String in EXPECTED:
 		_check(FileAccess.file_exists(out_dir.path_join("smoke_track").path_join(file)), "missing " + file)
 

@@ -28,16 +28,6 @@ impl TrackSession {
         }
     }
 
-    /// Exports to `<dir>/<id>/` on the calling thread. Returns `{ready, ok, message,
-    /// note}` like `poll_export`. Kept until the Export card moves to `start_export`.
-    #[func]
-    fn export_track(&self, dir: GString, id: GString) -> VarDictionary {
-        export_reply(Some(
-            self.session
-                .export(Path::new(&dir.to_string()), &id.to_string()),
-        ))
-    }
-
     /// True while the newest export waits or runs.
     #[func]
     fn export_busy(&self) -> bool {
