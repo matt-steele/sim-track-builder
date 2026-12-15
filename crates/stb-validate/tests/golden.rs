@@ -11,15 +11,9 @@ use stb_core::editor::{Editor, open_file};
 use stb_core::export::{ExportSpec, build_track_files, prepare_line, write_files};
 use stb_core::layout::parse_track_file;
 use stb_core::track::{Centreline, CentrelineSource, OvalSpec, Turn};
-use stb_validate::{Report, Severity, TrackFolder, Validator};
 
-/// Texture side for exports, small so the tests stay fast.
-const TEXTURE_SIDE: u32 = 16;
-/// Warnings every export has today: the Time Attack prerequisites we do not write yet.
-const EXPORT_WARNINGS: [&str; 2] = [
-    "warning: ai/pit_lane.ai: missing",
-    "warning: data/ideal_line.ai: missing",
-];
+mod common;
+use common::{EXPORT_WARNINGS, TEXTURE_SIDE, assert_warnings, validate};
 
 /// Exports `line` as track `id` under `out` and returns the folder.
 fn export(line: &Centreline, id: &str, out: &Path) -> PathBuf {
@@ -27,25 +21,6 @@ fn export(line: &Centreline, id: &str, out: &Path) -> PathBuf {
     spec.texture_side = TEXTURE_SIDE;
     let (line, spec) = prepare_line(line, &spec, None).unwrap();
     write_files(out, &build_track_files(&line, &spec).unwrap()).unwrap()
-}
-
-/// Validates a folder with every built-in check.
-fn validate(folder: &Path) -> Report {
-    Validator::builtin().run(&TrackFolder::open(folder).unwrap())
-}
-
-/// Asserts the report has no errors and its warnings start with exactly `expected`, in order.
-fn assert_warnings(report: &Report, expected: &[&str]) {
-    let text = report.to_text();
-    assert_eq!(report.count(Severity::Error), 0, "{text}");
-    let warnings: Vec<String> = report.findings().map(ToString::to_string).collect();
-    assert_eq!(warnings.len(), expected.len(), "{text}");
-    for (warning, prefix) in warnings.iter().zip(expected) {
-        assert!(
-            warning.starts_with(prefix),
-            "{warning} should start with {prefix}"
-        );
-    }
 }
 
 #[test]

@@ -5,7 +5,8 @@
 
 use serde_json::Value;
 use stb_core::editor::{
-    AreaEnd, FieldInfo, HEIGHT_OFFSET_FIELD, OFFSET_FIELD, SURFACE_FIELD, area_fields, point_fields,
+    AreaEnd, FieldInfo, HEIGHT_OFFSET_FIELD, OFFSET_FIELD, SURFACE_FIELD, WIDTH_FIELD, area_fields,
+    point_fields,
 };
 use stb_core::ground::{
     BoundaryPoint, MAX_OFFSET_M, MIN_OFFSET_M, RunoffArea, SurfaceKind, knots, locate, locate_side,
@@ -30,7 +31,7 @@ fn no_handle(id: &str) -> String {
 }
 
 /// The surface kind saved as `name`.
-fn surface_kind(name: &str) -> Result<SurfaceKind, String> {
+pub(super) fn surface_kind(name: &str) -> Result<SurfaceKind, String> {
     SurfaceKind::from_name(name).ok_or_else(|| format!("unknown surface `{name}`"))
 }
 
@@ -47,7 +48,7 @@ fn segment_distance(p: PlanPoint, a: PlanPoint, b: PlanPoint) -> f64 {
 }
 
 /// The station `s` metres along `layout`, clamped onto an open section.
-fn station(s: f64, ids: &[String], layout: &Layout) -> Result<Station, String> {
+pub(super) fn station(s: f64, ids: &[String], layout: &Layout) -> Result<Station, String> {
     let s = if layout.closed {
         s.rem_euclid(layout.length_m)
     } else {
@@ -244,7 +245,7 @@ impl Session {
         point.map(point_fields).unwrap_or_default()
     }
 
-    /// Sets area field `name` of area `id`.
+    /// Sets area field `name` of area `id`: its surface, or its even width.
     ///
     /// # Errors
     /// An unknown area, field or value, as text for the UI.
@@ -254,14 +255,21 @@ impl Session {
         name: &str,
         value: &Value,
     ) -> Result<(), String> {
-        if name != SURFACE_FIELD {
-            return Err(format!("an area has no setting `{name}`"));
-        }
-        let surface = surface_kind(value.as_str().unwrap_or_default())?;
         let now = self.now();
-        self.editor
-            .set_runoff_surface(id, surface, now)
-            .map_err(describe_error)
+        let result = match name {
+            SURFACE_FIELD => {
+                let surface = surface_kind(value.as_str().unwrap_or_default())?;
+                self.editor.set_runoff_surface(id, surface, now)
+            }
+            WIDTH_FIELD => {
+                let width = value
+                    .as_f64()
+                    .ok_or_else(|| format!("`{WIDTH_FIELD}` must be a number"))?;
+                self.editor.set_runoff_width(id, width, now)
+            }
+            other => return Err(format!("an area has no setting `{other}`")),
+        };
+        result.map_err(describe_error)
     }
 
     /// Sets point field `name` of point handle `id`: how far out it sits, or its height offset.

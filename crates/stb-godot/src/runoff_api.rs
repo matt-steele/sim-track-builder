@@ -8,7 +8,7 @@ use stb_core::ground::SurfaceKind;
 
 use crate::TrackSession;
 use crate::glue::{field_list, made, outcome, points, ray, to_json, to_vector3};
-use crate::session::{AreaHandleInfo, AreaHandleView, AreaView};
+use crate::session::{AreaHandleInfo, AreaHandleView, AreaView, BAND_DEFAULTS};
 use crate::terrain_api::arrays_dict;
 
 /// A map position from Godot as the session's `[x, y]`.
@@ -117,6 +117,34 @@ impl TrackSession {
         made(
             self.session
                 .add_runoff_area_at(&surface.to_string(), map(at)),
+        )
+    }
+
+    /// The band tool's starting width and limits, as `{width_m, min_m, max_m, step_m, spacing_m}`.
+    #[func]
+    fn runoff_band_defaults() -> VarDictionary {
+        let mut d = VarDictionary::new();
+        d.set("width_m", BAND_DEFAULTS.width_m);
+        d.set("min_m", BAND_DEFAULTS.min_m);
+        d.set("max_m", BAND_DEFAULTS.max_m);
+        d.set("step_m", BAND_DEFAULTS.step_m);
+        d.set("spacing_m", BAND_DEFAULTS.spacing_m);
+        d
+    }
+
+    /// Adds a band of `surface`, `width_m` wide, between map clicks `from` and `to`;
+    /// returns `{id, error}`.
+    #[func]
+    fn add_runoff_band_at(
+        &mut self,
+        surface: GString,
+        width_m: f64,
+        from: Vector2,
+        to: Vector2,
+    ) -> VarDictionary {
+        made(
+            self.session
+                .add_runoff_band_at(&surface.to_string(), width_m, (map(from), map(to))),
         )
     }
 
