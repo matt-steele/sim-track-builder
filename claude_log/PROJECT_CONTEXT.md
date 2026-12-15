@@ -100,6 +100,8 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
   - Racing line points past a closed circuit's start line are hidden and fixed (as in the web app); wrapping them onto the lap is a generator change.
   - The presets are still open sections; they export with auto-close (CI uses `--auto-close`). Auto-close does not check whether the closing path crosses the track.
   - `godot --headless --import` aborts on exit with the extension loaded (CI works around it; see `crates/README.md`).
+- **Drivable area tools (T-131, T-133, T-134; PRs #172, #173 and 3/3)**: Drivable areas are a 2D-only tool (opening it from the 3D preview or Elevation view brings up the map, and the 3D preview never drops a terrain handle while areas are edited). "Place default areas" (Drivable areas card, `stb-export layout --default-areas`) replaces every area with a gravel trap and asphalt run-off outside each corner as one undo step, narrower where the road doubles back close by; CI exports and validates it on three fixtures and every preset. The card also changes the selected area's surface and removes it (the inspector still does too). Choices in [`decisions/ground-model.md`](decisions/ground-model.md).
+
 ## Open questions
 
 - CI access to Formula Libre's headless AC1 loader. When it exists, add it with `stb-validate --external formula-libre=<loader>` in `scripts/validate-exports.sh`.
@@ -168,3 +170,4 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - 2026-12-15: Slice G (elevation and profile editing, T-104 to T-109): status and `decisions/elevation-profile-editing.md`.
 - 2026-12-15: Slice C (usability): one Track tool, radius in metres, fixed length ranges, camera follow, split, duplicate and move elements; see DECISIONS.md.
 - 2026-12-15: Slice D (loop closing and auto-close, T-101, B-03, U-07): status and `decisions/auto-close.md`.
+- 2026-12-15: Drivable area tools (T-131, T-133, T-134): 2D-only tool, Place default areas, card Remove and Surface; status and `decisions/ground-model.md`.
