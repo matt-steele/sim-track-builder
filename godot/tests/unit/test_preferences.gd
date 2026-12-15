@@ -1,0 +1,59 @@
+## Unit tests for ui/preferences.gd.
+extends "res://tests/unit_test.gd"
+
+const Preferences := preload("res://ui/preferences.gd")
+const Helpers := preload("res://tests/helpers.gd")
+
+
+## A preferences object backed by a file inside `folder`.
+func _prefs(folder: String) -> RefCounted:
+	return Preferences.new(folder.path_join("prefs.cfg"))
+
+
+func test_default_path_is_used_when_none_is_given() -> void:
+	check(Preferences.new().path == Preferences.DEFAULT_PATH, "default path")
+
+
+func test_load_of_a_missing_file_fails_and_leaves_fallbacks() -> void:
+	var folder := Helpers.temp_folder("prefs-missing")
+	var prefs := _prefs(folder)
+	check(not prefs.load_file(), "missing file loaded")
+	check(prefs.get_text("x", "fallback") == "fallback", "fallback")
+	Helpers.remove_folder(folder)
+
+
+func test_values_survive_a_save_and_load() -> void:
+	var folder := Helpers.temp_folder("prefs-roundtrip")
+	var prefs := _prefs(folder)
+	check(prefs.set_text(Preferences.KEY_TRACK_ID, "monza"), "not saved")
+	var again := _prefs(folder)
+	check(again.load_file() and again.get_text(Preferences.KEY_TRACK_ID) == "monza", "text lost")
+	Helpers.remove_folder(folder)
+
+
+func test_put_value_and_get_value_keep_any_type_once_saved() -> void:
+	var folder := Helpers.temp_folder("prefs-values")
+	var prefs := _prefs(folder)
+	prefs.put_value("v", Vector2(1, 2))
+	check(prefs.save_file(), "not saved")
+	var again := _prefs(folder)
+	again.load_file()
+	check(again.get_value("v") == Vector2(1, 2), "vector lost")
+	check(again.get_value("none", 5) == 5, "fallback")
+	Helpers.remove_folder(folder)
+
+
+func test_folder_returns_only_existing_folders() -> void:
+	var folder := Helpers.temp_folder("prefs-folder")
+	var prefs := _prefs(folder)
+	prefs.set_text(Preferences.KEY_OPEN_FOLDER, folder)
+	check(prefs.folder(Preferences.KEY_OPEN_FOLDER, "fb") == folder, "existing folder")
+	prefs.set_text(Preferences.KEY_OPEN_FOLDER, folder.path_join("gone"))
+	check(prefs.folder(Preferences.KEY_OPEN_FOLDER, "fb") == "fb", "missing folder not replaced")
+	check(prefs.folder("unset", "fb") == "fb", "unset key")
+	Helpers.remove_folder(folder)
+
+
+func test_save_to_an_unwritable_path_reports_failure() -> void:
+	var prefs := Preferences.new("user://no-such-folder-xyz/prefs.cfg")
+	check(not prefs.save_file(), "save should fail")

@@ -103,6 +103,14 @@ Source: the assettocorsamods.net "Build your first track" guide Matt linked. It 
 
 - **Export fits as many grid slots and pit boxes as the straightest stretch holds**, up to the default 12, instead of failing. Slots and boxes shrink together so every car on the grid has a pit box, and `ui_track.json` lists the boxes actually placed. The export message tells the user how many fit and how long a straight the full count needs (168 m for 12). Why: short club and kart layouts (Matt's 499 m test track has 42 to 48 m straights) should still export, and the start line was already placed automatically on the straightest stretch. Reverse: call `start_on_straight` instead of `fit_markers` in `export/prepare.rs`.
 - **The error that remains says how long a straight must be.** Only a layout with no straight stretch of 40 m (one slot plus one box) still fails, and the message gives that length. Choosing the start/finish element, and laying the pit boxes alongside the grid rather than ahead of it to fit more on a short straight, are open follow-ups.
+
+
+## 2026-12-15: preferences and restore-on-launch
+
+- **Preferences are a `ConfigFile` at `user://preferences.cfg`** (path is a constructor argument), holding the last open, save and export folders, the export track id, the map camera and the window size, position and maximised flag. Panels only call `get_text`, `folder` and `set_text`, so storage can be swapped. Reverse: replace `ui/preferences.gd`.
+- **The track is autosaved to `user://autosave.stbtrack`**, one second after each edit and again when the window closes, never to a user-chosen path. It is restored on launch; with no autosave the view fits the default track. Why: a crash loses at most a second, and the user's own files are never overwritten.
+- **Tests must never touch the real user's state**: `AppState.enabled` is a static switch that the three test entry points (`run_tests.gd`, `smoke.gd`, `visual_check.gd`) turn off.
+- **A saved window position that is on no screen is ignored** (unplugged monitor); size is kept and clamped to the minimum.
 ## 2026-12-15: Gizmo3D and Terrain3D spike (T-054, Spike PRs 1/3 to 3/3)
 
 Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).

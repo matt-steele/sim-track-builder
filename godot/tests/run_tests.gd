@@ -4,12 +4,16 @@
 ##   godot --headless --path godot --script res://tests/run_tests.gd
 extends SceneTree
 
+const AppState := preload("res://ui/app_state.gd")
+
 ## Folder holding the test scripts, and their name prefix.
 const TEST_DIR := "res://tests/unit"
 const PREFIX := "test_"
 
 
 func _init() -> void:
+	# Never read or write the real user's saved state during a test run.
+	AppState.enabled = false
 	# Tests run after the first frame so nodes added to the tree are fully ready.
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
 

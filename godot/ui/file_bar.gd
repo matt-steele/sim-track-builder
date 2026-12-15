@@ -6,6 +6,9 @@ extends "res://ui/panel.gd"
 signal fit_requested
 
 ## File filter for track files.
+const Preferences := preload("res://ui/preferences.gd")
+
+## File filter for track files.
 const FILTER := "*.stbtrack ; Track files"
 
 var undo_button := Button.new()
@@ -46,11 +49,20 @@ func _setup_dialog(dialog: FileDialog, mode: FileDialog.FileMode, on_path: Calla
 
 
 func _show_open() -> void:
+	_start_in_remembered(open_dialog, Preferences.KEY_OPEN_FOLDER)
 	open_dialog.popup_file_dialog()
 
 
 func _show_save() -> void:
+	_start_in_remembered(save_dialog, Preferences.KEY_SAVE_FOLDER)
 	save_dialog.popup_file_dialog()
+
+
+## Makes `dialog` open in the folder remembered under `key`, when there is one.
+func _start_in_remembered(dialog: FileDialog, key: String) -> void:
+	var folder := remembered_folder(key)
+	if folder != "":
+		dialog.current_dir = folder
 
 
 ## Steps back one edit.
@@ -67,6 +79,7 @@ func redo() -> bool:
 func open_file(path: String) -> bool:
 	var ok := report(session.open_file(path))
 	if ok:
+		remember(Preferences.KEY_OPEN_FOLDER, path.get_base_dir())
 		fit_requested.emit()
 	return ok
 
@@ -74,7 +87,10 @@ func open_file(path: String) -> bool:
 ## Saves the track; a track with no name takes the file's name.
 func save_file(path: String) -> bool:
 	var name := path.get_file().get_basename() if session.track_name() == "" else ""
-	return report(session.save_file(path, name))
+	var ok := report(session.save_file(path, name))
+	if ok:
+		remember(Preferences.KEY_SAVE_FOLDER, path.get_base_dir())
+	return ok
 
 
 ## Opens a built-in preset and fits the view to it.

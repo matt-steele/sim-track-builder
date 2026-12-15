@@ -208,3 +208,11 @@ func test_drawing_runs_for_empty_open_and_closed_layouts() -> void:
 	await tree.process_frame
 	view._draw_overlays()
 	check(draws[0] >= 3, "drew %d times" % draws[0])
+
+
+func test_restore_camera_keeps_the_saved_view_instead_of_fitting() -> void:
+	var view := _view()
+	view._fit_pending = true
+	check(view.restore_camera({"scale": 4.0, "offset": Vector2(1, 2), "angle": 0.0}), "rejected")
+	check(not view._fit_pending and view.camera.scale == 4.0, "fit still pending")
+	check(not view.restore_camera("junk"), "junk accepted")
