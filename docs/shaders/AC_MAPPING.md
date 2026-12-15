@@ -83,7 +83,7 @@ The lit family follows AC's per-pixel model (the `tx_maps` and fresnel terms are
 colour = albedo * (ambient_light * ks_ambient + sun * ks_diffuse * max(N.L, 0))
        + sun * ks_specular * maps.r * max(N.H, 0) ^ (ks_specular_exp * maps.g)
        + reflection fresnel: min(fresnel_c + (1 - fresnel_c) * (1 - N.V) ^ fresnel_exp, fresnel_max_level)
-       + ks_emissive
+       + albedo * ks_emissive
 albedo = tx_diffuse * (use_detail ? tx_detail(uv * detail_uv_multiplier) : 1)
 ```
 
@@ -103,6 +103,20 @@ albedo = tx_diffuse(uv) * detail * magic_mult
 ```
 
 then lights it as the lit family does.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `godot/shaders/track_common.gdshaderinc` | Shared uniforms, the fresnel helper and the `light()` function (AC's sun model) |
+| `godot/shaders/track_lit.gdshaderinc`, `track_multilayer.gdshaderinc` | Each family's textures and `fragment()` |
+| `godot/shaders/track_<family>[_cutout\|_blend].gdshader` | One per family and alpha mode: render modes, an alpha define, then the family include |
+| `godot/shaders/track_sky.gdshader` | The environment: a horizon-to-zenith sky, ground below the horizon and a sun disc that follows the first directional light; its colours are uniforms |
+| `godot/ui/preview3d/track_materials.gd` | Builds a `ShaderMaterial` from the mapping (through the `TrackShaders` class) and caches materials and textures |
+
+To use them in Formula Libre: copy `godot/shaders/` into the project (the includes
+use `res://shaders/` paths), read each `.kn5` material with the mapping above, and
+set the uniforms and textures it lists on a `ShaderMaterial` of the chosen file.
 
 ## Not mapped yet
 

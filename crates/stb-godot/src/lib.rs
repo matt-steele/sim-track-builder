@@ -24,6 +24,8 @@ mod render_api;
 pub mod render_scene;
 mod runoff_api;
 pub mod session;
+mod shading_api;
+pub mod shading_view;
 mod start_api;
 mod terrain_api;
 pub mod terrain_session;

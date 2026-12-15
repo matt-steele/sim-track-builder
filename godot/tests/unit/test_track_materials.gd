@@ -1,0 +1,82 @@
+## Unit tests for ui/preview3d/track_materials.gd and the TrackShaders class it reads.
+extends "res://tests/unit_test.gd"
+
+const TrackMaterials := preload("res://ui/preview3d/track_materials.gd")
+
+## A small texture side, so the tests do not spend time making full-size textures.
+const TEST_SIDE := 8
+
+
+## A factory that makes small textures.
+func _materials() -> RefCounted:
+	var made: RefCounted = TrackMaterials.new()
+	made.texture_side = TEST_SIDE
+	return made
+
+
+func test_track_shaders_describe_the_road_as_exported() -> void:
+	var d: Dictionary = TrackShaders.part_shading(TrackShaders.road_part())
+	check(d["shader"] == "res://shaders/track_lit.gdshader", "shader %s" % d["shader"])
+	check_near(d["floats"]["ks_specular"], 0.1, "road specular")
+	check_near(d["floats"]["ks_ambient"], 0.6, "road ambient")
+	check(d["textures"]["tx_diffuse"] == "road.dds", "road texture")
+	check(d["emissive_uniform"] == "ks_emissive" and d["emissive"] == Color.BLACK, "emissive")
+	check(TrackShaders.part_shading("lava").is_empty(), "unknown part")
+
+
+func test_track_shaders_give_texture_pixels() -> void:
+	var d: Dictionary = TrackShaders.texture_rgba("grass.dds", TEST_SIDE)
+	check(d["width"] == TEST_SIDE and d["height"] == TEST_SIDE, "size")
+	check(d["rgba"].size() == TEST_SIDE * TEST_SIDE * 4, "bytes")
+	check(TrackShaders.texture_rgba("missing.dds", TEST_SIDE).is_empty(), "unknown texture")
+	check(TrackShaders.land_part() == "land", "land part name")
+
+
+func test_every_shader_variant_compiles() -> void:
+	# Each family in each alpha mode must load, so any material the mapping picks can draw.
+	for family in ["track_lit", "track_multilayer"]:
+		for suffix in ["", "_cutout", "_blend"]:
+			var path := "res://shaders/%s%s.gdshader" % [family, suffix]
+			var shader: Shader = load(path)
+			check(shader != null and shader.get_mode() == Shader.MODE_SPATIAL, path)
+			check(not shader.get_shader_uniform_list().is_empty(), "%s has no uniforms" % path)
+	var sky: Shader = load("res://shaders/track_sky.gdshader")
+	check(sky != null and sky.get_mode() == Shader.MODE_SKY, "sky shader")
+
+
+func test_for_part_builds_a_shader_material_with_values_and_texture() -> void:
+	var made := _materials()
+	var road: ShaderMaterial = made.for_part("road")
+	check(road.shader.resource_path == "res://shaders/track_lit.gdshader", "road shader")
+	check_near(road.get_shader_parameter("ks_specular"), 0.1, "specular set")
+	var texture: Texture2D = road.get_shader_parameter("tx_diffuse")
+	check(texture != null and texture.get_width() == TEST_SIDE, "texture bound")
+	check(texture.get_image().has_mipmaps(), "mip maps")
+	check(made.for_part("road") == road, "material reused")
+
+
+func test_areas_share_textures_by_name() -> void:
+	# The land and a grass area are both grass, so they share the one texture.
+	var made := _materials()
+	var land: ShaderMaterial = made.for_part("land")
+	var grass: ShaderMaterial = made.for_part("grass")
+	check(land.get_shader_parameter("tx_diffuse") == grass.get_shader_parameter("tx_diffuse"), "shared")
+	var gravel: ShaderMaterial = made.for_part("gravel")
+	check(gravel.get_shader_parameter("tx_diffuse") != land.get_shader_parameter("tx_diffuse"), "own texture")
+
+
+func test_unknown_parts_and_missing_shaders_fall_back_to_grey() -> void:
+	var made := _materials()
+	var unknown: StandardMaterial3D = made.for_part("lava")
+	check(unknown.albedo_color == TrackMaterials.FALLBACK_COLOUR, "unknown part")
+	var missing: Material = made.build({"shader": "res://shaders/none.gdshader"})
+	check(missing is StandardMaterial3D, "missing shader")
+
+
+func test_texture_named_and_image_texture_handle_unknown_names() -> void:
+	var made := _materials()
+	check(made.texture_named("missing.dds") == null, "unknown name")
+	check(TrackMaterials.image_texture({}) == null, "empty data")
+	var data := {"width": 2, "height": 2, "rgba": PackedByteArray([255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 9, 9, 9, 255])}
+	var texture := TrackMaterials.image_texture(data)
+	check(texture.get_width() == 2 and texture.get_image().get_pixel(0, 0) == Color.RED, "pixels")
