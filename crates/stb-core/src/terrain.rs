@@ -1,9 +1,10 @@
 //! Ground terrain around the track, owned by the core (ENV-1, MESH-4, VIZ-7).
 //!
 //! The terrain is a regular [`Heightfield`] grid. Brushes ([`brush`]) raise and
-//! lower it, [`conform_to_road`] makes it meet the road, [`raycast`] finds where the mouse points, and [`terrain_meshes`]
-//! turns it into the same [`crate::kn5::Mesh`] tiles that the export writes and
-//! the 3D preview draws, so the viewport shows exactly what gets exported.
+//! lower it, [`conform_to_road`] makes it meet the road, [`raycast`] finds where
+//! the mouse points, and [`terrain_meshes`] cuts it into [`crate::kn5::Mesh`]
+//! tiles under the vertex limit. The 3D preview draws those same tiles, so once
+//! the export writes them too (MESH-4), the viewport shows exactly what is exported.
 //!
 //! This module is the T-054 spike's prototype: it replaces `Terrain3D`, whose
 //! clipmap renderer would draw a different surface from the one we export.
