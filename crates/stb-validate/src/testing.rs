@@ -41,6 +41,18 @@ impl Fixture {
         Self { _dir: dir, root }
     }
 
+    /// The default oval raised onto `surface`, exported by the core into a folder named `id`.
+    pub fn lifted_oval(id: &str, surface: &dyn stb_core::surface::RoadSurface) -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let flat = OvalSpec::default().centreline().unwrap();
+        let line = stb_core::surface::lift(&flat, surface).unwrap();
+        let mut spec = ExportSpec::new(id);
+        spec.texture_side = FIXTURE_TEXTURE_SIDE;
+        let files = build_track_files(&line, &spec).unwrap();
+        let root = write_files(dir.path(), &files).unwrap();
+        Self { _dir: dir, root }
+    }
+
     /// Writes `bytes` to `path` (relative), creating folders.
     pub fn write(&self, path: &str, bytes: impl AsRef<[u8]>) {
         let full = self.root.join(path);

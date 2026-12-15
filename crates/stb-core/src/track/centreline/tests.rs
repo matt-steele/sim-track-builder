@@ -226,3 +226,20 @@ fn sampling_blends_the_banking_and_3d_length_counts_climbs() {
     assert_eq!(level.next_distance(0), 4.0);
     assert_eq!(level.next_distance(1), 8.0);
 }
+
+#[test]
+fn ground_points_bank_on_the_road_and_level_off_beyond_it() {
+    // A 10% bank on a 7 m half-width road: the edge is 0.7 m up, and grass 10 m out stays there.
+    let f = frame().with_cross_slope(0.1);
+    assert!((f.ground_point(3.0) - f.point_at(3.0)).length() < 1e-12);
+    assert!((f.ground_point(10.0).y - 0.7).abs() < 1e-12);
+    assert!((f.ground_point(-10.0).y + 0.7).abs() < 1e-12);
+    assert_eq!(f.ground_point(-10.0).z, 10.0);
+}
+
+#[test]
+fn heading_ignores_the_climb() {
+    // A frame climbing 45° along +X still heads +X on the map.
+    let f = Frame::flat(Vec3::default(), Vec3::new(1.0, 1.0, 0.0), 0.0, 5.0, 5.0);
+    assert!((f.heading() - Vec3::new(1.0, 0.0, 0.0)).length() < 1e-12);
+}

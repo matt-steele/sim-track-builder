@@ -19,3 +19,15 @@ Reversible choices made while building the Elevation slice of the [road profile 
 - **Removing an element removes its points in the same undo step** (as the design says). Reverse direction keeps each point at its spot (fraction becomes 1 − fraction) and swaps left and right.
 - **Elevation edits skip the layout and racing line rebuild**, since they can't change either, so dragging a point only clones the document and records undo. A drag (same point, inside the merge window) is one undo step.
 - **`pit::test_support` is `pub(crate)`** so the elevation tests reuse its stadium.
+
+## E 3/4: 3D pipeline (2026-12-15)
+
+- **Export lifts the layout's centreline before the start line is placed**, so heights are measured from the layout's start (the same `s` as stations) and simply ride along when the lap is restarted at the start line.
+- **Grass beside a banked road is level with the nearer edge** (`Frame::ground_point`), replacing E 1/4's "carries on the cross slope". The terrain conform does the same past the edge. Why: a 10% bank would otherwise lift the outer grass 3 m.
+- **Turns are measured on the map** (`Frame::heading`): straightness for the grid, the tightest turn for grass width, and the AI's corner radii all ignore climbs. Without this, a crest on a straight refused the grid and slowed the AI as if it were a bend.
+- **Grid, pit and timing dummies sit flat on the road**: their up axis is the surface normal and forward is the heading kept square to it.
+- **The AI line takes the road's height under each point at its offset across the road**, and its heading tilts with the climb between neighbours; AI distances stay plan metres. `ui_track.json` reports the 3D lap length.
+- **Terrain conform takes banking and lets the lower road win where two roads cover a node** (a crossing), so the ground goes under a bridge, not up to its deck. The preview's terrain session switches to real road samples (`RoadSample::from_frame`) in E 4/4.
+- **New `road-shape` validator check (warnings)**: grade over 20% (over 10 m runs of the fast lane), crests under a 60 m vertical radius (second difference over 15 m either side), banking twist over 1% per metre (cross slope probed on the road collision meshes 2 m either side of the line, over 5 m), and pit lane points with a road layer 1 to 4.5 m above or below (crossover clearance). Mugello passes all four, a sanity check on the thresholds. The probes read road meshes through their parents' transforms, so third-party tracks work too.
+- **CI exports a hilly circuit** (`crates/stb-validate/tests/fixtures/hilly-circuit.stbtrack`: the square circuit from −3 m to 14 m with a banked stretch) and it must pass `stb-validate`.
+- **Deferred to the road profile slice (P 3/4, mesh detail)**: road columns at most 0.75 m across and shorter steps at high vertical curvature. With the elevation baseline alone the road is flat across, and the 2 m export step is ample for crests of 60 m radius or more. **Deferred to E 4/4**: rebuilding only the ~100 m sectors in `dirty_range` while dragging.

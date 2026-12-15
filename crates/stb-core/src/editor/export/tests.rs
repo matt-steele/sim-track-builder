@@ -1,8 +1,13 @@
 //! Unit tests for building a track folder from the editor.
 
 use super::*;
+use crate::acdata::read_fast_lane;
+use crate::editor::Edge;
 use crate::editor::open_file;
 use crate::export::ExportSpec;
+use crate::kn5::{NodeKind, read_kn5};
+use crate::layout::Station;
+use crate::line::ai_centreline;
 
 /// A closed stadium circuit: two 300 m straights joined by two left 180° corners.
 const STADIUM: &str = r#"{"format": "stb-file", "version": 1, "kind": "track", "name": "stadium",
@@ -101,4 +106,78 @@ fn a_chosen_start_straight_holds_the_grid_or_says_it_is_too_short() {
         .unwrap();
     let error = editor.build_export(&spec).unwrap_err().to_string();
     assert!(error.contains("start/finish straight"), "{error}");
+}
+
+/// Highest and lowest Y of every road and grass vertex in a built track's `.kn5`.
+fn ground_heights(built: &BuiltTrack) -> (f32, f32) {
+    let kn5 = read_kn5(built.files.get("stb_test.kn5").unwrap()).unwrap();
+    let mut range = (f32::MAX, f32::MIN);
+    for node in kn5.root.walk() {
+        if let NodeKind::Mesh(mesh) = &node.kind
+            && !node.name.starts_with("AC_")
+        {
+            for v in &mesh.vertices {
+                range = (range.0.min(v.position[1]), range.1.max(v.position[1]));
+            }
+        }
+    }
+    range
+}
+
+/// How far the dummy called `name` sits above (or below) the nearest ground vertex
+/// in plan, in a built track's `.kn5`, metres.
+fn height_above_ground(built: &BuiltTrack, name: &str) -> f32 {
+    let kn5 = read_kn5(built.files.get("stb_test.kn5").unwrap()).unwrap();
+    let nodes = kn5.root.walk();
+    let at = nodes
+        .iter()
+        .find_map(|n| match (&n.kind, n.name == name) {
+            (NodeKind::Dummy { matrix }, true) => Some([matrix[12], matrix[13], matrix[14]]),
+            _ => None,
+        })
+        .unwrap();
+    let plan = |p: [f32; 3]| (p[0] - at[0]).hypot(p[2] - at[2]);
+    let nearest = nodes
+        .iter()
+        .filter(|n| !n.name.starts_with("AC_"))
+        .filter_map(|n| match &n.kind {
+            NodeKind::Mesh(mesh) => Some(mesh.vertices.iter().map(|v| v.position)),
+            NodeKind::Dummy { .. } => None,
+        })
+        .flatten()
+        .min_by(|a, b| plan(*a).total_cmp(&plan(*b)))
+        .unwrap();
+    at[1] - nearest[1]
+}
+
+#[test]
+fn a_hilly_track_exports_with_road_ai_and_grid_on_the_heights() {
+    // A 12 m hill at the far straight's middle, the start straight held at 0 m.
+    let mut editor = stadium_editor();
+    editor
+        .add_elevation_point(Station::new("e0", 0.5), 0.0, 0)
+        .unwrap();
+    let top = editor
+        .add_elevation_point(Station::new("e2", 0.5), 12.0, 0)
+        .unwrap();
+    editor.set_elevation_linked(&top, false, 0).unwrap();
+    editor
+        .set_elevation_height(&top, Edge::Left, 13.0, 0)
+        .unwrap();
+    let built = editor.build_export(&ExportSpec::new("stb_test")).unwrap();
+    // The ground reaches the hill top (13 m at the raised edge) and never goes below 0.
+    let (low, high) = ground_heights(&built);
+    assert!(low > -0.01 && (high - 13.0).abs() < 0.05, "{low} {high}");
+    // The AI line climbs too, and the pole slot sits on the road.
+    let ai = read_fast_lane(built.files.get("ai/fast_lane.ai").unwrap()).unwrap();
+    let peak = ai.iter().map(|p| p.position.y).fold(f64::MIN, f64::max);
+    assert!(peak > 11.0, "{peak}");
+    assert!(ai.iter().any(|p| p.forward.y > 0.01));
+    assert!(height_above_ground(&built, "AC_START_0").abs() < 0.3);
+    assert!(height_above_ground(&built, "AC_PIT_0").abs() < 0.3);
+    // A level track has no heights at all.
+    let flat = stadium_editor()
+        .build_export(&ExportSpec::new("stb_test"))
+        .unwrap();
+    assert_eq!(ground_heights(&flat), (0.0, 0.0));
 }

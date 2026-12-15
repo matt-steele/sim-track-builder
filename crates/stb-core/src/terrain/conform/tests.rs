@@ -23,6 +23,7 @@ fn road() -> Vec<RoadSample> {
         .map(|x| RoadSample {
             position: Vec3::new(x, (x + 40.0) / 20.0, 0.0),
             half_width_m: 5.0,
+            cross_slope: 0.0,
         })
         .collect()
 }
@@ -114,10 +115,12 @@ fn repeated_and_lone_samples_are_harmless() {
     let low = RoadSample {
         position: Vec3::new(-30.0, -1.0, 0.0),
         half_width_m: 3.0,
+        cross_slope: 0.0,
     };
     let high = RoadSample {
         position: Vec3::new(30.0, -1.0, 0.0),
         half_width_m: 3.0,
+        cross_slope: 0.0,
     };
     // A zero-length segment (repeated sample) and a lone sample add nothing odd.
     conform_to_road(&mut hf, &[low, high, high], &spec());
@@ -137,6 +140,7 @@ fn roads_off_the_grid_change_nothing() {
         .map(|x| RoadSample {
             position: Vec3::new(x, 0.0, 500.0),
             half_width_m: 5.0,
+            cross_slope: 0.0,
         })
         .collect();
     conform_to_road(&mut hf, &far, &spec());
@@ -153,4 +157,74 @@ fn node_box_rounds_inwards_and_clamps() {
     let (c, _) = node_box(hf.spec(), [-80.0, 0.0], [-49.0, 1.0]).unwrap();
     assert_eq!(c, 0..=1);
     assert_eq!(node_box(hf.spec(), [-80.0, 0.0], [-60.0, 1.0]), None);
+}
+
+#[test]
+fn banked_roads_tilt_the_ground_and_hold_the_edge_height_beyond() {
+    // A level road along +X banked 10% towards its left (-Z): 0.3 m up 3 m left, 0.5 m at and past the edge.
+    let mut hf = field(0.0);
+    let banked: Vec<RoadSample> = [-40.0, 40.0]
+        .into_iter()
+        .map(|x| RoadSample {
+            position: Vec3::new(x, 0.0, 0.0),
+            half_width_m: 5.0,
+            cross_slope: 0.1,
+        })
+        .collect();
+    conform_to_road(&mut hf, &banked, &spec());
+    assert!((at(&hf, 0.0, -3.0) - 0.3).abs() < EPS);
+    assert!((at(&hf, 0.0, -7.0) - 0.5).abs() < EPS);
+    assert!((at(&hf, 0.0, 6.0) + 0.5).abs() < EPS);
+}
+
+#[test]
+fn at_a_crossing_the_lower_road_wins() {
+    // A road at 6 m crosses over one at 0 m; under both, the ground follows the lower one.
+    let sample = |x: f64, z: f64, y: f64| RoadSample {
+        position: Vec3::new(x, y, z),
+        half_width_m: 5.0,
+        cross_slope: 0.0,
+    };
+    // One road: along X at 0 m, climbing round to 6 m, then back across itself on a bridge.
+    let path = [
+        sample(-40.0, 0.0, 0.0),
+        sample(40.0, 0.0, 0.0),
+        sample(0.0, 19.0, 6.0),
+        sample(0.0, -19.0, 6.0),
+    ];
+    let mut both = field(0.0);
+    conform_to_road(&mut both, &path, &spec());
+    assert!(at(&both, 0.0, 0.0).abs() < EPS);
+    assert!(at(&both, 1.0, -2.0).abs() < EPS);
+    // Off the low road, under the bridge only, the ground rises to the deck.
+    assert!((at(&both, 0.0, -15.0) - 6.0).abs() < EPS);
+    // The tie-break itself: covered both ways, lower wins; otherwise the nearer.
+    let on = |h| Nearest {
+        beyond_edge_m: -1.0,
+        road_height_m: h,
+    };
+    assert!(closer(&on(0.0), &on(6.0)) && !closer(&on(6.0), &on(0.0)));
+    let off = Nearest {
+        beyond_edge_m: 2.0,
+        road_height_m: 0.0,
+    };
+    assert!(closer(&on(6.0), &off));
+}
+
+#[test]
+fn samples_come_from_frames() {
+    // A frame's centre, mean half-width and banking carry over.
+    let f = Frame::flat(
+        Vec3::new(1.0, 2.0, 3.0),
+        Vec3::new(1.0, 0.0, 0.0),
+        0.0,
+        4.0,
+        6.0,
+    )
+    .with_cross_slope(0.05);
+    let s = RoadSample::from_frame(&f);
+    assert_eq!(
+        (s.position, s.half_width_m, s.cross_slope),
+        (f.position, 5.0, 0.05)
+    );
 }

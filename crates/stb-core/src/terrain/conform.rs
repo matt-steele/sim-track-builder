@@ -5,6 +5,7 @@ use std::ops::RangeInclusive;
 
 use super::{GridSpec, Heightfield, smoothstep};
 use crate::math::Vec3;
+use crate::track::Frame;
 
 /// One point on the road's centre line, in world metres.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -13,6 +14,21 @@ pub struct RoadSample {
     pub position: Vec3,
     /// Half the road's width at this point, metres.
     pub half_width_m: f64,
+    /// Rise per metre across the road towards its left (banking), as on [`Frame`].
+    /// Beyond the edges the ground meets the nearer edge's height.
+    pub cross_slope: f64,
+}
+
+impl RoadSample {
+    /// The sample for a road frame: its centre, its mean half-width and its banking.
+    #[must_use]
+    pub fn from_frame(frame: &Frame) -> Self {
+        Self {
+            position: frame.position,
+            half_width_m: frame.width() / 2.0,
+            cross_slope: frame.cross_slope,
+        }
+    }
 }
 
 /// How the ground meets the road.
@@ -96,13 +112,24 @@ fn nearest_road(hf: &Heightfield, samples: &[RoadSample], reach_m: f64) -> Vec<O
                     continue;
                 }
                 let slot = &mut best[row * spec.cols + col];
-                if slot.is_none_or(|s| found.beyond_edge_m < s.beyond_edge_m) {
+                if slot.is_none_or(|s| closer(&found, &s)) {
                     *slot = Some(found);
                 }
             }
         }
     }
     best
+}
+
+/// Whether `found` should replace `best` as a node's road: the nearer road wins,
+/// except where both cover the node (a crossing), where the lower road wins so
+/// the ground passes under the bridge rather than up to its deck.
+fn closer(found: &Nearest, best: &Nearest) -> bool {
+    // Both on top of the node: a crossing.
+    if found.beyond_edge_m <= 0.0 && best.beyond_edge_m <= 0.0 {
+        return found.road_height_m < best.road_height_m;
+    }
+    found.beyond_edge_m < best.beyond_edge_m
 }
 
 /// The node columns and rows inside the world box `lo`..`hi` (X, Z), or `None`
@@ -133,13 +160,24 @@ fn segment_distance(a: &RoadSample, b: &RoadSample, gx: f64, gz: f64) -> Nearest
     } else {
         0.0
     };
-    // Interpolate the road's height and width at that point.
+    // Interpolate the road's centre height, width and banking at that point.
     let cx = a.position.x + dx * along;
     let cz = a.position.z + dz * along;
-    let half = a.half_width_m + (b.half_width_m - a.half_width_m) * along;
+    let lerp = |p: f64, q: f64| p + (q - p) * along;
+    let half = lerp(a.half_width_m, b.half_width_m);
+    let centre = lerp(a.position.y, b.position.y);
+    let slope = lerp(a.cross_slope, b.cross_slope);
+    // Offset towards the road's left (`UP × forward` is (z, 0, -x) for a heading (x, 0, z)),
+    // with the banking held at the edge beyond it.
+    let len = len2.sqrt();
+    let lateral = if len > 0.0 {
+        ((gx - cx) * dz - (gz - cz) * dx) / len
+    } else {
+        0.0
+    };
     Nearest {
         beyond_edge_m: (gx - cx).hypot(gz - cz) - half,
-        road_height_m: a.position.y + (b.position.y - a.position.y) * along,
+        road_height_m: centre + slope * lateral.clamp(-half, half),
     }
 }
 

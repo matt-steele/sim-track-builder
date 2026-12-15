@@ -5,6 +5,7 @@
 use super::contract::RacingLine;
 use crate::layout::{Layout, to_world};
 use crate::math::Vec3;
+use crate::surface::{FlatSurface, RoadSurface, tilt_to_grade};
 use crate::track::{Centreline, CentrelineError, Frame};
 
 /// The racing line's frames, ready for the AI writer, starting at the line point nearest `start`.
@@ -20,6 +21,22 @@ pub fn ai_centreline(
     layout: &Layout,
     line: &RacingLine,
     start: Vec3,
+) -> Result<Centreline, CentrelineError> {
+    // A level road: every point at height zero.
+    ai_centreline_on(layout, line, start, &FlatSurface)
+}
+
+/// As [`ai_centreline`], with each point raised onto `surface` (queried by layout
+/// distance, so `surface` must be built on `layout`) at its offset across the road,
+/// and each heading tilted to the line's own grade.
+///
+/// # Errors
+/// [`CentrelineError`] if the line has too few points to form a loop.
+pub fn ai_centreline_on(
+    layout: &Layout,
+    line: &RacingLine,
+    start: Vec3,
+    surface: &dyn RoadSurface,
 ) -> Result<Centreline, CentrelineError> {
     // Step 1: the last point sits a whole line length on (on a circuit it repeats the first), so it is left out.
     let points = match line.points.split_last() {
@@ -43,10 +60,14 @@ pub fn ai_centreline(
             let (sin, cos) = p.heading.sin_cos();
             let forward = Vec3::new(cos, 0.0, -sin);
             let (left, right) = ((half - p.offset_m).max(0.0), (half + p.offset_m).max(0.0));
-            Frame::flat(to_world(p.x, p.y), forward, distance, left, right)
+            // Step 3: the road's height under the point, on its banked surface.
+            let mut position = to_world(p.x, p.y);
+            position.y = surface.section(p.track_s).height_at(p.offset_m, half, half);
+            Frame::flat(position, forward, distance, left, right)
         })
         .collect();
-    Centreline::new(frames, line.length_m)
+    // Step 4: tilt each heading with the climb between its neighbours.
+    tilt_to_grade(&Centreline::new(frames, line.length_m)?)
 }
 
 #[cfg(test)]

@@ -26,7 +26,7 @@ pub struct Placed {
 }
 
 /// `a` then `b`, for row-major matrices with row vectors (as `.kn5` stores them).
-fn multiply(a: &[f32; MATRIX_LEN], b: &[f32; MATRIX_LEN]) -> [f32; MATRIX_LEN] {
+pub(crate) fn multiply(a: &[f32; MATRIX_LEN], b: &[f32; MATRIX_LEN]) -> [f32; MATRIX_LEN] {
     let mut out = [0.0; MATRIX_LEN];
     for row in 0..MATRIX_SIDE {
         for col in 0..MATRIX_SIDE {

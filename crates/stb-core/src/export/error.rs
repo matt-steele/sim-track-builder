@@ -6,6 +6,7 @@ use crate::acdata::{AiError, DataError};
 use crate::kn5::Kn5Error;
 use crate::layout::LayoutError;
 use crate::scene::SceneError;
+use crate::surface::CurveError;
 use crate::texture::{ImageError, PngError};
 use crate::track::CentrelineError;
 
@@ -28,6 +29,8 @@ pub enum ExportError {
     Image(ImageError),
     /// A PNG could not be encoded.
     Png(PngError),
+    /// The elevation points could not be made into a road surface.
+    Surface(CurveError),
     /// A setting is out of range; holds which one.
     BadSetting(&'static str),
     /// A written file failed its check; holds what was wrong.
@@ -49,6 +52,7 @@ impl fmt::Display for ExportError {
             Self::Ai(e) => write!(f, "AI line: {e}"),
             Self::Image(e) => write!(f, "image: {e}"),
             Self::Png(e) => write!(f, "png: {e}"),
+            Self::Surface(e) => write!(f, "elevation: {e}"),
             Self::BadSetting(what) => write!(f, "{what} is out of range"),
             Self::Verify(what) => write!(f, "check failed: {what}"),
             Self::Io(e) => write!(f, "writing files: {e}"),
@@ -79,6 +83,7 @@ from_error! {
     AiError => Ai,
     ImageError => Image,
     PngError => Png,
+    CurveError => Surface,
     std::io::Error => Io,
 }
 

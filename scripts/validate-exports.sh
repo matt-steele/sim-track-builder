@@ -9,6 +9,7 @@ set -euo pipefail
 bin=${1:?usage: $0 <bin dir> <out dir>}
 out=${2:?usage: $0 <bin dir> <out dir>}
 layout_fixture=crates/stb-validate/tests/fixtures/square-circuit.stbtrack
+hilly_fixture=crates/stb-validate/tests/fixtures/hilly-circuit.stbtrack
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 format=text
 if [ -n "${GITHUB_ACTIONS:-}" ]; then format=github; fi
@@ -18,7 +19,9 @@ mkdir -p "$out"
 "$bin/stb-export" oval --out "$out" --id oval_right --turn right
 "$bin/stb-export" oval --out "$out" --id oval_left --turn left
 "$bin/stb-export" layout --file "$layout_fixture" --out "$out" --id square_circuit
-tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit")
+# The same circuit with elevation points: hills, a banked stretch and a dip (T-018).
+"$bin/stb-export" layout --file "$hilly_fixture" --out "$out" --id hilly_circuit
+tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit" "$out/hilly_circuit")
 
 # Presets join automatically once they export. The only accepted refusal is an open
 # (unclosed) layout; any other export failure is a regression and fails the job.

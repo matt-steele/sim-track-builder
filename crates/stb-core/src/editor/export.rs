@@ -6,8 +6,9 @@ use super::state::Editor;
 use crate::export::{
     ExportError, ExportSpec, TrackFiles, build_track_files_with_ai, prepare_line, verify,
 };
-use crate::line::ai_centreline;
+use crate::line::ai_centreline_on;
 use crate::scene::{MarkerLayout, marker_extent};
+use crate::surface::lift;
 
 /// A built and checked track folder, ready to write.
 #[derive(Debug)]
@@ -52,13 +53,15 @@ impl Editor {
     /// # Errors
     /// Returns an [`ExportError`] naming the stage that failed.
     pub fn build_export(&self, spec: &ExportSpec) -> Result<BuiltTrack, ExportError> {
+        // Raise the road onto the elevation surface, measured from the layout's start.
+        let surface = self.elevation_baseline()?;
+        let road = lift(&self.layout().centreline()?, &surface)?;
         // Fit the road for export: start line on a straight, grass width that fits.
-        let road = self.layout().centreline()?;
         let start = self.export_start()?;
         let (road, spec) = prepare_line(&road, spec, start)?;
         // The AI drives the racing line, starting where the road's start line now is.
         let start = road.frames()[0].position;
-        let ai_line = ai_centreline(self.layout(), self.racing_line(), start)?;
+        let ai_line = ai_centreline_on(self.layout(), self.racing_line(), start, &surface)?;
         let files = build_track_files_with_ai(&road, &ai_line, &spec)?;
         verify(&files)?;
         Ok(BuiltTrack {

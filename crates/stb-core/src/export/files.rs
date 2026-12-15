@@ -195,7 +195,7 @@ fn ui_json(line: &Centreline, spec: &ExportSpec) -> Result<TrackFile, ExportErro
         tags: vec![TRACK_TAG.to_owned()],
         country: spec.country.clone(),
         city: spec.city.clone(),
-        length_m: line.length(),
+        length_m: line.length_3d(),
         width_m: line.mean_width(),
         pitboxes: spec.scene.pit_boxes,
         run,
