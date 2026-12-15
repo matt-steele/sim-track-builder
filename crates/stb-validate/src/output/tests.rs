@@ -31,7 +31,7 @@ fn annotations_point_at_files_in_the_repository() {
     assert_eq!(lines.len(), 2);
     assert_eq!(
         lines[0],
-        "::error file=out/oval/oval.kn5,title=stb-validate oval%3A kn5::50%25 short%0Areally"
+        "::error file=out/oval/oval.kn5,title=stb-validate oval%3A kn5::50%25 short really"
     );
     assert_eq!(
         lines[1],

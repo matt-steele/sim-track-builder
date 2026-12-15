@@ -16,6 +16,8 @@ use crate::track::TrackFolder;
 
 /// Longest a program may run before it is killed.
 pub const TIMEOUT: Duration = Duration::from_mins(5);
+/// Most output kept from each of the program's stdout and stderr, bytes.
+pub const MAX_OUTPUT_BYTES: u64 = 1 << 20;
 /// How often the program is polled for completion.
 const POLL: Duration = Duration::from_millis(20);
 /// Output lines quoted when a program fails without saying why.
@@ -70,11 +72,13 @@ impl External {
         // Drain both pipes on their own threads so a chatty program cannot block on a full pipe.
         let drain = |pipe: Option<Box<dyn Read + Send>>| {
             thread::spawn(move || {
-                let mut text = String::new();
+                let mut bytes = Vec::new();
                 if let Some(mut pipe) = pipe {
-                    let _ = pipe.read_to_string(&mut text);
+                    // Keep at most MAX_OUTPUT_BYTES, then discard the rest so the program never blocks.
+                    let _ = (&mut pipe).take(MAX_OUTPUT_BYTES).read_to_end(&mut bytes);
+                    let _ = std::io::copy(&mut pipe, &mut std::io::sink());
                 }
-                text
+                String::from_utf8_lossy(&bytes).into_owned()
             })
         };
         let stdout = drain(
