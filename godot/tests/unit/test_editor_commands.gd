@@ -66,3 +66,19 @@ func test_tool_commands_toggle_tools_and_split_groups() -> void:
 	check(main.commands.find("tool_photo").separator_before == false and main.commands.find("tool_elevation").separator_before, "group separators")
 	check(main.commands.run("tool_kerbs") and main.tool_card.open_id == "kerbs", "not opened")
 	check(main.commands.run("tool_kerbs") and main.tool_card.open_id == "", "not closed")
+
+
+func test_every_shortcut_shown_in_a_menu_reaches_its_own_command() -> void:
+	var main := _main()
+	for entry: RefCounted in main.commands.all():
+		if entry.menu == "" or entry.key == KEY_NONE:
+			continue
+		# The key as the user presses it: Ctrl for command keys (Cmd also matches).
+		var press := InputEventKey.new()
+		press.keycode = entry.key
+		press.pressed = true
+		press.ctrl_pressed = entry.command
+		press.shift_pressed = entry.shift
+		var found: RefCounted = main.commands.matching(press)
+		var reached: bool = found == entry or not entry.is_enabled()
+		check(reached, "%s (%s) runs %s" % [entry.label, entry.shortcut_text(), found.id if found != null else "nothing"])
