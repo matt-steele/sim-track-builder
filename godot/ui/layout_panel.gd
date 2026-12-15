@@ -5,6 +5,9 @@ extends "res://ui/panel.gd"
 
 const FieldRow := preload("res://ui/field_row.gd")
 
+## The button that moves a far pit lane to the start line.
+const PIT_TO_START_TEXT := "Move pit lane to the start"
+
 ## A successful edit that deserves a line of explanation (U-07), such as what Auto-close added.
 signal noticed(message: String)
 
@@ -15,6 +18,10 @@ var gap_label := Label.new()
 var loop_button := Button.new()
 var auto_close_button := Button.new()
 var reverse_button := Button.new()
+## Warns that the pit lane is far from the start line (B-08); hidden while it is near.
+var pit_warning := Label.new()
+## Moves the pit lane to the start line; shown with the warning.
+var pit_to_start_button := Button.new()
 ## The field rows, by field name.
 var rows := {}
 
@@ -34,12 +41,31 @@ func _build() -> void:
 	reverse_button.tooltip_text = "Drive the same road the other way: the arrows on the map show the direction."
 	reverse_button.pressed.connect(reverse_direction)
 	add_child(reverse_button)
+	_build_pit_warning()
 	for field: Dictionary in session.layout_fields():
 		var row: VBoxContainer = FieldRow.new()
 		row.configure(field)
 		row.changed.connect(set_layout_field)
 		add_child(row)
 		rows[field["name"]] = row
+
+
+## The warning about a far pit lane and the button that fixes it, both hidden until needed.
+func _build_pit_warning() -> void:
+	pit_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pit_warning.add_theme_color_override("font_color", EditorTheme.COLOUR_WARNING)
+	pit_warning.visible = false
+	add_child(pit_warning)
+	pit_to_start_button.text = PIT_TO_START_TEXT
+	pit_to_start_button.tooltip_text = "Slide the whole pit lane along the track so its middle sits at the start line."
+	pit_to_start_button.visible = false
+	pit_to_start_button.pressed.connect(move_pit_to_start)
+	add_child(pit_to_start_button)
+
+
+## Moves the pit lane to the start line (one undo step).
+func move_pit_to_start() -> bool:
+	return report(session.move_pit_to_start())
 
 
 ## Sets a whole-track setting.
@@ -88,6 +114,10 @@ static func gap_text(state: Dictionary) -> String:
 
 
 func refresh() -> void:
+	var warning := Units.convert_text(session.pit_start_warning())
+	pit_warning.text = warning
+	pit_warning.visible = warning != ""
+	pit_to_start_button.visible = warning != ""
 	var state: Dictionary = session.loop_state()
 	loop_button.text = loop_text(state)
 	gap_label.text = gap_text(state)
