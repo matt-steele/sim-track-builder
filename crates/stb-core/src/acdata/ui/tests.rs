@@ -14,6 +14,8 @@ fn info() -> TrackInfo {
         width_m: 14.0,
         pitboxes: 12,
         run: Run::Anticlockwise,
+        author: String::new(),
+        version: String::new(),
     }
 }
 
@@ -73,4 +75,28 @@ fn refuses_bad_lengths_and_widths() {
     );
     assert_eq!(bad(2000.0, 0.0), Err(DataError::BadNumber("track width")));
     assert_eq!(bad(-5.0, 14.0), Err(DataError::BadNumber("track length")));
+}
+
+#[test]
+fn author_and_version_appear_only_when_set() {
+    // Empty ones are left out, so an untouched track's file is as before.
+    let plain = ui_track_json(&info()).unwrap();
+    assert!(!plain.contains("author") && !plain.contains("version"));
+    // Set ones follow the lap direction, escaped like every other text.
+    let text = ui_track_json(&TrackInfo {
+        author: "A \"B\"".into(),
+        version: "1.2".into(),
+        ..info()
+    })
+    .unwrap();
+    assert!(text.ends_with(
+        "\"run\": \"anticlockwise\",\r\n\t\"author\": \"A \\\"B\\\"\",\r\n\t\"version\": \"1.2\"\r\n}"
+    ));
+    // Only one set: only that one is written.
+    let only = ui_track_json(&TrackInfo {
+        version: "2".into(),
+        ..info()
+    })
+    .unwrap();
+    assert!(only.contains("\"version\": \"2\"") && !only.contains("author"));
 }

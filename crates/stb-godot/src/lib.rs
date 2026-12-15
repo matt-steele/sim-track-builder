@@ -11,6 +11,7 @@
 
 mod arrange_api;
 pub mod background_export;
+mod details_api;
 mod elevation_api;
 mod elevation_section_api;
 mod export_api;
@@ -184,7 +185,7 @@ impl TrackSession {
 
     /// Saves a `.stbtrack` file; `name` replaces the track's name when not empty.
     #[func]
-    fn save_file(&self, path: GString, name: GString) -> GString {
+    fn save_file(&mut self, path: GString, name: GString) -> GString {
         outcome(
             self.session
                 .save_path(Path::new(&path.to_string()), &name.to_string()),
@@ -207,6 +208,12 @@ impl TrackSession {
 /// Read-only queries for the UI.
 #[godot_api(secondary)]
 impl TrackSession {
+    /// True when the track has edits that were not saved (or opened) yet (U-28).
+    #[func]
+    fn is_modified(&self) -> bool {
+        self.session.is_modified()
+    }
+
     /// True when there is an edit to undo.
     #[func]
     fn can_undo(&self) -> bool {

@@ -46,6 +46,10 @@ pub struct TrackInfo {
     pub pitboxes: usize,
     /// Direction of the lap.
     pub run: Run,
+    /// Who made the track; left out of the file when empty (B-09).
+    pub author: String,
+    /// The track's own version text; left out of the file when empty (B-09).
+    pub version: String,
 }
 
 /// A JSON string literal for `text`, escaping quotes, backslashes and control characters.
@@ -91,8 +95,15 @@ pub fn ui_track_json(info: &TrackInfo) -> Result<String, DataError> {
         ("pitboxes", json_string(&info.pitboxes.to_string())),
         ("run", json_string(info.run.label())),
     ];
+    // Author and version are optional: AC's picker reads them when present (B-09).
+    let optional = [("author", &info.author), ("version", &info.version)]
+        .into_iter()
+        .filter(|(_, text)| !text.is_empty())
+        .map(|(key, text)| (key, json_string(text)));
     let body: Vec<String> = fields
         .iter()
+        .cloned()
+        .chain(optional)
         .map(|(k, v)| format!("\t\"{k}\": {v}"))
         .collect();
     Ok(format!(

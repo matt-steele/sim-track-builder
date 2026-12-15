@@ -10,6 +10,7 @@
 mod anchor;
 mod arrange;
 mod auto_close;
+mod details;
 mod document;
 mod element;
 mod elevation;
@@ -52,6 +53,7 @@ mod sector_state;
 mod sectors;
 mod start;
 mod start_marks;
+mod start_pit;
 mod start_run;
 mod state;
 mod terrain;
@@ -62,6 +64,7 @@ mod wall_state;
 
 pub use anchor::{ANCHOR_POINTS_PER_ELEMENT, Anchor};
 pub use auto_close::{AUTO_CLOSE_REFUSAL, AutoCloseReport};
+pub use details::DETAILS_FIELD;
 pub use document::{Document, EditError, FileMeta, MIN_ELEMENTS};
 pub use element::{DEFAULT_WIDTH_M, ElementKind, kind_of, new_element};
 pub use elevation::{ELEVATION_FIELD, ElevationPoint, ends_for, lap_s, resolve};
@@ -98,6 +101,7 @@ pub use runoff_fields::{
 pub use sectors::SECTOR_LINES_FIELD;
 pub use start::{START_FIELD, START_LINE_FIELD};
 pub use start_marks::StartMarks;
+pub use start_pit::PIT_FAR_M;
 pub use state::Editor;
 pub use terrain::TERRAIN_FIELD;
 pub use wall::{WALL_FIELD, WallEnd};

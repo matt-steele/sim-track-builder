@@ -1,0 +1,124 @@
+//! Unit tests for the parent module.
+use super::*;
+
+#[test]
+fn every_listed_field_can_be_read_and_set() {
+    // The UI list and the getter and setter agree on every name.
+    let mut details = TrackDetails::default();
+    for field in DETAIL_FIELDS {
+        assert_eq!(details.get(field.name).unwrap(), "");
+        details.set(field.name, "x").unwrap();
+        assert_eq!(details.get(field.name).unwrap(), "x");
+    }
+    assert!(!details.is_empty());
+}
+
+#[test]
+fn text_is_trimmed_and_unknown_names_refused() {
+    let mut details = TrackDetails::default();
+    details.set("city", "  Scarperia \n").unwrap();
+    assert_eq!(details.city, "Scarperia");
+    assert_eq!(
+        details.set("colour", "red"),
+        Err(DetailError::Unknown("colour".into()))
+    );
+    assert_eq!(
+        details.get("colour"),
+        Err(DetailError::Unknown("colour".into()))
+    );
+    assert!(
+        DetailError::Unknown("colour".into())
+            .to_string()
+            .contains("colour")
+    );
+}
+
+#[test]
+fn long_text_is_refused_and_changes_nothing() {
+    let mut details = TrackDetails::default();
+    details.set("author", "Me").unwrap();
+    let long = "a".repeat(MAX_TEXT_CHARS + 1);
+    let err = details.set("author", &long).unwrap_err();
+    assert_eq!(err, DetailError::TooLong("Author"));
+    assert!(err.to_string().contains("Author"));
+    assert_eq!(details.author, "Me");
+    // Exactly the limit is fine, counted in characters not bytes.
+    details.set("author", &"é".repeat(MAX_TEXT_CHARS)).unwrap();
+    // An unknown name still reports a generic label.
+    assert_eq!(label_of("nope"), "The text");
+}
+
+#[test]
+fn tags_split_trim_and_drop_repeats() {
+    let mut details = TrackDetails::default();
+    details
+        .set("tags", " circuit, Italy ,, circuit,ITALY ,hilly")
+        .unwrap();
+    assert_eq!(details.tags, ["circuit", "Italy", "hilly"]);
+    assert_eq!(details.get("tags").unwrap(), "circuit, Italy, hilly");
+    // Clearing the text clears the tags.
+    details.set("tags", "").unwrap();
+    assert!(details.tags.is_empty());
+}
+
+#[test]
+fn too_many_or_too_long_tags_are_refused() {
+    let mut details = TrackDetails::default();
+    details.set("tags", "keep").unwrap();
+    let many = (0..=MAX_TAGS)
+        .map(|i| format!("t{i}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    assert_eq!(details.set("tags", &many), Err(DetailError::BadTags));
+    let long = "t".repeat(MAX_TAG_CHARS + 1);
+    assert_eq!(details.set("tags", &long), Err(DetailError::BadTags));
+    assert_eq!(details.tags, ["keep"]);
+    assert!(DetailError::BadTags.to_string().contains("tags"));
+}
+
+#[test]
+fn apply_changes_only_what_is_set() {
+    let spec = ExportSpec::new("my_track");
+    // Nothing set: the spec is untouched (the old export).
+    assert_eq!(TrackDetails::default().apply(&spec), spec);
+    let mut details = TrackDetails::default();
+    for (name, text) in [
+        ("displayName", "My Track"),
+        ("country", "Italy"),
+        ("city", "Scarperia"),
+        ("description", "Fast"),
+        ("tags", "circuit, original"),
+        ("author", "Me"),
+        ("version", "1.0"),
+    ] {
+        details.set(name, text).unwrap();
+    }
+    let out = details.apply(&spec);
+    assert_eq!(out.display_name, "My Track");
+    assert_eq!(out.country, "Italy");
+    assert_eq!(out.city, "Scarperia");
+    assert_eq!(out.description, "Fast");
+    assert_eq!(out.tags, ["circuit", "original"]);
+    assert_eq!((out.author.as_str(), out.version.as_str()), ("Me", "1.0"));
+}
+
+#[test]
+fn an_empty_display_name_keeps_the_files_name() {
+    let mut spec = ExportSpec::new("id");
+    spec.display_name = "From the file".into();
+    assert_eq!(
+        TrackDetails::default().apply(&spec).display_name,
+        "From the file"
+    );
+}
+
+#[test]
+fn saves_as_camel_case_and_reads_partial_objects() {
+    let mut details = TrackDetails::default();
+    details.set("displayName", "N").unwrap();
+    let value = serde_json::to_value(&details).unwrap();
+    assert_eq!(value["displayName"], "N");
+    let back: TrackDetails = serde_json::from_value(serde_json::json!({"city": "C"})).unwrap();
+    assert_eq!(back.city, "C");
+    assert!(TrackDetails::default().is_empty());
+}

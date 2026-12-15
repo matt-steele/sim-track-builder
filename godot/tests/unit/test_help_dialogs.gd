@@ -3,6 +3,7 @@ extends "res://tests/unit_test.gd"
 
 const HelpDialogs := preload("res://ui/shell/help_dialogs.gd")
 const Commands := preload("res://ui/shell/commands.gd")
+const StatusLog := preload("res://ui/shell/status_log.gd")
 
 
 func _commands() -> RefCounted:
@@ -28,3 +29,21 @@ func test_dialogs_are_built() -> void:
 	check(grid.get_child_count() == 2 * (1 + HelpDialogs.MAP_KEYS.size()), "grid cells")
 	var about: AcceptDialog = add(HelpDialogs.about_dialog())
 	check(about.dialog_text.contains(TrackSession.core_version()), "version")
+
+
+func test_history_dialog_lists_the_messages_newest_first() -> void:
+	var log := StatusLog.new()
+	var empty: AcceptDialog = add(HelpDialogs.history_dialog(log))
+	check(empty.title == HelpDialogs.HISTORY_TITLE, "title")
+	check(_history_text(empty) == StatusLog.EMPTY_TEXT, "empty text")
+	log.add("old", false, "09:00:00")
+	log.add("new", true, "09:00:01")
+	var dialog: AcceptDialog = add(HelpDialogs.history_dialog(log))
+	var text := _history_text(dialog)
+	check(text.begins_with("09:00:01  Error: new") and text.ends_with("old"), text)
+
+
+## The text of the history dialog's own label (not the dialog's built-in one).
+func _history_text(dialog: AcceptDialog) -> String:
+	var scroll: ScrollContainer = dialog.find_children("*", "ScrollContainer", true, false)[0]
+	return (scroll.get_child(0) as Label).text

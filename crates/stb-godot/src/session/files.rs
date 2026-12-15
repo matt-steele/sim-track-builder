@@ -65,16 +65,22 @@ impl Session {
         let text = fs::read_to_string(path).map_err(describe_error)?;
         let doc = open_file(&text).map_err(describe_error)?;
         let now = self.now();
-        self.editor.open(doc, now).map_err(describe_error)
+        self.editor.open(doc, now).map_err(describe_error)?;
+        // What was just read is the saved state, so there is nothing unsaved yet.
+        self.mark_saved();
+        Ok(())
     }
 
     /// Saves the layout as a `.stbtrack` file; `name` replaces the file's name when not empty.
     ///
     /// # Errors
     /// The reason, as text for the UI.
-    pub fn save_path(&self, path: &Path, name: &str) -> Result<(), String> {
+    pub fn save_path(&mut self, path: &Path, name: &str) -> Result<(), String> {
         let text = self.editor.document().to_file_text(name, &now_iso());
-        fs::write(path, text).map_err(describe_error)
+        fs::write(path, text).map_err(describe_error)?;
+        // The file now holds exactly this document.
+        self.mark_saved();
+        Ok(())
     }
 
     /// The names of the built-in presets, in menu order.
@@ -96,7 +102,10 @@ impl Session {
         let now = self.now();
         self.editor
             .open(doc.map_err(describe_error)?, now)
-            .map_err(describe_error)
+            .map_err(describe_error)?;
+        // A preset is a fresh, untitled track: nothing to save yet.
+        self.mark_saved();
+        Ok(())
     }
 
     /// Replaces the layout with a new, default track (File > New track). Undoable, so
@@ -108,7 +117,10 @@ impl Session {
         let now = self.now();
         self.editor
             .open(Document::default(), now)
-            .map_err(describe_error)
+            .map_err(describe_error)?;
+        // A new track is untitled and unedited, so nothing is unsaved.
+        self.mark_saved();
+        Ok(())
     }
 
     /// Builds, checks and writes the closed layout to `<out_dir>/<id>/`; reports that
