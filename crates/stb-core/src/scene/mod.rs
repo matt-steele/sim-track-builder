@@ -28,7 +28,7 @@ pub use fit::{
     MIN_GRASS_M, fit_grass_width, fit_markers, fit_markers_at, start_on_straight, starting_at,
     straightest_start,
 };
-pub use kerb::{KERB_STRIPE_TILE_M, KERB_STRIPS, kerb_nodes, road_range};
+pub use kerb::{KERB_STRIPE_TILE_M, KERB_STRIPS, kerb_meshes, kerb_nodes, road_range};
 pub use markers::{
     MAX_SLOTS, MarkerLayout, grid_slot_offset, is_marker, marker_extent, marker_mesh,
     place_markers, place_markers_with_pits,

@@ -43,7 +43,8 @@ fn cross(kerbs: &KerbBands, side: Side, frame: &Frame) -> Option<KerbCross> {
 /// The runs of rows with a kerb on `side`, as `(first, last)` row numbers that count
 /// on past the end of the lap (row `i` is frame `i % len`). Each run includes the
 /// kerb-free row before and after it, where it tapers to nothing; a kerb right round
-/// the lap is one run from row 0 to row `len`.
+/// the lap is one run from row 0 to row `len`. On an open road (`kerbs.closed` false,
+/// which only the 3D preview draws) runs never wrap past the last row.
 fn runs(line: &Centreline, kerbs: &KerbBands, side: Side) -> Vec<(usize, usize)> {
     let n = line.len();
     let on: Vec<bool> = line
@@ -51,6 +52,9 @@ fn runs(line: &Centreline, kerbs: &KerbBands, side: Side) -> Vec<(usize, usize)>
         .iter()
         .map(|f| cross(kerbs, side, f).is_some())
         .collect();
+    if !kerbs.closed {
+        return open_runs(&on);
+    }
     // Start the scan on a kerb-free row, so no run is split by the lap's end.
     let Some(free) = on.iter().position(|o| !o) else {
         return vec![(0, n)];
@@ -66,6 +70,27 @@ fn runs(line: &Centreline, kerbs: &KerbBands, side: Side) -> Vec<(usize, usize)>
             }
             _ => {}
         }
+    }
+    found
+}
+
+/// The runs of an open road's rows flagged `on`, as [`runs`] gives them, but cut at
+/// the road's ends: a run touching the first or last row starts or stops there.
+fn open_runs(on: &[bool]) -> Vec<(usize, usize)> {
+    let mut found = Vec::new();
+    let mut start = None;
+    for (row, &here) in on.iter().enumerate() {
+        match (here, start) {
+            (true, None) => start = Some(row.saturating_sub(1)),
+            (false, Some(first)) => {
+                found.push((first, row));
+                start = None;
+            }
+            _ => {}
+        }
+    }
+    if let Some(first) = start {
+        found.push((first, on.len() - 1));
     }
     found
 }
@@ -167,6 +192,28 @@ fn pieces((first, last): (usize, usize), max_rows: usize) -> Vec<(usize, usize)>
     out
 }
 
+/// The kerb meshes along `line` (a lap whose distances `kerbs` is measured on), left
+/// edge then right, each using material `material` and holding at most `max_vertices`
+/// vertices. The export names them (`kerb_nodes`); the 3D preview draws them as they are.
+#[must_use]
+pub fn kerb_meshes(
+    line: &Centreline,
+    kerbs: &KerbBands,
+    material: i32,
+    max_vertices: usize,
+) -> Vec<Mesh> {
+    let max_rows = max_vertices / (KERB_STRIPS + 1);
+    let mut meshes = Vec::new();
+    for side in [Side::Left, Side::Right] {
+        for run in runs(line, kerbs, side) {
+            for rows in pieces(run, max_rows) {
+                meshes.push(run_mesh(line, kerbs, side, rows, material));
+            }
+        }
+    }
+    meshes
+}
+
 /// The kerb meshes along `line` (the exported lap, whose distances `kerbs` is measured
 /// on), left edge then right, named `<sector>KERB<number>` with `counter` numbering
 /// them after the meshes before. Each mesh has at most `max_vertices` vertices.
@@ -178,19 +225,14 @@ pub fn kerb_nodes(
     max_vertices: usize,
     counter: &mut usize,
 ) -> Vec<Node> {
-    let max_rows = max_vertices / (KERB_STRIPS + 1);
-    let mut nodes = Vec::new();
-    for side in [Side::Left, Side::Right] {
-        for run in runs(line, kerbs, side) {
-            for rows in pieces(run, max_rows) {
-                *counter += 1;
-                let mesh = run_mesh(line, kerbs, side, rows, material);
-                let name = Surface::Kerb.mesh_name(nodes.len() + 1, *counter);
-                nodes.push(Node::mesh(&name, mesh));
-            }
-        }
-    }
-    nodes
+    kerb_meshes(line, kerbs, material, max_vertices)
+        .into_iter()
+        .enumerate()
+        .map(|(i, mesh)| {
+            *counter += 1;
+            Node::mesh(&Surface::Kerb.mesh_name(i + 1, *counter), mesh)
+        })
+        .collect()
 }
 
 #[cfg(test)]

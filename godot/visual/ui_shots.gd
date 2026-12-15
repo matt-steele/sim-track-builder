@@ -16,6 +16,10 @@ const BANKED_LEFT_M := 7.5
 ## stripes show, and which kerb is selected.
 const KERB_ZOOM := 6.0
 const KERB_SELECTED := 1
+## The sixth picture (kerbs in the 3D preview, T-020): which kerb mesh the camera
+## frames, and how steeply it looks down on it, degrees.
+const PREVIEW_KERB_MESH := 0
+const PREVIEW_KERB_PITCH_DEG := 25.0
 
 
 ## Frames the editor needs after a change before it has laid out and drawn.
@@ -58,6 +62,17 @@ static func _show_kerbs(tree: SceneTree, main: Control) -> void:
 	await _settle(tree)
 
 
+## Shows the 3D preview with the camera framing one kerb from a low angle.
+static func _show_preview_kerbs(tree: SceneTree, main: Control) -> void:
+	var preview: SubViewportContainer = main.map_area.preview
+	main.map_area.show_view(main.map_area.View.PREVIEW)
+	await _settle(tree)
+	preview.orbit.frame(preview.kerbs[PREVIEW_KERB_MESH].get_aabb())
+	preview.orbit.pitch = deg_to_rad(PREVIEW_KERB_PITCH_DEG)
+	preview._apply_camera()
+	await _settle(tree)
+
+
 ## Loads the editor into the window and returns `{shot name: Image}` for its fixed states.
 ## The editor is freed afterwards.
 static func take(tree: SceneTree) -> Dictionary:
@@ -81,10 +96,11 @@ static func take(tree: SceneTree) -> Dictionary:
 	main.map_area.show_view(main.map_area.View.PREVIEW)
 	await _settle(tree)
 	pictures["ui_preview_3d"] = _grab(tree)
-	# Back on the map's Elevation view, the default kerbs, one selected (T-020).
-	main.map_area.show_view(main.map_area.View.ELEVATION)
+	# Back on the map, the default kerbs, one selected (T-020), then them in 3D.
 	await _show_kerbs(tree, main)
 	pictures["ui_kerbs"] = _grab(tree)
+	await _show_preview_kerbs(tree, main)
+	pictures["ui_preview_kerbs"] = _grab(tree)
 	tree.root.remove_child(main)
 	main.free()
 	return pictures

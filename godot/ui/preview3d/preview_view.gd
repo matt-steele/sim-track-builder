@@ -17,6 +17,10 @@
 ## in its surface's colours (area_layer.gd). With `runoff_editing` on, each boundary
 ## point has a knob; dragging it raises or lowers the point live, and `runoff_edited`
 ## fires when the drag ends.
+##
+## Kerbs (T-020): the kerbs are drawn as the export builds them, in the kerb track
+## shader material, with the road cut away under them; on an open layout they stop
+## at the road's ends.
 extends SubViewportContainer
 
 ## An elevation point's knob or arrow was pressed.
@@ -71,6 +75,9 @@ var camera := Camera3D.new()
 ## One MeshInstance3D per terrain tile, row by row, and the road strip.
 var tiles: Array[MeshInstance3D] = []
 var road := MeshInstance3D.new()
+## One MeshInstance3D per kerb mesh, under their own node.
+var kerbs: Array[MeshInstance3D] = []
+var _kerb_root := Node3D.new()
 var _terrain_root := Node3D.new()
 ## Track shader materials, shared by every preview so their textures are made once
 ## per run (at most one per surface texture, so memory stays bounded).
@@ -118,6 +125,7 @@ func _init() -> void:
 	road.material_override = track_materials.for_part(TrackShaders.road_part())
 	areas.track_materials = track_materials
 	viewport.add_child(road)
+	viewport.add_child(_kerb_root)
 	viewport.add_child(handle)
 	knobs.visible = false
 	viewport.add_child(knobs)
@@ -182,6 +190,7 @@ func rebuild() -> String:
 		return error
 	_rebuild_tiles()
 	road.mesh = MeshBuilder.array_mesh(preview.road_mesh())
+	sync_kerbs()
 	_sync_handle()
 	_sync_knobs()
 	_sync_areas()
@@ -202,6 +211,20 @@ func _rebuild_tiles() -> void:
 		tiles.append(tile)
 	for i in count:
 		update_tile(i)
+
+
+## Redraws the kerbs from the core, reusing the mesh instances already there.
+func sync_kerbs() -> void:
+	var list: Array = preview.kerb_meshes()
+	while kerbs.size() > list.size():
+		kerbs.pop_back().queue_free()
+	while kerbs.size() < list.size():
+		var instance := MeshInstance3D.new()
+		instance.material_override = track_materials.for_part(TrackShaders.kerb_part())
+		_kerb_root.add_child(instance)
+		kerbs.append(instance)
+	for i in list.size():
+		kerbs[i].mesh = MeshBuilder.array_mesh(list[i])
 
 
 ## Refills tile `index` from the core.
@@ -298,6 +321,7 @@ func update_track() -> void:
 	for index in preview.update_track(_session):
 		update_tile(index)
 	road.mesh = MeshBuilder.array_mesh(preview.road_mesh())
+	sync_kerbs()
 	_sync_knobs()
 	_sync_areas()
 
