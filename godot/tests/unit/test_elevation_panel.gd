@@ -93,3 +93,34 @@ func test_select_point_emits() -> void:
 	panel.selection_changed.connect(func() -> void: fired[0] = true)
 	panel.select_point("h9")
 	check(fired[0] and panel.selected_point == "h9", "select")
+
+
+func test_slider_slides_the_selected_point_and_shows_its_place() -> void:
+	var panel := _panel()
+	panel.refresh()
+	check(panel.position_row.visible and panel.lap_length() > 100.0, "slider shown")
+	var before: float = panel.selected_view(panel.session.elevation_points())["s"]
+	check_near(panel.position_slider.value, before, "slider position", 0.01)
+	panel.position_slider.value = before + 40.0
+	var after: float = panel.selected_view(panel.session.elevation_points())["s"]
+	check_near(after, before + 40.0, "slid", 0.6)
+	check(not panel.slide_to(NAN), "bad distance accepted")
+	panel.set_editing(false)
+	panel.selected_point = ""
+	panel.refresh()
+	check(not panel.position_row.visible, "slider shown with nothing selected")
+
+
+func test_remove_point_selects_and_removes_it() -> void:
+	var panel := _panel()
+	var id: String = panel.selected_point
+	panel.select_point("")
+	check(panel.remove_point(id) and panel.session.elevation_points().is_empty(), "not removed")
+
+
+func test_fit_button_asks_for_a_fit() -> void:
+	var panel := _panel(false)
+	var asked := [false]
+	panel.fit_requested.connect(func() -> void: asked[0] = true)
+	panel.fit_button.pressed.emit()
+	check(asked[0], "no fit request")

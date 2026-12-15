@@ -10,6 +10,9 @@ const MARGIN_TOP_PX := 28.0
 const MARGIN_BOTTOM_PX := 56.0
 ## The smallest height range drawn, metres, so a flat track is not magnified into hills.
 const MIN_RANGE_M := 4.0
+## The most and least metres of height the plot can span (vertical zoom limits).
+const MIN_ZOOM_RANGE_M := 0.5
+const MAX_ZOOM_RANGE_M := 4000.0
 ## Spare height above and below the track's range, as a fraction of the range.
 const HEIGHT_SPARE := 0.15
 ## The most and least metres of lap one pixel can show (zoom limits).
@@ -38,6 +41,13 @@ func plot_rect() -> Rect2:
 	return Rect2(top_left, inner.max(Vector2.ONE))
 
 
+## The strip left of the plot where the height labels are; dragging up or down in it
+## zooms the height axis (T-108).
+func height_axis_rect() -> Rect2:
+	var plot := plot_rect()
+	return Rect2(0.0, plot.position.y, plot.position.x, plot.size.y)
+
+
 ## Shows the whole lap of `length` metres across the plot.
 func fit_length(length: float) -> void:
 	length_m = maxf(length, MIN_VISIBLE_M)
@@ -57,6 +67,25 @@ func fit_heights(heights: PackedFloat32Array) -> void:
 	var half := maxf(high - low, MIN_RANGE_M) / 2.0 * (1.0 + HEIGHT_SPARE * 2.0)
 	low_m = middle - half
 	high_m = middle + half
+
+
+## Whether every height in `heights` (metres) is inside the plot's height range.
+func contains_heights(heights: PackedFloat32Array) -> bool:
+	for h in heights:
+		if h < low_m or h > high_m:
+			return false
+	return true
+
+
+## Sets the height range to `range_m` metres tall (clamped to the zoom limits) with
+## height `anchor_h` at pixel row `y`, so a drag can zoom about where it began.
+func zoom_heights_to(range_m: float, anchor_h: float, y: float) -> void:
+	# The anchor keeps its share of the plot height, whatever the range.
+	var plot := plot_rect()
+	var range_clamped := clampf(range_m, MIN_ZOOM_RANGE_M, MAX_ZOOM_RANGE_M)
+	var below := (plot.end.y - y) / plot.size.y
+	low_m = anchor_h - below * range_clamped
+	high_m = low_m + range_clamped
 
 
 ## The pixel for distance `s` and height `h`, metres.

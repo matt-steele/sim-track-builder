@@ -156,6 +156,7 @@ func _ready() -> void:
 		panel.selection_changed.connect(refresh)
 		panel.failed.connect(show_error)
 	file_actions.fit_requested.connect(view.fit)
+	elevation_panel.fit_requested.connect(fit_view)
 	export_panel.exported.connect(on_exported)
 	commands = EditorCommands.build(self)
 	menu_bar.build(commands)
@@ -210,6 +211,7 @@ func _ready() -> void:
 	map_area.elevation.point_picked.connect(elevation_panel.select_point)
 	map_area.elevation.point_added.connect(elevation_panel.point_added)
 	map_area.elevation.point_edited.connect(elevation_panel.point_dragged)
+	map_area.elevation.point_delete_requested.connect(elevation_panel.remove_point)
 	map_area.elevation.element_picked.connect(pick_from_map)
 	map_area.preview.runoff_picked.connect(pick_runoff.bind(true))
 	map_area.preview.runoff_edited.connect(on_edited)
@@ -558,7 +560,6 @@ func sync_elevation_view() -> void:
 	preview.elevation_editing = elevation_panel.editing()
 	preview.elevation_adding = elevation_panel.adding()
 	preview.elevation_selected = elevation_panel.selected_point
-	map_area.elevation.adding = elevation_panel.adding()
 	map_area.elevation.selected_point = elevation_panel.selected_point
 
 

@@ -6,6 +6,9 @@
 ## drags in the 3D preview and the Elevation view come here as edits too.
 extends "res://ui/panel.gd"
 
+## The Fit view button was pressed: show the whole lap and every height (T-109).
+signal fit_requested
+
 const UnitSpin := preload("res://ui/unit_spin.gd")
 
 const LongSection := preload("res://ui/long_section.gd")
@@ -15,13 +18,17 @@ const EDGE_BOTH := "both"
 const EDGE_LEFT := "left"
 const EDGE_RIGHT := "right"
 ## Words shown in the card.
-const HINT_TEXT := "In the 3D preview or the Elevation view, drag a knob to raise or lower that edge, or the arrow to slide the point along the road. Linked edges move together; split them to bank the road. In the Elevation view, double-click to add a point."
+const HINT_TEXT := "In the Elevation view, click bare road to add a point, drag a knob to raise or lower that edge, drag the arrow (or use the slider) to slide the point along the road, and right-click a knob to remove it. Drag up or down on the height labels to zoom the heights. Linked edges move together; split them to bank the road. The 3D preview has the same knobs."
 const ADD_TEXT := "Add point"
 const ADDING_TEXT := "Click the road in the 3D preview or Elevation view"
 const FLAT_TEXT := "Flat: no elevation points yet"
 const COUNT_TEXT := "%d elevation points, %.1f m to %.1f m"
 const NONE_SELECTED_TEXT := "Select a point's knob or arrow to edit it."
 const SELECTED_TEXT := "Point at %.0f m"
+const FIT_TEXT := "Fit view"
+const POSITION_TEXT := "Position along the lap"
+## Slider step, metres: the layout's sample spacing, as the Elevation view snaps slides.
+const POSITION_STEP_M := 0.5
 const GRADE_TEXT := "Grade in %+.1f%%, out %+.1f%%"
 ## Height field step, metres, and the factor turning a grade into a percentage.
 const HEIGHT_STEP_M := 0.1
@@ -38,6 +45,10 @@ var right_spin: SpinBox = UnitSpin.new()
 var link_toggle := CheckBox.new()
 var grade_label := Label.new()
 var remove_button := Button.new()
+var fit_button := Button.new()
+var position_row := VBoxContainer.new()
+var position_label := Label.new()
+var position_slider := HSlider.new()
 var hint := Label.new()
 ## The selected point's id, or empty.
 var selected_point := ""
@@ -62,14 +73,28 @@ func _build() -> void:
 	link_toggle.text = "Link edges"
 	link_toggle.toggled.connect(func(on: bool) -> void: set_linked(on))
 	add_child(link_toggle)
+	_build_position_row()
 	add_child(grade_label)
 	remove_button.text = "Remove point"
 	remove_button.pressed.connect(remove_selected)
 	add_child(remove_button)
+	fit_button.text = FIT_TEXT
+	fit_button.pressed.connect(func() -> void: fit_requested.emit())
+	add_child(fit_button)
 	hint.text = HINT_TEXT
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
 	add_child(hint)
+
+
+## The slider that slides the selected point along the lap (T-105).
+func _build_position_row() -> void:
+	position_label.text = POSITION_TEXT
+	position_slider.step = POSITION_STEP_M
+	position_slider.value_changed.connect(func(value: float) -> void: slide_to(value))
+	position_row.add_child(position_label)
+	position_row.add_child(position_slider)
+	add_child(position_row)
 
 
 ## A labelled height field that sets `edge` of the selected point.
@@ -140,6 +165,23 @@ func remove_selected() -> bool:
 	return report(session.remove_elevation(id))
 
 
+## Slides the selected point to plan distance `s_m` along the lap.
+func slide_to(s_m: float) -> bool:
+	return report(session.slide_elevation_to_s(selected_point, s_m))
+
+
+## Selects point `id` and removes it (a right-click on its knob).
+func remove_point(id: String) -> bool:
+	selected_point = id
+	return remove_selected()
+
+
+## The lap's length, metres (the slider's far end).
+func lap_length() -> float:
+	var section: PackedVector4Array = session.elevation_section(2)
+	return section[section.size() - 1].x if section.size() > 1 else 0.0
+
+
 ## The selected point as TrackSession.elevation_points() gives it, or empty.
 func selected_view(points: Array) -> Dictionary:
 	for point: Dictionary in points:
@@ -178,10 +220,13 @@ func _show_selected(view: Dictionary) -> void:
 	left_spin.get_parent().visible = has and not linked
 	right_spin.get_parent().visible = has and not linked
 	link_toggle.visible = has
+	position_row.visible = has
 	grade_label.visible = has
 	remove_button.disabled = not has
 	if not has:
 		return
+	position_slider.max_value = lap_length()
+	position_slider.set_value_no_signal(view["s"])
 	height_spin.show_metric((view["left_m"] + view["right_m"]) / 2.0)
 	left_spin.show_metric(view["left_m"])
 	right_spin.show_metric(view["right_m"])

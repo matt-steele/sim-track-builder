@@ -82,3 +82,25 @@ func test_nice_step_and_grid_values() -> void:
 	check_near(SideScale.nice_step(48.0 / 9.5), 10.0, "rounds up past 5 to 10")
 	check(SideScale.grid_values(-3.0, 7.0, 5.0) == PackedFloat32Array([0.0, 5.0]), "values")
 	check(SideScale.grid_values(0.0, 10.0, 5.0) == PackedFloat32Array([0.0, 5.0, 10.0]), "ends included")
+
+
+func test_contains_heights_and_zoom_heights_to() -> void:
+	var axes := SideScale.new()
+	axes.fit_heights(PackedFloat32Array([0.0, 10.0]))
+	check(axes.contains_heights(PackedFloat32Array([0.0, 10.0])) and not axes.contains_heights(PackedFloat32Array([40.0])), "contains")
+	check(axes.contains_heights(PackedFloat32Array()), "empty")
+	var y := axes.plot_rect().position.y + 40.0
+	var anchor := axes.h_at(y)
+	axes.zoom_heights_to(2.0, anchor, y)
+	check_near(axes.high_m - axes.low_m, 2.0, "range")
+	check_near(axes.h_at(y), anchor, "anchor held")
+	axes.zoom_heights_to(0.0, anchor, y)
+	check_near(axes.high_m - axes.low_m, SideScale.MIN_ZOOM_RANGE_M, "min range")
+	axes.zoom_heights_to(1.0e9, anchor, y)
+	check_near(axes.high_m - axes.low_m, SideScale.MAX_ZOOM_RANGE_M, "max range")
+
+
+func test_height_axis_rect_is_the_label_strip() -> void:
+	var axes := SideScale.new()
+	var rect := axes.height_axis_rect()
+	check(rect.end.x == axes.plot_rect().position.x and rect.size.y == axes.plot_rect().size.y, "strip")

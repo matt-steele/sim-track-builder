@@ -322,12 +322,15 @@ func test_elevation_view_edits_points_and_picks_elements() -> void:
 	main.elevation_panel.set_editing(true)
 	var view: Control = main.map_area.elevation
 	check(view.visible and not main.map_area.preview.visible, "editing left the Elevation view")
-	main.elevation_panel.add_button.button_pressed = true
-	check(view.adding, "adding not passed on")
 	var id: String = main.session.add_elevation_at_s(100.0)
 	view.point_added.emit(id)
 	check(main.elevation_panel.selected_point == id and view.selected_point == id, "add not passed on")
-	check(not view.adding, "still adding")
+	view.point_delete_requested.emit(id)
+	check(main.session.elevation_points().is_empty() and main.elevation_panel.selected_point == "", "delete not passed on")
+	id = main.session.add_elevation_at_s(100.0)
+	view.point_added.emit(id)
+	main.elevation_panel.fit_button.pressed.emit()
+	check(view._heights_fitted and not view._heights_manual, "fit not passed on")
 	main.session.set_elevation_height(id, "both", 3.0)
 	view.point_edited.emit()
 	check(main.elevation_panel.state_label.text != main.elevation_panel.FLAT_TEXT, "edit not refreshed")
