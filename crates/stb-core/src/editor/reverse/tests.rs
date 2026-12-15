@@ -165,6 +165,23 @@ fn the_start_line_keeps_its_place_on_the_start_straight() {
 }
 
 #[test]
+fn the_start_line_keeps_its_place_on_a_run_of_straights() {
+    let mut editor = stadium();
+    // Make the first element and its neighbour one run of straights.
+    editor.change_kind(1, ElementKind::Straight, 0).unwrap();
+    editor.set_start_element(Some(1), 0).unwrap();
+    editor.set_start_line(100.0, 0).unwrap();
+    let (_, run_length) = editor.start_straight().expect("chosen");
+    assert!(run_length > 300.0, "more than one element: {run_length}");
+    editor.reverse_direction(0).unwrap();
+    // 100 m from the run's start is now that far from its other end.
+    let (_, reversed_length) = editor.start_straight().expect("still chosen");
+    assert!((reversed_length - run_length).abs() < 1e-6);
+    let line = editor.document().start_line_m().unwrap();
+    assert!((line - (run_length - 100.0)).abs() < 1e-6, "{line}");
+}
+
+#[test]
 fn an_element_remembers_its_other_kinds_mirrored() {
     let mut editor = stadium();
     editor.change_kind(1, ElementKind::Straight, 0).unwrap();

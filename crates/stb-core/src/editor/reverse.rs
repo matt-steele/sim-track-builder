@@ -102,18 +102,18 @@ impl Document {
         self.reverse_walls();
         self.reverse_sector_lines();
         // The line keeps its place: its distance from the straight's other end.
-        if let (Some(index), Some(line_m)) =
-            (self.start_element_before_reversal(), self.start_line_m)
-        {
-            self.start_line_m = Some(layout.element_length_m(index) - line_m);
+        if let (Some(run), Some(line_m)) = (self.start_run_before_reversal(), self.start_line_m) {
+            let length: f64 = run.map(|i| layout.element_length_m(i)).sum();
+            self.start_line_m = Some(length - line_m);
         }
     }
 
-    /// Index of the start/finish straight counted in the order before reversal, read
-    /// after the ids were reversed.
-    fn start_element_before_reversal(&self) -> Option<usize> {
-        let reversed = self.start_element()?;
-        Some(self.ids.len() - 1 - reversed)
+    /// Indices of the start/finish straight's run of elements counted in the order
+    /// before reversal, read after the ids were reversed.
+    fn start_run_before_reversal(&self) -> Option<std::ops::RangeInclusive<usize>> {
+        let run = self.start_run()?;
+        let last = self.ids.len() - 1;
+        Some((last - run.end())..=(last - run.start()))
     }
 }
 

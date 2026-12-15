@@ -79,6 +79,13 @@ impl Session {
         self.editor().document().start_element()
     }
 
+    /// Whether the element at `index` is part of the chosen start/finish straight, which
+    /// spans every consecutive straight element around the chosen one.
+    #[must_use]
+    pub fn in_start_run(&self, index: usize) -> bool {
+        self.editor().document().in_start_run(index)
+    }
+
     /// Chooses the straight at `index` as the start/finish, or automatic with `None`.
     ///
     /// # Errors
@@ -95,23 +102,26 @@ impl Session {
     /// # Errors
     /// The reason, as text for the UI (for example, no straight is chosen).
     pub fn drag_start_line(&mut self, at: [f64; 2]) -> Result<(), String> {
-        let index = self
-            .start_element()
+        let run = self
+            .editor()
+            .document()
+            .start_run()
             .ok_or_else(|| "choose a start/finish straight first".to_owned())?;
-        // The nearest centreline sample within the straight gives the distance along it.
+        // The nearest centreline sample within the straight (all of its elements) gives
+        // the distance along it.
         let layout = self.editor().layout();
         let (x, y) = (at[0], -at[1]);
         let nearest = layout
             .samples
             .iter()
-            .filter(|s| s.element == index)
+            .filter(|s| run.contains(&s.element))
             .min_by(|a, b| {
                 let da = (a.pose.x - x).hypot(a.pose.y - y);
                 let db = (b.pose.x - x).hypot(b.pose.y - y);
                 da.total_cmp(&db)
             })
             .map_or(0.0, |s| s.s);
-        let along = nearest - layout.element_starts[index];
+        let along = nearest - layout.element_starts[*run.start()];
         let now = self.now();
         self.editor
             .set_start_line(along, now)

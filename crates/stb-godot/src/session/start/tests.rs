@@ -70,3 +70,22 @@ fn a_pit_lane_counts_its_own_boxes() {
     s.remove_pit_lane().unwrap();
     assert_eq!(s.pit_box_count(), None);
 }
+
+#[test]
+fn the_start_line_drags_along_a_whole_run_of_straights() {
+    let mut s = stadium();
+    // Make the corner a straight so elements 0 to 2 are one run.
+    s.change_kind(1, "straight").expect("straight");
+    s.set_start_element(Some(0)).expect("straight");
+    assert!(s.in_start_run(1) && s.in_start_run(2) && !s.in_start_run(3));
+    for index in 0..3 {
+        assert!(s.summary(index).ends_with(START_MARK), "element {index}");
+    }
+    // Dragging to a point on the run's last element moves the line past the first element.
+    let layout = s.editor().layout();
+    let target = layout.samples.iter().find(|p| p.element == 2).unwrap().pose;
+    let first_length = layout.element_length_m(0);
+    s.drag_start_line([target.x, -target.y]).expect("drag");
+    let line = s.editor().document().start_line_m().expect("dragged");
+    assert!(line > first_length, "{line} should be past {first_length}");
+}
