@@ -4,17 +4,40 @@
 //! check's file skip quietly when it cannot be read, so a problem is reported once.
 
 mod data_files;
+mod kn5;
 mod structure;
+mod textures;
+mod vertex_limit;
 
 pub use data_files::{DataFiles, UI_LENGTH, UI_PITBOXES, json_number};
+pub use kn5::Kn5Read;
 pub use structure::{RECOMMENDED, REQUIRED, Structure};
+pub use textures::Textures;
+pub use vertex_limit::VertexLimit;
+
+use stb_core::kn5::Kn5;
 
 use crate::check::Check;
+use crate::track::TrackFolder;
+
+/// Each model that parsed, with its file name. Models that failed are the kn5 check's to report.
+pub(crate) fn parsed_kn5s(track: &TrackFolder) -> impl Iterator<Item = (&str, &Kn5)> {
+    track
+        .kn5s()
+        .iter()
+        .filter_map(|m| m.kn5.as_ref().ok().map(|k| (m.file.as_str(), k)))
+}
 
 /// Every built-in check, cheapest first, so a broken layout is reported before heavy parsing.
 #[must_use]
 pub fn builtin() -> Vec<Box<dyn Check>> {
-    vec![Box::new(Structure), Box::new(DataFiles)]
+    vec![
+        Box::new(Structure),
+        Box::new(DataFiles),
+        Box::new(Kn5Read),
+        Box::new(VertexLimit),
+        Box::new(Textures),
+    ]
 }
 
 #[cfg(test)]

@@ -20,7 +20,9 @@
 pub mod check;
 pub mod checks;
 pub mod cli;
+pub mod dds;
 pub mod ini;
+pub mod png;
 pub mod report;
 pub mod track;
 mod validator;

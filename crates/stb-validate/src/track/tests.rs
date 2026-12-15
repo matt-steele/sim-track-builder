@@ -95,6 +95,8 @@ fn load_errors_describe_themselves() {
             .contains("denied")
     );
     assert_eq!(LoadError::Parse("line 3".into()).to_string(), "line 3");
+    let kn5 = LoadError::Kn5(stb_core::kn5::Kn5Error::BadMagic);
+    assert!(kn5.to_string().contains("sc6969"));
 }
 
 #[test]
@@ -139,7 +141,7 @@ fn bad_files_become_errors_not_panics() {
     fx.write(UI_JSON, b"{");
     fx.write(FAST_LANE, b"\x07\0\0\0");
     let track = fx.track();
-    assert!(matches!(track.kn5s()[0].kn5, Err(LoadError::Parse(_))));
+    assert!(matches!(track.kn5s()[0].kn5, Err(LoadError::Kn5(_))));
     assert!(matches!(track.ui(), Err(LoadError::Parse(_))));
     assert!(matches!(track.fast_lane(), Err(LoadError::Parse(_))));
     fx.write(MODELS_INI, b"junk");

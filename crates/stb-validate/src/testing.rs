@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use stb_core::export::{ExportSpec, build_track_files, write_files};
+use stb_core::kn5::{Kn5, Mesh, Vertex, read_kn5, write_kn5};
 use stb_core::track::{CentrelineSource, OvalSpec};
 use tempfile::TempDir;
 
@@ -57,6 +58,13 @@ impl Fixture {
         std::fs::remove_file(self.root.join(path)).unwrap();
     }
 
+    /// Reads `path` as a `.kn5`, lets `edit` change it, and writes it back.
+    pub fn edit_kn5(&self, path: &str, edit: impl FnOnce(&mut Kn5)) {
+        let mut kn5 = read_kn5(&self.read(path)).unwrap();
+        edit(&mut kn5);
+        self.write(path, write_kn5(&kn5).unwrap());
+    }
+
     /// Opens the folder fresh, so nothing is cached from an earlier look.
     pub fn track(&self) -> TrackFolder {
         TrackFolder::open(&self.root).unwrap()
@@ -85,4 +93,22 @@ impl Fixture {
 /// Whether any line contains `needle`.
 pub fn mentions(lines: &[String], needle: &str) -> bool {
     lines.iter().any(|l| l.contains(needle))
+}
+
+/// A mesh with `count` default vertices, no triangles and material 0.
+pub fn mesh(count: usize) -> Mesh {
+    Mesh {
+        cast_shadows: false,
+        visible: true,
+        transparent: false,
+        vertices: vec![Vertex::default(); count],
+        indices: Vec::new(),
+        material: 0,
+        layer: 0,
+        lod_in: 0.0,
+        lod_out: 0.0,
+        bounds_center: [0.0; 3],
+        bounds_radius: 0.0,
+        renderable: true,
+    }
 }

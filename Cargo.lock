@@ -473,6 +473,7 @@ name = "stb-validate"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "png",
  "serde_json",
  "stb-core",
  "tempfile",
