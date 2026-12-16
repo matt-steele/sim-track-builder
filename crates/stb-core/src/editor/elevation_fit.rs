@@ -7,19 +7,25 @@ use super::elevation::{ElevationPoint, lap_s};
 use super::state::Editor;
 use crate::ground::Landform;
 use crate::layout::{Layout, station_at};
+use crate::surface::RoadSurface;
 use crate::terrain::SeamShape;
-use crate::terrain_fit::{FitMarker, FitSpec, GroundProfile, fit_profile};
+use crate::terrain_fit::{
+    FitMarker, FitSpec, GroundProfile, REPORT_GRADE, SteepStretch, fit_profile, steep_stretches,
+};
 
 /// Merge key for fits, so a fit is one undo step.
 const FIT_KEY: &str = "terrain-fit";
 
 /// What a fit did.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct FitOutcome {
     /// Automatic points made.
     pub created: usize,
     /// Points the user had placed that the fit kept (or, with `replace_all`, dropped).
     pub manual: usize,
+    /// Where the fitted road is steeper than the validator's grade warning (T-230): the
+    /// fit does not flatten the road to hide them.
+    pub steep: Vec<SteepStretch>,
 }
 
 impl Document {
@@ -102,7 +108,40 @@ impl Document {
             }
             created += 1;
         }
-        Ok(FitOutcome { created, manual })
+        let steep = self.steep_after_fit(layout, count, spacing)?;
+        Ok(FitOutcome {
+            created,
+            manual,
+            steep,
+        })
+    }
+}
+
+impl Document {
+    /// The stretches of the road, as it is now, steeper than [`REPORT_GRADE`], read at
+    /// the same `count` samples `spacing_m` apart the fit used.
+    fn steep_after_fit(
+        &self,
+        layout: &Layout,
+        count: usize,
+        spacing_m: f64,
+    ) -> Result<Vec<SteepStretch>, EditError> {
+        let baseline = self
+            .elevation_baseline(layout)
+            .map_err(|e| EditError::BadField(e.to_string()))?;
+        // The centre height at each sample (the mean of the edges).
+        let heights: Vec<f64> = (0..count)
+            .map(|i| {
+                let section = baseline.section(i as f64 * spacing_m);
+                f64::midpoint(section.left_m, section.right_m)
+            })
+            .collect();
+        Ok(steep_stretches(
+            &heights,
+            spacing_m,
+            layout.closed,
+            REPORT_GRADE,
+        ))
     }
 }
 

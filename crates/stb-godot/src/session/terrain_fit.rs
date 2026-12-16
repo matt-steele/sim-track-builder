@@ -8,12 +8,18 @@ use stb_core::terrain_fit::FitSpec;
 use super::{Session, describe_error};
 
 /// What a fit did, for the card's message.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FitReport {
     /// Markers the fit made.
     pub created: usize,
     /// Markers of the user's own the fit worked round (kept, or dropped with "replace all").
     pub manual: usize,
+    /// Stretches of the fitted road steeper than the validator's grade warning (T-230).
+    pub steep: usize,
+    /// Where the first of them starts, metres along the lap (0 with none).
+    pub steep_start_m: f64,
+    /// The steepest grade among them, rise over run (0 with none).
+    pub steep_grade: f64,
 }
 
 impl Session {
@@ -51,9 +57,13 @@ impl Session {
             .editor
             .fit_to_terrain(spec, Some(shape), replace_all, now)
             .map_err(describe_error)?;
+        let worst = done.steep.iter().map(|s| s.max_grade).fold(0.0, f64::max);
         Ok(FitReport {
             created: done.created,
             manual: done.manual,
+            steep: done.steep.len(),
+            steep_start_m: done.steep.first().map_or(0.0, |s| s.start_s),
+            steep_grade: worst,
         })
     }
 

@@ -12,6 +12,7 @@ signal edit_done(error: String)
 
 const EditorTheme := preload("res://ui/editor_theme.gd")
 const UnitSpin := preload("res://ui/unit_spin.gd")
+const Units := preload("res://ui/units.gd")
 
 ## Words shown in the section.
 const HEADING_TEXT := "Fit to terrain"
@@ -22,6 +23,7 @@ const OFF_TEXT := "Not fitted: the land meets the road with the falloff below."
 const ON_TEXT := "Fitted: the land is held at the road edge's height, then slopes to the ground."
 const DONE_TEXT := "Fitted with %d points (%d of yours kept)."
 const REPLACED_TEXT := "Fitted with %d points (yours replaced)."
+const STEEP_TEXT := " %d stretches are steeper than %.0f%%, the first at %.0f m (up to %.0f%%): add a cut or a longer approach."
 const HINT_TEXT := "Lays the road on the ground: its centre follows the land within the band, climbing no steeper than the grade, with an elevation point where it needs one. Camber and profile stay as drawn. The land beside the road then keeps the road edge's height for the Hold distance and slopes to the ground over the Falloff (0 and 0 make a cliff). Select an elevation point to give it its own Hold and Falloff. Points you placed or edited are never moved unless you ask."
 ## Steps of the boxes: metres, percent, metres and metres.
 const BAND_STEP_M := 0.1
@@ -119,6 +121,8 @@ func fit() -> bool:
 	if error == "":
 		status.text = (REPLACED_TEXT % result["created"]) if replace_check.button_pressed \
 			else DONE_TEXT % [result["created"], result["manual"]]
+		if result["steep"] > 0:
+			status.text += Units.convert_text(STEEP_TEXT % [result["steep"], limits["report_grade"] * PERCENT, result["steep_start"], result["steep_grade"] * PERCENT])
 	edit_done.emit(error)
 	return error == ""
 

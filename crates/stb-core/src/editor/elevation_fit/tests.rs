@@ -185,3 +185,36 @@ fn a_shape_given_to_the_fit_becomes_the_default() {
     };
     assert!(editor.fit_to_terrain(&spec(), Some(bad), false, 3).is_err());
 }
+
+#[test]
+fn a_fit_reports_where_the_road_is_steeper_than_the_validator_allows() {
+    // A 15 m hill over 150 m radius is gentle: no report. A 60 m hill is steeper than 20 %
+    // at the fit's own 50 % grade limit, so the report names the stretch.
+    let mut gentle = hilly();
+    assert!(
+        gentle
+            .fit_to_terrain(&spec(), None, false, 2)
+            .unwrap()
+            .steep
+            .is_empty()
+    );
+    let mut sheer = Editor::default();
+    let mut base = Document::from_track(stadium_spec(), ids(), FileMeta::default());
+    let mut probe = Editor::default();
+    probe.open(base.clone(), 0).unwrap();
+    let pose = probe.layout().track_at(200.0).pose;
+    base.add_terrain_point(pose.x, -pose.y, 60.0, 90.0).unwrap();
+    sheer.open(base, 1).unwrap();
+    let steep = FitSpec {
+        max_grade: 0.5,
+        ..spec()
+    };
+    let outcome = sheer.fit_to_terrain(&steep, None, false, 2).unwrap();
+    assert!(!outcome.steep.is_empty());
+    assert!(
+        outcome
+            .steep
+            .iter()
+            .all(|s| s.max_grade > REPORT_GRADE && s.end_s > s.start_s)
+    );
+}

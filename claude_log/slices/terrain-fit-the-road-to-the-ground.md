@@ -2,7 +2,7 @@
 
 **Done when:** On a hilly track, Fit to terrain places elevation markers so the road centre follows the ground within an editable band and grade, and the land holds the road's level for the Hold distance, then slopes over the Falloff to meet the terrain, with per-marker overrides, in the 3D preview and the export
 
-**Status:** in progress (T-227 #341, T-228 #344, T-229 next PR)
+**Status:** in progress (T-227 #341, T-228 #344, T-229 #347, T-230 next PR)
 
 ## What exists now
 
@@ -22,11 +22,18 @@
   card's `elevation_shape.gd` gives the selected point its own Hold and Falloff. Bridge:
   `terrain_fit_api.rs` (`fit_limits`, `land_shape`, `fit_to_terrain`, `set_elevation_shape`) over
   `session/terrain_fit.rs`.
-- Still to come: T-230 fixture, over-grade report and CI.
+- **T-230, report and CI:** `terrain_fit::steep_stretches` names where the fitted road is steeper
+  than the validator's 20% (`FitOutcome::steep`; the card's status line says where and how steep);
+  the fit does not flatten the road to hide them. `stb-validate/tests/golden_fit.rs` fits the
+  imported-ground circuit, checks the road follows the ground, and exports and validates it
+  (no `ground-gaps`), including a cliff (0/0) and the widest bench (90/90).
 
 ## Follow-ups
 
 - Confirm with Matt that "held at road level" means a level bench at the edge height (T-228).
+- The gap fill between close roads, and seams of areas away from the road, still use the plain
+  falloff settings and the nearest road's shape respectively; revisit if the look needs it.
+- A supervised look at a real GeoTIFF export in the 3D preview (Matt).
 
 ## Wrap-up
 
