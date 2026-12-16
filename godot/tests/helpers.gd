@@ -48,3 +48,12 @@ static func beside_left(session: TrackSession, along_m: float, out_m: float) -> 
 ## `session` with a gravel trap placed 20 m outside the left edge of its first straight; returns its id.
 static func add_area(session: TrackSession) -> String:
 	return session.add_runoff_area_at("gravel", beside_left(session, 150.0, 20.0))["id"]
+
+
+## `session` with a tree band (T-043) on the right of the road between the edge samples
+## `from_m` and `to_m` metres' worth in (see `beside_left`); returns its id. The clicks
+## land 1 m right of the centre line, so the band takes the default gap.
+static func add_tree_band(session: TrackSession, from_m := 100.0, to_m := 300.0) -> String:
+	var width := session.edge(TrackSession.EDGE_LEFT)[0].distance_to(session.edge(TrackSession.EDGE_RIGHT)[0])
+	var inward := -(width / 2.0 + 1.0)
+	return session.add_tree_band_between(beside_left(session, from_m, inward), beside_left(session, to_m, inward), false)["id"]

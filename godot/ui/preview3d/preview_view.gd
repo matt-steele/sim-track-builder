@@ -64,6 +64,7 @@ const TrackMaterials := preload("res://ui/preview3d/track_materials.gd")
 const Relief := preload("res://ui/preview3d/relief.gd")
 const PreviewOptions := preload("res://ui/preview3d/preview_options.gd")
 const LandMarkers := preload("res://ui/preview3d/land_markers.gd")
+const TreeLayer := preload("res://ui/preview3d/tree_layer.gd")
 const DriveMode := preload("res://ui/preview3d/drive_mode.gd")
 const SkyLayer := preload("res://ui/preview3d/sky_layer.gd")
 const SKY_SHADER := preload("res://shaders/track_sky.gdshader")
@@ -108,6 +109,8 @@ var _kerb_root := Node3D.new()
 ## One MeshInstance3D per wall mesh, under their own node.
 var walls: Array[MeshInstance3D] = []
 var _wall_root := Node3D.new()
+## The trees (T-043), one MultiMesh per species.
+var trees: Node3D = TreeLayer.new()
 ## The pit lane's road, drawn with the road material; empty with no pit lane.
 var pit_lane := MeshInstance3D.new()
 ## One MeshInstance3D per pit paint mesh (T-136), under the pit lane's own node.
@@ -190,6 +193,8 @@ func _init() -> void:
 	world.add_child(_pit_paint_root)
 	world.add_child(_kerb_root)
 	world.add_child(_wall_root)
+	trees.track_materials = track_materials
+	world.add_child(trees)
 	world.add_child(handle)
 	knobs.visible = false
 	world.add_child(knobs)
@@ -278,6 +283,7 @@ func rebuild() -> String:
 	sync_pit_lane()
 	sync_pit_paint()
 	sync_walls()
+	trees.sync(preview)
 	_sync_handle()
 	_sync_knobs()
 	_sync_areas()
@@ -479,6 +485,7 @@ func _show_new_ground() -> void:
 	for index in preview.changed_tiles():
 		update_tile(index)
 	sync_walls()
+	trees.sync(preview)
 	_sync_land_markers()
 
 
@@ -621,6 +628,7 @@ func update_track() -> void:
 	sync_pit_lane()
 	sync_pit_paint()
 	sync_walls()
+	trees.sync(preview)
 	_sync_knobs()
 	_sync_areas()
 	_sync_land_markers()
