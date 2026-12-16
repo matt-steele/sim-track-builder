@@ -19,6 +19,7 @@ mod grid;
 mod grid_edit;
 mod kerb;
 mod land;
+mod land_curve;
 mod line;
 mod photo;
 mod pit;
@@ -57,6 +58,7 @@ pub use files::{ExportJob, ExportReport};
 pub use grid::{GRID_GROUP, PITS_GROUP};
 pub use kerb::{KerbView, NEW_KERB_HALF_M, OUTLINE_STEP_M, side_name};
 pub use land::{LandPointView, NEW_POINT_HEIGHT_M};
+pub use land_curve::LandCurveView;
 pub use line::HandleView;
 pub use photo::{PHOTO_MOVE, PHOTO_SCALE, PHOTO_TURN, PhotoView};
 pub use pit::{

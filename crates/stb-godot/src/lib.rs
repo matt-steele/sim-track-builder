@@ -19,6 +19,7 @@ mod export_api;
 mod glue;
 mod kerb_api;
 mod land_api;
+mod land_curve_api;
 mod line_api;
 pub mod memo;
 pub mod memo_set;
