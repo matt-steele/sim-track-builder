@@ -514,3 +514,19 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   tighten to 1.5 times the warning radius before the body gives up length; a straight too short
   for a 30 m body keeps the old element-only default. **Alternatives:** fill the whole straight
   (a 530 m lane on Laguna). **Why:** every box fits with no warnings where the straight allows.
+- **Choice:** a dragged merge keeps its side until the pointer is past the road's far edge
+  (`session::pit::merge_side`). **Alternatives:** take the side the pointer is on (the old way,
+  which flipped the Laguna exit across the track when it was slid along the centre); never
+  change side by dragging. **Why:** sliding along the road is the common drag; crossing stays
+  possible on purpose, and from the inspector's side setting.
+- **Choice:** the merge and body drag window wraps round a closed circuit's start line
+  (`Layout::position_near`). **Why:** an entry at the lap start could not be dragged back onto
+  the last element, where real pit entries usually are.
+- **Choice:** changing the lane's "Side of the track" (`/anchor/at/side`) takes the merges on
+  the body's old side and boxes facing away from the track with it (`PitLaneSpec::with_body_side`);
+  a merge set to cross stays. **Alternatives:** move the body only (the old way, which left the
+  lane crossing the road). **Why:** the software resolves the lane instead of the user fixing
+  three settings.
+- **Choice:** the merge inspector opens with "Joins element N, M m along it". **Why:** the
+  review asked for the merge's place in metres; element and metres are what the user can find
+  on the map and in the Track card.
