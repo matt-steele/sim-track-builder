@@ -1,6 +1,7 @@
 //! Unit tests for the parent module.
 
 use super::*;
+use crate::texture::flatten;
 use std::collections::HashSet;
 
 /// Every pixel of `image` as RGBA.
@@ -104,11 +105,22 @@ fn sides_round_up_to_whole_blocks_and_plain_fills_are_one_block() {
 }
 
 #[test]
+fn the_land_macro_is_slow_drift_at_its_own_side_not_a_flat_fill() {
+    // T-235: the land's macro is made at DRIFT_SIDE whatever the export's side, only
+    // darkens, and is not one flat colour (a flat macro would let the detail's repeat show).
+    assert_eq!(SurfaceTexture::LandMacro.side_for(4), DRIFT_SIDE);
+    assert_eq!(SurfaceTexture::LandMacro.side_for(2048), DRIFT_SIDE);
+    let image = SurfaceTexture::LandMacro.image(16);
+    let greens: Vec<u8> = pixels(&image).iter().map(|p| p[1]).collect();
+    assert!(greens.iter().max() > greens.iter().min());
+    assert!(pixels(&image).iter().all(|p| p[3] == u8::MAX));
+}
+
+#[test]
 fn layer_images_are_neutral_until_slice_two_paints_them() {
     // Macros are white, masks pick layer R only, fills hold their value.
     let all = |kind: SurfaceTexture, v: [u8; 4]| pixels(&kind.image(4)).iter().all(|p| *p == v);
     assert!(all(SurfaceTexture::RoadMacro, NEUTRAL_MACRO));
-    assert!(all(SurfaceTexture::LandMacro, NEUTRAL_MACRO));
     assert!(all(SurfaceTexture::RoadMask, FIRST_LAYER_MASK));
     assert!(all(SurfaceTexture::LandMask, FIRST_LAYER_MASK));
     assert!(all(SurfaceTexture::AreaNormal, FLAT_NORMAL));
@@ -136,7 +148,7 @@ fn area_diffuses_carry_half_grain_alpha_and_normals_come_from_their_detail() {
     );
     assert_eq!(
         SurfaceTexture::GrassNormal.image(8),
-        normal_map(&LibraryTexture::Grass.square(8), strength)
+        normal_map(&flatten(&LibraryTexture::Grass.square(8)), strength)
     );
     assert_eq!(
         SurfaceTexture::AreaGrainNormal.image(8),
@@ -180,7 +192,7 @@ fn only_the_grass_kinds_follow_the_ground_material() {
     }
     assert_eq!(
         SurfaceTexture::Grass.image_for(8, GroundMaterial::DryDirt),
-        LibraryTexture::DryDirt.square(8)
+        flatten(&LibraryTexture::DryDirt.square(8))
     );
     assert_eq!(
         SurfaceTexture::Road.image_for(8, GroundMaterial::DryDirt),

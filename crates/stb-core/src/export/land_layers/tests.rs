@@ -34,11 +34,11 @@ fn macro_for(land_photo: Option<SitePhoto>) -> Texture {
 
 #[test]
 fn a_site_photo_gives_the_land_a_macro_of_its_own() {
-    // Without a photo the land's macro is the plain one-block fill; with one it is the
-    // photo at twice the side, so it is far bigger.
+    // Without a photo the land's macro is the slow colour drift; with one it is the
+    // photo's own pixels, so the two differ.
     let (plain, photographed) = (macro_for(None), macro_for(Some(photo())));
     assert_eq!(plain.name, photographed.name);
-    assert!(photographed.data.len() > plain.data.len());
+    assert_ne!(plain.data, photographed.data);
 }
 
 #[test]
