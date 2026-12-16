@@ -119,6 +119,7 @@ impl Editor {
     where
         F: FnOnce(&mut Document) -> Result<Option<usize>, EditError>,
     {
+        let follow = self.sectors_to_follow();
         let mut next = self.doc.clone();
         let pick = edit(&mut next)?;
         if next == self.doc {
@@ -135,6 +136,8 @@ impl Editor {
         self.layout = layout;
         self.history
             .record(mem::replace(&mut self.doc, next), key, now_ms);
+        // Automatic sector lines move with the timing line, in the same step (T-157).
+        self.follow_timing_line(follow);
         if pick.is_some() {
             self.select(pick)?;
         } else if self.selected().is_none() {

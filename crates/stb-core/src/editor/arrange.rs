@@ -95,6 +95,20 @@ impl Document {
         Ok(at)
     }
 
+    /// Drops everything anchored to the element at `index`, which is being removed:
+    /// elevation points, profile slices, areas, kerbs, walls with an end on it, sector
+    /// lines, a separate timing line and its corner name.
+    pub(super) fn drop_places_on(&mut self, index: usize) {
+        self.drop_elevation_on(index);
+        self.drop_slices_on(index);
+        self.drop_runoff_on(index);
+        self.drop_kerbs_on(index);
+        self.drop_walls_on(index);
+        self.drop_sector_lines_on(index);
+        self.drop_timing_line_on(index);
+        self.drop_corner_name_on(index);
+    }
+
     /// Applies [`remap`] to every place anchored to the main track's elements.
     fn remap_stations(&mut self, old: &str, new: &str, fraction: f64) {
         let go = |s: &mut Station| remap(s, old, new, fraction);

@@ -152,3 +152,27 @@ fn segment_reads_straight_corner_straight() {
     assert_eq!(pieces.len(), 3);
     assert!((pieces[1].radius_m() - 50.0).abs() < 2.0);
 }
+
+#[test]
+fn chain_headings_follow_the_turns() {
+    let mut pieces = [
+        piece(0, 10.0, 0.5),
+        piece(10, 10.0, 0.0),
+        piece(20, 10.0, -0.2),
+    ];
+    pieces[0].heading_rad = 1.0;
+    chain_headings(&mut pieces);
+    assert_eq!(pieces.map(|p| p.heading_rad), [1.0, 1.5, 1.5]);
+    chain_headings(&mut []);
+}
+
+#[test]
+fn a_run_is_never_longer_than_the_most_allowed() {
+    let flat = vec![0.0; 2 * MAX_RUN_POINTS + 10];
+    let starts = run_starts(&flat, 1.0, 4);
+    assert!(
+        starts.windows(2).all(|w| w[1] - w[0] <= MAX_RUN_POINTS),
+        "{starts:?}"
+    );
+    assert!(flat.len() - starts[starts.len() - 1] <= MAX_RUN_POINTS);
+}

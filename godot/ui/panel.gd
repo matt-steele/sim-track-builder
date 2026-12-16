@@ -90,6 +90,8 @@ static func reserve_lines(label: Label) -> void:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var apply := func() -> void:
 		var font := label.get_theme_font("font")
-		label.custom_minimum_size.y = STATE_LINES * font.get_height(label.get_theme_font_size("font_size"))
+		var line := font.get_height(label.get_theme_font_size("font_size"))
+		# Lines are drawn with the theme's spacing between them, so count it too.
+		label.custom_minimum_size.y = STATE_LINES * line + (STATE_LINES - 1) * label.get_theme_constant("line_spacing")
 	apply.call()
 	label.tree_entered.connect(apply)

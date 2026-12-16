@@ -8,8 +8,6 @@
 //! the highest boundary height or below the lowest (no overshoot). The system is
 //! symmetric positive definite, so it is solved by conjugate gradients.
 
-use std::collections::BTreeMap;
-
 use super::footprint::GroundMesh;
 use super::outline::GroundVertex;
 
@@ -30,6 +28,26 @@ fn cot_at(o: GroundVertex, a: GroundVertex, b: GroundVertex) -> f64 {
     }
 }
 
+/// One vertex's edge weights from its list of halves (a neighbour and a weight, each
+/// edge seen once from each triangle beside it): the halves of each edge summed,
+/// negatives clamped to 0, in neighbour order. A sorted list rather than a map keeps
+/// building the system cheap on a large mesh (T-163).
+fn edge_weights(mut halves: Vec<(usize, f64)>) -> Vec<(usize, f64)> {
+    // Sorting by neighbour puts the halves of one edge side by side.
+    halves.sort_unstable_by_key(|&(j, _)| j);
+    let mut summed: Vec<(usize, f64)> = Vec::with_capacity(halves.len());
+    for (j, w) in halves {
+        match summed.last_mut() {
+            Some(last) if last.0 == j => last.1 += w,
+            _ => summed.push((j, w)),
+        }
+    }
+    for edge in &mut summed {
+        edge.1 = edge.1.max(0.0);
+    }
+    summed
+}
+
 /// The linear system for the free (unfixed) vertices.
 struct System {
     /// Per vertex, its neighbours and the edge weights to them (never negative).
@@ -38,6 +56,10 @@ struct System {
     diagonal: Vec<f64>,
     /// Whether each vertex is solved for (free and connected).
     free: Vec<bool>,
+    /// Per free vertex, only its free neighbours and their weights: the part of
+    /// `neighbours` that [`System::apply`] reads on every solver step, kept apart so
+    /// the step never tests a neighbour's freedom (T-163). Empty for fixed vertices.
+    coupled: Vec<Vec<(usize, f64)>>,
 }
 
 impl System {
@@ -45,31 +67,41 @@ impl System {
     fn new(mesh: &GroundMesh) -> Self {
         let count = mesh.vertices.len();
         let corners = &mesh.vertices;
-        let mut weights: Vec<BTreeMap<usize, f64>> = vec![BTreeMap::new(); count];
+        let mut halves: Vec<Vec<(usize, f64)>> = vec![Vec::new(); count];
         for tri in &mesh.triangles {
             for k in 0..3 {
                 // Each corner's cotangent weighs the edge opposite it, half from each side.
                 let (apex, from, to) = (tri[k], tri[(k + 1) % 3], tri[(k + 2) % 3]);
                 let weight = cot_at(corners[apex], corners[from], corners[to]) / 2.0;
-                *weights[from].entry(to).or_default() += weight;
-                *weights[to].entry(from).or_default() += weight;
+                halves[from].push((to, weight));
+                halves[to].push((from, weight));
             }
         }
-        let neighbours: Vec<Vec<(usize, f64)>> = weights
-            .into_iter()
-            .map(|m| m.into_iter().map(|(j, w)| (j, w.max(0.0))).collect())
-            .collect();
+        let neighbours: Vec<Vec<(usize, f64)>> = halves.into_iter().map(edge_weights).collect();
         let diagonal: Vec<f64> = neighbours
             .iter()
             .map(|l| l.iter().map(|e| e.1).sum())
             .collect();
-        let free = (0..count)
+        let free: Vec<bool> = (0..count)
             .map(|i| !mesh.fixed[i] && diagonal[i] > 0.0)
+            .collect();
+        let coupled = (0..count)
+            .map(|i| {
+                if !free[i] {
+                    return Vec::new();
+                }
+                neighbours[i]
+                    .iter()
+                    .copied()
+                    .filter(|&(j, _)| free[j])
+                    .collect()
+            })
             .collect();
         Self {
             neighbours,
             diagonal,
             free,
+            coupled,
         }
     }
 
@@ -77,11 +109,7 @@ impl System {
     fn apply(&self, x: &[f64], out: &mut [f64]) {
         for (i, slot) in out.iter_mut().enumerate() {
             *slot = if self.free[i] {
-                let pull: f64 = self.neighbours[i]
-                    .iter()
-                    .filter(|(j, _)| self.free[*j])
-                    .map(|&(j, w)| w * x[j])
-                    .sum();
+                let pull: f64 = self.coupled[i].iter().map(|&(j, w)| w * x[j]).sum();
                 self.diagonal[i] * x[i] - pull
             } else {
                 0.0
@@ -115,21 +143,22 @@ fn dot(a: &[f64], b: &[f64]) -> f64 {
 /// `solution` (which holds `x` on return). Returns the number of steps taken.
 fn conjugate_gradient(system: &System, rhs: &[f64], solution: &mut [f64]) -> usize {
     let count = solution.len();
-    let precondition = |r: &[f64]| -> Vec<f64> {
-        (0..count)
-            .map(|i| {
-                if system.free[i] {
-                    r[i] / system.diagonal[i]
-                } else {
-                    0.0
-                }
-            })
-            .collect()
+    // The Jacobi preconditioner, written into a buffer reused on every step.
+    let precondition = |r: &[f64], out: &mut [f64]| {
+        for (i, slot) in out.iter_mut().enumerate() {
+            *slot = if system.free[i] {
+                r[i] / system.diagonal[i]
+            } else {
+                0.0
+            };
+        }
     };
     let mut product = vec![0.0; count];
     system.apply(solution, &mut product);
     let mut residual: Vec<f64> = (0..count).map(|i| rhs[i] - product[i]).collect();
-    let mut direction = precondition(&residual);
+    let mut preconditioned = vec![0.0; count];
+    precondition(&residual, &mut preconditioned);
+    let mut direction = preconditioned.clone();
     let mut rho = dot(&residual, &direction);
     let limit = SOLVER_TOLERANCE * dot(rhs, rhs).sqrt().max(1.0);
     for step in 0..MAX_ITERATIONS {
@@ -144,7 +173,7 @@ fn conjugate_gradient(system: &System, rhs: &[f64], solution: &mut [f64]) -> usi
             residual[i] -= alpha * product[i];
         }
         // The next direction is conjugate to the ones before.
-        let preconditioned = precondition(&residual);
+        precondition(&residual, &mut preconditioned);
         let next = dot(&residual, &preconditioned);
         let beta = next / rho;
         rho = next;

@@ -8,6 +8,8 @@ pub(super) const MODELS_INI: &str = "models.ini";
 pub(super) const SURFACES_INI: &str = "data/surfaces.ini";
 /// Map placement.
 pub(super) const MAP_INI: &str = "data/map.ini";
+/// The named parts of the lap, written when the track has named corners.
+pub(super) const SECTIONS_INI: &str = "data/sections.ini";
 /// The AI line.
 pub(super) const FAST_LANE: &str = "ai/fast_lane.ai";
 /// The AI line through the pits, written when the track has a pit lane.

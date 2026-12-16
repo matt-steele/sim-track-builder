@@ -74,8 +74,6 @@ fn balance_turns_makes_a_whole_turn_without_flipping_a_corner() {
     let total: f64 = pieces.iter().map(|p| p.turn_rad).sum();
     assert!((total - TAU).abs() < 1e-12);
     assert!(pieces[3].turn_rad < 0.0 && pieces[0].is_straight());
-    // Headings follow the turns.
-    assert!((pieces[2].heading_rad - pieces[1].turn_rad).abs() < 1e-12);
     // Nothing to do without corners.
     let mut straights = [piece(0, 5.0, 0.0)];
     balance_turns(&mut straights);

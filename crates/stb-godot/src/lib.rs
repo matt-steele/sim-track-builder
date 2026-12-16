@@ -11,6 +11,7 @@
 
 mod arrange_api;
 pub mod background_export;
+mod corner_names_api;
 mod details_api;
 mod elevation_api;
 mod elevation_section_api;
@@ -20,6 +21,7 @@ mod kerb_api;
 mod land_api;
 mod line_api;
 pub mod memo;
+pub mod memo_set;
 mod naming_api;
 mod photo_api;
 mod pit_api;
