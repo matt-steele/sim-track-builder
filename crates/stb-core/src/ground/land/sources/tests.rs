@@ -128,3 +128,38 @@ fn outside_edges_are_those_one_triangle_uses() {
     let edges = outside_edges(&mesh);
     assert_eq!(edges, vec![[0, 1], [1, 2], [2, 3], [3, 0]]);
 }
+
+#[test]
+fn a_circuit_over_itself_leaves_its_deck_to_the_land() {
+    // East along z = 0 at 0 m, then back south along x = 0 at 8 m over it (T-129).
+    let mut frames: Vec<Frame> = (-40..=40)
+        .map(|i| frame(f64::from(i) * 2.0, 0.0, f64::from(i + 40) * 2.0))
+        .collect();
+    let start = 160.0 + 300.0;
+    frames.extend((-40..=40).map(|i| {
+        let along = start + f64::from(i + 40) * 2.0;
+        Frame::flat(
+            Vec3::new(0.0, 8.0, f64::from(i) * 2.0),
+            Vec3::new(0.0, 0.0, -1.0),
+            along,
+            5.0,
+            5.0,
+        )
+    }));
+    let mut sources = LandSources::default();
+    sources.add_circuit(
+        &Centreline::new(frames, 1000.0).unwrap(),
+        &KerbBands::default(),
+    );
+    // One deck, and the loop on the ground as one stretch: two seams, one hole.
+    assert_eq!(sources.decks.len(), 1);
+    assert_eq!((sources.seams.len(), sources.holes.len()), (2, 1));
+    // The deck's ends are on the ground, so they are also the stretch's seam ends.
+    let deck = &sources.decks[0];
+    let seam_ends = [sources.seams[0][0], *sources.seams[0].last().unwrap()];
+    assert!(seam_ends.contains(&deck[0][0]) && seam_ends.contains(&deck[deck.len() - 1][0]));
+    assert!(
+        deck.iter()
+            .all(|[l, r]| l.height_m == 8.0 && r.height_m == 8.0)
+    );
+}

@@ -27,6 +27,7 @@ pub(super) fn square_hole(height_m: f64) -> LandSources {
     LandSources {
         seams: vec![seam],
         holes: vec![vec![ring.iter().map(GroundVertex::plan).collect()]],
+        decks: vec![],
     }
 }
 
@@ -118,7 +119,8 @@ fn seam_nodes_share_positions_and_the_later_height_wins() {
     assert_eq!(
         segments_of(&LandSources {
             seams,
-            holes: vec![]
+            holes: vec![],
+            decks: vec![],
         })
         .len(),
         3
@@ -209,6 +211,7 @@ fn where_seams_cross_the_later_one_sets_the_height() {
             vec![v(10.0, 0.0, 0.0), v(10.0, 20.0, 10.0)],
         ],
         holes: vec![],
+        decks: vec![],
     };
     let spec = LandSpec {
         spacing_m: 3.0,

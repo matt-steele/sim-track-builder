@@ -11,6 +11,7 @@ use crate::kerb::KerbBands;
 use crate::layout::PlanPoint;
 use crate::math::Vec3;
 use crate::pit::Side;
+use crate::terrain::{Overpasses, RoadSample};
 use crate::track::{Centreline, Frame};
 
 /// The outline vertex for world point `p` (plan north is `-z`).
@@ -67,11 +68,23 @@ fn plans(vertices: &[GroundVertex]) -> Vec<PlanPoint> {
 impl LandSources {
     /// Adds a closed circuit's road with its `kerbs` (measured along `road`'s lap):
     /// each side's outer edge loop is a seam, and the two loops together are one hole
-    /// (inside exactly one loop is on the road or a kerb).
+    /// (inside exactly one loop is on the road or a kerb). Where the road passes over
+    /// itself (T-129), the bridge deck is neither: see [`Self::add_bridged`].
     pub fn add_circuit(&mut self, road: &Centreline, kerbs: &KerbBands) {
+        let frames = road.frames();
+        let (left, right) = (
+            outer_edge(frames, kerbs, true),
+            outer_edge(frames, kerbs, false),
+        );
+        let mut samples: Vec<RoadSample> = frames.iter().map(RoadSample::from_frame).collect();
+        samples.extend(samples.first().copied());
+        let overpasses = Overpasses::find(&samples);
+        if overpasses.any() {
+            self.add_bridged(&left, &right, &overpasses);
+            return;
+        }
         let mut rings = Vec::new();
-        for left in [true, false] {
-            let ring = outer_edge(road.frames(), kerbs, left);
+        for ring in [left, right] {
             rings.push(plans(&ring));
             // The seam closes back to its first vertex.
             let mut seam = ring.clone();
@@ -79,6 +92,38 @@ impl LandSources {
             self.seams.push(seam);
         }
         self.holes.push(rings);
+    }
+
+    /// Adds a circuit whose outer edges are `left` and `right` and whose bridge decks
+    /// are `overpasses` (T-129): each stretch on the ground has its two edges as seams
+    /// and its outline as a hole; each deck, with the frame on the ground either side,
+    /// goes to [`LandSources::decks`] for the land to pass under.
+    fn add_bridged(
+        &mut self,
+        left: &[GroundVertex],
+        right: &[GroundVertex],
+        overpasses: &Overpasses,
+    ) {
+        // Frames `first` and on, `count` of them, round the loop.
+        let n = left.len();
+        let pick = |ring: &[GroundVertex], first: usize, count: usize| -> Vec<GroundVertex> {
+            (0..count).map(|k| ring[(first + k) % n]).collect()
+        };
+        for (first, count) in overpasses.runs(false) {
+            let (l, r) = (pick(left, first, count), pick(right, first, count));
+            let mut outline = plans(&l);
+            outline.extend(plans(&r).into_iter().rev());
+            self.holes.push(vec![outline]);
+            self.seams.extend([l, r]);
+        }
+        for (first, count) in overpasses.runs(true) {
+            let (l, r) = (
+                pick(left, first + n - 1, count + 2),
+                pick(right, first + n - 1, count + 2),
+            );
+            self.decks
+                .push(l.into_iter().zip(r).map(|(a, b)| [a, b]).collect());
+        }
     }
 
     /// Adds an open road (the pit lane) built with `strips` strips across: its outline
