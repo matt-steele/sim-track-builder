@@ -132,11 +132,11 @@ fn area_diffuses_carry_half_grain_alpha_and_normals_come_from_their_detail() {
     let strength = DETAIL_NORMAL_STRENGTH;
     assert_eq!(
         SurfaceTexture::RoadNormal.image(8),
-        normal_map(&asphalt(8), strength)
+        normal_map(&LibraryTexture::Asphalt.square(8), strength)
     );
     assert_eq!(
         SurfaceTexture::GrassNormal.image(8),
-        normal_map(&grass(8), strength)
+        normal_map(&LibraryTexture::Grass.square(8), strength)
     );
     assert_eq!(
         SurfaceTexture::AreaGrainNormal.image(8),
@@ -144,7 +144,10 @@ fn area_diffuses_carry_half_grain_alpha_and_normals_come_from_their_detail() {
     );
     assert_eq!(SurfaceTexture::AreaGrain.image(8), grain(8));
     assert_eq!(SurfaceTexture::Kerb.image(8), kerb(8));
-    assert_eq!(SurfaceTexture::Road.image(8), asphalt(8));
+    assert_eq!(
+        SurfaceTexture::Road.image(8),
+        LibraryTexture::Asphalt.square(8)
+    );
 }
 
 #[test]

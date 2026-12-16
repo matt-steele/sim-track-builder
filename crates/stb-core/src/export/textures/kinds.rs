@@ -3,8 +3,8 @@
 
 use crate::scene::{LayerNames, Surface};
 use crate::texture::{
-    DdsFormat, FLAT_NORMAL, Image, asphalt, flat, grain, grass, gravel, kerb, normal_map, runoff,
-    sand, with_alpha,
+    DdsFormat, FLAT_NORMAL, Image, LibraryTexture, flat, grain, kerb, normal_map, runoff,
+    with_alpha,
 };
 
 /// Macro colour that leaves the detail as it is (white, full highlight).
@@ -151,16 +151,21 @@ impl SurfaceTexture {
     #[must_use]
     pub fn image(self, side: u32) -> Image {
         match self {
-            Self::Road => asphalt(side),
-            Self::Grass => grass(side),
+            Self::Road => LibraryTexture::Asphalt.square(side),
+            Self::Grass => LibraryTexture::Grass.square(side),
             Self::Runoff => with_alpha(&runoff(side), AREA_DIFFUSE_ALPHA),
-            Self::Gravel => with_alpha(&gravel(side), AREA_DIFFUSE_ALPHA),
-            Self::Sand => with_alpha(&sand(side), AREA_DIFFUSE_ALPHA),
+            Self::Gravel => with_alpha(&LibraryTexture::Gravel.square(side), AREA_DIFFUSE_ALPHA),
+            Self::Sand => with_alpha(&LibraryTexture::Sand.square(side), AREA_DIFFUSE_ALPHA),
             Self::Kerb => kerb(side),
             Self::RoadMacro | Self::LandMacro => flat(side, NEUTRAL_MACRO),
             Self::RoadMask | Self::LandMask => flat(side, FIRST_LAYER_MASK),
-            Self::RoadNormal => normal_map(&asphalt(side), DETAIL_NORMAL_STRENGTH),
-            Self::GrassNormal => normal_map(&grass(side), DETAIL_NORMAL_STRENGTH),
+            Self::RoadNormal => normal_map(
+                &LibraryTexture::Asphalt.square(side),
+                DETAIL_NORMAL_STRENGTH,
+            ),
+            Self::GrassNormal => {
+                normal_map(&LibraryTexture::Grass.square(side), DETAIL_NORMAL_STRENGTH)
+            }
             Self::AreaGrain => grain(side),
             Self::AreaGrainNormal => normal_map(&grain(side), DETAIL_NORMAL_STRENGTH),
             Self::AreaNormal => flat(side, FLAT_NORMAL),

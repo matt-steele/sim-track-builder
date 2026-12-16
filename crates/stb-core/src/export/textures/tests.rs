@@ -4,7 +4,7 @@ use super::{
     ExportError, MAX_CACHED_SIDE, SurfaceTexture, encoded, is_cached, prepare_textures, road_macro,
     surface_texture,
 };
-use crate::texture::{DdsFormat, asphalt, decode_dds, encode_dds_as};
+use crate::texture::{DdsFormat, decode_dds, encode_dds_as};
 
 // Each test uses its own sides, so tests running at once in one process never
 // replace each other's cache entries.
@@ -46,7 +46,11 @@ fn a_kn5_texture_carries_the_kind_name_and_bytes() {
     assert_eq!(texture.name, "road.dds");
     assert_eq!(
         texture.data,
-        encode_dds_as(&asphalt(4), DdsFormat::Bc1).unwrap()
+        encode_dds_as(
+            &crate::texture::LibraryTexture::Asphalt.square(4),
+            DdsFormat::Bc1
+        )
+        .unwrap()
     );
 }
 

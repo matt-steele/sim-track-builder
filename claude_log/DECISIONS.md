@@ -1085,6 +1085,13 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   export. **Why:** the side is the one knob users already have, the estimate is exact
   (the formats and sides decide it), and the export never fails over size. The validator
   only warns when textures pass the default, because a user may raise the budget.
+- **2026-12-16:** The library is four 1K Poly Haven diffuse maps (asphalt_02,
+  grass_path_2, gravel_ground_01, coast_sand_01) stored as RGBA PNG, about 10 MB in the
+  repo. **Alternatives:** ambientCG; 2K files (4x the size, and the default export is
+  512 px); JPEG (no decoder in the core). **Why:** one source with one clear CC0 policy,
+  small, and the PNG decoder already exists. Normal maps stay derived from the diffuse
+  (brightness as height) rather than shipping the scans' own normal maps, to keep the
+  size down; shipping them is a follow-up.
 ## Drivable areas and verges: default areas leave no gaps (T-194)
 
 - **2026-12-16:** The ground gaps on the Aurelia showcase tracks were not the land's seam (the note guessed the ground was built from the track edge; it is built from the outer edge of the union of areas already). The cause was two areas' outer edges running a few centimetres apart with heights a decimetre apart. **Choice:** snap a lower outline's outer vertices onto a later outline's edge when within 0.25 m (`ground::snap`), taking that edge's height; anchors and the seam never move. **Alternatives:** (1) taper the height difference along the lower outline (more code, and it can move vertices the road seam depends on); (2) compute every outer height from one position-based plane, `edge height + distance * cross slope` (the design's formula, but it changes every existing export and drops per-point offsets); (3) ignore slivers in the validator (hides a real step). **Why:** the step only exists where edges nearly coincide, so removing the near-coincidence removes it, moves no area edge further than 25 cm, and leaves the road seam exact. **Reverse:** remove the `snap_rings` call in `footprint::triangulate`.
@@ -1106,3 +1113,8 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 - **2026-12-16:** The cutout is an `AreaOutline` on a reserved top layer, not a new type, so it goes through the existing clustering, planar graph and triangulation; a road no area's box reaches is left out so unrelated clusters are not joined. **Reverse:** drop the `roads` argument of `ground_mesh_around`.
 - **2026-12-16:** The fixture keeps the track's imported ground and only drops the background photo (the DEM is a plain height grid; the 126 KB save is below the repo's other fixtures).
 
+## 2026-12-16: licensing policy for user-supplied aerial photos (T-210, T-218)
+
+- **Matt's policy:** only the authoring tool is licensed; the tracks it generates are not licensed or sold. A user who brings a copyrighted aerial photo is responsible for that choice. The app itself bundles no copyrighted material.
+- **Effect:** the ground may use the user's photo pixels directly (T-218, with T-210), with no "never ship" restriction on the exported track. An in-app imagery download stays a won't-do (T-203).
+- **Reverse:** none needed; this is a policy Matt set.

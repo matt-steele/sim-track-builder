@@ -96,3 +96,10 @@ Regenerate with the command in `docs/RELEASING.md` after dependencies change.
 | zerocopy-derive | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT | https://github.com/google/zerocopy |
 | zlib-rs | 0.6.9 | Zlib | https://github.com/trifectatechfoundation/zlib-rs |
 | zmij | 1.0.23 | MIT | https://github.com/dtolnay/zmij |
+
+## Bundled textures
+
+The detail textures in `crates/stb-core/assets/textures/` are CC0 1.0 (public domain) photographs from
+[Poly Haven](https://polyhaven.com/license) by Rob Tuytel: Asphalt 02, Grass Path 2, Gravel Ground 01 and
+Coast Sand 01. CC0 asks for no attribution; the per-file records (source, author, original file and MD5)
+are in `crates/stb-core/assets/textures/manifest.json`, and a unit test fails if a file lacks a CC0 record.
