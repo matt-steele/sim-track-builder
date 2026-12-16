@@ -745,3 +745,23 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   preview part would move). **Why:** one change on the preview side, none in the export.
   The preview also uses the export's lap length for the pit lane's place in the atlas
   (it used the last frame's distance, 2 m short). Reverse: `TerrainSession::set_lap(None)`.
+- **2026-12-16 (wear model):** each AI point's load is its combined g, lateral and
+  braking added as vectors (the friction circle), against the larger of the line's grip
+  and braking; acceleration does not count. Loads are averaged over 30 m round the lap.
+  Strength is 0.25 (a faint band on a steady straight) plus 0.75 times the load; the
+  band is 2 m wide (about a car's track) plus up to 0.8 m under full braking, with a
+  smooth `(1 - t²)²` edge, and the heaviest rubber takes 45% off the road's brightness.
+  The band follows the points `fast_lane_points` gives, the same ones `fast_lane.ai`
+  holds. **Alternatives:** a weighted sum of lateral and braking g (double counts trail
+  braking; the friction circle is what the tyre feels); counting acceleration too (Matt's
+  rule names cornering and braking); two wheel tracks instead of one band (finer than a
+  half metre texel shows). All are constants in `wear/track.rs` and `wear/paint.rs`.
+- **2026-12-16 (macro size):** the road macro is 4 times the export's texture side, at
+  most 4,096 px: 2,048 px (half a metre a texel over the 1,024 m atlas) at the default
+  512. **Alternatives:** the export's side (2 m a texel at 512: the band would be one
+  texel); a smaller atlas (pieces would wrap on a 10 km track, and `detailNMMult` would
+  change). **Why:** sharp enough for a 2 m band; 5.6 MB in BC3 with mips.
+- **2026-12-16 (encoder):** a block of one colour that repeats the last such block copies
+  its encoding instead of encoding again, which halves the macro's encode (most of the
+  atlas is white). Output bytes are unchanged. The 4.5 km macro takes about 90 ms on the
+  dev container (about 30 ms at CI speed).

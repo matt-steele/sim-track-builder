@@ -104,3 +104,36 @@ fn partial_blocks_round_trip_at_odd_sizes() {
         }
     }
 }
+
+#[test]
+fn runs_of_one_colour_encode_as_the_block_does_alone() {
+    // An 8x4 image: a solid block, then a noisy one, then (in a second row) the solid
+    // colour again: each solid block is the lone block's encoding, in both formats.
+    let solid = [200, 120, 40, 255];
+    let mut rgba = Vec::new();
+    for y in 0..8 {
+        for x in 0..8 {
+            let noisy = x >= 4 && y < 4;
+            let p = if noisy {
+                [(x * 30) as u8, (y * 50) as u8, 9, 128]
+            } else {
+                solid
+            };
+            rgba.extend(p);
+        }
+    }
+    for format in [DdsFormat::Bc1, DdsFormat::Bc3] {
+        let lone = format.encode_level(&solid.repeat(16), 4, 4);
+        let level = format.encode_level(&rgba, 8, 8);
+        let size = lone.len();
+        for block in [0, 2, 3] {
+            assert_eq!(
+                &level[block * size..(block + 1) * size],
+                lone.as_slice(),
+                "{format:?}"
+            );
+        }
+        assert_ne!(&level[size..2 * size], lone.as_slice());
+    }
+    assert_eq!(solid_colour(&[solid; 16]), Some(solid));
+}

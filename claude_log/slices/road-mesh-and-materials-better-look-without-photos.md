@@ -9,6 +9,11 @@
 - The 3D preview draws a circuit's road from the export's lap start (`Editor::export_lap`,
   `TerrainSession::set_lap`, `lap_frames`), so its road atlas pieces match the export's.
 
+- The export paints road wear into `road_macro.dds` (`stb-core::wear`, called from
+  `export::road_macro`): a rubber band over the AI line's points (`fast_lane_points`),
+  darker with the combined lateral and braking g, wider under braking, at 4 times the
+  texture side. Pit lane columns stay white.
+
 ## Follow-ups
 
 - Terrain colour drift and baked ambient shadow (the rest of T-175).

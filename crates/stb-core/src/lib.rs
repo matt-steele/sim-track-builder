@@ -36,6 +36,7 @@ pub mod texture;
 pub mod timing;
 pub mod track;
 pub mod wall;
+pub mod wear;
 
 #[cfg(test)]
 mod tests {
