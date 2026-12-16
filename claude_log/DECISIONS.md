@@ -1160,4 +1160,4 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 
 ## Export: reversed tracks export without panicking (T-239)
 
-- **2026-12-16, `build_land` skips a seam segment `spade` still sees as crossing, instead of `add_constraint_and_split`.** Why: the split panicked on Cholla Ridge reversed (T-239); T-224 (#339) added the planar graph that prevents it, and this removes the remaining panic path. A skipped segment can only move a sliver of land (areas already work this way, T-143). Reverse: restore the split fallback (and `height_along`).
+- **2026-12-16, `build_land` keeps T-224's split fallback for a seam that still crosses, but a `spade` panic there becomes `LandError::SeamsCross`.** Why: on Cholla Ridge 12 segments still cross after the planar graph (rounding), so skipping them would leave seam edges missing and could let hole carving leak; the splits work, but `spade` can panic on near-coincident ones (T-239). The panic is caught (`catch_unwind`) and the export fails with an error. Alternatives: skip the segment (silent holes), count and warn. Reverse: remove `caught` in `ground::land`.

@@ -250,19 +250,54 @@ pub fn build_land(
     nodes.extend(grid_nodes(&shaping, &nodes, spec)?);
     let mut cdt = Cdt::bulk_load_cdt(nodes, Vec::new()).map_err(LandError::Triangulation)?;
     // Seams in order, so a later seam's height wins where two cross.
-    for [from, to] in segments {
+    add_seams(&mut cdt, &segments)?;
+    Ok(compact(&cdt, &shaping.holes))
+}
+
+/// The height at `p` on the segment from `a` to `b`, mixed by how far along it lies.
+fn height_along(a: Node, b: Node, p: Point2<f64>) -> f64 {
+    let (dx, dy) = (b.position.x - a.position.x, b.position.y - a.position.y);
+    let t = ((p.x - a.position.x) * dx + (p.y - a.position.y) * dy) / (dx * dx + dy * dy);
+    a.height_m + (b.height_m - a.height_m) * t.clamp(0.0, 1.0)
+}
+
+/// `work`'s result, or `None` if it panicked. `spade` panics when it splits constraints
+/// that almost coincide; the land turns that into an error instead of aborting the export.
+fn caught<T>(work: impl FnOnce() -> T) -> Option<T> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).ok()
+}
+
+/// Adds each seam segment to `cdt` as a constraint. The seams are a planar graph, so a
+/// segment normally crosses none; one that still does (rounding at a near-miss) is split
+/// where it crosses, taking its height along the segment.
+///
+/// # Errors
+/// [`LandError::SeamsCross`] if `spade` cannot split a crossing (it panics).
+fn add_seams(cdt: &mut Cdt, segments: &[[usize; 2]]) -> Result<(), LandError> {
+    for &[from, to] in segments {
+        // Step 1: the handles are the node indices, as the nodes went in first.
         let (from, to) = (
             FixedVertexHandle::from_index(from),
             FixedVertexHandle::from_index(to),
         );
-        // The seams are a planar graph, so none crosses another. One the triangulation
-        // still sees as crossing (rounding at a near-miss) is left out rather than split:
-        // splitting panics inside `spade`, and leaving it out only moves a sliver of land.
-        if from != to && cdt.can_add_constraint(from, to) {
+        let (a, b) = (*cdt.vertex(from).data(), *cdt.vertex(to).data());
+        // Step 2: add it as it is, or split it where it crosses another.
+        if from == to {
+            continue;
+        }
+        if cdt.can_add_constraint(from, to) {
             cdt.add_constraint(from, to);
+        } else {
+            let split = |p| Node {
+                position: p,
+                height_m: height_along(a, b, p),
+                seam: true,
+            };
+            caught(|| cdt.add_constraint_and_split(from, to, split))
+                .ok_or(LandError::SeamsCross)?;
         }
     }
-    Ok(compact(&cdt, &shaping.holes))
+    Ok(())
 }
 
 /// How the land round `sources` is shaped: the seams indexed for the blend, the

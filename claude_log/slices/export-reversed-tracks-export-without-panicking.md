@@ -13,14 +13,14 @@ boundary matches the forward one to within sampling). The land's seams were adde
 chain (the road mesh's chord against the area's true curve), and `spade` panics when it
 splits such near-parallel constraints. T-224 (#339) fixed the same crash on main in parallel
 (seams as a planar graph, `pslg::planar_graph_with`); this slice adds the regression test and
-fixture, and makes `build_land` skip a segment the triangulation still sees as crossing instead of
-falling back to `add_constraint_and_split`, so the export can never panic there.
+fixture, and makes a `spade` panic while splitting a crossing seam (12 still cross on Cholla Ridge after the planar graph)
+a `LandError::SeamsCross` instead of aborting the export.
 Tests: `crates/stb-core/tests/reverse_areas.rs` with the photo-free fixture
 `tests/fixtures/cholla-reverse-areas.stbtrack` (the approval track without its aerial or imported terrain).
 
 ## Follow-ups
 
-- None. A segment `spade` still sees as crossing is skipped (a sliver of land may move), as the area triangulation already does.
+- None. None.
 
 ## Wrap-up
 

@@ -55,13 +55,15 @@ fn errors_name_their_problem() {
         LandError::BadSpec,
         LandError::NoSeams,
         LandError::TooLarge,
+        LandError::SeamsCross,
         LandError::Triangulation(InsertionError::NAN),
     ]
     .map(|e| e.to_string());
     assert!(texts[0].contains("spacing"));
     assert!(texts[1].contains("road"));
     assert!(texts[2].contains("4000000"));
-    assert!(texts[3].contains("NAN"));
+    assert!(texts[3].contains("cross"));
+    assert!(texts[4].contains("NAN"));
 }
 
 #[test]
