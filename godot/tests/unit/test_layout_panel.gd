@@ -67,6 +67,18 @@ func test_point_to_point_switch_opens_the_circuit_and_undo_restores_it() -> void
 	check(s.undo() and s.loop_state()["closed"] and not s.is_point_to_point(), "undo")
 
 
+func test_edge_line_switch_starts_on_and_undo_restores_it() -> void:
+	var s := Helpers.stadium()
+	var panel := _panel(s)
+	check(panel.edge_lines_box.button_pressed and panel.edge_lines_box.tooltip_text != "", "on by default, explained")
+	check(panel.set_edge_lines(false), "refused")
+	panel.refresh()
+	check(not s.edge_lines() and not panel.edge_lines_box.button_pressed, "turned off")
+	check(s.undo() and s.edge_lines(), "undo")
+	panel.refresh()
+	check(panel.edge_lines_box.button_pressed, "switch follows undo")
+
+
 func test_refresh_and_toggle_loop() -> void:
 	var open := _panel(TrackSession.new())
 	check(not open.loop_button.disabled and open.length_label.text.contains("open"), "open layout")

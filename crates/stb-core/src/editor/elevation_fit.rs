@@ -8,10 +8,17 @@ use super::state::Editor;
 use crate::ground::Landform;
 use crate::layout::{Layout, station_at};
 use crate::terrain::SeamShape;
-use crate::terrain_fit::{FitMarker, FitSpec, GroundProfile, fit_profile};
+use crate::terrain_fit::{FitError, FitMarker, FitSpec, GroundProfile, fit_profile};
 
 /// Merge key for fits, so a fit is one undo step.
 const FIT_KEY: &str = "terrain-fit";
+
+impl From<FitError> for EditError {
+    /// A refused fit says why, as a bad field.
+    fn from(error: FitError) -> Self {
+        Self::BadField(error.to_string())
+    }
+}
 
 /// What a fit did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,8 +59,7 @@ impl Document {
         replace_all: bool,
         layout: &Layout,
     ) -> Result<FitOutcome, EditError> {
-        spec.check()
-            .map_err(|e| EditError::BadField(e.to_string()))?;
+        spec.check()?;
         // The land now follows the fitted road with the default hold and falloff.
         if let Some(shape) = shape {
             self.set_land_shape(Some(shape))?;
@@ -83,8 +89,7 @@ impl Document {
             length_m: layout.length_m,
             closed: layout.closed,
         };
-        let markers =
-            fit_profile(&ground, &pinned, spec).map_err(|e| EditError::BadField(e.to_string()))?;
+        let markers = fit_profile(&ground, &pinned, spec)?;
         let manual = pinned.len();
         self.elevation.retain(keep);
         // Add each marker that is not on a point already kept.

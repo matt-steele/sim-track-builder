@@ -118,7 +118,7 @@ pub fn texture_image_on(name: &str, side: u32, ground: GroundMaterial) -> Option
     {
         return Some(wall_image(kind, side));
     }
-    // Paint textures (`paint_white.dds`) are solid colours.
+    // Paint textures (`paint_white.dds`): yellow is solid, white is grainy.
     if let Some(paint) = Paint::ALL
         .into_iter()
         .find(|p| paint_texture_name(*p) == name)
