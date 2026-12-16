@@ -180,13 +180,16 @@ impl ExportJob {
     pub fn run(self) -> Result<ExportReport, String> {
         let mut spec = ExportSpec::new(&self.id);
         if !self.name.is_empty() {
-            spec.display_name = self.name;
+            spec.display_name = self.name.clone();
         }
         // Say which step failed; the error itself names the feature and item when it knows them.
-        let built = self
+        let mut built = self
             .editor
             .build_export(&spec)
             .map_err(|e| step_failure(BUILD_STEP, &e))?;
+        // Keep the track's own save in the folder, so the export can be reopened for editing.
+        let save = self.editor.document().to_file_text(&self.name, &now_iso());
+        built.embed_source(save);
         let folder =
             write_files(&self.out_dir, &built.files).map_err(|e| step_failure(WRITE_STEP, &e))?;
         Ok(ExportReport {

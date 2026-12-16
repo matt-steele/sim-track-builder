@@ -31,3 +31,18 @@ fn the_name_limit_comes_from_the_core() {
         stb_core::editor::MAX_CORNER_NAME_CHARS
     );
 }
+
+#[test]
+fn an_export_holds_a_save_that_reopens_with_the_names() {
+    let dir = tempfile::tempdir().expect("temp");
+    let mut s = stadium();
+    s.set_corner_name(1, "Corkscrew").unwrap();
+    let report = s.export(dir.path(), "named").expect("export");
+    let folder = std::path::Path::new(&report.folder);
+    let sections = std::fs::read_to_string(folder.join("data/sections.ini")).unwrap();
+    assert!(sections.contains("TEXT=Corkscrew"));
+    // The save inside the export opens as the same track, name and all.
+    let mut other = stadium();
+    other.open_path(&folder.join("named.stbtrack")).unwrap();
+    assert_eq!(other.corner_name(1), "Corkscrew");
+}
