@@ -16,8 +16,11 @@ const MAX_COMPARED_POINTS: usize = 2000;
 const STIFFNESS: f64 = 0.05;
 /// How strongly a closed lap's end is held on its start, against one compared point.
 const CLOSURE_WEIGHT: f64 = 1.0e4;
-/// Shortest length or radius the solve may give a piece, metres.
-const MIN_SIZE_M: f64 = 1.0;
+/// How strongly a size the solve pushed past its limit is held at that limit when the
+/// solve is run again, against one compared point.
+const PIN_WEIGHT: f64 = 1.0e6;
+/// Most times the solve is run again with sizes held at their limits.
+const PIN_ROUNDS: usize = 4;
 
 /// Where a piece's end lies from its start, per metre of its size (a straight's length
 /// or a corner's radius), after a fraction `f` of it, given its start heading.
@@ -68,6 +71,7 @@ pub(super) fn solve(mut m: Vec<Vec<f64>>, mut b: Vec<f64>) -> Option<Vec<f64>> {
 }
 
 /// The normal equations being summed: `m` and `rhs` for unknowns (x, y, size per piece).
+#[derive(Clone)]
 struct Normal {
     /// The matrix Σ w aᵀa.
     m: Vec<Vec<f64>>,
@@ -99,16 +103,14 @@ fn rows_at(pieces: &[Piece], headings: &[f64], k: usize, f: f64) -> [Vec<(usize,
     rows
 }
 
-/// Refits the pieces' lengths (and radii) and the start position to the path. Each
-/// piece's turn and heading are kept. Returns the new start position, or the path's
-/// first point if the solve fails, leaving the pieces as they were.
-pub(super) fn refine(path: &Path, pieces: &mut [Piece], closed: bool) -> (f64, f64) {
+/// The normal equations that pull the layout onto the path: each piece's own points,
+/// each size kept near its estimate, and (closed) the lap's end held on its start.
+fn gather(path: &Path, pieces: &[Piece], closed: bool) -> Normal {
     let n = 2 + pieces.len();
     let headings: Vec<f64> = pieces.iter().map(|p| p.heading_rad).collect();
     // A closed path's last point is its first, so its indices wrap one short of its length.
     let loop_points = path.points.len() - 1;
     let point = |i: usize| path.points[if closed { i % loop_points } else { i }];
-    let start = point(pieces[0].start);
     let stride = path.points.len().div_ceil(MAX_COMPARED_POINTS).max(1);
     let mut normal = Normal {
         m: vec![vec![0.0; n]; n],
@@ -129,26 +131,71 @@ pub(super) fn refine(path: &Path, pieces: &mut [Piece], closed: bool) -> (f64, f
         normal.add(&[(2 + k, 1.0)], size_of(piece), STIFFNESS);
     }
     if closed {
-        let last = pieces.len() - 1;
-        let [mut x, mut y] = rows_at(pieces, &headings, last, 1.0);
+        let [mut x, mut y] = rows_at(pieces, &headings, pieces.len() - 1, 1.0);
         x.retain(|&(i, _)| i != 0);
         y.retain(|&(i, _)| i != 1);
         normal.add(&x, 0.0, CLOSURE_WEIGHT);
         normal.add(&y, 0.0, CLOSURE_WEIGHT);
     }
-    // Step 3: solve, and give each piece its new length.
-    let Some(solution) = solve(normal.m, normal.rhs) else {
-        return start;
-    };
+    normal
+}
+
+/// Solves `normal` with every size inside its `(lowest, highest)` bound: a size the
+/// solve pushes past a bound is held there and the rest solved again, so the others
+/// make up for it instead of everything after it shifting. `None` if a solve fails.
+fn solve_within(normal: &Normal, bounds: &[(f64, f64)]) -> Option<Vec<f64>> {
+    let mut pinned: Vec<Option<f64>> = vec![None; bounds.len()];
+    let mut solution = Vec::new();
+    for _ in 0..PIN_ROUNDS {
+        // Step 1: solve with the held sizes pinned hard at their bounds.
+        let mut held = normal.clone();
+        for (k, pin) in pinned.iter().enumerate() {
+            if let Some(at) = pin {
+                held.add(&[(2 + k, 1.0)], *at, PIN_WEIGHT);
+            }
+        }
+        solution = solve(held.m, held.rhs)?;
+        // Step 2: hold any size now past a bound; stop when none is.
+        let mut more = false;
+        for (k, &(low, high)) in bounds.iter().enumerate() {
+            let size = solution[2 + k];
+            if pinned[k].is_none() && !(low..=high).contains(&size) {
+                pinned[k] = Some(size.clamp(low, high));
+                more = true;
+            }
+        }
+        if !more {
+            break;
+        }
+    }
+    // Step 3: whatever is still past a bound is put on it.
+    for (k, &(low, high)) in bounds.iter().enumerate() {
+        solution[2 + k] = solution[2 + k].clamp(low, high);
+    }
+    Some(solution)
+}
+
+/// Refits the pieces' lengths (and radii) and the start position to the path, keeping
+/// each piece's size (a straight's length or a corner's radius) within `bounds`. Each
+/// piece's turn and heading are kept. Returns the new start position, or `None` when
+/// the equations cannot be solved, leaving the pieces as they were.
+pub(super) fn refine(
+    path: &Path,
+    pieces: &mut [Piece],
+    bounds: &[(f64, f64)],
+    closed: bool,
+) -> Option<(f64, f64)> {
+    // Step 1: the equations, solved within the bounds.
+    let solution = solve_within(&gather(path, pieces, closed), bounds)?;
+    // Step 2: each piece's new length from its size.
     for (piece, &size) in pieces.iter_mut().zip(&solution[2..]) {
-        let size = size.max(MIN_SIZE_M);
         piece.length_m = if piece.is_straight() {
             size
         } else {
             size * piece.turn_rad.abs()
         };
     }
-    (solution[0], solution[1])
+    Some((solution[0], solution[1]))
 }
 
 #[cfg(test)]

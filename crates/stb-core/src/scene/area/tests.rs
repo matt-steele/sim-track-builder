@@ -116,6 +116,11 @@ fn nodes_are_named_per_surface_and_numbered_on() {
     let nodes = mesh_nodes(
         &mesh,
         &|s| if s == Surface::Sand { 5 } else { 4 },
+        &crate::mesh::PlanFrame {
+            min_x: 0.0,
+            min_z: 0.0,
+            size_m: 100.0,
+        },
         60_000,
         &mut counter,
         &mut sectors,

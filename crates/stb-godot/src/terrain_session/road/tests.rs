@@ -1,0 +1,113 @@
+//! Unit tests for the parent module.
+use super::*;
+use stb_core::kerb::KerbBands;
+use stb_core::math::Vec3;
+use stb_core::track::Frame;
+
+/// Frames of a level road 200 m east, 10 m wide, every 10 m (left is -Z).
+fn frames() -> Vec<Frame> {
+    (0..=20)
+        .map(|i| {
+            let x = f64::from(i) * 10.0;
+            Frame::flat(
+                Vec3::new(x, 0.0, 0.0),
+                Vec3::new(1.0, 0.0, 0.0),
+                x,
+                5.0,
+                5.0,
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn the_road_is_laid_out_in_the_atlas_or_tiled_without_one() {
+    // With a road, the strip uses the lap's run; before one, it is empty.
+    let mut s = TerrainSession::default();
+    assert_eq!(s.road_arrays(), MeshArrays::default());
+    s.set_road(&frames(), false).unwrap();
+    let layout = s.texture_layout().unwrap();
+    let expected = road_arrays(&frames(), false, &layout.lap_run());
+    assert_eq!(s.road_arrays(), expected);
+    assert!(FALLBACK_UV.is_valid());
+}
+
+#[test]
+fn kerbs_set_on_a_circuit_are_drawn_beside_the_full_road() {
+    // A straight closed "lap" of the test road with one left kerb from 50 m to 150 m.
+    use stb_core::kerb::{KerbProfile, KerbSpan};
+    use stb_core::pit::Side;
+    let mut s = TerrainSession::default();
+    s.set_road(&frames(), true).unwrap();
+    assert!(s.kerb_arrays().is_empty());
+    let full = s.road_arrays();
+    s.set_kerbs(KerbBands {
+        spans: vec![KerbSpan {
+            side: Side::Left,
+            start_s: 50.0,
+            length_m: 100.0,
+            width_m: 1.0,
+            height_m: 0.05,
+            profile: KerbProfile::Flat,
+        }],
+        lap_m: 210.0,
+        closed: true,
+    });
+    assert_eq!(s.kerb_arrays().len(), 1);
+    // The road keeps its full width: kerbs lie outside it.
+    assert_eq!(s.road_arrays(), full);
+    s.set_kerbs(KerbBands::default());
+    assert!(s.kerb_arrays().is_empty());
+    assert_eq!(s.road_arrays(), full);
+}
+
+#[test]
+fn default_kerbs_on_an_open_section_are_drawn() {
+    // An open stadium ends on a frame at its full length; its kerbs still draw.
+    let mut session = crate::session::tests::stadium();
+    session.set_closed(false).unwrap();
+    session.place_default_kerbs().unwrap();
+    let (frames, closed) = session.road_3d().unwrap();
+    let mut terrain = TerrainSession::default();
+    terrain.set_road(&frames, closed).unwrap();
+    terrain.set_kerbs(session.editor().kerb_bands().unwrap());
+    assert_eq!(terrain.kerb_arrays().len(), session.kerb_views().len());
+}
+
+#[test]
+fn the_texture_layout_follows_the_road_and_pit_lane() {
+    // None before a road; with one, the grass square centres on it and the pit
+    // lane (none here) would start after the lap.
+    assert!(TerrainSession::default().texture_layout().is_none());
+    let mut s = TerrainSession::default();
+    s.set_road(&frames(), false).unwrap();
+    let layout = s.texture_layout().unwrap();
+    assert_eq!(layout.plan, stb_core::scene::land_plan(&frames()));
+    assert_eq!(layout.pit_offset_m, layout.atlas.next_offset(200.0));
+}
+
+#[test]
+fn a_wide_pit_lane_widens_the_atlas_columns() {
+    // A 40 m wide lane beside the 10 m road sets the column width (40 + 2 gutters,
+    // rounded up to pairs of 4 m tiles).
+    let lane: Vec<Frame> = (0..3)
+        .map(|i| {
+            let x = f64::from(i) * 10.0;
+            Frame::flat(
+                Vec3::new(x, 0.0, 30.0),
+                Vec3::new(1.0, 0.0, 0.0),
+                x,
+                20.0,
+                20.0,
+            )
+        })
+        .collect();
+    let mut s = TerrainSession::default();
+    s.set_road(&frames(), false).unwrap();
+    s.set_pit(Some(stb_core::scene::PitScene {
+        lane: stb_core::track::Centreline::new(lane, 25.0).unwrap(),
+        boxes: Vec::new(),
+        paint: stb_core::pit::PitPaint::default(),
+    }));
+    assert_eq!(s.texture_layout().unwrap().atlas.column_m, 48.0);
+}

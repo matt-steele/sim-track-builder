@@ -57,6 +57,48 @@ fn catmull_rom(p: [PlanPoint; 4], u: f64) -> PlanPoint {
     lerp_at(b1, b2, t1, t2, t)
 }
 
+/// The median distance between consecutive clicks, metres (0 for fewer than two).
+pub(super) fn median_spacing(clicks: &[PlanPoint]) -> f64 {
+    let mut gaps: Vec<f64> = clicks.windows(2).map(|w| distance(w[0], w[1])).collect();
+    if gaps.is_empty() {
+        return 0.0;
+    }
+    let middle = gaps.len() / 2;
+    *gaps.select_nth_unstable_by(middle, f64::total_cmp).1
+}
+
+/// The clicks with runs closer together than `spacing_m` each replaced by their mean,
+/// so a burst of dense clicks, each a little off the road's centre, averages out
+/// instead of making the spline wobble. Clicks already that far apart are kept.
+pub(super) fn thin_clicks(clicks: &[PlanPoint], spacing_m: f64) -> Vec<PlanPoint> {
+    let mut thinned = Vec::with_capacity(clicks.len());
+    let mut group: Vec<PlanPoint> = Vec::new();
+    // A mean of the group's clicks.
+    let mean = |group: &[PlanPoint]| {
+        let n = group.len() as f64;
+        let (x, y) = group
+            .iter()
+            .fold((0.0, 0.0), |(x, y), p| (x + p.0, y + p.1));
+        (x / n, y / n)
+    };
+    for &click in clicks {
+        // Step 1: a click far enough from the group's first ends the group.
+        if group
+            .first()
+            .is_some_and(|&first| distance(first, click) >= spacing_m)
+        {
+            thinned.push(mean(&group));
+            group.clear();
+        }
+        group.push(click);
+    }
+    // Step 2: the last group.
+    if !group.is_empty() {
+        thinned.push(mean(&group));
+    }
+    thinned
+}
+
 /// The four control points around span `i` (from click `i` to `i + 1`). A closed path
 /// wraps; an open one mirrors its end clicks outward.
 fn span_controls(clicks: &[PlanPoint], i: usize, closed: bool) -> [PlanPoint; 4] {
