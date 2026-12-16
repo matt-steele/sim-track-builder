@@ -177,7 +177,12 @@ pub fn fit_profile(
     let mut profile = ground.heights_m.to_vec();
     let pins: Vec<(usize, f64)> = pinned
         .iter()
-        .map(|m| (select::index_of(m.s, spacing, profile.len()), m.height_m))
+        .map(|m| {
+            (
+                select::index_of(m.s, spacing, profile.len(), ground.closed),
+                m.height_m,
+            )
+        })
         .collect();
     for &(i, h) in &pins {
         profile[i] = h;

@@ -19,6 +19,7 @@ fn closest_point_clamps_to_the_segment_and_mixes_heights() {
             length_m: 10.0,
             facing: 1.0,
             shape: None,
+            slope: 0.0,
         }
     );
     let past = closest_on(&seg, (14.0, 3.0));
@@ -31,6 +32,7 @@ fn closest_point_clamps_to_the_segment_and_mixes_heights() {
             length_m: 10.0,
             facing: 0.6,
             shape: None,
+            slope: 0.0,
         }
     );
     // A segment of zero length is its first end.
@@ -44,6 +46,7 @@ fn closest_point_clamps_to_the_segment_and_mixes_heights() {
             length_m: 0.0,
             facing: 1.0,
             shape: None,
+            slope: 0.0,
         }
     );
 }
@@ -149,6 +152,7 @@ fn hit_passes_every_field_to_the_blend() {
         length_m: 10.0,
         facing: 0.9,
         shape: None,
+        slope: 0.0,
     };
     let hit = seam.hit();
     assert_eq!(
@@ -175,7 +179,7 @@ fn segments_report_their_own_shape_and_reach() {
     let index = SeamIndex::with_shapes(
         vec![a, b],
         20.0,
-        |segment| (segment[0].y == 0.0).then_some(shape),
+        |segment| (segment[0].y == 0.0).then_some((shape, 0.0)),
         |_, shape| shape.map_or(50.0, |s| s.reach_m()),
     );
     // At y = 4 the shaped seam is 4 m away (within its 5 m reach) and the plain one 26 m.

@@ -124,10 +124,13 @@ fn limit_grade_settles_the_seam_of_a_circuit() {
 }
 
 #[test]
-fn index_of_rounds_and_clamps() {
-    assert_eq!(index_of(5.0, 2.0, 10), 3);
-    assert_eq!(index_of(-3.0, 2.0, 10), 0);
-    assert_eq!(index_of(500.0, 2.0, 10), 9);
+fn index_of_rounds_and_clamps_on_a_section_and_wraps_on_a_circuit() {
+    assert_eq!(index_of(5.0, 2.0, 10, false), 3);
+    assert_eq!(index_of(-3.0, 2.0, 10, false), 0);
+    assert_eq!(index_of(500.0, 2.0, 10, false), 9);
+    // A circuit's lap is 20 m: 19.5 m is nearest the start line again, not the last sample.
+    assert_eq!(index_of(19.5, 2.0, 10, true), 0);
+    assert_eq!(index_of(5.0, 2.0, 10, true), 3);
 }
 
 #[test]

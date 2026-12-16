@@ -93,6 +93,8 @@ impl Document {
             .find(|p| p.id == id)
             .ok_or_else(|| EditError::BadField(format!("there is no elevation point {id}")))?;
         (point.hold_m, point.falloff_m) = (hold_m, falloff_m);
+        // A marker the user has shaped is theirs: a refit must keep it, not replace it.
+        point.auto = false;
         Ok(())
     }
 

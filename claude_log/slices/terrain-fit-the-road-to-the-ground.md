@@ -30,7 +30,7 @@
 
 ## Follow-ups
 
-- Confirm with Matt that "held at road level" means a level bench at the edge height (T-228).
+- Matt confirmed the hold follows the road's tangent (cross slope carried outward), done in #344.
 - The gap fill between close roads, and seams of areas away from the road, still use the plain
   falloff settings and the nearest road's shape respectively; revisit if the look needs it.
 - A supervised look at a real GeoTIFF export in the 3D preview (Matt).

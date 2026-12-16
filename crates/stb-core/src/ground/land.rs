@@ -244,8 +244,9 @@ pub fn build_land(
 }
 
 /// Where the land's hold and falloff come from (T-228): the hold and falloff of the
-/// surface edge nearest a plan point, or `None` for the spec's own blend.
-pub type ShapeLookup<'a> = &'a dyn Fn(PlanPoint) -> Option<SeamShape>;
+/// surface edge nearest a plan point with the road's rise per metre outward there, or `None`
+/// for the spec's own blend.
+pub type ShapeLookup<'a> = &'a dyn Fn(PlanPoint) -> Option<(SeamShape, f64)>;
 
 /// [`build_land`] with each seam holding and falling off as `shapes` says at its middle.
 ///

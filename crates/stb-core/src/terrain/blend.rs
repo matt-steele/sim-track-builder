@@ -225,6 +225,11 @@ impl BlendAccumulator {
             self.on_seam = Some(offset);
             return;
         }
+        // A seam with its own shape carries the road's cross slope outward along the tangent
+        // over its hold, so the land keeps the road's own angle before falling off (T-228).
+        let offset = hit
+            .shape
+            .map_or(offset, |s| offset + hit.slope * distance_m.min(s.hold_m));
         // A seam with its own shape holds and falls off exactly as that says (T-228).
         let (strength, shoulder_m) = hit.shape.map_or_else(
             || {

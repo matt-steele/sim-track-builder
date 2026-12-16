@@ -10,6 +10,7 @@ fn hit(distance_m: f64, toward: (f64, f64)) -> SeamHit {
         length_m: 4.0,
         facing: 1.0,
         shape: None,
+        slope: 0.0,
     }
 }
 
