@@ -1,7 +1,9 @@
 //! Terrain curves as the UI sees and edits them: each curve's points and the smooth line
 //! through them on the map, its flat top and falloff; picking a point or a place on a
 //! line under the pointer; and the edits, each an undo step with drags merged. Map
-//! positions are world `x`, `z`, which is exactly how curves are stored.
+//! positions are world `x`, `z`, which is exactly how curves are stored. Each curve's
+//! line is kept while its points stay the same, so a redraw or a pick during a drag
+//! samples only the curve being dragged.
 
 use stb_core::ground::{
     CURVE_STEP_M, CurvePoint, DEFAULT_CURVE_FALLOFF_M, DEFAULT_TOP_WIDTH_M, TerrainCurve,
@@ -10,6 +12,13 @@ use stb_core::ground::{
 use stb_core::layout::PlanPoint;
 
 use super::{NEW_POINT_HEIGHT_M, Session, describe_error};
+use crate::memo_set::MemoSet;
+
+/// A curve's smooth line and the line sample each of its points sits on.
+type Line = (Vec<PlanPoint>, Vec<usize>);
+
+/// Each curve's line, keyed by the curve's points.
+pub(super) type CurveLines = MemoSet<Vec<CurvePoint>, Line>;
 
 /// One terrain curve for the map and the inspector.
 #[derive(Debug, Clone, PartialEq)]
@@ -40,30 +49,35 @@ fn to_map(p: PlanPoint) -> [f32; 2] {
     [p.0 as f32, (-p.1) as f32]
 }
 
-/// The smooth line through `curve`'s points, and the line sample each point sits on.
-fn line_of(curve: &TerrainCurve) -> (Vec<PlanPoint>, Vec<usize>) {
-    let knots: Vec<PlanPoint> = curve.points.iter().map(CurvePoint::plan).collect();
+/// The smooth line through `points`, and the line sample each point sits on.
+fn line_of(points: &[CurvePoint]) -> Line {
+    let knots: Vec<PlanPoint> = points.iter().map(CurvePoint::plan).collect();
     catmull_rom(&knots, CURVE_STEP_M)
 }
 
-/// The view of `curve`, numbered `number`.
-fn view(curve: &TerrainCurve, number: usize) -> LandCurveView {
+/// The view of `curve`, numbered `number`, whose line is `line`.
+fn view(curve: &TerrainCurve, number: usize, line: &[PlanPoint]) -> LandCurveView {
     LandCurveView {
         id: curve.id.clone(),
         number,
         points: curve.points.iter().map(|p| to_map(p.plan())).collect(),
         heights: curve.points.iter().map(|p| p.height_m).collect(),
-        line: line_of(curve).0.into_iter().map(to_map).collect(),
+        line: line.iter().copied().map(to_map).collect(),
         top_width_m: curve.top_width_m,
         falloff_m: curve.falloff_m,
     }
 }
 
-/// Where along `curve`'s line plan point `p` is nearest, within `reach_m`: the distance
-/// and the index a point inserted there takes (after the point before it).
-fn nearest_insert(curve: &TerrainCurve, p: PlanPoint, reach_m: f64) -> Option<(f64, usize)> {
+/// Where along a curve of `count` points with line `line` plan point `p` is nearest,
+/// within `reach_m`: the distance and the index a point inserted there takes (after
+/// the point before it).
+fn nearest_insert(
+    (line, at_knot): &Line,
+    count: usize,
+    p: PlanPoint,
+    reach_m: f64,
+) -> Option<(f64, usize)> {
     // Step 1: the nearest line sample in reach.
-    let (line, at_knot) = line_of(curve);
     let (sample, distance) = line
         .iter()
         .enumerate()
@@ -72,18 +86,30 @@ fn nearest_insert(curve: &TerrainCurve, p: PlanPoint, reach_m: f64) -> Option<(f
         .min_by(|a, b| a.1.total_cmp(&b.1))?;
     // Step 2: the new point goes after every point at or before that sample.
     let before = at_knot.iter().filter(|&&k| k <= sample).count();
-    Some((distance, before.clamp(1, curve.points.len())))
+    Some((distance, before.clamp(1, count)))
 }
 
 impl Session {
+    /// Each terrain curve's line, in order: kept ones for curves whose points are
+    /// unchanged, new ones for the rest.
+    fn curve_lines(&self) -> Vec<Line> {
+        let curves = self.editor.document().terrain_curves();
+        let keys = curves.iter().map(|c| c.points.clone()).collect();
+        self.curve_lines.get_all(keys, |new| {
+            new.iter().map(|points| line_of(points)).collect()
+        })
+    }
+
     /// Every terrain curve, in the order they were drawn.
     #[must_use]
     pub fn land_curves(&self) -> Vec<LandCurveView> {
         let curves = self.editor.document().terrain_curves();
+        let lines = self.curve_lines();
         curves
             .iter()
+            .zip(&lines)
             .enumerate()
-            .map(|(i, c)| view(c, i + 1))
+            .map(|(i, (c, line))| view(c, i + 1, &line.0))
             .collect()
     }
 
@@ -110,10 +136,12 @@ impl Session {
     pub fn land_curve_line_at(&self, at: [f64; 2], radius_m: f64) -> Option<(String, usize)> {
         // The nearest line in reach wins.
         let curves = self.editor.document().terrain_curves();
+        let lines = self.curve_lines();
         curves
             .iter()
-            .filter_map(|c| {
-                let (d, index) = nearest_insert(c, plan(at), radius_m)?;
+            .zip(&lines)
+            .filter_map(|(c, line)| {
+                let (d, index) = nearest_insert(line, c.points.len(), plan(at), radius_m)?;
                 Some((d, (c.id.clone(), index)))
             })
             .min_by(|a, b| a.0.total_cmp(&b.0))

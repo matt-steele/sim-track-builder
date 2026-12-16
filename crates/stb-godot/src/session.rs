@@ -114,6 +114,8 @@ pub struct Session {
     area_ground: runoff_3d::AreaGround,
     /// The 3D preview's pit lane, kept while the document is the same (T-163).
     pit_scene: crate::memo::Memo<stb_core::editor::Document, Option<stb_core::scene::PitScene>>,
+    /// Each terrain curve's smooth line, kept while its points stay the same.
+    curve_lines: land_curve::CurveLines,
 }
 
 impl Default for Session {
@@ -130,6 +132,7 @@ impl Default for Session {
             saved: stb_core::editor::Document::default(),
             area_ground: runoff_3d::AreaGround::default(),
             pit_scene: crate::memo::Memo::default(),
+            curve_lines: land_curve::CurveLines::default(),
         }
     }
 }
