@@ -8,9 +8,15 @@ use crate::surface::{Ends, MonotoneCubic};
 const MAX_ROUNDS: usize = 64;
 
 /// The sample index nearest distance `s` metres along, for samples `spacing_m` apart
-/// (kept inside `count` samples).
-pub(super) fn index_of(s: f64, spacing_m: f64, count: usize) -> usize {
-    ((s / spacing_m).round().max(0.0) as usize).min(count - 1)
+/// (on a circuit, wrapping round past the last sample to the first; otherwise kept
+/// inside `count` samples).
+pub(super) fn index_of(s: f64, spacing_m: f64, count: usize, closed: bool) -> usize {
+    let nearest = (s / spacing_m).round().max(0.0) as usize;
+    if closed {
+        nearest % count
+    } else {
+        nearest.min(count - 1)
+    }
 }
 
 /// The sample indices to make markers: the two ends (or two opposite points on a
