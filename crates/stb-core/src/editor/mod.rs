@@ -73,6 +73,7 @@ mod timing_line;
 mod wall;
 mod wall_export;
 mod wall_state;
+mod wear;
 
 pub use anchor::{ANCHOR_POINTS_PER_ELEMENT, Anchor};
 pub use auto_close::{AUTO_CLOSE_REFUSAL, AutoCloseReport};

@@ -70,6 +70,23 @@ func test_road_and_ground_use_the_shared_track_materials() -> void:
 	check(view.areas.track_materials == view.track_materials, "areas share them")
 
 
+func test_the_road_draws_the_tracks_wear_once_painted() -> void:
+	# The wear is painted on a worker after a redraw; once it arrives the road's macro
+	# is the track's own, four times the texture side (T-175), darker along the line.
+	var view := _view()
+	view.finish_ground()
+	var road: ShaderMaterial = view.road.material_override
+	var worn: Texture2D = road.get_shader_parameter("tx_diffuse")
+	check(worn.get_width() == view.track_materials.texture_side * 4, "macro size %d" % worn.get_width())
+	check(view.wear.image_rgba().has("rgba"), "wear painted")
+	# Nothing new arrives until the next edit.
+	check(not view.wear.poll(), "no second image")
+	view.update_track()
+	view.finish_ground()
+	check(road.get_shader_parameter("tx_diffuse") != worn, "a new image after an edit")
+	view.track_materials.set_road_macro({})
+
+
 func test_show_session_draws_and_frames_when_visible() -> void:
 	var view := _view()
 	check(view.tiles.size() == view.preview.tile_columns() * view.preview.tile_rows(), "tiles")

@@ -125,6 +125,8 @@ static func take(tree: SceneTree) -> Dictionary:
 	pictures["ui_elevation_view"] = _grab(tree)
 	# The same hills in the 3D preview, drawn with the track shaders and sky (T-057).
 	main.map_area.show_view(main.map_area.View.PREVIEW)
+	# The road's wear is painted on a worker (T-175); the shot needs it settled.
+	main.map_area.preview.finish_ground()
 	await _settle(tree)
 	pictures["ui_preview_3d"] = _grab(tree)
 	# Back on the map, the default kerbs, one selected (T-020), then them in 3D.
