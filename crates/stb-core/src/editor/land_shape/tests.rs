@@ -2,7 +2,7 @@
 use serde_json::json;
 
 use super::*;
-use crate::editor::{FileMeta, open_file};
+use crate::editor::{ElevationPoint, FileMeta, open_file};
 use crate::pit::test_support::{STRAIGHT_M, ids, stadium_spec};
 
 /// An editor holding the stadium.
@@ -149,4 +149,24 @@ fn the_shape_and_overrides_survive_saving_and_reopening() {
     let mut save = Map::new();
     plain.write_land_shape(&mut save);
     assert!(save.is_empty());
+}
+
+#[test]
+fn shaping_a_fitted_marker_makes_it_the_users_so_a_refit_keeps_it() {
+    // An automatically placed marker, as a terrain fit leaves it.
+    let mut doc = Document::from_track(stadium_spec(), ids(), FileMeta::default());
+    doc.elevation.push(ElevationPoint {
+        id: "e9".to_owned(),
+        at: crate::layout::Station::new("e1", 0.5),
+        left_m: 1.0,
+        right_m: 1.0,
+        linked: true,
+        auto: true,
+        hold_m: None,
+        falloff_m: None,
+    });
+    doc.set_elevation_shape("e9", Some(30.0), None).unwrap();
+    // Its overrides are saved with it and a refit now pins it instead of replacing it.
+    assert!(!doc.elevation[0].auto);
+    assert_eq!(doc.elevation[0].hold_m, Some(30.0));
 }

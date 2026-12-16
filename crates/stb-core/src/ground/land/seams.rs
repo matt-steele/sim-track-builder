@@ -25,6 +25,8 @@ pub struct NearestSeam {
     pub facing: f64,
     /// The seam's hold and falloff, when it has its own (T-228).
     pub shape: Option<SeamShape>,
+    /// The rise per metre outward from the seam that the land carries over its hold (T-228).
+    pub slope: f64,
 }
 
 impl NearestSeam {
@@ -38,6 +40,7 @@ impl NearestSeam {
             length_m: self.length_m,
             facing: self.facing,
             shape: self.shape,
+            slope: self.slope,
         }
     }
 }
@@ -53,6 +56,8 @@ pub struct SeamIndex {
     reaches: Vec<f64>,
     /// Each segment's own hold and falloff, if it has one (T-228).
     shapes: Vec<Option<SeamShape>>,
+    /// The rise per metre outward beside each segment, held over its shape's hold (T-228).
+    slopes: Vec<f64>,
     /// Per cell, the segments that come within their reach of it.
     cells: HashMap<(i64, i64), Vec<usize>>,
 }
@@ -75,10 +80,13 @@ impl SeamIndex {
     pub fn with_shapes(
         segments: Vec<[GroundVertex; 2]>,
         cell_m: f64,
-        shape_of: impl Fn(&[GroundVertex; 2]) -> Option<SeamShape>,
+        shape_of: impl Fn(&[GroundVertex; 2]) -> Option<(SeamShape, f64)>,
         reach_of: impl Fn(&[GroundVertex; 2], Option<SeamShape>) -> f64,
     ) -> Self {
-        let shapes: Vec<Option<SeamShape>> = segments.iter().map(shape_of).collect();
+        // Split each segment's (shape, outward slope) pair into the two parallel lists.
+        let edges: Vec<Option<(SeamShape, f64)>> = segments.iter().map(shape_of).collect();
+        let shapes: Vec<Option<SeamShape>> = edges.iter().map(|e| e.map(|(s, _)| s)).collect();
+        let slopes: Vec<f64> = edges.iter().map(|e| e.map_or(0.0, |(_, k)| k)).collect();
         let reaches: Vec<f64> = segments
             .iter()
             .zip(&shapes)
@@ -89,6 +97,7 @@ impl SeamIndex {
             segments,
             reaches,
             shapes,
+            slopes,
             cells: HashMap::new(),
         };
         // A segment joins every cell its box, widened by its reach, touches.
@@ -124,6 +133,7 @@ impl SeamIndex {
             .map(move |&i| {
                 let seam = NearestSeam {
                     shape: self.shapes[i],
+                    slope: self.slopes[i],
                     ..closest_on(&self.segments[i], p)
                 };
                 (seam, self.reaches[i])
@@ -160,6 +170,7 @@ fn closest_on([from, to]: &[GroundVertex; 2], p: PlanPoint) -> NearestSeam {
         length_m: length2.sqrt(),
         facing: facing((dx, dy), toward),
         shape: None,
+        slope: 0.0,
     }
 }
 

@@ -218,6 +218,7 @@ fn at_a_crossing_the_lower_road_wins() {
         facing: 1.0,
         segment,
         shape: None,
+        slope: 0.0,
     };
     assert!(closer(&on(0.0, 0), &on(6.0, 3), ring) && !closer(&on(6.0, 3), &on(0.0, 0), ring));
     let off = Nearest {
@@ -229,6 +230,7 @@ fn at_a_crossing_the_lower_road_wins() {
         facing: 1.0,
         segment: 0,
         shape: None,
+        slope: 0.0,
     };
     assert!(closer(&on(6.0, 3), &off, ring));
 }
@@ -327,4 +329,38 @@ fn a_shaped_segments_reach_is_its_hold_plus_falloff() {
     let shaped = segment_reach_m(&blend, &s[0].with_shape(Some(shape)), &s[1], (0.0, 6.0));
     assert_eq!(shaped, 14.0);
     assert_ne!(plain, shaped);
+}
+
+#[test]
+fn outward_slope_is_the_banking_signed_away_from_the_road() {
+    // Banking rises 10 % to the left: outward on the left, downward on the right.
+    assert!((outward_slope(0.1, &CrossProfile::FLAT, 7.0, 5.0) - 0.1).abs() < EPS);
+    assert!((outward_slope(0.1, &CrossProfile::FLAT, -7.0, 5.0) + 0.1).abs() < EPS);
+    // A level flat road has none.
+    assert_eq!(outward_slope(0.0, &CrossProfile::FLAT, 3.0, 5.0), 0.0);
+}
+
+#[test]
+fn a_shaped_banked_road_carries_its_tangent_over_the_hold() {
+    // A road banked 10 % towards its left (-Z), land held 6 m then eased over 4 m.
+    let shape = SeamShape {
+        hold_m: 6.0,
+        falloff_m: 4.0,
+    };
+    let mut hf = field(0.0);
+    let banked: Vec<RoadSample> = [-40.0, 40.0]
+        .into_iter()
+        .map(|x| RoadSample {
+            position: Vec3::new(x, 0.0, 0.0),
+            half_width_m: 5.0,
+            cross_slope: 0.1,
+            profile: CrossProfile::FLAT,
+            shape: Some(shape),
+        })
+        .collect();
+    conform_to_road(&mut hf, &banked, &spec());
+    // Left (-Z) edge is 0.5 m up; 4 m further out the land is 0.4 m higher on the tangent.
+    assert!((at(&hf, 0.0, -9.0) - 0.9).abs() < EPS);
+    // The right edge is 0.5 m down; the land keeps falling at 10 % beyond it.
+    assert!((at(&hf, 0.0, 9.0) + 0.9).abs() < EPS);
 }

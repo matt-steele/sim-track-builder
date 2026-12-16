@@ -140,6 +140,16 @@ struct Nearest {
     segment: usize,
     /// The hold and falloff beside the segment, if it has its own (T-228).
     shape: Option<SeamShape>,
+    /// The rise per metre outward across the edge nearest the node (T-228).
+    slope: f64,
+}
+
+/// The rise per metre away from the road beyond the edge nearest a node at `lateral` (positive
+/// left): the banking `slope` plus the profile's own at that edge, signed outward.
+fn outward_slope(slope: f64, profile: &CrossProfile, lateral: f64, half: f64) -> f64 {
+    let edge = half.copysign(lateral);
+    let rise_left = slope + profile.slope_at(edge, half, half);
+    rise_left * lateral.signum()
 }
 
 /// Levels and blends the ground along the road polyline `samples` (consecutive
@@ -287,6 +297,7 @@ fn segment_distance(a: &RoadSample, b: &RoadSample, gx: f64, gz: f64, segment: u
         facing: facing((dx, dz), toward),
         segment,
         shape: a.shape,
+        slope: outward_slope(slope, &profile, lateral, half),
     }
 }
 

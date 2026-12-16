@@ -4,6 +4,7 @@
 
 use super::document::{Document, EditError};
 use super::elevation::{ElevationPoint, lap_s};
+use super::elevation_edit::MIN_POINT_GAP_M;
 use super::state::Editor;
 use crate::ground::Landform;
 use crate::layout::{Layout, station_at};
@@ -27,6 +28,16 @@ pub struct FitOutcome {
     pub created: usize,
     /// Points the user had placed that the fit kept (or, with `replace_all`, dropped).
     pub manual: usize,
+}
+
+/// The distance between lap positions `a` and `b`, the short way round on a circuit.
+fn lap_gap(a: f64, b: f64, layout: &Layout) -> f64 {
+    let d = (a - b).abs();
+    if layout.closed {
+        d.min(layout.length_m - d)
+    } else {
+        d
+    }
 }
 
 impl Document {
@@ -95,13 +106,18 @@ impl Document {
         // Add each marker that is not on a point already kept.
         let mut created = 0;
         for marker in markers {
+            // A marker too close to a point that stays (measured from that point's real
+            // place, the short way round a circuit) would be refused: the point stands in.
             let taken = pinned
                 .iter()
-                .any(|p| (p.s - marker.s).abs() < spacing / 2.0);
+                .any(|p| lap_gap(p.s, marker.s, layout) < MIN_POINT_GAP_M);
             let Some(at) = station_at(marker.s, &ids, layout).filter(|_| !taken) else {
                 continue;
             };
-            let id = self.add_elevation_point(at, marker.height_m, layout)?;
+            // A marker the document still refuses is left out; the rest of the fit stands.
+            let Ok(id) = self.add_elevation_point(at, marker.height_m, layout) else {
+                continue;
+            };
             if let Some(point) = self.elevation.iter_mut().find(|p| p.id == id) {
                 point.auto = true;
             }

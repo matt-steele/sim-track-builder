@@ -26,7 +26,7 @@
 
 ## Follow-ups
 
-- Confirm with Matt that "held at road level" means a level bench at the edge height (T-228).
+- Matt confirmed the hold follows the road's tangent (cross slope carried outward), done in #344.
 
 ## Wrap-up
 

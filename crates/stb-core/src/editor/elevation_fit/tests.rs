@@ -192,3 +192,38 @@ fn a_refused_fit_becomes_a_bad_field_that_says_why() {
     assert_eq!(error, EditError::BadField(FitError::BadSamples.to_string()));
     assert!(error.to_string().contains("ground"));
 }
+
+#[test]
+fn lap_gap_goes_the_short_way_round_a_circuit_only() {
+    let editor = hilly();
+    let layout = editor.layout();
+    assert!(layout.closed);
+    // 1 m either side of the start line is 2 m apart on a circuit.
+    let near_end = layout.length_m - 1.0;
+    assert!((lap_gap(1.0, near_end, layout) - 2.0).abs() < 1e-9);
+    assert!((lap_gap(10.0, 4.0, layout) - 6.0).abs() < 1e-9);
+}
+
+#[test]
+fn a_user_point_beside_a_fitted_marker_never_aborts_the_fit() {
+    // Users' points just either side of the start line, and near the marker spots a fit picks.
+    let mut editor = hilly();
+    let near_end = station_at(editor.layout().length_m - 0.4, &ids(), editor.layout()).unwrap();
+    editor.add_elevation_point(near_end, 0.0, 2).unwrap();
+    let near_start = station_at(0.8, &ids(), editor.layout()).unwrap();
+    editor.add_elevation_point(near_start, 0.0, 3).unwrap();
+    let outcome = editor.fit_to_terrain(&spec(), false, 4).unwrap();
+    // The two users' points stay and every fitted marker is a legal distance from them.
+    assert_eq!(outcome.manual, 2);
+    let layout = editor.layout();
+    let points = editor.document().elevation_points();
+    for a in points {
+        for b in points.iter().filter(|b| b.id != a.id) {
+            let (sa, sb) = (
+                lap_s(&a.at, &ids(), layout).unwrap(),
+                lap_s(&b.at, &ids(), layout).unwrap(),
+            );
+            assert!(lap_gap(sa, sb, layout) >= MIN_POINT_GAP_M);
+        }
+    }
+}
