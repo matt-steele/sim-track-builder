@@ -463,3 +463,30 @@ Checked each report item against the current code first. None of the ten items w
 - **Choice:** the report lives in `claude_log/perf/edit-performance.md`, with numbers
   from the cloud dev machine. Matt's machines will differ; the ratios should hold.
 
+
+## 2026-12-16: Road mesh and materials: multilayer texture foundation (T-165)
+
+- **Choice:** our own BC1/BC3 block encoder (principal-axis range fit) instead of the
+  proposal's `texpresso`. **Alternatives:** `texpresso` `RangeFit` (wrote one colour per
+  block: a broken fast path), `texpresso` `ClusterFit` (about 170 ms per 512 px texture,
+  ten times the live re-export budget), `intel_tex_2` (prebuilt native binaries, ruled
+  out). **Why:** about 11 ms per 512 px texture, under 2/255 mean error, no dependency.
+  Reverse: swap `encode_level` in `texture/dds/format.rs` for a crate.
+- **Choice:** BC1 drops alpha (never the punch-through mode); BC3 alpha uses the block's
+  own min and max with the 8-value table. **Why:** BC1 is for colour-only textures, and a
+  mask or macro that needs alpha goes in BC3.
+- **Choice:** our multilayer shader now follows AC's real maths, taken from the Custom
+  Shaders Patch recreations of Kunos' shaders (`acc-shaders/recreated`): detail layers
+  tile in world X and Z (`multR` is repeats per metre), mask weights are not normalised,
+  the colour's alpha scales the highlight, and `ksMultilayer_fresnel*` replaces
+  `ksSpecular` with its fresnel term. The lit family's detail map is weighted by
+  `1 - diffuse alpha`, as AC's `MultiMap` shaders do. **Alternatives:** keep the T-057
+  guesses (UV tiling, normalised mask). **Why:** Mugello measured 20 m per U and 92 m per
+  V on its road with `multR` 2, which only makes sense in world space; Formula Libre
+  adopts these shaders, so they must match AC. Reverse: none sensible.
+- **Choice:** detail normal maps are mapped (`txDetailNM` with `detailNMMult` for
+  multilayer, `txNormalDetail` with `detailNormalBlend` for `NMDetail`) with a
+  `use_detail_normal_map` switch, and `use_fresnel_specular` marks `_fresnel` shaders.
+  **Why:** the gap the texture research found; the switches keep unbound samplers from
+  changing the look. In Godot the detail normal is blended over `txNormal` in tangent
+  space (a plain mix, as AC's non-reoriented path does).
