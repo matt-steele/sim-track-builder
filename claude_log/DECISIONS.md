@@ -857,3 +857,20 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 - **2026-12-16 (review):** Curves are bounded so a bad or hand-edited save cannot stall the land: at most 10 km per curve and 20 km per track (`MAX_CURVE_LENGTH_M`, `MAX_TOTAL_CURVE_LENGTH_M`, measured point to point), and heights may change by at most 1 m per metre between neighbouring points (`MAX_CURVE_GRADE`). A node now weighs at most about 10,000 segments (under 0.1 ms in the worst packed case) and finds them through a grid over the run boxes (`curve_shape/index.rs`). **Alternatives:** a sample cap (less clear to a user than a length); a nearest-segment search (more code, and the weighting still needs every segment close to the nearest).
 - **2026-12-16 (review):** The height weighting is softened by one land grid cell (`1 / (d² + 16 m²)²`). **Why:** with almost no softening a closed or self-crossing curve meeting itself at two heights changed height within centimetres there (a wall on the 4 m grid); now it is a slope over several metres. On the line the height is now within a few centimetres of the eased height where the grade changes, exact on an even grade.
 - **2026-12-16 (review):** The app keeps each curve's sampled line while its points are unchanged (`MemoSet` in `session/land_curve.rs`), so a drag resamples only the dragged curve.
+
+## Track layout: point-to-point tracks
+
+- **2026-12-16:** Point-to-point is a document setting (`pointToPoint: true` in the save,
+  left out when off), not a layout field. Turning it on opens a closed layout; closing the
+  loop (the button or Auto-close) turns it off; Auto-close is hidden while it is on.
+  **Alternatives:** treat every open layout as point-to-point (would silently change what
+  exporting an unfinished open section does, which today says "close the track first");
+  a `TrackSpec` field (shared with the web app's format and with 30 literal call sites).
+  **Why:** an explicit choice that older saves and the web app read as an unknown field.
+  Reverse: `editor/point_to_point.rs`.
+- **2026-12-16:** An open road is a `Centreline` with an `open` flag (`Centreline::open`):
+  its length is its last frame's distance, `sample_at` holds to the ends instead of
+  wrapping, thinning keeps the last frame, and the 3D length, turn radius and map drawing
+  stop at the end. **Alternatives:** a separate open-road type (every mesh, kerb, land
+  and marker function takes a `Centreline`, so it would double them). **Why:** the pit
+  lane already builds open ribbons from a `Centreline`; one flag lets the rest follow.

@@ -41,6 +41,7 @@ mod pit_lane;
 mod pit_points;
 mod pit_state;
 mod pivot;
+mod point_to_point;
 mod presets;
 mod profile;
 mod profile_apply;
@@ -103,6 +104,7 @@ pub use photo::{BackgroundPhoto, PHOTO_FIELD};
 pub use pit_fields::{PitFieldGroup, pit_fields};
 pub use pit_lane::PIT_LANE_FIELD;
 pub use pit_points::{PIT_SETTINGS, PitPlace};
+pub use point_to_point::POINT_TO_POINT_FIELD;
 pub use presets::{PRESET_COUNT, open_preset};
 pub use profile::{
     DEFAULT_PROFILE_FIELD, PROFILE_FIELD, ProfileShape, ProfileSlice, resolve_slices,
