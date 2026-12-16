@@ -9,6 +9,7 @@ const GlobalDialog := preload("res://ui/shell/global_dialog.gd")
 
 const PhotoImage := preload("res://ui/photo_image.gd")
 const TracePanel := preload("res://ui/trace_panel.gd")
+const PhotoRightsDialog := preload("res://ui/photo_rights_dialog.gd")
 
 ## Words shown in the card.
 const ADD_TEXT := "Add photo..."
@@ -48,6 +49,8 @@ var distance_box: SpinBox = UnitSpin.new()
 var apply_button := Button.new()
 var hint := Label.new()
 var dialog := FileDialog.new()
+## The rights notice the user accepts before the file picker opens (T-210).
+var rights := PhotoRightsDialog.new()
 ## The global look and remembered place of the dialog.
 var place: RefCounted = GlobalDialog.new(dialog, "photo_file", null)
 ## The scale marks placed so far, map metres (0, 1 or 2).
@@ -62,7 +65,7 @@ func _build() -> void:
 	reserve_lines(state_label)
 	add_child(state_label)
 	var row := HBoxContainer.new()
-	add_button.pressed.connect(_show_dialog)
+	add_button.pressed.connect(rights.ask)
 	remove_button.text = "Remove"
 	remove_button.pressed.connect(remove_photo)
 	row.add_child(add_button)
@@ -126,6 +129,9 @@ func _setup_dialog() -> void:
 	dialog.filters = PackedStringArray([FILTER])
 	dialog.file_selected.connect(load_path)
 	add_child(dialog)
+	# The picker opens only once the user accepts the rights notice (T-210).
+	rights.confirmed.connect(_show_dialog)
+	add_child(rights)
 
 
 func _show_dialog() -> void:

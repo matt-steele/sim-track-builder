@@ -112,6 +112,34 @@ func test_set_road_macro_draws_the_tracks_wear_or_the_plain_macro() -> void:
 	check(road.get_shader_parameter("tx_detail_r") == made.texture_named("road.dds"), "details kept")
 
 
+func test_set_land_macro_lays_the_photo_by_world_position_or_puts_the_plain_macro_back() -> void:
+	var made := _materials()
+	var land: ShaderMaterial = made.for_part(TrackShaders.land_part())
+	var uniform := ""
+	var textures: Dictionary = TrackShaders.part_shading(TrackShaders.land_part())["textures"]
+	for name in textures:
+		if textures[name] == "land_macro.dds":
+			uniform = name
+	check(uniform != "", "the land has no macro")
+	var plain: Texture2D = land.get_shader_parameter(uniform)
+	check_near(land.get_shader_parameter("plan_macro_size"), 0.0, "no square before a photo")
+	var rgba := PackedByteArray()
+	for i in 16:
+		rgba.append_array(PackedByteArray([60, 120, 30, 255]))
+	made.set_land_macro({"width": 4, "height": 4, "rgba": rgba, "min_x": -100.0, "min_z": -50.0, "size_m": 400.0})
+	var photo: Texture2D = land.get_shader_parameter(uniform)
+	check(photo != plain and photo.get_width() == 4, "photo drawn")
+	check_near(photo.get_image().get_pixel(1, 1).g, 120.0 / 255.0, "photo pixels")
+	check(land.get_shader_parameter("plan_macro_origin") == Vector2(-100.0, -50.0), "origin")
+	check_near(land.get_shader_parameter("plan_macro_size"), 400.0, "size")
+	# A material made after the photo arrived gets it too.
+	var area: ShaderMaterial = made.for_part("grass")
+	check_near(area.get_shader_parameter("plan_macro_size"), 400.0, "late material")
+	made.set_land_macro({})
+	check(land.get_shader_parameter(uniform) == plain, "plain macro back")
+	check_near(land.get_shader_parameter("plan_macro_size"), 0.0, "square cleared")
+
+
 func test_set_ground_swaps_the_land_texture_on_built_materials() -> void:
 	var made := _materials()
 	var land: ShaderMaterial = made.for_part(TrackShaders.land_part())

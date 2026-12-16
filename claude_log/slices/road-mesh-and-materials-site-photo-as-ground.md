@@ -2,7 +2,7 @@
 
 **Done when:** choosing Site photo as the ground material shows the background photo's own pixels, aligned to where it lies on the map, as the land and grass areas in the 3D preview and the export (inside the texture budget, checked on the photo-free Cholla fixture plus a synthetic photo), and adding a photo needs the user to accept the rights notice first
 
-**Status:** in progress (PRs 1 and 2 of 3 open)
+**Status:** in progress (PRs 1 to 3 of 3 open)
 
 ## What exists now
 
@@ -28,10 +28,24 @@
 
 ## Follow-ups
 
+- **PR 3 (app):** the Ground material picker lists Site photo, off (with a tooltip) until
+  the track has a background photo (`needs_photo` in `ground_material_options`). Adding or
+  replacing a photo first shows the rights notice (`ui/photo_rights_dialog.gd`; the text is
+  `photo::RIGHTS_NOTICE`, Matt's wording, read through `TrackSession.photo_rights_notice`)
+  and the file picker opens only after "I confirm". The 3D preview's land macro comes
+  from the road-wear worker (`WearImages.land`, `RoadWear.land_rgba`), and the multilayer
+  shader reads the base colour by world position over `plan_macro_origin` and
+  `plan_macro_size` when they are set (the preview's ground tiles have UVs of their own).
+  The tiles draw a copy of the land material, so `PreviewView._refresh_ground_material`
+  now copies it again whenever the ground material or the photo macro changes (the
+  ground material choice of T-216 only reached the tiles on reopening before). A unit test
+  checks the preview's land macro equals the export's (`editor/wear/tests.rs`).
 - `fit_side` counts only the textures `texture_bytes` knows; trees, walls and kerbs bring a
   1,024 px export over the validator's 40 MiB even on lawn (not caused here). The photo
   adds 2.1 MB at that side.
 - The photo's own road and kerbs show on the land beside the road edge (T-219, track-edge blend).
+- Visual goldens: the Land terrain card's hint is longer (`scripts/goldens.sh request <pr>`).
+- Photos in WebP can be traced over but not used as ground (see DECISIONS).
 - AC and Formula Libre look of the photo ground, on Matt's PC, supervised (queue with T-166).
 
 ## Wrap-up

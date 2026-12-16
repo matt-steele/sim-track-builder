@@ -146,3 +146,4 @@ pub use trace::{TRACE_TOO_SIMPLE, TraceReport};
 pub use tree_scatter::BandTrees;
 pub use trees::{BandEnd, TREE_BANDS_FIELD, TreeRule};
 pub use wall::{WALL_FIELD, WallEnd};
+pub use wear::LandMacro;
