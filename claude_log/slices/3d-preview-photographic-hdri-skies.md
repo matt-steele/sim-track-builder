@@ -2,7 +2,7 @@
 
 **Done when:** Choosing a bundled CC0 photographic sky (clear, partly cloudy, sunset or overcast) on the Sky card shows it behind the track in the 3D preview, turned so its sun sits where the date and time put the sun, lights the scene from it, and is saved in the .stbtrack; every bundled sky is CC0 with a licence record and the set stays inside a stated size budget.
 
-**Status:** in progress
+**Status:** merged (PR #304)
 
 ## What exists now
 
