@@ -14,12 +14,14 @@
 //! changes its input, so the editor can check an edit before keeping it.
 
 mod asset;
+mod decode;
 mod error;
 
 pub use asset::{
     ACCEPTED_MEDIA_TYPES, ASSET_ID_PREFIX, ImageAsset, JPEG_QUALITY, MAX_IMAGE_BYTES, MAX_IMAGE_PX,
     asset_id_of,
 };
+pub use decode::decode_image;
 pub use error::PhotoError;
 
 use serde::{Deserialize, Serialize};

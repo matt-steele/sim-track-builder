@@ -1144,6 +1144,11 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 ## Road mesh and materials: pavement seams run across the road (T-225)
 
 - **2026-12-16, seams drawn in the road macro, photo cracks removed.** Choice: paint the asphalt photo's world-aligned cracks out and draw seams in the macro image (along and across the road), every 24 m with up to 6 m of seeded jitter, one texel wide, 22% darker. Alternatives: rotate the detail tiling per road segment (AC's multilayer shader tiles in world space, so the export cannot do it); a dedicated seam mesh decal (more geometry and draw calls). Why: the macro is already laid out along and across the road, so perpendicular is automatic and the preview and export match. Reverse: `SEAM_*` constants in `wear/seams.rs`.
+## Road mesh and materials: site photo as ground
+
+- 2026-12-16: the land's colour from the photo goes in the land's macro image (the multilayer's colour map), with the ground detail a near-white grain, so the photo's pixels show as they are. Alternatives: tint a library texture to the photo's average (loses the real ground), blend the photo over a library texture by a mask (needs a mask per surface, T-211). Why: the macro slot already exists and maps over the land's one square, the same as the road wear.
+- 2026-12-16: the plain mask and macro fills are one 4 px block instead of 1,024 px. Alternatives: raise the budget, make the photo macro 1,536 px. Why: 2 MB of headroom was left under the 40 MiB budget at 1,024 px; flat fills carry no detail, and this frees 3.5 MB for a 2,048 px photo macro. **Reverse:** drop the three kinds from the `PLAIN_SIDE` arm in `SurfaceTexture::side_for`.
+- 2026-12-16: JPEG and PNG are decoded by the core (`zune-jpeg` and `png`); WebP photos cannot be the ground (the app re-encodes every photo it adds to JPEG, so only files from elsewhere are affected). Alternative: decode in Godot and hand pixels to Rust (the headless `stb-export` could not use the photo).
 
 ## Road mesh and materials: white edge line (T-231)
 
