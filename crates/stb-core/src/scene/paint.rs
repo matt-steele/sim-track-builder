@@ -13,20 +13,30 @@ use crate::mesh::ground_mesh;
 use crate::pit::{Paint, PaintQuad, PitPaint};
 use crate::texture::{Image, encode_dds};
 
-/// Side of a paint texture, pixels: a solid colour needs no more.
-pub const PAINT_TEXTURE_SIDE: u32 = 16;
+/// Side of a paint texture, pixels: enough for white's grain over [`PAINT_TILE_M`].
+pub const PAINT_TEXTURE_SIDE: u32 = 64;
 /// The texture kind AC writes for ordinary diffuse maps.
 const TEXTURE_KIND: i32 = 1;
 /// Name prefix of paint meshes: no physics id and no surface key, so AC draws them only.
 pub const PAINT_MESH_PREFIX: &str = "MARKS";
 /// Corners in a quad, and vertices a quad adds to a mesh.
 const QUAD_CORNERS: usize = 4;
-/// The corners of a quad as texture coordinates; paint is a solid colour.
-const QUAD_UVS: [[f32; 2]; QUAD_CORNERS] = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+/// Metres per repeat of a paint texture, so grain keeps one size on a thin line and a
+/// wide box alike.
+pub const PAINT_TILE_M: f64 = 0.5;
 /// Yellow paint, RGBA.
 const YELLOW_RGBA: [u8; 4] = [235, 190, 20, 255];
 /// White paint, RGBA.
 const WHITE_RGBA: [u8; 4] = [235, 235, 230, 255];
+/// How much darker, 0 to 255, a white paint grain can be than the paint: the bare
+/// asphalt and aggregate showing through, as on a painted edge line.
+const GRAIN_DEPTH: u32 = 90;
+/// Share of white's pixels that carry a grain, as a numerator over [`GRAIN_OUT_OF`].
+const GRAIN_SHARE: u32 = 3;
+/// The denominator of [`GRAIN_SHARE`].
+const GRAIN_OUT_OF: u32 = 10;
+/// Multiplier of the hash that scatters the grain (a splitmix constant).
+const GRAIN_HASH: u32 = 0x9E37_79B1;
 
 /// The texture file name of `paint`'s material (`paint_yellow.dds`).
 #[must_use]
@@ -40,12 +50,32 @@ pub fn paint_texture_name(paint: Paint) -> String {
 /// If `side` is zero: an image needs at least one pixel.
 #[must_use]
 pub fn paint_image(paint: Paint, side: u32) -> Image {
-    let rgba = match paint {
-        Paint::Yellow => YELLOW_RGBA,
-        Paint::White => WHITE_RGBA,
-    };
     let pixels = (side * side) as usize;
-    Image::new(side, side, rgba.repeat(pixels)).expect("paint images have at least one pixel")
+    let rgba = match paint {
+        Paint::Yellow => YELLOW_RGBA.repeat(pixels),
+        Paint::White => (0..pixels as u32).flat_map(grainy_white).collect(),
+    };
+    Image::new(side, side, rgba).expect("paint images have at least one pixel")
+}
+
+/// White paint's pixel number `index`: the paint, or a darker grain of it where the
+/// hash of its place says so. The same for every build, and it tiles because it only
+/// depends on the pixel.
+fn grainy_white(index: u32) -> [u8; 4] {
+    // Step 1: scatter the index; most pixels keep the paint's own colour.
+    let hash = index.wrapping_mul(GRAIN_HASH) ^ (index >> 7).wrapping_mul(GRAIN_HASH);
+    let roll = (hash >> 16) % GRAIN_OUT_OF;
+    if roll >= GRAIN_SHARE {
+        return WHITE_RGBA;
+    }
+    // Step 2: a grain darkens by up to the grain depth, by another part of the hash.
+    let dark = u8::try_from((hash >> 4) % GRAIN_DEPTH).unwrap_or(0);
+    [
+        WHITE_RGBA[0] - dark,
+        WHITE_RGBA[1] - dark,
+        WHITE_RGBA[2] - dark,
+        WHITE_RGBA[3],
+    ]
 }
 
 /// The `.kn5` material for `paint`, sampling its texture. The 3D preview reads the same
@@ -93,7 +123,13 @@ fn quads_mesh(quads: &[PaintQuad], material: i32) -> Mesh {
         let corners = facing_up(quad);
         let base = u16::try_from(vertices.len()).unwrap_or(u16::MAX);
         let tangent = (corners[1] - corners[0]).normalized();
-        for (position, uv) in corners.iter().zip(QUAD_UVS) {
+        // Texture coordinates count repeats of [`PAINT_TILE_M`] along the quad's two sides.
+        let (u, v) = (
+            ((corners[1] - corners[0]).length() / PAINT_TILE_M) as f32,
+            ((corners[3] - corners[0]).length() / PAINT_TILE_M) as f32,
+        );
+        let uvs = [[0.0, 0.0], [u, 0.0], [u, v], [0.0, v]];
+        for (position, uv) in corners.iter().zip(uvs) {
             vertices.push(vertex(*position, uv, tangent));
         }
         indices.extend([base, base + 1, base + 2, base, base + 2, base + 3]);
@@ -156,6 +192,10 @@ pub(super) fn paint_parts(
 /// Adds `paint` to `kn5`: its meshes under the root and its materials and textures after
 /// the scene's own, each mesh under `limit` vertices.
 pub(super) fn add_paint(kn5: &mut Kn5, paint: &PitPaint, limit: usize) {
+    // No paint adds nothing.
+    if paint.is_empty() {
+        return;
+    }
     let first = i32::try_from(kn5.materials.len()).unwrap_or(i32::MAX);
     let (nodes, materials, textures) = paint_parts(paint, first, limit);
     kn5.root.children.extend(nodes);

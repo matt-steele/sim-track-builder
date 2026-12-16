@@ -1144,3 +1144,7 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 ## Road mesh and materials: pavement seams run across the road (T-225)
 
 - **2026-12-16, seams drawn in the road macro, photo cracks removed.** Choice: paint the asphalt photo's world-aligned cracks out and draw seams in the macro image (along and across the road), every 24 m with up to 6 m of seeded jitter, one texel wide, 22% darker. Alternatives: rotate the detail tiling per road segment (AC's multilayer shader tiles in world space, so the export cannot do it); a dedicated seam mesh decal (more geometry and draw calls). Why: the macro is already laid out along and across the road, so perpendicular is automatic and the preview and export match. Reverse: `SEAM_*` constants in `wear/seams.rs`.
+
+## Road mesh and materials: white edge line (T-231)
+
+- **2026-12-16, the edge line is paint quads on the road edge, not part of the road texture.** Choice: 127 mm quads lifted 1.5 cm, in the existing visual-only white paint, with a grainy white texture and metric UVs. Alternatives: draw it in the road's macro image (a texel there is 0.5 m, far too coarse for 127 mm); change the road ribbon's own columns (breaks the seams the kerbs, areas and land share). Why: paint meshes already exist for the pit lane, never collide, and the preview draws them. Reverse: `EDGE_LINE_WIDTH_M`, `SceneSpec::edge_lines`.
