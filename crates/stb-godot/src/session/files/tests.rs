@@ -147,3 +147,21 @@ fn an_export_that_cannot_write_names_the_writing_step() {
 fn a_step_failure_puts_the_step_before_the_reason() {
     assert_eq!(step_failure("Step", &"why"), "Step: why");
 }
+
+#[test]
+fn a_folder_that_fails_validation_is_a_failed_export() {
+    // T-194: the files were written, but the report is an error naming why.
+    let dir = tempfile::tempdir().expect("temp");
+    let bad = dir.path().join("bad_track");
+    fs::create_dir_all(&bad).expect("folder");
+    let failure = report_for(&bad, None).unwrap_err();
+    assert!(failure.contains("fails validation"), "{failure}");
+}
+
+#[test]
+fn a_folder_that_validates_reports_its_note() {
+    let dir = tempfile::tempdir().expect("temp");
+    let report = stadium().export(dir.path(), "ok_track").expect("export");
+    let again = report_for(Path::new(&report.folder), Some("cut".to_owned())).expect("passes");
+    assert_eq!(again.note.as_deref(), Some("cut"));
+}
