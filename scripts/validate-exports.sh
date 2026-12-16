@@ -33,6 +33,8 @@ overpass_fixture=crates/stb-validate/tests/fixtures/overpass-circuit.stbtrack
 overpass_hill_fixture=crates/stb-validate/tests/fixtures/overpass-hill-circuit.stbtrack
 hillclimb_fixture=crates/stb-validate/tests/fixtures/hillclimb-point-to-point.stbtrack
 pit_crossing_fixture=crates/stb-validate/tests/fixtures/pit-crossing-circuit.stbtrack
+aurelia_cape_fixture=crates/stb-validate/tests/fixtures/aurelia-cape-circuit.stbtrack
+aurelia_hillclimb_fixture=crates/stb-validate/tests/fixtures/aurelia-hillclimb.stbtrack
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 format=text
 if [ -n "${GITHUB_ACTIONS:-}" ]; then format=github; fi
@@ -113,6 +115,10 @@ mkdir -p "$out"
 # A point-to-point hillclimb climbing 32 m through four corners (T-071): an open road
 # timed by AC_AB_START and AC_AB_FINISH gates with no lap gate, and an open AI line.
 "$bin/stb-export" layout --file "$hillclimb_fixture" --out "$out" --id hillclimb_point_to_point
+# The Aurelia showcase tracks with their default drivable areas (T-194): a gravel trap and
+# asphalt run-off leaving the road together at a hairpin once left steps up to 19 cm.
+"$bin/stb-export" layout --file "$aurelia_cape_fixture" --out "$out" --id aurelia_cape
+"$bin/stb-export" layout --file "$aurelia_hillclimb_fixture" --out "$out" --id aurelia_hillclimb
 # Default drivable areas (T-133): the square, hilly, steep and overpass circuits with a gravel trap
 # and asphalt run-off outside every corner. They must export and pass like any other.
 for fixture in "$layout_fixture" "$hilly_fixture" "$steep_fixture" "$overpass_fixture" \
@@ -128,7 +134,7 @@ tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit" "$out/hilly_cir
   "$out/beside_grid_circuit" "$out/steep_circuit" "$out/legacy_chicane" "$out/laguna_circuit"
   "$out/overpass_circuit" "$out/overpass_hill_circuit" "$out/pit_crossing_circuit"
   "$out/terrain_curve_circuit" "$out/relief_circuit" "$out/ground_import_circuit"
-  "$out/hillclimb_point_to_point"
+  "$out/hillclimb_point_to_point" "$out/aurelia_cape" "$out/aurelia_hillclimb"
   "${default_area_tracks[@]}")
 
 # Every preset is an open section, so each is exported auto-closed (T-014): a corner,

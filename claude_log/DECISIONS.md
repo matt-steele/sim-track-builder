@@ -3,6 +3,8 @@
 Reversible choices threads made on their own, for Matt to review. Newest last.
 Format: date, decision, why, and how to reverse it.
 
+**Review status:** Matt reviewed and approved every entry up to and including 2026-12-16 (his message of 2026-12-16 17:29 UTC). Entries added after that are still to review.
+
 ## 2026-12-15: top-down editor slice (PRs #15, #17)
 
 - **Editor model in `stb-core::editor`, not in `stb-godot`.** Why: it stays engine-free and falls under the core's 100% function coverage gate. The parked draft's Rust editor kept it in `stb-godot`. Reverse: move the module; the API is unchanged.
@@ -1083,3 +1085,8 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   export. **Why:** the side is the one knob users already have, the estimate is exact
   (the formats and sides decide it), and the export never fails over size. The validator
   only warns when textures pass the default, because a user may raise the budget.
+## Drivable areas and verges: default areas leave no gaps (T-194)
+
+- **2026-12-16:** The ground gaps on the Aurelia showcase tracks were not the land's seam (the note guessed the ground was built from the track edge; it is built from the outer edge of the union of areas already). The cause was two areas' outer edges running a few centimetres apart with heights a decimetre apart. **Choice:** snap a lower outline's outer vertices onto a later outline's edge when within 0.25 m (`ground::snap`), taking that edge's height; anchors and the seam never move. **Alternatives:** (1) taper the height difference along the lower outline (more code, and it can move vertices the road seam depends on); (2) compute every outer height from one position-based plane, `edge height + distance * cross slope` (the design's formula, but it changes every existing export and drops per-point offsets); (3) ignore slivers in the validator (hides a real step). **Why:** the step only exists where edges nearly coincide, so removing the near-coincidence removes it, moves no area edge further than 25 cm, and leaves the road seam exact. **Reverse:** remove the `snap_rings` call in `footprint::triangulate`.
+- **2026-12-16:** An export now fails when `stb-validate` finds errors in the folder it just wrote (warnings do not fail it), in the editor's export only. **Alternatives:** also fail the CLI (CI's validate step annotates findings, which an earlier exit would hide); validate the in-memory build (the validator reads folders, and reading back what was written also catches writer faults). **Why:** the usability run found the editor saying "Exported" for a folder that fails `ground-gaps`. The files are still written so the problem can be looked at. **Cost:** about 0.5 s more on a large circuit, on the export thread. **Reverse:** drop the validation call in `report_for`.
+- **2026-12-16:** One PR with two commits rather than a stack of two, as in T-088: this session may push only its own branch.

@@ -9,6 +9,7 @@ use stb_core::editor::{Document, Editor, PRESET_COUNT, open_file, open_preset};
 use stb_core::export::{ExportSpec, write_files};
 use stb_core::layout::{FileError, MAX_FILE_BYTES};
 
+use super::check::validation_failure;
 use super::{Session, describe_error};
 
 /// Prefix of a failure while the track is being built, so the user sees which step stopped.
@@ -173,10 +174,12 @@ pub struct ExportJob {
 }
 
 impl ExportJob {
-    /// Builds, checks and writes the track folder; see [`Session::export`].
+    /// Builds, checks and writes the track folder, then validates what was written;
+    /// see [`Session::export`].
     ///
     /// # Errors
-    /// The reason, as text for the UI.
+    /// The reason, as text for the UI: a build or write failure, or the validator's
+    /// errors (the folder is still written, so it can be looked at).
     pub fn run(self) -> Result<ExportReport, String> {
         let mut spec = ExportSpec::new(&self.id);
         if !self.name.is_empty() {
@@ -192,11 +195,21 @@ impl ExportJob {
         built.embed_source(save);
         let folder =
             write_files(&self.out_dir, &built.files).map_err(|e| step_failure(WRITE_STEP, &e))?;
-        Ok(ExportReport {
-            folder: folder.display().to_string(),
-            note: built.marker_note(),
-        })
+        report_for(&folder, built.marker_note())
     }
+}
+
+/// The report for the written `folder`, or its validation failure: a folder AC or
+/// Formula Libre would refuse is a failed export, not a success (T-194).
+fn report_for(folder: &Path, note: Option<String>) -> Result<ExportReport, String> {
+    // Validate what was written, not what was built, so a writer fault shows up too.
+    if let Some(failure) = validation_failure(folder) {
+        return Err(failure);
+    }
+    Ok(ExportReport {
+        folder: folder.display().to_string(),
+        note,
+    })
 }
 
 /// A failure as UI text: the step it happened in, then the error's own description.

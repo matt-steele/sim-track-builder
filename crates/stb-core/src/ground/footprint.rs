@@ -14,6 +14,7 @@ use super::area::SurfaceKind;
 use super::fill::{bounds, interior_points, is_flat_triangle, point_in_ring};
 use super::outline::{AreaOutline, GroundVertex};
 use super::pslg::planar_graph;
+use super::snap::snap_rings;
 use crate::layout::PlanPoint;
 
 /// Spacing of the interior grid points, metres. Fine enough to follow a raised
@@ -108,7 +109,10 @@ fn insert_rings(cdt: &mut Cdt, rings: &[Vec<GroundVertex>]) -> Result<(), Insert
 /// # Errors
 /// [`GroundError`] if a coordinate cannot be triangulated (not finite or far too large).
 pub fn triangulate(outlines: &[AreaOutline], spacing_m: f64) -> Result<GroundMesh, GroundError> {
-    let rings: Vec<Vec<GroundVertex>> = outlines.iter().map(AreaOutline::ring).collect();
+    let mut rings: Vec<Vec<GroundVertex>> = outlines.iter().map(AreaOutline::ring).collect();
+    // Outer-boundary vertices crowding a later outline's edge move onto it (T-194).
+    let movable: Vec<_> = outlines.iter().map(AreaOutline::outer_interior).collect();
+    snap_rings(&mut rings, &movable);
     let plans: Vec<Vec<PlanPoint>> = rings
         .iter()
         .map(|r| r.iter().map(GroundVertex::plan).collect())

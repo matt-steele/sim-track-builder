@@ -1,7 +1,7 @@
 # Reviewer thread handoff
 
-**Updated:** 2026-12-16 16:20 UTC
-**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueVKp3oBaCC4izvGyHv3eeeLa ("CODE REVIEW AND MERGE", replaced by the next reviewer thread)
+**Updated:** 2026-12-16 17:30 UTC
+**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueV8Li7JUzSEj9zp7fQpk6YsN ("CODE REVIEW AND MERGE", cycled 2026-12-16; replaced by the next reviewer thread)
 
 ## Standing instructions
 
@@ -16,9 +16,9 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 
 ## Current state
 
-- **Held, sent back to dev threads (check their heads first):**
-  - #285 GeoTIFF reader (T-058; stack #285, #286, #290; thread "Import real elevation from GeoTIFF"): two reproduced resource-exhaustion blockers (unbounded decode work, whole-chunk f64 copy), sub-8-bit depths read wrongly, `grid_size` overflow, plus georef nits. Details in my review comment on #285. Re-review the fixes, then merge in order.
-- Everything else reviewed so far is merged through #284 and #289. The reviewer thread has no other open obligations.
+- Nothing held. Merged through #295: GeoTIFF import (T-058, #285, #286, #290, wrap-up #295) after its two resource blockers were fixed (256 MB decode budget, overlap-only copy); trees along the track (T-043, #287, #288, #294) after a track-wide cap (`MAX_TREES_PER_TRACK` 100,000; a 42 KB file with 128 dense bands had exported 1.1 GB at 2.5 GB RSS); docs #291 to #293.
+- Logged follow-ups, not blocking: GeoTIFF import on a worker thread; "tree limit reached" on the Trees card; overlapping tree bands do not keep spacing from each other.
+- Review habit worth keeping: for anything that reads a saved or imported file, build `stb-export` in release and try a small hostile input for time and peak memory before merging.
 
 ## Decisions and open questions
 
