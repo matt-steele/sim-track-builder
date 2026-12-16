@@ -1074,3 +1074,12 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   circuit on 8 m imported ground exports in about 1.1 to 1.2 s locally (1.0 s without);
   the time is the land blending into real relief, not the height lookups (a flat import
   costs nothing measurable). The timing gate's fixture is unchanged.
+
+## Road mesh and materials: free texture library and budget
+
+- **2026-12-16:** The texture budget is 40 MiB (the proposal's figure), applied by
+  stepping the requested side down by halves, not by lowering formats or dropping
+  textures. **Alternatives:** a quality preset name (low, medium, high); refusing the
+  export. **Why:** the side is the one knob users already have, the estimate is exact
+  (the formats and sides decide it), and the export never fails over size. The validator
+  only warns when textures pass the default, because a user may raise the budget.

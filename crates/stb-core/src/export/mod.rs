@@ -5,6 +5,7 @@
 //! `data/surfaces.ini`, `data/map.ini`, `ai/fast_lane.ai`, `ui/ui_track.json`,
 //! `ui/outline.png`, `ui/preview.png` and `map.png`.
 
+mod budget;
 mod error;
 mod files;
 mod paths;
@@ -14,10 +15,12 @@ mod textures;
 mod verify;
 mod write;
 
+pub use budget::{DEFAULT_TEXTURE_BUDGET_BYTES, fit_side, texture_bytes};
 pub use error::ExportError;
 pub use files::{
-    DEFAULT_TEXTURE_SIDE, ExportSpec, PitAi, TrackFile, TrackFiles, build_track_files,
-    build_track_files_with_ai, build_track_files_with_macro, road_textures,
+    DEFAULT_TEXTURE_SIDE, ExportSpec, MAX_TEXTURE_SIDE, MIN_TEXTURE_SIDE, PitAi, TrackFile,
+    TrackFiles, build_track_files, build_track_files_with_ai, build_track_files_with_macro,
+    road_textures,
 };
 pub use paths::PIT_LANE;
 pub use prepare::{StartAt, lap_start, prepare_line};

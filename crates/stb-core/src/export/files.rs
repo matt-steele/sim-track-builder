@@ -1,5 +1,6 @@
 //! Builds every file of a track folder in memory.
 
+use super::budget::{DEFAULT_TEXTURE_BUDGET_BYTES, fit_side};
 use super::error::ExportError;
 use super::paths::{
     FAST_LANE, KN5_EXTENSION, LIGHTING_INI, MAP_INI, MAP_PNG, MODELS_INI, OUTLINE_PNG, PIT_LANE,
@@ -84,6 +85,9 @@ pub struct ExportSpec {
     pub version: String,
     /// Side of the procedural textures, pixels.
     pub texture_side: u32,
+    /// The most the textures may take, bytes: a side that would pass it is stepped down
+    /// (see [`fit_side`]).
+    pub texture_budget_bytes: u64,
     /// The pit lane's AI line, when the track has a pit lane (`scene.pit` holds its road).
     pub pit_ai: Option<PitAi>,
     /// The sky settings: the sun's path for `data/lighting.ini` and the place for geotags.
@@ -107,6 +111,7 @@ impl ExportSpec {
             author: String::new(),
             version: String::new(),
             texture_side: DEFAULT_TEXTURE_SIDE,
+            texture_budget_bytes: DEFAULT_TEXTURE_BUDGET_BYTES,
             pit_ai: None,
             sky: SkySettings::default(),
             sections: Vec::new(),
@@ -329,14 +334,16 @@ pub fn build_track_files_with_macro(
     })
 }
 
-/// `spec`'s texture side, checked to be one the encoder can make.
+/// `spec`'s texture side, checked to be one the encoder can make and stepped down to
+/// fit its texture budget.
 ///
 /// # Errors
 /// [`ExportError::BadSetting`] for a side out of range.
 fn checked_side(spec: &ExportSpec) -> Result<u32, ExportError> {
     let side = spec.texture_side;
     if (MIN_TEXTURE_SIDE..=MAX_TEXTURE_SIDE).contains(&side) {
-        Ok(side)
+        // The side the budget allows (T-201).
+        Ok(fit_side(side, spec.texture_budget_bytes))
     } else {
         Err(ExportError::BadSetting("texture size"))
     }

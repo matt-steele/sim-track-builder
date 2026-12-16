@@ -121,6 +121,8 @@ fn checked_side_keeps_the_sides_the_encoder_can_make() {
     for side in [MIN_TEXTURE_SIDE, DEFAULT_TEXTURE_SIDE, MAX_TEXTURE_SIDE] {
         let good = ExportSpec {
             texture_side: side,
+            // No budget limit here: this test is about the sides the encoder can make.
+            texture_budget_bytes: u64::MAX,
             ..spec()
         };
         assert_eq!(checked_side(&good).unwrap(), side);
@@ -241,4 +243,17 @@ fn writes_the_sun_and_geotags_from_the_sky_settings() {
     assert!(ui.contains("\"geotags\": [\"36.5840 N\", \"121.7530 W\"]"));
     let lighting = String::from_utf8(files.get(LIGHTING_INI).unwrap().to_vec()).unwrap();
     assert!(lighting.contains("SUN_PITCH_ANGLE=13\r\n"));
+}
+
+#[test]
+fn a_side_over_the_budget_is_stepped_down() {
+    // A zero budget leaves only the smallest side, so the textures are tiny.
+    let tight = ExportSpec {
+        texture_side: 64,
+        texture_budget_bytes: 0,
+        ..ExportSpec::new("testoval")
+    };
+    assert_eq!(checked_side(&tight).unwrap(), MIN_TEXTURE_SIDE);
+    // The default budget leaves a small side alone.
+    assert_eq!(checked_side(&spec()).unwrap(), 16);
 }

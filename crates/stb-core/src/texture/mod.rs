@@ -10,7 +10,7 @@ mod procedural;
 mod trees;
 
 pub use barrier::{armco, concrete, fence, tyres};
-pub use dds::{DdsError, DdsFormat, decode_dds, encode_dds, encode_dds_as};
+pub use dds::{DdsError, DdsFormat, dds_file_size, decode_dds, encode_dds, encode_dds_as};
 pub use image::{Image, ImageError, MAX_SIDE};
 pub use layers::{FLAT_NORMAL, flat, grain, normal_map, with_alpha};
 pub use png::{PngError, decode_png, encode_png};

@@ -70,3 +70,15 @@ fn map_size_needs_a_readable_map_ini() {
     fx.remove(MAP_INI);
     assert!(fx.run(&Textures).is_empty());
 }
+
+#[test]
+fn textures_over_the_budget_warn() {
+    // One texture padded past the budget; the exported oval itself stays under it.
+    let fx = Fixture::oval("oval");
+    fx.edit_kn5("oval.kn5", |kn5| {
+        let size = usize::try_from(DEFAULT_TEXTURE_BUDGET_BYTES).unwrap();
+        kn5.textures[0].data.resize(size, 0);
+    });
+    let found = fx.run(&Textures);
+    assert!(mentions(&found, "over the 40 MiB budget"), "{found:?}");
+}

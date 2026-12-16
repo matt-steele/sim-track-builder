@@ -154,3 +154,13 @@ fn block_formats_need_whole_blocks() {
         Err(DdsError::NotBlockAligned)
     );
 }
+
+#[test]
+fn file_size_matches_an_encoded_file() {
+    // The estimate must equal the real encoder's output for every format.
+    let image = Image::new(16, 16, vec![90; 16 * 16 * 4]).unwrap();
+    for format in [DdsFormat::Bgra8, DdsFormat::Bc1, DdsFormat::Bc3] {
+        let bytes = encode_dds_as(&image, format).unwrap();
+        assert_eq!(dds_file_size(format, 16, 16), bytes.len(), "{format:?}");
+    }
+}
