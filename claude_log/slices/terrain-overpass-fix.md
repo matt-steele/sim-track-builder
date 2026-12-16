@@ -2,7 +2,7 @@
 
 **Done when:** on a figure-eight that crosses itself on an 8 m bridge, the ground under and beside the bridge follows the lower road and stays at least 3 m under the deck, in the 3D preview and the AC export (ground-gaps passes), and every existing fixture exports unchanged
 
-**Status:** in review
+**Status:** merged (PRs #252, #253, #251)
 
 ## What exists now
 
