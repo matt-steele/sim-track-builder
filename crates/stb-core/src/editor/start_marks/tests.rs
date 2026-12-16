@@ -90,3 +90,17 @@ fn the_marks_follow_the_grid_design() {
     assert!(marks.slots.iter().all(|&(_, lateral)| lateral == 0.0));
     assert!(marks.boxes.iter().all(|&(_, lateral)| lateral > 0.0));
 }
+
+#[test]
+fn a_point_to_point_track_shows_its_start_near_the_bottom_and_its_finish() {
+    // The stadium opened as point-to-point (T-071): it starts on its first straight.
+    let mut editor = stadium();
+    assert_eq!(stadium().start_marks().unwrap().finish_s, None);
+    assert_eq!(editor.finish_s(), None);
+    editor.set_point_to_point(true, 1_000).unwrap();
+    let marks = editor.start_marks().expect("start on the first straight");
+    let length = editor.layout().length_m;
+    assert!(marks.line_s < 300.0);
+    assert_eq!(marks.finish_s, Some(length - FINISH_RUNOUT_M));
+    assert_eq!(editor.finish_s(), marks.finish_s);
+}

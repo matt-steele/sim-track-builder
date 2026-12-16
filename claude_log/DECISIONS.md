@@ -867,3 +867,9 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   grades and crests without wrapping. **Alternatives:** read `ui_track.json`'s `run`
   (free text that AC only shows); a command-line flag (third-party tracks would need it
   set by hand). **Why:** the dummies are what AC itself uses to time the run.
+- **2026-12-16:** The Track card shows point-to-point as a check box beside the loop
+  button, and the map draws the finish line where export puts it, fixed for now.
+  **Alternatives:** a "Track kind" drop-down (circuit, open, point-to-point); a draggable
+  finish line in this slice. **Why:** a switch is one click and undoes in one step; the
+  finish line's place follows the export rule, so drawing it shows what AC will get
+  without a new saved field. Dragging it is a follow-up.

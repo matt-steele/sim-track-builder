@@ -109,3 +109,24 @@ fn dragging_the_automatic_start_line_chooses_the_nearest_straight() {
     assert!(r.is_err());
     assert_eq!(s.start_element(), None);
 }
+
+#[test]
+fn a_point_to_point_track_shows_its_separate_finish_line() {
+    let mut s = Session::default();
+    s.set_field(0, "lengthM", json!(300.0)).expect("long");
+    assert!(s.start_view().is_none_or(|v| v.finish.is_none()));
+    s.set_point_to_point(true).expect("point-to-point");
+    let view = s
+        .start_view()
+        .expect("automatic start on the first straight");
+    let finish = view.finish.expect("a separate finish line");
+    // The finish spans the road and lies down the road from the start line.
+    let [a, b] = finish.ends;
+    assert!(((a[0] - b[0]).hypot(a[1] - b[1]) - 8.0).abs() < 0.5);
+    let gap = (a[0] - view.line[0][0]).hypot(a[1] - view.line[0][1]);
+    assert!(gap > 50.0, "{gap}");
+    assert!((finish.forward[0].hypot(finish.forward[1]) - 1.0).abs() < 1e-4);
+    // Back to a lap layout: no finish line of its own.
+    s.set_point_to_point(false).expect("lap layout");
+    assert!(s.start_view().is_none_or(|v| v.finish.is_none()));
+}

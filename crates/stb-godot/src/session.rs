@@ -75,7 +75,7 @@ pub use runoff_3d::{AREA_MESH_VERTEX_LIMIT, AREA_PREVIEW_LIFT_M, AreaKnobView, A
 pub use runoff_band::{BAND_DEFAULTS, BandDefaults};
 pub use runoff_edit::{NEW_AREA_HALF_SPAN_M, NEW_AREA_MIN_OUT_M, POINT_ADD_RADIUS_M};
 pub use sector::SectorView;
-pub use start::{SlotView, StartView};
+pub use start::{LineView, SlotView, StartView};
 pub use timing_line::TimingLineView;
 pub use wall::{WALL_END, WALL_HANDLE_SEPARATOR, WALL_START, WallView};
 
@@ -237,6 +237,18 @@ impl Session {
     pub fn set_closed(&mut self, closed: bool) -> Result<(), String> {
         let now = self.now();
         self.editor.set_closed(closed, now).map_err(describe_error)
+    }
+
+    /// Marks the layout point-to-point (an A-to-B track, T-071) or back to a lap layout.
+    /// Turning it on opens a closed circuit first, in the same undo step.
+    ///
+    /// # Errors
+    /// The reason, as text for the UI.
+    pub fn set_point_to_point(&mut self, on: bool) -> Result<(), String> {
+        let now = self.now();
+        self.editor
+            .set_point_to_point(on, now)
+            .map_err(describe_error)
     }
 
     /// Turns the layout to `degrees` counter-clockwise about its centre.

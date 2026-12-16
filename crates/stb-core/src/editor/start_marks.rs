@@ -1,10 +1,11 @@
 //! What the map draws at the start/finish (T-073): the start line's place on the lap,
 //! how many grid slots and pit boxes fit, and where each grid slot sits. On a chosen
 //! straight that is the user's (draggable) line; otherwise it is where export will
-//! put the line, on the longest run of straights of a closed circuit (T-157).
+//! put the line, on the longest run of straights of a closed circuit (T-157). A
+//! point-to-point track also has its finish gate (T-071).
 
 use super::state::Editor;
-use crate::scene::{MarkerLayout, fit_markers_at, marker_extent};
+use crate::scene::{FINISH_RUNOUT_M, MarkerLayout, fit_markers_at, marker_extent};
 
 /// The start/finish as the map shows it.
 #[derive(Debug, Clone, PartialEq)]
@@ -22,6 +23,9 @@ pub struct StartMarks {
     /// Each pit box beside the road as `(lap distance, metres left of the centreline)`,
     /// first box first; empty when a pit lane holds the boxes (T-039).
     pub boxes: Vec<(f64, f64)>,
+    /// Lap distance of the finish gate on a point-to-point track (T-071), where export
+    /// puts it, metres; `None` on a circuit or when it would not lie past the start.
+    pub finish_s: Option<f64>,
 }
 
 impl Editor {
@@ -56,7 +60,18 @@ impl Editor {
             chosen,
             slots,
             boxes: self.beside_road_boxes(line_s, markers.pit_boxes),
+            finish_s: self.finish_s().filter(|&s| s > line_s),
         })
+    }
+
+    /// Where a point-to-point track's finish gate goes (T-071), as export puts it: a
+    /// run-out before the road's end. `None` on a circuit.
+    #[must_use]
+    pub fn finish_s(&self) -> Option<f64> {
+        let length = self.layout().length_m;
+        self.document()
+            .is_point_to_point()
+            .then_some(length - FINISH_RUNOUT_M)
     }
 
     /// Where `count` pit boxes go beside the road past the start line at lap distance

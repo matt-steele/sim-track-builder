@@ -88,6 +88,12 @@ impl Session {
         }
     }
 
+    /// True when the layout is a point-to-point (A-to-B) track (T-071).
+    #[must_use]
+    pub fn is_point_to_point(&self) -> bool {
+        self.editor().document().is_point_to_point()
+    }
+
     /// The layout's rotation, degrees counter-clockwise.
     #[must_use]
     pub fn rotation_deg(&self) -> f64 {

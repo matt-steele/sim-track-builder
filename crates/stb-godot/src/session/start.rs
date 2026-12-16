@@ -15,6 +15,15 @@ pub struct SlotView {
     pub forward: [f32; 2],
 }
 
+/// A line across the road as the map draws it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LineView {
+    /// The line's ends at the left and right road edges, map metres.
+    pub ends: [[f32; 2]; 2],
+    /// Unit direction of travel at the line, in map coordinates.
+    pub forward: [f32; 2],
+}
+
 /// The start/finish as the map draws it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StartView {
@@ -36,6 +45,9 @@ pub struct StartView {
     pub slots: Vec<SlotView>,
     /// Each pit box beside the road, first box first; empty when a pit lane holds them.
     pub boxes: Vec<SlotView>,
+    /// The separate finish line of a point-to-point track (T-071); `None` on a circuit,
+    /// where the start line is also the finish.
+    pub finish: Option<LineView>,
 }
 
 /// The pose and half width at lap distance `s`, between the nearest samples.
@@ -70,6 +82,15 @@ fn beside(pose: Pose, lateral: f64) -> [f32; 2] {
 fn forward(pose: Pose) -> [f32; 2] {
     let (sin, cos) = pose.heading.sin_cos();
     [cos as f32, -sin as f32]
+}
+
+/// The line across the road at lap distance `s`, edge to edge.
+fn line_across(layout: &Layout, s: f64) -> LineView {
+    let (pose, half) = pose_at(layout, s);
+    LineView {
+        ends: [beside(pose, half), beside(pose, -half)],
+        forward: forward(pose),
+    }
 }
 
 impl Session {
@@ -143,7 +164,7 @@ impl Session {
     pub fn start_view(&self) -> Option<StartView> {
         let marks = self.editor().start_marks()?;
         let layout = self.editor().layout();
-        let (pose, half) = pose_at(layout, marks.line_s);
+        let line = line_across(layout, marks.line_s);
         // Slots and boxes are both a lap distance and a sideways offset.
         let place = |&(s, lateral): &(f64, f64)| {
             let (slot_pose, _) = pose_at(layout, s);
@@ -153,8 +174,8 @@ impl Session {
             }
         };
         Some(StartView {
-            line: [beside(pose, half), beside(pose, -half)],
-            forward: forward(pose),
+            line: line.ends,
+            forward: line.forward,
             grid_slots: marks.markers.grid_slots,
             pit_boxes: self.pit_box_count().unwrap_or(marks.markers.pit_boxes),
             full_slots: self.editor().document().wanted_markers().grid_slots,
@@ -162,6 +183,7 @@ impl Session {
             chosen: marks.chosen,
             slots: marks.slots.iter().map(place).collect(),
             boxes: marks.boxes.iter().map(place).collect(),
+            finish: marks.finish_s.map(|s| line_across(layout, s)),
         })
     }
 }

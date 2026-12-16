@@ -2,7 +2,8 @@
 ## checkered start line, each grid slot's markings drawn like a real grid box (a white
 ## front bar across the slot with legs running back, and yellow position lines carrying
 ## the bar on to either side), the pit boxes beside the road as outlined bays (T-023),
-## and the badge that counts the grid spots. The geometry functions
+## the badge that counts the grid spots, and a point-to-point track's separate checkered
+## finish line with its own badge (T-071). The geometry functions
 ## work in map metres and return new arrays, so they can be tested without drawing;
 ## the draw functions convert through the camera and draw on the canvas they are given.
 extends RefCounted
@@ -41,6 +42,7 @@ const BADGE_GAP_PX := 14.0
 ## The badge's wording.
 const COUNT_FORMAT := "%d grid · %d pits"
 const SHORT_FORMAT := "  (%d need %d m)"
+const FINISH_TEXT := "Finish"
 
 
 ## The checker squares across the line from `left` to `right`, each a 4-point polygon in
@@ -121,8 +123,17 @@ static func count_text(start: Dictionary) -> String:
 	return text
 
 
+## A point-to-point track's finish line in a start view, as `{left, right, forward}`, or
+## an empty dictionary on a circuit, where the start line is also the finish.
+static func finish_line(start: Dictionary) -> Dictionary:
+	if not start.has("finish_left"):
+		return {}
+	return {"left": start["finish_left"], "right": start["finish_right"], "forward": start["finish_forward"]}
+
+
 ## Draws the start/finish described by `start` (TrackSession.start_view()): the pit
-## boxes beside the road, the slots, the checkered line, then the count badge.
+## boxes beside the road, the slots, the checkered line, the count badge, and the
+## separate finish line of a point-to-point track.
 static func draw_start(canvas: CanvasItem, camera: RefCounted, start: Dictionary, antialias: bool) -> void:
 	var left: Vector2 = start["left"]
 	var right: Vector2 = start["right"]
@@ -136,6 +147,10 @@ static func draw_start(canvas: CanvasItem, camera: RefCounted, start: Dictionary
 		_draw_slot(canvas, camera, slot_mark(slot["at"], slot["forward"], lateral, half_road), line_px, antialias)
 	_draw_checkers(canvas, camera, left, right, forward)
 	_draw_badge(canvas, camera.to_view(left), count_text(start), start["grid_slots"] < start["full_slots"])
+	var finish := finish_line(start)
+	if not finish.is_empty():
+		_draw_checkers(canvas, camera, finish["left"], finish["right"], finish["forward"])
+		_draw_badge(canvas, camera.to_view(finish["left"]), FINISH_TEXT, false)
 
 
 ## Draws one slot's markings, already laid out by `slot_mark`.

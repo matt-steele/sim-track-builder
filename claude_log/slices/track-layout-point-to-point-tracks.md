@@ -24,7 +24,18 @@
   `AC_AB_START_L` (`checks::is_point_to_point`) and checks its gates, its open AI line and
   its grades on that basis. CI exports and validates
   `crates/stb-validate/tests/fixtures/hillclimb-point-to-point.stbtrack`.
+- **Editor UI (4/4):** the Track card has a Point-to-point switch (`layout_panel.gd`,
+  bridge `set_point_to_point`, `loop_state.point_to_point`); the length label says
+  "point-to-point" and the gap warning stays quiet. The map draws the finish line where
+  export puts it (`Editor::finish_s`, `StartMarks::finish_s`, `StartView::finish`) as a
+  second checkered line with a "Finish" badge (`start_painter.gd`).
 
 ## Follow-ups
 
-- None yet.
+- A supervised drive in AC (Matt's PC): the A-to-B timer starts and stops, the cars
+  spawn on the grid, the AI drives to the finish.
+- Drag the finish line on the map, as the start line can be (it sits a fixed run-out
+  before the road's end for now).
+- Pit lanes and roads that cross themselves (overpasses) on point-to-point tracks.
+- Sectors on point-to-point tracks (cleared for now) and the CLI's lap and "longest
+  straight" wording for open roads.

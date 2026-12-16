@@ -46,6 +46,18 @@ func test_show_session_takes_the_start_view() -> void:
 	check(view._start["slots"].size() == view._start["grid_slots"], "slots")
 
 
+func test_a_point_to_point_track_brings_its_finish_line() -> void:
+	var s := Helpers.stadium()
+	check(not s.start_view().has("finish_left"), "a circuit's start is its finish")
+	check(s.set_point_to_point(true) == "", "refused")
+	var view: Control = add(StartView.new())
+	view.show_session(s)
+	var start: Dictionary = view._start
+	check(view._draws_start() and start.has("finish_left") and start.has("finish_right"), "finish line")
+	check(start["finish_left"].distance_to(start["left"]) > 50.0, "finish down the road")
+	check(is_equal_approx(start["finish_forward"].length(), 1.0), "unit forward")
+
+
 func test_an_open_layout_has_no_start_to_draw() -> void:
 	var view: Control = add(StartView.new())
 	view.show_session(TrackSession.new())

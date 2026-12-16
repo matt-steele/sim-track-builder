@@ -22,6 +22,15 @@ fn loop_state_reports_gap_and_closure() {
     assert!(open.gap_deg >= 0.0 && closed_deg_ok(&stadium()));
     let closed = stadium().loop_state();
     assert!(closed.wanted && closed.closed && closed.can_close && closed.gap_m < 1e-6);
+    assert!(!stadium().is_point_to_point());
+}
+
+#[test]
+fn loop_state_reports_a_point_to_point_track() {
+    let mut s = stadium();
+    s.set_point_to_point(true).expect("point-to-point");
+    let state = s.loop_state();
+    assert!(s.is_point_to_point() && !state.wanted && !state.closed);
 }
 
 #[test]
