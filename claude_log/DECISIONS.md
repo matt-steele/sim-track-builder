@@ -1117,4 +1117,5 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 
 - **Matt's policy:** only the authoring tool is licensed; the tracks it generates are not licensed or sold. A user who brings a copyrighted aerial photo is responsible for that choice. The app itself bundles no copyrighted material.
 - **Effect:** the ground may use the user's photo pixels directly (T-218, with T-210), with no "never ship" restriction on the exported track. An in-app imagery download stays a won't-do (T-203).
+- **Disclaimer on import (Matt's exact wording, 2026-12-16):** the user acknowledges it when importing a photo, and the import goes ahead only after they do: "By uploading a photo, you confirm that you own it or have the necessary rights and permissions to use it. You are solely responsible for ensuring your upload doesn't infringe any copyright, trademark, privacy, or other rights of any third party." Use it verbatim.
 - **Reverse:** none needed; this is a policy Matt set.
