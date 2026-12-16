@@ -2,7 +2,7 @@
 
 **Done when:** The Laguna save shows a real sun for 36.584 N, 121.753 W at the chosen date and time, with sun shadows, sky ambient light, haze and filmic tone mapping in the 3D preview; Clear, Scattered cloud and Overcast presets (overcast with no direct sun and even grey light) and a cloud cover slider change the sky and light; and the export writes `data/lighting.ini` and the geotags.
 
-**Status:** in review (one PR; this thread may push only its own branch)
+**Status:** merged (PR #248)
 
 ## What exists now
 
