@@ -739,6 +739,11 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 - **2026-12-16:** A closed trace starts on its longest straight, not at the first click.
   **Alternative:** start where the user started clicking. **Why:** the start line and grid
   want a straight, and the photo placement does not change either way.
+- **2026-12-16:** A trace replaces the whole layout (one undo step) and drops what was
+  placed on the old elements. **Alternatives:** re-anchor kerbs, walls and areas to the
+  nearest new element (guesswork that would quietly misplace them); refuse to trace over
+  a track that has them (blocks the main use, re-tracing a rough first try). **Why:**
+  tracing is how a circuit starts, and undo brings everything back.
 - **2026-12-16:** The export folder holds the save as `<id>.stbtrack` at its root, written by the app's export job only. **Alternatives:** a `stb/` subfolder (rejected: harder to find in the Open dialog); embedding in `build_export` (rejected: the save needs a timestamp, and the CLI's output should stay deterministic). **Why:** AC ignores unknown files, and File > Open reopens it with no new UI.
 - **2026-12-16:** Neighbouring named elements of one name that meet end to start become one section, so a hairpin built from two corners shows once.
 ## Terrain: overpass fix

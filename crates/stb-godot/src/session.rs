@@ -37,6 +37,7 @@ mod sector;
 mod sky;
 mod start;
 mod timing_line;
+mod trace;
 mod wall;
 mod wall_edit;
 
