@@ -16,9 +16,7 @@ use std::ops::RangeInclusive;
 
 use crate::layout::ElementSpec;
 use crate::scene::GRID_MAX_BEND_DEG;
-
-/// A corner turning this many degrees or fewer is a kink in a straight (T-156).
-pub const KINK_MAX_DEG: f64 = 10.0;
+pub use crate::scene::KINK_MAX_DEG;
 
 /// A run of straights and kinks: `count` elements from `first`, wrapping past the last
 /// of `total` elements onto the first on a closed circuit.
@@ -83,9 +81,13 @@ pub fn runs(elements: &[ElementSpec], closed: bool) -> Vec<Run> {
     let total = elements.len();
     let joins = |i: usize| is_straight(&elements[i]) || kink_deg(&elements[i]).is_some();
     // Step 1: on a circuit, begin scanning just after an element no run can cross, so a
-    // stretch over the lap origin is seen whole. With none, scan from the first element.
+    // stretch over the lap origin is seen whole. A loop of only straights and kinks bends
+    // too much to be one run, so it is opened just after its sharpest kink instead.
     let origin = if closed {
-        (0..total).find(|&i| !joins(i)).map_or(0, |i| i + 1)
+        (0..total)
+            .find(|&i| !joins(i))
+            .or_else(|| sharpest_kink(elements))
+            .map_or(0, |i| i + 1)
     } else {
         0
     };
@@ -119,6 +121,19 @@ pub fn runs(elements: &[ElementSpec], closed: bool) -> Vec<Run> {
         k += len;
     }
     out
+}
+
+/// Index of the sharpest kink in `elements` (the first, on a tie), or `None` with none.
+fn sharpest_kink(elements: &[ElementSpec]) -> Option<usize> {
+    elements
+        .iter()
+        .enumerate()
+        .filter_map(|(i, e)| Some((i, kink_deg(e)?)))
+        .fold(None, |best: Option<(usize, f64)>, (i, deg)| match best {
+            Some((_, most)) if most >= deg => best,
+            _ => Some((i, deg)),
+        })
+        .map(|(i, _)| i)
 }
 
 /// Adds `run` to `out`, split at its sharpest kink (repeatedly) while its kinks turn more
