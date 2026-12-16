@@ -49,6 +49,9 @@ optional macOS checks, and they refuse unsafe steps (merging a red or stacked PR
 Work is named Milestone > Feature > Slice > PR (`claude_log/WORK_UNITS.md`). A slice is
 `<Feature>: <outcome>`, for example `Pit lane: reverse direction`, never a bare letter.
 
+0. Check the slice's tickets in the tracker first. Never work a ticket whose Status is `Duplicate`,
+   `Superseded` or `Dropped`: follow its "Duplicate of / superseded by" pointer, or stop and tell
+   the coordinator (`claude_log/WORK_UNITS.md`).
 1. Name the slice and state a one-line "done when": `scripts/slice.sh new "<name>" "<done when>" "<tickets>"`
    creates its note in `claude_log/slices/`. The "done when" also goes at the top of the first PR.
 2. Small stacked PRs titled `<Feature>: <outcome> (N/M): <what>`, each with "Merge after #N" (the script adds it).
