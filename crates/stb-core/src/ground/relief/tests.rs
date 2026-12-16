@@ -157,3 +157,83 @@ fn serde_uses_camel_case_names() {
     let back: Relief = serde_json::from_str(&text).unwrap();
     assert_eq!(back, Relief::default());
 }
+
+#[test]
+fn steepness_grows_with_height_roughness_and_narrower_hills() {
+    // One layer: height over hill size. Rougher, taller or narrower is steeper.
+    let smooth = Relief {
+        roughness: 0.0,
+        ..Relief::default()
+    };
+    assert!((smooth.steepness() - smooth.height_m / smooth.feature_m).abs() < 1e-12);
+    let base = Relief::default();
+    assert!(base.steepness() > smooth.steepness());
+    let taller = Relief {
+        height_m: base.height_m * 2.0,
+        ..base
+    };
+    let narrower = Relief {
+        feature_m: base.feature_m / 2.0,
+        ..base
+    };
+    assert!(taller.steepness() > base.steepness());
+    assert!(narrower.steepness() > base.steepness());
+}
+
+#[test]
+fn check_refuses_relief_too_steep_for_its_hills() {
+    // The tallest narrow, rough relief is refused, naming what to change.
+    let cliff = Relief {
+        feature_m: MIN_FEATURE_M,
+        height_m: MAX_RELIEF_HEIGHT_M,
+        roughness: MAX_ROUGHNESS,
+        ..Relief::default()
+    };
+    assert!(cliff.check().unwrap_err().contains("too steep"));
+}
+
+/// The tallest relief with hills `feature_m` wide and the roughest setting that passes
+/// the steepness check, to the nearest 0.1 m.
+fn steepest_allowed(feature_m: f64) -> Relief {
+    let mut r = Relief {
+        feature_m,
+        height_m: MAX_RELIEF_HEIGHT_M,
+        roughness: MAX_ROUGHNESS,
+        seed: 5,
+    };
+    while r.check().is_err() {
+        r.height_m -= 0.1;
+    }
+    r
+}
+
+#[test]
+fn the_steepest_allowed_relief_stays_under_a_one_to_one_grade() {
+    // On the narrowest, default and widest hills: no 4 m step along either axis climbs
+    // as much as 4 m.
+    for feature_m in [MIN_FEATURE_M, DEFAULT_FEATURE_M, MAX_FEATURE_M] {
+        let r = steepest_allowed(feature_m);
+        let mut steepest: f64 = 0.0;
+        for i in 0..300_u32 {
+            for j in 0..60_u32 {
+                let p = (f64::from(i) * 4.0, f64::from(j) * 17.0);
+                let h = r.height_at(p);
+                steepest = steepest
+                    .max((r.height_at((p.0 + 4.0, p.1)) - h).abs() / 4.0)
+                    .max((r.height_at((p.0, p.1 + 4.0)) - h).abs() / 4.0);
+            }
+        }
+        assert!(steepest < 1.0, "{steepest} grade for {feature_m} m hills");
+        eprintln!(
+            "steepest {steepest} at {feature_m} m, height {}",
+            r.height_m
+        );
+    }
+}
+
+#[test]
+fn rotation_constants_are_a_unit_turn() {
+    // The written-out cosine and sine make a unit vector at 0.6 rad.
+    assert!((OCTAVE_TURN_COS.hypot(OCTAVE_TURN_SIN) - 1.0).abs() < 1e-15);
+    assert!((OCTAVE_TURN_SIN.atan2(OCTAVE_TURN_COS) - 0.6).abs() < 1e-15);
+}

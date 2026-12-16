@@ -85,9 +85,9 @@ pub use place::{
 };
 pub use relief::{
     DEFAULT_FEATURE_M, DEFAULT_RELIEF_HEIGHT_M, DEFAULT_ROUGHNESS, DEFAULT_SEED, MAX_FEATURE_M,
-    MAX_OCTAVES, MAX_RELIEF_HEIGHT_M, MAX_ROUGHNESS, MAX_SEED, MIN_DETAIL_M, MIN_FEATURE_M,
-    MIN_RELIEF_HEIGHT_M, MIN_ROUGHNESS, NOISE_PEAK, Relief, corner_gradient, corner_hash, fade,
-    gradient_noise,
+    MAX_OCTAVES, MAX_RELIEF_HEIGHT_M, MAX_RELIEF_STEEPNESS, MAX_ROUGHNESS, MAX_SEED, MIN_DETAIL_M,
+    MIN_FEATURE_M, MIN_RELIEF_HEIGHT_M, MIN_ROUGHNESS, NOISE_PEAK, Relief, corner_gradient,
+    corner_hash, fade, gradient_noise,
 };
 pub use simplify::{SIMPLIFY_FLAT_M, SIMPLIFY_MIN_POINTS, SIMPLIFY_TOLERANCE_M, max_deviation_m};
 pub use terrain_curve::{

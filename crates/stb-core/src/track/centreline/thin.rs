@@ -89,11 +89,12 @@ impl Centreline {
     /// the road alone (for example out to the kerbs' outer edges).
     #[must_use]
     pub fn thinned_with(&self, spec: ThinSpec, edges: Edges) -> Self {
-        // Walk the loop, each time jumping as far ahead as the shape allows.
-        let count = self.frames.len();
+        // Walk the loop, each time jumping as far ahead as the shape allows. An open
+        // road ends on its last frame, which always stays.
+        let (count, end) = (self.frames.len(), self.steps());
         let mut kept = vec![self.frames[0]];
         let mut from = 0;
-        while from < count {
+        while from < end {
             from = self.furthest_reach(from, spec, edges);
             if from < count {
                 kept.push(self.frames[from]);
@@ -101,19 +102,20 @@ impl Centreline {
         }
         Self {
             frames: kept,
-            length: self.length,
+            ..*self
         }
     }
 
     /// The furthest frame index after `from` that a straight span from `from` can
     /// reach while every frame it skips stays within the tolerance. Index `len()`
-    /// stands for the first frame again, one lap on. Always at least `from + 1`.
+    /// stands for the first frame again, one lap on; an open road reaches its last
+    /// frame at most. Always at least `from + 1`.
     fn furthest_reach(&self, from: usize, spec: ThinSpec, edges: Edges) -> usize {
         // Grow the span one frame at a time until it is too long or too far off.
-        let count = self.frames.len();
+        let end = self.steps();
         let start = self.frames[from].distance;
         let mut reach = from + 1;
-        while reach < count {
+        while reach < end {
             let next = reach + 1;
             let too_long = self.lap_distance(next) - start > spec.max_step_m + STEP_SLACK_M;
             if too_long || !self.span_fits(from, next, spec.tolerance_m, edges) {

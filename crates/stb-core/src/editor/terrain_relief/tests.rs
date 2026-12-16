@@ -105,3 +105,18 @@ fn a_drag_is_one_undo_step_and_turning_on_is_its_own() {
         .is_err()
     );
 }
+
+#[test]
+fn an_unreadable_saved_relief_is_dropped_by_the_first_edit() {
+    // A bad field stays as an extra on open; turning relief on and off removes it.
+    let mut doc = document();
+    doc.meta
+        .scenario_extras
+        .insert(RELIEF_FIELD.to_owned(), json!("rolling"));
+    doc.set_relief(Some(hilly())).unwrap();
+    doc.set_relief(None).unwrap();
+    let mut save = Map::new();
+    doc.write_relief(&mut save);
+    assert!(save.is_empty());
+    assert!(!doc.meta.scenario_extras.contains_key(RELIEF_FIELD));
+}

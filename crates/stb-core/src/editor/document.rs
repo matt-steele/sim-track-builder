@@ -103,6 +103,9 @@ pub struct Document {
     pub(super) corner_names: BTreeMap<String, String>,
     /// The elements the last auto-close made, as they were made (B-03); see `editor::generated`.
     pub(super) generated: Vec<(String, ElementSpec)>,
+    /// Whether the track runs from A to B rather than round a lap (T-071); see
+    /// `editor::point_to_point`.
+    pub(super) point_to_point: bool,
 }
 
 impl Default for Document {
@@ -174,6 +177,7 @@ impl Document {
             sky: SkySettings::default(),
             corner_names: BTreeMap::new(),
             generated: Vec::new(),
+            point_to_point: false,
         }
     }
 
@@ -315,9 +319,11 @@ impl Document {
         }
     }
 
-    /// Closes the layout into a circuit, or opens it (TRK-12).
+    /// Closes the layout into a circuit, or opens it (TRK-12). A circuit is not a
+    /// point-to-point track, so closing also turns point-to-point off (T-071).
     pub fn set_closed(&mut self, closed: bool) {
         self.track.closed = closed;
+        self.point_to_point &= !closed;
     }
 
     /// Turns the layout to `rotation_rad` about world point `pivot`, which stays put (TRK-18).

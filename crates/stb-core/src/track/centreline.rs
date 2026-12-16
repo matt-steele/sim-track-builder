@@ -1,4 +1,5 @@
-//! The sampled centreline of a closed track and the trait that produces one.
+//! The sampled centreline of a track, a closed lap or an open road from A to B
+//! (T-071), and the trait that produces one.
 
 use std::fmt;
 
@@ -6,6 +7,8 @@ use crate::math::{UP, Vec3};
 use crate::surface::CrossProfile;
 
 mod insert;
+mod measure;
+mod open;
 mod thin;
 pub use thin::{DEFAULT_MAX_STEP_M, DEFAULT_TOLERANCE_M, ThinSpec};
 
@@ -151,13 +154,17 @@ impl Frame {
     }
 }
 
-/// A closed loop of frames, evenly spaced along one lap.
+/// A closed loop of frames along one lap, or an open road from its first frame to its
+/// last (T-071).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Centreline {
-    /// The samples in driving order. The loop closes from the last back to the first.
+    /// The samples in driving order. A loop closes from the last back to the first;
+    /// an open road's last frame is its end, at the full length.
     frames: Vec<Frame>,
-    /// Lap length in metres.
+    /// Lap length (or an open road's length) in metres.
     length: f64,
+    /// True for an open road: distances stop at its ends instead of wrapping.
+    open: bool,
 }
 
 impl Centreline {
@@ -183,7 +190,11 @@ impl Centreline {
         if !(sorted && in_lap) {
             return Err(CentrelineError::BadDistances);
         }
-        Ok(Self { frames, length })
+        Ok(Self {
+            frames,
+            length,
+            open: false,
+        })
     }
 
     /// The frames in driving order.
@@ -229,11 +240,16 @@ impl Centreline {
     }
 
     /// A frame interpolated at `distance` metres along the lap. Distances
-    /// outside `0..length` wrap round the loop, so -10 is ten metres before the start line.
+    /// outside `0..length` wrap round the loop, so -10 is ten metres before the start
+    /// line; on an open road they stop at its ends.
     #[must_use]
     pub fn sample_at(&self, distance: f64) -> Frame {
-        // Wrap into one lap and find the sample at or before it.
-        let lap_pos = distance.rem_euclid(self.length);
+        // Wrap into one lap (or hold to the open road) and find the sample at or before it.
+        let lap_pos = if self.open {
+            distance.clamp(0.0, self.length)
+        } else {
+            distance.rem_euclid(self.length)
+        };
         let index = self
             .frames
             .partition_point(|f| f.distance <= lap_pos)
@@ -263,57 +279,13 @@ impl Centreline {
     #[must_use]
     pub fn length_3d(&self) -> f64 {
         // Each step runs to the next frame, the last one closing the loop at the lap length.
-        let count = self.frames.len();
-        (0..count)
+        (0..self.steps())
             .map(|i| {
                 let (here, next) = (self.wrapped(i), self.wrapped(i + 1));
                 let rise = next.position.y - here.position.y;
                 (self.next_distance(i) - here.distance).hypot(rise)
             })
             .sum()
-    }
-
-    /// The largest angle, radians, between the heading at `from` and the heading
-    /// anywhere up to `to` (both metres along the lap, `from <= to`, wrapping).
-    /// Zero means the stretch is perfectly straight.
-    #[must_use]
-    pub fn max_heading_change(&self, from: f64, to: f64) -> f64 {
-        // Compare each sample in the stretch, and its two ends, with the heading at `from`.
-        let start = self.sample_at(from).heading();
-        let span = to - from;
-        // Frames are in distance order, so the stretch is one run starting at the
-        // first frame at or past `from`: walk it instead of scanning the whole lap.
-        let count = self.frames.len();
-        let first = self
-            .frames
-            .partition_point(|f| f.distance < from.rem_euclid(self.length));
-        let inside = (0..count)
-            .map(|k| &self.frames[(first + k) % count])
-            .take_while(|f| (f.distance - from).rem_euclid(self.length) <= span)
-            .map(Frame::heading);
-        inside
-            .chain([self.sample_at(to).heading()])
-            .map(|dir| start.dot(dir).clamp(-1.0, 1.0).acos())
-            .fold(0.0, f64::max)
-    }
-
-    /// The tightest turn radius along the lap, metres: sample spacing divided by
-    /// the heading change to the next sample. [`f64::INFINITY`] if perfectly straight.
-    #[must_use]
-    pub fn min_turn_radius(&self) -> f64 {
-        // For each sample, compare its heading with the next one's.
-        let count = self.frames.len();
-        (0..count)
-            .map(|i| {
-                let (here, next) = (self.wrapped(i), self.wrapped(i + 1));
-                let turn = here.heading().dot(next.heading()).clamp(-1.0, 1.0).acos();
-                if turn < 1e-12 {
-                    f64::INFINITY
-                } else {
-                    (self.next_distance(i) - here.distance) / turn
-                }
-            })
-            .fold(f64::INFINITY, f64::min)
     }
 
     /// Twice the signed area of the loop's outline in the ground (x, z) plane, metres squared.
@@ -380,5 +352,7 @@ pub trait CentrelineSource {
     fn centreline(&self) -> Result<Centreline, Self::Error>;
 }
 
+#[cfg(test)]
+mod open_tests;
 #[cfg(test)]
 mod tests;

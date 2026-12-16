@@ -24,10 +24,11 @@ const GRID_LEAD_MARGIN_M: f64 = 20.0;
 pub const AUTO_CLOSE_REFUSAL: &str = "no corner, straight and corner join this track's ends; shorten the track or turn its last element and try again";
 
 impl Editor {
-    /// True when the layout is open, so auto-close has something to do.
+    /// True when the layout is open, so auto-close has something to do, and is not a
+    /// point-to-point track, whose ends stay apart on purpose (T-071).
     #[must_use]
     pub fn can_auto_close(&self) -> bool {
-        !self.layout().closed
+        !self.layout().closed && !self.document().is_point_to_point()
     }
 
     /// Closes the layout, first appending the elements that join its ends when they are

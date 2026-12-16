@@ -17,8 +17,8 @@ use crate::track::{Centreline, CentrelineError, Frame};
 /// Never in practice: the frames' distances are unchanged, so the result is as
 /// valid as `line`. The error is passed on from [`Centreline::new`].
 pub fn lift(line: &Centreline, surface: &dyn RoadSurface) -> Result<Centreline, CentrelineError> {
-    // Lift the frames; their distances are unchanged, so the loop stays valid.
-    Centreline::new(lift_frames(line.frames(), surface), line.length())
+    // Lift the frames; their distances are unchanged, so the loop (or open road) stays valid.
+    line.with_frames(lift_frames(line.frames(), surface))
 }
 
 /// `frames` raised onto `surface`, as [`lift`] does, for runs of frames that are not a
@@ -74,14 +74,22 @@ fn graded(frame: &Frame, position: Vec3, grade: f64) -> Frame {
 /// # Errors
 /// Never in practice: the distances are unchanged. Passed on from [`Centreline::new`].
 pub fn tilt_to_grade(line: &Centreline) -> Result<Centreline, CentrelineError> {
-    // Central difference round the loop: the frames before and after each one.
+    // Central difference round the loop: the frames before and after each one. An
+    // open road's ends have no frame beyond them, so they use their own instead.
     let (count, length) = (line.len(), line.length());
+    let open = line.is_open();
     let tilted = (0..count)
         .map(|i| {
+            let before_i = if open {
+                i.saturating_sub(1)
+            } else {
+                i + count - 1
+            };
+            let after_i = if open { (i + 1).min(count - 1) } else { i + 1 };
             let (before, here, after) = (
-                line.wrapped(i + count - 1),
+                line.wrapped(before_i),
                 line.wrapped(i),
-                line.wrapped(i + 1),
+                line.wrapped(after_i),
             );
             let run = (after.distance - before.distance).rem_euclid(length);
             let rise = after.position.y - before.position.y;
@@ -89,7 +97,7 @@ pub fn tilt_to_grade(line: &Centreline) -> Result<Centreline, CentrelineError> {
             graded(here, here.position, grade)
         })
         .collect();
-    Centreline::new(tilted, length)
+    line.with_frames(tilted)
 }
 
 #[cfg(test)]
