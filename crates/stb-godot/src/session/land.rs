@@ -3,7 +3,7 @@
 //! the edits, each an undo step with drags merged. Map positions are world `x`, `z`,
 //! which is exactly how terrain points are stored.
 
-use stb_core::ground::{DEFAULT_RADIUS_M, LandBlend};
+use stb_core::ground::{DEFAULT_RADIUS_M, LandBlend, Relief};
 
 use super::{Session, describe_error};
 
@@ -118,6 +118,22 @@ impl Session {
         self.editor
             .set_land_blend(blend, now)
             .map_err(describe_error)
+    }
+
+    /// The track's generated relief (T-042), or None when it has none.
+    #[must_use]
+    pub fn relief(&self) -> Option<Relief> {
+        self.editor.document().relief()
+    }
+
+    /// Turns the generated relief on with `relief`'s settings, changes them, or turns it
+    /// off (None). One slider drag is one undo step.
+    ///
+    /// # Errors
+    /// A value out of range, as text; nothing changes then.
+    pub fn set_relief(&mut self, relief: Option<Relief>) -> Result<(), String> {
+        let now = self.now();
+        self.editor.set_relief(relief, now).map_err(describe_error)
     }
 
     /// Removes terrain point `id`.
