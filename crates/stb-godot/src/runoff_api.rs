@@ -4,7 +4,7 @@
 //! runs inside Godot, so the `GDScript` unit tests in `godot/tests/` cover it.
 
 use godot::prelude::*;
-use stb_core::ground::SurfaceKind;
+use stb_core::ground::{MIN_CURVE_CLICKS, SurfaceKind};
 
 use crate::TrackSession;
 use crate::glue::{field_list, made, outcome, points, ray, to_json, to_vector3};
@@ -154,6 +154,12 @@ impl TrackSession {
             self.session
                 .add_runoff_band_at(&surface.to_string(), width_m, (map(from), map(to))),
         )
+    }
+
+    /// The fewest clicks a drawn curve needs before Make can add it.
+    #[func]
+    fn runoff_curve_min_clicks() -> i64 {
+        MIN_CURVE_CLICKS as i64
     }
 
     /// Adds an area of `surface` from the open `curve` drawn on the map, its ends joined

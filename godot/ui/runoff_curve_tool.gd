@@ -38,9 +38,9 @@ func undo_point() -> void:
 		points.remove_at(points.size() - 1)
 
 
-## Whether the curve has enough clicks to make (the session needs at least two).
+## Whether the curve has enough clicks to make (the session says how many).
 func can_make() -> bool:
-	return active() and points.size() >= 2
+	return active() and points.size() >= TrackSession.runoff_curve_min_clicks()
 
 
 ## Makes the area from the clicks and stops the tool; returns the session's `{id, error}`.

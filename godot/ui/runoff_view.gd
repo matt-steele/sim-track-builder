@@ -50,10 +50,11 @@ const AREA_HEIGHT_LABEL_STEP_M := 0.1
 ## Offset of a point's height label from the point, pixels, and its font size.
 const AREA_LABEL_OFFSET := Vector2(10, -8)
 const AREA_LABEL_FONT_PX := 11
-## Handle kinds as TrackSession.runoff_handles() names them.
+## Colour, line width and dot radius (pixels) of the curve being drawn.
 const AREA_CURVE_COLOUR := Color(1.0, 0.85, 0.3)
 const AREA_CURVE_PX := 2.0
 const AREA_CURVE_DOT_PX := 4.0
+## Handle kinds as TrackSession.runoff_handles() names them.
 const AREA_KIND_ANCHOR := "anchor"
 
 ## The areas as given by TrackSession.runoff_views(), bottom of the stack first.

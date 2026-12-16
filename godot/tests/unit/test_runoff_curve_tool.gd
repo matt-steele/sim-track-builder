@@ -12,6 +12,7 @@ func test_begin_collects_clicks_and_cancel_forgets_them() -> void:
 	check(tool.active() and tool.surface == "gravel" and tool.points.is_empty(), "begun")
 	tool.add_point(Vector2(1, 2))
 	tool.add_point(Vector2(3, 4))
+	check(TrackSession.runoff_curve_min_clicks() == 2, "the core's minimum")
 	check(tool.points.size() == 2 and tool.can_make(), "two clicks can be made")
 	tool.undo_point()
 	check(tool.points.size() == 1 and not tool.can_make(), "undo drops the last click")
