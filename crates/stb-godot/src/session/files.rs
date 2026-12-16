@@ -180,7 +180,7 @@ impl ExportJob {
     pub fn run(self) -> Result<ExportReport, String> {
         let mut spec = ExportSpec::new(&self.id);
         if !self.name.is_empty() {
-            spec.display_name = self.name.clone();
+            spec.display_name.clone_from(&self.name);
         }
         // Say which step failed; the error itself names the feature and item when it knows them.
         let mut built = self
