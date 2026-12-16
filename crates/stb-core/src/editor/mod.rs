@@ -10,6 +10,7 @@
 mod anchor;
 mod arrange;
 mod auto_close;
+mod corner_names;
 mod details;
 mod document;
 mod drive;
@@ -55,9 +56,11 @@ mod runoff_fields;
 mod runoff_simplify;
 mod runoff_state;
 mod runs;
+mod sector_follow;
 mod sector_state;
 mod sectors;
 mod start;
+mod start_auto;
 mod start_marks;
 mod start_pit;
 mod start_run;
@@ -71,6 +74,7 @@ mod wall_state;
 
 pub use anchor::{ANCHOR_POINTS_PER_ELEMENT, Anchor};
 pub use auto_close::{AUTO_CLOSE_REFUSAL, AutoCloseReport};
+pub use corner_names::{CORNER_NAMES_FIELD, MAX_CORNER_NAME_CHARS, clean_corner_name};
 pub use details::DETAILS_FIELD;
 pub use document::{Document, EditError, FileMeta, MIN_ELEMENTS};
 pub use drive::{DRIVER_EYE_HEIGHT_M, DrivePose, HEADING_SPAN_M};

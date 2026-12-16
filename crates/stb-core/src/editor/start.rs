@@ -146,13 +146,17 @@ impl Editor {
         Some(self.on_run(self.document().start_run()?, fit.line_m))
     }
 
-    /// The start line export should use: the chosen one, or `None` for automatic placement.
+    /// The start line export should use: the chosen one, else the automatic one on the
+    /// longest run (T-157), or `None` to leave it to the straightest stretch of the lap.
     ///
     /// # Errors
     /// [`ExportError::Scene`] when the chosen straight is too short.
     pub fn export_start(&self) -> Result<Option<StartAt>, ExportError> {
         let Some(fit) = self.start_fit().transpose()? else {
-            return Ok(None);
+            return Ok(self.auto_start_fit().map(|(distance_m, fit)| StartAt {
+                distance_m,
+                markers: fit.markers,
+            }));
         };
         let distance_m = self.start_line_distance().unwrap_or(fit.line_m);
         Ok(Some(StartAt {

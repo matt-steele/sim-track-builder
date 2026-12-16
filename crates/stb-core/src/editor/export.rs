@@ -107,6 +107,7 @@ impl Editor {
         let spec = self.with_land(spec, &road, &surface)?;
         let spec = self.with_walls(spec, &surface)?;
         let spec = self.with_timing(spec, &road);
+        let spec = self.with_corner_sections(spec, &road);
         let files = build_track_files_with_ai(&road, &ai_line, &spec)?;
         verify(&files)?;
         // A pit lane's boxes are its own, not cut to the straight, so they are what was asked for.
@@ -238,6 +239,16 @@ impl Editor {
 }
 
 impl Editor {
+    /// `spec` with the named corners as parts of `road`, the exported lap, whose start
+    /// line may not be the layout's start (T-041).
+    fn with_corner_sections(&self, mut spec: ExportSpec, road: &Centreline) -> ExportSpec {
+        // The export's lap starts at its start line; find where that is on the layout.
+        let start = road.frames()[0].position;
+        let (start_s, _) = self.layout().position_of(start.x, -start.z, None);
+        spec.sections = self.lap_sections(start_s);
+        spec
+    }
+
     /// The track's kerbs (T-020) measured along `road` (the exported lap), whose start
     /// line may not be the layout's start. None when the track has no kerbs.
     ///
