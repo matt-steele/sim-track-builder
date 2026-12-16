@@ -10,7 +10,11 @@ use serde_json::{Map, Value, json};
 use super::document::{Document, EditError};
 use crate::layout::{Layout, Station};
 use crate::pit::Side;
-use crate::scenery::{MAX_TREE_BANDS, TREE_BAND_ID_PREFIX, TreeBand, TreeSpecies, band_span};
+use crate::scenery::{
+    MAX_CLEAR_M, MAX_DENSITY_PER_HA, MAX_DEPTH_M, MAX_FROM_ROAD_M, MAX_HEIGHT_SCALE,
+    MAX_MIN_SPACING_M, MAX_TREE_BANDS, MIN_DENSITY_PER_HA, MIN_DEPTH_M, MIN_HEIGHT_SCALE,
+    MIN_MIN_SPACING_M, ROAD_CLEAR_M, TREE_BAND_ID_PREFIX, TreeBand, TreeSpecies, band_span,
+};
 
 /// Save field holding the tree bands. The web app keeps it as an unknown field.
 pub const TREE_BANDS_FIELD: &str = "treeBands";
@@ -69,6 +73,20 @@ impl TreeRule {
     #[must_use]
     pub fn from_name(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|r| r.name() == name)
+    }
+
+    /// The least and most the rule may be, for the inspector's controls (NFR-18);
+    /// [`TreeBand::check`] holds a band to the same limits.
+    #[must_use]
+    pub fn range(self) -> (f64, f64) {
+        match self {
+            Self::FromRoad => (0.0, MAX_FROM_ROAD_M),
+            Self::Depth => (MIN_DEPTH_M, MAX_DEPTH_M),
+            Self::Density => (MIN_DENSITY_PER_HA, MAX_DENSITY_PER_HA),
+            Self::Spacing => (MIN_MIN_SPACING_M, MAX_MIN_SPACING_M),
+            Self::Clear => (ROAD_CLEAR_M, MAX_CLEAR_M),
+            Self::HeightScale => (MIN_HEIGHT_SCALE, MAX_HEIGHT_SCALE),
+        }
     }
 
     /// The rule's value on `band`.

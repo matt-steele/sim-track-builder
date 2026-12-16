@@ -15,3 +15,15 @@
 - Slope (35 degrees) and "beyond the built land" checks for trees.
 - Sway, bent normals, alpha-preserving mips, scenery detail setting and budget warning (slice 2, T-167).
 - Tree areas, brushes, moved and deleted trees, five species, user cutouts (slice 3, T-168).
+
+## Paused (2026-12-16)
+
+Paused at the owner's request (usage limit). PRs 1/3 and 2/3 are open and unreviewed.
+PR 3 (Trees card, map drawing and 3D preview) is not started beyond `TreeRule::range`
+on branch `claude/project-thread-pob47a-3`. Plan for PR 3: an engine-free
+`session/trees.rs` (band outlines, handles, picking, memoised `band_trees`) and
+`session/tree_edit.rs` (add between two clicks, sharing the wall click-span logic),
+a `tree_api.rs` bridge, `terrain_session/trees.rs` (MultiMesh transforms per species on
+the shown ground, a two-sided unit card mesh), a `trees` part in `shading_view.rs`,
+and `tree_panel.gd`, `tree_inspector.gd`, `tree_view.gd` and a preview `tree_layer.gd`.
+The map draws tree dots only while the Trees tool is open, to keep map edits fast.

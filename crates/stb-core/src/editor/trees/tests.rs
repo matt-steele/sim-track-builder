@@ -172,3 +172,31 @@ fn tree_band_stations_reach_both_ends() {
     let b = &doc.tree_bands()[0];
     assert_eq!((b.start.fraction, b.end.fraction), (0.25, 0.25));
 }
+
+#[test]
+fn each_rules_range_is_what_a_band_accepts() {
+    // A band takes each rule's ends and refuses a step beyond either.
+    let mut doc = document();
+    let id = add(&mut doc, 0.1, 0.5);
+    let layout = stadium();
+    for rule in TreeRule::ALL {
+        let (low, high) = rule.range();
+        assert!(low < high, "{rule:?}");
+        let default = rule.get(&TreeBand::new(
+            "t9",
+            Side::Left,
+            doc.tree_bands()[0].start.clone(),
+            doc.tree_bands()[0].end.clone(),
+        ));
+        assert!((low..=high).contains(&default), "{rule:?} default");
+        for good in [low, high] {
+            doc.set_tree_rule(&id, rule, good, &layout).unwrap();
+        }
+        for bad in [low - 0.5, high + 0.5] {
+            assert!(
+                doc.set_tree_rule(&id, rule, bad, &layout).is_err(),
+                "{rule:?} {bad}"
+            );
+        }
+    }
+}
