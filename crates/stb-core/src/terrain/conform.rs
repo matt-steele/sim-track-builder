@@ -6,6 +6,7 @@ use super::blend::{
     BlendSpec, DEFAULT_BLEND_M, DEFAULT_MAX_BLEND_M, DEFAULT_MAX_SLOPE, DEFAULT_SHOULDER_M,
 };
 use super::fill::{DEFAULT_GAP_FILL_M, facing};
+use super::overpass::OVERPASS_CLEARANCE_M;
 use crate::math::Vec3;
 use crate::surface::CrossProfile;
 use crate::track::Frame;
@@ -123,7 +124,8 @@ struct Nearest {
 
 /// Levels and blends the ground along the road polyline `samples` (consecutive
 /// samples form segments; repeat the first sample at the end for a closed loop).
-/// Ground beyond every segment's reach is untouched.
+/// Ground beyond every segment's reach is untouched. Where the road passes over
+/// itself, the bridge deck shapes no ground and the ground stays clear under it (T-129).
 pub fn conform_to_road(hf: &mut Heightfield, samples: &[RoadSample], spec: &ConformSpec) {
     // Index the segments by block, then set each node from the segments near it.
     let blend = spec.blend();
@@ -142,15 +144,17 @@ pub fn conform_to_road(hf: &mut Heightfield, samples: &[RoadSample], spec: &Conf
                 &blend,
                 spec.sink_m,
             );
-            match cover.nearest {
+            let height = match cover.nearest {
                 // On the road: the road's own height, just under its surface.
-                Some(n) if n.beyond_edge_m <= 0.0 => {
-                    hf.set_height(col, row, n.road_height_m - spec.sink_m);
-                }
+                Some(n) if n.beyond_edge_m <= 0.0 => n.road_height_m - spec.sink_m,
                 // Beside it: the natural ground blended into every road edge near it
                 // (unchanged when nothing reached the node).
-                _ => hf.set_height(col, row, cover.blend.height(&blend, ground)),
-            }
+                _ => cover.blend.height(&blend, ground),
+            };
+            // Under a bridge deck, kept clear below it (T-129).
+            let clear = road.deck_over(hf.node_position(col, row), (col, row));
+            let height = clear.map_or(height, |deck| height.min(deck - OVERPASS_CLEARANCE_M));
+            hf.set_height(col, row, height);
         }
     }
 }

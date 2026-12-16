@@ -14,6 +14,7 @@ use crate::math::Vec3;
 use crate::terrain::GridSpec;
 use crate::terrain::blend::{BlendAccumulator, BlendSpec};
 use crate::terrain::fill::SeamHit;
+use crate::terrain::overpass::Overpasses;
 
 /// Longest chord of the road's line that the gap fill sees, metres. On a 15 m radius
 /// hairpin it lies within about half a metre of the road (length² / 8 radius).
@@ -41,6 +42,8 @@ pub(super) struct Road<'a> {
     chords: Vec<RoadSample>,
     /// The chords that may reach each block of nodes, by the fill's reach.
     chord_index: SegmentIndex,
+    /// The bridge deck segments over each block of nodes (T-129).
+    deck_index: SegmentIndex,
 }
 
 impl<'a> Road<'a> {
@@ -52,25 +55,46 @@ impl<'a> Road<'a> {
         blend: &BlendSpec,
         natural: (f64, f64),
     ) -> Self {
-        // The fill's chords, only when the fill is on.
-        let chords = if blend.gap_fill_m > 0.0 {
-            chords(samples, CHORD_M)
+        // Bridge decks (T-129) shape no ground: they are left out of the road's own
+        // segments and its chords, and only keep the ground clear under them.
+        let decks = Overpasses::find(samples);
+        let (chords, joins) = if blend.gap_fill_m > 0.0 {
+            fill_line(samples, &decks)
         } else {
-            Vec::new()
+            (Vec::new(), Vec::new())
         };
         let fill_reach = blend.fill_reach_m();
         Self {
             samples,
-            index: SegmentIndex::new(grid, samples, |a, b| segment_reach_m(blend, a, b, natural)),
+            index: SegmentIndex::new(grid, samples, |k, a, b| {
+                (!decks.segment_clear(k)).then(|| segment_reach_m(blend, a, b, natural))
+            }),
             ring: Ring::of(samples),
-            chord_index: SegmentIndex::new(grid, &chords, |_, _| fill_reach),
+            chord_index: SegmentIndex::new(grid, &chords, |k, _, _| joins[k].then_some(fill_reach)),
             chords,
+            deck_index: SegmentIndex::new(grid, samples, |k, _, _| {
+                decks.segment_clear(k).then_some(0.0)
+            }),
         }
     }
 
     /// Whether any segment or chord may reach node (`col`, `row`).
     pub(super) fn reaches(&self, col: usize, row: usize) -> bool {
-        !self.index.near(col, row).is_empty() || !self.chord_index.near(col, row).is_empty()
+        !self.index.near(col, row).is_empty()
+            || !self.chord_index.near(col, row).is_empty()
+            || !self.deck_index.near(col, row).is_empty()
+    }
+
+    /// The height of the lowest bridge deck over node (`col`, `row`) at plan position
+    /// `p`, if one is over it (T-129).
+    pub(super) fn deck_over(&self, p: Vec3, (col, row): (usize, usize)) -> Option<f64> {
+        self.deck_index
+            .near(col, row)
+            .iter()
+            .map(|&k| segment_distance(&self.samples[k], &self.samples[k + 1], p.x, p.z, k))
+            .filter(|found| found.beyond_edge_m <= 0.0)
+            .map(|found| found.road_height_m)
+            .min_by(f64::total_cmp)
     }
 
     /// What the road does to the node `node` at plan position `p` whose natural height
@@ -121,6 +145,36 @@ fn hit(found: &Nearest, sink_m: f64) -> SeamHit {
         length_m: found.length_m,
         facing: found.facing,
     }
+}
+
+/// The line the gap fill sees: `samples` in chords of up to [`CHORD_M`], leaving out
+/// the bridge decks in `decks`, with whether each chord joins its next (false where a
+/// stretch on the ground ends at a deck, so the fill sees no chord across it).
+pub(super) fn fill_line(
+    samples: &[RoadSample],
+    decks: &Overpasses,
+) -> (Vec<RoadSample>, Vec<bool>) {
+    // With no decks, the whole line.
+    if !decks.any() {
+        let line = chords(samples, CHORD_M);
+        let joins = vec![true; line.len().saturating_sub(1)];
+        return (line, joins);
+    }
+    // Otherwise each stretch on the ground on its own, round the loop.
+    let distinct = samples.len() - usize::from(Ring::of(samples).closed);
+    let (mut line, mut joins) = (Vec::new(), Vec::new());
+    for (first, count) in decks.runs(false) {
+        let stretch: Vec<RoadSample> = (0..count)
+            .map(|k| samples[(first + k) % distinct])
+            .collect();
+        let part = chords(&stretch, CHORD_M);
+        if !line.is_empty() {
+            joins.push(false);
+        }
+        joins.extend(std::iter::repeat_n(true, part.len().saturating_sub(1)));
+        line.extend(part);
+    }
+    (line, joins)
 }
 
 /// The line through `samples` in chords of up to `chord_m` (plan length): every sample

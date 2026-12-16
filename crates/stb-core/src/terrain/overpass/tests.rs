@@ -1,0 +1,151 @@
+//! Unit tests for the parent module.
+use super::*;
+use crate::math::Vec3;
+use crate::surface::CrossProfile;
+
+/// A 10 m wide road sample at (`x`, `y`, `z`).
+fn sample(x: f64, y: f64, z: f64) -> RoadSample {
+    RoadSample {
+        position: Vec3::new(x, y, z),
+        half_width_m: 5.0,
+        cross_slope: 0.0,
+        profile: CrossProfile::FLAT,
+    }
+}
+
+/// An open road: along X at 0 m from x = -80 to 80, a long detour, then back along Z
+/// over the first stretch at `deck_m`, from z = 80 to -80. Samples every 2 m on the
+/// straights; returns the road and the index of the first deck sample.
+fn crossing(deck_m: f64) -> (Vec<RoadSample>, usize) {
+    let mut road: Vec<RoadSample> = (-40..=40)
+        .map(|i| sample(f64::from(i) * 2.0, 0.0, 0.0))
+        .collect();
+    road.push(sample(300.0, deck_m, 300.0));
+    let first_deck = road.len();
+    road.extend((-40..=40).map(|i| sample(0.0, deck_m, -f64::from(i) * 2.0)));
+    (road, first_deck)
+}
+
+/// The deck sample of [`crossing`] at plan `z`.
+fn deck_at(first_deck: usize, z: f64) -> usize {
+    first_deck + (40.0 - z / 2.0) as usize
+}
+
+#[test]
+fn a_deck_stands_clear_over_the_road_below_and_its_approach_does_not() {
+    // 8 m up: clear within 5 + 5 + 2 + 8 / 0.6 = 25.3 m of the lower road's centre.
+    let (road, first) = crossing(8.0);
+    let found = Overpasses::find(&road);
+    assert!(found.any());
+    assert!(found.is_clear(deck_at(first, 0.0)) && found.is_clear(deck_at(first, -24.0)));
+    assert!(!found.is_clear(deck_at(first, 28.0)) && !found.is_clear(deck_at(first, -60.0)));
+    // The lower road is never a deck.
+    assert!((0..first).all(|i| !found.is_clear(i)));
+}
+
+#[test]
+fn a_crossing_too_low_for_a_bridge_has_no_deck() {
+    let (road, _) = crossing(OVERPASS_CLEARANCE_M - 0.5);
+    assert!(!Overpasses::find(&road).any());
+}
+
+#[test]
+fn a_steep_road_is_not_a_bridge_over_itself() {
+    // A 40% climb: each sample is 4 m over the one 10 m back, but on the same stretch.
+    let road: Vec<RoadSample> = (0..60)
+        .map(|i| sample(f64::from(i) * 2.0, f64::from(i) * 0.8, 0.0))
+        .collect();
+    assert!(!Overpasses::find(&road).any());
+    assert_eq!(Overpasses::find(&[]), Overpasses::default());
+}
+
+#[test]
+fn a_closed_loop_counts_its_repeated_sample_once() {
+    // The crossing, closed back to its first sample: same decks, indices wrap.
+    let (mut road, first) = crossing(8.0);
+    road.push(road[0]);
+    let found = Overpasses::find(&road);
+    assert!(found.closed && found.clear.len() == road.len() - 1);
+    assert!(found.is_clear(deck_at(first, 0.0)));
+    assert_eq!(found.is_clear(road.len() - 1), found.is_clear(0));
+}
+
+#[test]
+fn segments_onto_a_deck_count_as_bridge() {
+    let found = Overpasses {
+        clear: vec![false, false, true, true, false, false],
+        closed: true,
+    };
+    let bridge: Vec<bool> = (0..6).map(|k| found.segment_clear(k)).collect();
+    assert_eq!(bridge, [false, true, true, true, false, false]);
+    // The closing segment (5 to 0) wraps; an open road clamps to its last sample.
+    let open = Overpasses {
+        clear: vec![false, true],
+        closed: false,
+    };
+    assert!(open.is_clear(7) && !Overpasses::default().is_clear(0));
+}
+
+#[test]
+fn runs_split_the_road_into_ground_and_decks() {
+    // A loop whose deck wraps past the start: the first ground run starts after it.
+    let found = Overpasses {
+        clear: vec![true, false, false, true, true, false, true],
+        closed: true,
+    };
+    assert_eq!(found.runs(false), [(1, 2), (5, 1)]);
+    assert_eq!(found.runs(true), [(3, 2), (6, 2)]);
+    // An open road starts at its first sample; a loop with no decks is one run.
+    let open = Overpasses {
+        clear: vec![true, false, false],
+        closed: false,
+    };
+    assert_eq!(
+        (open.runs(true), open.runs(false)),
+        (vec![(0, 1)], vec![(1, 2)])
+    );
+    let level = Overpasses {
+        clear: vec![false; 4],
+        closed: true,
+    };
+    assert_eq!(level.runs(false), [(0, 4)]);
+}
+
+#[test]
+fn distances_add_up_in_plan() {
+    let road = [
+        sample(0.0, 0.0, 0.0),
+        sample(3.0, 9.0, 4.0),
+        sample(3.0, 0.0, 10.0),
+    ];
+    assert_eq!(distances_along(&road), [0.0, 5.0, 11.0]);
+}
+
+#[test]
+fn closest_clamps_to_the_segment() {
+    let (a, b) = (sample(0.0, 0.0, 0.0), sample(10.0, 0.0, 0.0));
+    assert_eq!(closest(&sample(4.0, 0.0, 3.0), &a, &b), (0.4, 3.0));
+    assert_eq!(closest(&sample(-3.0, 0.0, 4.0), &a, &b), (0.0, 5.0));
+    assert_eq!(closest(&sample(1.0, 0.0, 0.0), &a, &a).0, 0.0);
+}
+
+#[test]
+fn passes_under_needs_height_nearness_and_distance_along() {
+    let (road, first) = crossing(8.0);
+    let along = distances_along(&road);
+    let over = deck_at(first, 0.0);
+    // The lower road's segment at x = 0 passes under; the deck's own neighbour does not.
+    assert!(passes_under(&road, &along, f64::INFINITY, over, 40));
+    assert!(!passes_under(&road, &along, f64::INFINITY, over, over - 1));
+    // Far out along the lower road it is too far away in plan.
+    assert!(!passes_under(&road, &along, f64::INFINITY, over, 0));
+}
+
+#[test]
+fn cells_list_the_segments_near_a_sample() {
+    let (road, first) = crossing(8.0);
+    let cells = Cells::new(&road);
+    let near: Vec<usize> = cells.near(&road[deck_at(first, 0.0)]).collect();
+    assert!(near.contains(&40));
+    assert_eq!(cell_of(-1.0, 33.0), (-1, 1));
+}

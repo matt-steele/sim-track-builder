@@ -3,6 +3,7 @@ use super::*;
 use crate::surface::CrossProfile;
 use crate::terrain::GridSpec;
 use crate::terrain::MAX_BLEND_LIMIT_M;
+use crate::terrain::overpass::OVERPASS_CLEARANCE_M;
 
 /// A 76 x 76 grid at 4 m spacing from (-150, -150), all at 0 m.
 fn field() -> Heightfield {
@@ -89,21 +90,26 @@ fn ground_between_two_roads_at_different_heights_has_no_step() {
 }
 
 #[test]
-fn ground_beside_an_overpass_stays_bounded_by_the_decks_height() {
-    // A level road along X at 0 m crossed by a deck along Z at 8 m. Far from the
-    // crossing the lower road's ground is untouched; beside the crossing the deck pulls
-    // it up, but never above the deck and never below the road.
+fn ground_round_an_overpass_follows_the_lower_road() {
+    // A level road along X at 0 m crossed by a deck along Z at 8 m, sampled every 4 m
+    // (T-129). Round the crossing the ground follows the lower road, under the deck it
+    // stays clear of it, and far along the deck its approach is on an embankment again.
     let mut hf = field();
     let mut roads = along_x(0.0, 0.0);
-    roads.extend(level_road(
-        Vec3::new(0.0, 8.0, -140.0),
-        Vec3::new(0.0, 8.0, 140.0),
-        8.0,
-    ));
+    roads.extend((-35..=35).map(|k| RoadSample {
+        position: Vec3::new(0.0, 8.0, f64::from(k) * 4.0),
+        half_width_m: 5.0,
+        cross_slope: 0.0,
+        profile: CrossProfile::FLAT,
+    }));
     conform_to_road(&mut hf, &roads, &ConformSpec::default());
-    assert!(hf.sample(-100.0, 8.0).abs() < 0.1);
-    let beside = hf.sample(12.0, 8.0);
-    assert!((0.0..=8.0).contains(&beside), "{beside}");
+    // Beside the crossing and under the deck off the lower road: the lower road's height.
+    assert!(hf.sample(12.0, 8.0).abs() < 0.1, "{}", hf.sample(12.0, 8.0));
+    assert!(hf.sample(0.0, 8.0).abs() < 0.1, "{}", hf.sample(0.0, 8.0));
+    // Under the deck near its ends, clear of it; on its approach, just under it.
+    let under = hf.sample(0.0, 24.0);
+    assert!(under <= 8.0 - OVERPASS_CLEARANCE_M + 1e-4, "{under}");
+    assert!((hf.sample(0.0, 100.0) - 8.0).abs() < 0.1);
 }
 
 #[test]

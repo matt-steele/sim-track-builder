@@ -196,8 +196,8 @@ fn at_a_crossing_the_lower_road_wins() {
     conform_to_road(&mut both, &path, &spec());
     assert!(at(&both, 0.0, 0.0).abs() < EPS);
     assert!(at(&both, 1.0, -2.0).abs() < EPS);
-    // Off the low road, under the bridge only, the ground rises to the deck.
-    assert!((at(&both, 0.0, -15.0) - 6.0).abs() < EPS);
+    // Off the low road, under the bridge only, the ground follows the low road (T-129).
+    assert!(at(&both, 0.0, -15.0).abs() < EPS);
     // The tie-break itself: covered both ways, lower wins; otherwise the nearer.
     let ring = Ring {
         segments: 5,
