@@ -97,3 +97,31 @@ fn saved_numbers_reopen_bit_for_bit() {
     let reopened = open_file(&text).expect("opens");
     assert_eq!(reopened.track().start, doc.track().start);
 }
+
+#[test]
+fn take_land_reads_the_relief_and_leaves_bad_fields_as_extras() {
+    // A good relief is taken out of the extras; bad terrain points stay as extras.
+    let mut doc = open_file(WEB_FILE).unwrap();
+    let extras = &mut doc.meta.scenario_extras;
+    extras.insert(
+        super::super::RELIEF_FIELD.to_owned(),
+        serde_json::json!({"seed": 3, "heightM": 10.0, "featureM": 200.0, "roughness": 0.4}),
+    );
+    extras.insert(
+        super::super::TERRAIN_FIELD.to_owned(),
+        serde_json::json!("bad"),
+    );
+    take_land(&mut doc);
+    assert_eq!(doc.relief().map(|r| r.seed), Some(3));
+    assert!(doc.terrain_points().is_empty());
+    assert!(
+        doc.meta
+            .scenario_extras
+            .contains_key(super::super::TERRAIN_FIELD)
+    );
+    assert!(
+        !doc.meta
+            .scenario_extras
+            .contains_key(super::super::RELIEF_FIELD)
+    );
+}

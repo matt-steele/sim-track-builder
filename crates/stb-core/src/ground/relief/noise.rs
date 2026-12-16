@@ -1,0 +1,86 @@
+//! Seeded 2D gradient noise (T-042): the building block of generated relief. Lattice
+//! corners get a pseudo-random unit gradient from a hash of their cell and the seed;
+//! a point mixes its four corners' ramps with a quintic fade, so the noise and its
+//! slope are continuous. The same seed and point always give the same value, on any
+//! machine, so a saved track rebuilds the same hills.
+
+/// The largest magnitude [`gradient_noise`] can reach: half the diagonal of a unit cell
+/// (a point at a cell's centre with every gradient aimed at it).
+pub const NOISE_PEAK: f64 = std::f64::consts::FRAC_1_SQRT_2;
+
+/// Odd multipliers that spread lattice coordinates and the seed across 64 bits before
+/// mixing (the golden-ratio constant and two large primes).
+const MIX_X: u64 = 0x9E37_79B9_7F4A_7C15;
+/// See [`MIX_X`].
+const MIX_Y: u64 = 0xC2B2_AE3D_27D4_EB4F;
+/// See [`MIX_X`].
+const MIX_SEED: u64 = 0x1656_67B1_9E37_79F9;
+/// The finaliser's multipliers (splitmix64's), which make every input bit reach every
+/// output bit.
+const FINAL_A: u64 = 0xBF58_476D_1CE4_E5B9;
+/// See [`FINAL_A`].
+const FINAL_B: u64 = 0x94D0_49BB_1331_11EB;
+/// Bits of the hash used for a gradient's angle.
+const ANGLE_BITS: u32 = 16;
+
+/// A well-mixed 64-bit hash of lattice corner (`ix`, `iy`) under `seed`.
+#[must_use]
+pub fn corner_hash(ix: i64, iy: i64, seed: u32) -> u64 {
+    // Spread each input, then finish with splitmix64's avalanche steps. The casts keep
+    // the bits of a negative coordinate (two's complement), which is all a hash needs.
+    #[allow(clippy::cast_sign_loss)]
+    let mut h = (ix as u64).wrapping_mul(MIX_X)
+        ^ (iy as u64).wrapping_mul(MIX_Y)
+        ^ u64::from(seed).wrapping_mul(MIX_SEED);
+    h ^= h >> 30;
+    h = h.wrapping_mul(FINAL_A);
+    h ^= h >> 27;
+    h = h.wrapping_mul(FINAL_B);
+    h ^ (h >> 31)
+}
+
+/// The unit gradient at lattice corner (`ix`, `iy`) under `seed`, as (x, y).
+#[must_use]
+pub fn corner_gradient(ix: i64, iy: i64, seed: u32) -> (f64, f64) {
+    // The top bits of the hash pick an angle round the full circle.
+    let steps = f64::from(1_u32 << ANGLE_BITS);
+    let top = corner_hash(ix, iy, seed) >> (64 - ANGLE_BITS);
+    // `top` is under 2^16, so it converts to f64 exactly.
+    #[allow(clippy::cast_precision_loss)]
+    let angle = std::f64::consts::TAU * (top as f64) / steps;
+    (angle.cos(), angle.sin())
+}
+
+/// Perlin's quintic fade, 6t^5 - 15t^4 + 10t^3: 0 at 0, 1 at 1, with zero first and
+/// second derivatives at both ends, so the noise has no creases at cell edges.
+#[must_use]
+pub fn fade(t: f64) -> f64 {
+    t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
+}
+
+/// Gradient noise at (`x`, `y`) (lattice units) under `seed`: within
+/// ±[`NOISE_PEAK`], zero on every lattice corner, smooth everywhere.
+#[must_use]
+pub fn gradient_noise(x: f64, y: f64, seed: u32) -> f64 {
+    // Step 1: the cell and the position inside it.
+    let (fx, fy) = (x.floor(), y.floor());
+    let (tx, ty) = (x - fx, y - fy);
+    // Lattice coordinates of usable relief stay far inside i64.
+    #[allow(clippy::cast_possible_truncation)]
+    let (ix, iy) = (fx as i64, fy as i64);
+    // Step 2: each corner's ramp, its gradient dotted with the offset from the corner.
+    let ramp = |cx: i64, cy: i64| {
+        let (gx, gy) = corner_gradient(ix + cx, iy + cy, seed);
+        #[allow(clippy::cast_precision_loss)]
+        let (dx, dy) = (tx - cx as f64, ty - cy as f64);
+        gx * dx + gy * dy
+    };
+    // Step 3: mix the four ramps, across then up, with the fade as the weight.
+    let (u, v) = (fade(tx), fade(ty));
+    let low = ramp(0, 0) + (ramp(1, 0) - ramp(0, 0)) * u;
+    let high = ramp(0, 1) + (ramp(1, 1) - ramp(0, 1)) * u;
+    low + (high - low) * v
+}
+
+#[cfg(test)]
+mod tests;

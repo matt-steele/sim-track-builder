@@ -265,3 +265,28 @@ impl Triangles {
         })
     }
 }
+
+#[test]
+fn relief_rolls_the_land_and_leaves_the_road_alone() {
+    // With relief the land rises and falls round the road; the road is unchanged.
+    let flat = editor(vec![]);
+    let mut rolling = editor(vec![]);
+    let relief = crate::ground::Relief {
+        height_m: 20.0,
+        ..crate::ground::Relief::default()
+    };
+    rolling.set_relief(Some(relief), 1_000).unwrap();
+    let heights = |ed: &Editor| -> Vec<f32> {
+        meshes(ed, "GRASS")
+            .iter()
+            .flat_map(|m| m.vertices.iter().map(|v| v.position[1]))
+            .collect()
+    };
+    let rolled = heights(&rolling);
+    let low = rolled.iter().copied().fold(f32::MAX, f32::min);
+    let high = rolled.iter().copied().fold(f32::MIN, f32::max);
+    assert!(low < -2.0 && high > 2.0, "{low} to {high}");
+    assert!(heights(&flat).iter().all(|h| *h == 0.0));
+    let road = |ed: &Editor| meshes(ed, "ROAD")[0].vertices.clone();
+    assert_eq!(road(&flat), road(&rolling));
+}
