@@ -813,17 +813,18 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   merge's taper and the blend until it draws clear) are always held at grade.
   **Alternatives:** trust the merge side (`crosses_track`), which misses a blend that
   crosses and comes back. **Why:** what matters is where the lane actually is.
-- **Height:** the deck is level, `clearanceM` (per merge, default 5.5 m, 4.5 to 20 m)
+- **Height:** the deck is level, `clearanceM` (per merge, default 5.5 m, 5 to 20 m:
+  the validator's 4.5 m `MIN_CROSSOVER_CLEARANCE_M`, now shared from `stb-core`, plus 0.5 m)
   above the highest road surface under any column of the lane over the crossing, with
   smoothstep ramps either side whose steepest grade is 10% (`MAX_RAMP_GRADE`), so a
   5.5 m bridge needs 82.5 m of ramp each side on level ground. **Alternatives:** a
   straight ramp (a kink at each end); 8% (ramps over 100 m, too long for most blends).
   **Why:** 4.5 m is the validator's crossover clearance; 5.5 m leaves room for the deck
   and a margin; 10% is a steep but ordinary ramp.
-- **Too little room warns, never refuses:** when a ramp has less room than it needs it is
-  steeper, and the lane shows `NoRoomToCross` (the map draws its edges as a warning). A
-  crossing that runs straight into a stretch held at grade is not raised at all. Export
-  no longer refuses a crossing lane; it refuses only a lane with no box.
+- **Too little room refuses export** (changed after review): a lane whose ramps lack
+  room shows `NoRoomToCross`, the map draws it as a warning, and export refuses it with
+  `PitExportError::NoRoomToCross`. Ramps are limited by the merge's own stretch beside
+  the road and by the pit body, so they never lift the boxes.
 - **On a bridge the lane carries its own cross-section:** over its first 3 m of rise the
   lane sheds the ground's banking and shape (the road's crown under it), and the rise
   counts as clearance for the lane's own profile.
@@ -831,7 +832,7 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   within the fall to the road's shoulder are a deck (`PitScene::decks`); further out a
   raised lane is an embankment the land meets. The AI line and the boxes follow the
   raised lane.
-- **Deck end ties cut into 1 m pieces** (`END_TIE_STEP_M`, applies to the main road's
+- **Deck end ties cut into pieces a quarter of the land spacing** (`END_TIE_SHARE`, 1 m on the default grid; applies to the main road's
   bridges too): a land grid point could sit under a metre from the one long tie across a
   deck's end, and the 3 m drop to it stood as a wall that `ground-gaps` reported (0.12 m
   on the new fixture). Every existing fixture still validates.
