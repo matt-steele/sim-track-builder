@@ -1113,6 +1113,11 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 - **2026-12-16:** The cutout is an `AreaOutline` on a reserved top layer, not a new type, so it goes through the existing clustering, planar graph and triangulation; a road no area's box reaches is left out so unrelated clusters are not joined. **Reverse:** drop the `roads` argument of `ground_mesh_around`.
 - **2026-12-16:** The fixture keeps the track's imported ground and only drops the background photo (the DEM is a plain height grid; the 126 KB save is below the repo's other fixtures).
 
+## Pit lane: no gap at the bridge ends (T-221)
+
+- **2026-12-16:** The land's tie along a deck's edge is eased down from the deck (1.5 m per m, the first piece 2.5 m under it) instead of dropping to the ground in one piece. **Alternatives:** make the gap check count steep triangles as ground (loosens a safety check for all tracks); raise the land beside the ramp to the deck all the way (puts a wide embankment where the ground is 3 m or more below); a smooth blend over several metres (every height in it falls in the 5 cm to 1 m band the check flags against the deck's open edge). **Why:** the check measures against the deck's open edge half way along each piece, so a descent must pass that point more than 1 m under the deck, yet stay under about 70 degrees so it is not read as a wall. **Reverse:** drop `soften` from `edge_ties`.
+- **2026-12-16:** The flat-ground fixture is a second save (`cholla-flat-pit-circuit.stbtrack`, 26 KB) rather than an edit of the first: the existing Cholla fixture's imported ground hides the fault.
+
 ## 2026-12-16: licensing policy for user-supplied aerial photos (T-210, T-218)
 
 - **Matt's policy:** only the authoring tool is licensed; the tracks it generates are not licensed or sold. A user who brings a copyrighted aerial photo is responsible for that choice. The app itself bundles no copyrighted material.

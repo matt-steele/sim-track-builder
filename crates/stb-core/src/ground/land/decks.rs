@@ -14,6 +14,9 @@ use super::seams::{SeamIndex, conform};
 use crate::ground::{GroundVertex, Landform};
 use crate::layout::PlanPoint;
 use crate::terrain::{BlendSpec, OVERPASS_CLEARANCE_M};
+use soften::{TiePoint, soften};
+
+mod soften;
 
 /// Longest piece of the tie across a deck's end, as a share of the land's grid
 /// spacing (1 m on the default 4 m grid): grid points are kept half a spacing from
@@ -77,7 +80,7 @@ impl Shaping<'_> {
     /// where the edge enters a hole.
     fn edge_ties(&self, deck: &Deck, side: usize) -> Vec<Vec<GroundVertex>> {
         let last = deck.len().saturating_sub(1);
-        let mut chains: Vec<Vec<GroundVertex>> = vec![Vec::new()];
+        let mut chains: Vec<Vec<TiePoint>> = vec![Vec::new()];
         for (k, frame) in deck.iter().enumerate() {
             let edge = frame[side];
             let p = edge.plan();
@@ -92,11 +95,12 @@ impl Shaping<'_> {
                 edge_height(self.blended(p), edge.height_m)
             };
             if let Some(chain) = chains.last_mut() {
-                chain.push(GroundVertex { height_m, ..edge });
+                chain.push((GroundVertex { height_m, ..edge }, edge.height_m));
             }
         }
+        // Step 2: each chain eased down from the deck where it leaves it.
         chains.retain(|c| c.len() > 1);
-        chains
+        chains.into_iter().map(soften).collect()
     }
 }
 
