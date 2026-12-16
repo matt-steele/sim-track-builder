@@ -27,10 +27,10 @@
 
 ## Follow-ups
 
-- Tunnels: a merge passing under the track (needs the main road as a deck over the pit
+- Tunnels (T-192): a merge passing under the track (needs the main road as a deck over the pit
   lane in the land, and the preview's ground to see the pit lane).
 - The 3D preview's ground does not form the ramps' embankments (its conform step sees only
   the main road), so ramps stand over flat ground there; the export has the embankments.
 - Bridge parapets and abutments (T-189). Walls, kerbs and areas on or under the pit
   deck are not special-cased.
-- A supervised AC drive over the pit bridge (queued for Matt's window).
+- A supervised AC drive over the pit bridge (T-191, queued for Matt's window).
