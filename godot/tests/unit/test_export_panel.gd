@@ -255,10 +255,11 @@ func test_a_good_export_is_remembered_with_the_track_and_reused_on_reopen() -> v
 
 func test_sync_target_suggests_an_id_from_a_new_name_and_keeps_typed_text() -> void:
 	var dir := Helpers.temp_folder("named")
-	var s := Helpers.stadium()
 	var path := dir.path_join("Laguna Seca.stbtrack")
-	check(s.save_file(path, "Laguna Seca") == "", "save failed")
+	check(Helpers.stadium().save_file(path, "Laguna Seca") == "", "save failed")
+	var s := TrackSession.new()
 	var panel := _panel(s, [])
+	check(s.open_file(path) == "", "open failed")
 	panel.refresh()
 	check(panel.track_id.text == TrackSession.suggest_track_id("Laguna Seca"), "id from name: %s" % panel.track_id.text)
 	# Typing an id is kept by later refreshes while the name is unchanged.
