@@ -45,6 +45,7 @@ mod place;
 mod pslg;
 mod relief;
 mod simplify;
+mod snap;
 mod terrain_curve;
 #[cfg(test)]
 pub(crate) mod test_support;
