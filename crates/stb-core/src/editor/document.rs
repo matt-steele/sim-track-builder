@@ -144,20 +144,24 @@ impl Default for Document {
     }
 }
 
+/// `ids` when there is one unique, non-empty id per element (`n` of them); otherwise new ids.
+fn usable_ids(ids: Vec<String>, n: usize) -> Vec<String> {
+    let mut unique: Vec<&String> = ids.iter().collect();
+    unique.sort();
+    unique.dedup();
+    let usable = ids.len() == n && unique.len() == n && ids.iter().all(|id| !id.is_empty());
+    if usable {
+        ids
+    } else {
+        (1..=n).map(|i| format!("{ID_PREFIX}{i}")).collect()
+    }
+}
+
 impl Document {
     /// A document for `track`. `ids` are used when there is one unique, non-empty id per element; otherwise new ids are made.
     #[must_use]
     pub fn from_track(track: TrackSpec, ids: Vec<String>, meta: FileMeta) -> Self {
-        let n = track.elements.len();
-        let mut unique: Vec<&String> = ids.iter().collect();
-        unique.sort();
-        unique.dedup();
-        let usable = ids.len() == n && unique.len() == n && ids.iter().all(|id| !id.is_empty());
-        let ids = if usable {
-            ids
-        } else {
-            (1..=n).map(|i| format!("{ID_PREFIX}{i}")).collect()
-        };
+        let ids = usable_ids(ids, track.elements.len());
         // The next id is past every numbered id already used.
         let next_id = ids
             .iter()
