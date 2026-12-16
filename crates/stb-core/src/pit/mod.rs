@@ -15,6 +15,7 @@ mod defaults;
 mod ends;
 mod export;
 mod fitted;
+mod flare;
 mod markings;
 mod paint;
 mod place;

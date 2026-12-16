@@ -73,3 +73,21 @@ fn a_zero_offset_builds_exactly_as_before() {
     spec.entry.area_offset_m = 0.0;
     assert_eq!(built(&spec), a);
 }
+
+#[test]
+fn a_flare_longer_than_the_taper_keeps_opening_along_the_blend() {
+    // A 20 m taper with a 60 m flare, at both ends: the lane is still narrower than its
+    // road at the taper's end and full width once 60 m from the merge (T-224).
+    let mut spec = PitLaneSpec::beside("e1", STRAIGHT_M, Side::Left);
+    (spec.entry.taper_m, spec.entry.flare_m) = (20.0, 60.0);
+    (spec.exit.taper_m, spec.exit.flare_m) = (20.0, 60.0);
+    let shape = build_pit(&spec, &ids(), &stadium()).unwrap();
+    let half = spec.entry.width_m / 2.0;
+    let (at_taper, at_flare) = (shape.sample_at(20.0), shape.sample_at(60.0));
+    assert!(at_taper.half_width < half - 0.1, "{at_taper:?}");
+    assert!((at_flare.half_width - half).abs() < 1e-6, "{at_flare:?}");
+    // The exit mirrors it, measured back from the lane's end.
+    let end = shape.length_m;
+    assert!(shape.sample_at(end - 20.0).half_width < half - 0.1);
+    assert!((shape.sample_at(end - 60.0).half_width - half).abs() < 1e-6);
+}

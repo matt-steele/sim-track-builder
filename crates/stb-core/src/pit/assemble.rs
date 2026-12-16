@@ -8,8 +8,11 @@ use super::build::{
 };
 use super::crossing::{crossing_warnings, find_crossings};
 use super::ends::{Parts, parts};
+use std::ops::Range;
+
+use super::flare::{self, narrow_by_flare};
 use super::shape::{PitPart, PitShape, PitShapeError, PitWarning};
-use super::spec::{PitEnd, PitLaneSpec};
+use super::spec::{Merge, PitEnd, PitLaneSpec};
 use crate::layout::{Layout, PlanPoint};
 
 /// The pit lane's two blends, as drawn, for the radius check.
@@ -45,6 +48,7 @@ fn join(
         e.flare_m,
     );
     push_flared(&mut raw, &entry_taper, PitPart::Entry);
+    let entry_rows_from = raw.len();
     let entry_ease = EaseOn::Last(e.area_taper_m);
     push_eased(
         &mut raw,
@@ -52,6 +56,7 @@ fn join(
         (entry_half, first.half_width),
         (entry_ease, PitPart::Entry),
     );
+    let entry_rows = entry_rows_from..raw.len();
     for sample in &body.samples {
         push(
             &mut raw,
@@ -62,23 +67,40 @@ fn join(
     }
     // Exit: blend from the body's end to the taper, then along the track edge to the merge.
     let exit_ease = EaseOn::First(x.area_taper_m);
+    let exit_rows_from = raw.len();
     push_eased(
         &mut raw,
         &settled_into_area(&blends.exit, x.area_offset_m, exit_ease),
         (last.half_width, exit_half),
         (exit_ease, PitPart::Exit),
     );
-    // The exit's taper is built from its merge outward, then driven in reverse.
-    let mut exit_taper = flared_taper(
+    let exit_taper = exit_taper(track, x, exit_s);
+    let exit_rows = exit_rows_from..raw.len();
+    push_flared(&mut raw, &exit_taper, PitPart::Exit);
+    keep_flares_opening(&mut raw, spec, (entry_rows, exit_rows));
+    Ok((raw, blends, parts))
+}
+
+/// An exit's taper, driven toward its merge: built from the merge outward, then reversed.
+fn exit_taper(track: &Layout, x: &Merge, exit_s: f64) -> Vec<(PlanPoint, f64)> {
+    let mut points = flared_taper(
         track,
         (exit_s, exit_s - x.taper_m),
         x.at.side,
-        exit_half,
+        x.width_m / 2.0,
         x.flare_m,
     );
-    exit_taper.reverse();
-    push_flared(&mut raw, &exit_taper, PitPart::Exit);
-    Ok((raw, blends, parts))
+    points.reverse();
+    points
+}
+
+/// A flare longer than a taper goes on opening along the blend beside it (T-224):
+/// narrows the `(entry, exit)` blend rows of `raw` by what is left of each flare.
+fn keep_flares_opening(raw: &mut [Raw], spec: &PitLaneSpec, rows: (Range<usize>, Range<usize>)) {
+    let (from_start, from_end) = (flare::from_start(raw), flare::from_end(raw));
+    let (e, x) = (&spec.entry, &spec.exit);
+    narrow_by_flare(raw, rows.0, |i| from_start[i], (e.flare_m, e.width_m / 2.0));
+    narrow_by_flare(raw, rows.1, |i| from_end[i], (x.flare_m, x.width_m / 2.0));
 }
 
 /// The warnings that do not need the boxes or the crossings: tight blends.

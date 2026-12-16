@@ -7,6 +7,7 @@
 ## What exists now
 
 - **Limits:** a merge's `taperM`, `flareM` and `areaTaperM` were capped at 500 m in the data and 200 m on the sliders. `MAX_MERGE_TAPER_M` (2000 m, `pit/check.rs`) is now the data limit for all three and `MERGE_SLIDER_MAX_M` (1000 m, `editor/pit_fields.rs`) the slider top. Nothing is saved differently.
+- **A flare longer than its taper works now (the cap Matt saw):** the flare was clamped to the taper (default 20 m), so the opening stopped at about twice the road's width however far the slider went. `pit/flare.rs` keeps opening the lane along the blend after the taper, finishing the flare by the blend's far end so the lane meets the pit area at full width; `ends.rs` starts each blend at the width the flare has reached. Picture: project file `pit-taper/entry-flare-before-after.png`.
 - **Land seams are a planar graph:** `ground::land::seam_nodes` now runs the seams through `pslg::planar_graph_with`, so seams that nearly coincide share vertices. A long edge taper puts the lane's seam along the track's own edge a hair away, and `spade`'s `add_constraint_and_split` panicked (cdt.rs:978, like T-143).
 - **Test:** `golden_pit_areas.rs::long_tapers_at_the_pit_entry_and_exit_have_no_ground_gaps` (150 m edge taper, 400 m flares and area tapers, saved areas).
 
