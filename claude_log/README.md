@@ -22,5 +22,5 @@ The commands for the repeated chores (running the CI gates, opening PRs, stack s
 - Reversible choices go in [`DECISIONS.md`](DECISIONS.md), one dated section per slice.
 - Edit `PROJECT_CONTEXT.md` only when the goal, architecture, standards, process or a key link changes.
 - Keep notes short and scannable: link to the source of truth instead of copying it.
-- Generic, project-agnostic lessons go in the shared `DEV-STANDARDS.md` (project files), not here.
+- Generic, project-agnostic lessons go in the shared dev bible (`standards/DEV-STANDARDS.md` in the project files), not here.
 - Never put secrets or personal data in this folder.
