@@ -74,3 +74,35 @@ func test_frame_sets_zoom_limits_from_the_framed_size() -> void:
 	cam.zoom(1e9)
 	check_near(cam.distance, cam.max_distance, "wheel cannot lose the track")
 	check(cam.max_distance <= OrbitCamera.MAX_DISTANCE, "absolute cap")
+
+
+func test_zoom_toward_keeps_the_point_under_the_cursor_in_place() -> void:
+	var cam: RefCounted = OrbitCamera.new()
+	cam.distance = 1000.0
+	cam.min_distance = 20.0
+	cam.max_distance = 20000.0
+	var point := Vector3(100, 0, -50)
+	var before: Vector3 = (point - cam.eye()).normalized()
+	var facing_before: Vector3 = -cam.transform().basis.z
+	cam.zoom_toward(0.5, point)
+	check_near(cam.distance, 500.0, "distance halves")
+	var after: Vector3 = (point - cam.eye()).normalized()
+	check(after.is_equal_approx(before), "the point stays on the same ray from the eye")
+	check((-cam.transform().basis.z).is_equal_approx(facing_before), "the view direction is unchanged")
+
+
+func test_zoom_toward_stops_at_the_limit_without_drifting() -> void:
+	var cam: RefCounted = OrbitCamera.new()
+	cam.distance = cam.min_distance
+	var target: Vector3 = cam.target
+	cam.zoom_toward(0.5, Vector3(100, 0, 0))
+	check(cam.target.is_equal_approx(target), "no distance change, no move")
+
+
+func test_plane_hit_meets_the_plane_through_the_target() -> void:
+	var cam: RefCounted = OrbitCamera.new()
+	cam.target = Vector3(0, 10, 0)
+	var hit: Variant = cam.plane_hit(Vector3(0, 110, 0), Vector3(0, -1, 0))
+	check(hit != null and hit.is_equal_approx(Vector3(0, 10, 0)), "straight down")
+	check(cam.plane_hit(Vector3(0, 110, 0), Vector3(1, 0, 0)) == null, "level ray")
+	check(cam.plane_hit(Vector3(0, 110, 0), Vector3(0, 1, 0)) == null, "ray away from the plane")

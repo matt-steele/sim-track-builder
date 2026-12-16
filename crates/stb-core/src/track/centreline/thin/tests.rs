@@ -55,7 +55,7 @@ fn worst_error(fine: &Centreline, thin: &Centreline) -> f64 {
             let next = thin.frames().partition_point(|k| k.distance <= f.distance);
             let (a, b) = (thin.wrapped(next - 1), thin.wrapped(next));
             let (start, end) = (thin.frames()[next - 1].distance, thin.lap_distance(next));
-            span_error(a, b, f, (f.distance - start) / (end - start))
+            span_error(a, b, f, (f.distance - start) / (end - start), &road_edges)
         })
         .fold(0.0, f64::max)
 }
@@ -199,6 +199,28 @@ fn lap_distance_wraps_to_the_lap_length() {
 fn across_runs_from_right_edge_to_left() {
     // u = 0 is the right edge (negative lateral), u = 1 the left.
     let f = Frame::flat(Vec3::default(), Vec3::new(1.0, 0.0, 0.0), 0.0, 3.0, 5.0);
-    assert_eq!(across(&f, 0.0), f.ground_point(-5.0));
-    assert_eq!(across(&f, 1.0), f.ground_point(3.0));
+    assert_eq!(across(&f, 0.0, &road_edges), f.ground_point(-5.0));
+    assert_eq!(across(&f, 1.0, &road_edges), f.ground_point(3.0));
+    // Other edges are compared across instead when given.
+    let wide = |_: &Frame| (-6.0, 4.0);
+    assert_eq!(across(&f, 1.0, &wide), f.ground_point(4.0));
+}
+
+#[test]
+fn thinned_with_keeps_frames_where_the_wider_edge_bends() {
+    // A plain straight thins to 2 m steps; an edge that steps out between 10 m and
+    // 11 m (as a kerb's taper does) keeps the frames at both bends.
+    let line = straight(80, |_, f| f);
+    let plain = line.thinned(ThinSpec::DEFAULT);
+    let bend = |f: &Frame| {
+        let out = (f.distance - 10.0).clamp(0.0, 1.0);
+        (-f.half_width_right, f.half_width_left + out)
+    };
+    let kept = line.thinned_with(ThinSpec::DEFAULT, &bend);
+    let at = |l: &Centreline, d: f64| l.frames().iter().any(|f| (f.distance - d).abs() < 1e-9);
+    assert!(at(&kept, 10.0) && at(&kept, 11.0));
+    assert!(!at(&plain, 11.0));
+    // With the road's own edges it is exactly the plain thinning.
+    let same = line.thinned_with(ThinSpec::DEFAULT, &road_edges);
+    assert_eq!(same, plain);
 }

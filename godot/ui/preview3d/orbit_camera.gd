@@ -19,6 +19,8 @@ const ORBIT_PER_PX := 0.008
 const PAN_PER_PX := 0.0015
 ## Distance kept round a framed box, as a multiple of its radius.
 const FRAME_FACTOR := 1.6
+## A ray flatter than this (its Y component) is taken as parallel to the ground.
+const PLANE_EPSILON := 1e-4
 ## Starting view: from the south-east, tilted 35° down.
 const START_YAW := PI / 4.0
 const START_PITCH := deg_to_rad(35.0)
@@ -57,6 +59,26 @@ func orbit(delta_px: Vector2) -> void:
 ## Moves closer (factor below 1) or farther (above 1), within the limits.
 func zoom(factor: float) -> void:
 	distance = clampf(distance * factor, min_distance, max_distance)
+
+
+## Moves closer or farther as `zoom` does, keeping the world `point` (what the cursor is over)
+## where it is on screen: the target and eye both scale about it by the distance applied (T-159).
+func zoom_toward(factor: float, point: Vector3) -> void:
+	var before := distance
+	zoom(factor)
+	var applied := distance / before
+	target = point + (target - point) * applied
+
+
+## Where a ray from `origin` along `direction` meets the horizontal plane through the target,
+## or null when it points level or away from it. This is the ground the cursor is over for zooming.
+func plane_hit(origin: Vector3, direction: Vector3) -> Variant:
+	if absf(direction.y) < PLANE_EPSILON:
+		return null
+	var along := (target.y - origin.y) / direction.y
+	if along <= 0.0:
+		return null
+	return origin + direction * along
 
 
 ## Slides the target across the ground by a mouse drag of `delta_px` pixels,
