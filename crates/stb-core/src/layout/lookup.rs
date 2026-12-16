@@ -107,12 +107,14 @@ impl Layout {
             let (ax, ay) = offset_point(&pose, offset);
             (ax - x).hypot(ay - y) + offset.abs()
         };
-        pieces
+        // The first piece is never empty: the window is shorter than the lap and holds `around_s`.
+        let found = pieces
             .into_iter()
             .filter(|(a, b)| b > a)
-            .map(|piece| self.position_of(x, y, Some(piece)))
+            .map(|piece| self.position_of(x, y, Some(piece)));
+        found
             .min_by(|p, q| miss(*p).total_cmp(&miss(*q)))
-            .unwrap_or_else(|| self.position_of(x, y, None))
+            .unwrap_or_default()
     }
 }
 
