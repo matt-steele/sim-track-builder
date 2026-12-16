@@ -2,7 +2,7 @@
 
 **Done when:** an export whose road and land use multilayer materials with BC-compressed macro, mask, detail and detail-normal textures passes stb-validate and draws in the 3D preview
 
-**Status:** in progress (1/3 merged as #206; 2/3 shader maths in review; 3/3 multilayer export and UV layout)
+**Status:** merged (PRs #206, #214, #228); AC check T-166 pending in Matt's supervised window
 
 ## What exists now
 
