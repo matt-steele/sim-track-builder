@@ -26,7 +26,7 @@ pub const BOUNDARY_SIDES: usize = 4;
 
 /// The land's bounding box in plan metres: `(min x, min y, max x, max y)`, or `None`
 /// for a land with no vertices.
-fn bounds(land: &GroundMesh) -> Option<(f64, f64, f64, f64)> {
+fn bounds(land: &GroundMesh) -> Option<PlanBox> {
     // Step 1: widen a box over every vertex.
     land.vertices.iter().fold(None, |acc, v| {
         Some(acc.map_or((v.x, v.y, v.x, v.y), |(x0, y0, x1, y1)| {
@@ -63,12 +63,19 @@ fn side(from: (f64, f64), to: (f64, f64), outward: (f64, f64)) -> WallBuild {
     }
 }
 
+/// A box in plan metres: `(min x, min y, max x, max y)`.
+pub type PlanBox = (f64, f64, f64, f64);
+
 /// The four walls round `land`, each a [`WallBuild`]; none for an empty land.
 #[must_use]
 pub fn boundary_walls(land: &GroundMesh) -> Vec<WallBuild> {
-    let Some((x0, y0, x1, y1)) = bounds(land) else {
-        return Vec::new();
-    };
+    bounds(land).map_or_else(Vec::new, boundary_walls_in)
+}
+
+/// The four walls round the plan box `edge`, which is the land's edge.
+#[must_use]
+pub fn boundary_walls_in(edge: PlanBox) -> Vec<WallBuild> {
+    let (x0, y0, x1, y1) = edge;
     // Step 1: the road-facing faces stand one thickness inside the outer inset line,
     // so the far faces end on it.
     let pull = BOUNDARY_INSET_M + BOUNDARY_KIND.thickness_m();

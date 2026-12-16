@@ -23,7 +23,7 @@ pub use area::{
 };
 pub use boundary::{
     BOUNDARY_HEIGHT_M, BOUNDARY_INSET_M, BOUNDARY_KIND, BOUNDARY_SIDES, BOUNDARY_WALL_STEP_M,
-    boundary_walls,
+    PlanBox, boundary_walls, boundary_walls_in,
 };
 pub use build::{
     DEFAULT_GRID_SLOTS, DEFAULT_PIT_BOXES, MAX_ROAD_COLUMN_M, ROAD_STRIPS, SceneSpec, build_scene,
