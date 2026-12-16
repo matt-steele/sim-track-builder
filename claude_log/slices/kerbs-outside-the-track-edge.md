@@ -2,7 +2,7 @@
 
 **Done when:** every kerb starts at the road edge and extends outward in the map, the 3D preview and the AC export (KERB collision included), the road keeps its full width, drivable areas, verge bands, grass and land start at the kerb's outer edge with no overlap or gap, and saved tracks get the new placement with no edits.
 
-**Status:** in progress (PR stack open)
+**Status:** merged (PRs #207, #208, #209)
 
 ## What exists now
 
@@ -18,5 +18,4 @@
 
 - Walls placed closer to the edge than a kerb's width can stand on the kerb; wall placement still measures from the road edge.
 - The 3D preview's ground keeps its 2 m level shoulder from the road edge, so a kerb wider than 2 m can be partly covered by rising ground in the preview only (the export's land meets it exactly).
-- Visual goldens `ui_kerbs` and `ui_preview_kerbs` need refreshing by CI (`refresh-visual-goldens.yml`).
 - Supervised AC drive still to do (from T-020).
