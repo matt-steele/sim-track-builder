@@ -22,6 +22,9 @@ const NORTH_TEXT := "Map north turned (° clockwise)"
 const WEATHER_TEXT := "Weather"
 const COVER_TEXT := "Cloud cover"
 const HAZE_TEXT := "Haze"
+const PHOTO_TEXT := "Photo sky"
+const PHOTO_TIP := "Draw a real photographed sky behind the track. The photo sets the sun's height and the cloud cover; the date, time and north decide which way the sun is."
+const NO_PHOTO_TEXT := "None (drawn sky)"
 const GOLDEN_TEXT := "Golden hour"
 const GOLDEN_TIP := "Set the time to the low, warm light before sunset on this date."
 const NO_GOLDEN_TIP := "The sun does not set to golden hour on this date at this place."
@@ -47,6 +50,7 @@ var time_slider := HSlider.new()
 var time_label := Label.new()
 var zone_box := SpinBox.new()
 var north_box := SpinBox.new()
+var photo_box := OptionButton.new()
 var weather_box := OptionButton.new()
 var cover_slider := HSlider.new()
 var haze_slider := HSlider.new()
@@ -80,6 +84,12 @@ func _init() -> void:
 
 ## Sets the controls' ranges from the core's options (the dictionary `sky_options_json` gives).
 func setup(options: Dictionary) -> void:
+	photo_box.clear()
+	photo_box.add_item(NO_PHOTO_TEXT)
+	photo_box.set_item_metadata(0, null)
+	for photo: Dictionary in options["hdris"]:
+		photo_box.add_item(photo["label"])
+		photo_box.set_item_metadata(photo_box.item_count - 1, photo["id"])
 	weather_box.clear()
 	weather_ids.clear()
 	for weather: Dictionary in options["weathers"]:
@@ -114,6 +124,7 @@ func show_state(state: Dictionary, golden_hour_h: float) -> void:
 	zone_box.value = state["utcOffsetH"]
 	north_box.value = state["northDeg"]
 	weather_box.select(maxi(weather_ids.find(state["weather"]), 0))
+	_show_photo(state.get("hdri"))
 	cover_slider.value = state["cloudCover"]
 	haze_slider.value = state["haze"]
 	golden_button.disabled = golden_hour_h < 0.0
@@ -121,6 +132,18 @@ func show_state(state: Dictionary, golden_hour_h: float) -> void:
 	golden_button.set_meta("hour", golden_hour_h)
 	error_label.text = ""
 	_loading = false
+
+
+## Selects the photo sky `id` (null for the drawn sky); a photo sets the cloud itself, so
+## the weather and cover controls are off while one is chosen.
+func _show_photo(id: Variant) -> void:
+	photo_box.select(0)
+	for index in photo_box.item_count:
+		if photo_box.get_item_metadata(index) == id:
+			photo_box.select(index)
+	var drawn := id == null
+	weather_box.disabled = not drawn
+	cover_slider.editable = drawn
 
 
 ## Shows why the last edit was refused ("" clears it).
@@ -147,6 +170,7 @@ func settings() -> Dictionary:
 	out["northDeg"] = north_box.value
 	out["cloudCover"] = cover_slider.value
 	out["haze"] = haze_slider.value
+	out["hdri"] = photo_box.get_item_metadata(maxi(photo_box.selected, 0))
 	var chosen := weather_box.selected
 	if chosen >= 0 and chosen < weather_ids.size():
 		out["weather"] = weather_ids[chosen]
@@ -173,6 +197,9 @@ func _build_rows() -> void:
 	_row(TIME_TEXT, time_row)
 	_row(ZONE_TEXT, zone_box)
 	_row(NORTH_TEXT, north_box)
+	photo_box.tooltip_text = PHOTO_TIP
+	photo_box.item_selected.connect(func(_index: int) -> void: _edited())
+	_row(PHOTO_TEXT, photo_box)
 	weather_box.item_selected.connect(_on_weather_chosen)
 	_row(WEATHER_TEXT, weather_box)
 	_row(COVER_TEXT, cover_slider)

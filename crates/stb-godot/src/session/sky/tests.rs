@@ -53,6 +53,31 @@ fn options_list_every_weather_with_the_limits() {
 }
 
 #[test]
+fn options_list_every_photographic_sky() {
+    let options = parse(&Session::sky_options_json());
+    let skies = options["hdris"].as_array().unwrap();
+    assert_eq!(skies.len(), HdriSky::ALL.len());
+    assert_eq!(skies[0]["id"], "clearNoon");
+}
+
+#[test]
+fn a_photographic_sky_is_saved_and_lights_the_rig() {
+    let mut session = Session::default();
+    let mut settings = parse(&session.sky_json())["settings"].clone();
+    settings["hdri"] = "sunset".into();
+    assert_eq!(session.set_sky_json(&settings.to_string()), Ok(()));
+    let state = parse(&session.sky_json());
+    assert_eq!(state["settings"]["hdri"], "sunset");
+    assert_eq!(state["rig"]["hdri"]["id"], "sunset");
+    assert!(
+        state["rig"]["hdri"]["file"]
+            .as_str()
+            .unwrap()
+            .starts_with("res://")
+    );
+}
+
+#[test]
 fn options_carry_the_place_and_year_limits() {
     let options = parse(&Session::sky_options_json());
     assert_eq!(options["max_latitude_deg"], 90.0);

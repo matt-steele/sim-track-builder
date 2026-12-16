@@ -4,6 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::hdri::HdriSky;
 use super::place::{CivilDate, GeoPoint};
 use super::rig::{LightRig, light_rig};
 use super::solar::{SunPosition, sun_position, time_at_elevation};
@@ -58,6 +59,10 @@ pub struct SkySettings {
     pub cloud_cover: f64,
     /// How hazy the air is, 0 to 1.
     pub haze: f64,
+    /// A bundled photographic sky drawn instead of the procedural one; it sets the
+    /// sun's height and the cloud cover itself. `None` for the procedural sky.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hdri: Option<HdriSky>,
 }
 
 impl Default for SkySettings {
@@ -72,6 +77,7 @@ impl Default for SkySettings {
             weather: Weather::Clear,
             cloud_cover: Weather::Clear.cloud_cover(),
             haze: Weather::Clear.haze(),
+            hdri: None,
         }
     }
 }
@@ -147,7 +153,10 @@ impl SkySettings {
     /// The light these settings give.
     #[must_use]
     pub fn rig(&self) -> LightRig {
-        light_rig(self.sun(), self.north_deg, self.cloud_cover, self.haze)
+        match self.hdri {
+            Some(sky) => sky.rig(self.sun(), self.north_deg, self.haze),
+            None => light_rig(self.sun(), self.north_deg, self.cloud_cover, self.haze),
+        }
     }
 
     /// The local clock time of golden hour on the set date (the sun

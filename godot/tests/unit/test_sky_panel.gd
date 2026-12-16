@@ -82,3 +82,28 @@ func test_golden_hour_button_moves_the_time_and_errors_show() -> void:
 	check(panel.error_label.text == "bad date", "error shown")
 	panel.show_state(panel.settings(), 16.0)
 	check(panel.error_label.text == "", "error cleared on refill")
+
+
+func test_setup_lists_the_core_photo_skies_after_the_drawn_sky() -> void:
+	var panel := _panel()
+	check(panel.photo_box.item_count == 5, "drawn sky and four photos")
+	check(panel.photo_box.get_item_metadata(0) == null, "the first is the drawn sky")
+	check(panel.photo_box.get_item_metadata(1) == "clearNoon", "ids come from the core")
+
+
+func test_choosing_a_photo_is_reported_and_turns_off_the_weather() -> void:
+	var panel := _panel()
+	var seen: Array[Dictionary] = []
+	panel.sky_changed.connect(func(s: Dictionary) -> void: seen.append(s))
+	panel.photo_box.select(3)
+	panel.photo_box.item_selected.emit(3)
+	check(not seen.is_empty() and seen[-1]["hdri"] == "sunset", "the choice is in the settings")
+	var state: Dictionary = JSON.parse_string(Helpers.stadium().sky_json())
+	state["settings"]["hdri"] = "sunset"
+	panel.show_state(state["settings"], 16.0)
+	check(panel.photo_box.selected == 3, "the card shows it")
+	check(panel.weather_box.disabled and not panel.cover_slider.editable, "weather off")
+	state["settings"].erase("hdri")
+	panel.show_state(state["settings"], 16.0)
+	check(panel.photo_box.selected == 0 and not panel.weather_box.disabled, "back to drawn")
+	check(panel.settings()["hdri"] == null, "no photo saved")

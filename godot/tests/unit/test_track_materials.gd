@@ -53,6 +53,8 @@ func test_every_shader_variant_compiles() -> void:
 			check(not shader.get_shader_uniform_list().is_empty(), "%s has no uniforms" % path)
 	var sky: Shader = load("res://shaders/track_sky.gdshader")
 	check(sky != null and sky.get_mode() == Shader.MODE_SKY, "sky shader")
+	var photo: Shader = load("res://shaders/track_sky_hdri.gdshader")
+	check(photo != null and photo.get_mode() == Shader.MODE_SKY, "photo sky shader")
 
 
 func test_for_part_builds_a_shader_material_with_values_and_texture() -> void:

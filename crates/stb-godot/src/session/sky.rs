@@ -4,8 +4,8 @@
 
 use serde_json::{Value, json};
 use stb_core::sky::{
-    HOURS_PER_DAY, MAX_LATITUDE_DEG, MAX_LONGITUDE_DEG, MAX_NORTH_DEG, MAX_UTC_OFFSET_H, MAX_YEAR,
-    MIN_UTC_OFFSET_H, MIN_YEAR, SkySettings, Weather, suggested_utc_offset,
+    HOURS_PER_DAY, HdriSky, MAX_LATITUDE_DEG, MAX_LONGITUDE_DEG, MAX_NORTH_DEG, MAX_UTC_OFFSET_H,
+    MAX_YEAR, MIN_UTC_OFFSET_H, MIN_YEAR, SkySettings, Weather, suggested_utc_offset,
 };
 
 use super::{Session, describe_error};
@@ -50,8 +50,8 @@ impl Session {
         Ok(json!(sky).to_string())
     }
 
-    /// The weather presets as `[{id, label}]` JSON, and the limits the controls use:
-    /// `{weathers, hours, min_utc_offset_h, max_utc_offset_h, max_north_deg, max_latitude_deg,
+    /// The weather presets and the bundled photographic skies, each as `[{id, label}]`
+    /// JSON, and the limits the controls use: `{weathers, hdris, hours, min_utc_offset_h, max_utc_offset_h, max_north_deg, max_latitude_deg,
     /// max_longitude_deg, min_year, max_year}`.
     #[must_use]
     pub fn sky_options_json() -> String {
@@ -59,8 +59,13 @@ impl Session {
             .iter()
             .map(|w| json!({"id": w.id(), "label": w.label()}))
             .collect();
+        let hdris: Vec<Value> = HdriSky::ALL
+            .iter()
+            .map(|s| json!({"id": s.id(), "label": s.label()}))
+            .collect();
         json!({
             "weathers": weathers,
+            "hdris": hdris,
             "hours": HOURS_PER_DAY,
             "min_utc_offset_h": MIN_UTC_OFFSET_H,
             "max_utc_offset_h": MAX_UTC_OFFSET_H,

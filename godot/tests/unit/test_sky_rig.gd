@@ -67,3 +67,51 @@ func test_overcast_takes_the_sun_away_and_sets_the_global() -> void:
 	check((scene[0] as Environment).adjustment_saturation < 1.0, "less saturated")
 	sun.free()
 	RenderingServer.global_shader_parameter_set(SkyRig.OVERCAST_GLOBAL, 0.0)
+
+
+## The default rig with the clear photographic sky chosen on the track.
+func _photo_rig() -> Dictionary:
+	var session := Helpers.stadium()
+	var settings: Dictionary = JSON.parse_string(session.sky_json())["settings"]
+	settings["hdri"] = "clearNoon"
+	# JSON numbers parse as floats, and the core wants whole numbers for the date.
+	for part: String in ["year", "month", "day"]:
+		settings["date"][part] = int(settings["date"][part])
+	check(session.set_sky_json(JSON.stringify(settings)) == "", "the core takes the photo sky")
+	return JSON.parse_string(session.sky_json())["rig"]
+
+
+func test_load_panorama_reads_a_bundled_sky_and_refuses_a_missing_file() -> void:
+	var texture := SkyRig.load_panorama("res://assets/skies/overcast.hdr")
+	check(texture != null and texture.get_width() == 2 * texture.get_height(), "an equirectangular picture")
+	check(SkyRig.load_panorama("res://assets/skies/none.hdr") == null, "a missing file gives null")
+
+
+func test_a_photo_sky_swaps_in_the_panorama_shader_and_turns_it() -> void:
+	var scene := _scene()
+	var rig := _photo_rig()
+	var applier := SkyRig.new()
+	applier.apply(rig, scene[0], scene[1])
+	var material: ShaderMaterial = scene[0].sky.sky_material
+	check(material.shader == SkyRig.PHOTO_SHADER, "photo shader")
+	check(material.get_shader_parameter("panorama") != null, "panorama bound")
+	check_near(material.get_shader_parameter("yaw_deg"), rig["hdri"]["yaw_deg"], "turn from the core")
+	var first: Texture2D = material.get_shader_parameter("panorama")
+	applier.apply(rig, scene[0], scene[1])
+	check(material.get_shader_parameter("panorama") == first, "the file is decoded once")
+
+
+func test_the_drawn_sky_comes_back_when_the_photo_is_cleared() -> void:
+	var scene := _scene()
+	var applier := SkyRig.new()
+	applier.apply(_photo_rig(), scene[0], scene[1])
+	applier.apply(_rig(), scene[0], scene[1])
+	check(scene[0].sky.sky_material.shader == SkyRig.PROCEDURAL_SHADER, "procedural shader")
+
+
+func test_an_unreadable_photo_keeps_the_drawn_sky() -> void:
+	var scene := _scene()
+	var rig := _photo_rig()
+	rig["hdri"]["file"] = "res://assets/skies/none.hdr"
+	SkyRig.new().apply(rig, scene[0], scene[1])
+	check(scene[0].sky.sky_material.shader == SkyRig.PROCEDURAL_SHADER, "fallback")

@@ -7,6 +7,7 @@
 //! In Formula Libre and the 3D preview we draw the sky, from [`LightRig`].
 
 mod ac;
+mod hdri;
 mod place;
 mod rig;
 mod settings;
@@ -14,6 +15,7 @@ mod solar;
 mod weather;
 
 pub use ac::{AC_HEADING_AT_PLAN_NORTH_DEG, AcSun, ac_sun, geotags};
+pub use hdri::{BakedSun, DIFFUSE_SUN_ELEVATION_DEG, HdriLook, HdriSky, SKY_BUDGET_BYTES};
 pub use place::{CivilDate, GeoPoint, MAX_LATITUDE_DEG, MAX_LONGITUDE_DEG, MAX_YEAR, MIN_YEAR};
 pub use rig::{
     AMBIENT_ENERGY, LightRig, Rgb, SUN_ENERGY, air_mass, light_rig, sun_tint, sun_vector,

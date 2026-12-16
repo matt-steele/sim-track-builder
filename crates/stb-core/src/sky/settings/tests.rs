@@ -131,3 +131,29 @@ fn settings_save_in_camel_case_and_read_back_with_defaults() {
         }
     );
 }
+
+#[test]
+fn a_photographic_sky_replaces_the_procedural_light() {
+    let plain = laguna();
+    let photo = SkySettings {
+        hdri: Some(HdriSky::Overcast),
+        ..plain
+    };
+    assert!(plain.rig().hdri.is_none());
+    assert_eq!(photo.rig().hdri.unwrap().id, "overcast");
+    assert!(photo.rig().overcast > plain.rig().overcast);
+}
+
+#[test]
+fn the_photographic_sky_is_saved_only_when_chosen() {
+    let plain = serde_json::to_value(laguna()).unwrap();
+    assert!(plain.get("hdri").is_none());
+    let photo = SkySettings {
+        hdri: Some(HdriSky::Sunset),
+        ..laguna()
+    };
+    let text = serde_json::to_string(&photo).unwrap();
+    assert!(text.contains("\"hdri\":\"sunset\""));
+    assert_eq!(serde_json::from_str::<SkySettings>(&text).unwrap(), photo);
+    assert!(serde_json::from_str::<SkySettings>("{\"hdri\":\"moon\"}").is_err());
+}
