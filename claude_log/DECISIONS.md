@@ -790,3 +790,10 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   its encoding instead of encoding again, which halves the macro's encode (most of the
   atlas is white). Output bytes are unchanged. The 4.5 km macro takes about 90 ms on the
   dev container (about 30 ms at CI speed).
+- **2026-12-16 (preview wear):** the preview paints the wear on a newest-only worker
+  (`RoadWear`, the T-183 pattern) and swaps the shared road material's macro when it
+  arrives, so drags stay as fast as before; the road shows the previous wear for a moment
+  after an edit. **Alternatives:** paint on the main thread in every redraw (about 90 ms
+  a 4.5 km lap on the dev container, too slow for drags); paint only when an edit ends
+  (needs a separate "edit finished" signal from every tool). The visual shot of the
+  preview now waits for the wear as it waits for the ground.

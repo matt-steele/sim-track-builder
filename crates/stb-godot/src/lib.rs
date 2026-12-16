@@ -28,6 +28,8 @@ mod pit_api;
 mod profile_api;
 mod render_api;
 pub mod render_scene;
+pub mod road_wear;
+mod road_wear_api;
 mod runoff_api;
 mod sector_api;
 pub mod session;
