@@ -23,6 +23,7 @@ use crate::layout::{
 use crate::pit::PitLaneSpec;
 use crate::scenery::TreeBand;
 use crate::sky::SkySettings;
+use crate::texture::GroundMaterial;
 use crate::timing::SectorLine;
 use crate::wall::Wall;
 
@@ -105,6 +106,8 @@ pub struct Document {
     pub(super) timing_line: Option<Station>,
     /// The sky and light settings (T-SKY); see `editor::sky`.
     pub(super) sky: SkySettings,
+    /// The ground material of the land (T-216); see `editor::ground_material`.
+    pub(super) ground_material: GroundMaterial,
     /// Corner names by element id (T-041); see `editor::corner_names`.
     pub(super) corner_names: BTreeMap<String, String>,
     /// The elements the last auto-close made, as they were made (B-03); see `editor::generated`.
@@ -183,6 +186,7 @@ impl Document {
             sectors: None,
             timing_line: None,
             sky: SkySettings::default(),
+            ground_material: GroundMaterial::default(),
             corner_names: BTreeMap::new(),
             generated: Vec::new(),
             point_to_point: false,

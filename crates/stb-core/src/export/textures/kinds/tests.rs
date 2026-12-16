@@ -165,3 +165,25 @@ fn layer_names_are_the_layer_kinds_file_names() {
     assert_eq!(n.area_normal, "area_flat_nm.dds");
     assert_eq!(n.area_maps, "area_maps.dds");
 }
+
+#[test]
+fn only_the_grass_kinds_follow_the_ground_material() {
+    use crate::texture::{GroundMaterial, LibraryTexture};
+    for kind in SurfaceTexture::ALL {
+        let followed = matches!(kind, SurfaceTexture::Grass | SurfaceTexture::GrassNormal);
+        let expected = if followed {
+            GroundMaterial::Scrub
+        } else {
+            GroundMaterial::Lawn
+        };
+        assert_eq!(kind.ground_for(GroundMaterial::Scrub), expected, "{kind:?}");
+    }
+    assert_eq!(
+        SurfaceTexture::Grass.image_for(8, GroundMaterial::DryDirt),
+        LibraryTexture::DryDirt.square(8)
+    );
+    assert_eq!(
+        SurfaceTexture::Road.image_for(8, GroundMaterial::DryDirt),
+        SurfaceTexture::Road.image(8)
+    );
+}
