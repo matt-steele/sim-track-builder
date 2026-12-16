@@ -39,7 +39,9 @@ fn pit_lane_paint_exports_as_visual_only_meshes_and_can_be_switched_off() {
     assert!(paint.iter().all(|n| !is_ground_mesh(n)));
     let textures: Vec<&str> = kn5.textures.iter().map(|t| t.name.as_str()).collect();
     assert!(textures.contains(&"paint_yellow.dds") && textures.contains(&"paint_white.dds"));
-    // A line width of zero turns every marking off: no paint meshes, no paint materials.
+    // A line width of zero turns every marking off, and so does leaving the edge line
+    // off: no paint meshes, no paint materials.
+    editor.set_edge_lines(false, 1).unwrap();
     editor
         .set_pit_setting("/markings/lineWidthM", serde_json::json!(0.0), 1)
         .unwrap();

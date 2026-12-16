@@ -106,8 +106,8 @@ impl Editor {
         let spec = self.with_grid(&self.document().details().apply(spec));
         // The sun's path and the place, for lighting.ini and the geotags (T-SKY).
         let spec = self.document().with_sky(spec);
-        // The land's ground material (T-216).
-        let spec = self.document().with_ground_material(spec);
+        // The land's ground material (T-216) and the white edge line (T-231).
+        let spec = self.document().with_look(spec);
         // Fit the raised road for export: start line on a straight, grass width that
         // fits; a point-to-point road gets its start and finish gates (T-071).
         let (road, spec) = self.prepare_road(&surface, &spec)?;
