@@ -205,12 +205,23 @@ impl NodeIndex {
 /// edges cross, the new vertex takes the height along the later ring's edge.
 #[must_use]
 pub fn planar_graph(rings: &[Vec<GroundVertex>]) -> PlanarGraph {
+    planar_graph_with(rings, false)
+}
+
+/// [`planar_graph`], with the choice of whose height a shared vertex takes: the first
+/// ring's (`later_wins` false) or the last ring's (true). The land's seams stack
+/// later over earlier, so they pass true (T-224).
+#[must_use]
+pub fn planar_graph_with(rings: &[Vec<GroundVertex>], later_wins: bool) -> PlanarGraph {
     let mut segments = segments_of(rings);
     find_meetings(&mut segments);
     // Ring vertices first, in order, so a ring's own heights win at its corners.
     let mut index = NodeIndex::default();
     for v in rings.iter().flatten() {
-        index.index(*v);
+        let n = index.index(*v);
+        if later_wins {
+            index.graph.nodes[n].height_m = v.height_m;
+        }
     }
     let mut seen = std::collections::HashSet::new();
     for mut s in segments {

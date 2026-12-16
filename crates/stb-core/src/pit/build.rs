@@ -58,8 +58,8 @@ pub fn merge_tip_half_m(merge: &Merge) -> f64 {
 }
 
 /// A merge's taper along the track edge, from the merge at `merge_s` out to `far_s`,
-/// each point with its half width: the lane opens over `flare_m` (at most the taper's
-/// length) from a point at the merge, with its near edge always on the track edge.
+/// each point with its half width: the lane opens over `flare_m` (a longer flare goes on
+/// along the blend, see `flare.rs`) from a point at the merge, with its near edge always on the track edge.
 pub(super) fn flared_taper(
     track: &Layout,
     (merge_s, far_s): (f64, f64),
@@ -67,7 +67,6 @@ pub(super) fn flared_taper(
     half_m: f64,
     flare_m: f64,
 ) -> Vec<(PlanPoint, f64)> {
-    let flare_m = flare_m.min((far_s - merge_s).abs());
     let steps = ((far_s - merge_s).abs() / PIT_STEP_M).ceil().max(1.0) as usize;
     (0..=steps)
         .map(|k| {

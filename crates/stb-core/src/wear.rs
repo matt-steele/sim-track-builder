@@ -8,8 +8,8 @@
 //! tighter the faster the point, with braking also trailing off towards the inside of
 //! the corner, and braking and throttle zones start and end gradually ([`zones`]). A
 //! few rare faint marks, seeded so export and preview match, stand in for lock-ups and
-//! a slide ([`marks`]), and pavement seams run across the road at
-//! intervals ([`seams`]). [`load`] takes each AI point's g, [`track`] places the points
+//! a slide ([`marks`]), and pavement seams run across the road, and the
+//! pit lane, at even intervals ([`seams`]). [`load`] takes each AI point's g, [`track`] places the points
 //! on the road, and [`paint`] sums the layers into the
 //! [`RoadAtlas`](crate::mesh::RoadAtlas) columns the road's UVs read.
 
@@ -35,10 +35,9 @@ pub use marks::{
     HEAVY_BRAKING_G, LOCKUP_ALPHA, LOCKUP_BACK_M, LOCKUP_LENGTH_M, LOCKUP_MARKS, MARK_SEED, Mark,
     MarkSpan, SLIDE_AT, rare_marks,
 };
-pub use paint::{DARKEST, MACRO_SCALE, MAX_MACRO_SIDE, macro_side, paint_wear};
+pub use paint::{DARKEST, MACRO_SCALE, MAX_MACRO_SIDE, PitRun, macro_side, paint_wear};
 pub use seams::{
-    SEAM_DARKNESS, SEAM_HALF_WIDTH_M, SEAM_JITTER_M, SEAM_SEED, SEAM_SPACING_M, seam_at,
-    seam_darkness,
+    SEAM_DARKNESS, SEAM_HALF_WIDTH_M, SEAM_JITTER_SHARE, SEAM_SEED, SEAM_SPACING_M, SeamPlan,
 };
 pub use track::{LOOKAHEAD_M, PROFILE_STEP_M, WearProfile, WearSample, wear_samples};
 pub use zones::{ZONE_STRETCH, zone_envelope};
@@ -118,8 +117,19 @@ pub fn road_wear_with(
     if settings.rare_marks {
         profile.marks = rare_marks(&samples, &loads, road.length(), open);
     }
-    // Step 4: everything painted into the lap's atlas columns.
-    Ok(paint_wear(&profile, &layout.atlas, side))
+    // Step 4: seams that wrap at the lap's length (an open road's do not), and the
+    // pit lane's run if there is one.
+    let seams = if open {
+        SeamPlan::open()
+    } else {
+        SeamPlan::closed(road.length())
+    };
+    let pit = (layout.pit_m > 0.0).then_some(PitRun {
+        offset_m: layout.pit_offset_m,
+        length_m: layout.pit_m,
+    });
+    // Step 5: everything painted into the atlas columns.
+    Ok(paint_wear(&profile, &layout.atlas, side, &seams, pit))
 }
 
 #[cfg(test)]
