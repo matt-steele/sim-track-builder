@@ -50,6 +50,24 @@ fn a_crossing_too_low_for_a_bridge_has_no_deck() {
 }
 
 #[test]
+fn a_raised_leg_beside_a_lower_one_is_not_a_bridge() {
+    // A hairpin: back along z = 16 at 6 m beside the leg at 0 m, never over it.
+    let mut road: Vec<RoadSample> = (-40..=40)
+        .map(|i| sample(f64::from(i) * 2.0, 0.0, 0.0))
+        .collect();
+    road.push(sample(300.0, 6.0, -300.0));
+    road.extend((-40..=40).map(|i| sample(-f64::from(i) * 2.0, 6.0, 16.0)));
+    assert!(!Overpasses::find(&road).any());
+    // Only runs with a crossing in them are kept.
+    let found = Overpasses {
+        clear: vec![true, true, false, true, false],
+        closed: false,
+    };
+    let kept = found.crossing_only(&[false, true, false, false, false]);
+    assert_eq!(kept.clear, [true, true, false, false, false]);
+}
+
+#[test]
 fn a_steep_road_is_not_a_bridge_over_itself() {
     // A 40% climb: each sample is 4 m over the one 10 m back, but on the same stretch.
     let road: Vec<RoadSample> = (0..60)
@@ -135,10 +153,22 @@ fn passes_under_needs_height_nearness_and_distance_along() {
     let along = distances_along(&road);
     let over = deck_at(first, 0.0);
     // The lower road's segment at x = 0 passes under; the deck's own neighbour does not.
-    assert!(passes_under(&road, &along, f64::INFINITY, over, 40));
-    assert!(!passes_under(&road, &along, f64::INFINITY, over, over - 1));
+    assert_eq!(
+        passes_under(&road, &along, f64::INFINITY, over, 40),
+        Some(true)
+    );
+    assert_eq!(
+        passes_under(&road, &along, f64::INFINITY, over, over - 1),
+        None
+    );
+    // 20 m out along the deck it is near the lower road but not over it.
+    let beside = deck_at(first, 20.0);
+    assert_eq!(
+        passes_under(&road, &along, f64::INFINITY, beside, 40),
+        Some(false)
+    );
     // Far out along the lower road it is too far away in plan.
-    assert!(!passes_under(&road, &along, f64::INFINITY, over, 0));
+    assert_eq!(passes_under(&road, &along, f64::INFINITY, over, 0), None);
 }
 
 #[test]
@@ -148,4 +178,17 @@ fn cells_list_the_segments_near_a_sample() {
     let near: Vec<usize> = cells.near(&road[deck_at(first, 0.0)]).collect();
     assert!(near.contains(&40));
     assert_eq!(cell_of(-1.0, 33.0), (-1, 1));
+}
+
+#[test]
+fn segments_apart_is_zero_where_they_cross() {
+    let (p, q) = (sample(-5.0, 0.0, 0.0), sample(5.0, 0.0, 0.0));
+    assert_eq!(
+        segments_apart(&p, &q, &sample(0.0, 0.0, -5.0), &sample(0.0, 0.0, 5.0)),
+        0.0
+    );
+    assert_eq!(
+        segments_apart(&p, &q, &sample(8.0, 0.0, -5.0), &sample(8.0, 0.0, 5.0)),
+        3.0
+    );
 }

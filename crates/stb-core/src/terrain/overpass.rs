@@ -65,16 +65,35 @@ impl Overpasses {
         };
         let along = distances_along(samples);
         let lap = if closed { along[count] } else { f64::INFINITY };
-        // Step 2: each sample is on a deck if another stretch passes well under it.
+        // Step 2: each sample is near a deck if another stretch passes well under it,
+        // and on the crossing itself if the two roads overlap in plan there.
         let cells = Cells::new(samples);
-        let clear = (0..count)
+        let (near, crossing): (Vec<bool>, Vec<bool>) = (0..count)
             .map(|i| {
-                cells
+                let under = cells
                     .near(&samples[i])
-                    .any(|segment| passes_under(samples, &along, lap, i, segment))
+                    .filter_map(|segment| passes_under(samples, &along, lap, i, segment));
+                under.fold((false, false), |(_, crossed), over| (true, crossed || over))
             })
-            .collect();
-        Self { clear, closed }
+            .unzip();
+        // Step 3: a stretch near another is a deck only if it crosses it: two legs of a
+        // hairpin at different heights side by side are not a bridge.
+        Self {
+            clear: near,
+            closed,
+        }
+        .crossing_only(&crossing)
+    }
+
+    /// These decks, keeping only the runs with at least one sample flagged in `crossing`.
+    fn crossing_only(mut self, crossing: &[bool]) -> Self {
+        let n = self.clear.len();
+        for (first, count) in self.runs(true) {
+            if !(0..count).any(|k| crossing[(first + k) % n]) {
+                (0..count).for_each(|k| self.clear[(first + k) % n] = false);
+            }
+        }
+        self
     }
 
     /// Whether any sample is on a deck.
@@ -144,26 +163,59 @@ fn distances_along(samples: &[RoadSample]) -> Vec<f64> {
 
 /// Whether segment `segment` (samples `segment` and the next) is another stretch of
 /// road passing at least [`OVERPASS_CLEARANCE_M`] under sample `i`, close enough in
-/// plan that the ground there must follow it. `along` is each sample's distance along
-/// the road and `lap` the loop's length (infinite for an open road).
-fn passes_under(samples: &[RoadSample], along: &[f64], lap: f64, i: usize, segment: usize) -> bool {
+/// plan that the ground there must follow it: `None` if not, else whether the two
+/// roads overlap in plan there. `along` is each sample's distance along the road and
+/// `lap` the loop's length (infinite for an open road).
+fn passes_under(
+    samples: &[RoadSample],
+    along: &[f64],
+    lap: f64,
+    i: usize,
+    segment: usize,
+) -> Option<bool> {
     // Step 1: the closest point of the segment's centre line, and the height there.
     let (deck, a, b) = (&samples[i], &samples[segment], &samples[segment + 1]);
     let (t, plan_m) = closest(deck, a, b);
     let below_m = deck.position.y - (a.position.y + (b.position.y - a.position.y) * t);
     if below_m < OVERPASS_CLEARANCE_M {
-        return false;
+        return None;
     }
     // Step 2: near enough that the lower road's ground and the fall to it lie under the deck.
     let fall_m = (SPAN_SHOULDER_M + below_m / SPAN_SLOPE).min(MAX_SPAN_REACH_M);
-    let reach_m = deck.half_width_m + a.half_width_m.max(b.half_width_m) + fall_m;
+    let overlap_m = deck.half_width_m + a.half_width_m.max(b.half_width_m);
+    let reach_m = overlap_m + fall_m;
     if plan_m > reach_m {
-        return false;
+        return None;
     }
     // Step 3: and far enough along the road that it is not the deck's own approach.
     let at = along[segment] + (along[segment + 1] - along[segment]) * t;
     let apart = (along[i] - at).abs();
-    apart.min(lap - apart) > SAME_STRETCH_FACTOR * reach_m
+    // Step 4: over it if the deck's next segment comes within both half-widths of it
+    // (a coarsely sampled deck can step right over the lower road between samples).
+    let next = samples.get(i + 1).unwrap_or(deck);
+    let over = plan_m.min(segments_apart(deck, next, a, b)) <= overlap_m;
+    (apart.min(lap - apart) > SAME_STRETCH_FACTOR * reach_m).then_some(over)
+}
+
+/// The plan distance between the segments `p`-`q` and `a`-`b`, metres: zero where they
+/// cross, otherwise the least distance from an end of one to the other.
+fn segments_apart(p: &RoadSample, q: &RoadSample, a: &RoadSample, b: &RoadSample) -> f64 {
+    // Each segment's ends on opposite sides of the other's line: they cross.
+    let side = |o: &RoadSample, e: &RoadSample, x: &RoadSample| {
+        (e.position.x - o.position.x) * (x.position.z - o.position.z)
+            - (e.position.z - o.position.z) * (x.position.x - o.position.x)
+    };
+    if side(p, q, a) * side(p, q, b) < 0.0 && side(a, b, p) * side(a, b, q) < 0.0 {
+        return 0.0;
+    }
+    [
+        closest(p, a, b).1,
+        closest(q, a, b).1,
+        closest(a, p, q).1,
+        closest(b, p, q).1,
+    ]
+    .into_iter()
+    .fold(f64::INFINITY, f64::min)
 }
 
 /// How far along the segment from `a` to `b` (0 to 1) lies the point closest in plan
