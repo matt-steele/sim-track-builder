@@ -106,9 +106,19 @@ fn layout_fields_hold_width_and_rotation() {
 }
 
 #[test]
-fn only_lengths_are_open_ended() {
+fn only_lengths_and_radii_are_open_ended() {
     let straight = fields_of(&new_element(ElementKind::Straight, 8.0));
     assert!(!straight[0].open_ended() && straight[1].open_ended());
+    // A corner's radius may be typed past the fast end (T-147); nothing else may.
+    let corner = fields_of(&new_element(ElementKind::Corner, 8.0));
+    for field in corner {
+        assert_eq!(
+            field.open_ended(),
+            field.name == RADIUS_FIELD,
+            "{}",
+            field.name
+        );
+    }
 }
 
 #[test]

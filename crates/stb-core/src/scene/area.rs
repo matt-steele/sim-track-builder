@@ -15,12 +15,14 @@ use crate::ground::{Clearance, GroundMesh, SurfaceKind};
 use crate::kn5::{Mesh, Node, Vertex};
 use crate::layout::to_world;
 use crate::math::{UP, Vec3};
+use crate::mesh::PlanFrame;
 use crate::mesh::ground_mesh as make_ground_mesh;
 use crate::track::Frame;
 
 /// Side of the square chunks the areas are cut into, metres (about a road sector).
 pub const AREA_CHUNK_M: f64 = 100.0;
-/// Metres per texture repeat on an area.
+/// Metres per texture repeat on an area other than grass; grass is laid out under
+/// the land's macro square instead (T-165).
 pub const AREA_TILE_M: f64 = 10.0;
 
 /// The areas, ready for the scene.
@@ -172,10 +174,12 @@ fn chunk_meshes(
 /// The mesh nodes for a solved ground mesh (the areas, or the land), numbered on from
 /// `counter` (the ground meshes' running number) with sectors counted per surface in
 /// `sectors`, which the areas and the land share. `material` gives each surface's
-/// material index; `limit` is the vertex limit per mesh.
+/// material index; `limit` is the vertex limit per mesh. Grass meshes take their UVs
+/// from `plan`.
 pub(super) fn mesh_nodes(
     mesh: &GroundMesh,
     material: &dyn Fn(Surface) -> i32,
+    plan: &PlanFrame,
     limit: usize,
     counter: &mut usize,
     sectors: &mut HashMap<Surface, usize>,
@@ -184,7 +188,10 @@ pub(super) fn mesh_nodes(
     let normal = normals(mesh, &world);
     let mut nodes = Vec::new();
     for ((surface, _, _), list) in groups(mesh) {
-        for chunk in chunk_meshes(mesh, &list, (&world, &normal), limit, material(surface)) {
+        for mut chunk in chunk_meshes(mesh, &list, (&world, &normal), limit, material(surface)) {
+            if surface == Surface::Grass {
+                plan.apply(&mut chunk);
+            }
             // Sectors count within each surface; the number runs across every ground mesh.
             let n = sectors.entry(surface).or_default();
             *n += 1;
@@ -196,9 +203,11 @@ pub(super) fn mesh_nodes(
 }
 
 /// The mesh nodes of `spec`'s areas, then its land, sharing one sector count per
-/// surface and numbered on from `counter`; each mesh has at most `limit` vertices.
+/// surface and numbered on from `counter`; each mesh has at most `limit` vertices,
+/// and grass is laid out under `plan`.
 pub(super) fn area_and_land_nodes(
     spec: &SceneSpec,
+    plan: &PlanFrame,
     limit: usize,
     counter: &mut usize,
 ) -> Vec<Node> {
@@ -207,14 +216,16 @@ pub(super) fn area_and_land_nodes(
     meshes
         .into_iter()
         .flatten()
-        .flat_map(|mesh| mesh_nodes(mesh, &material_of, limit, counter, &mut sectors))
+        .flat_map(|mesh| mesh_nodes(mesh, &material_of, plan, limit, counter, &mut sectors))
         .collect()
 }
 
 /// The solved ground as meshes for a live preview (ground model G 5/5): per surface
 /// kind, in [`SurfaceKind::ALL`] order, each mesh under `limit` vertices, with the
-/// export's positions, normals and texture coordinates. Material indexes are 0; the
-/// preview colours each mesh by its kind.
+/// export's positions and normals. Texture coordinates repeat every [`AREA_TILE_M`];
+/// the caller lays grass out under the land's square (`PlanFrame::apply`), as the
+/// export does, because that square follows the road rather than the areas.
+/// Material indexes are 0; the preview colours each mesh by its kind.
 #[must_use]
 pub fn preview_meshes(mesh: &GroundMesh, limit: usize) -> Vec<(SurfaceKind, Mesh)> {
     let world = positions(mesh);

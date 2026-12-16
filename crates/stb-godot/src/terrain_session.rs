@@ -9,10 +9,12 @@
 //! it, which also clears any unsaved brush sculpting.
 
 mod arrays;
+mod background;
 mod grid;
 mod ground;
 mod land;
 mod pit;
+mod road;
 mod walls;
 
 use stb_core::handle::{AxisDrag, DragConstraint, Ray};
@@ -21,14 +23,15 @@ use crate::session::describe_error;
 use grid::{bounds, covers, tiles_holding};
 use stb_core::kerb::KerbBands;
 use stb_core::math::{UP, Vec3};
-use stb_core::scene::{PitScene, WallBuild};
+use stb_core::scene::{PitScene, WallBuild, land_plan};
 use stb_core::terrain::{
     Brush, ConformSpec, Falloff, GridSpec, Heightfield, RoadSample, TerrainMeshSpec, TileId, brush,
-    conform_to_road, raycast, tile_counts, tile_mesh, tiles_near,
+    raycast, tile_counts, tile_mesh, tiles_near,
 };
 use stb_core::track::Frame;
 
 pub use arrays::{MeshArrays, kerb_arrays, road_arrays};
+pub use background::{ConformJob, ConformQueue, Conformed};
 pub use pit::PaintArrays;
 pub use walls::WallArrays;
 
@@ -97,6 +100,8 @@ pub struct TerrainSession {
     walls: Vec<WallBuild>,
     /// The pit lane's road (T-132), as the export builds it.
     pit: Option<PitScene>,
+    /// Fitting the ground to the road on a worker thread (T-183); see `background`.
+    background: background::Background,
 }
 
 impl Default for TerrainSession {
@@ -123,6 +128,7 @@ impl Default for TerrainSession {
             kerbs: KerbBands::default(),
             walls: Vec::new(),
             pit: None,
+            background: background::Background::default(),
         }
     }
 }
@@ -144,7 +150,8 @@ impl TerrainSession {
         // The same road as last time: the shown ground already fits it, since every
         // change to the natural ground refits it at once. Fitting again would be the
         // costliest step of a redraw for nothing (T-162).
-        if self.shown.is_some() && self.closed == closed && self.frames == frames {
+        let same = self.closed == closed && self.frames == frames && !self.background.failed;
+        if self.shown.is_some() && same {
             self.drag = None;
             return Ok(Vec::new());
         }
@@ -157,7 +164,7 @@ impl TerrainSession {
             .natural
             .as_ref()
             .is_some_and(|n| covers(n.spec(), lo, hi));
-        let before = if fits { self.shown.take() } else { None };
+        let before = if fits { self.shown.clone() } else { None };
         if !fits {
             let spec =
                 GridSpec::around(lo, hi, MARGIN_M, GRID_SPACING_M).map_err(describe_error)?;
@@ -208,26 +215,6 @@ impl TerrainSession {
         self.kerbs = kerbs;
     }
 
-    /// The road surface's mesh arrays, for drawing (T-018), at the road's full width.
-    #[must_use]
-    pub fn road_arrays(&self) -> MeshArrays {
-        road_arrays(&self.frames, self.closed)
-    }
-
-    /// The kerbs' mesh arrays, for drawing with the kerb material (T-020).
-    #[must_use]
-    pub fn kerb_arrays(&self) -> Vec<MeshArrays> {
-        kerb_arrays(&self.frames, &self.kerbs)
-    }
-
-    /// Recomputes the shown ground from the natural ground and the road.
-    fn reconform(&mut self) {
-        self.shown = self.natural.clone().map(|mut hf| {
-            conform_to_road(&mut hf, &self.road, &self.conform);
-            hf
-        });
-    }
-
     /// Tiles along X and Z; (0, 0) before a road is set.
     #[must_use]
     pub fn tile_counts(&self) -> (usize, usize) {
@@ -248,7 +235,10 @@ impl TerrainSession {
             row: index / cols,
         };
         let mesh = tile_mesh(hf, &self.tiling, id).map_err(describe_error)?;
-        Ok(MeshArrays::from_mesh(&mesh))
+        // The preview ground draws as the export's land, under the land's square (T-165).
+        let mut arrays = MeshArrays::from_mesh(&mesh);
+        arrays.apply_plan(&land_plan(&self.frames));
+        Ok(arrays)
     }
 
     /// The road's centre samples, for drawing the road strip.
@@ -329,7 +319,9 @@ impl TerrainSession {
             return Vec::new();
         }
         let centre = natural.node_position(node.0, node.1);
-        self.reconform();
+        if let Some(every) = self.reconform_now() {
+            return every;
+        }
         let (cols, _) = self.tile_counts();
         let Some(hf) = self.shown.as_ref() else {
             return Vec::new();
