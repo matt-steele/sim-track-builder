@@ -123,3 +123,46 @@ fn the_editor_adds_a_curve_as_one_undo_step() {
     assert!(editor.undo());
     assert!(editor.document().runoff_areas().is_empty());
 }
+
+#[test]
+fn on_an_open_section_a_backwards_curve_is_reversed() {
+    let mut spec = stadium_spec();
+    spec.closed = false;
+    let mut doc = Document::from_track(spec, ids(), FileMeta::default());
+    let layout = build_layout(doc.track()).unwrap();
+    let mut backwards = curve(&layout, 8.0);
+    backwards.reverse();
+    doc.add_runoff_curve(SurfaceKind::Sand, &backwards, &layout)
+        .unwrap();
+    let area = &doc.runoff_areas()[0];
+    let along =
+        |st: &crate::layout::Station| crate::layout::station_s(st, doc.ids(), &layout).unwrap();
+    assert!(along(&area.start) < along(&area.end));
+}
+
+#[test]
+fn the_nearer_of_two_areas_edges_is_joined() {
+    let (mut doc, layout) = stadium();
+    let band = |doc: &mut Document, width: f64, kind: SurfaceKind| {
+        let at = |s| crate::layout::station_at(s, doc.ids(), &layout).unwrap();
+        doc.add_runoff_band(kind, Side::Left, (at(100.0), at(200.0)), width, &layout)
+            .unwrap()
+    };
+    let narrow = band(&mut doc, 4.0, SurfaceKind::Asphalt);
+    let wide = band(&mut doc, 10.0, SurfaceKind::Grass);
+    // Ends 6 m out lie on the wide band's edge side: its edge is nearer than the narrow one's.
+    let gravel = [
+        left(&layout, 110.0, 11.0),
+        left(&layout, 130.0, 20.0),
+        left(&layout, 170.0, 20.0),
+        left(&layout, 190.0, 11.0),
+    ];
+    let id = doc
+        .add_runoff_curve(SurfaceKind::Gravel, &gravel, &layout)
+        .unwrap();
+    let layer = |i: &str| doc.runoff_areas().iter().find(|a| a.id == i).unwrap().layer;
+    assert!(layer(&id) < layer(&wide), "under the wide band");
+    assert!(layer(&narrow) < layer(&wide));
+    let new = doc.runoff_areas().iter().find(|a| a.id == id).unwrap();
+    assert!((new.points[0].offset_m - 10.0).abs() < 1.5);
+}
