@@ -6,7 +6,9 @@
 //! A frame is dropped when the mesh drawn straight between its neighbours would
 //! pass within the tolerance of every point across the road at that frame. The
 //! road mesh joins frames with straight edges, so that is exactly the error the
-//! thinning adds. The first frame (the start line) is always kept, and the loop
+//! thinning adds. [`Centreline::thinned_with`] measures across a wider strip than
+//! the road (the export passes the kerbs' outer edges), so frames stay wherever the
+//! edge of that strip bends too. The first frame (the start line) is always kept, and the loop
 //! is measured across its closing seam like any other stretch, so nothing opens a gap.
 
 use super::Centreline;
@@ -66,18 +68,33 @@ impl ThinSpec {
     }
 }
 
+/// The lateral range a thinning compares across at a frame, `(low, high)` metres.
+type Edges<'a> = &'a dyn Fn(&Frame) -> (f64, f64);
+
+/// The road's own edges at `frame`: what [`Centreline::thinned`] compares across.
+fn road_edges(frame: &Frame) -> (f64, f64) {
+    (-frame.half_width_right, frame.half_width_left)
+}
+
 impl Centreline {
     /// The same loop with only the frames the road's shape needs, as `spec` allows.
     /// Frames are kept, never moved, so every kept frame is exactly a fine one; the
     /// first frame always stays, so the start line does not move.
     #[must_use]
     pub fn thinned(&self, spec: ThinSpec) -> Self {
+        self.thinned_with(spec, &road_edges)
+    }
+
+    /// As [`Self::thinned`], comparing points across `edges` at each frame instead of
+    /// the road alone (for example out to the kerbs' outer edges).
+    #[must_use]
+    pub fn thinned_with(&self, spec: ThinSpec, edges: Edges) -> Self {
         // Walk the loop, each time jumping as far ahead as the shape allows.
         let count = self.frames.len();
         let mut kept = vec![self.frames[0]];
         let mut from = 0;
         while from < count {
-            from = self.furthest_reach(from, spec);
+            from = self.furthest_reach(from, spec, edges);
             if from < count {
                 kept.push(self.frames[from]);
             }
@@ -91,7 +108,7 @@ impl Centreline {
     /// The furthest frame index after `from` that a straight span from `from` can
     /// reach while every frame it skips stays within the tolerance. Index `len()`
     /// stands for the first frame again, one lap on. Always at least `from + 1`.
-    fn furthest_reach(&self, from: usize, spec: ThinSpec) -> usize {
+    fn furthest_reach(&self, from: usize, spec: ThinSpec, edges: Edges) -> usize {
         // Grow the span one frame at a time until it is too long or too far off.
         let count = self.frames.len();
         let start = self.frames[from].distance;
@@ -99,7 +116,7 @@ impl Centreline {
         while reach < count {
             let next = reach + 1;
             let too_long = self.lap_distance(next) - start > spec.max_step_m + STEP_SLACK_M;
-            if too_long || !self.span_fits(from, next, spec.tolerance_m) {
+            if too_long || !self.span_fits(from, next, spec.tolerance_m, edges) {
                 break;
             }
             reach = next;
@@ -118,37 +135,38 @@ impl Centreline {
     }
 
     /// True when every frame strictly between `from` and `to` lies within
-    /// `tolerance_m` of the straight span joining them, at every point across the road.
-    fn span_fits(&self, from: usize, to: usize, tolerance_m: f64) -> bool {
+    /// `tolerance_m` of the straight span joining them, at every point across `edges`.
+    fn span_fits(&self, from: usize, to: usize, tolerance_m: f64, edges: Edges) -> bool {
         // Compare each skipped frame with the blend of the span's two ends.
         let (a, b) = (self.wrapped(from), self.wrapped(to));
         let (start, end) = (self.lap_distance(from), self.lap_distance(to));
         (from + 1..to).all(|k| {
             let blend = (self.lap_distance(k) - start) / (end - start);
-            span_error(a, b, self.wrapped(k), blend) <= tolerance_m
+            span_error(a, b, self.wrapped(k), blend, edges) <= tolerance_m
         })
     }
 }
 
 /// The largest gap, metres, between frame `mid` and the straight mesh from `a` to
-/// `b` at `blend` (0 at `a`, 1 at `b`), over points spread evenly across the road
-/// from its right edge to its left, as the road mesh's columns are.
-fn span_error(a: &Frame, b: &Frame, mid: &Frame, blend: f64) -> f64 {
+/// `b` at `blend` (0 at `a`, 1 at `b`), over points spread evenly across `edges`
+/// from the low (right) one to the high (left) one, as the road mesh's columns are.
+fn span_error(a: &Frame, b: &Frame, mid: &Frame, blend: f64, edges: Edges) -> f64 {
     // The same share across each frame's own width, so a change in width counts too.
     (0..ACROSS_POINTS)
         .map(|j| j as f64 / (ACROSS_POINTS - 1) as f64)
         .map(|u| {
-            let straight = across(a, u).lerp(across(b, u), blend);
-            (across(mid, u) - straight).length()
+            let straight = across(a, u, edges).lerp(across(b, u, edges), blend);
+            (across(mid, u, edges) - straight).length()
         })
         .fold(0.0, f64::max)
 }
 
-/// The road surface point a share `u` of the way across `frame`, 0 at the right
-/// edge and 1 at the left.
-fn across(frame: &Frame, u: f64) -> Vec3 {
+/// The ground point a share `u` of the way across `edges` at `frame`, 0 at the low
+/// (right) edge and 1 at the high (left) one.
+fn across(frame: &Frame, u: f64, edges: Edges) -> Vec3 {
     // Lateral offsets are positive to the left, so the right edge is negative.
-    let lateral = -frame.half_width_right + u * frame.width();
+    let (low, high) = edges(frame);
+    let lateral = low + u * (high - low);
     frame.ground_point(lateral)
 }
 
