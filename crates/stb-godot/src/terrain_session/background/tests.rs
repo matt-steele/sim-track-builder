@@ -1,6 +1,7 @@
 //! Unit tests for the parent module.
 use super::*;
-use stb_core::math::Vec3;
+use stb_core::handle::Ray;
+use stb_core::math::{UP, Vec3};
 use stb_core::track::Frame;
 
 /// Frames of a level road 200 m east from x = `dx`, at height `y`, 10 m wide.
@@ -78,10 +79,13 @@ fn a_stale_fit_is_dropped() {
 fn turning_background_off_fits_the_waiting_job() {
     let mut s = background();
     s.set_road(&frames(1.0, 2.0), false).unwrap();
-    s.set_background(false);
+    assert!(!s.set_background(false).is_empty());
     assert!(!s.conform_waiting() && on_road(&s) > 1.0);
-    // Off with nothing waiting does nothing.
-    s.set_background(false);
+    // Off with nothing waiting does nothing; on keeps a waiting job waiting.
+    assert!(s.set_background(false).is_empty());
+    s.set_background(true);
+    s.set_road(&frames(2.0, 2.0), false).unwrap();
+    assert!(s.set_background(true).is_empty() && s.conform_waiting());
     assert!(on_road(&s) > 1.0);
 }
 
@@ -124,4 +128,75 @@ fn reconform_now_fits_at_once_even_with_background_on() {
     s.set_road(&frames(1.0, 2.0), false).unwrap();
     s.reconform_now();
     assert!(!s.conform_waiting() && on_road(&s) > 1.0);
+}
+
+/// A ray straight down onto map point (x, z) from 100 m up.
+fn down_at(x: f64, z: f64) -> Ray {
+    Ray::new(Vec3::new(x, 100.0, z), Vec3::new(0.0, -1.0, 0.0))
+}
+
+#[test]
+fn a_handle_drag_over_a_pending_fit_redraws_every_tile_the_fit_changed() {
+    // Raise the road with the fit left on its way, then drag the handle far from it:
+    // the drag fits at once and must report the road's tiles as well as its own.
+    let mut s = background();
+    let before = s.shown.clone();
+    s.set_road(&frames(1.0, 4.0), false).unwrap();
+    assert!(s.conform_waiting() && s.ground_stale());
+    assert!(s.place(&down_at(100.0, 150.0)));
+    let knob = s.handle_position().unwrap() + UP * 2.0;
+    let side = Ray::new(knob + Vec3::new(0.0, 0.0, 30.0), Vec3::new(0.0, 0.0, -1.0));
+    assert!(s.grab(&side, 2.0, 1.0));
+    let lifted = Ray::new(knob + Vec3::new(0.0, 5.0, 30.0), Vec3::new(0.0, 0.0, -1.0));
+    let tiles = s.drag_to(&lifted);
+    assert_eq!(tiles, s.changed_tiles(before.as_ref()));
+    assert!(!s.ground_stale() && on_road(&s) > 3.0);
+    // A second drag step has nothing stale to catch up on: only tiles near the handle.
+    let higher = Ray::new(knob + Vec3::new(0.0, 6.0, 30.0), Vec3::new(0.0, 0.0, -1.0));
+    let near = s.drag_to(&higher);
+    assert!(!near.is_empty() && near.len() < tiles.len());
+}
+
+/// A fit that always panics, standing in for any failure inside a fit.
+fn failing_fit(_: ConformJob) -> Conformed {
+    panic!("fit failed");
+}
+
+#[test]
+fn a_failed_fit_is_reported_once_and_leaves_the_ground_stale() {
+    let mut s = background();
+    let mut queue = ConformQueue {
+        worker: LatestWorker::named(failing_fit, CONFORM_THREAD_NAME),
+        failure: None,
+    };
+    s.set_road(&frames(1.0, 2.0), false).unwrap();
+    assert!(queue.finish(&mut s).is_none());
+    let reason = queue.take_failure().expect("reported");
+    assert!(reason.contains("fit failed") && queue.take_failure().is_none());
+    assert!(s.ground_stale() && on_road(&s) < 0.5);
+    // The same road again is fitted again rather than skipped, and a working queue
+    // catches up.
+    s.set_road(&frames(1.0, 2.0), false).unwrap();
+    assert!(s.conform_waiting());
+    let mut queue = ConformQueue::default();
+    assert!(queue.finish(&mut s).is_some() && !s.ground_stale());
+    assert!(on_road(&s) > 1.0);
+}
+
+#[test]
+fn terrain_points_set_before_the_first_road_are_in_its_first_ground() {
+    // The preview's order: land first, then the road, whose new grid fits at once.
+    let mut s = TerrainSession::default();
+    s.set_background(true);
+    let hill = stb_core::ground::TerrainPoint {
+        id: "t1".into(),
+        x: 100.0,
+        z: 150.0,
+        height_m: 20.0,
+        radius_m: 80.0,
+    };
+    assert!(s.set_land(std::slice::from_ref(&hill)).is_empty());
+    s.set_road(&frames(0.0, 0.0), false).unwrap();
+    assert!(!s.conform_waiting() && !s.ground_stale());
+    assert!(s.shown.as_ref().unwrap().sample(100.0, 150.0) > 10.0);
 }

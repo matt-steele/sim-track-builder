@@ -20,8 +20,9 @@ use std::thread::{self, JoinHandle};
 
 use crate::session::describe_error;
 
-/// Name of the worker thread, as debuggers and crash reports show it.
-const THREAD_NAME: &str = "stb-background-export";
+/// Name of the worker thread made by [`LatestWorker::new`], as debuggers and crash
+/// reports show it; [`LatestWorker::named`] names another.
+pub const THREAD_NAME: &str = "stb-background-export";
 /// What a job that panicked reports instead of its result; the panic's own text follows it.
 pub const PANIC_MESSAGE: &str = "the job stopped with an internal error";
 /// Text for a panic that carried no readable message.
@@ -91,14 +92,23 @@ pub struct LatestWorker<J: Send + 'static, R: Send + 'static> {
     shared: Arc<Shared<J, R>>,
     /// What runs each job.
     run: fn(J) -> R,
+    /// The thread's name.
+    name: &'static str,
     /// The thread, once started.
     thread: Option<JoinHandle<()>>,
 }
 
 impl<J: Send + 'static, R: Send + 'static> LatestWorker<J, R> {
-    /// A worker that will run each job with `run`. No thread starts until the first request.
+    /// A worker that will run each job with `run`, on a thread named [`THREAD_NAME`].
+    /// No thread starts until the first request.
     #[must_use]
     pub fn new(run: fn(J) -> R) -> Self {
+        Self::named(run, THREAD_NAME)
+    }
+
+    /// As [`LatestWorker::new`], with the thread named `name`.
+    #[must_use]
+    pub fn named(run: fn(J) -> R, name: &'static str) -> Self {
         let slots = Slots {
             latest: 0,
             pending: None,
@@ -112,6 +122,7 @@ impl<J: Send + 'static, R: Send + 'static> LatestWorker<J, R> {
                 wake: Condvar::new(),
             }),
             run,
+            name,
             thread: None,
         }
     }
@@ -121,7 +132,7 @@ impl<J: Send + 'static, R: Send + 'static> LatestWorker<J, R> {
     /// # Errors
     /// The reason, if the system refused to start the worker thread.
     pub fn request(&mut self, job: J) -> Result<u64, String> {
-        self.ensure_thread()?;
+        self.start()?;
         let ticket = {
             let mut slots = self.shared.lock();
             slots.latest += 1;
@@ -159,15 +170,19 @@ impl<J: Send + 'static, R: Send + 'static> LatestWorker<J, R> {
         }
     }
 
-    /// Starts the thread the first time a job is asked for.
-    fn ensure_thread(&mut self) -> Result<(), String> {
+    /// Starts the thread if it is not running yet; `request` calls this first. A caller
+    /// can call it before handing over a job, to keep the job if the thread cannot start.
+    ///
+    /// # Errors
+    /// The reason, if the system refused to start the thread.
+    pub fn start(&mut self) -> Result<(), String> {
         if self.thread.is_some() {
             return Ok(());
         }
         let shared = Arc::clone(&self.shared);
         let run = self.run;
         let handle = thread::Builder::new()
-            .name(THREAD_NAME.to_owned())
+            .name(self.name.to_owned())
             .spawn(move || work(&shared, run))
             .map_err(describe_error)?;
         self.thread = Some(handle);

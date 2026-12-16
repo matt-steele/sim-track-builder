@@ -211,9 +211,10 @@ impl TerrainPreview {
 
     /// Fits the ground to the road on a worker thread after each edit (T-183): an edit
     /// keeps the old ground until `poll_ground` brings the new one. Off by default.
+    /// Turning it off fits any waiting job now; `changed_tiles` then lists its tiles.
     #[func]
     fn set_background(&mut self, on: bool) {
-        self.terrain.set_background(on);
+        self.changed = self.terrain.set_background(on);
     }
 
     /// Shows the newest background fit if one has arrived: true then, with
@@ -249,7 +250,12 @@ impl TerrainPreview {
         &mut self,
         fit: impl FnOnce(&mut ConformQueue, &mut TerrainSession) -> Option<Vec<usize>>,
     ) -> bool {
-        let Some(changed) = fit(&mut self.queue, &mut self.terrain) else {
+        let fitted = fit(&mut self.queue, &mut self.terrain);
+        // A fit that panicked is reported; the old ground stays until the next edit.
+        if let Some(reason) = self.queue.take_failure() {
+            godot_warn!("3D preview ground not updated: {reason}");
+        }
+        let Some(changed) = fitted else {
             return false;
         };
         self.changed = changed;
@@ -258,14 +264,15 @@ impl TerrainPreview {
 
     /// Reads the 3D road from the core session and hands it to the terrain.
     fn take_road(&mut self, track: &Gd<TrackSession>) -> Result<Vec<usize>, String> {
-        // The road first (it may make a new grid), then the terrain points on it.
+        // The terrain points and falloff first, then the road: the road may lay out a
+        // new grid, which is fitted at once, and must have the hills on it then (T-183).
         let track = track.bind();
-        let (frames, closed) = track.session.road_3d()?;
-        let mut changed = self.terrain.set_road(&frames, closed)?;
         let points = track.session.editor().document().terrain_points();
-        changed.extend(self.terrain.set_land(points));
+        let mut changed = self.terrain.set_land(points);
         let blend = track.session.editor().document().land_blend();
         changed.extend(self.terrain.set_land_blend(blend));
+        let (frames, closed) = track.session.road_3d()?;
+        changed.extend(self.terrain.set_road(&frames, closed)?);
         // Kerbs that no longer fit the layout are left out of the preview, as the map does.
         let kerbs = track.session.editor().kerb_bands().unwrap_or_default();
         self.terrain.set_kerbs(kerbs);
