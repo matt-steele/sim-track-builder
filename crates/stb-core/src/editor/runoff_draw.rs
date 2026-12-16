@@ -27,6 +27,11 @@ struct Join {
     area: Option<String>,
 }
 
+/// The error for a curve with more points than an area may have.
+fn too_many() -> EditError {
+    bad_curve(&format!("a curve may have at most {MAX_POINTS} points"))
+}
+
 /// The error for a curve that cannot make an area.
 fn bad_curve(reason: &str) -> EditError {
     EditError::BadField(reason.to_owned())
@@ -105,6 +110,9 @@ impl Document {
         if curve.len() < MIN_CURVE_CLICKS {
             return Err(bad_curve("draw at least two points beside the track"));
         }
+        if curve.len() > MAX_POINTS {
+            return Err(too_many());
+        }
         let side = locate_side(layout, curve[0]).0;
         let mut spots = self.place_clicks(&curve, side, layout);
         if runs_backwards(spots[0].0, spots[spots.len() - 1].0, layout) {
@@ -121,7 +129,7 @@ impl Document {
         );
         let line = boundary_spots(&start, &spots, &end);
         if line.len() > MAX_POINTS {
-            return Err(bad_curve("a curve may have at most 64 points"));
+            return Err(too_many());
         }
         let points = line
             .iter()
@@ -150,7 +158,7 @@ impl Document {
         } else {
             s.clamp(0.0, layout.length_m)
         };
-        station_at(s, &self.ids, layout).ok_or_else(|| bad_curve("that place is not on the track"))
+        station_at(s, &self.ids, layout).ok_or(bad_curve("that place is not on the track"))
     }
 
     /// Moves area `id` down the stack until it is under every area in `others`.
