@@ -68,3 +68,15 @@ func test_the_core_refuses_a_bad_seed() -> void:
 	var error: String = section.session.set_relief(true, -1, 10.0, 300.0, 0.5)
 	check(error.contains("seed"), "accepted: " + error)
 	check(not section.session.relief()["on"], "turned on")
+
+
+func test_too_steep_settings_are_refused_and_the_boxes_restored() -> void:
+	var errors: Array[String] = []
+	var section := _section(errors)
+	section.toggle.button_pressed = true
+	var limits: Dictionary = TrackSession.relief_limits()
+	section.feature_spin.show_metric(limits["min_feature"])
+	section.height_spin.show_metric(limits["max_height"])
+	check(not section.apply() and errors[-1].contains("steep"), "accepted: %s" % [errors])
+	var kept: Dictionary = section.session.relief()
+	check(is_equal_approx(section.height_spin.metric_value(), kept["height"]), "box not restored")

@@ -25,5 +25,7 @@
 
 ## Follow-ups
 
+- When terrain points and relief change in one refresh, the preview rebuilds its
+  natural grid twice (`set_land`, then `set_relief`); a combined setter would halve it.
 - GeoTIFF elevation import is the next slice (T-058); it can add a sampled grid to the
   same `Landform`.

@@ -88,9 +88,15 @@ func _add_row(text: String, spin: SpinBox, low: float, high: float, step: float)
 	add_child(row)
 
 
-## Sets the track's relief from the controls; returns true when it was accepted.
+## Sets the track's relief from the controls; returns true when it was accepted. A
+## refused setting (too steep, say) puts the boxes back to the track's relief.
 func apply() -> bool:
-	var error: String = session.set_relief(toggle.button_pressed, int(seed_spin.value), height_spin.metric_value(), feature_spin.metric_value(), roughness_spin.metric_value() / PERCENT)
+	# Feet shown in imperial can round a whisker past the core's limits, so clamp first.
+	var height := clampf(height_spin.metric_value(), limits["min_height"], limits["max_height"])
+	var feature := clampf(feature_spin.metric_value(), limits["min_feature"], limits["max_feature"])
+	var error: String = session.set_relief(toggle.button_pressed, int(seed_spin.value), height, feature, roughness_spin.metric_value() / PERCENT)
+	if error != "":
+		refresh()
 	edit_done.emit(error)
 	return error == ""
 
