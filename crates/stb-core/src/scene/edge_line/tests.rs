@@ -57,3 +57,16 @@ fn the_edge_line_is_on_the_spec_only_when_asked() {
     assert_eq!(scene_paint(&line, &spec).white.len(), 8);
     assert!(scene_paint(&line, &spec).yellow.is_empty());
 }
+
+#[test]
+fn frames_give_the_same_quads_as_the_lap_and_an_open_road_is_not_joined() {
+    let line = straight(4);
+    assert_eq!(
+        edge_line_quads_along(line.frames(), false),
+        edge_line_quads(&line)
+    );
+    // Open: three gaps between four rows, two sides, and no quad back to the start.
+    assert_eq!(edge_line_quads_along(line.frames(), true).len(), 6);
+    assert!(edge_line_quads_along(&[], true).is_empty());
+    assert!(edge_line_quads_along(&[], false).is_empty());
+}

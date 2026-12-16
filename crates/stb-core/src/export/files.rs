@@ -7,9 +7,7 @@ use super::paths::{
     PREVIEW_PNG, SECTIONS_INI, SURFACES_INI, UI_JSON,
 };
 use super::render::{Bounds, MapView, draw_track};
-use super::textures::{
-    SurfaceTexture, layer_textures_for, prepare_textures_for, road_macro, surface_texture_for,
-};
+use super::textures::{SurfaceTexture, prepare_textures_for, road_macro, surface_texture_for};
 use crate::acdata::{
     AiParams, LapSection, MapPlacement, Run, SpeedLimit, TrackInfo, lighting_ini, map_ini,
     models_ini, sections_ini, surfaces_ini, ui_track_json, write_pit_lane, write_racing_line,
@@ -96,6 +94,8 @@ pub struct ExportSpec {
     pub sections: Vec<LapSection>,
     /// What the land and grass areas look like (T-216); the lawn by default.
     pub ground_material: GroundMaterial,
+    /// The photo the land's colour map is made from for the site photo ground (T-218).
+    pub land_photo: Option<crate::site_photo::SitePhoto>,
 }
 
 impl ExportSpec {
@@ -118,6 +118,7 @@ impl ExportSpec {
             sky: SkySettings::default(),
             sections: Vec::new(),
             ground_material: GroundMaterial::default(),
+            land_photo: None,
         }
     }
 }
@@ -304,7 +305,7 @@ pub fn build_track_files_with_macro(
         }),
         kerb: (!spec.scene.kerbs.is_empty())
             .then(|| surface_texture_for(SurfaceTexture::Kerb, side, ground)),
-        layers: layer_textures_for(side, road_macro, ground),
+        layers: super::land_layers::land_layers(line, spec, side, road_macro),
     };
     let kn5_name = format!("{id}.{KN5_EXTENSION}");
     let mut files = vec![

@@ -136,12 +136,18 @@ impl SurfaceTexture {
     }
 
     /// The side the texture is made at for an export of `side` pixels: plain
-    /// fills are one block; block-compressed kinds round up to whole blocks.
+    /// fills (the maps, the masks and the land's neutral macro) are one block; block-compressed kinds round up to whole blocks.
     #[must_use]
     pub fn side_for(self, side: u32) -> u32 {
         let block = DdsFormat::block_side();
         match self {
-            Self::AreaNormal | Self::AreaMaps => PLAIN_SIDE,
+            // Plain fills: one block says as much as a megapixel (T-218 spends the saving
+            // on the land's photo).
+            Self::AreaNormal
+            | Self::AreaMaps
+            | Self::RoadMask
+            | Self::LandMask
+            | Self::LandMacro => PLAIN_SIDE,
             _ if self.format().is_block_compressed() => side.max(1).next_multiple_of(block),
             _ => side,
         }
@@ -166,10 +172,9 @@ impl SurfaceTexture {
     /// The texture's image, `side` pixels square, with the land showing `ground`.
     #[must_use]
     pub fn image_for(self, side: u32, ground: GroundMaterial) -> Image {
-        let land = ground.library_texture();
         match self {
             Self::Road => LibraryTexture::Asphalt.square(side),
-            Self::Grass => land.square(side),
+            Self::Grass => ground.detail(side),
             Self::Runoff => with_alpha(&runoff(side), AREA_DIFFUSE_ALPHA),
             Self::Gravel => with_alpha(&LibraryTexture::Gravel.square(side), AREA_DIFFUSE_ALPHA),
             Self::Sand => with_alpha(&LibraryTexture::Sand.square(side), AREA_DIFFUSE_ALPHA),
@@ -180,7 +185,7 @@ impl SurfaceTexture {
                 &LibraryTexture::Asphalt.square(side),
                 DETAIL_NORMAL_STRENGTH,
             ),
-            Self::GrassNormal => normal_map(&land.square(side), DETAIL_NORMAL_STRENGTH),
+            Self::GrassNormal => normal_map(&ground.detail(side), DETAIL_NORMAL_STRENGTH),
             Self::AreaGrain => grain(side),
             Self::AreaGrainNormal => normal_map(&grain(side), DETAIL_NORMAL_STRENGTH),
             Self::AreaNormal => flat(side, FLAT_NORMAL),

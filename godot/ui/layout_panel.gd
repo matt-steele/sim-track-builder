@@ -10,6 +10,10 @@ const FieldRow := preload("res://ui/field_row.gd")
 const POINT_TO_POINT_TEXT := "Point-to-point"
 const POINT_TO_POINT_TIP := "An A-to-B track such as a hill climb or sprint: it exports with a start gate near the first end and a finish gate before the last, and no lap. Turning it on opens a closed circuit."
 
+## The white edge line switch's label and what it does (T-231).
+const EDGE_LINES_TEXT := "White edge line"
+const EDGE_LINES_TIP := "Paints the 5 inch white line along both edges of the racing surface, as every competition circuit has. Turn it off for a club track without it."
+
 ## The button that moves a far pit lane to the start line.
 const PIT_TO_START_TEXT := "Move pit lane to the start"
 
@@ -24,6 +28,8 @@ var loop_button := Button.new()
 var auto_close_button := Button.new()
 ## Marks the layout point-to-point (T-071).
 var point_to_point_box := CheckBox.new()
+## Paints the white edge line along the road (T-231).
+var edge_lines_box := CheckBox.new()
 var reverse_button := Button.new()
 ## Warns that the pit lane is far from the start line (B-08); hidden while it is near.
 var pit_warning := Label.new()
@@ -48,6 +54,10 @@ func _build() -> void:
 	point_to_point_box.tooltip_text = POINT_TO_POINT_TIP
 	point_to_point_box.toggled.connect(set_point_to_point)
 	add_child(point_to_point_box)
+	edge_lines_box.text = EDGE_LINES_TEXT
+	edge_lines_box.tooltip_text = EDGE_LINES_TIP
+	edge_lines_box.toggled.connect(set_edge_lines)
+	add_child(edge_lines_box)
 	reverse_button.text = "Reverse direction"
 	reverse_button.tooltip_text = "Drive the same road the other way: the arrows on the map show the direction."
 	reverse_button.pressed.connect(reverse_direction)
@@ -113,6 +123,15 @@ func set_point_to_point(on: bool) -> bool:
 	return done
 
 
+## Turns the white edge line on or off (one undo step). A refused change puts the switch
+## back as it was.
+func set_edge_lines(on: bool) -> bool:
+	var done := report(session.set_edge_lines(on))
+	if not done:
+		edge_lines_box.set_pressed_no_signal(session.edge_lines())
+	return done
+
+
 ## Reverses the driving direction; the road stays where it is.
 func reverse_direction() -> bool:
 	return report(session.reverse_direction())
@@ -159,6 +178,7 @@ func refresh() -> void:
 	# Auto-close is for open layouts; a closed track hides it.
 	auto_close_button.visible = session.can_auto_close()
 	point_to_point_box.set_pressed_no_signal(state["point_to_point"])
+	edge_lines_box.set_pressed_no_signal(session.edge_lines())
 	length_label.text = Units.convert_text("Length: %.0f m (%s)" % [session.length_m(), shape_text(state)])
 	for field: Dictionary in session.layout_fields():
 		rows[field["name"]].update(field)

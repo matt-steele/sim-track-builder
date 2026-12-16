@@ -108,6 +108,8 @@ pub struct TerrainSession {
     trees: Vec<stb_core::scenery::Tree>,
     /// The pit lane's road (T-132), as the export builds it.
     pit: Option<PitScene>,
+    /// Whether the white edge line is drawn along the road (T-231).
+    edge_lines: bool,
     /// Fitting the ground to the road on a worker thread (T-183); see `background`.
     background: background::Background,
 }
@@ -135,6 +137,7 @@ impl Default for TerrainSession {
             walls: Vec::new(),
             trees: Vec::new(),
             pit: None,
+            edge_lines: stb_core::editor::EDGE_LINES_DEFAULT,
             background: background::Background::default(),
         }
     }

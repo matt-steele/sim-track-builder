@@ -15,10 +15,11 @@ fn bigger_sides_take_more_bytes() {
 
 #[test]
 fn the_estimate_matches_the_real_textures() {
-    // Every non-macro kind's real DDS has the estimated size at a small side.
+    // Every other kind's real DDS has the estimated size at a small side.
     let side = 16;
     for kind in SurfaceTexture::ALL {
-        if kind == SurfaceTexture::RoadMacro {
+        // The macros are made at sizes of their own (the land's only with a photo).
+        if matches!(kind, SurfaceTexture::RoadMacro | SurfaceTexture::LandMacro) {
             continue;
         }
         let real = crate::export::encoded(kind, side).len();

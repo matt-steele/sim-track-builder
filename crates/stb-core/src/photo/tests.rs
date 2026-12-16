@@ -224,3 +224,11 @@ fn two_marks_refuse_bad_input() {
         Err(PhotoError::WidthOutOfRange(_))
     ));
 }
+
+#[test]
+fn the_rights_notice_is_the_wording_matt_gave() {
+    // Word for word: the notice is shown exactly as written (T-210).
+    assert!(RIGHTS_NOTICE.starts_with("By uploading a photo, you confirm that you own it"));
+    assert!(RIGHTS_NOTICE.ends_with("rights of any third party."));
+    assert!(RIGHTS_NOTICE.contains("doesn't infringe any copyright, trademark, privacy, or other"));
+}
