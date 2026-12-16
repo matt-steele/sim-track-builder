@@ -28,6 +28,7 @@ mod defaults;
 mod fill;
 mod footprint;
 mod land;
+mod land_blend;
 mod landform;
 mod membrane;
 mod outline;
@@ -51,9 +52,13 @@ pub use defaults::{
 pub use fill::{FLAT_TRIANGLE_SHAPE, interior_points, is_flat_triangle, point_in_ring};
 pub use footprint::{FILL_SPACING_M, GroundError, GroundMesh, ground_mesh, triangulate};
 pub use land::{
-    HoleIndex, LAND_BLEND_M, LAND_MARGIN_M, LAND_MAX_BLEND_M, LAND_MAX_SLOPE, LAND_SHOULDER_M,
-    LAND_SPACING_M, LandError, LandSources, LandSpec, MAX_LAND_NODES, NearestSeam, SeamIndex,
-    build_land, conform,
+    HoleIndex, LAND_BLEND_M, LAND_GAP_FILL_M, LAND_MARGIN_M, LAND_MAX_BLEND_M, LAND_MAX_SLOPE,
+    LAND_SHOULDER_M, LAND_SPACING_M, LandError, LandSources, LandSpec, MAX_LAND_NODES, NearestSeam,
+    SeamIndex, build_land, conform,
+};
+pub use land_blend::{
+    LandBlend, MAX_FALLOFF_WIDTH_M, MAX_GAP_FILL_M, MAX_MAX_SLOPE, MIN_FALLOFF_WIDTH_M,
+    MIN_MAX_SLOPE,
 };
 pub use landform::{
     DEFAULT_BASE_HEIGHT_M, DEFAULT_RADIUS_M, Landform, LandformError, MAX_COORDINATE_M,

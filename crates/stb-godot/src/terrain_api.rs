@@ -193,6 +193,8 @@ impl TerrainPreview {
         let mut changed = self.terrain.set_road(&frames, closed)?;
         let points = track.session.editor().document().terrain_points();
         changed.extend(self.terrain.set_land(points));
+        let blend = track.session.editor().document().land_blend();
+        changed.extend(self.terrain.set_land_blend(blend));
         // Kerbs that no longer fit the layout are left out of the preview, as the map does.
         let kerbs = track.session.editor().kerb_bands().unwrap_or_default();
         self.terrain.set_kerbs(kerbs);
