@@ -470,6 +470,38 @@ func test_a_hidden_preview_does_not_redraw_elevation_points() -> void:
 	check(view.knobs.selected == shown[0]["id"], "not redrawn when shown")
 
 
+func test_a_redraw_keeps_the_ground_tiles_an_edit_did_not_change() -> void:
+	# A kerb changes no ground, so no tile is rebuilt; raising the road rebuilds some.
+	var view := _view()
+	var session: TrackSession = view._session
+	var before: Array[Mesh] = []
+	for tile in view.tiles:
+		before.append(tile.mesh)
+	session.place_default_kerbs()
+	check(view.rebuild() == "", "rebuild failed")
+	check(view.preview.changed_tiles().is_empty(), "a kerb changed the ground")
+	var kept := 0
+	for i in view.tiles.size():
+		kept += 1 if view.tiles[i].mesh == before[i] else 0
+	check(kept == view.tiles.size(), "tiles were rebuilt for a kerb edit")
+	check(not view.kerbs.is_empty(), "the kerbs were not drawn")
+	session.add_elevation_at(session.road_hit(Vector3(-152, 50, 0), Vector3.DOWN)["at"])
+	session.set_elevation_height(session.elevation_points()[0]["id"], "both", 6.0)
+	check(view.rebuild() == "", "rebuild failed")
+	var changed: PackedInt32Array = view.preview.changed_tiles()
+	check(not changed.is_empty(), "a hill changed no ground")
+	for index in changed:
+		check(view.tiles[index].mesh != before[index], "changed tile %d was not redrawn" % index)
+
+
+func test_sync_tiles_rebuilds_every_tile_when_the_grid_changes() -> void:
+	var view := _view()
+	view.tiles.pop_back().queue_free()
+	view._sync_tiles()
+	check(view.tiles.size() == view.preview.tile_columns() * view.preview.tile_rows(), "tile missing")
+	check(view.tiles.back().mesh != null, "new tile left empty")
+
+
 func test_frame_fits_the_road_not_the_whole_ground_square() -> void:
 	var view := _view()
 	view.frame()

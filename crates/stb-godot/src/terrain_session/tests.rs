@@ -106,6 +106,28 @@ fn set_road_lists_only_the_tiles_whose_ground_changed() {
 }
 
 #[test]
+fn set_road_with_the_same_road_keeps_the_ground_and_ends_a_drag() {
+    // The fit is skipped, so sculpted ground beside the road stays exactly as shown.
+    let mut s = session();
+    assert!(s.place(&down_at(100.0, 60.0)));
+    let knob = s.handle_position().unwrap() + UP * 2.0;
+    let side = Ray::new(knob + Vec3::new(0.0, 0.0, 30.0), Vec3::new(0.0, 0.0, -1.0));
+    assert!(s.grab(&side, 2.0, 1.0));
+    let lifted = Ray::new(knob + Vec3::new(0.0, 5.0, 30.0), Vec3::new(0.0, 0.0, -1.0));
+    assert!(!s.drag_to(&lifted).is_empty());
+    let before = s.shown.clone();
+    assert!(s.set_road(&frames(0.0), false).unwrap().is_empty());
+    assert_eq!(s.shown, before);
+    assert!(
+        !s.end_drag(),
+        "the drag should have ended with the road set"
+    );
+    // Closing the same frames into a loop is a different road, so it is taken up.
+    s.set_road(&frames(0.0), true).unwrap();
+    assert!(s.closed && s.road().len() == frames(0.0).len() + 1);
+}
+
+#[test]
 fn tiles_holding_counts_border_nodes_in_both_tiles() {
     // With 8 cells a tile: node 3 is in tile 0, node 8 closes tile 0 and opens tile 1.
     assert_eq!(tiles_holding(3, 8, 4).collect::<Vec<_>>(), vec![0]);

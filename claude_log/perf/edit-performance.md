@@ -13,9 +13,9 @@ of it with `scripts/time-edit.sh <godot> <track.stbtrack>`.
 - **Every edit and every click cost about 430 ms on the map**, and 415 ms of that was
   the *hidden* 3D preview solving the ground under all 63 drivable areas, twice. Fixed
   in T-161: 28 ms now.
-- **With the 3D preview showing, every edit costs about 430 ms** (was 840 ms before
-  T-161), because the area ground and the terrain's fit to the road are redone even
-  when the edit touched neither. T-162 reuses them.
+- **With the 3D preview showing, every edit cost about 430 ms** after T-161 (840 ms
+  before it), because the area ground and the terrain's fit to the road were redone
+  even when the edit touched neither. Fixed in T-162: 54 ms now.
 - After those two, what is left is a refresh of about 25 ms per edit and the map's own
   drawing; both are listed under "Later" (T-163).
 
@@ -96,22 +96,25 @@ mesh instances; knob nodes are freed before they are remade.
 
 | | Before | After T-161 | After T-162 |
 | --- | --- | --- | --- |
-| A selection on the map | 423 ms | 28 ms | |
-| An edit on the map | 420 ms | 28 ms | |
-| An edit with the 3D preview showing | 822 ms | 426 ms | |
+| A selection on the map | 423 ms | 28 ms | 28 ms |
+| An edit on the map | 420 ms | 28 ms | 28 ms |
+| An edit with the 3D preview showing | 822 ms | 426 ms | 54 ms |
 
 On the CI fixture (the 5 km circuit with default kerbs and areas): 47, 45 and 143 ms
-before; 22, 22 and 116 ms after T-161.
+before; 22, 22 and 116 ms after T-161; 22, 23 and 31 ms after T-162.
+
+The 3D number is for an edit that leaves the areas and the road alone (a kerb end
+moved). Dragging an area's point still solves all the area ground (about 185 ms), and
+changing the road still refits the terrain (about 80 ms); both are under "Later".
 
 ## Plan, in order
 
 1. **T-161, done: the 3D preview does no work while hidden, and a selection never
    re-solves the ground.** GDScript only (`preview_view.gd`).
-2. **T-162, next: reuse what did not change in the 3D preview.** Keep the area ground
-   while the areas' outlines are the same (a kerb, wall or line edit then costs no
-   ground solve), skip the terrain's fit when the road and land are the same, and
-   redraw only the ground tiles that changed. Expected: an edit that does not touch
-   the areas or the road drops from about 430 ms to well under 100 ms in the 3D view.
+2. **T-162, done: the 3D preview reuses what did not change.** The area ground is kept
+   while the areas' outlines are the same (a kerb, wall or line edit costs no ground
+   solve and no upload), the terrain's fit is skipped when the road is the same, and
+   only the ground tiles that changed are redrawn.
 3. **Later (T-163), biggest first:**
    - **Faster area ground in the core.** 121 ms of triangulation for 11,600 vertices
      is slow; the land had the same symptom in T-029 (the triangulation falling back
