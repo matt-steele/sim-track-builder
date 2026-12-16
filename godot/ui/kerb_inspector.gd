@@ -8,7 +8,7 @@ const UnitSpin := preload("res://ui/unit_spin.gd")
 ## Words shown in the card.
 const TITLE_TEXT := "Kerb %d"
 const LENGTH_TEXT := "%s long"
-const HINT_TEXT := "Width is measured in from the road edge; a kerb never takes more than 40% of the road's half width. Height is the top of its profile above the road. Delete removes the kerb."
+const HINT_TEXT := "Width is measured out from the road edge: a kerb lies off the track, and drivable areas start past it. Height is the top of its profile above the ground; the ends taper in width and height. Delete removes the kerb."
 ## The sides, in the order the side menu lists them, and their labels.
 const SIDES := ["left", "right"]
 const SIDE_LABELS := ["Left edge", "Right edge"]

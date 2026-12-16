@@ -60,11 +60,42 @@ fn a_circuit_is_two_closed_seams_and_one_even_odd_hole() {
         frame(0.0, -100.0, 300.0),
     ];
     let mut sources = LandSources::default();
-    sources.add_circuit(&Centreline::new(frames, 400.0).unwrap());
+    sources.add_circuit(
+        &Centreline::new(frames, 400.0).unwrap(),
+        &KerbBands::default(),
+    );
     assert_eq!(sources.seams.len(), 2);
     assert!(sources.seams.iter().all(|s| s.len() == 5 && s[0] == s[4]));
     assert_eq!(sources.holes.len(), 1);
     assert_eq!(sources.holes[0].len(), 2);
+}
+
+#[test]
+fn outer_edge_steps_out_by_the_kerb_width_where_there_is_one() {
+    // A 1.5 m kerb on each side from 50 m for 100 m of the straight: full width at 100 m.
+    let line = straight(200.0);
+    let span = |side| crate::kerb::KerbSpan {
+        side,
+        start_s: 50.0,
+        length_m: 100.0,
+        width_m: 1.5,
+        height_m: 0.05,
+        profile: crate::kerb::KerbProfile::Rounded,
+    };
+    let kerbs = KerbBands {
+        spans: vec![span(Side::Left), span(Side::Right)],
+        lap_m: line.length(),
+        closed: false,
+    };
+    let frames = line.frames();
+    let at = frames.iter().position(|f| f.distance >= 100.0).unwrap();
+    let left = outer_edge(frames, &kerbs, true);
+    let right = outer_edge(frames, &kerbs, false);
+    // Plan north is -z, so the left side is at plan y = half width + kerb.
+    assert!((left[at].y - (frames[at].half_width_left + 1.5)).abs() < 1e-9);
+    assert!((right[at].y + (frames[at].half_width_right + 1.5)).abs() < 1e-9);
+    // At the start, no kerb: the road edge, as `edge` gives it.
+    assert_eq!(left[0], edge(frames, true)[0]);
 }
 
 #[test]

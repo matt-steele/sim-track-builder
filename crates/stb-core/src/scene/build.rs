@@ -5,7 +5,7 @@ use super::Surface;
 use super::area::{GroundScene, area_and_land_nodes};
 // Re-exported here too, where the scene modules have always found it.
 pub use super::error::SceneError;
-use super::kerb::{kerb_nodes, road_range};
+use super::kerb::kerb_nodes;
 use super::markers::{MarkerLayout, place_markers, place_markers_with_pits};
 use super::material::kerb_material_index;
 use super::material::{
@@ -84,8 +84,8 @@ pub struct SceneSpec {
     pub land: Option<GroundMesh>,
     /// Walls, barriers and fences (T-022), stood on the ground once it is built.
     pub walls: Vec<WallBuild>,
-    /// The kerbs (T-020), measured along the exported lap; empty for none. They are cut
-    /// out of the road's edges and built as their own meshes.
+    /// The kerbs (T-020), measured along the exported lap; empty for none. They lie
+    /// outside the road's edges, built as their own meshes, and the grass starts past them.
     pub kerbs: KerbBands,
     /// Where the sector lines cross the lap (T-024), each as a share of the lap from
     /// the start line, 0 to 1, at most two; empty for a lap timed as one sector.
@@ -193,10 +193,10 @@ type Range<'a> = &'a dyn Fn(&Frame) -> (f64, f64);
 /// the pit lane's road on its own open line if there is one, then the areas, the
 /// land and the kerbs, numbered in that order.
 fn ground_nodes(line: &Centreline, spec: &SceneSpec) -> Result<Vec<Node>, SceneError> {
-    // The road narrows wherever a kerb takes its outer strip.
-    let road = |f: &Frame| road_range(&spec.kerbs, f);
-    let pit_road = |f: &Frame| (-f.half_width_right, f.half_width_left);
-    // Each grass band starts where any area beside it ends.
+    // The road keeps its full width; the kerbs lie outside it.
+    let road = |f: &Frame| (-f.half_width_right, f.half_width_left);
+    let pit_road = road;
+    // Each grass band starts past the kerbs and any area beside them.
     let left = |f: &Frame| spec.grass_range(true, f);
     let right = |f: &Frame| spec.grass_range(false, f);
     // The road texture spans the road once across; grass repeats every `grass_tile_m`.

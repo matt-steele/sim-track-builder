@@ -1,14 +1,16 @@
-//! Gathering what the land must meet from the built road, pit lane and areas. Each
-//! seam uses exactly the vertices its own mesh is built from (the road ribbon's edge
-//! points, the area mesh's outer boundary), so the land shares them and the ground
-//! is watertight.
+//! Gathering what the land must meet from the built road, kerbs, pit lane and areas.
+//! Each seam uses exactly the vertices its own mesh is built from (the road ribbon's
+//! edge points, or the kerb's outer edge points where there is a kerb, and the area
+//! mesh's outer boundary), so the land shares them and the ground is watertight.
 
 use std::collections::{HashMap, HashSet};
 
 use super::LandSources;
 use crate::ground::{AreaOutline, GroundMesh, GroundVertex};
+use crate::kerb::KerbBands;
 use crate::layout::PlanPoint;
 use crate::math::Vec3;
+use crate::pit::Side;
 use crate::track::{Centreline, Frame};
 
 /// The outline vertex for world point `p` (plan north is `-z`).
@@ -22,13 +24,21 @@ fn vertex(p: Vec3) -> GroundVertex {
 
 /// A road edge's points, as the road ribbon builds them: `left` picks the left edge.
 fn edge(frames: &[Frame], left: bool) -> Vec<GroundVertex> {
+    outer_edge(frames, &KerbBands::default(), left)
+}
+
+/// Where the ground starts beside a road, one point per frame: the kerbs' outer edge
+/// as the kerb meshes build it (the road edge plus the kerb's width, outward), or the
+/// road edge where there is no kerb. `left` picks the left side.
+fn outer_edge(frames: &[Frame], kerbs: &KerbBands, left: bool) -> Vec<GroundVertex> {
     frames
         .iter()
         .map(|f| {
+            // The same sums the kerb mesh makes for its outer column, so they match exactly.
             let lateral = if left {
-                f.half_width_left
+                f.half_width_left + kerbs.width_at(Side::Left, f.distance)
             } else {
-                -f.half_width_right
+                -f.half_width_right - kerbs.width_at(Side::Right, f.distance)
             };
             vertex(f.ground_point(lateral))
         })
@@ -55,12 +65,13 @@ fn plans(vertices: &[GroundVertex]) -> Vec<PlanPoint> {
 }
 
 impl LandSources {
-    /// Adds a closed circuit's road: each edge loop is a seam, and the two loops
-    /// together are one hole (inside exactly one loop is on the road).
-    pub fn add_circuit(&mut self, road: &Centreline) {
+    /// Adds a closed circuit's road with its `kerbs` (measured along `road`'s lap):
+    /// each side's outer edge loop is a seam, and the two loops together are one hole
+    /// (inside exactly one loop is on the road or a kerb).
+    pub fn add_circuit(&mut self, road: &Centreline, kerbs: &KerbBands) {
         let mut rings = Vec::new();
         for left in [true, false] {
-            let ring = edge(road.frames(), left);
+            let ring = outer_edge(road.frames(), kerbs, left);
             rings.push(plans(&ring));
             // The seam closes back to its first vertex.
             let mut seam = ring.clone();

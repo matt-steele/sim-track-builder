@@ -5,7 +5,7 @@
 use stb_core::kerb::KerbBands;
 use stb_core::kn5::{MAX_MESH_VERTICES, Mesh};
 use stb_core::math::UP;
-use stb_core::scene::{kerb_meshes, road_range, road_strips};
+use stb_core::scene::{kerb_meshes, road_strips};
 use stb_core::track::{Centreline, Frame};
 
 /// How far the road strip is drawn above its true height, metres. Zero: the
@@ -59,11 +59,10 @@ fn godot_winding(indices: impl Iterator<Item = i32>) -> Vec<i32> {
 /// The road surface for the preview (T-018): the same 3D road the export builds,
 /// raised, tilted, banked and profiled, with as many strips across as the export's
 /// road mesh ([`road_strips`]) and normals from the surface maths. A closed road joins its last row
-/// back to its first. Where a kerb takes the road's outer strip, the road
-/// stops at the kerb's inner edge, as in the export (T-020), so the two never overlap.
-/// Empty for fewer than two frames.
+/// back to its first. The road keeps its full width: kerbs lie outside its edges, as
+/// in the export (T-020). Empty for fewer than two frames.
 #[must_use]
-pub fn road_arrays(frames: &[Frame], closed: bool, kerbs: &KerbBands) -> MeshArrays {
+pub fn road_arrays(frames: &[Frame], closed: bool) -> MeshArrays {
     // One row of `strips + 1` vertices per frame, left edge first.
     if frames.len() < 2 {
         return MeshArrays::default();
@@ -77,7 +76,7 @@ pub fn road_arrays(frames: &[Frame], closed: bool, kerbs: &KerbBands) -> MeshArr
             along += (f.position - frames[i - 1].position).length();
         }
         let v = (along / ROAD_UV_ALONG_M) as f32;
-        let (low, high) = road_range(kerbs, f);
+        let (low, high) = (-f.half_width_right, f.half_width_left);
         for k in 0..cols {
             let t = k as f64 / strips as f64;
             let lateral = high - t * (high - low);

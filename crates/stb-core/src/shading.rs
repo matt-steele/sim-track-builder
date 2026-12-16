@@ -15,14 +15,18 @@ pub use variant::{AlphaMode, SHADER_DIR, ShaderFamily, ShaderVariant};
 use crate::export::SurfaceTexture;
 use crate::kn5::{Material, MaterialProperty};
 use crate::scene::{Surface, surface_material};
-use table::{EMISSIVE_PROPERTY, NORMAL_MAP_FLAG, NORMAL_SAMPLER};
+use table::{
+    DETAIL_NORMAL_FLAG, DETAIL_NORMAL_SAMPLERS, EMISSIVE_PROPERTY, FRESNEL_SHADER_MARK,
+    FRESNEL_SPECULAR_FLAG, NORMAL_MAP_FLAG, NORMAL_SAMPLER, SamplerRow,
+};
 
 /// How one of our shaders draws a material: the shader, its uniforms and its textures.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TrackShading {
     /// Which shader file draws it.
     pub variant: ShaderVariant,
-    /// Scalar uniforms with their values, in table order, then the normal map flag.
+    /// Scalar uniforms with their values, in table order, then the flags
+    /// ([`flags`]: normal map, detail normal map, fresnel highlight).
     pub floats: Vec<(&'static str, f32)>,
     /// The emissive colour, linear RGB (uniform [`table::EMISSIVE_UNIFORM`]).
     pub emissive: [f32; 3],
@@ -55,6 +59,27 @@ fn emissive_of(property: &MaterialProperty) -> [f32; 3] {
     }
 }
 
+/// The switch uniforms for `material`, each 1 or 0: a normal map bound (and read
+/// by its family), a detail normal map bound, and AC's fresnel highlight in use.
+fn flags(material: &Material, rows: &[SamplerRow]) -> [(&'static str, f32); 3] {
+    // A sampler counts only when the family has a row for it.
+    let bound = |names: &[&str]| {
+        material
+            .samplers
+            .iter()
+            .any(|s| names.contains(&s.name.as_str()) && rows.iter().any(|r| r.ac == s.name))
+    };
+    let on = |b: bool| f32::from(u8::from(b));
+    [
+        (NORMAL_MAP_FLAG, on(bound(&[NORMAL_SAMPLER]))),
+        (DETAIL_NORMAL_FLAG, on(bound(&DETAIL_NORMAL_SAMPLERS))),
+        (
+            FRESNEL_SPECULAR_FLAG,
+            on(material.shader.contains(FRESNEL_SHADER_MARK)),
+        ),
+    ]
+}
+
 /// How our shaders draw `material`.
 #[must_use]
 pub fn shading_of(material: &Material) -> TrackShading {
@@ -68,9 +93,7 @@ pub fn shading_of(material: &Material) -> TrackShading {
         .iter()
         .map(|r| (r.uniform, find(r.ac).map_or(r.default, |p| p.value)))
         .collect();
-    let has_normal = material.samplers.iter().any(|s| s.name == NORMAL_SAMPLER);
-    let flag = sampler_rows.iter().any(|r| r.ac == NORMAL_SAMPLER) && has_normal;
-    floats.push((NORMAL_MAP_FLAG, f32::from(u8::from(flag))));
+    floats.extend(flags(material, sampler_rows));
     // Step 3: the textures the family binds, in the material's order.
     let textures = material
         .samplers

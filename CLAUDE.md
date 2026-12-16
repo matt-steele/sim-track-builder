@@ -40,7 +40,9 @@ optional macOS checks, and they refuse unsafe steps (merging a red or stacked PR
   files at most 250 code lines, clippy pedantic, `cargo fmt`. No hard-coded values.
 - Godot bridge files are named `*_api.rs` and only convert types; they are exempt from
   Rust coverage by that name (`scripts/coverage.sh`). Logic goes in engine-free modules.
-- Visual goldens come from CI only. Never commit locally rendered goldens.
+- Visual goldens come from CI only. Never commit locally rendered goldens. Refresh them with
+  `gh workflow run refresh-visual-goldens.yml -f pr=<N>`: it commits the goldens to the PR branch and
+  starts both check workflows on that commit, so no extra push is needed to unblock the PR.
 - Never skip or disable a test to get green.
 - macOS jobs run on main and on a manual run of the Rust workflow, not on pull requests. Runs on main are never cancelled. The legacy web app's jobs are skipped unless web files changed (`scripts/changed-areas.sh`).
 

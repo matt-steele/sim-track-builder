@@ -26,10 +26,12 @@ fn uniform_names_are_unique_within_a_family() {
         let props = properties(family);
         let names = props.iter().map(|r| r.uniform);
         let textures = samplers(family).iter().map(|r| r.uniform);
-        for name in names
-            .chain(textures)
-            .chain([EMISSIVE_UNIFORM, NORMAL_MAP_FLAG])
-        {
+        for name in names.chain(textures).chain([
+            EMISSIVE_UNIFORM,
+            NORMAL_MAP_FLAG,
+            DETAIL_NORMAL_FLAG,
+            FRESNEL_SPECULAR_FLAG,
+        ]) {
             assert!(seen.insert(name), "{family:?} repeats {name}");
         }
     }
@@ -71,4 +73,13 @@ fn row_helpers_keep_their_fields() {
             uniform: "d"
         }
     );
+}
+
+#[test]
+fn each_family_has_its_detail_normal_sampler() {
+    // NMDetail's txNormalDetail is a lit sampler; txDetailNM is a multilayer one.
+    let has = |family, name: &str| samplers(family).iter().any(|r| r.ac == name);
+    assert!(has(ShaderFamily::Lit, DETAIL_NORMAL_SAMPLERS[0]));
+    assert!(has(ShaderFamily::Multilayer, DETAIL_NORMAL_SAMPLERS[1]));
+    assert!(!has(ShaderFamily::Lit, DETAIL_NORMAL_SAMPLERS[1]));
 }

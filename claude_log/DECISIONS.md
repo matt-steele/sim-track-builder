@@ -363,6 +363,7 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **`scripts/slice.sh` enforces the name** (known feature, an outcome, at most 60 characters) and creates the slice note, so the scheme is checked by a tool, not by memory.
 - **All 142 tickets were mapped to a feature and the 18 existing slices renamed**; the tracker thread applies the backfill (a Feature column, the renamed Slice values, a new legend).
 - **2026-12-16: `Duplicate`, `Superseded` and `Dropped` tickets are never picked for dev** (Matt's rule, with the tracker's new statuses and pointer column). Written into `WORK_UNITS.md`, `CLAUDE.md` and the process notes; a slice checks its tickets' status before it starts.
+- **2026-12-16: the golden refresh starts `ci.yml` as well as `rust.yml` on the commit it pushes.** Its bot push starts no workflows, and only `rust.yml` was dispatched, so the four web required checks were missing on that commit and the PR stayed blocked until someone pushed again (seen on #208). `ci.yml` gained `workflow_dispatch`; a manual run compares the branch with the default branch to decide whether the web jobs run. No new permissions (`actions: write` was already granted for the Rust dispatch).
 
 ## 2026-12-15: CI refreshes visual goldens
 
@@ -478,6 +479,17 @@ Checked each report item against the current code first. None of the ten items w
   retiring the old handle outright (it is still the only way to try sculpting live, so it
   is a follow-up). **Why:** Matt's lost undo and unreachable point both came from the
   preview, where the tool did nothing and the old handle answered the clicks instead.
+## 2026-12-16: Kerbs: outside the track edge (T-160)
+
+Matt's request: kerbs start at the track edge and extend off the track, not onto the road. This reverses the first choice in [`decisions/kerbs.md`](decisions/kerbs.md).
+
+- **Choice:** a kerb runs from the road edge outward by its width; the road keeps its full width; the grass, the land and every drivable area start at the kerb's outer edge. **Alternatives:** keep kerbs on the road and paint track limits inside them (not what Matt asked); let areas overlap kerbs (two collision surfaces at almost the same height, which AC picks between unpredictably). **Why:** a kerb is then off the track, as on real circuits, and nothing lies on top of anything else.
+- **Areas are measured from the kerb's outer edge**, so a 6 m verge is 6 m past the kerb, and an area beside a kerb moves out by the kerb's width. The boundary is laid out from the bare road edge, then each sample moves outward square to the track by the kerb width at its own place (`ground/past_kerbs.rs`). **Alternatives:** keep offsets from the road edge (a point closer than the kerb's width would lie on the kerb); offset only the knots (where a kerb tapers between two knots the boundary crossed the seam, which the kerb circuit fixture showed). **Why:** the area keeps exactly the shape it has beside a bare road.
+- **Seams meet exactly at kerb ends.** A kerb's outer edge bends where its width tapers; the export adds a road frame at every bend and thins the road measuring out to the kerb edge, and area seams add a vertex at every bend. **Alternatives:** a smooth (S-curve) taper (still needs vertices closer than 0.5 m to meet within the validator's 5 cm); leave it (ground-gaps found 4 gaps of up to 11 cm). **Why:** the kerb mesh, the area seam and the land then share the bend points, so `ground-gaps` passes on every CI fixture and on Laguna Seca.
+- **A kerb's height tapers with its width at the ends.** **Alternative:** full height to the tip (a 15 cm ramp kerb ended in a near-vertical wall a few centimetres wide, which also showed as a 6 cm step against the ground beside it). **Why:** the ends keep the kerb's own slopes; this also looks and drives more like a real kerb end.
+- **`MAX_ROAD_SHARE` (40% of the half width) is removed**: off the road, a kerb keeps the width it is given (0.3 to 3 m). **Why:** the limit only existed to keep a lane on the road.
+- **Saved tracks change nothing on disk**: kerbs are still side, stations, width, height and profile, so every saved track gets the new placement when opened. An area that built before still builds (every CI fixture and Laguna Seca export and validate).
+- **Not done:** wall placement still measures its gap from the road edge, so a wall nearer than a kerb's width stands on it; the 3D preview's ground keeps a 2 m level shoulder from the road edge, so a kerb wider than that can be partly covered in the preview only.
 ## 2026-12-16: Editor: quick edits on large tracks
 
 - **Choice:** the 3D preview does nothing while hidden; its editing and selection
@@ -516,6 +528,32 @@ Checked each report item against the current code first. None of the ten items w
   from the cloud dev machine. Matt's machines will differ; the ratios should hold.
 
 
+## 2026-12-16: Road mesh and materials: multilayer texture foundation (T-165)
+
+- **Choice:** our own BC1/BC3 block encoder (principal-axis range fit) instead of the
+  proposal's `texpresso`. **Alternatives:** `texpresso` `RangeFit` (wrote one colour per
+  block: a broken fast path), `texpresso` `ClusterFit` (about 170 ms per 512 px texture,
+  ten times the live re-export budget), `intel_tex_2` (prebuilt native binaries, ruled
+  out). **Why:** about 11 ms per 512 px texture, under 2/255 mean error, no dependency.
+  Reverse: swap `encode_level` in `texture/dds/format.rs` for a crate.
+- **Choice:** BC1 drops alpha (never the punch-through mode); BC3 alpha uses the block's
+  own min and max with the 8-value table. **Why:** BC1 is for colour-only textures, and a
+  mask or macro that needs alpha goes in BC3.
+- **Choice:** our multilayer shader now follows AC's real maths, taken from the Custom
+  Shaders Patch recreations of Kunos' shaders (`acc-shaders/recreated`): detail layers
+  tile in world X and Z (`multR` is repeats per metre), mask weights are not normalised,
+  the colour's alpha scales the highlight, and `ksMultilayer_fresnel*` replaces
+  `ksSpecular` with its fresnel term. The lit family's detail map is weighted by
+  `1 - diffuse alpha`, as AC's `MultiMap` shaders do. **Alternatives:** keep the T-057
+  guesses (UV tiling, normalised mask). **Why:** Mugello measured 20 m per U and 92 m per
+  V on its road with `multR` 2, which only makes sense in world space; Formula Libre
+  adopts these shaders, so they must match AC. Reverse: none sensible.
+- **Choice:** detail normal maps are mapped (`txDetailNM` with `detailNMMult` for
+  multilayer, `txNormalDetail` with `detailNormalBlend` for `NMDetail`) with a
+  `use_detail_normal_map` switch, and `use_fresnel_specular` marks `_fresnel` shaders.
+  **Why:** the gap the texture research found; the switches keep unbound samplers from
+  changing the look. In Godot the detail normal is blended over `txNormal` in tangent
+  space (a plain mix, as AC's non-reoriented path does).
 ## 3D preview: driver's-eye camera along the line (2026-12-16)
 
 - **Choice:** the camera rides the racing line at 0.95 m above the road surface, tilted to the

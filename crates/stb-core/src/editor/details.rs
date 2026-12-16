@@ -9,7 +9,7 @@ use serde_json::{Map, Value, json};
 
 use super::document::{Document, EditError};
 use super::state::Editor;
-use crate::details::TrackDetails;
+use crate::details::{EXPORT_FOLDER_KEY, EXPORT_ID_KEY, TrackDetails};
 
 /// Save field holding the details. The web app keeps it as an unknown field.
 pub const DETAILS_FIELD: &str = "trackDetails";
@@ -59,7 +59,40 @@ impl Document {
     }
 }
 
+impl Document {
+    /// Sets where the track last exported to (T-152): its track id and folder.
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] when either text is too long; nothing changes then.
+    pub fn set_export_target(&mut self, id: &str, folder: &str) -> Result<(), EditError> {
+        let mut next = self.details.clone();
+        for (key, text) in [(EXPORT_ID_KEY, id), (EXPORT_FOLDER_KEY, folder)] {
+            next.set(key, text)
+                .map_err(|e| EditError::BadField(e.to_string()))?;
+        }
+        self.details = next;
+        Ok(())
+    }
+
+    /// Copies `from`'s export target onto this document, for undo and redo to keep.
+    pub(super) fn keep_export_target(&mut self, from: &Document) {
+        self.details.export_id.clone_from(&from.details.export_id);
+        self.details
+            .export_folder
+            .clone_from(&from.details.export_folder);
+    }
+}
+
 impl Editor {
+    /// Remembers where the track exported to. It is not an edit: it makes no undo
+    /// step, and undo and redo keep it as it is.
+    ///
+    /// # Errors
+    /// See [`Document::set_export_target`].
+    pub fn set_export_target(&mut self, id: &str, folder: &str) -> Result<(), EditError> {
+        self.doc.set_export_target(id, folder)
+    }
+
     /// Sets one detail. Rapid changes to the same detail make one undo step.
     ///
     /// # Errors
