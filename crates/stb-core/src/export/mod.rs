@@ -17,7 +17,7 @@ mod write;
 pub use error::ExportError;
 pub use files::{
     DEFAULT_TEXTURE_SIDE, ExportSpec, PitAi, TrackFile, TrackFiles, build_track_files,
-    build_track_files_with_ai,
+    build_track_files_with_ai, build_track_files_with_macro, road_textures,
 };
 pub use paths::PIT_LANE;
 pub use prepare::{StartAt, lap_start, prepare_line};

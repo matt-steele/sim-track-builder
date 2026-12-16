@@ -115,6 +115,60 @@ fn refuses_out_of_range_texture_sizes() {
 }
 
 #[test]
+fn checked_side_keeps_the_sides_the_encoder_can_make() {
+    for side in [MIN_TEXTURE_SIDE, DEFAULT_TEXTURE_SIDE, MAX_TEXTURE_SIDE] {
+        let good = ExportSpec {
+            texture_side: side,
+            ..spec()
+        };
+        assert_eq!(checked_side(&good).unwrap(), side);
+    }
+    let bad = ExportSpec {
+        texture_side: MAX_TEXTURE_SIDE + 1,
+        ..spec()
+    };
+    assert!(matches!(
+        checked_side(&bad),
+        Err(ExportError::BadSetting(_))
+    ));
+}
+
+#[test]
+fn road_textures_refuse_out_of_range_sizes() {
+    let bad = ExportSpec {
+        texture_side: 0,
+        ..spec()
+    };
+    assert!(matches!(
+        road_textures(&line(), &line(), &bad),
+        Err(ExportError::BadSetting(_))
+    ));
+}
+
+#[test]
+fn files_built_from_made_ahead_textures_match_the_one_step_build() {
+    // The editor makes the road textures on another thread first: the folder is the same.
+    let (road, spec) = (line(), spec());
+    let made = road_textures(&road, &road, &spec).unwrap();
+    let ahead = build_track_files_with_macro(&road, &road, &spec, made).unwrap();
+    let whole = build_track_files_with_ai(&road, &road, &spec).unwrap();
+    assert_eq!(ahead.files, whole.files);
+}
+
+#[test]
+fn files_with_a_made_macro_refuse_out_of_range_sizes() {
+    let made = road_textures(&line(), &line(), &spec()).unwrap();
+    let bad = ExportSpec {
+        texture_side: MAX_TEXTURE_SIDE + 1,
+        ..spec()
+    };
+    assert!(matches!(
+        build_track_files_with_macro(&line(), &line(), &bad, made),
+        Err(ExportError::BadSetting(_))
+    ));
+}
+
+#[test]
 fn bad_scene_settings_surface_as_scene_errors() {
     let bad = ExportSpec::new("bad name!");
     let bad = ExportSpec {
