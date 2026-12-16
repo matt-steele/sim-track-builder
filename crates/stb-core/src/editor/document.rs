@@ -334,10 +334,11 @@ impl Document {
         Ok(())
     }
 
-    /// Sets every element to the same width (TRK-2).
+    /// Sets every element to the same width (TRK-2). Corner radii stay the same in metres,
+    /// so the layout keeps its shape and a closed loop stays closed (T-146).
     pub fn set_all_widths(&mut self, width_m: f64) {
         for element in &mut self.track.elements {
-            super::patch::set_width(element, width_m);
+            super::patch::set_width_keeping_radius(element, width_m);
         }
     }
 

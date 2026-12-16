@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::document::{Document, EditError};
 use super::fields::RADIUS_FIELD;
-use crate::layout::{ElementSpec, tightness_for_radius};
+use crate::layout::{ElementSpec, default_corner_radius, default_length_m, tightness_for_radius};
 
 /// The tag field, which changes only through [`Document::change_kind`].
 const KIND_FIELD: &str = "kind";
@@ -16,6 +16,30 @@ pub(super) fn set_width(element: &mut ElementSpec, width_m: f64) {
     match element {
         ElementSpec::Straight(s) => s.width_m = width_m,
         ElementSpec::Corner(c) => c.width_m = width_m,
+    }
+}
+
+/// Sets an element's width and keeps a corner's radius in metres: its tightness is
+/// re-derived for the new width, so the road gets wider without the corner growing and
+/// opening the loop (T-146). A straight's length is pinned too, so it does not follow the width. A radius the new width cannot reach goes to its nearest end.
+pub(super) fn set_width_keeping_radius(element: &mut ElementSpec, width_m: f64) {
+    // Step 1: the radius in metres before the change; a straight with no set length
+    // keeps the length its old width gave it, as the default length follows the width.
+    let radius = match element {
+        ElementSpec::Corner(c) => Some(default_corner_radius(c)),
+        ElementSpec::Straight(s) => {
+            s.length_m = Some(
+                s.length_m
+                    .unwrap_or_else(|| default_length_m(&ElementSpec::Straight(s.clone()))),
+            );
+            None
+        }
+    };
+    // Step 2: the new width.
+    set_width(element, width_m);
+    // Step 3: the tightness that gives the same radius at the new width.
+    if let (ElementSpec::Corner(c), Some(radius)) = (element, radius) {
+        c.tightness = tightness_for_radius(width_m, radius);
     }
 }
 

@@ -481,3 +481,8 @@ Checked each report item against the current code first. None of the ten items w
   orbit target. **Alternatives:** raycast against the road and ground meshes (slower, and
   misses over sky). **Why:** stable, no mesh query; the point under the cursor stays put on
   flat ground and is close on hills. Reverse: `OrbitCamera.plane_hit`.
+
+## Track layout: safe width and loop edits
+
+- **2026-12-16:** All widths keeps corner radii in metres (re-derives tightness) and pins unset straight lengths. **Alternatives:** warn and offer to keep radii (rejected: the scaling was never wanted); leave straights unpinned (rejected: default length follows width, so the lap still grew). **Why:** a width change must not undo the layout (T-146). Reverse: use `set_width` in `Document::set_all_widths`.
+- **2026-12-16:** T-148 is met by pointing a broken loop's message at Auto-close, since Close loop already falls back to it (T-101). **Alternative:** a new dialog (rejected: more UI for the same action).
