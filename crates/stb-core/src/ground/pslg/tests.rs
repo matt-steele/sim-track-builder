@@ -167,3 +167,22 @@ fn shared_edges_appear_once() {
     assert_eq!(graph.nodes.len(), 6);
     assert_eq!(graph.edges.len(), 7);
 }
+
+#[test]
+fn the_later_ring_wins_a_shared_vertex_only_when_asked() {
+    // Two two-vertex rings meeting at (10, 0) at different heights.
+    let rings = vec![
+        vec![v(0.0, 0.0, 1.0), v(10.0, 0.0, 1.0)],
+        vec![v(10.0, 0.0, 5.0), v(10.0, 10.0, 5.0)],
+    ];
+    let shared = |graph: &PlanarGraph| {
+        graph
+            .nodes
+            .iter()
+            .find(|n| (n.x - 10.0).abs() < 1e-9 && n.y.abs() < 1e-9)
+            .unwrap()
+            .height_m
+    };
+    assert_eq!(shared(&planar_graph(&rings)), 1.0);
+    assert_eq!(shared(&planar_graph_with(&rings, true)), 5.0);
+}

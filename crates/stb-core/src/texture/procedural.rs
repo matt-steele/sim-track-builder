@@ -80,10 +80,16 @@ fn value_noise(u: f32, v: f32, cells: u32, seed: u32) -> f32 {
 
 /// Fractal noise at `(u, v)` in 0..1: octaves of value noise, each twice as fine and half as strong.
 pub(super) fn fractal(u: f32, v: f32, seed: u32) -> f32 {
+    fractal_octaves(u, v, seed, (BASE_CELLS, OCTAVES))
+}
+
+/// Fractal noise at `(u, v)` in 0..1 from `octaves` octaves of value noise, the first
+/// with `base_cells` cells across, each next twice as fine and half as strong.
+pub(super) fn fractal_octaves(u: f32, v: f32, seed: u32, (base_cells, octaves): (u32, u32)) -> f32 {
     let (mut sum, mut weight, mut total) = (0.0, 1.0, 0.0);
-    for octave in 0..OCTAVES {
+    for octave in 0..octaves {
         let octave_seed = seed * SEED_STRIDE + octave;
-        sum += weight * value_noise(u, v, BASE_CELLS << octave, octave_seed);
+        sum += weight * value_noise(u, v, base_cells << octave, octave_seed);
         total += weight;
         weight /= 2.0;
     }

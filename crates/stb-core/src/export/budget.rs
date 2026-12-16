@@ -28,7 +28,8 @@ pub fn texture_bytes(side: u32) -> u64 {
         .map(|&kind| {
             let made = match kind {
                 SurfaceTexture::RoadMacro => macro_side(side),
-                SurfaceTexture::LandMacro => land_macro_side(side),
+                // The photo's macro, or the no-photo drift when that is bigger.
+                SurfaceTexture::LandMacro => land_macro_side(side).max(kind.side_for(side)),
                 _ => kind.side_for(side),
             };
             dds_file_size(kind.format(), made, made) as u64

@@ -47,6 +47,6 @@ fn the_site_photo_brings_its_own_colour_over_a_grain() {
     assert_eq!(GroundMaterial::SitePhoto.detail(8), grain(8));
     assert_eq!(
         GroundMaterial::Scrub.detail(8),
-        LibraryTexture::Scrub.square(8)
+        flatten(&LibraryTexture::Scrub.square(8))
     );
 }
