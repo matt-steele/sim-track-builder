@@ -36,7 +36,9 @@ fn writes_the_ai_line_from_its_own_frames() {
     .unwrap();
     let files = build_track_files_with_ai(&road, &ai, &spec()).unwrap();
     let points = crate::acdata::read_fast_lane(files.get("ai/fast_lane.ai").unwrap()).unwrap();
-    let own = crate::acdata::read_fast_lane(&write_fast_lane(&ai, &spec().ai).unwrap()).unwrap();
+    let own =
+        crate::acdata::read_fast_lane(&crate::acdata::write_fast_lane(&ai, &spec().ai).unwrap())
+            .unwrap();
     assert_eq!(points, own);
 }
 

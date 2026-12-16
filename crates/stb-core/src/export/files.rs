@@ -11,7 +11,7 @@ use super::textures::{
 };
 use crate::acdata::{
     AiParams, LapSection, MapPlacement, Run, SpeedLimit, TrackInfo, lighting_ini, map_ini,
-    models_ini, sections_ini, surfaces_ini, ui_track_json, write_fast_lane, write_pit_lane,
+    models_ini, sections_ini, surfaces_ini, ui_track_json, write_pit_lane, write_racing_line,
 };
 use crate::details::DEFAULT_TAGS;
 use crate::kn5::write_kn5;
@@ -199,8 +199,11 @@ fn ui_images(line: &Centreline) -> Result<[TrackFile; 2], ExportError> {
 
 /// `ui/ui_track.json` for the track.
 fn ui_json(line: &Centreline, spec: &ExportSpec) -> Result<TrackFile, ExportError> {
-    // Positive area means clockwise on the map (Z down), as calibrated on Mugello.
-    let run = if line.signed_area_xz() > 0.0 {
+    // Positive area means clockwise on the map (Z down), as calibrated on Mugello. An
+    // open road has no lap to go round (T-071).
+    let run = if line.is_open() {
+        Run::PointToPoint
+    } else if line.signed_area_xz() > 0.0 {
         Run::Clockwise
     } else {
         Run::Anticlockwise
@@ -303,7 +306,7 @@ pub fn build_track_files_with_macro(
         text_file(SURFACES_INI, surfaces_ini(&Surface::ALL)),
         TrackFile {
             path: FAST_LANE.to_owned(),
-            bytes: write_fast_lane(ai_line, &spec.ai)?,
+            bytes: write_racing_line(ai_line, &spec.ai)?,
         },
         ui_json(line, spec)?,
         text_file(LIGHTING_INI, lighting_ini(ac_sun(&spec.sky))),

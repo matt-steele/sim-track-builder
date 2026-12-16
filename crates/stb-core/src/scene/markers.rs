@@ -125,30 +125,38 @@ pub fn marker_mesh(material: i32) -> Mesh {
     }
 }
 
-/// Builds every marker node for a track whose start line is at distance 0.
+/// Builds every marker node for a track whose start line is `origin_m` metres along
+/// `line`: 0 on a circuit, which the export restarts at its start line, or the start
+/// gate on a point-to-point road (T-071).
 ///
-/// Inputs: the centreline, how many slots and boxes, their `shape` (T-023), and the
-/// material the marker cubes use. Output: nodes to add under the root. Grid slot 0 is
+/// Inputs: the centreline, the start line's distance, how many slots and boxes, their
+/// `shape` (T-023), and the material the marker cubes use. Output: nodes to add under the root. Grid slot 0 is
 /// the pole, nearest the start line; slots fill each row across going back. Pit boxes
 /// run along the pit side of the road past the start line. The timing gates are not
 /// included: see [`super::timing_gates`].
 #[must_use]
 pub fn place_markers(
     line: &Centreline,
+    origin_m: f64,
     layout: MarkerLayout,
     shape: &GridShape,
     material: i32,
 ) -> Vec<Node> {
-    let pits = beside_road_pits(line, layout.pit_boxes, shape);
-    place_markers_with_pits(line, layout, shape, &pits, material)
+    let pits = beside_road_pits(line, origin_m, layout.pit_boxes, shape);
+    place_markers_with_pits(line, origin_m, layout, shape, &pits, material)
 }
 
 /// Where `count` pit boxes go on a track without a pit lane: outside the road edge on
-/// `shape`'s pit side, in order along the straight past the start line.
-fn beside_road_pits(line: &Centreline, count: usize, shape: &GridShape) -> Vec<Frame> {
+/// `shape`'s pit side, in order along the straight past the start line at `origin_m`.
+fn beside_road_pits(
+    line: &Centreline,
+    origin_m: f64,
+    count: usize,
+    shape: &GridShape,
+) -> Vec<Frame> {
     (0..count)
         .map(|index| {
-            let distance = shape.pit_ahead(index);
+            let distance = origin_m + shape.pit_ahead(index);
             let frame = line.sample_at(distance);
             let lateral = shape.pit_lateral(index, frame.half_width_left, frame.half_width_right);
             placed(line, distance, lateral)
@@ -156,12 +164,14 @@ fn beside_road_pits(line: &Centreline, count: usize, shape: &GridShape) -> Vec<F
         .collect()
 }
 
-/// Builds every marker node as [`place_markers`] does, but with the pit boxes at
+/// Builds every marker node as [`place_markers`] does (the start line `origin_m` metres
+/// along `line`), but with the pit boxes at
 /// `pits` (a pit lane's boxes, T-039) instead of beside the road. `layout.pit_boxes`
 /// is not used: there is one `AC_PIT_n` per frame in `pits`.
 #[must_use]
 pub fn place_markers_with_pits(
     line: &Centreline,
+    origin_m: f64,
     layout: MarkerLayout,
     shape: &GridShape,
     pits: &[Frame],
@@ -171,7 +181,7 @@ pub fn place_markers_with_pits(
     // Grid: the slots in `shape`'s rows and columns, pole at the front.
     for slot in 0..layout.grid_slots {
         let (behind, lateral) = shape.slot_offset(slot);
-        let frame = placed(line, -behind, lateral);
+        let frame = placed(line, origin_m - behind, lateral);
         nodes.push(marker(&format!("AC_START_{slot}"), &frame, material));
     }
     for (index, frame) in pits.iter().enumerate() {
@@ -179,7 +189,7 @@ pub fn place_markers_with_pits(
     }
     nodes.push(marker(
         "AC_HOTLAP_START_0",
-        &placed(line, -hotlap_setback(layout, shape), 0.0),
+        &placed(line, origin_m - hotlap_setback(layout, shape), 0.0),
         material,
     ));
     nodes
@@ -191,5 +201,7 @@ pub fn is_marker(node: &Node) -> bool {
     node.name.starts_with("AC_") && matches!(node.kind, NodeKind::Dummy { .. })
 }
 
+#[cfg(test)]
+mod placement_tests;
 #[cfg(test)]
 mod tests;

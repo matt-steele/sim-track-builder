@@ -56,12 +56,12 @@ fn total_turning_adds_turns_either_way() {
 #[test]
 fn a_bend_within_the_limit_passes_and_one_past_it_fails() {
     let gentle = lap(1000.0, &[(20.0, 15.0)]);
-    assert_eq!(check_grid_bend(&gentle, 50.0, 60.0), Ok(()));
+    assert_eq!(check_grid_bend(&gentle, 0.0, 50.0, 60.0), Ok(()));
     let at_limit = lap(1000.0, &[(20.0, GRID_MAX_BEND_DEG)]);
-    assert_eq!(check_grid_bend(&at_limit, 50.0, 60.0), Ok(()));
+    assert_eq!(check_grid_bend(&at_limit, 0.0, 50.0, 60.0), Ok(()));
     let past = lap(1000.0, &[(20.0, 20.6)]);
     assert_eq!(
-        check_grid_bend(&past, 50.0, 60.0),
+        check_grid_bend(&past, 0.0, 50.0, 60.0),
         Err(SceneError::NotStraight(110.0))
     );
 }
@@ -70,7 +70,29 @@ fn a_bend_within_the_limit_passes_and_one_past_it_fails() {
 fn a_chicane_counts_both_of_its_turns() {
     let chicane = lap(1000.0, &[(20.0, 15.0), (40.0, -15.0)]);
     assert_eq!(
-        check_grid_bend(&chicane, 50.0, 60.0),
+        check_grid_bend(&chicane, 0.0, 50.0, 60.0),
         Err(SceneError::NotStraight(110.0))
     );
+}
+
+#[test]
+fn an_open_road_needs_its_ends_and_a_lap_must_have_none() {
+    // The same frames as a lap and as an open road.
+    let closed = lap(1_000.0, &[]);
+    let open = Centreline::open(closed.frames().to_vec()).unwrap();
+    let mut spec = SceneSpec::new("t");
+    assert_eq!(check_open_ends(&closed, &spec), Ok(()));
+    assert_eq!(check_open_ends(&open, &spec), Err(SceneError::OpenMismatch));
+    spec.ends = Some(crate::scene::RoadEnds {
+        start_m: 100.0,
+        finish_m: 900.0,
+    });
+    assert_eq!(spec.start_m(), 100.0);
+    assert_eq!(check_open_ends(&open, &spec), Ok(()));
+    assert_eq!(
+        check_open_ends(&closed, &spec),
+        Err(SceneError::OpenMismatch)
+    );
+    // The grid's bend is measured round the start line, wherever it is.
+    assert_eq!(check_grid_bend(&open, 100.0, 50.0, 60.0), Ok(()));
 }

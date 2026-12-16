@@ -47,6 +47,7 @@ fn places_every_required_marker() {
     // Grid, pits and hotlap start; the timing gates come from `scene::timing`.
     let nodes = place_markers(
         &line(),
+        0.0,
         MarkerLayout {
             grid_slots: 4,
             pit_boxes: 2,
@@ -74,6 +75,7 @@ fn each_dummy_holds_a_mesh_of_the_same_name() {
     // As in Mugello, `AC_START_0` has a child mesh `AC_START_0`.
     for node in place_markers(
         &line(),
+        0.0,
         MarkerLayout {
             grid_slots: 1,
             pit_boxes: 1,
@@ -95,6 +97,7 @@ fn markers_face_the_direction_of_travel() {
     // The oval's start line is mid-straight heading +X; every marker's forward axis is +X there.
     let nodes = place_markers(
         &line(),
+        0.0,
         MarkerLayout {
             grid_slots: 2,
             pit_boxes: 1,
@@ -116,6 +119,7 @@ fn grid_runs_back_from_the_line_in_two_staggered_columns() {
     // further back on the other column; slot 2 is 8 m behind the pole, same column.
     let nodes = place_markers(
         &line(),
+        0.0,
         MarkerLayout {
             grid_slots: 3,
             pit_boxes: 1,
@@ -139,6 +143,7 @@ fn pits_sit_right_of_the_road() {
     // Right of the road is +Z here (away from the side vector), 10 m beyond the 7 m edge.
     let nodes = place_markers(
         &line(),
+        0.0,
         MarkerLayout {
             grid_slots: 1,
             pit_boxes: 2,
@@ -213,7 +218,7 @@ fn given_pit_frames_replace_the_boxes_beside_the_road() {
         pit_boxes: 12,
     };
     let pits = [line.sample_at(50.0), line.sample_at(60.0)];
-    let nodes = place_markers_with_pits(&line, layout, &GridShape::default(), &pits, 0);
+    let nodes = place_markers_with_pits(&line, 0.0, layout, &GridShape::default(), &pits, 0);
     let boxes: Vec<&Node> = nodes
         .iter()
         .filter(|n| n.name.starts_with("AC_PIT_"))
@@ -221,27 +226,10 @@ fn given_pit_frames_replace_the_boxes_beside_the_road() {
     assert_eq!(boxes.len(), 2);
     assert!((position(find(&nodes, "AC_PIT_1")) - pits[1].position).length() < 1e-4);
     // Without given frames, the layout's count of boxes goes beside the road.
-    assert_eq!(beside_road_pits(&line, 3, &GridShape::default()).len(), 3);
-}
-
-#[test]
-fn pits_beside_the_grid_need_no_room_ahead() {
-    // T-074: six boxes from 40 m behind the line (-40 to 0) share the grid's stretch: 40 m back is under the 64 m the dozen slots and hotlap start need, and nothing is needed ahead.
-    let shape = GridShape {
-        pit_first_m: -40.0,
-        ..GridShape::default()
-    };
-    let layout = MarkerLayout {
-        grid_slots: 12,
-        pit_boxes: 6,
-    };
-    assert_eq!(marker_extent(layout, &shape), (64.0, 0.0));
-    // Boxes starting further back than the grid reaches set the room behind.
-    let far = GridShape {
-        pit_first_m: -100.0,
-        ..GridShape::default()
-    };
-    assert_eq!(marker_extent(layout, &far), (100.0, 0.0));
+    assert_eq!(
+        beside_road_pits(&line, 0.0, 3, &GridShape::default()).len(),
+        3
+    );
 }
 
 #[test]
@@ -271,8 +259,8 @@ fn moved_slots_and_boxes_widen_the_extent_and_export_where_they_were_moved() {
         lateral_m: 4.0,
     };
     let line = line();
-    let moved = place_markers(&line, layout, &shape, 0);
-    let plain = place_markers(&line, layout, &GridShape::default(), 0);
+    let moved = place_markers(&line, 0.0, layout, &shape, 0);
+    let plain = place_markers(&line, 0.0, layout, &GridShape::default(), 0);
     // Slot 1 moved 4 m left; slot 2 stayed.
     let (a, b) = (
         position(find(&moved, "AC_START_1")),

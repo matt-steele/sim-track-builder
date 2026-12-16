@@ -101,3 +101,41 @@ fn samples_at_one_place_do_not_divide_by_zero() {
     assert!((line - 1.0).abs() < 1e-9);
     assert!((strength - 1.0).abs() < 1e-9);
 }
+
+#[test]
+fn an_open_profile_holds_its_end_samples_instead_of_wrapping() {
+    // The same two samples on a 100 m open road: before the first and after the last
+    // the profile holds that sample, never blending with the other end.
+    let profile = WearProfile::open(
+        &[sample(75.0, -2.0, 0.0, 0.0), sample(25.0, 2.0, 1.0, 1.0)],
+        100.0,
+    );
+    assert!((profile.at(0.0).unwrap().0 - 2.0).abs() < 1e-9);
+    assert!((profile.at(95.0).unwrap().0 + 2.0).abs() < 1e-9);
+    assert!(profile.at(50.0).unwrap().0.abs() < 1e-9);
+}
+
+#[test]
+fn the_last_point_of_an_open_road_is_found_at_its_end_not_its_start() {
+    // From the last frame of an open straight, even a point beside the road's start
+    // is not looked for round the end (as it would be on a lap).
+    let frames: Vec<Frame> = (0..=20)
+        .map(|i| {
+            let d = f64::from(i) * 5.0;
+            Frame::flat(
+                Vec3::new(d, 0.0, 0.0),
+                Vec3::new(1.0, 0.0, 0.0),
+                d,
+                5.0,
+                5.0,
+            )
+        })
+        .collect();
+    let road = Centreline::open(frames).unwrap();
+    let last = road.frames().len() - 1;
+    assert_eq!(nearest_ahead(&road, last, Vec3::new(0.5, 0.0, 0.0)), last);
+    assert_eq!(
+        nearest_ahead(&road, last - 1, Vec3::new(99.0, 0.0, 0.0)),
+        last
+    );
+}

@@ -1,7 +1,7 @@
 //! The AI points placed on the road (T-175): how far round the lap each one is and
 //! how far across, with its smoothed load, then resampled evenly along the lap.
 
-use super::load::{PointLoad, smoothed};
+use super::load::{PointLoad, smoothed, smoothed_open};
 use crate::acdata::AiPoint;
 use crate::math::Vec3;
 use crate::track::{Centreline, Frame};
@@ -43,10 +43,15 @@ pub fn wear_samples(
     loads: &[PointLoad],
     spacing_m: f64,
 ) -> Vec<WearSample> {
-    // Step 1: smooth the loads and the braking round the loop.
+    // Step 1: smooth the loads and the braking round the loop, or along an open road.
     let radius = (SMOOTH_WINDOW_M / 2.0 / spacing_m).round() as usize;
-    let load = smoothed(&loads.iter().map(|l| l.load).collect::<Vec<_>>(), radius);
-    let braking = smoothed(&loads.iter().map(|l| l.braking).collect::<Vec<_>>(), radius);
+    let smooth = if road.is_open() {
+        smoothed_open
+    } else {
+        smoothed
+    };
+    let load = smooth(&loads.iter().map(|l| l.load).collect::<Vec<_>>(), radius);
+    let braking = smooth(&loads.iter().map(|l| l.braking).collect::<Vec<_>>(), radius);
     // Step 2: the first point's frame from the whole lap, then each next one ahead.
     let frames = road.frames();
     let mut at = points.first().map_or(0, |p| nearest(frames, p.position));
@@ -83,13 +88,19 @@ fn nearest(frames: &[Frame], p: Vec3) -> usize {
 }
 
 /// The index of the frame nearest `p` from frame `from` up to [`LOOKAHEAD_M`] on
-/// round the lap.
+/// round the lap, or on to the end of an open road.
 fn nearest_ahead(road: &Centreline, from: usize, p: Vec3) -> usize {
-    // Walk on while the frames are within the lookahead, keeping the nearest.
+    // Walk on while the frames are within the lookahead, keeping the nearest; an open
+    // road stops at its last frame instead of wrapping to its first.
     let frames = road.frames();
+    let end = if road.is_open() {
+        frames.len()
+    } else {
+        from + frames.len()
+    };
     let start = frames[from].distance;
     let ahead = |k: usize| (frames[k % frames.len()].distance - start).rem_euclid(road.length());
-    (from..from + frames.len())
+    (from..end)
         .take_while(|&k| k == from || ahead(k) <= LOOKAHEAD_M)
         .min_by(|&a, &b| {
             let d = |k: usize| plan_distance(frames[k % frames.len()].position, p);
@@ -123,6 +134,20 @@ impl WearProfile {
     /// the nearest samples either side (round the start line). Empty with no samples.
     #[must_use]
     pub fn new(samples: &[WearSample], length_m: f64) -> Self {
+        Self::along(samples, length_m, false)
+    }
+
+    /// The profile of an open road `length_m` long (a point-to-point track, T-071)
+    /// through `samples`: as [`Self::new`], but past the first or last sample it holds
+    /// that sample's wear instead of blending with the other end's.
+    #[must_use]
+    pub fn open(samples: &[WearSample], length_m: f64) -> Self {
+        Self::along(samples, length_m, true)
+    }
+
+    /// The profile through `samples` along `length_m`, round a lap or, when `open`,
+    /// from one end to the other.
+    fn along(samples: &[WearSample], length_m: f64, open: bool) -> Self {
         // Step 1: the samples in lap order.
         let mut sorted = samples.to_vec();
         sorted.sort_by(|a, b| a.along_m.total_cmp(&b.along_m));
@@ -142,7 +167,7 @@ impl WearProfile {
         for k in 0..steps {
             let s = k as f64 * PROFILE_STEP_M;
             next += sorted[next..].iter().take_while(|w| w.along_m < s).count();
-            let (a, b) = around(&sorted, next, length_m);
+            let (a, b) = around(&sorted, next, length_m, open);
             let gap = b.along_m - a.along_m;
             let t = if gap > 0.0 {
                 ((s - a.along_m) / gap).clamp(0.0, 1.0)
@@ -179,9 +204,17 @@ impl WearProfile {
 
 /// The samples either side of the one at `next` in `sorted` (the first at or past
 /// the step), the last before the start line counting a lap back and the first a lap on.
-fn around(sorted: &[WearSample], next: usize, length_m: f64) -> (WearSample, WearSample) {
+/// On an `open` road an end sample stands on both sides instead.
+fn around(
+    sorted: &[WearSample],
+    next: usize,
+    length_m: f64,
+    open: bool,
+) -> (WearSample, WearSample) {
     let last = sorted.len() - 1;
     match next {
+        0 if open => (sorted[0], sorted[0]),
+        n if open && n > last => (sorted[last], sorted[last]),
         0 => {
             let mut a = sorted[last];
             a.along_m -= length_m;

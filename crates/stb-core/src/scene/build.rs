@@ -8,6 +8,7 @@ use super::layout::TextureLayout;
 use super::markers::{MarkerLayout, place_markers, place_markers_with_pits};
 use super::material::DetailTiles;
 use super::material::{MARKER_MATERIAL_INDEX, SceneAssets, scene_materials};
+use super::open_ends::{RoadEnds, ab_gates};
 use super::paint::add_paint;
 use super::spawn::{SPAWN_CLEARANCE_M, ground_probe, stand_spawns};
 use super::timing::timing_gates;
@@ -90,6 +91,9 @@ pub struct SceneSpec {
     /// the one start/finish line most tracks have; the sector lines'
     /// `sector_fractions` are measured from the timing line.
     pub timing_start: f64,
+    /// The start and finish gates of a point-to-point road (T-071), which replace the
+    /// lap's timing gates; `None` on a circuit. Set exactly when the road is open.
+    pub ends: Option<RoadEnds>,
 }
 
 impl SceneSpec {
@@ -111,7 +115,15 @@ impl SceneSpec {
             kerbs: KerbBands::default(),
             sector_fractions: AUTOMATIC_SECTOR_FRACTIONS.to_vec(),
             timing_start: 0.0,
+            ends: None,
         }
+    }
+
+    /// How far along the road the start line is, metres: the start gate on a
+    /// point-to-point road, else 0, where the export restarts a circuit.
+    #[must_use]
+    pub fn start_m(&self) -> f64 {
+        self.ends.map_or(0.0, |e| e.start_m)
     }
 
     /// The markers placed along the road: the grid, and the pit boxes unless a pit
@@ -175,20 +187,28 @@ pub fn build_scene(
     let mut root = Node::dummy(&format!("FBX: {}.fbx", spec.name), crate::kn5::IDENTITY);
     root.children.extend(ground_nodes(line, spec, &layout)?);
     // The markers go after the ground, with the boxes on the pit lane if there is one.
-    let (counts, shape) = (spec.road_markers(), &spec.grid);
+    let (counts, shape, origin) = (spec.road_markers(), &spec.grid, spec.start_m());
     let mut markers = match &spec.pit {
-        Some(pit) => {
-            place_markers_with_pits(line, counts, shape, &pit.boxes, MARKER_MATERIAL_INDEX)
-        }
-        None => place_markers(line, counts, shape, MARKER_MATERIAL_INDEX),
+        Some(pit) => place_markers_with_pits(
+            line,
+            origin,
+            counts,
+            shape,
+            &pit.boxes,
+            MARKER_MATERIAL_INDEX,
+        ),
+        None => place_markers(line, origin, counts, shape, MARKER_MATERIAL_INDEX),
     };
-    let timing_m = spec.timing_start * line.length();
-    markers.extend(timing_gates(
-        line,
-        timing_m,
-        &sector_m,
-        MARKER_MATERIAL_INDEX,
-    ));
+    // A point-to-point road is timed from its start gate to its finish gate (T-071).
+    markers.extend(match spec.ends {
+        Some(ends) => ab_gates(line, ends, MARKER_MATERIAL_INDEX),
+        None => timing_gates(
+            line,
+            spec.timing_start * line.length(),
+            &sector_m,
+            MARKER_MATERIAL_INDEX,
+        ),
+    });
     // Spawns stand a set height above the ground just built, not on the centreline's idea of it.
     let ground = ground_probe(&root.children);
     stand_spawns(&mut markers, &ground, SPAWN_CLEARANCE_M);

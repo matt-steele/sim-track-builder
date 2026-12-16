@@ -12,6 +12,8 @@ pub enum Run {
     Clockwise,
     /// Anticlockwise on the map.
     Anticlockwise,
+    /// From A to B with no lap (T-071).
+    PointToPoint,
 }
 
 impl Run {
@@ -21,6 +23,7 @@ impl Run {
         match self {
             Self::Clockwise => "clockwise",
             Self::Anticlockwise => "anticlockwise",
+            Self::PointToPoint => "point-to-point",
         }
     }
 }

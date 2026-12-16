@@ -68,3 +68,35 @@ fn bad_ai_settings_are_refused() {
         Err(AiError::BadParams)
     );
 }
+
+/// A straight open road (a point-to-point track) `length` metres east, frames every 5 m.
+fn open_straight(length: f64) -> Centreline {
+    let frames = (0..=(length / 5.0) as usize)
+        .map(|i| {
+            let d = i as f64 * 5.0;
+            crate::track::Frame::flat(
+                crate::math::Vec3::new(d, 0.0, 0.0),
+                crate::math::Vec3::new(1.0, 0.0, 0.0),
+                d,
+                5.0,
+                5.0,
+            )
+        })
+        .collect();
+    Centreline::open(frames).unwrap()
+}
+
+#[test]
+fn an_open_road_has_no_phantom_corner_at_its_ends() {
+    // A straight run: nothing corners, so the start wears like the middle, and only
+    // the real braking to a stop at the end darkens the band.
+    let road = open_straight(600.0);
+    let layout = TextureLayout::new(road.frames(), road.length(), &[]).unwrap();
+    let image = road_wear(&road, &road, &AiParams::default(), &layout, 1024).unwrap();
+    let (start, middle) = (
+        red(&image, &layout, 2.0, 0.0),
+        red(&image, &layout, 300.0, 0.0),
+    );
+    assert_eq!(start, middle);
+    assert!(red(&image, &layout, 595.0, 0.0) < middle);
+}

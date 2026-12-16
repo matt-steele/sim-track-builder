@@ -74,3 +74,28 @@ fn set_point_to_point_is_one_undo_step_and_opens_the_layout() {
     assert!(!ed.document().is_point_to_point());
     assert!(ed.layout().closed);
 }
+
+#[test]
+fn a_file_marked_both_closed_and_point_to_point_loads_as_a_circuit() {
+    let mut doc = document();
+    doc.set_point_to_point(true);
+    let text = doc.to_file_text("t", "2026-12-16T00:00:00Z");
+    assert!(text.contains("\"closed\":false"));
+    let both = text.replace("\"closed\":false", "\"closed\":true");
+    let back = open_file(&both).unwrap();
+    assert!(back.track().closed && !back.is_point_to_point());
+}
+
+#[test]
+fn finish_runout_m_is_for_point_to_point_tracks_and_stops_a_fast_car() {
+    let mut ed = Editor::default();
+    ed.open(document(), 0).unwrap();
+    let params = AiParams::default();
+    assert_eq!(ed.finish_runout_m(&params), None);
+    ed.set_point_to_point(true, 0).unwrap();
+    let runout = ed.finish_runout_m(&params).expect("point-to-point");
+    assert!(
+        runout >= MIN_FINISH_RUNOUT_M && runout < ed.layout().length_m,
+        "{runout}"
+    );
+}

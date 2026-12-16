@@ -11,3 +11,17 @@ fn a_bad_grid_says_which_field() {
         format!("grid slots must be between 1 and {MAX_SLOTS}")
     );
 }
+
+#[test]
+fn point_to_point_errors_say_what_to_do() {
+    assert!(
+        SceneError::OpenTooShort(250.0)
+            .to_string()
+            .contains("250 m")
+    );
+    assert!(
+        SceneError::OpenMismatch
+            .to_string()
+            .contains("point-to-point")
+    );
+}

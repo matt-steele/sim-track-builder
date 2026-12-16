@@ -10,6 +10,7 @@ mod kerb;
 mod layout;
 mod markers;
 mod material;
+mod open_ends;
 mod paint;
 mod pit;
 mod spawn;
@@ -48,6 +49,9 @@ pub use material::{
     AREA_GRAIN_TILE_M, AreaTextures, DetailTiles, FresnelLook, GRASS_FRESNEL, LayerNames,
     LayerTextures, MULTILAYER_SHADER, NM_DETAIL_SHADER, ROAD_FRESNEL, SceneAssets,
     surface_material,
+};
+pub use open_ends::{
+    AB_FINISH, AB_START, MIN_FINISH_RUNOUT_M, RoadEnds, START_MARGIN_M, ab_gates, open_ends,
 };
 pub use paint::{
     PAINT_MESH_PREFIX, PAINT_TEXTURE_SIDE, paint_image, paint_material, paint_meshes,

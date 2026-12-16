@@ -20,7 +20,8 @@ struct RibbonLook<'a> {
     uv: &'a dyn RibbonUv,
     /// Strips across the ribbon.
     strips: usize,
-    /// Whether the ribbon follows an open line (the pit lane) rather than the loop.
+    /// Whether the ribbon follows an open line (the pit lane, or a point-to-point road)
+    /// rather than the loop.
     open: bool,
 }
 
@@ -79,13 +80,13 @@ pub(super) fn ground_nodes(
         material: ROAD_MATERIAL_INDEX,
         uv: &lap_run,
         strips: road_strips(line.frames()),
-        open: false,
+        open: line.is_open(),
     };
     let grass_look = RibbonLook {
         material: GRASS_MATERIAL_INDEX,
         uv: &layout.plan,
         strips: GRASS_STRIPS,
-        open: false,
+        open: line.is_open(),
     };
     let pit_look = |lane: &Centreline| RibbonLook {
         open: true,

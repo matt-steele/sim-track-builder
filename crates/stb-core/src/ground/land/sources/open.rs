@@ -1,10 +1,12 @@
-//! An open road's seams and holes (the pit lane): one ring round the whole road, or,
+//! An open road's seams and holes (the pit lane, or a point-to-point road with its
+//! kerbs, T-071): one ring round the whole road, or,
 //! where stretches of it are bridge decks over the track (T-086), a ring round each
 //! stretch on the ground and the decks for the land to pass under, as for a circuit
 //! that crosses itself (T-129).
 
-use super::{LandSources, across, edge, plans};
+use super::{LandSources, across, outer_edge, plans};
 use crate::ground::GroundVertex;
+use crate::kerb::KerbBands;
 use crate::track::Centreline;
 
 /// A run of frames, from the first to the last (inclusive).
@@ -100,11 +102,26 @@ impl LandSources {
     /// and seams of its own, and each deck, with the frame either side, goes to
     /// [`LandSources::decks`] for the land to pass under.
     pub fn add_open_road(&mut self, lane: &Centreline, strips: usize, decks: &[bool]) {
+        self.add_open_kerbed(lane, &KerbBands::default(), strips, decks);
+    }
+
+    /// Adds an open road as [`Self::add_open_road`] does, with its `kerbs` (measured
+    /// along it): the sides of the outline are the kerbs' outer edges where there are
+    /// kerbs, as on a circuit (a point-to-point road, T-071). A kerb tapers to nothing
+    /// at its ends, so at the road's ends the outer edge is the road edge again and the
+    /// road's own columns join the sides.
+    pub fn add_open_kerbed(
+        &mut self,
+        road: &Centreline,
+        kerbs: &KerbBands,
+        strips: usize,
+        decks: &[bool],
+    ) {
         // Step 1: the outline's pieces.
-        let frames = lane.frames();
+        let frames = road.frames();
         let outline = Outline {
-            left: edge(frames, true),
-            right: edge(frames, false),
+            left: outer_edge(frames, kerbs, true),
+            right: outer_edge(frames, kerbs, false),
             end: frames
                 .last()
                 .map(|f| across(f, strips, true))

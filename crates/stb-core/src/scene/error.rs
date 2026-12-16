@@ -36,6 +36,12 @@ pub enum SceneError {
     BadGrid(GridError),
     /// The sector lines cannot be timed (T-024).
     Timing(TimingError),
+    /// A point-to-point road is too short for its grid, pits, timed stretch and run-out;
+    /// holds the length needed, metres (T-071).
+    OpenTooShort(f64),
+    /// The road is open but the scene has no start and finish for it, or the other way
+    /// round (T-071).
+    OpenMismatch,
 }
 
 impl fmt::Display for SceneError {
@@ -57,6 +63,14 @@ impl fmt::Display for SceneError {
             }
             Self::Line(e) => write!(f, "{e}"),
             Self::Timing(e) => write!(f, "sector lines: {e}"),
+            Self::OpenTooShort(needed_m) => write!(
+                f,
+                "a point-to-point road needs at least {needed_m:.0} m for the grid, the pit boxes and the run-out past the finish; lengthen it or move the start line"
+            ),
+            Self::OpenMismatch => write!(
+                f,
+                "a point-to-point road needs a start and a finish, and a circuit has neither"
+            ),
             Self::StartTooShort(needed_m) => write!(
                 f,
                 "the start/finish straight must be at least {needed_m:.0} m long for the grid and pit boxes"

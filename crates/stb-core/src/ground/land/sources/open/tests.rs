@@ -74,8 +74,8 @@ fn a_deck_splits_the_road_into_two_stretches_on_the_ground() {
 #[test]
 fn a_stretch_between_two_decks_has_its_two_edges_as_seams() {
     let outline = Outline {
-        left: edge(straight(5).frames(), true),
-        right: edge(straight(5).frames(), false),
+        left: outer_edge(straight(5).frames(), &KerbBands::default(), true),
+        right: outer_edge(straight(5).frames(), &KerbBands::default(), false),
         end: Vec::new(),
         start: Vec::new(),
     };

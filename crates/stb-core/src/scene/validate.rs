@@ -141,21 +141,32 @@ pub(super) fn validate(
     // straight or bend only gently: the road may turn GRID_MAX_BEND_DEG in all (T-156),
     // counting every turn either way, with the straight tolerance on top for sampling noise.
     let (behind, ahead) = marker_extent(spec.road_markers(), &spec.grid);
-    check_grid_bend(line, behind, ahead)
+    check_open_ends(line, spec)?;
+    check_grid_bend(line, spec.start_m(), behind, ahead)
 }
 
-/// Checks that the road from `behind` metres before the start line to `ahead` metres past
-/// it turns at most [`GRID_MAX_BEND_DEG`] in all (plus the straight tolerance for noise).
+/// Checks that an open road (T-071) has a start and finish, and a circuit has neither.
+fn check_open_ends(line: &Centreline, spec: &SceneSpec) -> Result<(), SceneError> {
+    if line.is_open() == spec.ends.is_some() {
+        Ok(())
+    } else {
+        Err(SceneError::OpenMismatch)
+    }
+}
+
+/// Checks that the road from `behind` metres before the start line (`origin_m` along
+/// `line`) to `ahead` metres past it turns at most [`GRID_MAX_BEND_DEG`] in all (plus the straight tolerance for noise).
 ///
 /// # Errors
 /// [`SceneError::NotStraight`], holding the stretch's length, when it turns more.
 pub(super) fn check_grid_bend(
     line: &Centreline,
+    origin_m: f64,
     behind: f64,
     ahead: f64,
 ) -> Result<(), SceneError> {
     let most = GRID_MAX_BEND_DEG.to_radians() + STRAIGHT_TOLERANCE_RAD;
-    if total_turning(line, -behind, ahead) > most {
+    if total_turning(line, origin_m - behind, origin_m + ahead) > most {
         return Err(SceneError::NotStraight(behind + ahead));
     }
     Ok(())

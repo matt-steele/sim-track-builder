@@ -141,8 +141,10 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
 /// Takes the corner names, the sky settings and whether the track is point-to-point
 /// out of `doc`'s extra fields.
 fn take_naming_sky_and_kind(doc: &mut Document) {
-    // Point-to-point (T-071), when the field is a true or false value.
-    doc.point_to_point = super::point_to_point::take_point_to_point(&mut doc.meta.scenario_extras);
+    // Point-to-point (T-071), when the field is a true or false value; a closed layout
+    // wins, as `set_closed` would have it, so a file never loads as both.
+    doc.point_to_point = super::point_to_point::take_point_to_point(&mut doc.meta.scenario_extras)
+        && !doc.track().closed;
     // The sky and light settings, when they read and are within range.
     doc.sky = super::sky::take_sky(&mut doc.meta.scenario_extras);
     // Corner names, those that sit on this track's elements.

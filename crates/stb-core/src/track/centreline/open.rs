@@ -26,6 +26,8 @@ impl Centreline {
         let sorted = frames
             .windows(2)
             .all(|pair| pair[0].distance <= pair[1].distance);
+        // The first distance is set to 0 exactly by whoever measures the frames (as
+        // `Self::new` requires of a lap), not computed, so an exact test is the contract.
         if !(sorted && first.distance == 0.0) {
             return Err(CentrelineError::BadDistances);
         }

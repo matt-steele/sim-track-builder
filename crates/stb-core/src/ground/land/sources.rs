@@ -23,15 +23,10 @@ fn vertex(p: Vec3) -> GroundVertex {
     }
 }
 
-/// A road edge's points, as the road ribbon builds them: `left` picks the left edge.
-pub(super) fn edge(frames: &[Frame], left: bool) -> Vec<GroundVertex> {
-    outer_edge(frames, &KerbBands::default(), left)
-}
-
 /// Where the ground starts beside a road, one point per frame: the kerbs' outer edge
 /// as the kerb meshes build it (the road edge plus the kerb's width, outward), or the
 /// road edge where there is no kerb. `left` picks the left side.
-fn outer_edge(frames: &[Frame], kerbs: &KerbBands, left: bool) -> Vec<GroundVertex> {
+pub(super) fn outer_edge(frames: &[Frame], kerbs: &KerbBands, left: bool) -> Vec<GroundVertex> {
     frames
         .iter()
         .map(|f| {
