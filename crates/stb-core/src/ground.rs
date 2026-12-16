@@ -31,6 +31,7 @@ mod corner_of;
 mod curve;
 mod curve_shape;
 mod defaults;
+mod draw;
 mod fill;
 mod footprint;
 mod height_grid;
@@ -67,6 +68,7 @@ pub use defaults::{
     DEFAULT_EXIT_RUN_M, DEFAULT_GRAVEL_WIDTH_M, DEFAULT_LAYERS, DEFAULT_MIN_STRETCH_M,
     DEFAULT_RUNOFF_WIDTH_M, DEFAULT_WIDTH_SHARES, Stretch, default_stretches,
 };
+pub use draw::{MIN_CLICK_GAP_M, MIN_CURVE_CLICKS, nearest_sample, outer_edge, thin_curve};
 pub use fill::{FLAT_TRIANGLE_SHAPE, interior_points, is_flat_triangle, point_in_ring};
 pub use footprint::{FILL_SPACING_M, GroundError, GroundMesh, triangulate};
 pub use height_grid::{

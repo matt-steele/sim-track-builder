@@ -35,6 +35,7 @@ mod profile_shape;
 mod runoff;
 mod runoff_3d;
 mod runoff_band;
+mod runoff_draw;
 mod runoff_edit;
 mod saved;
 mod sector;

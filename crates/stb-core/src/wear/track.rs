@@ -2,6 +2,7 @@
 //! how far across, with its smoothed load, then resampled evenly along the lap.
 
 use super::layers::Layers;
+use super::marks::{Mark, MarkSpan};
 use crate::acdata::AiPoint;
 use crate::math::Vec3;
 use crate::track::{Centreline, Frame};
@@ -98,6 +99,8 @@ pub struct WearProfile {
     pub lateral_m: Vec<f64>,
     /// The layers of wear on the line at each step.
     pub layers: Vec<Layers>,
+    /// The rare one-off marks, over the layers; none until set.
+    pub marks: Vec<Mark>,
 }
 
 impl WearProfile {
@@ -132,6 +135,7 @@ impl WearProfile {
             length_m,
             lateral_m: Vec::with_capacity(steps),
             layers: Vec::with_capacity(steps),
+            marks: Vec::new(),
         };
         let mut next = 0;
         for k in 0..steps {
@@ -163,6 +167,17 @@ impl WearProfile {
         }
         let k = (along_m.rem_euclid(self.length_m) / PROFILE_STEP_M).round() as usize % n;
         Some((self.lateral_m[k], self.layers[k]))
+    }
+}
+
+impl WearProfile {
+    /// The marks across the road at `along_m` round the lap, as spans.
+    #[must_use]
+    pub fn mark_spans(&self, along_m: f64) -> Vec<MarkSpan> {
+        self.marks
+            .iter()
+            .filter_map(|m| m.at(along_m, self.length_m))
+            .collect()
     }
 }
 

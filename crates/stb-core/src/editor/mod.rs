@@ -54,6 +54,7 @@ mod road3d;
 mod runoff;
 mod runoff_band;
 mod runoff_defaults;
+mod runoff_draw;
 mod runoff_edit;
 mod runoff_fields;
 mod runoff_simplify;

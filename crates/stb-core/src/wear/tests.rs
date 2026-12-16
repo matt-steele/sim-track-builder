@@ -115,3 +115,19 @@ fn an_open_road_has_no_phantom_corner_at_its_ends() {
     assert_eq!(red(&image, &layout, 300.0, 0.0), u8::MAX, "cruising");
     assert!(red(&image, &layout, 580.0, 0.0) < u8::MAX, "stopping");
 }
+
+#[test]
+fn rare_marks_can_be_switched_off() {
+    // The oval's braking zones get streaks by default and none with the setting off.
+    let road = oval();
+    let layout = TextureLayout::new(road.frames(), road.length(), &[]).unwrap();
+    let params = AiParams::default();
+    let with = road_wear(&road, &road, &params, &layout, 1024).unwrap();
+    let off = WearSettings { rare_marks: false };
+    let without = road_wear_with(&road, &road, &params, &off, &layout, 1024).unwrap();
+    assert!(WearSettings::default().rare_marks);
+    assert_ne!(with, without, "the marks are in the image");
+    // Taking the marks out leaves only lighter pixels: the marks only darken.
+    let lighter = with.rgba().iter().zip(without.rgba()).all(|(a, b)| a <= b);
+    assert!(lighter);
+}

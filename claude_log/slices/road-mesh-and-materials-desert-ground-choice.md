@@ -2,7 +2,7 @@
 
 **Done when:** a track can choose dry dirt or scrub ground from the bundled CC0 library (licence recorded per file, inside the texture budget), the choice is saved in the track, used by the export and the 3D preview, and checked on the photo-free Cholla fixture
 
-**Status:** in review (PRs #311, #315, and the app PR)
+**Status:** merged (PRs #311, #315, #321)
 
 ## What exists now
 

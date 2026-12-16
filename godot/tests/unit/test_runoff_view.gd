@@ -155,3 +155,19 @@ func test_areas_layer_hides_the_fill_unless_editing() -> void:
 	view.runoff_editing = false
 	check(not view.layer_drawn(MapLayers.AREAS, view.runoff_editing), "drawn while off")
 	view.queue_redraw()
+
+
+func test_the_curve_being_drawn_is_drawn_while_editing() -> void:
+	var view := _view()
+	var draws := [0]
+	view.draw.connect(func() -> void: draws[0] += 1)
+	view.runoff_curve = PackedVector2Array([Vector2(0, 0), Vector2(20, 5), Vector2(40, 0)])
+	view.queue_redraw()
+	await tree.process_frame
+	view.runoff_curve = PackedVector2Array([Vector2(0, 0)])
+	view.queue_redraw()
+	await tree.process_frame
+	view.runoff_curve = PackedVector2Array()
+	view.queue_redraw()
+	await tree.process_frame
+	check(draws[0] >= 3, "drew %d times" % draws[0])

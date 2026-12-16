@@ -13,10 +13,11 @@ const SURFACE_FIELD := "surface"
 
 const RunoffView := preload("res://ui/runoff_view.gd")
 const BandTool := preload("res://ui/runoff_band_tool.gd")
+const CurveTool := preload("res://ui/runoff_curve_tool.gd")
 const Rows := preload("res://ui/runoff_rows.gd")
 
 ## What the next map click adds.
-enum Adding { NOTHING, AREA, POINT, BAND }
+enum Adding { NOTHING, AREA, POINT, BAND, CURVE }
 ## Words shown in the card.
 const NO_AREAS_TEXT := "No drivable areas yet. Add one, then click beside the track to place it."
 const EDIT_HINT_TEXT := "Drag the square anchors along the road edge and the round points to shape an area. Select a point to raise or lower it."
@@ -34,6 +35,13 @@ const BAND_START_TEXT := "Click where it starts"
 const BAND_END_TEXT := "Click where it ends"
 const BAND_WIDTH_TEXT := "Band width"
 const BAND_HINT_TEXT := "Click beside the road where the band starts, then where it ends. It goes on the side of the first click."
+const DRAW_AREA_TEXT := "Draw area"
+const DRAWING_TEXT := "Drawing: %d points"
+const MAKE_TEXT := "Make"
+const MAKE_TOOLTIP := "Join the curve's ends to the nearest track edge or area edge and make the area"
+const UNDO_POINT_TEXT := "Undo point"
+const CANCEL_TEXT := "Cancel"
+const CURVE_HINT_TEXT := "Click a curve beside the track, then Make. Its ends join the nearest track edge or area edge, so draw the closest area first, then the next one outside it."
 const SIMPLIFY_TEXT := "Simplify"
 const SIMPLIFY_TOOLTIP := "Drop the boundary points the selected area does not need, keeping its shape (one undo step)"
 const SIMPLIFIED_TEXT := "Simplified: %d points dropped"
@@ -60,6 +68,12 @@ var band_menu := MenuButton.new()
 var band_width: SpinBox = UnitSpin.new()
 ## Remembers a verge band's first click while it is being placed.
 var band := BandTool.new()
+## The "Draw area" menu, its Make, Undo point and Cancel buttons, and the curve being drawn.
+var draw_menu := MenuButton.new()
+var make_button := Button.new()
+var undo_point_button := Button.new()
+var cancel_button := Button.new()
+var curve := CurveTool.new()
 ## The selection: an area id, and one of its handle ids (such as `a1/0`) or empty.
 var selected_area := ""
 var selected_handle := ""
@@ -102,6 +116,7 @@ func _build() -> void:
 	add_child(_selected_row())
 	add_child(simplify_note)
 	add_child(_band_row())
+	add_child(_curve_row())
 	edit_toggle.text = "Edit on map"
 	edit_toggle.toggled.connect(set_editing)
 	add_child(edit_toggle)
@@ -128,6 +143,26 @@ func _selected_row() -> HBoxContainer:
 	simplify_button.pressed.connect(simplify_selected)
 	simplify_note.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
 	for control in [surface_menu, remove_button, simplify_button]:
+		row.add_child(control)
+	return row
+
+
+## The "Draw area" menu (one item per surface) with Make, Undo point and Cancel (T-223); the
+## three buttons show only while a curve is being drawn.
+func _curve_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	draw_menu.flat = false
+	for surface: Dictionary in _surfaces:
+		draw_menu.get_popup().add_item(surface["label"])
+	draw_menu.get_popup().index_pressed.connect(func(i: int) -> void: start_drawing(_surfaces[i]["value"]))
+	make_button.text = MAKE_TEXT
+	make_button.tooltip_text = MAKE_TOOLTIP
+	make_button.pressed.connect(make_curve)
+	undo_point_button.text = UNDO_POINT_TEXT
+	undo_point_button.pressed.connect(undo_curve_point)
+	cancel_button.text = CANCEL_TEXT
+	cancel_button.pressed.connect(cancel_drawing)
+	for control in [draw_menu, make_button, undo_point_button, cancel_button]:
 		row.add_child(control)
 	return row
 
@@ -190,6 +225,38 @@ func start_adding_band(surface: String) -> void:
 	selection_changed.emit()
 
 
+## Waits for map clicks that draw an open curve of `surface`; Make then adds the area.
+func start_drawing(surface: String) -> void:
+	_stop_adding()
+	curve.begin(surface)
+	adding_kind = Adding.CURVE
+	edit_toggle.set_pressed_no_signal(true)
+	selection_changed.emit()
+
+
+## Makes the area from the curve drawn so far, selects it and reports any refusal.
+func make_curve() -> bool:
+	if adding_kind != Adding.CURVE:
+		return false
+	var result: Dictionary = curve.make(session)
+	_stop_adding()
+	if result["error"] == "":
+		_select(result["id"], "")
+	return report(result["error"])
+
+
+## Drops the last click of the curve being drawn.
+func undo_curve_point() -> void:
+	curve.undo_point()
+	selection_changed.emit()
+
+
+## Gives up the curve being drawn.
+func cancel_drawing() -> void:
+	_stop_adding()
+	selection_changed.emit()
+
+
 func _on_point_toggled(on: bool) -> void:
 	adding_kind = Adding.POINT if on else Adding.NOTHING
 	selection_changed.emit()
@@ -200,6 +267,7 @@ func _stop_adding() -> void:
 	adding_kind = Adding.NOTHING
 	_pending_surface = ""
 	band.cancel()
+	curve.cancel()
 	point_button.set_pressed_no_signal(false)
 
 
@@ -242,6 +310,10 @@ func move_handle(id: String, at: Vector2) -> bool:
 func tapped(at: Vector2) -> bool:
 	if adding_kind == Adding.BAND:
 		return _band_tapped(at)
+	if adding_kind == Adding.CURVE:
+		curve.add_point(at)
+		selection_changed.emit()
+		return true
 	var kind := adding_kind
 	var surface := _pending_surface
 	_stop_adding()
@@ -350,6 +422,7 @@ func refresh() -> void:
 	layer_list.visible = not views.is_empty()
 	add_menu.text = PLACE_AREA_TEXT if adding_kind == Adding.AREA else ADD_AREA_TEXT
 	band_menu.text = band_menu_text()
+	_refresh_curve_row()
 	up_button.disabled = selected_area == ""
 	down_button.disabled = selected_area == ""
 	remove_button.disabled = selected_area == ""
@@ -360,6 +433,16 @@ func refresh() -> void:
 	point_button.disabled = not editing() or selected_area == ""
 	point_button.text = ADDING_POINT_TEXT if adding_kind == Adding.POINT else ADD_POINT_TEXT
 	hint.text = _hint_text(views.is_empty())
+
+
+## Shows the draw menu's progress and the Make, Undo point and Cancel buttons while drawing.
+func _refresh_curve_row() -> void:
+	var drawing := adding_kind == Adding.CURVE
+	draw_menu.text = DRAWING_TEXT % curve.points.size() if drawing else DRAW_AREA_TEXT
+	for button: Button in [make_button, undo_point_button, cancel_button]:
+		button.visible = drawing
+	make_button.disabled = not curve.can_make()
+	undo_point_button.disabled = curve.points.is_empty()
 
 
 ## Fills the list from `views` in the chosen order: a muted heading row above each
@@ -410,6 +493,8 @@ func _surface_menu_text(views: Array) -> String:
 func _hint_text(empty: bool) -> String:
 	if adding_kind == Adding.BAND:
 		return BAND_HINT_TEXT
+	if adding_kind == Adding.CURVE:
+		return CURVE_HINT_TEXT
 	return NO_AREAS_TEXT if empty else EDIT_HINT_TEXT
 
 

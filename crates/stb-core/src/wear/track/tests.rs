@@ -4,6 +4,7 @@ use super::*;
 use crate::acdata::{AiParams, fast_lane_points};
 use crate::math::Vec3;
 use crate::track::{CentrelineSource, OvalSpec};
+use crate::wear::Mark;
 
 /// The default oval, 500 m straights and 150 m turns, starting on a straight.
 fn oval() -> Centreline {
@@ -133,4 +134,22 @@ fn the_last_point_of_an_open_road_is_found_at_its_end_not_its_start() {
         nearest_ahead(&road, last - 1, Vec3::new(99.0, 0.0, 0.0)),
         last
     );
+}
+
+#[test]
+fn a_profile_lists_the_marks_across_the_road_at_a_distance() {
+    let mut profile = WearProfile::new(&[sample(10.0, 0.0, 0.0)], 100.0);
+    assert!(profile.mark_spans(10.0).is_empty());
+    profile.marks = vec![Mark {
+        along_m: 90.0,
+        length_m: 20.0,
+        lateral_m: 1.0,
+        drift_m: 0.0,
+        width_m: 0.5,
+        alpha: 0.3,
+    }];
+    // The mark runs over the start line: found at 95 m and, wrapped, at 5 m.
+    assert_eq!(profile.mark_spans(95.0).len(), 1);
+    assert_eq!(profile.mark_spans(5.0).len(), 1);
+    assert!(profile.mark_spans(50.0).is_empty());
 }

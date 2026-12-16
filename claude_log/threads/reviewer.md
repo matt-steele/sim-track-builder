@@ -1,6 +1,6 @@
 # Reviewer thread handoff
 
-**Updated:** 2026-12-16 17:30 UTC
+**Updated:** 2026-12-16 20:25 UTC
 **Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueV8Li7JUzSEj9zp7fQpk6YsN ("CODE REVIEW AND MERGE", cycled 2026-12-16; replaced by the next reviewer thread)
 
 ## Standing instructions
@@ -16,9 +16,12 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 
 ## Current state
 
-- Nothing held. Merged through #295: GeoTIFF import (T-058, #285, #286, #290, wrap-up #295) after its two resource blockers were fixed (256 MB decode budget, overlap-only copy); trees along the track (T-043, #287, #288, #294) after a track-wide cap (`MAX_TREES_PER_TRACK` 100,000; a 42 KB file with 128 dense bands had exported 1.1 GB at 2.5 GB RSS); docs #291 to #293.
-- Logged follow-ups, not blocking: GeoTIFF import on a worker thread; "tree limit reached" on the Trees card; overlapping tree bands do not keep spacing from each other.
-- Review habit worth keeping: for anything that reads a saved or imported file, build `stb-export` in release and try a small hostile input for time and peak memory before merging.
+- Merged through #325 this cycle (about 35 PRs): GeoTIFF import (T-058), trees (T-043), ground snap (T-194, #299), texture library and budget (#302, #303), HDRI skies (#304), pit areas cutout (#308), top bar without app name (T-222, #312, goldens #316), pit bridge-end gap (T-221, #317), desert ground choice (T-216, #311, #315, #321), road wear from g-load (T-204 to T-208, #313, #314, #318), slice-note wrap-ups (#309, #323 to #325).
+- In flight when this note was written: draw an area as a curve (T-223), #322 then #320, reviewed; #322 had a coverage fix pushed and was waiting on CI. Merge both when green.
+- Logged follow-ups, not blocking: GeoTIFF import on a worker thread; "tree limit reached" on the Trees card; overlapping tree bands do not keep spacing; a golden with a photographic sky (sun alignment); caching decoded library PNGs; the `CUTOUT_LAYER` sentinel versus uncapped area layers on load (overflow at `runoff_edit.rs:137` predates #308); T-221's easing assumes tie pieces about 1 m long; road wear `WearSettings::rare_marks` is not wired to the UI, and `mark_spans` allocates per painted row; the bundled arid PNGs add about 5.4 MB to the binary.
+- #307 recorded Matt's licensing policy for user photos in DECISIONS; it was flagged to Matt after merge.
+- Review habits worth keeping: for anything that reads a saved or imported file, build `stb-export` in release and try a small hostile input for time and peak memory; for golden refreshes, compare the old and new PNG; check a stack's PR heads are distinct branches (#319 had the same head as #320 and was replaced by #322); a docs PR that edits the same slice-note line as another open PR will conflict, so ask for one to drop it.
+- CI noise seen: a Windows job failing on a crates.io DNS error is the runner, not the PR; one re-run fixed it.
 
 ## Decisions and open questions
 
@@ -31,5 +34,5 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 ## Next steps
 
 1. Read this note, then wait for "CODE REVIEW AND MERGE" relays; list open PRs with `gh api repos/matt-steele/sim-track-builder/pulls?state=open`.
-2. When the GeoTIFF thread reports #285 to #290 green, re-review the two blocker fixes (decode budget, memory) and merge in stack order.
+2. Merge #322 then #320 (T-223) once green, if not already done.
 3. After each batch, post a short merge summary to Matt in the thread (no cards) and keep a checklist current; end each turn with a hearthbot call.
