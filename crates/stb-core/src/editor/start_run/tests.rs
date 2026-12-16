@@ -220,3 +220,72 @@ fn start_wanted_counts_one_box_with_a_pit_lane() {
     assert_eq!(editor.start_wanted().pit_boxes, 1);
     assert_eq!(editor.start_wanted().grid_slots, wanted.grid_slots);
 }
+
+/// A stadium whose lap origin is in the middle of the front straight: 150 m, a left
+/// hairpin, 300 m, a left hairpin, 150 m. The two 150 m halves are one run over the origin.
+fn split_stadium() -> Editor {
+    const SPLIT: &str = r#"{"format": "stb-track", "version": 2, "track": {"closed": true, "elements": [
+        {"kind": "straight", "widthM": 10, "lengthM": 150},
+        {"kind": "corner", "widthM": 10, "direction": "left", "tightness": 0.5, "turnDeg": 180,
+          "radiusChange": 0, "widthChange": 0, "apexType": "single"},
+        {"kind": "straight", "widthM": 10, "lengthM": 300},
+        {"kind": "corner", "widthM": 10, "direction": "left", "tightness": 0.5, "turnDeg": 180,
+          "radiusChange": 0, "widthChange": 0, "apexType": "single"},
+        {"kind": "straight", "widthM": 10, "lengthM": 150}]}}"#;
+    let mut editor = Editor::default();
+    editor
+        .open(crate::editor::open_file(SPLIT).unwrap(), 0)
+        .unwrap();
+    assert!(editor.layout().closed);
+    editor
+}
+
+#[test]
+fn a_line_at_the_start_of_a_wrapping_run_stays_there() {
+    let mut editor = split_stadium();
+    editor.set_start_element(Some(4), 0).unwrap();
+    let run = editor.document().start_run().unwrap();
+    assert_eq!((run.first, run.count), (4, 2));
+    // A line at 0 reads back as 0, never as the run's far end.
+    editor.set_start_line(0.0, 10).unwrap();
+    assert!(editor.start_line_on_run().unwrap().abs() < 1e-6);
+    let start = editor.layout().element_starts[4];
+    assert!(editor.along_run(run, start - 1e-9).abs() < 1e-6);
+    assert!((editor.along_run(run, 10.0) - (editor.layout().length_m - start + 10.0)).abs() < 1e-6);
+    // The line past the origin, in the first element, counts on from the run's start.
+    editor.set_start_line(200.0, 20).unwrap();
+    assert!((editor.start_line_on_run().unwrap() - 200.0).abs() < 1e-6);
+    assert!((editor.start_line_distance().unwrap() - 50.0).abs() < 1e-6);
+}
+
+#[test]
+fn reversing_keeps_the_line_on_a_wrapping_run() {
+    let mut editor = split_stadium();
+    editor.set_start_element(Some(4), 0).unwrap();
+    editor.set_start_line(200.0, 10).unwrap();
+    let before = editor.start_line_distance().unwrap();
+    let (x, y) = editor.layout().point_at(before);
+    editor.reverse_direction(20).unwrap();
+    let after = editor.start_line_distance().unwrap();
+    let (rx, ry) = editor.layout().point_at(after);
+    assert!(
+        (x - rx).hypot(y - ry) < 0.5,
+        "moved from ({x}, {y}) to ({rx}, {ry})"
+    );
+}
+
+#[test]
+fn choosing_a_straight_with_other_plain_straights_drops_the_saved_line() {
+    let mut editor = kinked_circuit();
+    editor.set_start_element(Some(0), 0).unwrap();
+    editor.set_start_line(40.0, 10).unwrap();
+    // At document level a straight past the kink has its own plain straights, so the
+    // saved distance would be stale: it is dropped rather than kept.
+    let mut doc = editor.document().clone();
+    doc.set_start_element(Some(2)).unwrap();
+    assert_eq!(doc.start_line_m(), None);
+    // The same straight keeps it.
+    let mut same = editor.document().clone();
+    same.set_start_element(Some(0)).unwrap();
+    assert_eq!(same.start_line_m(), Some(40.0));
+}

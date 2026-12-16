@@ -82,9 +82,32 @@ fn runs_wrap_past_the_lap_origin_on_a_circuit() {
 }
 
 #[test]
-fn runs_of_a_loop_of_straights_and_kinks_do_not_wrap() {
-    let elements = [s(), c(5.0), s(), c(5.0)];
-    assert_eq!(runs(&elements, true), vec![run(0, 3, 4)]);
+fn a_loop_of_only_straights_and_kinks_opens_after_its_sharpest_kink() {
+    // A real polygon circuit: 36 straights and 36 kinks, all of 10 degrees but the first
+    // (9). The loop bends too much to be one run, so it opens after the first 10 degree
+    // kink (element 3), not at the lap origin.
+    let mut elements: Vec<ElementSpec> = (0..36).flat_map(|_| [s(), c(KINK_MAX_DEG)]).collect();
+    elements[1] = c(9.0);
+    assert_eq!(sharpest_kink(&elements), Some(3));
+    let found = runs(&elements, true);
+    // Every element sits in at most one run, and the lap origin does not split one: the
+    // run holding element 0 also holds the elements before it.
+    let first = found
+        .iter()
+        .find(|r| r.contains(0))
+        .expect("element 0 is in a run");
+    assert!(first.contains(70), "{first:?}");
+    let total: usize = found.iter().map(|r| r.count).sum();
+    assert!(total < elements.len());
+}
+
+#[test]
+fn sharpest_kink_is_the_first_of_the_sharpest() {
+    assert_eq!(
+        sharpest_kink(&[s(), c(5.0), c(8.0), c(8.0), c(90.0)]),
+        Some(2)
+    );
+    assert_eq!(sharpest_kink(&[s(), c(90.0)]), None);
 }
 
 #[test]

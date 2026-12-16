@@ -6,7 +6,11 @@
 use super::document::Document;
 use super::runs::{Run, plain_run, run_holding};
 use super::state::Editor;
-use crate::scene::MarkerLayout;
+use crate::scene::{LANE_ROAD_BOXES, MarkerLayout};
+
+/// A place up to this far before a run's start, metres, is rounding noise at the start,
+/// not a place round the lap.
+const RUN_WRAP_SLACK_M: f64 = 1e-6;
 
 impl Document {
     /// The run of straights and kinks around the chosen start/finish element, or `None`
@@ -40,7 +44,7 @@ impl Editor {
         let wanted = doc.wanted_markers();
         MarkerLayout {
             pit_boxes: if doc.pit_lane().is_some() {
-                1
+                LANE_ROAD_BOXES
             } else {
                 wanted.pit_boxes
             },
@@ -100,10 +104,13 @@ impl Editor {
     pub fn along_run(&self, run: Run, s: f64) -> f64 {
         let layout = self.layout();
         let start = layout.element_starts.get(run.first).copied().unwrap_or(0.0);
-        if layout.closed {
-            (s - start).rem_euclid(layout.length_m)
+        // Only a place clearly before the run's start is round the lap: rounding a hair
+        // below the start must stay at 0, not jump to the far end.
+        let along = s - start;
+        if layout.closed && along < -RUN_WRAP_SLACK_M {
+            along + layout.length_m
         } else {
-            s - start
+            along
         }
     }
 
