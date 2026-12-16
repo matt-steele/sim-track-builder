@@ -1,9 +1,12 @@
-//! How far beyond each road edge the areas reach, all round the lap. The export's
-//! fixed grass bands give way to the areas by this much, so the two never lie on top
-//! of each other (land terrain replaces the bands later, in L 2/4).
+//! How far beyond each road edge the areas reach, all round the lap, measured from
+//! the outer edge of any kerb there. The export's fixed grass bands start past the
+//! kerbs and give way to the areas by this much, so the three never lie on top of
+//! each other (land terrain replaces the bands later, in L 2/4).
 
 use super::outline::AreaOutline;
+use crate::kerb::KerbBands;
 use crate::layout::Layout;
+use crate::pit::Side;
 
 /// Spacing of the clearance samples along the lap, metres (as the export's road frames).
 pub const CLEARANCE_STEP_M: f64 = 1.0;
@@ -87,19 +90,28 @@ impl Clearance {
     }
 }
 
-/// Where a boundary sample lies: its lap distance, and how far beyond the edge on
-/// the area's side (`None` when it lies on the other side of the road).
-fn beyond(layout: &Layout, x: f64, y: f64, left: bool) -> Option<(f64, f64)> {
+/// Where a boundary sample lies: its lap distance, and how far beyond the kerbs'
+/// outer edge on the area's side (`None` when it lies on the other side of the road).
+fn beyond(
+    layout: &Layout,
+    kerbs: &KerbBands,
+    (x, y): (f64, f64),
+    left: bool,
+) -> Option<(f64, f64)> {
     let (s, offset) = layout.position_of(x, y, None);
     let on_side = if left { offset > 0.0 } else { offset < 0.0 };
-    on_side.then(|| (s, (offset.abs() - layout.track_at(s).half_width).max(0.0)))
+    let side = if left { Side::Left } else { Side::Right };
+    on_side.then(|| {
+        let edge = layout.track_at(s).half_width + kerbs.width_at(side, s);
+        (s, (offset.abs() - edge).max(0.0))
+    })
 }
 
-/// The clearance of `outlines` on the closed `layout`. Each area's side is read from
-/// where its seam lies. Grass areas count too: a band under a raised grass area would
-/// show through it.
+/// The clearance of `outlines` on the closed `layout` with its `kerbs` (measured from
+/// the layout's start). Each area's side is read from where its seam lies. Grass
+/// areas count too: a band under a raised grass area would show through it.
 #[must_use]
-pub fn clearance(outlines: &[AreaOutline], layout: &Layout) -> Clearance {
+pub fn clearance(outlines: &[AreaOutline], layout: &Layout, kerbs: &KerbBands) -> Clearance {
     let mut out = Clearance::none(layout.length_m);
     let lap = layout.length_m;
     for area in outlines {
@@ -109,7 +121,7 @@ pub fn clearance(outlines: &[AreaOutline], layout: &Layout) -> Clearance {
         let samples: Vec<(f64, f64)> = area
             .outer
             .iter()
-            .filter_map(|v| beyond(layout, v.x, v.y, left))
+            .filter_map(|v| beyond(layout, kerbs, (v.x, v.y), left))
             .collect();
         for pair in samples.windows(2) {
             // A step of more than half a lap runs through the start line.

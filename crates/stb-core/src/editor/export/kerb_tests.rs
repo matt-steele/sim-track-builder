@@ -76,6 +76,37 @@ fn a_kerb_that_does_not_fit_stops_the_export() {
     ed.open(doc, 0).unwrap();
     // Any lap will do: the kerb fails before the road is read further.
     let lap = OvalSpec::default().centreline().unwrap();
-    let err = ed.with_kerbs(spec(), &lap);
+    let err = ed.export_kerbs(&lap);
     assert!(matches!(err, Err(ExportError::Kerb(_))));
+}
+
+#[test]
+fn export_kerbs_are_none_without_kerbs_and_measured_from_the_start_line() {
+    let mut ed = editor();
+    let lap = ed.layout().centreline().unwrap();
+    // Measured on the layout's own lap, they are the editor's kerbs.
+    assert_eq!(ed.export_kerbs(&lap).unwrap(), ed.kerb_bands().unwrap());
+    assert!(ed.undo());
+    assert!(ed.export_kerbs(&lap).unwrap().is_empty());
+}
+
+#[test]
+fn thinning_keeps_a_frame_at_every_kerb_bend() {
+    let ed = editor();
+    let lap = ed.layout().centreline().unwrap();
+    let kerbs = ed.kerb_bands().unwrap();
+    let thin = thin_with_kerbs(&lap, &kerbs);
+    for side in [Side::Left, Side::Right] {
+        for bend in kerbs.bends(side) {
+            // Within a centimetre: a fine frame that close serves as well.
+            let kept = thin
+                .frames()
+                .iter()
+                .any(|f| (f.distance - bend).abs() < 0.01);
+            assert!(kept, "no frame at {bend}");
+        }
+    }
+    // Without kerbs it is the plain thinning.
+    let plain = thin_with_kerbs(&lap, &KerbBands::default());
+    assert_eq!(plain, lap.thinned(ThinSpec::DEFAULT));
 }

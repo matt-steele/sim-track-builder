@@ -1,6 +1,7 @@
 //! Unit tests for the parent module.
 use super::*;
 use crate::ground::{BoundaryPoint, MIN_SPAN_M, RoadRef, SurfaceKind};
+use crate::kerb::KerbBands;
 use crate::layout::Station;
 use crate::pit::Side;
 use crate::pit::test_support::{ROAD_WIDTH_M, ids, stadium};
@@ -28,7 +29,7 @@ impl RoadSurface for Banked {
 }
 
 /// A point on `element`, `fraction` along it, `offset_m` out.
-fn point(element: &str, fraction: f64, offset_m: f64) -> BoundaryPoint {
+pub(super) fn point(element: &str, fraction: f64, offset_m: f64) -> BoundaryPoint {
     BoundaryPoint {
         at: Station::new(element, fraction),
         offset_m,
@@ -37,7 +38,7 @@ fn point(element: &str, fraction: f64, offset_m: f64) -> BoundaryPoint {
 }
 
 /// A gravel trap on the outside (right) of the first hairpin.
-fn trap() -> RunoffArea {
+pub(super) fn trap() -> RunoffArea {
     RunoffArea {
         id: "a1".to_owned(),
         name: "Gravel trap".to_owned(),
@@ -54,7 +55,14 @@ fn trap() -> RunoffArea {
 #[test]
 fn the_seam_follows_the_road_edge_and_meets_the_boundary() {
     let layout = stadium();
-    let out = outline(&trap(), &ids(), &layout, &FlatSurface).unwrap();
+    let out = outline(
+        &trap(),
+        &ids(),
+        &layout,
+        &FlatSurface,
+        &KerbBands::default(),
+    )
+    .unwrap();
     // Every seam vertex sits on the right edge, half the road's width out.
     for v in &out.seam {
         let (_, offset) = layout.position_of(v.x, v.y, None);
@@ -84,7 +92,7 @@ fn default_heights_carry_the_banking_outward() {
     left.side = Side::Left;
     left.points = vec![point("e1", 0.5, 12.0)];
     (left.start, left.end) = (Station::new("e1", 0.3), Station::new("e1", 0.7));
-    let out = outline(&left, &ids(), &layout, &road).unwrap();
+    let out = outline(&left, &ids(), &layout, &road, &KerbBands::default()).unwrap();
     let top = out
         .outer
         .iter()
@@ -96,7 +104,7 @@ fn default_heights_carry_the_banking_outward() {
     let mut right = left.clone();
     right.side = Side::Right;
     right.points[0].height_offset_m = 0.5;
-    let out = outline(&right, &ids(), &layout, &road).unwrap();
+    let out = outline(&right, &ids(), &layout, &road, &KerbBands::default()).unwrap();
     let low = out
         .outer
         .iter()
@@ -110,7 +118,14 @@ fn heights_between_knots_never_overshoot() {
     // Raise one point; nothing on the boundary goes above it or below the road.
     let mut area = trap();
     area.points[0].height_offset_m = 3.0;
-    let out = outline(&area, &ids(), &stadium(), &FlatSurface).unwrap();
+    let out = outline(
+        &area,
+        &ids(),
+        &stadium(),
+        &FlatSurface,
+        &KerbBands::default(),
+    )
+    .unwrap();
     assert!(
         out.outer
             .iter()
@@ -125,7 +140,7 @@ fn an_area_may_run_through_the_start_line() {
     let mut area = trap();
     (area.start, area.end) = (Station::new("e4", 0.95), Station::new("e1", 0.05));
     area.points = vec![point("e1", 0.0, 10.0)];
-    let out = outline(&area, &ids(), &layout, &FlatSurface).unwrap();
+    let out = outline(&area, &ids(), &layout, &FlatSurface, &KerbBands::default()).unwrap();
     let along = (out.seam.len() - 1) as f64 * BOUNDARY_STEP_M;
     assert!(along > 20.0 && along < 60.0, "seam {along} m");
 }
@@ -136,7 +151,7 @@ fn anchors_must_make_a_real_stretch() {
     let mut same = trap();
     same.end = same.start.clone();
     assert_eq!(
-        outline(&same, &ids(), &layout, &FlatSurface),
+        outline(&same, &ids(), &layout, &FlatSurface, &KerbBands::default()),
         Err(AreaError::TooShort)
     );
     // On an open section the end must come after the start.
@@ -145,10 +160,16 @@ fn anchors_must_make_a_real_stretch() {
     let mut backwards = trap();
     (backwards.start, backwards.end) = (backwards.end.clone(), backwards.start.clone());
     assert_eq!(
-        outline(&backwards, &ids(), &open, &FlatSurface),
+        outline(
+            &backwards,
+            &ids(),
+            &open,
+            &FlatSurface,
+            &KerbBands::default()
+        ),
         Err(AreaError::TooShort)
     );
-    assert!(outline(&trap(), &ids(), &open, &FlatSurface).is_ok());
+    assert!(outline(&trap(), &ids(), &open, &FlatSurface, &KerbBands::default()).is_ok());
     const { assert!(MIN_SPAN_GAP >= MIN_SPAN_M) };
 }
 
@@ -158,19 +179,19 @@ fn missing_elements_and_bad_points_are_named() {
     let mut gone = trap();
     gone.points[1].at.element = "e9".to_owned();
     assert_eq!(
-        outline(&gone, &ids(), &layout, &FlatSurface),
+        outline(&gone, &ids(), &layout, &FlatSurface, &KerbBands::default()),
         Err(AreaError::UnknownElement("e9".to_owned()))
     );
     let mut close = trap();
     close.points[1] = close.points[0].clone();
     assert_eq!(
-        outline(&close, &ids(), &layout, &FlatSurface),
+        outline(&close, &ids(), &layout, &FlatSurface, &KerbBands::default()),
         Err(AreaError::PointsTooClose)
     );
     let mut empty = trap();
     empty.points.clear();
     assert_eq!(
-        outline(&empty, &ids(), &layout, &FlatSurface),
+        outline(&empty, &ids(), &layout, &FlatSurface, &KerbBands::default()),
         Err(AreaError::PointCount)
     );
 }
@@ -183,7 +204,7 @@ fn a_boundary_over_the_road_or_across_itself_is_refused() {
     (over.start, over.end) = (Station::new("e1", 0.4), Station::new("e1", 0.6));
     over.points = vec![point("e3", 0.5, 5.0)];
     assert_eq!(
-        outline(&over, &ids(), &layout, &FlatSurface),
+        outline(&over, &ids(), &layout, &FlatSurface, &KerbBands::default()),
         Err(AreaError::CrossesRoad)
     );
     // Points that double back make the boundary cross itself.
@@ -191,7 +212,13 @@ fn a_boundary_over_the_road_or_across_itself_is_refused() {
     (tangled.start, tangled.end) = (Station::new("e1", 0.2), Station::new("e1", 0.4));
     tangled.points = vec![point("e1", 0.6, 10.0), point("e1", 0.1, 10.0)];
     assert_eq!(
-        outline(&tangled, &ids(), &layout, &FlatSurface),
+        outline(
+            &tangled,
+            &ids(),
+            &layout,
+            &FlatSurface,
+            &KerbBands::default()
+        ),
         Err(AreaError::SelfIntersects)
     );
 }
@@ -200,7 +227,13 @@ fn a_boundary_over_the_road_or_across_itself_is_refused() {
 fn outlines_resolves_each_area_on_its_own() {
     let mut bad = trap();
     bad.points.clear();
-    let all = outlines(&[trap(), bad], &ids(), &stadium(), &FlatSurface);
+    let all = outlines(
+        &[trap(), bad],
+        &ids(),
+        &stadium(),
+        &FlatSurface,
+        &KerbBands::default(),
+    );
     assert!(all[0].is_ok());
     assert_eq!(all[1], Err(AreaError::PointCount));
 }
@@ -220,47 +253,4 @@ fn wrapping_helpers() {
         height_m: 3.0,
     };
     assert_eq!(v.plan(), (1.0, 2.0));
-}
-
-#[test]
-fn default_heights_start_from_a_profiled_edge() {
-    // A 2% crown everywhere: the seam sits 12 cm down at the edge and the ground keeps falling outward.
-    use crate::surface::{
-        CrossProfile, ElevationBaseline, Ends, Pivot, ProfileAnchor, ProfileBlend, ProfileCurve,
-        ProfilePreset, ProfiledSurface,
-    };
-    let layout = stadium();
-    let lap = Ends::Periodic {
-        period: layout.length_m,
-    };
-    let crown = ProfileCurve::new(&ProfilePreset::Crowned.points(), Pivot::Centre)
-        .unwrap()
-        .columns();
-    let blend = ProfileBlend::new(
-        &[ProfileAnchor {
-            s: 0.0,
-            profile: crown,
-        }],
-        CrossProfile::FLAT,
-        lap,
-    )
-    .unwrap();
-    let road = ProfiledSurface::new(ElevationBaseline::new(&[], lap).unwrap(), blend);
-    let mut left = trap();
-    left.side = Side::Left;
-    left.points = vec![point("e1", 0.5, 12.0)];
-    (left.start, left.end) = (Station::new("e1", 0.3), Station::new("e1", 0.7));
-    let out = outline(&left, &ids(), &layout, &road).unwrap();
-    let edge = -0.02 * ROAD_WIDTH_M / 2.0;
-    assert!(
-        (out.seam[0].height_m - edge).abs() < 1e-9,
-        "{}",
-        out.seam[0].height_m
-    );
-    let low = out
-        .outer
-        .iter()
-        .map(|v| v.height_m)
-        .fold(f64::MAX, f64::min);
-    assert!(low < edge, "outer {low}");
 }

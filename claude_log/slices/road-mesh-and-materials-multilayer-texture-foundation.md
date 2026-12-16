@@ -2,7 +2,7 @@
 
 **Done when:** an export whose road and land use multilayer materials with BC-compressed macro, mask, detail and detail-normal textures passes stb-validate and draws in the 3D preview
 
-**Status:** in progress (1/3: BC1/BC3 DDS)
+**Status:** in progress (1/3 merged as #206; 2/3: shader maths and detail normal maps)
 
 ## What exists now
 
@@ -11,6 +11,10 @@
   (`texture/dds/colour_block.rs`, `alpha_block.rs`): a principal-axis range fit, about
   11 ms per 512 px texture, under 2/255 mean error on the procedural textures.
   `encode_dds` still writes uncompressed BGRA.
+- Our Godot track shaders follow AC's real multilayer maths (world-space detail tiling,
+  unnormalised mask, alpha-scaled and fresnel highlights) and read detail normal maps
+  (`txDetailNM` with `detailNMMult`, `txNormalDetail` with `detailNormalBlend`); the
+  mapping is in `stb-core::shading::table` and `docs/shaders/AC_MAPPING.md`.
 
 ## Follow-ups
 

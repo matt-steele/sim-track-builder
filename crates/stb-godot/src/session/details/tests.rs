@@ -1,5 +1,6 @@
 //! Unit tests for the track details in the session.
 
+use crate::session::Session;
 use crate::session::tests::stadium;
 
 #[test]
@@ -34,4 +35,43 @@ fn a_bad_detail_is_refused_with_a_reason() {
             .contains("colour")
     );
     assert!(s.set_track_detail("author", &"a".repeat(999)).is_err());
+}
+
+#[test]
+fn the_export_target_is_remembered_saved_and_reopened() {
+    let dir = tempfile::tempdir().expect("temp");
+    let mut s = stadium();
+    assert_eq!(s.export_target(), (String::new(), String::new()));
+    s.set_export_target("laguna", "/tracks").unwrap();
+    assert_eq!(s.export_target(), ("laguna".into(), "/tracks".into()));
+    // It is not a picker field, so the details list does not show it.
+    assert!(s.track_detail_rows().iter().all(|r| r.value.is_empty()));
+    // It survives a save and a reopen.
+    let path = dir.path().join("t.stbtrack");
+    s.save_path(&path, "").unwrap();
+    let mut reopened = Session::default();
+    reopened.open_path(&path).unwrap();
+    assert_eq!(
+        reopened.export_target(),
+        ("laguna".into(), "/tracks".into())
+    );
+    // Too long a folder is refused with a reason.
+    assert!(s.set_export_target("x", &"f".repeat(999)).is_err());
+}
+
+#[test]
+fn remembering_the_export_target_is_not_an_edit() {
+    let mut s = stadium();
+    s.mark_saved();
+    let steps = s.editor().can_undo();
+    s.set_export_target("laguna", "/tracks").unwrap();
+    assert!(!s.is_modified());
+    assert_eq!(s.editor().can_undo(), steps);
+    // A later edit and its undo leave the target alone.
+    s.set_field(0, "lengthM", serde_json::json!(60.0)).unwrap();
+    s.set_export_target("other", "/more").unwrap();
+    assert!(s.undo());
+    assert_eq!(s.export_target(), ("other".into(), "/more".into()));
+    assert!(s.redo());
+    assert_eq!(s.export_target(), ("other".into(), "/more".into()));
 }

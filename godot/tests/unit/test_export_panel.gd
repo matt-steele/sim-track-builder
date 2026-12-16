@@ -182,8 +182,10 @@ func test_report_and_show_status_set_the_status_line() -> void:
 	check(panel.export_status.visible and panel.export_status.text == "x", "status")
 	panel._report({"ok": false, "message": "why", "note": ""})
 	check(not panel.last_ok and seen[0] == [false, "Export failed: why"], "failure %s" % [seen])
+	check(panel.failure_reason.visible and panel.failure_reason.text == "why" and panel.copy_button.visible, "reason not shown")
 	panel._report({"ok": true, "message": "/tmp/t", "note": "a note"})
 	check(panel.last_ok and seen[1][1].ends_with("a note"), "success %s" % [seen])
+	check(not panel.failure_reason.visible and not panel.copy_button.visible, "reason left showing")
 	check(panel.export_status.text.begins_with("Exported at"), "status %s" % panel.export_status.text)
 
 
@@ -211,3 +213,57 @@ func test_details_group_is_part_of_the_panel_and_passes_edits_on() -> void:
 	check(seen.is_empty(), "export result reported for an edit")
 	panel.refresh()
 	check(panel.details.text_of("city") == "Scarperia", "refresh lost the city")
+
+
+func test_copy_failure_details_puts_the_time_and_reason_on_the_clipboard() -> void:
+	var panel := _panel(TrackSession.new(), [])
+	panel._report({"ok": false, "message": "While building the track: area \"Gravel 5\" overlaps", "note": ""})
+	# The headless display server has no clipboard, so check the text that would be copied.
+	panel.copy_failure_details()
+	var copied: String = panel.failure_details
+	check(copied.begins_with("Export failed at") and copied.ends_with("overlaps"), "details %s" % copied)
+
+
+func test_show_failure_shows_and_hides_the_reason_and_copy_button() -> void:
+	var panel := _panel(TrackSession.new(), [])
+	check(not panel.failure_reason.visible and not panel.copy_button.visible, "shown at start")
+	panel._show_failure("because")
+	check(panel.failure_reason.visible and panel.copy_button.visible, "not shown")
+	panel._show_failure("")
+	check(not panel.failure_reason.visible and not panel.copy_button.visible, "not hidden")
+
+
+func test_a_good_export_is_remembered_with_the_track_and_reused_on_reopen() -> void:
+	var dir := Helpers.temp_folder("remember")
+	var s := Helpers.stadium()
+	var panel := _panel(s, [])
+	panel.out_dir.text = dir
+	panel.track_id.text = "kept_id"
+	check(panel.export_and_wait(), "export failed")
+	var saved: Dictionary = s.export_target()
+	check(saved["id"] == "kept_id" and saved["folder"] == dir, "not remembered %s" % [saved])
+	# Save, then open the file in a fresh session with its own panel.
+	var path := dir.path_join("t.stbtrack")
+	check(s.save_file(path, "") == "", "save failed")
+	var reopened := TrackSession.new()
+	var other := _panel(reopened, [])
+	check(reopened.open_file(path) == "", "open failed")
+	other.refresh()
+	check(other.track_id.text == "kept_id" and other.out_dir.text == dir, "not reused: %s %s" % [other.track_id.text, other.out_dir.text])
+	Helpers.remove_folder(dir)
+
+
+func test_sync_target_suggests_an_id_from_a_new_name_and_keeps_typed_text() -> void:
+	var dir := Helpers.temp_folder("named")
+	var path := dir.path_join("Laguna Seca.stbtrack")
+	check(Helpers.stadium().save_file(path, "Laguna Seca") == "", "save failed")
+	var s := TrackSession.new()
+	var panel := _panel(s, [])
+	check(s.open_file(path) == "", "open failed")
+	panel.refresh()
+	check(panel.track_id.text == TrackSession.suggest_track_id("Laguna Seca"), "id from name: %s" % panel.track_id.text)
+	# Typing an id is kept by later refreshes while the name is unchanged.
+	panel.track_id.text = "typed"
+	panel.refresh()
+	check(panel.track_id.text == "typed", "typed id replaced")
+	Helpers.remove_folder(dir)

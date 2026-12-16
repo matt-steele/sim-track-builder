@@ -32,6 +32,7 @@ mod land_blend;
 mod landform;
 mod membrane;
 mod outline;
+mod past_kerbs;
 mod place;
 mod pslg;
 #[cfg(test)]
@@ -68,5 +69,6 @@ pub use landform::{
 pub use membrane::{MAX_ITERATIONS, SOLVER_TOLERANCE, solve_heights};
 pub use outline::{AreaOutline, GroundVertex, outline, outlines};
 pub use place::{
-    EdgePlace, LOCATE_WINDOW_M, PointInfo, edge_height, knots, locate, locate_side, point_info,
+    EdgePlace, LOCATE_WINDOW_M, PointInfo, edge_height, knots, locate, locate_past_kerbs,
+    locate_side, point_info,
 };

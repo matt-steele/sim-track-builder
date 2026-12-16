@@ -17,7 +17,7 @@ const AXIS_ITERATIONS: usize = 4;
 /// Share of the colour range trimmed from each end, as libsquish's range fit
 /// does (1/16 of the range), so rounding does not push ends past the pixels.
 const INSET_SHARE: f32 = 1.0 / 16.0;
-/// Largest value of the 5-bit and 6-bit channels.
+/// Largest value of the 5-bit red and blue channels.
 const MAX_5: f32 = 31.0;
 /// Largest value of the 6-bit channel.
 const MAX_6: f32 = 63.0;
@@ -121,17 +121,18 @@ pub fn encode_colour(rgba: &[[u8; 4]; BLOCK_PIXELS]) -> [u8; COLOUR_BLOCK_BYTES]
     out
 }
 
-/// Decodes one colour block into 16 RGBA pixels. In three-colour mode (first end
-/// not greater) index 3 is transparent black, as in BC1; BC3 never writes it.
+/// Decodes one colour block into 16 RGBA pixels. A BC1 block whose first end is
+/// not greater is in three-colour mode (index 3 is transparent black); BC3's colour
+/// half is always four-colour, whatever its ends, so it passes `four_colour_only`.
 #[must_use]
-pub fn decode_colour(block: &[u8]) -> [[u8; 4]; BLOCK_PIXELS] {
+pub fn decode_colour(block: &[u8], four_colour_only: bool) -> [[u8; 4]; BLOCK_PIXELS] {
     // Step 1: the end colours and the mode they select.
     let a = u16::from_le_bytes([block[0], block[1]]);
     let b = u16::from_le_bytes([block[2], block[3]]);
     let (ca, cb) = (unpack_565(a).map(u16::from), unpack_565(b).map(u16::from));
     let mix = |wa: u16, wb: u16, d: u16| [0, 1, 2].map(|i| ((ca[i] * wa + cb[i] * wb) / d) as u8);
     let opaque = |c: [u8; 3]| [c[0], c[1], c[2], u8::MAX];
-    let colours = if a > b {
+    let colours = if a > b || four_colour_only {
         [
             opaque(unpack_565(a)),
             opaque(unpack_565(b)),

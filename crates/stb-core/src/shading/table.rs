@@ -48,6 +48,17 @@ pub const EMISSIVE_UNIFORM: &str = "ks_emissive";
 pub const NORMAL_MAP_FLAG: &str = "use_normal_map";
 /// The sampler whose presence sets [`NORMAL_MAP_FLAG`].
 pub const NORMAL_SAMPLER: &str = "txNormal";
+/// Uniform set to 1 when the material binds its family's detail normal map
+/// ([`DETAIL_NORMAL_SAMPLERS`]), else 0 (T-165).
+pub const DETAIL_NORMAL_FLAG: &str = "use_detail_normal_map";
+/// The detail normal map sampler of each family: `ksPerPixelMultiMap_NMDetail`'s
+/// `txNormalDetail` (lit) and `ksMultilayer_fresnel_nm`'s `txDetailNM` (multilayer).
+pub const DETAIL_NORMAL_SAMPLERS: [&str; 2] = ["txNormalDetail", "txDetailNM"];
+/// Uniform set to 1 for AC's `ksMultilayer_fresnel*` shaders, whose sun highlight
+/// strength is a view-dependent fresnel term instead of `ksSpecular` (T-165).
+pub const FRESNEL_SPECULAR_FLAG: &str = "use_fresnel_specular";
+/// What the AC shader names that use the fresnel highlight contain.
+pub const FRESNEL_SHADER_MARK: &str = "_fresnel";
 
 /// Properties every family reads: AC's lighting model, alpha and fresnel.
 pub const COMMON_PROPERTIES: [PropertyRow; 8] = [
@@ -61,39 +72,52 @@ pub const COMMON_PROPERTIES: [PropertyRow; 8] = [
     prop("fresnelMaxLevel", "fresnel_max_level", 0.0),
 ];
 
-/// Extra properties of the lit family: blend alpha and the `MultiMap` detail map.
-pub const LIT_PROPERTIES: [PropertyRow; 3] = [
+/// Extra properties of the lit family: blend alpha, the `MultiMap` detail map, and
+/// how strongly `NMDetail`'s detail normal map bends the surface.
+pub const LIT_PROPERTIES: [PropertyRow; 4] = [
     prop("alpha", "ks_alpha", 1.0),
     prop("useDetail", "use_detail", 0.0),
     prop("detailUVMultiplier", "detail_uv_multiplier", 1.0),
+    prop("detailNormalBlend", "detail_normal_blend", 0.0),
 ];
 
-/// Extra properties of the multilayer family: each detail layer's tiling and the
-/// overall brightness factor.
-pub const MULTILAYER_PROPERTIES: [PropertyRow; 5] = [
+/// Extra properties of the multilayer family: each detail layer's repeats per
+/// metre of world X and Z, the overall brightness factor, the detail normal map's
+/// tiling of the mesh UV (0, Mugello's road value, samples one texel), and the
+/// fresnel highlight's strength.
+pub const MULTILAYER_PROPERTIES: [PropertyRow; 7] = [
     prop("multR", "mult_r", 1.0),
     prop("multG", "mult_g", 1.0),
     prop("multB", "mult_b", 1.0),
     prop("multA", "mult_a", 1.0),
     prop("magicMult", "magic_mult", 1.0),
+    prop("detailNMMult", "detail_nm_mult", 0.0),
+    prop(
+        "tarmacSpecularMultiplier",
+        "tarmac_specular_multiplier",
+        1.0,
+    ),
 ];
 
 /// Samplers of the lit family. `txMaps` holds specular (R), gloss (G) and reflection (B).
-pub const LIT_SAMPLERS: [SamplerRow; 4] = [
+pub const LIT_SAMPLERS: [SamplerRow; 5] = [
     tex("txDiffuse", "tx_diffuse"),
     tex(NORMAL_SAMPLER, "tx_normal"),
     tex("txMaps", "tx_maps"),
     tex("txDetail", "tx_detail"),
+    tex(DETAIL_NORMAL_SAMPLERS[0], "tx_normal_detail"),
 ];
 
-/// Samplers of the multilayer family: the base colour, the mask and its four layers.
-pub const MULTILAYER_SAMPLERS: [SamplerRow; 6] = [
+/// Samplers of the multilayer family: the base colour, the mask, its four layers
+/// and the detail normal map.
+pub const MULTILAYER_SAMPLERS: [SamplerRow; 7] = [
     tex("txDiffuse", "tx_diffuse"),
     tex("txMask", "tx_mask"),
     tex("txDetailR", "tx_detail_r"),
     tex("txDetailG", "tx_detail_g"),
     tex("txDetailB", "tx_detail_b"),
     tex("txDetailA", "tx_detail_a"),
+    tex(DETAIL_NORMAL_SAMPLERS[1], "tx_detail_nm"),
 ];
 
 /// Every scalar property `family` reads, common ones first.

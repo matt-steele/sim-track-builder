@@ -12,6 +12,7 @@ use super::document::{Document, EditError};
 use crate::ground::{
     AreaError, BoundaryPoint, MAX_AREAS, RoadRef, RunoffArea, SurfaceKind, outline,
 };
+use crate::kerb::KerbBands;
 use crate::layout::{Layout, Station};
 use crate::pit::Side;
 
@@ -70,11 +71,12 @@ impl Document {
             .ok_or_else(|| no_area(id))
     }
 
-    /// Whether `area` builds on `layout` with this document's road heights.
+    /// Whether `area` builds on `layout` with this document's road heights and kerbs.
     fn area_builds(&self, area: &RunoffArea, layout: &Layout) -> Result<(), AreaError> {
         // A layout too degenerate for heights builds nothing, so nothing is refused for it.
+        let kerbs = KerbBands::resolve_fitting(&self.kerbs, &self.ids, layout);
         match self.elevation_baseline(layout) {
-            Ok(surface) => outline(area, &self.ids, layout, &surface).map(|_| ()),
+            Ok(surface) => outline(area, &self.ids, layout, &surface, &kerbs).map(|_| ()),
             Err(_) => Ok(()),
         }
     }

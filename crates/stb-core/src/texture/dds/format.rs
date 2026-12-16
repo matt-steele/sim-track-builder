@@ -121,7 +121,7 @@ impl DdsFormat {
         {
             // BC3 carries alpha first, then a colour block whose alpha is replaced.
             let (alpha, colour) = block.split_at(bytes - COLOUR_BLOCK_BYTES);
-            let mut pixels = decode_colour(colour);
+            let mut pixels = decode_colour(colour, self == Self::Bc3);
             if self == Self::Bc3 {
                 for (p, a) in pixels.iter_mut().zip(decode_alpha(alpha)) {
                     p[3] = a;

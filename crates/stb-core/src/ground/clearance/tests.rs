@@ -2,6 +2,7 @@
 use super::*;
 use crate::ground::test_support::rectangle;
 use crate::ground::{BoundaryPoint, RoadRef, RunoffArea, SurfaceKind, outline};
+use crate::kerb::KerbBands;
 use crate::layout::Station;
 use crate::pit::Side;
 use crate::pit::test_support::{STRAIGHT_M, ids, stadium};
@@ -24,7 +25,14 @@ fn beside(side: Side, out_m: f64, surface: SurfaceKind) -> AreaOutline {
             height_offset_m: 0.0,
         }],
     };
-    outline(&area, &ids(), &stadium(), &FlatSurface).unwrap()
+    outline(
+        &area,
+        &ids(),
+        &stadium(),
+        &FlatSurface,
+        &KerbBands::default(),
+    )
+    .unwrap()
 }
 
 #[test]
@@ -70,16 +78,43 @@ fn raising_follows_a_line_and_keeps_the_highest() {
 fn a_boundary_sample_counts_only_on_its_own_side() {
     // The first straight runs east along y = 0 with a 12 m road.
     let layout = stadium();
-    let (s, out) = beyond(&layout, 50.0, -16.0, false).unwrap();
+    let (s, out) = beyond(&layout, &KerbBands::default(), (50.0, -16.0), false).unwrap();
     assert!((s - 50.0).abs() < 0.5 && (out - 10.0).abs() < 1e-6);
-    assert_eq!(beyond(&layout, 50.0, -16.0, true), None);
-    assert_eq!(beyond(&layout, 50.0, -2.0, false).unwrap().1, 0.0);
+    assert_eq!(
+        beyond(&layout, &KerbBands::default(), (50.0, -16.0), true),
+        None
+    );
+    assert_eq!(
+        beyond(&layout, &KerbBands::default(), (50.0, -2.0), false)
+            .unwrap()
+            .1,
+        0.0
+    );
+    // Past a 1.5 m kerb on the right, the same sample is 1.5 m less beyond.
+    let kerbs = KerbBands {
+        spans: vec![crate::kerb::KerbSpan {
+            side: Side::Right,
+            start_s: 20.0,
+            length_m: 60.0,
+            width_m: 1.5,
+            height_m: 0.05,
+            profile: crate::kerb::KerbProfile::Flat,
+        }],
+        lap_m: layout.length_m,
+        closed: true,
+    };
+    let (_, past) = beyond(&layout, &kerbs, (50.0, -16.0), false).unwrap();
+    assert!((past - 8.5).abs() < 1e-6);
 }
 
 #[test]
 fn areas_clear_their_side_round_their_stretch() {
     let layout = stadium();
-    let c = clearance(&[beside(Side::Right, 20.0, SurfaceKind::Gravel)], &layout);
+    let c = clearance(
+        &[beside(Side::Right, 20.0, SurfaceKind::Gravel)],
+        &layout,
+        &KerbBands::default(),
+    );
     let middle = STRAIGHT_M / 2.0;
     assert!(
         (c.at(false, middle) - 20.0).abs() < 0.5,
@@ -89,7 +124,11 @@ fn areas_clear_their_side_round_their_stretch() {
     assert_eq!(c.at(true, middle), 0.0);
     assert_eq!(c.at(false, STRAIGHT_M * 0.1), 0.0);
     // Grass areas count too, on their own side.
-    let grass = clearance(&[beside(Side::Left, 8.0, SurfaceKind::Grass)], &layout);
+    let grass = clearance(
+        &[beside(Side::Left, 8.0, SurfaceKind::Grass)],
+        &layout,
+        &KerbBands::default(),
+    );
     assert!(grass.at(true, middle) > 7.0);
     assert_eq!(grass.at(false, middle), 0.0);
 }
@@ -107,7 +146,7 @@ fn a_stretch_through_the_start_line_is_cleared_both_sides_of_it() {
         SurfaceKind::Sand,
         &|_, _| 0.0,
     );
-    let c = clearance(&[area], &layout);
+    let c = clearance(&[area], &layout, &KerbBands::default());
     assert!(c.at(false, 0.0) > 8.0);
     assert!(c.at(false, lap - 5.0) > 8.0);
     assert!(c.at(false, 5.0) > 8.0);
