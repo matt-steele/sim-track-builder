@@ -318,7 +318,9 @@ impl Editor {
     }
 
     /// Puts back a snapshot. Snapshots were all built when recorded, so they build again.
-    fn restore(&mut self, snapshot: Document) {
+    fn restore(&mut self, mut snapshot: Document) {
+        // Where the track exports to is not an edit, so undo and redo leave it alone.
+        snapshot.keep_export_target(&self.doc);
         if let Ok(layout) = build_layout(snapshot.track()) {
             self.layout = layout;
         }

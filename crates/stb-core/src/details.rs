@@ -21,6 +21,12 @@ pub const DEFAULT_TAGS: [&str; 1] = ["circuit"];
 /// What separates tags in the text the user types.
 pub const TAG_SEPARATOR: char = ',';
 
+/// Save name of the track id the last export used. Not an editable picker field (it is
+/// not in [`DETAIL_FIELDS`]); it is kept here so it is saved with the track (T-152).
+pub const EXPORT_ID_KEY: &str = "exportId";
+/// Save name of the folder the last export went into; see [`EXPORT_ID_KEY`].
+pub const EXPORT_FOLDER_KEY: &str = "exportFolder";
+
 /// One editable detail: its save name, label and a hint of what to type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DetailField {
@@ -124,6 +130,10 @@ pub struct TrackDetails {
     pub author: String,
     /// The track's own version text, such as `1.0`.
     pub version: String,
+    /// The track id (folder name) the last export used; empty before one (T-152).
+    pub export_id: String,
+    /// The folder the last export went into; empty before one (T-152).
+    pub export_folder: String,
 }
 
 /// The label of the detail called `name`, for messages.
@@ -167,6 +177,8 @@ impl TrackDetails {
             "tags" => self.tags.join(&format!("{TAG_SEPARATOR} ")),
             "author" => self.author.clone(),
             "version" => self.version.clone(),
+            EXPORT_ID_KEY => self.export_id.clone(),
+            EXPORT_FOLDER_KEY => self.export_folder.clone(),
             other => return Err(DetailError::Unknown(other.to_owned())),
         })
     }
@@ -187,6 +199,8 @@ impl TrackDetails {
             "description" => &mut self.description,
             "author" => &mut self.author,
             "version" => &mut self.version,
+            EXPORT_ID_KEY => &mut self.export_id,
+            EXPORT_FOLDER_KEY => &mut self.export_folder,
             "tags" => {
                 self.tags = parse_tags(text)?;
                 return Ok(());

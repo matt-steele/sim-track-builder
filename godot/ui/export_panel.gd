@@ -62,6 +62,11 @@ var details: VBoxContainer = DetailsPanel.new()
 var poll_timer := Timer.new()
 ## Whether the last reported export succeeded.
 var last_ok := false
+## The target saved with the track that the fields last took, as [id, folder], so a
+## refresh changes the fields only when the saved target is different (a file opened).
+var _synced_target := ["", ""]
+## The track name the id was last taken from, so a newly named track gets a new id.
+var _synced_name := ""
 
 
 ## Shows the folder chooser where the user last left it.
@@ -130,6 +135,28 @@ func _build_details() -> void:
 func refresh() -> void:
 	if details.session != null:
 		details.refresh()
+	if session != null:
+		_sync_target()
+
+
+## Takes the id and folder saved with the track (T-152) into the fields when they are
+## new; with none saved, a newly named track suggests an id from its name.
+func _sync_target() -> void:
+	var saved: Dictionary = session.export_target()
+	var target := [saved["id"], saved["folder"]]
+	if not saved["id"].is_empty():
+		if target != _synced_target:
+			track_id.text = saved["id"]
+			if DirAccess.dir_exists_absolute(saved["folder"]):
+				out_dir.text = saved["folder"]
+			_synced_target = target
+			check_id()
+		return
+	var track_name: String = session.track_name()
+	if not track_name.is_empty() and track_name != _synced_name:
+		track_id.text = TrackSession.suggest_track_id(track_name)
+		check_id()
+	_synced_name = track_name
 
 
 func _add_labelled(text: String, field: Control) -> void:
@@ -223,6 +250,9 @@ func _report(result: Dictionary) -> void:
 	if ok:
 		remember(Preferences.KEY_EXPORT_FOLDER, out_dir.text)
 		remember(Preferences.KEY_TRACK_ID, track_id.text)
+		# Keep them with the track too, so a re-export after reopening it reuses them.
+		session.set_export_target(track_id.text, out_dir.text)
+		_synced_target = [track_id.text, out_dir.text]
 		message = "Exported to %s\nCopy that folder into assettocorsa/content/tracks." % message
 		if not note.is_empty():
 			message += "\n" + note

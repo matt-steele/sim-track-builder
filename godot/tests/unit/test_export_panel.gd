@@ -231,3 +231,38 @@ func test_show_failure_shows_and_hides_the_reason_and_copy_button() -> void:
 	check(panel.failure_reason.visible and panel.copy_button.visible, "not shown")
 	panel._show_failure("")
 	check(not panel.failure_reason.visible and not panel.copy_button.visible, "not hidden")
+
+
+func test_a_good_export_is_remembered_with_the_track_and_reused_on_reopen() -> void:
+	var dir := Helpers.temp_folder("remember")
+	var s := Helpers.stadium()
+	var panel := _panel(s, [])
+	panel.out_dir.text = dir
+	panel.track_id.text = "kept_id"
+	check(panel.export_and_wait(), "export failed")
+	var saved: Dictionary = s.export_target()
+	check(saved["id"] == "kept_id" and saved["folder"] == dir, "not remembered %s" % [saved])
+	# Save, then open the file in a fresh session with its own panel.
+	var path := dir.path_join("t.stbtrack")
+	check(s.save_file(path, "") == "", "save failed")
+	var reopened := TrackSession.new()
+	var other := _panel(reopened, [])
+	check(reopened.open_file(path) == "", "open failed")
+	other.refresh()
+	check(other.track_id.text == "kept_id" and other.out_dir.text == dir, "not reused: %s %s" % [other.track_id.text, other.out_dir.text])
+	Helpers.remove_folder(dir)
+
+
+func test_sync_target_suggests_an_id_from_a_new_name_and_keeps_typed_text() -> void:
+	var dir := Helpers.temp_folder("named")
+	var s := Helpers.stadium()
+	var path := dir.path_join("Laguna Seca.stbtrack")
+	check(s.save_file(path, "Laguna Seca") == "", "save failed")
+	var panel := _panel(s, [])
+	panel.refresh()
+	check(panel.track_id.text == TrackSession.suggest_track_id("Laguna Seca"), "id from name: %s" % panel.track_id.text)
+	# Typing an id is kept by later refreshes while the name is unchanged.
+	panel.track_id.text = "typed"
+	panel.refresh()
+	check(panel.track_id.text == "typed", "typed id replaced")
+	Helpers.remove_folder(dir)
