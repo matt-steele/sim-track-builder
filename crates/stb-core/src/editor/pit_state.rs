@@ -35,13 +35,27 @@ impl Editor {
         Some(build_pit(spec, self.document().ids(), self.layout()))
     }
 
-    /// Adds a pit lane beside main element `index`.
+    /// Where the merge at `end` joins the track: the main element's index and how far
+    /// along it, metres. `None` without a pit lane or when its element is gone.
+    #[must_use]
+    pub fn pit_merge_place(&self, end: PitEnd) -> Option<(usize, f64)> {
+        let at = &self.document().pit_lane()?.merge(end).at.station;
+        let index = self
+            .document()
+            .ids()
+            .iter()
+            .position(|id| *id == at.element)?;
+        Some((index, at.fraction * self.layout().element_length_m(index)))
+    }
+
+    /// Adds a pit lane beside main element `index`, sized to the straight it is on.
     ///
     /// # Errors
-    /// See [`super::Document::add_pit_lane`].
+    /// See [`super::Document::new_pit_lane`].
     pub fn add_pit_lane(&mut self, index: usize, now_ms: u64) -> Result<(), EditError> {
+        let spec = self.document().new_pit_lane(index, self.layout())?;
         self.apply_placed(Placement::AsEdited, None, now_ms, |d| {
-            d.add_pit_lane(index).map(|()| None)
+            d.put_pit_lane(spec).map(|()| None)
         })
     }
 

@@ -73,6 +73,12 @@ impl TrackSession {
         outcome(self.session.add_pit_lane(index(at)))
     }
 
+    /// Where merge `end` (`entry` or `exit`) joins the track, as an inspector line; empty if none.
+    #[func]
+    fn pit_merge_place(&self, end: GString) -> GString {
+        GString::from(&self.session.pit_merge_place(&end.to_string()))
+    }
+
     /// Removes the pit lane.
     #[func]
     fn remove_pit_lane(&mut self) -> GString {

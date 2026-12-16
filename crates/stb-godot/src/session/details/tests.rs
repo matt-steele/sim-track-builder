@@ -75,3 +75,13 @@ fn remembering_the_export_target_is_not_an_edit() {
     assert!(s.redo());
     assert_eq!(s.export_target(), ("other".into(), "/more".into()));
 }
+
+#[test]
+fn the_boundary_wall_is_on_until_switched_off_and_undoes() {
+    let mut s = stadium();
+    assert!(s.boundary_wall());
+    s.set_boundary_wall(false).unwrap();
+    assert!(!s.boundary_wall());
+    assert!(s.undo());
+    assert!(s.boundary_wall());
+}

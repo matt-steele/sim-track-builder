@@ -176,6 +176,23 @@ impl TerrainPreview {
         self.terrain.grab(&r, knob_height_m, grab_radius_m)
     }
 
+    /// The ground under the camera ray as `{hit, at}` (`at` in world metres), moving
+    /// nothing: where the Land terrain tool adds or picks a point.
+    #[func]
+    fn ground_hit(&self, origin: Vector3, direction: Vector3) -> VarDictionary {
+        let found = self.terrain.ground_hit(&ray(origin, direction));
+        let mut d = VarDictionary::new();
+        d.set("hit", found.is_some());
+        d.set("at", found.map_or(Vector3::ZERO, to_vector3));
+        d
+    }
+
+    /// The ground's height at world (`x`, `z`), metres (0 off the ground).
+    #[func]
+    fn ground_height(&self, x: f64, z: f64) -> f64 {
+        self.terrain.ground_height(x, z).unwrap_or(0.0)
+    }
+
     /// Moves the handle to the ground under the camera ray; false when it misses.
     #[func]
     fn place(&mut self, origin: Vector3, direction: Vector3) -> bool {
@@ -205,12 +222,17 @@ impl TerrainPreview {
         let mut changed = self.terrain.set_road(&frames, closed)?;
         let points = track.session.editor().document().terrain_points();
         changed.extend(self.terrain.set_land(points));
+        let blend = track.session.editor().document().land_blend();
+        changed.extend(self.terrain.set_land_blend(blend));
         // Kerbs that no longer fit the layout are left out of the preview, as the map does.
         let kerbs = track.session.editor().kerb_bands().unwrap_or_default();
         self.terrain.set_kerbs(kerbs);
         // Likewise walls that no longer fit.
-        self.terrain
-            .set_walls(track.session.editor().wall_builds().unwrap_or_default());
+        // The boundary wall round the land's edge goes with them (T-091).
+        let editor = track.session.editor();
+        let mut walls = editor.wall_builds().unwrap_or_default();
+        walls.extend(editor.boundary_builds());
+        self.terrain.set_walls(walls);
         // The pit lane, if it builds, as the export lays it.
         self.terrain.set_pit(track.session.editor().pit_scene());
         changed.sort_unstable();

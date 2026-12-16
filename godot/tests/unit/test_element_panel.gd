@@ -77,3 +77,16 @@ func test_a_corners_radius_is_typed_in_metres() -> void:
 	panel.refresh()
 	check_near(panel.rows["radiusM"].number.value, 12.0, "radius not kept", 0.01)
 	check(panel.session.summary(1).contains("R 12"), panel.session.summary(1))
+
+
+func test_the_profile_section_is_part_of_the_card_and_follows_the_selection() -> void:
+	var panel := _panel(1)
+	check(panel.profile_section.get_parent() == panel and panel.profile_section.camber_button.visible, "section")
+	panel.session.select(0)
+	panel.refresh()
+	check(not panel.profile_section.camber_button.visible, "camber shown for a straight")
+	var fired := [false]
+	panel.edited.connect(func() -> void: fired[0] = true)
+	panel.profile_section.preset_option.select(1)
+	panel.profile_section.apply_preset()
+	check(fired[0], "an apply is not reported")

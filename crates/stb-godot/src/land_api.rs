@@ -1,11 +1,15 @@
 //! Land terrain points as seen from `GDScript` (ground model, L 3/4): the points to
-//! draw on the map, picking one, the Land terrain card's and inspector's edits, and
+//! draw on the map, picking one, the Land terrain card's and inspector's edits, the
+//! track's falloff settings (T-164), and
 //! the core's limits for the controls (NFR-18). Like `lib.rs` this only converts types
 //! and runs inside Godot, so the `GDScript` unit tests in `godot/tests/` cover it.
 
 use godot::prelude::*;
 
-use stb_core::ground::{MAX_RADIUS_M, MAX_TERRAIN_HEIGHT_M, MIN_RADIUS_M};
+use stb_core::ground::{
+    LandBlend, MAX_FALLOFF_WIDTH_M, MAX_GAP_FILL_M, MAX_MAX_SLOPE, MAX_RADIUS_M,
+    MAX_TERRAIN_HEIGHT_M, MIN_FALLOFF_WIDTH_M, MIN_MAX_SLOPE, MIN_RADIUS_M,
+};
 
 use crate::TrackSession;
 use crate::glue::outcome;
@@ -46,6 +50,41 @@ impl TrackSession {
     #[func]
     fn land_max_height() -> f64 {
         MAX_TERRAIN_HEIGHT_M
+    }
+
+    /// The falloff settings' limits as `{min_width, max_width, min_slope, max_slope,
+    /// max_gap}` (metres, and rise over run for the slopes).
+    #[func]
+    fn land_blend_limits() -> VarDictionary {
+        let mut d = VarDictionary::new();
+        d.set("min_width", MIN_FALLOFF_WIDTH_M);
+        d.set("max_width", MAX_FALLOFF_WIDTH_M);
+        d.set("min_slope", MIN_MAX_SLOPE);
+        d.set("max_slope", MAX_MAX_SLOPE);
+        d.set("max_gap", MAX_GAP_FILL_M);
+        d
+    }
+
+    /// The track's falloff settings as `{width, max_slope, gap_fill}` (T-164).
+    #[func]
+    fn land_blend(&self) -> VarDictionary {
+        let blend = self.session.land_blend();
+        let mut d = VarDictionary::new();
+        d.set("width", blend.width_m);
+        d.set("max_slope", blend.max_slope);
+        d.set("gap_fill", blend.gap_fill_m);
+        d
+    }
+
+    /// Sets the track's falloff: width and widest graded gap in metres, steepest bank
+    /// as rise over run. Returns "" or the reason.
+    #[func]
+    fn set_land_blend(&mut self, width_m: f64, max_slope: f64, gap_fill_m: f64) -> GString {
+        outcome(self.session.set_land_blend(LandBlend {
+            width_m,
+            max_slope,
+            gap_fill_m,
+        }))
     }
 
     /// Every terrain point as `{id, number, at, height, radius}`, in the order added.

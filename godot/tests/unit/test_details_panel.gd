@@ -75,3 +75,15 @@ func test_a_field_with_focus_keeps_what_is_typed() -> void:
 	input.text = "Rom"
 	panel.refresh()
 	check(not input.has_focus() or input.text == "Rom", "typing overwritten")
+
+
+func test_the_boundary_wall_switch_starts_on_and_sends_its_change() -> void:
+	var seen := []
+	var s := Helpers.stadium()
+	var panel := _panel(s, seen)
+	check(panel.boundary_check.button_pressed and s.boundary_wall(), "boundary wall not on at first")
+	panel.boundary_check.button_pressed = false
+	check(not s.boundary_wall() and seen == ["edited"], "switch not sent: %s" % [seen])
+	s.undo()
+	panel.refresh()
+	check(panel.boundary_check.button_pressed, "refresh did not show the undone switch")

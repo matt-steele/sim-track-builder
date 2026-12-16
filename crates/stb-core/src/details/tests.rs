@@ -138,3 +138,22 @@ fn the_export_target_is_read_set_and_kept_out_of_the_picker_fields() {
             .all(|f| f.name != EXPORT_ID_KEY && f.name != EXPORT_FOLDER_KEY)
     );
 }
+
+#[test]
+fn the_boundary_wall_switch_reads_and_writes_on_and_off() {
+    let mut details = TrackDetails::default();
+    // On by default; the saved flag is the opposite, so an untouched track saves nothing.
+    assert_eq!(details.get(BOUNDARY_WALL_KEY).unwrap(), SWITCH_ON);
+    assert!(details.is_empty());
+    details.set(BOUNDARY_WALL_KEY, SWITCH_OFF).unwrap();
+    assert!(details.no_boundary_wall);
+    assert_eq!(details.get(BOUNDARY_WALL_KEY).unwrap(), SWITCH_OFF);
+    details.set(BOUNDARY_WALL_KEY, SWITCH_ON).unwrap();
+    assert!(details.is_empty());
+    // Anything else is refused and changes nothing.
+    assert_eq!(
+        details.set(BOUNDARY_WALL_KEY, "maybe"),
+        Err(DetailError::BadSwitch)
+    );
+    assert!(DetailError::BadSwitch.to_string().contains("on"));
+}

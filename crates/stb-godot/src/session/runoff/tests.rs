@@ -111,3 +111,12 @@ fn areas_list_from_the_bottom_of_the_stack() {
     let views: Vec<String> = s.runoff_views().into_iter().map(|v| v.id).collect();
     assert_eq!(views, ["a2", "a1"]);
 }
+
+#[test]
+fn an_area_reports_its_corner_and_where_it_is_along_the_lap() {
+    let s = with_area();
+    let view = &s.runoff_views()[0];
+    // The area sits beside the first straight, which is nearest a corner of the stadium.
+    assert!(view.corner >= 1);
+    assert!((view.along_m - 150.0).abs() < 30.0, "{}", view.along_m);
+}

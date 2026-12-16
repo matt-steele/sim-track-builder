@@ -10,6 +10,7 @@
 
 mod arrays;
 mod grid;
+mod ground;
 mod land;
 mod pit;
 mod walls;

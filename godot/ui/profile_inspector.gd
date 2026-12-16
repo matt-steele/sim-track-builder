@@ -5,6 +5,7 @@
 extends "res://ui/panel.gd"
 
 const ProfileCurve := preload("res://ui/profile_curve.gd")
+const UnitSpin := preload("res://ui/unit_spin.gd")
 
 ## Words shown in the card.
 const TITLE_TEXT := "Slice %d"
@@ -13,6 +14,12 @@ const POINT_TEXT := "Point at %+.0f%% across, %+.1f cm"
 const POSITION_TEXT := "Position along the lap"
 const COPY_TEXT := "Copy curve"
 const PASTE_TEXT := "Paste curve"
+const DISTANCE_TEXT := "Distance along the lap"
+const DUPLICATE_TEXT := "Duplicate ahead"
+## How far ahead of the selected slice Duplicate ahead puts the copy, metres.
+const DUPLICATE_AHEAD_M := 50.0
+## Step of the distance field, metres.
+const DISTANCE_STEP_M := 0.5
 const NOTHING_COPIED_TEXT := "Copy a slice's curve first"
 ## Slider step, metres: the layout's sample spacing.
 const POSITION_STEP_M := 0.5
@@ -33,6 +40,9 @@ var curve: Control = ProfileCurve.new()
 var point_label := Label.new()
 var remove_point_button := Button.new()
 var position_slider := HSlider.new()
+var distance_row := HBoxContainer.new()
+var distance_spin: SpinBox = UnitSpin.new()
+var duplicate_button := Button.new()
 var copy_button := Button.new()
 var paste_button := Button.new()
 var remove_slice_button := Button.new()
@@ -53,6 +63,7 @@ func _build() -> void:
 	position_slider.tooltip_text = POSITION_TEXT
 	position_slider.value_changed.connect(func(value: float) -> void: slide_to(value))
 	add_child(position_slider)
+	_build_distance_row()
 	var ids := TrackSession.profile_preset_ids()
 	var labels := TrackSession.profile_preset_labels()
 	for k in ids.size():
@@ -79,6 +90,9 @@ func _build() -> void:
 	paste_button.pressed.connect(paste_curve)
 	copy_row.add_child(copy_button)
 	copy_row.add_child(paste_button)
+	duplicate_button.text = DUPLICATE_TEXT
+	duplicate_button.pressed.connect(duplicate_ahead)
+	copy_row.add_child(duplicate_button)
 	add_child(copy_row)
 	add_child(point_label)
 	remove_point_button.text = "Remove point"
@@ -91,6 +105,27 @@ func _build() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
 	add_child(hint)
+
+
+## The numeric box that places the selected slice exactly (T-150).
+func _build_distance_row() -> void:
+	var label := Label.new()
+	label.text = DISTANCE_TEXT
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	distance_row.add_child(label)
+	distance_spin.set_metric_range(0.0, 1.0, DISTANCE_STEP_M)
+	distance_spin.metric_changed.connect(func(value: float) -> void: slide_to(value))
+	distance_row.add_child(distance_spin)
+	add_child(distance_row)
+
+
+## Adds a copy of the selected slice DUPLICATE_AHEAD_M metres further on and selects it.
+func duplicate_ahead() -> bool:
+	var id: String = session.duplicate_profile_slice_ahead(slice_id(), DUPLICATE_AHEAD_M)
+	if id == "":
+		return report("There is no room for a copy %.0f m ahead." % DUPLICATE_AHEAD_M)
+	profile_panel.selected_slice = id
+	return report("")
 
 
 ## The selected slice's id, or empty.
@@ -184,6 +219,8 @@ func refresh() -> void:
 	pivot_option.select(TrackSession.profile_pivot_names().find(slice["pivot"]))
 	position_slider.max_value = profile_panel.lap_length()
 	position_slider.set_value_no_signal(slice["s"])
+	distance_spin.set_metric_range(0.0, profile_panel.lap_length(), DISTANCE_STEP_M)
+	distance_spin.show_metric(slice["s"])
 	paste_button.disabled = not session.has_profile_clipboard()
 	paste_button.tooltip_text = "" if session.has_profile_clipboard() else NOTHING_COPIED_TEXT
 	var points: PackedVector2Array = session.profile_points(slice["id"])
