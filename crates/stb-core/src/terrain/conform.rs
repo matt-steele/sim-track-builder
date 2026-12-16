@@ -6,6 +6,7 @@ use super::blend::{
     BlendSpec, DEFAULT_BLEND_M, DEFAULT_MAX_BLEND_M, DEFAULT_MAX_SLOPE, DEFAULT_SHOULDER_M,
 };
 use super::fill::{DEFAULT_GAP_FILL_M, facing};
+use super::overpass::OVERPASS_CLEARANCE_M;
 use crate::math::Vec3;
 use crate::surface::CrossProfile;
 use crate::track::Frame;
@@ -123,7 +124,8 @@ struct Nearest {
 
 /// Levels and blends the ground along the road polyline `samples` (consecutive
 /// samples form segments; repeat the first sample at the end for a closed loop).
-/// Ground beyond every segment's reach is untouched.
+/// Ground beyond every segment's reach is untouched. Where the road passes over
+/// itself, the bridge deck shapes no ground and the ground stays clear under it (T-129).
 ///
 /// Each node's new height depends only on its own natural height and the road, so
 /// the rows are split into bands worked on side by side on up to
@@ -192,14 +194,34 @@ fn conformed_rows(
                 spec.sink_m,
             );
             let height = match cover.nearest {
+                // On the road: the road's own height, just under its surface.
                 Some(n) if n.beyond_edge_m <= 0.0 => n.road_height_m - spec.sink_m,
-                // Unchanged when nothing reached the node.
+                // Beside it: the natural ground blended into every road edge near it
+                // (unchanged when nothing reached the node).
                 _ => cover.blend.height(blend, ground),
             };
-            out.push((col, row, height));
+            // Under a bridge deck (T-129).
+            let deck = road.deck_over(hf.node_position(col, row), (col, row));
+            out.push((
+                col,
+                row,
+                deck.map_or(height, |deck| under_deck(height, deck, spec.sink_m)),
+            ));
         }
     }
     out
+}
+
+/// The ground's height under a bridge deck at `deck_m`, where it would be at
+/// `ground_m`: unchanged where it is at least [`OVERPASS_CLEARANCE_M`] below the deck,
+/// otherwise it meets the deck as it would any road, `sink_m` under it (as where the
+/// ground near a bridge's end, or beside a deck at grade, is that high).
+pub(super) fn under_deck(ground_m: f64, deck_m: f64, sink_m: f64) -> f64 {
+    if ground_m > deck_m - OVERPASS_CLEARANCE_M {
+        deck_m - sink_m
+    } else {
+        ground_m
+    }
 }
 
 /// Distance from ground point `gx`, `gz` to the road between `a` and `b`, beyond

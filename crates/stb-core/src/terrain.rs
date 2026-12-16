@@ -16,6 +16,7 @@ mod conform;
 mod fill;
 mod grid;
 mod mesh;
+pub mod overpass;
 mod raycast;
 
 use std::fmt;
@@ -29,6 +30,7 @@ pub use conform::{ConformSpec, RoadSample, conform_to_road};
 pub use fill::{DEFAULT_GAP_FILL_M, SeamHit, facing};
 pub use grid::{GridSpec, Heightfield};
 pub use mesh::{TerrainMeshSpec, TileId, terrain_meshes, tile_counts, tile_mesh, tiles_near};
+pub use overpass::{OVERPASS_CLEARANCE_M, Overpasses};
 pub use raycast::{MAX_RAY_STEPS, raycast};
 
 /// Fewest grid nodes along a side: one cell.

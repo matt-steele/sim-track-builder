@@ -40,7 +40,7 @@ fn node_box_rounds_inwards_and_clamps() {
 fn segments_are_listed_only_in_the_blocks_they_can_reach() {
     // Two short segments along X at z = 0, reaching 5 m; a third far off the grid.
     let samples = [sample(-40.0, 0.0), sample(-30.0, 0.0), sample(-20.0, 0.0)];
-    let index = SegmentIndex::new(&grid(), &samples, |_, _| 5.0);
+    let index = SegmentIndex::new(&grid(), &samples, |_, _, _| Some(5.0));
     assert_eq!((index.reach(0), index.reach(1)), (5.0, 5.0));
     // Node (x = -35, z = 0) is column 15, row 20: both segments' boxes touch its block.
     assert_eq!(index.near(15, 20), &[0, 1]);
@@ -48,8 +48,11 @@ fn segments_are_listed_only_in_the_blocks_they_can_reach() {
     assert!(index.near(100, 20).is_empty());
     assert!(index.near(15, 0).is_empty());
     let off = [sample(500.0, 500.0), sample(510.0, 500.0)];
-    let none = SegmentIndex::new(&grid(), &off, |_, _| 5.0);
+    let none = SegmentIndex::new(&grid(), &off, |_, _, _| Some(5.0));
     assert!((0..41).all(|row| (0..101).all(|col| none.near(col, row).is_empty())));
+    // A segment left out is in no block.
+    let odd = SegmentIndex::new(&grid(), &samples, |k, _, _| (k == 1).then_some(5.0));
+    assert_eq!(odd.near(15, 20), &[1]);
 }
 
 #[test]

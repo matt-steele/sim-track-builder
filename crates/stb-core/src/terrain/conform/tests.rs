@@ -196,8 +196,8 @@ fn at_a_crossing_the_lower_road_wins() {
     conform_to_road(&mut both, &path, &spec());
     assert!(at(&both, 0.0, 0.0).abs() < EPS);
     assert!(at(&both, 1.0, -2.0).abs() < EPS);
-    // Off the low road, under the bridge only, the ground rises to the deck.
-    assert!((at(&both, 0.0, -15.0) - 6.0).abs() < EPS);
+    // Off the low road, under the bridge only, the ground follows the low road (T-129).
+    assert!(at(&both, 0.0, -15.0).abs() < EPS);
     // The tie-break itself: covered both ways, lower wins; otherwise the nearer.
     let ring = Ring {
         segments: 5,
@@ -264,4 +264,13 @@ fn crowned_roads_drop_the_ground_at_their_edges() {
     assert!(at(&hf, 0.0, 0.0).abs() < EPS);
     assert!((at(&hf, 0.0, -7.0) + 0.1).abs() < EPS);
     assert!((at(&hf, 0.0, 7.0) + 0.1).abs() < EPS);
+}
+
+#[test]
+fn ground_under_a_deck_is_well_clear_or_meets_it() {
+    // 8 m deck: ground at 2 m stays, ground at 6 m or 9 m meets the deck under its surface.
+    assert_eq!(under_deck(2.0, 8.0, 0.05), 2.0);
+    assert_eq!(under_deck(8.0 - OVERPASS_CLEARANCE_M, 8.0, 0.05), 5.0);
+    assert_eq!(under_deck(6.0, 8.0, 0.05), 7.95);
+    assert_eq!(under_deck(9.0, 8.0, 0.05), 7.95);
 }

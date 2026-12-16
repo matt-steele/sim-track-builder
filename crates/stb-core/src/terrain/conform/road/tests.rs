@@ -139,3 +139,80 @@ fn ring_of_tells_a_loop_from_an_open_road() {
     assert!(!Ring::of(&pair).closed && Ring::of(&pair).segments == 1);
     assert_eq!(Ring::of(&[]).segments, 0);
 }
+
+/// A road along X at 0 m from x = -80 to 80, then back along Z over it at 8 m from
+/// z = 60 to -60, closed into a loop; samples every 2 m (T-129).
+fn bridged() -> Vec<RoadSample> {
+    let at = |x: f64, y: f64, z: f64| RoadSample {
+        position: Vec3::new(x, y, z),
+        ..sample(x, z)
+    };
+    let mut samples: Vec<RoadSample> = (-40..=40)
+        .map(|i| at(f64::from(i) * 2.0, 0.0, 0.0))
+        .collect();
+    samples.extend((-30..=30).map(|i| at(0.0, 8.0, -f64::from(i) * 2.0)));
+    samples.push(samples[0]);
+    samples
+}
+
+#[test]
+fn a_deck_shapes_no_ground_and_is_found_over_its_nodes() {
+    let samples = bridged();
+    let road = Road::new(&grid(), &samples, &blend(DEFAULT_GAP_FILL_M), (0.0, 0.0));
+    // Node (0, 10): under the deck, off the lower road. The deck is over it.
+    let (col, row) = (100, 90);
+    let p = Vec3::new(0.0, 0.0, 10.0);
+    assert_eq!(road.deck_over(p, (col, row)), Some(8.0));
+    assert!(road.reaches(col, row));
+    // No deck segment is the node's road: the nearest is the lower road.
+    let cover = road.cover(p, (col, row), 0.0, &blend(DEFAULT_GAP_FILL_M), 0.0);
+    assert_eq!(cover.nearest.map(|n| n.road_height_m), Some(0.0));
+    // Far from the deck, nothing over a node.
+    assert_eq!(road.deck_over(Vec3::new(-60.0, 0.0, 0.0), (40, 80)), None);
+}
+
+#[test]
+fn fill_line_leaves_decks_out() {
+    // No decks: the chords of the whole line, all joined.
+    let plain = hairpin();
+    let (line, joins) = fill_line(&plain, &Overpasses::find(&plain));
+    assert_eq!(line, chords(&plain, CHORD_M));
+    assert!(joins.len() + 1 == line.len() && joins.iter().all(|&j| j));
+    // With the deck: the stretch on the ground on its own, so no chord is on the deck.
+    let samples = bridged();
+    let decks = Overpasses::find(&samples);
+    let (line, joins) = fill_line(&samples, &decks);
+    // One stretch on the ground (round the loop past the start), so every chord joins.
+    assert!(joins.len() + 1 == line.len() && joins.iter().all(|&j| j));
+    assert!(
+        line.iter()
+            .all(|s| s.position.y < 8.0 || s.position.z.abs() > 20.0)
+    );
+}
+
+#[test]
+fn fill_line_breaks_between_stretches_on_the_ground() {
+    // The bridged loop twice over, 400 m apart: two decks, so two stretches on the
+    // ground and one break between them.
+    let mut found = bridged();
+    found.truncate(found.len() - 1);
+    found.extend(bridged()[1..].iter().map(|s| RoadSample {
+        position: s.position + Vec3::new(400.0, 0.0, 0.0),
+        ..*s
+    }));
+    found.push(found[0]);
+    let two = Overpasses::find(&found);
+    assert_eq!(two.runs(true).len(), 2);
+    let (line, joins) = fill_line(&found, &two);
+    assert_eq!(joins.len() + 1, line.len());
+    assert_eq!(joins.iter().filter(|&&j| !j).count(), 1);
+}
+
+#[test]
+fn alongside_is_between_the_ends_only() {
+    let (a, b) = (sample(0.0, 0.0), sample(10.0, 0.0));
+    assert!(alongside(&a, &b, Vec3::new(5.0, 0.0, 3.0)));
+    assert!(alongside(&a, &b, Vec3::new(10.0, 0.0, -3.0)));
+    assert!(!alongside(&a, &b, Vec3::new(-0.5, 0.0, 0.0)));
+    assert!(!alongside(&a, &b, Vec3::new(11.0, 0.0, 0.0)));
+}

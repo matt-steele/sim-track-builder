@@ -21,7 +21,8 @@ pub(super) const BLOCK_NODES: usize = 4;
 pub(super) struct SegmentIndex {
     /// Blocks along a row of the grid.
     blocks_x: usize,
-    /// How far past its edge each segment can change the ground, metres.
+    /// How far past its edge each segment can change the ground, metres (zero for one
+    /// left out, which no block lists).
     reaches: Vec<f64>,
     /// Where each block's list starts in `segments`, plus one end offset (row-major blocks).
     starts: Vec<usize>,
@@ -34,21 +35,27 @@ type BlockBox = (RangeInclusive<usize>, RangeInclusive<usize>);
 
 impl SegmentIndex {
     /// Lists the segments of `samples` (consecutive samples form one) on the grid
-    /// `spec`, where `reach_of` says how far past its edge each can change the ground.
+    /// `spec`, where `reach_of` says how far past its edge segment `k` (from sample `k`
+    /// to the next) can change the ground, or `None` to leave it out.
     pub(super) fn new(
         spec: &GridSpec,
         samples: &[RoadSample],
-        reach_of: impl Fn(&RoadSample, &RoadSample) -> f64,
+        reach_of: impl Fn(usize, &RoadSample, &RoadSample) -> Option<f64>,
     ) -> Self {
         // Each segment's reach and the blocks its box, padded by width and reach, touches.
         let blocks_x = spec.cols.div_ceil(BLOCK_NODES);
         let blocks_y = spec.rows.div_ceil(BLOCK_NODES);
-        let reaches: Vec<f64> = samples.windows(2).map(|p| reach_of(&p[0], &p[1])).collect();
+        let reaches: Vec<Option<f64>> = samples
+            .windows(2)
+            .enumerate()
+            .map(|(k, p)| reach_of(k, &p[0], &p[1]))
+            .collect();
         let boxes: Vec<Option<BlockBox>> = samples
             .windows(2)
             .zip(&reaches)
-            .map(|(p, &reach)| block_box(spec, &p[0], &p[1], reach))
+            .map(|(p, reach)| reach.and_then(|r| block_box(spec, &p[0], &p[1], r)))
             .collect();
+        let reaches = reaches.into_iter().map(|r| r.unwrap_or(0.0)).collect();
         // Count each block's segments, then turn the counts into start offsets.
         let mut starts = vec![0; blocks_x * blocks_y + 1];
         for_each_block(&boxes, blocks_x, |block, _| starts[block + 1] += 1);
