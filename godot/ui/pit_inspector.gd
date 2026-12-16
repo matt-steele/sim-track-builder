@@ -19,7 +19,7 @@ const MERGE_TITLES := {"entry": "Pit entry", "exit": "Pit exit"}
 const AREA_ENDS := {"entry_area": "entry", "exit_area": "exit"}
 const BLEND_TITLE := "Blend point"
 const BODY_TITLE := "Pit lane start"
-const MERGE_HINT := "Drag the merge along the track. Put it on the other side to cross over or under the track (export needs elevation for that)."
+const MERGE_HINT := "Drag the merge along the track; it stays on its side. Drag it past the far edge of the road, or pick the other side above, to cross over or under the track (export needs elevation for that)."
 const BLEND_HINT := "Drag the point to reshape the curve. Delete removes it."
 const BODY_HINT := "Drag to slide the lane along the track and toward or away from it. Its other settings are in the Pit lane card."
 const ELEMENT_HINT := "The lane's body is built from these elements, like the track."
@@ -109,7 +109,7 @@ func refresh() -> void:
 		Mode.ELEMENT:
 			_show_element(pit_panel.selected_element)
 		Mode.MERGE:
-			_show(MERGE_TITLES[selected_end()], MERGE_HINT, session.pit_settings(selected_end()), selected_end())
+			_show(MERGE_TITLES[selected_end()], merge_hint(selected_end()), session.pit_settings(selected_end()), selected_end())
 		Mode.BLEND:
 			_show(BLEND_TITLE, BLEND_HINT, [], null)
 			remove_button.text = "Remove point"
@@ -118,6 +118,12 @@ func refresh() -> void:
 			_show(BODY_TITLE, BODY_HINT, [], null)
 		_:
 			fields.clear()
+
+
+## The hint for merge `end`: where it joins the track (element and metres), then how to move it.
+func merge_hint(end: String) -> String:
+	var place: String = session.pit_merge_place(end)
+	return MERGE_HINT if place == "" else place + "\n" + MERGE_HINT
 
 
 ## Shows a body element: its type and fields.

@@ -109,13 +109,14 @@ fn a_chosen_start_straight_holds_the_grid_or_says_it_is_too_short() {
     assert!(error.contains("start/finish straight"), "{error}");
 }
 
-/// Highest and lowest Y of every road and grass vertex in a built track's `.kn5`.
+/// Highest and lowest Y of every road and grass vertex (walls are not ground) in a built track's `.kn5`.
 fn ground_heights(built: &BuiltTrack) -> (f32, f32) {
     let kn5 = read_kn5(built.files.get("stb_test.kn5").unwrap()).unwrap();
     let mut range = (f32::MAX, f32::MIN);
     for node in kn5.root.walk() {
         if let NodeKind::Mesh(mesh) = &node.kind
             && !node.name.starts_with("AC_")
+            && !node.name.contains("WALL")
         {
             for v in &mesh.vertices {
                 range = (range.0.min(v.position[1]), range.1.max(v.position[1]));

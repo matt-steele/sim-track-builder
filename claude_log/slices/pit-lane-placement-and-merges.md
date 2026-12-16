@@ -10,9 +10,16 @@
   `PitLaneSpec::fitted` (`stb-core::pit::fitted`): the straight run round the element
   (`straight_run`), a body that copies its kinks (`fitted::mirror::mirrored`), sized for the
   boxes, with entry and exit on the lane's side a taper plus a blend beyond it.
+- Merges: a drag keeps the merge's side until the pointer is past the road's far edge
+  (`stb-godot::session::pit::merge_side`); drags search a window that wraps round the start
+  line (`Layout::position_near`); "Side of the track" moves merges and boxes with the body
+  (`PitLaneSpec::with_body_side`, `pit/side.rs`); the inspector shows "Joins element N, M m
+  along it" (`Session::pit_merge_place`, `pit_inspector.gd` `merge_hint`).
 - Regression: `golden_pit.rs` adds a fresh lane to the Laguna fixture: 12 of 12 boxes, no pit
   warnings, entry before the lap start, export with no validator errors.
 
 ## Follow-ups
 
-- None yet.
+- The body copies the straight as it was when added; editing the main track later does not
+  refit it (the user can remove and re-add, or edit the body elements).
+- A supervised AC drive of a fitted lane on Laguna.

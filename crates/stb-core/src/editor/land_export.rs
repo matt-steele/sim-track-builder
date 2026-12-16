@@ -1,11 +1,11 @@
 //! The land in an export (ground model, L 2/4): built last, round the exported road,
 //! the pit lane and the drivable areas, from the document's terrain points. It
-//! replaces the fixed grass bands.
+//! replaces the fixed grass bands. A boundary wall closes the land's edge (T-091).
 
 use super::state::Editor;
 use crate::export::{ExportError, ExportSpec};
 use crate::ground::{LandSources, LandSpec, Landform, build_land};
-use crate::scene::road_strips;
+use crate::scene::{boundary_walls, road_strips};
 use crate::surface::RoadSurface;
 use crate::track::Centreline;
 
@@ -34,7 +34,10 @@ impl Editor {
         sources.add_circuit(road, &spec.scene.kerbs);
         let land = Landform::new(self.document().terrain_points());
         let land_spec = self.document().land_blend().land(LandSpec::default());
-        spec.scene.land = Some(build_land(&sources, &land, &land_spec)?);
+        let mesh = build_land(&sources, &land, &land_spec)?;
+        // The world's edge is walled in (T-091), after the walls the user placed.
+        spec.scene.walls.extend(boundary_walls(&mesh));
+        spec.scene.land = Some(mesh);
         Ok(spec)
     }
 }
