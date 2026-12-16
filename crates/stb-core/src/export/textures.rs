@@ -10,88 +10,19 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use crate::kn5::Texture;
-use crate::scene::Surface;
-use crate::texture::{Image, asphalt, encode_dds, grass, gravel, kerb, runoff, sand};
+mod kinds;
 
-/// Largest texture side kept between exports, pixels: six 1,024 px textures with
-/// their mip maps are about 34 MB, while a 4,096 px one alone would be 89 MB.
+pub use kinds::SurfaceTexture;
+
+use crate::kn5::Texture;
+use crate::scene::LayerTextures;
+use crate::texture::encode_dds_as;
+
+/// Largest texture side kept between exports, pixels: the sixteen kinds at 1,024 px,
+/// mostly block compressed, are about 20 MB with their mip maps.
 pub const MAX_CACHED_SIDE: u32 = 1024;
 /// The texture kind AC writes for ordinary diffuse maps.
 const TEXTURE_KIND: i32 = 1;
-
-/// One of the export's procedural surface textures.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SurfaceTexture {
-    /// The road's asphalt.
-    Road,
-    /// Grass, for the land and grass areas.
-    Grass,
-    /// Lighter asphalt for runoff areas.
-    Runoff,
-    /// Gravel traps.
-    Gravel,
-    /// Sand.
-    Sand,
-    /// Kerbs' red and white stripes (T-020).
-    Kerb,
-}
-
-impl SurfaceTexture {
-    /// Every kind, in cache slot order.
-    pub const ALL: [Self; 6] = [
-        Self::Road,
-        Self::Grass,
-        Self::Runoff,
-        Self::Gravel,
-        Self::Sand,
-        Self::Kerb,
-    ];
-
-    /// The texture `surface`'s meshes sample (the pit lane uses the road's).
-    #[must_use]
-    pub fn for_surface(surface: Surface) -> Self {
-        match surface {
-            Surface::Road | Surface::Pit => Self::Road,
-            Surface::Grass => Self::Grass,
-            Surface::Runoff => Self::Runoff,
-            Surface::Gravel => Self::Gravel,
-            Surface::Sand => Self::Sand,
-            Surface::Kerb => Self::Kerb,
-        }
-    }
-
-    /// The texture's file name inside the `.kn5`.
-    #[must_use]
-    pub fn file_name(self) -> &'static str {
-        match self {
-            Self::Road => "road.dds",
-            Self::Grass => "grass.dds",
-            Self::Runoff => "runoff.dds",
-            Self::Gravel => "gravel.dds",
-            Self::Sand => "sand.dds",
-            Self::Kerb => "kerb.dds",
-        }
-    }
-
-    /// The texture's image, `side` pixels square.
-    #[must_use]
-    pub fn image(self, side: u32) -> Image {
-        match self {
-            Self::Road => asphalt(side),
-            Self::Grass => grass(side),
-            Self::Runoff => runoff(side),
-            Self::Gravel => gravel(side),
-            Self::Sand => sand(side),
-            Self::Kerb => kerb(side),
-        }
-    }
-
-    /// This kind's slot in the cache.
-    fn slot(self) -> usize {
-        self as usize
-    }
-}
 
 /// Encoded DDS bytes per kind, each with the side it was made at.
 type Slots = [Option<(u32, Arc<[u8]>)>; SurfaceTexture::ALL.len()];
@@ -100,7 +31,12 @@ type Slots = [Option<(u32, Arc<[u8]>)>; SurfaceTexture::ALL.len()];
 /// is held only to read or replace one slot, never while a texture is being made.
 static CACHE: Mutex<Slots> = Mutex::new([const { None }; SurfaceTexture::ALL.len()]);
 
-/// The DDS bytes of `kind` at `side` pixels, from the cache when it holds that size.
+/// The DDS bytes of `kind` for an export of `side` pixels (made at
+/// [`SurfaceTexture::side_for`] in its own format), from the cache when it holds that size.
+///
+/// # Panics
+///
+/// Never: [`SurfaceTexture::side_for`] gives block formats whole blocks.
 #[must_use]
 pub fn encoded(kind: SurfaceTexture, side: u32) -> Arc<[u8]> {
     // Step 1: a hit is a cheap clone of the shared bytes. A poisoned lock still holds
@@ -113,12 +49,30 @@ pub fn encoded(kind: SurfaceTexture, side: u32) -> Arc<[u8]> {
         return bytes;
     }
     // Step 2: make and encode it outside the lock, then keep it if it is small enough.
-    let bytes: Arc<[u8]> = encode_dds(&kind.image(side)).into();
+    let made = kind.side_for(side);
+    let bytes: Arc<[u8]> = encode_dds_as(&kind.image(made), kind.format())
+        .expect("side_for gives block formats whole blocks")
+        .into();
     if side <= MAX_CACHED_SIDE {
         let mut slots = CACHE.lock().unwrap_or_else(PoisonError::into_inner);
         slots[kind.slot()] = Some((side, Arc::clone(&bytes)));
     }
     bytes
+}
+
+/// Makes `kinds` at `side` pixels at once, one thread each, so an export's
+/// lookups are cache hits (T-029: the multilayer recipe needs sixteen textures, too
+/// slow to make one after another). Kinds already kept are cheap hits; a side too
+/// large to keep is left to be made where it is used.
+pub fn prepare_textures(kinds: &[SurfaceTexture], side: u32) {
+    if side > MAX_CACHED_SIDE {
+        return;
+    }
+    std::thread::scope(|scope| {
+        for &kind in kinds {
+            scope.spawn(move || encoded(kind, side));
+        }
+    });
 }
 
 /// The `.kn5` texture entry for `kind` at `side` pixels.
@@ -128,6 +82,24 @@ pub fn surface_texture(kind: SurfaceTexture, side: u32) -> Texture {
         kind: TEXTURE_KIND,
         name: kind.file_name().to_owned(),
         data: encoded(kind, side).to_vec(),
+    }
+}
+
+/// The layer textures for an export of `side` pixels (T-165).
+#[must_use]
+pub fn layer_textures(side: u32) -> LayerTextures {
+    let t = |kind| surface_texture(kind, side);
+    LayerTextures {
+        road_macro: t(SurfaceTexture::RoadMacro),
+        road_mask: t(SurfaceTexture::RoadMask),
+        road_normal: t(SurfaceTexture::RoadNormal),
+        land_macro: t(SurfaceTexture::LandMacro),
+        land_mask: t(SurfaceTexture::LandMask),
+        grass_normal: t(SurfaceTexture::GrassNormal),
+        area_grain: t(SurfaceTexture::AreaGrain),
+        area_grain_normal: t(SurfaceTexture::AreaGrainNormal),
+        area_normal: t(SurfaceTexture::AreaNormal),
+        area_maps: t(SurfaceTexture::AreaMaps),
     }
 }
 

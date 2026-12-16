@@ -43,6 +43,56 @@ func test_kerb_nudge_without_kerbs_does_nothing() -> void:
 	check(session.kerbs().is_empty() and session.is_modified() == modified, "edited a track with no kerbs")
 
 
+func test_area_nudge_moves_the_first_area_point_differently_each_call() -> void:
+	var session := Helpers.stadium()
+	EditTimer.crowd(session)
+	var nudge := EditTimer.area_nudge(session)
+	var before: Vector2 = session.runoff_handles()[0]["at"]
+	nudge.call()
+	var once: Vector2 = session.runoff_handles()[0]["at"]
+	nudge.call()
+	var twice: Vector2 = session.runoff_handles()[0]["at"]
+	check(once != before, "first call changed nothing")
+	check(twice != once, "second call repeated the first")
+
+
+func test_area_nudge_without_areas_does_nothing() -> void:
+	var session := Helpers.stadium()
+	var modified: bool = session.is_modified()
+	EditTimer.area_nudge(session).call()
+	check(session.is_modified() == modified, "edited a track with no areas")
+
+
+func test_road_nudge_changes_the_first_straight_differently_each_call() -> void:
+	var session := Helpers.stadium()
+	var length := func() -> float:
+		for field: Dictionary in session.fields(0):
+			if field["name"] == EditTimer.ROAD_FIELD:
+				return float(field["value"])
+		return NAN
+	var before: float = length.call()
+	var nudge := EditTimer.road_nudge(session)
+	nudge.call()
+	var once: float = length.call()
+	nudge.call()
+	check(once != before and length.call() != once, "lengths %s %s %s" % [before, once, length.call()])
+
+
+func test_road_nudge_without_a_length_does_nothing() -> void:
+	var session := Helpers.stadium()
+	session.change_kind(0, "corner")
+	var modified: bool = session.is_modified()
+	EditTimer.road_nudge(session).call()
+	check(session.is_modified() == modified, "edited a track whose first element has no length")
+
+
+func test_edit_of_runs_the_nudge_then_the_refresh() -> void:
+	var main: Control = add(load("res://main.tscn").instantiate())
+	var calls := [0]
+	EditTimer.edit_of(main, func() -> void: calls[0] += 1).call()
+	check(calls[0] == 1, "nudge ran %d times" % calls[0])
+
+
 func test_measure_times_every_key_and_leaves_the_map_showing() -> void:
 	var main: Control = add(load("res://main.tscn").instantiate())
 	EditTimer.crowd(main.session)
@@ -54,5 +104,10 @@ func test_measure_times_every_key_and_leaves_the_map_showing() -> void:
 
 
 func test_report_lists_every_key_in_order() -> void:
-	var line := EditTimer.report({"map_select_ms": 1.26, "map_edit_ms": 20.0, "preview_edit_ms": 300.04})
-	check(line == "EDIT_TIMING map_select_ms=1.3 map_edit_ms=20.0 preview_edit_ms=300.0", line)
+	var line := EditTimer.report({
+		"map_select_ms": 1.26, "map_edit_ms": 20.0, "preview_edit_ms": 300.04,
+		"preview_area_edit_ms": 40.0, "preview_road_edit_ms": 99.95,
+	})
+	var expected := "EDIT_TIMING map_select_ms=1.3 map_edit_ms=20.0 preview_edit_ms=300.0"
+	expected += " preview_area_edit_ms=40.0 preview_road_edit_ms=100.0"
+	check(line == expected, line)

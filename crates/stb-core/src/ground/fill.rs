@@ -42,7 +42,7 @@ pub fn is_flat_triangle(a: PlanPoint, b: PlanPoint, c: PlanPoint) -> bool {
 }
 
 /// The smallest box holding `ring`: `(min, max)` corners.
-fn bounds(ring: &[PlanPoint]) -> (PlanPoint, PlanPoint) {
+pub(super) fn bounds(ring: &[PlanPoint]) -> (PlanPoint, PlanPoint) {
     ring.iter().fold(
         (
             (f64::INFINITY, f64::INFINITY),

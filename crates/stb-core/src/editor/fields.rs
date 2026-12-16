@@ -36,12 +36,14 @@ pub const LENGTH_FIELD: &str = "lengthM";
 /// saved `tightness` that gives that radius at the corner's width.
 pub const RADIUS_FIELD: &str = "radiusM";
 
-/// Fields whose slider covers the usual range but which may be typed larger: lengths,
+/// Fields whose slider covers the usual range but which may be typed larger: lengths, a
+/// corner's radius past the fast end (T-147),
 /// the pit lane's gap, tapers and first box (T-039), which the pit lane checks, and
 /// how far out an area's boundary point sits (ground model) and an area's even width
 /// (T-021), which the area checks.
-const OPEN_ENDED_FIELDS: [&str; 7] = [
+const OPEN_ENDED_FIELDS: [&str; 8] = [
     LENGTH_FIELD,
+    RADIUS_FIELD,
     "/anchor/gapM",
     "/entry/taperM",
     "/exit/taperM",
