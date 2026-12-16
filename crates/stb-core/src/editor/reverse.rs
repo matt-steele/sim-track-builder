@@ -15,6 +15,7 @@ use std::f64::consts::PI;
 
 use super::document::{Document, EditError};
 use super::reverse_line::{default_line, reversed_line_edits};
+use super::runs::plain_run;
 use super::state::{Editor, Placement};
 use crate::layout::{
     CornerSpec, ElementSpec, Layout, MAX_WIDTH_CHANGE, Pose, TurnDirection, build_layout,
@@ -105,10 +106,11 @@ impl Document {
         }
     }
 
-    /// Indices of the start/finish straight's run of elements counted in the order
-    /// before reversal, read after the ids were reversed.
+    /// Indices of the plain straights round the start/finish straight, which its saved
+    /// line distance counts from (see `runs::plain_run`), in the order before reversal,
+    /// read after the ids were reversed.
     fn start_run_before_reversal(&self) -> Option<std::ops::RangeInclusive<usize>> {
-        let run = self.start_run()?;
+        let run = plain_run(&self.track.elements, self.start_element()?);
         let last = self.ids.len() - 1;
         Some((last - run.end())..=(last - run.start()))
     }

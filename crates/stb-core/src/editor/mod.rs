@@ -53,7 +53,9 @@ mod runoff_band;
 mod runoff_defaults;
 mod runoff_edit;
 mod runoff_fields;
+mod runoff_simplify;
 mod runoff_state;
+mod runs;
 mod sector_state;
 mod sectors;
 mod start;
@@ -108,6 +110,7 @@ pub use runoff_fields::{
     HEIGHT_OFFSET_FIELD, OFFSET_FIELD, OFFSET_STEP_M, SURFACE_FIELD, WIDTH_FIELD, area_fields,
     point_fields,
 };
+pub use runs::{KINK_MAX_DEG, Run, kink_deg, run_holding, runs};
 pub use sectors::SECTOR_LINES_FIELD;
 pub use start::{START_FIELD, START_LINE_FIELD};
 pub use start_marks::StartMarks;

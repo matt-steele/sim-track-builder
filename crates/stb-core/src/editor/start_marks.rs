@@ -30,7 +30,7 @@ impl Editor {
     #[must_use]
     pub fn start_marks(&self) -> Option<StartMarks> {
         let doc = self.document();
-        let (wanted, shape) = (doc.wanted_markers(), &doc.grid().shape);
+        let (wanted, shape) = (self.start_wanted(), &doc.grid().shape);
         let chosen = doc.start_element().is_some();
         let (line_s, markers) = if chosen {
             let fit = self.start_fit()?.ok()?;
