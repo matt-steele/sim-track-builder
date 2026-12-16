@@ -140,7 +140,7 @@ UV and normalised the mask, which drew Mugello's multilayer surfaces wrongly.
 | `godot/shaders/track_common.gdshaderinc` | Shared uniforms, the fresnel helper and the `light()` function (AC's sun model) |
 | `godot/shaders/track_lit.gdshaderinc`, `track_multilayer.gdshaderinc` | Each family's textures and `fragment()` |
 | `godot/shaders/track_<family>[_cutout\|_blend].gdshader` | One per family and alpha mode: render modes, an alpha define, then the family include |
-| `godot/shaders/track_sky.gdshader` | The environment: a horizon-to-zenith sky, ground below the horizon and a sun disc that follows the first directional light; its colours are uniforms |
+| `godot/shaders/track_sky.gdshader` | The environment: a horizon-to-zenith sky, ground below the horizon, procedural clouds with a coverage control and a sun disc that follows the first directional light; its colours and cover are uniforms, set from the core's light rig (`stb-core::sky::light_rig`, applied by `ui/preview3d/sky_rig.gd`) |
 | `godot/ui/preview3d/track_materials.gd` | Builds a `ShaderMaterial` from the mapping (through the `TrackShaders` class) and caches materials and textures |
 
 To use them in Formula Libre: copy `godot/shaders/` into the project (the includes
@@ -185,3 +185,19 @@ Sampler names and slots copy Mugello's own materials.
   BC1 for colour and normal maps, the kerb uncompressed. Plain fills are one 4 px block.
 - **Unverified in AC.** The detail normal maps' Y direction and the look of the
   fresnel values; both are on the supervised AC check (T-166).
+
+## Sky and light (T-SKY)
+
+The sun, sky, ambient light, haze and tone come from `stb-core::sky::light_rig`, not from
+constants in the shaders, so Formula Libre can apply the same numbers:
+
+- **Sun:** direction from the track's latitude, longitude, date and time; colour reddened by the
+  air mass; strength and shadow darkness fade with cloud cover. Shadows come from the engine's
+  directional light, and `light()` gets them through `ATTENUATION`.
+- **Overcast** is its own model, not a dimmer sun: past about 55% cover the direct sun and its
+  shadows fade to 8%, the grey sky lights the scene evenly (ambient from the sky, a little
+  brighter), haze thickens, and contrast and saturation drop. The global shader parameter
+  `sky_overcast` (0 to 1) makes `light()` widen and weaken the asphalt's sun highlight.
+- **Ambient light** is taken from the sky shader, scaled by `ks_ambient` per material as before.
+- **Haze** is exponential fog in the horizon colour; **tone** is the filmic mapper with the rig's
+  exposure, contrast and saturation.

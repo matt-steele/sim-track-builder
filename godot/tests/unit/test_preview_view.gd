@@ -51,7 +51,7 @@ func test_environment_sets_the_sky() -> void:
 	check(world.environment.background_mode == Environment.BG_SKY, "sky background")
 	var sky_material: ShaderMaterial = world.environment.sky.sky_material
 	check(sky_material.shader == PreviewView.SKY_SHADER, "track sky shader")
-	check(world.environment.ambient_light_color == PreviewView.AMBIENT_COLOUR, "ambient")
+	check(world.environment.ambient_light_source == Environment.AMBIENT_SOURCE_SKY, "ambient comes from the sky")
 	world.free()
 
 
@@ -747,6 +747,25 @@ func test_sync_land_markers_follows_the_track() -> void:
 	view.terrain_editing = false
 	view._sync_land_markers()
 	check(view.land_markers.pins.is_empty(), "pins shown while not editing")
+
+
+func test_the_scene_is_lit_from_the_tracks_sky() -> void:
+	var view := _view()
+	var sky_state: Dictionary = JSON.parse_string(view._session.sky_json())
+	check(view.sun.shadow_enabled, "the sun casts shadows")
+	check_near(view.sun.light_energy, sky_state["rig"]["sun_energy"], "sun strength from the rig")
+	check(view.viewport.get_child(0).environment.fog_enabled, "haze is on")
+
+
+func test_sky_button_shows_the_card_and_edits_are_reported() -> void:
+	var view := _view()
+	var seen := [0]
+	view.sky_edited.connect(func() -> void: seen[0] += 1)
+	check(not view.sky.panel.visible, "the card starts hidden")
+	view.options.sky_button.toggled.emit(true)
+	check(view.sky.panel.visible, "the Sky button shows the card")
+	view.sky.panel.cover_slider.value = 0.9
+	check(seen[0] == 1, "the edit is reported once")
 
 
 ## Raises the stadium's road 6 m at one point, so the ground must be refitted.

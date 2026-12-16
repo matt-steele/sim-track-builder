@@ -164,3 +164,25 @@ fn map_ini_uses_metres_per_pixel_and_metre_offsets() {
     // The image fits the declared maximum.
     assert!(map_value(&files, "WIDTH") <= map_value(&files, "MAX_SIZE") + 1.0);
 }
+
+#[test]
+fn writes_the_sun_and_geotags_from_the_sky_settings() {
+    // With no place set: the sun's path is written, the geotags are not.
+    let plain = build_track_files(&line(), &spec()).unwrap();
+    let lighting = String::from_utf8(plain.get(LIGHTING_INI).unwrap().to_vec()).unwrap();
+    assert!(lighting.starts_with("[LIGHTING]\r\nSUN_PITCH_ANGLE="));
+    assert!(!String::from_utf8_lossy(plain.get(UI_JSON).unwrap()).contains("geotags"));
+    // With Laguna Seca set, both follow it.
+    let sky = SkySettings {
+        location: Some(crate::sky::GeoPoint {
+            latitude_deg: 36.584,
+            longitude_deg: -121.753,
+        }),
+        ..SkySettings::default()
+    };
+    let files = build_track_files(&line(), &ExportSpec { sky, ..spec() }).unwrap();
+    let ui = String::from_utf8_lossy(files.get(UI_JSON).unwrap()).into_owned();
+    assert!(ui.contains("\"geotags\": [\"36.5840 N\", \"121.7530 W\"]"));
+    let lighting = String::from_utf8(files.get(LIGHTING_INI).unwrap().to_vec()).unwrap();
+    assert!(lighting.contains("SUN_PITCH_ANGLE=13\r\n"));
+}

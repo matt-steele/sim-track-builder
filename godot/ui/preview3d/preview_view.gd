@@ -24,6 +24,10 @@
 ##
 ## Pit lane (T-132): the lane's road is drawn as the export builds it, in the road material.
 ##
+## Sky and light (T-SKY): the sun, sky, clouds, ambient light, haze and tone come from
+## the track's place, date, time and weather (sky_layer.gd, sky_rig.gd); the Sky button
+## opens the card that sets them. `sky_edited` fires when the track's settings change.
+##
 ## Walls (T-022): every wall that fits is drawn as the export builds it, in its kind's
 ## wall material, standing on the ground shown here.
 ##
@@ -33,6 +37,8 @@
 ## on it adds a point there. Both go through the Land terrain card, so they can be undone.
 extends SubViewportContainer
 
+## The track's sky settings were edited from the Sky card.
+signal sky_edited
 ## An elevation point's knob or arrow was pressed.
 signal elevation_picked(id: String)
 ## A drag changed an elevation point; the editor should refresh and save.
@@ -59,18 +65,13 @@ const Relief := preload("res://ui/preview3d/relief.gd")
 const PreviewOptions := preload("res://ui/preview3d/preview_options.gd")
 const LandMarkers := preload("res://ui/preview3d/land_markers.gd")
 const DriveMode := preload("res://ui/preview3d/drive_mode.gd")
+const SkyLayer := preload("res://ui/preview3d/sky_layer.gd")
 const SKY_SHADER := preload("res://shaders/track_sky.gdshader")
 
 ## Colour of the controls hint.
 const HINT := Color(1, 1, 1, 0.45)
-## Sun direction (pitch, yaw), degrees, and strength. AC's materials scale the sun
-## by ksDiffuse (0.6 on our exports), so the sun is brighter than Godot's default
-## to keep the road at about the same brightness as AC shows it.
-const SUN_ROTATION_DEG := Vector3(-50.0, 30.0, 0.0)
-const SUN_ENERGY := 1.6
-## Ambient light colour and strength; materials scale it by ksAmbient.
-const AMBIENT_COLOUR := Color(0.75, 0.82, 0.92)
-const AMBIENT_ENERGY := 0.9
+## Inset of the Sky card below the preview's top edge, pixels.
+const SKY_CARD_INSET_PX := 40.0
 ## The driver's-eye view's near clip plane, metres, and the field of view the orbit view uses.
 const DRIVE_NEAR_M := 0.3
 const ORBIT_FOV_DEG := 75.0
@@ -122,6 +123,10 @@ var relief_on: bool = Relief.DEFAULT_RELIEF
 var options := PreviewOptions.new()
 ## The driver's-eye camera mode (T-045): active while the user drives the racing line.
 var drive: RefCounted = DriveMode.new()
+## The sky and light: the Sky card and the rig that lights the scene.
+var sky: RefCounted = SkyLayer.new()
+var sun := DirectionalLight3D.new()
+
 var _land_material: Material
 ## Track shader materials, shared by every preview so their textures are made once
 ## per run (at most one per surface texture, so memory stays bounded).
@@ -165,11 +170,11 @@ func _init() -> void:
 	focus_mode = Control.FOCUS_ALL
 	add_child(viewport)
 	viewport.own_world_3d = true
-	viewport.add_child(_environment())
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = SUN_ROTATION_DEG
-	sun.light_energy = SUN_ENERGY
+	var environment := _environment()
+	viewport.add_child(environment)
 	viewport.add_child(sun)
+	sky.attach(environment.environment, sun)
+	sky.edited.connect(sky_edited.emit)
 	camera.near = CAMERA_NEAR_M
 	camera.far = CAMERA_FAR_M
 	viewport.add_child(camera)
@@ -203,6 +208,7 @@ func _init() -> void:
 	controls.ground_at = _ground_under
 	add_child(options)
 	options.drive_requested.connect(start_drive)
+	_add_sky_card()
 	add_child(drive.bar)
 	drive.exited.connect(_on_drive_exited)
 	_apply_camera()
@@ -215,7 +221,18 @@ static func shared_materials() -> RefCounted:
 	return _shared_materials
 
 
-## The track sky shader behind the scene, with soft ambient light.
+## Puts the Sky card at the top right, hidden until the Sky button is switched on.
+func _add_sky_card() -> void:
+	var card: Control = sky.panel
+	card.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	card.offset_top = SKY_CARD_INSET_PX
+	card.offset_right = -HINT_INSET_PX
+	add_child(card)
+	options.sky_toggled.connect(func(on: bool) -> void: card.visible = on)
+
+
+## The track sky shader behind the scene; the sky's light (sun, ambient, haze) is set by `sky`.
 func _environment() -> WorldEnvironment:
 	var env := Environment.new()
 	var sky_material := ShaderMaterial.new()
@@ -223,9 +240,7 @@ func _environment() -> WorldEnvironment:
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
 	env.sky.sky_material = sky_material
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = AMBIENT_COLOUR
-	env.ambient_light_energy = AMBIENT_ENERGY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	var world := WorldEnvironment.new()
 	world.environment = env
 	return world
@@ -234,6 +249,7 @@ func _environment() -> WorldEnvironment:
 ## Remembers the track; it is drawn now if the preview is showing, else when it is next shown.
 func show_session(session: TrackSession) -> void:
 	_session = session
+	sky.show_session(session)
 	_dirty = true
 	if is_visible_in_tree():
 		rebuild()

@@ -3,10 +3,10 @@
 //! checks its arguments before changing anything, so a failed edit changes nothing.
 
 use std::collections::BTreeMap;
-use std::fmt;
 
 use serde_json::{Map, Value};
 
+pub use super::edit_error::EditError;
 use super::element::{DEFAULT_WIDTH_M, ElementKind, kind_of, new_element};
 use super::elevation::ElevationPoint;
 use super::line_edits::LineEdits;
@@ -17,10 +17,11 @@ use crate::grid::GridDesign;
 use crate::ground::{LandBlend, RunoffArea, TerrainPoint};
 use crate::kerb::Kerb;
 use crate::layout::{
-    ElementSpec, LayoutError, MAX_ELEMENTS, Pose, Station, TrackSpec, exit_width_m, start_before,
+    ElementSpec, MAX_ELEMENTS, Pose, Station, TrackSpec, exit_width_m, start_before,
     start_for_rotation,
 };
-use crate::pit::{PitError, PitLaneSpec};
+use crate::pit::PitLaneSpec;
+use crate::sky::SkySettings;
 use crate::timing::SectorLine;
 use crate::wall::Wall;
 
@@ -28,39 +29,6 @@ use crate::wall::Wall;
 pub const MIN_ELEMENTS: usize = 2;
 /// Prefix of generated element ids, as in the web app (`e1`, `e2`, ...).
 const ID_PREFIX: &str = "e";
-
-/// Why an edit was refused.
-#[derive(Debug, Clone, PartialEq)]
-pub enum EditError {
-    /// No element at that index.
-    NoSuchElement(usize),
-    /// Removing would leave fewer than [`MIN_ELEMENTS`].
-    TooFewElements,
-    /// Adding would pass [`MAX_ELEMENTS`].
-    TooManyElements,
-    /// A field name or value the element does not accept; holds the reason.
-    BadField(String),
-    /// The edited layout cannot be built.
-    Layout(LayoutError),
-    /// The edited pit lane is not valid (T-039).
-    Pit(PitError),
-}
-
-impl fmt::Display for EditError {
-    /// A one-line description for the UI.
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NoSuchElement(i) => write!(f, "there is no element {}", i.saturating_add(1)),
-            Self::TooFewElements => write!(f, "a track needs at least {MIN_ELEMENTS} elements"),
-            Self::TooManyElements => write!(f, "a track can have at most {MAX_ELEMENTS} elements"),
-            Self::BadField(why) => write!(f, "{why}"),
-            Self::Layout(e) => write!(f, "{e}"),
-            Self::Pit(e) => write!(f, "{e}"),
-        }
-    }
-}
-
-impl std::error::Error for EditError {}
 
 /// What a file holds besides the layout, kept so saving does not lose it.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -125,6 +93,8 @@ pub struct Document {
     pub(super) sectors: Option<Vec<SectorLine>>,
     /// A timing line apart from the start line (T-140); see `editor::timing_line`.
     pub(super) timing_line: Option<Station>,
+    /// The sky and light settings (T-SKY); see `editor::sky`.
+    pub(super) sky: SkySettings,
     /// Corner names by element id (T-041); see `editor::corner_names`.
     pub(super) corner_names: BTreeMap<String, String>,
     /// The elements the last auto-close made, as they were made (B-03); see `editor::generated`.
@@ -195,6 +165,7 @@ impl Document {
             details: TrackDetails::default(),
             sectors: None,
             timing_line: None,
+            sky: SkySettings::default(),
             corner_names: BTreeMap::new(),
             generated: Vec::new(),
         }

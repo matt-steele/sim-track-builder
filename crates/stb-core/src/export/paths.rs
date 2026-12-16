@@ -8,6 +8,8 @@ pub(super) const MODELS_INI: &str = "models.ini";
 pub(super) const SURFACES_INI: &str = "data/surfaces.ini";
 /// Map placement.
 pub(super) const MAP_INI: &str = "data/map.ini";
+/// The sun's path (T-SKY).
+pub(super) const LIGHTING_INI: &str = "data/lighting.ini";
 /// The named parts of the lap, written when the track has named corners.
 pub(super) const SECTIONS_INI: &str = "data/sections.ini";
 /// The AI line.
@@ -24,10 +26,11 @@ pub(super) const PREVIEW_PNG: &str = "ui/preview.png";
 pub(super) const MAP_PNG: &str = "map.png";
 
 /// Every file besides the `.kn5`.
-pub(super) const REQUIRED_FILES: [&str; 8] = [
+pub(super) const REQUIRED_FILES: [&str; 9] = [
     MODELS_INI,
     SURFACES_INI,
     MAP_INI,
+    LIGHTING_INI,
     FAST_LANE,
     UI_JSON,
     OUTLINE_PNG,

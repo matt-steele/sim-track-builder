@@ -34,6 +34,7 @@ mod runoff_band;
 mod runoff_edit;
 mod saved;
 mod sector;
+mod sky;
 mod start;
 mod timing_line;
 mod wall;

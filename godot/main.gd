@@ -241,6 +241,7 @@ func _ready() -> void:
 	map_area.elevation.element_picked.connect(pick_from_map)
 	map_area.preview.runoff_picked.connect(pick_runoff.bind(true))
 	map_area.preview.runoff_edited.connect(on_edited)
+	map_area.preview.sky_edited.connect(on_sky_edited)
 	map_area.preview.terrain_point_picked.connect(pick_terrain_point)
 	map_area.preview.terrain_tapped.connect(terrain_panel.add_point)
 	_restore_state()
@@ -360,6 +361,15 @@ func place_cards() -> void:
 func on_edited() -> void:
 	show_status("", false)
 	refresh()
+	if app_state != null:
+		app_state.schedule()
+	export_panel.on_edited()
+
+
+## After an edit to the sky settings in the 3D preview. They change no layout, so no panel
+## or view is rebuilt; the title, the saved state and a live export follow.
+func on_sky_edited() -> void:
+	refresh_menu_status()
 	if app_state != null:
 		app_state.schedule()
 	export_panel.on_edited()

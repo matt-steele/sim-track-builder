@@ -25,6 +25,9 @@ impl Run {
     }
 }
 
+/// How many fields come before `geotags` (name, description, tags), as in Mugello.
+const GEOTAGS_AFTER: usize = 3;
+
 /// What the track picker shows.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TrackInfo {
@@ -50,6 +53,8 @@ pub struct TrackInfo {
     pub author: String,
     /// The track's own version text; left out of the file when empty (B-09).
     pub version: String,
+    /// Latitude and longitude as `geotags` strings; left out when the place is not set.
+    pub geotags: Option<[String; 2]>,
 }
 
 /// A JSON string literal for `text`, escaping quotes, backslashes and control characters.
@@ -100,9 +105,19 @@ pub fn ui_track_json(info: &TrackInfo) -> Result<String, DataError> {
         .into_iter()
         .filter(|(_, text)| !text.is_empty())
         .map(|(key, text)| (key, json_string(text)));
-    let body: Vec<String> = fields
+    // Geotags follow the tags, as in Mugello, when the track's place is set.
+    let geotags = info.geotags.as_ref().map(|[lat, lon]| {
+        (
+            "geotags",
+            format!("[{}, {}]", json_string(lat), json_string(lon)),
+        )
+    });
+    let (head, tail) = fields.split_at(GEOTAGS_AFTER);
+    let body: Vec<String> = head
         .iter()
         .cloned()
+        .chain(geotags)
+        .chain(tail.iter().cloned())
         .chain(optional)
         .map(|(k, v)| format!("\t\"{k}\": {v}"))
         .collect();

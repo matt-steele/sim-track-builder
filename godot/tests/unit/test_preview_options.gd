@@ -27,3 +27,12 @@ func test_drive_button_asks_to_drive() -> void:
 	row.drive_requested.connect(func() -> void: seen[0] += 1)
 	row.drive_button.pressed.emit()
 	check(seen[0] == 1, "requested once")
+
+
+func test_sky_button_reports_its_state() -> void:
+	var row: HBoxContainer = add(PreviewOptions.new())
+	var seen := []
+	row.sky_toggled.connect(func(on: bool) -> void: seen.append(on))
+	row.sky_button.toggled.emit(true)
+	row.sky_button.toggled.emit(false)
+	check(seen == [true, false], "reported %s" % [seen])
