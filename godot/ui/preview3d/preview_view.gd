@@ -132,6 +132,8 @@ var _land_material: Material
 ## per run (at most one per surface texture, so memory stays bounded).
 static var _shared_materials: RefCounted
 var track_materials: RefCounted = shared_materials()
+## The road's wear (T-175), painted on a worker after each edit; `_process` shows it.
+var wear := RoadWear.new()
 var _hint := Label.new()
 ## The track to show, and whether it changed since it was last drawn.
 var _session: TrackSession
@@ -271,6 +273,7 @@ func rebuild() -> String:
 		return error
 	_sync_tiles()
 	road.mesh = MeshBuilder.array_mesh(preview.road_mesh())
+	wear.request(_session, track_materials.texture_side)
 	sync_kerbs()
 	sync_pit_lane()
 	sync_pit_paint()
@@ -456,13 +459,18 @@ func _process(delta: float) -> void:
 		_apply_camera()
 	if preview.poll_ground():
 		_show_new_ground()
+	if wear.poll():
+		track_materials.set_road_macro(wear.image_rgba())
 
 
-## Waits for the ground being fitted on the worker, if any, and draws it. For
-## screenshots and tests, which need the settled ground; the editor itself polls.
+## Waits for the ground being fitted on the worker, if any, and draws it, and the
+## road's wear (T-175). For screenshots and tests, which need the settled ground;
+## the editor itself polls.
 func finish_ground() -> void:
 	if preview.finish_ground():
 		_show_new_ground()
+	if wear.finish():
+		track_materials.set_road_macro(wear.image_rgba())
 
 
 ## Draws ground fitted on the worker (T-183): the tiles it changed, and the walls and
@@ -608,6 +616,7 @@ func update_track() -> void:
 	for index in preview.update_track(_session):
 		update_tile(index)
 	road.mesh = MeshBuilder.array_mesh(preview.road_mesh())
+	wear.request(_session, track_materials.texture_side)
 	sync_kerbs()
 	sync_pit_lane()
 	sync_pit_paint()
