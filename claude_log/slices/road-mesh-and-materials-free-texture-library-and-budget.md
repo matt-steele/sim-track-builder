@@ -2,7 +2,7 @@
 
 **Done when:** an export's road, grass, gravel and sand detail textures come from a bundled CC0 library with a licence record for every file, and an export's textures stay within a size budget that stb-validate checks
 
-**Status:** in progress (PR stack of two, in review)
+**Status:** merged (PRs #302, #303)
 
 ## What exists now
 
