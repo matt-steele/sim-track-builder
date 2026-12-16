@@ -42,6 +42,8 @@ pub struct GroundView {
     pub size: [usize; 2],
     /// Lowest and highest real height kept, metres.
     pub range_m: [f64; 2],
+    /// The map rectangle the kept heights cover, as [`ground_rect`] gives it.
+    pub rect: [f64; 4],
 }
 
 /// A shaded picture of the imported ground for the map.
@@ -53,8 +55,19 @@ pub struct GroundShade {
     pub height: usize,
     /// RGBA bytes, row by row from the north-west corner.
     pub rgba: Vec<u8>,
-    /// The map rectangle it covers: west `x`, north `z`, east `x`, south `z`, metres.
+    /// The map rectangle it covers, as [`ground_rect`] gives it.
     pub rect: [f64; 4],
+}
+
+/// The map rectangle `ground` covers, moved by its shift: west `x`, north `z`, east `x`,
+/// south `z`, metres (plan north is world -z).
+#[must_use]
+pub fn ground_rect(ground: &ImportedGround) -> [f64; 4] {
+    let g = &ground.grid;
+    let (west, south) = (g.origin.0 + ground.shift.0, g.origin.1 + ground.shift.1);
+    let east = west + g.spacing_m * (g.cols - 1) as f64;
+    let north = south + g.spacing_m * (g.rows - 1) as f64;
+    [west, -north, east, -south]
 }
 
 /// The summary of `ground`.
@@ -69,6 +82,7 @@ pub fn ground_view(ground: &ImportedGround) -> GroundView {
         spacing_m: g.spacing_m,
         size: [g.cols, g.rows],
         range_m: [g.low_m, if g.step_m > 0.0 { top } else { g.low_m }],
+        rect: ground_rect(ground),
     }
 }
 
@@ -108,17 +122,11 @@ pub fn ground_shade(ground: &ImportedGround) -> GroundShade {
             rgba.push(SHADE_ALPHA);
         }
     }
-    // Step 3: where it lies on the map (plan north is world -z).
-    let (west, south) = (g.origin.0 + ground.shift.0, g.origin.1 + ground.shift.1);
-    let (east, north) = (
-        west + g.spacing_m * (g.cols - 1) as f64,
-        south + g.spacing_m * (g.rows - 1) as f64,
-    );
     GroundShade {
         width: g.cols,
         height: g.rows,
         rgba,
-        rect: [west, -north, east, -south],
+        rect: ground_rect(ground),
     }
 }
 
