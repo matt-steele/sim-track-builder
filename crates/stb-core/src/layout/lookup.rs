@@ -80,41 +80,31 @@ impl Layout {
 }
 
 impl Layout {
-    /// [`Layout::position_of`] searched within `half_window_m` of `around_s` either way. On
-    /// a closed circuit the window wraps round the lap start, so a drag near the start
-    /// line can go back past it onto the last element (T-155); an open layout clamps.
+    /// Like [`Layout::position_of`], but only looks within `window_m` metres of
+    /// centreline distance `around_s`, so a drag stays on the road it started on and
+    /// never jumps to another part of the track that passes close by (T-153). On a
+    /// circuit the window wraps over the start line.
     #[must_use]
-    pub fn position_near(&self, x: f64, y: f64, around_s: f64, half_window_m: f64) -> (f64, f64) {
-        // Step 1: the window's pieces on the lap: the part inside, and on a circuit the part past either end.
-        let (from, to, lap) = (
-            around_s - half_window_m,
-            around_s + half_window_m,
-            self.length_m,
-        );
-        if !self.closed || to - from >= lap {
-            return self.position_of(x, y, (to - from < lap).then_some((from, to)));
+    pub fn position_near(&self, x: f64, y: f64, around_s: f64, window_m: f64) -> (f64, f64) {
+        // Step 1: the window as ranges on the lap; a circuit's window wraps at either end.
+        let (low, high) = (around_s - window_m, around_s + window_m);
+        let mut ranges = vec![(low.max(0.0), high.min(self.length_m))];
+        if self.closed && low < 0.0 {
+            ranges.push(((low + self.length_m).max(0.0), self.length_m));
         }
-        let mut pieces = vec![(from.max(0.0), to.min(lap))];
-        if from < 0.0 {
-            pieces.push((from + lap, lap));
+        if self.closed && high > self.length_m {
+            ranges.push((0.0, (high - self.length_m).min(self.length_m)));
         }
-        if to > lap {
-            pieces.push((0.0, to - lap));
+        // Step 2: the closest point of any range to the pointer (the first range always exists).
+        let mut ranges = ranges.into_iter();
+        let mut best = self.position_of(x, y, ranges.next());
+        for range in ranges {
+            let found = self.position_of(x, y, Some(range));
+            if found.1.abs() < best.1.abs() {
+                best = found;
+            }
         }
-        // Step 2: the nearest centreline point any piece finds.
-        let miss = |(s, offset): (f64, f64)| {
-            let pose = self.track_at(s).pose;
-            let (ax, ay) = offset_point(&pose, offset);
-            (ax - x).hypot(ay - y) + offset.abs()
-        };
-        // The first piece is never empty: the window is shorter than the lap and holds `around_s`.
-        let found = pieces
-            .into_iter()
-            .filter(|(a, b)| b > a)
-            .map(|piece| self.position_of(x, y, Some(piece)));
-        found
-            .min_by(|p, q| miss(*p).total_cmp(&miss(*q)))
-            .unwrap_or_default()
+        best
     }
 }
 

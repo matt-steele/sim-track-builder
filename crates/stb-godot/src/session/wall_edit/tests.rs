@@ -1,5 +1,8 @@
 //! Unit tests for the parent module.
+use stb_core::editor::WallEnd;
 use stb_core::wall::{DEFAULT_OFFSET_M, WallKind};
+
+use super::{ADD_REACH_M, DRAG_REACH_M};
 
 use crate::session::tests::stadium;
 
@@ -101,4 +104,44 @@ fn every_edit_changes_the_wall_and_bad_ones_say_why() {
     s.remove_wall(&id).unwrap();
     assert!(s.walls().is_empty());
     assert!(s.remove_wall(&id).is_err());
+}
+
+#[test]
+fn a_dragged_end_stays_on_its_own_stretch_of_road() {
+    let mut s = stadium();
+    let length = s.editor().layout().length_m;
+    let (from, to) = (road_point(&s, 50.0, -1.0), road_point(&s, 150.0, -1.0));
+    let id = s.add_wall_between("concrete", from, to, false).unwrap();
+    // The pointer is on the road half a lap away; the end moves towards it, but no
+    // further than one drag's reach from where it was (T-153).
+    s.move_wall_handle(&format!("{id}/end"), road_point(&s, length / 2.0, 0.0))
+        .unwrap();
+    let after = s.walls()[0].length_m;
+    assert!(after <= 100.0 + DRAG_REACH_M + 1.0, "{after}");
+    assert!(after > 100.0, "{after}");
+    // A handle of a wall that is not there is refused, not followed.
+    assert!(s.move_wall_handle("w99/start", [0.0, 0.0]).is_err());
+}
+
+#[test]
+fn a_second_click_is_limited_to_the_first_clicks_road() {
+    let mut s = stadium();
+    let length = s.editor().layout().length_m;
+    let (from, to) = (
+        road_point(&s, 50.0, -1.0),
+        road_point(&s, length / 2.0, -1.0),
+    );
+    // Half a lap away is beyond the reach, so the wall ends at the reach, not there.
+    s.add_wall_between("concrete", from, to, false).unwrap();
+    assert!(s.walls()[0].length_m <= ADD_REACH_M + 1.0);
+}
+
+#[test]
+fn the_end_of_a_wall_is_where_its_station_is() {
+    let mut s = stadium();
+    let (from, to) = (road_point(&s, 50.0, -1.0), road_point(&s, 150.0, -1.0));
+    let id = s.add_wall_between("concrete", from, to, false).unwrap();
+    assert!((s.wall_end_s(&id, WallEnd::Start).unwrap() - 50.0).abs() < 1.0);
+    assert!((s.wall_end_s(&id, WallEnd::End).unwrap() - 150.0).abs() < 1.0);
+    assert_eq!(s.wall_end_s("nope", WallEnd::End), None);
 }

@@ -1,5 +1,6 @@
 //! Unit tests for the parent module.
 use super::*;
+use stb_core::ground::LandBlend;
 use stb_core::math::Vec3;
 use stb_core::track::Frame;
 
@@ -53,4 +54,29 @@ fn a_new_grid_starts_from_the_points() {
     assert!(s.set_land(&[hill(100.0, 120.0)]).is_empty());
     s.set_road(&frames(), false).unwrap();
     assert!((s.shown.as_ref().unwrap().sample(100.0, 120.0) - 6.0).abs() < 0.2);
+}
+
+#[test]
+fn the_tracks_falloff_settings_refit_the_ground() {
+    // Defaults change nothing; a wider falloff raises the ground beside a raised road.
+    let mut s = TerrainSession::default();
+    let raised: Vec<Frame> = frames()
+        .into_iter()
+        .map(|mut f| {
+            f.position.y = 6.0;
+            f
+        })
+        .collect();
+    s.set_road(&raised, false).unwrap();
+    assert!(s.set_land_blend(LandBlend::default()).is_empty());
+    let at = |s: &TerrainSession| s.shown.as_ref().unwrap().sample(100.0, 24.0);
+    let before = at(&s);
+    let wide = LandBlend {
+        width_m: 60.0,
+        ..LandBlend::default()
+    };
+    assert!(!s.set_land_blend(wide).is_empty());
+    assert!(at(&s) > before + 0.5, "{} vs {before}", at(&s));
+    // The same settings again change nothing.
+    assert!(s.set_land_blend(wide).is_empty());
 }
