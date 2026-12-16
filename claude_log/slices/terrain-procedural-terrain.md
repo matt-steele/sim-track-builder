@@ -2,7 +2,7 @@
 
 **Done when:** turning on generated relief in the Land terrain card (seed, height, feature size, roughness) shapes rolling land around the track that meets the road, undoes cleanly, is saved in the .stbtrack, shows the same in the 3D preview, and a CI fixture with relief exports under the 5 km time gate with stb-validate and ground-gaps passing
 
-**Status:** in progress
+**Status:** merged (PRs #280, #281, #282)
 
 ## What exists now
 
