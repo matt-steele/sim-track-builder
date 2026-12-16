@@ -16,6 +16,10 @@ pub const MIN_STRAIGHT_LENGTH_M: f64 = 1.0;
 /// The midpoint of every 0-to-1 slider, where the medium anchor sits.
 const SLIDER_MID: f64 = 0.5;
 
+/// Widest centreline radius a corner may be typed to, metres. The radius slider stops at
+/// its fast end; a fast sweeper past it is typed, and saved as a tightness below 0 (T-147).
+pub const MAX_CORNER_RADIUS_M: f64 = 2000.0;
+
 /// Radius = factor × width + offset, at the fast, medium and hairpin slider points.
 const RADIUS_ANCHORS: [(f64, f64); 3] = [(5.0, 10.0), (2.5, 5.0), (0.5, HAIRPIN_INSIDE_RADIUS_M)];
 
@@ -40,9 +44,23 @@ pub(super) fn mix(a: f64, b: f64, f: f64) -> f64 {
     a + (b - a) * f
 }
 
-/// Default centreline radius of a corner, metres.
+/// The centreline radius at one anchor for track `width_m` wide, metres.
+fn radius_at(anchor: (f64, f64), width_m: f64) -> f64 {
+    anchor.0 * width_m + anchor.1
+}
+
+/// Default centreline radius of a corner, metres. A tightness below 0 is past the
+/// slider's fast end: the fast half's straight line carries on, up to
+/// [`MAX_CORNER_RADIUS_M`] (T-147).
 #[must_use]
 pub fn default_corner_radius(corner: &CornerSpec) -> f64 {
+    // Step 1: past the fast end, extend the line from medium through fast.
+    if corner.tightness < 0.0 {
+        let fast = radius_at(RADIUS_ANCHORS[0], corner.width_m);
+        let medium = radius_at(RADIUS_ANCHORS[1], corner.width_m);
+        return mix(fast, medium, corner.tightness / SLIDER_MID).min(MAX_CORNER_RADIUS_M);
+    }
+    // Step 2: on the slider, blend the two anchors either side.
     let (from, to, f) = between(&RADIUS_ANCHORS, corner.tightness, DEFAULT_TIGHTNESS);
     mix(from.0, to.0, f) * corner.width_m + mix(from.1, to.1, f)
 }
@@ -51,20 +69,23 @@ pub fn default_corner_radius(corner: &CornerSpec) -> f64 {
 /// end and the fast end of the slider (U-04).
 #[must_use]
 pub fn corner_radius_range(width_m: f64) -> (f64, f64) {
-    let radius_at = |anchor: (f64, f64)| anchor.0 * width_m + anchor.1;
-    (radius_at(RADIUS_ANCHORS[2]), radius_at(RADIUS_ANCHORS[0]))
+    (
+        radius_at(RADIUS_ANCHORS[2], width_m),
+        radius_at(RADIUS_ANCHORS[0], width_m),
+    )
 }
 
 /// The slider value (0 fast to 1 hairpin) that gives a corner of `width_m` a centreline
-/// radius of `radius_m`; radii outside [`corner_radius_range`] give its nearest end.
-/// The inverse of [`default_corner_radius`] (U-04).
+/// radius of `radius_m`. A radius tighter than [`corner_radius_range`] gives the hairpin
+/// end; one wider than the fast end gives a tightness below 0, up to
+/// [`MAX_CORNER_RADIUS_M`] (T-147). The inverse of [`default_corner_radius`] (U-04).
 #[must_use]
 pub fn tightness_for_radius(width_m: f64, radius_m: f64) -> f64 {
     let (hairpin, fast) = corner_radius_range(width_m);
-    let medium = RADIUS_ANCHORS[1].0 * width_m + RADIUS_ANCHORS[1].1;
-    // Step 1: not a number counts as the medium radius.
+    let medium = radius_at(RADIUS_ANCHORS[1], width_m);
+    // Step 1: not a number counts as the medium radius; nothing is wider than the cap.
     let radius = if radius_m.is_finite() {
-        radius_m
+        radius_m.min(MAX_CORNER_RADIUS_M)
     } else {
         medium
     };
@@ -74,7 +95,8 @@ pub fn tightness_for_radius(width_m: f64, radius_m: f64) -> f64 {
     } else {
         SLIDER_MID + SLIDER_MID * (medium - radius) / (medium - hairpin)
     };
-    tightness.clamp(0.0, 1.0)
+    // Step 3: nothing is tighter than a hairpin; wider than fast stays below 0.
+    tightness.min(1.0)
 }
 
 /// The default length of any element, metres, never below [`MIN_ELEMENT_LENGTH_M`] (TRK-3).
