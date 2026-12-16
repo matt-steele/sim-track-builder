@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Exports every test track and checks each with stb-validate.
-# The oval (both directions), the closed layout fixtures and every preset (auto-closed)
-# must pass. In GitHub Actions the findings become annotations and a
+# The oval (both directions), the closed layout fixtures, the point-to-point hillclimb
+# and every preset (auto-closed) must pass. In GitHub Actions the findings become annotations and a
 # summary table on the job's page.
 # Usage: scripts/validate-exports.sh <folder with stb-export and stb-validate> <output folder>
 set -euo pipefail
@@ -30,6 +30,7 @@ legacy_chicane_fixture=crates/stb-validate/tests/fixtures/legacy-chicane-circuit
 laguna_fixture=crates/stb-validate/tests/fixtures/laguna-seca-circuit.stbtrack
 overpass_fixture=crates/stb-validate/tests/fixtures/overpass-circuit.stbtrack
 overpass_hill_fixture=crates/stb-validate/tests/fixtures/overpass-hill-circuit.stbtrack
+hillclimb_fixture=crates/stb-validate/tests/fixtures/hillclimb-point-to-point.stbtrack
 pit_crossing_fixture=crates/stb-validate/tests/fixtures/pit-crossing-circuit.stbtrack
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 format=text
@@ -105,6 +106,9 @@ mkdir -p "$out"
 # A stadium whose pit exit swings out, climbs and crosses over the start straight on a
 # 5.5 m bridge to join its far edge (T-086): the land runs on under the pit lane's deck.
 "$bin/stb-export" layout --file "$pit_crossing_fixture" --out "$out" --id pit_crossing_circuit
+# A point-to-point hillclimb climbing 32 m through four corners (T-071): an open road
+# timed by AC_AB_START and AC_AB_FINISH gates with no lap gate, and an open AI line.
+"$bin/stb-export" layout --file "$hillclimb_fixture" --out "$out" --id hillclimb_point_to_point
 # Default drivable areas (T-133): the square, hilly, steep and overpass circuits with a gravel trap
 # and asphalt run-off outside every corner. They must export and pass like any other.
 for fixture in "$layout_fixture" "$hilly_fixture" "$steep_fixture" "$overpass_fixture" \
@@ -120,6 +124,7 @@ tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit" "$out/hilly_cir
   "$out/beside_grid_circuit" "$out/steep_circuit" "$out/legacy_chicane" "$out/laguna_circuit"
   "$out/overpass_circuit" "$out/overpass_hill_circuit" "$out/pit_crossing_circuit"
   "$out/terrain_curve_circuit" "$out/relief_circuit" "$out/ground_import_circuit"
+  "$out/hillclimb_point_to_point"
   "${default_area_tracks[@]}")
 
 # Every preset is an open section, so each is exported auto-closed (T-014): a corner,

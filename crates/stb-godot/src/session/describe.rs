@@ -88,6 +88,19 @@ impl Session {
         }
     }
 
+    /// True when the layout is a point-to-point (A-to-B) track (T-071).
+    #[must_use]
+    pub fn is_point_to_point(&self) -> bool {
+        self.editor().document().is_point_to_point()
+    }
+
+    /// Why this point-to-point track cannot be exported yet (its ends meet, or it has
+    /// a pit lane), or an empty string when it can or it is a circuit.
+    #[must_use]
+    pub fn point_to_point_problem(&self) -> &'static str {
+        self.editor().point_to_point_refusal().unwrap_or_default()
+    }
+
     /// The layout's rotation, degrees counter-clockwise.
     #[must_use]
     pub fn rotation_deg(&self) -> f64 {

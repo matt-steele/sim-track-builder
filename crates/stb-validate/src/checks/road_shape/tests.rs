@@ -102,7 +102,7 @@ fn profiles_measure_round_the_loop() {
         ai_point(10.0, 10.0, 20.0),
         ai_point(0.0, 10.0, 30.0),
     ];
-    let p = Profile::closed(&line);
+    let p = Profile::new(&line, true);
     assert_eq!(p.length, 40.0);
     assert_eq!(p.run(3, 0), 10.0);
     assert_eq!(p.reach(3, 15.0, false), Some(1));
@@ -117,16 +117,16 @@ fn probes_need_room_and_a_road() {
     let line: Vec<_> = (0..12)
         .map(|i| ai_point(f64::from(i) * 5.0, 0.0, i as f32 * 5.0))
         .collect();
-    let p = Profile::closed(&line);
+    let p = Profile::new(&line, true);
     let empty = RoadSurface::default();
     assert_eq!(fastest_twist(&p, &empty), None);
     let mut tight = line.clone();
     tight[0].left = 0.1;
-    assert_eq!(cross_slope(&Profile::closed(&tight), &empty, 0), None);
+    assert_eq!(cross_slope(&Profile::new(&tight, true), &empty, 0), None);
     tight[1].forward = stb_core::math::Vec3::default();
     tight[1].left = 5.0;
     tight[1].right = 5.0;
-    assert_eq!(cross_slope(&Profile::closed(&tight), &empty, 1), None);
+    assert_eq!(cross_slope(&Profile::new(&tight, true), &empty, 1), None);
 }
 
 #[test]
@@ -171,5 +171,29 @@ fn banking_probes_under_a_bridge_read_the_lower_road() {
     let line: Vec<_> = (0..4)
         .map(|i| ai_point(f64::from(i) * 3.0 + 1.0, 0.3, i as f32 * 3.0))
         .collect();
-    assert_eq!(cross_slope(&Profile::closed(&line), &road, 1), Some(0.0));
+    assert_eq!(cross_slope(&Profile::new(&line, true), &road, 1), Some(0.0));
+}
+
+#[test]
+fn open_profiles_stop_at_their_ends() {
+    // The same four points as an open line (T-071): no closing step, no wrapping.
+    let line = [
+        ai_point(0.0, 0.0, 0.0),
+        ai_point(10.0, 0.0, 10.0),
+        ai_point(10.0, 10.0, 20.0),
+        ai_point(0.0, 10.0, 30.0),
+    ];
+    let p = Profile::new(&line, false);
+    assert_eq!(p.length, 30.0);
+    assert_eq!(p.run(3, 0), -30.0);
+    assert_eq!(p.reach(1, 15.0, false), Some(3));
+    assert_eq!(p.reach(3, 15.0, false), None);
+    assert_eq!(p.reach(0, 5.0, true), None);
+    assert_eq!(p.step(2, 1, true), Some(1));
+}
+
+#[test]
+fn the_hillclimb_has_a_drivable_road() {
+    let fx = crate::testing::Fixture::hillclimb("hillclimb");
+    assert!(fx.errors(&RoadShape).is_empty());
 }

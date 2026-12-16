@@ -33,8 +33,10 @@ fn slot_list(list: &[SlotView]) -> VarArray {
 }
 
 /// The start/finish as `{left, right, forward, grid_slots, pit_boxes, full_slots,
-/// full_grid_m, chosen, slots, boxes}`.
+/// full_grid_m, chosen, slots, boxes}`, plus `finish_left`, `finish_right` and
+/// `finish_forward` on a point-to-point track, whose finish line is separate.
 fn start_dict(view: &StartView) -> VarDictionary {
+    // Step 1: the start line, grid and boxes.
     let mut d = VarDictionary::new();
     d.set("left", vector(view.line[0]));
     d.set("right", vector(view.line[1]));
@@ -46,6 +48,12 @@ fn start_dict(view: &StartView) -> VarDictionary {
     d.set("chosen", view.chosen);
     d.set("slots", &slot_list(&view.slots));
     d.set("boxes", &slot_list(&view.boxes));
+    // Step 2: a point-to-point track's separate finish line.
+    if let Some(finish) = view.finish {
+        d.set("finish_left", vector(finish.ends[0]));
+        d.set("finish_right", vector(finish.ends[1]));
+        d.set("finish_forward", vector(finish.forward));
+    }
     d
 }
 
@@ -80,6 +88,26 @@ impl TrackSession {
             self.session
                 .drag_start_line([f64::from(at.x), f64::from(at.y)]),
         )
+    }
+
+    /// Marks the layout point-to-point (an A-to-B track with separate start and finish
+    /// lines, T-071) or back to a lap layout. Returns an empty string, or the reason it
+    /// was refused.
+    #[func]
+    fn set_point_to_point(&mut self, on: bool) -> GString {
+        outcome(self.session.set_point_to_point(on))
+    }
+
+    /// True when the layout is a point-to-point (A-to-B) track.
+    #[func]
+    fn is_point_to_point(&self) -> bool {
+        self.session.is_point_to_point()
+    }
+
+    /// Why this point-to-point track cannot be exported yet, or an empty string.
+    #[func]
+    fn point_to_point_problem(&self) -> GString {
+        GString::from(self.session.point_to_point_problem())
     }
 
     /// The start/finish to draw (see `start_dict`), or an empty dictionary when there is none.
