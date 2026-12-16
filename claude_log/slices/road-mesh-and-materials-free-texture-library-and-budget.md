@@ -22,10 +22,18 @@
   The old procedural `asphalt`, `grass`, `gravel` and `sand` stay in `texture::procedural`
   (unused by the export now, still tested).
 
+- **Grass colour:** Poly Haven's grass scans are all dry and brownish (the greenest of the
+  five I measured, Grass Path 2, averaged RGB 141,129,99), so `LibraryTexture::Grass` is
+  scaled per channel at load to a lawn-green average (`GRASS_TARGET_MEAN`), keeping the
+  scan's variation. The stored file is unchanged.
+
 ## Follow-ups
 
 - Visual goldens (`ui_preview_3d` and friends) change with the new textures: take them
   with `scripts/goldens.sh` after CI runs.
+- Sides above 1024 px repeat pixels, so a 2K export gains size but no detail (the budget
+  keeps exports at 1,024 px or less anyway). Decoded images are not cached (about 15 ms
+  each, cached DDS bytes follow the existing per-kind cache) to avoid 16 MB held for good.
 - Runoff and kerbs stay procedural. HDRI skies are a later slice (T-202); an in-app
   satellite download is won't-do (licensing).
 - Poly Haven's licence page could not be opened from the build sandbox (host blocked);

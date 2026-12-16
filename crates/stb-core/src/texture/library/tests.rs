@@ -100,3 +100,24 @@ fn a_larger_side_repeats_pixels_and_a_zero_side_is_one_pixel() {
     assert_eq!(&big.rgba()[..4], &big.rgba()[4..8], "pixel doubled");
     assert_eq!(LibraryTexture::Sand.square(0).width(), 1);
 }
+
+#[test]
+fn the_grass_is_tinted_green_and_the_others_keep_their_scan_colour() {
+    let mean = |image: &Image, channel: usize| {
+        let sum: u64 = image.rgba().chunks(4).map(|p| u64::from(p[channel])).sum();
+        sum as f32 / (image.rgba().len() / 4) as f32
+    };
+    // The grass's average lands near the target (a little under where pixels clip).
+    let grass = LibraryTexture::Grass.full();
+    for (channel, target) in GRASS_TARGET_MEAN.iter().enumerate() {
+        assert!(
+            (mean(&grass, channel) - target).abs() < 3.0,
+            "channel {channel}"
+        );
+    }
+    assert!(mean(&grass, 1) > mean(&grass, 0), "green leads red");
+    assert!(mean(&grass, 1) > mean(&grass, 2), "green leads blue");
+    // Asphalt has no target, so it is the scan as shipped.
+    let raw = decode_png(LibraryTexture::Asphalt.bytes()).unwrap();
+    assert_eq!(LibraryTexture::Asphalt.full(), raw);
+}

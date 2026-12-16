@@ -23,7 +23,7 @@
     "original": "grass_path_2_diff_1k.jpg",
     "original_md5": "48cebe95af233211c9469a9bfe2f42f2",
     "retrieved": "2026-12-16",
-    "changes": "1K diffuse map converted from JPEG to RGBA PNG; pixels unchanged"
+    "changes": "1K diffuse map converted from JPEG to RGBA PNG; pixels unchanged; the program scales its colour channels at load time so the average is a lawn green (see GRASS_TARGET_MEAN), the file itself is unchanged"
   },
   {
     "file": "gravel.png",

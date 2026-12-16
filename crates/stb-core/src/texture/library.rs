@@ -20,6 +20,9 @@ pub enum LibraryTexture {
     Sand,
 }
 
+/// The mean colour the grass is tinted to: the scan is a dry, brown path, and a track's
+/// land should read as a living lawn (the old procedural grass had this colour).
+const GRASS_TARGET_MEAN: [f32; 3] = [60.0, 100.0, 40.0];
 /// The licence every library file must be recorded under.
 pub const REQUIRED_LICENCE: &str = "CC0-1.0";
 /// The licence records of the library's files.
@@ -50,14 +53,27 @@ impl LibraryTexture {
         }
     }
 
-    /// The texture at its full size.
+    /// The colour the texture's average is moved to, when the scan's own is wrong for
+    /// its use; `None` keeps the scan's colour.
+    fn target_mean(self) -> Option<[f32; 3]> {
+        match self {
+            Self::Grass => Some(GRASS_TARGET_MEAN),
+            _ => None,
+        }
+    }
+
+    /// The texture at its full size, tinted if it has a target colour.
     ///
     /// # Panics
     ///
     /// Never for the shipped files: a test decodes each one.
     #[must_use]
     pub fn full(self) -> Image {
-        decode_png(self.bytes()).expect("library textures are valid PNG")
+        let image = decode_png(self.bytes()).expect("library textures are valid PNG");
+        match self.target_mean() {
+            Some(target) => tint_to(&image, target),
+            None => image,
+        }
     }
 
     /// The texture as a square of `side` pixels (clamped to 1 to [`MAX_SIDE`]), each
@@ -67,6 +83,30 @@ impl LibraryTexture {
     pub fn square(self, side: u32) -> Image {
         resize_square(&self.full(), side.clamp(1, MAX_SIDE))
     }
+}
+
+/// `image` with each colour channel scaled so its average is `target`; the scan's
+/// variation (blades, soil, light and dark) stays, only the overall colour moves.
+fn tint_to(image: &Image, target: [f32; 3]) -> Image {
+    // Step 1: the average of each colour channel.
+    let pixels = (image.rgba().len() / 4) as f64;
+    let mut sums = [0f64; 3];
+    for pixel in image.rgba().chunks_exact(4) {
+        for (sum, byte) in sums.iter_mut().zip(pixel) {
+            *sum += f64::from(*byte);
+        }
+    }
+    // Step 2: one gain per channel, then scale every pixel (alpha untouched).
+    let gains: Vec<f32> = (0..3)
+        .map(|c| target[c] / ((sums[c] / pixels) as f32).max(1.0))
+        .collect();
+    let mut rgba = image.rgba().to_vec();
+    for pixel in rgba.chunks_exact_mut(4) {
+        for (byte, gain) in pixel.iter_mut().zip(&gains) {
+            *byte = (f32::from(*byte) * gain).round().min(255.0) as u8;
+        }
+    }
+    Image::new(image.width(), image.height(), rgba).expect("same size as the source")
 }
 
 /// `image` as a square of `side` pixels: block averages when smaller, repeated
