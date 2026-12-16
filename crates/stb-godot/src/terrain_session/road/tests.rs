@@ -111,3 +111,43 @@ fn a_wide_pit_lane_widens_the_atlas_columns() {
     }));
     assert_eq!(s.texture_layout().unwrap().atlas.column_m, 48.0);
 }
+
+#[test]
+fn lap_frames_restart_at_the_export_lap_start() {
+    // Starting at 45 m: the frame at 50 m leads, 5 m in, and the one at 40 m is last.
+    let lap = LapSpan {
+        start_m: 45.0,
+        length_m: 210.0,
+    };
+    let moved = lap_frames(&frames(), lap);
+    assert_eq!(moved.len(), frames().len());
+    assert_eq!(moved[0].position, frames()[5].position);
+    assert!((moved[0].distance - 5.0).abs() < 1e-9);
+    assert_eq!(moved.last().unwrap().position, frames()[4].position);
+    assert!((moved.last().unwrap().distance - 205.0).abs() < 1e-9);
+}
+
+#[test]
+fn a_circuit_with_a_lap_draws_its_road_from_the_lap_start() {
+    // A closed road with the lap set is laid out from that start, with the lap's
+    // length; an open one, or one with no lap, keeps its own start.
+    let lap = LapSpan {
+        start_m: 45.0,
+        length_m: 210.0,
+    };
+    let mut s = TerrainSession::default();
+    s.set_road(&frames(), true).unwrap();
+    let unmoved = s.road_arrays();
+    s.set_lap(Some(lap));
+    let layout = s.texture_layout().unwrap();
+    assert_eq!(layout.pit_offset_m, layout.atlas.next_offset(210.0));
+    let expected = road_arrays(&lap_frames(&frames(), lap), true, &layout.lap_run());
+    assert_eq!(s.road_arrays(), expected);
+    assert_ne!(s.road_arrays(), unmoved);
+    s.set_road(&frames(), false).unwrap();
+    let open = road_arrays(&frames(), false, &s.texture_layout().unwrap().lap_run());
+    assert_eq!(s.road_arrays(), open);
+    s.set_lap(None);
+    s.set_road(&frames(), true).unwrap();
+    assert_eq!(s.road_arrays(), unmoved);
+}

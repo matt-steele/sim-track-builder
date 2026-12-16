@@ -108,7 +108,7 @@ pub use profile_apply::MAX_RAMP_M;
 pub use profile_edit::MIN_SLICE_GAP_M;
 pub use reverse::reversed_element;
 pub use reverse_line::{HANDLE_MATCH_M, mirrored_kind};
-pub use road3d::PREVIEW_STEP_M;
+pub use road3d::{LapSpan, PREVIEW_STEP_M};
 pub use runoff::RUNOFF_FIELD;
 pub use runoff_edit::{AREA_ID_PREFIX, AreaEnd, MAX_AREA_NAME_CHARS};
 pub use runoff_fields::{
