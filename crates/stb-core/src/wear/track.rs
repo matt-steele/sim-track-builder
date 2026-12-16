@@ -1,27 +1,18 @@
 //! The AI points placed on the road (T-175): how far round the lap each one is and
 //! how far across, with its smoothed load, then resampled evenly along the lap.
 
-use super::load::{PointLoad, smoothed, smoothed_open};
+use super::layers::Layers;
+use super::marks::{Mark, MarkSpan};
 use crate::acdata::AiPoint;
 use crate::math::Vec3;
 use crate::track::{Centreline, Frame};
 
-/// Metres of lap a point's load is averaged over, so the wear fades in and out over
-/// a braking zone or a corner rather than following each point.
-pub const SMOOTH_WINDOW_M: f64 = 30.0;
 /// How far ahead along the road the next point's frame is looked for, metres: more
 /// than the AI spacing and the road's frame spacing, less than a hairpin's length.
 pub const LOOKAHEAD_M: f64 = 40.0;
 /// Spacing of the resampled profile, metres: a quarter of a macro texel at the
 /// default size, so the band's edge is smooth.
 pub const PROFILE_STEP_M: f64 = 0.25;
-/// Strength of the wear on a straight at steady speed, 0 to 1: faint but there.
-pub const BASE_STRENGTH: f64 = 0.25;
-/// Half the band's width with no braking, metres: about a car's track.
-pub const BAND_HALF_WIDTH_M: f64 = 1.0;
-/// Extra half width under full braking, metres: cars brake on varied lines.
-pub const BRAKING_WIDEN_M: f64 = 0.4;
-
 /// One AI point placed on the road.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct WearSample {
@@ -29,45 +20,28 @@ pub struct WearSample {
     pub along_m: f64,
     /// Metres from the road's centre, positive towards the frames' side (left).
     pub lateral_m: f64,
-    /// Smoothed load and braking, 0 to 1.
-    pub load: PointLoad,
+    /// The layers of wear the point leaves.
+    pub layers: Layers,
 }
 
-/// The AI `points` (with their `loads`, the points `spacing_m` apart) placed on
-/// `road`, in the AI line's order. Both lines start at the start line, so each
-/// point's frame is looked for a little ahead of the last one's.
+/// The AI `points` (with the `layers` each leaves) placed on `road`, in the AI
+/// line's order. Both lines start at the start line, so each point's frame is
+/// looked for a little ahead of the last one's.
 #[must_use]
-pub fn wear_samples(
-    road: &Centreline,
-    points: &[AiPoint],
-    loads: &[PointLoad],
-    spacing_m: f64,
-) -> Vec<WearSample> {
-    // Step 1: smooth the loads and the braking round the loop, or along an open road.
-    let radius = (SMOOTH_WINDOW_M / 2.0 / spacing_m).round() as usize;
-    let smooth = if road.is_open() {
-        smoothed_open
-    } else {
-        smoothed
-    };
-    let load = smooth(&loads.iter().map(|l| l.load).collect::<Vec<_>>(), radius);
-    let braking = smooth(&loads.iter().map(|l| l.braking).collect::<Vec<_>>(), radius);
-    // Step 2: the first point's frame from the whole lap, then each next one ahead.
+pub fn wear_samples(road: &Centreline, points: &[AiPoint], layers: &[Layers]) -> Vec<WearSample> {
+    // Step 1: the first point's frame from the whole lap, then each next one ahead.
     let frames = road.frames();
     let mut at = points.first().map_or(0, |p| nearest(frames, p.position));
     points
         .iter()
-        .enumerate()
-        .map(|(i, p)| {
+        .zip(layers)
+        .map(|(p, &layers)| {
             at = nearest_ahead(road, at, p.position);
             let (along_m, lateral_m) = place(&frames[at], p.position);
             WearSample {
                 along_m: along_m.rem_euclid(road.length()),
                 lateral_m,
-                load: PointLoad {
-                    load: load[i],
-                    braking: braking[i],
-                },
+                layers,
             }
         })
         .collect()
@@ -115,18 +89,18 @@ fn place(frame: &Frame, p: Vec3) -> (f64, f64) {
     (frame.distance + d.dot(frame.forward), d.dot(frame.side))
 }
 
-/// The wear along a lap, evenly resampled every [`PROFILE_STEP_M`]: where the band's
-/// centre is across the road, how strong it is and how wide.
+/// The wear along a lap, evenly resampled every [`PROFILE_STEP_M`]: where the racing
+/// line is across the road and the layers of wear on it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WearProfile {
     /// The lap's length, metres.
     pub length_m: f64,
-    /// The band's centre from the road's centre at each step, metres (left positive).
+    /// The racing line from the road's centre at each step, metres (left positive).
     pub lateral_m: Vec<f64>,
-    /// The band's strength at each step, 0 to 1.
-    pub strength: Vec<f64>,
-    /// The band's half width at each step, metres.
-    pub half_width_m: Vec<f64>,
+    /// The layers of wear on the line at each step.
+    pub layers: Vec<Layers>,
+    /// The rare one-off marks, over the layers; none until set.
+    pub marks: Vec<Mark>,
 }
 
 impl WearProfile {
@@ -160,8 +134,8 @@ impl WearProfile {
         let mut profile = Self {
             length_m,
             lateral_m: Vec::with_capacity(steps),
-            strength: Vec::with_capacity(steps),
-            half_width_m: Vec::with_capacity(steps),
+            layers: Vec::with_capacity(steps),
+            marks: Vec::new(),
         };
         let mut next = 0;
         for k in 0..steps {
@@ -174,31 +148,36 @@ impl WearProfile {
             } else {
                 0.0
             };
-            let mix = |x: f64, y: f64| x + (y - x) * t;
-            let load = mix(a.load.load, b.load.load);
-            let braking = mix(a.load.braking, b.load.braking);
-            profile.lateral_m.push(mix(a.lateral_m, b.lateral_m));
             profile
-                .strength
-                .push(BASE_STRENGTH + (1.0 - BASE_STRENGTH) * load);
-            profile
-                .half_width_m
-                .push(BAND_HALF_WIDTH_M + BRAKING_WIDEN_M * braking);
+                .lateral_m
+                .push(a.lateral_m + (b.lateral_m - a.lateral_m) * t);
+            profile.layers.push(a.layers.mix(&b.layers, t));
         }
         profile
     }
 
-    /// The band at `along_m` round the lap (any distance, wrapped onto the lap): its
-    /// centre across the road, strength and half width; `None` for an empty profile.
+    /// The wear at `along_m` round the lap (any distance, wrapped onto the lap): the
+    /// line's place across the road and its layers; `None` for an empty profile.
     #[must_use]
-    pub fn at(&self, along_m: f64) -> Option<(f64, f64, f64)> {
+    pub fn at(&self, along_m: f64) -> Option<(f64, Layers)> {
         // The step nearest the wrapped distance.
-        let n = self.strength.len();
+        let n = self.layers.len();
         if n == 0 {
             return None;
         }
         let k = (along_m.rem_euclid(self.length_m) / PROFILE_STEP_M).round() as usize % n;
-        Some((self.lateral_m[k], self.strength[k], self.half_width_m[k]))
+        Some((self.lateral_m[k], self.layers[k]))
+    }
+}
+
+impl WearProfile {
+    /// The marks across the road at `along_m` round the lap, as spans.
+    #[must_use]
+    pub fn mark_spans(&self, along_m: f64) -> Vec<MarkSpan> {
+        self.marks
+            .iter()
+            .filter_map(|m| m.at(along_m, self.length_m))
+            .collect()
     }
 }
 

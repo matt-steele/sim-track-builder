@@ -8,7 +8,7 @@ use super::paths::{
 };
 use super::render::{Bounds, MapView, draw_track};
 use super::textures::{
-    SurfaceTexture, layer_textures, prepare_textures, road_macro, surface_texture,
+    SurfaceTexture, layer_textures_for, prepare_textures_for, road_macro, surface_texture_for,
 };
 use crate::acdata::{
     AiParams, LapSection, MapPlacement, Run, SpeedLimit, TrackInfo, lighting_ini, map_ini,
@@ -18,7 +18,7 @@ use crate::details::DEFAULT_TAGS;
 use crate::kn5::write_kn5;
 use crate::scene::{AreaTextures, SceneAssets, SceneSpec, Surface, build_scene};
 use crate::sky::{SkySettings, ac_sun, geotags};
-use crate::texture::{Image, encode_png};
+use crate::texture::{GroundMaterial, Image, encode_png};
 use crate::track::{Centreline, Frame};
 
 /// Smallest procedural texture side, pixels.
@@ -94,6 +94,8 @@ pub struct ExportSpec {
     pub sky: SkySettings,
     /// The named corners as parts of the lap, for `data/sections.ini`; none writes no file.
     pub sections: Vec<LapSection>,
+    /// What the land and grass areas look like (T-216); the lawn by default.
+    pub ground_material: GroundMaterial,
 }
 
 impl ExportSpec {
@@ -115,6 +117,7 @@ impl ExportSpec {
             pit_ai: None,
             sky: SkySettings::default(),
             sections: Vec::new(),
+            ground_material: GroundMaterial::default(),
         }
     }
 }
@@ -270,7 +273,7 @@ pub fn road_textures(
     // Step 1: refuse a side the encoder cannot make.
     let side = checked_side(spec)?;
     // Step 2: the surface textures depend only on their size, so repeat exports reuse them.
-    prepare_textures(&SurfaceTexture::ALL, side);
+    prepare_textures_for(&SurfaceTexture::ALL, side, spec.ground_material);
     // Step 3: the worn macro belongs to this track, so it is painted every time.
     let pit = spec.scene.pit.as_ref().map_or(&[][..], |p| p.lane.frames());
     road_macro(line, ai_line, pit, &spec.ai, side)
@@ -290,16 +293,18 @@ pub fn build_track_files_with_macro(
 ) -> Result<TrackFiles, ExportError> {
     let side = checked_side(spec)?;
     let id = &spec.scene.name;
+    let ground = spec.ground_material;
     let assets = SceneAssets {
-        road: surface_texture(SurfaceTexture::Road, side),
-        grass: surface_texture(SurfaceTexture::Grass, side),
+        road: surface_texture_for(SurfaceTexture::Road, side, ground),
+        grass: surface_texture_for(SurfaceTexture::Grass, side, ground),
         areas: spec.scene.ground.as_ref().map(|_| AreaTextures {
-            runoff: surface_texture(SurfaceTexture::Runoff, side),
-            gravel: surface_texture(SurfaceTexture::Gravel, side),
-            sand: surface_texture(SurfaceTexture::Sand, side),
+            runoff: surface_texture_for(SurfaceTexture::Runoff, side, ground),
+            gravel: surface_texture_for(SurfaceTexture::Gravel, side, ground),
+            sand: surface_texture_for(SurfaceTexture::Sand, side, ground),
         }),
-        kerb: (!spec.scene.kerbs.is_empty()).then(|| surface_texture(SurfaceTexture::Kerb, side)),
-        layers: layer_textures(side, road_macro),
+        kerb: (!spec.scene.kerbs.is_empty())
+            .then(|| surface_texture_for(SurfaceTexture::Kerb, side, ground)),
+        layers: layer_textures_for(side, road_macro, ground),
     };
     let kn5_name = format!("{id}.{KN5_EXTENSION}");
     let mut files = vec![

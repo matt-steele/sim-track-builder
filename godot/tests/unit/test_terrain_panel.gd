@@ -113,3 +113,11 @@ func test_adding_and_drawing_take_turns_and_curves_share_the_selection() -> void
 	panel.curves.draw_button.button_pressed = true
 	panel.set_editing(false)
 	check(not panel.curves.drawing() and not panel.has_selection(), "editing off kept drawing")
+
+
+func test_the_card_holds_the_ground_material_section() -> void:
+	var panel := _panel(false)
+	check(panel.ground_choice.get_parent() == panel, "section not in the card")
+	panel.ground_choice.apply(1)
+	panel.refresh()
+	check(panel.ground_choice.picker.selected == 1, "refresh did not keep the choice")

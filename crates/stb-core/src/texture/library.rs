@@ -1,5 +1,5 @@
-//! The bundled CC0 texture library (T-200): photographic asphalt, grass, gravel and
-//! sand that the export uses as its detail textures in place of the procedural noise.
+//! The bundled CC0 texture library (T-200): photographic asphalt, grass, gravel, sand,
+//! dry dirt and scrub (T-216) that the export uses as its detail textures in place of the procedural noise.
 //!
 //! The files live in `assets/textures/` with a `manifest.json` that records each one's
 //! source and licence; the tests refuse a file without a CC0 record.
@@ -18,6 +18,10 @@ pub enum LibraryTexture {
     Gravel,
     /// Sand, for sand areas.
     Sand,
+    /// Dry, stony dirt, for an arid track's land (T-216).
+    DryDirt,
+    /// Withered, sparse grass, for a scrubland track's land (T-216).
+    Scrub,
 }
 
 /// The mean colour the grass is tinted to: the scan is a dry, brown path, and a track's
@@ -30,7 +34,14 @@ pub const MANIFEST_JSON: &str = include_str!("../../assets/textures/manifest.jso
 
 impl LibraryTexture {
     /// Every texture of the library.
-    pub const ALL: [Self; 4] = [Self::Asphalt, Self::Grass, Self::Gravel, Self::Sand];
+    pub const ALL: [Self; 6] = [
+        Self::Asphalt,
+        Self::Grass,
+        Self::Gravel,
+        Self::Sand,
+        Self::DryDirt,
+        Self::Scrub,
+    ];
 
     /// The file's name in `assets/textures/`, which the manifest also uses.
     #[must_use]
@@ -40,6 +51,8 @@ impl LibraryTexture {
             Self::Grass => "grass.png",
             Self::Gravel => "gravel.png",
             Self::Sand => "sand.png",
+            Self::DryDirt => "dry_dirt.png",
+            Self::Scrub => "scrub.png",
         }
     }
 
@@ -50,6 +63,8 @@ impl LibraryTexture {
             Self::Grass => include_bytes!("../../assets/textures/grass.png"),
             Self::Gravel => include_bytes!("../../assets/textures/gravel.png"),
             Self::Sand => include_bytes!("../../assets/textures/sand.png"),
+            Self::DryDirt => include_bytes!("../../assets/textures/dry_dirt.png"),
+            Self::Scrub => include_bytes!("../../assets/textures/scrub.png"),
         }
     }
 

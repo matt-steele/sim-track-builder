@@ -19,6 +19,7 @@ mod files;
 mod grid;
 mod grid_edit;
 mod ground_import;
+mod ground_material;
 mod kerb;
 mod land;
 mod land_curve;

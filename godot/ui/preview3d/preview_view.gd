@@ -276,6 +276,8 @@ func rebuild() -> String:
 	_dirty = false
 	if error != "":
 		return error
+	# The land's ground material (T-216) changes no mesh, only the textures.
+	track_materials.set_ground(_session.ground_material())
 	_sync_tiles()
 	road.mesh = MeshBuilder.array_mesh(preview.road_mesh())
 	wear.request(_session, track_materials.texture_side)

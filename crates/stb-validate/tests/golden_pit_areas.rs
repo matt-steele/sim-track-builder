@@ -20,15 +20,19 @@ use common::{PIT_EXPORT_WARNINGS, TEXTURE_SIDE, assert_warnings, validate};
 /// the start straight on a bridge.
 const CHOLLA: &str = include_str!("fixtures/cholla-pit-circuit.stbtrack");
 
+/// Cholla Ridge on flat natural ground with no areas (T-221): no imported ground,
+/// terrain points, curves or relief, so every gap is the land's own at the bridge.
+const CHOLLA_FLAT: &str = include_str!("fixtures/cholla-flat-pit-circuit.stbtrack");
+
 /// How far out the verge band reaches, metres: wide enough to cover the lane's ramps.
 const BAND_WIDTH_M: f64 = 14.0;
 /// Where the band starts and ends along the long straight (element `e3`), as fractions.
 const BAND_SPAN: (f64, f64) = (0.9, 0.999);
 
-/// The track opened with `edit` applied, exported and validated against `expected`.
-fn exports_clean(edit: impl FnOnce(&mut Editor), expected: &[&str]) {
+/// The track `saved` opened with `edit` applied, exported and validated against `expected`.
+fn exports_clean_from(saved: &str, edit: impl FnOnce(&mut Editor), expected: &[&str]) {
     let mut editor = Editor::default();
-    editor.open(open_file(CHOLLA).unwrap(), 0).unwrap();
+    editor.open(open_file(saved).unwrap(), 0).unwrap();
     edit(&mut editor);
     let mut spec = ExportSpec::new("cholla");
     spec.texture_side = TEXTURE_SIDE;
@@ -36,6 +40,11 @@ fn exports_clean(edit: impl FnOnce(&mut Editor), expected: &[&str]) {
     let dir = tempfile::tempdir().unwrap();
     let folder = write_files(dir.path(), &built.files).unwrap();
     assert_warnings(&validate(&folder), expected);
+}
+
+/// [`exports_clean_from`] the saved Cholla Ridge.
+fn exports_clean(edit: impl FnOnce(&mut Editor), expected: &[&str]) {
+    exports_clean_from(CHOLLA, edit, expected);
 }
 
 #[test]
@@ -59,6 +68,29 @@ fn a_verge_band_beside_the_pit_ramps_has_no_ground_gaps() {
     // A gap of 5 cm where the band's edge crossed the lane's ramp, on top of
     // the areas the track was saved with.
     exports_clean(
+        |e| {
+            let anchors = (
+                Station::new("e3", BAND_SPAN.0),
+                Station::new("e3", BAND_SPAN.1),
+            );
+            e.add_runoff_band(SurfaceKind::Grass, Side::Left, anchors, BAND_WIDTH_M, 1)
+                .unwrap();
+        },
+        &PIT_EXPORT_WARNINGS,
+    );
+}
+
+#[test]
+fn flat_ground_and_no_areas_leave_no_gap_at_the_bridge_ends() {
+    // Three gaps of up to 9 cm where the land's tie left the deck's edge in one step.
+    exports_clean_from(CHOLLA_FLAT, |_| {}, &PIT_EXPORT_WARNINGS);
+}
+
+#[test]
+fn a_verge_band_under_the_deck_end_on_flat_ground_has_no_gaps() {
+    // The band's edge runs under the deck's end, beside the land's drop at the tie.
+    exports_clean_from(
+        CHOLLA_FLAT,
         |e| {
             let anchors = (
                 Station::new("e3", BAND_SPAN.0),

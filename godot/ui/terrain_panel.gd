@@ -14,6 +14,7 @@ const UnitSpin := preload("res://ui/unit_spin.gd")
 const TerrainCurves := preload("res://ui/terrain_curves.gd")
 const TerrainRelief := preload("res://ui/terrain_relief.gd")
 const TerrainImport := preload("res://ui/terrain_import.gd")
+const TerrainGroundMaterial := preload("res://ui/terrain_ground_material.gd")
 
 ## Words shown in the card.
 const ADD_TEXT := "Add point"
@@ -46,6 +47,8 @@ var curves: VBoxContainer = TerrainCurves.new()
 var relief: VBoxContainer = TerrainRelief.new()
 ## The imported real ground section.
 var ground: VBoxContainer = TerrainImport.new()
+## The ground material section (T-216).
+var ground_choice: VBoxContainer = TerrainGroundMaterial.new()
 ## The selected point's id, or empty.
 var selected_point := ""
 
@@ -78,6 +81,9 @@ func _build() -> void:
 	ground.prefs_source = func() -> RefCounted: return prefs
 	ground.edit_done.connect(report)
 	add_child(ground)
+	ground_choice.build(session, heading)
+	ground_choice.edit_done.connect(report)
+	add_child(ground_choice)
 	_build_falloff()
 
 
@@ -223,6 +229,7 @@ func refresh() -> void:
 	_show_list(points)
 	curves.refresh(editing())
 	relief.refresh()
+	ground_choice.refresh()
 	ground.refresh()
 	var blend: Dictionary = session.land_blend()
 	width_spin.show_metric(blend["width"])

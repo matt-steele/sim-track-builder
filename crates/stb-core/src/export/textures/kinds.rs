@@ -3,8 +3,8 @@
 
 use crate::scene::{LayerNames, Surface};
 use crate::texture::{
-    DdsFormat, FLAT_NORMAL, Image, LibraryTexture, flat, grain, kerb, normal_map, runoff,
-    with_alpha,
+    DdsFormat, FLAT_NORMAL, GroundMaterial, Image, LibraryTexture, flat, grain, kerb, normal_map,
+    runoff, with_alpha,
 };
 
 /// Macro colour that leaves the detail as it is (white, full highlight).
@@ -147,12 +147,29 @@ impl SurfaceTexture {
         }
     }
 
-    /// The texture's image, `side` pixels square.
+    /// The ground material this kind is made with: `ground` for the kinds that show
+    /// the land's material, the default lawn for every other kind (T-216).
+    #[must_use]
+    pub fn ground_for(self, ground: GroundMaterial) -> GroundMaterial {
+        match self {
+            Self::Grass | Self::GrassNormal => ground,
+            _ => GroundMaterial::default(),
+        }
+    }
+
+    /// The texture's image, `side` pixels square, on the default lawn ground.
     #[must_use]
     pub fn image(self, side: u32) -> Image {
+        self.image_for(side, GroundMaterial::default())
+    }
+
+    /// The texture's image, `side` pixels square, with the land showing `ground`.
+    #[must_use]
+    pub fn image_for(self, side: u32, ground: GroundMaterial) -> Image {
+        let land = ground.library_texture();
         match self {
             Self::Road => LibraryTexture::Asphalt.square(side),
-            Self::Grass => LibraryTexture::Grass.square(side),
+            Self::Grass => land.square(side),
             Self::Runoff => with_alpha(&runoff(side), AREA_DIFFUSE_ALPHA),
             Self::Gravel => with_alpha(&LibraryTexture::Gravel.square(side), AREA_DIFFUSE_ALPHA),
             Self::Sand => with_alpha(&LibraryTexture::Sand.square(side), AREA_DIFFUSE_ALPHA),
@@ -163,9 +180,7 @@ impl SurfaceTexture {
                 &LibraryTexture::Asphalt.square(side),
                 DETAIL_NORMAL_STRENGTH,
             ),
-            Self::GrassNormal => {
-                normal_map(&LibraryTexture::Grass.square(side), DETAIL_NORMAL_STRENGTH)
-            }
+            Self::GrassNormal => normal_map(&land.square(side), DETAIL_NORMAL_STRENGTH),
             Self::AreaGrain => grain(side),
             Self::AreaGrainNormal => normal_map(&grain(side), DETAIL_NORMAL_STRENGTH),
             Self::AreaNormal => flat(side, FLAT_NORMAL),

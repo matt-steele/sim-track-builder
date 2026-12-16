@@ -257,3 +257,29 @@ fn a_side_over_the_budget_is_stepped_down() {
     // The default budget leaves a small side alone.
     assert_eq!(checked_side(&spec()).unwrap(), 16);
 }
+
+#[test]
+fn the_ground_material_changes_the_land_textures_but_not_the_size() {
+    // The same track on lawn and on dry dirt: the .kn5 differs (the land's detail) yet
+    // has the same length, since the formats and sides are the same (budget, T-201).
+    let kn5 = |ground_material| {
+        let files = build_track_files(
+            &line(),
+            &ExportSpec {
+                ground_material,
+                ..spec()
+            },
+        )
+        .unwrap();
+        files.get("testoval.kn5").unwrap().to_vec()
+    };
+    let (lawn, dirt, scrub) = (
+        kn5(GroundMaterial::Lawn),
+        kn5(GroundMaterial::DryDirt),
+        kn5(GroundMaterial::Scrub),
+    );
+    assert_ne!(lawn, dirt);
+    assert_ne!(dirt, scrub);
+    assert_eq!(lawn.len(), dirt.len());
+    assert_eq!(dirt.len(), scrub.len());
+}

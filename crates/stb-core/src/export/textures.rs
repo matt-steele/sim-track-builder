@@ -18,7 +18,7 @@ use super::error::ExportError;
 use crate::acdata::AiParams;
 use crate::kn5::Texture;
 use crate::scene::{LayerTextures, TextureLayout};
-use crate::texture::encode_dds_as;
+use crate::texture::{GroundMaterial, encode_dds_as};
 use crate::track::{Centreline, Frame};
 use crate::wear::{macro_side, road_wear};
 
@@ -28,38 +28,50 @@ pub const MAX_CACHED_SIDE: u32 = 1024;
 /// The texture kind AC writes for ordinary diffuse maps.
 const TEXTURE_KIND: i32 = 1;
 
-/// Encoded DDS bytes per kind, each with the side it was made at.
-type Slots = [Option<(u32, Arc<[u8]>)>; SurfaceTexture::ALL.len()];
+/// Encoded DDS bytes per kind, each with the side and ground material it was made at.
+type Slots = [Option<(u32, GroundMaterial, Arc<[u8]>)>; SurfaceTexture::ALL.len()];
 
 /// The textures kept between exports. A plain mutex: exports are few and the lock
 /// is held only to read or replace one slot, never while a texture is being made.
 static CACHE: Mutex<Slots> = Mutex::new([const { None }; SurfaceTexture::ALL.len()]);
 
-/// The DDS bytes of `kind` for an export of `side` pixels (made at
-/// [`SurfaceTexture::side_for`] in its own format), from the cache when it holds that size.
+/// The DDS bytes of `kind` for an export of `side` pixels with the default lawn
+/// ground; see [`encoded_for`].
+#[must_use]
+pub fn encoded(kind: SurfaceTexture, side: u32) -> Arc<[u8]> {
+    encoded_for(kind, side, GroundMaterial::default())
+}
+
+/// The DDS bytes of `kind` for an export of `side` pixels on `ground` (made at
+/// [`SurfaceTexture::side_for`] in its own format), from the cache when it holds that
+/// size and material. Only the grass kinds depend on `ground` (T-216).
 ///
 /// # Panics
 ///
 /// Never: [`SurfaceTexture::side_for`] gives block formats whole blocks.
 #[must_use]
-pub fn encoded(kind: SurfaceTexture, side: u32) -> Arc<[u8]> {
-    // Step 1: a hit is a cheap clone of the shared bytes. A poisoned lock still holds
+pub fn encoded_for(kind: SurfaceTexture, side: u32, ground: GroundMaterial) -> Arc<[u8]> {
+    // Step 1: kinds that ignore the ground share one cache entry for every material.
+    let ground = kind.ground_for(ground);
+    // Step 2: a hit is a cheap clone of the shared bytes. A poisoned lock still holds
     // valid bytes (they are only ever replaced whole), so it is used as it is.
     let lookup = |slots: &Slots| match &slots[kind.slot()] {
-        Some((kept, bytes)) if *kept == side => Some(Arc::clone(bytes)),
+        Some((kept, material, bytes)) if *kept == side && *material == ground => {
+            Some(Arc::clone(bytes))
+        }
         _ => None,
     };
     if let Some(bytes) = lookup(&CACHE.lock().unwrap_or_else(PoisonError::into_inner)) {
         return bytes;
     }
-    // Step 2: make and encode it outside the lock, then keep it if it is small enough.
+    // Step 3: make and encode it outside the lock, then keep it if it is small enough.
     let made = kind.side_for(side);
-    let bytes: Arc<[u8]> = encode_dds_as(&kind.image(made), kind.format())
+    let bytes: Arc<[u8]> = encode_dds_as(&kind.image_for(made, ground), kind.format())
         .expect("side_for gives block formats whole blocks")
         .into();
     if side <= MAX_CACHED_SIDE {
         let mut slots = CACHE.lock().unwrap_or_else(PoisonError::into_inner);
-        slots[kind.slot()] = Some((side, Arc::clone(&bytes)));
+        slots[kind.slot()] = Some((side, ground, Arc::clone(&bytes)));
     }
     bytes
 }
@@ -69,12 +81,17 @@ pub fn encoded(kind: SurfaceTexture, side: u32) -> Arc<[u8]> {
 /// slow to make one after another). Kinds already kept are cheap hits; a side too
 /// large to keep is left to be made where it is used.
 pub fn prepare_textures(kinds: &[SurfaceTexture], side: u32) {
+    prepare_textures_for(kinds, side, GroundMaterial::default());
+}
+
+/// [`prepare_textures`] on `ground` (T-216).
+pub fn prepare_textures_for(kinds: &[SurfaceTexture], side: u32, ground: GroundMaterial) {
     if side > MAX_CACHED_SIDE {
         return;
     }
     std::thread::scope(|scope| {
         for &kind in kinds {
-            scope.spawn(move || encoded(kind, side));
+            scope.spawn(move || encoded_for(kind, side, ground));
         }
     });
 }
@@ -82,10 +99,16 @@ pub fn prepare_textures(kinds: &[SurfaceTexture], side: u32) {
 /// The `.kn5` texture entry for `kind` at `side` pixels.
 #[must_use]
 pub fn surface_texture(kind: SurfaceTexture, side: u32) -> Texture {
+    surface_texture_for(kind, side, GroundMaterial::default())
+}
+
+/// The `.kn5` texture entry for `kind` at `side` pixels on `ground` (T-216).
+#[must_use]
+pub fn surface_texture_for(kind: SurfaceTexture, side: u32, ground: GroundMaterial) -> Texture {
     Texture {
         kind: TEXTURE_KIND,
         name: kind.file_name().to_owned(),
-        data: encoded(kind, side).to_vec(),
+        data: encoded_for(kind, side, ground).to_vec(),
     }
 }
 
@@ -93,7 +116,13 @@ pub fn surface_texture(kind: SurfaceTexture, side: u32) -> Texture {
 /// macro texture `road_macro` (see [`road_macro`]).
 #[must_use]
 pub fn layer_textures(side: u32, road_macro: Texture) -> LayerTextures {
-    let t = |kind| surface_texture(kind, side);
+    layer_textures_for(side, road_macro, GroundMaterial::default())
+}
+
+/// [`layer_textures`] on `ground`: the land's grass detail normal follows it (T-216).
+#[must_use]
+pub fn layer_textures_for(side: u32, road_macro: Texture, ground: GroundMaterial) -> LayerTextures {
+    let t = |kind| surface_texture_for(kind, side, ground);
     LayerTextures {
         road_macro,
         road_mask: t(SurfaceTexture::RoadMask),
@@ -145,7 +174,7 @@ pub fn road_macro(
 #[cfg(test)]
 fn is_cached(kind: SurfaceTexture, side: u32) -> bool {
     let slots = CACHE.lock().unwrap_or_else(PoisonError::into_inner);
-    matches!(&slots[kind.slot()], Some((kept, _)) if *kept == side)
+    matches!(&slots[kind.slot()], Some((kept, _, _)) if *kept == side)
 }
 
 #[cfg(test)]

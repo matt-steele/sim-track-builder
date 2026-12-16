@@ -110,3 +110,27 @@ func test_set_road_macro_draws_the_tracks_wear_or_the_plain_macro() -> void:
 	made.set_road_macro({})
 	check(road.get_shader_parameter("tx_diffuse") == plain, "plain macro back")
 	check(road.get_shader_parameter("tx_detail_r") == made.texture_named("road.dds"), "details kept")
+
+
+func test_set_ground_swaps_the_land_texture_on_built_materials() -> void:
+	var made := _materials()
+	var land: ShaderMaterial = made.for_part(TrackShaders.land_part())
+	var uniform := ""
+	var textures: Dictionary = TrackShaders.part_shading(TrackShaders.land_part())["textures"]
+	for name in textures:
+		if textures[name] in TrackShaders.ground_texture_names():
+			uniform = name
+	check(uniform != "", "the land has no ground texture")
+	var before: Texture2D = land.get_shader_parameter(uniform)
+	check(not made.set_ground(""), "the lawn is already shown")
+	check(made.set_ground("dry_dirt"), "change not reported")
+	var after: Texture2D = land.get_shader_parameter(uniform)
+	check(after != before, "texture was not replaced")
+	check(not made.set_ground("dry_dirt"), "same ground reported as a change")
+	# A texture that does not follow the ground is kept.
+	var road: Material = made.for_part(TrackShaders.road_part())
+	check(road is ShaderMaterial, "road material")
+	var names: PackedStringArray = TrackShaders.ground_texture_names()
+	check(names.size() == 2 and "grass.dds" in names, "ground texture names")
+	check(TrackShaders.texture_rgba_on("grass.dds", TEST_SIDE, "scrub")["rgba"] != TrackShaders.texture_rgba("grass.dds", TEST_SIDE)["rgba"], "scrub differs from lawn")
+	check(TrackShaders.texture_rgba_on("grass.dds", TEST_SIDE, "nonsense")["rgba"] == TrackShaders.texture_rgba("grass.dds", TEST_SIDE)["rgba"], "unknown ground is the lawn")
