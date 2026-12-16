@@ -10,6 +10,10 @@ use crate::texture::Image;
 
 /// Alpha of a decoded pixel that has none: fully opaque.
 const OPAQUE: u8 = u8::MAX;
+/// Longest side a photo may claim, pixels, checked from the header before any pixel
+/// memory is allocated: a few hundred forged bytes can claim 16,000 by 16,000. The app
+/// scales every photo it adds to [`super::MAX_IMAGE_PX`], so this is generous.
+pub const MAX_DECODE_SIDE: u32 = 4096;
 /// Media type of a JPEG image.
 const JPEG_TYPE: &str = "image/jpeg";
 /// Media type of a PNG image.
@@ -44,15 +48,28 @@ fn to_rgba(pixels: &[u8], channels: usize) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// Refuses a claimed size over [`MAX_DECODE_SIDE`] on a side, or with no pixels.
+fn check_size(width: u32, height: u32) -> Result<(), PhotoError> {
+    if width == 0 || height == 0 || width > MAX_DECODE_SIDE || height > MAX_DECODE_SIDE {
+        return Err(undecodable(format!(
+            "{width} by {height} pixels is outside 1 to {MAX_DECODE_SIDE}"
+        )));
+    }
+    Ok(())
+}
+
 /// Reads a JPEG into RGBA.
 fn decode_jpeg(bytes: &[u8]) -> Result<Image, PhotoError> {
     // Step 1: decode to the decoder's own channel layout, then read the size.
     let mut decoder = zune_jpeg::JpegDecoder::new(Cursor::new(bytes));
-    let pixels = decoder.decode().map_err(undecodable)?;
+    // The header says the size; refuse a huge one before decoding allocates for it.
+    decoder.decode_headers().map_err(undecodable)?;
     let Some(info) = decoder.info() else {
         return Err(undecodable("no image header"));
     };
     let (width, height) = (u32::from(info.width), u32::from(info.height));
+    check_size(width, height)?;
+    let pixels = decoder.decode().map_err(undecodable)?;
     // Step 2: the channel count is what the buffer holds per pixel.
     let count = (width as usize) * (height as usize);
     let channels = pixels.len().checked_div(count).unwrap_or(0);
@@ -68,6 +85,8 @@ fn decode_any_png(bytes: &[u8]) -> Result<Image, PhotoError> {
     let mut decoder = png::Decoder::new(Cursor::new(bytes));
     decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
     let mut reader = decoder.read_info().map_err(undecodable)?;
+    let header = reader.info();
+    check_size(header.width, header.height)?;
     let Some(size) = reader.output_buffer_size() else {
         return Err(undecodable("too large"));
     };
