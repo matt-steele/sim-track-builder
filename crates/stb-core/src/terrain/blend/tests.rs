@@ -255,3 +255,21 @@ fn a_fresh_accumulator_leaves_the_natural_height() {
     assert_eq!(acc.nearest_m, f64::INFINITY);
     assert_eq!(acc.height(&spec(), 3.5), 3.5);
 }
+
+#[test]
+fn faded_offset_holds_the_shoulder_and_fades_with_strength() {
+    // No seams: no offset. In the shoulder of a seam 5 m up: the whole 5 m.
+    let spec = spec();
+    assert!(BlendAccumulator::default().faded_offset(&spec).abs() < 1e-12);
+    let mut near = BlendAccumulator::default();
+    near.add(&spec, &hit(1.0, 5.0), 0.0);
+    assert!((near.faded_offset(&spec) - 5.0).abs() < 1e-9);
+    // Halfway out the blend the offset is part way down; past its reach it is gone.
+    let mut mid = BlendAccumulator::default();
+    mid.add(&spec, &hit(12.0, 5.0), 0.0);
+    let part = mid.faded_offset(&spec);
+    assert!(part > 0.0 && part < 5.0, "{part}");
+    let mut far = BlendAccumulator::default();
+    far.add(&spec, &hit(500.0, 5.0), 0.0);
+    assert!(far.faded_offset(&spec).abs() < 1e-12);
+}

@@ -51,3 +51,23 @@ fn segments_are_listed_only_in_the_blocks_they_can_reach() {
     let none = SegmentIndex::new(&grid(), &off, |_, _| 5.0);
     assert!((0..41).all(|row| (0..101).all(|col| none.near(col, row).is_empty())));
 }
+
+#[test]
+fn block_box_pads_by_width_and_reach() {
+    // A point segment at the origin, 2 m half width and 5 m reach: nodes -7..=7 on X and Z,
+    // so columns 43..=57 (blocks 10..=14) and rows 13..=27 (blocks 3..=6).
+    let a = sample(0.0, 0.0);
+    let found = block_box(&grid(), &a, &a, 5.0);
+    assert_eq!(found, Some((10..=14, 3..=6)));
+    let off = sample(500.0, 0.0);
+    assert_eq!(block_box(&grid(), &off, &off, 5.0), None);
+}
+
+#[test]
+fn for_each_block_visits_in_road_order() {
+    // Segment 0 touches blocks 0 and 1 of a 3-block row, segment 1 misses, segment 2 block 1.
+    let boxes = [Some((0..=1, 0..=0)), None, Some((1..=1, 0..=0))];
+    let mut seen = Vec::new();
+    for_each_block(&boxes, 3, |block, segment| seen.push((block, segment)));
+    assert_eq!(seen, [(0, 0), (1, 0), (1, 2)]);
+}
