@@ -212,7 +212,7 @@ fn a_user_point_beside_a_fitted_marker_never_aborts_the_fit() {
     editor.add_elevation_point(near_end, 0.0, 2).unwrap();
     let near_start = station_at(0.8, &ids(), editor.layout()).unwrap();
     editor.add_elevation_point(near_start, 0.0, 3).unwrap();
-    let outcome = editor.fit_to_terrain(&spec(), false, 4).unwrap();
+    let outcome = editor.fit_to_terrain(&spec(), None, false, 4).unwrap();
     // The two users' points stay and every fitted marker is a legal distance from them.
     assert_eq!(outcome.manual, 2);
     let layout = editor.layout();
