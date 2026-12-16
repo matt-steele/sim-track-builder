@@ -1,6 +1,7 @@
 //! Default kerb placement: one on the inside of every apex and one on the outside of
 //! every corner exit (SURF-1).
 
+use super::look::KerbLook;
 use super::model::{DEFAULT_HEIGHT_M, DEFAULT_PROFILE, DEFAULT_WIDTH_M, KERB_ID_PREFIX, Kerb};
 use crate::layout::{CornerFeature, Layout, station_at};
 use crate::pit::Side;
@@ -83,6 +84,7 @@ fn kerb_on(stretch: &Stretch, id: String, ids: &[String], layout: &Layout) -> Op
         width_m: DEFAULT_WIDTH_M,
         height_m: DEFAULT_HEIGHT_M,
         profile: DEFAULT_PROFILE,
+        look: KerbLook::default(),
     })
 }
 

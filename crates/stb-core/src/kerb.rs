@@ -15,10 +15,12 @@
 //! for the export's meshes.
 
 mod bands;
+mod look;
 mod model;
 mod place;
 
 pub use bands::{KerbBands, KerbCross, KerbError, KerbSpan};
+pub use look::{HUMP_SAMPLES, KerbLook, KerbShape, MAX_PROFILE_POINTS, ProfilePoint, check_points};
 pub use model::{
     DEFAULT_HEIGHT_M, DEFAULT_PROFILE, DEFAULT_WIDTH_M, KERB_ID_PREFIX, Kerb, KerbProfile,
     MAX_HEIGHT_M, MAX_KERBS, MAX_WIDTH_M, MIN_WIDTH_M, RAMP_PEAK, TAPER_M, check_kerbs,

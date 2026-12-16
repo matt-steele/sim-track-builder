@@ -38,6 +38,7 @@ fn featured() -> Document {
         width_m: 1.0,
         height_m: 0.05,
         profile: KerbProfile::Flat,
+        look: crate::kerb::KerbLook::default(),
     }];
     doc.walls = vec![Wall::new(
         "w1",

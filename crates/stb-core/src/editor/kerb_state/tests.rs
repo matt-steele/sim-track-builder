@@ -82,3 +82,23 @@ fn refused_edits_change_nothing() {
     assert!(ed.remove_kerb("k1", 1_000).is_err());
     assert!(ed.undo() && !ed.can_undo());
 }
+
+#[test]
+fn profile_point_edits_merge_into_one_undo_step_per_kerb() {
+    use crate::kerb::ProfilePoint;
+    let mut ed = editor();
+    let id = ed.add_kerb(Side::Left, stretch(), 1_000).unwrap();
+    for (i, t) in (0..5).zip((3_000..).step_by(100)) {
+        let points = vec![ProfilePoint {
+            t: 0.5,
+            rise: f64::from(i) / 10.0,
+        }];
+        ed.set_kerb_points(&id, points, t).unwrap();
+    }
+    assert_eq!(ed.document().kerbs()[0].profile, KerbProfile::Custom);
+    // The edits are one step, then the add, then the opening state.
+    assert!(ed.undo());
+    assert_eq!(ed.document().kerbs()[0].look.profile_points, None);
+    assert!(ed.undo());
+    assert!(ed.undo() && !ed.can_undo());
+}
