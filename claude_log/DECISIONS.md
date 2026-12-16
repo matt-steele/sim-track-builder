@@ -427,6 +427,36 @@ Checked each report item against the current code first. None of the ten items w
   `Fn(f64, f64) -> f64` is ground with no road. **Why:** keeps tests and other callers
   on plain height functions while the editor passes its main road.
 
+## 2026-12-16: Terrain: grade evenly between nearby roads (T-164)
+
+- **Choice:** a gap fill inside the shared blend (`terrain::fill`, used by the 3D
+  preview and the export's land). For each of 8 compass directions it keeps the distance
+  to the nearest seam that way which faces the point squarely; the narrowest sum of a
+  direction and its opposite is the gap the point sits in. In a gap up to the fill width
+  the ground is graded straight from one seam's height to the other's (seams weighted by
+  length over distance squared, which is a straight line between parallel edges), fading
+  back to the ordinary blend over the next half of the width. **Alternatives:** a vector
+  "enclosure" sum of seam directions (tried: inside Laguna's hairpins it read only about
+  0.5, too close to a single road's 0.36 to tell apart); a screened-Poisson membrane
+  solve (the most natural shape, but a grid solve per rebuild and a different build for
+  the export's scattered land); just widening the shoulder (plateaus beside every road).
+  **Why:** each seam's own pull fades back to the natural ground, so between two raised
+  roads both had faded half-way across: up to 9 m troughs on Laguna Seca. Beside a
+  single road nothing lies on the other side, so nothing changes there.
+- **Choice:** seams seen end-on (far along a straight road, which also lies "east and
+  west" of a point beside it) mark no direction. **Why:** otherwise a straight road made
+  a gap with itself.
+- **Choice:** default fill width 50 m (`DEFAULT_GAP_FILL_M`), fade over the next 25 m.
+  **Alternatives:** 60 m with a 15 m fade (tried: where a sharp corner's sides open out
+  the fill ended in a 0.9-grade drop). **Why:** gaps up to about 60 m (all of Laguna's
+  hairpins and esses) grade almost fully, and the fade is no steeper than an embankment.
+  Existing tracks get it with no edits.
+- **Choice:** the preview's conform step now works node by node over a per-block segment
+  index (`terrain/conform/index.rs`) instead of segment by segment over a per-node array.
+  **Why:** the gap fill grew each node's state, and the old array became memory-bound.
+  Cost on Laguna Seca (release, this container): preview conform about 0.2 s before,
+  about 0.3 s now; export 1.5 s before, 1.8 s now. The node-by-node loop can now be
+  split across threads if the edit-performance work wants it.
 ## 2026-12-16: Kerbs: outside the track edge (T-160)
 
 Matt's request: kerbs start at the track edge and extend off the track, not onto the road. This reverses the first choice in [`decisions/kerbs.md`](decisions/kerbs.md).

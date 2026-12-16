@@ -33,7 +33,8 @@ use super::fill::Buckets;
 use super::{GroundMesh, GroundVertex, Landform, SurfaceKind};
 use crate::layout::PlanPoint;
 use crate::terrain::{
-    BlendSpec, DEFAULT_BLEND_M, DEFAULT_MAX_BLEND_M, DEFAULT_MAX_SLOPE, DEFAULT_SHOULDER_M,
+    BlendSpec, DEFAULT_BLEND_M, DEFAULT_GAP_FILL_M, DEFAULT_MAX_BLEND_M, DEFAULT_MAX_SLOPE,
+    DEFAULT_SHOULDER_M,
 };
 
 pub use error::LandError;
@@ -54,6 +55,8 @@ pub const LAND_BLEND_M: f64 = DEFAULT_BLEND_M;
 pub const LAND_MAX_BLEND_M: f64 = DEFAULT_MAX_BLEND_M;
 /// Steepest embankment the land aims for (rise over run).
 pub const LAND_MAX_SLOPE: f64 = DEFAULT_MAX_SLOPE;
+/// Widest gap between two seams the land grades straight across, metres.
+pub const LAND_GAP_FILL_M: f64 = DEFAULT_GAP_FILL_M;
 /// Share of a spacing that odd grid rows are shifted east.
 pub const ROW_SHIFT: f64 = 0.5;
 /// Most grid nodes the land may have, which bounds memory and export time (a 8 km
@@ -75,6 +78,8 @@ pub struct LandSpec {
     pub max_blend_m: f64,
     /// Steepest embankment grade (rise over run); zero or less keeps the blend at `blend_m`.
     pub max_slope: f64,
+    /// Widest gap between two seams graded straight across, metres; zero turns it off.
+    pub gap_fill_m: f64,
 }
 
 impl Default for LandSpec {
@@ -87,6 +92,7 @@ impl Default for LandSpec {
             blend_m: LAND_BLEND_M,
             max_blend_m: LAND_MAX_BLEND_M,
             max_slope: LAND_MAX_SLOPE,
+            gap_fill_m: LAND_GAP_FILL_M,
         }
     }
 }
@@ -133,6 +139,7 @@ impl LandSpec {
             blend_m: self.blend_m,
             max_blend_m: self.max_blend_m,
             max_slope: self.max_slope,
+            gap_fill_m: self.gap_fill_m,
         }
     }
 
