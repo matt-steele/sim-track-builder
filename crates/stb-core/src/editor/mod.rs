@@ -41,6 +41,7 @@ mod pit_state;
 mod pivot;
 mod presets;
 mod profile;
+mod profile_apply;
 mod profile_edit;
 mod profile_state;
 mod reverse;
@@ -51,10 +52,14 @@ mod runoff_band;
 mod runoff_defaults;
 mod runoff_edit;
 mod runoff_fields;
+mod runoff_simplify;
 mod runoff_state;
+mod runs;
+mod sector_follow;
 mod sector_state;
 mod sectors;
 mod start;
+mod start_auto;
 mod start_marks;
 mod start_pit;
 mod start_run;
@@ -94,6 +99,7 @@ pub use presets::{PRESET_COUNT, open_preset};
 pub use profile::{
     DEFAULT_PROFILE_FIELD, PROFILE_FIELD, ProfileShape, ProfileSlice, resolve_slices,
 };
+pub use profile_apply::MAX_RAMP_M;
 pub use profile_edit::MIN_SLICE_GAP_M;
 pub use reverse::reversed_element;
 pub use reverse_line::{HANDLE_MATCH_M, mirrored_kind};
@@ -104,6 +110,7 @@ pub use runoff_fields::{
     HEIGHT_OFFSET_FIELD, OFFSET_FIELD, OFFSET_STEP_M, SURFACE_FIELD, WIDTH_FIELD, area_fields,
     point_fields,
 };
+pub use runs::{KINK_MAX_DEG, Run, kink_deg, run_holding, runs};
 pub use sectors::SECTOR_LINES_FIELD;
 pub use start::{START_FIELD, START_LINE_FIELD};
 pub use start_marks::StartMarks;

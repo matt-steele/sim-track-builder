@@ -75,6 +75,12 @@ impl TrackSession {
         MAX_PROFILE_HEIGHT
     }
 
+    /// The longest ramp "Apply to element" accepts, metres.
+    #[func]
+    fn max_profile_ramp() -> f64 {
+        stb_core::editor::MAX_RAMP_M
+    }
+
     /// The closest two profile points may sit across the road, in `u`.
     #[func]
     fn min_profile_spacing() -> f64 {
@@ -121,6 +127,26 @@ impl TrackSession {
         self.session
             .duplicate_profile_slice_ahead(&id.to_string(), ahead_m)
             .map_or_else(|_| GString::new(), |new| GString::from(&new))
+    }
+
+    /// Holds `preset` over element `index` with a ramp of `ramp_m` metres either
+    /// side. Returns "" or the reason.
+    #[func]
+    fn apply_profile_to_element(&mut self, index: i64, preset: GString, ramp_m: f64) -> GString {
+        let at = usize::try_from(index).unwrap_or(usize::MAX);
+        outcome(
+            self.session
+                .apply_profile_to_element(at, &preset.to_string(), ramp_m)
+                .map(|_| ()),
+        )
+    }
+
+    /// Banks corner `index` into its turn with a ramp of `ramp_m` metres either
+    /// side. Returns "" or the reason.
+    #[func]
+    fn camber_corner(&mut self, index: i64, ramp_m: f64) -> GString {
+        let at = usize::try_from(index).unwrap_or(usize::MAX);
+        outcome(self.session.camber_corner(at, ramp_m).map(|_| ()))
     }
 
     /// Copies slice `id`'s cross-section for pasting. Returns "" or the reason.

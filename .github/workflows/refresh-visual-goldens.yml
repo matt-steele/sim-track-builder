@@ -1,10 +1,16 @@
-# Re-renders the visual-check goldens (godot/tests/golden) on CI's own runner and commits them
-# to a pull request's branch, so CI is the single source of goldens. Cloud threads cannot
-# download CI artifacts and goldens made elsewhere can differ beyond the tolerance.
+# Re-renders the visual-check goldens (godot/tests/golden) on CI's own runner, so CI is the
+# single source of goldens: cloud threads cannot download CI artifacts and goldens made
+# elsewhere can differ beyond the tolerance.
+#
+# The result is one commit on top of the pull request's head, pushed to the side branch
+# ci-goldens/pr-<N>, never to the PR's own branch. The PR's author takes it with
+# `scripts/goldens.sh adopt <N>` and pushes it. That push must be theirs: GitHub holds the
+# pull request checks of a commit pushed with this workflow's token until a person approves
+# them, and the same checks started by hand on that commit did not unblock the PR (seen on
+# #228), so a commit pushed here to the PR branch would leave the PR blocked.
 #
 # Run it (needs write access) with the PR number:
-#   gh workflow run refresh-visual-goldens.yml -f pr=123
-# Until this file is on the default branch, add: --ref <branch containing this file>.
+#   scripts/goldens.sh request 123
 #
 # Trust assumption: this checks out the PR's own code and runs its build scripts and composite
 # action with a write token. That is acceptable because dispatching a workflow already requires
@@ -19,7 +25,7 @@ on:
         required: true
         type: string
 
-# One refresh per PR at a time; a second request waits rather than racing the first push.
+# One refresh per PR at a time; a second request waits for the first, then replaces its result.
 concurrency:
   group: refresh-goldens-${{ inputs.pr }}
   cancel-in-progress: false
@@ -29,13 +35,12 @@ permissions:
 
 jobs:
   refresh:
-    name: Render and commit goldens
+    name: Render goldens to a side branch
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: write   # push the golden commit to the PR branch
+      contents: write   # push the golden commit to the side branch, delete stale side branches
       pull-requests: read
-      actions: write    # dispatch the Rust and CI workflows on the new commit
     env:
       GH_TOKEN: ${{ github.token }}
       PR: ${{ inputs.pr }}
@@ -45,12 +50,11 @@ jobs:
         id: pr
         run: |
           [[ "$PR" =~ ^[0-9]+$ ]] || { echo "pr must be a number" >&2; exit 1; }
-          read -r state head_repo ref sha < <(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" \
-            --jq '[.state, .head.repo.full_name, .head.ref, .head.sha] | @tsv')
+          read -r state head_repo sha < <(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" \
+            --jq '[.state, .head.repo.full_name, .head.sha] | @tsv')
           [ "$state" = open ] || { echo "PR $PR is not open" >&2; exit 1; }
-          # Never push to a fork's branch, and never run fork code with a write token.
+          # Never run fork code with a write token.
           [ "$head_repo" = "$GITHUB_REPOSITORY" ] || { echo "PR $PR is from a fork" >&2; exit 1; }
-          echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
@@ -60,35 +64,29 @@ jobs:
       - name: Rewrite the goldens
         timeout-minutes: 10
         run: scripts/visual-check.sh "${{ steps.setup.outputs.godot-bin }}" target/release visual-work --update
-      - name: Commit and push changed goldens
-        id: commit
-        env:
-          BRANCH: ${{ steps.pr.outputs.ref }}
-          EXPECTED_SHA: ${{ steps.pr.outputs.sha }}
+      # The side branch always gets a commit, even an empty one, so `goldens.sh adopt` can tell
+      # "CI drew the same pictures" from "the run has not finished". The branch is replaced on
+      # every run: it only ever holds the latest render. The prefix is also spelled in
+      # scripts/lib/goldens.sh (a script test keeps the two in step).
+      - name: Commit the goldens to the side branch
         run: |
           git add --all godot/tests/golden
-          if git diff --cached --quiet; then
-            echo "Goldens already match CI's renders; nothing to commit."
-            echo "pushed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           git diff --cached --stat
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Refresh visual goldens from CI (PR $PR)"
-          # Refuse to push over commits made since this run started.
-          [ "$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)" = "$EXPECTED_SHA" ] \
-            || { echo "$BRANCH moved while rendering; run again" >&2; exit 1; }
-          git push origin "HEAD:refs/heads/$BRANCH"
-          echo "pushed=true" >> "$GITHUB_OUTPUT"
-      # A push made with GITHUB_TOKEN triggers no workflows (this also prevents any loop with the
-      # check itself), so start both check workflows on the new commit by hand: their checks
-      # attach to the PR's head commit. Both are needed, because each holds required checks
-      # and a commit missing any of them leaves the PR blocked.
-      - name: Run the checks on the new commit
-        if: steps.commit.outputs.pushed == 'true'
-        env:
-          BRANCH: ${{ steps.pr.outputs.ref }}
+          git commit --quiet --allow-empty -m "Refresh visual goldens from CI (PR $PR)"
+          git push --force origin "HEAD:refs/heads/ci-goldens/pr-$PR"
+          echo "Goldens for #$PR are on ci-goldens/pr-$PR. Take them with: scripts/goldens.sh adopt $PR" >> "$GITHUB_STEP_SUMMARY"
+      # Housekeeping: a side branch is of no use once its pull request is merged or closed.
+      - name: Delete side branches of finished pull requests
         run: |
-          gh workflow run rust.yml --ref "$BRANCH"
-          gh workflow run ci.yml --ref "$BRANCH"
+          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/ci-goldens/pr-" --jq '.[].ref' |
+            while read -r ref; do
+              number=${ref##*/pr-}
+              [[ "$number" =~ ^[0-9]+$ ]] || continue
+              state=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq .state)
+              if [ "$state" != open ]; then
+                gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/$ref"
+                echo "Deleted $ref (PR $number is $state)"
+              fi
+            done

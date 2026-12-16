@@ -24,11 +24,14 @@ impl Editor {
         edit: impl FnOnce(&mut Document, &Layout) -> Result<T, EditError>,
     ) -> Result<T, EditError> {
         // The layout is untouched, so only the document and history change.
+        let follow = self.sectors_to_follow();
         let mut next = self.doc.clone();
         let out = edit(&mut next, self.layout())?;
         if next != self.doc {
             let before = std::mem::replace(&mut self.doc, next);
             self.history.record(before, key, now_ms);
+            // Automatic sector lines move with the timing line, in the same step (T-157).
+            self.follow_timing_line(follow);
         }
         Ok(out)
     }

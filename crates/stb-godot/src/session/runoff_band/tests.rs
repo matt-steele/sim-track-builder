@@ -129,3 +129,21 @@ fn default_areas_replace_every_area_and_undo_in_one_step() {
     assert!(s.undo());
     assert_eq!(s.runoff_views().len(), 1);
 }
+
+#[test]
+fn simplifying_a_band_drops_its_extra_points_and_undoes() {
+    let mut s = stadium();
+    let from = beside(&s, 100.0, half(&s) + 2.0);
+    let to = beside(&s, 400.0, half(&s) + 8.0);
+    s.add_runoff_band_at("grass", 6.0, (from, to)).unwrap();
+    let before = s.editor().document().runoff_areas()[0].points.len();
+    let removed = s.simplify_runoff_area("a1").unwrap();
+    assert!(removed > 0);
+    assert_eq!(
+        s.editor().document().runoff_areas()[0].points.len(),
+        before - removed
+    );
+    assert!(s.undo());
+    assert_eq!(s.editor().document().runoff_areas()[0].points.len(), before);
+    assert!(s.simplify_runoff_area("zz").is_err());
+}
