@@ -38,7 +38,7 @@ Row number = ticket number + 1 (T-100 is row 101). **Always read the id column (
 | P | Slice, named "<Feature>: <outcome>" |
 | Q | Duplicate of / superseded by, or the reason for a dropped ticket |
 
-Next fresh id after this handoff: **T-200** (last row is T-199 at row 200). Check column A first.
+Next fresh id: **T-204** (last row is T-203 at row 204). Check column A first.
 
 To add a row: `copyPaste` an existing row (PASTE_NORMAL, columns 0 to 17) onto the new row so the formats and dropdowns carry over, then `update_values` on `A:Q`. Do the copy from the row **above** the new one, not from a row you are about to overwrite.
 
@@ -81,3 +81,8 @@ Other tabs:
 - `gh api` was refused in this thread. Use `mcp__hearthbot__list_prs` to check PR state.
 - Two bad-row mistakes this thread, both fixed: a queue marker written one row off (T-128 versus T-129), and a copy that briefly overwrote T-174. Read column A before every write and read a sample back afterwards.
 - The Slices tab keeps old labels in "Was" so old PR titles still read.
+
+## Texture and sky queue (Matt, 2026-12-16)
+
+- T-194 (ground from the outermost drivable surface, P1) is next. Then Q-01: T-200 CC0 texture library plus T-201 size budget (one slice), then Q-02: T-202 HDRI skies.
+- T-203 (in-app satellite download) is Dropped: licensing.
