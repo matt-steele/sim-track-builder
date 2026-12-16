@@ -9,8 +9,8 @@ use super::pit_points::{BODY_WIDTH_SETTING, PROFILE_SETTING};
 use crate::layout::{MAX_WIDTH_M, MIN_WIDTH_M};
 use crate::pit::{
     AREA_OFFSET_RANGE_M, AREA_TAPER_RANGE_M, BOX_OUTLINE_RANGE_M, BOX_SPACING_RANGE_M,
-    HEADING_RANGE_DEG, LEAVE_RANGE_DEG, LINE_WIDTH_RANGE_M, MARKING_LANE_RANGE_M, PitEnd,
-    PitLaneSpec, SPEED_RANGE_KMH,
+    CLEARANCE_RANGE_M, HEADING_RANGE_DEG, LEAVE_RANGE_DEG, LINE_WIDTH_RANGE_M,
+    MARKING_LANE_RANGE_M, PitEnd, PitLaneSpec, SPEED_RANGE_KMH,
 };
 use crate::scene::MAX_SLOTS;
 use crate::surface::ProfilePreset;
@@ -202,6 +202,8 @@ struct MergePaths {
     area: &'static str,
     /// Offset of the road's join across the pit area.
     offset: &'static str,
+    /// Height over the track where the road crosses it (T-086).
+    clearance: &'static str,
 }
 
 /// The entry merge's paths.
@@ -213,6 +215,7 @@ const ENTRY_PATHS: MergePaths = MergePaths {
     leave: "/entry/leaveDeg",
     area: "/entry/areaTaperM",
     offset: "/entry/areaOffsetM",
+    clearance: "/entry/clearanceM",
 };
 
 /// The exit merge's paths.
@@ -224,6 +227,7 @@ const EXIT_PATHS: MergePaths = MergePaths {
     leave: "/exit/leaveDeg",
     area: "/exit/areaTaperM",
     offset: "/exit/areaOffsetM",
+    clearance: "/exit/clearanceM",
 };
 
 /// One merge's attributes: `(path, label, control)`.
@@ -234,7 +238,7 @@ fn merge_table(end: PitEnd) -> Vec<Row> {
     };
     let distance = slider(0.0, DISTANCE_SLIDER_MAX_M, WHOLE, METRES);
     let (leave, area) = (&LEAVE_RANGE_DEG, &AREA_TAPER_RANGE_M);
-    let offset = &AREA_OFFSET_RANGE_M;
+    let (offset, clearance) = (&AREA_OFFSET_RANGE_M, &CLEARANCE_RANGE_M);
     vec![
         (p.side, "Joins the track on", Control::Choice(SIDES)),
         (
@@ -258,6 +262,11 @@ fn merge_table(end: PitEnd) -> Vec<Row> {
             p.offset,
             "Offset in the pit area (+ left)",
             slider(*offset.start(), *offset.end(), HALF_METRE, METRES),
+        ),
+        (
+            p.clearance,
+            "Height over the track (if it crosses)",
+            slider(*clearance.start(), *clearance.end(), HALF_METRE, METRES),
         ),
     ]
 }

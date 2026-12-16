@@ -123,11 +123,10 @@ fn a_merge_on_the_far_side_crosses_the_track() {
     let mut spec = lane();
     spec.exit.at.side = Side::Right;
     let shape = built(&spec);
-    assert!(
-        shape
-            .warnings
-            .contains(&PitWarning::CrossesTrack(PitEnd::Exit))
-    );
+    assert_eq!(shape.crossings.len(), 1);
+    assert_eq!(shape.crossings[0].end, PitEnd::Exit);
+    // Cutting straight across, its ramps have no room, so it cannot be exported.
+    assert_eq!(shape.cramped_crossing(), Some(PitEnd::Exit));
     assert!(!shape.can_export());
     let last = shape.samples[shape.samples.len() - 1];
     assert!(last.pose.y < -ROAD_HALF_M);
@@ -193,14 +192,13 @@ fn missing_elements_and_bad_bodies_are_errors() {
 }
 
 #[test]
-fn shape_warnings_need_both_checks() {
-    let spec = lane();
+fn straight_blends_give_no_warnings() {
     let straight = vec![(0.0, 0.0), (1.0, 0.0), (2.0, 0.0)];
     let blends = Blends {
         entry: straight.clone(),
         exit: straight,
     };
-    assert!(shape_warnings(&spec, &blends).is_empty());
+    assert!(shape_warnings(&blends).is_empty());
 }
 
 #[test]

@@ -8,7 +8,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::defaults::{DEFAULT_AREA_TAPER_M, DEFAULT_FLARE_M, DEFAULT_PIT_WIDTH_M};
+use super::defaults::{
+    DEFAULT_AREA_TAPER_M, DEFAULT_CROSSING_CLEARANCE_M, DEFAULT_FLARE_M, DEFAULT_PIT_WIDTH_M,
+};
 use super::markings::PitMarkings;
 use crate::layout::{ElementSpec, Station};
 use crate::surface::ProfilePreset;
@@ -84,6 +86,11 @@ const fn default_area_taper_m() -> f64 {
     DEFAULT_AREA_TAPER_M
 }
 
+/// The crossing clearance a file without one gets: the default (T-086).
+const fn default_clearance_m() -> f64 {
+    DEFAULT_CROSSING_CLEARANCE_M
+}
+
 /// One end of the pit lane where it leaves or rejoins the main track, with the
 /// "merge attributes" the user edits.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -121,6 +128,11 @@ pub struct Merge {
     /// up with one edge of the pit area, and the road then widens on its other side only.
     #[serde(default)]
     pub area_offset_m: f64,
+    /// Where the road crosses the track on its way to the pit area (T-086), how far its
+    /// surface stands over the main road's, metres. Its road climbs to that height on
+    /// ramps off the track either side. Unused when the road never crosses the track.
+    #[serde(default = "default_clearance_m")]
+    pub clearance_m: f64,
     /// Control points that reshape the blend between the merge and the body.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub points: Vec<BlendPoint>,
@@ -228,7 +240,7 @@ impl PitLaneSpec {
     }
 
     /// True when a merge joins the track on the other side from the body, so the
-    /// blend has to cross the track (over or under it, which needs elevation).
+    /// blend has to cross the track, on a bridge over it (T-086).
     #[must_use]
     pub fn crosses_track(&self, end: PitEnd) -> bool {
         self.merge(end).at.side != self.anchor.at.side

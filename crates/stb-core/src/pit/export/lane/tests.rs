@@ -11,7 +11,7 @@ use crate::surface::ProfilePreset;
 fn lane_on(ground: Ground, profile: CrossProfile) -> Centreline {
     let spec = PitLaneSpec::beside("e1", STRAIGHT_M, Side::Left);
     let shape = build_pit(&spec, &ids(), &stadium()).unwrap();
-    lane_line(&shape, ground, profile).unwrap()
+    lane_line(&shape, ground, profile).unwrap().line
 }
 
 /// How far `frame`'s surface `lateral` metres from its centre stands above the ground
@@ -28,6 +28,7 @@ fn fit_clear_by(clearance_m: f64) -> Fit {
         slope: 0.0,
         shape: CrossProfile::FLAT,
         clearance_m,
+        top: 0.0,
     }
 }
 
@@ -108,4 +109,89 @@ fn a_crowned_lane_on_the_main_road_takes_the_roads_shape() {
             above_ground(f, &road, lateral).abs() < 1e-9
         })
     }));
+}
+
+#[test]
+fn a_lifted_fit_sheds_the_grounds_shape_as_it_rises() {
+    let mut fitted = fit_clear_by(0.0);
+    (fitted.slope, fitted.shape) = (0.04, ProfilePreset::Crowned.cross_profile());
+    assert_eq!(lifted(fitted, 0.0), fitted);
+    let half = lifted(fitted, PROFILE_CLEARANCE_M / 2.0);
+    assert!((half.height - PROFILE_CLEARANCE_M / 2.0).abs() < 1e-12);
+    assert!((half.slope - 0.02).abs() < 1e-12);
+    assert!((half.clearance_m - PROFILE_CLEARANCE_M / 2.0).abs() < 1e-12);
+    let high = lifted(fitted, 2.0 * PROFILE_CLEARANCE_M);
+    assert_eq!((high.slope, high.shape), (0.0, CrossProfile::FLAT));
+    assert_eq!(profile_share(&high), 1.0);
+}
+
+#[test]
+fn a_lane_crossing_the_road_climbs_over_it_and_meets_it_at_its_ends() {
+    // The stadium's first straight as a crowned road along plan y = 0.
+    let road = CrownedRoad {
+        crest: 0.0,
+        reach: crate::pit::test_support::ROAD_WIDTH_M / 2.0,
+    };
+    let spec = crate::pit::test_support::crossing_lane();
+    let shape = build_pit(&spec, &ids(), &stadium()).unwrap();
+    let lane = lane_line(&shape, &road, CrossProfile::FLAT).unwrap();
+    let c = shape.crossings[0];
+    // Over the road the lane stands its clearance above the crown, level across.
+    for frame in &lane.line.frames()[c.first..=c.last] {
+        assert!(frame.position.y >= 0.3 + spec.exit.clearance_m, "{frame:?}");
+        assert!(frame.cross_slope.abs() < 1e-12);
+    }
+    // Its ends lie on the road, as before.
+    let ends = [0, shape.samples.len() - 1];
+    assert!(ends.iter().all(|&i| lane.raises[i] == 0.0));
+    assert!(lane.raises.iter().all(|&r| r >= 0.0));
+}
+
+#[test]
+fn on_a_hill_the_bridge_clears_the_road_and_its_ramps_meet_the_slope() {
+    use super::test_ground::HillyRoad;
+    let road = HillyRoad(CrownedRoad {
+        crest: 0.0,
+        reach: crate::pit::test_support::ROAD_WIDTH_M / 2.0,
+    });
+    let spec = crate::pit::test_support::crossing_lane();
+    let shape = build_pit(&spec, &ids(), &stadium()).unwrap();
+    let lane = lane_line(&shape, &road, CrossProfile::FLAT).unwrap();
+    let c = shape.crossings[0];
+    // Every frame over the road stands the clearance over the road beneath it.
+    for f in &lane.line.frames()[c.first..=c.last] {
+        let under = crate::pit::PitGround::height(&road, f.position.x, -f.position.z);
+        assert!(
+            f.position.y - under >= spec.exit.clearance_m - 0.05,
+            "{f:?}"
+        );
+    }
+    // The ramps come back down to the sloping ground before the body and the merge.
+    assert_eq!(lane.raises[c.grade_before], 0.0);
+    assert_eq!(lane.raises[c.grade_after], 0.0);
+}
+
+#[test]
+fn raises_are_zero_off_the_crossing_and_the_lift_over_it() {
+    let spec = crate::pit::test_support::crossing_lane();
+    let shape = build_pit(&spec, &ids(), &stadium()).unwrap();
+    let ground: Vec<Fit> = shape.samples.iter().map(|_| fit_clear_by(0.0)).collect();
+    let lifted = raises(&shape, &ground);
+    let c = shape.crossings[0];
+    assert!(
+        lifted[c.first..=c.last]
+            .iter()
+            .all(|&r| (r - spec.exit.clearance_m).abs() < 1e-12)
+    );
+    assert!(lifted[..=c.grade_before].iter().all(|&r| r == 0.0));
+    assert!(lifted[c.grade_after..].iter().all(|&r| r == 0.0));
+    // A lane that crosses nothing is never raised.
+    let beside = build_pit(
+        &PitLaneSpec::beside("e1", STRAIGHT_M, Side::Left),
+        &ids(),
+        &stadium(),
+    )
+    .unwrap();
+    let flat: Vec<Fit> = beside.samples.iter().map(|_| fit_clear_by(0.0)).collect();
+    assert!(raises(&beside, &flat).iter().all(|&r| r == 0.0));
 }

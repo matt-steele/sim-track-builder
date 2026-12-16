@@ -49,7 +49,8 @@ pub struct PitView {
     pub warnings: Vec<String>,
     /// Boxes asked for.
     pub boxes_wanted: usize,
-    /// True when export can use the lane (it does not cross the track).
+    /// True when the lane exports as drawn: it holds a box, and where it crosses the
+    /// track its ramps have room (T-086). The map draws a lane that does not as a warning.
     pub can_export: bool,
 }
 

@@ -108,6 +108,7 @@ fn a_wide_pit_lane_widens_the_atlas_columns() {
         lane: stb_core::track::Centreline::new(lane, 25.0).unwrap(),
         boxes: Vec::new(),
         paint: stb_core::pit::PitPaint::default(),
+        decks: Vec::new(),
     }));
     assert_eq!(s.texture_layout().unwrap().atlas.column_m, 48.0);
 }

@@ -4,18 +4,20 @@
 
 use std::fmt;
 
+mod deck;
 mod lane;
 
 use super::blend::blend_curve;
 use super::paint::pit_paint;
 use super::shape::{PitShape, PitShapeError};
-use super::spec::PitLaneSpec;
+use super::spec::{PitEnd, PitLaneSpec};
 use crate::acdata::SpeedLimit;
 use crate::export::PitAi;
 use crate::layout::{PlanPoint, Pose, to_world};
 use crate::math::{UP, Vec3};
 use crate::scene::PitScene;
 use crate::track::{Centreline, CentrelineError, Frame};
+use deck::{decks, raise_at};
 use lane::lane_line;
 
 /// How far the pit lane's road sits above the ground, metres, so it wins over the
@@ -39,11 +41,10 @@ pub struct PitExport {
 /// Why a pit lane cannot be exported.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PitExportError {
-    /// A merge is on the far side of the track, so the lane crosses it; that needs a
-    /// bridge or tunnel, which comes with elevation.
-    CrossesTrack,
     /// No pit box fits on the lane's body.
     NoBoxes,
+    /// A blend crosses the track without room for the ramps over it (T-086).
+    NoRoomToCross(PitEnd),
     /// The lane does not build.
     Shape(PitShapeError),
     /// The lane's centreline could not be made.
@@ -55,11 +56,16 @@ impl fmt::Display for PitExportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         // One message per case.
         match self {
-            Self::CrossesTrack => write!(
-                f,
-                "the pit lane crosses the track; put both merges on the lane's side to export"
-            ),
             Self::NoBoxes => write!(f, "no pit box fits on the pit lane; lengthen its body"),
+            Self::NoRoomToCross(end) => write!(
+                f,
+                "the pit {} crosses the track without room for its ramps; take its blend further from the track first",
+                if *end == PitEnd::Entry {
+                    "entry"
+                } else {
+                    "exit"
+                }
+            ),
             Self::Shape(e) => write!(f, "{e}"),
             Self::Line(e) => write!(f, "pit lane: {e}"),
         }
@@ -147,10 +153,19 @@ fn on_racing_line(ai_line: &Centreline, at: PlanPoint, lead_m: f64) -> Frame {
     ai_line.sample_at(nearest + lead_m)
 }
 
-/// The AI path's plan points with their half widths: from the racing line into the
-/// lane's start, along the lane, and out of its end back onto the racing line; and
-/// the index of the lane's first sample among them.
-fn ai_points(shape: &PitShape, ai_line: &Centreline) -> (Vec<(PlanPoint, f64)>, usize) {
+/// One point of the AI path in plan: where it is, the lane's half width there, and
+/// the lane's height there where it is raised to cross the track (T-086), metres;
+/// `None` on the ground.
+type PathPoint = (PlanPoint, f64, Option<f64>);
+
+/// The AI path's plan points: from the racing line into the lane's start, along the
+/// lane (at `raised` heights where it crosses the track, one per lane sample), and out
+/// of its end back onto the racing line; and the index of the lane's first sample.
+fn ai_points(
+    shape: &PitShape,
+    ai_line: &Centreline,
+    raised: &[Option<f64>],
+) -> (Vec<PathPoint>, usize) {
     let (first, last) = (shape.samples[0], shape.samples[shape.samples.len() - 1]);
     let leave = plan_pose(&on_racing_line(
         ai_line,
@@ -165,25 +180,32 @@ fn ai_points(shape: &PitShape, ai_line: &Centreline) -> (Vec<(PlanPoint, f64)>, 
     let lead_in = blend_curve(leave, first.pose, &[]);
     let lead_out = blend_curve(last.pose, rejoin, &[]);
     // Each lead curve shares its lane end with the lane, so that point is taken once.
-    let mut points: Vec<(PlanPoint, f64)> = lead_in[..lead_in.len() - 1]
+    let mut points: Vec<PathPoint> = lead_in[..lead_in.len() - 1]
         .iter()
-        .map(|p| (*p, first.half_width))
+        .map(|p| (*p, first.half_width, None))
         .collect();
     let lane_start = points.len();
     points.extend(
         shape
             .samples
             .iter()
-            .map(|p| ((p.pose.x, p.pose.y), p.half_width)),
+            .zip(raised)
+            .map(|(p, height)| ((p.pose.x, p.pose.y), p.half_width, *height)),
     );
-    points.extend(lead_out[1..].iter().map(|p| (*p, last.half_width)));
+    points.extend(lead_out[1..].iter().map(|p| (*p, last.half_width, None)));
     (points, lane_start)
 }
 
-/// World frames along the AI path's plan `points`, on the ground.
-fn path_frames(points: &[(PlanPoint, f64)], ground: Ground) -> Vec<Frame> {
-    let at: Vec<Vec3> = points.iter().map(|(p, _)| world(*p, ground, 0.0)).collect();
-    let halves: Vec<f64> = points.iter().map(|(_, h)| *h).collect();
+/// World frames along the AI path's plan `points`, on the ground or raised with the lane.
+fn path_frames(points: &[PathPoint], ground: Ground) -> Vec<Frame> {
+    let at: Vec<Vec3> = points
+        .iter()
+        .map(|(p, _, height)| match height {
+            Some(y) => to_world(p.0, p.1) + UP * *y,
+            None => world(*p, ground, 0.0),
+        })
+        .collect();
+    let halves: Vec<f64> = points.iter().map(|(_, h, _)| *h).collect();
     frames_through(&at, &halves)
 }
 
@@ -192,46 +214,75 @@ fn path_frames(points: &[(PlanPoint, f64)], ground: Ground) -> Vec<Frame> {
 /// this, so what you see is what is written.
 ///
 /// # Errors
-/// [`PitExportError`] if the lane crosses the track, holds no box, or has no usable line.
+/// [`PitExportError`] if the lane holds no box, crosses the track without room for its
+/// ramps, or has no usable line.
 pub fn pit_lane_scene(
     spec: &PitLaneSpec,
     shape: &PitShape,
     ground: Ground,
 ) -> Result<PitScene, PitExportError> {
-    // A lane that crosses the track or holds no box cannot be exported or drawn.
-    if !shape.can_export() {
-        return Err(PitExportError::CrossesTrack);
-    }
+    raised_scene(spec, shape, ground).map(|(scene, _)| scene)
+}
+
+/// [`pit_lane_scene`], and per lane sample the height of the lane's surface (less its
+/// lift) where it is raised to cross the track, for the AI line.
+fn raised_scene(
+    spec: &PitLaneSpec,
+    shape: &PitShape,
+    ground: Ground,
+) -> Result<(PitScene, Vec<Option<f64>>), PitExportError> {
+    // A lane that holds no box, or crosses the track with no room to climb over it,
+    // cannot be exported or drawn.
     if shape.boxes.is_empty() {
         return Err(PitExportError::NoBoxes);
     }
+    if let Some(end) = shape.cramped_crossing() {
+        return Err(PitExportError::NoRoomToCross(end));
+    }
     let lane =
         lane_line(shape, ground, spec.profile.cross_profile()).map_err(PitExportError::Line)?;
+    // Boxes stand on the lane, raised with it where it climbs to a crossing.
     let boxes = shape
         .boxes
         .iter()
         .map(|b| {
-            let at = world((b.pose.x, b.pose.y), ground, PIT_LIFT_M);
+            let lift = PIT_LIFT_M + raise_at(shape, &lane.raises, b.s);
+            let at = world((b.pose.x, b.pose.y), ground, lift);
             Frame::flat(at, forward(b.pose.heading), b.s, 0.0, 0.0)
         })
         .collect();
-    let paint = pit_paint(spec, shape, &lane);
-    Ok(PitScene { lane, boxes, paint })
+    let paint = pit_paint(spec, shape, &lane.line);
+    let decks = decks(shape, &lane.raises, ground);
+    let raised = lane
+        .line
+        .frames()
+        .iter()
+        .zip(&lane.raises)
+        .map(|(f, &r)| (r > 0.0).then_some(f.position.y - PIT_LIFT_M))
+        .collect();
+    let scene = PitScene {
+        lane: lane.line,
+        boxes,
+        paint,
+        decks,
+    };
+    Ok((scene, raised))
 }
 
 /// `shape` (built from `spec`) ready to export beside the racing line `ai_line`, on
 /// the `ground` (the main road's heights).
 ///
 /// # Errors
-/// [`PitExportError`] if the lane crosses the track, holds no box, or has no usable line.
+/// [`PitExportError`] if the lane holds no box, crosses the track without room for its
+/// ramps, or has no usable line.
 pub fn pit_export(
     spec: &PitLaneSpec,
     shape: &PitShape,
     ai_line: &Centreline,
     ground: Ground,
 ) -> Result<PitExport, PitExportError> {
-    let scene = pit_lane_scene(spec, shape, ground)?;
-    let (points, lane_start) = ai_points(shape, ai_line);
+    let (scene, raised) = raised_scene(spec, shape, ground)?;
+    let (points, lane_start) = ai_points(shape, ai_line, &raised);
     let path = path_frames(&points, ground);
     // The limiter is measured along the lane; the AI path starts a lead-in earlier.
     let lead_in = path[lane_start].distance;
