@@ -32,6 +32,7 @@ use std::collections::HashMap;
 use spade::handles::FixedVertexHandle;
 use spade::{ConstrainedDelaunayTriangulation, HasPosition, Point2, Triangulation};
 
+use super::pslg::planar_chains;
 use super::{GroundMesh, GroundVertex, Landform, SurfaceKind};
 use crate::layout::PlanPoint;
 use crate::terrain::{
@@ -187,31 +188,21 @@ impl LandSpec {
 }
 
 /// The seam vertices, each position once (a later chain's height wins), and the
-/// segments joining them as index pairs, in chain order.
+/// segments joining them as index pairs. Chains are first made a planar graph
+/// ([`planar_chains`]): where they cross or run into each other they share a vertex,
+/// so no two segments cross and the triangulation never has to split one (T-239).
 fn seam_nodes(seams: &[Vec<GroundVertex>]) -> (Vec<Node>, Vec<[usize; 2]>) {
-    let mut nodes: Vec<Node> = Vec::new();
-    let mut at: HashMap<(u64, u64), usize> = HashMap::new();
-    let mut segments = Vec::new();
-    for chain in seams {
-        let mut previous: Option<usize> = None;
-        for v in chain {
-            let key = (v.x.to_bits(), v.y.to_bits());
-            let index = *at.entry(key).or_insert_with(|| {
-                nodes.push(Node {
-                    position: Point2::new(v.x, v.y),
-                    height_m: v.height_m,
-                    seam: true,
-                });
-                nodes.len() - 1
-            });
-            nodes[index].height_m = v.height_m;
-            if let Some(p) = previous.filter(|&p| p != index) {
-                segments.push([p, index]);
-            }
-            previous = Some(index);
-        }
-    }
-    (nodes, segments)
+    let graph = planar_chains(seams);
+    let nodes = graph
+        .nodes
+        .iter()
+        .map(|v| Node {
+            position: Point2::new(v.x, v.y),
+            height_m: v.height_m,
+            seam: true,
+        })
+        .collect();
+    (nodes, graph.edges)
 }
 
 /// Every seam segment with its two ends' positions and heights.
@@ -221,13 +212,6 @@ fn segments_of(sources: &LandSources) -> Vec<[GroundVertex; 2]> {
         .iter()
         .flat_map(|chain| chain.windows(2).map(|w| [w[0], w[1]]))
         .collect()
-}
-
-/// The height at `p` on the segment from `a` to `b`, mixed by how far along it lies.
-fn height_along(a: Node, b: Node, p: Point2<f64>) -> f64 {
-    let (dx, dy) = (b.position.x - a.position.x, b.position.y - a.position.y);
-    let t = ((p.x - a.position.x) * dx + (p.y - a.position.y) * dy) / (dx * dx + dy * dy);
-    a.height_m + (b.height_m - a.height_m) * t.clamp(0.0, 1.0)
 }
 
 /// Builds the land round `sources` with the natural ground `land`.
@@ -258,18 +242,17 @@ pub fn build_land(
     }
     nodes.extend(grid_nodes(&shaping, &nodes, spec)?);
     let mut cdt = Cdt::bulk_load_cdt(nodes, Vec::new()).map_err(LandError::Triangulation)?;
-    // Seams in order, so a later seam's height wins where two cross.
+    // The segments cannot cross (they are a planar graph), so each is added as it is. One
+    // the triangulation still sees as crossing (rounding at a near-miss) is left out
+    // rather than forced: it can only move a sliver of land, never fail the export.
     for [from, to] in segments {
         let (from, to) = (
             FixedVertexHandle::from_index(from),
             FixedVertexHandle::from_index(to),
         );
-        let (a, b) = (*cdt.vertex(from).data(), *cdt.vertex(to).data());
-        cdt.add_constraint_and_split(from, to, |p| Node {
-            position: p,
-            height_m: height_along(a, b, p),
-            seam: true,
-        });
+        if from != to && cdt.can_add_constraint(from, to) {
+            cdt.add_constraint(from, to);
+        }
     }
     Ok(compact(&cdt, &shaping.holes))
 }
@@ -333,5 +316,7 @@ fn compact(cdt: &Cdt, holes: &HoleIndex) -> GroundMesh {
 mod embankment_tests;
 #[cfg(test)]
 mod grid_tests;
+#[cfg(test)]
+mod seam_tests;
 #[cfg(test)]
 mod tests;

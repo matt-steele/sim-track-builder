@@ -1157,3 +1157,7 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 
 - **2026-12-16, the edge line is paint quads on the road edge, not part of the road texture.** Choice: 127 mm quads lifted 1.5 cm, in the existing visual-only white paint, with a grainy white texture and metric UVs. Alternatives: draw it in the road's macro image (a texel there is 0.5 m, far too coarse for 127 mm); change the road ribbon's own columns (breaks the seams the kerbs, areas and land share). Why: paint meshes already exist for the pit lane, never collide, and the preview draws them. Reverse: `EDGE_LINE_WIDTH_M`, `SceneSpec::edge_lines`.
 - **2026-12-16, the edge line switch sits in the Track card beside Point-to-point.** It is a whole-track setting with no card of its own; alternatives: the Kerbs card (it is not a kerb) or a new Look card (one switch does not need one). Reverse: move `edge_lines_box` out of `layout_panel.gd`.
+
+## Export: reversed tracks export without panicking (T-239)
+
+- **2026-12-16, the land's seams are made a planar graph before triangulating, not split by `spade`.** Choice: `pslg::planar_chains` (later chain's height wins at shared vertices), and a segment is added only if `can_add_constraint`. Why: `add_constraint_and_split` panicked on seams 0.4 mm apart (Cholla Ridge reversed). The areas already worked this way (T-143). Alternatives: catch the panic (hides bugs), widen the merge distance (would move road edges). Reverse: restore the split loop in `ground::land::build_land`.

@@ -116,11 +116,17 @@ fn meet(segments: &mut [Segment], i: usize, j: usize) {
     }
 }
 
-/// Every edge of every ring, closing each ring, without zero-length edges.
-fn segments_of(rings: &[Vec<GroundVertex>]) -> Vec<Segment> {
+/// Every edge of every line, without zero-length edges. A closed line (a ring) also
+/// has the edge from its last vertex back to its first.
+fn segments_of(lines: &[Vec<GroundVertex>], closed: bool) -> Vec<Segment> {
     let mut segments = Vec::new();
-    for (ring, vertices) in rings.iter().enumerate() {
-        for (k, &a) in vertices.iter().enumerate() {
+    for (ring, vertices) in lines.iter().enumerate() {
+        let edges = if closed {
+            vertices.len()
+        } else {
+            vertices.len().saturating_sub(1)
+        };
+        for (k, &a) in vertices.iter().enumerate().take(edges) {
             let b = vertices[(k + 1) % vertices.len()];
             if (b.x - a.x).hypot(b.y - a.y) > MERGE_M {
                 segments.push(Segment {
@@ -167,6 +173,9 @@ struct NodeIndex {
     graph: PlanarGraph,
     /// Vertex indices by grid cell.
     cells: HashMap<(i64, i64), Vec<usize>>,
+    /// Whether a vertex that meets an existing one gives it its height (a later line
+    /// wins), instead of keeping the first one's.
+    later_wins: bool,
 }
 
 impl NodeIndex {
@@ -188,6 +197,9 @@ impl NodeIndex {
                 for &n in self.cells.get(&(cx + dx, cy + dy)).into_iter().flatten() {
                     let m = self.graph.nodes[n];
                     if (m.x - v.x).hypot(m.y - v.y) <= MERGE_M {
+                        if self.later_wins {
+                            self.graph.nodes[n].height_m = v.height_m;
+                        }
                         return n;
                     }
                 }
@@ -205,11 +217,27 @@ impl NodeIndex {
 /// edges cross, the new vertex takes the height along the later ring's edge.
 #[must_use]
 pub fn planar_graph(rings: &[Vec<GroundVertex>]) -> PlanarGraph {
-    let mut segments = segments_of(rings);
+    build_graph(rings, true, false)
+}
+
+/// Open chains (road edges, boundaries) as a planar graph, as [`planar_graph`] does
+/// for rings, except that where chains share a vertex the later chain's height wins
+/// (the land's seams, T-239).
+#[must_use]
+pub fn planar_chains(chains: &[Vec<GroundVertex>]) -> PlanarGraph {
+    build_graph(chains, false, true)
+}
+
+/// The graph of `lines`, closing each when `closed`; `later_wins` is [`NodeIndex`]'s.
+fn build_graph(lines: &[Vec<GroundVertex>], closed: bool, later_wins: bool) -> PlanarGraph {
+    let mut segments = segments_of(lines, closed);
     find_meetings(&mut segments);
-    // Ring vertices first, in order, so a ring's own heights win at its corners.
-    let mut index = NodeIndex::default();
-    for v in rings.iter().flatten() {
+    // Line vertices first, in order, so a line's own heights win at its corners.
+    let mut index = NodeIndex {
+        later_wins,
+        ..NodeIndex::default()
+    };
+    for v in lines.iter().flatten() {
         index.index(*v);
     }
     let mut seen = std::collections::HashSet::new();

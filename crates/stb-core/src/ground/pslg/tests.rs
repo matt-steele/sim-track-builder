@@ -114,19 +114,25 @@ fn meet_splits_an_edge_where_another_ends_on_it() {
 fn segments_of_closes_rings_and_drops_zero_length_edges() {
     let mut ring = square(0.0, 0.0, 2.0, 0.0);
     ring.insert(1, ring[0]);
-    let segments = segments_of(&[ring]);
+    let segments = segments_of(&[ring], true);
     assert_eq!(segments.len(), 4);
     assert_eq!(segments[3].b, v(0.0, 0.0, 0.0));
 }
 
 #[test]
 fn find_meetings_only_compares_edges_that_overlap() {
-    let mut segments = segments_of(&[square(0.0, 0.0, 4.0, 0.0), square(2.0, 2.0, 4.0, 1.0)]);
+    let mut segments = segments_of(
+        &[square(0.0, 0.0, 4.0, 0.0), square(2.0, 2.0, 4.0, 1.0)],
+        true,
+    );
     find_meetings(&mut segments);
     let splits: usize = segments.iter().map(|s| s.splits.len()).sum();
     // Two crossings, each splitting two edges.
     assert_eq!(splits, 4);
-    let mut far = segments_of(&[square(0.0, 0.0, 1.0, 0.0), square(9.0, 9.0, 1.0, 0.0)]);
+    let mut far = segments_of(
+        &[square(0.0, 0.0, 1.0, 0.0), square(9.0, 9.0, 1.0, 0.0)],
+        true,
+    );
     find_meetings(&mut far);
     assert!(far.iter().all(|s| s.splits.is_empty()));
 }
@@ -166,4 +172,59 @@ fn shared_edges_appear_once() {
     let graph = planar_graph(&[square(0.0, 0.0, 2.0, 0.0), square(2.0, 0.0, 2.0, 0.0)]);
     assert_eq!(graph.nodes.len(), 6);
     assert_eq!(graph.edges.len(), 7);
+}
+
+#[test]
+fn open_chains_are_not_closed() {
+    // A three-vertex chain has two edges; a ring of them has three.
+    let chain = vec![v(0.0, 0.0, 0.0), v(1.0, 0.0, 0.0), v(1.0, 1.0, 0.0)];
+    assert_eq!(segments_of(std::slice::from_ref(&chain), false).len(), 2);
+    assert_eq!(segments_of(&[chain], true).len(), 3);
+    assert!(segments_of(&[Vec::new()], false).is_empty());
+}
+
+#[test]
+fn planar_chains_split_crossings_and_let_the_later_chain_win() {
+    // A level chain crossed by a rising one: they share a vertex with the later height,
+    // and the chains' own end vertices are kept.
+    let level = vec![v(0.0, 10.0, 1.0), v(20.0, 10.0, 1.0)];
+    let rising = vec![v(10.0, 0.0, 0.0), v(10.0, 20.0, 10.0)];
+    let graph = planar_chains(&[level, rising]);
+    assert_eq!(graph.nodes.len(), 5);
+    assert_eq!(graph.edges.len(), 4);
+    let middle = graph
+        .nodes
+        .iter()
+        .find(|n| n.plan() == (10.0, 10.0))
+        .unwrap();
+    assert!((middle.height_m - 5.0).abs() < 1e-9);
+}
+
+#[test]
+fn planar_chains_give_a_shared_vertex_the_later_height() {
+    // Two chains meeting at one end: the later chain's height is the vertex's.
+    let first = vec![v(0.0, 0.0, 1.0), v(5.0, 0.0, 1.0)];
+    let second = vec![v(5.0, 0.0, 7.0), v(5.0, 5.0, 7.0)];
+    let graph = planar_chains(&[first, second]);
+    assert_eq!(graph.nodes.len(), 3);
+    assert_eq!(graph.nodes[1].height_m, 7.0);
+    // Rings keep the first height, as before.
+    let ring = planar_graph(&[
+        vec![v(0.0, 0.0, 1.0), v(5.0, 0.0, 1.0), v(5.0, 5.0, 1.0)],
+        vec![v(5.0, 0.0, 7.0), v(9.0, 0.0, 7.0), v(9.0, 3.0, 7.0)],
+    ]);
+    assert_eq!(ring.nodes[1].height_m, 1.0);
+}
+
+#[test]
+fn nearly_parallel_chains_make_no_crossing_edges() {
+    // The shape behind T-239: one chain runs 0.4 mm beside a longer one.
+    let long = vec![v(0.0, 0.0, 0.0), v(30.0, 0.0, 0.0)];
+    let piece = vec![v(10.0, 0.0004, 0.0), v(11.0, 0.0004, 0.0)];
+    let graph = planar_chains(&[long, piece]);
+    for (i, a) in graph.edges.iter().enumerate() {
+        for b in &graph.edges[i + 1..] {
+            assert!(!edges_cross(&graph, *a, *b));
+        }
+    }
 }
