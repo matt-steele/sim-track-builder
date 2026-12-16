@@ -28,6 +28,7 @@ legacy_chicane_fixture=crates/stb-validate/tests/fixtures/legacy-chicane-circuit
 laguna_fixture=crates/stb-validate/tests/fixtures/laguna-seca-circuit.stbtrack
 overpass_fixture=crates/stb-validate/tests/fixtures/overpass-circuit.stbtrack
 overpass_hill_fixture=crates/stb-validate/tests/fixtures/overpass-hill-circuit.stbtrack
+pit_crossing_fixture=crates/stb-validate/tests/fixtures/pit-crossing-circuit.stbtrack
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 format=text
 if [ -n "${GITHUB_ACTIONS:-}" ]; then format=github; fi
@@ -93,9 +94,13 @@ mkdir -p "$out"
 # The same with the deck climbing past the crossing and a hill beside one end, so the
 # land meets the deck at grade there and passes clear under it at the crossing.
 "$bin/stb-export" layout --file "$overpass_hill_fixture" --out "$out" --id overpass_hill_circuit
+# A stadium whose pit exit swings out, climbs and crosses over the start straight on a
+# 5.5 m bridge to join its far edge (T-086): the land runs on under the pit lane's deck.
+"$bin/stb-export" layout --file "$pit_crossing_fixture" --out "$out" --id pit_crossing_circuit
 # Default drivable areas (T-133): the square, hilly, steep and overpass circuits with a gravel trap
 # and asphalt run-off outside every corner. They must export and pass like any other.
-for fixture in "$layout_fixture" "$hilly_fixture" "$steep_fixture" "$overpass_fixture"; do
+for fixture in "$layout_fixture" "$hilly_fixture" "$steep_fixture" "$overpass_fixture" \
+  "$pit_crossing_fixture"; do
   id="areas_$(basename "$fixture" .stbtrack | tr -c 'a-z0-9\n' '_')"
   "$bin/stb-export" layout --file "$fixture" --out "$out" --id "$id" --default-areas
   default_area_tracks+=("$out/$id")
@@ -105,7 +110,8 @@ tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit" "$out/hilly_cir
   "$out/long_verge_circuit" "$out/kerb_circuit" "$out/walls_circuit" "$out/grid_circuit"
   "$out/grid_nudge_circuit" "$out/sector_circuit" "$out/timing_line_circuit" "$out/band_circuit"
   "$out/beside_grid_circuit" "$out/steep_circuit" "$out/legacy_chicane" "$out/laguna_circuit"
-  "$out/overpass_circuit" "$out/overpass_hill_circuit" "$out/terrain_curve_circuit"
+  "$out/overpass_circuit" "$out/overpass_hill_circuit" "$out/pit_crossing_circuit"
+  "$out/terrain_curve_circuit"
   "${default_area_tracks[@]}")
 
 # Every preset is an open section, so each is exported auto-closed (T-014): a corner,

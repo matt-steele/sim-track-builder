@@ -24,7 +24,7 @@ fn vertex(p: Vec3) -> GroundVertex {
 }
 
 /// A road edge's points, as the road ribbon builds them: `left` picks the left edge.
-fn edge(frames: &[Frame], left: bool) -> Vec<GroundVertex> {
+pub(super) fn edge(frames: &[Frame], left: bool) -> Vec<GroundVertex> {
     outer_edge(frames, &KerbBands::default(), left)
 }
 
@@ -48,7 +48,7 @@ fn outer_edge(frames: &[Frame], kerbs: &KerbBands, left: bool) -> Vec<GroundVert
 
 /// The inner column vertices across `frame` for a ribbon of `strips` strips, as the
 /// ribbon spaces them: from the left edge to the right when `from_left`, else back.
-fn across(frame: &Frame, strips: usize, from_left: bool) -> Vec<GroundVertex> {
+pub(super) fn across(frame: &Frame, strips: usize, from_left: bool) -> Vec<GroundVertex> {
     // Columns run from the right edge (low) to the left edge (high); the edges are left out.
     let (low, high) = (-frame.half_width_right, frame.half_width_left);
     let mut inner: Vec<GroundVertex> = (1..strips)
@@ -61,7 +61,7 @@ fn across(frame: &Frame, strips: usize, from_left: bool) -> Vec<GroundVertex> {
 }
 
 /// The plan positions of `vertices`.
-fn plans(vertices: &[GroundVertex]) -> Vec<PlanPoint> {
+pub(super) fn plans(vertices: &[GroundVertex]) -> Vec<PlanPoint> {
     vertices.iter().map(GroundVertex::plan).collect()
 }
 
@@ -126,31 +126,6 @@ impl LandSources {
         }
     }
 
-    /// Adds an open road (the pit lane) built with `strips` strips across: its outline
-    /// (left edge, the end across, the right edge back, the start across) is one seam
-    /// and one hole. The ends carry the ribbon's own column vertices.
-    pub fn add_open_road(&mut self, lane: &Centreline, strips: usize) {
-        let frames = lane.frames();
-        let mut ring = edge(frames, true);
-        ring.extend(
-            frames
-                .last()
-                .map(|f| across(f, strips, true))
-                .unwrap_or_default(),
-        );
-        ring.extend(edge(frames, false).into_iter().rev());
-        ring.extend(
-            frames
-                .first()
-                .map(|f| across(f, strips, false))
-                .unwrap_or_default(),
-        );
-        self.holes.push(vec![plans(&ring)]);
-        let mut seam = ring.clone();
-        seam.extend(ring.first().copied());
-        self.seams.push(seam);
-    }
-
     /// Adds the drivable areas: the outside of `mesh` (the solved areas) is a seam,
     /// except where it runs along the road (the areas' seams, already met by the road
     /// edge), and each outline is a hole of its own.
@@ -193,6 +168,8 @@ fn outside_edges(mesh: &GroundMesh) -> Vec<[usize; 2]> {
         .filter(|[a, b]| uses[&((*a).min(*b), (*a).max(*b))] == 1)
         .collect()
 }
+
+mod open;
 
 #[cfg(test)]
 mod tests;

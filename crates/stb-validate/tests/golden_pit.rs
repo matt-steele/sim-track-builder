@@ -173,3 +173,32 @@ fn adding_a_pit_lane_on_laguna_fits_its_boxes_on_its_side_and_exports_clean() {
     let report = validate(&folder);
     assert_eq!(report.count(Severity::Error), 0, "{}", report.to_text());
 }
+
+/// A stadium whose pit exit crosses over its start straight on a bridge (T-086).
+const PIT_CROSSING: &str = include_str!("fixtures/pit-crossing-circuit.stbtrack");
+
+#[test]
+fn a_pit_exit_crossing_the_track_stands_its_clearance_over_it_and_exports_clean() {
+    let mut editor = Editor::default();
+    editor.open(open_file(PIT_CROSSING).unwrap(), 0).unwrap();
+    // One crossing, with room for its ramps: no warnings.
+    let shape = editor.pit_shape().unwrap().unwrap();
+    assert_eq!(shape.crossings.len(), 1);
+    assert!(shape.warnings.is_empty(), "{:?}", shape.warnings);
+    // Over the road (level, at 0 m) the lane stands at least its clearance.
+    let pit = editor.document().pit_lane().unwrap().clone();
+    let scene = editor.pit_scene().unwrap();
+    let crossing = shape.crossings[0];
+    let lowest = scene.lane.frames()[crossing.first..=crossing.last]
+        .iter()
+        .map(|f| f.position.y)
+        .fold(f64::INFINITY, f64::min);
+    assert!(lowest >= pit.exit.clearance_m, "{lowest}");
+    // The export has only the usual warnings: no ground gaps under or beside the bridge.
+    let mut spec = ExportSpec::new("pit_crossing");
+    spec.texture_side = TEXTURE_SIDE;
+    let built = editor.build_export(&spec).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let folder = write_files(dir.path(), &built.files).unwrap();
+    assert_warnings(&validate(&folder), &PIT_EXPORT_WARNINGS);
+}
