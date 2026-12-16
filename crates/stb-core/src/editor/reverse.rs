@@ -95,8 +95,9 @@ impl Document {
         // So do off-track areas and kerbs.
         self.reverse_runoff();
         self.reverse_kerbs();
-        // And walls and sector lines.
+        // And walls, tree bands and sector lines.
         self.reverse_walls();
+        self.reverse_tree_bands();
         self.reverse_sector_lines();
         self.reverse_timing_line();
         // The line keeps its place: its distance from the straight's other end.

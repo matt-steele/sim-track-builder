@@ -12,6 +12,7 @@
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub mod acdata;
+pub mod dem;
 pub mod details;
 pub mod editor;
 pub mod export;
@@ -28,6 +29,7 @@ pub mod naming;
 pub mod photo;
 pub mod pit;
 pub mod scene;
+pub mod scenery;
 pub mod shading;
 pub mod sky;
 pub mod surface;

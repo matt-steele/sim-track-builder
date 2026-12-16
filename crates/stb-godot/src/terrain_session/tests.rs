@@ -1,4 +1,5 @@
 //! Unit tests for the parent module.
+use super::grid::tiles_holding;
 use super::*;
 
 /// Frames of a level road 200 m east from x = `dx`, 10 m wide, every 10 m (left is -Z).

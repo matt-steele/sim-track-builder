@@ -24,7 +24,7 @@ A standalone **track authoring tool for Formula Libre**.
 This repo is public, so the private links (requirements doc, tracker, architecture decision, dev environment checklist) are kept in the project's private files, not here. Ask Matt if you need them.
 
 - AC1 format notes: [`AC1_FORMAT_NOTES.md`](AC1_FORMAT_NOTES.md). This repo copy is now the source of truth; the project file `notes/ac1-format-notes.md` is the original.
-- Generic standards: project file `standards/DEV-STANDARDS.md` (add generically useful practices there, plus a changelog line)
+- Generic standards, the **dev bible**: project file `standards/DEV-STANDARDS.md` (add generically useful practices there, plus a changelog line)
 - Crate docs and commands: [`crates/README.md`](../crates/README.md)
 
 Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them in code and PRs.
@@ -107,6 +107,8 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - **Small editor polish (slice J, U-13, U-17 to U-20, U-22, U-24 to U-27)**: kerb rows and palette entries read "Kerb 3 · Element 5 · Right · 27 m" (`kerb_panel.gd` `row_text`); default kerbs skip corners under 15 degrees (`kerb::place::MIN_CORNER_DEG`, from `CornerFeature::turn_deg`); dragging the automatic start line chooses the straight under the pointer; a new wall stands 3 m out unless Shift is held; the racing line card has an entry/apex/exit legend; the Grid card has Grid and Pit boxes tabs and, with a pit lane, swaps the box settings for a link to the Pit lane card; file dialogs start in the track's folder, then the last folder, then Documents; Preferences lists only pages with settings; Help has Getting started. Choices in [`DECISIONS.md`](DECISIONS.md).
 - **Process notes**: the tracker is in Matt's private files, and a task id must never be reused for different work: new work gets a new id, so PRs, log lines and tests that cite an id keep meaning one thing. Replay cameras (T-040) are dropped (see `DECISIONS.md`).
 - **Reverse with a pit lane (slice I, B-06, T-081)**: "Reverse direction" no longer refuses a track with a pit lane. `stb-core::pit::reverse` turns the lane round (entry and exit swap and flip side, blend points are read from the other end, body elements run in the other order from the old far end, boxes are counted from the other end, the limiter swaps its ends, a camber swaps sides); the editor does it in the same undo step. The body's heading range is now -180 to 180. CI: `golden_reverse_pit` exports both directions and compares the boxes. Still to do: a supervised AC drive of a reversed pit lane; a camber on a pit lane trips `ground-gaps` (found, not caused, here). Choices in [`decisions/reverse-pit.md`](decisions/reverse-pit.md), design in [`designs/reverse-pit.md`](designs/reverse-pit.md).
+- **Status (2026-12-16)**: the overnight sprint merged through #284 and #289 (point-to-point tracks, procedural terrain, pit lane, kerbs, 3D preview camera and sky, thread handoff notes). In progress: GeoTIFF terrain import and trees. Showcase review findings are queued as T-194 to T-199 in the tracker. Per-slice status lives in `slices/`.
+- **Standing threads** (kept open on purpose; state in `threads/<role>.md`): reviewer `cmsg_012UuTZcWJZ8Ekj6SpU5ZueV8Li7JUzSEj9zp7fQpk6YsN`, tracker `cmsg_012UuTZcWJZ8Ekj6SpU5ZueVBDdk6cNuNpuGJEVzNX5HKE`, standards and handoff log (this role: `threads/standards.md`), machine setup. The old reviewer id in project instructions is superseded.
 - **Open follow-ups**:
   - **Time Attack crashes** in `evaluateTimeFromTrackSpline`. Suspects: a missing `ai/pit_lane.ai` (now written when the track has a pit lane; recheck in AC), or a missing `data/ideal_line.ai` (a different, version 3 format).
   - **`data/ideal_line.ai`** is not written yet. `ai/pit_lane.ai` is written only for tracks with a pit lane.
@@ -195,3 +197,4 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - 2026-12-15: Reverse with a pit lane (slice I, B-06): design, decisions, status.
 - 2026-12-15: `scripts/coverage.sh` prints only the files with untested functions and the totals.
 - 2026-12-15: Process: every thread ends resolved, except the standing threads listed under Process.
+- 2026-12-16: Status after #284/#289, new standing thread ids, "dev bible" naming.

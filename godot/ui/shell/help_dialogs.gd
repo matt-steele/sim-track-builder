@@ -15,6 +15,7 @@ const START_STEPS := [
 	"Road profile: press C to crown or camber the road along its length.",
 	"Surfaces: Kerbs (K), Drivable areas (A) and Land terrain (T) shape what is beside the road.",
 	"Walls (W): add concrete or tyre walls beside the road. A wall stands 3 m out; hold Shift to place it further.",
+	"Trees (V): add a band of trees beside the road with two clicks. Trees keep clear of the road, drivable areas and walls; hold Shift to start the band further out.",
 	"Race features: Racing line (L), Pit lane (P), Grid and pits (G) and Timing (S).",
 	"Check it: the 3D preview shows the track as exported. Ctrl+K finds any tool or object.",
 	"Export: File > Export to writes the track for the sim. Fix any warning shown first.",

@@ -4,9 +4,10 @@
 
 use crate::TrackSession;
 use crate::glue::{outcome, ray, to_vector3};
-use crate::shading_view::{paint_part, wall_part};
-use crate::terrain_session::{ConformQueue, MeshArrays, Pick, TerrainSession};
+use crate::shading_view::{TREE_PART, paint_part, wall_part};
+use crate::terrain_session::{ConformQueue, MeshArrays, Pick, TerrainSession, tree_card_arrays};
 use godot::prelude::*;
+use stb_core::scenery::TreeSpecies;
 
 /// The preview terrain. Feed it the track with `set_track`, draw `tile_mesh(i)`
 /// for each tile and `road_mesh()`, and forward clicks and drags.
@@ -130,6 +131,25 @@ impl TerrainPreview {
                 d
             })
             .collect()
+    }
+
+    /// The card mesh of the `species`-th tree species (T-043) at unit size, as
+    /// `tile_mesh` plus `part`; empty for an index past the last species.
+    #[func]
+    fn tree_card_mesh(species: i64) -> VarDictionary {
+        species_at(species).map_or_else(VarDictionary::new, |s| {
+            let mut d = arrays_dict(&tree_card_arrays(s));
+            d.set("part", TREE_PART);
+            d
+        })
+    }
+
+    /// The `MultiMesh` buffer of every tree of the `species`-th species: 12 numbers each.
+    #[func]
+    fn tree_transforms(&self, species: i64) -> PackedFloat32Array {
+        species_at(species).map_or_else(PackedFloat32Array::new, |s| {
+            PackedFloat32Array::from(self.terrain.tree_transforms(s).as_slice())
+        })
     }
 
     /// Whether the handle has been placed.
@@ -264,14 +284,16 @@ impl TerrainPreview {
 
     /// Reads the 3D road from the core session and hands it to the terrain.
     fn take_road(&mut self, track: &Gd<TrackSession>) -> Result<Vec<usize>, String> {
-        // The terrain points, curves, relief and falloff first, then the road: the road may lay
-        // out a new grid, which is fitted at once, and must have the hills on it then (T-183).
+        // The terrain points, curves, relief, imported ground and falloff first, then the
+        // road: the road may lay out a new grid, which is fitted at once, and must have the
+        // hills on it then (T-183).
         let track = track.bind();
         let doc = track.session.editor().document();
         let mut changed = self
             .terrain
             .set_land(doc.terrain_points(), doc.terrain_curves());
         changed.extend(self.terrain.set_relief(doc.relief()));
+        changed.extend(self.terrain.set_imported(doc.imported_ground()));
         let blend = track.session.editor().document().land_blend();
         changed.extend(self.terrain.set_land_blend(blend));
         let (frames, closed) = track.session.road_3d()?;
@@ -287,6 +309,9 @@ impl TerrainPreview {
         let mut walls = editor.wall_builds().unwrap_or_default();
         walls.extend(editor.boundary_builds());
         self.terrain.set_walls(walls);
+        // The trees, scattered once per document (T-043).
+        let trees = track.session.band_trees().into_iter().flat_map(|b| b.trees);
+        self.terrain.set_trees(trees.collect());
         // The pit lane, if it builds, as the export lays it.
         self.terrain.set_pit(track.session.pit_scene());
         // A refit left waiting goes to the worker now.
@@ -295,6 +320,13 @@ impl TerrainPreview {
         changed.dedup();
         Ok(changed)
     }
+}
+
+/// The `index`-th tree species in chooser order, if there is one.
+fn species_at(index: i64) -> Option<TreeSpecies> {
+    usize::try_from(index)
+        .ok()
+        .and_then(|i| TreeSpecies::ALL.get(i).copied())
 }
 
 /// Mesh arrays as the dictionary the `GDScript` mesh builder reads.

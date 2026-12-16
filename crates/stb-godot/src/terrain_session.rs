@@ -5,8 +5,8 @@
 //! Edits are non-destructive: brushes change the *natural* ground, and the ground
 //! shown is always the natural ground conformed to the current road. So moving the
 //! road never loses sculpting, and sculpting never covers the road. The natural ground
-//! starts from the document's terrain points, curves and relief (see `land`); a change to them rebuilds
-//! it, which also clears any unsaved brush sculpting.
+//! starts from the document's terrain points, curves, relief and imported ground (see
+//! `land`); a change to them rebuilds it, which also clears any unsaved brush sculpting.
 
 mod arrays;
 mod background;
@@ -15,12 +15,13 @@ mod ground;
 mod land;
 mod pit;
 mod road;
+mod trees;
 mod walls;
 
 use stb_core::handle::{AxisDrag, DragConstraint, Ray};
 
 use crate::session::describe_error;
-use grid::{bounds, covers, tiles_holding};
+use grid::{bounds, covers};
 use stb_core::editor::LapSpan;
 use stb_core::kerb::KerbBands;
 use stb_core::math::{UP, Vec3};
@@ -34,6 +35,7 @@ use stb_core::track::Frame;
 pub use arrays::{MeshArrays, kerb_arrays, road_arrays};
 pub use background::{ConformJob, ConformQueue, Conformed};
 pub use pit::PaintArrays;
+pub use trees::{TRANSFORM_FLOATS, tree_card_arrays, tree_transform};
 pub use walls::WallArrays;
 
 /// Grid spacing of the preview terrain, metres. Coarse enough to rebuild while dragging.
@@ -93,18 +95,17 @@ pub struct TerrainSession {
     handle: Option<(usize, usize)>,
     /// The drag in progress, if any.
     drag: Option<HeightDrag>,
-    /// The terrain points the natural ground is built from (ground model, L 3/4).
-    land: Vec<stb_core::ground::TerrainPoint>,
-    /// The terrain curves the natural ground is built from, with the points.
-    curves: Vec<stb_core::ground::TerrainCurve>,
-    /// The generated relief (T-042), added to the points and curves, or None.
-    relief: Option<stb_core::ground::Relief>,
+    /// What the natural ground is built from: terrain points, curves, relief and
+    /// imported ground (ground model, L 3/4; T-042; T-058).
+    sources: land::LandInputs,
     /// The kerbs on the road (T-020), measured from the layout's start like `frames`.
     kerbs: KerbBands,
     /// Where the exported lap starts and its length (T-175), so the road's atlas matches the export's.
     lap: Option<LapSpan>,
     /// The walls beside the road (T-022), at the road edge's height.
     walls: Vec<WallBuild>,
+    /// The trees round the track (T-043), each with its guessed base height.
+    trees: Vec<stb_core::scenery::Tree>,
     /// The pit lane's road (T-132), as the export builds it.
     pit: Option<PitScene>,
     /// Fitting the ground to the road on a worker thread (T-183); see `background`.
@@ -128,12 +129,11 @@ impl Default for TerrainSession {
             conform: land::preview_conform(),
             handle: None,
             drag: None,
-            land: Vec::new(),
-            curves: Vec::new(),
-            relief: None,
+            sources: land::LandInputs::default(),
             kerbs: KerbBands::default(),
             lap: None,
             walls: Vec::new(),
+            trees: Vec::new(),
             pit: None,
             background: background::Background::default(),
         }
@@ -183,37 +183,6 @@ impl TerrainSession {
         self.drag = None;
         self.reconform();
         Ok(self.changed_tiles(before.as_ref()))
-    }
-
-    /// Tiles whose shown ground differs from `before` (all of them with no `before`).
-    fn changed_tiles(&self, before: Option<&Heightfield>) -> Vec<usize> {
-        // Mark the tiles holding each changed node; nodes on a tile border belong to both.
-        let (cols, rows) = self.tile_counts();
-        let Some(shown) = self.shown.as_ref() else {
-            return Vec::new();
-        };
-        let Some(before) = before else {
-            return (0..cols * rows).collect();
-        };
-        let cells = self.tiling.tile_cells;
-        let spec = shown.spec();
-        let mut changed = vec![false; cols * rows];
-        for row in 0..spec.rows {
-            for col in 0..spec.cols {
-                if before
-                    .height(col, row)
-                    .total_cmp(&shown.height(col, row))
-                    .is_ne()
-                {
-                    for tr in tiles_holding(row, cells, rows) {
-                        for tc in tiles_holding(col, cells, cols) {
-                            changed[tr * cols + tc] = true;
-                        }
-                    }
-                }
-            }
-        }
-        (0..changed.len()).filter(|&i| changed[i]).collect()
     }
 
     /// Sets the kerbs drawn beside the road (T-020). They lie within the ground's level

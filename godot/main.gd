@@ -26,6 +26,8 @@ const TerrainInspector := preload("res://ui/terrain_inspector.gd")
 const CurveInspector := preload("res://ui/curve_inspector.gd")
 const WallPanel := preload("res://ui/wall_panel.gd")
 const WallInspector := preload("res://ui/wall_inspector.gd")
+const TreePanel := preload("res://ui/tree_panel.gd")
+const TreeInspector := preload("res://ui/tree_inspector.gd")
 const MapLayers := preload("res://ui/map_layers.gd")
 const LayersPopover := preload("res://ui/shell/layers_popover.gd")
 const KerbPanel := preload("res://ui/kerb_panel.gd")
@@ -96,6 +98,8 @@ var terrain_inspector: VBoxContainer = TerrainInspector.new()
 var curve_inspector: VBoxContainer = CurveInspector.new()
 var wall_panel: VBoxContainer = WallPanel.new()
 var wall_inspector: VBoxContainer = WallInspector.new()
+var tree_panel: VBoxContainer = TreePanel.new()
+var tree_inspector: VBoxContainer = TreeInspector.new()
 var kerb_panel: VBoxContainer = KerbPanel.new()
 var grid_panel: VBoxContainer = GridPanel.new()
 var kerb_inspector: VBoxContainer = KerbInspector.new()
@@ -154,6 +158,7 @@ func _ready() -> void:
 	terrain_inspector.terrain_panel = terrain_panel
 	curve_inspector.terrain_panel = terrain_panel
 	wall_inspector.wall_panel = wall_panel
+	tree_inspector.tree_panel = tree_panel
 	kerb_inspector.kerb_panel = kerb_panel
 	if prefs != null:
 		Units.current = Units.system_from_name(prefs.get_text(Preferences.KEY_UNITS))
@@ -221,6 +226,9 @@ func _ready() -> void:
 	view.wall_picked.connect(pick_wall)
 	view.wall_handle_moved.connect(wall_panel.move_handle)
 	view.wall_tapped.connect(wall_panel.tapped)
+	view.tree_band_picked.connect(pick_tree_band)
+	view.tree_handle_moved.connect(tree_panel.move_handle)
+	view.tree_tapped.connect(tree_panel.tapped)
 	view.kerb_picked.connect(pick_kerb)
 	view.kerb_end_moved.connect(kerb_panel.move_end)
 	view.kerb_tapped.connect(kerb_panel.add_kerb)
@@ -269,7 +277,7 @@ func _restore_state() -> void:
 
 ## The side panels, top to bottom.
 func panels() -> Array:
-	return [file_actions, element_list, element_panel, layout_panel, photo_panel, line_panel, grid_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, runoff_panel, runoff_inspector, elevation_panel, terrain_panel, terrain_inspector, curve_inspector, kerb_panel, kerb_inspector, wall_panel, wall_inspector, sector_panel, export_panel]
+	return [file_actions, element_list, element_panel, layout_panel, photo_panel, line_panel, grid_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, runoff_panel, runoff_inspector, elevation_panel, terrain_panel, terrain_inspector, curve_inspector, kerb_panel, kerb_inspector, wall_panel, wall_inspector, tree_panel, tree_inspector, sector_panel, export_panel]
 
 
 func _build_ui() -> void:
@@ -318,7 +326,7 @@ func _build_canvas() -> Control:
 	track_card.compose(layout_panel, element_list)
 	tools.add_pages()
 	canvas.add_child(inspector)
-	for panel in [element_panel, pit_inspector, runoff_inspector, profile_inspector, terrain_inspector, curve_inspector, wall_inspector, kerb_inspector]:
+	for panel in [element_panel, pit_inspector, runoff_inspector, profile_inspector, terrain_inspector, curve_inspector, wall_inspector, tree_inspector, kerb_inspector]:
 		inspector.add_panel(panel)
 	_build_status()
 	return canvas
@@ -425,6 +433,7 @@ func refresh() -> void:
 	sync_profile_view()
 	sync_terrain_view()
 	sync_wall_view()
+	sync_tree_view()
 	sync_kerb_view()
 	sync_sector_view()
 	sync_grid_view()
@@ -619,6 +628,15 @@ func sync_wall_view() -> void:
 	view.wall_adding = wall_panel.adding()
 	view.wall_first = wall_panel.first_point
 	view.wall_has_first = wall_panel.has_first_point
+
+
+## Mirrors the Trees card's state in the view (T-043).
+func sync_tree_view() -> void:
+	view.tree_editing = tree_panel.editing()
+	view.tree_selected = tree_panel.selected_band
+	view.tree_adding = tree_panel.adding()
+	view.tree_first = tree_panel.first_point
+	view.tree_has_first = tree_panel.has_first_point
 ## Passes the Kerbs card's editing state (ends shown, selection, adding) to the view.
 func sync_kerb_view() -> void:
 	view.kerb_editing = kerb_panel.editing()
@@ -677,6 +695,7 @@ func pick(index: int) -> void:
 	profile_panel.clear_selection()
 	terrain_panel.clear_selection()
 	wall_panel.clear_selection()
+	tree_panel.clear_selection()
 	kerb_panel.clear_selection()
 	sector_panel.clear_selection()
 	grid_panel.clear_selection()
@@ -701,6 +720,7 @@ func pick_pit_handle(id: String) -> void:
 	profile_panel.clear_selection()
 	runoff_panel.clear_selection()
 	wall_panel.clear_selection()
+	tree_panel.clear_selection()
 	kerb_panel.clear_selection()
 	sector_panel.clear_selection()
 	grid_panel.clear_selection()
@@ -713,6 +733,7 @@ func pick_profile_slice(id: String) -> void:
 	runoff_panel.clear_selection()
 	terrain_panel.clear_selection()
 	wall_panel.clear_selection()
+	tree_panel.clear_selection()
 	kerb_panel.clear_selection()
 	sector_panel.clear_selection()
 	grid_panel.clear_selection()
@@ -725,6 +746,7 @@ func pick_terrain_point(id: String) -> void:
 	runoff_panel.clear_selection()
 	profile_panel.clear_selection()
 	wall_panel.clear_selection()
+	tree_panel.clear_selection()
 	kerb_panel.clear_selection()
 	sector_panel.clear_selection()
 	grid_panel.clear_selection()
@@ -745,6 +767,7 @@ func pick_kerb(id: String) -> void:
 	profile_panel.clear_selection()
 	terrain_panel.clear_selection()
 	wall_panel.clear_selection()
+	tree_panel.clear_selection()
 	sector_panel.clear_selection()
 	grid_panel.clear_selection()
 	kerb_panel.select_kerb(id)
@@ -759,7 +782,21 @@ func pick_wall(id: String) -> void:
 	kerb_panel.clear_selection()
 	sector_panel.clear_selection()
 	grid_panel.clear_selection()
+	tree_panel.clear_selection()
 	wall_panel.select_wall(id)
+
+
+## Selects tree band `id` clicked in the view; it replaces any other map selection.
+func pick_tree_band(id: String) -> void:
+	pit_panel.clear_selection()
+	runoff_panel.clear_selection()
+	profile_panel.clear_selection()
+	terrain_panel.clear_selection()
+	kerb_panel.clear_selection()
+	wall_panel.clear_selection()
+	sector_panel.clear_selection()
+	grid_panel.clear_selection()
+	tree_panel.select_band(id)
 
 
 ## Selects sector line `id` clicked in the view; it replaces any other map selection.
@@ -770,6 +807,7 @@ func pick_sector(id: String) -> void:
 	terrain_panel.clear_selection()
 	kerb_panel.clear_selection()
 	wall_panel.clear_selection()
+	tree_panel.clear_selection()
 	grid_panel.clear_selection()
 	sector_panel.select_line(id)
 
@@ -782,6 +820,7 @@ func pick_marker(kind: String, index: int) -> void:
 	terrain_panel.clear_selection()
 	kerb_panel.clear_selection()
 	wall_panel.clear_selection()
+	tree_panel.clear_selection()
 	sector_panel.clear_selection()
 	grid_panel.clear_selection()
 	grid_panel.select_marker(kind, index)
@@ -794,6 +833,7 @@ func pick_runoff(id: String, is_handle: bool) -> void:
 	profile_panel.clear_selection()
 	terrain_panel.clear_selection()
 	wall_panel.clear_selection()
+	tree_panel.clear_selection()
 	kerb_panel.clear_selection()
 	sector_panel.clear_selection()
 	grid_panel.clear_selection()
@@ -859,7 +899,7 @@ func handle_shortcut(key: InputEventKey) -> bool:
 ## Edit > Delete selected (Delete): removes the selected racing line point, else the
 ## selected pit blend point or body element, else the selected profile point or slice,
 ## else the selected drivable area point (or area), else the selected elevation point,
-## else the selected terrain point or curve point, kerb, wall, sector line, grid slot or pit box, else
+## else the selected terrain point or curve point, kerb, wall, tree band, sector line, grid slot or pit box, else
 ## the selected element. Returns true if something was removed.
 func delete_selected() -> bool:
 	if line_panel.selected_point != "":
@@ -878,6 +918,8 @@ func delete_selected() -> bool:
 		return kerb_panel.remove_selected()
 	if wall_panel.selected_wall != "":
 		return wall_panel.remove_selected()
+	if tree_panel.selected_band != "":
+		return tree_panel.remove_selected()
 	if sector_panel.selected_line != "":
 		return sector_panel.remove_selected()
 	if grid_panel.selected_kind != "":

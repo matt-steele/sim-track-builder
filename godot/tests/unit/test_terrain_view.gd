@@ -112,3 +112,35 @@ func test_closed_tool_draws_a_muted_hint_and_a_hidden_layer_nothing() -> void:
 	await view.get_tree().process_frame
 	check(TerrainView.MUTED_ALPHA < TerrainView.RING_ALPHA, "hint not muted")
 	check(true, "drawing raised no error")
+
+
+func test_imported_ground_is_shaded_under_the_layout() -> void:
+	# No ground, no picture; an import makes one at the ground's place, kept while the
+	# grid is the same and dropped when it is removed.
+	var view := _view()
+	check(view._ground_texture == null, "picture with no ground")
+	var placed := Helpers.placed_stadium()
+	check(placed.import_ground(Helpers.hills_tiff())["error"] == "", "import refused")
+	view.session = placed
+	view.show_session(placed)
+	check(view._ground_texture != null, "no picture")
+	check(view._ground_texture.get_width() == placed.imported_ground()["cols"], "picture size")
+	var texture: ImageTexture = view._ground_texture
+	var ground: Dictionary = placed.imported_ground()
+	placed.align_imported_ground(ground["datum"], 20.0, 0.0)
+	view.show_session(placed)
+	check(view._ground_texture == texture, "rebuilt for a shift")
+	check(is_equal_approx(view._ground["rect"].position.x, ground["rect"].position.x + 20.0), "not moved")
+	view.queue_redraw()
+	await view.get_tree().process_frame
+	placed.remove_imported_ground()
+	view.show_session(placed)
+	check(view._ground_texture == null, "picture kept after removal")
+
+
+func test_ground_texture_reads_a_shade() -> void:
+	check(TerrainView.ground_texture({}) == null, "texture from nothing")
+	var rgba := PackedByteArray()
+	rgba.resize(2 * 3 * 4)
+	var texture: ImageTexture = TerrainView.ground_texture({"width": 2, "height": 3, "rgba": rgba})
+	check(texture.get_width() == 2 and texture.get_height() == 3, "size")

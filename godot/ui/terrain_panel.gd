@@ -3,7 +3,8 @@
 ## point from the list. The selected point's height and radius are edited in the
 ## inspector (terrain_inspector.gd). Point drags on the map come here as edits too.
 ## Below the points, the terrain curves (terrain_curves.gd: draw a curve, pick one), the
-## generated relief (terrain_relief.gd, T-042: rolling hills from a seed), then
+## generated relief (terrain_relief.gd, T-042: rolling hills from a seed), the real
+## ground imported from a GeoTIFF (terrain_import.gd, T-058), then
 ## the track's falloff settings (T-164): how the land falls away from the road, the
 ## steepest bank, and the widest gap between roads graded straight across.
 ## Ranges come from the core (NFR-18).
@@ -12,6 +13,7 @@ extends "res://ui/panel.gd"
 const UnitSpin := preload("res://ui/unit_spin.gd")
 const TerrainCurves := preload("res://ui/terrain_curves.gd")
 const TerrainRelief := preload("res://ui/terrain_relief.gd")
+const TerrainImport := preload("res://ui/terrain_import.gd")
 
 ## Words shown in the card.
 const ADD_TEXT := "Add point"
@@ -42,6 +44,8 @@ var falloff_hint := Label.new()
 var curves: VBoxContainer = TerrainCurves.new()
 ## The generated relief section.
 var relief: VBoxContainer = TerrainRelief.new()
+## The imported real ground section.
+var ground: VBoxContainer = TerrainImport.new()
 ## The selected point's id, or empty.
 var selected_point := ""
 
@@ -70,6 +74,10 @@ func _build() -> void:
 	relief.build(session, heading)
 	relief.edit_done.connect(report)
 	add_child(relief)
+	ground.build(session, heading)
+	ground.prefs_source = func() -> RefCounted: return prefs
+	ground.edit_done.connect(report)
+	add_child(ground)
 	_build_falloff()
 
 
@@ -215,6 +223,7 @@ func refresh() -> void:
 	_show_list(points)
 	curves.refresh(editing())
 	relief.refresh()
+	ground.refresh()
 	var blend: Dictionary = session.land_blend()
 	width_spin.show_metric(blend["width"])
 	slope_spin.show_metric(blend["max_slope"] * PERCENT)

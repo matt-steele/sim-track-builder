@@ -16,7 +16,7 @@ func _main() -> Control:
 
 func test_ready_connects_panels_and_view() -> void:
 	var main := _main()
-	check(main.panels().size() == 23, "panels")
+	check(main.panels().size() == 25, "panels")
 	for panel in main.panels():
 		check(panel.session == main.session, "panel without the session")
 	check(main.view.session == main.session, "view without the session")
@@ -551,6 +551,35 @@ func test_walls_card_drives_the_map_and_inspector() -> void:
 	check(main.handle_shortcut(key), "delete not handled")
 	check(main.session.walls().is_empty(), "wall not removed")
 
+
+
+func test_trees_card_drives_the_map_and_inspector() -> void:
+	# Editing passes on; two taps add a band and show the inspector; a handle drag
+	# moves an end; another pick clears it; Delete removes the band.
+	var main := _main()
+	main.tree_panel.set_editing(true)
+	main.tree_panel.add_button.button_pressed = true
+	main.refresh()
+	check(main.view.tree_editing and main.view.tree_adding, "editing not passed on")
+	var centre: PackedVector2Array = main.session.edge(0)
+	main.view.tree_tapped.emit(centre[2])
+	check(main.view.tree_has_first, "first click not passed on")
+	main.view.tree_tapped.emit(centre[12])
+	var id: String = main.tree_panel.selected_band
+	check(id != "" and main.tree_inspector.visible, "band not added or inspector hidden")
+	check(main.view.tree_selected == id and main.tools.selection_tool() == "trees", "selection not passed on")
+	var before: float = main.session.tree_bands()[0]["length"]
+	main.view.tree_handle_moved.emit(id + "/end", centre[20])
+	check(main.session.tree_bands()[0]["length"] > before, "end not moved")
+	main.view.wall_picked.emit("w9")
+	check(main.tree_panel.selected_band == "", "wall pick kept the band")
+	main.terrain_panel.selected_point = "x"
+	main.view.tree_band_picked.emit(id)
+	check(main.tree_panel.selected_band == id and main.terrain_panel.selected_point == "", "band not picked")
+	var key := InputEventKey.new()
+	key.keycode = KEY_DELETE
+	check(main.handle_shortcut(key), "delete not handled")
+	check(main.session.tree_bands().is_empty(), "band not removed")
 
 func test_timing_card_drives_the_map() -> void:
 	# Editing passes on; a tap adds a sector line; a drag moves it; an element pick

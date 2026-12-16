@@ -11,6 +11,12 @@ use crate::glue::outcome;
 /// Track details for the Export settings.
 #[godot_api(secondary)]
 impl TrackSession {
+    /// The track's name, empty when it has none.
+    #[func]
+    fn track_name(&self) -> GString {
+        self.session.name().into()
+    }
+
     /// Every detail as `{name, label, hint, multiline, value}`, in display order.
     #[func]
     fn track_details(&self) -> VarArray {

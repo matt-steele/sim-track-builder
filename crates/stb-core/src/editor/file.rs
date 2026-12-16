@@ -55,7 +55,8 @@ fn element_ids(save: &Value) -> Vec<String> {
 }
 
 /// Takes the land's shape out of `doc`'s extra fields: terrain points and curves, the
-/// falloff settings and the generated relief (T-042). Each is kept only when it reads
+/// falloff settings, the generated relief (T-042) and the imported ground (T-058). Each
+/// is kept only when it reads
 /// and is within range; otherwise it stays an extra and the track goes without.
 fn take_land(doc: &mut Document) {
     let extras = &mut doc.meta.scenario_extras;
@@ -63,6 +64,7 @@ fn take_land(doc: &mut Document) {
     doc.terrain_curves = super::terrain_curves::take_curves(extras);
     doc.land_blend = super::land_blend::take_land_blend(extras);
     doc.relief = super::terrain_relief::take_relief(extras);
+    doc.imported = super::terrain_import::take_import(extras);
 }
 
 /// Opens an app file or bare save as a document.
@@ -124,6 +126,8 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     doc.kerbs = super::kerbs::take_kerbs(&mut doc.meta.scenario_extras, &doc.ids);
     // Walls, only when every one is good and sits on this track.
     doc.walls = super::wall::take_walls(&mut doc.meta.scenario_extras, &doc.ids);
+    // Tree bands likewise (T-043).
+    doc.trees = super::trees::take_tree_bands(&mut doc.meta.scenario_extras, &doc.ids);
     // The grid design, only when it reads and is within its limits.
     doc.grid = super::grid::take_grid(&mut doc.meta.scenario_extras);
     // The picker details, when they read.
@@ -189,8 +193,10 @@ impl Document {
         self.write_terrain_curves(&mut save);
         self.write_land_blend(&mut save);
         self.write_relief(&mut save);
+        self.write_imported_ground(&mut save);
         self.write_kerbs(&mut save);
         self.write_walls(&mut save);
+        self.write_tree_bands(&mut save);
         self.write_grid(&mut save);
         self.write_details(&mut save);
         self.write_sector_lines(&mut save);

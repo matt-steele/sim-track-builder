@@ -1,6 +1,7 @@
 //! Unit tests for the preview's shading lookups.
 
 use super::*;
+use stb_core::shading::ShaderVariant;
 
 #[test]
 fn preview_parts_stand_for_export_surfaces() {
@@ -78,4 +79,14 @@ fn paint_parts_use_the_export_paint_materials_and_textures() {
     assert_eq!(shading.textures[0].1, "paint_yellow.dds");
     let image = texture_image("paint_white.dds", 8).unwrap();
     assert_eq!(image, paint_image(Paint::White, 8));
+}
+
+#[test]
+fn the_trees_part_uses_the_export_tree_material_and_atlas() {
+    // Cut out like the export's ksTree material, sampling the one fixed-size atlas.
+    let shading = part_shading(TREE_PART).unwrap();
+    assert_eq!(shading.textures[0].1, TREE_TEXTURE);
+    assert_eq!(shading.variant, ShaderVariant::of(&tree_material()));
+    let atlas = texture_image(TREE_TEXTURE, 16).unwrap();
+    assert_eq!(&atlas, tree_atlas_image());
 }

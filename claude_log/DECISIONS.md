@@ -981,3 +981,96 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   circuit just made point-to-point otherwise failed on a kerb, an area or a false
   overpass with a misleading message, and clipping would still export a run-out over
   the grid.
+
+## 2026-12-16 Scenery: trees along the track (T-043)
+
+- **Done when:** a tree band added with two clicks beside the road scatters seeded tree cards that keep clear of road, areas and walls, follow layout edits, save with undo, show in the 3D preview, and export as `ksTree` chunks that pass stb-validate.
+- **Bands save rules, not trees** (`treeBands` in the `.stbtrack`), as the scenery proposal recommends: side, two stations, gap from the road, depth, density per hectare, spacing, unprotected gap, species weights, a height scale and a seed. **Alternatives:** saving every tree's position (large files, trees would not follow layout edits). **Why:** small files and trees that move with the road.
+- **One height scale per band instead of a height range.** Each species keeps its own natural range (a shrub is 1.5 to 3 m, a pine 12 to 20 m), and the band scales them all. **Alternatives:** a min and max height per band (meaningless across a mix of shrubs and pines). **Reverse:** add per-species ranges to `SpeciesMix`.
+- **Clearance rules** (constants in `scenery::keepout` and `scenery::band`): at least 2 m past the road and its kerbs, the pit lane and drivable areas; 1 m from a wall's faces; never on the road side of a wall on the band's side; with no wall in front, at least the band's unprotected gap (12 m by default, which the user may lower to 2 m). Road from another part of the track (the other leg of a hairpin) always keeps the wider gap, since no wall is known to stand in front of it. **Why:** an unprotected tree beside the racing line is a hazard nobody wants by accident. Slope and "beyond the built land" checks wait for the export's ground (follow-up).
+- **Each band scatters on its own**, so editing one band never moves another band's trees, and a tree's id (seed and attempt) stays stable while its band's rules do. Overlapping bands may put trees closer than the spacing. **Alternatives:** one shared spacing grid across bands (any edit would reshuffle every later band).
+- **A track holds at most 100,000 trees** (`MAX_TREES_PER_TRACK`, from review): bands take trees in order, so earlier bands keep theirs and their ids, the band that runs the budget out keeps its first trees, and later bands are not scattered. **Alternatives:** a lower per-band cap or fewer bands (still unbounded in product), sharing the budget evenly (every band's trees would change when one is added). **Why:** 128 dense bands asked for 2.56 million trees (a 1.1 GB kn5 at 2.5 GB of memory). Showing "tree limit reached" on the Trees card is a follow-up.
+- **Scatter is dart throwing against a spacing grid** (Bridson's 30 tries per tree wanted) over the band's ribbon, with candidates kept in proportion to the ribbon's stretch round a turn so density is even on the ground, and an own `SplitMix64` generator so no new dependency is needed.
+- **Tree cards are generated** (Matt's choice of 16 December): a 1,024 px atlas of four 512 px cells (broadleaf, cypress, pine, shrub), each a silhouette over a trunk filled with fractal leaf clusters, clear pixels carrying the leaf colour so filtered edges never show a halo. Embedded as BC3 (1.4 MB), made once per run and kept (`scene::tree_atlas_dds`), and started on its own thread when an export has trees. **Alternatives:** 2,048 px (5.6 MB; waits for the scenery detail setting in slice 2), uncompressed (5.6 MB at 1,024). Alpha-preserving mips are slice 2.
+- **Tree mesh as Mugello's**: three vertical cards in a star per tree, each two columns by one row of quads (18 vertices, 12 triangles), normals bent up and outwards from the trunk; one `ksTree` material (Mugello's values: ambient 0.35, diffuse 0.2, `ksAlphaRef` 0.15) and meshes merged per 200 m square of ground, split under the vertex limit, named `TREES_<n>` with no physics number so they are visual only. Cards are single-sided like Mugello's; the AC drive (T-174) confirms AC draws them from both sides. **Alternatives:** two-sided by duplicating triangles (twice the triangles).
+- **A tree with no ground under it is left out** of the export (the probe finds no collision ground), so no tree floats past the land's edge.
+- **The timing fixture gained eight tree bands** (`large-circuit.stbtrack`, about 4,400 trees), so the export time gate measures trees; a new `trees-circuit.stbtrack` (the walls circuit with four bands, behind a wall, behind the catch fence and in the open) is exported and validated in CI and by `golden_trees.rs`. Locally the 5 km export went from about 980 ms to 1,060 ms.
+- **The preview draws trees with one `MultiMesh` per species** (`tree_layer.gd`): a unit card mesh, and one transform per tree standing on the shown ground, so 4,400 trees are four draw calls and four buffers that are swapped on a redraw. The preview's cards are two-sided (triangles repeated) since AC draws the export's single-sided cards from both sides. **Alternatives:** the export's chunk meshes (a mesh rebuilt per edit), a cull-disabled shader variant (one more shader file). **Why:** cheap redraws and no new shader.
+- **The map shows tree bands as outlines, and their trees only while the Trees tool is open** (fetched on draw, the scatter memoised per document and shared with the preview). **Alternatives:** dots always (a map edit on a wooded track would wait for the scatter). **Why:** the map edit time gate (T-161).
+- **The Trees tool's key is V** (vegetation): T, W and the other letters are taken. **Alternatives:** Y (Ctrl+Y is redo), O (Ctrl+O is open).
+- **Two-click adding shares the wall's rules** (`Session::click_span`): the second click stays on the first click's road and the shorter way round a circuit is taken.
+## Terrain: real ground from a GeoTIFF (T-058)
+
+- **2026-12-16:** The TIFF itself is decoded by the `tiff` crate (image-rs, MIT) with only
+  its LZW and Deflate decoders (no JPEG, fax, WebP or zstd); our own code reads the GeoTIFF
+  keys, the georeferencing, the projections, the limits and the resampling (`stb-core::dem`).
+  **Alternatives:** our own TIFF reader (strips, tiles, LZW, Deflate, the horizontal and
+  floating-point predictors and both byte orders is several hundred lines of parsing of
+  untrusted input, which a fuzzed library already does); GDAL (a C library, refused by the
+  no-external-tools rule). **Why:** real height files are tiled and compressed (Copernicus
+  GLO-30 is Deflate with the floating-point predictor in 1024 px tiles; checked here on the
+  Laguna Seca tile, 40 ms), and the crate's limits bound what one strip or tile may take.
+  New crates: `tiff`, `weezl`, `half`, `zerocopy`, `quick-error`, `crunchy` (MIT, Apache or BSD).
+- **2026-12-16:** The file is untrusted, so memory and work are bounded before anything is
+  decoded: at most 2^20 pixels a side, 8 MB per tag, 64 MB per decoded strip or tile in the
+  file's own sample type (only the values inside the window are converted, never a whole
+  chunk), only the window the track needs (at most 16 M values, about 4 km square at 1 m),
+  and at most 256 MB decoded across the strips or tiles crossing it (many strips may point
+  at one small compressed stream; at the budget Deflate decodes in about 0.1 s). Only 8, 16,
+  32 and 64-bit grey samples are read. Heights over 12 km from sea level count as missing,
+  as do the file's "no data" value and NaN, and ground spanning more than 5 km of height
+  round the track is refused as a bad value. A panic in the decoder is caught where the
+  editor imports (2/3), but that does not cover an allocation failure (which aborts) or a
+  long decode, which is why the bounds come first. **Alternatives:** decode on a worker
+  thread with a deadline (the budget already keeps it short; kept as a follow-up for very
+  large honest files); scale the chunk limit by sample size (still copies whole chunks).
+  **Why:** a review reproduced a 135 KB file decoding for 22 s and a 65 KB one reaching
+  585 MB; both are now refused or bounded.
+- **2026-12-16:** Georeferencing is refused rather than guessed when it is a set of control
+  points (several tie points), a negative pixel scale, a matrix with perspective terms, or
+  latitude and longitude in an angle unit other than degrees.
+- **2026-12-16:** Projections: latitude and longitude on WGS84-like datums (WGS84, NAD83,
+  ETRS89, GDA94, GDA2020, NZGD2000), UTM zones on those datums (EPSG 326xx, 327xx, 269xx,
+  258xx, MGA) and Web Mercator; heights in metres or feet. Anything else is refused by its
+  EPSG code, so the user knows to reproject. **Alternatives:** a general projection library
+  such as `proj` (C) or `proj4rs` (a large dependency for the rare national grids).
+  **Why:** these cover the global models (SRTM, Copernicus, ALOS) and the US, EU and
+  Australian national lidar products. The datum differences (a metre or two) are far below
+  what a height file shows. Follow-up if a user needs British National Grid or similar.
+- **2026-12-16:** The track's plan is a flat plane touching the earth at the place set in
+  the Sky card, with plan (0, 0) at that place and true north turned by the Sky card's north.
+  Plan points go to the earth through earth-centred coordinates (exact for the plane), then
+  into the file's projection (UTM by Krüger's series, under a millimetre against PROJ).
+  **Alternatives:** scale degrees by the earth's radii (drifts by metres a few km out).
+  **Why:** the sim's world is flat, and the photo the layout was traced over is to scale.
+- **2026-12-16:** The import samples the file once into a grid round the track (the road's
+  box plus 400 m), at the file's own pixel size but no finer than the land's 4 m grid and
+  at most 2^20 nodes, and that grid is what the track keeps and saves (16-bit levels, under
+  2 cm a level for 1 km of relief). Heights between nodes are a Catmull-Rom spline.
+  **Alternatives:** keep the path to the file (the save would break when moved to another
+  machine); keep floats (twice the size); bilinear heights (a 30 m file makes faceted hills
+  with creases along the grid). **Why:** the save stands alone, and save and reopen build
+  the same ground because the levels are the stored form.
+- **2026-12-16:** Imported ground takes the flat plane's place in `Landform` (terrain points,
+  curves and relief still add on top), saved as `terrainImport`. The land meets the road
+  and the areas through the track's falloff settings as over any other land. **Why:** the
+  export and the 3D preview already read the natural ground from `Landform`.
+- **2026-12-16:** The import starts its base height (the real height that is 0 m in the
+  track) at the mean of the real ground minus the road's own height along the centreline,
+  rounded to 0.1 m, so the land begins level with the road on average; the base height and
+  a shift of up to 250 m east and north stay editable (one undo step per drag) without the
+  file. **Alternatives:** the height at the track's place (a place typed from a map is
+  often off the road); set the road's heights from the ground (that is Elevation and road
+  profile work, a follow-up). **Why:** a flat road on real hills otherwise sits on a huge
+  embankment or in a cutting, and the place typed in the Sky card is rarely exactly the
+  plan's origin, so the user needs to slide the ground into line.
+- **2026-12-16:** Where the file has no heights (its edge, or "no data" holes) the ground
+  carries on from the nearest height it has; an import that covers under half the area
+  round the track is refused. **Why:** a hole or edge would otherwise drop to the base
+  height as a cliff; a file that mostly misses the track is a mistake worth saying so.
+- **2026-12-16:** The CI fixture's ground comes from a synthetic GeoTIFF run through the
+  real importer (about 40 m of ridges and a bowl at 45 N, 7 E, north turned 12 degrees),
+  not from a real height file, so no third-party data is in the public repository. The 5 km
+  circuit on 8 m imported ground exports in about 1.1 to 1.2 s locally (1.0 s without);
+  the time is the land blending into real relief, not the height lookups (a flat import
+  costs nothing measurable). The timing gate's fixture is unchanged.

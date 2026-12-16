@@ -17,6 +17,7 @@ mod elevation_section;
 mod files;
 mod grid;
 mod grid_edit;
+mod ground_import;
 mod kerb;
 mod land;
 mod land_curve;
@@ -39,6 +40,8 @@ mod sky;
 mod start;
 mod timing_line;
 mod trace;
+mod tree_edit;
+mod trees;
 mod wall;
 mod wall_edit;
 
@@ -56,6 +59,7 @@ pub use elevation_drag::PART_SLIDE;
 pub use elevation_section::{ElementSpan, SectionSample};
 pub use files::{ExportJob, ExportReport};
 pub use grid::{GRID_GROUP, PITS_GROUP};
+pub use ground_import::{GroundShade, GroundView, ground_rect, ground_shade, ground_view};
 pub use kerb::{KerbView, NEW_KERB_HALF_M, OUTLINE_STEP_M, side_name};
 pub use land::{LandPointView, NEW_POINT_HEIGHT_M};
 pub use land_curve::LandCurveView;
@@ -77,6 +81,7 @@ pub use runoff_edit::{NEW_AREA_HALF_SPAN_M, NEW_AREA_MIN_OUT_M, POINT_ADD_RADIUS
 pub use sector::SectorView;
 pub use start::{LineView, SlotView, StartView};
 pub use timing_line::TimingLineView;
+pub use trees::{BAND_OUTLINE_STEP_M, TreeBandView};
 pub use wall::{WALL_END, WALL_HANDLE_SEPARATOR, WALL_START, WallView};
 
 /// An error as the text the UI shows.
@@ -114,6 +119,8 @@ pub struct Session {
     area_ground: runoff_3d::AreaGround,
     /// The 3D preview's pit lane, kept while the document is the same (T-163).
     pit_scene: crate::memo::Memo<stb_core::editor::Document, Option<stb_core::scene::PitScene>>,
+    /// Every tree band's trees (T-043), kept while the document is the same.
+    band_trees: crate::memo::Memo<stb_core::editor::Document, Vec<stb_core::editor::BandTrees>>,
     /// Each terrain curve's smooth line, kept while its points stay the same.
     curve_lines: land_curve::CurveLines,
 }
@@ -132,6 +139,7 @@ impl Default for Session {
             saved: stb_core::editor::Document::default(),
             area_ground: runoff_3d::AreaGround::default(),
             pit_scene: crate::memo::Memo::default(),
+            band_trees: crate::memo::Memo::default(),
             curve_lines: land_curve::CurveLines::default(),
         }
     }

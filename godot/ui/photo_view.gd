@@ -4,7 +4,7 @@
 ## turn at the top-left corner and scale at the bottom-left. While marking, clicks
 ## place the two scale marks instead of picking. The view only reports what the
 ## user did; the Background photo card edits.
-extends "res://ui/wall_view.gd"
+extends "res://ui/tree_view.gd"
 
 const PhotoImage := preload("res://ui/photo_image.gd")
 

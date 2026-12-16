@@ -39,6 +39,7 @@ mod sky_api;
 mod start_api;
 mod terrain_api;
 pub mod terrain_session;
+mod tree_api;
 mod wall_api;
 pub mod worker;
 
@@ -305,12 +306,6 @@ impl TrackSession {
     #[func]
     fn rotation_deg(&self) -> f64 {
         self.session.rotation_deg()
-    }
-
-    /// The track's name, empty when it has none.
-    #[func]
-    fn track_name(&self) -> GString {
-        self.session.name().into()
     }
 
     /// Map points (x east, y south, metres) along an edge of the whole layout.

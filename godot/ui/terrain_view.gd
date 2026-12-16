@@ -2,7 +2,8 @@
 ## is on, each point is drawn as a dot with its number and a ring at its radius (warm for
 ## a hill, cool for a hollow). A left press on a dot claims the drag (so it moves the
 ## point instead of panning); a click while adding a point reports where. The view only
-## reports what the user did; the Land terrain card edits.
+## reports what the user did; the Land terrain card edits. Imported real ground (T-058)
+## is shaded under the layout (over the photo), so its valleys and ridges can be lined up.
 extends "res://ui/profile_view.gd"
 
 ## Point `id` was pressed (to select it).
@@ -30,6 +31,17 @@ const RING_SEGMENTS := 64
 ## How close a press must be to a dot's centre to pick it, pixels.
 const POINT_PICK_PX := 12.0
 
+## Opacity of the imported ground's shading while points are edited, and otherwise.
+const GROUND_EDIT_ALPHA := 1.0
+const GROUND_MUTED_ALPHA := 0.5
+## Texture coordinates of the picture's corners: north-west, north-east, south-east, south-west.
+const GROUND_UVS := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+
+## The imported ground as TrackSession.imported_ground() gives it, or empty.
+var _ground: Dictionary = {}
+## Its shaded picture, and what it was made from, so it is rebuilt only when the grid changes.
+var _ground_texture: ImageTexture
+var _ground_key := ""
 ## The points as TrackSession.land_points() gives them.
 var _terrain: Array = []
 ## Whether points are shown and can be dragged, set by the editor from the card.
@@ -45,6 +57,21 @@ var _terrain_drag := ""
 func show_session(track_session: TrackSession) -> void:
 	super.show_session(track_session)
 	_terrain = track_session.land_points()
+	_ground = track_session.imported_ground()
+	var key := "" if _ground.is_empty() else "%s|%d|%d|%f|%f" % [_ground["source"], _ground["cols"], _ground["rows"], _ground["low"], _ground["high"]]
+	if key != _ground_key:
+		# A new grid (or none): drop the old texture so its memory is released.
+		_ground_key = key
+		_ground_texture = ground_texture(track_session.imported_ground_shade())
+
+
+## The shaded picture `shade` (as TrackSession.imported_ground_shade() gives it) as a
+## texture, or null for an empty one.
+static func ground_texture(shade: Dictionary) -> ImageTexture:
+	if shade.is_empty():
+		return null
+	var image := Image.create_from_data(shade["width"], shade["height"], false, Image.FORMAT_RGBA8, shade["rgba"])
+	return ImageTexture.create_from_image(image)
 
 
 ## The id of the point under `pixel`, or empty when none is (or editing is off).
@@ -89,6 +116,25 @@ func _handle_terrain_drag(event: InputEvent) -> bool:
 ## The colour for a point of `height` metres: warm for a hill, cool for a hollow.
 static func point_colour(height: float) -> Color:
 	return HILL if height >= 0.0 else HOLLOW
+
+
+## The imported ground's shading under every other underlay but the photo.
+func _draw_underlays() -> void:
+	_draw_ground()
+	super._draw_underlays()
+
+
+## Draws the imported ground's shading at its place, when the terrain layer is drawn.
+func _draw_ground() -> void:
+	if _ground_texture == null or not layer_drawn(MapLayers.TERRAIN, terrain_editing):
+		return
+	# The map may be turned, so the picture is drawn as a polygon through its corners.
+	var rect: Rect2 = _ground["rect"]
+	var points := PackedVector2Array()
+	for corner in [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]:
+		points.append(camera.to_view(corner))
+	var tint := Color(1, 1, 1, GROUND_EDIT_ALPHA if terrain_editing else GROUND_MUTED_ALPHA)
+	draw_polygon(points, PackedColorArray([tint, tint, tint, tint]), PackedVector2Array(GROUND_UVS), _ground_texture)
 
 
 func _draw_overlays() -> void:

@@ -14,9 +14,11 @@ runoff_fixture=crates/stb-validate/tests/fixtures/runoff-circuit.stbtrack
 terrain_fixture=crates/stb-validate/tests/fixtures/terrain-circuit.stbtrack
 terrain_curve_fixture=crates/stb-validate/tests/fixtures/terrain-curve-circuit.stbtrack
 relief_fixture=crates/stb-validate/tests/fixtures/relief-circuit.stbtrack
+ground_import_fixture=crates/stb-validate/tests/fixtures/ground-import-circuit.stbtrack
 large_fixture=crates/stb-validate/tests/fixtures/large-circuit.stbtrack
 long_verge_fixture=crates/stb-validate/tests/fixtures/long-verge-circuit.stbtrack
 walls_fixture=crates/stb-validate/tests/fixtures/walls-circuit.stbtrack
+trees_fixture=crates/stb-validate/tests/fixtures/trees-circuit.stbtrack
 kerb_fixture=crates/stb-validate/tests/fixtures/kerb-circuit.stbtrack
 grid_fixture=crates/stb-validate/tests/fixtures/grid-circuit.stbtrack
 grid_nudge_fixture=crates/stb-validate/tests/fixtures/grid-nudge-circuit.stbtrack
@@ -54,6 +56,9 @@ mkdir -p "$out"
 # The terrain circuit with 30 m of generated relief over its hills (T-042): the land
 # must still meet the road and the areas with no gaps.
 "$bin/stb-export" layout --file "$relief_fixture" --out "$out" --id relief_circuit
+# The terrain circuit on about 40 m of real ground imported from a GeoTIFF (T-058): the
+# land must still meet the road and the areas with no gaps.
+"$bin/stb-export" layout --file "$ground_import_fixture" --out "$out" --id ground_import_circuit
 # The terrain circuit stretched to 5 km with profile slices: the export timing track (T-029).
 "$bin/stb-export" layout --file "$large_fixture" --out "$out" --id large_circuit
 # The large circuit with its grass verge stretched to 690 m along a straight (T-088):
@@ -68,6 +73,9 @@ mkdir -p "$out"
 # The terrain circuit with walls of every kind (T-022): a tyre wall behind the gravel,
 # concrete over the hills, Armco over the start line and a catch fence.
 "$bin/stb-export" layout --file "$walls_fixture" --out "$out" --id walls_circuit
+# The walls circuit with four tree bands (T-043): in the open, behind a concrete wall,
+# behind the catch fence and round two corners. Trees are visual only, so no check sees them as ground.
+"$bin/stb-export" layout --file "$trees_fixture" --out "$out" --id trees_circuit
 # The terrain circuit with a designed grid (T-023): nine slots three abreast, pole on the
 # right, and six pit boxes left of the road, all standing on the hilly land.
 "$bin/stb-export" layout --file "$grid_fixture" --out "$out" --id grid_circuit
@@ -115,11 +123,12 @@ for fixture in "$layout_fixture" "$hilly_fixture" "$steep_fixture" "$overpass_fi
 done
 tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit" "$out/hilly_circuit"
   "$out/profiled_circuit" "$out/runoff_circuit" "$out/terrain_circuit" "$out/large_circuit"
-  "$out/long_verge_circuit" "$out/kerb_circuit" "$out/walls_circuit" "$out/grid_circuit"
+  "$out/long_verge_circuit" "$out/kerb_circuit" "$out/walls_circuit" "$out/trees_circuit" "$out/grid_circuit"
   "$out/grid_nudge_circuit" "$out/sector_circuit" "$out/timing_line_circuit" "$out/band_circuit"
   "$out/beside_grid_circuit" "$out/steep_circuit" "$out/legacy_chicane" "$out/laguna_circuit"
   "$out/overpass_circuit" "$out/overpass_hill_circuit" "$out/pit_crossing_circuit"
-  "$out/terrain_curve_circuit" "$out/relief_circuit" "$out/hillclimb_point_to_point"
+  "$out/terrain_curve_circuit" "$out/relief_circuit" "$out/ground_import_circuit"
+  "$out/hillclimb_point_to_point"
   "${default_area_tracks[@]}")
 
 # Every preset is an open section, so each is exported auto-closed (T-014): a corner,

@@ -23,20 +23,20 @@ const ADD_REACH_M: f64 = 1500.0;
 
 /// Where a click lies against the road: its centreline distance, which side, and the
 /// gap from that side's edge (0 on the road).
-struct RoadSpot {
+pub(super) struct RoadSpot {
     /// Centreline distance, metres.
-    s: f64,
+    pub(super) s: f64,
     /// The side of the road it is on.
-    side: Side,
+    pub(super) side: Side,
     /// Metres beyond that side's edge.
-    gap_m: f64,
+    pub(super) gap_m: f64,
 }
 
 impl Session {
     /// Where map position `at` lies against the road: the nearest road anywhere when
     /// `near` is `None`, otherwise only within `reach_m` along the road of the
     /// centreline distance `s` in `near = Some((s, reach_m))`.
-    fn wall_spot(&self, at: [f64; 2], near: Option<(f64, f64)>) -> RoadSpot {
+    pub(super) fn wall_spot(&self, at: [f64; 2], near: Option<(f64, f64)>) -> RoadSpot {
         let layout = self.editor.layout();
         let (x, y) = to_plan(at);
         let (s, offset) = match near {
@@ -54,6 +54,38 @@ impl Session {
             side,
             gap_m: gap_m.max(0.0),
         }
+    }
+
+    /// Where two clicks put something that runs along the road (a wall, a tree band):
+    /// the first click's spot, and the span between the clicks in the driving
+    /// direction. The second click stays on the road the first was on (T-153); on a
+    /// circuit the shorter way round is taken, so the clicks may come in either order.
+    /// `None` when the clicks are less than [`MIN_WALL_LENGTH_M`] apart along the road,
+    /// which on a circuit would otherwise make a whole lap.
+    pub(super) fn click_span(
+        &self,
+        from: [f64; 2],
+        to: [f64; 2],
+    ) -> Option<(RoadSpot, (f64, f64))> {
+        let start = self.wall_spot(from, None);
+        let end = self.wall_spot(to, Some((start.s, ADD_REACH_M)));
+        let layout = self.editor.layout();
+        let ahead = (end.s - start.s).rem_euclid(layout.length_m);
+        if ahead.min(layout.length_m - ahead) < MIN_WALL_LENGTH_M {
+            return None;
+        }
+        // The span runs in the driving direction; flip clicks made against it.
+        let backwards = if layout.closed {
+            ahead > layout.length_m / 2.0
+        } else {
+            end.s < start.s
+        };
+        let span = if backwards {
+            (end.s, start.s)
+        } else {
+            (start.s, end.s)
+        };
+        Some((start, span))
     }
 
     /// The centreline distance of wall `id`'s `end`, or `None` for an unknown wall or
@@ -84,30 +116,13 @@ impl Session {
         free_gap: bool,
     ) -> Result<String, String> {
         let kind = kind_named(kind)?;
-        // The second click stays on the road the first was on (T-153).
-        let start = self.wall_spot(from, None);
-        let end = self.wall_spot(to, Some((start.s, ADD_REACH_M)));
+        let (start, span) = self
+            .click_span(from, to)
+            .ok_or_else(|| TOO_CLOSE.to_owned())?;
         let gap_m = if free_gap && start.gap_m > 0.0 {
             start.gap_m.min(MAX_OFFSET_M)
         } else {
             DEFAULT_OFFSET_M
-        };
-        // The span runs in the driving direction; flip clicks made against it.
-        let layout = self.editor.layout();
-        let ahead = (end.s - start.s).rem_euclid(layout.length_m);
-        // Two clicks at one place would make a whole lap of wall on a circuit.
-        if ahead.min(layout.length_m - ahead) < MIN_WALL_LENGTH_M {
-            return Err(TOO_CLOSE.to_owned());
-        }
-        let backwards = if layout.closed {
-            ahead > layout.length_m / 2.0
-        } else {
-            end.s < start.s
-        };
-        let span = if backwards {
-            (end.s, start.s)
-        } else {
-            (start.s, end.s)
         };
         let now = self.now();
         self.editor

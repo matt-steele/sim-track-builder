@@ -17,6 +17,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use super::curve_shape::CurveShape;
+use super::imported::ImportedGround;
 use super::relief::Relief;
 use super::terrain_curve::TerrainCurve;
 use crate::layout::PlanPoint;
@@ -134,8 +135,9 @@ pub fn falloff(t: f64) -> f64 {
     1.0 - smoothstep(t)
 }
 
-/// The natural ground: a flat plane plus every terrain point's bump, every terrain
-/// curve's ridge or valley, and the generated relief when the track has it (T-042).
+/// The natural ground: a flat plane (or the real ground imported from an elevation
+/// file, T-058) plus every terrain point's bump, every terrain curve's ridge or valley,
+/// and the generated relief when the track has it (T-042).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Landform<'a> {
     /// Height of the flat plane, metres.
@@ -146,6 +148,8 @@ pub struct Landform<'a> {
     pub curves: Vec<CurveShape>,
     /// The generated relief, already checked, or None for none.
     pub relief: Option<Relief>,
+    /// The imported real ground, already checked, or None for the flat plane.
+    pub imported: Option<&'a ImportedGround>,
 }
 
 impl<'a> Landform<'a> {
@@ -157,6 +161,7 @@ impl<'a> Landform<'a> {
             points,
             curves: Vec::new(),
             relief: None,
+            imported: None,
         }
     }
 
@@ -175,9 +180,16 @@ impl<'a> Landform<'a> {
         Self { relief, ..self }
     }
 
-    /// The lowest and highest the natural ground can be anywhere, metres: the base plus
-    /// every hollow's depth and every hill's height (the bumps, curves and relief may
-    /// all overlap).
+    /// This land on the imported real ground `imported` (already checked), or on the
+    /// flat plane for None.
+    #[must_use]
+    pub fn with_imported(self, imported: Option<&'a ImportedGround>) -> Self {
+        Self { imported, ..self }
+    }
+
+    /// The lowest and highest the natural ground can be anywhere, metres: the base (or
+    /// the imported ground's range) plus every hollow's depth and every hill's height
+    /// (the bumps, curves and relief may all overlap).
     #[must_use]
     pub fn height_range(&self) -> (f64, f64) {
         let ranges = self.curves.iter().map(CurveShape::height_range);
@@ -185,9 +197,12 @@ impl<'a> Landform<'a> {
         let low: f64 = self.points.iter().map(|t| t.height_m.min(0.0)).sum();
         let high: f64 = self.points.iter().map(|t| t.height_m.max(0.0)).sum();
         let relief = self.relief.as_ref().map_or(0.0, Relief::bound_m);
+        let (base_low, base_high) = self
+            .imported
+            .map_or((0.0, 0.0), ImportedGround::height_range);
         (
-            self.base_m + low + curve_low - relief,
-            self.base_m + high + curve_high + relief,
+            self.base_m + base_low + low + curve_low - relief,
+            self.base_m + base_high + high + curve_high + relief,
         )
     }
 
@@ -198,7 +213,8 @@ impl<'a> Landform<'a> {
         let points: f64 = self.points.iter().map(|t| t.bump_at(p)).sum();
         let curves: f64 = self.curves.iter().map(|c| c.bump_at(p)).sum();
         let relief = self.relief.as_ref().map_or(0.0, |r| r.height_at(p));
-        self.base_m + points + curves + relief
+        let imported = self.imported.map_or(0.0, |g| g.height_at(p));
+        self.base_m + imported + points + curves + relief
     }
 }
 

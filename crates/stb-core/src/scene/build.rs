@@ -12,12 +12,14 @@ use super::open_ends::{RoadEnds, ab_gates};
 use super::paint::add_paint;
 use super::spawn::{SPAWN_CLEARANCE_M, ground_probe, stand_spawns};
 use super::timing::timing_gates;
+use super::trees::add_trees;
 use super::validate::validate;
 use super::wall::{WallBuild, add_walls};
 use crate::grid::GridShape;
 use crate::ground::GroundMesh;
 use crate::kerb::KerbBands;
 use crate::kn5::{Kn5, Node};
+use crate::scenery::Tree;
 use crate::timing::{AUTOMATIC_SECTOR_FRACTIONS, TimingError, sector_distances};
 use crate::track::{Centreline, Frame};
 
@@ -80,6 +82,8 @@ pub struct SceneSpec {
     pub land: Option<GroundMesh>,
     /// Walls, barriers and fences (T-022), stood on the ground once it is built.
     pub walls: Vec<WallBuild>,
+    /// Every tree band's trees (T-043), stood on the ground once it is built.
+    pub trees: Vec<Tree>,
     /// The kerbs (T-020), measured along the exported lap; empty for none. They lie
     /// outside the road's edges, built as their own meshes, and the grass starts past them.
     pub kerbs: KerbBands,
@@ -112,6 +116,7 @@ impl SceneSpec {
             ground: None,
             land: None,
             walls: Vec::new(),
+            trees: Vec::new(),
             kerbs: KerbBands::default(),
             sector_fractions: AUTOMATIC_SECTOR_FRACTIONS.to_vec(),
             timing_start: 0.0,
@@ -160,7 +165,7 @@ pub fn road_strips(frames: &[Frame]) -> usize {
 }
 
 /// Builds the `.kn5` for a track: road, grass and pit lane meshes named for AC's
-/// surface lookup, the grid, pit, hotlap and timing dummies, then the walls.
+/// surface lookup, the grid, pit, hotlap and timing dummies, then the walls and trees.
 ///
 /// # Errors
 /// [`SceneError`] for a bad spec or a mesh that cannot be built.
@@ -221,6 +226,8 @@ pub fn build_scene(
     };
     // Walls stand on that same ground, with their materials after the scene's own.
     add_walls(&mut kn5, &spec.walls, &ground, MESH_VERTEX_LIMIT);
+    // So do the trees, merged by chunk of ground with one material (T-043).
+    add_trees(&mut kn5, &spec.trees, &ground, MESH_VERTEX_LIMIT);
     // The pit lane's paint is visual only, after everything else.
     if let Some(pit) = &spec.pit {
         add_paint(&mut kn5, &pit.paint, MESH_VERTEX_LIMIT);
