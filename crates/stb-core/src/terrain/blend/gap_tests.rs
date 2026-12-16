@@ -32,6 +32,7 @@ fn across(spec: &BlendSpec, y: f64, gap: f64, (low, high): (f64, f64)) -> f64 {
                 length_m: 4.0,
                 facing: toward.1.abs(),
                 shape: None,
+                slope: 0.0,
             };
             acc.add(spec, &hit, 0.0);
         }
@@ -92,6 +93,7 @@ fn beside_a_single_road_the_gap_fill_changes_nothing() {
                 length_m: 4.0,
                 facing: toward.1.abs(),
                 shape: None,
+                slope: 0.0,
             };
             acc.add(s, &hit, 0.0);
             x += 4.0;

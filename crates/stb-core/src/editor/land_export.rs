@@ -7,7 +7,7 @@ use super::state::Editor;
 use crate::export::{ExportError, ExportSpec};
 use crate::ground::{LandSources, LandSpec, Landform, build_land_shaped};
 use crate::kerb::KerbBands;
-use crate::layout::PlanPoint;
+use crate::layout::{Layout, PlanPoint};
 use crate::scene::{boundary_walls, road_strips};
 use crate::surface::RoadSurface;
 use crate::terrain::{Overpasses, RoadSample};
@@ -52,7 +52,12 @@ impl Editor {
         // With the road fitted to the terrain, each seam holds and falls off as its own
         // hold and falloff say (T-228); otherwise the plain falloff settings apply.
         let shapes = self.land_shapes();
-        let lookup = |p: PlanPoint| shapes.as_ref().map(|s| s.at_plan(p));
+        let layout = self.layout();
+        let lookup = |p: PlanPoint| {
+            shapes
+                .as_ref()
+                .map(|s| (s.at_plan(p), outward_slope(surface, layout, p)))
+        };
         let mesh = build_land_shaped(
             &sources,
             &land,
@@ -66,6 +71,21 @@ impl Editor {
         spec.scene.land = Some(mesh);
         Ok(spec)
     }
+}
+
+/// The road's rise per metre outward beside the edge nearest plan point `p`: its banking and
+/// profile slope at that edge, signed away from the road (T-228). The land carries this slope
+/// over its hold, so it continues along the road's own tangent.
+fn outward_slope(surface: &dyn RoadSurface, layout: &Layout, p: PlanPoint) -> f64 {
+    // Step 1: where along the road and on which side the point lies.
+    let (s, lateral) = layout.position_of(p.0, p.1, None);
+    let half = layout.track_at(s).half_width;
+    // Step 2: the slope rising to the left at that edge, then flipped for the right side.
+    let rise_left = surface.section(s).cross_slope(half, half)
+        + surface
+            .profile(s)
+            .slope_at(half.copysign(lateral), half, half);
+    rise_left * lateral.signum()
 }
 
 /// Adds the exported `road` with its `kerbs` to `sources`: a circuit's two edge loops,

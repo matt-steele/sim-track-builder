@@ -32,7 +32,7 @@ fn the_land_holds_the_edge_height_then_slopes_to_the_ground() {
         hold_m: 8.0,
         falloff_m: 12.0,
     };
-    let lookup = |_: PlanPoint| Some(shape);
+    let lookup = |_: PlanPoint| Some((shape, 0.0));
     let wide = LandSpec {
         margin_m: 40.0,
         ..small()
@@ -61,10 +61,13 @@ fn the_land_holds_the_edge_height_then_slopes_to_the_ground() {
 #[test]
 fn a_zero_hold_and_falloff_make_a_cliff_at_the_edge() {
     let lookup = |_: PlanPoint| {
-        Some(SeamShape {
-            hold_m: 0.0,
-            falloff_m: 0.0,
-        })
+        Some((
+            SeamShape {
+                hold_m: 0.0,
+                falloff_m: 0.0,
+            },
+            0.0,
+        ))
     };
     let mesh = build_land_shaped(&square_hole(2.0), &hill(), &small(), Some(&lookup)).unwrap();
     // Every grid point beside the road is already the natural ground.
@@ -82,10 +85,13 @@ fn a_zero_hold_and_falloff_make_a_cliff_at_the_edge() {
 fn a_wider_hold_keeps_more_land_at_the_edge_height() {
     let height_at_12 = |hold_m| {
         let lookup = move |_: PlanPoint| {
-            Some(SeamShape {
-                hold_m,
-                falloff_m: 4.0,
-            })
+            Some((
+                SeamShape {
+                    hold_m,
+                    falloff_m: 4.0,
+                },
+                0.0,
+            ))
         };
         let mesh = build_land_shaped(&square_hole(2.0), &hill(), &small(), Some(&lookup)).unwrap();
         let ring = west(&mesh, -12.5, -11.5);

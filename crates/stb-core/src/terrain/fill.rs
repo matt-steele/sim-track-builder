@@ -70,6 +70,9 @@ pub struct SeamHit {
     /// The hold and falloff of the surface this seam is the edge of, when the road was
     /// fitted to the terrain (T-228); `None` keeps the blend's own shoulder and width.
     pub shape: Option<SeamShape>,
+    /// The rise per metre outward from the seam (the road's cross slope at its edge), which the
+    /// land holds for the shape's hold distance (T-228). Zero where the seam has none.
+    pub slope: f64,
 }
 
 /// How squarely a seam segment running along `(dx, dy)` faces a point that lies
