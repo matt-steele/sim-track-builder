@@ -8,6 +8,7 @@ const UnitSpin := preload("res://ui/unit_spin.gd")
 const GlobalDialog := preload("res://ui/shell/global_dialog.gd")
 
 const PhotoImage := preload("res://ui/photo_image.gd")
+const TracePanel := preload("res://ui/trace_panel.gd")
 
 ## Words shown in the card.
 const ADD_TEXT := "Add photo..."
@@ -23,6 +24,9 @@ const APPLY_TEXT := "Apply scale"
 const HINT_TEXT := "Drag the handles beside the frame to move, turn or scale the photo. For an exact scale, mark two features whose real distance you know, such as the ends of a straight."
 ## File filter for photos.
 const FILTER := "*.jpg, *.jpeg, *.png, *.webp ; Photos"
+## A fitted trace said what it made (T-147).
+signal noticed(message: String)
+
 ## Remembered folder for the photo picker.
 const FOLDER_KEY := "photo_folder"
 ## Opacity slider step, 0 to 1, and the distance box's step and smallest value, metres.
@@ -48,6 +52,8 @@ var dialog := FileDialog.new()
 var place: RefCounted = GlobalDialog.new(dialog, "photo_file", null)
 ## The scale marks placed so far, map metres (0, 1 or 2).
 var marks := PackedVector2Array()
+## The Trace the road section (T-147), below the photo's settings.
+var trace: VBoxContainer = TracePanel.new()
 
 
 func _build() -> void:
@@ -64,8 +70,26 @@ func _build() -> void:
 	add_child(row)
 	_build_settings()
 	add_child(settings)
+	_build_trace()
 	_setup_dialog()
 
+
+## The Trace the road section: its edits and messages pass through as this card's.
+func _build_trace() -> void:
+	add_child(trace)
+	trace.setup(session)
+	trace.edited.connect(edited.emit)
+	trace.failed.connect(failed.emit)
+	trace.selection_changed.connect(_trace_changed)
+	trace.noticed.connect(noticed.emit)
+
+
+## Tracing and marking both take map clicks, so starting one stops the other.
+func _trace_changed() -> void:
+	if trace.tracing() and marking():
+		set_marking(false)
+		return
+	selection_changed.emit()
 
 ## The controls shown once there is a photo.
 func _build_settings() -> void:
@@ -136,8 +160,11 @@ func remove_photo() -> bool:
 	return report(session.remove_photo())
 
 
-## Shows (true) or hides the photo's frame and handles on the map.
+## Shows (true) or hides the photo's frame and handles on the map. Closing the card
+## (false) also stops tracing, so map clicks go back to the other tools.
 func set_editing(on: bool) -> void:
+	if not on and trace.tracing():
+		trace.set_tracing(false)
 	edit_toggle.set_pressed_no_signal(on)
 	selection_changed.emit()
 
@@ -154,6 +181,8 @@ func marking() -> bool:
 
 ## Starts or stops placing scale marks; either way the marks start over.
 func set_marking(on: bool) -> void:
+	if on and trace.tracing():
+		trace.set_tracing(false)
 	mark_button.set_pressed_no_signal(on)
 	marks = PackedVector2Array()
 	selection_changed.emit()
@@ -197,6 +226,7 @@ func end_drag() -> void:
 
 
 func refresh() -> void:
+	trace.refresh()
 	var view: Dictionary = session.photo_view()
 	var has_photo := not view.is_empty()
 	add_button.text = REPLACE_TEXT if has_photo else ADD_TEXT

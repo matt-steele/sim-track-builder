@@ -171,6 +171,7 @@ func _ready() -> void:
 		panel.selection_changed.connect(refresh)
 		panel.failed.connect(show_error)
 	layout_panel.noticed.connect(show_notice)
+	photo_panel.noticed.connect(show_notice)
 	file_actions.fit_requested.connect(view.fit)
 	file_actions.saved.connect(on_saved)
 	elevation_panel.fit_requested.connect(fit_view)
@@ -231,6 +232,7 @@ func _ready() -> void:
 	view.photo_dragged.connect(photo_panel.drag_to)
 	view.photo_drag_ended.connect(photo_panel.end_drag)
 	view.photo_marked.connect(photo_panel.add_mark)
+	view.trace_clicked.connect(photo_panel.trace.add_point)
 	map_area.preview.elevation_picked.connect(elevation_panel.select_point)
 	map_area.preview.elevation_added.connect(elevation_panel.point_added)
 	map_area.preview.elevation_edited.connect(elevation_panel.point_dragged)
@@ -637,11 +639,14 @@ func sync_grid_view() -> void:
 	view.marker_adding = grid_panel.adding_kind() != ""
 
 
-## Passes the Background photo card's state (frame and handles shown, marking, marks) to the view.
+## Passes the Background photo card's state (frame and handles shown, marking, marks,
+## tracing and the trace points) to the view.
 func sync_photo_view() -> void:
 	view.photo_editing = photo_panel.editing()
 	view.photo_marking = photo_panel.marking()
 	view.photo_marks = photo_panel.marks
+	view.trace_active = photo_panel.trace.tracing()
+	view.trace_points = photo_panel.trace.points
 
 
 ## Passes the elevation card's editing state to the 3D preview and the Elevation view.

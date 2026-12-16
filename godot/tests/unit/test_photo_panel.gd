@@ -160,3 +160,26 @@ func test_photo_dialog_has_a_remembered_place() -> void:
 	var panel := PhotoPanel.new()
 	add(panel)
 	check(panel.place.dialog == panel.dialog, "place")
+
+
+func test_tracing_and_marking_take_turns_at_map_clicks() -> void:
+	var panel := _panel()
+	panel.set_marking(true)
+	panel.trace.set_tracing(true)
+	check(panel.trace.tracing() and not panel.marking(), "tracing did not stop marking")
+	panel.set_marking(true)
+	check(panel.marking() and not panel.trace.tracing(), "marking did not stop tracing")
+
+
+func test_closing_the_card_stops_tracing_and_a_fit_is_noticed() -> void:
+	var panel := _panel()
+	var notices: Array[String] = []
+	panel.noticed.connect(func(m: String) -> void: notices.append(m))
+	panel.trace.set_tracing(true)
+	panel.set_editing(false)
+	check(not panel.trace.tracing(), "still tracing")
+	for i in 24:
+		var a := deg_to_rad(15.0 * i)
+		panel.trace.add_point(Vector2(80.0 * cos(a), 80.0 * sin(a)))
+	check(panel.trace.fit(), "fit refused")
+	check(notices.size() == 1 and notices[0].begins_with("Traced"), "notice")

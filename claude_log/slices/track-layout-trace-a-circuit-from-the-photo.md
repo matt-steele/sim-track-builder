@@ -26,7 +26,15 @@
   sector and timing lines); the photo, terrain, land blend, default profile, grid design
   and details stay. `TrackSession.fit_trace(points, closed)` returns `{error, notice}`
   (`photo_api.rs`, `session/trace.rs`).
+- **Trace the road (4/4):** a section of the Background photo card (`ui/trace_panel.gd`,
+  composed by `ui/photo_panel.gd`). "Trace the road" turns map clicks into points
+  (`photo_view.gd` draws them, the first ringed); "Remove last point", "Clear", a
+  "Closed circuit" switch (on by default) and "Fit layout", which tells what it made in
+  the status toast. Tracing and two-point marking take turns; closing the card stops
+  tracing but keeps the points.
 
 ## Follow-ups
 
-- None yet.
+- Fit turns as well as lengths and radii (a non-linear solve) so sparser clicks fit as well.
+- Snap trace clicks to the road's centre on the photo (image analysis).
+- Re-anchor kerbs, walls and areas to a re-traced layout instead of dropping them.

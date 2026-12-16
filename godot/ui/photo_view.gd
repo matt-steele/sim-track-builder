@@ -16,12 +16,19 @@ signal photo_dragged(at: Vector2)
 signal photo_drag_ended
 ## The map was clicked at map position `at` while scale marks are being placed.
 signal photo_marked(at: Vector2)
+## The map was clicked at map position `at` while the road is being traced (T-147).
+signal trace_clicked(at: Vector2)
 
 ## Colours: the frame, the handles and their icons, and the scale marks.
 const FRAME := Color(1, 1, 1, 0.7)
 const HANDLE_FILL := Color(0.12, 0.14, 0.18, 0.9)
 const HANDLE_RING := Color(1, 1, 1, 0.9)
 const MARK := Color(1.0, 0.35, 0.6)
+## Colour of the trace points and the line through them, and the first point's ring.
+const TRACE := Color(0.2, 0.85, 1.0)
+## Radius of a trace point and of the ring round the first one, pixels.
+const TRACE_RADIUS_PX := 4.0
+const TRACE_START_RING_PX := 8.0
 ## Distance from the frame out to a handle's centre, the handle's radius and how close
 ## a press must be to pick it, pixels (the web app's gap).
 const HANDLE_GAP_PX := 22.0
@@ -47,6 +54,9 @@ var _photo_asset := ""
 var photo_editing := false
 var photo_marking := false
 var photo_marks := PackedVector2Array()
+## Whether clicks drop trace points, and the points so far, set by the editor from the card.
+var trace_active := false
+var trace_points := PackedVector2Array()
 ## Whether a handle drag is in progress.
 var _photo_dragging := false
 
@@ -103,9 +113,12 @@ func photo_handle_under(pixel: Vector2) -> String:
 	return ""
 
 
-## A click places a scale mark while marking; otherwise as the terrain view does.
+## A click drops a trace point while tracing, places a scale mark while marking, and
+## otherwise does what the views below do.
 func click(pixel: Vector2, track_session: TrackSession) -> void:
-	if photo_marking:
+	if trace_active:
+		trace_clicked.emit(camera.to_map(pixel))
+	elif photo_marking:
 		photo_marked.emit(camera.to_map(pixel))
 	else:
 		super.click(pixel, track_session)
@@ -161,6 +174,7 @@ func _draw_overlays() -> void:
 		_draw_frame()
 	if photo_marking:
 		_draw_marks()
+	_draw_trace()
 
 
 ## The photo's outline, plus its handles when they can be used.
@@ -193,3 +207,18 @@ func _draw_marks() -> void:
 	for i in pixels.size():
 		draw_circle(pixels[i], MARK_RADIUS_PX, MARK, true, -1.0, ANTIALIAS)
 		draw_string(get_theme_default_font(), pixels[i] + Vector2(MARK_RADIUS_PX, -MARK_RADIUS_PX), "AB"[i], HORIZONTAL_ALIGNMENT_LEFT, -1, ICON_FONT_PX, MARK)
+
+
+## The trace points and the line through them; the first has a ring, so it is clear
+## where a closed circuit joins up.
+func _draw_trace() -> void:
+	if trace_points.is_empty():
+		return
+	var pixels := PackedVector2Array()
+	for point in trace_points:
+		pixels.append(camera.to_view(point))
+	if pixels.size() > 1:
+		draw_polyline(pixels, TRACE, FRAME_PX, ANTIALIAS)
+	for pixel in pixels:
+		draw_circle(pixel, TRACE_RADIUS_PX, TRACE, true, -1.0, ANTIALIAS)
+	draw_arc(pixels[0], TRACE_START_RING_PX, 0.0, TAU, 24, TRACE, FRAME_PX, ANTIALIAS)
