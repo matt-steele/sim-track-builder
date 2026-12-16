@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use super::*;
 use crate::editor::open_file;
-use crate::ground::{BoundaryPoint, LandBlend, RoadRef, RunoffArea, SurfaceKind, TerrainPoint};
+use crate::ground::{BoundaryPoint, RoadRef, RunoffArea, SurfaceKind, TerrainPoint};
 use crate::kn5::{Mesh, NodeKind, read_kn5};
 use crate::layout::Station;
 use crate::pit::Side;
@@ -19,7 +19,7 @@ const STADIUM: &str = r#"{"format": "stb-track", "version": 2, "track": {"closed
       "radiusChange": 0, "widthChange": 0, "apexType": "single", "id": "e3"}]}}"#;
 
 /// A hill `height_m` high, 60 m across, at world (`x`, `z`).
-fn hill(id: &str, x: f64, z: f64, height_m: f64) -> TerrainPoint {
+pub(super) fn hill(id: &str, x: f64, z: f64, height_m: f64) -> TerrainPoint {
     TerrainPoint {
         id: id.to_owned(),
         x,
@@ -46,7 +46,7 @@ pub(super) fn spec() -> ExportSpec {
 }
 
 /// The exported model's meshes whose names carry `key` (`GRASS`, `ROAD`, ...).
-fn meshes(editor: &Editor, key: &str) -> Vec<Mesh> {
+pub(super) fn meshes(editor: &Editor, key: &str) -> Vec<Mesh> {
     let built = editor.build_export(&spec()).unwrap();
     let kn5 = read_kn5(built.files.get("land.kn5").unwrap()).unwrap();
     kn5.root
@@ -136,28 +136,6 @@ fn hills_rise_off_the_road_and_leave_it_alone() {
     assert_eq!(road(&flat), road(&hilly));
     // No grass band is left: every grass mesh is land, named from sector 1 on.
     assert_eq!(meshes(&hilly, "01GRASS").len(), 1);
-}
-
-#[test]
-fn the_tracks_falloff_settings_shape_the_land() {
-    // A hollow beside the road: a wider falloff holds the land near road height further out.
-    let hollow = || editor(vec![hill("t1", 152.0, 40.0, -8.0)]);
-    let sharp = hollow();
-    let mut wide = hollow();
-    let blend = LandBlend {
-        width_m: 60.0,
-        ..LandBlend::default()
-    };
-    wide.set_land_blend(blend, 1_000).unwrap();
-    let lowest = |ed: &Editor| {
-        meshes(ed, "GRASS")
-            .iter()
-            .flat_map(|m| m.vertices.iter().map(|v| v.position[1]))
-            .fold(f32::MAX, f32::min)
-    };
-    assert!(lowest(&wide) > lowest(&sharp) + 0.5);
-    let road = |ed: &Editor| meshes(ed, "ROAD")[0].vertices.clone();
-    assert_eq!(road(&sharp), road(&wide));
 }
 
 #[test]
@@ -286,7 +264,7 @@ fn relief_rolls_the_land_and_leaves_the_road_alone() {
     let low = rolled.iter().copied().fold(f32::MAX, f32::min);
     let high = rolled.iter().copied().fold(f32::MIN, f32::max);
     assert!(low < -2.0 && high > 2.0, "{low} to {high}");
-    assert!(heights(&flat).iter().all(|h| *h == 0.0));
+    assert!(heights(&flat).iter().all(|h| *h <= 0.0)); // only the edge falls (T-217)
     let road = |ed: &Editor| meshes(ed, "ROAD")[0].vertices.clone();
     assert_eq!(road(&flat), road(&rolling));
 }

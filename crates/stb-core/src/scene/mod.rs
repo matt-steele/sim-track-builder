@@ -4,6 +4,7 @@
 mod area;
 mod boundary;
 mod build;
+mod edge_line;
 mod error;
 mod fit;
 mod kerb;
@@ -32,6 +33,7 @@ pub use build::{
     DEFAULT_GRID_SLOTS, DEFAULT_PIT_BOXES, GRID_MAX_BEND_DEG, KINK_MAX_DEG, LANE_ROAD_BOXES,
     MAX_ROAD_COLUMN_M, ROAD_STRIPS, SceneSpec, build_scene, road_strips,
 };
+pub use edge_line::{EDGE_LINE_WIDTH_M, edge_line_quads};
 pub use error::SceneError;
 pub use fit::{
     MIN_GRASS_M, fit_grass_width, fit_markers, fit_markers_at, start_on_straight,

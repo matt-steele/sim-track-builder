@@ -160,3 +160,32 @@ fn paint_meshes_list_each_colours_meshes_in_material_zero() {
     assert!(meshes.iter().all(|(_, m)| m.material == 0));
     assert!(paint_meshes(&PitPaint::default(), 8).is_empty());
 }
+
+#[test]
+fn white_paint_is_grainy_and_yellow_is_solid() {
+    let white = paint_image(Paint::White, PAINT_TEXTURE_SIDE);
+    let pixels: Vec<&[u8]> = white.rgba().chunks(4).collect();
+    // Most of white is the paint itself; some pixels are darker grains, never above it.
+    let plain = pixels.iter().filter(|p| **p == WHITE_RGBA).count();
+    assert!(plain * 2 > pixels.len() && plain < pixels.len());
+    assert!(pixels.iter().all(|p| p[0] <= WHITE_RGBA[0] && p[3] == 255));
+    assert!(pixels.iter().any(|p| p[0] < WHITE_RGBA[0] - 10));
+    // The same every time.
+    assert_eq!(white, paint_image(Paint::White, PAINT_TEXTURE_SIDE));
+    let yellow = paint_image(Paint::Yellow, PAINT_TEXTURE_SIDE);
+    assert!(yellow.rgba().chunks(4).all(|p| p == YELLOW_RGBA));
+}
+
+#[test]
+fn texture_coordinates_count_repeats_along_each_side() {
+    // A quad 1 m by 0.25 m: two repeats by half a repeat.
+    let q = [
+        Vec3::new(0.0, 0.0, 0.0),
+        Vec3::new(1.0, 0.0, 0.0),
+        Vec3::new(1.0, 0.0, 0.25),
+        Vec3::new(0.0, 0.0, 0.25),
+    ];
+    let mesh = quads_mesh(&[q], 0);
+    let uvs: Vec<[f32; 2]> = mesh.vertices.iter().map(|v| v.uv).collect();
+    assert!(uvs.contains(&[0.0, 0.0]) && uvs.contains(&[2.0, 0.5]));
+}

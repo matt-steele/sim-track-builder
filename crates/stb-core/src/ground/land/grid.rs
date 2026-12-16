@@ -5,15 +5,17 @@
 use spade::Point2;
 
 use super::decks::Shaping;
+use super::edge::Edge;
 use super::{LandError, LandSpec, MAX_LAND_NODES, Node, ROW_SHIFT};
 use crate::ground::fill::Buckets;
 use crate::layout::PlanPoint;
 
-/// The grid's first and last multiples of `spacing_m` covering `lo`..`hi` plus `margin_m`.
+/// The grid's first and last multiples of `spacing_m` covering `lo`..`hi` plus the margin
+/// and the falling skirt beyond it.
 pub(super) fn grid_range(lo: f64, hi: f64, spec: &LandSpec) -> (i64, i64) {
     (
-        ((lo - spec.margin_m) / spec.spacing_m).floor() as i64,
-        ((hi + spec.margin_m) / spec.spacing_m).ceil() as i64,
+        ((lo - spec.margin_m - spec.skirt_m) / spec.spacing_m).floor() as i64,
+        ((hi + spec.margin_m + spec.skirt_m) / spec.spacing_m).ceil() as i64,
     )
 }
 
@@ -57,8 +59,9 @@ pub(super) fn grid_nodes(
     // Every grid point clear of the holes and the seam vertices, at its shaped height.
     let near = Buckets::new(&plans, spec.spacing_m);
     let rows: Vec<i64> = (j0..=j1).collect();
+    let edge = Edge::new(lo, hi, spec);
     Ok(shaped_rows(&rows, |j| {
-        grid_row(shaping, &near, spec, (i0, i1), j)
+        grid_row(shaping, &near, spec, (i0, i1), (j, &edge))
     }))
 }
 
@@ -93,21 +96,23 @@ pub(super) fn shaped_rows(rows: &[i64], row: impl Fn(i64) -> Vec<Node> + Sync) -
     })
 }
 
-/// Grid row `j` from column `columns.0` to `columns.1`: the points outside every hole
-/// and at least half a spacing from every seam vertex in `near`, at their shaped height.
+/// Grid row `row.0` from column `columns.0` to `columns.1`: the points outside every hole
+/// and at least half a spacing from every seam vertex in `near`, at their shaped height
+/// less the fall of the edge `row.1` (T-217).
 pub(super) fn grid_row(
     shaping: &Shaping,
     near: &Buckets,
     spec: &LandSpec,
     columns: (i64, i64),
-    j: i64,
+    row: (i64, &Edge),
 ) -> Vec<Node> {
+    let (j, edge) = row;
     (columns.0..=columns.1)
         .map(|i| grid_point(i, j, spec.spacing_m))
         .filter(|&p| !shaping.holes.contains(p) && !near.any_near(p, spec.spacing_m / 2.0))
         .map(|p| Node {
             position: Point2::new(p.0, p.1),
-            height_m: shaping.height(p),
+            height_m: shaping.height(p) - edge.drop_at(p),
             seam: false,
         })
         .collect()

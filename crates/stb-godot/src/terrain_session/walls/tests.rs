@@ -18,6 +18,7 @@ fn wall(kind: WallKind, y: f64) -> WallBuild {
         kind,
         height_m: 1.0,
         sections,
+        hidden: false,
     }
 }
 
