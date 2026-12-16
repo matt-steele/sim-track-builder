@@ -11,6 +11,7 @@ use stb_core::scene::{
     tree_atlas_image, tree_material, wall_image, wall_material, wall_texture_name,
 };
 use stb_core::shading::{TrackShading, shading_of, surface_shading};
+use stb_core::texture::GroundMaterial;
 use stb_core::texture::Image;
 use stb_core::wall::WallKind;
 
@@ -84,11 +85,29 @@ pub fn part_shading(part: &str) -> Option<TrackShading> {
     part_surface(part).map(|s| surface_shading(s).0)
 }
 
+/// The `.kn5` names of the textures that follow the track's ground material (T-216): the
+/// ones the preview must make again when the material changes.
+#[must_use]
+pub fn ground_texture_names() -> Vec<&'static str> {
+    SurfaceTexture::ALL
+        .into_iter()
+        .filter(|k| k.ground_for(GroundMaterial::Scrub) != GroundMaterial::default())
+        .map(SurfaceTexture::file_name)
+        .collect()
+}
+
 /// The procedural texture a `.kn5` texture name (`road.dds`) stands for, `side`
 /// pixels square, or `None` for a name the export never writes. The tree card atlas
 /// (T-043) is the exception: it has its own fixed size and is made once for both.
 #[must_use]
 pub fn texture_image(name: &str, side: u32) -> Option<Image> {
+    texture_image_on(name, side, GroundMaterial::default())
+}
+
+/// [`texture_image`] with the land showing `ground` (T-216): only the grass textures
+/// follow it.
+#[must_use]
+pub fn texture_image_on(name: &str, side: u32, ground: GroundMaterial) -> Option<Image> {
     if name == TREE_TEXTURE {
         return Some(tree_atlas_image().clone());
     }
@@ -109,7 +128,7 @@ pub fn texture_image(name: &str, side: u32) -> Option<Image> {
     SurfaceTexture::ALL
         .into_iter()
         .find(|k| k.file_name() == name)
-        .map(|k| k.image(side))
+        .map(|k| k.image_for(side, ground))
 }
 
 #[cfg(test)]

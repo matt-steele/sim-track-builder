@@ -15,6 +15,8 @@ var texture_side: int = TrackShaders.PREVIEW_TEXTURE_SIDE
 ## Part name to Material, and `.kn5` texture name to Texture2D.
 var _materials := {}
 var _textures := {}
+## The id of the ground material the land's textures show (T-216); empty is the lawn.
+var ground := ""
 
 
 ## The material for preview part `part`, made on first use.
@@ -53,8 +55,28 @@ func build(description: Dictionary) -> Material:
 ## null for a name the export never writes.
 func texture_named(name: String) -> Texture2D:
 	if not _textures.has(name):
-		_textures[name] = image_texture(TrackShaders.texture_rgba(name, texture_side))
+		_textures[name] = image_texture(TrackShaders.texture_rgba_on(name, texture_side, ground))
 	return _textures[name]
+
+
+## Shows ground material `id` on the land and grass areas (T-216): the textures that
+## follow it are made again and put on every material already built. Returns true when
+## the ground changed.
+func set_ground(id: String) -> bool:
+	if id == ground:
+		return false
+	ground = id
+	for name in TrackShaders.ground_texture_names():
+		_textures.erase(name)
+	for part in _materials:
+		var material: Material = _materials[part]
+		if not material is ShaderMaterial:
+			continue
+		var textures: Dictionary = TrackShaders.part_shading(part).get("textures", {})
+		for uniform in textures:
+			if textures[uniform] in TrackShaders.ground_texture_names():
+				material.set_shader_parameter(uniform, texture_named(textures[uniform]))
+	return true
 
 
 ## An ImageTexture with mip maps from TrackShaders.texture_rgba's dictionary, or null when it is empty.

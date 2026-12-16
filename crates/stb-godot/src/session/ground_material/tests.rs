@@ -1,0 +1,26 @@
+//! Unit tests for the parent module.
+use super::*;
+
+#[test]
+fn a_new_track_is_on_lawn_and_a_pick_is_one_undo_step() {
+    let mut session = Session::default();
+    assert_eq!(session.ground_material_id(), "lawn");
+    session.set_ground_material_id("dry_dirt").unwrap();
+    assert_eq!(session.ground_material_id(), "dry_dirt");
+    session.set_ground_material_id("scrub").unwrap();
+    assert_eq!(session.ground_material_id(), "scrub");
+    assert!(session.set_ground_material_id("tarmac").is_err());
+    assert_eq!(session.ground_material_id(), "scrub");
+}
+
+#[test]
+fn the_options_list_every_material_with_a_label() {
+    let options = Session::ground_material_options();
+    assert_eq!(options.len(), GroundMaterial::ALL.len());
+    assert_eq!(options[0], ("lawn", "Lawn"));
+    assert!(
+        options
+            .iter()
+            .all(|(id, label)| !id.is_empty() && !label.is_empty())
+    );
+}

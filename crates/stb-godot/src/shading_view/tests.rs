@@ -90,3 +90,30 @@ fn the_trees_part_uses_the_export_tree_material_and_atlas() {
     let atlas = texture_image(TREE_TEXTURE, 16).unwrap();
     assert_eq!(&atlas, tree_atlas_image());
 }
+
+#[test]
+fn only_the_grass_textures_follow_the_ground_material() {
+    use stb_core::texture::GroundMaterial;
+    let on = |name, ground| texture_image_on(name, 16, ground).unwrap();
+    assert_ne!(
+        on("grass.dds", GroundMaterial::DryDirt),
+        on("grass.dds", GroundMaterial::Lawn)
+    );
+    assert_ne!(
+        on("grass_nm.dds", GroundMaterial::Scrub),
+        on("grass_nm.dds", GroundMaterial::Lawn)
+    );
+    assert_eq!(
+        on("sand.dds", GroundMaterial::Scrub),
+        on("sand.dds", GroundMaterial::Lawn)
+    );
+    assert_eq!(
+        texture_image("grass.dds", 16).unwrap(),
+        on("grass.dds", GroundMaterial::Lawn)
+    );
+}
+
+#[test]
+fn the_ground_textures_are_the_grass_and_its_normal_map() {
+    assert_eq!(ground_texture_names(), vec!["grass.dds", "grass_nm.dds"]);
+}
