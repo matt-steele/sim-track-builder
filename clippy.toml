@@ -1,2 +1,4 @@
 # NFR-11: functions under 50 lines, matching the TypeScript lint rule.
 too-many-lines-threshold = 50
+# Format names used in prose (T-058), on top of clippy's own list.
+doc-valid-idents = ["GeoTIFF", "GeoKey", "GeoKeys", "GeoTIFFs", ".."]
