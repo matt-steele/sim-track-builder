@@ -14,6 +14,7 @@ mod layers;
 mod load;
 mod paint;
 mod track;
+mod zones;
 
 pub use layers::{
     BRAKING_SPREAD_FAST, BRAKING_SPREAD_SLOW, BRAKING_THRESHOLD_G, CORNER_SPREAD_FAST_M,
@@ -27,6 +28,7 @@ pub use load::{
 };
 pub use paint::{DARKEST, MACRO_SCALE, MAX_MACRO_SIDE, macro_side, paint_wear};
 pub use track::{LOOKAHEAD_M, PROFILE_STEP_M, WearProfile, WearSample, wear_samples};
+pub use zones::{ZONE_STRETCH, zone_envelope};
 
 use crate::acdata::{AiError, AiParams, fast_lane_points, run_points};
 use crate::scene::TextureLayout;

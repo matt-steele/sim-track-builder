@@ -32,7 +32,6 @@ fn ramp_gate_and_bell_have_their_shapes() {
     );
     assert_eq!(gauss(0.0, 1.0), 1.0);
     assert!((gauss(1.0, 1.0) - (-0.5_f64).exp()).abs() < 1e-12);
-    assert_eq!(gate(&[0.1, 0.8, 0.7], 0.7), vec![0.0, 1.0, 0.0]);
 }
 
 #[test]
@@ -224,13 +223,18 @@ fn a_steady_straight_has_no_layers_and_a_hard_corner_has_a_cornering_layer() {
 }
 
 #[test]
-fn braking_and_acceleration_zones_come_from_the_loads() {
-    let mut loads = vec![idle(40.0); 30];
-    loads[5].braking_g = 0.9;
-    for l in &mut loads[15..30] {
+fn braking_and_acceleration_zones_come_from_the_loads_with_gradual_ends() {
+    // A 4 point stop in 40 points, stretched 1 point each end; throttle on the last 15.
+    let mut loads = vec![idle(40.0); 40];
+    for l in &mut loads[10..14] {
+        l.braking_g = 0.9;
+    }
+    for l in &mut loads[25..40] {
         l.accel_g = 0.5;
     }
     let layers = point_layers(&loads, &params(), true);
-    assert!(layers[5].brake > 0.5 && layers[4].brake == 0.0);
-    assert!(layers[25].throttle > 0.0 && layers[2].throttle == 0.0);
+    assert!(layers[11].brake > layers[10].brake, "darkest mid-zone");
+    assert!(layers[9].brake > 0.0, "the stretched end before the stop");
+    assert_eq!(layers[7].brake, 0.0);
+    assert!(layers[35].throttle > 0.0 && layers[2].throttle == 0.0);
 }

@@ -3,6 +3,7 @@
 //! way many cars' passes sum into a mark darkest on the commonest line.
 
 use super::load::{PointLoad, SMOOTH_WINDOW_M, smoothed, smoothed_open};
+use super::zones::zone_envelope;
 use crate::acdata::{AiParams, GRAVITY};
 
 /// Lateral g above which a corner leaves rubber.
@@ -183,15 +184,6 @@ impl Layers {
     }
 }
 
-/// The zone `values` make against `threshold`: 1 where it is above, 0 elsewhere.
-#[must_use]
-fn gate(values: &[f64], threshold: f64) -> Vec<f64> {
-    values
-        .iter()
-        .map(|&v| f64::from(u8::from(v > threshold)))
-        .collect()
-}
-
 /// The layers at each of `loads` (the AI points `params.spacing_m` apart), with the
 /// cornering and acceleration smoothed over [`SMOOTH_WINDOW_M`]; `open` for a
 /// point-to-point road, whose smoothing stops at its ends instead of wrapping.
@@ -205,12 +197,10 @@ pub fn point_layers(loads: &[PointLoad], params: &AiParams, open: bool) -> Vec<L
     };
     let cornering = series(&|l| l.cornering_g);
     let accel = series(&|l| l.accel_g);
-    // Step 2: the zones the braking and throttle fall in.
-    let brake_zone = gate(
-        &loads.iter().map(|l| l.braking_g).collect::<Vec<_>>(),
-        BRAKING_THRESHOLD_G,
-    );
-    let throttle_zone = gate(&accel, THROTTLE_THRESHOLD_G);
+    // Step 2: the zones the braking and throttle fall in, with gradual ends.
+    let braking: Vec<f64> = loads.iter().map(|l| l.braking_g).collect();
+    let brake_zone = zone_envelope(&braking, BRAKING_THRESHOLD_G, open);
+    let throttle_zone = zone_envelope(&accel, THROTTLE_THRESHOLD_G, open);
     // Step 3: each point's layers from its smoothed loads.
     loads
         .iter()
