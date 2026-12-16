@@ -12,7 +12,7 @@ use crate::track::Centreline;
 
 impl Editor {
     /// `spec` with the land round `road` (the exported lap), the scene's kerbs, pit lane
-    /// and areas (so call it after those are in `spec`), shaped by the terrain points.
+    /// and areas (so call it after those are in `spec`), shaped by the terrain points and curves.
     ///
     /// # Errors
     /// [`ExportError::Area`] for an area that cannot be built, or
@@ -33,7 +33,8 @@ impl Editor {
             sources.add_areas(&ground.mesh, &self.area_outlines(surface)?);
         }
         sources.add_circuit(road, &spec.scene.kerbs);
-        let land = Landform::new(self.document().terrain_points());
+        let doc = self.document();
+        let land = Landform::with_curves(doc.terrain_points(), doc.terrain_curves());
         let land_spec = self.document().land_blend().land(LandSpec::default());
         let mesh = build_land(&sources, &land, &land_spec)?;
         // The world's edge is walled in (T-091), after the walls the user placed.
