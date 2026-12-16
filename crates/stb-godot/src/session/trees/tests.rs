@@ -79,6 +79,11 @@ fn bands_and_handles_are_picked_on_the_map() {
     let end = road_point(&s, 120.0, -(half + 30.0));
     assert_eq!(s.tree_handle_at(end, 3.0), Some(format!("{id}/end")));
     assert_eq!(s.tree_handle_at(inside_band, 3.0), None);
+    // With both ends in reach, the nearer wins whichever comes first.
+    let near_end = road_point(&s, 110.0, -(half + 30.0));
+    assert_eq!(s.tree_handle_at(near_end, 500.0), Some(format!("{id}/end")));
+    let near_start = road_point(&s, 50.0, -(half + 30.0));
+    assert_eq!(s.tree_handle_at(near_start, 500.0), Some(format!("{id}/start")));
 }
 
 #[test]
