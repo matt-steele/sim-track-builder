@@ -479,6 +479,21 @@ Checked each report item against the current code first. None of the ten items w
   retiring the old handle outright (it is still the only way to try sculpting live, so it
   is a follow-up). **Why:** Matt's lost undo and unreachable point both came from the
   preview, where the tool did nothing and the old handle answered the clicks instead.
+- **Choice (review):** in the preview the gap fill sees the road as chords of up to 8 m
+  (`terrain/conform/road.rs`), while each segment's own blend and the road a node lies
+  on still use every 2 m sample; the segment index packs its block lists into one array.
+  **Alternatives:** every sample for the fill too (a 27 km test serpentine with legs
+  60 m apart took 1.5 s to refit against 0.11 s before the fill); a coarser grid for the
+  fill (its sharp easing beside each road is not smooth enough to interpolate).
+  **Why:** the fill reaches 75 m, so it tested several times the segments the blend
+  does. With chords that track takes 0.48 s; Laguna Seca's worst trough is 0.3 m for
+  road edges 40 to 50 m apart and 0.7 m for 50 to 60 m (0.2 m and 0.8 m with every sample).
+- **Known difference (review):** the export's land grades between every seam it has
+  (both road edges, pit lanes, drivable area boundaries); the preview's conform sees only
+  the main road's centre line. So a gap between the main road and a pit lane or an area
+  is graded in the export but falls towards the natural ground in the preview. The
+  preview has drawn pit lanes and areas over its ground this way since before the fill;
+  feeding them to the conform step is a follow-up.
 ## 2026-12-16: Kerbs: outside the track edge (T-160)
 
 Matt's request: kerbs start at the track edge and extend off the track, not onto the road. This reverses the first choice in [`decisions/kerbs.md`](decisions/kerbs.md).
