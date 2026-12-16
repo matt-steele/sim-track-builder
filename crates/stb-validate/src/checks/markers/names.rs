@@ -14,7 +14,25 @@ pub const PIT_PREFIX: &str = "AC_PIT_";
 pub const GATE_PREFIX: &str = "AC_TIME_";
 /// Hotlap start.
 pub const HOTLAP: &str = "AC_HOTLAP_START_0";
-/// Markers every track needs.
+/// The point-to-point (A-to-B) start and finish gates (T-071), which replace a
+/// circuit's lap gate: left and right end of each.
+pub const AB_GATES: [&str; 4] = [
+    "AC_AB_START_L",
+    "AC_AB_START_R",
+    "AC_AB_FINISH_L",
+    "AC_AB_FINISH_R",
+];
+/// Markers every point-to-point track needs: the spawns and the A-to-B gates.
+pub const REQUIRED_POINT_TO_POINT: [&str; 7] = [
+    "AC_START_0",
+    "AC_PIT_0",
+    HOTLAP,
+    AB_GATES[0],
+    AB_GATES[1],
+    AB_GATES[2],
+    AB_GATES[3],
+];
+/// Markers every circuit needs.
 pub const REQUIRED: [&str; 5] = [
     "AC_START_0",
     "AC_PIT_0",
@@ -95,10 +113,21 @@ fn contiguous(file: &str, what: &str, numbers: &[usize], out: &mut Vec<Finding>)
     run
 }
 
-/// Checks marker names and counts.
-pub(super) fn check(file: &str, dummies: &[Placed], pitboxes: Option<usize>) -> Vec<Finding> {
+/// Checks marker names and counts: a circuit's, or a point-to-point track's when
+/// `point_to_point` (A-to-B gates in place of the lap gate).
+pub(super) fn check(
+    file: &str,
+    dummies: &[Placed],
+    pitboxes: Option<usize>,
+    point_to_point: bool,
+) -> Vec<Finding> {
     let mut out = Vec::new();
-    for name in REQUIRED {
+    let required: &[&str] = if point_to_point {
+        &REQUIRED_POINT_TO_POINT
+    } else {
+        &REQUIRED
+    };
+    for &name in required {
         if !dummies.iter().any(|d| d.name == name) {
             out.push(Finding::error(file, format!("missing dummy {name}")));
         }
@@ -145,6 +174,7 @@ pub(super) fn check(file: &str, dummies: &[Placed], pitboxes: Option<usize>) -> 
 /// Whether `name` is a start, pit, hotlap or timing marker.
 fn is_gameplay(name: &str) -> bool {
     name == HOTLAP
+        || AB_GATES.contains(&name)
         || numbered(name, START_PREFIX).is_some()
         || numbered(name, PIT_PREFIX).is_some()
         || gate_number(name).is_some()

@@ -119,3 +119,14 @@ fn pit_lane_files_are_checked() {
     fx.write(PIT_LANE, fx.read(FAST_LANE));
     assert!(fx.run(&AiLines).is_empty());
 }
+
+#[test]
+fn a_point_to_point_fast_lane_is_open_and_measured_to_its_end() {
+    // The hillclimb's line has two ends far apart, and that is fine (T-071).
+    let fx = Fixture::hillclimb("hillclimb");
+    assert_eq!(fx.run(&AiLines), Vec::<String>::new());
+    // Its length is still held to ui_track.json's.
+    let ui = String::from_utf8(fx.read(crate::track::UI_JSON)).unwrap();
+    fx.write(crate::track::UI_JSON, ui.replace("\"765\"", "\"2000\""));
+    assert!(mentions(&fx.errors(&AiLines), "ui_track.json says 2000 m"));
+}

@@ -20,6 +20,10 @@
   gates; the land meets the road's outline (`LandSources::add_open_kerbed`);
   `fast_lane.ai` uses the open writer; `ui_track.json` says point-to-point. Pit lanes and
   roads that cross themselves are refused for now.
+- **Validator and CI (3/4):** `stb-validate` spots a point-to-point track by
+  `AC_AB_START_L` (`checks::is_point_to_point`) and checks its gates, its open AI line and
+  its grades on that basis. CI exports and validates
+  `crates/stb-validate/tests/fixtures/hillclimb-point-to-point.stbtrack`.
 
 ## Follow-ups
 

@@ -8,7 +8,7 @@
 
 use stb_core::acdata::AiPoint;
 
-use super::parsed_kn5s;
+use super::{is_point_to_point, parsed_kn5s};
 use crate::check::{Check, Finding};
 use crate::geometry::ground_distance;
 use crate::road_surface::RoadSurface;
@@ -54,7 +54,7 @@ impl Check for RoadShape {
         let road = RoadSurface::road_from_kn5s(parsed_kn5s(track).map(|(_, k)| k));
         let mut out = Vec::new();
         if let Ok(line) = track.fast_lane() {
-            let profile = Profile::closed(line);
+            let profile = Profile::new(line, !is_point_to_point(track));
             out.extend(steepest(&profile).map(|(at, g)| warn_grade(at, g)));
             out.extend(tightest_crest(&profile).map(|(at, r)| warn_crest(at, r)));
             out.extend(fastest_twist(&profile, &road).map(|(at, t)| warn_twist(at, t)));
@@ -66,49 +66,71 @@ impl Check for RoadShape {
     }
 }
 
-/// A closed line with the ground distance to each point round the loop.
+/// A line with the ground distance to each point: round the loop when closed, or
+/// from start to end on a point-to-point track (T-071).
 struct Profile<'a> {
     /// The points.
     line: &'a [AiPoint],
     /// Ground distance from the first point to each one, metres.
     along: Vec<f64>,
-    /// Ground length of the whole loop, metres.
+    /// Ground length of the whole loop (or open line), metres.
     length: f64,
+    /// Whether the last point joins the first.
+    closed: bool,
 }
 
 impl<'a> Profile<'a> {
-    /// The profile of a closed line (the last point joins the first).
-    fn closed(line: &'a [AiPoint]) -> Self {
-        // Running sum of ground steps, then the closing step.
+    /// The profile of a line: closed (the last point joins the first) or open.
+    fn new(line: &'a [AiPoint], closed: bool) -> Self {
+        // Running sum of ground steps, then the closing step on a loop.
         let mut along = Vec::with_capacity(line.len());
         let mut total = 0.0;
         for (i, p) in line.iter().enumerate() {
             along.push(total);
-            total += ground_distance(p.position, line[(i + 1) % line.len()].position);
+            if closed || i + 1 < line.len() {
+                total += ground_distance(p.position, line[(i + 1) % line.len()].position);
+            }
         }
         Self {
             line,
             along,
             length: total,
+            closed,
         }
     }
 
-    /// Ground distance from point `i` forward to point `j`, round the loop.
+    /// Ground distance from point `i` forward to point `j`, round the loop when closed
+    /// (negative on an open line when `j` is behind `i`).
     fn run(&self, i: usize, j: usize) -> f64 {
-        (self.along[j] - self.along[i]).rem_euclid(self.length)
+        let ahead = self.along[j] - self.along[i];
+        if self.closed {
+            ahead.rem_euclid(self.length)
+        } else {
+            ahead
+        }
+    }
+
+    /// The point `k` steps ahead of `i` (or behind, with `back`): round the loop when
+    /// closed, `None` past an open line's end.
+    fn step(&self, i: usize, k: usize, back: bool) -> Option<usize> {
+        let n = self.line.len();
+        match (self.closed, back) {
+            (true, true) => Some((i + n - k) % n),
+            (true, false) => Some((i + k) % n),
+            (false, true) => i.checked_sub(k),
+            (false, false) => Some(i + k).filter(|&j| j < n),
+        }
     }
 
     /// The first point at least `run_m` ahead of `i` (or behind, with `back`), or
-    /// `None` when the loop is shorter than that.
+    /// `None` when the loop (or the line to its end) is shorter than that.
     fn reach(&self, i: usize, run_m: f64, back: bool) -> Option<usize> {
-        // Walk round the loop until far enough, giving up after one lap.
+        // Walk along until far enough, giving up after one lap or at an open end.
         let n = self.line.len();
-        (1..n)
-            .map(|k| if back { (i + n - k) % n } else { (i + k) % n })
-            .find(|&j| {
-                let run = if back { self.run(j, i) } else { self.run(i, j) };
-                run >= run_m
-            })
+        (1..n).map_while(|k| self.step(i, k, back)).find(|&j| {
+            let run = if back { self.run(j, i) } else { self.run(i, j) };
+            run >= run_m
+        })
     }
 
     /// Height of point `i`, metres.
