@@ -125,7 +125,12 @@ func test_the_pit_lane_is_drawn_in_the_road_material_and_removed() -> void:
 	check(view.pit_paint[0].mesh != null and view.pit_paint[0].get_parent() == view._pit_paint_root, "paint mesh")
 	check(view._session.remove_pit_lane() == "", "remove pit lane")
 	view.rebuild()
-	check(view.pit_lane.mesh == null and view.pit_paint.is_empty(), "pit lane after removing")
+	# Only the white edge line along the road is left, and without it there is no paint.
+	check(view.pit_lane.mesh == null, "pit lane after removing")
+	check(view.pit_paint.size() == 1 and view.pit_paint[0].material_override == view.track_materials.for_part("paint_white"), "edge line paint only")
+	check(view._session.set_edge_lines(false) == "", "edge line off")
+	view.rebuild()
+	check(view.pit_paint.is_empty(), "no paint without a lane or the edge line")
 
 
 func test_walls_are_drawn_in_their_kind_material_and_removed() -> void:
