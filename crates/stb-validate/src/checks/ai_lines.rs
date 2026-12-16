@@ -1,9 +1,10 @@
-//! `ai/fast_lane.ai` is a sane closed loop whose length matches the track, and
+//! `ai/fast_lane.ai` is a sane closed loop whose length matches the track (on a
+//! point-to-point track, an open line from start to finish, T-071), and
 //! `ai/pit_lane.ai`, when present, is a sane open line that leaves and rejoins it.
 
 use stb_core::acdata::AiPoint;
 
-use super::{UI_LENGTH, json_number};
+use super::{UI_LENGTH, is_point_to_point, json_number};
 use crate::check::{Check, Finding};
 use crate::geometry::{ground_distance, nearest};
 use crate::track::{FAST_LANE, LoadError, PIT_LANE, TrackFolder};
@@ -31,7 +32,7 @@ impl Check for AiLines {
     }
 
     fn description(&self) -> &'static str {
-        "fast_lane.ai is a closed loop matching the track length; pit_lane.ai joins it"
+        "fast_lane.ai is a closed loop (open on a point-to-point track) matching the track length; pit_lane.ai joins it"
     }
 
     fn run(&self, track: &TrackFolder) -> Vec<Finding> {
@@ -40,7 +41,12 @@ impl Check for AiLines {
         match track.fast_lane() {
             Ok(line) => {
                 if shape(FAST_LANE, line, &mut out) {
-                    closed_loop(track, line, &mut out);
+                    if is_point_to_point(track) {
+                        let last = &line[line.len() - 1];
+                        length_matches(track, f64::from(last.distance), &mut out);
+                    } else {
+                        closed_loop(track, line, &mut out);
+                    }
                 }
             }
             Err(LoadError::Missing) => {}
@@ -136,7 +142,12 @@ fn closed_loop(track: &TrackFolder, line: &[AiPoint], out: &mut Vec<Finding>) {
         ));
         return;
     }
-    let lap = f64::from(last.distance) + gap;
+    length_matches(track, f64::from(last.distance) + gap, out);
+}
+
+/// Checks the fast lane's length, `lap` metres (to its end on a point-to-point track),
+/// matches `ui_track.json`'s within [`LENGTH_TOLERANCE`].
+fn length_matches(track: &TrackFolder, lap: f64, out: &mut Vec<Finding>) {
     let declared = track
         .ui()
         .as_ref()

@@ -23,7 +23,7 @@ pub use data_files::{DataFiles, MAP_SECTION, UI_LENGTH, UI_PITBOXES, json_number
 pub use external::External;
 pub use ground_gaps::{GAP_TOLERANCE_M, GroundGaps, MAX_STEP_M};
 pub use kn5::Kn5Read;
-pub use markers::{Markers, REQUIRED as REQUIRED_MARKERS};
+pub use markers::{AB_GATES, Markers, REQUIRED as REQUIRED_MARKERS, REQUIRED_POINT_TO_POINT};
 pub use materials::Materials;
 pub use road_shape::{
     MAX_GRADE, MAX_TWIST_PER_M, MIN_CLEARANCE_M, MIN_CREST_RADIUS_M, RoadShape, SAME_LEVEL_M,
@@ -48,6 +48,16 @@ pub(crate) fn parsed_kn5s(track: &TrackFolder) -> impl Iterator<Item = (&str, &K
         .kn5s()
         .iter()
         .filter_map(|m| m.kn5.as_ref().ok().map(|k| (m.file.as_str(), k)))
+}
+
+/// The dummy that marks a point-to-point (A-to-B) track's start gate (T-071).
+pub const AB_START_MARKER: &str = "AC_AB_START_L";
+
+/// Whether the track is point-to-point: a parsed model has the A-to-B start gate. Such
+/// a track is timed from start to finish gate, so its AI line is open and it has no lap
+/// gate (T-071).
+pub(crate) fn is_point_to_point(track: &TrackFolder) -> bool {
+    parsed_kn5s(track).any(|(_, k)| k.root.walk().iter().any(|n| n.name == AB_START_MARKER))
 }
 
 /// Every built-in check, cheapest first, so a broken layout is reported before heavy parsing.
@@ -84,5 +94,12 @@ mod tests {
         unique.dedup();
         assert_eq!(ids.len(), unique.len());
         assert!(builtin().iter().all(|c| !c.description().is_empty()));
+    }
+
+    #[test]
+    fn point_to_point_tracks_are_told_by_their_start_gate() {
+        use crate::testing::Fixture;
+        assert!(!is_point_to_point(&Fixture::oval("oval").track()));
+        assert!(is_point_to_point(&Fixture::hillclimb("hillclimb").track()));
     }
 }

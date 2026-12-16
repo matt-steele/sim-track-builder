@@ -175,3 +175,29 @@ fn gates_past_two_intermediates_warn() {
     );
     assert_eq!(names::MAX_GATE, 2);
 }
+
+#[test]
+fn a_point_to_point_track_needs_its_ab_gates_across_the_line() {
+    // The hillclimb has A-to-B gates and no lap gate, and passes (T-071).
+    let fx = Fixture::hillclimb("hillclimb");
+    assert_eq!(fx.errors(&Markers), Vec::<String>::new());
+    // A missing end is an error.
+    fx.edit_kn5("hillclimb.kn5", |k| {
+        remove_node(&mut k.root, "AC_AB_FINISH_R");
+    });
+    assert!(mentions(
+        &fx.errors(&Markers),
+        "missing dummy AC_AB_FINISH_R"
+    ));
+    // A gate moved off the road no longer crosses the line.
+    let fx = Fixture::hillclimb("hillclimb");
+    fx.edit_kn5("hillclimb.kn5", |k| {
+        for name in ["AC_AB_START_L", "AC_AB_START_R"] {
+            let node = node_mut(&mut k.root, name).unwrap();
+            if let stb_core::kn5::NodeKind::Dummy { matrix } = &mut node.kind {
+                matrix[12] += 500.0;
+            }
+        }
+    });
+    assert!(mentions(&fx.errors(&Markers), "AC_AB_START does not cross"));
+}

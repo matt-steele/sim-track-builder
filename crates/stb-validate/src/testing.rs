@@ -12,6 +12,8 @@ use crate::track::TrackFolder;
 
 /// Texture side for exported fixtures, small so tests stay fast.
 const FIXTURE_TEXTURE_SIDE: u32 = 16;
+/// The CI's point-to-point hillclimb (T-071).
+const HILLCLIMB: &str = include_str!("../tests/fixtures/hillclimb-point-to-point.stbtrack");
 /// A track id the exporter accepts, for fixtures whose folder is renamed afterwards.
 const VALID_FIXTURE_ID: &str = "oval";
 
@@ -64,6 +66,20 @@ impl Fixture {
         spec.texture_side = FIXTURE_TEXTURE_SIDE;
         let files = build_track_files(&line, &spec).unwrap();
         let root = write_files(dir.path(), &files).unwrap();
+        Self { _dir: dir, root }
+    }
+
+    /// The point-to-point hillclimb fixture (T-071), exported by the editor into a folder
+    /// named `id`.
+    pub fn hillclimb(id: &str) -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let mut editor = stb_core::editor::Editor::default();
+        let doc = stb_core::editor::open_file(HILLCLIMB).unwrap();
+        editor.open(doc, 0).unwrap();
+        let mut spec = ExportSpec::new(id);
+        spec.texture_side = FIXTURE_TEXTURE_SIDE;
+        let built = editor.build_export(&spec).unwrap();
+        let root = write_files(dir.path(), &built.files).unwrap();
         Self { _dir: dir, root }
     }
 

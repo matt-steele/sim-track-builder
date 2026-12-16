@@ -860,3 +860,10 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   the road's start to its end, written by the open-line writer the pit lane uses (no
   speed limit). **Why:** the writer already handles a line with two ends; the AI-line
   validator accepts an open fast lane only when the track has the A-to-B gates.
+- **2026-12-16:** `stb-validate` treats a track as point-to-point when a model has
+  `AC_AB_START_L`: it then wants `AC_START_0`, `AC_PIT_0`, `AC_HOTLAP_START_0` and the four
+  A-to-B dummies (no `AC_TIME_0`), checks each A-to-B gate crosses the AI line, accepts an
+  open `fast_lane.ai` whose length to its end matches `ui_track.json`, and measures
+  grades and crests without wrapping. **Alternatives:** read `ui_track.json`'s `run`
+  (free text that AC only shows); a command-line flag (third-party tracks would need it
+  set by hand). **Why:** the dummies are what AC itself uses to time the run.
