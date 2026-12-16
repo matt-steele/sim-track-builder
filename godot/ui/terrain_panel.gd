@@ -2,7 +2,8 @@
 ## the map and can be dragged), add a point where the map is next clicked, and pick a
 ## point from the list. The selected point's height and radius are edited in the
 ## inspector (terrain_inspector.gd). Point drags on the map come here as edits too.
-## Below the points, the terrain curves (terrain_curves.gd: draw a curve, pick one), then
+## Below the points, the terrain curves (terrain_curves.gd: draw a curve, pick one), the
+## generated relief (terrain_relief.gd, T-042: rolling hills from a seed), then
 ## the track's falloff settings (T-164): how the land falls away from the road, the
 ## steepest bank, and the widest gap between roads graded straight across.
 ## Ranges come from the core (NFR-18).
@@ -10,6 +11,7 @@ extends "res://ui/panel.gd"
 
 const UnitSpin := preload("res://ui/unit_spin.gd")
 const TerrainCurves := preload("res://ui/terrain_curves.gd")
+const TerrainRelief := preload("res://ui/terrain_relief.gd")
 
 ## Words shown in the card.
 const ADD_TEXT := "Add point"
@@ -38,6 +40,8 @@ var gap_spin: SpinBox = UnitSpin.new()
 var falloff_hint := Label.new()
 ## The terrain curves section, which holds the curve selection.
 var curves: VBoxContainer = TerrainCurves.new()
+## The generated relief section.
+var relief: VBoxContainer = TerrainRelief.new()
 ## The selected point's id, or empty.
 var selected_point := ""
 
@@ -63,6 +67,9 @@ func _build() -> void:
 	curves.draw_button.toggled.connect(_on_draw_toggled)
 	curves.selection_changed.connect(func() -> void: selection_changed.emit())
 	add_child(curves)
+	relief.build(session, heading)
+	relief.edit_done.connect(report)
+	add_child(relief)
 	_build_falloff()
 
 
@@ -207,6 +214,7 @@ func refresh() -> void:
 	add_button.text = ADDING_TEXT if adding() else ADD_TEXT
 	_show_list(points)
 	curves.refresh(editing())
+	relief.refresh()
 	var blend: Dictionary = session.land_blend()
 	width_spin.show_metric(blend["width"])
 	slope_spin.show_metric(blend["max_slope"] * PERCENT)

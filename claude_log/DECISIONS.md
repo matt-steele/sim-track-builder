@@ -895,3 +895,11 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   with 30 m of relief in 300 m hills). The 5 km timing fixture is unchanged; locally it
   takes about 750 ms, and about 840 ms with 30 m of relief added (the land's blend reaches
   further), both under the 1 s requirement.
+- **2026-12-16:** The card calls the section "Generated hills" with a "Rolling hills"
+  switch, not "relief", because the 3D preview already has a "Relief" overlay switch
+  (U-23, hillshade and contours) beside it. The code and save field keep "relief".
+- **2026-12-16:** "New seed" picks a random seed other than the current one; the seed box
+  also takes a typed number, so a landscape someone liked can be shared as one number.
+  While the hills are off the settings are greyed out and show the defaults (turning
+  them off drops the settings from the save, so they are not remembered). **Alternative:**
+  keep the last settings in the save while off (one more field for little gain).
