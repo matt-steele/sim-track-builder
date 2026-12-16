@@ -2,7 +2,7 @@
 
 **Done when:** A pit lane whose exit joins the far side of the track climbs over it on a bridge at least 5 m clear, its export passes stb-validate with no errors (ground-gaps included), and the 3D preview draws the bridge
 
-**Status:** in review
+**Status:** merged (PRs #271, #272, #273)
 
 ## What exists now
 
@@ -10,7 +10,7 @@
   blend's centre passes over the road's centre line and the samples whose footprint (plus
   a 2 m shoulder) overlaps the road; the samples beside the road from each end stay at
   grade. `PitShape::crossings`; `PitWarning::NoRoomToCross` when the ramps do not fit.
-- **Heights:** each merge has `clearanceM` (default 5.5 m, 4.5 to 20 m; "Height over the
+- **Heights:** each merge has `clearanceM` (default 5.5 m, 5 to 20 m; "Height over the
   track (if it crosses)" in the merge inspector). `pit/export/lane/ramp.rs` raises the
   lane to a level deck that far over the highest road under it, with smoothstep ramps at
   10% steepest; on the bridge the lane sheds the road's shape (`lane::lifted`). The AI
