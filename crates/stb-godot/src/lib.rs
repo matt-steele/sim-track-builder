@@ -19,6 +19,7 @@ mod glue;
 mod kerb_api;
 mod land_api;
 mod line_api;
+pub mod memo;
 mod naming_api;
 mod photo_api;
 mod pit_api;

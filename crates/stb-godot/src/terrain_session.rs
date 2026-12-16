@@ -141,6 +141,13 @@ impl TerrainSession {
         if frames.is_empty() {
             return Err("the road has no samples".into());
         }
+        // The same road as last time: the shown ground already fits it, since every
+        // change to the natural ground refits it at once. Fitting again would be the
+        // costliest step of a redraw for nothing (T-162).
+        if self.shown.is_some() && self.closed == closed && self.frames == frames {
+            self.drag = None;
+            return Ok(Vec::new());
+        }
         let mut road: Vec<RoadSample> = frames.iter().map(RoadSample::from_frame).collect();
         if closed && road.len() > 1 {
             road.push(road[0]);

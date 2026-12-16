@@ -19,3 +19,11 @@ func test_choices_are_reported() -> void:
 	row.relief_box.toggled.emit(false)
 	row.exaggeration_box.item_selected.emit(3)
 	check(seen == [false, Relief.EXAGGERATIONS[3]], "reported %s" % [seen])
+
+
+func test_drive_button_asks_to_drive() -> void:
+	var row: HBoxContainer = add(PreviewOptions.new())
+	var seen := [0]
+	row.drive_requested.connect(func() -> void: seen[0] += 1)
+	row.drive_button.pressed.emit()
+	check(seen[0] == 1, "requested once")

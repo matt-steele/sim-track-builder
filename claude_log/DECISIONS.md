@@ -362,6 +362,7 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **PR titles are `<slice name> (N/M): <what>`**, so the brackets keep the count apart from the two colons. Old titles (`M2 3/8: ...`, `Reverse with a pit lane 1/3: ...`) are not rewritten; `WORK_UNITS.md` maps old names to new.
 - **`scripts/slice.sh` enforces the name** (known feature, an outcome, at most 60 characters) and creates the slice note, so the scheme is checked by a tool, not by memory.
 - **All 142 tickets were mapped to a feature and the 18 existing slices renamed**; the tracker thread applies the backfill (a Feature column, the renamed Slice values, a new legend).
+- **2026-12-16: `Duplicate`, `Superseded` and `Dropped` tickets are never picked for dev** (Matt's rule, with the tracker's new statuses and pointer column). Written into `WORK_UNITS.md`, `CLAUDE.md` and the process notes; a slice checks its tickets' status before it starts.
 
 ## 2026-12-15: CI refreshes visual goldens
 
@@ -477,3 +478,58 @@ Checked each report item against the current code first. None of the ten items w
   retiring the old handle outright (it is still the only way to try sculpting live, so it
   is a follow-up). **Why:** Matt's lost undo and unreachable point both came from the
   preview, where the tool did nothing and the old handle answered the clicks instead.
+## 2026-12-16: Editor: quick edits on large tracks
+
+- **Choice:** the 3D preview does nothing while hidden; its editing and selection
+  setters only mark it out of date, and it redraws when next shown (T-161).
+  **Alternatives:** stop `main.gd` passing the state while the map shows (the preview
+  would then open with stale knobs unless every caller remembered to resend it); a
+  timer that redraws the hidden preview later (work nobody sees). **Why:** the preview
+  already rebuilds in full when shown after an edit, so the state costs nothing to
+  carry. Measured on Laguna Seca: 430 ms to 28 ms per edit or click on the map.
+- **Choice:** a selection or editing-state change redraws the area knobs only, not the
+  ground under the areas. **Why:** the ground depends on the track alone; solving it is
+  200 ms on Laguna. Reverse: call `_sync_areas()` from the setters again.
+- **Choice:** a timed CI step on the map edit (`scripts/time-edit.sh`): over 50 ms
+  warns, over 150 ms fails, on the 5 km fixture filled with default kerbs and areas
+  (22 ms on the dev machine; 45 ms before the fix). **Alternatives:** commit the Laguna
+  save as the fixture (it carries a background photo we should not publish); fail at
+  the budget (a shared runner's noise would fail good PRs). **Why:** the limit catches
+  a gross regression such as a mesh solve on the edit path; the warning shows drift.
+  Reverse: `EDIT_BUDGET_MS`, `EDIT_FAIL_MS`, or drop the step from `rust.yml`.
+- **Choice:** the 3D preview's area ground is cached by comparing its input (the areas'
+  outlines) with last time's, in a one-entry `Memo` (T-162). **Alternatives:** a
+  "dirty" flag set by each edit that touches areas (every new edit, undo and file open
+  has to remember to set it; a missed one shows stale ground); a revision counter on
+  the document (any edit, such as a kerb, would throw the ground away). **Why:**
+  working the outlines out and comparing them is 6 ms against 185 ms for the solve,
+  and it cannot go stale. Cost: one extra copy of the outlines and meshes in memory
+  (about 1 MB on Laguna). Reverse: call `solve_ground` directly in `runoff_meshes`.
+- **Choice:** the preview skips re-uploading the area meshes by a stamp from the core
+  (`runoff_ground_stamp`), and redraws only the ground tiles the core lists as changed.
+  **Why:** building 30 tile meshes and 11,600 area vertices per edit was the next
+  cost after the solve. Reverse: `area_layer.show_ground` and `preview_view._sync_tiles`.
+- **Choice:** `TerrainSession::set_road` returns early for the road it already holds.
+  This is safe because every change to the natural ground (land points, the brush)
+  refits the shown ground at once, so the shown ground always matches the road it has.
+- **Choice:** the report lives in `claude_log/perf/edit-performance.md`, with numbers
+  from the cloud dev machine. Matt's machines will differ; the ratios should hold.
+
+
+## 3D preview: driver's-eye camera along the line (2026-12-16)
+
+- **Choice:** the camera rides the racing line at 0.95 m above the road surface, tilted to the
+  road's normal (banking and camber lean the view), looking along the line over a 6 m span.
+  **Alternatives:** level horizon (hides camber, which was asked for); a car-sized rig with
+  suspension (out of scope, no vehicle simulation). **Why:** simplest thing that shows the
+  road as a driver sees it. Reverse: `DRIVER_EYE_HEIGHT_M`, `HEADING_SPAN_M`.
+- **Choice:** entry is a "Drive the line" button in the preview's option row; keys are
+  Space, arrows, `[` `]`, C, Home, Esc; mouse drag looks around and the wheel sets speed
+  while driving. **Alternatives:** a menu item or palette command only. **Why:** visible
+  without learning keys; the palette can add the same call later.
+- **Choice:** the speed box counts in whole km/h (or mph), moved 10 at a time by the keys.
+  **Why:** a typed speed is kept as typed. Reverse: `SPEED_BOX_STEP`, `SPEED_STEP_KMH`.
+- **Choice:** zoom toward the cursor intersects the cursor ray with the plane through the
+  orbit target. **Alternatives:** raycast against the road and ground meshes (slower, and
+  misses over sky). **Why:** stable, no mesh query; the point under the cursor stays put on
+  flat ground and is close on hills. Reverse: `OrbitCamera.plane_hit`.
