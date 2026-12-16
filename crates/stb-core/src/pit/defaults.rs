@@ -1,5 +1,6 @@
 //! A new pit lane with sensible defaults, laid beside one main-track element.
 
+use super::bridge::Bridge;
 use super::markings::PitMarkings;
 use super::spec::{
     BodyAnchor, Limiter, Merge, PitBoxes, PitElement, PitLaneSpec, Side, TrackPoint,
@@ -95,6 +96,7 @@ impl PitLaneSpec {
             leave_deg: DEFAULT_LEAVE_DEG,
             area_offset_m: DEFAULT_AREA_OFFSET_M,
             clearance_m: DEFAULT_CROSSING_CLEARANCE_M,
+            bridge: Bridge::default(),
             points: Vec::new(),
         };
         let body = ElementSpec::Straight(StraightSpec {

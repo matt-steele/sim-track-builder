@@ -4,7 +4,7 @@
 
 use super::build::road_strips;
 use crate::ground::{GroundVertex, open_road_rings, open_road_seams};
-use crate::pit::PitPaint;
+use crate::pit::{PitPaint, PitStructure};
 use crate::track::{Centreline, Frame};
 
 /// A pit lane ready for the scene.
@@ -19,6 +19,9 @@ pub struct PitScene {
     /// Per lane frame, whether it is on a bridge deck over the track (T-086): the
     /// land passes under it rather than meeting its edges. Empty when nothing is.
     pub decks: Vec<bool>,
+    /// The bridges' slab, parapets, abutments and piers (T-220); empty when the lane
+    /// crosses nothing.
+    pub structure: PitStructure,
 }
 
 impl PitScene {

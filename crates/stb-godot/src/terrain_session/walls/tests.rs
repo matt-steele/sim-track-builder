@@ -118,3 +118,53 @@ fn walls_placed_in_the_editor_are_drawn_standing_on_the_ground() {
             .all(|w| w.kind == stb_core::wall::WallKind::Armco)
     );
 }
+
+#[test]
+fn a_pit_bridge_is_drawn_as_concrete_beside_the_walls() {
+    use stb_core::pit::{Beam, Part};
+    let section = |x: f64| {
+        [
+            Vec3::new(x, 6.0, 1.0),
+            Vec3::new(x, 6.0, -1.0),
+            Vec3::new(x, 5.0, -1.0),
+            Vec3::new(x, 5.0, 1.0),
+        ]
+    };
+    let mut s = TerrainSession::default();
+    s.set_walls(vec![wall(WallKind::Armco, 0.0)]);
+    let mut lane = stb_core::scene::PitScene {
+        lane: stb_core::track::Centreline::new(
+            (0..3)
+                .map(|i| {
+                    let x = f64::from(i) * 10.0;
+                    stb_core::track::Frame::flat(
+                        Vec3::new(x, 0.0, 0.0),
+                        Vec3::new(1.0, 0.0, 0.0),
+                        x,
+                        3.0,
+                        3.0,
+                    )
+                })
+                .collect(),
+            25.0,
+        )
+        .unwrap(),
+        boxes: Vec::new(),
+        paint: stb_core::pit::PitPaint::default(),
+        decks: Vec::new(),
+        structure: vec![Beam {
+            part: Part::Parapet,
+            sections: vec![section(0.0), section(4.0)],
+        }],
+    };
+    s.set_pit(Some(lane.clone()));
+    let arrays = s.wall_arrays();
+    // The user's wall first, then the bridge in concrete, at its own height.
+    assert_eq!(arrays[0].kind, WallKind::Armco);
+    assert_eq!(arrays[1].kind, WallKind::Concrete);
+    assert_eq!(y_range(&arrays[1].arrays), (5.0, 6.0));
+    // No bridge, no extra mesh.
+    lane.structure.clear();
+    s.set_pit(Some(lane));
+    assert_eq!(s.wall_arrays().len(), 1);
+}
