@@ -22,8 +22,22 @@ use crate::session::describe_error;
 
 /// Name of the worker thread, as debuggers and crash reports show it.
 const THREAD_NAME: &str = "stb-background-export";
-/// What a job that panicked reports instead of its result.
+/// What a job that panicked reports instead of its result; the panic's own text follows it.
 pub const PANIC_MESSAGE: &str = "the job stopped with an internal error";
+/// Text for a panic that carried no readable message.
+const PANIC_NO_DETAIL: &str = "no details were given";
+
+/// The report for a job that panicked: [`PANIC_MESSAGE`] and the panic's text, so the
+/// user (and a bug report) can see what stopped it instead of a bare failure.
+fn panic_report(payload: &(dyn std::any::Any + Send)) -> String {
+    // A panic carries a `&str` (literal) or a `String` (formatted); anything else is opaque.
+    let detail = payload
+        .downcast_ref::<&str>()
+        .map(|text| (*text).to_owned())
+        .or_else(|| payload.downcast_ref::<String>().cloned())
+        .unwrap_or_else(|| PANIC_NO_DETAIL.to_owned());
+    format!("{PANIC_MESSAGE}: {detail}")
+}
 
 /// What a finished job hands back: its result, or [`PANIC_MESSAGE`] if it panicked.
 pub type JobResult<R> = Result<R, String>;
@@ -198,7 +212,7 @@ fn work<J, R>(shared: &Shared<J, R>, run: fn(J) -> R) {
         };
         // Run without the lock, so requests and polls never wait for a job.
         let result =
-            catch_unwind(AssertUnwindSafe(|| run(job))).map_err(|_| PANIC_MESSAGE.to_owned());
+            catch_unwind(AssertUnwindSafe(|| run(job))).map_err(|payload| panic_report(&*payload));
         let mut slots = shared.lock();
         slots.running = None;
         slots.finished = Some((ticket, result));

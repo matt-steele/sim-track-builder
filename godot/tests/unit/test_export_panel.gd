@@ -182,8 +182,10 @@ func test_report_and_show_status_set_the_status_line() -> void:
 	check(panel.export_status.visible and panel.export_status.text == "x", "status")
 	panel._report({"ok": false, "message": "why", "note": ""})
 	check(not panel.last_ok and seen[0] == [false, "Export failed: why"], "failure %s" % [seen])
+	check(panel.failure_reason.visible and panel.failure_reason.text == "why" and panel.copy_button.visible, "reason not shown")
 	panel._report({"ok": true, "message": "/tmp/t", "note": "a note"})
 	check(panel.last_ok and seen[1][1].ends_with("a note"), "success %s" % [seen])
+	check(not panel.failure_reason.visible and not panel.copy_button.visible, "reason left showing")
 	check(panel.export_status.text.begins_with("Exported at"), "status %s" % panel.export_status.text)
 
 
@@ -211,3 +213,21 @@ func test_details_group_is_part_of_the_panel_and_passes_edits_on() -> void:
 	check(seen.is_empty(), "export result reported for an edit")
 	panel.refresh()
 	check(panel.details.text_of("city") == "Scarperia", "refresh lost the city")
+
+
+func test_copy_failure_details_puts_the_time_and_reason_on_the_clipboard() -> void:
+	var panel := _panel(TrackSession.new(), [])
+	panel._report({"ok": false, "message": "While building the track: area \"Gravel 5\" overlaps", "note": ""})
+	# The headless display server has no clipboard, so check the text that would be copied.
+	panel.copy_failure_details()
+	var copied: String = panel.failure_details
+	check(copied.begins_with("Export failed at") and copied.ends_with("overlaps"), "details %s" % copied)
+
+
+func test_show_failure_shows_and_hides_the_reason_and_copy_button() -> void:
+	var panel := _panel(TrackSession.new(), [])
+	check(not panel.failure_reason.visible and not panel.copy_button.visible, "shown at start")
+	panel._show_failure("because")
+	check(panel.failure_reason.visible and panel.copy_button.visible, "not shown")
+	panel._show_failure("")
+	check(not panel.failure_reason.visible and not panel.copy_button.visible, "not hidden")

@@ -30,6 +30,17 @@ const EXPORTING_TEXT := "Exporting..."
 const EXPORTED_TEXT := "Exported at %s"
 ## Status line after a failed export; %s is the time it failed.
 const FAILED_TEXT := "Export failed at %s"
+## Text of the button that copies a failure's details.
+const COPY_TEXT := "Copy details"
+## What is copied for a failure: the status line, then the reason.
+const DETAILS_TEXT := "%s\n%s"
+
+## Why the last export failed, in full; hidden while it did not.
+var failure_reason := Label.new()
+## Puts the last failure's details on the clipboard, for a bug report.
+var copy_button := Button.new()
+## The details the copy button copies: when it failed and why.
+var failure_details := ""
 
 var track_id := LineEdit.new()
 ## Says what is wrong with the typed id; hidden while it is fine.
@@ -87,6 +98,13 @@ func _build() -> void:
 	add_child(export_button)
 	export_status.visible = false
 	add_child(export_status)
+	failure_reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	failure_reason.add_theme_color_override("font_color", EditorTheme.COLOUR_WARNING)
+	add_child(failure_reason)
+	copy_button.text = COPY_TEXT
+	copy_button.pressed.connect(copy_failure_details)
+	add_child(copy_button)
+	_show_failure("")
 	live.text = "Re-export after each change"
 	add_child(live)
 	timer.one_shot = true
@@ -161,6 +179,7 @@ func export_track() -> bool:
 		_report({"ok": false, "message": problem, "note": ""})
 		return false
 	_show_status(EXPORTING_TEXT)
+	_show_failure("")
 	poll_timer.start()
 	return true
 
@@ -208,9 +227,12 @@ func _report(result: Dictionary) -> void:
 		if not note.is_empty():
 			message += "\n" + note
 		_show_status(EXPORTED_TEXT % time)
+		_show_failure("")
 	else:
-		message = "Export failed: %s" % message
 		_show_status(FAILED_TEXT % time)
+		_show_failure(message)
+		failure_details = DETAILS_TEXT % [export_status.text, message]
+		message = "Export failed: %s" % message
 	last_ok = ok
 	exported.emit(ok, message)
 
@@ -219,3 +241,16 @@ func _report(result: Dictionary) -> void:
 func _show_status(text: String) -> void:
 	export_status.text = text
 	export_status.visible = true
+
+
+## Shows why an export failed under the status line, with the copy button; an empty
+## `reason` hides both (the next export started or worked).
+func _show_failure(reason: String) -> void:
+	failure_reason.text = reason
+	failure_reason.visible = not reason.is_empty()
+	copy_button.visible = not reason.is_empty()
+
+
+## Puts the last failure's details (when and why) on the clipboard.
+func copy_failure_details() -> void:
+	DisplayServer.clipboard_set(failure_details)
