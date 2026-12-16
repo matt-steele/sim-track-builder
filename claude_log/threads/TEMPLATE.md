@@ -18,3 +18,7 @@
 ## Next steps
 
 1. <First thing the next thread does.>
+
+## Reviewer threads only: done state
+
+A code-review thread is **done once it has merged 15 PRs**. It then finishes any review in progress, updates this note (count of PRs merged, open PRs, merge order, anything pending), says "ready to cycle" and closes. A fresh reviewer starts from this note. Record the running count here: `PRs merged by this thread: <n> / 15`.
