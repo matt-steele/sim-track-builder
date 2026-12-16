@@ -2,7 +2,7 @@
 
 **Done when:** Laguna Seca, with the default areas overlapping three deep at the Andretti Hairpin, exports and validates with no change to the track
 
-**Status:** in progress (PR 1/1 open)
+**Status:** merged (PR #197)
 
 ## What exists now
 

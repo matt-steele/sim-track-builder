@@ -2,7 +2,7 @@
 
 **Done when:** Laguna Seca with its pit lane exports and validates with no ground gaps, with no change to the track
 
-**Status:** in progress (PR 1/1 open)
+**Status:** merged (PR #198)
 
 ## What exists now
 
