@@ -82,6 +82,16 @@ impl Session {
             .map_err(describe_error)
     }
 
+    /// Drops the boundary points area `id` does not need (T-130, one undo step) and
+    /// returns how many went.
+    ///
+    /// # Errors
+    /// An unknown area, or one that does not build, as text for the UI.
+    pub fn simplify_runoff_area(&mut self, id: &str) -> Result<usize, String> {
+        let now = self.now();
+        self.editor.simplify_runoff(id, now).map_err(describe_error)
+    }
+
     /// Replaces every area with the defaults for the current corners (a gravel trap
     /// with asphalt run-off over its inner part, outside each corner); one undo step.
     /// Returns how many areas it made.

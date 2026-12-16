@@ -3,13 +3,13 @@
 use super::error::ExportError;
 use super::paths::{
     FAST_LANE, KN5_EXTENSION, LIGHTING_INI, MAP_INI, MAP_PNG, MODELS_INI, OUTLINE_PNG, PIT_LANE,
-    PREVIEW_PNG, SURFACES_INI, UI_JSON,
+    PREVIEW_PNG, SECTIONS_INI, SURFACES_INI, UI_JSON,
 };
 use super::render::{Bounds, MapView, draw_track};
 use super::textures::{SurfaceTexture, surface_texture};
 use crate::acdata::{
-    AiParams, MapPlacement, Run, SpeedLimit, TrackInfo, lighting_ini, map_ini, models_ini,
-    surfaces_ini, ui_track_json, write_fast_lane, write_pit_lane,
+    AiParams, LapSection, MapPlacement, Run, SpeedLimit, TrackInfo, lighting_ini, map_ini,
+    models_ini, sections_ini, surfaces_ini, ui_track_json, write_fast_lane, write_pit_lane,
 };
 use crate::details::DEFAULT_TAGS;
 use crate::kn5::write_kn5;
@@ -86,6 +86,8 @@ pub struct ExportSpec {
     pub pit_ai: Option<PitAi>,
     /// The sky settings: the sun's path for `data/lighting.ini` and the place for geotags.
     pub sky: SkySettings,
+    /// The named corners as parts of the lap, for `data/sections.ini`; none writes no file.
+    pub sections: Vec<LapSection>,
 }
 
 impl ExportSpec {
@@ -105,6 +107,7 @@ impl ExportSpec {
             texture_side: DEFAULT_TEXTURE_SIDE,
             pit_ai: None,
             sky: SkySettings::default(),
+            sections: Vec::new(),
         }
     }
 }
@@ -272,6 +275,10 @@ pub fn build_track_files_with_ai(
             path: PIT_LANE.to_owned(),
             bytes: write_pit_lane(&pit.path, &spec.ai, Some(pit.limit))?,
         });
+    }
+    // The named corners, when there are any, so they show on the timing screen.
+    if !spec.sections.is_empty() {
+        files.push(text_file(SECTIONS_INI, sections_ini(&spec.sections)));
     }
     files.extend(map_files(line)?);
     files.extend(ui_images(line)?);

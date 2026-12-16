@@ -8,6 +8,7 @@ mod error;
 mod ini;
 mod lighting;
 mod map;
+mod sections;
 mod surfaces;
 mod ui;
 
@@ -18,5 +19,6 @@ pub use error::DataError;
 pub use ini::{IniWriter, models_ini};
 pub use lighting::lighting_ini;
 pub use map::{MapPlacement, map_ini};
+pub use sections::{LapSection, sections_ini};
 pub use surfaces::{SurfaceDef, surface_def, surfaces_ini};
 pub use ui::{Run, TrackInfo, ui_track_json};

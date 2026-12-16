@@ -10,7 +10,7 @@
 
 use super::document::{Document, EditError};
 use crate::ground::{
-    AreaError, BoundaryPoint, MAX_AREAS, RoadRef, RunoffArea, SurfaceKind, outline,
+    AreaError, AreaOutline, BoundaryPoint, MAX_AREAS, RoadRef, RunoffArea, SurfaceKind, outline,
 };
 use crate::kerb::KerbBands;
 use crate::layout::{Layout, Station};
@@ -64,7 +64,7 @@ fn stack_order(areas: &[RunoffArea]) -> Vec<usize> {
 
 impl Document {
     /// Index of area `id`.
-    fn area_index(&self, id: &str) -> Result<usize, EditError> {
+    pub(super) fn area_index(&self, id: &str) -> Result<usize, EditError> {
         self.runoff
             .iter()
             .position(|a| a.id == id)
@@ -74,11 +74,22 @@ impl Document {
     /// Whether `area` builds on `layout` with this document's road heights and kerbs.
     fn area_builds(&self, area: &RunoffArea, layout: &Layout) -> Result<(), AreaError> {
         // A layout too degenerate for heights builds nothing, so nothing is refused for it.
-        let kerbs = KerbBands::resolve_fitting(&self.kerbs, &self.ids, layout);
-        match self.elevation_baseline(layout) {
-            Ok(surface) => outline(area, &self.ids, layout, &surface, &kerbs).map(|_| ()),
-            Err(_) => Ok(()),
+        match self.area_outline(area, layout) {
+            Some(built) => built.map(|_| ()),
+            None => Ok(()),
         }
+    }
+
+    /// `area` resolved onto `layout` with this document's road heights and kerbs, or
+    /// `None` when the layout is too degenerate for road heights.
+    pub(super) fn area_outline(
+        &self,
+        area: &RunoffArea,
+        layout: &Layout,
+    ) -> Option<Result<AreaOutline, AreaError>> {
+        let kerbs = KerbBands::resolve_fitting(&self.kerbs, &self.ids, layout);
+        let surface = self.elevation_baseline(layout).ok()?;
+        Some(outline(area, &self.ids, layout, &surface, &kerbs))
     }
 
     /// Runs `change` on a copy of area `id` and keeps it, unless it stops the area

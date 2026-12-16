@@ -6,6 +6,7 @@
 
 mod arrange;
 mod auto_close;
+mod corner_names;
 mod describe;
 mod details;
 mod direction;
