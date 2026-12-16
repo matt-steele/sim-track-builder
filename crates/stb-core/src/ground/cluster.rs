@@ -143,9 +143,10 @@ pub fn solve_clusters(groups: &[&[AreaOutline]]) -> Vec<Result<GroundMesh, Groun
             .collect();
         for worker in workers {
             // A worker only panics if a solve did; carry that panic to the caller.
-            let done = worker
-                .join()
-                .unwrap_or_else(|p| std::panic::resume_unwind(p));
+            let done = match worker.join() {
+                Ok(done) => done,
+                Err(panic) => std::panic::resume_unwind(panic),
+            };
             for (i, result) in done {
                 results[i] = Some(result);
             }
