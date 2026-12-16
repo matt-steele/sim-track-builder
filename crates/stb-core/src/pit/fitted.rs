@@ -162,7 +162,7 @@ impl PitLaneSpec {
         // Step 4: the places, on the lane's side; any that cannot be named keeps the default.
         let at = |s: f64, fallback: &TrackPoint| {
             station_on(layout, ids, s)
-                .map_or_else(|| fallback.clone(), |station| TrackPoint { station, side })
+                .map_or(fallback.clone(), |station| TrackPoint { station, side })
         };
         let mut spec = base.clone();
         spec.anchor.at = at(window.0, &base.anchor.at);
