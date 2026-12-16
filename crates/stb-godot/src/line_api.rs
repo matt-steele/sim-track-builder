@@ -5,7 +5,7 @@
 use godot::prelude::*;
 
 use crate::TrackSession;
-use crate::glue::{outcome, points};
+use crate::glue::{outcome, points, to_vector3};
 use crate::session::{HandleView, Session};
 
 /// A map position from Godot as the session's `[x, y]`.
@@ -34,6 +34,33 @@ impl TrackSession {
             .into_iter()
             .map(GString::from)
             .collect()
+    }
+
+    /// The eye height the driver's camera starts with, metres above the road.
+    #[func]
+    fn drive_eye_height() -> f64 {
+        Session::drive_eye_height()
+    }
+
+    /// How far the driver's camera can travel, metres: the racing line's length.
+    #[func]
+    fn drive_length(&self) -> f64 {
+        self.session.drive_length()
+    }
+
+    /// The driver's eyes `s` metres along the racing line, `eye_height_m` above the road, as
+    /// `{ok, eye, forward, up}` (world `Vector3`s); `ok` is false when there is no line.
+    #[func]
+    fn drive_pose(&self, s: f64, eye_height_m: f64) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        let pose = self.session.drive_pose(s, eye_height_m);
+        d.set("ok", pose.is_some());
+        if let Some(p) = pose {
+            d.set("eye", to_vector3(p.eye));
+            d.set("forward", to_vector3(p.forward));
+            d.set("up", to_vector3(p.up));
+        }
+        d
     }
 
     /// Map points along the racing line, start to finish.
