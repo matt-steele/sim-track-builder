@@ -22,6 +22,7 @@ task is about the log itself. For binary format work also read `claude_log/AC1_F
 | Name a slice and start its note | `scripts/slice.sh check "<Feature>: <outcome>"`, then `scripts/slice.sh new "<name>" "<done when>" "<ticket ids>"` (`scripts/slice.sh features` lists the features) |
 | Open a PR with the required body parts | `scripts/open-pr.sh --base <branch> --title "<Feature>: <outcome> (1/3): ..." --body body.md --done-when "..." [--after N]` |
 | See where a PR stack stands and what to do next | `scripts/pr-stack.sh status <pr>...` (bottom first) |
+| Time an edit in the editor (best of 10, headless) | `scripts/time-edit.sh <godot> [track.stbtrack]` |
 | Why is CI red? | `scripts/ci-failures.sh <pr>` |
 | Carry a fix up a stack of branches | `scripts/pr-stack.sh sync <branch>...` |
 | Retarget the next PR after a merge (reviewer) | `scripts/pr-stack.sh retarget <pr>...` |

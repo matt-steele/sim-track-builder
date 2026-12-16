@@ -178,6 +178,14 @@ jobs:
         timeout-minutes: 5
         run: |
           scripts/run-godot-tests.sh "${{ steps.godot.outputs.bin }}" unit
+      # A map edit on the 5 km circuit with default kerbs and areas should show in under
+      # 50 ms (best of 10): over that warns, over 150 ms fails. Timed on Linux only, so
+      # one runner type sets the numbers.
+      - name: Edit time budget (T-161)
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        run: |
+          scripts/time-edit.sh "${{ steps.godot.outputs.bin }}"
       - name: Assemble a runnable bundle
         run: |
           mkdir -p bundle/godot-app
