@@ -154,6 +154,8 @@ fn take_naming_sky_and_kind(doc: &mut Document) {
     // The ground material, when it names a known one (T-216).
     doc.ground_material =
         super::ground_material::take_ground_material(&mut doc.meta.scenario_extras);
+    // The white edge line, when the field is a true or false value (T-231).
+    doc.edge_lines = super::edge_lines::take_edge_lines(&mut doc.meta.scenario_extras);
     // Corner names, those that sit on this track's elements.
     doc.corner_names =
         super::corner_names::take_corner_names(&mut doc.meta.scenario_extras, &doc.ids);
@@ -206,6 +208,7 @@ impl Document {
         self.write_timing_line(&mut save);
         self.write_sky(&mut save);
         self.write_ground_material(&mut save);
+        self.write_edge_lines(&mut save);
         self.write_corner_names(&mut save);
         self.write_point_to_point(&mut save);
         self.write_photo(&mut save);
