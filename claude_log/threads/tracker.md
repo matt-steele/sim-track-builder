@@ -76,7 +76,7 @@ Other tabs:
 
 ## Things the next thread should know
 
-- The requirements doc was last updated for T-180 (terrain curves, in MESH-6), T-164 (even grade between nearby roads) and the ground-model sign-off (SURF-8, MESH-6). The newer slices (sky T-187, road wear T-175, scenery plan, pit crossing T-086, point-to-point T-071, procedural terrain T-042, trace T-147) may not be reflected in the doc yet. Review the doc against the tracker and add short entries where a requirement changed.
+- The requirements doc was brought up to date on 2026-12-16 (ENV-4 sky, SURF-6 pit crossing, TRK-12 point-to-point, TRK-14 trace, MESH-3 textures and road wear, ENV-2 scenery plan, ENV-1 procedural terrain). Next review: when T-043, T-058 and the rest of the scenery slices merge.
 - Skills for slice picking and backlog picking live in the dev repo, not here. PR #203 teaches them to skip Duplicate, Superseded and Dropped. I could not verify the merge.
 - `gh api` was refused in this thread. Use `mcp__hearthbot__list_prs` to check PR state.
 - Two bad-row mistakes this thread, both fixed: a queue marker written one row off (T-128 versus T-129), and a copy that briefly overwrote T-174. Read column A before every write and read a sample back afterwards.
