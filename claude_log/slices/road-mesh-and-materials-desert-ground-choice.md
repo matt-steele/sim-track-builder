@@ -10,10 +10,16 @@
   (`dry_dirt.png`, `scrub.png`, about 5.4 MB together) with licence records in
   `manifest.json`; `LibraryTexture::{DryDirt, Scrub}`; `texture::GroundMaterial` (lawn,
   dry dirt, scrub: ids, labels, the library texture behind each).
+- **PR 2 (save and export):** the track's `groundMaterial` save field (id text, written only
+  when not lawn; `editor::ground_material`), `Editor::set_ground_material` (one undo step,
+  no layout rebuild), `ExportSpec::ground_material`. Only `SurfaceTexture::{Grass,
+  GrassNormal}` follow it (`ground_for`, `image_for`), under the same `grass.dds` and
+  `grass_nm.dds` names, so materials and shaders are unchanged. The texture cache keys on
+  the material (`encoded_for`); sizes and the budget are identical for every material.
 
 ## Follow-ups
 
-- PR 2: export and saved track. PR 3: app card and preview, Cholla fixture check.
+- PR 3: app card and preview, Cholla fixture check.
 - Ground taken from the user's photo is T-218, not this slice.
 
 ## Wrap-up

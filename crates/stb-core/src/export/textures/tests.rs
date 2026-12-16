@@ -128,3 +128,34 @@ fn the_road_macro_carries_the_wear_at_four_times_the_side() {
         Err(ExportError::Ai(_))
     ));
 }
+
+#[test]
+fn the_ground_material_picks_the_grass_and_is_cached_per_material() {
+    use super::{encoded_for, layer_textures_for, prepare_textures_for, surface_texture_for};
+    use crate::texture::GroundMaterial;
+    // Different materials give different grass bytes, and the cache follows the choice.
+    let lawn = encoded_for(SurfaceTexture::Grass, 44, GroundMaterial::Lawn);
+    let dirt = encoded_for(SurfaceTexture::Grass, 44, GroundMaterial::DryDirt);
+    assert_ne!(lawn, dirt);
+    assert!(std::sync::Arc::ptr_eq(
+        &dirt,
+        &encoded_for(SurfaceTexture::Grass, 44, GroundMaterial::DryDirt)
+    ));
+    // The default wrappers are the lawn.
+    assert_eq!(encoded(SurfaceTexture::Grass, 44), lawn);
+    // A kind that ignores the material is the same for all of them.
+    assert_eq!(
+        encoded_for(SurfaceTexture::Sand, 40, GroundMaterial::Scrub),
+        encoded_for(SurfaceTexture::Sand, 40, GroundMaterial::Lawn)
+    );
+    // The entry keeps its file name; the layers' grass normal follows the material.
+    let entry = surface_texture_for(SurfaceTexture::Grass, 44, GroundMaterial::Scrub);
+    assert_eq!(entry.name, SurfaceTexture::Grass.file_name());
+    let macro_tex = surface_texture(SurfaceTexture::RoadMacro, 44);
+    let on_dirt = layer_textures_for(44, macro_tex.clone(), GroundMaterial::DryDirt);
+    let on_lawn = layer_textures_for(44, macro_tex, GroundMaterial::Lawn);
+    assert_ne!(on_dirt.grass_normal.data, on_lawn.grass_normal.data);
+    assert_eq!(on_dirt.land_mask.data, on_lawn.land_mask.data);
+    prepare_textures_for(&[SurfaceTexture::Grass], 44, GroundMaterial::Scrub);
+    assert!(is_cached(SurfaceTexture::Grass, 44));
+}
