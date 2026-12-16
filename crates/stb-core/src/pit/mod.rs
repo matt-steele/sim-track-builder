@@ -19,6 +19,7 @@ mod paint;
 mod place;
 mod reverse;
 mod shape;
+mod side;
 mod spec;
 #[cfg(test)]
 pub(crate) mod test_support;

@@ -197,3 +197,25 @@ fn the_area_width_sets_every_body_element_and_the_profile_a_preset() {
             .is_err()
     );
 }
+
+#[test]
+fn moving_the_body_across_takes_its_merges_and_boxes() {
+    let mut doc = with_pit();
+    let old = doc.pit_lane().unwrap().anchor.at.side;
+    let new = old.opposite();
+    doc.set_pit_setting(BODY_SIDE_SETTING, serde_json::to_value(new).unwrap())
+        .unwrap();
+    let pit = doc.pit_lane().unwrap();
+    for side in [
+        pit.anchor.at.side,
+        pit.entry.at.side,
+        pit.exit.at.side,
+        pit.boxes.side,
+    ] {
+        assert_eq!(side, new);
+    }
+    assert!(
+        doc.set_pit_setting(BODY_SIDE_SETTING, serde_json::json!(3))
+            .is_err()
+    );
+}
