@@ -11,6 +11,8 @@ const FALLBACK_COLOUR := Color(0.5, 0.5, 0.5)
 const ROAD_MACRO := "road_macro.dds"
 ## The `.kn5` name of the land's macro image, which carries the site photo (T-218).
 const LAND_MACRO := "land_macro.dds"
+## The `.kn5` name of the land's mask, which the site photo's colours fill (T-241).
+const LAND_MASK := "land_mask.dds"
 
 ## Texture side, pixels (TrackShaders' preview size unless a test asks for less).
 var texture_side: int = TrackShaders.PREVIEW_TEXTURE_SIDE
@@ -117,13 +119,22 @@ func set_land_macro(data: Dictionary) -> void:
 			_bind_land_macro(material, TrackShaders.part_shading(part).get("textures", {}))
 
 
-## Puts the land macro (or the plain one) on `material` if it samples it; `textures` is
-## the material's uniform to texture name table.
+## Puts the land's photo on `material` if it samples the land macro, or the plain ground
+## back; `textures` is the material's uniform to texture name table. With a photo the mask
+## comes from the photo's colours and each detail layer is a ground class's own texture
+## (T-241); without one every layer is the grass detail, as the export writes it.
 func _bind_land_macro(material: ShaderMaterial, textures: Dictionary) -> void:
+	if not textures.values().has(LAND_MACRO):
+		return
+	var photo := _land_macro.has("rgba")
+	var layered: Dictionary = TrackShaders.photo_land_textures() if photo else textures
 	for uniform in textures:
-		if textures[uniform] != LAND_MACRO:
-			continue
-		var texture: Texture2D = image_texture(_land_macro) if _land_macro.has("rgba") else texture_named(LAND_MACRO)
-		material.set_shader_parameter(uniform, texture)
-		material.set_shader_parameter("plan_macro_origin", Vector2(_land_macro.get("min_x", 0.0), _land_macro.get("min_z", 0.0)))
-		material.set_shader_parameter("plan_macro_size", _land_macro.get("size_m", 0.0))
+		var name: String = textures[uniform]
+		if name == LAND_MACRO:
+			material.set_shader_parameter(uniform, image_texture(_land_macro) if photo else texture_named(LAND_MACRO))
+		elif name == LAND_MASK and photo and _land_macro.has("mask"):
+			material.set_shader_parameter(uniform, image_texture(_land_macro["mask"]))
+		elif layered.has(uniform):
+			material.set_shader_parameter(uniform, texture_named(layered[uniform]))
+	material.set_shader_parameter("plan_macro_origin", Vector2(_land_macro.get("min_x", 0.0), _land_macro.get("min_z", 0.0)))
+	material.set_shader_parameter("plan_macro_size", _land_macro.get("size_m", 0.0))

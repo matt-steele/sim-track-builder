@@ -140,6 +140,45 @@ func test_set_land_macro_lays_the_photo_by_world_position_or_puts_the_plain_macr
 	check_near(land.get_shader_parameter("plan_macro_size"), 0.0, "square cleared")
 
 
+func test_set_land_macro_picks_a_detail_texture_per_class_from_the_photos_mask() -> void:
+	var made := _materials()
+	var land: ShaderMaterial = made.for_part(TrackShaders.land_part())
+	var plain_mask: Texture2D = land.get_shader_parameter("tx_mask")
+	var grass: Texture2D = land.get_shader_parameter("tx_detail_r")
+	check(land.get_shader_parameter("tx_detail_g") == grass, "one detail without a photo")
+	var colour := PackedByteArray()
+	for i in 16:
+		colour.append_array(PackedByteArray([60, 120, 30, 255]))
+	var mask_rgba := PackedByteArray()
+	for i in 4:
+		mask_rgba.append_array(PackedByteArray([0, 255, 0, 0]))
+	var mask := {"width": 2, "height": 2, "rgba": mask_rgba}
+	made.set_land_macro({"width": 4, "height": 4, "rgba": colour, "mask": mask, "min_x": 0.0, "min_z": 0.0, "size_m": 100.0})
+	var picked: Texture2D = land.get_shader_parameter("tx_mask")
+	check(picked != plain_mask and picked.get_width() == 2, "the photo's mask drawn")
+	check_near(picked.get_image().get_pixel(0, 0).g, 1.0, "mask pixels")
+	check(land.get_shader_parameter("tx_detail_r") == grass, "grass stays the first layer")
+	var dirt: Texture2D = land.get_shader_parameter("tx_detail_g")
+	check(dirt != grass, "dirt is the second layer")
+	check(land.get_shader_parameter("tx_detail_b") != dirt, "scrub is the third")
+	check(land.get_shader_parameter("tx_detail_a") != dirt, "gravel is the fourth")
+	check(land.get_shader_parameter("tx_detail_nm") != null, "normal map kept")
+	# Without the photo the plain mask and one detail come back.
+	made.set_land_macro({})
+	check(land.get_shader_parameter("tx_mask") == plain_mask, "plain mask back")
+	check(land.get_shader_parameter("tx_detail_g") == grass, "one detail again")
+
+
+func test_photo_land_textures_name_a_texture_for_every_detail_layer() -> void:
+	var table: Dictionary = TrackShaders.photo_land_textures()
+	var layers := ["tx_detail_r", "tx_detail_g", "tx_detail_b", "tx_detail_a"]
+	var seen := {}
+	for uniform in layers:
+		check(table.has(uniform), "%s named" % uniform)
+		seen[table[uniform]] = true
+	check(seen.size() == 4, "four different details")
+
+
 func test_set_ground_swaps_the_land_texture_on_built_materials() -> void:
 	var made := _materials()
 	var land: ShaderMaterial = made.for_part(TrackShaders.land_part())

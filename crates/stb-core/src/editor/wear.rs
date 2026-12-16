@@ -7,7 +7,7 @@ use crate::acdata::AiParams;
 use crate::line::ai_centreline_on;
 use crate::mesh::PlanFrame;
 use crate::scene::{TextureLayout, land_plan, starting_at};
-use crate::site_photo::macro_side as land_macro_side;
+use crate::site_photo::{class_mask, macro_side as land_macro_side, mask_side};
 use crate::surface::{RoadSurface, lift};
 use crate::texture::Image;
 use crate::track::Centreline;
@@ -18,6 +18,9 @@ use crate::wear::{macro_side, road_wear};
 pub struct LandMacro {
     /// The photo laid over the frame.
     pub image: Image,
+    /// What the ground is at each place on it, as the export's mask says (T-241): the
+    /// weight of lawn, dry dirt, scrub and gravel in red, green, blue and alpha.
+    pub mask: Image,
     /// The square of ground the image covers, as the export's land UVs use.
     pub frame: PlanFrame,
 }
@@ -91,7 +94,8 @@ impl Editor {
         let frame = land_plan(self.export_road(&surface)?.frames());
         // Step 3: the photo laid on it, at the size the export makes it.
         let image = photo.macro_image(&frame, land_macro_side(side));
-        Some(LandMacro { image, frame })
+        let mask = class_mask(&image, mask_side(image.width()));
+        Some(LandMacro { image, mask, frame })
     }
 }
 

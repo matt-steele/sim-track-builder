@@ -117,3 +117,36 @@ fn only_the_grass_textures_follow_the_ground_material() {
 fn the_ground_textures_are_the_grass_and_its_normal_map() {
     assert_eq!(ground_texture_names(), vec!["grass.dds", "grass_nm.dds"]);
 }
+
+#[test]
+fn the_photo_land_table_names_a_detail_per_layer() {
+    // The mask's channel order: grass, then the photo's three classes.
+    let table = photo_land_textures();
+    let at = |uniform: &str| {
+        table
+            .iter()
+            .find(|(name, _)| *name == uniform)
+            .map(|(_, file)| file.as_str())
+    };
+    assert_eq!(at("tx_detail_r"), Some("grass.dds"));
+    assert_eq!(at("tx_detail_g"), Some("land_dirt.dds"));
+    assert_eq!(at("tx_detail_b"), Some("land_scrub.dds"));
+    assert_eq!(at("tx_detail_a"), Some("land_gravel.dds"));
+}
+
+#[test]
+fn the_photo_lands_extra_details_are_made_at_half_the_side() {
+    // A grey square, half the preview side as the export makes it, one per class.
+    for name in ["land_dirt.dds", "land_scrub.dds", "land_gravel.dds"] {
+        let image = texture_image(name, 32).unwrap();
+        assert_eq!((image.width(), image.height()), (16, 16), "{name}");
+        assert!(
+            image
+                .rgba()
+                .chunks_exact(4)
+                .all(|p| p[0] == p[1] && p[1] == p[2])
+        );
+    }
+    // And they are not on the list of textures that follow the ground material.
+    assert!(!ground_texture_names().contains(&"land_dirt.dds"));
+}

@@ -2,6 +2,7 @@
 //! and DDS format.
 
 use crate::scene::{LayerNames, Surface};
+use crate::site_photo::LandClass;
 use crate::texture::{
     DdsFormat, FLAT_NORMAL, GroundMaterial, Image, LibraryTexture, drift, flat, grain, kerb,
     normal_map, runoff, with_alpha,
@@ -211,6 +212,20 @@ impl SurfaceTexture {
             area_grain_normal: Self::AreaGrainNormal.file_name(),
             area_normal: Self::AreaNormal.file_name(),
             area_maps: Self::AreaMaps.file_name(),
+        }
+    }
+
+    /// [`Self::layer_names`] for a land with a site photo (T-241): the land's three extra
+    /// detail layers are named too, in the mask's channel order after the grass.
+    #[must_use]
+    pub fn photo_layer_names() -> LayerNames<'static> {
+        LayerNames {
+            land_details: Some([
+                LandClass::DryDirt.detail_file(),
+                LandClass::Scrub.detail_file(),
+                LandClass::Gravel.detail_file(),
+            ]),
+            ..Self::layer_names()
         }
     }
 
