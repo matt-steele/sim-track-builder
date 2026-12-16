@@ -13,6 +13,7 @@ const SURFACE_FIELD := "surface"
 
 const RunoffView := preload("res://ui/runoff_view.gd")
 const BandTool := preload("res://ui/runoff_band_tool.gd")
+const Rows := preload("res://ui/runoff_rows.gd")
 
 ## What the next map click adds.
 enum Adding { NOTHING, AREA, POINT, BAND }
@@ -33,6 +34,10 @@ const BAND_START_TEXT := "Click where it starts"
 const BAND_END_TEXT := "Click where it ends"
 const BAND_WIDTH_TEXT := "Band width"
 const BAND_HINT_TEXT := "Click beside the road where the band starts, then where it ends. It goes on the side of the first click."
+const SIMPLIFY_TEXT := "Simplify"
+const SIMPLIFY_TOOLTIP := "Drop the boundary points the selected area does not need, keeping its shape (one undo step)"
+const SIMPLIFIED_TEXT := "Simplified: %d points dropped"
+const ALREADY_SIMPLE_TEXT := "Nothing to simplify"
 const BROKEN_MARK := "  ⚠"
 ## Rows the layer list shows before it scrolls, and the height of one, pixels.
 const VISIBLE_ROWS := 5
@@ -43,6 +48,9 @@ var layer_list := ItemList.new()
 var add_menu := MenuButton.new()
 var surface_menu := MenuButton.new()
 var remove_button := Button.new()
+var simplify_button := Button.new()
+var group_menu := OptionButton.new()
+var simplify_note := Label.new()
 var up_button := Button.new()
 var down_button := Button.new()
 var edit_toggle := CheckButton.new()
@@ -60,6 +68,8 @@ var adding_kind := Adding.NOTHING
 var _pending_surface := ""
 ## Area ids in the order the list shows them (top of the stack first).
 var _listed: Array[String] = []
+## How the list is ordered (`runoff_rows.gd` Order).
+var list_order: Rows.Order = Rows.Order.BY_CORNER
 var _surfaces: Array = []
 
 
@@ -69,6 +79,10 @@ func _build() -> void:
 	defaults_button.tooltip_text = DEFAULTS_TOOLTIP
 	defaults_button.pressed.connect(place_defaults)
 	add_child(defaults_button)
+	for label: String in Rows.ORDER_LABELS:
+		group_menu.add_item(label)
+	group_menu.item_selected.connect(func(i: int) -> void: set_list_order(i as Rows.Order))
+	add_child(group_menu)
 	layer_list.custom_minimum_size.y = VISIBLE_ROWS * ROW_PX
 	layer_list.item_selected.connect(func(i: int) -> void: select_area(_listed[i]))
 	add_child(layer_list)
@@ -86,6 +100,7 @@ func _build() -> void:
 		row.add_child(control)
 	add_child(row)
 	add_child(_selected_row())
+	add_child(simplify_note)
 	add_child(_band_row())
 	edit_toggle.text = "Edit on map"
 	edit_toggle.toggled.connect(set_editing)
@@ -108,8 +123,12 @@ func _selected_row() -> HBoxContainer:
 	surface_menu.get_popup().index_pressed.connect(func(i: int) -> void: change_surface(_surfaces[i]["value"]))
 	remove_button.text = REMOVE_AREA_TEXT
 	remove_button.pressed.connect(remove_selected_area)
-	row.add_child(surface_menu)
-	row.add_child(remove_button)
+	simplify_button.text = SIMPLIFY_TEXT
+	simplify_button.tooltip_text = SIMPLIFY_TOOLTIP
+	simplify_button.pressed.connect(simplify_selected)
+	simplify_note.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
+	for control in [surface_menu, remove_button, simplify_button]:
+		row.add_child(control)
 	return row
 
 
@@ -186,6 +205,7 @@ func _stop_adding() -> void:
 
 ## Drops the selection without reporting it (the editor calls this when something else is picked).
 func clear_selection() -> void:
+	simplify_note.text = ""
 	selected_area = ""
 	selected_handle = ""
 
@@ -204,6 +224,8 @@ func select_handle(id: String) -> void:
 
 ## Sets the selection without reporting it, and clears the element selection.
 func _select(area: String, handle: String) -> void:
+	if area != selected_area:
+		simplify_note.text = ""
 	selected_area = area
 	selected_handle = handle
 	session.select(-1)
@@ -324,25 +346,56 @@ func row_text(view: Dictionary) -> String:
 func refresh() -> void:
 	var views: Array = session.runoff_views()
 	_drop_missing_selection(views)
-	layer_list.clear()
-	_listed.clear()
-	for i in range(views.size() - 1, -1, -1):
-		var view: Dictionary = views[i]
-		layer_list.add_item(row_text(view))
-		_listed.append(view["id"])
-		if view["id"] == selected_area:
-			layer_list.select(layer_list.item_count - 1)
+	_fill_list(views)
 	layer_list.visible = not views.is_empty()
 	add_menu.text = PLACE_AREA_TEXT if adding_kind == Adding.AREA else ADD_AREA_TEXT
 	band_menu.text = band_menu_text()
 	up_button.disabled = selected_area == ""
 	down_button.disabled = selected_area == ""
 	remove_button.disabled = selected_area == ""
+	simplify_button.disabled = selected_area == ""
+	group_menu.visible = not views.is_empty()
 	surface_menu.disabled = selected_area == ""
 	surface_menu.text = _surface_menu_text(views)
 	point_button.disabled = not editing() or selected_area == ""
 	point_button.text = ADDING_POINT_TEXT if adding_kind == Adding.POINT else ADD_POINT_TEXT
 	hint.text = _hint_text(views.is_empty())
+
+
+## Fills the list from `views` in the chosen order: a muted heading row above each
+## corner's areas when grouped by corner, then the selected area highlighted and in view.
+func _fill_list(views: Array) -> void:
+	layer_list.clear()
+	_listed.clear()
+	var by_id := {}
+	for view: Dictionary in views:
+		by_id[view["id"]] = view
+	for row: Dictionary in Rows.rows(views, list_order):
+		var index := layer_list.add_item(row["heading"] if row["id"] == "" else row_text(by_id[row["id"]]), null, row["id"] != "")
+		_listed.append(row["id"])
+		if row["id"] == "":
+			layer_list.set_item_custom_fg_color(index, Rows.HEADING_COLOUR)
+		elif row["id"] == selected_area:
+			layer_list.select(index)
+			layer_list.ensure_current_is_visible()
+
+
+## Orders the list by corner or by layer.
+func set_list_order(order: Rows.Order) -> void:
+	list_order = order
+	group_menu.select(order)
+	refresh()
+
+
+## Drops the selected area's unneeded boundary points (T-130) and says how many went.
+func simplify_selected() -> bool:
+	if selected_area == "":
+		return false
+	var result: Dictionary = session.simplify_runoff_area(selected_area)
+	simplify_note.text = ""
+	if result["error"] == "":
+		simplify_note.text = SIMPLIFIED_TEXT % result["removed"] if result["removed"] > 0 else ALREADY_SIMPLE_TEXT
+	return report(result["error"])
 
 
 ## The surface menu's text: the selected area's surface, or a prompt with none selected.
