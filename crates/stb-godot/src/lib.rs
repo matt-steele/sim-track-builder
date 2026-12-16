@@ -21,6 +21,7 @@ mod kerb_api;
 mod land_api;
 mod line_api;
 pub mod memo;
+pub mod memo_set;
 mod naming_api;
 mod photo_api;
 mod pit_api;
