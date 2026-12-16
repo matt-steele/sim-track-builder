@@ -27,6 +27,7 @@ mod shapes;
 mod spec;
 mod station;
 mod table;
+mod trace;
 
 pub use autoclose::{CLOSING_TIGHTNESS, closing_elements};
 pub use build::{
@@ -52,3 +53,6 @@ pub use shapes::{MAX_TURN_DEG, MAX_WIDTH_CHANGE, clamp_change, smootherstep};
 pub use spec::{ApexType, CornerSpec, ElementSpec, Pose, StraightSpec, TrackSpec, TurnDirection};
 pub use station::{Station, station_at, station_s};
 pub use table::{MAX_WIDTH_M, MIN_WIDTH_M, clamp_width};
+pub use trace::{
+    MAX_TRACE_POINTS, MIN_CLICK_SPACING_M, MIN_TRACE_POINTS, TraceError, TraceFit, fit_trace,
+};
