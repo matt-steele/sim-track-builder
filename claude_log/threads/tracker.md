@@ -38,7 +38,7 @@ Row number = ticket number + 1 (T-100 is row 101). **Always read the id column (
 | P | Slice, named "<Feature>: <outcome>" |
 | Q | Duplicate of / superseded by, or the reason for a dropped ticket |
 
-Next fresh id: **T-209** (last row is T-208 at row 209). Check column A first.
+Next fresh id: **T-212** (last row is T-211 at row 212). Check column A first.
 
 To add a row: `copyPaste` an existing row (PASTE_NORMAL, columns 0 to 17) onto the new row so the formats and dropdowns carry over, then `update_values` on `A:Q`. Do the copy from the row **above** the new one, not from a row you are about to overwrite.
 
@@ -87,3 +87,4 @@ Other tabs:
 - T-194 (ground from the outermost drivable surface, P1) is next. Then Q-01: T-200 CC0 texture library plus T-201 size budget (one slice), then Q-02: T-202 HDRI skies.
 - T-203 (in-app satellite download) is Dropped: licensing.
 - Q-03 (after T-175): T-204 to T-208, "Road mesh and materials: road wear from g-load" (spec in project files `road-wear-gload/ticket-spec.md`). Approved by Matt 2026-12-16.
+- 2026-12-16 17:29 UTC: Matt approved all of DECISIONS.md, scenery/PROPOSAL.md and texture-quality/PROPOSAL.md (satellite download stays Dropped, T-203). Scenery stays in queue order N-16.x. Remaining texture slices: T-209 (Q-04), T-210 (Q-05), T-211 (Q-06).

@@ -3,6 +3,8 @@
 Reversible choices threads made on their own, for Matt to review. Newest last.
 Format: date, decision, why, and how to reverse it.
 
+**Review status:** Matt reviewed and approved every entry up to and including 2026-12-16 (his message of 2026-12-16 17:29 UTC). Entries added after that are still to review.
+
 ## 2026-12-15: top-down editor slice (PRs #15, #17)
 
 - **Editor model in `stb-core::editor`, not in `stb-godot`.** Why: it stays engine-free and falls under the core's 100% function coverage gate. The parked draft's Rust editor kept it in `stb-godot`. Reverse: move the module; the API is unchanged.
