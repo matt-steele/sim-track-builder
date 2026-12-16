@@ -90,3 +90,26 @@ func test_falloff_ranges_come_from_the_core() -> void:
 	check(is_equal_approx(panel.slope_spin.min_value, limits["min_slope"] * TerrainPanel.PERCENT), "slope range")
 	check(is_equal_approx(panel.gap_spin.max_value, limits["max_gap"]), "gap range")
 	check(panel.slope_spin.suffix == "%", "slope in percent")
+
+
+func test_adding_and_drawing_take_turns_and_curves_share_the_selection() -> void:
+	var panel := _panel()
+	panel.set_editing(true)
+	panel.curves.draw_button.button_pressed = true
+	check(panel.drawing() and not panel.adding() and panel.selected_point == "", "drawing")
+	panel.add_button.button_pressed = true
+	check(panel.adding() and not panel.drawing(), "adding did not end drawing")
+	panel.add_button.button_pressed = false
+	panel.curves.draw_button.button_pressed = true
+	check(panel.curves.tap(Vector2(0, -100)), "tap")
+	var id: String = panel.curves.selected_curve
+	check(panel.has_selection(), "curve selection")
+	var point: String = panel.session.land_points()[0]["id"]
+	panel.select_point(point)
+	check(panel.selected_point == point and not panel.curves.has_selection(), "point pick kept the curve")
+	panel.select_curve(id, 0)
+	check(panel.selected_point == "" and panel.curves.selected_curve == id, "curve pick kept the point")
+	check(panel.remove_selected() and panel.session.land_curves().is_empty(), "remove curve")
+	panel.curves.draw_button.button_pressed = true
+	panel.set_editing(false)
+	check(not panel.curves.drawing() and not panel.has_selection(), "editing off kept drawing")

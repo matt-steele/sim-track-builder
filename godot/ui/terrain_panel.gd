@@ -2,12 +2,14 @@
 ## the map and can be dragged), add a point where the map is next clicked, and pick a
 ## point from the list. The selected point's height and radius are edited in the
 ## inspector (terrain_inspector.gd). Point drags on the map come here as edits too.
-## Below the points, the track's falloff settings (T-164): how the land falls away from
-## the road, the steepest bank, and the widest gap between roads graded straight across.
+## Below the points, the terrain curves (terrain_curves.gd: draw a curve, pick one), then
+## the track's falloff settings (T-164): how the land falls away from the road, the
+## steepest bank, and the widest gap between roads graded straight across.
 ## Ranges come from the core (NFR-18).
 extends "res://ui/panel.gd"
 
 const UnitSpin := preload("res://ui/unit_spin.gd")
+const TerrainCurves := preload("res://ui/terrain_curves.gd")
 
 ## Words shown in the card.
 const ADD_TEXT := "Add point"
@@ -34,6 +36,8 @@ var width_spin: SpinBox = UnitSpin.new()
 var slope_spin: SpinBox = UnitSpin.new()
 var gap_spin: SpinBox = UnitSpin.new()
 var falloff_hint := Label.new()
+## The terrain curves section, which holds the curve selection.
+var curves: VBoxContainer = TerrainCurves.new()
 ## The selected point's id, or empty.
 var selected_point := ""
 
@@ -47,14 +51,34 @@ func _build() -> void:
 	add_child(edit_toggle)
 	add_button.toggle_mode = true
 	add_button.text = ADD_TEXT
-	add_button.toggled.connect(func(_on: bool) -> void: selection_changed.emit())
+	add_button.toggled.connect(_on_add_toggled)
 	add_child(add_button)
 	add_child(point_list)
 	hint.text = HINT_TEXT
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
 	add_child(hint)
+	curves.build(session, heading)
+	curves.edit_done.connect(report)
+	curves.draw_button.toggled.connect(_on_draw_toggled)
+	curves.selection_changed.connect(func() -> void: selection_changed.emit())
+	add_child(curves)
 	_build_falloff()
+
+
+## Adding a point and drawing a curve take turns: starting one ends the other.
+func _on_add_toggled(on: bool) -> void:
+	if on and curves.drawing():
+		curves.set_drawing(false)
+	selection_changed.emit()
+
+
+## Drawing a curve ends adding a point and drops the point selection.
+func _on_draw_toggled(on: bool) -> void:
+	if on:
+		add_button.set_pressed_no_signal(false)
+		selected_point = ""
+		selection_changed.emit()
 
 
 ## The falloff heading, its three number boxes and their hint.
@@ -100,24 +124,45 @@ func adding() -> bool:
 	return editing() and add_button.button_pressed
 
 
-## Turns terrain editing on or off; turning it off drops the selection and any pending add.
+## Whether the next map clicks add points to a terrain curve.
+func drawing() -> bool:
+	return editing() and curves.drawing()
+
+
+## Turns terrain editing on or off; turning it off drops the selection, any pending add
+## and any curve being drawn.
 func set_editing(on: bool) -> void:
 	edit_toggle.set_pressed_no_signal(on)
 	if not on:
-		selected_point = ""
+		clear_selection()
 		add_button.set_pressed_no_signal(false)
+		curves.draw_button.set_pressed_no_signal(false)
 	selection_changed.emit()
 
 
-## Selects point `id`.
+## Selects point `id`; it replaces any curve selection.
 func select_point(id: String) -> void:
 	selected_point = id
+	curves.clear_selection()
 	selection_changed.emit()
+
+
+## Selects point `index` of terrain curve `id` (-1 for the whole curve); it replaces any
+## terrain point selection.
+func select_curve(id: String, index: int) -> void:
+	selected_point = ""
+	curves.select(id, index)
 
 
 ## Drops the selection (when something else on the map is picked).
 func clear_selection() -> void:
 	selected_point = ""
+	curves.clear_selection()
+
+
+## Whether a terrain point or curve is selected.
+func has_selection() -> bool:
+	return selected_point != "" or curves.has_selection()
 
 
 ## Adds a point at map position `at`, selects it and ends adding.
@@ -135,8 +180,10 @@ func move_point(id: String, at: Vector2) -> bool:
 	return report(session.move_land_point(id, at))
 
 
-## Removes the selected point.
+## Removes the selected terrain point, else the selected curve point (or curve).
 func remove_selected() -> bool:
+	if selected_point == "" and curves.has_selection():
+		return curves.remove_selected()
 	var id := selected_point
 	selected_point = ""
 	return report(session.remove_land_point(id))
@@ -159,6 +206,7 @@ func refresh() -> void:
 	add_button.disabled = not editing()
 	add_button.text = ADDING_TEXT if adding() else ADD_TEXT
 	_show_list(points)
+	curves.refresh(editing())
 	var blend: Dictionary = session.land_blend()
 	width_spin.show_metric(blend["width"])
 	slope_spin.show_metric(blend["max_slope"] * PERCENT)
