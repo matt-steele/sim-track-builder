@@ -18,8 +18,8 @@ const AREA_MAPS: [u8; 4] = [u8::MAX, u8::MAX, 0, u8::MAX];
 /// one compression block.
 const PLAIN_SIDE: u32 = 4;
 /// Side of the land's no-photo macro colour, pixels: slow patches over the 4 km land
-/// square, about 4 m a pixel (T-235). The budget already counts the land's macro
-/// at a photo's larger side, so this never pushes an export over.
+/// square, about 4 m a pixel (T-235). The budget counts the land's macro at
+/// the larger of this and a photo's side.
 const DRIFT_SIDE: u32 = 1024;
 /// The areas' diffuse alpha: AC's `NMDetail` shows the detail by `1 - alpha`, so
 /// this is half grain.
