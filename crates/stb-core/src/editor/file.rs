@@ -123,14 +123,19 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     doc.sectors = super::sectors::take_sector_lines(&mut doc.meta.scenario_extras, &doc.ids);
     // A separate timing line, when it reads and sits on this track.
     doc.timing_line = super::timing_line::take_timing_line(&mut doc.meta.scenario_extras, &doc.ids);
+    take_naming_and_sky(&mut doc);
+    // The background photo, with its image moved out of the kept assets.
+    doc.photo = super::photo::take_photo(&mut doc.meta.scenario_extras, &mut doc.meta.assets);
+    Ok(doc)
+}
+
+/// Takes the corner names and the sky settings out of `doc`'s extra fields.
+fn take_naming_and_sky(doc: &mut Document) {
     // The sky and light settings, when they read and are within range.
     doc.sky = super::sky::take_sky(&mut doc.meta.scenario_extras);
     // Corner names, those that sit on this track's elements.
     doc.corner_names =
         super::corner_names::take_corner_names(&mut doc.meta.scenario_extras, &doc.ids);
-    // The background photo, with its image moved out of the kept assets.
-    doc.photo = super::photo::take_photo(&mut doc.meta.scenario_extras, &mut doc.meta.assets);
-    Ok(doc)
 }
 
 impl Document {
