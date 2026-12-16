@@ -8,6 +8,19 @@ fn spec() -> BlendSpec {
         blend_m: 20.0,
         max_blend_m: DEFAULT_MAX_BLEND_M,
         max_slope: DEFAULT_MAX_SLOPE,
+        // Off, so these tests see each seam's own fading blend (see `fill`'s tests).
+        gap_fill_m: 0.0,
+    }
+}
+
+/// A seam `distance_m` away at `height_m`, straight ahead along +X, 4 m long.
+fn hit(distance_m: f64, height_m: f64) -> SeamHit {
+    SeamHit {
+        distance_m,
+        height_m,
+        toward: (1.0, 0.0),
+        length_m: 4.0,
+        facing: 1.0,
     }
 }
 
@@ -15,7 +28,7 @@ fn spec() -> BlendSpec {
 fn height(spec: &BlendSpec, seams: &[(f64, f64)]) -> f64 {
     let mut acc = BlendAccumulator::default();
     for &(d, h) in seams {
-        acc.add(spec, d, h, 0.0);
+        acc.add(spec, &hit(d, h), 0.0);
     }
     acc.height(spec, 0.0)
 }
@@ -135,8 +148,8 @@ fn the_height_is_continuous_between_two_seams_at_different_heights() {
 fn a_point_on_a_seam_takes_its_height_exactly() {
     let s = spec();
     let mut acc = BlendAccumulator::default();
-    acc.add(&s, 0.0, 7.0, 1.0);
-    acc.add(&s, 1.0, 100.0, 1.0);
+    acc.add(&s, &hit(0.0, 7.0), 1.0);
+    acc.add(&s, &hit(1.0, 100.0), 1.0);
     assert_eq!(acc.height(&s, 1.0), 7.0);
 }
 
@@ -149,6 +162,7 @@ fn between_two_parallel_seams_far_from_both_the_height_is_a_straight_line() {
         blend_m: 200.0,
         max_blend_m: 0.0,
         max_slope: 0.0,
+        gap_fill_m: 0.0,
     };
     let at = |y: f64| height(&s, &[(y, 30.0), (100.0 - y, 60.0)]);
     assert!((at(50.0) - 45.0 * s.strength(50.0, 200.0)).abs() < 1e-9);
