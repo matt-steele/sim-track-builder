@@ -84,3 +84,13 @@ fn a_built_export_paints_the_line_only_when_it_is_on() {
     ed.set_edge_lines(false, 1).unwrap();
     assert!(!paint_meshes(&ed));
 }
+
+#[test]
+fn with_look_sets_the_ground_material_and_the_edge_line() {
+    let mut doc = document();
+    doc.set_edge_lines(false);
+    doc.set_ground_material(crate::texture::GroundMaterial::Scrub);
+    let spec = doc.with_look(ExportSpec::new("t"));
+    assert!(!spec.scene.edge_lines);
+    assert_eq!(spec.ground_material, crate::texture::GroundMaterial::Scrub);
+}
