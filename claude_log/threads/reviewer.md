@@ -1,7 +1,7 @@
 # Reviewer thread handoff
 
-**Updated:** 2026-12-16 21:10 UTC
-**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueV8Li7JUzSEj9zp7fQpk6YsN ("CODE REVIEW AND MERGE", cycled 2026-12-16; replaced by the next reviewer thread)
+**Updated:** 2026-12-16 23:00 UTC
+**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueVXyECXBwgxV11EDWy7NBdFA ("CODE REVIEW AND MERGE", second thread of 2026-12-16; cycled at 15 / 15, replaced by the next reviewer thread)
 
 ## Standing instructions
 
@@ -16,13 +16,15 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 
 ## Current state
 
-- PRs merged by this thread: 42 / 15 (cycled late; the done-state rule in #329 arrived at the end). Merged through #330: GeoTIFF import (T-058), trees (T-043), ground snap (T-194, #299), texture library and budget (#302, #303), HDRI skies (#304), pit areas cutout (#308), top bar without app name (T-222, #312, goldens #316), pit bridge-end gap (T-221, #317), desert ground choice (T-216, #311, #315, #321), road wear from g-load (T-204 to T-208, #313, #314, #318), pavement seams (T-225, #328), draw an area as a curve (T-223, #322, #320), reviewer done state (#329), slice-note wrap-ups (#309, #323 to #325, #330), this note (#326).
-- Open queue at handoff: #327 (hidden boundary wall, T-217, 1/1) is reviewed and its goldens checked; it had main merged in and goldens re-adopted after #328 (head 8d86fcb) and was waiting on CI. Merge it when green unless the old thread already did (check `pulls/327`). #331 (white edge line 1/3, T-231) arrived at handoff and is not reviewed yet; 2/3 and 3/3 will stack on it.
-- T-217 notes: the boundary wall is now written with kn5 `visible` off and keeps its `WALL` name; whether Formula Libre and AC still collide with it is in the AC queue. `bounds()` in `scene/boundary.rs` takes `LAND_SKIRT_M` off the land box, which matches only because the land always uses the default skirt.
-- Logged follow-ups, not blocking: GeoTIFF import on a worker thread; "tree limit reached" on the Trees card; overlapping tree bands do not keep spacing; a golden with a photographic sky (sun alignment); caching decoded library PNGs; the `CUTOUT_LAYER` sentinel versus uncapped area layers on load (overflow at `runoff_edit.rs:137` predates #308); T-221's easing assumes tie pieces about 1 m long; road wear `WearSettings::rare_marks` is not wired to the UI, and `mark_spans` allocates per painted row; the bundled arid PNGs add about 5.4 MB to the binary.
-- #307 recorded Matt's licensing policy for user photos in DECISIONS; it was flagged to Matt after merge.
-- Review habits worth keeping: for anything that reads a saved or imported file, build `stb-export` in release and try a small hostile input for time and peak memory; for golden refreshes, compare the old and new PNG; check a stack's PR heads are distinct branches (#319 had the same head as #320 and was replaced by #322); a docs PR that edits the same slice-note line as another open PR will conflict, so ask for one to drop it.
-- CI noise seen: a Windows job failing on a crates.io DNS error is the runner, not the PR; one re-run fixed it.
+- PRs merged by this thread: 15 / 15 (done). Merged: white edge line (T-231, #331, #333, #334), site photo as ground (T-218, #335, #336, #340), pit lane longer tapers (T-224, #339), even seams on lap and pit lane (T-237, T-238, #348), and docs wrap-ups #337, #338, #345, #346, #352, #355.
+- Open queue at handoff, all for the next reviewer:
+  - **Terrain fit stack** (T-227 to T-230): #341 -> #344 -> #347 -> #350. Reviewed (Opus subagent plus me); both blocking findings fixed and re-reviewed (fit no longer aborts near user points; `set_elevation_shape` clears `auto`). #344 also gained "hold follows the road's tangent slope" (said to be Matt's call; reviewed, looks right). Its thread reports #341, #344, #347 green (no goldens round needed) and #350 finishing CI. Optional nits left in the review comments (hard-coded 1 % grade in `terrain_fit.gd`, steep stretch across the start line reported twice, plural text). Merge in order once green, retargeting after each.
+  - **Ground repeat hidden** (T-235, #351): reviewed and approved; its thread reports it green on 7151f8e with goldens adopted and the budget nit fixed. Check the head sha and merge.
+  - **Reversed tracks export** (T-239, #353): after merging main it only adds the Cholla reversed regression test and fixture, and swaps #339's `add_constraint_and_split` fallback for skip-if-crossing. Asked for a skipped-segment count asserted zero in tests (a silent skip could let `compact`'s hole carving leak). Merge once that is in and green; watch the "Export time budget (T-029)" step.
+  - **Kerbs: editable profile, ribs and colours** (T-232 to T-234): #342 -> #343 -> #349 -> #354, not reviewed yet; #354 may need a `ui_kerbs` golden refresh.
+  - This note's PR.
+- Review habits added this thread: forged-header images are a real risk (a 629-byte JPEG claiming 16000x16000 decoded at 1.7 GB peak before #335 added `MAX_DECODE_SIDE`); new crates need rows in `THIRD_PARTY_NOTICES.md`; when a branch's goldens predate a golden refresh on main, ask the thread to merge main and re-adopt (seen on #334); two threads can fix the same bug in parallel (#339 and #353), so check main for overlap before reviewing a fix.
+- Follow-ups logged, not blocking: edge line crosses the pit mouths and its grain restarts per quad; a pit edge taper longer than the run to the body overshoots it; land seams are swept twice per segment in #339's `planar_graph_with` (may go away with #353); export hold and falloff on pit and run-off seams take the nearest main-road point's (preview applies to road only).
 
 ## Decisions and open questions
 
@@ -35,5 +37,5 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 ## Next steps
 
 1. Read this note, then wait for "CODE REVIEW AND MERGE" relays; list open PRs with `gh api repos/matt-steele/sim-track-builder/pulls?state=open`.
-2. Merge #327 once green if still open, then review #331 and its stack.
+2. Merge the terrain fit stack and #351 when green, review the kerb stack, and re-review #353 after it merges main.
 3. After each batch, post a short merge summary to Matt in the thread (no cards) and keep a checklist current; end each turn with a hearthbot call.
