@@ -164,3 +164,20 @@ fn station_at_finds_the_element_under_a_distance() {
     let st = stadium().station_at(10.0).unwrap();
     assert!((st.fraction - 10.0 / 300.0).abs() < 1e-9);
 }
+
+#[test]
+fn road_shapes_are_empty_until_the_land_has_a_default_shape() {
+    use stb_core::terrain::SeamShape;
+    let mut s = stadium();
+    let (frames, _) = s.road_3d().unwrap();
+    assert!(s.road_shapes(&frames).is_empty());
+    // With a default every frame gets its shape.
+    let shape = SeamShape {
+        hold_m: 5.0,
+        falloff_m: 6.0,
+    };
+    s.editor.set_land_shape(Some(shape), 1).unwrap();
+    let shapes = s.road_shapes(&frames);
+    assert_eq!(shapes.len(), frames.len());
+    assert!(shapes.iter().all(|p| *p == Some(shape)));
+}

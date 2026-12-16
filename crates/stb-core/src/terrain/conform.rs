@@ -313,6 +313,8 @@ mod embankment_tests;
 #[cfg(test)]
 mod gap_tests;
 #[cfg(test)]
+mod shape_tests;
+#[cfg(test)]
 mod steep_tests;
 #[cfg(test)]
 mod tests;

@@ -3,7 +3,7 @@ use super::grid::tiles_holding;
 use super::*;
 
 /// Frames of a level road 200 m east from x = `dx`, 10 m wide, every 10 m (left is -Z).
-fn frames(dx: f64) -> Vec<Frame> {
+pub(super) fn frames(dx: f64) -> Vec<Frame> {
     (0..=20)
         .map(|i| {
             let x = f64::from(i) * 10.0;
@@ -19,7 +19,7 @@ fn frames(dx: f64) -> Vec<Frame> {
 }
 
 /// A session with the straight road set.
-fn session() -> TerrainSession {
+pub(super) fn session() -> TerrainSession {
     let mut s = TerrainSession::default();
     s.set_road(&frames(0.0), false).unwrap();
     s
@@ -259,42 +259,4 @@ fn grab_and_place_are_separate_steps() {
     assert!(s.end_drag());
     let sky = Ray::new(Vec3::new(0.0, 10.0, 0.0), Vec3::new(0.0, 1.0, 0.0));
     assert!(!s.place(&sky));
-}
-
-#[test]
-fn set_road_shaped_holds_the_land_at_road_height_and_a_change_of_shape_refits() {
-    // A hill beside the road: a long hold keeps the ground at the road's height further out.
-    let hill = [stb_core::ground::TerrainPoint {
-        id: "t1".to_owned(),
-        x: 100.0,
-        z: -60.0,
-        height_m: 8.0,
-        radius_m: 80.0,
-    }];
-    let shape = |hold_m| SeamShape {
-        hold_m,
-        falloff_m: 2.0,
-    };
-    let at = |s: &TerrainSession| s.shown.as_ref().unwrap().sample(100.0, -30.0);
-    let mut cliff = TerrainSession::default();
-    cliff.set_land(&hill, &[]);
-    let shapes = vec![Some(shape(0.0)); frames(0.0).len()];
-    cliff.set_road_shaped(&frames(0.0), false, &shapes).unwrap();
-    // The same road with a 40 m hold changes the ground, though the frames are the same.
-    let before = at(&cliff);
-    let held = vec![Some(shape(40.0)); frames(0.0).len()];
-    assert!(
-        !cliff
-            .set_road_shaped(&frames(0.0), false, &held)
-            .unwrap()
-            .is_empty()
-    );
-    assert!(at(&cliff) < before - 0.5, "{} vs {before}", at(&cliff));
-    // The same shapes again are skipped.
-    assert!(
-        cliff
-            .set_road_shaped(&frames(0.0), false, &held)
-            .unwrap()
-            .is_empty()
-    );
 }

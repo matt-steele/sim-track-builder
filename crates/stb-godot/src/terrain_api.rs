@@ -8,7 +8,6 @@ use crate::shading_view::{TREE_PART, paint_part, wall_part};
 use crate::terrain_session::{ConformQueue, MeshArrays, Pick, TerrainSession, tree_card_arrays};
 use godot::prelude::*;
 use stb_core::scenery::TreeSpecies;
-use stb_core::terrain::SeamShape;
 
 /// The preview terrain. Feed it the track with `set_track`, draw `tile_mesh(i)`
 /// for each tile and `road_mesh()`, and forward clicks and drags.
@@ -298,14 +297,7 @@ impl TerrainPreview {
         let blend = track.session.editor().document().land_blend();
         changed.extend(self.terrain.set_land_blend(blend));
         let (frames, closed) = track.session.road_3d()?;
-        // With the road fitted to the terrain, each frame's hold and falloff (T-228).
-        let shapes: Vec<Option<SeamShape>> = track
-            .session
-            .editor()
-            .land_shapes()
-            .map_or_else(Vec::new, |land| {
-                frames.iter().map(|f| Some(land.at_s(f.distance))).collect()
-            });
+        let shapes = track.session.road_shapes(&frames);
         changed.extend(self.terrain.set_road_shaped(&frames, closed, &shapes)?);
         // Where the export starts the lap, so the road's atlas matches the export's (T-175).
         self.terrain.set_lap(track.session.editor().export_lap());
