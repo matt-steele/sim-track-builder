@@ -227,3 +227,13 @@ func test_elevation_section_edits() -> void:
 	check_near(s.elevation_points()[0]["s"], 200.0, "slid there", 0.01)
 	check(s.add_elevation_at_s(200.2) == "", "crowded add accepted")
 	check(s.slide_elevation_to_s("nope", 50.0) != "", "unknown id accepted")
+
+
+func test_drive_pose_follows_the_racing_line() -> void:
+	var s := Helpers.stadium()
+	check(s.drive_length() > 100.0, "the line has a length")
+	check(TrackSession.drive_eye_height() > 0.5, "eyes above the road")
+	var pose: Dictionary = s.drive_pose(10.0, 1.0)
+	check(pose["ok"] and pose["forward"].is_normalized() and pose["up"].is_normalized(), "a unit pose")
+	var higher: Dictionary = s.drive_pose(10.0, 2.0)
+	check_near(pose["eye"].distance_to(higher["eye"]), 1.0, "eye height")

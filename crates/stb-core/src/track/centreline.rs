@@ -5,6 +5,7 @@ use std::fmt;
 use crate::math::{UP, Vec3};
 use crate::surface::CrossProfile;
 
+mod insert;
 mod thin;
 pub use thin::{DEFAULT_MAX_STEP_M, DEFAULT_TOLERANCE_M, ThinSpec};
 

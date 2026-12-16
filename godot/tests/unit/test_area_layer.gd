@@ -26,6 +26,26 @@ func test_show_ground_makes_and_trims_mesh_instances() -> void:
 	check(layer._meshes.size() == 1, "not trimmed")
 
 
+func test_show_ground_keeps_the_meshes_while_the_ground_is_the_same() -> void:
+	# Solving and uploading the ground is the costly part of a redraw on a big track.
+	var layer: Node3D = add(AreaLayer.new())
+	var session := Helpers.stadium()
+	Helpers.add_area(session)
+	layer.show_ground(session)
+	var drawn: Mesh = layer._meshes[0].mesh
+	layer.show_ground(session)
+	session.place_default_kerbs()
+	layer.show_ground(session)
+	check(layer._meshes[0].mesh == drawn, "the same ground was drawn again")
+	# A change to an area, or another track, is drawn.
+	session.set_runoff_area_field("a1", "surface", "sand")
+	layer.show_ground(session)
+	check(layer._meshes[0].mesh != drawn, "a changed area was not redrawn")
+	var other := Helpers.stadium()
+	layer.show_ground(other)
+	check(layer._meshes.is_empty(), "another track's ground was not drawn")
+
+
 func test_materials_are_made_once_per_surface() -> void:
 	var layer: Node3D = add(AreaLayer.new())
 	layer.track_materials.texture_side = 8
