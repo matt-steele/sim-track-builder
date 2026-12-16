@@ -1,8 +1,13 @@
 //! Resolves an area onto the built layout and the road's heights: its seam along
 //! the road edge and its outer boundary, both as plan points with heights.
 //!
+//! Where a kerb lies along the edge, the area starts at the kerb's outer edge instead
+//! (kerbs lie outside the road), and its control points are measured out from there,
+//! so an area and a kerb never overlap.
+//!
 //! Heights (design, "Maths"):
-//! - The seam takes the road edge's own height, so the area meets the road with no lip.
+//! - The seam takes the road edge's own height, so the area meets the road with no lip
+//!   (the ground under a kerb is level with the road edge, so that holds past a kerb).
 //! - A control point's default height is the edge height at its station plus the
 //!   road's cross slope carried outward over its offset: `h = z_edge + d · slope`,
 //!   where the slope rises towards the side the area is on. Its `height_offset_m` is
@@ -13,7 +18,10 @@
 use super::area::RunoffArea;
 use super::check::{AreaError, check_gaps, check_numbers, check_off_road, check_simple};
 use super::curve::{BOUNDARY_STEP_M, catmull_rom};
+use super::past_kerbs::shift_past_kerbs;
+use crate::kerb::KerbBands;
 use crate::layout::{Layout, PlanPoint, Station, offset_point, station_s};
+use crate::pit::Side;
 use crate::surface::{Ends, MonotoneCubic, RoadSurface};
 
 /// A point on an area's outline: plan position and height, metres.
@@ -44,7 +52,8 @@ pub struct AreaOutline {
     pub surface: super::SurfaceKind,
     /// Its stacking layer.
     pub layer: u32,
-    /// The road edge from the start anchor to the end anchor, in driving order.
+    /// The road edge (a kerb's outer edge where there is one) from the start anchor to
+    /// the end anchor, in driving order.
     pub seam: Vec<GroundVertex>,
     /// The boundary curve from the start anchor to the end anchor. Its ends are the
     /// seam's ends.
@@ -62,14 +71,16 @@ impl AreaOutline {
     }
 }
 
-/// One road edge of a layout with its heights.
+/// One road edge of a layout with its heights and the kerbs along it.
 pub(super) struct Edge<'a> {
     /// The built layout.
     pub(super) layout: &'a Layout,
     /// The road's heights.
     pub(super) surface: &'a dyn RoadSurface,
-    /// `1.0` for the left edge, `-1.0` for the right.
-    pub(super) sign: f64,
+    /// The kerbs, measured along the layout from its start; areas start past them.
+    pub(super) kerbs: &'a KerbBands,
+    /// Which edge.
+    pub(super) side: Side,
 }
 
 impl Edge<'_> {
@@ -82,10 +93,17 @@ impl Edge<'_> {
         }
     }
 
-    /// The plan point `out_m` metres outward from the edge at `s`.
+    /// The plan point `out_m` metres outward from the edge at `s`, measured from the
+    /// outer edge of any kerb there.
     pub(super) fn point(&self, s: f64, out_m: f64) -> PlanPoint {
+        let kerb = self.kerbs.width_at(self.side, self.lap(s));
+        self.road_point(s, kerb + out_m)
+    }
+
+    /// The plan point `out_m` metres outward from the road edge itself at `s`.
+    pub(super) fn road_point(&self, s: f64, out_m: f64) -> PlanPoint {
         let sample = self.layout.track_at(self.lap(s));
-        offset_point(&sample.pose, self.sign * (sample.half_width + out_m))
+        offset_point(&sample.pose, self.side.sign() * (sample.half_width + out_m))
     }
 
     /// The edge's height at `s` (banking and profile included) and the road's rise
@@ -94,11 +112,11 @@ impl Edge<'_> {
         // Lateral offsets are positive to the left; the slopes rise to the left.
         let s = self.lap(s);
         let half = self.layout.track_at(s).half_width;
-        let lateral = self.sign * half;
+        let lateral = self.side.sign() * half;
         let edge = self.surface.height(s, lateral, half, half);
         let slope = self.surface.section(s).cross_slope(half, half)
             + self.surface.profile(s).slope_at(lateral, half, half);
-        (edge, self.sign * slope)
+        (edge, self.side.sign() * slope)
     }
 
     /// The edge point at `s` as an outline vertex.
@@ -155,13 +173,53 @@ fn from_lap(to: &mut f64, from: f64, lap: f64) {
     }
 }
 
-/// The seam: edge vertices about [`BOUNDARY_STEP_M`] apart from `from` to `to`.
+/// The seam: edge vertices about [`BOUNDARY_STEP_M`] apart from `from` to `to`, plus
+/// one at every bend in a kerb's outer edge on the way ([`seam_distances`]).
 fn seam(edge: &Edge, from: f64, to: f64) -> Vec<GroundVertex> {
+    seam_distances(edge, from, to)
+        .into_iter()
+        .map(|s| edge.vertex(s))
+        .collect()
+}
+
+/// Closest a regular seam vertex may be to a kerb bend's, metres; nearer ones go.
+const BEND_CLEARANCE_M: f64 = BOUNDARY_STEP_M / 4.0;
+
+/// The distances of the seam's vertices: evenly spaced from `from` to `to`, with the
+/// kerbs' bends on that edge added (the kerb meshes have a vertex at each, and the
+/// edge is straight only between them, so the area meets the kerb exactly).
+fn seam_distances(edge: &Edge, from: f64, to: f64) -> Vec<f64> {
+    // Step 1: the even spacing.
     let count = ((to - from) / BOUNDARY_STEP_M).ceil().max(1.0) as usize;
     let step = (to - from) / count as f64;
-    (0..=count)
-        .map(|k| edge.vertex(from + k as f64 * step))
-        .collect()
+    let mut out: Vec<f64> = (0..=count).map(|k| from + k as f64 * step).collect();
+    // Step 2: the bends inside the stretch, counted on from `from` round a circuit.
+    let lap = edge.layout.length_m;
+    let bends: Vec<f64> = edge
+        .kerbs
+        .bends(edge.side)
+        .into_iter()
+        .map(|b| {
+            if edge.layout.closed {
+                from + (b - from).rem_euclid(lap)
+            } else {
+                b
+            }
+        })
+        .filter(|&b| b > from + BEND_CLEARANCE_M && b < to - BEND_CLEARANCE_M)
+        .collect();
+    // Step 3: drop even vertices crowding a bend (never the anchors), then merge.
+    let last = out.len() - 1;
+    let mut index = 0;
+    out.retain(|&s| {
+        let keep =
+            index == 0 || index == last || bends.iter().all(|b| (s - b).abs() >= BEND_CLEARANCE_M);
+        index += 1;
+        keep
+    });
+    out.extend(bends);
+    out.sort_by(f64::total_cmp);
+    out
 }
 
 /// The outer boundary through the anchors and control points, with heights.
@@ -171,15 +229,19 @@ fn outer(
     (from, to): (f64, f64),
     ids: &[String],
 ) -> Result<Vec<GroundVertex>, AreaError> {
-    // Knots: the start anchor, each control point, the end anchor, with their heights.
-    let mut knots = vec![(edge.point(from, 0.0), edge.height(from).0)];
+    // Knots: the start anchor, each control point, the end anchor, with their heights,
+    // first laid out from the road edge itself (the kerbs come in at the end).
+    let mut knots = vec![(edge.road_point(from, 0.0), edge.height(from).0)];
+    let mut along = vec![from];
     for p in &area.points {
         let s = resolve_s(&p.at, ids, edge.layout)?;
         let (base, slope) = edge.height(s);
         let height = base + p.offset_m * slope + p.height_offset_m;
-        knots.push((edge.point(s, p.offset_m), height));
+        knots.push((edge.road_point(s, p.offset_m), height));
+        along.push(s);
     }
-    knots.push((edge.point(to, 0.0), edge.height(to).0));
+    knots.push((edge.road_point(to, 0.0), edge.height(to).0));
+    along.push(to);
     let plan: Vec<PlanPoint> = knots.iter().map(|k| k.0).collect();
     check_gaps(&plan)?;
     let (samples, at_knot) = catmull_rom(&plan, BOUNDARY_STEP_M);
@@ -196,6 +258,8 @@ fn outer(
         .collect();
     let heights =
         MonotoneCubic::new(&curve_knots, Ends::Clamped).map_err(|_| AreaError::PointsTooClose)?;
+    // Move the whole boundary out past the kerbs, each sample by the kerb beside it.
+    let samples = shift_past_kerbs(edge, samples, &at_knot, &along);
     Ok(samples
         .iter()
         .zip(&arc)
@@ -208,7 +272,8 @@ fn outer(
 }
 
 /// Resolves `area` onto `layout` (whose element ids are `ids`) with the road heights
-/// of `surface`, and checks it can be built.
+/// of `surface` and the `kerbs` along it (measured from the layout's start), and
+/// checks it can be built.
 ///
 /// # Errors
 /// An [`AreaError`] saying what is wrong with the area.
@@ -217,12 +282,14 @@ pub fn outline(
     ids: &[String],
     layout: &Layout,
     surface: &dyn RoadSurface,
+    kerbs: &KerbBands,
 ) -> Result<AreaOutline, AreaError> {
     check_numbers(area)?;
     let edge = Edge {
         layout,
         surface,
-        sign: area.side.sign(),
+        kerbs,
+        side: area.side,
     };
     let range = span(area, ids, layout)?;
     let outline = AreaOutline {
@@ -240,19 +307,22 @@ pub fn outline(
     Ok(outline)
 }
 
-/// Every area resolved, in order; each one fails or succeeds on its own.
+/// Every area resolved, in order, as [`outline`]; each one fails or succeeds on its own.
 #[must_use]
 pub fn outlines(
     areas: &[RunoffArea],
     ids: &[String],
     layout: &Layout,
     surface: &dyn RoadSurface,
+    kerbs: &KerbBands,
 ) -> Vec<Result<AreaOutline, AreaError>> {
     areas
         .iter()
-        .map(|a| outline(a, ids, layout, surface))
+        .map(|a| outline(a, ids, layout, surface, kerbs))
         .collect()
 }
 
+#[cfg(test)]
+mod edge_tests;
 #[cfg(test)]
 mod tests;

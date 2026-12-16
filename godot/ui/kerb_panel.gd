@@ -12,7 +12,7 @@ const ADDING_TEXT := "Click the map by an edge to place it"
 const NONE_TEXT := "No kerbs"
 const COUNT_TEXT := "%d kerbs"
 const ROW_TEXT := "Kerb %d · Element %d · %s · %.0f m"
-const HINT_TEXT := "Kerbs sit on the road's outer strip, flush with it at both edges. Default kerbs replace every kerb with one inside each apex and one outside each corner exit (corners under 15° get none); drag an end to slide it along the edge."
+const HINT_TEXT := "Kerbs start at the road edge and run outward off the track; drivable areas and verges start past them. Default kerbs replace every kerb with one inside each apex and one outside each corner exit (corners under 15° get none); drag an end to slide it along the edge."
 
 var state_label := Label.new()
 var defaults_button := Button.new()

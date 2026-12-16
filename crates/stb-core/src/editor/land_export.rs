@@ -10,8 +10,8 @@ use crate::surface::RoadSurface;
 use crate::track::Centreline;
 
 impl Editor {
-    /// `spec` with the land round `road` (the exported lap), the scene's pit lane and
-    /// areas (so call it after those are in `spec`), shaped by the terrain points.
+    /// `spec` with the land round `road` (the exported lap), the scene's kerbs, pit lane
+    /// and areas (so call it after those are in `spec`), shaped by the terrain points.
     ///
     /// # Errors
     /// [`ExportError::Area`] for an area that cannot be built, or
@@ -22,7 +22,8 @@ impl Editor {
         road: &Centreline,
         surface: &dyn RoadSurface,
     ) -> Result<ExportSpec, ExportError> {
-        // Seams in the order they should win where they cross: pit, areas, road last.
+        // Seams in the order they should win where they cross: pit, areas, road last
+        // (its kerbs' outer edge where it has kerbs).
         let mut sources = LandSources::default();
         if let Some(pit) = &spec.scene.pit {
             sources.add_open_road(&pit.lane, road_strips(pit.lane.frames()));
@@ -30,7 +31,7 @@ impl Editor {
         if let Some(ground) = &spec.scene.ground {
             sources.add_areas(&ground.mesh, &self.area_outlines(surface)?);
         }
-        sources.add_circuit(road);
+        sources.add_circuit(road, &spec.scene.kerbs);
         let land = Landform::new(self.document().terrain_points());
         spec.scene.land = Some(build_land(&sources, &land, &LandSpec::default())?);
         Ok(spec)

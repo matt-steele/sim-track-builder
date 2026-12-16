@@ -87,3 +87,20 @@ fn only_block_formats_use_blocks() {
     assert!(DdsFormat::ALL[1..].iter().all(|f| f.is_block_compressed()));
     assert_eq!(DdsFormat::block_side(), 4);
 }
+
+#[test]
+fn partial_blocks_round_trip_at_odd_sizes() {
+    // A 12x4 image halves to 6x2 and 3x1: blocks hang over the edge and are cut back.
+    let pixel = |i: usize| [(i * 4) as u8, 120, (200 - i * 3) as u8, 255];
+    for (w, h) in [(12u32, 4u32), (6, 2), (3, 1), (1, 1)] {
+        let src: Vec<u8> = (0..(w * h) as usize).flat_map(pixel).collect();
+        for format in [DdsFormat::Bc1, DdsFormat::Bc3] {
+            let packed = format.encode_level(&src, w, h);
+            assert_eq!(packed.len(), format.level_size(w, h));
+            let back = format.decode_level(&packed, w, h);
+            assert_eq!(back.len(), src.len());
+            let (mean, _, alpha) = errors(&src, &back);
+            assert!(mean <= 6.0 && alpha == 0, "{format:?} {w}x{h} mean {mean}");
+        }
+    }
+}

@@ -92,8 +92,8 @@ impl Document {
 }
 
 impl Editor {
-    /// Every area resolved onto the current layout and road heights, in order. Each
-    /// one either gives its outline or says why it cannot be built.
+    /// Every area resolved onto the current layout and road heights, starting past the
+    /// kerbs, in order. Each one either gives its outline or says why it cannot be built.
     ///
     /// # Errors
     /// [`CurveError`] only for a layout too degenerate for the road heights
@@ -101,7 +101,14 @@ impl Editor {
     pub fn runoff_outlines(&self) -> Result<Vec<Result<AreaOutline, AreaError>>, CurveError> {
         let surface = self.road_surface()?;
         let doc = self.document();
-        Ok(outlines(&doc.runoff, doc.ids(), self.layout(), &surface))
+        let kerbs = self.fitting_kerb_bands();
+        Ok(outlines(
+            &doc.runoff,
+            doc.ids(),
+            self.layout(),
+            &surface,
+            &kerbs,
+        ))
     }
 }
 

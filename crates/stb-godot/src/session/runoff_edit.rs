@@ -9,7 +9,8 @@ use stb_core::editor::{
     point_fields,
 };
 use stb_core::ground::{
-    BoundaryPoint, MAX_OFFSET_M, MIN_OFFSET_M, RunoffArea, SurfaceKind, knots, locate, locate_side,
+    BoundaryPoint, MAX_OFFSET_M, MIN_OFFSET_M, RunoffArea, SurfaceKind, knots, locate_past_kerbs,
+    locate_side,
 };
 use stb_core::layout::{Layout, PlanPoint, Station, station_at, station_s};
 
@@ -72,7 +73,10 @@ impl Session {
     ) -> Result<String, String> {
         let surface = surface_kind(surface_name)?;
         let (doc, layout) = (self.editor.document(), self.editor.layout());
-        let (side, place) = locate_side(layout, to_plan(at));
+        let (side, _) = locate_side(layout, to_plan(at));
+        // Areas are measured from the kerbs' outer edge, where they start.
+        let kerbs = self.editor.fitting_kerb_bands();
+        let place = locate_past_kerbs(layout, &kerbs, side, to_plan(at), None);
         let out = place.out_m.clamp(NEW_AREA_MIN_OUT_M, MAX_OFFSET_M);
         let half = NEW_AREA_HALF_SPAN_M;
         let at_s = |offset: f64| station(place.s + offset, doc.ids(), layout);
@@ -121,7 +125,8 @@ impl Session {
             _ => &area.end,
         };
         let near = station_s(current, doc.ids(), layout);
-        let place = locate(layout, area.side, to_plan(at), near);
+        let kerbs = self.editor.fitting_kerb_bands();
+        let place = locate_past_kerbs(layout, &kerbs, area.side, to_plan(at), near);
         let to = station(place.s, doc.ids(), layout)?;
         let now = self.now();
         let result = match (part, point) {
@@ -150,7 +155,8 @@ impl Session {
         let area = self.area_or_error(area_id)?;
         let surface = self.editor.elevation_baseline().map_err(describe_error)?;
         let (doc, layout) = (self.editor.document(), self.editor.layout());
-        let spots = knots(area, doc.ids(), layout, &surface).map_err(describe_error)?;
+        let kerbs = self.editor.fitting_kerb_bands();
+        let spots = knots(area, doc.ids(), layout, &surface, &kerbs).map_err(describe_error)?;
         let click = to_plan(at);
         // The stretch between knots k and k + 1 nearest the click takes the new point as point k.
         let (index, distance) = spots
@@ -162,7 +168,7 @@ impl Session {
         if distance > POINT_ADD_RADIUS_M {
             return Err("click on the area's boundary to add a point".to_owned());
         }
-        let place = locate(layout, area.side, click, None);
+        let place = locate_past_kerbs(layout, &kerbs, area.side, click, None);
         let point = BoundaryPoint {
             at: station(place.s, doc.ids(), layout)?,
             offset_m: place.out_m.clamp(MIN_OFFSET_M, MAX_OFFSET_M),

@@ -1,10 +1,10 @@
 //! Kerbs resolved onto the lap: each one's stretch in metres along the centreline,
-//! and how wide and how high the kerb is at any distance, which the export's road
-//! and kerb meshes read.
+//! and how wide and how high the kerb is at any distance, which the kerb meshes read
+//! and which pushes the areas, the grass and the land out past the kerb.
 
 use std::fmt;
 
-use super::model::{Kerb, KerbProfile, MAX_ROAD_SHARE, TAPER_M};
+use super::model::{Kerb, KerbProfile, TAPER_M};
 use crate::layout::{Layout, station_s};
 use crate::pit::Side;
 
@@ -31,7 +31,7 @@ pub struct KerbSpan {
 
 impl KerbSpan {
     /// The kerb's width at `s` metres along a lap of `lap_m` (`closed` when it is a
-    /// circuit), before the road limit: 0 outside it, tapering at each end.
+    /// circuit): 0 outside it, tapering at each end.
     #[must_use]
     pub fn width_at(&self, s: f64, lap_m: f64, closed: bool) -> f64 {
         let into = if closed {
@@ -42,16 +42,29 @@ impl KerbSpan {
         if !(0.0..=self.length_m).contains(&into) {
             return 0.0;
         }
-        let taper = TAPER_M.min(self.length_m * MAX_TAPER_SHARE);
         let ends = into.min(self.length_m - into);
-        self.width_m * (ends / taper).min(1.0)
+        self.width_m * (ends / self.taper_m()).min(1.0)
+    }
+
+    /// How far each end tapers over, metres: [`TAPER_M`], or a third of a short kerb.
+    fn taper_m(&self) -> f64 {
+        TAPER_M.min(self.length_m * MAX_TAPER_SHARE)
+    }
+
+    /// Where its width bends, metres along the lap from `start_s` on (not wrapped):
+    /// its start, the ends of its two tapers, and its end.
+    #[must_use]
+    pub fn bends(&self) -> [f64; 4] {
+        let taper = self.taper_m();
+        let end = self.start_s + self.length_m;
+        [self.start_s, self.start_s + taper, end - taper, end]
     }
 }
 
 /// A kerb's cross-section at one place: how wide it is and how it rises.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct KerbCross {
-    /// Width in from the road edge, metres (already held to the road limit).
+    /// Width out from the road edge, metres.
     pub width_m: f64,
     /// Highest rise, metres.
     pub height_m: f64,
@@ -60,7 +73,7 @@ pub struct KerbCross {
 }
 
 impl KerbCross {
-    /// The rise above the road at `t` across (0 at its inner edge, 1 at the road edge).
+    /// The rise above the ground at `t` across (0 at the road edge, 1 at its outer edge).
     #[must_use]
     pub fn rise_at(&self, t: f64) -> f64 {
         self.height_m * self.profile.rise(t)
@@ -135,6 +148,23 @@ impl KerbBands {
         })
     }
 
+    /// `kerbs` placed on `layout`, whose element ids are `ids`, leaving out any kerb
+    /// that is off the layout or runs backwards, as the map and the preview do.
+    #[must_use]
+    pub fn resolve_fitting(kerbs: &[Kerb], ids: &[String], layout: &Layout) -> Self {
+        // Each kerb on its own, so one that does not fit drops only itself.
+        let spans = kerbs
+            .iter()
+            .filter_map(|k| Self::resolve(std::slice::from_ref(k), ids, layout).ok())
+            .flat_map(|b| b.spans)
+            .collect();
+        Self {
+            spans,
+            lap_m: layout.length_m,
+            closed: layout.closed,
+        }
+    }
+
     /// Whether there are no kerbs.
     #[must_use]
     pub fn is_empty(&self) -> bool {
@@ -154,12 +184,11 @@ impl KerbBands {
         moved
     }
 
-    /// The kerb on `side` at `s` metres along the lap, where the road's half width on
-    /// that side is `half_width_m`: the widest kerb there, held to [`MAX_ROAD_SHARE`] of
-    /// the half width. `None` where there is no kerb.
+    /// The kerb on `side` at `s` metres along the lap: the widest kerb there, with its
+    /// profile and its height (which tapers at the ends in step with its width).
+    /// `None` where there is no kerb.
     #[must_use]
-    pub fn cross_at(&self, side: Side, s: f64, half_width_m: f64) -> Option<KerbCross> {
-        let limit = half_width_m * MAX_ROAD_SHARE;
+    pub fn cross_at(&self, side: Side, s: f64) -> Option<KerbCross> {
         self.spans
             .iter()
             .filter(|k| k.side == side)
@@ -167,17 +196,40 @@ impl KerbBands {
             .filter(|(_, w)| *w > 0.0)
             .max_by(|a, b| a.1.total_cmp(&b.1))
             .map(|(k, w)| KerbCross {
-                width_m: w.min(limit),
-                height_m: k.height_m,
+                width_m: w,
+                // The height tapers with the width, so a tapered end keeps the
+                // kerb's slopes rather than standing up as a narrow wall.
+                height_m: k.height_m * (w / k.width_m).min(1.0),
                 profile: k.profile,
             })
     }
 
-    /// The kerb's width on `side` at `s` (0 where there is none), as [`Self::cross_at`].
+    /// Every place on `side` where a kerb's width bends ([`KerbSpan::bends`]), metres
+    /// along the lap: wrapped into it on a circuit, as they are on an open road. A
+    /// mesh that meets the kerbs' outer edge needs a vertex at each, as that edge is
+    /// straight only between them.
     #[must_use]
-    pub fn width_at(&self, side: Side, s: f64, half_width_m: f64) -> f64 {
-        self.cross_at(side, s, half_width_m)
-            .map_or(0.0, |c| c.width_m)
+    pub fn bends(&self, side: Side) -> Vec<f64> {
+        let wrap = |s: f64| {
+            if self.closed && self.lap_m > 0.0 {
+                s.rem_euclid(self.lap_m)
+            } else {
+                s
+            }
+        };
+        self.spans
+            .iter()
+            .filter(|k| k.side == side)
+            .flat_map(KerbSpan::bends)
+            .map(wrap)
+            .collect()
+    }
+
+    /// How far past the road edge on `side` the kerbs reach at `s`, metres (0 where
+    /// there is none): where the areas, the grass and the land start.
+    #[must_use]
+    pub fn width_at(&self, side: Side, s: f64) -> f64 {
+        self.cross_at(side, s).map_or(0.0, |c| c.width_m)
     }
 }
 

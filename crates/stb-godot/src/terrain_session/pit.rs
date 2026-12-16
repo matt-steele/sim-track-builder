@@ -1,7 +1,6 @@
 //! The pit lane in the 3D preview (T-132): the export's `PIT` road, drawn on the same
 //! strips as the main road so what you see is what the export writes.
 
-use stb_core::kerb::KerbBands;
 use stb_core::kn5::MAX_MESH_VERTICES;
 use stb_core::pit::Paint;
 use stb_core::scene::{PitScene, paint_meshes};
@@ -24,7 +23,7 @@ impl TerrainSession {
     #[must_use]
     pub fn pit_arrays(&self) -> Option<MeshArrays> {
         let pit = self.pit.as_ref()?;
-        let mut arrays = road_arrays(pit.lane.frames(), false, &KerbBands::default());
+        let mut arrays = road_arrays(pit.lane.frames(), false);
         // Lift every vertex a little so the lane wins over the ground in the depth test.
         for p in &mut arrays.positions {
             p[1] += PIT_PREVIEW_RAISE_M as f32;

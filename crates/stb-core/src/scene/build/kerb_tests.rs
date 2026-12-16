@@ -121,3 +121,16 @@ fn kerbs_need_their_own_texture() {
         Err(SceneError::BadName("kerb texture name"))
     );
 }
+
+#[test]
+fn the_grass_band_starts_past_a_kerb() {
+    let line = OvalSpec::default().centreline().unwrap();
+    let spec = kerbed(&line);
+    // Mid-kerb, the left band starts 1 m past the road edge; the right one at its edge.
+    let frame = line.sample_at(80.0);
+    let (from, to) = spec.grass_range(true, &frame);
+    assert!((from - (frame.half_width_left + 1.0)).abs() < 1e-12);
+    assert!((to - from - spec.grass_width_m).abs() < 1e-9);
+    let (_, right_from) = spec.grass_range(false, &frame);
+    assert_eq!(right_from, -frame.half_width_right);
+}

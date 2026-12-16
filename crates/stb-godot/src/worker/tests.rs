@@ -126,7 +126,10 @@ fn a_result_older_than_the_newest_request_is_dropped() {
 fn a_panicking_job_reports_an_error_and_the_worker_carries_on() {
     let mut worker = LatestWorker::new(double);
     worker.request((PANIC_VALUE, None)).unwrap();
-    assert_eq!(wait_result(&mut worker), (1, Err(PANIC_MESSAGE.to_owned())));
+    let (_, result) = wait_result(&mut worker);
+    let reason = result.unwrap_err();
+    assert!(reason.starts_with(PANIC_MESSAGE), "{reason}");
+    assert!(reason.contains("asked to panic"), "{reason}");
     worker.request((7, None)).unwrap();
     assert_eq!(wait_result(&mut worker), (2, Ok(14)));
 }
@@ -177,4 +180,17 @@ fn a_poisoned_lock_is_still_used() {
     .join();
     assert!(worker.shared.slots.is_poisoned());
     assert_eq!(worker.state(), WorkerState::Idle);
+}
+
+#[test]
+fn a_panic_report_reads_a_literal_or_a_formatted_message_and_copes_with_neither() {
+    let literal: Box<dyn std::any::Any + Send> = Box::new("plain");
+    let formatted: Box<dyn std::any::Any + Send> = Box::new(String::from("built"));
+    let opaque: Box<dyn std::any::Any + Send> = Box::new(7_u8);
+    assert_eq!(panic_report(&*literal), format!("{PANIC_MESSAGE}: plain"));
+    assert_eq!(panic_report(&*formatted), format!("{PANIC_MESSAGE}: built"));
+    assert_eq!(
+        panic_report(&*opaque),
+        format!("{PANIC_MESSAGE}: {PANIC_NO_DETAIL}")
+    );
 }

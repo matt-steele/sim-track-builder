@@ -215,4 +215,6 @@ fn compact(cdt: &Cdt, faces: &[([usize; 3], SurfaceKind)]) -> GroundMesh {
 }
 
 #[cfg(test)]
+mod andretti_tests;
+#[cfg(test)]
 mod tests;

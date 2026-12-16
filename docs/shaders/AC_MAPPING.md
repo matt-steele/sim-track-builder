@@ -1,4 +1,4 @@
-# Track shaders and the AC mapping (T-057)
+# Track shaders and the AC mapping (T-057, T-165)
 
 Formula Libre loads AC1 tracks and draws them with Godot shaders driven by a few of
 AC's shader parameters. This tool is Formula Libre's track authoring tool, so it
@@ -51,15 +51,24 @@ The defaults are Mugello's most common values. Lit also reads:
 | `alpha` (`ksPerPixelAlpha`) | `ks_alpha` | 1 |
 | `useDetail` (`MultiMap`) | `use_detail` | 0 |
 | `detailUVMultiplier` | `detail_uv_multiplier` | 1 |
+| `detailNormalBlend` (`NMDetail`) | `detail_normal_blend` | 0 |
 
 Multilayer also reads:
 
 | AC property | Uniform | Default |
 | --- | --- | --- |
-| `multR`, `multG`, `multB`, `multA` | `mult_r` ... `mult_a` (each layer's tiling) | 1 |
+| `multR`, `multG`, `multB`, `multA` | `mult_r` ... `mult_a` (each layer's repeats per metre of world X and Z) | 1 |
 | `magicMult` | `magic_mult` (brightness of the layer mix) | 1 |
+| `detailNMMult` (`_fresnel_nm`) | `detail_nm_mult` (detail normal map repeats per mesh UV unit) | 0 |
+| `tarmacSpecularMultiplier` (`_fresnel_nm`) | `tarmac_specular_multiplier` | 1 |
 
-`use_normal_map` is set to 1 when a lit material binds `txNormal`.
+Three switches are set from the material, each 1 or 0:
+
+| Uniform | Set when |
+| --- | --- |
+| `use_normal_map` | a lit material binds `txNormal` |
+| `use_detail_normal_map` | a lit material binds `txNormalDetail`, or a multilayer one `txDetailNM` |
+| `use_fresnel_specular` | the AC shader name contains `_fresnel` (`ksMultilayer_fresnel_nm`) |
 
 ## Textures
 
@@ -70,7 +79,9 @@ Multilayer also reads:
 | lit | `txMaps` (R specular, G gloss, B reflection) | `tx_maps` |
 | lit | `txDetail` | `tx_detail` |
 | multilayer | `txMask` | `tx_mask` |
+| lit | `txNormalDetail` (`NMDetail`) | `tx_normal_detail` |
 | multilayer | `txDetailR`, `txDetailG`, `txDetailB`, `txDetailA` | `tx_detail_r` ... `tx_detail_a` |
+| multilayer | `txDetailNM` (`_fresnel_nm`) | `tx_detail_nm` |
 
 A sampler that is not bound reads as neutral (white, or a flat normal), so a
 material with only `txDiffuse` draws correctly.
@@ -84,8 +95,14 @@ colour = albedo * (ambient_light * ks_ambient + sun * ks_diffuse * max(N.L, 0))
        + sun * ks_specular * maps.r * max(N.H, 0) ^ (ks_specular_exp * maps.g)
        + reflection fresnel: min(fresnel_c + (1 - fresnel_c) * (1 - N.V) ^ fresnel_exp, fresnel_max_level)
        + albedo * ks_emissive
-albedo = tx_diffuse * (use_detail ? tx_detail(uv * detail_uv_multiplier) : 1)
+detail_weight = use_detail * (1 - tx_diffuse.a)
+albedo = mix(tx_diffuse, tx_diffuse * tx_detail(uv * detail_uv_multiplier), detail_weight)
+normal = mix(tx_normal(uv), tx_normal_detail(uv * detail_uv_multiplier),
+             detail_normal_blend * detail_weight)
 ```
+
+The diffuse alpha is the detail mask, as in AC's `MultiMap` shaders: alpha 1 shows
+the diffuse alone, alpha 0 the full detail and detail normal map.
 
 In Godot the ambient factor is `AO` (with `AO_LIGHT_AFFECT = 0`), so the
 environment's ambient light is scaled by `ks_ambient` and the sun is not; the sun
@@ -96,13 +113,25 @@ material this tool exports today).
 The multilayer family mixes four tiled layers by the mask's channels:
 
 ```
-mask   = tx_mask(uv)
-detail = (mask.r * tx_detail_r(uv * mult_r) + mask.g * tx_detail_g(uv * mult_g)
-        + mask.b * tx_detail_b(uv * mult_b) + mask.a * tx_detail_a(uv * mult_a)) / sum(mask)
-albedo = tx_diffuse(uv) * detail * magic_mult
+xz       = world position X and Z, metres
+mask     = tx_mask(uv)
+combined = mask.r * tx_detail_r(xz * mult_r) + mask.g * tx_detail_g(xz * mult_g)
+         + mask.b * tx_detail_b(xz * mult_b) + mask.a * tx_detail_a(xz * mult_a)
+colour   = tx_diffuse(uv) * combined * magic_mult          (RGB and alpha)
+normal   = tx_detail_nm(uv * detail_nm_mult)                (when bound)
+highlight strength = colour.a * (use_fresnel_specular
+    ? clamp(min(tarmac_specular_multiplier * (1 - N.V) ^ fresnel_exp + fresnel_c, fresnel_max_level))
+    : ks_specular)
 ```
 
-then lights it as the lit family does.
+then lights it as the lit family does. This follows AC's own shaders as recreated
+by Custom Shaders Patch (`recreated/ksMultilayer_ps.fx` and
+`ksMultilayer_fresnel_nm_ps.fx` in its public `acc-shaders` repository): the detail
+layers tile in **world space**, not along the mesh UV, so `multR` is repeats per
+metre (Mugello's road uses 2 for paint and 0.8 for tarmac); the mask weights are
+not normalised, so a mask whose channels sum to less than 1 darkens; and the
+colour's alpha scales the highlight. Before T-165 our shader tiled the layers by
+UV and normalised the mask, which drew Mugello's multilayer surfaces wrongly.
 
 ## Files
 
@@ -123,8 +152,6 @@ set the uniforms and textures it lists on a `ShaderMaterial` of the chosen file.
 Our shaders do not read these; the mapping lists them in `TrackShading::ignored`
 so a viewer can report them:
 
-- `txDetailNM`, `detailNMMult` and `tarmacSpecularMultiplier` (multilayer normal detail),
-  `txNormalDetail` and `detailNormalBlend` (`ksPerPixelMultiMap_NMDetail`).
 - `ksFlags` wave settings (`frequency`, `distortion`): flags draw as static lit meshes.
 - `ksGrass` `txVariation`, `scale` and `gain`, and `ksTree` wind settings.
 - `MultiMap` car-only settings (`damageZones`, `dirt`, `sunSpecular*`, `isAdditive`,

@@ -22,10 +22,28 @@ uniform float fresnel_max_level = 0.0;
 // Smallest specular exponent used, so pow() never sees zero.
 const float MIN_SPECULAR_EXP = 1.0;
 
-// Per-pixel specular strength and sharpness multipliers, set by the family body
-// (txMaps red and green in the lit family, 1 elsewhere) and read in light().
-varying float spec_mask;
+// Per-pixel sun highlight strength and sharpness multiplier, set by the family
+// body and read in light(). The lit family uses ksSpecular times txMaps red (and
+// txMaps green for sharpness); the multilayer family ksSpecular times the base
+// colour's alpha, or AC's fresnel term for ksMultilayer_fresnel*.
+varying float spec_strength;
 varying float gloss_mask;
+
+// Smallest length a blended tangent-space normal may have before it is normalised.
+const float MIN_NORMAL_LENGTH = 0.0001;
+
+// A tangent-space normal (-1..1) from a normal map texel (0..1).
+vec3 unpack_normal(vec3 texel) {
+	return texel * 2.0 - 1.0;
+}
+
+// The NORMAL_MAP value (0..1) for a tangent-space normal; a normal that blended
+// away to nothing points straight out.
+vec3 pack_normal(vec3 normal) {
+	float len = length(normal);
+	vec3 unit = len > MIN_NORMAL_LENGTH ? normal / len : vec3(0.0, 0.0, 1.0);
+	return unit * 0.5 + 0.5;
+}
 
 // The fresnel reflection amount for a surface normal and view direction.
 float fresnel_amount(vec3 normal, vec3 view) {
@@ -49,6 +67,6 @@ void light() {
 		vec3 half_vector = normalize(LIGHT + VIEW);
 		float sharpness = max(ks_specular_exp * gloss_mask, MIN_SPECULAR_EXP);
 		float highlight = pow(max(dot(NORMAL, half_vector), 0.0), sharpness);
-		SPECULAR_LIGHT += sun * ks_specular * spec_mask * highlight;
+		SPECULAR_LIGHT += sun * spec_strength * highlight;
 	}
 }
