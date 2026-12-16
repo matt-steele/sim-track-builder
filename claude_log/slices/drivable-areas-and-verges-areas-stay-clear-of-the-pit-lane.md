@@ -2,7 +2,7 @@
 
 **Done when:** Cholla Ridge (photo removed), exported with its saved areas, with default areas, and with a verge band along the pit lane's ramps, passes stb-validate with no ground-gaps errors
 
-**Status:** in progress (one PR)
+**Status:** merged (PR #308)
 
 ## What exists now
 
@@ -13,5 +13,5 @@
 
 ## Follow-ups
 
-- **Gaps where a bridge deck ends** (not caused by areas): a land-only gap of up to 9 cm at the end of the pit bridge on flat natural ground (the Cholla save without its imported ground, no areas at all, shows it; with the import it is clean). A verge band reaching the deck's end shows it too, up to 1 m beside the land's drop at the end tie. Its cause is the land's tie at the deck end (`land/decks.rs`), so it needs its own slice.
+- **T-221, Gaps where a bridge deck ends** (not caused by areas): a land-only gap of up to 9 cm at the end of the pit bridge on flat natural ground (the Cholla save without its imported ground, no areas at all, shows it; with the import it is clean). A verge band reaching the deck's end shows it too, up to 1 m beside the land's drop at the end tie. Its cause is the land's tie at the deck end (`land/decks.rs`), so it needs its own slice.
 - The cutout does not follow a pit lane's camber or flare any differently from the lane's own mesh: it is built from the same frames.
