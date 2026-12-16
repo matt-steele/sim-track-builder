@@ -173,6 +173,7 @@ pub fn fit_trace(clicks: &[PlanPoint], closed: bool, width_m: f64) -> Result<Tra
         pieces = close::start_on_longest_straight(&pieces, &RULES);
         close::balance_turns(&mut pieces);
     }
+    segment::chain_headings(&mut pieces);
     // Step 2: the pieces' lengths and the start fitted to the whole path.
     let (x, y) = refine::refine(&path, &mut pieces, closed);
     // Step 3: the pieces as elements, from the fitted start.

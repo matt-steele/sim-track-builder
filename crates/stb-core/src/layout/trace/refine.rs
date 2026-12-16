@@ -8,8 +8,9 @@
 use super::curve::Path;
 use super::segment::Piece;
 
-/// Every this many path points is compared with the layout.
-const POINT_STRIDE: usize = 2;
+/// At most about this many path points are compared with the layout (every second
+/// point on a lap up to 4 km), which bounds the solve's work on long tracks.
+const MAX_COMPARED_POINTS: usize = 2000;
 /// How strongly a length or radius keeps its first estimate, per square metre of change,
 /// against one square metre of distance from the path at one compared point.
 const STIFFNESS: f64 = 0.05;
@@ -108,6 +109,7 @@ pub(super) fn refine(path: &Path, pieces: &mut [Piece], closed: bool) -> (f64, f
     let loop_points = path.points.len() - 1;
     let point = |i: usize| path.points[if closed { i % loop_points } else { i }];
     let start = point(pieces[0].start);
+    let stride = path.points.len().div_ceil(MAX_COMPARED_POINTS).max(1);
     let mut normal = Normal {
         m: vec![vec![0.0; n]; n],
         rhs: vec![0.0; n],
@@ -115,7 +117,7 @@ pub(super) fn refine(path: &Path, pieces: &mut [Piece], closed: bool) -> (f64, f
     // Step 1: each piece's own points pull the layout onto the path.
     for (k, piece) in pieces.iter().enumerate() {
         let count = (piece.length_m / path.step_m).round() as usize;
-        for j in (0..count).step_by(POINT_STRIDE) {
+        for j in (0..count).step_by(stride) {
             let at = point(piece.start + j);
             let rows = rows_at(pieces, &headings, k, j as f64 / count as f64);
             normal.add(&rows[0], at.0, 1.0);
