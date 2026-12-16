@@ -6,9 +6,11 @@
 use godot::prelude::*;
 use stb_core::shading::TrackShading;
 use stb_core::shading::table::EMISSIVE_UNIFORM;
+use stb_core::texture::GroundMaterial;
 
 use crate::shading_view::{
-    KERB_PART, LAND_PART, PREVIEW_TEXTURE_SIDE, ROAD_PART, TREE_PART, part_shading, texture_image,
+    KERB_PART, LAND_PART, PREVIEW_TEXTURE_SIDE, ROAD_PART, TREE_PART, ground_texture_names,
+    part_shading, texture_image_on,
 };
 
 /// Describes how to draw each preview part with our track shaders. Stateless.
@@ -54,14 +56,31 @@ impl TrackShaders {
         part_shading(&part.to_string()).map_or_else(VarDictionary::new, |s| shading_dict(&s))
     }
 
+    /// The `.kn5` names of the textures that follow the track's ground material.
+    #[func]
+    fn ground_texture_names() -> PackedStringArray {
+        ground_texture_names()
+            .into_iter()
+            .map(GString::from)
+            .collect()
+    }
+
     /// The procedural texture behind `.kn5` texture `name` at `side` pixels, as
     /// `width`, `height` and `rgba` (8 bits a channel), or empty for an unknown name.
     #[func]
     fn texture_rgba(name: GString, side: i64) -> VarDictionary {
+        Self::texture_rgba_on(name, side, GString::new())
+    }
+
+    /// [`Self::texture_rgba`] with the land showing ground material `ground` (an id
+    /// from `TrackSession.ground_material_options`; an unknown id is the lawn).
+    #[func]
+    fn texture_rgba_on(name: GString, side: i64, ground: GString) -> VarDictionary {
         // A negative side falls back to the preview's size.
         let side = u32::try_from(side).unwrap_or(PREVIEW_TEXTURE_SIDE);
+        let ground = GroundMaterial::from_id(&ground.to_string()).unwrap_or_default();
         let mut d = VarDictionary::new();
-        if let Some(image) = texture_image(&name.to_string(), side) {
+        if let Some(image) = texture_image_on(&name.to_string(), side, ground) {
             d.set("width", i64::from(image.width()));
             d.set("height", i64::from(image.height()));
             d.set("rgba", &PackedByteArray::from(image.rgba()));
