@@ -29,6 +29,7 @@ pub use mesh::{
 };
 pub use rng::{SeededRng, tree_id};
 pub use scatter::{
-    ATTEMPTS_PER_TREE, BandWall, MAX_TREES_PER_BAND, ScatterInput, Tree, band_span, scatter_band,
+    ATTEMPTS_PER_TREE, BandWall, MAX_TREES_PER_BAND, MAX_TREES_PER_TRACK, ScatterInput, Tree,
+    band_span, scatter_band,
 };
 pub use species::TreeSpecies;
