@@ -121,3 +121,24 @@ fn the_grass_is_tinted_green_and_the_others_keep_their_scan_colour() {
     let raw = decode_png(LibraryTexture::Asphalt.bytes()).unwrap();
     assert_eq!(LibraryTexture::Asphalt.full(), raw);
 }
+
+#[test]
+fn the_desert_textures_keep_their_scan_colour_and_are_dry_not_green() {
+    let mean = |image: &Image, channel: usize| {
+        let sum: u64 = image.rgba().chunks(4).map(|p| u64::from(p[channel])).sum();
+        sum as f32 / (image.rgba().len() / 4) as f32
+    };
+    for texture in [LibraryTexture::DryDirt, LibraryTexture::Scrub] {
+        let image = texture.full();
+        // No target colour: the shipped scan, with red leading green and blue (tan).
+        assert_eq!(texture.target_mean(), None, "{texture:?}");
+        assert!(
+            mean(&image, 0) > mean(&image, 1),
+            "{texture:?} red over green"
+        );
+        assert!(
+            mean(&image, 1) > mean(&image, 2),
+            "{texture:?} green over blue"
+        );
+    }
+}
