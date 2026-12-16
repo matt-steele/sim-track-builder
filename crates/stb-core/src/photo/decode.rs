@@ -20,21 +20,26 @@ fn undecodable(why: impl std::fmt::Display) -> PhotoError {
     PhotoError::Undecodable(why.to_string())
 }
 
-/// Spreads `pixels` of `channels` bytes each (grey, grey and alpha, RGB or RGBA) into
-/// four-byte RGBA pixels, or `None` for any other layout.
-fn to_rgba(pixels: &[u8], channels: usize) -> Option<Vec<u8>> {
-    // Step 1: each layout has its own way of filling red, green, blue and alpha.
-    let one = |p: &[u8]| match *p {
+/// One pixel of a grey, grey and alpha, RGB or RGBA image as four-byte RGBA, or `None`
+/// for any other layout.
+fn expand_pixel(p: &[u8]) -> Option<[u8; 4]> {
+    // Each layout has its own way of filling red, green, blue and alpha.
+    match *p {
         [g] => Some([g, g, g, OPAQUE]),
         [g, a] => Some([g, g, g, a]),
         [r, g, b] => Some([r, g, b, OPAQUE]),
         [r, g, b, a] => Some([r, g, b, a]),
         _ => None,
-    };
-    // Step 2: every pixel must be a layout we know.
-    let mut out = Vec::with_capacity(pixels.len() / channels * 4);
-    for p in pixels.chunks_exact(channels) {
-        out.extend(one(p)?);
+    }
+}
+
+/// Spreads `pixels` of `channels` bytes each into four-byte RGBA pixels, or `None` for
+/// a layout [`expand_pixel`] does not know (or no channels at all).
+fn to_rgba(pixels: &[u8], channels: usize) -> Option<Vec<u8>> {
+    // Every pixel must be a layout we know.
+    let mut out = Vec::with_capacity(pixels.len() / channels.max(1) * 4);
+    for p in pixels.chunks_exact(channels.max(1)) {
+        out.extend(expand_pixel(p)?);
     }
     Some(out)
 }
@@ -44,14 +49,16 @@ fn decode_jpeg(bytes: &[u8]) -> Result<Image, PhotoError> {
     // Step 1: decode to the decoder's own channel layout, then read the size.
     let mut decoder = zune_jpeg::JpegDecoder::new(Cursor::new(bytes));
     let pixels = decoder.decode().map_err(undecodable)?;
-    let info = decoder
-        .info()
-        .ok_or_else(|| undecodable("no image header"))?;
+    let Some(info) = decoder.info() else {
+        return Err(undecodable("no image header"));
+    };
     let (width, height) = (u32::from(info.width), u32::from(info.height));
     // Step 2: the channel count is what the buffer holds per pixel.
     let count = (width as usize) * (height as usize);
     let channels = pixels.len().checked_div(count).unwrap_or(0);
-    let rgba = to_rgba(&pixels, channels).ok_or_else(|| undecodable("odd pixel layout"))?;
+    let Some(rgba) = to_rgba(&pixels, channels) else {
+        return Err(undecodable("odd pixel layout"));
+    };
     Image::new(width, height, rgba).map_err(undecodable)
 }
 
@@ -61,15 +68,17 @@ fn decode_any_png(bytes: &[u8]) -> Result<Image, PhotoError> {
     let mut decoder = png::Decoder::new(Cursor::new(bytes));
     decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
     let mut reader = decoder.read_info().map_err(undecodable)?;
-    let size = reader
-        .output_buffer_size()
-        .ok_or_else(|| undecodable("too large"))?;
+    let Some(size) = reader.output_buffer_size() else {
+        return Err(undecodable("too large"));
+    };
     let mut buffer = vec![0; size];
     let info = reader.next_frame(&mut buffer).map_err(undecodable)?;
     buffer.truncate(info.buffer_size());
     // Step 2: widen to four channels.
     let channels = info.color_type.samples();
-    let rgba = to_rgba(&buffer, channels).ok_or_else(|| undecodable("odd pixel layout"))?;
+    let Some(rgba) = to_rgba(&buffer, channels) else {
+        return Err(undecodable("odd pixel layout"));
+    };
     Image::new(info.width, info.height, rgba).map_err(undecodable)
 }
 

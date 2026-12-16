@@ -78,6 +78,8 @@ fn an_odd_pixel_layout_is_refused() {
     // Five bytes a pixel is none of the layouts; nothing is read.
     assert_eq!(to_rgba(&[1, 2, 3, 4, 5], 5), None);
     assert_eq!(to_rgba(&[9, 8], 2), Some(vec![9, 9, 9, 8]));
+    assert_eq!(expand_pixel(&[1, 2, 3, 4]), Some([1, 2, 3, 4]));
+    assert_eq!(to_rgba(&[], 0), Some(vec![]));
 }
 
 #[test]
