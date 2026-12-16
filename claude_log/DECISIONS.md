@@ -1105,3 +1105,9 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 - **2026-12-16:** The skies are saved as a camelCase name (`"hdri": "sunset"`, left out when procedural), as a `Copy` enum like `Weather`, not a file path. **Alternatives:** a path (would allow the user's own panorama, but a save would then name a file on one machine); the enum keeps saves portable. A user's own 360 degree photo is a follow-up.
 - **2026-12-16:** AC draws its own sky, so a photographic sky never reaches the export: `data/lighting.ini` still uses the clock's sun.
 - **2026-12-16:** The panorama is read with `Image.load_from_file` at run time, with no Godot import step, and the shader holds the picture to a maximum of 8 in the cubemap pass only (the sky's lighting of the scene), so the photo's sun, thousands of times brighter than its sky, does not flood the ambient light; the scene's own sun does the direct light. **Alternatives:** import the files as resources (needs an import step the project does not have); bake a blurred copy for ambient light (more files). **Reverse:** `AMBIENT_CLAMP` in `track_sky_hdri.gdshader`. Not checked in a real render here (no GPU); the visual goldens in CI show it.
+
+## 2026-12-16: licensing policy for user-supplied aerial photos (T-210, T-218)
+
+- **Matt's policy:** only the authoring tool is licensed; the tracks it generates are not licensed or sold. A user who brings a copyrighted aerial photo is responsible for that choice. The app itself bundles no copyrighted material.
+- **Effect:** the ground may use the user's photo pixels directly (T-218, with T-210), with no "never ship" restriction on the exported track. An in-app imagery download stays a won't-do (T-203).
+- **Reverse:** none needed; this is a policy Matt set.
