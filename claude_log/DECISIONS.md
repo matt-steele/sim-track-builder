@@ -455,3 +455,14 @@ Checked each report item against the current code first. None of the ten items w
   Cost on Laguna Seca (release, this container): preview conform about 0.2 s before,
   about 0.3 s now; export 1.5 s before, 1.8 s now. The node-by-node loop can now be
   split across threads if the edit-performance work wants it.
+- **Choice:** the falloff is a per-track setting saved as `landBlend` (`widthM`,
+  `maxSlope`, `gapFillM`), written only when it differs from the defaults, edited in the
+  Land terrain card's new Falloff section (Falloff width 5 to 100 m, Steepest bank 10 to
+  150%, Widest graded gap 0 to 150 m; 0 turns the gap fill off). One undo step per drag.
+  **Alternatives:** an app preference (but the land is part of the track and must export
+  the same on any machine); per-area or per-stretch settings (more control, much more UI;
+  can come later if a track needs it); exposing the shoulder too (rarely wanted).
+  **Why:** Matt asked for the falloff to be adjustable; three numbers cover how wide,
+  how steep and how far across gaps, and the defaults improve existing tracks unedited.
+- **Choice:** the steepest bank shows as a percentage in the card and is stored as rise
+  over run. **Why:** grades elsewhere in the app (Elevation card) read as percentages.
