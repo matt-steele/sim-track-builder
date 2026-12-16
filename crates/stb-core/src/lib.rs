@@ -34,6 +34,7 @@ pub mod shading;
 pub mod sky;
 pub mod surface;
 pub mod terrain;
+pub mod terrain_fit;
 pub mod texture;
 pub mod timing;
 pub mod track;

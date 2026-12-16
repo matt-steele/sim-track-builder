@@ -1,0 +1,118 @@
+//! Fitting the road to the ground under it, in the document (T-227): samples the natural
+//! ground along the centreline and replaces the automatic elevation points with the ones
+//! [`crate::terrain_fit`] chooses. Points the user placed or edited are kept as they are.
+
+use super::document::{Document, EditError};
+use super::elevation::{ElevationPoint, lap_s};
+use super::state::Editor;
+use crate::ground::Landform;
+use crate::layout::{Layout, station_at};
+use crate::terrain_fit::{FitMarker, FitSpec, GroundProfile, fit_profile};
+
+/// Merge key for fits, so a fit is one undo step.
+const FIT_KEY: &str = "terrain-fit";
+
+/// What a fit did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FitOutcome {
+    /// Automatic points made.
+    pub created: usize,
+    /// Points the user had placed that the fit kept (or, with `replace_all`, dropped).
+    pub manual: usize,
+}
+
+impl Document {
+    /// The natural ground at every sample of the lap: `count` heights evenly spaced.
+    fn ground_along(&self, layout: &Layout, count: usize, spacing_m: f64) -> Vec<f64> {
+        let land = Landform::with_curves(self.terrain_points(), self.terrain_curves())
+            .with_relief(self.relief())
+            .with_imported(self.imported_ground());
+        (0..count)
+            .map(|i| {
+                let pose = layout.track_at(i as f64 * spacing_m).pose;
+                land.height_at((pose.x, pose.y))
+            })
+            .collect()
+    }
+
+    /// Replaces the automatic elevation points with ones that make the road's centre
+    /// follow the natural ground within `spec`'s band (T-227). Points the user placed
+    /// or edited stay and the fit works round them, unless `replace_all` removes those
+    /// too. Returns what was done.
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] for a bad setting or a layout whose ground cannot be read.
+    pub fn fit_to_terrain(
+        &mut self,
+        spec: &FitSpec,
+        replace_all: bool,
+        layout: &Layout,
+    ) -> Result<FitOutcome, EditError> {
+        spec.check()
+            .map_err(|e| EditError::BadField(e.to_string()))?;
+        // Sample the ground: a circuit's samples tile the lap, a section's span it.
+        let gaps = (layout.length_m / spec.step_m).ceil().max(1.0) as usize;
+        let count = if layout.closed { gaps } else { gaps + 1 };
+        let spacing = layout.length_m / gaps as f64;
+        let heights = self.ground_along(layout, count, spacing);
+        // The points to keep: everything but the automatic ones, unless told to replace all.
+        let ids = self.ids.clone();
+        let keep = |p: &ElevationPoint| !replace_all && !p.auto;
+        let pinned: Vec<FitMarker> = self
+            .elevation
+            .iter()
+            .filter(|p| keep(p))
+            .filter_map(|p| {
+                lap_s(&p.at, &ids, layout).map(|s| FitMarker {
+                    s,
+                    height_m: p.height_m(),
+                })
+            })
+            .collect();
+        let ground = GroundProfile {
+            heights_m: &heights,
+            length_m: layout.length_m,
+            closed: layout.closed,
+        };
+        let markers =
+            fit_profile(&ground, &pinned, spec).map_err(|e| EditError::BadField(e.to_string()))?;
+        let manual = pinned.len();
+        self.elevation.retain(keep);
+        // Add each marker that is not on a point already kept.
+        let mut created = 0;
+        for marker in markers {
+            let taken = pinned
+                .iter()
+                .any(|p| (p.s - marker.s).abs() < spacing / 2.0);
+            let Some(at) = station_at(marker.s, &ids, layout).filter(|_| !taken) else {
+                continue;
+            };
+            let id = self.add_elevation_point(at, marker.height_m, layout)?;
+            if let Some(point) = self.elevation.iter_mut().find(|p| p.id == id) {
+                point.auto = true;
+            }
+            created += 1;
+        }
+        Ok(FitOutcome { created, manual })
+    }
+}
+
+impl Editor {
+    /// Fits the road to the terrain as one undo step; see [`Document::fit_to_terrain`].
+    ///
+    /// # Errors
+    /// See [`Document::fit_to_terrain`]; nothing changes then.
+    pub fn fit_to_terrain(
+        &mut self,
+        spec: &FitSpec,
+        replace_all: bool,
+        now_ms: u64,
+    ) -> Result<FitOutcome, EditError> {
+        self.apply_surface(Some(FIT_KEY), now_ms, |d, layout| {
+            d.fit_to_terrain(spec, replace_all, layout)
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,153 @@
+//! Unit tests for the parent module.
+use super::*;
+use crate::editor::FileMeta;
+use crate::pit::test_support::{ids, stadium_spec};
+use crate::surface::RoadSurface;
+
+/// An editor holding the stadium with a 15 m hill built over the middle of its first straight.
+fn hilly() -> Editor {
+    let mut doc = Document::from_track(stadium_spec(), ids(), FileMeta::default());
+    let mut editor = Editor::default();
+    editor.open(doc.clone(), 0).unwrap();
+    let pose = editor.layout().track_at(200.0).pose;
+    doc.add_terrain_point(pose.x, -pose.y, 15.0, 150.0).unwrap();
+    editor.open(doc, 1).unwrap();
+    editor
+}
+
+/// A spec that lets the road follow the hill closely.
+fn spec() -> FitSpec {
+    FitSpec {
+        band_m: 0.2,
+        max_grade: 0.5,
+        ..FitSpec::default()
+    }
+}
+
+#[test]
+fn fit_makes_automatic_points_that_follow_the_ground() {
+    // The road's centre ends within the band of the ground along the whole lap.
+    let mut editor = hilly();
+    let outcome = editor.fit_to_terrain(&spec(), false, 2).unwrap();
+    assert!(outcome.created >= 4);
+    assert_eq!(outcome.manual, 0);
+    let points = editor.document().elevation_points();
+    assert_eq!(points.len(), outcome.created);
+    assert!(
+        points
+            .iter()
+            .all(|p| p.auto && p.linked && p.left_m == p.right_m)
+    );
+    let baseline = editor.elevation_baseline().unwrap();
+    let doc = editor.document();
+    let land = Landform::with_curves(doc.terrain_points(), doc.terrain_curves());
+    for i in 0..100 {
+        let s = f64::from(i) * editor.layout().length_m / 100.0;
+        let pose = editor.layout().track_at(s).pose;
+        let ground = land.height_at((pose.x, pose.y));
+        let road = baseline.section(s).left_m;
+        assert!(
+            (road - ground).abs() < 0.5,
+            "s {s}: road {road} ground {ground}"
+        );
+    }
+}
+
+#[test]
+fn fit_is_one_undo_step() {
+    let mut editor = hilly();
+    editor.fit_to_terrain(&spec(), false, 2).unwrap();
+    assert!(editor.undo());
+    assert!(editor.document().elevation_points().is_empty());
+}
+
+#[test]
+fn a_refit_replaces_its_own_points_and_keeps_the_users() {
+    let mut editor = hilly();
+    editor.fit_to_terrain(&spec(), false, 2).unwrap();
+    // Editing a fitted point makes it the user's.
+    let id = editor.document().elevation_points()[0].id.clone();
+    editor
+        .set_elevation_height(&id, crate::editor::Edge::Both, 9.0, 3)
+        .unwrap();
+    let again = editor.fit_to_terrain(&spec(), false, 10_000).unwrap();
+    assert_eq!(again.manual, 1);
+    let kept = editor
+        .document()
+        .elevation_points()
+        .iter()
+        .find(|p| p.id == id)
+        .unwrap();
+    assert!(!kept.auto && kept.height_m() == 9.0);
+    assert_eq!(
+        editor.document().elevation_points().len(),
+        again.created + 1
+    );
+}
+
+#[test]
+fn replace_all_drops_the_users_points_too() {
+    let mut editor = hilly();
+    editor.fit_to_terrain(&spec(), false, 2).unwrap();
+    let first = editor.document().elevation_points()[0].id.clone();
+    editor
+        .set_elevation_height(&first, crate::editor::Edge::Both, 9.0, 3)
+        .unwrap();
+    let outcome = editor.fit_to_terrain(&spec(), true, 10_000).unwrap();
+    assert_eq!(outcome.manual, 0);
+    assert!(editor.document().elevation_points().iter().all(|p| p.auto));
+}
+
+#[test]
+fn editing_a_fitted_point_makes_it_the_users() {
+    let mut editor = hilly();
+    editor.fit_to_terrain(&spec(), false, 2).unwrap();
+    let ids: Vec<String> = editor
+        .document()
+        .elevation_points()
+        .iter()
+        .map(|p| p.id.clone())
+        .collect();
+    editor
+        .set_elevation_height(&ids[0], crate::editor::Edge::Both, 1.0, 3)
+        .unwrap();
+    editor.set_elevation_linked(&ids[1], false, 4).unwrap();
+    let at = crate::layout::Station::new("e3", 0.1234);
+    editor.move_elevation_point(&ids[2], at, 5).unwrap();
+    let points = editor.document().elevation_points();
+    assert!(points.iter().take(3).all(|p| !p.auto));
+    assert!(points.iter().skip(3).all(|p| p.auto));
+}
+
+#[test]
+fn a_bad_setting_changes_nothing() {
+    let mut editor = hilly();
+    let bad = FitSpec {
+        band_m: -1.0,
+        ..FitSpec::default()
+    };
+    assert!(editor.fit_to_terrain(&bad, false, 2).is_err());
+    assert!(editor.document().elevation_points().is_empty());
+}
+
+#[test]
+fn the_auto_flag_is_saved_only_when_set() {
+    let mut editor = hilly();
+    editor.fit_to_terrain(&spec(), false, 2).unwrap();
+    let json = serde_json::to_value(&editor.document().elevation_points()[0]).unwrap();
+    assert_eq!(json["auto"], true);
+    let plain = crate::editor::ElevationPoint {
+        auto: false,
+        ..editor.document().elevation_points()[0].clone()
+    };
+    assert!(serde_json::to_value(plain).unwrap().get("auto").is_none());
+}
+
+#[test]
+fn ground_along_samples_evenly_over_flat_ground() {
+    let doc = Document::from_track(stadium_spec(), ids(), FileMeta::default());
+    let mut editor = Editor::default();
+    editor.open(doc, 0).unwrap();
+    let heights = editor.document().ground_along(editor.layout(), 5, 10.0);
+    assert_eq!(heights, vec![0.0; 5]);
+}

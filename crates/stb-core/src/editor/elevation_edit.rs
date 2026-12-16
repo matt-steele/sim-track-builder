@@ -115,6 +115,7 @@ impl Document {
             left_m: height_m,
             right_m: height_m,
             linked: true,
+            auto: false,
         });
         Ok(id)
     }
@@ -131,7 +132,9 @@ impl Document {
     ) -> Result<(), EditError> {
         let index = self.elevation_index(id)?;
         self.check_place(&at, layout, Some(id))?;
+        // A slid point is the user's now.
         self.elevation[index].at = at;
+        self.elevation[index].auto = false;
         Ok(())
     }
 
@@ -148,6 +151,8 @@ impl Document {
         let index = self.elevation_index(id)?;
         check_height(height_m)?;
         let point = &mut self.elevation[index];
+        // An edited point is the user's now: a refit leaves it alone.
+        point.auto = false;
         // Linked edges always move together; split edges move one at a time, or shift together.
         match (point.linked, edge) {
             (true, _) => (point.left_m, point.right_m) = (height_m, height_m),
@@ -172,6 +177,7 @@ impl Document {
         let index = self.elevation_index(id)?;
         let point = &mut self.elevation[index];
         point.linked = linked;
+        point.auto = false;
         if linked {
             let height = point.height_m();
             (point.left_m, point.right_m) = (height, height);

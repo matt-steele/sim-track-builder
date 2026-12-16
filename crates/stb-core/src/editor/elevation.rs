@@ -32,6 +32,16 @@ pub struct ElevationPoint {
     pub right_m: f64,
     /// Whether the two edges move together (the default, approved choice 1).
     pub linked: bool,
+    /// Whether "Fit to terrain" made it and no one has edited it since (T-227). A refit
+    /// replaces these and never touches a point you placed or changed.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub auto: bool,
+}
+
+/// Whether `flag` is false, so a plain point's save has no `auto` field.
+#[allow(clippy::trivially_copy_pass_by_ref)] // serde's skip_serializing_if passes a reference
+fn is_false(flag: &bool) -> bool {
+    !*flag
 }
 
 impl ElevationPoint {
