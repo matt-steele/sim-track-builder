@@ -64,3 +64,29 @@ func test_refresh_drops_a_vanished_selection() -> void:
 	panel.session.remove_land_point(panel.selected_point)
 	panel.refresh()
 	check(panel.selected_point == "", "kept a removed point")
+
+
+func test_falloff_boxes_show_and_set_the_tracks_settings() -> void:
+	var panel := _panel(false)
+	panel.refresh()
+	var blend: Dictionary = panel.session.land_blend()
+	check(is_equal_approx(panel.width_spin.metric_value(), blend["width"]), "width shown")
+	check(is_equal_approx(panel.slope_spin.metric_value(), blend["max_slope"] * TerrainPanel.PERCENT), "slope shown")
+	check(is_equal_approx(panel.gap_spin.metric_value(), blend["gap_fill"]), "gap shown")
+	# Each box sets the whole falloff from all three.
+	panel.width_spin.value = 40.0
+	panel.slope_spin.value = 30.0
+	panel.gap_spin.value = 0.0
+	blend = panel.session.land_blend()
+	check(is_equal_approx(blend["width"], 40.0), "width set")
+	check(is_equal_approx(blend["max_slope"], 0.3), "slope set")
+	check(is_equal_approx(blend["gap_fill"], 0.0), "gap set")
+
+
+func test_falloff_ranges_come_from_the_core() -> void:
+	var panel := _panel(false)
+	var limits: Dictionary = TrackSession.land_blend_limits()
+	check(is_equal_approx(panel.width_spin.max_value, limits["max_width"]), "width range")
+	check(is_equal_approx(panel.slope_spin.min_value, limits["min_slope"] * TerrainPanel.PERCENT), "slope range")
+	check(is_equal_approx(panel.gap_spin.max_value, limits["max_gap"]), "gap range")
+	check(panel.slope_spin.suffix == "%", "slope in percent")

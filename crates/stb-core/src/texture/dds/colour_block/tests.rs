@@ -27,7 +27,7 @@ fn a_flat_block_is_one_colour() {
     let bytes = encode_colour(&flat);
     assert_eq!(bytes[..2], bytes[2..4]);
     assert_eq!(bytes[4..], [0; 4]);
-    for p in decode_colour(&bytes) {
+    for p in decode_colour(&bytes, false) {
         assert!(p[0].abs_diff(200) <= 4 && p[1].abs_diff(100) <= 2 && p[2].abs_diff(50) <= 4);
         assert_eq!(p[3], 255);
     }
@@ -39,13 +39,13 @@ fn a_ramp_keeps_its_steps() {
     let ramp = block(|n| [n * 16; 3]);
     let bytes = encode_colour(&ramp);
     assert!(u16::from_le_bytes([bytes[0], bytes[1]]) > u16::from_le_bytes([bytes[2], bytes[3]]));
-    for (a, b) in ramp.iter().zip(decode_colour(&bytes)) {
+    for (a, b) in ramp.iter().zip(decode_colour(&bytes, false)) {
         assert!(a[0].abs_diff(b[0]) <= 40, "{a:?} {b:?}");
     }
     // A gentle ramp where red and green move against each other stays close (a
     // grey start vector for the axis search once missed this direction).
     let gentle = block(|n| [n * 4, 200 - n * 4, 128]);
-    let back = decode_colour(&encode_colour(&gentle));
+    let back = decode_colour(&encode_colour(&gentle), false);
     for (a, b) in gentle.iter().zip(back) {
         for c in 0..3 {
             assert!(a[c].abs_diff(b[c]) <= 12, "{a:?} {b:?}");
@@ -78,9 +78,20 @@ fn three_colour_mode_decodes_with_transparent_black() {
     let mut bytes = [0u8; 8];
     bytes[2..4].copy_from_slice(&0xffffu16.to_le_bytes());
     bytes[4] = 0b11_10_01_00;
-    let px = decode_colour(&bytes);
+    let px = decode_colour(&bytes, false);
     assert_eq!(px[0], [0, 0, 0, 255]);
     assert_eq!(px[1], [255, 255, 255, 255]);
     assert_eq!(px[2], [127, 127, 127, 255]);
     assert_eq!(px[3], [0, 0, 0, 0]);
+}
+
+#[test]
+fn bc3_colour_halves_are_always_four_colour() {
+    // The same ends as above, read as a BC3 colour half: index 2 and 3 are thirds.
+    let mut bytes = [0u8; 8];
+    bytes[2..4].copy_from_slice(&0xffffu16.to_le_bytes());
+    bytes[4] = 0b11_10_01_00;
+    let px = decode_colour(&bytes, true);
+    assert_eq!(px[2], [85, 85, 85, 255]);
+    assert_eq!(px[3], [170, 170, 170, 255]);
 }

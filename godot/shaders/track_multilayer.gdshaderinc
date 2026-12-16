@@ -1,17 +1,24 @@
-// The multilayer family (T-057): ksMultilayer*. Four tiled detail layers are mixed
-// by the mask's channels and multiplied over the base colour. A variant file
-// defines TRACK_ALPHA_CUTOUT or TRACK_ALPHA_BLEND (or neither) before including this.
+// The multilayer family (T-057, T-165): ksMultilayer*. As AC's own shader does,
+// the four detail textures are sampled at world X and Z times multR..multA (repeats
+// per metre), weighted by the mask's channels (not normalised), and multiply the
+// base colour, which is sampled at the mesh UV. ksMultilayer_fresnel_nm adds a
+// detail normal map at UV times detailNMMult and a fresnel sun highlight.
+// A variant file defines TRACK_ALPHA_CUTOUT or TRACK_ALPHA_BLEND (or neither)
+// before including this.
 #include "res://shaders/track_common.gdshaderinc"
 
-// Each layer's tiling (multR..multA), and the brightness of the mix (magicMult).
+// Each layer's repeats per metre (multR..multA), and the brightness of the mix (magicMult).
 uniform float mult_r = 1.0;
 uniform float mult_g = 1.0;
 uniform float mult_b = 1.0;
 uniform float mult_a = 1.0;
 uniform float magic_mult = 1.0;
-
-// Mask weights below this sum count as "no mask", and the layers are left out.
-const float MIN_MASK_WEIGHT = 0.0001;
+// Detail normal map tiling of the mesh UV, and the fresnel highlight's strength.
+uniform float detail_nm_mult = 0.0;
+uniform float tarmac_specular_multiplier = 1.0;
+// 1 when txDetailNM is bound, and for ksMultilayer_fresnel* shaders.
+uniform float use_detail_normal_map = 0.0;
+uniform float use_fresnel_specular = 0.0;
 
 uniform sampler2D tx_diffuse : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tx_mask : hint_default_black, filter_linear_mipmap, repeat_enable;
@@ -19,20 +26,40 @@ uniform sampler2D tx_detail_r : source_color, hint_default_white, filter_linear_
 uniform sampler2D tx_detail_g : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tx_detail_b : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tx_detail_a : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tx_detail_nm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+
+// World position of the fragment: AC tiles the detail layers in world space.
+varying vec3 world_position;
+
+void vertex() {
+	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+// AC's fresnel highlight strength (ksMultilayer_fresnel_nm), before the base alpha.
+float fresnel_specular(vec3 normal, vec3 view) {
+	float facing = 1.0 - clamp(dot(normal, view), 0.0, 1.0);
+	float amount = tarmac_specular_multiplier * pow(facing, max(fresnel_exp, 0.0)) + fresnel_c;
+	return clamp(min(amount, fresnel_max_level), 0.0, 1.0);
+}
 
 void fragment() {
-	// The four layers, each at its own tiling, weighted by the mask.
+	// The four layers, each at its own world tiling, weighted by the mask.
+	vec2 ground = world_position.xz;
 	vec4 mask = texture(tx_mask, UV);
-	vec3 layers = mask.r * texture(tx_detail_r, UV * mult_r).rgb
-		+ mask.g * texture(tx_detail_g, UV * mult_g).rgb
-		+ mask.b * texture(tx_detail_b, UV * mult_b).rgb
-		+ mask.a * texture(tx_detail_a, UV * mult_a).rgb;
-	float weight = mask.r + mask.g + mask.b + mask.a;
-	vec3 detail = weight > MIN_MASK_WEIGHT ? layers / weight : vec3(1.0);
+	vec4 combined = mask.r * texture(tx_detail_r, ground * mult_r)
+		+ mask.g * texture(tx_detail_g, ground * mult_g)
+		+ mask.b * texture(tx_detail_b, ground * mult_b)
+		+ mask.a * texture(tx_detail_a, ground * mult_a);
 	vec4 base = texture(tx_diffuse, UV);
-	spec_mask = 1.0;
+	vec4 colour = base * combined * magic_mult;
+	if (use_detail_normal_map > 0.5) {
+		NORMAL_MAP = pack_normal(unpack_normal(texture(tx_detail_nm, UV * detail_nm_mult).rgb));
+	}
+	// The colour's alpha scales the highlight; the fresnel shaders replace ksSpecular.
+	float strength = use_fresnel_specular > 0.5 ? fresnel_specular(NORMAL, VIEW) : ks_specular;
+	spec_strength = strength * colour.a;
 	gloss_mask = 1.0;
-	ALBEDO = base.rgb * detail * magic_mult;
+	ALBEDO = colour.rgb;
 	AO = ambient_factor();
 	AO_LIGHT_AFFECT = 0.0;
 	EMISSION = ks_emissive * ALBEDO;

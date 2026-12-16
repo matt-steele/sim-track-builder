@@ -14,7 +14,10 @@ fn closest_point_clamps_to_the_segment_and_mixes_heights() {
         mid,
         NearestSeam {
             distance_m: 3.0,
-            height_m: 5.0
+            height_m: 5.0,
+            toward: (0.0, -1.0),
+            length_m: 10.0,
+            facing: 1.0,
         }
     );
     let past = closest_on(&seg, (14.0, 3.0));
@@ -22,7 +25,10 @@ fn closest_point_clamps_to_the_segment_and_mixes_heights() {
         past,
         NearestSeam {
             distance_m: 5.0,
-            height_m: 10.0
+            height_m: 10.0,
+            toward: (-0.8, -0.6),
+            length_m: 10.0,
+            facing: 0.6,
         }
     );
     // A segment of zero length is its first end.
@@ -31,7 +37,10 @@ fn closest_point_clamps_to_the_segment_and_mixes_heights() {
         dot,
         NearestSeam {
             distance_m: 5.0,
-            height_m: 2.0
+            height_m: 2.0,
+            toward: (-0.6, -0.8),
+            length_m: 0.0,
+            facing: 1.0,
         }
     );
 }
@@ -66,6 +75,7 @@ fn conform_holds_the_shoulder_then_eases_to_the_natural_height() {
         blend_m: 20.0,
         max_blend_m: 20.0,
         max_slope: 0.6,
+        gap_fill_m: 0.0,
     };
     let index = SeamIndex::new(
         vec![[v(0.0, 0.0, 4.0), v(100.0, 0.0, 4.0)]],
@@ -89,6 +99,7 @@ fn conform_is_continuous_between_seams_at_different_heights() {
         blend_m: 20.0,
         max_blend_m: 100.0,
         max_slope: 0.6,
+        gap_fill_m: 0.0,
     };
     let index = SeamIndex::new(
         vec![
@@ -123,4 +134,27 @@ fn each_segment_reaches_only_as_far_as_its_own_reach() {
     let found: Vec<f64> = index.near((50.0, 70.0)).map(|n| n.height_m).collect();
     assert_eq!(found, vec![30.0]);
     assert_eq!(index.near((50.0, 30.0)).count(), 0);
+}
+
+#[test]
+fn hit_passes_every_field_to_the_blend() {
+    // The blend sees the same distance, height, direction, length and facing.
+    let seam = NearestSeam {
+        distance_m: 3.0,
+        height_m: 5.0,
+        toward: (0.6, -0.8),
+        length_m: 10.0,
+        facing: 0.9,
+    };
+    let hit = seam.hit();
+    assert_eq!(
+        (
+            hit.distance_m,
+            hit.height_m,
+            hit.toward,
+            hit.length_m,
+            hit.facing
+        ),
+        (3.0, 5.0, (0.6, -0.8), 10.0, 0.9)
+    );
 }

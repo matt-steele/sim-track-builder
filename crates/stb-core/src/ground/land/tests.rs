@@ -40,6 +40,8 @@ pub(super) fn small() -> LandSpec {
         // Not wider than the blend, so the small land never widens it.
         max_blend_m: 8.0,
         max_slope: LAND_MAX_SLOPE,
+        // Off, so the small rings' land keeps each seam's own blend.
+        gap_fill_m: 0.0,
     }
 }
 

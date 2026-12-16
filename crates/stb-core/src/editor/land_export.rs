@@ -33,7 +33,8 @@ impl Editor {
         }
         sources.add_circuit(road, &spec.scene.kerbs);
         let land = Landform::new(self.document().terrain_points());
-        let mesh = build_land(&sources, &land, &LandSpec::default())?;
+        let land_spec = self.document().land_blend().land(LandSpec::default());
+        let mesh = build_land(&sources, &land, &land_spec)?;
         // The world's edge is walled in (T-091), after the walls the user placed.
         spec.scene.walls.extend(boundary_walls(&mesh));
         spec.scene.land = Some(mesh);

@@ -2,7 +2,7 @@
 
 **Done when:** A failed export says which step failed, and where on the track when known, with a Copy details button; a re-opened track exports to the same id and folder as before.
 
-**Status:** in review (2 PRs, stacked)
+**Status:** merged (PRs #216, #217)
 
 ## What exists now
 
