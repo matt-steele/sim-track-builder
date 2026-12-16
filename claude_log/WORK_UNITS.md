@@ -81,5 +81,5 @@ entries keep the old labels; use this table to read them.
 | Timing slice | Timing: window, sectors and timing line |
 | Workflow tooling | Dev tooling: scripted chores |
 
-Tickets marked "Before slices" in the tracker were delivered before slices were used;
-they have a feature but no slice.
+A ticket with a blank Slice in the tracker either was delivered before slices were used
+or has not been picked up yet; its Status says which. It still has a feature.

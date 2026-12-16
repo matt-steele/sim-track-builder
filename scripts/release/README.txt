@@ -24,4 +24,4 @@ Folders
   tools/       the command-line exporter and validator
   LICENSES/    licences of the software included here
 
-Source code and issues: https://github.com/matt-steele/sim-track-builder
+Copyright (c) 2026 Matt Steele. All rights reserved. See LICENSE and LICENSES/.

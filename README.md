@@ -75,3 +75,7 @@ The first time you run E2E tests locally, install the browser with `npx playwrig
 ## Hosting
 
 Not set up yet. The app builds to static files in `dist/` (`npm run build`), so any static host works. For Cloudflare Pages, use the build command `npm run build`, output directory `dist`, and the Node version from `.nvmrc`.
+
+## Licence
+
+Proprietary. Copyright (c) 2026 Matt Steele. All rights reserved; see [`LICENSE`](LICENSE). Third-party components are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

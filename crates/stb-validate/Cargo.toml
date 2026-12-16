@@ -3,7 +3,7 @@ name = "stb-validate"
 description = "Re-reads an exported AC1 track folder with our own parsers and checks what Assetto Corsa and Formula Libre are strict about."
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 
