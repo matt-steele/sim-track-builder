@@ -49,3 +49,14 @@ fn noise_is_zero_on_corners_bounded_and_continuous() {
     let edge = gradient_noise(2.0 - 1e-9, 0.3, 2) - gradient_noise(2.0 + 1e-9, 0.3, 2);
     assert!(edge.abs() < 1e-7);
 }
+
+#[test]
+fn the_gradient_table_is_unit_vectors_evenly_round_the_circle() {
+    // Each entry is a unit vector 22.5 degrees on from the one before.
+    let step = std::f64::consts::TAU / 16.0;
+    for (k, (x, y)) in GRADIENTS.iter().enumerate() {
+        assert!((x.hypot(*y) - 1.0).abs() < 1e-15);
+        let angle = f64::from(u32::try_from(k).unwrap()) * step;
+        assert!((x - angle.cos()).abs() < 1e-15 && (y - angle.sin()).abs() < 1e-15);
+    }
+}

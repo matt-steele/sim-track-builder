@@ -879,7 +879,7 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   track must rebuild exactly the same hills on every machine, and about 40 lines do it.
 - **2026-12-16:** "Height" means about the real rise and fall: the summed layers are
   scaled by their usual peak (0.5 of the gradient noise's bound, `TYPICAL_PEAK`) rather
-  than their theoretical one. 12 m asked gives about 10.5 m between the lowest and highest
+  than their theoretical one. 12 m asked gives roughly 10 m between the lowest and highest
   of 160,000 samples. `Relief::bound_m` (1.41 times half the height) stays a true bound
   for the land's blend reach. **Why:** scaling by the true bound made hills about 60%
   as tall as asked.
@@ -889,6 +889,17 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   (needs the road's distance inside `Landform`, which has no road today). **Why:** the
   falloff already guarantees the land meets the road with no gaps, and the user controls
   it on the same card. Follow-up if cuttings beside the road look too frequent.
+- **2026-12-16 (review):** The noise uses no library trigonometry: corner gradients come
+  from a written-out table of 16 unit directions and the layer turn from written-out
+  cosine and sine, so the hills are bit-identical on Linux, Windows and macOS (a libm
+  `sin` can differ in the last bit). Each layer's seed steps by `LAYER_SEED_STRIDE`.
+- **2026-12-16 (review):** Settings that would make cliffs are refused: `Relief::steepness`
+  (height over each layer's wavelength, weighted by the layers' shares) must be at most
+  `MAX_RELIEF_STEEPNESS` (0.6). The steepest 4 m step measured is about 1.2 times it, so
+  every accepted setting stays under about a 0.75 grade (the land's banks reach 1:1).
+  **Alternatives:** height over hill size alone (misses roughness: fine layers on wide
+  hills still made 1.2 grades); clamping the slope in the noise (flat-topped artefacts).
+  Before this, 120 m of relief in 50 m hills reached about 6:1.
 - **2026-12-16:** Turning relief on or off is always its own undo step; setting changes
   within a moment merge (one slider drag is one step), as with the falloff settings.
 - **2026-12-16:** CI exports and validates `relief-circuit.stbtrack` (the terrain circuit

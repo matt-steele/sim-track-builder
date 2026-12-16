@@ -49,9 +49,19 @@ const LACUNARITY: f64 = 2.0;
 /// few hundred thousand samples of the default settings is about 0.44, so scaling by
 /// 0.5 makes [`Relief::height_m`] close to the hills' real rise and fall.
 const TYPICAL_PEAK: f64 = 0.5;
-/// Turn between one layer's lattice and the next, radians, so the layers' grids never
-/// line up into visible rows.
-const OCTAVE_TURN_RAD: f64 = 0.6;
+/// Cosine and sine of the turn between one layer's lattice and the next (0.6 rad), so
+/// the layers' grids never line up into visible rows. Written out rather than computed,
+/// so every machine uses the same bits.
+const OCTAVE_TURN_COS: f64 = 0.825_335_614_909_678_3;
+/// See [`OCTAVE_TURN_COS`].
+const OCTAVE_TURN_SIN: f64 = 0.564_642_473_395_035_4;
+/// Seed step from one layer to the next: past every seed the editor offers, so two
+/// seeds never share a layer.
+const LAYER_SEED_STRIDE: u32 = 1_000_000;
+/// Steepest relief the editor offers, as [`Relief::steepness`]. The steepest 4 m step
+/// measured is about 1.2 times the steepness, so this keeps every setting under about
+/// a 0.75 grade, below the 1:1 the land's banks may reach.
+pub const MAX_RELIEF_STEEPNESS: f64 = 0.6;
 
 /// Rolling relief settings. Field names are camelCase in a save (`terrainRelief`).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -105,6 +115,13 @@ impl Relief {
                 "the roughness must be between {MIN_ROUGHNESS} and {MAX_ROUGHNESS}"
             ));
         }
+        // Each value is usable alone; together they must not make cliffs.
+        if self.steepness() > MAX_RELIEF_STEEPNESS {
+            return Err(
+                "these hills are too steep: lower the height or roughness, or widen the hills"
+                    .to_owned(),
+            );
+        }
         Ok(())
     }
 
@@ -122,6 +139,22 @@ impl Relief {
         count
     }
 
+    /// A measure of how steep the relief is: the height over each layer's wavelength,
+    /// averaged by the layers' shares of the height. Finer layers count for more, since
+    /// the same height over a shorter wavelength is a steeper slope.
+    #[must_use]
+    pub fn steepness(&self) -> f64 {
+        // Sum each layer's share of the height and its share times its frequency.
+        let (mut weighted, mut total, mut amplitude, mut scale) = (0.0, 0.0, 1.0, 1.0);
+        for _ in 0..self.octaves() {
+            weighted += amplitude * scale;
+            total += amplitude;
+            amplitude *= self.roughness;
+            scale *= LACUNARITY;
+        }
+        self.height_m * weighted / (total * self.feature_m)
+    }
+
     /// The most the relief can ever rise above (or, negated, fall below) the plane,
     /// metres: every layer at its peak at once, which real hills never quite reach.
     #[must_use]
@@ -137,10 +170,16 @@ impl Relief {
         // each with its own seed so they do not repeat one another.
         let (mut sum, mut amplitude, mut total) = (0.0, 1.0, 0.0);
         let mut frequency = 1.0 / self.feature_m;
-        let (sin, cos) = OCTAVE_TURN_RAD.sin_cos();
+        let (sin, cos) = (OCTAVE_TURN_SIN, OCTAVE_TURN_COS);
         let (mut x, mut y) = p;
         for layer in 0..self.octaves() {
-            let seed = self.seed.wrapping_add(layer.wrapping_mul(MAX_SEED + 1));
+            // A layer with no height adds nothing, nor will the finer ones.
+            if amplitude <= 0.0 {
+                break;
+            }
+            let seed = self
+                .seed
+                .wrapping_add(layer.wrapping_mul(LAYER_SEED_STRIDE));
             sum += amplitude * gradient_noise(x * frequency, y * frequency, seed);
             total += amplitude;
             amplitude *= self.roughness;
