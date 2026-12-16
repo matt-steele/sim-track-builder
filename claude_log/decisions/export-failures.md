@@ -1,0 +1,12 @@
+# Export failure and remembered target decisions (T-145, T-152)
+
+Reversible choices from the Laguna usability review (L-01, L-08), for Matt's review. Kept in its own file so parallel threads don't conflict in `DECISIONS.md`.
+
+## 2026-12-16: Export: clear failures and a remembered track id (1/2 and 2/2)
+
+- **A failed export names its step.** `ExportJob::run` prefixes the error with "While building the track" or "While writing the track folder"; the core's own error text already names the feature and item where it knows them (`area "Asphalt runoff 4": ...`, `wall W3: ...`, `check failed: ...`). Why: the user needs to know what to change. Alternative: a typed error carrying a track position for every failure. Not done: most errors have no single position, and the ones that matter (areas, walls) name the item, which the map lists. Reverse: `session/files.rs`.
+- **A panic inside an export reports its message.** The worker keeps the panic's text after "the job stopped with an internal error" (was a bare line). Why: the review's 322 panics were visible only in the log. The thread is still caught, so the app stays up and the next export works.
+- **The Export card shows the reason and a "Copy details" button** under the status line; the button copies the time and the full reason for a bug report. A new export, or a success, hides both. Alternative: a toast. The card is where the user is looking after pressing Export, and the status bar already shows the same text.
+- **The track id and folder are saved in the `.stbtrack`** as `exportId` and `exportFolder` inside `trackDetails` (not in the picker's field list, not written to `ui_track.json`). Why: the details already have a save field, an undo-safe path and tests; a second field would copy all of it. Files without them read as before. Reverse: `stb-core::details`.
+- **Remembering the target is not an edit.** It makes no undo step, does not mark the track unsaved, and undo and redo leave it as it is. Why: Ctrl+Z after an export must undo the last layout edit, not the id. It goes into the file with the next save. Alternative: an undoable step (rejected for that reason).
+- **Which id wins when a track opens:** the id saved with the track, else (for a track that has a name) the id suggested from that name, else the last id typed in any track. The folder is reused only if it still exists. Typing in the field is never overwritten by a refresh; only opening a different file with a different saved target changes it.
