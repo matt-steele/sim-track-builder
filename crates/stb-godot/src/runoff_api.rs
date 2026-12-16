@@ -239,6 +239,13 @@ impl TrackSession {
         list
     }
 
+    /// A number that changes whenever `runoff_meshes` would return different meshes
+    /// (T-162): the preview keeps the meshes it drew while this stays the same.
+    #[func]
+    fn runoff_ground_stamp(&self) -> i64 {
+        i64::try_from(self.session.runoff_ground_stamp()).unwrap_or(i64::MAX)
+    }
+
     /// Every boundary point at its final height, as `[{id, at, height_offset_m}]`.
     #[func]
     fn runoff_knobs(&self) -> VarArray {

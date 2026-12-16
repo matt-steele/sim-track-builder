@@ -50,7 +50,8 @@ gate_command() {
         "&& bin=\${STB_GODOT_BIN:-\$(scripts/fetch-godot.sh \"\" $work/godot-app)}" \
         "&& mkdir -p $work/smoke" \
         "&& scripts/run-godot-tests.sh \"\$bin\" smoke $work/smoke" \
-        "&& scripts/run-godot-tests.sh \"\$bin\" unit"
+        "&& scripts/run-godot-tests.sh \"\$bin\" unit" \
+        "&& scripts/time-edit.sh \"\$bin\""
       ;;
     web) echo "npm ci && npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run size" ;;
     *)
