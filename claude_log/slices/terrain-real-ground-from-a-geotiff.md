@@ -2,9 +2,7 @@
 
 **Done when:** Importing a GeoTIFF elevation file (lat/long, UTM or Web Mercator; strips or tiles; uncompressed, LZW or Deflate) in the Land terrain card shapes the land round the track from the real heights at the track's place, with a shift and base height to line it up; it undoes, is saved in the .stbtrack, shows the same in the 3D preview, refuses bad or oversized files with a clear message, and a CI fixture with imported ground passes stb-validate and ground-gaps under the 5 km export time gate
 
-**Status:** paused (2026-12-16, usage limit). PRs 1/3 and 2/3 are open; the 3/3 work
-(Godot UI) is pushed on `claude/project-thread-wdvk7v-3` with local checks green but no PR
-yet. To resume: open 3/3 on top of 2/3, check CI, and hand all three to the reviewer.
+**Status:** in review
 
 ## What exists now
 
