@@ -53,7 +53,7 @@ pub fn paint_wear(profile: &WearProfile, atlas: &RoadAtlas, side: u32) -> Image 
 }
 
 /// Paints `piece`'s column: each texel's place along the lap and across the road,
-/// inverted from [`RoadAtlas::uv`], darkened by the layers' density there.
+/// inverted from [`RoadAtlas::uv`], darkened by the layers' density there, or by a mark's if that is darker.
 fn paint_piece(rgba: &mut [u8], profile: &WearProfile, atlas: &RoadAtlas, side: u32, piece: usize) {
     // Step 1: metres per texel, where the piece starts (on a tile, as the UVs do) and
     // the column's centre and texel range.
@@ -69,15 +69,22 @@ fn paint_piece(rgba: &mut [u8], profile: &WearProfile, atlas: &RoadAtlas, side: 
         let Some((line, layers)) = profile.at(along) else {
             return;
         };
+        let spans = profile.mark_spans(along);
         let reach = layers.reach_m();
         for x in first..last {
-            let across = (x as f64 + 0.5) * texel_m - centre - line;
-            if across.abs() > reach {
-                continue;
-            }
-            let wear = layers.density(across);
-            if wear > 0.0 {
-                let shade = (f64::from(u8::MAX) * (1.0 - DARKEST * wear)).round() as u8;
+            let lateral = (x as f64 + 0.5) * texel_m - centre;
+            // The layers' darkness, or a mark's if that is darker.
+            let across = lateral - line;
+            let layered = if across.abs() > reach {
+                0.0
+            } else {
+                DARKEST * layers.density(across)
+            };
+            let darkness = spans
+                .iter()
+                .fold(layered, |dark, span| dark.max(span.darkness_at(lateral)));
+            if darkness > 0.0 {
+                let shade = (f64::from(u8::MAX) * (1.0 - darkness)).round() as u8;
                 let at = (y * side as usize + x) * RGBA;
                 rgba[at..at + 3].fill(shade);
             }

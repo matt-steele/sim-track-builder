@@ -1,7 +1,7 @@
 //! Unit tests for painting the wear band into the atlas.
 
 use super::*;
-use crate::wear::{Layers, PROFILE_STEP_M, WearProfile};
+use crate::wear::{Layers, Mark, PROFILE_STEP_M, WearProfile};
 
 /// A profile of a `length_m` lap with the line `line_m` across and cornering wear of
 /// `strength` with a 1 m spread.
@@ -21,6 +21,7 @@ fn steady(length_m: f64, line_m: f64, strength: f64) -> WearProfile {
         length_m,
         lateral_m: vec![line_m; steps],
         layers: vec![layers; steps],
+        marks: Vec::new(),
     }
 }
 
@@ -79,4 +80,31 @@ fn weaker_wear_is_lighter_and_no_profile_paints_nothing() {
     let empty = WearProfile::new(&[], 200.0);
     let blank = paint_wear(&empty, &atlas, 64);
     assert!(blank.rgba().iter().all(|&b| b == u8::MAX));
+}
+
+#[test]
+fn a_mark_darkens_its_streak_over_the_layers_and_only_there() {
+    // A clean 200 m lap with one 20 m streak, 1 m wide, 1 m right of centre, alpha 0.3.
+    let atlas = RoadAtlas::new(256.0, 10.0, 4.0).unwrap();
+    let mut profile = steady(200.0, 0.0, 0.0);
+    profile.marks = vec![Mark {
+        along_m: 50.0,
+        length_m: 20.0,
+        lateral_m: -1.0,
+        drift_m: 0.0,
+        width_m: 1.0,
+        alpha: 0.3,
+    }];
+    let image = paint_wear(&profile, &atlas, 1024);
+    let streak = red_at(&image, atlas.uv(51.0, -1.0, 0));
+    assert!(
+        (i32::from(streak) - (255.0 * 0.7_f64).round() as i32).abs() <= 8,
+        "{streak}"
+    );
+    assert_eq!(red_at(&image, atlas.uv(51.0, 2.0, 0)), u8::MAX, "beside it");
+    assert_eq!(
+        red_at(&image, atlas.uv(80.0, -1.0, 0)),
+        u8::MAX,
+        "past its end"
+    );
 }
