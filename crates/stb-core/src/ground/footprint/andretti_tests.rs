@@ -2,6 +2,7 @@
 //! triangulation (T-143).
 use super::tests::signed_area;
 use super::*;
+use crate::ground::ground_mesh;
 
 /// The three default areas outside Laguna Seca's Andretti Hairpin double apex that
 /// crashed the triangulation (T-143), as outlines: asphalt, gravel, asphalt.

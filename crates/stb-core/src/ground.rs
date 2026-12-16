@@ -23,6 +23,7 @@ mod area;
 mod band;
 mod check;
 mod clearance;
+mod cluster;
 mod corner_of;
 mod curve;
 mod defaults;
@@ -47,6 +48,7 @@ pub use area::{
 pub use band::{BAND_POINT_SPACING_M, BandPlan, DEFAULT_BAND_WIDTH_M, even_width, plan_band};
 pub use check::{AreaError, MIN_POINT_GAP_M, MIN_SPAN_M, ROAD_TOLERANCE_M, check_numbers};
 pub use clearance::{CLEARANCE_STEP_M, Clearance, clearance};
+pub use cluster::{cluster_ground, cluster_outlines, clusters, ground_mesh, solve_clusters};
 pub use corner_of::corner_number;
 pub use curve::{BOUNDARY_STEP_M, catmull_rom};
 pub use defaults::{
@@ -54,7 +56,7 @@ pub use defaults::{
     DEFAULT_RUNOFF_WIDTH_M, DEFAULT_WIDTH_SHARES, Stretch, default_stretches,
 };
 pub use fill::{FLAT_TRIANGLE_SHAPE, interior_points, is_flat_triangle, point_in_ring};
-pub use footprint::{FILL_SPACING_M, GroundError, GroundMesh, ground_mesh, triangulate};
+pub use footprint::{FILL_SPACING_M, GroundError, GroundMesh, triangulate};
 pub use land::{
     HoleIndex, LAND_BLEND_M, LAND_GAP_FILL_M, LAND_MARGIN_M, LAND_MAX_BLEND_M, LAND_MAX_SLOPE,
     LAND_SHOULDER_M, LAND_SPACING_M, LandError, LandSources, LandSpec, MAX_LAND_NODES, NearestSeam,

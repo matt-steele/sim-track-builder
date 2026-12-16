@@ -125,6 +125,8 @@ pub struct Document {
     pub(super) sectors: Option<Vec<SectorLine>>,
     /// A timing line apart from the start line (T-140); see `editor::timing_line`.
     pub(super) timing_line: Option<Station>,
+    /// Corner names by element id (T-041); see `editor::corner_names`.
+    pub(super) corner_names: BTreeMap<String, String>,
     /// The elements the last auto-close made, as they were made (B-03); see `editor::generated`.
     pub(super) generated: Vec<(String, ElementSpec)>,
 }
@@ -193,6 +195,7 @@ impl Document {
             details: TrackDetails::default(),
             sectors: None,
             timing_line: None,
+            corner_names: BTreeMap::new(),
             generated: Vec::new(),
         }
     }
@@ -297,18 +300,8 @@ impl Document {
         }
         // A pit lane place on this element moves to a neighbour first.
         self.rehome_pit_points(index);
-        // Elevation points and profile slices on it go with it.
-        self.drop_elevation_on(index);
-        self.drop_slices_on(index);
-        // So do off-track areas and kerbs anchored to it.
-        self.drop_runoff_on(index);
-        self.drop_kerbs_on(index);
-        // And walls with an end on it.
-        self.drop_walls_on(index);
-        // And sector lines on it.
-        self.drop_sector_lines_on(index);
-        // And a separate timing line on it.
-        self.drop_timing_line_on(index);
+        // Everything anchored to it goes with it.
+        self.drop_places_on(index);
         self.track.elements.remove(index);
         let id = self.ids.remove(index);
         self.kind_memory.remove(&id);

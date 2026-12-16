@@ -10,6 +10,7 @@
 mod anchor;
 mod arrange;
 mod auto_close;
+mod corner_names;
 mod details;
 mod document;
 mod drive;
@@ -54,9 +55,12 @@ mod runoff_edit;
 mod runoff_fields;
 mod runoff_simplify;
 mod runoff_state;
+mod runs;
+mod sector_follow;
 mod sector_state;
 mod sectors;
 mod start;
+mod start_auto;
 mod start_marks;
 mod start_pit;
 mod start_run;
@@ -70,13 +74,14 @@ mod wall_state;
 
 pub use anchor::{ANCHOR_POINTS_PER_ELEMENT, Anchor};
 pub use auto_close::{AUTO_CLOSE_REFUSAL, AutoCloseReport};
+pub use corner_names::{CORNER_NAMES_FIELD, MAX_CORNER_NAME_CHARS, clean_corner_name};
 pub use details::DETAILS_FIELD;
 pub use document::{Document, EditError, FileMeta, MIN_ELEMENTS};
 pub use drive::{DRIVER_EYE_HEIGHT_M, DrivePose, HEADING_SPAN_M};
 pub use element::{DEFAULT_WIDTH_M, ElementKind, kind_of, new_element};
 pub use elevation::{ELEVATION_FIELD, ElevationPoint, ends_for, lap_s, resolve};
 pub use elevation_edit::{Edge, MAX_ELEVATION_M, MIN_POINT_GAP_M};
-pub use export::BuiltTrack;
+pub use export::{BuiltTrack, SOURCE_EXTENSION};
 pub use fields::{
     ALL_WIDTHS_FIELD, Control, FieldInfo, LENGTH_FIELD, ROTATION_FIELD, fields_of, layout_fields,
     length_is_auto,
@@ -107,6 +112,7 @@ pub use runoff_fields::{
     HEIGHT_OFFSET_FIELD, OFFSET_FIELD, OFFSET_STEP_M, SURFACE_FIELD, WIDTH_FIELD, area_fields,
     point_fields,
 };
+pub use runs::{KINK_MAX_DEG, Run, kink_deg, run_holding, runs};
 pub use sectors::SECTOR_LINES_FIELD;
 pub use start::{START_FIELD, START_LINE_FIELD};
 pub use start_marks::StartMarks;
