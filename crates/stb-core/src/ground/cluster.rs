@@ -16,6 +16,9 @@
 use super::footprint::{FILL_SPACING_M, GroundError, GroundMesh, triangulate};
 use super::membrane::solve_heights;
 use super::outline::{AreaOutline, GroundVertex};
+
+/// The id prefix of the cutouts made for roads on the ground.
+const CUTOUT_ID: &str = "cutout";
 use super::pslg::MERGE_M;
 
 /// A plan box: `(min x, min y, max x, max y)`, metres.
@@ -165,7 +168,32 @@ pub fn solve_clusters(groups: &[&[AreaOutline]]) -> Vec<Result<GroundMesh, Groun
 /// # Errors
 /// [`GroundError`] as for [`cluster_ground`], from the first cluster that fails.
 pub fn ground_mesh(outlines: &[AreaOutline]) -> Result<GroundMesh, GroundError> {
-    let groups = cluster_outlines(outlines);
+    ground_mesh_around(outlines, &[])
+}
+
+/// [`ground_mesh`] with the ground inside each of `roads` left out: closed rings of
+/// roads lying on the ground (the pit lane), with the road's own vertices and heights.
+/// An area that overlaps a road ends exactly on its edge instead of lying over it
+/// (T-212, T-213). Roads no area reaches are ignored.
+///
+/// # Errors
+/// [`GroundError`] as for [`ground_mesh`].
+pub fn ground_mesh_around(
+    outlines: &[AreaOutline],
+    roads: &[Vec<GroundVertex>],
+) -> Result<GroundMesh, GroundError> {
+    // Step 1: a road only matters where an area's box meets its own.
+    let boxes: Vec<PlanBox> = outlines.iter().map(plan_box).collect();
+    let mut all = outlines.to_vec();
+    for (k, ring) in roads.iter().enumerate() {
+        let cutout = AreaOutline::cutout(&format!("{CUTOUT_ID}{k}"), ring.clone());
+        let reach = plan_box(&cutout);
+        if boxes.iter().any(|&b| boxes_meet(b, reach)) {
+            all.push(cutout);
+        }
+    }
+    // Step 2: solve each cluster, then join them.
+    let groups = cluster_outlines(&all);
     let slices: Vec<&[AreaOutline]> = groups.iter().map(Vec::as_slice).collect();
     let parts = solve_clusters(&slices)
         .into_iter()

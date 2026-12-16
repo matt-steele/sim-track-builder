@@ -119,7 +119,11 @@ pub fn triangulate(outlines: &[AreaOutline], spacing_m: f64) -> Result<GroundMes
         .collect();
     let mut cdt = Cdt::new();
     insert_rings(&mut cdt, &rings).map_err(GroundError)?;
-    for plan in &plans {
+    for (plan, outline) in plans.iter().zip(outlines) {
+        // A cutout's inside is left out, so it needs no interior points.
+        if outline.is_cutout() {
+            continue;
+        }
         for p in interior_points(plan, spacing_m) {
             cdt.insert(node(p, None)).map_err(GroundError)?;
         }
@@ -131,7 +135,8 @@ pub fn triangulate(outlines: &[AreaOutline], spacing_m: f64) -> Result<GroundMes
     Ok(compact(&cdt, &faces))
 }
 
-/// Every triangle inside at least one outline, with the surface of the topmost one.
+/// Every triangle inside at least one outline, with the surface of the topmost one
+/// (none inside a cutout).
 /// Flat triangles are left out: where a straight outline edge lies on the outside of
 /// the triangulation, its vertices can be joined into slivers with no inside, whose
 /// centre lands on the edge itself and so falls either side of it by rounding. Kept,
@@ -159,7 +164,8 @@ fn classify(
             }
             let centre = ((a.x + b.x + c.x) / 3.0, (a.y + b.y + c.y) / 3.0);
             let top = order.iter().rev().find(|&&i| holds(i, centre))?;
-            Some((corners, outlines[*top].surface))
+            // The top outline decides; a cutout (a road on the ground) is not ground here.
+            (!outlines[*top].is_cutout()).then_some((corners, outlines[*top].surface))
         })
         .collect()
 }
@@ -212,5 +218,7 @@ fn compact(cdt: &Cdt, faces: &[([usize; 3], SurfaceKind)]) -> GroundMesh {
 
 #[cfg(test)]
 mod andretti_tests;
+#[cfg(test)]
+mod cutout_tests;
 #[cfg(test)]
 mod tests;

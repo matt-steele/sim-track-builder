@@ -125,6 +125,18 @@ impl LandSources {
     /// except where it runs along the road (the areas' seams, already met by the road
     /// edge), and each outline is a hole of its own.
     pub fn add_areas(&mut self, mesh: &GroundMesh, outlines: &[AreaOutline]) {
+        self.add_areas_beside(mesh, outlines, &[]);
+    }
+
+    /// [`Self::add_areas`] for areas cut out of a road whose seams are `roads` (the pit
+    /// lane's stretches on the ground, T-212): an edge of the areas along one of those is
+    /// the road's own seam, already added, so it is not added again.
+    pub fn add_areas_beside(
+        &mut self,
+        mesh: &GroundMesh,
+        outlines: &[AreaOutline],
+        roads: &[Vec<GroundVertex>],
+    ) {
         // The areas' road seams, by exact position (the mesh copies outline vertices).
         let on_road: HashSet<(u64, u64)> = outlines
             .iter()
@@ -133,7 +145,9 @@ impl LandSources {
             .collect();
         let key = |i: usize| (mesh.vertices[i].x.to_bits(), mesh.vertices[i].y.to_bits());
         for [a, b] in outside_edges(mesh) {
-            if !(on_road.contains(&key(a)) && on_road.contains(&key(b))) {
+            let on_edge = on_road.contains(&key(a)) && on_road.contains(&key(b));
+            let (va, vb) = (mesh.vertices[a], mesh.vertices[b]);
+            if !on_edge && !along::along_any_chain(va, vb, roads) {
                 self.seams.push(vec![mesh.vertices[a], mesh.vertices[b]]);
             }
         }
@@ -164,7 +178,10 @@ fn outside_edges(mesh: &GroundMesh) -> Vec<[usize; 2]> {
         .collect()
 }
 
+mod along;
 mod open;
+
+pub use open::{open_road_rings, open_road_seams};
 
 #[cfg(test)]
 mod tests;

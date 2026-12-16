@@ -57,7 +57,9 @@ pub use area::{
 pub use band::{BAND_POINT_SPACING_M, BandPlan, DEFAULT_BAND_WIDTH_M, even_width, plan_band};
 pub use check::{AreaError, MIN_POINT_GAP_M, MIN_SPAN_M, ROAD_TOLERANCE_M, check_numbers};
 pub use clearance::{CLEARANCE_STEP_M, Clearance, clearance};
-pub use cluster::{cluster_ground, cluster_outlines, clusters, ground_mesh, solve_clusters};
+pub use cluster::{
+    cluster_ground, cluster_outlines, clusters, ground_mesh, ground_mesh_around, solve_clusters,
+};
 pub use corner_of::corner_number;
 pub use curve::{BOUNDARY_STEP_M, catmull_rom};
 pub use curve_shape::{CURVE_STEP_M, CurveShape};
@@ -76,7 +78,7 @@ pub use imported::{
 pub use land::{
     HoleIndex, LAND_BLEND_M, LAND_GAP_FILL_M, LAND_MARGIN_M, LAND_MAX_BLEND_M, LAND_MAX_SLOPE,
     LAND_SHOULDER_M, LAND_SPACING_M, LandError, LandSources, LandSpec, MAX_LAND_NODES, NearestSeam,
-    SeamIndex, build_land, conform,
+    SeamIndex, build_land, conform, open_road_rings, open_road_seams,
 };
 pub use land_blend::{
     LandBlend, MAX_FALLOFF_WIDTH_M, MAX_GAP_FILL_M, MAX_MAX_SLOPE, MIN_FALLOFF_WIDTH_M,

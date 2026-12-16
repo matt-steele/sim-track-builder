@@ -125,3 +125,33 @@ fn joined_renumbers_each_parts_triangles() {
     );
     assert_eq!(GroundMesh::joined([]), GroundMesh::default());
 }
+
+/// A square road ring `side` metres wide with its corner at `(x, y)`, at height `h`.
+fn road(x: f64, y: f64, side: f64, h: f64) -> Vec<GroundVertex> {
+    [(x, y), (x + side, y), (x + side, y + side), (x, y + side)]
+        .into_iter()
+        .map(|(x, y)| GroundVertex { x, y, height_m: h })
+        .collect()
+}
+
+#[test]
+fn ground_around_a_road_leaves_the_road_out() {
+    let outlines = vec![area("a", (0.0, 0.0, 40.0, 20.0), 0)];
+    let whole = ground_mesh(&outlines).unwrap();
+    let cut = ground_mesh_around(&outlines, &[road(15.0, 5.0, 10.0, 0.5)]).unwrap();
+    // Fewer triangles (the road's square is gone) and the road's corner is a vertex.
+    assert!(cut.triangles.len() < whole.triangles.len());
+    assert!(
+        cut.vertices
+            .iter()
+            .any(|v| (v.x, v.y) == (15.0, 5.0) && (v.height_m - 0.5).abs() < 1e-9)
+    );
+}
+
+#[test]
+fn a_road_no_area_reaches_is_ignored() {
+    let outlines = three();
+    let whole = ground_mesh(&outlines).unwrap();
+    let apart = ground_mesh_around(&outlines, &[road(500.0, 500.0, 10.0, 0.0)]).unwrap();
+    assert_eq!(apart, whole);
+}

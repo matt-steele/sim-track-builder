@@ -2,6 +2,8 @@
 //! lane, and where each pit box's car parks. The pit lane module builds it from the
 //! editor's lane; the scene only meshes and places it.
 
+use super::build::road_strips;
+use crate::ground::{GroundVertex, open_road_rings, open_road_seams};
 use crate::pit::PitPaint;
 use crate::track::{Centreline, Frame};
 
@@ -18,3 +20,27 @@ pub struct PitScene {
     /// land passes under it rather than meeting its edges. Empty when nothing is.
     pub decks: Vec<bool>,
 }
+
+impl PitScene {
+    /// The rings round the lane's stretches on the ground, as the land holds them: what
+    /// the drivable areas are cut out of (T-212).
+    #[must_use]
+    pub fn ground_rings(&self) -> Vec<Vec<GroundVertex>> {
+        open_road_rings(&self.lane, road_strips(self.lane.frames()), &self.decks)
+    }
+
+    /// [`Self::ground_rings`] of `pit`, none when there is no pit lane.
+    #[must_use]
+    pub fn rings_of(pit: Option<&Self>) -> Vec<Vec<GroundVertex>> {
+        pit.map_or_else(Vec::new, Self::ground_rings)
+    }
+
+    /// The seams along those stretches: the edges the land and the areas share (T-212).
+    #[must_use]
+    pub fn ground_seams(&self) -> Vec<Vec<GroundVertex>> {
+        open_road_seams(&self.lane, road_strips(self.lane.frames()), &self.decks)
+    }
+}
+
+#[cfg(test)]
+mod tests;

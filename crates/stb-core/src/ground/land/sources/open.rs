@@ -43,6 +43,24 @@ struct Outline {
 }
 
 impl Outline {
+    /// The pieces of the outline round `road` (with its `kerbs`) built `strips` strips across.
+    fn of(road: &Centreline, kerbs: &KerbBands, strips: usize) -> Self {
+        // Step 1: the two edges, then the columns across each end.
+        let frames = road.frames();
+        Self {
+            left: outer_edge(frames, kerbs, true),
+            right: outer_edge(frames, kerbs, false),
+            end: frames
+                .last()
+                .map(|f| across(f, strips, true))
+                .unwrap_or_default(),
+            start: frames
+                .first()
+                .map(|f| across(f, strips, false))
+                .unwrap_or_default(),
+        }
+    }
+
     /// The ring round frames `first` to `last`: the left edge, the end's columns if
     /// it runs to the road's end, the right edge back, and the start's columns if it
     /// starts at the road's start; then the seams along it, broken where the ring
@@ -119,18 +137,7 @@ impl LandSources {
     ) {
         // Step 1: the outline's pieces.
         let frames = road.frames();
-        let outline = Outline {
-            left: outer_edge(frames, kerbs, true),
-            right: outer_edge(frames, kerbs, false),
-            end: frames
-                .last()
-                .map(|f| across(f, strips, true))
-                .unwrap_or_default(),
-            start: frames
-                .first()
-                .map(|f| across(f, strips, false))
-                .unwrap_or_default(),
-        };
+        let outline = Outline::of(road, kerbs, strips);
         let mut flags = decks.to_vec();
         flags.resize(frames.len(), false);
         // Step 2: each stretch on the ground is a hole and its seams.
@@ -150,6 +157,40 @@ impl LandSources {
             );
         }
     }
+}
+
+/// The rings round the stretches of `road` that lie on the ground (not on a bridge
+/// deck, the frames flagged in `decks`), each with the very vertices the land's holes
+/// and seams use. The ground model cuts these out of the areas (T-212, T-213).
+#[must_use]
+pub fn open_road_rings(road: &Centreline, strips: usize, decks: &[bool]) -> Vec<Vec<GroundVertex>> {
+    // Step 1: the outline, and which frames are on the ground.
+    let outline = Outline::of(road, &KerbBands::default(), strips);
+    let mut flags = decks.to_vec();
+    flags.resize(road.frames().len(), false);
+    // Step 2: one ring for each stretch on the ground.
+    runs(&flags, false)
+        .into_iter()
+        .map(|span| outline.stretch(span).0)
+        .collect()
+}
+
+/// The seams along the stretches of `road` that lie on the ground, as the land has
+/// them (see [`LandSources::add_open_road`]): the road's own edges, without the
+/// chords across a stretch's ends at a deck. The areas cut out of the road's rings
+/// share these, and only these, edges with the land.
+#[must_use]
+pub fn open_road_seams(road: &Centreline, strips: usize, decks: &[bool]) -> Vec<Vec<GroundVertex>> {
+    // Step 1: the outline, and which frames are on the ground.
+    let outline = Outline::of(road, &KerbBands::default(), strips);
+    let mut flags = decks.to_vec();
+    flags.resize(road.frames().len(), false);
+    // Step 2: the seams of each stretch on the ground.
+    runs(&flags, false)
+        .into_iter()
+        .flat_map(|span| outline.stretch(span).1)
+        .filter(|seam| seam.len() > 1)
+        .collect()
 }
 
 #[cfg(test)]
