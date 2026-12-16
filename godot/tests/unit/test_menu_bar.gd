@@ -28,9 +28,11 @@ func _bar() -> PanelContainer:
 	return bar
 
 
-func test_init_builds_the_name_status_and_search() -> void:
+func test_init_builds_the_menus_status_and_search() -> void:
 	var bar: PanelContainer = add(MenuBarScript.new())
-	check(bar.app_name.text == "Sim Track Builder", bar.app_name.text)
+	# The app name lives in the window title only, not in the bar.
+	for child: Node in bar.get_child(0).get_children():
+		check(not (child is Label and child.text == ProjectSettings.get_setting("application/config/name", "")), "app name in bar")
 	check(bar.search_button.icon != null and bar.search_button.text.contains("Ctrl+K"), "search")
 	var pressed := []
 	bar.search_pressed.connect(func() -> void: pressed.append(true))
