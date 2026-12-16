@@ -35,6 +35,7 @@ mod saved;
 mod sector;
 mod start;
 mod timing_line;
+mod trace;
 mod wall;
 mod wall_edit;
 

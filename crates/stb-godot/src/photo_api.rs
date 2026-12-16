@@ -1,11 +1,13 @@
 //! The background photo as seen from `GDScript` (T-015, TRK-13): its frame and image
 //! for the map, loading one, the handle drags, the two-point scale, the card's
-//! settings, and the core's limits and handle names for the controls (NFR-18). Like
+//! settings, tracing a layout over it (T-147), and the core's limits and handle names
+//! for the controls (NFR-18). Like
 //! `lib.rs` this only converts types and runs inside Godot, so the `GDScript` unit
 //! tests in `godot/tests/` cover it.
 
 use godot::prelude::*;
 
+use stb_core::layout::{MIN_CLICK_SPACING_M, MIN_TRACE_POINTS};
 use stb_core::photo::{
     JPEG_QUALITY, MAX_IMAGE_PX, MAX_MARK_DISTANCE_M, MIN_MARK_GAP_M, MIN_OPACITY,
 };
@@ -143,6 +145,34 @@ impl TrackSession {
     #[func]
     fn end_photo_drag(&mut self) {
         self.session.end_photo_drag();
+    }
+
+    /// Replaces the layout with one fitted to the map points `clicks`, in driving order;
+    /// `closed` makes a circuit of it. Returns `{error, notice}`: `error` is empty on
+    /// success, otherwise the reason; `notice` says what was made.
+    #[func]
+    fn fit_trace(&mut self, clicks: PackedVector2Array, closed: bool) -> VarDictionary {
+        let list: Vec<[f64; 2]> = clicks.as_slice().iter().map(|&at| map(at)).collect();
+        let (error, notice) = match self.session.fit_trace(&list, closed) {
+            Ok(notice) => (String::new(), notice),
+            Err(error) => (error, String::new()),
+        };
+        let mut d = VarDictionary::new();
+        d.set("error", &GString::from(&error));
+        d.set("notice", &GString::from(&notice));
+        d
+    }
+
+    /// Fewest points a trace is fitted from.
+    #[func]
+    fn trace_min_points() -> i64 {
+        MIN_TRACE_POINTS as i64
+    }
+
+    /// A trace point closer than this to the one before is ignored, metres.
+    #[func]
+    fn trace_min_spacing_m() -> f64 {
+        MIN_CLICK_SPACING_M
     }
 
     /// Scales the photo so map positions `a` and `b` are `distance_m` apart, about `a`.

@@ -18,6 +18,12 @@
   straight lengths and corner radii to the whole path (`refine`); the last small gap is
   shut by the straights. On Laguna Seca with clicks every 25 m, each up to 1 m off, it
   closes with about 70 elements, every click within 6 m and 2 m on average.
+- **Editor and bridge (3/4):** `Editor::fit_trace` replaces the layout with the fit, at the
+  first element's width, as one undo step (`editor/trace.rs`). Everything placed on the old
+  elements goes (kerbs, areas, walls, elevation points, slices, line edits, start, pit lane,
+  sector and timing lines); the photo, terrain, land blend, default profile, grid design
+  and details stay. `TrackSession.fit_trace(points, closed)` returns `{error, notice}`
+  (`photo_api.rs`, `session/trace.rs`).
 
 ## Follow-ups
 
