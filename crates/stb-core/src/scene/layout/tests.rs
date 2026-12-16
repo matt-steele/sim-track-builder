@@ -42,6 +42,7 @@ fn a_texture_layout_puts_the_pit_lane_after_the_lap() {
     assert_eq!(layout.atlas.column_m, 40.0);
     assert_eq!(layout.pit_offset_m, 2.0 * layout.atlas.piece_m);
     assert_eq!(layout.plan, land_plan(&lap));
+    assert_eq!(layout.pit_m, 0.0, "one frame, no length");
     assert_eq!(layout.lap_run().offset_m, 0.0);
     assert_eq!(layout.pit_run().offset_m, layout.pit_offset_m);
     assert_eq!(layout.pit_run().atlas, &layout.atlas);
@@ -52,4 +53,14 @@ fn a_road_wider_than_the_atlas_has_no_layout() {
     // No column fits in the square.
     let lap = [frame(0.0, 0.0, ROAD_ATLAS_M)];
     assert!(TextureLayout::new(&lap, 100.0, &[]).is_none());
+}
+
+#[test]
+fn the_pit_length_is_its_last_frames_distance() {
+    let lap = [frame(0.0, 0.0, 5.0), frame(1500.0, 0.0, 5.0)];
+    let mut end = frame(120.0, 20.0, 5.0);
+    end.distance = 120.0;
+    let layout = TextureLayout::new(&lap, 1500.0, &[frame(0.0, 20.0, 5.0), end]).unwrap();
+    assert_eq!(layout.pit_m, 120.0);
+    assert_eq!(TextureLayout::new(&lap, 1500.0, &[]).unwrap().pit_m, 0.0);
 }

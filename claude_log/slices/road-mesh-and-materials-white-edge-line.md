@@ -2,7 +2,7 @@
 
 **Done when:** a track exports and previews a 5 inch white edge line on both sides of the racing surface, with a per-track toggle on by default
 
-**Status:** in progress (PRs #331, #333 and 3/3)
+**Status:** merged (PRs #331, #333, #334); the look in AC is queued with the other look checks
 
 ## What exists now
 
@@ -13,6 +13,7 @@
 
 ## Follow-ups
 
+- From the reviews, not blocking: the line runs straight across the pit entry and exit mouths, where real circuits often break it; each quad restarts its grain at UV 0.
 - A supervised look in AC at the line (width, grain, kerb meeting) is queued with the other look checks.
 - Cosmetic, from #328's review: the pavement seam grid does not wrap at the lap length, so the spacing at the start line can be short.
 

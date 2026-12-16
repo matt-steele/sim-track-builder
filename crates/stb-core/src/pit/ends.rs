@@ -2,7 +2,7 @@
 //! entry taper to the body's start, the exit blend from the body's end to the start
 //! of the exit taper. The editor uses these to place and drag blend points.
 
-use super::build::build_body;
+use super::build::{build_body, flared_half};
 use super::place::{beside_track, station_of};
 use super::shape::PitShapeError;
 use super::spec::{PitEnd, PitLaneSpec};
@@ -73,9 +73,19 @@ pub(super) fn parts(
     // The track-side pose of each blend, turned by the merge's leave angle: an entry
     // turns toward its side of the track (away from the edge), an exit arrives turning
     // back toward the track.
-    let mut entry_pose = beside_track(track, merge_s.0 + e.taper_m, e.at.side, e.width_m / 2.0);
+    let mut entry_pose = beside_track(
+        track,
+        merge_s.0 + e.taper_m,
+        e.at.side,
+        flared_half(e.taper_m, e.flare_m, e.width_m / 2.0),
+    );
     entry_pose.heading += e.at.side.sign() * e.leave_deg.to_radians();
-    let mut exit_pose = beside_track(track, merge_s.1 - x.taper_m, x.at.side, x.width_m / 2.0);
+    let mut exit_pose = beside_track(
+        track,
+        merge_s.1 - x.taper_m,
+        x.at.side,
+        flared_half(x.taper_m, x.flare_m, x.width_m / 2.0),
+    );
     exit_pose.heading -= x.at.side.sign() * x.leave_deg.to_radians();
     // Each blend meets the pit area `area_offset_m` to the left of its centre, so a
     // narrow road can line up with one side of a wider area.
