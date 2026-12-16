@@ -2,16 +2,15 @@
 
 **Done when:** The top bar no longer shows the app name; the window title still does.
 
-**Status:** <in progress | merged (PRs #N, #N)>
+**Status:** in review (PR #312)
 
 ## What exists now
 
-<A few lines a later thread needs: what the feature does, where the code lives
-(modules, scripts, tests), and how it is saved or exported.>
+The top bar (`godot/ui/shell/menu_bar.gd`) no longer has an app name label; it holds the menus, the file status and the Search button. The app name appears only in the window title (`application/config/name`). `godot/tests/unit/test_menu_bar.gd` checks the bar has no label with the app name. Nothing is saved or exported.
 
 ## Follow-ups
 
-- <Anything left open, or "None".>
+- None.
 
 ## Wrap-up
 
