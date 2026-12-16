@@ -8,9 +8,6 @@ on:
   pull_request:
   push:
     branches: [main]
-  # Started by the golden refresh workflow on the commit it pushes (a push made with
-  # GITHUB_TOKEN starts no workflows), so these required checks exist on that commit too.
-  workflow_dispatch:
 
 # A new push to a pull request replaces that PR's run. Runs on main are never cancelled
 # or queued behind each other (each gets its own group): they produce the macOS builds
@@ -32,10 +29,9 @@ jobs:
           fetch-depth: 0
       - id: areas
         env:
-          # Pull requests are compared with their base branch, and a manual run on a branch
-          # with the default branch. A push to main has no base to compare with, so every
-          # area counts as changed there.
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event_name == 'workflow_dispatch' && format('origin/{0}', github.event.repository.default_branch) || 'none' }}
+          # Pull requests are compared with their base branch. A push to main has no
+          # base to compare with, so every area counts as changed there.
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'none' }}
         run: |
           areas="$(scripts/changed-areas.sh "$BASE")"
           echo "Changed areas: ${areas:-none}"

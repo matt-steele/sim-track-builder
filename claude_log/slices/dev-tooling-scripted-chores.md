@@ -10,7 +10,7 @@
 - CI calls the same scripts: `lint-scripts.sh` (every script and script test, found by name) and `coverage.sh` (Godot bridges exempt by the name `*_api.rs`; prints only files with untested functions).
 - CI shape: macOS jobs run on main and manual runs only; the legacy web jobs are skipped unless web files changed; runs on main are never cancelled (checked after #193: runs on main now finish, macOS included, unless GitHub has no macOS runner).
 - Each slice writes its status to its own note in this folder (form: `TEMPLATE.md`), not to `PROJECT_CONTEXT.md`.
-- The golden refresh workflow starts both check workflows (`rust.yml`, `ci.yml`) on the commit it pushes, so every required check exists there.
+- Goldens: `scripts/goldens.sh request <pr>` has CI render them to the side branch `ci-goldens/pr-<N>`; `adopt <pr>` fast-forwards to that commit and the thread pushes it, so the PR gets normal checks (a commit pushed by the workflow itself left PRs blocked).
 - Decisions: `DECISIONS.md`, section "workflow tooling".
 
 ## Follow-ups
