@@ -2,18 +2,19 @@
 
 use super::error::ExportError;
 use super::paths::{
-    FAST_LANE, KN5_EXTENSION, MAP_INI, MAP_PNG, MODELS_INI, OUTLINE_PNG, PIT_LANE, PREVIEW_PNG,
-    SURFACES_INI, UI_JSON,
+    FAST_LANE, KN5_EXTENSION, LIGHTING_INI, MAP_INI, MAP_PNG, MODELS_INI, OUTLINE_PNG, PIT_LANE,
+    PREVIEW_PNG, SURFACES_INI, UI_JSON,
 };
 use super::render::{Bounds, MapView, draw_track};
 use super::textures::{SurfaceTexture, surface_texture};
 use crate::acdata::{
-    AiParams, MapPlacement, Run, SpeedLimit, TrackInfo, map_ini, models_ini, surfaces_ini,
-    ui_track_json, write_fast_lane, write_pit_lane,
+    AiParams, MapPlacement, Run, SpeedLimit, TrackInfo, lighting_ini, map_ini, models_ini,
+    surfaces_ini, ui_track_json, write_fast_lane, write_pit_lane,
 };
 use crate::details::DEFAULT_TAGS;
 use crate::kn5::write_kn5;
 use crate::scene::{AreaTextures, SceneAssets, SceneSpec, Surface, build_scene};
+use crate::sky::{SkySettings, ac_sun, geotags};
 use crate::texture::{Image, encode_png};
 use crate::track::{Centreline, Frame};
 
@@ -83,6 +84,8 @@ pub struct ExportSpec {
     pub texture_side: u32,
     /// The pit lane's AI line, when the track has a pit lane (`scene.pit` holds its road).
     pub pit_ai: Option<PitAi>,
+    /// The sky settings: the sun's path for `data/lighting.ini` and the place for geotags.
+    pub sky: SkySettings,
 }
 
 impl ExportSpec {
@@ -101,6 +104,7 @@ impl ExportSpec {
             version: String::new(),
             texture_side: DEFAULT_TEXTURE_SIDE,
             pit_ai: None,
+            sky: SkySettings::default(),
         }
     }
 }
@@ -208,6 +212,7 @@ fn ui_json(line: &Centreline, spec: &ExportSpec) -> Result<TrackFile, ExportErro
         run,
         author: spec.author.clone(),
         version: spec.version.clone(),
+        geotags: spec.sky.location.map(geotags),
     };
     Ok(text_file(UI_JSON, ui_track_json(&info)?))
 }
@@ -260,6 +265,7 @@ pub fn build_track_files_with_ai(
             bytes: write_fast_lane(ai_line, &spec.ai)?,
         },
         ui_json(line, spec)?,
+        text_file(LIGHTING_INI, lighting_ini(ac_sun(&spec.sky))),
     ];
     if let Some(pit) = &spec.pit_ai {
         files.push(TrackFile {

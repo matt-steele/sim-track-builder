@@ -16,6 +16,7 @@ fn info() -> TrackInfo {
         run: Run::Anticlockwise,
         author: String::new(),
         version: String::new(),
+        geotags: None,
     }
 }
 
@@ -99,4 +100,17 @@ fn author_and_version_appear_only_when_set() {
     })
     .unwrap();
     assert!(only.contains("\"version\": \"2\"") && !only.contains("author"));
+}
+
+#[test]
+fn geotags_follow_the_tags_only_when_set() {
+    assert!(!ui_track_json(&info()).unwrap().contains("geotags"));
+    let text = ui_track_json(&TrackInfo {
+        geotags: Some(["36.5840 N".into(), "121.7530 W".into()]),
+        ..info()
+    })
+    .unwrap();
+    assert!(text.contains(
+        "\t\"tags\": [\"circuit\",\"oval\"],\r\n\t\"geotags\": [\"36.5840 N\", \"121.7530 W\"],\r\n\t\"country\""
+    ));
 }

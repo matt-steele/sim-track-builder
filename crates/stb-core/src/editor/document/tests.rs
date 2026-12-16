@@ -1,6 +1,7 @@
 //! Unit tests for document edits.
 
 use super::*;
+use crate::layout::LayoutError;
 use crate::layout::{CornerSpec, build_layout};
 
 /// The kinds of a document's elements, in order.

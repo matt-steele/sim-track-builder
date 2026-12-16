@@ -13,6 +13,7 @@ mod auto_close;
 mod details;
 mod document;
 mod drive;
+mod edit_error;
 mod element;
 mod elevation;
 mod elevation_edit;
@@ -55,6 +56,7 @@ mod runoff_fields;
 mod runoff_state;
 mod sector_state;
 mod sectors;
+mod sky;
 mod start;
 mod start_marks;
 mod start_pit;
@@ -107,6 +109,7 @@ pub use runoff_fields::{
     point_fields,
 };
 pub use sectors::SECTOR_LINES_FIELD;
+pub use sky::SKY_FIELD;
 pub use start::{START_FIELD, START_LINE_FIELD};
 pub use start_marks::StartMarks;
 pub use start_pit::PIT_FAR_M;

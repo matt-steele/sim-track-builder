@@ -32,9 +32,10 @@ Choices made in the texture quality research thread (2026-12-15), for Matt's rev
 - The wear band lies over the AI line the export writes (`fast_lane.ai`), not the road's centre.
 - It is not uniform: darker where cornering g-loads are higher and where braking happens, lighter on steady straights. Suggested measure: lateral g (speed squared times curvature) plus deceleration from the line's speed profile, smoothed over a few tens of metres.
 
-## Sky, sun and overcast light (proposed, not approved)
+## Sky, sun and overcast light (approved 2026-12-16: S1 to S4)
 
-- **In AC the game draws the sky**, so a track cannot ship one; it controls the sun's direction (`data/lighting.ini`), its location (`geotags` in `ui_track.json`) and the horizon. We write neither file entry today; Mugello has both.
+- **Matt approved S1 to S4 on 2026-12-16** as the slice "3D preview: sky, sun and overcast light" (sun done properly, real sun position, weather presets with overcast, procedural clouds). **Not approved:** HDRI skies (S5). The horizon ring (S6) belongs to scenery. Choices are logged in `DECISIONS.md` under that slice's name.
+- **In AC the game draws the sky**, so a track cannot ship one; it controls the sun's direction (`data/lighting.ini`), its location (`geotags` in `ui_track.json`) and the horizon. The slice writes both. (Mugello's `geotags` turned out to be the placeholder `["lat", "lon"]`.)
 - **In Formula Libre and the preview we own the sky.** Today: a gradient with a sun disc, a fixed sun, flat ambient colour, no haze or tone mapping.
 - **Recommended slice "Sky and light"**: sun shadows, sky-driven ambient light, haze and tone mapping; sun position from latitude, longitude, date and time, written to the export; weather presets where overcast is its own lighting model (almost no direct sun, even light from the whole sky, lower contrast); procedural clouds with a coverage control. Alternatives kept for later: CC0 HDRI panorama skies (app size), a horizon ring mesh (scenery work), moving cloud shadows.
 

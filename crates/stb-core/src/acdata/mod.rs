@@ -1,11 +1,12 @@
 //! The small AC data files that sit beside the `.kn5`: `models.ini`,
-//! `data/surfaces.ini`, `data/map.ini`, `ui/ui_track.json` and `ai/fast_lane.ai`.
+//! `data/surfaces.ini`, `data/map.ini`, `data/lighting.ini`, `ui/ui_track.json` and `ai/fast_lane.ai`.
 //!
 //! Text files use Windows line endings (CRLF) like every file in the Mugello reference.
 
 mod ai;
 mod error;
 mod ini;
+mod lighting;
 mod map;
 mod surfaces;
 mod ui;
@@ -15,6 +16,7 @@ pub use ai::{
 };
 pub use error::DataError;
 pub use ini::{IniWriter, models_ini};
+pub use lighting::lighting_ini;
 pub use map::{MapPlacement, map_ini};
 pub use surfaces::{SurfaceDef, surface_def, surfaces_ini};
 pub use ui::{Run, TrackInfo, ui_track_json};

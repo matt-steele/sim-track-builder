@@ -88,6 +88,8 @@ impl Editor {
         let road = lift(&self.layout().centreline()?, &surface)?;
         // Fit the road for export: start line on a straight, grass width that fits.
         let spec = self.with_grid(&self.document().details().apply(spec));
+        // The sun's path and the place, for lighting.ini and the geotags (T-SKY).
+        let spec = self.document().with_sky(spec);
         let start = self.export_start()?;
         let (road, spec) = prepare_line(&road, &spec, start)?;
         // The kerbs on that lap: the ground beyond the road starts at their outer edge.
