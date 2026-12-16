@@ -95,12 +95,16 @@ impl Layout {
         if self.closed && high > self.length_m {
             ranges.push((0.0, (high - self.length_m).min(self.length_m)));
         }
-        // Step 2: the closest point of any range to the pointer.
-        ranges
-            .into_iter()
-            .map(|range| self.position_of(x, y, Some(range)))
-            .min_by(|a, b| a.1.abs().total_cmp(&b.1.abs()))
-            .unwrap_or_else(|| self.position_of(x, y, None))
+        // Step 2: the closest point of any range to the pointer (the first range always exists).
+        let mut ranges = ranges.into_iter();
+        let mut best = self.position_of(x, y, ranges.next());
+        for range in ranges {
+            let found = self.position_of(x, y, Some(range));
+            if found.1.abs() < best.1.abs() {
+                best = found;
+            }
+        }
+        best
     }
 }
 
