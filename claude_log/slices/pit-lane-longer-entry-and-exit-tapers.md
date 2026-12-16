@@ -2,7 +2,7 @@
 
 **Done when:** A pit entry and exit can taper, flare and ease into the pit area over hundreds of metres (sliders to 1000 m, typed values to 2000 m), and Cholla Ridge with 400 m flares and area tapers exports with no ground-gaps errors
 
-**Status:** in review (1 PR)
+**Status:** merged (PR #339)
 
 ## What exists now
 
@@ -14,6 +14,7 @@
 ## Follow-ups
 
 - An edge taper longer than the run from the merge to the pit body overshoots the body: the lane doubles back and the export gets ground gaps (0.3 m on Cholla at 300 m). The shape's tight-blend warning is the only hint; a clamp or a clear warning would help.
+- The flare's far-side widening fades out toward the pit area, so the near edge can still move toward the track slightly if the blend curves back; the stadium test (leave 0) holds.
 - A leave angle over 30 degrees and a blend tension handle are not done.
 
 ## Wrap-up
