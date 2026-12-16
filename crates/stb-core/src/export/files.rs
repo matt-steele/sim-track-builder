@@ -6,7 +6,9 @@ use super::paths::{
     PREVIEW_PNG, SECTIONS_INI, SURFACES_INI, UI_JSON,
 };
 use super::render::{Bounds, MapView, draw_track};
-use super::textures::{SurfaceTexture, layer_textures, prepare_textures, surface_texture};
+use super::textures::{
+    SurfaceTexture, layer_textures, prepare_textures, road_macro, surface_texture,
+};
 use crate::acdata::{
     AiParams, LapSection, MapPlacement, Run, SpeedLimit, TrackInfo, lighting_ini, map_ini,
     models_ini, sections_ini, surfaces_ini, ui_track_json, write_fast_lane, write_pit_lane,
@@ -255,7 +257,7 @@ pub fn build_track_files_with_ai(
             sand: surface_texture(SurfaceTexture::Sand, side),
         }),
         kerb: (!spec.scene.kerbs.is_empty()).then(|| surface_texture(SurfaceTexture::Kerb, side)),
-        layers: layer_textures(side),
+        layers: layer_textures(side, worn_macro(line, ai_line, spec)?),
     };
     let kn5_name = format!("{id}.{KN5_EXTENSION}");
     let mut files = vec![
@@ -288,6 +290,20 @@ pub fn build_track_files_with_ai(
         id: id.clone(),
         files,
     })
+}
+
+/// The road's macro texture with the wear along `ai_line` on the lap `line` (T-175),
+/// for `spec`'s texture side, AI settings and pit lane.
+///
+/// # Errors
+/// [`ExportError::Ai`] if the AI settings cannot sample the line.
+fn worn_macro(
+    line: &Centreline,
+    ai_line: &Centreline,
+    spec: &ExportSpec,
+) -> Result<crate::kn5::Texture, ExportError> {
+    let pit = spec.scene.pit.as_ref().map_or(&[][..], |p| p.lane.frames());
+    road_macro(line, ai_line, pit, &spec.ai, spec.texture_side)
 }
 
 #[cfg(test)]

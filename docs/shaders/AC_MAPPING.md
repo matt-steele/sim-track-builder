@@ -174,13 +174,16 @@ Sampler names and slots copy Mugello's own materials.
   (1 / the scene's road or grass tile), as AC samples them at world X and Z.
 - **The mesh UV places the macro image.** Road and pit lane share a 1,024 m square
   atlas: the lap, then the pit lane, cut into pieces one column each, so every
-  metre of road has its own macro pixels (for wear in texture slice 2). Grass lies
+  metre of road has its own macro pixels, measured from the export's start line. Grass lies
   under one 4,096 m square centred on the road. `detailNMMult` is therefore a
   constant: 256 for the road, 1,024 for grass (one detail normal repeat per 4 m).
 - **Highlights.** The road uses `fresnelC` 0.1, `fresnelEXP` 4, `fresnelMaxLevel`
   0.25 and `tarmacSpecularMultiplier` 0.3; grass has none. `magicMult` is 1.
-- **Neutral layers.** Macros are white and masks pick layer R only, so slice 1 looks
-  like the one-texture export did; slice 2 paints wear and colour drift into them.
+- **Road wear (T-175).** The road macro is white except for a rubber band painted
+  over the AI line (`fast_lane.ai`), darker where the line corners and brakes hard
+  (`stb-core::wear`). It is made at four times the export's texture side (2,048 px,
+  half a metre a texel, by default). The land macro is still white, and masks pick
+  layer R only.
 - **Formats.** BC3 where alpha means something (area diffuses, road macro, masks),
   BC1 for colour and normal maps, the kerb uncompressed. Plain fills are one 4 px block.
 - **Unverified in AC.** The detail normal maps' Y direction and the look of the
