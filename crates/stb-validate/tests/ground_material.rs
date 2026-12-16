@@ -91,14 +91,15 @@ fn the_site_photo_exports_clean_inside_the_budget_on_cholla() {
         BUDGET_SIDE
     );
     // ...the export passes the validator, textures check included (it warns over the
-    // budget), and the photo's macro makes the model bigger than the lawn's.
+    // budget), and the photo's macro is the same size as the lawn's colour drift (T-235),
+    // so the photo never pushes an export over.
     let lawn = export_with(GroundMaterial::Lawn, None, BUDGET_SIDE);
     let photo = export_with(
         GroundMaterial::SitePhoto,
         Some(synthetic_photo()),
         BUDGET_SIDE,
     );
-    assert!(photo > lawn, "{photo} vs {lawn}");
+    assert_eq!(photo, lawn);
 }
 
 #[test]

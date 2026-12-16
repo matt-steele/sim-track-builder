@@ -4,7 +4,7 @@
 //! only a fine near-white grain.
 
 use super::library::LibraryTexture;
-use super::{Image, grain};
+use super::{Image, flatten, grain};
 
 /// What a track's land and grass areas look like.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -64,12 +64,13 @@ impl GroundMaterial {
         }
     }
 
-    /// The material's detail image, `side` pixels square: its library texture, or for
-    /// the site photo a near-white grain that only roughens the photo's colour.
+    /// The material's detail image, `side` pixels square: its library texture with the
+    /// slow blotches that show its repeat taken out (T-235), or for the site photo a
+    /// near-white grain that only roughens the photo's colour.
     #[must_use]
     pub fn detail(self, side: u32) -> Image {
         self.library_texture()
-            .map_or_else(|| grain(side), |texture| texture.square(side))
+            .map_or_else(|| grain(side), |texture| flatten(&texture.square(side)))
     }
 
     /// Whether the material takes its colour from the track's background photo.
