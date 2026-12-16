@@ -5,7 +5,7 @@
 //! corner has no gap.
 
 use super::wall::WallBuild;
-use crate::ground::{GroundMesh, LAND_SPACING_M};
+use crate::ground::{GroundMesh, LAND_SKIRT_M, LAND_SPACING_M};
 use crate::layout::to_world;
 use crate::wall::{WallKind, WallSection};
 
@@ -21,17 +21,30 @@ pub const BOUNDARY_WALL_STEP_M: f64 = LAND_SPACING_M;
 /// wall on built ground.
 pub const BOUNDARY_INSET_M: f64 = LAND_SPACING_M;
 
+/// The land must sink past the wall by at least the wall's height (T-217).
+const _: () = assert!(crate::ground::LAND_SKIRT_DROP_M >= BOUNDARY_HEIGHT_M);
+
 /// How many straight walls close the boundary: one per side of the land's box.
 pub const BOUNDARY_SIDES: usize = 4;
 
-/// The land's bounding box in plan metres: `(min x, min y, max x, max y)`, or `None`
-/// for a land with no vertices.
+/// The land's playable box in plan metres: `(min x, min y, max x, max y)`, or `None`
+/// for a land with no vertices. The land's own box less its falling skirt (T-217),
+/// which runs on past the wall.
 fn bounds(land: &GroundMesh) -> Option<PlanBox> {
     // Step 1: widen a box over every vertex.
-    land.vertices.iter().fold(None, |acc, v| {
+    let all: Option<PlanBox> = land.vertices.iter().fold(None, |acc, v| {
         Some(acc.map_or((v.x, v.y, v.x, v.y), |(x0, y0, x1, y1)| {
             (x0.min(v.x), y0.min(v.y), x1.max(v.x), y1.max(v.y))
         }))
+    });
+    // Step 2: take the skirt off every side.
+    all.map(|(x0, y0, x1, y1)| {
+        (
+            x0 + LAND_SKIRT_M,
+            y0 + LAND_SKIRT_M,
+            x1 - LAND_SKIRT_M,
+            y1 - LAND_SKIRT_M,
+        )
     })
 }
 
@@ -60,6 +73,8 @@ fn side(from: (f64, f64), to: (f64, f64), outward: (f64, f64)) -> WallBuild {
         kind: BOUNDARY_KIND,
         height_m: BOUNDARY_HEIGHT_M,
         sections,
+        // The land falls away past it, so the player never needs to see it (T-217).
+        hidden: true,
     }
 }
 

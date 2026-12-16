@@ -16,10 +16,11 @@ fn land(x0: f64, y0: f64, x1: f64, y1: f64) -> GroundMesh {
 }
 
 #[test]
-fn bounds_cover_every_vertex() {
+fn bounds_are_the_land_less_its_falling_skirt() {
+    let s = LAND_SKIRT_M;
     assert_eq!(
-        bounds(&land(-10.0, -20.0, 30.0, 40.0)),
-        Some((-10.0, -20.0, 30.0, 40.0))
+        bounds(&land(-100.0, -200.0, 300.0, 400.0)),
+        Some((-100.0 + s, -200.0 + s, 300.0 - s, 400.0 - s))
     );
 }
 
@@ -59,14 +60,15 @@ fn a_zero_length_side_still_has_two_sections() {
 
 #[test]
 fn four_walls_stand_inside_the_land_and_overlap_at_the_corners() {
-    let walls = boundary_walls(&land(0.0, 0.0, 200.0, 100.0));
+    let skirt = LAND_SKIRT_M;
+    let walls = boundary_walls(&land(0.0, 0.0, 200.0 + 2.0 * skirt, 100.0 + 2.0 * skirt));
     assert_eq!(walls.len(), 4);
     for wall in &walls {
         for s in &wall.sections {
             for p in [s.near, s.far] {
                 // Plan x is world x; plan y is -z. Everything lies inside the box.
-                assert!((0.0..=200.0).contains(&p.x), "x {}", p.x);
-                assert!((0.0..=100.0).contains(&-p.z), "y {}", -p.z);
+                assert!((skirt..=200.0 + skirt).contains(&p.x), "x {}", p.x);
+                assert!((skirt..=100.0 + skirt).contains(&-p.z), "y {}", -p.z);
             }
         }
     }
@@ -74,4 +76,11 @@ fn four_walls_stand_inside_the_land_and_overlap_at_the_corners() {
     let south = &walls[0];
     let east_x = walls[1].sections[0].near.x;
     assert!(south.sections.last().unwrap().near.x > east_x);
+}
+
+#[test]
+fn the_boundary_wall_is_collision_only() {
+    // Every side is hidden: the land falls away past it, so it is never drawn.
+    let walls = boundary_walls(&land(0.0, 0.0, 400.0, 400.0));
+    assert!(walls.iter().all(|w| w.hidden));
 }

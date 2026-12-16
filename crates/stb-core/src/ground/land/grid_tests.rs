@@ -2,6 +2,8 @@
 
 use spade::Point2;
 
+use super::LandSpec;
+use super::edge::Edge;
 use super::tests::{small, square_hole};
 use super::{Node, grid_point, grid_row, shaped_rows, shaping};
 use crate::ground::fill::Buckets;
@@ -89,7 +91,8 @@ fn a_grid_row_skips_the_hole_and_the_seam_and_shapes_the_rest() {
     let shaping = shaping(&sources, &land, &spec);
     let seam: Vec<PlanPoint> = sources.seams[0].iter().map(GroundVertex::plan).collect();
     let near = Buckets::new(&seam, spec.spacing_m);
-    let nodes = grid_row(&shaping, &near, &spec, (-5, 15), 5);
+    let edge = Edge::new((0.0, 0.0), (40.0, 40.0), &spec);
+    let nodes = grid_row(&shaping, &near, &spec, (-5, 15), (5, &edge));
     let xs: Vec<f64> = nodes.iter().map(|n| n.position.x).collect();
     assert!(xs.iter().any(|&x| x < 0.0) && xs.iter().any(|&x| x > 40.0));
     assert!(xs.iter().all(|&x| !(0.0..=40.0).contains(&x)), "{xs:?}");
@@ -97,5 +100,27 @@ fn a_grid_row_skips_the_hole_and_the_seam_and_shapes_the_rest() {
         let p = (node.position.x, node.position.y);
         assert_eq!(node.height_m, shaping.height(p));
         assert!(!node.seam);
+    }
+}
+
+#[test]
+fn a_grid_row_past_the_box_sinks_by_the_edge_drop() {
+    // A 10 m box with no margin and a 20 m skirt dropping 6 m: row 10 (40 m north) is
+    // 30 m past the box, well into the level end of the fall, so it sits 6 m low.
+    let spec = LandSpec {
+        margin_m: 1.0,
+        skirt_m: 20.0,
+        skirt_drop_m: 6.0,
+        ..small()
+    };
+    let (sources, land) = (square_hole(1.0), Landform::new(&[]));
+    let shaping = shaping(&sources, &land, &spec);
+    let near = Buckets::new(&[], spec.spacing_m);
+    let edge = Edge::new((0.0, 0.0), (10.0, 10.0), &spec);
+    let nodes = grid_row(&shaping, &near, &spec, (0, 3), (10, &edge));
+    assert!(!nodes.is_empty());
+    for node in nodes {
+        let p = (node.position.x, node.position.y);
+        assert!((node.height_m - (shaping.height(p) - 6.0)).abs() < 1e-9);
     }
 }

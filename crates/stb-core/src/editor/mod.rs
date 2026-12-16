@@ -14,6 +14,7 @@ mod corner_names;
 mod details;
 mod document;
 mod drive;
+mod edge_lines;
 mod edit_error;
 mod element;
 mod elevation;
@@ -93,6 +94,7 @@ pub use corner_names::{CORNER_NAMES_FIELD, MAX_CORNER_NAME_CHARS, clean_corner_n
 pub use details::DETAILS_FIELD;
 pub use document::{Document, EditError, FileMeta, MIN_ELEMENTS};
 pub use drive::{DRIVER_EYE_HEIGHT_M, DrivePose, HEADING_SPAN_M};
+pub use edge_lines::{EDGE_LINES_DEFAULT, EDGE_LINES_FIELD};
 pub use element::{DEFAULT_WIDTH_M, ElementKind, kind_of, new_element};
 pub use elevation::{ELEVATION_FIELD, ElevationPoint, ends_for, lap_s, resolve};
 pub use elevation_edit::{Edge, MAX_ELEVATION_M, MIN_POINT_GAP_M};
