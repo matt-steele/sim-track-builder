@@ -500,6 +500,8 @@ func test_a_redraw_keeps_the_ground_tiles_an_edit_did_not_change() -> void:
 	session.add_elevation_at(session.road_hit(Vector3(-152, 50, 0), Vector3.DOWN)["at"])
 	session.set_elevation_height(session.elevation_points()[0]["id"], "both", 6.0)
 	check(view.rebuild() == "", "rebuild failed")
+	# The hill's ground is fitted on the worker (T-183); wait for it.
+	view.finish_ground()
 	var changed: PackedInt32Array = view.preview.changed_tiles()
 	check(not changed.is_empty(), "a hill changed no ground")
 	for index in changed:
@@ -745,3 +747,38 @@ func test_sync_land_markers_follows_the_track() -> void:
 	view.terrain_editing = false
 	view._sync_land_markers()
 	check(view.land_markers.pins.is_empty(), "pins shown while not editing")
+
+
+## Raises the stadium's road 6 m at one point, so the ground must be refitted.
+func _raise_road(session: TrackSession) -> void:
+	session.add_elevation_at(session.road_hit(Vector3(-152, 50, 0), Vector3.DOWN)["at"])
+	session.set_elevation_height(session.elevation_points()[0]["id"], "both", 6.0)
+
+
+func test_a_road_edit_fits_the_ground_on_the_worker_and_finish_ground_draws_it() -> void:
+	var view := _view()
+	var before: Array = view.tiles.map(func(t: MeshInstance3D) -> Mesh: return t.mesh)
+	# Raising the road refits the ground off the main thread: the edit keeps the old tiles.
+	_raise_road(view._session)
+	view.update_track()
+	check(view.preview.ground_busy(), "no fit on its way")
+	view.finish_ground()
+	check(not view.preview.ground_busy(), "still fitting")
+	var changed: PackedInt32Array = view.preview.changed_tiles()
+	check(changed.size() > 0, "no tile changed")
+	for index in changed:
+		check(view.tiles[index].mesh != before[index], "changed tile %d was not redrawn" % index)
+	# With nothing on its way, polling finds nothing.
+	view.finish_ground()
+	check(not view.preview.poll_ground(), "polled a fit twice")
+
+
+func test_process_shows_the_ground_when_the_fit_arrives() -> void:
+	var view := _view()
+	_raise_road(view._session)
+	view.update_track()
+	# Wait for the worker the way the editor's frames would, then let _process take it.
+	while view.preview.ground_busy():
+		OS.delay_msec(1)
+	view._process(0.0)
+	check(not view.preview.poll_ground(), "_process left the fit uncollected")

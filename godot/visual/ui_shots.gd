@@ -73,6 +73,8 @@ static func _show_kerbs(tree: SceneTree, main: Control) -> void:
 static func _show_preview_kerbs(tree: SceneTree, main: Control) -> void:
 	var preview: SubViewportContainer = main.map_area.preview
 	main.map_area.show_view(main.map_area.View.PREVIEW)
+	# The ground may still be fitting on the worker (T-183); shots need it settled.
+	preview.finish_ground()
 	await _settle(tree)
 	preview.orbit.frame(preview.kerbs[PREVIEW_KERB_MESH].get_aabb())
 	preview.orbit.pitch = deg_to_rad(PREVIEW_KERB_PITCH_DEG)
@@ -91,6 +93,7 @@ static func _show_preview_walls(tree: SceneTree, main: Control) -> void:
 	var preview: SubViewportContainer = main.map_area.preview
 	main.on_edited()
 	main.map_area.show_view(main.map_area.View.PREVIEW)
+	preview.finish_ground()
 	await _settle(tree)
 	var frame := AABB()
 	for wall: MeshInstance3D in preview.walls:

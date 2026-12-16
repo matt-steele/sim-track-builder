@@ -9,6 +9,7 @@
 //! it, which also clears any unsaved brush sculpting.
 
 mod arrays;
+mod background;
 mod grid;
 mod ground;
 mod land;
@@ -24,11 +25,12 @@ use stb_core::math::{UP, Vec3};
 use stb_core::scene::{PitScene, WallBuild};
 use stb_core::terrain::{
     Brush, ConformSpec, Falloff, GridSpec, Heightfield, RoadSample, TerrainMeshSpec, TileId, brush,
-    conform_to_road, raycast, tile_counts, tile_mesh, tiles_near,
+    raycast, tile_counts, tile_mesh, tiles_near,
 };
 use stb_core::track::Frame;
 
 pub use arrays::{MeshArrays, kerb_arrays, road_arrays};
+pub use background::{ConformJob, ConformQueue, Conformed};
 pub use pit::PaintArrays;
 pub use walls::WallArrays;
 
@@ -97,6 +99,8 @@ pub struct TerrainSession {
     walls: Vec<WallBuild>,
     /// The pit lane's road (T-132), as the export builds it.
     pit: Option<PitScene>,
+    /// Fitting the ground to the road on a worker thread (T-183); see `background`.
+    background: background::Background,
 }
 
 impl Default for TerrainSession {
@@ -123,6 +127,7 @@ impl Default for TerrainSession {
             kerbs: KerbBands::default(),
             walls: Vec::new(),
             pit: None,
+            background: background::Background::default(),
         }
     }
 }
@@ -157,7 +162,7 @@ impl TerrainSession {
             .natural
             .as_ref()
             .is_some_and(|n| covers(n.spec(), lo, hi));
-        let before = if fits { self.shown.take() } else { None };
+        let before = if fits { self.shown.clone() } else { None };
         if !fits {
             let spec =
                 GridSpec::around(lo, hi, MARGIN_M, GRID_SPACING_M).map_err(describe_error)?;
@@ -218,14 +223,6 @@ impl TerrainSession {
     #[must_use]
     pub fn kerb_arrays(&self) -> Vec<MeshArrays> {
         kerb_arrays(&self.frames, &self.kerbs)
-    }
-
-    /// Recomputes the shown ground from the natural ground and the road.
-    fn reconform(&mut self) {
-        self.shown = self.natural.clone().map(|mut hf| {
-            conform_to_road(&mut hf, &self.road, &self.conform);
-            hf
-        });
     }
 
     /// Tiles along X and Z; (0, 0) before a road is set.
@@ -329,7 +326,7 @@ impl TerrainSession {
             return Vec::new();
         }
         let centre = natural.node_position(node.0, node.1);
-        self.reconform();
+        self.reconform_now();
         let (cols, _) = self.tile_counts();
         let Some(hf) = self.shown.as_ref() else {
             return Vec::new();

@@ -5,7 +5,7 @@
 use crate::TrackSession;
 use crate::glue::{outcome, ray, to_vector3};
 use crate::shading_view::{paint_part, wall_part};
-use crate::terrain_session::{MeshArrays, Pick, TerrainSession};
+use crate::terrain_session::{ConformQueue, MeshArrays, Pick, TerrainSession};
 use godot::prelude::*;
 
 /// The preview terrain. Feed it the track with `set_track`, draw `tile_mesh(i)`
@@ -17,6 +17,8 @@ pub struct TerrainPreview {
     terrain: TerrainSession,
     /// The tiles whose ground the last `set_track` or `update_track` changed.
     changed: Vec<usize>,
+    /// The worker that fits the ground to the road with background fitting on (T-183).
+    queue: ConformQueue,
 }
 
 #[godot_api]
@@ -203,7 +205,34 @@ impl TerrainPreview {
     #[func]
     fn drag_to(&mut self, origin: Vector3, direction: Vector3) -> PackedInt32Array {
         let changed = self.terrain.drag_to(&ray(origin, direction));
+        self.queue.send(&mut self.terrain);
         changed.into_iter().map(|i| i as i32).collect()
+    }
+
+    /// Fits the ground to the road on a worker thread after each edit (T-183): an edit
+    /// keeps the old ground until `poll_ground` brings the new one. Off by default.
+    #[func]
+    fn set_background(&mut self, on: bool) {
+        self.terrain.set_background(on);
+    }
+
+    /// Shows the newest background fit if one has arrived: true then, with
+    /// `changed_tiles` listing the tiles to redraw (and walls, which stand on it).
+    #[func]
+    fn poll_ground(&mut self) -> bool {
+        self.take_fit(ConformQueue::poll)
+    }
+
+    /// As `poll_ground`, but first waits for the fit on its way; for screenshots and tests.
+    #[func]
+    fn finish_ground(&mut self) -> bool {
+        self.take_fit(ConformQueue::finish)
+    }
+
+    /// Whether a background fit is still waiting or running.
+    #[func]
+    fn ground_busy(&self) -> bool {
+        self.queue.busy() || self.terrain.conform_waiting()
     }
 
     /// Ends a drag; false when none was in progress.
@@ -214,6 +243,19 @@ impl TerrainPreview {
 }
 
 impl TerrainPreview {
+    /// Runs `fit` on the queue and terrain; when it brings new ground, its changed
+    /// tiles become `changed` and this returns true.
+    fn take_fit(
+        &mut self,
+        fit: impl FnOnce(&mut ConformQueue, &mut TerrainSession) -> Option<Vec<usize>>,
+    ) -> bool {
+        let Some(changed) = fit(&mut self.queue, &mut self.terrain) else {
+            return false;
+        };
+        self.changed = changed;
+        true
+    }
+
     /// Reads the 3D road from the core session and hands it to the terrain.
     fn take_road(&mut self, track: &Gd<TrackSession>) -> Result<Vec<usize>, String> {
         // The road first (it may make a new grid), then the terrain points on it.
@@ -235,6 +277,8 @@ impl TerrainPreview {
         self.terrain.set_walls(walls);
         // The pit lane, if it builds, as the export lays it.
         self.terrain.set_pit(track.session.editor().pit_scene());
+        // A refit left waiting goes to the worker now.
+        self.queue.send(&mut self.terrain);
         changed.sort_unstable();
         changed.dedup();
         Ok(changed)
