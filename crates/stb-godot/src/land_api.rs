@@ -22,6 +22,9 @@ mod land_curve_api;
 // Likewise the generated relief (T-042).
 #[path = "relief_api.rs"]
 mod relief_api;
+// Likewise the imported real ground (T-058).
+#[path = "ground_api.rs"]
+mod ground_api;
 
 /// A map position as the session takes it.
 fn map(at: Vector2) -> [f64; 2] {

@@ -284,14 +284,16 @@ impl TerrainPreview {
 
     /// Reads the 3D road from the core session and hands it to the terrain.
     fn take_road(&mut self, track: &Gd<TrackSession>) -> Result<Vec<usize>, String> {
-        // The terrain points, curves, relief and falloff first, then the road: the road may lay
-        // out a new grid, which is fitted at once, and must have the hills on it then (T-183).
+        // The terrain points, curves, relief, imported ground and falloff first, then the
+        // road: the road may lay out a new grid, which is fitted at once, and must have the
+        // hills on it then (T-183).
         let track = track.bind();
         let doc = track.session.editor().document();
         let mut changed = self
             .terrain
             .set_land(doc.terrain_points(), doc.terrain_curves());
         changed.extend(self.terrain.set_relief(doc.relief()));
+        changed.extend(self.terrain.set_imported(doc.imported_ground()));
         let blend = track.session.editor().document().land_blend();
         changed.extend(self.terrain.set_land_blend(blend));
         let (frames, closed) = track.session.road_3d()?;

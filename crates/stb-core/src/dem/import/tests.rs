@@ -237,3 +237,48 @@ fn holes_in_the_file_are_filled() {
     let h = heights.grid.height_at((0.0, 0.0));
     assert!(h.is_finite() && (h - 100.0).abs() < 2.0);
 }
+
+#[test]
+fn the_shared_hills_file_is_current_and_imports() {
+    // The committed file holds what the writer makes (STB_WRITE_FIXTURES=1 rewrites it);
+    // the heights are compared, as another Deflate version may pack them differently.
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/hills-45n-7e.tif"
+    );
+    let bytes = crate::dem::test_tiff::hills_fixture().bytes();
+    if std::env::var_os("STB_WRITE_FIXTURES").is_some() {
+        std::fs::write(path, &bytes).unwrap();
+    }
+    let all = PixelWindow {
+        col0: 0,
+        row0: 0,
+        cols: 160,
+        rows: 120,
+    };
+    let read = |b: Vec<u8>| {
+        DemFile::open(Cursor::new(b))
+            .unwrap()
+            .read_window(all)
+            .unwrap()
+    };
+    let committed = read(std::fs::read(path).unwrap());
+    assert_eq!(
+        committed,
+        read(bytes.clone()),
+        "run with STB_WRITE_FIXTURES=1"
+    );
+    let place = GeoPoint {
+        latitude_deg: 45.0,
+        longitude_deg: 7.0,
+    };
+    let spec = ImportSpec {
+        place,
+        north_deg: 0.0,
+        area: ((-1000.0, -1000.0), (1000.0, 1000.0)),
+    };
+    let heights = import_heights(Cursor::new(bytes), &spec).unwrap();
+    assert_eq!(heights.covered, 1.0);
+    let want = crate::dem::test_tiff::hills_height(7.0, 45.0);
+    assert!((heights.grid.height_at((0.0, 0.0)) - f64::from(want)).abs() < 0.1);
+}

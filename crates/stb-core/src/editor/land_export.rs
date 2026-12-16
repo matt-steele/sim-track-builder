@@ -17,7 +17,8 @@ pub const NO_OVERPASS: &str = "a road that passes over itself is not supported y
 
 impl Editor {
     /// `spec` with the land round `road` (the exported lap), the scene's kerbs, pit lane
-    /// and areas (so call it after those are in `spec`), shaped by the terrain points, curves and relief.
+    /// and areas (so call it after those are in `spec`), shaped by the terrain points, curves,
+    /// relief and imported ground.
     ///
     /// # Errors
     /// [`ExportError::Area`] for an area that cannot be built, or
@@ -40,7 +41,8 @@ impl Editor {
         add_road(&mut sources, road, &spec.scene.kerbs)?;
         let doc = self.document();
         let land = Landform::with_curves(doc.terrain_points(), doc.terrain_curves())
-            .with_relief(doc.relief());
+            .with_relief(doc.relief())
+            .with_imported(doc.imported_ground());
         let land_spec = self.document().land_blend().land(LandSpec::default());
         let mesh = build_land(&sources, &land, &land_spec)?;
         // The world's edge is walled in (T-091), after the walls the user placed.

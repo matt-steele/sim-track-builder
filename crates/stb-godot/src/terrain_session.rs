@@ -5,8 +5,8 @@
 //! Edits are non-destructive: brushes change the *natural* ground, and the ground
 //! shown is always the natural ground conformed to the current road. So moving the
 //! road never loses sculpting, and sculpting never covers the road. The natural ground
-//! starts from the document's terrain points, curves and relief (see `land`); a change to them rebuilds
-//! it, which also clears any unsaved brush sculpting.
+//! starts from the document's terrain points, curves, relief and imported ground (see
+//! `land`); a change to them rebuilds it, which also clears any unsaved brush sculpting.
 
 mod arrays;
 mod background;
@@ -95,12 +95,9 @@ pub struct TerrainSession {
     handle: Option<(usize, usize)>,
     /// The drag in progress, if any.
     drag: Option<HeightDrag>,
-    /// The terrain points the natural ground is built from (ground model, L 3/4).
-    land: Vec<stb_core::ground::TerrainPoint>,
-    /// The terrain curves the natural ground is built from, with the points.
-    curves: Vec<stb_core::ground::TerrainCurve>,
-    /// The generated relief (T-042), added to the points and curves, or None.
-    relief: Option<stb_core::ground::Relief>,
+    /// What the natural ground is built from: terrain points, curves, relief and
+    /// imported ground (ground model, L 3/4; T-042; T-058).
+    sources: land::LandInputs,
     /// The kerbs on the road (T-020), measured from the layout's start like `frames`.
     kerbs: KerbBands,
     /// Where the exported lap starts and its length (T-175), so the road's atlas matches the export's.
@@ -132,9 +129,7 @@ impl Default for TerrainSession {
             conform: land::preview_conform(),
             handle: None,
             drag: None,
-            land: Vec::new(),
-            curves: Vec::new(),
-            relief: None,
+            sources: land::LandInputs::default(),
             kerbs: KerbBands::default(),
             lap: None,
             walls: Vec::new(),
