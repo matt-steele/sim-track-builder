@@ -3,7 +3,7 @@ use serde_json::json;
 
 use super::*;
 use crate::editor::{ElementKind, FileMeta, open_file};
-use crate::kerb::{MAX_HEIGHT_M, MAX_KERBS};
+use crate::kerb::{MAX_HEIGHT_M, MAX_KERBS, Ribs};
 use crate::pit::test_support::{ids, stadium_spec};
 
 /// The stadium document with no kerbs.
@@ -173,4 +173,20 @@ fn editing_the_profile_points_makes_it_custom_and_a_preset_replaces_them() {
             .is_err()
     );
     assert!(doc.set_kerb_points("k9", points).is_err());
+}
+
+#[test]
+fn ribs_are_set_cleared_and_checked() {
+    let mut doc = document();
+    doc.set_kerbs(vec![kerb("k1")]).unwrap();
+    doc.set_kerb_ribs("k1", Some(Ribs::default())).unwrap();
+    assert_eq!(doc.kerbs()[0].look.ribs, Some(Ribs::default()));
+    doc.set_kerb_ribs("k1", None).unwrap();
+    assert_eq!(doc.kerbs()[0].look.ribs, None);
+    let tall = Ribs {
+        height_m: 1.0,
+        ..Ribs::default()
+    };
+    assert!(doc.set_kerb_ribs("k1", Some(tall)).is_err());
+    assert!(doc.set_kerb_ribs("k9", None).is_err());
 }

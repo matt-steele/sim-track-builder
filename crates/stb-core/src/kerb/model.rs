@@ -137,7 +137,7 @@ impl Kerb {
     #[must_use]
     pub fn shape(&self) -> KerbShape {
         let points = self.look.profile_points.clone();
-        KerbShape::new(&points.unwrap_or_else(|| self.profile.points()))
+        KerbShape::new(&points.unwrap_or_else(|| self.profile.points())).with_ribs(self.look.ribs)
     }
 
     /// Checks the numbers: a finite width and height in range, and fractions 0 to 1.

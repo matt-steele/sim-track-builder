@@ -102,3 +102,20 @@ fn profile_point_edits_merge_into_one_undo_step_per_kerb() {
     assert!(ed.undo());
     assert!(ed.undo() && !ed.can_undo());
 }
+
+#[test]
+fn rib_edits_are_undoable_and_merge_per_kerb() {
+    use crate::kerb::Ribs;
+    let mut ed = editor();
+    let id = ed.add_kerb(Side::Left, stretch(), 1_000).unwrap();
+    for (i, t) in (0..4).zip((3_000..).step_by(100)) {
+        let ribs = Ribs {
+            height_m: 0.01 + f64::from(i) / 1000.0,
+            ..Ribs::default()
+        };
+        ed.set_kerb_ribs(&id, Some(ribs), t).unwrap();
+    }
+    assert!(ed.document().kerbs()[0].look.ribs.is_some());
+    assert!(ed.undo());
+    assert_eq!(ed.document().kerbs()[0].look.ribs, None);
+}

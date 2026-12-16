@@ -83,13 +83,33 @@ fn a_look_checks_its_points_and_saves_only_what_is_set() {
     assert!(KerbLook::default().check().is_ok());
     let bad = KerbLook {
         profile_points: Some(vec![point(2.0, 0.5)]),
+        ..KerbLook::default()
     };
     assert!(bad.check().is_err());
     assert_eq!(serde_json::to_string(&KerbLook::default()).unwrap(), "{}");
     let set = KerbLook {
         profile_points: Some(vec![point(0.5, 1.0)]),
+        ..KerbLook::default()
     };
     let json = serde_json::to_value(&set).unwrap();
     assert_eq!(json["profilePoints"][0]["rise"], 1.0);
     assert_eq!(serde_json::from_value::<KerbLook>(json).unwrap(), set);
+}
+
+#[test]
+fn a_look_checks_its_ribs_and_a_shape_carries_them() {
+    use crate::kerb::Ribs;
+    let mut look = KerbLook {
+        ribs: Some(Ribs::default()),
+        ..KerbLook::default()
+    };
+    assert!(look.check().is_ok());
+    look.ribs = Some(Ribs {
+        height_m: 1.0,
+        ..Ribs::default()
+    });
+    assert!(look.check().is_err());
+    let shape = KerbShape::default().with_ribs(Some(Ribs::default()));
+    assert_eq!(shape.ribs(), Some(Ribs::default()));
+    assert_eq!(KerbShape::default().ribs(), None);
 }
