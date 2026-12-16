@@ -135,3 +135,26 @@ fn each_segment_reaches_only_as_far_as_its_own_reach() {
     assert_eq!(found, vec![30.0]);
     assert_eq!(index.near((50.0, 30.0)).count(), 0);
 }
+
+#[test]
+fn hit_passes_every_field_to_the_blend() {
+    // The blend sees the same distance, height, direction, length and facing.
+    let seam = NearestSeam {
+        distance_m: 3.0,
+        height_m: 5.0,
+        toward: (0.6, -0.8),
+        length_m: 10.0,
+        facing: 0.9,
+    };
+    let hit = seam.hit();
+    assert_eq!(
+        (
+            hit.distance_m,
+            hit.height_m,
+            hit.toward,
+            hit.length_m,
+            hit.facing
+        ),
+        (3.0, 5.0, (0.6, -0.8), 10.0, 0.9)
+    );
+}

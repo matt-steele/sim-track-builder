@@ -3,10 +3,9 @@
 
 use super::Heightfield;
 use super::blend::{
-    BlendAccumulator, BlendSpec, DEFAULT_BLEND_M, DEFAULT_MAX_BLEND_M, DEFAULT_MAX_SLOPE,
-    DEFAULT_SHOULDER_M,
+    BlendSpec, DEFAULT_BLEND_M, DEFAULT_MAX_BLEND_M, DEFAULT_MAX_SLOPE, DEFAULT_SHOULDER_M,
 };
-use super::fill::{DEFAULT_GAP_FILL_M, SeamHit, facing};
+use super::fill::{DEFAULT_GAP_FILL_M, facing};
 use crate::math::Vec3;
 use crate::surface::CrossProfile;
 use crate::track::Frame;
@@ -92,14 +91,15 @@ impl ConformSpec {
 /// (the cross-section profile's rise), for working out how far a segment reaches.
 const EDGE_PROFILE_ALLOWANCE_M: f64 = 1.0;
 
-/// How far past its edge a road segment can affect the ground, metres: the blend's reach
-/// for the segment's edge heights over the natural ground's `natural` (low, high) range.
+/// How far past its edge a road segment's own blend can affect the ground, metres, for
+/// the segment's edge heights over the natural ground's `natural` (low, high) range
+/// (the gap fill sees the road's chords instead; see `road.rs`).
 fn segment_reach_m(blend: &BlendSpec, a: &RoadSample, b: &RoadSample, natural: (f64, f64)) -> f64 {
     let slope = a.cross_slope.abs().max(b.cross_slope.abs());
     let spread = a.half_width_m.max(b.half_width_m) * slope + EDGE_PROFILE_ALLOWANCE_M;
     let low = a.position.y.min(b.position.y) - spread;
     let high = a.position.y.max(b.position.y) + spread;
-    blend.reach_for((low, high), natural)
+    blend.own_reach_for((low, high), natural)
 }
 
 /// The closest road found so far for one node.
@@ -121,139 +121,38 @@ struct Nearest {
     segment: usize,
 }
 
-/// What the road does to one node: the road it lies on or nearest to, and the blend
-/// of every road edge near it.
-#[derive(Debug, Clone, Copy, Default)]
-struct Cover {
-    /// The closest road found so far.
-    nearest: Option<Nearest>,
-    /// Every road edge beside the node, blended (used when the node is off the road).
-    blend: BlendAccumulator,
-}
-
 /// Levels and blends the ground along the road polyline `samples` (consecutive
 /// samples form segments; repeat the first sample at the end for a closed loop).
 /// Ground beyond every segment's reach is untouched.
 pub fn conform_to_road(hf: &mut Heightfield, samples: &[RoadSample], spec: &ConformSpec) {
     // Index the segments by block, then set each node from the segments near it.
     let blend = spec.blend();
-    let natural = hf.height_range();
-    let road = Road {
-        samples,
-        index: SegmentIndex::new(hf.spec(), samples, |a, b| {
-            segment_reach_m(&blend, a, b, natural)
-        }),
-        ring: Ring::of(samples),
-    };
+    let road = Road::new(hf.spec(), samples, &blend, hf.height_range());
     let grid = *hf.spec();
     for row in 0..grid.rows {
         for col in 0..grid.cols {
-            if road.index.near(col, row).is_empty() {
+            if !road.reaches(col, row) {
                 continue;
             }
             let ground = hf.height(col, row);
-            let cover = road.cover(hf.node_position(col, row), (col, row), ground, spec);
-            let Some(n) = cover.nearest else { continue };
-            if n.beyond_edge_m <= 0.0 {
+            let cover = road.cover(
+                hf.node_position(col, row),
+                (col, row),
+                ground,
+                &blend,
+                spec.sink_m,
+            );
+            match cover.nearest {
                 // On the road: the road's own height, just under its surface.
-                hf.set_height(col, row, n.road_height_m - spec.sink_m);
-            } else {
-                // Beside it: the natural ground blended into every road edge near it.
-                hf.set_height(col, row, cover.blend.height(&blend, ground));
+                Some(n) if n.beyond_edge_m <= 0.0 => {
+                    hf.set_height(col, row, n.road_height_m - spec.sink_m);
+                }
+                // Beside it: the natural ground blended into every road edge near it
+                // (unchanged when nothing reached the node).
+                _ => hf.set_height(col, row, cover.blend.height(&blend, ground)),
             }
         }
     }
-}
-
-/// The road's samples with their segments indexed by grid block.
-struct Road<'a> {
-    /// The centre-line samples; consecutive samples form a segment.
-    samples: &'a [RoadSample],
-    /// The segments that may reach each block of nodes.
-    index: SegmentIndex,
-    /// How the segments join up.
-    ring: Ring,
-}
-
-impl Road<'_> {
-    /// What the road does to the node `node` at plan position `p` whose natural height
-    /// is `ground`: the nearest segment within its reach, and the blend of every edge near it.
-    fn cover(
-        &self,
-        p: Vec3,
-        (col, row): (usize, usize),
-        ground: f64,
-        conform: &ConformSpec,
-    ) -> Cover {
-        let blend = conform.blend();
-        let mut cover = Cover::default();
-        for &id in self.index.near(col, row) {
-            let segment = id as usize;
-            let (a, b) = (&self.samples[segment], &self.samples[segment + 1]);
-            let found = segment_distance(a, b, p.x, p.z, segment);
-            if found.beyond_edge_m > self.index.reach(segment) {
-                continue;
-            }
-            if found.beyond_edge_m > 0.0 {
-                // The edge pulls the ground towards the road's height (just under it).
-                let hit = SeamHit {
-                    distance_m: found.beyond_edge_m,
-                    height_m: found.road_height_m - conform.sink_m,
-                    toward: found.toward,
-                    length_m: found.length_m,
-                    facing: found.facing,
-                };
-                cover.blend.add(&blend, &hit, ground);
-            }
-            if cover.nearest.is_none_or(|s| closer(&found, &s, self.ring)) {
-                cover.nearest = Some(found);
-            }
-        }
-        cover
-    }
-}
-
-/// How the road's segments join up, for telling a bend of one road from a crossing.
-#[derive(Debug, Clone, Copy)]
-struct Ring {
-    /// Number of segments.
-    segments: usize,
-    /// Whether the last segment meets the first (a closed loop).
-    closed: bool,
-}
-
-impl Ring {
-    /// How the segments of `samples` join: a loop repeats its first sample at the end,
-    /// so its last segment meets its first.
-    fn of(samples: &[RoadSample]) -> Self {
-        Self {
-            segments: samples.len().saturating_sub(1),
-            closed: samples.len() > 2 && samples[0].position == samples[samples.len() - 1].position,
-        }
-    }
-
-    /// Whether segments `a` and `b` are the same or neighbours along the road.
-    fn neighbours(self, a: usize, b: usize) -> bool {
-        let gap = a.abs_diff(b);
-        gap <= 1 || (self.closed && gap + 1 == self.segments)
-    }
-}
-
-/// Whether `found` should replace `best` as a node's road: the nearer road wins,
-/// except where both cover the node. Neighbouring segments of one road cover a node
-/// near their joint; the nearer centre wins there, because on a steep road the
-/// lower neighbour would pull the ground well below the surface. Where two stretches
-/// that are not neighbours cover it (a crossing), the lower road wins so the ground
-/// passes under the bridge rather than up to its deck.
-fn closer(found: &Nearest, best: &Nearest, ring: Ring) -> bool {
-    // Both on top of the node: a bend of one road, or a crossing.
-    if found.beyond_edge_m <= 0.0 && best.beyond_edge_m <= 0.0 {
-        if ring.neighbours(found.segment, best.segment) {
-            return found.centre_distance_m < best.centre_distance_m;
-        }
-        return found.road_height_m < best.road_height_m;
-    }
-    found.beyond_edge_m < best.beyond_edge_m
 }
 
 /// Distance from ground point `gx`, `gz` to the road between `a` and `b`, beyond
@@ -302,11 +201,16 @@ fn segment_distance(a: &RoadSample, b: &RoadSample, gx: f64, gz: f64, segment: u
 }
 
 mod index;
+mod road;
 
-use index::SegmentIndex;
+use road::Road;
+#[cfg(test)]
+use road::{Ring, closer};
 
 #[cfg(test)]
 mod embankment_tests;
+#[cfg(test)]
+mod gap_tests;
 #[cfg(test)]
 mod steep_tests;
 #[cfg(test)]

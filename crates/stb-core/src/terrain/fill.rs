@@ -23,6 +23,7 @@
 
 use std::f64::consts::PI;
 
+use super::blend::{CROSSFADE_M, SHARP_EXPONENT};
 use super::smoothstep;
 
 /// Widest gap between two seams that is graded straight across by default, metres.
@@ -49,12 +50,6 @@ const CONE_ANGLE: f64 = 0.6;
 const FACING_LOW: f64 = 0.57;
 /// Facing from which a seam counts fully: about 20 degrees off square.
 const FACING_HIGH: f64 = 0.94;
-/// Exponent of the weight right beside a seam, as [`super::BlendSpec`]'s sharp one,
-/// so the graded ground meets the nearest seam cleanly.
-const SHARP_EXPONENT: i32 = 6;
-/// Distance past the shoulder over which the grading eases in from the nearest seam's
-/// height, metres (as the blend's crossfade).
-const CROSSFADE_M: f64 = 10.0;
 
 /// One seam segment as seen from a ground point.
 #[derive(Debug, Clone, Copy, PartialEq)]
