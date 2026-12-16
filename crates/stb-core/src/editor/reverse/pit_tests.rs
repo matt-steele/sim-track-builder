@@ -119,6 +119,14 @@ fn reversing_a_pit_lane_twice_gives_it_back() {
     let again = editor.document().pit_lane().unwrap();
     let mut same = again.clone();
     same.anchor = before.anchor.clone();
+    // A merge's place may come back a rounding error off (two flips of 1 - fraction).
+    for (back, was) in [
+        (&mut same.entry.at, &before.entry.at),
+        (&mut same.exit.at, &before.exit.at),
+    ] {
+        assert!((back.station.fraction - was.station.fraction).abs() < 1e-9);
+        back.station.fraction = was.station.fraction;
+    }
     assert_eq!(same, before);
     assert_eq!(again.anchor.at.side, before.anchor.at.side);
     assert!((again.anchor.gap_m - before.anchor.gap_m).abs() < SAME_LANE_M);

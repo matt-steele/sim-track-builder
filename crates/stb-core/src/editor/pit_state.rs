@@ -35,13 +35,14 @@ impl Editor {
         Some(build_pit(spec, self.document().ids(), self.layout()))
     }
 
-    /// Adds a pit lane beside main element `index`.
+    /// Adds a pit lane beside main element `index`, sized to the straight it is on.
     ///
     /// # Errors
-    /// See [`super::Document::add_pit_lane`].
+    /// See [`super::Document::new_pit_lane`].
     pub fn add_pit_lane(&mut self, index: usize, now_ms: u64) -> Result<(), EditError> {
+        let spec = self.document().new_pit_lane(index, self.layout())?;
         self.apply_placed(Placement::AsEdited, None, now_ms, |d| {
-            d.add_pit_lane(index).map(|()| None)
+            d.put_pit_lane(spec).map(|()| None)
         })
     }
 

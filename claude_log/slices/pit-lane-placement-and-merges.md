@@ -1,0 +1,18 @@
+# Pit lane: placement and merges (T-154, T-155)
+
+**Done when:** On the Laguna save, Add pit lane on the front straight gives a lane that fits its 12 boxes, with entry and exit on the lane's side and no crossing, the entry drags back past the lap start, and the export validates with no ground gaps
+
+**Status:** in progress
+
+## What exists now
+
+- "Add pit lane" (`Editor::add_pit_lane` → `Document::new_pit_lane`, `put_pit_lane`) builds
+  `PitLaneSpec::fitted` (`stb-core::pit::fitted`): the straight run round the element
+  (`straight_run`), a body that copies its kinks (`fitted::mirror::mirrored`), sized for the
+  boxes, with entry and exit on the lane's side a taper plus a blend beyond it.
+- Regression: `golden_pit.rs` adds a fresh lane to the Laguna fixture: 12 of 12 boxes, no pit
+  warnings, entry before the lap start, export with no validator errors.
+
+## Follow-ups
+
+- None yet.

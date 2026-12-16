@@ -587,6 +587,26 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   misses over sky). **Why:** stable, no mesh query; the point under the cursor stays put on
   flat ground and is close on hills. Reverse: `OrbitCamera.plane_hit`.
 
+## 2026-12-16: Pit lane: placement and merges (T-154, T-155)
+
+- **Choice:** "Add pit lane" sizes the lane to the *straight run* round the chosen element:
+  the neighbouring straights and corners turning under 15° (`pit::MAX_KINK_DEG`, the same line
+  under which default kerbs skip a corner), wrapping round the lap start on a closed circuit.
+  **Alternatives:** the chosen element alone (the old default, 69 m on Laguna); a fixed length.
+  **Why:** real front straights are several elements with kinks (Laguna's is five). Reverse:
+  `PitLaneSpec::fitted`, `straight_run`.
+- **Choice:** the body copies the straight's kinks (`pit::mirrored`): each straight piece is a
+  straight, each bend a corner of the road's radius less or plus the lane's offset; a corner
+  that cannot have that radius sits between straights that keep the same tangents.
+  **Alternatives:** one straight body (drifts 10 m or more off the road past two kinks); a
+  polyline body (not an element chain the user can edit). **Why:** the lane stays parallel to
+  within centimetres on gentle kinks and stays editable element by element.
+- **Choice:** the body is as long as the boxes need (first-box distance at both ends plus the
+  spacing between, 150 m by default), centred on the chosen element, and the merges sit a taper
+  plus a blend beyond it. Blends aim for a 60 m tightest radius (`pit::BLEND_RADIUS_M`) and
+  tighten to 1.5 times the warning radius before the body gives up length; a straight too short
+  for a 30 m body keeps the old element-only default. **Alternatives:** fill the whole straight
+  (a 530 m lane on Laguna). **Why:** every box fits with no warnings where the straight allows.
 ## Track layout: safe width and loop edits
 
 - **2026-12-16:** All widths keeps corner radii in metres (re-derives tightness) and pins unset straight lengths. **Alternatives:** warn and offer to keep radii (rejected: the scaling was never wanted); leave straights unpinned (rejected: default length follows width, so the lap still grew). **Why:** a width change must not undo the layout (T-146). Reverse: use `set_width` in `Document::set_all_widths`.
