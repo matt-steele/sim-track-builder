@@ -466,3 +466,14 @@ Checked each report item against the current code first. None of the ten items w
   how steep and how far across gaps, and the defaults improve existing tracks unedited.
 - **Choice:** the steepest bank shows as a percentage in the card and is stored as rise
   over run. **Why:** grades elsewhere in the app (Elevation card) read as percentages.
+- **Choice (T-178):** the Land terrain tool now works in the 3D preview: while it is
+  editing, every click there belongs to the terrain points (pins pick a point, Add point
+  then a click adds one, both through the Land terrain card so they are undoable and
+  deletable), and clicks never drop the old T-054 ground handle, whose sculpting was
+  neither saved nor undoable. Points over the road stay allowed: their pins rise above
+  the road, so they can be picked and deleted in the preview, and the map already picks
+  them. **Alternatives:** refusing points whose centre is on the road (a hill whose radius
+  spans the road is a fair thing to want, and the road always keeps its own height);
+  retiring the old handle outright (it is still the only way to try sculpting live, so it
+  is a follow-up). **Why:** Matt's lost undo and unreachable point both came from the
+  preview, where the tool did nothing and the old handle answered the clicks instead.

@@ -164,6 +164,23 @@ impl TerrainPreview {
         self.terrain.grab(&r, knob_height_m, grab_radius_m)
     }
 
+    /// The ground under the camera ray as `{hit, at}` (`at` in world metres), moving
+    /// nothing: where the Land terrain tool adds or picks a point.
+    #[func]
+    fn ground_hit(&self, origin: Vector3, direction: Vector3) -> VarDictionary {
+        let found = self.terrain.ground_hit(&ray(origin, direction));
+        let mut d = VarDictionary::new();
+        d.set("hit", found.is_some());
+        d.set("at", found.map_or(Vector3::ZERO, to_vector3));
+        d
+    }
+
+    /// The ground's height at world (`x`, `z`), metres (0 off the ground).
+    #[func]
+    fn ground_height(&self, x: f64, z: f64) -> f64 {
+        self.terrain.ground_height(x, z).unwrap_or(0.0)
+    }
+
     /// Moves the handle to the ground under the camera ray; false when it misses.
     #[func]
     fn place(&mut self, origin: Vector3, direction: Vector3) -> bool {

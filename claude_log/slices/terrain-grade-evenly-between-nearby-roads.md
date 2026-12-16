@@ -17,6 +17,11 @@
   (3D preview, `TerrainSession::set_land_blend`). Godot: `land_blend`,
   `set_land_blend`, `land_blend_limits` on `TrackSession`; the Land terrain card's
   Falloff section (`godot/ui/terrain_panel.gd`).
+- Land terrain points in the 3D preview (T-178): `godot/ui/preview3d/land_markers.gd`
+  draws a pin per point (picked by `pin_at`), and `preview_view.gd`'s terrain mode adds
+  and picks points through the Land terrain card, never dropping the old ground handle.
+  `TerrainPreview.ground_hit` and `ground_height` (`terrain_session/ground.rs`) find the
+  ground under a click without moving anything.
 
 ## Follow-ups
 
@@ -25,3 +30,6 @@
   kink in the relief. A smoother shape would need a membrane-style solve.
 - The preview's conform step is about 50% slower on Laguna Seca (0.2 s to 0.3 s); it now
   works node by node, so it can be split across threads (for the edit-performance work).
+- The old T-054 ground handle in the 3D preview still sculpts ground that is neither
+  saved nor undoable when no tool is editing; it should be retired or turned into
+  undoable terrain points.
