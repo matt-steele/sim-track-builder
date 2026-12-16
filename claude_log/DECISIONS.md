@@ -636,3 +636,12 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 - **Choice (simplify):** greedy, one point at a time, accepting a drop only when the rebuilt boundary stays within 0.1 m of the original in plan and the area still builds. Points with a height offset (and neighbours) are never dropped, so heights are unchanged. A band along a straight shrinks to the few points its 45 degree ends need; a band round a corner keeps what shapes it.
 - **Alternatives:** Douglas-Peucker on offsets only (ignores the corner's curve, so a band could cut a corner); a fixed wider spacing (same problem); making the button band-only (any area works the same way, so it is on every area).
 
+
+## Track layout: trace a circuit from the photo
+
+- **2026-12-16:** A corner radius past the slider's fast end is saved as a tightness below 0
+  (the medium-to-fast line extended), capped at 2,000 m. **Alternatives:** a new optional
+  `radiusM` save field that overrides tightness (two ways to say one thing, and 24 struct
+  literals to touch); widening the slider's fast end (changes every existing corner).
+  **Why:** one representation, old saves unchanged, and width edits already keep radii in
+  metres through `tightness_for_radius` (T-147). Reverse: clamp in `tightness_for_radius`.
