@@ -427,6 +427,17 @@ Checked each report item against the current code first. None of the ten items w
   `Fn(f64, f64) -> f64` is ground with no road. **Why:** keeps tests and other callers
   on plain height functions while the editor passes its main road.
 
+## 2026-12-16: Kerbs: outside the track edge (T-160)
+
+Matt's request: kerbs start at the track edge and extend off the track, not onto the road. This reverses the first choice in [`decisions/kerbs.md`](decisions/kerbs.md).
+
+- **Choice:** a kerb runs from the road edge outward by its width; the road keeps its full width; the grass, the land and every drivable area start at the kerb's outer edge. **Alternatives:** keep kerbs on the road and paint track limits inside them (not what Matt asked); let areas overlap kerbs (two collision surfaces at almost the same height, which AC picks between unpredictably). **Why:** a kerb is then off the track, as on real circuits, and nothing lies on top of anything else.
+- **Areas are measured from the kerb's outer edge**, so a 6 m verge is 6 m past the kerb, and an area beside a kerb moves out by the kerb's width. The boundary is laid out from the bare road edge, then each sample moves outward square to the track by the kerb width at its own place (`ground/past_kerbs.rs`). **Alternatives:** keep offsets from the road edge (a point closer than the kerb's width would lie on the kerb); offset only the knots (where a kerb tapers between two knots the boundary crossed the seam, which the kerb circuit fixture showed). **Why:** the area keeps exactly the shape it has beside a bare road.
+- **Seams meet exactly at kerb ends.** A kerb's outer edge bends where its width tapers; the export adds a road frame at every bend and thins the road measuring out to the kerb edge, and area seams add a vertex at every bend. **Alternatives:** a smooth (S-curve) taper (still needs vertices closer than 0.5 m to meet within the validator's 5 cm); leave it (ground-gaps found 4 gaps of up to 11 cm). **Why:** the kerb mesh, the area seam and the land then share the bend points, so `ground-gaps` passes on every CI fixture and on Laguna Seca.
+- **A kerb's height tapers with its width at the ends.** **Alternative:** full height to the tip (a 15 cm ramp kerb ended in a near-vertical wall a few centimetres wide, which also showed as a 6 cm step against the ground beside it). **Why:** the ends keep the kerb's own slopes; this also looks and drives more like a real kerb end.
+- **`MAX_ROAD_SHARE` (40% of the half width) is removed**: off the road, a kerb keeps the width it is given (0.3 to 3 m). **Why:** the limit only existed to keep a lane on the road.
+- **Saved tracks change nothing on disk**: kerbs are still side, stations, width, height and profile, so every saved track gets the new placement when opened. An area that built before still builds (every CI fixture and Laguna Seca export and validate).
+- **Not done:** wall placement still measures its gap from the road edge, so a wall nearer than a kerb's width stands on it; the 3D preview's ground keeps a 2 m level shoulder from the road edge, so a kerb wider than that can be partly covered in the preview only.
 ## 2026-12-16: Editor: quick edits on large tracks
 
 - **Choice:** the 3D preview does nothing while hidden; its editing and selection
