@@ -23,6 +23,10 @@ use crate::wall::{MIN_WALL_LENGTH_M, WallSpan, on_lap};
 pub const ATTEMPTS_PER_TREE: usize = 30;
 /// Most trees one band may hold, which bounds memory and export time.
 pub const MAX_TREES_PER_BAND: usize = 20_000;
+/// Most trees a whole track may hold, over every band: well above a Mugello-sized
+/// wood, and it bounds the editor's memory and the export's size whatever the bands
+/// ask for (128 dense bands would otherwise ask for millions).
+pub const MAX_TREES_PER_TRACK: usize = 100_000;
 /// Square metres in a hectare.
 const SQUARE_M_PER_HA: f64 = 10_000.0;
 /// Smallest stretch of the ribbon kept, as a share of its length along the road:
