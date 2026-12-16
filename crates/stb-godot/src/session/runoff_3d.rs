@@ -8,12 +8,13 @@ use std::sync::Arc;
 
 use stb_core::editor::Document;
 use stb_core::ground::{
-    AreaError, AreaOutline, GroundMesh, cluster_outlines, knots, point_info, solve_clusters,
+    AreaError, AreaOutline, GroundMesh, SurfaceKind, cluster_outlines, knots, point_info,
+    solve_clusters,
 };
 use stb_core::handle::{AxisDrag, DragConstraint, Ray};
 use stb_core::layout::to_world;
 use stb_core::math::{UP, Vec3};
-use stb_core::scene::preview_meshes;
+use stb_core::scene::{land_plan, preview_meshes};
 use stb_core::surface::CurveError;
 
 use super::runoff::AREA_HANDLE_SEPARATOR;
@@ -134,9 +135,20 @@ impl Session {
         let built: Vec<AreaOutline> = outlines.into_iter().filter_map(Result::ok).collect();
         let ground = &self.area_ground;
         let parts = ground.clusters.get_all(cluster_outlines(&built), solve);
-        ground
+        let mut meshes = ground
             .views
-            .get_or(ground.clusters.changes(), |_| preview_views(&parts))
+            .get_or(ground.clusters.changes(), |_| preview_views(&parts));
+        // Grass lies under the land's square, which follows the road (T-165).
+        if let Ok(frames) = self.editor.road_frames() {
+            let plan = land_plan(&frames);
+            for mesh in meshes
+                .iter_mut()
+                .filter(|m| m.surface == SurfaceKind::Grass.name())
+            {
+                mesh.arrays.apply_plan(&plan);
+            }
+        }
+        meshes
     }
 
     /// A number that changes whenever [`Session::runoff_meshes`] would return

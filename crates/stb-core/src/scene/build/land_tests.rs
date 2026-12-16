@@ -47,6 +47,7 @@ fn land_replaces_the_grass_bands_and_follows_the_areas() {
             sand: tex("sand.dds"),
         }),
         kerb: None,
+        layers: crate::scene::LayerTextures::sample(),
     };
     let kn5 = build_scene(&line, &spec, assets).unwrap();
     let ground: Vec<&str> = kn5
@@ -56,5 +57,14 @@ fn land_replaces_the_grass_bands_and_follows_the_areas() {
         .map(|n| n.name.as_str())
         .filter(|n| !n.starts_with("AC_"))
         .collect();
-    assert_eq!(ground, ["01ROAD1", "01GRAVEL2", "01GRASS3"]);
+    // The road (one mesh per atlas piece), then the gravel, then the land; no bands.
+    let roads = ground.iter().take_while(|n| n.contains("ROAD")).count();
+    assert!(roads >= 1);
+    assert_eq!(
+        ground[roads..],
+        [
+            format!("01GRAVEL{}", roads + 1),
+            format!("01GRASS{}", roads + 2)
+        ]
+    );
 }

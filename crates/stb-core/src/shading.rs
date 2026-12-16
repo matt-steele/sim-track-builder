@@ -125,12 +125,13 @@ pub fn shading_of(material: &Material) -> TrackShading {
 }
 
 /// How our shaders draw `surface` as the export writes it, and the procedural
-/// texture its diffuse sampler binds. The 3D preview uses this, so it shows the
+/// texture of its own colour (the layer textures are in the shading's `textures`). The 3D preview uses this, so it shows the
 /// exported look without writing a `.kn5`.
 #[must_use]
 pub fn surface_shading(surface: Surface) -> (TrackShading, SurfaceTexture) {
     let texture = SurfaceTexture::for_surface(surface);
-    let shading = shading_of(&surface_material(surface, texture.file_name()));
+    let layers = SurfaceTexture::layer_names();
+    let shading = shading_of(&surface_material(surface, texture.file_name(), &layers));
     (shading, texture)
 }
 

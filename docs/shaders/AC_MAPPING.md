@@ -160,13 +160,31 @@ so a viewer can report them:
 
 ## What this tool exports today
 
-Every material this tool writes is `ksPerPixel`, opaque, with one `txDiffuse`
-texture (see `stb-core::scene::material`):
+Stock AC shaders only (see `stb-core::scene::material` and its `recipes` module).
+Sampler names and slots copy Mugello's own materials.
 
-| Surface | `ksAmbient` | `ksDiffuse` | `ksSpecular` | `ksSpecularEXP` | Texture |
-| --- | --- | --- | --- | --- | --- |
-| Road, pit lane, runoff | 0.6 | 0.6 | 0.1 | 10 | `road.dds` (road and pit lane), `runoff.dds` |
-| Grass, gravel, sand | 0.6 | 0.6 | 0 | 10 | `grass.dds`, `gravel.dds`, `sand.dds` |
+| Surface | Shader | Textures (slot) |
+| --- | --- | --- |
+| Road, pit lane | `ksMultilayer_fresnel_nm` | `txDiffuse` `road_macro.dds` (0), `txMask` `road_mask.dds` (1), `txDetailR`..`A` `road.dds` (2 to 5), `txDetailNM` `road_nm.dds` (21) |
+| Land, grass bands, grass areas | `ksMultilayer_fresnel_nm` | `land_macro.dds`, `land_mask.dds`, `grass.dds` in R to A, `txDetailNM` `grass_nm.dds` (21) |
+| Runoff, gravel, sand | `ksPerPixelMultiMap_NMDetail` | `txDiffuse` its own (alpha 128 shows half grain), `txNormal` `area_flat_nm.dds`, `txMaps` `area_maps.dds`, `txDetail` `area_grain.dds`, `txNormalDetail` `area_grain_nm.dds` |
+| Kerb | `ksPerPixel` | `txDiffuse` `kerb.dds` |
+
+- **Detail layers tile in world space.** `multR`..`multA` are repeats per metre
+  (1 / the scene's road or grass tile), as AC samples them at world X and Z.
+- **The mesh UV places the macro image.** Road and pit lane share a 1,024 m square
+  atlas: the lap, then the pit lane, cut into pieces one column each, so every
+  metre of road has its own macro pixels (for wear in texture slice 2). Grass lies
+  under one 4,096 m square centred on the road. `detailNMMult` is therefore a
+  constant: 256 for the road, 1,024 for grass (one detail normal repeat per 4 m).
+- **Highlights.** The road uses `fresnelC` 0.1, `fresnelEXP` 4, `fresnelMaxLevel`
+  0.25 and `tarmacSpecularMultiplier` 0.3; grass has none. `magicMult` is 1.
+- **Neutral layers.** Macros are white and masks pick layer R only, so slice 1 looks
+  like the one-texture export did; slice 2 paints wear and colour drift into them.
+- **Formats.** BC3 where alpha means something (area diffuses, road macro, masks),
+  BC1 for colour and normal maps, the kerb uncompressed. Plain fills are one 4 px block.
+- **Unverified in AC.** The detail normal maps' Y direction and the look of the
+  fresnel values; both are on the supervised AC check (T-166).
 
 ## Sky and light (T-SKY)
 

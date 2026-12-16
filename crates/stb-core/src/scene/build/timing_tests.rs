@@ -18,6 +18,7 @@ fn assets() -> SceneAssets {
         grass: tex("grass.dds"),
         areas: None,
         kerb: None,
+        layers: crate::scene::LayerTextures::sample(),
     }
 }
 

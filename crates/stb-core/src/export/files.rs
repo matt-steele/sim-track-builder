@@ -6,7 +6,7 @@ use super::paths::{
     PREVIEW_PNG, SECTIONS_INI, SURFACES_INI, UI_JSON,
 };
 use super::render::{Bounds, MapView, draw_track};
-use super::textures::{SurfaceTexture, surface_texture};
+use super::textures::{SurfaceTexture, layer_textures, prepare_textures, surface_texture};
 use crate::acdata::{
     AiParams, LapSection, MapPlacement, Run, SpeedLimit, TrackInfo, lighting_ini, map_ini,
     models_ini, sections_ini, surfaces_ini, ui_track_json, write_fast_lane, write_pit_lane,
@@ -245,6 +245,7 @@ pub fn build_track_files_with_ai(
     let id = &spec.scene.name;
     // The surface textures depend only on their size, so repeat exports reuse them (T-029).
     let side = spec.texture_side;
+    prepare_textures(&SurfaceTexture::ALL, side);
     let assets = SceneAssets {
         road: surface_texture(SurfaceTexture::Road, side),
         grass: surface_texture(SurfaceTexture::Grass, side),
@@ -254,6 +255,7 @@ pub fn build_track_files_with_ai(
             sand: surface_texture(SurfaceTexture::Sand, side),
         }),
         kerb: (!spec.scene.kerbs.is_empty()).then(|| surface_texture(SurfaceTexture::Kerb, side)),
+        layers: layer_textures(side),
     };
     let kn5_name = format!("{id}.{KN5_EXTENSION}");
     let mut files = vec![
