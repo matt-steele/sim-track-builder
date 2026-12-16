@@ -10,6 +10,7 @@
 mod anchor;
 mod arrange;
 mod auto_close;
+mod corner_names;
 mod details;
 mod document;
 mod drive;
@@ -73,6 +74,7 @@ mod wall_state;
 
 pub use anchor::{ANCHOR_POINTS_PER_ELEMENT, Anchor};
 pub use auto_close::{AUTO_CLOSE_REFUSAL, AutoCloseReport};
+pub use corner_names::{CORNER_NAMES_FIELD, MAX_CORNER_NAME_CHARS, clean_corner_name};
 pub use details::DETAILS_FIELD;
 pub use document::{Document, EditError, FileMeta, MIN_ELEMENTS};
 pub use drive::{DRIVER_EYE_HEIGHT_M, DrivePose, HEADING_SPAN_M};

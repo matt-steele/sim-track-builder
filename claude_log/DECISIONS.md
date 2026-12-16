@@ -628,6 +628,11 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 
 - **2026-12-16:** All widths keeps corner radii in metres (re-derives tightness) and pins unset straight lengths. **Alternatives:** warn and offer to keep radii (rejected: the scaling was never wanted); leave straights unpinned (rejected: default length follows width, so the lap still grew). **Why:** a width change must not undo the layout (T-146). Reverse: use `set_width` in `Document::set_all_widths`.
 - **2026-12-16:** T-148 is met by pointing a broken loop's message at Auto-close, since Close loop already falls back to it (T-101). **Alternative:** a new dialog (rejected: more UI for the same action).
+## Export: corner names and an editable export
+
+- **2026-12-16:** Corner names live in a map from element id to name (`Document::corner_names`, saved as `cornerNames`), not as a field on the element. **Alternatives:** a `name` on the element spec (rejected: that struct is shared with the web app's file format, and every spec literal would change). **Why:** the name follows the element through reversal and moves with no extra code, the first half keeps it on a split, and removing the element drops it.
+- **2026-12-16:** Names are cleaned to at most 40 characters with control characters turned to spaces (`clean_corner_name`). **Why:** a line break would split an ini line, and AC's timing screen has little room.
+- **2026-12-16:** `data/sections.ini` is written only when at least one element is named, each named element as one section from its start to its end, shares of the lap from the exported start line. A section that runs over the start line is cut in two (`IN=0.95 OUT=1`, then `IN=0 OUT=0.04`), as Mugello's file does. **Alternatives:** write a section for every corner with a default name (rejected: "Corner 4" adds nothing and hides which ones the user named).
 
 ## Start, grid and pit boxes: grid over kinks, stable start
 
