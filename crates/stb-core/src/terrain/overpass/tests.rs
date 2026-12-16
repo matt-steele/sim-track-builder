@@ -58,13 +58,23 @@ fn a_raised_leg_beside_a_lower_one_is_not_a_bridge() {
     road.push(sample(300.0, 6.0, -300.0));
     road.extend((-40..=40).map(|i| sample(-f64::from(i) * 2.0, 6.0, 16.0)));
     assert!(!Overpasses::find(&road).any());
-    // Only runs with a crossing in them are kept.
-    let found = Overpasses {
-        clear: vec![true, true, false, true, false],
-        closed: false,
-    };
-    let kept = found.crossing_only(&[false, true, false, false, false]);
-    assert_eq!(kept.clear, [true, true, false, false, false]);
+}
+
+#[test]
+fn a_deck_ends_past_its_crossing_even_beside_the_road() {
+    // The deck crosses the lower road (along X at 0 m), turns and runs 200 m beside it,
+    // 20 m away and 8 m up: only the stretch near the crossing is a deck.
+    let mut road: Vec<RoadSample> = (-150..=150)
+        .map(|i| sample(f64::from(i) * 2.0, 0.0, 0.0))
+        .collect();
+    road.push(sample(300.0, 8.0, -300.0));
+    let first = road.len();
+    road.extend((-20..=10).map(|i| sample(0.0, 8.0, -f64::from(i) * 2.0)));
+    road.extend((1..=100).map(|i| sample(f64::from(i) * 2.0, 8.0, -20.0)));
+    let found = Overpasses::find(&road);
+    assert!(found.is_clear(first + 20));
+    let leg = first + 31;
+    assert!(!found.is_clear(leg + 60) && !found.is_clear(leg + 99));
 }
 
 #[test]
@@ -154,7 +164,7 @@ fn passes_under_needs_height_nearness_and_distance_along() {
     let over = deck_at(first, 0.0);
     // The lower road's segment at x = 0 passes under; the deck's own neighbour does not.
     assert_eq!(
-        passes_under(&road, &along, f64::INFINITY, over, 40),
+        passes_under(&road, &along, f64::INFINITY, over, 40).map(|p| p.over),
         Some(true)
     );
     assert_eq!(
@@ -164,9 +174,14 @@ fn passes_under_needs_height_nearness_and_distance_along() {
     // 20 m out along the deck it is near the lower road but not over it.
     let beside = deck_at(first, 20.0);
     assert_eq!(
-        passes_under(&road, &along, f64::INFINITY, beside, 40),
+        passes_under(&road, &along, f64::INFINITY, beside, 40).map(|p| p.over),
         Some(false)
     );
+    // The reach: both half-widths, the shoulder and an 8 m fall at a 0.6 grade.
+    let reach = passes_under(&road, &along, f64::INFINITY, over, 40)
+        .unwrap()
+        .reach_m;
+    assert!((reach - (10.0 + 2.0 + 8.0 / 0.6)).abs() < 1e-9);
     // Far out along the lower road it is too far away in plan.
     assert_eq!(passes_under(&road, &along, f64::INFINITY, over, 0), None);
 }

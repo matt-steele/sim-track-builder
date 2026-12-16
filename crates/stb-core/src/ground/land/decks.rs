@@ -4,7 +4,8 @@
 //!
 //! The deck's edges over the land are open edges of the road mesh, so the land meets
 //! them in one sharp drop rather than a slope a wheel could catch on: each edge line is
-//! a chain of constraint edges (a *tie*) at the cleared height, from the deck's last
+//! a chain of constraint edges (a *tie*) at the cleared height (or at the deck's own
+//! height where the land there is that high anyway), from the deck's last
 //! frame on the ground (at the deck's own height) to its first frame on the ground
 //! again. A tie is the land's own shape, not a seam: it never pulls the ground round it.
 
@@ -35,10 +36,16 @@ pub(super) struct Shaping<'a> {
 
 impl Shaping<'_> {
     /// The land's height at `p`: the natural ground blended into every seam in reach,
-    /// lowered to stay clear under any deck over it.
+    /// lowered to stay clear under any deck over it (hidden under the deck, since the
+    /// ties at its edges decide what shows).
     pub(super) fn height(&self, p: PlanPoint) -> f64 {
-        let height = conform(&self.index, p, self.land.height_at(p), &self.blend);
+        let height = self.blended(p);
         deck_over(self.decks, p).map_or(height, |deck| height.min(deck - OVERPASS_CLEARANCE_M))
+    }
+
+    /// The natural ground at `p` blended into every seam in reach.
+    fn blended(&self, p: PlanPoint) -> f64 {
+        conform(&self.index, p, self.land.height_at(p), &self.blend)
     }
 
     /// The ties under every deck (see the module notes): both edge lines, broken where
@@ -57,8 +64,9 @@ impl Shaping<'_> {
     }
 
     /// The chains along `deck`'s `side` edge (0 left, 1 right): its ends at the deck's
-    /// height, the frames between at the land's height there, each chain ending where
-    /// the edge enters a hole.
+    /// height, the frames between where the land there is well clear of the deck at the
+    /// land's height, elsewhere meeting the deck (see [`edge_height`]), each chain ending
+    /// where the edge enters a hole.
     fn edge_ties(&self, deck: &Deck, side: usize) -> Vec<Vec<GroundVertex>> {
         let last = deck.len().saturating_sub(1);
         let mut chains: Vec<Vec<GroundVertex>> = vec![Vec::new()];
@@ -73,7 +81,7 @@ impl Shaping<'_> {
             let height_m = if k == 0 || k == last {
                 edge.height_m
             } else {
-                self.height(p).min(edge.height_m - OVERPASS_CLEARANCE_M)
+                edge_height(self.blended(p), edge.height_m)
             };
             if let Some(chain) = chains.last_mut() {
                 chain.push(GroundVertex { height_m, ..edge });
@@ -81,6 +89,19 @@ impl Shaping<'_> {
         }
         chains.retain(|c| c.len() > 1);
         chains
+    }
+}
+
+/// The land's height at a deck's edge at `deck_m`, where it would be at `ground_m`:
+/// unchanged where it is at least [`OVERPASS_CLEARANCE_M`] below the deck, otherwise
+/// meeting the deck's edge as at any road edge (near a bridge's ends, or along a deck
+/// at grade or in a cutting), so no trench runs beside it. Either way the land past the
+/// edge is level with it or clearly another level.
+fn edge_height(ground_m: f64, deck_m: f64) -> f64 {
+    if ground_m > deck_m - OVERPASS_CLEARANCE_M {
+        deck_m
+    } else {
+        ground_m
     }
 }
 

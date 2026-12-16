@@ -1,6 +1,6 @@
 //! Unit tests for the parent module.
 use super::super::tests::{small, v};
-use super::super::{LandSources, build_land, shaping};
+use super::super::{LandError, LandSources, build_land, shaping};
 use super::*;
 
 /// A deck along X from x = -20 to 20 in 10 m pieces, its edges at plan y = ±5, at `height_m`.
@@ -96,5 +96,79 @@ fn land_runs_under_a_deck_clear_of_it() {
             .iter()
             .all(|p| p.height_m <= 8.0 - OVERPASS_CLEARANCE_M),
         "{under:?}"
+    );
+}
+
+/// Natural ground about `height_m` high round the origin (one wide terrain point).
+fn plateau(height_m: f64) -> [crate::ground::TerrainPoint; 1] {
+    [crate::ground::TerrainPoint {
+        id: "t1".to_owned(),
+        x: 0.0,
+        z: 0.0,
+        height_m,
+        radius_m: 2000.0,
+    }]
+}
+
+#[test]
+fn a_deck_at_grade_meets_the_land_at_its_edges() {
+    // Natural ground at about 9 m, the deck at 8 m, the lower road at 0 m in a cutting:
+    // the deck's edges meet the land away from the cutting, with no trench beside them.
+    let long_deck: Deck = (-8..=8)
+        .map(|k| {
+            let x = f64::from(k) * 5.0;
+            [v(x, 5.0, 8.0), v(x, -5.0, 8.0)]
+        })
+        .collect();
+    let sources = LandSources {
+        decks: vec![long_deck],
+        ..crossing()
+    };
+    let hill = plateau(9.0);
+    let land = Landform::new(&hill);
+    let ties = shaping(&sources, &land, &small()).ties();
+    for p in ties.iter().flatten() {
+        assert!(
+            p.height_m == 8.0 || p.height_m <= 8.0 - OVERPASS_CLEARANCE_M,
+            "{p:?}"
+        );
+    }
+    assert!(
+        ties[0]
+            .iter()
+            .chain(&ties[2])
+            .filter(|p| p.height_m == 8.0)
+            .count()
+            > 2
+    );
+    // Land just beside the deck, away from the cutting, is not dug down below it.
+    let mesh = build_land(&sources, &land, &small()).unwrap();
+    let beside: Vec<&GroundVertex> = mesh
+        .vertices
+        .iter()
+        .filter(|p| (5.5..9.0).contains(&p.y.abs()) && (25.0..38.0).contains(&p.x.abs()))
+        .collect();
+    assert!(!beside.is_empty());
+    assert!(beside.iter().all(|p| p.height_m >= 7.0), "{beside:?}");
+}
+
+#[test]
+fn edge_height_meets_the_deck_unless_well_clear() {
+    assert_eq!(edge_height(2.0, 8.0), 2.0);
+    assert_eq!(edge_height(8.0 - OVERPASS_CLEARANCE_M, 8.0), 5.0);
+    assert_eq!(edge_height(6.0, 8.0), 8.0);
+    assert_eq!(edge_height(9.0, 8.0), 8.0);
+}
+
+#[test]
+fn seams_of_one_point_are_no_seams() {
+    // A chain that only repeats its vertex has no segment for the land to meet.
+    let sources = LandSources {
+        seams: vec![vec![v(1.0, 1.0, 0.0), v(1.0, 1.0, 0.0)]],
+        ..LandSources::default()
+    };
+    assert_eq!(
+        build_land(&sources, &Landform::new(&[]), &small()),
+        Err(LandError::NoSeams)
     );
 }
