@@ -88,7 +88,7 @@ fn a_grid_row_skips_the_hole_and_the_seam_and_shapes_the_rest() {
     // Row 5 (20 m north) crosses the square hole from 0 to 40 m and its seam.
     let (sources, spec) = (square_hole(1.0), small());
     let land = Landform::new(&[]);
-    let shaping = shaping(&sources, &land, &spec);
+    let shaping = shaping(&sources, &land, &spec, None);
     let seam: Vec<PlanPoint> = sources.seams[0].iter().map(GroundVertex::plan).collect();
     let near = Buckets::new(&seam, spec.spacing_m);
     let edge = Edge::new((0.0, 0.0), (40.0, 40.0), &spec);
@@ -114,7 +114,7 @@ fn a_grid_row_past_the_box_sinks_by_the_edge_drop() {
         ..small()
     };
     let (sources, land) = (square_hole(1.0), Landform::new(&[]));
-    let shaping = shaping(&sources, &land, &spec);
+    let shaping = shaping(&sources, &land, &spec, None);
     let near = Buckets::new(&[], spec.spacing_m);
     let edge = Edge::new((0.0, 0.0), (10.0, 10.0), &spec);
     let nodes = grid_row(&shaping, &near, &spec, (0, 3), (10, &edge));

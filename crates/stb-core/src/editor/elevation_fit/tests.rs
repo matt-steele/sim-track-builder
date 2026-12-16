@@ -153,6 +153,22 @@ fn ground_along_samples_evenly_over_flat_ground() {
 }
 
 #[test]
+fn a_fit_turns_on_the_default_land_shape_once() {
+    let mut editor = hilly();
+    assert!(editor.document().land_shape().is_none());
+    editor.fit_to_terrain(&spec(), false, 2).unwrap();
+    assert_eq!(editor.document().land_shape(), Some(SeamShape::default()));
+    // A later refit keeps a shape the user set.
+    let mine = SeamShape {
+        hold_m: 3.0,
+        falloff_m: 4.0,
+    };
+    editor.set_land_shape(Some(mine), 3).unwrap();
+    editor.fit_to_terrain(&spec(), false, 10_000).unwrap();
+    assert_eq!(editor.document().land_shape(), Some(mine));
+}
+
+#[test]
 fn a_refused_fit_becomes_a_bad_field_that_says_why() {
     let error = EditError::from(FitError::BadSamples);
     assert_eq!(error, EditError::BadField(FitError::BadSamples.to_string()));

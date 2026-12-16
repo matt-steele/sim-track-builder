@@ -36,6 +36,14 @@ pub struct ElevationPoint {
     /// replaces these and never touches a point you placed or changed.
     #[serde(default, skip_serializing_if = "is_false")]
     pub auto: bool,
+    /// How far the land holds this point's road edge height, metres, when it differs from
+    /// the track's default hold (T-228). `None` uses the default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hold_m: Option<f64>,
+    /// How far the land then takes to slope to the natural ground, metres, when it differs
+    /// from the track's default falloff (T-228). `None` uses the default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub falloff_m: Option<f64>,
 }
 
 /// Whether `flag` is false, so a plain point's save has no `auto` field.

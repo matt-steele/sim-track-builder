@@ -8,6 +8,7 @@ use super::elevation_edit::MIN_POINT_GAP_M;
 use super::state::Editor;
 use crate::ground::Landform;
 use crate::layout::{Layout, station_at};
+use crate::terrain::SeamShape;
 use crate::terrain_fit::{FitError, FitMarker, FitSpec, GroundProfile, fit_profile};
 
 /// Merge key for fits, so a fit is one undo step.
@@ -67,6 +68,8 @@ impl Document {
         layout: &Layout,
     ) -> Result<FitOutcome, EditError> {
         spec.check()?;
+        // The land now follows the fitted road with the default hold and falloff.
+        self.land_shape.get_or_insert_with(SeamShape::default);
         // Sample the ground: a circuit's samples tile the lap, a section's span it.
         let gaps = (layout.length_m / spec.step_m).ceil().max(1.0) as usize;
         let count = if layout.closed { gaps } else { gaps + 1 };

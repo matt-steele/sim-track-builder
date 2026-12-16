@@ -2,7 +2,7 @@
 use super::*;
 
 /// 2 m shoulder, 20 m blend, widening to 100 m at a 0.6 grade.
-fn spec() -> BlendSpec {
+pub(super) fn spec() -> BlendSpec {
     BlendSpec {
         shoulder_m: 2.0,
         blend_m: 20.0,
@@ -14,13 +14,15 @@ fn spec() -> BlendSpec {
 }
 
 /// A seam `distance_m` away at `height_m`, straight ahead along +X, 4 m long.
-fn hit(distance_m: f64, height_m: f64) -> SeamHit {
+pub(super) fn hit(distance_m: f64, height_m: f64) -> SeamHit {
     SeamHit {
         distance_m,
         height_m,
         toward: (1.0, 0.0),
         length_m: 4.0,
         facing: 1.0,
+        shape: None,
+        slope: 0.0,
     }
 }
 
@@ -260,16 +262,16 @@ fn a_fresh_accumulator_leaves_the_natural_height() {
 fn faded_offset_holds_the_shoulder_and_fades_with_strength() {
     // No seams: no offset. In the shoulder of a seam 5 m up: the whole 5 m.
     let spec = spec();
-    assert!(BlendAccumulator::default().faded_offset(&spec).abs() < 1e-12);
+    assert!(BlendAccumulator::default().faded_offset().abs() < 1e-12);
     let mut near = BlendAccumulator::default();
     near.add(&spec, &hit(1.0, 5.0), 0.0);
-    assert!((near.faded_offset(&spec) - 5.0).abs() < 1e-9);
+    assert!((near.faded_offset() - 5.0).abs() < 1e-9);
     // Halfway out the blend the offset is part way down; past its reach it is gone.
     let mut mid = BlendAccumulator::default();
     mid.add(&spec, &hit(12.0, 5.0), 0.0);
-    let part = mid.faded_offset(&spec);
+    let part = mid.faded_offset();
     assert!(part > 0.0 && part < 5.0, "{part}");
     let mut far = BlendAccumulator::default();
     far.add(&spec, &hit(500.0, 5.0), 0.0);
-    assert!(far.faded_offset(&spec).abs() < 1e-12);
+    assert!(far.faded_offset().abs() < 1e-12);
 }
