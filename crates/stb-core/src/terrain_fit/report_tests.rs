@@ -1,6 +1,5 @@
 //! Unit tests for the steep-stretch report (T-230).
 use super::report::steep_stretches;
-use super::*;
 
 #[test]
 fn steep_stretches_join_neighbouring_steps_and_find_the_worst_grade() {
