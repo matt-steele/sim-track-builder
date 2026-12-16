@@ -12,7 +12,11 @@ use stb_core::scene::preview_meshes;
 
 use super::runoff::AREA_HANDLE_SEPARATOR;
 use super::{Session, describe_error};
+use crate::memo::Memo;
 use crate::terrain_session::MeshArrays;
+
+/// The solved area ground, kept with the outlines it was solved from (T-162).
+pub(super) type AreaGround = Memo<Vec<AreaOutline>, Vec<AreaMeshView>>;
 
 /// Most vertices one preview mesh holds, under Godot's and AC's 16-bit index limit.
 pub const AREA_MESH_VERTEX_LIMIT: usize = 60_000;
@@ -49,31 +53,52 @@ pub(super) struct RunoffDrag {
     start_m: f64,
 }
 
+/// The ground under `built` as preview meshes; empty for no areas or ground that
+/// cannot be solved.
+fn solve_ground(built: &[AreaOutline]) -> Vec<AreaMeshView> {
+    if built.is_empty() {
+        return Vec::new();
+    }
+    let Ok(mut mesh) = ground_mesh(built) else {
+        return Vec::new();
+    };
+    // Lift it clear of the road and the preview ground.
+    for v in &mut mesh.vertices {
+        v.height_m += AREA_PREVIEW_LIFT_M;
+    }
+    preview_meshes(&mesh, AREA_MESH_VERTEX_LIMIT)
+        .into_iter()
+        .map(|(kind, part)| AreaMeshView {
+            surface: kind.name(),
+            arrays: MeshArrays::from_mesh(&part),
+        })
+        .collect()
+}
+
 impl Session {
     /// The solved ground under every area that builds, as meshes per surface lifted by
     /// [`AREA_PREVIEW_LIFT_M`]. Empty when there are none or the ground cannot be solved.
+    ///
+    /// Solving is the costly part of drawing a track with many areas, so the result
+    /// is kept and reused while the areas' outlines (their shape on the layout and
+    /// their heights) are the same as last time, whatever else was edited.
     #[must_use]
     pub fn runoff_meshes(&self) -> Vec<AreaMeshView> {
         let Ok(outlines) = self.editor.runoff_outlines() else {
             return Vec::new();
         };
         let built: Vec<AreaOutline> = outlines.into_iter().filter_map(Result::ok).collect();
-        if built.is_empty() {
-            return Vec::new();
-        }
-        let Ok(mut mesh) = ground_mesh(&built) else {
-            return Vec::new();
-        };
-        for v in &mut mesh.vertices {
-            v.height_m += AREA_PREVIEW_LIFT_M;
-        }
-        preview_meshes(&mesh, AREA_MESH_VERTEX_LIMIT)
-            .into_iter()
-            .map(|(kind, part)| AreaMeshView {
-                surface: kind.name(),
-                arrays: MeshArrays::from_mesh(&part),
-            })
-            .collect()
+        self.area_ground.get_or(built, |built| solve_ground(built))
+    }
+
+    /// A number that changes whenever [`Session::runoff_meshes`] would return
+    /// different meshes, so the preview can keep the meshes it already drew. It
+    /// brings the kept ground up to date first, so it costs a solve only when the
+    /// areas changed.
+    #[must_use]
+    pub fn runoff_ground_stamp(&self) -> u64 {
+        let _ = self.runoff_meshes();
+        self.area_ground.made()
     }
 
     /// Every area's boundary points at their final heights, bottom of the stack first.

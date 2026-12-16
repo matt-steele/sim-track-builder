@@ -219,7 +219,7 @@ func rebuild() -> String:
 	_dirty = false
 	if error != "":
 		return error
-	_rebuild_tiles()
+	_sync_tiles()
 	road.mesh = MeshBuilder.array_mesh(preview.road_mesh())
 	sync_kerbs()
 	sync_pit_lane()
@@ -231,6 +231,16 @@ func rebuild() -> String:
 	if first:
 		frame()
 	return ""
+
+
+## Redraws the ground after `set_track`: only the tiles the core says changed when the
+## tile grid is the one already drawn, else every tile (T-162).
+func _sync_tiles() -> void:
+	if tiles.size() != preview.tile_columns() * preview.tile_rows():
+		_rebuild_tiles()
+		return
+	for index in preview.changed_tiles():
+		update_tile(index)
 
 
 ## Makes one MeshInstance3D per tile (reusing the ones already there) and fills them.
@@ -369,6 +379,9 @@ func _apply_camera() -> void:
 
 ## Turns elevation mode on or off: the knobs show, and the hint says what to do.
 func set_elevation_editing(on: bool) -> void:
+	# The editor passes this on every refresh; an unchanged value has nothing to redraw.
+	if on == elevation_editing:
+		return
 	elevation_editing = on
 	knobs.visible = on
 	_sync_hint()
@@ -379,15 +392,20 @@ func set_elevation_editing(on: bool) -> void:
 
 ## Turns drivable area editing on or off: the point knobs show, and the hint says what to do.
 func set_runoff_editing(on: bool) -> void:
+	# The editor passes this on every refresh; an unchanged value has nothing to redraw.
+	if on == runoff_editing:
+		return
 	runoff_editing = on
 	_sync_hint()
-	_sync_areas()
+	_sync_area_knobs()
 
 
 ## Highlights drivable area point `id` (empty for none).
 func set_runoff_selected(id: String) -> void:
+	if id == runoff_selected:
+		return
 	runoff_selected = id
-	_sync_areas()
+	_sync_area_knobs()
 
 
 ## The hint for the mode: elevation, then drivable areas, else the terrain handle's.
@@ -405,12 +423,28 @@ func _sync_areas() -> void:
 	if _session == null:
 		return
 	areas.show_ground(_session)
+	_sync_area_knobs()
+
+
+## Redraws only the areas' knobs (shown while area editing is on) and their selection.
+## The ground under the areas depends on the track alone, never on the editing state
+## or the selection, so it is left as it is: solving it is the costly part on a track
+## with many areas. A hidden preview only notes that it is out of date; `rebuild`
+## redraws everything when it is next shown.
+func _sync_area_knobs() -> void:
+	if _session == null:
+		return
+	if not is_visible_in_tree():
+		_dirty = true
+		return
 	areas.selected = runoff_selected
 	areas.show_knobs(_session.runoff_knobs() if runoff_editing else [], _eye())
 
 
 ## Highlights elevation point `id` (empty for none).
 func set_elevation_selected(id: String) -> void:
+	if id == elevation_selected:
+		return
 	elevation_selected = id
 	_sync_knobs()
 
@@ -418,6 +452,10 @@ func set_elevation_selected(id: String) -> void:
 ## Redraws the elevation points from the track, while elevation mode is on.
 func _sync_knobs() -> void:
 	if _session == null or not elevation_editing:
+		return
+	# A hidden preview draws nothing now; `rebuild` redraws the points when it is next shown.
+	if not is_visible_in_tree():
+		_dirty = true
 		return
 	knobs.selected = elevation_selected
 	knobs.show_points(_session.elevation_points(), _eye())

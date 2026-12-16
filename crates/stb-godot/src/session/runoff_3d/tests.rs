@@ -74,3 +74,43 @@ fn bad_grabs_and_refused_heights_are_reported() {
     assert!(!s.drag_runoff(&Ray::new(at + UP * 5.0, UP)).unwrap());
     assert!(s.drag_runoff(&from_side(at + UP * 500.0)).is_err());
 }
+
+#[test]
+fn the_ground_is_kept_while_the_areas_stay_the_same() {
+    // Asking again, and edits that leave the areas alone, solve nothing new.
+    let mut s = with_area();
+    let meshes = s.runoff_meshes();
+    let stamp = s.runoff_ground_stamp();
+    assert_eq!(s.runoff_ground_stamp(), stamp);
+    assert!(s.place_default_kerbs().expect("kerbs") > 0);
+    assert_eq!(s.runoff_ground_stamp(), stamp);
+    assert_eq!(s.runoff_meshes(), meshes);
+}
+
+#[test]
+fn the_ground_is_solved_again_when_an_area_changes() {
+    // Raising a boundary point changes the outline, so the stamp and the meshes move on.
+    let mut s = with_area();
+    let (meshes, stamp) = (s.runoff_meshes(), s.runoff_ground_stamp());
+    let at = s.runoff_knobs()[0].at;
+    s.grab_runoff("a1/0", &from_side(at)).unwrap();
+    assert!(s.drag_runoff(&from_side(at + UP * 2.0)).unwrap());
+    assert_ne!(s.runoff_ground_stamp(), stamp);
+    assert_ne!(s.runoff_meshes(), meshes);
+    // Undo brings back the first outline: the same meshes, solved once more.
+    assert!(s.undo());
+    assert_eq!(s.runoff_meshes(), meshes);
+}
+
+#[test]
+fn the_stamp_counts_the_ground_with_no_areas_too() {
+    // No areas is a result like any other: made once, then kept.
+    let s = stadium();
+    let stamp = s.runoff_ground_stamp();
+    assert_eq!((stamp, s.runoff_ground_stamp()), (1, 1));
+}
+
+#[test]
+fn solve_ground_of_no_outlines_is_empty() {
+    assert!(solve_ground(&[]).is_empty());
+}

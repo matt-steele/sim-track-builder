@@ -22,6 +22,7 @@ task is about the log itself. For binary format work also read `claude_log/AC1_F
 | Name a slice and start its note | `scripts/slice.sh check "<Feature>: <outcome>"`, then `scripts/slice.sh new "<name>" "<done when>" "<ticket ids>"` (`scripts/slice.sh features` lists the features) |
 | Open a PR with the required body parts | `scripts/open-pr.sh --base <branch> --title "<Feature>: <outcome> (1/3): ..." --body body.md --done-when "..." [--after N]` |
 | See where a PR stack stands and what to do next | `scripts/pr-stack.sh status <pr>...` (bottom first) |
+| Time an edit in the editor (best of 10, headless) | `scripts/time-edit.sh <godot> [track.stbtrack]` |
 | Why is CI red? | `scripts/ci-failures.sh <pr>` |
 | Carry a fix up a stack of branches | `scripts/pr-stack.sh sync <branch>...` |
 | Retarget the next PR after a merge (reviewer) | `scripts/pr-stack.sh retarget <pr>...` |
@@ -48,6 +49,9 @@ optional macOS checks, and they refuse unsafe steps (merging a red or stacked PR
 Work is named Milestone > Feature > Slice > PR (`claude_log/WORK_UNITS.md`). A slice is
 `<Feature>: <outcome>`, for example `Pit lane: reverse direction`, never a bare letter.
 
+0. Check the slice's tickets in the tracker first. Never work a ticket whose Status is `Duplicate`,
+   `Superseded` or `Dropped`: follow its "Duplicate of / superseded by" pointer, or stop and tell
+   the coordinator (`claude_log/WORK_UNITS.md`).
 1. Name the slice and state a one-line "done when": `scripts/slice.sh new "<name>" "<done when>" "<tickets>"`
    creates its note in `claude_log/slices/`. The "done when" also goes at the top of the first PR.
 2. Small stacked PRs titled `<Feature>: <outcome> (N/M): <what>`, each with "Merge after #N" (the script adds it).

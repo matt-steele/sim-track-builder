@@ -102,6 +102,9 @@ pub struct Session {
     /// The document as it was last opened or saved, to tell whether there are unsaved
     /// edits (U-28); see `session::saved`.
     saved: stb_core::editor::Document,
+    /// The 3D preview's ground under the drivable areas, kept while the areas'
+    /// outlines stay the same (T-162); see `session::runoff_3d`.
+    area_ground: runoff_3d::AreaGround,
 }
 
 impl Default for Session {
@@ -116,6 +119,7 @@ impl Default for Session {
             photo_drag: None,
             profile_clipboard: None,
             saved: stb_core::editor::Document::default(),
+            area_ground: runoff_3d::AreaGround::default(),
         }
     }
 }

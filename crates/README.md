@@ -116,6 +116,19 @@ cargo build --release --bin stb-export
 scripts/time-export.sh target/release /tmp/export-timing    # EXPORT_BUDGET_MS, EXPORT_FAIL_MS, EXPORT_TIMING_RUNS override
 ```
 
+## Edit time
+
+The CI step **Edit time budget (T-161)** runs `scripts/time-edit.sh <godot>`: it opens the 5 km
+`large-circuit.stbtrack` fixture in the real editor window (headless), fills it with default kerbs and
+drivable areas, and times a selection on the map, an edit on the map and an edit with the 3D preview
+showing (best of 10 each). A map edit over 50 ms warns and over 150 ms fails. Give it a track to time
+that one instead; findings are in `claude_log/perf/edit-performance.md`.
+
+```sh
+scripts/build-godot.sh release
+scripts/time-edit.sh <godot> [track.stbtrack]    # EDIT_BUDGET_MS, EDIT_FAIL_MS override
+```
+
 ## Visual checks
 
 CI's **Visual checks** job draws what we export and compares it with committed pictures, so a
