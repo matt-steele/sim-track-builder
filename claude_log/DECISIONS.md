@@ -704,6 +704,16 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   errors of 6 to 15 m); a full non-linear fit of turns too (slower, and the linear solve
   already brings Laguna within 6 m). **Why:** robust to click noise, under a second on a
   full lap, and every element is an ordinary editable straight or corner (T-147).
+- **2026-12-16:** Review fixes for the trace fitter. Clicks longer than the longest layout
+  (a wrong photo scale) and fits past the element limit are refused before the costly
+  steps; the solve holds each radius between the tightest corner its width allows and
+  2,000 m, re-solving so the others make up; a closed trace along one line is refused and
+  `closed` is only kept when the lap shuts. Dense clicks (median spacing 8 m or less) are
+  averaged in runs under 12 m before the spline. **Alternatives:** scale the run cost to
+  a measured heading noise (tried: it cut elements but left 24 to 39 m errors on 3 m
+  clicks, because the noisy turns themselves were wrong); always average (hurt careful
+  10 m clicks, 1.5 m to 5 m error). **Why:** Laguna stays within 6.5 m at any click
+  spacing from 2 to 40 m, and a 44 km, 2,000-click trace fits in under a second.
 - **2026-12-16:** A closed trace starts on its longest straight, not at the first click.
   **Alternative:** start where the user started clicking. **Why:** the start line and grid
   want a straight, and the photo placement does not change either way.
