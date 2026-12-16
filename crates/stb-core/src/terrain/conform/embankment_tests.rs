@@ -106,10 +106,52 @@ fn ground_round_an_overpass_follows_the_lower_road() {
     // Beside the crossing and under the deck off the lower road: the lower road's height.
     assert!(hf.sample(12.0, 8.0).abs() < 0.1, "{}", hf.sample(12.0, 8.0));
     assert!(hf.sample(0.0, 8.0).abs() < 0.1, "{}", hf.sample(0.0, 8.0));
-    // Under the deck near its ends, clear of it; on its approach, just under it.
-    let under = hf.sample(0.0, 24.0);
-    assert!(under <= 8.0 - OVERPASS_CLEARANCE_M + 1e-4, "{under}");
+    // Under the deck, clear of it or meeting it; on its approach, just under it.
+    assert_clear_or_meeting(&hf, |_| 8.0);
     assert!((hf.sample(0.0, 100.0) - 8.0).abs() < 0.1);
+}
+
+/// Asserts that along x = -2 (node column 37 of [`field`]), between the deck's ends
+/// at z = ±140, the ground is everywhere
+/// either just under the road at `road_m(z)` or at least the clearance below it: never
+/// a pit a little under the road (T-129).
+fn assert_clear_or_meeting(hf: &Heightfield, road_m: impl Fn(f64) -> f64) {
+    for row in 2..74 {
+        let z = -150.0 + 4.0 * f64::from(row);
+        let (road, ground) = (road_m(z), hf.height(37, row as usize));
+        let meets = (road - ground - ConformSpec::default().sink_m).abs() < 0.1;
+        let clear = road - ground >= OVERPASS_CLEARANCE_M - 1e-4;
+        assert!(meets || clear, "at z {z}: road {road}, ground {ground}");
+    }
+}
+
+#[test]
+fn a_sloping_deck_over_sloping_ground_has_no_pit_at_its_ends() {
+    // A deck along Z climbing 2 m to 14 m, over a road along X at 0 m, on ground
+    // sloping up 3% to the north: the ground meets the deck right up to each bridge
+    // end and is either well clear under it or meets it.
+    let slope = |z: f64| 0.03 * z;
+    let mut hf = field();
+    for row in 0..76 {
+        for col in 0..76 {
+            hf.set_height(col, row, slope(-150.0 + 4.0 * row as f64));
+        }
+    }
+    let deck = |z: f64| 8.0 + z * 6.0 / 140.0;
+    let mut roads = along_x(0.0, 0.0);
+    roads.extend((-35..=35).map(|k| {
+        let z = f64::from(k) * 4.0;
+        RoadSample {
+            position: Vec3::new(0.0, deck(z), z),
+            half_width_m: 5.0,
+            cross_slope: 0.0,
+            profile: CrossProfile::FLAT,
+        }
+    }));
+    conform_to_road(&mut hf, &roads, &ConformSpec::default());
+    assert_clear_or_meeting(&hf, deck);
+    // Under the crossing the ground follows the lower road.
+    assert!(hf.sample(0.0, 8.0).abs() < 0.3, "{}", hf.sample(0.0, 8.0));
 }
 
 #[test]

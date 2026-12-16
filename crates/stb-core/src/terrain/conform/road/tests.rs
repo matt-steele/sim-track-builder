@@ -207,3 +207,12 @@ fn fill_line_breaks_between_stretches_on_the_ground() {
     assert_eq!(joins.len() + 1, line.len());
     assert_eq!(joins.iter().filter(|&&j| !j).count(), 1);
 }
+
+#[test]
+fn alongside_is_between_the_ends_only() {
+    let (a, b) = (sample(0.0, 0.0), sample(10.0, 0.0));
+    assert!(alongside(&a, &b, Vec3::new(5.0, 0.0, 3.0)));
+    assert!(alongside(&a, &b, Vec3::new(10.0, 0.0, -3.0)));
+    assert!(!alongside(&a, &b, Vec3::new(-0.5, 0.0, 0.0)));
+    assert!(!alongside(&a, &b, Vec3::new(11.0, 0.0, 0.0)));
+}

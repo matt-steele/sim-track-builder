@@ -151,11 +151,23 @@ pub fn conform_to_road(hf: &mut Heightfield, samples: &[RoadSample], spec: &Conf
                 // (unchanged when nothing reached the node).
                 _ => cover.blend.height(&blend, ground),
             };
-            // Under a bridge deck, kept clear below it (T-129).
-            let clear = road.deck_over(hf.node_position(col, row), (col, row));
-            let height = clear.map_or(height, |deck| height.min(deck - OVERPASS_CLEARANCE_M));
+            // Under a bridge deck (T-129).
+            let deck = road.deck_over(hf.node_position(col, row), (col, row));
+            let height = deck.map_or(height, |deck| under_deck(height, deck, spec.sink_m));
             hf.set_height(col, row, height);
         }
+    }
+}
+
+/// The ground's height under a bridge deck at `deck_m`, where it would be at
+/// `ground_m`: unchanged where it is at least [`OVERPASS_CLEARANCE_M`] below the deck,
+/// otherwise it meets the deck as it would any road, `sink_m` under it (as where the
+/// ground near a bridge's end, or beside a deck at grade, is that high).
+pub(super) fn under_deck(ground_m: f64, deck_m: f64, sink_m: f64) -> f64 {
+    if ground_m > deck_m - OVERPASS_CLEARANCE_M {
+        deck_m - sink_m
+    } else {
+        ground_m
     }
 }
 
