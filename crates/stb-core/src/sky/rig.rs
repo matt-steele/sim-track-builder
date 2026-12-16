@@ -11,6 +11,7 @@
 
 use serde::Serialize;
 
+use super::hdri::HdriLook;
 use super::solar::SunPosition;
 
 /// An RGB colour, display values 0 to 1.
@@ -112,6 +113,8 @@ pub struct LightRig {
     pub contrast: f64,
     /// See [`LightRig::exposure`].
     pub saturation: f64,
+    /// The photographic sky to draw instead of the procedural one, if one is chosen.
+    pub hdri: Option<HdriLook>,
 }
 
 /// Hermite step from 0 at `edge0` to 1 at `edge1`, as in GLSL.
@@ -235,6 +238,7 @@ pub fn light_rig(sun: SunPosition, north_deg: f64, cloud_cover: f64, haze: f64) 
         exposure: 1.0 + OVERCAST_EXPOSURE * overcast,
         contrast: 1.0 - OVERCAST_CONTRAST * overcast,
         saturation: 1.0 - OVERCAST_SATURATION * overcast,
+        hdri: None,
     }
 }
 
