@@ -154,7 +154,18 @@ fn surfaces_shade_as_they_export() {
     let (road, texture) = surface_shading(Surface::Road);
     assert_eq!(texture, SurfaceTexture::Road);
     assert_eq!(road.float("ks_specular"), Some(0.1));
-    assert_eq!(road.textures, vec![("tx_diffuse", "road.dds".to_owned())]);
+    // The road is multilayer: a macro, a mask, four asphalt detail layers and a detail normal.
+    let texture_of = |key: &str| {
+        road.textures
+            .iter()
+            .find(|(name, _)| *name == key)
+            .map(|(_, file)| file.clone())
+    };
+    assert_eq!(texture_of("tx_diffuse").as_deref(), Some("road_macro.dds"));
+    assert_eq!(texture_of("tx_mask").as_deref(), Some("road_mask.dds"));
+    assert_eq!(texture_of("tx_detail_r").as_deref(), Some("road.dds"));
+    assert_eq!(texture_of("tx_detail_nm").as_deref(), Some("road_nm.dds"));
+    assert_eq!(road.float("use_fresnel_specular"), Some(1.0));
     assert_eq!(surface_shading(Surface::Pit).1, SurfaceTexture::Road);
     let (grass, texture) = surface_shading(Surface::Grass);
     assert_eq!(

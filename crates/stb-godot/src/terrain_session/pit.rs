@@ -5,6 +5,7 @@ use stb_core::kn5::MAX_MESH_VERTICES;
 use stb_core::pit::Paint;
 use stb_core::scene::{PitScene, paint_meshes};
 
+use super::road::FALLBACK_UV;
 use super::{MeshArrays, TerrainSession, road_arrays};
 
 /// How far the preview draws the pit lane above its exported height, metres, so it
@@ -18,12 +19,18 @@ impl TerrainSession {
         self.pit = pit;
     }
 
-    /// The pit lane's mesh arrays, for drawing with the road material; `None` with no
-    /// lane. The lane is an open road: its ends are not joined.
+    /// The pit lane's mesh arrays, for drawing with the road material, laid out after
+    /// the lap in the road's atlas; `None` with no lane (or no layout). The lane is an
+    /// open road: its ends are not joined.
     #[must_use]
     pub fn pit_arrays(&self) -> Option<MeshArrays> {
         let pit = self.pit.as_ref()?;
-        let mut arrays = road_arrays(pit.lane.frames(), false);
+        // The lane's run in the road's atlas, or plain tiling before a road is set.
+        let frames = pit.lane.frames();
+        let mut arrays = match self.texture_layout() {
+            Some(layout) => road_arrays(frames, false, &layout.pit_run()),
+            None => road_arrays(frames, false, &FALLBACK_UV),
+        };
         // Lift every vertex a little so the lane wins over the ground in the depth test.
         for p in &mut arrays.positions {
             p[1] += PIT_PREVIEW_RAISE_M as f32;
