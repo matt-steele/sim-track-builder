@@ -3,7 +3,8 @@
 
 use stb_core::kn5::MAX_MESH_VERTICES;
 use stb_core::pit::Paint;
-use stb_core::scene::{PitScene, paint_meshes};
+use stb_core::pit::PitPaint;
+use stb_core::scene::{PitScene, edge_line_quads_along, paint_meshes};
 
 use super::road::FALLBACK_UV;
 use super::{MeshArrays, TerrainSession, road_arrays};
@@ -49,22 +50,37 @@ pub struct PaintArrays {
 }
 
 impl TerrainSession {
-    /// The pit lane's paint meshes (T-136), one per mesh and colour, lifted with the lane.
-    /// Empty with no lane or no markings.
+    /// Sets whether the white edge line (T-231) is drawn along the road. It changes no
+    /// ground; redraw the paint.
+    pub fn set_edge_lines(&mut self, on: bool) {
+        self.edge_lines = on;
+    }
+
+    /// The paint meshes (T-136, T-231), one per mesh and colour: the pit lane's markings
+    /// and the white edge line along the road, lifted with the road. Empty with neither.
     #[must_use]
     pub fn pit_paint_arrays(&self) -> Vec<PaintArrays> {
-        let Some(pit) = self.pit.as_ref() else {
-            return Vec::new();
-        };
-        paint_meshes(&pit.paint, MAX_MESH_VERTICES)
+        // Step 1: the pit lane's paint, with the edge line added to the white if wanted.
+        let mut paint: PitPaint = self
+            .pit
+            .as_ref()
+            .map(|p| p.paint.clone())
+            .unwrap_or_default();
+        if self.edge_lines {
+            paint
+                .white
+                .extend(edge_line_quads_along(&self.frames, !self.closed));
+        }
+        // Step 2: every mesh, raised a little over the road and the lane.
+        paint_meshes(&paint, MAX_MESH_VERTICES)
             .iter()
-            .map(|(paint, mesh)| {
+            .map(|(colour, mesh)| {
                 let mut arrays = MeshArrays::from_mesh(mesh);
                 for p in &mut arrays.positions {
                     p[1] += PIT_PREVIEW_RAISE_M as f32;
                 }
                 PaintArrays {
-                    paint: *paint,
+                    paint: *colour,
                     arrays,
                 }
             })
