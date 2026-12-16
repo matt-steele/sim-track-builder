@@ -113,6 +113,9 @@ func test_the_pit_lane_is_drawn_in_the_road_material_and_removed() -> void:
 func test_walls_are_drawn_in_their_kind_material_and_removed() -> void:
 	# Adding a wall and redrawing adds instances for its meshes; removing it frees them.
 	var view := _view()
+	# The boundary wall is switched off so only the added wall is counted.
+	check(view._session.set_boundary_wall(false) == "", "switch the boundary wall off")
+	view.update_track()
 	check(view.walls.is_empty(), "walls before adding")
 	var edge: PackedVector2Array = view._session.edge(0)
 	var made: Dictionary = view._session.add_wall_between("armco", edge[2], edge[10], true)
@@ -128,6 +131,15 @@ func test_walls_are_drawn_in_their_kind_material_and_removed() -> void:
 	check(view._session.remove_wall(made["id"]) == "", "remove wall")
 	view.rebuild()
 	check(view.walls.is_empty(), "walls after removing")
+
+
+func test_the_boundary_wall_is_drawn_until_switched_off() -> void:
+	var view := _view()
+	check(not view.walls.is_empty(), "boundary wall not drawn")
+	check(view.walls[0].material_override == view.track_materials.for_part("wall_concrete"), "boundary is concrete")
+	check(view._session.set_boundary_wall(false) == "", "switch off")
+	view.update_track()
+	check(view.walls.is_empty(), "boundary wall still drawn")
 
 
 func test_hidden_preview_waits_until_shown() -> void:
