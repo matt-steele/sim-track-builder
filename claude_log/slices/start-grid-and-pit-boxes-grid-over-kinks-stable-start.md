@@ -2,7 +2,7 @@
 
 **Done when:** On the Laguna save the full 24-slot grid fits across the kinked front straight, the automatic start/finish stays on the same straight when the grid size changes, sector lines placed by Add automatic sectors move with the start, and the Timing card's buttons stay put after each action.
 
-**Status:** in progress (PR 1/3 open)
+**Status:** merged (PRs #233, #234, #235)
 
 ## What exists now
 
