@@ -100,12 +100,7 @@ fn a_long_flare_keeps_the_near_edge_off_the_track() {
     (spec.entry.taper_m, spec.entry.flare_m, spec.entry.leave_deg) = (20.0, 60.0, 0.0);
     (spec.exit.taper_m, spec.exit.flare_m, spec.exit.leave_deg) = (20.0, 60.0, 0.0);
     let shape = build_pit(&spec, &ids(), &stadium()).unwrap();
-    let track_edge = spec
-        .entry
-        .width_m
-        .max(crate::pit::test_support::ROAD_WIDTH_M)
-        * 0.0
-        + crate::pit::test_support::ROAD_WIDTH_M / 2.0;
+    let track_edge = crate::pit::test_support::ROAD_WIDTH_M / 2.0;
     for p in shape.samples.iter().filter(|p| p.part != PitPart::Body) {
         // The lane runs along +x or -x on the left (north) of the straight: its near edge
         // is the south side, `half_width` from the centre line.
