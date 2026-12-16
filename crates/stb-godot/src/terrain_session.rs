@@ -95,6 +95,8 @@ pub struct TerrainSession {
     drag: Option<HeightDrag>,
     /// The terrain points the natural ground is built from (ground model, L 3/4).
     land: Vec<stb_core::ground::TerrainPoint>,
+    /// The terrain curves the natural ground is built from, with the points.
+    curves: Vec<stb_core::ground::TerrainCurve>,
     /// The kerbs on the road (T-020), measured from the layout's start like `frames`.
     kerbs: KerbBands,
     /// Where the exported lap starts and its length (T-175), so the road's atlas matches the export's.
@@ -128,6 +130,7 @@ impl Default for TerrainSession {
             handle: None,
             drag: None,
             land: Vec::new(),
+            curves: Vec::new(),
             kerbs: KerbBands::default(),
             lap: None,
             walls: Vec::new(),

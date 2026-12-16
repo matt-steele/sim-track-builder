@@ -1,22 +1,24 @@
 //! The preview's natural ground from the document's land terrain points (ground model,
-//! L 3/4): the flat plane plus every point's bump, sampled at each grid node, so the
-//! 3D preview shows the same hills the export builds.
+//! L 3/4) and terrain curves: the flat plane plus every point's bump and every curve's
+//! ridge or valley, sampled at each grid node, so the 3D preview shows the same hills
+//! the export builds.
 
-use stb_core::ground::{LandBlend, Landform, TerrainPoint};
+use stb_core::ground::{LandBlend, Landform, TerrainCurve, TerrainPoint};
 use stb_core::terrain::ConformSpec;
 
 use super::{PREVIEW_SINK_M, TerrainSession};
 
 impl TerrainSession {
-    /// Uses `points` for the natural ground. When they differ from the last ones the
-    /// natural ground is rebuilt from them (dropping brush sculpting) and refitted to
-    /// the road; returns the indexes of the tiles whose shown ground changed.
-    pub fn set_land(&mut self, points: &[TerrainPoint]) -> Vec<usize> {
-        // Nothing to do when the points are unchanged.
-        if self.land == points {
+    /// Uses `points` and `curves` for the natural ground. When they differ from the last
+    /// ones the natural ground is rebuilt from them (dropping brush sculpting) and refitted
+    /// to the road; returns the indexes of the tiles whose shown ground changed.
+    pub fn set_land(&mut self, points: &[TerrainPoint], curves: &[TerrainCurve]) -> Vec<usize> {
+        // Nothing to do when the points and curves are unchanged.
+        if self.land == points && self.curves == curves {
             return Vec::new();
         }
         self.land = points.to_vec();
+        self.curves = curves.to_vec();
         let before = self.shown.clone();
         self.apply_land();
         self.reconform();
@@ -46,7 +48,7 @@ impl TerrainSession {
         let Some(natural) = self.natural.as_mut() else {
             return;
         };
-        let land = Landform::new(&self.land);
+        let land = Landform::with_curves(&self.land, &self.curves);
         let spec = *natural.spec();
         for row in 0..spec.rows {
             for col in 0..spec.cols {

@@ -15,6 +15,11 @@ use crate::TrackSession;
 use crate::glue::outcome;
 use crate::session::LandPointView;
 
+// Terrain curves have a bridge file of their own beside this one; it is declared here so
+// `lib.rs` stays within its size limit.
+#[path = "land_curve_api.rs"]
+mod land_curve_api;
+
 /// A map position as the session takes it.
 fn map(at: Vector2) -> [f64; 2] {
     [f64::from(at.x), f64::from(at.y)]

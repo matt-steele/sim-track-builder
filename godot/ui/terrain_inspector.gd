@@ -28,8 +28,8 @@ func _build() -> void:
 	add_child(title)
 	add_child(where_label)
 	var limit: float = TrackSession.land_max_height()
-	add_child(_row("Height", height_spin, -limit, limit, HEIGHT_STEP_M, set_height))
-	add_child(_row("Radius", radius_spin, TrackSession.land_min_radius(), TrackSession.land_max_radius(), RADIUS_STEP_M, set_radius))
+	add_child(row("Height", height_spin, -limit, limit, HEIGHT_STEP_M, set_height))
+	add_child(row("Radius", radius_spin, TrackSession.land_min_radius(), TrackSession.land_max_radius(), RADIUS_STEP_M, set_radius))
 	remove_button.text = "Remove point"
 	remove_button.pressed.connect(func() -> void: terrain_panel.remove_selected())
 	add_child(remove_button)
@@ -40,7 +40,7 @@ func _build() -> void:
 
 
 ## A labelled number box from `low` to `high` in `step`s that calls `apply` on change.
-static func _row(text: String, spin: SpinBox, low: float, high: float, step: float, apply: Callable) -> HBoxContainer:
+static func row(text: String, spin: SpinBox, low: float, high: float, step: float, apply: Callable) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	var label := Label.new()
 	label.text = text

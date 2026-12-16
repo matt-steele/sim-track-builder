@@ -16,7 +16,7 @@ func _main() -> Control:
 
 func test_ready_connects_panels_and_view() -> void:
 	var main := _main()
-	check(main.panels().size() == 22, "panels")
+	check(main.panels().size() == 23, "panels")
 	for panel in main.panels():
 		check(panel.session == main.session, "panel without the session")
 	check(main.view.session == main.session, "view without the session")
@@ -436,6 +436,36 @@ func test_land_terrain_card_drives_the_map_and_inspector() -> void:
 	key.keycode = KEY_DELETE
 	check(main.handle_shortcut(key), "delete not handled")
 	check(main.session.land_points().is_empty(), "point not removed")
+
+
+func test_terrain_curves_are_drawn_picked_and_deleted_on_the_map() -> void:
+	# Drawing passes to the view; two taps make a two-point curve; a line tap on the
+	# selected curve inserts a point; picking shows the inspector; Delete removes points.
+	var main := _main()
+	main.terrain_panel.set_editing(true)
+	main.terrain_panel.curves.draw_button.button_pressed = true
+	main.refresh()
+	check(main.view.curve_drawing, "drawing not passed on")
+	main.view.curve_tapped.emit(Vector2(0, -100))
+	main.view.curve_tapped.emit(Vector2(100, -100))
+	var curves: Array = main.session.land_curves()
+	check(curves.size() == 1 and curves[0]["points"].size() == 2, "curve not drawn")
+	var id: String = curves[0]["id"]
+	main.terrain_panel.curves.draw_button.button_pressed = false
+	main.view.curve_line_tapped.emit(id, 1, Vector2(50, -100))
+	check(main.session.land_curves()[0]["points"].size() == 3, "line tap did not insert")
+	main.view.curve_point_moved.emit(id, 1, Vector2(50, -110))
+	check(main.session.land_curves()[0]["points"][1] == Vector2(50, -110), "move not applied")
+	main.runoff_panel.selected_handle = "x"
+	main.view.curve_point_picked.emit(id, 1)
+	check(main.terrain_panel.curves.selected_index == 1 and main.curve_inspector.visible, "point not picked")
+	check(main.view.curve_selected == id and main.view.curve_point_selected == 1, "selection not passed on")
+	check(main.runoff_panel.selected_handle == "", "area selection kept")
+	check(main.tools.selection_tool() == "terrain", "selection owner")
+	var key := InputEventKey.new()
+	key.keycode = KEY_DELETE
+	check(main.handle_shortcut(key), "delete not handled")
+	check(main.session.land_curves()[0]["points"].size() == 2, "point not removed")
 
 
 func test_land_terrain_points_work_in_the_3d_preview() -> void:

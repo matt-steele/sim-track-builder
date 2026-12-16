@@ -107,7 +107,7 @@ func selection_tool() -> String:
 		["profile", e.profile_panel.selected_slice != ""],
 		["areas", e.runoff_panel.selected_area != "" or e.runoff_panel.selected_handle != ""],
 		["elevation", e.elevation_panel.selected_point != ""],
-		["terrain", e.terrain_panel.selected_point != ""],
+		["terrain", e.terrain_panel.has_selection()],
 		["kerbs", e.kerb_panel.selected_kerb != ""],
 		["walls", e.wall_panel.selected_wall != ""],
 		["timing", e.sector_panel.selected_line != ""],
