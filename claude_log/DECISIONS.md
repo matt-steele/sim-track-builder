@@ -968,3 +968,43 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   circuit just made point-to-point otherwise failed on a kerb, an area or a false
   overpass with a misleading message, and clipping would still export a run-out over
   the grid.
+
+## Terrain: real ground from a GeoTIFF (T-058)
+
+- **2026-12-16:** The TIFF itself is decoded by the `tiff` crate (image-rs, MIT) with only
+  its LZW and Deflate decoders (no JPEG, fax, WebP or zstd); our own code reads the GeoTIFF
+  keys, the georeferencing, the projections, the limits and the resampling (`stb-core::dem`).
+  **Alternatives:** our own TIFF reader (strips, tiles, LZW, Deflate, the horizontal and
+  floating-point predictors and both byte orders is several hundred lines of parsing of
+  untrusted input, which a fuzzed library already does); GDAL (a C library, refused by the
+  no-external-tools rule). **Why:** real height files are tiled and compressed (Copernicus
+  GLO-30 is Deflate with the floating-point predictor in 1024 px tiles; checked here on the
+  Laguna Seca tile, 40 ms), and the crate's limits bound what one strip or tile may take.
+  New crates: `tiff`, `weezl`, `half`, `zerocopy`, `quick-error`, `crunchy` (MIT, Apache or BSD).
+- **2026-12-16:** The file is untrusted: at most 2^20 pixels a side, 64 MB per decoded strip
+  or tile, 8 MB per tag, and only the window the track needs is decoded (at most 16 M values,
+  about 4 km square at 1 m), one chunk at a time. A panic inside the decoder is caught and
+  reported as an unreadable file. Heights over 12 km from sea level count as missing, as do
+  the file's "no data" value and NaN.
+- **2026-12-16:** Projections: latitude and longitude on WGS84-like datums (WGS84, NAD83,
+  ETRS89, GDA94, GDA2020, NZGD2000), UTM zones on those datums (EPSG 326xx, 327xx, 269xx,
+  258xx, MGA) and Web Mercator; heights in metres or feet. Anything else is refused by its
+  EPSG code, so the user knows to reproject. **Alternatives:** a general projection library
+  such as `proj` (C) or `proj4rs` (a large dependency for the rare national grids).
+  **Why:** these cover the global models (SRTM, Copernicus, ALOS) and the US, EU and
+  Australian national lidar products. The datum differences (a metre or two) are far below
+  what a height file shows. Follow-up if a user needs British National Grid or similar.
+- **2026-12-16:** The track's plan is a flat plane touching the earth at the place set in
+  the Sky card, with plan (0, 0) at that place and true north turned by the Sky card's north.
+  Plan points go to the earth through earth-centred coordinates (exact for the plane), then
+  into the file's projection (UTM by Krüger's series, under a millimetre against PROJ).
+  **Alternatives:** scale degrees by the earth's radii (drifts by metres a few km out).
+  **Why:** the sim's world is flat, and the photo the layout was traced over is to scale.
+- **2026-12-16:** The import samples the file once into a grid round the track (the road's
+  box plus 400 m), at the file's own pixel size but no finer than the land's 4 m grid and
+  at most 2^20 nodes, and that grid is what the track keeps and saves (16-bit levels, under
+  2 cm a level for 1 km of relief). Heights between nodes are a Catmull-Rom spline.
+  **Alternatives:** keep the path to the file (the save would break when moved to another
+  machine); keep floats (twice the size); bilinear heights (a 30 m file makes faceted hills
+  with creases along the grid). **Why:** the save stands alone, and save and reopen build
+  the same ground because the levels are the stored form.
