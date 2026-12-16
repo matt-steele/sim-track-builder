@@ -284,7 +284,7 @@ fn a_gentle_road_has_no_steep_stretches_and_a_circuit_checks_its_seam() {
     assert!(steep_stretches(&[0.0], 2.0, false, 0.2).is_empty());
     // Open, the step from the last sample back to the first is not driven; closed, it is.
     let h = [0.0, 0.0, 0.0, 2.0];
-    assert!(steep_stretches(&h, 2.0, false, 0.2).len() == 1);
+    assert_eq!(steep_stretches(&h, 2.0, false, 0.2).len(), 1);
     let closed = steep_stretches(&h, 2.0, true, 0.2);
     assert_eq!(closed.len(), 1);
     assert_eq!((closed[0].start_s, closed[0].end_s), (4.0, 8.0));

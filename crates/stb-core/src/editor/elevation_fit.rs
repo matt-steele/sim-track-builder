@@ -42,6 +42,24 @@ impl Document {
             .collect()
     }
 
+    /// The elevation points `keep` says to keep, as fixed markers for the fit.
+    fn pinned_markers(
+        &self,
+        layout: &Layout,
+        keep: impl Fn(&ElevationPoint) -> bool,
+    ) -> Vec<FitMarker> {
+        self.elevation
+            .iter()
+            .filter(|p| keep(p))
+            .filter_map(|p| {
+                lap_s(&p.at, &self.ids, layout).map(|s| FitMarker {
+                    s,
+                    height_m: p.height_m(),
+                })
+            })
+            .collect()
+    }
+
     /// Replaces the automatic elevation points with ones that make the road's centre
     /// follow the natural ground within `spec`'s band (T-227). Points the user placed
     /// or edited stay and the fit works round them, unless `replace_all` removes those
@@ -73,17 +91,7 @@ impl Document {
         // The points to keep: everything but the automatic ones, unless told to replace all.
         let ids = self.ids.clone();
         let keep = |p: &ElevationPoint| !replace_all && !p.auto;
-        let pinned: Vec<FitMarker> = self
-            .elevation
-            .iter()
-            .filter(|p| keep(p))
-            .filter_map(|p| {
-                lap_s(&p.at, &ids, layout).map(|s| FitMarker {
-                    s,
-                    height_m: p.height_m(),
-                })
-            })
-            .collect();
+        let pinned = self.pinned_markers(layout, keep);
         let ground = GroundProfile {
             heights_m: &heights,
             length_m: layout.length_m,
