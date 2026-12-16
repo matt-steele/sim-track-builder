@@ -12,3 +12,7 @@
 ## Follow-ups
 
 - <Anything left open, or "None".>
+
+## Wrap-up
+
+- Open the wrap-up docs PR (this note's status, claude_log) from a **fresh branch off `main`**. Never reset a branch and force-push: force-pushes are blocked and the slice cannot finish.
