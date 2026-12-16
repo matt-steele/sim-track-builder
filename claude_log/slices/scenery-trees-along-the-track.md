@@ -2,7 +2,7 @@
 
 **Done when:** A tree band added with two clicks beside the road scatters seeded tree cards that keep clear of road, areas and walls, follow layout edits, save with undo, show in the 3D preview, and export as `ksTree` chunks that pass stb-validate.
 
-**Status:** in review (PR stack of three)
+**Status:** merged (#287, #288, #294) on 2026-12-16; AC drive with trees is T-174.
 
 ## What exists now
 
@@ -13,6 +13,7 @@
 
 ## Follow-ups
 
+- Show "tree limit reached" on the Trees card when the 100,000-tree track cap bites.
 - Slope (35 degrees) and "beyond the built land" checks for trees.
 - Sway, bent normals, alpha-preserving mips, scenery detail setting and budget warning (slice 2, T-167).
 - Tree areas, brushes, moved and deleted trees, five species, user cutouts (slice 3, T-168).
