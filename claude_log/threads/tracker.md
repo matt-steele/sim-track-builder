@@ -38,7 +38,7 @@ Row number = ticket number + 1 (T-100 is row 101). **Always read the id column (
 | P | Slice, named "<Feature>: <outcome>" |
 | Q | Duplicate of / superseded by, or the reason for a dropped ticket |
 
-Next fresh id: **T-221** (last row is T-220 at row 221). Check column A first.
+Next fresh id: **T-236** (last row is T-235 at row 236). Check column A first.
 
 To add a row: `copyPaste` an existing row (PASTE_NORMAL, columns 0 to 17) onto the new row so the formats and dropdowns carry over, then `update_values` on `A:Q`. Do the copy from the row **above** the new one, not from a row you are about to overwrite.
 
@@ -94,3 +94,10 @@ Other tabs:
 - Ahead of Q-03: Q-00 T-212 and T-213 (pit-area ground gaps, P1, after T-194), Q-00b T-216 (arid ground textures), Q-00c T-217 (map edge standard), Q-00d T-218 (site-photo ground, with T-210; Google aerial is tracing only), Q-00e T-219 (track-edge blend), Q-00f T-220 (bridge or tunnel options).
 - Filed from the Cholla Ridge approval build: T-212 to T-215; T-195 and T-196 got extra evidence. T-196's old column L note was lost and rewritten by inference.
 - Matt approved all Cholla Ridge AC checks: T-037, T-085, T-087, T-141, T-166, T-174, T-184, T-188, T-191 are Done.
+
+## Later on 2026-12-16
+
+- **Reviewer thread id (current):** cmsg_012UuTZcWJZ8Ekj6SpU5ZueVXyECXBwgxV11EDWy7NBdFA. Send "CODE REVIEW AND MERGE" there.
+- Queue markers in column N, in order: Q-00 (T-212, T-213), Q-00a (T-221), Q-00a2 (T-224), Q-00b (T-216), Q-00b2 (T-235), Q-00c (T-217), Q-00c2 (T-232 to T-234 kerbs), Q-00d (T-218, with T-210), Q-00e (T-219), Q-00f (T-220), Q-01 (T-200, T-201), Q-02 (T-202), Q-03 (T-204 to T-208), Q-03a (T-225), Q-03b (T-231), Q-04 to Q-06 (T-209, T-210, T-211), N-20 (T-226 umbrella; T-227 to T-230 are N-20.1 to N-20.4).
+- T-222 (toolbar label) and T-223 (open-curve areas) were filed for dev threads and are In progress; set them Done when their PRs merge.
+- Known unverified: T-196's old column L note was lost and rewritten by inference. T-228 records an assumption (level bench versus cross-slope) to settle with Matt at review.
