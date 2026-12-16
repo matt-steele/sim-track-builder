@@ -150,3 +150,22 @@ fn the_class_details_differ_from_each_other() {
     let grass = LandClass::Grass.detail(64);
     assert_ne!(dirt.rgba(), grass.rgba());
 }
+
+#[test]
+fn detail_files_are_distinct_and_grass_is_the_lands_own() {
+    let mut files: Vec<_> = LandClass::ALL.iter().map(|c| c.detail_file()).collect();
+    assert_eq!(LandClass::Grass.detail_file(), "grass.dds");
+    files.sort_unstable();
+    files.dedup();
+    assert_eq!(files.len(), 4);
+}
+
+#[test]
+fn detail_and_mask_sides_are_whole_blocks_and_never_zero() {
+    assert_eq!(detail_side(1024), 512);
+    assert_eq!(detail_side(0), 4);
+    assert_eq!(detail_side(10), 8);
+    assert_eq!(mask_side(2048), 512);
+    assert_eq!(mask_side(0), 4);
+    assert_eq!(mask_side(18), 8);
+}

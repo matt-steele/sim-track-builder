@@ -132,6 +132,7 @@ pub fn layer_textures_for(side: u32, road_macro: Texture, ground: GroundMaterial
         land_macro: t(SurfaceTexture::LandMacro),
         land_mask: t(SurfaceTexture::LandMask),
         grass_normal: t(SurfaceTexture::GrassNormal),
+        land_details: None,
         area_grain: t(SurfaceTexture::AreaGrain),
         area_grain_normal: t(SurfaceTexture::AreaGrainNormal),
         area_normal: t(SurfaceTexture::AreaNormal),

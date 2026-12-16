@@ -206,6 +206,7 @@ impl SurfaceTexture {
             land_macro: Self::LandMacro.file_name(),
             land_mask: Self::LandMask.file_name(),
             grass_normal: Self::GrassNormal.file_name(),
+            land_details: None,
             area_grain: Self::AreaGrain.file_name(),
             area_grain_normal: Self::AreaGrainNormal.file_name(),
             area_normal: Self::AreaNormal.file_name(),

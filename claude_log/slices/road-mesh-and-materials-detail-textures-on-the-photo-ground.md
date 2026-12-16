@@ -2,7 +2,7 @@
 
 **Done when:** on a track with a site photo, the land's colour is the photo and its detail is picked by the photo's local colour (lawn where green, dry dirt where brown, scrub where olive, gravel where grey), blended smoothly, in the export and the 3D preview, inside the texture budget
 
-**Status:** in progress (PR 1/3, core)
+**Status:** in progress (PRs 1/3 and 2/3 open)
 
 ## What exists now
 
@@ -19,9 +19,18 @@
   with 60% of its contrast, so over a photo it adds texture and no second tint;
   `LandClass::detail(side)` is flatten then neutral.
 
+- **PR 2 (export):** with a site photo `export::land_layers` makes the mask (`class_mask` at
+  a quarter of the photo macro's side, BC3) and three extra detail layers (`land_dirt.dds`,
+  `land_scrub.dds`, `land_gravel.dds`, BC1 at half the export side, one thread each);
+  `LayerTextures::land_details` (`None` without a photo) lets `grass_material` bind
+  grass, dirt, scrub and gravel to the four detail slots in the mask's channel order.
+  `GroundMaterial::SitePhoto`'s own detail (the grass slot) is now the neutral lawn, not
+  the grain. The budget counts the extra layers and the bigger mask for every export
+  (`texture_bytes`); on Cholla with the synthetic photo they add 219 KB at the default side.
+
 ## Follow-ups
 
-- PR 2: export (mask and details in the land material, budget, validator). PR 3: preview.
+- PR 3: preview.
 
 ## Wrap-up
 

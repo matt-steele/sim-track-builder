@@ -46,3 +46,13 @@ fn a_side_over_the_budget_is_halved_until_it_fits() {
 fn an_impossible_budget_stops_at_the_floor() {
     assert_eq!(fit_side(1024, 0), MIN_TEXTURE_SIDE);
 }
+
+#[test]
+fn the_photos_extra_layers_are_always_counted() {
+    // Three half-side colour maps and a quarter-of-the-macro mask, photo or not.
+    let side = 512;
+    let half = detail_side(side);
+    let extras = 3 * dds_file_size(DdsFormat::Bc1, half, half) as u64;
+    assert!(texture_bytes(side) >= extras);
+    assert!(extras > 0);
+}

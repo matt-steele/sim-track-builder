@@ -51,3 +51,19 @@ fn into_array_moves_every_layer_in_the_same_order() {
     let expected: Vec<Texture> = layers.all().into_iter().cloned().collect();
     assert_eq!(layers.into_array().to_vec(), expected);
 }
+
+#[test]
+fn land_detail_names_follow_the_textures() {
+    // Without a photo there are none; with one, its three names in order.
+    let mut layers = LayerTextures::sample();
+    assert_eq!(layers.names().land_details, None);
+    layers.land_details = Some(["a.dds", "b.dds", "c.dds"].map(|name| Texture {
+        kind: 1,
+        name: name.into(),
+        data: vec![0],
+    }));
+    assert_eq!(
+        layers.names().land_details,
+        Some(["a.dds", "b.dds", "c.dds"])
+    );
+}
