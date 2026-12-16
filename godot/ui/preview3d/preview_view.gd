@@ -159,6 +159,8 @@ var terrain_selected := "":
 
 
 func _init() -> void:
+	# Fit the ground to the road on a worker after an edit (T-183); _process shows it.
+	preview.set_background(true)
 	stretch = true
 	focus_mode = Control.FOCUS_ALL
 	add_child(viewport)
@@ -436,6 +438,24 @@ func _on_drive_exited() -> void:
 func _process(delta: float) -> void:
 	if drive.tick(delta):
 		_apply_camera()
+	if preview.poll_ground():
+		_show_new_ground()
+
+
+## Waits for the ground being fitted on the worker, if any, and draws it. For
+## screenshots and tests, which need the settled ground; the editor itself polls.
+func finish_ground() -> void:
+	if preview.finish_ground():
+		_show_new_ground()
+
+
+## Draws ground fitted on the worker (T-183): the tiles it changed, and the walls and
+## terrain pins, which stand on the ground.
+func _show_new_ground() -> void:
+	for index in preview.changed_tiles():
+		update_tile(index)
+	sync_walls()
+	_sync_land_markers()
 
 
 ## Moves the Camera3D to the orbit camera's pose, or the driver's eyes while driving, and

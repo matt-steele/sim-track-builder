@@ -124,13 +124,62 @@ struct Nearest {
 /// Levels and blends the ground along the road polyline `samples` (consecutive
 /// samples form segments; repeat the first sample at the end for a closed loop).
 /// Ground beyond every segment's reach is untouched.
+///
+/// Each node's new height depends only on its own natural height and the road, so
+/// the rows are split into bands worked on side by side on up to
+/// [`std::thread::available_parallelism`] threads (T-183), which end before this
+/// returns. The result is the same as working node by node.
+///
+/// # Panics
+/// Only if working out a node panics; the panic is carried to the caller.
 pub fn conform_to_road(hf: &mut Heightfield, samples: &[RoadSample], spec: &ConformSpec) {
-    // Index the segments by block, then set each node from the segments near it.
+    // Index the segments by block once; every band reads the same index.
     let blend = spec.blend();
     let road = Road::new(hf.spec(), samples, &blend, hf.height_range());
-    let grid = *hf.spec();
-    for row in 0..grid.rows {
-        for col in 0..grid.cols {
+    let rows = hf.spec().rows;
+    let threads = std::thread::available_parallelism()
+        .map_or(1, std::num::NonZero::get)
+        .clamp(1, rows.max(1));
+    let band = rows.div_ceil(threads).max(1);
+    let source: &Heightfield = hf;
+    let bands: Vec<Vec<(usize, usize, f64)>> = std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..rows)
+            .step_by(band)
+            .map(|first| {
+                let (road, blend) = (&road, &blend);
+                scope.spawn(move || {
+                    conformed_rows(source, road, blend, spec, first..(first + band).min(rows))
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .map(|w| match w.join() {
+                Ok(rows) => rows,
+                Err(panic) => std::panic::resume_unwind(panic),
+            })
+            .collect()
+    });
+    // Write the new heights once every band has read the natural ground.
+    for (col, row, height) in bands.into_iter().flatten() {
+        hf.set_height(col, row, height);
+    }
+}
+
+/// The new heights of the nodes in `rows` of `hf` that `road` reaches, as
+/// `(col, row, height)`: on the road, the road's own height just under its surface;
+/// beside it, the natural ground blended into every road edge near it.
+fn conformed_rows(
+    hf: &Heightfield,
+    road: &Road<'_>,
+    blend: &BlendSpec,
+    spec: &ConformSpec,
+    rows: std::ops::Range<usize>,
+) -> Vec<(usize, usize, f64)> {
+    let cols = hf.spec().cols;
+    let mut out = Vec::new();
+    for row in rows {
+        for col in 0..cols {
             if !road.reaches(col, row) {
                 continue;
             }
@@ -139,20 +188,18 @@ pub fn conform_to_road(hf: &mut Heightfield, samples: &[RoadSample], spec: &Conf
                 hf.node_position(col, row),
                 (col, row),
                 ground,
-                &blend,
+                blend,
                 spec.sink_m,
             );
-            match cover.nearest {
-                // On the road: the road's own height, just under its surface.
-                Some(n) if n.beyond_edge_m <= 0.0 => {
-                    hf.set_height(col, row, n.road_height_m - spec.sink_m);
-                }
-                // Beside it: the natural ground blended into every road edge near it
-                // (unchanged when nothing reached the node).
-                _ => hf.set_height(col, row, cover.blend.height(&blend, ground)),
-            }
+            let height = match cover.nearest {
+                Some(n) if n.beyond_edge_m <= 0.0 => n.road_height_m - spec.sink_m,
+                // Unchanged when nothing reached the node.
+                _ => cover.blend.height(blend, ground),
+            };
+            out.push((col, row, height));
         }
     }
+    out
 }
 
 /// Distance from ground point `gx`, `gz` to the road between `a` and `b`, beyond
