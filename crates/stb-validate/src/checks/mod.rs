@@ -9,6 +9,7 @@ mod external;
 mod ground_gaps;
 mod kn5;
 mod markers;
+mod materials;
 mod road_shape;
 mod spawn_height;
 mod structure;
@@ -23,6 +24,7 @@ pub use external::External;
 pub use ground_gaps::{GAP_TOLERANCE_M, GroundGaps, MAX_STEP_M};
 pub use kn5::Kn5Read;
 pub use markers::{Markers, REQUIRED as REQUIRED_MARKERS};
+pub use materials::Materials;
 pub use road_shape::{
     MAX_GRADE, MAX_TWIST_PER_M, MIN_CLEARANCE_M, MIN_CREST_RADIUS_M, RoadShape, SAME_LEVEL_M,
 };
@@ -57,6 +59,7 @@ pub fn builtin() -> Vec<Box<dyn Check>> {
         Box::new(Kn5Read),
         Box::new(VertexLimit),
         Box::new(Textures),
+        Box::new(Materials),
         Box::new(Surfaces),
         Box::new(AiLines),
         Box::new(Markers),

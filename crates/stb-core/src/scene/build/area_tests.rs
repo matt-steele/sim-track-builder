@@ -3,12 +3,12 @@
 use super::*;
 use crate::ground::test_support::rectangle;
 use crate::ground::{Clearance, SurfaceKind, ground_mesh};
-use crate::kn5::{NodeKind, Texture};
-use crate::scene::MIN_GRASS_BAND_M;
+use crate::kn5::{Mesh, NodeKind, Texture};
 use crate::scene::material::{
-    AreaTextures, GRASS_MATERIAL_INDEX, GRAVEL_MATERIAL_INDEX, RUNOFF_MATERIAL_INDEX,
-    SAND_MATERIAL_INDEX, kerb_material_index, material_of,
+    AreaTextures, GRASS_MATERIAL_INDEX, GRAVEL_MATERIAL_INDEX, ROAD_MATERIAL_INDEX,
+    RUNOFF_MATERIAL_INDEX, SAND_MATERIAL_INDEX, kerb_material_index, material_of,
 };
+use crate::scene::{MIN_GRASS_BAND_M, Surface};
 use crate::track::{CentrelineSource, OvalSpec};
 
 /// A stand-in texture called `name`.
@@ -31,6 +31,7 @@ fn assets() -> SceneAssets {
             sand: tex("sand.dds"),
         }),
         kerb: Some(tex("kerb.dds")),
+        layers: crate::scene::LayerTextures::sample(),
     }
 }
 
@@ -65,7 +66,8 @@ fn areas_add_their_meshes_materials_and_textures() {
     let line = OvalSpec::default().centreline().unwrap();
     let kn5 = build_scene(&line, &spec(&line, 0.0), assets()).unwrap();
     assert_eq!(kn5.materials.len(), 6);
-    assert_eq!(kn5.textures.len(), 5);
+    // Road, grass and their six layers; the three areas and their four.
+    assert_eq!(kn5.textures.len(), 15);
     assert_eq!(kn5.materials[GRAVEL_MATERIAL_INDEX as usize].name, "gravel");
     let gravel = kn5
         .root
@@ -73,11 +75,11 @@ fn areas_add_their_meshes_materials_and_textures() {
         .iter()
         .find(|n| n.name.contains("GRAVEL"))
         .unwrap();
-    assert_eq!(gravel.name, "01GRAVEL4");
-    assert_eq!(mesh(&kn5, "01GRAVEL4").material, GRAVEL_MATERIAL_INDEX);
+    assert!(gravel.name.starts_with("01GRAVEL"));
+    assert_eq!(mesh(&kn5, &gravel.name).material, GRAVEL_MATERIAL_INDEX);
     // Without areas in the spec, the area textures are left out.
     let plain = build_scene(&line, &SceneSpec::new("oval"), assets()).unwrap();
-    assert_eq!((plain.materials.len(), plain.textures.len()), (3, 2));
+    assert_eq!((plain.materials.len(), plain.textures.len()), (3, 8));
 }
 
 #[test]
@@ -86,7 +88,13 @@ fn grass_bands_give_way_to_the_areas() {
     let line = OvalSpec::default().centreline().unwrap();
     let kn5 = build_scene(&line, &spec(&line, 10.0), assets()).unwrap();
     let frame = line.frames()[0];
-    let first = mesh(&kn5, "01GRASS2").vertices[0].position;
+    let band = kn5
+        .root
+        .children
+        .iter()
+        .find(|n| n.name.contains("GRASS"))
+        .unwrap();
+    let first = mesh(&kn5, &band.name).vertices[0].position;
     let centre = frame.position;
     let out = (f64::from(first[0]) - centre.x).hypot(f64::from(first[2]) - centre.z);
     assert!((out - (frame.half_width_left + 10.0)).abs() < 1e-3, "{out}");

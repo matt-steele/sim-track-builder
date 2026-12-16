@@ -25,8 +25,7 @@ fn a_kerb_starts_on_the_road_edge_and_the_profile_rises_outward() {
     let road = |f: &Frame| (-f.half_width_right, f.half_width_left);
     let spec = RibbonSpec {
         lateral_range: &road,
-        uv_along_tile_m: 10.0,
-        uv_across_tile_m: 10.0,
+        uv: &crate::mesh::TEST_TILED,
         strips: 4,
         material: 0,
         max_vertices: LIMIT,
