@@ -2,7 +2,7 @@
 
 **Done when:** On the Laguna save, Add pit lane on the front straight gives a lane that fits its 12 boxes, with entry and exit on the lane's side and no crossing, the entry drags back past the lap start, and the export validates with no ground gaps
 
-**Status:** in progress
+**Status:** merged (PRs #227, #229)
 
 ## What exists now
 
