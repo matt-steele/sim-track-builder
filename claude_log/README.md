@@ -10,7 +10,8 @@ The log is long, so do not read it top to bottom. From the repository root:
 2. For binary format work, read [`AC1_FORMAT_NOTES.md`](AC1_FORMAT_NOTES.md) (a repo copy of what we learned from the Mugello reference track).
 3. [`DECISIONS.md`](DECISIONS.md) lists reversible choices threads made on their own, for Matt to review. Add a dated section per slice (date, choice, alternatives, why); `decisions/` holds the longer per-feature write-ups.
 4. `spikes/` holds spike write-ups (question, what was tried, verdict, follow-ups); `designs/` holds approved feature designs.
-5. Where the log and the code disagree, the code and the linked requirements doc win. Fix the log.
+5. Standing threads keep their state in [`threads/`](threads/README.md) so they can be cycled; read your role's note first.
+6. Where the log and the code disagree, the code and the linked requirements doc win. Fix the log.
 
 The commands for the repeated chores (running the CI gates, opening PRs, stack status, CI failures) are listed in the root [`CLAUDE.md`](../CLAUDE.md).
 
@@ -21,5 +22,5 @@ The commands for the repeated chores (running the CI gates, opening PRs, stack s
 - Reversible choices go in [`DECISIONS.md`](DECISIONS.md), one dated section per slice.
 - Edit `PROJECT_CONTEXT.md` only when the goal, architecture, standards, process or a key link changes.
 - Keep notes short and scannable: link to the source of truth instead of copying it.
-- Generic, project-agnostic lessons go in the shared `DEV-STANDARDS.md` (project files), not here.
+- Generic, project-agnostic lessons go in the shared dev bible (`standards/DEV-STANDARDS.md` in the project files), not here.
 - Never put secrets or personal data in this folder.

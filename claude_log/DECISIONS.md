@@ -999,3 +999,55 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 - **The map shows tree bands as outlines, and their trees only while the Trees tool is open** (fetched on draw, the scatter memoised per document and shared with the preview). **Alternatives:** dots always (a map edit on a wooded track would wait for the scatter). **Why:** the map edit time gate (T-161).
 - **The Trees tool's key is V** (vegetation): T, W and the other letters are taken. **Alternatives:** Y (Ctrl+Y is redo), O (Ctrl+O is open).
 - **Two-click adding shares the wall's rules** (`Session::click_span`): the second click stays on the first click's road and the shorter way round a circuit is taken.
+## Terrain: real ground from a GeoTIFF (T-058)
+
+- **2026-12-16:** The TIFF itself is decoded by the `tiff` crate (image-rs, MIT) with only
+  its LZW and Deflate decoders (no JPEG, fax, WebP or zstd); our own code reads the GeoTIFF
+  keys, the georeferencing, the projections, the limits and the resampling (`stb-core::dem`).
+  **Alternatives:** our own TIFF reader (strips, tiles, LZW, Deflate, the horizontal and
+  floating-point predictors and both byte orders is several hundred lines of parsing of
+  untrusted input, which a fuzzed library already does); GDAL (a C library, refused by the
+  no-external-tools rule). **Why:** real height files are tiled and compressed (Copernicus
+  GLO-30 is Deflate with the floating-point predictor in 1024 px tiles; checked here on the
+  Laguna Seca tile, 40 ms), and the crate's limits bound what one strip or tile may take.
+  New crates: `tiff`, `weezl`, `half`, `zerocopy`, `quick-error`, `crunchy` (MIT, Apache or BSD).
+- **2026-12-16:** The file is untrusted, so memory and work are bounded before anything is
+  decoded: at most 2^20 pixels a side, 8 MB per tag, 64 MB per decoded strip or tile in the
+  file's own sample type (only the values inside the window are converted, never a whole
+  chunk), only the window the track needs (at most 16 M values, about 4 km square at 1 m),
+  and at most 256 MB decoded across the strips or tiles crossing it (many strips may point
+  at one small compressed stream; at the budget Deflate decodes in about 0.1 s). Only 8, 16,
+  32 and 64-bit grey samples are read. Heights over 12 km from sea level count as missing,
+  as do the file's "no data" value and NaN, and ground spanning more than 5 km of height
+  round the track is refused as a bad value. A panic in the decoder is caught where the
+  editor imports (2/3), but that does not cover an allocation failure (which aborts) or a
+  long decode, which is why the bounds come first. **Alternatives:** decode on a worker
+  thread with a deadline (the budget already keeps it short; kept as a follow-up for very
+  large honest files); scale the chunk limit by sample size (still copies whole chunks).
+  **Why:** a review reproduced a 135 KB file decoding for 22 s and a 65 KB one reaching
+  585 MB; both are now refused or bounded.
+- **2026-12-16:** Georeferencing is refused rather than guessed when it is a set of control
+  points (several tie points), a negative pixel scale, a matrix with perspective terms, or
+  latitude and longitude in an angle unit other than degrees.
+- **2026-12-16:** Projections: latitude and longitude on WGS84-like datums (WGS84, NAD83,
+  ETRS89, GDA94, GDA2020, NZGD2000), UTM zones on those datums (EPSG 326xx, 327xx, 269xx,
+  258xx, MGA) and Web Mercator; heights in metres or feet. Anything else is refused by its
+  EPSG code, so the user knows to reproject. **Alternatives:** a general projection library
+  such as `proj` (C) or `proj4rs` (a large dependency for the rare national grids).
+  **Why:** these cover the global models (SRTM, Copernicus, ALOS) and the US, EU and
+  Australian national lidar products. The datum differences (a metre or two) are far below
+  what a height file shows. Follow-up if a user needs British National Grid or similar.
+- **2026-12-16:** The track's plan is a flat plane touching the earth at the place set in
+  the Sky card, with plan (0, 0) at that place and true north turned by the Sky card's north.
+  Plan points go to the earth through earth-centred coordinates (exact for the plane), then
+  into the file's projection (UTM by Krüger's series, under a millimetre against PROJ).
+  **Alternatives:** scale degrees by the earth's radii (drifts by metres a few km out).
+  **Why:** the sim's world is flat, and the photo the layout was traced over is to scale.
+- **2026-12-16:** The import samples the file once into a grid round the track (the road's
+  box plus 400 m), at the file's own pixel size but no finer than the land's 4 m grid and
+  at most 2^20 nodes, and that grid is what the track keeps and saves (16-bit levels, under
+  2 cm a level for 1 km of relief). Heights between nodes are a Catmull-Rom spline.
+  **Alternatives:** keep the path to the file (the save would break when moved to another
+  machine); keep floats (twice the size); bilinear heights (a 30 m file makes faceted hills
+  with creases along the grid). **Why:** the save stands alone, and save and reopen build
+  the same ground because the levels are the stored form.

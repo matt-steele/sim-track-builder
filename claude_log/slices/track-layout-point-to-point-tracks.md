@@ -2,7 +2,7 @@
 
 **Done when:** A layout marked Point-to-point in the Track card exports as an A-to-B track (AC_AB_START and AC_AB_FINISH gates, no AC_TIME lap gate, an open AI line) that passes stb-validate; CI exports and validates a point-to-point fixture.
 
-**Status:** in progress
+**Status:** merged (PRs #276, #277, #278, #279); the AC drive is queued for a supervised session
 
 ## What exists now
 
