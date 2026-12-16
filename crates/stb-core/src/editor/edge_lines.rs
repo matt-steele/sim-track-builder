@@ -49,6 +49,13 @@ impl Document {
         }
     }
 
+    /// `spec` with the track's looks that the export needs: its ground material and
+    /// whether the edge line is painted.
+    #[must_use]
+    pub fn with_look(&self, spec: ExportSpec) -> ExportSpec {
+        self.with_edge_lines(self.with_ground_material(spec))
+    }
+
     /// `spec` with the track's edge line setting, for the export's paint.
     #[must_use]
     pub fn with_edge_lines(&self, mut spec: ExportSpec) -> ExportSpec {
