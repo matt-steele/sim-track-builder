@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::pit::test_support::{STRAIGHT_M, ids, stadium};
-use crate::pit::{Side, build_pit};
+use crate::pit::{PitEnd, Side, build_pit};
 use crate::surface::ProfilePreset;
 
 /// The default pit lane beside the stadium's first straight, on the inside (left).
@@ -193,4 +193,19 @@ fn a_crossing_lane_exports_on_a_bridge_with_its_ai_line_over_the_road() {
     let no_room =
         |w: &crate::pit::PitWarning| matches!(w, crate::pit::PitWarning::NoRoomToCross { .. });
     assert!(!shape.warnings.iter().any(no_room));
+}
+
+#[test]
+fn a_crossing_without_room_for_its_ramps_is_refused() {
+    let mut cramped = crate::pit::test_support::crossing_lane();
+    cramped.exit.points.clear();
+    assert_eq!(
+        exported(&cramped),
+        Err(PitExportError::NoRoomToCross(PitEnd::Exit))
+    );
+    let text = PitExportError::NoRoomToCross(PitEnd::Entry).to_string();
+    assert!(
+        text.contains("pit entry crosses the track without room"),
+        "{text}"
+    );
 }

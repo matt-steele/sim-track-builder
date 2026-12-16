@@ -10,7 +10,7 @@ mod lane;
 use super::blend::blend_curve;
 use super::paint::pit_paint;
 use super::shape::{PitShape, PitShapeError};
-use super::spec::PitLaneSpec;
+use super::spec::{PitEnd, PitLaneSpec};
 use crate::acdata::SpeedLimit;
 use crate::export::PitAi;
 use crate::layout::{PlanPoint, Pose, to_world};
@@ -43,6 +43,8 @@ pub struct PitExport {
 pub enum PitExportError {
     /// No pit box fits on the lane's body.
     NoBoxes,
+    /// A blend crosses the track without room for the ramps over it (T-086).
+    NoRoomToCross(PitEnd),
     /// The lane does not build.
     Shape(PitShapeError),
     /// The lane's centreline could not be made.
@@ -55,6 +57,15 @@ impl fmt::Display for PitExportError {
         // One message per case.
         match self {
             Self::NoBoxes => write!(f, "no pit box fits on the pit lane; lengthen its body"),
+            Self::NoRoomToCross(end) => write!(
+                f,
+                "the pit {} crosses the track without room for its ramps; take its blend further from the track first",
+                if *end == PitEnd::Entry {
+                    "entry"
+                } else {
+                    "exit"
+                }
+            ),
             Self::Shape(e) => write!(f, "{e}"),
             Self::Line(e) => write!(f, "pit lane: {e}"),
         }
@@ -203,7 +214,8 @@ fn path_frames(points: &[PathPoint], ground: Ground) -> Vec<Frame> {
 /// this, so what you see is what is written.
 ///
 /// # Errors
-/// [`PitExportError`] if the lane holds no box or has no usable line.
+/// [`PitExportError`] if the lane holds no box, crosses the track without room for its
+/// ramps, or has no usable line.
 pub fn pit_lane_scene(
     spec: &PitLaneSpec,
     shape: &PitShape,
@@ -219,9 +231,13 @@ fn raised_scene(
     shape: &PitShape,
     ground: Ground,
 ) -> Result<(PitScene, Vec<Option<f64>>), PitExportError> {
-    // A lane that holds no box cannot be exported or drawn.
-    if !shape.can_export() {
+    // A lane that holds no box, or crosses the track with no room to climb over it,
+    // cannot be exported or drawn.
+    if shape.boxes.is_empty() {
         return Err(PitExportError::NoBoxes);
+    }
+    if let Some(end) = shape.cramped_crossing() {
+        return Err(PitExportError::NoRoomToCross(end));
     }
     let lane =
         lane_line(shape, ground, spec.profile.cross_profile()).map_err(PitExportError::Line)?;
@@ -257,7 +273,8 @@ fn raised_scene(
 /// the `ground` (the main road's heights).
 ///
 /// # Errors
-/// [`PitExportError`] if the lane holds no box or has no usable line.
+/// [`PitExportError`] if the lane holds no box, crosses the track without room for its
+/// ramps, or has no usable line.
 pub fn pit_export(
     spec: &PitLaneSpec,
     shape: &PitShape,

@@ -184,11 +184,20 @@ impl PitShape {
         }
     }
 
-    /// True when export can use this pit lane: it holds at least one box. A lane that
-    /// crosses the track exports too, on a bridge (T-086).
+    /// True when export can use this pit lane: it holds at least one box, and where it
+    /// crosses the track its ramps have room (T-086).
     #[must_use]
     pub fn can_export(&self) -> bool {
-        !self.boxes.is_empty()
+        !self.boxes.is_empty() && self.cramped_crossing().is_none()
+    }
+
+    /// The first crossing without room for its ramps, if any (T-086).
+    #[must_use]
+    pub fn cramped_crossing(&self) -> Option<PitEnd> {
+        self.warnings.iter().find_map(|w| match w {
+            PitWarning::NoRoomToCross { end, .. } => Some(*end),
+            _ => None,
+        })
     }
 }
 

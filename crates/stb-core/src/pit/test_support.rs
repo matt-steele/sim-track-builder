@@ -49,9 +49,9 @@ pub fn stadium() -> Layout {
 }
 
 /// Lowest clearance a crossing may have, metres, which needs the shortest ramps.
-pub const LOW_CLEARANCE_M: f64 = 4.5;
+pub const LOW_CLEARANCE_M: f64 = *crate::pit::CLEARANCE_RANGE_M.start();
 /// Sideways push of the crossing lane's blend points, metres.
-const SWING_M: f64 = 12.0;
+const SWING_M: f64 = 16.0;
 
 /// A pit lane on the inside (left) of the stadium's first straight whose exit crosses
 /// over it to join its right edge (T-086): a 60 m body near the straight's start, and
@@ -74,4 +74,29 @@ pub fn crossing_lane() -> crate::pit::PitLaneSpec {
     };
     spec.exit.points = vec![point("n1", 0.25, SWING_M), point("n2", 0.75, -SWING_M)];
     spec
+}
+
+/// The stadium with its first straight cut in two: 200 m (`e1`), a hairpin (`e2`),
+/// 400 m (`e3`), a hairpin (`e4`) and 200 m (`e5`), so the lap starts halfway along
+/// the straight `e5` then `e1` make.
+pub fn split_stadium() -> Layout {
+    let straight = |length| {
+        ElementSpec::Straight(StraightSpec {
+            width_m: ROAD_WIDTH_M,
+            length_m: Some(length),
+        })
+    };
+    let half = STRAIGHT_M / 2.0;
+    let spec = TrackSpec {
+        elements: vec![
+            straight(half),
+            hairpin(),
+            straight(STRAIGHT_M),
+            hairpin(),
+            straight(half),
+        ],
+        closed: true,
+        ..TrackSpec::default()
+    };
+    build_layout(&spec).expect("the split stadium builds")
 }

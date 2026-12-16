@@ -4,7 +4,7 @@
 
 use stb_core::layout::{Pose, offset_point};
 use stb_core::pit::{
-    ALONG_RANGE, BLEND_OFFSET_RANGE_M, BlendEnds, PitEnd, PitLaneSpec, PitShape, PitWarning, Side,
+    ALONG_RANGE, BLEND_OFFSET_RANGE_M, BlendEnds, PitEnd, PitLaneSpec, PitShape, Side,
     beside_track, blend_ends, locate_on_blend, merge_tip_half_m, pushed, station_of,
 };
 
@@ -144,13 +144,8 @@ fn view_of(shape: &PitShape, wanted: usize) -> PitView {
             .collect(),
         warnings: shape.warnings.iter().map(ToString::to_string).collect(),
         boxes_wanted: wanted,
-        can_export: shape.can_export() && !shape.warnings.iter().any(cramped_crossing),
+        can_export: shape.can_export(),
     }
-}
-
-/// Whether `warning` is a crossing without room for its ramps (T-086).
-fn cramped_crossing(warning: &PitWarning) -> bool {
-    matches!(warning, PitWarning::NoRoomToCross { .. })
 }
 
 impl Session {

@@ -166,17 +166,3 @@ fn the_pit_scene_is_built_once_per_document() {
     let _ = s.pit_scene();
     assert_eq!(s.pit_scene.made(), 2);
 }
-
-#[test]
-fn only_a_crossing_without_room_for_its_ramps_is_drawn_as_a_warning() {
-    let cramped = PitWarning::NoRoomToCross {
-        end: PitEnd::Exit,
-        room_m: 0.0,
-        needed_m: 80.0,
-    };
-    assert!(cramped_crossing(&cramped));
-    assert!(!cramped_crossing(&PitWarning::BoxesDontFit {
-        fit: 1,
-        wanted: 2
-    }));
-}

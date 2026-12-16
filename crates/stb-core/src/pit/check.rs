@@ -29,9 +29,16 @@ pub const AREA_TAPER_RANGE_M: RangeInclusive<f64> = 1.0..=500.0;
 pub const LEAVE_RANGE_DEG: RangeInclusive<f64> = 0.0..=30.0;
 /// Allowed offset of the road's join with the pit area from the area's centre, metres.
 pub const AREA_OFFSET_RANGE_M: RangeInclusive<f64> = -50.0..=50.0;
-/// Allowed clearance of a crossing over the track, metres (T-086): from the 4.5 m the
-/// validator asks of a pit lane over a road, to a tall bridge.
-pub const CLEARANCE_RANGE_M: RangeInclusive<f64> = 4.5..=20.0;
+/// Least room between a pit lane and a road above or below it, metres: what the
+/// validator's crossover check (`stb-validate` road-shape) asks for.
+pub const MIN_CROSSOVER_CLEARANCE_M: f64 = 4.5;
+/// Margin a crossing's clearance keeps over [`MIN_CROSSOVER_CLEARANCE_M`], metres, for
+/// road surface between the lane's sampled columns that stands a little higher.
+pub const CLEARANCE_MARGIN_M: f64 = 0.5;
+/// Allowed clearance of a crossing over the track, metres (T-086): from the validator's
+/// minimum plus a margin, to a tall bridge.
+pub const CLEARANCE_RANGE_M: RangeInclusive<f64> =
+    MIN_CROSSOVER_CLEARANCE_M + CLEARANCE_MARGIN_M..=20.0;
 /// Allowed merge flare, metres.
 pub const FLARE_RANGE_M: RangeInclusive<f64> = 0.0..=500.0;
 /// Allowed place of a blend point along its blend; the ends belong to the merge and the body.

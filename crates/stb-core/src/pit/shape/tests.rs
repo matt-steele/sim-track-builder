@@ -115,3 +115,23 @@ fn messages_read_as_one_line() {
     }
     assert_eq!(end_word(PitEnd::Exit), "exit");
 }
+
+#[test]
+fn a_crossing_without_room_names_its_end_and_blocks_export() {
+    let cramped = PitWarning::NoRoomToCross {
+        end: PitEnd::Exit,
+        room_m: 10.0,
+        needed_m: 75.0,
+    };
+    let mut s = shape(
+        0.0,
+        0.0,
+        vec![PitWarning::BoxesDontFit { fit: 1, wanted: 2 }, cramped],
+    );
+    s.boxes.push(PitBox {
+        s: 5.0,
+        pose: s.samples[0].pose,
+    });
+    assert_eq!(s.cramped_crossing(), Some(PitEnd::Exit));
+    assert!(!s.can_export());
+}
