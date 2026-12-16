@@ -151,28 +151,32 @@ It needs a display and software OpenGL (`xvfb-run`, Mesa), never `--headless`.
 
 ### Refreshing goldens (CI is the only source)
 
-To accept an intended change, let CI render the goldens and commit them to the PR branch. Cloud
-threads cannot download CI artifacts, and goldens made on another machine can differ from CI's by
-more than the tolerance, so do not regenerate them locally.
+To accept an intended change, let CI render the goldens and take its commit onto the PR branch.
+Cloud threads cannot download CI artifacts, and goldens made on another machine can differ from
+CI's by more than the tolerance, so do not regenerate them locally.
 
 ```sh
-gh workflow run refresh-visual-goldens.yml -f pr=123
-# before the workflow is on the default branch: add --ref <branch that has it>
+scripts/goldens.sh request 123   # CI renders from the PR's head commit
+scripts/goldens.sh adopt 123     # about 10 minutes later: fast-forward to CI's commit
+git push                         # your push starts the PR's checks
 ```
 
 The **Refresh visual goldens** workflow (`.github/workflows/refresh-visual-goldens.yml`) checks
 out the PR's head, runs `scripts/visual-check.sh ... --update` on the CI runner, and pushes a
-`Refresh visual goldens from CI` commit with only `godot/tests/golden/` changed (nothing is
-pushed if the goldens already match). Then it dispatches the Rust workflow on the branch,
-because a push made with `GITHUB_TOKEN` does not trigger the PR's own checks; those checks
-include the normal visual comparison, so the new goldens are verified. Look at the committed
-pictures in the PR diff before merging.
+`Refresh visual goldens from CI` commit, with only `godot/tests/golden/` changed, to the side
+branch `ci-goldens/pr-<N>` (an empty commit if the goldens already match). `adopt` takes that
+commit only if it was rendered from the commit you have checked out; otherwise it changes
+nothing and says so. The PR's normal checks include the visual comparison, so the new goldens
+are verified. Look at the pictures in the PR diff before merging.
+
+The workflow never pushes to the PR branch itself. GitHub holds the pull request checks of a
+commit pushed with a workflow's own token until a person approves them, so such a commit leaves
+the PR blocked even when the same checks, started by hand, pass on it.
 
 Guards: the PR must be open and from this repository (never a fork); only the `pr` number
 input is accepted and it reaches the shell through an environment variable; the write token is
-scoped to that job; runs for one PR are serialised; a run refuses to push if the branch moved
-while it rendered (run it again). Because the commit is pushed with `GITHUB_TOKEN`, it cannot
-retrigger the refresh, so there is no loop. Pull the new commit before pushing more work.
+scoped to that job and can only write repository contents; runs for one PR are serialised. Each
+run also deletes the side branches of pull requests that are no longer open.
 
 The `visual-check.sh --update` command still works for experiments, but the committed goldens
 should come from the workflow. A failed run's `visual-checks` artifact (14 days) still holds

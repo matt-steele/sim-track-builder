@@ -30,6 +30,21 @@ impl Editor {
         self.apply_surface(None, now_ms, |d, layout| d.add_profile_slice(at, layout))
     }
 
+    /// Adds a slice at `at` copying slice `id`'s shape; returns its id.
+    ///
+    /// # Errors
+    /// See [`Document::duplicate_profile_slice`](super::Document::duplicate_profile_slice).
+    pub fn duplicate_profile_slice(
+        &mut self,
+        id: &str,
+        at: Station,
+        now_ms: u64,
+    ) -> Result<String, EditError> {
+        self.apply_surface(None, now_ms, |d, layout| {
+            d.duplicate_profile_slice(id, at, layout)
+        })
+    }
+
     /// Slides slice `id` to `at`. One drag is one undo step.
     ///
     /// # Errors

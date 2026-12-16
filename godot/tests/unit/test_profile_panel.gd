@@ -24,7 +24,7 @@ static func road_point(session: TrackSession, index: int) -> Vector2:
 func test_a_plain_track_shows_the_default_and_no_slices() -> void:
 	var panel := _panel(false)
 	check(panel.state_label.text == ProfilePanel.NONE_TEXT, "summary")
-	check(panel.slice_list.get_child_count() == 0, "list")
+	check(panel.table.row_button("v1") == null, "list")
 	check(panel.default_option.selected == 0, "default not flat")
 	check(panel.add_button.disabled, "add enabled without editing")
 
@@ -47,7 +47,7 @@ func test_adding_selects_and_lists_the_slice() -> void:
 	check(panel.selected_slice != "", "not selected")
 	panel.refresh()
 	check(panel.state_label.text == ProfilePanel.COUNT_TEXT % 1, "summary")
-	var row: Button = panel.slice_list.get_child(0)
+	var row: Button = panel.table.row_button(panel.selected_slice)
 	check(row.button_pressed and row.text.begins_with("1 · Flat"), "row: " + row.text)
 	var errors: Array[String] = []
 	panel.failed.connect(func(m: String) -> void: errors.append(m))
@@ -62,7 +62,7 @@ func test_list_buttons_select_and_moves_and_removes_edit() -> void:
 	var id: String = panel.selected_slice
 	panel.clear_selection()
 	panel.refresh()
-	(panel.slice_list.get_child(0) as Button).pressed.emit()
+	panel.table.row_button(id).pressed.emit()
 	check(panel.selected_slice == id, "list did not select")
 	var before: float = panel.selected_view(panel.session.profile_slices())["s"]
 	check(panel.move_slice(id, road_point(panel.session, 40)), "move refused")
@@ -105,3 +105,13 @@ func test_slides_to_a_distance_and_removes_by_id() -> void:
 	panel.clear_selection()
 	check(panel.remove_slice(id) and panel.session.profile_slices().is_empty(), "not removed")
 	check(panel.lap_length() > 0.0, "lap length after")
+
+
+func test_the_table_boxes_show_and_edit_each_slice_distance() -> void:
+	var panel := _panel()
+	var id: String = panel.selected_slice
+	panel.refresh()
+	var spin: SpinBox = panel.table.row_spins(id)[0]
+	check_near(spin.metric_value(), panel.session.profile_slices()[0]["s"], "box shows the place", 0.5)
+	spin.value = 77.0
+	check_near(panel.session.profile_slices()[0]["s"], 77.0, "box slid the slice", 0.6)

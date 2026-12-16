@@ -30,7 +30,7 @@ fn hill(id: &str, x: f64, z: f64, height_m: f64) -> TerrainPoint {
 }
 
 /// An editor holding the stadium with `points`.
-fn editor(points: Vec<TerrainPoint>) -> Editor {
+pub(super) fn editor(points: Vec<TerrainPoint>) -> Editor {
     let mut doc = open_file(STADIUM).unwrap();
     doc.set_terrain_points(points).unwrap();
     let mut editor = Editor::default();
@@ -39,7 +39,7 @@ fn editor(points: Vec<TerrainPoint>) -> Editor {
 }
 
 /// A small export spec, so the tests stay quick.
-fn spec() -> ExportSpec {
+pub(super) fn spec() -> ExportSpec {
     let mut spec = ExportSpec::new("land");
     spec.texture_side = 16;
     spec

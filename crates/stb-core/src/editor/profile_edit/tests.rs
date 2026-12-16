@@ -25,29 +25,25 @@ fn points(doc: &Document) -> &[ProfilePoint] {
 }
 
 #[test]
-fn new_slices_copy_the_shape_before_them_and_get_fresh_ids() {
-    // The first takes the default; the next copies the slice before it, wrapping the lap.
+fn new_slices_start_from_the_default_profile_and_get_fresh_ids() {
+    // Whatever shape the slice before it has, a new slice takes the default.
     let (mut doc, layout) = with_slice();
     assert_eq!(doc.profile_slices()[0].shape, ProfileShape::default());
-    doc.set_profile_preset("v1", ProfilePreset::Crowned)
+    doc.set_profile_preset("v1", ProfilePreset::CamberLeft)
         .unwrap();
     let id = doc
         .add_profile_slice(Station::new("e3", 0.5), &layout)
         .unwrap();
     assert_eq!(id, "v2");
-    assert_eq!(
-        doc.profile_slices()[1].shape.matching_preset(),
-        Some(ProfilePreset::Crowned)
-    );
-    doc.set_profile_preset("v2", ProfilePreset::CamberLeft)
-        .unwrap();
-    // Before v1 (on e1) the nearest slice back round the lap is v2.
+    assert_eq!(doc.profile_slices()[1].shape, ProfileShape::default());
+    // A changed default is what new slices take.
+    doc.set_default_profile(ProfilePreset::Crowned);
     let third = doc
         .add_profile_slice(Station::new("e1", 0.1), &layout)
         .unwrap();
     assert_eq!(
         doc.profile_slices()[2].shape.matching_preset(),
-        Some(ProfilePreset::CamberLeft)
+        Some(ProfilePreset::Crowned)
     );
     doc.remove_profile_slice(&third).unwrap();
     doc.remove_profile_slice("v1").unwrap();
@@ -195,4 +191,25 @@ fn a_pasted_shape_replaces_points_and_pivot_and_must_build() {
     assert!(refusal(doc.set_profile_shape("v2", broken)).contains("not valid"));
     assert_eq!(doc.profile_slices()[1].shape, shape);
     assert!(refusal(doc.set_profile_shape("v9", shape)).contains("no profile slice"));
+}
+
+#[test]
+fn a_slice_is_duplicated_with_its_shape_and_refuses_bad_places() {
+    // The copy has a fresh id and the source's shape; unknown ids and crowded places fail.
+    let (mut doc, layout) = with_slice();
+    doc.set_profile_preset("v1", ProfilePreset::CamberRight)
+        .unwrap();
+    let id = doc
+        .duplicate_profile_slice("v1", Station::new("e3", 0.5), &layout)
+        .unwrap();
+    assert_eq!(id, "v2");
+    assert_eq!(doc.profile_slices()[1].shape, doc.profile_slices()[0].shape);
+    assert!(
+        doc.duplicate_profile_slice("v9", Station::new("e3", 0.1), &layout)
+            .is_err()
+    );
+    assert!(
+        doc.duplicate_profile_slice("v1", Station::new("e1", 0.5), &layout)
+            .is_err()
+    );
 }

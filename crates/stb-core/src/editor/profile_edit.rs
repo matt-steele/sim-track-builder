@@ -35,7 +35,7 @@ impl Document {
 
     /// Checks `at` is on the track and at least [`MIN_SLICE_GAP_M`] from every
     /// other slice (`except` is the one being moved). Returns its lap distance.
-    fn check_slice_place(
+    pub(super) fn check_slice_place(
         &self,
         at: &Station,
         layout: &Layout,
@@ -71,7 +71,7 @@ impl Document {
     }
 
     /// A fresh slice id: one past the largest `v<number>` in use.
-    fn next_slice_id(&self) -> String {
+    pub(super) fn next_slice_id(&self) -> String {
         let used = self
             .slices
             .iter()
@@ -79,34 +79,14 @@ impl Document {
         format!("{PROFILE_ID_PREFIX}{}", used.max().unwrap_or(0) + 1)
     }
 
-    /// The shape of the slice nearest before lap distance `s` (wrapping on a
-    /// circuit), or the default profile when there is none.
-    fn shape_before(&self, s: f64, layout: &Layout) -> ProfileShape {
-        // Distance back from `s` to each slice; the smallest wins.
-        let back = |other: f64| {
-            let d = s - other;
-            if layout.closed {
-                d.rem_euclid(layout.length_m)
-            } else {
-                d
-            }
-        };
-        self.slices
-            .iter()
-            .filter_map(|v| lap_s(&v.at, &self.ids, layout).map(|o| (back(o), v)))
-            .filter(|(d, _)| *d >= 0.0)
-            .min_by(|a, b| a.0.total_cmp(&b.0))
-            .map_or_else(|| self.default_profile.clone(), |(_, v)| v.shape.clone())
-    }
-
-    /// Adds a slice at `at` with the shape of the slice before it (or the default
-    /// profile), so a new slice holds the shape until it is changed; returns its id.
+    /// Adds a slice at `at` with the default profile, so every new slice starts
+    /// from the same known shape (use Copy curve to repeat another); returns its id.
     ///
     /// # Errors
     /// [`EditError::BadField`] for a place off the track or too near another slice.
     pub fn add_profile_slice(&mut self, at: Station, layout: &Layout) -> Result<String, EditError> {
-        let s = self.check_slice_place(&at, layout, None)?;
-        let shape = self.shape_before(s, layout);
+        self.check_slice_place(&at, layout, None)?;
+        let shape = self.default_profile.clone();
         let id = self.next_slice_id();
         self.slices.push(ProfileSlice {
             id: id.clone(),
@@ -114,6 +94,26 @@ impl Document {
             shape,
         });
         Ok(id)
+    }
+
+    /// Adds a slice at `at` that copies slice `id`'s shape, to hold a cross-section
+    /// over a stretch; returns the new id.
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] for an unknown id, or a place off the track or too near another slice.
+    pub fn duplicate_profile_slice(
+        &mut self,
+        id: &str,
+        at: Station,
+        layout: &Layout,
+    ) -> Result<String, EditError> {
+        let shape = self.slices[self.slice_index(id)?].shape.clone();
+        let new_id = self.add_profile_slice(at, layout)?;
+        // The new slice is the last one pushed.
+        if let Some(added) = self.slices.last_mut() {
+            added.shape = shape;
+        }
+        Ok(new_id)
     }
 
     /// Slides slice `id` to `at`, keeping its shape.
