@@ -5,8 +5,12 @@ use stb_core::editor::{Editor, open_file};
 use stb_core::export::{ExportSpec, write_files};
 use stb_core::kn5::{Kn5, NodeKind, read_kn5};
 
+#[allow(
+    dead_code,
+    reason = "shared by several test files, each uses part of it"
+)]
 mod common;
-use common::{EXPORT_WARNINGS, TEXTURE_SIDE, assert_warnings, validate};
+use common::{PIT_EXPORT_WARNINGS, TEXTURE_SIDE, assert_warnings, validate};
 
 /// A closed stadium: two 300 m straights joined by two left 180° corners.
 const STADIUM: &str = r#"{"format": "stb-file", "version": 1, "kind": "track", "name": "stadium",
@@ -47,7 +51,7 @@ fn export_and_check(editor: &Editor, name: &str) -> Vec<(f64, f64)> {
     let dir = tempfile::tempdir().unwrap();
     let folder = write_files(dir.path(), &built.files).unwrap();
     assert!(folder.join("ai/pit_lane.ai").is_file());
-    assert_warnings(&validate(&folder), &EXPORT_WARNINGS[1..]);
+    assert_warnings(&validate(&folder), &PIT_EXPORT_WARNINGS);
     let kn5 = read_kn5(&std::fs::read(folder.join(format!("{name}.kn5"))).unwrap()).unwrap();
     pit_boxes(&kn5)
 }

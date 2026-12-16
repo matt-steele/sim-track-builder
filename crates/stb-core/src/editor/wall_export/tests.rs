@@ -6,6 +6,7 @@ use crate::kn5::{Kn5, NodeKind, read_kn5};
 use crate::math::Vec3;
 use crate::pit::Side;
 use crate::pit::test_support::{ids, stadium_spec};
+use crate::scene::BOUNDARY_SIDES;
 use crate::wall::{WALL_SINK_M, Wall, WallKind};
 
 /// An editor holding the stadium with `walls`.
@@ -50,8 +51,10 @@ fn walls_export_as_wall_meshes_with_their_materials() {
         .into_iter()
         .filter(|n| n.name.contains("WALL"))
         .collect();
-    assert_eq!(walls.len(), 2);
+    // The two walls placed, then the four sides of the boundary wall (T-091).
+    assert_eq!(walls.len(), 2 + BOUNDARY_SIDES);
     assert!(walls[0].name.starts_with("01WALL") && walls[1].name.starts_with("02WALL"));
+    assert!(walls[2].name.starts_with("03WALL") && walls[5].name.starts_with("06WALL"));
     // Their materials and textures are written, after the scene's own.
     let names: Vec<&str> = kn5.materials.iter().map(|m| m.name.as_str()).collect();
     assert!(names.ends_with(&["wall_concrete", "wall_catchfence"]));
@@ -89,6 +92,21 @@ fn walls_stand_on_the_exported_ground() {
     let [x, y, z] = foot.position.map(f64::from);
     let under = ground.nearest_height(Vec3::new(x, y, z)).unwrap();
     assert!((under - WALL_SINK_M - y).abs() < 1e-3, "{under} {y}");
+}
+
+#[test]
+fn a_track_with_no_walls_still_gets_the_boundary_wall_round_its_land() {
+    let kn5 = export(&editor(Vec::new()));
+    let walls: Vec<_> = kn5
+        .root
+        .walk()
+        .into_iter()
+        .filter(|n| n.name.contains("WALL"))
+        .collect();
+    assert_eq!(walls.len(), BOUNDARY_SIDES);
+    // Each side is concrete, so only the concrete material and texture were added.
+    assert!(kn5.textures.iter().any(|t| t.name == "wall_concrete.dds"));
+    assert!(walls.iter().all(|n| !is_ground_mesh(&n.name)));
 }
 
 #[test]
