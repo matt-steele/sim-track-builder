@@ -123,6 +123,9 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     doc.sectors = super::sectors::take_sector_lines(&mut doc.meta.scenario_extras, &doc.ids);
     // A separate timing line, when it reads and sits on this track.
     doc.timing_line = super::timing_line::take_timing_line(&mut doc.meta.scenario_extras, &doc.ids);
+    // Corner names, those that sit on this track's elements.
+    doc.corner_names =
+        super::corner_names::take_corner_names(&mut doc.meta.scenario_extras, &doc.ids);
     // The background photo, with its image moved out of the kept assets.
     doc.photo = super::photo::take_photo(&mut doc.meta.scenario_extras, &mut doc.meta.assets);
     Ok(doc)
@@ -169,6 +172,7 @@ impl Document {
         self.write_details(&mut save);
         self.write_sector_lines(&mut save);
         self.write_timing_line(&mut save);
+        self.write_corner_names(&mut save);
         self.write_photo(&mut save);
         self.envelope(name, now, Value::Object(save)).to_string()
     }
