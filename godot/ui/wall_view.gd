@@ -3,7 +3,7 @@
 ## round handles; a left press on a handle claims the drag (so it slides that end
 ## along the road instead of panning), a press on a wall selects it, and clicks while
 ## adding report where. The view only reports what the user did; the Walls card edits.
-extends "res://ui/terrain_view.gd"
+extends "res://ui/curve_view.gd"
 
 ## Wall `id` was pressed (to select it).
 signal wall_picked(id: String)
