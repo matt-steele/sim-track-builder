@@ -2,7 +2,8 @@
 //! areas whose outlines overlap or touch, joined in chains; areas in different
 //! clusters share no ground.
 //!
-//! Solving clusters apart gives the same ground as one solve of every area:
+//! Solving clusters apart gives the same ground as one solve of every area (the same
+//! triangles, and heights equal to the solver's tolerance):
 //! - The triangulation inside a cluster's union is bounded by constraint edges, so
 //!   no vertex of another cluster can take part in it (a constrained Delaunay
 //!   triangulation only looks at points visible inside the region).
