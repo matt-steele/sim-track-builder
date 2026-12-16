@@ -31,6 +31,7 @@ use std::collections::HashMap;
 use spade::handles::FixedVertexHandle;
 use spade::{ConstrainedDelaunayTriangulation, HasPosition, Point2, Triangulation};
 
+use super::pslg::planar_graph_with;
 use super::{GroundMesh, GroundVertex, Landform, SurfaceKind};
 use crate::layout::PlanPoint;
 use crate::terrain::{
@@ -168,32 +169,29 @@ impl LandSpec {
     }
 }
 
-/// The seam vertices, each position once (a later chain's height wins), and the
-/// segments joining them as index pairs, in chain order.
+/// The seams as triangulation nodes and the constraint segments between them. The
+/// seams first become a planar graph ([`planar_graph_with`]), so where two meet, touch or
+/// nearly overlap they share a vertex and no two segments cross: `spade` panics when it
+/// has to split constraints that almost coincide, as a long pit taper's seam along the
+/// track's own edge does (T-224). A shared vertex takes the later seam's height.
 fn seam_nodes(seams: &[Vec<GroundVertex>]) -> (Vec<Node>, Vec<[usize; 2]>) {
-    let mut nodes: Vec<Node> = Vec::new();
-    let mut at: HashMap<(u64, u64), usize> = HashMap::new();
-    let mut segments = Vec::new();
-    for chain in seams {
-        let mut previous: Option<usize> = None;
-        for v in chain {
-            let key = (v.x.to_bits(), v.y.to_bits());
-            let index = *at.entry(key).or_insert_with(|| {
-                nodes.push(Node {
-                    position: Point2::new(v.x, v.y),
-                    height_m: v.height_m,
-                    seam: true,
-                });
-                nodes.len() - 1
-            });
-            nodes[index].height_m = v.height_m;
-            if let Some(p) = previous.filter(|&p| p != index) {
-                segments.push([p, index]);
-            }
-            previous = Some(index);
-        }
-    }
-    (nodes, segments)
+    // Step 1: every segment is a ring of its own, in order, so later seams stack on top.
+    let rings: Vec<Vec<GroundVertex>> = seams
+        .iter()
+        .flat_map(|chain| chain.windows(2).map(|w| vec![w[0], w[1]]))
+        .collect();
+    // Step 2: the graph's vertices are the nodes, its edges the segments.
+    let graph = planar_graph_with(&rings, true);
+    let nodes = graph
+        .nodes
+        .iter()
+        .map(|v| Node {
+            position: Point2::new(v.x, v.y),
+            height_m: v.height_m,
+            seam: true,
+        })
+        .collect();
+    (nodes, graph.edges)
 }
 
 /// Every seam segment with its two ends' positions and heights.
@@ -247,11 +245,16 @@ pub fn build_land(
             FixedVertexHandle::from_index(to),
         );
         let (a, b) = (*cdt.vertex(from).data(), *cdt.vertex(to).data());
-        cdt.add_constraint_and_split(from, to, |p| Node {
-            position: p,
-            height_m: height_along(a, b, p),
-            seam: true,
-        });
+        // A seam that crosses no other is added as it is; one that does is split there.
+        if cdt.can_add_constraint(from, to) {
+            cdt.add_constraint(from, to);
+        } else {
+            cdt.add_constraint_and_split(from, to, |p| Node {
+                position: p,
+                height_m: height_along(a, b, p),
+                seam: true,
+            });
+        }
     }
     Ok(compact(&cdt, &shaping.holes))
 }
@@ -315,5 +318,7 @@ fn compact(cdt: &Cdt, holes: &HoleIndex) -> GroundMesh {
 mod embankment_tests;
 #[cfg(test)]
 mod grid_tests;
+#[cfg(test)]
+mod near_seam_tests;
 #[cfg(test)]
 mod tests;
