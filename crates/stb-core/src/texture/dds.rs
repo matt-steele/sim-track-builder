@@ -183,6 +183,14 @@ fn chain_sizes(format: DdsFormat, width: u32, height: u32) -> (usize, usize) {
     }
 }
 
+/// Bytes of a whole DDS file (header and every mip level) for a `width` by `height`
+/// image in `format`, without making it (used to budget an export's textures).
+#[must_use]
+pub fn dds_file_size(format: DdsFormat, width: u32, height: u32) -> usize {
+    // Step 1: the header, then the sum of the mip chain.
+    DATA_START + chain_sizes(format, width, height).1
+}
+
 /// Reads a `u32` at `offset`, or `None` past the end.
 fn word(bytes: &[u8], offset: usize) -> Option<u32> {
     let raw = bytes.get(offset..offset + 4)?;

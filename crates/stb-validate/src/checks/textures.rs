@@ -6,11 +6,14 @@ use crate::check::{Check, Finding};
 use crate::dds::check_dds;
 use crate::png::png_size;
 use crate::track::{DDS_EXTENSION, MAP_INI, MAP_PNG, OUTLINE_PNG, PREVIEW_PNG, TrackFolder};
+use stb_core::export::DEFAULT_TEXTURE_BUDGET_BYTES;
 
 /// The images AC shows, which must decode.
 const IMAGES: [&str; 3] = [MAP_PNG, OUTLINE_PNG, PREVIEW_PNG];
 /// Signature at the start of every PNG file.
 const PNG_SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
+/// Bytes in a mebibyte, to show sizes the way the budget is set.
+const BYTES_PER_MIB: u64 = 1024 * 1024;
 /// How far `map.png` may differ from `map.ini`'s size, pixels (Mugello rounds down a fraction).
 const MAP_SIZE_TOLERANCE_PX: f64 = 1.0;
 /// `map.ini` width key.
@@ -37,6 +40,7 @@ impl Check for Textures {
             for texture in &kn5.textures {
                 embedded(file, &texture.name, &texture.data, &mut out);
             }
+            over_budget(file, kn5, &mut out);
         }
         for path in track
             .files()
@@ -53,6 +57,24 @@ impl Check for Textures {
         }
         images(track, &mut out);
         out
+    }
+}
+
+/// Warns when a model's embedded textures take more than the default texture budget
+/// (T-201). Only a warning: a user may have raised the budget on purpose.
+fn over_budget(file: &str, kn5: &stb_core::kn5::Kn5, out: &mut Vec<Finding>) {
+    // Step 1: add up the textures' bytes.
+    let bytes: u64 = kn5.textures.iter().map(|t| t.data.len() as u64).sum();
+    // Step 2: report a total over the budget, in whole mebibytes.
+    if bytes > DEFAULT_TEXTURE_BUDGET_BYTES {
+        out.push(Finding::warning(
+            file,
+            format!(
+                "textures take {} MiB, over the {} MiB budget",
+                bytes / BYTES_PER_MIB,
+                DEFAULT_TEXTURE_BUDGET_BYTES / BYTES_PER_MIB
+            ),
+        ));
     }
 }
 

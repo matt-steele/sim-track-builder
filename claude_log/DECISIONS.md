@@ -1077,6 +1077,14 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   the time is the land blending into real relief, not the height lookups (a flat import
   costs nothing measurable). The timing gate's fixture is unchanged.
 
+## Road mesh and materials: free texture library and budget
+
+- **2026-12-16:** The texture budget is 40 MiB (the proposal's figure), applied by
+  stepping the requested side down by halves, not by lowering formats or dropping
+  textures. **Alternatives:** a quality preset name (low, medium, high); refusing the
+  export. **Why:** the side is the one knob users already have, the estimate is exact
+  (the formats and sides decide it), and the export never fails over size. The validator
+  only warns when textures pass the default, because a user may raise the budget.
 ## Drivable areas and verges: default areas leave no gaps (T-194)
 
 - **2026-12-16:** The ground gaps on the Aurelia showcase tracks were not the land's seam (the note guessed the ground was built from the track edge; it is built from the outer edge of the union of areas already). The cause was two areas' outer edges running a few centimetres apart with heights a decimetre apart. **Choice:** snap a lower outline's outer vertices onto a later outline's edge when within 0.25 m (`ground::snap`), taking that edge's height; anchors and the seam never move. **Alternatives:** (1) taper the height difference along the lower outline (more code, and it can move vertices the road seam depends on); (2) compute every outer height from one position-based plane, `edge height + distance * cross slope` (the design's formula, but it changes every existing export and drops per-point offsets); (3) ignore slivers in the validator (hides a real step). **Why:** the step only exists where edges nearly coincide, so removing the near-coincidence removes it, moves no area edge further than 25 cm, and leaves the road seam exact. **Reverse:** remove the `snap_rings` call in `footprint::triangulate`.
