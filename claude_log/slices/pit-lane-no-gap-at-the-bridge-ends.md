@@ -2,7 +2,7 @@
 
 **Done when:** A flat-ground Cholla export with no areas, and with a verge band under the deck end, passes stb-validate with no ground-gaps errors (CI fixture included)
 
-**Status:** in review (PR #N)
+**Status:** merged (PR #317)
 
 ## What exists now
 
