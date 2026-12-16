@@ -2,16 +2,23 @@
 //! line through the curve's points as a centripetal Catmull-Rom (the same curve as the
 //! drivable areas' boundaries), its heights eased along it by a monotone cubic over
 //! the distance along the line (so a height never overshoots the points'), and boxes
-//! round runs of its segments so a far-away ground node skips them quickly.
+//! round runs of its segments, indexed on a grid ([`index`]), so a ground node only
+//! looks at the few runs that can reach it.
 //!
 //! At a plan point the bump is the line's height there times the cross profile of the
 //! distance to the line: full height within half the flat top, then the terrain points'
 //! smooth falloff over the falloff width. The line's height there is the segments'
-//! heights at their nearest places, weighted by inverse distance to the fourth power
-//! (and faded out with the profile). That is the nearest place's height on the line
-//! and on an even grade, and it keeps the land continuous where a curve passes close
-//! to itself: a nearest-segment rule would leave a step halfway between two legs of
-//! different heights, and a highest-segment rule would lift a sloping crest.
+//! heights at their nearest places, weighted by `1 / (d² + s²)²` with a softening `s`
+//! of one land grid cell (and faded out with the profile). That is the line's height on
+//! an even grade, within a few centimetres of it elsewhere on the line, and it keeps the
+//! land continuous where a curve passes close to itself: a nearest-segment rule would
+//! leave a step halfway between two legs of different heights, a highest-segment rule
+//! would lift a sloping crest, and with no softening a curve meeting itself at two
+//! heights would change height within a few centimetres there.
+
+mod index;
+
+use index::RunIndex;
 
 use super::curve::catmull_rom;
 use super::landform::falloff;
@@ -24,9 +31,10 @@ use crate::surface::{Ends, MonotoneCubic};
 pub const CURVE_STEP_M: f64 = 2.0;
 /// Segments per box when skipping far parts of a curve.
 const SEGMENTS_PER_BOX: usize = 16;
-/// Added to each squared distance when weighting the line's heights, square metres:
-/// just enough that a node exactly on the line does not divide by zero.
-const WEIGHT_SOFTENING_M2: f64 = 1e-9;
+/// Added to each squared distance when weighting the line's heights, square metres: one
+/// land grid cell (4 m) squared, so where a curve meets itself at two heights the land
+/// changes between them over a few grid cells, not within one.
+const WEIGHT_SOFTENING_M2: f64 = 16.0;
 
 /// An axis-aligned box in the plan: (min east, min north, max east, max north).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -63,6 +71,8 @@ pub struct CurveShape {
     heights: Vec<f64>,
     /// Boxes round each run of [`SEGMENTS_PER_BOX`] segments, grown by the reach.
     boxes: Vec<PlanBox>,
+    /// The runs' boxes on a grid, for finding those near a ground node.
+    index: RunIndex,
     /// The box round the whole line, grown by the reach.
     whole: PlanBox,
     /// Half the flat top, metres.
@@ -88,16 +98,16 @@ impl CurveShape {
         // Step 3: boxes for skipping, grown by how far the shape reaches.
         let half_top_m = curve.top_width_m / 2.0;
         let reach = half_top_m + curve.falloff_m;
-        let boxes = line
-            .windows(2)
-            .collect::<Vec<_>>()
-            .chunks(SEGMENTS_PER_BOX)
+        let segments = line.len() - 1;
+        let boxes: Vec<PlanBox> = (0..segments.div_ceil(SEGMENTS_PER_BOX))
             .map(|run| {
-                let ends: Vec<PlanPoint> = run.iter().flat_map(|w| [w[0], w[1]]).collect();
-                PlanBox::round(&ends, reach)
+                let first = run * SEGMENTS_PER_BOX;
+                let last = (first + SEGMENTS_PER_BOX).min(segments);
+                PlanBox::round(&line[first..=last], reach)
             })
             .collect();
         Self {
+            index: RunIndex::new(&boxes, reach),
             whole: PlanBox::round(&line, reach),
             line,
             heights,
@@ -133,8 +143,8 @@ impl CurveShape {
         }
         // The distance to the line, and its heights weighted towards the nearest places.
         let (mut nearest, mut weighted, mut weights) = (f64::INFINITY, 0.0, 0.0);
-        for (run, bounds) in self.boxes.iter().enumerate() {
-            if !bounds.contains(p) {
+        for &run in self.index.runs_at(p) {
+            if !self.boxes[run].contains(p) {
                 continue;
             }
             let first = run * SEGMENTS_PER_BOX;
