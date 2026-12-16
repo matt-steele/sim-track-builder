@@ -768,7 +768,70 @@
     "offsetM": 13.634962320596662
    }
   },
-  "pitLane": null,
+  "pitLane": {
+   "anchor": {
+    "at": {
+     "element": "e1",
+     "fraction": 0.25,
+     "side": "left"
+    },
+    "gapM": 12.0,
+    "headingDeg": 0.0
+   },
+   "boxes": {
+    "count": 12,
+    "firstM": 20.0,
+    "side": "left",
+    "spacingM": 10.0
+   },
+   "elements": [
+    {
+     "id": "p1",
+     "kind": "straight",
+     "lengthM": 180.0,
+     "widthM": 10.0
+    }
+   ],
+   "entry": {
+    "areaOffsetM": 0.0,
+    "areaTaperM": 20.0,
+    "at": {
+     "element": "e1",
+     "fraction": 0.0,
+     "side": "left"
+    },
+    "flareM": 15.0,
+    "leaveDeg": 0.0,
+    "taperM": 20.0,
+    "widthM": 10.0
+   },
+   "exit": {
+    "areaOffsetM": 0.0,
+    "areaTaperM": 20.0,
+    "at": {
+     "element": "e6",
+     "fraction": 0.4333866083376516,
+     "side": "left"
+    },
+    "flareM": 15.0,
+    "leaveDeg": 0.0,
+    "taperM": 20.0,
+    "widthM": 10.0
+   },
+   "limiter": {
+    "endM": 10.0,
+    "speedKmh": 60.0,
+    "startM": -10.0
+   },
+   "markings": {
+    "boxLengthM": 6.0,
+    "boxWidthM": 3.5,
+    "hotLaneM": 4.0,
+    "lineWidthM": 0.15,
+    "secondaryLaneM": 3.0
+   },
+   "profile": "flat"
+  },
   "profileSlices": [
    {
     "element": "e60",

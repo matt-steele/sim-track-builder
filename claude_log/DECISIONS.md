@@ -404,3 +404,23 @@ Checked each report item against the current code first. None of the ten items w
 ## Licence: proprietary (T-008)
 
 - **2026-12-15 The project is proprietary, not open source.** Workspace `license = "MIT"` became `license-file = "LICENSE"` (all rights reserved, no grant); added `THIRD_PARTY_NOTICES.md`, shipped with `LICENSE` in release bundles under `LICENSES/`. Alternatives: keep MIT; source-available licence. Why: Matt's call. Dependency check: no GPL or AGPL; `godot-rust` is MPL-2.0 (file-level, fine unmodified); `r-efi` offers MIT, used as MIT. The GitHub repo is still public (Matt's call whether to make it private); `package.json` was already `private: true`. macOS signing is out of scope (Windows and Linux only).
+
+## 2026-12-16: Pit lane: meets the road with no step
+
+- **Choice:** fit each pit lane sample to the ground on all 25 profile columns (a
+  banking between its edges plus the ground's own shape), not to its centre's height.
+  **Alternatives:** keep the centre height and raise the lane above the road (moves the
+  step to the road's edge); relax the ground-gaps check where an edge is buried under
+  another surface (hides real steps). **Why:** at a merge the lane lies on the road's
+  crown and edge; only matching the road's shape leaves no step either way.
+- **Choice:** the lane's own profile (crown or camber) grows with its clearance from the
+  main road, none where it touches it, all of it 3 m clear (`PROFILE_CLEARANCE_M`).
+  **Alternatives:** grow it with distance along the lane from the last on-road sample
+  (tried: a cambered lane still stood above the road's edge while running close beside
+  it); keep the full profile everywhere (a crowned lane stood 7 cm above the road edge).
+  **Why:** the land between the two edges then never climbs more than the profile over
+  3 m. A lane body built right against the road therefore stays flat; widen the pit gap
+  to get its crown.
+- **Choice:** `pit::PitGround` is a trait (height and distance off the road); any
+  `Fn(f64, f64) -> f64` is ground with no road. **Why:** keeps tests and other callers
+  on plain height functions while the editor passes its main road.

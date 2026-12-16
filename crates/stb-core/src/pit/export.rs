@@ -4,8 +4,9 @@
 
 use std::fmt;
 
+mod lane;
+
 use super::blend::blend_curve;
-use super::build::PIT_STEP_M;
 use super::paint::pit_paint;
 use super::shape::{PitShape, PitShapeError};
 use super::spec::PitLaneSpec;
@@ -14,8 +15,8 @@ use crate::export::PitAi;
 use crate::layout::{PlanPoint, Pose, to_world};
 use crate::math::{UP, Vec3};
 use crate::scene::PitScene;
-use crate::surface::CrossProfile;
 use crate::track::{Centreline, CentrelineError, Frame};
+use lane::lane_line;
 
 /// How far the pit lane's road sits above the ground, metres, so it wins over the
 /// grass it lies on (AC takes the top surface) without a step a car would feel.
@@ -67,13 +68,37 @@ impl fmt::Display for PitExportError {
 
 impl std::error::Error for PitExportError {}
 
-/// The ground's height at a plan point `(x east, y north)`, metres: the main road's
-/// surface, so the pit lane follows the track's elevation.
-pub type Ground<'a> = &'a dyn Fn(f64, f64) -> f64;
+/// What a pit lane is laid on: the main road's surface, held level with its edge
+/// beyond it, so the lane follows the track's elevation.
+pub trait PitGround {
+    /// The height at plan point `(x east, y north)`, metres.
+    fn height(&self, x: f64, y: f64) -> f64;
+
+    /// How far plan point `(x east, y north)` lies beyond the main road's edge,
+    /// metres; 0 on the road. A lane takes the road's own shape where it touches the
+    /// road and grows its own cross-section as it draws clear of it (T-144).
+    fn off_road_m(&self, x: f64, y: f64) -> f64;
+}
+
+/// Ground given by its heights alone, with no main road on it.
+impl<F: Fn(f64, f64) -> f64> PitGround for F {
+    /// The function's value at `(x, y)`.
+    fn height(&self, x: f64, y: f64) -> f64 {
+        self(x, y)
+    }
+
+    /// Infinitely far: there is no road.
+    fn off_road_m(&self, _x: f64, _y: f64) -> f64 {
+        f64::INFINITY
+    }
+}
+
+/// The ground a pit lane is laid on.
+pub type Ground<'a> = &'a dyn PitGround;
 
 /// A plan point in world space, `lift_m` above the ground there.
 fn world(at: PlanPoint, ground: Ground, lift_m: f64) -> Vec3 {
-    to_world(at.0, at.1) + UP * (ground(at.0, at.1) + lift_m)
+    to_world(at.0, at.1) + UP * (ground.height(at.0, at.1) + lift_m)
 }
 
 /// A plan heading as a level world direction.
@@ -107,41 +132,6 @@ fn plan_pose(frame: &Frame) -> Pose {
         y: -frame.position.z,
         heading: (-frame.forward.z).atan2(frame.forward.x),
     }
-}
-
-/// `frame` raised so the lower of its two edges sits where the frame was (on the ground
-/// plus [`PIT_LIFT_M`]): a crowned lane then rises to a crest in the middle and meets the
-/// ground at its edges, instead of sinking under the grass and leaving a step.
-fn raised_to_edges(mut frame: Frame) -> Frame {
-    let lowest_edge = frame
-        .point_at(frame.half_width_left)
-        .y
-        .min(frame.point_at(-frame.half_width_right).y);
-    frame.position.y += frame.position.y - lowest_edge;
-    frame
-}
-
-/// The lane's centreline in world space, lifted onto the ground.
-fn lane_line(
-    shape: &PitShape,
-    ground: Ground,
-    profile: CrossProfile,
-) -> Result<Centreline, CentrelineError> {
-    let points: Vec<Vec3> = shape
-        .samples
-        .iter()
-        .map(|p| world((p.pose.x, p.pose.y), ground, PIT_LIFT_M))
-        .collect();
-    let halves: Vec<f64> = shape.samples.iter().map(|p| p.half_width).collect();
-    // Each frame carries the lane's cross-section; it scales with the frame's half
-    // width, so it fades to nothing at a flared tip.
-    let frames: Vec<Frame> = frames_through(&points, &halves)
-        .into_iter()
-        .map(|f| raised_to_edges(f.with_profile(profile)))
-        .collect();
-    // A centreline's distances stay below its length, so the open lane ends a step past its last sample.
-    let length = frames.last().map_or(0.0, |f| f.distance) + PIT_STEP_M;
-    Centreline::new(frames, length)
 }
 
 /// The racing line frame nearest the plan point `at` (measured in plan, so heights do

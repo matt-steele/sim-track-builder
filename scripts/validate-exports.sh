@@ -76,9 +76,10 @@ mkdir -p "$out"
 # A 120 m-straight circuit climbing 40 m in a few hundred metres (T-110): the road-shape
 # grade warning is expected; the land must still meet the road with no gaps (ground-gaps).
 "$bin/stb-export" layout --file "$steep_fixture" --out "$out" --id steep_circuit
-# Laguna Seca as built in the usability run (T-143): 61 elements, 55 m of climb, default
-# areas round every corner. Those outside the Andretti Hairpin's two back-to-back apexes
-# overlap three deep, which crashed the ground triangulation.
+# Laguna Seca as built in the usability run (T-143, T-144): 61 elements, 55 m of climb,
+# default areas round every corner. Those outside the Andretti Hairpin's two back-to-back
+# apexes overlap three deep, which crashed the ground triangulation; its pit lane merges
+# over the road's crown, which left steps where the two met.
 "$bin/stb-export" layout --file "$laguna_fixture" --out "$out" --id laguna_circuit
 # Default drivable areas (T-133): the square, hilly and steep circuits with a gravel trap
 # and asphalt run-off outside every corner. They must export and pass like any other.
