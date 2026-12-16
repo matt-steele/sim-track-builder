@@ -363,6 +363,7 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **`scripts/slice.sh` enforces the name** (known feature, an outcome, at most 60 characters) and creates the slice note, so the scheme is checked by a tool, not by memory.
 - **All 142 tickets were mapped to a feature and the 18 existing slices renamed**; the tracker thread applies the backfill (a Feature column, the renamed Slice values, a new legend).
 - **2026-12-16: `Duplicate`, `Superseded` and `Dropped` tickets are never picked for dev** (Matt's rule, with the tracker's new statuses and pointer column). Written into `WORK_UNITS.md`, `CLAUDE.md` and the process notes; a slice checks its tickets' status before it starts.
+- **2026-12-16: the golden refresh starts `ci.yml` as well as `rust.yml` on the commit it pushes.** Its bot push starts no workflows, and only `rust.yml` was dispatched, so the four web required checks were missing on that commit and the PR stayed blocked until someone pushed again (seen on #208). `ci.yml` gained `workflow_dispatch`; a manual run compares the branch with the default branch to decide whether the web jobs run. No new permissions (`actions: write` was already granted for the Rust dispatch).
 
 ## 2026-12-15: CI refreshes visual goldens
 
