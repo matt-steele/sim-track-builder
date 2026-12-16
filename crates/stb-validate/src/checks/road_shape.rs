@@ -21,7 +21,7 @@ pub const MAX_TWIST_PER_M: f64 = 0.01;
 /// Tightest crest, as a vertical radius in metres, before cars go light.
 pub const MIN_CREST_RADIUS_M: f64 = 60.0;
 /// Least vertical clearance where a pit lane passes under or over the road, metres.
-pub const MIN_CLEARANCE_M: f64 = 4.5;
+pub const MIN_CLEARANCE_M: f64 = stb_core::pit::MIN_CROSSOVER_CLEARANCE_M;
 /// Height difference below which a pit lane is on the road (at a merge), not crossing it, metres.
 pub const SAME_LEVEL_M: f64 = 1.0;
 /// Run over which grades are measured, metres, so one noisy point doesn't count.

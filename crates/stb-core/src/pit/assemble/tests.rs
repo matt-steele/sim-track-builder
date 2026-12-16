@@ -125,7 +125,9 @@ fn a_merge_on_the_far_side_crosses_the_track() {
     let shape = built(&spec);
     assert_eq!(shape.crossings.len(), 1);
     assert_eq!(shape.crossings[0].end, PitEnd::Exit);
-    assert!(shape.can_export());
+    // Cutting straight across, its ramps have no room, so it cannot be exported.
+    assert_eq!(shape.cramped_crossing(), Some(PitEnd::Exit));
+    assert!(!shape.can_export());
     let last = shape.samples[shape.samples.len() - 1];
     assert!(last.pose.y < -ROAD_HALF_M);
 }

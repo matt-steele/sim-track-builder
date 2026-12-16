@@ -4,7 +4,8 @@
 //!
 //! The lane's ends always meet the track at grade, so the samples that run beside or
 //! on the road from either end (the merge's taper and the blend until it draws clear)
-//! stay on the ground. A crossing's ramps must fit between those and the crossing.
+//! stay on the ground, and so does the pit body with its boxes. A crossing's ramps
+//! must fit between those and the crossing, or the lane cannot be exported.
 
 use super::shape::{PitPart, PitSample, PitWarning};
 use super::spec::{PitEnd, PitLaneSpec};
@@ -31,9 +32,11 @@ pub struct Crossing {
     pub last: usize,
     /// How far the lane's surface stands over the road's, metres.
     pub clearance_m: f64,
-    /// The last sample before the crossing that must stay at grade (the entry end's).
+    /// The last sample before the crossing that its ramp may not raise: the end of the
+    /// entry merge's stretch beside the road, or the body's last sample.
     pub grade_before: usize,
-    /// The first sample after the crossing that must stay at grade (the exit end's).
+    /// The first sample after the crossing that its ramp may not raise: the body's
+    /// first sample, or the start of the exit merge's stretch beside the road.
     pub grade_after: usize,
 }
 
@@ -71,17 +74,35 @@ fn across_track(samples: &[PitSample], track: &Layout) -> Vec<Across> {
         .collect()
 }
 
-/// The samples at each end that run on or beside the road from the merge: the last
-/// such sample from the entry, and the first from the exit.
-fn at_grade(across: &[Across]) -> (usize, usize) {
-    let n = across.len();
-    let entry = across
-        .iter()
-        .position(|a| !a.covers)
-        .unwrap_or(n)
-        .saturating_sub(1);
-    let exit = across.iter().rposition(|a| !a.covers).map_or(0, |i| i + 1);
-    (entry, exit.min(n - 1))
+/// The samples a crossing in `end`'s blend may not raise: the last one before it
+/// and the first one after it. On the merge's side that is the end of the stretch
+/// running on or beside the road from the merge (its taper, and the blend until it
+/// draws clear); on the body's side it is the body's own end, so ramps never climb
+/// over the pit area or its boxes.
+fn limits(across: &[Across], samples: &[PitSample], end: PitEnd) -> (usize, usize) {
+    // The body's first and last samples, and whether a sample may be in the merge's run.
+    let last = samples.len().saturating_sub(1);
+    let first_body = samples.iter().position(|p| p.part == PitPart::Body);
+    let last_body = samples.iter().rposition(|p| p.part == PitPart::Body);
+    let in_run = |i: usize| samples[i].part != PitPart::Body && across[i].covers;
+    match end {
+        PitEnd::Entry => {
+            // From the entry merge forward while the lane is still on or beside the road.
+            let mut run_end = 0;
+            while run_end < last && in_run(run_end + 1) {
+                run_end += 1;
+            }
+            (run_end, first_body.unwrap_or(last))
+        }
+        PitEnd::Exit => {
+            // From the exit merge back while the lane is still on or beside the road.
+            let mut run_start = last;
+            while run_start > 0 && in_run(run_start - 1) {
+                run_start -= 1;
+            }
+            (last_body.unwrap_or(0), run_start)
+        }
+    }
 }
 
 /// Whether the lane's centre passes over the road's centre line between `a` and `b`
@@ -105,18 +126,19 @@ fn end_of(part: PitPart) -> PitEnd {
 /// still found, with no room for its ramps.
 #[must_use]
 pub fn find_crossings(samples: &[PitSample], track: &Layout, spec: &PitLaneSpec) -> Vec<Crossing> {
-    // Step 1: each sample's place across the road, and the runs held at grade at the ends.
+    // Step 1: each sample's place across the road.
     let across = across_track(samples, track);
-    let (grade_before, grade_after) = at_grade(&across);
     let mut crossings: Vec<Crossing> = Vec::new();
     // Step 2: every pass over the road's centre line in a blend.
-    for k in 0..samples.len() - 1 {
+    for k in 0..samples.len().saturating_sub(1) {
         let passes = passes_centre(&across[k], &across[k + 1]);
         let seen = crossings.last().is_some_and(|c| c.last > k);
         if !passes || seen || samples[k].part == PitPart::Body {
             continue;
         }
-        // Step 3: the stretch round it whose footprint overlaps the road, between the end runs.
+        // Step 3: the stretch round it whose footprint overlaps the road, within its limits.
+        let end = end_of(samples[k].part);
+        let (grade_before, grade_after) = limits(&across, samples, end);
         let (mut first, mut last) = (k, k + 1);
         while first > grade_before + 1 && across[first - 1].covers {
             first -= 1;
@@ -124,7 +146,6 @@ pub fn find_crossings(samples: &[PitSample], track: &Layout, spec: &PitLaneSpec)
         while last + 1 < grade_after && across[last + 1].covers {
             last += 1;
         }
-        let end = end_of(samples[k].part);
         crossings.push(Crossing {
             end,
             first,
@@ -145,8 +166,8 @@ impl Crossing {
     }
 }
 
-/// A warning for each crossing whose ramps do not fit between it and the stretches
-/// held at grade at the lane's ends, measured on level ground.
+/// A warning for each crossing whose ramps do not fit between it and its limits
+/// (the merge's stretch beside the road and the pit body), measured on level ground.
 #[must_use]
 pub fn crossing_warnings(samples: &[PitSample], crossings: &[Crossing]) -> Vec<PitWarning> {
     crossings
