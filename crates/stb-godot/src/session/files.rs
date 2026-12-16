@@ -11,6 +11,11 @@ use stb_core::layout::{FileError, MAX_FILE_BYTES};
 
 use super::{Session, describe_error};
 
+/// Prefix of a failure while the track is being built, so the user sees which step stopped.
+pub const BUILD_STEP: &str = "While building the track";
+/// Prefix of a failure while the track folder is being written.
+pub const WRITE_STEP: &str = "While writing the track folder";
+
 /// Seconds in a day.
 const DAY_S: u64 = 86_400;
 
@@ -177,13 +182,23 @@ impl ExportJob {
         if !self.name.is_empty() {
             spec.display_name = self.name;
         }
-        let built = self.editor.build_export(&spec).map_err(describe_error)?;
-        let folder = write_files(&self.out_dir, &built.files).map_err(describe_error)?;
+        // Say which step failed; the error itself names the feature and item when it knows them.
+        let built = self
+            .editor
+            .build_export(&spec)
+            .map_err(|e| step_failure(BUILD_STEP, &e))?;
+        let folder =
+            write_files(&self.out_dir, &built.files).map_err(|e| step_failure(WRITE_STEP, &e))?;
         Ok(ExportReport {
             folder: folder.display().to_string(),
             note: built.marker_note(),
         })
     }
+}
+
+/// A failure as UI text: the step it happened in, then the error's own description.
+fn step_failure(step: &str, error: &impl std::fmt::Display) -> String {
+    format!("{step}: {}", describe_error(error))
 }
 
 /// What an export wrote, for the UI.
