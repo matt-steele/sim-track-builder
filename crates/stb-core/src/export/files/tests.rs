@@ -1,7 +1,6 @@
 //! Unit tests for building track files.
 
 use super::*;
-use crate::texture::Image;
 use crate::track::{CentrelineSource, OvalSpec};
 
 /// A small oval so the tests stay quick.
@@ -283,30 +282,4 @@ fn the_ground_material_changes_the_land_textures_but_not_the_size() {
     assert_ne!(dirt, scrub);
     assert_eq!(lawn.len(), dirt.len());
     assert_eq!(dirt.len(), scrub.len());
-}
-
-#[test]
-fn a_site_photo_gives_the_land_a_macro_of_its_own() {
-    // The same track with and without a photo on the land: only the photo's export has
-    // the bigger land macro, so its .kn5 is longer.
-    let photo = {
-        let image = Image::new(4, 4, [90, 120, 60, 255].repeat(16)).unwrap();
-        let mut placement = crate::photo::Placement::starting("img-x", 1.0, None).unwrap();
-        placement.width_m = 4000.0;
-        crate::site_photo::SitePhoto::new(std::sync::Arc::new(image), &placement)
-    };
-    let kn5 = |land_photo| {
-        let spec = ExportSpec {
-            ground_material: GroundMaterial::SitePhoto,
-            land_photo,
-            ..spec()
-        };
-        build_track_files(&line(), &spec)
-            .unwrap()
-            .get("testoval.kn5")
-            .unwrap()
-            .to_vec()
-    };
-    let (plain, photographed) = (kn5(None), kn5(Some(photo)));
-    assert!(photographed.len() > plain.len());
 }

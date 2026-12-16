@@ -8,6 +8,7 @@
 mod budget;
 mod error;
 mod files;
+mod land_layers;
 mod paths;
 mod prepare;
 mod render;

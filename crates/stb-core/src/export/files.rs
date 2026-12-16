@@ -7,19 +7,14 @@ use super::paths::{
     PREVIEW_PNG, SECTIONS_INI, SURFACES_INI, UI_JSON,
 };
 use super::render::{Bounds, MapView, draw_track};
-use super::textures::{
-    SurfaceTexture, land_macro, layer_textures_for, prepare_textures_for, road_macro,
-    surface_texture_for,
-};
+use super::textures::{SurfaceTexture, prepare_textures_for, road_macro, surface_texture_for};
 use crate::acdata::{
     AiParams, LapSection, MapPlacement, Run, SpeedLimit, TrackInfo, lighting_ini, map_ini,
     models_ini, sections_ini, surfaces_ini, ui_track_json, write_pit_lane, write_racing_line,
 };
 use crate::details::DEFAULT_TAGS;
 use crate::kn5::write_kn5;
-use crate::scene::land_plan;
 use crate::scene::{AreaTextures, SceneAssets, SceneSpec, Surface, build_scene};
-use crate::site_photo::SitePhoto;
 use crate::sky::{SkySettings, ac_sun, geotags};
 use crate::texture::{GroundMaterial, Image, encode_png};
 use crate::track::{Centreline, Frame};
@@ -99,9 +94,8 @@ pub struct ExportSpec {
     pub sections: Vec<LapSection>,
     /// What the land and grass areas look like (T-216); the lawn by default.
     pub ground_material: GroundMaterial,
-    /// The background photo to lay on the land when `ground_material` is the site photo
-    /// (T-218); the land's colour map is made from it.
-    pub land_photo: Option<SitePhoto>,
+    /// The photo the land's colour map is made from for the site photo ground (T-218).
+    pub land_photo: Option<crate::site_photo::SitePhoto>,
 }
 
 impl ExportSpec {
@@ -286,22 +280,6 @@ pub fn road_textures(
     road_macro(line, ai_line, pit, &spec.ai, side)
 }
 
-/// The layer textures of an export of `side` pixels: the surface textures on the
-/// track's ground, and when it has a site photo (T-218) the land's macro made from it
-/// over the land's square round `line`.
-fn land_layers(
-    line: &Centreline,
-    spec: &ExportSpec,
-    side: u32,
-    road_macro: crate::kn5::Texture,
-) -> crate::scene::LayerTextures {
-    let mut layers = layer_textures_for(side, road_macro, spec.ground_material);
-    if let Some(photo) = &spec.land_photo {
-        layers.land_macro = land_macro(photo, &land_plan(line.frames()), side);
-    }
-    layers
-}
-
 /// Builds every file of the track folder like [`build_track_files_with_ai`], with the
 /// road macro texture `road_macro` already made by [`road_textures`] for this `line`,
 /// `ai_line` and `spec`.
@@ -327,7 +305,7 @@ pub fn build_track_files_with_macro(
         }),
         kerb: (!spec.scene.kerbs.is_empty())
             .then(|| surface_texture_for(SurfaceTexture::Kerb, side, ground)),
-        layers: land_layers(line, spec, side, road_macro),
+        layers: super::land_layers::land_layers(line, spec, side, road_macro),
     };
     let kn5_name = format!("{id}.{KN5_EXTENSION}");
     let mut files = vec![
