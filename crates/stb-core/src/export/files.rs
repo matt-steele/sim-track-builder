@@ -8,7 +8,7 @@ use super::paths::{
 };
 use super::render::{Bounds, MapView, draw_track};
 use super::textures::{
-    SurfaceTexture, kerb_texture, layer_textures_for, prepare_textures_for, road_macro,
+    SurfaceTexture, kerb_texture_for, layer_textures_for, prepare_textures_for, road_macro,
     surface_texture_for,
 };
 use crate::acdata::{
@@ -303,8 +303,7 @@ pub fn build_track_files_with_macro(
             gravel: surface_texture_for(SurfaceTexture::Gravel, side, ground),
             sand: surface_texture_for(SurfaceTexture::Sand, side, ground),
         }),
-        kerb: (!spec.scene.kerbs.is_empty())
-            .then(|| kerb_texture(side, &spec.scene.kerbs.schemes())),
+        kerb: kerb_texture_for(&spec.scene.kerbs, side),
         layers: layer_textures_for(side, road_macro, ground),
     };
     let kn5_name = format!("{id}.{KN5_EXTENSION}");
