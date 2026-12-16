@@ -172,10 +172,9 @@ impl SurfaceTexture {
     /// The texture's image, `side` pixels square, with the land showing `ground`.
     #[must_use]
     pub fn image_for(self, side: u32, ground: GroundMaterial) -> Image {
-        let land = ground.library_texture();
         match self {
             Self::Road => LibraryTexture::Asphalt.square(side),
-            Self::Grass => land.square(side),
+            Self::Grass => ground.detail(side),
             Self::Runoff => with_alpha(&runoff(side), AREA_DIFFUSE_ALPHA),
             Self::Gravel => with_alpha(&LibraryTexture::Gravel.square(side), AREA_DIFFUSE_ALPHA),
             Self::Sand => with_alpha(&LibraryTexture::Sand.square(side), AREA_DIFFUSE_ALPHA),
@@ -186,7 +185,7 @@ impl SurfaceTexture {
                 &LibraryTexture::Asphalt.square(side),
                 DETAIL_NORMAL_STRENGTH,
             ),
-            Self::GrassNormal => normal_map(&land.square(side), DETAIL_NORMAL_STRENGTH),
+            Self::GrassNormal => normal_map(&ground.detail(side), DETAIL_NORMAL_STRENGTH),
             Self::AreaGrain => grain(side),
             Self::AreaGrainNormal => normal_map(&grain(side), DETAIL_NORMAL_STRENGTH),
             Self::AreaNormal => flat(side, FLAT_NORMAL),

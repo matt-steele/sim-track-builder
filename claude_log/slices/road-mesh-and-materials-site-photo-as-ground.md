@@ -2,7 +2,7 @@
 
 **Done when:** choosing Site photo as the ground material shows the background photo's own pixels, aligned to where it lies on the map, as the land and grass areas in the 3D preview and the export (inside the texture budget, checked on the photo-free Cholla fixture plus a synthetic photo), and adding a photo needs the user to accept the rights notice first
 
-**Status:** in progress (PR 1 of 3 open)
+**Status:** in progress (PRs 1 and 2 of 3 open)
 
 ## What exists now
 
@@ -14,9 +14,24 @@
   is made at `site_photo::macro_side` (2x the export side, at most 2,048 px) and the
   texture budget counts it. To pay for it, the masks and the land's neutral macro are now
   one block (4 px) like the areas' plain maps; they were flat 1,024 px fills.
+- **PR 2 (save and export):** `GroundMaterial::SitePhoto` (id `site_photo`, label "Site
+  photo"; its detail is the near-white `grain`, no library texture). The photo is the
+  track's background photo: `Document::site_photo()` decodes it, `with_ground_material`
+  puts it in `ExportSpec::land_photo`, and `export::land_macro` makes the land's
+  `land_macro.dds` over `land_plan` (the same square the land's UVs use). Choosing the
+  site photo with no readable photo is refused (`Editor::set_ground_material`); a track
+  that chose it and then lost its photo exports the lawn. The photo's `hidden` and
+  `opacity` only affect tracing, not the ground. Cholla Ridge plus a made-up photo
+  exports and validates at the default side inside the budget
+  (`stb-validate/tests/ground_material.rs`). Macro and encode add about 90 ms at the
+  default side (180 + 130 ms at 2,048 px).
 
 ## Follow-ups
 
+- `fit_side` counts only the textures `texture_bytes` knows; trees, walls and kerbs bring a
+  1,024 px export over the validator's 40 MiB even on lawn (not caused here). The photo
+  adds 2.1 MB at that side.
+- The photo's own road and kerbs show on the land beside the road edge (T-219, track-edge blend).
 - AC and Formula Libre look of the photo ground, on Matt's PC, supervised (queue with T-166).
 
 ## Wrap-up
