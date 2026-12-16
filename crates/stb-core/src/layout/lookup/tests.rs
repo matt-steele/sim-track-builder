@@ -72,3 +72,38 @@ fn samples_turn_into_level_world_frames() {
         (12.0, 5.0, 5.0)
     );
 }
+
+#[test]
+fn a_windowed_search_stays_on_its_own_stretch() {
+    let layout = straight();
+    // The point beside s = 80 m is out of reach of a 10 m window round 20 m, so the
+    // answer is the window's far end, not the point's own place.
+    let (s, _) = layout.position_near(80.0, 0.0, 20.0, 10.0);
+    assert!((s - 30.25).abs() < 1e-9, "{s}");
+    // A point inside the window is found where it is.
+    let (s, offset) = layout.position_near(24.0, -1.0, 20.0, 10.0);
+    assert!((s - 24.0).abs() < 1e-9 && (offset + 1.0).abs() < 1e-9);
+}
+
+#[test]
+fn a_circuits_window_wraps_over_the_start_line() {
+    let layout = crate::layout::build_layout(&crate::pit::test_support::stadium_spec()).unwrap();
+    let length = layout.length_m;
+    // A point 3 m before the lap's end is within a 10 m window round s = 2 m.
+    let before = layout.track_at(length - 3.0).pose;
+    let (s, _) = layout.position_near(before.x, before.y, 2.0, 10.0);
+    assert!((s - (length - 3.0)).abs() < 0.5, "{s}");
+    // And a window round the lap's end reaches a point just after the start.
+    let after = layout.track_at(3.0).pose;
+    let (s, _) = layout.position_near(after.x, after.y, length - 2.0, 10.0);
+    assert!((s - 3.0).abs() < 0.5, "{s}");
+}
+
+#[test]
+fn a_windowed_search_does_not_jump_to_a_nearby_road_that_is_far_along_the_lap() {
+    let layout = crate::layout::build_layout(&crate::pit::test_support::stadium_spec()).unwrap();
+    // A point on the road half a lap away, searched from s = 10 m with a 50 m window.
+    let far = layout.track_at(layout.length_m / 2.0).pose;
+    let (s, _) = layout.position_near(far.x, far.y, 10.0, 50.0);
+    assert!((s - 10.0).abs() <= 50.0 + 1.0, "{s}");
+}
