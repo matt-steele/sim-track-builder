@@ -4,8 +4,12 @@
 use stb_core::editor::{Editor, open_file};
 use stb_core::export::{ExportSpec, write_files};
 
+#[allow(
+    dead_code,
+    reason = "shared by several test files, each uses part of it"
+)]
 mod common;
-use common::{EXPORT_WARNINGS, TEXTURE_SIDE, assert_warnings, validate};
+use common::{PIT_EXPORT_WARNINGS, TEXTURE_SIDE, assert_warnings, validate};
 
 /// A closed stadium: two 300 m straights joined by two left 180° corners.
 const STADIUM: &str = r#"{"format": "stb-file", "version": 1, "kind": "track", "name": "stadium",
@@ -40,7 +44,7 @@ fn a_wide_crowned_pit_lane_with_long_flares_passes() {
     let dir = tempfile::tempdir().unwrap();
     let folder = write_files(dir.path(), &built.files).unwrap();
     assert!(folder.join("ai/pit_lane.ai").is_file());
-    assert_warnings(&validate(&folder), &EXPORT_WARNINGS[1..]);
+    assert_warnings(&validate(&folder), &PIT_EXPORT_WARNINGS);
 }
 
 #[test]
@@ -66,7 +70,7 @@ fn narrow_entry_and_exit_roads_tapering_into_a_wide_pit_area_pass() {
     let dir = tempfile::tempdir().unwrap();
     let folder = write_files(dir.path(), &built.files).unwrap();
     assert!(folder.join("ai/pit_lane.ai").is_file());
-    assert_warnings(&validate(&folder), &EXPORT_WARNINGS[1..]);
+    assert_warnings(&validate(&folder), &PIT_EXPORT_WARNINGS);
 }
 
 #[test]
@@ -90,7 +94,7 @@ fn entry_and_exit_roads_lined_up_with_opposite_sides_of_the_pit_area_pass() {
     let dir = tempfile::tempdir().unwrap();
     let folder = write_files(dir.path(), &built.files).unwrap();
     assert!(folder.join("ai/pit_lane.ai").is_file());
-    assert_warnings(&validate(&folder), &EXPORT_WARNINGS[1..]);
+    assert_warnings(&validate(&folder), &PIT_EXPORT_WARNINGS);
 }
 
 #[test]
@@ -123,6 +127,6 @@ fn a_painted_pit_lane_with_custom_markings_passes_and_unpainted_does_too() {
         let built = editor.build_export(&spec).unwrap();
         let dir = tempfile::tempdir().unwrap();
         let folder = write_files(dir.path(), &built.files).unwrap();
-        assert_warnings(&validate(&folder), &EXPORT_WARNINGS[1..]);
+        assert_warnings(&validate(&folder), &PIT_EXPORT_WARNINGS);
     }
 }
