@@ -84,7 +84,10 @@ fn a_corner_radius_in_metres_sets_its_tightness() {
         panic!("not a corner");
     };
     assert!(c.tightness < 0.0, "past the fast end is below the slider");
-    assert!((default_corner_radius(c) - 500.0).abs() < 1e-9, "kept in metres (T-147)");
+    assert!(
+        (default_corner_radius(c) - 500.0).abs() < 1e-9,
+        "kept in metres (T-147)"
+    );
 }
 
 #[test]

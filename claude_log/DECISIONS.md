@@ -645,3 +645,13 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   literals to touch); widening the slider's fast end (changes every existing corner).
   **Why:** one representation, old saves unchanged, and width edits already keep radii in
   metres through `tightness_for_radius` (T-147). Reverse: clamp in `tightness_for_radius`.
+- **2026-12-16:** The trace fitter cuts the heading-against-distance curve with an exact
+  least-squares segmentation (a cost per run), then fits lengths and radii by one linear
+  least-squares solve with every piece's turn held. **Alternatives:** Douglas-Peucker on
+  the heading (tried: clicks a metre off the centre doubled the element count and left
+  errors of 6 to 15 m); a full non-linear fit of turns too (slower, and the linear solve
+  already brings Laguna within 6 m). **Why:** robust to click noise, under a second on a
+  full lap, and every element is an ordinary editable straight or corner (T-147).
+- **2026-12-16:** A closed trace starts on its longest straight, not at the first click.
+  **Alternative:** start where the user started clicking. **Why:** the start line and grid
+  want a straight, and the photo placement does not change either way.
