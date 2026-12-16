@@ -194,3 +194,39 @@ fn a_panic_report_reads_a_literal_or_a_formatted_message_and_copes_with_neither(
         format!("{PANIC_MESSAGE}: {PANIC_NO_DETAIL}")
     );
 }
+
+/// The name of the thread a job runs on.
+fn thread_name(_: u32) -> String {
+    thread::current().name().unwrap_or_default().to_owned()
+}
+
+/// Runs one `thread_name` job on `worker` and returns its answer.
+fn name_of(mut worker: LatestWorker<u32, String>) -> String {
+    worker.request(0).unwrap();
+    let start = Instant::now();
+    loop {
+        if let Some((_, result)) = worker.poll() {
+            return result.unwrap();
+        }
+        assert!(start.elapsed() < PATIENCE, "no result");
+        thread::sleep(Duration::from_millis(1));
+    }
+}
+
+#[test]
+fn threads_are_named_by_new_or_named() {
+    assert_eq!(name_of(LatestWorker::new(thread_name)), THREAD_NAME);
+    assert_eq!(
+        name_of(LatestWorker::named(thread_name, "stb-test")),
+        "stb-test"
+    );
+}
+
+#[test]
+fn start_starts_the_thread_once() {
+    let mut worker = LatestWorker::named(thread_name, "stb-test");
+    worker.start().unwrap();
+    assert!(worker.thread.is_some());
+    worker.start().unwrap();
+    assert_eq!(worker.state(), WorkerState::Idle);
+}
