@@ -56,7 +56,7 @@ fn next_area_name(areas: &[RunoffArea], surface: SurfaceKind) -> String {
 
 /// Area indexes from the bottom of the stack to the top: by layer, then list order
 /// (the later area wins a tie, as in the triangulation).
-fn stack_order(areas: &[RunoffArea]) -> Vec<usize> {
+pub(super) fn stack_order(areas: &[RunoffArea]) -> Vec<usize> {
     let mut order: Vec<usize> = (0..areas.len()).collect();
     order.sort_by_key(|&i| (areas[i].layer, i));
     order
