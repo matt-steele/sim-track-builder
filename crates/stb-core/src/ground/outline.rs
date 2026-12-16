@@ -64,6 +64,13 @@ pub struct AreaOutline {
 }
 
 impl AreaOutline {
+    /// The indices in [`Self::ring`] of the outer boundary's vertices between the two
+    /// anchors: the only ones that may move. Anchors and the seam hold the road's height.
+    #[must_use]
+    pub fn outer_interior(&self) -> std::ops::Range<usize> {
+        1..self.outer.len().saturating_sub(1)
+    }
+
     /// The closed polygon: the outer boundary, then the seam back to the start (the
     /// shared anchors appear once each).
     #[must_use]
