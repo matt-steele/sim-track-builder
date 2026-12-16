@@ -1008,3 +1008,26 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   machine); keep floats (twice the size); bilinear heights (a 30 m file makes faceted hills
   with creases along the grid). **Why:** the save stands alone, and save and reopen build
   the same ground because the levels are the stored form.
+- **2026-12-16:** Imported ground takes the flat plane's place in `Landform` (terrain points,
+  curves and relief still add on top), saved as `terrainImport`. The land meets the road
+  and the areas through the track's falloff settings as over any other land. **Why:** the
+  export and the 3D preview already read the natural ground from `Landform`.
+- **2026-12-16:** The import starts its base height (the real height that is 0 m in the
+  track) at the mean of the real ground minus the road's own height along the centreline,
+  rounded to 0.1 m, so the land begins level with the road on average; the base height and
+  a shift of up to 250 m east and north stay editable (one undo step per drag) without the
+  file. **Alternatives:** the height at the track's place (a place typed from a map is
+  often off the road); set the road's heights from the ground (that is Elevation and road
+  profile work, a follow-up). **Why:** a flat road on real hills otherwise sits on a huge
+  embankment or in a cutting, and the place typed in the Sky card is rarely exactly the
+  plan's origin, so the user needs to slide the ground into line.
+- **2026-12-16:** Where the file has no heights (its edge, or "no data" holes) the ground
+  carries on from the nearest height it has; an import that covers under half the area
+  round the track is refused. **Why:** a hole or edge would otherwise drop to the base
+  height as a cliff; a file that mostly misses the track is a mistake worth saying so.
+- **2026-12-16:** The CI fixture's ground comes from a synthetic GeoTIFF run through the
+  real importer (about 40 m of ridges and a bowl at 45 N, 7 E, north turned 12 degrees),
+  not from a real height file, so no third-party data is in the public repository. The 5 km
+  circuit on 8 m imported ground exports in about 1.1 to 1.2 s locally (1.0 s without);
+  the time is the land blending into real relief, not the height lookups (a flat import
+  costs nothing measurable). The timing gate's fixture is unchanged.

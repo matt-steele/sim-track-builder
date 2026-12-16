@@ -277,3 +277,31 @@ fn deflate(raw: &[u8]) -> Vec<u8> {
     encoder.write_all(raw).expect("in-memory write");
     encoder.finish().expect("in-memory write")
 }
+
+/// About 40 m of smooth ridges and a bowl round 45 N, 7 E, metres above sea level.
+pub(crate) fn hills_height(lon: f64, lat: f64) -> f32 {
+    // Metres east and north of 45 N, 7 E, then two waves and a hollow.
+    let (x, y) = ((lon - 7.0) * 78_850.0, (lat - 45.0) * 111_132.0);
+    let ridge = 18.0 * (x * 0.0021 + y * 0.0013).sin();
+    let roll = 9.0 * (x * 0.0047 - y * 0.0031).cos();
+    let bowl = -14.0 * (-((x - 150.0).powi(2) + (y + 80.0).powi(2)) / 250_000.0).exp();
+    (430.0 + ridge + roll + bowl) as f32
+}
+
+/// The shared test file `tests/fixtures/hills-45n-7e.tif`: [`hills_height`] about 4 km
+/// square round 45 N, 7 E in 0.0003 degree pixels, Deflate in 16 px tiles, so the app's
+/// tests can import a real file from disk.
+pub(crate) fn hills_fixture() -> TestTiff {
+    // Corner 0.024 degrees west and north of the place, 160 by 120 pixels.
+    let (step, corner) = (0.0003, (6.976, 45.018));
+    let mut tiff = TestTiff::geographic(160, 120, corner, step, |c, r| {
+        hills_height(
+            corner.0 + (f64::from(c) + 0.5) * step,
+            corner.1 - (f64::from(r) + 0.5) * step,
+        )
+    });
+    tiff.tile = Some(16);
+    tiff.deflate = true;
+    tiff.nodata = Some("-9999".to_owned());
+    tiff
+}

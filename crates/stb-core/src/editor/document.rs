@@ -14,7 +14,7 @@ use super::photo::BackgroundPhoto;
 use super::profile::{ProfileShape, ProfileSlice};
 use crate::details::TrackDetails;
 use crate::grid::GridDesign;
-use crate::ground::{LandBlend, Relief, RunoffArea, TerrainCurve, TerrainPoint};
+use crate::ground::{ImportedGround, LandBlend, Relief, RunoffArea, TerrainCurve, TerrainPoint};
 use crate::kerb::Kerb;
 use crate::layout::{
     ElementSpec, MAX_ELEMENTS, Pose, Station, TrackSpec, exit_width_m, start_before,
@@ -83,6 +83,9 @@ pub struct Document {
     pub(super) land_blend: LandBlend,
     /// Generated rolling relief, or None (T-042); see `editor::terrain_relief`.
     pub(super) relief: Option<Relief>,
+    /// Real ground imported from an elevation file, or None (T-058); see
+    /// `editor::terrain_import`.
+    pub(super) imported: Option<ImportedGround>,
     /// Kerbs (T-020); see `editor::kerbs`.
     pub(super) kerbs: Vec<Kerb>,
     /// The background photo traced over (T-015); see `editor::photo`.
@@ -167,6 +170,7 @@ impl Document {
             terrain_curves: Vec::new(),
             land_blend: LandBlend::default(),
             relief: None,
+            imported: None,
             kerbs: Vec::new(),
             photo: None,
             walls: Vec::new(),

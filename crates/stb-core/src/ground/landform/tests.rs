@@ -165,3 +165,30 @@ fn relief_adds_to_the_height_and_widens_the_range() {
     assert_eq!(land.height_range(), (-bound, bound));
     assert_eq!(land.with_relief(None).height_range(), (0.0, 0.0));
 }
+
+#[test]
+fn imported_ground_takes_the_planes_place() {
+    // A ramp of real ground, 0 m at x = 0 after the datum, plus a terrain point on top.
+    use std::sync::Arc;
+    let heights: Vec<f32> = (0..5)
+        .flat_map(|_| (0..5).map(|c| 200.0 + c as f32))
+        .collect();
+    let ground = crate::ground::ImportedGround {
+        source: "ramp.tif".to_owned(),
+        datum_m: 202.0,
+        shift: (0.0, 0.0),
+        grid: Arc::new(crate::ground::HeightGrid::from_heights(
+            (-20.0, -20.0),
+            10.0,
+            (5, 5),
+            &heights,
+        )),
+    };
+    let points = [point("t1", 0.0, 0.0, 3.0, 50.0)];
+    let land = Landform::new(&points).with_imported(Some(&ground));
+    assert!((land.height_at((0.0, 0.0)) - 3.0).abs() < 1e-3);
+    assert!((land.height_at((5.0, 100.0)) - 0.5).abs() < 1e-3);
+    let (low, high) = land.height_range();
+    assert!(low <= -2.0 && high >= 5.0);
+    assert_eq!(land.with_imported(None).height_range(), (0.0, 3.0));
+}
