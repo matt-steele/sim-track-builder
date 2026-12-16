@@ -22,6 +22,15 @@ uniform float fresnel_max_level = 0.0;
 // Smallest specular exponent used, so pow() never sees zero.
 const float MIN_SPECULAR_EXP = 1.0;
 
+// How overcast the light is, 0 (direct sun) to 1 (fully diffuse), set by the preview
+// from the sky's light rig (project setting `shader_globals/sky_overcast`). Under
+// overcast the sun highlight widens (a smaller exponent) and weakens, so asphalt shows
+// soft sheen instead of a hot spot.
+global uniform float sky_overcast;
+// The sharpness left, and the strength left, of a highlight under full overcast.
+const float OVERCAST_SHARPNESS_LEFT = 0.3;
+const float OVERCAST_HIGHLIGHT_LEFT = 0.6;
+
 // Per-pixel sun highlight strength and sharpness multiplier, set by the family
 // body and read in light(). The lit family uses ksSpecular times txMaps red (and
 // txMaps green for sharpness); the multilayer family ksSpecular times the base
@@ -66,7 +75,8 @@ void light() {
 	if (n_dot_l > 0.0) {
 		vec3 half_vector = normalize(LIGHT + VIEW);
 		float sharpness = max(ks_specular_exp * gloss_mask, MIN_SPECULAR_EXP);
+		sharpness = max(sharpness * mix(1.0, OVERCAST_SHARPNESS_LEFT, sky_overcast), MIN_SPECULAR_EXP);
 		float highlight = pow(max(dot(NORMAL, half_vector), 0.0), sharpness);
-		SPECULAR_LIGHT += sun * spec_strength * highlight;
+		SPECULAR_LIGHT += sun * spec_strength * highlight * mix(1.0, OVERCAST_HIGHLIGHT_LEFT, sky_overcast);
 	}
 }

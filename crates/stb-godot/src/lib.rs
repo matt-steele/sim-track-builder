@@ -31,6 +31,7 @@ mod sector_api;
 pub mod session;
 mod shading_api;
 pub mod shading_view;
+mod sky_api;
 mod start_api;
 mod terrain_api;
 pub mod terrain_session;

@@ -16,3 +16,10 @@ window/stretch/mode="disabled"
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
+
+[shader_globals]
+
+sky_overcast={
+"type": "float",
+"value": 0.0
+}

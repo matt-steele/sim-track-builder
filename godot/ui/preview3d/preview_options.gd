@@ -7,6 +7,8 @@ extends HBoxContainer
 signal relief_changed(on: bool)
 ## The Drive button was pressed: show the track from the driver's seat.
 signal drive_requested
+## The Sky button was switched: show or hide the Sky card.
+signal sky_toggled(on: bool)
 ## A new height exaggeration was chosen; `factor` is the vertical scale (1 is true height).
 signal exaggeration_changed(factor: float)
 
@@ -17,6 +19,8 @@ const INSET_PX := 8.0
 const RELIEF_TEXT := "Relief"
 const EXAGGERATION_TEXT := "Height"
 const RELIEF_TIP := "Shade the ground and draw contour lines so hills show up."
+const SKY_TEXT := "Sky"
+const SKY_TIP := "Set the place, date, time and weather: the sun, sky, clouds and shadows follow."
 const DRIVE_TEXT := "Drive the line"
 const DRIVE_TIP := "See the track from the driver's seat, moving along the racing line. There is no car simulation."
 const EXAGGERATION_TIP := "Stretch heights up to see small hills. The track data is not changed."
@@ -24,6 +28,7 @@ const EXAGGERATION_TIP := "Stretch heights up to see small hills. The track data
 var relief_box := CheckBox.new()
 var exaggeration_box := OptionButton.new()
 var drive_button := Button.new()
+var sky_button := Button.new()
 
 
 func _init() -> void:
@@ -44,6 +49,12 @@ func _init() -> void:
 	exaggeration_box.tooltip_text = EXAGGERATION_TIP
 	exaggeration_box.item_selected.connect(func(i: int) -> void: exaggeration_changed.emit(Relief.exaggeration_at(i)))
 	add_child(exaggeration_box)
+	sky_button.text = SKY_TEXT
+	sky_button.tooltip_text = SKY_TIP
+	sky_button.toggle_mode = true
+	sky_button.focus_mode = Control.FOCUS_NONE
+	sky_button.toggled.connect(func(on: bool) -> void: sky_toggled.emit(on))
+	add_child(sky_button)
 	drive_button.text = DRIVE_TEXT
 	drive_button.tooltip_text = DRIVE_TIP
 	drive_button.focus_mode = Control.FOCUS_NONE

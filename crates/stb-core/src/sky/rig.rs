@@ -9,6 +9,8 @@
 //!
 //! Colours are display (sRGB) values from 0 to 1, as Godot's colour uniforms take them.
 
+use serde::Serialize;
+
 use super::solar::SunPosition;
 
 /// An RGB colour, display values 0 to 1.
@@ -61,9 +63,9 @@ const CLOUD_SUN_TINT: f64 = 0.6;
 const WHITE: Rgb = [1.0, 1.0, 1.0];
 /// Visibility in the clearest and haziest air, metres, and how much overcast adds to
 /// the haze. Fog density is `ln(1 / 0.02) / visibility` (2% contrast left there).
-const MAX_VISIBILITY_M: f64 = 60_000.0;
-const MIN_VISIBILITY_M: f64 = 2_500.0;
-const OVERCAST_HAZE: f64 = 0.35;
+const MAX_VISIBILITY_M: f64 = 120_000.0;
+const MIN_VISIBILITY_M: f64 = 8_000.0;
+const OVERCAST_HAZE: f64 = 0.2;
 const CONTRAST_THRESHOLD_LN: f64 = 3.912;
 /// Tone changes under full overcast: exposure up, contrast and saturation down.
 const OVERCAST_EXPOSURE: f64 = 0.2;
@@ -73,7 +75,7 @@ const OVERCAST_SATURATION: f64 = 0.2;
 const LUMA: Rgb = [0.2126, 0.7152, 0.0722];
 
 /// Everything a viewer needs to light a track under one sky.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct LightRig {
     /// Unit vector towards the sun in world space (x east, y up, north is -z).
     pub to_sun: [f64; 3],

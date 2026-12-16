@@ -57,7 +57,7 @@ impl Weather {
         }
     }
 
-    /// How hazy the air is, 0 (crisp, about 60 km visibility) to 1 (about 2.5 km).
+    /// How hazy the air is, 0 (crisp, about 120 km visibility) to 1 (about 8 km).
     #[must_use]
     pub const fn haze(self) -> f64 {
         match self {
