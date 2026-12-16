@@ -2,7 +2,7 @@
 
 **Done when:** On a circuit the pavement seams are evenly spaced all the way round, including across the start line, and the pit lane has seams running square across it too
 
-**Status:** in progress (PR 1/1 open)
+**Status:** merged (PR #348)
 
 ## What exists now
 
