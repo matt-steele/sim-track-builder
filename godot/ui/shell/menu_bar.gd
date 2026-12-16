@@ -23,7 +23,6 @@ const SEARCH_TEXT := "Search"
 ## Shortcut shown on the Search button.
 const SEARCH_KEY_TEXT := "Ctrl+K"
 
-var app_name := Label.new()
 var menus := MenuBar.new()
 ## The file name and last export, on the right.
 var status := Label.new()
@@ -40,9 +39,6 @@ func _init() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", GAP)
 	add_child(row)
-	app_name.text = ProjectSettings.get_setting("application/config/name", "")
-	app_name.theme_type_variation = EditorTheme.TITLE_VARIATION
-	row.add_child(app_name)
 	menus.flat = true
 	row.add_child(menus)
 	var spacer := Control.new()
