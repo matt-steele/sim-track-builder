@@ -1,6 +1,7 @@
 //! The wear painted into the road's macro image (T-175, T-204), in the atlas columns
 //! the lap's road meshes read.
 
+use super::seams::seam_darkness;
 use super::track::WearProfile;
 use crate::mesh::RoadAtlas;
 use crate::texture::Image;
@@ -53,7 +54,7 @@ pub fn paint_wear(profile: &WearProfile, atlas: &RoadAtlas, side: u32) -> Image 
 }
 
 /// Paints `piece`'s column: each texel's place along the lap and across the road,
-/// inverted from [`RoadAtlas::uv`], darkened by the layers' density there, or by a mark's if that is darker.
+/// inverted from [`RoadAtlas::uv`], darkened by the layers' density there, or by a mark's or a pavement seam's if that is darker.
 fn paint_piece(rgba: &mut [u8], profile: &WearProfile, atlas: &RoadAtlas, side: u32, piece: usize) {
     // Step 1: metres per texel, where the piece starts (on a tile, as the UVs do) and
     // the column's centre and texel range.
@@ -70,6 +71,8 @@ fn paint_piece(rgba: &mut [u8], profile: &WearProfile, atlas: &RoadAtlas, side: 
             return;
         };
         let spans = profile.mark_spans(along);
+        // The seam across the road here, if any: the same at every place across it.
+        let seam = seam_darkness(along);
         let reach = layers.reach_m();
         for x in first..last {
             let lateral = (x as f64 + 0.5) * texel_m - centre;
@@ -80,9 +83,9 @@ fn paint_piece(rgba: &mut [u8], profile: &WearProfile, atlas: &RoadAtlas, side: 
             } else {
                 DARKEST * layers.density(across)
             };
-            let darkness = spans
-                .iter()
-                .fold(layered, |dark, span| dark.max(span.darkness_at(lateral)));
+            let darkness = spans.iter().fold(layered.max(seam), |dark, span| {
+                dark.max(span.darkness_at(lateral))
+            });
             if darkness > 0.0 {
                 let shade = (f64::from(u8::MAX) * (1.0 - darkness)).round() as u8;
                 let at = (y * side as usize + x) * RGBA;

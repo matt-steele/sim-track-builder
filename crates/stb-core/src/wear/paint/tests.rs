@@ -108,3 +108,25 @@ fn a_mark_darkens_its_streak_over_the_layers_and_only_there() {
         "past its end"
     );
 }
+
+#[test]
+fn a_seam_crosses_the_whole_road_square_to_its_edge() {
+    // No wear at all (strength 0), so any dark texel is a seam. At each of the first
+    // seams, every place across the road is darkened by the same amount; between
+    // seams the road is untouched.
+    let atlas = RoadAtlas::new(256.0, 10.0, 4.0).unwrap();
+    let image = paint_wear(&steady(200.0, 0.0, 0.0), &atlas, 1024);
+    // A texel's centre is up to half a texel off the seam, so it is a little lighter than
+    // the seam's own darkest.
+    let darkest = (f64::from(u8::MAX) * (1.0 - crate::wear::SEAM_DARKNESS)).round() as u8;
+    for index in 1..4 {
+        let along = crate::wear::seam_at(index);
+        for across in [-4.0, -1.0, 0.0, 2.5, 4.5] {
+            let shade = red_at(&image, atlas.uv(along, across, 0));
+            assert!(shade <= darkest + 30, "seam {index} at {across}: {shade}");
+            assert!(shade < u8::MAX, "seam {index} at {across}");
+        }
+        let between = f64::midpoint(along, crate::wear::seam_at(index + 1));
+        assert_eq!(red_at(&image, atlas.uv(between, 0.0, 0)), u8::MAX);
+    }
+}
