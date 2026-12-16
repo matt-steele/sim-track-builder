@@ -277,7 +277,8 @@ func rebuild() -> String:
 	if error != "":
 		return error
 	# The land's ground material (T-216) changes no mesh, only the textures.
-	track_materials.set_ground(_session.ground_material())
+	if track_materials.set_ground(_session.ground_material()):
+		_refresh_ground_material()
 	_sync_tiles()
 	road.mesh = MeshBuilder.array_mesh(preview.road_mesh())
 	wear.request(_session, track_materials.texture_side)
@@ -399,6 +400,13 @@ func frame() -> void:
 ## Switches the relief overlay (hillshade, tint, contours) on the ground on or off.
 func set_relief(on: bool) -> void:
 	relief_on = on
+	_refresh_ground_material()
+
+
+## Gives every ground tile a fresh copy of the land material. The tiles draw a copy (it may
+## carry the relief overlay), so a change to the shared material (the ground material,
+## the site photo) reaches them only through this.
+func _refresh_ground_material() -> void:
 	_land_material = null
 	for tile in tiles:
 		tile.material_override = _ground_material()
@@ -468,7 +476,7 @@ func _process(delta: float) -> void:
 	if preview.poll_ground():
 		_show_new_ground()
 	if wear.poll():
-		track_materials.set_road_macro(wear.image_rgba())
+		_show_wear()
 
 
 ## Waits for the ground being fitted on the worker, if any, and draws it, and the
@@ -478,7 +486,14 @@ func finish_ground() -> void:
 	if preview.finish_ground():
 		_show_new_ground()
 	if wear.finish():
-		track_materials.set_road_macro(wear.image_rgba())
+		_show_wear()
+
+
+## Draws the road's wear (T-175) and the land's site photo (T-218) the worker made.
+func _show_wear() -> void:
+	track_materials.set_road_macro(wear.image_rgba())
+	track_materials.set_land_macro(wear.land_rgba())
+	_refresh_ground_material()
 
 
 ## Draws ground fitted on the worker (T-183): the tiles it changed, and the walls and

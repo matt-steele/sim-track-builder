@@ -43,3 +43,24 @@ func test_an_unknown_choice_is_refused_by_the_core() -> void:
 	var section := _section(errors)
 	check(TrackSession.new().set_ground_material("tarmac") != "", "unknown id accepted")
 	check(section.session.ground_material() == "lawn", "changed")
+
+
+func test_the_site_photo_choice_waits_for_a_photo() -> void:
+	var errors: Array[String] = []
+	var section := _section(errors)
+	var index := -1
+	for i in section.options.size():
+		if section.options[i]["needs_photo"]:
+			index = i
+	check(index >= 0, "the core lists no photo choice")
+	check(section.picker.is_item_disabled(index), "enabled without a photo")
+	check(section.picker.get_item_tooltip(index) == section.NEEDS_PHOTO_TEXT, "tooltip")
+	check(not section.apply(index) and errors.size() == 1 and errors[0] != "", "refused with the core's reason")
+	# With a photo it opens up and can be picked.
+	var image := Image.create_empty(8, 8, false, Image.FORMAT_RGB8)
+	check(section.session.load_photo(image.save_jpg_to_buffer(0.9), "image/jpeg", 8, 8) == "", "photo")
+	section.refresh()
+	check(not section.picker.is_item_disabled(index) and section.picker.get_item_tooltip(index) == "", "still off")
+	check(section.apply(index), "refused with a photo")
+	section.refresh()
+	check(section.picker.selected == index, "not picked")

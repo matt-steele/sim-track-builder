@@ -14,18 +14,23 @@
 //! changes its input, so the editor can check an edit before keeping it.
 
 mod asset;
+mod decode;
 mod error;
 
 pub use asset::{
     ACCEPTED_MEDIA_TYPES, ASSET_ID_PREFIX, ImageAsset, JPEG_QUALITY, MAX_IMAGE_BYTES, MAX_IMAGE_PX,
     asset_id_of,
 };
+pub use decode::decode_image;
 pub use error::PhotoError;
 
 use serde::{Deserialize, Serialize};
 
 use crate::layout::PlanPoint;
 
+/// What the user confirms before a photo is added (T-210, Matt's wording, to be shown
+/// as it is): only the authoring tool is licensed, so the photo's rights are the user's.
+pub const RIGHTS_NOTICE: &str = "By uploading a photo, you confirm that you own it or have the necessary rights and permissions to use it. You are solely responsible for ensuring your upload doesn't infringe any copyright, trademark, privacy, or other rights of any third party.";
 /// Narrowest the photo may be scaled to, metres (as the web app).
 pub const MIN_WIDTH_M: f64 = 5.0;
 /// Widest the photo may be scaled to, metres (as the web app).

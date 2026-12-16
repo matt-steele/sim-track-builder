@@ -45,17 +45,23 @@ fn quad(from: &Frame, to: &Frame, side: f64) -> PaintQuad {
 /// neighbouring rows (the last joins the first on a closed lap, not on an open road).
 #[must_use]
 pub fn edge_line_quads(line: &Centreline) -> Vec<PaintQuad> {
-    let frames = line.frames();
+    edge_line_quads_along(line.frames(), line.is_open())
+}
+
+/// [`edge_line_quads`] for road rows `frames` that are `open` or close into a lap: what
+/// the 3D preview has, which keeps frames rather than a [`Centreline`].
+#[must_use]
+pub fn edge_line_quads_along(frames: &[Frame], open: bool) -> Vec<PaintQuad> {
     // Step 1: the pairs of neighbouring rows to join.
-    let pairs = if line.is_open() {
+    let pairs = if open {
         frames.len().saturating_sub(1)
     } else {
         frames.len()
     };
-    // Step 2: a quad on each side for each pair.
+    // Step 2: a quad on each side for each pair, the last row's neighbour wrapping to the first.
     let mut quads = Vec::with_capacity(pairs * 2);
     for (i, from) in frames.iter().enumerate().take(pairs) {
-        let to = line.wrapped(i + 1);
+        let to = &frames[(i + 1) % frames.len()];
         quads.push(quad(from, to, 1.0));
         quads.push(quad(from, to, -1.0));
     }

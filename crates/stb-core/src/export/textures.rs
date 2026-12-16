@@ -17,7 +17,9 @@ pub use kinds::SurfaceTexture;
 use super::error::ExportError;
 use crate::acdata::AiParams;
 use crate::kn5::Texture;
+use crate::mesh::PlanFrame;
 use crate::scene::{LayerTextures, TextureLayout};
+use crate::site_photo::{SitePhoto, macro_side as land_macro_side};
 use crate::texture::{GroundMaterial, encode_dds_as};
 use crate::track::{Centreline, Frame};
 use crate::wear::{macro_side, road_wear};
@@ -168,6 +170,25 @@ pub fn road_macro(
         name: kind.file_name().to_owned(),
         data: encode_dds_as(&image, kind.format()).expect("macro_side gives whole blocks"),
     })
+}
+
+/// The land's macro texture for an export of `side` pixels (T-218): the site `photo`
+/// laid over `frame` (the land's square, see [`TextureLayout`]) at [`land_macro_side`]
+/// pixels, compressed like the plain macro. It belongs to one track and one photo, so it
+/// is made for every export and never kept.
+///
+/// # Panics
+///
+/// Never: [`land_macro_side`] gives whole blocks of a side an image may have.
+#[must_use]
+pub fn land_macro(photo: &SitePhoto, frame: &PlanFrame, side: u32) -> Texture {
+    let kind = SurfaceTexture::LandMacro;
+    let image = photo.macro_image(frame, land_macro_side(side));
+    Texture {
+        kind: TEXTURE_KIND,
+        name: kind.file_name().to_owned(),
+        data: encode_dds_as(&image, kind.format()).expect("land_macro_side gives whole blocks"),
+    }
 }
 
 /// Whether the cache holds `kind` at `side` pixels (for tests).

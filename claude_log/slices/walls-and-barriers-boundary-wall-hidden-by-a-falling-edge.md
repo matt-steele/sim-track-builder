@@ -2,7 +2,7 @@
 
 **Done when:** Every export's land runs 60 m past the boundary wall and falls at least the wall's height by its edge, and the wall is collision-only, so the player never sees it.
 
-**Status:** in review (PR stack)
+**Status:** merged (PR #327)
 
 ## What exists now
 
