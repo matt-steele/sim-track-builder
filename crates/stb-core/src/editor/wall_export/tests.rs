@@ -82,16 +82,25 @@ fn walls_stand_on_the_exported_ground() {
     let NodeKind::Mesh(mesh) = &node.kind else {
         panic!("a mesh");
     };
-    // Every foot vertex is sunk just under the ground beneath it.
+    // The lowest foot is sunk just under the lowest ground beneath any of the wall's
+    // vertices (a section stands on the lower of its two faces' ground).
     let low = mesh
         .vertices
         .iter()
         .map(|v| v.position[1])
         .fold(f32::MAX, f32::min);
-    let foot = mesh.vertices.iter().find(|v| v.position[1] == low).unwrap();
-    let [x, y, z] = foot.position.map(f64::from);
-    let under = ground.nearest_height(Vec3::new(x, y, z)).unwrap();
-    assert!((under - WALL_SINK_M - y).abs() < 1e-3, "{under} {y}");
+    let lowest_ground = mesh
+        .vertices
+        .iter()
+        .map(|v| {
+            let [x, y, z] = v.position.map(f64::from);
+            ground.nearest_height(Vec3::new(x, y, z)).unwrap()
+        })
+        .fold(f64::MAX, f64::min);
+    assert!(
+        (lowest_ground - WALL_SINK_M - f64::from(low)).abs() < 1e-3,
+        "{lowest_ground} {low}"
+    );
 }
 
 #[test]

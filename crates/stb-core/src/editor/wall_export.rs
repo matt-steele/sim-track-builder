@@ -61,6 +61,7 @@ impl Editor {
             sections: wall_sections(wall, span, layout, &edge_height, &|s| {
                 kerbs.width_at(wall.side, s)
             }),
+            hidden: false,
         })
     }
 }

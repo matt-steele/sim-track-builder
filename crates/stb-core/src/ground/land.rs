@@ -20,6 +20,7 @@
 //! - Triangles inside a hole (road, pit lane, area) are left out.
 
 mod decks;
+mod edge;
 mod error;
 mod grid;
 mod holes;
@@ -51,6 +52,13 @@ pub use sources::{open_road_rings, open_road_seams};
 
 /// How far the land reaches past the road, pit lane and areas, metres.
 pub const LAND_MARGIN_M: f64 = 100.0;
+/// How far the land runs on past the playable box (where the boundary wall stands),
+/// falling away, metres (T-217).
+pub const LAND_SKIRT_M: f64 = 60.0;
+/// How far the land has sunk by the end of the skirt, metres: the boundary wall's
+/// height (6 m) and 2 m more, so past the wall the world visibly falls away by more
+/// than the wall stands.
+pub const LAND_SKIRT_DROP_M: f64 = 8.0;
 /// Spacing of the land's grid points, metres: fine enough for a 10 m terrain point
 /// and the blend, coarse enough that a large circuit stays a few hundred thousand vertices.
 pub const LAND_SPACING_M: f64 = 4.0;
@@ -88,6 +96,10 @@ pub struct LandSpec {
     pub max_slope: f64,
     /// Widest gap between two seams graded straight across, metres; zero turns it off.
     pub gap_fill_m: f64,
+    /// Width of the falling skirt past the margin, metres; zero leaves the edge level.
+    pub skirt_m: f64,
+    /// How far the land has sunk by the skirt's end, metres.
+    pub skirt_drop_m: f64,
 }
 
 impl Default for LandSpec {
@@ -101,6 +113,8 @@ impl Default for LandSpec {
             max_blend_m: LAND_MAX_BLEND_M,
             max_slope: LAND_MAX_SLOPE,
             gap_fill_m: LAND_GAP_FILL_M,
+            skirt_m: LAND_SKIRT_M,
+            skirt_drop_m: LAND_SKIRT_DROP_M,
         }
     }
 }
@@ -162,6 +176,10 @@ impl LandSpec {
         let ok = positive(self.margin_m)
             && positive(self.spacing_m)
             && positive(self.blend_m)
+            && self.skirt_m.is_finite()
+            && self.skirt_m >= 0.0
+            && self.skirt_drop_m.is_finite()
+            && self.skirt_drop_m >= 0.0
             && self.shoulder_m.is_finite()
             && self.blend().is_valid();
         if ok { Ok(()) } else { Err(LandError::BadSpec) }

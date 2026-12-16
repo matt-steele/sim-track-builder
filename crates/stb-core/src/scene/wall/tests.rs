@@ -15,6 +15,7 @@ fn build(kind: WallKind, y: f64) -> WallBuild {
                 along_m: f64::from(i),
             })
             .collect(),
+        hidden: false,
     }
 }
 
@@ -146,4 +147,21 @@ fn added_walls_follow_the_scenes_own_materials_and_nodes() {
         panic!("a mesh after the dummy");
     };
     assert_eq!(m.material, 1);
+}
+
+#[test]
+fn a_hidden_wall_keeps_its_collision_name_but_is_not_drawn() {
+    let ground = level(0.0);
+    let mut hidden = build(WallKind::Concrete, 0.0);
+    hidden.hidden = true;
+    let parts = wall_parts(&[build(WallKind::Concrete, 0.0), hidden], &ground, 0, 1000);
+    let drawn: Vec<(&str, bool)> = parts
+        .nodes
+        .iter()
+        .filter_map(|n| match &n.kind {
+            NodeKind::Mesh(m) => Some((n.name.as_str(), m.visible)),
+            NodeKind::Dummy { .. } => None,
+        })
+        .collect();
+    assert_eq!(drawn, vec![("01WALL1", true), ("02WALL2", false)]);
 }

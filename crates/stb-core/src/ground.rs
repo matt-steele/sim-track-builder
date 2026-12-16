@@ -79,8 +79,9 @@ pub use imported::{
 };
 pub use land::{
     HoleIndex, LAND_BLEND_M, LAND_GAP_FILL_M, LAND_MARGIN_M, LAND_MAX_BLEND_M, LAND_MAX_SLOPE,
-    LAND_SHOULDER_M, LAND_SPACING_M, LandError, LandSources, LandSpec, MAX_LAND_NODES, NearestSeam,
-    SeamIndex, build_land, conform, open_road_rings, open_road_seams,
+    LAND_SHOULDER_M, LAND_SKIRT_DROP_M, LAND_SKIRT_M, LAND_SPACING_M, LandError, LandSources,
+    LandSpec, MAX_LAND_NODES, NearestSeam, SeamIndex, build_land, conform, open_road_rings,
+    open_road_seams,
 };
 pub use land_blend::{
     LandBlend, MAX_FALLOFF_WIDTH_M, MAX_GAP_FILL_M, MAX_MAX_SLOPE, MIN_FALLOFF_WIDTH_M,
