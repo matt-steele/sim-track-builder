@@ -4,11 +4,11 @@
 //! drag is one undo step, because the editor merges repeated height edits of one point.
 //! Positions are AC1 world metres (Y up), the preview's coordinates.
 
-use stb_core::ground::{AreaOutline, ground_mesh, knots, point_info};
+use stb_core::ground::{AreaOutline, SurfaceKind, ground_mesh, knots, point_info};
 use stb_core::handle::{AxisDrag, DragConstraint, Ray};
 use stb_core::layout::to_world;
 use stb_core::math::{UP, Vec3};
-use stb_core::scene::preview_meshes;
+use stb_core::scene::{land_plan, preview_meshes};
 
 use super::runoff::AREA_HANDLE_SEPARATOR;
 use super::{Session, describe_error};
@@ -88,7 +88,18 @@ impl Session {
             return Vec::new();
         };
         let built: Vec<AreaOutline> = outlines.into_iter().filter_map(Result::ok).collect();
-        self.area_ground.get_or(built, |built| solve_ground(built))
+        let mut meshes = self.area_ground.get_or(built, |built| solve_ground(built));
+        // Grass lies under the land's square, which follows the road (T-165).
+        if let Ok(frames) = self.editor.road_frames() {
+            let plan = land_plan(&frames);
+            for mesh in meshes
+                .iter_mut()
+                .filter(|m| m.surface == SurfaceKind::Grass.name())
+            {
+                mesh.arrays.apply_plan(&plan);
+            }
+        }
+        meshes
     }
 
     /// A number that changes whenever [`Session::runoff_meshes`] would return

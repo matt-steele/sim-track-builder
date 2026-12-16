@@ -6,6 +6,7 @@ mod build;
 mod error;
 mod fit;
 mod kerb;
+mod layout;
 mod markers;
 mod material;
 mod paint;
@@ -30,11 +31,19 @@ pub use fit::{
     straightest_start,
 };
 pub use kerb::{KERB_STRIPE_TILE_M, KERB_STRIPS, kerb_meshes, kerb_nodes, outer_edges};
+pub use layout::{
+    GRASS_NORMAL_TILE_M, LAND_FRAME_M, ROAD_ATLAS_M, ROAD_NORMAL_TILE_M, TextureLayout,
+    grass_normal_mult, land_plan, road_normal_mult,
+};
 pub use markers::{
     MAX_SLOTS, MarkerLayout, is_marker, marker_extent, marker_mesh, place_markers,
     place_markers_with_pits,
 };
-pub use material::{AreaTextures, SceneAssets, surface_material};
+pub use material::{
+    AREA_GRAIN_TILE_M, AreaTextures, DetailTiles, FresnelLook, GRASS_FRESNEL, LayerNames,
+    LayerTextures, MULTILAYER_SHADER, NM_DETAIL_SHADER, ROAD_FRESNEL, SceneAssets,
+    surface_material,
+};
 pub use paint::{
     PAINT_MESH_PREFIX, PAINT_TEXTURE_SIDE, paint_image, paint_material, paint_meshes,
     paint_texture_name,

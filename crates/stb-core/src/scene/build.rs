@@ -1,16 +1,13 @@
 //! Builds the whole `.kn5` for a track from its centreline.
 
 use super::PitScene;
-use super::Surface;
-use super::area::{GroundScene, area_and_land_nodes};
+use super::area::GroundScene;
 // Re-exported here too, where the scene modules have always found it.
 pub use super::error::SceneError;
-use super::kerb::kerb_nodes;
+use super::layout::TextureLayout;
 use super::markers::{MarkerLayout, place_markers, place_markers_with_pits};
-use super::material::kerb_material_index;
-use super::material::{
-    GRASS_MATERIAL_INDEX, MARKER_MATERIAL_INDEX, ROAD_MATERIAL_INDEX, SceneAssets, scene_materials,
-};
+use super::material::DetailTiles;
+use super::material::{MARKER_MATERIAL_INDEX, SceneAssets, scene_materials};
 use super::paint::add_paint;
 use super::spawn::{SPAWN_CLEARANCE_M, ground_probe, stand_spawns};
 use super::timing::timing_gates;
@@ -19,20 +16,19 @@ use super::wall::{WallBuild, add_walls};
 use crate::grid::GridShape;
 use crate::ground::GroundMesh;
 use crate::kerb::KerbBands;
-use crate::kn5::{Kn5, Mesh, Node};
-use crate::mesh::{RibbonSpec, open_ribbon_meshes, ribbon_meshes};
+use crate::kn5::{Kn5, Node};
 use crate::timing::{AUTOMATIC_SECTOR_FRACTIONS, TimingError, sector_distances};
 use crate::track::{Centreline, Frame};
 
 /// Default grass band width either side of the road, metres.
 pub const DEFAULT_GRASS_M: f64 = 30.0;
-/// Default metres of road per texture repeat along the track.
+/// Default metres per repeat of the road's detail texture.
 pub const DEFAULT_UV_ALONG_M: f64 = 10.0;
-/// Default metres per texture repeat across a grass band.
+/// Default metres per repeat of the grass's detail texture.
 pub const DEFAULT_GRASS_TILE_M: f64 = 10.0;
 pub use crate::grid::{DEFAULT_GRID_SLOTS, DEFAULT_PIT_BOXES};
 /// Largest vertex count per ground mesh; stays under the kn5 limit.
-const MESH_VERTEX_LIMIT: usize = 60_000;
+pub(super) const MESH_VERTEX_LIMIT: usize = 60_000;
 /// Most the heading may change, radians, over the stretch the grid and pits use (about 0.6 degrees).
 pub(super) const STRAIGHT_TOLERANCE_RAD: f64 = 0.01;
 /// Strips across a road with no profile (MESH-1 asks for 4 or more). Banking alone
@@ -44,19 +40,6 @@ pub const MAX_ROAD_COLUMN_M: f64 = 0.75;
 /// Strips across a grass band.
 pub const GRASS_STRIPS: usize = 1;
 
-/// How one ribbon is textured and cut.
-#[derive(Clone, Copy)]
-struct RibbonLook {
-    /// Material index in the `.kn5`.
-    material: i32,
-    /// Metres across the ribbon per texture repeat.
-    across_tile_m: f64,
-    /// Strips across the ribbon.
-    strips: usize,
-    /// Whether the ribbon follows an open line (the pit lane) rather than the loop.
-    open: bool,
-}
-
 /// What to build.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SceneSpec {
@@ -64,9 +47,10 @@ pub struct SceneSpec {
     pub name: String,
     /// Grass band width on each side of the road, metres.
     pub grass_width_m: f64,
-    /// Metres of track per texture repeat along the road and grass.
+    /// Metres per repeat of the road's detail texture (its multilayer `multR`, which
+    /// tiles in world X and Z; T-165).
     pub uv_along_tile_m: f64,
-    /// Metres per texture repeat across a grass band.
+    /// Metres per repeat of the grass's detail texture.
     pub grass_tile_m: f64,
     /// Grid slots to place, 1 to 24.
     pub grid_slots: usize,
@@ -139,40 +123,6 @@ impl SceneSpec {
     }
 }
 
-/// Builds the ribbons for one surface and names each mesh `<sector><KEY><n>`.
-fn named_ribbons(
-    line: &Centreline,
-    surface: Surface,
-    range: &dyn Fn(&Frame) -> (f64, f64),
-    spec: &SceneSpec,
-    look: RibbonLook,
-    counter: &mut usize,
-) -> Result<Vec<Node>, SceneError> {
-    let ribbon = RibbonSpec {
-        lateral_range: range,
-        uv_along_tile_m: spec.uv_along_tile_m,
-        uv_across_tile_m: look.across_tile_m,
-        strips: look.strips,
-        material: look.material,
-        max_vertices: MESH_VERTEX_LIMIT,
-    };
-    let meshes: Vec<Mesh> = if look.open {
-        open_ribbon_meshes(line, &ribbon)
-    } else {
-        ribbon_meshes(line, &ribbon)
-    }
-    .map_err(SceneError::Mesh)?;
-    // Number each chunk: sector counts within the surface, the object number across all.
-    Ok(meshes
-        .into_iter()
-        .enumerate()
-        .map(|(i, mesh)| {
-            *counter += 1;
-            Node::mesh(&surface.mesh_name(i + 1, *counter), mesh)
-        })
-        .collect())
-}
-
 /// Strips across the road for `frames`: [`ROAD_STRIPS`] for a road without a
 /// profile (so such tracks export exactly as before), otherwise enough that no
 /// column is wider than [`MAX_ROAD_COLUMN_M`] on the widest frame.
@@ -184,67 +134,6 @@ pub fn road_strips(frames: &[Frame]) -> usize {
     }
     let widest = frames.iter().map(Frame::width).fold(0.0, f64::max);
     ((widest / MAX_ROAD_COLUMN_M).ceil() as usize).max(ROAD_STRIPS)
-}
-
-/// A lateral range at a frame, as [`RibbonSpec::lateral_range`] takes.
-type Range<'a> = &'a dyn Fn(&Frame) -> (f64, f64);
-
-/// The ground meshes: the road, a grass band beyond each edge (unless there is land),
-/// the pit lane's road on its own open line if there is one, then the areas, the
-/// land and the kerbs, numbered in that order.
-fn ground_nodes(line: &Centreline, spec: &SceneSpec) -> Result<Vec<Node>, SceneError> {
-    // The road keeps its full width; the kerbs lie outside it.
-    let road = |f: &Frame| (-f.half_width_right, f.half_width_left);
-    let pit_road = road;
-    // Each grass band starts past the kerbs and any area beside them.
-    let left = |f: &Frame| spec.grass_range(true, f);
-    let right = |f: &Frame| spec.grass_range(false, f);
-    // The road texture spans the road once across; grass repeats every `grass_tile_m`.
-    let road_look = RibbonLook {
-        material: ROAD_MATERIAL_INDEX,
-        across_tile_m: line.mean_width(),
-        strips: road_strips(line.frames()),
-        open: false,
-    };
-    let grass_look = RibbonLook {
-        material: GRASS_MATERIAL_INDEX,
-        across_tile_m: spec.grass_tile_m,
-        strips: GRASS_STRIPS,
-        open: false,
-    };
-    let pit_look = |lane: &Centreline| RibbonLook {
-        open: true,
-        strips: road_strips(lane.frames()),
-        ..road_look
-    };
-    let mut ribbons: Vec<(&Centreline, Surface, Range, RibbonLook)> =
-        vec![(line, Surface::Road, &road, road_look)];
-    if spec.land.is_none() {
-        ribbons.push((line, Surface::Grass, &left, grass_look));
-        ribbons.push((line, Surface::Grass, &right, grass_look));
-    }
-    ribbons.extend(
-        spec.pit
-            .iter()
-            .map(|p| (&p.lane, Surface::Pit, &pit_road as Range, pit_look(&p.lane))),
-    );
-    let mut count = 0;
-    let mut nodes = Vec::new();
-    for (on, surface, range, look) in ribbons {
-        nodes.extend(named_ribbons(on, surface, range, spec, look, &mut count)?);
-    }
-    // The areas and the land, then the kerbs last, so a track without kerbs exports
-    // exactly as before.
-    nodes.extend(area_and_land_nodes(spec, MESH_VERTEX_LIMIT, &mut count));
-    let kerb_material = kerb_material_index(spec.ground.is_some());
-    nodes.extend(kerb_nodes(
-        line,
-        &spec.kerbs,
-        kerb_material,
-        MESH_VERTEX_LIMIT,
-        &mut count,
-    ));
-    Ok(nodes)
 }
 
 /// Builds the `.kn5` for a track: road, grass and pit lane meshes named for AC's
@@ -266,9 +155,14 @@ pub fn build_scene(
         sector_distances(&spec.sector_fractions, line.length()).map_err(SceneError::Timing)?;
     // Materials: road, grass, the plain one for marker cubes, then the areas' if any.
     let with_kerbs = !spec.kerbs.is_empty();
-    let (materials, textures) = scene_materials(assets, spec.ground.is_some(), with_kerbs);
+    let tiles = DetailTiles::of(spec);
+    let (materials, textures) = scene_materials(assets, tiles, spec.ground.is_some(), with_kerbs);
+    // The macro images' layout, from the lap and the pit lane (T-165).
+    let pit_frames = spec.pit.as_ref().map_or(&[][..], |p| p.lane.frames());
+    let layout = TextureLayout::new(line.frames(), line.length(), pit_frames)
+        .ok_or(SceneError::BadSize("road width for the texture layout"))?;
     let mut root = Node::dummy(&format!("FBX: {}.fbx", spec.name), crate::kn5::IDENTITY);
-    root.children.extend(ground_nodes(line, spec)?);
+    root.children.extend(ground_nodes(line, spec, &layout)?);
     // The markers go after the ground, with the boxes on the pit lane if there is one.
     let (counts, shape) = (spec.road_markers(), &spec.grid);
     let mut markers = match &spec.pit {
@@ -303,12 +197,17 @@ pub fn build_scene(
     Ok(kn5)
 }
 
+mod ground;
+use ground::ground_nodes;
+
 #[cfg(test)]
 mod area_tests;
 #[cfg(test)]
 mod kerb_tests;
 #[cfg(test)]
 mod land_tests;
+#[cfg(test)]
+mod pit_tests;
 #[cfg(test)]
 mod strips_tests;
 #[cfg(test)]

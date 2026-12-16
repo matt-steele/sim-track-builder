@@ -22,6 +22,6 @@ pub use files::{
 pub use paths::PIT_LANE;
 pub use prepare::{StartAt, prepare_line};
 pub use render::{Bounds, MapView, draw_track};
-pub use textures::{MAX_CACHED_SIDE, SurfaceTexture, encoded, surface_texture};
+pub use textures::{MAX_CACHED_SIDE, SurfaceTexture, encoded, layer_textures, surface_texture};
 pub use verify::verify;
 pub use write::write_files;

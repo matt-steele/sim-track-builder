@@ -6,7 +6,7 @@ use super::paths::{
     SURFACES_INI, UI_JSON,
 };
 use super::render::{Bounds, MapView, draw_track};
-use super::textures::{SurfaceTexture, surface_texture};
+use super::textures::{SurfaceTexture, layer_textures, surface_texture};
 use crate::acdata::{
     AiParams, MapPlacement, Run, SpeedLimit, TrackInfo, map_ini, models_ini, surfaces_ini,
     ui_track_json, write_fast_lane, write_pit_lane,
@@ -246,6 +246,7 @@ pub fn build_track_files_with_ai(
             sand: surface_texture(SurfaceTexture::Sand, side),
         }),
         kerb: (!spec.scene.kerbs.is_empty()).then(|| surface_texture(SurfaceTexture::Kerb, side)),
+        layers: layer_textures(side),
     };
     let kn5_name = format!("{id}.{KN5_EXTENSION}");
     let mut files = vec![

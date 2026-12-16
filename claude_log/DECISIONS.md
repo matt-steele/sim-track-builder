@@ -524,3 +524,28 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 
 - **2026-12-16:** All widths keeps corner radii in metres (re-derives tightness) and pins unset straight lengths. **Alternatives:** warn and offer to keep radii (rejected: the scaling was never wanted); leave straights unpinned (rejected: default length follows width, so the lap still grew). **Why:** a width change must not undo the layout (T-146). Reverse: use `set_width` in `Document::set_all_widths`.
 - **2026-12-16:** T-148 is met by pointing a broken loop's message at Auto-close, since Close loop already falls back to it (T-101). **Alternative:** a new dialog (rejected: more UI for the same action).
+- **Choice:** the export's road, pit lane and grass use `ksMultilayer_fresnel_nm`, and
+  runoff, gravel and sand use `ksPerPixelMultiMap_NMDetail`, with Mugello's sampler names
+  and slots (`txDetailNM` in slot 21). Kerbs stay `ksPerPixel`. **Alternatives:**
+  `ksMultilayer_fresnel_nm4` (per-layer normal maps; seems to be Custom Shaders Patch
+  only), a multilayer for the areas too. **Why:** stock shaders only, so the export works
+  in plain AC and in Formula Libre; the areas need one detail, not four layers.
+- **Choice:** the mesh UV places the macro image in fixed squares: road and pit lane in a
+  1,024 m atlas (the lap, then the pit lane on the next whole piece, one column per
+  piece, pieces and columns on whole 4 m tiles), grass under a 4,096 m square centred on
+  the road. Ribbon meshes split where the piece changes. **Alternatives:** UV 0..1 over
+  each track's own extent (as Mugello's terrain does), per-track sizes. **Why:** fixed
+  sizes make `detailNMMult` a constant (256 road, 1,024 grass), so the preview's per-part
+  materials stay static; one column per piece gives every metre of road its own pixels
+  for slice 2's wear. A road longer than about 40 km reuses the first columns.
+- **Choice:** slice 1's layers are neutral: white macros, masks that pick layer R only,
+  area diffuse alpha 128 (half grain), fresnel 0.1 rising to 0.25 on the road and none on
+  grass. **Why:** the export looks as it did before while the plumbing lands; slice 2
+  paints the macros and masks.
+- **Choice:** BC3 where alpha means something (area diffuses, road macro, masks), BC1 for
+  colour and normal maps, the kerb left uncompressed; plain fills are one 4 px block.
+  **Why:** BC1 is half the size of BC3; the kerb's hard stripe edges are what BC1 does
+  worst, and it is small.
+- **Choice:** a new `materials` validator check: non-finite tiling values are errors; a
+  sampler a layered shader reads that is unbound, or names a texture the model lacks, is
+  a warning. **Why:** AC draws such a slot black or white with nothing in its log.
