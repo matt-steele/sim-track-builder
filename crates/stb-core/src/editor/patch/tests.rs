@@ -92,3 +92,42 @@ fn a_radius_must_be_a_number_and_belongs_to_corners() {
     assert!(doc.set_field(1, "radiusM", json!("wide")).is_err());
     assert!(doc.set_field(0, "radiusM", json!(30.0)).is_err());
 }
+
+#[test]
+fn widening_keeps_a_corners_radius_in_metres() {
+    let mut e = new_element(ElementKind::Corner, 8.0);
+    // A mid-range radius that both widths can reach.
+    let ElementSpec::Corner(c) = &mut e else {
+        panic!("not a corner");
+    };
+    c.tightness = 0.5;
+    let before = default_corner_radius(c);
+    set_width_keeping_radius(&mut e, 13.0);
+    let ElementSpec::Corner(c) = &e else {
+        panic!("not a corner");
+    };
+    assert_eq!(c.width_m, 13.0);
+    assert!((default_corner_radius(c) - before).abs() < 1e-9);
+}
+
+#[test]
+fn widening_a_straight_changes_only_its_width() {
+    let mut e = new_element(ElementKind::Straight, 8.0);
+    set_width_keeping_radius(&mut e, 13.0);
+    assert_eq!(e.width_m(), 13.0);
+}
+
+#[test]
+fn widening_pins_a_straights_default_length() {
+    let mut e = new_element(ElementKind::Straight, 8.0);
+    let ElementSpec::Straight(s) = &mut e else {
+        panic!("not a straight");
+    };
+    s.length_m = None;
+    let before = default_length_m(&e);
+    set_width_keeping_radius(&mut e, 13.0);
+    let ElementSpec::Straight(s) = &e else {
+        panic!("not a straight");
+    };
+    assert_eq!(s.length_m, Some(before));
+}
