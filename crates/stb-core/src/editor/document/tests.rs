@@ -177,3 +177,13 @@ fn errors_describe_themselves() {
             .contains("no element")
     );
 }
+
+#[test]
+fn all_widths_keeps_the_layout_where_it_is() {
+    let mut doc = Document::default();
+    let before = end_pose(&doc);
+    doc.set_all_widths(13.0);
+    let after = end_pose(&doc);
+    // Radii are unchanged in metres, so the far end does not move.
+    assert!((before.x - after.x).abs() < 1e-6 && (before.y - after.y).abs() < 1e-6);
+}

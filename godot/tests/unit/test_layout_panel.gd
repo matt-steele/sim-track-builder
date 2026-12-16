@@ -35,6 +35,7 @@ func test_gap_text_covers_every_state() -> void:
 	check(LayoutPanel.gap_text(open_far).contains("Close loop adds"), "explains the button")
 	check(LayoutPanel.gap_text({"wanted": false, "can_close": true, "closed": false, "gap_m": 0.2, "gap_deg": 0.0}) == "", "meets")
 	check(LayoutPanel.gap_text({"wanted": true, "can_close": false, "closed": false, "gap_m": 3.0, "gap_deg": 1.0}).begins_with("Loop no longer closes."), "broken")
+	check(LayoutPanel.gap_text({"wanted": true, "can_close": false, "closed": false, "gap_m": 3.0, "gap_deg": 1.0}).contains("Auto-close"), "broken loop points to Auto-close")
 	check(LayoutPanel.gap_text({"wanted": true, "can_close": true, "closed": true, "gap_m": 0.0, "gap_deg": 0.0}) == "", "closed")
 
 

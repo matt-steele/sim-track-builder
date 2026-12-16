@@ -427,6 +427,36 @@ Checked each report item against the current code first. None of the ten items w
   `Fn(f64, f64) -> f64` is ground with no road. **Why:** keeps tests and other callers
   on plain height functions while the editor passes its main road.
 
+## 2026-12-16: Terrain: grade evenly between nearby roads (T-164)
+
+- **Choice:** a gap fill inside the shared blend (`terrain::fill`, used by the 3D
+  preview and the export's land). For each of 8 compass directions it keeps the distance
+  to the nearest seam that way which faces the point squarely; the narrowest sum of a
+  direction and its opposite is the gap the point sits in. In a gap up to the fill width
+  the ground is graded straight from one seam's height to the other's (seams weighted by
+  length over distance squared, which is a straight line between parallel edges), fading
+  back to the ordinary blend over the next half of the width. **Alternatives:** a vector
+  "enclosure" sum of seam directions (tried: inside Laguna's hairpins it read only about
+  0.5, too close to a single road's 0.36 to tell apart); a screened-Poisson membrane
+  solve (the most natural shape, but a grid solve per rebuild and a different build for
+  the export's scattered land); just widening the shoulder (plateaus beside every road).
+  **Why:** each seam's own pull fades back to the natural ground, so between two raised
+  roads both had faded half-way across: up to 9 m troughs on Laguna Seca. Beside a
+  single road nothing lies on the other side, so nothing changes there.
+- **Choice:** seams seen end-on (far along a straight road, which also lies "east and
+  west" of a point beside it) mark no direction. **Why:** otherwise a straight road made
+  a gap with itself.
+- **Choice:** default fill width 50 m (`DEFAULT_GAP_FILL_M`), fade over the next 25 m.
+  **Alternatives:** 60 m with a 15 m fade (tried: where a sharp corner's sides open out
+  the fill ended in a 0.9-grade drop). **Why:** gaps up to about 60 m (all of Laguna's
+  hairpins and esses) grade almost fully, and the fade is no steeper than an embankment.
+  Existing tracks get it with no edits.
+- **Choice:** the preview's conform step now works node by node over a per-block segment
+  index (`terrain/conform/index.rs`) instead of segment by segment over a per-node array.
+  **Why:** the gap fill grew each node's state, and the old array became memory-bound.
+  Cost on Laguna Seca (release, this container): preview conform about 0.2 s before,
+  about 0.3 s now; export 1.5 s before, 1.8 s now. The node-by-node loop can now be
+  split across threads if the edit-performance work wants it.
 ## 2026-12-16: Kerbs: outside the track edge (T-160)
 
 Matt's request: kerbs start at the track edge and extend off the track, not onto the road. This reverses the first choice in [`decisions/kerbs.md`](decisions/kerbs.md).
@@ -476,6 +506,32 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   from the cloud dev machine. Matt's machines will differ; the ratios should hold.
 
 
+## 2026-12-16: Road mesh and materials: multilayer texture foundation (T-165)
+
+- **Choice:** our own BC1/BC3 block encoder (principal-axis range fit) instead of the
+  proposal's `texpresso`. **Alternatives:** `texpresso` `RangeFit` (wrote one colour per
+  block: a broken fast path), `texpresso` `ClusterFit` (about 170 ms per 512 px texture,
+  ten times the live re-export budget), `intel_tex_2` (prebuilt native binaries, ruled
+  out). **Why:** about 11 ms per 512 px texture, under 2/255 mean error, no dependency.
+  Reverse: swap `encode_level` in `texture/dds/format.rs` for a crate.
+- **Choice:** BC1 drops alpha (never the punch-through mode); BC3 alpha uses the block's
+  own min and max with the 8-value table. **Why:** BC1 is for colour-only textures, and a
+  mask or macro that needs alpha goes in BC3.
+- **Choice:** our multilayer shader now follows AC's real maths, taken from the Custom
+  Shaders Patch recreations of Kunos' shaders (`acc-shaders/recreated`): detail layers
+  tile in world X and Z (`multR` is repeats per metre), mask weights are not normalised,
+  the colour's alpha scales the highlight, and `ksMultilayer_fresnel*` replaces
+  `ksSpecular` with its fresnel term. The lit family's detail map is weighted by
+  `1 - diffuse alpha`, as AC's `MultiMap` shaders do. **Alternatives:** keep the T-057
+  guesses (UV tiling, normalised mask). **Why:** Mugello measured 20 m per U and 92 m per
+  V on its road with `multR` 2, which only makes sense in world space; Formula Libre
+  adopts these shaders, so they must match AC. Reverse: none sensible.
+- **Choice:** detail normal maps are mapped (`txDetailNM` with `detailNMMult` for
+  multilayer, `txNormalDetail` with `detailNormalBlend` for `NMDetail`) with a
+  `use_detail_normal_map` switch, and `use_fresnel_specular` marks `_fresnel` shaders.
+  **Why:** the gap the texture research found; the switches keep unbound samplers from
+  changing the look. In Godot the detail normal is blended over `txNormal` in tangent
+  space (a plain mix, as AC's non-reoriented path does).
 ## 3D preview: driver's-eye camera along the line (2026-12-16)
 
 - **Choice:** the camera rides the racing line at 0.95 m above the road surface, tilted to the
@@ -530,3 +586,7 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 - **Choice:** the merge inspector opens with "Joins element N, M m along it". **Why:** the
   review asked for the merge's place in metres; element and metres are what the user can find
   on the map and in the Track card.
+## Track layout: safe width and loop edits
+
+- **2026-12-16:** All widths keeps corner radii in metres (re-derives tightness) and pins unset straight lengths. **Alternatives:** warn and offer to keep radii (rejected: the scaling was never wanted); leave straights unpinned (rejected: default length follows width, so the lap still grew). **Why:** a width change must not undo the layout (T-146). Reverse: use `set_width` in `Document::set_all_widths`.
+- **2026-12-16:** T-148 is met by pointing a broken loop's message at Auto-close, since Close loop already falls back to it (T-101). **Alternative:** a new dialog (rejected: more UI for the same action).

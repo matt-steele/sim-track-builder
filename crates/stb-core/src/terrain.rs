@@ -13,6 +13,7 @@
 mod blend;
 pub mod brush;
 mod conform;
+mod fill;
 mod grid;
 mod mesh;
 mod raycast;
@@ -25,6 +26,7 @@ pub use blend::{
 };
 pub use brush::{Brush, Falloff};
 pub use conform::{ConformSpec, RoadSample, conform_to_road};
+pub use fill::{DEFAULT_GAP_FILL_M, SeamHit, facing};
 pub use grid::{GridSpec, Heightfield};
 pub use mesh::{TerrainMeshSpec, TileId, terrain_meshes, tile_counts, tile_mesh, tiles_near};
 pub use raycast::{MAX_RAY_STEPS, raycast};
