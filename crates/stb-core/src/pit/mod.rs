@@ -13,6 +13,7 @@ mod check;
 mod defaults;
 mod ends;
 mod export;
+mod fitted;
 mod markings;
 mod paint;
 mod place;
@@ -29,6 +30,7 @@ pub use ends::{BlendEnds, blend_ends};
 pub use export::{
     AI_LEAD_M, Ground, PIT_LIFT_M, PitExport, PitExportError, PitGround, pit_export, pit_lane_scene,
 };
+pub use fitted::{BLEND_RADIUS_M, MAX_KINK_DEG, mirrored, straight_run};
 pub use markings::{
     BOX_OUTLINE_RANGE_M, DEFAULT_BOX_LENGTH_M, DEFAULT_BOX_WIDTH_M, DEFAULT_HOT_LANE_M,
     DEFAULT_LINE_WIDTH_M, DEFAULT_SECONDARY_LANE_M, LINE_WIDTH_RANGE_M, MARKING_LANE_RANGE_M,
@@ -49,7 +51,7 @@ pub use defaults::{
     DEFAULT_AREA_OFFSET_M, DEFAULT_AREA_TAPER_M, DEFAULT_BOX_SPACING_M, DEFAULT_FIRST_BOX_M,
     DEFAULT_FLARE_M, DEFAULT_GAP_M, DEFAULT_LEAVE_DEG, DEFAULT_LIMITER_END_M,
     DEFAULT_LIMITER_START_M, DEFAULT_PIT_WIDTH_M, DEFAULT_SPEED_KMH, DEFAULT_TAPER_M,
-    FIRST_PIT_ELEMENT_ID, inside_side,
+    FIRST_PIT_ELEMENT_ID, PIT_ELEMENT_ID_PREFIX, inside_side,
 };
 pub use spec::{
     BlendPoint, BodyAnchor, Limiter, Merge, PitBoxes, PitElement, PitEnd, PitLaneSpec, Side,

@@ -33,7 +33,8 @@ impl Editor {
         }
         sources.add_circuit(road, &spec.scene.kerbs);
         let land = Landform::new(self.document().terrain_points());
-        spec.scene.land = Some(build_land(&sources, &land, &LandSpec::default())?);
+        let land_spec = self.document().land_blend().land(LandSpec::default());
+        spec.scene.land = Some(build_land(&sources, &land, &land_spec)?);
         Ok(spec)
     }
 }

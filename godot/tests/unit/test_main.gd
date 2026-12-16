@@ -438,6 +438,29 @@ func test_land_terrain_card_drives_the_map_and_inspector() -> void:
 	check(main.session.land_points().is_empty(), "point not removed")
 
 
+func test_land_terrain_points_work_in_the_3d_preview() -> void:
+	# A point added in the 3D preview, even on the road, is undoable, pickable and deletable.
+	var main := _main()
+	main.terrain_panel.set_editing(true)
+	main.terrain_panel.add_button.button_pressed = true
+	main.refresh()
+	var preview: SubViewportContainer = main.map_area.preview
+	check(preview.terrain_editing and preview.terrain_adding, "editing not passed to the preview")
+	var on_road: Vector2 = main.session.edge(TrackSession.EDGE_CENTRE)[10]
+	preview.terrain_tapped.emit(on_road)
+	var id: String = main.terrain_panel.selected_point
+	check(id != "" and preview.terrain_selected == id, "point not added or selection not passed on")
+	check(main.session.undo() and main.session.land_points().is_empty(), "add not undone")
+	check(main.session.redo(), "add not redone")
+	main.terrain_panel.clear_selection()
+	main.refresh()
+	preview.terrain_point_picked.emit(id)
+	check(main.terrain_panel.selected_point == id, "point not picked in the preview")
+	var key := InputEventKey.new()
+	key.keycode = KEY_DELETE
+	check(main.handle_shortcut(key) and main.session.land_points().is_empty(), "point not deleted")
+
+
 func test_kerbs_card_drives_the_map_and_inspector() -> void:
 	# Default kerbs show on the map; editing and adding a kerb selects it and shows the
 	# inspector; an end drag edits it; an element pick clears it; Delete removes it.

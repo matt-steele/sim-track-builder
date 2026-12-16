@@ -83,6 +83,7 @@ fn the_land_spec_converts_to_its_blend() {
             blend_m: LAND_BLEND_M,
             max_blend_m: LAND_MAX_BLEND_M,
             max_slope: LAND_MAX_SLOPE,
+            gap_fill_m: LAND_GAP_FILL_M,
         }
     );
 }

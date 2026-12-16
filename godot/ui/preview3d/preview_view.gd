@@ -26,6 +26,11 @@
 ##
 ## Walls (T-022): every wall that fits is drawn as the export builds it, in its kind's
 ## wall material, standing on the ground shown here.
+##
+## Land terrain points (T-178): with `terrain_editing` on, each point shows as a pin
+## (land_markers.gd) and clicks belong to the points, never the old ground handle: a
+## click picks a pin (or the point nearest the ground clicked), and with `terrain_adding`
+## on it adds a point there. Both go through the Land terrain card, so they can be undone.
 extends SubViewportContainer
 
 ## An elevation point's knob or arrow was pressed.
@@ -38,6 +43,10 @@ signal elevation_added(id: String)
 signal runoff_picked(id: String)
 ## A drag changed a drivable area point's height; the editor should refresh and save.
 signal runoff_edited
+## A click on the ground while adding terrain points; `at` is the map position.
+signal terrain_tapped(at: Vector2)
+## A terrain point's pin, or the ground near it, was clicked.
+signal terrain_point_picked(id: String)
 
 const OrbitCamera := preload("res://ui/preview3d/orbit_camera.gd")
 const MeshBuilder := preload("res://ui/preview3d/mesh_builder.gd")
@@ -48,6 +57,7 @@ const AreaLayer := preload("res://ui/preview3d/area_layer.gd")
 const TrackMaterials := preload("res://ui/preview3d/track_materials.gd")
 const Relief := preload("res://ui/preview3d/relief.gd")
 const PreviewOptions := preload("res://ui/preview3d/preview_options.gd")
+const LandMarkers := preload("res://ui/preview3d/land_markers.gd")
 const DriveMode := preload("res://ui/preview3d/drive_mode.gd")
 const SKY_SHADER := preload("res://shaders/track_sky.gdshader")
 
@@ -71,6 +81,9 @@ const CAMERA_FAR_M := 30000.0
 ## The controls hint in the corner: text, font size and inset, pixels.
 const HINT_TEXT := "Click ground: place handle · Drag knob: raise or lower · Drag or two-finger scroll: pan · Pinch or wheel: zoom toward the cursor · Option/Alt+drag, right-drag or Shift+scroll: turn · F: frame"
 const HINT_ELEVATION_TEXT := "Drag a knob: raise or lower that edge · Drag the arrow: slide the point · Add point, then click the road: add one · Drag elsewhere: pan · Option/Alt+drag or right-drag: turn · F: frame"
+const HINT_TERRAIN_TEXT := "Click a pin: select that point · Add point, then click the ground: add one · Drag: pan · Option/Alt+drag or right-drag: turn · F: frame"
+## How near the clicked ground a terrain point must be to be picked, metres.
+const TERRAIN_PICK_M := 6.0
 const HINT_RUNOFF_TEXT := "Drag a knob: raise or lower that boundary point · Drag elsewhere: pan · Option/Alt+drag or right-drag: turn · F: frame"
 const HINT_DRIVE_TEXT := "Driver's-eye view along the racing line · Space: play or pause · Up/Right: forward · Down/Left: back · Shift: bigger steps · Drag: look around · C: look ahead · Wheel or [ ]: speed · Esc: exit"
 const HINT_FONT_PX := 12
@@ -82,6 +95,7 @@ var controls: RefCounted = OrbitControls.new(orbit)
 var handle: Node3D = HeightHandle.new()
 var knobs: Node3D = ElevationKnobs.new()
 var areas: Node3D = AreaLayer.new()
+var land_markers: Node3D = LandMarkers.new()
 var viewport := SubViewport.new()
 var camera := Camera3D.new()
 ## One MeshInstance3D per terrain tile, row by row, and the road strip.
@@ -136,6 +150,12 @@ var runoff_selected := "":
 ## Whether an area point is being dragged, and whether the drag changed it.
 var _runoff_dragging := false
 var _runoff_moved := false
+## Land terrain point editing (see the header).
+var terrain_editing := false:
+	set = set_terrain_editing
+var terrain_adding := false
+var terrain_selected := "":
+	set = set_terrain_selected
 
 
 func _init() -> void:
@@ -165,6 +185,7 @@ func _init() -> void:
 	knobs.visible = false
 	world.add_child(knobs)
 	world.add_child(areas)
+	world.add_child(land_markers)
 	_hint.text = HINT_TEXT
 	_hint.add_theme_font_size_override("font_size", HINT_FONT_PX)
 	_hint.add_theme_color_override("font_color", HINT)
@@ -239,6 +260,7 @@ func rebuild() -> String:
 	_sync_handle()
 	_sync_knobs()
 	_sync_areas()
+	_sync_land_markers()
 	_refresh_drive()
 	if first:
 		frame()
@@ -424,6 +446,7 @@ func _apply_camera() -> void:
 	_sync_handle()
 	knobs.rescale(_eye())
 	areas.rescale(_eye())
+	land_markers.rescale(_eye())
 
 
 ## Turns elevation mode on or off: the knobs show, and the hint says what to do.
@@ -457,7 +480,35 @@ func set_runoff_selected(id: String) -> void:
 	_sync_area_knobs()
 
 
-## The hint for the mode: elevation, then drivable areas, else the terrain handle's.
+## Turns terrain point editing on or off: the pins show, and the hint says what to do.
+func set_terrain_editing(on: bool) -> void:
+	# The editor passes this on every refresh; an unchanged value has nothing to redraw.
+	if on == terrain_editing:
+		return
+	terrain_editing = on
+	if not on:
+		terrain_adding = false
+	_sync_hint()
+	_sync_land_markers()
+
+
+## Highlights terrain point `id` (empty for none).
+func set_terrain_selected(id: String) -> void:
+	if id == terrain_selected:
+		return
+	terrain_selected = id
+	_sync_land_markers()
+
+
+## Redraws the terrain point pins from the track while point editing is on, else hides them.
+func _sync_land_markers() -> void:
+	if _session == null or not terrain_editing:
+		land_markers.clear()
+		return
+	land_markers.show_points(_session.land_points(), preview.ground_height, terrain_selected, _eye())
+
+
+## The hint for the mode: elevation, drivable areas, terrain points, else the terrain handle's.
 func _sync_hint() -> void:
 	if drive.active:
 		_hint.text = HINT_DRIVE_TEXT
@@ -465,6 +516,8 @@ func _sync_hint() -> void:
 		_hint.text = HINT_ELEVATION_TEXT
 	elif runoff_editing:
 		_hint.text = HINT_RUNOFF_TEXT
+	elif terrain_editing:
+		_hint.text = HINT_TERRAIN_TEXT
 	else:
 		_hint.text = HINT_TEXT
 
@@ -525,6 +578,7 @@ func update_track() -> void:
 	sync_walls()
 	_sync_knobs()
 	_sync_areas()
+	_sync_land_markers()
 	_refresh_drive()
 
 
@@ -590,6 +644,10 @@ func _on_left(pressed: bool, pixel: Vector2) -> bool:
 		return _on_left_runoff(pressed, pixel, origin, direction)
 	if elevation_editing:
 		return _on_left_elevation(pressed, pixel, origin, direction)
+	# Terrain points own every click while they are edited, so a click can never drop
+	# the old handle, whose sculpting is neither saved nor undoable (T-178).
+	if terrain_editing:
+		return _on_left_terrain(pressed, pixel, origin, direction)
 	if pressed:
 		var knob_height: float = handle.knob_position().y - handle.position.y
 		_dragging = preview.grab(origin, direction, knob_height, handle.grab_radius())
@@ -686,3 +744,36 @@ func _drag_runoff(pixel: Vector2) -> bool:
 		_runoff_moved = true
 		_sync_areas()
 	return true
+
+
+## Terrain point editing's left button: a press starts a press that pans if dragged; a
+## release that did not move is a click on the points.
+func _on_left_terrain(pressed: bool, pixel: Vector2, origin: Vector3, direction: Vector3) -> bool:
+	if pressed:
+		controls.left(true, pixel)
+		return true
+	var was_click: bool = not controls.left_dragged()
+	controls.left(false, pixel)
+	if was_click:
+		_click_terrain(origin, direction)
+	return true
+
+
+## A click while terrain points are edited: adds a point on the ground clicked while
+## adding, else picks the pin on the ray or the point nearest the ground clicked.
+## Returns true when it added or picked a point.
+func _click_terrain(origin: Vector3, direction: Vector3) -> bool:
+	if _session == null:
+		return false
+	var hit: Dictionary = preview.ground_hit(origin, direction)
+	var at := Vector2(hit["at"].x, hit["at"].z)
+	if terrain_adding:
+		if hit["hit"]:
+			terrain_tapped.emit(at)
+		return hit["hit"]
+	var id: String = land_markers.pin_at(origin, direction)
+	if id == "" and hit["hit"]:
+		id = _session.land_point_at(at, TERRAIN_PICK_M)
+	if id != "":
+		terrain_point_picked.emit(id)
+	return id != ""

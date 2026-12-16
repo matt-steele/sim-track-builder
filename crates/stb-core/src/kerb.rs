@@ -23,4 +23,4 @@ pub use model::{
     DEFAULT_HEIGHT_M, DEFAULT_PROFILE, DEFAULT_WIDTH_M, KERB_ID_PREFIX, Kerb, KerbProfile,
     MAX_HEIGHT_M, MAX_KERBS, MAX_WIDTH_M, MIN_WIDTH_M, RAMP_PEAK, TAPER_M, check_kerbs,
 };
-pub use place::{EXIT_RUN_M, MIN_KERB_M, default_kerbs};
+pub use place::{EXIT_RUN_M, MIN_CORNER_DEG, MIN_KERB_M, default_kerbs};
