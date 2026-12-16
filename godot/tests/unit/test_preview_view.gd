@@ -416,6 +416,92 @@ func test_sync_areas_without_a_track_does_nothing() -> void:
 	check(view.areas._meshes.is_empty() and view.areas.knobs.is_empty(), "drew with no track")
 
 
+func test_sync_area_knobs_without_a_track_does_nothing() -> void:
+	var view: SubViewportContainer = add(PreviewView.new())
+	view._sync_area_knobs()
+	check(view.areas.knobs.is_empty() and not view._dirty, "drew with no track")
+
+
+func test_selecting_an_area_point_keeps_the_ground_meshes() -> void:
+	# Solving the ground is the costly part on a big track, so a selection must not redo it.
+	var view := _runoff_view()
+	var ground: Mesh = view.areas._meshes[0].mesh
+	view.runoff_selected = "a1/1"
+	view.runoff_editing = false
+	check(view.areas._meshes[0].mesh == ground, "the ground was rebuilt")
+	check(view.areas.selected == "a1/1" and view.areas.knobs.is_empty(), "knobs not redrawn")
+
+
+func test_setting_an_unchanged_editing_state_redraws_nothing() -> void:
+	var view := _runoff_view()
+	view.runoff_selected = "a1/0"
+	view.elevation_selected = ""
+	var knob: Node3D = view.areas._knob_nodes[0]
+	view.runoff_editing = true
+	view.runoff_selected = "a1/0"
+	view.elevation_editing = false
+	view.elevation_selected = ""
+	check(view.areas._knob_nodes[0] == knob, "the knobs were redrawn")
+	check(not view._dirty, "marked out of date")
+
+
+func test_a_hidden_preview_waits_until_shown_to_redraw() -> void:
+	# The editor passes the editing state on every refresh, also while the map is showing.
+	var view := _runoff_view()
+	view.runoff_editing = false
+	view.visible = false
+	var ground: Mesh = view.areas._meshes[0].mesh
+	view.runoff_editing = true
+	view.runoff_selected = "a1/1"
+	check(view.areas._meshes[0].mesh == ground and view.areas.knobs.is_empty(), "drew while hidden")
+	check(view._dirty, "not marked out of date")
+	view.visible = true
+	check(view.areas.knobs.size() == 2 and view.areas.selected == "a1/1", "not redrawn when shown")
+	check(not view._dirty, "still out of date")
+
+
+func test_a_hidden_preview_does_not_redraw_elevation_points() -> void:
+	var view := _elevation_view()
+	view.visible = false
+	var shown: Array = view.knobs.points
+	view.elevation_selected = shown[0]["id"]
+	check(view.knobs.selected == "" and view._dirty, "drew while hidden")
+	view.visible = true
+	check(view.knobs.selected == shown[0]["id"], "not redrawn when shown")
+
+
+func test_a_redraw_keeps_the_ground_tiles_an_edit_did_not_change() -> void:
+	# A kerb changes no ground, so no tile is rebuilt; raising the road rebuilds some.
+	var view := _view()
+	var session: TrackSession = view._session
+	var before: Array[Mesh] = []
+	for tile in view.tiles:
+		before.append(tile.mesh)
+	session.place_default_kerbs()
+	check(view.rebuild() == "", "rebuild failed")
+	check(view.preview.changed_tiles().is_empty(), "a kerb changed the ground")
+	var kept := 0
+	for i in view.tiles.size():
+		kept += 1 if view.tiles[i].mesh == before[i] else 0
+	check(kept == view.tiles.size(), "tiles were rebuilt for a kerb edit")
+	check(not view.kerbs.is_empty(), "the kerbs were not drawn")
+	session.add_elevation_at(session.road_hit(Vector3(-152, 50, 0), Vector3.DOWN)["at"])
+	session.set_elevation_height(session.elevation_points()[0]["id"], "both", 6.0)
+	check(view.rebuild() == "", "rebuild failed")
+	var changed: PackedInt32Array = view.preview.changed_tiles()
+	check(not changed.is_empty(), "a hill changed no ground")
+	for index in changed:
+		check(view.tiles[index].mesh != before[index], "changed tile %d was not redrawn" % index)
+
+
+func test_sync_tiles_rebuilds_every_tile_when_the_grid_changes() -> void:
+	var view := _view()
+	view.tiles.pop_back().queue_free()
+	view._sync_tiles()
+	check(view.tiles.size() == view.preview.tile_columns() * view.preview.tile_rows(), "tile missing")
+	check(view.tiles.back().mesh != null, "new tile left empty")
+
+
 func test_frame_fits_the_road_not_the_whole_ground_square() -> void:
 	var view := _view()
 	view.frame()

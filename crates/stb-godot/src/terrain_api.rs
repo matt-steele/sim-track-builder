@@ -15,6 +15,8 @@ use godot::prelude::*;
 pub struct TerrainPreview {
     /// The engine-free session this object forwards to.
     terrain: TerrainSession,
+    /// The tiles whose ground the last `set_track` or `update_track` changed.
+    changed: Vec<usize>,
 }
 
 #[godot_api]
@@ -32,15 +34,25 @@ impl TerrainPreview {
     /// Takes the 3D road from the editor's track. Returns "" or the reason it failed.
     #[func]
     fn set_track(&mut self, track: Gd<TrackSession>) -> GString {
-        outcome(self.take_road(&track).map(|_| ()))
+        let taken = self.take_road(&track);
+        self.changed = taken.as_ref().cloned().unwrap_or_default();
+        outcome(taken.map(|_| ()))
+    }
+
+    /// The indexes of the tiles whose ground the last `set_track` or `update_track`
+    /// changed (every tile when the ground was laid out anew), so a redraw can leave
+    /// the other tiles' meshes as they are (T-162).
+    #[func]
+    fn changed_tiles(&self) -> PackedInt32Array {
+        self.changed.iter().map(|&i| i as i32).collect()
     }
 
     /// As `set_track`, for live edits: returns the indexes of the tiles whose ground
     /// changed (redraw only those), or an empty array when it failed.
     #[func]
     fn update_track(&mut self, track: Gd<TrackSession>) -> PackedInt32Array {
-        let changed = self.take_road(&track).unwrap_or_default();
-        changed.into_iter().map(|i| i as i32).collect()
+        self.changed = self.take_road(&track).unwrap_or_default();
+        self.changed_tiles()
     }
 
     /// Tiles along X.
