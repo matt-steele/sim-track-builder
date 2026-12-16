@@ -1,6 +1,6 @@
 //! Unit tests for the parent module.
 use super::*;
-use stb_core::ground::LandBlend;
+use stb_core::ground::{CurvePoint, LandBlend};
 use stb_core::math::Vec3;
 use stb_core::track::Frame;
 
@@ -36,14 +36,44 @@ fn terrain_points_shape_the_natural_ground_away_from_the_road() {
     // A hill 120 m south of the road, on a grid node: full height at its top.
     let mut s = TerrainSession::default();
     s.set_road(&frames(), false).unwrap();
-    let changed = s.set_land(&[hill(100.0, 120.0)]);
+    let changed = s.set_land(&[hill(100.0, 120.0)], &[]);
     assert!(!changed.is_empty());
     let shown = s.shown.as_ref().unwrap();
     assert!((shown.sample(100.0, 120.0) - 6.0).abs() < 0.2);
     // The same points again change nothing.
-    assert!(s.set_land(&[hill(100.0, 120.0)]).is_empty());
+    assert!(s.set_land(&[hill(100.0, 120.0)], &[]).is_empty());
     // Removing them flattens the ground again.
-    assert!(!s.set_land(&[]).is_empty());
+    assert!(!s.set_land(&[], &[]).is_empty());
+    assert_eq!(s.shown.as_ref().unwrap().sample(100.0, 120.0), 0.0);
+}
+
+#[test]
+fn terrain_curves_shape_the_natural_ground_too() {
+    // A 6 m ridge running south from 80 m to 160 m off the road, crossing x = 100 m.
+    let mut s = TerrainSession::default();
+    s.set_road(&frames(), false).unwrap();
+    let ridge = TerrainCurve {
+        id: "c1".to_owned(),
+        points: vec![
+            CurvePoint {
+                x: 100.0,
+                z: 80.0,
+                height_m: 6.0,
+            },
+            CurvePoint {
+                x: 100.0,
+                z: 160.0,
+                height_m: 6.0,
+            },
+        ],
+        top_width_m: 4.0,
+        falloff_m: 30.0,
+    };
+    assert!(!s.set_land(&[], std::slice::from_ref(&ridge)).is_empty());
+    assert!((s.shown.as_ref().unwrap().sample(100.0, 120.0) - 6.0).abs() < 0.2);
+    // The same curve again changes nothing; taking it away flattens the ground.
+    assert!(s.set_land(&[], std::slice::from_ref(&ridge)).is_empty());
+    assert!(!s.set_land(&[], &[]).is_empty());
     assert_eq!(s.shown.as_ref().unwrap().sample(100.0, 120.0), 0.0);
 }
 
@@ -51,7 +81,7 @@ fn terrain_points_shape_the_natural_ground_away_from_the_road() {
 fn a_new_grid_starts_from_the_points() {
     // Points set before any road are applied when the grid is made.
     let mut s = TerrainSession::default();
-    assert!(s.set_land(&[hill(100.0, 120.0)]).is_empty());
+    assert!(s.set_land(&[hill(100.0, 120.0)], &[]).is_empty());
     s.set_road(&frames(), false).unwrap();
     assert!((s.shown.as_ref().unwrap().sample(100.0, 120.0) - 6.0).abs() < 0.2);
 }
