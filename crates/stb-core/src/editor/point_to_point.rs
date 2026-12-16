@@ -7,8 +7,11 @@ use serde_json::{Map, Value};
 
 use super::document::{Document, EditError};
 use super::state::{Editor, Placement};
+use crate::acdata::{AiParams, run_out_m};
+use crate::scene::MIN_FINISH_RUNOUT_M;
 
-/// Save field marking a point-to-point track. The web app keeps it as an unknown field.
+/// Save field marking a point-to-point track. Only this app reads it: the legacy web
+/// app does not know it and drops it when it saves.
 pub const POINT_TO_POINT_FIELD: &str = "pointToPoint";
 
 /// Takes the point-to-point setting out of a save's extra fields: true only for the
@@ -64,6 +67,20 @@ impl Editor {
             d.set_point_to_point(on);
             Ok(None)
         })
+    }
+
+    /// The road kept past a point-to-point track's finish gate with the AI settings
+    /// `params`, metres: enough for a car at the speed the road allows there to stop
+    /// before the end ([`run_out_m`]), at least [`MIN_FINISH_RUNOUT_M`]. Measured on
+    /// the layout's own road, so the map and the export put the finish in one place.
+    /// `None` on a circuit or a road too short to measure.
+    #[must_use]
+    pub fn finish_runout_m(&self, params: &AiParams) -> Option<f64> {
+        if !self.document().is_point_to_point() {
+            return None;
+        }
+        let road = self.layout().open_centreline().ok()?;
+        run_out_m(road.frames(), params, MIN_FINISH_RUNOUT_M).ok()
     }
 }
 

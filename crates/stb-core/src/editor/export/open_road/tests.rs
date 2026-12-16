@@ -54,6 +54,8 @@ fn a_point_to_point_track_exports_its_ab_gates_and_no_lap_gate() {
     let ai = read_fast_lane(built.files.get("ai/fast_lane.ai").unwrap()).unwrap();
     let gap = (ai[0].position - ai[ai.len() - 1].position).length();
     assert!(gap > 100.0, "{gap}");
+    // It starts from rest and stops before the road runs out.
+    assert!(ai[0].speed.abs() < 1e-6 && ai[ai.len() - 1].speed.abs() < 1e-6);
 }
 
 #[test]
@@ -67,7 +69,10 @@ fn the_start_gate_sits_past_the_grid_near_the_bottom() {
     let ends = fitted.scene.ends.unwrap();
     // The first straight is 160 m; the automatic start is near its beginning.
     assert!(ends.start_m > 0.0 && ends.start_m < 160.0, "{ends:?}");
-    assert!((ends.finish_m - (road.length() - crate::scene::FINISH_RUNOUT_M)).abs() < 1e-9);
+    // The finish leaves the run-out a car at full speed needs to stop.
+    let runout = editor.finish_runout_m(&spec.ai).unwrap();
+    assert!((ends.finish_m - (road.length() - runout)).abs() < 1e-9);
+    assert!(runout > crate::scene::MIN_FINISH_RUNOUT_M, "{runout}");
     assert!(fitted.scene.sector_fractions.is_empty());
 }
 

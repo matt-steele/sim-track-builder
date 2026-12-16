@@ -12,6 +12,8 @@ use crate::track::Centreline;
 
 /// The picker tag a point-to-point track gets in place of the default `circuit`.
 pub const POINT_TO_POINT_TAG: &str = "point-to-point";
+/// Why a point-to-point road could not be measured for its finish run-out.
+pub const NO_RUNOUT: &str = "the road is too short to measure its finish run-out";
 /// Why a point-to-point track with a pit lane cannot be exported yet.
 pub const NO_PIT_LANE: &str = "a pit lane is not supported yet; remove it to export";
 
@@ -35,11 +37,12 @@ impl Editor {
     }
 
     /// The point-to-point road and `spec` fitted to it: the start gate on the chosen
-    /// start line, else as near the start as the grid allows, the finish a run-out
-    /// before the end, no lap timing, and the picker's default tag made point-to-point.
+    /// start line, else as near the start as the grid allows, the finish far enough
+    /// before the end for a car at full speed to stop, no lap timing, and the picker's default tag made point-to-point.
     ///
     /// # Errors
-    /// [`ExportError::PointToPoint`] for a track with a pit lane, or
+    /// [`ExportError::PointToPoint`] for a track with a pit lane or a road too short
+    /// to measure, or
     /// [`ExportError::Scene`] when the road is too short for its gates and markers.
     fn prepare_open_road(
         &self,
@@ -59,11 +62,16 @@ impl Editor {
             },
             |at| at.markers,
         );
+        // The finish leaves room for a car at full speed to stop (T-071 review).
+        let runout = self
+            .finish_runout_m(&spec.ai)
+            .ok_or(ExportError::PointToPoint(NO_RUNOUT))?;
         let ends = open_ends(
             road.length(),
             markers,
             &spec.scene.grid,
             start.map(|at| at.distance_m),
+            runout,
         )?;
         let mut fitted = spec.clone();
         fitted.scene.grid_slots = markers.grid_slots;
@@ -84,7 +92,7 @@ impl Editor {
     ///
     /// # Errors
     /// [`ExportError::Centreline`] if the racing line has too few points.
-    pub(super) fn export_ai_line(
+    pub(in crate::editor) fn export_ai_line(
         &self,
         road: &Centreline,
         surface: &dyn RoadSurface,

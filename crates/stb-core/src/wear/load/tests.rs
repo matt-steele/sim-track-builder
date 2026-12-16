@@ -60,3 +60,12 @@ fn smoothing_spreads_a_spike_round_the_loop_and_keeps_its_total() {
     assert!(all.iter().all(|v| (v - 2.0).abs() < 1e-12));
     assert!(smoothed(&[], 2).is_empty());
 }
+
+#[test]
+fn smoothed_open_cuts_the_window_at_the_ends() {
+    // The first entry averages itself and its neighbour; nothing comes round from the end.
+    let smooth = smoothed_open(&[3.0, 0.0, 0.0, 0.0, 6.0], 1);
+    assert_eq!(smooth, vec![1.5, 1.0, 0.0, 2.0, 3.0]);
+    assert_eq!(smoothed_open(&[2.0; 4], 10), vec![2.0; 4]);
+    assert!(smoothed_open(&[], 2).is_empty());
+}
