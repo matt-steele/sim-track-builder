@@ -60,6 +60,12 @@ fn the_view_sums_up_the_ground() {
         ..ramp()
     };
     assert_eq!(ground_view(&flat).range_m, [3.0, 3.0]);
+    assert_eq!(view.rect, ground_rect(&ramp()));
+}
+
+#[test]
+fn the_rect_is_the_moved_grid_on_the_map() {
+    assert_eq!(ground_rect(&ramp()), [5.0, -10.0, 25.0, -0.0]);
 }
 
 #[test]
