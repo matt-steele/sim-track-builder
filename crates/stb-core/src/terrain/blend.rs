@@ -38,14 +38,14 @@ const ON_SEAM_M: f64 = 1e-3;
 /// Exponent of the inverse-distance weight close to a seam. High, so the nearest seam
 /// dominates and the ground meets it cleanly (a low exponent let a road's own
 /// neighbouring segment pull a steep road's shoulder off by 10 cm).
-const SHARP_EXPONENT: i32 = 6;
+pub(super) const SHARP_EXPONENT: i32 = 6;
 /// Exponent of the weight far from every seam. With 1, the height between two parallel
 /// seams is a straight line from one to the other, the gentlest possible slope; a high
 /// exponent would drop most of the height difference over a few metres at the midline.
 const SMOOTH_EXPONENT: i32 = 1;
 /// Distance past the shoulder of the nearest seam over which the weighting eases from
 /// the sharp exponent to the smooth one, metres.
-const CROSSFADE_M: f64 = 10.0;
+pub(super) const CROSSFADE_M: f64 = 10.0;
 
 /// How the ground blends into the seams near it.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -101,17 +101,30 @@ impl BlendSpec {
     /// or the gap fill's width if that is wider.
     #[must_use]
     pub fn reach_for(&self, seam_m: (f64, f64), natural_m: (f64, f64)) -> f64 {
+        self.own_reach_for(seam_m, natural_m)
+            .max(self.fill_reach_m())
+    }
+
+    /// How far past a seam its own fading blend reaches (leaving out the gap fill), for
+    /// a seam whose height spans `seam_m` over natural ground spanning `natural_m`, metres.
+    #[must_use]
+    pub fn own_reach_for(&self, seam_m: (f64, f64), natural_m: (f64, f64)) -> f64 {
         let largest_offset = (seam_m.1 - natural_m.0)
             .abs()
             .max((seam_m.0 - natural_m.1).abs());
-        (self.shoulder_m + self.width_for(largest_offset)).max(self.gap_fill_m * (1.0 + FADE_SHARE))
+        self.shoulder_m + self.width_for(largest_offset)
+    }
+
+    /// How far past a seam the gap fill can see it, metres: the fill width and its fade.
+    #[must_use]
+    pub fn fill_reach_m(&self) -> f64 {
+        self.gap_fill_m * (1.0 + FADE_SHARE)
     }
 
     /// How far past any seam the ground can be affected, metres: the widest reach.
     #[must_use]
     pub fn reach_m(&self) -> f64 {
-        (self.shoulder_m + self.blend_m.max(self.max_blend_m))
-            .max(self.gap_fill_m * (1.0 + FADE_SHARE))
+        (self.shoulder_m + self.blend_m.max(self.max_blend_m)).max(self.fill_reach_m())
     }
 
     /// The width of the blend for a seam `offset_m` above or below the natural ground:
@@ -196,13 +209,19 @@ impl BlendAccumulator {
     /// `natural_m`. A seam within a millimetre counts as the point being on it, and the
     /// last such seam added wins.
     pub fn add(&mut self, spec: &BlendSpec, hit: &SeamHit, natural_m: f64) {
+        // The gap fill sees every seam within its width, whatever its own blend.
+        self.add_fill(spec, hit, natural_m);
+        self.add_own(spec, hit, natural_m);
+    }
+
+    /// Adds seam `hit` to its own fading blend only, leaving the gap fill out (for a
+    /// caller that feeds the fill a coarser copy of the seams; see [`Self::add_fill`]).
+    pub fn add_own(&mut self, spec: &BlendSpec, hit: &SeamHit, natural_m: f64) {
         let (distance_m, offset) = (hit.distance_m, hit.height_m - natural_m);
         if distance_m <= ON_SEAM_M {
             self.on_seam = Some(offset);
             return;
         }
-        // The gap fill sees every seam within its width, whatever its own blend.
-        self.fill.add(spec.gap_fill_m, hit, offset);
         let strength = spec.strength(distance_m, spec.width_for(offset));
         if strength <= 0.0 {
             return;
@@ -212,6 +231,15 @@ impl BlendAccumulator {
             .add(strength, distance_m, offset, SMOOTH_EXPONENT);
         self.strength = self.strength.max(strength);
         self.nearest_m = self.nearest_m.min(distance_m);
+    }
+
+    /// Adds seam `hit` to the gap fill only (a point on the seam is left to
+    /// [`Self::add_own`], which takes the seam's height outright there).
+    pub fn add_fill(&mut self, spec: &BlendSpec, hit: &SeamHit, natural_m: f64) {
+        if hit.distance_m > ON_SEAM_M {
+            self.fill
+                .add(spec.gap_fill_m, hit, hit.height_m - natural_m);
+        }
     }
 
     /// The ground's height at the point, given the blend `spec` the seams were added
