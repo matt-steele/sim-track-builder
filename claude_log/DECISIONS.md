@@ -424,3 +424,26 @@ Checked each report item against the current code first. None of the ten items w
 - **Choice:** `pit::PitGround` is a trait (height and distance off the road); any
   `Fn(f64, f64) -> f64` is ground with no road. **Why:** keeps tests and other callers
   on plain height functions while the editor passes its main road.
+
+## 2026-12-16: Editor: quick edits on large tracks
+
+- **Choice:** the 3D preview does nothing while hidden; its editing and selection
+  setters only mark it out of date, and it redraws when next shown (T-161).
+  **Alternatives:** stop `main.gd` passing the state while the map shows (the preview
+  would then open with stale knobs unless every caller remembered to resend it); a
+  timer that redraws the hidden preview later (work nobody sees). **Why:** the preview
+  already rebuilds in full when shown after an edit, so the state costs nothing to
+  carry. Measured on Laguna Seca: 430 ms to 28 ms per edit or click on the map.
+- **Choice:** a selection or editing-state change redraws the area knobs only, not the
+  ground under the areas. **Why:** the ground depends on the track alone; solving it is
+  200 ms on Laguna. Reverse: call `_sync_areas()` from the setters again.
+- **Choice:** a timed CI step on the map edit (`scripts/time-edit.sh`): over 50 ms
+  warns, over 150 ms fails, on the 5 km fixture filled with default kerbs and areas
+  (22 ms on the dev machine; 45 ms before the fix). **Alternatives:** commit the Laguna
+  save as the fixture (it carries a background photo we should not publish); fail at
+  the budget (a shared runner's noise would fail good PRs). **Why:** the limit catches
+  a gross regression such as a mesh solve on the edit path; the warning shows drift.
+  Reverse: `EDIT_BUDGET_MS`, `EDIT_FAIL_MS`, or drop the step from `rust.yml`.
+- **Choice:** the report lives in `claude_log/perf/edit-performance.md`, with numbers
+  from the cloud dev machine. Matt's machines will differ; the ratios should hold.
+
