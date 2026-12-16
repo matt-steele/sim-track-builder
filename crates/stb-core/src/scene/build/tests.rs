@@ -3,10 +3,11 @@
 use super::*;
 use crate::kn5::{NodeKind, Texture, read_kn5, write_kn5};
 use crate::mesh::RibbonError;
+use crate::scene::layout::TextureLayout;
 use crate::track::{CentrelineSource, OvalSpec};
 
 /// Two tiny stand-in textures.
-fn assets() -> SceneAssets {
+pub(super) fn assets() -> SceneAssets {
     let tex = |name: &str| Texture {
         kind: 1,
         name: name.into(),
@@ -17,6 +18,7 @@ fn assets() -> SceneAssets {
         grass: tex("grass.dds"),
         areas: None,
         kerb: Some(tex("kerb.dds")),
+        layers: crate::scene::LayerTextures::sample(),
     }
 }
 
@@ -28,11 +30,15 @@ fn built() -> Kn5 {
 
 #[test]
 fn builds_named_ground_meshes_and_markers() {
-    // Road mesh `01ROAD1`, two grass bands, and the marker dummies.
+    // Road meshes (one per atlas piece, T-165), two grass bands, and the marker dummies.
     let kn5 = built();
     let names: Vec<_> = kn5.root.children.iter().map(|n| n.name.as_str()).collect();
     assert_eq!(kn5.root.name, "FBX: oval.fbx");
-    assert_eq!(&names[..3], ["01ROAD1", "01GRASS2", "01GRASS3"]);
+    let roads = names.iter().take_while(|n| n.contains("ROAD")).count();
+    assert_eq!(names[0], "01ROAD1");
+    assert!(roads >= 1);
+    assert_eq!(names[roads], format!("01GRASS{}", roads + 1));
+    assert_eq!(names[roads + 1], format!("01GRASS{}", roads + 2));
     for want in [
         "AC_START_0",
         "AC_START_11",
@@ -48,12 +54,27 @@ fn builds_named_ground_meshes_and_markers() {
 
 #[test]
 fn materials_point_at_the_textures() {
-    // Road and grass sample their textures by name; markers sample none.
+    // Road and grass sample their own textures as the multilayer detail, and their six
+    // layers; markers sample none.
     let kn5 = built();
-    assert_eq!(kn5.textures.len(), 2);
-    assert_eq!(kn5.materials[0].samplers[0].texture, "road.dds");
-    assert_eq!(kn5.materials[1].samplers[0].texture, "grass.dds");
+    assert_eq!(kn5.textures.len(), 8);
+    let detail = |m: usize| {
+        kn5.materials[m]
+            .samplers
+            .iter()
+            .find(|s| s.name == "txDetailR")
+            .map(|s| s.texture.as_str())
+    };
+    assert_eq!(detail(0), Some("road.dds"));
+    assert_eq!(detail(1), Some("grass.dds"));
     assert!(kn5.materials[2].samplers.is_empty());
+    for m in &kn5.materials[..2] {
+        assert!(
+            m.samplers
+                .iter()
+                .all(|s| kn5.textures.iter().any(|t| t.name == s.texture))
+        );
+    }
     let first = &kn5.root.children[0];
     let NodeKind::Mesh(mesh) = &first.kind else {
         panic!("not a mesh")
@@ -137,21 +158,31 @@ fn errors_describe_themselves() {
 }
 
 #[test]
-fn road_texture_spans_the_road_once_whatever_the_grass_tile() {
-    // The road's u runs 0 to 1 across the 14 m road, even with a very fine grass tile.
+fn road_and_grass_uvs_follow_the_texture_layout() {
+    // The road lies in the atlas (metres over its side, same scale both ways) and the
+    // grass under the land's square, whatever the detail tiles (T-165).
     let line = OvalSpec::default().centreline().unwrap();
     let mut spec = SceneSpec::new("oval");
     spec.grass_tile_m = 2.0;
     let kn5 = build_scene(&line, &spec, assets()).unwrap();
+    let layout = TextureLayout::new(line.frames(), line.length(), &[]).unwrap();
     let NodeKind::Mesh(road) = &kn5.root.children[0].kind else {
         panic!("not a mesh")
     };
-    // Four strips across means the last vertex of the first row is vertex 4.
-    assert!((road.vertices[4].uv[0] - 1.0).abs() < 1e-5);
-    let NodeKind::Mesh(grass) = &kn5.root.children[1].kind else {
+    // Four strips across: vertices 0 and 4 are the road's two edges, 14 m apart.
+    let across = f64::from(road.vertices[0].uv[0] - road.vertices[4].uv[0]).abs();
+    assert!((across * layout.atlas.size_m - line.frames()[0].width()).abs() < 1e-2);
+    let grass = kn5
+        .root
+        .children
+        .iter()
+        .find(|n| n.name.contains("GRASS"))
+        .unwrap();
+    let NodeKind::Mesh(grass) = &grass.kind else {
         panic!("not a mesh")
     };
-    assert!((grass.vertices[1].uv[0] - 30.0 / 2.0).abs() < 1e-4);
+    let v = grass.vertices[1];
+    assert_eq!(v.uv, layout.plan.uv_at(v.position));
 }
 
 #[test]
@@ -234,48 +265,4 @@ fn rejects_grass_that_folds_over_inside_a_tight_turn() {
     spec.grass_width_m = 20.0;
     assert!(build_scene(&tight, &spec, assets()).is_ok());
     assert!(SceneError::GrassTooWide.to_string().contains("grass band"));
-}
-
-/// The default oval's spec with a pit lane of `boxes` boxes: a short open lane beside
-/// the start, with its boxes along it.
-fn with_pit(line: &Centreline, boxes: usize) -> SceneSpec {
-    let frames: Vec<Frame> = (0..20)
-        .map(|i| {
-            let mut f = line.sample_at(f64::from(i));
-            f.position = f.point_at(-20.0);
-            f
-        })
-        .collect();
-    let pit_line = Centreline::new(frames.clone(), 20.0).unwrap();
-    SceneSpec {
-        pit: Some(PitScene {
-            lane: pit_line,
-            boxes: frames[..boxes].to_vec(),
-            paint: crate::pit::PitPaint::default(),
-        }),
-        ..SceneSpec::new("oval")
-    }
-}
-
-#[test]
-fn a_pit_lane_adds_pit_road_and_holds_the_boxes() {
-    let line = OvalSpec::default().centreline().unwrap();
-    let spec = with_pit(&line, 3);
-    assert_eq!(spec.box_count(), 3);
-    assert_eq!(spec.road_markers().pit_boxes, 1);
-    let kn5 = build_scene(&line, &spec, assets()).unwrap();
-    let names: Vec<_> = kn5.root.children.iter().map(|n| n.name.as_str()).collect();
-    assert_eq!(names[3], "01PIT4");
-    assert_eq!(names.iter().filter(|n| n.starts_with("AC_PIT_")).count(), 3);
-    // Without a lane, the count and the straight check use `pit_boxes`.
-    let plain = SceneSpec::new("oval");
-    assert_eq!(plain.box_count(), plain.pit_boxes);
-    assert_eq!(plain.road_markers().pit_boxes, plain.pit_boxes);
-}
-
-#[test]
-fn a_pit_lane_with_no_boxes_is_refused() {
-    let line = OvalSpec::default().centreline().unwrap();
-    let result = build_scene(&line, &with_pit(&line, 0), assets());
-    assert!(matches!(result, Err(SceneError::BadSlots("pit boxes"))));
 }

@@ -14,6 +14,7 @@ mod grid;
 mod ground;
 mod land;
 mod pit;
+mod road;
 mod walls;
 
 use stb_core::handle::{AxisDrag, DragConstraint, Ray};
@@ -22,7 +23,7 @@ use crate::session::describe_error;
 use grid::{bounds, covers, tiles_holding};
 use stb_core::kerb::KerbBands;
 use stb_core::math::{UP, Vec3};
-use stb_core::scene::{PitScene, WallBuild};
+use stb_core::scene::{PitScene, WallBuild, land_plan};
 use stb_core::terrain::{
     Brush, ConformSpec, Falloff, GridSpec, Heightfield, RoadSample, TerrainMeshSpec, TileId, brush,
     raycast, tile_counts, tile_mesh, tiles_near,
@@ -214,18 +215,6 @@ impl TerrainSession {
         self.kerbs = kerbs;
     }
 
-    /// The road surface's mesh arrays, for drawing (T-018), at the road's full width.
-    #[must_use]
-    pub fn road_arrays(&self) -> MeshArrays {
-        road_arrays(&self.frames, self.closed)
-    }
-
-    /// The kerbs' mesh arrays, for drawing with the kerb material (T-020).
-    #[must_use]
-    pub fn kerb_arrays(&self) -> Vec<MeshArrays> {
-        kerb_arrays(&self.frames, &self.kerbs)
-    }
-
     /// Tiles along X and Z; (0, 0) before a road is set.
     #[must_use]
     pub fn tile_counts(&self) -> (usize, usize) {
@@ -246,7 +235,10 @@ impl TerrainSession {
             row: index / cols,
         };
         let mesh = tile_mesh(hf, &self.tiling, id).map_err(describe_error)?;
-        Ok(MeshArrays::from_mesh(&mesh))
+        // The preview ground draws as the export's land, under the land's square (T-165).
+        let mut arrays = MeshArrays::from_mesh(&mesh);
+        arrays.apply_plan(&land_plan(&self.frames));
+        Ok(arrays)
     }
 
     /// The road's centre samples, for drawing the road strip.

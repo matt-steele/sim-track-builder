@@ -22,6 +22,7 @@ fn assets() -> SceneAssets {
         grass: tex("grass.dds"),
         areas: None,
         kerb: Some(tex("kerb.dds")),
+        layers: crate::scene::LayerTextures::sample(),
     }
 }
 
@@ -74,7 +75,7 @@ fn a_track_without_kerbs_has_no_kerb_material() {
     let kn5 = build_scene(&line, &SceneSpec::new("oval"), assets()).unwrap();
     assert!(kerb_meshes(&kn5).is_empty());
     assert!(kn5.materials.iter().all(|m| m.name != "kerb"));
-    assert_eq!(kn5.textures.len(), 2);
+    assert!(kn5.textures.iter().all(|t| t.name != "kerb.dds"));
 }
 
 #[test]
@@ -87,9 +88,11 @@ fn with_areas_the_kerb_material_comes_after_theirs() {
         }),
         ..assets()
     };
-    let (materials, textures) = scene_materials(assets, true, true);
+    let (materials, textures) = scene_materials(assets, DetailTiles::default(), true, true);
     assert_eq!(materials[KERB_MATERIAL_AFTER_AREAS as usize].name, "kerb");
-    assert_eq!(textures.len(), 6);
+    // Road and grass, their six layers, the three areas and their four, then the kerb.
+    assert_eq!(textures.len(), 16);
+    assert_eq!(textures[15].name, "kerb.dds");
 }
 
 #[test]

@@ -3,6 +3,7 @@
 
 use std::fmt;
 
+use super::uv::{RibbonUv, UvPoint};
 use crate::kn5::{MAX_MESH_VERTICES, Mesh, Vertex};
 use crate::math::Vec3;
 use crate::track::{Centreline, Frame};
@@ -21,10 +22,9 @@ pub struct RibbonSpec<'a> {
     /// Lateral range `(low, high)` in metres at a frame, positive towards the
     /// frame's side. `low` must be less than `high`.
     pub lateral_range: &'a dyn Fn(&Frame) -> (f64, f64),
-    /// Metres of track along which the texture repeats once (the V direction).
-    pub uv_along_tile_m: f64,
-    /// Metres across the ribbon over which the texture repeats once (the U direction).
-    pub uv_across_tile_m: f64,
+    /// How the vertices' UVs are laid out; a layout with pieces also decides where
+    /// one mesh ends and the next begins (T-165).
+    pub uv: &'a dyn RibbonUv,
     /// Strips across the ribbon, at least 1. Camber and banking need several
     /// (the road uses 4), because each strip is flat.
     pub strips: usize,
@@ -43,8 +43,6 @@ pub enum RibbonError {
     BadVertexLimit,
     /// The strip count is zero.
     BadStrips,
-    /// A UV tile size is zero, negative or not finite.
-    BadTileSize,
     /// At some sample the lateral range is empty or not finite.
     BadRange(usize),
 }
@@ -62,7 +60,6 @@ impl fmt::Display for RibbonError {
                 )
             }
             Self::BadStrips => write!(f, "ribbon needs at least 1 strip across"),
-            Self::BadTileSize => write!(f, "ribbon UV tile sizes must be positive"),
             Self::BadRange(i) => write!(f, "ribbon has an empty lateral range at sample {i}"),
         }
     }
@@ -77,7 +74,7 @@ impl std::error::Error for RibbonError {}
 /// and which share vertex positions at chunk borders so there are no gaps.
 ///
 /// # Errors
-/// [`RibbonError`] for an unusable centreline, limit, tile size or range.
+/// [`RibbonError`] for an unusable centreline, limit or range.
 pub fn ribbon_meshes(line: &Centreline, spec: &RibbonSpec) -> Result<Vec<Mesh>, RibbonError> {
     // A loop has one quad per sample: the final quad wraps back to sample 0.
     chunked_meshes(line, spec, line.len())
@@ -87,7 +84,7 @@ pub fn ribbon_meshes(line: &Centreline, spec: &RibbonSpec) -> Result<Vec<Mesh>, 
 /// sample to its last, without joining the ends.
 ///
 /// # Errors
-/// [`RibbonError`] for an unusable centreline, limit, tile size or range.
+/// [`RibbonError`] for an unusable centreline, limit or range.
 pub fn open_ribbon_meshes(line: &Centreline, spec: &RibbonSpec) -> Result<Vec<Mesh>, RibbonError> {
     // An open line has one quad fewer than it has samples.
     chunked_meshes(line, spec, line.len().saturating_sub(1))
@@ -101,16 +98,31 @@ fn chunked_meshes(
 ) -> Result<Vec<Mesh>, RibbonError> {
     // Check the inputs before building anything.
     validate(line, spec)?;
-    // Each chunk of `k` quads needs `(strips + 1) * (k + 1)` vertices.
+    // Each chunk of `k` quads needs `(strips + 1) * (k + 1)` vertices, and a chunk
+    // also ends where the UV layout starts a new piece.
     let quads_per_chunk = spec.max_vertices / (spec.strips + 1) - 1;
     let mut meshes = Vec::new();
     let mut first = 0;
     while first < total {
-        let quads = quads_per_chunk.min(total - first);
-        meshes.push(build_chunk(line, spec, first, quads));
+        let piece = spec.uv.piece(along(line, first));
+        let same_piece = (first + 1..first + quads_per_chunk.min(total - first))
+            .take_while(|&i| spec.uv.piece(along(line, i)) == piece)
+            .count();
+        let quads = same_piece + 1;
+        meshes.push(build_chunk(line, spec, (first, quads), piece));
         first += quads;
     }
     Ok(meshes)
+}
+
+/// Metres along `line` at sample `i`; the wrapped sample past the last continues
+/// past the length.
+fn along(line: &Centreline, i: usize) -> f64 {
+    if i >= line.len() {
+        line.length()
+    } else {
+        line.frames()[i].distance
+    }
 }
 
 /// Checks the centreline and spec are usable.
@@ -124,11 +136,6 @@ fn validate(line: &Centreline, spec: &RibbonSpec) -> Result<(), RibbonError> {
     if spec.max_vertices < min_vertex_limit(spec.strips) || spec.max_vertices > MAX_MESH_VERTICES {
         return Err(RibbonError::BadVertexLimit);
     }
-    for tile in [spec.uv_along_tile_m, spec.uv_across_tile_m] {
-        if !(tile.is_finite() && tile > 0.0) {
-            return Err(RibbonError::BadTileSize);
-        }
-    }
     // Every sample's range must be finite and non-empty.
     for (i, frame) in line.frames().iter().enumerate() {
         let (low, high) = (spec.lateral_range)(frame);
@@ -139,23 +146,30 @@ fn validate(line: &Centreline, spec: &RibbonSpec) -> Result<(), RibbonError> {
     Ok(())
 }
 
-/// Builds the mesh for `quads` quads starting at sample `first`.
-fn build_chunk(line: &Centreline, spec: &RibbonSpec, first: usize, quads: usize) -> Mesh {
+/// Builds the mesh for `quads` quads starting at sample `first`, every row laid out
+/// as part of UV `piece`.
+fn build_chunk(
+    line: &Centreline,
+    spec: &RibbonSpec,
+    (first, quads): (usize, usize),
+    piece: usize,
+) -> Mesh {
     // One row of `strips + 1` vertices per sample, quads + 1 samples.
     let cols = spec.strips + 1;
     let mut vertices = Vec::with_capacity(cols * (quads + 1));
     for i in first..=first + quads {
         let frame = line.wrapped(i);
-        // The wrapped last sample continues the lap distance past the start line.
-        let lap = if i >= line.len() {
-            line.length()
-        } else {
-            frame.distance
-        };
         let (low, high) = (spec.lateral_range)(frame);
         for column in 0..cols {
             let lateral = low + (high - low) * column as f64 / spec.strips as f64;
-            vertices.push(vertex(frame, lateral, low, lap, spec));
+            let point = UvPoint {
+                frame,
+                lateral,
+                low,
+                along: along(line, i),
+                position: frame.ground_point(lateral),
+            };
+            vertices.push(vertex(&point, spec.uv.uv(&point, piece)));
         }
     }
     // Two triangles per strip per quad: (a, c, b) and (c, d, b), with a, b on this
@@ -171,16 +185,13 @@ fn build_chunk(line: &Centreline, spec: &RibbonSpec, first: usize, quads: usize)
     make_mesh(vertices, indices, spec.material)
 }
 
-/// One vertex at `lateral` metres from the centre of `frame`.
-fn vertex(frame: &Frame, lateral: f64, low: f64, lap: f64, spec: &RibbonSpec) -> Vertex {
+/// The vertex at `point`, with UV `uv`.
+fn vertex(point: &UvPoint, uv: [f32; 2]) -> Vertex {
     Vertex {
-        position: frame.ground_point(lateral).to_f32(),
-        normal: frame.normal_at(lateral).to_f32(),
-        uv: [
-            ((lateral - low) / spec.uv_across_tile_m) as f32,
-            (lap / spec.uv_along_tile_m) as f32,
-        ],
-        tangent: frame.across().normalized().to_f32(),
+        position: point.position.to_f32(),
+        normal: point.frame.normal_at(point.lateral).to_f32(),
+        uv,
+        tangent: point.frame.across().normalized().to_f32(),
     }
 }
 
