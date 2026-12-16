@@ -308,12 +308,6 @@ impl TrackSession {
         self.session.rotation_deg()
     }
 
-    /// The track's name, empty when it has none.
-    #[func]
-    fn track_name(&self) -> GString {
-        self.session.name().into()
-    }
-
     /// Map points (x east, y south, metres) along an edge of the whole layout.
     #[func]
     fn edge(&self, edge: i64) -> PackedVector2Array {
