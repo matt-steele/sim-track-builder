@@ -223,3 +223,26 @@ fn an_edited_profile_adds_a_column_at_each_of_its_points() {
     let mesh = &kerb_meshes(&line, &kerbs, 0, LIMIT)[0];
     assert_eq!(mesh.vertices.len() % (KERB_STRIPS + 2), 0);
 }
+
+#[test]
+fn a_kerb_with_its_own_colours_picks_its_texture_slot_and_band_length() {
+    use crate::kerb::KerbColours;
+    let line = oval();
+    let own = KerbColours {
+        colours: vec![[250, 220, 0], [10, 10, 10]],
+        band_m: 0.5,
+    };
+    let mut yellow = span(Side::Left, 100.0, 30.0, KerbProfile::Flat);
+    yellow.shape = yellow.shape.with_colours(Some(&own)).in_slot(1, 2);
+    let kerbs = bands(&line, vec![yellow]);
+    let mesh = &kerb_meshes(&line, &kerbs, 0, LIMIT)[0];
+    // Slot 1 of 2 is the right half of the texture; V counts one repeat per metre
+    // (two 0.5 m bands), so the kerb ends at about 130 (a bare row beyond its end adds a few).
+    assert!(mesh.vertices.iter().all(|v| v.uv[0] > 0.5));
+    let v = mesh
+        .vertices
+        .iter()
+        .map(|v| v.uv[1])
+        .fold(f32::MIN, f32::max);
+    assert!((v - 130.0).abs() < 10.0 && v > 130.0, "{v}");
+}

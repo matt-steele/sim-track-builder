@@ -113,3 +113,40 @@ fn a_look_checks_its_ribs_and_a_shape_carries_them() {
     assert_eq!(shape.ribs(), Some(Ribs::default()));
     assert_eq!(KerbShape::default().ribs(), None);
 }
+
+#[test]
+fn a_shape_places_its_pattern_in_a_texture_slot() {
+    use crate::kerb::KerbColours;
+    let plain = KerbShape::default();
+    // The default pattern in a one-slot texture: u in the middle half, v every 2 m.
+    let [u, v] = plain.uv(0.5, 1.0);
+    assert!((u - 0.5).abs() < 1e-6 && (v - 0.5).abs() < 1e-6);
+    let [low, _] = plain.uv(0.0, 0.0);
+    let [high, _] = plain.uv(1.0, 0.0);
+    assert!((0.25 - low).abs() < 1e-6 && (0.75 - high).abs() < 1e-6);
+    // Slot 1 of 2: the right half; a three-colour 0.5 m pattern repeats every 1.5 m.
+    let own = KerbColours {
+        colours: vec![[1, 2, 3]; 3],
+        band_m: 0.5,
+    };
+    let shape = KerbShape::default().with_colours(Some(&own)).in_slot(1, 2);
+    assert_eq!(shape.slot(), (1, 2));
+    assert_eq!(shape.colours(), Some(&own));
+    let [u, v] = shape.uv(0.5, 3.0);
+    assert!((u - 0.75).abs() < 1e-6 && (v - 2.0).abs() < 1e-6);
+}
+
+#[test]
+fn a_look_checks_its_colours() {
+    use crate::kerb::KerbColours;
+    let mut look = KerbLook {
+        colours: Some(KerbColours::default()),
+        ..KerbLook::default()
+    };
+    assert!(look.check().is_ok());
+    look.colours = Some(KerbColours {
+        band_m: 99.0,
+        ..KerbColours::default()
+    });
+    assert!(look.check().is_err());
+}

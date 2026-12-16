@@ -16,9 +16,10 @@ pub use kinds::SurfaceTexture;
 
 use super::error::ExportError;
 use crate::acdata::AiParams;
+use crate::kerb::KerbColours;
 use crate::kn5::Texture;
 use crate::scene::{LayerTextures, TextureLayout};
-use crate::texture::{GroundMaterial, encode_dds_as};
+use crate::texture::{GroundMaterial, encode_dds_as, kerb_atlas};
 use crate::track::{Centreline, Frame};
 use crate::wear::{macro_side, road_wear};
 
@@ -109,6 +110,21 @@ pub fn surface_texture_for(kind: SurfaceTexture, side: u32, ground: GroundMateri
         kind: TEXTURE_KIND,
         name: kind.file_name().to_owned(),
         data: encoded_for(kind, side, ground).to_vec(),
+    }
+}
+
+/// The `.kn5` kerb texture at `side` pixels for kerbs using `schemes` (T-234): one slot
+/// for each colour pattern. It depends on the track, so it is made every time, not kept.
+#[must_use]
+pub fn kerb_texture(side: u32, schemes: &[KerbColours]) -> Texture {
+    let kind = SurfaceTexture::Kerb;
+    let image = kerb_atlas(kind.side_for(side), schemes);
+    Texture {
+        kind: TEXTURE_KIND,
+        name: kind.file_name().to_owned(),
+        data: encode_dds_as(&image, kind.format())
+            .expect("the kerb texture is uncompressed, so any side encodes")
+            .to_vec(),
     }
 }
 

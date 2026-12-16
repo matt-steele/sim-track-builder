@@ -3,7 +3,7 @@
 //! so no crack shows. Blocks never share vertices with the kerb or the road, so ribs
 //! need no extra road cross-sections, and the export and the preview draw the same ones.
 
-use super::{KERB_STRIPE_TILE_M, columns, cross, vertex};
+use super::{columns, cross, vertex};
 use crate::kerb::{KerbBands, KerbCross, KerbSpan};
 use crate::kn5::{Mesh, Vertex};
 use crate::mesh::ground_mesh;
@@ -48,13 +48,7 @@ fn row_at(line: &Centreline, kerbs: &KerbBands, side: Side, s: f64) -> Option<Ro
 
 /// The kerb's surface at `t` across, for `row`, with `lift` metres added upwards.
 fn surface(row: &Row, side: Side, t: f64, lift: f64) -> Vertex {
-    let mut v = vertex(
-        &row.frame,
-        side,
-        Some(&row.kerb),
-        t,
-        row.s / KERB_STRIPE_TILE_M,
-    );
+    let mut v = vertex(&row.frame, side, Some(&row.kerb), t, row.s);
     v.position[1] += lift as f32;
     v
 }

@@ -3,7 +3,7 @@ use serde_json::json;
 
 use super::*;
 use crate::editor::{ElementKind, FileMeta, open_file};
-use crate::kerb::{MAX_HEIGHT_M, MAX_KERBS, Ribs};
+use crate::kerb::{KerbColours, MAX_HEIGHT_M, MAX_KERBS, Ribs};
 use crate::pit::test_support::{ids, stadium_spec};
 
 /// The stadium document with no kerbs.
@@ -189,4 +189,24 @@ fn ribs_are_set_cleared_and_checked() {
     };
     assert!(doc.set_kerb_ribs("k1", Some(tall)).is_err());
     assert!(doc.set_kerb_ribs("k9", None).is_err());
+}
+
+#[test]
+fn colours_are_set_cleared_and_checked() {
+    let mut doc = document();
+    doc.set_kerbs(vec![kerb("k1")]).unwrap();
+    let yellow = KerbColours {
+        colours: vec![[250, 220, 0], [10, 10, 10]],
+        band_m: 0.5,
+    };
+    doc.set_kerb_colours("k1", Some(yellow.clone())).unwrap();
+    assert_eq!(doc.kerbs()[0].look.colours, Some(yellow));
+    doc.set_kerb_colours("k1", None).unwrap();
+    assert_eq!(doc.kerbs()[0].look.colours, None);
+    let bad = KerbColours {
+        band_m: 99.0,
+        ..KerbColours::default()
+    };
+    assert!(doc.set_kerb_colours("k1", Some(bad)).is_err());
+    assert!(doc.set_kerb_colours("k9", None).is_err());
 }

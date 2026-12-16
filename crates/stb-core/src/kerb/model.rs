@@ -5,6 +5,7 @@ use std::f64::consts::PI;
 
 use serde::{Deserialize, Serialize};
 
+use super::colours::{MAX_SCHEMES, schemes_of};
 use super::look::{KerbLook, KerbShape};
 use crate::layout::Station;
 use crate::pit::Side;
@@ -137,7 +138,9 @@ impl Kerb {
     #[must_use]
     pub fn shape(&self) -> KerbShape {
         let points = self.look.profile_points.clone();
-        KerbShape::new(&points.unwrap_or_else(|| self.profile.points())).with_ribs(self.look.ribs)
+        KerbShape::new(&points.unwrap_or_else(|| self.profile.points()))
+            .with_ribs(self.look.ribs)
+            .with_colours(self.look.colours.as_ref())
     }
 
     /// Checks the numbers: a finite width and height in range, and fractions 0 to 1.
@@ -180,7 +183,8 @@ impl Kerb {
     }
 }
 
-/// Checks a whole list: at most [`MAX_KERBS`], unique ids, and each kerb's numbers.
+/// Checks a whole list: at most [`MAX_KERBS`], unique ids, each kerb's numbers, and
+/// at most [`MAX_SCHEMES`] colour patterns including the default.
 ///
 /// # Errors
 /// A sentence for the user naming the first problem.
@@ -194,7 +198,16 @@ pub fn check_kerbs(kerbs: &[Kerb]) -> Result<(), String> {
     if ids.len() != kerbs.len() {
         return Err("every kerb needs its own id".to_owned());
     }
-    kerbs.iter().try_for_each(Kerb::check)
+    kerbs.iter().try_for_each(Kerb::check)?;
+    // The kerbs' colour patterns share one texture, a slot each.
+    let schemes = schemes_of(kerbs.iter().map(|k| k.look.colours.as_ref()));
+    if schemes.len() > MAX_SCHEMES {
+        return Err(format!(
+            "a track's kerbs can use at most {} different colour patterns",
+            MAX_SCHEMES - 1
+        ));
+    }
+    Ok(())
 }
 
 #[cfg(test)]
