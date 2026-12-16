@@ -10,7 +10,7 @@
     "original": "asphalt_02_diff_1k.jpg",
     "original_md5": "fa19772d4817754c3efab708c651f5a8",
     "retrieved": "2026-12-16",
-    "changes": "1K diffuse map converted from JPEG to RGBA PNG; pixels unchanged"
+    "changes": "1K diffuse map converted from JPEG to RGBA PNG; the photo's long cracks, all running one way, painted out by filling them from a horizontally shifted copy of the same image (so the tile still repeats); transverse pavement seams are drawn across the road instead (T-225)"
   },
   {
     "file": "grass.png",

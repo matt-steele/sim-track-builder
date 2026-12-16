@@ -8,7 +8,8 @@
 //! tighter the faster the point, with braking also trailing off towards the inside of
 //! the corner, and braking and throttle zones start and end gradually ([`zones`]). A
 //! few rare faint marks, seeded so export and preview match, stand in for lock-ups and
-//! a slide ([`marks`]). [`load`] takes each AI point's g, [`track`] places the points
+//! a slide ([`marks`]), and pavement seams run across the road at
+//! intervals ([`seams`]). [`load`] takes each AI point's g, [`track`] places the points
 //! on the road, and [`paint`] sums the layers into the
 //! [`RoadAtlas`](crate::mesh::RoadAtlas) columns the road's UVs read.
 
@@ -16,6 +17,7 @@ mod layers;
 mod load;
 mod marks;
 mod paint;
+mod seams;
 mod track;
 mod zones;
 
@@ -34,6 +36,10 @@ pub use marks::{
     MarkSpan, SLIDE_AT, rare_marks,
 };
 pub use paint::{DARKEST, MACRO_SCALE, MAX_MACRO_SIDE, macro_side, paint_wear};
+pub use seams::{
+    SEAM_DARKNESS, SEAM_HALF_WIDTH_M, SEAM_JITTER_M, SEAM_SEED, SEAM_SPACING_M, seam_at,
+    seam_darkness,
+};
 pub use track::{LOOKAHEAD_M, PROFILE_STEP_M, WearProfile, WearSample, wear_samples};
 pub use zones::{ZONE_STRETCH, zone_envelope};
 
