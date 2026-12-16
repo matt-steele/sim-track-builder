@@ -102,3 +102,32 @@ fn a_verge_band_under_the_deck_end_on_flat_ground_has_no_gaps() {
         &PIT_EXPORT_WARNINGS,
     );
 }
+
+/// How far the entry road hugs the track edge before leaving it, metres (T-224). It
+/// stays within the run from the merge to the pit body; a longer one overshoots it.
+const LONG_EDGE_TAPER_M: f64 = 150.0;
+/// Flare and taper into the pit area, metres: far past the old slider's 200 m top.
+const LONG_BLEND_TAPER_M: f64 = 400.0;
+
+#[test]
+fn long_tapers_at_the_pit_entry_and_exit_have_no_ground_gaps() {
+    // A road that hugs the edge for 150 m, opens out over 400 m and eases into the pit
+    // area over 400 m. Its seam runs along the track's own edge, which used to panic
+    // the land's triangulation.
+    exports_clean(
+        |e| {
+            for end in ["entry", "exit"] {
+                for (field, value) in [
+                    ("flareM", LONG_BLEND_TAPER_M),
+                    ("areaTaperM", LONG_BLEND_TAPER_M),
+                ] {
+                    e.set_pit_setting(&format!("/{end}/{field}"), serde_json::json!(value), 0)
+                        .unwrap();
+                }
+            }
+            e.set_pit_setting("/entry/taperM", serde_json::json!(LONG_EDGE_TAPER_M), 0)
+                .unwrap();
+        },
+        &PIT_EXPORT_WARNINGS,
+    );
+}

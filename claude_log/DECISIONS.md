@@ -1160,4 +1160,4 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 
 ## Export: reversed tracks export without panicking (T-239)
 
-- **2026-12-16, the land's seams are made a planar graph before triangulating, not split by `spade`.** Choice: `pslg::planar_chains` (later chain's height wins at shared vertices), and a segment is added only if `can_add_constraint`. Why: `add_constraint_and_split` panicked on seams 0.4 mm apart (Cholla Ridge reversed). The areas already worked this way (T-143). Alternatives: catch the panic (hides bugs), widen the merge distance (would move road edges). Reverse: restore the split loop in `ground::land::build_land`.
+- **2026-12-16, `build_land` skips a seam segment `spade` still sees as crossing, instead of `add_constraint_and_split`.** Why: the split panicked on Cholla Ridge reversed (T-239); T-224 (#339) added the planar graph that prevents it, and this removes the remaining panic path. A skipped segment can only move a sliver of land (areas already work this way, T-143). Reverse: restore the split fallback (and `height_along`).

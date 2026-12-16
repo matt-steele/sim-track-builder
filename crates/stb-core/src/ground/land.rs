@@ -32,7 +32,7 @@ use std::collections::HashMap;
 use spade::handles::FixedVertexHandle;
 use spade::{ConstrainedDelaunayTriangulation, HasPosition, Point2, Triangulation};
 
-use super::pslg::planar_chains;
+use super::pslg::planar_graph_with;
 use super::{GroundMesh, GroundVertex, Landform, SurfaceKind};
 use crate::layout::PlanPoint;
 use crate::terrain::{
@@ -187,12 +187,19 @@ impl LandSpec {
     }
 }
 
-/// The seam vertices, each position once (a later chain's height wins), and the
-/// segments joining them as index pairs. Chains are first made a planar graph
-/// ([`planar_chains`]): where they cross or run into each other they share a vertex,
-/// so no two segments cross and the triangulation never has to split one (T-239).
+/// The seams as triangulation nodes and the constraint segments between them. The
+/// seams first become a planar graph ([`planar_graph_with`]), so where two meet, touch or
+/// nearly overlap they share a vertex and no two segments cross: `spade` panics when it
+/// has to split constraints that almost coincide, as a long pit taper's seam along the
+/// track's own edge does (T-224). A shared vertex takes the later seam's height.
 fn seam_nodes(seams: &[Vec<GroundVertex>]) -> (Vec<Node>, Vec<[usize; 2]>) {
-    let graph = planar_chains(seams);
+    // Step 1: every segment is a ring of its own, in order, so later seams stack on top.
+    let rings: Vec<Vec<GroundVertex>> = seams
+        .iter()
+        .flat_map(|chain| chain.windows(2).map(|w| vec![w[0], w[1]]))
+        .collect();
+    // Step 2: the graph's vertices are the nodes, its edges the segments.
+    let graph = planar_graph_with(&rings, true);
     let nodes = graph
         .nodes
         .iter()
@@ -242,14 +249,15 @@ pub fn build_land(
     }
     nodes.extend(grid_nodes(&shaping, &nodes, spec)?);
     let mut cdt = Cdt::bulk_load_cdt(nodes, Vec::new()).map_err(LandError::Triangulation)?;
-    // The segments cannot cross (they are a planar graph), so each is added as it is. One
-    // the triangulation still sees as crossing (rounding at a near-miss) is left out
-    // rather than forced: it can only move a sliver of land, never fail the export.
+    // Seams in order, so a later seam's height wins where two cross.
     for [from, to] in segments {
         let (from, to) = (
             FixedVertexHandle::from_index(from),
             FixedVertexHandle::from_index(to),
         );
+        // The seams are a planar graph, so none crosses another. One the triangulation
+        // still sees as crossing (rounding at a near-miss) is left out rather than split:
+        // splitting panics inside `spade`, and leaving it out only moves a sliver of land.
         if from != to && cdt.can_add_constraint(from, to) {
             cdt.add_constraint(from, to);
         }
@@ -317,6 +325,6 @@ mod embankment_tests;
 #[cfg(test)]
 mod grid_tests;
 #[cfg(test)]
-mod seam_tests;
+mod near_seam_tests;
 #[cfg(test)]
 mod tests;

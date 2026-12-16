@@ -2,7 +2,7 @@
 
 **Done when:** choosing Site photo as the ground material shows the background photo's own pixels, aligned to where it lies on the map, as the land and grass areas in the 3D preview and the export (inside the texture budget, checked on the photo-free Cholla fixture plus a synthetic photo), and adding a photo needs the user to accept the rights notice first
 
-**Status:** in progress (PRs 1 to 3 of 3 open)
+**Status:** merged (PRs #335, #336, #340)
 
 ## What exists now
 
@@ -51,3 +51,4 @@
 ## Wrap-up
 
 - Open the wrap-up docs PR (this note's status, claude_log) from a **fresh branch off `main`**. Never reset a branch and force-push: force-pushes are blocked and the slice cannot finish.
+- Photo decode refuses a header claiming over `MAX_DECODE_SIDE` (4,096 px) before allocating (found in review of #335).

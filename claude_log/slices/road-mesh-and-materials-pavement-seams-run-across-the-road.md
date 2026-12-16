@@ -2,7 +2,7 @@
 
 **Done when:** every pavement seam in the export and the 3D preview runs square across the road, never along one world direction
 
-**Status:** in progress (PR 1/1 open)
+**Status:** merged (PR #328); look to be judged on Matt's PC and in AC
 
 ## What exists now
 
@@ -13,6 +13,7 @@
 ## Follow-ups
 
 - The pit lane's macro columns stay neutral, so it has no seams (it kept the photo's cracks before; they are gone now).
+- The seam grid does not wrap at the lap length, so the spacing at the start line can be short on a circuit.
 - Look and spacing to be judged by Matt on screen and in AC.
 
 ## Wrap-up

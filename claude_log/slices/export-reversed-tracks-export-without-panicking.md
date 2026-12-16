@@ -11,9 +11,10 @@ Reversing Cholla Ridge (34 curve-drawn areas) and exporting panicked in `spade`
 boundary matches the forward one to within sampling). The land's seams were added with
 `add_constraint_and_split`; after reversing, an area's seam ran 0.4 mm beside the road edge
 chain (the road mesh's chord against the area's true curve), and `spade` panics when it
-splits such near-parallel constraints. Now `ground::land` makes its seams a planar graph
-first (`pslg::planar_chains`, the open-chain twin of `planar_graph`, later chain's height
-wins) and adds each segment only if `can_add_constraint`, so it can never panic.
+splits such near-parallel constraints. T-224 (#339) fixed the same crash on main in parallel
+(seams as a planar graph, `pslg::planar_graph_with`); this slice adds the regression test and
+fixture, and makes `build_land` skip a segment the triangulation still sees as crossing instead of
+falling back to `add_constraint_and_split`, so the export can never panic there.
 Tests: `crates/stb-core/tests/reverse_areas.rs` with the photo-free fixture
 `tests/fixtures/cholla-reverse-areas.stbtrack` (the approval track without its aerial or imported terrain).
 
