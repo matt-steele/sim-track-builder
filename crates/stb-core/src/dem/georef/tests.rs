@@ -27,6 +27,29 @@ fn a_matrix_is_read_when_there_is_no_tie_point() {
         Georef::from_tags(None, None, Some(&turned), true),
         Err(DemError::Rotated)
     );
+    let mut perspective = m;
+    perspective[12] = 1e-3;
+    assert_eq!(
+        Georef::from_tags(None, None, Some(&perspective), true),
+        Err(DemError::Rotated)
+    );
+}
+
+#[test]
+fn control_points_and_negative_scales_are_refused() {
+    // Two tie points: a set of control points for a warp.
+    let two = [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 9.0, 9.0, 0.0, 2.0, 0.0, 0.0];
+    assert_eq!(
+        Georef::from_tags(Some(&two), Some(&[1.0, 1.0]), None, false),
+        Err(DemError::Rotated)
+    );
+    let t = [0.0, 0.0, 0.0, 1.0, 1.0, 0.0];
+    for scale in [[1.0, -1.0], [-1.0, 1.0]] {
+        assert_eq!(
+            Georef::from_tags(Some(&t), Some(&scale), None, false),
+            Err(DemError::NoGeoreference)
+        );
+    }
 }
 
 #[test]

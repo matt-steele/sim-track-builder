@@ -1,5 +1,8 @@
 //! Reading one rectangle of an elevation file's heights: only the strips or tiles that
 //! cross it are decoded, one at a time, so memory stays near the rectangle's own size.
+//! The work is bounded before anything is decoded: the strips or tiles crossing the
+//! rectangle may hold at most [`MAX_DECODE_BYTES`] between them, however few bytes the
+//! file itself takes (many strips may point at one small compressed stream).
 
 use std::io::{Read, Seek};
 
@@ -11,6 +14,10 @@ use super::raster::{DemFile, decode_error};
 /// Most heights one import may read from a file (64 MB of 32-bit values): about 4 km
 /// square at 1 m a pixel.
 pub const MAX_WINDOW_VALUES: u64 = 16 << 20;
+/// Most bytes the strips or tiles crossing one window may decode to between them: four
+/// times a full window of 32-bit values, room for strips wider than the window. It bounds
+/// an import's decoding to well under a second.
+pub const MAX_DECODE_BYTES: u64 = 4 * 4 * MAX_WINDOW_VALUES;
 /// Heights further from sea level than this, metres, are taken as missing (fill values
 /// such as -32767 that a file did not declare).
 pub const MAX_PLAUSIBLE_HEIGHT_M: f64 = 12_000.0;
@@ -28,22 +35,66 @@ pub struct PixelWindow {
     pub rows: u32,
 }
 
-/// Every value of a decoded strip or tile as a 64-bit float.
+/// Value `at` of a decoded strip or tile as a 64-bit float, read straight from the
+/// decoder's own typed buffer (no whole-chunk copy); None past its end.
 #[must_use]
-pub fn to_f64(result: DecodingResult) -> Vec<f64> {
+pub fn value_at(result: &DecodingResult, at: usize) -> Option<f64> {
     // One arm per sample type the decoder returns.
     match result {
-        DecodingResult::U8(v) => v.into_iter().map(f64::from).collect(),
-        DecodingResult::U16(v) => v.into_iter().map(f64::from).collect(),
-        DecodingResult::U32(v) => v.into_iter().map(f64::from).collect(),
-        DecodingResult::U64(v) => v.into_iter().map(|x| x as f64).collect(),
-        DecodingResult::F16(v) => v.into_iter().map(f64::from).collect(),
-        DecodingResult::F32(v) => v.into_iter().map(f64::from).collect(),
-        DecodingResult::F64(v) => v,
-        DecodingResult::I8(v) => v.into_iter().map(f64::from).collect(),
-        DecodingResult::I16(v) => v.into_iter().map(f64::from).collect(),
-        DecodingResult::I32(v) => v.into_iter().map(f64::from).collect(),
-        DecodingResult::I64(v) => v.into_iter().map(|x| x as f64).collect(),
+        DecodingResult::U8(v) => v.get(at).map(|&x| f64::from(x)),
+        DecodingResult::U16(v) => v.get(at).map(|&x| f64::from(x)),
+        DecodingResult::U32(v) => v.get(at).map(|&x| f64::from(x)),
+        DecodingResult::U64(v) => v.get(at).map(|&x| x as f64),
+        DecodingResult::F16(v) => v.get(at).map(|&x| f64::from(x)),
+        DecodingResult::F32(v) => v.get(at).map(|&x| f64::from(x)),
+        DecodingResult::F64(v) => v.get(at).copied(),
+        DecodingResult::I8(v) => v.get(at).map(|&x| f64::from(x)),
+        DecodingResult::I16(v) => v.get(at).map(|&x| f64::from(x)),
+        DecodingResult::I32(v) => v.get(at).map(|&x| f64::from(x)),
+        DecodingResult::I64(v) => v.get(at).map(|&x| x as f64),
+    }
+}
+
+/// Refuses decoding `bytes` for one window when that is over [`MAX_DECODE_BYTES`].
+///
+/// # Errors
+/// [`DemError::TooLarge`] naming the amount, when it is over the budget.
+pub fn check_decode_budget(bytes: u64) -> Result<(), DemError> {
+    // Name both amounts in megabytes, so the user can tell how far over it is.
+    if bytes <= MAX_DECODE_BYTES {
+        return Ok(());
+    }
+    Err(DemError::TooLarge(format!(
+        "its strips or tiles round the track hold {} MB (at most {} MB; use a tiled file or cut it down to the area)",
+        bytes >> 20,
+        MAX_DECODE_BYTES >> 20
+    )))
+}
+
+/// Copies the part of one decoded chunk (`size` pixels, its top-left at image pixel
+/// `origin`) that falls inside `window` into `out` (laid out as the window), through
+/// `convert`; only the overlapping values are read.
+pub fn copy_overlap(
+    chunk: &DecodingResult,
+    size: (u32, u32),
+    origin: (u32, u32),
+    window: PixelWindow,
+    out: &mut [f32],
+    convert: impl Fn(f64) -> f32,
+) {
+    // The overlap of the chunk and the window, row by row.
+    let cols = origin.0.max(window.col0)..(origin.0 + size.0).min(window.col0 + window.cols);
+    let rows = origin.1.max(window.row0)..(origin.1 + size.1).min(window.row0 + window.rows);
+    for row in rows {
+        for col in cols.clone() {
+            let at = (row - origin.1) as usize * size.0 as usize + (col - origin.0) as usize;
+            let Some(raw) = value_at(chunk, at) else {
+                continue;
+            };
+            let to =
+                (row - window.row0) as usize * window.cols as usize + (col - window.col0) as usize;
+            out[to] = convert(raw);
+        }
     }
 }
 
@@ -86,7 +137,8 @@ impl<R: Read + Seek> DemFile<R> {
     /// missing heights are NaN.
     ///
     /// # Errors
-    /// [`DemError::TooLarge`] for a window over [`MAX_WINDOW_VALUES`], or a decoder failure.
+    /// [`DemError::TooLarge`] for a window over [`MAX_WINDOW_VALUES`] or chunks over
+    /// [`MAX_DECODE_BYTES`], or a decoder failure.
     pub fn read_window(&mut self, window: PixelWindow) -> Result<Vec<f32>, DemError> {
         // Step 1: bound the memory, then lay out the chunks.
         let count = u64::from(window.cols) * u64::from(window.rows);
@@ -105,39 +157,28 @@ impl<R: Read + Seek> DemFile<R> {
             ChunkType::Strip => (self.width, chunk.1),
             ChunkType::Tile => chunk,
         };
-        // Step 2: decode each crossing chunk and copy its part of the window.
+        // Step 2: bound the decoding work before any of it is done.
+        let chunks = chunks_crossing(window, chunk, across);
+        let pixels: u64 = chunks
+            .iter()
+            .map(|&i| {
+                let (w, h) = self.decoder.chunk_data_dimensions(i);
+                u64::from(w) * u64::from(h)
+            })
+            .sum();
+        check_decode_budget(pixels.saturating_mul(u64::from(self.sample_bytes)))?;
+        // Step 3: decode each crossing chunk and copy its part of the window.
+        let (nodata, scale) = (self.nodata, self.keys.vertical_scale);
         let mut out = vec![f32::NAN; count as usize];
-        for index in chunks_crossing(window, chunk, across) {
-            let (w, h) = self.decoder.chunk_data_dimensions(index);
-            let values = to_f64(self.decoder.read_chunk(index).map_err(decode_error)?);
+        for index in chunks {
+            let size = self.decoder.chunk_data_dimensions(index);
+            let decoded = self.decoder.read_chunk(index).map_err(decode_error)?;
             let origin = ((index % across) * chunk.0, (index / across) * chunk.1);
-            self.copy_chunk(&values, (w, h), origin, window, &mut out);
+            copy_overlap(&decoded, size, origin, window, &mut out, |raw| {
+                height_of(raw, nodata, scale)
+            });
         }
         Ok(out)
-    }
-
-    /// Copies the part of one decoded chunk (`size` pixels, its top-left at image pixel
-    /// `origin`) that falls inside `window` into `out`, converting to metres.
-    fn copy_chunk(
-        &self,
-        values: &[f64],
-        size: (u32, u32),
-        origin: (u32, u32),
-        window: PixelWindow,
-        out: &mut [f32],
-    ) {
-        // The overlap of the chunk and the window, row by row.
-        let cols = origin.0.max(window.col0)..(origin.0 + size.0).min(window.col0 + window.cols);
-        let rows = origin.1.max(window.row0)..(origin.1 + size.1).min(window.row0 + window.rows);
-        for row in rows {
-            for col in cols.clone() {
-                let at = ((row - origin.1) * size.0 + (col - origin.0)) as usize;
-                let Some(&raw) = values.get(at) else { continue };
-                let to = (row - window.row0) as usize * window.cols as usize
-                    + (col - window.col0) as usize;
-                out[to] = height_of(raw, self.nodata, self.keys.vertical_scale);
-            }
-        }
     }
 }
 

@@ -18,8 +18,11 @@ use super::georef::Georef;
 /// Most columns or rows an elevation file may have: far beyond any real tile, it only
 /// keeps index arithmetic safe.
 pub const MAX_SIDE_PX: u32 = 1 << 20;
-/// Most memory one decoded strip or tile may take, bytes.
+/// Most memory one decoded strip or tile may take, bytes, in the file's own sample type
+/// (the window reader copies only the values it needs out of it).
 pub const MAX_CHUNK_BYTES: usize = 64 << 20;
+/// Sample sizes, bits, the reader takes: smaller ones come packed several to a byte.
+pub const SAMPLE_BITS: [u8; 4] = [8, 16, 32, 64];
 /// Most bytes one tag's value may take (strip and tile offset tables are the largest).
 pub const MAX_TAG_BYTES: usize = 8 << 20;
 
@@ -38,6 +41,8 @@ pub struct DemFile<R: Read + Seek> {
     pub keys: GeoKeys,
     /// The value the file uses for "no height here", if any.
     pub nodata: Option<f64>,
+    /// Bytes per height value.
+    pub sample_bytes: u8,
 }
 
 /// The decoder limits used for untrusted elevation files.
@@ -77,8 +82,9 @@ impl<R: Read + Seek> DemFile<R> {
     /// Opens the first image of the TIFF in `reader` and reads its description.
     ///
     /// # Errors
-    /// A [`DemError`] for a file that is not a readable single-band GeoTIFF in a known
-    /// projection, or is larger than [`MAX_SIDE_PX`] on a side.
+    /// A [`DemError`] for a file that is not a readable single-band GeoTIFF of
+    /// [`SAMPLE_BITS`] samples in a known projection, or is larger than [`MAX_SIDE_PX`] on
+    /// a side.
     pub fn open(reader: R) -> Result<Self, DemError> {
         // Step 1: the decoder with tight limits, and the image's size and kind.
         let mut decoder = Decoder::new(reader)
@@ -90,11 +96,13 @@ impl<R: Read + Seek> DemFile<R> {
                 "it is {width} by {height} pixels (at most {MAX_SIDE_PX} a side)"
             )));
         }
-        if !matches!(
-            decoder.colortype().map_err(decode_error)?,
-            ColorType::Gray(_)
-        ) {
+        let ColorType::Gray(bits) = decoder.colortype().map_err(decode_error)? else {
             return Err(DemError::NotElevation);
+        };
+        if !SAMPLE_BITS.contains(&bits) {
+            return Err(DemError::Unreadable(format!(
+                "{bits}-bit heights are not supported, only 8, 16, 32 or 64-bit"
+            )));
         }
         // Step 2: the GeoTIFF tags.
         let mut f64s = |tag| -> Result<Option<Vec<f64>>, DemError> {
@@ -129,6 +137,7 @@ impl<R: Read + Seek> DemFile<R> {
             georef,
             keys,
             nodata,
+            sample_bytes: bits / 8,
         })
     }
 }

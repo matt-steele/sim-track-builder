@@ -117,6 +117,9 @@ fn refused_imports_say_why() {
             .unwrap_err()
             .contains("cannot open")
     );
+    let folder = std::env::temp_dir();
+    let not_a_file = session.import_ground(folder.to_str().unwrap()).unwrap_err();
+    assert!(not_a_file.contains("not an ordinary file"), "{not_a_file}");
     let mut unplaced = Session::default();
     assert!(unplaced.import_ground(HILLS).unwrap_err().contains("place"));
     assert!(unplaced.align_imported_ground(0.0, [0.0, 0.0]).is_err());

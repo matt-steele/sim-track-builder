@@ -148,7 +148,13 @@ impl Session {
     /// # Errors
     /// The reason, as text, when the file cannot be opened or imported; nothing changes then.
     pub fn import_ground(&mut self, path: &str) -> Result<GroundImport, String> {
-        // Only the parts of the file the track needs are read, through a buffer.
+        // Step 1: only an ordinary file, checked before opening (opening a pipe or a
+        // device could block the editor).
+        let meta = std::fs::metadata(path).map_err(|e| format!("cannot open the file: {e}"))?;
+        if !meta.is_file() {
+            return Err("cannot open the file: it is not an ordinary file".to_owned());
+        }
+        // Step 2: only the parts of the file the track needs are read, through a buffer.
         let file = File::open(path).map_err(|e| format!("cannot open the file: {e}"))?;
         let now = self.now();
         self.editor

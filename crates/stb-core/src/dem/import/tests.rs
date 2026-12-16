@@ -75,6 +75,29 @@ fn grid_size_fits_the_node_limit() {
     assert!(spacing > 4.0 && cols * rows <= MAX_GRID_NODES);
     assert!(grid_size(((0.0, 0.0), (1e6, 1e6)), 4.0).is_err());
     assert_eq!(grid_size(((0.0, 0.0), (0.0, 0.0)), 4.0).unwrap().1, 2);
+    // Sizes that are not numbers, or too large to count in integers, are refused.
+    for (area, spacing) in [
+        (((0.0, 0.0), (f64::NAN, 10.0)), 4.0),
+        (((0.0, 0.0), (f64::INFINITY, 10.0)), 4.0),
+        (((f64::NEG_INFINITY, 0.0), (0.0, 10.0)), 4.0),
+        (((0.0, 0.0), (10.0, 10.0)), f64::NAN),
+        (((0.0, 0.0), (10.0, 10.0)), 0.0),
+        (((0.0, 0.0), (1e300, 1e300)), 4.0),
+    ] {
+        assert!(matches!(
+            grid_size(area, spacing),
+            Err(DemError::TooLarge(_))
+        ));
+    }
+}
+
+#[test]
+fn check_relief_refuses_spikes() {
+    assert!(check_relief(&[100.0, f32::NAN, 100.0 + MAX_IMPORT_RELIEF_M as f32]).is_ok());
+    let spike = check_relief(&[100.0, 11_999.0]).unwrap_err();
+    assert!(matches!(spike, DemError::Implausible(_)));
+    assert!(spike.to_string().contains("11899 m"), "{spike}");
+    assert!(check_relief(&[]).is_ok());
 }
 
 #[test]
@@ -174,6 +197,17 @@ fn files_that_miss_the_track_are_refused() {
         ..spec()
     };
     assert_eq!(import(&geographic(), &nowhere), Err(DemError::NoPlace));
+}
+
+#[test]
+fn a_spike_in_the_file_is_refused() {
+    let mut tiff = geographic();
+    let (w, h) = (tiff.width as usize, tiff.height as usize);
+    tiff.values[(h / 2) * w + w / 2] = 11_999.0;
+    assert!(matches!(
+        import(&tiff, &spec()),
+        Err(DemError::Implausible(_))
+    ));
 }
 
 #[test]

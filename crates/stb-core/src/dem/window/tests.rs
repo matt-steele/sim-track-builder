@@ -22,18 +22,65 @@ fn expected(window: PixelWindow) -> Vec<f32> {
 }
 
 #[test]
-fn to_f64_converts_every_sample_type() {
-    assert_eq!(to_f64(DecodingResult::U8(vec![1])), [1.0]);
-    assert_eq!(to_f64(DecodingResult::U16(vec![2])), [2.0]);
-    assert_eq!(to_f64(DecodingResult::U32(vec![3])), [3.0]);
-    assert_eq!(to_f64(DecodingResult::U64(vec![4])), [4.0]);
-    assert_eq!(to_f64(DecodingResult::F16(vec![5_i8.into()])), [5.0]);
-    assert_eq!(to_f64(DecodingResult::F32(vec![6.5])), [6.5]);
-    assert_eq!(to_f64(DecodingResult::F64(vec![7.25])), [7.25]);
-    assert_eq!(to_f64(DecodingResult::I8(vec![-8])), [-8.0]);
-    assert_eq!(to_f64(DecodingResult::I16(vec![-9])), [-9.0]);
-    assert_eq!(to_f64(DecodingResult::I32(vec![-10])), [-10.0]);
-    assert_eq!(to_f64(DecodingResult::I64(vec![-11])), [-11.0]);
+fn value_at_reads_every_sample_type_in_place() {
+    assert_eq!(value_at(&DecodingResult::U8(vec![1]), 0), Some(1.0));
+    assert_eq!(value_at(&DecodingResult::U16(vec![2]), 0), Some(2.0));
+    assert_eq!(value_at(&DecodingResult::U32(vec![3]), 0), Some(3.0));
+    assert_eq!(value_at(&DecodingResult::U64(vec![4]), 0), Some(4.0));
+    assert_eq!(
+        value_at(&DecodingResult::F16(vec![5_i8.into()]), 0),
+        Some(5.0)
+    );
+    assert_eq!(value_at(&DecodingResult::F32(vec![6.5]), 0), Some(6.5));
+    assert_eq!(
+        value_at(&DecodingResult::F64(vec![0.0, 7.25]), 1),
+        Some(7.25)
+    );
+    assert_eq!(value_at(&DecodingResult::I8(vec![-8]), 0), Some(-8.0));
+    assert_eq!(value_at(&DecodingResult::I16(vec![-9]), 0), Some(-9.0));
+    assert_eq!(value_at(&DecodingResult::I32(vec![-10]), 0), Some(-10.0));
+    assert_eq!(value_at(&DecodingResult::I64(vec![-11]), 0), Some(-11.0));
+    assert_eq!(value_at(&DecodingResult::U8(vec![1]), 1), None);
+}
+
+#[test]
+fn check_decode_budget_names_the_amount() {
+    assert!(check_decode_budget(MAX_DECODE_BYTES).is_ok());
+    let over = check_decode_budget(MAX_DECODE_BYTES + (1 << 20)).unwrap_err();
+    assert!(matches!(over, DemError::TooLarge(_)));
+    assert!(
+        over.to_string()
+            .contains(&format!("{} MB", (MAX_DECODE_BYTES >> 20) + 1))
+    );
+}
+
+#[test]
+fn copy_overlap_copies_only_the_shared_part() {
+    // A 4 by 3 chunk at (2, 1) against a 3 by 3 window at (4, 2).
+    let chunk = DecodingResult::U8((0..12).collect());
+    let window = PixelWindow {
+        col0: 4,
+        row0: 2,
+        cols: 3,
+        rows: 3,
+    };
+    let mut out = vec![f32::NAN; 9];
+    copy_overlap(&chunk, (4, 3), (2, 1), window, &mut out, |v| v as f32 * 2.0);
+    // Chunk columns 2 and 3 of rows 1 and 2 land in the window's first two columns.
+    assert_eq!(&out[0..2], &[12.0, 14.0]);
+    assert_eq!(&out[3..5], &[20.0, 22.0]);
+    assert!(out[2].is_nan() && out[6..].iter().all(|v| v.is_nan()));
+    // A chunk shorter than it says leaves the missing values alone.
+    let mut out = vec![f32::NAN; 9];
+    copy_overlap(
+        &DecodingResult::U8(vec![1; 9]),
+        (4, 3),
+        (2, 1),
+        window,
+        &mut out,
+        |v| v as f32,
+    );
+    assert!(out[4].is_nan());
 }
 
 #[test]
@@ -121,6 +168,51 @@ fn read_window_refuses_huge_windows() {
         rows: side,
     };
     assert!(matches!(read(&tiff, window), Err(DemError::TooLarge(_))));
+}
+
+#[test]
+fn read_window_reads_bytes() {
+    let mut tiff = image(8, 8);
+    tiff.sample = Sample::U8;
+    tiff.values = (0..64).map(|v| v as f32).collect();
+    let window = PixelWindow {
+        col0: 1,
+        row0: 2,
+        cols: 2,
+        rows: 2,
+    };
+    assert_eq!(read(&tiff, window).unwrap(), [17.0, 18.0, 25.0, 26.0]);
+}
+
+/// A file of `rows` one-row strips `width` wide that all point at one small Deflate
+/// stream, as a hostile file may: a few kilobytes that decode to `width * rows` floats.
+fn repeated_strips(width: u32, rows: u32) -> TestTiff {
+    let mut tiff = TestTiff::geographic(width, 1, (-1.0, 51.0), 0.001, |c, _| (c % 16) as f32);
+    tiff.height = rows;
+    tiff.strip_rows = 1;
+    tiff.deflate = true;
+    tiff.repeat_first_chunk = true;
+    tiff
+}
+
+#[test]
+fn read_window_refuses_too_much_decoding_before_doing_it() {
+    // A thin window down the file crosses every strip: over the budget.
+    let (width, rows) = (1 << 16, 1100);
+    assert!(u64::from(width) * u64::from(rows) * 4 > MAX_DECODE_BYTES);
+    let tiff = repeated_strips(width, rows);
+    assert!(tiff.bytes().len() < 64 << 10);
+    let tall = PixelWindow {
+        col0: 5,
+        row0: 0,
+        cols: 2,
+        rows,
+    };
+    let refused = read(&tiff, tall).unwrap_err();
+    assert!(refused.to_string().contains("MB"), "{refused}");
+    // A short window of the same file is well inside the budget.
+    let short = PixelWindow { rows: 3, ..tall };
+    assert_eq!(read(&tiff, short).unwrap(), [5.0, 6.0, 5.0, 6.0, 5.0, 6.0]);
 }
 
 #[test]

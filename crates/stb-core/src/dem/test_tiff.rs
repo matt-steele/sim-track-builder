@@ -3,7 +3,9 @@
 //! point, pixel scale, GeoKeys and "no data" tags. Real files come from GDAL; these
 //! carry the same tags.
 
-use std::io::Write;
+mod ifd;
+
+use ifd::{deflate, write_ifd};
 
 /// TIFF field type: 16-bit unsigned.
 const SHORT: u16 = 3;
@@ -21,6 +23,10 @@ pub(crate) enum Sample {
     F32,
     /// 16-bit signed integers.
     I16,
+    /// 8-bit unsigned integers.
+    U8,
+    /// 4-bit unsigned integers (written a byte each: only the header is meant to be read).
+    U4,
 }
 
 /// A test GeoTIFF to write.
@@ -50,6 +56,8 @@ pub(crate) struct TestTiff {
     pub geokeys: Option<Vec<(u16, u16)>>,
     /// GDAL "no data" text.
     pub nodata: Option<String>,
+    /// Store only the first chunk and point every chunk at it, as a hostile file may.
+    pub repeat_first_chunk: bool,
 }
 
 impl TestTiff {
@@ -79,6 +87,7 @@ impl TestTiff {
             tiepoint: Some([0.0, 0.0, 0.0, corner.0, corner.1, 0.0]),
             geokeys: Some(vec![(1024, 2), (1025, 1), (2048, 4326)]),
             nodata: None,
+            repeat_first_chunk: false,
         }
     }
 
@@ -87,40 +96,59 @@ impl TestTiff {
         match self.sample {
             Sample::F32 => v.to_le_bytes().to_vec(),
             Sample::I16 => (v as i16).to_le_bytes().to_vec(),
+            Sample::U8 | Sample::U4 => vec![v as u8],
         }
     }
 
-    /// The chunks (strips or tiles, padded tiles), each encoded and maybe compressed.
-    fn chunks(&self) -> Vec<Vec<u8>> {
-        // Each chunk's pixel rectangle; tiles are padded with zeros past the image.
+    /// The chunks' size in pixels and how many there are across and down.
+    fn layout(&self) -> ((u32, u32), (u32, u32)) {
+        // Strips span the width; tiles are square.
         let (cw, ch) = self.tile.map_or((self.width, self.strip_rows), |t| (t, t));
-        let (across, down) = (self.width.div_ceil(cw), self.height.div_ceil(ch));
-        let mut out = Vec::new();
-        for tr in 0..down {
-            for tc in 0..across {
-                let rows = if self.tile.is_some() {
-                    ch
+        (
+            (cw, ch),
+            (self.width.div_ceil(cw), self.height.div_ceil(ch)),
+        )
+    }
+
+    /// Chunk (`tc`, `tr`), encoded and maybe compressed; tiles are padded with zeros
+    /// past the image.
+    fn chunk(&self, tc: u32, tr: u32) -> Vec<u8> {
+        // Every pixel of the chunk's rectangle, row by row.
+        let ((cw, ch), _) = self.layout();
+        let rows = if self.tile.is_some() {
+            ch
+        } else {
+            ch.min(self.height - tr * ch)
+        };
+        let mut raw = Vec::new();
+        for r in tr * ch..tr * ch + rows {
+            for c in tc * cw..tc * cw + cw {
+                let at = (r * self.width + c) as usize;
+                let inside = c < self.width && r < self.height;
+                let v = if inside {
+                    self.values.get(at).copied().unwrap_or(0.0)
                 } else {
-                    ch.min(self.height - tr * ch)
+                    0.0
                 };
-                let mut raw = Vec::new();
-                for r in tr * ch..tr * ch + rows {
-                    for c in tc * cw..tc * cw + cw {
-                        let inside = c < self.width && r < self.height;
-                        let v = if inside {
-                            self.values[(r * self.width + c) as usize]
-                        } else {
-                            0.0
-                        };
-                        for _ in 0..self.samples {
-                            raw.extend(self.value_bytes(v));
-                        }
-                    }
+                for _ in 0..self.samples {
+                    raw.extend(self.value_bytes(v));
                 }
-                out.push(if self.deflate { deflate(&raw) } else { raw });
             }
         }
-        out
+        if self.deflate { deflate(&raw) } else { raw }
+    }
+
+    /// The chunks, in file order (only the first when they all repeat it).
+    fn chunks(&self) -> Vec<Vec<u8>> {
+        // Row of chunks by row of chunks.
+        let (_, (across, down)) = self.layout();
+        if self.repeat_first_chunk {
+            return vec![self.chunk(0, 0)];
+        }
+        (0..down)
+            .flat_map(|tr| (0..across).map(move |tc| (tc, tr)))
+            .map(|(tc, tr)| self.chunk(tc, tr))
+            .collect()
     }
 
     /// The whole file.
@@ -134,7 +162,12 @@ impl TestTiff {
             offsets.push(file.len() as u32);
             file.extend(c);
         }
-        let counts: Vec<u32> = chunks.iter().map(|c| c.len() as u32).collect();
+        let mut counts: Vec<u32> = chunks.iter().map(|c| c.len() as u32).collect();
+        if self.repeat_first_chunk {
+            let (_, (across, down)) = self.layout();
+            offsets = vec![offsets[0]; (across * down) as usize];
+            counts = vec![counts[0]; offsets.len()];
+        }
         // Step 2: the tags, sorted, then the directory pointing at their values.
         let tags = self.tags(&offsets, &counts);
         write_ifd(&mut file, tags);
@@ -161,6 +194,8 @@ impl TestTiff {
         let (bits, format) = match self.sample {
             Sample::F32 => (32, 3),
             Sample::I16 => (16, 2),
+            Sample::U8 => (8, 1),
+            Sample::U4 => (4, 1),
         };
         let mut tags = vec![
             (256, longs(&[self.width])),
@@ -240,44 +275,6 @@ impl TestTiff {
             .collect()
     }
 }
-
-/// Appends a directory holding `tags` to `file` and points the header at it; values over
-/// four bytes go after the directory.
-fn write_ifd(file: &mut Vec<u8>, tags: Vec<(u16, u16, Vec<u8>, u32)>) {
-    // The directory starts on a word boundary; its out-of-line values follow it.
-    if file.len() % 2 == 1 {
-        file.push(0);
-    }
-    let start = file.len() as u32;
-    file[4..8].copy_from_slice(&start.to_le_bytes());
-    let mut extra_at = start + 2 + 12 * tags.len() as u32 + 4;
-    let mut extra = Vec::new();
-    file.extend((tags.len() as u16).to_le_bytes());
-    for (id, ty, bytes, count) in tags {
-        file.extend(id.to_le_bytes());
-        file.extend(ty.to_le_bytes());
-        file.extend(count.to_le_bytes());
-        if bytes.len() <= 4 {
-            let mut inline = bytes.clone();
-            inline.resize(4, 0);
-            file.extend(inline);
-        } else {
-            file.extend(extra_at.to_le_bytes());
-            extra_at += bytes.len() as u32;
-            extra.extend(bytes);
-        }
-    }
-    file.extend(0u32.to_le_bytes());
-    file.extend(extra);
-}
-
-/// `raw` as a zlib (TIFF Deflate) stream.
-fn deflate(raw: &[u8]) -> Vec<u8> {
-    let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
-    encoder.write_all(raw).expect("in-memory write");
-    encoder.finish().expect("in-memory write")
-}
-
 /// About 40 m of smooth ridges and a bowl round 45 N, 7 E, metres above sea level.
 pub(crate) fn hills_height(lon: f64, lat: f64) -> f32 {
     // Metres east and north of 45 N, 7 E, then two waves and a hollow.

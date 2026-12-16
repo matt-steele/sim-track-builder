@@ -10,6 +10,8 @@ const SHEAR_TOLERANCE: f64 = 1e-9;
 const TIEPOINT_LEN: usize = 6;
 /// Values in a GeoTIFF transformation matrix (4 by 4, row by row).
 const MATRIX_LEN: usize = 16;
+/// The bottom row a transformation matrix without perspective has.
+const AFFINE_ROW: [f64; 4] = [0.0, 0.0, 0.0, 1.0];
 
 /// An axis-aligned pixel grid on a map: pixel corner `(col, row)` is at
 /// `(x0 + col * dx, y0 + row * dy)` (`dy` is usually negative: rows run south).
@@ -33,8 +35,9 @@ impl Georef {
     /// `pixel_is_point` says where in its pixel each value sits.
     ///
     /// # Errors
-    /// [`DemError::NoGeoreference`] when neither is there or they are unusable, and
-    /// [`DemError::Rotated`] for a turned or sheared matrix.
+    /// [`DemError::NoGeoreference`] when neither is there or they are unusable (a
+    /// negative pixel scale, say), and [`DemError::Rotated`] for a turned, sheared or
+    /// perspective matrix or several tie points (a warp).
     pub fn from_tags(
         tiepoint: Option<&[f64]>,
         scale: Option<&[f64]>,
@@ -43,12 +46,20 @@ impl Georef {
     ) -> Result<Self, DemError> {
         // Step 1: the corner and steps, from whichever form the file has.
         let (x0, y0, dx, dy) = match (tiepoint, scale, matrix) {
-            (Some(t), Some(s), _) if t.len() >= TIEPOINT_LEN && s.len() >= 2 => {
+            // More than one tie point is a set of control points: a warp, not a grid.
+            (Some(t), Some(_), _) if t.len() > TIEPOINT_LEN => return Err(DemError::Rotated),
+            // Pixel scales are positive; rows run south by the format's definition.
+            (Some(t), Some(s), _) if t.len() == TIEPOINT_LEN && s.len() >= 2 => {
+                if s[0] <= 0.0 || s[1] <= 0.0 {
+                    return Err(DemError::NoGeoreference);
+                }
                 (t[3] - t[0] * s[0], t[4] + t[1] * s[1], s[0], -s[1])
             }
             (_, _, Some(m)) if m.len() >= MATRIX_LEN => {
                 let shear = m[1].abs().max(m[4].abs());
-                if shear > SHEAR_TOLERANCE * m[0].abs().max(m[5].abs()) {
+                if shear > SHEAR_TOLERANCE * m[0].abs().max(m[5].abs())
+                    || m[12..MATRIX_LEN] != AFFINE_ROW
+                {
                     return Err(DemError::Rotated);
                 }
                 (m[3], m[7], m[0], m[5])

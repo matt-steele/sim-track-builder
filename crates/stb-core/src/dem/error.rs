@@ -23,6 +23,8 @@ pub enum DemError {
     Outside,
     /// Too little of the area round the track has heights in the file.
     TooSparse,
+    /// The heights round the track cannot be real (a spike far above the rest, say); why.
+    Implausible(String),
 }
 
 impl fmt::Display for DemError {
@@ -59,6 +61,7 @@ impl fmt::Display for DemError {
                 f,
                 "the file has heights for too little of the ground round the track"
             ),
+            Self::Implausible(why) => write!(f, "the file's heights look wrong: {why}"),
         }
     }
 }
