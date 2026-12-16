@@ -25,6 +25,7 @@ mod pit_edit;
 mod pit_start;
 mod preview;
 mod profile;
+mod profile_apply;
 mod profile_shape;
 mod runoff;
 mod runoff_3d;

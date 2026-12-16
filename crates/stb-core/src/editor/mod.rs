@@ -41,6 +41,7 @@ mod pit_state;
 mod pivot;
 mod presets;
 mod profile;
+mod profile_apply;
 mod profile_edit;
 mod profile_state;
 mod reverse;
@@ -94,6 +95,7 @@ pub use presets::{PRESET_COUNT, open_preset};
 pub use profile::{
     DEFAULT_PROFILE_FIELD, PROFILE_FIELD, ProfileShape, ProfileSlice, resolve_slices,
 };
+pub use profile_apply::MAX_RAMP_M;
 pub use profile_edit::MIN_SLICE_GAP_M;
 pub use reverse::reversed_element;
 pub use reverse_line::{HANDLE_MATCH_M, mirrored_kind};

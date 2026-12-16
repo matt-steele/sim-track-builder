@@ -12,6 +12,7 @@ signal fit_requested
 const UnitSpin := preload("res://ui/unit_spin.gd")
 
 const LongSection := preload("res://ui/long_section.gd")
+const EditTable := preload("res://ui/edit_table.gd")
 
 ## Edge names, as TrackSession.set_elevation_height takes them.
 const EDGE_BOTH := "both"
@@ -26,6 +27,11 @@ const COUNT_TEXT := "%d elevation points, %.1f m to %.1f m"
 const NONE_SELECTED_TEXT := "Select a point's knob or arrow to edit it."
 const SELECTED_TEXT := "Point at %.0f m"
 const FIT_TEXT := "Fit view"
+## The point table's columns (T-128): distance, then the two edge heights.
+const TABLE_COLUMNS := ["Distance", "Left", "Right"]
+const COLUMN_DISTANCE := 0
+const COLUMN_LEFT := 1
+const ROW_TEXT := "%d"
 const POSITION_TEXT := "Position along the lap"
 const DISTANCE_TEXT := "Distance"
 ## Slider step, metres: the layout's sample spacing, as the Elevation view snaps slides.
@@ -52,6 +58,7 @@ var position_label := Label.new()
 var distance_spin: SpinBox = UnitSpin.new()
 var position_slider := HSlider.new()
 var hint := Label.new()
+var table: VBoxContainer = EditTable.new()
 ## The selected point's id, or empty.
 var selected_point := ""
 
@@ -83,6 +90,10 @@ func _build() -> void:
 	fit_button.text = FIT_TEXT
 	fit_button.pressed.connect(func() -> void: fit_requested.emit())
 	add_child(fit_button)
+	table.column_titles = PackedStringArray(TABLE_COLUMNS)
+	table.row_selected.connect(select_point)
+	table.cell_edited.connect(edit_cell)
+	add_child(table)
 	hint.text = HINT_TEXT
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
@@ -181,6 +192,30 @@ func slide_to(s_m: float) -> bool:
 	return report(session.slide_elevation_to_s(selected_point, s_m))
 
 
+## A table box was edited: the point's distance, or an edge height (a linked point
+## moves both edges together).
+func edit_cell(id: String, column: int, value_m: float) -> bool:
+	selected_point = id
+	if column == COLUMN_DISTANCE:
+		return slide_to(value_m)
+	var linked: bool = selected_view(session.elevation_points()).get("linked", true)
+	var edge := EDGE_BOTH if linked else (EDGE_LEFT if column == COLUMN_LEFT else EDGE_RIGHT)
+	return set_height(edge, value_m)
+
+
+## Shows every point in the table: distance and both edge heights.
+func _show_table(points: Array) -> void:
+	var limit: float = TrackSession.max_elevation_m()
+	table.set_range(-limit, maxf(limit, lap_length()))
+	table.show_rows(points.map(func(p: Dictionary) -> Dictionary:
+		return {
+			"id": p["id"],
+			"label": ROW_TEXT % (points.find(p) + 1),
+			"values": [p["s"], p["left_m"], p["right_m"]],
+			"selected": p["id"] == selected_point,
+		}))
+
+
 ## Selects point `id` and removes it (a right-click on its knob).
 func remove_point(id: String) -> bool:
 	selected_point = id
@@ -211,6 +246,7 @@ func refresh() -> void:
 	add_button.disabled = not editing()
 	add_button.text = ADDING_TEXT if adding() else ADD_TEXT
 	strip.show_profile(session, points, selected_point)
+	_show_table(points)
 	_show_selected(view)
 
 

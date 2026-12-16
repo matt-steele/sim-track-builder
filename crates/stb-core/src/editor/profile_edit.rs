@@ -35,7 +35,7 @@ impl Document {
 
     /// Checks `at` is on the track and at least [`MIN_SLICE_GAP_M`] from every
     /// other slice (`except` is the one being moved). Returns its lap distance.
-    fn check_slice_place(
+    pub(super) fn check_slice_place(
         &self,
         at: &Station,
         layout: &Layout,
@@ -71,7 +71,7 @@ impl Document {
     }
 
     /// A fresh slice id: one past the largest `v<number>` in use.
-    fn next_slice_id(&self) -> String {
+    pub(super) fn next_slice_id(&self) -> String {
         let used = self
             .slices
             .iter()
