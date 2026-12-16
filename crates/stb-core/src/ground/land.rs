@@ -25,6 +25,7 @@ mod error;
 mod grid;
 mod holes;
 mod seams;
+mod shaping;
 mod sources;
 
 use std::collections::HashMap;
@@ -39,10 +40,10 @@ use crate::terrain::{
     DEFAULT_SHOULDER_M, SeamShape,
 };
 
-use decks::{END_TIE_SHARE, Shaping};
 use grid::grid_nodes;
 #[cfg(test)]
 use grid::{grid_point, grid_range, grid_row, shaped_rows};
+use shaping::shaping;
 
 pub use decks::Deck;
 pub use error::LandError;
@@ -290,43 +291,6 @@ pub fn build_land_shaped(
         });
     }
     Ok(compact(&cdt, &shaping.holes))
-}
-
-/// How the land round `sources` is shaped: the seams indexed for the blend, the
-/// holes, and the decks to stay clear under.
-fn shaping<'a>(
-    sources: &'a LandSources,
-    land: &'a Landform<'a>,
-    spec: &LandSpec,
-    shapes: Option<ShapeLookup<'_>>,
-) -> Shaping<'a> {
-    // Each seam reaches as far as its own height over the natural ground needs, or as far
-    // as its own hold and falloff say.
-    let blend = spec.blend();
-    let natural = land.height_range();
-    let shape_of = |[a, b]: &[GroundVertex; 2]| {
-        shapes.and_then(|lookup| lookup((f64::midpoint(a.x, b.x), f64::midpoint(a.y, b.y))))
-    };
-    let reach_of = |[a, b]: &[GroundVertex; 2], shape: Option<SeamShape>| {
-        shape.map_or_else(
-            || {
-                blend.reach_for(
-                    (a.height_m.min(b.height_m), a.height_m.max(b.height_m)),
-                    natural,
-                )
-            },
-            |s| s.reach_m(),
-        )
-    };
-    let index = SeamIndex::with_shapes(segments_of(sources), blend.reach_m(), shape_of, reach_of);
-    Shaping {
-        index,
-        holes: HoleIndex::new(&sources.holes, spec.spacing_m),
-        decks: &sources.decks,
-        blend,
-        land,
-        tie_step_m: spec.spacing_m * END_TIE_SHARE,
-    }
 }
 
 /// The land's triangles (those outside every hole) as a mesh of only the vertices
