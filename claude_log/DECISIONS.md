@@ -1157,3 +1157,8 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 
 - **2026-12-16, the edge line is paint quads on the road edge, not part of the road texture.** Choice: 127 mm quads lifted 1.5 cm, in the existing visual-only white paint, with a grainy white texture and metric UVs. Alternatives: draw it in the road's macro image (a texel there is 0.5 m, far too coarse for 127 mm); change the road ribbon's own columns (breaks the seams the kerbs, areas and land share). Why: paint meshes already exist for the pit lane, never collide, and the preview draws them. Reverse: `EDGE_LINE_WIDTH_M`, `SceneSpec::edge_lines`.
 - **2026-12-16, the edge line switch sits in the Track card beside Point-to-point.** It is a whole-track setting with no card of its own; alternatives: the Kerbs card (it is not a kerb) or a new Look card (one switch does not need one). Reverse: move `edge_lines_box` out of `layout_panel.gd`.
+
+## Road mesh and materials: even seams, also on the pit lane (T-237, T-238)
+
+- **2026-12-16, a lap's seam spacing is stretched to a whole number of seams.** Choice: round the lap length over 24 m to a whole count and divide the lap evenly (1,000 m: 42 seams, 23.8 m), jitter as a quarter of the spacing, wrapping at the start line. Alternatives: keep the 24 m grid and drop or add a seam near the line (an uneven gap there, the bug); place seams by arc length from the middle of the lap (the same gap, just elsewhere). Reverse: `SeamPlan::closed` in `wear/seams.rs`.
+- **2026-12-16, the pit lane's seams use the open plan from the lane's start.** Alternative: share the main road's seam stations by projection (needs pit geometry code, which #339 is changing). Reverse: pass `None` for the pit run in `road_wear_with`.
