@@ -17,10 +17,18 @@ fn preview_parts_stand_for_export_surfaces() {
 
 #[test]
 fn part_shading_follows_the_export_material() {
-    // The road samples the asphalt with a little shine; an unknown part has none.
+    // The road is multilayer: its macro image, asphalt detail and fresnel shine;
+    // an unknown part has none.
     let road = part_shading(ROAD_PART).unwrap();
-    assert_eq!(road.textures, vec![("tx_diffuse", "road.dds".to_owned())]);
-    assert_eq!(road.float("ks_specular"), Some(0.1));
+    assert!(
+        road.textures
+            .contains(&("tx_diffuse", "road_macro.dds".to_owned()))
+    );
+    assert!(
+        road.textures
+            .contains(&("tx_detail_r", "road.dds".to_owned()))
+    );
+    assert_eq!(road.float("use_fresnel_specular"), Some(1.0));
     let gravel = part_shading("gravel").unwrap();
     assert_eq!(gravel.textures[0].1, "gravel.dds");
     let kerb = part_shading(KERB_PART).unwrap();

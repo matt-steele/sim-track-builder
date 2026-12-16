@@ -43,10 +43,32 @@ fn surface_materials_use_the_exported_looks() {
         (Surface::Sand, "sand", 0.0),
         (Surface::Kerb, "kerb", 0.1),
     ];
+    let layers = LayerTextures::sample();
+    let names = layers.names();
     for (surface, name, specular) in cases {
-        let m = surface_material(surface, "t.dds");
+        let m = surface_material(surface, "t.dds", &names);
         assert_eq!(m.name, name, "{surface:?}");
         assert_eq!(property(&m, "ksSpecular"), specular, "{surface:?}");
-        assert_eq!(m.samplers[0].texture, "t.dds");
+        // The surface's own texture is the multilayer detail, or the diffuse elsewhere.
+        let own = m.samplers.iter().find(|s| s.texture == "t.dds").unwrap();
+        let expected = match surface {
+            Surface::Road | Surface::Pit | Surface::Grass => "txDetailR",
+            _ => "txDiffuse",
+        };
+        assert_eq!(own.name, expected, "{surface:?}");
     }
+    // Road and grass are multilayer, the areas NMDetail, the kerb plain.
+    let shader = |s| surface_material(s, "t.dds", &names).shader;
+    assert_eq!(shader(Surface::Road), MULTILAYER_SHADER);
+    assert_eq!(shader(Surface::Grass), MULTILAYER_SHADER);
+    assert_eq!(shader(Surface::Sand), NM_DETAIL_SHADER);
+    assert_eq!(shader(Surface::Kerb), SHADER);
+    assert_eq!(
+        surface_material(Surface::Road, "t.dds", &names).samplers[0].texture,
+        names.road_macro
+    );
+    assert_eq!(
+        surface_material(Surface::Grass, "t.dds", &names).samplers[1].texture,
+        names.land_mask
+    );
 }
