@@ -19,3 +19,10 @@ Reversible choices made while building the pit entry/exit road slice (T-102, T-1
 - **Existing controls stay:** the merge handle slides along the track, `taperM` sets how long the road hugs the edge, blend points push the path sideways. The new field appears in the merge inspector from the field table with no Godot change.
 - **Not done (could come later):** a draggable tension handle (how long the road holds the track's heading before turning) and a drag handle for the leave angle on the map.
 - **New CI-style golden:** `narrow_entry_and_exit_roads_tapering_into_a_wide_pit_area_pass` exports 7 m roads tapering into a 14 m pit area, leaving at 12°, and passes `stb-validate`.
+
+## Longer tapers (T-224, 2026-12-16)
+
+- **Choice:** the three taper settings per merge (along the edge, flare, into the pit area) may be up to 2000 m (was 500) and their sliders reach 1000 m (was 200). Typed values still reach the data limit. Alternative: a blend tension handle; not done because the length limits were what stopped Matt, and tension changes the curve's meaning.
+- **Land seams merge near-coincident vertices** (`planar_graph_with`) because long edge tapers crashed the land triangulation. Alternative: skip seams that fail; rejected since that would leave gaps silently.
+- **Overshoot is not clamped:** an edge taper longer than the run to the pit body is accepted (the existing tight-blend warning applies). Alternative: clamp or reject; left for a follow-up.
+- **Flare is no longer clamped to the taper (T-224):** it continues along the blend and is spent by the blend's far end (eased, so no step into the pit area). Alternative: widen the flare only inside the taper and lengthen the taper; rejected because the taper runs straight along the edge and the visible joint is the blend.
