@@ -14,9 +14,13 @@ mod kinds;
 
 pub use kinds::SurfaceTexture;
 
+use super::error::ExportError;
+use crate::acdata::AiParams;
 use crate::kn5::Texture;
-use crate::scene::LayerTextures;
+use crate::scene::{LayerTextures, TextureLayout};
 use crate::texture::encode_dds_as;
+use crate::track::{Centreline, Frame};
+use crate::wear::{macro_side, road_wear};
 
 /// Largest texture side kept between exports, pixels: the sixteen kinds at 1,024 px,
 /// mostly block compressed, are about 20 MB with their mip maps.
@@ -85,12 +89,13 @@ pub fn surface_texture(kind: SurfaceTexture, side: u32) -> Texture {
     }
 }
 
-/// The layer textures for an export of `side` pixels (T-165).
+/// The layer textures for an export of `side` pixels (T-165), with the road's own
+/// macro texture `road_macro` (see [`road_macro`]).
 #[must_use]
-pub fn layer_textures(side: u32) -> LayerTextures {
+pub fn layer_textures(side: u32, road_macro: Texture) -> LayerTextures {
     let t = |kind| surface_texture(kind, side);
     LayerTextures {
-        road_macro: t(SurfaceTexture::RoadMacro),
+        road_macro,
         road_mask: t(SurfaceTexture::RoadMask),
         road_normal: t(SurfaceTexture::RoadNormal),
         land_macro: t(SurfaceTexture::LandMacro),
@@ -101,6 +106,39 @@ pub fn layer_textures(side: u32) -> LayerTextures {
         area_normal: t(SurfaceTexture::AreaNormal),
         area_maps: t(SurfaceTexture::AreaMaps),
     }
+}
+
+/// The road's macro texture for an export of `side` pixels (T-175): the wear along
+/// `ai_line` (driven with `params`) on the lap `road`, laid out as the scene lays
+/// out the lap and the pit lane `pit` (empty for none), at [`macro_side`] pixels.
+/// It belongs to one track, so it is made for every export and never kept. A road
+/// too wide for the atlas gets the plain macro; the scene refuses that road anyway.
+///
+/// # Errors
+/// [`ExportError::Ai`] if the AI settings cannot sample the line.
+///
+/// # Panics
+///
+/// Never: [`macro_side`] gives whole blocks of a side an image may have.
+pub fn road_macro(
+    road: &Centreline,
+    ai_line: &Centreline,
+    pit: &[Frame],
+    params: &AiParams,
+    side: u32,
+) -> Result<Texture, ExportError> {
+    // Step 1: the scene's layout, or the plain macro without one.
+    let kind = SurfaceTexture::RoadMacro;
+    let Some(layout) = TextureLayout::new(road.frames(), road.length(), pit) else {
+        return Ok(surface_texture(kind, side));
+    };
+    // Step 2: the wear painted and compressed like the plain macro.
+    let image = road_wear(road, ai_line, params, &layout, macro_side(side))?;
+    Ok(Texture {
+        kind: TEXTURE_KIND,
+        name: kind.file_name().to_owned(),
+        data: encode_dds_as(&image, kind.format()).expect("macro_side gives whole blocks"),
+    })
 }
 
 /// Whether the cache holds `kind` at `side` pixels (for tests).

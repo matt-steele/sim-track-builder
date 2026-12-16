@@ -20,6 +20,18 @@ const GRASS_ROOM_SHARE: f64 = 0.9;
 /// Narrowest grass band produced, metres.
 pub const MIN_GRASS_M: f64 = 0.5;
 
+/// The lap distance [`starting_at`] moves lap distance 0 to for `distance`: that
+/// of the first sample at or after it (wrapping round the loop). The 3D preview
+/// measures its road from here too, so its texture atlas matches the export's.
+#[must_use]
+pub fn start_sample_distance(line: &Centreline, distance: f64) -> f64 {
+    // The first sample at or past the wrapped distance, the first sample again past the last.
+    let at = distance.rem_euclid(line.length());
+    let frames = line.frames();
+    let first = frames.partition_point(|f| f.distance < at) % frames.len();
+    frames[first].distance
+}
+
 /// The same loop with lap distance 0 moved to the sample at or after `distance`.
 ///
 /// # Errors
@@ -27,10 +39,9 @@ pub const MIN_GRASS_M: f64 = 0.5;
 pub fn starting_at(line: &Centreline, distance: f64) -> Result<Centreline, SceneError> {
     // Find the first sample at or past the new start, then rotate the list and re-base distances.
     let length = line.length();
-    let at = distance.rem_euclid(length);
+    let zero = start_sample_distance(line, distance);
     let frames = line.frames();
-    let first = frames.partition_point(|f| f.distance < at) % frames.len();
-    let zero = frames[first].distance;
+    let first = frames.partition_point(|f| f.distance < zero);
     let rotated = frames[first..]
         .iter()
         .chain(&frames[..first])

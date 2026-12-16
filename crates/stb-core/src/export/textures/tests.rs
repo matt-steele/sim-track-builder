@@ -1,7 +1,8 @@
 //! Unit tests for the export's surface texture cache.
 
 use super::{
-    MAX_CACHED_SIDE, SurfaceTexture, encoded, is_cached, prepare_textures, surface_texture,
+    ExportError, MAX_CACHED_SIDE, SurfaceTexture, encoded, is_cached, prepare_textures, road_macro,
+    surface_texture,
 };
 use crate::texture::{DdsFormat, asphalt, decode_dds, encode_dds_as};
 
@@ -52,7 +53,7 @@ fn a_kn5_texture_carries_the_kind_name_and_bytes() {
 #[test]
 fn layer_textures_carry_their_kinds() {
     // Every layer is the kind of the same name, made for the export's side.
-    let layers = super::layer_textures(12);
+    let layers = super::layer_textures(12, surface_texture(SurfaceTexture::RoadMacro, 12));
     let names = SurfaceTexture::layer_names();
     assert_eq!(layers.names(), names);
     assert_eq!(
@@ -82,4 +83,44 @@ fn prepare_textures_makes_the_kinds_asked_for_and_skips_sides_too_large_to_keep(
     let huge = MAX_CACHED_SIDE * 2;
     prepare_textures(&kinds, huge);
     assert!(!is_cached(SurfaceTexture::RoadMacro, huge));
+}
+
+#[test]
+fn the_road_macro_carries_the_wear_at_four_times_the_side() {
+    // The oval driven down its centre: the macro is the road's own, darkened, and
+    // compressed like the plain one; a road too wide for the atlas gets the plain one.
+    use crate::acdata::AiParams;
+    use crate::track::{Centreline, CentrelineSource, OvalSpec};
+    let road = OvalSpec::default().centreline().unwrap();
+    let params = AiParams::default();
+    let texture = road_macro(&road, &road, &[], &params, 256).unwrap();
+    assert_eq!(texture.name, "road_macro.dds");
+    let (image, _) = decode_dds(&texture.data).unwrap();
+    assert_eq!(
+        DdsFormat::from_four_cc(&texture.data[84..88]),
+        Some(DdsFormat::Bc3)
+    );
+    assert_eq!(image.width(), crate::wear::macro_side(256));
+    assert!(image.rgba().chunks(4).any(|p| p[0] < u8::MAX - 20));
+    let frames = road
+        .frames()
+        .iter()
+        .map(|f| crate::track::Frame {
+            half_width_left: 600.0,
+            half_width_right: 600.0,
+            ..*f
+        })
+        .collect();
+    let wide = Centreline::new(frames, road.length()).unwrap();
+    let plain = road_macro(&wide, &wide, &[], &params, 16).unwrap();
+    assert_eq!(plain.data, encoded(SurfaceTexture::RoadMacro, 16).to_vec());
+    // Bad AI settings are the export's AI error.
+    let bad = AiParams {
+        lateral_g: 0.0,
+        ..params
+    };
+    assert!(matches!(
+        road_macro(&road, &road, &[], &bad, 16),
+        Err(ExportError::Ai(_))
+    ));
 }

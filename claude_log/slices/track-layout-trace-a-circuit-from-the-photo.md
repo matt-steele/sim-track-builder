@@ -2,7 +2,7 @@
 
 **Done when:** Clicking along the road on the background photo and pressing Fit builds a closed layout of straights and corners (radii above 70 m allowed) that stays within a few metres of the clicks on the Laguna Seca reference.
 
-**Status:** in progress
+**Status:** merged (PRs #254, #255, #256, #257)
 
 ## What exists now
 

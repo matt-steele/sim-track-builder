@@ -7,6 +7,8 @@ extends RefCounted
 
 ## Used for a part TrackShaders does not know, so a typo shows as plain grey.
 const FALLBACK_COLOUR := Color(0.5, 0.5, 0.5)
+## The `.kn5` name of the road's macro image, which carries the track's wear (T-175).
+const ROAD_MACRO := "road_macro.dds"
 
 ## Texture side, pixels (TrackShaders' preview size unless a test asks for less).
 var texture_side: int = TrackShaders.PREVIEW_TEXTURE_SIDE
@@ -62,3 +64,16 @@ static func image_texture(data: Dictionary) -> ImageTexture:
 	var image := Image.create_from_data(data["width"], data["height"], false, Image.FORMAT_RGBA8, data["rgba"])
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
+
+
+## Draws the road (and pit lane) with the track's own macro image (T-175), from
+## RoadWear.image_rgba's dictionary; an empty one puts the plain macro back.
+func set_road_macro(data: Dictionary) -> void:
+	var road: Material = for_part(TrackShaders.road_part())
+	if not road is ShaderMaterial:
+		return
+	var texture: Texture2D = image_texture(data) if data.has("rgba") else texture_named(ROAD_MACRO)
+	var textures: Dictionary = TrackShaders.part_shading(TrackShaders.road_part())["textures"]
+	for uniform in textures:
+		if textures[uniform] == ROAD_MACRO:
+			road.set_shader_parameter(uniform, texture)

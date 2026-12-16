@@ -154,3 +154,22 @@ fn a_huge_claimed_count_is_a_bad_file_not_an_overflow() {
     bytes[4..8].copy_from_slice(&i32::MAX.to_le_bytes());
     assert_eq!(read_fast_lane(&bytes), Err(AiError::BadFile));
 }
+
+#[test]
+fn fast_lane_points_are_the_points_written() {
+    // The points read back from the file are the ones fast_lane_points gives.
+    let params = AiParams::default();
+    let points = fast_lane_points(&line(), &params).unwrap();
+    let read = read_fast_lane(&write_fast_lane(&line(), &params).unwrap()).unwrap();
+    assert_eq!(points.len(), read.len());
+    for (a, b) in points.iter().zip(&read) {
+        assert!((a.speed - b.speed).abs() < 1e-4);
+        assert!((a.position - b.position).length() < 1e-3);
+    }
+    // Bad parameters are refused the same way.
+    let bad = AiParams {
+        spacing_m: 0.0,
+        ..params
+    };
+    assert_eq!(fast_lane_points(&line(), &bad), Err(AiError::BadParams));
+}

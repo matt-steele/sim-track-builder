@@ -21,6 +21,7 @@ use stb_core::handle::{AxisDrag, DragConstraint, Ray};
 
 use crate::session::describe_error;
 use grid::{bounds, covers, tiles_holding};
+use stb_core::editor::LapSpan;
 use stb_core::kerb::KerbBands;
 use stb_core::math::{UP, Vec3};
 use stb_core::scene::{PitScene, WallBuild, land_plan};
@@ -98,6 +99,8 @@ pub struct TerrainSession {
     curves: Vec<stb_core::ground::TerrainCurve>,
     /// The kerbs on the road (T-020), measured from the layout's start like `frames`.
     kerbs: KerbBands,
+    /// Where the exported lap starts and its length (T-175), so the road's atlas matches the export's.
+    lap: Option<LapSpan>,
     /// The walls beside the road (T-022), at the road edge's height.
     walls: Vec<WallBuild>,
     /// The pit lane's road (T-132), as the export builds it.
@@ -129,6 +132,7 @@ impl Default for TerrainSession {
             land: Vec::new(),
             curves: Vec::new(),
             kerbs: KerbBands::default(),
+            lap: None,
             walls: Vec::new(),
             pit: None,
             background: background::Background::default(),

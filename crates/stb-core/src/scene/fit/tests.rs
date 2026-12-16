@@ -52,6 +52,32 @@ fn restarting_rebases_distances() {
 }
 
 #[test]
+fn the_start_sample_is_the_first_at_or_after_the_distance() {
+    // A distance between samples moves on to the next one; past the end wraps round.
+    let line = rectangle(300.0, 50.0, 0.5);
+    let frames = line.frames();
+    let between = f64::midpoint(frames[3].distance, frames[4].distance);
+    assert_eq!(start_sample_distance(&line, between), frames[4].distance);
+    assert_eq!(
+        start_sample_distance(&line, frames[4].distance),
+        frames[4].distance
+    );
+    assert_eq!(
+        start_sample_distance(&line, line.length() + between),
+        frames[4].distance
+    );
+    // Past the last sample comes the first again.
+    let last = frames[frames.len() - 1].distance;
+    assert_eq!(
+        start_sample_distance(&line, f64::midpoint(last, line.length())),
+        0.0
+    );
+    // And starting_at re-bases on that same sample.
+    let moved = starting_at(&line, between).unwrap();
+    assert_eq!(moved.frames()[0].position, frames[4].position);
+}
+
+#[test]
 fn the_start_moves_onto_the_long_straight() {
     // The layout starts on a 50 m straight, too short for the grid; the 300 m one fits.
     let line = rectangle(300.0, 50.0, 0.5);

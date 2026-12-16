@@ -71,3 +71,33 @@ fn layouts_with_no_long_straight_report_why() {
         Err(ExportError::Scene(_))
     ));
 }
+
+#[test]
+fn the_lap_starts_where_the_user_put_it_or_on_the_straightest_stretch() {
+    // A chosen start is kept with its markers; without one, prepare_line's start is used.
+    let line = circuit(250.0);
+    let wanted = MarkerLayout {
+        grid_slots: 4,
+        pit_boxes: 4,
+    };
+    let chosen = StartAt {
+        distance_m: 12.5,
+        markers: wanted,
+    };
+    let shape = GridShape::default();
+    assert_eq!(
+        lap_start(&line, wanted, &shape, Some(chosen)).unwrap(),
+        (12.5, wanted)
+    );
+    let settings = spec();
+    let asked = MarkerLayout {
+        grid_slots: settings.scene.grid_slots,
+        pit_boxes: settings.scene.pit_boxes,
+    };
+    let (auto, markers) = lap_start(&line, asked, &settings.scene.grid, None).unwrap();
+    let (placed, fitted) = prepare_line(&line, &settings, None).unwrap();
+    assert_eq!(markers.grid_slots, fitted.scene.grid_slots);
+    let zero = crate::scene::start_sample_distance(&line, auto);
+    let first = line.frames().iter().find(|f| f.distance == zero).unwrap();
+    assert_eq!(placed.frames()[0].position, first.position);
+}
