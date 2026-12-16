@@ -209,8 +209,11 @@ impl TerrainPreview {
         let kerbs = track.session.editor().kerb_bands().unwrap_or_default();
         self.terrain.set_kerbs(kerbs);
         // Likewise walls that no longer fit.
-        self.terrain
-            .set_walls(track.session.editor().wall_builds().unwrap_or_default());
+        // The boundary wall round the land's edge goes with them (T-091).
+        let editor = track.session.editor();
+        let mut walls = editor.wall_builds().unwrap_or_default();
+        walls.extend(editor.boundary_builds());
+        self.terrain.set_walls(walls);
         // The pit lane, if it builds, as the export lays it.
         self.terrain.set_pit(track.session.editor().pit_scene());
         changed.sort_unstable();

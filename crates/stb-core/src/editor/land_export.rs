@@ -4,8 +4,9 @@
 
 use super::state::Editor;
 use crate::export::{ExportError, ExportSpec};
+use crate::ground::LAND_MARGIN_M;
 use crate::ground::{LandSources, LandSpec, Landform, build_land};
-use crate::scene::{boundary_walls, road_strips};
+use crate::scene::{WallBuild, boundary_walls, boundary_walls_in, road_strips};
 use crate::surface::RoadSurface;
 use crate::track::Centreline;
 
@@ -35,9 +36,40 @@ impl Editor {
         let land = Landform::new(self.document().terrain_points());
         let mesh = build_land(&sources, &land, &LandSpec::default())?;
         // The world's edge is walled in (T-091), after the walls the user placed.
-        spec.scene.walls.extend(boundary_walls(&mesh));
+        if !self.document().details().no_boundary_wall {
+            spec.scene.walls.extend(boundary_walls(&mesh));
+        }
         spec.scene.land = Some(mesh);
         Ok(spec)
+    }
+
+    /// The boundary wall as the 3D preview draws it (T-091): round the road's box plus
+    /// the land's margin, which is where the export's land ends unless areas reach
+    /// further. None when the track leaves the wall out.
+    #[must_use]
+    pub fn boundary_builds(&self) -> Vec<WallBuild> {
+        if self.document().details().no_boundary_wall {
+            return Vec::new();
+        }
+        // Step 1: the road's box, widened by the land's margin.
+        let edge = self.layout().samples.iter().fold(
+            (
+                f64::INFINITY,
+                f64::INFINITY,
+                f64::NEG_INFINITY,
+                f64::NEG_INFINITY,
+            ),
+            |(x0, y0, x1, y1), s| {
+                (
+                    x0.min(s.pose.x),
+                    y0.min(s.pose.y),
+                    x1.max(s.pose.x),
+                    y1.max(s.pose.y),
+                )
+            },
+        );
+        let m = LAND_MARGIN_M;
+        boundary_walls_in((edge.0 - m, edge.1 - m, edge.2 + m, edge.3 + m))
     }
 }
 
