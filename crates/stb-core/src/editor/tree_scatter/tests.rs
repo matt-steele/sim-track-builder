@@ -136,3 +136,17 @@ fn trees_keep_out_of_drivable_areas_and_the_pit_lane() {
 fn plan_turns_world_z_into_north() {
     assert_eq!(plan(crate::math::Vec3::new(1.0, 2.0, -3.0)), (1.0, 3.0));
 }
+
+#[test]
+fn the_export_spec_carries_every_bands_trees() {
+    let mut ed = editor();
+    let spec = ed.with_trees(ExportSpec::new("t")).unwrap();
+    assert!(spec.scene.trees.is_empty());
+    ed.add_tree_band(Side::Right, (50.0, 350.0), DEFAULT_FROM_ROAD_M, 1_000)
+        .unwrap();
+    ed.add_tree_band(Side::Left, (500.0, 700.0), DEFAULT_FROM_ROAD_M, 2_000)
+        .unwrap();
+    let spec = ed.with_trees(ExportSpec::new("t")).unwrap();
+    let total: usize = ed.band_trees().unwrap().iter().map(|b| b.trees.len()).sum();
+    assert_eq!(spec.scene.trees.len(), total);
+}

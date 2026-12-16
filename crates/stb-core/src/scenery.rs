@@ -10,6 +10,7 @@
 
 mod band;
 mod keepout;
+mod mesh;
 mod rng;
 mod scatter;
 mod species;
@@ -21,6 +22,10 @@ pub use band::{
     MIN_HEIGHT_SCALE, MIN_MIN_SPACING_M, SpeciesMix, TREE_BAND_ID_PREFIX, TreeBand, TreeError,
 };
 pub use keepout::{Keepout, ROAD_CLEAR_M, WALL_CLEAR_M};
+pub use mesh::{
+    CARDS_PER_TREE, Chunk, TREE_CHUNK_M, TREE_SINK_M, TREE_VERTICES, add_tree, chunk_of,
+    tree_meshes,
+};
 pub use rng::{SeededRng, tree_id};
 pub use scatter::{
     ATTEMPTS_PER_TREE, BandWall, MAX_TREES_PER_BAND, ScatterInput, Tree, band_span, scatter_band,

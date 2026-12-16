@@ -7,6 +7,7 @@ mod image;
 mod layers;
 mod png;
 mod procedural;
+mod trees;
 
 pub use barrier::{armco, concrete, fence, tyres};
 pub use dds::{DdsError, DdsFormat, decode_dds, encode_dds, encode_dds_as};
@@ -14,3 +15,4 @@ pub use image::{Image, ImageError, MAX_SIDE};
 pub use layers::{FLAT_NORMAL, flat, grain, normal_map, with_alpha};
 pub use png::{PngError, decode_png, encode_png};
 pub use procedural::{asphalt, grass, gravel, kerb, runoff, sand};
+pub use trees::{TREE_ATLAS_CELLS, TREE_CELL_INSET, tree_atlas, tree_cell};

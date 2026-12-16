@@ -17,6 +17,7 @@ relief_fixture=crates/stb-validate/tests/fixtures/relief-circuit.stbtrack
 large_fixture=crates/stb-validate/tests/fixtures/large-circuit.stbtrack
 long_verge_fixture=crates/stb-validate/tests/fixtures/long-verge-circuit.stbtrack
 walls_fixture=crates/stb-validate/tests/fixtures/walls-circuit.stbtrack
+trees_fixture=crates/stb-validate/tests/fixtures/trees-circuit.stbtrack
 kerb_fixture=crates/stb-validate/tests/fixtures/kerb-circuit.stbtrack
 grid_fixture=crates/stb-validate/tests/fixtures/grid-circuit.stbtrack
 grid_nudge_fixture=crates/stb-validate/tests/fixtures/grid-nudge-circuit.stbtrack
@@ -68,6 +69,9 @@ mkdir -p "$out"
 # The terrain circuit with walls of every kind (T-022): a tyre wall behind the gravel,
 # concrete over the hills, Armco over the start line and a catch fence.
 "$bin/stb-export" layout --file "$walls_fixture" --out "$out" --id walls_circuit
+# The walls circuit with four tree bands (T-043): in the open, behind a concrete wall,
+# behind the catch fence and round two corners. Trees are visual only, so no check sees them as ground.
+"$bin/stb-export" layout --file "$trees_fixture" --out "$out" --id trees_circuit
 # The terrain circuit with a designed grid (T-023): nine slots three abreast, pole on the
 # right, and six pit boxes left of the road, all standing on the hilly land.
 "$bin/stb-export" layout --file "$grid_fixture" --out "$out" --id grid_circuit
@@ -115,7 +119,7 @@ for fixture in "$layout_fixture" "$hilly_fixture" "$steep_fixture" "$overpass_fi
 done
 tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit" "$out/hilly_circuit"
   "$out/profiled_circuit" "$out/runoff_circuit" "$out/terrain_circuit" "$out/large_circuit"
-  "$out/long_verge_circuit" "$out/kerb_circuit" "$out/walls_circuit" "$out/grid_circuit"
+  "$out/long_verge_circuit" "$out/kerb_circuit" "$out/walls_circuit" "$out/trees_circuit" "$out/grid_circuit"
   "$out/grid_nudge_circuit" "$out/sector_circuit" "$out/timing_line_circuit" "$out/band_circuit"
   "$out/beside_grid_circuit" "$out/steep_circuit" "$out/legacy_chicane" "$out/laguna_circuit"
   "$out/overpass_circuit" "$out/overpass_hill_circuit" "$out/pit_crossing_circuit"

@@ -16,7 +16,9 @@ use crate::ground::{AreaOutline, clearance, ground_mesh, outline};
 use crate::kerb::KerbBands;
 use crate::pit::Side;
 use crate::pit::{PitExportError, pit_export, pit_lane_scene};
-use crate::scene::{GroundScene, MarkerLayout, PitScene, marker_extent, outer_edges};
+use crate::scene::{
+    GroundScene, MarkerLayout, PitScene, marker_extent, outer_edges, tree_atlas_dds,
+};
 use crate::surface::RoadSurface;
 use crate::track::{Centreline, Frame, ThinSpec};
 use main_road::MainRoad;
@@ -120,6 +122,10 @@ impl Editor {
         let ahead = spec.clone();
         let (spec, road_macro) = std::thread::scope(|scope| {
             let textures = scope.spawn(|| road_textures(&road, &ai_line, &ahead));
+            // The tree atlas is made once per run; start it now if the trees need it.
+            if !self.document().tree_bands().is_empty() {
+                scope.spawn(tree_atlas_dds);
+            }
             let spec = self.with_scenery(spec, kerbs, &road, &surface);
             // The texture thread only panics if painting did; carry that panic here.
             match textures.join() {
@@ -155,7 +161,7 @@ impl Editor {
     }
 
     /// `spec` with the scenery round the road `road`: its `kerbs`, the drivable areas,
-    /// the land, the walls, the timing lines and the named corners, on `surface`.
+    /// the land, the walls, the trees, the timing lines and the named corners, on `surface`.
     ///
     /// # Errors
     /// [`ExportError`] naming the part of the scenery that failed.
@@ -171,6 +177,7 @@ impl Editor {
         let spec = self.with_ground(spec, road, surface)?;
         let spec = self.with_land(spec, road, surface)?;
         let spec = self.with_walls(spec, surface)?;
+        let spec = self.with_trees(spec)?;
         let spec = self.with_timing(spec, road);
         Ok(self.with_corner_sections(spec, road))
     }

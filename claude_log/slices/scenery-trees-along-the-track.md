@@ -8,6 +8,7 @@
 
 - **Model and scatter** (`stb-core::scenery`): `TreeBand` (saved as `treeBands`), `TreeSpecies` (broadleaf, cypress, pine, shrub), `SpeciesMix`, a seeded `SplitMix64` (`SeededRng`, `tree_id`), the `Keepout` grid of capsules and rings, and `scatter_band`, a seeded Poisson disc scatter over the band's ribbon.
 - **Editor** (`stb-core::editor`): `trees.rs` (save field, add, rules, weights, remove, reverse, drop with an element), `tree_state.rs` (undo steps, drags merged), `tree_scatter.rs` (`Editor::band_trees`, which builds the keepout from the road, kerbs, pit lane, areas and walls).
+- **Export**: `texture::tree_atlas` (generated card atlas), `scenery::mesh` (card star per tree, merged per 200 m chunk), `scene::trees` (`ksTree` material, `trees.dds`, `TREES_<n>` visual meshes standing on the built ground). Fixtures: `trees-circuit.stbtrack` (validated in CI and `golden_trees.rs`) and tree bands on `large-circuit.stbtrack` for the export time gate.
 
 ## Follow-ups
 

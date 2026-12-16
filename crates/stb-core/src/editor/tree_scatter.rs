@@ -4,6 +4,7 @@
 //! walls as they stand now, so the trees follow every edit.
 
 use super::state::Editor;
+use crate::export::{ExportError, ExportSpec};
 use crate::kerb::KerbBands;
 use crate::pit::Side;
 use crate::scenery::{
@@ -63,6 +64,19 @@ impl Editor {
             });
         }
         Ok(out)
+    }
+
+    /// `spec` with every band's trees, to stand on the ground the scene builds.
+    ///
+    /// # Errors
+    /// [`ExportError`] only for a layout too degenerate to hold distinct points.
+    pub(super) fn with_trees(&self, mut spec: ExportSpec) -> Result<ExportSpec, ExportError> {
+        spec.scene.trees = self
+            .band_trees()?
+            .into_iter()
+            .flat_map(|b| b.trees)
+            .collect();
+        Ok(spec)
     }
 
     /// `band`'s trees over `span`, kept clear of `keepout` and `walls`, with base
