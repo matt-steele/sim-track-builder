@@ -151,3 +151,10 @@ fn ground_along_samples_evenly_over_flat_ground() {
     let heights = editor.document().ground_along(editor.layout(), 5, 10.0);
     assert_eq!(heights, vec![0.0; 5]);
 }
+
+#[test]
+fn a_refused_fit_becomes_a_bad_field_that_says_why() {
+    let error = EditError::from(FitError::BadSamples);
+    assert_eq!(error, EditError::BadField(FitError::BadSamples.to_string()));
+    assert!(error.to_string().contains("ground"));
+}

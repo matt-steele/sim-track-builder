@@ -7,10 +7,17 @@ use super::elevation::{ElevationPoint, lap_s};
 use super::state::Editor;
 use crate::ground::Landform;
 use crate::layout::{Layout, station_at};
-use crate::terrain_fit::{FitMarker, FitSpec, GroundProfile, fit_profile};
+use crate::terrain_fit::{FitError, FitMarker, FitSpec, GroundProfile, fit_profile};
 
 /// Merge key for fits, so a fit is one undo step.
 const FIT_KEY: &str = "terrain-fit";
+
+impl From<FitError> for EditError {
+    /// A refused fit says why, as a bad field.
+    fn from(error: FitError) -> Self {
+        Self::BadField(error.to_string())
+    }
+}
 
 /// What a fit did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,8 +55,7 @@ impl Document {
         replace_all: bool,
         layout: &Layout,
     ) -> Result<FitOutcome, EditError> {
-        spec.check()
-            .map_err(|e| EditError::BadField(e.to_string()))?;
+        spec.check()?;
         // Sample the ground: a circuit's samples tile the lap, a section's span it.
         let gaps = (layout.length_m / spec.step_m).ceil().max(1.0) as usize;
         let count = if layout.closed { gaps } else { gaps + 1 };
@@ -74,8 +80,7 @@ impl Document {
             length_m: layout.length_m,
             closed: layout.closed,
         };
-        let markers =
-            fit_profile(&ground, &pinned, spec).map_err(|e| EditError::BadField(e.to_string()))?;
+        let markers = fit_profile(&ground, &pinned, spec)?;
         let manual = pinned.len();
         self.elevation.retain(keep);
         // Add each marker that is not on a point already kept.
