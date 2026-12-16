@@ -60,16 +60,16 @@ pub fn encoded(kind: SurfaceTexture, side: u32) -> Arc<[u8]> {
     bytes
 }
 
-/// Makes every kind at `side` pixels at once, one thread each, so an export's
+/// Makes `kinds` at `side` pixels at once, one thread each, so an export's
 /// lookups are cache hits (T-029: the multilayer recipe needs sixteen textures, too
 /// slow to make one after another). Kinds already kept are cheap hits; a side too
 /// large to keep is left to be made where it is used.
-pub fn prepare_all(side: u32) {
+pub fn prepare_textures(kinds: &[SurfaceTexture], side: u32) {
     if side > MAX_CACHED_SIDE {
         return;
     }
     std::thread::scope(|scope| {
-        for kind in SurfaceTexture::ALL {
+        for &kind in kinds {
             scope.spawn(move || encoded(kind, side));
         }
     });
