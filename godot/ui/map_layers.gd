@@ -1,4 +1,4 @@
-## Which feature layers the map draws (U-14). Kerbs, walls, terrain points, drivable
+## Which feature layers the map draws (U-14). Kerbs, walls, tree bands, terrain points, drivable
 ## areas, the racing line, the pit lane and sector lines can each be switched off from
 ## the Layers popover or the View menu, so the whole track can be judged in one view or
 ## a busy one decluttered. All are on by default. A layer whose tool is open is always
@@ -14,14 +14,15 @@ signal changed
 ## Layer ids, in the order the popover lists them.
 const KERBS := "kerbs"
 const WALLS := "walls"
+const TREES := "trees"
 const TERRAIN := "terrain"
 const AREAS := "areas"
 const RACING_LINE := "racing_line"
 const PIT_LANE := "pit_lane"
 const SECTOR_LINES := "sector_lines"
-const IDS := [KERBS, WALLS, TERRAIN, AREAS, RACING_LINE, PIT_LANE, SECTOR_LINES]
+const IDS := [KERBS, WALLS, TREES, TERRAIN, AREAS, RACING_LINE, PIT_LANE, SECTOR_LINES]
 ## What the popover and the View menu call each layer, in IDS order.
-const LABELS := ["Kerbs", "Walls", "Land terrain", "Drivable areas", "Racing line", "Pit lane", "Sector lines"]
+const LABELS := ["Kerbs", "Walls", "Trees", "Land terrain", "Drivable areas", "Racing line", "Pit lane", "Sector lines"]
 ## Whether a layer is drawn when nothing was chosen: all of them.
 const DEFAULT_VISIBLE := true
 

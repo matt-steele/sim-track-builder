@@ -42,6 +42,7 @@ func test_init_builds_the_scene() -> void:
 	var view: SubViewportContainer = add(PreviewView.new())
 	check(view.stretch and view.viewport.own_world_3d, "viewport")
 	check(view.camera.get_parent() == view.viewport and view.handle.get_parent() == view.world, "camera or handle")
+	check(view.trees.get_parent() == view.world and view.trees.track_materials == view.track_materials, "trees")
 	check(view._hint.text == PreviewView.HINT_TEXT, "hint")
 
 
