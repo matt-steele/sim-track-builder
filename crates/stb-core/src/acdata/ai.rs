@@ -35,7 +35,7 @@ const DIRECTION: f32 = -1.0;
 /// Radius reported on straights, metres, as a stand-in for infinity.
 pub const STRAIGHT_RADIUS_M: f64 = 10_000.0;
 /// Standard gravity, m/s², for lateral acceleration in g.
-pub(super) const GRAVITY: f64 = 9.81;
+pub const GRAVITY: f64 = 9.81;
 /// Default distance between AI points, metres.
 pub const DEFAULT_SPACING_M: f64 = 2.0;
 /// Default cornering grip the line assumes, in g.
@@ -225,12 +225,23 @@ fn check(params: &AiParams) -> Result<(), AiError> {
 /// # Errors
 /// [`AiError::BadParams`] if any parameter is not a positive number.
 pub fn write_fast_lane(line: &Centreline, params: &AiParams) -> Result<Vec<u8>, AiError> {
+    encode(&fast_lane_points(line, params)?, Ends::Closed)
+}
+
+/// The points [`write_fast_lane`] writes for `line`: positions, target speeds,
+/// throttle, brake and lateral force. The road wear follows them (T-175), so it
+/// sits where the AI drives and is heaviest where it brakes and corners hardest.
+///
+/// # Errors
+/// [`AiError::BadParams`] if any parameter is not a positive number, or the spacing
+/// would need more than [`MAX_POINTS`] points.
+pub fn fast_lane_points(line: &Centreline, params: &AiParams) -> Result<Vec<AiPoint>, AiError> {
     check(params)?;
     // Refuse spacings that would need an unreasonable number of points.
     if point_count(line.length(), params) > MAX_POINTS {
         return Err(AiError::BadParams);
     }
-    encode(&sample_points(line, params), Ends::Closed)
+    Ok(sample_points(line, params))
 }
 
 /// Reads a `i32` at `offset`.

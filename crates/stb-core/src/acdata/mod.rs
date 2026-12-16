@@ -13,7 +13,8 @@ mod surfaces;
 mod ui;
 
 pub use ai::{
-    AiError, AiParams, AiPoint, Ends, SpeedLimit, read_fast_lane, write_fast_lane, write_pit_lane,
+    AiError, AiParams, AiPoint, Ends, GRAVITY, SpeedLimit, fast_lane_points, read_fast_lane,
+    write_fast_lane, write_pit_lane,
 };
 pub use error::DataError;
 pub use ini::{IniWriter, models_ini};

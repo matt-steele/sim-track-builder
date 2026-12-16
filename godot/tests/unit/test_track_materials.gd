@@ -91,3 +91,20 @@ func test_texture_named_and_image_texture_handle_unknown_names() -> void:
 	var data := {"width": 2, "height": 2, "rgba": PackedByteArray([255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 9, 9, 9, 255])}
 	var texture := TrackMaterials.image_texture(data)
 	check(texture.get_width() == 2 and texture.get_image().get_pixel(0, 0) == Color.RED, "pixels")
+
+
+func test_set_road_macro_draws_the_tracks_wear_or_the_plain_macro() -> void:
+	# The road's macro uniform takes the given image; an empty one puts the plain one back.
+	var made := _materials()
+	var road: ShaderMaterial = made.for_part("road")
+	var plain: Texture2D = road.get_shader_parameter("tx_diffuse")
+	var rgba := PackedByteArray()
+	for i in 16:
+		rgba.append_array(PackedByteArray([120, 120, 120, 255]))
+	made.set_road_macro({"width": 4, "height": 4, "rgba": rgba})
+	var worn: Texture2D = road.get_shader_parameter("tx_diffuse")
+	check(worn != plain and worn.get_width() == 4, "wear drawn")
+	check_near(worn.get_image().get_pixel(1, 1).r, 120.0 / 255.0, "wear pixels")
+	made.set_road_macro({})
+	check(road.get_shader_parameter("tx_diffuse") == plain, "plain macro back")
+	check(road.get_shader_parameter("tx_detail_r") == made.texture_named("road.dds"), "details kept")

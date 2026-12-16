@@ -761,3 +761,46 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 - **2026-12-16:** The line's height under a ground node is the segments' heights at their nearest places weighted by inverse distance to the fourth power (faded out with the falloff). **Alternatives:** the nearest segment's height (leaves a step halfway between two legs of a curve that doubles back at different heights); the highest segment's contribution (lifts a sloping crest by up to its grade times the flat top). **Why:** exact on the line and on an even grade, and continuous everywhere, so the land never shows a step.
 - **2026-12-16:** Limits: 64 curves, 128 points each, neighbouring points at least 1 m apart, flat top 0 to 200 m, falloff 10 to 2,000 m (a terrain point's radius range), heights ±500 m. A curve keeps at least one point (one point is a round bump with a flat top); removing the curve is its own edit.
 - **2026-12-16:** Undo: starting a curve, inserting a point and removing one are one step each; a drag of one point (position or height) or of one curve's two width sliders merges into one step, as for terrain points.
+
+## Road mesh and materials: better look without photos (T-175)
+
+- **2026-12-16:** This thread delivers T-175's road wear; terrain colour drift and baked
+  ambient shadow (the rest of T-175) are left as follow-ups in the slice note. **Why:** the
+  wear needs the lap alignment first and is a full stack on its own.
+- **2026-12-16 (lap alignment):** the road atlas is laid out from the export's lap start,
+  and the preview restarts its circuit there for drawing the road (`lap_frames`), using
+  `Editor::export_lap` (the chosen or automatic start line, else the straightest stretch,
+  moved to the next sample as `starting_at` does). **Alternatives:** lay the export's atlas
+  out from the layout's start (the export's lap wraps through it mid-piece, so a mesh row
+  would need a cut and a wrapped UV at the layout start, in both builders); rotate the whole
+  preview road (kerbs, walls and areas are measured from the layout's start, so every
+  preview part would move). **Why:** one change on the preview side, none in the export.
+  The preview also uses the export's lap length for the pit lane's place in the atlas
+  (it used the last frame's distance, 2 m short). Reverse: `TerrainSession::set_lap(None)`.
+- **2026-12-16 (wear model):** each AI point's load is its combined g, lateral and
+  braking added as vectors (the friction circle), against the larger of the line's grip
+  and braking; acceleration does not count. Loads are averaged over 30 m round the lap.
+  Strength is 0.25 (a faint band on a steady straight) plus 0.75 times the load; the
+  band is 2 m wide (about a car's track) plus up to 0.8 m under full braking, with a
+  smooth `(1 - t²)²` edge, and the heaviest rubber takes 45% off the road's brightness.
+  The band follows the points `fast_lane_points` gives, the same ones `fast_lane.ai`
+  holds. **Alternatives:** a weighted sum of lateral and braking g (double counts trail
+  braking; the friction circle is what the tyre feels); counting acceleration too (Matt's
+  rule names cornering and braking); two wheel tracks instead of one band (finer than a
+  half metre texel shows). All are constants in `wear/track.rs` and `wear/paint.rs`.
+- **2026-12-16 (macro size):** the road macro is 4 times the export's texture side, at
+  most 4,096 px: 2,048 px (half a metre a texel over the 1,024 m atlas) at the default
+  512. **Alternatives:** the export's side (2 m a texel at 512: the band would be one
+  texel); a smaller atlas (pieces would wrap on a 10 km track, and `detailNMMult` would
+  change). **Why:** sharp enough for a 2 m band; 5.6 MB in BC3 with mips.
+- **2026-12-16 (encoder):** a block of one colour that repeats the last such block copies
+  its encoding instead of encoding again, which halves the macro's encode (most of the
+  atlas is white). Output bytes are unchanged. The 4.5 km macro takes about 90 ms on the
+  dev container (about 30 ms at CI speed).
+- **2026-12-16 (preview wear):** the preview paints the wear on a newest-only worker
+  (`RoadWear`, the T-183 pattern) and swaps the shared road material's macro when it
+  arrives, so drags stay as fast as before; the road shows the previous wear for a moment
+  after an edit. **Alternatives:** paint on the main thread in every redraw (about 90 ms
+  a 4.5 km lap on the dev container, too slow for drags); paint only when an edit ends
+  (needs a separate "edit finished" signal from every tool). The visual shot of the
+  preview now waits for the wear as it waits for the ground.

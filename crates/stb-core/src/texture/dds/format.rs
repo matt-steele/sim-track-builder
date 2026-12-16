@@ -90,14 +90,27 @@ impl DdsFormat {
             return swap_red_blue(rgba);
         }
         let (w, h) = (width as usize, height as usize);
+        let bytes = self.block_bytes().unwrap_or_default();
         let mut out = Vec::with_capacity(self.level_size(width, height));
+        // The last single-colour block and where its encoding is: a run of one colour
+        // (most of the road's macro image, T-175) is encoded once and copied.
+        let mut solid: Option<([u8; 4], usize)> = None;
         for by in 0..h.div_ceil(BLOCK_SIDE) {
             for bx in 0..w.div_ceil(BLOCK_SIDE) {
                 let block = gather(rgba, w, h, bx, by);
+                let colour = solid_colour(&block);
+                let start = out.len();
+                if let (Some(c), Some((kept, at))) = (colour, solid)
+                    && c == kept
+                {
+                    out.extend_from_within(at..at + bytes);
+                    continue;
+                }
                 if self == Self::Bc3 {
                     out.extend(encode_alpha(&block));
                 }
                 out.extend(encode_colour(&block));
+                solid = colour.map(|c| (c, start)).or(solid);
             }
         }
         out
@@ -163,6 +176,12 @@ fn gather(rgba: &[u8], w: usize, h: usize, bx: usize, by: usize) -> [[u8; 4]; BL
         let at = (y * w + x) * BGRA_BYTES;
         [rgba[at], rgba[at + 1], rgba[at + 2], rgba[at + 3]]
     })
+}
+
+/// The colour of a block whose pixels are all one colour, else `None`.
+fn solid_colour(pixels: &[[u8; 4]; BLOCK_PIXELS]) -> Option<[u8; 4]> {
+    let first = pixels[0];
+    pixels.iter().all(|p| *p == first).then_some(first)
 }
 
 /// Writes block (`bx`, `by`)'s pixels into `out`, skipping any past the edge.

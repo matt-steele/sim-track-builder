@@ -20,10 +20,11 @@ pub use files::{
     build_track_files_with_ai,
 };
 pub use paths::PIT_LANE;
-pub use prepare::{StartAt, prepare_line};
+pub use prepare::{StartAt, lap_start, prepare_line};
 pub use render::{Bounds, MapView, draw_track};
 pub use textures::{
-    MAX_CACHED_SIDE, SurfaceTexture, encoded, layer_textures, prepare_textures, surface_texture,
+    MAX_CACHED_SIDE, SurfaceTexture, encoded, layer_textures, prepare_textures, road_macro,
+    surface_texture,
 };
 pub use verify::verify;
 pub use write::write_files;
