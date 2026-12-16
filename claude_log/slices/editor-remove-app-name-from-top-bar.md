@@ -1,4 +1,4 @@
-# Editor: remove app name from top bar (none yet)
+# Editor: remove app name from top bar (T-222)
 
 **Done when:** The top bar no longer shows the app name; the window title still does.
 
