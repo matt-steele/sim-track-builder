@@ -85,3 +85,19 @@ fn a_short_road_keeps_the_least_run_out_or_all_of_it() {
     // Shorter than the least run-out: the whole road.
     assert!((run_out_m(&straight(20.0), &params, 30.0).unwrap() - 20.0).abs() < 1e-9);
 }
+
+#[test]
+fn write_racing_line_picks_the_lap_or_the_run() {
+    use crate::track::{CentrelineSource, OvalSpec};
+    let params = AiParams::default();
+    let lap = OvalSpec::default().centreline().unwrap();
+    assert_eq!(
+        write_racing_line(&lap, &params),
+        write_fast_lane(&lap, &params)
+    );
+    let road = Centreline::open(straight(300.0)).unwrap();
+    assert_eq!(
+        write_racing_line(&road, &params),
+        write_run(road.frames(), &params)
+    );
+}

@@ -11,8 +11,7 @@ use super::textures::{
 };
 use crate::acdata::{
     AiParams, LapSection, MapPlacement, Run, SpeedLimit, TrackInfo, lighting_ini, map_ini,
-    models_ini, sections_ini, surfaces_ini, ui_track_json, write_fast_lane, write_pit_lane,
-    write_run,
+    models_ini, sections_ini, surfaces_ini, ui_track_json, write_pit_lane, write_racing_line,
 };
 use crate::details::DEFAULT_TAGS;
 use crate::kn5::write_kn5;
@@ -307,7 +306,7 @@ pub fn build_track_files_with_macro(
         text_file(SURFACES_INI, surfaces_ini(&Surface::ALL)),
         TrackFile {
             path: FAST_LANE.to_owned(),
-            bytes: fast_lane(ai_line, &spec.ai)?,
+            bytes: write_racing_line(ai_line, &spec.ai)?,
         },
         ui_json(line, spec)?,
         text_file(LIGHTING_INI, lighting_ini(ac_sun(&spec.sky))),
@@ -328,19 +327,6 @@ pub fn build_track_files_with_macro(
         id: id.clone(),
         files,
     })
-}
-
-/// `ai/fast_lane.ai` for `ai_line`: round the lap, or for an open road (T-071) from
-/// a standing start to a stop before the road's end.
-///
-/// # Errors
-/// [`ExportError::Ai`] if the line cannot be sampled or written.
-fn fast_lane(ai_line: &Centreline, params: &AiParams) -> Result<Vec<u8>, ExportError> {
-    if ai_line.is_open() {
-        Ok(write_run(ai_line.frames(), params)?)
-    } else {
-        Ok(write_fast_lane(ai_line, params)?)
-    }
 }
 
 /// `spec`'s texture side, checked to be one the encoder can make.

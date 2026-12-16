@@ -20,7 +20,7 @@ pub use encode::Ends;
 use encode::encode;
 pub use open::{SpeedLimit, write_pit_lane};
 use profile::speed_profile;
-pub use run::{run_out_m, run_points, write_run};
+pub use run::{run_out_m, run_points, write_racing_line, write_run};
 
 /// File version written and read.
 pub const VERSION: i32 = 7;

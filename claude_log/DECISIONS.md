@@ -899,3 +899,16 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   the road's start to its end, written by the open-line writer the pit lane uses (no
   speed limit). **Why:** the writer already handles a line with two ends; the AI-line
   validator accepts an open fast lane only when the track has the A-to-B gates.
+- **2026-12-16 (review):** The point-to-point AI line starts from rest and brakes to a
+  stop at the road's end (`acdata::write_run`), and the finish gate sits where a car at
+  the line's free speed there can still stop at the AI braking rate, at least 30 m from
+  the end (`acdata::run_out_m`, measured on the layout's own road so the map and export
+  agree). **Alternatives:** a fixed run-out; a run-out setting; extending the road past
+  the user's end. **Why:** a fixed 30 m left AI at 49 m/s with nowhere to stop; sizing
+  from the speed needs no new setting, and the user's road stays as drawn.
+- **2026-12-16 (review):** A point-to-point road whose ends lie within their half widths
+  plus 10 m of each other is refused before anything else is built ("the road finishes
+  where it starts"). **Alternatives:** clip kerbs and areas at the ends. **Why:** a
+  circuit just made point-to-point otherwise failed on a kerb, an area or a false
+  overpass with a misleading message, and clipping would still export a run-out over
+  the grid.

@@ -4,8 +4,8 @@
 //! end, and the finish gate goes where a car at full speed can still stop.
 
 use super::open::{open_points, resampled};
-use super::{AiError, AiParams, AiPoint, Ends, encode};
-use crate::track::Frame;
+use super::{AiError, AiParams, AiPoint, Ends, encode, write_fast_lane};
+use crate::track::{Centreline, Frame};
 
 /// Speed at the line's first and last points, m/s: a standing start, and stopped
 /// before the road's end.
@@ -40,6 +40,19 @@ pub fn run_points(path: &[Frame], params: &AiParams) -> Result<Vec<AiPoint>, AiE
 /// As [`run_points`].
 pub fn write_run(path: &[Frame], params: &AiParams) -> Result<Vec<u8>, AiError> {
     encode(&run_points(path, params)?, Ends::Open)
+}
+
+/// `ai/fast_lane.ai` for `line`: round the lap ([`write_fast_lane`]), or for an open
+/// road from a standing start to a stop before its end ([`write_run`]).
+///
+/// # Errors
+/// As [`write_fast_lane`] or [`write_run`].
+pub fn write_racing_line(line: &Centreline, params: &AiParams) -> Result<Vec<u8>, AiError> {
+    if line.is_open() {
+        write_run(line.frames(), params)
+    } else {
+        write_fast_lane(line, params)
+    }
 }
 
 /// The road to keep past the finish gate of a run along `path`, metres: enough for
