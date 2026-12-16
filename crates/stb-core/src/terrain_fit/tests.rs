@@ -1,5 +1,4 @@
 //! Unit tests for the parent module and its steps.
-use super::report::steep_stretches;
 use super::select::{index_of, select_markers};
 use super::*;
 use crate::surface::{Ends, MonotoneCubic};

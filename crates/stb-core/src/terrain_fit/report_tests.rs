@@ -1,4 +1,5 @@
 //! Unit tests for the steep-stretch report (T-230).
+use super::report::steep_stretches;
 use super::*;
 
 #[test]
