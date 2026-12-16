@@ -27,6 +27,7 @@ const NONE_SELECTED_TEXT := "Select a point's knob or arrow to edit it."
 const SELECTED_TEXT := "Point at %.0f m"
 const FIT_TEXT := "Fit view"
 const POSITION_TEXT := "Position along the lap"
+const DISTANCE_TEXT := "Distance"
 ## Slider step, metres: the layout's sample spacing, as the Elevation view snaps slides.
 const POSITION_STEP_M := 0.5
 const GRADE_TEXT := "Grade in %+.1f%%, out %+.1f%%"
@@ -48,6 +49,7 @@ var remove_button := Button.new()
 var fit_button := Button.new()
 var position_row := VBoxContainer.new()
 var position_label := Label.new()
+var distance_spin: SpinBox = UnitSpin.new()
 var position_slider := HSlider.new()
 var hint := Label.new()
 ## The selected point's id, or empty.
@@ -94,6 +96,15 @@ func _build_position_row() -> void:
 	position_slider.value_changed.connect(func(value: float) -> void: slide_to(value))
 	position_row.add_child(position_label)
 	position_row.add_child(position_slider)
+	var distance_row := HBoxContainer.new()
+	var label := Label.new()
+	label.text = DISTANCE_TEXT
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	distance_row.add_child(label)
+	distance_spin.set_metric_range(0.0, 1.0, POSITION_STEP_M)
+	distance_spin.metric_changed.connect(func(value: float) -> void: slide_to(value))
+	distance_row.add_child(distance_spin)
+	position_row.add_child(distance_row)
 	add_child(position_row)
 
 
@@ -227,6 +238,8 @@ func _show_selected(view: Dictionary) -> void:
 		return
 	position_slider.max_value = lap_length()
 	position_slider.set_value_no_signal(view["s"])
+	distance_spin.set_metric_range(0.0, position_slider.max_value, POSITION_STEP_M)
+	distance_spin.show_metric(view["s"])
 	height_spin.show_metric((view["left_m"] + view["right_m"]) / 2.0)
 	left_spin.show_metric(view["left_m"])
 	right_spin.show_metric(view["right_m"])

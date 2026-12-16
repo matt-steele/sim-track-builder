@@ -102,3 +102,27 @@ fn pasting_a_shape_is_one_undo_step() {
     assert!(editor.undo());
     assert_ne!(editor.document().profile_slices()[1].shape, shape);
 }
+
+#[test]
+fn a_duplicate_is_one_undo_step() {
+    // Duplicating adds the slice with the source's shape; undo removes just it.
+    let mut editor = editor();
+    let id = editor
+        .add_profile_slice(Station::new("e1", 0.3), 1_000)
+        .unwrap();
+    editor
+        .set_profile_preset(&id, ProfilePreset::Crowned, 2_000)
+        .unwrap();
+    let copy = editor
+        .duplicate_profile_slice(&id, Station::new("e1", 0.7), 3_000)
+        .unwrap();
+    assert_eq!(
+        editor.document().profile_slices()[1]
+            .shape
+            .matching_preset(),
+        Some(ProfilePreset::Crowned)
+    );
+    assert_ne!(copy, id);
+    editor.undo();
+    assert_eq!(editor.document().profile_slices().len(), 1);
+}

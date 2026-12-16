@@ -114,6 +114,15 @@ impl TrackSession {
         outcome(self.session.move_profile_slice_to_s(&id.to_string(), s))
     }
 
+    /// Adds a slice `ahead_m` metres past slice `id` with the same cross-section;
+    /// returns its id, or "" when refused.
+    #[func]
+    fn duplicate_profile_slice_ahead(&mut self, id: GString, ahead_m: f64) -> GString {
+        self.session
+            .duplicate_profile_slice_ahead(&id.to_string(), ahead_m)
+            .map_or_else(|_| GString::new(), |new| GString::from(&new))
+    }
+
     /// Copies slice `id`'s cross-section for pasting. Returns "" or the reason.
     #[func]
     fn copy_profile_shape(&mut self, id: GString) -> GString {

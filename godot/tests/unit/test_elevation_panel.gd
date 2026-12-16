@@ -124,3 +124,13 @@ func test_fit_button_asks_for_a_fit() -> void:
 	panel.fit_requested.connect(func() -> void: asked[0] = true)
 	panel.fit_button.pressed.emit()
 	check(asked[0], "no fit request")
+
+
+func test_distance_field_places_the_point_exactly() -> void:
+	var panel := _panel()
+	panel.refresh()
+	var before: float = panel.selected_view(panel.session.elevation_points())["s"]
+	check_near(panel.distance_spin.metric_value(), before, "field shows the place", 0.5)
+	panel.distance_spin.value = before + 25.0
+	var after: float = panel.selected_view(panel.session.elevation_points())["s"]
+	check_near(after, before + 25.0, "field slid the point", 0.6)
