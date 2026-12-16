@@ -1,6 +1,6 @@
 //! Unit tests for the export's surface texture cache.
 
-use super::{MAX_CACHED_SIDE, SurfaceTexture, encoded, is_cached, surface_texture};
+use super::{MAX_CACHED_SIDE, SurfaceTexture, encoded, is_cached, prepare_all, surface_texture};
 use crate::texture::{DdsFormat, asphalt, decode_dds, encode_dds_as};
 
 // Each test uses its own sides, so tests running at once in one process never
@@ -58,4 +58,14 @@ fn layer_textures_carry_their_kinds() {
         encoded(SurfaceTexture::RoadMask, 12).to_vec()
     );
     assert_eq!(decode_dds(&layers.area_maps.data).unwrap().0.width(), 4);
+}
+
+#[test]
+fn prepare_all_keeps_every_kind_and_skips_sides_too_large_to_keep() {
+    // A side no other test uses: afterwards every kind is a cache hit.
+    prepare_all(28);
+    assert!(SurfaceTexture::ALL.iter().all(|k| is_cached(*k, 28)));
+    let huge = MAX_CACHED_SIDE * 2;
+    prepare_all(huge);
+    assert!(!is_cached(SurfaceTexture::Road, huge));
 }

@@ -6,7 +6,7 @@ use super::paths::{
     SURFACES_INI, UI_JSON,
 };
 use super::render::{Bounds, MapView, draw_track};
-use super::textures::{SurfaceTexture, layer_textures, surface_texture};
+use super::textures::{SurfaceTexture, layer_textures, prepare_all, surface_texture};
 use crate::acdata::{
     AiParams, MapPlacement, Run, SpeedLimit, TrackInfo, map_ini, models_ini, surfaces_ini,
     ui_track_json, write_fast_lane, write_pit_lane,
@@ -237,6 +237,7 @@ pub fn build_track_files_with_ai(
     let id = &spec.scene.name;
     // The surface textures depend only on their size, so repeat exports reuse them (T-029).
     let side = spec.texture_side;
+    prepare_all(side);
     let assets = SceneAssets {
         road: surface_texture(SurfaceTexture::Road, side),
         grass: surface_texture(SurfaceTexture::Grass, side),

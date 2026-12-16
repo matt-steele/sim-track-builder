@@ -599,6 +599,11 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   is verified later in Matt's supervised AC window. **Alternatives:** hold the merge
   until the AC check. **Why:** the coordinator's call, so slice 2 can start; CI and
   stb-validate pass, and #228 is the revert target if T-166 fails.
+- **Choice:** the export makes all sixteen procedural textures at once, one thread each,
+  into the texture cache before building the scene (`export::prepare_all`). **Why:** the
+  multilayer recipe more than doubled the textures, and made one after another they cost
+  about 0.3 s of the 5 km export's time budget (T-029). Measured here: main 1.62 s, this
+  branch 1.73 s on a loaded container where main also misses the 1.5 s limit; CI decides.
 
 ## 3D preview: driver's-eye camera along the line (2026-12-16)
 
