@@ -2,7 +2,7 @@
 
 **Done when:** an export's road macro darkens along the AI line, more into braking zones and fast corners, it passes stb-validate, and the 3D preview shows the same wear at the same place
 
-**Status:** in progress
+**Status:** merged (PRs #265, #263, #264); AC look of the wear pending in Matt's supervised window
 
 ## What exists now
 
@@ -25,5 +25,10 @@
 - Terrain colour drift and baked ambient shadow (the rest of T-175).
 - AC and Formula Libre look of the wear on Matt's PC, supervised: band strength (45%
   darkest), width, and that it sits on the AI line in AC (queued with T-166).
+- Review nits from #263: a sweep test comparing the DDS solid-block shortcut with a
+  per-block encode over many colours; `wear/track.rs` `nearest_ahead` never advances if
+  road frames are more than 40 m apart (latent: frames are at most 2 m apart today;
+  always allow the next frame); `wear/paint.rs` repeats the block side and bytes per
+  pixel constants; `f64::hypot` in `wear/load.rs` may round differently across platforms.
 - The preview makes the 2,048 px macro's mip maps on the main thread when a new image
   arrives (tens of ms once per settled edit); they could be made on the worker.
