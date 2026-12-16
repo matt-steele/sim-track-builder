@@ -1,0 +1,54 @@
+[
+  {
+    "file": "asphalt.png",
+    "name": "Asphalt 02",
+    "author": "Rob Tuytel",
+    "source": "Poly Haven",
+    "source_url": "https://polyhaven.com/a/asphalt_02",
+    "licence": "CC0-1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "original": "asphalt_02_diff_1k.jpg",
+    "original_md5": "fa19772d4817754c3efab708c651f5a8",
+    "retrieved": "2026-12-16",
+    "changes": "1K diffuse map converted from JPEG to RGBA PNG; pixels unchanged"
+  },
+  {
+    "file": "grass.png",
+    "name": "Grass Path 2",
+    "author": "Rob Tuytel",
+    "source": "Poly Haven",
+    "source_url": "https://polyhaven.com/a/grass_path_2",
+    "licence": "CC0-1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "original": "grass_path_2_diff_1k.jpg",
+    "original_md5": "48cebe95af233211c9469a9bfe2f42f2",
+    "retrieved": "2026-12-16",
+    "changes": "1K diffuse map converted from JPEG to RGBA PNG; pixels unchanged; the program scales its colour channels at load time so the average is a lawn green (see GRASS_TARGET_MEAN), the file itself is unchanged"
+  },
+  {
+    "file": "gravel.png",
+    "name": "Gravel Ground 01",
+    "author": "Rob Tuytel",
+    "source": "Poly Haven",
+    "source_url": "https://polyhaven.com/a/gravel_ground_01",
+    "licence": "CC0-1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "original": "gravel_ground_01_diff_1k.jpg",
+    "original_md5": "ee99ef89fb50cfeb198db369bb7151f0",
+    "retrieved": "2026-12-16",
+    "changes": "1K diffuse map converted from JPEG to RGBA PNG; pixels unchanged"
+  },
+  {
+    "file": "sand.png",
+    "name": "Coast Sand 01",
+    "author": "Rob Tuytel",
+    "source": "Poly Haven",
+    "source_url": "https://polyhaven.com/a/coast_sand_01",
+    "licence": "CC0-1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "original": "coast_sand_01_diff_1k.jpg",
+    "original_md5": "a1e243fc8635806381505c7dc44b192a",
+    "retrieved": "2026-12-16",
+    "changes": "1K diffuse map converted from JPEG to RGBA PNG; pixels unchanged"
+  }
+]
