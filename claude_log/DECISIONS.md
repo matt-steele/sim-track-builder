@@ -1083,3 +1083,10 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   export. **Why:** the side is the one knob users already have, the estimate is exact
   (the formats and sides decide it), and the export never fails over size. The validator
   only warns when textures pass the default, because a user may raise the budget.
+- **2026-12-16:** The library is four 1K Poly Haven diffuse maps (asphalt_02,
+  grass_path_2, gravel_ground_01, coast_sand_01) stored as RGBA PNG, about 10 MB in the
+  repo. **Alternatives:** ambientCG; 2K files (4x the size, and the default export is
+  512 px); JPEG (no decoder in the core). **Why:** one source with one clear CC0 policy,
+  small, and the PNG decoder already exists. Normal maps stay derived from the diffuse
+  (brightness as height) rather than shipping the scans' own normal maps, to keep the
+  size down; shipping them is a follow-up.
