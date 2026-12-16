@@ -2,7 +2,7 @@
 
 **Done when:** The top bar no longer shows the app name; the window title still does.
 
-**Status:** merged (PR #312)
+**Status:** in review (PR #312)
 
 ## What exists now
 
