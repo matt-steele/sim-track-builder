@@ -62,6 +62,6 @@ func test_refresh_shows_the_selected_corners_name() -> void:
 func test_a_refused_name_is_reported() -> void:
 	var seen := []
 	var section := _section(1, seen)
-	section.session.select(99)
+	section.session.select(-1)
 	section.name_edit.text = "x"
 	check(not section.commit() and seen.size() == 1, "refusal not reported: %s" % [seen])
