@@ -2,7 +2,7 @@
 
 **Done when:** an export's road macro wears only where the AI line corners, brakes or accelerates above g thresholds, as spread layers across the road with gradual zone ends and a few seeded rare marks, passes stb-validate, and the 3D preview shows the same wear
 
-**Status:** in progress (PRs #313, #314, #318); wear look on Matt's PC and in AC queued
+**Status:** merged (PRs #313, #314, #318); wear look on Matt's PC and in AC queued (with T-166)
 
 ## What exists now
 
