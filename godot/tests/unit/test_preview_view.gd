@@ -515,3 +515,59 @@ func test_options_row_drives_the_view() -> void:
 	check_near(view.world.scale.y, 3.0, "height choice applied")
 	view.options.relief_box.toggled.emit(false)
 	check(not view.relief_on, "relief switch applied")
+
+
+func test_zoom_wheel_goes_toward_the_cursor() -> void:
+	# T-159: the ground under the cursor stays under it as the wheel zooms.
+	var view := _view()
+	var pixel := Vector2(450, 300)
+	var ground: Variant = view._ground_under(pixel)
+	check(ground != null, "the ground is under the cursor")
+	view.handle_input(_button(MOUSE_BUTTON_WHEEL_UP, true, pixel))
+	var after: Vector2 = view.camera.unproject_position(ground)
+	check(after.distance_to(pixel) < 2.0, "the ground point stayed under the cursor: %s" % after)
+
+
+func test_driving_swaps_the_camera_and_the_controls_and_exits() -> void:
+	var view := _view()
+	var orbit_pose: Transform3D = view.camera.transform
+	view.start_drive()
+	check(view.drive.active and not view.options.visible, "driving")
+	check(view.camera.transform != orbit_pose and view.camera.fov == view.drive.camera.FIELD_OF_VIEW_DEG, "driver's camera")
+	check(view._hint.text == PreviewView.HINT_DRIVE_TEXT, "driving hint")
+	# While driving, the click that would place the handle only looks around.
+	check(view.handle_input(_button(MOUSE_BUTTON_LEFT, true, Vector2(300, 200))), "used by the drive mode")
+	view.handle_input(_button(MOUSE_BUTTON_LEFT, false, Vector2(300, 200)))
+	var key := InputEventKey.new()
+	key.keycode = KEY_ESCAPE
+	key.pressed = true
+	view.handle_input(key)
+	check(not view.drive.active and view.options.visible, "left")
+	check(view.camera.fov == PreviewView.ORBIT_FOV_DEG and view.camera.near == PreviewView.CAMERA_NEAR_M, "orbit lens")
+	check(view.camera.transform.is_equal_approx(orbit_pose), "back on the orbit camera")
+	check(view._hint.text == PreviewView.HINT_TEXT, "orbit hint")
+
+
+func test_playing_moves_the_driver_and_a_track_edit_keeps_it_driving() -> void:
+	var view := _view()
+	view.start_drive()
+	view.drive.toggle_play()
+	var before: Transform3D = view.camera.transform
+	view._process(1.0)
+	check(view.camera.transform != before, "the camera moved")
+	view.update_track()
+	check(view.drive.active, "still driving after an edit")
+	view.drive.stop()
+
+
+func test_the_options_row_starts_the_drive() -> void:
+	var view := _view()
+	view.options.drive_button.pressed.emit()
+	check(view.drive.active, "started")
+	view.drive.stop()
+
+
+func test_start_drive_without_a_track_does_nothing() -> void:
+	var view: SubViewportContainer = add(PreviewView.new())
+	view.start_drive()
+	check(not view.drive.active, "no track, no drive")

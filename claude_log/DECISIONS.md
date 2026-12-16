@@ -448,3 +448,21 @@ Checked each report item against the current code first. None of the ten items w
 - **Choice:** the report lives in `claude_log/perf/edit-performance.md`, with numbers
   from the cloud dev machine. Matt's machines will differ; the ratios should hold.
 
+
+## 3D preview: driver's-eye camera along the line (2026-12-16)
+
+- **Choice:** the camera rides the racing line at 0.95 m above the road surface, tilted to the
+  road's normal (banking and camber lean the view), looking along the line over a 6 m span.
+  **Alternatives:** level horizon (hides camber, which was asked for); a car-sized rig with
+  suspension (out of scope, no vehicle simulation). **Why:** simplest thing that shows the
+  road as a driver sees it. Reverse: `DRIVER_EYE_HEIGHT_M`, `HEADING_SPAN_M`.
+- **Choice:** entry is a "Drive the line" button in the preview's option row; keys are
+  Space, arrows, `[` `]`, C, Home, Esc; mouse drag looks around and the wheel sets speed
+  while driving. **Alternatives:** a menu item or palette command only. **Why:** visible
+  without learning keys; the palette can add the same call later.
+- **Choice:** the speed box counts in whole km/h (or mph), moved 10 at a time by the keys.
+  **Why:** a typed speed is kept as typed. Reverse: `SPEED_BOX_STEP`, `SPEED_STEP_KMH`.
+- **Choice:** zoom toward the cursor intersects the cursor ray with the plane through the
+  orbit target. **Alternatives:** raycast against the road and ground meshes (slower, and
+  misses over sky). **Why:** stable, no mesh query; the point under the cursor stays put on
+  flat ground and is close on hills. Reverse: `OrbitCamera.plane_hit`.

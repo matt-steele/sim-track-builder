@@ -94,3 +94,28 @@ func test_gesture_pinch_scroll_shift_and_cmd() -> void:
 	d = c.orbit.distance
 	check(c.gesture(scroll) and c.orbit.distance > d, "cmd scroll zooms")
 	check(not c.gesture(InputEventKey.new()), "a key is no gesture")
+
+
+func test_wheel_zooms_toward_the_cursor_when_the_view_can_find_the_ground() -> void:
+	var c := _controls()
+	var point := Vector3(200, 0, 0)
+	c.ground_at = func(_pixel: Vector2) -> Variant: return point
+	var target: Vector3 = c.orbit.target
+	var event := _button(MOUSE_BUTTON_WHEEL_UP, true)
+	event.position = Vector2(5, 5)
+	c.button(event)
+	check(not c.orbit.target.is_equal_approx(target), "the target moved toward the point")
+	check(c.orbit.target.x > target.x, "toward the cursor's ground")
+
+
+func test_zoom_falls_back_to_the_target_over_the_sky() -> void:
+	var c := _controls()
+	c.ground_at = func(_pixel: Vector2) -> Variant: return null
+	var target: Vector3 = c.orbit.target
+	var d: float = c.orbit.distance
+	c.button(_button(MOUSE_BUTTON_WHEEL_UP, true))
+	check(c.orbit.distance < d and c.orbit.target.is_equal_approx(target), "plain zoom")
+	var pinch := InputEventMagnifyGesture.new()
+	pinch.factor = 2.0
+	c.gesture(pinch)
+	check(c.orbit.target.is_equal_approx(target), "pinch zooms about the target too")

@@ -9,6 +9,7 @@ mod auto_close;
 mod describe;
 mod details;
 mod direction;
+mod drive;
 mod elevation;
 mod elevation_drag;
 mod elevation_section;

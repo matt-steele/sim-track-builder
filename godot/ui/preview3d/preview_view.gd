@@ -48,6 +48,7 @@ const AreaLayer := preload("res://ui/preview3d/area_layer.gd")
 const TrackMaterials := preload("res://ui/preview3d/track_materials.gd")
 const Relief := preload("res://ui/preview3d/relief.gd")
 const PreviewOptions := preload("res://ui/preview3d/preview_options.gd")
+const DriveMode := preload("res://ui/preview3d/drive_mode.gd")
 const SKY_SHADER := preload("res://shaders/track_sky.gdshader")
 
 ## Colour of the controls hint.
@@ -60,14 +61,18 @@ const SUN_ENERGY := 1.6
 ## Ambient light colour and strength; materials scale it by ksAmbient.
 const AMBIENT_COLOUR := Color(0.75, 0.82, 0.92)
 const AMBIENT_ENERGY := 0.9
+## The driver's-eye view's near clip plane, metres, and the field of view the orbit view uses.
+const DRIVE_NEAR_M := 0.3
+const ORBIT_FOV_DEG := 75.0
 ## Camera clip planes, metres. A 1 m near plane keeps enough depth precision
 ## that the road never flickers through the ground just under it.
 const CAMERA_NEAR_M := 1.0
 const CAMERA_FAR_M := 30000.0
 ## The controls hint in the corner: text, font size and inset, pixels.
-const HINT_TEXT := "Click ground: place handle · Drag knob: raise or lower · Drag or two-finger scroll: pan · Pinch or wheel: zoom · Option/Alt+drag, right-drag or Shift+scroll: turn · F: frame"
+const HINT_TEXT := "Click ground: place handle · Drag knob: raise or lower · Drag or two-finger scroll: pan · Pinch or wheel: zoom toward the cursor · Option/Alt+drag, right-drag or Shift+scroll: turn · F: frame"
 const HINT_ELEVATION_TEXT := "Drag a knob: raise or lower that edge · Drag the arrow: slide the point · Add point, then click the road: add one · Drag elsewhere: pan · Option/Alt+drag or right-drag: turn · F: frame"
 const HINT_RUNOFF_TEXT := "Drag a knob: raise or lower that boundary point · Drag elsewhere: pan · Option/Alt+drag or right-drag: turn · F: frame"
+const HINT_DRIVE_TEXT := "Driver's-eye view along the racing line · Space: play or pause · Up/Right: forward · Down/Left: back · Shift: bigger steps · Drag: look around · C: look ahead · Wheel or [ ]: speed · Esc: exit"
 const HINT_FONT_PX := 12
 const HINT_INSET_PX := 8.0
 
@@ -101,6 +106,8 @@ var world := Node3D.new()
 var relief: RefCounted = Relief.new()
 var relief_on: bool = Relief.DEFAULT_RELIEF
 var options := PreviewOptions.new()
+## The driver's-eye camera mode (T-045): active while the user drives the racing line.
+var drive: RefCounted = DriveMode.new()
 var _land_material: Material
 ## Track shader materials, shared by every preview so their textures are made once
 ## per run (at most one per surface texture, so memory stays bounded).
@@ -170,7 +177,11 @@ func _init() -> void:
 	add_child(_hint)
 	options.relief_changed.connect(set_relief)
 	options.exaggeration_changed.connect(set_exaggeration)
+	controls.ground_at = _ground_under
 	add_child(options)
+	options.drive_requested.connect(start_drive)
+	add_child(drive.bar)
+	drive.exited.connect(_on_drive_exited)
 	_apply_camera()
 
 
@@ -228,6 +239,7 @@ func rebuild() -> String:
 	_sync_handle()
 	_sync_knobs()
 	_sync_areas()
+	_refresh_drive()
 	if first:
 		frame()
 	return ""
@@ -359,9 +371,46 @@ func _ray_direction(pixel: Vector2) -> Vector3:
 	return (world.transform.basis.inverse() * camera.project_ray_normal(pixel)).normalized()
 
 
-## Moves the Camera3D to the orbit camera's pose and resizes the handle and knobs to match.
+## The ground point under `pixel` for zooming toward the cursor, in the viewport's space
+## (where the orbit camera lives); null over the sky.
+func _ground_under(pixel: Vector2) -> Variant:
+	return orbit.plane_hit(camera.project_ray_origin(pixel), camera.project_ray_normal(pixel))
+
+
+## Starts the driver's-eye view along the racing line (T-045). Does nothing when the track
+## has no line. The handle and knobs hide, since there is nothing to edit from the road.
+func start_drive() -> void:
+	if _session == null or not drive.start(_session):
+		return
+	camera.fov = drive.camera.FIELD_OF_VIEW_DEG
+	camera.near = DRIVE_NEAR_M
+	options.visible = false
+	handle.visible = false
+	_sync_hint()
+	grab_focus()
+	_apply_camera()
+
+
+## Back to the orbit camera after the driver's-eye view ends.
+func _on_drive_exited() -> void:
+	camera.fov = ORBIT_FOV_DEG
+	camera.near = CAMERA_NEAR_M
+	options.visible = true
+	_sync_hint()
+	_apply_camera()
+
+
+## Moves the driver's camera on while it plays.
+func _process(delta: float) -> void:
+	if drive.tick(delta):
+		_apply_camera()
+
+
+## Moves the Camera3D to the orbit camera's pose, or the driver's eyes while driving, and
+## resizes the handle and knobs to match.
 func _apply_camera() -> void:
-	camera.transform = orbit.transform()
+	var driven: Variant = drive.camera_transform(world.transform) if drive.active else null
+	camera.transform = driven if driven != null else orbit.transform()
 	_sync_handle()
 	knobs.rescale(_eye())
 	areas.rescale(_eye())
@@ -400,7 +449,9 @@ func set_runoff_selected(id: String) -> void:
 
 ## The hint for the mode: elevation, then drivable areas, else the terrain handle's.
 func _sync_hint() -> void:
-	if elevation_editing:
+	if drive.active:
+		_hint.text = HINT_DRIVE_TEXT
+	elif elevation_editing:
 		_hint.text = HINT_ELEVATION_TEXT
 	elif runoff_editing:
 		_hint.text = HINT_RUNOFF_TEXT
@@ -464,6 +515,14 @@ func update_track() -> void:
 	sync_walls()
 	_sync_knobs()
 	_sync_areas()
+	_refresh_drive()
+
+
+## Follows an edited track in the driver's-eye view: the line may be longer or gone.
+func _refresh_drive() -> void:
+	if drive.active:
+		drive.refresh(_session)
+		_apply_camera()
 
 
 ## Shows the handle where the core says it is, sized for the camera.
@@ -482,6 +541,11 @@ func _gui_input(event: InputEvent) -> void:
 
 ## Routes one input event; returns true if it was used.
 func handle_input(event: InputEvent) -> bool:
+	if drive.active:
+		var used_by_drive: bool = drive.handle_input(event)
+		if used_by_drive:
+			_apply_camera()
+		return used_by_drive
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		return _on_left(event.pressed, event.position)
 	if event is InputEventMouseMotion and _dragging:

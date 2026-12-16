@@ -11,6 +11,9 @@ const PAN_GESTURE_PX := 8.0
 ## A left press that moves further than this is a drag, not a click, pixels.
 const DRAG_THRESHOLD_PX := 4.0
 
+## Finds the ground point under a screen pixel (`Callable(pixel) -> Vector3 or null`), set by the
+## view, so the wheel and pinch zoom toward the cursor (T-159). Unset, they zoom about the target.
+var ground_at := Callable()
 ## The camera being steered.
 var orbit: RefCounted
 ## Which buttons are held: right turns (Shift+right pans), middle pans.
@@ -34,7 +37,7 @@ func button(event: InputEventMouseButton) -> bool:
 		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
 			if event.pressed:
 				var sign := -1.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0
-				orbit.zoom(pow(ZOOM_STEP, sign * notches))
+				_zoom(pow(ZOOM_STEP, sign * notches), event.position)
 		MOUSE_BUTTON_RIGHT:
 			_right = event.pressed and not event.shift_pressed
 			_shift_right = event.pressed and event.shift_pressed
@@ -76,7 +79,7 @@ func motion(event: InputEventMouseMotion) -> bool:
 func gesture(event: InputEvent) -> bool:
 	if event is InputEventMagnifyGesture:
 		if event.factor > 0.0:
-			orbit.zoom(1.0 / event.factor)
+			_zoom(1.0 / event.factor, event.position)
 		return true
 	if not event is InputEventPanGesture:
 		return false
@@ -84,7 +87,17 @@ func gesture(event: InputEvent) -> bool:
 	if event.shift_pressed:
 		orbit.orbit(delta)
 	elif event.ctrl_pressed or event.meta_pressed:
-		orbit.zoom(pow(ZOOM_STEP, event.delta.y))
+		_zoom(pow(ZOOM_STEP, event.delta.y), event.position)
 	else:
 		orbit.pan(-delta)
 	return true
+
+
+## Zooms by `factor` toward the ground under `pixel` when the view can tell where that is,
+## else about the target.
+func _zoom(factor: float, pixel: Vector2) -> void:
+	var point: Variant = ground_at.call(pixel) if ground_at.is_valid() else null
+	if point == null:
+		orbit.zoom(factor)
+	else:
+		orbit.zoom_toward(factor, point)
