@@ -99,8 +99,20 @@ fn exit_taper(track: &Layout, x: &Merge, exit_s: f64) -> Vec<(PlanPoint, f64)> {
 fn keep_flares_opening(raw: &mut [Raw], spec: &PitLaneSpec, rows: (Range<usize>, Range<usize>)) {
     let (from_start, from_end) = (flare::from_start(raw), flare::from_end(raw));
     let (e, x) = (&spec.entry, &spec.exit);
-    narrow_by_flare(raw, rows.0, |i| from_start[i], (e.flare_m, e.width_m / 2.0));
-    narrow_by_flare(raw, rows.1, |i| from_end[i], (x.flare_m, x.width_m / 2.0));
+    narrow_by_flare(
+        raw,
+        rows.0,
+        |i| from_start[i],
+        (e.flare_m, e.width_m / 2.0),
+        e.at.side.sign(),
+    );
+    narrow_by_flare(
+        raw,
+        rows.1,
+        |i| from_end[i],
+        (x.flare_m, x.width_m / 2.0),
+        x.at.side.sign(),
+    );
 }
 
 /// The warnings that do not need the boxes or the crossings: tight blends.

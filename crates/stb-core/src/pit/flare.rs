@@ -8,7 +8,7 @@
 use std::ops::Range;
 
 use super::build::{Raw, flared_half, running};
-use crate::layout::smootherstep;
+use crate::layout::{PlanPoint, smootherstep};
 
 /// Narrows the `rows` of `raw` (a blend) to the flare still to run there.
 ///
@@ -20,6 +20,7 @@ pub(super) fn narrow_by_flare(
     rows: Range<usize>,
     from_merge_m: impl Fn(usize) -> f64,
     (flare_m, road_half): (f64, f64),
+    far_sign: f64,
 ) {
     // Step 1: nothing to do without a flare or a width to scale.
     if flare_m <= 0.0 || road_half <= 0.0 {
@@ -30,15 +31,40 @@ pub(super) fn narrow_by_flare(
     let dists: Vec<f64> = rows.clone().map(&from_merge_m).collect();
     let near = dists.iter().copied().fold(f64::INFINITY, f64::min);
     let far = dists.iter().copied().fold(0.0, f64::max);
-    // Step 3: scale each row by how open the flare is at its distance from the merge.
-    for (i, d) in rows.zip(dists) {
-        let open = flared_half(d, flare_m, road_half) / road_half;
+    // Step 3: the width each row has, scaled by how open the flare is at its distance.
+    let halves: Vec<f64> = rows
+        .clone()
+        .zip(&dists)
+        .map(|(i, &d)| {
+            let open = flared_half(d, flare_m, road_half) / road_half;
+            let done = if far > near {
+                smootherstep((d - near) / (far - near))
+            } else {
+                1.0
+            };
+            raw[i].half_width * (open + (1.0 - open) * done)
+        })
+        .collect();
+    // Step 4: the width at the blend's near end; the near edge keeps to the path it
+    // would have at that width, and only the far edge opens beyond it.
+    let nearest = dists.iter().position(|&d| d <= near).unwrap_or(0);
+    let h0 = halves[nearest];
+    let ahead: Vec<PlanPoint> = raw.iter().map(|r| r.at).collect();
+    let last = ahead.len() - 1;
+    for (k, i) in rows.enumerate() {
         let done = if far > near {
-            smootherstep((d - near) / (far - near))
+            smootherstep((dists[k] - near) / (far - near))
         } else {
             1.0
         };
-        raw[i].half_width *= open + (1.0 - open) * done;
+        let (before, after) = (ahead[i.saturating_sub(1)], ahead[(i + 1).min(last)]);
+        let heading = (after.1 - before.1).atan2(after.0 - before.0);
+        let shift = far_sign * (halves[k] - h0) * (1.0 - done);
+        raw[i].at = (
+            raw[i].at.0 - heading.sin() * shift,
+            raw[i].at.1 + heading.cos() * shift,
+        );
+        raw[i].half_width = halves[k];
     }
 }
 

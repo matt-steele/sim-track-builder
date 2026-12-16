@@ -91,3 +91,28 @@ fn a_flare_longer_than_the_taper_keeps_opening_along_the_blend() {
     assert!(shape.sample_at(end - 20.0).half_width < half - 0.1);
     assert!((shape.sample_at(end - 60.0).half_width - half).abs() < 1e-6);
 }
+
+#[test]
+fn a_long_flare_keeps_the_near_edge_off_the_track() {
+    // 20 m taper, 60 m flare, no leave angle: along every entry and exit row the lane's
+    // near (track side) edge stays on or outside the track's edge (T-224).
+    let mut spec = PitLaneSpec::beside("e1", STRAIGHT_M, Side::Left);
+    (spec.entry.taper_m, spec.entry.flare_m, spec.entry.leave_deg) = (20.0, 60.0, 0.0);
+    (spec.exit.taper_m, spec.exit.flare_m, spec.exit.leave_deg) = (20.0, 60.0, 0.0);
+    let shape = build_pit(&spec, &ids(), &stadium()).unwrap();
+    let track_edge = spec
+        .entry
+        .width_m
+        .max(crate::pit::test_support::ROAD_WIDTH_M)
+        * 0.0
+        + crate::pit::test_support::ROAD_WIDTH_M / 2.0;
+    for p in shape.samples.iter().filter(|p| p.part != PitPart::Body) {
+        // The lane runs along +x or -x on the left (north) of the straight: its near edge
+        // is the south side, `half_width` from the centre line.
+        let near_edge_y = p.pose.y - p.half_width * p.pose.heading.cos().abs();
+        assert!(
+            near_edge_y >= track_edge - 0.05,
+            "{p:?} near edge {near_edge_y}"
+        );
+    }
+}
