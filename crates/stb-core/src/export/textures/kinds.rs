@@ -3,8 +3,8 @@
 
 use crate::scene::{LayerNames, Surface};
 use crate::texture::{
-    DdsFormat, FLAT_NORMAL, GroundMaterial, Image, LibraryTexture, flat, grain, kerb, normal_map,
-    runoff, with_alpha,
+    DdsFormat, FLAT_NORMAL, GroundMaterial, Image, LibraryTexture, drift, flat, grain, kerb,
+    normal_map, runoff, with_alpha,
 };
 
 /// Macro colour that leaves the detail as it is (white, full highlight).
@@ -17,6 +17,10 @@ const AREA_MAPS: [u8; 4] = [u8::MAX, u8::MAX, 0, u8::MAX];
 /// Side of the plain fills that never carry detail (flat normal, maps), pixels:
 /// one compression block.
 const PLAIN_SIDE: u32 = 4;
+/// Side of the land's no-photo macro colour, pixels: slow patches over the 4 km land
+/// square, about 4 m a pixel (T-235). The budget counts the land's macro at
+/// the larger of this and a photo's side.
+const DRIFT_SIDE: u32 = 1024;
 /// The areas' diffuse alpha: AC's `NMDetail` shows the detail by `1 - alpha`, so
 /// this is half grain.
 const AREA_DIFFUSE_ALPHA: u8 = 128;
@@ -136,18 +140,16 @@ impl SurfaceTexture {
     }
 
     /// The side the texture is made at for an export of `side` pixels: plain
-    /// fills (the maps, the masks and the land's neutral macro) are one block; block-compressed kinds round up to whole blocks.
+    /// fills (the maps and the masks) are one block, the land's macro is [`DRIFT_SIDE`]; the
+    /// other block-compressed kinds round up to whole blocks.
     #[must_use]
     pub fn side_for(self, side: u32) -> u32 {
         let block = DdsFormat::block_side();
         match self {
             // Plain fills: one block says as much as a megapixel (T-218 spends the saving
             // on the land's photo).
-            Self::AreaNormal
-            | Self::AreaMaps
-            | Self::RoadMask
-            | Self::LandMask
-            | Self::LandMacro => PLAIN_SIDE,
+            Self::AreaNormal | Self::AreaMaps | Self::RoadMask | Self::LandMask => PLAIN_SIDE,
+            Self::LandMacro => DRIFT_SIDE,
             _ if self.format().is_block_compressed() => side.max(1).next_multiple_of(block),
             _ => side,
         }
@@ -179,7 +181,8 @@ impl SurfaceTexture {
             Self::Gravel => with_alpha(&LibraryTexture::Gravel.square(side), AREA_DIFFUSE_ALPHA),
             Self::Sand => with_alpha(&LibraryTexture::Sand.square(side), AREA_DIFFUSE_ALPHA),
             Self::Kerb => kerb(side),
-            Self::RoadMacro | Self::LandMacro => flat(side, NEUTRAL_MACRO),
+            Self::RoadMacro => flat(side, NEUTRAL_MACRO),
+            Self::LandMacro => drift(side),
             Self::RoadMask | Self::LandMask => flat(side, FIRST_LAYER_MASK),
             Self::RoadNormal => normal_map(
                 &LibraryTexture::Asphalt.square(side),
