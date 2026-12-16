@@ -152,3 +152,17 @@ fn area_handle_ids_name_their_end() {
     assert_eq!(area_handle_end(EXIT_AREA_HANDLE), Some(PitEnd::Exit));
     assert_eq!(area_handle_end(BODY_HANDLE), None);
 }
+
+#[test]
+fn the_pit_scene_is_built_once_per_document() {
+    let mut s = with_pit();
+    let scene = s.pit_scene();
+    assert!(scene.is_some());
+    assert_eq!(scene, s.editor().pit_scene());
+    assert_eq!(s.pit_scene(), scene);
+    assert_eq!(s.pit_scene.made(), 1);
+    // An edit makes a new document, so the lane is built again.
+    assert!(s.place_default_kerbs().expect("kerbs") > 0);
+    let _ = s.pit_scene();
+    assert_eq!(s.pit_scene.made(), 2);
+}

@@ -148,6 +148,16 @@ fn view_of(shape: &PitShape, wanted: usize) -> PitView {
 }
 
 impl Session {
+    /// The pit lane as the 3D preview draws it (`Editor::pit_scene`), worked out once
+    /// per change to the document: building it costs about 12 ms on Laguna Seca, and
+    /// the preview asks on every redraw, mostly after edits that leave the lane alone.
+    #[must_use]
+    pub fn pit_scene(&self) -> Option<stb_core::scene::PitScene> {
+        let doc = self.editor.document();
+        self.pit_scene
+            .get_or(doc.clone(), |_| self.editor.pit_scene())
+    }
+
     /// The pit lane, if the track has one.
     fn pit_spec(&self) -> Option<&PitLaneSpec> {
         self.editor.document().pit_lane()

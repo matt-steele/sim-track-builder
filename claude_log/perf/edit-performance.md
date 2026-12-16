@@ -1,4 +1,4 @@
-# Edit performance on large tracks (T-161 to T-163)
+# Edit performance on large tracks (T-161 to T-163, T-183)
 
 Why the editor slows down on a track with many elements, measured on Matt's Laguna Seca
 save (61 elements, 63 drivable areas, 40 kerbs, 15 elevation points, a pit lane, a
@@ -133,3 +133,40 @@ changing the road still refits the terrain (about 80 ms); both are under "Later"
      converting and triangulating in GDScript on every pan and zoom frame.
    - **A cancel flag for background exports** (already noted in the live export
      decisions) if live re-export feels slow on long tracks.
+
+## Part 2 (T-162, T-163, T-183), 2026-12-16
+
+Re-measured first: since part 1 the terrain grading slice made the preview's terrain fit
+about 0.3 s, and the map's refresh had grown back to about 43 ms. `scripts/time-edit.sh`
+now also times an area point edit and a road edit with the 3D preview showing.
+
+| Laguna Seca, best of 10 | Before | Area ground (#242) | Terrain fit (#245) | Wrap-up |
+| --- | --- | --- | --- | --- |
+| A selection on the map | 43 ms | 16 ms | 16 ms | 12 ms |
+| An edit on the map | 43 ms | 29 ms | 30 ms | 18 ms |
+| A kerb edit, 3D preview showing | 77 ms | 53 ms | 49 ms | 40 ms |
+| An area point edit, 3D preview showing | 283 ms | 63 ms | 64 ms | 52 ms |
+| A road edit, 3D preview showing | 650 ms | 393 ms | 96 ms | 83 ms |
+
+Where the time went and what fixed it:
+
+- **Area ground, 210 ms per solve.** 110 ms of the "triangulation" was classifying each
+  triangle against every area's ring; a box test first fixed it. The rest went into
+  solving clusters of touching areas apart, side by side (19 clusters on Laguna, the
+  same ground as one solve), and keeping each cluster's ground until its outlines
+  change. A full solve is now about 20 ms; an area point edit re-solves one cluster
+  (1 to 11 ms).
+- **Area outlines, 14 ms, worked out up to five times per refresh** (the map, the
+  Drivable areas card and the preview each asked). Now once per document, resolved side
+  by side (6 ms).
+- **Terrain fit, about 300 ms.** Split into row bands on threads (about 115 ms), and run
+  on a worker with the preview showing the old ground until the new one arrives.
+- **Pit lane, 12 ms on every preview redraw.** Now kept per document.
+- **Kerbs card, 4.6 ms per refresh,** rebuilt 40 buttons each time; it reuses them now.
+  The map draws the kerb blocks as one triangle array in map metres under the camera's
+  transform, instead of converting every point on each pan or zoom frame.
+
+Memory: the per-cluster ground holds only the current clusters; each per-document cache
+holds one document copy (about 65 KB on Laguna, the photo shared); a background fit holds
+one copy of the natural heightfield (about 1.3 MB), dropped when superseded. The worker
+thread is joined when the preview is freed.

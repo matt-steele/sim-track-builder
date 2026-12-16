@@ -14,6 +14,9 @@ const COUNT_TEXT := "%d kerbs"
 const ROW_TEXT := "Kerb %d · Element %d · %s · %.0f m"
 const HINT_TEXT := "Kerbs start at the road edge and run outward off the track; drivable areas and verges start past them. Default kerbs replace every kerb with one inside each apex and one outside each corner exit (corners under 15° get none); drag an end to slide it along the edge."
 
+## The metadata key on a list button that holds its kerb's id.
+const KERB_ID_META := &"kerb_id"
+
 var state_label := Label.new()
 var defaults_button := Button.new()
 var edit_toggle := CheckButton.new()
@@ -129,17 +132,27 @@ static func row_text(kerb: Dictionary) -> String:
 	return Units.convert_text(ROW_TEXT % [kerb["number"], kerb["element"], side, kerb["length"]])
 
 
-## Rebuilds the kerb list: one button per kerb, the selected one pressed.
+## Shows the kerb list: one button per kerb, the selected one pressed. Buttons are
+## reused from the last refresh and only added or freed as the count changes, since
+## a refresh runs on every edit and selection (T-163).
 func _show_list(kerbs: Array) -> void:
-	for child in kerb_list.get_children():
-		kerb_list.remove_child(child)
-		child.queue_free()
-	for kerb: Dictionary in kerbs:
-		var button := Button.new()
-		button.toggle_mode = true
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.text = row_text(kerb)
-		button.set_pressed_no_signal(kerb["id"] == selected_kerb)
-		var id: String = kerb["id"]
-		button.pressed.connect(func() -> void: select_kerb(id))
-		kerb_list.add_child(button)
+	while kerb_list.get_child_count() > kerbs.size():
+		var extra := kerb_list.get_child(kerb_list.get_child_count() - 1)
+		kerb_list.remove_child(extra)
+		extra.queue_free()
+	while kerb_list.get_child_count() < kerbs.size():
+		kerb_list.add_child(_list_button())
+	for i in kerbs.size():
+		var button: Button = kerb_list.get_child(i)
+		button.text = row_text(kerbs[i])
+		button.set_meta(KERB_ID_META, kerbs[i]["id"])
+		button.set_pressed_no_signal(kerbs[i]["id"] == selected_kerb)
+
+
+## A new kerb list button, which selects the kerb whose id it holds when pressed.
+func _list_button() -> Button:
+	var button := Button.new()
+	button.toggle_mode = true
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.pressed.connect(func() -> void: select_kerb(button.get_meta(KERB_ID_META)))
+	return button

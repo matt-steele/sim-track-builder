@@ -276,7 +276,7 @@ impl TerrainPreview {
         walls.extend(editor.boundary_builds());
         self.terrain.set_walls(walls);
         // The pit lane, if it builds, as the export lays it.
-        self.terrain.set_pit(track.session.editor().pit_scene());
+        self.terrain.set_pit(track.session.pit_scene());
         // A refit left waiting goes to the worker now.
         self.queue.send(&mut self.terrain);
         changed.sort_unstable();

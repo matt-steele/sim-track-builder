@@ -24,6 +24,9 @@ use crate::layout::{Layout, PlanPoint, Station, offset_point, station_s};
 use crate::pit::Side;
 use crate::surface::{Ends, MonotoneCubic, RoadSurface};
 
+mod many;
+pub use many::outlines;
+
 /// A point on an area's outline: plan position and height, metres.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct GroundVertex {
@@ -305,21 +308,6 @@ pub fn outline(
     let ring: Vec<PlanPoint> = outline.ring().iter().map(GroundVertex::plan).collect();
     check_simple(&ring)?;
     Ok(outline)
-}
-
-/// Every area resolved, in order, as [`outline`]; each one fails or succeeds on its own.
-#[must_use]
-pub fn outlines(
-    areas: &[RunoffArea],
-    ids: &[String],
-    layout: &Layout,
-    surface: &dyn RoadSurface,
-    kerbs: &KerbBands,
-) -> Vec<Result<AreaOutline, AreaError>> {
-    areas
-        .iter()
-        .map(|a| outline(a, ids, layout, surface, kerbs))
-        .collect()
 }
 
 #[cfg(test)]

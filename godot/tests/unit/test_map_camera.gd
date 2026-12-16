@@ -92,3 +92,11 @@ func test_from_dict_rejects_bad_data_and_clamps_scale() -> void:
 	check(camera.scale == 1.0, "changed by bad data")
 	camera.from_dict({"scale": 9999.0, "offset": Vector2.ZERO, "angle": 0.0})
 	check(camera.scale == MapCamera.MAX_SCALE, "scale not clamped")
+
+
+func test_transform_matches_to_view() -> void:
+	var camera := _camera()
+	var px: Vector2 = camera.transform() * Vector2(12, -7)
+	var expected: Vector2 = camera.to_view(Vector2(12, -7))
+	check_near(px.x, expected.x, "x")
+	check_near(px.y, expected.y, "y")
