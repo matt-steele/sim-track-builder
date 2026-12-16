@@ -981,11 +981,24 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   GLO-30 is Deflate with the floating-point predictor in 1024 px tiles; checked here on the
   Laguna Seca tile, 40 ms), and the crate's limits bound what one strip or tile may take.
   New crates: `tiff`, `weezl`, `half`, `zerocopy`, `quick-error`, `crunchy` (MIT, Apache or BSD).
-- **2026-12-16:** The file is untrusted: at most 2^20 pixels a side, 64 MB per decoded strip
-  or tile, 8 MB per tag, and only the window the track needs is decoded (at most 16 M values,
-  about 4 km square at 1 m), one chunk at a time. A panic inside the decoder is caught and
-  reported as an unreadable file. Heights over 12 km from sea level count as missing, as do
-  the file's "no data" value and NaN.
+- **2026-12-16:** The file is untrusted, so memory and work are bounded before anything is
+  decoded: at most 2^20 pixels a side, 8 MB per tag, 64 MB per decoded strip or tile in the
+  file's own sample type (only the values inside the window are converted, never a whole
+  chunk), only the window the track needs (at most 16 M values, about 4 km square at 1 m),
+  and at most 256 MB decoded across the strips or tiles crossing it (many strips may point
+  at one small compressed stream; at the budget Deflate decodes in about 0.1 s). Only 8, 16,
+  32 and 64-bit grey samples are read. Heights over 12 km from sea level count as missing,
+  as do the file's "no data" value and NaN, and ground spanning more than 5 km of height
+  round the track is refused as a bad value. A panic in the decoder is caught where the
+  editor imports (2/3), but that does not cover an allocation failure (which aborts) or a
+  long decode, which is why the bounds come first. **Alternatives:** decode on a worker
+  thread with a deadline (the budget already keeps it short; kept as a follow-up for very
+  large honest files); scale the chunk limit by sample size (still copies whole chunks).
+  **Why:** a review reproduced a 135 KB file decoding for 22 s and a 65 KB one reaching
+  585 MB; both are now refused or bounded.
+- **2026-12-16:** Georeferencing is refused rather than guessed when it is a set of control
+  points (several tie points), a negative pixel scale, a matrix with perspective terms, or
+  latitude and longitude in an angle unit other than degrees.
 - **2026-12-16:** Projections: latitude and longitude on WGS84-like datums (WGS84, NAD83,
   ETRS89, GDA94, GDA2020, NZGD2000), UTM zones on those datums (EPSG 326xx, 327xx, 269xx,
   258xx, MGA) and Web Mercator; heights in metres or feet. Anything else is refused by its

@@ -165,5 +165,16 @@ fn read_geokeys_refuses_what_it_does_not_know() {
         (KEY_GEOGRAPHIC_TYPE, 4326),
         (KEY_VERTICAL_UNITS, 9036)
     ]));
+    // Latitude and longitude in radians or grads, not degrees.
+    assert!(unsupported(&[
+        (KEY_MODEL_TYPE, 2),
+        (KEY_GEOGRAPHIC_TYPE, 4326),
+        (KEY_GEOG_ANGULAR_UNITS, 9101)
+    ]));
+    assert!(!unsupported(&[
+        (KEY_MODEL_TYPE, 2),
+        (KEY_GEOGRAPHIC_TYPE, 4326),
+        (KEY_GEOG_ANGULAR_UNITS, 9122)
+    ]));
     assert_eq!(read_geokeys(&directory(&[])), Err(DemError::NoGeoreference));
 }
