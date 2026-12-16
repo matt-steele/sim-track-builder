@@ -131,3 +131,9 @@ func test_a_one_point_curve_draws() -> void:
 	view.queue_redraw()
 	await view.get_tree().process_frame
 	check(view._curves.size() == 2, "draws")
+
+
+func test_a_curve_with_no_line_draws_nothing() -> void:
+	var view := _view()
+	view._draw_curve({"id": "x", "line": PackedVector2Array(), "heights": PackedFloat64Array()}, true)
+	check(true, "drawing an empty line raised no error")

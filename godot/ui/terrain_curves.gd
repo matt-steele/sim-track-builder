@@ -19,7 +19,7 @@ const HEADING_TEXT := "Terrain curves"
 const DRAW_TEXT := "Draw curve"
 const DRAWING_TEXT := "Click the map to add points; click here to finish"
 const ROW_TEXT := "Curve %d · %d points · %+.1f to %+.1f m"
-const HINT_TEXT := "A curve raises (or sinks) the land along a line through its points, each with its own height. Click a selected curve's line to add a point there; drag a point to move it."
+const HINT_TEXT := "A curve raises (or sinks) the land along a line through its points, each with its own height. Curves and points that cross add up. Click a selected curve's line to add a point there; drag a point to move it."
 ## No point is selected (the whole curve is).
 const NO_POINT := -1
 

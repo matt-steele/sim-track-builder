@@ -21,6 +21,8 @@ const TOP_ALPHA := 0.25
 ## Line width and point dot radius, pixels.
 const CURVE_LINE_PX := 2.0
 const CURVE_DOT_PX := 6.0
+## A one-point curve's line is drawn as this short stub, pixels, so its bands still show.
+const LONE_POINT_STUB := Vector2(0.5, 0.0)
 ## How close a press must be to a curve's line to pick it, pixels.
 const CURVE_LINE_PICK_PX := 8.0
 ## A pick that found nothing.
@@ -129,8 +131,10 @@ func _draw_curve(curve: Dictionary, editing: bool) -> void:
 	var line := PackedVector2Array()
 	for at: Vector2 in curve["line"]:
 		line.append(camera.to_view(at))
-	if line.size() < 2:
-		line.append(line[0] + Vector2(0.5, 0.0))
+	if line.is_empty():
+		return
+	if line.size() == 1:
+		line.append(line[0] + LONE_POINT_STUB)
 	var selected: bool = curve["id"] == curve_selected
 	var colour := TERRAIN_SELECTED if selected else curve_colour(curve)
 	if not editing:
