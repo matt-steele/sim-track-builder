@@ -1,4 +1,4 @@
-# 3D preview: sky, sun and overcast light (T-SKY)
+# 3D preview: sky, sun and overcast light (T-187)
 
 **Done when:** The Laguna save shows a real sun for 36.584 N, 121.753 W at the chosen date and time, with sun shadows, sky ambient light, haze and filmic tone mapping in the 3D preview; Clear, Scattered cloud and Overcast presets (overcast with no direct sun and even grey light) and a cloud cover slider change the sky and light; and the export writes `data/lighting.ini` and the geotags.
 
@@ -22,6 +22,6 @@
 
 ## Follow-ups
 
-- AC check on Matt's PC: does `SUN_HEADING_ANGLE=0` put north at -z? Adjust
+- AC check on Matt's PC (T-188): does `SUN_HEADING_ANGLE=0` put north at -z? Adjust
   `AC_HEADING_AT_PLAN_NORTH_DEG` if not.
 - Not in scope: HDRI skies (S5, not approved), horizon ring (scenery), moving cloud shadows (S7).
