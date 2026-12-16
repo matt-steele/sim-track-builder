@@ -100,3 +100,11 @@ fn heights_inside_never_overshoot_the_outline() {
             .all(|v| v.height_m >= lo - 1e-9 && v.height_m <= hi + 1e-9)
     );
 }
+
+#[test]
+fn edge_weights_sum_each_edges_halves_and_clamp_negatives() {
+    // Neighbour 3 seen twice (summed), 1 once, 2 with a negative total (clamped).
+    let summed = edge_weights(vec![(3, 0.25), (1, 0.5), (2, -0.75), (3, 0.5), (2, 0.25)]);
+    assert_eq!(summed, vec![(1, 0.5), (2, 0.0), (3, 0.75)]);
+    assert!(edge_weights(Vec::new()).is_empty());
+}

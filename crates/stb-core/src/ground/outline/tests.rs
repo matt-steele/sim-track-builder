@@ -239,6 +239,26 @@ fn outlines_resolves_each_area_on_its_own() {
 }
 
 #[test]
+fn outlines_keeps_the_order_across_threads_and_handles_none() {
+    // More areas than threads: each run comes back in place.
+    let mut bad = trap();
+    bad.points.clear();
+    let areas: Vec<RunoffArea> = (0..9)
+        .map(|i| if i % 3 == 1 { bad.clone() } else { trap() })
+        .collect();
+    let all = outlines(
+        &areas,
+        &ids(),
+        &stadium(),
+        &FlatSurface,
+        &KerbBands::default(),
+    );
+    let ok: Vec<bool> = all.iter().map(Result::is_ok).collect();
+    assert_eq!(ok, (0..9).map(|i| i % 3 != 1).collect::<Vec<_>>());
+    assert!(outlines(&[], &ids(), &stadium(), &FlatSurface, &KerbBands::default()).is_empty());
+}
+
+#[test]
 fn wrapping_helpers() {
     // The end is moved within one lap ahead of the start.
     let mut to = 5.0;

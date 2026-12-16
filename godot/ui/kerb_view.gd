@@ -23,9 +23,15 @@ const KERB_HANDLE_FILL := Color(0.12, 0.14, 0.18)
 const KERB_HANDLE_PX := 7.0
 const KERB_OUTLINE_PX := 2.0
 const KERB_PICK_PX := 10.0
+## A quad's two triangles, as corner numbers (inner, outer, outer next, inner next).
+const QUAD_TRIANGLES: Array[int] = [0, 1, 2, 0, 2, 3]
 
 ## The kerbs as TrackSession.kerbs() gives them.
 var _kerbs: Array = []
+## Every kerb's red and white blocks as one triangle array in map metres, built when
+## the kerbs are taken and drawn under the camera's transform, so a pan or zoom frame
+## converts no points (T-163): `points`, `colours` and `indices`.
+var _stripes := {}
 ## Whether kerb ends are shown and draggable, set by the editor from the card.
 var kerb_editing := false
 ## The selected kerb's id, and whether the next map click adds a kerb.
@@ -40,6 +46,31 @@ var _kerb_drag_start := false
 func show_session(track_session: TrackSession) -> void:
 	super.show_session(track_session)
 	_kerbs = track_session.kerbs()
+	_stripes = stripe_arrays(_kerbs)
+
+
+## The red and white blocks of `kerbs` (TrackSession.kerbs()) as one triangle array in
+## map metres: a quad of four corners per metre, two triangles each, colours alternating
+## along each kerb. Flat quads (tapered ends) are left out.
+static func stripe_arrays(kerbs: Array) -> Dictionary:
+	var points := PackedVector2Array()
+	var colours := PackedColorArray()
+	var indices := PackedInt32Array()
+	for kerb: Dictionary in kerbs:
+		var inner: PackedVector2Array = kerb["inner"]
+		var outer: PackedVector2Array = kerb["outer"]
+		for i in range(inner.size() - 1):
+			var quad := PackedVector2Array([inner[i], outer[i], outer[i + 1], inner[i + 1]])
+			if is_flat(quad):
+				continue
+			var first := points.size()
+			points.append_array(quad)
+			for k in QUAD_TRIANGLES:
+				indices.append(first + k)
+			var colour := KERB_RED if i % 2 == 0 else KERB_WHITE
+			for k in quad.size():
+				colours.append(colour)
+	return {"points": points, "colours": colours, "indices": indices}
 
 
 ## The kerb end under `pixel` as `{id, start}`, or empty when none is (or editing is off).
@@ -105,21 +136,27 @@ func _handle_kerb_drag(event: InputEvent) -> bool:
 ## the pit lane and terrain handles).
 func _draw_overlays() -> void:
 	if layer_drawn(MapLayers.KERBS, kerb_editing):
+		_draw_stripes()
 		for kerb: Dictionary in _kerbs:
 			_draw_kerb(kerb)
 	super._draw_overlays()
 
 
-## Draws one kerb: a quad per metre, red and white in turn; then, while editing, its
-## outline if selected and its end handles.
+## Draws every kerb's blocks in one call, under the camera's transform.
+func _draw_stripes() -> void:
+	var indices: PackedInt32Array = _stripes.get("indices", PackedInt32Array())
+	if indices.is_empty():
+		return
+	draw_set_transform_matrix(camera.transform())
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), indices, _stripes["points"], _stripes["colours"])
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## Draws one kerb's editing marks (its blocks are drawn by `_draw_stripes`): while
+## editing, its outline if selected and its end handles.
 func _draw_kerb(kerb: Dictionary) -> void:
 	var inner: PackedVector2Array = kerb["inner"]
 	var outer: PackedVector2Array = kerb["outer"]
-	for i in range(inner.size() - 1):
-		var quad := PackedVector2Array([camera.to_view(inner[i]), camera.to_view(outer[i]), camera.to_view(outer[i + 1]), camera.to_view(inner[i + 1])])
-		if is_flat(quad):
-			continue
-		draw_colored_polygon(quad, KERB_RED if i % 2 == 0 else KERB_WHITE)
 	if not kerb_editing:
 		return
 	if kerb["id"] == kerb_selected:

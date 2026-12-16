@@ -20,6 +20,12 @@ func to_view(point: Vector2) -> Vector2:
 	return point.rotated(angle) * scale + offset
 
 
+## The map-to-view transform as a Transform2D (the same as `to_view`), so a drawing
+## built once in map metres can be drawn under it without converting every point.
+func transform() -> Transform2D:
+	return Transform2D(angle, Vector2(scale, scale), 0.0, offset)
+
+
 ## Map point under a view pixel.
 func to_map(pixel: Vector2) -> Vector2:
 	return ((pixel - offset) / scale).rotated(-angle)

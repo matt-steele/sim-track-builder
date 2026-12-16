@@ -80,3 +80,28 @@ func test_refresh_drops_a_vanished_selection() -> void:
 func test_row_text_names_the_kerb_by_number_element_side_and_length() -> void:
 	var kerb := {"number": 3, "element": 5, "side": "right", "length": 27.0}
 	check(KerbPanel.row_text(kerb) == "Kerb 3 · Element 5 · Right · 27 m", "row: " + KerbPanel.row_text(kerb))
+
+
+func test_refresh_reuses_the_list_buttons_and_drops_extra_ones() -> void:
+	var panel := _panel()
+	check(panel.place_defaults(), "defaults refused")
+	panel.refresh()
+	var first: Button = panel.kerb_list.get_child(0)
+	panel.refresh()
+	check(panel.kerb_list.get_child(0) == first, "button rebuilt on refresh")
+	# A removed kerb takes its button with it; the rest keep theirs, with new ids.
+	var id: String = panel.session.kerbs()[0]["id"]
+	panel.select_kerb(id)
+	check(panel.remove_selected(), "remove")
+	panel.refresh()
+	check(panel.kerb_list.get_child_count() == 3 and panel.kerb_list.get_child(0) == first, "list not trimmed")
+	check(first.get_meta(KerbPanel.KERB_ID_META) == panel.session.kerbs()[0]["id"], "stale id")
+	first.pressed.emit()
+	check(panel.selected_kerb == panel.session.kerbs()[0]["id"], "reused button selects the wrong kerb")
+	_list_button_is_a_toggle(panel._list_button())
+
+
+## A new list button toggles and lines its text up on the left.
+func _list_button_is_a_toggle(button: Button) -> void:
+	check(button.toggle_mode and button.alignment == HORIZONTAL_ALIGNMENT_LEFT, "button style")
+	button.free()

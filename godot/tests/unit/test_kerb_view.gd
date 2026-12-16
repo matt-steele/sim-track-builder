@@ -106,3 +106,27 @@ func test_flat_quads_are_skipped_and_drawing_runs() -> void:
 	view.queue_redraw()
 	await view.get_tree().process_frame
 	check(true, "drew")
+
+
+func test_stripe_arrays_make_two_triangles_per_block_in_map_metres() -> void:
+	var kerb := {
+		"inner": PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(2, 0), Vector2(2, 0)]),
+		"outer": PackedVector2Array([Vector2(0, 1), Vector2(1, 1), Vector2(2, 1), Vector2(2, 0)]),
+	}
+	var arrays := KerbView.stripe_arrays([kerb])
+	# Three steps, the last one flat (a tapered end) and left out.
+	check(arrays["points"].size() == 8 and arrays["indices"].size() == 12, "counts")
+	check(arrays["points"][1] == Vector2(0, 1), "not in map metres")
+	check(arrays["colours"][0] == KerbView.KERB_RED and arrays["colours"][4] == KerbView.KERB_WHITE, "colours")
+	check(arrays["indices"][6] == 4, "second quad's indices")
+	check(KerbView.stripe_arrays([])["indices"].is_empty(), "no kerbs")
+
+
+func test_show_session_builds_the_stripes_once() -> void:
+	var view := _view()
+	check(not view._stripes["indices"].is_empty(), "no stripes")
+	# With no kerbs the stripes are empty and drawing them does nothing.
+	view._stripes = {}
+	view.queue_redraw()
+	await view.get_tree().process_frame
+	check(true, "drew")

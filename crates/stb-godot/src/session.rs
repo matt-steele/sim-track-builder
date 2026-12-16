@@ -108,6 +108,8 @@ pub struct Session {
     /// The 3D preview's ground under the drivable areas, kept while the areas'
     /// outlines stay the same (T-162); see `session::runoff_3d`.
     area_ground: runoff_3d::AreaGround,
+    /// The 3D preview's pit lane, kept while the document is the same (T-163).
+    pit_scene: crate::memo::Memo<stb_core::editor::Document, Option<stb_core::scene::PitScene>>,
 }
 
 impl Default for Session {
@@ -123,6 +125,7 @@ impl Default for Session {
             profile_clipboard: None,
             saved: stb_core::editor::Document::default(),
             area_ground: runoff_3d::AreaGround::default(),
+            pit_scene: crate::memo::Memo::default(),
         }
     }
 }
