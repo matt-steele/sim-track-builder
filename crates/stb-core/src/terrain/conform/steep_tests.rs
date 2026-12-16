@@ -1,6 +1,7 @@
 //! Regression tests for ground beside steep roads (T-110).
 use super::*;
 use crate::surface::CrossProfile;
+use crate::terrain::GridSpec;
 
 /// A road along X at z = 0, 10 m wide, climbing `grade` m per metre, sampled
 /// every `step` m from x = -50 to 50.
@@ -43,6 +44,8 @@ fn neighbouring_segments_of_a_steep_road_do_not_pull_the_ground_down() {
         blend_m: 20.0,
         max_blend_m: 0.0,
         max_slope: 0.0,
+        // On: a straight road has nothing on its other side, so it must change nothing.
+        gap_fill_m: crate::terrain::DEFAULT_GAP_FILL_M,
         sink_m: 0.0,
     };
     conform_to_road(&mut hf, &steep_road(grade, 5.0), &spec);

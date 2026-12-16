@@ -66,3 +66,27 @@ fn refused_edits_say_why() {
     assert!(session.remove_land_point("t99").is_err());
     assert!(session.add_land_point_at([1e9, 0.0]).is_err());
 }
+
+#[test]
+fn falloff_settings_are_read_set_and_refused_when_out_of_range() {
+    let mut session = Session::default();
+    assert_eq!(session.land_blend(), LandBlend::default());
+    let gentle = LandBlend {
+        width_m: 40.0,
+        max_slope: 0.3,
+        gap_fill_m: 0.0,
+    };
+    session.set_land_blend(gentle).unwrap();
+    assert_eq!(session.land_blend(), gentle);
+    let bad = LandBlend {
+        width_m: 1.0,
+        ..gentle
+    };
+    assert!(
+        session
+            .set_land_blend(bad)
+            .unwrap_err()
+            .contains("falloff width")
+    );
+    assert_eq!(session.land_blend(), gentle);
+}

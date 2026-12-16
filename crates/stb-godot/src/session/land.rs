@@ -3,7 +3,7 @@
 //! the edits, each an undo step with drags merged. Map positions are world `x`, `z`,
 //! which is exactly how terrain points are stored.
 
-use stb_core::ground::DEFAULT_RADIUS_M;
+use stb_core::ground::{DEFAULT_RADIUS_M, LandBlend};
 
 use super::{Session, describe_error};
 
@@ -100,6 +100,23 @@ impl Session {
         let now = self.now();
         self.editor
             .set_terrain_radius(id, radius_m, now)
+            .map_err(describe_error)
+    }
+
+    /// The track's land falloff settings (T-164).
+    #[must_use]
+    pub fn land_blend(&self) -> LandBlend {
+        self.editor.document().land_blend()
+    }
+
+    /// Sets the track's land falloff settings. One slider drag is one undo step.
+    ///
+    /// # Errors
+    /// A value out of range, as text; nothing changes then.
+    pub fn set_land_blend(&mut self, blend: LandBlend) -> Result<(), String> {
+        let now = self.now();
+        self.editor
+            .set_land_blend(blend, now)
             .map_err(describe_error)
     }
 

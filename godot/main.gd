@@ -241,6 +241,8 @@ func _ready() -> void:
 	map_area.elevation.element_picked.connect(pick_from_map)
 	map_area.preview.runoff_picked.connect(pick_runoff.bind(true))
 	map_area.preview.runoff_edited.connect(on_edited)
+	map_area.preview.terrain_point_picked.connect(pick_terrain_point)
+	map_area.preview.terrain_tapped.connect(terrain_panel.add_point)
 	_restore_state()
 	refresh()
 
@@ -577,11 +579,15 @@ func sync_runoff_view() -> void:
 	map_area.preview.runoff_selected = runoff_panel.selected_handle
 
 
-## Passes the Land terrain card's editing state (points shown, selection, adding) to the view.
+## Passes the Land terrain card's editing state (points shown, selection, adding) to the
+## map view and the 3D preview's pins.
 func sync_terrain_view() -> void:
 	view.terrain_editing = terrain_panel.editing()
 	view.terrain_selected = terrain_panel.selected_point
 	view.terrain_adding = terrain_panel.adding()
+	map_area.preview.terrain_editing = terrain_panel.editing()
+	map_area.preview.terrain_adding = terrain_panel.adding()
+	map_area.preview.terrain_selected = terrain_panel.selected_point
 
 
 ## Passes the Walls card's editing state (handles shown, selection, adding) to the view.
