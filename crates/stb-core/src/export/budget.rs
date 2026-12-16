@@ -7,6 +7,7 @@
 
 use super::textures::SurfaceTexture;
 use super::{MAX_TEXTURE_SIDE, MIN_TEXTURE_SIDE};
+use crate::site_photo::macro_side as land_macro_side;
 use crate::texture::dds_file_size;
 use crate::wear::macro_side;
 
@@ -16,17 +17,19 @@ const MIB: u64 = 1024 * 1024;
 pub const DEFAULT_TEXTURE_BUDGET_BYTES: u64 = 40 * MIB;
 
 /// The bytes the textures of an export at `side` pixels take: every kind's DDS file,
-/// the road's macro at its own larger side.
+/// the road's macro at its own larger side, and the land's macro at the side a site
+/// photo makes it (counted whether or not the track has one, so a photo never pushes an
+/// export over).
 #[must_use]
 pub fn texture_bytes(side: u32) -> u64 {
     // Step 1: add up each kind at the side it is made at.
     SurfaceTexture::ALL
         .iter()
         .map(|&kind| {
-            let made = if kind == SurfaceTexture::RoadMacro {
-                macro_side(side)
-            } else {
-                kind.side_for(side)
+            let made = match kind {
+                SurfaceTexture::RoadMacro => macro_side(side),
+                SurfaceTexture::LandMacro => land_macro_side(side),
+                _ => kind.side_for(side),
             };
             dds_file_size(kind.format(), made, made) as u64
         })
