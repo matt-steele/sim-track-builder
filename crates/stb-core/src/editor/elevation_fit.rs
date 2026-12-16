@@ -39,19 +39,25 @@ impl Document {
     /// Replaces the automatic elevation points with ones that make the road's centre
     /// follow the natural ground within `spec`'s band (T-227). Points the user placed
     /// or edited stay and the fit works round them, unless `replace_all` removes those
-    /// too. Returns what was done.
+    /// too. `shape` sets the track's default hold and falloff for the land (T-228); with
+    /// `None` an existing default stays, or the standard one is switched on. Returns what
+    /// was done.
     ///
     /// # Errors
     /// [`EditError::BadField`] for a bad setting or a layout whose ground cannot be read.
     pub fn fit_to_terrain(
         &mut self,
         spec: &FitSpec,
+        shape: Option<SeamShape>,
         replace_all: bool,
         layout: &Layout,
     ) -> Result<FitOutcome, EditError> {
         spec.check()
             .map_err(|e| EditError::BadField(e.to_string()))?;
         // The land now follows the fitted road with the default hold and falloff.
+        if let Some(shape) = shape {
+            self.set_land_shape(Some(shape))?;
+        }
         self.land_shape.get_or_insert_with(SeamShape::default);
         // Sample the ground: a circuit's samples tile the lap, a section's span it.
         let gaps = (layout.length_m / spec.step_m).ceil().max(1.0) as usize;
@@ -108,11 +114,12 @@ impl Editor {
     pub fn fit_to_terrain(
         &mut self,
         spec: &FitSpec,
+        shape: Option<SeamShape>,
         replace_all: bool,
         now_ms: u64,
     ) -> Result<FitOutcome, EditError> {
         self.apply_surface(Some(FIT_KEY), now_ms, |d, layout| {
-            d.fit_to_terrain(spec, replace_all, layout)
+            d.fit_to_terrain(spec, shape, replace_all, layout)
         })
     }
 }

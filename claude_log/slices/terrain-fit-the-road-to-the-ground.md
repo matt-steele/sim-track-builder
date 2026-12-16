@@ -2,7 +2,7 @@
 
 **Done when:** On a hilly track, Fit to terrain places elevation markers so the road centre follows the ground within an editable band and grade, and the land holds the road's level for the Hold distance, then slopes over the Falloff to meet the terrain, with per-marker overrides, in the 3D preview and the export
 
-**Status:** in progress (T-227 #341 open, T-228 next PR)
+**Status:** in progress (T-227 #341, T-228 #344, T-229 next PR)
 
 ## What exists now
 
@@ -16,7 +16,13 @@
   `SeamIndex::with_shapes`; preview: `RoadSample::shape`, `TerrainSession::set_road_shaped`.
   Document: `landShape` (default, set by the first fit) and per-marker `holdM` / `falloffM`
   (`editor/land_shape.rs`, `Editor::land_shapes`).
-- Still to come: T-229 the UI, T-230 fixture and over-grade report.
+- **T-229, the UI:** the Land terrain card's **Fit to terrain** section (`godot/ui/terrain_fit.gd`:
+  tolerance band, maximum grade, Hold, Falloff, "Replace my own points too", the button, and "Back
+  to the plain falloff"); the old Falloff width box group is hidden once fitted. The Elevation
+  card's `elevation_shape.gd` gives the selected point its own Hold and Falloff. Bridge:
+  `terrain_fit_api.rs` (`fit_limits`, `land_shape`, `fit_to_terrain`, `set_elevation_shape`) over
+  `session/terrain_fit.rs`.
+- Still to come: T-230 fixture, over-grade report and CI.
 
 ## Follow-ups
 

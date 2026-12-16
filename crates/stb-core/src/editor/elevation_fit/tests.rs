@@ -28,7 +28,7 @@ fn spec() -> FitSpec {
 fn fit_makes_automatic_points_that_follow_the_ground() {
     // The road's centre ends within the band of the ground along the whole lap.
     let mut editor = hilly();
-    let outcome = editor.fit_to_terrain(&spec(), false, 2).unwrap();
+    let outcome = editor.fit_to_terrain(&spec(), None, false, 2).unwrap();
     assert!(outcome.created >= 4);
     assert_eq!(outcome.manual, 0);
     let points = editor.document().elevation_points();
@@ -56,7 +56,7 @@ fn fit_makes_automatic_points_that_follow_the_ground() {
 #[test]
 fn fit_is_one_undo_step() {
     let mut editor = hilly();
-    editor.fit_to_terrain(&spec(), false, 2).unwrap();
+    editor.fit_to_terrain(&spec(), None, false, 2).unwrap();
     assert!(editor.undo());
     assert!(editor.document().elevation_points().is_empty());
 }
@@ -64,13 +64,13 @@ fn fit_is_one_undo_step() {
 #[test]
 fn a_refit_replaces_its_own_points_and_keeps_the_users() {
     let mut editor = hilly();
-    editor.fit_to_terrain(&spec(), false, 2).unwrap();
+    editor.fit_to_terrain(&spec(), None, false, 2).unwrap();
     // Editing a fitted point makes it the user's.
     let id = editor.document().elevation_points()[0].id.clone();
     editor
         .set_elevation_height(&id, crate::editor::Edge::Both, 9.0, 3)
         .unwrap();
-    let again = editor.fit_to_terrain(&spec(), false, 10_000).unwrap();
+    let again = editor.fit_to_terrain(&spec(), None, false, 10_000).unwrap();
     assert_eq!(again.manual, 1);
     let kept = editor
         .document()
@@ -88,12 +88,12 @@ fn a_refit_replaces_its_own_points_and_keeps_the_users() {
 #[test]
 fn replace_all_drops_the_users_points_too() {
     let mut editor = hilly();
-    editor.fit_to_terrain(&spec(), false, 2).unwrap();
+    editor.fit_to_terrain(&spec(), None, false, 2).unwrap();
     let first = editor.document().elevation_points()[0].id.clone();
     editor
         .set_elevation_height(&first, crate::editor::Edge::Both, 9.0, 3)
         .unwrap();
-    let outcome = editor.fit_to_terrain(&spec(), true, 10_000).unwrap();
+    let outcome = editor.fit_to_terrain(&spec(), None, true, 10_000).unwrap();
     assert_eq!(outcome.manual, 0);
     assert!(editor.document().elevation_points().iter().all(|p| p.auto));
 }
@@ -101,7 +101,7 @@ fn replace_all_drops_the_users_points_too() {
 #[test]
 fn editing_a_fitted_point_makes_it_the_users() {
     let mut editor = hilly();
-    editor.fit_to_terrain(&spec(), false, 2).unwrap();
+    editor.fit_to_terrain(&spec(), None, false, 2).unwrap();
     let ids: Vec<String> = editor
         .document()
         .elevation_points()
@@ -126,14 +126,14 @@ fn a_bad_setting_changes_nothing() {
         band_m: -1.0,
         ..FitSpec::default()
     };
-    assert!(editor.fit_to_terrain(&bad, false, 2).is_err());
+    assert!(editor.fit_to_terrain(&bad, None, false, 2).is_err());
     assert!(editor.document().elevation_points().is_empty());
 }
 
 #[test]
 fn the_auto_flag_is_saved_only_when_set() {
     let mut editor = hilly();
-    editor.fit_to_terrain(&spec(), false, 2).unwrap();
+    editor.fit_to_terrain(&spec(), None, false, 2).unwrap();
     let json = serde_json::to_value(&editor.document().elevation_points()[0]).unwrap();
     assert_eq!(json["auto"], true);
     let plain = crate::editor::ElevationPoint {
@@ -156,7 +156,7 @@ fn ground_along_samples_evenly_over_flat_ground() {
 fn a_fit_turns_on_the_default_land_shape_once() {
     let mut editor = hilly();
     assert!(editor.document().land_shape().is_none());
-    editor.fit_to_terrain(&spec(), false, 2).unwrap();
+    editor.fit_to_terrain(&spec(), None, false, 2).unwrap();
     assert_eq!(editor.document().land_shape(), Some(SeamShape::default()));
     // A later refit keeps a shape the user set.
     let mine = SeamShape {
@@ -164,6 +164,24 @@ fn a_fit_turns_on_the_default_land_shape_once() {
         falloff_m: 4.0,
     };
     editor.set_land_shape(Some(mine), 3).unwrap();
-    editor.fit_to_terrain(&spec(), false, 10_000).unwrap();
+    editor.fit_to_terrain(&spec(), None, false, 10_000).unwrap();
     assert_eq!(editor.document().land_shape(), Some(mine));
+}
+
+#[test]
+fn a_shape_given_to_the_fit_becomes_the_default() {
+    let mut editor = hilly();
+    let mine = SeamShape {
+        hold_m: 12.0,
+        falloff_m: 3.0,
+    };
+    editor
+        .fit_to_terrain(&spec(), Some(mine), false, 2)
+        .unwrap();
+    assert_eq!(editor.document().land_shape(), Some(mine));
+    let bad = SeamShape {
+        hold_m: -1.0,
+        falloff_m: 3.0,
+    };
+    assert!(editor.fit_to_terrain(&spec(), Some(bad), false, 3).is_err());
 }
