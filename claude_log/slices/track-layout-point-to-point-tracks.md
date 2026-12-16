@@ -24,7 +24,28 @@
   `AC_AB_START_L` (`checks::is_point_to_point`) and checks its gates, its open AI line and
   its grades on that basis. CI exports and validates
   `crates/stb-validate/tests/fixtures/hillclimb-point-to-point.stbtrack`.
+- **Editor UI (4/4):** the Track card has a Point-to-point switch (`layout_panel.gd`,
+  bridge `set_point_to_point`, `loop_state.point_to_point`); the length label says
+  "point-to-point" and the gap warning stays quiet. The map draws the finish line where
+  export puts it (`Editor::finish_s`, `StartMarks::finish_s`, `StartView::finish`) as a
+  second checkered line with a "Finish" badge (`start_painter.gd`). On a road that
+  starts with a bend the map shows the start where export puts it.
+- **Review fixes (2/4 to 4/4):** the AI line starts from rest and brakes to a stop at
+  the road's end (`acdata::write_run`), and the finish leaves the run-out a car at full
+  speed needs (`acdata::run_out_m`, `Editor::finish_runout_m`). Road wear follows the open
+  run (`WearProfile::open`, `smoothed_open`). A road whose ends meet, such as a circuit
+  just made point-to-point, is refused up front (`Editor::point_to_point_refusal`), and
+  the Track card says why.
 
 ## Follow-ups
 
-- None yet.
+- A supervised drive in AC (Matt's PC): the A-to-B timer starts and stops, the cars
+  spawn on the grid, the AI drives to the finish.
+- Drag the finish line on the map, as the start line can be (it sits where a car at
+  full speed can stop before the road's end for now).
+- A barrier at a point-to-point road's ends (the land's boundary wall is the only one).
+- Leftover wrapping in `max_heading_change`, `total_turning` and `ground/clearance.rs`
+  (harmless on an open road today).
+- Pit lanes and roads that cross themselves (overpasses) on point-to-point tracks.
+- Sectors on point-to-point tracks (cleared for now) and the CLI's lap and "longest
+  straight" wording for open roads.

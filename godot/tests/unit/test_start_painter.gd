@@ -92,6 +92,28 @@ func test_draw_start_runs_with_checkers_and_with_a_plain_line() -> void:
 	check(near.is_inside_tree() and far.is_inside_tree(), "canvas gone")
 
 
+## `start` with a point-to-point track's separate finish line 100 m down the road.
+func _with_finish(start: Dictionary) -> Dictionary:
+	var out := start.duplicate()
+	out["finish_left"] = LEFT + EAST * 100.0
+	out["finish_right"] = RIGHT + EAST * 100.0
+	out["finish_forward"] = EAST
+	return out
+
+
+func test_finish_line_is_empty_on_a_circuit_and_read_back_when_separate() -> void:
+	check(StartPainter.finish_line(_start(4)).is_empty(), "a circuit has none of its own")
+	var finish := StartPainter.finish_line(_with_finish(_start(4)))
+	check(finish["left"] == LEFT + EAST * 100.0 and finish["right"] == RIGHT + EAST * 100.0, "ends")
+	check(finish["forward"] == EAST, "forward")
+
+
+func test_draw_start_draws_a_point_to_point_finish() -> void:
+	var canvas := _drawn(_with_finish(_start(4)), 20.0)
+	await tree.process_frame
+	check(canvas.is_inside_tree(), "canvas gone")
+
+
 func test_pixels_converts_through_the_camera() -> void:
 	var camera := MapCamera.new()
 	var out := StartPainter._pixels(PackedVector2Array([LEFT]), camera)
