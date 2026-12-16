@@ -45,9 +45,11 @@ func test_shape_text_names_each_kind_of_layout() -> void:
 	check(LayoutPanel.shape_text({"closed": false, "point_to_point": true}) == "point-to-point", "point-to-point")
 
 
-func test_gap_text_is_silent_on_a_point_to_point_track() -> void:
+func test_gap_text_on_a_point_to_point_track_tells_only_what_blocks_export() -> void:
 	var state := {"wanted": false, "can_close": false, "closed": false, "gap_m": 500.0, "gap_deg": 90.0, "point_to_point": true}
 	check(LayoutPanel.gap_text(state) == "", "ends meant to be apart")
+	state["problem"] = "the road finishes where it starts"
+	check(LayoutPanel.gap_text(state) == "Can't export yet: the road finishes where it starts.", "problem")
 
 
 func test_point_to_point_switch_opens_the_circuit_and_undo_restores_it() -> void:
@@ -59,7 +61,8 @@ func test_point_to_point_switch_opens_the_circuit_and_undo_restores_it() -> void
 	panel.refresh()
 	check(s.is_point_to_point() and not s.loop_state()["closed"], "not point-to-point")
 	check(panel.point_to_point_box.button_pressed, "switch shows it")
-	check(panel.length_label.text.contains("point-to-point") and not panel.gap_label.visible, "labels")
+	check(panel.length_label.text.contains("point-to-point"), "length label")
+	check(panel.gap_label.visible and panel.gap_label.text.contains("finishes where it starts"), "the opened circuit's ends meet")
 	check(not panel.auto_close_button.visible, "no auto-close on a point-to-point track")
 	check(s.undo() and s.loop_state()["closed"] and not s.is_point_to_point(), "undo")
 

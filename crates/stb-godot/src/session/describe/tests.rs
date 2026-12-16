@@ -31,6 +31,12 @@ fn loop_state_reports_a_point_to_point_track() {
     s.set_point_to_point(true).expect("point-to-point");
     let state = s.loop_state();
     assert!(s.is_point_to_point() && !state.wanted && !state.closed);
+    // A circuit just opened finishes where it starts, which export refuses.
+    assert!(
+        s.point_to_point_problem()
+            .contains("finishes where it starts")
+    );
+    assert_eq!(stadium().point_to_point_problem(), "");
 }
 
 #[test]

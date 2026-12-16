@@ -101,6 +101,25 @@ fn a_point_to_point_track_shows_its_start_near_the_bottom_and_its_finish() {
     let marks = editor.start_marks().expect("start on the first straight");
     let length = editor.layout().length_m;
     assert!(marks.line_s < 300.0);
-    assert_eq!(marks.finish_s, Some(length - FINISH_RUNOUT_M));
+    let runout = editor.finish_runout_m(&AiParams::default()).unwrap();
+    assert_eq!(marks.finish_s, Some(length - runout));
     assert_eq!(editor.finish_s(), marks.finish_s);
+}
+
+#[test]
+fn a_point_to_point_road_starting_with_a_bend_shows_the_start_export_uses() {
+    // The stadium opened at a corner: no straight at the bottom, so the whole grid sits
+    // behind a line near the start, where export puts the start gate.
+    let mut editor = stadium();
+    editor.set_point_to_point(true, 1_000).unwrap();
+    assert!(editor.reverse_direction(2_000).is_ok());
+    assert!(
+        editor.auto_start_fit().is_none(),
+        "the road starts with a bend"
+    );
+    let marks = editor.start_marks().expect("a start on a bend too");
+    let wanted = editor.start_wanted();
+    let (behind, _) = marker_extent(wanted, &editor.document().grid().shape);
+    assert_eq!(marks.markers, wanted);
+    assert!((marks.line_s - (behind + START_MARGIN_M)).abs() < 1e-9);
 }

@@ -5,7 +5,8 @@
 //! point-to-point track also has its finish gate (T-071).
 
 use super::state::Editor;
-use crate::scene::{FINISH_RUNOUT_M, MarkerLayout, fit_markers_at, marker_extent};
+use crate::acdata::AiParams;
+use crate::scene::{MarkerLayout, START_MARGIN_M, fit_markers_at, marker_extent};
 
 /// The start/finish as the map shows it.
 #[derive(Debug, Clone, PartialEq)]
@@ -42,6 +43,11 @@ impl Editor {
         } else if let Some((line_s, fit)) = self.auto_start_fit() {
             // Where export will put it: on the longest run of a closed circuit (T-157).
             (line_s, fit.markers)
+        } else if doc.is_point_to_point() {
+            // A road that starts with a bend: as export, the whole grid behind a line
+            // near the bottom (T-071).
+            let (behind, _) = marker_extent(wanted, shape);
+            (behind + START_MARGIN_M, wanted)
         } else {
             // With no run long enough, the straightest stretch; needs a closed circuit.
             let road = self.layout().centreline().ok()?;
@@ -64,14 +70,13 @@ impl Editor {
         })
     }
 
-    /// Where a point-to-point track's finish gate goes (T-071), as export puts it: a
-    /// run-out before the road's end. `None` on a circuit.
+    /// Where a point-to-point track's finish gate goes (T-071), as export puts it with
+    /// the default AI settings the app's export uses: far enough before the road's end
+    /// for a car at full speed to stop. `None` on a circuit.
     #[must_use]
     pub fn finish_s(&self) -> Option<f64> {
-        let length = self.layout().length_m;
-        self.document()
-            .is_point_to_point()
-            .then_some(length - FINISH_RUNOUT_M)
+        let runout = self.finish_runout_m(&AiParams::default())?;
+        Some(self.layout().length_m - runout)
     }
 
     /// Where `count` pit boxes go beside the road past the start line at lap distance

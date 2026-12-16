@@ -104,9 +104,13 @@ func auto_close() -> bool:
 	return true
 
 
-## Marks the layout point-to-point, or back to a lap layout (one undo step).
+## Marks the layout point-to-point, or back to a lap layout (one undo step). A
+## refused change puts the switch back as it was.
 func set_point_to_point(on: bool) -> bool:
-	return report(session.set_point_to_point(on))
+	var done := report(session.set_point_to_point(on))
+	if not done:
+		point_to_point_box.set_pressed_no_signal(session.is_point_to_point())
+	return done
 
 
 ## Reverses the driving direction; the road stays where it is.
@@ -126,11 +130,13 @@ static func shape_text(state: Dictionary) -> String:
 	return "circuit" if state["closed"] else "open"
 
 
-## What to tell about the ends of a loop that does not meet, or "" when they meet or the
-## track is point-to-point, whose ends are meant to be apart.
+## What to tell about the ends of a loop that does not meet, or "" when they meet. A
+## point-to-point track's ends are meant to be apart, so it tells instead why the
+## track cannot be exported yet (its `problem`), if anything.
 static func gap_text(state: Dictionary) -> String:
 	if state.get("point_to_point", false):
-		return ""
+		var problem: String = state.get("problem", "")
+		return "Can't export yet: " + problem + "." if problem != "" else ""
 	if state["closed"] or (not state["wanted"] and state["can_close"]):
 		return ""
 	var apart := Units.convert_text("Ends %.1f m apart, %.0f° off." % [state["gap_m"], state["gap_deg"]])
@@ -146,6 +152,7 @@ func refresh() -> void:
 	pit_to_start_button.visible = warning != ""
 	var state: Dictionary = session.loop_state()
 	state["point_to_point"] = session.is_point_to_point()
+	state["problem"] = session.point_to_point_problem()
 	loop_button.text = loop_text(state)
 	gap_label.text = gap_text(state)
 	gap_label.visible = gap_label.text != ""

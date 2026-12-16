@@ -104,6 +104,12 @@ impl TrackSession {
         self.session.is_point_to_point()
     }
 
+    /// Why this point-to-point track cannot be exported yet, or an empty string.
+    #[func]
+    fn point_to_point_problem(&self) -> GString {
+        GString::from(self.session.point_to_point_problem())
+    }
+
     /// The start/finish to draw (see `start_dict`), or an empty dictionary when there is none.
     #[func]
     fn start_view(&self) -> VarDictionary {
