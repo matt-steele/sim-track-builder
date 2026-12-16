@@ -2,7 +2,7 @@
 
 **Done when:** On the Laguna Seca save, an elevation point or a profile slice can be placed by typing its distance, a new slice starts from the default profile, a slice can be duplicated ahead, and the existing elevation is unchanged
 
-**Status:** in review (PRs #231, and the follow-up)
+**Status:** merged (PRs #231, #238)
 
 ## What exists now
 

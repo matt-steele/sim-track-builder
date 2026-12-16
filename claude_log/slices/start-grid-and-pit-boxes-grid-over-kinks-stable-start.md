@@ -1,0 +1,13 @@
+# Start, grid and pit boxes: grid over kinks, stable start (T-156, T-157, T-158)
+
+**Done when:** On the Laguna save the full 24-slot grid fits across the kinked front straight, the automatic start/finish stays on the same straight when the grid size changes, sector lines placed by Add automatic sectors move with the start, and the Timing card's buttons stay put after each action.
+
+**Status:** in progress (PR 1/3 open)
+
+## What exists now
+
+- **Grid over kinks (T-156):** the start/finish straight is a run of straights and kinks of up to 10 degrees, 20 degrees in all (`stb-core/src/editor/runs.rs`, `start_run.rs`). The export's grid straightness check allows the same bend (`scene/validate.rs`, `GRID_MAX_BEND_DEG`). `startLineM` still counts from the chosen straight's plain straights, so old saves keep their line. With a pit lane the start straight only holds one beside-road box (`Editor::start_wanted`). Golden test: `crates/stb-validate/tests/golden_kinks.rs` (Laguna fits 24 of 24).
+
+## Follow-ups
+
+- <Anything left open, or "None".>

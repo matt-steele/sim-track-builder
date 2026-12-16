@@ -63,7 +63,7 @@ impl fmt::Display for SceneError {
             ),
             Self::NotStraight(needed_m) => write!(
                 f,
-                "the grid and pit boxes need a straight at least {needed_m:.0} m long; lengthen one straight to that"
+                "the grid and pit boxes need a straight (or one with gentle kinks) at least {needed_m:.0} m long; lengthen one straight to that"
             ),
         }
     }

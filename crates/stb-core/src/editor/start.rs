@@ -14,7 +14,7 @@
 use serde_json::{Map, Value, json};
 
 use super::document::{Document, EditError};
-use super::start_run::straight_run;
+use super::runs::plain_run;
 use super::state::{Editor, Placement};
 use crate::export::{ExportError, StartAt};
 use crate::layout::{ElementSpec, station_at};
@@ -67,9 +67,11 @@ impl Document {
                 "only a straight can be the start/finish".to_owned(),
             ));
         }
-        // A different straight starts with its line at the best place; another element of
-        // the same run of straights is the same straight, so the line stays put.
-        if !self.in_start_run(index) {
+        // The saved line counts from the chosen straight's plain straights (`runs::plain_run`),
+        // so it stays right only while those are the same; otherwise the line goes back to
+        // the best place. `Editor::set_start_element` re-bases it within one run instead.
+        let anchor = |i: usize| *plain_run(&self.track.elements, i).start();
+        if self.start_element().map(anchor) != Some(anchor(index)) {
             self.start_line_m = None;
         }
         self.start = Some(self.ids[index].clone());
@@ -105,8 +107,17 @@ impl Editor {
         index: Option<usize>,
         now_ms: u64,
     ) -> Result<(), EditError> {
+        // Another element of the same run keeps the line where it is on the road.
+        let kept = index
+            .filter(|&i| self.document().in_start_run(i))
+            .zip(self.start_line_on_run())
+            .map(|(i, along)| self.saved_line_m(self.document().run_around(i), i, along));
         self.apply_placed(Placement::AsEdited, None, now_ms, |d| {
-            d.set_start_element(index).map(|()| None)
+            d.set_start_element(index)?;
+            if kept.is_some() {
+                d.start_line_m = kept;
+            }
+            Ok(None)
         })
     }
 
@@ -121,8 +132,8 @@ impl Editor {
         let doc = self.document();
         Some(fit_on_straight(
             length,
-            doc.start_line_m(),
-            doc.wanted_markers(),
+            self.start_line_on_run(),
+            self.start_wanted(),
             &doc.grid().shape,
         ))
     }
@@ -132,8 +143,7 @@ impl Editor {
     #[must_use]
     pub fn start_line_distance(&self) -> Option<f64> {
         let fit = self.start_fit()?.ok()?;
-        let (start, _) = self.start_straight()?;
-        Some(start + fit.line_m)
+        Some(self.on_run(self.document().start_run()?, fit.line_m))
     }
 
     /// The start line export should use: the chosen one, or `None` for automatic placement.
@@ -144,32 +154,42 @@ impl Editor {
         let Some(fit) = self.start_fit().transpose()? else {
             return Ok(None);
         };
-        let (start, _) = self.start_straight().unwrap_or_default();
+        let distance_m = self.start_line_distance().unwrap_or(fit.line_m);
         Ok(Some(StartAt {
-            distance_m: start + fit.line_m,
+            distance_m,
             markers: fit.markers,
         }))
     }
 
-    /// Makes the straight at `index` (and its run of straights) the start/finish and
-    /// puts the start line `line_m` metres along that run, clamped to it, in one undo
-    /// step (T-139: a click on the map).
+    /// Makes the straight at `index` (and its run of straights and kinks) the start/finish
+    /// and puts the start line `line_m` metres along that run, clamped to it, in one undo
+    /// step (T-139: a click on the map). A kink inside a run picks the run's first
+    /// straight (T-156).
     ///
     /// # Errors
-    /// [`EditError::NoSuchElement`] past the end; [`EditError::BadField`] for an element
-    /// that is not a straight or a distance that is not finite.
+    /// [`EditError::NoSuchElement`] past the end; [`EditError::BadField`] for a corner
+    /// outside any run or a distance that is not finite.
     pub fn place_start(&mut self, index: usize, line_m: f64, now_ms: u64) -> Result<(), EditError> {
         if !line_m.is_finite() {
             return Err(EditError::BadField(
                 "the start line position must be a number".to_owned(),
             ));
         }
-        // The run's length bounds the line; a non-straight is refused by the edit below.
-        let run = straight_run(&self.document().track.elements, index);
-        let length: f64 = run.map(|i| self.layout().element_length_m(i)).sum();
-        let at = line_m.clamp(0.0, length);
+        // The run's length bounds the line; a corner outside a run is refused by the edit below.
+        let run = self.document().run_around(index);
+        let (_, length) = self.run_span(run).ok_or(EditError::NoSuchElement(index))?;
+        let chosen = if self
+            .document()
+            .element(index)
+            .is_ok_and(|e| matches!(e, ElementSpec::Straight(_)))
+        {
+            index
+        } else {
+            run.first
+        };
+        let at = self.saved_line_m(run, chosen, line_m.clamp(0.0, length));
         self.apply_placed(Placement::AsEdited, None, now_ms, |d| {
-            d.set_start_element(Some(index))?;
+            d.set_start_element(Some(chosen))?;
             d.start_line_m = Some(at);
             Ok(None)
         })
@@ -191,8 +211,7 @@ impl Editor {
             .flatten()
             .and_then(|st| doc.ids().iter().position(|id| *id == st.element))
             .ok_or_else(|| EditError::BadField("pick a place on the track".to_owned()))?;
-        let run = straight_run(&doc.track.elements, index);
-        let along = s.clamp(0.0, layout.length_m) - layout.element_starts[*run.start()];
+        let along = self.along_run(doc.run_around(index), s.clamp(0.0, layout.length_m));
         self.place_start(index, along, now_ms)
     }
 
@@ -202,7 +221,8 @@ impl Editor {
     /// # Errors
     /// [`EditError::BadField`] with no straight chosen or a value that is not finite.
     pub fn set_start_line(&mut self, line_m: f64, now_ms: u64) -> Result<(), EditError> {
-        let (_, length) = self.start_straight().ok_or_else(|| {
+        let doc = self.document();
+        let (run, chosen) = doc.start_run().zip(doc.start_element()).ok_or_else(|| {
             EditError::BadField("choose a start/finish straight first".to_owned())
         })?;
         if !line_m.is_finite() {
@@ -210,7 +230,8 @@ impl Editor {
                 "the start line position must be a number".to_owned(),
             ));
         }
-        let at = line_m.clamp(0.0, length);
+        let (_, length) = self.run_span(run).unwrap_or_default();
+        let at = self.saved_line_m(run, chosen, line_m.clamp(0.0, length));
         self.apply_placed(Placement::AsEdited, Some(START_LINE_KEY), now_ms, |d| {
             d.start_line_m = Some(at);
             Ok(None)

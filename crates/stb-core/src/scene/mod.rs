@@ -27,8 +27,8 @@ pub use boundary::{
     PlanBox, boundary_walls, boundary_walls_in,
 };
 pub use build::{
-    DEFAULT_GRID_SLOTS, DEFAULT_PIT_BOXES, MAX_ROAD_COLUMN_M, ROAD_STRIPS, SceneSpec, build_scene,
-    road_strips,
+    DEFAULT_GRID_SLOTS, DEFAULT_PIT_BOXES, GRID_MAX_BEND_DEG, KINK_MAX_DEG, LANE_ROAD_BOXES,
+    MAX_ROAD_COLUMN_M, ROAD_STRIPS, SceneSpec, build_scene, road_strips,
 };
 pub use error::SceneError;
 pub use fit::{
