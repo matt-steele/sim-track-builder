@@ -47,3 +47,19 @@ fn the_preview_wear_is_the_exports() {
 fn an_open_section_has_no_preview_wear() {
     assert!(Editor::default().road_macro_image(64).is_none());
 }
+
+#[test]
+fn a_track_with_a_pit_lane_still_gets_its_wear() {
+    // With a pit lane the atlas also lays out the lane, and the lap's wear is still painted.
+    let mut editor = Editor::default();
+    editor
+        .open(
+            Document::from_track(stadium_spec(), ids(), FileMeta::default()),
+            0,
+        )
+        .unwrap();
+    editor.add_pit_lane(0, 0).unwrap();
+    assert!(editor.pit_scene().is_some());
+    let image = editor.road_macro_image(64).unwrap();
+    assert!(image.rgba().chunks(4).any(|p| p[0] < u8::MAX));
+}
