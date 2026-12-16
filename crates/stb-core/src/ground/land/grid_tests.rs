@@ -1,6 +1,11 @@
 //! Unit tests for the land's staggered grid (T-029).
 
-use super::grid_point;
+use spade::Point2;
+
+use super::tests::{small, square_hole};
+use super::{Node, grid_point, grid_row, shaped_rows, shaping};
+use crate::ground::fill::Buckets;
+use crate::ground::{GroundVertex, Landform};
 use crate::layout::PlanPoint;
 
 #[test]
@@ -50,4 +55,47 @@ fn circle(p: PlanPoint, q: PlanPoint, r: PlanPoint) -> Option<(PlanPoint, f64)> 
     let cx = (sq(p) * (q.1 - r.1) + sq(q) * (r.1 - p.1) + sq(r) * (p.1 - q.1)) / den;
     let cy = (sq(p) * (r.0 - q.0) + sq(q) * (p.0 - r.0) + sq(r) * (q.0 - p.0)) / den;
     Some(((cx, cy), (p.0 - cx).powi(2) + (p.1 - cy).powi(2)))
+}
+
+/// A flat node at `(x, j)` that records which row made it.
+fn row_node(x: f64, j: i64) -> Node {
+    Node {
+        position: Point2::new(x, j as f64),
+        height_m: 0.0,
+        seam: false,
+    }
+}
+
+#[test]
+fn shaped_rows_keep_the_grid_order_whatever_the_threads() {
+    // More rows than any machine has threads, some of them empty, all in order.
+    let rows: Vec<i64> = (-40..60).collect();
+    let row = |j: i64| {
+        (0..j.rem_euclid(3))
+            .map(|i| row_node(i as f64, j))
+            .collect()
+    };
+    let made = shaped_rows(&rows, row);
+    let one_by_one: Vec<Node> = rows.iter().flat_map(|&j| row(j)).collect();
+    assert_eq!(made, one_by_one);
+    assert!(shaped_rows(&[], row).is_empty());
+}
+
+#[test]
+fn a_grid_row_skips_the_hole_and_the_seam_and_shapes_the_rest() {
+    // Row 5 (20 m north) crosses the square hole from 0 to 40 m and its seam.
+    let (sources, spec) = (square_hole(1.0), small());
+    let land = Landform::new(&[]);
+    let shaping = shaping(&sources, &land, &spec);
+    let seam: Vec<PlanPoint> = sources.seams[0].iter().map(GroundVertex::plan).collect();
+    let near = Buckets::new(&seam, spec.spacing_m);
+    let nodes = grid_row(&shaping, &near, &spec, (-5, 15), 5);
+    let xs: Vec<f64> = nodes.iter().map(|n| n.position.x).collect();
+    assert!(xs.iter().any(|&x| x < 0.0) && xs.iter().any(|&x| x > 40.0));
+    assert!(xs.iter().all(|&x| !(0.0..=40.0).contains(&x)), "{xs:?}");
+    for node in nodes {
+        let p = (node.position.x, node.position.y);
+        assert_eq!(node.height_m, shaping.height(p));
+        assert!(!node.seam);
+    }
 }

@@ -56,19 +56,59 @@ pub(super) fn grid_nodes(
     }
     // Every grid point clear of the holes and the seam vertices, at its shaped height.
     let near = Buckets::new(&plans, spec.spacing_m);
-    let mut nodes = Vec::new();
-    for j in j0..=j1 {
-        for i in i0..=i1 {
-            let p = grid_point(i, j, spec.spacing_m);
-            if shaping.holes.contains(p) || near.any_near(p, spec.spacing_m / 2.0) {
-                continue;
+    let rows: Vec<i64> = (j0..=j1).collect();
+    Ok(shaped_rows(&rows, |j| {
+        grid_row(shaping, &near, spec, (i0, i1), j)
+    }))
+}
+
+/// The nodes `row` gives for each of `rows`, in order. The heights are the costly part
+/// of an export (T-029) and each row is shaped on its own, so the rows are split into
+/// runs worked on side by side on up to [`std::thread::available_parallelism`] threads,
+/// which end before this returns.
+///
+/// # Panics
+/// Only if shaping a row panics; the panic is carried to the caller.
+pub(super) fn shaped_rows(rows: &[i64], row: impl Fn(i64) -> Vec<Node> + Sync) -> Vec<Node> {
+    // Step 1: one run per thread, at least one row each.
+    let threads = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
+    let run = rows.len().div_ceil(threads).max(1);
+    let row = &row;
+    // Step 2: each run on its own thread, joined in order so the nodes keep the grid's.
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = rows
+            .chunks(run)
+            .map(|chunk| {
+                scope.spawn(move || chunk.iter().flat_map(|&j| row(j)).collect::<Vec<_>>())
+            })
+            .collect();
+        let mut nodes = Vec::new();
+        for worker in workers {
+            match worker.join() {
+                Ok(done) => nodes.extend(done),
+                Err(panic) => std::panic::resume_unwind(panic),
             }
-            nodes.push(Node {
-                position: Point2::new(p.0, p.1),
-                height_m: shaping.height(p),
-                seam: false,
-            });
         }
-    }
-    Ok(nodes)
+        nodes
+    })
+}
+
+/// Grid row `j` from column `columns.0` to `columns.1`: the points outside every hole
+/// and at least half a spacing from every seam vertex in `near`, at their shaped height.
+pub(super) fn grid_row(
+    shaping: &Shaping,
+    near: &Buckets,
+    spec: &LandSpec,
+    columns: (i64, i64),
+    j: i64,
+) -> Vec<Node> {
+    (columns.0..=columns.1)
+        .map(|i| grid_point(i, j, spec.spacing_m))
+        .filter(|&p| !shaping.holes.contains(p) && !near.any_near(p, spec.spacing_m / 2.0))
+        .map(|p| Node {
+            position: Point2::new(p.0, p.1),
+            height_m: shaping.height(p),
+            seam: false,
+        })
+        .collect()
 }

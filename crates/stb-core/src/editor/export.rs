@@ -7,7 +7,8 @@ mod main_road;
 use super::history::History;
 use super::state::Editor;
 use crate::export::{
-    ExportError, ExportSpec, TrackFile, TrackFiles, build_track_files_with_ai, prepare_line, verify,
+    ExportError, ExportSpec, TrackFile, TrackFiles, build_track_files_with_macro, prepare_line,
+    road_textures, verify,
 };
 use crate::grid::GridShape;
 use crate::ground::{AreaOutline, clearance, ground_mesh, outline};
@@ -19,6 +20,7 @@ use crate::scene::{GroundScene, MarkerLayout, PitScene, marker_extent, outer_edg
 use crate::surface::{RoadSurface, lift};
 use crate::track::{Centreline, Frame, ThinSpec};
 use main_road::MainRoad;
+use std::panic::resume_unwind;
 
 /// Extension of the save file placed in an export's folder.
 pub const SOURCE_EXTENSION: &str = "stbtrack";
@@ -116,15 +118,16 @@ impl Editor {
         let start = road.frames()[0].position;
         let ai_line = ai_centreline_on(self.layout(), self.racing_line(), start, &surface)?;
         let spec = self.with_pit_lane(spec, &ai_line, &surface)?;
-        // Kerbs first: the areas and the land start at their outer edge.
-        let mut spec = spec;
-        spec.scene.kerbs = kerbs;
-        let spec = self.with_ground(spec, &road, &surface)?;
-        let spec = self.with_land(spec, &road, &surface)?;
-        let spec = self.with_walls(spec, &surface)?;
-        let spec = self.with_timing(spec, &road);
-        let spec = self.with_corner_sections(spec, &road);
-        let files = build_track_files_with_ai(&road, &ai_line, &spec)?;
+        // The road's textures need only the lap, the AI line and the pit lane, so they
+        // are made on another thread while the scenery (mostly the land) builds (T-029).
+        let ahead = spec.clone();
+        let (spec, road_macro) = std::thread::scope(|scope| {
+            let textures = scope.spawn(|| road_textures(&road, &ai_line, &ahead));
+            let spec = self.with_scenery(spec, kerbs, &road, &surface);
+            (spec, textures.join().unwrap_or_else(|p| resume_unwind(p)))
+        });
+        let spec = spec?;
+        let files = build_track_files_with_macro(&road, &ai_line, &spec, road_macro?)?;
         verify(&files)?;
         // A pit lane's boxes are its own, not cut to the straight, so they are what was asked for.
         let boxes = spec.scene.box_count();
@@ -148,6 +151,27 @@ impl Editor {
             },
             grid: spec.scene.grid,
         })
+    }
+
+    /// `spec` with the scenery round the road `road`: its `kerbs`, the drivable areas,
+    /// the land, the walls, the timing lines and the named corners, on `surface`.
+    ///
+    /// # Errors
+    /// [`ExportError`] naming the part of the scenery that failed.
+    fn with_scenery(
+        &self,
+        mut spec: ExportSpec,
+        kerbs: KerbBands,
+        road: &Centreline,
+        surface: &dyn RoadSurface,
+    ) -> Result<ExportSpec, ExportError> {
+        // Kerbs first: the areas and the land start at their outer edge.
+        spec.scene.kerbs = kerbs;
+        let spec = self.with_ground(spec, road, surface)?;
+        let spec = self.with_land(spec, road, surface)?;
+        let spec = self.with_walls(spec, surface)?;
+        let spec = self.with_timing(spec, road);
+        Ok(self.with_corner_sections(spec, road))
     }
 
     /// `spec` with the grid slots, pit boxes and their shape from the document's grid
