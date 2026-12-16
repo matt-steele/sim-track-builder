@@ -150,12 +150,13 @@ impl Session {
     pub fn import_ground(&mut self, path: &str) -> Result<GroundImport, String> {
         // Step 1: only an ordinary file, checked before opening (opening a pipe or a
         // device could block the editor).
-        let meta = std::fs::metadata(path).map_err(|e| format!("cannot open the file: {e}"))?;
+        let cannot = |e: std::io::Error| format!("cannot open the file: {e}");
+        let meta = std::fs::metadata(path).map_err(cannot)?;
         if !meta.is_file() {
             return Err("cannot open the file: it is not an ordinary file".to_owned());
         }
         // Step 2: only the parts of the file the track needs are read, through a buffer.
-        let file = File::open(path).map_err(|e| format!("cannot open the file: {e}"))?;
+        let file = File::open(path).map_err(cannot)?;
         let now = self.now();
         self.editor
             .import_ground(BufReader::new(file), path, now)
