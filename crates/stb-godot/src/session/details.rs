@@ -1,7 +1,7 @@
 //! The track's picker details in the session (B-09): the text fields of the Export
 //! settings' "Track details" group, with their values, and setting one by its name.
 
-use stb_core::details::DETAIL_FIELDS;
+use stb_core::details::{DETAIL_FIELDS, EXPORT_FOLDER_KEY, EXPORT_ID_KEY};
 
 use super::{Session, describe_error};
 
@@ -45,6 +45,33 @@ impl Session {
         let now = self.now();
         self.editor
             .set_detail(name, text, now)
+            .map_err(describe_error)
+    }
+
+    /// The track id and folder the track's last export used, saved with the track
+    /// (T-152); each is empty before the first export.
+    #[must_use]
+    pub fn export_target(&self) -> (String, String) {
+        let details = self.editor.document().details();
+        (
+            details.get(EXPORT_ID_KEY).unwrap_or_default(),
+            details.get(EXPORT_FOLDER_KEY).unwrap_or_default(),
+        )
+    }
+
+    /// Remembers `id` and `folder` as where this track exports to, so a re-export
+    /// after reopening the file reuses them. Not an edit: no undo step, and it does
+    /// not make the track count as unsaved (it goes into the file with the next save).
+    ///
+    /// # Errors
+    /// The reason, as text for the UI, when either is too long.
+    pub fn set_export_target(&mut self, id: &str, folder: &str) -> Result<(), String> {
+        self.editor
+            .set_export_target(id, folder)
+            .map_err(describe_error)?;
+        // The saved copy gets it too, so remembering a target never looks like an edit.
+        self.saved
+            .set_export_target(id, folder)
             .map_err(describe_error)
     }
 }

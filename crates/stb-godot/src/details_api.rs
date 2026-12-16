@@ -36,4 +36,25 @@ impl TrackSession {
                 .set_track_detail(&name.to_string(), &text.to_string()),
         )
     }
+
+    /// The track id and folder the last export used, as `{id, folder}`; each is
+    /// empty before the first export.
+    #[func]
+    fn export_target(&self) -> VarDictionary {
+        let (id, folder) = self.session.export_target();
+        let mut target = VarDictionary::new();
+        target.set("id", &GString::from(&id));
+        target.set("folder", &GString::from(&folder));
+        target
+    }
+
+    /// Remembers where this track exports to, saved with the track. Returns an
+    /// empty string, or the reason it was refused.
+    #[func]
+    fn set_export_target(&mut self, id: GString, folder: GString) -> GString {
+        outcome(
+            self.session
+                .set_export_target(&id.to_string(), &folder.to_string()),
+        )
+    }
 }

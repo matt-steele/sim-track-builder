@@ -62,3 +62,20 @@ fn unreadable_details_are_kept_as_an_extra_and_ignored() {
     assert!(take_details(&mut extras).is_empty());
     assert!(extras.contains_key(DETAILS_FIELD));
 }
+
+#[test]
+fn the_export_target_is_set_without_an_undo_step_and_survives_undo() {
+    let mut editor = editor();
+    editor.set_detail("city", "Scarperia", 0).unwrap();
+    editor.set_export_target("mugello", "/out").unwrap();
+    assert_eq!(editor.document().details().export_id, "mugello");
+    // Undoing the city leaves the target; there is no step for the target itself.
+    assert!(editor.undo());
+    assert_eq!(editor.document().details().city, "");
+    assert_eq!(editor.document().details().export_folder, "/out");
+    assert!(editor.redo());
+    assert_eq!(editor.document().details().export_id, "mugello");
+    // Too long a text is refused and changes nothing.
+    assert!(editor.set_export_target("x", &"f".repeat(999)).is_err());
+    assert_eq!(editor.document().details().export_id, "mugello");
+}

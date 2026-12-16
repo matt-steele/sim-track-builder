@@ -37,6 +37,7 @@ mod pit_fields;
 mod pit_lane;
 mod pit_points;
 mod pit_state;
+mod pivot;
 mod presets;
 mod profile;
 mod profile_edit;
