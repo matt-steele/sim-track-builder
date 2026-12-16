@@ -230,7 +230,11 @@ pub fn build_land(
     // Seam vertices first (so their indices are their handles), then the grid. The ties
     // go first, so a seam's height wins where one crosses a tie.
     let (mut nodes, segments) = seam_nodes(&chains);
-    if chains[ties..].iter().all(|c| c.len() < 2) {
+    // No seam with a segment of any length: nothing for the land to meet.
+    if !chains[ties..]
+        .iter()
+        .any(|c| c.windows(2).any(|w| w[0].plan() != w[1].plan()))
+    {
         return Err(LandError::NoSeams);
     }
     nodes.extend(grid_nodes(&shaping, &nodes, spec)?);
