@@ -27,7 +27,7 @@ impl Editor {
         // (its kerbs' outer edge where it has kerbs).
         let mut sources = LandSources::default();
         if let Some(pit) = &spec.scene.pit {
-            sources.add_open_road(&pit.lane, road_strips(pit.lane.frames()));
+            sources.add_open_road(&pit.lane, road_strips(pit.lane.frames()), &pit.decks);
         }
         if let Some(ground) = &spec.scene.ground {
             sources.add_areas(&ground.mesh, &self.area_outlines(surface)?);

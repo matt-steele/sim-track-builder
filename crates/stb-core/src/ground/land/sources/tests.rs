@@ -32,7 +32,7 @@ fn straight(length: f64) -> Centreline {
 fn an_open_road_is_one_ring_with_its_end_columns() {
     // 11 frames each side plus 3 inner columns at each end, closed in the seam.
     let mut sources = LandSources::default();
-    sources.add_open_road(&straight(100.0), 4);
+    sources.add_open_road(&straight(100.0), 4, &[]);
     assert_eq!(sources.holes.len(), 1);
     let ring = &sources.holes[0][0];
     assert_eq!(ring.len(), 11 + 3 + 11 + 3);
