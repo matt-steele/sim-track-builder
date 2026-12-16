@@ -1,9 +1,10 @@
 //! Unit tests for the parent module.
 use super::*;
 use crate::ground::test_support::rectangle;
+use crate::kerb::KerbBands;
 
 /// Twice the signed plan area of triangle `t` of `mesh`.
-fn signed_area(mesh: &GroundMesh, t: [usize; 3]) -> f64 {
+pub(super) fn signed_area(mesh: &GroundMesh, t: [usize; 3]) -> f64 {
     let [a, b, c] = t.map(|i| mesh.vertices[i]);
     (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
 }
@@ -149,7 +150,14 @@ fn a_gravel_trap_round_a_hairpin_builds_level_on_a_level_road() {
         end: Station::new("e2", 0.95),
         points: vec![at(0.25, 20.0), at(0.5, 25.0), at(0.75, 20.0)],
     };
-    let shape = outline(&area, &ids(), &stadium(), &FlatSurface).unwrap();
+    let shape = outline(
+        &area,
+        &ids(),
+        &stadium(),
+        &FlatSurface,
+        &KerbBands::default(),
+    )
+    .unwrap();
     let mesh = ground_mesh(&[shape]).unwrap();
     assert!(
         mesh.vertices.len() > 500,
@@ -242,47 +250,4 @@ fn flat_slivers_on_a_straight_outside_edge_are_left_out() {
         let expected = 0.1 * v.x + 0.01 * v.y;
         assert!((v.height_m - expected).abs() < 1e-6, "{v:?}");
     }
-}
-
-/// The three default areas outside Laguna Seca's Andretti Hairpin double apex that
-/// crashed the triangulation (T-143), as outlines: asphalt, gravel, asphalt.
-fn andretti_outlines() -> Vec<AreaOutline> {
-    let json = include_str!("t143_andretti_areas.json");
-    let areas: Vec<serde_json::Value> = serde_json::from_str(json).unwrap();
-    let surface = |name: &str| match name {
-        "Gravel" => SurfaceKind::Gravel,
-        _ => SurfaceKind::Asphalt,
-    };
-    areas
-        .iter()
-        .enumerate()
-        .map(|(k, a)| AreaOutline {
-            id: format!("a{k}"),
-            surface: surface(a["surface"].as_str().unwrap()),
-            layer: u32::try_from(a["layer"].as_u64().unwrap()).unwrap(),
-            seam: Vec::new(),
-            outer: a["ring"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|p| GroundVertex {
-                    x: p[0].as_f64().unwrap(),
-                    y: p[1].as_f64().unwrap(),
-                    height_m: p[2].as_f64().unwrap(),
-                })
-                .collect(),
-        })
-        .collect()
-}
-
-#[test]
-fn overlapping_areas_round_back_to_back_hairpins_build() {
-    // Before T-143 this panicked inside the triangulation.
-    let outlines = andretti_outlines();
-    let mesh = ground_mesh(&outlines).unwrap();
-    assert!(!mesh.triangles.is_empty());
-    assert!(mesh.surfaces.contains(&SurfaceKind::Gravel));
-    assert!(mesh.surfaces.contains(&SurfaceKind::Asphalt));
-    assert!(mesh.triangles.iter().all(|t| signed_area(&mesh, *t) > 0.0));
-    assert!(mesh.vertices.iter().all(|v| v.height_m.is_finite()));
 }

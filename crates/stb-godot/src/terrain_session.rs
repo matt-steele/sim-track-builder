@@ -201,16 +201,16 @@ impl TerrainSession {
         (0..changed.len()).filter(|&i| changed[i]).collect()
     }
 
-    /// Sets the kerbs drawn on the road (T-020). They change no ground, so no tiles
-    /// need redrawing; redraw the road and the kerbs.
+    /// Sets the kerbs drawn beside the road (T-020). They lie within the ground's level
+    /// shoulder and change no ground, so no tiles need redrawing; redraw the kerbs.
     pub fn set_kerbs(&mut self, kerbs: KerbBands) {
         self.kerbs = kerbs;
     }
 
-    /// The road surface's mesh arrays, for drawing (T-018), cut where kerbs are drawn.
+    /// The road surface's mesh arrays, for drawing (T-018), at the road's full width.
     #[must_use]
     pub fn road_arrays(&self) -> MeshArrays {
-        road_arrays(&self.frames, self.closed, &self.kerbs)
+        road_arrays(&self.frames, self.closed)
     }
 
     /// The kerbs' mesh arrays, for drawing with the kerb material (T-020).

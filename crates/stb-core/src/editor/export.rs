@@ -11,11 +11,13 @@ use crate::export::{
 };
 use crate::grid::GridShape;
 use crate::ground::{AreaOutline, clearance, ground_mesh, outline};
+use crate::kerb::KerbBands;
 use crate::line::ai_centreline_on;
+use crate::pit::Side;
 use crate::pit::{PitExportError, pit_export, pit_lane_scene};
-use crate::scene::{GroundScene, MarkerLayout, PitScene, marker_extent};
+use crate::scene::{GroundScene, MarkerLayout, PitScene, marker_extent, outer_edges};
 use crate::surface::{RoadSurface, lift};
-use crate::track::{Centreline, ThinSpec};
+use crate::track::{Centreline, Frame, ThinSpec};
 use main_road::MainRoad;
 
 /// A built and checked track folder, ready to write.
@@ -88,17 +90,22 @@ impl Editor {
         let spec = self.with_grid(&self.document().details().apply(spec));
         let start = self.export_start()?;
         let (road, spec) = prepare_line(&road, &spec, start)?;
+        // The kerbs on that lap: the ground beyond the road starts at their outer edge.
+        let kerbs = self.export_kerbs(&road)?;
         // Space the road's cross-sections by its shape (T-025): close in tight turns
-        // and over crests, up to 2 m apart on plain stretches. The start line stays.
-        let road = road.thinned(ThinSpec::DEFAULT);
+        // and over crests, up to 2 m apart on plain stretches. The start line stays,
+        // and so does a frame at every bend in the kerbs' outer edge.
+        let road = thin_with_kerbs(&road, &kerbs);
         // The AI drives the racing line, starting where the road's start line now is.
         let start = road.frames()[0].position;
         let ai_line = ai_centreline_on(self.layout(), self.racing_line(), start, &surface)?;
         let spec = self.with_pit_lane(spec, &ai_line, &surface)?;
+        // Kerbs first: the areas and the land start at their outer edge.
+        let mut spec = spec;
+        spec.scene.kerbs = kerbs;
         let spec = self.with_ground(spec, &road, &surface)?;
         let spec = self.with_land(spec, &road, &surface)?;
         let spec = self.with_walls(spec, &surface)?;
-        let spec = self.with_kerbs(spec, &road)?;
         let spec = self.with_timing(spec, &road);
         let files = build_track_files_with_ai(&road, &ai_line, &spec)?;
         verify(&files)?;
@@ -203,12 +210,14 @@ impl Editor {
         let (start_s, _) = layout.position_of(start.x, -start.z, None);
         spec.scene.ground = Some(GroundScene {
             mesh: ground_mesh(&outlines)?,
-            clearance: clearance(&outlines, layout).starting_at(start_s),
+            clearance: clearance(&outlines, layout, &self.fitting_kerb_bands())
+                .starting_at(start_s),
         });
         Ok(spec)
     }
 
-    /// Every area resolved onto the layout and the road heights of `surface`.
+    /// Every area resolved onto the layout and the road heights of `surface`, starting
+    /// past the kerbs.
     ///
     /// # Errors
     /// [`ExportError::Area`] naming the first area that cannot be built.
@@ -217,10 +226,11 @@ impl Editor {
         surface: &dyn RoadSurface,
     ) -> Result<Vec<AreaOutline>, ExportError> {
         let doc = self.document();
+        let kerbs = self.fitting_kerb_bands();
         doc.runoff_areas()
             .iter()
             .map(|a| {
-                outline(a, doc.ids(), self.layout(), surface)
+                outline(a, doc.ids(), self.layout(), surface, &kerbs)
                     .map_err(|e| ExportError::Area(a.name.clone(), e))
             })
             .collect()
@@ -228,25 +238,33 @@ impl Editor {
 }
 
 impl Editor {
-    /// `spec` with the track's kerbs (T-020) measured along `road` (the exported lap),
-    /// whose start line may not be the layout's start.
+    /// The track's kerbs (T-020) measured along `road` (the exported lap), whose start
+    /// line may not be the layout's start. None when the track has no kerbs.
     ///
     /// # Errors
     /// [`ExportError::Kerb`] for a kerb that does not fit the layout.
-    fn with_kerbs(
-        &self,
-        mut spec: ExportSpec,
-        road: &Centreline,
-    ) -> Result<ExportSpec, ExportError> {
+    fn export_kerbs(&self, road: &Centreline) -> Result<KerbBands, ExportError> {
         if self.document().kerbs().is_empty() {
-            return Ok(spec);
+            return Ok(KerbBands::default());
         }
         // The export's lap starts at its start line; find where that is on the layout.
         let start = road.frames()[0].position;
         let (start_s, _) = self.layout().position_of(start.x, -start.z, None);
-        spec.scene.kerbs = self.kerb_bands()?.starting_at(start_s);
-        Ok(spec)
+        Ok(self.kerb_bands()?.starting_at(start_s))
     }
+}
+
+/// `road` thinned for export (T-025), keeping a frame at every bend in the kerbs'
+/// outer edge (`kerbs` measured along `road`) and measuring the thinning across to
+/// that edge, so the kerb meshes and the ground beyond meet it exactly.
+fn thin_with_kerbs(road: &Centreline, kerbs: &KerbBands) -> Centreline {
+    let bends: Vec<f64> = [Side::Left, Side::Right]
+        .into_iter()
+        .flat_map(|side| kerbs.bends(side))
+        .collect();
+    let edges = |f: &Frame| outer_edges(kerbs, f);
+    road.with_frames_at(&bends)
+        .thinned_with(ThinSpec::DEFAULT, &edges)
 }
 
 #[cfg(test)]

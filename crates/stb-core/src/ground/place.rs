@@ -1,11 +1,13 @@
 //! Where an area's knots sit on the map, what the editor shows about one of them,
 //! and the reverse: the station and outward offset a map position stands for. The
 //! editing tools (ground model G 4/5) are built on these, so the map and the export
-//! always agree on where a point is.
+//! always agree on where a point is. An area's offsets are measured from the outer
+//! edge of any kerb along the road ([`locate_past_kerbs`]), as its outline is.
 
 use super::area::RunoffArea;
 use super::check::AreaError;
 use super::outline::{Edge, resolve_s};
+use crate::kerb::KerbBands;
 use crate::layout::{Layout, PlanPoint};
 use crate::pit::Side;
 use crate::surface::RoadSurface;
@@ -40,17 +42,25 @@ pub struct EdgePlace {
     pub out_m: f64,
 }
 
-/// The edge on `side` of `layout` with the heights of `surface`.
-fn edge<'a>(layout: &'a Layout, surface: &'a dyn RoadSurface, side: Side) -> Edge<'a> {
+/// The edge on `side` of `layout` with the heights of `surface`; with no `kerbs`,
+/// the bare road edge.
+fn edge<'a>(
+    layout: &'a Layout,
+    surface: &'a dyn RoadSurface,
+    kerbs: &'a KerbBands,
+    side: Side,
+) -> Edge<'a> {
     Edge {
         layout,
         surface,
-        sign: side.sign(),
+        kerbs,
+        side,
     }
 }
 
 /// The plan positions of `area`'s knots: the start anchor, each control point in
-/// order, then the end anchor. They are where the boundary curve passes through.
+/// order, then the end anchor. They are where the boundary curve passes through,
+/// measured past the `kerbs` (from the layout's start) as the outline is.
 ///
 /// # Errors
 /// [`AreaError::UnknownElement`] for a station on an element the layout lacks.
@@ -59,8 +69,9 @@ pub fn knots(
     ids: &[String],
     layout: &Layout,
     surface: &dyn RoadSurface,
+    kerbs: &KerbBands,
 ) -> Result<Vec<PlanPoint>, AreaError> {
-    let edge = edge(layout, surface, area.side);
+    let edge = edge(layout, surface, kerbs, area.side);
     let mut out = vec![edge.point(resolve_s(&area.start, ids, layout)?, 0.0)];
     for p in &area.points {
         out.push(edge.point(resolve_s(&p.at, ids, layout)?, p.offset_m));
@@ -73,7 +84,8 @@ pub fn knots(
 /// rise per metre outward across that edge.
 #[must_use]
 pub fn edge_height(layout: &Layout, surface: &dyn RoadSurface, side: Side, s: f64) -> (f64, f64) {
-    edge(layout, surface, side).height(s)
+    // Heights come from the road edge alone; kerbs do not change them.
+    edge(layout, surface, &KerbBands::default(), side).height(s)
 }
 
 /// What the editor shows about control point `index` of `area`.
@@ -122,7 +134,7 @@ fn windows(layout: &Layout, near: Option<f64>) -> Vec<(f64, f64)> {
 
 /// The track position of `at`: centreline distance and signed offset (positive left),
 /// searching near `near` when given (see [`LOCATE_WINDOW_M`]).
-fn track_position(layout: &Layout, at: PlanPoint, near: Option<f64>) -> (f64, f64) {
+pub(super) fn track_position(layout: &Layout, at: PlanPoint, near: Option<f64>) -> (f64, f64) {
     // Each window gives a candidate; the one whose centre point is nearest wins.
     let gap = |&(s, _): &(f64, f64)| {
         let pose = layout.track_at(s).pose;
@@ -143,6 +155,24 @@ pub fn locate(layout: &Layout, side: Side, at: PlanPoint, near: Option<f64>) -> 
     EdgePlace {
         s,
         out_m: side.sign() * offset - layout.track_at(s).half_width,
+    }
+}
+
+/// Map position `at` measured from the outer edge of the kerbs on `side` (the road
+/// edge where there is none), as an area's control points are, searching near `near`
+/// when given. `kerbs` is measured from the layout's start.
+#[must_use]
+pub fn locate_past_kerbs(
+    layout: &Layout,
+    kerbs: &KerbBands,
+    side: Side,
+    at: PlanPoint,
+    near: Option<f64>,
+) -> EdgePlace {
+    let place = locate(layout, side, at, near);
+    EdgePlace {
+        out_m: place.out_m - kerbs.width_at(side, place.s),
+        ..place
     }
 }
 

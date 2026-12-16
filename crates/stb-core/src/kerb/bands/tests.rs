@@ -42,17 +42,21 @@ fn resolve_measures_each_kerb_on_the_lap() {
 #[test]
 fn width_tapers_at_the_ends_and_is_full_between() {
     let bands = one_kerb();
-    let half = 6.0;
     // Outside the kerb, and on the other side: none.
-    assert_eq!(bands.width_at(Side::Left, 90.0, half), 0.0);
-    assert_eq!(bands.width_at(Side::Right, 120.0, half), 0.0);
-    assert!(bands.cross_at(Side::Left, 150.0, half).is_none());
+    assert_eq!(bands.width_at(Side::Left, 90.0), 0.0);
+    assert_eq!(bands.width_at(Side::Right, 120.0), 0.0);
+    assert!(bands.cross_at(Side::Left, 150.0).is_none());
     // At the start: nothing; one metre in: half; past the taper: full.
-    assert!(bands.width_at(Side::Left, 100.0, half).abs() < 1e-9);
-    let one_in = bands.width_at(Side::Left, 101.0, half);
+    assert!(bands.width_at(Side::Left, 100.0).abs() < 1e-9);
+    let one_in = bands.width_at(Side::Left, 101.0);
     assert!((one_in - DEFAULT_WIDTH_M / 2.0).abs() < 1e-9);
-    assert!((bands.width_at(Side::Left, 120.0, half) - DEFAULT_WIDTH_M).abs() < 1e-9);
-    assert!((bands.width_at(Side::Left, 139.0, half) - DEFAULT_WIDTH_M / 2.0).abs() < 1e-9);
+    assert!((bands.width_at(Side::Left, 120.0) - DEFAULT_WIDTH_M).abs() < 1e-9);
+    assert!((bands.width_at(Side::Left, 139.0) - DEFAULT_WIDTH_M / 2.0).abs() < 1e-9);
+    // The height tapers with the width: half height one metre in, full past the taper.
+    let half_in = bands.cross_at(Side::Left, 101.0).unwrap();
+    assert!((half_in.height_m - DEFAULT_HEIGHT_M / 2.0).abs() < 1e-12);
+    let full = bands.cross_at(Side::Left, 120.0).unwrap();
+    assert!((full.height_m - DEFAULT_HEIGHT_M).abs() < 1e-12);
 }
 
 #[test]
@@ -60,16 +64,18 @@ fn a_short_kerb_tapers_over_a_third_of_its_length() {
     // A 3 m kerb tapers over 1 m each end.
     let mut bands = one_kerb();
     bands.spans[0].length_m = 3.0;
-    let w = bands.width_at(Side::Left, 100.5, 6.0);
+    let w = bands.width_at(Side::Left, 100.5);
     assert!((w - DEFAULT_WIDTH_M / 2.0).abs() < 1e-9);
-    assert!((bands.width_at(Side::Left, 101.5, 6.0) - DEFAULT_WIDTH_M).abs() < 1e-9);
+    assert!((bands.width_at(Side::Left, 101.5) - DEFAULT_WIDTH_M).abs() < 1e-9);
 }
 
 #[test]
-fn width_is_held_to_the_road_share() {
-    // A 2 m half width allows 0.8 m of kerb.
-    let w = one_kerb().width_at(Side::Left, 120.0, 2.0);
-    assert!((w - 2.0 * MAX_ROAD_SHARE).abs() < 1e-12);
+fn width_is_the_kerb_s_own_however_narrow_the_road() {
+    // Off the road, a kerb keeps its full width: no share of the road limits it.
+    let mut bands = one_kerb();
+    bands.spans[0].width_m = crate::kerb::MAX_WIDTH_M;
+    let w = bands.width_at(Side::Left, 120.0);
+    assert!((w - crate::kerb::MAX_WIDTH_M).abs() < 1e-12);
 }
 
 #[test]
@@ -79,7 +85,7 @@ fn the_widest_overlapping_kerb_wins_and_sets_the_rise() {
     wide.width_m = 2.0;
     wide.profile = KerbProfile::Flat;
     bands.spans.push(wide);
-    let cross = bands.cross_at(Side::Left, 120.0, 10.0).expect("a kerb");
+    let cross = bands.cross_at(Side::Left, 120.0).expect("a kerb");
     assert_eq!(cross.width_m, 2.0);
     assert_eq!(cross.profile, KerbProfile::Flat);
     assert_eq!(cross.rise_at(0.5), 0.0);
@@ -104,8 +110,8 @@ fn a_kerb_through_the_start_line_wraps_and_moves_with_it() {
     let span = &bands.spans[0];
     assert!(span.length_m > 0.1 * STRAIGHT_M && span.length_m < 0.2 * STRAIGHT_M);
     // Full width just past the start line, and just before the lap ends.
-    assert!(bands.width_at(Side::Right, 10.0, 6.0) > 0.0);
-    assert!(bands.width_at(Side::Right, layout.length_m - 3.0, 6.0) > 0.0);
+    assert!(bands.width_at(Side::Right, 10.0) > 0.0);
+    assert!(bands.width_at(Side::Right, layout.length_m - 3.0) > 0.0);
     // Measured from 20 m on, the kerb starts 20 m earlier.
     let moved = bands.starting_at(20.0);
     let expected = (span.start_s - 20.0).rem_euclid(layout.length_m);
@@ -146,5 +152,47 @@ fn resolve_refuses_unknown_elements_and_backwards_kerbs_on_open_layouts() {
     );
     let bands = KerbBands::resolve(&[fwd], &ids(), &open).expect("resolves");
     assert_eq!(bands.starting_at(30.0), bands);
-    assert_eq!(bands.width_at(Side::Left, 10.0, 6.0), 0.0);
+    assert_eq!(bands.width_at(Side::Left, 10.0), 0.0);
+}
+
+#[test]
+fn resolve_fitting_drops_only_the_kerbs_that_do_not_fit() {
+    let good = kerb(
+        "k1",
+        Side::Left,
+        Station::new("e1", 0.25),
+        Station::new("e1", 0.35),
+    );
+    let lost = kerb(
+        "k2",
+        Side::Right,
+        Station::new("x9", 0.1),
+        Station::new("e1", 0.2),
+    );
+    let layout = stadium();
+    let bands = KerbBands::resolve_fitting(&[good, lost], &ids(), &layout);
+    assert_eq!(bands.spans.len(), 1);
+    assert_eq!(bands.spans[0].side, Side::Left);
+    assert!(bands.closed);
+    assert!((bands.lap_m - layout.length_m).abs() < 1e-12);
+}
+
+#[test]
+fn bends_are_the_ends_and_the_taper_ends_wrapped_into_the_lap() {
+    // The 40 m kerb from 100 m: bends at 100, 102, 138 and 140 m, on the left only.
+    let bands = one_kerb();
+    assert_eq!(bands.spans[0].bends(), [100.0, 102.0, 138.0, 140.0]);
+    let left = bands.bends(Side::Left);
+    assert_eq!(left.len(), 4);
+    assert!((left[1] - 102.0).abs() < 1e-9);
+    assert!(bands.bends(Side::Right).is_empty());
+    // A kerb through the start line has its later bends wrapped round.
+    let mut through = one_kerb();
+    through.spans[0].start_s = through.lap_m - 10.0;
+    let wrapped = through.bends(Side::Left);
+    assert!(wrapped.iter().all(|&s| (0.0..through.lap_m).contains(&s)));
+    assert!((wrapped[3] - 30.0).abs() < 1e-9);
+    // On an open road they are left as they are.
+    through.closed = false;
+    assert!(through.bends(Side::Left)[3] > through.lap_m);
 }

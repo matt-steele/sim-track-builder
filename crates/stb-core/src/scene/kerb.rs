@@ -1,10 +1,10 @@
 //! Kerb meshes (T-020, MESH-2): one strip per run of kerb along each road edge, on
-//! the same cross-sections as the road, so the kerb's inner edge is the narrowed
-//! road's edge and its outer edge is the road's own edge, with no seam either side.
+//! the same cross-sections as the road, so the kerb's inner edge is the road's own
+//! edge and its outer edge is where the ground beyond starts, with no seam either side.
 //!
-//! The road ribbon's lateral range comes from [`road_range`], which cuts the kerbs
-//! out; [`kerb_nodes`] fills the cut with `KERB` collision meshes whose profile rises
-//! between the two edges.
+//! The road keeps its full width. [`outer_edges`] says where the kerbs end on each
+//! side, which is where the grass and the land start; [`kerb_nodes`] fills the strip
+//! between with `KERB` collision meshes whose profile rises between the two edges.
 
 use super::Surface;
 use crate::kerb::{KerbBands, KerbCross};
@@ -20,24 +20,21 @@ pub const KERB_STRIPE_TILE_M: f64 = 2.0;
 /// Narrowest a kerb row may be and still slope its normals, metres.
 const MIN_SLOPED_WIDTH_M: f64 = 1e-6;
 
-/// The road's lateral range at `frame`, with the kerbs on either side cut out of it.
+/// The lateral positions where the ground beyond the road starts at `frame`: the
+/// kerbs' outer edges, or the road edges where there is no kerb. `(right, left)`, so
+/// the first is the lower (negative) lateral, as a ribbon's range is given.
 #[must_use]
-pub fn road_range(kerbs: &KerbBands, frame: &Frame) -> (f64, f64) {
-    let (left, right) = (frame.half_width_left, frame.half_width_right);
+pub fn outer_edges(kerbs: &KerbBands, frame: &Frame) -> (f64, f64) {
     let s = frame.distance;
     (
-        -right + kerbs.width_at(Side::Right, s, right),
-        left - kerbs.width_at(Side::Left, s, left),
+        -(frame.half_width_right + kerbs.width_at(Side::Right, s)),
+        frame.half_width_left + kerbs.width_at(Side::Left, s),
     )
 }
 
 /// The kerb on `side` at `frame`, if any.
 fn cross(kerbs: &KerbBands, side: Side, frame: &Frame) -> Option<KerbCross> {
-    let half = match side {
-        Side::Left => frame.half_width_left,
-        Side::Right => frame.half_width_right,
-    };
-    kerbs.cross_at(side, frame.distance, half)
+    kerbs.cross_at(side, frame.distance)
 }
 
 /// The runs of rows with a kerb on `side`, as `(first, last)` row numbers that count
@@ -95,27 +92,28 @@ fn open_runs(on: &[bool]) -> Vec<(usize, usize)> {
     found
 }
 
-/// One kerb vertex, `t` across from its inner edge (0) to the road edge (1).
+/// One kerb vertex, `t` across from the road edge (0) out to its outer edge (1).
 fn vertex(frame: &Frame, side: Side, kerb: Option<KerbCross>, t: f64, v: f64) -> Vertex {
     let width = kerb.map_or(0.0, |k| k.width_m);
-    // Lateral position: the edge, then inward by the kerb's width at t = 0.
-    let (edge, inward) = match side {
-        Side::Left => (frame.half_width_left, -1.0),
-        Side::Right => (-frame.half_width_right, 1.0),
+    // Lateral position: the road edge, then outward by the kerb's width at t = 1.
+    let (edge, outward) = match side {
+        Side::Left => (frame.half_width_left, 1.0),
+        Side::Right => (-frame.half_width_right, -1.0),
     };
-    let lateral = if t >= 1.0 {
+    // At t = 0 exactly the road edge, so the kerb shares the road ribbon's vertex.
+    let lateral = if t <= 0.0 {
         edge
     } else {
-        edge + inward * width * (1.0 - t)
+        edge + outward * width * t
     };
     let base = frame.normal_at(lateral);
     let (rise, normal) = match kerb {
         Some(k) if width > MIN_SLOPED_WIDTH_M => {
-            // d(rise)/d(lateral): t grows towards the edge, which is -inward.
-            let dlat = -inward / width;
+            // d(rise)/d(lateral): t grows outward, which is `outward` in lateral. The
+            // ground under a kerb is level across (it is past the road's banking).
+            let dlat = outward / width;
             let tilt = k.height_m * k.profile.slope(t) * dlat;
-            let across = frame.across().normalized();
-            (k.rise_at(t), (base - across * tilt).normalized())
+            (k.rise_at(t), (base - frame.side * tilt).normalized())
         }
         _ => (0.0, base),
     };
@@ -123,7 +121,7 @@ fn vertex(frame: &Frame, side: Side, kerb: Option<KerbCross>, t: f64, v: f64) ->
         position: (frame.ground_point(lateral) + base * rise).to_f32(),
         normal: normal.to_f32(),
         uv: [t as f32, v as f32],
-        tangent: frame.across().normalized().to_f32(),
+        tangent: frame.side.to_f32(),
     }
 }
 
@@ -155,7 +153,7 @@ fn run_mesh(
         let kerb = cross(kerbs, side, frame);
         for c in 0..cols {
             let along = c as f64 / KERB_STRIPS as f64;
-            // Left kerbs rise towards high lateral (their edge); right ones towards low.
+            // Left kerbs run outward towards high lateral; right ones towards low.
             let t = if side == Side::Left {
                 along
             } else {
@@ -235,5 +233,7 @@ pub fn kerb_nodes(
         .collect()
 }
 
+#[cfg(test)]
+mod edge_tests;
 #[cfg(test)]
 mod tests;

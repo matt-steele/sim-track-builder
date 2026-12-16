@@ -1,6 +1,7 @@
 //! Unit tests for the parent module.
 use super::*;
 use crate::ground::{BoundaryPoint, RoadRef, SurfaceKind};
+use crate::kerb::KerbBands;
 use crate::layout::{Station, station_s};
 use crate::pit::test_support::{ROAD_WIDTH_M, STRAIGHT_M, ids, stadium};
 use crate::surface::{FlatSurface, LapRange, Section, SurfaceEdit};
@@ -45,7 +46,14 @@ fn runoff() -> RunoffArea {
 #[test]
 fn knots_run_from_anchor_through_points_to_anchor() {
     let layout = stadium();
-    let k = knots(&runoff(), &ids(), &layout, &FlatSurface).unwrap();
+    let k = knots(
+        &runoff(),
+        &ids(),
+        &layout,
+        &FlatSurface,
+        &KerbBands::default(),
+    )
+    .unwrap();
     assert_eq!(k.len(), 3);
     let half = ROAD_WIDTH_M / 2.0;
     // The first straight runs east along y = 0; left is north.
@@ -54,7 +62,7 @@ fn knots_run_from_anchor_through_points_to_anchor() {
     assert!((k[2].0 - 300.0).abs() < 1e-6);
     let mut gone = runoff();
     gone.end.element = "e9".to_owned();
-    assert!(knots(&gone, &ids(), &layout, &FlatSurface).is_err());
+    assert!(knots(&gone, &ids(), &layout, &FlatSurface, &KerbBands::default()).is_err());
 }
 
 #[test]
@@ -108,4 +116,39 @@ fn a_search_near_the_start_line_looks_both_ways_round() {
     assert!((place.s - 5.0).abs() < 0.5);
     assert_eq!(windows(&layout, Some(200.0)), vec![(100.0, 300.0)]);
     assert_eq!(windows(&layout, None), vec![(0.0, lap)]);
+}
+
+/// A 1.5 m kerb on the left of the first straight, from 50 m to 350 m along it, on
+/// the stadium's lap.
+fn left_kerb() -> KerbBands {
+    let layout = stadium();
+    KerbBands {
+        spans: vec![crate::kerb::KerbSpan {
+            side: Side::Left,
+            start_s: 50.0,
+            length_m: 300.0,
+            width_m: 1.5,
+            height_m: 0.05,
+            profile: crate::kerb::KerbProfile::Rounded,
+        }],
+        lap_m: layout.length_m,
+        closed: layout.closed,
+    }
+}
+
+#[test]
+fn knots_and_locate_are_measured_past_the_kerbs() {
+    let layout = stadium();
+    let kerbs = left_kerb();
+    let half = ROAD_WIDTH_M / 2.0;
+    // The point 10 m out sits 10 m past the kerb's outer edge.
+    let k = knots(&runoff(), &ids(), &layout, &FlatSurface, &kerbs).unwrap();
+    assert!((k[0].1 - half - 1.5).abs() < 1e-6);
+    assert!((k[1].1 - half - 1.5 - 10.0).abs() < 1e-6);
+    // The reverse: 7 m past the kerb is 7 m out.
+    let place = locate_past_kerbs(&layout, &kerbs, Side::Left, (150.0, half + 8.5), None);
+    assert!((place.s - 150.0).abs() < 1e-6 && (place.out_m - 7.0).abs() < 1e-6);
+    // The right edge has no kerb: measured from the road edge.
+    let right = locate_past_kerbs(&layout, &kerbs, Side::Right, (150.0, -half - 3.0), None);
+    assert!((right.out_m - 3.0).abs() < 1e-6);
 }

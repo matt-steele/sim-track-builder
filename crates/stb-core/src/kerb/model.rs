@@ -25,23 +25,22 @@ pub const DEFAULT_PROFILE: KerbProfile = KerbProfile::Rounded;
 /// Length over which each end of a kerb tapers from nothing to its full width, metres.
 /// A short kerb tapers over a third of its length instead.
 pub const TAPER_M: f64 = 2.0;
-/// Most of a road's half width a kerb may cover, so the road always keeps a lane.
-pub const MAX_ROAD_SHARE: f64 = 0.4;
-/// Where across a ramp kerb its top is, from its inner edge (0) to its outer edge (1).
+/// Where across a ramp kerb its top is, from the road edge (0) to its outer edge (1).
 pub const RAMP_PEAK: f64 = 0.8;
 /// Prefix of kerb ids (`k1`, `k2`, ...).
 pub const KERB_ID_PREFIX: &str = "k";
 
-/// A kerb's shape across, from its inner edge to the road edge. Every profile is flush
-/// with the road at both edges.
+/// A kerb's shape across, from the road edge outward to its outer edge. Every profile
+/// is flush with the ground at both edges.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum KerbProfile {
-    /// Painted on the road: no rise.
+    /// Painted flat beside the road: no rise.
     Flat,
     /// A smooth hump, highest in the middle.
     Rounded,
-    /// Rises steadily to its top near the road edge, then drops back (a sawtooth kerb).
+    /// Rises steadily outward from the road edge to its top near its outer edge, then
+    /// drops back (a sawtooth kerb).
     Ramp,
 }
 
@@ -75,7 +74,7 @@ impl KerbProfile {
         Self::ALL.into_iter().find(|p| p.name() == name)
     }
 
-    /// The rise at `t` across the kerb (0 at its inner edge, 1 at the road edge), as a
+    /// The rise at `t` across the kerb (0 at the road edge, 1 at its outer edge), as a
     /// share of its height: 0 at both edges, at most 1. `t` is held to 0 to 1.
     #[must_use]
     pub fn rise(self, t: f64) -> f64 {
@@ -117,7 +116,7 @@ pub struct Kerb {
     /// Where it ends, further along in the driving direction (past the start line on a
     /// circuit when it wraps round it).
     pub end: Station,
-    /// Width in from the road edge, metres.
+    /// Width out from the road edge, metres.
     pub width_m: f64,
     /// Highest rise above the road, metres.
     pub height_m: f64,

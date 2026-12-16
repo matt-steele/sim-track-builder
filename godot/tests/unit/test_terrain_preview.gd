@@ -36,8 +36,8 @@ func test_set_track_gives_tiles_and_road() -> void:
 	check(p.kerb_meshes().is_empty(), "no kerbs yet")
 
 
-func test_kerbs_give_meshes_and_narrow_the_road() -> void:
-	# The default kerbs come back as meshes; the road under them moves in, not out.
+func test_kerbs_give_meshes_beside_the_full_road() -> void:
+	# The default kerbs come back as meshes; the road keeps its full width beside them.
 	var session := Helpers.stadium()
 	check(session.place_default_kerbs() == "", "place kerbs")
 	var p := TerrainPreview.new()
@@ -47,8 +47,7 @@ func test_kerbs_give_meshes_and_narrow_the_road() -> void:
 	check(meshes.size() > 0, "no kerb meshes")
 	var first: Dictionary = meshes[0]
 	check(first["positions"].size() == first["uvs"].size() and first["indices"].size() % 3 == 0, "arrays")
-	check(p.road_mesh()["positions"] != full["positions"], "road not cut")
-	check(p.road_mesh()["positions"].size() == full["positions"].size(), "same rows")
+	check(p.road_mesh()["positions"] == full["positions"], "road was cut")
 
 
 func test_pick_places_then_drag_raises() -> void:
