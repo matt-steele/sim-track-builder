@@ -570,6 +570,42 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   **Why:** the gap the texture research found; the switches keep unbound samplers from
   changing the look. In Godot the detail normal is blended over `txNormal` in tangent
   space (a plain mix, as AC's non-reoriented path does).
+- **Choice:** the export's road, pit lane and grass use `ksMultilayer_fresnel_nm`, and
+  runoff, gravel and sand use `ksPerPixelMultiMap_NMDetail`, with Mugello's sampler names
+  and slots (`txDetailNM` in slot 21). Kerbs stay `ksPerPixel`. **Alternatives:**
+  `ksMultilayer_fresnel_nm4` (per-layer normal maps; seems to be Custom Shaders Patch
+  only), a multilayer for the areas too. **Why:** stock shaders only, so the export works
+  in plain AC and in Formula Libre; the areas need one detail, not four layers.
+- **Choice:** the mesh UV places the macro image in fixed squares: road and pit lane in a
+  1,024 m atlas (the lap, then the pit lane on the next whole piece, one column per
+  piece, pieces and columns on whole 4 m tiles), grass under a 4,096 m square centred on
+  the road. Ribbon meshes split where the piece changes. **Alternatives:** UV 0..1 over
+  each track's own extent (as Mugello's terrain does), per-track sizes. **Why:** fixed
+  sizes make `detailNMMult` a constant (256 road, 1,024 grass), so the preview's per-part
+  materials stay static; one column per piece gives every metre of road its own pixels
+  for slice 2's wear. A road longer than about 40 km reuses the first columns.
+- **Choice:** slice 1's layers are neutral: white macros, masks that pick layer R only,
+  area diffuse alpha 128 (half grain), fresnel 0.1 rising to 0.25 on the road and none on
+  grass. **Why:** the export looks as it did before while the plumbing lands; slice 2
+  paints the macros and masks.
+- **Choice:** BC3 where alpha means something (area diffuses, road macro, masks), BC1 for
+  colour and normal maps, the kerb left uncompressed; plain fills are one 4 px block.
+  **Why:** BC1 is half the size of BC3; the kerb's hard stripe edges are what BC1 does
+  worst, and it is small.
+- **Choice:** a new `materials` validator check: non-finite tiling values are errors; a
+  sampler a layered shader reads that is unbound, or names a texture the model lacks, is
+  a warning. **Why:** AC draws such a slot black or white with nothing in its log.
+- **Choice:** #228 (the multilayer export) merged before its AC check (T-166: detail
+  tiling, detail normal Y direction, fresnel look, nothing black or transparent), which
+  is verified later in Matt's supervised AC window. **Alternatives:** hold the merge
+  until the AC check. **Why:** the coordinator's call, so slice 2 can start; CI and
+  stb-validate pass, and #228 is the revert target if T-166 fails.
+- **Choice:** the export makes all sixteen procedural textures at once, one thread each,
+  into the texture cache before building the scene (`export::prepare_textures`). **Why:** the
+  multilayer recipe more than doubled the textures, and made one after another they cost
+  about 0.3 s of the 5 km export's time budget (T-029). Measured here: main 1.62 s, this
+  branch 1.73 s on a loaded container where main also misses the 1.5 s limit; CI decides.
+
 ## 3D preview: driver's-eye camera along the line (2026-12-16)
 
 - **Choice:** the camera rides the racing line at 0.95 m above the road surface, tilted to the
@@ -668,6 +704,16 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   errors of 6 to 15 m); a full non-linear fit of turns too (slower, and the linear solve
   already brings Laguna within 6 m). **Why:** robust to click noise, under a second on a
   full lap, and every element is an ordinary editable straight or corner (T-147).
+- **2026-12-16:** Review fixes for the trace fitter. Clicks longer than the longest layout
+  (a wrong photo scale) and fits past the element limit are refused before the costly
+  steps; the solve holds each radius between the tightest corner its width allows and
+  2,000 m, re-solving so the others make up; a closed trace along one line is refused and
+  `closed` is only kept when the lap shuts. Dense clicks (median spacing 8 m or less) are
+  averaged in runs under 12 m before the spline. **Alternatives:** scale the run cost to
+  a measured heading noise (tried: it cut elements but left 24 to 39 m errors on 3 m
+  clicks, because the noisy turns themselves were wrong); always average (hurt careful
+  10 m clicks, 1.5 m to 5 m error). **Why:** Laguna stays within 6.5 m at any click
+  spacing from 2 to 40 m, and a 44 km, 2,000-click trace fits in under a second.
 - **2026-12-16:** A closed trace starts on its longest straight, not at the first click.
   **Alternative:** start where the user started clicking. **Why:** the start line and grid
   want a straight, and the photo placement does not change either way.

@@ -16,7 +16,9 @@
   cost per run (`segment`); a closed lap starts on its longest straight and its turns
   are evened to a whole turn (`close`); one linear least-squares solve fits the start,
   straight lengths and corner radii to the whole path (`refine`); the last small gap is
-  shut by the straights. On Laguna Seca with clicks every 25 m, each up to 1 m off, it
+  shut by the straights. Dense clicks are averaged first; clicks longer than a layout
+  may be, fits past the element limit and flat closed traces are refused early; radii
+  stay within the corner limits inside the solve (`elements`). On Laguna Seca with clicks every 25 m, each up to 1 m off, it
   closes with about 70 elements, every click within 6 m and 2 m on average.
 - **Editor and bridge (3/4):** `Editor::fit_trace` replaces the layout with the fit, at the
   first element's width, as one undo step (`editor/trace.rs`). Everything placed on the old

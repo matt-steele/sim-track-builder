@@ -106,3 +106,26 @@ fn trace_path_on_a_circle_has_the_circle_s_length_and_turn() {
     assert!((path.step_m - 1.0).abs() < 0.01);
     assert_eq!(path.headings.len(), path.points.len());
 }
+
+#[test]
+fn median_spacing_is_the_typical_gap() {
+    assert_eq!(median_spacing(&[(0.0, 0.0)]), 0.0);
+    assert_eq!(
+        median_spacing(&[(0.0, 0.0), (2.0, 0.0), (4.0, 0.0), (50.0, 0.0)]),
+        2.0
+    );
+}
+
+#[test]
+fn thin_clicks_averages_dense_runs_and_keeps_sparse_clicks() {
+    let dense = [
+        (0.0, 1.0),
+        (2.0, -1.0),
+        (4.0, 1.0),
+        (6.0, -1.0),
+        (20.0, 0.0),
+    ];
+    assert_eq!(thin_clicks(&dense, 12.0), vec![(3.0, 0.0), (20.0, 0.0)]);
+    let sparse = [(0.0, 0.0), (20.0, 0.0), (40.0, 0.0)];
+    assert_eq!(thin_clicks(&sparse, 12.0), sparse.to_vec());
+}

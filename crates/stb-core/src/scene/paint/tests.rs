@@ -61,8 +61,10 @@ fn a_quad_becomes_two_up_facing_triangles_whichever_way_it_was_wound() {
         let range = |_: &Frame| (-1.0, 1.0);
         let spec = RibbonSpec {
             lateral_range: &range,
-            uv_along_tile_m: 1.0,
-            uv_across_tile_m: 1.0,
+            uv: &crate::mesh::TiledUv {
+                along_m: 1.0,
+                across_m: 1.0,
+            },
             strips: 1,
             material: 0,
             max_vertices: 100,

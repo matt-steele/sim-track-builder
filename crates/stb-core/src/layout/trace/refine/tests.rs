@@ -71,8 +71,55 @@ fn refine_finds_the_true_lengths_of_an_l() {
     };
     let mut pieces = [piece(0, 30.0, 0.0, 0.0), piece(30, 20.0, 0.0, FRAC_PI_2)];
     pieces[0].length_m = 30.0;
-    let start = refine(&path, &mut pieces, false);
+    let start = refine(&path, &mut pieces, &[(1.0, 1e9); 2], false).expect("solves");
     assert!(start.0.abs() < 0.5 && start.1.abs() < 0.5);
     assert!((pieces[0].length_m - 30.0).abs() < 1.0);
     assert!((pieces[1].length_m - 20.0).abs() < 1.0);
+}
+
+/// A path of `n` 1 m steps along x.
+fn line_path(n: u32) -> Path {
+    let points: Vec<(f64, f64)> = (0..=n).map(|i| (f64::from(i), 0.0)).collect();
+    Path {
+        headings: vec![0.0; points.len()],
+        points,
+        step_m: 1.0,
+    }
+}
+
+#[test]
+fn gather_holds_a_closed_lap_s_end_on_its_start() {
+    let path = line_path(10);
+    let pieces = [piece(0, 10.0, 0.0, 0.0)];
+    let open = gather(&path, &pieces, false);
+    let closed = gather(&path, &pieces, true);
+    // Only the size's own entry gains the closure weight; the start's do not.
+    assert!((closed.m[2][2] - open.m[2][2] - CLOSURE_WEIGHT).abs() < 1e-6);
+    assert_eq!(closed.m[0][0], open.m[0][0]);
+}
+
+#[test]
+fn solve_within_holds_a_size_at_its_bound_and_the_others_make_up() {
+    // Two straights east along a 30 m path; the first may be at most 10 m.
+    let path = line_path(30);
+    let pieces = [piece(0, 15.0, 0.0, 0.0), piece(15, 15.0, 0.0, 0.0)];
+    let normal = gather(&path, &pieces, false);
+    let free = solve_within(&normal, &[(1.0, 1e9); 2]).expect("solves");
+    assert!((free[2] - 15.0).abs() < 0.5, "{free:?}");
+    let held = solve_within(&normal, &[(1.0, 10.0), (1.0, 1e9)]).expect("solves");
+    assert!((held[2] - 10.0).abs() < 1e-6, "{held:?}");
+    assert!(
+        held[3] > free[3] + 2.0,
+        "the second did not make up: {held:?}"
+    );
+}
+
+#[test]
+fn refine_gives_up_when_the_equations_cannot_be_solved() {
+    // A piece with no points of its own leaves the start undetermined.
+    let path = line_path(10);
+    let mut pieces = [piece(0, 0.0, 0.0, 0.0)];
+    let before = pieces;
+    assert_eq!(refine(&path, &mut pieces, &[(1.0, 1e9)], false), None);
+    assert_eq!(pieces, before);
 }

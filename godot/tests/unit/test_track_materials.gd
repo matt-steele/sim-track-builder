@@ -16,10 +16,12 @@ func _materials() -> RefCounted:
 
 func test_track_shaders_describe_the_road_as_exported() -> void:
 	var d: Dictionary = TrackShaders.part_shading(TrackShaders.road_part())
-	check(d["shader"] == "res://shaders/track_lit.gdshader", "shader %s" % d["shader"])
+	# The road is multilayer (T-165): its macro image, with the asphalt as a detail layer.
+	check(d["shader"] == "res://shaders/track_multilayer.gdshader", "shader %s" % d["shader"])
 	check_near(d["floats"]["ks_specular"], 0.1, "road specular")
 	check_near(d["floats"]["ks_ambient"], 0.6, "road ambient")
-	check(d["textures"]["tx_diffuse"] == "road.dds", "road texture")
+	check(d["textures"]["tx_diffuse"] == "road_macro.dds", "road macro texture")
+	check(d["textures"]["tx_detail_r"] == "road.dds", "road detail texture")
 	check(d["emissive_uniform"] == "ks_emissive" and d["emissive"] == Color.BLACK, "emissive")
 	check(TrackShaders.part_shading("lava").is_empty(), "unknown part")
 
@@ -56,7 +58,7 @@ func test_every_shader_variant_compiles() -> void:
 func test_for_part_builds_a_shader_material_with_values_and_texture() -> void:
 	var made := _materials()
 	var road: ShaderMaterial = made.for_part("road")
-	check(road.shader.resource_path == "res://shaders/track_lit.gdshader", "road shader")
+	check(road.shader.resource_path == "res://shaders/track_multilayer.gdshader", "road shader")
 	check_near(road.get_shader_parameter("ks_specular"), 0.1, "specular set")
 	var texture: Texture2D = road.get_shader_parameter("tx_diffuse")
 	check(texture != null and texture.get_width() == TEST_SIDE, "texture bound")

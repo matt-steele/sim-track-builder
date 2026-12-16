@@ -1,6 +1,13 @@
 //! Unit tests for the parent module.
 use super::*;
+use crate::mesh::{AtlasRun, RoadAtlas, TiledUv};
 use crate::track::{CentrelineSource, OvalSpec};
+
+/// The first exports' tiling: 10 m along, 14 m across.
+const TILED: TiledUv = TiledUv {
+    along_m: 10.0,
+    across_m: 14.0,
+};
 
 /// The road range: edge to edge.
 fn road(f: &Frame) -> (f64, f64) {
@@ -11,8 +18,7 @@ fn road(f: &Frame) -> (f64, f64) {
 fn spec(range: &dyn Fn(&Frame) -> (f64, f64), max_vertices: usize) -> RibbonSpec<'_> {
     RibbonSpec {
         lateral_range: range,
-        uv_along_tile_m: 10.0,
-        uv_across_tile_m: 14.0,
+        uv: &TILED,
         strips: 1,
         material: 3,
         max_vertices,
@@ -148,9 +154,44 @@ fn rejects_bad_inputs() {
         ribbon_meshes(&l, &spec(&flat, 100)),
         Err(RibbonError::BadRange(0))
     );
-    let mut s = spec(&road, 100);
-    s.uv_along_tile_m = 0.0;
-    assert_eq!(ribbon_meshes(&l, &s), Err(RibbonError::BadTileSize));
+}
+
+#[test]
+fn a_tiled_layout_repeats_along_and_across() {
+    // U runs 0 to 10/14 across the 10 m road; V is metres along over 10.
+    let meshes = ribbon_meshes(&line(), &spec(&road, 100)).unwrap();
+    let v = &meshes[0].vertices;
+    assert!((v[1].uv[0] - 10.0 / 14.0).abs() < 1e-5);
+    assert_eq!(v[0].uv[0], 0.0);
+    assert!((v[2].uv[1] - line().frames()[1].distance as f32 / 10.0).abs() < 1e-5);
+}
+
+#[test]
+fn a_layout_with_pieces_starts_a_mesh_at_each_break() {
+    // An atlas whose pieces are about 100 m: the 600 m loop is cut at each break,
+    // even though the vertex limit would allow one mesh, and every mesh's rows lie
+    // in one column.
+    let atlas = RoadAtlas::new(140.0, 10.0, 4.0).unwrap();
+    let run = AtlasRun {
+        atlas: &atlas,
+        offset_m: 0.0,
+    };
+    let s = RibbonSpec {
+        uv: &run,
+        ..spec(&road, 60_000)
+    };
+    let line = line();
+    let meshes = ribbon_meshes(&line, &s).unwrap();
+    assert_eq!(meshes.len(), atlas.pieces_for(line.length()));
+    let quads: usize = meshes.iter().map(|m| m.indices.len() / 6).sum();
+    assert_eq!(quads, line.len());
+    for m in &meshes {
+        let us: Vec<f32> = m.vertices.iter().map(|v| v.uv[0]).collect();
+        let span = us.iter().copied().fold(f32::MIN, f32::max)
+            - us.iter().copied().fold(f32::MAX, f32::min);
+        assert!(f64::from(span) * atlas.size_m <= atlas.column_m);
+        assert!(m.vertices.iter().all(|v| (0.0..=1.0).contains(&v.uv[1])));
+    }
 }
 
 #[test]
@@ -174,7 +215,6 @@ fn errors_describe_themselves() {
     assert!(RibbonError::TooFewSamples.to_string().contains('3'));
     assert!(RibbonError::BadVertexLimit.to_string().contains("two rows"));
     assert!(RibbonError::BadStrips.to_string().contains("1 strip"));
-    assert!(RibbonError::BadTileSize.to_string().contains("tile"));
     assert!(RibbonError::BadRange(4).to_string().contains('4'));
 }
 

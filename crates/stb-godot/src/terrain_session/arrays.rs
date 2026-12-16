@@ -5,14 +5,13 @@
 use stb_core::kerb::KerbBands;
 use stb_core::kn5::{MAX_MESH_VERTICES, Mesh};
 use stb_core::math::UP;
+use stb_core::mesh::{PlanFrame, RibbonUv, UvPoint};
 use stb_core::scene::{kerb_meshes, road_strips};
 use stb_core::track::{Centreline, Frame};
 
 /// How far the road strip is drawn above its true height, metres. Zero: the
 /// terrain already sits under the road (`ConformSpec::sink_m`).
 pub const ROAD_LIFT_M: f64 = 0.0;
-/// Metres along the road per texture repeat, for the strip's V coordinate.
-const ROAD_UV_ALONG_M: f64 = 10.0;
 /// Material index the preview's kerb meshes carry; the preview draws them all with
 /// one kerb material, so the index only has to be the same on every mesh.
 const KERB_MATERIAL: i32 = 0;
@@ -48,6 +47,14 @@ impl MeshArrays {
     }
 }
 
+impl MeshArrays {
+    /// Lays every vertex out under the land's macro square `plan` (T-165), as the
+    /// export lays out grass and land.
+    pub fn apply_plan(&mut self, plan: &PlanFrame) {
+        self.uvs = self.positions.iter().map(|p| plan.uv_at(*p)).collect();
+    }
+}
+
 /// Reverses each triangle of an up-facing index list: (a, b, c) becomes (a, c, b).
 fn godot_winding(indices: impl Iterator<Item = i32>) -> Vec<i32> {
     let list: Vec<i32> = indices.collect();
@@ -60,34 +67,69 @@ fn godot_winding(indices: impl Iterator<Item = i32>) -> Vec<i32> {
 /// raised, tilted, banked and profiled, with as many strips across as the export's
 /// road mesh ([`road_strips`]) and normals from the surface maths. A closed road joins its last row
 /// back to its first. The road keeps its full width: kerbs lie outside its edges, as
-/// in the export (T-020). Empty for fewer than two frames.
+/// in the export (T-020).
+/// UVs come from `uv` (the road's run in the atlas, T-165): the strip is cut where
+/// the layout starts a new piece, repeating the row there, as the export's meshes are.
+/// Empty for fewer than two frames.
 #[must_use]
-pub fn road_arrays(frames: &[Frame], closed: bool) -> MeshArrays {
-    // One row of `strips + 1` vertices per frame, left edge first.
+pub fn road_arrays(frames: &[Frame], closed: bool, uv: &dyn RibbonUv) -> MeshArrays {
+    // Step 1: one row per frame (metres along it), and a closed road's first frame again.
     if frames.len() < 2 {
         return MeshArrays::default();
     }
-    let strips = road_strips(frames);
-    let cols = strips + 1;
-    let mut out = MeshArrays::default();
-    let mut along = 0.0;
-    for (i, f) in frames.iter().enumerate() {
-        if i > 0 {
-            along += (f.position - frames[i - 1].position).length();
-        }
-        let v = (along / ROAD_UV_ALONG_M) as f32;
-        let (low, high) = (-f.half_width_right, f.half_width_left);
-        for k in 0..cols {
-            let t = k as f64 / strips as f64;
-            let lateral = high - t * (high - low);
-            out.positions
-                .push((f.ground_point(lateral) + UP * ROAD_LIFT_M).to_f32());
-            out.normals.push(f.normal_at(lateral).to_f32());
-            out.uvs.push([t as f32, v]);
-        }
+    let mut rows: Vec<(&Frame, f64)> = frames.iter().map(|f| (f, f.distance)).collect();
+    if closed && let (Some(first), Some(last)) = (frames.first(), frames.last()) {
+        rows.push((
+            first,
+            last.distance + (first.position - last.position).length(),
+        ));
     }
-    out.indices = godot_winding(strip_indices(frames.len(), cols, closed).into_iter());
+    // Step 2: one open strip per run of rows in the same piece.
+    let cols = road_strips(frames) + 1;
+    let mut out = MeshArrays::default();
+    let mut start = 0;
+    while start + 1 < rows.len() {
+        let piece = uv.piece(rows[start].1);
+        let mut end = start + 1;
+        while end + 1 < rows.len() && uv.piece(rows[end].1) == piece {
+            end += 1;
+        }
+        let base = out.positions.len() as i32;
+        for &(f, along) in &rows[start..=end] {
+            push_row(&mut out, (f, along), cols, (uv, piece));
+        }
+        let indices = strip_indices(end - start + 1, cols, false);
+        out.indices
+            .extend(godot_winding(indices.into_iter().map(|i| i + base)));
+        start = end;
+    }
     out
+}
+
+/// Adds one row of `cols` vertices across frame `f` (`along` metres in), left edge
+/// first, laid out by `uv` in `piece`.
+fn push_row(
+    out: &mut MeshArrays,
+    (f, along): (&Frame, f64),
+    cols: usize,
+    (uv, piece): (&dyn RibbonUv, usize),
+) {
+    let (low, high) = (-f.half_width_right, f.half_width_left);
+    for k in 0..cols {
+        let t = k as f64 / (cols - 1) as f64;
+        let lateral = high - t * (high - low);
+        let position = f.ground_point(lateral) + UP * ROAD_LIFT_M;
+        let point = UvPoint {
+            frame: f,
+            lateral,
+            low,
+            along,
+            position,
+        };
+        out.positions.push(position.to_f32());
+        out.normals.push(f.normal_at(lateral).to_f32());
+        out.uvs.push(uv.uv(&point, piece));
+    }
 }
 
 /// The kerb meshes for the preview (T-020): the export's kerb meshes built on the
