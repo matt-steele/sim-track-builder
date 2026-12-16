@@ -72,3 +72,31 @@ fn samples_turn_into_level_world_frames() {
         (12.0, 5.0, 5.0)
     );
 }
+
+#[test]
+fn a_search_near_the_start_wraps_round_a_circuit() {
+    // A point 10 m before the stadium's start line, searched round s = 0.
+    let track = crate::pit::test_support::stadium();
+    let lap = track.length_m;
+    let before = track.track_at(lap - 10.0).pose;
+    let (s, offset) = track.position_near(before.x, before.y, 0.0, 100.0);
+    assert!(
+        (s - (lap - 10.0)).abs() < 0.1 && offset.abs() < 0.1,
+        "{s} {offset}"
+    );
+    // Past the lap's end it wraps the other way.
+    let after = track.track_at(10.0).pose;
+    let (s, _) = track.position_near(after.x, after.y, lap - 5.0, 100.0);
+    assert!((s - 10.0).abs() < 0.1);
+    // A window inside the lap, or as long as it, is a plain search.
+    let mid = track.track_at(200.0).pose;
+    assert!((track.position_near(mid.x, mid.y, 200.0, 50.0).0 - 200.0).abs() < 0.1);
+    assert!((track.position_near(mid.x, mid.y, 0.0, lap).0 - 200.0).abs() < 0.1);
+}
+
+#[test]
+fn a_search_near_the_start_of_an_open_layout_clamps() {
+    let track = straight();
+    let (s, _) = track.position_near(-20.0, 0.0, 0.0, 50.0);
+    assert!(s.abs() < 1e-9);
+}

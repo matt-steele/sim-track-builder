@@ -80,6 +80,43 @@ impl Layout {
 }
 
 impl Layout {
+    /// [`Layout::position_of`] searched within `half_window_m` of `around_s` either way. On
+    /// a closed circuit the window wraps round the lap start, so a drag near the start
+    /// line can go back past it onto the last element (T-155); an open layout clamps.
+    #[must_use]
+    pub fn position_near(&self, x: f64, y: f64, around_s: f64, half_window_m: f64) -> (f64, f64) {
+        // Step 1: the window's pieces on the lap: the part inside, and on a circuit the part past either end.
+        let (from, to, lap) = (
+            around_s - half_window_m,
+            around_s + half_window_m,
+            self.length_m,
+        );
+        if !self.closed || to - from >= lap {
+            return self.position_of(x, y, (to - from < lap).then_some((from, to)));
+        }
+        let mut pieces = vec![(from.max(0.0), to.min(lap))];
+        if from < 0.0 {
+            pieces.push((from + lap, lap));
+        }
+        if to > lap {
+            pieces.push((0.0, to - lap));
+        }
+        // Step 2: the nearest centreline point any piece finds.
+        let miss = |(s, offset): (f64, f64)| {
+            let pose = self.track_at(s).pose;
+            let (ax, ay) = offset_point(&pose, offset);
+            (ax - x).hypot(ay - y) + offset.abs()
+        };
+        pieces
+            .into_iter()
+            .filter(|(a, b)| b > a)
+            .map(|piece| self.position_of(x, y, Some(piece)))
+            .min_by(|p, q| miss(*p).total_cmp(&miss(*q)))
+            .unwrap_or_else(|| self.position_of(x, y, None))
+    }
+}
+
+impl Layout {
     /// The index of the sample nearest plan point `(x, y)`, the lowest of equally
     /// near ones, searched within `range` (metres) when given. A whole-lap search
     /// uses the layout's [`SampleGrid`](super::nearest::SampleGrid) (T-029); a range,

@@ -85,6 +85,19 @@ pub(super) fn side_of(offset_m: f64) -> Side {
     }
 }
 
+/// The side a dragged merge takes with the pointer `offset_m` from the centreline
+/// (positive left) on a road `road_half_m` wide each side: it keeps `current` while the
+/// pointer is on the road or beside it on that side, and crosses only once the pointer
+/// is past the far edge, so sliding a merge along the road never flips it (T-155).
+pub(super) fn merge_side(current: Side, offset_m: f64, road_half_m: f64) -> Side {
+    let pointer = side_of(offset_m);
+    if pointer != current && offset_m.abs() > road_half_m {
+        pointer
+    } else {
+        current
+    }
+}
+
 /// The line across the lane at distance `s`, `[left edge, right edge]`.
 fn across(shape: &PitShape, s: f64) -> [[f32; 2]; 2] {
     let at = shape.sample_at(s);

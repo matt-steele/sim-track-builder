@@ -60,6 +60,47 @@ fn the_lane_adds_and_removes() {
     assert!(!s.has_pit_lane());
 }
 
+/// The map point `beyond_m` outside the road's edge on `side`, at distance `s` along it.
+fn beside_road(s: &Session, along: f64, side: Side, beyond_m: f64) -> [f64; 2] {
+    let pose = stb_core::pit::beside_track(s.editor().layout(), along, side, beyond_m);
+    [pose.x, -pose.y]
+}
+
+#[test]
+fn the_entry_drags_back_past_the_start_line() {
+    let mut s = with_pit();
+    let side = spec(&s).entry.at.side;
+    let lap = s.editor().layout().length_m;
+    s.move_pit_handle("entry", beside_road(&s, lap - 30.0, side, 3.0))
+        .unwrap();
+    let at = &spec(&s).entry.at;
+    let last = s.editor().document().ids().last().unwrap().clone();
+    assert_eq!(
+        (at.station.element.as_str(), at.side),
+        (last.as_str(), side)
+    );
+}
+
+#[test]
+fn a_merge_slid_along_the_road_keeps_its_side() {
+    let mut s = with_pit();
+    let side = spec(&s).exit.at.side;
+    // On the road, just over the centreline from the lane: still the lane's side.
+    let along = stb_core::pit::station_of(
+        &spec(&s).exit.at,
+        s.editor().document().ids(),
+        s.editor().layout(),
+    )
+    .unwrap();
+    let half = s.editor().layout().track_at(along).half_width;
+    s.move_pit_handle(
+        "exit",
+        beside_road(&s, along - 10.0, side.opposite(), -half + 1.0),
+    )
+    .unwrap();
+    assert_eq!(spec(&s).exit.at.side, side);
+}
+
 #[test]
 fn a_merge_dragged_across_the_track_changes_side() {
     let mut s = with_pit();
@@ -198,4 +239,21 @@ fn dragging_an_area_handle_sets_the_roads_offset_in_the_pit_area() {
         *stb_core::pit::AREA_OFFSET_RANGE_M.end()
     );
     assert!((spec(&s).entry.area_offset_m + 2.0).abs() < 0.05);
+}
+
+#[test]
+fn a_merge_place_reads_as_element_and_metres() {
+    let mut s = with_pit();
+    s.editor
+        .set_pit_place(
+            stb_core::editor::PitPlace::Merge(PitEnd::Exit),
+            1,
+            0.0,
+            Side::Left,
+            0,
+        )
+        .unwrap();
+    assert_eq!(s.pit_merge_place("exit"), "Joins element 2, 0 m along it");
+    assert_eq!(s.pit_merge_place("middle"), "");
+    assert_eq!(stadium().pit_merge_place("entry"), "");
 }

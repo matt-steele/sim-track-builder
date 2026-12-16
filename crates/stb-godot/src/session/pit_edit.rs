@@ -9,7 +9,7 @@ use stb_core::pit::{AREA_OFFSET_RANGE_M, PitEnd, station_of};
 
 use super::line::to_plan;
 use super::pit::{
-    BLEND_ADD_RADIUS_M, BODY_HANDLE, area_handle_end, lane_half_width, pit_end, side_of,
+    BLEND_ADD_RADIUS_M, BODY_HANDLE, area_handle_end, lane_half_width, merge_side, pit_end, side_of,
 };
 use super::{Session, describe_error, kind};
 
@@ -49,12 +49,12 @@ impl Session {
     /// The main-track place under map position `at`: element index, fraction along it,
     /// the signed offset from the centreline (positive left) and the road's half width there, metres.
     /// The search stays within [`DRAG_WINDOW_M`] of `around_s`, so a drag keeps to its
-    /// own stretch of track rather than jumping to a parallel straight.
+    /// own stretch of track rather than jumping to a parallel straight; on a circuit it
+    /// wraps round the start line (T-155).
     fn track_place(&self, at: [f64; 2], around_s: f64) -> Option<(usize, f64, f64, f64)> {
         let (x, y) = to_plan(at);
         let (doc, track) = (self.editor.document(), self.editor.layout());
-        let window = (around_s - DRAG_WINDOW_M, around_s + DRAG_WINDOW_M);
-        let (s, offset) = track.position_of(x, y, Some(window));
+        let (s, offset) = track.position_near(x, y, around_s, DRAG_WINDOW_M);
         let station = station_at(s, doc.ids(), track)?;
         let index = doc.ids().iter().position(|id| *id == station.element)?;
         Some((
@@ -65,8 +65,8 @@ impl Session {
         ))
     }
 
-    /// Drags handle `id` to map position `at`. A merge slides along the track and takes
-    /// the side the pointer is on; the body's start also moves toward or away from the
+    /// Drags handle `id` to map position `at`. A merge slides along the track and keeps
+    /// its side unless the pointer goes past the far edge of the road; the body's start also moves toward or away from the
     /// track; a blend point moves along and across its blend. One drag is one undo step.
     ///
     /// # Errors
@@ -101,9 +101,18 @@ impl Session {
                 .move_pit_anchor(index, fraction, side, gap, now)
                 .map_err(describe_error);
         }
-        let place = PitPlace::Merge(pit_end(id)?);
+        let end = pit_end(id)?;
+        let current = self
+            .editor
+            .document()
+            .pit_lane()
+            .ok_or("this track has no pit lane")?
+            .merge(end)
+            .at
+            .side;
+        let side = merge_side(current, offset, road_half);
         self.editor
-            .set_pit_place(place, index, fraction, side, now)
+            .set_pit_place(PitPlace::Merge(end), index, fraction, side, now)
             .map_err(describe_error)
     }
 
@@ -139,6 +148,18 @@ impl Session {
         self.editor
             .set_pit_setting(path, Value::from(clamped), now)
             .map_err(describe_error)
+    }
+
+    /// Where merge `end_name` (`entry` or `exit`) joins the track, as a line for the
+    /// inspector: "Joins element 62, 85 m along it". Empty for an unknown end or no pit lane.
+    #[must_use]
+    pub fn pit_merge_place(&self, end_name: &str) -> String {
+        let place = pit_end(end_name)
+            .ok()
+            .and_then(|end| self.editor.pit_merge_place(end));
+        place.map_or_else(String::new, |(index, metres)| {
+            format!("Joins element {}, {metres:.0} m along it", index + 1)
+        })
     }
 
     /// The main-track distance of merge or body handle `id` now.
