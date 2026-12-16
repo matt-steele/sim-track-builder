@@ -895,3 +895,19 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   with 30 m of relief in 300 m hills). The 5 km timing fixture is unchanged; locally it
   takes about 750 ms, and about 840 ms with 30 m of relief added (the land's blend reaches
   further), both under the 1 s requirement.
+## Track layout: point-to-point tracks
+
+- **2026-12-16:** Point-to-point is a document setting (`pointToPoint: true` in the save,
+  left out when off), not a layout field. Turning it on opens a closed layout; closing the
+  loop (the button or Auto-close) turns it off; Auto-close is hidden while it is on.
+  **Alternatives:** treat every open layout as point-to-point (would silently change what
+  exporting an unfinished open section does, which today says "close the track first");
+  a `TrackSpec` field (shared with the web app's format and with 30 literal call sites).
+  **Why:** an explicit choice that older saves and the web app read as an unknown field.
+  Reverse: `editor/point_to_point.rs`.
+- **2026-12-16:** An open road is a `Centreline` with an `open` flag (`Centreline::open`):
+  its length is its last frame's distance, `sample_at` holds to the ends instead of
+  wrapping, thinning keeps the last frame, and the 3D length, turn radius and map drawing
+  stop at the end. **Alternatives:** a separate open-road type (every mesh, kerb, land
+  and marker function takes a `Centreline`, so it would double them). **Why:** the pit
+  lane already builds open ribbons from a `Centreline`; one flag lets the rest follow.
