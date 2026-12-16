@@ -22,9 +22,9 @@ fn undecodable(why: impl std::fmt::Display) -> PhotoError {
 
 /// One pixel of a grey, grey and alpha, RGB or RGBA image as four-byte RGBA, or `None`
 /// for any other layout.
-fn expand_pixel(p: &[u8]) -> Option<[u8; 4]> {
+fn expand_pixel(pixel: &[u8]) -> Option<[u8; 4]> {
     // Each layout has its own way of filling red, green, blue and alpha.
-    match *p {
+    match *pixel {
         [g] => Some([g, g, g, OPAQUE]),
         [g, a] => Some([g, g, g, a]),
         [r, g, b] => Some([r, g, b, OPAQUE]),
@@ -38,8 +38,8 @@ fn expand_pixel(p: &[u8]) -> Option<[u8; 4]> {
 fn to_rgba(pixels: &[u8], channels: usize) -> Option<Vec<u8>> {
     // Every pixel must be a layout we know.
     let mut out = Vec::with_capacity(pixels.len() / channels.max(1) * 4);
-    for p in pixels.chunks_exact(channels.max(1)) {
-        out.extend(expand_pixel(p)?);
+    for pixel in pixels.chunks_exact(channels.max(1)) {
+        out.extend(expand_pixel(pixel)?);
     }
     Some(out)
 }
