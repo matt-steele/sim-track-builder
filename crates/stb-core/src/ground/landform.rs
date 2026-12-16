@@ -16,6 +16,8 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
+use super::curve_shape::CurveShape;
+use super::terrain_curve::TerrainCurve;
 use crate::layout::PlanPoint;
 use crate::terrain::smoothstep;
 
@@ -131,13 +133,16 @@ pub fn falloff(t: f64) -> f64 {
     1.0 - smoothstep(t)
 }
 
-/// The natural ground: a flat plane plus every terrain point's bump.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// The natural ground: a flat plane plus every terrain point's bump and every terrain
+/// curve's ridge or valley.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Landform<'a> {
     /// Height of the flat plane, metres.
     pub base_m: f64,
     /// The terrain points, each already checked.
     pub points: &'a [TerrainPoint],
+    /// The terrain curves' shapes, sampled once.
+    pub curves: Vec<CurveShape>,
 }
 
 impl<'a> Landform<'a> {
@@ -147,23 +152,40 @@ impl<'a> Landform<'a> {
         Self {
             base_m: DEFAULT_BASE_HEIGHT_M,
             points,
+            curves: Vec::new(),
+        }
+    }
+
+    /// The land of `points` and `curves` (each already checked) on the default flat plane.
+    #[must_use]
+    pub fn with_curves(points: &'a [TerrainPoint], curves: &[TerrainCurve]) -> Self {
+        Self {
+            curves: curves.iter().map(CurveShape::new).collect(),
+            ..Self::new(points)
         }
     }
 
     /// The lowest and highest the natural ground can be anywhere, metres: the base plus
-    /// every hollow's depth and every hill's height (the bumps may all overlap).
+    /// every hollow's depth and every hill's height (the bumps and curves may all overlap).
     #[must_use]
     pub fn height_range(&self) -> (f64, f64) {
+        let ranges = self.curves.iter().map(CurveShape::height_range);
+        let (curve_low, curve_high) = ranges.fold((0.0, 0.0), |(l, h), (a, b)| (l + a, h + b));
         let low: f64 = self.points.iter().map(|t| t.height_m.min(0.0)).sum();
         let high: f64 = self.points.iter().map(|t| t.height_m.max(0.0)).sum();
-        (self.base_m + low, self.base_m + high)
+        (
+            self.base_m + low + curve_low,
+            self.base_m + high + curve_high,
+        )
     }
 
     /// The natural ground's height at plan point `p`, metres.
     #[must_use]
     pub fn height_at(&self, p: PlanPoint) -> f64 {
-        // Only points whose radius reaches `p` add anything.
-        self.base_m + self.points.iter().map(|t| t.bump_at(p)).sum::<f64>()
+        // Only points and curves that reach `p` add anything.
+        let points: f64 = self.points.iter().map(|t| t.bump_at(p)).sum();
+        let curves: f64 = self.curves.iter().map(|c| c.bump_at(p)).sum();
+        self.base_m + points + curves
     }
 }
 

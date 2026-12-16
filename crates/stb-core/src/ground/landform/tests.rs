@@ -105,6 +105,7 @@ fn landform_sums_every_bump_on_the_base() {
     let raised = Landform {
         base_m: 3.0,
         points: &points,
+        curves: Vec::new(),
     };
     assert!((raised.height_at(between) - expected - 3.0).abs() < 1e-12);
 }
