@@ -29,6 +29,8 @@ fn featured() -> Document {
         right_m: 2.0,
         linked: true,
         auto: false,
+        hold_m: None,
+        falloff_m: None,
     };
     doc.elevation = vec![point("h1", 0.25), point("h2", 0.75)];
     doc.kerbs = vec![Kerb {

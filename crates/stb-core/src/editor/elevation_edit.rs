@@ -116,6 +116,8 @@ impl Document {
             right_m: height_m,
             linked: true,
             auto: false,
+            hold_m: None,
+            falloff_m: None,
         });
         Ok(id)
     }

@@ -7,6 +7,7 @@ use super::blend::{
 };
 use super::fill::{DEFAULT_GAP_FILL_M, facing};
 use super::overpass::OVERPASS_CLEARANCE_M;
+use super::shape::SeamShape;
 use crate::math::Vec3;
 use crate::surface::CrossProfile;
 use crate::track::Frame;
@@ -23,6 +24,9 @@ pub struct RoadSample {
     pub cross_slope: f64,
     /// The road's cross-section on top of the banking, zero at the centre, as on [`Frame`].
     pub profile: CrossProfile,
+    /// The hold and falloff of the land beside this sample, when the road was fitted to the
+    /// terrain (T-228); `None` keeps the blend's own shoulder and width.
+    pub shape: Option<SeamShape>,
 }
 
 impl RoadSample {
@@ -34,7 +38,14 @@ impl RoadSample {
             half_width_m: frame.width() / 2.0,
             cross_slope: frame.cross_slope,
             profile: frame.profile,
+            shape: None,
         }
+    }
+
+    /// This sample with the land beside it shaped by `shape`.
+    #[must_use]
+    pub fn with_shape(self, shape: Option<SeamShape>) -> Self {
+        Self { shape, ..self }
     }
 }
 
@@ -100,7 +111,14 @@ fn segment_reach_m(blend: &BlendSpec, a: &RoadSample, b: &RoadSample, natural: (
     let spread = a.half_width_m.max(b.half_width_m) * slope + EDGE_PROFILE_ALLOWANCE_M;
     let low = a.position.y.min(b.position.y) - spread;
     let high = a.position.y.max(b.position.y) + spread;
-    blend.own_reach_for((low, high), natural)
+    // A segment with its own hold and falloff reaches exactly that far (T-228).
+    let shaped = [a.shape, b.shape]
+        .into_iter()
+        .flatten()
+        .map(|s| s.reach_m());
+    shaped
+        .reduce(f64::max)
+        .unwrap_or_else(|| blend.own_reach_for((low, high), natural))
 }
 
 /// The closest road found so far for one node.
@@ -120,6 +138,8 @@ struct Nearest {
     facing: f64,
     /// Index of the road segment this is the closest point on.
     segment: usize,
+    /// The hold and falloff beside the segment, if it has its own (T-228).
+    shape: Option<SeamShape>,
 }
 
 /// Levels and blends the ground along the road polyline `samples` (consecutive
@@ -266,6 +286,7 @@ fn segment_distance(a: &RoadSample, b: &RoadSample, gx: f64, gz: f64, segment: u
         length_m: len,
         facing: facing((dx, dz), toward),
         segment,
+        shape: a.shape,
     }
 }
 

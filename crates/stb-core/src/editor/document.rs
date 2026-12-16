@@ -23,6 +23,7 @@ use crate::layout::{
 use crate::pit::PitLaneSpec;
 use crate::scenery::TreeBand;
 use crate::sky::SkySettings;
+use crate::terrain::SeamShape;
 use crate::texture::GroundMaterial;
 use crate::timing::SectorLine;
 use crate::wall::Wall;
@@ -83,6 +84,9 @@ pub struct Document {
     pub(super) terrain_curves: Vec<TerrainCurve>,
     /// How the land falls away from the road (T-164); see `editor::land_blend`.
     pub(super) land_blend: LandBlend,
+    /// The hold and falloff of the land beside the road once it was fitted to the terrain,
+    /// or None for the plain falloff (T-228); see `editor::land_shape`.
+    pub(super) land_shape: Option<SeamShape>,
     /// Generated rolling relief, or None (T-042); see `editor::terrain_relief`.
     pub(super) relief: Option<Relief>,
     /// Real ground imported from an elevation file, or None (T-058); see
@@ -175,6 +179,7 @@ impl Document {
             terrain: Vec::new(),
             terrain_curves: Vec::new(),
             land_blend: LandBlend::default(),
+            land_shape: None,
             relief: None,
             imported: None,
             kerbs: Vec::new(),

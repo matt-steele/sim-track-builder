@@ -27,6 +27,7 @@ fn level_road(from: Vec3, to: Vec3, y: f64) -> Vec<RoadSample> {
             half_width_m: 5.0,
             cross_slope: 0.0,
             profile: CrossProfile::FLAT,
+            shape: None,
         })
         .collect()
 }
@@ -101,6 +102,7 @@ fn ground_round_an_overpass_follows_the_lower_road() {
         half_width_m: 5.0,
         cross_slope: 0.0,
         profile: CrossProfile::FLAT,
+        shape: None,
     }));
     conform_to_road(&mut hf, &roads, &ConformSpec::default());
     // Beside the crossing and under the deck off the lower road: the lower road's height.
@@ -146,6 +148,7 @@ fn a_sloping_deck_over_sloping_ground_has_no_pit_at_its_ends() {
             half_width_m: 5.0,
             cross_slope: 0.0,
             profile: CrossProfile::FLAT,
+            shape: None,
         }
     }));
     conform_to_road(&mut hf, &roads, &ConformSpec::default());
@@ -186,6 +189,7 @@ fn a_segments_reach_grows_with_height_and_banking() {
         half_width_m: 5.0,
         cross_slope,
         profile: CrossProfile::FLAT,
+        shape: None,
     };
     let flat = segment_reach_m(&blend, &sample(0.0, 0.0), &sample(0.0, 0.0), (0.0, 0.0));
     let tall = segment_reach_m(&blend, &sample(30.0, 0.0), &sample(30.0, 0.0), (0.0, 0.0));

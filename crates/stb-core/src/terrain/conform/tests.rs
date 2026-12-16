@@ -27,6 +27,7 @@ fn road() -> Vec<RoadSample> {
             half_width_m: 5.0,
             cross_slope: 0.0,
             profile: CrossProfile::FLAT,
+            shape: None,
         })
         .collect()
 }
@@ -124,12 +125,14 @@ fn repeated_and_lone_samples_are_harmless() {
         half_width_m: 3.0,
         cross_slope: 0.0,
         profile: CrossProfile::FLAT,
+        shape: None,
     };
     let high = RoadSample {
         position: Vec3::new(30.0, -1.0, 0.0),
         half_width_m: 3.0,
         cross_slope: 0.0,
         profile: CrossProfile::FLAT,
+        shape: None,
     };
     // A zero-length segment (repeated sample) and a lone sample add nothing odd.
     conform_to_road(&mut hf, &[low, high, high], &spec());
@@ -151,6 +154,7 @@ fn roads_off_the_grid_change_nothing() {
             half_width_m: 5.0,
             cross_slope: 0.0,
             profile: CrossProfile::FLAT,
+            shape: None,
         })
         .collect();
     conform_to_road(&mut hf, &far, &spec());
@@ -168,6 +172,7 @@ fn banked_roads_tilt_the_ground_and_hold_the_edge_height_beyond() {
             half_width_m: 5.0,
             cross_slope: 0.1,
             profile: CrossProfile::FLAT,
+            shape: None,
         })
         .collect();
     conform_to_road(&mut hf, &banked, &spec());
@@ -184,6 +189,7 @@ fn at_a_crossing_the_lower_road_wins() {
         half_width_m: 5.0,
         cross_slope: 0.0,
         profile: CrossProfile::FLAT,
+        shape: None,
     };
     // One road: along X at 0 m, climbing round to 6 m, then back across itself on a bridge.
     let path = [
@@ -211,6 +217,7 @@ fn at_a_crossing_the_lower_road_wins() {
         length_m: 4.0,
         facing: 1.0,
         segment,
+        shape: None,
     };
     assert!(closer(&on(0.0, 0), &on(6.0, 3), ring) && !closer(&on(6.0, 3), &on(0.0, 0), ring));
     let off = Nearest {
@@ -221,6 +228,7 @@ fn at_a_crossing_the_lower_road_wins() {
         length_m: 4.0,
         facing: 1.0,
         segment: 0,
+        shape: None,
     };
     assert!(closer(&on(6.0, 3), &off, ring));
 }
@@ -258,6 +266,7 @@ fn crowned_roads_drop_the_ground_at_their_edges() {
             half_width_m: 5.0,
             cross_slope: 0.0,
             profile: crown,
+            shape: None,
         })
         .collect();
     conform_to_road(&mut hf, &crowned, &spec());
@@ -273,4 +282,49 @@ fn ground_under_a_deck_is_well_clear_or_meets_it() {
     assert_eq!(under_deck(8.0 - OVERPASS_CLEARANCE_M, 8.0, 0.05), 5.0);
     assert_eq!(under_deck(6.0, 8.0, 0.05), 7.95);
     assert_eq!(under_deck(9.0, 8.0, 0.05), 7.95);
+}
+
+#[test]
+fn a_road_sample_with_a_shape_holds_its_edge_height_that_far_then_slopes() {
+    // The road at 0..4 m along X; ground at 6 m. With a 6 m hold and 8 m falloff the
+    // ground beside the road is the road's height 6 m out, and the natural ground 14 m out.
+    let shaped: Vec<RoadSample> = road()
+        .into_iter()
+        .map(|s| {
+            s.with_shape(Some(crate::terrain::SeamShape {
+                hold_m: 6.0,
+                falloff_m: 8.0,
+            }))
+        })
+        .collect();
+    let mut hf = field(6.0);
+    conform_to_road(&mut hf, &shaped, &spec());
+    let at = |x: f64, z: f64| at(&hf, x, z);
+    // At x = 0 the road is 2 m high; its edge is at z = 5.
+    assert!((at(0.0, 9.0) - 2.0).abs() < 1e-3, "{}", at(0.0, 9.0));
+    assert!((at(0.0, 20.0) - 6.0).abs() < 1e-3);
+    let between = at(0.0, 16.0);
+    assert!(between > 2.0 && between < 6.0);
+}
+
+#[test]
+fn with_shape_sets_and_clears_a_samples_shape() {
+    let sample = road()[0];
+    let shape = crate::terrain::SeamShape::default();
+    assert_eq!(sample.with_shape(Some(shape)).shape, Some(shape));
+    assert_eq!(sample.with_shape(Some(shape)).with_shape(None).shape, None);
+}
+
+#[test]
+fn a_shaped_segments_reach_is_its_hold_plus_falloff() {
+    let shape = crate::terrain::SeamShape {
+        hold_m: 6.0,
+        falloff_m: 8.0,
+    };
+    let s = road();
+    let blend = spec().blend();
+    let plain = segment_reach_m(&blend, &s[0], &s[1], (0.0, 6.0));
+    let shaped = segment_reach_m(&blend, &s[0].with_shape(Some(shape)), &s[1], (0.0, 6.0));
+    assert_eq!(shaped, 14.0);
+    assert_ne!(plain, shaped);
 }

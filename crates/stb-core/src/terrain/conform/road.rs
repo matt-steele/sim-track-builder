@@ -162,6 +162,7 @@ fn hit(found: &Nearest, sink_m: f64) -> SeamHit {
         toward: found.toward,
         length_m: found.length_m,
         facing: found.facing,
+        shape: found.shape,
     }
 }
 

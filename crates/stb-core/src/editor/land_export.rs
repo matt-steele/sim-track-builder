@@ -5,8 +5,9 @@
 
 use super::state::Editor;
 use crate::export::{ExportError, ExportSpec};
-use crate::ground::{LandSources, LandSpec, Landform, build_land};
+use crate::ground::{LandSources, LandSpec, Landform, build_land_shaped};
 use crate::kerb::KerbBands;
+use crate::layout::PlanPoint;
 use crate::scene::{boundary_walls, road_strips};
 use crate::surface::RoadSurface;
 use crate::terrain::{Overpasses, RoadSample};
@@ -48,7 +49,16 @@ impl Editor {
             .with_relief(doc.relief())
             .with_imported(doc.imported_ground());
         let land_spec = self.document().land_blend().land(LandSpec::default());
-        let mesh = build_land(&sources, &land, &land_spec)?;
+        // With the road fitted to the terrain, each seam holds and falls off as its own
+        // hold and falloff say (T-228); otherwise the plain falloff settings apply.
+        let shapes = self.land_shapes();
+        let lookup = |p: PlanPoint| shapes.as_ref().map(|s| s.at_plan(p));
+        let mesh = build_land_shaped(
+            &sources,
+            &land,
+            &land_spec,
+            shapes.is_some().then_some(&lookup),
+        )?;
         // The world's edge is walled in (T-091), after the walls the user placed.
         if !self.document().details().no_boundary_wall {
             spec.scene.walls.extend(boundary_walls(&mesh));
@@ -85,5 +95,7 @@ fn add_road(
 mod boundary_tests;
 #[cfg(test)]
 mod falloff_tests;
+#[cfg(test)]
+mod shape_tests;
 #[cfg(test)]
 mod tests;

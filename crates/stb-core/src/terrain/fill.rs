@@ -24,6 +24,7 @@
 use std::f64::consts::PI;
 
 use super::blend::{CROSSFADE_M, SHARP_EXPONENT};
+use super::shape::SeamShape;
 use super::smoothstep;
 
 /// Widest gap between two seams that is graded straight across by default, metres.
@@ -66,6 +67,9 @@ pub struct SeamHit {
     /// segment and `toward`, 1 when the point is square to it and 0 when end-on
     /// (see [`facing`]).
     pub facing: f64,
+    /// The hold and falloff of the surface this seam is the edge of, when the road was
+    /// fitted to the terrain (T-228); `None` keeps the blend's own shoulder and width.
+    pub shape: Option<SeamShape>,
 }
 
 /// How squarely a seam segment running along `(dx, dy)` faces a point that lies

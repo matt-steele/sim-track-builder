@@ -36,7 +36,7 @@ use super::{GroundMesh, GroundVertex, Landform, SurfaceKind};
 use crate::layout::PlanPoint;
 use crate::terrain::{
     BlendSpec, DEFAULT_BLEND_M, DEFAULT_GAP_FILL_M, DEFAULT_MAX_BLEND_M, DEFAULT_MAX_SLOPE,
-    DEFAULT_SHOULDER_M,
+    DEFAULT_SHOULDER_M, SeamShape,
 };
 
 use decks::{END_TIE_SHARE, Shaping};
@@ -240,9 +240,26 @@ pub fn build_land(
     land: &Landform,
     spec: &LandSpec,
 ) -> Result<GroundMesh, LandError> {
+    build_land_shaped(sources, land, spec, None)
+}
+
+/// Where the land's hold and falloff come from (T-228): the hold and falloff of the
+/// surface edge nearest a plan point, or `None` for the spec's own blend.
+pub type ShapeLookup<'a> = &'a dyn Fn(PlanPoint) -> Option<SeamShape>;
+
+/// [`build_land`] with each seam holding and falling off as `shapes` says at its middle.
+///
+/// # Errors
+/// As [`build_land`].
+pub fn build_land_shaped(
+    sources: &LandSources,
+    land: &Landform,
+    spec: &LandSpec,
+    shapes: Option<ShapeLookup<'_>>,
+) -> Result<GroundMesh, LandError> {
     // How the land's height is worked out, then the ties under the decks (T-129).
     spec.check()?;
-    let shaping = shaping(sources, land, spec);
+    let shaping = shaping(sources, land, spec, shapes);
     let mut chains = shaping.ties();
     let ties = chains.len();
     chains.extend(sources.seams.iter().cloned());
@@ -276,16 +293,31 @@ pub fn build_land(
 
 /// How the land round `sources` is shaped: the seams indexed for the blend, the
 /// holes, and the decks to stay clear under.
-fn shaping<'a>(sources: &'a LandSources, land: &'a Landform<'a>, spec: &LandSpec) -> Shaping<'a> {
-    // Each seam reaches as far as its own height over the natural ground needs.
+fn shaping<'a>(
+    sources: &'a LandSources,
+    land: &'a Landform<'a>,
+    spec: &LandSpec,
+    shapes: Option<ShapeLookup<'_>>,
+) -> Shaping<'a> {
+    // Each seam reaches as far as its own height over the natural ground needs, or as far
+    // as its own hold and falloff say.
     let blend = spec.blend();
     let natural = land.height_range();
-    let index = SeamIndex::new(segments_of(sources), blend.reach_m(), |[a, b]| {
-        blend.reach_for(
-            (a.height_m.min(b.height_m), a.height_m.max(b.height_m)),
-            natural,
+    let shape_of = |[a, b]: &[GroundVertex; 2]| {
+        shapes.and_then(|lookup| lookup((f64::midpoint(a.x, b.x), f64::midpoint(a.y, b.y))))
+    };
+    let reach_of = |[a, b]: &[GroundVertex; 2], shape: Option<SeamShape>| {
+        shape.map_or_else(
+            || {
+                blend.reach_for(
+                    (a.height_m.min(b.height_m), a.height_m.max(b.height_m)),
+                    natural,
+                )
+            },
+            |s| s.reach_m(),
         )
-    });
+    };
+    let index = SeamIndex::with_shapes(segments_of(sources), blend.reach_m(), shape_of, reach_of);
     Shaping {
         index,
         holes: HoleIndex::new(&sources.holes, spec.spacing_m),
@@ -333,5 +365,7 @@ fn compact(cdt: &Cdt, holes: &HoleIndex) -> GroundMesh {
 mod embankment_tests;
 #[cfg(test)]
 mod grid_tests;
+#[cfg(test)]
+mod shape_tests;
 #[cfg(test)]
 mod tests;

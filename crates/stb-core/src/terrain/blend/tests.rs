@@ -1,5 +1,6 @@
 //! Unit tests for the parent module.
 use super::*;
+use crate::terrain::shape::SeamShape;
 
 /// 2 m shoulder, 20 m blend, widening to 100 m at a 0.6 grade.
 fn spec() -> BlendSpec {
@@ -21,6 +22,7 @@ fn hit(distance_m: f64, height_m: f64) -> SeamHit {
         toward: (1.0, 0.0),
         length_m: 4.0,
         facing: 1.0,
+        shape: None,
     }
 }
 
@@ -260,16 +262,93 @@ fn a_fresh_accumulator_leaves_the_natural_height() {
 fn faded_offset_holds_the_shoulder_and_fades_with_strength() {
     // No seams: no offset. In the shoulder of a seam 5 m up: the whole 5 m.
     let spec = spec();
-    assert!(BlendAccumulator::default().faded_offset(&spec).abs() < 1e-12);
+    assert!(BlendAccumulator::default().faded_offset().abs() < 1e-12);
     let mut near = BlendAccumulator::default();
     near.add(&spec, &hit(1.0, 5.0), 0.0);
-    assert!((near.faded_offset(&spec) - 5.0).abs() < 1e-9);
+    assert!((near.faded_offset() - 5.0).abs() < 1e-9);
     // Halfway out the blend the offset is part way down; past its reach it is gone.
     let mut mid = BlendAccumulator::default();
     mid.add(&spec, &hit(12.0, 5.0), 0.0);
-    let part = mid.faded_offset(&spec);
+    let part = mid.faded_offset();
     assert!(part > 0.0 && part < 5.0, "{part}");
     let mut far = BlendAccumulator::default();
     far.add(&spec, &hit(500.0, 5.0), 0.0);
-    assert!(far.faded_offset(&spec).abs() < 1e-12);
+    assert!(far.faded_offset().abs() < 1e-12);
+}
+
+#[test]
+fn a_seam_with_its_own_shape_holds_then_slopes_exactly_that_far() {
+    // A seam 4 m up with a 10 m hold and 20 m falloff, over ground at 0 m.
+    let s = spec();
+    let shape = SeamShape {
+        hold_m: 10.0,
+        falloff_m: 20.0,
+    };
+    let at = |d: f64| {
+        let mut acc = BlendAccumulator::default();
+        acc.add(
+            &s,
+            &SeamHit {
+                shape: Some(shape),
+                ..hit(d, 4.0)
+            },
+            0.0,
+        );
+        acc.height(&s, 0.0)
+    };
+    assert!((at(5.0) - 4.0).abs() < 1e-9);
+    assert!((at(10.0) - 4.0).abs() < 1e-9);
+    assert!((at(20.0) - 2.0).abs() < 1e-9);
+    assert!(at(30.0).abs() < 1e-9);
+    // It does not widen to keep a gentle bank, however steep: the user chose the look.
+    let steep = SeamHit {
+        shape: Some(shape),
+        ..hit(10.0, 40.0)
+    };
+    let mut acc = BlendAccumulator::default();
+    acc.add(&s, &steep, 0.0);
+    assert!((acc.height(&s, 0.0) - 40.0).abs() < 1e-9);
+}
+
+#[test]
+fn a_shaped_cliff_has_no_slope_at_all() {
+    let s = spec();
+    let cliff = SeamShape {
+        hold_m: 0.0,
+        falloff_m: 0.0,
+    };
+    let mut acc = BlendAccumulator::default();
+    acc.add(
+        &s,
+        &SeamHit {
+            shape: Some(cliff),
+            ..hit(0.5, 4.0)
+        },
+        0.0,
+    );
+    assert_eq!(acc.height(&s, 0.0), 0.0);
+}
+
+#[test]
+fn the_nearest_seams_own_hold_decides_the_crossfade() {
+    // Two shaped seams: the nearer's 30 m hold keeps the sharp weighting out to there.
+    let s = spec();
+    let long = SeamShape {
+        hold_m: 30.0,
+        falloff_m: 10.0,
+    };
+    let mut acc = BlendAccumulator::default();
+    acc.add(
+        &s,
+        &SeamHit {
+            shape: Some(long),
+            ..hit(25.0, 4.0)
+        },
+        0.0,
+    );
+    assert_eq!(acc.nearest_shoulder_m, 30.0);
+    // A plain seam records the spec's shoulder instead.
+    let mut plain = BlendAccumulator::default();
+    plain.add(&s, &hit(5.0, 4.0), 0.0);
+    assert_eq!(plain.nearest_shoulder_m, s.shoulder_m);
 }

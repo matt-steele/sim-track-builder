@@ -58,6 +58,7 @@ impl Document {
         self.photo = old.photo;
         self.terrain = old.terrain;
         self.land_blend = old.land_blend;
+        self.land_shape = old.land_shape;
         self.relief = old.relief;
         self.imported = old.imported;
         self.default_profile = old.default_profile;

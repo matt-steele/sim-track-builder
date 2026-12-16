@@ -184,6 +184,8 @@ pub struct BlendAccumulator {
     strength: f64,
     /// Distance to the nearest seam that reached the point, metres.
     nearest_m: f64,
+    /// The hold of that nearest seam, metres (its own, or the spec's shoulder).
+    nearest_shoulder_m: f64,
     /// The offset of a seam the point lies on, which then decides the height outright.
     on_seam: Option<f64>,
     /// The same seams summed for grading straight across a gap between them.
@@ -198,6 +200,7 @@ impl Default for BlendAccumulator {
             smooth: Weighted::default(),
             strength: 0.0,
             nearest_m: f64::INFINITY,
+            nearest_shoulder_m: 0.0,
             on_seam: None,
             fill: GapFill::default(),
         }
@@ -222,7 +225,16 @@ impl BlendAccumulator {
             self.on_seam = Some(offset);
             return;
         }
-        let strength = spec.strength(distance_m, spec.width_for(offset));
+        // A seam with its own shape holds and falls off exactly as that says (T-228).
+        let (strength, shoulder_m) = hit.shape.map_or_else(
+            || {
+                (
+                    spec.strength(distance_m, spec.width_for(offset)),
+                    spec.shoulder_m,
+                )
+            },
+            |shape| (shape.strength(distance_m), shape.hold_m),
+        );
         if strength <= 0.0 {
             return;
         }
@@ -230,7 +242,9 @@ impl BlendAccumulator {
         self.smooth
             .add(strength, distance_m, offset, SMOOTH_EXPONENT);
         self.strength = self.strength.max(strength);
-        self.nearest_m = self.nearest_m.min(distance_m);
+        if distance_m < self.nearest_m {
+            (self.nearest_m, self.nearest_shoulder_m) = (distance_m, shoulder_m);
+        }
     }
 
     /// Adds seam `hit` to the gap fill only (a point on the seam is left to
@@ -251,7 +265,7 @@ impl BlendAccumulator {
         if let Some(offset) = self.on_seam {
             return natural_m + offset;
         }
-        let faded = self.faded_offset(spec);
+        let faded = self.faded_offset();
         let share = self.fill.share(spec.gap_fill_m);
         if share <= 0.0 {
             return natural_m + faded;
@@ -260,12 +274,12 @@ impl BlendAccumulator {
     }
 
     /// The offset each seam's own fading blend gives (no gap fill), metres.
-    fn faded_offset(&self, spec: &BlendSpec) -> f64 {
+    fn faded_offset(&self) -> f64 {
         if self.sharp.weight <= 0.0 {
             return 0.0;
         }
         // Sharp weighting beside the nearest seam, easing to the smooth one past it.
-        let ease = smoothstep((self.nearest_m - spec.shoulder_m) / CROSSFADE_M);
+        let ease = smoothstep((self.nearest_m - self.nearest_shoulder_m) / CROSSFADE_M);
         let offset = self.sharp.mean() * (1.0 - ease) + self.smooth.mean() * ease;
         self.strength * offset
     }

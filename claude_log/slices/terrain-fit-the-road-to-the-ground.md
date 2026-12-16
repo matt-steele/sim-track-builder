@@ -2,7 +2,7 @@
 
 **Done when:** On a hilly track, Fit to terrain places elevation markers so the road centre follows the ground within an editable band and grade, and the land holds the road's level for the Hold distance, then slopes over the Falloff to meet the terrain, with per-marker overrides, in the 3D preview and the export
 
-**Status:** in progress (1/4 T-227 open)
+**Status:** in progress (T-227 #341 open, T-228 next PR)
 
 ## What exists now
 
@@ -11,8 +11,12 @@
   (`editor/elevation_fit.rs`) samples the natural ground along the centreline and replaces the
   `auto` elevation points; `Editor::fit_to_terrain` is one undo step. `ElevationPoint::auto` is
   saved only when true and cleared by any edit. Choices in `DECISIONS.md`.
-- Still to come: T-228 hold and falloff in the land build, T-229 the UI, T-230 fixture and
-  over-grade report.
+- **T-228, hold and falloff:** `terrain::shape` (`SeamShape`, `ShapeProfile`); `SeamHit::shape`
+  makes the blend hold, slope and stop exactly as the shape says. Export: `build_land_shaped` and
+  `SeamIndex::with_shapes`; preview: `RoadSample::shape`, `TerrainSession::set_road_shaped`.
+  Document: `landShape` (default, set by the first fit) and per-marker `holdM` / `falloffM`
+  (`editor/land_shape.rs`, `Editor::land_shapes`).
+- Still to come: T-229 the UI, T-230 fixture and over-grade report.
 
 ## Follow-ups
 
