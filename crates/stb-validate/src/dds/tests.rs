@@ -1,5 +1,5 @@
 use super::*;
-use stb_core::texture::{Image, encode_dds};
+use stb_core::texture::{DdsFormat, Image, encode_dds, encode_dds_as};
 
 /// A DDS header for `width` x `height` with `mips` and a four-character code, plus `data` bytes.
 fn fourcc(code: [u8; 4], width: u32, height: u32, mips: u32, data: usize) -> Vec<u8> {
@@ -30,6 +30,17 @@ fn reads_our_own_uncompressed_textures() {
     let info = check_dds(&encode_dds(&image)).unwrap();
     assert_eq!((info.width, info.height, info.mips), (16, 8, 5));
     assert_eq!(info.layout, Layout::Pixels(4));
+}
+
+#[test]
+fn reads_our_own_block_compressed_textures() {
+    // The core's BC1 and BC3 output (T-165) passes with the block sizes DirectX uses.
+    let image = Image::new(16, 8, vec![90; 16 * 8 * 4]).unwrap();
+    for (format, bytes) in [(DdsFormat::Bc1, 8), (DdsFormat::Bc3, 16)] {
+        let info = check_dds(&encode_dds_as(&image, format).unwrap()).unwrap();
+        assert_eq!((info.width, info.height, info.mips), (16, 8, 5));
+        assert_eq!(info.layout, Layout::Blocks(bytes));
+    }
 }
 
 #[test]

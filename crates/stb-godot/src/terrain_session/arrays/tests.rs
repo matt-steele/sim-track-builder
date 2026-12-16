@@ -78,7 +78,7 @@ fn from_mesh_copies_vertices_and_reverses_winding() {
 fn road_strip_spans_edge_to_edge_in_godot_winding() {
     // Three frames of ROAD_STRIPS + 1 columns; two segments of ROAD_STRIPS quads each.
     let cols = ROAD_STRIPS + 1;
-    let a = road_arrays(&road(3), false, &KerbBands::default());
+    let a = road_arrays(&road(3), false);
     assert_eq!(a.positions.len(), 3 * cols);
     assert_eq!(a.indices.len(), 2 * ROAD_STRIPS * 6);
     // Driving east, left is north (-Z): each row runs from z = -5 to z = 5.
@@ -94,7 +94,7 @@ fn road_strip_spans_edge_to_edge_in_godot_winding() {
 #[test]
 fn a_closed_strip_joins_its_last_row_to_its_first() {
     // Closing adds one more segment of quads, wrapping to row 0.
-    let a = road_arrays(&road(3), true, &KerbBands::default());
+    let a = road_arrays(&road(3), true);
     assert_eq!(a.indices.len(), 3 * ROAD_STRIPS * 6);
     assert!(a.indices.contains(&0) && a.indices.iter().all(|&i| (i as usize) < a.positions.len()));
 }
@@ -106,7 +106,7 @@ fn a_banked_frame_tilts_the_strip_and_its_normals() {
         .into_iter()
         .map(|f| f.with_cross_slope(0.1))
         .collect();
-    let a = road_arrays(&banked, false, &KerbBands::default());
+    let a = road_arrays(&banked, false);
     assert!((a.positions[0][1] - 0.5).abs() < 1e-5);
     assert!((a.positions[ROAD_STRIPS][1] + 0.5).abs() < 1e-5);
     assert!(a.normals[0][1] < 1.0 && a.normals[0][2] > 0.0);
@@ -115,14 +115,8 @@ fn a_banked_frame_tilts_the_strip_and_its_normals() {
 #[test]
 fn road_strip_needs_two_samples() {
     // No segment to draw from zero or one frame.
-    assert_eq!(
-        road_arrays(&[], false, &KerbBands::default()),
-        MeshArrays::default()
-    );
-    assert_eq!(
-        road_arrays(&road(1), true, &KerbBands::default()),
-        MeshArrays::default()
-    );
+    assert_eq!(road_arrays(&[], false), MeshArrays::default());
+    assert_eq!(road_arrays(&road(1), true), MeshArrays::default());
 }
 
 #[test]
@@ -163,23 +157,22 @@ fn one_kerb(side: Side, lap_m: f64, closed: bool) -> KerbBands {
 }
 
 #[test]
-fn the_road_stops_at_a_kerbs_inner_edge() {
-    // In the middle of a left kerb the road's left column is 1.2 m in from the edge.
+fn the_road_keeps_its_full_width_beside_a_kerb() {
+    // In the middle of a left kerb the road's left column is still the road edge,
+    // and the kerb's inner column is that same point.
     let (frames, lap_m) = lap();
     let kerbs = one_kerb(Side::Left, lap_m, true);
     let cols = road_strips(&frames) + 1;
-    let a = road_arrays(&frames, true, &kerbs);
+    let a = road_arrays(&frames, true);
     let row = frames
         .iter()
         .position(|f| (f.distance - 120.0).abs() < 1.0)
         .unwrap();
     let f = &frames[row];
-    let expected = f.ground_point(f.half_width_left - 1.2).to_f32();
-    let got = a.positions[row * cols];
-    assert!(
-        (0..3).all(|k| (got[k] - expected[k]).abs() < 1e-3),
-        "{got:?}"
-    );
+    let expected = f.ground_point(f.half_width_left).to_f32();
+    assert_eq!(a.positions[row * cols], expected);
+    let kerb = kerb_arrays(&frames, &kerbs);
+    assert!(kerb.iter().any(|m| m.positions.contains(&expected)));
     // The right edge is untouched, and away from the kerb the left edge is too.
     let right = f.ground_point(-f.half_width_right).to_f32();
     assert_eq!(a.positions[row * cols + cols - 1], right);

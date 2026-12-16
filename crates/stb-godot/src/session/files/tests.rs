@@ -109,7 +109,8 @@ fn an_export_job_keeps_the_layout_it_was_taken_from() {
     let job = s.export_job(dir.path(), "snap").expect("job");
     // Opening the loop afterwards must not change the job: it still exports.
     s.set_closed(false).expect("open the loop");
-    assert!(s.export(dir.path(), "open").is_err());
+    let reason = s.export(dir.path(), "open").unwrap_err();
+    assert!(reason.starts_with(BUILD_STEP), "{reason}");
     let report = job.run().expect("the snapshot is still a closed loop");
     assert!(Path::new(&report.folder).join("snap.kn5").is_file());
     // A job needs a folder, like an export.
@@ -130,4 +131,19 @@ fn new_track_replaces_the_layout_and_can_be_undone() {
     assert_eq!(s.editor().document().track().elements.len(), default_count);
     assert!(s.undo());
     assert_eq!(s.editor().document().track().elements.len(), preset_count);
+}
+
+#[test]
+fn an_export_that_cannot_write_names_the_writing_step() {
+    let dir = tempfile::tempdir().expect("temp");
+    // A file where the export's folder must go cannot be written into.
+    let blocker = dir.path().join("blocked");
+    fs::write(&blocker, "x").expect("file");
+    let reason = stadium().export(&blocker, "t").unwrap_err();
+    assert!(reason.starts_with(WRITE_STEP), "{reason}");
+}
+
+#[test]
+fn a_step_failure_puts_the_step_before_the_reason() {
+    assert_eq!(step_failure("Step", &"why"), "Step: why");
 }

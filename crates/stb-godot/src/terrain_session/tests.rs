@@ -56,10 +56,7 @@ fn set_road_builds_ground_round_the_track() {
     assert!(!tile.positions.is_empty() && tile.indices.len().is_multiple_of(3));
     assert!(s.tile_arrays(cols * rows).is_err());
     // The road mesh is drawn from the same frames.
-    assert_eq!(
-        s.road_arrays(),
-        road_arrays(&frames(0.0), false, &KerbBands::default())
-    );
+    assert_eq!(s.road_arrays(), road_arrays(&frames(0.0), false));
 }
 
 #[test]
@@ -257,7 +254,7 @@ fn grab_and_place_are_separate_steps() {
 }
 
 #[test]
-fn kerbs_set_on_a_circuit_are_drawn_and_cut_the_road() {
+fn kerbs_set_on_a_circuit_are_drawn_beside_the_full_road() {
     // A straight closed "lap" of the test road with one left kerb from 50 m to 150 m.
     use stb_core::kerb::{KerbProfile, KerbSpan};
     use stb_core::pit::Side;
@@ -278,8 +275,8 @@ fn kerbs_set_on_a_circuit_are_drawn_and_cut_the_road() {
         closed: true,
     });
     assert_eq!(s.kerb_arrays().len(), 1);
-    assert_ne!(s.road_arrays(), full);
-    // Clearing the kerbs restores the full road.
+    // The road keeps its full width: kerbs lie outside it.
+    assert_eq!(s.road_arrays(), full);
     s.set_kerbs(KerbBands::default());
     assert!(s.kerb_arrays().is_empty());
     assert_eq!(s.road_arrays(), full);

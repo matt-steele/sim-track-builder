@@ -122,3 +122,19 @@ fn saves_as_camel_case_and_reads_partial_objects() {
     assert_eq!(back.city, "C");
     assert!(TrackDetails::default().is_empty());
 }
+
+#[test]
+fn the_export_target_is_read_set_and_kept_out_of_the_picker_fields() {
+    let mut details = TrackDetails::default();
+    details.set(EXPORT_ID_KEY, " laguna ").unwrap();
+    details.set(EXPORT_FOLDER_KEY, "/tracks").unwrap();
+    assert_eq!(details.get(EXPORT_ID_KEY).unwrap(), "laguna");
+    assert_eq!(details.get(EXPORT_FOLDER_KEY).unwrap(), "/tracks");
+    assert!(!details.is_empty());
+    // The picker's field list stays the editable text fields only.
+    assert!(
+        DETAIL_FIELDS
+            .iter()
+            .all(|f| f.name != EXPORT_ID_KEY && f.name != EXPORT_FOLDER_KEY)
+    );
+}

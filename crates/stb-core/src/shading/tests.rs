@@ -78,13 +78,15 @@ fn a_multimap_material_binds_its_normal_maps_and_detail() {
 
 #[test]
 fn a_multilayer_material_reads_its_layers_and_reports_what_it_skips() {
-    // ksMultilayer_fresnel_nm: layer tiling read; its detail normal map is not supported yet.
+    // ksMultilayer_fresnel_nm (Mugello's road): layer tiling, the fresnel highlight and
+    // the detail normal map are read; an unknown property is reported.
     let m = material(
         "ksMultilayer_fresnel_nm",
         &[
             ("multR", 2.0),
             ("magicMult", 1.2),
             ("tarmacSpecularMultiplier", 2.5),
+            ("boh", 0.0),
         ],
         &[
             ("txDiffuse", "d"),
@@ -98,9 +100,37 @@ fn a_multilayer_material_reads_its_layers_and_reports_what_it_skips() {
     assert_eq!(s.float("mult_r"), Some(2.0));
     assert_eq!(s.float("mult_g"), Some(1.0));
     assert_eq!(s.float("magic_mult"), Some(1.2));
+    assert_eq!(s.float("tarmac_specular_multiplier"), Some(2.5));
+    assert_eq!(s.float("detail_nm_mult"), Some(0.0));
     assert_eq!(s.float("use_normal_map"), Some(0.0));
-    assert_eq!(s.textures.len(), 3);
-    assert_eq!(s.ignored, ["tarmacSpecularMultiplier", "txDetailNM"]);
+    assert_eq!(s.float("use_detail_normal_map"), Some(1.0));
+    assert_eq!(s.float("use_fresnel_specular"), Some(1.0));
+    assert_eq!(s.textures.len(), 4);
+    assert_eq!(s.textures[3], ("tx_detail_nm", "nm".to_owned()));
+    assert_eq!(s.ignored, ["boh"]);
+}
+
+#[test]
+fn an_nm_detail_material_binds_its_detail_normal_map() {
+    // Mugello's gravel (ksPerPixelMultiMap_NMDetail): detail normal map and its blend read.
+    let m = material(
+        "ksPerPixelMultiMap_NMDetail",
+        &[("useDetail", 1.0), ("detailNormalBlend", 1.5)],
+        &[
+            ("txDiffuse", "d"),
+            ("txNormal", "n"),
+            ("txNormalDetail", "dn"),
+        ],
+    );
+    let s = shading_of(&m);
+    assert_eq!(s.float("detail_normal_blend"), Some(1.5));
+    assert_eq!(s.float("use_detail_normal_map"), Some(1.0));
+    assert_eq!(s.float("use_fresnel_specular"), Some(0.0));
+    assert_eq!(s.textures[2], ("tx_normal_detail", "dn".to_owned()));
+    // A family that has no row for a sampler does not switch on for it.
+    let wrong = material("ksPerPixel", &[], &[("txDetailNM", "x")]);
+    assert_eq!(shading_of(&wrong).float("use_detail_normal_map"), Some(0.0));
+    assert_eq!(shading_of(&wrong).ignored, ["txDetailNM"]);
 }
 
 #[test]

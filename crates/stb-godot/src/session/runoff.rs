@@ -140,6 +140,8 @@ impl Session {
             return Vec::new();
         };
         let doc = self.editor.document();
+        // Knots sit past the kerbs, as the outlines do.
+        let kerbs = self.editor.fitting_kerb_bands();
         let mut views: Vec<(u32, usize, AreaView)> = doc
             .runoff_areas()
             .iter()
@@ -154,7 +156,7 @@ impl Session {
                     ),
                     Err(e) => (describe_error(e), Vec::new(), Vec::new()),
                 };
-                let spots = knots(area, doc.ids(), self.editor.layout(), &surface);
+                let spots = knots(area, doc.ids(), self.editor.layout(), &surface, &kerbs);
                 let view = AreaView {
                     id: area.id.clone(),
                     name: area.name.clone(),
@@ -181,9 +183,10 @@ impl Session {
             return Vec::new();
         };
         let (doc, layout) = (self.editor.document(), self.editor.layout());
+        let kerbs = self.editor.fitting_kerb_bands();
         let mut list = Vec::new();
         for area in self.runoff_areas() {
-            let Ok(spots) = knots(area, doc.ids(), layout, &surface) else {
+            let Ok(spots) = knots(area, doc.ids(), layout, &surface, &kerbs) else {
                 continue;
             };
             let final_knot = spots.len() - 1;

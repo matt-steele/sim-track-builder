@@ -35,7 +35,7 @@ jobs:
     permissions:
       contents: write   # push the golden commit to the PR branch
       pull-requests: read
-      actions: write    # dispatch the Rust workflow on the new commit
+      actions: write    # dispatch the Rust and CI workflows on the new commit
     env:
       GH_TOKEN: ${{ github.token }}
       PR: ${{ inputs.pr }}
@@ -82,10 +82,13 @@ jobs:
           git push origin "HEAD:refs/heads/$BRANCH"
           echo "pushed=true" >> "$GITHUB_OUTPUT"
       # A push made with GITHUB_TOKEN triggers no workflows (this also prevents any loop with the
-      # check itself), so start the Rust workflow on the new commit by hand: its checks attach
-      # to the PR's head commit.
+      # check itself), so start both check workflows on the new commit by hand: their checks
+      # attach to the PR's head commit. Both are needed, because each holds required checks
+      # and a commit missing any of them leaves the PR blocked.
       - name: Run the checks on the new commit
         if: steps.commit.outputs.pushed == 'true'
         env:
           BRANCH: ${{ steps.pr.outputs.ref }}
-        run: gh workflow run rust.yml --ref "$BRANCH"
+        run: |
+          gh workflow run rust.yml --ref "$BRANCH"
+          gh workflow run ci.yml --ref "$BRANCH"

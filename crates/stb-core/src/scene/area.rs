@@ -8,6 +8,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
+use super::kerb::outer_edges;
 use super::material::material_of;
 use super::{SceneSpec, Surface};
 use crate::ground::{Clearance, GroundMesh, SurfaceKind};
@@ -27,8 +28,9 @@ pub const AREA_TILE_M: f64 = 10.0;
 pub struct GroundScene {
     /// The solved ground under every area, in the plan view.
     pub mesh: GroundMesh,
-    /// How far the areas reach beyond each road edge, measured from the export's start
-    /// line, so the grass bands can give way to them.
+    /// How far the areas reach beyond each kerb's outer edge (the road edge where there
+    /// is no kerb), measured from the export's start line, so the grass bands can give
+    /// way to them.
     pub clearance: Clearance,
 }
 
@@ -48,15 +50,15 @@ impl SceneSpec {
     }
 
     /// The lateral range of the grass band on the left (`left == true`) or right of
-    /// `frame`: from where the areas beside it end to the band's full width.
+    /// `frame`: from where the kerbs and the areas beside it end to the band's full
+    /// width, both measured from the kerbs' outer edge.
     pub(super) fn grass_range(&self, left: bool, frame: &Frame) -> (f64, f64) {
         let start = self.grass_start(left, frame.distance);
+        let (right_edge, left_edge) = outer_edges(&self.kerbs, frame);
         if left {
-            let edge = frame.half_width_left;
-            (edge + start, edge + self.grass_width_m)
+            (left_edge + start, left_edge + self.grass_width_m)
         } else {
-            let edge = -frame.half_width_right;
-            (edge - self.grass_width_m, edge - start)
+            (right_edge - self.grass_width_m, right_edge - start)
         }
     }
 }
