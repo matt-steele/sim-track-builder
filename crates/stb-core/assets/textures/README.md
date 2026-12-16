@@ -1,11 +1,12 @@
 # Bundled texture library
 
-Photographic detail textures for the export's road, grass, gravel and sand. Every file is
+Photographic detail textures for the export's road, grass, gravel and sand, plus the
+dry dirt and scrub a track can choose for its land (T-216). Every file is
 **CC0 1.0** (public domain dedication): no attribution is required, but each file's source
 is recorded in `manifest.json` anyway, and a unit test (`texture::library`) fails if a file
 has no record or a record is not CC0.
 
-All four are from [Poly Haven](https://polyhaven.com/license), whose assets are all CC0.
+All of them are from [Poly Haven](https://polyhaven.com/license), whose assets are all CC0.
 
 ## Adding a texture
 

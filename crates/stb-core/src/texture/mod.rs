@@ -3,6 +3,7 @@
 
 mod barrier;
 mod dds;
+mod ground_material;
 mod image;
 mod layers;
 mod library;
@@ -12,6 +13,7 @@ mod trees;
 
 pub use barrier::{armco, concrete, fence, tyres};
 pub use dds::{DdsError, DdsFormat, dds_file_size, decode_dds, encode_dds, encode_dds_as};
+pub use ground_material::GroundMaterial;
 pub use image::{Image, ImageError, MAX_SIDE};
 pub use layers::{FLAT_NORMAL, flat, grain, normal_map, with_alpha};
 pub use library::{LibraryTexture, MANIFEST_JSON, REQUIRED_LICENCE};

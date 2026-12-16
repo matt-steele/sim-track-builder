@@ -1118,3 +1118,8 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 - **Matt's policy:** only the authoring tool is licensed; the tracks it generates are not licensed or sold. A user who brings a copyrighted aerial photo is responsible for that choice. The app itself bundles no copyrighted material.
 - **Effect:** the ground may use the user's photo pixels directly (T-218, with T-210), with no "never ship" restriction on the exported track. An in-app imagery download stays a won't-do (T-203).
 - **Reverse:** none needed; this is a policy Matt set.
+
+## Road mesh and materials: desert ground choice
+
+- 2026-12-16: the arid textures are Poly Haven's Dry Ground Rocks (dry dirt, Rob Tuytel) and Withered Grass (scrub, Charlotte Baglioni), 1K diffuse, stored untinted (the lawn is the only tinted one). Alternatives: Dry Ground 01 (cracked grey mud, reads as a salt flat, not Cholla Ridge's tan soil), Brown Mud Dry (dark, reads as farmland). Why: tan, stony and sparse match the Cholla Ridge site; both are CC0 per Poly Haven's API listing.
+- 2026-12-16: the choice is a `GroundMaterial` (lawn, dry dirt, scrub) that swaps the texture behind the existing `grass.dds` and `grass_nm.dds` entries, so kn5 materials, shaders and the 3D preview's material wiring do not change. Alternatives: new texture names per material (more cache slots, shader changes). The default stays lawn, so every existing track exports the same bytes.
