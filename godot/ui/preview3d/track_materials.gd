@@ -9,6 +9,8 @@ extends RefCounted
 const FALLBACK_COLOUR := Color(0.5, 0.5, 0.5)
 ## The `.kn5` name of the road's macro image, which carries the track's wear (T-175).
 const ROAD_MACRO := "road_macro.dds"
+## The `.kn5` name of the land's macro image, which carries the site photo (T-218).
+const LAND_MACRO := "land_macro.dds"
 
 ## Texture side, pixels (TrackShaders' preview size unless a test asks for less).
 var texture_side: int = TrackShaders.PREVIEW_TEXTURE_SIDE
@@ -17,6 +19,8 @@ var _materials := {}
 var _textures := {}
 ## The id of the ground material the land's textures show (T-216); empty is the lawn.
 var ground := ""
+## The land's photo macro as RoadWear.land_rgba gives it; empty when there is none (T-218).
+var _land_macro := {}
 
 
 ## The material for preview part `part`, made on first use.
@@ -48,6 +52,7 @@ func build(description: Dictionary) -> Material:
 		var texture := texture_named(textures[uniform])
 		if texture != null:
 			material.set_shader_parameter(uniform, texture)
+	_bind_land_macro(material, textures)
 	return material
 
 
@@ -99,3 +104,26 @@ func set_road_macro(data: Dictionary) -> void:
 	for uniform in textures:
 		if textures[uniform] == ROAD_MACRO:
 			road.set_shader_parameter(uniform, texture)
+
+
+## Draws the land and grass areas with the site photo (T-218), from RoadWear.land_rgba's
+## dictionary; an empty one puts the plain macro back. The photo is laid by world position
+## over the square the dictionary names, as the export does.
+func set_land_macro(data: Dictionary) -> void:
+	_land_macro = data
+	for part in _materials:
+		var material: Material = _materials[part]
+		if material is ShaderMaterial:
+			_bind_land_macro(material, TrackShaders.part_shading(part).get("textures", {}))
+
+
+## Puts the land macro (or the plain one) on `material` if it samples it; `textures` is
+## the material's uniform to texture name table.
+func _bind_land_macro(material: ShaderMaterial, textures: Dictionary) -> void:
+	for uniform in textures:
+		if textures[uniform] != LAND_MACRO:
+			continue
+		var texture: Texture2D = image_texture(_land_macro) if _land_macro.has("rgba") else texture_named(LAND_MACRO)
+		material.set_shader_parameter(uniform, texture)
+		material.set_shader_parameter("plan_macro_origin", Vector2(_land_macro.get("min_x", 0.0), _land_macro.get("min_z", 0.0)))
+		material.set_shader_parameter("plan_macro_size", _land_macro.get("size_m", 0.0))

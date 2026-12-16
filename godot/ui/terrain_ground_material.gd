@@ -1,5 +1,6 @@
 ## The ground material part of the Land terrain card (T-216): pick what the land and the
-## grass areas look like (green lawn, dry dirt or scrub) from the bundled CC0 textures.
+## grass areas look like (green lawn, dry dirt or scrub from the bundled CC0 textures, or
+## the track's own background photo, T-218).
 ## The choices come from the core (NFR-18). The Land terrain card shows this section and
 ## passes its edits on; the 3D preview and the export follow the track's choice.
 extends VBoxContainer
@@ -11,7 +12,9 @@ const EditorTheme := preload("res://ui/editor_theme.gd")
 
 ## Words shown in the section.
 const HEADING_TEXT := "Ground material"
-const HINT_TEXT := "What the land and the grass areas look like in the 3D preview and the export. Dry dirt and scrub suit a desert or scrubland track."
+const HINT_TEXT := "What the land and the grass areas look like in the 3D preview and the export. Dry dirt and scrub suit a desert or scrubland track. Site photo lays your background photo on the ground where it lies on the map."
+## Shown on the Site photo choice while there is no background photo to use.
+const NEEDS_PHOTO_TEXT := "Add a background photo first."
 
 var picker := OptionButton.new()
 var hint := Label.new()
@@ -46,9 +49,14 @@ func apply(index: int) -> bool:
 	return error == ""
 
 
-## Shows the track's ground material in the picker.
+## Shows the track's ground material in the picker, and leaves the choices made from the
+## background photo off while the track has none.
 func refresh() -> void:
 	var id: String = session.ground_material()
+	var has_photo: bool = not session.photo_view().is_empty()
 	for index in options.size():
 		if options[index]["id"] == id:
 			picker.select(index)
+		var unavailable: bool = options[index]["needs_photo"] and not has_photo
+		picker.set_item_disabled(index, unavailable)
+		picker.set_item_tooltip(index, NEEDS_PHOTO_TEXT if unavailable else "")

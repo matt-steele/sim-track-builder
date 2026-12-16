@@ -31,6 +31,7 @@ pub mod pit;
 pub mod scene;
 pub mod scenery;
 pub mod shading;
+pub mod site_photo;
 pub mod sky;
 pub mod surface;
 pub mod terrain;

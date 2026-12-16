@@ -8,8 +8,7 @@ use super::paths::{
 };
 use super::render::{Bounds, MapView, draw_track};
 use super::textures::{
-    SurfaceTexture, kerb_texture_for, layer_textures_for, prepare_textures_for, road_macro,
-    surface_texture_for,
+    SurfaceTexture, kerb_texture_for, prepare_textures_for, road_macro, surface_texture_for,
 };
 use crate::acdata::{
     AiParams, LapSection, MapPlacement, Run, SpeedLimit, TrackInfo, lighting_ini, map_ini,
@@ -97,6 +96,8 @@ pub struct ExportSpec {
     pub sections: Vec<LapSection>,
     /// What the land and grass areas look like (T-216); the lawn by default.
     pub ground_material: GroundMaterial,
+    /// The photo the land's colour map is made from for the site photo ground (T-218).
+    pub land_photo: Option<crate::site_photo::SitePhoto>,
 }
 
 impl ExportSpec {
@@ -119,6 +120,7 @@ impl ExportSpec {
             sky: SkySettings::default(),
             sections: Vec::new(),
             ground_material: GroundMaterial::default(),
+            land_photo: None,
         }
     }
 }
@@ -304,7 +306,7 @@ pub fn build_track_files_with_macro(
             sand: surface_texture_for(SurfaceTexture::Sand, side, ground),
         }),
         kerb: kerb_texture_for(&spec.scene.kerbs, side),
-        layers: layer_textures_for(side, road_macro, ground),
+        layers: super::land_layers::land_layers(line, spec, side, road_macro),
     };
     let kn5_name = format!("{id}.{KN5_EXTENSION}");
     let mut files = vec![

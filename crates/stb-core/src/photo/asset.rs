@@ -3,12 +3,13 @@
 //! undo history's snapshots share one copy of the pixels instead of cloning them on
 //! every edit.
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 
-use super::PhotoError;
+use super::{PhotoError, decode_image};
+use crate::texture::Image;
 
 /// Start of every asset id, as the web app's asset store writes them.
 pub const ASSET_ID_PREFIX: &str = "img-";
@@ -69,13 +70,26 @@ fn check_media_type(media_type: &str) -> Result<(), PhotoError> {
 }
 
 /// An image embedded in a track file: its id and its data URL.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct ImageAsset {
     /// The id the photo's placement refers to.
     id: String,
     /// The image as a base64 data URL, shared between undo snapshots.
     data_url: Arc<str>,
+    /// The decoded pixels (T-218), read the first time they are asked for and shared
+    /// by every copy of the asset; `None` inside when the image cannot be read.
+    pixels: Arc<OnceLock<Option<Arc<Image>>>>,
 }
+
+impl PartialEq for ImageAsset {
+    /// Two assets are equal when their id and image are; whether the pixels have been
+    /// decoded yet makes no difference.
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id && self.data_url == other.data_url
+    }
+}
+
+impl Eq for ImageAsset {}
 
 impl ImageAsset {
     /// An asset from encoded image bytes (a JPEG, PNG or WebP file), with the id the
@@ -98,6 +112,7 @@ impl ImageAsset {
         Ok(Self {
             id: asset_id_of(&data_url),
             data_url: data_url.into(),
+            pixels: Arc::default(),
         })
     }
 
@@ -112,6 +127,7 @@ impl ImageAsset {
         (check_media_type(media_type).is_ok() && fits && !id.is_empty()).then(|| Self {
             id: id.to_owned(),
             data_url: data_url.into(),
+            pixels: Arc::default(),
         })
     }
 
@@ -140,6 +156,20 @@ impl ImageAsset {
     pub fn bytes(&self) -> Option<Vec<u8>> {
         let (_, data) = split_data_url(&self.data_url)?;
         BASE64.decode(data).ok()
+    }
+
+    /// The image's pixels (T-218), decoded on first use and kept for every copy of
+    /// this asset (the undo history's snapshots share them); `None` when the image
+    /// is not a readable JPEG or PNG.
+    #[must_use]
+    pub fn pixels(&self) -> Option<Arc<Image>> {
+        self.pixels
+            .get_or_init(|| {
+                // Decode once; a failure is kept as `None` so it is not retried.
+                let bytes = self.bytes()?;
+                decode_image(self.media_type(), &bytes).ok().map(Arc::new)
+            })
+            .clone()
     }
 }
 
@@ -172,6 +202,25 @@ mod tests {
         assert_eq!(asset.media_type(), "image/png");
         assert_eq!(asset.bytes().unwrap(), vec![1, 2, 3, 250]);
         assert_eq!(asset.id(), asset_id_of(asset.data_url()));
+    }
+
+    #[test]
+    fn pixels_decode_once_and_are_shared_by_copies() {
+        let png = include_bytes!("decode/fixtures/two_tone.png");
+        let asset = ImageAsset::from_bytes("image/png", png).unwrap();
+        let copy = asset.clone();
+        let (a, b) = (asset.pixels().unwrap(), copy.pixels().unwrap());
+        assert_eq!(a.width(), 16);
+        // The copy made before the first decode sees the same pixels, not its own.
+        assert!(Arc::ptr_eq(&a, &b));
+    }
+
+    #[test]
+    fn unreadable_pixels_are_none_and_do_not_change_equality() {
+        let asset = ImageAsset::from_bytes("image/jpeg", &[1, 2, 3]).unwrap();
+        let fresh = asset.clone();
+        assert!(asset.pixels().is_none());
+        assert_eq!(asset, fresh);
     }
 
     #[test]

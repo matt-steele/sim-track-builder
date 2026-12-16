@@ -17,10 +17,13 @@ fn a_new_track_is_on_lawn_and_a_pick_is_one_undo_step() {
 fn the_options_list_every_material_with_a_label() {
     let options = Session::ground_material_options();
     assert_eq!(options.len(), GroundMaterial::ALL.len());
-    assert_eq!(options[0], ("lawn", "Lawn"));
+    assert_eq!(options[0], ("lawn", "Lawn", false));
+    // Only the site photo is made from the background photo.
+    let photo_ones: Vec<_> = options.iter().filter(|o| o.2).map(|o| o.0).collect();
+    assert_eq!(photo_ones, ["site_photo"]);
     assert!(
         options
             .iter()
-            .all(|(id, label)| !id.is_empty() && !label.is_empty())
+            .all(|(id, label, _)| !id.is_empty() && !label.is_empty())
     );
 }

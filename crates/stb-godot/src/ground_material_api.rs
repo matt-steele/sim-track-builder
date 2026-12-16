@@ -22,14 +22,15 @@ impl TrackSession {
         outcome(self.session.set_ground_material_id(&id.to_string()))
     }
 
-    /// The choices a picker lists, as an array of `{id, label}` in picker order.
+    /// The choices a picker lists, as an array of `{id, label, needs_photo}` in picker order.
     #[func]
     fn ground_material_options() -> VarArray {
         let mut list = VarArray::new();
-        for (id, label) in crate::session::Session::ground_material_options() {
+        for (id, label, needs_photo) in crate::session::Session::ground_material_options() {
             let mut entry = VarDictionary::new();
             entry.set("id", id);
             entry.set("label", label);
+            entry.set("needs_photo", needs_photo);
             list.push(&entry.to_variant());
         }
         list

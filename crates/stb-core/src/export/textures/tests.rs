@@ -184,3 +184,30 @@ fn only_tracks_with_kerbs_get_a_kerb_texture() {
     use crate::kerb::KerbBands;
     assert!(kerb_texture_for(&KerbBands::default(), 32).is_none());
 }
+
+#[test]
+fn the_land_macro_is_the_photo_at_the_site_photo_size() {
+    use crate::mesh::PlanFrame;
+    use crate::photo::Placement;
+    use crate::site_photo::{SitePhoto, macro_side};
+    use crate::texture::{DdsFormat, Image, dds_file_size};
+    // A one-colour photo over the whole frame makes a macro of that colour.
+    let image = Image::new(2, 2, [90, 120, 60, 255].repeat(4)).unwrap();
+    let mut placement = Placement::starting("img-x", 1.0, None).unwrap();
+    placement.width_m = 500.0;
+    let photo = SitePhoto::new(std::sync::Arc::new(image), &placement);
+    let frame = PlanFrame {
+        min_x: -100.0,
+        min_z: -100.0,
+        size_m: 200.0,
+    };
+    let texture = super::land_macro(&photo, &frame, 16);
+    assert_eq!(texture.name, "land_macro.dds");
+    // It is block compressed at twice the export side, with its mip maps.
+    let side = macro_side(16);
+    assert_eq!(side, 32);
+    assert_eq!(
+        texture.data.len(),
+        dds_file_size(DdsFormat::Bc1, side, side)
+    );
+}
