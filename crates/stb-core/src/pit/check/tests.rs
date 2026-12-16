@@ -99,7 +99,7 @@ fn fractions_gap_and_heading_must_be_in_range() {
 #[test]
 fn merge_taper_width_and_blend_points_must_be_valid() {
     let mut spec = lane();
-    spec.exit.taper_m = 900.0;
+    spec.exit.taper_m = MAX_MERGE_TAPER_M + 1.0;
     assert_eq!(what(spec.check(&ids())), "the merge taper");
     let mut spec = lane();
     spec.entry.width_m = 0.5;
@@ -227,4 +227,16 @@ fn a_crossing_clearance_must_be_tall_enough_and_not_absurd() {
     let mut spec = lane();
     spec.entry.clearance_m = *CLEARANCE_RANGE_M.start();
     assert_eq!(spec.check(&ids()), Ok(()));
+}
+
+/// A kilometre-long taper, flare and taper into the pit area are accepted (T-224).
+#[test]
+fn long_merge_tapers_up_to_the_limit_are_valid() {
+    let mut spec = lane();
+    for merge in [&mut spec.entry, &mut spec.exit] {
+        merge.taper_m = MAX_MERGE_TAPER_M;
+        merge.flare_m = MAX_MERGE_TAPER_M;
+        merge.area_taper_m = MAX_MERGE_TAPER_M;
+    }
+    assert!(spec.check(&ids()).is_ok());
 }

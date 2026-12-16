@@ -21,10 +21,13 @@ pub const GAP_RANGE_M: RangeInclusive<f64> = 0.0..=500.0;
 /// half turn either way, so a body that doubles back (a U-shaped lane) can be driven
 /// in reverse, when its far end becomes the start (slice I).
 pub const HEADING_RANGE_DEG: RangeInclusive<f64> = -180.0..=180.0;
+/// Longest taper or flare a merge may have, metres: a long, gentle entry or exit can
+/// run for a kilometre or two of straight (T-224).
+pub const MAX_MERGE_TAPER_M: f64 = 2000.0;
 /// Allowed merge taper, metres.
-pub const TAPER_RANGE_M: RangeInclusive<f64> = 0.0..=500.0;
+pub const TAPER_RANGE_M: RangeInclusive<f64> = 0.0..=MAX_MERGE_TAPER_M;
 /// Allowed taper into the pit area, metres. Zero would be a step in the road's width.
-pub const AREA_TAPER_RANGE_M: RangeInclusive<f64> = 1.0..=500.0;
+pub const AREA_TAPER_RANGE_M: RangeInclusive<f64> = 1.0..=MAX_MERGE_TAPER_M;
 /// Allowed angle at which the road leaves the track edge, degrees.
 pub const LEAVE_RANGE_DEG: RangeInclusive<f64> = 0.0..=30.0;
 /// Allowed offset of the road's join with the pit area from the area's centre, metres.
@@ -40,7 +43,7 @@ pub const CLEARANCE_MARGIN_M: f64 = 0.5;
 pub const CLEARANCE_RANGE_M: RangeInclusive<f64> =
     MIN_CROSSOVER_CLEARANCE_M + CLEARANCE_MARGIN_M..=20.0;
 /// Allowed merge flare, metres.
-pub const FLARE_RANGE_M: RangeInclusive<f64> = 0.0..=500.0;
+pub const FLARE_RANGE_M: RangeInclusive<f64> = 0.0..=MAX_MERGE_TAPER_M;
 /// Allowed place of a blend point along its blend; the ends belong to the merge and the body.
 pub const ALONG_RANGE: RangeInclusive<f64> = 0.01..=0.99;
 /// Allowed sideways shift of a blend point, metres.
