@@ -1,4 +1,4 @@
-# Kerbs: outside the track edge (T-020)
+# Kerbs: outside the track edge (T-160, follows T-020)
 
 **Done when:** every kerb starts at the road edge and extends outward in the map, the 3D preview and the AC export (KERB collision included), the road keeps its full width, drivable areas, verge bands, grass and land start at the kerb's outer edge with no overlap or gap, and saved tracks get the new placement with no edits.
 

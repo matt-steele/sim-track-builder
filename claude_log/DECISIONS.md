@@ -425,7 +425,7 @@ Checked each report item against the current code first. None of the ten items w
   `Fn(f64, f64) -> f64` is ground with no road. **Why:** keeps tests and other callers
   on plain height functions while the editor passes its main road.
 
-## 2026-12-16: Kerbs: outside the track edge
+## 2026-12-16: Kerbs: outside the track edge (T-160)
 
 Matt's request: kerbs start at the track edge and extend off the track, not onto the road. This reverses the first choice in [`decisions/kerbs.md`](decisions/kerbs.md).
 
