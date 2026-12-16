@@ -7,7 +7,8 @@ use super::state::Editor;
 use crate::kerb::KerbBands;
 use crate::pit::Side;
 use crate::scenery::{
-    BandWall, Keepout, ROAD_CLEAR_M, ScatterInput, Tree, TreeBand, WALL_CLEAR_M, scatter_band,
+    BandWall, Keepout, MAX_TREES_PER_TRACK, ROAD_CLEAR_M, ScatterInput, Tree, TreeBand,
+    WALL_CLEAR_M, scatter_band,
 };
 use crate::surface::{CurveError, RoadSurface};
 use crate::wall::WallSpan;
@@ -31,12 +32,21 @@ fn plan(p: crate::math::Vec3) -> (f64, f64) {
 }
 
 impl Editor {
-    /// The trees of every band that fits the current layout, in band order. A band
-    /// that does not fit is left out, as the map shows it "does not fit".
+    /// The trees of every band that fits the current layout, in band order, at most
+    /// [`MAX_TREES_PER_TRACK`] in all. A band that does not fit is left out, as the
+    /// map shows it "does not fit".
     ///
     /// # Errors
     /// [`CurveError`] only for a layout too degenerate to hold distinct points.
     pub fn band_trees(&self) -> Result<Vec<BandTrees>, CurveError> {
+        self.band_trees_within(MAX_TREES_PER_TRACK)
+    }
+
+    /// [`Editor::band_trees`] with at most `budget` trees in all. Bands take their trees
+    /// in order, so an earlier band keeps its trees (and their ids) whatever later
+    /// bands ask for; the band that runs the budget out keeps its first trees, and the
+    /// bands after it are listed with none and are not scattered at all.
+    fn band_trees_within(&self, budget: usize) -> Result<Vec<BandTrees>, CurveError> {
         if self.document().tree_bands().is_empty() {
             return Ok(Vec::new());
         }
@@ -44,9 +54,16 @@ impl Editor {
         let kerbs = self.fitting_kerb_bands();
         let keepout = self.tree_keepout(&kerbs)?;
         let walls = self.wall_spans();
-        let mut out = Vec::new();
+        let (mut out, mut left) = (Vec::new(), budget);
         for (band, span) in self.tree_band_spans() {
             let Ok(span) = span else { continue };
+            if left == 0 {
+                out.push(BandTrees {
+                    id: band.id.clone(),
+                    trees: Vec::new(),
+                });
+                continue;
+            }
             // The band's walls: those on its side that fit, by their far face.
             let side_walls: Vec<BandWall> = walls
                 .iter()
@@ -56,7 +73,9 @@ impl Editor {
                     s.as_ref().ok().map(|span| BandWall { span: *span, far_m })
                 })
                 .collect();
-            let trees = self.scatter_one(band, span, &keepout, &side_walls, &surface);
+            let mut trees = self.scatter_one(band, span, &keepout, &side_walls, &surface);
+            trees.truncate(left);
+            left -= trees.len();
             out.push(BandTrees {
                 id: band.id.clone(),
                 trees,

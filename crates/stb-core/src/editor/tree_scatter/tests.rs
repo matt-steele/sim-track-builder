@@ -136,3 +136,35 @@ fn trees_keep_out_of_drivable_areas_and_the_pit_lane() {
 fn plan_turns_world_z_into_north() {
     assert_eq!(plan(crate::math::Vec3::new(1.0, 2.0, -3.0)), (1.0, 3.0));
 }
+
+#[test]
+fn the_track_wide_cap_holds_and_earlier_bands_keep_their_trees() {
+    // Dense bands on both sides: a small budget runs out part way, the earlier bands
+    // keep exactly the trees they have without a cap, and later bands get none.
+    let mut ed = editor();
+    for (i, side) in [Side::Right, Side::Left, Side::Right]
+        .into_iter()
+        .enumerate()
+    {
+        let from = 50.0 + 100.0 * i as f64;
+        ed.add_tree_band(
+            side,
+            (from, from + 90.0),
+            DEFAULT_FROM_ROAD_M,
+            1_000 * (i as u64 + 1),
+        )
+        .unwrap();
+    }
+    let free = ed.band_trees().unwrap();
+    let first = free[0].trees.len();
+    assert!(first > 10 && free[1].trees.len() > 10);
+    let budget = first + 5;
+    let capped = ed.band_trees_within(budget).unwrap();
+    assert_eq!(capped.len(), 3);
+    assert_eq!(capped[0], free[0]);
+    assert_eq!(capped[1].trees, free[1].trees[..5]);
+    assert!(capped[2].trees.is_empty());
+    let total: usize = capped.iter().map(|b| b.trees.len()).sum();
+    assert_eq!(total, budget);
+    const { assert!(MAX_TREES_PER_TRACK >= 5 * crate::scenery::MAX_TREES_PER_BAND) };
+}
