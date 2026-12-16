@@ -18,6 +18,8 @@ const KNOB_RADIUS := 0.4
 const GRAB_FACTOR := 1.5
 ## How far along the mouse ray knobs are looked for, metres.
 const MAX_RAY_M := 20000.0
+## The ground stamp before any ground is drawn; the session's stamps start at 0.
+const NO_STAMP := -1
 ## Colours of a knob at rest and while selected.
 const KNOB_COLOUR := Color(0.87, 0.9, 0.93)
 const KNOB_SELECTED := Color(0.3, 0.55, 1.0)
@@ -29,6 +31,9 @@ var selected := ""
 ## One MeshInstance3D per ground mesh, and one Node3D per knob (in the order of `knobs`).
 var _meshes: Array[MeshInstance3D] = []
 var _knob_nodes: Array[Node3D] = []
+## The session whose ground is drawn and its ground stamp then, to skip redrawing the same ground.
+var _drawn_session: TrackSession
+var _drawn_stamp := NO_STAMP
 ## Where surface materials come from; the 3D preview passes its shared one.
 var track_materials: RefCounted = TrackMaterials.new()
 var _knob_material := MeshBuilder.material(KNOB_COLOUR, true)
@@ -40,8 +45,15 @@ func material_for(surface: String) -> Material:
 	return track_materials.for_part(surface)
 
 
-## Redraws the areas' ground from `session`, reusing mesh instances where it can.
+## Redraws the areas' ground from `session`, reusing mesh instances where it can. When
+## the session says the ground is the one already drawn (its stamp is unchanged), nothing
+## is rebuilt or sent to the GPU again (T-162).
 func show_ground(session: TrackSession) -> void:
+	var stamp: int = session.runoff_ground_stamp()
+	if session == _drawn_session and stamp == _drawn_stamp:
+		return
+	_drawn_session = session
+	_drawn_stamp = stamp
 	var list: Array = session.runoff_meshes()
 	while _meshes.size() > list.size():
 		_meshes.pop_back().queue_free()

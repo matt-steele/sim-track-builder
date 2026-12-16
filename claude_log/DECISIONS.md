@@ -445,6 +445,21 @@ Checked each report item against the current code first. None of the ten items w
   the budget (a shared runner's noise would fail good PRs). **Why:** the limit catches
   a gross regression such as a mesh solve on the edit path; the warning shows drift.
   Reverse: `EDIT_BUDGET_MS`, `EDIT_FAIL_MS`, or drop the step from `rust.yml`.
+- **Choice:** the 3D preview's area ground is cached by comparing its input (the areas'
+  outlines) with last time's, in a one-entry `Memo` (T-162). **Alternatives:** a
+  "dirty" flag set by each edit that touches areas (every new edit, undo and file open
+  has to remember to set it; a missed one shows stale ground); a revision counter on
+  the document (any edit, such as a kerb, would throw the ground away). **Why:**
+  working the outlines out and comparing them is 6 ms against 185 ms for the solve,
+  and it cannot go stale. Cost: one extra copy of the outlines and meshes in memory
+  (about 1 MB on Laguna). Reverse: call `solve_ground` directly in `runoff_meshes`.
+- **Choice:** the preview skips re-uploading the area meshes by a stamp from the core
+  (`runoff_ground_stamp`), and redraws only the ground tiles the core lists as changed.
+  **Why:** building 30 tile meshes and 11,600 area vertices per edit was the next
+  cost after the solve. Reverse: `area_layer.show_ground` and `preview_view._sync_tiles`.
+- **Choice:** `TerrainSession::set_road` returns early for the road it already holds.
+  This is safe because every change to the natural ground (land points, the brush)
+  refits the shown ground at once, so the shown ground always matches the road it has.
 - **Choice:** the report lives in `claude_log/perf/edit-performance.md`, with numbers
   from the cloud dev machine. Matt's machines will differ; the ratios should hold.
 

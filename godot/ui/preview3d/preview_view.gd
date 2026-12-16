@@ -219,7 +219,7 @@ func rebuild() -> String:
 	_dirty = false
 	if error != "":
 		return error
-	_rebuild_tiles()
+	_sync_tiles()
 	road.mesh = MeshBuilder.array_mesh(preview.road_mesh())
 	sync_kerbs()
 	sync_pit_lane()
@@ -231,6 +231,16 @@ func rebuild() -> String:
 	if first:
 		frame()
 	return ""
+
+
+## Redraws the ground after `set_track`: only the tiles the core says changed when the
+## tile grid is the one already drawn, else every tile (T-162).
+func _sync_tiles() -> void:
+	if tiles.size() != preview.tile_columns() * preview.tile_rows():
+		_rebuild_tiles()
+		return
+	for index in preview.changed_tiles():
+		update_tile(index)
 
 
 ## Makes one MeshInstance3D per tile (reusing the ones already there) and fills them.
