@@ -138,6 +138,20 @@ fn plan_turns_world_z_into_north() {
 }
 
 #[test]
+fn the_export_spec_carries_every_bands_trees() {
+    let mut ed = editor();
+    let spec = ed.with_trees(ExportSpec::new("t")).unwrap();
+    assert!(spec.scene.trees.is_empty());
+    ed.add_tree_band(Side::Right, (50.0, 350.0), DEFAULT_FROM_ROAD_M, 1_000)
+        .unwrap();
+    ed.add_tree_band(Side::Left, (500.0, 700.0), DEFAULT_FROM_ROAD_M, 2_000)
+        .unwrap();
+    let spec = ed.with_trees(ExportSpec::new("t")).unwrap();
+    let total: usize = ed.band_trees().unwrap().iter().map(|b| b.trees.len()).sum();
+    assert_eq!(spec.scene.trees.len(), total);
+}
+
+#[test]
 fn the_track_wide_cap_holds_and_earlier_bands_keep_their_trees() {
     // Dense bands on both sides: a small budget runs out part way, the earlier bands
     // keep exactly the trees they have without a cap, and later bands get none.
