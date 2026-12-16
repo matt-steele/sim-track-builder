@@ -14,7 +14,8 @@
 //! Land terrain ([`landform`]) is the natural ground beyond the road and the areas:
 //! a flat plane plus the sum of every terrain point's bump and every terrain curve's
 //! ridge or valley ([`terrain_curve`], shaped by [`curve_shape`]), plus generated
-//! rolling relief when the track has it ([`relief`]).
+//! rolling relief when the track has it ([`relief`]). A [`height_grid`] holds real
+//! ground heights read from an elevation file (T-058).
 //!
 //! Calculation order: the layout, then the road's heights, then the areas' outlines,
 //! then one triangulation of every area (overlaps are layers, the top one's surface
@@ -32,6 +33,7 @@ mod curve_shape;
 mod defaults;
 mod fill;
 mod footprint;
+mod height_grid;
 mod land;
 mod land_blend;
 mod landform;
@@ -63,6 +65,9 @@ pub use defaults::{
 };
 pub use fill::{FLAT_TRIANGLE_SHAPE, interior_points, is_flat_triangle, point_in_ring};
 pub use footprint::{FILL_SPACING_M, GroundError, GroundMesh, triangulate};
+pub use height_grid::{
+    HEIGHT_LEVELS, HeightGrid, MAX_GRID_NODES, MIN_GRID_SIDE, catmull_rom_weights, quantise,
+};
 pub use land::{
     HoleIndex, LAND_BLEND_M, LAND_GAP_FILL_M, LAND_MARGIN_M, LAND_MAX_BLEND_M, LAND_MAX_SLOPE,
     LAND_SHOULDER_M, LAND_SPACING_M, LandError, LandSources, LandSpec, MAX_LAND_NODES, NearestSeam,

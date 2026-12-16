@@ -1,0 +1,25 @@
+# Standards and handoff log thread handoff
+
+**Updated:** 2026-12-16 16:30 UTC
+**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueVGRtiXmdDmojKfeaV7X5G3U
+
+## Standing instructions
+
+Keep the dev bible (`/mnt/project-files/standards/DEV-STANDARDS.md`: generic lessons only, plus a changelog line) and `claude_log/` (project state, decisions, status, changelog) current. A scheduled task (id `trig_01SFxYzdimQZrDhscyh8J3Fv`) fires at 12:00 and 20:00 Pacific and wakes this thread; it commits and opens a PR only if something changed, then messages the reviewer "CODE REVIEW AND MERGE". Dev threads log their own slices, so most runs find nothing to do.
+
+## Current state
+
+- Last review 2026-12-16 16:30 UTC. Merged by this thread: #144, #185, #289, and the dev-bible rename PR (see below).
+- Dev bible has "Cycling long-running threads" and the cost lesson (cache reads were ~97% of tokens).
+- Task ids are never reused; every thread ends resolved except the standing ones.
+
+## Decisions and open questions
+
+- The standards file keeps its path `DEV-STANDARDS.md`; only its name in prose is "dev bible".
+- The scheduled task fires into the thread that created it. When this thread is cycled, recreate or retarget the scheduled task to the new thread.
+
+## Next steps
+
+1. Read this note, then the dev bible changelog and `git log` on main since the last review.
+2. Add generic lessons to the dev bible; update `claude_log` only where dev threads haven't.
+3. Retarget the scheduled task to the new thread.

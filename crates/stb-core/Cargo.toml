@@ -13,9 +13,11 @@ workspace = true
 [dependencies]
 base64 = "0.22"
 png = "0.18"
+tiff = { version = "0.11", default-features = false, features = ["deflate", "lzw"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 spade = "2"
 
 [dev-dependencies]
+flate2 = "1"
 tempfile = "3"

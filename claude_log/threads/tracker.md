@@ -1,0 +1,83 @@
+# Tracker thread handoff
+
+**Updated:** 2026-12-16 16:20 UTC
+**Standing thread id:** the thread titled "Maintain requirements and tracker" (replaces "Create requirements doc and tracker")
+
+## What this thread does
+
+Keeps two Google files in step with Matt's decisions and with the dev threads' progress:
+
+- **Requirements doc**: "Sim Track Builder: Requirements and Plan" (Google Doc, id kept in the project files).
+- **Tracker**: "Sim Track Builder: Project Tracker" (Google Sheet, id kept in the project files).
+
+Dev threads cannot reach either file. The coordinator and the dev threads relay row updates, new tickets and status changes to this thread. The original parent-project doc and sheet are never edited.
+
+Tools: Google Docs `update_doc` (use `replaceAllText` with `matchCase` on unique strings), Google Sheets `get_values`, `update_values` and `update_spreadsheet`, Drive `read_file_content` (Doc reads are huge; save and parse with Python). Read the `google-workspace` skill before the first edit.
+
+## Tracker layout (sheet "Tasks", sheetId 0)
+
+Row number = ticket number + 1 (T-100 is row 101). **Always read the id column (A) before adding or editing a row.** Two earlier mistakes came from skipping this (an overwritten T-088, and a status written one row off).
+
+| Col | Field |
+| --- | --- |
+| A | ID (T-nnn) |
+| B | Milestone (M0 to M7, V2, Later) |
+| C | Category (TRK, SURF, MESH, EXP, VIZ, ENV, SIM, Setup/Hosting) |
+| D | Feature (dropdown of the 20 features) |
+| E | Requirement IDs |
+| F | Title |
+| G | Description |
+| H | Status: Backlog, Ready, In progress, In review, Blocked, Done, Duplicate, Superseded, Dropped |
+| I | Owner |
+| J | Links (PR numbers) |
+| K | Question for Matt |
+| L | Answer, and also the source note for a ticket |
+| M | Last updated |
+| N | Queue order (N-01 to N-19 overnight sprint; P1-nn for the P1 list; "done", "deferred", "dropped", "superseded" markers) |
+| O | Priority (P1, P2, P3) |
+| P | Slice, named "<Feature>: <outcome>" |
+| Q | Duplicate of / superseded by, or the reason for a dropped ticket |
+
+Next fresh id after this handoff: **T-200** (last row is T-199 at row 200). Check column A first.
+
+To add a row: `copyPaste` an existing row (PASTE_NORMAL, columns 0 to 17) onto the new row so the formats and dropdowns carry over, then `update_values` on `A:Q`. Do the copy from the row **above** the new one, not from a row you are about to overwrite.
+
+Other tabs:
+- **Summary**: per-milestone counts (Backlog through Done), a Total row, a "Milestone name" column (J), "Open questions for Matt" (rows with a question and no answer), and an "Overnight sprint" note. Duplicate, Superseded and Dropped tickets are not counted in the milestone rows.
+- **Slices**: the legend (four levels: Milestone > Feature > Slice > PR) and a table of Slice, Feature, Tickets and "Was" (the old letter or theme label).
+
+## Conventions
+
+- Names: "Formula Libre", never "AJ". The name "Racing Line Simulator" only appears for the repo's origin. Never ship Kunos or Mugello files.
+- A slice is one small end-to-end feature, one fresh thread, a one-line "done when", shipped as a stack of 2 to 3 PRs. New ticket gets a Feature straight away and a Slice only when a slice picks it up.
+- After every round of Matt's testing notes, update both the doc and the tracker (Matt's standing rule).
+- Every function needs unit tests, and the maintainability standards (NFR-10, NFR-12, NFR-13, NFR-18 to NFR-20) apply.
+- AC tests happen on Matt's own PC, supervised, at times agreed with him. They are queued as Sim testing tickets with no date.
+- Model rule: avoid Fable; routine threads run on Sonnet 5.5, geometry-heavy slices on Opus.
+- Email address of the user is private; do not put it in anything external.
+- Mark a ticket In progress when the coordinator says a slice has started, In review when its PRs are open, Done when they merge. Put PR numbers in column J.
+- Reply to the thread that asked with the ticket id (use `message_thread`) when it asked for one.
+
+## Where things stand (2026-12-16, about 16:15 UTC)
+
+**Overnight sprint queue (N-xx order).** Done: N-01 to N-09, N-10 (T-041), N-11 (T-147), N-12 (T-129), N-13 (T-086), N-14 (T-071), N-15.1 (T-042), N-17.1 (T-175, road wear). In progress: **N-15.2 T-058 (GeoTIFF)**, **N-16.1 T-043 (trees along the track)**, N-17 T-165 (multilayer textures; check its status). Still Backlog: N-16.2 to N-16.9 (T-167 to T-173, the rest of the Scenery slices, T-044 is N-16.5) and N-19 T-111 (test-run leaks). T-180 (terrain curves) is Done.
+
+**Not in the sprint:** Later items T-046 to T-049 and T-080; T-005 and T-068 (deferred); V2 (T-092 to T-099); T-059 (glTF import, unassigned).
+
+**Open tickets logged but not slotted into the queue** (all Backlog, no slice, for Matt to triage):
+- Follow-ups from earlier slices: T-177 (3D preview ground meets wide kerbs), T-181 (retire old 3D-preview ground handle), T-182 (preview grades like the export), T-185 (show which road a dragged wall end follows), T-189 (bridge abutments and parapets), T-190 (texture slice 2 remainder), T-192 (pit lane tunnel).
+- Aurelia showcase review: T-194 (P1, default drivable areas fail ground-gaps), T-195 (pit exit crossing warning), T-196 (3D preview title "Untitled"), T-197 (rendered preview.png), T-198 (Elevation labels cut off), T-199 (trace and fit start/grid vs pit lane).
+
+**AC and Formula Libre PC test queue** (Matt's supervised window, no dates): T-037 (first export driven on Formula Libre), T-085 (cars use the pits), T-087 (hilly export), T-141 (reversed pit lane), T-166 (texture foundation plus road wear checklist), T-174 (trees and horizon ring), T-179 (reopened Laguna export), T-184 (boundary wall stops a car), T-186 (grid spanning a kink), T-188 (exported sun direction, north-up, lighting.ini and geotags), T-191 (pit bridge exit), T-193 (point-to-point track).
+
+**Dropped or superseded:** T-040 and T-053 are Dropped. T-028 and T-142 are Superseded.
+
+**Open questions for Matt:** none. (T-008 licence resolved: the project is proprietary, PR #196.)
+
+## Things the next thread should know
+
+- The requirements doc was brought up to date on 2026-12-16 (ENV-4 sky, SURF-6 pit crossing, TRK-12 point-to-point, TRK-14 trace, MESH-3 textures and road wear, ENV-2 scenery plan, ENV-1 procedural terrain). Next review: when T-043, T-058 and the rest of the scenery slices merge.
+- Skills for slice picking and backlog picking live in the dev repo, not here. PR #203 teaches them to skip Duplicate, Superseded and Dropped. I could not verify the merge.
+- `gh api` was refused in this thread. Use `mcp__hearthbot__list_prs` to check PR state.
+- Two bad-row mistakes this thread, both fixed: a queue marker written one row off (T-128 versus T-129), and a copy that briefly overwrote T-174. Read column A before every write and read a sample back afterwards.
+- The Slices tab keeps old labels in "Was" so old PR titles still read.
