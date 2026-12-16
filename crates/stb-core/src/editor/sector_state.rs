@@ -7,8 +7,8 @@ use super::document::EditError;
 use super::elevation::lap_s;
 use super::state::Editor;
 use crate::export::ExportSpec;
-use crate::layout::{Station, station_at};
-use crate::timing::{AUTOMATIC_SECTOR_FRACTIONS, SECTOR_ID_PREFIX, SectorLine, lap_fraction};
+use crate::layout::Station;
+use crate::timing::{AUTOMATIC_SECTOR_FRACTIONS, lap_fraction};
 use crate::track::Centreline;
 
 /// Merge key prefix for moves of one sector line.
@@ -91,26 +91,10 @@ impl Editor {
     /// # Errors
     /// [`EditError::BadField`] for a layout with no elements to put them on.
     pub fn add_automatic_sectors(&mut self, now_ms: u64) -> Result<(), EditError> {
-        // Where each third falls on the layout, counted from the timing line.
-        let origin_s = self.timing_origin_s();
-        let lap_m = self.layout().length_m;
-        let stations: Option<Vec<Station>> = AUTOMATIC_SECTOR_FRACTIONS
-            .iter()
-            .map(|f| {
-                let s = (origin_s + f * lap_m).rem_euclid(lap_m);
-                station_at(s, self.document().ids(), self.layout())
-            })
-            .collect();
         // An editor always keeps elements, so this only guards the type.
-        let Some(stations) = stations else {
+        let Some(lines) = self.automatic_sector_lines() else {
             return Err(EditError::BadField("the track has no elements".to_owned()));
         };
-        // Number them from 1 in lap order, as the editor numbers lines it adds.
-        let lines = stations
-            .into_iter()
-            .enumerate()
-            .map(|(i, at)| SectorLine::new(&format!("{SECTOR_ID_PREFIX}{}", i + 1), at))
-            .collect();
         self.apply_surface(None, now_ms, |d, _| d.set_sector_lines(Some(lines)))
     }
 

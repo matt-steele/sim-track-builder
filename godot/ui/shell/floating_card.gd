@@ -62,6 +62,9 @@ func _init() -> void:
 	header.gui_input.connect(_on_header_input)
 	column.add_child(header)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# Keep the scroll bar's room even when it is hidden, so content that grows past the
+	# window never narrows the card's text and moves its buttons (U-21, L-14).
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	column.add_child(scroll)
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.minimum_size_changed.connect(fit_height)
