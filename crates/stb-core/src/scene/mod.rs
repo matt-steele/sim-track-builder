@@ -51,7 +51,7 @@ pub use material::{
     surface_material,
 };
 pub use open_ends::{
-    AB_FINISH, AB_START, FINISH_RUNOUT_M, RoadEnds, START_MARGIN_M, ab_gates, open_ends,
+    AB_FINISH, AB_START, MIN_FINISH_RUNOUT_M, RoadEnds, START_MARGIN_M, ab_gates, open_ends,
 };
 pub use paint::{
     PAINT_MESH_PREFIX, PAINT_TEXTURE_SIDE, paint_image, paint_material, paint_meshes,

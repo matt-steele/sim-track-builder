@@ -281,11 +281,16 @@ impl Editor {
 
 impl Editor {
     /// `spec` with the named corners as parts of `road`, the exported lap, whose start
-    /// line may not be the layout's start (T-041).
+    /// line may not be the layout's start (T-041). A point-to-point road starts where
+    /// the layout does, so its parts never run over the start (T-071).
     fn with_corner_sections(&self, mut spec: ExportSpec, road: &Centreline) -> ExportSpec {
         // The export's lap starts at its start line; find where that is on the layout.
         let start = road.frames()[0].position;
-        let (start_s, _) = self.layout().position_of(start.x, -start.z, None);
+        let start_s = if road.is_open() {
+            0.0
+        } else {
+            self.layout().position_of(start.x, -start.z, None).0
+        };
         spec.sections = self.lap_sections(start_s);
         spec
     }

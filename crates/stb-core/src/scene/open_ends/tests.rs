@@ -42,27 +42,30 @@ const FEW: MarkerLayout = MarkerLayout {
 fn open_ends_puts_the_start_past_the_grid_and_the_finish_before_the_end() {
     let shape = GridShape::default();
     let (behind, _) = marker_extent(FEW, &shape);
-    let ends = open_ends(1_000.0, FEW, &shape, None).unwrap();
+    let ends = open_ends(1_000.0, FEW, &shape, None, 0.0).unwrap();
     assert!((ends.start_m - (behind + START_MARGIN_M)).abs() < 1e-9);
-    assert!((ends.finish_m - (1_000.0 - FINISH_RUNOUT_M)).abs() < 1e-9);
+    assert!((ends.finish_m - (1_000.0 - MIN_FINISH_RUNOUT_M)).abs() < 1e-9);
     // A start line the user placed is kept.
-    let placed = open_ends(1_000.0, FEW, &shape, Some(400.0)).unwrap();
+    let placed = open_ends(1_000.0, FEW, &shape, Some(400.0), 0.0).unwrap();
     assert_eq!(placed.start_m, 400.0);
+    // A longer run-out moves the finish back from the end.
+    let long = open_ends(1_000.0, FEW, &shape, None, 120.0).unwrap();
+    assert!((long.finish_m - 880.0).abs() < 1e-9);
 }
 
 #[test]
 fn open_ends_refuses_a_short_road_or_a_start_with_no_room_behind() {
     let shape = GridShape::default();
     let (behind, ahead) = marker_extent(FEW, &shape);
-    let needed = behind + START_MARGIN_M + ahead + FINISH_RUNOUT_M;
-    let short = open_ends(needed - 1.0, FEW, &shape, None);
+    let needed = behind + START_MARGIN_M + ahead + MIN_FINISH_RUNOUT_M;
+    let short = open_ends(needed - 1.0, FEW, &shape, None, 0.0);
     assert!(matches!(short, Err(SceneError::OpenTooShort(n)) if (n - needed).abs() < 1e-9));
-    assert!(open_ends(needed + 1.0, FEW, &shape, None).is_ok());
+    assert!(open_ends(needed + 1.0, FEW, &shape, None, 0.0).is_ok());
     assert!(matches!(
-        open_ends(1_000.0, FEW, &shape, Some(behind - 1.0)),
+        open_ends(1_000.0, FEW, &shape, Some(behind - 1.0), 0.0),
         Err(SceneError::OpenTooShort(_))
     ));
-    assert!(open_ends(f64::NAN, FEW, &shape, None).is_err());
+    assert!(open_ends(f64::NAN, FEW, &shape, None, 0.0).is_err());
 }
 
 #[test]

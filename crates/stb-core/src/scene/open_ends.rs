@@ -11,8 +11,10 @@ use crate::grid::GridShape;
 use crate::kn5::Node;
 use crate::track::Centreline;
 
-/// Road kept past the finish gate of a point-to-point track, metres, for cars to slow down.
-pub const FINISH_RUNOUT_M: f64 = 30.0;
+/// The least road kept past the finish gate of a point-to-point track, metres. Export
+/// keeps more where cars reach the finish too fast to stop in this
+/// ([`run_out_m`](crate::acdata::run_out_m)).
+pub const MIN_FINISH_RUNOUT_M: f64 = 30.0;
 /// Road kept behind the hotlap start when the start gate is placed automatically, metres.
 pub const START_MARGIN_M: f64 = 5.0;
 /// Name of the start gate's dummies, before the `_L`/`_R` side.
@@ -25,13 +27,14 @@ pub const AB_FINISH: &str = "AC_AB_FINISH";
 pub struct RoadEnds {
     /// The start gate: the grid sits behind it, as behind a circuit's start line.
     pub start_m: f64,
-    /// The finish gate, [`FINISH_RUNOUT_M`] before the road's end.
+    /// The finish gate, a run-out before the road's end.
     pub finish_m: f64,
 }
 
 /// The start and finish gates for an open road `length_m` long, with `markers` placed in
 /// `shape` round the start: at `start_m` when given (a start line the user placed),
-/// else as near the road's start as the grid and hotlap start allow.
+/// else as near the road's start as the grid and hotlap start allow. The finish is
+/// `runout_m` (at least [`MIN_FINISH_RUNOUT_M`]) before the road's end.
 ///
 /// # Errors
 /// [`SceneError::OpenTooShort`], holding the length needed, when the grid, the pit
@@ -42,14 +45,16 @@ pub fn open_ends(
     markers: MarkerLayout,
     shape: &GridShape,
     start_m: Option<f64>,
+    runout_m: f64,
 ) -> Result<RoadEnds, SceneError> {
     // The grid and hotlap start need `behind` before the gate, the pits `ahead` after it.
     let (behind, ahead) = marker_extent(markers, shape);
     let start_m = start_m.unwrap_or(behind + START_MARGIN_M);
-    let finish_m = length_m - FINISH_RUNOUT_M;
+    let runout_m = runout_m.max(MIN_FINISH_RUNOUT_M);
+    let finish_m = length_m - runout_m;
     // The finish must lie past the pit boxes (a length that is not a number never
     // does), and the grid on the road.
-    let needed = start_m.max(behind) + ahead + FINISH_RUNOUT_M;
+    let needed = start_m.max(behind) + ahead + runout_m;
     if start_m < behind || finish_m.is_nan() || finish_m <= start_m + ahead {
         return Err(SceneError::OpenTooShort(needed));
     }

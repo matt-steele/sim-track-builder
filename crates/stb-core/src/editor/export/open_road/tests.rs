@@ -54,6 +54,8 @@ fn a_point_to_point_track_exports_its_ab_gates_and_no_lap_gate() {
     let ai = read_fast_lane(built.files.get("ai/fast_lane.ai").unwrap()).unwrap();
     let gap = (ai[0].position - ai[ai.len() - 1].position).length();
     assert!(gap > 100.0, "{gap}");
+    // It starts from rest and stops before the road runs out.
+    assert!(ai[0].speed.abs() < 1e-6 && ai[ai.len() - 1].speed.abs() < 1e-6);
 }
 
 #[test]
@@ -67,7 +69,10 @@ fn the_start_gate_sits_past_the_grid_near_the_bottom() {
     let ends = fitted.scene.ends.unwrap();
     // The first straight is 160 m; the automatic start is near its beginning.
     assert!(ends.start_m > 0.0 && ends.start_m < 160.0, "{ends:?}");
-    assert!((ends.finish_m - (road.length() - crate::scene::FINISH_RUNOUT_M)).abs() < 1e-9);
+    // The finish leaves the run-out a car at full speed needs to stop.
+    let runout = editor.finish_runout_m(&spec.ai).unwrap();
+    assert!((ends.finish_m - (road.length() - runout)).abs() < 1e-9);
+    assert!(runout > crate::scene::MIN_FINISH_RUNOUT_M, "{runout}");
     assert!(fitted.scene.sector_fractions.is_empty());
 }
 
@@ -107,4 +112,61 @@ fn a_new_track_made_point_to_point_exports() {
     editor.set_point_to_point(true, 0).unwrap();
     let built = editor.build_export(&ExportSpec::new("starter"));
     assert!(built.is_ok_and(|b| b.files.get("ai/fast_lane.ai").is_some()));
+}
+
+#[test]
+fn point_to_point_refusal_names_a_pit_lane_or_ends_that_meet() {
+    // A circuit is never refused; made point-to-point its ends meet.
+    let mut editor = super::super::tests::stadium_editor();
+    assert_eq!(editor.point_to_point_refusal(), None);
+    editor.set_point_to_point(true, 1_000).unwrap();
+    assert_eq!(editor.point_to_point_refusal(), Some(ENDS_MEET));
+    editor.add_pit_lane(0, 2_000).unwrap();
+    assert_eq!(editor.point_to_point_refusal(), Some(NO_PIT_LANE));
+    // The hillclimb's ends are far apart.
+    assert_eq!(hillclimb().point_to_point_refusal(), None);
+}
+
+#[test]
+fn every_ci_circuit_made_point_to_point_is_refused_with_its_reason() {
+    // Opening a real circuit leaves its ends together: export says so, before a kerb,
+    // an area or the land trips over the overlap.
+    let dir = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../stb-validate/tests/fixtures"
+    );
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        let mut editor = Editor::default();
+        let text = std::fs::read_to_string(&path).unwrap();
+        editor.open(open_file(&text).unwrap(), 0).unwrap();
+        if editor.document().is_point_to_point() {
+            continue;
+        }
+        editor.set_point_to_point(true, 1).unwrap();
+        let error = editor.build_export(&ExportSpec::new("t")).unwrap_err();
+        assert!(
+            matches!(error, ExportError::PointToPoint(ENDS_MEET | NO_PIT_LANE)),
+            "{path:?}: {error}"
+        );
+    }
+}
+
+#[test]
+fn named_corners_on_a_point_to_point_road_count_from_its_start() {
+    // Names on the first and last elements: each part runs forwards inside the run.
+    let mut editor = hillclimb();
+    let last = editor.document().ids().len() - 1;
+    editor.set_corner_name(0, "Bottom", 1).unwrap();
+    editor.set_corner_name(last, "Top", 2).unwrap();
+    let surface = editor.road_surface().unwrap();
+    let (road, spec) = editor
+        .prepare_road(&surface, &ExportSpec::new("hillclimb"))
+        .unwrap();
+    let spec = editor.with_corner_sections(spec, &road);
+    assert_eq!(spec.sections.len(), 2);
+    assert!(spec.sections[0].start.abs() < 1e-9 && spec.sections[0].text == "Bottom");
+    for part in &spec.sections {
+        assert!(part.start < part.end && part.end <= 1.0, "{part:?}");
+    }
 }

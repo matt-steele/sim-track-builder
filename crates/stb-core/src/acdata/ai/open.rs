@@ -2,7 +2,9 @@
 //! leaves the racing line to where it rejoins it, held to the pit speed limit.
 
 use super::profile::open_speed_profile;
-use super::{AiError, AiParams, Ends, MAX_POINTS, check, encode, point_count, points_from, radii};
+use super::{
+    AiError, AiParams, AiPoint, Ends, MAX_POINTS, check, encode, point_count, points_from, radii,
+};
 use crate::track::Frame;
 
 /// Fewest frames a path needs to have a length and a direction.
@@ -45,6 +47,43 @@ fn frame_at(path: &[Frame], distance: f64) -> Frame {
     )
 }
 
+/// `path` (frames in order with distances rising from 0) resampled every
+/// `params.spacing_m`, with a point at each end, and the step between the points.
+///
+/// # Errors
+/// [`AiError::BadParams`] if any parameter is not a positive number, the path has
+/// fewer than two frames or no length, or it would need too many points.
+pub(super) fn resampled(path: &[Frame], params: &AiParams) -> Result<(Vec<Frame>, f64), AiError> {
+    check(params)?;
+    let length = path.last().map_or(0.0, |f| f.distance);
+    if path.len() < MIN_PATH_FRAMES || !(length.is_finite() && length > 0.0) {
+        return Err(AiError::BadParams);
+    }
+    // An open line has a point at each end, so `count` steps make `count + 1` points.
+    let count = point_count(length, params);
+    if count >= MAX_POINTS {
+        return Err(AiError::BadParams);
+    }
+    let step = length / count as f64;
+    let frames = (0..=count)
+        .map(|i| frame_at(path, i as f64 * step))
+        .collect();
+    Ok((frames, step))
+}
+
+/// The AI points of an open line through the resampled `frames`, `step` apart, with
+/// each point's speed held to its entry in `caps` (m/s; infinity for no limit).
+pub(super) fn open_points(
+    frames: &[Frame],
+    step: f64,
+    params: &AiParams,
+    caps: &[f64],
+) -> Vec<AiPoint> {
+    let radii = radii(frames, step, Ends::Open);
+    let speeds = open_speed_profile(&radii, step, params, caps);
+    points_from(frames, &radii, &speeds, step, params, Ends::Open)
+}
+
 /// Writes `pit_lane.ai` for the open `path` (frames from its start to its end, with
 /// distances rising from 0), resampled every `params.spacing_m`, with speeds held
 /// to `limit` along its stretch.
@@ -57,20 +96,8 @@ pub fn write_pit_lane(
     params: &AiParams,
     limit: Option<SpeedLimit>,
 ) -> Result<Vec<u8>, AiError> {
-    check(params)?;
-    let length = path.last().map_or(0.0, |f| f.distance);
-    if path.len() < MIN_PATH_FRAMES || !(length.is_finite() && length > 0.0) {
-        return Err(AiError::BadParams);
-    }
-    // An open line has a point at each end, so `count` steps make `count + 1` points.
-    let count = point_count(length, params);
-    if count >= MAX_POINTS {
-        return Err(AiError::BadParams);
-    }
-    let step = length / count as f64;
-    let frames: Vec<Frame> = (0..=count)
-        .map(|i| frame_at(path, i as f64 * step))
-        .collect();
+    let (frames, step) = resampled(path, params)?;
+    // The limiter caps the speed along its stretch only.
     let caps: Vec<f64> = frames
         .iter()
         .map(|f| match limit {
@@ -78,12 +105,7 @@ pub fn write_pit_lane(
             _ => f64::INFINITY,
         })
         .collect();
-    let radii = radii(&frames, step, Ends::Open);
-    let speeds = open_speed_profile(&radii, step, params, &caps);
-    encode(
-        &points_from(&frames, &radii, &speeds, step, params, Ends::Open),
-        Ends::Open,
-    )
+    encode(&open_points(&frames, step, params, &caps), Ends::Open)
 }
 
 #[cfg(test)]

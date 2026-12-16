@@ -61,5 +61,20 @@ pub fn smoothed(values: &[f64], radius: usize) -> Vec<f64> {
     out
 }
 
+/// The running mean of `values` over ±`radius` entries along an open line (a
+/// point-to-point road, T-071): the window is cut short at each end rather than
+/// reaching round to the other.
+#[must_use]
+pub fn smoothed_open(values: &[f64], radius: usize) -> Vec<f64> {
+    // Each entry's mean over the part of its window that lies on the line.
+    let n = values.len();
+    (0..n)
+        .map(|i| {
+            let window = &values[i.saturating_sub(radius)..(i + radius + 1).min(n)];
+            window.iter().sum::<f64>() / window.len() as f64
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests;
