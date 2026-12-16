@@ -1,5 +1,6 @@
 //! Unit tests for the parent module.
 use super::*;
+use stb_core::ground::Relief;
 
 #[test]
 fn points_are_added_listed_picked_and_edited() {
@@ -89,4 +90,30 @@ fn falloff_settings_are_read_set_and_refused_when_out_of_range() {
             .contains("falloff width")
     );
     assert_eq!(session.land_blend(), gentle);
+}
+
+#[test]
+fn relief_is_read_set_cleared_and_refused_when_out_of_range() {
+    // Off at first; on with settings; a bad value refused with the old kept; off again.
+    let mut session = Session::default();
+    assert_eq!(session.relief(), None);
+    let hills = Relief {
+        height_m: 25.0,
+        ..Relief::default()
+    };
+    session.set_relief(Some(hills)).unwrap();
+    assert_eq!(session.relief(), Some(hills));
+    let bad = Relief {
+        roughness: 2.0,
+        ..hills
+    };
+    assert!(
+        session
+            .set_relief(Some(bad))
+            .unwrap_err()
+            .contains("roughness")
+    );
+    assert_eq!(session.relief(), Some(hills));
+    session.set_relief(None).unwrap();
+    assert_eq!(session.relief(), None);
 }
