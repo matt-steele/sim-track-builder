@@ -955,6 +955,19 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   the road's start to its end, written by the open-line writer the pit lane uses (no
   speed limit). **Why:** the writer already handles a line with two ends; the AI-line
   validator accepts an open fast lane only when the track has the A-to-B gates.
+- **2026-12-16:** `stb-validate` treats a track as point-to-point when a model has
+  `AC_AB_START_L`: it then wants `AC_START_0`, `AC_PIT_0`, `AC_HOTLAP_START_0` and the four
+  A-to-B dummies (no `AC_TIME_0`), checks each A-to-B gate crosses the AI line, accepts an
+  open `fast_lane.ai` whose length to its end matches `ui_track.json`, and measures
+  grades and crests without wrapping. **Alternatives:** read `ui_track.json`'s `run`
+  (free text that AC only shows); a command-line flag (third-party tracks would need it
+  set by hand). **Why:** the dummies are what AC itself uses to time the run.
+- **2026-12-16:** The Track card shows point-to-point as a check box beside the loop
+  button, and the map draws the finish line where export puts it, fixed for now.
+  **Alternatives:** a "Track kind" drop-down (circuit, open, point-to-point); a draggable
+  finish line in this slice. **Why:** a switch is one click and undoes in one step; the
+  finish line's place follows the export rule, so drawing it shows what AC will get
+  without a new saved field. Dragging it is a follow-up.
 - **2026-12-16 (review):** The point-to-point AI line starts from rest and brakes to a
   stop at the road's end (`acdata::write_run`), and the finish gate sits where a car at
   the line's free speed there can still stop at the AI braking rate, at least 30 m from

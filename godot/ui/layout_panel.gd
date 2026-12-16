@@ -1,9 +1,14 @@
 ## Whole-track settings: one width for every element (TRK-2), the rotation
 ## (TRK-18), closing the layout into a circuit (TRK-12) or auto-closing it when its
-## ends are far apart (T-014), reversing the driving direction, and the lap length.
+## ends are far apart (T-014), marking it point-to-point (an A-to-B track with separate
+## start and finish lines, T-071), reversing the driving direction, and the lap length.
 extends "res://ui/panel.gd"
 
 const FieldRow := preload("res://ui/field_row.gd")
+
+## The point-to-point switch's label and what it does.
+const POINT_TO_POINT_TEXT := "Point-to-point"
+const POINT_TO_POINT_TIP := "An A-to-B track such as a hill climb or sprint: it exports with a start gate near the first end and a finish gate before the last, and no lap. Turning it on opens a closed circuit."
 
 ## The button that moves a far pit lane to the start line.
 const PIT_TO_START_TEXT := "Move pit lane to the start"
@@ -17,6 +22,8 @@ var length_label := Label.new()
 var gap_label := Label.new()
 var loop_button := Button.new()
 var auto_close_button := Button.new()
+## Marks the layout point-to-point (T-071).
+var point_to_point_box := CheckBox.new()
 var reverse_button := Button.new()
 ## Warns that the pit lane is far from the start line (B-08); hidden while it is near.
 var pit_warning := Label.new()
@@ -37,6 +44,10 @@ func _build() -> void:
 	auto_close_button.tooltip_text = "Join the ends with a corner, a straight and a corner, then close the circuit. Again re-solves the ones it made. Undo removes them."
 	auto_close_button.pressed.connect(auto_close)
 	add_child(auto_close_button)
+	point_to_point_box.text = POINT_TO_POINT_TEXT
+	point_to_point_box.tooltip_text = POINT_TO_POINT_TIP
+	point_to_point_box.toggled.connect(set_point_to_point)
+	add_child(point_to_point_box)
 	reverse_button.text = "Reverse direction"
 	reverse_button.tooltip_text = "Drive the same road the other way: the arrows on the map show the direction."
 	reverse_button.pressed.connect(reverse_direction)
@@ -93,6 +104,15 @@ func auto_close() -> bool:
 	return true
 
 
+## Marks the layout point-to-point, or back to a lap layout (one undo step). A
+## refused change puts the switch back as it was.
+func set_point_to_point(on: bool) -> bool:
+	var done := report(session.set_point_to_point(on))
+	if not done:
+		point_to_point_box.set_pressed_no_signal(session.is_point_to_point())
+	return done
+
+
 ## Reverses the driving direction; the road stays where it is.
 func reverse_direction() -> bool:
 	return report(session.reverse_direction())
@@ -103,8 +123,20 @@ static func loop_text(state: Dictionary) -> String:
 	return "Open loop" if state["wanted"] else "Close loop"
 
 
-## What to tell about the ends of a loop that does not meet, or "" when they meet.
+## What the length label calls the layout's shape.
+static func shape_text(state: Dictionary) -> String:
+	if state.get("point_to_point", false):
+		return "point-to-point"
+	return "circuit" if state["closed"] else "open"
+
+
+## What to tell about the ends of a loop that does not meet, or "" when they meet. A
+## point-to-point track's ends are meant to be apart, so it tells instead why the
+## track cannot be exported yet (its `problem`), if anything.
 static func gap_text(state: Dictionary) -> String:
+	if state.get("point_to_point", false):
+		var problem: String = state.get("problem", "")
+		return "Can't export yet: " + problem + "." if problem != "" else ""
 	if state["closed"] or (not state["wanted"] and state["can_close"]):
 		return ""
 	var apart := Units.convert_text("Ends %.1f m apart, %.0f° off." % [state["gap_m"], state["gap_deg"]])
@@ -119,12 +151,14 @@ func refresh() -> void:
 	pit_warning.visible = warning != ""
 	pit_to_start_button.visible = warning != ""
 	var state: Dictionary = session.loop_state()
+	state["point_to_point"] = session.is_point_to_point()
+	state["problem"] = session.point_to_point_problem()
 	loop_button.text = loop_text(state)
 	gap_label.text = gap_text(state)
 	gap_label.visible = gap_label.text != ""
 	# Auto-close is for open layouts; a closed track hides it.
 	auto_close_button.visible = session.can_auto_close()
-	var shape := "circuit" if state["closed"] else "open"
-	length_label.text = Units.convert_text("Length: %.0f m (%s)" % [session.length_m(), shape])
+	point_to_point_box.set_pressed_no_signal(state["point_to_point"])
+	length_label.text = Units.convert_text("Length: %.0f m (%s)" % [session.length_m(), shape_text(state)])
 	for field: Dictionary in session.layout_fields():
 		rows[field["name"]].update(field)

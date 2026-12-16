@@ -5,11 +5,14 @@ mod names;
 
 use stb_core::acdata::AiPoint;
 
-use super::{UI_PITBOXES, json_number, parsed_kn5s};
+use super::{UI_PITBOXES, is_point_to_point, json_number, parsed_kn5s};
 use crate::check::{Check, Finding};
 use crate::geometry::{Placed, crosses_line, ground_distance, nearest, placed_dummies};
 use crate::track::TrackFolder;
-pub use names::{GATE_PREFIX, HOTLAP, PIT_PREFIX, REQUIRED, START_PREFIX, numbered};
+pub use names::{
+    AB_GATES, GATE_PREFIX, HOTLAP, PIT_PREFIX, REQUIRED, REQUIRED_POINT_TO_POINT, START_PREFIX,
+    numbered,
+};
 
 /// Furthest a grid slot or the hotlap start may be from the AI line on the ground, metres.
 /// Mugello's grid is at most 4.4 m off its line.
@@ -33,7 +36,7 @@ impl Check for Markers {
     }
 
     fn description(&self) -> &'static str {
-        "AC_START, AC_PIT, AC_HOTLAP_START and AC_TIME dummies exist and sit on or beside the AI line"
+        "AC_START, AC_PIT, AC_HOTLAP_START and AC_TIME (or AC_AB) dummies exist and sit on or beside the AI line"
     }
 
     fn run(&self, track: &TrackFolder) -> Vec<Finding> {
@@ -46,10 +49,14 @@ impl Check for Markers {
         let dummies: Vec<Placed> = parsed_kn5s(track)
             .flat_map(|(_, k)| placed_dummies(&k.root))
             .collect();
-        let mut out = names::check(&file, &dummies, pitboxes(track));
+        let open = is_point_to_point(track);
+        let mut out = names::check(&file, &dummies, pitboxes(track), open);
         if let Ok(line) = track.fast_lane() {
             let pit = track.pit_lane().as_ref().ok();
             placement(&file, &dummies, line, pit.map(Vec::as_slice), &mut out);
+            if open {
+                ab_gates(&file, &dummies, line, &mut out);
+            }
         }
         out
     }
@@ -155,6 +162,30 @@ fn gates(file: &str, dummies: &[Placed], line: &[AiPoint], out: &mut Vec<Finding
             out.push(Finding::error(
                 file,
                 format!("timing gate {gate} does not cross the AI line"),
+            ));
+        }
+    }
+}
+
+/// Checks each point-to-point gate (start, then finish) straddles the open AI line `line`
+/// (T-071). A missing end is the names check's to report.
+fn ab_gates(file: &str, dummies: &[Placed], line: &[AiPoint], out: &mut Vec<Finding>) {
+    let find = |name: &str| dummies.iter().find(|d| d.name == name);
+    for pair in AB_GATES.chunks(2) {
+        let (Some(l), Some(r)) = (find(pair[0]), find(pair[1])) else {
+            continue;
+        };
+        let gate = pair[0].trim_end_matches("_L");
+        let width = ground_distance(l.position, r.position);
+        if width > MAX_GATE_WIDTH_M {
+            out.push(Finding::error(
+                file,
+                format!("{gate} is {width:.0} m wide (limit {MAX_GATE_WIDTH_M} m)"),
+            ));
+        } else if !crosses_line(l.position, r.position, line, false) {
+            out.push(Finding::error(
+                file,
+                format!("{gate} does not cross the AI line"),
             ));
         }
     }
