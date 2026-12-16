@@ -19,6 +19,9 @@ use crate::session::LandPointView;
 // `lib.rs` stays within its size limit.
 #[path = "land_curve_api.rs"]
 mod land_curve_api;
+// Likewise the generated relief (T-042).
+#[path = "relief_api.rs"]
+mod relief_api;
 
 /// A map position as the session takes it.
 fn map(at: Vector2) -> [f64; 2] {

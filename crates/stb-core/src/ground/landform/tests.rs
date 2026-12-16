@@ -104,8 +104,7 @@ fn landform_sums_every_bump_on_the_base() {
     // A raised base lifts everything.
     let raised = Landform {
         base_m: 3.0,
-        points: &points,
-        curves: Vec::new(),
+        ..Landform::new(&points)
     };
     assert!((raised.height_at(between) - expected - 3.0).abs() < 1e-12);
 }
@@ -153,4 +152,16 @@ fn the_height_range_spans_every_hill_and_hollow() {
     ];
     assert_eq!(Landform::new(&points).height_range(), (-4.0, 17.0));
     assert_eq!(Landform::new(&[]).height_range(), (0.0, 0.0));
+}
+
+#[test]
+fn relief_adds_to_the_height_and_widens_the_range() {
+    // The relief adds its own height everywhere and its bound to both ends of the range.
+    let relief = Relief::default();
+    let land = Landform::new(&[]).with_relief(Some(relief));
+    let p = (123.0, -45.0);
+    assert!((land.height_at(p) - relief.height_at(p)).abs() < 1e-12);
+    let bound = relief.bound_m();
+    assert_eq!(land.height_range(), (-bound, bound));
+    assert_eq!(land.with_relief(None).height_range(), (0.0, 0.0));
 }

@@ -47,7 +47,7 @@ impl TraceReport {
 
 impl Document {
     /// Replaces the layout with `track`, giving its elements fresh ids. Everything placed
-    /// on the old elements goes; the photo, terrain, land blend, default profile, grid
+    /// on the old elements goes; the photo, terrain, land blend, relief, default profile, grid
     /// design, details and file stay.
     pub(super) fn replace_layout(&mut self, track: TrackSpec) {
         // Step 1: a fresh document for the new layout, keeping the file's details.
@@ -57,6 +57,7 @@ impl Document {
         self.photo = old.photo;
         self.terrain = old.terrain;
         self.land_blend = old.land_blend;
+        self.relief = old.relief;
         self.default_profile = old.default_profile;
         self.grid = old.grid;
         self.details = old.details;
