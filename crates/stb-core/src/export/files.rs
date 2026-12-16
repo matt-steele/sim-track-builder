@@ -241,13 +241,47 @@ pub fn build_track_files_with_ai(
     ai_line: &Centreline,
     spec: &ExportSpec,
 ) -> Result<TrackFiles, ExportError> {
-    if !(MIN_TEXTURE_SIDE..=MAX_TEXTURE_SIDE).contains(&spec.texture_side) {
-        return Err(ExportError::BadSetting("texture size"));
-    }
-    let id = &spec.scene.name;
-    // The surface textures depend only on their size, so repeat exports reuse them (T-029).
-    let side = spec.texture_side;
+    let road_macro = road_textures(line, ai_line, spec)?;
+    build_track_files_with_macro(line, ai_line, spec, road_macro)
+}
+
+/// Makes the textures an export of the road `line` needs before its scene builds:
+/// it warms the surface texture cache and paints the road's worn macro texture along
+/// `ai_line` (T-175), which it returns. These need only the lap, the AI line, the pit
+/// lane and the texture side, so the editor makes them on another thread while the
+/// scenery builds (T-029).
+///
+/// # Errors
+/// [`ExportError::BadSetting`] for a texture side out of range, or
+/// [`ExportError::Ai`] if the AI settings cannot sample the line.
+pub fn road_textures(
+    line: &Centreline,
+    ai_line: &Centreline,
+    spec: &ExportSpec,
+) -> Result<crate::kn5::Texture, ExportError> {
+    // Step 1: refuse a side the encoder cannot make.
+    let side = checked_side(spec)?;
+    // Step 2: the surface textures depend only on their size, so repeat exports reuse them.
     prepare_textures(&SurfaceTexture::ALL, side);
+    // Step 3: the worn macro belongs to this track, so it is painted every time.
+    let pit = spec.scene.pit.as_ref().map_or(&[][..], |p| p.lane.frames());
+    road_macro(line, ai_line, pit, &spec.ai, side)
+}
+
+/// Builds every file of the track folder like [`build_track_files_with_ai`], with the
+/// road macro texture `road_macro` already made by [`road_textures`] for this `line`,
+/// `ai_line` and `spec`.
+///
+/// # Errors
+/// [`ExportError`] if any part of the track cannot be built.
+pub fn build_track_files_with_macro(
+    line: &Centreline,
+    ai_line: &Centreline,
+    spec: &ExportSpec,
+    road_macro: crate::kn5::Texture,
+) -> Result<TrackFiles, ExportError> {
+    let side = checked_side(spec)?;
+    let id = &spec.scene.name;
     let assets = SceneAssets {
         road: surface_texture(SurfaceTexture::Road, side),
         grass: surface_texture(SurfaceTexture::Grass, side),
@@ -257,7 +291,7 @@ pub fn build_track_files_with_ai(
             sand: surface_texture(SurfaceTexture::Sand, side),
         }),
         kerb: (!spec.scene.kerbs.is_empty()).then(|| surface_texture(SurfaceTexture::Kerb, side)),
-        layers: layer_textures(side, worn_macro(line, ai_line, spec)?),
+        layers: layer_textures(side, road_macro),
     };
     let kn5_name = format!("{id}.{KN5_EXTENSION}");
     let mut files = vec![
@@ -292,18 +326,17 @@ pub fn build_track_files_with_ai(
     })
 }
 
-/// The road's macro texture with the wear along `ai_line` on the lap `line` (T-175),
-/// for `spec`'s texture side, AI settings and pit lane.
+/// `spec`'s texture side, checked to be one the encoder can make.
 ///
 /// # Errors
-/// [`ExportError::Ai`] if the AI settings cannot sample the line.
-fn worn_macro(
-    line: &Centreline,
-    ai_line: &Centreline,
-    spec: &ExportSpec,
-) -> Result<crate::kn5::Texture, ExportError> {
-    let pit = spec.scene.pit.as_ref().map_or(&[][..], |p| p.lane.frames());
-    road_macro(line, ai_line, pit, &spec.ai, spec.texture_side)
+/// [`ExportError::BadSetting`] for a side out of range.
+fn checked_side(spec: &ExportSpec) -> Result<u32, ExportError> {
+    let side = spec.texture_side;
+    if (MIN_TEXTURE_SIDE..=MAX_TEXTURE_SIDE).contains(&side) {
+        Ok(side)
+    } else {
+        Err(ExportError::BadSetting("texture size"))
+    }
 }
 
 #[cfg(test)]

@@ -41,7 +41,7 @@ use crate::terrain::{
 use decks::{END_TIE_SHARE, Shaping};
 use grid::grid_nodes;
 #[cfg(test)]
-use grid::{grid_point, grid_range};
+use grid::{grid_point, grid_range, grid_row, shaped_rows};
 
 pub use decks::Deck;
 pub use error::LandError;

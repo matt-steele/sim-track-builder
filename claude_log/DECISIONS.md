@@ -836,3 +836,12 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   bridges too): a land grid point could sit under a metre from the one long tie across a
   deck's end, and the 3 m drop to it stood as a wall that `ground-gaps` reported (0.12 m
   on the new fixture). Every existing fixture still validates.
+- **2026-12-16:** The 5 km export went over the 1.5 s CI limit after the wear merged. Fixed by
+  speed, not by raising the limit: the land's grid heights (about 40% of the export, from a
+  profile) are shaped row by row on all cores, and the road textures (surface cache and worn
+  macro) are made on another thread while the scenery builds. The folder is byte for byte the
+  same; locally the export went from about 1,670 ms to about 990 ms. **Alternatives:** raise
+  the limit (refused: T-029); a faster wear pass only (it is about 65 ms, so too small); a
+  thread pool crate such as rayon (a new dependency for two scoped splits the code already
+  does elsewhere). **Why:** the same code measured 1,005 to 1,551 ms on different CI runners,
+  so the gate needed real headroom, and the land is where the time goes.
