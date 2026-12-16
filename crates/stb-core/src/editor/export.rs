@@ -3,21 +3,21 @@
 //! so both always export the same way.
 
 mod main_road;
+mod open_road;
 
 use super::history::History;
 use super::state::Editor;
 use crate::export::{
-    ExportError, ExportSpec, TrackFile, TrackFiles, build_track_files_with_macro, prepare_line,
-    road_textures, verify,
+    ExportError, ExportSpec, TrackFile, TrackFiles, build_track_files_with_macro, road_textures,
+    verify,
 };
 use crate::grid::GridShape;
 use crate::ground::{AreaOutline, clearance, ground_mesh, outline};
 use crate::kerb::KerbBands;
-use crate::line::ai_centreline_on;
 use crate::pit::Side;
 use crate::pit::{PitExportError, pit_export, pit_lane_scene};
 use crate::scene::{GroundScene, MarkerLayout, PitScene, marker_extent, outer_edges};
-use crate::surface::{RoadSurface, lift};
+use crate::surface::RoadSurface;
 use crate::track::{Centreline, Frame, ThinSpec};
 use main_road::MainRoad;
 use std::panic::resume_unwind;
@@ -99,24 +99,21 @@ impl Editor {
     /// # Errors
     /// Returns an [`ExportError`] naming the stage that failed.
     pub fn build_export(&self, spec: &ExportSpec) -> Result<BuiltTrack, ExportError> {
-        // Raise the road onto its surface (elevation and profile), measured from the layout's start.
+        // The road surface (elevation and profile), measured from the layout's start.
         let surface = self.road_surface()?;
-        let road = lift(&self.layout().centreline()?, &surface)?;
-        // Fit the road for export: start line on a straight, grass width that fits.
         let spec = self.with_grid(&self.document().details().apply(spec));
         // The sun's path and the place, for lighting.ini and the geotags (T-SKY).
         let spec = self.document().with_sky(spec);
-        let start = self.export_start()?;
-        let (road, spec) = prepare_line(&road, &spec, start)?;
+        // Fit the raised road for export: start line on a straight, grass width that
+        // fits; a point-to-point road gets its start and finish gates (T-071).
+        let (road, spec) = self.prepare_road(&surface, &spec)?;
         // The kerbs on that lap: the ground beyond the road starts at their outer edge.
         let kerbs = self.export_kerbs(&road)?;
         // Space the road's cross-sections by its shape (T-025): close in tight turns
         // and over crests, up to 2 m apart on plain stretches. The start line stays,
         // and so does a frame at every bend in the kerbs' outer edge.
         let road = thin_with_kerbs(&road, &kerbs);
-        // The AI drives the racing line, starting where the road's start line now is.
-        let start = road.frames()[0].position;
-        let ai_line = ai_centreline_on(self.layout(), self.racing_line(), start, &surface)?;
+        let ai_line = self.export_ai_line(&road, &surface)?;
         let spec = self.with_pit_lane(spec, &ai_line, &surface)?;
         // The road's textures need only the lap, the AI line and the pit lane, so they
         // are made on another thread while the scenery (mostly the land) builds (T-029).

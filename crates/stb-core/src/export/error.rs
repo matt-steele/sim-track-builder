@@ -49,6 +49,9 @@ pub enum ExportError {
     Kerb(KerbError),
     /// A setting is out of range; holds which one.
     BadSetting(&'static str),
+    /// A point-to-point track has something its export does not support yet; holds
+    /// what (T-071).
+    PointToPoint(&'static str),
     /// A written file failed its check; holds what was wrong.
     Verify(String),
     /// A file or folder could not be written.
@@ -76,6 +79,7 @@ impl fmt::Display for ExportError {
             Self::Wall(id, e) => write!(f, "wall {id}: {e}"),
             Self::Kerb(e) => write!(f, "kerbs: {e}"),
             Self::BadSetting(what) => write!(f, "{what} is out of range"),
+            Self::PointToPoint(what) => write!(f, "point-to-point tracks: {what}"),
             Self::Verify(what) => write!(f, "check failed: {what}"),
             Self::Io(e) => write!(f, "writing files: {e}"),
         }

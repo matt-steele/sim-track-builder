@@ -1,0 +1,97 @@
+//! Unit tests for the parent module.
+use super::*;
+use crate::kn5::NodeKind;
+use crate::math::Vec3;
+use crate::track::Frame;
+
+/// An open straight road along +X, `length` metres, 10 m wide.
+fn road(length: f64) -> Centreline {
+    let frames = (0..=length as usize)
+        .map(|x| {
+            Frame::flat(
+                Vec3::new(x as f64, 0.0, 0.0),
+                Vec3::new(1.0, 0.0, 0.0),
+                x as f64,
+                5.0,
+                5.0,
+            )
+        })
+        .collect();
+    Centreline::open(frames).unwrap()
+}
+
+/// Position stored in a marker's matrix.
+fn position(node: &Node) -> Vec3 {
+    let NodeKind::Dummy { matrix } = node.kind else {
+        panic!("not a dummy")
+    };
+    Vec3::new(
+        f64::from(matrix[12]),
+        f64::from(matrix[13]),
+        f64::from(matrix[14]),
+    )
+}
+
+/// Two slots and two boxes.
+const FEW: MarkerLayout = MarkerLayout {
+    grid_slots: 2,
+    pit_boxes: 2,
+};
+
+#[test]
+fn open_ends_puts_the_start_past_the_grid_and_the_finish_before_the_end() {
+    let shape = GridShape::default();
+    let (behind, _) = marker_extent(FEW, &shape);
+    let ends = open_ends(1_000.0, FEW, &shape, None).unwrap();
+    assert!((ends.start_m - (behind + START_MARGIN_M)).abs() < 1e-9);
+    assert!((ends.finish_m - (1_000.0 - FINISH_RUNOUT_M)).abs() < 1e-9);
+    // A start line the user placed is kept.
+    let placed = open_ends(1_000.0, FEW, &shape, Some(400.0)).unwrap();
+    assert_eq!(placed.start_m, 400.0);
+}
+
+#[test]
+fn open_ends_refuses_a_short_road_or_a_start_with_no_room_behind() {
+    let shape = GridShape::default();
+    let (behind, ahead) = marker_extent(FEW, &shape);
+    let needed = behind + START_MARGIN_M + ahead + FINISH_RUNOUT_M;
+    let short = open_ends(needed - 1.0, FEW, &shape, None);
+    assert!(matches!(short, Err(SceneError::OpenTooShort(n)) if (n - needed).abs() < 1e-9));
+    assert!(open_ends(needed + 1.0, FEW, &shape, None).is_ok());
+    assert!(matches!(
+        open_ends(1_000.0, FEW, &shape, Some(behind - 1.0)),
+        Err(SceneError::OpenTooShort(_))
+    ));
+    assert!(open_ends(f64::NAN, FEW, &shape, None).is_err());
+}
+
+#[test]
+fn ab_gates_stand_beyond_each_edge_at_the_start_and_finish() {
+    let line = road(200.0);
+    let ends = RoadEnds {
+        start_m: 40.0,
+        finish_m: 170.0,
+    };
+    let nodes = ab_gates(&line, ends, 3);
+    let names: Vec<_> = nodes.iter().map(|n| n.name.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            "AC_AB_START_L",
+            "AC_AB_START_R",
+            "AC_AB_FINISH_L",
+            "AC_AB_FINISH_R"
+        ]
+    );
+    // Left is towards -Z when heading +X; each marker a margin past the 5 m half width.
+    let side = 5.0 + GATE_MARGIN_M;
+    let expected = [(40.0, -side), (40.0, side), (170.0, -side), (170.0, side)];
+    for (node, (x, z)) in nodes.iter().zip(expected) {
+        let p = position(node);
+        assert!(
+            (p.x - x).abs() < 1e-4 && (p.z - z).abs() < 1e-4,
+            "{} at {p:?}",
+            node.name
+        );
+    }
+}

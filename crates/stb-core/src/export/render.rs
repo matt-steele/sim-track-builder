@@ -170,9 +170,9 @@ pub fn draw_track(
         .cycle()
         .take(pixels * 4)
         .collect();
-    // Stamp discs along each segment, the last wrapping back to the first.
+    // Stamp discs along each segment, the last wrapping back to the first on a loop.
     let radius = (line.mean_width() * view.px_per_m / 2.0).max(MIN_LINE_PX / 2.0);
-    for i in 0..line.len() {
+    for i in 0..line.steps() {
         let (a, b) = (
             view.project(line.wrapped(i).position),
             view.project(line.wrapped(i + 1).position),

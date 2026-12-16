@@ -94,8 +94,8 @@ fn outer_edge_steps_out_by_the_kerb_width_where_there_is_one() {
     // Plan north is -z, so the left side is at plan y = half width + kerb.
     assert!((left[at].y - (frames[at].half_width_left + 1.5)).abs() < 1e-9);
     assert!((right[at].y + (frames[at].half_width_right + 1.5)).abs() < 1e-9);
-    // At the start, no kerb: the road edge, as `edge` gives it.
-    assert_eq!(left[0], edge(frames, true)[0]);
+    // At the start, no kerb: the road edge.
+    assert_eq!(left[0], outer_edge(frames, &KerbBands::default(), true)[0]);
 }
 
 #[test]
@@ -162,4 +162,36 @@ fn a_circuit_over_itself_leaves_its_deck_to_the_land() {
         deck.iter()
             .all(|[l, r]| l.height_m == 8.0 && r.height_m == 8.0)
     );
+}
+
+#[test]
+fn an_open_road_with_kerbs_follows_their_outer_edge() {
+    // A 1.5 m left kerb over the last 40 m of a 100 m open road (T-071).
+    let road = Centreline::open(
+        (0..=10)
+            .map(|k| frame(f64::from(k) * 10.0, 0.0, f64::from(k) * 10.0))
+            .collect(),
+    )
+    .unwrap();
+    let kerbs = KerbBands {
+        spans: vec![crate::kerb::KerbSpan {
+            side: Side::Left,
+            start_s: 60.0,
+            length_m: 40.0,
+            width_m: 1.5,
+            height_m: 0.05,
+            profile: crate::kerb::KerbProfile::Flat,
+        }],
+        lap_m: road.length(),
+        closed: false,
+    };
+    let mut sources = LandSources::default();
+    sources.add_open_kerbed(&road, &kerbs, 4);
+    let ring = &sources.holes[0][0];
+    // 11 frames each side and 3 columns at each end, as without kerbs.
+    assert_eq!(ring.len(), 11 + 3 + 11 + 3);
+    // At 80 m the left side is the kerb's outer edge; it tapers back to the road at the end.
+    assert!((ring[8].1 - 6.5).abs() < 1e-9);
+    assert_eq!(ring[10], (100.0, 5.0));
+    assert_eq!(ring[11], (100.0, 2.5));
 }

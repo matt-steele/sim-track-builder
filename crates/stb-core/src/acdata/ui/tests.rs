@@ -47,6 +47,7 @@ fn run_labels() {
     // The two words the UI understands.
     assert_eq!(Run::Clockwise.label(), "clockwise");
     assert_eq!(Run::Anticlockwise.label(), "anticlockwise");
+    assert_eq!(Run::PointToPoint.label(), "point-to-point");
 }
 
 #[test]

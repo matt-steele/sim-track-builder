@@ -12,6 +12,15 @@
   (`track/centreline/open.rs`) is an open road; `Layout::open_centreline`
   (`layout/open_road.rs`) gives the layout from its start to its end.
 
+- **Export (2/4):** `Editor::build_export` asks `prepare_road` (`editor/export/open_road.rs`)
+  for the road: a point-to-point track gets the open road, its gates from
+  `scene::open_ends` (`RoadEnds`, `FINISH_RUNOUT_M`, `START_MARGIN_M`) and an open AI
+  line (`line::ai_open_centreline_on`). The scene builds open ribbons, places the
+  markers round `SceneSpec::start_m` and writes `scene::ab_gates` instead of the lap's
+  gates; the land meets the road's outline (`LandSources::add_open_kerbed`);
+  `fast_lane.ai` uses the open writer; `ui_track.json` says point-to-point. Pit lanes and
+  roads that cross themselves are refused for now.
+
 ## Follow-ups
 
 - None yet.

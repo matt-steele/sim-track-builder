@@ -101,6 +101,10 @@ impl Editor {
     /// `spec` with the sector lines' shares of `road` (the exported lap), whose start
     /// line may not be the layout's start.
     pub(super) fn with_timing(&self, mut spec: ExportSpec, road: &Centreline) -> ExportSpec {
+        // A point-to-point road is timed by its start and finish gates alone (T-071).
+        if spec.scene.ends.is_some() {
+            return spec;
+        }
         // The export's lap starts at its start line; find where that is on the layout.
         let start = road.frames()[0].position;
         let (start_s, _) = self.layout().position_of(start.x, -start.z, None);

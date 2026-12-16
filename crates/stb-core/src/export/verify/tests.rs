@@ -115,6 +115,27 @@ fn kn5_checks_catch_missing_pieces() {
     assert!(check_kn5(&write_kn5(&kn5).unwrap()).is_err());
     kn5.root.children.pop();
     kn5.root.children.push(Node::mesh("01ROAD1", mesh));
+    // The spawns alone are not enough: the track needs a lap gate or the A-to-B gates.
+    let missing = check_kn5(&write_kn5(&kn5).unwrap()).unwrap_err();
+    assert!(missing.to_string().contains("AC_TIME_0_L"), "{missing}");
+    let mut lap = kn5.clone();
+    for name in LAP_GATE {
+        lap.root
+            .children
+            .push(Node::dummy(name, crate::kn5::IDENTITY));
+    }
+    check_kn5(&write_kn5(&lap).unwrap()).unwrap();
+    // A point-to-point track (T-071) needs all four A-to-B gates once it has one.
+    kn5.root
+        .children
+        .push(Node::dummy(AB_GATES[0], crate::kn5::IDENTITY));
+    let missing = check_kn5(&write_kn5(&kn5).unwrap()).unwrap_err();
+    assert!(missing.to_string().contains(AB_GATES[1]), "{missing}");
+    for name in &AB_GATES[1..] {
+        kn5.root
+            .children
+            .push(Node::dummy(name, crate::kn5::IDENTITY));
+    }
     check_kn5(&write_kn5(&kn5).unwrap()).unwrap();
 }
 

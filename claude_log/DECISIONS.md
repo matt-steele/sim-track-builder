@@ -835,3 +835,28 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   stop at the end. **Alternatives:** a separate open-road type (every mesh, kerb, land
   and marker function takes a `Centreline`, so it would double them). **Why:** the pit
   lane already builds open ribbons from a `Centreline`; one flag lets the rest follow.
+- **2026-12-16:** A point-to-point export keeps the whole road, from the layout's start to
+  its end, and times it with `AC_AB_START_L/R` and `AC_AB_FINISH_L/R` (no `AC_TIME_n`
+  gates, so no sector lines). The grid, pit boxes and hotlap start sit round the start
+  gate exactly as round a circuit's start line (`place_markers` takes the line's
+  distance along the road). `ui_track.json` says `"run": "point-to-point"`, and a track
+  still on the default `circuit` tag gets `point-to-point` instead. **Alternatives:**
+  keep an `AC_TIME_0` gate on the start as well (some mods do; left out because the
+  ticket asks for no lap gate and AC would then count laps); sectors as `AC_TIME_1/2`
+  (unknown how AC reads them without gate 0). **Why:** the names the AC track guide and
+  rally mods use; the supervised AC check is queued to confirm.
+- **2026-12-16:** The automatic start gate of a point-to-point track goes on the run of
+  straights holding the first element, the grid behind it, at most 5 m
+  (`START_MARGIN_M`) past the room the grid needs; the finish gate is 30 m
+  (`FINISH_RUNOUT_M`) before the road's end, so cars can slow down. A straight chosen as
+  the start/finish still wins. **Alternatives:** the circuit's longest run (a hillclimb
+  starts at the bottom); a draggable finish (a follow-up, with the map work).
+  **Why:** fits the common hillclimb and sprint shape with no setup.
+- **2026-12-16:** Point-to-point exports refuse a pit lane and a road that passes over
+  itself, each with a message (`ExportError::PointToPoint`). **Why:** a pit lane joins
+  a lap at both ends and the land's bridge handling assumes a loop; both are follow-ups
+  if Matt wants them.
+- **2026-12-16:** `ai/fast_lane.ai` on a point-to-point track is the racing line from
+  the road's start to its end, written by the open-line writer the pit lane uses (no
+  speed limit). **Why:** the writer already handles a line with two ends; the AI-line
+  validator accepts an open fast lane only when the track has the A-to-B gates.

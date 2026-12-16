@@ -6,9 +6,14 @@ use super::state::Editor;
 use crate::export::{ExportError, ExportSpec};
 use crate::ground::LAND_MARGIN_M;
 use crate::ground::{LandSources, LandSpec, Landform, build_land};
+use crate::kerb::KerbBands;
 use crate::scene::{WallBuild, boundary_walls, boundary_walls_in, road_strips};
 use crate::surface::RoadSurface;
+use crate::terrain::{Overpasses, RoadSample};
 use crate::track::Centreline;
+
+/// Why a point-to-point road that crosses over itself cannot be exported yet.
+pub const NO_OVERPASS: &str = "a road that passes over itself is not supported yet";
 
 impl Editor {
     /// `spec` with the land round `road` (the exported lap), the scene's kerbs, pit lane
@@ -32,7 +37,7 @@ impl Editor {
         if let Some(ground) = &spec.scene.ground {
             sources.add_areas(&ground.mesh, &self.area_outlines(surface)?);
         }
-        sources.add_circuit(road, &spec.scene.kerbs);
+        add_road(&mut sources, road, &spec.scene.kerbs)?;
         let doc = self.document();
         let land = Landform::with_curves(doc.terrain_points(), doc.terrain_curves());
         let land_spec = self.document().land_blend().land(LandSpec::default());
@@ -73,6 +78,29 @@ impl Editor {
         let m = LAND_MARGIN_M;
         boundary_walls_in((edge.0 - m, edge.1 - m, edge.2 + m, edge.3 + m))
     }
+}
+
+/// Adds the exported `road` with its `kerbs` to `sources`: a circuit's two edge loops,
+/// or a point-to-point road's outline (T-071).
+///
+/// # Errors
+/// [`ExportError::PointToPoint`] for a point-to-point road that passes over itself,
+/// whose bridge the land does not leave room under yet.
+fn add_road(
+    sources: &mut LandSources,
+    road: &Centreline,
+    kerbs: &KerbBands,
+) -> Result<(), ExportError> {
+    if !road.is_open() {
+        sources.add_circuit(road, kerbs);
+        return Ok(());
+    }
+    let samples: Vec<RoadSample> = road.frames().iter().map(RoadSample::from_frame).collect();
+    if Overpasses::find(&samples).any() {
+        return Err(ExportError::PointToPoint(NO_OVERPASS));
+    }
+    sources.add_open_kerbed(road, kerbs, road_strips(road.frames()));
+    Ok(())
 }
 
 #[cfg(test)]

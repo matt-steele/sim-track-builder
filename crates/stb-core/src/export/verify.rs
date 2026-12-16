@@ -9,12 +9,15 @@ use crate::scene::{Surface, WALL_KEY};
 use crate::texture::{decode_dds, decode_png};
 
 /// Dummies every track needs.
-const REQUIRED_DUMMIES: [&str; 5] = [
-    "AC_START_0",
-    "AC_PIT_0",
-    "AC_HOTLAP_START_0",
-    "AC_TIME_0_L",
-    "AC_TIME_0_R",
+const REQUIRED_DUMMIES: [&str; 3] = ["AC_START_0", "AC_PIT_0", "AC_HOTLAP_START_0"];
+/// The lap gate a circuit is timed by.
+const LAP_GATE: [&str; 2] = ["AC_TIME_0_L", "AC_TIME_0_R"];
+/// The start and finish gates a point-to-point track is timed by instead (T-071).
+const AB_GATES: [&str; 4] = [
+    "AC_AB_START_L",
+    "AC_AB_START_R",
+    "AC_AB_FINISH_L",
+    "AC_AB_FINISH_R",
 ];
 /// A failed check.
 fn fail(what: impl Into<String>) -> ExportError {
@@ -38,13 +41,19 @@ fn check_kn5(bytes: &[u8]) -> Result<(), ExportError> {
         decode_dds(&texture.data).map_err(|e| fail(format!("texture {}: {e}", texture.name)))?;
     }
     let nodes = kn5.root.walk();
-    for name in REQUIRED_DUMMIES {
-        let found = nodes
+    let has = |name: &str| {
+        nodes
             .iter()
-            .any(|n| n.name == name && matches!(n.kind, NodeKind::Dummy { .. }));
-        if !found {
-            return Err(fail(format!("missing dummy {name}")));
-        }
+            .any(|n| n.name == name && matches!(n.kind, NodeKind::Dummy { .. }))
+    };
+    // A track is timed by a lap gate, or from A to B; check whichever it has started on.
+    let timing: &[&str] = if has(AB_GATES[0]) {
+        &AB_GATES
+    } else {
+        &LAP_GATE
+    };
+    if let Some(name) = REQUIRED_DUMMIES.iter().chain(timing).find(|n| !has(n)) {
+        return Err(fail(format!("missing dummy {name}")));
     }
     let known: Vec<&str> = Surface::ALL.iter().map(|s| s.key()).collect();
     let mut ground = 0;

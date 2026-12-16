@@ -23,11 +23,6 @@ fn vertex(p: Vec3) -> GroundVertex {
     }
 }
 
-/// A road edge's points, as the road ribbon builds them: `left` picks the left edge.
-fn edge(frames: &[Frame], left: bool) -> Vec<GroundVertex> {
-    outer_edge(frames, &KerbBands::default(), left)
-}
-
 /// Where the ground starts beside a road, one point per frame: the kerbs' outer edge
 /// as the kerb meshes build it (the road edge plus the kerb's width, outward), or the
 /// road edge where there is no kerb. `left` picks the left side.
@@ -130,21 +125,24 @@ impl LandSources {
     /// (left edge, the end across, the right edge back, the start across) is one seam
     /// and one hole. The ends carry the ribbon's own column vertices.
     pub fn add_open_road(&mut self, lane: &Centreline, strips: usize) {
-        let frames = lane.frames();
-        let mut ring = edge(frames, true);
-        ring.extend(
-            frames
-                .last()
-                .map(|f| across(f, strips, true))
-                .unwrap_or_default(),
-        );
-        ring.extend(edge(frames, false).into_iter().rev());
-        ring.extend(
-            frames
-                .first()
-                .map(|f| across(f, strips, false))
-                .unwrap_or_default(),
-        );
+        self.add_open_kerbed(lane, &KerbBands::default(), strips);
+    }
+
+    /// Adds an open road as [`Self::add_open_road`] does, with its `kerbs` (measured
+    /// along it): the sides of the outline are the kerbs' outer edges where there are
+    /// kerbs, as on a circuit (a point-to-point road, T-071). A kerb tapers to nothing
+    /// at its ends, so at the road's ends the outer edge is the road edge again and the
+    /// road's own columns join the sides.
+    pub fn add_open_kerbed(&mut self, road: &Centreline, kerbs: &KerbBands, strips: usize) {
+        let frames = road.frames();
+        let mut ring = outer_edge(frames, kerbs, true);
+        if let Some(end) = frames.last() {
+            ring.extend(across(end, strips, true));
+        }
+        ring.extend(outer_edge(frames, kerbs, false).into_iter().rev());
+        if let Some(start) = frames.first() {
+            ring.extend(across(start, strips, false));
+        }
         self.holes.push(vec![plans(&ring)]);
         let mut seam = ring.clone();
         seam.extend(ring.first().copied());

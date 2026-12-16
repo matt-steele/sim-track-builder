@@ -25,7 +25,7 @@ mod rows;
 mod test_support;
 mod widest_arc;
 
-pub use ai::{ai_centreline, ai_centreline_on};
+pub use ai::{ai_centreline, ai_centreline_on, ai_open_centreline_on};
 pub use contract::{
     AddedPoint, HandleEdit, HandleEdits, HandleKind, LineGenerator, LineHandle, LineInput,
     LinePoint, RacingLine,
