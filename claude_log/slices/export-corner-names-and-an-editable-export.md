@@ -2,7 +2,7 @@
 
 **Done when:** On Laguna Seca, name a corner in the editor, export, and the folder holds a sections.ini with that name plus the .stbtrack that reopens as the same track
 
-**Status:** in review (PRs #240, #241 and 3/3)
+**Status:** merged (PRs #240, #241, #244)
 
 ## What exists now
 
