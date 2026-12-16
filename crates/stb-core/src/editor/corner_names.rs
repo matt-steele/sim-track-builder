@@ -22,6 +22,8 @@ pub const CORNER_NAMES_FIELD: &str = "cornerNames";
 pub const MAX_CORNER_NAME_CHARS: usize = 40;
 /// Merge key prefix for typing in one element's name, so a word is one undo step.
 const NAME_KEY: &str = "corner-name";
+/// How close, as a share of the lap, two parts must be to count as touching.
+const JOIN_EPSILON: f64 = 1e-9;
 /// What a control character (a line break would split the ini line) becomes.
 const CONTROL_REPLACEMENT: char = ' ';
 /// A part that ends exactly on the start line ends at the lap's end, not its start.
@@ -64,6 +66,24 @@ pub(super) fn take_corner_names(
         .collect();
     extras.remove(CORNER_NAMES_FIELD);
     names
+}
+
+/// `parts` with neighbours of one name that meet end to start made into one, so a corner
+/// built from two elements (the usual hairpin) is one section.
+fn join_touching(parts: Vec<LapSection>) -> Vec<LapSection> {
+    let mut joined: Vec<LapSection> = Vec::with_capacity(parts.len());
+    for part in parts {
+        // Fold into the last part when it has the same name and ends where this begins.
+        match joined.last_mut() {
+            Some(last)
+                if last.text == part.text && (part.start - last.end).abs() < JOIN_EPSILON =>
+            {
+                last.end = part.end;
+            }
+            _ => joined.push(part),
+        }
+    }
+    joined
 }
 
 impl Document {
@@ -144,7 +164,7 @@ impl Editor {
             })
             .collect();
         parts.sort_by(|a, b| a.start.total_cmp(&b.start));
-        parts
+        join_touching(parts)
     }
 }
 

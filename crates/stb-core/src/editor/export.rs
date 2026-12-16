@@ -7,7 +7,7 @@ mod main_road;
 use super::history::History;
 use super::state::Editor;
 use crate::export::{
-    ExportError, ExportSpec, TrackFiles, build_track_files_with_ai, prepare_line, verify,
+    ExportError, ExportSpec, TrackFile, TrackFiles, build_track_files_with_ai, prepare_line, verify,
 };
 use crate::grid::GridShape;
 use crate::ground::{AreaOutline, clearance, ground_mesh, outline};
@@ -19,6 +19,9 @@ use crate::scene::{GroundScene, MarkerLayout, PitScene, marker_extent, outer_edg
 use crate::surface::{RoadSurface, lift};
 use crate::track::{Centreline, Frame, ThinSpec};
 use main_road::MainRoad;
+
+/// Extension of the save file placed in an export's folder.
+pub const SOURCE_EXTENSION: &str = "stbtrack";
 
 /// A built and checked track folder, ready to write.
 #[derive(Debug)]
@@ -56,6 +59,17 @@ impl BuiltTrack {
             wanted.pit_boxes,
             behind + ahead
         ))
+    }
+}
+
+impl BuiltTrack {
+    /// Adds the track's own save file (`<id>.stbtrack`) to the folder, so the export can
+    /// be opened again for editing (T-041). AC ignores files it does not know.
+    pub fn embed_source(&mut self, save_text: String) {
+        self.files.files.push(TrackFile {
+            path: format!("{}.{SOURCE_EXTENSION}", self.files.id),
+            bytes: save_text.into_bytes(),
+        });
     }
 }
 

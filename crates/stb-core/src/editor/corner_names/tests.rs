@@ -149,3 +149,30 @@ fn export_writes_sections_ini_only_when_corners_are_named() {
     let text = String::from_utf8(named.files.get("data/sections.ini").unwrap().to_vec()).unwrap();
     assert!(text.contains("TEXT=Turn One\r\n") && text.starts_with("[SECTION_0]"));
 }
+
+#[test]
+fn an_embedded_save_reopens_as_the_same_named_track() {
+    let mut ed = editor();
+    ed.set_corner_name(1, "Corkscrew", 1_000).unwrap();
+    let mut spec = ExportSpec::new("again");
+    spec.texture_side = 16;
+    let mut built = ed.build_export(&spec).unwrap();
+    assert!(built.files.get("again.stbtrack").is_none());
+    built.embed_source(ed.document().to_file_text("", "2026-01-01T00:00:00Z"));
+    let bytes = built.files.get("again.stbtrack").unwrap();
+    let back = open_file(std::str::from_utf8(bytes).unwrap()).unwrap();
+    assert_eq!(back.corner_name(1), Some("Corkscrew"));
+    assert_eq!(back.ids(), ed.document().ids());
+}
+
+#[test]
+fn neighbours_with_one_name_become_one_section() {
+    let mut ed = editor();
+    ed.set_corner_name(0, "Same", 1_000).unwrap();
+    ed.set_corner_name(1, "Same", 1_001).unwrap();
+    ed.set_corner_name(3, "Same", 1_002).unwrap();
+    let parts = ed.lap_sections(0.0);
+    // Elements 0 and 1 touch; element 3 does not touch them.
+    assert_eq!(parts.len(), 2);
+    assert!(parts[0].end > parts[0].start && parts[0].end <= parts[1].start);
+}

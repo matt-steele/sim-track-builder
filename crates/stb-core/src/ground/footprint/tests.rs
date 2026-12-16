@@ -1,5 +1,6 @@
 //! Unit tests for the parent module.
 use super::*;
+use crate::ground::ground_mesh;
 use crate::ground::test_support::rectangle;
 use crate::kerb::KerbBands;
 

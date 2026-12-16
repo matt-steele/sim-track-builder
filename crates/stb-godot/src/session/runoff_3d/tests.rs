@@ -111,6 +111,55 @@ fn the_stamp_counts_the_ground_with_no_areas_too() {
 }
 
 #[test]
-fn solve_ground_of_no_outlines_is_empty() {
-    assert!(solve_ground(&[]).is_empty());
+fn solving_no_clusters_or_only_failed_ones_draws_nothing() {
+    assert!(solve(&[]).is_empty());
+    assert!(preview_views(&[]).is_empty());
+    assert!(preview_views(&[None, None]).is_empty());
+}
+
+#[test]
+fn editing_one_area_keeps_the_ground_of_an_area_far_from_it() {
+    // A second area on the far side of the stadium shares no ground with the first.
+    let mut s = with_area();
+    let half = s.editor().layout().track_at(450.0).half_width;
+    let at = crate::session::runoff::tests::beside(&s, 450.0, half + 20.0);
+    assert_eq!(s.add_runoff_area_at("sand", at).expect("area"), "a2");
+    let _ = s.runoff_meshes();
+    let before = s.area_ground.clusters.clone();
+    // Raise the first area's point: only its cluster is solved again.
+    let knob = s.runoff_knobs()[0].at;
+    s.grab_runoff("a1/0", &from_side(knob)).unwrap();
+    assert!(s.drag_runoff(&from_side(knob + UP * 2.0)).unwrap());
+    let stamp = s.runoff_ground_stamp();
+    let (old, new) = (kept_parts(&before), kept_parts(&s.area_ground.clusters));
+    assert_eq!(new.len(), 2);
+    assert!(!same_ground(&old[0], &new[0]));
+    assert!(same_ground(&old[1], &new[1]));
+    assert!(stamp > 1);
+}
+
+/// The ground `set` keeps, cluster by cluster, read without changing it.
+fn kept_parts(set: &MemoSet<Vec<AreaOutline>, ClusterGround>) -> Vec<ClusterGround> {
+    set.kept_values()
+}
+
+/// Whether two kept clusters are the very same solve (not merely equal).
+fn same_ground(a: &ClusterGround, b: &ClusterGround) -> bool {
+    match (a, b) {
+        (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+        _ => false,
+    }
+}
+
+#[test]
+fn the_outlines_are_worked_out_once_per_document() {
+    let mut s = with_area();
+    let first = s.runoff_outlines();
+    assert_eq!(first, s.editor().runoff_outlines());
+    assert_eq!(s.runoff_outlines(), first);
+    assert_eq!(s.area_ground.outlines.made(), 1);
+    // An edit makes a new document, so the outlines are worked out again.
+    assert!(s.place_default_kerbs().expect("kerbs") > 0);
+    let _ = s.runoff_outlines();
+    assert_eq!(s.area_ground.outlines.made(), 2);
 }
