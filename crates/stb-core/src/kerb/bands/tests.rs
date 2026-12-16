@@ -14,6 +14,7 @@ fn kerb(id: &str, side: Side, start: Station, end: Station) -> Kerb {
         width_m: DEFAULT_WIDTH_M,
         height_m: DEFAULT_HEIGHT_M,
         profile: KerbProfile::Rounded,
+        look: crate::kerb::KerbLook::default(),
     }
 }
 
@@ -83,14 +84,14 @@ fn the_widest_overlapping_kerb_wins_and_sets_the_rise() {
     let mut bands = one_kerb();
     let mut wide = bands.spans[0].clone();
     wide.width_m = 2.0;
-    wide.profile = KerbProfile::Flat;
+    wide.shape = KerbProfile::Flat.shape();
     bands.spans.push(wide);
     let cross = bands.cross_at(Side::Left, 120.0).expect("a kerb");
     assert_eq!(cross.width_m, 2.0);
-    assert_eq!(cross.profile, KerbProfile::Flat);
+    assert_eq!(cross.shape, KerbProfile::Flat.shape());
     assert_eq!(cross.rise_at(0.5), 0.0);
     let rounded = KerbCross {
-        profile: KerbProfile::Rounded,
+        shape: KerbProfile::Rounded.shape(),
         ..cross
     };
     assert!((rounded.rise_at(0.5) - DEFAULT_HEIGHT_M).abs() < 1e-12);
@@ -195,4 +196,17 @@ fn bends_are_the_ends_and_the_taper_ends_wrapped_into_the_lap() {
     // On an open road they are left as they are.
     through.closed = false;
     assert!(through.bends(Side::Left)[3] > through.lap_m);
+}
+
+#[test]
+fn breaks_across_lists_each_profile_point_on_that_side() {
+    let mut bands = one_kerb();
+    // The rounded preset has its hump samples; the other side has none.
+    assert_eq!(
+        bands.breaks_across(Side::Left).len(),
+        crate::kerb::HUMP_SAMPLES
+    );
+    assert!(bands.breaks_across(Side::Right).is_empty());
+    bands.spans[0].shape = KerbProfile::Flat.shape();
+    assert!(bands.breaks_across(Side::Left).is_empty());
 }

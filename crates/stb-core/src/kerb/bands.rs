@@ -4,7 +4,8 @@
 
 use std::fmt;
 
-use super::model::{Kerb, KerbProfile, TAPER_M};
+use super::look::KerbShape;
+use super::model::{Kerb, TAPER_M};
 use crate::layout::{Layout, station_s};
 use crate::pit::Side;
 
@@ -26,7 +27,7 @@ pub struct KerbSpan {
     /// Highest rise, metres.
     pub height_m: f64,
     /// Shape across.
-    pub profile: KerbProfile,
+    pub shape: KerbShape,
 }
 
 impl KerbSpan {
@@ -62,21 +63,21 @@ impl KerbSpan {
 }
 
 /// A kerb's cross-section at one place: how wide it is and how it rises.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct KerbCross {
     /// Width out from the road edge, metres.
     pub width_m: f64,
     /// Highest rise, metres.
     pub height_m: f64,
     /// Shape across.
-    pub profile: KerbProfile,
+    pub shape: KerbShape,
 }
 
 impl KerbCross {
     /// The rise above the ground at `t` across (0 at the road edge, 1 at its outer edge).
     #[must_use]
     pub fn rise_at(&self, t: f64) -> f64 {
-        self.height_m * self.profile.rise(t)
+        self.height_m * self.shape.rise(t)
     }
 }
 
@@ -140,7 +141,7 @@ impl KerbBands {
                     length_m,
                     width_m: k.width_m,
                     height_m: k.height_m,
-                    profile: k.profile,
+                    shape: k.shape(),
                 })
             })
             .collect::<Result<_, _>>()?;
@@ -203,7 +204,7 @@ impl KerbBands {
                 // The height tapers with the width, so a tapered end keeps the
                 // kerb's slopes rather than standing up as a narrow wall.
                 height_m: k.height_m * (w / k.width_m).min(1.0),
-                profile: k.profile,
+                shape: k.shape.clone(),
             })
     }
 
@@ -225,6 +226,17 @@ impl KerbBands {
             .filter(|k| k.side == side)
             .flat_map(KerbSpan::bends)
             .map(wrap)
+            .collect()
+    }
+
+    /// Where across the kerbs on `side` their profiles bend (0 the road edge, 1 the
+    /// outer edge), so a mesh can put a column at each.
+    #[must_use]
+    pub fn breaks_across(&self, side: Side) -> Vec<f64> {
+        self.spans
+            .iter()
+            .filter(|k| k.side == side)
+            .flat_map(|k| k.shape.breaks())
             .collect()
     }
 

@@ -157,7 +157,7 @@ fn one_kerb(side: Side, lap_m: f64, closed: bool) -> KerbBands {
             length_m: 40.0,
             width_m: 1.2,
             height_m: 0.1,
-            profile: KerbProfile::Rounded,
+            shape: KerbProfile::Rounded.shape(),
         }],
         lap_m,
         closed,

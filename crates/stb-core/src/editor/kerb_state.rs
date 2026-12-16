@@ -5,7 +5,7 @@
 use super::document::EditError;
 use super::kerbs::KerbEnd;
 use super::state::Editor;
-use crate::kerb::{KerbBands, KerbError, KerbProfile, default_kerbs};
+use crate::kerb::{KerbBands, KerbError, KerbProfile, ProfilePoint, default_kerbs};
 use crate::layout::Station;
 use crate::pit::Side;
 
@@ -13,6 +13,8 @@ use crate::pit::Side;
 const WIDTH_KEY: &str = "kerb-width";
 /// Merge key prefix for height changes of one kerb.
 const HEIGHT_KEY: &str = "kerb-height";
+/// Merge key prefix for edits of one kerb's profile points.
+const POINTS_KEY: &str = "kerb-points";
 /// Merge key prefix for moves of one kerb's end.
 const END_KEY: &str = "kerb-end";
 
@@ -96,6 +98,21 @@ impl Editor {
         now_ms: u64,
     ) -> Result<(), EditError> {
         self.apply_surface(None, now_ms, |d, _| d.set_kerb_profile(id, profile))
+    }
+
+    /// Sets the points of kerb `id`'s cross profile (making it custom). Each edit is
+    /// its own undo step, as a change of preset is.
+    ///
+    /// # Errors
+    /// See [`super::Document::set_kerb_points`].
+    pub fn set_kerb_points(
+        &mut self,
+        id: &str,
+        points: Vec<ProfilePoint>,
+        now_ms: u64,
+    ) -> Result<(), EditError> {
+        let key = format!("{POINTS_KEY}:{id}");
+        self.apply_surface(Some(&key), now_ms, |d, _| d.set_kerb_points(id, points))
     }
 
     /// Moves kerb `id` to `side`.
