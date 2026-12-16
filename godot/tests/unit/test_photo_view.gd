@@ -102,8 +102,25 @@ func test_click_marks_while_marking_and_picks_otherwise() -> void:
 	check(picks.size() == 1, "pick")
 
 
+func test_click_drops_a_trace_point_while_tracing_before_marking() -> void:
+	var view := _view()
+	var traced: Array = []
+	var marks: Array = []
+	view.trace_clicked.connect(func(at: Vector2) -> void: traced.append(at))
+	view.photo_marked.connect(func(at: Vector2) -> void: marks.append(at))
+	view.trace_active = true
+	view.photo_marking = true
+	view.click(Vector2(10, 10), view.session)
+	check(traced.size() == 1 and marks.is_empty(), "trace point")
+	check(traced[0] == view.camera.to_map(Vector2(10, 10)), "at the click")
+
+
 func test_drawing_every_state() -> void:
 	var view := _view()
+	view.trace_points = PackedVector2Array([Vector2(0, 0), Vector2(40, 0), Vector2(40, 30)])
+	view.queue_redraw()
+	await view.get_tree().process_frame
+	view.trace_points = PackedVector2Array([Vector2(0, 0)])
 	view.photo_marking = true
 	view.photo_marks = PackedVector2Array([Vector2(0, 0), Vector2(50, 0)])
 	view.queue_redraw()
