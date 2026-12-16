@@ -56,6 +56,11 @@ impl Session {
             .element(index)
             .map(summary)
             .unwrap_or_default();
+        // A named corner leads with its name.
+        let text = match self.editor().document().corner_name(index) {
+            Some(name) => format!("{name} · {text}"),
+            None => text,
+        };
         if self.editor().document().in_start_run(index) {
             format!("{text}{START_MARK}")
         } else {

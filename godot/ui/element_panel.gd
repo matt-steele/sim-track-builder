@@ -6,11 +6,14 @@ extends "res://ui/panel.gd"
 
 const FieldRow := preload("res://ui/field_row.gd")
 const ElementProfile := preload("res://ui/element_profile.gd")
+const CornerName := preload("res://ui/corner_name.gd")
 
 var title := Label.new()
 var kind := OptionButton.new()
 var auto_length := CheckBox.new()
 var fields_box := VBoxContainer.new()
+## The corner's name, shown for a corner only.
+var corner_name: VBoxContainer = CornerName.new()
 ## The road profile section: apply a cross-section to this element, or camber it.
 var profile_section: VBoxContainer = ElementProfile.new()
 ## The field rows now shown, by field name.
@@ -30,6 +33,10 @@ func _build() -> void:
 	auto_length.text = "Automatic length"
 	auto_length.toggled.connect(set_auto_length)
 	add_child(auto_length)
+	corner_name.setup(session)
+	corner_name.edited.connect(func() -> void: edited.emit())
+	corner_name.failed.connect(func(message: String) -> void: failed.emit(message))
+	add_child(corner_name)
 	profile_section.setup(session)
 	profile_section.edited.connect(func() -> void: edited.emit())
 	profile_section.failed.connect(func(message: String) -> void: failed.emit(message))
@@ -88,4 +95,5 @@ func refresh() -> void:
 	kind.select(TrackSession.kind_names().find(session.kind_name(at)))
 	auto_length.visible = rows.has(TrackSession.length_field())
 	auto_length.set_pressed_no_signal(session.length_is_auto(at))
+	corner_name.refresh()
 	profile_section.refresh()
