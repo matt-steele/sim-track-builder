@@ -256,3 +256,54 @@ func test_simplify_drops_points_of_a_band_and_says_so() -> void:
 	check(panel.simplify_note.text == panel.ALREADY_SIMPLE_TEXT, panel.simplify_note.text)
 	panel.select_area("a1")
 	check(panel.simplify_note.text == "", "the note clears with the selection")
+
+
+func test_the_draw_menu_lists_every_surface_and_the_buttons_wait_for_a_curve() -> void:
+	var panel := _panel()
+	check(panel.draw_menu.get_popup().item_count == TrackSession.runoff_surfaces().size(), "surface menu")
+	check(panel.draw_menu.text == panel.DRAW_AREA_TEXT, "idle text")
+	check(not panel.make_button.visible and not panel.cancel_button.visible and not panel.undo_point_button.visible, "buttons hidden")
+
+
+func test_clicks_draw_a_curve_and_make_adds_the_area_and_selects_it() -> void:
+	var counts := {}
+	var panel := _panel(counts)
+	panel.start_drawing("gravel")
+	panel.refresh()
+	check(panel.adding() and panel.adding_kind == panel.Adding.CURVE, "drawing")
+	check(panel.hint.text == panel.CURVE_HINT_TEXT, "curve hint")
+	check(panel.make_button.disabled, "make waits")
+	panel.tapped(Helpers.beside_left(panel.session, 100.0, 40.0))
+	panel.refresh()
+	check(panel.make_button.disabled and panel.draw_menu.text == panel.DRAWING_TEXT % 1, "one click is not enough")
+	panel.tapped(Helpers.beside_left(panel.session, 200.0, 40.0))
+	panel.refresh()
+	check(not panel.make_button.disabled and panel.make_button.visible, "two clicks can be made")
+	check(panel.make_curve(), "made")
+	check(panel.selected_area == "a2" and not panel.adding(), "new area selected")
+	check(panel.session.runoff_views().size() == 2, "area added")
+	check(not panel.make_curve(), "nothing to make when idle")
+
+
+func test_undo_point_and_cancel_drop_the_curve() -> void:
+	var panel := _panel()
+	panel.start_drawing("sand")
+	panel.tapped(Helpers.beside_left(panel.session, 100.0, 40.0))
+	panel.undo_curve_point()
+	panel.refresh()
+	check(panel.curve.points.is_empty() and panel.undo_point_button.disabled, "undone")
+	panel.tapped(Helpers.beside_left(panel.session, 100.0, 40.0))
+	panel.cancel_drawing()
+	check(not panel.adding() and not panel.curve.active(), "cancelled")
+	panel.start_drawing("sand")
+	panel.start_adding_band("grass")
+	check(not panel.curve.active(), "another add replaces the curve")
+
+
+func test_a_refused_curve_reports_failure() -> void:
+	var counts := {}
+	var panel := _panel(counts)
+	panel.start_drawing("sand")
+	panel.tapped(Helpers.beside_left(panel.session, 100.0, 40.0))
+	check(not panel.make_curve(), "one click is refused")
+	check(counts["failed"] == 1 and not panel.adding(), "reported and stopped")

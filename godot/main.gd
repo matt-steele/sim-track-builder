@@ -603,6 +603,7 @@ func sync_runoff_view() -> void:
 	view.runoff_area = runoff_panel.selected_area
 	view.runoff_selected = runoff_panel.selected_handle
 	view.runoff_adding = runoff_panel.adding()
+	view.runoff_curve = runoff_panel.curve.points
 	map_area.preview.runoff_editing = runoff_panel.editing()
 	map_area.preview.runoff_selected = runoff_panel.selected_handle
 
