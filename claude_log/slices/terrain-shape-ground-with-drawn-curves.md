@@ -2,7 +2,7 @@
 
 **Done when:** a terrain curve drawn on the map (add, move, remove points, each with its own height) raises or lowers the land along it with its own top width and falloff, undoes cleanly, shows in the 3D preview, and a CI fixture with curves exports with ground-gaps and stb-validate passing
 
-**Status:** in review (PRs 1/3 to 3/3)
+**Status:** merged (PRs #267, #268, #269)
 
 ## What exists now
 
