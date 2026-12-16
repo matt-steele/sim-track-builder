@@ -62,6 +62,24 @@ fn points_and_lines_are_picked_by_nearness() {
 }
 
 #[test]
+fn lines_are_kept_while_a_curves_points_stay_the_same() {
+    // Two views in a row make the line once; a new width keeps it; a move remakes it.
+    let (mut session, id) = drawn();
+    let first = session.land_curves();
+    let changes = session.curve_lines.changes();
+    assert_eq!(session.land_curves(), first);
+    assert_eq!(session.curve_lines.changes(), changes);
+    session.set_land_curve_shape(&id, 9.0, 50.0).unwrap();
+    let _ = session.land_curves();
+    assert_eq!(session.curve_lines.changes(), changes);
+    session
+        .move_land_curve_point(&id, 2, [100.0, 30.0])
+        .unwrap();
+    let _ = session.land_curves();
+    assert!(session.curve_lines.changes() > changes);
+}
+
+#[test]
 fn the_nearer_of_two_curves_wins_a_pick() {
     // A second curve 10 m north of the first: with both in reach, the nearer is picked.
     let (mut session, id) = drawn();
@@ -92,12 +110,10 @@ fn nearest_insert_never_puts_a_point_before_the_first() {
     // At the very start the new point still goes after point 0; a lone point takes 1.
     let (session, _) = drawn();
     let curve = &session.editor.document().terrain_curves()[0];
-    assert_eq!(nearest_insert(curve, (0.0, 0.0), 1.0), Some((0.0, 1)));
-    let lone = TerrainCurve {
-        points: curve.points[..1].to_vec(),
-        ..curve.clone()
-    };
-    assert_eq!(nearest_insert(&lone, (0.5, 0.0), 1.0), Some((0.5, 1)));
+    let line = line_of(&curve.points);
+    assert_eq!(nearest_insert(&line, 3, (0.0, 0.0), 1.0), Some((0.0, 1)));
+    let single = line_of(&curve.points[..1]);
+    assert_eq!(nearest_insert(&single, 1, (0.5, 0.0), 1.0), Some((0.5, 1)));
 }
 
 #[test]
