@@ -2,7 +2,7 @@
 
 **Done when:** On the Laguna Seca save with the 3D preview showing, moving a drivable area point shows in under 100 ms (was 283 ms) and changing a straight's length in under 150 ms (was 650 ms), with the terrain fit off the main thread, measured by scripts/time-edit.sh
 
-**Status:** in review (PRs #242, #245, and the wrap-up PR)
+**Status:** merged (PRs #242, #245, #247)
 
 ## What exists now
 
