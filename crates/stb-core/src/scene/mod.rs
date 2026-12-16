@@ -32,8 +32,8 @@ pub use build::{
 };
 pub use error::SceneError;
 pub use fit::{
-    MIN_GRASS_M, fit_grass_width, fit_markers, fit_markers_at, start_on_straight, starting_at,
-    straightest_start,
+    MIN_GRASS_M, fit_grass_width, fit_markers, fit_markers_at, start_on_straight,
+    start_sample_distance, starting_at, straightest_start,
 };
 pub use kerb::{KERB_STRIPE_TILE_M, KERB_STRIPS, kerb_meshes, kerb_nodes, outer_edges};
 pub use layout::{

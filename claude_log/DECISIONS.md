@@ -729,3 +729,19 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 - **2026-12-16 (review):** A deck reaches at most twice its plan reach, along the road, from a sample that overlaps the lower road; before, a whole run of samples near a lower road became a deck if any one crossed it, so a leg running on beside the road after a crossing stood clear for 200 m. **Alternative:** cap the run at a fixed length (would not scale with the bridge's height).
 - **2026-12-16 (review):** Under a deck and along its edges, the ground is left as it is only where it is at least 3 m below the deck; otherwise it meets the deck as at any road. **Alternatives:** always clamp to 3 m below (the review found a pit about 3 m under the road at each bridge end in the preview, and a 3 to 4 m trench beside a deck at grade in the export); blend the clearance in from the bridge's ends (still digs a trench beside a deck at grade). **Why:** the ground either meets the road or is clearly another level, never a ledge just under it.
 
+
+## Road mesh and materials: better look without photos (T-175)
+
+- **2026-12-16:** This thread delivers T-175's road wear; terrain colour drift and baked
+  ambient shadow (the rest of T-175) are left as follow-ups in the slice note. **Why:** the
+  wear needs the lap alignment first and is a full stack on its own.
+- **2026-12-16 (lap alignment):** the road atlas is laid out from the export's lap start,
+  and the preview restarts its circuit there for drawing the road (`lap_frames`), using
+  `Editor::export_lap` (the chosen or automatic start line, else the straightest stretch,
+  moved to the next sample as `starting_at` does). **Alternatives:** lay the export's atlas
+  out from the layout's start (the export's lap wraps through it mid-piece, so a mesh row
+  would need a cut and a wrapped UV at the layout start, in both builders); rotate the whole
+  preview road (kerbs, walls and areas are measured from the layout's start, so every
+  preview part would move). **Why:** one change on the preview side, none in the export.
+  The preview also uses the export's lap length for the pit lane's place in the atlas
+  (it used the last frame's distance, 2 m short). Reverse: `TerrainSession::set_lap(None)`.
