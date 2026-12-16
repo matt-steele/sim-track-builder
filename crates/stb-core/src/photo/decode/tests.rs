@@ -89,3 +89,27 @@ fn undecodable_names_its_reason() {
         PhotoError::Undecodable("why".to_owned())
     );
 }
+
+/// A tiny JPEG whose header claims 16,000 by 16,000 pixels.
+const FORGED_JPEG: &[u8] = include_bytes!("fixtures/forged_huge.jpg");
+/// A tiny PNG whose header claims 60,000 by 60,000 pixels.
+const FORGED_PNG: &[u8] = include_bytes!("fixtures/forged_huge.png");
+
+#[test]
+fn a_forged_huge_header_is_refused_before_anything_is_allocated() {
+    for (kind, bytes) in [("image/jpeg", FORGED_JPEG), ("image/png", FORGED_PNG)] {
+        let error = decode_image(kind, bytes).unwrap_err();
+        assert!(
+            error.to_string().contains("outside 1 to"),
+            "{kind}: {error}"
+        );
+    }
+}
+
+#[test]
+fn the_size_check_accepts_the_limit_and_refuses_beyond_it() {
+    assert!(check_size(MAX_DECODE_SIDE, 1).is_ok());
+    assert!(check_size(MAX_DECODE_SIDE + 1, 1).is_err());
+    assert!(check_size(1, MAX_DECODE_SIDE + 1).is_err());
+    assert!(check_size(0, 5).is_err());
+}
