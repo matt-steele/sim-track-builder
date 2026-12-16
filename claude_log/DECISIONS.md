@@ -858,6 +858,54 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 - **2026-12-16 (review):** The height weighting is softened by one land grid cell (`1 / (d² + 16 m²)²`). **Why:** with almost no softening a closed or self-crossing curve meeting itself at two heights changed height within centimetres there (a wall on the 4 m grid); now it is a slope over several metres. On the line the height is now within a few centimetres of the eased height where the grade changes, exact on an even grade.
 - **2026-12-16 (review):** The app keeps each curve's sampled line while its points are unchanged (`MemoSet` in `session/land_curve.rs`), so a drag resamples only the dragged curve.
 
+## Terrain: procedural terrain (T-042)
+
+- **2026-12-16:** Generated relief is a live layer of the natural ground, saved as four
+  settings (`terrainRelief`: seed, height, hill size, roughness) and added in
+  `Landform::height_at` beside the terrain points and curves. **Alternatives:** a
+  "Generate" button that bakes the noise into terrain points (hundreds of points, slow to
+  evaluate, and the settings could not be changed afterwards); a stored height grid (a
+  large save, and the grid would not follow a layout moved off it). **Why:** the export
+  and the 3D preview already read the natural ground from `Landform`, so both see the
+  same hills, the land keeps meeting the road through the track's falloff settings, and
+  the settings stay editable and undoable. GeoTIFF import (T-058, next slice) can add a
+  sampled grid to the same `Landform`.
+- **2026-12-16:** The noise is our own seeded 2D gradient noise (`ground/relief/noise.rs`,
+  a splitmix64 hash per lattice corner, quintic fade), summed in layers half as wide each
+  time down to 8 m (two land grid cells), at most 6 layers, each layer's lattice turned
+  0.6 rad. **Alternatives:** the `noise` or `fastnoise-lite` crates (a dependency whose
+  output may change between versions, which would move saved hills); simplex noise
+  (patent-free now, but more code for no visible gain at these scales). **Why:** a saved
+  track must rebuild exactly the same hills on every machine, and about 40 lines do it.
+- **2026-12-16:** "Height" means about the real rise and fall: the summed layers are
+  scaled by their usual peak (0.5 of the gradient noise's bound, `TYPICAL_PEAK`) rather
+  than their theoretical one. 12 m asked gives roughly 10 m between the lowest and highest
+  of 160,000 samples. `Relief::bound_m` (1.41 times half the height) stays a true bound
+  for the land's blend reach. **Why:** scaling by the true bound made hills about 60%
+  as tall as asked.
+- **2026-12-16:** The relief is the same everywhere, including beside the road; the land
+  meets the road through the existing falloff (20 m default, widening to keep within the
+  steepest bank). **Alternatives:** fade the relief in over a set distance from the road
+  (needs the road's distance inside `Landform`, which has no road today). **Why:** the
+  falloff already guarantees the land meets the road with no gaps, and the user controls
+  it on the same card. Follow-up if cuttings beside the road look too frequent.
+- **2026-12-16 (review):** The noise uses no library trigonometry: corner gradients come
+  from a written-out table of 16 unit directions and the layer turn from written-out
+  cosine and sine, so the hills are bit-identical on Linux, Windows and macOS (a libm
+  `sin` can differ in the last bit). Each layer's seed steps by `LAYER_SEED_STRIDE`.
+- **2026-12-16 (review):** Settings that would make cliffs are refused: `Relief::steepness`
+  (height over each layer's wavelength, weighted by the layers' shares) must be at most
+  `MAX_RELIEF_STEEPNESS` (0.6). The steepest 4 m step measured is about 1.2 times it, so
+  every accepted setting stays under about a 0.75 grade (the land's banks reach 1:1).
+  **Alternatives:** height over hill size alone (misses roughness: fine layers on wide
+  hills still made 1.2 grades); clamping the slope in the noise (flat-topped artefacts).
+  Before this, 120 m of relief in 50 m hills reached about 6:1.
+- **2026-12-16:** Turning relief on or off is always its own undo step; setting changes
+  within a moment merge (one slider drag is one step), as with the falloff settings.
+- **2026-12-16:** CI exports and validates `relief-circuit.stbtrack` (the terrain circuit
+  with 30 m of relief in 300 m hills). The 5 km timing fixture is unchanged; locally it
+  takes about 750 ms, and about 840 ms with 30 m of relief added (the land's blend reaches
+  further), both under the 1 s requirement.
 ## Track layout: point-to-point tracks
 
 - **2026-12-16:** Point-to-point is a document setting (`pointToPoint: true` in the save,

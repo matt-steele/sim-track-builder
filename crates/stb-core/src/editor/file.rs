@@ -54,6 +54,17 @@ fn element_ids(save: &Value) -> Vec<String> {
     })
 }
 
+/// Takes the land's shape out of `doc`'s extra fields: terrain points and curves, the
+/// falloff settings and the generated relief (T-042). Each is kept only when it reads
+/// and is within range; otherwise it stays an extra and the track goes without.
+fn take_land(doc: &mut Document) {
+    let extras = &mut doc.meta.scenario_extras;
+    doc.terrain = super::terrain::take_terrain(extras);
+    doc.terrain_curves = super::terrain_curves::take_curves(extras);
+    doc.land_blend = super::land_blend::take_land_blend(extras);
+    doc.relief = super::terrain_relief::take_relief(extras);
+}
+
 /// Opens an app file or bare save as a document.
 ///
 /// # Errors
@@ -107,11 +118,8 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     doc.default_profile = super::profile::take_default(&mut doc.meta.scenario_extras);
     // And off-track areas, only when every station sits on this track.
     doc.runoff = super::runoff::take_runoff(&mut doc.meta.scenario_extras, &doc.ids);
-    // Terrain points and curves are world positions, so they only need to read and check.
-    doc.terrain = super::terrain::take_terrain(&mut doc.meta.scenario_extras);
-    doc.terrain_curves = super::terrain_curves::take_curves(&mut doc.meta.scenario_extras);
-    // The land's falloff settings, when they read and are within range.
-    doc.land_blend = super::land_blend::take_land_blend(&mut doc.meta.scenario_extras);
+    // The land's shape: world positions and settings, so they only need to read and check.
+    take_land(&mut doc);
     // Kerbs, only when every end sits on this track.
     doc.kerbs = super::kerbs::take_kerbs(&mut doc.meta.scenario_extras, &doc.ids);
     // Walls, only when every one is good and sits on this track.
@@ -178,6 +186,7 @@ impl Document {
         self.write_terrain(&mut save);
         self.write_terrain_curves(&mut save);
         self.write_land_blend(&mut save);
+        self.write_relief(&mut save);
         self.write_kerbs(&mut save);
         self.write_walls(&mut save);
         self.write_grid(&mut save);
