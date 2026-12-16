@@ -912,3 +912,16 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   finish line in this slice. **Why:** a switch is one click and undoes in one step; the
   finish line's place follows the export rule, so drawing it shows what AC will get
   without a new saved field. Dragging it is a follow-up.
+- **2026-12-16 (review):** The point-to-point AI line starts from rest and brakes to a
+  stop at the road's end (`acdata::write_run`), and the finish gate sits where a car at
+  the line's free speed there can still stop at the AI braking rate, at least 30 m from
+  the end (`acdata::run_out_m`, measured on the layout's own road so the map and export
+  agree). **Alternatives:** a fixed run-out; a run-out setting; extending the road past
+  the user's end. **Why:** a fixed 30 m left AI at 49 m/s with nowhere to stop; sizing
+  from the speed needs no new setting, and the user's road stays as drawn.
+- **2026-12-16 (review):** A point-to-point road whose ends lie within their half widths
+  plus 10 m of each other is refused before anything else is built ("the road finishes
+  where it starts"). **Alternatives:** clip kerbs and areas at the ends. **Why:** a
+  circuit just made point-to-point otherwise failed on a kerb, an area or a false
+  overpass with a misleading message, and clipping would still export a run-out over
+  the grid.

@@ -7,23 +7,15 @@ use crate::kn5::read_kn5;
 use crate::pit::test_support::{ids, stadium_spec};
 use crate::texture::decode_dds;
 
-#[test]
-fn the_preview_wear_is_the_exports() {
-    // The stadium's exported road macro decodes to the preview's image, to within
-    // the block compression's error.
-    let mut editor = Editor::default();
-    editor
-        .open(
-            Document::from_track(stadium_spec(), ids(), FileMeta::default()),
-            0,
-        )
-        .unwrap();
+/// Checks `editor`'s preview wear is its export's (exported as `id`): the road macro
+/// decodes to the preview's image, to within the block compression's error.
+fn assert_preview_is_export(editor: &Editor, id: &str) {
     let spec = ExportSpec {
         texture_side: 64,
-        ..ExportSpec::new("stadium")
+        ..ExportSpec::new(id)
     };
     let built = editor.build_export(&spec).unwrap();
-    let kn5 = read_kn5(built.files.get("stadium.kn5").unwrap()).unwrap();
+    let kn5 = read_kn5(built.files.get(&format!("{id}.kn5")).unwrap()).unwrap();
     let texture = kn5
         .textures
         .iter()
@@ -41,6 +33,30 @@ fn the_preview_wear_is_the_exports() {
         .filter(|(a, b)| a.abs_diff(**b) > 24)
         .count();
     assert!(off * 100 < worn, "{off} of {worn} worn texels differ");
+}
+
+#[test]
+fn the_preview_wear_is_the_exports() {
+    let mut editor = Editor::default();
+    editor
+        .open(
+            Document::from_track(stadium_spec(), ids(), FileMeta::default()),
+            0,
+        )
+        .unwrap();
+    assert_preview_is_export(&editor, "stadium");
+}
+
+#[test]
+fn a_point_to_point_track_previews_the_wear_it_exports() {
+    // The CI hillclimb: an open road, worn along its open AI line (T-071).
+    let text =
+        include_str!("../../../../stb-validate/tests/fixtures/hillclimb-point-to-point.stbtrack");
+    let mut editor = Editor::default();
+    editor
+        .open(crate::editor::open_file(text).unwrap(), 0)
+        .unwrap();
+    assert_preview_is_export(&editor, "hillclimb");
 }
 
 #[test]

@@ -94,7 +94,10 @@ impl fmt::Display for KerbError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NotOnLayout(id) => write!(f, "kerb {id} is not on the track"),
-            Self::Backwards(id) => write!(f, "kerb {id} ends before it starts"),
+            Self::Backwards(id) => write!(
+                f,
+                "kerb {id} ends before it starts: on an open road a kerb cannot run past the road's start"
+            ),
         }
     }
 }
