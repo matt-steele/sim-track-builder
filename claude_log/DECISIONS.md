@@ -628,3 +628,11 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 
 - **2026-12-16:** All widths keeps corner radii in metres (re-derives tightness) and pins unset straight lengths. **Alternatives:** warn and offer to keep radii (rejected: the scaling was never wanted); leave straights unpinned (rejected: default length follows width, so the lap still grew). **Why:** a width change must not undo the layout (T-146). Reverse: use `set_width` in `Document::set_all_widths`.
 - **2026-12-16:** T-148 is met by pointing a broken loop's message at Auto-close, since Close loop already falls back to it (T-101). **Alternative:** a new dialog (rejected: more UI for the same action).
+
+## 2026-12-16 Drivable areas and verges: list by corner and verge simplify (T-151, T-130)
+- **Done when:** the Drivable areas list groups Laguna Seca's 63 areas under a heading per corner (or by layer), a map click and a list click select the same area, and Simplify drops a verge band's unneeded points without moving its edge.
+- **Choice (list):** group by corner with a heading row per corner, ordered along the lap, with "By layer" kept as the other order (Up and Down move the stack, so that order stays one click away). The corner is the layout corner nearest the area's middle, computed on the fly, so nothing is saved and old tracks group on open. The map selecting a row already worked while a tool is open, so the list only gained scrolling the selected row into view.
+- **Alternatives:** rename areas after their corner (changes saved names, and breaks when corners change); a filter by surface (not asked, easy later); a tree control (heavier, harder to test).
+- **Choice (simplify):** greedy, one point at a time, accepting a drop only when the rebuilt boundary stays within 0.1 m of the original in plan and the area still builds. Points with a height offset (and neighbours) are never dropped, so heights are unchanged. A band along a straight shrinks to the few points its 45 degree ends need; a band round a corner keeps what shapes it.
+- **Alternatives:** Douglas-Peucker on offsets only (ignores the corner's curve, so a band could cut a corner); a fixed wider spacing (same problem); making the button band-only (any area works the same way, so it is on every area).
+

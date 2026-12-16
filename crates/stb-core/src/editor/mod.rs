@@ -52,6 +52,7 @@ mod runoff_band;
 mod runoff_defaults;
 mod runoff_edit;
 mod runoff_fields;
+mod runoff_simplify;
 mod runoff_state;
 mod sector_state;
 mod sectors;

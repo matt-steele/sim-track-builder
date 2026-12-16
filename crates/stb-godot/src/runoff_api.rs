@@ -16,7 +16,7 @@ fn map(at: Vector2) -> [f64; 2] {
     [f64::from(at.x), f64::from(at.y)]
 }
 
-/// One area as `{id, name, surface, layer, error, ring, outer, knots}`.
+/// One area as `{id, name, surface, layer, error, ring, outer, knots, corner, along_m}`.
 fn view_dict(v: &AreaView) -> VarDictionary {
     let mut d = VarDictionary::new();
     d.set("id", &GString::from(&v.id));
@@ -27,6 +27,8 @@ fn view_dict(v: &AreaView) -> VarDictionary {
     d.set("ring", &points(v.ring.clone()));
     d.set("outer", &points(v.outer.clone()));
     d.set("knots", &points(v.knots.clone()));
+    d.set("corner", v.corner as i64);
+    d.set("along_m", v.along_m);
     d
 }
 
@@ -152,6 +154,16 @@ impl TrackSession {
             self.session
                 .add_runoff_band_at(&surface.to_string(), width_m, (map(from), map(to))),
         )
+    }
+
+    /// Drops the boundary points area `id` does not need; returns `{removed, error}`.
+    #[func]
+    fn simplify_runoff_area(&mut self, id: GString) -> VarDictionary {
+        let result = self.session.simplify_runoff_area(&id.to_string());
+        let mut d = VarDictionary::new();
+        d.set("removed", result.as_ref().map_or(0, |&n| n as i64));
+        d.set("error", &outcome(result.map(|_| ())));
+        d
     }
 
     /// Drags handle `id` to map position `at`; one drag is one undo step.
