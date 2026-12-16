@@ -47,6 +47,7 @@ pub use decks::Deck;
 pub use error::LandError;
 pub use holes::HoleIndex;
 pub use seams::{NearestSeam, SeamIndex, conform};
+pub use sources::{open_road_rings, open_road_seams};
 
 /// How far the land reaches past the road, pit lane and areas, metres.
 pub const LAND_MARGIN_M: f64 = 100.0;

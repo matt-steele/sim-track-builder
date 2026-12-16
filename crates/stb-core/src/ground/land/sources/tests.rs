@@ -195,3 +195,53 @@ fn an_open_road_with_kerbs_follows_their_outer_edge() {
     assert_eq!(ring[10], (100.0, 5.0));
     assert_eq!(ring[11], (100.0, 2.5));
 }
+
+#[test]
+fn areas_beside_a_road_do_not_repeat_its_seam() {
+    // A 20 by 10 rectangle with a road along its top edge (y = 10) as the land holds it.
+    let outline = rectangle(
+        "a",
+        (0.0, 0.0, 20.0, 10.0),
+        0,
+        SurfaceKind::Gravel,
+        &|_, _| 1.0,
+    );
+    let mesh = ground_mesh(std::slice::from_ref(&outline)).unwrap();
+    let top = |y: f64| GroundVertex {
+        x: y,
+        y: 10.0,
+        height_m: 1.0,
+    };
+    let road = vec![top(-5.0), top(30.0)];
+    let mut sources = LandSources::default();
+    sources.add_areas_beside(&mesh, &[outline], &[road]);
+    // Up 10, across 20 (not added), down 10: 20 seams, none along y = 10.
+    assert_eq!(sources.seams.len(), 20);
+    assert!(sources.seams.iter().all(|s| s.iter().any(|v| v.y < 10.0)));
+}
+
+#[test]
+fn an_open_road_has_a_ring_and_seams_for_each_stretch_on_the_ground() {
+    // Frames 0..=10 of a straight road, the middle three a bridge deck.
+    let road = straight(100.0);
+    let mut decks = vec![false; road.frames().len()];
+    decks[4..=6].fill(true);
+    let rings = open_road_rings(&road, 4, &decks);
+    let seams = open_road_seams(&road, 4, &decks);
+    // Two stretches (frames 0..=3 and 7..=10), each a ring and one seam that runs round
+    // the road's own end but not across the deck's end.
+    assert_eq!(rings.len(), 2);
+    assert_eq!(seams.len(), 2);
+    // The first stretch's ring is its left edge, its end columns (at the road's start,
+    // the start columns only), and its right edge back.
+    assert_eq!(rings[0].len(), 4 + 4 + 3);
+    // With no deck the ring is the one the land's hole uses.
+    let whole = open_road_rings(&road, 4, &[]);
+    let mut sources = LandSources::default();
+    sources.add_open_road(&road, 4, &[]);
+    assert_eq!(whole.len(), 1);
+    assert_eq!(
+        whole[0].iter().map(GroundVertex::plan).collect::<Vec<_>>(),
+        sources.holes[0][0]
+    );
+}

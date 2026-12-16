@@ -32,11 +32,15 @@ impl Editor {
         // Seams in the order they should win where they cross: pit, areas, road last
         // (its kerbs' outer edge where it has kerbs).
         let mut sources = LandSources::default();
+        let mut lane_seams = Vec::new();
         if let Some(pit) = &spec.scene.pit {
             sources.add_open_road(&pit.lane, road_strips(pit.lane.frames()), &pit.decks);
+            // The areas were cut out of the lane, so they share its edges (T-212).
+            lane_seams = pit.ground_seams();
         }
         if let Some(ground) = &spec.scene.ground {
-            sources.add_areas(&ground.mesh, &self.area_outlines(surface)?);
+            let outlines = self.area_outlines(surface)?;
+            sources.add_areas_beside(&ground.mesh, &outlines, &lane_seams);
         }
         add_road(&mut sources, road, &spec.scene.kerbs)?;
         let doc = self.document();

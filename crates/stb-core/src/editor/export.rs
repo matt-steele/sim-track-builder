@@ -12,7 +12,7 @@ use crate::export::{
     verify,
 };
 use crate::grid::GridShape;
-use crate::ground::{AreaOutline, clearance, ground_mesh, outline};
+use crate::ground::{AreaOutline, clearance, ground_mesh_around, outline};
 use crate::kerb::KerbBands;
 use crate::pit::Side;
 use crate::pit::{PitExportError, pit_export, pit_lane_scene};
@@ -238,7 +238,8 @@ impl Editor {
 
     /// `spec` with the track's drivable off-track areas, if it has any: their solved
     /// ground mesh, and how far they reach beyond each edge measured from the start
-    /// line of `road` (the exported lap), so the grass bands give way to them.
+    /// line of `road` (the exported lap), so the grass bands give way to them. The pit
+    /// lane's ground is the lane's, not an area's: areas end on its edge (T-212).
     ///
     /// # Errors
     /// [`ExportError::Area`] naming the first area that cannot be built, or
@@ -258,7 +259,7 @@ impl Editor {
         let start = road.frames()[0].position;
         let (start_s, _) = layout.position_of(start.x, -start.z, None);
         spec.scene.ground = Some(GroundScene {
-            mesh: ground_mesh(&outlines)?,
+            mesh: ground_mesh_around(&outlines, &PitScene::rings_of(spec.scene.pit.as_ref()))?,
             clearance: clearance(&outlines, layout, &self.fitting_kerb_bands())
                 .starting_at(start_s),
         });

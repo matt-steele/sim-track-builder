@@ -63,11 +63,39 @@ pub struct AreaOutline {
     pub outer: Vec<GroundVertex>,
 }
 
+/// The layer of a cutout: above every area, so it always wins the triangles it covers.
+pub const CUTOUT_LAYER: u32 = u32::MAX;
+
 impl AreaOutline {
+    /// A cutout: the ground inside `ring` (a road lying on the ground, such as the pit
+    /// lane) belongs to that road, not to any area. It is triangulated with the areas
+    /// so the areas end exactly on the road's edge, with the road's own vertices and
+    /// heights, and then left out of the mesh (T-212, T-213).
+    #[must_use]
+    pub fn cutout(id: &str, ring: Vec<GroundVertex>) -> Self {
+        Self {
+            id: id.to_string(),
+            surface: super::SurfaceKind::Asphalt,
+            layer: CUTOUT_LAYER,
+            seam: Vec::new(),
+            outer: ring,
+        }
+    }
+
+    /// Whether this is a [`Self::cutout`] rather than an area.
+    #[must_use]
+    pub fn is_cutout(&self) -> bool {
+        self.layer == CUTOUT_LAYER
+    }
+
     /// The indices in [`Self::ring`] of the outer boundary's vertices between the two
-    /// anchors: the only ones that may move. Anchors and the seam hold the road's height.
+    /// anchors: the only ones that may move. Anchors and the seam hold the road's height;
+    /// a cutout's ring is the road's own edge, so none of it moves.
     #[must_use]
     pub fn outer_interior(&self) -> std::ops::Range<usize> {
+        if self.is_cutout() {
+            return 0..0;
+        }
         1..self.outer.len().saturating_sub(1)
     }
 
@@ -317,6 +345,8 @@ pub fn outline(
     Ok(outline)
 }
 
+#[cfg(test)]
+mod cutout_tests;
 #[cfg(test)]
 mod edge_tests;
 #[cfg(test)]
