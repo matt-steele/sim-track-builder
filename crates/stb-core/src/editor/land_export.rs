@@ -75,4 +75,6 @@ impl Editor {
 }
 
 #[cfg(test)]
+mod boundary_tests;
+#[cfg(test)]
 mod tests;
