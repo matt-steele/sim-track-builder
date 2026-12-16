@@ -96,7 +96,7 @@ impl Document {
     }
 
     /// Drops everything anchored to the element at `index`, which is being removed:
-    /// elevation points, profile slices, areas, kerbs, walls with an end on it, sector
+    /// elevation points, profile slices, areas, kerbs, walls and tree bands with an end on it, sector
     /// lines, a separate timing line and its corner name.
     pub(super) fn drop_places_on(&mut self, index: usize) {
         self.drop_elevation_on(index);
@@ -104,6 +104,7 @@ impl Document {
         self.drop_runoff_on(index);
         self.drop_kerbs_on(index);
         self.drop_walls_on(index);
+        self.drop_tree_bands_on(index);
         self.drop_sector_lines_on(index);
         self.drop_timing_line_on(index);
         self.drop_corner_name_on(index);
@@ -127,6 +128,7 @@ impl Document {
             go(&mut wall.start);
             go(&mut wall.end);
         }
+        self.tree_band_stations().for_each(&go);
         self.sectors
             .iter_mut()
             .flatten()

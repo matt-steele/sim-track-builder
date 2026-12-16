@@ -1,7 +1,7 @@
 //! The top-down layout editor's model (VIZ-12): the element list with stable ids,
 //! every edit the editor offers (add, insert, remove, change type, set a field,
 //! widths, close the loop (or auto-close it), rotate, racing line points, elevation points, profile
-//! slices, off-track areas, land terrain points, kerbs, walls, sector lines, the grid and pit boxes), undo and redo, `.stbtrack` files and the
+//! slices, off-track areas, land terrain points, kerbs, walls, tree bands, sector lines, the grid and pit boxes), undo and redo, `.stbtrack` files and the
 //! built-in presets. Engine-free, so the Godot app is a thin view over it.
 //!
 //! Every successful edit rebuilds the layout at once, so the preview and the
@@ -75,6 +75,9 @@ mod terrain_relief;
 mod terrain_state;
 mod timing_line;
 mod trace;
+mod tree_scatter;
+mod tree_state;
+mod trees;
 mod wall;
 mod wall_export;
 mod wall_state;
@@ -133,4 +136,6 @@ pub use terrain_curves::TERRAIN_CURVES_FIELD;
 pub use terrain_relief::RELIEF_FIELD;
 pub use timing_line::TIMING_LINE_FIELD;
 pub use trace::{TRACE_TOO_SIMPLE, TraceReport};
+pub use tree_scatter::BandTrees;
+pub use trees::{BandEnd, TREE_BANDS_FIELD, TreeRule};
 pub use wall::{WALL_FIELD, WallEnd};

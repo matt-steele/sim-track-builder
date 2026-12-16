@@ -21,6 +21,7 @@ use crate::layout::{
     start_for_rotation,
 };
 use crate::pit::PitLaneSpec;
+use crate::scenery::TreeBand;
 use crate::sky::SkySettings;
 use crate::timing::SectorLine;
 use crate::wall::Wall;
@@ -89,6 +90,8 @@ pub struct Document {
     pub(super) photo: Option<BackgroundPhoto>,
     /// Walls, barriers and fences (T-022); see `editor::wall`.
     pub(super) walls: Vec<Wall>,
+    /// Tree bands (T-043); see `editor::trees`.
+    pub(super) trees: Vec<TreeBand>,
     /// The grid and pit box design (T-023); see `editor::grid`.
     pub(super) grid: GridDesign,
     /// The track's picker details (B-09); see `editor::details`.
@@ -170,6 +173,7 @@ impl Document {
             kerbs: Vec::new(),
             photo: None,
             walls: Vec::new(),
+            trees: Vec::new(),
             grid: GridDesign::default(),
             details: TrackDetails::default(),
             sectors: None,

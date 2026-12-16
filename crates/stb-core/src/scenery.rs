@@ -1,0 +1,28 @@
+//! Scenery round the track (T-043): trees for now, decor later (see the scenery
+//! proposal in the project files).
+//!
+//! The user edits rules, not trees. A [`TreeBand`] is anchored to the road like a
+//! wall: a stretch, a side, a gap from the road edge and a depth, with a density, a
+//! spacing, a species mix and a seed. [`scatter_band`] turns it into trees with a
+//! seeded Poisson disc scatter that keeps clear of the road, the kerbs, the pit lane,
+//! the drivable areas and the walls ([`Keepout`]), so the same file always gives the
+//! same trees and they follow every layout edit.
+
+mod band;
+mod keepout;
+mod rng;
+mod scatter;
+mod species;
+
+pub use band::{
+    DEFAULT_CLEAR_M, DEFAULT_DENSITY_PER_HA, DEFAULT_DEPTH_M, DEFAULT_FROM_ROAD_M,
+    DEFAULT_MIN_SPACING_M, MAX_DENSITY_PER_HA, MAX_DEPTH_M, MAX_FROM_ROAD_M, MAX_HEIGHT_SCALE,
+    MAX_MIN_SPACING_M, MAX_TREE_BANDS, MAX_TREE_SEED, MIN_DENSITY_PER_HA, MIN_DEPTH_M,
+    MIN_HEIGHT_SCALE, MIN_MIN_SPACING_M, SpeciesMix, TREE_BAND_ID_PREFIX, TreeBand, TreeError,
+};
+pub use keepout::{Keepout, ROAD_CLEAR_M, WALL_CLEAR_M};
+pub use rng::{SeededRng, tree_id};
+pub use scatter::{
+    ATTEMPTS_PER_TREE, BandWall, MAX_TREES_PER_BAND, ScatterInput, Tree, band_span, scatter_band,
+};
+pub use species::TreeSpecies;
