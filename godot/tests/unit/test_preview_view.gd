@@ -113,6 +113,9 @@ func test_the_pit_lane_is_drawn_in_the_road_material_and_removed() -> void:
 func test_walls_are_drawn_in_their_kind_material_and_removed() -> void:
 	# Adding a wall and redrawing adds instances for its meshes; removing it frees them.
 	var view := _view()
+	# The boundary wall is switched off so only the added wall is counted.
+	check(view._session.set_boundary_wall(false) == "", "switch the boundary wall off")
+	view.update_track()
 	check(view.walls.is_empty(), "walls before adding")
 	var edge: PackedVector2Array = view._session.edge(0)
 	var made: Dictionary = view._session.add_wall_between("armco", edge[2], edge[10], true)
@@ -128,6 +131,15 @@ func test_walls_are_drawn_in_their_kind_material_and_removed() -> void:
 	check(view._session.remove_wall(made["id"]) == "", "remove wall")
 	view.rebuild()
 	check(view.walls.is_empty(), "walls after removing")
+
+
+func test_the_boundary_wall_is_drawn_until_switched_off() -> void:
+	var view := _view()
+	check(not view.walls.is_empty(), "boundary wall not drawn")
+	check(view.walls[0].material_override == view.track_materials.for_part("wall_concrete"), "boundary is concrete")
+	check(view._session.set_boundary_wall(false) == "", "switch off")
+	view.update_track()
+	check(view.walls.is_empty(), "boundary wall still drawn")
 
 
 func test_hidden_preview_waits_until_shown() -> void:
@@ -603,3 +615,133 @@ func test_start_drive_without_a_track_does_nothing() -> void:
 	var view: SubViewportContainer = add(PreviewView.new())
 	view.start_drive()
 	check(not view.drive.active, "no track, no drive")
+
+
+## The preview editing Land terrain points, looking down on the open ground 200 m north
+## of the stadium's middle; returns it with that spot's map position in `spot[0]`.
+func _terrain_view(spot: Array) -> SubViewportContainer:
+	var view := _view()
+	var ground: Vector3 = view.orbit.target + Vector3(0, 0, -200)
+	spot.append(Vector2(ground.x, ground.z))
+	view.orbit.target = ground
+	view.orbit.distance = 120.0
+	view._apply_camera()
+	view.terrain_editing = true
+	return view
+
+
+## The pixel over map position `at` on the ground shown.
+func _pixel_over(view: SubViewportContainer, at: Vector2) -> Vector2:
+	var height: float = view.preview.ground_height(at.x, at.y)
+	return view.camera.unproject_position(Vector3(at.x, height, at.y))
+
+
+## A left click (press and release, no movement) at `pixel`.
+func _click(view: SubViewportContainer, pixel: Vector2) -> void:
+	view.handle_input(_button(MOUSE_BUTTON_LEFT, true, pixel))
+	view.handle_input(_button(MOUSE_BUTTON_LEFT, false, pixel))
+
+
+func test_terrain_mode_shows_pins_and_its_hint() -> void:
+	var spot := []
+	var view := _terrain_view(spot)
+	var id: String = view._session.add_land_point_at(spot[0])["id"]
+	view.terrain_selected = id
+	check(view._hint.text == PreviewView.HINT_TERRAIN_TEXT, "hint")
+	check(view.land_markers.pins.size() == 1, "pin not shown")
+	check(view.land_markers.pins[0].get_meta("id") == id, "selection not shown")
+	view.terrain_adding = true
+	view.terrain_editing = false
+	check(view.land_markers.pins.is_empty() and not view.terrain_adding, "not turned off")
+	check(view._hint.text == PreviewView.HINT_TEXT, "hint not restored")
+
+
+func test_terrain_click_adds_a_point_and_never_places_the_handle() -> void:
+	var spot := []
+	var view := _terrain_view(spot)
+	var tapped := []
+	view.terrain_tapped.connect(func(at: Vector2) -> void: tapped.append(at))
+	view.terrain_adding = true
+	_click(view, _pixel_over(view, spot[0]))
+	check(tapped.size() == 1 and tapped[0].distance_to(spot[0]) < 1.0, "not tapped at the spot")
+	check(not view.preview.has_handle(), "handle placed while editing points")
+
+
+func test_terrain_click_picks_the_point_and_a_drag_pans() -> void:
+	var spot := []
+	var view := _terrain_view(spot)
+	var id: String = view._session.add_land_point_at(spot[0])["id"]
+	view.terrain_selected = ""
+	var picked := []
+	view.terrain_point_picked.connect(func(p: String) -> void: picked.append(p))
+	var pixel := _pixel_over(view, spot[0])
+	_click(view, pixel)
+	check(picked == [id], "point not picked")
+	# A press that moves pans the camera and picks nothing.
+	view.handle_input(_button(MOUSE_BUTTON_LEFT, true, pixel))
+	view.handle_input(_motion(pixel + Vector2(80, 0), Vector2(80, 0)))
+	view.handle_input(_button(MOUSE_BUTTON_LEFT, false, pixel + Vector2(80, 0)))
+	check(picked.size() == 1, "drag picked a point")
+
+
+func test_a_terrain_point_over_the_road_can_be_picked() -> void:
+	# A point placed on the road stays reachable: its pin rises above the road surface.
+	var view := _view()
+	var s: TrackSession = view._session
+	var on_road: Vector2 = s.edge(TrackSession.EDGE_CENTRE)[10]
+	var id: String = s.add_land_point_at(on_road)["id"]
+	view.terrain_editing = true
+	var pin: Node3D = view.land_markers.pins[0]
+	var head: Vector3 = pin.position + Vector3.UP * view.land_markers.SHAFT_LENGTH_M * pin.scale.y
+	var picked := []
+	view.terrain_point_picked.connect(func(p: String) -> void: picked.append(p))
+	check(view._click_terrain(head + Vector3(0, 50, 0), Vector3.DOWN), "pin not picked")
+	check(picked == [id], "wrong point picked")
+
+
+func test_click_terrain_misses_and_without_a_track() -> void:
+	var bare: SubViewportContainer = add(PreviewView.new())
+	check(not bare._click_terrain(Vector3.ZERO, Vector3.DOWN), "used with no track")
+	var spot := []
+	var view := _terrain_view(spot)
+	var sky: Vector3 = view.camera.transform.origin
+	check(not view._click_terrain(sky, Vector3.UP), "picked in the sky")
+	view.terrain_adding = true
+	check(not view._click_terrain(sky, Vector3.UP), "added in the sky")
+	view.terrain_adding = false
+	var empty := Vector3(spot[0].x, 100, spot[0].y)
+	check(not view._click_terrain(empty, Vector3.DOWN), "picked with no points")
+
+
+func test_on_left_terrain_only_clicks_on_release() -> void:
+	var spot := []
+	var view := _terrain_view(spot)
+	var tapped := []
+	view.terrain_tapped.connect(func(at: Vector2) -> void: tapped.append(at))
+	view.terrain_adding = true
+	var origin := Vector3(spot[0].x, 100, spot[0].y)
+	check(view._on_left_terrain(true, Vector2.ZERO, origin, Vector3.DOWN), "press not used")
+	check(tapped.is_empty(), "tapped on press")
+	check(view._on_left_terrain(false, Vector2.ZERO, origin, Vector3.DOWN), "release not used")
+	check(tapped.size() == 1, "not tapped on release")
+
+
+func test_set_terrain_selected_redraws_the_pins() -> void:
+	var spot := []
+	var view := _terrain_view(spot)
+	var id: String = view._session.add_land_point_at(spot[0])["id"]
+	view.terrain_selected = id
+	check(view.land_markers.pins[0].get_meta("base") == view.land_markers.SELECTED_SCALE, "not highlighted")
+	view.terrain_selected = ""
+	check(view.land_markers.pins[0].get_meta("base") == 1.0, "highlight kept")
+
+
+func test_sync_land_markers_follows_the_track() -> void:
+	var spot := []
+	var view := _terrain_view(spot)
+	view._session.add_land_point_at(spot[0])
+	view.update_track()
+	check(view.land_markers.pins.size() == 1, "new point not shown")
+	view.terrain_editing = false
+	view._sync_land_markers()
+	check(view.land_markers.pins.is_empty(), "pins shown while not editing")

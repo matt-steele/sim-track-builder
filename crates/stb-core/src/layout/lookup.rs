@@ -80,6 +80,35 @@ impl Layout {
 }
 
 impl Layout {
+    /// Like [`Layout::position_of`], but only looks within `window_m` metres of
+    /// centreline distance `around_s`, so a drag stays on the road it started on and
+    /// never jumps to another part of the track that passes close by (T-153). On a
+    /// circuit the window wraps over the start line.
+    #[must_use]
+    pub fn position_near(&self, x: f64, y: f64, around_s: f64, window_m: f64) -> (f64, f64) {
+        // Step 1: the window as ranges on the lap; a circuit's window wraps at either end.
+        let (low, high) = (around_s - window_m, around_s + window_m);
+        let mut ranges = vec![(low.max(0.0), high.min(self.length_m))];
+        if self.closed && low < 0.0 {
+            ranges.push(((low + self.length_m).max(0.0), self.length_m));
+        }
+        if self.closed && high > self.length_m {
+            ranges.push((0.0, (high - self.length_m).min(self.length_m)));
+        }
+        // Step 2: the closest point of any range to the pointer (the first range always exists).
+        let mut ranges = ranges.into_iter();
+        let mut best = self.position_of(x, y, ranges.next());
+        for range in ranges {
+            let found = self.position_of(x, y, Some(range));
+            if found.1.abs() < best.1.abs() {
+                best = found;
+            }
+        }
+        best
+    }
+}
+
+impl Layout {
     /// The index of the sample nearest plan point `(x, y)`, the lowest of equally
     /// near ones, searched within `range` (metres) when given. A whole-lap search
     /// uses the layout's [`SampleGrid`](super::nearest::SampleGrid) (T-029); a range,

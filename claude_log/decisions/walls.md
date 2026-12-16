@@ -37,3 +37,11 @@ Done when: the 3D preview draws every wall that fits the layout, as the export b
 - **Walls stand on the preview's ground** (the natural ground fitted to the road), not the export's collision probe, so they can differ by centimetres from the export on steep land. Alternative: build the full collision ground for the preview; too slow for live edits.
 - **One material per wall kind** through preview parts `wall_concrete`, `wall_tyrewall`, `wall_armco`, `wall_catchfence` (`TrackShaders.part_shading`); Armco and fence use the cut-out shader like the export's alpha-tested materials.
 - **Golden `ui_preview_walls.png` was made on a Linux software-GL machine, not CI.** If CI's picture differs beyond tolerance, refresh it with `scripts/visual-check.sh ... --update` from the CI artifact. Existing goldens were left untouched.
+
+## Walls and barriers: snapping and boundary wall (2026-12-16)
+
+Done when: a wall end follows only the road it started on, walls stand clear of kerbs, and every export has a wall round the edge of the land.
+
+- **A dragged end searches only 300 m either side of where it is** (T-153), rather than the whole lap, so passing near an infield road or the other leg of a hairpin never snaps it across; a fast pointer catches up over the next moves. A new wall's second click is held to 1,500 m of the first, the same idea. Alternatives: lock to the element the end started on (a wall crossing several elements would not drag along them); show the followed road on the map (not built yet).
+- **A wall's gap is at least the kerb's width** (T-176): the wall steps out where a kerb is wider than its gap and returns after it. The saved gap is untouched. Alternative: refuse such walls (too fussy for a drag).
+- **The boundary wall is automatic and always on** (T-091): four 6 m concrete walls, one per side of the land's bounding box, standing inside the box by a land spacing plus the wall's thickness so they stay on built ground. Alternatives: follow the land's actual outline (more meshes for no gain on a rectangular land); a per-track switch (needs a saved setting and UI; left as a follow-up). Reverse: drop the `boundary_walls` call in `editor/land_export.rs`.

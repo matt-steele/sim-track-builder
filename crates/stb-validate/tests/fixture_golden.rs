@@ -4,6 +4,10 @@
 use stb_core::editor::{Editor, open_file};
 use stb_core::export::{ExportSpec, write_files};
 
+#[allow(
+    dead_code,
+    reason = "shared by several test files, each uses part of it"
+)]
 mod common;
 use common::{EXPORT_WARNINGS, TEXTURE_SIDE, assert_warnings, validate};
 
@@ -63,8 +67,12 @@ fn a_steep_circuit_exports_with_its_ground_meeting_the_road() {
     let report = validate(&folder);
     let text = report.to_text();
     assert!(text.contains("[PASS] ground-gaps"), "{text}");
-    let mut expected = vec!["warning: ai/fast_lane.ai: the road climbs or drops"];
-    expected.extend(EXPORT_WARNINGS);
+    // The surfaces check runs before the AI line's, so the wall warning comes first.
+    let mut expected = vec![
+        EXPORT_WARNINGS[0],
+        "warning: ai/fast_lane.ai: the road climbs or drops",
+    ];
+    expected.extend(&EXPORT_WARNINGS[1..]);
     assert_warnings(&report, &expected);
 }
 

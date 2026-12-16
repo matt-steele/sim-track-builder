@@ -20,3 +20,13 @@ Reversible choices made while building Matt's P1 elevation and profile tickets, 
 - **Delete: right-click a bar**, beside Remove slice and the Delete key (T-106).
 - **Copy curve and Paste curve in the slice card** (T-107). The copy is the whole cross-section, points and pivot, so the pasted slice draws exactly the same shape; the clipboard lives in the session (cleared on restart, not saved), and a paste is one undo step. Alternative: points only; rejected because a camber pinned at the left edge would change meaning under a centre pivot.
 - **Not done**: U-12's "Apply to element with a ramp length" and the corner inspector's "Camber this corner", and U-11's numeric table. Larger designs; suggest as their own slice.
+
+## 2026-12-16: easier editing (T-149, T-150, T-128)
+
+- **The elevation spline is left as it is.** Heights already use a monotone cubic (PCHIP), which cannot overshoot a point's height. The Laguna report's "18% became 24%" is the peak grade of a smooth ease between level points (about 1.5 times the average), so changing the spline would move every saved elevation. Alternative: cap slopes at knots so the peak grade equals the average; it would flatten crests and change existing tracks, so it is a separate choice for Matt.
+- **A new profile slice takes the default profile** (T-150), not the slice before it. Reverse: restore `shape_before` in `profile_edit.rs`.
+- **T-128 extras read as "Duplicate ahead"**, the one button from the road-profile mockup still missing (copy and paste exist). The ticket text is not in the repo, so this is my reading. The copy goes 50 m ahead (a constant), and a refused place says so in the card.
+- **Distance fields reuse `UnitSpin`**, so they follow metric or imperial like the other lengths.
+- **Apply to element lays four slices:** a default slice one ramp before the element, the chosen shape at its start and end, and a default slice one ramp after (ramps of under 1 m are dropped). Slices already in that stretch are replaced. Why: the blend is between neighbouring slices, so this holds the shape over the element and returns to the default outside it. Alternative: keep old slices; rejected because they would fight the held shape. Ramp default is 30 m (`DEFAULT_RAMP_M`).
+- **Camber this corner banks into the turn** (left turn falls left, as the road drains to the inside), using the same ramps. Reverse by picking the other preset in the same section.
+- **The two lists became tables** (slice list on the map card, new point table on the Elevation card), instead of adding a second list.

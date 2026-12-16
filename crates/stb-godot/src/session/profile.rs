@@ -148,6 +148,33 @@ impl Session {
             .map_err(describe_error)
     }
 
+    /// Adds a slice `ahead_m` metres past slice `id` (wrapping a circuit) with the
+    /// same cross-section; returns the new id.
+    ///
+    /// # Errors
+    /// An unknown slice, a distance that is not a number, or a refused edit, as text.
+    pub fn duplicate_profile_slice_ahead(
+        &mut self,
+        id: &str,
+        ahead_m: f64,
+    ) -> Result<String, String> {
+        // Find where the slice is now, then step ahead along the lap.
+        let from = self
+            .profile_slices()
+            .iter()
+            .find(|v| v.id == id)
+            .map(|v| v.s)
+            .ok_or_else(|| format!("there is no profile slice {id}"))?;
+        if !ahead_m.is_finite() {
+            return Err(format!("{ahead_m} is not a distance along the track"));
+        }
+        let station = self.station_at(self.lap_distance(from + ahead_m))?;
+        let now = self.now();
+        self.editor
+            .duplicate_profile_slice(id, station, now)
+            .map_err(describe_error)
+    }
+
     /// Removes slice `id`.
     ///
     /// # Errors

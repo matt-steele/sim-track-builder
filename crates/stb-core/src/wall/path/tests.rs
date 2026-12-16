@@ -11,7 +11,7 @@ fn sections(kind: WallKind, side: Side, start: Station, end: Station) -> Vec<Wal
     let layout = stadium();
     let wall = Wall::new("w1", kind, side, start, end);
     let span = wall_span(&wall, &ids(), &layout).unwrap();
-    wall_sections(&wall, span, &layout, &|s| s / 100.0)
+    wall_sections(&wall, span, &layout, &|s| s / 100.0, &|_| 0.0)
 }
 
 #[test]
@@ -74,4 +74,24 @@ fn the_outside_face_of_a_turn_is_longer_than_its_centreline() {
     );
     let layout = stadium();
     assert!(s.last().unwrap().along_m > layout.element_length_m(1));
+}
+
+#[test]
+fn a_wall_stands_beyond_a_kerb_that_is_wider_than_its_gap() {
+    let layout = stadium();
+    let wall = Wall::new(
+        "w1",
+        WallKind::Concrete,
+        Side::Left,
+        Station::new("e1", 0.0),
+        Station::new("e1", 0.5),
+    );
+    let span = wall_span(&wall, &ids(), &layout).unwrap();
+    // A 5 m kerb is wider than the 3 m default gap, so the wall stands past it...
+    let past = wall_sections(&wall, span, &layout, &|_| 0.0, &|_| 5.0);
+    assert!((past[0].near.z + ROAD_WIDTH_M / 2.0 + 5.0).abs() < 1e-6);
+    // ...and a narrow one leaves the gap as set.
+    let narrow = wall_sections(&wall, span, &layout, &|_| 0.0, &|_| 1.0);
+    let gap = ROAD_WIDTH_M / 2.0 + crate::wall::DEFAULT_OFFSET_M;
+    assert!((narrow[0].near.z + gap).abs() < 1e-6);
 }

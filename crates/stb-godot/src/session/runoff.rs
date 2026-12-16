@@ -4,7 +4,7 @@
 //! about the selected handle. Map coordinates are metres, x east and y south.
 
 use stb_core::editor::kind_of;
-use stb_core::ground::{GroundVertex, RunoffArea, edge_height, knots, point_info};
+use stb_core::ground::{GroundVertex, RunoffArea, corner_number, edge_height, knots, point_info};
 use stb_core::layout::{PlanPoint, station_s};
 use stb_core::pit::Side;
 
@@ -41,6 +41,11 @@ pub struct AreaView {
     pub outer: Vec<[f32; 2]>,
     /// The knots: start anchor, boundary points, end anchor.
     pub knots: Vec<[f32; 2]>,
+    /// The number of the corner it is beside (counting from 1 in lap order), or 0
+    /// when the layout has no corner.
+    pub corner: usize,
+    /// How far along the lap its middle is, metres, which orders the list.
+    pub along_m: f64,
 }
 
 /// One area handle as the map draws it.
@@ -111,6 +116,24 @@ fn side_name(side: Side) -> &'static str {
 }
 
 impl Session {
+    /// An area's corner number and how far along the lap its middle is, metres, or
+    /// `None` for a station that is not on the layout.
+    fn area_place(&self, area: &RunoffArea) -> Option<(usize, f64)> {
+        let (ids, layout) = (self.editor.document().ids(), self.editor.layout());
+        // Step 1: both anchors as distances; on a circuit the end may be past the lap.
+        let start = station_s(&area.start, ids, layout)?;
+        let mut end = station_s(&area.end, ids, layout)?;
+        if layout.closed && end < start {
+            end += layout.length_m;
+        }
+        // Step 2: the middle, wrapped back onto the lap, and the corner beside it.
+        let mut middle = f64::midpoint(start, end);
+        if layout.closed {
+            middle = middle.rem_euclid(layout.length_m);
+        }
+        Some((corner_number(layout, middle).unwrap_or(0), middle))
+    }
+
     /// The areas, from the bottom of the stack to the top (the order to draw them in).
     #[must_use]
     pub fn runoff_areas(&self) -> Vec<&RunoffArea> {
@@ -156,6 +179,7 @@ impl Session {
                     ),
                     Err(e) => (describe_error(e), Vec::new(), Vec::new()),
                 };
+                let place = self.area_place(area);
                 let spots = knots(area, doc.ids(), self.editor.layout(), &surface, &kerbs);
                 let view = AreaView {
                     id: area.id.clone(),
@@ -166,6 +190,8 @@ impl Session {
                     ring,
                     outer,
                     knots: spots.map(map_points).unwrap_or_default(),
+                    corner: place.map_or(0, |(corner, _)| corner),
+                    along_m: place.map_or(0.0, |(_, along)| along),
                 };
                 (area.layer, i, view)
             })

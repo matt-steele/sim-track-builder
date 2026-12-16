@@ -2,7 +2,12 @@
 ## the map and can be dragged), add a point where the map is next clicked, and pick a
 ## point from the list. The selected point's height and radius are edited in the
 ## inspector (terrain_inspector.gd). Point drags on the map come here as edits too.
+## Below the points, the track's falloff settings (T-164): how the land falls away from
+## the road, the steepest bank, and the widest gap between roads graded straight across.
+## Ranges come from the core (NFR-18).
 extends "res://ui/panel.gd"
+
+const UnitSpin := preload("res://ui/unit_spin.gd")
 
 ## Words shown in the card.
 const ADD_TEXT := "Add point"
@@ -11,12 +16,24 @@ const NONE_TEXT := "No terrain points: the land is flat"
 const COUNT_TEXT := "%d terrain points"
 const ROW_TEXT := "%d · %+.1f m · %.0f m radius"
 const HINT_TEXT := "Each point raises (or lowers) the land in a smooth round bump. Bumps add up. The land always meets the road and the runoff areas; drag a point to move it."
+const FALLOFF_TEXT := "Falloff"
+const FALLOFF_HINT := "How the land falls away from the road and the runoff: over the falloff width, widening beside a high road so no bank is steeper than the steepest bank. Between two roads closer than the widest graded gap, the land runs straight from one edge to the other (0 m turns this off)."
+## Steps of the falloff boxes: metres, percent and metres.
+const WIDTH_STEP_M := 1.0
+const SLOPE_STEP_PERCENT := 5.0
+const GAP_STEP_M := 5.0
+## The steepest bank is rise over run in the core and a percentage in the card.
+const PERCENT := 100.0
 
 var state_label := Label.new()
 var edit_toggle := CheckButton.new()
 var add_button := Button.new()
 var point_list := VBoxContainer.new()
 var hint := Label.new()
+var width_spin: SpinBox = UnitSpin.new()
+var slope_spin: SpinBox = UnitSpin.new()
+var gap_spin: SpinBox = UnitSpin.new()
+var falloff_hint := Label.new()
 ## The selected point's id, or empty.
 var selected_point := ""
 
@@ -37,6 +54,40 @@ func _build() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
 	add_child(hint)
+	_build_falloff()
+
+
+## The falloff heading, its three number boxes and their hint.
+func _build_falloff() -> void:
+	add_child(heading(FALLOFF_TEXT))
+	var limits: Dictionary = TrackSession.land_blend_limits()
+	slope_spin.unit = "%"
+	add_child(_row("Falloff width", width_spin, limits["min_width"], limits["max_width"], WIDTH_STEP_M))
+	add_child(_row("Steepest bank", slope_spin, limits["min_slope"] * PERCENT, limits["max_slope"] * PERCENT, SLOPE_STEP_PERCENT))
+	add_child(_row("Widest graded gap", gap_spin, 0.0, limits["max_gap"], GAP_STEP_M))
+	falloff_hint.text = FALLOFF_HINT
+	falloff_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	falloff_hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
+	add_child(falloff_hint)
+
+
+## A labelled number box from `low` to `high` in `step`s that sets the falloff on change.
+func _row(text: String, spin: SpinBox, low: float, high: float, step: float) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var label := Label.new()
+	label.text = text
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	spin.set_metric_range(low, high, step)
+	spin.metric_changed.connect(func(_value: float) -> void: set_falloff())
+	row.add_child(spin)
+	return row
+
+
+## Sets the track's falloff from the three boxes.
+func set_falloff() -> bool:
+	var slope: float = slope_spin.metric_value() / PERCENT
+	return report(session.set_land_blend(width_spin.metric_value(), slope, gap_spin.metric_value()))
 
 
 ## Whether the points are shown and editable on the map.
@@ -108,6 +159,10 @@ func refresh() -> void:
 	add_button.disabled = not editing()
 	add_button.text = ADDING_TEXT if adding() else ADD_TEXT
 	_show_list(points)
+	var blend: Dictionary = session.land_blend()
+	width_spin.show_metric(blend["width"])
+	slope_spin.show_metric(blend["max_slope"] * PERCENT)
+	gap_spin.show_metric(blend["gap_fill"])
 
 
 ## Rebuilds the point list: one button per point, the selected one pressed.

@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use crate::ground::GroundVertex;
 use crate::layout::PlanPoint;
-use crate::terrain::{BlendAccumulator, BlendSpec};
+use crate::terrain::{BlendAccumulator, BlendSpec, SeamHit, facing};
 
 /// The closest point of one seam segment to a point.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -17,6 +17,26 @@ pub struct NearestSeam {
     pub distance_m: f64,
     /// The seam's height at its closest point, metres.
     pub height_m: f64,
+    /// Unit plan vector from the point towards the closest point (zero when on it).
+    pub toward: (f64, f64),
+    /// Plan length of the seam segment, metres.
+    pub length_m: f64,
+    /// How squarely the segment faces the point (see [`facing`]).
+    pub facing: f64,
+}
+
+impl NearestSeam {
+    /// The seam as the blend sees it.
+    #[must_use]
+    pub fn hit(&self) -> SeamHit {
+        SeamHit {
+            distance_m: self.distance_m,
+            height_m: self.height_m,
+            toward: self.toward,
+            length_m: self.length_m,
+            facing: self.facing,
+        }
+    }
 }
 
 /// Seam segments bucketed for lookups within each segment's own reach.
@@ -95,9 +115,21 @@ fn closest_on([from, to]: &[GroundVertex; 2], p: PlanPoint) -> NearestSeam {
         0.0
     };
     let closest = (from.x + dx * along, from.y + dy * along);
+    let distance_m = (p.0 - closest.0).hypot(p.1 - closest.1);
+    let toward = if distance_m > 0.0 {
+        (
+            (closest.0 - p.0) / distance_m,
+            (closest.1 - p.1) / distance_m,
+        )
+    } else {
+        (0.0, 0.0)
+    };
     NearestSeam {
-        distance_m: (p.0 - closest.0).hypot(p.1 - closest.1),
+        distance_m,
         height_m: from.height_m + (to.height_m - from.height_m) * along,
+        toward,
+        length_m: length2.sqrt(),
+        facing: facing((dx, dy), toward),
     }
 }
 
@@ -108,7 +140,7 @@ fn closest_on([from, to]: &[GroundVertex; 2], p: PlanPoint) -> NearestSeam {
 pub fn conform(index: &SeamIndex, p: PlanPoint, natural_m: f64, spec: &BlendSpec) -> f64 {
     let mut blend = BlendAccumulator::default();
     for seam in index.near(p) {
-        blend.add(spec, seam.distance_m, seam.height_m, natural_m);
+        blend.add(spec, &seam.hit(), natural_m);
     }
     blend.height(spec, natural_m)
 }

@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use super::*;
 use crate::editor::open_file;
-use crate::ground::{BoundaryPoint, RoadRef, RunoffArea, SurfaceKind, TerrainPoint};
+use crate::ground::{BoundaryPoint, LandBlend, RoadRef, RunoffArea, SurfaceKind, TerrainPoint};
 use crate::kn5::{Mesh, NodeKind, read_kn5};
 use crate::layout::Station;
 use crate::pit::Side;
@@ -30,7 +30,7 @@ fn hill(id: &str, x: f64, z: f64, height_m: f64) -> TerrainPoint {
 }
 
 /// An editor holding the stadium with `points`.
-fn editor(points: Vec<TerrainPoint>) -> Editor {
+pub(super) fn editor(points: Vec<TerrainPoint>) -> Editor {
     let mut doc = open_file(STADIUM).unwrap();
     doc.set_terrain_points(points).unwrap();
     let mut editor = Editor::default();
@@ -39,7 +39,7 @@ fn editor(points: Vec<TerrainPoint>) -> Editor {
 }
 
 /// A small export spec, so the tests stay quick.
-fn spec() -> ExportSpec {
+pub(super) fn spec() -> ExportSpec {
     let mut spec = ExportSpec::new("land");
     spec.texture_side = 16;
     spec
@@ -136,6 +136,28 @@ fn hills_rise_off_the_road_and_leave_it_alone() {
     assert_eq!(road(&flat), road(&hilly));
     // No grass band is left: every grass mesh is land, named from sector 1 on.
     assert_eq!(meshes(&hilly, "01GRASS").len(), 1);
+}
+
+#[test]
+fn the_tracks_falloff_settings_shape_the_land() {
+    // A hollow beside the road: a wider falloff holds the land near road height further out.
+    let hollow = || editor(vec![hill("t1", 152.0, 40.0, -8.0)]);
+    let sharp = hollow();
+    let mut wide = hollow();
+    let blend = LandBlend {
+        width_m: 60.0,
+        ..LandBlend::default()
+    };
+    wide.set_land_blend(blend, 1_000).unwrap();
+    let lowest = |ed: &Editor| {
+        meshes(ed, "GRASS")
+            .iter()
+            .flat_map(|m| m.vertices.iter().map(|v| v.position[1]))
+            .fold(f32::MAX, f32::min)
+    };
+    assert!(lowest(&wide) > lowest(&sharp) + 0.5);
+    let road = |ed: &Editor| meshes(ed, "ROAD")[0].vertices.clone();
+    assert_eq!(road(&sharp), road(&wide));
 }
 
 #[test]

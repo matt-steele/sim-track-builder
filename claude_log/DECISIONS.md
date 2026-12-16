@@ -364,6 +364,7 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **All 142 tickets were mapped to a feature and the 18 existing slices renamed**; the tracker thread applies the backfill (a Feature column, the renamed Slice values, a new legend).
 - **2026-12-16: `Duplicate`, `Superseded` and `Dropped` tickets are never picked for dev** (Matt's rule, with the tracker's new statuses and pointer column). Written into `WORK_UNITS.md`, `CLAUDE.md` and the process notes; a slice checks its tickets' status before it starts.
 - **2026-12-16: the golden refresh starts `ci.yml` as well as `rust.yml` on the commit it pushes.** Its bot push starts no workflows, and only `rust.yml` was dispatched, so the four web required checks were missing on that commit and the PR stayed blocked until someone pushed again (seen on #208). `ci.yml` gained `workflow_dispatch`; a manual run compares the branch with the default branch to decide whether the web jobs run. No new permissions (`actions: write` was already granted for the Rust dispatch).
+- **2026-12-16: CI's goldens go to a side branch (`ci-goldens/pr-<N>`) and the thread pushes them (`scripts/goldens.sh request|adopt`).** This replaces the line above. The dispatched runs passed on the refresh commit of #228, yet the merge was refused with all 10 required checks "expected": GitHub had created the commit's own pull request runs in the state "waiting for approval" because the workflow's token pushed it. Alternatives: a token or GitHub App secret for the push (needs a secret; Matt's call), approving the held runs from the workflow (that approval is a human gate, not ours to automate), an empty commit after each refresh (noise, and easy to forget). Why this: a push by the thread starts normal checks, no secret is needed, and the refresh job loses `actions: write`. `adopt` refuses goldens rendered from another commit. `ci.yml` lost the `workflow_dispatch` trigger added for the old way. Reverse: push to the PR branch again once a token exists.
 
 ## 2026-12-15: CI refreshes visual goldens
 
@@ -427,6 +428,73 @@ Checked each report item against the current code first. None of the ten items w
   `Fn(f64, f64) -> f64` is ground with no road. **Why:** keeps tests and other callers
   on plain height functions while the editor passes its main road.
 
+## 2026-12-16: Terrain: grade evenly between nearby roads (T-164)
+
+- **Choice:** a gap fill inside the shared blend (`terrain::fill`, used by the 3D
+  preview and the export's land). For each of 8 compass directions it keeps the distance
+  to the nearest seam that way which faces the point squarely; the narrowest sum of a
+  direction and its opposite is the gap the point sits in. In a gap up to the fill width
+  the ground is graded straight from one seam's height to the other's (seams weighted by
+  length over distance squared, which is a straight line between parallel edges), fading
+  back to the ordinary blend over the next half of the width. **Alternatives:** a vector
+  "enclosure" sum of seam directions (tried: inside Laguna's hairpins it read only about
+  0.5, too close to a single road's 0.36 to tell apart); a screened-Poisson membrane
+  solve (the most natural shape, but a grid solve per rebuild and a different build for
+  the export's scattered land); just widening the shoulder (plateaus beside every road).
+  **Why:** each seam's own pull fades back to the natural ground, so between two raised
+  roads both had faded half-way across: up to 9 m troughs on Laguna Seca. Beside a
+  single road nothing lies on the other side, so nothing changes there.
+- **Choice:** seams seen end-on (far along a straight road, which also lies "east and
+  west" of a point beside it) mark no direction. **Why:** otherwise a straight road made
+  a gap with itself.
+- **Choice:** default fill width 50 m (`DEFAULT_GAP_FILL_M`), fade over the next 25 m.
+  **Alternatives:** 60 m with a 15 m fade (tried: where a sharp corner's sides open out
+  the fill ended in a 0.9-grade drop). **Why:** gaps up to about 60 m (all of Laguna's
+  hairpins and esses) grade almost fully, and the fade is no steeper than an embankment.
+  Existing tracks get it with no edits.
+- **Choice:** the preview's conform step now works node by node over a per-block segment
+  index (`terrain/conform/index.rs`) instead of segment by segment over a per-node array.
+  **Why:** the gap fill grew each node's state, and the old array became memory-bound.
+  Cost on Laguna Seca (release, this container): preview conform about 0.2 s before,
+  about 0.3 s now; export 1.5 s before, 1.8 s now. The node-by-node loop can now be
+  split across threads if the edit-performance work wants it.
+- **Choice:** the falloff is a per-track setting saved as `landBlend` (`widthM`,
+  `maxSlope`, `gapFillM`), written only when it differs from the defaults, edited in the
+  Land terrain card's new Falloff section (Falloff width 5 to 100 m, Steepest bank 10 to
+  150%, Widest graded gap 0 to 150 m; 0 turns the gap fill off). One undo step per drag.
+  **Alternatives:** an app preference (but the land is part of the track and must export
+  the same on any machine); per-area or per-stretch settings (more control, much more UI;
+  can come later if a track needs it); exposing the shoulder too (rarely wanted).
+  **Why:** Matt asked for the falloff to be adjustable; three numbers cover how wide,
+  how steep and how far across gaps, and the defaults improve existing tracks unedited.
+- **Choice:** the steepest bank shows as a percentage in the card and is stored as rise
+  over run. **Why:** grades elsewhere in the app (Elevation card) read as percentages.
+- **Choice (T-178):** the Land terrain tool now works in the 3D preview: while it is
+  editing, every click there belongs to the terrain points (pins pick a point, Add point
+  then a click adds one, both through the Land terrain card so they are undoable and
+  deletable), and clicks never drop the old T-054 ground handle, whose sculpting was
+  neither saved nor undoable. Points over the road stay allowed: their pins rise above
+  the road, so they can be picked and deleted in the preview, and the map already picks
+  them. **Alternatives:** refusing points whose centre is on the road (a hill whose radius
+  spans the road is a fair thing to want, and the road always keeps its own height);
+  retiring the old handle outright (it is still the only way to try sculpting live, so it
+  is a follow-up). **Why:** Matt's lost undo and unreachable point both came from the
+  preview, where the tool did nothing and the old handle answered the clicks instead.
+- **Choice (review):** in the preview the gap fill sees the road as chords of up to 8 m
+  (`terrain/conform/road.rs`), while each segment's own blend and the road a node lies
+  on still use every 2 m sample; the segment index packs its block lists into one array.
+  **Alternatives:** every sample for the fill too (a 27 km test serpentine with legs
+  60 m apart took 1.5 s to refit against 0.11 s before the fill); a coarser grid for the
+  fill (its sharp easing beside each road is not smooth enough to interpolate).
+  **Why:** the fill reaches 75 m, so it tested several times the segments the blend
+  does. With chords that track takes 0.48 s; Laguna Seca's worst trough is 0.3 m for
+  road edges 40 to 50 m apart and 0.7 m for 50 to 60 m (0.2 m and 0.8 m with every sample).
+- **Known difference (review):** the export's land grades between every seam it has
+  (both road edges, pit lanes, drivable area boundaries); the preview's conform sees only
+  the main road's centre line. So a gap between the main road and a pit lane or an area
+  is graded in the export but falls towards the natural ground in the preview. The
+  preview has drawn pit lanes and areas over its ground this way since before the fill;
+  feeding them to the conform step is a follow-up.
 ## 2026-12-16: Kerbs: outside the track edge (T-160)
 
 Matt's request: kerbs start at the track edge and extend off the track, not onto the road. This reverses the first choice in [`decisions/kerbs.md`](decisions/kerbs.md).
@@ -520,6 +588,42 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   misses over sky). **Why:** stable, no mesh query; the point under the cursor stays put on
   flat ground and is close on hills. Reverse: `OrbitCamera.plane_hit`.
 
+## 2026-12-16: Pit lane: placement and merges (T-154, T-155)
+
+- **Choice:** "Add pit lane" sizes the lane to the *straight run* round the chosen element:
+  the neighbouring straights and corners turning under 15° (`pit::MAX_KINK_DEG`, the same line
+  under which default kerbs skip a corner), wrapping round the lap start on a closed circuit.
+  **Alternatives:** the chosen element alone (the old default, 69 m on Laguna); a fixed length.
+  **Why:** real front straights are several elements with kinks (Laguna's is five). Reverse:
+  `PitLaneSpec::fitted`, `straight_run`.
+- **Choice:** the body copies the straight's kinks (`pit::mirrored`): each straight piece is a
+  straight, each bend a corner of the road's radius less or plus the lane's offset; a corner
+  that cannot have that radius sits between straights that keep the same tangents.
+  **Alternatives:** one straight body (drifts 10 m or more off the road past two kinks); a
+  polyline body (not an element chain the user can edit). **Why:** the lane stays parallel to
+  within centimetres on gentle kinks and stays editable element by element.
+- **Choice:** the body is as long as the boxes need (first-box distance at both ends plus the
+  spacing between, 150 m by default), centred on the chosen element, and the merges sit a taper
+  plus a blend beyond it. Blends aim for a 60 m tightest radius (`pit::BLEND_RADIUS_M`) and
+  tighten to 1.5 times the warning radius before the body gives up length; a straight too short
+  for a 30 m body keeps the old element-only default. **Alternatives:** fill the whole straight
+  (a 530 m lane on Laguna). **Why:** every box fits with no warnings where the straight allows.
+- **Choice:** a dragged merge keeps its side until the pointer is past the road's far edge
+  (`session::pit::merge_side`). **Alternatives:** take the side the pointer is on (the old way,
+  which flipped the Laguna exit across the track when it was slid along the centre); never
+  change side by dragging. **Why:** sliding along the road is the common drag; crossing stays
+  possible on purpose, and from the inspector's side setting.
+- **Choice:** the merge and body drag window wraps round a closed circuit's start line
+  (`Layout::position_near`). **Why:** an entry at the lap start could not be dragged back onto
+  the last element, where real pit entries usually are.
+- **Choice:** changing the lane's "Side of the track" (`/anchor/at/side`) takes the merges on
+  the body's old side and boxes facing away from the track with it (`PitLaneSpec::with_body_side`);
+  a merge set to cross stays. **Alternatives:** move the body only (the old way, which left the
+  lane crossing the road). **Why:** the software resolves the lane instead of the user fixing
+  three settings.
+- **Choice:** the merge inspector opens with "Joins element N, M m along it". **Why:** the
+  review asked for the merge's place in metres; element and metres are what the user can find
+  on the map and in the Track card.
 ## Track layout: safe width and loop edits
 
 - **2026-12-16:** All widths keeps corner radii in metres (re-derives tightness) and pins unset straight lengths. **Alternatives:** warn and offer to keep radii (rejected: the scaling was never wanted); leave straights unpinned (rejected: default length follows width, so the lap still grew). **Why:** a width change must not undo the layout (T-146). Reverse: use `set_width` in `Document::set_all_widths`.
@@ -532,3 +636,10 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 - **2026-12-16:** The saved `startLineM` keeps counting from the first of the *plain* straights round the chosen one, as before T-156, and is converted to and from the run. **Alternatives:** count from the run's start (moved Laguna's saved line 254 m back, since its run now wraps onto the straight before the origin); a new save field counted from the chosen element (needs a migration). **Why:** older saves keep their line exactly where it was, with no format change.
 - **2026-12-16:** Placing the start on a kink picks its run's first straight; a kink can't be chosen itself, as only straights can be the start/finish element.
 - **2026-12-16:** With a pit lane, the start straight only has to hold one pit box beside the road (`Editor::start_wanted`), as the export's own check already counted it; the lane holds the real boxes. **Why:** the 12 unused beside-road boxes were cutting Laguna's grid to 7 even across the kinks. **Alternative:** keep counting them (the grid would shrink for boxes that are never exported).
+## 2026-12-16 Drivable areas and verges: list by corner and verge simplify (T-151, T-130)
+- **Done when:** the Drivable areas list groups Laguna Seca's 63 areas under a heading per corner (or by layer), a map click and a list click select the same area, and Simplify drops a verge band's unneeded points without moving its edge.
+- **Choice (list):** group by corner with a heading row per corner, ordered along the lap, with "By layer" kept as the other order (Up and Down move the stack, so that order stays one click away). The corner is the layout corner nearest the area's middle, computed on the fly, so nothing is saved and old tracks group on open. The map selecting a row already worked while a tool is open, so the list only gained scrolling the selected row into view.
+- **Alternatives:** rename areas after their corner (changes saved names, and breaks when corners change); a filter by surface (not asked, easy later); a tree control (heavier, harder to test).
+- **Choice (simplify):** greedy, one point at a time, accepting a drop only when the rebuilt boundary stays within 0.1 m of the original in plan and the area still builds. Points with a height offset (and neighbours) are never dropped, so heights are unchanged. A band along a straight shrinks to the few points its 45 degree ends need; a band round a corner keeps what shapes it.
+- **Alternatives:** Douglas-Peucker on offsets only (ignores the corner's curve, so a band could cut a corner); a fixed wider spacing (same problem); making the button band-only (any area works the same way, so it is on every area).
+

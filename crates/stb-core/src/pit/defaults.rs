@@ -42,6 +42,8 @@ const BODY_SHARE: f64 = 0.5;
 const ENTRY_FRACTION: f64 = 0.0;
 /// The exit merge of a new pit lane, as a fraction along the element.
 const EXIT_FRACTION: f64 = 1.0;
+/// Prefix of pit body element ids (`p1`, `p2`, ...).
+pub const PIT_ELEMENT_ID_PREFIX: &str = "p";
 /// Id of a new body's first element.
 pub const FIRST_PIT_ELEMENT_ID: &str = "p1";
 

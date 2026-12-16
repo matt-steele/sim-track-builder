@@ -141,3 +141,21 @@ fn an_anchor_drag_is_one_undo_step() {
     assert!(editor.undo());
     assert_eq!(pit(&editor).anchor.gap_m, crate::pit::DEFAULT_GAP_M);
 }
+
+#[test]
+fn a_merge_place_is_its_element_and_metres_along() {
+    let mut editor = editor();
+    editor
+        .set_pit_place(
+            PitPlace::Merge(PitEnd::Exit),
+            0,
+            0.5,
+            crate::pit::Side::Left,
+            0,
+        )
+        .unwrap();
+    let (index, metres) = editor.pit_merge_place(PitEnd::Exit).unwrap();
+    assert_eq!(index, 0);
+    assert!((metres - editor.layout().element_length_m(0) / 2.0).abs() < 1e-9);
+    assert!(Editor::default().pit_merge_place(PitEnd::Entry).is_none());
+}
