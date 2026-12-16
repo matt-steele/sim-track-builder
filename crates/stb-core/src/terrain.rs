@@ -30,7 +30,9 @@ pub use conform::{ConformSpec, RoadSample, conform_to_road};
 pub use fill::{DEFAULT_GAP_FILL_M, SeamHit, facing};
 pub use grid::{GridSpec, Heightfield};
 pub use mesh::{TerrainMeshSpec, TileId, terrain_meshes, tile_counts, tile_mesh, tiles_near};
-pub use overpass::{OVERPASS_CLEARANCE_M, Overpasses};
+pub use overpass::{
+    MAX_SPAN_REACH_M, OVERPASS_CLEARANCE_M, Overpasses, SPAN_SHOULDER_M, SPAN_SLOPE,
+};
 pub use raycast::{MAX_RAY_STEPS, raycast};
 
 /// Fewest grid nodes along a side: one cell.

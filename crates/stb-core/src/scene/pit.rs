@@ -14,4 +14,7 @@ pub struct PitScene {
     pub boxes: Vec<Frame>,
     /// The painted lane lines and box outlines, as visual-only meshes (T-136).
     pub paint: PitPaint,
+    /// Per lane frame, whether it is on a bridge deck over the track (T-086): the
+    /// land passes under it rather than meeting its edges. Empty when nothing is.
+    pub decks: Vec<bool>,
 }

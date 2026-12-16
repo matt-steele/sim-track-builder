@@ -5,6 +5,7 @@
 
 use std::fmt;
 
+use super::crossing::Crossing;
 use super::spec::PitEnd;
 use crate::layout::{LayoutError, Pose};
 
@@ -35,9 +36,16 @@ pub struct PitSample {
 /// Something the user should fix or know about; the pit lane still builds.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PitWarning {
-    /// The merge is on the other side of the track from the body, so the lane
-    /// crosses the track: it needs a bridge or tunnel, which needs elevation.
-    CrossesTrack(PitEnd),
+    /// A blend crosses the track (T-086) without room for the ramps up to its bridge
+    /// and back down between it and the stretches beside the road at the lane's ends.
+    NoRoomToCross {
+        /// Which blend.
+        end: PitEnd,
+        /// The shorter of the two stretches the ramps have, metres.
+        room_m: f64,
+        /// How long each ramp needs to be on level ground, metres.
+        needed_m: f64,
+    },
     /// A blend bends tighter than [`super::MIN_BLEND_RADIUS_M`].
     TightBlend {
         /// Which blend.
@@ -66,9 +74,14 @@ impl fmt::Display for PitWarning {
     /// A one-line description for the UI.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::CrossesTrack(end) => write!(
+            Self::NoRoomToCross {
+                end,
+                room_m,
+                needed_m,
+            } => write!(
                 f,
-                "the pit {} crosses the track; it needs a bridge or tunnel, which comes with elevation",
+                "the pit {} crosses the track with {room_m:.0} m for a ramp that needs {needed_m:.0} m; \
+                 take its blend further from the track before it crosses",
                 end_word(*end)
             ),
             Self::TightBlend { end, radius_m } => write!(
@@ -135,6 +148,8 @@ pub struct PitShape {
     pub exit_track_s: f64,
     /// The boxes that fit, in order.
     pub boxes: Vec<PitBox>,
+    /// Where the lane passes over the main road (T-086), in lane order.
+    pub crossings: Vec<Crossing>,
     /// The speed-limited stretch along the pit lane, `(from, to)` metres.
     pub limiter: (f64, f64),
     /// Things to fix or know about.
@@ -169,13 +184,11 @@ impl PitShape {
         }
     }
 
-    /// True when export can use this pit lane: it does not cross the track.
+    /// True when export can use this pit lane: it holds at least one box. A lane that
+    /// crosses the track exports too, on a bridge (T-086).
     #[must_use]
     pub fn can_export(&self) -> bool {
-        !self
-            .warnings
-            .iter()
-            .any(|w| matches!(w, PitWarning::CrossesTrack(_)))
+        !self.boxes.is_empty()
     }
 }
 

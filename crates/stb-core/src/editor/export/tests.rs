@@ -213,7 +213,7 @@ fn a_pit_lane_exports_its_road_boxes_and_ai_line() {
 }
 
 #[test]
-fn a_crossing_pit_lane_is_refused_at_export() {
+fn a_crossing_pit_lane_exports() {
     let mut editor = stadium_editor();
     editor.add_pit_lane(0, 0).unwrap();
     let side = editor
@@ -228,13 +228,9 @@ fn a_crossing_pit_lane_is_refused_at_export() {
     editor
         .set_pit_setting("/exit/at/side", value, 10_000)
         .unwrap();
-    let error = editor
-        .build_export(&ExportSpec::new("stb_test"))
-        .unwrap_err();
-    assert!(
-        matches!(error, ExportError::Pit(PitExportError::CrossesTrack)),
-        "{error}"
-    );
+    // Crossing straight over the road with no room for ramps, it is warned about but exports.
+    let export = editor.build_export(&ExportSpec::new("stb_test")).unwrap();
+    assert!(export.has_pit_lane);
 }
 
 #[test]

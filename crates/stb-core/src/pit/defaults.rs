@@ -24,6 +24,10 @@ pub const DEFAULT_LEAVE_DEG: f64 = 0.0;
 /// Where a new merge's road meets the pit area across its width, metres from the
 /// area's centre: in the middle.
 pub const DEFAULT_AREA_OFFSET_M: f64 = 0.0;
+/// Height of a new merge's road over the main road where it crosses the track, metres
+/// (T-086): above the 4.5 m under which the validator flags a pit lane too close to a
+/// road over or under it.
+pub const DEFAULT_CROSSING_CLEARANCE_M: f64 = 5.5;
 /// A new pit speed limit, km/h.
 pub const DEFAULT_SPEED_KMH: f64 = 60.0;
 /// A new limiter starts this far before the body (negative: in the entry blend), metres.
@@ -90,6 +94,7 @@ impl PitLaneSpec {
             area_taper_m: DEFAULT_AREA_TAPER_M,
             leave_deg: DEFAULT_LEAVE_DEG,
             area_offset_m: DEFAULT_AREA_OFFSET_M,
+            clearance_m: DEFAULT_CROSSING_CLEARANCE_M,
             points: Vec::new(),
         };
         let body = ElementSpec::Straight(StraightSpec {

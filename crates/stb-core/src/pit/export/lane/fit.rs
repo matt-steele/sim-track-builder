@@ -23,6 +23,9 @@ pub(super) struct Fit {
     /// How far the column nearest the main road lies beyond its edge, metres; 0
     /// where the lane touches the road.
     pub clearance_m: f64,
+    /// The highest the ground stands under any column, metres (what a lane crossing
+    /// the track must clear, T-086).
+    pub top: f64,
 }
 
 /// The plan point `lateral` metres from `frame`'s centre, positive towards its side.
@@ -55,6 +58,7 @@ pub(super) fn fit(frame: &Frame, ground: Ground) -> Fit {
             slope: 0.0,
             shape,
             clearance_m,
+            top: height,
         };
     }
     // The ground at every column, and the straight line between the edge columns.
@@ -75,11 +79,16 @@ pub(super) fn fit(frame: &Frame, ground: Ground) -> Fit {
         (h - (height + slope * lateral)) / scale
     }));
     let clearance_m = columns.iter().map(|c| c.2).fold(f64::INFINITY, f64::min);
+    let top = columns
+        .iter()
+        .map(|c| c.1)
+        .fold(f64::NEG_INFINITY, f64::max);
     Fit {
         height,
         slope,
         shape,
         clearance_m,
+        top,
     }
 }
 

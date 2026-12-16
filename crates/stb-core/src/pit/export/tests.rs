@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::pit::test_support::{STRAIGHT_M, ids, stadium};
-use crate::pit::{PitEnd, Side, build_pit};
+use crate::pit::{Side, build_pit};
 use crate::surface::ProfilePreset;
 
 /// The default pit lane beside the stadium's first straight, on the inside (left).
@@ -98,10 +98,7 @@ fn the_lane_boxes_and_ai_line_follow_the_ground() {
 }
 
 #[test]
-fn crossings_and_lanes_without_boxes_are_refused() {
-    let mut crossing = lane();
-    crossing.merge_mut(PitEnd::Exit).at.side = Side::Right;
-    assert_eq!(exported(&crossing), Err(PitExportError::CrossesTrack));
+fn lanes_without_boxes_are_refused() {
     let mut no_room = lane();
     no_room.boxes.first_m = 5000.0;
     assert_eq!(exported(&no_room), Err(PitExportError::NoBoxes));
@@ -123,7 +120,6 @@ fn plan_poses_and_world_frames_agree() {
 
 #[test]
 fn errors_describe_themselves() {
-    assert!(PitExportError::CrossesTrack.to_string().contains("crosses"));
     assert!(PitExportError::NoBoxes.to_string().contains("box"));
     let shape = PitExportError::Shape(PitShapeError::UnknownElement("x".to_owned()));
     assert!(shape.to_string().contains("missing element x"));
@@ -158,4 +154,43 @@ fn the_lane_scene_matches_the_exports_scene() {
     let scene = pit_lane_scene(&spec, &shape, &flat).unwrap();
     let export = pit_export(&spec, &shape, &racing_line(), &flat).unwrap();
     assert_eq!(scene, export.scene);
+}
+
+#[test]
+fn a_crossing_lane_exports_on_a_bridge_with_its_ai_line_over_the_road() {
+    // The stadium's first straight as a crowned road along plan y = 0.
+    let road = lane::test_ground::CrownedRoad {
+        crest: 0.0,
+        reach: crate::pit::test_support::ROAD_WIDTH_M / 2.0,
+    };
+    let spec = crate::pit::test_support::crossing_lane();
+    let shape = build_pit(&spec, &ids(), &stadium()).unwrap();
+    let export = pit_export(&spec, &shape, &racing_line(), &road).unwrap();
+    let c = shape.crossings[0];
+    // The lane and its AI line stand the clearance over the road where they cross it.
+    let lane = export.scene.lane.frames();
+    // The crown's crest, 0.3 m up, may fall between the lane's columns by a hair.
+    let deck_m = 0.3 + spec.exit.clearance_m - 0.01;
+    assert!(
+        lane[c.first..=c.last]
+            .iter()
+            .all(|f| f.position.y >= deck_m)
+    );
+    let ai_top = export
+        .ai
+        .path
+        .iter()
+        .map(|f| f.position.y)
+        .fold(0.0, f64::max);
+    assert!(ai_top >= deck_m && ai_top < deck_m + 0.02, "{ai_top}");
+    // The stretch over the road is a deck; the lane's ends and the boxes are on the ground.
+    assert!(export.scene.decks[c.first..=c.last].iter().all(|&d| d));
+    assert!(!export.scene.decks[0] && !export.scene.decks[lane.len() - 1]);
+    let on_road = |f: &Frame| {
+        (f.position.y - PIT_LIFT_M - road.height(f.position.x, -f.position.z)).abs() < 1e-9
+    };
+    assert!(export.scene.boxes.iter().all(on_road));
+    let no_room =
+        |w: &crate::pit::PitWarning| matches!(w, crate::pit::PitWarning::NoRoomToCross { .. });
+    assert!(!shape.warnings.iter().any(no_room));
 }

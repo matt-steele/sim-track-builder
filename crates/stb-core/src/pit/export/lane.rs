@@ -5,8 +5,10 @@
 //! draws clear of the road; the two then meet with no step for a wheel to catch on.
 
 mod fit;
+mod ramp;
 
 use fit::{Fit, fit};
+use ramp::crossing_heights;
 
 use super::{Ground, PIT_LIFT_M, frames_through, world};
 use crate::math::Vec3;
@@ -48,8 +50,38 @@ fn surface_profile(fit: &Fit, own: &CrossProfile, share: f64) -> CrossProfile {
     CrossProfile::from_columns(std::array::from_fn(|j| ground[j] + lane[j]))
 }
 
+/// `fit` raised `raise_m` over a crossing or its ramps (T-086): its height goes up,
+/// the ground's banking and shape fade out over the first [`PROFILE_CLEARANCE_M`] of
+/// the rise, and the rise counts as clearance, so a bridge carries the lane's own
+/// cross-section, not the road's under it.
+fn lifted(fit: Fit, raise_m: f64) -> Fit {
+    // Nothing changes on the ground.
+    if raise_m <= 0.0 {
+        return fit;
+    }
+    let free = (raise_m / PROFILE_CLEARANCE_M).min(1.0);
+    Fit {
+        height: fit.height + raise_m,
+        slope: fit.slope * (1.0 - free),
+        shape: fit.shape.lerp(&CrossProfile::FLAT, free),
+        clearance_m: fit.clearance_m + raise_m,
+        top: fit.top + raise_m,
+    }
+}
+
+/// The lane's road in world space, and how far each sample is raised off the ground.
+#[derive(Debug, Clone, PartialEq)]
+pub(super) struct LaneLine {
+    /// The lane's centreline.
+    pub line: Centreline,
+    /// Per sample, how far the lane stands above the ground under it to cross the
+    /// track (T-086), metres; zero on the ground.
+    pub raises: Vec<f64>,
+}
+
 /// The lane's centreline in world space, fitted to the ground with cross-section
-/// `profile` on top away from the main road.
+/// `profile` on top away from the main road, and raised over the track where it
+/// crosses it.
 ///
 /// # Errors
 /// [`CentrelineError`] if the lane's samples do not make a centreline.
@@ -57,7 +89,7 @@ pub(super) fn lane_line(
     shape: &PitShape,
     ground: Ground,
     profile: CrossProfile,
-) -> Result<Centreline, CentrelineError> {
+) -> Result<LaneLine, CentrelineError> {
     // Level frames through the samples give each one its side, to fit the ground across.
     let level: Vec<Vec3> = shape
         .samples
@@ -65,9 +97,16 @@ pub(super) fn lane_line(
         .map(|p| world((p.pose.x, p.pose.y), ground, PIT_LIFT_M))
         .collect();
     let halves: Vec<f64> = shape.samples.iter().map(|p| p.half_width).collect();
-    let fits: Vec<Fit> = frames_through(&level, &halves)
+    let on_ground: Vec<Fit> = frames_through(&level, &halves)
         .iter()
         .map(|f| fit(f, ground))
+        .collect();
+    // Over a crossing and its ramps, each fit is raised off the ground.
+    let raises = raises(shape, &on_ground);
+    let fits: Vec<Fit> = on_ground
+        .iter()
+        .zip(&raises)
+        .map(|(f, r)| lifted(*f, *r))
         .collect();
     // Each centre moves to its fitted height, so the lane climbs with its edges.
     let points: Vec<Vec3> = level
@@ -86,10 +125,25 @@ pub(super) fn lane_line(
         .collect();
     // A centreline's distances stay below its length, so the open lane ends a step past its last sample.
     let length = frames.last().map_or(0.0, |f| f.distance) + PIT_STEP_M;
-    Centreline::new(frames, length)
+    let line = Centreline::new(frames, length)?;
+    Ok(LaneLine { line, raises })
+}
+
+/// How far each sample of `shape` must stand above the ground `fits` under it to
+/// cross the track, metres.
+fn raises(shape: &PitShape, fits: &[Fit]) -> Vec<f64> {
+    // The crossing heights above the ground's own.
+    let along: Vec<f64> = shape.samples.iter().map(|p| p.s).collect();
+    let ground: Vec<f64> = fits.iter().map(|f| f.height).collect();
+    let top: Vec<f64> = fits.iter().map(|f| f.top).collect();
+    crossing_heights(&along, &ground, &top, &shape.crossings)
+        .iter()
+        .zip(&ground)
+        .map(|(h, g)| h - g)
+        .collect()
 }
 
 #[cfg(test)]
-mod test_ground;
+pub(super) mod test_ground;
 #[cfg(test)]
 mod tests;

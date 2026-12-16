@@ -6,6 +6,7 @@ use super::build::{
     EaseOn, MIN_BLEND_RADIUS_M, Raw, flared_taper, place_boxes, push, push_eased, push_flared,
     resample, running, settled_into_area,
 };
+use super::crossing::{crossing_warnings, find_crossings};
 use super::ends::{Parts, parts};
 use super::shape::{PitPart, PitShape, PitShapeError, PitWarning};
 use super::spec::{PitEnd, PitLaneSpec};
@@ -80,13 +81,10 @@ fn join(
     Ok((raw, blends, parts))
 }
 
-/// The warnings that do not need the boxes: crossings and tight blends.
-fn shape_warnings(spec: &PitLaneSpec, blends: &Blends) -> Vec<PitWarning> {
+/// The warnings that do not need the boxes or the crossings: tight blends.
+fn shape_warnings(blends: &Blends) -> Vec<PitWarning> {
     let mut warnings = Vec::new();
     for (end, points) in [(PitEnd::Entry, &blends.entry), (PitEnd::Exit, &blends.exit)] {
-        if spec.crosses_track(end) {
-            warnings.push(PitWarning::CrossesTrack(end));
-        }
         let radius_m = min_radius_m(points);
         if radius_m < MIN_BLEND_RADIUS_M {
             warnings.push(PitWarning::TightBlend { end, radius_m });
@@ -137,8 +135,13 @@ pub fn build_pit(
             (body_start_s + spec.limiter.start_m).clamp(0.0, length_m),
             (body_end_s + spec.limiter.end_m).clamp(0.0, length_m),
         ),
-        warnings: shape_warnings(spec, &blends),
+        warnings: shape_warnings(&blends),
+        crossings: Vec::new(),
     };
+    // Where the lane passes over the track, and whether its ramps fit (T-086).
+    shape.crossings = find_crossings(&shape.samples, track, spec);
+    let ramps = crossing_warnings(&shape.samples, &shape.crossings);
+    shape.warnings.extend(ramps);
     shape.boxes = place_boxes(spec, &shape);
     if shape.boxes.len() < spec.boxes.count {
         shape.warnings.push(PitWarning::BoxesDontFit {

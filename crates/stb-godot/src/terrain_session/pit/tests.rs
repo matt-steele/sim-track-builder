@@ -21,6 +21,7 @@ fn scene() -> PitScene {
         lane: Centreline::new(frames, 25.0).unwrap(),
         boxes: Vec::new(),
         paint: stb_core::pit::PitPaint::default(),
+        decks: Vec::new(),
     }
 }
 

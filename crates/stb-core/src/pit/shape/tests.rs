@@ -30,6 +30,7 @@ fn shape(h0: f64, h1: f64, warnings: Vec<PitWarning>) -> PitShape {
         boxes: Vec::new(),
         limiter: (0.0, 10.0),
         warnings,
+        crossings: Vec::new(),
     }
 }
 
@@ -62,24 +63,31 @@ fn sample_at_survives_repeated_distances() {
 }
 
 #[test]
-fn only_a_crossing_blocks_export() {
-    assert!(
-        shape(
-            0.0,
-            0.0,
-            vec![PitWarning::BoxesDontFit { fit: 1, wanted: 2 }]
-        )
-        .can_export()
+fn only_a_lane_without_boxes_cannot_export() {
+    let mut boxed = shape(
+        0.0,
+        0.0,
+        vec![PitWarning::BoxesDontFit { fit: 1, wanted: 2 }],
     );
-    assert!(!shape(0.0, 0.0, vec![PitWarning::CrossesTrack(PitEnd::Entry)]).can_export());
+    assert!(!boxed.can_export());
+    boxed.boxes.push(PitBox {
+        s: 5.0,
+        pose: boxed.samples[0].pose,
+    });
+    assert!(boxed.can_export());
 }
 
 #[test]
 fn messages_read_as_one_line() {
     let cases = [
         (
-            PitWarning::CrossesTrack(PitEnd::Entry).to_string(),
-            "pit entry crosses",
+            PitWarning::NoRoomToCross {
+                end: PitEnd::Entry,
+                room_m: 40.2,
+                needed_m: 82.5,
+            }
+            .to_string(),
+            "pit entry crosses the track with 40 m for a ramp that needs 82 m",
         ),
         (
             PitWarning::TightBlend {

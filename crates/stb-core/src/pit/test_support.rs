@@ -47,3 +47,31 @@ pub fn stadium_spec() -> TrackSpec {
 pub fn stadium() -> Layout {
     build_layout(&stadium_spec()).expect("the stadium builds")
 }
+
+/// Lowest clearance a crossing may have, metres, which needs the shortest ramps.
+pub const LOW_CLEARANCE_M: f64 = 4.5;
+/// Sideways push of the crossing lane's blend points, metres.
+const SWING_M: f64 = 12.0;
+
+/// A pit lane on the inside (left) of the stadium's first straight whose exit crosses
+/// over it to join its right edge (T-086): a 60 m body near the straight's start, and
+/// an exit blend swung out to the left before the crossing and to the right after it,
+/// with room for ramps at the lowest clearance.
+pub fn crossing_lane() -> crate::pit::PitLaneSpec {
+    use crate::pit::{BlendPoint, PitLaneSpec, Side};
+    let mut spec = PitLaneSpec::beside("e1", STRAIGHT_M, Side::Left);
+    spec.elements[0].spec = ElementSpec::Straight(StraightSpec {
+        width_m: ROAD_WIDTH_M - 2.0,
+        length_m: Some(60.0),
+    });
+    spec.anchor.at.station.fraction = 0.1;
+    spec.exit.at.side = Side::Right;
+    spec.exit.clearance_m = LOW_CLEARANCE_M;
+    let point = |id: &str, along: f64, offset_m: f64| BlendPoint {
+        id: id.to_owned(),
+        along,
+        offset_m,
+    };
+    spec.exit.points = vec![point("n1", 0.25, SWING_M), point("n2", 0.75, -SWING_M)];
+    spec
+}

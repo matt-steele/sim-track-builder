@@ -216,3 +216,15 @@ fn marking_sizes_are_range_checked() {
     spec.markings = crate::pit::PitMarkings::default();
     assert!(spec.check(&ids()).is_ok());
 }
+
+#[test]
+fn a_crossing_clearance_must_be_tall_enough_and_not_absurd() {
+    for clearance_m in [4.4, 20.5, f64::NAN] {
+        let mut spec = lane();
+        spec.exit.clearance_m = clearance_m;
+        assert_eq!(what(spec.check(&ids())), "the clearance over the track");
+    }
+    let mut spec = lane();
+    spec.entry.clearance_m = *CLEARANCE_RANGE_M.start();
+    assert_eq!(spec.check(&ids()), Ok(()));
+}

@@ -45,8 +45,13 @@ fn merge_fields_follow_their_end() {
     spec.exit.area_taper_m = 18.0;
     spec.exit.leave_deg = 9.0;
     spec.exit.area_offset_m = -3.5;
+    spec.exit.clearance_m = 7.5;
     let exit = pit_fields(&spec, PitFieldGroup::Merge(PitEnd::Exit));
-    assert_eq!(exit.len(), 7);
+    assert_eq!(exit.len(), 8);
+    assert_eq!(
+        (exit[7].name, exit[7].value.as_f64()),
+        ("/exit/clearanceM", Some(7.5))
+    );
     assert_eq!(
         (
             exit[4].value.as_f64(),
