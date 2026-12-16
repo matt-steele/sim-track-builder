@@ -293,4 +293,6 @@ impl BlendAccumulator {
 #[cfg(test)]
 mod gap_tests;
 #[cfg(test)]
+mod shape_tests;
+#[cfg(test)]
 mod tests;
