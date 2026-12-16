@@ -28,7 +28,8 @@ fn default_kerbs_are_listed_with_their_outlines() {
     assert_eq!(first.width_m, DEFAULT_WIDTH_M);
     assert_eq!(first.inner.len(), first.outer.len());
     assert!(first.inner.len() as f64 >= first.length_m / OUTLINE_STEP_M);
-    // The ends taper: inner and outer meet there; mid-way they are a kerb's width apart.
+    // The ends taper: inner and outer meet there; mid-way they are a kerb's width apart,
+    // the inner line on the road edge and the outer one past it.
     let gap = |i: usize| {
         let (a, b) = (first.inner[i], first.outer[i]);
         f64::from((a[0] - b[0]).hypot(a[1] - b[1]))
@@ -40,18 +41,20 @@ fn default_kerbs_are_listed_with_their_outlines() {
 #[test]
 fn kerbs_are_added_picked_and_edited() {
     let mut session = stadium_session();
-    // Half a metre in from the left edge.
+    // Half a metre out past the left edge, where a kerb lies.
     let half = session.editor().layout().track_at(100.0).half_width;
-    let on_left = beside_first_straight(&session, 100.0, half - 0.5);
+    let on_left = beside_first_straight(&session, 100.0, half + 0.5);
     let id = session.add_kerb_at(on_left).unwrap();
     let view = &session.kerb_views()[0];
     assert_eq!(view.side, "left");
     assert!((view.length_m - 2.0 * NEW_KERB_HALF_M).abs() < 1e-6);
-    // Picked on its strip, not in the middle of the road or on the right.
-    assert_eq!(session.kerb_at(on_left, 0.5), Some(id.clone()));
-    let centre = beside_first_straight(&session, 100.0, 0.0);
-    assert_eq!(session.kerb_at(centre, 0.5), None);
-    let right = beside_first_straight(&session, 100.0, -(half - 0.5));
+    // Picked on its strip, not on the road a metre in, far out, or on the right.
+    assert_eq!(session.kerb_at(on_left, 0.0), Some(id.clone()));
+    let on_road = beside_first_straight(&session, 100.0, half - 1.0);
+    assert_eq!(session.kerb_at(on_road, 0.5), None);
+    let far_out = beside_first_straight(&session, 100.0, half + DEFAULT_WIDTH_M + 1.0);
+    assert_eq!(session.kerb_at(far_out, 0.5), None);
+    let right = beside_first_straight(&session, 100.0, -(half + 0.5));
     assert_eq!(session.kerb_at(right, 0.5), None);
     // Edits.
     session.set_kerb_width(&id, 2.0).unwrap();
@@ -129,12 +132,12 @@ fn where_kerbs_overlap_the_widest_is_picked() {
     // Two kerbs on the same stretch of the left edge: the wider one wins the pick.
     let mut session = stadium_session();
     let half = session.editor().layout().track_at(100.0).half_width;
-    let on_left = beside_first_straight(&session, 100.0, half - 0.5);
+    let on_left = beside_first_straight(&session, 100.0, half + 0.5);
     let narrow = session.add_kerb_at(on_left).unwrap();
     let wide = session.add_kerb_at(on_left).unwrap();
     session.set_kerb_width(&wide, 2.0).unwrap();
     assert_eq!(session.kerb_at(on_left, 0.5), Some(wide.clone()));
-    // Kerbs are capped at 40% of the half width, so make the other one narrower instead.
+    // Make the other one narrower instead, and the default-width one wins.
     session.set_kerb_width(&wide, 0.5).unwrap();
     assert_eq!(session.kerb_at(on_left, 0.5), Some(narrow));
 }

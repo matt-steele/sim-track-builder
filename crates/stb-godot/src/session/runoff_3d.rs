@@ -83,9 +83,10 @@ impl Session {
             return Vec::new();
         };
         let (doc, layout) = (self.editor.document(), self.editor.layout());
+        let kerbs = self.editor.fitting_kerb_bands();
         let mut list = Vec::new();
         for area in self.runoff_areas() {
-            let Ok(spots) = knots(area, doc.ids(), layout, &surface) else {
+            let Ok(spots) = knots(area, doc.ids(), layout, &surface, &kerbs) else {
                 continue;
             };
             for (index, point) in area.points.iter().enumerate() {

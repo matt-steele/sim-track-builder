@@ -27,6 +27,14 @@ impl Editor {
         KerbBands::resolve(doc.kerbs(), doc.ids(), self.layout())
     }
 
+    /// The kerbs that fit the current layout, placed on its lap; the others are left
+    /// out. Drivable areas start past these, in the map, the preview and the export.
+    #[must_use]
+    pub fn fitting_kerb_bands(&self) -> KerbBands {
+        let doc = self.document();
+        KerbBands::resolve_fitting(doc.kerbs(), doc.ids(), self.layout())
+    }
+
     /// Replaces every kerb with the defaults for the current corners (an apex kerb
     /// inside and an exit kerb outside each); one undo step. Returns how many.
     ///

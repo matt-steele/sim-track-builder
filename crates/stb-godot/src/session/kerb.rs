@@ -5,7 +5,7 @@
 
 use stb_core::editor::KerbEnd;
 use stb_core::ground::{locate, locate_side};
-use stb_core::kerb::{Kerb, KerbBands, KerbProfile, KerbSpan, MAX_ROAD_SHARE};
+use stb_core::kerb::{Kerb, KerbBands, KerbProfile, KerbSpan};
 use stb_core::layout::{Layout, Station, offset_point, station_at, station_s};
 use stb_core::pit::Side;
 
@@ -82,7 +82,8 @@ fn station(s: f64, ids: &[String], layout: &Layout) -> Result<Station, String> {
     station_at(s, ids, layout).ok_or_else(|| "the track has no elements".to_owned())
 }
 
-/// The inner and outer edge lines of `span` on `layout`, as map points.
+/// The inner (road edge) and outer edge lines of `span` on `layout`, as map points:
+/// a kerb runs from the road edge outward by its width.
 fn outline(span: &KerbSpan, bands: &KerbBands, layout: &Layout) -> (Vec<[f32; 2]>, Vec<[f32; 2]>) {
     // One point per step, plus the end itself.
     let steps = (span.length_m / OUTLINE_STEP_M).ceil().max(1.0) as usize;
@@ -95,12 +96,10 @@ fn outline(span: &KerbSpan, bands: &KerbBands, layout: &Layout) -> (Vec<[f32; 2]
             s
         };
         let sample = layout.track_at(at);
-        let width = span
-            .width_at(at, bands.lap_m, bands.closed)
-            .min(sample.half_width * MAX_ROAD_SHARE);
+        let width = span.width_at(at, bands.lap_m, bands.closed);
         let sign = span.side.sign();
-        let (ix, iy) = offset_point(&sample.pose, sign * (sample.half_width - width));
-        let (ox, oy) = offset_point(&sample.pose, sign * sample.half_width);
+        let (ix, iy) = offset_point(&sample.pose, sign * sample.half_width);
+        let (ox, oy) = offset_point(&sample.pose, sign * (sample.half_width + width));
         inner.push(to_map(ix, iy));
         outer.push(to_map(ox, oy));
     }
@@ -147,18 +146,15 @@ impl Session {
         let bands = self.editor.kerb_bands().ok()?;
         let layout = self.editor.layout();
         let (side, place) = locate_side(layout, to_plan(at));
-        let half = layout.track_at(place.s).half_width;
         self.editor
             .document()
             .kerbs()
             .iter()
             .zip(&bands.spans)
             .filter(|(_, span)| span.side == side)
-            .map(|(k, span)| {
-                let width = span.width_at(place.s, bands.lap_m, bands.closed);
-                (k, width.min(half * MAX_ROAD_SHARE))
-            })
-            .filter(|(_, w)| *w > 0.0 && place.out_m <= reach_m && place.out_m >= -(w + reach_m))
+            .map(|(k, span)| (k, span.width_at(place.s, bands.lap_m, bands.closed)))
+            // The strip runs from the road edge (out 0) out to the kerb's width.
+            .filter(|(_, w)| *w > 0.0 && place.out_m >= -reach_m && place.out_m <= w + reach_m)
             .max_by(|a, b| a.1.total_cmp(&b.1))
             .map(|(k, _)| k.id.clone())
     }

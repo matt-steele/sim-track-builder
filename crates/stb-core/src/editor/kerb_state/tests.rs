@@ -23,6 +23,7 @@ fn default_placement_is_one_undo_step_and_resolves() {
     assert_eq!(ed.place_default_kerbs(1_000).unwrap(), 4);
     assert_eq!(ed.document().kerbs().len(), 4);
     assert_eq!(ed.kerb_bands().unwrap().spans.len(), 4);
+    assert_eq!(ed.fitting_kerb_bands(), ed.kerb_bands().unwrap());
     // The layout does not move.
     assert_eq!(ed.layout().samples, samples);
     // Placing again changes nothing, so records nothing.
