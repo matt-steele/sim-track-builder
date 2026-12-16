@@ -7,6 +7,7 @@ Long-running threads carry a lot of context and get slower and costlier the long
 - **One note per standing role**: `threads/<role>.md` (for example `reviewer.md`), made from [`TEMPLATE.md`](TEMPLATE.md). Dev and slice threads use the slice note in `../slices/` instead and are never reused.
 - **Update the note as you work**, not at the end: a thread can be cut off at any time.
 - **Cycle a standing thread when it is idle** and has handled about 15 PRs or tickets, or about 24 hours have passed. Never cycle mid-task. The new thread reads the note first, then the task; the old thread is resolved.
+- **A code-review thread is done after it merges 15 PRs**: it finishes any review in progress, updates its note, says it is ready to cycle and closes; a fresh reviewer starts from the note.
 - **Dev threads checkpoint instead of grinding**: when stuck or the context is heavy, write the state into the slice note, report, and end; a fresh thread resumes from the note.
 - **Cross-thread messages are short and carry ids** (PR numbers, ticket ids, note paths), not retold history.
 - **Resolve every finished thread**; standing threads are listed as standing in `PROJECT_CONTEXT.md`.

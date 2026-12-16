@@ -304,10 +304,8 @@ impl TerrainPreview {
         let kerbs = track.session.editor().kerb_bands().unwrap_or_default();
         self.terrain.set_kerbs(kerbs);
         // Likewise walls that no longer fit.
-        // The boundary wall round the land's edge goes with them (T-091).
-        let editor = track.session.editor();
-        let mut walls = editor.wall_builds().unwrap_or_default();
-        walls.extend(editor.boundary_builds());
+        // The boundary wall (T-091) is collision only (T-217), so it is not drawn.
+        let walls = track.session.editor().wall_builds().unwrap_or_default();
         self.terrain.set_walls(walls);
         // The trees, scattered once per document (T-043).
         let trees = track.session.band_trees().into_iter().flat_map(|b| b.trees);

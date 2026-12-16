@@ -2,7 +2,7 @@
 
 **Done when:** pick a surface, draw an open curve beside the track, click Make, and a closed area appears whose ends join the track edge or the outer edge of an existing area, with every point editable
 
-**Status:** in progress (PRs 1/2 and 2/2 open)
+**Status:** merged (PRs #322, #320)
 
 ## What exists now
 

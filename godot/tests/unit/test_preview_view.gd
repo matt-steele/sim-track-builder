@@ -156,13 +156,13 @@ func test_walls_are_drawn_in_their_kind_material_and_removed() -> void:
 	check(view.walls.is_empty(), "walls after removing")
 
 
-func test_the_boundary_wall_is_drawn_until_switched_off() -> void:
+func test_the_boundary_wall_is_collision_only_so_it_is_not_drawn() -> void:
+	# The wall round the land's edge stops a car but is not drawn (T-217).
 	var view := _view()
-	check(not view.walls.is_empty(), "boundary wall not drawn")
-	check(view.walls[0].material_override == view.track_materials.for_part("wall_concrete"), "boundary is concrete")
+	check(view.walls.is_empty(), "boundary wall drawn")
 	check(view._session.set_boundary_wall(false) == "", "switch off")
 	view.update_track()
-	check(view.walls.is_empty(), "boundary wall still drawn")
+	check(view.walls.is_empty(), "walls after switching off")
 
 
 func test_hidden_preview_waits_until_shown() -> void:

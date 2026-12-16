@@ -1,13 +1,13 @@
 //! The land in an export (ground model, L 2/4): built last, round the exported road,
 //! the pit lane and the drivable areas, from the document's terrain points. It
-//! replaces the fixed grass bands. A boundary wall closes the land's edge (T-091).
+//! replaces the fixed grass bands. A collision-only boundary wall closes the land's
+//! playable edge (T-091), and the land falls away past it (T-217).
 
 use super::state::Editor;
 use crate::export::{ExportError, ExportSpec};
-use crate::ground::LAND_MARGIN_M;
 use crate::ground::{LandSources, LandSpec, Landform, build_land};
 use crate::kerb::KerbBands;
-use crate::scene::{WallBuild, boundary_walls, boundary_walls_in, road_strips};
+use crate::scene::{boundary_walls, road_strips};
 use crate::surface::RoadSurface;
 use crate::terrain::{Overpasses, RoadSample};
 use crate::track::Centreline;
@@ -56,35 +56,6 @@ impl Editor {
         spec.scene.land = Some(mesh);
         Ok(spec)
     }
-
-    /// The boundary wall as the 3D preview draws it (T-091): round the road's box plus
-    /// the land's margin, which is where the export's land ends unless areas reach
-    /// further. None when the track leaves the wall out.
-    #[must_use]
-    pub fn boundary_builds(&self) -> Vec<WallBuild> {
-        if self.document().details().no_boundary_wall {
-            return Vec::new();
-        }
-        // Step 1: the road's box, widened by the land's margin.
-        let edge = self.layout().samples.iter().fold(
-            (
-                f64::INFINITY,
-                f64::INFINITY,
-                f64::NEG_INFINITY,
-                f64::NEG_INFINITY,
-            ),
-            |(x0, y0, x1, y1), s| {
-                (
-                    x0.min(s.pose.x),
-                    y0.min(s.pose.y),
-                    x1.max(s.pose.x),
-                    y1.max(s.pose.y),
-                )
-            },
-        );
-        let m = LAND_MARGIN_M;
-        boundary_walls_in((edge.0 - m, edge.1 - m, edge.2 + m, edge.3 + m))
-    }
 }
 
 /// Adds the exported `road` with its `kerbs` to `sources`: a circuit's two edge loops,
@@ -112,5 +83,7 @@ fn add_road(
 
 #[cfg(test)]
 mod boundary_tests;
+#[cfg(test)]
+mod falloff_tests;
 #[cfg(test)]
 mod tests;
