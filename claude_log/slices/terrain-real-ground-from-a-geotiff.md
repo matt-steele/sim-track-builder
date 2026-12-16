@@ -2,7 +2,7 @@
 
 **Done when:** Importing a GeoTIFF elevation file (lat/long, UTM or Web Mercator; strips or tiles; uncompressed, LZW or Deflate) in the Land terrain card shapes the land round the track from the real heights at the track's place, with a shift and base height to line it up; it undoes, is saved in the .stbtrack, shows the same in the 3D preview, refuses bad or oversized files with a clear message, and a CI fixture with imported ground passes stb-validate and ground-gaps under the 5 km export time gate
 
-**Status:** in review
+**Status:** merged (PRs #285, #286, #290)
 
 ## What exists now
 
@@ -34,6 +34,6 @@
 
 - Set road heights from the imported ground (Elevation feature).
 - National grids beyond UTM and Web Mercator (for example the British National Grid).
-- Import off the main thread for very large files.
+- Import off the main thread for very large files (the 256 MB decode budget keeps it near 0.1 s now).
 - Average fine lidar (under 4 m) instead of sampling it.
 - AC check of a real-ground export on Matt's PC.
