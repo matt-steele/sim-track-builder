@@ -13,6 +13,7 @@ use spade::{ConstrainedDelaunayTriangulation, HasPosition, InsertionError, Point
 use super::area::SurfaceKind;
 use super::fill::{interior_points, is_flat_triangle, point_in_ring};
 use super::outline::{AreaOutline, GroundVertex};
+use super::pslg::planar_graph;
 use crate::layout::PlanPoint;
 
 /// Spacing of the interior grid points, metres. Fine enough to follow a raised
@@ -78,33 +79,24 @@ fn node(p: PlanPoint, height: Option<f64>) -> Node {
     }
 }
 
-/// The height at `p` on the segment from `a` to `b`, mixed by how far along it lies.
-fn height_along(a: Node, b: Node, p: Point2<f64>) -> Option<f64> {
-    let (ha, hb) = (a.height?, b.height?);
-    let (dx, dy) = (b.position.x - a.position.x, b.position.y - a.position.y);
-    let length2 = dx * dx + dy * dy;
-    let t = ((p.x - a.position.x) * dx + (p.y - a.position.y) * dy) / length2;
-    Some(ha + (hb - ha) * t.clamp(0.0, 1.0))
-}
-
-/// Inserts each outline's polygon as constraint edges. Where two outlines cross,
-/// the new vertex takes the height along the edge being added.
+/// Inserts every outline's polygon as constraint edges. The polygons are first made
+/// a planar graph ([`planar_graph`]): where outlines cross, touch or overlap they share
+/// a vertex, whose height is along the later outline's edge, so no two constraint
+/// edges cross (T-143). An edge the triangulation still sees as crossing (rounding at
+/// a near-miss) is left unconstrained rather than forced: that can only move which
+/// surface a sliver of triangle takes, never fail the build.
 fn insert_rings(cdt: &mut Cdt, rings: &[Vec<GroundVertex>]) -> Result<(), InsertionError> {
-    for ring in rings {
-        let handles: Vec<FixedVertexHandle> = ring
-            .iter()
-            .map(|v| cdt.insert(node(v.plan(), Some(v.height_m))))
-            .collect::<Result<_, _>>()?;
-        for (i, &from) in handles.iter().enumerate() {
-            let to = handles[(i + 1) % handles.len()];
-            if from == to {
-                continue;
-            }
-            let (a, b) = (*cdt.vertex(from).data(), *cdt.vertex(to).data());
-            cdt.add_constraint_and_split(from, to, |p| Node {
-                position: p,
-                height: height_along(a, b, p),
-            });
+    let graph = planar_graph(rings);
+    let handles: Vec<FixedVertexHandle> = graph
+        .nodes
+        .iter()
+        .map(|v| cdt.insert(node(v.plan(), Some(v.height_m))))
+        .collect::<Result<_, _>>()?;
+    for [from, to] in graph.edges {
+        let (from, to) = (handles[from], handles[to]);
+        // Two graph vertices can land on one triangulation vertex; skip that edge.
+        if from != to && cdt.can_add_constraint(from, to) {
+            cdt.add_constraint(from, to);
         }
     }
     Ok(())
