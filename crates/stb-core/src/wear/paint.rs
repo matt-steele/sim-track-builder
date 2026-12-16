@@ -1,4 +1,4 @@
-//! The wear band painted into the road's macro image (T-175), in the atlas columns
+//! The wear painted into the road's macro image (T-175, T-204), in the atlas columns
 //! the lap's road meshes read.
 
 use super::track::WearProfile;
@@ -12,7 +12,8 @@ pub const MACRO_SCALE: u32 = 4;
 /// Largest macro image side, pixels: AC's own tracks stop at 4,096, and a BC3
 /// image that size is 16 MB before its mip maps.
 pub const MAX_MACRO_SIDE: u32 = 4096;
-/// Share of the road's brightness the heaviest rubber takes away.
+/// Share of the road's brightness the heaviest rubber takes away (the summed layers'
+/// cap).
 pub const DARKEST: f64 = 0.45;
 /// The macro colour where there is no wear: white leaves the detail as it is, and
 /// full alpha keeps the road's highlight.
@@ -52,7 +53,7 @@ pub fn paint_wear(profile: &WearProfile, atlas: &RoadAtlas, side: u32) -> Image 
 }
 
 /// Paints `piece`'s column: each texel's place along the lap and across the road,
-/// inverted from [`RoadAtlas::uv`], darkened by the band there.
+/// inverted from [`RoadAtlas::uv`], darkened by the layers' density there.
 fn paint_piece(rgba: &mut [u8], profile: &WearProfile, atlas: &RoadAtlas, side: u32, piece: usize) {
     // Step 1: metres per texel, where the piece starts (on a tile, as the UVs do) and
     // the column's centre and texel range.
@@ -65,12 +66,16 @@ fn paint_piece(rgba: &mut [u8], profile: &WearProfile, atlas: &RoadAtlas, side: 
     // Step 2: every row of the column; rows past the piece are never read, and wrap.
     for y in 0..side as usize {
         let along = start + (y as f64 + 0.5) * texel_m;
-        let Some((line, strength, width)) = profile.at(along) else {
+        let Some((line, layers)) = profile.at(along) else {
             return;
         };
+        let reach = layers.reach_m();
         for x in first..last {
-            let lateral = (x as f64 + 0.5) * texel_m - centre;
-            let wear = strength * falloff((lateral - line) / width);
+            let across = (x as f64 + 0.5) * texel_m - centre - line;
+            if across.abs() > reach {
+                continue;
+            }
+            let wear = layers.density(across);
             if wear > 0.0 {
                 let shade = (f64::from(u8::MAX) * (1.0 - DARKEST * wear)).round() as u8;
                 let at = (y * side as usize + x) * RGBA;
@@ -78,14 +83,6 @@ fn paint_piece(rgba: &mut [u8], profile: &WearProfile, atlas: &RoadAtlas, side: 
             }
         }
     }
-}
-
-/// How much of the band's strength reaches `t` half widths from its centre: 1 at the
-/// centre, easing smoothly to 0 at the edge and beyond.
-#[must_use]
-fn falloff(t: f64) -> f64 {
-    let inside = 1.0 - t * t;
-    if inside > 0.0 { inside * inside } else { 0.0 }
 }
 
 #[cfg(test)]

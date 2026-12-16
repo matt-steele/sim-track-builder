@@ -1,16 +1,26 @@
 //! Unit tests for painting the wear band into the atlas.
 
 use super::*;
-use crate::wear::{PROFILE_STEP_M, WearProfile};
+use crate::wear::{Layers, PROFILE_STEP_M, WearProfile};
 
-/// A profile of a `length_m` lap with the band `line_m` across, at `strength`, 1 m half width.
+/// A profile of a `length_m` lap with the line `line_m` across and cornering wear of
+/// `strength` with a 1 m spread.
 fn steady(length_m: f64, line_m: f64, strength: f64) -> WearProfile {
     let steps = (length_m / PROFILE_STEP_M).ceil() as usize;
+    let layers = Layers {
+        corner: strength,
+        corner_spread_m: 1.0,
+        brake: 0.0,
+        brake_spread_m: 2.0,
+        tail_m: 0.0,
+        inside: 0.0,
+        throttle: 0.0,
+        throttle_spread_m: 1.5,
+    };
     WearProfile {
         length_m,
         lateral_m: vec![line_m; steps],
-        strength: vec![strength; steps],
-        half_width_m: vec![1.0; steps],
+        layers: vec![layers; steps],
     }
 }
 
@@ -33,24 +43,16 @@ fn the_macro_is_four_times_the_export_side_in_whole_blocks() {
 }
 
 #[test]
-fn the_band_eases_from_its_centre_to_its_edges() {
-    assert_eq!(falloff(0.0), 1.0);
-    assert!((falloff(0.5) - 0.5625).abs() < 1e-12);
-    assert_eq!(falloff(1.0), 0.0);
-    assert_eq!(falloff(-2.0), 0.0);
-}
-
-#[test]
-fn the_band_lands_where_the_road_uvs_read_it() {
+fn the_wear_lands_where_the_road_uvs_read_it() {
     // A 256 m atlas for a 10 m road at a quarter metre a texel; a 400 m lap fills two
-    // pieces, the band 2 m left of centre.
+    // pieces, the line 2 m left of centre.
     let atlas = RoadAtlas::new(256.0, 10.0, 4.0).unwrap();
     let image = paint_wear(&steady(400.0, 2.0, 1.0), &atlas, 1024);
     let darkest = (f64::from(u8::MAX) * (1.0 - DARKEST)).round() as u8;
     for along in [10.0, 150.0, 300.0] {
         let piece = (along / atlas.piece_m) as usize;
         assert!(
-            red_at(&image, atlas.uv(along, 2.0, piece)) <= darkest + 6,
+            red_at(&image, atlas.uv(along, 2.0, piece)) <= darkest + 2,
             "{along}"
         );
         assert_eq!(red_at(&image, atlas.uv(along, -3.0, piece)), u8::MAX);
