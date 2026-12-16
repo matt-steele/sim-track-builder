@@ -112,3 +112,26 @@ func test_copy_and_paste_move_a_curve_between_slices() -> void:
 	check(s.profile_slices()[1]["preset"] == "camberLeft", "curve not pasted")
 	inspector.profile_panel.selected_slice = "v9"
 	check(not inspector.copy_curve() and not inspector.paste_curve(), "unknown slice")
+
+
+func test_distance_field_places_the_slice_exactly() -> void:
+	var inspector := _inspector()
+	inspector.refresh()
+	check_near(inspector.distance_spin.metric_value(), inspector.profile_panel.selected_view(inspector.session.profile_slices())["s"], "field shows the place", 0.5)
+	inspector.distance_spin.value = 123.0
+	check_near(inspector.session.profile_slices()[0]["s"], 123.0, "field slid the slice", 0.6)
+
+
+func test_duplicate_ahead_copies_the_curve_and_selects_the_copy() -> void:
+	var inspector := _inspector()
+	var first: String = inspector.slice_id()
+	inspector.set_preset("camberRight")
+	var s: TrackSession = inspector.session
+	var at: float = s.profile_slices()[0]["s"]
+	check(inspector.duplicate_ahead(), "duplicate refused")
+	var slices: Array = s.profile_slices()
+	check(slices.size() == 2 and inspector.slice_id() != first, "copy not selected")
+	check_near(slices[1]["s"] - at, inspector.DUPLICATE_AHEAD_M, "copy distance", 1.0)
+	check(slices[1]["preset"] == "camberRight", "shape not copied")
+	inspector.profile_panel.selected_slice = "v9"
+	check(not inspector.duplicate_ahead(), "unknown slice duplicated")

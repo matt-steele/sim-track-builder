@@ -12,8 +12,15 @@ use stb_core::export::{ExportSpec, build_track_files, prepare_line, write_files}
 use stb_core::layout::parse_track_file;
 use stb_core::track::{Centreline, CentrelineSource, OvalSpec, Turn};
 
+#[allow(
+    dead_code,
+    reason = "shared by several test files, each uses part of it"
+)]
 mod common;
-use common::{EXPORT_WARNINGS, TEXTURE_SIDE, assert_warnings, validate};
+use common::{
+    EXPORT_WARNINGS, PIT_EXPORT_WARNINGS, TEXTURE_SIDE, TIME_ATTACK_WARNINGS, assert_warnings,
+    validate,
+};
 
 /// Exports `line` as track `id` under `out` and returns the folder.
 fn export(line: &Centreline, id: &str, out: &Path) -> PathBuf {
@@ -34,7 +41,10 @@ fn ovals_in_both_directions_pass() {
         }
         .centreline()
         .unwrap();
-        assert_warnings(&validate(&export(&line, id, dir.path())), &EXPORT_WARNINGS);
+        assert_warnings(
+            &validate(&export(&line, id, dir.path())),
+            &TIME_ATTACK_WARNINGS,
+        );
     }
 }
 
@@ -50,7 +60,7 @@ fn a_closed_layout_passes() {
     let line = parse_track_file(&text).unwrap().centreline().unwrap();
     assert_warnings(
         &validate(&export(&line, "square", dir.path())),
-        &EXPORT_WARNINGS,
+        &TIME_ATTACK_WARNINGS,
     );
 }
 
@@ -92,7 +102,7 @@ fn a_layout_with_a_pit_lane_passes_with_its_boxes_on_the_lane() {
     let folder = write_files(dir.path(), &built.files).unwrap();
     assert!(folder.join("ai/pit_lane.ai").is_file());
     // With pit_lane.ai written, only the ideal line is still missing.
-    assert_warnings(&validate(&folder), &EXPORT_WARNINGS[1..]);
+    assert_warnings(&validate(&folder), &PIT_EXPORT_WARNINGS);
 }
 
 #[test]

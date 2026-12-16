@@ -116,6 +116,11 @@ fn names_sides_and_half_widths() {
     assert_eq!(pit_end("exit"), Ok(PitEnd::Exit));
     assert!(pit_end("middle").unwrap_err().contains("middle"));
     assert_eq!((side_of(1.0), side_of(-1.0)), (Side::Left, Side::Right));
+    // A merge keeps its side on the road and crosses only past the far edge.
+    assert_eq!(merge_side(Side::Left, -5.0, 6.0), Side::Left);
+    assert_eq!(merge_side(Side::Left, -7.0, 6.0), Side::Right);
+    assert_eq!(merge_side(Side::Right, 9.0, 6.0), Side::Left);
+    assert_eq!(merge_side(Side::Right, -9.0, 6.0), Side::Right);
     let mut spec = PitLaneSpec::beside("e1", 100.0, Side::Left);
     assert_eq!(lane_half_width(&spec, PitEnd::Exit), 5.0);
     spec.elements.clear();

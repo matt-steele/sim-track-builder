@@ -109,3 +109,19 @@ fn slices_slide_to_a_distance_and_refuse_bad_ones() {
     assert!(s.move_profile_slice_to_s(&id, f64::NAN).is_err());
     assert!(s.move_profile_slice_to_s("v9", 10.0).is_err());
 }
+
+#[test]
+fn a_slice_is_duplicated_ahead_with_its_cross_section() {
+    // The copy sits the asked distance on and shares the shape; bad asks are refused.
+    let mut s = stadium();
+    let id = s.add_profile_slice_at(on_track(100.0)).unwrap();
+    s.set_profile_preset(&id, "crowned").unwrap();
+    let copy = s.duplicate_profile_slice_ahead(&id, 60.0).unwrap();
+    let views = s.profile_slices();
+    assert_ne!(copy, id);
+    assert!((views[1].s - views[0].s - 60.0).abs() < 1.0);
+    assert_eq!((views[0].preset, views[1].preset), ("crowned", "crowned"));
+    assert!(s.duplicate_profile_slice_ahead(&id, 0.2).is_err());
+    assert!(s.duplicate_profile_slice_ahead(&id, f64::NAN).is_err());
+    assert!(s.duplicate_profile_slice_ahead("v9", 10.0).is_err());
+}

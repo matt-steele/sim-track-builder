@@ -5,12 +5,15 @@
 ## Bar drags on the map come here as edits too.
 extends "res://ui/panel.gd"
 
+const EditTable := preload("res://ui/edit_table.gd")
+
 ## Words shown in the card.
 const ADD_TEXT := "Add slice"
 const ADDING_TEXT := "Click the road on the map"
 const NONE_TEXT := "No slices: the whole road uses the default profile"
 const COUNT_TEXT := "%d profile slices"
-const ROW_TEXT := "%d · %s · %.0f m"
+const ROW_TEXT := "%d · %s"
+const DISTANCE_TITLE := "Distance"
 const EDITED_NAME := "Custom"
 const HINT_TEXT := "Click the road to add a slice. Drag a slice's bar along the road (or use the slider in its card) to slide it, and right-click a bar to remove it. The road blends smoothly from one slice to the next. Blue shading falls left, orange falls right."
 const MISS_TEXT := "Click on the road to add a slice."
@@ -19,7 +22,7 @@ var state_label := Label.new()
 var edit_toggle := CheckButton.new()
 var add_button := Button.new()
 var default_option := OptionButton.new()
-var slice_list := VBoxContainer.new()
+var table: VBoxContainer = EditTable.new()
 var hint := Label.new()
 ## The selected slice's id, or empty.
 var selected_slice := ""
@@ -46,7 +49,10 @@ func _build() -> void:
 	default_option.item_selected.connect(set_default)
 	row.add_child(default_option)
 	add_child(row)
-	add_child(slice_list)
+	table.column_titles = PackedStringArray([DISTANCE_TITLE])
+	table.row_selected.connect(select_slice)
+	table.cell_edited.connect(func(id: String, _column: int, value_m: float) -> void: move_slice_to_s(id, value_m))
+	add_child(table)
 	hint.text = HINT_TEXT
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
@@ -155,17 +161,13 @@ func refresh() -> void:
 	_show_list(slices)
 
 
-## Rebuilds the slice list: one button per slice, the selected one pressed.
+## Shows the slices in the table (a distance box each), the selected one pressed.
 func _show_list(slices: Array) -> void:
-	for child in slice_list.get_children():
-		slice_list.remove_child(child)
-		child.queue_free()
-	for slice: Dictionary in slices:
-		var button := Button.new()
-		button.toggle_mode = true
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.text = Units.convert_text(ROW_TEXT % [slice["number"], slice_name(slice), slice["s"]])
-		button.set_pressed_no_signal(slice["id"] == selected_slice)
-		var id: String = slice["id"]
-		button.pressed.connect(func() -> void: select_slice(id))
-		slice_list.add_child(button)
+	table.set_range(0.0, lap_length())
+	table.show_rows(slices.map(func(slice: Dictionary) -> Dictionary:
+		return {
+			"id": slice["id"],
+			"label": ROW_TEXT % [slice["number"], slice_name(slice)],
+			"values": [slice["s"]],
+			"selected": slice["id"] == selected_slice,
+		}))

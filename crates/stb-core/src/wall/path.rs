@@ -25,12 +25,16 @@ pub struct WallSection {
 
 /// The cross-sections of `wall`, which covers `span` of `layout`. `edge_height(s)`
 /// is the height of the wall's road edge at centreline distance `s` (on the lap).
+/// `clear_m(s)` is how far beyond the road edge the wall's side is already taken up
+/// at `s` (by a kerb, T-176): the wall never stands closer than that, whatever its
+/// gap, so it never stands on a kerb.
 #[must_use]
 pub fn wall_sections(
     wall: &Wall,
     span: WallSpan,
     layout: &Layout,
     edge_height: &dyn Fn(f64) -> f64,
+    clear_m: &dyn Fn(f64) -> f64,
 ) -> Vec<WallSection> {
     let sign = wall.side.sign();
     let mut sections: Vec<WallSection> = Vec::new();
@@ -38,7 +42,7 @@ pub fn wall_sections(
         // Step 1: the road edge here, and the wall's two faces beyond it.
         let s = on_lap(s, layout);
         let sample = layout.track_at(s);
-        let near_m = sample.half_width + wall.offset_m;
+        let near_m = sample.half_width + wall.offset_m.max(clear_m(s));
         let far_m = near_m + wall.kind.thickness_m();
         let height = edge_height(s);
         let point = |lateral: f64| {

@@ -124,3 +124,37 @@ func test_fit_button_asks_for_a_fit() -> void:
 	panel.fit_requested.connect(func() -> void: asked[0] = true)
 	panel.fit_button.pressed.emit()
 	check(asked[0], "no fit request")
+
+
+func test_distance_field_places_the_point_exactly() -> void:
+	var panel := _panel()
+	panel.refresh()
+	var before: float = panel.selected_view(panel.session.elevation_points())["s"]
+	check_near(panel.distance_spin.metric_value(), before, "field shows the place", 0.5)
+	panel.distance_spin.value = before + 25.0
+	var after: float = panel.selected_view(panel.session.elevation_points())["s"]
+	check_near(after, before + 25.0, "field slid the point", 0.6)
+
+
+func test_the_table_lists_every_point_and_edits_distance_and_heights() -> void:
+	var panel := _panel()
+	panel.refresh()
+	var id: String = panel.selected_point
+	var spins: Array = panel.table.row_spins(id)
+	check(spins.size() == 3, "a box per column")
+	var view: Dictionary = panel.selected_view(panel.session.elevation_points())
+	check_near(spins[1].metric_value(), view["left_m"], "left shown", 0.1)
+	spins[1].value = 4.0
+	view = panel.selected_view(panel.session.elevation_points())
+	check_near(view["left_m"], 4.0, "left edited", 0.1)
+	check_near(view["right_m"], 4.0, "a linked point moves both edges", 0.1)
+	panel.set_linked(false)
+	panel.refresh()
+	panel.table.row_spins(id)[2].value = 6.0
+	view = panel.selected_view(panel.session.elevation_points())
+	check_near(view["right_m"], 6.0, "right edited", 0.1)
+	check_near(view["left_m"], 4.0, "a split point keeps the other edge", 0.1)
+	panel.table.row_button(id).pressed.emit()
+	check(panel.selected_point == id, "row selects")
+	panel.table.row_spins(id)[0].value = view["s"] + 20.0
+	check_near(panel.selected_view(panel.session.elevation_points())["s"], view["s"] + 20.0, "distance edited", 0.6)

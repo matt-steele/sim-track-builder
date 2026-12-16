@@ -37,6 +37,18 @@ impl TrackSession {
         )
     }
 
+    /// Whether the export puts a wall round the edge of the land.
+    #[func]
+    fn boundary_wall(&self) -> bool {
+        self.session.boundary_wall()
+    }
+
+    /// Turns the boundary wall on or off. Returns an empty string, or the reason it was refused.
+    #[func]
+    fn set_boundary_wall(&mut self, on: bool) -> GString {
+        outcome(self.session.set_boundary_wall(on))
+    }
+
     /// The track id and folder the last export used, as `{id, folder}`; each is
     /// empty before the first export.
     #[func]

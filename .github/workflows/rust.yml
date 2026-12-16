@@ -7,8 +7,7 @@ name: Rust
 
 on:
   pull_request:
-  # Also started by refresh-visual-goldens.yml: a push made with GITHUB_TOKEN does not trigger
-  # pull_request runs, so the refresh dispatches this to check the commit it just pushed.
+  # A manual run on any branch, which is also how to get macOS builds of a branch.
   workflow_dispatch:
   push:
     branches: [main]
@@ -86,7 +85,7 @@ jobs:
     # Draws the exported tracks and the editor screen in Godot (Compatibility / GLES3, as on
     # the Mac) and compares them with goldens in godot/tests/golden, so overnight changes
     # that look wrong fail even when every unit test passes. To accept an intended change,
-    # dispatch the "Refresh visual goldens" workflow for the PR (see crates/README.md).
+    # run scripts/goldens.sh request <pr>, then adopt <pr> (see crates/README.md).
     name: Visual checks (Godot renders)
     runs-on: ubuntu-latest
     steps:

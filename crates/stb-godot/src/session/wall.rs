@@ -99,6 +99,8 @@ impl Session {
     #[must_use]
     pub fn walls(&self) -> Vec<WallView> {
         let layout = self.editor.layout();
+        // Kerbs lie outside the road edge; a wall is drawn past them (T-176).
+        let kerbs = self.editor.fitting_kerb_bands();
         self.editor
             .wall_spans()
             .into_iter()
@@ -107,7 +109,8 @@ impl Session {
                 // A wall that fits is traced along its face; one that does not says why.
                 let (points, error) = match span {
                     Ok(span) => {
-                        let sections = wall_sections(wall, span, layout, &|_| 0.0);
+                        let clear = |s| kerbs.width_at(wall.side, s);
+                        let sections = wall_sections(wall, span, layout, &|_| 0.0, &clear);
                         (sections.iter().map(map_point).collect(), String::new())
                     }
                     Err(e) => (Vec::new(), e.to_string()),

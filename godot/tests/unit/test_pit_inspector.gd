@@ -69,11 +69,18 @@ func test_merge_mode_shows_settings_and_resets() -> void:
 	inspector.refresh()
 	check(inspector.mode() == PitInspector.Mode.MERGE and inspector.selected_end() == "exit", "mode")
 	check(inspector.reset_button.visible and not inspector.remove_button.visible and not inspector.kind.visible, "controls")
-	check(inspector.title.text == "PIT EXIT" and inspector.hint.text == PitInspector.MERGE_HINT, "title or hint")
+	check(inspector.title.text == "PIT EXIT" and inspector.hint.text.ends_with(PitInspector.MERGE_HINT), "title or hint")
+	check(inspector.hint.text.begins_with("Joins element"), "place")
 	check(inspector.fields.rows.size() == inspector.session.pit_settings("exit").size(), "fields")
 	var taper: Dictionary = inspector.session.pit_settings("exit").filter(func(f: Dictionary) -> bool: return f["type"] == "slider")[0]
 	check(inspector.set_value(taper["name"], taper["min"]), "set setting")
 	check(inspector.reset_curve(), "reset")
+
+
+func test_merge_hint_names_the_place_or_falls_back() -> void:
+	var inspector := _inspector()
+	check(inspector.merge_hint("entry").begins_with("Joins element"), "place first")
+	check(inspector.merge_hint("middle") == PitInspector.MERGE_HINT, "unknown end")
 
 
 func test_blend_mode_removes_or_resets_its_curve() -> void:

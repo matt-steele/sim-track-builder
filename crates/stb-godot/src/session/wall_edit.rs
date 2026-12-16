@@ -3,6 +3,7 @@
 //! Each edit is an undo step, with drags merged.
 
 use stb_core::editor::WallEnd;
+use stb_core::layout::station_s;
 use stb_core::pit::Side;
 use stb_core::wall::{DEFAULT_OFFSET_M, MAX_OFFSET_M, MIN_WALL_LENGTH_M};
 
@@ -12,6 +13,13 @@ use super::{Session, describe_error};
 
 /// Why two clicks too close together along the road make no wall.
 const TOO_CLOSE: &str = "click further along the road for the wall's end";
+
+/// How far along the road a dragged wall end may move in one step, metres (T-153).
+/// The end follows the pointer only along the stretch it is on, so passing close to a
+/// different road (an infield road, the other leg of a hairpin) never snaps it across.
+const DRAG_REACH_M: f64 = 300.0;
+/// How far from a new wall's first click its second may land along the road, metres.
+const ADD_REACH_M: f64 = 1500.0;
 
 /// Where a click lies against the road: its centreline distance, which side, and the
 /// gap from that side's edge (0 on the road).
@@ -25,11 +33,16 @@ struct RoadSpot {
 }
 
 impl Session {
-    /// Where map position `at` lies against the road.
-    fn wall_spot(&self, at: [f64; 2]) -> RoadSpot {
+    /// Where map position `at` lies against the road: the nearest road anywhere when
+    /// `near` is `None`, otherwise only within `reach_m` along the road of the
+    /// centreline distance `s` in `near = Some((s, reach_m))`.
+    fn wall_spot(&self, at: [f64; 2], near: Option<(f64, f64)>) -> RoadSpot {
         let layout = self.editor.layout();
         let (x, y) = to_plan(at);
-        let (s, offset) = layout.position_of(x, y, None);
+        let (s, offset) = match near {
+            Some((around_s, reach_m)) => layout.position_near(x, y, around_s, reach_m),
+            None => layout.position_of(x, y, None),
+        };
         let side = if offset >= 0.0 {
             Side::Left
         } else {
@@ -41,6 +54,18 @@ impl Session {
             side,
             gap_m: gap_m.max(0.0),
         }
+    }
+
+    /// The centreline distance of wall `id`'s `end`, or `None` for an unknown wall or
+    /// an end whose element is gone.
+    fn wall_end_s(&self, id: &str, end: WallEnd) -> Option<f64> {
+        let doc = self.editor.document();
+        let wall = doc.walls().iter().find(|w| w.id == id)?;
+        let station = match end {
+            WallEnd::Start => &wall.start,
+            WallEnd::End => &wall.end,
+        };
+        station_s(station, doc.ids(), self.editor.layout())
     }
 
     /// Adds a wall of `kind` from the road beside map position `from` to the road
@@ -59,7 +84,9 @@ impl Session {
         free_gap: bool,
     ) -> Result<String, String> {
         let kind = kind_named(kind)?;
-        let (start, end) = (self.wall_spot(from), self.wall_spot(to));
+        // The second click stays on the road the first was on (T-153).
+        let start = self.wall_spot(from, None);
+        let end = self.wall_spot(to, Some((start.s, ADD_REACH_M)));
         let gap_m = if free_gap && start.gap_m > 0.0 {
             start.gap_m.min(MAX_OFFSET_M)
         } else {
@@ -101,7 +128,9 @@ impl Session {
             WALL_END => WallEnd::End,
             _ => return Err(format!("unknown wall handle `{handle}`")),
         };
-        let s = self.wall_spot(at).s;
+        // The end follows the pointer only along its own road (T-153).
+        let near = self.wall_end_s(id, end).map(|s| (s, DRAG_REACH_M));
+        let s = self.wall_spot(at, near).s;
         let now = self.now();
         self.editor
             .move_wall_end(id, end, s, now)

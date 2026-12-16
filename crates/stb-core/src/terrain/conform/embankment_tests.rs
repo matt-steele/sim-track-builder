@@ -1,6 +1,7 @@
 //! Tests for the widened, multi-road blend beside roads far above the ground (T-127).
 use super::*;
 use crate::surface::CrossProfile;
+use crate::terrain::GridSpec;
 use crate::terrain::MAX_BLEND_LIMIT_M;
 
 /// A 76 x 76 grid at 4 m spacing from (-150, -150), all at 0 m.
@@ -107,13 +108,18 @@ fn ground_beside_an_overpass_stays_bounded_by_the_decks_height() {
 
 #[test]
 fn only_nodes_within_a_segments_reach_are_covered() {
-    // A road level with the ground reaches 22 m past its edge; one 30 m up reaches 102 m.
+    // With no gap fill, a road level with the ground reaches 22 m past its edge; one 30 m
+    // up reaches 102 m.
     let covered = |y: f64| {
-        let hf = field();
-        let covers = cover_nodes(&hf, &along_x(0.0, y), &ConformSpec::default());
-        let cols = hf.spec().cols;
+        // Natural ground 1 m below the lowest road, so any cover moves it.
+        let mut hf = Heightfield::flat(*field().spec(), -1.0).unwrap();
+        let spec = ConformSpec {
+            gap_fill_m: 0.0,
+            ..ConformSpec::default()
+        };
+        conform_to_road(&mut hf, &along_x(0.0, y), &spec);
         // The node at x = 0 and z = 60 (60 - 5 = 55 m past the edge).
-        covers[(60 + 150) / 4 * cols + 150 / 4].nearest.is_some()
+        (hf.height(150 / 4, (60 + 150) / 4) + 1.0).abs() > 1e-6
     };
     assert!(!covered(0.0));
     assert!(covered(30.0));
@@ -121,7 +127,12 @@ fn only_nodes_within_a_segments_reach_are_covered() {
 
 #[test]
 fn a_segments_reach_grows_with_height_and_banking() {
-    let blend = ConformSpec::default().blend();
+    // Gap fill off: its reach would hide the blend's.
+    let blend = ConformSpec {
+        gap_fill_m: 0.0,
+        ..ConformSpec::default()
+    }
+    .blend();
     let sample = |y: f64, cross_slope: f64| RoadSample {
         position: Vec3::new(0.0, y, 0.0),
         half_width_m: 5.0,
@@ -134,6 +145,10 @@ fn a_segments_reach_grows_with_height_and_banking() {
     let level = segment_reach_m(&blend, &sample(8.0, 0.0), &sample(8.0, 0.0), (0.0, 0.0));
     assert_eq!(flat, blend.shoulder_m + blend.blend_m);
     assert!(tall > flat && banked >= level);
+    // The gap fill does not widen a segment's own reach: it sees the road's chords.
+    let filled = ConformSpec::default().blend();
+    let reach = segment_reach_m(&filled, &sample(0.0, 0.0), &sample(0.0, 0.0), (0.0, 0.0));
+    assert_eq!(reach, filled.shoulder_m + filled.blend_m);
 }
 
 #[test]

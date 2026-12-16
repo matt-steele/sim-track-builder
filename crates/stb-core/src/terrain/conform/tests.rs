@@ -1,6 +1,7 @@
 //! Unit tests for the parent module.
 use super::*;
 use crate::surface::CrossProfile;
+use crate::terrain::GridSpec;
 
 /// Tolerance for heights stored as `f32`.
 const EPS: f64 = 1e-4;
@@ -38,6 +39,7 @@ fn spec() -> ConformSpec {
         // Fixed width, so the round numbers hold for any height difference.
         max_blend_m: 0.0,
         max_slope: 0.0,
+        gap_fill_m: 0.0,
         sink_m: 0.0,
     }
 }
@@ -156,18 +158,6 @@ fn roads_off_the_grid_change_nothing() {
 }
 
 #[test]
-fn node_box_rounds_inwards_and_clamps() {
-    // Nodes inside (-2.5, -1.5)..(3.5, 2.2): columns 48..=53, rows 19..=22.
-    let hf = field(0.0);
-    let (c, r) = node_box(hf.spec(), [-2.5, -1.5], [3.5, 2.2]).unwrap();
-    assert_eq!((c, r), (48..=53, 19..=22));
-    // A box hanging over the edge is clamped; a box beside the grid is None.
-    let (c, _) = node_box(hf.spec(), [-80.0, 0.0], [-49.0, 1.0]).unwrap();
-    assert_eq!(c, 0..=1);
-    assert_eq!(node_box(hf.spec(), [-80.0, 0.0], [-60.0, 1.0]), None);
-}
-
-#[test]
 fn banked_roads_tilt_the_ground_and_hold_the_edge_height_beyond() {
     // A level road along +X banked 10% towards its left (-Z): 0.3 m up 3 m left, 0.5 m at and past the edge.
     let mut hf = field(0.0);
@@ -217,6 +207,9 @@ fn at_a_crossing_the_lower_road_wins() {
         beyond_edge_m: -1.0,
         road_height_m: h,
         centre_distance_m: 4.0,
+        toward: (1.0, 0.0),
+        length_m: 4.0,
+        facing: 1.0,
         segment,
     };
     assert!(closer(&on(0.0, 0), &on(6.0, 3), ring) && !closer(&on(6.0, 3), &on(0.0, 0), ring));
@@ -224,6 +217,9 @@ fn at_a_crossing_the_lower_road_wins() {
         beyond_edge_m: 2.0,
         road_height_m: 0.0,
         centre_distance_m: 7.0,
+        toward: (1.0, 0.0),
+        length_m: 4.0,
+        facing: 1.0,
         segment: 0,
     };
     assert!(closer(&on(6.0, 3), &off, ring));
