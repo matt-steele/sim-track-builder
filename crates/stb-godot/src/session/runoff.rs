@@ -133,10 +133,9 @@ impl Session {
     /// too degenerate to have road heights.
     #[must_use]
     pub fn runoff_views(&self) -> Vec<AreaView> {
-        let (Ok(outlines), Ok(surface)) = (
-            self.editor.runoff_outlines(),
-            self.editor.elevation_baseline(),
-        ) else {
+        let (Ok(outlines), Ok(surface)) =
+            (self.runoff_outlines(), self.editor.elevation_baseline())
+        else {
             return Vec::new();
         };
         let doc = self.editor.document();

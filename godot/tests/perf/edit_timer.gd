@@ -16,8 +16,13 @@ const NUDGE_M := 0.01
 ## The nudge multiples cycle through this many steps, so no two runs in a row repeat an edit.
 const NUDGE_STEPS := 7
 ## The measurements, in report order: a selection on the map (a refresh with no edit),
-## an edit on the map, and the same edit with the 3D preview showing.
-const KEYS: Array[String] = ["map_select_ms", "map_edit_ms", "preview_edit_ms"]
+## an edit on the map, the same edit with the 3D preview showing, then with the preview
+## showing a drivable area point moved and a straight's length changed (T-163).
+const KEYS: Array[String] = [
+	"map_select_ms", "map_edit_ms", "preview_edit_ms", "preview_area_edit_ms", "preview_road_edit_ms",
+]
+## The field a road edit changes, on the first element when it has one (a straight).
+const ROAD_FIELD := "lengthM"
 ## The line the report starts with, which scripts/time-edit.sh looks for.
 const REPORT_PREFIX := "EDIT_TIMING"
 
@@ -56,13 +61,46 @@ static func kerb_nudge(session: TrackSession) -> Callable:
 		session.move_kerb_end(id, true, outer[0] + along * NUDGE_M * (step[0] + 1))
 
 
+## An edit to repeat: each call moves the first drivable area's first point a little.
+## With no areas the action does nothing.
+static func area_nudge(session: TrackSession) -> Callable:
+	var handles: Array = session.runoff_handles()
+	if handles.is_empty():
+		return func() -> void: pass
+	var id: String = handles[0]["id"]
+	var at: Vector2 = handles[0]["at"]
+	var step := [0]
+	return func() -> void:
+		step[0] = (step[0] + 1) % NUDGE_STEPS
+		session.move_runoff_handle(id, at + Vector2.ONE * NUDGE_M * (step[0] + 1))
+
+
+## An edit to repeat: each call changes the first element's length a little, when it has
+## a length field (a straight). Otherwise the action does nothing.
+static func road_nudge(session: TrackSession) -> Callable:
+	var length := NAN
+	for field: Dictionary in session.fields(0):
+		if field["name"] == ROAD_FIELD and field["value"] != null:
+			length = float(field["value"])
+	if is_nan(length):
+		return func() -> void: pass
+	var step := [0]
+	return func() -> void:
+		step[0] = (step[0] + 1) % NUDGE_STEPS
+		session.set_field(0, ROAD_FIELD, length + NUDGE_M * (step[0] + 1))
+
+
+## `nudge` followed by the refresh the editor runs after every edit.
+static func edit_of(main: Control, nudge: Callable) -> Callable:
+	return func() -> void:
+		nudge.call()
+		main.on_edited()
+
+
 ## Times the editor window `main` on its current track: a dictionary with one
 ## number of milliseconds per entry of KEYS. Leaves the map showing.
 static func measure(main: Control, runs := DEFAULT_RUNS) -> Dictionary:
-	var nudge := kerb_nudge(main.session)
-	var edit := func() -> void:
-		nudge.call()
-		main.on_edited()
+	var edit := edit_of(main, kerb_nudge(main.session))
 	var times := {}
 	# On the map, the view the editor opens in.
 	main.map_area.show_view(MapArea.View.MAP)
@@ -71,6 +109,8 @@ static func measure(main: Control, runs := DEFAULT_RUNS) -> Dictionary:
 	# With the 3D preview showing, where each edit also redraws the meshes.
 	main.map_area.show_view(MapArea.View.PREVIEW)
 	times[KEYS[2]] = best_ms(edit, runs)
+	times[KEYS[3]] = best_ms(edit_of(main, area_nudge(main.session)), runs)
+	times[KEYS[4]] = best_ms(edit_of(main, road_nudge(main.session)), runs)
 	main.map_area.show_view(MapArea.View.MAP)
 	return times
 
