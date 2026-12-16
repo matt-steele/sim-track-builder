@@ -119,3 +119,20 @@ fn rib_edits_are_undoable_and_merge_per_kerb() {
     assert!(ed.undo());
     assert_eq!(ed.document().kerbs()[0].look.ribs, None);
 }
+
+#[test]
+fn colour_edits_are_undoable_and_merge_per_kerb() {
+    use crate::kerb::KerbColours;
+    let mut ed = editor();
+    let id = ed.add_kerb(Side::Left, stretch(), 1_000).unwrap();
+    for (i, t) in (0..4).zip((3_000..).step_by(100)) {
+        let colours = KerbColours {
+            band_m: 0.5 + f64::from(i) / 10.0,
+            ..KerbColours::default()
+        };
+        ed.set_kerb_colours(&id, Some(colours), t).unwrap();
+    }
+    assert!(ed.document().kerbs()[0].look.colours.is_some());
+    assert!(ed.undo());
+    assert_eq!(ed.document().kerbs()[0].look.colours, None);
+}

@@ -144,3 +144,21 @@ fn the_custom_profile_has_a_name_and_label() {
     assert_eq!(KerbProfile::Custom.rise(0.5), 0.0);
     assert_eq!(KerbProfile::Custom.slope(0.5), 0.0);
 }
+
+#[test]
+fn a_track_may_use_a_limited_number_of_colour_patterns() {
+    use crate::kerb::{KerbColours, MAX_SCHEMES};
+    let with_band = |i: usize| {
+        let mut k = kerb(&format!("k{i}"));
+        k.look.colours = Some(KerbColours {
+            band_m: 0.2 + i as f64 * 0.1,
+            ..KerbColours::default()
+        });
+        k
+    };
+    // The default pattern is always one of them, so seven custom ones fit.
+    let fits: Vec<Kerb> = (0..MAX_SCHEMES - 1).map(with_band).collect();
+    assert!(check_kerbs(&fits).is_ok());
+    let too_many: Vec<Kerb> = (0..MAX_SCHEMES).map(with_band).collect();
+    assert!(check_kerbs(&too_many).is_err());
+}

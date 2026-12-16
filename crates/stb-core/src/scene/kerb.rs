@@ -7,7 +7,7 @@
 //! between with `KERB` collision meshes whose profile rises between the two edges.
 
 use super::Surface;
-use crate::kerb::{KerbBands, KerbCross};
+use crate::kerb::{KerbBands, KerbCross, KerbShape};
 use crate::kn5::{Mesh, Node, Vertex};
 use crate::mesh::ground_mesh;
 use crate::pit::Side;
@@ -95,7 +95,7 @@ fn open_runs(on: &[bool]) -> Vec<(usize, usize)> {
 }
 
 /// One kerb vertex, `t` across from the road edge (0) out to its outer edge (1).
-fn vertex(frame: &Frame, side: Side, kerb: Option<&KerbCross>, t: f64, v: f64) -> Vertex {
+fn vertex(frame: &Frame, side: Side, kerb: Option<&KerbCross>, t: f64, lap: f64) -> Vertex {
     let width = kerb.map_or(0.0, |k| k.width_m);
     // Lateral position: the road edge, then outward by the kerb's width at t = 1.
     let (edge, outward) = match side {
@@ -122,7 +122,9 @@ fn vertex(frame: &Frame, side: Side, kerb: Option<&KerbCross>, t: f64, v: f64) -
     Vertex {
         position: (frame.ground_point(lateral) + base * rise).to_f32(),
         normal: normal.to_f32(),
-        uv: [t as f32, v as f32],
+        uv: kerb.map_or([t as f32, (lap / KERB_STRIPE_TILE_M) as f32], |k| {
+            k.shape.uv(t, lap)
+        }),
         tangent: frame.side.to_f32(),
     }
 }
@@ -134,6 +136,22 @@ fn vertex(frame: &Frame, side: Side, kerb: Option<&KerbCross>, t: f64, v: f64) -
 fn degenerate(vertices: &[Vertex], tri: [u16; 3]) -> bool {
     let p = tri.map(|i| vertices[usize::from(i)].position);
     p[0] == p[1] || p[1] == p[2] || p[0] == p[2]
+}
+
+/// The shape whose colours row `row` is drawn with: its own kerb's, or on the bare row
+/// where a kerb tapers to nothing, the next row's or the one before's, so the taper
+/// does not smear a neighbouring colour pattern over it.
+fn texture_shape(
+    line: &Centreline,
+    kerbs: &KerbBands,
+    side: Side,
+    row: usize,
+    own: Option<&KerbCross>,
+) -> Option<KerbShape> {
+    let near = |r: usize| cross(kerbs, side, line.wrapped(r)).map(|k| k.shape);
+    own.map(|k| k.shape.clone())
+        .or_else(|| near(row + 1))
+        .or_else(|| row.checked_sub(1).and_then(near))
 }
 
 /// The mesh for rows `first..=last` of one run on `side`, columns ordered from low
@@ -154,6 +172,7 @@ fn run_mesh(
         // Lap distance keeps counting past the start line, so the stripes run on.
         let lap = frame.distance + line.length() * (row / lap_rows) as f64;
         let kerb = cross(kerbs, side, frame);
+        let shape = texture_shape(line, kerbs, side, row, kerb.as_ref());
         for &along in &across {
             // Left kerbs run outward towards high lateral; right ones towards low.
             let t = if side == Side::Left {
@@ -161,13 +180,11 @@ fn run_mesh(
             } else {
                 1.0 - along
             };
-            vertices.push(vertex(
-                frame,
-                side,
-                kerb.as_ref(),
-                t,
-                lap / KERB_STRIPE_TILE_M,
-            ));
+            let mut v = vertex(frame, side, kerb.as_ref(), t, lap);
+            if let Some(shape) = &shape {
+                v.uv = shape.uv(t, lap);
+            }
+            vertices.push(v);
         }
     }
     let mut indices = Vec::new();

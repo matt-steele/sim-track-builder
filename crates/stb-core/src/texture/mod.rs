@@ -20,5 +20,5 @@ pub use image::{Image, ImageError, MAX_SIDE};
 pub use layers::{FLAT_NORMAL, flat, grain, normal_map, with_alpha};
 pub use library::{LibraryTexture, MANIFEST_JSON, REQUIRED_LICENCE};
 pub use png::{PngError, decode_png, encode_png};
-pub use procedural::{asphalt, grass, gravel, kerb, runoff, sand};
+pub use procedural::{asphalt, grass, gravel, kerb, kerb_atlas, runoff, sand};
 pub use trees::{TREE_ATLAS_CELLS, TREE_CELL_INSET, tree_atlas, tree_cell};

@@ -210,3 +210,44 @@ fn breaks_across_lists_each_profile_point_on_that_side() {
     bands.spans[0].shape = KerbProfile::Flat.shape();
     assert!(bands.breaks_across(Side::Left).is_empty());
 }
+
+#[test]
+fn kerbs_with_their_own_colours_get_slots_after_the_default() {
+    use crate::kerb::KerbColours;
+    use crate::layout::Station;
+    let yellow = KerbColours {
+        colours: vec![[250, 220, 0], [10, 10, 10]],
+        band_m: 0.5,
+    };
+    let mut kerbs = vec![
+        kerb(
+            "k1",
+            Side::Left,
+            Station::new("e1", 0.1),
+            Station::new("e1", 0.2),
+        ),
+        kerb(
+            "k2",
+            Side::Left,
+            Station::new("e1", 0.3),
+            Station::new("e1", 0.4),
+        ),
+        kerb(
+            "k3",
+            Side::Right,
+            Station::new("e1", 0.3),
+            Station::new("e1", 0.4),
+        ),
+    ];
+    kerbs[1].look.colours = Some(yellow.clone());
+    kerbs[2].look.colours = Some(yellow.clone());
+    let (ids, layout) = (ids(), stadium());
+    let bands = KerbBands::resolve(&kerbs, &ids, &layout).unwrap();
+    // Slot 0 is the default, slot 1 the yellow pattern both kerbs share.
+    let slots: Vec<_> = bands.spans.iter().map(|s| s.shape.slot()).collect();
+    assert_eq!(slots, vec![(0, 2), (1, 2), (1, 2)]);
+    assert_eq!(bands.schemes(), vec![KerbColours::default(), yellow]);
+    // The fitting resolve numbers them the same way.
+    let fitting = KerbBands::resolve_fitting(&kerbs, &ids, &layout);
+    assert_eq!(fitting.spans[1].shape.slot(), (1, 2));
+}

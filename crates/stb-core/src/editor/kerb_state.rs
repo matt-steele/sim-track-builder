@@ -5,7 +5,9 @@
 use super::document::EditError;
 use super::kerbs::KerbEnd;
 use super::state::Editor;
-use crate::kerb::{KerbBands, KerbError, KerbProfile, ProfilePoint, Ribs, default_kerbs};
+use crate::kerb::{
+    KerbBands, KerbColours, KerbError, KerbProfile, ProfilePoint, Ribs, default_kerbs,
+};
 use crate::layout::Station;
 use crate::pit::Side;
 
@@ -13,6 +15,8 @@ use crate::pit::Side;
 const WIDTH_KEY: &str = "kerb-width";
 /// Merge key prefix for height changes of one kerb.
 const HEIGHT_KEY: &str = "kerb-height";
+/// Merge key prefix for edits of one kerb's colours.
+const COLOURS_KEY: &str = "kerb-colours";
 /// Merge key prefix for edits of one kerb's ribs.
 const RIBS_KEY: &str = "kerb-ribs";
 /// Merge key prefix for edits of one kerb's profile points.
@@ -129,6 +133,20 @@ impl Editor {
     ) -> Result<(), EditError> {
         let key = format!("{RIBS_KEY}:{id}");
         self.apply_surface(Some(&key), now_ms, |d, _| d.set_kerb_ribs(id, ribs))
+    }
+
+    /// Gives kerb `id` its own repeating colours, or the default pattern.
+    ///
+    /// # Errors
+    /// See [`super::Document::set_kerb_colours`].
+    pub fn set_kerb_colours(
+        &mut self,
+        id: &str,
+        colours: Option<KerbColours>,
+        now_ms: u64,
+    ) -> Result<(), EditError> {
+        let key = format!("{COLOURS_KEY}:{id}");
+        self.apply_surface(Some(&key), now_ms, |d, _| d.set_kerb_colours(id, colours))
     }
 
     /// Moves kerb `id` to `side`.

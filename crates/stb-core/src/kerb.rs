@@ -15,12 +15,17 @@
 //! for the export's meshes.
 
 mod bands;
+mod colours;
 mod look;
 mod model;
 mod place;
 mod ribs;
 
 pub use bands::{KerbBands, KerbCross, KerbError, KerbSpan};
+pub use colours::{
+    DEFAULT_BAND_M, KERB_RED, KERB_WHITE, KerbColours, MAX_BAND_M, MAX_COLOURS, MAX_SCHEMES,
+    MIN_BAND_M, MIN_COLOURS, schemes_of,
+};
 pub use look::{HUMP_SAMPLES, KerbLook, KerbShape, MAX_PROFILE_POINTS, ProfilePoint, check_points};
 pub use model::{
     DEFAULT_HEIGHT_M, DEFAULT_PROFILE, DEFAULT_WIDTH_M, KERB_ID_PREFIX, Kerb, KerbProfile,

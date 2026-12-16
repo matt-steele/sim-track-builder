@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+use super::colours::KerbColours;
 use super::model::{KerbProfile, RAMP_PEAK};
 use super::ribs::Ribs;
 
@@ -14,6 +15,8 @@ use super::ribs::Ribs;
 pub const MAX_PROFILE_POINTS: usize = 12;
 /// Points a preset's smooth hump is sampled at (odd, so the peak is one), when it is turned into editable points.
 pub const HUMP_SAMPLES: usize = 9;
+/// Share of a pattern's slot in the kerb texture the kerb's width uses, in the middle.
+const SLOT_FILL: f64 = 0.5;
 /// Distance either side of a point over which the slope is averaged, so a bend shades
 /// as the mean of its two slopes (across, as a share of the kerb's width).
 const SLOPE_PROBE: f64 = 1e-4;
@@ -39,6 +42,9 @@ pub struct KerbLook {
     /// Ribs across the kerb, or `None` for a smooth one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ribs: Option<Ribs>,
+    /// The repeating colours, or `None` for the red and white default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colours: Option<KerbColours>,
 }
 
 impl KerbLook {
@@ -50,7 +56,8 @@ impl KerbLook {
         self.profile_points
             .as_deref()
             .map_or(Ok(()), check_points)?;
-        self.ribs.map_or(Ok(()), |r| r.check())
+        self.ribs.map_or(Ok(()), |r| r.check())?;
+        self.colours.as_ref().map_or(Ok(()), KerbColours::check)
     }
 }
 
@@ -85,6 +92,11 @@ pub struct KerbShape {
     points: Arc<[ProfilePoint]>,
     /// The ribs on top, if any.
     ribs: Option<Ribs>,
+    /// The colours, when not the default.
+    colours: Option<Arc<KerbColours>>,
+    /// Where the kerb's colours sit among the track's patterns, and how many patterns
+    /// there are (set when the kerbs are placed on the lap; see [`KerbShape::in_slot`]).
+    slot: (u8, u8),
 }
 
 impl KerbShape {
@@ -94,7 +106,49 @@ impl KerbShape {
         Self {
             points: points.into(),
             ribs: None,
+            colours: None,
+            slot: (0, 1),
         }
+    }
+
+    /// The same shape with `colours` (`None` for the default pattern).
+    #[must_use]
+    pub fn with_colours(mut self, colours: Option<&KerbColours>) -> Self {
+        self.colours = colours.map(|c| Arc::new(c.clone()));
+        self
+    }
+
+    /// The colours, when the kerb has its own.
+    #[must_use]
+    pub fn colours(&self) -> Option<&KerbColours> {
+        self.colours.as_deref()
+    }
+
+    /// The same shape at `slot` of `slots` colour patterns in the track's kerb texture.
+    #[must_use]
+    pub fn in_slot(mut self, slot: usize, slots: usize) -> Self {
+        // Both are at most MAX_SCHEMES, which fits a byte.
+        self.slot = (slot as u8, slots as u8);
+        self
+    }
+
+    /// Where the pattern sits in the kerb texture: `(slot, slots)`.
+    #[must_use]
+    pub fn slot(&self) -> (usize, usize) {
+        (usize::from(self.slot.0), usize::from(self.slot.1))
+    }
+
+    /// The texture coordinates of the kerb surface `t` across it and `lap` metres along
+    /// the lap: `u` picks the pattern's slot, `v` runs through one repeat of its colours.
+    #[must_use]
+    pub fn uv(&self, t: f64, lap: f64) -> [f32; 2] {
+        let (slot, slots) = self.slot();
+        let period = self
+            .colours()
+            .map_or_else(|| KerbColours::default().period_m(), KerbColours::period_m);
+        // Keep to the middle of the slot so neighbouring patterns never bleed in.
+        let u = (slot as f64 + 0.5 + (t - 0.5) * SLOT_FILL) / slots.max(1) as f64;
+        [u as f32, (lap / period) as f32]
     }
 
     /// The same shape with `ribs` on it.
