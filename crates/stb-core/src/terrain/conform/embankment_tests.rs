@@ -145,10 +145,10 @@ fn a_segments_reach_grows_with_height_and_banking() {
     let level = segment_reach_m(&blend, &sample(8.0, 0.0), &sample(8.0, 0.0), (0.0, 0.0));
     assert_eq!(flat, blend.shoulder_m + blend.blend_m);
     assert!(tall > flat && banked >= level);
-    // With the gap fill on, every segment reaches at least past the fill width.
+    // The gap fill does not widen a segment's own reach: it sees the road's chords.
     let filled = ConformSpec::default().blend();
     let reach = segment_reach_m(&filled, &sample(0.0, 0.0), &sample(0.0, 0.0), (0.0, 0.0));
-    assert!(reach >= filled.gap_fill_m);
+    assert_eq!(reach, filled.shoulder_m + filled.blend_m);
 }
 
 #[test]

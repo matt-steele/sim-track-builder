@@ -13,15 +13,24 @@ use crate::terrain::GridSpec;
 pub(super) const BLOCK_NODES: usize = 4;
 
 /// Road segments listed per block of grid nodes, with how far each reaches.
+///
+/// The lists are packed into one array (compressed rows): block `k`'s segments are
+/// `segments[starts[k]..starts[k + 1]]`. Blocks no road reaches cost one offset each
+/// and no allocation of their own.
 #[derive(Debug, Clone)]
 pub(super) struct SegmentIndex {
     /// Blocks along a row of the grid.
     blocks_x: usize,
     /// How far past its edge each segment can change the ground, metres.
     reaches: Vec<f64>,
-    /// Per block (row-major), the segments whose padded box touches it, in road order.
-    blocks: Vec<Vec<u32>>,
+    /// Where each block's list starts in `segments`, plus one end offset (row-major blocks).
+    starts: Vec<usize>,
+    /// Every block's segments, block after block, each list in road order.
+    segments: Vec<usize>,
 }
+
+/// The block columns and rows one segment's padded box touches.
+type BlockBox = (RangeInclusive<usize>, RangeInclusive<usize>);
 
 impl SegmentIndex {
     /// Lists the segments of `samples` (consecutive samples form one) on the grid
@@ -31,49 +40,82 @@ impl SegmentIndex {
         samples: &[RoadSample],
         reach_of: impl Fn(&RoadSample, &RoadSample) -> f64,
     ) -> Self {
-        // One list per block, covering the whole grid.
+        // Each segment's reach and the blocks its box, padded by width and reach, touches.
         let blocks_x = spec.cols.div_ceil(BLOCK_NODES);
         let blocks_y = spec.rows.div_ceil(BLOCK_NODES);
-        let mut index = Self {
-            blocks_x,
-            reaches: Vec::with_capacity(samples.len()),
-            blocks: vec![Vec::new(); blocks_x * blocks_y],
-        };
-        for (segment, pair) in samples.windows(2).enumerate() {
-            let (a, b) = (&pair[0], &pair[1]);
-            let reach = reach_of(a, b);
-            index.reaches.push(reach);
-            // The segment joins every block its box, padded by width and reach, touches.
-            let pad = a.half_width_m.max(b.half_width_m) + reach;
-            let lo = [
-                a.position.x.min(b.position.x) - pad,
-                a.position.z.min(b.position.z) - pad,
-            ];
-            let hi = [
-                a.position.x.max(b.position.x) + pad,
-                a.position.z.max(b.position.z) + pad,
-            ];
-            let Some((cols, rows)) = node_box(spec, lo, hi) else {
-                continue;
-            };
-            let id = u32::try_from(segment).unwrap_or(u32::MAX);
-            for by in rows.start() / BLOCK_NODES..=rows.end() / BLOCK_NODES {
-                for bx in cols.start() / BLOCK_NODES..=cols.end() / BLOCK_NODES {
-                    index.blocks[by * blocks_x + bx].push(id);
-                }
-            }
+        let reaches: Vec<f64> = samples.windows(2).map(|p| reach_of(&p[0], &p[1])).collect();
+        let boxes: Vec<Option<BlockBox>> = samples
+            .windows(2)
+            .zip(&reaches)
+            .map(|(p, &reach)| block_box(spec, &p[0], &p[1], reach))
+            .collect();
+        // Count each block's segments, then turn the counts into start offsets.
+        let mut starts = vec![0; blocks_x * blocks_y + 1];
+        for_each_block(&boxes, blocks_x, |block, _| starts[block + 1] += 1);
+        for k in 1..starts.len() {
+            starts[k] += starts[k - 1];
         }
-        index
+        // Fill the lists in road order, each block's cursor starting at its offset.
+        let mut cursor = starts.clone();
+        let mut segments = vec![0; starts[starts.len() - 1]];
+        for_each_block(&boxes, blocks_x, |block, segment| {
+            segments[cursor[block]] = segment;
+            cursor[block] += 1;
+        });
+        Self {
+            blocks_x,
+            reaches,
+            starts,
+            segments,
+        }
     }
 
     /// The segments that may reach node (`col`, `row`), in road order.
-    pub(super) fn near(&self, col: usize, row: usize) -> &[u32] {
-        &self.blocks[row / BLOCK_NODES * self.blocks_x + col / BLOCK_NODES]
+    pub(super) fn near(&self, col: usize, row: usize) -> &[usize] {
+        let block = row / BLOCK_NODES * self.blocks_x + col / BLOCK_NODES;
+        &self.segments[self.starts[block]..self.starts[block + 1]]
     }
 
     /// How far past its edge `segment` can change the ground, metres.
     pub(super) fn reach(&self, segment: usize) -> f64 {
         self.reaches[segment]
+    }
+}
+
+/// The blocks touched by the segment from `a` to `b`, padded by its width and `reach`,
+/// or `None` when that box misses the grid.
+fn block_box(spec: &GridSpec, a: &RoadSample, b: &RoadSample, reach: f64) -> Option<BlockBox> {
+    // The node box first, then the blocks holding its corner nodes.
+    let pad = a.half_width_m.max(b.half_width_m) + reach;
+    let lo = [
+        a.position.x.min(b.position.x) - pad,
+        a.position.z.min(b.position.z) - pad,
+    ];
+    let hi = [
+        a.position.x.max(b.position.x) + pad,
+        a.position.z.max(b.position.z) + pad,
+    ];
+    let (cols, rows) = node_box(spec, lo, hi)?;
+    Some((
+        cols.start() / BLOCK_NODES..=cols.end() / BLOCK_NODES,
+        rows.start() / BLOCK_NODES..=rows.end() / BLOCK_NODES,
+    ))
+}
+
+/// Calls `visit(block, segment)` for every block each segment's box touches, segment by
+/// segment in road order; `blocks_x` is the number of blocks along a row.
+fn for_each_block(
+    boxes: &[Option<BlockBox>],
+    blocks_x: usize,
+    mut visit: impl FnMut(usize, usize),
+) {
+    for (segment, found) in boxes.iter().enumerate() {
+        let Some((cols, rows)) = found else { continue };
+        for by in rows.clone() {
+            for bx in cols.clone() {
+                visit(by * blocks_x + bx, segment);
+            }
+        }
     }
 }
 
