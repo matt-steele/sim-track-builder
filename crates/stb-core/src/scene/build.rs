@@ -35,6 +35,9 @@ pub use crate::grid::{DEFAULT_GRID_SLOTS, DEFAULT_PIT_BOXES};
 const MESH_VERTEX_LIMIT: usize = 60_000;
 /// Most the heading may change, radians, over the stretch the grid and pits use (about 0.6 degrees).
 pub(super) const STRAIGHT_TOLERANCE_RAD: f64 = 0.01;
+/// Most the road may turn, degrees, under a grid laid along a straight with gentle kinks
+/// (T-156). The grid and pits follow the road, so a gentle bend still holds them.
+pub const GRID_MAX_BEND_DEG: f64 = 20.0;
 /// Strips across a road with no profile (MESH-1 asks for 4 or more). Banking alone
 /// keeps the road a plane across, so these are enough.
 pub const ROAD_STRIPS: usize = 4;

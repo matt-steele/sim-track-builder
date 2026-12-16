@@ -1,7 +1,7 @@
 //! Checks a scene spec before anything is built: names, counts, sizes, the grass
 //! against the tightest turn, and a straight stretch for the grid and pit boxes.
 
-use super::build::{STRAIGHT_TOLERANCE_RAD, SceneError, SceneSpec};
+use super::build::{GRID_MAX_BEND_DEG, STRAIGHT_TOLERANCE_RAD, SceneError, SceneSpec};
 use super::markers::{MAX_SLOTS, marker_extent};
 use super::material::SceneAssets;
 use crate::naming::TRACK_ID;
@@ -113,9 +113,12 @@ pub(super) fn validate(
         return Err(SceneError::GrassTooWide);
     }
     spec.grid.check().map_err(SceneError::BadGrid)?;
-    // The grid and pits are placed by distance, so that stretch must be straight.
+    // The grid and pits are placed by distance along the road, so that stretch must be
+    // straight or bend only gently (T-156: kinks of up to GRID_MAX_BEND_DEG in all,
+    // with the straight tolerance on top for sampling noise).
     let (behind, ahead) = marker_extent(spec.road_markers(), &spec.grid);
-    if line.max_heading_change(-behind, ahead) > STRAIGHT_TOLERANCE_RAD {
+    let most = GRID_MAX_BEND_DEG.to_radians() + STRAIGHT_TOLERANCE_RAD;
+    if line.max_heading_change(-behind, ahead) > most {
         return Err(SceneError::NotStraight(behind + ahead));
     }
     Ok(())
