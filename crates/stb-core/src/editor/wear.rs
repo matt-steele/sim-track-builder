@@ -5,11 +5,22 @@
 use super::state::Editor;
 use crate::acdata::AiParams;
 use crate::line::ai_centreline_on;
-use crate::scene::{TextureLayout, starting_at};
+use crate::mesh::PlanFrame;
+use crate::scene::{TextureLayout, land_plan, starting_at};
+use crate::site_photo::macro_side as land_macro_side;
 use crate::surface::{RoadSurface, lift};
 use crate::texture::Image;
 use crate::track::Centreline;
 use crate::wear::{macro_side, road_wear};
+
+/// The land's colour map for the 3D preview (T-218) and the ground it covers.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LandMacro {
+    /// The photo laid over the frame.
+    pub image: Image,
+    /// The square of ground the image covers, as the export's land UVs use.
+    pub frame: PlanFrame,
+}
 
 impl Editor {
     /// The road's macro image with its wear, as an export of `side` pixels paints it
@@ -39,18 +50,48 @@ impl Editor {
     /// restarted at its start line, or a point-to-point road from end to end (T-071).
     /// `None` for an open section or a lap that does not export.
     fn wear_lines(&self, surface: &dyn RoadSurface) -> Option<(Centreline, Centreline)> {
+        let road = self.export_road(surface)?;
         if self.document().is_point_to_point() {
-            let road = lift(&self.layout().open_centreline().ok()?, surface).ok()?;
             let ai_line = self.export_ai_line(&road, surface).ok()?;
             return Some((road, ai_line));
         }
-        // The lap restarted where the export starts it, and the AI line from there.
-        let lap = self.export_lap()?;
-        let raised = lift(&self.layout().centreline().ok()?, surface).ok()?;
-        let road = starting_at(&raised, lap.start_m).ok()?;
+        // The AI line from where the export starts the lap.
         let start = road.frames()[0].position;
         let ai_line = ai_centreline_on(self.layout(), self.racing_line(), start, surface).ok()?;
         Some((road, ai_line))
+    }
+
+    /// The road the export builds, raised onto `surface`: the lap restarted at its
+    /// start line, or a point-to-point road from end to end. `None` for an open
+    /// section or a lap that does not export.
+    fn export_road(&self, surface: &dyn RoadSurface) -> Option<Centreline> {
+        if self.document().is_point_to_point() {
+            return lift(&self.layout().open_centreline().ok()?, surface).ok();
+        }
+        // The lap restarted where the export starts it.
+        let lap = self.export_lap()?;
+        let raised = lift(&self.layout().centreline().ok()?, surface).ok()?;
+        starting_at(&raised, lap.start_m).ok()
+    }
+
+    /// The land's colour map from the site photo as an export of `side` pixels makes
+    /// it, with the square of ground it covers (T-218), for the 3D preview. `None`
+    /// unless the track's ground is the site photo and its photo can be read, or for
+    /// a road that does not export.
+    #[must_use]
+    pub fn land_macro_image(&self, side: u32) -> Option<LandMacro> {
+        // Step 1: only the site photo ground has a photo macro.
+        let photo = self
+            .document()
+            .ground_material()
+            .needs_photo()
+            .then(|| self.document().site_photo())??;
+        // Step 2: the square the land's UVs lie in, round the lap as the export sees it.
+        let surface = self.road_surface().ok()?;
+        let frame = land_plan(self.export_road(&surface)?.frames());
+        // Step 3: the photo laid on it, at the size the export makes it.
+        let image = photo.macro_image(&frame, land_macro_side(side));
+        Some(LandMacro { image, frame })
     }
 }
 

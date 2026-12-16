@@ -12,6 +12,7 @@ mod describe;
 mod details;
 mod direction;
 mod drive;
+mod edge_lines;
 mod elevation;
 mod elevation_drag;
 mod elevation_section;

@@ -20,6 +20,13 @@ uniform float tarmac_specular_multiplier = 1.0;
 uniform float use_detail_normal_map = 0.0;
 uniform float use_fresnel_specular = 0.0;
 
+// The land's site photo (T-218): when plan_macro_size is above 0 the base colour is read
+// at the world position over the square starting at plan_macro_origin (world X and Z,
+// metres) and plan_macro_size metres wide, as the export lays the land's colour map out.
+// The preview's ground tiles have their own UV, so they cannot say where the photo goes.
+uniform vec2 plan_macro_origin = vec2(0.0);
+uniform float plan_macro_size = 0.0;
+
 uniform sampler2D tx_diffuse : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tx_mask : hint_default_black, filter_linear_mipmap, repeat_enable;
 uniform sampler2D tx_detail_r : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -50,7 +57,8 @@ void fragment() {
 		+ mask.g * texture(tx_detail_g, ground * mult_g)
 		+ mask.b * texture(tx_detail_b, ground * mult_b)
 		+ mask.a * texture(tx_detail_a, ground * mult_a);
-	vec4 base = texture(tx_diffuse, UV);
+	vec2 macro_uv = plan_macro_size > 0.0 ? (ground - plan_macro_origin) / plan_macro_size : UV;
+	vec4 base = texture(tx_diffuse, macro_uv);
 	vec4 colour = base * combined * magic_mult;
 	if (use_detail_normal_map > 0.5) {
 		NORMAL_MAP = pack_normal(unpack_normal(texture(tx_detail_nm, UV * detail_nm_mult).rgb));

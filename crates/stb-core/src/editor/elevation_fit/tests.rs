@@ -218,3 +218,15 @@ fn a_fit_reports_where_the_road_is_steeper_than_the_validator_allows() {
             .all(|s| s.max_grade > REPORT_GRADE && s.end_s > s.start_s)
     );
 }
+
+#[test]
+fn a_refused_fit_becomes_a_bad_field_that_says_why() {
+    let error = EditError::from(FitError::BadSamples);
+    assert_eq!(error, EditError::BadField(FitError::BadSamples.to_string()));
+    assert!(error.to_string().contains("ground"));
+    let curve = EditError::from(CurveError::Duplicate);
+    assert_eq!(
+        curve,
+        EditError::BadField(CurveError::Duplicate.to_string())
+    );
+}

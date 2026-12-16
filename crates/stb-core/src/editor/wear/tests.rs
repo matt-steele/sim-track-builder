@@ -79,3 +79,72 @@ fn a_track_with_a_pit_lane_still_gets_its_wear() {
     let image = editor.road_macro_image(64).unwrap();
     assert!(image.rgba().chunks(4).any(|p| p[0] < u8::MAX));
 }
+
+/// The stadium with a made-up photo covering it, on the site photo ground.
+fn stadium_on_site_photo() -> Editor {
+    // Left half dark green, right half pale tan, so a misplaced photo shows.
+    let data = (0..32 * 32)
+        .flat_map(|i| {
+            if i % 32 < 16 {
+                [40, 90, 40, 255]
+            } else {
+                [210, 190, 150, 255]
+            }
+        })
+        .collect();
+    let png =
+        crate::texture::encode_png(&crate::texture::Image::new(32, 32, data).unwrap()).unwrap();
+    let mut document = Document::from_track(stadium_spec(), ids(), FileMeta::default());
+    let asset = crate::photo::ImageAsset::from_bytes("image/png", &png).unwrap();
+    document.set_photo(asset, 1.0, None).unwrap();
+    // Wide enough to cover the stadium.
+    document.scale_photo(2000.0).unwrap();
+    let mut editor = Editor::default();
+    editor.open(document, 0).unwrap();
+    editor
+        .set_ground_material(crate::texture::GroundMaterial::SitePhoto, 0)
+        .unwrap();
+    editor
+}
+
+#[test]
+fn the_preview_land_macro_is_the_exports() {
+    let editor = stadium_on_site_photo();
+    let spec = ExportSpec {
+        texture_side: 64,
+        ..ExportSpec::new("stadium")
+    };
+    let built = editor.build_export(&spec).unwrap();
+    let kn5 = read_kn5(built.files.get("stadium.kn5").unwrap()).unwrap();
+    let texture = kn5
+        .textures
+        .iter()
+        .find(|t| t.name == "land_macro.dds")
+        .unwrap();
+    let (exported, _) = decode_dds(&texture.data).unwrap();
+    let preview = editor.land_macro_image(64).unwrap().image;
+    assert_eq!(
+        (preview.width(), preview.height()),
+        (exported.width(), exported.height())
+    );
+    // Same ground in the same pixels, to within block compression and the few
+    // centimetres the export's thinned road can move the square.
+    let off = preview
+        .rgba()
+        .iter()
+        .zip(exported.rgba())
+        .filter(|(a, b)| a.abs_diff(**b) > 40)
+        .count();
+    assert!(off * 50 < preview.rgba().len(), "{off} bytes differ");
+}
+
+#[test]
+fn only_the_site_photo_ground_has_a_land_macro() {
+    let mut editor = stadium_on_site_photo();
+    assert!(editor.land_macro_image(64).is_some());
+    editor
+        .set_ground_material(crate::texture::GroundMaterial::Scrub, 10_000)
+        .unwrap();
+    assert!(editor.land_macro_image(64).is_none());
+    assert!(Editor::default().land_macro_image(64).is_none());
+}

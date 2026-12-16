@@ -7,14 +7,29 @@ use super::elevation::{ElevationPoint, lap_s};
 use super::state::Editor;
 use crate::ground::Landform;
 use crate::layout::{Layout, station_at};
-use crate::surface::RoadSurface;
+use crate::surface::{CurveError, RoadSurface};
 use crate::terrain::SeamShape;
 use crate::terrain_fit::{
-    FitMarker, FitSpec, GroundProfile, REPORT_GRADE, SteepStretch, fit_profile, steep_stretches,
+    FitError, FitMarker, FitSpec, GroundProfile, REPORT_GRADE, SteepStretch, fit_profile,
+    steep_stretches,
 };
 
 /// Merge key for fits, so a fit is one undo step.
 const FIT_KEY: &str = "terrain-fit";
+
+impl From<CurveError> for EditError {
+    /// A layout too degenerate for an elevation curve says why, as a bad field.
+    fn from(error: CurveError) -> Self {
+        Self::BadField(error.to_string())
+    }
+}
+
+impl From<FitError> for EditError {
+    /// A refused fit says why, as a bad field.
+    fn from(error: FitError) -> Self {
+        Self::BadField(error.to_string())
+    }
+}
 
 /// What a fit did.
 #[derive(Debug, Clone, PartialEq)]
@@ -76,8 +91,7 @@ impl Document {
         replace_all: bool,
         layout: &Layout,
     ) -> Result<FitOutcome, EditError> {
-        spec.check()
-            .map_err(|e| EditError::BadField(e.to_string()))?;
+        spec.check()?;
         // The land now follows the fitted road with the default hold and falloff.
         if let Some(shape) = shape {
             self.set_land_shape(Some(shape))?;
@@ -97,8 +111,7 @@ impl Document {
             length_m: layout.length_m,
             closed: layout.closed,
         };
-        let markers =
-            fit_profile(&ground, &pinned, spec).map_err(|e| EditError::BadField(e.to_string()))?;
+        let markers = fit_profile(&ground, &pinned, spec)?;
         let manual = pinned.len();
         self.elevation.retain(keep);
         // Add each marker that is not on a point already kept.
@@ -134,9 +147,7 @@ impl Document {
         count: usize,
         spacing_m: f64,
     ) -> Result<Vec<SteepStretch>, EditError> {
-        let baseline = self
-            .elevation_baseline(layout)
-            .map_err(|e| EditError::BadField(e.to_string()))?;
+        let baseline = self.elevation_baseline(layout)?;
         // The centre height at each sample (the mean of the edges).
         let heights: Vec<f64> = (0..count)
             .map(|i| {

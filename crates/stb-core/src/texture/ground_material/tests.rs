@@ -7,7 +7,7 @@ fn the_default_is_the_lawn_the_export_always_had() {
     assert_eq!(GroundMaterial::default(), GroundMaterial::Lawn);
     assert_eq!(
         GroundMaterial::Lawn.library_texture(),
-        LibraryTexture::Grass
+        Some(LibraryTexture::Grass)
     );
 }
 
@@ -28,9 +28,25 @@ fn every_material_has_a_label_and_its_own_library_texture() {
     let mut files = Vec::new();
     for material in GroundMaterial::ALL {
         assert!(!material.label().is_empty(), "{material:?}");
-        files.push(material.library_texture().file_name());
+        if let Some(texture) = material.library_texture() {
+            files.push(texture.file_name());
+        }
     }
     files.sort_unstable();
     files.dedup();
-    assert_eq!(files.len(), GroundMaterial::ALL.len());
+    // Every material but the site photo has one, and no two share a file.
+    assert_eq!(files.len(), GroundMaterial::ALL.len() - 1);
+}
+
+#[test]
+fn the_site_photo_brings_its_own_colour_over_a_grain() {
+    assert!(GroundMaterial::SitePhoto.needs_photo());
+    assert!(!GroundMaterial::Lawn.needs_photo());
+    assert_eq!(GroundMaterial::SitePhoto.library_texture(), None);
+    // Its detail is the near-white grain, not a scan.
+    assert_eq!(GroundMaterial::SitePhoto.detail(8), grain(8));
+    assert_eq!(
+        GroundMaterial::Scrub.detail(8),
+        LibraryTexture::Scrub.square(8)
+    );
 }

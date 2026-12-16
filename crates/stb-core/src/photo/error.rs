@@ -21,6 +21,8 @@ pub enum PhotoError {
     UnsupportedImage(String),
     /// The image is empty, or larger than [`MAX_IMAGE_BYTES`]; holds its size.
     ImageSize(usize),
+    /// The image's pixels could not be read (T-218); holds why.
+    Undecodable(String),
 }
 
 impl fmt::Display for PhotoError {
@@ -52,6 +54,7 @@ impl fmt::Display for PhotoError {
                 f,
                 "the image is {n} bytes; the most a track can hold is {MAX_IMAGE_BYTES}"
             ),
+            Self::Undecodable(why) => write!(f, "the photo's pixels could not be read: {why}"),
         }
     }
 }
@@ -77,6 +80,7 @@ mod tests {
             ),
             (PhotoError::ImageSize(0), "empty"),
             (PhotoError::ImageSize(MAX_IMAGE_BYTES + 1), "the most"),
+            (PhotoError::Undecodable("bad header".into()), "bad header"),
         ];
         for (error, words) in cases {
             assert!(error.to_string().contains(words), "{error}");
