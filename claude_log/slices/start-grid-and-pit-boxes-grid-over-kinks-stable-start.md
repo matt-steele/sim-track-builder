@@ -7,6 +7,7 @@
 ## What exists now
 
 - **Grid over kinks (T-156):** the start/finish straight is a run of straights and kinks of up to 10 degrees, 20 degrees in all (`stb-core/src/editor/runs.rs`, `start_run.rs`). The export's grid straightness check allows the same bend (`scene/validate.rs`, `GRID_MAX_BEND_DEG`). `startLineM` still counts from the chosen straight's plain straights, so old saves keep their line. With a pit lane the start straight only holds one beside-road box (`Editor::start_wanted`). Golden test: `crates/stb-validate/tests/golden_kinks.rs` (Laguna fits 24 of 24).
+- **Stable automatic start (T-157):** with no straight chosen, a circuit's start goes on its longest run (`editor/start_auto.rs`), whatever the grid size; the heading search (`scene::fit_markers_at`) is only the fallback. Sector lines at their automatic places follow the timing line through edits (`editor/sector_follow.rs`, hooked into `Editor::apply_placed` and `apply_surface`).
 
 ## Follow-ups
 

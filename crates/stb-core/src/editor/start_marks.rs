@@ -1,7 +1,7 @@
 //! What the map draws at the start/finish (T-073): the start line's place on the lap,
 //! how many grid slots and pit boxes fit, and where each grid slot sits. On a chosen
 //! straight that is the user's (draggable) line; otherwise it is where export will
-//! put the line, on the straightest stretch of a closed circuit.
+//! put the line, on the longest run of straights of a closed circuit (T-157).
 
 use super::state::Editor;
 use crate::scene::{MarkerLayout, fit_markers_at, marker_extent};
@@ -35,8 +35,11 @@ impl Editor {
         let (line_s, markers) = if chosen {
             let fit = self.start_fit()?.ok()?;
             (self.start_line_distance()?, fit.markers)
+        } else if let Some((line_s, fit)) = self.auto_start_fit() {
+            // Where export will put it: on the longest run of a closed circuit (T-157).
+            (line_s, fit.markers)
         } else {
-            // Where export would put it: needs a closed circuit.
+            // With no run long enough, the straightest stretch; needs a closed circuit.
             let road = self.layout().centreline().ok()?;
             fit_markers_at(&road, wanted, shape).ok()?
         };
