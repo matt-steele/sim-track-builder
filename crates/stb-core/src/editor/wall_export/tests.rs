@@ -56,7 +56,13 @@ fn walls_export_as_wall_meshes_with_their_materials() {
     assert!(walls[0].name.starts_with("01WALL") && walls[1].name.starts_with("02WALL"));
     assert!(walls[2].name.starts_with("03WALL") && walls[5].name.starts_with("06WALL"));
     // Their materials and textures are written, after the scene's own.
-    let names: Vec<&str> = kn5.materials.iter().map(|m| m.name.as_str()).collect();
+    // The paint's materials (the edge line's) come after them, so leave those out.
+    let names: Vec<&str> = kn5
+        .materials
+        .iter()
+        .map(|m| m.name.as_str())
+        .filter(|n| !n.starts_with("paint_"))
+        .collect();
     assert!(names.ends_with(&["wall_concrete", "wall_catchfence"]));
     assert!(kn5.textures.iter().any(|t| t.name == "wall_catchfence.dds"));
     // The walls are not ground, so spawns and the ground probe ignore them.

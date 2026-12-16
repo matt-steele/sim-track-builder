@@ -108,6 +108,8 @@ impl Editor {
         let spec = self.document().with_sky(spec);
         // The land's ground material (T-216).
         let spec = self.document().with_ground_material(spec);
+        // The white edge line along both road edges (T-231).
+        let spec = self.document().with_edge_lines(spec);
         // Fit the raised road for export: start line on a straight, grass width that
         // fits; a point-to-point road gets its start and finish gates (T-071).
         let (road, spec) = self.prepare_road(&surface, &spec)?;

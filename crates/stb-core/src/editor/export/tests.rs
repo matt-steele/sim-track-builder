@@ -117,6 +117,7 @@ fn ground_heights(built: &BuiltTrack) -> (f32, f32) {
         if let NodeKind::Mesh(mesh) = &node.kind
             && !node.name.starts_with("AC_")
             && !node.name.contains("WALL")
+            && !node.name.starts_with("MARKS")
         {
             for v in &mesh.vertices {
                 range = (range.0.min(v.position[1]), range.1.max(v.position[1]));
