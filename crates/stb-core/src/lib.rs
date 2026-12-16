@@ -29,6 +29,7 @@ pub mod naming;
 pub mod photo;
 pub mod pit;
 pub mod scene;
+pub mod scenery;
 pub mod shading;
 pub mod sky;
 pub mod surface;

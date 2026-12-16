@@ -1,0 +1,16 @@
+# Scenery: trees along the track (T-043)
+
+**Done when:** A tree band added with two clicks beside the road scatters seeded tree cards that keep clear of road, areas and walls, follow layout edits, save with undo, show in the 3D preview, and export as `ksTree` chunks that pass stb-validate.
+
+**Status:** in review (PR stack)
+
+## What exists now
+
+- **Model and scatter** (`stb-core::scenery`): `TreeBand` (saved as `treeBands`), `TreeSpecies` (broadleaf, cypress, pine, shrub), `SpeciesMix`, a seeded `SplitMix64` (`SeededRng`, `tree_id`), the `Keepout` grid of capsules and rings, and `scatter_band`, a seeded Poisson disc scatter over the band's ribbon.
+- **Editor** (`stb-core::editor`): `trees.rs` (save field, add, rules, weights, remove, reverse, drop with an element), `tree_state.rs` (undo steps, drags merged), `tree_scatter.rs` (`Editor::band_trees`, which builds the keepout from the road, kerbs, pit lane, areas and walls).
+
+## Follow-ups
+
+- Slope (35 degrees) and "beyond the built land" checks for trees.
+- Sway, bent normals, alpha-preserving mips, scenery detail setting and budget warning (slice 2, T-167).
+- Tree areas, brushes, moved and deleted trees, five species, user cutouts (slice 3, T-168).
