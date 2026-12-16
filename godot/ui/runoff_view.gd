@@ -51,6 +51,9 @@ const AREA_HEIGHT_LABEL_STEP_M := 0.1
 const AREA_LABEL_OFFSET := Vector2(10, -8)
 const AREA_LABEL_FONT_PX := 11
 ## Handle kinds as TrackSession.runoff_handles() names them.
+const AREA_CURVE_COLOUR := Color(1.0, 0.85, 0.3)
+const AREA_CURVE_PX := 2.0
+const AREA_CURVE_DOT_PX := 4.0
 const AREA_KIND_ANCHOR := "anchor"
 
 ## The areas as given by TrackSession.runoff_views(), bottom of the stack first.
@@ -63,6 +66,8 @@ var runoff_editing := false
 var runoff_area := ""
 var runoff_selected := ""
 var runoff_adding := false
+## The curve being drawn (map metres), shown as a line with a dot at each click.
+var runoff_curve := PackedVector2Array()
 ## The handle being dragged, or empty.
 var _runoff_drag_id := ""
 
@@ -182,11 +187,23 @@ func _draw_overlays() -> void:
 	super._draw_overlays()
 	if not runoff_editing:
 		return
+	_draw_drawn_curve()
 	for area: Dictionary in _areas:
 		_draw_area_boundary(area)
 	for handle: Dictionary in _runoff_handles:
 		if handle_shown(handle["id"]):
 			_draw_area_handle(handle)
+
+
+## Draws the curve being drawn: a line through the clicks and a dot at each.
+func _draw_drawn_curve() -> void:
+	if runoff_curve.is_empty():
+		return
+	var pixels := Painter.to_pixels(runoff_curve, camera, MAX_DRAW_SEGMENTS)
+	if pixels.size() >= 2:
+		draw_polyline(pixels, AREA_CURVE_COLOUR, AREA_CURVE_PX, ANTIALIAS)
+	for pixel in pixels:
+		draw_circle(pixel, AREA_CURVE_DOT_PX, AREA_CURVE_COLOUR, true, -1.0, ANTIALIAS)
 
 
 ## Draws an area's boundary curve; a broken area shows the straight line through its knots.

@@ -1119,3 +1119,8 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 - **Effect:** the ground may use the user's photo pixels directly (T-218, with T-210), with no "never ship" restriction on the exported track. An in-app imagery download stays a won't-do (T-203).
 - **Disclaimer on import (Matt's exact wording, 2026-12-16):** the user acknowledges it when importing a photo, and the import goes ahead only after they do: "By uploading a photo, you confirm that you own it or have the necessary rights and permissions to use it. You are solely responsible for ensuring your upload doesn't infringe any copyright, trademark, privacy, or other rights of any third party." Use it verbatim.
 - **Reverse:** none needed; this is a policy Matt set.
+
+## Drivable areas and verges: draw an area as a curve (T-223)
+
+- **2026-12-16:** A drawn curve makes an ordinary area (no change to saves, export or validation). An end that meets another area's outer edge becomes a boundary point on that edge, anchored at the track edge beside it, and the new area is put under the area it joins. **Alternatives:** anchor areas to other areas (a save-format and solver change); a new "outer" area type. **Why:** the existing model already layers areas that start at the road edge, so the join is exactly how the default gravel sits under asphalt, and every point stays editable. **Reverse:** remove the "Draw area" row; nothing else depends on it.
+- **2026-12-16:** The nearest boundary wins by plain distance from the end click: the track edge is `out` metres away, an area's outer edge is its nearest curve sample. **Alternative:** ask the user which to join (more clicks). Clicks closer than 1 m to the last are dropped so a double click cannot make a refused boundary.

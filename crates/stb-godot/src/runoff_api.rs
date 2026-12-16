@@ -156,6 +156,21 @@ impl TrackSession {
         )
     }
 
+    /// Adds an area of `surface` from the open `curve` drawn on the map, its ends joined
+    /// to the nearest boundary; returns `{id, error}`.
+    #[func]
+    fn add_runoff_curve_at(
+        &mut self,
+        surface: GString,
+        curve: PackedVector2Array,
+    ) -> VarDictionary {
+        let clicks: Vec<[f64; 2]> = curve.as_slice().iter().map(|&v| map(v)).collect();
+        made(
+            self.session
+                .add_runoff_curve_at(&surface.to_string(), &clicks),
+        )
+    }
+
     /// Drops the boundary points area `id` does not need; returns `{removed, error}`.
     #[func]
     fn simplify_runoff_area(&mut self, id: GString) -> VarDictionary {
