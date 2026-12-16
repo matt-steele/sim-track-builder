@@ -38,7 +38,7 @@ Row number = ticket number + 1 (T-100 is row 101). **Always read the id column (
 | P | Slice, named "<Feature>: <outcome>" |
 | Q | Duplicate of / superseded by, or the reason for a dropped ticket |
 
-Next fresh id: **T-212** (last row is T-211 at row 212). Check column A first.
+Next fresh id: **T-221** (last row is T-220 at row 221). Check column A first.
 
 To add a row: `copyPaste` an existing row (PASTE_NORMAL, columns 0 to 17) onto the new row so the formats and dropdowns carry over, then `update_values` on `A:Q`. Do the copy from the row **above** the new one, not from a row you are about to overwrite.
 
@@ -88,3 +88,9 @@ Other tabs:
 - T-203 (in-app satellite download) is Dropped: licensing.
 - Q-03 (after T-175): T-204 to T-208, "Road mesh and materials: road wear from g-load" (spec in project files `road-wear-gload/ticket-spec.md`). Approved by Matt 2026-12-16.
 - 2026-12-16 17:29 UTC: Matt approved all of DECISIONS.md, scenery/PROPOSAL.md and texture-quality/PROPOSAL.md (satellite download stays Dropped, T-203). Scenery stays in queue order N-16.x. Remaining texture slices: T-209 (Q-04), T-210 (Q-05), T-211 (Q-06).
+
+## Queue added 2026-12-16 (evening)
+
+- Ahead of Q-03: Q-00 T-212 and T-213 (pit-area ground gaps, P1, after T-194), Q-00b T-216 (arid ground textures), Q-00c T-217 (map edge standard), Q-00d T-218 (site-photo ground, with T-210; Google aerial is tracing only), Q-00e T-219 (track-edge blend), Q-00f T-220 (bridge or tunnel options).
+- Filed from the Cholla Ridge approval build: T-212 to T-215; T-195 and T-196 got extra evidence. T-196's old column L note was lost and rewritten by inference.
+- Matt approved all Cholla Ridge AC checks: T-037, T-085, T-087, T-141, T-166, T-174, T-184, T-188, T-191 are Done.
