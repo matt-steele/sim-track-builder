@@ -65,8 +65,9 @@ fn a_gravel_trap_behind_runoff_exports_with_its_own_surfaces() {
     let names: Vec<String> = kn5.root.walk().iter().map(|n| n.name.clone()).collect();
     assert!(names.iter().any(|n| n.starts_with("01GRAVEL")));
     assert!(names.iter().any(|n| n.starts_with("01RUNOFF")));
-    // Two roads' and three areas' textures, and the boundary wall's concrete.
-    assert_eq!(kn5.textures.len(), 6);
+    // Road, grass and their six layers; the three areas and their four (T-165); and
+    // the boundary wall's concrete.
+    assert_eq!(kn5.textures.len(), 16);
     let ini = String::from_utf8_lossy(built.files.get("data/surfaces.ini").unwrap()).into_owned();
     assert!(ini.contains("KEY=GRAVEL") && ini.contains("KEY=RUNOFF"));
 }
@@ -75,8 +76,9 @@ fn a_gravel_trap_behind_runoff_exports_with_its_own_surfaces() {
 fn a_track_without_areas_exports_as_before() {
     let built = editor(vec![]).build_export(&spec()).unwrap();
     let kn5 = read_kn5(built.files.get("areas.kn5").unwrap()).unwrap();
-    // The road and grass, and the boundary wall's concrete.
-    assert_eq!(kn5.textures.len(), 3);
+    // No area textures or grain layers: road, grass and their six layers, and the
+    // boundary wall's concrete.
+    assert_eq!(kn5.textures.len(), 9);
 }
 
 #[test]

@@ -1,6 +1,19 @@
 //! The materials a track uses: their names, lighting values and shader bindings.
+//! Road, grass and the drivable areas use the multilayer recipe ([`recipes`]);
+//! kerbs and the marker cubes stay plain `ksPerPixel`.
+
+mod layers;
+mod recipes;
+
+pub use layers::{LayerNames, LayerTextures};
+pub use recipes::{
+    AREA_GRAIN_TILE_M, DetailTiles, FresnelLook, GRASS_FRESNEL, MULTILAYER_SHADER,
+    NM_DETAIL_SHADER, ROAD_FRESNEL,
+};
+use recipes::{area_material, grass_material, road_material};
 
 use super::Surface;
+use super::area::AREA_TILE_M;
 use crate::kn5::{Material, MaterialProperty, Sampler, Texture};
 
 /// Material indices, matching the order [`scene_materials`] writes them.
@@ -32,7 +45,7 @@ pub(super) fn kerb_material_index(with_areas: bool) -> i32 {
 
 /// Name of the material the marker cubes use.
 pub(super) const MARKER_MATERIAL: &str = "markers";
-/// AC shader every material here uses.
+/// AC shader of the plain materials (kerbs and markers).
 const SHADER: &str = "ksPerPixel";
 /// Shader sampler the diffuse texture binds to.
 const DIFFUSE_SAMPLER: &str = "txDiffuse";
@@ -140,6 +153,8 @@ pub struct SceneAssets {
     pub areas: Option<AreaTextures>,
     /// The kerb texture, needed when the spec has kerbs (T-020).
     pub kerb: Option<Texture>,
+    /// The multilayer recipe's other textures (T-165).
+    pub layers: LayerTextures,
 }
 
 /// The textures of the off-track area surfaces.
@@ -165,11 +180,21 @@ fn look_of(surface: Surface) -> &'static MaterialLook {
     }
 }
 
-/// The `.kn5` material `surface`'s meshes are exported with, sampling `texture`.
-/// The 3D preview reads the same material (T-057), so what it draws matches the export.
+/// The `.kn5` material `surface`'s meshes are exported with, over its own texture
+/// `texture` and the recipe's `layers`, at the default detail tiling. The 3D preview
+/// reads the same material (T-057, T-165), so what it draws matches the export.
 #[must_use]
-pub fn surface_material(surface: Surface, texture: &str) -> Material {
-    material(look_of(surface), Some(texture))
+pub fn surface_material(surface: Surface, texture: &str, layers: &LayerNames) -> Material {
+    let look = look_of(surface);
+    let tiles = DetailTiles::default();
+    match surface {
+        Surface::Road | Surface::Pit => road_material(look, texture, layers, tiles),
+        Surface::Grass => grass_material(look, texture, layers, tiles),
+        Surface::Runoff | Surface::Gravel | Surface::Sand => {
+            area_material(look, texture, layers, AREA_TILE_M)
+        }
+        Surface::Kerb => material(look, Some(texture)),
+    }
 }
 
 /// The material index each surface's meshes use.
@@ -186,33 +211,66 @@ pub(super) fn material_of(surface: Surface) -> i32 {
 }
 
 /// The scene's materials and the textures they sample, in index order: road, grass,
-/// markers, then (only `with_areas`, and when the assets have them) runoff, gravel and
-/// sand, then (only `with_kerbs`, and when the assets have it) the kerb.
+/// markers, then (only `with_areas`, and when the assets have them) runoff, gravel
+/// and sand, then (only `with_kerbs`, and when the assets have it) the kerb. The
+/// textures follow: each surface's own, then the layers it uses. Road and grass
+/// details repeat every `tiles`.
 pub(super) fn scene_materials(
     assets: SceneAssets,
+    tiles: DetailTiles,
     with_areas: bool,
     with_kerbs: bool,
 ) -> (Vec<Material>, Vec<Texture>) {
+    // Step 1: the materials, which only need the names. Road and grass are
+    // multilayer, the markers plain, the areas share the grain layers, the kerb last.
+    let names = assets.layers.names();
+    let areas = assets.areas.filter(|_| with_areas);
+    let kerb = assets.kerb.filter(|_| with_kerbs);
     let mut materials = vec![
-        material(&ROAD_LOOK, Some(&assets.road.name)),
-        material(&GRASS_LOOK, Some(&assets.grass.name)),
+        road_material(&ROAD_LOOK, &assets.road.name, &names, tiles),
+        grass_material(&GRASS_LOOK, &assets.grass.name, &names, tiles),
         material(&MARKER_LOOK, None),
     ];
-    let mut textures = vec![assets.road, assets.grass];
-    if let Some(areas) = assets.areas.filter(|_| with_areas) {
+    if let Some(a) = &areas {
         for (look, texture) in [
-            (&RUNOFF_LOOK, areas.runoff),
-            (&GRAVEL_LOOK, areas.gravel),
-            (&SAND_LOOK, areas.sand),
+            (&RUNOFF_LOOK, &a.runoff),
+            (&GRAVEL_LOOK, &a.gravel),
+            (&SAND_LOOK, &a.sand),
         ] {
-            materials.push(material(look, Some(&texture.name)));
-            textures.push(texture);
+            materials.push(area_material(look, &texture.name, &names, AREA_TILE_M));
         }
     }
-    if let Some(kerb) = assets.kerb.filter(|_| with_kerbs) {
-        materials.push(material(&KERB_LOOK, Some(&kerb.name)));
-        textures.push(kerb);
+    if let Some(k) = &kerb {
+        materials.push(material(&KERB_LOOK, Some(&k.name)));
     }
+    // Step 2: the textures, moved (not copied) in the same order: each surface's
+    // own, then the layers it uses.
+    let [
+        road_macro,
+        road_mask,
+        road_nm,
+        land_macro,
+        land_mask,
+        grass_nm,
+        grain,
+        grain_nm,
+        flat_nm,
+        maps,
+    ] = assets.layers.into_array();
+    let mut textures = vec![
+        assets.road,
+        assets.grass,
+        road_macro,
+        road_mask,
+        road_nm,
+        land_macro,
+        land_mask,
+        grass_nm,
+    ];
+    if let Some(a) = areas {
+        textures.extend([a.runoff, a.gravel, a.sand, grain, grain_nm, flat_nm, maps]);
+    }
+    textures.extend(kerb);
     (materials, textures)
 }
 

@@ -63,7 +63,29 @@ fn tightness_for_radius_inverts_the_radius() {
 #[test]
 fn tightness_for_radius_clamps_and_survives_bad_numbers() {
     assert_eq!(tightness_for_radius(10.0, 1.0), 1.0);
-    assert_eq!(tightness_for_radius(10.0, 1000.0), 0.0);
+    // Past the fast end is below 0, and nothing is wider than the cap.
+    assert!(tightness_for_radius(10.0, 1000.0) < 0.0);
+    assert_eq!(
+        tightness_for_radius(10.0, 1e9),
+        tightness_for_radius(10.0, MAX_CORNER_RADIUS_M)
+    );
     // Not a number counts as the medium radius.
     assert_eq!(tightness_for_radius(10.0, f64::NAN), 0.5);
+}
+
+#[test]
+fn a_radius_past_the_fast_end_is_kept_in_metres() {
+    // 10 m track: fast is 60 m. 150 m and 900 m round-trip through tightness (T-147).
+    for radius in [150.0, 900.0, MAX_CORNER_RADIUS_M] {
+        let tightness = tightness_for_radius(10.0, radius);
+        assert!(tightness < 0.0);
+        assert!((default_corner_radius(&corner(tightness)) - radius).abs() < 1e-6);
+    }
+    // A saved tightness far below 0 still stops at the cap.
+    assert_eq!(default_corner_radius(&corner(-1e6)), MAX_CORNER_RADIUS_M);
+}
+
+#[test]
+fn radius_at_is_factor_times_width_plus_offset() {
+    assert_eq!(radius_at((2.0, 3.0), 10.0), 23.0);
 }

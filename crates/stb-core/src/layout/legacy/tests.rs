@@ -126,9 +126,10 @@ fn a_set_length_stretches_the_corners_and_a_squeezed_one_is_held_at_its_minimum(
     let ElementSpec::Corner(c) = &track_of(&long).elements[0] else {
         panic!("not a corner");
     };
-    // 100 m of arc turning 45 degrees: a radius of about 127 m, which is past the fast end of
-    // the slider (the nearest it can be set is 60 m).
-    assert!((default_corner_radius(c) - 60.0).abs() < 1e-6);
+    // 100 m of arc turning 45 degrees: a radius of about 127 m, past the fast end of the
+    // slider (60 m), which a corner now keeps (T-147).
+    let want = 100.0 / 45.0_f64.to_radians();
+    assert!((default_corner_radius(c) - want).abs() < 1e-6);
     let mut short = save(&[chicane("e1", 1.0, "left-right", Some(2.0))], &json!({}));
     migrate_chicanes(&mut short);
     assert!(build_layout(&track_of(&short)).is_ok());
