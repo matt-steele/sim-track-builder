@@ -33,11 +33,19 @@ pub const DEFAULT_GRASS_TILE_M: f64 = 10.0;
 pub use crate::grid::{DEFAULT_GRID_SLOTS, DEFAULT_PIT_BOXES};
 /// Largest vertex count per ground mesh; stays under the kn5 limit.
 const MESH_VERTEX_LIMIT: usize = 60_000;
-/// Most the heading may change, radians, over the stretch the grid and pits use (about 0.6 degrees).
+/// Most the heading may change, radians (about 0.6 degrees), over a stretch the automatic
+/// placement counts as straight; also the slack for sampling noise on top of
+/// [`GRID_MAX_BEND_DEG`] in the export's check.
 pub(super) const STRAIGHT_TOLERANCE_RAD: f64 = 0.01;
-/// Most the road may turn, degrees, under a grid laid along a straight with gentle kinks
-/// (T-156). The grid and pits follow the road, so a gentle bend still holds them.
+/// Most the road may turn in all, degrees, under a grid laid along a straight with gentle
+/// kinks (T-156). The grid and pits follow the road, so a gentle bend still holds them.
 pub const GRID_MAX_BEND_DEG: f64 = 20.0;
+/// A corner turning this many degrees or fewer is a kink that a start straight may run
+/// across (T-156); the kinks in one straight turn at most [`GRID_MAX_BEND_DEG`] together.
+pub const KINK_MAX_DEG: f64 = 10.0;
+/// Pit boxes beside the road that the start straight still makes room for when a pit lane
+/// holds the real boxes: one, so the start line keeps a stretch of road ahead of it.
+pub const LANE_ROAD_BOXES: usize = 1;
 /// Strips across a road with no profile (MESH-1 asks for 4 or more). Banking alone
 /// keeps the road a plane across, so these are enough.
 pub const ROAD_STRIPS: usize = 4;
@@ -128,7 +136,7 @@ impl SceneSpec {
         MarkerLayout {
             grid_slots: self.grid_slots,
             pit_boxes: if self.pit.is_some() {
-                1
+                LANE_ROAD_BOXES
             } else {
                 self.pit_boxes
             },

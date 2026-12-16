@@ -14,6 +14,7 @@
 use serde_json::{Map, Value, json};
 
 use super::document::{Document, EditError};
+use super::runs::plain_run;
 use super::state::{Editor, Placement};
 use crate::export::{ExportError, StartAt};
 use crate::layout::{ElementSpec, station_at};
@@ -66,9 +67,11 @@ impl Document {
                 "only a straight can be the start/finish".to_owned(),
             ));
         }
-        // A different straight starts with its line at the best place; another element of
-        // the same run of straights is the same straight, so the line stays put.
-        if !self.in_start_run(index) {
+        // The saved line counts from the chosen straight's plain straights (`runs::plain_run`),
+        // so it stays right only while those are the same; otherwise the line goes back to
+        // the best place. `Editor::set_start_element` re-bases it within one run instead.
+        let anchor = |i: usize| *plain_run(&self.track.elements, i).start();
+        if self.start_element().map(anchor) != Some(anchor(index)) {
             self.start_line_m = None;
         }
         self.start = Some(self.ids[index].clone());

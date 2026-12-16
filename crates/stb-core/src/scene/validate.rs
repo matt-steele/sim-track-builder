@@ -7,6 +7,30 @@ use super::material::SceneAssets;
 use crate::naming::TRACK_ID;
 use crate::track::Centreline;
 
+/// How much the road turns in all, radians, from lap distance `from` to `to`: every
+/// turn counted whichever way it goes, so a left and a right kink add up rather than
+/// cancel (as they would in the heading's stray from the start).
+#[must_use]
+pub fn total_turning(line: &Centreline, from: f64, to: f64) -> f64 {
+    // The headings in order: at `from`, at each sample inside the stretch, and at `to`.
+    let (length, span) = (line.length(), to - from);
+    let frames = line.frames();
+    let first = frames.partition_point(|f| f.distance < from.rem_euclid(length));
+    let inside = (0..frames.len())
+        .map(|k| &frames[(first + k) % frames.len()])
+        .take_while(|f| (f.distance - from).rem_euclid(length) <= span)
+        .map(crate::track::Frame::heading);
+    let headings: Vec<_> = std::iter::once(line.sample_at(from).heading())
+        .chain(inside)
+        .chain([line.sample_at(to).heading()])
+        .collect();
+    // Add up the angle between each heading and the next.
+    headings
+        .windows(2)
+        .map(|pair| pair[0].dot(pair[1]).clamp(-1.0, 1.0).acos())
+        .sum()
+}
+
 /// Whether `name` is non-empty and made only of letters, digits, `-`, `_` and `.`.
 fn is_plain_name(name: &str) -> bool {
     !name.is_empty()
@@ -114,12 +138,28 @@ pub(super) fn validate(
     }
     spec.grid.check().map_err(SceneError::BadGrid)?;
     // The grid and pits are placed by distance along the road, so that stretch must be
-    // straight or bend only gently (T-156: kinks of up to GRID_MAX_BEND_DEG in all,
-    // with the straight tolerance on top for sampling noise).
+    // straight or bend only gently: the road may turn GRID_MAX_BEND_DEG in all (T-156),
+    // counting every turn either way, with the straight tolerance on top for sampling noise.
     let (behind, ahead) = marker_extent(spec.road_markers(), &spec.grid);
+    check_grid_bend(line, behind, ahead)
+}
+
+/// Checks that the road from `behind` metres before the start line to `ahead` metres past
+/// it turns at most [`GRID_MAX_BEND_DEG`] in all (plus the straight tolerance for noise).
+///
+/// # Errors
+/// [`SceneError::NotStraight`], holding the stretch's length, when it turns more.
+pub(super) fn check_grid_bend(
+    line: &Centreline,
+    behind: f64,
+    ahead: f64,
+) -> Result<(), SceneError> {
     let most = GRID_MAX_BEND_DEG.to_radians() + STRAIGHT_TOLERANCE_RAD;
-    if line.max_heading_change(-behind, ahead) > most {
+    if total_turning(line, -behind, ahead) > most {
         return Err(SceneError::NotStraight(behind + ahead));
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;
