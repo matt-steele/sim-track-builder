@@ -12,8 +12,19 @@
   (`window.rs`), the earth maths (`geodesy.rs`: tangent plane, UTM, Web Mercator) and
   `import_heights`, which samples a file over a plan area into a `ground::HeightGrid`
   (16-bit levels, Catmull-Rom between nodes, `ground/height_grid.rs`).
+- The document keeps it as `ground::ImportedGround` (`ground/imported.rs`: file name,
+  base height, shift, shared grid), saved as `terrainImport` (`editor/terrain_import.rs`).
+  `Landform::with_imported` puts it in place of the flat plane, so the export's land and
+  the 3D preview (`TerrainSession::set_imported`) use it. `Editor::import_ground`,
+  `align_imported_ground`, `remove_imported_ground` (`editor/terrain_import_state.rs`)
+  are undo steps; the import needs the Sky card's place and starts the base height level
+  with the road. The app session (`stb-godot/src/session/ground_import.rs`) imports from a
+  path and makes a shaded picture of the ground for the map.
+- CI exports and validates `ground-import-circuit.stbtrack`
+  (`stb-validate/tests/golden_ground_import.rs`, `scripts/validate-exports.sh`).
 - Tests write their own GeoTIFFs (`dem/test_tiff.rs`: strips or tiles, Deflate, floats or
-  integers); the reader was also checked by hand on a Copernicus GLO-30 tile.
+  integers); `stb-core/tests/fixtures/hills-45n-7e.tif` is one of them on disk for the
+  app's tests. The reader was also checked by hand on a Copernicus GLO-30 tile.
 
 ## Follow-ups
 

@@ -144,3 +144,30 @@ fn the_preview_fit_is_the_cores_with_a_deeper_sink() {
     assert_eq!(spec.blend_m, ConformSpec::default().blend_m);
     assert_eq!(TerrainSession::default().conform, spec);
 }
+
+#[test]
+fn imported_ground_lifts_the_natural_ground_and_can_be_removed() {
+    // Real ground 7 m above the datum everywhere, away from the road; the same ground
+    // again changes nothing; removing it flattens the ground again.
+    use std::sync::Arc;
+    let ground = stb_core::ground::ImportedGround {
+        source: "level.tif".to_owned(),
+        datum_m: 100.0,
+        shift: (0.0, 0.0),
+        grid: Arc::new(stb_core::ground::HeightGrid::from_heights(
+            (-500.0, -500.0),
+            50.0,
+            (21, 21),
+            &[107.0; 441],
+        )),
+    };
+    let mut s = TerrainSession::default();
+    s.set_road(&frames(), false).unwrap();
+    assert!(!s.set_imported(Some(&ground)).is_empty());
+    let grid = s.natural.as_ref().unwrap();
+    let (col, row) = grid.nearest_node(100.0, 160.0);
+    assert!((grid.height(col, row) - 7.0).abs() < 1e-3);
+    assert!(s.set_imported(Some(&ground.clone())).is_empty());
+    assert!(!s.set_imported(None).is_empty());
+    assert_eq!(s.natural.as_ref().unwrap().height(col, row), 0.0);
+}
