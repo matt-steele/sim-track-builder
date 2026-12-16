@@ -60,3 +60,7 @@ func test_reserve_lines_keeps_a_status_label_two_lines_tall() -> void:
 	label.text = "a much longer text that wraps onto a second line when the card is narrow"
 	check(short > 0.0 and label.custom_minimum_size.y == short, "height changed with the text")
 	check(label.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART, "no wrap")
+	# Two lines of text plus the spacing between them, so a second line adds nothing.
+	var font := label.get_theme_font("font")
+	var line := font.get_height(label.get_theme_font_size("font_size"))
+	check(short == 2 * line + label.get_theme_constant("line_spacing"), "spacing not reserved: %s" % short)

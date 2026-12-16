@@ -149,7 +149,8 @@ impl TerrainSession {
         // The same road as last time: the shown ground already fits it, since every
         // change to the natural ground refits it at once. Fitting again would be the
         // costliest step of a redraw for nothing (T-162).
-        if self.shown.is_some() && self.closed == closed && self.frames == frames {
+        let same = self.closed == closed && self.frames == frames && !self.background.failed;
+        if self.shown.is_some() && same {
             self.drag = None;
             return Ok(Vec::new());
         }
@@ -326,7 +327,9 @@ impl TerrainSession {
             return Vec::new();
         }
         let centre = natural.node_position(node.0, node.1);
-        self.reconform_now();
+        if let Some(every) = self.reconform_now() {
+            return every;
+        }
         let (cols, _) = self.tile_counts();
         let Some(hf) = self.shown.as_ref() else {
             return Vec::new();
