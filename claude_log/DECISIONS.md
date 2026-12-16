@@ -362,6 +362,7 @@ Full findings: [`spikes/T-054-gizmo-terrain.md`](spikes/T-054-gizmo-terrain.md).
 - **PR titles are `<slice name> (N/M): <what>`**, so the brackets keep the count apart from the two colons. Old titles (`M2 3/8: ...`, `Reverse with a pit lane 1/3: ...`) are not rewritten; `WORK_UNITS.md` maps old names to new.
 - **`scripts/slice.sh` enforces the name** (known feature, an outcome, at most 60 characters) and creates the slice note, so the scheme is checked by a tool, not by memory.
 - **All 142 tickets were mapped to a feature and the 18 existing slices renamed**; the tracker thread applies the backfill (a Feature column, the renamed Slice values, a new legend).
+- **2026-12-16: `Duplicate`, `Superseded` and `Dropped` tickets are never picked for dev** (Matt's rule, with the tracker's new statuses and pointer column). Written into `WORK_UNITS.md`, `CLAUDE.md` and the process notes; a slice checks its tickets' status before it starts.
 
 ## 2026-12-15: CI refreshes visual goldens
 

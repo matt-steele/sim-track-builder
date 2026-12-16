@@ -29,6 +29,21 @@ more tickets of one feature; a ticket not yet picked up has no slice.
    belongs to the feature the user would name first.
 5. **Order is not in the name.** The tracker's queue order says what is next.
 
+## Tickets that are never picked up
+
+Three tracker statuses mean a ticket is closed without work of its own. Never start a
+slice for one, never add one to a slice, and never set one back to an open status:
+
+| Status | Means | What to do instead |
+| --- | --- | --- |
+| `Duplicate` | The same ask as another ticket. | Work on the ticket named in the "Duplicate of / superseded by" column. |
+| `Superseded` | A later ticket replaced it. | Work on the ticket named in that column. |
+| `Dropped` | Matt decided not to do it. | Nothing. Only Matt reopens it. |
+
+Before starting a slice, read each of its tickets' Status. If one has any of these, stop
+and tell the coordinator: follow the pointer for the first two, and leave a dropped
+ticket alone. Backlog picking skips them, whatever their queue order says.
+
 ## Features
 
 | Feature | Covers |
