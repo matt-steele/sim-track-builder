@@ -15,10 +15,11 @@ use crate::ground::{GroundVertex, Landform};
 use crate::layout::PlanPoint;
 use crate::terrain::{BlendSpec, OVERPASS_CLEARANCE_M};
 
-/// Longest piece of the tie across a deck's end, metres: short enough that no grid
-/// point of the land (kept half its spacing from every tie vertex) comes so close to
-/// the tie that the land under the deck's end stands as a wall (T-086).
-pub const END_TIE_STEP_M: f64 = 1.0;
+/// Longest piece of the tie across a deck's end, as a share of the land's grid
+/// spacing (1 m on the default 4 m grid): grid points are kept half a spacing from
+/// every tie vertex, so with pieces this short none comes so close to the tie that the
+/// land under the deck's end stands as a wall (T-086).
+pub const END_TIE_SHARE: f64 = 0.25;
 
 /// A bridge deck: its outer edges (left, right), frame by frame, from the last frame
 /// on the ground before it to the first one after, at the deck's height.
@@ -37,6 +38,8 @@ pub(super) struct Shaping<'a> {
     pub(super) blend: BlendSpec,
     /// The natural ground.
     pub(super) land: &'a Landform<'a>,
+    /// Longest piece of a tie across a deck's end, metres (see [`END_TIE_SHARE`]).
+    pub(super) tie_step_m: f64,
 }
 
 impl Shaping<'_> {
@@ -62,7 +65,7 @@ impl Shaping<'_> {
                 ties.extend(self.edge_ties(deck, side));
             }
             for end in [deck.first(), deck.last()].into_iter().flatten() {
-                ties.push(end_tie(end));
+                ties.push(end_tie(end, self.tie_step_m));
             }
         }
         ties
@@ -98,12 +101,10 @@ impl Shaping<'_> {
 }
 
 /// The tie across a deck's end from its left edge `l` to its right edge `r`, at the
-/// deck's height, in pieces no longer than [`END_TIE_STEP_M`].
-fn end_tie([l, r]: &[GroundVertex; 2]) -> Vec<GroundVertex> {
+/// deck's height, in pieces no longer than `step_m`.
+fn end_tie([l, r]: &[GroundVertex; 2], step_m: f64) -> Vec<GroundVertex> {
     // Evenly spaced points on the straight line between the edges, both ends included.
-    let pieces = ((l.x - r.x).hypot(l.y - r.y) / END_TIE_STEP_M)
-        .ceil()
-        .max(1.0) as usize;
+    let pieces = ((l.x - r.x).hypot(l.y - r.y) / step_m).ceil().max(1.0) as usize;
     (0..=pieces)
         .map(|k| {
             let t = k as f64 / pieces as f64;
