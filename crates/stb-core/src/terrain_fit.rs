@@ -15,6 +15,8 @@
 
 mod limit;
 mod report;
+#[cfg(test)]
+mod report_tests;
 mod select;
 #[cfg(test)]
 mod tests;
