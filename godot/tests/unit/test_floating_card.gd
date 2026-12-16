@@ -26,6 +26,12 @@ func test_opens_at_the_default_place() -> void:
 	check(card.position == Vector2(CardLayout.MARGIN, CardLayout.MARGIN), "default %s" % card.position)
 
 
+func test_the_scroll_bar_room_is_always_kept() -> void:
+	# U-21, L-14: the content keeps its width whether or not the scroll bar shows.
+	var card := _card()
+	check(card.scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_RESERVE, "scroll bar room not kept")
+
+
 func test_drag_moves_the_card_and_remembers_it() -> void:
 	var card := _card()
 	card.begin_drag(card.global_position + Vector2(10, 5))
