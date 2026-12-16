@@ -7,7 +7,7 @@ mod main_road;
 use super::history::History;
 use super::state::Editor;
 use crate::export::{
-    ExportError, ExportSpec, TrackFiles, build_track_files_with_ai, prepare_line, verify,
+    ExportError, ExportSpec, TrackFile, TrackFiles, build_track_files_with_ai, prepare_line, verify,
 };
 use crate::grid::GridShape;
 use crate::ground::{AreaOutline, clearance, ground_mesh, outline};
@@ -19,6 +19,9 @@ use crate::scene::{GroundScene, MarkerLayout, PitScene, marker_extent, outer_edg
 use crate::surface::{RoadSurface, lift};
 use crate::track::{Centreline, Frame, ThinSpec};
 use main_road::MainRoad;
+
+/// Extension of the save file placed in an export's folder.
+pub const SOURCE_EXTENSION: &str = "stbtrack";
 
 /// A built and checked track folder, ready to write.
 #[derive(Debug)]
@@ -56,6 +59,17 @@ impl BuiltTrack {
             wanted.pit_boxes,
             behind + ahead
         ))
+    }
+}
+
+impl BuiltTrack {
+    /// Adds the track's own save file (`<id>.stbtrack`) to the folder, so the export can
+    /// be opened again for editing (T-041). AC ignores files it does not know.
+    pub fn embed_source(&mut self, save_text: String) {
+        self.files.files.push(TrackFile {
+            path: format!("{}.{SOURCE_EXTENSION}", self.files.id),
+            bytes: save_text.into_bytes(),
+        });
     }
 }
 
@@ -107,6 +121,7 @@ impl Editor {
         let spec = self.with_land(spec, &road, &surface)?;
         let spec = self.with_walls(spec, &surface)?;
         let spec = self.with_timing(spec, &road);
+        let spec = self.with_corner_sections(spec, &road);
         let files = build_track_files_with_ai(&road, &ai_line, &spec)?;
         verify(&files)?;
         // A pit lane's boxes are its own, not cut to the straight, so they are what was asked for.
@@ -238,6 +253,16 @@ impl Editor {
 }
 
 impl Editor {
+    /// `spec` with the named corners as parts of `road`, the exported lap, whose start
+    /// line may not be the layout's start (T-041).
+    fn with_corner_sections(&self, mut spec: ExportSpec, road: &Centreline) -> ExportSpec {
+        // The export's lap starts at its start line; find where that is on the layout.
+        let start = road.frames()[0].position;
+        let (start_s, _) = self.layout().position_of(start.x, -start.z, None);
+        spec.sections = self.lap_sections(start_s);
+        spec
+    }
+
     /// The track's kerbs (T-020) measured along `road` (the exported lap), whose start
     /// line may not be the layout's start. None when the track has no kerbs.
     ///

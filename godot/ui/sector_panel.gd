@@ -25,7 +25,7 @@ const ROW_TIMING_TEXT := "Sector line %d · %.0f m from the timing line"
 const HINT_TEXT := "AC times each lap from the timing line and up to %d sector lines. Drag a line along the road to move it; keep lines at least %.0f m from each other and from the timing line."
 ## The start/finish section.
 const START_HEADING := "Start/finish line"
-const START_AUTOMATIC_TEXT := "Automatic: on the straightest stretch of the lap"
+const START_AUTOMATIC_TEXT := "Automatic: on the longest straight of the lap"
 const START_CHOSEN_TEXT := "On straight %d. Drag the checkered line to slide it."
 const PLACE_START_TEXT := "Place start/finish"
 const PLACING_START_TEXT := "Click a straight to place it"
@@ -296,6 +296,11 @@ func _show_list(lines: Array) -> void:
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var row_text := ROW_TIMING_TEXT if separate_timing else ROW_TEXT
 		button.text = Units.convert_text(row_text % [line["number"], line["from_timing"]])
+		# A long row is cut to the card's width rather than widening the card, which
+		# would re-wrap every label above and move the buttons (L-14).
+		button.clip_text = true
+		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		button.tooltip_text = button.text
 		button.set_pressed_no_signal(line["id"] == selected_line)
 		var id: String = line["id"]
 		button.pressed.connect(func() -> void: select_line(id))
