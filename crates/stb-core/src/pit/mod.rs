@@ -27,7 +27,7 @@ pub use blend::{BLEND_STEP_M, blend_curve, locate_on_blend, min_radius_m, pushed
 pub use build::{MIN_BLEND_RADIUS_M, MOUTH_TIP_HALF_M, PIT_STEP_M, merge_tip_half_m, wrap_angle};
 pub use ends::{BlendEnds, blend_ends};
 pub use export::{
-    AI_LEAD_M, Ground, PIT_LIFT_M, PitExport, PitExportError, pit_export, pit_lane_scene,
+    AI_LEAD_M, Ground, PIT_LIFT_M, PitExport, PitExportError, PitGround, pit_export, pit_lane_scene,
 };
 pub use markings::{
     BOX_OUTLINE_RANGE_M, DEFAULT_BOX_LENGTH_M, DEFAULT_BOX_WIDTH_M, DEFAULT_HOT_LANE_M,

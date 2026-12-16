@@ -2,6 +2,8 @@
 //! prepare → racing line AI → build → verify) that the CLI and the Godot app share,
 //! so both always export the same way.
 
+mod main_road;
+
 use super::history::History;
 use super::state::Editor;
 use crate::export::{
@@ -9,12 +11,12 @@ use crate::export::{
 };
 use crate::grid::GridShape;
 use crate::ground::{AreaOutline, clearance, ground_mesh, outline};
-use crate::layout::Layout;
 use crate::line::ai_centreline_on;
 use crate::pit::{PitExportError, pit_export, pit_lane_scene};
 use crate::scene::{GroundScene, MarkerLayout, PitScene, marker_extent};
 use crate::surface::{RoadSurface, lift};
 use crate::track::{Centreline, ThinSpec};
+use main_road::MainRoad;
 
 /// A built and checked track folder, ready to write.
 #[derive(Debug)]
@@ -137,7 +139,7 @@ impl Editor {
 
     /// `spec` with the track's pit lane, if it has one: its road and boxes in the
     /// scene and its AI line beside the racing line `ai_line` (T-039). The lane sits
-    /// on the main road's heights from `surface` (see [`road_height`]).
+    /// on the main road's heights from `surface` (see [`MainRoad`]).
     ///
     /// # Errors
     /// [`ExportError::Pit`] if the pit lane does not build or cannot be exported.
@@ -151,7 +153,10 @@ impl Editor {
             return Ok(spec);
         };
         let shape = shape.map_err(PitExportError::Shape)?;
-        let ground = |x: f64, y: f64| road_height(self.layout(), surface, x, y);
+        let ground = MainRoad {
+            layout: self.layout(),
+            surface,
+        };
         let export = pit_export(pit, &shape, ai_line, &ground)?;
         spec.scene.pit = Some(export.scene);
         spec.pit_ai = Some(export.ai);
@@ -168,7 +173,10 @@ impl Editor {
         let spec = self.document().pit_lane()?;
         let shape = self.pit_shape()?.ok()?;
         let surface = self.road_surface().ok()?;
-        let ground = |x: f64, y: f64| road_height(self.layout(), &surface, x, y);
+        let ground = MainRoad {
+            layout: self.layout(),
+            surface: &surface,
+        };
         pit_lane_scene(spec, &shape, &ground).ok()
     }
 
@@ -239,20 +247,6 @@ impl Editor {
         spec.scene.kerbs = self.kerb_bands()?.starting_at(start_s);
         Ok(spec)
     }
-}
-
-/// The main road's height under plan point `(x, y)`: the height of the road's cross
-/// section at its nearest station, with the sideways offset held to the road's edges,
-/// so a pit lane beside the track sits level with the road edge it runs along.
-fn road_height(layout: &Layout, surface: &dyn RoadSurface, x: f64, y: f64) -> f64 {
-    let (s, offset) = layout.position_of(x, y, None);
-    let half_width = layout.track_at(s).half_width;
-    surface.height(
-        s,
-        offset.clamp(-half_width, half_width),
-        half_width,
-        half_width,
-    )
 }
 
 #[cfg(test)]

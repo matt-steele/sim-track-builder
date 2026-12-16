@@ -19,8 +19,8 @@
 
 ## Follow-ups
 
-- The same track with its pit lane leaves 4 ground gaps of about 5 cm where the pit
-  road meets the main road (ground-gaps check). Ticketed separately; its fix adds the
-  pit lane back into the Laguna fixture.
+- The same track with its pit lane left 4 ground gaps of about 5 cm where the pit
+  road meets the main road; fixed in "Pit lane: meets the road with no step" (T-144),
+  which adds the pit lane back into the Laguna fixture.
 - The land's seam constraints (`ground::land`) still use `add_constraint_and_split`.
   Laguna does not trip it; move them onto `planar_graph` if one ever does.

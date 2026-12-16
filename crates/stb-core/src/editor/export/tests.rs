@@ -6,7 +6,7 @@ use crate::editor::Edge;
 use crate::editor::open_file;
 use crate::export::ExportSpec;
 use crate::kn5::{NodeKind, read_kn5};
-use crate::layout::{Station, station_s};
+use crate::layout::Station;
 use crate::line::ai_centreline;
 use crate::scene::SPAWN_CLEARANCE_M;
 
@@ -234,35 +234,6 @@ fn a_crossing_pit_lane_is_refused_at_export() {
         matches!(error, ExportError::Pit(PitExportError::CrossesTrack)),
         "{error}"
     );
-}
-
-#[test]
-fn the_road_height_holds_off_road_points_to_the_road_edge() {
-    // The far straight's left edge raised to 3 m, its right edge at 1 m.
-    let mut editor = stadium_editor();
-    let point = editor
-        .add_elevation_point(Station::new("e2", 0.5), 1.0, 0)
-        .unwrap();
-    editor.set_elevation_linked(&point, false, 0).unwrap();
-    editor
-        .set_elevation_height(&point, Edge::Left, 3.0, 0)
-        .unwrap();
-    let surface = editor.elevation_baseline().unwrap();
-    let layout = editor.layout();
-    let s = station_s(&Station::new("e2", 0.5), editor.document().ids(), layout).unwrap();
-    let sample = layout.track_at(s);
-    let (x, y) = (sample.pose.x, sample.pose.y);
-    let section = surface.section(s);
-    let on_centre = road_height(layout, &surface, x, y);
-    assert!(
-        (on_centre - section.height_at(0.0, sample.half_width, sample.half_width)).abs() < 1e-6
-    );
-    // 30 m off either side reads the edge's own height.
-    let (sin, cos) = sample.pose.heading.sin_cos();
-    let left = road_height(layout, &surface, x - 30.0 * sin, y + 30.0 * cos);
-    let right = road_height(layout, &surface, x + 30.0 * sin, y - 30.0 * cos);
-    assert!((left - section.left_m).abs() < 1e-6, "{left}");
-    assert!((right - section.right_m).abs() < 1e-6, "{right}");
 }
 
 #[test]
