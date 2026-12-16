@@ -9,17 +9,20 @@ use serde_json::{Map, Value, json};
 use super::document::{Document, EditError};
 use super::element::{ElementKind, kind_of, new_element};
 use super::patch::patched;
-use crate::layout::effective_length_m;
-use crate::pit::{PitElement, PitLaneSpec, inside_side};
+use crate::layout::Layout;
+use crate::pit::{PIT_ELEMENT_ID_PREFIX as PIT_ID_PREFIX, PitElement, PitLaneSpec, inside_side};
 
 /// Save field holding the pit lane. The web app keeps it as an unknown field.
 pub const PIT_LANE_FIELD: &str = "pitLane";
-/// Prefix of pit body element ids (`p1`, `p2`, ...).
-const PIT_ID_PREFIX: &str = "p";
 
 /// The error for a pit edit on a track with no pit lane.
 fn no_pit_lane() -> EditError {
     EditError::BadField("this track has no pit lane".to_owned())
+}
+
+/// The error for adding a pit lane to a track that has one.
+fn already_has_pit() -> EditError {
+    EditError::BadField("this track already has a pit lane".to_owned())
 }
 
 /// Takes the pit lane out of a save's extra fields when it reads and passes its
@@ -64,21 +67,46 @@ impl Document {
         Ok(out)
     }
 
-    /// Adds a pit lane beside the main element at `index`, on the circuit's inside.
+    /// A new pit lane for main element `index` on `layout` (the built track), on the
+    /// circuit's inside and sized to the straight round the element
+    /// ([`PitLaneSpec::fitted`], T-154). Nothing changes until [`Document::put_pit_lane`].
     ///
     /// # Errors
     /// [`EditError::NoSuchElement`], or [`EditError::BadField`] when there already is one.
-    pub fn add_pit_lane(&mut self, index: usize) -> Result<(), EditError> {
-        let element = self.element(index)?;
+    pub fn new_pit_lane(&self, index: usize, layout: &Layout) -> Result<PitLaneSpec, EditError> {
+        self.element(index)?;
         if self.pit.is_some() {
-            return Err(EditError::BadField(
-                "this track already has a pit lane".to_owned(),
-            ));
+            return Err(already_has_pit());
         }
-        let length = effective_length_m(element);
         let side = inside_side(&self.track);
-        self.pit = Some(PitLaneSpec::beside(&self.ids[index], length, side));
+        Ok(PitLaneSpec::fitted(
+            &self.track,
+            &self.ids,
+            layout,
+            index,
+            side,
+        ))
+    }
+
+    /// Puts `spec` in as the track's pit lane.
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] when there already is one, or the pit lane's checks.
+    pub fn put_pit_lane(&mut self, spec: PitLaneSpec) -> Result<(), EditError> {
+        if self.pit.is_some() {
+            return Err(already_has_pit());
+        }
+        spec.check(&self.ids).map_err(EditError::Pit)?;
+        self.pit = Some(spec);
         Ok(())
+    }
+
+    /// Tests' shortcut: builds the track and adds a pit lane beside element `index`.
+    #[cfg(test)]
+    pub(crate) fn add_pit_lane(&mut self, index: usize) -> Result<(), EditError> {
+        let layout = crate::layout::build_layout(&self.track).map_err(EditError::Layout)?;
+        let spec = self.new_pit_lane(index, &layout)?;
+        self.put_pit_lane(spec)
     }
 
     /// Removes the pit lane; nothing happens when there is none. Undo brings it back.

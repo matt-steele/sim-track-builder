@@ -2,7 +2,7 @@
 
 **Done when:** on Laguna Seca the ground between road edges up to 50 m apart grades evenly from one edge to the other with no dip, in the 3D preview and the AC export (ground-gaps passes), and the falloff is adjustable in the Land terrain card with defaults that improve existing tracks without edits
 
-**Status:** in progress
+**Status:** merged (PRs #211, #212, #213, #221)
 
 ## What exists now
 

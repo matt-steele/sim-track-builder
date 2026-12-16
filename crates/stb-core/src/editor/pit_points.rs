@@ -11,7 +11,7 @@ use crate::pit::{BlendPoint, PitEnd, PitLaneSpec, Side, TrackPoint};
 /// The pit lane settings [`Document::set_pit_setting`] accepts, as JSON pointers into
 /// the pit lane's save form. Places, elements and blend points have their own edits.
 pub const PIT_SETTINGS: [&str; 31] = [
-    "/anchor/at/side",
+    BODY_SIDE_SETTING,
     "/anchor/gapM",
     "/anchor/headingDeg",
     "/entry/at/side",
@@ -43,6 +43,8 @@ pub const PIT_SETTINGS: [&str; 31] = [
     "/markings/boxLengthM",
     "/markings/boxWidthM",
 ];
+/// The side of the track the body is on; its merges and boxes on that side go with it.
+pub const BODY_SIDE_SETTING: &str = "/anchor/at/side";
 /// The pit lane's cross-section setting (a [`ProfilePreset`](crate::surface::ProfilePreset) id).
 pub const PROFILE_SETTING: &str = "/profile";
 /// The width of the whole pit area: one number that sets every body element's width.
@@ -68,6 +70,11 @@ fn with_setting(spec: &PitLaneSpec, path: &str, value: Value) -> Result<PitLaneS
     }
     if path == BODY_WIDTH_SETTING {
         return with_body_width(spec, &value);
+    }
+    if path == BODY_SIDE_SETTING {
+        let side: Side =
+            serde_json::from_value(value).map_err(|e| bad(format!("bad side: {e}")))?;
+        return Ok(spec.with_body_side(side));
     }
     // The pit lane always writes as JSON, and every listed setting is present in it.
     let mut form = serde_json::to_value(spec).unwrap_or_default();

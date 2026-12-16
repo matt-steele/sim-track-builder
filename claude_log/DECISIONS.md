@@ -587,6 +587,42 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
   misses over sky). **Why:** stable, no mesh query; the point under the cursor stays put on
   flat ground and is close on hills. Reverse: `OrbitCamera.plane_hit`.
 
+## 2026-12-16: Pit lane: placement and merges (T-154, T-155)
+
+- **Choice:** "Add pit lane" sizes the lane to the *straight run* round the chosen element:
+  the neighbouring straights and corners turning under 15° (`pit::MAX_KINK_DEG`, the same line
+  under which default kerbs skip a corner), wrapping round the lap start on a closed circuit.
+  **Alternatives:** the chosen element alone (the old default, 69 m on Laguna); a fixed length.
+  **Why:** real front straights are several elements with kinks (Laguna's is five). Reverse:
+  `PitLaneSpec::fitted`, `straight_run`.
+- **Choice:** the body copies the straight's kinks (`pit::mirrored`): each straight piece is a
+  straight, each bend a corner of the road's radius less or plus the lane's offset; a corner
+  that cannot have that radius sits between straights that keep the same tangents.
+  **Alternatives:** one straight body (drifts 10 m or more off the road past two kinks); a
+  polyline body (not an element chain the user can edit). **Why:** the lane stays parallel to
+  within centimetres on gentle kinks and stays editable element by element.
+- **Choice:** the body is as long as the boxes need (first-box distance at both ends plus the
+  spacing between, 150 m by default), centred on the chosen element, and the merges sit a taper
+  plus a blend beyond it. Blends aim for a 60 m tightest radius (`pit::BLEND_RADIUS_M`) and
+  tighten to 1.5 times the warning radius before the body gives up length; a straight too short
+  for a 30 m body keeps the old element-only default. **Alternatives:** fill the whole straight
+  (a 530 m lane on Laguna). **Why:** every box fits with no warnings where the straight allows.
+- **Choice:** a dragged merge keeps its side until the pointer is past the road's far edge
+  (`session::pit::merge_side`). **Alternatives:** take the side the pointer is on (the old way,
+  which flipped the Laguna exit across the track when it was slid along the centre); never
+  change side by dragging. **Why:** sliding along the road is the common drag; crossing stays
+  possible on purpose, and from the inspector's side setting.
+- **Choice:** the merge and body drag window wraps round a closed circuit's start line
+  (`Layout::position_near`). **Why:** an entry at the lap start could not be dragged back onto
+  the last element, where real pit entries usually are.
+- **Choice:** changing the lane's "Side of the track" (`/anchor/at/side`) takes the merges on
+  the body's old side and boxes facing away from the track with it (`PitLaneSpec::with_body_side`);
+  a merge set to cross stays. **Alternatives:** move the body only (the old way, which left the
+  lane crossing the road). **Why:** the software resolves the lane instead of the user fixing
+  three settings.
+- **Choice:** the merge inspector opens with "Joins element N, M m along it". **Why:** the
+  review asked for the merge's place in metres; element and metres are what the user can find
+  on the map and in the Track card.
 ## Track layout: safe width and loop edits
 
 - **2026-12-16:** All widths keeps corner radii in metres (re-derives tightness) and pins unset straight lengths. **Alternatives:** warn and offer to keep radii (rejected: the scaling was never wanted); leave straights unpinned (rejected: default length follows width, so the lap still grew). **Why:** a width change must not undo the layout (T-146). Reverse: use `set_width` in `Document::set_all_widths`.

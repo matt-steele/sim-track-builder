@@ -27,6 +27,14 @@ pub const EXPORT_ID_KEY: &str = "exportId";
 /// Save name of the folder the last export went into; see [`EXPORT_ID_KEY`].
 pub const EXPORT_FOLDER_KEY: &str = "exportFolder";
 
+/// Save name of the switch for the boundary wall round the land (T-091). Not a text
+/// field of the picker: it reads and writes [`SWITCH_ON`] or [`SWITCH_OFF`].
+pub const BOUNDARY_WALL_KEY: &str = "boundaryWall";
+/// The text of a switch that is on.
+pub const SWITCH_ON: &str = "on";
+/// The text of a switch that is off.
+pub const SWITCH_OFF: &str = "off";
+
 /// One editable detail: its save name, label and a hint of what to type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DetailField {
@@ -95,6 +103,8 @@ pub enum DetailError {
     TooLong(&'static str),
     /// More than [`MAX_TAGS`] tags, or one longer than [`MAX_TAG_CHARS`].
     BadTags,
+    /// A switch was set to something other than [`SWITCH_ON`] or [`SWITCH_OFF`].
+    BadSwitch,
 }
 
 impl std::fmt::Display for DetailError {
@@ -102,6 +112,7 @@ impl std::fmt::Display for DetailError {
         match self {
             Self::Unknown(name) => write!(f, "the track has no detail `{name}`"),
             Self::TooLong(label) => write!(f, "{label} is longer than {MAX_TEXT_CHARS} characters"),
+            Self::BadSwitch => write!(f, "a switch is either {SWITCH_ON} or {SWITCH_OFF}"),
             Self::BadTags => write!(
                 f,
                 "use at most {MAX_TAGS} tags of up to {MAX_TAG_CHARS} characters each"
@@ -134,6 +145,8 @@ pub struct TrackDetails {
     pub export_id: String,
     /// The folder the last export went into; empty before one (T-152).
     pub export_folder: String,
+    /// Whether the export leaves out the boundary wall round the land (T-091); it has one by default.
+    pub no_boundary_wall: bool,
 }
 
 /// The label of the detail called `name`, for messages.
@@ -142,6 +155,20 @@ fn label_of(name: &str) -> &'static str {
         .iter()
         .find(|f| f.name == name)
         .map_or("The text", |f| f.label)
+}
+
+/// The text of a switch that is `on`.
+fn switch_text(on: bool) -> &'static str {
+    if on { SWITCH_ON } else { SWITCH_OFF }
+}
+
+/// Reads a switch's text.
+fn parse_switch(text: &str) -> Result<bool, DetailError> {
+    match text {
+        SWITCH_ON => Ok(true),
+        SWITCH_OFF => Ok(false),
+        _ => Err(DetailError::BadSwitch),
+    }
 }
 
 /// Splits typed tag text into trimmed, non-empty tags without repeats.
@@ -179,6 +206,7 @@ impl TrackDetails {
             "version" => self.version.clone(),
             EXPORT_ID_KEY => self.export_id.clone(),
             EXPORT_FOLDER_KEY => self.export_folder.clone(),
+            BOUNDARY_WALL_KEY => switch_text(!self.no_boundary_wall).to_owned(),
             other => return Err(DetailError::Unknown(other.to_owned())),
         })
     }
@@ -203,6 +231,10 @@ impl TrackDetails {
             EXPORT_FOLDER_KEY => &mut self.export_folder,
             "tags" => {
                 self.tags = parse_tags(text)?;
+                return Ok(());
+            }
+            BOUNDARY_WALL_KEY => {
+                self.no_boundary_wall = !parse_switch(text)?;
                 return Ok(());
             }
             other => return Err(DetailError::Unknown(other.to_owned())),

@@ -10,6 +10,11 @@ const HEADING_TEXT := "Track details"
 ## Lines tall a multi-line field is.
 const MULTILINE_LINES := 3
 
+## Label of the switch for the wall round the edge of the land (T-091).
+const BOUNDARY_TEXT := "Wall round the edge of the map"
+
+## The boundary wall switch, below the text fields.
+var boundary_check: CheckBox
 ## The text controls now shown, by detail name.
 var inputs := {}
 ## The text each control last sent or was given, by name, so unchanged fields send nothing.
@@ -25,6 +30,11 @@ func _build() -> void:
 		var input := _make_input(field)
 		inputs[field["name"]] = input
 		add_child(input)
+	boundary_check = CheckBox.new()
+	boundary_check.text = BOUNDARY_TEXT
+	boundary_check.button_pressed = session.boundary_wall()
+	boundary_check.toggled.connect(_on_boundary_toggled)
+	add_child(boundary_check)
 
 
 ## The control for one field: a line, or a few lines for a long text.
@@ -63,6 +73,7 @@ func commit(name: String) -> bool:
 
 ## Shows what the session holds; a control being typed in keeps its text.
 func refresh() -> void:
+	boundary_check.set_pressed_no_signal(session.boundary_wall())
 	for field: Dictionary in session.track_details():
 		var name: String = field["name"]
 		var input: Control = inputs.get(name)
@@ -70,3 +81,10 @@ func refresh() -> void:
 			continue
 		input.text = field["value"]
 		_sent[name] = field["value"]
+
+
+## Sends the boundary wall switch to the session and passes on the edit or the refusal.
+func _on_boundary_toggled(on: bool) -> void:
+	if report(session.set_boundary_wall(on)):
+		return
+	boundary_check.set_pressed_no_signal(session.boundary_wall())

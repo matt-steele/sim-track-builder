@@ -1,11 +1,19 @@
-//! Golden test for pit lane geometry (flares, area width, cross-section). Kept apart
-//! from `golden.rs`, which is at the file-size limit.
+//! Golden test for pit lane geometry (flares, area width, cross-section) and for
+//! "Add pit lane" on a real track (T-154, T-155). Kept apart from `golden.rs`, which
+//! is at the file-size limit.
 
 use stb_core::editor::{Editor, open_file};
 use stb_core::export::{ExportSpec, write_files};
+use stb_core::layout::station_s;
+use stb_core::pit::Side;
+use stb_validate::Severity;
 
+#[allow(
+    dead_code,
+    reason = "shared by several test files, each uses part of it"
+)]
 mod common;
-use common::{EXPORT_WARNINGS, TEXTURE_SIDE, assert_warnings, validate};
+use common::{PIT_EXPORT_WARNINGS, TEXTURE_SIDE, assert_warnings, validate};
 
 /// A closed stadium: two 300 m straights joined by two left 180° corners.
 const STADIUM: &str = r#"{"format": "stb-file", "version": 1, "kind": "track", "name": "stadium",
@@ -40,7 +48,7 @@ fn a_wide_crowned_pit_lane_with_long_flares_passes() {
     let dir = tempfile::tempdir().unwrap();
     let folder = write_files(dir.path(), &built.files).unwrap();
     assert!(folder.join("ai/pit_lane.ai").is_file());
-    assert_warnings(&validate(&folder), &EXPORT_WARNINGS[1..]);
+    assert_warnings(&validate(&folder), &PIT_EXPORT_WARNINGS);
 }
 
 #[test]
@@ -66,7 +74,7 @@ fn narrow_entry_and_exit_roads_tapering_into_a_wide_pit_area_pass() {
     let dir = tempfile::tempdir().unwrap();
     let folder = write_files(dir.path(), &built.files).unwrap();
     assert!(folder.join("ai/pit_lane.ai").is_file());
-    assert_warnings(&validate(&folder), &EXPORT_WARNINGS[1..]);
+    assert_warnings(&validate(&folder), &PIT_EXPORT_WARNINGS);
 }
 
 #[test]
@@ -90,7 +98,7 @@ fn entry_and_exit_roads_lined_up_with_opposite_sides_of_the_pit_area_pass() {
     let dir = tempfile::tempdir().unwrap();
     let folder = write_files(dir.path(), &built.files).unwrap();
     assert!(folder.join("ai/pit_lane.ai").is_file());
-    assert_warnings(&validate(&folder), &EXPORT_WARNINGS[1..]);
+    assert_warnings(&validate(&folder), &PIT_EXPORT_WARNINGS);
 }
 
 #[test]
@@ -123,6 +131,45 @@ fn a_painted_pit_lane_with_custom_markings_passes_and_unpainted_does_too() {
         let built = editor.build_export(&spec).unwrap();
         let dir = tempfile::tempdir().unwrap();
         let folder = write_files(dir.path(), &built.files).unwrap();
-        assert_warnings(&validate(&folder), &EXPORT_WARNINGS[1..]);
+        assert_warnings(&validate(&folder), &PIT_EXPORT_WARNINGS);
     }
+}
+
+/// The usability run's Laguna Seca, which carries a pit lane of its own.
+const LAGUNA: &str = include_str!("fixtures/laguna-seca-circuit.stbtrack");
+/// How much of Laguna's straight lies before its start line (the 254 m straight and a kink), metres.
+const STRAIGHT_BEFORE_LINE_M: f64 = 270.0;
+
+#[test]
+fn adding_a_pit_lane_on_laguna_fits_its_boxes_on_its_side_and_exports_clean() {
+    // Take the saved pit lane off and add a fresh one on the front straight (element 0).
+    let mut editor = Editor::default();
+    editor.open(open_file(LAGUNA).unwrap(), 0).unwrap();
+    editor.remove_pit_lane(0).unwrap();
+    editor.add_pit_lane(0, 0).unwrap();
+    let pit = editor.document().pit_lane().unwrap().clone();
+    // Every place is on the lane's side, the inside of an anticlockwise circuit.
+    for point in [&pit.entry.at, &pit.anchor.at, &pit.exit.at] {
+        assert_eq!(point.side, Side::Left);
+    }
+    // The entry sits before the lap start, within the straight's run back from the line.
+    let ids = editor.document().ids();
+    let entry_s = station_s(&pit.entry.at.station, ids, editor.layout()).unwrap();
+    let back = editor.layout().length_m - entry_s;
+    assert!(
+        back > 0.0 && back < STRAIGHT_BEFORE_LINE_M,
+        "entry {back} m before the line"
+    );
+    // Every box fits, and the lane builds with no warnings (no crossing, no tight bend).
+    let shape = editor.pit_shape().unwrap().unwrap();
+    assert_eq!(shape.boxes.len(), pit.boxes.count);
+    assert!(shape.warnings.is_empty(), "{:?}", shape.warnings);
+    // The export has no errors, ground gaps included.
+    let mut spec = ExportSpec::new("laguna_new_pit");
+    spec.texture_side = TEXTURE_SIDE;
+    let built = editor.build_export(&spec).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let folder = write_files(dir.path(), &built.files).unwrap();
+    let report = validate(&folder);
+    assert_eq!(report.count(Severity::Error), 0, "{}", report.to_text());
 }

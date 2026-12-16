@@ -1,7 +1,9 @@
 //! The track's picker details in the session (B-09): the text fields of the Export
 //! settings' "Track details" group, with their values, and setting one by its name.
 
-use stb_core::details::{DETAIL_FIELDS, EXPORT_FOLDER_KEY, EXPORT_ID_KEY};
+use stb_core::details::{
+    BOUNDARY_WALL_KEY, DETAIL_FIELDS, EXPORT_FOLDER_KEY, EXPORT_ID_KEY, SWITCH_OFF, SWITCH_ON,
+};
 
 use super::{Session, describe_error};
 
@@ -46,6 +48,22 @@ impl Session {
         self.editor
             .set_detail(name, text, now)
             .map_err(describe_error)
+    }
+
+    /// Whether the export puts a wall round the edge of the land (T-091).
+    #[must_use]
+    pub fn boundary_wall(&self) -> bool {
+        let details = self.editor.document().details();
+        details.get(BOUNDARY_WALL_KEY).is_ok_and(|v| v == SWITCH_ON)
+    }
+
+    /// Turns the boundary wall on or off; one undo step.
+    ///
+    /// # Errors
+    /// The reason, as text for the UI.
+    pub fn set_boundary_wall(&mut self, on: bool) -> Result<(), String> {
+        let text = if on { SWITCH_ON } else { SWITCH_OFF };
+        self.set_track_detail(BOUNDARY_WALL_KEY, text)
     }
 
     /// The track id and folder the track's last export used, saved with the track

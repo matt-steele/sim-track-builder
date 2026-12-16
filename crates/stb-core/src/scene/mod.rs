@@ -2,6 +2,7 @@
 //! reads for the grid, pits, hotlap start and timing gates.
 
 mod area;
+mod boundary;
 mod build;
 mod error;
 mod fit;
@@ -19,6 +20,10 @@ mod wall;
 
 pub use area::{
     AREA_CHUNK_M, AREA_TILE_M, GroundScene, MIN_GRASS_BAND_M, area_surface, preview_meshes,
+};
+pub use boundary::{
+    BOUNDARY_HEIGHT_M, BOUNDARY_INSET_M, BOUNDARY_KIND, BOUNDARY_SIDES, BOUNDARY_WALL_STEP_M,
+    PlanBox, boundary_walls, boundary_walls_in,
 };
 pub use build::{
     DEFAULT_GRID_SLOTS, DEFAULT_PIT_BOXES, MAX_ROAD_COLUMN_M, ROAD_STRIPS, SceneSpec, build_scene,
