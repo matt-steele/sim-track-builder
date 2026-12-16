@@ -136,12 +136,18 @@ impl SurfaceTexture {
     }
 
     /// The side the texture is made at for an export of `side` pixels: plain
-    /// fills are one block; block-compressed kinds round up to whole blocks.
+    /// fills (the maps, the masks and the land's neutral macro) are one block; block-compressed kinds round up to whole blocks.
     #[must_use]
     pub fn side_for(self, side: u32) -> u32 {
         let block = DdsFormat::block_side();
         match self {
-            Self::AreaNormal | Self::AreaMaps => PLAIN_SIDE,
+            // Plain fills: one block says as much as a megapixel (T-218 spends the saving
+            // on the land's photo).
+            Self::AreaNormal
+            | Self::AreaMaps
+            | Self::RoadMask
+            | Self::LandMask
+            | Self::LandMacro => PLAIN_SIDE,
             _ if self.format().is_block_compressed() => side.max(1).next_multiple_of(block),
             _ => side,
         }
