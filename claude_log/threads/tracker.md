@@ -102,3 +102,5 @@ Other tabs:
 - T-222 (toolbar label) and T-223 (open-curve areas) were filed for dev threads and are In progress; set them Done when their PRs merge.
 - Known unverified: T-196's old column L note was lost and rewritten by inference. T-228 records an assumption (level bench versus cross-slope) to settle with Matt at review.
 - 2026-12-16 23:25 UTC: the sheet was synced to merged PRs (Done with PR numbers in column J). Sync again at the end of each batch. Open stacks at that point: kerbs T-232 to T-234, terrain fit T-227 to T-230, T-235, T-239; still Backlog: T-240, T-241, T-242, T-243.
+- Remaining queue markers at 23:27 UTC: Q-00-next T-242 (smooth outlines), Q-00a1 T-240 and T-243 (pit taper ground gaps), Q-00b3 T-241 (photo colour detail), then the Q-01 and later items already listed above that are not Done. T-209 to T-211 (Q-04 to Q-06) and T-219, T-220 are still Backlog. T-236 is Dropped.
+- Cycle: this thread reached about 45 tickets in one day. Ready to cycle once #357 merges; the next thread reads this note first.
