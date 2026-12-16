@@ -2,7 +2,7 @@
 
 **Done when:** On the Laguna Seca save an edit or a selection shows on the map in under 50 ms (was about 430 ms) and with the 3D preview showing in under 100 ms (was about 840 ms), measured by scripts/time-edit.sh
 
-**Status:** in progress (1/2 merged as PR #201; 2/2 open)
+**Status:** merged (PRs #201, #204)
 
 ## What exists now
 
