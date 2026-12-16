@@ -121,6 +121,15 @@ pub fn points(list: Vec<[f32; 2]>) -> PackedVector2Array {
     list.into_iter().map(|[x, y]| Vector2::new(x, y)).collect()
 }
 
+/// An image as `{width, height, rgba}` (8 bits a channel).
+pub fn image_dict(image: &stb_core::texture::Image) -> VarDictionary {
+    let mut d = VarDictionary::new();
+    d.set("width", i64::from(image.width()));
+    d.set("height", i64::from(image.height()));
+    d.set("rgba", &PackedByteArray::from(image.rgba()));
+    d
+}
+
 /// An open end as `{at, outward}`.
 pub fn end_dict(end: EndMarker) -> VarDictionary {
     let mut d = VarDictionary::new();

@@ -152,3 +152,34 @@ fn a_circuit_with_a_lap_draws_its_road_from_the_lap_start() {
     s.set_road(&frames(), true).unwrap();
     assert_eq!(s.road_arrays(), unmoved);
 }
+
+#[test]
+fn the_kerb_texture_follows_the_kerbs_colour_patterns() {
+    use stb_core::kerb::{KerbColours, KerbProfile, KerbSpan};
+    use stb_core::pit::Side;
+    let mut s = TerrainSession::default();
+    assert!(s.kerb_texture(16).is_none());
+    let span = |colours: Option<&KerbColours>| KerbSpan {
+        side: Side::Left,
+        start_s: 50.0,
+        length_m: 100.0,
+        width_m: 1.0,
+        height_m: 0.05,
+        shape: KerbProfile::Flat.shape().with_colours(colours),
+    };
+    let bands = |spans| KerbBands {
+        spans,
+        lap_m: 210.0,
+        closed: true,
+    };
+    s.set_kerbs(bands(vec![span(None)]));
+    let plain = s.kerb_texture(16).expect("a texture");
+    assert_eq!(plain.width(), 16);
+    assert_eq!(s.kerb_texture(-5).expect("a texture").width(), 1);
+    let own = KerbColours {
+        colours: vec![[0, 0, 250], [250, 250, 0]],
+        band_m: 0.5,
+    };
+    s.set_kerbs(bands(vec![span(Some(&own))]));
+    assert_ne!(s.kerb_texture(16), Some(plain));
+}

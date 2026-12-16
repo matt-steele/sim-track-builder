@@ -3,7 +3,7 @@
 //! in [`crate::terrain_session`], and the `GDScript` tests cover this file.
 
 use crate::TrackSession;
-use crate::glue::{outcome, ray, to_vector3};
+use crate::glue::{image_dict, outcome, ray, to_vector3};
 use crate::shading_view::{TREE_PART, paint_part, wall_part};
 use crate::terrain_session::{ConformQueue, MeshArrays, Pick, TerrainSession, tree_card_arrays};
 use godot::prelude::*;
@@ -92,6 +92,13 @@ impl TerrainPreview {
     #[func]
     fn kerb_meshes(&self) -> Array<VarDictionary> {
         self.terrain.kerb_arrays().iter().map(arrays_dict).collect()
+    }
+
+    /// The kerb texture for the kerbs' colour patterns (T-234) at `side` pixels, as
+    /// `width`, `height` and `rgba`; empty without kerbs. Put it on the kerb material.
+    #[func]
+    fn kerb_texture(&self, side: i64) -> VarDictionary {
+        (self.terrain.kerb_texture(side)).map_or_else(VarDictionary::new, |i| image_dict(&i))
     }
 
     /// The pit lane's road (T-132) as `tile_mesh`'s dictionary, empty when the track has
