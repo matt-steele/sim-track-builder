@@ -25,8 +25,8 @@ pub const DEFAULT_LEAVE_DEG: f64 = 0.0;
 /// area's centre: in the middle.
 pub const DEFAULT_AREA_OFFSET_M: f64 = 0.0;
 /// Height of a new merge's road over the main road where it crosses the track, metres
-/// (T-086): above the 4.5 m under which the validator flags a pit lane too close to a
-/// road over or under it.
+/// (T-086): a metre above the 4.5 m under which the validator flags a pit lane too
+/// close to a road over or under it.
 pub const DEFAULT_CROSSING_CLEARANCE_M: f64 = 5.5;
 /// A new pit speed limit, km/h.
 pub const DEFAULT_SPEED_KMH: f64 = 60.0;

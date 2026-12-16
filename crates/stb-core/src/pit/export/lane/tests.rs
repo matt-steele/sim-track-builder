@@ -146,3 +146,52 @@ fn a_lane_crossing_the_road_climbs_over_it_and_meets_it_at_its_ends() {
     assert!(ends.iter().all(|&i| lane.raises[i] == 0.0));
     assert!(lane.raises.iter().all(|&r| r >= 0.0));
 }
+
+#[test]
+fn on_a_hill_the_bridge_clears_the_road_and_its_ramps_meet_the_slope() {
+    use super::test_ground::HillyRoad;
+    let road = HillyRoad(CrownedRoad {
+        crest: 0.0,
+        reach: crate::pit::test_support::ROAD_WIDTH_M / 2.0,
+    });
+    let spec = crate::pit::test_support::crossing_lane();
+    let shape = build_pit(&spec, &ids(), &stadium()).unwrap();
+    let lane = lane_line(&shape, &road, CrossProfile::FLAT).unwrap();
+    let c = shape.crossings[0];
+    // Every frame over the road stands the clearance over the road beneath it.
+    for f in &lane.line.frames()[c.first..=c.last] {
+        let under = crate::pit::PitGround::height(&road, f.position.x, -f.position.z);
+        assert!(
+            f.position.y - under >= spec.exit.clearance_m - 0.05,
+            "{f:?}"
+        );
+    }
+    // The ramps come back down to the sloping ground before the body and the merge.
+    assert_eq!(lane.raises[c.grade_before], 0.0);
+    assert_eq!(lane.raises[c.grade_after], 0.0);
+}
+
+#[test]
+fn raises_are_zero_off_the_crossing_and_the_lift_over_it() {
+    let spec = crate::pit::test_support::crossing_lane();
+    let shape = build_pit(&spec, &ids(), &stadium()).unwrap();
+    let ground: Vec<Fit> = shape.samples.iter().map(|_| fit_clear_by(0.0)).collect();
+    let lifted = raises(&shape, &ground);
+    let c = shape.crossings[0];
+    assert!(
+        lifted[c.first..=c.last]
+            .iter()
+            .all(|&r| (r - spec.exit.clearance_m).abs() < 1e-12)
+    );
+    assert!(lifted[..=c.grade_before].iter().all(|&r| r == 0.0));
+    assert!(lifted[c.grade_after..].iter().all(|&r| r == 0.0));
+    // A lane that crosses nothing is never raised.
+    let beside = build_pit(
+        &PitLaneSpec::beside("e1", STRAIGHT_M, Side::Left),
+        &ids(),
+        &stadium(),
+    )
+    .unwrap();
+    let flat: Vec<Fit> = beside.samples.iter().map(|_| fit_clear_by(0.0)).collect();
+    assert!(raises(&beside, &flat).iter().all(|&r| r == 0.0));
+}

@@ -82,16 +82,19 @@ fn ties_run_under_the_deck_edges_and_across_its_ends() {
 
 #[test]
 fn an_end_tie_is_cut_into_short_pieces_between_the_edges() {
-    let tie = end_tie(&[v(0.0, 2.5, 4.0), v(0.0, -2.5, 6.0)]);
+    let tie = end_tie(&[v(0.0, 2.5, 4.0), v(0.0, -2.5, 6.0)], 1.0);
     assert_eq!(tie.len(), 6);
     assert_eq!((tie[0].y, tie[5].y), (2.5, -2.5));
     assert!((tie[1].height_m - 4.4).abs() < 1e-12);
-    assert!(
-        tie.windows(2)
-            .all(|w| (w[0].y - w[1].y).abs() <= END_TIE_STEP_M)
-    );
+    assert!(tie.windows(2).all(|w| (w[0].y - w[1].y).abs() <= 1.0));
     // A deck end with no width still has both its ends.
-    assert_eq!(end_tie(&[v(1.0, 1.0, 0.0), v(1.0, 1.0, 0.0)]).len(), 2);
+    assert_eq!(end_tie(&[v(1.0, 1.0, 0.0), v(1.0, 1.0, 0.0)], 1.0).len(), 2);
+    // On a coarser grid the pieces grow with the spacing.
+    let coarse = 8.0 * END_TIE_SHARE;
+    assert_eq!(
+        end_tie(&[v(0.0, 4.0, 0.0), v(0.0, -4.0, 0.0)], coarse).len(),
+        5
+    );
 }
 
 #[test]

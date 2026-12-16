@@ -1,8 +1,9 @@
 //! The heights of a pit lane that crosses the track (T-086): level over each crossing,
 //! its [`clearance`](crate::pit::Crossing::clearance_m) above the highest road surface
 //! under it, with an eased ramp either side down to the ground. A ramp never reaches
-//! into the stretches held at grade at the lane's ends; where it has less room than it
-//! needs it is steeper (the shape warns about that).
+//! into the merge's stretch beside the road or over the pit body; where it has less
+//! room than it needs it is steeper, but such a lane is refused at export (the shape
+//! warns, and `PitExportError::NoRoomToCross`) and not drawn in the 3D preview.
 
 use crate::pit::{Crossing, ramp_length_m};
 use crate::terrain::smoothstep;

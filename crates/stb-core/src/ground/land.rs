@@ -38,7 +38,7 @@ use crate::terrain::{
     DEFAULT_SHOULDER_M,
 };
 
-use decks::Shaping;
+use decks::{END_TIE_SHARE, Shaping};
 use grid::grid_nodes;
 #[cfg(test)]
 use grid::{grid_point, grid_range};
@@ -273,6 +273,7 @@ fn shaping<'a>(sources: &'a LandSources, land: &'a Landform<'a>, spec: &LandSpec
         decks: &sources.decks,
         blend,
         land,
+        tie_step_m: spec.spacing_m * END_TIE_SHARE,
     }
 }
 

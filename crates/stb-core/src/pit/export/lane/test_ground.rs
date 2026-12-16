@@ -40,3 +40,22 @@ pub fn east(x: f64, y: f64, left: f64, right: f64) -> Frame {
         right,
     )
 }
+
+/// [`CrownedRoad`] on ground climbing 1 m for every 20 m east, so a lane crossing it
+/// has ramps on a slope (T-086).
+pub struct HillyRoad(pub CrownedRoad);
+
+/// Ground rise per metre east under [`HillyRoad`].
+pub const HILL_GRADE: f64 = 0.05;
+
+impl PitGround for HillyRoad {
+    /// The crown's height plus the hill's.
+    fn height(&self, x: f64, y: f64) -> f64 {
+        self.0.height(x, y) + HILL_GRADE * x
+    }
+
+    /// As the crowned road.
+    fn off_road_m(&self, x: f64, y: f64) -> f64 {
+        self.0.off_road_m(x, y)
+    }
+}
