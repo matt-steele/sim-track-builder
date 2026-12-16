@@ -26,7 +26,7 @@ fn vertex(p: Vec3) -> GroundVertex {
 /// Where the ground starts beside a road, one point per frame: the kerbs' outer edge
 /// as the kerb meshes build it (the road edge plus the kerb's width, outward), or the
 /// road edge where there is no kerb. `left` picks the left side.
-fn outer_edge(frames: &[Frame], kerbs: &KerbBands, left: bool) -> Vec<GroundVertex> {
+pub(super) fn outer_edge(frames: &[Frame], kerbs: &KerbBands, left: bool) -> Vec<GroundVertex> {
     frames
         .iter()
         .map(|f| {
@@ -43,7 +43,7 @@ fn outer_edge(frames: &[Frame], kerbs: &KerbBands, left: bool) -> Vec<GroundVert
 
 /// The inner column vertices across `frame` for a ribbon of `strips` strips, as the
 /// ribbon spaces them: from the left edge to the right when `from_left`, else back.
-fn across(frame: &Frame, strips: usize, from_left: bool) -> Vec<GroundVertex> {
+pub(super) fn across(frame: &Frame, strips: usize, from_left: bool) -> Vec<GroundVertex> {
     // Columns run from the right edge (low) to the left edge (high); the edges are left out.
     let (low, high) = (-frame.half_width_right, frame.half_width_left);
     let mut inner: Vec<GroundVertex> = (1..strips)
@@ -56,7 +56,7 @@ fn across(frame: &Frame, strips: usize, from_left: bool) -> Vec<GroundVertex> {
 }
 
 /// The plan positions of `vertices`.
-fn plans(vertices: &[GroundVertex]) -> Vec<PlanPoint> {
+pub(super) fn plans(vertices: &[GroundVertex]) -> Vec<PlanPoint> {
     vertices.iter().map(GroundVertex::plan).collect()
 }
 
@@ -121,34 +121,6 @@ impl LandSources {
         }
     }
 
-    /// Adds an open road (the pit lane) built with `strips` strips across: its outline
-    /// (left edge, the end across, the right edge back, the start across) is one seam
-    /// and one hole. The ends carry the ribbon's own column vertices.
-    pub fn add_open_road(&mut self, lane: &Centreline, strips: usize) {
-        self.add_open_kerbed(lane, &KerbBands::default(), strips);
-    }
-
-    /// Adds an open road as [`Self::add_open_road`] does, with its `kerbs` (measured
-    /// along it): the sides of the outline are the kerbs' outer edges where there are
-    /// kerbs, as on a circuit (a point-to-point road, T-071). A kerb tapers to nothing
-    /// at its ends, so at the road's ends the outer edge is the road edge again and the
-    /// road's own columns join the sides.
-    pub fn add_open_kerbed(&mut self, road: &Centreline, kerbs: &KerbBands, strips: usize) {
-        let frames = road.frames();
-        let mut ring = outer_edge(frames, kerbs, true);
-        if let Some(end) = frames.last() {
-            ring.extend(across(end, strips, true));
-        }
-        ring.extend(outer_edge(frames, kerbs, false).into_iter().rev());
-        if let Some(start) = frames.first() {
-            ring.extend(across(start, strips, false));
-        }
-        self.holes.push(vec![plans(&ring)]);
-        let mut seam = ring.clone();
-        seam.extend(ring.first().copied());
-        self.seams.push(seam);
-    }
-
     /// Adds the drivable areas: the outside of `mesh` (the solved areas) is a seam,
     /// except where it runs along the road (the areas' seams, already met by the road
     /// edge), and each outline is a hole of its own.
@@ -191,6 +163,8 @@ fn outside_edges(mesh: &GroundMesh) -> Vec<[usize; 2]> {
         .filter(|[a, b]| uses[&((*a).min(*b), (*a).max(*b))] == 1)
         .collect()
 }
+
+mod open;
 
 #[cfg(test)]
 mod tests;
