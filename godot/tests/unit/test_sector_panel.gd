@@ -111,6 +111,14 @@ func test_rows_count_from_the_start_finish_then_from_the_timing_line() -> void:
 	check(row.text.contains("from the timing line"), "row: " + row.text)
 
 
+func test_rows_never_widen_the_card() -> void:
+	# L-14: a long row would widen the card, re-wrap the labels and move the buttons.
+	var panel := _panel()
+	var row: Button = panel.line_list.get_child(0)
+	check(row.clip_text and row.tooltip_text == row.text, "row not clipped: " + row.text)
+	check(row.text_overrun_behavior == TextServer.OVERRUN_TRIM_ELLIPSIS, "no ellipsis")
+
+
 func test_the_start_finish_is_placed_by_a_click_and_goes_back_to_automatic() -> void:
 	var panel := _panel(false)
 	check(panel.start_label.text == SectorPanel.START_AUTOMATIC_TEXT, "start label: " + panel.start_label.text)

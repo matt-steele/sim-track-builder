@@ -11,7 +11,7 @@ use spade::handles::FixedVertexHandle;
 use spade::{ConstrainedDelaunayTriangulation, HasPosition, InsertionError, Point2, Triangulation};
 
 use super::area::SurfaceKind;
-use super::fill::{interior_points, is_flat_triangle, point_in_ring};
+use super::fill::{bounds, interior_points, is_flat_triangle, point_in_ring};
 use super::outline::{AreaOutline, GroundVertex};
 use super::pslg::planar_graph;
 use crate::layout::PlanPoint;
@@ -127,17 +127,6 @@ pub fn triangulate(outlines: &[AreaOutline], spacing_m: f64) -> Result<GroundMes
     Ok(compact(&cdt, &faces))
 }
 
-/// The finished ground under `outlines`: triangulated with [`FILL_SPACING_M`] and
-/// with interior heights from the membrane solve.
-///
-/// # Errors
-/// [`GroundError`] as for [`triangulate`].
-pub fn ground_mesh(outlines: &[AreaOutline]) -> Result<GroundMesh, GroundError> {
-    let mut mesh = triangulate(outlines, FILL_SPACING_M)?;
-    super::membrane::solve_heights(&mut mesh);
-    Ok(mesh)
-}
-
 /// Every triangle inside at least one outline, with the surface of the topmost one.
 /// Flat triangles are left out: where a straight outline edge lies on the outside of
 /// the triangulation, its vertices can be joined into slivers with no inside, whose
@@ -150,6 +139,12 @@ fn classify(
     order: &[usize],
     outlines: &[AreaOutline],
 ) -> Vec<([usize; 3], SurfaceKind)> {
+    // A ring's box rules most rings out before the costlier point-in-ring test (T-163).
+    let boxes: Vec<(PlanPoint, PlanPoint)> = plans.iter().map(|plan| bounds(plan)).collect();
+    let holds = |i: usize, p: PlanPoint| {
+        let (lo, hi) = boxes[i];
+        p.0 >= lo.0 && p.0 <= hi.0 && p.1 >= lo.1 && p.1 <= hi.1 && point_in_ring(p, &plans[i])
+    };
     cdt.inner_faces()
         .filter_map(|face| {
             // The centroid decides which outlines hold the triangle.
@@ -159,10 +154,7 @@ fn classify(
                 return None;
             }
             let centre = ((a.x + b.x + c.x) / 3.0, (a.y + b.y + c.y) / 3.0);
-            let top = order
-                .iter()
-                .rev()
-                .find(|&&i| point_in_ring(centre, &plans[i]))?;
+            let top = order.iter().rev().find(|&&i| holds(i, centre))?;
             Some((corners, outlines[*top].surface))
         })
         .collect()

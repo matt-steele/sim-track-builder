@@ -37,8 +37,8 @@ pub(super) fn start_on_longest_straight(pieces: &[Piece], rules: &SegmentRules) 
 }
 
 /// Spreads what the pieces turn short of (or past) a whole number of turns over every
-/// corner, in proportion to its own turn, so the lap's heading comes back round. Each
-/// piece's start heading follows.
+/// corner, in proportion to its own turn, so the lap's heading comes back round. The
+/// pieces' start headings are chained again afterwards by the caller.
 pub(super) fn balance_turns(pieces: &mut [Piece]) {
     // Step 1: the total turn and the nearest whole number of turns to it.
     let total: f64 = pieces.iter().map(|p| p.turn_rad).sum();
@@ -49,11 +49,8 @@ pub(super) fn balance_turns(pieces: &mut [Piece]) {
     }
     // Step 2: each corner takes its share of the shortfall, which never flips it.
     let share = (whole - total) / size;
-    let mut heading = pieces[0].heading_rad;
     for piece in pieces {
         piece.turn_rad += share * piece.turn_rad.abs();
-        piece.heading_rad = heading;
-        heading += piece.turn_rad;
     }
 }
 

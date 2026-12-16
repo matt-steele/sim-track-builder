@@ -94,9 +94,14 @@ impl Sums {
     }
 }
 
+/// Longest run, in path points. A longer straight becomes two runs that are joined again,
+/// and the bound keeps the search linear in the path's length on very long tracks.
+pub(super) const MAX_RUN_POINTS: usize = 2000;
+
 /// Where the path's heading is best cut into lines: the run starts that minimise the
 /// summed squared error of each run's own line plus `penalty` per run (an exact dynamic
-/// programme). Runs are at least `min_points` long. The first start is 0.
+/// programme). Runs are at least `min_points` and at most [`MAX_RUN_POINTS`] long. The
+/// first start is 0.
 pub(super) fn run_starts(headings: &[f64], penalty: f64, min_points: usize) -> Vec<usize> {
     let n = headings.len();
     let sums = Sums::new(headings);
@@ -106,7 +111,7 @@ pub(super) fn run_starts(headings: &[f64], penalty: f64, min_points: usize) -> V
     let mut from = vec![0; n + 1];
     best[0] = 0.0;
     for j in min_points..=n {
-        for i in 0..=j - min_points {
+        for i in j.saturating_sub(MAX_RUN_POINTS)..=j - min_points {
             if !best[i].is_finite() {
                 continue;
             }
@@ -241,6 +246,19 @@ pub(super) fn merge_pieces(pieces: &[Piece], rules: &SegmentRules) -> Vec<Piece>
     }
     // Step 3: corners a short straight kept apart may now be one element.
     join_neighbours(&out, rules)
+}
+
+/// Sets each piece's start heading from the first piece's and the turns before it, so
+/// the headings are exactly the ones the built elements will have.
+pub(super) fn chain_headings(pieces: &mut [Piece]) {
+    let Some(first) = pieces.first() else {
+        return;
+    };
+    let mut heading = first.heading_rad;
+    for piece in pieces {
+        piece.heading_rad = heading;
+        heading += piece.turn_rad;
+    }
 }
 
 /// The traced path as pieces, in driving order.

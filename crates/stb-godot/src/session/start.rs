@@ -80,7 +80,7 @@ impl Session {
     }
 
     /// Whether the element at `index` is part of the chosen start/finish straight, which
-    /// spans every consecutive straight element around the chosen one.
+    /// spans the consecutive straights and gentle kinks around the chosen one.
     #[must_use]
     pub fn in_start_run(&self, index: usize) -> bool {
         self.editor().document().in_start_run(index)
@@ -109,8 +109,8 @@ impl Session {
         let distance = |s: &&LayoutSample| (s.pose.x - x).hypot(s.pose.y - y);
         // Step 1: the straight to slide along: the chosen one, else the one nearest the pointer.
         let chosen = self.editor().document().start_run();
-        let run = if let Some(run) = &chosen {
-            run.clone()
+        let run = if let Some(run) = chosen {
+            run
         } else {
             let near = layout
                 .samples
@@ -119,21 +119,21 @@ impl Session {
                 .ok_or("the track has no elements")?;
             self.editor().document().run_around(near.element)
         };
-        // Step 2: the nearest centreline sample within the straight (all of its elements)
-        // gives the distance along it.
+        // Step 2: the nearest centreline sample within the straight (all of its elements,
+        // kinks included) gives the distance along it.
         let nearest = layout
             .samples
             .iter()
-            .filter(|s| run.contains(&s.element))
+            .filter(|s| run.contains(s.element))
             .min_by(|a, b| distance(a).total_cmp(&distance(b)))
             .map_or(0.0, |s| s.s);
-        let along = nearest - layout.element_starts[*run.start()];
+        let along = self.editor().along_run(run, nearest);
         // Step 3: slide the line, choosing the straight first when it was automatic.
         let now = self.now();
         if chosen.is_some() {
             self.editor.set_start_line(along, now)
         } else {
-            self.editor.place_start(*run.start(), along, now)
+            self.editor.place_start(run.first, along, now)
         }
         .map_err(describe_error)
     }
