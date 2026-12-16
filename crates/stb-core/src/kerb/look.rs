@@ -8,6 +8,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use super::model::{KerbProfile, RAMP_PEAK};
+use super::ribs::Ribs;
 
 /// Most editable points between a kerb's two edges.
 pub const MAX_PROFILE_POINTS: usize = 12;
@@ -35,6 +36,9 @@ pub struct KerbLook {
     /// ground), when the preset has been edited. `None` uses the kerb's preset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub profile_points: Option<Vec<ProfilePoint>>,
+    /// Ribs across the kerb, or `None` for a smooth one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ribs: Option<Ribs>,
 }
 
 impl KerbLook {
@@ -43,7 +47,10 @@ impl KerbLook {
     /// # Errors
     /// A sentence for the user naming what is out of range.
     pub fn check(&self) -> Result<(), String> {
-        self.profile_points.as_deref().map_or(Ok(()), check_points)
+        self.profile_points
+            .as_deref()
+            .map_or(Ok(()), check_points)?;
+        self.ribs.map_or(Ok(()), |r| r.check())
     }
 }
 
@@ -76,6 +83,8 @@ pub fn check_points(points: &[ProfilePoint]) -> Result<(), String> {
 pub struct KerbShape {
     /// The points between the edges, in order.
     points: Arc<[ProfilePoint]>,
+    /// The ribs on top, if any.
+    ribs: Option<Ribs>,
 }
 
 impl KerbShape {
@@ -84,7 +93,21 @@ impl KerbShape {
     pub fn new(points: &[ProfilePoint]) -> Self {
         Self {
             points: points.into(),
+            ribs: None,
         }
+    }
+
+    /// The same shape with `ribs` on it.
+    #[must_use]
+    pub fn with_ribs(mut self, ribs: Option<Ribs>) -> Self {
+        self.ribs = ribs;
+        self
+    }
+
+    /// The ribs on top of the kerb, if it has any.
+    #[must_use]
+    pub fn ribs(&self) -> Option<Ribs> {
+        self.ribs
     }
 
     /// The editable points between the edges.

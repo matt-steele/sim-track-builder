@@ -8,7 +8,7 @@ use serde_json::{Map, Value, json};
 use super::document::{Document, EditError};
 use crate::kerb::{
     DEFAULT_HEIGHT_M, DEFAULT_PROFILE, DEFAULT_WIDTH_M, KERB_ID_PREFIX, Kerb, KerbLook,
-    KerbProfile, ProfilePoint, check_kerbs,
+    KerbProfile, ProfilePoint, Ribs, check_kerbs,
 };
 use crate::layout::Station;
 use crate::pit::Side;
@@ -194,6 +194,14 @@ impl Document {
             k.look.profile_points = Some(points);
             k.profile = KerbProfile::Custom;
         })
+    }
+
+    /// Gives kerb `id` ribs (`Some`) or makes it smooth again (`None`).
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] for an unknown id or ribs out of range.
+    pub fn set_kerb_ribs(&mut self, id: &str, ribs: Option<Ribs>) -> Result<(), EditError> {
+        self.edit_kerb(id, |k| k.look.ribs = ribs)
     }
 
     /// Moves kerb `id` to the other edge of the road, over the same stretch.

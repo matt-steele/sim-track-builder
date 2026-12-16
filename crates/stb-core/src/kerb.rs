@@ -18,6 +18,7 @@ mod bands;
 mod look;
 mod model;
 mod place;
+mod ribs;
 
 pub use bands::{KerbBands, KerbCross, KerbError, KerbSpan};
 pub use look::{HUMP_SAMPLES, KerbLook, KerbShape, MAX_PROFILE_POINTS, ProfilePoint, check_points};
@@ -26,3 +27,7 @@ pub use model::{
     MAX_HEIGHT_M, MAX_KERBS, MAX_WIDTH_M, MIN_WIDTH_M, RAMP_PEAK, TAPER_M, check_kerbs,
 };
 pub use place::{EXIT_RUN_M, MIN_CORNER_DEG, MIN_KERB_M, default_kerbs};
+pub use ribs::{
+    MAX_RIB_HEIGHT_M, MAX_RIB_SPACING_M, MAX_RIB_WIDTH_M, MIN_RIB_GAP_M, MIN_RIB_HEIGHT_M,
+    MIN_RIB_SPACING_M, MIN_RIB_WIDTH_M, Ribs,
+};

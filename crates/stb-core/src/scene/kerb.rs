@@ -233,6 +233,8 @@ pub fn kerb_meshes(
             }
         }
     }
+    // The ribs stand on top of the kerbs, as blocks of their own.
+    meshes.extend(ribs::rib_meshes(line, kerbs, material, max_vertices));
     meshes
 }
 
@@ -256,6 +258,8 @@ pub fn kerb_nodes(
         })
         .collect()
 }
+
+mod ribs;
 
 #[cfg(test)]
 mod edge_tests;
