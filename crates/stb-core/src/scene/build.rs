@@ -3,6 +3,7 @@
 use super::PitScene;
 use super::area::GroundScene;
 // Re-exported here too, where the scene modules have always found it.
+use super::edge_line::scene_paint;
 pub use super::error::SceneError;
 use super::layout::TextureLayout;
 use super::markers::{MarkerLayout, place_markers, place_markers_with_pits};
@@ -87,6 +88,9 @@ pub struct SceneSpec {
     /// The kerbs (T-020), measured along the exported lap; empty for none. They lie
     /// outside the road's edges, built as their own meshes, and the grass starts past them.
     pub kerbs: KerbBands,
+    /// Whether the white edge line is painted along both road edges (T-231); off
+    /// unless the caller asks, as the oval command does not.
+    pub edge_lines: bool,
     /// Where the sector lines cross the lap (T-024), each as a share of the lap from
     /// the start line, 0 to 1, at most two; empty for a lap timed as one sector.
     pub sector_fractions: Vec<f64>,
@@ -118,6 +122,7 @@ impl SceneSpec {
             walls: Vec::new(),
             trees: Vec::new(),
             kerbs: KerbBands::default(),
+            edge_lines: false,
             sector_fractions: AUTOMATIC_SECTOR_FRACTIONS.to_vec(),
             timing_start: 0.0,
             ends: None,
@@ -228,10 +233,8 @@ pub fn build_scene(
     add_walls(&mut kn5, &spec.walls, &ground, MESH_VERTEX_LIMIT);
     // So do the trees, merged by chunk of ground with one material (T-043).
     add_trees(&mut kn5, &spec.trees, &ground, MESH_VERTEX_LIMIT);
-    // The pit lane's paint is visual only, after everything else.
-    if let Some(pit) = &spec.pit {
-        add_paint(&mut kn5, &pit.paint, MESH_VERTEX_LIMIT);
-    }
+    // The pit lane's paint and the edge line are visual only, after everything else.
+    add_paint(&mut kn5, &scene_paint(line, spec), MESH_VERTEX_LIMIT);
     Ok(kn5)
 }
 
@@ -240,6 +243,8 @@ use ground::ground_nodes;
 
 #[cfg(test)]
 mod area_tests;
+#[cfg(test)]
+mod edge_line_tests;
 #[cfg(test)]
 mod kerb_tests;
 #[cfg(test)]
