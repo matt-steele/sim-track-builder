@@ -7,9 +7,8 @@ use super::paths::{
     PREVIEW_PNG, SECTIONS_INI, SURFACES_INI, UI_JSON,
 };
 use super::render::{Bounds, MapView, draw_track};
-use super::textures::{
-    SurfaceTexture, kerb_texture_for, prepare_textures_for, road_macro, surface_texture_for,
-};
+use super::textures::kerb_texture_for;
+use super::textures::{SurfaceTexture, prepare_textures_for, road_macro, surface_texture_for};
 use crate::acdata::{
     AiParams, LapSection, MapPlacement, Run, SpeedLimit, TrackInfo, lighting_ini, map_ini,
     models_ini, sections_ini, surfaces_ini, ui_track_json, write_pit_lane, write_racing_line,
