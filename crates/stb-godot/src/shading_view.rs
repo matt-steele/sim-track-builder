@@ -7,8 +7,8 @@ use stb_core::export::{DEFAULT_TEXTURE_SIDE, SurfaceTexture};
 use stb_core::ground::SurfaceKind;
 use stb_core::pit::Paint;
 use stb_core::scene::{
-    Surface, area_surface, paint_image, paint_material, paint_texture_name, wall_image,
-    wall_material, wall_texture_name,
+    Surface, TREE_TEXTURE, area_surface, paint_image, paint_material, paint_texture_name,
+    tree_atlas_image, tree_material, wall_image, wall_material, wall_texture_name,
 };
 use stb_core::shading::{TrackShading, shading_of, surface_shading};
 use stb_core::texture::Image;
@@ -22,6 +22,8 @@ pub const LAND_PART: &str = "land";
 pub const KERB_PART: &str = "kerb";
 /// What every wall's preview part name starts with; the kind's lower-case name follows.
 pub const WALL_PART_PREFIX: &str = "wall_";
+/// The preview part name for the trees (T-043), drawn with the export's tree material.
+pub const TREE_PART: &str = "trees";
 /// Texture side the preview asks for, pixels: the export's default, so the preview
 /// looks like an export made with default settings.
 pub const PREVIEW_TEXTURE_SIDE: u32 = DEFAULT_TEXTURE_SIDE;
@@ -70,6 +72,9 @@ pub fn part_wall(part: &str) -> Option<WallKind> {
 /// wall materials, which have no [`Surface`] (AC's built-in `WALL` key).
 #[must_use]
 pub fn part_shading(part: &str) -> Option<TrackShading> {
+    if part == TREE_PART {
+        return Some(shading_of(&tree_material()));
+    }
     if let Some(kind) = part_wall(part) {
         return Some(shading_of(&wall_material(kind)));
     }
@@ -80,9 +85,13 @@ pub fn part_shading(part: &str) -> Option<TrackShading> {
 }
 
 /// The procedural texture a `.kn5` texture name (`road.dds`) stands for, `side`
-/// pixels square, or `None` for a name the export never writes.
+/// pixels square, or `None` for a name the export never writes. The tree card atlas
+/// (T-043) is the exception: it has its own fixed size and is made once for both.
 #[must_use]
 pub fn texture_image(name: &str, side: u32) -> Option<Image> {
+    if name == TREE_TEXTURE {
+        return Some(tree_atlas_image().clone());
+    }
     // Wall textures (`wall_armco.dds`) come from the wall kinds, the rest from the surfaces.
     if let Some(kind) = WallKind::ALL
         .into_iter()

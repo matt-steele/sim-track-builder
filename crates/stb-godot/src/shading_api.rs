@@ -8,7 +8,7 @@ use stb_core::shading::TrackShading;
 use stb_core::shading::table::EMISSIVE_UNIFORM;
 
 use crate::shading_view::{
-    KERB_PART, LAND_PART, PREVIEW_TEXTURE_SIDE, ROAD_PART, part_shading, texture_image,
+    KERB_PART, LAND_PART, PREVIEW_TEXTURE_SIDE, ROAD_PART, TREE_PART, part_shading, texture_image,
 };
 
 /// Describes how to draw each preview part with our track shaders. Stateless.
@@ -38,6 +38,12 @@ impl TrackShaders {
     #[func]
     fn kerb_part() -> GString {
         KERB_PART.into()
+    }
+
+    /// The preview part name of the trees (T-043).
+    #[func]
+    fn tree_part() -> GString {
+        TREE_PART.into()
     }
 
     /// How to draw preview part `part` (`road`, `land`, `kerb` or an area kind): `shader`
