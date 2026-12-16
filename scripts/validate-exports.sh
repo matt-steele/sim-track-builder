@@ -24,6 +24,7 @@ band_fixture=crates/stb-validate/tests/fixtures/band-circuit.stbtrack
 beside_fixture=crates/stb-validate/tests/fixtures/beside-grid-circuit.stbtrack
 steep_fixture=crates/stb-validate/tests/fixtures/steep-circuit.stbtrack
 legacy_chicane_fixture=crates/stb-validate/tests/fixtures/legacy-chicane-circuit.stbtrack
+laguna_fixture=crates/stb-validate/tests/fixtures/laguna-seca-circuit.stbtrack
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 format=text
 if [ -n "${GITHUB_ACTIONS:-}" ]; then format=github; fi
@@ -75,6 +76,10 @@ mkdir -p "$out"
 # A 120 m-straight circuit climbing 40 m in a few hundred metres (T-110): the road-shape
 # grade warning is expected; the land must still meet the road with no gaps (ground-gaps).
 "$bin/stb-export" layout --file "$steep_fixture" --out "$out" --id steep_circuit
+# Laguna Seca as built in the usability run (T-143): 61 elements, 55 m of climb, default
+# areas round every corner. Those outside the Andretti Hairpin's two back-to-back apexes
+# overlap three deep, which crashed the ground triangulation.
+"$bin/stb-export" layout --file "$laguna_fixture" --out "$out" --id laguna_circuit
 # Default drivable areas (T-133): the square, hilly and steep circuits with a gravel trap
 # and asphalt run-off outside every corner. They must export and pass like any other.
 for fixture in "$layout_fixture" "$hilly_fixture" "$steep_fixture"; do
@@ -86,7 +91,7 @@ tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit" "$out/hilly_cir
   "$out/profiled_circuit" "$out/runoff_circuit" "$out/terrain_circuit" "$out/large_circuit"
   "$out/long_verge_circuit" "$out/kerb_circuit" "$out/walls_circuit" "$out/grid_circuit"
   "$out/grid_nudge_circuit" "$out/sector_circuit" "$out/timing_line_circuit" "$out/band_circuit"
-  "$out/beside_grid_circuit" "$out/steep_circuit" "$out/legacy_chicane"
+  "$out/beside_grid_circuit" "$out/steep_circuit" "$out/legacy_chicane" "$out/laguna_circuit"
   "${default_area_tracks[@]}")
 
 # Every preset is an open section, so each is exported auto-closed (T-014): a corner,

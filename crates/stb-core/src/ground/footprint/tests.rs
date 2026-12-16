@@ -108,15 +108,10 @@ fn bad_coordinates_are_refused() {
 }
 
 #[test]
-fn heights_mix_along_an_edge() {
-    let (a, b) = (node((0.0, 0.0), Some(1.0)), node((4.0, 0.0), Some(3.0)));
-    assert_eq!(height_along(a, b, Point2::new(1.0, 0.0)), Some(1.5));
-    assert_eq!(height_along(a, b, Point2::new(9.0, 0.0)), Some(3.0));
-    assert_eq!(
-        height_along(a, node((4.0, 0.0), None), Point2::new(1.0, 0.0)),
-        None
-    );
-    assert_eq!(a.position(), Point2::new(0.0, 0.0));
+fn a_node_keeps_its_position_and_height() {
+    let a = node((4.0, 2.0), Some(1.5));
+    assert_eq!(a.position(), Point2::new(4.0, 2.0));
+    assert_eq!(a.height, Some(1.5));
 }
 
 #[test]
@@ -247,4 +242,47 @@ fn flat_slivers_on_a_straight_outside_edge_are_left_out() {
         let expected = 0.1 * v.x + 0.01 * v.y;
         assert!((v.height_m - expected).abs() < 1e-6, "{v:?}");
     }
+}
+
+/// The three default areas outside Laguna Seca's Andretti Hairpin double apex that
+/// crashed the triangulation (T-143), as outlines: asphalt, gravel, asphalt.
+fn andretti_outlines() -> Vec<AreaOutline> {
+    let json = include_str!("t143_andretti_areas.json");
+    let areas: Vec<serde_json::Value> = serde_json::from_str(json).unwrap();
+    let surface = |name: &str| match name {
+        "Gravel" => SurfaceKind::Gravel,
+        _ => SurfaceKind::Asphalt,
+    };
+    areas
+        .iter()
+        .enumerate()
+        .map(|(k, a)| AreaOutline {
+            id: format!("a{k}"),
+            surface: surface(a["surface"].as_str().unwrap()),
+            layer: u32::try_from(a["layer"].as_u64().unwrap()).unwrap(),
+            seam: Vec::new(),
+            outer: a["ring"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|p| GroundVertex {
+                    x: p[0].as_f64().unwrap(),
+                    y: p[1].as_f64().unwrap(),
+                    height_m: p[2].as_f64().unwrap(),
+                })
+                .collect(),
+        })
+        .collect()
+}
+
+#[test]
+fn overlapping_areas_round_back_to_back_hairpins_build() {
+    // Before T-143 this panicked inside the triangulation.
+    let outlines = andretti_outlines();
+    let mesh = ground_mesh(&outlines).unwrap();
+    assert!(!mesh.triangles.is_empty());
+    assert!(mesh.surfaces.contains(&SurfaceKind::Gravel));
+    assert!(mesh.surfaces.contains(&SurfaceKind::Asphalt));
+    assert!(mesh.triangles.iter().all(|t| signed_area(&mesh, *t) > 0.0));
+    assert!(mesh.vertices.iter().all(|v| v.height_m.is_finite()));
 }

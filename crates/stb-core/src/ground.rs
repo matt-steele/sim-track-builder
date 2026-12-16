@@ -32,6 +32,7 @@ mod landform;
 mod membrane;
 mod outline;
 mod place;
+mod pslg;
 #[cfg(test)]
 pub(crate) mod test_support;
 
