@@ -183,3 +183,17 @@ func test_closing_the_card_stops_tracing_and_a_fit_is_noticed() -> void:
 		panel.trace.add_point(Vector2(80.0 * cos(a), 80.0 * sin(a)))
 	check(panel.trace.fit(), "fit refused")
 	check(notices.size() == 1 and notices[0].begins_with("Traced"), "notice")
+
+
+func test_adding_a_photo_asks_for_the_rights_notice_before_the_file_picker() -> void:
+	var panel := _panel(false)
+	check(panel.rights.get_parent() == panel and panel.rights.notice.text == TrackSession.photo_rights_notice(), "notice wired")
+	panel.add_button.pressed.emit()
+	check(panel.rights.visible and not panel.dialog.visible, "notice first, then nothing else")
+	# Declining leaves the picker shut.
+	panel.rights.hide()
+	check(not panel.dialog.visible, "picker opened without accepting")
+	# Accepting opens it.
+	panel.add_button.pressed.emit()
+	panel.rights.get_ok_button().pressed.emit()
+	check(panel.dialog.visible, "picker did not open after accepting")
