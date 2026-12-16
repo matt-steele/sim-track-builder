@@ -1,7 +1,7 @@
 //! The wear painted into the road's macro image (T-175, T-204), in the atlas columns
 //! the lap's road meshes read.
 
-use super::seams::seam_darkness;
+use super::seams::SeamPlan;
 use super::track::WearProfile;
 use crate::mesh::RoadAtlas;
 use crate::texture::Image;
@@ -33,49 +33,115 @@ pub fn macro_side(side: u32) -> u32 {
         .next_multiple_of(BLOCK)
 }
 
+/// Where the pit lane's run sits in the atlas, so its seams can be painted.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PitRun {
+    /// Where the lane starts in the atlas's running length, metres.
+    pub offset_m: f64,
+    /// The lane's length, metres.
+    pub length_m: f64,
+}
+
+/// One piece's column in the image: its texels and where the piece starts.
+struct Column {
+    /// Metres per texel.
+    texel_m: f64,
+    /// The running length at the piece's first row (on a tile, as the UVs do).
+    start: f64,
+    /// The column's centre across the image, metres.
+    centre: f64,
+    /// The column's first texel and the one past its last.
+    texels: std::ops::Range<usize>,
+}
+
+impl Column {
+    /// The column that `piece` of `atlas` has in an image `side` pixels square.
+    fn of(atlas: &RoadAtlas, side: u32, piece: usize) -> Self {
+        let texel_m = atlas.size_m / f64::from(side);
+        let centre = piece as f64 * atlas.column_m + atlas.column_m / 2.0;
+        let half = atlas.column_m / 2.0;
+        let first = (((centre - half) / texel_m).floor().max(0.0)) as usize;
+        let last = (((centre + half) / texel_m).ceil() as usize).min(side as usize);
+        Self {
+            texel_m,
+            start: (piece as f64 * atlas.piece_m / atlas.tile_m).floor() * atlas.tile_m,
+            centre,
+            texels: first..last,
+        }
+    }
+
+    /// The running length at the middle of image row `y`.
+    fn along(&self, y: usize) -> f64 {
+        self.start + (y as f64 + 0.5) * self.texel_m
+    }
+
+    /// The metres across the road at the middle of texel column `x`.
+    fn lateral(&self, x: usize) -> f64 {
+        (x as f64 + 0.5) * self.texel_m - self.centre
+    }
+}
+
+/// Darkens the texel at column `x`, row `y` of the image to `darkness`.
+fn shade(rgba: &mut [u8], side: u32, (x, y): (usize, usize), darkness: f64) {
+    let level = (f64::from(u8::MAX) * (1.0 - darkness)).round() as u8;
+    let at = (y * side as usize + x) * RGBA;
+    rgba[at..at + 3].fill(level);
+}
+
 /// The road's macro image, `side` pixels square, laid out by `atlas`, with the wear
-/// of `profile` painted into the lap's columns (the lap's run starts at 0). The pit
-/// lane's columns stay neutral. Pieces past the atlas's columns (a lap of 40 km or
-/// more) reuse the first columns' pixels, so they are not painted again.
+/// of `profile` painted into the lap's columns (the lap's run starts at 0) and the
+/// pavement seams of `seams` over them. A `pit` lane gets its seams and no wear.
+/// Pieces past the atlas's columns (a lap of 40 km or more) reuse the first columns'
+/// pixels, so they are not painted again.
 ///
 /// # Panics
 ///
 /// If `side` is larger than [`crate::texture::MAX_SIDE`]; [`macro_side`] never is.
 #[must_use]
-pub fn paint_wear(profile: &WearProfile, atlas: &RoadAtlas, side: u32) -> Image {
+pub fn paint_wear(
+    profile: &WearProfile,
+    atlas: &RoadAtlas,
+    side: u32,
+    seams: &SeamPlan,
+    pit: Option<PitRun>,
+) -> Image {
     // Step 1: a neutral image.
     let mut rgba = NEUTRAL.repeat(side as usize * side as usize);
     // Step 2: the band in each of the lap's pieces that has its own column.
     let pieces = atlas.pieces_for(profile.length_m).min(atlas.columns);
     for piece in 0..pieces {
-        paint_piece(&mut rgba, profile, atlas, side, piece);
+        paint_piece(&mut rgba, (profile, seams), atlas, side, piece);
+    }
+    // Step 3: the pit lane's seams, in the columns after the lap's.
+    if let Some(run) = pit {
+        paint_pit(&mut rgba, atlas, side, run);
     }
     Image::new(side, side, rgba).expect("a square of whole pixels")
 }
 
 /// Paints `piece`'s column: each texel's place along the lap and across the road,
 /// inverted from [`RoadAtlas::uv`], darkened by the layers' density there, or by a mark's or a pavement seam's if that is darker.
-fn paint_piece(rgba: &mut [u8], profile: &WearProfile, atlas: &RoadAtlas, side: u32, piece: usize) {
-    // Step 1: metres per texel, where the piece starts (on a tile, as the UVs do) and
-    // the column's centre and texel range.
-    let texel_m = atlas.size_m / f64::from(side);
-    let start = (piece as f64 * atlas.piece_m / atlas.tile_m).floor() * atlas.tile_m;
-    let centre = piece as f64 * atlas.column_m + atlas.column_m / 2.0;
-    let half = atlas.column_m / 2.0;
-    let first = (((centre - half) / texel_m).floor().max(0.0)) as usize;
-    let last = (((centre + half) / texel_m).ceil() as usize).min(side as usize);
+fn paint_piece(
+    rgba: &mut [u8],
+    (profile, seams): (&WearProfile, &SeamPlan),
+    atlas: &RoadAtlas,
+    side: u32,
+    piece: usize,
+) {
+    // Step 1: the column's texels.
+    let column = Column::of(atlas, side, piece);
     // Step 2: every row of the column; rows past the piece are never read, and wrap.
     for y in 0..side as usize {
-        let along = start + (y as f64 + 0.5) * texel_m;
+        let along = column.along(y);
         let Some((line, layers)) = profile.at(along) else {
             return;
         };
         let spans = profile.mark_spans(along);
         // The seam across the road here, if any: the same at every place across it.
-        let seam = seam_darkness(along);
+        let seam = seams.darkness(along);
         let reach = layers.reach_m();
-        for x in first..last {
-            let lateral = (x as f64 + 0.5) * texel_m - centre;
+        for x in column.texels.clone() {
+            let lateral = column.lateral(x);
             // The layers' darkness, or a mark's if that is darker.
             let across = lateral - line;
             let layered = if across.abs() > reach {
@@ -87,9 +153,31 @@ fn paint_piece(rgba: &mut [u8], profile: &WearProfile, atlas: &RoadAtlas, side: 
                 dark.max(span.darkness_at(lateral))
             });
             if darkness > 0.0 {
-                let shade = (f64::from(u8::MAX) * (1.0 - darkness)).round() as u8;
-                let at = (y * side as usize + x) * RGBA;
-                rgba[at..at + 3].fill(shade);
+                shade(rgba, side, (x, y), darkness);
+            }
+        }
+    }
+}
+
+/// Paints the pavement seams of the pit lane's run, measured from the lane's start,
+/// across its columns. A piece that would share a column with the lap's is left as
+/// the lap painted it.
+fn paint_pit(rgba: &mut [u8], atlas: &RoadAtlas, side: u32, run: PitRun) {
+    // Step 1: the lane's pieces, from the one its offset starts.
+    let first = (run.offset_m / atlas.piece_m).round() as usize;
+    let seams = SeamPlan::open();
+    for piece in first..first + atlas.pieces_for(run.length_m) {
+        if piece >= atlas.columns {
+            return;
+        }
+        // Step 2: every row of the column, the seam the same across the lane.
+        let column = Column::of(atlas, side, piece);
+        for y in 0..side as usize {
+            let darkness = seams.darkness(column.along(y) - run.offset_m);
+            if darkness > 0.0 {
+                for x in column.texels.clone() {
+                    shade(rgba, side, (x, y), darkness);
+                }
             }
         }
     }
