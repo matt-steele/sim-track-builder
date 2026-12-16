@@ -35,6 +35,9 @@ pub struct WallBuild {
     pub height_m: f64,
     /// Its cross-sections, at the road edge's height (the ground replaces it).
     pub sections: Vec<WallSection>,
+    /// Whether it is collision only: solid to a car but not drawn (the boundary wall,
+    /// T-217). A wall the user places is always drawn.
+    pub hidden: bool,
 }
 
 /// The texture file name of `kind`'s material (`wall_tyrewall.dds`).
@@ -130,7 +133,9 @@ pub(super) fn wall_parts(
         let material = first_material + index as i32;
         let meshes: Vec<Mesh> =
             wall_meshes(&wall.sections, wall.height_m, &on_ground, material, limit);
-        for mesh in meshes {
+        for mut mesh in meshes {
+            // A hidden wall still collides (it keeps its `WALL` name) but is not drawn.
+            mesh.visible = !wall.hidden;
             number += 1;
             let name = format!("{:02}{WALL_KEY}{number}", w + 1);
             parts.nodes.push(Node::mesh(&name, mesh));

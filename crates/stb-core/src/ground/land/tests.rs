@@ -43,6 +43,9 @@ pub(super) fn small() -> LandSpec {
         max_slope: LAND_MAX_SLOPE,
         // Off, so the small rings' land keeps each seam's own blend.
         gap_fill_m: 0.0,
+        // No skirt, so the small land's heights are only the seams' and the natural ground.
+        skirt_m: 0.0,
+        skirt_drop_m: 0.0,
     }
 }
 

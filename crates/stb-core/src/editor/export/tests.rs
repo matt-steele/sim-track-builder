@@ -162,9 +162,14 @@ fn a_hilly_track_exports_with_road_ai_and_grid_on_the_heights() {
         .set_elevation_height(&top, Edge::Left, 13.0, 0)
         .unwrap();
     let built = editor.build_export(&ExportSpec::new("stb_test")).unwrap();
-    // The ground reaches the hill top (13 m at the raised edge) and never goes below 0.
+    // The ground reaches the hill top (13 m at the raised edge) and goes no lower than
+    // the land's falling edge past the boundary wall (T-217).
     let (low, high) = ground_heights(&built);
-    assert!(low > -0.01 && (high - 13.0).abs() < 0.05, "{low} {high}");
+    let floor = -crate::ground::LAND_SKIRT_DROP_M as f32;
+    assert!(
+        low > floor - 0.01 && (high - 13.0).abs() < 0.05,
+        "{low} {high}"
+    );
     // The AI line climbs too, and the pole slot and first pit box stand the spawn
     // clearance above the ground under them (T-070).
     let ai = read_fast_lane(built.files.get("ai/fast_lane.ai").unwrap()).unwrap();
@@ -178,11 +183,11 @@ fn a_hilly_track_exports_with_road_ai_and_grid_on_the_heights() {
             "{spawn} {clearance}"
         );
     }
-    // A level track has no heights at all.
+    // A level track is level but for the land's falling edge past the boundary wall (T-217).
     let flat = stadium_editor()
         .build_export(&ExportSpec::new("stb_test"))
         .unwrap();
-    assert_eq!(ground_heights(&flat), (0.0, 0.0));
+    assert_eq!(ground_heights(&flat), (floor, 0.0));
 }
 
 #[test]
