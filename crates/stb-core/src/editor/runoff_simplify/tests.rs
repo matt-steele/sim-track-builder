@@ -72,7 +72,11 @@ fn points_with_a_height_offset_and_their_neighbours_stay() {
 fn an_unknown_or_unbuildable_area_is_refused() {
     let (mut doc, layout) = stadium();
     assert!(doc.simplify_runoff("a9", &layout).is_err());
-    assert_eq!(unmeasurable(), unmeasurable());
+    // A band with a point off the track no longer builds.
+    let ends = (Station::new("e2", 0.1), Station::new("e2", 0.9));
+    let id = band(&mut doc, &layout, ends, 5.0);
+    doc.runoff[0].points[0].at = Station::new("zz", 0.5);
+    assert_eq!(doc.simplify_runoff(&id, &layout), Err(unmeasurable()));
 }
 
 #[test]
