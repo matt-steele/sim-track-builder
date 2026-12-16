@@ -109,7 +109,7 @@ static func gap_text(state: Dictionary) -> String:
 		return ""
 	var apart := Units.convert_text("Ends %.1f m apart, %.0f° off." % [state["gap_m"], state["gap_deg"]])
 	if state["wanted"]:
-		return "Loop no longer closes. " + apart
+		return "Loop no longer closes. " + apart + " Auto-close joins them without bending the track."
 	return apart + " Close loop adds elements to join them."
 
 
