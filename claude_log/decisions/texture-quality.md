@@ -1,6 +1,6 @@
 # Texture quality research decisions
 
-Choices made in the texture quality research thread (2026-12-15), for Matt's review. This was research only: **no build slice is approved yet**. The full proposal, with prototype pictures and scripts, is the project file `texture-quality/PROPOSAL.md`.
+Choices made in the texture quality research thread (2026-12-15), for Matt's review. **Matt approved slices 1 and 2 of the proposed order on 2026-12-15**; the rest is not approved yet. The full proposal, with prototype pictures and scripts, is the project file `texture-quality/PROPOSAL.md`.
 
 ## What was found
 
@@ -26,6 +26,17 @@ Choices made in the texture quality research thread (2026-12-15), for Matt's rev
 3. Material from a photo.
 4. Ground colour from aerial imagery.
 5. Optional Custom Shaders Patch config.
+
+## Road wear rules (Matt, 2026-12-15)
+
+- The wear band lies over the AI line the export writes (`fast_lane.ai`), not the road's centre.
+- It is not uniform: darker where cornering g-loads are higher and where braking happens, lighter on steady straights. Suggested measure: lateral g (speed squared times curvature) plus deceleration from the line's speed profile, smoothed over a few tens of metres.
+
+## Sky, sun and overcast light (proposed, not approved)
+
+- **In AC the game draws the sky**, so a track cannot ship one; it controls the sun's direction (`data/lighting.ini`), its location (`geotags` in `ui_track.json`) and the horizon. We write neither file entry today; Mugello has both.
+- **In Formula Libre and the preview we own the sky.** Today: a gradient with a sun disc, a fixed sun, flat ambient colour, no haze or tone mapping.
+- **Recommended slice "Sky and light"**: sun shadows, sky-driven ambient light, haze and tone mapping; sun position from latitude, longitude, date and time, written to the export; weather presets where overcast is its own lighting model (almost no direct sun, even light from the whole sky, lower contrast); procedural clouds with a coverage control. Alternatives kept for later: CC0 HDRI panorama skies (app size), a horizon ring mesh (scenery work), moving cloud shadows.
 
 ## Open for Matt
 
