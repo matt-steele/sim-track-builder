@@ -112,6 +112,9 @@ pub struct Document {
     pub(super) sky: SkySettings,
     /// The ground material of the land (T-216); see `editor::ground_material`.
     pub(super) ground_material: GroundMaterial,
+    /// Whether the white edge line is painted along the road's edges (T-231); see
+    /// `editor::edge_lines`.
+    pub(super) edge_lines: bool,
     /// Corner names by element id (T-041); see `editor::corner_names`.
     pub(super) corner_names: BTreeMap<String, String>,
     /// The elements the last auto-close made, as they were made (B-03); see `editor::generated`.
@@ -192,6 +195,7 @@ impl Document {
             timing_line: None,
             sky: SkySettings::default(),
             ground_material: GroundMaterial::default(),
+            edge_lines: super::edge_lines::EDGE_LINES_DEFAULT,
             corner_names: BTreeMap::new(),
             generated: Vec::new(),
             point_to_point: false,

@@ -88,6 +88,33 @@ func test_the_road_draws_the_tracks_wear_once_painted() -> void:
 	view.track_materials.set_road_macro({})
 
 
+func test_the_ground_tiles_follow_the_ground_material_and_the_site_photo() -> void:
+	# The tiles draw a copy of the land material, so a change must be copied to them (T-216, T-218).
+	var session := Helpers.stadium()
+	var view: SubViewportContainer = add(PreviewView.new())
+	view.size = Vector2(600, 400)
+	view.show_session(session)
+	view.finish_ground()
+	var uniform := ""
+	var textures: Dictionary = TrackShaders.part_shading(TrackShaders.land_part())["textures"]
+	for name in textures:
+		if textures[name] == "land_macro.dds":
+			uniform = name
+	var tile: ShaderMaterial = view.tiles[0].material_override
+	check_near(tile.get_shader_parameter("plan_macro_size"), 0.0, "no photo yet")
+	# A photo over the stadium, chosen as the ground.
+	var image := Image.create_empty(8, 8, false, Image.FORMAT_RGB8)
+	image.fill(Color.OLIVE)
+	var bytes := image.save_jpg_to_buffer(0.9)
+	check(session.load_photo(bytes, "image/jpeg", 8, 8) == "", "photo")
+	check(session.set_ground_material("site_photo") == "", "ground")
+	view.rebuild()
+	view.finish_ground()
+	tile = view.tiles[0].material_override
+	check(tile.get_shader_parameter("plan_macro_size") > 0.0, "the tile has no photo square")
+	check(tile.get_shader_parameter(uniform).get_width() == view.track_materials.texture_side * 2, "photo macro size")
+
+
 func test_show_session_draws_and_frames_when_visible() -> void:
 	var view := _view()
 	check(view.tiles.size() == view.preview.tile_columns() * view.preview.tile_rows(), "tiles")
@@ -125,7 +152,12 @@ func test_the_pit_lane_is_drawn_in_the_road_material_and_removed() -> void:
 	check(view.pit_paint[0].mesh != null and view.pit_paint[0].get_parent() == view._pit_paint_root, "paint mesh")
 	check(view._session.remove_pit_lane() == "", "remove pit lane")
 	view.rebuild()
-	check(view.pit_lane.mesh == null and view.pit_paint.is_empty(), "pit lane after removing")
+	# Only the white edge line along the road is left, and without it there is no paint.
+	check(view.pit_lane.mesh == null, "pit lane after removing")
+	check(view.pit_paint.size() == 1 and view.pit_paint[0].material_override == view.track_materials.for_part("paint_white"), "edge line paint only")
+	check(view._session.set_edge_lines(false) == "", "edge line off")
+	view.rebuild()
+	check(view.pit_paint.is_empty(), "no paint without a lane or the edge line")
 
 
 func test_walls_are_drawn_in_their_kind_material_and_removed() -> void:

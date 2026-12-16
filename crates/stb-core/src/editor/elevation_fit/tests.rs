@@ -167,3 +167,10 @@ fn a_fit_turns_on_the_default_land_shape_once() {
     editor.fit_to_terrain(&spec(), false, 10_000).unwrap();
     assert_eq!(editor.document().land_shape(), Some(mine));
 }
+
+#[test]
+fn a_refused_fit_becomes_a_bad_field_that_says_why() {
+    let error = EditError::from(FitError::BadSamples);
+    assert_eq!(error, EditError::BadField(FitError::BadSamples.to_string()));
+    assert!(error.to_string().contains("ground"));
+}

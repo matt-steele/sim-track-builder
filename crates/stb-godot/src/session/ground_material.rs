@@ -27,12 +27,13 @@ impl Session {
             .map_err(describe_error)
     }
 
-    /// The materials a picker lists, as `(id, label)` in picker order.
+    /// The materials a picker lists, as `(id, label, needs_photo)` in picker order; the
+    /// last says the material is made from the track's background photo.
     #[must_use]
-    pub fn ground_material_options() -> Vec<(&'static str, &'static str)> {
+    pub fn ground_material_options() -> Vec<(&'static str, &'static str, bool)> {
         GroundMaterial::ALL
             .iter()
-            .map(|m| (m.id(), m.label()))
+            .map(|m| (m.id(), m.label(), m.needs_photo()))
             .collect()
     }
 }

@@ -9,7 +9,7 @@ use godot::prelude::*;
 
 use stb_core::layout::{MIN_CLICK_SPACING_M, MIN_TRACE_POINTS};
 use stb_core::photo::{
-    JPEG_QUALITY, MAX_IMAGE_PX, MAX_MARK_DISTANCE_M, MIN_MARK_GAP_M, MIN_OPACITY,
+    JPEG_QUALITY, MAX_IMAGE_PX, MAX_MARK_DISTANCE_M, MIN_MARK_GAP_M, MIN_OPACITY, RIGHTS_NOTICE,
 };
 
 use crate::TrackSession;
@@ -44,6 +44,12 @@ impl TrackSession {
     #[func]
     fn photo_max_px() -> i64 {
         i64::from(MAX_IMAGE_PX)
+    }
+
+    /// What the user confirms before adding a photo (T-210), word for word.
+    #[func]
+    fn photo_rights_notice() -> GString {
+        GString::from(RIGHTS_NOTICE)
     }
 
     /// JPEG quality an added photo is re-encoded at, 0 to 1.

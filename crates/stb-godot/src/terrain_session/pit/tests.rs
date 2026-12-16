@@ -87,3 +87,22 @@ fn pit_paint_is_drawn_per_colour_and_lifted_with_the_lane() {
         );
     }
 }
+
+#[test]
+fn the_edge_line_is_drawn_along_the_road_in_white_unless_it_is_off() {
+    // An open road of three rows has two gaps, a quad on each side of each.
+    let mut s = TerrainSession::default();
+    s.set_road(scene().lane.frames(), false).unwrap();
+    let paint = s.pit_paint_arrays();
+    assert!(!paint.is_empty());
+    assert!(paint.iter().all(|p| p.paint == Paint::White));
+    // Four quads of four vertices, one mesh.
+    let vertices: usize = paint.iter().map(|p| p.arrays.positions.len()).sum();
+    assert_eq!(vertices, 4 * 4);
+    // Raised a little over the road, like the pit lane's own paint.
+    assert!(paint[0].arrays.positions.iter().all(|p| p[1] > 0.0));
+    s.set_edge_lines(false);
+    assert!(s.pit_paint_arrays().is_empty());
+    s.set_edge_lines(true);
+    assert!(!s.pit_paint_arrays().is_empty());
+}
