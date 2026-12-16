@@ -124,7 +124,11 @@ impl Editor {
         let (spec, road_macro) = std::thread::scope(|scope| {
             let textures = scope.spawn(|| road_textures(&road, &ai_line, &ahead));
             let spec = self.with_scenery(spec, kerbs, &road, &surface);
-            (spec, textures.join().unwrap_or_else(|p| resume_unwind(p)))
+            // The texture thread only panics if painting did; carry that panic here.
+            match textures.join() {
+                Ok(made) => (spec, made),
+                Err(panic) => resume_unwind(panic),
+            }
         });
         let spec = spec?;
         let files = build_track_files_with_macro(&road, &ai_line, &spec, road_macro?)?;
