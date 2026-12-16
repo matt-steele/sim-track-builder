@@ -195,7 +195,7 @@ fn terrain_points_set_before_the_first_road_are_in_its_first_ground() {
         height_m: 20.0,
         radius_m: 80.0,
     };
-    assert!(s.set_land(std::slice::from_ref(&hill)).is_empty());
+    assert!(s.set_land(std::slice::from_ref(&hill), &[]).is_empty());
     s.set_road(&frames(0.0, 0.0), false).unwrap();
     assert!(!s.conform_waiting() && !s.ground_stale());
     assert!(s.shown.as_ref().unwrap().sample(100.0, 150.0) > 10.0);

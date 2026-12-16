@@ -107,8 +107,9 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     doc.default_profile = super::profile::take_default(&mut doc.meta.scenario_extras);
     // And off-track areas, only when every station sits on this track.
     doc.runoff = super::runoff::take_runoff(&mut doc.meta.scenario_extras, &doc.ids);
-    // Terrain points are world positions, so they only need to read and check.
+    // Terrain points and curves are world positions, so they only need to read and check.
     doc.terrain = super::terrain::take_terrain(&mut doc.meta.scenario_extras);
+    doc.terrain_curves = super::terrain_curves::take_curves(&mut doc.meta.scenario_extras);
     // The land's falloff settings, when they read and are within range.
     doc.land_blend = super::land_blend::take_land_blend(&mut doc.meta.scenario_extras);
     // Kerbs, only when every end sits on this track.
@@ -172,6 +173,7 @@ impl Document {
         self.write_profile(&mut save);
         self.write_runoff(&mut save);
         self.write_terrain(&mut save);
+        self.write_terrain_curves(&mut save);
         self.write_land_blend(&mut save);
         self.write_kerbs(&mut save);
         self.write_walls(&mut save);

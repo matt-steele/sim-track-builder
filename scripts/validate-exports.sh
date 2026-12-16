@@ -12,6 +12,7 @@ hilly_fixture=crates/stb-validate/tests/fixtures/hilly-circuit.stbtrack
 profiled_fixture=crates/stb-validate/tests/fixtures/profiled-circuit.stbtrack
 runoff_fixture=crates/stb-validate/tests/fixtures/runoff-circuit.stbtrack
 terrain_fixture=crates/stb-validate/tests/fixtures/terrain-circuit.stbtrack
+terrain_curve_fixture=crates/stb-validate/tests/fixtures/terrain-curve-circuit.stbtrack
 large_fixture=crates/stb-validate/tests/fixtures/large-circuit.stbtrack
 long_verge_fixture=crates/stb-validate/tests/fixtures/long-verge-circuit.stbtrack
 walls_fixture=crates/stb-validate/tests/fixtures/walls-circuit.stbtrack
@@ -45,6 +46,9 @@ mkdir -p "$out"
 "$bin/stb-export" layout --file "$runoff_fixture" --out "$out" --id runoff_circuit
 # The runoff circuit with land terrain points: an infield hill, an outside hill and a dip.
 "$bin/stb-export" layout --file "$terrain_fixture" --out "$out" --id terrain_circuit
+# The terrain circuit with terrain curves: a ridge crossing the first straight into the
+# infield hill, and a valley outside the last straight. The land must still meet the road.
+"$bin/stb-export" layout --file "$terrain_curve_fixture" --out "$out" --id terrain_curve_circuit
 # The terrain circuit stretched to 5 km with profile slices: the export timing track (T-029).
 "$bin/stb-export" layout --file "$large_fixture" --out "$out" --id large_circuit
 # The large circuit with its grass verge stretched to 690 m along a straight (T-088):
@@ -107,6 +111,7 @@ tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit" "$out/hilly_cir
   "$out/grid_nudge_circuit" "$out/sector_circuit" "$out/timing_line_circuit" "$out/band_circuit"
   "$out/beside_grid_circuit" "$out/steep_circuit" "$out/legacy_chicane" "$out/laguna_circuit"
   "$out/overpass_circuit" "$out/overpass_hill_circuit" "$out/pit_crossing_circuit"
+  "$out/terrain_curve_circuit"
   "${default_area_tracks[@]}")
 
 # Every preset is an open section, so each is exported auto-closed (T-014): a corner,

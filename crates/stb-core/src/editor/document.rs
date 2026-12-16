@@ -14,7 +14,7 @@ use super::photo::BackgroundPhoto;
 use super::profile::{ProfileShape, ProfileSlice};
 use crate::details::TrackDetails;
 use crate::grid::GridDesign;
-use crate::ground::{LandBlend, RunoffArea, TerrainPoint};
+use crate::ground::{LandBlend, RunoffArea, TerrainCurve, TerrainPoint};
 use crate::kerb::Kerb;
 use crate::layout::{
     ElementSpec, MAX_ELEMENTS, Pose, Station, TrackSpec, exit_width_m, start_before,
@@ -77,6 +77,8 @@ pub struct Document {
     pub(super) runoff: Vec<RunoffArea>,
     /// Land terrain points (ground model); see `editor::terrain`.
     pub(super) terrain: Vec<TerrainPoint>,
+    /// Terrain curves (ridges and valleys drawn on the ground); see `editor::terrain_curves`.
+    pub(super) terrain_curves: Vec<TerrainCurve>,
     /// How the land falls away from the road (T-164); see `editor::land_blend`.
     pub(super) land_blend: LandBlend,
     /// Kerbs (T-020); see `editor::kerbs`.
@@ -157,6 +159,7 @@ impl Document {
             default_profile: ProfileShape::default(),
             runoff: Vec::new(),
             terrain: Vec::new(),
+            terrain_curves: Vec::new(),
             land_blend: LandBlend::default(),
             kerbs: Vec::new(),
             photo: None,

@@ -12,7 +12,8 @@
 //! surface along a stretch of edge.
 //!
 //! Land terrain ([`landform`]) is the natural ground beyond the road and the areas:
-//! a flat plane plus the sum of every terrain point's bump.
+//! a flat plane plus the sum of every terrain point's bump and every terrain curve's
+//! ridge or valley ([`terrain_curve`], shaped by [`curve_shape`]).
 //!
 //! Calculation order: the layout, then the road's heights, then the areas' outlines,
 //! then one triangulation of every area (overlaps are layers, the top one's surface
@@ -26,6 +27,7 @@ mod clearance;
 mod cluster;
 mod corner_of;
 mod curve;
+mod curve_shape;
 mod defaults;
 mod fill;
 mod footprint;
@@ -38,6 +40,7 @@ mod past_kerbs;
 mod place;
 mod pslg;
 mod simplify;
+mod terrain_curve;
 #[cfg(test)]
 pub(crate) mod test_support;
 
@@ -51,6 +54,7 @@ pub use clearance::{CLEARANCE_STEP_M, Clearance, clearance};
 pub use cluster::{cluster_ground, cluster_outlines, clusters, ground_mesh, solve_clusters};
 pub use corner_of::corner_number;
 pub use curve::{BOUNDARY_STEP_M, catmull_rom};
+pub use curve_shape::{CURVE_STEP_M, CurveShape};
 pub use defaults::{
     DEFAULT_EXIT_RUN_M, DEFAULT_GRAVEL_WIDTH_M, DEFAULT_LAYERS, DEFAULT_MIN_STRETCH_M,
     DEFAULT_RUNOFF_WIDTH_M, DEFAULT_WIDTH_SHARES, Stretch, default_stretches,
@@ -78,3 +82,8 @@ pub use place::{
     locate_side, point_info,
 };
 pub use simplify::{SIMPLIFY_FLAT_M, SIMPLIFY_MIN_POINTS, SIMPLIFY_TOLERANCE_M, max_deviation_m};
+pub use terrain_curve::{
+    CURVE_ID_PREFIX, CurvePoint, DEFAULT_CURVE_FALLOFF_M, DEFAULT_TOP_WIDTH_M, MAX_CURVE_FALLOFF_M,
+    MAX_CURVE_POINTS, MAX_TERRAIN_CURVES, MAX_TOP_WIDTH_M, MIN_CURVE_FALLOFF_M,
+    MIN_CURVE_POINT_GAP_M, TerrainCurve, TerrainCurveError, check_curves,
+};

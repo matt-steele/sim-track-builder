@@ -23,6 +23,7 @@ const ProfilePanel := preload("res://ui/profile_panel.gd")
 const ProfileInspector := preload("res://ui/profile_inspector.gd")
 const TerrainPanel := preload("res://ui/terrain_panel.gd")
 const TerrainInspector := preload("res://ui/terrain_inspector.gd")
+const CurveInspector := preload("res://ui/curve_inspector.gd")
 const WallPanel := preload("res://ui/wall_panel.gd")
 const WallInspector := preload("res://ui/wall_inspector.gd")
 const MapLayers := preload("res://ui/map_layers.gd")
@@ -92,6 +93,7 @@ var profile_panel: VBoxContainer = ProfilePanel.new()
 var profile_inspector: VBoxContainer = ProfileInspector.new()
 var terrain_panel: VBoxContainer = TerrainPanel.new()
 var terrain_inspector: VBoxContainer = TerrainInspector.new()
+var curve_inspector: VBoxContainer = CurveInspector.new()
 var wall_panel: VBoxContainer = WallPanel.new()
 var wall_inspector: VBoxContainer = WallInspector.new()
 var kerb_panel: VBoxContainer = KerbPanel.new()
@@ -150,6 +152,7 @@ func _ready() -> void:
 	runoff_inspector.runoff_panel = runoff_panel
 	profile_inspector.profile_panel = profile_panel
 	terrain_inspector.terrain_panel = terrain_panel
+	curve_inspector.terrain_panel = terrain_panel
 	wall_inspector.wall_panel = wall_panel
 	kerb_inspector.kerb_panel = kerb_panel
 	if prefs != null:
@@ -211,6 +214,10 @@ func _ready() -> void:
 	view.terrain_point_picked.connect(pick_terrain_point)
 	view.terrain_point_moved.connect(terrain_panel.move_point)
 	view.terrain_tapped.connect(terrain_panel.add_point)
+	view.curve_point_picked.connect(pick_terrain_curve)
+	view.curve_point_moved.connect(terrain_panel.curves.move_point)
+	view.curve_line_tapped.connect(terrain_panel.curves.insert_on_line)
+	view.curve_tapped.connect(terrain_panel.curves.tap)
 	view.wall_picked.connect(pick_wall)
 	view.wall_handle_moved.connect(wall_panel.move_handle)
 	view.wall_tapped.connect(wall_panel.tapped)
@@ -262,7 +269,7 @@ func _restore_state() -> void:
 
 ## The side panels, top to bottom.
 func panels() -> Array:
-	return [file_actions, element_list, element_panel, layout_panel, photo_panel, line_panel, grid_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, runoff_panel, runoff_inspector, elevation_panel, terrain_panel, terrain_inspector, kerb_panel, kerb_inspector, wall_panel, wall_inspector, sector_panel, export_panel]
+	return [file_actions, element_list, element_panel, layout_panel, photo_panel, line_panel, grid_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, runoff_panel, runoff_inspector, elevation_panel, terrain_panel, terrain_inspector, curve_inspector, kerb_panel, kerb_inspector, wall_panel, wall_inspector, sector_panel, export_panel]
 
 
 func _build_ui() -> void:
@@ -311,7 +318,7 @@ func _build_canvas() -> Control:
 	track_card.compose(layout_panel, element_list)
 	tools.add_pages()
 	canvas.add_child(inspector)
-	for panel in [element_panel, pit_inspector, runoff_inspector, profile_inspector, terrain_inspector, wall_inspector, kerb_inspector]:
+	for panel in [element_panel, pit_inspector, runoff_inspector, profile_inspector, terrain_inspector, curve_inspector, wall_inspector, kerb_inspector]:
 		inspector.add_panel(panel)
 	_build_status()
 	return canvas
@@ -591,12 +598,15 @@ func sync_runoff_view() -> void:
 	map_area.preview.runoff_selected = runoff_panel.selected_handle
 
 
-## Passes the Land terrain card's editing state (points shown, selection, adding) to the
-## map view and the 3D preview's pins.
+## Passes the Land terrain card's editing state (points and curves shown, selection,
+## adding, drawing) to the map view and the 3D preview's pins.
 func sync_terrain_view() -> void:
 	view.terrain_editing = terrain_panel.editing()
 	view.terrain_selected = terrain_panel.selected_point
 	view.terrain_adding = terrain_panel.adding()
+	view.curve_selected = terrain_panel.curves.selected_curve
+	view.curve_point_selected = terrain_panel.curves.selected_index
+	view.curve_drawing = terrain_panel.drawing()
 	map_area.preview.terrain_editing = terrain_panel.editing()
 	map_area.preview.terrain_adding = terrain_panel.adding()
 	map_area.preview.terrain_selected = terrain_panel.selected_point
@@ -721,6 +731,13 @@ func pick_terrain_point(id: String) -> void:
 	terrain_panel.select_point(id)
 
 
+## Selects point `index` of terrain curve `id` (-1 for the whole curve) clicked in the
+## view; like a terrain point, it replaces any other map selection.
+func pick_terrain_curve(id: String, index: int) -> void:
+	pick_terrain_point("")
+	terrain_panel.select_curve(id, index)
+
+
 ## Selects kerb `id` clicked in the view; it replaces any other map selection.
 func pick_kerb(id: String) -> void:
 	pit_panel.clear_selection()
@@ -842,7 +859,7 @@ func handle_shortcut(key: InputEventKey) -> bool:
 ## Edit > Delete selected (Delete): removes the selected racing line point, else the
 ## selected pit blend point or body element, else the selected profile point or slice,
 ## else the selected drivable area point (or area), else the selected elevation point,
-## else the selected terrain point, kerb, wall, sector line, grid slot or pit box, else
+## else the selected terrain point or curve point, kerb, wall, sector line, grid slot or pit box, else
 ## the selected element. Returns true if something was removed.
 func delete_selected() -> bool:
 	if line_panel.selected_point != "":
@@ -855,7 +872,7 @@ func delete_selected() -> bool:
 		return runoff_panel.remove_selected()
 	if elevation_panel.selected_point != "":
 		return elevation_panel.remove_selected()
-	if terrain_panel.selected_point != "":
+	if terrain_panel.has_selection():
 		return terrain_panel.remove_selected()
 	if kerb_panel.selected_kerb != "":
 		return kerb_panel.remove_selected()
