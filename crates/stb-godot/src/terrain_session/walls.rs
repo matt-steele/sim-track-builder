@@ -4,6 +4,7 @@
 
 use stb_core::kn5::MAX_MESH_VERTICES;
 use stb_core::math::Vec3;
+use stb_core::pit::beam_meshes;
 use stb_core::scene::WallBuild;
 use stb_core::wall::{WallKind, wall_meshes};
 
@@ -30,9 +31,32 @@ impl TerrainSession {
     }
 
     /// The walls' mesh arrays, one per mesh, each standing on the shown ground
-    /// (the road edge's own height where there is no ground yet).
+    /// (the road edge's own height where there is no ground yet), then the pit
+    /// road's bridge parts (T-220), which are concrete.
     #[must_use]
     pub fn wall_arrays(&self) -> Vec<WallArrays> {
+        self.standing_wall_arrays()
+            .into_iter()
+            .chain(self.structure_arrays())
+            .collect()
+    }
+
+    /// The bridge parts' mesh arrays, drawn with the concrete wall material. They stand
+    /// on the pit lane itself, at the heights the export gives them.
+    fn structure_arrays(&self) -> Vec<WallArrays> {
+        let beams = self.pit.as_ref().map_or(&[][..], |p| &p.structure[..]);
+        beams
+            .iter()
+            .flat_map(|beam| beam_meshes(beam, WALL_MATERIAL, MAX_MESH_VERTICES))
+            .map(|mesh| WallArrays {
+                kind: WallKind::Concrete,
+                arrays: MeshArrays::from_mesh(&mesh),
+            })
+            .collect()
+    }
+
+    /// The walls the user placed, standing on the shown ground.
+    fn standing_wall_arrays(&self) -> Vec<WallArrays> {
         self.walls
             .iter()
             .flat_map(|wall| {

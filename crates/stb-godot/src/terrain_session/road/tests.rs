@@ -109,6 +109,7 @@ fn a_wide_pit_lane_widens_the_atlas_columns() {
         boxes: Vec::new(),
         paint: stb_core::pit::PitPaint::default(),
         decks: Vec::new(),
+        structure: Vec::new(),
     }));
     assert_eq!(s.texture_layout().unwrap().atlas.column_m, 48.0);
 }
