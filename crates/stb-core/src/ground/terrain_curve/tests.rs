@@ -24,6 +24,8 @@ fn every_error_has_a_distinct_message() {
         TerrainCurveError::BadPosition,
         TerrainCurveError::BadHeight,
         TerrainCurveError::PointsTooClose,
+        TerrainCurveError::TooLong,
+        TerrainCurveError::TooSteep,
         TerrainCurveError::BadTopWidth,
         TerrainCurveError::BadFalloff,
     ];
@@ -32,8 +34,10 @@ fn every_error_has_a_distinct_message() {
     assert!(texts[1].contains("50000"));
     assert!(texts[2].contains("500"));
     assert!(texts[3].contains('1'));
-    assert!(texts[4].contains("200"));
-    assert!(texts[5].contains("10") && texts[5].contains("2000"));
+    assert!(texts[4].contains("10000"));
+    assert!(texts[5].contains("per metre"));
+    assert!(texts[6].contains("200"));
+    assert!(texts[7].contains("10") && texts[7].contains("2000"));
     for (i, t) in texts.iter().enumerate() {
         assert!(texts[i + 1..].iter().all(|o| o != t), "duplicate: {t}");
     }
@@ -68,6 +72,17 @@ fn check_accepts_sane_curves_and_names_the_first_problem() {
     assert_eq!(with(|c| c.points[0].z = 60_000.0), Err(E::BadPosition));
     assert_eq!(with(|c| c.points[1].height_m = -501.0), Err(E::BadHeight));
     assert_eq!(with(|c| c.points[1].x = 0.5), Err(E::PointsTooClose));
+    // A 100 m spike 1 m from its neighbour is too steep; 50 m over 50 m is not.
+    assert_eq!(with(|c| c.points[1].x = 1.0), Err(E::TooSteep));
+    assert_eq!(with(|c| c.points[1].height_m = 53.0), Ok(()));
+    assert_eq!(with(|c| c.points[1].height_m = 54.0), Err(E::TooSteep));
+    // A zig-zag of 128 points 100 m apart is 12.7 km: too long.
+    let zigzag = |c: &mut TerrainCurve| {
+        c.points = (0..MAX_CURVE_POINTS)
+            .map(|i| at(0.0, if i % 2 == 0 { 0.0 } else { 100.0 }, 0.0))
+            .collect();
+    };
+    assert_eq!(with(zigzag), Err(E::TooLong));
     assert_eq!(with(|c| c.top_width_m = -1.0), Err(E::BadTopWidth));
     assert_eq!(with(|c| c.top_width_m = f64::NAN), Err(E::BadTopWidth));
     assert_eq!(with(|c| c.falloff_m = 5.0), Err(E::BadFalloff));
@@ -95,6 +110,17 @@ fn check_curves_wants_few_unique_good_curves() {
             .contains("unique")
     );
     assert!(check_curves(&[curve("", vec![at(0.0, 0.0, 1.0)])]).is_err());
+    // 3 curves of 9.9 km each are each fine but too long together.
+    let long = |id: &str| {
+        let points = (0..100)
+            .map(|i| at(0.0, f64::from(i % 2) * 99.0, 0.0))
+            .collect();
+        curve(id, points)
+    };
+    assert!((long("c1").length_m() - 9_801.0).abs() < 1e-9);
+    assert_eq!(check_curves(&[long("c1"), long("c2")]), Ok(()));
+    let three = [long("c1"), long("c2"), long("c3")];
+    assert!(check_curves(&three).unwrap_err().contains("together"));
     let bad = curve("c1", Vec::new());
     assert_eq!(
         check_curves(&[bad]),
