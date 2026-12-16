@@ -2,7 +2,7 @@
 
 **Done when:** Aurelia Cape and the Aurelia hillclimb, exported with their default drivable areas, pass stb-validate with no ground-gaps errors, and an export that fails validation reports failure instead of success
 
-**Status:** in review (one PR, two commits)
+**Status:** merged (PR #299)
 
 ## What exists now
 
