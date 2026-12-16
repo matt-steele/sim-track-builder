@@ -50,5 +50,31 @@
     "original_md5": "a1e243fc8635806381505c7dc44b192a",
     "retrieved": "2026-12-16",
     "changes": "1K diffuse map converted from JPEG to RGBA PNG; pixels unchanged"
+  },
+  {
+    "file": "dry_dirt.png",
+    "name": "Dry Ground Rocks",
+    "author": "Rob Tuytel",
+    "source": "Poly Haven",
+    "source_url": "https://polyhaven.com/a/dry_ground_rocks",
+    "licence": "CC0-1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "original": "dry_ground_rocks_diff_1k.jpg",
+    "original_md5": "7cc10e3eb12ce7bb8235d3e3c3041ded",
+    "retrieved": "2026-12-16",
+    "changes": "1K diffuse map converted from JPEG to RGBA PNG; pixels unchanged"
+  },
+  {
+    "file": "scrub.png",
+    "name": "Withered Grass",
+    "author": "Charlotte Baglioni",
+    "source": "Poly Haven",
+    "source_url": "https://polyhaven.com/a/withered_grass",
+    "licence": "CC0-1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "original": "withered_grass_diff_1k.jpg",
+    "original_md5": "a6e00946839a9ab1975457ae4a39823b",
+    "retrieved": "2026-12-16",
+    "changes": "1K diffuse map converted from JPEG to RGBA PNG; pixels unchanged"
   }
 ]
