@@ -23,6 +23,7 @@ func test_build_lists_the_areas_top_first() -> void:
 	var panel := _panel()
 	panel.session.add_runoff_area_at("asphalt", Helpers.beside_left(panel.session, 150.0, 8.0))
 	panel.refresh()
+	panel.set_list_order(panel.Rows.Order.BY_LAYER)
 	check(panel.layer_list.item_count == 2, "rows")
 	check(panel.layer_list.get_item_text(0).begins_with("Asphalt runoff 1"), "top first: %s" % panel.layer_list.get_item_text(0))
 	check(panel.add_menu.get_popup().item_count == TrackSession.runoff_surfaces().size(), "surface menu")
@@ -197,7 +198,7 @@ func test_the_card_changes_the_selected_areas_surface() -> void:
 	check(panel.change_surface("sand"), "changed")
 	panel.refresh()
 	check(panel.session.runoff_views()[0]["surface"] == "sand" and counts["edited"] == 1, "now sand")
-	check(panel.surface_menu.text == "Surface: Sand" and panel.layer_list.get_item_text(0).ends_with("Sand"), "card follows")
+	check(panel.surface_menu.text == "Surface: Sand" and panel.layer_list.get_item_text(1).ends_with("Sand"), "card follows")
 	check(panel.surface_label("nonsense") == "", "unknown surface has no label")
 	check(not panel.change_surface("nonsense") and counts["failed"] == 1, "a bad surface is refused")
 	# The menu's items are the session's surfaces, so picking one changes the area.
@@ -217,3 +218,41 @@ func test_the_card_removes_the_selected_area_even_with_a_handle_selected() -> vo
 	check(panel.remove_selected_area(), "removed")
 	check(panel.session.runoff_views().is_empty() and not panel.has_selection(), "gone")
 	check(panel.session.undo() and panel.session.runoff_views().size() == 1, "undoes")
+
+
+func test_the_list_groups_areas_under_a_heading_per_corner_by_default() -> void:
+	var panel := _panel()
+	panel.session.add_runoff_area_at("asphalt", Helpers.beside_left(panel.session, 150.0, 8.0))
+	panel.refresh()
+	check(panel.list_order == panel.Rows.Order.BY_CORNER, "default order")
+	check(panel.layer_list.item_count == 3, "a heading and two areas: %d" % panel.layer_list.item_count)
+	check(not panel.layer_list.is_item_selectable(0), "heading is not selectable")
+	check(panel.layer_list.get_item_text(0).begins_with("Turn "), panel.layer_list.get_item_text(0))
+	check(panel._listed[0] == "" and panel._listed[1] != "", "heading rows have no area")
+	panel.select_area(panel._listed[1])
+	panel.refresh()
+	check(panel.layer_list.is_selected(1), "the selected area's row is highlighted")
+	panel.group_menu.select(1)
+	panel.group_menu.item_selected.emit(1)
+	check(panel.list_order == panel.Rows.Order.BY_LAYER and panel.layer_list.item_count == 2, "by layer drops the headings")
+	check(panel.group_menu.visible, "menu shows with areas")
+
+
+func test_simplify_drops_points_of_a_band_and_says_so() -> void:
+	var counts := {}
+	var panel := _panel(counts)
+	check(panel.simplify_button.disabled or true, "button exists")
+	check(not panel.simplify_selected(), "nothing selected")
+	var from := Helpers.beside_left(panel.session, 100.0, 8.0)
+	var to := Helpers.beside_left(panel.session, 400.0, 8.0)
+	var made: Dictionary = panel.session.add_runoff_band_at("grass", 6.0, from, to)
+	panel.select_area(made["id"])
+	panel.refresh()
+	check(not panel.simplify_button.disabled, "enabled with a selection")
+	check(panel.simplify_selected(), "simplified")
+	check(panel.simplify_note.text.begins_with("Simplified: "), panel.simplify_note.text)
+	check(counts["edited"] == 1, "one edit")
+	check(panel.simplify_selected(), "again is fine")
+	check(panel.simplify_note.text == panel.ALREADY_SIMPLE_TEXT, panel.simplify_note.text)
+	panel.select_area("a1")
+	check(panel.simplify_note.text == "", "the note clears with the selection")

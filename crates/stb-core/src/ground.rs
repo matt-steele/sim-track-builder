@@ -23,6 +23,7 @@ mod area;
 mod band;
 mod check;
 mod clearance;
+mod corner_of;
 mod curve;
 mod defaults;
 mod fill;
@@ -35,6 +36,7 @@ mod outline;
 mod past_kerbs;
 mod place;
 mod pslg;
+mod simplify;
 #[cfg(test)]
 pub(crate) mod test_support;
 
@@ -45,6 +47,7 @@ pub use area::{
 pub use band::{BAND_POINT_SPACING_M, BandPlan, DEFAULT_BAND_WIDTH_M, even_width, plan_band};
 pub use check::{AreaError, MIN_POINT_GAP_M, MIN_SPAN_M, ROAD_TOLERANCE_M, check_numbers};
 pub use clearance::{CLEARANCE_STEP_M, Clearance, clearance};
+pub use corner_of::corner_number;
 pub use curve::{BOUNDARY_STEP_M, catmull_rom};
 pub use defaults::{
     DEFAULT_EXIT_RUN_M, DEFAULT_GRAVEL_WIDTH_M, DEFAULT_LAYERS, DEFAULT_MIN_STRETCH_M,
@@ -72,3 +75,4 @@ pub use place::{
     EdgePlace, LOCATE_WINDOW_M, PointInfo, edge_height, knots, locate, locate_past_kerbs,
     locate_side, point_info,
 };
+pub use simplify::{SIMPLIFY_FLAT_M, SIMPLIFY_MIN_POINTS, SIMPLIFY_TOLERANCE_M, max_deviation_m};
