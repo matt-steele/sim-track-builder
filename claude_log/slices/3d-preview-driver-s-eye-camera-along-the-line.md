@@ -2,7 +2,7 @@
 
 **Done when:** In the 3D preview, 'Drive the line' puts the camera at driver eye height on the racing line, following the road's elevation and camber, with play/pause, a scrub bar, forward/back keys, a speed setting and mouse look; the wheel and pinch zoom toward the cursor.
 
-**Status:** in progress (1/1 open)
+**Status:** merged (PR #210)
 
 ## What exists now
 
