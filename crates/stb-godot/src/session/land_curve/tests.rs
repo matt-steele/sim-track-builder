@@ -62,6 +62,32 @@ fn points_and_lines_are_picked_by_nearness() {
 }
 
 #[test]
+fn the_nearer_of_two_curves_wins_a_pick() {
+    // A second curve 10 m north of the first: with both in reach, the nearer is picked.
+    let (mut session, id) = drawn();
+    let other = session.add_land_curve_at([0.0, -10.0]).unwrap();
+    session
+        .insert_land_curve_point(&other, 1, [100.0, -10.0])
+        .unwrap();
+    assert_eq!(
+        session.land_curve_point_at([0.0, -8.0], 20.0),
+        Some((other.clone(), 0))
+    );
+    assert_eq!(
+        session.land_curve_point_at([0.0, -2.0], 20.0),
+        Some((id.clone(), 0))
+    );
+    assert_eq!(
+        session.land_curve_line_at([30.0, -7.0], 20.0),
+        Some((other, 1))
+    );
+    assert_eq!(
+        session.land_curve_line_at([30.0, -3.0], 20.0),
+        Some((id, 1))
+    );
+}
+
+#[test]
 fn nearest_insert_never_puts_a_point_before_the_first() {
     // At the very start the new point still goes after point 0; a lone point takes 1.
     let (session, _) = drawn();
