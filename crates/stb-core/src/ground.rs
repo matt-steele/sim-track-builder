@@ -13,7 +13,8 @@
 //!
 //! Land terrain ([`landform`]) is the natural ground beyond the road and the areas:
 //! a flat plane plus the sum of every terrain point's bump and every terrain curve's
-//! ridge or valley ([`terrain_curve`], shaped by [`curve_shape`]).
+//! ridge or valley ([`terrain_curve`], shaped by [`curve_shape`]), plus generated
+//! rolling relief when the track has it ([`relief`]).
 //!
 //! Calculation order: the layout, then the road's heights, then the areas' outlines,
 //! then one triangulation of every area (overlaps are layers, the top one's surface
@@ -39,6 +40,7 @@ mod outline;
 mod past_kerbs;
 mod place;
 mod pslg;
+mod relief;
 mod simplify;
 mod terrain_curve;
 #[cfg(test)]
@@ -80,6 +82,12 @@ pub use outline::{AreaOutline, GroundVertex, outline, outlines};
 pub use place::{
     EdgePlace, LOCATE_WINDOW_M, PointInfo, edge_height, knots, locate, locate_past_kerbs,
     locate_side, point_info,
+};
+pub use relief::{
+    DEFAULT_FEATURE_M, DEFAULT_RELIEF_HEIGHT_M, DEFAULT_ROUGHNESS, DEFAULT_SEED, MAX_FEATURE_M,
+    MAX_OCTAVES, MAX_RELIEF_HEIGHT_M, MAX_RELIEF_STEEPNESS, MAX_ROUGHNESS, MAX_SEED, MIN_DETAIL_M,
+    MIN_FEATURE_M, MIN_RELIEF_HEIGHT_M, MIN_ROUGHNESS, NOISE_PEAK, Relief, corner_gradient,
+    corner_hash, fade, gradient_noise,
 };
 pub use simplify::{SIMPLIFY_FLAT_M, SIMPLIFY_MIN_POINTS, SIMPLIFY_TOLERANCE_M, max_deviation_m};
 pub use terrain_curve::{

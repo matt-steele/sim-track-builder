@@ -110,3 +110,37 @@ fn the_tracks_falloff_settings_refit_the_ground() {
     // The same settings again change nothing.
     assert!(s.set_land_blend(wide).is_empty());
 }
+
+#[test]
+fn relief_rolls_the_natural_ground_and_can_be_turned_off() {
+    // Relief changes the ground far from the road to the relief's own height there;
+    // the same relief again changes nothing; turning it off flattens it again.
+    let mut s = TerrainSession::default();
+    s.set_road(&frames(), false).unwrap();
+    let relief = stb_core::ground::Relief {
+        height_m: 20.0,
+        ..stb_core::ground::Relief::default()
+    };
+    assert!(!s.set_relief(Some(relief)).is_empty());
+    // The grid node nearest 160 m south of the road, well past the falloff. Heights
+    // are stored as f32, so they match to about a millimetre.
+    let grid = s.natural.as_ref().unwrap();
+    let (col, row) = grid.nearest_node(100.0, 160.0);
+    let node = grid.node_position(col, row);
+    let natural = grid.height(col, row);
+    assert!((natural - relief.height_at((node.x, -node.z))).abs() < 1e-3);
+    let shown = s.shown.as_ref().unwrap().height(col, row);
+    assert!((shown - natural).abs() < 1e-6);
+    assert!(s.set_relief(Some(relief)).is_empty());
+    assert!(!s.set_relief(None).is_empty());
+    assert_eq!(s.natural.as_ref().unwrap().height(col, row), 0.0);
+}
+
+#[test]
+fn the_preview_fit_is_the_cores_with_a_deeper_sink() {
+    // Only the sink differs from the core's defaults, and a new session starts with it.
+    let spec = preview_conform();
+    assert_eq!(spec.sink_m, PREVIEW_SINK_M);
+    assert_eq!(spec.blend_m, ConformSpec::default().blend_m);
+    assert_eq!(TerrainSession::default().conform, spec);
+}

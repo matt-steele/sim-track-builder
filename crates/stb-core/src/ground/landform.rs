@@ -17,6 +17,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use super::curve_shape::CurveShape;
+use super::relief::Relief;
 use super::terrain_curve::TerrainCurve;
 use crate::layout::PlanPoint;
 use crate::terrain::smoothstep;
@@ -133,8 +134,8 @@ pub fn falloff(t: f64) -> f64 {
     1.0 - smoothstep(t)
 }
 
-/// The natural ground: a flat plane plus every terrain point's bump and every terrain
-/// curve's ridge or valley.
+/// The natural ground: a flat plane plus every terrain point's bump, every terrain
+/// curve's ridge or valley, and the generated relief when the track has it (T-042).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Landform<'a> {
     /// Height of the flat plane, metres.
@@ -143,6 +144,8 @@ pub struct Landform<'a> {
     pub points: &'a [TerrainPoint],
     /// The terrain curves' shapes, sampled once.
     pub curves: Vec<CurveShape>,
+    /// The generated relief, already checked, or None for none.
+    pub relief: Option<Relief>,
 }
 
 impl<'a> Landform<'a> {
@@ -153,6 +156,7 @@ impl<'a> Landform<'a> {
             base_m: DEFAULT_BASE_HEIGHT_M,
             points,
             curves: Vec::new(),
+            relief: None,
         }
     }
 
@@ -165,17 +169,25 @@ impl<'a> Landform<'a> {
         }
     }
 
+    /// This land with the generated relief `relief` (already checked) added, or none.
+    #[must_use]
+    pub fn with_relief(self, relief: Option<Relief>) -> Self {
+        Self { relief, ..self }
+    }
+
     /// The lowest and highest the natural ground can be anywhere, metres: the base plus
-    /// every hollow's depth and every hill's height (the bumps and curves may all overlap).
+    /// every hollow's depth and every hill's height (the bumps, curves and relief may
+    /// all overlap).
     #[must_use]
     pub fn height_range(&self) -> (f64, f64) {
         let ranges = self.curves.iter().map(CurveShape::height_range);
         let (curve_low, curve_high) = ranges.fold((0.0, 0.0), |(l, h), (a, b)| (l + a, h + b));
         let low: f64 = self.points.iter().map(|t| t.height_m.min(0.0)).sum();
         let high: f64 = self.points.iter().map(|t| t.height_m.max(0.0)).sum();
+        let relief = self.relief.as_ref().map_or(0.0, Relief::bound_m);
         (
-            self.base_m + low + curve_low,
-            self.base_m + high + curve_high,
+            self.base_m + low + curve_low - relief,
+            self.base_m + high + curve_high + relief,
         )
     }
 
@@ -185,7 +197,8 @@ impl<'a> Landform<'a> {
         // Only points and curves that reach `p` add anything.
         let points: f64 = self.points.iter().map(|t| t.bump_at(p)).sum();
         let curves: f64 = self.curves.iter().map(|c| c.bump_at(p)).sum();
-        self.base_m + points + curves
+        let relief = self.relief.as_ref().map_or(0.0, |r| r.height_at(p));
+        self.base_m + points + curves + relief
     }
 }
 
