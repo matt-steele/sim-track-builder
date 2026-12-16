@@ -44,10 +44,11 @@ fn flared_tapers_keep_the_near_edge_on_the_track_edge() {
 }
 
 #[test]
-fn a_flare_is_clamped_to_its_taper() {
-    // A 50 m flare on a 4 m taper still ends at full width.
+fn a_flare_longer_than_its_taper_is_still_opening_at_the_taper_end() {
+    // A 50 m flare on a 4 m taper ends part open; the blend after it finishes the flare.
     let points = flared_taper(&stadium(), (10.0, 14.0), Side::Left, 5.0, 50.0);
-    assert!((points[points.len() - 1].1 - 5.0).abs() < 1e-9);
+    let end = points[points.len() - 1].1;
+    assert!(end > MOUTH_TIP_HALF_M && end < 5.0);
     // A zero-length taper is one step with both ends at the merge.
     assert_eq!(
         flared_taper(&stadium(), (5.0, 5.0), Side::Left, 5.0, 10.0).len(),

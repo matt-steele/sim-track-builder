@@ -47,6 +47,8 @@ pub struct TextureLayout {
     pub atlas: RoadAtlas,
     /// Where the pit lane starts in the atlas's running length, metres (after the lap).
     pub pit_offset_m: f64,
+    /// The pit lane's length, metres; 0 with no pit lane.
+    pub pit_m: f64,
     /// The grass's square.
     pub plan: PlanFrame,
 }
@@ -62,6 +64,7 @@ impl TextureLayout {
         Some(Self {
             atlas,
             pit_offset_m: atlas.next_offset(lap_m),
+            pit_m: pit.last().map_or(0.0, |frame| frame.distance),
             plan: land_plan(lap),
         })
     }

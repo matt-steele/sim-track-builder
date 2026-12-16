@@ -73,3 +73,41 @@ fn a_zero_offset_builds_exactly_as_before() {
     spec.entry.area_offset_m = 0.0;
     assert_eq!(built(&spec), a);
 }
+
+#[test]
+fn a_flare_longer_than_the_taper_keeps_opening_along_the_blend() {
+    // A 20 m taper with a 60 m flare, at both ends: the lane is still narrower than its
+    // road at the taper's end and full width once 60 m from the merge (T-224).
+    let mut spec = PitLaneSpec::beside("e1", STRAIGHT_M, Side::Left);
+    (spec.entry.taper_m, spec.entry.flare_m) = (20.0, 60.0);
+    (spec.exit.taper_m, spec.exit.flare_m) = (20.0, 60.0);
+    let shape = build_pit(&spec, &ids(), &stadium()).unwrap();
+    let half = spec.entry.width_m / 2.0;
+    let (at_taper, at_flare) = (shape.sample_at(20.0), shape.sample_at(60.0));
+    assert!(at_taper.half_width < half - 0.1, "{at_taper:?}");
+    assert!((at_flare.half_width - half).abs() < 1e-6, "{at_flare:?}");
+    // The exit mirrors it, measured back from the lane's end.
+    let end = shape.length_m;
+    assert!(shape.sample_at(end - 20.0).half_width < half - 0.1);
+    assert!((shape.sample_at(end - 60.0).half_width - half).abs() < 1e-6);
+}
+
+#[test]
+fn a_long_flare_keeps_the_near_edge_off_the_track() {
+    // 20 m taper, 60 m flare, no leave angle: along every entry and exit row the lane's
+    // near (track side) edge stays on or outside the track's edge (T-224).
+    let mut spec = PitLaneSpec::beside("e1", STRAIGHT_M, Side::Left);
+    (spec.entry.taper_m, spec.entry.flare_m, spec.entry.leave_deg) = (20.0, 60.0, 0.0);
+    (spec.exit.taper_m, spec.exit.flare_m, spec.exit.leave_deg) = (20.0, 60.0, 0.0);
+    let shape = build_pit(&spec, &ids(), &stadium()).unwrap();
+    let track_edge = crate::pit::test_support::ROAD_WIDTH_M / 2.0;
+    for p in shape.samples.iter().filter(|p| p.part != PitPart::Body) {
+        // The lane runs along +x or -x on the left (north) of the straight: its near edge
+        // is the south side, `half_width` from the centre line.
+        let near_edge_y = p.pose.y - p.half_width * p.pose.heading.cos().abs();
+        assert!(
+            near_edge_y >= track_edge - 0.05,
+            "{p:?} near edge {near_edge_y}"
+        );
+    }
+}

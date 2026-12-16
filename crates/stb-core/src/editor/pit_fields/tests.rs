@@ -146,3 +146,16 @@ fn the_lane_card_offers_the_markings_with_zero_meaning_none() {
     };
     assert_eq!(min, 0.0);
 }
+
+/// The merge's taper, flare and area-taper sliders reach `MERGE_SLIDER_MAX_M` (T-224).
+#[test]
+fn merge_distance_sliders_reach_the_long_taper_top() {
+    let fields = pit_fields(&lane(), PitFieldGroup::Merge(PitEnd::Entry));
+    for name in ["/entry/taperM", "/entry/flareM", "/entry/areaTaperM"] {
+        let field = fields.iter().find(|f| f.name == name).unwrap();
+        assert!(
+            matches!(field.control, Control::Slider { max, .. } if max == MERGE_SLIDER_MAX_M),
+            "{name}"
+        );
+    }
+}

@@ -28,6 +28,9 @@ pub enum PitFieldGroup {
 const SIDES: &[(&str, &str)] = &[("left", "Left"), ("right", "Right")];
 /// Slider top for distances that may also be typed longer, metres.
 const DISTANCE_SLIDER_MAX_M: f64 = 200.0;
+/// Slider top for a merge's taper, flare and taper into the pit area, metres; the
+/// field also takes a typed value up to the merge's own limit.
+const MERGE_SLIDER_MAX_M: f64 = 1000.0;
 /// Slider top for the gap to the track, metres; a larger gap may be typed.
 const GAP_SLIDER_MAX_M: f64 = 100.0;
 /// Slider steps: half metres, whole metres, degrees, km/h and boxes.
@@ -236,7 +239,7 @@ fn merge_table(end: PitEnd) -> Vec<Row> {
         PitEnd::Entry => ENTRY_PATHS,
         PitEnd::Exit => EXIT_PATHS,
     };
-    let distance = slider(0.0, DISTANCE_SLIDER_MAX_M, WHOLE, METRES);
+    let distance = slider(0.0, MERGE_SLIDER_MAX_M, WHOLE, METRES);
     let (leave, area) = (&LEAVE_RANGE_DEG, &AREA_TAPER_RANGE_M);
     let (offset, clearance) = (&AREA_OFFSET_RANGE_M, &CLEARANCE_RANGE_M);
     vec![
@@ -256,7 +259,7 @@ fn merge_table(end: PitEnd) -> Vec<Row> {
         (
             p.area,
             "Taper into the pit area",
-            slider(*area.start(), DISTANCE_SLIDER_MAX_M, WHOLE, METRES),
+            slider(*area.start(), MERGE_SLIDER_MAX_M, WHOLE, METRES),
         ),
         (
             p.offset,
