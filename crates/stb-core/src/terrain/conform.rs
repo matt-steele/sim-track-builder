@@ -154,7 +154,10 @@ pub fn conform_to_road(hf: &mut Heightfield, samples: &[RoadSample], spec: &Conf
             .collect();
         workers
             .into_iter()
-            .map(|w| w.join().unwrap_or_else(|p| std::panic::resume_unwind(p)))
+            .map(|w| match w.join() {
+                Ok(rows) => rows,
+                Err(panic) => std::panic::resume_unwind(panic),
+            })
             .collect()
     });
     // Write the new heights once every band has read the natural ground.
