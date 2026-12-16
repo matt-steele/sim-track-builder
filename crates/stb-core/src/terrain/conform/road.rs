@@ -42,8 +42,10 @@ pub(super) struct Road<'a> {
     chords: Vec<RoadSample>,
     /// The chords that may reach each block of nodes, by the fill's reach.
     chord_index: SegmentIndex,
-    /// The bridge deck segments over each block of nodes (T-129).
-    deck_index: SegmentIndex,
+    /// The bridge deck segments over each block of nodes (T-129): only those with both
+    /// ends on the deck, so the ground meets the road again at each end of a bridge.
+    /// `None` when the road has no bridge, so a road without one builds no index for it.
+    deck_index: Option<SegmentIndex>,
 }
 
 impl<'a> Road<'a> {
@@ -72,8 +74,10 @@ impl<'a> Road<'a> {
             ring: Ring::of(samples),
             chord_index: SegmentIndex::new(grid, &chords, |k, _, _| joins[k].then_some(fill_reach)),
             chords,
-            deck_index: SegmentIndex::new(grid, samples, |k, _, _| {
-                decks.segment_clear(k).then_some(0.0)
+            deck_index: decks.any().then(|| {
+                SegmentIndex::new(grid, samples, |k, _, _| {
+                    (decks.is_clear(k) && decks.is_clear(k + 1)).then_some(0.0)
+                })
             }),
         }
     }
@@ -82,15 +86,21 @@ impl<'a> Road<'a> {
     pub(super) fn reaches(&self, col: usize, row: usize) -> bool {
         !self.index.near(col, row).is_empty()
             || !self.chord_index.near(col, row).is_empty()
-            || !self.deck_index.near(col, row).is_empty()
+            || self
+                .deck_index
+                .as_ref()
+                .is_some_and(|d| !d.near(col, row).is_empty())
     }
 
     /// The height of the lowest bridge deck over node (`col`, `row`) at plan position
-    /// `p`, if one is over it (T-129).
+    /// `p`, if one is over it (T-129). Only the deck's own segments count, each across
+    /// its length (not round its ends), so the ground behind a bridge's end is free.
     pub(super) fn deck_over(&self, p: Vec3, (col, row): (usize, usize)) -> Option<f64> {
         self.deck_index
+            .as_ref()?
             .near(col, row)
             .iter()
+            .filter(|&&k| alongside(&self.samples[k], &self.samples[k + 1], p))
             .map(|&k| segment_distance(&self.samples[k], &self.samples[k + 1], p.x, p.z, k))
             .filter(|found| found.beyond_edge_m <= 0.0)
             .map(|found| found.road_height_m)
@@ -133,6 +143,14 @@ impl<'a> Road<'a> {
         }
         cover
     }
+}
+
+/// Whether plan point `p` lies alongside the segment from `a` to `b`: between the
+/// lines across the road at its two ends.
+fn alongside(a: &RoadSample, b: &RoadSample, p: Vec3) -> bool {
+    let (dx, dz) = (b.position.x - a.position.x, b.position.z - a.position.z);
+    let along = (p.x - a.position.x) * dx + (p.z - a.position.z) * dz;
+    (0.0..=dx * dx + dz * dz).contains(&along)
 }
 
 /// The edge of the road `found` as the blend sees it, pulling towards the road's height
