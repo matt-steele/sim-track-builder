@@ -91,5 +91,18 @@ fn open_refuses_huge_images() {
 fn integer_files_open_too() {
     let mut ints = small();
     ints.sample = Sample::I16;
-    assert!(open(&ints).is_ok());
+    assert_eq!(open(&ints).unwrap().sample_bytes, 2);
+    ints.sample = Sample::U8;
+    assert_eq!(open(&ints).unwrap().sample_bytes, 1);
+    assert_eq!(open(&small()).unwrap().sample_bytes, 4);
+}
+
+#[test]
+fn samples_packed_below_a_byte_are_refused() {
+    let mut packed = small();
+    packed.sample = Sample::U4;
+    let e = open(&packed).unwrap_err();
+    assert!(matches!(e, DemError::Unreadable(_)));
+    assert!(e.to_string().contains("4-bit"), "{e}");
+    assert_eq!(SAMPLE_BITS, [8, 16, 32, 64]);
 }

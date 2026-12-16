@@ -16,6 +16,10 @@ pub const KEY_MODEL_TYPE: u16 = 1024;
 pub const KEY_RASTER_TYPE: u16 = 1025;
 /// GeoKey: geographic coordinate system (an EPSG code).
 pub const KEY_GEOGRAPHIC_TYPE: u16 = 2048;
+/// GeoKey: angular units of a geographic system.
+pub const KEY_GEOG_ANGULAR_UNITS: u16 = 2054;
+/// EPSG angular units the importer takes: degree and degree (supplier to define).
+const DEGREE_UNITS: [u16; 2] = [9102, 9122];
 /// GeoKey: projected coordinate system (an EPSG code).
 pub const KEY_PROJECTED_TYPE: u16 = 3072;
 /// GeoKey: linear units of the projection.
@@ -137,6 +141,10 @@ pub fn read_geokeys(directory: &[u16]) -> Result<GeoKeys, DemError> {
             let code = key_value(directory, KEY_GEOGRAPHIC_TYPE).unwrap_or_default();
             if !GEOGRAPHIC_CODES.contains(&code) {
                 return Err(unsupported(format!("EPSG:{code}")));
+            }
+            let angle = key_value(directory, KEY_GEOG_ANGULAR_UNITS).unwrap_or(DEGREE_UNITS[0]);
+            if !DEGREE_UNITS.contains(&angle) {
+                return Err(unsupported(format!("angle unit {angle}")));
             }
             Crs::Geographic
         }

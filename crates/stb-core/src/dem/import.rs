@@ -21,6 +21,10 @@ pub const MIN_IMPORT_SPACING_M: f64 = LAND_SPACING_M;
 pub const MAX_IMPORT_SPACING_M: f64 = 200.0;
 /// Least share of the grid the file must cover; the rest carries on from its edge.
 pub const MIN_COVERED_SHARE: f64 = 0.5;
+/// Most height difference the ground round a track may span, metres: more than any
+/// real 6 km of the earth (the deepest valley sides are about 3 km), so a larger range is
+/// a bad value. It also keeps the grid's 16-bit heights finer than 8 cm.
+pub const MAX_IMPORT_RELIEF_M: f64 = 5000.0;
 /// Factor the spacing grows by when an area needs more nodes than a grid may hold.
 const SPACING_GROWTH: f64 = 1.25;
 /// Values read past the outermost node on each side, for the spline's neighbours.
@@ -61,24 +65,27 @@ pub fn plan_to_true(p: PlanPoint, north_deg: f64) -> PlanPoint {
 /// [`MAX_GRID_NODES`] nodes: its spacing, columns and rows.
 ///
 /// # Errors
-/// [`DemError::TooLarge`] when even the coarsest spacing needs too many nodes.
+/// [`DemError::TooLarge`] when even the coarsest spacing needs too many nodes, or the
+/// area or spacing is not a finite size.
 pub fn grid_size(
     area: (PlanPoint, PlanPoint),
     spacing_m: f64,
 ) -> Result<(f64, usize, usize), DemError> {
-    // Grow the spacing until the node count fits.
-    let (w, h) = (
-        (area.1.0 - area.0.0).max(0.0),
-        (area.1.1 - area.0.1).max(0.0),
-    );
+    // Step 1: refuse sizes that are not numbers before any arithmetic on them.
+    let (w, h) = (area.1.0 - area.0.0, area.1.1 - area.0.1);
+    if !(w.is_finite() && h.is_finite() && spacing_m.is_finite() && spacing_m > 0.0) {
+        return Err(DemError::TooLarge(
+            "the track's area or the file's pixel size is not a usable number".to_owned(),
+        ));
+    }
+    // Step 2: grow the spacing until the node count fits, counting in floats so a huge
+    // area cannot overflow.
+    let (w, h) = (w.max(0.0), h.max(0.0));
     let mut spacing = spacing_m.clamp(MIN_IMPORT_SPACING_M, MAX_IMPORT_SPACING_M);
     loop {
-        let (cols, rows) = (
-            (w / spacing).ceil() as usize + 1,
-            (h / spacing).ceil() as usize + 1,
-        );
-        if cols.saturating_mul(rows) <= MAX_GRID_NODES {
-            return Ok((spacing, cols.max(2), rows.max(2)));
+        let (cols, rows) = ((w / spacing).ceil() + 1.0, (h / spacing).ceil() + 1.0);
+        if cols * rows <= MAX_GRID_NODES as f64 {
+            return Ok((spacing, (cols as usize).max(2), (rows as usize).max(2)));
         }
         spacing *= SPACING_GROWTH;
         if spacing > MAX_IMPORT_SPACING_M {
@@ -87,6 +94,27 @@ pub fn grid_size(
             ));
         }
     }
+}
+
+/// Refuses heights spanning more than [`MAX_IMPORT_RELIEF_M`].
+///
+/// # Errors
+/// [`DemError::Implausible`] naming the range, when it is too large.
+pub fn check_relief(heights: &[f32]) -> Result<(), DemError> {
+    // The range of the finite heights.
+    let (low, high) = heights
+        .iter()
+        .filter(|h| h.is_finite())
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), &h| {
+            (lo.min(f64::from(h)), hi.max(f64::from(h)))
+        });
+    if high - low <= MAX_IMPORT_RELIEF_M {
+        return Ok(());
+    }
+    Err(DemError::Implausible(format!(
+        "they span {:.0} m round the track, more than {MAX_IMPORT_RELIEF_M:.0} m",
+        high - low
+    )))
 }
 
 /// The pixel window holding every value index in `indexes` plus the spline's
@@ -136,7 +164,8 @@ pub fn file_spacing_m(to_index: &dyn Fn(PlanPoint) -> (f64, f64)) -> f64 {
 ///
 /// # Errors
 /// A [`DemError`] for an unreadable or unsupported file, one that misses the track or
-/// covers less than [`MIN_COVERED_SHARE`] of the area, or one too large to read.
+/// covers less than [`MIN_COVERED_SHARE`] of the area, one too large to read, or one
+/// whose heights span more than [`MAX_IMPORT_RELIEF_M`].
 pub fn import_heights<R: Read + Seek>(
     reader: R,
     spec: &ImportSpec,
@@ -178,6 +207,7 @@ pub fn import_heights<R: Read + Seek>(
     if covered < MIN_COVERED_SHARE {
         return Err(DemError::TooSparse);
     }
+    check_relief(&heights)?;
     fill_gaps(&mut heights, cols);
     Ok(ImportedHeights {
         grid: HeightGrid::from_heights(origin, spacing, (cols, rows), &heights),

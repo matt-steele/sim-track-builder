@@ -26,13 +26,16 @@ pub use crs::{Crs, GeoKeys, key_value, read_geokeys, unit_metres, utm_of};
 pub use error::DemError;
 pub use georef::Georef;
 pub use import::{
-    ImportSpec, ImportedHeights, MAX_IMPORT_SPACING_M, MIN_COVERED_SHARE, MIN_IMPORT_SPACING_M,
-    file_spacing_m, grid_size, import_heights, plan_to_true, window_of,
+    ImportSpec, ImportedHeights, MAX_IMPORT_RELIEF_M, MAX_IMPORT_SPACING_M, MIN_COVERED_SHARE,
+    MIN_IMPORT_SPACING_M, check_relief, file_spacing_m, grid_size, import_heights, plan_to_true,
+    window_of,
 };
 pub use raster::{
-    DemFile, MAX_CHUNK_BYTES, MAX_SIDE_PX, MAX_TAG_BYTES, decode_error, limits, parse_nodata,
+    DemFile, MAX_CHUNK_BYTES, MAX_SIDE_PX, MAX_TAG_BYTES, SAMPLE_BITS, decode_error, limits,
+    parse_nodata,
 };
 pub use sample::{Values, fill_gaps};
 pub use window::{
-    MAX_PLAUSIBLE_HEIGHT_M, MAX_WINDOW_VALUES, PixelWindow, chunks_crossing, height_of, to_f64,
+    MAX_DECODE_BYTES, MAX_PLAUSIBLE_HEIGHT_M, MAX_WINDOW_VALUES, PixelWindow, check_decode_budget,
+    chunks_crossing, copy_overlap, height_of, value_at,
 };

@@ -13,12 +13,14 @@ fn every_error_has_a_message() {
         DemError::NoPlace,
         DemError::Outside,
         DemError::TooSparse,
+        DemError::Implausible("a spike".to_owned()),
     ];
     for e in &all {
         assert!(!e.to_string().is_empty());
     }
     assert!(all[0].to_string().contains("bad header"));
     assert!(all[4].to_string().contains("EPSG:27700"));
+    assert!(all[9].to_string().contains("a spike"));
 }
 
 #[test]
