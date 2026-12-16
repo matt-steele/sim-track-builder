@@ -2,11 +2,14 @@
 //! corners get a pseudo-random unit gradient from a hash of their cell and the seed;
 //! a point mixes its four corners' ramps with a quintic fade, so the noise and its
 //! slope are continuous. The same seed and point always give the same value, on any
-//! machine, so a saved track rebuilds the same hills.
+//! machine (the gradients and every step are plain arithmetic, no library trigonometry),
+//! so a saved track rebuilds the same hills.
+
+use std::f64::consts::FRAC_1_SQRT_2;
 
 /// The largest magnitude [`gradient_noise`] can reach: half the diagonal of a unit cell
 /// (a point at a cell's centre with every gradient aimed at it).
-pub const NOISE_PEAK: f64 = std::f64::consts::FRAC_1_SQRT_2;
+pub const NOISE_PEAK: f64 = FRAC_1_SQRT_2;
 
 /// Odd multipliers that spread lattice coordinates and the seed across 64 bits before
 /// mixing (the golden-ratio constant and two large primes).
@@ -20,8 +23,27 @@ const MIX_SEED: u64 = 0x1656_67B1_9E37_79F9;
 const FINAL_A: u64 = 0xBF58_476D_1CE4_E5B9;
 /// See [`FINAL_A`].
 const FINAL_B: u64 = 0x94D0_49BB_1331_11EB;
-/// Bits of the hash used for a gradient's angle.
-const ANGLE_BITS: u32 = 16;
+/// The unit gradients a lattice corner picks from: 16 directions 22.5 degrees apart,
+/// written out so every machine uses the same bits (a library `sin` or `cos` may differ
+/// in the last bit between platforms).
+const GRADIENTS: [(f64, f64); 16] = [
+    (1.0, 0.0),
+    (0.923_879_532_511_286_7, 0.382_683_432_365_089_8),
+    (FRAC_1_SQRT_2, FRAC_1_SQRT_2),
+    (0.382_683_432_365_089_8, 0.923_879_532_511_286_7),
+    (0.0, 1.0),
+    (-0.382_683_432_365_089_8, 0.923_879_532_511_286_7),
+    (-FRAC_1_SQRT_2, FRAC_1_SQRT_2),
+    (-0.923_879_532_511_286_7, 0.382_683_432_365_089_8),
+    (-1.0, 0.0),
+    (-0.923_879_532_511_286_7, -0.382_683_432_365_089_8),
+    (-FRAC_1_SQRT_2, -FRAC_1_SQRT_2),
+    (-0.382_683_432_365_089_8, -0.923_879_532_511_286_7),
+    (0.0, -1.0),
+    (0.382_683_432_365_089_8, -0.923_879_532_511_286_7),
+    (FRAC_1_SQRT_2, -FRAC_1_SQRT_2),
+    (0.923_879_532_511_286_7, -0.382_683_432_365_089_8),
+];
 
 /// A well-mixed 64-bit hash of lattice corner (`ix`, `iy`) under `seed`.
 #[must_use]
@@ -39,16 +61,15 @@ pub fn corner_hash(ix: i64, iy: i64, seed: u32) -> u64 {
     h ^ (h >> 31)
 }
 
-/// The unit gradient at lattice corner (`ix`, `iy`) under `seed`, as (x, y).
+/// The unit gradient at lattice corner (`ix`, `iy`) under `seed`, as (x, y): one of
+/// [`GRADIENTS`], picked by the hash's top bits.
 #[must_use]
 pub fn corner_gradient(ix: i64, iy: i64, seed: u32) -> (f64, f64) {
-    // The top bits of the hash pick an angle round the full circle.
-    let steps = f64::from(1_u32 << ANGLE_BITS);
-    let top = corner_hash(ix, iy, seed) >> (64 - ANGLE_BITS);
-    // `top` is under 2^16, so it converts to f64 exactly.
-    #[allow(clippy::cast_precision_loss)]
-    let angle = std::f64::consts::TAU * (top as f64) / steps;
-    (angle.cos(), angle.sin())
+    // The top four bits pick one of the 16 directions; the shift leaves a value under 16.
+    let bits = GRADIENTS.len().trailing_zeros();
+    #[allow(clippy::cast_possible_truncation)]
+    let index = (corner_hash(ix, iy, seed) >> (64 - bits)) as usize;
+    GRADIENTS[index]
 }
 
 /// Perlin's quintic fade, 6t^5 - 15t^4 + 10t^3: 0 at 0, 1 at 1, with zero first and
@@ -77,8 +98,9 @@ pub fn gradient_noise(x: f64, y: f64, seed: u32) -> f64 {
     };
     // Step 3: mix the four ramps, across then up, with the fade as the weight.
     let (u, v) = (fade(tx), fade(ty));
-    let low = ramp(0, 0) + (ramp(1, 0) - ramp(0, 0)) * u;
-    let high = ramp(0, 1) + (ramp(1, 1) - ramp(0, 1)) * u;
+    let (south_west, north_west) = (ramp(0, 0), ramp(0, 1));
+    let low = south_west + (ramp(1, 0) - south_west) * u;
+    let high = north_west + (ramp(1, 1) - north_west) * u;
     low + (high - low) * v
 }
 

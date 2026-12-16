@@ -33,7 +33,8 @@ impl Document {
         self.relief
     }
 
-    /// Replaces the generated relief; None removes it.
+    /// Replaces the generated relief; None removes it. A save's unreadable relief field,
+    /// kept as an extra, goes too, so it never comes back on the next save.
     ///
     /// # Errors
     /// [`EditError::BadField`] when it fails [`Relief::check`]; nothing changes then.
@@ -41,6 +42,7 @@ impl Document {
         if let Some(r) = &relief {
             r.check().map_err(EditError::BadField)?;
         }
+        self.meta.scenario_extras.remove(RELIEF_FIELD);
         self.relief = relief;
         Ok(())
     }

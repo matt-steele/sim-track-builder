@@ -132,14 +132,17 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     doc.sectors = super::sectors::take_sector_lines(&mut doc.meta.scenario_extras, &doc.ids);
     // A separate timing line, when it reads and sits on this track.
     doc.timing_line = super::timing_line::take_timing_line(&mut doc.meta.scenario_extras, &doc.ids);
-    take_naming_and_sky(&mut doc);
+    take_naming_sky_and_kind(&mut doc);
     // The background photo, with its image moved out of the kept assets.
     doc.photo = super::photo::take_photo(&mut doc.meta.scenario_extras, &mut doc.meta.assets);
     Ok(doc)
 }
 
-/// Takes the corner names and the sky settings out of `doc`'s extra fields.
-fn take_naming_and_sky(doc: &mut Document) {
+/// Takes the corner names, the sky settings and whether the track is point-to-point
+/// out of `doc`'s extra fields.
+fn take_naming_sky_and_kind(doc: &mut Document) {
+    // Point-to-point (T-071), when the field is a true or false value.
+    doc.point_to_point = super::point_to_point::take_point_to_point(&mut doc.meta.scenario_extras);
     // The sky and light settings, when they read and are within range.
     doc.sky = super::sky::take_sky(&mut doc.meta.scenario_extras);
     // Corner names, those that sit on this track's elements.
@@ -192,6 +195,7 @@ impl Document {
         self.write_timing_line(&mut save);
         self.write_sky(&mut save);
         self.write_corner_names(&mut save);
+        self.write_point_to_point(&mut save);
         self.write_photo(&mut save);
         self.envelope(name, now, Value::Object(save)).to_string()
     }
