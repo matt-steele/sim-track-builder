@@ -49,6 +49,7 @@ fn land_between_two_roads_at_different_heights_has_no_step() {
                 .collect(),
         ],
         holes: vec![],
+        decks: vec![],
     };
     let spec = LandSpec {
         max_blend_m: 60.0,

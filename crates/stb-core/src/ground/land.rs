@@ -19,7 +19,9 @@
 //!   embankment (see [`seams::conform`] and [`crate::terrain::BlendSpec`]).
 //! - Triangles inside a hole (road, pit lane, area) are left out.
 
+mod decks;
 mod error;
+mod grid;
 mod holes;
 mod seams;
 mod sources;
@@ -29,7 +31,6 @@ use std::collections::HashMap;
 use spade::handles::FixedVertexHandle;
 use spade::{ConstrainedDelaunayTriangulation, HasPosition, Point2, Triangulation};
 
-use super::fill::Buckets;
 use super::{GroundMesh, GroundVertex, Landform, SurfaceKind};
 use crate::layout::PlanPoint;
 use crate::terrain::{
@@ -37,6 +38,12 @@ use crate::terrain::{
     DEFAULT_SHOULDER_M,
 };
 
+use decks::Shaping;
+use grid::grid_nodes;
+#[cfg(test)]
+use grid::{grid_point, grid_range};
+
+pub use decks::Deck;
 pub use error::LandError;
 pub use holes::HoleIndex;
 pub use seams::{NearestSeam, SeamIndex, conform};
@@ -105,6 +112,8 @@ pub struct LandSources {
     pub seams: Vec<Vec<GroundVertex>>,
     /// Places the land leaves out, each a set of rings under the even-odd rule.
     pub holes: Vec<Vec<Vec<PlanPoint>>>,
+    /// Bridge decks the land passes under, kept clear below them (T-129).
+    pub decks: Vec<Deck>,
 }
 
 /// A vertex in the land's triangulation.
@@ -186,77 +195,6 @@ fn seam_nodes(seams: &[Vec<GroundVertex>]) -> (Vec<Node>, Vec<[usize; 2]>) {
     (nodes, segments)
 }
 
-/// The grid's first and last multiples of `spacing_m` covering `lo`..`hi` plus `margin_m`.
-fn grid_range(lo: f64, hi: f64, spec: &LandSpec) -> (i64, i64) {
-    (
-        ((lo - spec.margin_m) / spec.spacing_m).floor() as i64,
-        ((hi + spec.margin_m) / spec.spacing_m).ceil() as i64,
-    )
-}
-
-/// The plan position of grid point `(i, j)`: column `i`, row `j`, with odd rows
-/// shifted half a spacing east (the staggered grid, see the module notes).
-fn grid_point(i: i64, j: i64, spacing_m: f64) -> PlanPoint {
-    let shift = if j.rem_euclid(2) == 1 { ROW_SHIFT } else { 0.0 };
-    ((i as f64 + shift) * spacing_m, j as f64 * spacing_m)
-}
-
-/// The grid points outside every hole and at least half a spacing from every seam
-/// vertex, with their conformed heights.
-fn grid_nodes(
-    sources: &LandSources,
-    seam: &[Node],
-    land: &Landform,
-    spec: &LandSpec,
-) -> Result<Vec<Node>, LandError> {
-    // The grid covers the seams' box plus the margin, on whole multiples of the spacing.
-    let plans: Vec<PlanPoint> = seam.iter().map(|n| (n.position.x, n.position.y)).collect();
-    let (lo, hi) = plans.iter().fold(
-        (
-            (f64::INFINITY, f64::INFINITY),
-            (f64::NEG_INFINITY, f64::NEG_INFINITY),
-        ),
-        |(lo, hi), p| {
-            (
-                (lo.0.min(p.0), lo.1.min(p.1)),
-                (hi.0.max(p.0), hi.1.max(p.1)),
-            )
-        },
-    );
-    let (i0, i1) = grid_range(lo.0, hi.0, spec);
-    let (j0, j1) = grid_range(lo.1, hi.1, spec);
-    let count = (i1 - i0 + 1).saturating_mul(j1 - j0 + 1);
-    if usize::try_from(count).map_or(true, |n| n > MAX_LAND_NODES) {
-        return Err(LandError::TooLarge);
-    }
-    let holes = HoleIndex::new(&sources.holes, spec.spacing_m);
-    let near = Buckets::new(&plans, spec.spacing_m);
-    let blend = spec.blend();
-    let natural = land.height_range();
-    let index = SeamIndex::new(segments_of(sources), blend.reach_m(), |[a, b]| {
-        blend.reach_for(
-            (a.height_m.min(b.height_m), a.height_m.max(b.height_m)),
-            natural,
-        )
-    });
-    let mut nodes = Vec::new();
-    for j in j0..=j1 {
-        for i in i0..=i1 {
-            let p = grid_point(i, j, spec.spacing_m);
-            if holes.contains(p) || near.any_near(p, spec.spacing_m / 2.0) {
-                continue;
-            }
-            let height_m = conform(&index, p, land.height_at(p), &blend);
-            nodes.push(Node {
-                position: Point2::new(p.0, p.1),
-                height_m,
-                seam: false,
-            });
-        }
-    }
-    Ok(nodes)
-}
-
 /// Every seam segment with its two ends' positions and heights.
 fn segments_of(sources: &LandSources) -> Vec<[GroundVertex; 2]> {
     sources
@@ -283,13 +221,23 @@ pub fn build_land(
     land: &Landform,
     spec: &LandSpec,
 ) -> Result<GroundMesh, LandError> {
-    // Seam vertices first (so their indices are their handles), then the grid.
+    // How the land's height is worked out, then the ties under the decks (T-129).
     spec.check()?;
-    let (mut nodes, segments) = seam_nodes(&sources.seams);
-    if segments.is_empty() {
+    let shaping = shaping(sources, land, spec);
+    let mut chains = shaping.ties();
+    let ties = chains.len();
+    chains.extend(sources.seams.iter().cloned());
+    // Seam vertices first (so their indices are their handles), then the grid. The ties
+    // go first, so a seam's height wins where one crosses a tie.
+    let (mut nodes, segments) = seam_nodes(&chains);
+    // No seam with a segment of any length: nothing for the land to meet.
+    if !chains[ties..]
+        .iter()
+        .any(|c| c.windows(2).any(|w| w[0].plan() != w[1].plan()))
+    {
         return Err(LandError::NoSeams);
     }
-    nodes.extend(grid_nodes(sources, &nodes, land, spec)?);
+    nodes.extend(grid_nodes(&shaping, &nodes, spec)?);
     let mut cdt = Cdt::bulk_load_cdt(nodes, Vec::new()).map_err(LandError::Triangulation)?;
     // Seams in order, so a later seam's height wins where two cross.
     for [from, to] in segments {
@@ -304,8 +252,28 @@ pub fn build_land(
             seam: true,
         });
     }
-    let holes = HoleIndex::new(&sources.holes, spec.spacing_m);
-    Ok(compact(&cdt, &holes))
+    Ok(compact(&cdt, &shaping.holes))
+}
+
+/// How the land round `sources` is shaped: the seams indexed for the blend, the
+/// holes, and the decks to stay clear under.
+fn shaping<'a>(sources: &'a LandSources, land: &'a Landform<'a>, spec: &LandSpec) -> Shaping<'a> {
+    // Each seam reaches as far as its own height over the natural ground needs.
+    let blend = spec.blend();
+    let natural = land.height_range();
+    let index = SeamIndex::new(segments_of(sources), blend.reach_m(), |[a, b]| {
+        blend.reach_for(
+            (a.height_m.min(b.height_m), a.height_m.max(b.height_m)),
+            natural,
+        )
+    });
+    Shaping {
+        index,
+        holes: HoleIndex::new(&sources.holes, spec.spacing_m),
+        decks: &sources.decks,
+        blend,
+        land,
+    }
 }
 
 /// The land's triangles (those outside every hole) as a mesh of only the vertices
