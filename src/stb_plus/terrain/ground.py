@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from stb_plus.terrain.cover import LAYERS, LandCoverMap, layer_index
+from stb_plus.terrain.flora import FloraLook, canopy, forest_tone, meadow_tone
 from stb_plus.terrain.heights import smoothstep
 from stb_plus.terrain.landform import Landform
 from stb_plus.terrain.noise import fbm
@@ -68,6 +69,8 @@ WARMTH_AMPLITUDE = 0.05
 """Largest shift of red against blue from the warmth noise, as a share."""
 BARE = LAYERS.index("bare")
 """Mask channel of the bare layer, which worn road shoulders show."""
+SCRUB = LAYERS.index("scrub")
+"""Mask channel of the scrub layer, which is the floor under trees."""
 MACRO_SEED = 1000
 """Seed offset of the macro's noise, apart from the layer patches' seeds."""
 
@@ -85,6 +88,7 @@ class GroundField:
         verges: the service roads whose shoulders are worn bare, or None.
         landform: the ground's washes, slopes and crests, or None to paint none.
         style: what the landforms do to the ground (the region's).
+        flora: what trees, meadows and mown verges do to the ground's colour (the region's).
 
     """
 
@@ -96,12 +100,19 @@ class GroundField:
     verges: Verges | None = None
     landform: Landform | None = field(default=None, repr=False)
     style: LandformLook = field(default_factory=LandformLook)
+    flora: FloraLook = field(default_factory=FloraLook)
 
     def worn(self, frame: MacroFrame, side: int) -> np.ndarray:
         """(side, side) strength of the worn road shoulders over `frame`; zeros without roads."""
         if self.verges is None:
             return np.zeros((side, side))
         return verge_strength(self.verges, frame, side, self.seed)
+
+    def verge_tone(self, frame: MacroFrame, side: int) -> np.ndarray:
+        """(side, side, 3) macro multipliers of the mown grass on and beside the editor's ground."""
+        x, z = frame.texel_centres(side)
+        near = 1.0 - smoothstep(outside_distance(self.hull, x, z) / NEAR_FADE_M)
+        return np.asarray(1.0 + near[..., None] * (np.asarray(self.flora.verge_tone) - 1.0))
 
     def mask(self, frame: MacroFrame, side: int) -> np.ndarray:
         """uint8 (side, side, 4) layer weights over `frame`, row 0 at v = 0; each sums to 255."""
@@ -110,6 +121,7 @@ class GroundField:
         if self.landform is not None:
             found = strengths(self.landform, frame, side, None)
             weights = weathered_weights(self.style, found, weights)
+        weights[..., SCRUB] += self.flora.forest_weight * canopy(self.cover, (frame, side))[0]
         weights[..., BARE] += VERGE_WEIGHT * self.worn(frame, side)
         weights /= weights.sum(axis=2, keepdims=True)
         return np.asarray(np.clip(np.rint(weights * 255.0), 0, 255).astype(np.uint8))
@@ -129,6 +141,9 @@ class GroundField:
             found = strengths(self.landform, frame, side, self.seed)
             spots = warped_patches(frame, side, self.style.patch_cover, self.seed)
             rgb *= weathered_tone(self.style, found, spots)
+        rgb *= forest_tone(self.flora, self.cover, (frame, side), self.seed)
+        rgb *= meadow_tone(self.flora, self.cover, (frame, side), self.seed)
+        rgb *= self.verge_tone(frame, side)
         return np.asarray(np.clip(np.rint(rgb * 255.0), 0, 255).astype(np.uint8))
 
 

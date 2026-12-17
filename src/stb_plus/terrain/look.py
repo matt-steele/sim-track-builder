@@ -122,7 +122,7 @@ def paint_terrain(
     cover = replace(terrain.land_cover, unknown_layer=look.unknown_layer)
     field_ = GroundField(
         terrain.hull, cover, relief, look.tint, verges=look.verges,
-        landform=landform(relief), style=look.landform,
+        landform=landform(relief), style=look.landform, flora=look.flora,
     )  # fmt: skip
     # Step 2: the terrain's mask, macro and material.
     mask = field_.mask(frame, side)

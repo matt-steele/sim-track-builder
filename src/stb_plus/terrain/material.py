@@ -20,6 +20,7 @@ import numpy as np
 
 from stb_plus.core import MANIFEST, Material, StylePack, Texture, encode_dds, load_pack
 from stb_plus.terrain.cover import LAYERS
+from stb_plus.terrain.flora import FloraLook, flora_look
 from stb_plus.terrain.ground import MACRO_MEAN
 from stb_plus.terrain.paint import MacroFrame
 from stb_plus.terrain.verge import Verges
@@ -37,6 +38,8 @@ TINT_KEY = "macroTint"
 """Manifest key of the region's macro cast, (r, g, b) multipliers."""
 LANDFORM_KEY = "landform"
 """Manifest key of what landforms do to the region's ground (`weathering.landform_look`)."""
+FLORA_KEY = "flora"
+"""Manifest key of what plants do to the region's ground colour (`flora.flora_look`)."""
 LAYER_ROLES = ("near", "grass", "scrub", "bare")
 """Pack role of each layer, in mask channel order (`cover.LAYERS`)."""
 NORMAL_ROLE = "detailNormal"
@@ -111,6 +114,7 @@ class TerrainLook:
     tint: tuple[float, float, float] = (1.0, 1.0, 1.0)
     verges: Verges | None = None
     landform: LandformLook = field(default_factory=LandformLook)
+    flora: FloraLook = field(default_factory=FloraLook)
 
 
 def terrain_look(region: str | None = None, editor: EditorGround | None = None) -> TerrainLook:
@@ -125,7 +129,8 @@ def terrain_look(region: str | None = None, editor: EditorGround | None = None) 
     red, green, blue = (float(v) for v in manifest.get(TINT_KEY, (1.0, 1.0, 1.0)))
     unknown = str(manifest.get(UNKNOWN_LAYER_KEY, "bare"))
     look = TerrainLook(load_pack(folder), editor, unknown, (red, green, blue))
-    return replace(look, landform=landform_look(manifest.get(LANDFORM_KEY)))
+    flora = flora_look(manifest.get(FLORA_KEY))
+    return replace(look, landform=landform_look(manifest.get(LANDFORM_KEY)), flora=flora)
 
 
 def default_terrain_look(editor: EditorGround | None = None) -> TerrainLook:

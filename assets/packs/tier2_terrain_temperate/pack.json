@@ -44,6 +44,38 @@
     "rockLayer": "bare",
     "rillShade": 0.22
   },
+  "flora": {
+    "canopyShade": 0.72,
+    "deepShade": 0.55,
+    "litter": 0.25,
+    "floorTone": [
+      1.1,
+      0.95,
+      0.78
+    ],
+    "mossTone": [
+      0.8,
+      1.25,
+      0.75
+    ],
+    "mossCover": 0.35,
+    "lushTone": [
+      0.92,
+      1.08,
+      0.88
+    ],
+    "strawTone": [
+      1.12,
+      1.04,
+      0.82
+    ],
+    "vergeTone": [
+      0.98,
+      1.08,
+      0.92
+    ],
+    "forestWeight": 1.2
+  },
   "licence": "CC0-1.0",
   "licenceFile": "LICENSE.txt",
   "textures": [
