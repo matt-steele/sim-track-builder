@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from builders import package_files, write_folder
+from stb_plus.build import kerb_composite
 from stb_plus.build.edge_look import default_edge_look
 from stb_plus.build.edges import EdgeBuild
 from stb_plus.build.kerb_composite import (
@@ -54,12 +55,21 @@ def test_edge_share_is_one_at_the_road_edge_and_zero_far_out():
     assert share[0, -1] == 0.0
 
 
-def test_wear_marks_the_road_edge_and_rubber_darkens_only():
+def test_wear_marks_the_road_edge():
     flat = np.full((128, 128, 3), 220.0)
     out = worn(flat, 0)
     assert out.shape == flat.shape
     assert out[:, :8].std() > out[:, -8:].std()
-    assert out.max() <= 255.0 * 1.1 + 150
+
+
+def test_rubber_only_darkens(monkeypatch):
+    flat = np.full((128, 128, 3), 220.0)
+    monkeypatch.setattr(kerb_composite, "RUBBER_STRENGTH", 0.0)
+    clean = worn(flat, 0)
+    monkeypatch.setattr(kerb_composite, "RUBBER_STRENGTH", 0.55)
+    marked = worn(flat, 0)
+    assert (marked <= clean + 1e-9).all()
+    assert (marked < clean - 1.0).any()
 
 
 def test_the_composite_keeps_the_editors_colours():
@@ -105,3 +115,14 @@ def test_edges_without_a_look_are_left_alone(tmp_path):
     look = default_edge_look()
     kept = with_editor_kerbs(EdgeBuild([], None, None, (), look), package)
     assert kept.look is look
+
+
+def test_an_unreadable_kerb_texture_falls_back_to_the_pack(tmp_path):
+    package = load_package(FolderSource(write_folder(tmp_path / "demo", package_files())))
+    kn5 = package.models[0].kn5
+    broken = Texture(1, "kerb.dds", b"not a dds file")
+    models = [replace(package.models[0], kn5=replace(kn5, textures=(*kn5.textures, broken)))]
+    package = replace(package, models=models)
+    look = default_edge_look()
+    assert editor_kerb(package) is None
+    assert editor_kerb_look(look, package) is look

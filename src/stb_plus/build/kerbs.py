@@ -8,7 +8,8 @@ shape and then take the KERB physics height under them, as the road does (FR-5);
 what is left is checked at quad centres against the same 1 cm tolerance. A short
 skirt under the outer edge hides the join with the ground.
 
-The kerb draws with the edges pack's painted kerb (`edge_look`). Its UVs are in
+The kerb draws with `polish_kerb` (`edge_look`), whose diffuse is the editor's own
+kerb texture worn and marked with rubber (`kerb_composite`). Its UVs are in
 metres, u across from the road edge and v along the lap, so the red and white blocks
 keep their length round bends and the grain its size where the kerb tapers.
 """
@@ -28,7 +29,7 @@ from stb_plus.build.road import RoadGrid
 from stb_plus.core import SurfaceIndex
 
 KERB_MATERIAL = "polish_kerb"
-"""The edges pack's painted kerb material."""
+"""The kerb material: the editor's kerb texture, worn (the pack's is only the fallback)."""
 KERB_COLUMNS = 13
 """Vertices across the kerb's top, inner edge to outer edge."""
 KERB_TAPER_M = 2.0
