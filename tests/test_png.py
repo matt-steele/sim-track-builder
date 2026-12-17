@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from stb_plus.core import FormatError, read_png
-from stb_plus.core.png import SIGNATURE, paeth
+from stb_plus.core.png import SIGNATURE, inflate, paeth
 
 
 def chunk(kind, body):
@@ -100,3 +100,26 @@ def test_bad_files_are_refused():
     bad_filter = zlib.compress(bytes([9] + [0] * 6) * 2)
     with pytest.raises(FormatError, match="unknown PNG filter"):
         read_png(SIGNATURE + header + chunk(b"IDAT", bad_filter))
+
+
+def test_an_oversized_stream_is_cut_off_at_the_promised_size():
+    # T-34: a stream that inflates past the header's size is refused, without
+    # inflating it all (a 2 x 2 RGB image promises 14 bytes; this holds 64 MiB).
+    header = chunk(b"IHDR", struct.pack(">IIBBBBB", 2, 2, 8, 2, 0, 0, 0))
+    bomb = zlib.compress(b"\x00" * (64 << 20), 9)
+    with pytest.raises(FormatError, match="15 bytes, expected 14"):
+        read_png(SIGNATURE + header + chunk(b"IDAT", bomb))
+
+
+def test_a_header_promising_too_many_bytes_is_refused_before_inflating():
+    # T-34: 16384 x 16384 16-bit RGBA is 2 GiB, over MAX_IMAGE_BYTES.
+    header = chunk(b"IHDR", struct.pack(">IIBBBBB", 16384, 16384, 16, 6, 0, 0, 0))
+    with pytest.raises(FormatError, match="would be"):
+        read_png(SIGNATURE + header + chunk(b"IDAT", b"never read"))
+
+
+def test_inflate_stops_at_the_limit_and_refuses_damage():
+    data = zlib.compress(b"abcdef" * 100)
+    assert inflate(data, 4) == b"abcd"
+    with pytest.raises(FormatError, match="damaged"):
+        inflate(b"not zlib", 4)
