@@ -21,14 +21,24 @@ from stb_plus.build.kn5_export import polished_models, replaced_meshes
 from stb_plus.build.kn5_road import ROAD_GROUP
 from stb_plus.build.kn5_runoff import with_runoff
 from stb_plus.build.kn5_scatter import scatter_licences, with_scatter
+from stb_plus.build.kn5_terrain import with_terrain
 from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import PhysicsMesh, physics_meshes
 from stb_plus.build.plan import BuildPlan, prepare
-from stb_plus.build.road_look import LICENCE_FOLDER, RoadLook, default_look, licence_files
+from stb_plus.build.road_look import (
+    LICENCE_FOLDER,
+    RoadLook,
+    default_look,
+    licence_files,
+    worn_look,
+)
+from stb_plus.build.terrain_check import terrain_problems
+from stb_plus.build.terrain_plan import prepare_terrain, terrain_licences
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
 from stb_plus.csp import csp_files
 from stb_plus.presets import default_preset, load_presets, with_lods
 from stb_plus.runoff import STYLES
+from stb_plus.terrain import TerrainSources
 
 MODELS_INI = "models.ini"
 """File an AC track folder may carry; with `<track id>.kn5` it marks an earlier export."""
@@ -49,6 +59,8 @@ class ExportOptions:
     """Remove an earlier export of the track in the output folder first."""
     preset: str | None = None
     """Preset name (`low`, `medium`, `high`); None means the config's default."""
+    terrain: TerrainSources | None = None
+    """Sources of the terrain beyond the editor's ground; None builds no terrain."""
 
 
 @dataclass(frozen=True)
@@ -112,18 +124,19 @@ def export_package(
     edges = plan.edges.meshes if plan.edges else []
     covered = plan.edges.hidden if plan.edges else ()
     hidden = hidden_meshes(plan, meshes)
-    look = plan.look or default_look()
+    look = _road_look(plan, source)
     kn5s = {m.file: m.kn5 for m in package.models}
     polished = polished_models(kn5s, meshes, plan.grid, look)
     models = with_edges(polished, edges, covered, plan.edges.look if plan.edges else None)
-    models = with_runoff(with_scatter(models, plan.scatter), plan.runoff)
+    models = with_terrain(with_scatter(models, plan.scatter), plan.terrain)
+    models = with_runoff(models, plan.runoff)
     preset = plan.preset or default_preset()
     models = [replace(model, kn5=with_lods(model.kn5, preset)) for model in models]
     written = {model.file: write_kn5(model.kn5) for model in models}
     # CSP config is additive (AC1 ignores `extension/`, FR-15); a source CSP file is kept.
     existing = set(source.paths())
     csp = csp_files(package, [m.kn5 for m in models], CSP_ALIASES)
-    added = pack_licences(plan, look) | {p: d for p, d in csp.items() if p not in existing}
+    added = _licences(plan, look) | {p: d for p, d in csp.items() if p not in existing}
     # Step 2: every source file (models swapped for their polished bytes), then the licences.
     for relative in source.paths():
         data = written[relative] if relative in written else source.read(relative)
@@ -133,7 +146,7 @@ def export_package(
     # Step 3: read the folder back and check it against the source.
     after = load_package(open_source(folder))
     problems = output_problems(package, after, frozenset(hidden), added)
-    problems += build_problems(plan)
+    problems += build_problems(plan) + terrain_problems(after, plan.terrain is not None)
     counts = plan.scatter.counts if plan.scatter else {}
     cost = package_cost(after)
     problems += budget_problems(cost, preset)
@@ -146,11 +159,18 @@ def export_package(
     return replace(report, runoff_meshes=len(plan.runoff.meshes) if plan.runoff else 0)
 
 
-def pack_licences(plan: BuildPlan, look: RoadLook) -> dict[str, bytes]:
-    """Path and bytes of each licence the road, edge, scatter and run-off packs need."""
-    added = licence_files(look) | (plan.edges.licence_files() if plan.edges else {})
-    added |= scatter_licences(plan.scatter)
-    return added | (plan.runoff.licence_files(LICENCE_FOLDER) if plan.runoff else {})
+def _road_look(plan: BuildPlan, source: PackageSource) -> RoadLook:
+    """The plan's road look (the default pack when it has none), with wear maps added if missing."""
+    look = plan.look or default_look()
+    return look if look.wear is not None else worn_look(look, plan.grid, source)
+
+
+def _licences(plan: BuildPlan, look: RoadLook) -> dict[str, bytes]:
+    """Licence files of every pack the export uses (road, edges, scatter, terrain, run-off)."""
+    edges = plan.edges.licence_files() if plan.edges else {}
+    scatter = scatter_licences(plan.scatter)
+    runoff = plan.runoff.licence_files(LICENCE_FOLDER) if plan.runoff else {}
+    return licence_files(look) | edges | scatter | terrain_licences(plan.terrain) | runoff
 
 
 def hidden_meshes(plan: BuildPlan, meshes: list[PhysicsMesh]) -> list[str]:
@@ -218,6 +238,8 @@ def export_track(
     source = open_source(package_path)
     package = load_package(source)
     plan = replace(prepare(document, package), preset=preset)
+    if options.terrain is not None:
+        plan = replace(plan, terrain=prepare_terrain(package, options.terrain))
     conform = {"afterMaxM": plan.conform.after_max_m, "passed": plan.conform.passed}
     if not plan.conform.passed:
         return {"conform": conform, "export": None, "passed": False}

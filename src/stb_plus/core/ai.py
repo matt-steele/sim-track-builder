@@ -5,7 +5,7 @@ Layout (sim-track-builder `claude_log/AC1_FORMAT_NOTES.md`): a 4 x int32 header
 distance, index); an int32 count; then 18 floats of detail per point. Detail slots
 5 and 6 are the distances from the line to the left and right road edges, and 13
 to 15 the forward vector. A fast lane may have more bytes after the detail block
-(a spatial grid AC does not need); they are ignored.
+(a spatial grid AC does not need); they are ignored. Slot 0 is the target speed.
 """
 
 from __future__ import annotations
@@ -22,6 +22,8 @@ POINT_FLOATS = 5
 """Values per point record: x, y, z, distance, index (index read as float bits)."""
 DETAIL_FLOATS = 18
 """Floats per detail record."""
+DETAIL_SPEED = 0
+"""Detail slot holding the line's target speed, m/s (18 to 66 on Cholla r2)."""
 DETAIL_LEFT, DETAIL_RIGHT = 5, 6
 """Detail slots holding the distance to the left and right road edges, metres."""
 DETAIL_FORWARD = slice(13, 16)
@@ -37,6 +39,11 @@ class AiLine:
     positions: np.ndarray = field(repr=False)
     distances: np.ndarray = field(repr=False)
     detail: np.ndarray = field(repr=False)
+
+    @property
+    def speed(self) -> np.ndarray:
+        """Target speed at each point, m/s (0 where the file gives none)."""
+        return self.detail[:, DETAIL_SPEED]
 
     @property
     def left(self) -> np.ndarray:

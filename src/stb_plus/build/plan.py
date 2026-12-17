@@ -9,7 +9,7 @@ the logic here is unit tested outside Blender.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -30,6 +30,9 @@ from stb_plus.core import BUILTIN_SURFACES, TrackPackage, classify_mesh
 from stb_plus.presets import Preset
 from stb_plus.runoff import RunoffBuild, build_runoff, track_edges
 from stb_plus.scatter import ScatterBuild
+
+if TYPE_CHECKING:
+    from stb_plus.build.terrain_plan import TerrainPart
 
 ROAD_NAME_FORMAT = "road_{:03d}"
 """Object name of each road chunk."""
@@ -55,6 +58,7 @@ class BuildPlan:
     `edges` holds the kerbs and barriers (kn5 frame) and the physics they cover.
     `scatter` holds the merged rocks, shrubs and grass (kn5 frame) and their pack.
     `preset` gives the LOD distances and budgets; None means the config's default.
+    `terrain` is the ground beyond the editor's (`terrain_plan`); None builds none.
     `runoff` holds the run-off copies (kn5 frame), their looks and the physics they cover.
     """
 
@@ -68,6 +72,7 @@ class BuildPlan:
     edges: EdgeBuild | None = None
     scatter: ScatterBuild | None = None
     preset: Preset | None = None
+    terrain: TerrainPart | None = None
     runoff: RunoffBuild | None = None
 
 
