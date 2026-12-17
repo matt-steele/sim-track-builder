@@ -5,6 +5,7 @@
 //! `data/surfaces.ini`, `data/map.ini`, `ai/fast_lane.ai`, `ui/ui_track.json`,
 //! `ui/outline.png`, `ui/preview.png` and `map.png`.
 
+mod blender_packet;
 mod budget;
 mod error;
 mod files;
@@ -18,6 +19,10 @@ mod textures;
 mod verify;
 mod write;
 
+pub use blender_packet::{
+    DOCUMENT_SUFFIX, PACKET_FOLDER_SUFFIX, README_NAME, SAVE_SUFFIX, SUMS_NAME, ZIP_SUFFIX,
+    packet_files, readme_text, schema_name, sha256_hex, sums_text, write_packet, zip_files,
+};
 pub use budget::{DEFAULT_TEXTURE_BUDGET_BYTES, fit_side, texture_bytes};
 pub use error::ExportError;
 pub use files::{

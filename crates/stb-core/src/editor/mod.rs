@@ -96,7 +96,7 @@ mod wear;
 
 pub use anchor::{ANCHOR_POINTS_PER_ELEMENT, Anchor};
 pub use auto_close::{AUTO_CLOSE_REFUSAL, AutoCloseReport};
-pub use blender::PHOTO_FREE_GROUND;
+pub use blender::{BlenderPacket, PHOTO_FREE_GROUND};
 pub use corner_names::{CORNER_NAMES_FIELD, MAX_CORNER_NAME_CHARS, clean_corner_name};
 pub use details::DETAILS_FIELD;
 pub use document::{Document, EditError, FileMeta, MIN_ELEMENTS};
