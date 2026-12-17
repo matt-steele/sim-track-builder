@@ -47,10 +47,26 @@ fn merge_fields_follow_their_end() {
     spec.exit.area_offset_m = -3.5;
     spec.exit.clearance_m = 7.5;
     let exit = pit_fields(&spec, PitFieldGroup::Merge(PitEnd::Exit));
-    assert_eq!(exit.len(), 8);
+    assert_eq!(exit.len(), 13);
     assert_eq!(
         (exit[7].name, exit[7].value.as_f64()),
         ("/exit/clearanceM", Some(7.5))
+    );
+    // The bridge's five sizes follow, each with a slider limited by the bridge's own range.
+    let bridge: Vec<&str> = exit[8..].iter().map(|f| f.name).collect();
+    assert_eq!(
+        bridge,
+        [
+            "/exit/bridge/deckThicknessM",
+            "/exit/bridge/parapetHeightM",
+            "/exit/bridge/abutmentM",
+            "/exit/bridge/pierSpacingM",
+            "/exit/bridge/pierWidthM"
+        ]
+    );
+    assert_eq!(
+        exit[9].value.as_f64(),
+        Some(crate::pit::DEFAULT_PARAPET_HEIGHT_M)
     );
     assert_eq!(
         (

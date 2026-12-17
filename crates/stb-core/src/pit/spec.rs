@@ -8,6 +8,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::bridge::Bridge;
 use super::defaults::{
     DEFAULT_AREA_TAPER_M, DEFAULT_CROSSING_CLEARANCE_M, DEFAULT_FLARE_M, DEFAULT_PIT_WIDTH_M,
 };
@@ -133,6 +134,10 @@ pub struct Merge {
     /// ramps off the track either side. Unused when the road never crosses the track.
     #[serde(default = "default_clearance_m")]
     pub clearance_m: f64,
+    /// What the road's bridge is built like where it crosses the track (T-220): deck
+    /// slab, parapets, abutments and piers. Unused when the road never crosses it.
+    #[serde(default)]
+    pub bridge: Bridge,
     /// Control points that reshape the blend between the merge and the body.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub points: Vec<BlendPoint>,
