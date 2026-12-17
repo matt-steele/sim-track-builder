@@ -2,7 +2,7 @@
 
 **Done when:** on a track with a pit lane or drivable areas beside the road, the 3D preview's ground between them and the road grades evenly as the export's land does, with no dip the export lacks
 
-**Status:** in progress (T-182 only)
+**Status:** merged (PR #383)
 
 ## What exists now
 
