@@ -26,6 +26,7 @@ from stb_plus.build.kn5_export import (
     with_road,
 )
 from stb_plus.build.kn5_road import ROAD_GROUP, chunk_node_name, road_group
+from stb_plus.build.kn5_runoff import RUNOFF_GROUP, runoff_areas, with_runoff
 from stb_plus.build.kn5_scatter import scatter_licences, with_scatter
 from stb_plus.build.kn5_terrain import TERRAIN_GROUP, with_terrain
 from stb_plus.build.markings import Markings, road_markings
@@ -50,6 +51,7 @@ from stb_plus.build.road_look import (
     road_textures,
     worn_look,
 )
+from stb_plus.build.runoff_plan import runoff_objects
 from stb_plus.build.scatter_site import scatter_site, track_scatter
 from stb_plus.build.terrain_check import terrain_problems
 from stb_plus.build.terrain_plan import (
@@ -72,6 +74,7 @@ __all__ = [
     "NEUTRAL",
     "REPLACED_SURFACES",
     "ROAD_GROUP",
+    "RUNOFF_GROUP",
     "STOCK_SHADERS",
     "TERRAIN_GROUP",
     "WEAR_PX",
@@ -122,6 +125,8 @@ __all__ = [
     "road_model",
     "road_textures",
     "road_wear",
+    "runoff_areas",
+    "runoff_objects",
     "scatter_licences",
     "scatter_objects",
     "scatter_site",
@@ -133,6 +138,7 @@ __all__ = [
     "track_scatter",
     "with_edges",
     "with_road",
+    "with_runoff",
     "with_scatter",
     "with_terrain",
     "worn_look",

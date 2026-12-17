@@ -16,6 +16,7 @@ import numpy as np
 from stb_plus.build.axes import to_blender
 from stb_plus.build.conform import DEFAULT_TOLERANCE_M, ConformReport, conform
 from stb_plus.build.edges import EdgeBuild, build_edges
+from stb_plus.build.kn5_runoff import runoff_areas
 from stb_plus.build.physics import (
     driving_surface,
     physics_manifest,
@@ -27,6 +28,7 @@ from stb_plus.build.road_look import RoadLook
 from stb_plus.build.scatter_site import track_scatter
 from stb_plus.core import BUILTIN_SURFACES, TrackPackage, classify_mesh
 from stb_plus.presets import Preset
+from stb_plus.runoff import RunoffBuild, build_runoff, track_edges
 from stb_plus.scatter import ScatterBuild
 
 if TYPE_CHECKING:
@@ -57,6 +59,7 @@ class BuildPlan:
     `scatter` holds the merged rocks, shrubs and grass (kn5 frame) and their pack.
     `preset` gives the LOD distances and budgets; None means the config's default.
     `terrain` is the ground beyond the editor's (`terrain_plan`); None builds none.
+    `runoff` holds the run-off copies (kn5 frame), their looks and the physics they cover.
     """
 
     road: list[MeshData]
@@ -70,6 +73,7 @@ class BuildPlan:
     scatter: ScatterBuild | None = None
     preset: Preset | None = None
     terrain: TerrainPart | None = None
+    runoff: RunoffBuild | None = None
 
 
 def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
@@ -110,8 +114,11 @@ def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
     visual = visual_meshes(package)
     edges = build_edges(document, grid, meshes, tolerance)
     manifest = physics_manifest(meshes)
+    runoff = build_runoff(runoff_areas(meshes), track_edges(grid.positions, grid.s))
     scatter = track_scatter(grid, meshes, edges.meshes if edges else None)
-    return BuildPlan(road, physics, visual, manifest, report, grid, edges=edges, scatter=scatter)
+    return BuildPlan(
+        road, physics, visual, manifest, report, grid, edges=edges, scatter=scatter, runoff=runoff
+    )
 
 
 def edge_objects(plan: BuildPlan) -> list[MeshData]:
