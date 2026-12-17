@@ -28,7 +28,7 @@ from stb_plus.build.kn5_export import (
 )
 from stb_plus.build.kn5_props import with_props
 from stb_plus.build.kn5_road import ROAD_GROUP, chunk_node_name, road_group
-from stb_plus.build.kn5_runoff import RUNOFF_GROUP, runoff_areas, with_runoff
+from stb_plus.build.kn5_runoff import RUNOFF_GROUP, kerb_triangles, runoff_areas, with_runoff
 from stb_plus.build.kn5_scatter import scatter_licences, with_scatter
 from stb_plus.build.kn5_terrain import TERRAIN_GROUP, with_terrain
 from stb_plus.build.markings import Markings, road_markings
@@ -127,6 +127,7 @@ __all__ = [
     "from_blender",
     "grid_faces",
     "hide_meshes",
+    "kerb_triangles",
     "licence_files",
     "output_problems",
     "painted_part",

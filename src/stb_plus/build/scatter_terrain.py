@@ -6,7 +6,8 @@ more with the terrain mesh as further ground and the terrain's land cover (the
 ingest artefact's WorldCover classes, or "no data" without one) weighting each kind's
 density by class, as the scatter pack's `classWeights` say. The pack is picked
 again with that land cover, so an untagged track's region follows its
-ground. Like the first placement (`track_dressing`), it keeps clear of the placed props' footprints.
+ground. Like the first placement (`track_dressing`), it keeps clear of the placed props'
+footprints and off the service roads.
 
 The ground is painted with the same region's terrain pack, so a desert scatter
 never stands on green ground (`terrain_and_scatter`).
@@ -18,6 +19,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from stb_plus.build.dressing import with_keepout
 from stb_plus.build.physics import physics_meshes
 from stb_plus.build.plan import BuildPlan
 from stb_plus.build.scatter_site import GroundExtras, scatter_site
@@ -41,6 +43,8 @@ def with_terrain_scatter(plan: BuildPlan, package: TrackPackage) -> BuildPlan:
     edges = plan.edges.meshes if plan.edges else None
     extras = terrain_extras(plan.terrain.build)
     site = scatter_site(plan.grid, physics_meshes(package), extras, edges)
+    if plan.service is not None:
+        site = with_keepout(site, plan.service.triangles)
     # Step 2: the props' footprints join the walls, so nothing grows through a prop.
     if plan.props is not None:
         site = replace(site, walls=np.concatenate([site.walls, plan.props.placement.occupied]))

@@ -47,11 +47,12 @@ def test_dressing_and_road_edges(tmp_path):
     edges = road_edges(plan.grid)
     assert edges.shape == (len(plan.grid.s), 2, 2)
     np.testing.assert_array_equal(edges[:, 1], plan.grid.positions[:, -1, [0, 2]])
-    props, scatter = track_dressing(
+    props, scatter, service = track_dressing(
         _document(), plan.grid, physics_meshes(_package(tmp_path)), None
     )
     assert props.placement.counts() == plan.props.placement.counts()
     assert scatter.counts.keys() == plan.scatter.counts.keys()
+    assert service.length_m == plan.service.length_m
 
 
 def test_the_look_has_one_stock_material_per_catalogue_material(tmp_path):

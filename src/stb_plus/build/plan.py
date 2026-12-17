@@ -19,7 +19,7 @@ from stb_plus.build.dressing import track_dressing
 from stb_plus.build.edges import EdgeBuild, build_edges
 from stb_plus.build.editor_trees import TREES_PREFIX
 from stb_plus.build.kn5_marks import MarksSplit, marks_split
-from stb_plus.build.kn5_runoff import runoff_areas
+from stb_plus.build.kn5_runoff import kerb_triangles, runoff_areas
 from stb_plus.build.markings import Markings, road_markings
 from stb_plus.build.physics import (
     PhysicsMesh,
@@ -33,8 +33,15 @@ from stb_plus.build.road_look import RoadLook
 from stb_plus.core import BUILTIN_SURFACES, TrackPackage, classify_mesh
 from stb_plus.presets import Preset
 from stb_plus.props import PropsBuild
-from stb_plus.runoff import RunoffBuild, build_runoff, track_edges
+from stb_plus.runoff import (
+    RunoffBuild,
+    build_runoff,
+    kerb_outline,
+    service_surface,
+    track_edges,
+)
 from stb_plus.scatter import ScatterBuild
+from stb_plus.service import ServiceBuild
 
 if TYPE_CHECKING:
     from stb_plus.build.terrain_plan import TerrainPart
@@ -71,7 +78,8 @@ class BuildPlan:
     `terrain` is the ground beyond the editor's (`terrain_plan`); None builds none.
     `runoff` holds the run-off copies (kn5 frame), their looks and the physics they cover.
     `markings` are the road's painted lines; `marks` the editor's MARKS meshes they
-    replace (hidden) and those meshes' off-road parts (kept).
+    replace (hidden) and those meshes' off-road parts (kept). `service` holds the
+    service roads, which `runoff` draws as one more surface.
     """
 
     road: list[MeshData]
@@ -89,6 +97,7 @@ class BuildPlan:
     runoff: RunoffBuild | None = None
     markings: Markings | None = None
     marks: MarksSplit | None = None
+    service: ServiceBuild | None = None
 
 
 def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
@@ -117,13 +126,23 @@ def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
     visual = painted_visuals(visual_meshes(package), marks)
     edges = build_edges(document, grid, meshes, tolerance)
     manifest = physics_manifest(meshes)
-    runoff = build_runoff(runoff_areas(meshes), track_edges(grid.positions, grid.s))
-    props, scatter = track_dressing(document, grid, meshes, edges)
+    kerbs = kerb_outline(kerb_triangles(meshes))
+    runoff = build_runoff(runoff_areas(meshes), track_edges(grid.positions, grid.s), kerbs)
+    props, scatter, service = track_dressing(document, grid, meshes, edges)
     markings = road_markings(document, grid)
     return BuildPlan(
         road, physics, visual, manifest, report, grid, edges=edges, scatter=scatter,
-        runoff=runoff, props=props, markings=markings, marks=marks,
+        runoff=with_service(runoff, service), props=props, markings=markings, marks=marks,
+        service=service,
     )  # fmt: skip
+
+
+def with_service(runoff: RunoffBuild, service: ServiceBuild) -> RunoffBuild:
+    """`runoff` with the service roads as its last surface; unchanged without roads."""
+    surface = service_surface(list(service.roads), service.centre)
+    if surface is None:
+        return runoff
+    return RunoffBuild((*runoff.surfaces, surface))
 
 
 def painted_visuals(visual: list[MeshData], marks: MarksSplit) -> list[MeshData]:

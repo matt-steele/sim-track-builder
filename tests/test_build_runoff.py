@@ -16,6 +16,7 @@ from stb_plus.build.export import CSP_ALIASES, hidden_meshes
 from stb_plus.build.kn5_export import PolishedModel
 from stb_plus.build.kn5_runoff import (
     RUNOFF_GROUP,
+    kerb_triangles,
     runoff_areas,
     runoff_kn5,
     runoff_node,
@@ -72,6 +73,20 @@ def test_runoff_areas_bring_vertices_into_the_world(tmp_path):
     assert area.surface == "SAND"
     assert np.array_equal(area.vertices[:, 0:3], np.asarray(SAND.positions, dtype=float))
     assert np.array_equal(area.vertices[:, 3:6], np.tile([0.0, 1.0, 0.0], (4, 1)))
+
+
+def test_kerb_triangles_are_the_kerbs_world_triangles_only(tmp_path):
+    # T-64: painted bands start at the kerbs.
+    kerb = MeshSpec("1KERB0", [[6, 0, 0], [7, 0, 0], [7, 0, 30]], [0, 2, 1])
+    tree = sample_tree()
+    tree.children += [SAND, DummySpec("up", np.diag([1.0, 1.0, 1.0, 1.0]), [kerb])]
+    tree.children[-1].matrix[3, 1] = 2.0
+    files = package_files() | {"demo.kn5": kn5_bytes(tree)}
+    meshes = physics_meshes(load_package(FolderSource(write_folder(tmp_path / "demo", files))))
+    triangles = kerb_triangles(meshes)
+    assert triangles.shape == (1, 3, 3)
+    assert np.allclose(triangles[0, :, 1], 2.0)
+    assert kerb_triangles([m for m in meshes if m.surface != "KERB"]).shape == (0, 3, 3)
 
 
 def test_runoff_areas_turn_normals_with_a_moved_dummy(tmp_path):

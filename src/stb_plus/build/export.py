@@ -18,6 +18,7 @@ from typing import Any
 from stb_plus.budgets import budget_problems, budget_report, package_cost
 from stb_plus.build.edge_look import EdgeLook
 from stb_plus.build.editor_trees import hidden_trees
+from stb_plus.build.export_notes import build_problems, service_note
 from stb_plus.build.kn5_edges import with_edges
 from stb_plus.build.kn5_export import (
     PolishedModel,
@@ -49,22 +50,26 @@ from stb_plus.build.terrain_plan import terrain_licences
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
 from stb_plus.csp import csp_files
 from stb_plus.presets import Preset, default_preset, load_presets, with_lods
-from stb_plus.runoff import STYLES
+from stb_plus.runoff import SERVICE, STYLES
 from stb_plus.terrain import TerrainSources
 
 MODELS_INI = "models.ini"
 """File an AC track folder may carry; with `<track id>.kn5` it marks an earlier export."""
 KN5_SUFFIX = ".kn5"
 """Suffix of the main model, named after the track (and so after its folder)."""
-CSP_ALIASES = {
-    ROAD_GROUP: "ROAD",
-    "polish_kerb_": "KERB",
-    "polish_barrier_": "WALL",
-    KEPT_PREFIX: "MARKS",
-} | {style.prefix: style.surface for style in STYLES}
+CSP_ALIASES = (
+    {
+        ROAD_GROUP: "ROAD",
+        "polish_kerb_": "KERB",
+        "polish_barrier_": "WALL",
+        KEPT_PREFIX: "MARKS",
+    }
+    | {style.prefix: style.surface for style in STYLES}
+    | {SERVICE.prefix: "RUNOFF"}
+)
 """For the CSP config: the polished road's chunks draw road, the edge meshes kerb and wall,
-each run-off copy the surface of the physics mesh it draws for, and the kept off-road
-marks are lines."""
+each run-off copy the surface of the physics mesh it draws for, the service roads paved
+run-off (asphalt off the track), and the kept off-road marks are lines."""
 
 
 @dataclass(frozen=True)
@@ -104,6 +109,8 @@ class ExportReport:
     """Run-off copies added to the kn5 (paved run-off, gravel and sand)."""
     scatter_pack: dict[str, str] = field(default_factory=dict)
     """The scatter pack the track's region picked, its region and why (empty: none)."""
+    service: dict[str, Any] = field(default_factory=dict)
+    """The service roads: pieces, meshes and length in metres (empty: none built)."""
 
     @property
     def passed(self) -> bool:
@@ -125,6 +132,7 @@ class ExportReport:
             "props": self.props,
             "runoffMeshes": self.runoff_meshes,
             "scatterPack": self.scatter_pack,
+            "serviceRoads": self.service,
             "problems": self.problems,
             "passed": self.passed,
         }
@@ -167,7 +175,7 @@ def export_package(
     # Step 3: read the folder back and check it against the source.
     after = load_package(open_source(folder))
     problems = output_problems(package, after, frozenset(hidden), added)
-    problems += build_problems(plan) + terrain_problems(after, plan.terrain is not None)
+    problems += build_problems(plan, meshes) + terrain_problems(after, plan.terrain is not None)
     cost = package_cost(after)
     problems += budget_problems(cost, preset)
     baked = look.ao is not None
@@ -211,10 +219,11 @@ def dressed(
 
 
 def with_dressing_notes(report: ExportReport, plan: BuildPlan) -> ExportReport:
-    """`report` with the run-off copies' count and the scatter pack the region picked."""
-    runoff = len(plan.runoff.meshes) if plan.runoff else 0
+    """`report` with the run-off copies' count, the scatter pack and the service roads."""
+    runoff = len(plan.runoff.hidden) if plan.runoff else 0
     choice = plan.scatter.choice if plan.scatter else None
-    return replace(report, runoff_meshes=runoff, scatter_pack=choice.summary() if choice else {})
+    pack = choice.summary() if choice else {}
+    return replace(report, runoff_meshes=runoff, scatter_pack=pack, service=service_note(plan))
 
 
 def dressing_counts(plan: BuildPlan) -> tuple[dict[str, int], dict[str, int]]:
@@ -262,13 +271,6 @@ def hidden_meshes(plan: BuildPlan, meshes: list[PhysicsMesh], package: TrackPack
     covered |= set(plan.marks.hidden) if plan.marks else set()
     covered |= set(hidden_trees(plan.scatter, package))
     return sorted({m.node.name for m in replaced_meshes(meshes)} | covered)
-
-
-def build_problems(plan: BuildPlan) -> list[str]:
-    """The edges', scatter's and props' own checks; empty when all pass or are absent."""
-    problems = plan.edges.problems() if plan.edges else []
-    problems += plan.scatter.problems() if plan.scatter else []
-    return problems + (plan.props.problems() if plan.props else [])
 
 
 def _write(path: Path, data: bytes) -> None:
