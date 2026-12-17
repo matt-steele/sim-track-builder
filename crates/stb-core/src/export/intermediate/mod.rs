@@ -94,7 +94,7 @@ pub fn intermediate(
         file
     });
     // Step 5: the racing line's g-loads, for the Blender side's wear and tyre work.
-    if let Some(line) = racing_line::racing_line(&detail.ai_line) {
+    if let Some(line) = racing_line::racing_line(&detail.ai_line, &detail.spec.ai) {
         document["racingLine"] = line;
     }
     // Step 6: the pit lane only when the track has one.

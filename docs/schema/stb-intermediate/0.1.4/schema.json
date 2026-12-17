@@ -1123,7 +1123,7 @@
           "minimum": 2
         },
         "spacingM": {
-          "description": "Metres between neighbouring points along the line.",
+          "description": "Metres between neighbouring points along the line. Exact for every gap except the last of a closed lap (point count - 1 back to point 0), which may be shorter.",
           "type": "number",
           "exclusiveMinimum": 0
         },

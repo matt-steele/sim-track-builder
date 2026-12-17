@@ -14,19 +14,19 @@ pub const G_DIGITS: i32 = 3;
 pub const SPEED_DIGITS: i32 = 2;
 
 /// The racing line's loads for the contract's `racingLine`, from the line the export's
-/// AI drives (`ai_line`), written with the default AI settings the export uses.
-/// `None` when the line cannot be sampled.
+/// AI drives (`ai_line`), sampled with the export's own AI settings `params` so the
+/// arrays match the `fast_lane.ai` written beside them. `None` when the line cannot
+/// be sampled.
 #[must_use]
-pub fn racing_line(ai_line: &Centreline) -> Option<Value> {
+pub fn racing_line(ai_line: &Centreline, params: &AiParams) -> Option<Value> {
     // Step 1: the AI points exactly as the export writes them.
-    let params = AiParams::default();
     let open = ai_line.is_open();
-    let points = sample(ai_line, &params).ok()?;
+    let points = sample(ai_line, params).ok()?;
     if points.len() < 2 {
         return None;
     }
     // Step 2: the loads at each point; longitudinal is signed (braking below zero).
-    let loads = point_loads(&points, &params, open);
+    let loads = point_loads(&points, params, open);
     let g = |v: f64| json!(round(v, G_DIGITS));
     let lateral: Vec<Value> = points.iter().map(|p| g(f64::from(p.lateral_g))).collect();
     let longitudinal: Vec<Value> = loads.iter().map(|l| g(l.accel_g - l.braking_g)).collect();
