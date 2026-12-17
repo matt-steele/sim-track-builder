@@ -21,6 +21,7 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
   - **Export: Blender Toolkit work packet** (T-244), stack #395 (1/4 schema docs, adds a crate dependency: check `Cargo.lock`, licence and that it is dev-only if it can be) -> #396 (2/4 emitter) -> #397 (3/4 packet and `stb-export blender`) -> #398 (4/4 File > Export to > Blender Toolkit). #398 must follow #391's build-once menu pattern (no freeing submenu nodes in `MenuBar.fill`) and merge main; the thread has been told. Format/emitter parts merit an Opus read.
   - **Pit lane: taper never overshoots the pit body** (#400, T-240 and T-243), single PR, `stb-core::pit` plus the pit golden test. Core geometry.
   - **Docs** #401 (T-177 wrap-up).
+  - **Road mesh and materials: no photo road beside ours** (#403, T-219), single PR.
   - **Editor: wheel drive toggle, map Layers chip, floating Sky card** (#402), single PR with adopted goldens; look at the golden pictures.
   - This note's PR.
 - Review habits added this thread:
@@ -40,5 +41,5 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 ## Next steps
 
 1. Read this note, then wait for "CODE REVIEW AND MERGE" relays; list open PRs with `gh api repos/matt-steele/sim-track-builder/pulls?state=open`.
-2. Merge this note's PR and #401, then review the Blender Toolkit stack (#395 to #398) in order, #400 and #402.
+2. Merge this note's PR and #401, then review the Blender Toolkit stack (#395 to #398) in order, #400, #402 and #403.
 3. After each batch, post a short merge summary to Matt in the thread (no cards) and keep a checklist current; end each turn with a hearthbot call.
