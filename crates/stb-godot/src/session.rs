@@ -30,6 +30,7 @@ mod pit;
 mod pit_edit;
 mod pit_start;
 mod preview;
+mod preview_roads;
 mod profile;
 mod profile_apply;
 mod profile_shape;
@@ -50,6 +51,7 @@ mod tree_edit;
 mod trees;
 mod wall;
 mod wall_edit;
+mod wall_follow;
 
 use std::time::Instant;
 
@@ -90,6 +92,7 @@ pub use terrain_fit::FitReport;
 pub use timing_line::TimingLineView;
 pub use trees::{BAND_OUTLINE_STEP_M, TreeBandView};
 pub use wall::{WALL_END, WALL_HANDLE_SEPARATOR, WALL_START, WallView};
+pub use wall_follow::WallFollow;
 
 /// An error as the text the UI shows.
 pub(crate) fn describe_error(error: impl std::fmt::Display) -> String {

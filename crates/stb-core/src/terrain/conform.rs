@@ -165,9 +165,25 @@ fn outward_slope(slope: f64, profile: &CrossProfile, lateral: f64, half: f64) ->
 /// # Panics
 /// Only if working out a node panics; the panic is carried to the caller.
 pub fn conform_to_road(hf: &mut Heightfield, samples: &[RoadSample], spec: &ConformSpec) {
-    // Index the segments by block once; every band reads the same index.
+    conform_to_roads(hf, &[samples], spec);
+}
+
+/// [`conform_to_road`] for several roads at once (T-182): the main road and the others
+/// the export's land also meets, such as a pit lane's stretches on the ground and the edges
+/// of drivable areas (a chain of zero-width samples is a seam). Each chain is an open line
+/// (repeat the first sample at the end for a loop); the ground meets every one, and the gap
+/// fill grades evenly between them, as the export's land does.
+///
+/// # Panics
+/// Only if working out a node panics; the panic is carried to the caller.
+pub fn conform_to_roads(hf: &mut Heightfield, chains: &[&[RoadSample]], spec: &ConformSpec) {
+    // Index every chain's segments by block once; every band reads the same indexes.
     let blend = spec.blend();
-    let road = Road::new(hf.spec(), samples, &blend, hf.height_range());
+    let roads: Vec<Road> = chains
+        .iter()
+        .filter(|c| !c.is_empty())
+        .map(|c| Road::new(hf.spec(), c, &blend, hf.height_range()))
+        .collect();
     let rows = hf.spec().rows;
     let threads = std::thread::available_parallelism()
         .map_or(1, std::num::NonZero::get)
@@ -178,9 +194,9 @@ pub fn conform_to_road(hf: &mut Heightfield, samples: &[RoadSample], spec: &Conf
         let workers: Vec<_> = (0..rows)
             .step_by(band)
             .map(|first| {
-                let (road, blend) = (&road, &blend);
+                let (roads, blend) = (&roads, &blend);
                 scope.spawn(move || {
-                    conformed_rows(source, road, blend, spec, first..(first + band).min(rows))
+                    conformed_rows(source, roads, blend, spec, first..(first + band).min(rows))
                 })
             })
             .collect();
@@ -203,7 +219,7 @@ pub fn conform_to_road(hf: &mut Heightfield, samples: &[RoadSample], spec: &Conf
 /// beside it, the natural ground blended into every road edge near it.
 fn conformed_rows(
     hf: &Heightfield,
-    road: &Road<'_>,
+    roads: &[Road<'_>],
     blend: &BlendSpec,
     spec: &ConformSpec,
     rows: std::ops::Range<usize>,
@@ -212,17 +228,16 @@ fn conformed_rows(
     let mut out = Vec::new();
     for row in rows {
         for col in 0..cols {
-            if !road.reaches(col, row) {
+            if !roads.iter().any(|r| r.reaches(col, row)) {
                 continue;
             }
             let ground = hf.height(col, row);
-            let cover = road.cover(
-                hf.node_position(col, row),
-                (col, row),
-                ground,
-                blend,
-                spec.sink_m,
-            );
+            let p = hf.node_position(col, row);
+            // Every road adds to one cover, so the closest wins and the edges blend together.
+            let mut cover = Cover::default();
+            for road in roads {
+                road.cover_into(&mut cover, p, (col, row), ground, blend, spec.sink_m);
+            }
             let height = match cover.nearest {
                 // On the road: the road's own height, just under its surface.
                 Some(n) if n.beyond_edge_m <= 0.0 => n.road_height_m - spec.sink_m,
@@ -231,7 +246,10 @@ fn conformed_rows(
                 _ => cover.blend.height(blend, ground),
             };
             // Under a bridge deck (T-129).
-            let deck = road.deck_over(hf.node_position(col, row), (col, row));
+            let deck = roads
+                .iter()
+                .filter_map(|r| r.deck_over(p, (col, row)))
+                .min_by(f64::total_cmp);
             out.push((
                 col,
                 row,
@@ -304,7 +322,7 @@ fn segment_distance(a: &RoadSample, b: &RoadSample, gx: f64, gz: f64, segment: u
 mod index;
 mod road;
 
-use road::Road;
+use road::{Cover, Road};
 #[cfg(test)]
 use road::{Ring, closer};
 
@@ -312,6 +330,8 @@ use road::{Ring, closer};
 mod embankment_tests;
 #[cfg(test)]
 mod gap_tests;
+#[cfg(test)]
+mod roads_tests;
 #[cfg(test)]
 mod shape_tests;
 #[cfg(test)]

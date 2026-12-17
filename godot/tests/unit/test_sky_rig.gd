@@ -99,6 +99,7 @@ func test_a_photo_sky_swaps_in_the_panorama_shader_and_turns_it() -> void:
 	var first: Texture2D = material.get_shader_parameter("panorama")
 	applier.apply(rig, scene[0], scene[1])
 	check(material.get_shader_parameter("panorama") == first, "the file is decoded once")
+	scene[1].free()
 
 
 func test_the_drawn_sky_comes_back_when_the_photo_is_cleared() -> void:
@@ -107,6 +108,7 @@ func test_the_drawn_sky_comes_back_when_the_photo_is_cleared() -> void:
 	applier.apply(_photo_rig(), scene[0], scene[1])
 	applier.apply(_rig(), scene[0], scene[1])
 	check(scene[0].sky.sky_material.shader == SkyRig.PROCEDURAL_SHADER, "procedural shader")
+	scene[1].free()
 
 
 func test_an_unreadable_photo_keeps_the_drawn_sky() -> void:
@@ -115,3 +117,4 @@ func test_an_unreadable_photo_keeps_the_drawn_sky() -> void:
 	rig["hdri"]["file"] = "res://assets/skies/none.hdr"
 	SkyRig.new().apply(rig, scene[0], scene[1])
 	check(scene[0].sky.sky_material.shader == SkyRig.PROCEDURAL_SHADER, "fallback")
+	scene[1].free()
