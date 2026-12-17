@@ -1,0 +1,156 @@
+"""Own-work trackside furniture: marshal post, distance board, hoarding, cone, Tecpro run.
+
+Sizes follow docs/reference/TRACKSIDE.md (sections 4 and 5). Every model stands on
+the ground at its origin and faces the track along -z (its front, where signs read).
+Each builder takes `low`: the low-detail variant keeps the silhouette with fewer
+parts, for the presets' far LOD.
+"""
+
+from __future__ import annotations
+
+from itertools import pairwise
+
+import numpy as np
+
+from stb_plus.library.mesh import (
+    PropMesh,
+    Upright,
+    box,
+    circle,
+    merged,
+    prism,
+    sign_quad,
+)
+
+CONCRETE = "prop_concrete"
+"""Catalogue material of cast concrete (plinths, walls)."""
+STEEL = "prop_steel_galvanised"
+"""Catalogue material of galvanised steel (posts, frames)."""
+CLADDING = "prop_cladding"
+"""Catalogue material of profiled metal sheet (roofs)."""
+WHITE = "prop_paint_white"
+"""Catalogue material of white-painted surfaces (board backs, frames)."""
+BLACK = "prop_paint_black"
+"""Catalogue material of black-painted surfaces (light panels)."""
+ORANGE = "prop_plastic_orange"
+"""Catalogue material of orange plastic (cones)."""
+TECPRO_COLOURS = ("prop_tecpro_red", "prop_tecpro_white")
+"""Catalogue materials of Tecpro blocks, alternating along a run."""
+SIGN_MARSHAL = "sign_marshal_post"
+"""Catalogue material of a marshal post's number board."""
+SIGN_HOARDING = "sign_hoarding"
+"""Catalogue material of an advertising hoarding (fictional sponsors only)."""
+DISTANCE_SIGN = "sign_distance_{metres}"
+"""Catalogue material of a distance board, by its number of metres."""
+
+POST_M = 2.6
+"""Marshal post: plinth side, metres (about 2.5 m square, TRACKSIDE.md section 5)."""
+POST_HEIGHT_M = 2.6
+"""Marshal post: height of the roof's underside."""
+BOARD_SIZE_M = (1.0, 0.9)
+"""Distance board: width and height of the board."""
+BOARD_FOOT_M = 0.7
+"""Distance board: height of the board's lower edge."""
+HOARDING_HEIGHT_M = 1.0
+"""Hoarding: panel height (boards 1 to 1.5 m tall)."""
+HOARDING_FOOT_M = 0.3
+"""Hoarding: height of the panel's lower edge."""
+POST_SPACING_M = 2.0
+"""Hoarding: distance between its frame posts."""
+CONE_HEIGHT_M = 0.7
+"""Cone: height (0.5 to 0.75 m)."""
+TECPRO_BLOCK_M = (1.5, 1.2, 1.0)
+"""Tecpro block: length along the run, height, depth (1.2 m high, 1 m wide)."""
+TECPRO_GAP_M = 0.03
+"""Tecpro: gap between neighbouring blocks."""
+
+
+def marshal_post(low: bool = False) -> list[PropMesh]:
+    """A marshal post: plinth, corner posts, low walls, roof, number board and light panel."""
+    half = POST_M / 2.0
+    # Step 1: plinth and roof, which also make the low variant's silhouette.
+    parts = box((POST_M, 0.15, POST_M), (0.0, 0.075, 0.0), CONCRETE)
+    parts += box((POST_M + 0.4, 0.12, POST_M + 0.4), (0.0, POST_HEIGHT_M + 0.06, 0.0), CLADDING)
+    parts.append(sign_quad((1.2, 0.6), (0.0, POST_HEIGHT_M + 0.42, -half - 0.22), SIGN_MARSHAL))
+    if low:
+        parts += box(
+            (POST_M, POST_HEIGHT_M - 0.15, 0.2), (0.0, POST_HEIGHT_M / 2, half - 0.1), CONCRETE
+        )
+        return merged(parts)
+    # Step 2: four corner posts, a waist-high back and side walls, a light panel.
+    for x in (-half + 0.06, half - 0.06):
+        for z in (-half + 0.06, half - 0.06):
+            parts += box((0.1, POST_HEIGHT_M - 0.15, 0.1), (x, POST_HEIGHT_M / 2 + 0.07, z), STEEL)
+    parts += box((POST_M, 1.1, 0.12), (0.0, 0.7, half - 0.06), CONCRETE)
+    for x in (-half + 0.06, half - 0.06):
+        parts += box((0.12, 1.1, POST_M - 0.24), (x, 0.7, 0.0), CONCRETE)
+    parts += box((0.8, 0.8, 0.12), (half - 0.5, POST_HEIGHT_M - 0.5, -half - 0.08), BLACK)
+    parts += box((1.3, 0.7, 0.04), (0.0, POST_HEIGHT_M + 0.42, -half - 0.19), WHITE)
+    return merged(parts)
+
+
+def distance_board(metres: int, low: bool = False) -> list[PropMesh]:
+    """A braking-point board for `metres` (300, 200, 100 or 50) on two posts."""
+    width, height = BOARD_SIZE_M
+    middle = BOARD_FOOT_M + height / 2.0
+    sign = DISTANCE_SIGN.format(metres=metres)
+    # Step 1: the readable face, then its back as a plain painted board.
+    parts = [sign_quad((width, height), (0.0, middle, -0.03), sign)]
+    if low:
+        parts += box((0.08, middle, 0.06), (0.0, middle / 2.0, 0.0), STEEL)
+        return merged(parts)
+    parts += box((width, height, 0.04), (0.0, middle, 0.0), WHITE)
+    # Step 2: two posts from the ground to the board's top.
+    for x in (-width * 0.35, width * 0.35):
+        top = BOARD_FOOT_M + height
+        parts += box((0.06, top, 0.06), (x, top / 2.0, 0.05), STEEL)
+    return merged(parts)
+
+
+def hoarding(length_m: float = 6.0, low: bool = False) -> list[PropMesh]:
+    """An advertising hoarding `length_m` long: a sign panel on a steel frame."""
+    middle = HOARDING_FOOT_M + HOARDING_HEIGHT_M / 2.0
+    # Step 1: the panel face and its painted back.
+    parts = [sign_quad((length_m, HOARDING_HEIGHT_M), (0.0, middle, -0.03), SIGN_HOARDING)]
+    parts += box((length_m, HOARDING_HEIGHT_M, 0.04), (0.0, middle, 0.0), WHITE)
+    # Step 2: frame posts at both ends and, for the high variant, every `POST_SPACING_M`
+    # between, braced behind.
+    count = 2 if low else max(2, round(length_m / POST_SPACING_M) + 1)
+    top = HOARDING_FOOT_M + HOARDING_HEIGHT_M
+    for x in np.linspace(-length_m / 2.0 + 0.05, length_m / 2.0 - 0.05, count):
+        parts += box((0.05, top, 0.05), (x, top / 2.0, 0.05), STEEL)
+        if not low:
+            parts += box((0.04, 0.04, 0.6), (x, 0.4, 0.35), STEEL)
+    return merged(parts)
+
+
+def cone(low: bool = False) -> list[PropMesh]:
+    """A traffic cone: square foot and a tapering body with a white band."""
+    sides = 6 if low else 16
+    radius, top = 0.17, 0.03
+    # Step 1: the foot.
+    parts = box((0.38, 0.03, 0.38), (0.0, 0.015, 0.0), ORANGE)
+    # Step 2: the body in three slices, the middle one white; each slice tapers on.
+    cuts = (0.03, 0.32, 0.46, CONE_HEIGHT_M)
+    colours = (ORANGE, WHITE, ORANGE)
+    for (lower, upper), colour in zip(pairwise(cuts), colours, strict=True):
+        r0 = radius + (top - radius) * (lower - cuts[0]) / (cuts[-1] - cuts[0])
+        r1 = radius + (top - radius) * (upper - cuts[0]) / (cuts[-1] - cuts[0])
+        parts += prism(circle(r0, sides), Upright(lower, upper, r1 / r0), colour)
+    return merged(parts)
+
+
+def tecpro_run(blocks: int = 8, low: bool = False) -> list[PropMesh]:
+    """A straight run of `blocks` Tecpro blocks along x, alternating red and white."""
+    length, height, depth = TECPRO_BLOCK_M
+    pitch = length + TECPRO_GAP_M
+    parts: list[PropMesh] = []
+    for index in range(blocks):
+        # Step 1: each block's body; the high variant adds a stepped, chamfer-like top.
+        x = (index - (blocks - 1) / 2.0) * pitch
+        colour = TECPRO_COLOURS[index % len(TECPRO_COLOURS)]
+        body = height if low else height - 0.08
+        parts += box((length, body, depth), (x, body / 2.0, 0.0), colour)
+        if not low:
+            parts += box((length - 0.1, 0.08, depth - 0.1), (x, height - 0.04, 0.0), colour)
+    return merged(parts)

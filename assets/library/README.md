@@ -6,7 +6,7 @@ props stages integrate it (tracker tickets).
 
 | Path | What it is | Checked by |
 | --- | --- | --- |
-| `catalogue.json` | Material recipes on stock AC1 shaders: shader, every sampler (a pack role or a flat colour), every setting, regions, real tile size. | `scripts/checks/library.py` (`stb_plus.library.catalogue_problems`) |
+| `catalogue.json` | Material recipes on stock AC1 shaders: shader, every sampler (a library pack role, a shared style pack role, a flat colour, a track or a generated texture), every setting, regions, real tile size. | `scripts/checks/library.py` (`stb_plus.library.catalogue_problems`) |
 | `packs/<name>/` | Style packs in the same format as `assets/packs/` (`pack.json`, licence file, DDS textures). CC0 only. | `scripts/checks/licences.py` |
 
 ## Packs
@@ -17,7 +17,29 @@ props stages integrate it (tracker tickets).
 | `surfaces_mediterranean` | grass, scrub, bare, detailNormal | `ground_mediterranean` (Barcelona, Mugello, Portimão) |
 | `surfaces_arid` | grass, scrub, bare, detailNormal | `ground_arid` (Bahrain, Cholla Ridge) |
 | `surfaces_runoff` | gravelTrap, sandTrap, serviceRoad (+ `Normal`) | gravel and sand traps, service roads |
+| `surfaces_structures` | concrete, cladding (+ `Normal`) | `prop_concrete`, `prop_cladding` (marshal posts, grandstands, roofs) |
 | `surfaces_asphalt` | fresh, sealed, pit, aged (+ `Normal`) | asphalt off the racing surface, painted run-off |
+
+## Models (own work, built from code)
+
+| Model | Group | Triangles (high / low) |
+| --- | --- | --- |
+| `marshal_post` | `polish_props` | 134 / 38 |
+| `distance_board_300`, `_200`, `_100`, `_50` | `polish_props` | 38 / 14 |
+| `hoarding` | `polish_props` | 110 / 38 |
+| `cone` | `polish_props` | 156 / 66 |
+| `tecpro_run` | `polish_props` | 192 / 96 |
+| `light_pole` | `polish_structures` | 72 / 30 |
+| `start_gantry` | `polish_structures` | 172 / 48 |
+| `grandstand` | `polish_structures` | 384 / 84 |
+
+Signs draw with generated textures (`stb_plus.library.GENERATED`: `distance_300`, `distance_200`,
+`distance_100`, `distance_50`, `marshal_post`, `hoarding`), named in the catalogue as
+`{"generated": name}`; `GENERATED[name].build()` returns the DDS bytes.
+
+`stb_plus.library.build_model(name, low=False)` returns a `Model` (one mesh per catalogue
+material, kn5 frame, origin at the foot, front facing -z); the low variant's group ends in
+`_lod1`. `to_obj(model)` writes it for viewing in any 3D tool.
 
 Rebuild a pack from its pinned sources with `python scripts/assets/build_library_pack.py assets/library/packs/<name>`.
 
