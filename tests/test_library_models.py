@@ -10,6 +10,7 @@ from stb_plus.library import (
     PROPS_GROUP,
     STRUCTURES_GROUP,
     UV_PANEL,
+    build_gantry,
     build_model,
     load_catalogue,
     to_obj,
@@ -94,3 +95,14 @@ def test_obj_export_writes_every_vertex_and_face_in_blender_axes():
         [first[0], -first[2], first[1]], abs=1e-4
     )
     assert model.materials[0] in text
+
+
+def test_the_gantry_can_be_fitted_to_a_track_width():
+    # T-57 asks for the gantry's span to fit the track: columns sit just outside it.
+    for low in (False, True):
+        wide = build_gantry(30.0, low)
+        lo, hi = wide.bounds()
+        assert wide.name == "start_gantry"
+        assert wide.group == build_model("start_gantry", low).group
+        assert hi[0] - lo[0] > 30.0
+        assert hi[0] - lo[0] > build_model("start_gantry", low).bounds()[1][0] * 2

@@ -831,28 +831,28 @@
     },
     {
       "id": "prop_steel_galvanised",
-      "description": "Galvanised steel posts and frames; flat until the edges pack's galvanised steel can be shared.",
+      "description": "Galvanised steel posts and frames, sharing the edges pack's scanned steel so trackside metal matches the barriers.",
       "use": "prop",
-      "shader": "ksPerPixel",
+      "shader": "ksPerPixelNM",
       "regions": [
         "any"
       ],
       "tileM": 1.0,
       "samplers": {
         "txDiffuse": {
-          "flat": [
-            148,
-            152,
-            154,
-            255
-          ]
+          "stylePack": "tier2_edges",
+          "role": "steel"
+        },
+        "txNormal": {
+          "stylePack": "tier2_edges",
+          "role": "steelNormal"
         }
       },
       "properties": {
         "ksAmbient": 0.6,
         "ksDiffuse": 0.6,
-        "ksSpecular": 0.3,
-        "ksSpecularEXP": 20.0,
+        "ksSpecular": 0.35,
+        "ksSpecularEXP": 25.0,
         "ksEmissive": 0.0,
         "ksAlphaRef": 0.0
       }

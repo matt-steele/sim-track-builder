@@ -107,6 +107,13 @@ def build_model(name: str, low: bool = False) -> Model:
     return Model(name, group, tuple(spec.build(low)))
 
 
+def build_gantry(span_m: float, low: bool = False) -> Model:
+    """The start gantry fitted over a track `span_m` wide (columns just outside it)."""
+    spec = MODELS["start_gantry"]
+    group = spec.group + (LOW_SUFFIX if low else "")
+    return Model(spec.name, group, tuple(start_gantry(span_m, low)))
+
+
 def to_obj(model: Model) -> str:
     """Wavefront OBJ text of `model` in Blender's frame (Z up), one object per material.
 
