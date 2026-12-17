@@ -155,8 +155,34 @@ def colour_bytes(blocks: np.ndarray) -> np.ndarray:
     """BC1 colour blocks (n, 8) as uint8 for float RGB blocks (n, 16, 3).
 
     Always the four-colour mode (c0 > c1), which BC3 requires and opaque BC1 wants; a
-    flat block that rounds to one 565 colour uses index 0 everywhere.
+    flat block that rounds to one 565 colour uses index 0 everywhere. Blocks of one
+    colour (most of a road atlas's margins and plain areas) skip the axis search:
+    their bytes are exactly what it would give (T-72).
     """
+    flat = np.all(blocks == blocks[:, :1], axis=(1, 2))
+    out = np.zeros((len(blocks), 8), dtype=np.uint8)
+    # why: a flat block's axis search ends at both endpoints on its colour, index 0.
+    out[flat] = _endpoint_bytes(to_565(blocks[flat, 0]), to_565(blocks[flat, 0]))
+    out[~flat] = spread_colour_bytes(blocks[~flat])
+    return out
+
+
+def _endpoint_bytes(c0: np.ndarray, c1: np.ndarray, word: np.ndarray | None = None) -> np.ndarray:
+    """BC1 colour blocks (n, 8): endpoints `c0`, `c1` (RGB565) and 2-bit indices `word`.
+
+    No `word` means index 0 for every texel.
+    """
+    out = np.zeros((len(c0), 8), dtype=np.uint8)
+    for byte, value in enumerate((c0, c0 >> 8, c1, c1 >> 8)):
+        out[:, byte] = value & 0xFF
+    if word is not None:
+        for byte in range(4):
+            out[:, 4 + byte] = (word >> (8 * byte)) & 0xFF
+    return out
+
+
+def spread_colour_bytes(blocks: np.ndarray) -> np.ndarray:
+    """BC1 colour blocks (n, 8) for float RGB blocks (n, 16, 3), by the axis search."""
     # Step 1: endpoints at the block's extremes along its principal axis.
     mean = blocks.mean(axis=1)
     axis = principal_axis(blocks, mean)
@@ -171,12 +197,7 @@ def colour_bytes(blocks: np.ndarray) -> np.ndarray:
     indices = np.where((c0 == c1)[:, None], 0, np.argmin(distance, axis=2)).astype(np.uint32)
     # why: each index has its own bits, so the sum is their bitwise OR.
     word = np.sum(indices << (2 * np.arange(16, dtype=np.uint32)), axis=1, dtype=np.uint32)
-    out = np.zeros((len(blocks), 8), dtype=np.uint8)
-    for byte, value in enumerate((c0, c0 >> 8, c1, c1 >> 8)):
-        out[:, byte] = value & 0xFF
-    for byte in range(4):
-        out[:, 4 + byte] = (word >> (8 * byte)) & 0xFF
-    return out
+    return _endpoint_bytes(c0, c1, word)
 
 
 def alpha_bytes(alpha: np.ndarray) -> np.ndarray:

@@ -19,7 +19,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from stb_plus.scatter.probe import GroundProbe, nearest
+from stb_plus.scatter.nearest_points import nearest
+from stb_plus.scatter.probe import GroundProbe
 from stb_plus.scatter.rules import ScatterRule, ScatterSettings
 
 SQUARE_M_PER_HA = 10_000.0
