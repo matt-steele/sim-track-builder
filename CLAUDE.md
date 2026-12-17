@@ -1,0 +1,56 @@
+# Working in this repository
+
+Track Polish (`stb-blender_plus`): a Blender-based toolchain that upgrades tracks exported by Sim Track Builder (STB) for Formula Libre and Assetto Corsa 1. Never commit secrets, private links, thread URLs or machine details.
+
+## Start here
+
+Read `docs/BRIEF.md`, `docs/CONTEXT.md`, `docs/SCOPE-RULES.md` and `docs/PROCESS.md`. The engineering standards are the dev bible, `docs/DEV-STANDARDS.md`. Then:
+
+```sh
+scripts/context.sh              # these rules plus an index of the log
+scripts/context.sh kn5 schema   # plus only the log lines on your topic
+```
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `contract/` | The pinned schema (`PIN.json` + `schema/`), the example document and the fixtures (`.stbtrack` sources and AC export zips, built from STB at the commit in `PIN.json`). Never edit the schema here. |
+| `src/stb_plus/core/` | Core library, no `bpy`: kn5, AI and ini readers, package sources (folder or zip), naming rules, surface height queries. |
+| `src/stb_plus/contract/` | Pin check and document validation (schema plus rules the schema cannot express). |
+| `src/stb_plus/cli.py` | `stb-plus validate` and `stb-plus inspect`. |
+| `scripts/` | Chores and repository checks (`scripts/checks/`). |
+| `docs/DECISIONS.md` | Reversible choices: date, choice, alternatives, why. |
+| `log/slices/`, `log/threads/` | One note per slice; handoff notes for standing roles. |
+
+Each folder under `src/stb_plus/` is a category with one public entry point (its `__init__.py`); import from that, never from another category's internal files.
+
+## Commands
+
+| Chore | Command |
+| --- | --- |
+| Set up | `python -m pip install -e ".[dev]"` (Python version in `.python-version`) |
+| Run every CI gate before pushing | `scripts/check-all.sh` (`--fast` skips tests, `--list` lists gates) |
+| Validate a document | `stb-plus validate path/to/doc.json` |
+| Summarise an export | `stb-plus inspect contract/fixtures/ac-export/cholla_ridge_ac.zip` |
+
+## Rules that CI enforces
+
+- Lint and format (ruff, including docstrings, complexity at most 12, at most 4 parameters, nesting at most 3), strict types (mypy on `src/`), and `bpy` banned outside `stb_plus.blender`.
+- Files at most 250 code lines; functions under 50 lines (tests exempt from the function limit).
+- Every function runs in a test (`scripts/checks/function_coverage.py`) and line coverage stays at 90% or more.
+- The schema in use matches `contract/PIN.json` (`tests/test_contract.py`).
+- Never skip or disable a test to get green.
+
+## Hard rules
+
+- `sim-track-builder` is read only: no branches, commits, PRs or comments there. Schema changes only by PR there, made by that project; from here, write a proposal (field, reason, example) for Matt.
+- Import no STB code. The only inputs are the schema, the `.kn5` and other AC files, and the fixtures.
+- Physics meshes pass through unchanged (hash-checked).
+- Open assets only (CC0 or similar), each pack with its licence file. Never include the aerial photo from the Cholla Ridge approval file.
+- AC and Formula Libre tests happen on Matt's PC, supervised and agreed in advance.
+- The simulator is "Formula Libre".
+
+## Flow for a slice
+
+Name it `<Feature>: <outcome>`, state a one-line "done when" in the thread and at the top of its first PR, open small stacked PRs `(N/M)` with "Merge after #N", run `scripts/check-all.sh`, self-review the diff, log reversible choices in `docs/DECISIONS.md`, keep one note per slice in `log/slices/`. Merge commits only.
