@@ -1,0 +1,168 @@
+{
+  "name": "tier2_scatter_desert",
+  "description": "Tier 2 desert scatter: rocks, boulders, shrubs and dry grass clumps for arid tracks (Cholla Ridge). Textures here; the meshes are made in code (stb_plus.scatter.shapes).",
+  "licence": "CC0-1.0",
+  "licenceFile": "LICENSE.txt",
+  "textures": [
+    {
+      "role": "rock",
+      "file": "scatter_rock_diff.dds",
+      "format": "BC1",
+      "tileM": 1.8,
+      "meanLuma": 120,
+      "source": {
+        "asset": "Rock Boulder Dry",
+        "author": "Dimitrios Savva, Rico Cilliers",
+        "page": "https://polyhaven.com/a/rock_boulder_dry",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rock_boulder_dry/rock_boulder_dry_diff_1k.png",
+        "md5": "3903508680ae823cd0d3c843fccfdf5a"
+      },
+      "sha256": "21b13151fe4c1e1081387ca442c9bd025f9649b9614e4d599fd5941c614ed6d5",
+      "gain": 0.7651
+    },
+    {
+      "role": "shrub",
+      "file": "scatter_shrub_diff.dds",
+      "format": "BC1",
+      "tileM": 1.2,
+      "meanLuma": 70,
+      "source": {
+        "asset": "Forest Leaves 03",
+        "author": "Dimitrios Savva, Rob Tuytel",
+        "page": "https://polyhaven.com/a/forest_leaves_03",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/forest_leaves_03/forest_leaves_03_diff_1k.png",
+        "md5": "c3c1a2ee5c8cfe1a87049844fcb5920b"
+      },
+      "sha256": "1ba25297bde422cd253ae45ba77b1727c01287d269a09c9e53444edf1b8f9f04",
+      "gain": 1.2617
+    },
+    {
+      "role": "grass",
+      "file": "scatter_grass_diff.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "meanLuma": 115,
+      "source": {
+        "asset": "Withered Grass",
+        "author": "Charlotte Baglioni",
+        "page": "https://polyhaven.com/a/withered_grass",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/withered_grass/withered_grass_diff_1k.png",
+        "md5": "aaf94c41831f1f2e66aafb667bfb5677"
+      },
+      "sha256": "7a7268b3e008ce54d152ad0c810f5a03ff90fc1440be5052fcf624f7b2be5793",
+      "gain": 0.7626
+    }
+  ],
+  "scatter": {
+    "seed": 20261217,
+    "chunkM": 400.0,
+    "tileM": 64.0,
+    "clearanceM": 1.0,
+    "kinds": [
+      {
+        "kind": "grass",
+        "shape": "grass",
+        "texture": "grass",
+        "densityPerHa": 700.0,
+        "edgeM": [
+          3.0,
+          30.0
+        ],
+        "maxSlopeDeg": 28.0,
+        "classes": [
+          0,
+          20,
+          30,
+          60
+        ],
+        "scale": [
+          0.8,
+          1.6
+        ],
+        "radiusM": 0.45,
+        "sinkM": 0.02,
+        "lodOutM": 120.0,
+        "variants": 4,
+        "chunkM": 60.0
+      },
+      {
+        "kind": "shrub",
+        "shape": "shrub",
+        "texture": "shrub",
+        "densityPerHa": 60.0,
+        "edgeM": [
+          5.0,
+          110.0
+        ],
+        "maxSlopeDeg": 30.0,
+        "classes": [
+          0,
+          20,
+          30,
+          60
+        ],
+        "scale": [
+          1.0,
+          2.2
+        ],
+        "radiusM": 0.9,
+        "sinkM": 0.05,
+        "lodOutM": 250.0,
+        "variants": 4,
+        "chunkM": 125.0
+      },
+      {
+        "kind": "rock",
+        "shape": "rock",
+        "texture": "rock",
+        "densityPerHa": 30.0,
+        "edgeM": [
+          6.0,
+          110.0
+        ],
+        "maxSlopeDeg": 40.0,
+        "classes": [
+          0,
+          20,
+          30,
+          60
+        ],
+        "scale": [
+          0.2,
+          0.9
+        ],
+        "radiusM": 1.4,
+        "sinkM": 0.0,
+        "lodOutM": 400.0,
+        "variants": 5,
+        "chunkM": 200.0
+      },
+      {
+        "kind": "boulder",
+        "shape": "rock",
+        "texture": "rock",
+        "densityPerHa": 2.0,
+        "edgeM": [
+          15.0,
+          120.0
+        ],
+        "maxSlopeDeg": 35.0,
+        "classes": [
+          0,
+          20,
+          30,
+          60
+        ],
+        "scale": [
+          1.5,
+          3.0
+        ],
+        "radiusM": 1.4,
+        "sinkM": 0.1,
+        "lodOutM": 800.0,
+        "variants": 5,
+        "chunkM": 400.0
+      }
+    ]
+  }
+}
