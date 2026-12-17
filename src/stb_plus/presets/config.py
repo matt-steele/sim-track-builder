@@ -1,16 +1,17 @@
 """Low, Medium and High presets: one JSON config file, loaded and checked (FR-16, FR-17).
 
 Each preset gives LOD distances (`lodOutM`, metres, per top-level kn5 group this
-project adds) and performance budgets for the written package. The budgets are
-placeholders until a reference GPU is chosen (NFR-8); the file says so with
-`budgetsConfirmed`. The file is untrusted input: unknown or missing fields, wrong
-types and negative numbers are refused with a clear error.
+project adds; `lodInM` where a far variant takes over from a near one) and
+performance budgets for the written package. The budgets are placeholders until
+a reference GPU is chosen (NFR-8); the file says so with `budgetsConfirmed`. The
+file is untrusted input: unknown or missing fields, wrong types and negative
+numbers are refused with a clear error.
 """
 
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -23,7 +24,7 @@ OWN_GROUP_PREFIX = "polish_"
 MIB = 1024 * 1024
 """Bytes in a mebibyte, for `textureMiB`."""
 TOP_KEYS = frozenset({"default", "budgetsConfirmed", "note", "presets"})
-PRESET_KEYS = frozenset({"lodOutM", "budgets"})
+PRESET_KEYS = frozenset({"lodOutM", "lodInM", "budgets"})
 BUDGET_KEYS = {
     "drawnTriangles": "drawn_triangles",
     "drawCalls": "draw_calls",
@@ -67,6 +68,9 @@ class Preset:
     lod_out_m: dict[str, float]
     """Draw distance per top-level group (`polish_*`), metres; 0 means always drawn."""
     budgets: Budgets
+    lod_in_m: dict[str, float] = field(default_factory=dict)
+    """Distance a group starts drawing, metres (0 when absent): a far, low-detail variant
+    (`polish_props_lod1`) starts where its near one's `lodOutM` stops."""
 
 
 @dataclass(frozen=True)
@@ -103,20 +107,35 @@ def parse_presets(raw: object) -> PresetSet:
 
 
 def _preset(name: str, raw: object) -> Preset:
-    """One preset: `polish_*` groups with distances of 0 or more, and every budget."""
+    """One preset: `polish_*` group distances of 0 or more, and every budget.
+
+    Every `lodInM` group must have a `lodOutM` that is 0 (always) or beyond its `lodInM`.
+    """
+    # Step 1: draw distances, and where each far variant starts.
     entry = _exact_keys(raw, PRESET_KEYS, name)
-    lods = entry["lodOutM"]
-    if not isinstance(lods, dict):
-        raise PresetError(f"{name}: lodOutM must be a JSON object")
-    for group, distance in lods.items():
-        if not group.startswith(OWN_GROUP_PREFIX):
-            raise PresetError(f"{name}: lodOutM group {group!r} must start {OWN_GROUP_PREFIX}")
-        _number(distance, f"{name}: lodOutM {group}")
+    lod_out = _distances(entry["lodOutM"], f"{name}: lodOutM")
+    lod_in = _distances(entry["lodInM"], f"{name}: lodInM")
+    for group, start in lod_in.items():
+        end = lod_out.get(group)
+        if end is None or (end != 0 and end <= start):
+            raise PresetError(f"{name}: {group} needs a lodOutM of 0 or beyond its lodInM")
+    # Step 2: every budget, a whole number.
     budgets = _exact_keys(entry["budgets"], frozenset(BUDGET_KEYS), f"{name}: budgets")
     for key, value in budgets.items():
         _number(value, f"{name}: budgets {key}", whole=True)
     fields = {BUDGET_KEYS[key]: value for key, value in budgets.items()}
-    return Preset(name, {g: float(d) for g, d in lods.items()}, Budgets(**fields))
+    return Preset(name, lod_out, Budgets(**fields), lod_in)
+
+
+def _distances(raw: object, where: str) -> dict[str, float]:
+    """Group distances from JSON: `polish_*` names, numbers of 0 or more, as floats."""
+    if not isinstance(raw, dict):
+        raise PresetError(f"{where} must be a JSON object")
+    for group, distance in raw.items():
+        if not group.startswith(OWN_GROUP_PREFIX):
+            raise PresetError(f"{where} group {group!r} must start {OWN_GROUP_PREFIX}")
+        _number(distance, f"{where} {group}")
+    return {group: float(distance) for group, distance in raw.items()}
 
 
 def _number(value: object, where: str, whole: bool = False) -> None:
