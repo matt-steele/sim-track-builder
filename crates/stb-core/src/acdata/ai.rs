@@ -8,6 +8,7 @@
 //! decoded yet; the reader ignores trailing bytes and the writer omits them.
 
 mod encode;
+mod ideal;
 mod open;
 mod profile;
 mod run;
@@ -18,9 +19,10 @@ use crate::math::Vec3;
 use crate::track::{Centreline, Frame};
 pub use encode::Ends;
 use encode::encode;
+pub use ideal::{IDEAL_VERSION, ideal_stretch, write_ideal_line};
 pub use open::{SpeedLimit, write_pit_lane};
 use profile::speed_profile;
-pub use run::{run_out_m, run_points, write_racing_line, write_run};
+pub use run::{racing_line_points, run_out_m, run_points, write_racing_line, write_run};
 
 /// File version written and read.
 pub const VERSION: i32 = 7;
@@ -33,7 +35,7 @@ const DETAIL_FLOATS: usize = 18;
 /// Bytes per detail record.
 const DETAIL_BYTES: usize = DETAIL_FLOATS * 4;
 /// The value AC writes in the `direction` slot of every Mugello record.
-const DIRECTION: f32 = -1.0;
+pub(crate) const DIRECTION: f32 = -1.0;
 /// Radius reported on straights, metres, as a stand-in for infinity.
 pub const STRAIGHT_RADIUS_M: f64 = 10_000.0;
 /// Standard gravity, m/s², for lateral acceleration in g.

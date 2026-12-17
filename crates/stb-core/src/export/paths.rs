@@ -12,6 +12,8 @@ pub(super) const MAP_INI: &str = "data/map.ini";
 pub(super) const LIGHTING_INI: &str = "data/lighting.ini";
 /// The hotlap challenge's checkpoints (T-193).
 pub(super) const OVERLAYS_INI: &str = "data/overlays.ini";
+/// The line the hotlap challenge times the run against (T-193).
+pub(super) const IDEAL_LINE: &str = "data/ideal_line.ai";
 /// The named parts of the lap, written when the track has named corners.
 pub(super) const SECTIONS_INI: &str = "data/sections.ini";
 /// The AI line.
@@ -28,12 +30,13 @@ pub(super) const PREVIEW_PNG: &str = "ui/preview.png";
 pub(super) const MAP_PNG: &str = "map.png";
 
 /// Every file besides the `.kn5`.
-pub(super) const REQUIRED_FILES: [&str; 10] = [
+pub(super) const REQUIRED_FILES: [&str; 11] = [
     MODELS_INI,
     SURFACES_INI,
     MAP_INI,
     LIGHTING_INI,
     OVERLAYS_INI,
+    IDEAL_LINE,
     FAST_LANE,
     UI_JSON,
     OUTLINE_PNG,
