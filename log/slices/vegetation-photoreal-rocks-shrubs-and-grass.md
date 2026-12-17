@@ -12,12 +12,13 @@
 
 ## Shared files
 
-`core/packs.py` (models list), `core/dds_encode.py` (opt-in `alpha_ref`), `build/kn5_scatter.py`, `blender/scatter.py`.
+`core/packs.py` (models list), `core/dds_encode.py` (opt-in `alpha_ref`), `build/kn5_scatter.py`, `blender/scatter.py`; PR 3: one line each in `build/export.py`, `blender/pipeline.py` and `build/__init__.py` (`with_terrain_scatter` after `prepare_terrain`).
 
 ## Status
 
 - PR 1: core only; the desert pack still draws the procedural shapes.
 - PR 2: `stb-plus export` on Cholla r2 passes every check with 17,584 grass clumps, 3,235 shrubs, 1,675 rocks and 120 boulders; package 30.2 MB zipped (code-made scatter: 46 MB), High budgets pass. The asset bake takes about 3 minutes (`scripts/assets/build_scatter_pack.sh`).
+- PR 3: with terrain and the Cholla ingest artefact: 17,928 grass clumps, 4,237 shrubs, 2,363 rocks, 340 boulders on the editor's ground and the terrain; 0.97 M drawn triangles, 453 draw calls; 39.6 MB zipped with the terrain.
 
 ## Next
 

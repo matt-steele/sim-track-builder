@@ -14,10 +14,12 @@ import numpy as np
 from stb_plus.build.kn5_terrain import HORIZON_GROUP, TERRAIN_GROUP
 from stb_plus.build.physics import physics_meshes
 from stb_plus.build.road_look import STOCK_SHADERS
-from stb_plus.build.terrain_plan import ground_meshes
+from stb_plus.build.terrain_plan import TerrainPart, ground_meshes
 from stb_plus.core import FormatError, Kn5, Node, TrackPackage, decode_dds
 from stb_plus.terrain import ground_border
 
+SEAM_PROBLEMS = ("terrain seam", "horizon seam", "terrain overlap")
+"""Starts of the problems that mean the terrain does not meet its neighbours."""
 SEAM_DECIMALS = 3
 """Seam vertices must match to the millimetre."""
 
@@ -126,3 +128,22 @@ def edge_problems(terrain: list[Node], horizon: list[Node]) -> list[str]:
     return (
         [f"horizon seam: {cracks} terrain edge vertices have no horizon vertex"] if cracks else []
     )
+
+
+def terrain_report(part: TerrainPart | None, problems: list[str]) -> dict[str, object]:
+    """The build report's terrain line: what was built, from what, and whether it fits.
+
+    `problems` are the export's; the seam passes when none is about the seams.
+    """
+    if part is None:
+        return {"built": False}
+    build, horizon = part.build, part.horizon
+    return {
+        "built": True,
+        "vertices": len(build.positions),
+        "triangles": len(build.triangles),
+        "rings": build.rings,
+        "horizonTriangles": len(horizon.build.triangles) if horizon is not None else 0,
+        "realData": build.land_cover.classes is not None,
+        "seamPassed": not any(p.startswith(SEAM_PROBLEMS) for p in problems),
+    }

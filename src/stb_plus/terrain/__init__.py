@@ -11,6 +11,7 @@ from stb_plus.terrain.build import (
     TerrainOptions,
     TerrainSources,
     build_terrain,
+    detailed_distances,
     far_field,
     ring_distances,
 )
@@ -68,6 +69,7 @@ __all__ = [
     "build_terrain",
     "convex_hull",
     "default_terrain_look",
+    "detailed_distances",
     "far_field",
     "fit_frame",
     "ground_border",

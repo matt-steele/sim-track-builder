@@ -895,7 +895,7 @@
         "densityPerHa": 1400.0,
         "edgeM": [
           3.0,
-          30.0
+          40.0
         ],
         "maxSlopeDeg": 28.0,
         "scale": [
@@ -934,7 +934,7 @@
         "densityPerHa": 60.0,
         "edgeM": [
           5.0,
-          110.0
+          250.0
         ],
         "maxSlopeDeg": 30.0,
         "scale": [
@@ -1002,7 +1002,7 @@
         "densityPerHa": 2.0,
         "edgeM": [
           15.0,
-          120.0
+          250.0
         ],
         "maxSlopeDeg": 35.0,
         "scale": [
