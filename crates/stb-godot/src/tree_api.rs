@@ -11,6 +11,11 @@ use crate::TrackSession;
 use crate::glue::{made, outcome, points};
 use crate::session::{Session, TreeBandView};
 
+// Placed structures (T-047) have a bridge file of their own beside this one; it is
+// declared here so `lib.rs` stays within its size limit.
+#[path = "structure_api.rs"]
+mod structure_api;
+
 /// A map position as the session takes it.
 fn map(at: Vector2) -> [f64; 2] {
     [f64::from(at.x), f64::from(at.y)]

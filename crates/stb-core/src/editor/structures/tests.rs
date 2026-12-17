@@ -109,3 +109,30 @@ fn structures_save_and_load_and_a_bad_field_is_kept_as_read() {
     }
     assert!(take_structures(&mut Map::new()).is_empty());
 }
+
+#[test]
+fn the_export_spec_carries_the_structures() {
+    let mut editor = Editor::default();
+    editor.open(doc(), 0).unwrap();
+    editor
+        .add_structure(StructureKind::Gantry, (3.0, 4.0), 1)
+        .unwrap();
+    let spec = editor.with_structures(ExportSpec::new("t"));
+    assert_eq!(spec.scene.structures, editor.document().structures());
+    assert_eq!(spec.scene.structures.len(), 1);
+}
+
+#[test]
+fn each_field_reads_back_what_it_sets() {
+    let mut d = doc();
+    let id = d.add_structure(StructureKind::Building, 0.0, 0.0).unwrap();
+    for (field, value) in [
+        (StructureField::Rotation, 45.0),
+        (StructureField::Width, 12.0),
+        (StructureField::Depth, 7.0),
+        (StructureField::Height, 9.0),
+    ] {
+        d.set_structure_field(&id, field, value).unwrap();
+        assert_eq!(field.get(&d.structures()[0]), value);
+    }
+}

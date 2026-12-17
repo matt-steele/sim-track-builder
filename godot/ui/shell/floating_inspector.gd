@@ -12,6 +12,9 @@ const CARD_ID := "inspector"
 
 ## Room kept free at the canvas's right for the view column, pixels.
 var keep_right := 0.0
+## Whether the card is held back, as while driving the racing line, when it would cover
+## the road and the drive hint. The selection is kept and comes back with the card.
+var suppressed := false
 ## The inspector panels, in the order added.
 var panels: Array[Control] = []
 
@@ -34,6 +37,12 @@ func has_selection() -> bool:
 	return panels.any(func(panel: Control) -> bool: return panel.visible)
 
 
+## Holds the card back (or lets it show again) without touching the selection.
+func set_suppressed(on: bool) -> void:
+	suppressed = on
+	sync()
+
+
 ## Shows the card while something is selected, sized to it. Only the most specific
 ## selection shows: panels added later (a kerb, a wall) win over earlier ones (the
 ## element under them), so the card holds one thing at a time.
@@ -43,7 +52,7 @@ func sync() -> void:
 		if panels[k].visible and shown:
 			panels[k].visible = false
 		shown = shown or panels[k].visible
-	visible = shown
+	visible = shown and not suppressed
 	if visible:
 		fit_height()
 

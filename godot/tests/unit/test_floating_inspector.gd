@@ -58,3 +58,13 @@ func test_only_the_most_specific_selection_shows() -> void:
 	kerb.visible = true
 	inspector.sync()
 	check(kerb.visible and not inspector.panels[0].visible, "the element showed under the kerb")
+
+
+func test_suppressed_card_hides_but_keeps_the_selection() -> void:
+	var inspector := _inspector()
+	inspector.panels[0].visible = true
+	inspector.sync()
+	inspector.set_suppressed(true)
+	check(not inspector.visible and inspector.has_selection(), "shown while suppressed, or selection lost")
+	inspector.set_suppressed(false)
+	check(inspector.visible, "not back after the hold ends")

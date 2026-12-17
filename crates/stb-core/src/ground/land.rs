@@ -24,6 +24,7 @@ mod edge;
 mod error;
 mod grid;
 mod holes;
+mod quiet;
 mod seams;
 mod shaping;
 mod sources;
@@ -281,9 +282,10 @@ fn height_along(a: Node, b: Node, p: Point2<f64>) -> f64 {
 }
 
 /// `work`'s result, or `None` if it panicked. `spade` panics when it splits constraints
-/// that almost coincide; the land turns that into an error instead of aborting the export.
+/// that almost coincide; the land turns that into an error instead of aborting the export
+/// (and prints nothing, see [`quiet`]).
 fn caught<T>(work: impl FnOnce() -> T) -> Option<T> {
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).ok()
+    quiet::quiet_catch(work)
 }
 
 /// Adds each seam segment to `cdt` as a constraint. The seams are a planar graph, so a
