@@ -2,7 +2,7 @@
 
 **Done when:** Cholla Ridge as saved, with its verge band, exports with no ground-gaps errors (CI fixture included)
 
-**Status:** in progress (PR open)
+**Status:** merged (PR #415)
 
 ## What exists now
 

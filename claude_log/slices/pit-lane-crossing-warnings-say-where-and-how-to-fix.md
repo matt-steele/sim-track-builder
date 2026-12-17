@@ -2,7 +2,7 @@
 
 **Done when:** A pit lane that crosses the track with too little room, or at a very shallow angle, warns with where on the lap, the room it has, a bridge height that fits and what to move
 
-**Status:** in progress (1 PR)
+**Status:** merged (PR #417)
 
 ## What exists now
 

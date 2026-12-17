@@ -275,6 +275,8 @@ func _ready() -> void:
 	map_area.preview.runoff_picked.connect(pick_runoff.bind(true))
 	map_area.preview.runoff_edited.connect(on_edited)
 	map_area.preview.sky_edited.connect(on_sky_edited)
+	# The Selection card would cover the road and the drive hint while driving.
+	map_area.preview.drive_changed.connect(inspector.set_suppressed)
 	map_area.preview.terrain_point_picked.connect(pick_terrain_point)
 	map_area.preview.terrain_tapped.connect(terrain_panel.add_point)
 	_restore_state()
