@@ -69,6 +69,7 @@ fn the_summary_says_what_was_made_and_how_close() {
         closed: true,
         max_error_m: 3.25,
         mean_error_m: 0.9,
+        pit: PitOutcome::None,
     };
     let text = report.summary();
     assert!(text.contains("12 elements") && text.contains("3.2 m") && text.contains("0.9 m"));
@@ -78,6 +79,16 @@ fn the_summary_says_what_was_made_and_how_close() {
         ..report
     };
     assert!(open.summary().contains("Auto-close"));
+    let replaced = TraceReport {
+        pit: PitOutcome::Replaced,
+        ..report
+    };
+    assert!(replaced.summary().contains("pit lane was rebuilt"));
+    let dropped = TraceReport {
+        pit: PitOutcome::Dropped,
+        ..report
+    };
+    assert!(dropped.summary().contains("pit lane, so it was removed"));
 }
 
 #[test]
