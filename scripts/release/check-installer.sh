@@ -15,7 +15,14 @@ EXTENSION_LOADED="Initialize godot-rust"
 platform="${1:?usage: $0 <platform> <installer>}"
 installer="${2:?missing installer}"
 work="$(mktemp -d "${TMPDIR:-/tmp}/stb-installer-check.XXXXXX")"
-trap 'chmod -R u+w "$work" 2>/dev/null; rm -rf "$work"; [ -z "${mount:-}" ] || hdiutil detach -quiet "$mount" || true' EXIT
+# Cleans up on exit: unmounts a disk image first (the mount sits inside the work folder
+# and is read-only), then makes the Linux copy writable again and deletes everything.
+cleanup() {
+  if [ -n "${mount:-}" ]; then hdiutil detach -quiet "$mount" || true; fi
+  chmod -R u+w "$work" 2>/dev/null || true
+  rm -rf "$work"
+}
+trap cleanup EXIT
 chmod +x "$installer" 2>/dev/null || true
 
 # 1. Install into the throwaway folder and find the payload (godot-app and project).
