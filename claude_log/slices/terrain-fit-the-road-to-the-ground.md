@@ -2,7 +2,7 @@
 
 **Done when:** On a hilly track, Fit to terrain places elevation markers so the road centre follows the ground within an editable band and grade, and the land holds the road's level for the Hold distance, then slopes over the Falloff to meet the terrain, with per-marker overrides, in the 3D preview and the export
 
-**Status:** in progress (T-227 #341, T-228 #344, T-229 #347, T-230 next PR)
+**Status:** merged (T-227 #341, T-228 #344, T-229 #347, T-230 #350)
 
 ## What exists now
 
@@ -34,6 +34,8 @@
 - The gap fill between close roads, and seams of areas away from the road, still use the plain
   falloff settings and the nearest road's shape respectively; revisit if the look needs it.
 - A supervised look at a real GeoTIFF export in the 3D preview (Matt).
+
+- Optional review nits left: the 1% minimum grade in `terrain_fit.gd` is a literal (take it from `fit_limits()`); a steep stretch across the start line reports as two; "1 stretches are" plural; `replace_all` reports `manual` as 0; the fit's merge key lets two quick clicks be one undo step; export gives pit and run-off seams the nearest main-road shape.
 
 ## Wrap-up
 
