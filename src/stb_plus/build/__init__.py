@@ -4,6 +4,18 @@ Public entry point of the `build` category; no Blender dependency.
 """
 
 from stb_plus.build.axes import from_blender, to_blender
+from stb_plus.build.choices import (
+    AUTO,
+    STAGES,
+    BuildChoices,
+    ChoiceError,
+    ChoiceLists,
+    check_choices,
+    choice_lists,
+    chosen_document,
+    planned,
+    without_stages,
+)
 from stb_plus.build.conform import DEFAULT_TOLERANCE_M, ConformReport, conform
 from stb_plus.build.dressing import road_edges, track_dressing
 from stb_plus.build.edge_check import edge_problems
@@ -82,6 +94,7 @@ from stb_plus.build.wear_maps import NEUTRAL, WEAR_PX, WearMaps, road_wear
 
 __all__ = [
     "ATLAS_PX",
+    "AUTO",
     "COLUMNS",
     "DEFAULT_PACK",
     "DEFAULT_TOLERANCE_M",
@@ -92,10 +105,14 @@ __all__ = [
     "REPLACED_SURFACES",
     "ROAD_GROUP",
     "RUNOFF_GROUP",
+    "STAGES",
     "STOCK_SHADERS",
     "TERRAIN_GROUP",
     "WEAR_PX",
+    "BuildChoices",
     "BuildPlan",
+    "ChoiceError",
+    "ChoiceLists",
     "ConformReport",
     "EdgeBuild",
     "EdgeLook",
@@ -115,6 +132,9 @@ __all__ = [
     "WearMaps",
     "blended",
     "build_edges",
+    "check_choices",
+    "choice_lists",
+    "chosen_document",
     "chunk_node_name",
     "chunk_rows",
     "conform",
@@ -134,6 +154,7 @@ __all__ = [
     "passthrough_problems",
     "physics_manifest",
     "physics_meshes",
+    "planned",
     "polished_models",
     "prepare",
     "prepare_terrain",
@@ -173,5 +194,6 @@ __all__ = [
     "with_scatter",
     "with_terrain",
     "with_terrain_scatter",
+    "without_stages",
     "worn_look",
 ]

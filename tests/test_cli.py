@@ -8,7 +8,7 @@ import pytest
 
 from builders import package_files, string, write_zip
 from stb_plus import __version__
-from stb_plus.build import ExportOptions
+from stb_plus.build import BuildChoices, ExportOptions
 from stb_plus.cli import EXIT_ERROR, EXIT_FAILED, EXIT_OK, main
 from stb_plus.terrain import TerrainSources
 
@@ -109,11 +109,27 @@ def test_export_passes_replace_and_preset_through(tmp_path, monkeypatch):
     )
     assert run(*base)[0] == EXIT_OK
     assert run(*base, "--replace", "--preset", "low", "--no-terrain")[0] == EXIT_OK
+    # T-103 (FR-29): the panel's choices are export options too.
+    choices = ("--region", "arid", "--bands", "blue_red", "--skip", "props,scatter")
+    assert run(*base, *choices, "--skip", "edges")[0] == EXIT_OK
     # T-49: terrain is built by default, from the document's heightmap (none here).
+    chosen = BuildChoices("arid", "blue_red", None, frozenset({"props", "scatter", "edges"}))
     assert seen == [
         ExportOptions(terrain=TerrainSources()),
-        ExportOptions(replace=True, preset="low"),
+        ExportOptions(replace=True, choices=BuildChoices(preset="low")),
+        ExportOptions(choices=chosen, terrain=TerrainSources()),
     ]
+
+
+def test_export_refuses_an_unknown_stage_or_region(tmp_path):
+    # T-103: argparse refuses a region not on offer; an unknown stage is an error line.
+    package = write_zip(tmp_path / "demo_ac.zip", package_files())
+    base = ("export", str(EXAMPLE), str(package), str(tmp_path / "out"))
+    code, text = run(*base, "--skip", "terrain,lights")
+    assert code == EXIT_ERROR
+    assert "no stage lights" in text
+    with pytest.raises(SystemExit):
+        main([*base, "--region", "lunar"], io.StringIO())
 
 
 def test_compat_passes_the_editors_export_against_every_profile():

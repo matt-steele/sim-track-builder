@@ -5,6 +5,7 @@ Public entry point of the `blender` category. Kept thin: every decision is made 
 headless Blender job in CI (`scripts/blender/build.sh`).
 """
 
-from stb_plus.blender.pipeline import BuildOptions, run
+from stb_plus.blender.pipeline import BuildOptions
+from stb_plus.blender.steps import BUILD_STEPS, BuildState, build_runner, run
 
-__all__ = ["BuildOptions", "run"]
+__all__ = ["BUILD_STEPS", "BuildOptions", "BuildState", "build_runner", "run"]

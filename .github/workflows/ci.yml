@@ -64,6 +64,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build Cholla Ridge and render its pictures
         uses: ./.github/actions/build-cholla
+      # The Track Polish panel (T-105): registers, fills in the export from the document,
+      # offers the core's choices and unregisters cleanly. Its build runs the steps above.
+      - name: Add-on smoke test
+        run: |
+          "$(scripts/blender/fetch.sh)" -b --factory-startup --python-exit-code 1 \
+            --python scripts/blender/addon_smoke.py
       # Every picture must match its golden in tests/visual/goldens/ and the control
       # picture must fail; refresh goldens with scripts/goldens.sh (CI-made only).
       - name: Visual check

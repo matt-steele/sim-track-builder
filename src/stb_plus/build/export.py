@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from stb_plus.budgets import budget_problems, budget_report, package_cost
+from stb_plus.build.choices import BuildChoices, check_choices, planned
 from stb_plus.build.edge_look import EdgeLook
 from stb_plus.build.editor_trees import hidden_trees
 from stb_plus.build.export_notes import build_problems, service_note
@@ -35,7 +36,7 @@ from stb_plus.build.kn5_terrain import with_terrain
 from stb_plus.build.kn5_trim import trim_undrawn
 from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import PhysicsMesh, physics_meshes
-from stb_plus.build.plan import BuildPlan, prepare
+from stb_plus.build.plan import BuildPlan
 from stb_plus.build.props_look import props_look
 from stb_plus.build.road_look import (
     LICENCE_FOLDER,
@@ -44,7 +45,6 @@ from stb_plus.build.road_look import (
     licence_files,
     worn_look,
 )
-from stb_plus.build.scatter_terrain import terrain_and_scatter
 from stb_plus.build.terrain_check import terrain_problems, terrain_report
 from stb_plus.build.terrain_plan import terrain_licences
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
@@ -74,12 +74,12 @@ run-off (asphalt off the track), and the kept off-road marks are lines."""
 
 @dataclass(frozen=True)
 class ExportOptions:
-    """How `export_track` runs: whether to replace an earlier export, and the preset."""
+    """How `export_track` runs: whether to replace an earlier export, and the choices."""
 
     replace: bool = False
     """Remove an earlier export of the track in the output folder first."""
-    preset: str | None = None
-    """Preset name (`low`, `medium`, `high`); None means the config's default."""
+    choices: BuildChoices = field(default_factory=BuildChoices)
+    """Region, band scheme, preset and stages left out (`choices.BuildChoices`)."""
     terrain: TerrainSources | None = None
     """Sources of the terrain beyond the editor's ground; None builds no terrain."""
 
@@ -317,16 +317,15 @@ def export_track(
     overall `passed`. Nothing is written when the road fails the conformance check.
     With `options.replace`, an earlier export of the track in `out_root` is removed
     first (see `remove_earlier_export`); without it, an existing folder is refused.
-    Raises PresetError for an unknown `options.preset`, before anything is read.
+    Raises ChoiceError or PresetError for a choice not on offer, before anything is read.
     """
-    # Step 1: the preset, the source package and the build plan.
+    # Step 1: the choices, the source package and the build plan they ask for.
     options = options or ExportOptions()
-    preset = load_presets().get(options.preset)
+    check_choices(options.choices)
+    load_presets().get(options.choices.preset)
     source = open_source(package_path)
     package = load_package(source)
-    plan = replace(prepare(document, package), preset=preset)
-    if options.terrain is not None:
-        plan = terrain_and_scatter(plan, package, options.terrain)
+    plan = planned(document, package, options.choices, options.terrain)
     conform = plan.conform.summary()
     if not plan.conform.passed:
         return {"conform": conform, "export": None, "passed": False}

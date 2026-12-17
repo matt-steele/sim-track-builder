@@ -1,0 +1,191 @@
+"""The Blender build as named steps: what the headless build and the panel both run.
+
+`run` (the headless build, `scripts/blender/build.sh`) runs every step in a loop;
+the panel (`addon.py`) runs one step per timer tick so the viewport fills as it goes.
+Steps: read the export, plan (outside-Blender logic, with the person's choices),
+empty the scene, the road and the editor's meshes, kerbs and barriers, terrain,
+run-off, scatter, props, the AO bake into the road atlas, save, reopen and check,
+then write the polished AC package beside the `.blend` and check it. Like the
+`.blend`, the package folder is replaced on every run.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import asdict, dataclass, field, replace
+from typing import Any
+
+import bpy
+
+from stb_plus.blender import edges, props, runoff, scatter, terrain
+from stb_plus.blender.bake import bake_ao
+from stb_plus.blender.pipeline import (
+    HIDDEN_IN_BAKE,
+    BuildOptions,
+    atlas_report,
+    check_version,
+    dressing_meshes,
+    populate,
+    verify,
+)
+from stb_plus.build import (
+    check_choices,
+    default_look,
+    export_package,
+    planned,
+    remove_earlier_export,
+    road_atlas,
+    shown_visuals,
+    terrain_report,
+    terrain_sources,
+    worn_look,
+)
+from stb_plus.core import load_package, open_source
+from stb_plus.panel import Step, StepRunner
+
+CLEARED = ("objects", "meshes", "materials", "images", "collections", "node_groups")
+"""`bpy.data` collections emptied when the panel starts a build in the open file."""
+
+
+@dataclass
+class BuildState:
+    """What the steps share: the options, then each step's results, then the report."""
+
+    options: BuildOptions
+    started: float = field(default_factory=time.monotonic)
+    values: dict[str, Any] = field(default_factory=dict)
+    """Results by name (document, source, package, plan, look, atlas, road, physics)."""
+    problems: list[str] = field(default_factory=list)
+    report: dict[str, Any] = field(default_factory=dict)
+
+
+def _read(state: BuildState) -> None:
+    """Reads the document (checking its version and the choices) and the AC package."""
+    options = state.options
+    document = json.loads(options.document.read_text(encoding="utf-8"))
+    check_version(document)
+    check_choices(options.choices)
+    source = open_source(options.package)
+    state.values |= {"document": document, "source": source, "package": load_package(source)}
+
+
+def _plan(state: BuildState) -> None:
+    """The build plan with the choices applied, the road's worn look and its AO atlas."""
+    options, values = state.options, state.values
+    document, package = values["document"], values["package"]
+    sources = None
+    if "terrain" not in options.choices.skip:
+        sources = terrain_sources(document, options.document.parent, options.terrain)
+    plan = planned(document, package, options.choices, sources)
+    look = worn_look(default_look(), plan.grid, values["source"], plan.markings)
+    atlas = road_atlas(plan.grid, look.pack.textures["detail"].tile_m)
+    values |= {"plan": plan, "look": look, "atlas": atlas}
+
+
+def _scene(state: BuildState) -> None:
+    """An empty scene: factory settings headless, or the open file emptied in the panel."""
+    if not state.options.keep_ui:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        return
+    # why: factory settings would also reset the person's UI and unload the add-on.
+    for name in CLEARED:
+        blocks = getattr(bpy.data, name)
+        bpy.data.batch_remove(list(blocks))
+
+
+def _road(state: BuildState) -> None:
+    """The road chunks with their materials, and the editor's physics and visual meshes."""
+    values = state.values
+    road, physics = populate(values["plan"], values["atlas"], values["look"])
+    values |= {"road": road, "physics": physics}
+
+
+def _terrain(state: BuildState) -> None:
+    """The terrain beyond the editor's ground (nothing when the plan has none)."""
+    terrain.add_terrain(state.values["plan"], state.values["package"])
+
+
+def _runoff(state: BuildState) -> None:
+    """The run-off surfaces and service roads, hiding the physics they draw for."""
+    runoff.add_runoff(state.values["plan"])
+
+
+def _bake(state: BuildState) -> None:
+    """Bakes AO into the road atlas, with the physics road and kerbs out of the way."""
+    values = state.values
+    hidden = [o for o in values["physics"] if o.get("stb_surface") in HIDDEN_IN_BAKE]
+    values["look"] = replace(values["look"], ao=bake_ao(values["road"], hidden))
+
+
+def _save(state: BuildState) -> None:
+    """Saves the `.blend`, keeping the road's final look in the plan for the export."""
+    values, output = state.values, state.options.output
+    values["plan"] = replace(values["plan"], look=values["look"])
+    output.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(output))
+
+
+def _check(state: BuildState) -> None:
+    """Reopens the saved file and checks the physics meshes, the road and the dressing."""
+    state.problems = verify(state.options.output, state.values["plan"], state.options.bake)
+
+
+def _export(state: BuildState) -> None:
+    """Writes the polished AC package beside the `.blend`, checks it, writes the report."""
+    options, values = state.options, state.values
+    plan, package = values["plan"], values["package"]
+    # why: an earlier run's folder would make export_package refuse (exit 2 on a rerun);
+    # the input package is never removed, even when it sits where the output goes.
+    remove_earlier_export(options.output.parent, package.track_id, options.package)
+    export = export_package(plan, package, values["source"], options.output.parent)
+    state.report = {
+        "output": options.output.name,
+        "aoAtlas": atlas_report(values["atlas"], values["look"]),
+        "trackId": values["document"]["meta"]["trackId"],
+        "roadChunks": len(plan.road),
+        "physicsMeshes": len(plan.physics),
+        "visualMeshes": len(shown_visuals(plan)),
+        **dressing_meshes(plan),
+        "conform": asdict(plan.conform)
+        | {"passed": plan.conform.passed, "problems": plan.conform.problems},
+        "export": export.as_dict(),
+        "terrain": terrain_report(plan.terrain, export.problems),
+        "problems": state.problems,
+        "passed": plan.conform.passed and not state.problems and export.passed,
+        "seconds": round(time.monotonic() - state.started, 1),
+    }
+    report_path = options.output.with_suffix(".report.json")
+    report_path.write_text(json.dumps(state.report, indent=2), encoding="utf-8")
+
+
+BUILD_STEPS: tuple[Step[BuildState], ...] = (
+    Step("read", "Reading the editor's export", _read, background=True),
+    Step("plan", "Planning road, kerbs, run-off, scatter and props", _plan, background=True),
+    Step("scene", "Emptying the scene", _scene),
+    Step("road", "Road and the editor's meshes", _road),
+    Step("edges", "Kerbs and barriers", lambda s: edges.add_edges(s.values["plan"]), "edges"),
+    Step("terrain", "Terrain", _terrain, "terrain"),
+    Step("runoff", "Run-off and service roads", _runoff, "runoff"),
+    Step("scatter", "Scatter", lambda s: scatter.add_scatter(s.values["plan"]), "scatter"),
+    Step("props", "Trackside props", lambda s: props.add_props(s.values["plan"]), "props"),
+    Step("bake", "Baking ambient occlusion", _bake, "bake"),
+    Step("save", "Saving the .blend", _save),
+    Step("check", "Reopening and checking the .blend", _check),
+    Step("export", "Writing and checking the AC package", _export, background=True),
+)
+"""Every step of a build, in order; `stage` names the choice that leaves one out.
+
+Read, plan and export use no `bpy` (only the core), so the panel runs them on a worker.
+"""
+
+
+def build_runner(options: BuildOptions) -> StepRunner[BuildState]:
+    """A runner of `BUILD_STEPS` for `options` (the bake is left out when not wanted)."""
+    skip = options.choices.skip | ({"bake"} if not options.bake else set())
+    return StepRunner(BUILD_STEPS, BuildState(options), skip=frozenset(skip))
+
+
+def run(options: BuildOptions) -> dict[str, Any]:
+    """Runs the whole build; returns the report (also written beside the `.blend`)."""
+    return build_runner(options).run_all().report
