@@ -43,7 +43,7 @@ def snapshot(document_path: Path, out_dir: Path) -> list[Path]:
     scene = bpy.context.scene
     _flat_look(scene)
     _colour_objects(scene.objects)
-    camera = _camera(scene)
+    camera = make_camera(scene)
     out_dir.mkdir(parents=True, exist_ok=True)
     written = [_render(scene, camera, view, out_dir / f"{view.name}.png") for view in views]
     # The deliberately wrong picture: the first view with the road and its edges hidden.
@@ -90,7 +90,7 @@ def _colour_objects(objects: Iterable[Any]) -> None:
         obj.hide_render = not drawn(tags)
 
 
-def _camera(scene: Any) -> Any:
+def make_camera(scene: Any) -> Any:
     """A camera object for the snapshots, made the scene's camera."""
     data = bpy.data.cameras.new(CAMERA_NAME)
     data.clip_end = CLIP_END_M
@@ -102,6 +102,14 @@ def _camera(scene: Any) -> Any:
 
 def _render(scene: Any, camera: Any, view: View, path: Path) -> Path:
     """Points `camera` as `view` says, renders, and writes the picture to `path`."""
+    point_camera(camera, view)
+    scene.render.filepath = str(path)
+    bpy.ops.render.render(write_still=True)
+    return path
+
+
+def point_camera(camera: Any, view: View) -> None:
+    """Places `camera` at `view`'s eye, looking at its target, with its lens or frame."""
     eye, target = Vector(view.eye), Vector(view.target)
     camera.location = eye
     # why: '-Z' looks along the view and 'Y' keeps north up even looking straight down.
@@ -112,6 +120,3 @@ def _render(scene: Any, camera: Any, view: View, path: Path) -> Path:
     else:
         camera.data.type = "ORTHO"
         camera.data.ortho_scale = view.ortho_m
-    scene.render.filepath = str(path)
-    bpy.ops.render.render(write_still=True)
-    return path
