@@ -17,7 +17,7 @@ PR 2: one call each in `build/dressing.py`, `build/scatter_terrain.py`, `build/s
 ## Status
 
 - PR 1: temperate pack baked (21 models, 17 MB), registry with desert first and temperate as default, picker unit tested.
-- PR 2: whole suite passes; untagged test tracks now get the temperate default.
+- PR 2: whole suite passes; untagged test tracks now get the temperate default. The export report names the pack, region and reason (`scatterPack`).
 
 ## Next
 

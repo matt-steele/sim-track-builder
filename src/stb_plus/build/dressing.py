@@ -3,8 +3,10 @@
 Both stand on the same site (ground, keep-out, road edges, walls and the built
 barriers), so they probe the same surfaces. Props go first: they follow real-track
 rules and need particular spots (a braking board 100 m before a corner), while
-scatter is random and only needs some ground. The props' footprints then join the
-walls the scatter keeps clear of, so no rock or shrub grows through a marshal post.
+scatter is random and only needs some ground. The scatter pack is the one the
+track's region picks (its tags first; `stb_plus.scatter.choose_pack`). The props'
+footprints then join the walls the scatter keeps clear of, so no rock or shrub grows
+through a marshal post.
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ from stb_plus.build.physics import PhysicsMesh
 from stb_plus.build.road import RoadGrid
 from stb_plus.build.scatter_site import scatter_site
 from stb_plus.props import PropsBuild, build_props
-from stb_plus.scatter import ScatterBuild, build_scatter, load_scatter_pack
+from stb_plus.scatter import ScatterBuild, regional_scatter, track_tags
 
 
 def road_edges(grid: RoadGrid) -> np.ndarray:
@@ -34,7 +36,7 @@ def track_dressing(
     # Step 1: one site, with the built kerbs and barriers kept clear like walls.
     site = scatter_site(grid, meshes, None, edges.meshes if edges else None)
     props = build_props(document, grid.s, road_edges(grid), site)
-    # Step 2: scatter keeps clear of the props' footprints too.
+    # Step 2: scatter, from the pack the track's region picks, keeps clear of the props too.
     walls = np.concatenate([site.walls, props.placement.occupied])
-    scatter = build_scatter(load_scatter_pack(), replace(site, walls=walls))
+    scatter = regional_scatter(track_tags(document), replace(site, walls=walls))
     return props, scatter
