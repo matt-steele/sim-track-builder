@@ -135,5 +135,19 @@ pub fn surface_shading(surface: Surface) -> (TrackShading, SurfaceTexture) {
     (shading, texture)
 }
 
+/// How our shaders draw the land of a track with a site photo (T-241): the same
+/// material as [`surface_shading`]'s grass, with a detail texture of its own in each of
+/// the mask's four layers.
+#[must_use]
+pub fn photo_land_shading() -> TrackShading {
+    let texture = SurfaceTexture::for_surface(Surface::Grass);
+    let layers = SurfaceTexture::photo_layer_names();
+    shading_of(&surface_material(
+        Surface::Grass,
+        texture.file_name(),
+        &layers,
+    ))
+}
+
 #[cfg(test)]
 mod tests;

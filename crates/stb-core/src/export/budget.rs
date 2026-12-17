@@ -7,7 +7,8 @@
 
 use super::textures::SurfaceTexture;
 use super::{MAX_TEXTURE_SIDE, MIN_TEXTURE_SIDE};
-use crate::site_photo::macro_side as land_macro_side;
+use crate::site_photo::{detail_side, macro_side as land_macro_side, mask_side};
+use crate::texture::DdsFormat;
 use crate::texture::dds_file_size;
 use crate::wear::macro_side;
 
@@ -18,23 +19,30 @@ pub const DEFAULT_TEXTURE_BUDGET_BYTES: u64 = 40 * MIB;
 
 /// The bytes the textures of an export at `side` pixels take: every kind's DDS file,
 /// the road's macro at its own larger side, and the land's macro at the side a site
-/// photo makes it (counted whether or not the track has one, so a photo never pushes an
-/// export over).
+/// photo makes it, its class mask, and its three extra detail layers (all counted
+/// whether or not the track has a photo, so a photo never pushes an export over).
 #[must_use]
 pub fn texture_bytes(side: u32) -> u64 {
-    // Step 1: add up each kind at the side it is made at.
-    SurfaceTexture::ALL
-        .iter()
-        .map(|&kind| {
-            let made = match kind {
-                SurfaceTexture::RoadMacro => macro_side(side),
-                // The photo's macro, or the no-photo drift when that is bigger.
-                SurfaceTexture::LandMacro => land_macro_side(side).max(kind.side_for(side)),
-                _ => kind.side_for(side),
-            };
-            dds_file_size(kind.format(), made, made) as u64
-        })
-        .sum()
+    // Step 1: the photo's extra detail layers, three block-compressed colour maps.
+    let details = 3 * dds_file_size(DdsFormat::Bc1, detail_side(side), detail_side(side)) as u64;
+    // Step 2: add up each kind at the side it is made at.
+    details
+        + SurfaceTexture::ALL
+            .iter()
+            .map(|&kind| {
+                let made = match kind {
+                    SurfaceTexture::RoadMacro => macro_side(side),
+                    // The photo's macro, or the no-photo drift when that is bigger.
+                    SurfaceTexture::LandMacro => land_macro_side(side).max(kind.side_for(side)),
+                    // The photo's class mask, or the plain one-block fill.
+                    SurfaceTexture::LandMask => {
+                        mask_side(land_macro_side(side)).max(kind.side_for(side))
+                    }
+                    _ => kind.side_for(side),
+                };
+                dds_file_size(kind.format(), made, made) as u64
+            })
+            .sum::<u64>()
 }
 
 /// The largest side at most `side` whose textures fit `budget_bytes`: `side` itself

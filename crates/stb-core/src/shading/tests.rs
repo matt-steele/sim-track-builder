@@ -174,3 +174,35 @@ fn surfaces_shade_as_they_export() {
     );
     assert!(road.ignored.is_empty() && grass.ignored.is_empty());
 }
+
+#[test]
+fn the_photo_land_gives_each_detail_layer_its_own_texture() {
+    // Grass, dirt, scrub and gravel in the mask's order; everything else as the plain land.
+    let photo = photo_land_shading();
+    let texture_of = |s: &TrackShading, key: &str| {
+        s.textures
+            .iter()
+            .find(|(name, _)| *name == key)
+            .map(|(_, file)| file.clone())
+    };
+    let names: Vec<_> = ["tx_detail_r", "tx_detail_g", "tx_detail_b", "tx_detail_a"]
+        .iter()
+        .map(|k| texture_of(&photo, k).unwrap())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "grass.dds",
+            "land_dirt.dds",
+            "land_scrub.dds",
+            "land_gravel.dds"
+        ]
+    );
+    let (plain, _) = surface_shading(Surface::Grass);
+    assert_eq!(
+        texture_of(&plain, "tx_detail_g").as_deref(),
+        Some("grass.dds")
+    );
+    assert_eq!(texture_of(&photo, "tx_mask"), texture_of(&plain, "tx_mask"));
+    assert!(photo.ignored.is_empty());
+}

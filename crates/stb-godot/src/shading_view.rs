@@ -10,7 +10,8 @@ use stb_core::scene::{
     Surface, TREE_TEXTURE, area_surface, paint_image, paint_material, paint_texture_name,
     tree_atlas_image, tree_material, wall_image, wall_material, wall_texture_name,
 };
-use stb_core::shading::{TrackShading, shading_of, surface_shading};
+use stb_core::shading::{TrackShading, photo_land_shading, shading_of, surface_shading};
+use stb_core::site_photo::{LandClass, detail_side};
 use stb_core::texture::GroundMaterial;
 use stb_core::texture::Image;
 use stb_core::wall::WallKind;
@@ -96,6 +97,13 @@ pub fn ground_texture_names() -> Vec<&'static str> {
         .collect()
 }
 
+/// The uniform to texture-name table of the land when the track has a site photo (T-241):
+/// the plain land's, with a detail texture of its own in each of the mask's layers.
+#[must_use]
+pub fn photo_land_textures() -> Vec<(&'static str, String)> {
+    photo_land_shading().textures
+}
+
 /// The procedural texture a `.kn5` texture name (`road.dds`) stands for, `side`
 /// pixels square, or `None` for a name the export never writes. The tree card atlas
 /// (T-043) is the exception: it has its own fixed size and is made once for both.
@@ -124,6 +132,13 @@ pub fn texture_image_on(name: &str, side: u32, ground: GroundMaterial) -> Option
         .find(|p| paint_texture_name(*p) == name)
     {
         return Some(paint_image(paint, side));
+    }
+    // The site photo's extra land details (`land_dirt.dds`, ...), at the export's side.
+    if let Some(class) = LandClass::ALL
+        .into_iter()
+        .find(|c| *c != LandClass::Grass && c.detail_file() == name)
+    {
+        return Some(class.detail(detail_side(side)));
     }
     SurfaceTexture::ALL
         .into_iter()

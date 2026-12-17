@@ -10,7 +10,7 @@ use stb_core::texture::GroundMaterial;
 
 use crate::shading_view::{
     KERB_PART, LAND_PART, PREVIEW_TEXTURE_SIDE, ROAD_PART, TREE_PART, ground_texture_names,
-    part_shading, texture_image_on,
+    part_shading, photo_land_textures, texture_image_on,
 };
 
 /// Describes how to draw each preview part with our track shaders. Stateless.
@@ -63,6 +63,17 @@ impl TrackShaders {
             .into_iter()
             .map(GString::from)
             .collect()
+    }
+
+    /// The land's uniform to `.kn5` texture name table for a track with a site photo
+    /// (T-241): the plain land's, with its own detail texture in each mask layer.
+    #[func]
+    fn photo_land_textures() -> VarDictionary {
+        let mut d = VarDictionary::new();
+        for (uniform, name) in photo_land_textures() {
+            d.set(uniform, name.as_str());
+        }
+        d
     }
 
     /// The procedural texture behind `.kn5` texture `name` at `side` pixels, as
