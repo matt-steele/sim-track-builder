@@ -6,6 +6,8 @@ import pytest
 from stb_plus.terrain import GroundField, LandCoverMap, MacroFrame, ground_relief
 from stb_plus.terrain.field import GridField
 from stb_plus.terrain.ground import MACRO_MEAN, NEAR_SHARE, base_weights, patches
+from stb_plus.terrain.landform import Landform
+from stb_plus.terrain.weathering import landform_look
 
 HULL = np.array([[-50.0, -50.0], [50.0, -50.0], [50.0, 50.0], [-50.0, 50.0]])
 """The editor's ground: a 100 m square round the origin, plan (east, north)."""
@@ -73,3 +75,19 @@ def test_macro_varies_round_its_mean_and_darkens_hollows():
     assert dark[64, 64].mean() < macro[64, 64].mean() - 10.0
     warm = GroundField(HULL, LandCoverMap(), flat_relief(), (1.1, 1.0, 0.9)).macro(FRAME, 128)
     assert warm[..., 0].astype(float).mean() > macro[..., 0].mean() + 10.0
+
+
+def test_landforms_tint_the_macro_and_shift_the_mask():
+    side = 128
+    washes = np.zeros((side, side))
+    washes[:, 60:68] = 1.0
+    zero = np.zeros((side, side))
+    found = Landform(FRAME, zero, zero, zero, washes)
+    style = landform_look({"washTone": [1.2, 1.2, 1.2], "washLayer": "scrub"})
+    plain = GroundField(HULL, LandCoverMap(), flat_relief())
+    shaped = GroundField(HULL, LandCoverMap(), flat_relief(), landform=found, style=style)
+    gain = shaped.macro(FRAME, side).astype(float) / np.maximum(plain.macro(FRAME, side), 1)
+    assert gain[10, 64].mean() > 1.1
+    assert gain[10, 10].mean() == pytest.approx(1.0, abs=0.01)
+    scrub = 2
+    assert shaped.mask(FRAME, side)[10, 64, scrub] > plain.mask(FRAME, side)[10, 64, scrub]

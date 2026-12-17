@@ -12,11 +12,13 @@ field, so both sides of the seam show the same ground.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
 import numpy as np
 
 from stb_plus.core import Material, StylePack, Texture, encode_dds
+from stb_plus.terrain.border import Piece
 from stb_plus.terrain.build import PAINT_PX, TerrainBuild
 from stb_plus.terrain.ground import GroundField
 from stb_plus.terrain.horizon import (
@@ -25,6 +27,7 @@ from stb_plus.terrain.horizon import (
     horizon_material,
     layer_colours,
 )
+from stb_plus.terrain.landform import landform
 from stb_plus.terrain.material import (
     EDITOR_MACRO_NAME,
     EDITOR_MASK_NAME,
@@ -38,7 +41,7 @@ from stb_plus.terrain.material import (
     shared_textures,
 )
 from stb_plus.terrain.paint import MacroFrame, square_frame
-from stb_plus.terrain.relief import ground_relief
+from stb_plus.terrain.relief import ground_relief, surface_samples
 
 
 @dataclass(frozen=True)
@@ -99,21 +102,28 @@ def terrain_frame(points_xz: np.ndarray, anchor: MacroFrame | None, tile_m: floa
 
 
 def paint_terrain(
-    terrain: TerrainBuild, look: TerrainLook, ground: np.ndarray, side: int = PAINT_PX
+    terrain: TerrainBuild, look: TerrainLook, ground: Sequence[Piece], side: int = PAINT_PX
 ) -> TerrainPaint:
     """The terrain and the editor's ground painted with `look`.
 
-    `ground` is the editor's ground's kn5 points (n, 3), which with the terrain's
-    own give the relief the ambient occlusion comes from. `side` is each mask and
-    macro's side, a power of two.
+    `ground` is the editor's ground as (kn5 positions, triangles) pieces, which with
+    the terrain give the relief the ambient occlusion and landforms come from (both
+    sampled over their triangles, so long thin triangles leave no stripes). `side` is
+    each mask and macro's side, a power of two.
     """
     # Step 1: the terrain's frame and the one field both grounds are painted from.
     xz = terrain.positions[:, [0, 2]]
     anchor = look.editor.frame if look.editor is not None else None
     frame = terrain_frame(xz, anchor, look.pack.textures[NORMAL_ROLE].tile_m)
-    relief = ground_relief(frame, np.vstack([terrain.positions, ground]), side)
+    spacing = frame.size_m / side
+    meshes = [(terrain.positions, terrain.triangles), *ground]
+    points = np.vstack([surface_samples(p, t, spacing) for p, t in meshes])
+    relief = ground_relief(frame, points, side)
     cover = replace(terrain.land_cover, unknown_layer=look.unknown_layer)
-    field_ = GroundField(terrain.hull, cover, relief, look.tint, verges=look.verges)
+    field_ = GroundField(
+        terrain.hull, cover, relief, look.tint, verges=look.verges,
+        landform=landform(relief), style=look.landform,
+    )  # fmt: skip
     # Step 2: the terrain's mask, macro and material.
     mask = field_.mask(frame, side)
     textures = painted_textures((MASK_NAME, MACRO_NAME), mask, field_.macro(frame, side))

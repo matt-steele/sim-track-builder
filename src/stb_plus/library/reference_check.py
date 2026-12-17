@@ -20,6 +20,8 @@ COMMITTED_LICENCES = ("CC0-1.0", OWN_WORK)
 """Licences an image in the repository may carry: CC0, or made by Matt or this project."""
 PRIVATE_LICENCE = "private"
 """Licence of a private drop folder's image that must never be committed (any rights)."""
+NAMED_BY_PERSON = frozenset({OWN_WORK, PRIVATE_LICENCE})
+"""Licences whose source may name the person who made or supplied the image, not a page."""
 MAX_IMAGE_BYTES = 600_000
 """Largest committed image, so the folder stays light for every clone."""
 IMAGE_SUFFIXES = frozenset({".jpg", ".jpeg", ".png"})
@@ -117,9 +119,9 @@ def _image_problems(root: Path, entry: dict[str, Any], private: bool) -> list[st
     source = entry.get("source")
     source = source if isinstance(source, dict) else {}
     if not str(source.get("url", "")).startswith(HTTPS) and not (
-        entry.get("licence") == OWN_WORK and source.get("author")
+        entry.get("licence") in NAMED_BY_PERSON and source.get("author")
     ):
-        problems.append(f"{name}: names no https source page (or, for own work, no author)")
+        problems.append(f"{name}: names no https source page (or, for own or private, no person)")
     # Step 3: present, unchanged and small enough.
     path = root / name
     if not path.is_file():
