@@ -2,7 +2,7 @@
 
 **Done when:** A wall end follows only the road it started on, walls stand clear of kerbs, and every export has a wall round the edge of the land.
 
-**Status:** in review (PR stack)
+**Status:** merged (PRs 1/2 to 3/3 on main)
 
 ## What exists now
 

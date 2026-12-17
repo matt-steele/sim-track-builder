@@ -2,7 +2,7 @@
 
 **Done when:** the Drivable areas list groups Laguna Seca's 63 areas under a heading per corner (or by layer), a map click and a list click select the same area, and Simplify drops a verge band's unneeded points without moving its edge
 
-**Status:** in progress
+**Status:** merged (PR #237)
 
 ## What exists now
 
