@@ -69,7 +69,8 @@ def draw_text(
     nearest = np.full(shape, np.inf)
     for start, end in segments:
         nearest = np.minimum(nearest, _segment_distance(cols, rows, start, end))
-    return np.clip(stroke * height / 2.0 - nearest + 0.5, 0.0, 1.0)
+    coverage: np.ndarray = np.clip(stroke * height / 2.0 - nearest + 0.5, 0.0, 1.0)
+    return coverage
 
 
 def _segment_distance(
