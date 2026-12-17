@@ -1,6 +1,6 @@
 # What is still missing for a `.kn5` export
 
-Written for the first slice ("Pipeline: Cholla fixture to headless .blend"). The `.blend` exists and passes its checks; this is the list of what stood between it and a `.kn5` that loads in Assetto Corsa 1 and Formula Libre. Items 1, 3 and 7 to 10 are closed; the rest is below.
+Written for the first slice ("Pipeline: Cholla fixture to headless .blend"). The `.blend` exists and passes its checks; this is the list of what stood between it and a `.kn5` that loads in Assetto Corsa 1 and Formula Libre. Items 1, 3 to 10 are closed; the rest is below.
 
 ## Decided
 
@@ -22,10 +22,10 @@ What the export writes: `stb-plus export DOC.json PACKAGE OUT_DIR` writes `OUT_D
 
 2. **Formula Libre compatibility profile** (brief open question 6, T-11): which shaders, UV sets, vertex colours, LODs and extension files it reads, and whether it reads `models.ini`. It decides 4 and 5 below.
 
-### Tier 1 materials (next slice, T-6)
+### Tier 1 materials (closed by "Tier 1 materials: textured road with baked AO in the kn5")
 
 4. **Materials for AC shaders.** Done in "Tier 1 materials: textured road with baked AO in the kn5": the polished road has its own `ksPerPixelMultiMap_NMDetail` material (stock), with the CC0 asphalt pack as its detail over a road atlas whose UVs are isotropic (`stb_plus.build.road_atlas`, DECISIONS.md). The pack's licence ships in `LICENSES/`, and the output check refuses a non-stock shader or a missing or unreadable texture.
-5. **AO has nowhere to go.** A kn5 v6 static vertex is position, normal, uv and tangent: no vertex colours, no second UV. The baked AO has to go into each chunk's texture, or into a CSP extension on top of a vanilla base. The kn5 doesn't carry it yet.
+5. **AO has nowhere to go.** Done: a kn5 v6 vertex has one UV set and no vertex colours, so the road's one UV set is the road atlas. Blender bakes AO into the 2048-texel atlas image, and that image becomes the road material's diffuse (BC3, alpha 0) with the asphalt as its detail. On Cholla r2: 12 cm per texel, darkest texel 112 of 255 beside the wall near the start, the bake adds about 50 s to the build. `stb-plus export` (no Blender) writes neutral AO, and the report's `aoBaked` says which. A CSP overlay can add finer AO later.
 6. **DDS encoder.** Done in "Tier 1 materials: textured road with baked AO in the kn5": `stb_plus.core.encode_dds` writes BC1 and BC3 with a full mip chain in the editor's layout, and `decode_dds` reads them back for checks.
 
 ### Package and checks
