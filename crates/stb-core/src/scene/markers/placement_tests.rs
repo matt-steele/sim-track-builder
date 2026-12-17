@@ -58,3 +58,30 @@ fn markers_follow_the_start_line_along_the_road() {
         assert!((position(a) - position(b)).length() < 0.05, "{}", a.name);
     }
 }
+
+#[test]
+fn grid_pits_stand_on_the_grid_slots_behind_the_gate() {
+    // T-193: the boxes of a point-to-point road take the slots' places, and wrap past them.
+    let line = OvalSpec::default().centreline().unwrap();
+    let layout = MarkerLayout {
+        grid_slots: 3,
+        pit_boxes: 5,
+    };
+    let shape = GridShape::default();
+    let slots = place_markers(&line, 60.0, layout, &shape, 0);
+    let pits = grid_pits(&line, 60.0, layout, &shape);
+    assert_eq!(pits.len(), 5);
+    for (index, frame) in pits.iter().enumerate() {
+        let slot = slots
+            .iter()
+            .find(|n| n.name == format!("AC_START_{}", index % 3))
+            .unwrap();
+        assert!((position(slot) - frame.position).length() < 0.05, "{index}");
+    }
+    // With no slots there is still a place for each box.
+    let none = MarkerLayout {
+        grid_slots: 0,
+        pit_boxes: 2,
+    };
+    assert_eq!(grid_pits(&line, 60.0, none, &shape).len(), 2);
+}

@@ -47,7 +47,7 @@ pub use layout::{
     grass_normal_mult, land_plan, road_normal_mult,
 };
 pub use markers::{
-    MAX_SLOTS, MarkerLayout, is_marker, marker_extent, marker_mesh, place_markers,
+    MAX_SLOTS, MarkerLayout, grid_pits, is_marker, marker_extent, marker_mesh, place_markers,
     place_markers_with_pits,
 };
 pub use material::{
@@ -56,7 +56,8 @@ pub use material::{
     surface_material,
 };
 pub use open_ends::{
-    AB_FINISH, AB_START, MIN_FINISH_RUNOUT_M, RoadEnds, START_MARGIN_M, ab_gates, open_ends,
+    AB_FINISH, AB_PIT_AHEAD_M, AB_START, MIN_FINISH_RUNOUT_M, RoadEnds, START_MARGIN_M, ab_gates,
+    ab_pit_path, open_ends,
 };
 pub use paint::{
     PAINT_MESH_PREFIX, PAINT_TEXTURE_SIDE, paint_image, paint_material, paint_meshes,

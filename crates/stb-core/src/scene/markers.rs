@@ -164,6 +164,28 @@ fn beside_road_pits(
         .collect()
 }
 
+/// Where `count` pit boxes go on a point-to-point road without a pit lane (T-193): on
+/// the grid slots, behind the start gate. AC spawns a practice car in its pit box, so a
+/// box past the gate, on the grass, starts the car beyond the timing and off the road.
+/// Box `n` takes slot `n` (wrapping when there are more boxes than slots).
+#[must_use]
+pub fn grid_pits(
+    line: &Centreline,
+    origin_m: f64,
+    layout: MarkerLayout,
+    shape: &GridShape,
+) -> Vec<Frame> {
+    // Step 1: with no slots there is nowhere behind the gate to put a box.
+    let slots = layout.grid_slots.max(1);
+    // Step 2: each box stands where its slot does.
+    (0..layout.pit_boxes)
+        .map(|index| {
+            let (behind, lateral) = shape.slot_offset(index % slots);
+            placed(line, origin_m - behind, lateral)
+        })
+        .collect()
+}
+
 /// Builds every marker node as [`place_markers`] does (the start line `origin_m` metres
 /// along `line`), but with the pit boxes at
 /// `pits` (a pit lane's boxes, T-039) instead of beside the road. `layout.pit_boxes`

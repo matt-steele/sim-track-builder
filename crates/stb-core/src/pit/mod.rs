@@ -41,7 +41,8 @@ pub use bridge::{
 pub use build::{MIN_BLEND_RADIUS_M, MOUTH_TIP_HALF_M, PIT_STEP_M, merge_tip_half_m, wrap_angle};
 pub use ends::{BlendEnds, blend_ends};
 pub use export::{
-    AI_LEAD_M, Ground, PIT_LIFT_M, PitExport, PitExportError, PitGround, pit_export, pit_lane_scene,
+    AI_LEAD_M, Ground, KMH_PER_MS, PIT_LIFT_M, PitExport, PitExportError, PitGround, pit_export,
+    pit_lane_scene,
 };
 pub use fitted::{BLEND_RADIUS_M, MAX_KINK_DEG, mirrored, straight_run};
 pub use markings::{

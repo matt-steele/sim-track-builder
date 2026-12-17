@@ -170,3 +170,40 @@ fn named_corners_on_a_point_to_point_road_count_from_its_start() {
         assert!(part.start < part.end && part.end <= 1.0, "{part:?}");
     }
 }
+
+#[test]
+fn a_point_to_point_export_has_boxes_on_the_grid_and_a_pit_lane_line() {
+    // T-193: practice spawns in a box, so the boxes stand behind the gate; Time Attack wants pit_lane.ai.
+    let editor = hillclimb();
+    let built = editor.build_export(&ExportSpec::new("hillclimb")).unwrap();
+    let kn5 = read_kn5(built.files.get("hillclimb.kn5").unwrap()).unwrap();
+    let place = |name: &str| {
+        let node = kn5
+            .root
+            .walk()
+            .into_iter()
+            .find(|n| n.name == name)
+            .unwrap();
+        let NodeKind::Dummy { matrix } = node.kind else {
+            panic!("not a dummy")
+        };
+        (matrix[12], matrix[14])
+    };
+    assert_eq!(place("AC_PIT_0"), place("AC_START_0"));
+    assert_eq!(place("AC_PIT_1"), place("AC_START_1"));
+    // The AI pit line is written, and with it a limit of its own.
+    assert!(built.files.get("ai/pit_lane.ai").is_some());
+}
+
+#[test]
+fn a_circuit_without_a_pit_lane_gets_no_pit_lane_line() {
+    let spec = ExportSpec::new("stadium");
+    assert!(
+        Editor::with_open_road_pit_ai(spec, &{
+            use crate::track::{CentrelineSource, OvalSpec};
+            OvalSpec::default().centreline().unwrap()
+        })
+        .pit_ai
+        .is_none()
+    );
+}

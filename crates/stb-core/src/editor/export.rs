@@ -170,7 +170,7 @@ impl Editor {
         surface: &dyn RoadSurface,
     ) -> Result<ExportSpec, ExportError> {
         let (Some(pit), Some(shape)) = (self.document().pit_lane(), self.pit_shape()) else {
-            return Ok(spec);
+            return Ok(Self::with_open_road_pit_ai(spec, ai_line));
         };
         let shape = shape.map_err(PitExportError::Shape)?;
         let ground = MainRoad {

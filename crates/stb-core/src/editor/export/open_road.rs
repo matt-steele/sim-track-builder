@@ -3,10 +3,12 @@
 //! finish gates, and the AI line that goes with it.
 
 use super::super::state::Editor;
+use crate::acdata::SpeedLimit;
 use crate::details::DEFAULT_TAGS;
-use crate::export::{ExportError, ExportSpec, prepare_line};
+use crate::export::{ExportError, ExportSpec, PitAi, prepare_line};
 use crate::line::{ai_centreline_on, ai_open_centreline_on};
-use crate::scene::{MarkerLayout, fit_grass_width, open_ends};
+use crate::pit::{DEFAULT_SPEED_KMH, KMH_PER_MS};
+use crate::scene::{MarkerLayout, ab_pit_path, fit_grass_width, marker_extent, open_ends};
 use crate::surface::{RoadSurface, lift};
 use crate::track::Centreline;
 
@@ -90,6 +92,36 @@ impl Editor {
             fitted.tags = vec![POINT_TO_POINT_TAG.to_owned()];
         }
         Ok((road, fitted))
+    }
+
+    /// `spec` with `ai/pit_lane.ai` for a point-to-point road, which has no pit lane: a
+    /// short stretch of the racing line over the grid, at the pit speed limit. Time
+    /// Attack and the pits want the file even when there is no lane (T-193). A circuit
+    /// without a pit lane is left as it is.
+    pub(super) fn with_open_road_pit_ai(mut spec: ExportSpec, ai_line: &Centreline) -> ExportSpec {
+        let Some(ends) = spec.scene.ends else {
+            return spec;
+        };
+        // Step 1: the stretch behind the gate that holds the grid and the hotlap start.
+        let (behind, _) = marker_extent(
+            MarkerLayout {
+                grid_slots: spec.scene.grid_slots,
+                pit_boxes: spec.scene.pit_boxes,
+            },
+            &spec.scene.grid,
+        );
+        let path = ab_pit_path(ai_line, ends, behind);
+        // Step 2: the whole stretch is held to the default pit speed.
+        let length = path.last().map_or(0.0, |f| f.distance);
+        spec.pit_ai = Some(PitAi {
+            path,
+            limit: SpeedLimit {
+                from_m: 0.0,
+                to_m: length,
+                speed: DEFAULT_SPEED_KMH / KMH_PER_MS,
+            },
+        });
+        spec
     }
 
     /// Why this point-to-point track cannot be exported yet, or `None` when it can
