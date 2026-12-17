@@ -24,3 +24,14 @@ Done when: pushing a `v*` tag builds the app and `stb-export` for Windows, Linux
 - **The repository has no LICENSE file**, though `Cargo.toml` says MIT. Bundles ship Godot's licence and notices but no licence for this project. Add a LICENSE (or tell us which) before publishing the first release.
 - **Rust dependency notices are not bundled yet.** Our binaries statically link MIT/Apache crates whose licences ask for their notices to travel with them. Follow-up before a public release: generate them (for example with `cargo about`) into `LICENSES/`.
 - **macOS builds are unsigned**; the bundle README says how to clear quarantine. Signing and notarising needs an Apple developer account (Matt's).
+
+## Tester installers (2026-12-17, T-245 to T-248)
+
+- **Installers are built from the release archive, not from scratch.** `make-installer.sh` unpacks the archive the checks already passed and wraps it, so the installer and the zip can never differ. Alternative: package straight from the build tree (two code paths to keep equal).
+- **Windows: Inno Setup, per-user install** (`PrivilegesRequired=lowest`, `{autopf}` resolves under the user's profile). No administrator prompt for testers, and the app folder stays writable. Alternatives: WiX/MSI (heavier, needs admin), NSIS. The shortcut starts the windowed Godot, not the console build the checks use.
+- **macOS: a `.app` wrapper inside a `.dmg`.** The app's launcher starts the (already renamed) Godot inside `Contents/Resources`, so the menu bar still says "Sim Track Builder". Signed ad hoc by default because Apple Silicon will not run unsigned code; a real identity is one env var. Alternative: ship the folder as is (testers would double-click a shell script).
+- **Linux: AppImage** with the pinned appimagetool (SHA-256 in `pins.env`), run with `--appimage-extract-and-run` so no FUSE is needed on the runner. Known gap: appimagetool downloads its small "runtime" from the `continuous` release of AppImage/type2-runtime, which is not checksummed. Follow-up: vendor a pinned runtime with `--runtime-file`.
+- **Signing hooks are environment variables** (`STB_SIGN_<PLATFORM>_CMD`, `STB_MACOS_SIGN_IDENTITY`), unset in the workflow, so builds are unsigned and use no secrets. Why: Matt's accounts are his to add; later it is a settings change.
+- **Installers and archives are both attached.** The installer for Windows and Linux is required for a tag release, macOS stays optional. Alternative: installers only (lose the portable zip and CLI tools for CI use).
+- **No custom app icon yet.** The AppImage uses a plain placeholder `icon.svg`; Windows and macOS use Godot's. A real icon (.ico, .icns) is design work for later.
+- **The About box says "Version" and shows the Cargo version**, which a tag must equal. A dev build's `-dev.<sha>` suffix appears only in file names.

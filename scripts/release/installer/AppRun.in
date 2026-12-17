@@ -1,0 +1,5 @@
+#!/bin/sh
+# Starts Sim Track Builder from inside the AppImage (T-248). Extra arguments pass on to Godot.
+here="$(dirname "$(readlink -f "$0")")"
+app="$here/usr/share/@PREFIX@"
+exec "$app"/godot-app/@GODOT_BIN@ --path "$app/project" "$@"

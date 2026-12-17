@@ -36,6 +36,42 @@ the same name from a Godot.app you run locally, use `scripts/brand-macos-app.sh 
 4. Read the draft on the repository's Releases page, edit the notes, and press
    **Publish release**. Publishing is the only public step and is always a person's.
 
+## Tester installers (T-245 to T-248)
+
+Besides the archive, each platform gets an installer made from it by
+`scripts/release/make-installer.sh` (helpers in `scripts/lib/installer.sh`, templates in
+`scripts/release/installer/`):
+
+| Platform | File | Made with |
+| --- | --- | --- |
+| Windows | `sim-track-builder-<version>-windows-setup.exe` | Inno Setup; per-user install, Start menu entry |
+| macOS | `sim-track-builder-<version>-macos.dmg` | `hdiutil`; a `Sim Track Builder.app` plus an Applications link |
+| Linux | `sim-track-builder-<version>-linux-x86_64.AppImage` | the pinned appimagetool (`scripts/godot/pins.env`) |
+
+The Rust library rides inside as in the archive (`project/bin`). `scripts/release/check-installer.sh`
+installs or opens each one and starts the installed app headless (Linux and macOS from a
+read-only copy, as users run them). The version is in each file name and in Help > About.
+What testers do about the unsigned warnings is in [`TESTING-THE-APP.md`](TESTING-THE-APP.md);
+send that file with the download link.
+
+### Signing and notarising (waits for Matt's accounts)
+
+Nothing is signed today. The hooks are in place so signing is a setting, not a code change:
+
+- **Windows (SmartScreen):** set `STB_SIGN_WINDOWS_CMD` in the build step's environment to a
+  command that signs the file it is given, for example `signtool sign /fd sha256 /f cert.pfx`.
+  It runs on the finished setup .exe. (The files inside are not signed separately.)
+- **macOS (Gatekeeper):** set `STB_MACOS_SIGN_IDENTITY` to a "Developer ID Application" identity
+  (the default `-` is an ad hoc signature, which Apple Silicon needs but Gatekeeper still
+  warns about), and `STB_SIGN_MACOS_CMD` to a notarise-and-staple command run on the .dmg
+  (`xcrun notarytool submit ... --wait` then `xcrun stapler staple`). The certificate must be
+  imported into a keychain on the runner first.
+- **Linux:** `STB_SIGN_LINUX_CMD` runs on the AppImage (for example a detached GPG signature).
+  AppImages need no signature to run.
+
+Add the secrets in the repository settings and pass them to the "Build the installer" step in
+`release.yml`; a hook that fails stops the build.
+
 ## Checks before anything is attached
 
 `scripts/release/check-bundle.sh` runs on each platform against the packaged archive,
