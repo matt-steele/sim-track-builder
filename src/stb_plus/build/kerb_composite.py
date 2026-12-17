@@ -18,7 +18,7 @@ import numpy as np
 
 from stb_plus.build.edge_look import EdgeLook
 from stb_plus.build.edges import EdgeBuild
-from stb_plus.core import decode_dds, encode_dds
+from stb_plus.core import FormatError, decode_dds, encode_dds
 
 if TYPE_CHECKING:
     from stb_plus.core import TrackPackage
@@ -143,18 +143,24 @@ def composite_kerb(editor: np.ndarray, seed: int = 0) -> np.ndarray:
 
 
 def editor_kerb(package: TrackPackage) -> np.ndarray | None:
-    """The editor's kerb texture (top level, RGBA) from the package's kn5s; None if it has none."""
+    """The editor's kerb texture (top level, RGBA) from the package's kn5s; None if it has none
+    or cannot be read.
+    """
     for model in package.models:
         for texture in model.kn5.textures:
             if texture.name == EDITOR_KERB:
-                return decode_dds(texture.data)[0]
+                try:
+                    return decode_dds(texture.data)[0]
+                except FormatError:
+                    # why: a layout we cannot read falls back to the pack's kerb, not a failed build.
+                    return None
     return None
 
 
 def editor_kerb_look(look: EdgeLook, package: TrackPackage) -> EdgeLook:
     """`look` with its kerb diffuse made from the editor's kerb texture (`composite_kerb`).
 
-    A package with no kerb texture keeps the pack's own.
+    A package with no readable kerb texture keeps the pack's own.
     """
     source = editor_kerb(package)
     if source is None:
