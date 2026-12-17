@@ -37,6 +37,27 @@ func test_target_rect_clamps_a_stored_place_into_the_canvas() -> void:
 	check(kept.position == Vector2i(100, 80), "moved %s" % kept)
 
 
+func test_fit_size_shrinks_a_dialog_taller_than_the_window() -> void:
+	var fitted := GlobalDialog.fit_size(Vector2i(440, 720), Vector2(1280, 720))
+	check(fitted.x == 440, "width kept %s" % fitted)
+	check(fitted.y + GlobalDialog.TITLE_ALLOWANCE + CardLayout.MARGIN * 2 <= 720, "height %s" % fitted)
+
+
+func test_fit_size_keeps_a_dialog_that_already_fits() -> void:
+	check(GlobalDialog.fit_size(SIZE, Vector2(1280, 720)) == SIZE, "changed")
+	check(GlobalDialog.fit_size(Vector2i(900, 200), Vector2(400, 720)).x < 400, "narrow window")
+	check(GlobalDialog.fit_size(SIZE, Vector2(10, 10)).x >= CardLayout.MARGIN, "floor")
+
+
+func test_show_fits_a_tall_dialog_into_a_small_window() -> void:
+	tree.root.size = Vector2i(1280, 720)
+	var made := _wrapped("tall")
+	made[0].size = Vector2i(440, 720)
+	made[1].show()
+	check(made[0].size.y <= 720 - GlobalDialog.TITLE_ALLOWANCE, "not fitted %s" % made[0].size)
+	made[0].hide()
+
+
 func test_target_rect_is_empty_without_a_valid_stored_place() -> void:
 	check(GlobalDialog.target_rect(null, SIZE, Vector2(800, 600)).size == Vector2i.ZERO, "null")
 	check(GlobalDialog.target_rect({"x": "a"}, SIZE, Vector2(800, 600)).size == Vector2i.ZERO, "bad")

@@ -1280,3 +1280,8 @@ Done when: while a wall end is dragged, the map highlights the stretch of road i
 
 - **2026-12-17, explain the crossing in the warning rather than loosen the room rule.** Choice: keep the ramp-room check and the export refusal, and make the warning name the crossing's place round the lap, the room against the need, the bridge height that would fit, and what to move. Alternatives: steeper ramps (the 10% grade limit is a driving limit); drop the refusal (a lane without ramps cannot be built). Why: the failures were unreadable, not wrong.
 - **2026-12-17, a crossing under 20 degrees warns, it does not block.** Choice: `ShallowCrossing` is advisory at `MIN_CROSSING_ANGLE_DEG` = 20. The lane still exports where its ramps fit. Alternatives: refuse shallow crossings (blocks tracks that work); 30 degrees (warns on the test fixture's usable 26 degree crossing). Reverse: change the constant.
+
+## Editor: dialogs fit the window and short pit warning (T-260 T-261)
+
+- 2026-12-17: fit every global dialog to the window in `GlobalDialog.show` rather than shrinking only the Export dialog's constant. Alternatives: lower `EXPORT_DIALOG_SIZE` (fixes one dialog, one window size). Why: the same shortfall hits Preferences and any future dialog on a small window; the content already scrolls.
+- 2026-12-17: warn about a pit lane much longer than its straight; do not clamp it. Alternatives: shrink the lane's body and blends to the straight. Why: the lane is the user's spec (entry, exit and body are editable) and clamping would silently overwrite their values; the warning says what to change. Threshold is 1.25 times the straight round the lane's element (`SHORT_STRAIGHT_RATIO`), above the small overshoot of a fitted lane.
