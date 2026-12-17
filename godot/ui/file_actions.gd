@@ -71,9 +71,15 @@ func start_folder(key: String) -> String:
 	return remembered_folder(key, OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS))
 
 
-## The name shown for the track's file, such as "mugello.stbtrack" or "Untitled".
+## The name shown for the track, such as "mugello.stbtrack". A track with no file yet
+## (a preset, or one opened some other way) shows its own name; only a track with
+## neither shows "Untitled" (T-196).
 func file_name() -> String:
-	return UNTITLED if current_path == "" else current_path.get_file()
+	# A saved or opened file's own name comes first, then the track's name, then the default.
+	if current_path != "":
+		return current_path.get_file()
+	var own_name: String = session.track_name().strip_edges()
+	return UNTITLED if own_name == "" else own_name
 
 
 ## The recent files, newest first (empty when preferences are not kept).
