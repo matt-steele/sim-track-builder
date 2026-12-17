@@ -122,8 +122,8 @@ fn snapped(
 }
 
 /// Moves each ring's `movable` vertices onto the later rings' edges they lie within
-/// reach of (see [`reach_for`]), taking those edges' heights. Rings go last to first, so the edges a
-/// ring snaps to are already final.
+/// reach of (see [`reach_for`]), taking those edges' heights. Rings go last to first,
+/// so the edges a ring snaps to are already final.
 pub fn snap_rings(rings: &mut [Vec<GroundVertex>], movable: &[Range<usize>]) {
     // The grid holds every edge once; positions are read live from `rings`, which only
     // ever move by less than `SNAP_MAX_M`, the margin the boxes were grown by.

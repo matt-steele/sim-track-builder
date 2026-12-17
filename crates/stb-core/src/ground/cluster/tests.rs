@@ -208,3 +208,15 @@ fn with_cutouts_adds_only_the_roads_an_area_reaches() {
     assert_eq!(all.len(), 2);
     assert!(all[1].is_cutout());
 }
+
+#[test]
+fn snapped_outlines_never_snap_areas_in_different_clusters_together() {
+    // Two areas 0.2 m apart share no cluster, so the mesh leaves each edge alone; the
+    // snapped outlines the land leaves out must agree with it.
+    let outlines = vec![
+        area("a", (0.0, 0.0, 40.0, 20.0), 0),
+        area("b", (40.2, 0.0, 80.0, 20.0), 1),
+    ];
+    assert_eq!(clusters(&outlines).len(), 2);
+    assert_eq!(snapped_outlines(&outlines, &[]), outlines);
+}

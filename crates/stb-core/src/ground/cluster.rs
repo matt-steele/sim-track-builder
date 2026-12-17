@@ -214,16 +214,22 @@ fn with_cutouts(outlines: &[AreaOutline], roads: &[Vec<GroundVertex>]) -> Vec<Ar
 /// land leaves out exactly these, so it meets the areas' mesh edge for edge (T-249).
 #[must_use]
 pub fn snapped_outlines(outlines: &[AreaOutline], roads: &[Vec<GroundVertex>]) -> Vec<AreaOutline> {
-    // Step 1: snap the rings of the areas with the road cutouts after them.
+    // Step 1: snap each cluster's rings on their own, as the mesh does (areas in
+    // different clusters share no ground, so they never snap to each other).
     let all = with_cutouts(outlines, roads);
-    let mut rings: Vec<Vec<GroundVertex>> = all.iter().map(AreaOutline::ring).collect();
-    let movable: Vec<_> = all.iter().map(AreaOutline::outer_interior).collect();
-    snap_rings(&mut rings, &movable);
-    // Step 2: write each area's moved outer vertices back (the ring starts with them).
     let mut snapped = outlines.to_vec();
-    for ((outline, ring), range) in snapped.iter_mut().zip(&rings).zip(&movable) {
-        for i in range.clone() {
-            outline.outer[i] = ring[i];
+    for group in clusters(&all) {
+        let mut rings: Vec<Vec<GroundVertex>> = group.iter().map(|&i| all[i].ring()).collect();
+        let movable: Vec<_> = group.iter().map(|&i| all[i].outer_interior()).collect();
+        snap_rings(&mut rings, &movable);
+        // Step 2: write the moved outer vertices back (a ring starts with them); a
+        // cutout is not one of the areas and never moves.
+        for ((&i, ring), range) in group.iter().zip(&rings).zip(&movable) {
+            if let Some(outline) = snapped.get_mut(i) {
+                for k in range.clone() {
+                    outline.outer[k] = ring[k];
+                }
+            }
         }
     }
     snapped
