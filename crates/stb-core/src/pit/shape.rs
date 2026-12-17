@@ -53,6 +53,16 @@ pub enum PitWarning {
         /// Its tightest radius, metres.
         radius_m: f64,
     },
+    /// A merge's edge taper was longer than the run from the merge to the pit body, so it
+    /// was shortened to the run less a blend's minimum (T-243).
+    TaperShortened {
+        /// Which merge.
+        end: PitEnd,
+        /// The taper that was asked for, metres.
+        asked_m: f64,
+        /// The taper that was built, metres.
+        used_m: f64,
+    },
     /// Not every box fits on the body.
     BoxesDontFit {
         /// Boxes that fit.
@@ -87,6 +97,16 @@ impl fmt::Display for PitWarning {
             Self::TightBlend { end, radius_m } => write!(
                 f,
                 "the pit {} bends as tight as {radius_m:.0} m; move its merge or blend points",
+                end_word(*end)
+            ),
+            Self::TaperShortened {
+                end,
+                asked_m,
+                used_m,
+            } => write!(
+                f,
+                "the pit {} taper was shortened from {asked_m:.0} m to {used_m:.0} m: it cannot run \
+                 past the pit body, so the run to the body limits it",
                 end_word(*end)
             ),
             Self::BoxesDontFit { fit, wanted } => {

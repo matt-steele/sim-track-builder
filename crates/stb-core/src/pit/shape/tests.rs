@@ -98,6 +98,15 @@ fn messages_read_as_one_line() {
             "pit exit bends as tight as 8 m",
         ),
         (
+            PitWarning::TaperShortened {
+                end: PitEnd::Entry,
+                asked_m: 400.0,
+                used_m: 80.0,
+            }
+            .to_string(),
+            "pit entry taper was shortened from 400 m to 80 m: it cannot run past the pit body",
+        ),
+        (
             PitWarning::BoxesDontFit { fit: 3, wanted: 5 }.to_string(),
             "3 of 5 pit boxes fit",
         ),

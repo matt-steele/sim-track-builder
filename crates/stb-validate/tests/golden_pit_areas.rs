@@ -131,3 +131,24 @@ fn long_tapers_at_the_pit_entry_and_exit_have_no_ground_gaps() {
         &PIT_EXPORT_WARNINGS,
     );
 }
+
+/// Edge tapers past the run from the merge to the pit body, metres (T-240, T-243): the
+/// run on Cholla Ridge is about 300 m, so these used to overshoot the body.
+const OVERSHOOT_TAPERS_M: [f64; 2] = [400.0, 500.0];
+
+#[test]
+fn an_entry_taper_longer_than_the_run_is_held_to_it_and_leaves_no_gaps() {
+    // Gaps of up to 0.3 m where the lane doubled back past the body.
+    for taper in OVERSHOOT_TAPERS_M {
+        for saved in [CHOLLA, CHOLLA_FLAT] {
+            exports_clean_from(
+                saved,
+                |e| {
+                    e.set_pit_setting("/entry/taperM", serde_json::json!(taper), 0)
+                        .unwrap();
+                },
+                &PIT_EXPORT_WARNINGS,
+            );
+        }
+    }
+}
