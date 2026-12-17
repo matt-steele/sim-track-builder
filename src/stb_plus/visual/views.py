@@ -47,6 +47,7 @@ ROLE_COLOURS: Mapping[str, Colour] = {
     "visual": (0.2, 0.45, 0.2),
     "terrain": (0.62, 0.52, 0.36),
     "horizon": (0.5, 0.45, 0.4),
+    "props": (0.95, 0.6, 0.1),
 }
 """Colour by `stb_role`, for roles with one colour."""
 EDGE_COLOURS: Mapping[str, Colour] = {
