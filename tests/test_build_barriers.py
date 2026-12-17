@@ -4,7 +4,13 @@ import numpy as np
 import pytest
 
 from stb_plus.build import barriers as barriers_module
-from stb_plus.build.barrier_parts import ARMCO_BAND_V, KINDS, TYRE_SPACING_M, _post
+from stb_plus.build.barrier_parts import (
+    ARMCO_BAND_V,
+    FENCE_BAND_V,
+    KINDS,
+    TYRE_SPACING_M,
+    _post,
+)
 from stb_plus.build.barrier_shapes import (
     CONCRETE_SECTION,
     FENCE_GAP_M,
@@ -181,13 +187,20 @@ def test_every_kind_builds_its_parts():
     assert len(tyres[0].positions) == (3 * TYRE_SIDES + 1) * len(
         np.arange(1.0 + TYRE_SPACING_M / 2, 21.0, TYRE_SPACING_M)
     )
-    fence, back, _ = barrier_meshes(wall(kind="catchFence"), frame)
+    fence, back, fence_posts = barrier_meshes(wall(kind="catchFence"), frame)
     # The back panel stands just behind the front one, never on it.
     assert fence.positions[:, 2].max() == pytest.approx(-9.0)
     assert back.positions[:, 2].max() == pytest.approx(-9.0 - FENCE_GAP_M)
+    assert set(fence_posts.uvs[:, 1]) == {FENCE_BAND_V}
     rail, posts = barrier_meshes(wall(kind="armco"), frame)
     assert set(rail.uvs[:, 1]) == {ARMCO_BAND_V}
     assert set(posts.uvs[:, 1]) == {ARMCO_BAND_V}
+
+
+def test_every_part_draws_with_its_own_kinds_material():
+    # The editor writes wall_<kind> only for the kinds a track uses (T-30; FR-7).
+    for kind, parts in KINDS.items():
+        assert {p.material for p in parts} == {f"wall_{kind.lower()}"}
 
 
 def test_unknown_kind_is_refused():

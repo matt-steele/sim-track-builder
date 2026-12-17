@@ -47,11 +47,11 @@ def _wall_spec(name="1WALL0", z=1.0, x=(0, 9)):
     return MeshSpec(name, positions, indices, material_id=2)
 
 
-def _package(tmp_path, extra=()):
+def _package(tmp_path, extra=(), materials=MATERIALS):
     files = package_files()
     tree = sample_tree()
     tree.children += [KERB, _wall_spec(), *extra]
-    files["demo.kn5"] = kn5_bytes(tree, materials=MATERIALS)
+    files["demo.kn5"] = kn5_bytes(tree, materials=materials)
     return load_package(FolderSource(write_folder(tmp_path / "demo", files)))
 
 
@@ -153,6 +153,21 @@ def test_export_adds_the_edge_group_with_the_editor_materials(tmp_path):
     hidden = {m.node.name: m.node.mesh for m in physics_meshes(after)}
     assert not hidden["2KERB1"].visible
     assert hidden["1KERB0"].visible
+
+
+def test_a_catch_fence_only_track_exports_without_other_wall_materials(tmp_path):
+    # The editor writes no wall_armco when no wall is armco: fence posts must not need it.
+    package = _package(tmp_path, materials=("road", "kerb", "wall_catchfence"))
+    document = _edge_document()
+    document["walls"][0]["kind"] = "catchFence"
+    report, after = _written(tmp_path, document, package)
+    assert report.passed, report.problems
+    kn5 = after.models[0].kn5
+    group = kn5.root.children[-1]
+    assert {kn5.materials[c.mesh.material_id].name for c in group.children} == {
+        "kerb",
+        "wall_catchfence",
+    }
 
 
 def test_edge_check_flags_uncovered_hidden_meshes_and_a_missing_group(tmp_path):

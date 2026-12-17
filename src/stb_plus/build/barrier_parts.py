@@ -1,8 +1,10 @@
 """What each kind of wall is made of: its swept and placed parts, and their materials.
 
 One table, `KINDS`, keyed by the schema's wall kinds. Materials are the editor's own
-wall materials, reused as they are. The editor's armco texture is a rail drawn over
-transparent pixels, so the modelled rail and posts sample its opaque band only.
+wall materials, reused as they are. Every part draws with its own kind's material, since
+the editor writes a wall material only for the kinds a track uses. The editor's armco and
+catch fence textures are drawn over transparent pixels, so the modelled rail and posts
+sample an opaque band only.
 """
 
 from __future__ import annotations
@@ -31,6 +33,8 @@ ARMCO_POST_SPACING_M = 2.0
 """Distance between armco posts."""
 ARMCO_POST = (0.1, (0.06, 0.21))
 """Armco post: length along, and its near and far side outward of the face."""
+FENCE_BAND_V = 0.008
+"""A v inside the opaque grey top rail of the editor's catch fence texture (4 of 256 rows)."""
 FENCE_POST_SPACING_M = 3.0
 """Distance between catch fence posts."""
 FENCE_POST = (0.08, (0.01, 0.09))
@@ -86,7 +90,11 @@ KINDS: dict[str, tuple[SweptPart | PlacedPart, ...]] = {
         SweptPart("fence", "wall_catchfence", FENCE_SECTION),
         SweptPart("fence_back", "wall_catchfence", FENCE_BACK_SECTION, back=True),
         PlacedPart(
-            "posts", "wall_armco", FENCE_POST_SPACING_M, partial(_post, FENCE_POST), ARMCO_BAND_V
+            "posts",
+            "wall_catchfence",
+            FENCE_POST_SPACING_M,
+            partial(_post, FENCE_POST),
+            FENCE_BAND_V,
         ),
     ),
 }
