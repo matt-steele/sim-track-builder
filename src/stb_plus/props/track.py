@@ -52,6 +52,12 @@ class Corner:
     direction: str
     approach_m: float
 
+    def radius_m(self, lap_m: float) -> float:
+        """Mean radius along the centreline: length over turn (infinite with no turn)."""
+        if self.turn_deg <= 0:
+            return float("inf")
+        return float((self.end - self.start) % lap_m / np.radians(self.turn_deg))
+
 
 @dataclass(frozen=True)
 class Track:
