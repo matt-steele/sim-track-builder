@@ -35,10 +35,11 @@ func test_show_all_and_outside_changes_update_the_boxes() -> void:
 	check(popover.boxes[MapLayers.WALLS].button_pressed and popover.show_all_button.disabled, "show all")
 
 
-func test_open_at_shows_the_popover() -> void:
+func test_open_above_shows_the_popover_over_the_anchor() -> void:
 	var layers := MapLayers.new()
 	var popover := _popover(layers)
 	layers.set_on(MapLayers.PIT_LANE, false)
-	popover.open_at(Vector2i(300, 40))
+	popover.open_above(Rect2i(Vector2i(20, 600), Vector2i(90, 36)))
 	check(popover.visible and not popover.boxes[MapLayers.PIT_LANE].button_pressed, "not open")
+	check(popover.position.y < 600, "opens upward")
 	popover.hide()

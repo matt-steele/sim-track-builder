@@ -20,14 +20,17 @@ func test_buttons_and_controls_report() -> void:
 	var bar: PanelContainer = add(DriveBar.new())
 	var seen := []
 	bar.play_toggled.connect(func() -> void: seen.append("play"))
-	bar.exit_requested.connect(func() -> void: seen.append("exit"))
 	bar.scrubbed.connect(func(f: float) -> void: seen.append(f))
 	bar.speed_changed.connect(func(kmh: float) -> void: seen.append(kmh))
 	bar.play_button.pressed.emit()
-	bar.exit_button.pressed.emit()
 	bar.scrub.value = 0.5
 	bar.speed_box.value = 100.0
-	check(seen == ["play", "exit", 0.5, 100.0], "reported %s" % [seen])
+	check(seen == ["play", 0.5, 100.0], "reported %s" % [seen])
+
+
+func test_the_bar_has_no_exit_button() -> void:
+	var bar: PanelContainer = add(DriveBar.new())
+	check(not "exit_button" in bar and not bar.has_signal("exit_requested"), "exit is the wheel button and Esc")
 
 
 func test_show_state_follows_the_camera_without_reporting() -> void:

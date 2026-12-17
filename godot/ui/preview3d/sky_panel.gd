@@ -2,8 +2,12 @@
 ## time zone, which way north lies) and the weather (a preset, cloud cover and haze).
 ## It only reports edits as the core's settings dictionary (`sky_changed`); the preview
 ## view sends them to the track and lights the scene. Ranges come from the core's
-## options (NFR-18), handed to `setup`.
-extends PanelContainer
+## options (NFR-18), handed to `setup`. It is one of the app's floating cards: styled like
+## the tool card, dragged by its header, remembered where it was left, closed by the
+## close button.
+extends "res://ui/shell/floating_card.gd"
+
+const ViewColumn := preload("res://ui/shell/view_column.gd")
 
 ## The user changed something; `settings` is the camelCase save form the core reads.
 signal sky_changed(settings: Dictionary)
@@ -35,6 +39,10 @@ const DEGREES_STEP := 0.0001
 const NORTH_STEP := 1.0
 const ZONE_STEP := 0.5
 const PANEL_WIDTH_PX := 360.0
+## Id of the remembered position.
+const CARD_ID := "sky"
+## Room the default place leaves at the right for the view column, pixels.
+const KEEP_RIGHT_PX := ViewColumn.COLUMN_WIDTH + CardLayout.MARGIN
 ## Minutes in an hour, for the time readout.
 const MINUTES_PER_HOUR := 60
 ## Gap between the card's rows, pixels.
@@ -66,20 +74,30 @@ var _grid := GridContainer.new()
 
 
 func _init() -> void:
+	super()
+	card_id = CARD_ID
 	custom_minimum_size.x = PANEL_WIDTH_PX
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", ROW_GAP_PX)
-	add_child(column)
-	var title := Label.new()
-	title.text = TITLE
-	column.add_child(title)
+	set_header(TITLE)
+	content.add_theme_constant_override("separation", ROW_GAP_PX)
 	_grid.columns = 2
-	column.add_child(_grid)
+	content.add_child(_grid)
 	_build_rows()
 	error_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4))
 	error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(error_label)
+	content.add_child(error_label)
 	visible = false
+
+
+## The default place: top-right of the preview, left of the view column.
+func default_position(canvas: Vector2) -> Vector2:
+	return CardLayout.docked_right(size, canvas, KEEP_RIGHT_PX)
+
+
+## Shows or hides the card; showing it sizes it to its content and puts it in place.
+func show_card(on: bool) -> void:
+	visible = on
+	if on:
+		fit_height()
 
 
 ## Sets the controls' ranges from the core's options (the dictionary `sky_options_json` gives).

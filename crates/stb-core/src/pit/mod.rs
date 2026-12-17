@@ -25,6 +25,7 @@ mod shape;
 mod side;
 mod spec;
 mod structure;
+mod taper_limit;
 #[cfg(test)]
 pub(crate) mod test_support;
 mod tunnel;

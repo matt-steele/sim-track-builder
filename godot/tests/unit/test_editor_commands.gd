@@ -50,6 +50,7 @@ func test_target_entries_check_the_current_target_and_add_a_note() -> void:
 	var main := _main()
 	var entries := EditorCommands.target_entries(main)
 	check(entries[0]["checked"] and entries[0]["label"].contains("Assetto Corsa"), "current target")
+	check(entries[1]["label"].contains("Blender Toolkit") and not entries[1]["checked"], "blender target")
 	check(entries[entries.size() - 1]["disabled"], "more simulators note")
 
 

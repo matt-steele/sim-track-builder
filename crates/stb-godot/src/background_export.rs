@@ -42,6 +42,23 @@ impl BackgroundExport {
         self.worker.request(job)
     }
 
+    /// Starts building the Blender Toolkit packet of the session's layout as it is now
+    /// into `<out_dir>/<id>_blender/`, in place of any export still waiting (T-244).
+    /// Returns the export's ticket.
+    ///
+    /// # Errors
+    /// The reason, as UI text, when it cannot start (no folder chosen, or the system
+    /// refused the thread). Build errors come later, from [`Self::poll`].
+    pub fn start_blender(
+        &mut self,
+        session: &Session,
+        out_dir: &Path,
+        id: &str,
+    ) -> Result<u64, String> {
+        let job = session.blender_job(out_dir, id)?;
+        self.worker.request(job)
+    }
+
     /// True while the newest export waits or runs.
     #[must_use]
     pub fn is_busy(&self) -> bool {
