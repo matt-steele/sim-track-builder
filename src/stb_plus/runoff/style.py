@@ -30,6 +30,23 @@ class Streaks:
 
 
 @dataclass(frozen=True)
+class PaintBand:
+    """A painted strip on paved run-off right behind the kerbs (TRACKSIDE.md, section 3).
+
+    The paint colour is the flat diffuse of the catalogue recipe `material` (one of
+    the library's `runoff_paint_*`), so the band matches what that recipe draws. It
+    covers the run-off within `width_m` of a kerb, its border soft over `edge_m`;
+    `wear` is the most paint worn back to the asphalt in patches about `wear_m` across.
+    """
+
+    material: str
+    width_m: float
+    edge_m: float
+    wear: float
+    wear_m: float
+
+
+@dataclass(frozen=True)
 class MacroStyle:
     """The macro colour of one surface, as factors on the scanned detail (1 is as scanned).
 
@@ -51,6 +68,7 @@ class MacroStyle:
     dust: tuple[float, float, float]
     dust_m: float
     streaks: Streaks
+    paint: PaintBand | None = None
 
 
 @dataclass(frozen=True)
@@ -84,6 +102,7 @@ STYLES = (
             dust=(1.14, 1.08, 0.97),
             dust_m=18.0,
             streaks=Streaks(shade=0.45, length_m=16.0, width_m=0.35, cover=0.35, reach_m=9.0),
+            paint=PaintBand("runoff_paint_green", width_m=2.0, edge_m=0.12, wear=0.35, wear_m=2.5),
         ),
     ),
     SurfaceStyle(
@@ -124,7 +143,8 @@ STYLES = (
 """Every run-off surface the export restyles, in the order its materials are appended.
 
 Paved run-off takes the crack-sealed asphalt (older run-off, TRACKSIDE.md section 3)
-with rubber streaks near the road and desert dust far from it; gravel and sand take
+with a green painted band 2 m wide behind the kerbs, rubber streaks near the road
+and desert dust far from it; gravel and sand take
 the traps' scans with tyre ruts; gravel is cooled a little so it reads apart from
 the warmer sand at a distance.
 """
@@ -133,3 +153,29 @@ the warmer sand at a distance.
 def style_for(surface: str) -> SurfaceStyle | None:
     """The style of the physics surface key `surface`, or None if it is not run-off."""
     return next((style for style in STYLES if style.surface == surface), None)
+
+
+SERVICE = SurfaceStyle(
+    "SERVICE",
+    "asphalt_sealed",
+    "polish_service_",
+    MacroStyle(
+        level=0.72,
+        tint=(1.0, 0.98, 0.95),
+        variation=0.14,
+        patch_m=6.0,
+        hue=0.03,
+        edge_m=0.9,
+        edge_shade=0.92,
+        dust=(1.3, 1.18, 0.98),
+        dust_m=1.4,
+        streaks=Streaks(shade=0.78, length_m=25.0, width_m=0.3, cover=0.3, reach_m=1.6),
+    ),
+)
+"""The service road: old sealed asphalt (the catalogue's recipe for access roads).
+
+Its macro reads the distance from the road's own centreline: a darker oil band down
+the middle (the "edge" band, here round the centre), tyre polish near it, and desert
+dust blown in toward both edges from 0.9 m out (the road is 4 m wide). Not in
+`STYLES`: no physics surface is restyled by it.
+"""

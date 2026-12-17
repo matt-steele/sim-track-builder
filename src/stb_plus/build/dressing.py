@@ -1,7 +1,9 @@
-"""Track dressing: the props and the scatter, placed on one shared view of the built track.
+"""Track dressing: the service roads, props and scatter, placed on one shared view of the track.
 
-Both stand on the same site (ground, keep-out, road edges, walls and the built
-barriers), so they probe the same surfaces. Props go first: they follow real-track
+All three stand on the same site (ground, keep-out, road edges, walls and the built
+barriers), so they probe the same surfaces. The service roads go first: they need a
+continuous band of free ground behind the barriers, and once laid they join the
+keep-out, so no prop or rock stands on them. Props go next: they follow real-track
 rules and need particular spots (a braking board 100 m before a corner), while
 scatter is random and only needs some ground. The scatter pack is the one the
 track's region picks (its tags first; `stb_plus.scatter.choose_pack`). The props'
@@ -22,7 +24,8 @@ from stb_plus.build.physics import PhysicsMesh
 from stb_plus.build.road import RoadGrid
 from stb_plus.build.scatter_site import scatter_site
 from stb_plus.props import PropsBuild, build_props
-from stb_plus.scatter import ScatterBuild, regional_scatter, track_tags
+from stb_plus.scatter import GroundProbe, ScatterBuild, Site, regional_scatter, track_tags
+from stb_plus.service import RouteSite, ServiceBuild, build_service
 
 
 def road_edges(grid: RoadGrid) -> np.ndarray:
@@ -32,14 +35,27 @@ def road_edges(grid: RoadGrid) -> np.ndarray:
 
 def track_dressing(
     document: dict[str, Any], grid: RoadGrid, meshes: list[PhysicsMesh], edges: EdgeBuild | None
-) -> tuple[PropsBuild, ScatterBuild]:
-    """The placed props and scatter for the conformed `grid` and the physics `meshes`."""
-    # Step 1: one site, with the built kerbs and barriers kept clear like walls.
+) -> tuple[PropsBuild, ScatterBuild, ServiceBuild]:
+    """The service roads, placed props and scatter for the conformed `grid` and `meshes`."""
+    # Step 1: one site, with the built kerbs and barriers kept clear like walls; the
+    # service roads are laid on it, then kept clear like any other surface.
     site = scatter_site(grid, meshes, None, edges.meshes if edges else None)
+    service = build_service(
+        RouteSite(road_edges(grid), grid.closed, site.ground, site.keepout, site.walls), grid.s
+    )
+    site = with_keepout(site, service.triangles)
     props = build_props(document, grid.s, road_edges(grid), site)
     # Step 2: scatter, from the pack the track's region picks, keeps clear of the props too.
     walls = np.concatenate([site.walls, props.placement.occupied])
     # The document's tree bands, for a pack whose trees stand where the editor's did.
     site = replace(site, walls=walls, in_band=band_lookup(document, grid))
     scatter = regional_scatter(track_tags(document), site)
-    return props, scatter
+    return props, scatter, service
+
+
+def with_keepout(site: Site, triangles: np.ndarray) -> Site:
+    """`site` with `triangles` (n, 3, 3) added to the surfaces nothing may stand on."""
+    if not len(triangles):
+        return site
+    keepout = np.concatenate([site.keepout.triangles, triangles])
+    return replace(site, keepout=GroundProbe(keepout, site.keepout.cell_m))

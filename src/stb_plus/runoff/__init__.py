@@ -2,9 +2,11 @@
 
 Public entry point of the `runoff` category; no Blender dependency. The build copies
 each run-off physics mesh as a visual mesh mapped into a per-surface chart atlas,
-paints a macro texture for the track (variation, edge wear, ruts and rubber) and
+paints a macro texture for the track (variation, edge wear, ruts, rubber and the
+painted bands behind the kerbs) and
 turns each surface's library recipe into a kn5 material and textures. The `build`
-category puts them in the kn5 and hides the physics meshes they draw for.
+category puts them in the kn5 and hides the physics meshes they draw for. Service
+roads (`stb_plus.service`) draw the same way, as one more surface (`service_surface`).
 """
 
 from stb_plus.runoff.build import (
@@ -17,14 +19,28 @@ from stb_plus.runoff.build import (
 from stb_plus.runoff.charts import Chart, ChartAtlas, chart_atlas
 from stb_plus.runoff.field import TrackEdges, track_edges
 from stb_plus.runoff.material import material_name, surface_material, surface_textures
-from stb_plus.runoff.style import STYLES, MacroStyle, Streaks, SurfaceStyle, style_for
+from stb_plus.runoff.paint import Paint, kerb_outline, paint_colour
+from stb_plus.runoff.service import RoadMesh, service_surface
+from stb_plus.runoff.style import (
+    SERVICE,
+    STYLES,
+    MacroStyle,
+    PaintBand,
+    Streaks,
+    SurfaceStyle,
+    style_for,
+)
 
 __all__ = [
+    "SERVICE",
     "STYLES",
     "AreaMesh",
     "Chart",
     "ChartAtlas",
     "MacroStyle",
+    "Paint",
+    "PaintBand",
+    "RoadMesh",
     "RunoffBuild",
     "RunoffMesh",
     "RunoffSurface",
@@ -33,7 +49,10 @@ __all__ = [
     "TrackEdges",
     "build_runoff",
     "chart_atlas",
+    "kerb_outline",
     "material_name",
+    "paint_colour",
+    "service_surface",
     "style_for",
     "surface_material",
     "surface_textures",

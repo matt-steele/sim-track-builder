@@ -19,6 +19,7 @@ from stb_plus.library import Catalogue, LibraryMaterial, load_catalogue
 from stb_plus.runoff.charts import ChartAtlas, chart_atlas
 from stb_plus.runoff.field import TrackEdges
 from stb_plus.runoff.macro import MacroJob, macro_image
+from stb_plus.runoff.paint import Paint, paint_colour
 from stb_plus.runoff.style import STYLES, SurfaceStyle
 
 UV_COLUMNS = slice(6, 8)
@@ -42,7 +43,10 @@ class AreaMesh:
 
 @dataclass(frozen=True)
 class RunoffMesh:
-    """A visual copy: its own name, the physics mesh it draws for, vertices and indices."""
+    """A visual copy: its own name, the physics mesh it draws for, vertices and indices.
+
+    `source` is empty for a mesh that draws for no physics mesh (a service road).
+    """
 
     name: str
     source: str
@@ -79,8 +83,11 @@ class RunoffBuild:
 
     @property
     def hidden(self) -> tuple[str, ...]:
-        """Names of the physics meshes the copies draw for (the export hides them)."""
-        return tuple(mesh.source for mesh in self.meshes)
+        """Names of the physics meshes the copies draw for (the export hides them).
+
+        Meshes that draw for none (service roads, `source` empty) hide nothing.
+        """
+        return tuple(mesh.source for mesh in self.meshes if mesh.source)
 
     def licence_files(self, folder: str) -> dict[str, bytes]:
         """Package path (under `folder`) and bytes of each library pack licence the look needs."""
@@ -89,43 +96,62 @@ class RunoffBuild:
 
 
 def build_runoff(
-    areas: list[AreaMesh], edges: TrackEdges, catalogue: Catalogue | None = None
+    areas: list[AreaMesh],
+    edges: TrackEdges,
+    kerbs: TrackEdges | None = None,
+    catalogue: Catalogue | None = None,
 ) -> RunoffBuild:
     """The run-off build for the editor's run-off meshes `areas`, beside the road `edges`.
 
-    Surfaces with no style are left out, as are styles with no mesh. `catalogue` is
-    the repository's library when None. Raises KeyError when a style names a
-    material the catalogue lacks, ValueError when one of its packs is broken.
+    `kerbs` is the kerbs' outline (`kerb_outline`); a style with a painted band paints
+    it behind them, and none is painted without it. Surfaces with no style are left
+    out, as are styles with no mesh. `catalogue` is the repository's library when
+    None. Raises KeyError when a style names a material the catalogue lacks,
+    ValueError when one of its packs is broken.
     """
     library = catalogue or load_catalogue()
     surfaces = []
     for index, style in enumerate(STYLES):
         mine = [area for area in areas if area.surface == style.surface]
         if mine:
-            surfaces.append(_surface(style, mine, edges, (library, index * SEED_STEP)))
+            paint = _paint(style, kerbs, library)
+            job = MacroJob(style.macro, edges, index * SEED_STEP, paint)
+            surfaces.append(_surface(style, mine, job, library))
     return RunoffBuild(tuple(surfaces))
 
 
+def _paint(style: SurfaceStyle, kerbs: TrackEdges | None, library: Catalogue) -> Paint | None:
+    """The painted band of `style` behind `kerbs`; None without a band or without kerbs."""
+    band = style.macro.paint
+    if band is None or kerbs is None or not len(kerbs.points):
+        return None
+    return Paint(band, paint_colour(library.materials[band.material]), kerbs)
+
+
 def _surface(
-    style: SurfaceStyle,
-    areas: list[AreaMesh],
-    edges: TrackEdges,
-    source: tuple[Catalogue, int],
+    style: SurfaceStyle, areas: list[AreaMesh], job: MacroJob, library: Catalogue
 ) -> RunoffSurface:
     """One surface: its recipe and packs, the atlas of its meshes, the macro and the copies."""
     # Step 1: the recipe and the packs its samplers read.
-    library, seed = source
-    material = library.materials[style.material]
-    names = {s.pack for s in material.samplers.values() if s.pack is not None}
-    packs = {name: load_pack(library.pack_folder(name)) for name in sorted(names)}
+    material, packs = recipe(style, library)
     # Step 2: lay the meshes out, paint the macro and copy each mesh with its new UVs.
     atlas = chart_atlas([a.vertices[:, 0:3] for a in areas], material.tile_m)
-    macro = macro_image(atlas, MacroJob(style.macro, edges, seed))
+    macro = macro_image(atlas, job)
     meshes = tuple(
         RunoffMesh(style.prefix + area.name, area.name, _remapped(area, atlas, i), area.indices)
         for i, area in enumerate(areas)
     )
     return RunoffSurface(style, material, packs, atlas, macro, meshes)
+
+
+def recipe(style: SurfaceStyle, library: Catalogue) -> tuple[LibraryMaterial, dict[str, StylePack]]:
+    """`style`'s catalogue recipe and the library packs its samplers read, by name.
+
+    Raises KeyError when the catalogue lacks the recipe, ValueError for a broken pack.
+    """
+    material = library.materials[style.material]
+    names = {s.pack for s in material.samplers.values() if s.pack is not None}
+    return material, {name: load_pack(library.pack_folder(name)) for name in sorted(names)}
 
 
 def _remapped(area: AreaMesh, atlas: ChartAtlas, index: int) -> np.ndarray:

@@ -1,0 +1,38 @@
+"""Checks and notes the export adds from the dressing: build problems and the service roads.
+
+Kept apart from `export` so that module stays a readable sequence of steps.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from stb_plus.build.physics import PhysicsMesh
+from stb_plus.build.plan import BuildPlan
+from stb_plus.build.scatter_site import scatter_site
+
+
+def build_problems(plan: BuildPlan, meshes: list[PhysicsMesh]) -> list[str]:
+    """The edges', scatter's, props' and service roads' own checks; empty when all pass.
+
+    The service roads are probed against a fresh view of the physics `meshes`, since
+    the dressing's own keep-out holds the roads themselves.
+    """
+    problems = plan.edges.problems() if plan.edges else []
+    problems += plan.scatter.problems() if plan.scatter else []
+    if plan.service is not None:
+        site = scatter_site(plan.grid, meshes)
+        problems += plan.service.problems(site.ground, site.keepout)
+    return problems + (plan.props.problems() if plan.props else [])
+
+
+def service_note(plan: BuildPlan) -> dict[str, Any]:
+    """The plan's service roads for the report: pieces, meshes and length; empty without."""
+    if plan.service is None:
+        return {}
+    service = plan.service
+    return {
+        "pieces": len(service.lines),
+        "meshes": len(service.roads),
+        "lengthM": round(service.length_m, 1),
+    }
