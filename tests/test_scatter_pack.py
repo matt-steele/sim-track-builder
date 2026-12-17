@@ -22,6 +22,24 @@ def test_the_desert_pack_loads_with_a_texture_for_every_rule():
     assert pack.style.licence == "CC0-1.0"
 
 
+def test_the_desert_pack_draws_scanned_rocks_and_alpha_tested_cards():
+    pack = load_scatter_pack()
+    assert pack.looks["rock"].normal == "rockNormal"
+    assert pack.looks["shrub"].alpha_ref == 0.5
+    assert pack.looks["grass"].shadows is False
+    for rule in pack.settings.rules:
+        shapes = pack.shapes(rule)
+        assert rule.shape == "model"
+        assert len(shapes) == rule.variants == len(rule.radii)
+        assert rule.class_weights
+        for shape in shapes:
+            assert shape.normals is not None
+            assert 0.0 <= shape.uvs.min() <= shape.uvs.max() <= 1.0
+            # Models stand on their base.
+            assert shape.positions[:, 1].min() >= -0.01
+            assert shape.positions[:, 1].max() > 0.05
+
+
 def _copy(tmp_path, change):
     folder = shutil.copytree(DEFAULT_PACK, tmp_path / "pack")
     manifest = json.loads((folder / "pack.json").read_text())
@@ -31,18 +49,15 @@ def _copy(tmp_path, change):
 
 
 def _with_model(manifest, folder):
-    """The pack with a one-quad model `quad`, a rule using it and a normal-mapped look."""
+    """The pack with a one-quad model `quad` for the rock rule and procedural grass."""
     (folder / "quad.obj").write_bytes(QUAD.encode())
     digest = hashlib.sha256(QUAD.encode()).hexdigest()
     source = {"url": "https://example.invalid/quad"}
-    manifest["models"] = [{"name": "quad", "file": "quad.obj", "sha256": digest, "source": source}]
+    model = {"name": "quad", "file": "quad.obj", "sha256": digest, "source": source}
+    manifest["models"] = [*manifest.get("models", []), model]
     rule = manifest["scatter"]["kinds"][2]
     rule.update(shape="model", models=["quad"], radiusM=0.0)
-    rock = next(t for t in manifest["textures"] if t["role"] == "rock")
-    manifest["textures"].append({**rock, "role": "rockNormal"})
-    manifest["scatter"]["looks"] = [
-        {"texture": "rock", "shader": "ksPerPixelNM", "normal": "rockNormal"}
-    ]
+    manifest["scatter"]["kinds"][0].update(shape="grass", variants=3, radiusM=0.45)
 
 
 def test_model_rules_draw_the_pack_models_with_their_own_footprint(tmp_path):
