@@ -1,0 +1,230 @@
+{
+  "name": "tier2_edges",
+  "description": "Tier 2 kerbs and barriers: painted kerb, precast concrete, galvanised steel, tyre stacks and chain-link fence.",
+  "licence": "CC0-1.0",
+  "licenceFile": "LICENSE.txt",
+  "textures": [
+    {
+      "role": "kerb",
+      "file": "kerb_diff.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "paint": {
+        "bands": [
+          [
+            1,
+            [
+              196,
+              28,
+              24
+            ]
+          ],
+          [
+            1,
+            [
+              232,
+              232,
+              226
+            ]
+          ]
+        ],
+        "contrast": 0.6
+      },
+      "source": {
+        "asset": "Granular Concrete",
+        "author": "Dario Barresi and Michael Jenkins",
+        "page": "https://polyhaven.com/a/granular_concrete",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/granular_concrete/granular_concrete_diff_1k.png",
+        "md5": "70bb5528d595351b30ed6d6f1b20e513"
+      },
+      "sha256": "db823732e04c94bff14ed38c6992350f426ff91cdec3649e1beef15a72f169a8",
+      "gain": 1.0
+    },
+    {
+      "role": "kerbNormal",
+      "file": "kerb_nm.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "source": {
+        "asset": "Granular Concrete",
+        "author": "Dario Barresi and Michael Jenkins",
+        "page": "https://polyhaven.com/a/granular_concrete",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/granular_concrete/granular_concrete_nor_dx_1k.png",
+        "md5": "97e3624d7b3335ddbb35eb05ac20b8ab"
+      },
+      "sha256": "cc302b7210cd31fd56f0ee481a692e214880550abef0413dd639e4490da1a4ba",
+      "gain": 1.0
+    },
+    {
+      "role": "concrete",
+      "file": "concrete_diff.dds",
+      "format": "BC1",
+      "tileM": 1.5,
+      "meanLuma": 150,
+      "source": {
+        "asset": "Plaster Grey 04",
+        "author": "Rob Tuytel",
+        "page": "https://polyhaven.com/a/plaster_grey_04",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/plaster_grey_04/plaster_grey_04_diff_1k.png",
+        "md5": "0828f8bef277aa95d816423dfb9124ce"
+      },
+      "sha256": "d6ae3fe1c7bf91ecb300d15571cfced2428cb01961cfc69ad7abd715c86d6459",
+      "gain": 1.0497
+    },
+    {
+      "role": "concreteNormal",
+      "file": "concrete_nm.dds",
+      "format": "BC1",
+      "tileM": 1.5,
+      "source": {
+        "asset": "Plaster Grey 04",
+        "author": "Rob Tuytel",
+        "page": "https://polyhaven.com/a/plaster_grey_04",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/plaster_grey_04/plaster_grey_04_nor_dx_1k.png",
+        "md5": "2af89854bff38270b59462ec3de19254"
+      },
+      "sha256": "feaae3cc3b3b720a68cf9d5441d3e0e5ea5dc7899b7b1f1a8cf18793cece3707",
+      "gain": 1.0
+    },
+    {
+      "role": "steel",
+      "file": "steel_diff.dds",
+      "format": "BC1",
+      "tileM": 1.0,
+      "sidePx": 512,
+      "paint": {
+        "bands": [
+          [
+            1,
+            [
+              168,
+              172,
+              176
+            ]
+          ]
+        ],
+        "contrast": 0.5
+      },
+      "source": {
+        "asset": "Rusty Metal Sheet",
+        "author": "Amal Kumar",
+        "page": "https://polyhaven.com/a/rusty_metal_sheet",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rusty_metal_sheet/rusty_metal_sheet_diff_1k.png",
+        "md5": "635070f22af170e308e225db14c7cd72"
+      },
+      "sha256": "431b17f200d2b377d20da941d32093414a55d1f15782db8993ba2061a4834266",
+      "gain": 1.0
+    },
+    {
+      "role": "steelNormal",
+      "file": "steel_nm.dds",
+      "format": "BC1",
+      "tileM": 1.0,
+      "sidePx": 512,
+      "source": {
+        "asset": "Rusty Metal Sheet",
+        "author": "Amal Kumar",
+        "page": "https://polyhaven.com/a/rusty_metal_sheet",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rusty_metal_sheet/rusty_metal_sheet_nor_dx_1k.png",
+        "md5": "5c80ea49bc4ce73b9af99092a84556d4"
+      },
+      "sha256": "b11f0de19edd782ecfa3a0a0abe0569caf6f40ccfd9a750c5ee9a9ea0d658b1b",
+      "gain": 1.0
+    },
+    {
+      "role": "tyres",
+      "file": "tyres_diff.dds",
+      "format": "BC1",
+      "tileM": 1.0,
+      "sidePx": 512,
+      "paint": {
+        "bands": [
+          [
+            0.08,
+            [
+              10,
+              10,
+              10
+            ]
+          ],
+          [
+            0.84,
+            [
+              40,
+              40,
+              40
+            ]
+          ],
+          [
+            0.08,
+            [
+              10,
+              10,
+              10
+            ]
+          ]
+        ],
+        "repeat": 4,
+        "contrast": 0.8
+      },
+      "source": {
+        "asset": "Rubberized Track",
+        "author": "Charlotte Baglioni",
+        "page": "https://polyhaven.com/a/rubberized_track",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rubberized_track/rubberized_track_diff_1k.png",
+        "md5": "deb37f46487967b380889f4680ffb76e"
+      },
+      "sha256": "8028230719c9450362aa1cab9b9b62f1dd1f9425e16704f3221ee0b3e75ff06e",
+      "gain": 1.0
+    },
+    {
+      "role": "tyresNormal",
+      "file": "tyres_nm.dds",
+      "format": "BC1",
+      "tileM": 1.0,
+      "sidePx": 512,
+      "source": {
+        "asset": "Rubberized Track",
+        "author": "Charlotte Baglioni",
+        "page": "https://polyhaven.com/a/rubberized_track",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rubberized_track/rubberized_track_nor_dx_1k.png",
+        "md5": "4d2c73ba31a2c3982c2099c7d5a610ef"
+      },
+      "sha256": "bb49ee03ad164f6f57eeecb0b83ccbbd449558d943bc1f460b1f0b2f1383255b",
+      "gain": 1.0
+    },
+    {
+      "role": "fence",
+      "file": "fence_diff.dds",
+      "format": "BC3",
+      "tileM": 0.5,
+      "sidePx": 512,
+      "paint": {
+        "bands": [
+          [
+            1,
+            [
+              150,
+              154,
+              158
+            ]
+          ]
+        ],
+        "contrast": 0.4,
+        "chainLink": {
+          "cells": 4,
+          "wire": 0.1
+        }
+      },
+      "source": {
+        "asset": "Rusty Metal Sheet",
+        "author": "Amal Kumar",
+        "page": "https://polyhaven.com/a/rusty_metal_sheet",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rusty_metal_sheet/rusty_metal_sheet_diff_1k.png",
+        "md5": "635070f22af170e308e225db14c7cd72"
+      },
+      "sha256": "e4626612b309400b7d9c0affe591626b0727a540f3309900470c9a2825af07ed",
+      "gain": 1.0
+    }
+  ]
+}

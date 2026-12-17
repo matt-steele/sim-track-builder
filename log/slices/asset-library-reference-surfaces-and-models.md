@@ -1,0 +1,22 @@
+# Asset library: reference, surfaces and trackside models
+
+**Done when:** `docs/reference/` holds the real-track visual reference and the AC1 stock-shader recipes, and `assets/library/` holds a checked material catalogue on stock AC1 shaders, regional CC0 surface packs (photoreal scans, licence files) and own-work procedural trackside models with generated textures, all passing the licence and library checks in CI, with preview renders delivered.
+
+**Tickets:** T-42 (reference), T-43 (catalogue and checks), T-44 (regional surface packs), T-45 (trackside models), T-46 (generated textures and previews). Requirements FR-25, FR-9, FR-13, NFR-4, NFR-5, NFR-7.
+
+**Stack:** each PR based on the one before.
+
+1. Visual reference in `docs/reference/` (T-42).
+2. `stb_plus.library`: catalogue of material recipes on stock AC1 shaders, loaded and checked; licence gate covers library packs (T-43).
+3. Regional CC0 surface packs: run-off, asphalt wear, temperate, Mediterranean and arid ground sets (T-44).
+4. Own-work procedural trackside models with low-detail variants (T-45).
+5. Generated textures for the models and preview renders (T-46).
+
+The library adds no pipeline code: the terrain, scatter, presets and edge-materials threads
+integrate it (tickets for that are in the tracker).
+
+## Status
+
+- PR 1 (#30): reference written (three files, sources listed).
+- PR 2 (#32): `stb_plus.library` catalogue and check, three flat paint materials, licence gate over library packs.
+- PR 3: five CC0 surface packs (16 Poly Haven scans, 12.6 MB) and 13 surface materials: three regional terrains, gravel and sand traps, a service road, four asphalts and three painted run-offs.

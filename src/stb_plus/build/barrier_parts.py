@@ -1,10 +1,9 @@
 """What each kind of wall is made of: its swept and placed parts, and their materials.
 
-One table, `KINDS`, keyed by the schema's wall kinds. Materials are the editor's own
-wall materials, reused as they are. Every part draws with its own kind's material, since
-the editor writes a wall material only for the kinds a track uses. The editor's armco and
-catch fence textures are drawn over transparent pixels, so the modelled rail and posts
-sample an opaque band only.
+One table, `KINDS`, keyed by the schema's wall kinds. Materials are the edges style
+pack's (`edge_look`), which the export adds to the kn5 itself, so a part can draw with
+whatever it is made of: armco rails and every post are galvanised steel, a catch fence
+panel is chain link. UVs are in metres; `edge_look` scales them to each texture.
 """
 
 from __future__ import annotations
@@ -27,14 +26,18 @@ from stb_plus.build.barrier_shapes import (
     tyre_stack,
 )
 
-ARMCO_BAND_V = 0.05
-"""A v inside the opaque top band of the editor's armco texture (alpha 255 above 0.18)."""
+CONCRETE = "polish_concrete"
+"""Material of concrete walls."""
+STEEL = "polish_steel"
+"""Material of armco rails and every post."""
+TYRES = "polish_tyres"
+"""Material of tyre stacks."""
+FENCE = "polish_fence"
+"""Material of catch fence panels (chain link, alpha tested)."""
 ARMCO_POST_SPACING_M = 2.0
 """Distance between armco posts."""
 ARMCO_POST = (0.1, (0.06, 0.21))
 """Armco post: length along, and its near and far side outward of the face."""
-FENCE_BAND_V = 0.008
-"""A v inside the opaque grey top rail of the editor's catch fence texture (4 of 256 rows)."""
 FENCE_POST_SPACING_M = 3.0
 """Distance between catch fence posts."""
 FENCE_POST = (0.08, (0.01, 0.09))
@@ -45,31 +48,22 @@ TYRE_SPACING_M = 2.0 * TYRE_RADIUS_M + 0.02
 
 @dataclass(frozen=True)
 class SweptPart:
-    """A section swept along the stations.
-
-    `band_v` pins every v to one value (None: v runs round the section); `back` draws
-    the section's other side (for a panel seen from both sides).
-    """
+    """A section swept along the stations; `back` draws its other side (a panel seen from both)."""
 
     part: str
     material: str
     section: np.ndarray
-    band_v: float | None = None
     back: bool = False
 
 
 @dataclass(frozen=True)
 class PlacedPart:
-    """A solid repeated every `spacing_m` along the wall, made by `make`.
-
-    `band_v` pins every v to one value, as for swept parts.
-    """
+    """A solid repeated every `spacing_m` along the wall, made by `make`."""
 
     part: str
     material: str
     spacing_m: float
     make: Callable[[Placement], Solid]
-    band_v: float | None = None
 
 
 def _post(size: tuple[float, tuple[float, float]], where: Placement) -> Solid:
@@ -78,24 +72,16 @@ def _post(size: tuple[float, tuple[float, float]], where: Placement) -> Solid:
 
 
 KINDS: dict[str, tuple[SweptPart | PlacedPart, ...]] = {
-    "concrete": (SweptPart("", "wall_concrete", CONCRETE_SECTION),),
+    "concrete": (SweptPart("", CONCRETE, CONCRETE_SECTION),),
     "armco": (
-        SweptPart("rail", "wall_armco", ARMCO_SECTION, band_v=ARMCO_BAND_V),
-        PlacedPart(
-            "posts", "wall_armco", ARMCO_POST_SPACING_M, partial(_post, ARMCO_POST), ARMCO_BAND_V
-        ),
+        SweptPart("rail", STEEL, ARMCO_SECTION),
+        PlacedPart("posts", STEEL, ARMCO_POST_SPACING_M, partial(_post, ARMCO_POST)),
     ),
-    "tyreWall": (PlacedPart("", "wall_tyrewall", TYRE_SPACING_M, tyre_stack),),
+    "tyreWall": (PlacedPart("", TYRES, TYRE_SPACING_M, tyre_stack),),
     "catchFence": (
-        SweptPart("fence", "wall_catchfence", FENCE_SECTION),
-        SweptPart("fence_back", "wall_catchfence", FENCE_BACK_SECTION, back=True),
-        PlacedPart(
-            "posts",
-            "wall_catchfence",
-            FENCE_POST_SPACING_M,
-            partial(_post, FENCE_POST),
-            FENCE_BAND_V,
-        ),
+        SweptPart("fence", FENCE, FENCE_SECTION),
+        SweptPart("fence_back", FENCE, FENCE_BACK_SECTION, back=True),
+        PlacedPart("posts", STEEL, FENCE_POST_SPACING_M, partial(_post, FENCE_POST)),
     ),
 }
 """Parts of each wall kind the schema allows."""

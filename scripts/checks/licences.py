@@ -5,6 +5,8 @@ licence id, the licence file present, every shipped file listed in `pack.json` w
 a matching sha256, and every texture's source named.
 
     python scripts/checks/licences.py [PACKS_ROOT]
+
+With no argument it checks `assets/packs` and, if present, `assets/library/packs`.
 """
 
 from __future__ import annotations
@@ -17,6 +19,8 @@ from stb_plus.core import pack_problems
 
 DEFAULT_ROOT = Path("assets/packs")
 """Where the repository keeps its style packs."""
+LIBRARY_ROOT = Path("assets/library/packs")
+"""Where the asset library keeps its packs; checked too when it exists (no argument given)."""
 
 
 def problems(root: Path) -> list[str]:
@@ -29,8 +33,11 @@ def problems(root: Path) -> list[str]:
 
 def main(argv: Sequence[str]) -> int:
     """Prints each problem; returns 1 if there are any."""
-    root = Path(argv[0]) if argv else DEFAULT_ROOT
-    found = problems(root)
+    # Step 1: the named root, or the repository's packs plus the library's if it has any.
+    roots = [Path(argv[0])] if argv else [DEFAULT_ROOT]
+    if not argv and LIBRARY_ROOT.is_dir():
+        roots.append(LIBRARY_ROOT)
+    found = [problem for root in roots for problem in problems(root)]
     for problem in found:
         print(f"licence: {problem}")
     print(f"licence check: {len(found)} problems")
