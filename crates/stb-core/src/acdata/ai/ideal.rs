@@ -52,13 +52,15 @@ pub fn ideal_stretch(
     start: Vec3,
     finish: Option<Vec3>,
 ) -> Result<Vec<AiPoint>, AiError> {
+    // No points, no stretch (and nothing to index).
+    if points.is_empty() {
+        return Err(AiError::BadParams);
+    }
     let from = nearest(points, start);
     let stretch: Vec<AiPoint> = match finish {
-        // An open road: start gate to finish gate.
-        Some(end) => points
-            .get(from..=nearest(points, end))
-            .unwrap_or_default()
-            .to_vec(),
+        // An open road: start gate to finish gate. The finish is looked for only past the
+        // start, so a switchback passing near the finish earlier cannot cut the run short.
+        Some(end) => points[from..=from + nearest(&points[from..], end)].to_vec(),
         // A lap: turned round to begin on the timing line.
         None => points[from..]
             .iter()

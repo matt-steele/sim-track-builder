@@ -45,6 +45,8 @@
 
 ## Follow-ups
 
+- `acdata::racing_line_points` and the Blender intermediate's `racing_line::sample` (#452) compute the same points; have the intermediate call `racing_line_points` so `ideal_line.ai` and the Blender arrays cannot drift (review of #453).
+
 - **T-193 fix after Matt's first AC drive (17 Dec):** timing did not run in practice and the track did not load in Time Attack. A point-to-point export now puts the pit boxes on the grid slots, behind the start gate (practice spawns in a box), and writes `ai/pit_lane.ai` from the racing line over the grid (`scene::grid_pits`, `scene::ab_pit_path`). Needs a recheck in AC: practice, hotlap and race timing, and Time Attack loading. `ideal_line.ai` is still missing.
 
 - A supervised drive in AC (Matt's PC): the A-to-B timer starts and stops, the cars

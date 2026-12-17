@@ -63,6 +63,10 @@ fn a_finish_before_the_start_is_refused() {
         Some(Vec3::new(20.0, 0.0, 0.0)),
     );
     assert_eq!(back, Err(AiError::BadParams));
+    assert_eq!(
+        ideal_stretch(&[], Vec3::new(0.0, 0.0, 0.0), None),
+        Err(AiError::BadParams)
+    );
 }
 
 #[test]
@@ -98,4 +102,25 @@ fn records_carry_the_mugello_layout_and_sentinels() {
 #[test]
 fn too_few_points_are_refused() {
     assert_eq!(write_ideal_line(&line()[..1]), Err(AiError::BadParams));
+}
+
+#[test]
+fn a_switchback_near_the_finish_does_not_cut_the_run_short() {
+    // Out along z = 0 to x = 90, then back along z = 3: the outbound point at x = 10 is
+    // nearer the finish than the return leg's, but comes before the start.
+    let out = (0..10).map(|i| point(f64::from(i) * 10.0, 10.0));
+    let back = (0..10).rev().map(|i| {
+        let mut p = point(f64::from(i) * 10.0, 10.0);
+        p.position.z = 3.0;
+        p
+    });
+    let hairpin: Vec<AiPoint> = out.chain(back).collect();
+    let s = ideal_stretch(
+        &hairpin,
+        Vec3::new(20.0, 0.0, 0.0),
+        Some(Vec3::new(10.0, 0.0, 1.4)),
+    )
+    .unwrap();
+    assert_eq!(s.len(), 17);
+    assert_eq!(s.last().unwrap().position.z, 3.0);
 }
