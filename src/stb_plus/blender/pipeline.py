@@ -101,7 +101,8 @@ def run(options: BuildOptions) -> dict[str, Any]:
         "physicsMeshes": len(plan.physics),
         "visualMeshes": len(shown_visuals(plan)),
         **_dressing_meshes(plan),
-        "conform": asdict(plan.conform) | {"passed": plan.conform.passed},
+        "conform": asdict(plan.conform)
+        | {"passed": plan.conform.passed, "problems": plan.conform.problems},
         "export": export.as_dict(),
         "terrain": terrain_report(plan.terrain, export.problems),
         "problems": problems,
