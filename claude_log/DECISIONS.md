@@ -1307,6 +1307,10 @@ Done when: while a wall end is dragged, the map highlights the stretch of road i
 - 2026-12-17: fit every global dialog to the window in `GlobalDialog.show` rather than shrinking only the Export dialog's constant. Alternatives: lower `EXPORT_DIALOG_SIZE` (fixes one dialog, one window size). Why: the same shortfall hits Preferences and any future dialog on a small window; the content already scrolls.
 - 2026-12-17: warn about a pit lane much longer than its straight; do not clamp it. Alternatives: shrink the lane's body and blends to the straight. Why: the lane is the user's spec (entry, exit and body are editable) and clamping would silently overwrite their values; the warning says what to change. Threshold is 1.25 times the straight round the lane's element (`SHORT_STRAIGHT_RATIO`), above the small overshoot of a fitted lane.
 
+## Pit lane: fit short straights and steer shallow crossings (T-195 T-214 T-263)
+
+- 2026-12-17: a new lane on a short straight is squeezed to the room (tapers dropped, gap narrowed to as little as 1 m, tightest non-warning blends, fewer boxes) instead of falling back to a default that overran the straight. Alternatives: only warn (T-261, which stays for lanes the user stretches); shrink the body width (changes the user's spec more). Reverse: remove the squeeze branch in `PitLaneSpec::fitted`.
+- 2026-12-17: the shallow-crossing warning names the 20 degree target so the user knows how far to steer.
 ## Scenery: place structures from the 3D view (T-251)
 
 - **2026-12-17, pick by ray against the box, drag over the ground.** Choice: the 3D preview intersects the mouse ray with each structure's turned box, so clicking a wall or roof picks it (the ground hit alone would land behind a tall structure); a drag slides the structure over the ground under the cursor, keeping the offset of the first grab. Alternatives: pick by the footprint under the ground hit (misses tall structures seen at a slant), a Godot physics body per structure (a collider per box to build and free for a one-line maths check). Reverse: none needed; no saved data changed.

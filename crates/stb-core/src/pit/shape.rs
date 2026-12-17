@@ -146,9 +146,10 @@ impl fmt::Display for PitWarning {
             } => write!(
                 f,
                 "the pit {} crosses the track at only {angle_deg:.0} degrees about {track_s:.0} m \
-                 round the lap; move its blend points to meet the track more squarely, or set the \
-                 merge's Leave angle",
-                end_word(*end)
+                 round the lap; steer it to at least {:.0} degrees by moving its blend points to meet \
+                 the track more squarely, or by raising the merge's Leave angle",
+                end_word(*end),
+                super::crossing::MIN_CROSSING_ANGLE_DEG
             ),
             Self::TightBlend { end, radius_m } => write!(
                 f,
