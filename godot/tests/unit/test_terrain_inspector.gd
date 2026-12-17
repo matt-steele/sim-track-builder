@@ -31,6 +31,20 @@ func test_shows_the_selected_point_and_hides_without_one() -> void:
 	check(not inspector.visible, "shown without a selection")
 
 
+func test_warns_while_the_radius_is_under_the_pointed_limit() -> void:
+	var inspector := _inspector()
+	# A new point has the default radius, which is under the limit.
+	check(inspector.warning.visible, "no warning at the default radius")
+	check(inspector.warning.text.contains("100"), "limit not named: " + inspector.warning.text)
+	# Edits refresh the card through the editor; here it is refreshed by hand.
+	inspector.radius_spin.value = TrackSession.land_pointed_radius()
+	inspector.refresh()
+	check(not inspector.warning.visible, "warning at the limit")
+	inspector.radius_spin.value = TrackSession.land_pointed_radius() / 2.0
+	inspector.refresh()
+	check(inspector.warning.visible, "no warning under the limit")
+
+
 func test_boxes_edit_the_point_and_remove_removes_it() -> void:
 	var inspector := _inspector()
 	inspector.height_spin.value = -2.5

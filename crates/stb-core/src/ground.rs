@@ -89,8 +89,8 @@ pub use land_blend::{
 };
 pub use landform::{
     DEFAULT_BASE_HEIGHT_M, DEFAULT_RADIUS_M, Landform, LandformError, MAX_COORDINATE_M,
-    MAX_RADIUS_M, MAX_TERRAIN_HEIGHT_M, MAX_TERRAIN_POINTS, MIN_RADIUS_M, TERRAIN_ID_PREFIX,
-    TerrainPoint, check_points, falloff,
+    MAX_RADIUS_M, MAX_TERRAIN_HEIGHT_M, MAX_TERRAIN_POINTS, MIN_RADIUS_M, POINTED_RADIUS_M,
+    TERRAIN_ID_PREFIX, TerrainPoint, check_points, falloff,
 };
 pub use membrane::{MAX_ITERATIONS, SOLVER_TOLERANCE, solve_heights};
 pub use outline::{AreaOutline, GroundVertex, outline, outlines};

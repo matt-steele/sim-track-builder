@@ -34,6 +34,17 @@ func test_editing_enables_adding_and_turning_off_clears() -> void:
 	check(not panel.adding() and panel.selected_point == "", "not cleared")
 
 
+func test_a_pointed_point_is_marked_in_the_list() -> void:
+	var panel := _panel()
+	panel.refresh()
+	var row: Button = panel.point_list.get_child(0)
+	check(row.text.ends_with(TerrainPanel.POINTED_MARK), "pointed row not marked: " + row.text)
+	check(panel.session.set_land_radius(panel.selected_point, TrackSession.land_pointed_radius()) == "", "radius not set")
+	panel.refresh()
+	row = panel.point_list.get_child(0)
+	check(not row.text.contains("pointed"), "wide row marked: " + row.text)
+
+
 func test_adding_selects_and_lists_the_point() -> void:
 	var panel := _panel()
 	check(panel.selected_point != "", "not selected")
