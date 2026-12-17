@@ -70,6 +70,16 @@ def test_unknown_preset_name_is_refused():
         (lambda r: r["presets"]["low"]["lodOutM"].update(polish_x=-1), "polish_x must be a number"),
         (lambda r: r["presets"]["low"]["lodOutM"].update(polish_x="far"), "must be a number"),
         (lambda r: r["presets"]["low"]["budgets"].pop("drawCalls"), "budgets: missing drawCalls"),
+        (lambda r: r["presets"]["low"].pop("lodInM"), "low: missing lodInM"),
+        (lambda r: r["presets"]["low"].update(lodInM=3), "low: lodInM must be a JSON object"),
+        (
+            lambda r: r["presets"]["low"]["lodInM"].update(polish_new=5),
+            "polish_new needs a lodOutM",
+        ),
+        (
+            lambda r: r["presets"]["low"]["lodInM"].update(polish_props_lod1=999),
+            "polish_props_lod1 needs a lodOutM of 0 or beyond its lodInM",
+        ),
         (lambda r: r["presets"]["low"]["budgets"].update(drawCalls=1.5), "a whole number"),
         (lambda r: r["presets"]["low"]["budgets"].update(materials=True), "a whole number"),
         (lambda r: r["presets"]["high"]["budgets"].update(textureMiB=-2), "of 0 or more"),
@@ -91,3 +101,14 @@ def test_unreadable_json_is_refused(tmp_path):
 def test_non_object_file_is_refused():
     with pytest.raises(PresetError, match="presets file must be a JSON object"):
         parse_presets([])
+
+
+def test_far_variants_start_where_their_near_groups_stop():
+    # T-39, FR-16: each _lod1 group takes over exactly where its near group stops,
+    # and big structures stay drawn (as their low variant) at any distance.
+    for preset in load_presets().presets.values():
+        assert preset.lod_in_m.keys() == {"polish_props_lod1", "polish_structures_lod1"}
+        for far, start in preset.lod_in_m.items():
+            near = far.removesuffix("_lod1")
+            assert start == preset.lod_out_m[near] > 0
+        assert preset.lod_out_m["polish_structures_lod1"] == 0

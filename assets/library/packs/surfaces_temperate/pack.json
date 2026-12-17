@@ -17,8 +17,13 @@
         "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/sparse_grass/sparse_grass_diff_1k.png",
         "md5": "e4c7593acc6bd6b937e43351fadc41aa"
       },
-      "sha256": "43f654c45351df7f6cf46b1c9490aa59cd4debf3cef5b47143c0e17a1e96c408",
-      "measuredLuma": 62.3
+      "sha256": "69ee8324049618a1abc86b4d3e034e68c0f3c9440204b17dd08f3858d3d4bb25",
+      "measuredLuma": 71.9,
+      "tint": [
+        0.75,
+        1.3,
+        1.4
+      ]
     },
     {
       "role": "scrub",
@@ -33,8 +38,13 @@
         "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/forrest_ground_01/forrest_ground_01_diff_1k.png",
         "md5": "8b85fb10bc45ac4969262edb5965133f"
       },
-      "sha256": "2828623460bcf5b84af64a38e2ae8be1a569cc28bca3d751b7f8fbdc566110ef",
-      "measuredLuma": 134.1
+      "sha256": "b259e42cd4ee91082ac81cb0f76704a659aeb8b38d413c70cbb268a4529b61ab",
+      "measuredLuma": 139.1,
+      "tint": [
+        0.85,
+        1.1,
+        1.0
+      ]
     },
     {
       "role": "bare",
