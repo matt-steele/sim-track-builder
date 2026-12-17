@@ -3,6 +3,7 @@
     stb-plus validate DOCUMENT.json [--contract DIR]
     stb-plus inspect TRACK_FOLDER_OR_ZIP
     stb-plus export DOCUMENT.json TRACK_FOLDER_OR_ZIP OUT_DIR [--contract DIR] [--replace]
+        [--preset low|medium|high]
     stb-plus ingest DOCUMENT.json [--cache DIR] [--spacing M] [--margin M]
     stb-plus compat TRACK_FOLDER_OR_ZIP [--profile ID ...] [--profiles DIR]
 
@@ -20,7 +21,7 @@ from pathlib import Path
 from typing import TextIO
 
 from stb_plus import __version__
-from stb_plus.build import export_track
+from stb_plus.build import ExportOptions, export_track
 from stb_plus.compat import ERROR, PROFILES_DIR, check_package, load_profiles
 from stb_plus.contract import load_pin, validate_document
 from stb_plus.core import BUILTIN_SURFACES, classify_mesh, load_package, open_source
@@ -34,6 +35,7 @@ from stb_plus.ingest import (
     run_ingest,
     summary,
 )
+from stb_plus.presets import PRESET_NAMES
 
 EXIT_OK, EXIT_FAILED, EXIT_ERROR = 0, 1, 2
 """Process exit codes."""
@@ -60,6 +62,9 @@ def build_parser() -> argparse.ArgumentParser:
     export.add_argument("--contract", type=Path, default=DEFAULT_CONTRACT)
     export.add_argument(
         "--replace", action="store_true", help="remove an earlier export of the track first"
+    )
+    export.add_argument(
+        "--preset", choices=PRESET_NAMES, help="LOD distances and budgets (default: the config's)"
     )
     compat = commands.add_parser("compat", help="check a package against loader profiles")
     compat.add_argument("package", type=Path)
@@ -129,7 +134,8 @@ def run_inspect(package_path: Path, out: TextIO) -> int:
 def run_export(args: argparse.Namespace, out: TextIO) -> int:
     """Validates the document, then writes and checks the polished package.
 
-    `args` carries `document`, `package`, `out`, `contract` and `replace`. Prints the report as
+    `args` carries `document`, `package`, `out`, `contract`, `replace` and `preset`.
+    Prints the report as
     JSON; the exit code says whether the document, the road and the output passed.
     """
     # Step 1: an invalid document stops the export before anything is written.
@@ -137,7 +143,8 @@ def run_export(args: argparse.Namespace, out: TextIO) -> int:
         return EXIT_FAILED
     # Step 2: build, write and check; the report is the command's output.
     document = json.loads(args.document.read_text(encoding="utf-8"))
-    report = export_track(document, args.package, args.out, args.replace)
+    options = ExportOptions(replace=args.replace, preset=args.preset)
+    report = export_track(document, args.package, args.out, options)
     out.write(json.dumps(report, indent=2) + "\n")
     return EXIT_OK if report["passed"] else EXIT_FAILED
 

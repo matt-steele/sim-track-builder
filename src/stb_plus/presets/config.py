@@ -1,0 +1,153 @@
+"""Low, Medium and High presets: one JSON config file, loaded and checked (FR-16, FR-17).
+
+Each preset gives LOD distances (`lodOutM`, metres, per top-level kn5 group this
+project adds) and performance budgets for the written package. The budgets are
+placeholders until a reference GPU is chosen (NFR-8); the file says so with
+`budgetsConfirmed`. The file is untrusted input: unknown or missing fields, wrong
+types and negative numbers are refused with a clear error.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+PRESETS_FILE = Path(__file__).resolve().parents[3] / "presets" / "presets.json"
+"""The repository's preset config (the toolchain runs from a checkout, like the profiles)."""
+PRESET_NAMES = ("low", "medium", "high")
+"""Every preset the file must define, cheapest first."""
+OWN_GROUP_PREFIX = "polish_"
+"""Prefix of every kn5 group this project adds; LODs never touch the editor's nodes."""
+MIB = 1024 * 1024
+"""Bytes in a mebibyte, for `textureMiB`."""
+TOP_KEYS = frozenset({"default", "budgetsConfirmed", "note", "presets"})
+PRESET_KEYS = frozenset({"lodOutM", "budgets"})
+BUDGET_KEYS = {
+    "drawnTriangles": "drawn_triangles",
+    "drawCalls": "draw_calls",
+    "materials": "materials",
+    "textureMiB": "texture_mib",
+    "meshVertices": "mesh_vertices",
+}
+"""Each budget's JSON name and its `Budgets` field."""
+
+
+class PresetError(ValueError):
+    """The preset file is missing a field, has an unknown one, or a bad value."""
+
+
+@dataclass(frozen=True)
+class Budgets:
+    """The most one package may carry, counted over every model it lists."""
+
+    drawn_triangles: int
+    """Triangles of the meshes that draw (visible and renderable)."""
+    draw_calls: int
+    """Meshes that draw: one draw call each, since a kn5 mesh has one material."""
+    materials: int
+    """Materials over every kn5."""
+    texture_mib: int
+    """Embedded texture data over every kn5, in MiB (DDS sizes are GPU sizes)."""
+    mesh_vertices: int
+    """Vertices of the largest mesh that draws."""
+
+    @property
+    def texture_bytes(self) -> int:
+        """`texture_mib` in bytes."""
+        return self.texture_mib * MIB
+
+
+@dataclass(frozen=True)
+class Preset:
+    """One quality level: its LOD distances and its budgets."""
+
+    name: str
+    lod_out_m: dict[str, float]
+    """Draw distance per top-level group (`polish_*`), metres; 0 means always drawn."""
+    budgets: Budgets
+
+
+@dataclass(frozen=True)
+class PresetSet:
+    """Every preset in the file, the default one, and whether the budgets are measured."""
+
+    presets: dict[str, Preset]
+    default: str
+    budgets_confirmed: bool
+    note: str
+
+    def get(self, name: str | None = None) -> Preset:
+        """The preset called `name` (the default when None); PresetError for an unknown name."""
+        wanted = self.default if name is None else name
+        if wanted not in self.presets:
+            raise PresetError(f"no preset named {wanted!r} (have {', '.join(PRESET_NAMES)})")
+        return self.presets[wanted]
+
+
+def parse_presets(raw: object) -> PresetSet:
+    """A preset set from parsed JSON; PresetError naming the first bad field."""
+    # Step 1: the top level, exactly the known keys, every preset present.
+    top = _exact_keys(raw, TOP_KEYS, "presets file")
+    if top["default"] not in PRESET_NAMES:
+        raise PresetError(f"default must be one of {', '.join(PRESET_NAMES)}")
+    if not isinstance(top["budgetsConfirmed"], bool):
+        raise PresetError("budgetsConfirmed must be true or false")
+    if not isinstance(top["note"], str) or not top["note"]:
+        raise PresetError("note must say where the budgets come from")
+    given = _exact_keys(top["presets"], frozenset(PRESET_NAMES), "presets")
+    # Step 2: each preset's LOD distances and budgets.
+    presets = {name: _preset(name, given[name]) for name in PRESET_NAMES}
+    return PresetSet(presets, top["default"], top["budgetsConfirmed"], top["note"])
+
+
+def _preset(name: str, raw: object) -> Preset:
+    """One preset: `polish_*` groups with distances of 0 or more, and every budget."""
+    entry = _exact_keys(raw, PRESET_KEYS, name)
+    lods = entry["lodOutM"]
+    if not isinstance(lods, dict):
+        raise PresetError(f"{name}: lodOutM must be a JSON object")
+    for group, distance in lods.items():
+        if not group.startswith(OWN_GROUP_PREFIX):
+            raise PresetError(f"{name}: lodOutM group {group!r} must start {OWN_GROUP_PREFIX}")
+        _number(distance, f"{name}: lodOutM {group}")
+    budgets = _exact_keys(entry["budgets"], frozenset(BUDGET_KEYS), f"{name}: budgets")
+    for key, value in budgets.items():
+        _number(value, f"{name}: budgets {key}", whole=True)
+    fields = {BUDGET_KEYS[key]: value for key, value in budgets.items()}
+    return Preset(name, {g: float(d) for g, d in lods.items()}, Budgets(**fields))
+
+
+def _number(value: object, where: str, whole: bool = False) -> None:
+    """Raises PresetError unless `value` is a number of 0 or more (an integer when `whole`)."""
+    kinds = (int,) if whole else (int, float)
+    if isinstance(value, bool) or not isinstance(value, kinds) or value < 0:
+        kind = "a whole number" if whole else "a number"
+        raise PresetError(f"{where} must be {kind} of 0 or more")
+
+
+def _exact_keys(raw: object, keys: frozenset[str], where: str) -> dict[str, Any]:
+    """`raw` as an object with exactly `keys`; PresetError naming a missing or unknown one."""
+    if not isinstance(raw, dict):
+        raise PresetError(f"{where} must be a JSON object")
+    missing, unknown = sorted(keys - raw.keys()), sorted(raw.keys() - keys)
+    if missing:
+        raise PresetError(f"{where}: missing {', '.join(missing)}")
+    if unknown:
+        raise PresetError(f"{where}: unknown {', '.join(unknown)}")
+    return raw
+
+
+def load_presets(path: Path = PRESETS_FILE) -> PresetSet:
+    """Reads and checks the preset file; PresetError for bad JSON or content."""
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise PresetError(f"{path.name}: {error}") from error
+    return parse_presets(raw)
+
+
+def default_preset() -> Preset:
+    """The repository's default preset (`default` in the preset file)."""
+    return load_presets().get()
