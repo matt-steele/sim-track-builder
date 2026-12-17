@@ -23,6 +23,7 @@ fn bridged_lane() -> PitScene {
         boxes: Vec::new(),
         paint: PitPaint::default(),
         decks,
+        structure: Vec::new(),
     }
 }
 

@@ -1181,3 +1181,9 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 
 - **2026-12-16, a lap's seam spacing is stretched to a whole number of seams.** Choice: round the lap length over 24 m to a whole count and divide the lap evenly (1,000 m: 42 seams, 23.8 m), jitter as a quarter of the spacing, wrapping at the start line. Alternatives: keep the 24 m grid and drop or add a seam near the line (an uneven gap there, the bug); place seams by arc length from the middle of the lap (the same gap, just elsewhere). Reverse: `SeamPlan::closed` in `wear/seams.rs`.
 - **2026-12-16, the pit lane's seams use the open plan from the lane's start.** Alternative: share the main road's seam stations by projection (needs pit geometry code, which #339 is changing). Reverse: pass `None` for the pit run in `road_wear_with`.
+
+## Pit lane: bridge and tunnel crossings (T-220)
+
+- **2026-12-16, a bridge is built from beams, not from the wall code.** Choice: `pit::structure` makes boxes from rectangular cross-sections placed on the lane's own frames. Alternatives: reuse `wall_meshes` (stands on the ground probe, so on a deck it would sit on the land below; has no underside). Why: the beams carry absolute heights, so the preview and export agree and the slab has an underside. Reverse: drop `PitScene::structure`.
+- **2026-12-16, files without a `bridge` setting get the standard bridge** (slab, parapets, abutments), so older pit crossings gain geometry on export. Alternative: plain deck for old files (what Matt called a thin polygon). Reverse: make `Bridge::default` all zeros.
+- **2026-12-16, collision**: parapets, abutments and piers are `WALL` meshes (car stops); the slab is visual only (the lane surface above and the road below already carry collision).
