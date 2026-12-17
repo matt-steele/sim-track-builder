@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "regions": [
+    "temperate",
+    "mediterranean",
+    "arid"
+  ],
+  "materials": [
+    {
+      "id": "paint_white_line",
+      "description": "Track-edge and grid paint: anti-skid white, slightly warm and never pure white (TRACKSIDE.md section 1).",
+      "use": "paint",
+      "shader": "ksPerPixel",
+      "regions": [
+        "any"
+      ],
+      "tileM": 1.0,
+      "samplers": {
+        "txDiffuse": {
+          "flat": [
+            222,
+            220,
+            212,
+            255
+          ]
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.05,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0
+      }
+    },
+    {
+      "id": "paint_yellow_line",
+      "description": "Pit-lane and pit-exit line paint, a weathered signal yellow.",
+      "use": "paint",
+      "shader": "ksPerPixel",
+      "regions": [
+        "any"
+      ],
+      "tileM": 1.0,
+      "samplers": {
+        "txDiffuse": {
+          "flat": [
+            226,
+            172,
+            34,
+            255
+          ]
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.05,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0
+      }
+    },
+    {
+      "id": "paint_track_limits_blue",
+      "description": "The light blue line behind the white line that shows track limits (FIA Red Bull Ring notes).",
+      "use": "paint",
+      "shader": "ksPerPixel",
+      "regions": [
+        "any"
+      ],
+      "tileM": 1.0,
+      "samplers": {
+        "txDiffuse": {
+          "flat": [
+            92,
+            170,
+            214,
+            255
+          ]
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.05,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0
+      }
+    }
+  ]
+}
