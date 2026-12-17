@@ -18,6 +18,7 @@ from typing import Any, TypeGuard
 
 from stb_plus.core import MANIFEST
 from stb_plus.library.shaders import ALPHA_SHADERS, SHADERS, ShaderSpec
+from stb_plus.library.signs import GENERATED
 
 LIBRARY_DIR = Path(__file__).resolve().parents[3] / "assets" / "library"
 """The library in the repository checkout."""
@@ -49,13 +50,15 @@ Roles = Callable[[str], dict[str, str] | None]
 class SamplerSource:
     """Where one sampler's texture comes from: a pack role, a flat colour or a track texture.
 
-    `track` names a per-track texture the integrating stage bakes (`TRACK_TEXTURES`).
+    `track` names a per-track texture the integrating stage bakes (`TRACK_TEXTURES`);
+    `generated` names a texture the library draws (`GENERATED`).
     """
 
     pack: str | None = None
     role: str | None = None
     flat: tuple[int, ...] | None = None
     track: str | None = None
+    generated: str | None = None
 
 
 @dataclass(frozen=True)
@@ -179,11 +182,16 @@ def sampler_problems(raw: object, spec: ShaderSpec, roles: Roles, alpha: bool) -
 def source_problem(raw: object, roles: Roles) -> str | None:
     """Why one sampler source is invalid, or None.
 
-    Valid: a pack role that exists, a flat RGBA colour, or a per-track texture name.
+    Valid: a pack role that exists, a flat RGBA colour, a per-track texture name, or a
+    generated texture's name.
     """
-    if isinstance(raw, dict) and set(raw) == {"track"}:
-        known = raw["track"] in TRACK_TEXTURES
-        return None if known else f"track {raw['track']!r} is not one of {sorted(TRACK_TEXTURES)}"
+    for kind, known in (("track", TRACK_TEXTURES), ("generated", GENERATED)):
+        if isinstance(raw, dict) and set(raw) == {kind}:
+            return (
+                None
+                if raw[kind] in known
+                else f"{kind} {raw[kind]!r} is not one of {sorted(known)}"
+            )
     if isinstance(raw, dict) and set(raw) == {"flat"}:
         flat = raw["flat"]
         valid = isinstance(flat, list) and len(flat) == FLAT_CHANNELS
@@ -195,11 +203,13 @@ def source_problem(raw: object, roles: Roles) -> str | None:
         if found is None:
             return f"pack {raw['pack']!r} is not in the library"
         return None if raw["role"] in found else f"pack {raw['pack']!r} has no role {raw['role']!r}"
-    return f"{raw!r} must be {{'pack', 'role'}}, {{'flat'}} or {{'track'}}"
+    return f"{raw!r} must be {{'pack', 'role'}}, {{'flat'}}, {{'track'}} or {{'generated'}}"
 
 
 def pack_format(source: dict[str, Any], roles: Roles) -> str | None:
-    """Texture format of a valid pack source, or None for a flat colour."""
+    """Texture format of a valid pack or generated source; None for a flat or track one."""
+    if "generated" in source:
+        return GENERATED[source["generated"]].format
     found = roles(str(source["pack"])) if "pack" in source else None
     return None if found is None else found.get(str(source["role"]))
 
@@ -230,6 +240,7 @@ def _material(raw: dict[str, Any]) -> LibraryMaterial:
             source.get("role"),
             tuple(source["flat"]) if "flat" in source else None,
             source.get("track"),
+            source.get("generated"),
         )
         for name, source in raw["samplers"].items()
     }
