@@ -58,18 +58,33 @@ Standing role: review PRs in this repository and merge approved ones in stack or
 | QA: visual regression check | #62 | 1 of 3. Review notes applied before merge: `apt-get update` before installing Mesa, and the goldens workflow split into a read-only render job and a push job that runs no PR code. |
 | Painted lines: worn edge lines, start line and grid boxes | #63 | 1 of 2; #64 is reviewed and next. |
 
+## Cycle 5 (2026-12-17): 15 merges
+
+| Slice | PRs merged | Notes |
+| --- | --- | --- |
+| Reviewer handoff | #67 | Cycle 4's note. |
+| Painted lines: worn edge lines, start line and grid boxes | #64 | Stack complete. The main merge after props (#57) kept both sides in `export.py` and `plan.py`: `with_marks` wraps `with_edges`, then `dressed()`. |
+| Terrain: hill crests and report | #65 | Chased the DECISIONS.md conflict three times; held #61 back so it could land. |
+| Vegetation: photoreal rocks, shrubs and grass | #58, #59, #61 | Stack complete. |
+| QA: pipeline on every fixture | #66 | First visual goldens. Sent back once: its goldens predated props, painted lines and vegetation, and props (`stb_role` "props") had no colour (fallback magenta). Goldens remade on CI after #65 and #61 landed. The visual check now gates every PR. |
+| Road conform: road under a bridge keeps its level | #68 | T-69. Follow-up noted, not blocking: a vertex dropped by the 2 m level reach counts as an ordinary conform miss, with no report line saying why. |
+| Scatter: packs picked by region | #69, #70, #73 | Stack complete. #69 went back once: `tier2_scatter_temperate/boulder_01.obj` had 26,613 faces against a 900-triangle recipe (the glTF scan was split at UV seams, so the decimate could not collapse it). Fixed by welding before decimating, plus a test holding every rock to 1.25 times its recipe. #73 hides the editor's `TREES_` cards (render flags only) on arid packs and places desert band trees. |
+| Export speed and size | #71, #72 | Stack complete. Batched `SurfaceIndex.hits` keeps the old tie-breaks; scatter's `nearest` moved to `scatter/nearest_points.py`; textures no drawn mesh samples become one-block stand-ins (this includes hidden `TREES_` textures after #73). Cholla export byte-identical before #72's size changes. |
+| Trackside: grounded and varied props | #74 | Contact shadow decals (`ksPerPixelAlpha`, depth no-write), marshal number and hoarding atlases. |
+| Terrain: photoreal ground | #75 | Restyles the editor's ground material ("grass") in place: same index and name, physics records untouched. Checked on all three fixtures that "grass" is used only by GRASS meshes. Replaces `tier2_terrain` with `tier2_terrain_arid` and `tier2_terrain_temperate`, picked with the scatter's region. Terrain has its own UV frame now (closes the 4,096 m wrap follow-up). About 15 MB more textures on Cholla. |
+
 ## Open items
 
-- Reviewed with no findings, waiting on CI or a main merge: #64 (painted lines 2/2, after #63), #65 (terrain hill crests and report, T-76/T-74).
-- Vegetation: #58, then #59, then #61, reviewed, nothing blocking. Props (#57) landed first, so #61's terrain re-scatter had to keep clear of the props' footprints too; that fix is in (8118c06, with `test_the_terrain_scatter_keeps_clear_of_the_props_footprints`) and reviewed. Merge in order once green.
-- QA goldens PR (2/3) follows #62; `scripts/goldens.sh request|adopt` make the goldens on CI.
-- Follow-ups noted, not blocking: the output check's stock-shader and embedded-texture check doesn't cover the scatter or props groups yet; terrain UVs use the editor's 4096 m frame, so terrain beyond it would wrap the mask and macro (fine on Cholla); run-off only reads library packs (`pack`), not shared `stylePack` sources; the goldens push job downloads into the existing goldens folder, so a renamed view leaves a stale golden behind.
-- DECISIONS.md: every slice appends at the end, so each merge makes every other open PR conflict there. That cost roughly one CI round per PR per merge this cycle. Merge in the order PRs go green, and when one stack has chased the conflict several times, let it go next. Send conflicts back; never resolve them yourself.
-- Main CI: runs on `main` cancel each other when merges land close together. Check that the newest main run passes. At handoff the newest finished run (#55's merge) passed; #57's and #63's runs were still queued, so check those first.
-- CI runners queued 20 to 40 minutes this cycle. Re-check on a timer, don't poll.
+- Run-off: painted bands and service roads, #76 (1/1). Waits on new goldens, and probably on a main merge after #74 and #75. Not reviewed yet.
+- Matt should know about #75's in-place restyle of the editor's ground material. It's within the hard rule (physics mesh records pass through unchanged and hash-checked; only a material record changes), but it's the first time an editor material is changed. Logged in DECISIONS.md.
+- Follow-ups noted, not blocking: the output check's stock-shader and embedded-texture check doesn't cover the scatter or props groups yet; run-off only reads library packs (`pack`), not shared `stylePack` sources; the goldens push job downloads into the existing goldens folder, so a renamed view leaves a stale golden behind; #68's level-reach misses have no report line of their own.
+- Visual goldens: any PR that changes the picture must remake them on CI after its last main merge (`scripts/goldens.sh request|adopt`). When two such PRs are open, merge one, then have the other remake its goldens; don't ask both to chase.
+- DECISIONS.md: every slice appends at the end, so each merge makes every other open PR conflict there. Merge in the order PRs go green, and when one PR has chased the conflict several times, hold the others until it lands. Send conflicts back; never resolve them yourself.
+- Main CI: runs on `main` cancel each other when merges land close together. Check that the newest main run passes. At handoff every finished main run through #73 had passed; #74's and #75's runs were still going.
+- CI runners queue 10 to 30 minutes when several threads push at once. Dev threads ping when green, so wait for them rather than scheduling check-ins.
 - Proxy limits in reviewer sessions: CI artifacts can't be downloaded; branches auto-delete on merge.
-- Not yet seen in a real run: the road, kerbs, barriers, scatter, terrain, props, run-off and painted lines in AC. That waits for Matt's supervised test.
+- Not yet seen in a real run: the road, kerbs, barriers, scatter, terrain, props, run-off, painted lines, regional packs and photoreal ground in AC. That waits for Matt's supervised test.
 
 ## Next
 
-Merge whatever is green in the open items, in stack order (#64; #65; #58, #59, #61). Then take new PRs as threads announce them.
+Review #76 once its goldens are remade and CI is green, then take new PRs as threads announce them.
