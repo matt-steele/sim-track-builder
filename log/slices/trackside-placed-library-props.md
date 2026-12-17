@@ -14,6 +14,8 @@
 
 - PR 1: placement on Cholla r2 (scratch run on main with the library's model bounds) takes about 2 s and places 97 props: 1 start gantry (29 m span, right leg behind the pit wall, left behind the catch fence), 12 braking boards, 13 marshal posts with 25 cones, 4 grandstands opposite the pits behind the catch fence, 3 Tecpro runs, 33 hoardings and 6 light poles; 1 cone and 1 Tecpro run found no room and were skipped.
 
+- PR 2: library models merged per group, 400 m chunk and material (high and `_lod1` variants, the gantry built to its fitted span). Cholla r2 (scratch): 96 props, about 200 meshes, 16.6k triangles over both variants, 16 materials, largest mesh 1,248 vertices; the output check passes.
+
 ## Next
 
 - PR 2 and 3 as above. Follow-ups already in the tracker: T-60 (AO under props), T-61 (marshal post numbers, hoarding variety).
