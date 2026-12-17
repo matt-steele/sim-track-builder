@@ -2,7 +2,7 @@
 
 **Done when:** in the 3D preview, ground beside a kerb wider than the 2 m shoulder starts level at the kerb's outer edge and grades from there, as the export's land does, so no kerb is partly buried
 
-**Status:** in progress (T-177)
+**Status:** merged (PR #388)
 
 ## What exists now
 
