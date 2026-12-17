@@ -102,19 +102,26 @@ def line_loads(line: AiLine, closed: bool) -> tuple[np.ndarray, ...]:
     Curvature is the turn of the ground-plane heading per metre; braking and
     accelerating come from v dv/ds.
     """
-    # Step 1: heading and distance between neighbouring points on the ground.
+    # Step 1: each point's step to the next on the ground; an open line's last point
+    # reuses the step before it (a zero step would have no heading).
     flat = line.positions[:, HORIZONTAL]
-    steps = (
-        (np.roll(flat, -1, axis=0) - flat) if closed else np.diff(flat, axis=0, append=flat[-1:])
-    )
+    if closed:
+        steps = np.roll(flat, -1, axis=0) - flat
+    else:
+        steps = np.diff(flat, axis=0)
+        steps = np.r_[steps, steps[-1:]]
     lengths = np.maximum(np.linalg.norm(steps, axis=1), LENGTH_FLOOR)
     heading = np.arctan2(steps[:, 1], steps[:, 0])
-    # Step 2: signed curvature (heading change per metre, wrapped to a half turn) and
-    # speed change per metre.
+    # Step 2: the real distance each central difference spans (one step at an open
+    # end), then signed curvature (heading change per metre, wrapped to a half turn)
+    # and speed change per metre.
+    along = np.r_[0.0, np.cumsum(lengths)[:-1]]
+    span = np.r_[lengths[-1:], lengths[:-1]] + lengths if closed else _central(along, closed)
+    span = np.maximum(span, LENGTH_FLOOR)
     turn = (_central(heading, closed) + np.pi) % (2.0 * np.pi) - np.pi
-    turn_rate = turn / (2.0 * lengths)
+    turn_rate = turn / span
     speed = np.maximum(line.speed, 0.0)
-    dv = _central(speed, closed) / (2.0 * lengths)
+    dv = _central(speed, closed) / span
     # Step 3: loads in g, smoothed over the window.
     window = max(1, round(SMOOTH_WINDOW_M / float(np.median(lengths))))
     cornering = smoothed(speed**2 * np.abs(turn_rate) / GRAVITY, window, closed)

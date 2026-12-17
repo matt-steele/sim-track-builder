@@ -11,6 +11,7 @@ from stb_plus.build.wear_track import (
     smoothed,
     wear_track,
 )
+from stb_plus.core import AiLine
 from wear_builders import HALF_WIDTH, RADIUS, circle_grid, circle_line
 
 
@@ -65,3 +66,28 @@ def test_nearest_points_and_helpers():
 def test_a_line_without_speeds_is_ignored():
     track = wear_track(circle_grid(), circle_line(speed=0.0, offset=3.0))
     assert np.allclose(track.line, track.width / 2)
+
+
+def test_an_open_straight_line_has_no_load_at_either_end():
+    # Reviewer finding on #45: a zero last step made the end of an open road fully loaded.
+    count = 200
+    positions = np.stack([np.zeros(count), np.ones(count), np.arange(count) * 2.0], axis=1)
+    detail = np.zeros((count, 18))
+    detail[:, 0] = 40.0
+    line = AiLine(positions, positions[:, 2].copy(), detail)
+    cornering, braking, accel, speed, _ = line_loads(line, closed=False)
+    assert np.abs(cornering).max() < 1e-9
+    assert braking.max() < 1e-9
+    assert accel.max() < 1e-9
+    assert speed[0] == speed[-1] == pytest.approx(40.0)
+
+
+def test_an_open_line_reads_accelerations_with_real_distances_at_its_ends():
+    count = 100
+    positions = np.stack([np.zeros(count), np.ones(count), np.arange(count) * 2.0], axis=1)
+    detail = np.zeros((count, 18))
+    detail[:, 0] = np.sqrt(400.0 + 2.0 * 5.0 * positions[:, 2])  # constant 5 m/s^2
+    line = AiLine(positions, positions[:, 2].copy(), detail)
+    _, braking, accel, _, _ = line_loads(line, closed=False)
+    assert braking.max() < 1e-9
+    assert np.allclose(accel, 5.0 / GRAVITY, rtol=0.05)

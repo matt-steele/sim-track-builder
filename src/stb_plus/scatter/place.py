@@ -1,0 +1,172 @@
+"""Placing scatter by rules on the built ground, the same way every time.
+
+Candidates come from square tiles on the plan. Each tile has its own random
+generator, seeded by the pack seed, the kind and the tile's position, so a tile
+always yields the same candidates whatever else changes, and an edit near one
+part of the track leaves the rest of the scatter where it was. Each candidate is
+then kept only where every rule allows it: its distance from the road edge, the
+land cover, the slope of the ground under it, ground under its whole footprint,
+no keep-out surface (road, kerb, run-off, gravel, sand, pit) under any of it,
+and room from every wall. It stands at the lowest ground under its footprint, so
+nothing floats on a slope. Its chunk is the centreline chunk of the nearest road edge point.
+"""
+
+from __future__ import annotations
+
+import zlib
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import numpy as np
+
+from stb_plus.scatter.probe import GroundProbe, nearest
+from stb_plus.scatter.rules import ScatterRule, ScatterSettings
+
+SQUARE_M_PER_HA = 10_000.0
+"""Square metres in a hectare."""
+FOOTPRINT_POINTS = 6
+"""Points probed round each candidate's footprint, besides its centre."""
+DRAWS = 6
+"""Random numbers drawn per tile cell: jitter x, jitter z, keep, yaw, scale, variant."""
+SEED_OFFSET = 1 << 31
+"""Added to tile numbers so they seed the generator as unsigned words."""
+
+ClassLookup = Callable[[np.ndarray, np.ndarray], np.ndarray]
+"""Land-cover class codes (uint8) at kn5-frame x and z arrays."""
+
+
+@dataclass(frozen=True)
+class Site:
+    """Everything placement reads about the built track, in the kn5 frame.
+
+    Attributes:
+        ground: the meshes scatter may stand on.
+        keepout: the surfaces nothing may stand on or overhang.
+        edges: (m, 2) road edge points as plan x, z.
+        edge_s: (m,) centreline distance of each edge point, metres.
+        walls: (k, 2) points along every wall, as plan x, z.
+        classes_at: land cover at x, z; None when there is none (every class allowed).
+
+    """
+
+    ground: GroundProbe
+    keepout: GroundProbe
+    edges: np.ndarray
+    edge_s: np.ndarray
+    walls: np.ndarray
+    classes_at: ClassLookup | None = None
+
+
+@dataclass(frozen=True)
+class Placement:
+    """The instances of one kind: where they stand, how they turn and their chunk.
+
+    Attributes:
+        rule: the rule they were placed by.
+        positions: (n, 3) base points in the kn5 frame.
+        yaw: (n,) turn about +y, radians.
+        scale: (n,) uniform scale.
+        variant: (n,) which shape variant.
+        chunk: (n,) centreline chunk number.
+
+    """
+
+    rule: ScatterRule
+    positions: np.ndarray
+    yaw: np.ndarray
+    scale: np.ndarray
+    variant: np.ndarray
+    chunk: np.ndarray
+
+
+def place(settings: ScatterSettings, site: Site) -> list[Placement]:
+    """The placed instances of every rule of `settings` on `site`."""
+    return [place_rule(rule, settings, site) for rule in settings.rules]
+
+
+def place_rule(rule: ScatterRule, settings: ScatterSettings, site: Site) -> Placement:
+    """The placed instances of one rule."""
+    # Step 1: candidates from every tile near the road, and the cheap rules first.
+    draws = candidates(rule, settings, site.edges)
+    distance, nearest_edge = nearest(draws[:, 0:2], site.edges)
+    keep = (distance >= rule.edge_m[0]) & (distance <= rule.edge_m[1])
+    if rule.classes and site.classes_at is not None:
+        classes = site.classes_at(draws[:, 0], draws[:, 1])
+        keep &= np.isin(classes, sorted(rule.classes))
+    draws, nearest_edge = draws[keep], nearest_edge[keep]
+    # Step 2: the ground rules, probed on the built meshes.
+    scale = rule.scale[0] + draws[:, 3] * (rule.scale[1] - rule.scale[0])
+    reach = rule.radius_m * scale + settings.clearance_m
+    base, ok = footprint(site, draws[:, 0:2], reach, rule.max_slope_deg)
+    # why: walls are vertical, so no probe meets them; keep the footprint off them by plan
+    # distance, measured only for the few candidates still standing.
+    wall_gap, _ = nearest(draws[ok, 0:2], site.walls)
+    ok[np.flatnonzero(ok)] = wall_gap >= reach[ok]
+    # Step 3: what is left, standing at its lowest ground, pushed in by its sink.
+    positions = np.c_[draws[:, 0], base - rule.sink_m * scale, draws[:, 1]][ok]
+    chunk_m = rule.chunk_m or settings.chunk_m
+    chunk = np.floor(site.edge_s[nearest_edge[ok]] / chunk_m).astype(np.int64)
+    variant = np.minimum((draws[ok, 4] * rule.variants).astype(np.int64), rule.variants - 1)
+    return Placement(rule, positions, draws[ok, 2] * 2.0 * np.pi, scale[ok], variant, chunk)
+
+
+def footprint(
+    site: Site, points: np.ndarray, reach: np.ndarray, max_slope_deg: float
+) -> tuple[np.ndarray, np.ndarray]:
+    """(lowest ground height, allowed) for each point (n, 2) with its footprint radius.
+
+    Allowed means: ground under the centre no steeper than `max_slope_deg`, ground
+    under every footprint point, and no keep-out surface under any of them.
+    """
+    # Step 1: the centre plus a ring of points at each footprint's radius.
+    turns = np.linspace(0.0, 2.0 * np.pi, FOOTPRINT_POINTS, endpoint=False)
+    ring = np.stack([np.cos(turns), np.sin(turns)], axis=1)
+    offsets = np.concatenate([np.zeros((1, 2)), ring])
+    probes = points[:, None, :] + offsets[None, :, :] * reach[:, None, None]
+    x, z = probes[:, :, 0].ravel(), probes[:, :, 1].ravel()
+    # Step 2: ground everywhere, level enough at the centre, keep-out nowhere.
+    ground = site.ground.probe(x, z)
+    shape = (len(points), len(offsets))
+    blocked = site.keepout.probe(x, z).hit.reshape(shape).any(axis=1)
+    heights = ground.height.reshape(shape)
+    min_up = np.cos(np.radians(max_slope_deg))
+    level = ground.up.reshape(shape)[:, 0] >= min_up - 1e-12
+    allowed = np.isfinite(heights).all(axis=1) & level & ~blocked
+    lowest = np.where(np.isfinite(heights), heights, np.inf).min(axis=1)
+    base = np.where(allowed, lowest, 0.0)
+    return base, allowed
+
+
+def candidates(rule: ScatterRule, settings: ScatterSettings, edges: np.ndarray) -> np.ndarray:
+    """(n, 5) candidates near the road: x, z, then yaw, scale and variant draws in [0, 1).
+
+    Each tile within reach of the road edge is a jittered grid of cells; a cell's
+    candidate is kept with the chance that gives the rule's density exactly.
+    """
+    if rule.density_per_ha <= 0.0 or not len(edges):
+        return np.zeros((0, 5))
+    # Step 1: tiles over the edges' extent grown by the rule's reach, near the road only.
+    tile = settings.tile_m
+    reach = rule.edge_m[1] + tile
+    low = np.floor((edges.min(axis=0) - reach) / tile).astype(np.int64)
+    high = np.floor((edges.max(axis=0) + reach) / tile).astype(np.int64)
+    ix, iz = np.meshgrid(np.arange(low[0], high[0] + 1), np.arange(low[1], high[1] + 1))
+    tiles = np.c_[ix.ravel(), iz.ravel()]
+    gap, _ = nearest((tiles + 0.5) * tile, edges)
+    tiles = tiles[gap <= rule.edge_m[1] + tile * np.sqrt(0.5)]
+    # Step 2: the cell grid every tile shares, and each tile's own draws.
+    per_side = max(1, int(np.ceil(tile * np.sqrt(rule.density_per_ha / SQUARE_M_PER_HA))))
+    cell = tile / per_side
+    chance = rule.density_per_ha / SQUARE_M_PER_HA * cell * cell
+    gx, gz = np.meshgrid(np.arange(per_side), np.arange(per_side))
+    grid = np.c_[gx.ravel(), gz.ravel()].astype(np.float64)
+    kind = zlib.crc32(rule.kind.encode("utf-8"))
+    found = []
+    for tx, tz in tiles:
+        rng = np.random.default_rng(
+            [settings.seed, kind, int(tx) + SEED_OFFSET, int(tz) + SEED_OFFSET]
+        )
+        draw = rng.random((len(grid), DRAWS))
+        xz = (np.array([tx, tz]) * per_side + grid + draw[:, 0:2]) * cell
+        found.append(np.c_[xz, draw[:, 3:6]][draw[:, 2] < chance])
+    return np.concatenate(found) if found else np.zeros((0, 5))

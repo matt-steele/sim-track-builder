@@ -16,6 +16,8 @@
 - Commit 2: `stb-plus export --preset low|medium|high` on Cholla r2 passes all three (about 40 s each). Budget use is the same for all three, since the budgets count the whole package: 339,494 drawn triangles, 340 draw calls, 15 materials, 13.4 MiB of textures, largest drawn mesh 14,528 vertices. The 40 edge meshes get `lodOut` 514 to 601 m on Low and 1,514 to 1,601 m on High; the 17 road chunks stay always drawn. An export with a one-draw-call budget fails with `budget drawCalls: ... over 1 in the tight preset` (`tests/test_budgets.py`).
 - Formula Libre's provisional profile warns on LOD distances (it lists none); warnings never fail an export, and AC1 confirms it reads them.
 
+- Follow-up (T-50): `lodInM` lets a `*_lod1` group take over where its near group stops; rows for the library's `polish_props` and `polish_structures` and their `_lod1` groups. Nothing places those models yet, so Cholla's package is unchanged.
+
 ## Next
 
 - Real budgets: Matt's reference GPU and frame rate (NFR-8, brief open question 8).
