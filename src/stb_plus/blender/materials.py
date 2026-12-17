@@ -1,22 +1,27 @@
-"""Tier 1 materials: procedural asphalt for the road, flat colours for the rest.
+"""Tier 1 materials: the road as the kn5 draws it, flat colours for the rest.
 
-Procedural, so no texture files and no licensing question; the AO baked into the
-road atlas darkens it through the atlas UVs. The kn5 draws the road with the CC0
-pack instead (`stb_plus.build.road_look`); this material is only for the `.blend`.
+The road material mirrors the kn5's `ksPerPixelMultiMap_NMDetail` road: the CC0
+asphalt pack tiles over the road (the atlas UVs times the detail multiplier), times the
+wear colour over the wear's neutral and the AO baked into the atlas; the wear's macro
+normal map adds to the pack's detail normal, and the wear's gloss sets the roughness.
+So the `.blend` previews what AC will show.
 """
 
 from __future__ import annotations
 
 import bpy
+import numpy as np
 
 from stb_plus.blender.bake import AO_NODE, ATLAS_UV
+from stb_plus.build import NEUTRAL, RoadLook, WearMaps
+from stb_plus.core import decode_dds
 
-ASPHALT = {"base": (0.06, 0.06, 0.065, 1.0), "light": (0.13, 0.13, 0.135, 1.0)}
-"""Asphalt colours: the dark binder and the lighter aggregate."""
-ASPHALT_NOISE_SCALE = 180.0
-"""Noise scale on the road UVs (metres / 4 per unit): fine aggregate grain."""
-ASPHALT_ROUGHNESS = 0.85
-ASPHALT_BUMP = 0.15
+ASPHALT_ROUGHNESS = (0.95, 0.45)
+"""Roughness of the road at no gloss and at full gloss (the wear maps' green)."""
+WEAR_IMAGES = {"colour": "stb_road_wear", "normal": "stb_road_wear_nm", "maps": "stb_road_maps"}
+"""Blender image names of the three wear maps (packed into the .blend)."""
+CHANNELS = 4
+"""Blender images hold RGBA."""
 SURFACE_COLOURS = {
     "ROAD": (0.08, 0.08, 0.085, 1.0),
     "PIT": (0.1, 0.1, 0.105, 1.0),
@@ -31,45 +36,125 @@ SURFACE_COLOURS = {
 DEFAULT_COLOUR = (0.5, 0.5, 0.5, 1.0)
 
 
-def asphalt(ao: bpy.types.Image) -> bpy.types.Material:
-    """The road material: noise between two greys, bump from the same noise, times AO.
+def array_image(name: str, rgb: np.ndarray, colour: bool) -> bpy.types.Image:
+    """A packed Blender image from uint8 `rgb` (rows, cols, 3), first row at v = 0.
 
-    `ao` is the road atlas image, read through the `ATLAS_UV` layer; the bake
-    writes into it through the same node.
+    `colour` False stores it as Non-Color data (normals, maps).
     """
+    rows, cols = rgb.shape[:2]
+    image = bpy.data.images.new(name, cols, rows, alpha=False)
+    image.colorspace_settings.name = "sRGB" if colour else "Non-Color"
+    pixels = np.ones((rows, cols, CHANNELS), dtype=np.float32)
+    pixels[:, :, :3] = rgb.astype(np.float32) / 255.0
+    image.pixels.foreach_set(pixels.ravel())
+    image.pack()
+    return image
+
+
+def pack_image(look: RoadLook, role: str, colour: bool) -> bpy.types.Image:
+    """The style pack's texture of `role`, decoded from its DDS with its first row at v = 0.
+
+    That is the kn5's own orientation (Direct3D's first texel is UV (0, 0)), so the
+    preview tiles the asphalt exactly as AC does.
+    """
+    top = decode_dds(look.pack.textures[role].data)[0]
+    return array_image(f"stb_pack_{role}", top[:, :, :3], colour)
+
+
+def asphalt(ao: bpy.types.Image, look: RoadLook, detail_multiplier: float) -> bpy.types.Material:
+    """The road material (see the module note); the AO bake writes through `AO_NODE`."""
     material = bpy.data.materials.new("stb_asphalt")
     material.use_nodes = True
-    nodes, links = material.node_tree.nodes, material.node_tree.links
-    shader = nodes["Principled BSDF"]
-    shader.inputs["Roughness"].default_value = ASPHALT_ROUGHNESS
-    # Grain: noise on the UVs drives a two-colour ramp and the bump.
-    coords = nodes.new("ShaderNodeTexCoord")
-    noise = nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = ASPHALT_NOISE_SCALE
-    links.new(coords.outputs["UV"], noise.inputs["Vector"])
-    ramp = nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = ASPHALT["base"]
-    ramp.color_ramp.elements[1].color = ASPHALT["light"]
-    links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
-    # Baked AO (the atlas image on its own UV layer) multiplies the colour.
-    atlas = nodes.new("ShaderNodeUVMap")
+    tree = material.node_tree
+    shader = tree.nodes["Principled BSDF"]
+    # Step 1: the atlas UVs, and the same UVs scaled so the pack tiles every `tileM`.
+    atlas = tree.nodes.new("ShaderNodeUVMap")
     atlas.uv_map = ATLAS_UV
-    image = nodes.new("ShaderNodeTexImage")
-    image.name = AO_NODE
-    image.image = ao
-    links.new(atlas.outputs["UV"], image.inputs["Vector"])
-    mix = nodes.new("ShaderNodeMix")
+    scale = tree.nodes.new("ShaderNodeVectorMath")
+    scale.operation = "SCALE"
+    scale.inputs["Scale"].default_value = detail_multiplier
+    tree.links.new(atlas.outputs["UV"], scale.inputs[0])
+    # Step 2: colour = pack detail x AO x wear colour / neutral.
+    detail = _image_node(tree, pack_image(look, "detail", True), scale)
+    ao_node = _image_node(tree, ao, atlas)
+    ao_node.name = AO_NODE
+    wear = look.wear or _neutral_wear()
+    colour = _image_node(tree, array_image(WEAR_IMAGES["colour"], wear.colour, True), atlas)
+    shaded = _multiply(tree, detail.outputs["Color"], ao_node.outputs["Color"])
+    shaded = _multiply(tree, shaded, colour.outputs["Color"], 1.0 / NEUTRAL)
+    tree.links.new(shaded, shader.inputs["Base Color"])
+    # Step 3: normals (pack detail plus wear macro) and roughness from the wear gloss.
+    detail_nm = _image_node(tree, pack_image(look, "detailNormal", False), scale)
+    wear_nm = _image_node(tree, array_image(WEAR_IMAGES["normal"], wear.normal, False), atlas)
+    tree.links.new(_normal(tree, detail_nm, wear_nm), shader.inputs["Normal"])
+    maps = _image_node(tree, array_image(WEAR_IMAGES["maps"], wear.maps, False), atlas)
+    tree.links.new(_roughness(tree, maps), shader.inputs["Roughness"])
+    return material
+
+
+def _image_node(
+    tree: bpy.types.NodeTree, image: bpy.types.Image, uv: bpy.types.Node
+) -> bpy.types.Node:
+    """An image texture node reading `image` at the vector output of `uv`."""
+    node = tree.nodes.new("ShaderNodeTexImage")
+    node.image = image
+    tree.links.new(uv.outputs[0], node.inputs["Vector"])
+    return node
+
+
+def _multiply(
+    tree: bpy.types.NodeTree, a: bpy.types.NodeSocket, b: bpy.types.NodeSocket, gain: float = 1.0
+) -> bpy.types.NodeSocket:
+    """The colour socket `a` x `b` x `gain`."""
+    mix = tree.nodes.new("ShaderNodeMix")
     mix.data_type = "RGBA"
     mix.blend_type = "MULTIPLY"
     mix.inputs["Factor"].default_value = 1.0
-    links.new(ramp.outputs["Color"], mix.inputs["A"])
-    links.new(image.outputs["Color"], mix.inputs["B"])
-    links.new(mix.outputs["Result"], shader.inputs["Base Color"])
-    bump = nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = ASPHALT_BUMP
-    links.new(noise.outputs["Fac"], bump.inputs["Height"])
-    links.new(bump.outputs["Normal"], shader.inputs["Normal"])
-    return material
+    tree.links.new(a, mix.inputs["A"])
+    tree.links.new(b, mix.inputs["B"])
+    if gain == 1.0:
+        return mix.outputs["Result"]
+    boost = tree.nodes.new("ShaderNodeVectorMath")
+    boost.operation = "SCALE"
+    boost.inputs["Scale"].default_value = gain
+    tree.links.new(mix.outputs["Result"], boost.inputs[0])
+    return boost.outputs["Vector"]
+
+
+def _normal(
+    tree: bpy.types.NodeTree, detail: bpy.types.Node, wear: bpy.types.Node
+) -> bpy.types.NodeSocket:
+    """A Normal Map output from the sum of two tangent-space maps' tilts."""
+    # Each map's tilt is its colour minus 0.5; the sum, plus 0.5, is one map again.
+    total = tree.nodes.new("ShaderNodeVectorMath")
+    total.operation = "ADD"
+    tree.links.new(detail.outputs["Color"], total.inputs[0])
+    tree.links.new(wear.outputs["Color"], total.inputs[1])
+    centred = tree.nodes.new("ShaderNodeVectorMath")
+    centred.operation = "SUBTRACT"
+    centred.inputs[1].default_value = (0.5, 0.5, 0.0)
+    tree.links.new(total.outputs["Vector"], centred.inputs[0])
+    normal = tree.nodes.new("ShaderNodeNormalMap")
+    normal.uv_map = ATLAS_UV
+    tree.links.new(centred.outputs["Vector"], normal.inputs["Color"])
+    return normal.outputs["Normal"]
+
+
+def _roughness(tree: bpy.types.NodeTree, maps: bpy.types.Node) -> bpy.types.NodeSocket:
+    """Roughness from the maps' gloss (green): rough at no gloss, smoother at full."""
+    split = tree.nodes.new("ShaderNodeSeparateColor")
+    tree.links.new(maps.outputs["Color"], split.inputs["Color"])
+    remap = tree.nodes.new("ShaderNodeMapRange")
+    remap.inputs["To Min"].default_value = ASPHALT_ROUGHNESS[0]
+    remap.inputs["To Max"].default_value = ASPHALT_ROUGHNESS[1]
+    tree.links.new(split.outputs["Green"], remap.inputs["Value"])
+    return remap.outputs["Result"]
+
+
+def _neutral_wear() -> WearMaps:
+    """One-texel wear maps that change nothing (a build without wear)."""
+    one = np.full((1, 1, 3), round(NEUTRAL * 255), dtype=np.uint8)
+    return WearMaps(one, np.full((1, 1, 3), (128, 128, 255), dtype=np.uint8), one)
 
 
 def flat(name: str, colour: tuple[float, float, float, float]) -> bpy.types.Material:

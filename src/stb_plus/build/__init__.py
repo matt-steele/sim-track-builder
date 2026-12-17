@@ -44,7 +44,9 @@ from stb_plus.build.road_look import (
     licence_files,
     road_material,
     road_textures,
+    worn_look,
 )
+from stb_plus.build.wear_maps import NEUTRAL, WEAR_PX, WearMaps, road_wear
 
 __all__ = [
     "ATLAS_PX",
@@ -53,9 +55,11 @@ __all__ = [
     "DEFAULT_TOLERANCE_M",
     "EDGE_GROUP",
     "EDGE_SURFACES",
+    "NEUTRAL",
     "REPLACED_SURFACES",
     "ROAD_GROUP",
     "STOCK_SHADERS",
+    "WEAR_PX",
     "BuildPlan",
     "ConformReport",
     "EdgeBuild",
@@ -68,6 +72,7 @@ __all__ = [
     "RoadGrid",
     "RoadLook",
     "Strip",
+    "WearMaps",
     "build_edges",
     "chunk_node_name",
     "chunk_rows",
@@ -96,7 +101,9 @@ __all__ = [
     "road_material",
     "road_model",
     "road_textures",
+    "road_wear",
     "to_blender",
     "with_edges",
     "with_road",
+    "worn_look",
 ]

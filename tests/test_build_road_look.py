@@ -3,9 +3,20 @@
 import numpy as np
 import pytest
 
-from stb_plus.build import ATLAS_PX, STOCK_SHADERS, default_look, licence_files, road_textures
+from builders import ai_bytes
+from stb_plus.build import (
+    ATLAS_PX,
+    NEUTRAL,
+    STOCK_SHADERS,
+    WearMaps,
+    default_look,
+    licence_files,
+    road_textures,
+    worn_look,
+)
 from stb_plus.build.road_atlas import RoadAtlas
 from stb_plus.build.road_look import (
+    FAST_LANE,
     FLAT_MAPS,
     FLAT_NORMAL,
     SAMPLER_ORDER,
@@ -14,8 +25,11 @@ from stb_plus.build.road_look import (
     ao_texture,
     flat_texture,
     road_material,
+    upsample,
+    wear_diffuse,
 )
 from stb_plus.core import decode_dds
+from wear_builders import circle_grid
 
 
 def test_unbaked_ao_is_one_white_block_with_alpha_zero():
@@ -62,3 +76,61 @@ def test_licence_files_carry_the_pack_licence():
     ((path, data),) = licence_files(look).items()
     assert path == "LICENSES/tier1_asphalt.txt"
     assert b"CC0" in data
+
+
+def test_worn_road_draws_wear_maps_and_lifts_its_lighting():
+    # Road surface slice: diffuse = wear colour x AO; normal and maps carry the wear.
+    look = default_look()
+    side = 8
+    colour = np.full((side, side, 3), 204, dtype=np.uint8)
+    colour[0, 0] = (100, 120, 140)
+    normal = np.full((side, side, 3), (140, 128, 250), dtype=np.uint8)
+    maps = np.full((side, side, 3), (200, 150, 0), dtype=np.uint8)
+    worn = RoadLook(look.pack, None, WearMaps(colour, normal, maps))
+    textures = {t.name: decode_dds(t.data)[0] for t in road_textures(worn)}
+    diffuse = textures[TEXTURE_NAMES["txDiffuse"]]
+    assert diffuse.shape == (side, side, 4)
+    assert np.abs(diffuse[1:, 1:, :3].astype(int) - 204).max() <= 4
+    assert (diffuse[:, :, 3] == 0).all()
+    assert (
+        np.abs(textures[TEXTURE_NAMES["txNormal"]][2, 2, :3].astype(int) - (140, 128, 250)).max()
+        <= 4
+    )
+    assert (
+        np.abs(textures[TEXTURE_NAMES["txMaps"]][2, 2, :3].astype(int) - (200, 150, 0)).max() <= 4
+    )
+    atlas = RoadAtlas(span_m=300.0, tile_m=2.0, strips=(), uvs=())
+    lit = road_material(atlas, worn=True).properties
+    assert lit["ksAmbient"] == pytest.approx(0.6 / NEUTRAL)
+    assert lit["ksDiffuse"] == pytest.approx(0.6 / NEUTRAL)
+    assert lit["ksSpecular"] == road_material(atlas).properties["ksSpecular"]
+
+
+def test_wear_diffuse_scales_the_ao_up_between_texel_centres():
+    grey = np.array([[0, 255], [0, 255]], dtype=np.uint8)
+    colour = np.full((4, 4, 3), 200, dtype=np.uint8)
+    shaded = wear_diffuse(grey, colour)[0, :, 0]
+    assert shaded.tolist() == [0, 50, 150, 200]
+    assert upsample(np.array([[1.0], [3.0]]), 4)[:, 0].tolist() == [1.0, 1.5, 2.5, 3.0]
+
+
+def test_worn_look_reads_the_racing_line_when_the_package_has_one():
+    grid = circle_grid()
+    files = {FAST_LANE: b""}
+
+    class Source:
+        def paths(self):
+            return list(files)
+
+        def read(self, relative):
+            return files[relative]
+
+    files[FAST_LANE] = ai_bytes(
+        [[60.0, 1.0, 0.0], [59.0, 1.0, -10.0], [57.0, 1.0, -20.0]], speed=30
+    )
+    with_line = worn_look(default_look(), grid, Source())
+    del files[FAST_LANE]
+    without = worn_look(default_look(), grid, Source())
+    assert with_line.wear is not None
+    assert without.wear is not None
+    assert not np.array_equal(with_line.wear.colour, without.wear.colour)

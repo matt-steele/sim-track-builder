@@ -22,7 +22,7 @@ from stb_plus.build.kn5_road import ROAD_GROUP
 from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import physics_meshes
 from stb_plus.build.plan import BuildPlan, prepare
-from stb_plus.build.road_look import default_look, licence_files
+from stb_plus.build.road_look import RoadLook, default_look, licence_files, worn_look
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
 from stb_plus.csp import csp_files
 from stb_plus.presets import default_preset, load_presets, with_lods
@@ -100,7 +100,7 @@ def export_package(
     edges = plan.edges.meshes if plan.edges else []
     covered = plan.edges.hidden if plan.edges else ()
     hidden = sorted({m.node.name for m in replaced_meshes(meshes)} | set(covered))
-    look = plan.look or default_look()
+    look = _road_look(plan, source)
     kn5s = {m.file: m.kn5 for m in package.models}
     models = with_edges(polished_models(kn5s, meshes, plan.grid, look), edges, covered)
     preset = plan.preset or default_preset()
@@ -132,6 +132,12 @@ def export_package(
     return ExportReport(
         folder, files, chunks, hidden, problems, baked, edge_count, preset.name, budget
     )
+
+
+def _road_look(plan: BuildPlan, source: PackageSource) -> RoadLook:
+    """The plan's road look (the default pack when it has none), with wear maps added if missing."""
+    look = plan.look or default_look()
+    return look if look.wear is not None else worn_look(look, plan.grid, source)
 
 
 def _write(path: Path, data: bytes) -> None:
