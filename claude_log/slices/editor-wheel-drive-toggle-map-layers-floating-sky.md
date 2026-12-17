@@ -2,7 +2,7 @@
 
 **Done when:** A steering-wheel toggle under the 3D icon starts and ends the driver's-eye view (Drive the line and Exit are gone, Esc still leaves), the Sky card is the app's draggable floating card, and the map layers live in a chip inside the 2D map instead of the icon column.
 
-**Status:** in progress
+**Status:** merged (PR #402)
 
 ## What exists now
 
