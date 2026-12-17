@@ -222,7 +222,7 @@ def test_with_terrain_the_scatter_also_stands_on_the_terrain(tmp_path):
     package = _package(tmp_path)
     plan = prepare(_document(), package)
     assert with_terrain_scatter(plan, package) is plan
-    part = prepare_terrain(package, TerrainSources(), TerrainOptions(reach_m=200.0))
+    part = prepare_terrain(package, TerrainSources(), TerrainOptions(reach_m=200.0, paint_px=64))
     grown = with_terrain_scatter(replace(plan, terrain=part), package)
     assert sum(grown.scatter.counts.values()) > sum(plan.scatter.counts.values())
     # Some instances stand beyond the editor's 90 m ground square, on the terrain.
@@ -237,7 +237,7 @@ def test_with_terrain_the_scatter_also_stands_on_the_terrain(tmp_path):
 def test_the_terrain_scatter_keeps_clear_of_the_props_footprints(tmp_path):
     package = _package(tmp_path)
     plan = prepare(_document(), package)
-    part = prepare_terrain(package, TerrainSources(), TerrainOptions(reach_m=200.0))
+    part = prepare_terrain(package, TerrainSources(), TerrainOptions(reach_m=200.0, paint_px=64))
     grown = with_terrain_scatter(replace(plan, terrain=part), package)
     # A prop footprint (a 4 m square, sampled every metre) where scatter stood before.
     points = np.concatenate([m.positions for m in grown.scatter.meshes])
@@ -292,7 +292,7 @@ def test_untagged_tracks_take_their_pack_from_the_land_cover_at_the_road(tmp_pat
 def test_the_terrain_scatter_keeps_the_pack_the_tags_picked(tmp_path):
     package = _package(tmp_path)
     plan = prepare(_tagged("desert"), package)
-    part = prepare_terrain(package, TerrainSources(), TerrainOptions(reach_m=200.0))
+    part = prepare_terrain(package, TerrainSources(), TerrainOptions(reach_m=200.0, paint_px=64))
     grown = with_terrain_scatter(replace(plan, terrain=part), package)
     assert (grown.scatter.choice.region, grown.scatter.choice.reason) == ("arid", "tags")
     # Without a first scatter there are no tags to keep: no land cover data, the default.

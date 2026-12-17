@@ -70,7 +70,7 @@ def test_horizon_paint_mixes_layer_colours_under_a_stock_shader(terrain):
     look = default_terrain_look()
     band = build_horizon(build, None, 1000.0)
     bare = mean_rgb(look.pack.textures["bare"].data)
-    paint = paint_horizon(band, look, bare, np.array([255.0, 255.0, 255.0]))
+    paint = paint_horizon(band, look)
     assert paint.material.name == HORIZON_MATERIAL
     assert paint.material.shader == "ksPerPixel"
     assert paint.material.samplers == {"txDiffuse": HORIZON_TEXTURE}
@@ -82,12 +82,12 @@ def test_horizon_paint_mixes_layer_colours_under_a_stock_shader(terrain):
     assert np.allclose(paint.mask[:, :, :3].reshape(-1, 3).mean(axis=0), bare, atol=2.0)
 
 
-def test_layer_colours_are_tinted_by_the_macro_and_lit_as_the_editor():
+def test_layer_colours_are_the_scans_means_and_lit_as_the_editor():
     look = default_terrain_look()
-    grey = np.array([100.0, 100.0, 100.0])
-    colours = layer_colours(look.pack, grey, np.array([127.5, 255.0, 255.0]))
+    colours = layer_colours(look.pack)
     assert colours.shape == (4, 3)
-    assert colours[0].tolist() == [50.0, 100.0, 100.0]
+    assert np.allclose(colours[3], mean_rgb(look.pack.textures["bare"].data))
+    assert np.allclose(colours[0], mean_rgb(look.pack.textures["near"].data))
     flat = encode_dds(np.full((4, 4, 3), 40, np.uint8), "BC1")
     assert np.allclose(mean_rgb(flat), 40.0, atol=1.0)  # BC1 rounds to 565
     editor = Material("grass", "ksMultilayer_fresnel_nm", 0, False, 0, {"ksAmbient": 0.4}, {})

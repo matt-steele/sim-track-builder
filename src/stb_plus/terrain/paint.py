@@ -1,11 +1,13 @@
-"""Where each ground layer shows on the terrain: the UV frame and the layer mask.
+"""Texture frames on the plan, and the plain land-cover layer mask.
 
-The terrain draws with AC's stock multilayer shader, which samples a macro colour
+The ground draws with AC's stock multilayer shader, which samples a macro colour
 and a mask at the mesh UVs and mixes four tiled detail textures by the mask's red,
-green, blue and alpha. The UVs follow the editor's own ground (`MacroFrame`, fitted
-from the physics ground's UVs), so the editor's macro colour carries on across the
-seam. The mask is red (the editor's ground layer) at the border, fading into the
-land-cover layers (`cover.LAYERS`) over `EDITOR_FADE_M`.
+green, blue and alpha. A `MacroFrame` is the plan square a set of UVs maps onto:
+the editor's ground's own (fitted from the physics ground's UVs) or the terrain's
+(`look.terrain_frame`). `layer_mask` is land cover alone, red (the near layer) at
+the border fading into the land-cover layers (`cover.LAYERS`) over `EDITOR_FADE_M`;
+the horizon's coarse colour map uses it. The ground's own mask, with its noise
+patches, is `ground.GroundField.mask`.
 """
 
 from __future__ import annotations
@@ -47,6 +49,11 @@ class MacroFrame:
         u = (np.asarray(x, dtype=np.float64) - self.x0) / self.size_m
         v = (np.asarray(z, dtype=np.float64) - self.z0) / self.size_m
         return np.stack([u.ravel(), v.ravel()], axis=1)
+
+    def texel_axes(self, side: int) -> tuple[np.ndarray, np.ndarray]:
+        """kn5 x of each column and z of each row of a `side` square image's texel centres."""
+        steps = (np.arange(side) + 0.5) / side * self.size_m
+        return self.x0 + steps, self.z0 + steps
 
     def texel_centres(self, side: int) -> tuple[np.ndarray, np.ndarray]:
         """kn5 (x, z) of every texel centre of a `side` square image, row 0 at v = 0."""
@@ -108,13 +115,16 @@ def box_blur(image: np.ndarray) -> np.ndarray:
 def layer_mask(frame: MacroFrame, hull: np.ndarray, cover: LandCoverMap, side: int) -> np.ndarray:
     """uint8 (side, side, 4) RGBA weights of the layers, row 0 at v = 0.
 
+    Land cover alone, with no patches: the horizon's coarse colour map uses it, where
+    patches tens of metres across would only alias.
+
     Red is the editor's layer, 1 at the border and gone `EDITOR_FADE_M` out; green,
     blue and alpha share the rest by land cover, blurred for soft edges. The four
     channels of a texel sum to 255 within rounding.
     """
     # Step 1: one-hot land layers, blurred.
     x, z = frame.texel_centres(side)
-    layers = np.eye(len(LAYERS))[layer_index(cover.classes_at(x, z))]
+    layers = np.eye(len(LAYERS))[layer_index(cover.classes_at(x, z), cover.unknown_layer)]
     for _ in range(BLUR_PASSES):
         layers = box_blur(layers)
     # Step 2: the editor's layer over them, by distance from the border.

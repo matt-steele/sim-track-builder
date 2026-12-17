@@ -8,6 +8,9 @@ density by class, as the scatter pack's `classWeights` say. The pack is picked
 again with that land cover, so an untagged track's region follows its
 ground. Like the first placement (`track_dressing`), it keeps clear of the placed props'
 footprints and off the service roads.
+
+The ground is painted with the same region's terrain pack, so a desert scatter
+never stands on green ground (`terrain_and_scatter`).
 """
 
 from __future__ import annotations
@@ -20,9 +23,10 @@ from stb_plus.build.dressing import with_keepout
 from stb_plus.build.physics import physics_meshes
 from stb_plus.build.plan import BuildPlan
 from stb_plus.build.scatter_site import GroundExtras, scatter_site
+from stb_plus.build.terrain_plan import painted_part, prepare_terrain
 from stb_plus.core import TrackPackage, triangles_of
 from stb_plus.scatter import regional_scatter
-from stb_plus.terrain import TerrainBuild
+from stb_plus.terrain import TerrainBuild, TerrainOptions, TerrainSources
 
 
 def terrain_extras(terrain: TerrainBuild) -> GroundExtras:
@@ -50,3 +54,32 @@ def with_terrain_scatter(plan: BuildPlan, package: TrackPackage) -> BuildPlan:
     if plan.scatter is not None:
         site = replace(site, in_band=plan.scatter.site.in_band)
     return replace(plan, scatter=regional_scatter(choice.tags if choice else (), site))
+
+
+def terrain_and_scatter(
+    plan: BuildPlan,
+    package: TrackPackage,
+    sources: TerrainSources,
+    options: TerrainOptions | None = None,
+) -> BuildPlan:
+    """`plan` with the terrain from `sources`, the scatter placed on it, both of one region.
+
+    `options` shape the terrain (None: the defaults).
+
+    The terrain is painted for the region the first scatter placement chose (the
+    track's tags, else the default); if the second placement, which also reads the
+    terrain's land cover, settles on another region, the ground is painted again.
+    """
+    first = scatter_region(plan)
+    part = prepare_terrain(package, sources, options, first)
+    plan = with_terrain_scatter(replace(plan, terrain=part), package)
+    final = scatter_region(plan)
+    if final == first:
+        return plan
+    return replace(plan, terrain=painted_part(package, part, sources, final))
+
+
+def scatter_region(plan: BuildPlan) -> str | None:
+    """The region of the plan's scatter pack; None without scatter or a choice."""
+    choice = plan.scatter.choice if plan.scatter is not None else None
+    return choice.region if choice is not None else None

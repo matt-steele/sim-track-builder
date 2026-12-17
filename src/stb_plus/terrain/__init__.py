@@ -7,6 +7,7 @@ and `ingest` only, so `build` can call it.
 from stb_plus.terrain.border import BorderError, Piece, ground_border
 from stb_plus.terrain.build import (
     DEFAULT_REACH_M,
+    PAINT_PX,
     TerrainBuild,
     TerrainOptions,
     TerrainSources,
@@ -23,6 +24,7 @@ from stb_plus.terrain.cover import (
     layer_index,
 )
 from stb_plus.terrain.field import FieldError, GridField, heightmap_field
+from stb_plus.terrain.ground import GroundField
 from stb_plus.terrain.heights import HeightModel, smoothstep, terrain_heights
 from stb_plus.terrain.horizon import (
     HORIZON_MATERIAL,
@@ -31,16 +33,23 @@ from stb_plus.terrain.horizon import (
     build_horizon,
     mean_rgb,
 )
-from stb_plus.terrain.look import TerrainPaint, paint_horizon, paint_terrain
+from stb_plus.terrain.look import (
+    EditorPaint,
+    TerrainPaint,
+    paint_horizon,
+    paint_terrain,
+    terrain_frame,
+)
 from stb_plus.terrain.material import (
     MATERIAL_NAME,
     EditorGround,
     TerrainLook,
     default_terrain_look,
-    terrain_material,
-    terrain_textures,
+    ground_material,
+    terrain_look,
 )
 from stb_plus.terrain.paint import MacroFrame, fit_frame, layer_mask, outside_distance
+from stb_plus.terrain.relief import Relief, ground_relief
 from stb_plus.terrain.rings import convex_hull
 
 __all__ = [
@@ -51,15 +60,19 @@ __all__ = [
     "LAYERS",
     "LAYER_OF_CLASS",
     "MATERIAL_NAME",
+    "PAINT_PX",
     "UNKNOWN",
     "BorderError",
     "EditorGround",
+    "EditorPaint",
     "FieldError",
     "GridField",
+    "GroundField",
     "HeightModel",
     "LandCoverMap",
     "MacroFrame",
     "Piece",
+    "Relief",
     "TerrainBuild",
     "TerrainLook",
     "TerrainOptions",
@@ -73,6 +86,8 @@ __all__ = [
     "far_field",
     "fit_frame",
     "ground_border",
+    "ground_material",
+    "ground_relief",
     "heightmap_field",
     "layer_index",
     "layer_mask",
@@ -82,7 +97,7 @@ __all__ = [
     "paint_terrain",
     "ring_distances",
     "smoothstep",
+    "terrain_frame",
     "terrain_heights",
-    "terrain_material",
-    "terrain_textures",
+    "terrain_look",
 ]

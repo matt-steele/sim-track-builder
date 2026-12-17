@@ -1,21 +1,60 @@
-"""The terrain's paint job in one call: UVs, layer mask, material and textures."""
+"""The ground's paint job in one call: frames, UVs, masks, macros, materials and textures.
+
+The terrain gets a UV frame of its own that holds all of it, so no vertex reads its
+mask or macro from outside the texture (the editor's 4,096 m frame is too small for
+a terrain that reaches 1.2 km past a large ground). The frame's origin and side are
+whole numbers of detail-normal tiles from the editor's frame, so the normal map's
+grain carries on across the seam. The editor's ground keeps its own UVs (they belong
+to the physics meshes) and gets a mask and macro painted for its frame from the same
+field, so both sides of the seam show the same ground.
+"""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import math
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
 from stb_plus.core import Material, StylePack, Texture, encode_dds
-from stb_plus.terrain.build import TerrainBuild
+from stb_plus.terrain.build import PAINT_PX, TerrainBuild
+from stb_plus.terrain.ground import GroundField
 from stb_plus.terrain.horizon import (
     HORIZON_TEXTURE,
     horizon_colour,
     horizon_material,
     layer_colours,
 )
-from stb_plus.terrain.material import TEXTURE_KIND, TerrainLook, terrain_material, terrain_textures
-from stb_plus.terrain.paint import MASK_PX, MacroFrame, layer_mask, square_frame
+from stb_plus.terrain.material import (
+    EDITOR_MACRO_NAME,
+    EDITOR_MASK_NAME,
+    MACRO_NAME,
+    MASK_NAME,
+    NORMAL_ROLE,
+    TEXTURE_KIND,
+    TerrainLook,
+    ground_material,
+    painted_textures,
+    shared_textures,
+)
+from stb_plus.terrain.paint import MacroFrame, square_frame
+from stb_plus.terrain.relief import ground_relief
+
+
+@dataclass(frozen=True)
+class EditorPaint:
+    """The editor's ground restyled: its material re-pointed and the textures it adds.
+
+    Attributes:
+        material: the editor's ground material with the region's layers, same name.
+        textures: its new mask and macro colour (the shared layers ship with the terrain).
+        model: the file of the model whose kn5 holds the material.
+
+    """
+
+    material: Material = field(repr=False)
+    textures: list[Texture] = field(repr=False)
+    model: str = ""
 
 
 @dataclass(frozen=True)
@@ -25,10 +64,11 @@ class TerrainPaint:
     Attributes:
         frame: the plan square the UVs map onto.
         uvs: (n, 2) UVs of the terrain's vertices.
-        mask: uint8 (MASK_PX, MASK_PX, 4) layer weights, row 0 at v = 0.
+        mask: uint8 (side, side, 4) layer weights, row 0 at v = 0.
         material: the terrain material.
-        textures: the textures it adds to the kn5.
+        textures: the textures it adds to the kn5 (the shared layers included).
         pack: the style pack the land layers come from (its licence ships too).
+        editor: the editor's ground restyled to match, or None without one.
 
     """
 
@@ -38,37 +78,72 @@ class TerrainPaint:
     material: Material = field(repr=False)
     textures: list[Texture] = field(repr=False)
     pack: StylePack = field(repr=False)
+    editor: EditorPaint | None = field(default=None, repr=False)
 
 
-def paint_terrain(terrain: TerrainBuild, look: TerrainLook, side: int = MASK_PX) -> TerrainPaint:
-    """The UVs, mask, material and textures for `terrain` drawn with `look`.
+def terrain_frame(points_xz: np.ndarray, anchor: MacroFrame | None, tile_m: float) -> MacroFrame:
+    """A square frame holding `points_xz` (kn5 x, z), in whole tiles from `anchor`'s origin.
 
-    The UVs use the editor's ground frame when `look` knows it, so the editor's macro
-    colour carries on across the seam; otherwise a square holding the whole terrain.
+    Without an anchor the tiles count from the plan's origin. Raises ValueError for
+    a tile that is not positive.
     """
+    if tile_m <= 0.0:
+        raise ValueError(f"tile must be positive, got {tile_m}")
+    tight = square_frame(points_xz)
+    origin = (anchor.x0, anchor.z0) if anchor is not None else (0.0, 0.0)
+    x0 = origin[0] + math.floor((tight.x0 - origin[0]) / tile_m) * tile_m
+    z0 = origin[1] + math.floor((tight.z0 - origin[1]) / tile_m) * tile_m
+    far = points_xz.max(axis=0)
+    side = max(far[0] - x0, far[1] - z0)
+    return MacroFrame(x0, z0, math.ceil(side / tile_m) * tile_m)
+
+
+def paint_terrain(
+    terrain: TerrainBuild, look: TerrainLook, ground: np.ndarray, side: int = PAINT_PX
+) -> TerrainPaint:
+    """The terrain and the editor's ground painted with `look`.
+
+    `ground` is the editor's ground's kn5 points (n, 3), which with the terrain's
+    own give the relief the ambient occlusion comes from. `side` is each mask and
+    macro's side, a power of two.
+    """
+    # Step 1: the terrain's frame and the one field both grounds are painted from.
     xz = terrain.positions[:, [0, 2]]
-    frame = look.editor.frame if look.editor is not None else square_frame(xz)
-    mask = layer_mask(frame, terrain.hull, terrain.land_cover, side)
+    anchor = look.editor.frame if look.editor is not None else None
+    frame = terrain_frame(xz, anchor, look.pack.textures[NORMAL_ROLE].tile_m)
+    relief = ground_relief(frame, np.vstack([terrain.positions, ground]), side)
+    cover = replace(terrain.land_cover, unknown_layer=look.unknown_layer)
+    field_ = GroundField(terrain.hull, cover, relief, look.tint)
+    # Step 2: the terrain's mask, macro and material.
+    mask = field_.mask(frame, side)
+    textures = painted_textures((MASK_NAME, MACRO_NAME), mask, field_.macro(frame, side))
+    material = ground_material(look, frame, None)
+    # Step 3: the editor's ground, in its own frame.
+    editor = None
+    if look.editor is not None:
+        names = (EDITOR_MASK_NAME, EDITOR_MACRO_NAME)
+        own = look.editor.frame
+        editor = EditorPaint(
+            ground_material(look, own, look.editor.material),
+            painted_textures(names, field_.mask(own, side), field_.macro(own, side)),
+            look.editor.model,
+        )
+    uvs = frame.uv(xz[:, 0], xz[:, 1])
     return TerrainPaint(
-        frame,
-        frame.uv(xz[:, 0], xz[:, 1]),
-        mask,
-        terrain_material(look),
-        terrain_textures(look, mask),
-        look.pack,
+        frame, uvs, mask, material, textures + shared_textures(look), look.pack, editor
     )
 
 
-def paint_horizon(
-    horizon: TerrainBuild, look: TerrainLook, editor_rgb: np.ndarray, macro_rgb: np.ndarray
-) -> TerrainPaint:
+def paint_horizon(horizon: TerrainBuild, look: TerrainLook) -> TerrainPaint:
     """The UVs, colour map, `ksPerPixel` material and texture of the horizon band.
 
-    `editor_rgb` and `macro_rgb` are the mean colours of the editor's ground texture
-    and macro colour (`horizon.layer_colours`), so the band matches the terrain's tone.
+    Its colours are the layers' means (`horizon.layer_colours`), mixed by land cover,
+    so the band matches the ground's tone where it takes over.
     """
-    colours = layer_colours(look.pack, editor_rgb, macro_rgb)
-    frame, uvs, colour = horizon_colour(horizon, colours)
+    cover = replace(horizon.land_cover, unknown_layer=look.unknown_layer)
+    frame, uvs, colour = horizon_colour(
+        replace(horizon, land_cover=cover), layer_colours(look.pack)
+    )
     editor = look.editor.material if look.editor is not None else None
     texture = Texture(TEXTURE_KIND, HORIZON_TEXTURE, encode_dds(colour[:, :, :3], "BC1"))
     return TerrainPaint(frame, uvs, colour, horizon_material(editor), [texture], look.pack)

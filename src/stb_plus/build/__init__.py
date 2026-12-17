@@ -64,10 +64,15 @@ from stb_plus.build.road_look import (
 )
 from stb_plus.build.runoff_plan import runoff_objects
 from stb_plus.build.scatter_site import GroundExtras, scatter_site, track_scatter
-from stb_plus.build.scatter_terrain import terrain_extras, with_terrain_scatter
+from stb_plus.build.scatter_terrain import (
+    terrain_and_scatter,
+    terrain_extras,
+    with_terrain_scatter,
+)
 from stb_plus.build.terrain_check import terrain_problems, terrain_report
 from stb_plus.build.terrain_plan import (
     TerrainPart,
+    painted_part,
     prepare_terrain,
     terrain_licences,
     terrain_objects,
@@ -125,6 +130,7 @@ __all__ = [
     "kerb_triangles",
     "licence_files",
     "output_problems",
+    "painted_part",
     "passthrough_problems",
     "physics_manifest",
     "physics_meshes",
@@ -150,6 +156,7 @@ __all__ = [
     "scatter_objects",
     "scatter_site",
     "shown_visuals",
+    "terrain_and_scatter",
     "terrain_extras",
     "terrain_licences",
     "terrain_objects",
