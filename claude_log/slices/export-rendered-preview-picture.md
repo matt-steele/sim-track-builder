@@ -2,7 +2,7 @@
 
 **Done when:** An AC export's ui/preview.png is a rendered top-down picture of the exported scene (road, kerbs, areas, land, walls), not a flat line drawing.
 
-**Status:** in progress (T-197)
+**Status:** merged (PR #377)
 
 ## What exists now
 
