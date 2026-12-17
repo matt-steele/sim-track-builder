@@ -6,7 +6,7 @@ props stages integrate it (tracker tickets).
 
 | Path | What it is | Checked by |
 | --- | --- | --- |
-| `catalogue.json` | Material recipes on stock AC1 shaders: shader, every sampler (a pack role or a flat colour), every setting, regions, real tile size. | `scripts/checks/library.py` (`stb_plus.library.catalogue_problems`) |
+| `catalogue.json` | Material recipes on stock AC1 shaders: shader, every sampler (a library pack role, a shared style pack role, a flat colour, a track or a generated texture), every setting, regions, real tile size. | `scripts/checks/library.py` (`stb_plus.library.catalogue_problems`) |
 | `packs/<name>/` | Style packs in the same format as `assets/packs/` (`pack.json`, licence file, DDS textures). CC0 only. | `scripts/checks/licences.py` |
 
 ## Packs

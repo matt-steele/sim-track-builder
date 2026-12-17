@@ -17,3 +17,4 @@
 ## Status
 
 - PR 1: Cholla r2 with the document's heights only: 862 border vertices, 17 rings to 1.2 km, 6,152 vertices, 11,396 triangles, all facing up, under 1 s. The ring next to the border rises from it by the document's own rise, within 0.28 m. Real data (`stb-plus ingest --margin 1500`): 387 x 379 nodes, heights 690 to 699 m, 91% bare, 5.6% shrubland, 2.8% built-up.
+- PR 2: Cholla with real data: the mask shows Cholla's shrubland north-west and a few built-up patches; paint (mask, material, textures) about 1 s. The terrain adds 4 textures (mask 1.4 MB BC3, three 0.7 MB BC1 layers) and one material.
