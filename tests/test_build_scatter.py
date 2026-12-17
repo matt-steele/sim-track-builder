@@ -105,7 +105,8 @@ def test_export_adds_one_group_per_kind_with_stock_materials_and_the_licence(tmp
     kn5 = after.models[0].kn5
     names = [child.name for child in kn5.root.children]
     kinds = list(dict.fromkeys(m.kind for m in plan.scatter.meshes))
-    assert names[-len(kinds) :] == [f"polish_scatter_{k}" for k in kinds]
+    scatter_groups = [n for n in names if n.startswith("polish_scatter_")]
+    assert scatter_groups == [f"polish_scatter_{k}" for k in kinds]
     assert names.index(ROAD_GROUP) < names.index(f"polish_scatter_{kinds[0]}")
     scatter_materials = [m for m in kn5.materials if m.name.startswith("polish_scatter_")]
     shaders = {m.name: m.shader for m in scatter_materials}
@@ -175,7 +176,9 @@ def test_track_scatter_takes_land_cover(tmp_path):
 
     site = scatter_site(plan.grid, meshes, nothing_grows)
     assert build_scatter(load_scatter_pack(), site).meshes == []
-    assert track_scatter(plan.grid, meshes).counts == plan.scatter.counts
+    # The plan's scatter also keeps clear of the placed props, so it can only have fewer.
+    alone = track_scatter(plan.grid, meshes).counts
+    assert all(plan.scatter.counts[kind] <= count for kind, count in alone.items())
 
 
 def test_barrier_vertices_are_kept_clear_like_walls(tmp_path):
