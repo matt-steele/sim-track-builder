@@ -38,6 +38,9 @@ extends SubViewportContainer
 
 ## The track's sky settings were edited from the Sky card.
 signal sky_edited
+## The driver's-eye view started (true) or ended (false), so the view column's wheel
+## button can follow it.
+signal drive_changed(driving: bool)
 ## An elevation point's knob or arrow was pressed.
 signal elevation_picked(id: String)
 ## A drag changed an elevation point; the editor should refresh and save.
@@ -69,8 +72,6 @@ const SKY_SHADER := preload("res://shaders/track_sky.gdshader")
 
 ## Colour of the controls hint.
 const HINT := Color(1, 1, 1, 0.45)
-## Inset of the Sky card below the preview's top edge, pixels.
-const SKY_CARD_INSET_PX := 40.0
 ## The driver's-eye view's near clip plane, metres, and the field of view the orbit view uses.
 const DRIVE_NEAR_M := 0.3
 const ORBIT_FOV_DEG := 75.0
@@ -85,7 +86,7 @@ const HINT_TERRAIN_TEXT := "Click a pin: select that point · Add point, then cl
 ## How near the clicked ground a terrain point must be to be picked, metres.
 const TERRAIN_PICK_M := 6.0
 const HINT_RUNOFF_TEXT := "Drag a knob: raise or lower that boundary point · Drag elsewhere: pan · Option/Alt+drag or right-drag: turn · F: frame"
-const HINT_DRIVE_TEXT := "Driver's-eye view along the racing line · Space: play or pause · Up/Right: forward · Down/Left: back · Shift: bigger steps · Drag: look around · C: look ahead · Wheel or [ ]: speed · Esc: exit"
+const HINT_DRIVE_TEXT := "Driver's-eye view along the racing line · Space: play or pause · Up/Right: forward · Down/Left: back · Shift: bigger steps · Drag: look around · C: look ahead · Wheel or [ ]: speed · Esc or the wheel button: exit"
 const HINT_FONT_PX := 12
 const HINT_INSET_PX := 8.0
 
@@ -208,7 +209,6 @@ func _init() -> void:
 	options.exaggeration_changed.connect(set_exaggeration)
 	controls.ground_at = _ground_under
 	add_child(options)
-	options.drive_requested.connect(start_drive)
 	_add_sky_card()
 	add_child(drive.bar)
 	drive.exited.connect(_on_drive_exited)
@@ -222,15 +222,15 @@ static func shared_materials() -> RefCounted:
 	return _shared_materials
 
 
-## Puts the Sky card at the top right, hidden until the Sky button is switched on.
+## Adds the Sky card (a floating card, hidden until the Sky button is switched on). The
+## card's close button switches the button off again.
 func _add_sky_card() -> void:
 	var card: Control = sky.panel
-	card.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	card.offset_top = SKY_CARD_INSET_PX
-	card.offset_right = -HINT_INSET_PX
 	add_child(card)
-	options.sky_toggled.connect(func(on: bool) -> void: card.visible = on)
+	options.sky_toggled.connect(card.show_card)
+	card.close_pressed.connect(func() -> void:
+		options.sky_button.set_pressed_no_signal(false)
+		card.show_card(false))
 
 
 ## The track sky shader behind the scene; the sky's light (sun, ambient, haze) is set by `sky`.
@@ -449,6 +449,7 @@ func start_drive() -> void:
 	camera.fov = drive.camera.FIELD_OF_VIEW_DEG
 	camera.near = DRIVE_NEAR_M
 	options.visible = false
+	drive_changed.emit(true)
 	_sync_hint()
 	grab_focus()
 	_apply_camera()
@@ -459,6 +460,7 @@ func _on_drive_exited() -> void:
 	camera.fov = ORBIT_FOV_DEG
 	camera.near = CAMERA_NEAR_M
 	options.visible = true
+	drive_changed.emit(false)
 	_sync_hint()
 	_apply_camera()
 

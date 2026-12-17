@@ -5,8 +5,22 @@
 use super::photo::PHOTO_FIELD;
 use super::state::Editor;
 use crate::editor::BuiltTrack;
-use crate::export::{ExportError, ExportSpec, Intermediate, intermediate};
+use crate::export::{
+    ExportError, ExportSpec, Intermediate, PACKET_FOLDER_SUFFIX, TrackFiles, intermediate,
+    packet_files,
+};
 use crate::texture::GroundMaterial;
+
+/// A finished packet: its files and what the build learned about the track.
+#[derive(Debug)]
+pub struct BlenderPacket {
+    /// The packet folder's files; its id names the folder.
+    pub files: TrackFiles,
+    /// The lap length of the exported road, metres.
+    pub length_m: f64,
+    /// Advice for the user, such as a grid cut down to fit the longest straight.
+    pub note: Option<String>,
+}
 
 /// The ground a track gets in a packet when it used the site photo: the library's
 /// withered grass, which suits the desert tracks the photo ground is used for.
@@ -58,6 +72,39 @@ impl Editor {
         let (_, built, contract) = self.build_free(spec)?;
         Ok((built, contract))
     }
+
+    /// The whole Blender Toolkit packet for the track: the contract, its height grid,
+    /// the schema, the AC zip, the photo-free save, a README and the checksums.
+    /// `name` is the display name the save is written under (empty keeps the file's),
+    /// `now` the time it is stamped with (ISO 8601).
+    ///
+    /// # Errors
+    /// [`ExportError`] naming the stage that failed.
+    pub fn build_blender_packet(
+        &self,
+        spec: &ExportSpec,
+        name: &str,
+        now: &str,
+    ) -> Result<BlenderPacket, ExportError> {
+        // Step 1: the build, and the save of the very track it was built from.
+        let (free, built, contract) = self.build_free(spec)?;
+        let save = free.document().to_file_text(name, now);
+        // Step 2: lay the packet's files out under its own folder name.
+        let files = packet_files(&built, &contract, &save)?;
+        Ok(BlenderPacket {
+            files: TrackFiles {
+                id: packet_folder(&built.files.id),
+                files,
+            },
+            length_m: built.length_m,
+            note: built.marker_note(),
+        })
+    }
+}
+
+/// The name of the packet folder for track `id`.
+fn packet_folder(id: &str) -> String {
+    format!("{id}{PACKET_FOLDER_SUFFIX}")
 }
 
 #[cfg(test)]

@@ -10,7 +10,7 @@ extends RefCounted
 const DriveCamera := preload("res://ui/preview3d/drive_camera.gd")
 const DriveBar := preload("res://ui/preview3d/drive_bar.gd")
 
-## The mode was left, by Exit or Esc.
+## The mode was left, by the wheel button, Esc or the track losing its line.
 signal exited
 
 ## Speed change per wheel notch or [ ] key press, as steps of the speed box.
@@ -35,7 +35,6 @@ func _init() -> void:
 	bar.play_toggled.connect(toggle_play)
 	bar.scrubbed.connect(scrub_to)
 	bar.speed_changed.connect(set_speed)
-	bar.exit_requested.connect(stop)
 
 
 ## Starts driving the racing line of `session`. Returns false (and stays off) when the track

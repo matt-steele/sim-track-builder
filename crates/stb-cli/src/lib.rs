@@ -4,6 +4,8 @@
 // Tests are exempt from the function length limit, as in the TypeScript lint rules.
 #![cfg_attr(test, allow(clippy::too_many_lines))]
 
+mod blender;
+
 use std::error::Error;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -40,6 +42,8 @@ pub enum Command {
     Oval(OvalArgs),
     /// A layout saved by the editor (`.stbtrack` or a save file): closed, or open with `--auto-close`.
     Layout(LayoutArgs),
+    /// A Blender Toolkit work packet for a saved layout: the contract JSON, the AC zip and checksums (T-244).
+    Blender(blender::BlenderArgs),
 }
 
 /// Settings for the `layout` command.
@@ -131,20 +135,14 @@ pub fn run(cli: &Cli, out: &mut impl Write) -> Result<(), Box<dyn Error>> {
         None => writeln!(out, "stb-export {}", stb_core::VERSION)?,
         Some(Command::Oval(args)) => export_oval(args, out)?,
         Some(Command::Layout(args)) => export_layout(args, out)?,
+        Some(Command::Blender(args)) => blender::export_blender(args, out)?,
     }
     Ok(())
 }
 
 /// Reads a layout file, fits the start line and grass to it, then builds, checks and writes it.
 fn export_layout(args: &LayoutArgs, out: &mut impl Write) -> Result<(), Box<dyn Error>> {
-    // Check the size before reading, so a huge or endless file is refused rather than loaded.
-    if std::fs::metadata(&args.file)?.len() > MAX_FILE_BYTES as u64 {
-        return Err(Box::new(FileError::TooLarge));
-    }
-    let text = std::fs::read_to_string(&args.file)?;
-    // The editor model reads the layout and the file's racing line edits, and builds the line.
-    let mut editor = Editor::default();
-    editor.open(open_file(&text)?, 0)?;
+    let mut editor = open_editor(&args.file)?;
     if args.auto_close {
         auto_close(&mut editor, out)?;
     }
@@ -162,6 +160,22 @@ fn export_layout(args: &LayoutArgs, out: &mut impl Write) -> Result<(), Box<dyn 
         writeln!(out, "{note}")?;
     }
     Ok(())
+}
+
+/// An editor holding the layout saved at `path`.
+///
+/// # Errors
+/// A file that is too large, unreadable or not a track, as a boxed error.
+pub(crate) fn open_editor(path: &Path) -> Result<Editor, Box<dyn Error>> {
+    // Check the size before reading, so a huge or endless file is refused rather than loaded.
+    if std::fs::metadata(path)?.len() > MAX_FILE_BYTES as u64 {
+        return Err(Box::new(FileError::TooLarge));
+    }
+    let text = std::fs::read_to_string(path)?;
+    // The editor model reads the layout and the file's racing line edits, and builds the line.
+    let mut editor = Editor::default();
+    editor.open(open_file(&text)?, 0)?;
+    Ok(editor)
 }
 
 /// Closes the editor's layout, saying how many elements that added.

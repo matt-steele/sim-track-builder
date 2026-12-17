@@ -3,7 +3,10 @@
 extends RefCounted
 
 ## Target scripts, in menu order; the first is the default.
-const TARGETS := [preload("res://ui/shell/ac_export_target.gd")]
+const TARGETS := [
+	preload("res://ui/shell/ac_export_target.gd"),
+	preload("res://ui/shell/blender_export_target.gd"),
+]
 
 
 ## One instance of every target, in menu order.
