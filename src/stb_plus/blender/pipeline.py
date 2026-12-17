@@ -2,7 +2,7 @@
 
 Run inside Blender (see `scripts/blender/build.sh`). Steps: check the document's
 version, prepare the plan (outside-Blender logic), create the scene (road, physics,
-visual meshes, kerbs and barriers), apply Tier 1 materials (the road with its wear
+visual meshes, kerbs and barriers, run-off), apply Tier 1 materials (the road with its wear
 maps), bake AO into the road atlas, save, then reopen the saved file and check that
 every physics mesh came through unchanged and every road chunk and edge mesh is there.
 The baked atlas becomes the road's AO texture in the kn5. Last, the polished AC
@@ -22,7 +22,7 @@ from typing import Any
 import bpy
 import numpy as np
 
-from stb_plus.blender import edges, materials, scatter, terrain
+from stb_plus.blender import edges, materials, runoff, scatter, terrain
 from stb_plus.blender.bake import AO_IMAGE, ATLAS_UV, add_uv_layer, ao_image, bake_ao
 from stb_plus.blender.objects import collection, mesh_object, mesh_vertices
 from stb_plus.build import (
@@ -73,8 +73,7 @@ def run(options: BuildOptions) -> dict[str, Any]:
     package = load_package(source)
     plan = prepare(document, package)
     look = worn_look(default_look(), plan.grid, source)
-    sources = terrain_sources(document, options.document.parent, options.terrain)
-    plan = replace(plan, terrain=prepare_terrain(package, sources))
+    plan = _with_terrain(plan, package, document, options)
     atlas = road_atlas(plan.grid, look.pack.textures["detail"].tile_m)
     # Step 2: a clean scene, filled from the plan, baked into the atlas and saved.
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -102,6 +101,7 @@ def run(options: BuildOptions) -> dict[str, Any]:
         "visualMeshes": len(plan.visual),
         "edgeMeshes": len(plan.edges.meshes) if plan.edges else 0,
         "scatterMeshes": len(plan.scatter.meshes) if plan.scatter else 0,
+        "runoffMeshes": len(plan.runoff.meshes) if plan.runoff else 0,
         "conform": asdict(plan.conform) | {"passed": plan.conform.passed},
         "export": export.as_dict(),
         "terrain": terrain_report(plan.terrain, export.problems),
@@ -114,10 +114,19 @@ def run(options: BuildOptions) -> dict[str, Any]:
     return report
 
 
+def _with_terrain(
+    plan: BuildPlan, package: TrackPackage, document: dict[str, Any], options: BuildOptions
+) -> BuildPlan:
+    """`plan` with the terrain round `package`, from the document's heights and the artefact."""
+    sources = terrain_sources(document, options.document.parent, options.terrain)
+    return replace(plan, terrain=prepare_terrain(package, sources))
+
+
 def _dress(plan: BuildPlan, package: TrackPackage) -> None:
-    """Adds the plan's Tier 2 dressing: kerbs and barriers, terrain and horizon, scatter."""
+    """Adds the plan's Tier 2 dressing: kerbs, barriers, terrain, horizon, run-off, scatter."""
     edges.add_edges(plan)
     terrain.add_terrain(plan, package)
+    runoff.add_runoff(plan)
     scatter.add_scatter(plan)
 
 
@@ -198,7 +207,7 @@ def verify(path: Path, plan: BuildPlan, baked: bool) -> list[str]:
         wear = bpy.data.images.get(name)
         if wear is None or wear.packed_file is None:
             problems.append(f"wear image {name} is not in the saved file")
-    problems += terrain.missing(plan)
+    problems += terrain.missing(plan) + runoff.missing(plan)
     problems += scatter.missing(plan)
     image = bpy.data.images.get(AO_IMAGE)
     if baked and (image is None or image.packed_file is None):
