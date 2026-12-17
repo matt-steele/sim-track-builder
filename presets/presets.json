@@ -1,7 +1,7 @@
 {
   "default": "high",
   "budgetsConfirmed": false,
-  "note": "PLACEHOLDER budgets (NFR-8): no reference GPU or frame rate is set yet. They are sized from the polished Cholla r2 export (about 340k drawn triangles, 340 draw calls, 15 materials, 14 MiB of textures) with room for terrain and scatter. Replace them with numbers measured on Matt's reference mid-range GPU, then set budgetsConfirmed to true.",
+  "note": "PLACEHOLDER budgets (NFR-8): no reference GPU or frame rate is set yet. Sized for the photorealistic goal: room for dense terrain, scatter and 2k-4k PBR textures over the polished Cholla r2 export (about 340k drawn triangles, 340 draw calls, 15 materials, 14 MiB of textures). Replace them with numbers measured on Matt's reference mid-range GPU, then set budgetsConfirmed to true.",
   "presets": {
     "low": {
       "lodOutM": {
@@ -13,10 +13,10 @@
         "polish_scatter_rock": 250
       },
       "budgets": {
-        "drawnTriangles": 1000000,
-        "drawCalls": 800,
-        "materials": 64,
-        "textureMiB": 128,
+        "drawnTriangles": 1500000,
+        "drawCalls": 1000,
+        "materials": 96,
+        "textureMiB": 256,
         "meshVertices": 65535
       }
     },
@@ -30,10 +30,10 @@
         "polish_scatter_rock": 400
       },
       "budgets": {
-        "drawnTriangles": 2000000,
-        "drawCalls": 1500,
-        "materials": 128,
-        "textureMiB": 256,
+        "drawnTriangles": 3000000,
+        "drawCalls": 1800,
+        "materials": 160,
+        "textureMiB": 512,
         "meshVertices": 65535
       }
     },
@@ -47,10 +47,10 @@
         "polish_scatter_rock": 700
       },
       "budgets": {
-        "drawnTriangles": 4000000,
-        "drawCalls": 2500,
+        "drawnTriangles": 6000000,
+        "drawCalls": 3000,
         "materials": 256,
-        "textureMiB": 512,
+        "textureMiB": 1024,
         "meshVertices": 65535
       }
     }

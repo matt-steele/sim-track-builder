@@ -15,6 +15,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
+from stb_plus.budgets import budget_problems, budget_report, package_cost
 from stb_plus.build.kn5_edges import with_edges
 from stb_plus.build.kn5_export import polished_models, replaced_meshes
 from stb_plus.build.kn5_road import ROAD_GROUP
@@ -59,6 +60,8 @@ class ExportReport:
     """Kerb and barrier meshes added to the kn5."""
     preset: str = ""
     """The preset whose LOD distances (and budgets) the export used."""
+    budget: dict[str, Any] = field(default_factory=dict)
+    """The package's draw cost against the preset's budgets (`budget_report`)."""
 
     @property
     def passed(self) -> bool:
@@ -75,6 +78,7 @@ class ExportReport:
             "aoBaked": self.ao_baked,
             "edgeMeshes": self.edge_meshes,
             "preset": self.preset,
+            "budget": self.budget,
             "problems": self.problems,
             "passed": self.passed,
         }
@@ -118,10 +122,16 @@ def export_package(
     after = load_package(open_source(folder))
     problems = output_problems(package, after, frozenset(hidden), added)
     problems += plan.edges.problems() if plan.edges else []
+    cost = package_cost(after)
+    problems += budget_problems(cost, preset)
     chunks = len(plan.road)
     baked = look.ao is not None
     files = len(after.files)
-    return ExportReport(folder, files, chunks, hidden, problems, baked, len(edges), preset.name)
+    budget = budget_report(cost, preset)
+    edge_count = len(edges)
+    return ExportReport(
+        folder, files, chunks, hidden, problems, baked, edge_count, preset.name, budget
+    )
 
 
 def _write(path: Path, data: bytes) -> None:
