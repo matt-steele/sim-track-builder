@@ -57,7 +57,7 @@ class Block:
         return slice(int(np.searchsorted(s, start)), int(np.searchsorted(s, end, side="right")))
 
 
-def coverage(distance: np.ndarray, half_width: float, texel_m: float) -> np.ndarray:
+def coverage(distance: np.ndarray, half_width: float | np.ndarray, texel_m: float) -> np.ndarray:
     """How much of a texel a line of `half_width` covers at `distance` from its middle."""
     return np.asarray(np.clip((half_width + texel_m / 2.0 - distance) / texel_m, 0.0, 1.0))
 
