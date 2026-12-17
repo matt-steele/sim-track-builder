@@ -27,6 +27,7 @@ from stb_plus.terrain.horizon import (
     horizon_material,
     layer_colours,
 )
+from stb_plus.terrain.landform import landform
 from stb_plus.terrain.material import (
     EDITOR_MACRO_NAME,
     EDITOR_MASK_NAME,
@@ -106,7 +107,7 @@ def paint_terrain(
     """The terrain and the editor's ground painted with `look`.
 
     `ground` is the editor's ground as (kn5 positions, triangles) pieces, which with
-    the terrain give the relief the ambient occlusion comes from (both
+    the terrain give the relief the ambient occlusion and landforms come from (both
     sampled over their triangles, so long thin triangles leave no stripes). `side` is
     each mask and macro's side, a power of two.
     """
@@ -119,7 +120,10 @@ def paint_terrain(
     points = np.vstack([surface_samples(p, t, spacing) for p, t in meshes])
     relief = ground_relief(frame, points, side)
     cover = replace(terrain.land_cover, unknown_layer=look.unknown_layer)
-    field_ = GroundField(terrain.hull, cover, relief, look.tint, verges=look.verges)
+    field_ = GroundField(
+        terrain.hull, cover, relief, look.tint, verges=look.verges,
+        landform=landform(relief), style=look.landform,
+    )  # fmt: skip
     # Step 2: the terrain's mask, macro and material.
     mask = field_.mask(frame, side)
     textures = painted_textures((MASK_NAME, MACRO_NAME), mask, field_.macro(frame, side))

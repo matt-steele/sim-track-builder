@@ -23,6 +23,7 @@ from stb_plus.terrain.cover import LAYERS
 from stb_plus.terrain.ground import MACRO_MEAN
 from stb_plus.terrain.paint import MacroFrame
 from stb_plus.terrain.verge import Verges
+from stb_plus.terrain.weathering import LandformLook, landform_look
 
 PACKS_ROOT = Path(__file__).resolve().parents[3] / "assets" / "packs"
 """The folder holding every pack in the repository checkout."""
@@ -34,6 +35,8 @@ UNKNOWN_LAYER_KEY = "unknownLayer"
 """Manifest key naming the layer drawn where land cover has no data."""
 TINT_KEY = "macroTint"
 """Manifest key of the region's macro cast, (r, g, b) multipliers."""
+LANDFORM_KEY = "landform"
+"""Manifest key of what landforms do to the region's ground (`weathering.landform_look`)."""
 LAYER_ROLES = ("near", "grass", "scrub", "bare")
 """Pack role of each layer, in mask channel order (`cover.LAYERS`)."""
 NORMAL_ROLE = "detailNormal"
@@ -97,6 +100,8 @@ class TerrainLook:
         unknown_layer: the layer drawn where land cover has no data.
         tint: the region's macro cast, (r, g, b) multipliers.
         verges: the service roads whose shoulders the ground wears bare, or None.
+        landform: what washes, faces, crests and patches do to the ground (the
+            pack's "landform" block).
 
     """
 
@@ -105,6 +110,7 @@ class TerrainLook:
     unknown_layer: str = "bare"
     tint: tuple[float, float, float] = (1.0, 1.0, 1.0)
     verges: Verges | None = None
+    landform: LandformLook = field(default_factory=LandformLook)
 
 
 def terrain_look(region: str | None = None, editor: EditorGround | None = None) -> TerrainLook:
@@ -118,7 +124,8 @@ def terrain_look(region: str | None = None, editor: EditorGround | None = None) 
     manifest = json.loads((folder / MANIFEST).read_text(encoding="utf-8"))
     red, green, blue = (float(v) for v in manifest.get(TINT_KEY, (1.0, 1.0, 1.0)))
     unknown = str(manifest.get(UNKNOWN_LAYER_KEY, "bare"))
-    return TerrainLook(load_pack(folder), editor, unknown, (red, green, blue))
+    look = TerrainLook(load_pack(folder), editor, unknown, (red, green, blue))
+    return replace(look, landform=landform_look(manifest.get(LANDFORM_KEY)))
 
 
 def default_terrain_look(editor: EditorGround | None = None) -> TerrainLook:

@@ -91,3 +91,24 @@ def fbm(xs: np.ndarray, zs: np.ndarray, wavelengths_m: Sequence[float], seed: in
         weights += weight
         weight *= OCTAVE_FALLOFF
     return np.asarray(total / weights)
+
+
+def point_noise(x: np.ndarray, z: np.ndarray, wavelength_m: float, seed: int) -> np.ndarray:
+    """Smooth noise in -1..1 at scattered plan points (x, z), of the same kind as `value_noise`.
+
+    For coordinates that are not a grid's (rotated or stretched axes). Each point hashes
+    its own cell's four corners. Raises ValueError for a wavelength that is not positive.
+    """
+    if wavelength_m <= 0.0:
+        raise ValueError(f"noise wavelength must be positive, got {wavelength_m}")
+    gx = np.asarray(x, dtype=np.float64) / wavelength_m
+    gz = np.asarray(z, dtype=np.float64) / wavelength_m
+    cx, cz = np.floor(gx), np.floor(gz)
+    fx, fz = gx - cx, gz - cz
+    sx, sz = fx * fx * (3.0 - 2.0 * fx), fz * fz * (3.0 - 2.0 * fz)
+    ix, iz = cx.astype(np.int64), cz.astype(np.int64)
+    top = lattice_value(ix, iz, seed)
+    top = top + (lattice_value(ix + 1, iz, seed) - top) * sx
+    bottom = lattice_value(ix, iz + 1, seed)
+    bottom = bottom + (lattice_value(ix + 1, iz + 1, seed) - bottom) * sx
+    return np.asarray(top + (bottom - top) * sz)

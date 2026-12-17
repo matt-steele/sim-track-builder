@@ -58,6 +58,9 @@ def test_each_region_has_its_own_pack_and_others_get_the_default():
     assert temperate.unknown_layer == "grass"
     assert arid.tint[0] > arid.tint[2]  # the desert's warm cast
     assert temperate.tint == (1.0, 1.0, 1.0)
+    # Landforms (T-98): pale wash beds in the desert, damp dark ones in the green.
+    assert arid.landform.wash_tone[0] > 1.0 > temperate.landform.wash_tone[0]
+    assert arid.landform.patch_cover > 0.0
     assert terrain_look("lunar").pack.name == temperate.pack.name
     assert default_terrain_look().pack.name == temperate.pack.name
     for look in (arid, temperate):
