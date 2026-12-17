@@ -10,6 +10,7 @@ from builders import package_files, string, write_zip
 from stb_plus import __version__
 from stb_plus.build import ExportOptions
 from stb_plus.cli import EXIT_ERROR, EXIT_FAILED, EXIT_OK, main
+from stb_plus.terrain import TerrainSources
 
 CONTRACT = Path(__file__).resolve().parents[1] / "contract"
 EXAMPLE = CONTRACT / "examples" / "example-minimal.json"
@@ -107,8 +108,12 @@ def test_export_passes_replace_and_preset_through(tmp_path, monkeypatch):
         str(CONTRACT),
     )
     assert run(*base)[0] == EXIT_OK
-    assert run(*base, "--replace", "--preset", "low")[0] == EXIT_OK
-    assert seen == [ExportOptions(), ExportOptions(replace=True, preset="low")]
+    assert run(*base, "--replace", "--preset", "low", "--no-terrain")[0] == EXIT_OK
+    # T-49: terrain is built by default, from the document's heightmap (none here).
+    assert seen == [
+        ExportOptions(terrain=TerrainSources()),
+        ExportOptions(replace=True, preset="low"),
+    ]
 
 
 def test_compat_passes_the_editors_export_against_every_profile():
