@@ -55,6 +55,16 @@ func test_the_collision_box_toggles_and_shows_the_state() -> void:
 	check(inspector.set_collides(true) and inspector.session.structures()[0]["collides"], "not switched on")
 
 
+func test_the_road_box_toggles_and_shows_the_state() -> void:
+	var inspector := _inspector()
+	check(not inspector.on_road_box.button_pressed, "on the road by default")
+	inspector.on_road_box.button_pressed = true
+	check(inspector.session.structures()[0]["onRoad"], "not switched on")
+	inspector.refresh()
+	check(inspector.on_road_box.button_pressed, "box not refreshed")
+	check(inspector.set_on_road(false) and not inspector.session.structures()[0]["onRoad"], "not switched off")
+
+
 func test_the_kind_picker_changes_the_kind() -> void:
 	var inspector := _inspector()
 	var index := TrackSession.structure_kind_names().find("building")
