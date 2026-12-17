@@ -129,6 +129,8 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     doc.walls = super::wall::take_walls(&mut doc.meta.scenario_extras, &doc.ids);
     // Tree bands likewise (T-043).
     doc.trees = super::trees::take_tree_bands(&mut doc.meta.scenario_extras, &doc.ids);
+    // Placed structures, when they read and are within their limits (T-047).
+    doc.structures = super::structures::take_structures(&mut doc.meta.scenario_extras);
     // The grid design, only when it reads and is within its limits.
     doc.grid = super::grid::take_grid(&mut doc.meta.scenario_extras);
     // The picker details, when they read.
@@ -208,6 +210,7 @@ impl Document {
         self.write_kerbs(&mut save);
         self.write_walls(&mut save);
         self.write_tree_bands(&mut save);
+        self.write_structures(&mut save);
         self.write_grid(&mut save);
         self.write_details(&mut save);
         self.write_sector_lines(&mut save);
