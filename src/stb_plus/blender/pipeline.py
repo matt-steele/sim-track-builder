@@ -72,7 +72,7 @@ def run(options: BuildOptions) -> dict[str, Any]:
     source = open_source(options.package)
     package = load_package(source)
     plan = prepare(document, package)
-    look = worn_look(default_look(), plan.grid, source)
+    look = worn_look(default_look(), plan.grid, source, plan.markings)
     plan = _with_terrain(plan, package, document, options)
     atlas = road_atlas(plan.grid, look.pack.textures["detail"].tile_m)
     # Step 2: a clean scene, filled from the plan, baked into the atlas and saved.
