@@ -58,7 +58,7 @@ Tiers after: (1) layered asphalt/ground, AO, sky, CSP overlay; (2) procedural ke
 
 Writer gaps (multiple UV sets, vertex colours, LODs, many materials), Formula Libre reading less than vanilla AC1, visual road drifting from physics, memory and draw-call limits, asset licensing creeping in, slow CPU-only bakes, hand edits lost on rebuild. Mitigations as in the PDF: compatibility profile and validator, hard height tolerance, merged scatter, CC0 policy with a CI licence check, stage caching, ID-keyed overrides.
 
-## Open questions and reversible choices (record answers in `DECISIONS.md`)
+## Open questions and reversible choices (record answers in `docs/decisions/`)
 
 *Choices made here, change freely:*
 

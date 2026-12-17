@@ -17,36 +17,27 @@ from typing import Any
 
 from stb_plus.budgets import budget_problems, budget_report, package_cost
 from stb_plus.build.choices import BuildChoices, check_choices, planned
-from stb_plus.build.edge_look import EdgeLook
 from stb_plus.build.editor_trees import hidden_trees
 from stb_plus.build.export_notes import build_problems, service_note
-from stb_plus.build.kn5_edges import with_edges
 from stb_plus.build.kn5_export import (
     PolishedModel,
-    hide_meshes,
     polished_models,
     replaced_meshes,
 )
-from stb_plus.build.kn5_marks import KEPT_PREFIX, with_marks
-from stb_plus.build.kn5_props import with_props
+from stb_plus.build.kn5_marks import KEPT_PREFIX
 from stb_plus.build.kn5_road import ROAD_GROUP
-from stb_plus.build.kn5_runoff import with_runoff
-from stb_plus.build.kn5_scatter import scatter_licences, with_scatter
-from stb_plus.build.kn5_terrain import with_terrain
 from stb_plus.build.kn5_trim import trim_undrawn
 from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import PhysicsMesh, physics_meshes
 from stb_plus.build.plan import BuildPlan
-from stb_plus.build.props_look import props_look
 from stb_plus.build.road_look import (
-    LICENCE_FOLDER,
     RoadLook,
     default_look,
     licence_files,
     worn_look,
 )
+from stb_plus.build.stages import StageContext, run_stages
 from stb_plus.build.terrain_check import terrain_problems, terrain_report
-from stb_plus.build.terrain_plan import terrain_licences
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
 from stb_plus.csp import csp_files
 from stb_plus.presets import Preset, default_preset, load_presets, with_lods
@@ -152,20 +143,20 @@ def export_package(
         raise FileExistsError(f"{folder} already exists; remove it or pick another folder")
     meshes = physics_meshes(package)
     edges = plan.edges.meshes if plan.edges else []
-    covered = plan.edges.hidden if plan.edges else ()
     hidden = hidden_meshes(plan, meshes, package)
     look = _road_look(plan, source)
     kn5s = {m.file: m.kn5 for m in package.models}
     polished = polished_models(kn5s, meshes, plan.grid, look)
-    models = with_marks(with_edges(polished, edges, covered, _edge_look(plan)), plan.marks)
-    models, dressing = dressed(with_hidden(models, frozenset(hidden)), plan)
+    # why: the stages register themselves (`stages`), so a new one never edits this file.
+    context = StageContext(plan, look, frozenset(hidden))
+    models, dressing = run_stages(polished, context)
     preset = plan.preset or default_preset()
     models, trimmed = finished_models(models, preset)
     written = {model.file: write_kn5(model.kn5) for model in models}
     # CSP config is additive (AC1 ignores `extension/`, FR-15); a source CSP file is kept.
     existing = set(source.paths())
     csp = csp_files(package, [m.kn5 for m in models], CSP_ALIASES)
-    added = _licences(plan, look) | dressing | {p: d for p, d in csp.items() if p not in existing}
+    added = licence_files(look) | dressing | {p: d for p, d in csp.items() if p not in existing}
     # Step 2: every source file (models swapped for their polished bytes), then the licences.
     for relative in source.paths():
         data = written[relative] if relative in written else source.read(relative)
@@ -205,19 +196,6 @@ def finished_models(models: list[PolishedModel], preset: Preset) -> tuple[list[P
     return [replace(m, kn5=kn5) for m, kn5, _ in trimmed], sum(saved for *_, saved in trimmed)
 
 
-def dressed(
-    models: list[PolishedModel], plan: BuildPlan
-) -> tuple[list[PolishedModel], dict[str, bytes]]:
-    """`models` with the plan's scatter, terrain, run-off and props, and the props' licences.
-
-    The other packs' licences come from `_licences`.
-    """
-    look = props_look(plan.props) if plan.props and plan.props.meshes else None
-    models = with_terrain(with_scatter(models, plan.scatter), plan.terrain)
-    models = with_runoff(models, plan.runoff)
-    return with_props(models, plan.props, look), (look.licences if look else {})
-
-
 def with_dressing_notes(report: ExportReport, plan: BuildPlan) -> ExportReport:
     """`report` with the run-off copies' count, the scatter pack and the service roads."""
     runoff = len(plan.runoff.hidden) if plan.runoff else 0
@@ -236,28 +214,6 @@ def _road_look(plan: BuildPlan, source: PackageSource) -> RoadLook:
     """The plan's road look (the default pack when it has none), with wear maps added if missing."""
     look = plan.look or default_look()
     return look if look.wear is not None else worn_look(look, plan.grid, source, plan.markings)
-
-
-def _licences(plan: BuildPlan, look: RoadLook) -> dict[str, bytes]:
-    """Licence files of every pack the export uses (road, edges, scatter, terrain, run-off)."""
-    edges = plan.edges.licence_files() if plan.edges else {}
-    scatter = scatter_licences(plan.scatter)
-    runoff = plan.runoff.licence_files(LICENCE_FOLDER) if plan.runoff else {}
-    return licence_files(look) | edges | scatter | terrain_licences(plan.terrain) | runoff
-
-
-def _edge_look(plan: BuildPlan) -> EdgeLook | None:
-    """The plan's kerb and barrier look; None without edges."""
-    return plan.edges.look if plan.edges else None
-
-
-def with_hidden(models: list[PolishedModel], names: frozenset[str]) -> list[PolishedModel]:
-    """`models` with every named mesh's render flags cleared (already hidden ones stay so).
-
-    Catches what no earlier step hides itself: the editor's trees when the scatter
-    pack replaces them.
-    """
-    return [replace(m, kn5=replace(m.kn5, root=hide_meshes(m.kn5.root, names))) for m in models]
 
 
 def hidden_meshes(plan: BuildPlan, meshes: list[PhysicsMesh], package: TrackPackage) -> list[str]:
