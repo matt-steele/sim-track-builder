@@ -4,7 +4,7 @@
 
 For each texture in the pack's `pack.json`, downloads `source.url`, checks it
 against `source.md5`, converts it with `stb_plus.core.build_texture` by the
-entry's recipe (`format`, and the optional `sidePx`, `meanLuma` and `paint`), writes
+entry's recipe (`format`, and the optional `sidePx`, `evenPx`, `meanLuma` and `paint`), writes
 the DDS beside the manifest, then records the file's sha256 and the gain applied.
 Run it after changing a source; commit the result together with the manifest.
 """

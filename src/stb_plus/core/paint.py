@@ -49,12 +49,17 @@ class Paint:
 
 @dataclass(frozen=True)
 class TextureRecipe:
-    """How one pack texture is made: DDS format, shrink, levelling and paint."""
+    """How one pack texture is made: DDS format, shrink, levelling, evening out and paint.
+
+    `even_px` (pixels) evens out light and dark patches wider than about that radius,
+    so a tile repeated across a hillside shows no grid of blotches (see `even_out`).
+    """
 
     fmt: str
     mean_luma: float | None = None
     side: int | None = None
     paint: Paint | None = None
+    even_px: float | None = None
 
 
 def recipe_from(entry: dict[str, Any]) -> TextureRecipe:
@@ -65,6 +70,7 @@ def recipe_from(entry: dict[str, Any]) -> TextureRecipe:
         entry.get("meanLuma"),
         entry.get("sidePx"),
         None if paint is None else paint_from(paint),
+        entry.get("evenPx"),
     )
 
 
@@ -145,3 +151,27 @@ def chain_link_alpha(width: int, height: int, link: ChainLink) -> np.ndarray:
         offset = np.abs(diagonal - np.rint(diagonal))
         near.append(offset <= link.wire / 2.0)
     return np.where(near[0] | near[1], OPAQUE, 0).astype(np.uint8)
+
+
+def even_out(pixels: np.ndarray, radius_px: float) -> np.ndarray:
+    """RGB uint8 `pixels` with colour and brightness patches wider than `radius_px` evened out.
+
+    Each channel is divided by its neighbourhood's mean (a Gaussian of that radius,
+    wrapping round the edges as the tile does) and multiplied by its mean over the
+    image, so fine grain stays and broad blotches go.
+    Raises ValueError for a radius that is not positive or a black image.
+    """
+    # Step 1: each channel's neighbourhood mean, a periodic Gaussian blur in Fourier space.
+    if radius_px <= 0.0:
+        raise ValueError(f"evening radius must be positive, got {radius_px}")
+    rgb = pixels[:, :, :3].astype(np.float64)
+    mean = rgb.mean(axis=(0, 1))
+    if float(mean @ LUMA) < GRAIN_FLOOR:
+        raise ValueError("source is black: nothing to even out")
+    fy = np.fft.fftfreq(rgb.shape[0])[:, None, None]
+    fx = np.fft.fftfreq(rgb.shape[1])[None, :, None]
+    kernel = np.exp(-2.0 * (np.pi * radius_px) ** 2 * (fx**2 + fy**2))
+    local = np.real(np.fft.ifft2(np.fft.fft2(rgb, axes=(0, 1)) * kernel, axes=(0, 1)))
+    # Step 2: scale every channel by its mean over its local mean.
+    out = np.clip(np.rint(rgb * mean / np.maximum(local, 1.0)), 0, OPAQUE)
+    return np.asarray(out, dtype=np.uint8)

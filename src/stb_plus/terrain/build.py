@@ -72,6 +72,8 @@ class TerrainBuild:
         land_cover: the land-cover classes over the plan.
         rings: rings outside the border.
         hull: (h, 2) the border's anticlockwise convex hull, plan (east, north).
+        outer: the outermost ring, whose vertices are the last of `positions` (the
+            horizon starts there); None for a terrain built some other way.
 
     """
 
@@ -82,6 +84,7 @@ class TerrainBuild:
     land_cover: LandCoverMap
     rings: int
     hull: np.ndarray = field(repr=False)
+    outer: Ring | None = field(default=None, repr=False)
 
 
 def ring_distances(first_m: float, growth: float, reach_m: float) -> list[tuple[float, float]]:
@@ -129,7 +132,7 @@ def build_terrain(
     distance_m = np.concatenate([np.full(len(r.u), r.distance_m) for r in rings])
     model = HeightModel(
         sources.heights,
-        _far_heights(sources.artefact),
+        far_field(sources.artefact),
         options.heights.hold_m,
         options.heights.blend_m,
         options.heights.settle_m,
@@ -141,12 +144,13 @@ def build_terrain(
         [seam.border, np.c_[xz[:, 0], terrain_heights(model, seam, spots), xz[:, 1]]]
     )
     cover = LandCoverMap.from_artefact(sources.artefact)
+    count = len(rings) - 1
     return TerrainBuild(
-        positions, np.vstack(triangles), distance_m, len(border), cover, len(rings) - 1, hull
+        positions, np.vstack(triangles), distance_m, len(border), cover, count, hull, rings[-1]
     )
 
 
-def _far_heights(artefact: TerrainArtefact | None) -> GridField | None:
+def far_field(artefact: TerrainArtefact | None) -> GridField | None:
     """The artefact's heights as a field, or None."""
     if artefact is None:
         return None
