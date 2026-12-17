@@ -1,0 +1,178 @@
+"""Placing every trackside prop, rule by rule, on the built ground (T-57, FR-25).
+
+The start gantry goes first: one leg is fitted out from each edge at the start
+line, and the gantry spans between them. Then each slot (`stb_plus.props.slots`)
+is fitted in priority order; a fitted prop's footprint joins the obstacles, so
+later props keep clear of it. Cones stand beside each marshal post that found a
+spot. Slots with no allowed spot within `searchMaxM` are skipped and counted, never
+forced onto the track. The result is the same for the same inputs (no randomness).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from stb_plus.props.config import PropSettings
+from stb_plus.props.fit import Ask, Fitted, Footprint, first_fit, ray, to_world, yaw_of
+from stb_plus.props.slots import FACE_ONCOMING, Slot, all_slots
+from stb_plus.props.track import LEFT, RIGHT, Frame, Track
+from stb_plus.scatter import Site
+
+GANTRY_RULE = "start_gantry"
+"""Rule name of the start gantry."""
+CONE_RULE = "cone"
+"""Rule name of the cones beside marshal posts."""
+
+
+@dataclass(frozen=True)
+class PlacedProp:
+    """One placed library model.
+
+    Attributes:
+        rule: the rule that placed it.
+        model: the library model name.
+        position: (3,) base point in the kn5 frame.
+        yaw: turn about +y, radians (model +z goes to plan (sin, cos)).
+        s: centreline distance it belongs to (for chunking).
+        span_m: clear span between the gantry's legs; 0 for every other model.
+
+    """
+
+    rule: str
+    model: str
+    position: np.ndarray
+    yaw: float
+    s: float
+    span_m: float = 0.0
+
+
+@dataclass
+class Placement:
+    """Every placed prop, and per rule how many slots found no spot."""
+
+    props: list[PlacedProp] = field(default_factory=list)
+    skipped: dict[str, int] = field(default_factory=dict)
+
+    def counts(self) -> dict[str, int]:
+        """Placed props per rule, in first-placed order."""
+        out: dict[str, int] = {}
+        for prop in self.props:
+            out[prop.rule] = out.get(prop.rule, 0) + 1
+        return out
+
+
+class _Placer:
+    """Fits props one by one, growing the obstacles as it goes."""
+
+    def __init__(
+        self, settings: PropSettings, site: Site, footprints: dict[str, Footprint]
+    ) -> None:
+        """Starts with the site's walls as the only obstacles."""
+        self.settings = settings
+        self.site = site
+        self.footprints = footprints
+        self.obstacles = np.asarray(site.walls, dtype=np.float64).reshape(-1, 2)
+        self.result = Placement()
+
+    def fit(self, ask: Ask) -> Fitted | None:
+        """The first allowed spot for `ask` against the current obstacles."""
+        return first_fit(ask, self.site, self.obstacles, self.settings)
+
+    def keep(self, prop: PlacedProp, footprints: list[Footprint]) -> None:
+        """Records `prop` and adds its footprint samples to the obstacles."""
+        self.result.props.append(prop)
+        for footprint in footprints:
+            local = footprint.samples(self.settings.sample_m)
+            world = to_world(local, prop.position[None, [0, 2]], prop.yaw)[0]
+            self.obstacles = np.vstack([self.obstacles, world])
+
+    def skip(self, rule: str) -> None:
+        """Counts a slot that found no spot."""
+        self.result.skipped[rule] = self.result.skipped.get(rule, 0) + 1
+
+    def slot(self, slot: Slot, track: Track) -> Fitted | None:
+        """Fits one slot out from its road edge; records it or counts the skip."""
+        frame = track.frame(slot.s, slot.side)
+        direction = frame.forward if slot.facing == FACE_ONCOMING else frame.normal
+        footprint = self.footprints[slot.model]
+        ask = Ask(ray(frame, self.settings), yaw_of(direction), footprint, frame)
+        fitted = self.fit(ask)
+        if fitted is None:
+            self.skip(slot.rule)
+            return None
+        self.keep(
+            PlacedProp(slot.rule, slot.model, fitted.position, fitted.yaw, slot.s), [footprint]
+        )
+        return fitted
+
+
+def place_props(
+    settings: PropSettings, track: Track, site: Site, footprints: dict[str, Footprint]
+) -> Placement:
+    """Every prop the rules ask for that fits on `site`; see the module doc for the order.
+
+    `footprints` maps each model name to its plan rectangle. Raises KeyError naming
+    a model the rules use that has no footprint.
+    """
+    placer = _Placer(settings, site, footprints)
+    # Step 1: the gantry over the start line.
+    place_gantry(placer, track)
+    # Step 2: every slot in priority order, with cones beside each marshal post.
+    width = footprints[settings.grandstand.model]
+    for slot in all_slots(settings, track, width.max_x - width.min_x):
+        fitted = placer.slot(slot, track)
+        if fitted is not None and slot.rule == "marshal_post":
+            place_cones(placer, fitted, track.frame(slot.s, slot.side), slot.s)
+    return placer.result
+
+
+def place_gantry(placer: _Placer, track: Track) -> None:
+    """The start gantry: a leg fitted out from each edge, the span between them."""
+    rule = placer.settings.gantry
+    half = rule.leg_m / 2.0
+    leg = Footprint(-half, half, -half, half)
+    # Step 1: one leg out from each edge at the start line.
+    feet = []
+    for side in (LEFT, RIGHT):
+        frame = track.frame(track.start_s, side)
+        feet.append(placer.fit(Ask(ray(frame, placer.settings), yaw_of(frame.normal), leg, frame)))
+    left, right = feet
+    if left is None or right is None:
+        placer.skip(GANTRY_RULE)
+        return
+    # Step 2: the clear span: leg centres stand `legM` outside it (library convention).
+    across = left.position[[0, 2]] - right.position[[0, 2]]
+    span = float(np.linalg.norm(across)) - 2.0 * rule.leg_m
+    rise = abs(left.position[1] - right.position[1])
+    if span > rule.max_span_m or rise > placer.settings.max_rise_m:
+        placer.skip(GANTRY_RULE)
+        return
+    # Step 3: model +x runs right leg to left leg, so its +z points along the road.
+    unit = across / np.linalg.norm(across)
+    yaw = yaw_of(np.array([-unit[1], unit[0]]))
+    base = (left.position + right.position) / 2.0
+    base[1] = min(left.position[1], right.position[1])
+    gantry = PlacedProp(GANTRY_RULE, rule.model, base, yaw, track.start_s, span)
+    offset = span / 2.0 + rule.leg_m
+    feet_local = [Footprint(x - half, x + half, -half, half) for x in (-offset, offset)]
+    placer.keep(gantry, feet_local)
+
+
+def place_cones(placer: _Placer, post: Fitted, frame: Frame, s: float) -> None:
+    """Up to `perPost` cones either side of a fitted marshal post, each fitted where it is.
+
+    `frame` is the post's road frame, so cones too stay behind any barrier there.
+    """
+    rule = placer.settings.cone
+    footprint = placer.footprints[rule.model]
+    sides = (-1.0, 1.0)
+    for index in range(rule.per_post):
+        local = np.array([[sides[index % 2] * rule.offset_m * (1 + index // 2), 0.0]])
+        spot = to_world(local, post.position[None, [0, 2]], post.yaw)[0]
+        fitted = placer.fit(Ask(spot, post.yaw, footprint, frame))
+        if fitted is None:
+            placer.skip(CONE_RULE)
+            continue
+        placer.keep(PlacedProp(CONE_RULE, rule.model, fitted.position, fitted.yaw, s), [footprint])
