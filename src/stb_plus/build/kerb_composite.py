@@ -143,8 +143,9 @@ def composite_kerb(editor: np.ndarray, seed: int = 0) -> np.ndarray:
 
 
 def editor_kerb(package: TrackPackage) -> np.ndarray | None:
-    """The editor's kerb texture (top level, RGBA) from the package's kn5s; None if it has none
-    or cannot be read.
+    """The editor's kerb texture (top level, RGBA) from the package's kn5s.
+
+    None if the package has none or it cannot be read.
     """
     for model in package.models:
         for texture in model.kn5.textures:
