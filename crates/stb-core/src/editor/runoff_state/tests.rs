@@ -44,7 +44,7 @@ fn a_drag_is_one_undo_step() {
     for (k, h) in [0.5, 1.0].into_iter().enumerate() {
         e.set_runoff_height("a1", 0, h, 20 + k as u64).unwrap();
     }
-    for (k, f) in [0.08, 0.06].into_iter().enumerate() {
+    for (k, f) in [0.09, 0.08].into_iter().enumerate() {
         e.set_runoff_anchor("a1", AreaEnd::Start, Station::new("e2", f), 30 + k as u64)
             .unwrap();
     }

@@ -48,21 +48,27 @@ impl Document {
         let mut area = self.runoff[index].clone();
         let reference = self.outer_plan(&area, layout)?;
         // Step 2: try dropping each point in turn, keeping a drop that stays close and builds.
+        // A drop can free another, so go round again until a whole pass drops nothing.
         let before = area.points.len();
-        let mut i = 0;
-        while i < area.points.len() {
-            let mut trial = area.clone();
-            if removable(&area, i) {
-                trial.points.remove(i);
-            }
-            let kept = trial.points.len() < area.points.len()
-                && self
-                    .outer_plan(&trial, layout)
-                    .is_ok_and(|p| max_deviation_m(&reference, &p) <= SIMPLIFY_TOLERANCE_M);
-            if kept {
-                area = trial;
-            } else {
-                i += 1;
+        let mut dropped = true;
+        while dropped {
+            dropped = false;
+            let mut i = 0;
+            while i < area.points.len() {
+                let mut trial = area.clone();
+                if removable(&area, i) {
+                    trial.points.remove(i);
+                }
+                let kept = trial.points.len() < area.points.len()
+                    && self
+                        .outer_plan(&trial, layout)
+                        .is_ok_and(|p| max_deviation_m(&reference, &p) <= SIMPLIFY_TOLERANCE_M);
+                if kept {
+                    area = trial;
+                    dropped = true;
+                } else {
+                    i += 1;
+                }
             }
         }
         // Step 3: keep the result only when something went.

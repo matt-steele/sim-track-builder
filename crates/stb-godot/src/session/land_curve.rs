@@ -7,7 +7,7 @@
 
 use stb_core::ground::{
     CURVE_STEP_M, CurvePoint, DEFAULT_CURVE_FALLOFF_M, DEFAULT_TOP_WIDTH_M, TerrainCurve,
-    catmull_rom,
+    smooth_curve,
 };
 use stb_core::layout::PlanPoint;
 
@@ -52,7 +52,7 @@ fn to_map(p: PlanPoint) -> [f32; 2] {
 /// The smooth line through `points`, and the line sample each point sits on.
 fn line_of(points: &[CurvePoint]) -> Line {
     let knots: Vec<PlanPoint> = points.iter().map(CurvePoint::plan).collect();
-    catmull_rom(&knots, CURVE_STEP_M)
+    smooth_curve(&knots, CURVE_STEP_M)
 }
 
 /// The view of `curve`, numbered `number`, whose line is `line`.
