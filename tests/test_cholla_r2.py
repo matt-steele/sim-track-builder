@@ -1,5 +1,6 @@
 """The Cholla Ridge revision 2 packet: its document agrees with the pin and its AC export."""
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -60,3 +61,17 @@ def test_lap_length_matches_the_samples(document):
     samples = document["centreline"]["samples"]
     gap = np.linalg.norm(np.subtract(samples[0]["p"], samples[-1]["p"]))
     assert samples[-1]["s"] + gap == pytest.approx(document["meta"]["lapLengthM"], abs=0.05)
+
+
+def test_packet_files_match_their_checksums():
+    lines = (PACKET / "SHA256SUMS").read_text().split("\n")
+    sums = dict(reversed(line.split()) for line in lines if line.strip())
+    for name, digest in sums.items():
+        assert hashlib.sha256((PACKET / name).read_bytes()).hexdigest() == digest, name
+
+
+def test_terrain_heightmap_sidecar_has_the_declared_grid(document):
+    heightmap = document["terrain"]["heightmap"]
+    heights = np.fromfile(PACKET / heightmap["file"], dtype="<f4")
+    assert heights.size == heightmap["cols"] * heightmap["rows"]
+    assert np.isfinite(heights).all()
