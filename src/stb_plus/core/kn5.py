@@ -53,6 +53,10 @@ class Material:
     depth_mode: int
     properties: dict[str, float]
     samplers: dict[str, str]
+    property_tails: dict[str, bytes] = field(default_factory=dict, repr=False)
+    """Each property's 36 bytes after its float (vec2, vec3, vec4); zeros when absent."""
+    sampler_slots: dict[str, int] = field(default_factory=dict)
+    """Each sampler's slot number; its position in `samplers` when absent."""
 
 
 @dataclass(frozen=True)
@@ -79,12 +83,15 @@ class Mesh:
 
 @dataclass(frozen=True)
 class Node:
-    """One node of the tree; `raw` is its own record, without its children."""
+    """One node of the tree; `raw` is its own record, without its children.
+
+    Nodes read from a file carry `raw`; nodes built in code leave it empty.
+    """
 
     kind: int
     name: str
     active: bool
-    raw: bytes = field(repr=False)
+    raw: bytes = field(default=b"", repr=False)
     matrix: np.ndarray | None = field(default=None, repr=False)
     mesh: Mesh | None = None
     children: tuple[Node, ...] = ()
@@ -150,18 +157,20 @@ def _material(reader: Reader) -> Material:
     blend_mode, alpha_tested = reader.u8(), bool(reader.u8())
     depth_mode = reader.i32()
     # Float properties, each followed by unused vector slots.
-    properties = {}
+    properties, tails = {}, {}
     for _ in range(reader.count(MAX_ITEMS)):
         key = reader.string()
         properties[key] = reader.f32()
-        reader.take(PROPERTY_EXTRA_BYTES)
-    # Samplers: name, slot (unused here) and texture name.
-    samplers = {}
+        tails[key] = reader.take(PROPERTY_EXTRA_BYTES)
+    # Samplers: name, slot and texture name.
+    samplers, slots = {}, {}
     for _ in range(reader.count(MAX_ITEMS)):
         sampler = reader.string()
-        reader.i32()
+        slots[sampler] = reader.i32()
         samplers[sampler] = reader.string()
-    return Material(name, shader, blend_mode, alpha_tested, depth_mode, properties, samplers)
+    return Material(
+        name, shader, blend_mode, alpha_tested, depth_mode, properties, samplers, tails, slots
+    )
 
 
 def _node(reader: Reader, depth: int = 0) -> Node:

@@ -2,6 +2,10 @@
 
 Reversible choices, newest first under each slice: date, choice, alternatives, why, and what would make us revisit it.
 
+## KN5 export: Cholla polished track to kn5
+
+- **2026-12-17: the kn5 writer encodes every record from parsed values, never from `Node.raw`.** A changed value (a physics mesh's render flags) then reaches the file without byte patching, and the round trip test proves the encoding: all four fixture kn5 files come back byte-identical. The reader now keeps the bytes it used to skip (each material property's 36-byte tail, each sampler's slot) so nothing is lost. Alternative: splice `Node.raw` and patch child counts and flag bytes (two code paths for one format). Revisit if a fixture ever fails the round trip.
+
 ## Pipeline: Cholla fixture to headless .blend
 
 - **2026-12-17: the visual road takes the physics height at every vertex.** The road grid (one row per centreline sample, 25 columns) is laid on the ROAD and KERB physics meshes, then checked at quad centres against the 1 cm tolerance (`physics.heightToleranceM`). Cholla: worst remaining gap 2.4 mm. The design heights from `profile` are 0.42 m off at worst (see docs/KN5-GAPS.md, item 13), so trusting them would fail. Edge vertices with no road under them step inward up to 10 cm, because on banked rows the physics edge sits inside the level half width. Alternative: interpolate the design and only check (fails on this packet).

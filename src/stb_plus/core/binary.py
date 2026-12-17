@@ -84,3 +84,54 @@ class Reader:
     def remaining(self) -> int:
         """Bytes left after the cursor."""
         return len(self.data) - self.offset
+
+
+INT32_MAX = (1 << 31) - 1
+"""Largest value an AC1 int32 count or length may hold."""
+
+
+class Writer:
+    """Collects AC1 primitives in little-endian order; the mirror of `Reader`."""
+
+    def __init__(self) -> None:
+        """Starts an empty buffer."""
+        self.parts: list[bytes] = []
+
+    def raw(self, data: bytes) -> None:
+        """Appends `data` unchanged."""
+        self.parts.append(bytes(data))
+
+    def pack(self, fmt: str, *values: Any) -> None:
+        """Appends one `struct` record in little-endian order (`fmt` without the `<`)."""
+        self.parts.append(struct.pack("<" + fmt, *values))
+
+    def i32(self, value: int) -> None:
+        """Appends a signed 32-bit integer; raises FormatError when it does not fit."""
+        # why: struct would raise its own error; FormatError keeps one error type for callers.
+        if not -INT32_MAX - 1 <= value <= INT32_MAX:
+            raise FormatError(f"{value} does not fit in an int32")
+        self.pack("i", value)
+
+    def u8(self, value: int) -> None:
+        """Appends one unsigned byte."""
+        if not 0 <= value <= 0xFF:
+            raise FormatError(f"{value} does not fit in a byte")
+        self.pack("B", value)
+
+    def f32(self, value: float) -> None:
+        """Appends a 32-bit float."""
+        self.pack("f", value)
+
+    def string(self, text: str) -> None:
+        """Appends an int32-length string."""
+        data = text.encode(STRING_ENCODING)
+        self.i32(len(data))
+        self.raw(data)
+
+    def array(self, values: np.ndarray, dtype: str) -> None:
+        """Appends an array as little-endian `dtype` (such as `"f4"`), row by row."""
+        self.raw(np.ascontiguousarray(values, dtype=np.dtype("<" + dtype)).tobytes())
+
+    def getvalue(self) -> bytes:
+        """Everything appended so far, as one bytes object."""
+        return b"".join(self.parts)
