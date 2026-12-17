@@ -1,8 +1,10 @@
 """Height queries on a triangle soup: "what is under this x, z?".
 
 Used to put derived centreline frames on the physics road surface, and later to check
-that the visual road stays within tolerance of it. Triangles are bucketed on a
-uniform x-z grid; a query tests only the triangles in its cell. `hits` answers a
+that the visual road stays within tolerance of it. Where surfaces overlap (a bridge),
+a query with the expected height takes the nearest one, so the road under a bridge
+stays under it (T-69). Triangles are bucketed on a uniform x-z grid; a query tests
+only the triangles in its cell. `hits` answers a
 whole batch of points with array operations (T-72: the per-point loop was a third
 of the export); `hit` is the same query for one point.
 """
@@ -77,30 +79,41 @@ class SurfaceIndex:
         usable = np.flatnonzero(np.abs(self.det) >= DEGENERATE_AREA)
         self.keys, self.order = _buckets(self.triangles, usable, cell_m)
 
-    def hit(self, x: float, z: float) -> Hit | None:
-        """The highest surface point under (x, z), or None when nothing is there."""
-        found = self.hits(np.array([x]), np.array([z]))
+    def hit(self, x: float, z: float, near_y: float | None = None) -> Hit | None:
+        """The surface point under (x, z), or None when nothing is there.
+
+        Where surfaces overlap (a bridge over a road) it is the one nearest `near_y`,
+        the height the caller expects, or the highest when `near_y` is None.
+        """
+        near = None if near_y is None else np.array([near_y])
+        found = self.hits(np.array([x]), np.array([z]), near)
         if not found.found[0]:
             return None
         return Hit(found.position[0], found.normal[0])
 
-    def hits(self, x: np.ndarray, z: np.ndarray) -> Hits:
-        """The highest surface point under each (x, z), and its triangle's normal.
+    def hits(self, x: np.ndarray, z: np.ndarray, near_y: np.ndarray | None = None) -> Hits:
+        """The surface point under each (x, z), and its triangle's normal.
 
-        Gives exactly what `hit` gives point by point: the same triangles, the same
-        arithmetic, and among equally high hits the first triangle.
+        Where surfaces overlap it is the one nearest that point's `near_y`, or the
+        highest when `near_y` is None; among equally good hits the first triangle.
+        Every point gets the same triangles and the same arithmetic as testing each
+        triangle in turn.
         """
         px = np.asarray(x, dtype=np.float64).ravel()
         pz = np.asarray(z, dtype=np.float64).ravel()
+        near = None if near_y is None else np.asarray(near_y, dtype=np.float64).ravel()
         position = np.full((len(px), 3), np.nan)
         normal = np.full((len(px), 3), np.nan)
         # why: blocks keep the (point, candidate) pairs to a bounded size.
         for first in range(0, len(px), BATCH_POINTS):
             block = slice(first, first + BATCH_POINTS)
-            position[block], normal[block] = self._answer(px[block], pz[block])
+            wanted = None if near is None else near[block]
+            position[block], normal[block] = self._answer(px[block], pz[block], wanted)
         return Hits(position, normal)
 
-    def _answer(self, x: np.ndarray, z: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    def _answer(
+        self, x: np.ndarray, z: np.ndarray, near_y: np.ndarray | None
+    ) -> tuple[np.ndarray, np.ndarray]:
         """(position, normal), each (n, 3) and NaN where missed, for one block of points."""
         position = np.full((len(x), 3), np.nan)
         normal = np.full((len(x), 3), np.nan)
@@ -120,8 +133,10 @@ class SurfaceIndex:
         # Step 3: the hit points, as `hit` sums them (a, then b, then c).
         a, b, c = corners[:, 0], corners[:, 1], corners[:, 2]
         found = wa * a + wb * b + wc * c
-        # Step 4: per point the highest hit, the first triangle among equals.
-        order = np.lexsort((tri[inside], -found[:, 1], point))
+        # Step 4: per point the best hit (nearest `near_y`, else highest), the first
+        # triangle among equals.
+        score = -found[:, 1] if near_y is None else np.abs(found[:, 1] - near_y[point])
+        order = np.lexsort((tri[inside], score, point))
         first = order[np.r_[True, point[order][1:] != point[order][:-1]]] if len(order) else order
         position[point[first]] = found[first]
         normal[point[first]] = _up_normals(a[first], b[first], c[first])

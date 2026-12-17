@@ -64,12 +64,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build Cholla Ridge and render its pictures
         uses: ./.github/actions/build-cholla
-      # why: --allow-missing only until the first goldens are adopted (T-68, PR 2/2);
-      # the control picture is checked either way, so the check is never blind.
+      # Every picture must match its golden in tests/visual/goldens/ and the control
+      # picture must fail; refresh goldens with scripts/goldens.sh (CI-made only).
       - name: Visual check
         run: |
           python -m stb_plus.visual out/visual/actual tests/visual/goldens/cholla_ridge \
-            --diff out/visual/diff --allow-missing
+            --diff out/visual/diff
       - name: Upload the visual check's pictures and diffs
         if: always()
         uses: actions/upload-artifact@v4
