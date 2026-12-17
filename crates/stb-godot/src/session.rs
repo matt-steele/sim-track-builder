@@ -30,6 +30,7 @@ mod pit;
 mod pit_edit;
 mod pit_start;
 mod preview;
+mod preview_roads;
 mod profile;
 mod profile_apply;
 mod profile_shape;

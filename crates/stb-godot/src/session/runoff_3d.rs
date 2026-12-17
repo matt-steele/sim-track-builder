@@ -151,6 +151,24 @@ impl Session {
         meshes
     }
 
+    /// The areas' outlines and their solved ground joined into one mesh (the kept per-cluster
+    /// ground, so no new solve), as the export's land meets them (T-182); `None` when there
+    /// are no areas or none builds.
+    pub(super) fn runoff_solved(&self) -> Option<(Vec<AreaOutline>, GroundMesh)> {
+        let built: Vec<AreaOutline> = self
+            .runoff_outlines()
+            .ok()?
+            .into_iter()
+            .filter_map(Result::ok)
+            .collect();
+        let parts = self
+            .area_ground
+            .clusters
+            .get_all(cluster_outlines(&built), solve);
+        let mesh = GroundMesh::joined(parts.iter().flatten().map(Arc::as_ref));
+        (!mesh.triangles.is_empty()).then_some((built, mesh))
+    }
+
     /// A number that changes whenever [`Session::runoff_meshes`] would return
     /// different meshes, so the preview can keep the meshes it already drew. It
     /// brings the kept ground up to date first, so it costs a solve only when the
