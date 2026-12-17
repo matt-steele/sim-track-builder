@@ -164,6 +164,15 @@ def test_step_inward_gives_none_at_zero_length_or_beyond_reach():
     assert step_inward(surface, point, np.array([0.5, 0.0, 0.5])) is None
 
 
+def test_a_kerb_under_a_bridge_stays_on_the_lower_kerb():
+    # Regression for T-69: a kerb under a deck 8.6 m up keeps to its own level.
+    low, high = plane(extent=(0.0, 10.0), step=1.0), plane(lambda x, z: 9.6 + 0.0 * x)
+    surface = SurfaceIndex(np.concatenate([low.triangles, high.triangles]))
+    points = np.array([[[5.0, 1.0, 5.0], [5.0, 1.2, 5.5], [5.0, 1.1, 10.03]]])
+    assert lay_on(points, surface) == (0, 1)
+    assert points[0, :, 1].tolist() == pytest.approx([1.0, 1.0, 1.0])
+
+
 def test_lay_on_gives_collapsed_columns_the_inner_point():
     surface = plane(extent=(5.0, 10.0), step=1.0)  # nothing under the points
     points = np.array([[[0.0, 2.0, 0.0], [0.0, 2.3, 0.0], [0.0, 2.4, 0.001]]])
