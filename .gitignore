@@ -12,3 +12,5 @@ __pycache__/
 out/
 *.blend1
 .blender/
+# Downloaded open data and ingest artefacts.
+.cache/
