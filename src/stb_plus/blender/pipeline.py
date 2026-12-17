@@ -2,7 +2,7 @@
 
 Run inside Blender (see `scripts/blender/build.sh`). Steps: check the document's
 version, prepare the plan (outside-Blender logic), create the scene (road, physics,
-visual meshes, kerbs and barriers), apply Tier 1 materials (the road with its wear
+visual meshes, kerbs and barriers, run-off), apply Tier 1 materials (the road with its wear
 maps), bake AO into the road atlas, save, then reopen the saved file and check that
 every physics mesh came through unchanged and every road chunk and edge mesh is there.
 The baked atlas becomes the road's AO texture in the kn5. Last, the polished AC
@@ -22,7 +22,7 @@ from typing import Any
 import bpy
 import numpy as np
 
-from stb_plus.blender import edges, materials, props, scatter, terrain
+from stb_plus.blender import edges, materials, props, runoff, scatter, terrain
 from stb_plus.blender.bake import AO_IMAGE, ATLAS_UV, add_uv_layer, ao_image, bake_ao
 from stb_plus.blender.objects import collection, mesh_object, mesh_vertices
 from stb_plus.build import (
@@ -99,9 +99,7 @@ def run(options: BuildOptions) -> dict[str, Any]:
         "roadChunks": len(plan.road),
         "physicsMeshes": len(plan.physics),
         "visualMeshes": len(plan.visual),
-        "edgeMeshes": len(plan.edges.meshes) if plan.edges else 0,
-        "scatterMeshes": len(plan.scatter.meshes) if plan.scatter else 0,
-        "propsMeshes": len(plan.props.meshes) if plan.props else 0,
+        **_dressing_meshes(plan),
         "conform": asdict(plan.conform) | {"passed": plan.conform.passed},
         "export": export.as_dict(),
         "problems": problems,
@@ -113,10 +111,21 @@ def run(options: BuildOptions) -> dict[str, Any]:
     return report
 
 
+def _dressing_meshes(plan: BuildPlan) -> dict[str, int]:
+    """Meshes per Tier 2 dressing stage in the plan, for the build report (0 when absent)."""
+    return {
+        "edgeMeshes": len(plan.edges.meshes) if plan.edges else 0,
+        "scatterMeshes": len(plan.scatter.meshes) if plan.scatter else 0,
+        "propsMeshes": len(plan.props.meshes) if plan.props else 0,
+        "runoffMeshes": len(plan.runoff.meshes) if plan.runoff else 0,
+    }
+
+
 def _dress(plan: BuildPlan, package: TrackPackage) -> None:
-    """Adds the plan's Tier 2 dressing: kerbs and barriers, terrain and horizon, scatter, props."""
+    """Adds the plan's Tier 2 dressing: kerbs, barriers, terrain, run-off, scatter, props."""
     edges.add_edges(plan)
     terrain.add_terrain(plan, package)
+    runoff.add_runoff(plan)
     scatter.add_scatter(plan)
     props.add_props(plan)
 
@@ -198,7 +207,7 @@ def verify(path: Path, plan: BuildPlan, baked: bool) -> list[str]:
         wear = bpy.data.images.get(name)
         if wear is None or wear.packed_file is None:
             problems.append(f"wear image {name} is not in the saved file")
-    problems += terrain.missing(plan)
+    problems += terrain.missing(plan) + runoff.missing(plan)
     problems += scatter.missing(plan)
     problems += props.missing(plan)
     image = bpy.data.images.get(AO_IMAGE)
