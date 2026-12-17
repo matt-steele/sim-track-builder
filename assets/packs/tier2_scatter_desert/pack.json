@@ -1,6 +1,6 @@
 {
   "name": "tier2_scatter_desert",
-  "description": "Tier 2 desert scatter: rocks, boulders, shrubs and dry grass clumps for arid tracks (Cholla Ridge). Textures here; the meshes are made in code (stb_plus.scatter.shapes).",
+  "description": "Tier 2 desert scatter for arid tracks (Cholla Ridge): scanned Namaqualand rocks and boulders (decimated, colour and normals baked) and Blender-rendered alpha cards of scanned desert shrubs and bunchgrass, all from Poly Haven (CC0). Rebuilt from the `build` recipe by scripts/assets/build_scatter_pack.sh.",
   "licence": "CC0-1.0",
   "licenceFile": "LICENSE.txt",
   "textures": [
@@ -8,51 +8,880 @@
       "role": "rock",
       "file": "scatter_rock_diff.dds",
       "format": "BC1",
-      "tileM": 1.8,
-      "meanLuma": 120,
+      "tileM": 1.0,
+      "sha256": "ef9ff42633b6cd12a2898fa4befff9265d2ed0ad9780b9456f83dff46068e7eb",
       "source": {
-        "asset": "Rock Boulder Dry",
-        "author": "Dimitrios Savva, Rico Cilliers",
-        "page": "https://polyhaven.com/a/rock_boulder_dry",
-        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rock_boulder_dry/rock_boulder_dry_diff_1k.png",
-        "md5": "3903508680ae823cd0d3c843fccfdf5a"
-      },
-      "sha256": "21b13151fe4c1e1081387ca442c9bd025f9649b9614e4d599fd5941c614ed6d5",
-      "gain": 0.7651
+        "asset": "namaqualand_boulder_02, namaqualand_boulder_03, namaqualand_boulder_04, namaqualand_boulder_05, namaqualand_boulder_06, namaqualand_rocks_01",
+        "author": "Dario Barresi, Greg Zaal, Jenelle van Heerden, Rico Cilliers",
+        "page": "https://polyhaven.com/a/namaqualand_boulder_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_boulder_02/namaqualand_boulder_02_1k.gltf",
+        "built": "baked or rendered from these scans by scripts/assets/build_scatter_pack.sh",
+        "scans": [
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_boulder_02/namaqualand_boulder_02_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_boulder_03/namaqualand_boulder_03_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_boulder_04/namaqualand_boulder_04_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_boulder_05/namaqualand_boulder_05_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_boulder_06/namaqualand_boulder_06_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_rocks_01/namaqualand_rocks_01_1k.gltf"
+        ]
+      }
+    },
+    {
+      "role": "rockNormal",
+      "file": "scatter_rock_nm.dds",
+      "format": "BC1",
+      "tileM": 1.0,
+      "sha256": "2ae8ed89d6b41baa2567f60abe6f79ff67ca947463f1aee23d2e2b0d2cc6dc07",
+      "source": {
+        "asset": "namaqualand_boulder_02, namaqualand_boulder_03, namaqualand_boulder_04, namaqualand_boulder_05, namaqualand_boulder_06, namaqualand_rocks_01",
+        "author": "Dario Barresi, Greg Zaal, Jenelle van Heerden, Rico Cilliers",
+        "page": "https://polyhaven.com/a/namaqualand_boulder_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_boulder_02/namaqualand_boulder_02_1k.gltf",
+        "built": "baked or rendered from these scans by scripts/assets/build_scatter_pack.sh",
+        "scans": [
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_boulder_02/namaqualand_boulder_02_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_boulder_03/namaqualand_boulder_03_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_boulder_04/namaqualand_boulder_04_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_boulder_05/namaqualand_boulder_05_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_boulder_06/namaqualand_boulder_06_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_rocks_01/namaqualand_rocks_01_1k.gltf"
+        ]
+      }
     },
     {
       "role": "shrub",
       "file": "scatter_shrub_diff.dds",
-      "format": "BC1",
-      "tileM": 1.2,
-      "meanLuma": 70,
+      "format": "BC3",
+      "tileM": 1.0,
+      "sha256": "9bdbf3f7b208c19c859310b76f1e1de89d9c3809c5d9c3b668615bc5d595237a",
       "source": {
-        "asset": "Forest Leaves 03",
-        "author": "Dimitrios Savva, Rob Tuytel",
-        "page": "https://polyhaven.com/a/forest_leaves_03",
-        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/forest_leaves_03/forest_leaves_03_diff_1k.png",
-        "md5": "c3c1a2ee5c8cfe1a87049844fcb5920b"
-      },
-      "sha256": "1ba25297bde422cd253ae45ba77b1727c01287d269a09c9e53444edf1b8f9f04",
-      "gain": 1.2617
+        "asset": "searsia_lucida",
+        "author": "James Ray Cock, Jenelle van Heerden",
+        "page": "https://polyhaven.com/a/searsia_lucida",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/searsia_lucida/searsia_lucida_1k.gltf",
+        "built": "baked or rendered from these scans by scripts/assets/build_scatter_pack.sh",
+        "scans": [
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/searsia_lucida/searsia_lucida_1k.gltf"
+        ]
+      }
     },
     {
       "role": "grass",
       "file": "scatter_grass_diff.dds",
-      "format": "BC1",
-      "tileM": 2.0,
-      "meanLuma": 115,
+      "format": "BC3",
+      "tileM": 1.0,
+      "sha256": "ed7ca989f50853cb81431904b23e58de11b64d4f9eb4b327ed54bd97dcf4e3c5",
       "source": {
-        "asset": "Withered Grass",
-        "author": "Charlotte Baglioni",
-        "page": "https://polyhaven.com/a/withered_grass",
-        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/withered_grass/withered_grass_diff_1k.png",
-        "md5": "aaf94c41831f1f2e66aafb667bfb5677"
-      },
-      "sha256": "7a7268b3e008ce54d152ad0c810f5a03ff90fc1440be5052fcf624f7b2be5793",
-      "gain": 0.7626
+        "asset": "grass_medium_02",
+        "author": "Rico Cilliers",
+        "page": "https://polyhaven.com/a/grass_medium_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf",
+        "built": "baked or rendered from these scans by scripts/assets/build_scatter_pack.sh",
+        "scans": [
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf"
+        ]
+      }
     }
   ],
+  "models": [
+    {
+      "name": "boulder_02",
+      "file": "boulder_02.obj",
+      "sha256": "2818064257b6a0b6807e2f6ced744c0923e44a139208030587acf41ed770a955",
+      "source": {
+        "asset": "namaqualand_boulder_02",
+        "author": "Greg Zaal, Rico Cilliers",
+        "page": "https://polyhaven.com/a/namaqualand_boulder_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_boulder_02/namaqualand_boulder_02_1k.gltf",
+        "md5": "0730814e31f50e85defd7b8833a02070"
+      }
+    },
+    {
+      "name": "boulder_03",
+      "file": "boulder_03.obj",
+      "sha256": "2311778efeb174e727cf3faaf309b554c9a9dfe4d3538dbfb9d9508f17e0c01a",
+      "source": {
+        "asset": "namaqualand_boulder_03",
+        "author": "Dario Barresi, Jenelle van Heerden",
+        "page": "https://polyhaven.com/a/namaqualand_boulder_03",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_boulder_03/namaqualand_boulder_03_1k.gltf",
+        "md5": "419d98b4512f1bc06245555c84f6effc"
+      }
+    },
+    {
+      "name": "boulder_04",
+      "file": "boulder_04.obj",
+      "sha256": "73efce18bee0c1485e54bd9bb68cdab62cb14bd291696fb8b4147f6385e49ff6",
+      "source": {
+        "asset": "namaqualand_boulder_04",
+        "author": "Jenelle van Heerden",
+        "page": "https://polyhaven.com/a/namaqualand_boulder_04",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_boulder_04/namaqualand_boulder_04_1k.gltf",
+        "md5": "7cc9f708bf5792f89af6638465cac3b4"
+      }
+    },
+    {
+      "name": "boulder_05",
+      "file": "boulder_05.obj",
+      "sha256": "817bcbaf4a69b522573d983860258bc10b054085e5340efd12dfdd9030da271a",
+      "source": {
+        "asset": "namaqualand_boulder_05",
+        "author": "Dario Barresi, Jenelle van Heerden",
+        "page": "https://polyhaven.com/a/namaqualand_boulder_05",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_boulder_05/namaqualand_boulder_05_1k.gltf",
+        "md5": "93b2f39714f9b4d19197335eb22d9283"
+      }
+    },
+    {
+      "name": "boulder_06",
+      "file": "boulder_06.obj",
+      "sha256": "43ae2cdde4a949ca4f8592fd127f3764b01191a04305efcd5d768a3379f241fc",
+      "source": {
+        "asset": "namaqualand_boulder_06",
+        "author": "Greg Zaal, Jenelle van Heerden",
+        "page": "https://polyhaven.com/a/namaqualand_boulder_06",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_boulder_06/namaqualand_boulder_06_1k.gltf",
+        "md5": "64791b0352526beffa233116758ef9a6"
+      }
+    },
+    {
+      "name": "rocks_a",
+      "file": "rocks_a.obj",
+      "sha256": "839e9116df34d56b342da3206fb68b8490147287bfb11cb998e295393d48dcda",
+      "source": {
+        "asset": "namaqualand_rocks_01",
+        "author": "Greg Zaal, Jenelle van Heerden",
+        "page": "https://polyhaven.com/a/namaqualand_rocks_01",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_rocks_01/namaqualand_rocks_01_1k.gltf",
+        "md5": "0426d6445f947a872f67dffba7ab5dbd"
+      }
+    },
+    {
+      "name": "rocks_b",
+      "file": "rocks_b.obj",
+      "sha256": "9b3a36729bc9884e137a73b6bf85dd32559c22ad6513a41d7779c0bc406e2966",
+      "source": {
+        "asset": "namaqualand_rocks_01",
+        "author": "Greg Zaal, Jenelle van Heerden",
+        "page": "https://polyhaven.com/a/namaqualand_rocks_01",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_rocks_01/namaqualand_rocks_01_1k.gltf",
+        "md5": "0426d6445f947a872f67dffba7ab5dbd"
+      }
+    },
+    {
+      "name": "rocks_c",
+      "file": "rocks_c.obj",
+      "sha256": "9c512a3f3324905ac716197b83b0c35779d46dc11d0a6890d4ff6640c84647d6",
+      "source": {
+        "asset": "namaqualand_rocks_01",
+        "author": "Greg Zaal, Jenelle van Heerden",
+        "page": "https://polyhaven.com/a/namaqualand_rocks_01",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_rocks_01/namaqualand_rocks_01_1k.gltf",
+        "md5": "0426d6445f947a872f67dffba7ab5dbd"
+      }
+    },
+    {
+      "name": "rocks_d",
+      "file": "rocks_d.obj",
+      "sha256": "5b90e277ad4580693e8ed466069d45e853a8068147f2bad6aa926260d6939d2c",
+      "source": {
+        "asset": "namaqualand_rocks_01",
+        "author": "Greg Zaal, Jenelle van Heerden",
+        "page": "https://polyhaven.com/a/namaqualand_rocks_01",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_rocks_01/namaqualand_rocks_01_1k.gltf",
+        "md5": "0426d6445f947a872f67dffba7ab5dbd"
+      }
+    },
+    {
+      "name": "shrub_a",
+      "file": "shrub_a.obj",
+      "sha256": "d01dabab256ce4037ea3bade35aa586531783ef9bf2aa8b7938f3f5ff103a506",
+      "source": {
+        "asset": "searsia_lucida",
+        "author": "James Ray Cock, Jenelle van Heerden",
+        "page": "https://polyhaven.com/a/searsia_lucida",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/searsia_lucida/searsia_lucida_1k.gltf",
+        "md5": "befd961f4f139131eda7dfca952e8d78"
+      }
+    },
+    {
+      "name": "shrub_b",
+      "file": "shrub_b.obj",
+      "sha256": "8b07f7d4d619d45f7f352b707938c02fa07d7eb906e2f6ed9a6fed212b084eaa",
+      "source": {
+        "asset": "searsia_lucida",
+        "author": "James Ray Cock, Jenelle van Heerden",
+        "page": "https://polyhaven.com/a/searsia_lucida",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/searsia_lucida/searsia_lucida_1k.gltf",
+        "md5": "befd961f4f139131eda7dfca952e8d78"
+      }
+    },
+    {
+      "name": "shrub_c",
+      "file": "shrub_c.obj",
+      "sha256": "dd1d62516f0603e3588a54edadc50d11aa7790a6b9e3a1c2feb1bf7a4cde44a8",
+      "source": {
+        "asset": "searsia_lucida",
+        "author": "James Ray Cock, Jenelle van Heerden",
+        "page": "https://polyhaven.com/a/searsia_lucida",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/searsia_lucida/searsia_lucida_1k.gltf",
+        "md5": "befd961f4f139131eda7dfca952e8d78"
+      }
+    },
+    {
+      "name": "shrub_d",
+      "file": "shrub_d.obj",
+      "sha256": "ed33d8c5249679d747fb9c94a88a6bc6ba5efe8a519ca080d82ec8a30afd73aa",
+      "source": {
+        "asset": "searsia_lucida",
+        "author": "James Ray Cock, Jenelle van Heerden",
+        "page": "https://polyhaven.com/a/searsia_lucida",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/searsia_lucida/searsia_lucida_1k.gltf",
+        "md5": "befd961f4f139131eda7dfca952e8d78"
+      }
+    },
+    {
+      "name": "grass_a",
+      "file": "grass_a.obj",
+      "sha256": "dde630cfbc0c3f6327d43327d2a2159ba5076a280ee5e66a00d9f10054c5c254",
+      "source": {
+        "asset": "grass_medium_02",
+        "author": "Rico Cilliers",
+        "page": "https://polyhaven.com/a/grass_medium_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf",
+        "md5": "dd8f166a6399238553bc3b2931677b68"
+      }
+    },
+    {
+      "name": "grass_b",
+      "file": "grass_b.obj",
+      "sha256": "3584912487ac17a70e80084c9a966d6faa98d669f798242b3fbc2af615bb9660",
+      "source": {
+        "asset": "grass_medium_02",
+        "author": "Rico Cilliers",
+        "page": "https://polyhaven.com/a/grass_medium_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf",
+        "md5": "dd8f166a6399238553bc3b2931677b68"
+      }
+    },
+    {
+      "name": "grass_c",
+      "file": "grass_c.obj",
+      "sha256": "df80c65c7fc63f412ca18a386a8dab38ce946c100558cb3fc44b61b81fc98d21",
+      "source": {
+        "asset": "grass_medium_02",
+        "author": "Rico Cilliers",
+        "page": "https://polyhaven.com/a/grass_medium_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf",
+        "md5": "dd8f166a6399238553bc3b2931677b68"
+      }
+    },
+    {
+      "name": "grass_d",
+      "file": "grass_d.obj",
+      "sha256": "09d85c5f70de48b2aaaab7900f30388205b8eddb9d4dcabd1b5b8051fe21628f",
+      "source": {
+        "asset": "grass_medium_02",
+        "author": "Rico Cilliers",
+        "page": "https://polyhaven.com/a/grass_medium_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf",
+        "md5": "dd8f166a6399238553bc3b2931677b68"
+      }
+    },
+    {
+      "name": "grass_e",
+      "file": "grass_e.obj",
+      "sha256": "b8e7bd3aab069154d85080c22a12646b2aadb35b8f2a6cba739277158ccfedad",
+      "source": {
+        "asset": "grass_medium_02",
+        "author": "Rico Cilliers",
+        "page": "https://polyhaven.com/a/grass_medium_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf",
+        "md5": "dd8f166a6399238553bc3b2931677b68"
+      }
+    },
+    {
+      "name": "grass_f",
+      "file": "grass_f.obj",
+      "sha256": "44c28b6f29d1af267439e3742cb5855d787bca695a8eb55874c50a8aa9b57931",
+      "source": {
+        "asset": "grass_medium_02",
+        "author": "Rico Cilliers",
+        "page": "https://polyhaven.com/a/grass_medium_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf",
+        "md5": "dd8f166a6399238553bc3b2931677b68"
+      }
+    },
+    {
+      "name": "grass_g",
+      "file": "grass_g.obj",
+      "sha256": "732ed7bd4d629cd5671519707dd0bfb9b12c6327a647e00b14496860902b0f94",
+      "source": {
+        "asset": "grass_medium_02",
+        "author": "Rico Cilliers",
+        "page": "https://polyhaven.com/a/grass_medium_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf",
+        "md5": "dd8f166a6399238553bc3b2931677b68"
+      }
+    },
+    {
+      "name": "grass_h",
+      "file": "grass_h.obj",
+      "sha256": "b016f27de86b87fe44268a969d2a044f652444a4a4e135b25733d5e6e01b55af",
+      "source": {
+        "asset": "grass_medium_02",
+        "author": "Rico Cilliers",
+        "page": "https://polyhaven.com/a/grass_medium_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf",
+        "md5": "dd8f166a6399238553bc3b2931677b68"
+      }
+    }
+  ],
+  "build": {
+    "rocks": {
+      "diffuse": "rock",
+      "normal": "rockNormal",
+      "sidePx": 2048,
+      "normalSidePx": 1024,
+      "columns": 4,
+      "rows": 4,
+      "gutterPx": 8,
+      "models": [
+        {
+          "name": "boulder_02",
+          "asset": "namaqualand_boulder_02",
+          "object": "boulder_02",
+          "triangles": 900
+        },
+        {
+          "name": "boulder_03",
+          "asset": "namaqualand_boulder_03",
+          "object": "boulder_03_LOD0",
+          "triangles": 600
+        },
+        {
+          "name": "boulder_04",
+          "asset": "namaqualand_boulder_04",
+          "object": "boulder_04",
+          "triangles": 600
+        },
+        {
+          "name": "boulder_05",
+          "asset": "namaqualand_boulder_05",
+          "object": "namaqualand_boulder_05",
+          "triangles": 360
+        },
+        {
+          "name": "boulder_06",
+          "asset": "namaqualand_boulder_06",
+          "object": "namaqualand_boulder_06",
+          "triangles": 360
+        },
+        {
+          "name": "rocks_a",
+          "asset": "namaqualand_rocks_01",
+          "object": "namaqualand_rocks_02_a",
+          "triangles": 90
+        },
+        {
+          "name": "rocks_b",
+          "asset": "namaqualand_rocks_01",
+          "object": "namaqualand_rocks_02_b",
+          "triangles": 90
+        },
+        {
+          "name": "rocks_c",
+          "asset": "namaqualand_rocks_01",
+          "object": "namaqualand_rocks_02_c",
+          "triangles": 90
+        },
+        {
+          "name": "rocks_d",
+          "asset": "namaqualand_rocks_01",
+          "object": "namaqualand_rocks_02_d",
+          "triangles": 90
+        }
+      ]
+    },
+    "cards": [
+      {
+        "texture": "shrub",
+        "sidePx": [
+          2048,
+          2048
+        ],
+        "columns": 4,
+        "rows": 4,
+        "cellPx": [
+          512,
+          512
+        ],
+        "samples": 48,
+        "turnsDeg": [
+          0,
+          60,
+          120
+        ],
+        "top": true,
+        "topLiftShare": 0.6,
+        "alphaRef": 0.5,
+        "tint": null,
+        "models": [
+          {
+            "name": "shrub_a",
+            "asset": "searsia_lucida",
+            "parts": [
+              {
+                "object": "searsia_lucida_b_LOD0",
+                "offset": [
+                  0.0,
+                  0.0
+                ],
+                "turnDeg": 0.0
+              }
+            ]
+          },
+          {
+            "name": "shrub_b",
+            "asset": "searsia_lucida",
+            "parts": [
+              {
+                "object": "searsia_lucida_c_LOD0",
+                "offset": [
+                  0.0,
+                  0.0
+                ],
+                "turnDeg": 0.0
+              }
+            ]
+          },
+          {
+            "name": "shrub_c",
+            "asset": "searsia_lucida",
+            "parts": [
+              {
+                "object": "searsia_lucida_d_LOD0",
+                "offset": [
+                  0.0,
+                  0.0
+                ],
+                "turnDeg": 0.0
+              }
+            ]
+          },
+          {
+            "name": "shrub_d",
+            "asset": "searsia_lucida",
+            "parts": [
+              {
+                "object": "searsia_lucida_e_LOD0",
+                "offset": [
+                  0.0,
+                  0.0
+                ],
+                "turnDeg": 0.0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "texture": "grass",
+        "sidePx": [
+          2048,
+          1024
+        ],
+        "columns": 4,
+        "rows": 4,
+        "cellPx": [
+          512,
+          256
+        ],
+        "samples": 32,
+        "turnsDeg": [
+          0,
+          90
+        ],
+        "top": false,
+        "alphaRef": 0.5,
+        "tint": {
+          "hueDeg": 38.0,
+          "saturation": 0.3,
+          "brightness": 1.1
+        },
+        "models": [
+          {
+            "name": "grass_a",
+            "asset": "grass_medium_02",
+            "parts": [
+              {
+                "object": "grass_medium_02_e",
+                "offset": [
+                  0.0,
+                  0.0
+                ],
+                "turnDeg": 330.0
+              },
+              {
+                "object": "grass_medium_02_d",
+                "offset": [
+                  0.109,
+                  -0.041
+                ],
+                "turnDeg": 240.0
+              },
+              {
+                "object": "grass_medium_02_b",
+                "offset": [
+                  0.09,
+                  0.017
+                ],
+                "turnDeg": 105.0
+              },
+              {
+                "object": "grass_medium_02_c",
+                "offset": [
+                  -0.078,
+                  -0.106
+                ],
+                "turnDeg": 45.0
+              },
+              {
+                "object": "grass_medium_02_a",
+                "offset": [
+                  -0.089,
+                  0.092
+                ],
+                "turnDeg": 180.0
+              }
+            ]
+          },
+          {
+            "name": "grass_b",
+            "asset": "grass_medium_02",
+            "parts": [
+              {
+                "object": "grass_medium_02_d",
+                "offset": [
+                  0.0,
+                  0.0
+                ],
+                "turnDeg": 0.0
+              },
+              {
+                "object": "grass_medium_02_b",
+                "offset": [
+                  -0.01,
+                  -0.086
+                ],
+                "turnDeg": 75.0
+              },
+              {
+                "object": "grass_medium_02_c",
+                "offset": [
+                  0.103,
+                  -0.06
+                ],
+                "turnDeg": 75.0
+              },
+              {
+                "object": "grass_medium_02_e",
+                "offset": [
+                  0.004,
+                  -0.056
+                ],
+                "turnDeg": 285.0
+              },
+              {
+                "object": "grass_medium_02_a",
+                "offset": [
+                  -0.045,
+                  -0.041
+                ],
+                "turnDeg": 0.0
+              }
+            ]
+          },
+          {
+            "name": "grass_c",
+            "asset": "grass_medium_02",
+            "parts": [
+              {
+                "object": "grass_medium_02_b",
+                "offset": [
+                  0.0,
+                  0.0
+                ],
+                "turnDeg": 75.0
+              },
+              {
+                "object": "grass_medium_02_c",
+                "offset": [
+                  -0.033,
+                  0.132
+                ],
+                "turnDeg": 255.0
+              },
+              {
+                "object": "grass_medium_02_a",
+                "offset": [
+                  0.076,
+                  -0.075
+                ],
+                "turnDeg": 75.0
+              },
+              {
+                "object": "grass_medium_02_d",
+                "offset": [
+                  0.105,
+                  -0.041
+                ],
+                "turnDeg": 180.0
+              },
+              {
+                "object": "grass_medium_02_e",
+                "offset": [
+                  -0.025,
+                  0.079
+                ],
+                "turnDeg": 75.0
+              }
+            ]
+          },
+          {
+            "name": "grass_d",
+            "asset": "grass_medium_02",
+            "parts": [
+              {
+                "object": "grass_medium_02_b",
+                "offset": [
+                  0.0,
+                  0.0
+                ],
+                "turnDeg": 135.0
+              },
+              {
+                "object": "grass_medium_02_a",
+                "offset": [
+                  0.042,
+                  -0.094
+                ],
+                "turnDeg": 285.0
+              },
+              {
+                "object": "grass_medium_02_e",
+                "offset": [
+                  -0.035,
+                  -0.072
+                ],
+                "turnDeg": 135.0
+              },
+              {
+                "object": "grass_medium_02_c",
+                "offset": [
+                  -0.048,
+                  0.061
+                ],
+                "turnDeg": 330.0
+              },
+              {
+                "object": "grass_medium_02_d",
+                "offset": [
+                  -0.037,
+                  0.085
+                ],
+                "turnDeg": 330.0
+              }
+            ]
+          },
+          {
+            "name": "grass_e",
+            "asset": "grass_medium_02",
+            "parts": [
+              {
+                "object": "grass_medium_02_c",
+                "offset": [
+                  0.0,
+                  0.0
+                ],
+                "turnDeg": 345.0
+              },
+              {
+                "object": "grass_medium_02_b",
+                "offset": [
+                  -0.054,
+                  0.067
+                ],
+                "turnDeg": 255.0
+              },
+              {
+                "object": "grass_medium_02_a",
+                "offset": [
+                  0.019,
+                  -0.081
+                ],
+                "turnDeg": 270.0
+              },
+              {
+                "object": "grass_medium_02_e",
+                "offset": [
+                  0.049,
+                  -0.076
+                ],
+                "turnDeg": 330.0
+              },
+              {
+                "object": "grass_medium_02_d",
+                "offset": [
+                  0.057,
+                  0.123
+                ],
+                "turnDeg": 90.0
+              }
+            ]
+          },
+          {
+            "name": "grass_f",
+            "asset": "grass_medium_02",
+            "parts": [
+              {
+                "object": "grass_medium_02_a",
+                "offset": [
+                  0.0,
+                  0.0
+                ],
+                "turnDeg": 240.0
+              },
+              {
+                "object": "grass_medium_02_c",
+                "offset": [
+                  -0.059,
+                  0.077
+                ],
+                "turnDeg": 210.0
+              },
+              {
+                "object": "grass_medium_02_b",
+                "offset": [
+                  0.091,
+                  0.074
+                ],
+                "turnDeg": 165.0
+              },
+              {
+                "object": "grass_medium_02_d",
+                "offset": [
+                  0.034,
+                  -0.041
+                ],
+                "turnDeg": 30.0
+              },
+              {
+                "object": "grass_medium_02_e",
+                "offset": [
+                  0.025,
+                  0.093
+                ],
+                "turnDeg": 165.0
+              }
+            ]
+          },
+          {
+            "name": "grass_g",
+            "asset": "grass_medium_02",
+            "parts": [
+              {
+                "object": "grass_medium_02_b",
+                "offset": [
+                  0.0,
+                  0.0
+                ],
+                "turnDeg": 135.0
+              },
+              {
+                "object": "grass_medium_02_e",
+                "offset": [
+                  -0.03,
+                  -0.071
+                ],
+                "turnDeg": 30.0
+              },
+              {
+                "object": "grass_medium_02_a",
+                "offset": [
+                  -0.08,
+                  -0.082
+                ],
+                "turnDeg": 135.0
+              },
+              {
+                "object": "grass_medium_02_c",
+                "offset": [
+                  0.065,
+                  -0.001
+                ],
+                "turnDeg": 15.0
+              },
+              {
+                "object": "grass_medium_02_d",
+                "offset": [
+                  0.091,
+                  0.051
+                ],
+                "turnDeg": 180.0
+              }
+            ]
+          },
+          {
+            "name": "grass_h",
+            "asset": "grass_medium_02",
+            "parts": [
+              {
+                "object": "grass_medium_02_a",
+                "offset": [
+                  0.0,
+                  0.0
+                ],
+                "turnDeg": 120.0
+              },
+              {
+                "object": "grass_medium_02_b",
+                "offset": [
+                  -0.085,
+                  0.024
+                ],
+                "turnDeg": 15.0
+              },
+              {
+                "object": "grass_medium_02_c",
+                "offset": [
+                  0.107,
+                  -0.014
+                ],
+                "turnDeg": 225.0
+              },
+              {
+                "object": "grass_medium_02_d",
+                "offset": [
+                  -0.035,
+                  0.059
+                ],
+                "turnDeg": 345.0
+              },
+              {
+                "object": "grass_medium_02_e",
+                "offset": [
+                  -0.057,
+                  -0.024
+                ],
+                "turnDeg": 195.0
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "scatter": {
     "seed": 20261217,
     "chunkM": 400.0,
@@ -61,33 +890,46 @@
     "kinds": [
       {
         "kind": "grass",
-        "shape": "grass",
+        "shape": "model",
         "texture": "grass",
-        "densityPerHa": 700.0,
+        "densityPerHa": 1400.0,
         "edgeM": [
           3.0,
           30.0
         ],
         "maxSlopeDeg": 28.0,
-        "classes": [
-          0,
-          20,
-          30,
-          60
-        ],
         "scale": [
-          0.8,
-          1.6
+          1.2,
+          2.0
         ],
-        "radiusM": 0.45,
+        "radiusM": 0.0,
         "sinkM": 0.02,
         "lodOutM": 120.0,
-        "variants": 4,
-        "chunkM": 60.0
+        "chunkM": 60.0,
+        "models": [
+          "grass_a",
+          "grass_b",
+          "grass_c",
+          "grass_d",
+          "grass_e",
+          "grass_f",
+          "grass_g",
+          "grass_h"
+        ],
+        "classes": [],
+        "classWeights": {
+          "0": 1.0,
+          "20": 1.2,
+          "30": 2.0,
+          "40": 1.5,
+          "60": 0.7,
+          "90": 1.5,
+          "100": 0.7
+        }
       },
       {
         "kind": "shrub",
-        "shape": "shrub",
+        "shape": "model",
         "texture": "shrub",
         "densityPerHa": 60.0,
         "edgeM": [
@@ -95,25 +937,34 @@
           110.0
         ],
         "maxSlopeDeg": 30.0,
-        "classes": [
-          0,
-          20,
-          30,
-          60
-        ],
         "scale": [
-          1.0,
-          2.2
+          0.55,
+          1.05
         ],
-        "radiusM": 0.9,
+        "radiusM": 0.0,
         "sinkM": 0.05,
         "lodOutM": 250.0,
-        "variants": 4,
-        "chunkM": 125.0
+        "chunkM": 125.0,
+        "models": [
+          "shrub_a",
+          "shrub_b",
+          "shrub_c",
+          "shrub_d"
+        ],
+        "classes": [],
+        "classWeights": {
+          "0": 1.0,
+          "10": 1.5,
+          "20": 2.0,
+          "30": 1.0,
+          "40": 0.5,
+          "60": 0.6,
+          "95": 1.5
+        }
       },
       {
         "kind": "rock",
-        "shape": "rock",
+        "shape": "model",
         "texture": "rock",
         "densityPerHa": 30.0,
         "edgeM": [
@@ -121,25 +972,32 @@
           110.0
         ],
         "maxSlopeDeg": 40.0,
-        "classes": [
-          0,
-          20,
-          30,
-          60
-        ],
         "scale": [
-          0.2,
-          0.9
+          1.5,
+          3.5
         ],
-        "radiusM": 1.4,
+        "radiusM": 0.0,
         "sinkM": 0.0,
         "lodOutM": 400.0,
-        "variants": 5,
-        "chunkM": 200.0
+        "chunkM": 200.0,
+        "models": [
+          "rocks_a",
+          "rocks_b",
+          "rocks_c",
+          "rocks_d"
+        ],
+        "classes": [],
+        "classWeights": {
+          "0": 1.0,
+          "20": 1.0,
+          "30": 0.7,
+          "60": 1.4,
+          "100": 1.2
+        }
       },
       {
         "kind": "boulder",
-        "shape": "rock",
+        "shape": "model",
         "texture": "rock",
         "densityPerHa": 2.0,
         "edgeM": [
@@ -147,21 +1005,47 @@
           120.0
         ],
         "maxSlopeDeg": 35.0,
-        "classes": [
-          0,
-          20,
-          30,
-          60
-        ],
         "scale": [
-          1.5,
-          3.0
+          0.5,
+          1.2
         ],
-        "radiusM": 1.4,
+        "radiusM": 0.0,
         "sinkM": 0.1,
         "lodOutM": 800.0,
-        "variants": 5,
-        "chunkM": 400.0
+        "chunkM": 400.0,
+        "models": [
+          "boulder_02",
+          "boulder_03",
+          "boulder_04",
+          "boulder_05",
+          "boulder_06"
+        ],
+        "classes": [],
+        "classWeights": {
+          "0": 1.0,
+          "20": 1.0,
+          "30": 0.6,
+          "60": 1.5,
+          "100": 1.2
+        }
+      }
+    ],
+    "looks": [
+      {
+        "texture": "rock",
+        "shader": "ksPerPixelNM",
+        "normal": "rockNormal"
+      },
+      {
+        "texture": "shrub",
+        "shader": "ksPerPixelAT",
+        "alphaRef": 0.5
+      },
+      {
+        "texture": "grass",
+        "shader": "ksPerPixelAT",
+        "alphaRef": 0.5,
+        "castShadows": false
       }
     ]
   }
