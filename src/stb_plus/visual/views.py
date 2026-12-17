@@ -40,7 +40,7 @@ HIDDEN_SURFACES = ("ROAD", "KERB", "WALL", "RUNOFF", "GRAVEL", "SAND")
 copies cover them, and two surfaces in one place would flicker between runs (z-fighting)."""
 HIDDEN_MATERIALS = ("prop_contact_shadow",)
 """Materials left out of every picture: contact shadows are shading, like the bakes and
-textures the flat colours leave out, and would only add dark blobs to the goldens."""
+textures the flat colours leave out, and would only add dark blobs to the base pictures."""
 BACKGROUND: Colour = (0.55, 0.7, 0.9)
 """World colour behind everything."""
 FALLBACK: Colour = (1.0, 0.0, 1.0)
@@ -136,7 +136,7 @@ def views_for(
     """The aerial and chase cameras for a document's centreline, aerial first.
 
     `fractions` place the chase views along the lap (shares of its length); the
-    visual check's goldens use the default.
+    visual check uses the default.
     """
     samples = document["centreline"]["samples"]
     points = to_blender(np.array([sample["p"] for sample in samples], dtype=np.float64))

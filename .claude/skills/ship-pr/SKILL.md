@@ -56,7 +56,8 @@ One line per PR ending in the next action: `fix the red checks (names)`, `wait f
 checks`, `merge main into the branch (conflict)`, or `green: notify the reviewer`. When
 green (and after every fix the reviewer asked for), message the reviewer thread again
 with the PR number and "green". Subscribe
-to the PR's activity rather than polling. When visual goldens must change, use
-`scripts/goldens.sh request|adopt <pr>`.
+to the PR's activity rather than polling. When a PR changes how the pictures look, tick
+`- [x] Changes the picture` in its body: the visual check then compares with the base
+build, reports the differences and passes (no goldens to remake).
 
 After the stack merges, use the `deliver-slice` skill.

@@ -44,8 +44,7 @@ The categories under `src/stb_plus/` are not listed here (a table here conflicte
 | Summarise an export | `stb-plus inspect contract/fixtures/ac-export/cholla_ridge_ac.zip` |
 | Export the polished AC package | `stb-plus export DOC.json PACKAGE.zip out/` (writes and checks `out/<track id>/`; refuses an existing folder unless `--replace`) |
 | Fetch open heights and land cover round a track | `stb-plus ingest DOC.json` (network; cached in `.cache/ingest/` by input hash; live test opt-in with `STB_PLUS_LIVE_INGEST=1`) |
-| Render the visual check's pictures and compare | `scripts/blender/snapshot.sh DOC.json out/track.blend out/visual/actual`, then `python -m stb_plus.visual out/visual/actual tests/visual/goldens/cholla_ridge` (needs a GL driver; Mesa llvmpipe on headless Linux) |
-| Make or refresh goldens (CI only, never locally) | `scripts/goldens.sh request <pr>`, a few minutes later `scripts/goldens.sh adopt <pr>`, look at them, commit and push |
+| Render the visual check's pictures and compare | `scripts/blender/snapshot.sh DOC.json out/track.blend out/visual/actual`, then `python -m stb_plus.visual out/visual/actual out/visual/base` (CI renders the base commit's pictures; no goldens are committed) (needs a GL driver; Mesa llvmpipe on headless Linux) |
 | Render textured previews of a package (what AC loads, EEVEE) | `scripts/blender/preview.sh DOC.json out/<track id> out/preview [--size 1280x720] [--samples 16]` (aerial plus five chase views; needs a GL driver; about 20 min at 1280x720 on 4 cores) |
 | Check a package against the loader profiles | `stb-plus compat PACKAGE [--profile ac1]` (errors on confirmed capabilities, warnings on unconfirmed ones; every export runs it too) |
 | Open Blender with the Track Polish panel (pick an export, choose, Build, Export to AC) | `scripts/blender/ui.sh [DOC.json]` (Windows: `scripts\blender\ui.bat`) |

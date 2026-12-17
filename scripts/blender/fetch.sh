@@ -13,7 +13,7 @@ mkdir -p "$dest"
 if [[ ! -x "$binary" ]]; then
   archive="$dest/$name.tar.xz"
   if [[ ! -f "$archive" ]]; then
-    curl -fsSL -o "$archive" "$BLENDER_BASE_URL/Blender$BLENDER_SERIES/$name.tar.xz"
+    curl -fsSL --retry 4 --retry-all-errors --retry-delay 5 -o "$archive" "$BLENDER_BASE_URL/Blender$BLENDER_SERIES/$name.tar.xz"
   fi
   echo "$BLENDER_LINUX_SHA256  $archive" | sha256sum --check --quiet
   tar -xf "$archive" -C "$dest"

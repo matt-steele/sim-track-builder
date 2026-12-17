@@ -1,13 +1,15 @@
-"""The visual check: compares a folder of rendered pictures with the committed goldens.
+"""The visual check: compares a folder of rendered pictures with a reference folder.
 
-    python -m stb_plus.visual ACTUAL_DIR GOLDEN_DIR [--diff DIR] [--update] [--allow-missing]
+    python -m stb_plus.visual ACTUAL_DIR BASE_DIR [--diff DIR] [--allow-changes] [--allow-missing]
 
-Every golden must have a matching picture that passes `compare_images`, and every
-picture must have a golden. Pictures named `control_<view>.png` are deliberately
-wrong (the road hidden): each must FAIL against the golden of `<view>` (or, before
-goldens exist, against the fresh `<view>.png`), so the check cannot silently pass.
-`--update` copies the pictures over the goldens instead; goldens are only ever made
-by CI's own runner (see `scripts/goldens.sh`), never on a developer's machine.
+BASE_DIR holds the pictures of the commit the change branched from (CI draws or caches
+them; no golden pictures are committed). Every base picture must have a matching
+picture that passes `compare_images`, and every picture must have a base one. Pictures
+named `control_<view>.png` are deliberately wrong (the road hidden): each must FAIL
+against the base picture of `<view>` (or, with none, against the fresh `<view>.png`),
+so the check cannot silently pass. `--allow-changes` is for a change that says it
+alters the picture: differences are reported (and diffed) but do not fail the check;
+the control must still fail.
 
 Exit codes: 0 pass, 1 a picture failed, 2 the check could not run.
 """
@@ -15,7 +17,6 @@ Exit codes: 0 pass, 1 a picture failed, 2 the check could not run.
 from __future__ import annotations
 
 import argparse
-import shutil
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -43,6 +44,10 @@ class CheckReport:
     lines: list[str] = field(default_factory=list)
     passed: bool = True
 
+    def changed(self, line: str) -> None:
+        """Records a difference that was allowed (the change says it alters the picture)."""
+        self.lines.append(f"CHANGED  {line}")
+
     def fail(self, line: str) -> None:
         """Records a failing line."""
         self.lines.append(f"FAIL  {line}")
@@ -60,6 +65,8 @@ class CheckOptions:
     diff_dir: Path | None = None
     tolerance: Tolerance = field(default_factory=Tolerance)
     allow_missing: bool = False
+    allow_changes: bool = False
+    """Report differing pictures without failing (the control must still fail)."""
 
 
 def check_pictures(actual_dir: Path, golden_dir: Path, options: CheckOptions) -> CheckReport:
@@ -74,14 +81,16 @@ def check_pictures(actual_dir: Path, golden_dir: Path, options: CheckOptions) ->
             report.fail(f"{name}: no picture was rendered")
             continue
         _compare_one(name, (actual[name], golden_path), options, report)
-    # Step 2: every picture needs a golden (unless goldens are not made yet).
+    # Step 2: every picture needs a base picture (a new view is allowed with --allow-changes).
     for name in sorted(set(actual) - set(goldens)):
         if name.startswith(CONTROL_PREFIX):
             continue
-        if options.allow_missing:
-            report.ok(f"{name}: no golden yet (allowed until goldens are adopted)")
+        if options.allow_changes:
+            report.changed(f"{name}: a new view, no base picture")
+        elif options.allow_missing:
+            report.ok(f"{name}: no base picture yet (allowed)")
         else:
-            report.fail(f"{name}: no golden; make one with scripts/goldens.sh")
+            report.fail(f"{name}: no base picture (a new view needs --allow-changes)")
     # Step 3: the deliberately wrong pictures must fail.
     for name in sorted(n for n in actual if n.startswith(CONTROL_PREFIX)):
         _check_control(name, (actual, goldens), options, report)
@@ -90,31 +99,14 @@ def check_pictures(actual_dir: Path, golden_dir: Path, options: CheckOptions) ->
     return report
 
 
-def update_goldens(actual_dir: Path, golden_dir: Path) -> list[str]:
-    """Replaces the goldens with the pictures (controls left out); returns the names written."""
-    golden_dir.mkdir(parents=True, exist_ok=True)
-    for stale in golden_dir.glob(PICTURE_GLOB):
-        stale.unlink()
-    written = []
-    for name, path in _pictures(actual_dir).items():
-        if not name.startswith(CONTROL_PREFIX):
-            shutil.copyfile(path, golden_dir / name)
-            written.append(name)
-    return written
-
-
 def main(argv: Sequence[str] | None = None) -> int:
     """Runs the check (or the update) and prints one line per picture."""
     args = _parser().parse_args(argv)
     if not args.actual.is_dir():
         print(f"error: {args.actual} is not a folder", file=sys.stderr)
         return EXIT_ERROR
-    if args.update:
-        for name in update_goldens(args.actual, args.goldens):
-            print(f"golden {name}")
-        return EXIT_OK
     tolerance = Tolerance(args.channel, args.bad_share)
-    options = CheckOptions(args.diff, tolerance, args.allow_missing)
+    options = CheckOptions(args.diff, tolerance, args.allow_missing, args.allow_changes)
     report = check_pictures(args.actual, args.goldens, options)
     for line in report.lines:
         print(line)
@@ -127,7 +119,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("actual", type=Path)
     parser.add_argument("goldens", type=Path)
     parser.add_argument("--diff", type=Path, default=None)
-    parser.add_argument("--update", action="store_true")
+    parser.add_argument("--allow-changes", action="store_true")
     parser.add_argument("--allow-missing", action="store_true")
     parser.add_argument("--channel", type=int, default=Tolerance().channel)
     parser.add_argument("--bad-share", type=float, default=Tolerance().bad_share)
@@ -143,7 +135,10 @@ def _compare_one(
     if result.passed:
         report.ok(f"{name}: {result.summary()}")
         return
-    report.fail(f"{name}: {result.summary()}")
+    if options.allow_changes:
+        report.changed(f"{name}: {result.summary()}")
+    else:
+        report.fail(f"{name}: {result.summary()}")
     if options.diff_dir is not None:
         _write_diff(options.diff_dir / (Path(name).stem + DIFF_SUFFIX), actual, golden, options)
 

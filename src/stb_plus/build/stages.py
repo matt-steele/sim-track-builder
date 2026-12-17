@@ -55,10 +55,12 @@ def model_stage(name: str, order: int) -> Callable[[Stage], Stage]:
 
 def stage_names() -> list[str]:
     """Registered stage names in run order, after importing every `stage_*` module."""
+    # Step 1: import every module named `stage_*`; importing registers its stage.
     package = importlib.import_module(__package__ or "stb_plus.build")
     for info in pkgutil.iter_modules(package.__path__):
         if info.name.startswith(STAGE_PREFIX):
             importlib.import_module(f"{package.__name__}.{info.name}")
+    # Step 2: the names, by order number.
     return [name for name, _ in sorted(_REGISTRY.items(), key=lambda item: item[1][0])]
 
 
@@ -66,8 +68,10 @@ def run_stages(
     models: list[PolishedModel], context: StageContext
 ) -> tuple[list[PolishedModel], dict[str, bytes]]:
     """Runs every registered stage in order; returns the models and all licence files."""
+    # Step 1: each stage gets the models the one before it made.
     files: dict[str, bytes] = {}
     for name in stage_names():
         models, added = _REGISTRY[name][1](models, context)
+        # Step 2: licence files add up across stages.
         files |= added
     return models, files
