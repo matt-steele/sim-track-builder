@@ -3,7 +3,8 @@
 The output folder is named after the track id, as AC requires, and holds every file
 of the source package. Only the models listed in `models.ini` are rewritten (by this
 project's kn5 writer); `data/`, `ai/`, `ui/`, `map.png` and the rest are copied byte
-for byte. The licence of every style pack the road uses goes in `LICENSES/`. The
+for byte. The licence of every style pack the road uses goes in `LICENSES/`, and the
+Custom Shaders Patch config in `extension/ext_config.ini`. The
 written folder is then read back and checked (`output_problems`).
 """
 
@@ -15,16 +16,20 @@ from pathlib import Path
 from typing import Any
 
 from stb_plus.build.kn5_export import polished_models, replaced_meshes
+from stb_plus.build.kn5_road import ROAD_GROUP
 from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import physics_meshes
 from stb_plus.build.plan import BuildPlan, prepare
 from stb_plus.build.road_look import default_look, licence_files
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
+from stb_plus.csp import csp_files
 
 MODELS_INI = "models.ini"
 """File an AC track folder may carry; with `<track id>.kn5` it marks an earlier export."""
 KN5_SUFFIX = ".kn5"
 """Suffix of the main model, named after the track (and so after its folder)."""
+CSP_ALIASES = {ROAD_GROUP: "ROAD"}
+"""The polished road's chunks (`polish_road_000`, ...) draw road, for the CSP config."""
 
 
 @dataclass(frozen=True)
@@ -75,7 +80,8 @@ def export_package(
     kn5s = {m.file: m.kn5 for m in package.models}
     models = polished_models(kn5s, meshes, plan.grid, look)
     written = {model.file: write_kn5(model.kn5) for model in models}
-    added = licence_files(look)
+    # The CSP config is additive: vanilla AC1 ignores `extension/` (FR-15).
+    added = licence_files(look) | csp_files(package, [m.kn5 for m in models], CSP_ALIASES)
     # Step 2: every source file, with the models swapped for their polished bytes,
     # then the licences.
     for relative in source.paths():
