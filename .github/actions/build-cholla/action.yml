@@ -1,0 +1,45 @@
+# Shared by the CI "Blender build (Linux)" job and the "Visual goldens" workflow, so the
+# goldens are made by exactly the steps the check runs (dev bible: visual regression).
+name: Build Cholla Ridge and render its pictures
+description: >
+  Installs the package, fetches the pinned Blender (cached), installs Mesa's software
+  GL, builds the Cholla Ridge r2 fixture into out/ and renders the visual check's
+  pictures into out/visual/actual/.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version-file: .python-version
+        cache: pip
+    - name: Install
+      shell: bash
+      run: python -m pip install -e ".[contract]"
+    - name: Read the Blender pin
+      id: pin
+      shell: bash
+      run: |
+        version="$(grep '^BLENDER_VERSION=' scripts/blender/pins.env | cut -d= -f2)"
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+    - name: Cache Blender
+      uses: actions/cache@v4
+      with:
+        path: .blender/*.tar.xz
+        key: blender-${{ steps.pin.outputs.version }}-linux-x64
+    # why: Workbench needs a GL driver; the runner has no GPU, so Mesa's llvmpipe.
+    - name: Install software GL
+      shell: bash
+      run: sudo apt-get install -y --no-install-recommends libegl1 libgl1-mesa-dri
+    - name: Build Cholla Ridge
+      shell: bash
+      run: |
+        scripts/blender/build.sh \
+          contract/fixtures/cholla_ridge_r2/cholla_ridge.stb-intermediate.json \
+          contract/fixtures/cholla_ridge_r2/cholla_ridge_ac.zip \
+          out/cholla_ridge.blend
+    - name: Render the visual check's pictures
+      shell: bash
+      run: |
+        scripts/blender/snapshot.sh \
+          contract/fixtures/cholla_ridge_r2/cholla_ridge.stb-intermediate.json \
+          out/cholla_ridge.blend out/visual/actual

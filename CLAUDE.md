@@ -24,6 +24,7 @@ scripts/context.sh kn5 schema   # plus only the log lines on your topic
 | `src/stb_plus/scatter/` | No `bpy`: rule-based scatter (rocks, shrubs, grass clumps): rules from the scatter pack's `pack.json`, a batched probe of the built ground, seeded tile placement, procedural shapes, merging per kind per chunk and the output check. `build` feeds it the site and puts the meshes in the kn5. |
 | `src/stb_plus/csp/` | No `bpy`: the Custom Shaders Patch overlay, `extension/ext_config.ini` (Grass FX, RainFX and sky settings from each material's mesh names), which vanilla AC1 and Formula Libre ignore. |
 | `src/stb_plus/library/` | No `bpy`: the asset library: material catalogue (recipes on stock AC1 shaders) and its check, pack texture builder, own-work trackside models (mesh generators with low variants). |
+| `src/stb_plus/visual/` | No `bpy`: the visual regression check: cameras and flat colours for deterministic pictures, picture comparison (per-channel tolerance, bad-pixel share), the folder check against `tests/visual/goldens/` with a control picture that must fail. |
 | `src/stb_plus/blender/` | The thin Blender layer (imports `bpy`): objects, Tier 1 materials, AO bake, the headless pipeline and its checks. Covered by the Blender CI job, not by unit tests. |
 | `src/stb_plus/cli.py` | `stb-plus validate`, `stb-plus inspect`, `stb-plus export`, `stb-plus compat` and `stb-plus ingest`. |
 | `scripts/blender/` | `pins.env` (pinned Blender and checksum), `fetch.sh`, `build.sh` and the Blender entry script. |
@@ -32,7 +33,7 @@ scripts/context.sh kn5 schema   # plus only the log lines on your topic
 | `profiles/` | One compatibility profile per loader (`ac1.json`, `formula_libre.json`): what it reads, each value marked `confirmed` or not. |
 | `scripts/` | Chores and repository checks (`scripts/checks/`). |
 | `docs/DECISIONS.md` | Reversible choices: date, choice, alternatives, why. |
-| `log/slices/`, `log/threads/` | One note per slice; handoff notes for standing roles. |
+| `log/slices/`, `log/threads/`, `log/qa/` | One note per slice; handoff notes for standing roles; QA reports. |
 
 Each folder under `src/stb_plus/` is a category with one public entry point (its `__init__.py`); import from that, never from another category's internal files.
 
@@ -46,6 +47,8 @@ Each folder under `src/stb_plus/` is a category with one public entry point (its
 | Summarise an export | `stb-plus inspect contract/fixtures/ac-export/cholla_ridge_ac.zip` |
 | Export the polished AC package | `stb-plus export DOC.json PACKAGE.zip out/` (writes and checks `out/<track id>/`; refuses an existing folder unless `--replace`) |
 | Fetch open heights and land cover round a track | `stb-plus ingest DOC.json` (network; cached in `.cache/ingest/` by input hash; live test opt-in with `STB_PLUS_LIVE_INGEST=1`) |
+| Render the visual check's pictures and compare | `scripts/blender/snapshot.sh DOC.json out/track.blend out/visual/actual`, then `python -m stb_plus.visual out/visual/actual tests/visual/goldens/cholla_ridge` (needs a GL driver; Mesa llvmpipe on headless Linux) |
+| Make or refresh goldens (CI only, never locally) | `scripts/goldens.sh request <pr>`, a few minutes later `scripts/goldens.sh adopt <pr>`, look at them, commit and push |
 | Check a package against the loader profiles | `stb-plus compat PACKAGE [--profile ac1]` (errors on confirmed capabilities, warnings on unconfirmed ones; every export runs it too) |
 | Build a .blend headlessly | `scripts/blender/build.sh DOC.json PACKAGE.zip out/track.blend` (fetches the pinned Blender into `.blender/`; `BLENDER=` to use another; also writes the package to `out/<track id>/`, replacing an earlier run's) |
 
