@@ -10,7 +10,9 @@ mod arrays;
 mod background;
 mod grid;
 mod ground;
+mod kerb_chains;
 mod land;
+mod others;
 mod pit;
 mod road;
 mod trees;
@@ -29,6 +31,8 @@ use stb_core::track::Frame;
 
 pub use arrays::{MeshArrays, kerb_arrays, road_arrays};
 pub use background::{ConformJob, ConformQueue, Conformed};
+pub use kerb_chains::kerb_chains;
+pub use others::{pit_chains, seam_chains};
 pub use pit::PaintArrays;
 pub use trees::{TRANSFORM_FLOATS, tree_card_arrays, tree_transform};
 pub use walls::WallArrays;
@@ -54,6 +58,12 @@ pub struct TerrainSession {
     shown: Option<Heightfield>,
     /// The road's centre line, for conforming.
     road: Vec<RoadSample>,
+    /// The other roads the export's land also meets (T-182): the pit lane's stretches on the
+    /// ground and the drivable areas' outer edges, as chains for conforming.
+    others: Vec<Vec<RoadSample>>,
+    /// Whether `others` changed since the ground was last fitted, so the next
+    /// [`TerrainSession::set_road`] fits again even for the same road.
+    others_stale: bool,
     /// The 3D road it came from, for drawing, and whether it is a closed circuit.
     frames: Vec<Frame>,
     /// The hold and falloff beside each frame when the road was fitted to the terrain
@@ -95,6 +105,8 @@ impl Default for TerrainSession {
             natural: None,
             shown: None,
             road: Vec::new(),
+            others: Vec::new(),
+            others_stale: false,
             frames: Vec::new(),
             shapes: Vec::new(),
             closed: false,
@@ -148,6 +160,7 @@ impl TerrainSession {
         let same = self.closed == closed
             && self.frames == frames
             && self.shapes == shapes
+            && !self.others_stale
             && !self.background.failed;
         if self.shown.is_some() && same {
             return Ok(Vec::new());
@@ -178,8 +191,9 @@ impl TerrainSession {
         Ok(self.changed_tiles(before.as_ref()))
     }
 
-    /// Sets the kerbs drawn beside the road (T-020). They lie within the ground's level
-    /// shoulder and change no ground, so no tiles need redrawing; redraw the kerbs.
+    /// Sets the kerbs drawn beside the road (T-020). They change no ground themselves:
+    /// the ground meets their outer edges through [`kerb_chains`], given to
+    /// [`TerrainSession::set_other_roads`] before the road. Redraw the kerbs.
     pub fn set_kerbs(&mut self, kerbs: KerbBands) {
         self.kerbs = kerbs;
     }

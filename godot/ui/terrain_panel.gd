@@ -23,6 +23,8 @@ const ADDING_TEXT := "Click the map to place it"
 const NONE_TEXT := "No terrain points: the land is flat"
 const COUNT_TEXT := "%d terrain points"
 const ROW_TEXT := "%d · %+.1f m · %.0f m radius"
+## Added to a row whose radius is under the pointed limit (T-215).
+const POINTED_MARK := "  ⚠ pointed"
 const HINT_TEXT := "Each point raises (or lowers) the land in a smooth round bump. Bumps add up. The land always meets the road and the runoff areas; drag a point to move it."
 const FALLOFF_TEXT := "Falloff"
 const FALLOFF_HINT := "How the land falls away from the road and the runoff: over the falloff width, widening beside a high road so no bank is steeper than the steepest bank. Between two roads closer than the widest graded gap, the land runs straight from one edge to the other (0 m turns this off)."
@@ -257,7 +259,7 @@ func _show_list(points: Array) -> void:
 		var button := Button.new()
 		button.toggle_mode = true
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.text = Units.convert_text(ROW_TEXT % [point["number"], point["height"], point["radius"]])
+		button.text = Units.convert_text(ROW_TEXT % [point["number"], point["height"], point["radius"]]) + (POINTED_MARK if point["pointed"] else "")
 		button.set_pressed_no_signal(point["id"] == selected_point)
 		var id: String = point["id"]
 		button.pressed.connect(func() -> void: select_point(id))

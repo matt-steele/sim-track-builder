@@ -9,6 +9,8 @@ const UnitSpin := preload("res://ui/unit_spin.gd")
 const TITLE_TEXT := "Terrain point %d"
 const WHERE_TEXT := "At %.0f m %s, %.0f m %s"
 const HINT_TEXT := "Height is the bump's top above the flat land (negative digs a hollow). It fades smoothly to nothing at the radius. Delete removes the point."
+## Shown while the radius is under the core's pointed limit (T-215); %s is the limit.
+const POINTED_TEXT := "Pointed: a radius under %s makes a sharp cone, not a hill. Widen the radius for a smooth bump."
 ## Steps of the height and radius boxes, metres.
 const HEIGHT_STEP_M := 0.1
 const RADIUS_STEP_M := 1.0
@@ -19,6 +21,8 @@ var height_spin: SpinBox = UnitSpin.new()
 var radius_spin: SpinBox = UnitSpin.new()
 var remove_button := Button.new()
 var hint := Label.new()
+## The pointed-cone warning (T-215).
+var warning := Label.new()
 ## The Land terrain card that holds the selection; set before `setup`.
 var terrain_panel: VBoxContainer
 
@@ -30,6 +34,9 @@ func _build() -> void:
 	var limit: float = TrackSession.land_max_height()
 	add_child(row("Height", height_spin, -limit, limit, HEIGHT_STEP_M, set_height))
 	add_child(row("Radius", radius_spin, TrackSession.land_min_radius(), TrackSession.land_max_radius(), RADIUS_STEP_M, set_radius))
+	warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	warning.add_theme_color_override("font_color", EditorTheme.COLOUR_WARNING)
+	add_child(warning)
 	remove_button.text = "Remove point"
 	remove_button.pressed.connect(func() -> void: terrain_panel.remove_selected())
 	add_child(remove_button)
@@ -77,6 +84,9 @@ func refresh() -> void:
 	where_label.text = where_text(point["at"])
 	height_spin.show_metric(point["height"])
 	radius_spin.show_metric(point["radius"])
+	# Worded in the shown units, so it is set on every refresh.
+	warning.text = Units.convert_text(POINTED_TEXT % ("%.0f m" % TrackSession.land_pointed_radius()))
+	warning.visible = point["pointed"]
 
 
 ## Where map position `at` is, in words: metres east or west, and south or north (map Y is south).

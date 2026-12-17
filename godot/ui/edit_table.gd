@@ -20,7 +20,6 @@ const STEP_M := 0.1
 var column_titles: PackedStringArray = []
 var column_low := 0.0
 var column_high := 1.0
-var _header := HBoxContainer.new()
 ## The row ids now built, in order.
 var _built_ids: Array = []
 ## Row widgets by id: {button, spins}.
@@ -53,13 +52,13 @@ func _rebuild(rows: Array) -> void:
 		remove_child(child)
 		child.queue_free()
 	_rows.clear()
-	_header = HBoxContainer.new()
+	var header := HBoxContainer.new()
 	for title in column_titles:
 		var label := Label.new()
 		label.text = title
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_header.add_child(label)
-	add_child(_header)
+		header.add_child(label)
+	add_child(header)
 	for row: Dictionary in rows:
 		add_child(_build_row(row))
 

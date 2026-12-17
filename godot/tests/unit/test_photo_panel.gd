@@ -157,8 +157,8 @@ func test_set_editing_shows_the_frame_and_reports() -> void:
 
 
 func test_photo_dialog_has_a_remembered_place() -> void:
-	var panel := PhotoPanel.new()
-	add(panel)
+	# Built through setup, so the dialog joins the panel and is freed with it.
+	var panel := _panel(false)
 	check(panel.place.dialog == panel.dialog, "place")
 
 

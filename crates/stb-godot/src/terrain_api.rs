@@ -5,7 +5,9 @@
 use crate::TrackSession;
 use crate::glue::{image_dict, outcome, ray, to_vector3};
 use crate::shading_view::{TREE_PART, paint_part, wall_part};
-use crate::terrain_session::{ConformQueue, MeshArrays, TerrainSession, tree_card_arrays};
+use crate::terrain_session::{
+    ConformQueue, MeshArrays, TerrainSession, kerb_chains, tree_card_arrays,
+};
 use godot::prelude::*;
 use stb_core::scenery::TreeSpecies;
 
@@ -226,14 +228,20 @@ impl TerrainPreview {
         changed.extend(self.terrain.set_imported(doc.imported_ground()));
         changed.extend(self.terrain.set_land_blend(doc.land_blend()));
         let (frames, closed) = track.session.road_3d()?;
+        // Kerbs that no longer fit the layout are left out of the preview, as the map does.
+        let kerbs = track.session.editor().kerb_bands().unwrap_or_default();
+        // The pit lane, the areas' edges and the kerbs' outer edges, which the export's land
+        // meets as well as the road, so the ground between them grades as it does there
+        // (T-182, T-177).
+        let mut others = track.session.preview_other_roads();
+        others.extend(kerb_chains(&frames, &kerbs));
+        self.terrain.set_other_roads(others);
         let shapes = track.session.road_shapes(&frames);
         changed.extend(self.terrain.set_road_shaped(&frames, closed, &shapes)?);
         // Where the export starts the lap, so the road's atlas matches the export's (T-175).
         self.terrain.set_lap(track.session.editor().export_lap());
-        // Kerbs that no longer fit the layout are left out of the preview, as the map does.
-        let kerbs = track.session.editor().kerb_bands().unwrap_or_default();
         self.terrain.set_kerbs(kerbs);
-        // Likewise walls that no longer fit.
+        // Walls that no longer fit the layout are left out too.
         // The boundary wall (T-091) is collision only (T-217), so it is not drawn.
         let walls = track.session.editor().wall_builds().unwrap_or_default();
         self.terrain.set_walls(walls);
