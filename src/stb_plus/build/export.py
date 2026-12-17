@@ -327,7 +327,7 @@ def export_track(
     plan = replace(prepare(document, package), preset=preset)
     if options.terrain is not None:
         plan = terrain_and_scatter(plan, package, options.terrain)
-    conform = {"afterMaxM": plan.conform.after_max_m, "passed": plan.conform.passed}
+    conform = plan.conform.summary()
     if not plan.conform.passed:
         return {"conform": conform, "export": None, "passed": False}
     # Step 2: clear an earlier export when asked, then write and check.

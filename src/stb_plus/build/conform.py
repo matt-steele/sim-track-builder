@@ -9,9 +9,17 @@ measured at vertices and at quad centres, which is what the 1 cm rule tests.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from typing import Any
 
 import numpy as np
 
+from stb_plus.build.conform_misses import (
+    MissStretch,
+    describe,
+    miss_stretches,
+    nearest_gaps,
+    stretch_dict,
+)
 from stb_plus.build.road import RoadGrid
 from stb_plus.core import SurfaceIndex
 
@@ -33,7 +41,12 @@ jumping up to the deck over it."""
 
 @dataclass(frozen=True)
 class ConformReport:
-    """What conforming found: design gap, remaining gap, and vertices with no road under."""
+    """What conforming found: design gap, remaining gap, and vertices with no road under.
+
+    `level_misses` of the `misses` had a surface under them, but further than
+    `LEVEL_REACH_M` in height (worst `level_gap_max_m`); the rest had none at all.
+    `stretches` say where the misses are (T-78).
+    """
 
     design_max_m: float
     design_mean_m: float
@@ -41,11 +54,39 @@ class ConformReport:
     misses: int
     pulled_in: int
     tolerance_m: float
+    level_misses: int = 0
+    level_gap_max_m: float = 0.0
+    stretches: tuple[MissStretch, ...] = ()
 
     @property
     def passed(self) -> bool:
         """True when every vertex found road and the remaining gap is within tolerance."""
         return self.misses == 0 and self.after_max_m <= self.tolerance_m
+
+    @property
+    def problems(self) -> list[str]:
+        """Why the road failed, one sentence per miss stretch and one for the gap."""
+        problems = [describe(stretch, LEVEL_REACH_M) for stretch in self.stretches]
+        if self.misses > sum(stretch.vertices for stretch in self.stretches):
+            problems.append(f"{self.misses} missed vertices in all; only the first are listed")
+        if self.after_max_m > self.tolerance_m:
+            problems.append(
+                f"road sits {self.after_max_m:.3f} m off the physics at a quad centre, "
+                f"over the {self.tolerance_m:g} m tolerance"
+            )
+        return problems
+
+    def summary(self) -> dict[str, Any]:
+        """The JSON-ready report for `stb-plus export` (camelCase keys)."""
+        return {
+            "afterMaxM": self.after_max_m,
+            "misses": self.misses,
+            "levelMisses": self.level_misses,
+            "levelGapMaxM": self.level_gap_max_m,
+            "stretches": [stretch_dict(stretch) for stretch in self.stretches],
+            "problems": self.problems,
+            "passed": self.passed,
+        }
 
 
 def conform(
@@ -65,6 +106,10 @@ def conform(
     result = replace(grid, positions=conformed.reshape(grid.positions.shape))
     # Step 4: what is left, at quad centres (vertices now sit exactly on the surface).
     after = centre_gaps(result, surface)
+    # Step 5: why each miss missed, and where (T-78); probed only for the misses.
+    gaps = miss_gaps(grid, surface, missed)
+    shape = grid.shape
+    stretches = miss_stretches(grid.positions, grid.s, missed.reshape(shape), gaps.reshape(shape))
     report = ConformReport(
         design_max_m=float(design_gap.max(initial=0.0)),
         design_mean_m=float(design_gap.mean()) if design_gap.size else 0.0,
@@ -72,6 +117,9 @@ def conform(
         misses=int(missed.sum()),
         pulled_in=pulled,
         tolerance_m=tolerance_m,
+        level_misses=int((~np.isnan(gaps)).sum()),
+        level_gap_max_m=float(np.nanmax(gaps, initial=0.0)),
+        stretches=stretches,
     )
     return result, report
 
@@ -88,13 +136,7 @@ def _pull_in_edges(
     # Step 1: the missed edge vertices and the neighbour each steps towards.
     # why: with three or more columns no neighbour is an edge, so no vertex's search
     # depends on another's move and all can be searched at once.
-    rows, columns = grid.shape
-    pairs = [
-        (row * columns + edge, row * columns + neighbour)
-        for row in range(rows)
-        for edge, neighbour in ((0, 1), (columns - 1, columns - 2))
-        if np.isnan(heights[row * columns + edge])
-    ]
+    pairs = edge_pairs(grid.shape, np.isnan(heights))
     if not pairs:
         return 0
     index = np.array([p[0] for p in pairs])
@@ -110,6 +152,42 @@ def _pull_in_edges(
     flat[moved[:, None], [0, 2]] = candidates[found, step[found]][:, [0, 2]]
     heights[moved] = position[found, 1]
     return int(found.sum())
+
+
+def miss_gaps(grid: RoadGrid, surface: SurfaceIndex, missed: np.ndarray) -> np.ndarray:
+    """Each missed vertex's height gap to the nearest surface, NaN elsewhere (T-78).
+
+    `missed` is flat, row by row. A missed edge vertex with nothing under it is probed
+    again `EDGE_REACH_M` inward, where its pull-in search ended: if road is there, it
+    missed by height (its search found road out of level reach), not by plan.
+    """
+    # Step 1: the gap under each missed vertex's own design position.
+    flat = grid.positions.reshape(-1, 3)
+    gaps = np.full(len(flat), np.nan)
+    gaps[missed] = nearest_gaps(surface, flat[missed])
+    # Step 2: edge vertices with nothing under them, probed at the end of their search.
+    pairs = edge_pairs(grid.shape, missed & np.isnan(gaps))
+    if pairs:
+        index = np.array([p[0] for p in pairs])
+        inward = np.array(
+            [flat[i] + _plan_direction(flat[i], flat[t]) * EDGE_REACH_M for i, t in pairs]
+        )
+        gaps[index] = nearest_gaps(surface, inward)
+    return gaps
+
+
+def edge_pairs(shape: tuple[int, int], chosen: np.ndarray) -> list[tuple[int, int]]:
+    """(edge vertex, its neighbour in the row) for each edge vertex `chosen` marks.
+
+    `shape` is the grid's (rows, columns); `chosen` and the indices are flat, row by row.
+    """
+    rows, columns = shape
+    return [
+        (row * columns + edge, row * columns + neighbour)
+        for row in range(rows)
+        for edge, neighbour in ((0, 1), (columns - 1, columns - 2))
+        if chosen[row * columns + edge]
+    ]
 
 
 def _plan_direction(point: np.ndarray, towards: np.ndarray) -> np.ndarray:
