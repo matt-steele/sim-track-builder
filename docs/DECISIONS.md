@@ -104,3 +104,8 @@ Reversible choices, newest first under each slice: date, choice, alternatives, w
 - **2026-12-17: the edge meshes count as kerb and wall for CSP.** `polish_kerb_` and `polish_barrier_` join the road's prefix in the export's CSP aliases, so grass stops at the kerbs and rain treats both as smooth, as it did with the editor's materials.
 - **2026-12-17: the `.blend` shows the pack textures themselves.** Blender reads the DDS bytes (through a temporary file, then packed into the `.blend`); the material flips v (DDS rows run top down) and the normal map's green channel (DirectX to OpenGL). Alternative: stand-in colours (the preview then cannot show what the kn5 draws).
 - **2026-12-17: the PNG reader inflates at most the size the header promises (plus one byte) and refuses images over 256 MiB.** Reviewer follow-up: a crafted stream can no longer balloon before it is checked. 256 MiB fits a 4K 16-bit RGBA source.
+
+## Asset library: reference, surfaces and trackside models
+
+- **2026-12-17: the library lives in `assets/library/` and `docs/reference/`, apart from `assets/packs/`.** Other threads own the packs the pipeline already uses (Tier 1 asphalt, edges, terrain, desert scatter); the library is a catalogue they can pick from without touching the build. Alternative: add packs straight to `assets/packs/` (would mix integrated and not-yet-integrated assets, and collide with the other threads' work).
+- **2026-12-17: the editor's own kn5 values are the shader baseline.** The reference and the catalogue start from the settings Sim Track Builder writes (read from the Cholla fixture), because those loaded in AC1 in T-22. Community-documented settings beyond them are left out until an AC test shows they help. Revisit after Matt's AC window.
