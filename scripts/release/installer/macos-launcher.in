@@ -1,0 +1,4 @@
+#!/bin/sh
+# Starts Sim Track Builder from inside the .app bundle (T-247).
+res="$(cd "$(dirname "$0")/../Resources" && pwd)"
+exec "$res/godot-app/@GODOT_BIN@" --path "$res/project" "$@"

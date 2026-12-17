@@ -8,8 +8,10 @@ Start the app
   Windows:        double-click run.bat
   Linux / macOS:  run ./run.sh from this folder
 
-  macOS builds are unsigned test builds. If macOS refuses to open them, run
-  `xattr -dr com.apple.quarantine .` in this folder first.
+  These are unsigned test builds. If macOS refuses to open them, run
+  `xattr -dr com.apple.quarantine .` in this folder first. On Windows choose
+  "More info" then "Run anyway" if SmartScreen warns you. The setup .exe, .dmg and
+  AppImage downloads are easier: see docs/TESTING-THE-APP.md in the repository.
 
 Command-line tools (in tools/)
   stb-export     exports a track without the app, e.g.

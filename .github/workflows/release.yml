@@ -1,6 +1,7 @@
 # Release downloads (T-008, NFR-7). Pushing a tag vX.Y.Z (matching Cargo.toml's
 # workspace version) builds the app bundle for Windows, Linux and macOS, checks each
-# one starts and exports, and attaches them with SHA256SUMS.txt to a DRAFT GitHub
+# one starts and exports, builds each platform's tester installer (Windows setup .exe,
+# macOS .dmg, Linux AppImage, all unsigned) and attaches everything with SHA256SUMS.txt to a DRAFT GitHub
 # release. Publishing the draft stays a person's step on the Releases page.
 #
 # Pull requests that touch the release scripts run the same build and checks as a
@@ -16,6 +17,7 @@ on:
       - .github/workflows/release.yml
       - scripts/release/**
       - scripts/lib/release.sh
+      - scripts/lib/installer.sh
       - scripts/godot/pins.env
       - scripts/fetch-godot.sh
       - scripts/launchers/**
@@ -85,6 +87,26 @@ jobs:
         env:
           ARCHIVE: ${{ steps.package.outputs.archive }}
         run: scripts/release/check-bundle.sh ${{ matrix.platform }} "$ARCHIVE"
+      # The tester installer for this platform, built from the archive just checked. It is
+      # unsigned: signing hooks are env vars named in docs/RELEASING.md (no secrets here).
+      - name: Install Inno Setup (Windows)
+        if: ${{ matrix.platform == 'windows' }}
+        run: |
+          command -v iscc >/dev/null 2>&1 || [ -x "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" ] \
+            || choco install innosetup -y --no-progress
+      - name: Build the installer
+        id: installer
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          ARCHIVE: ${{ steps.package.outputs.archive }}
+        run: |
+          installer="$(scripts/release/make-installer.sh ${{ matrix.platform }} "$VERSION" "$ARCHIVE" dist)"
+          echo "installer=$installer" >> "$GITHUB_OUTPUT"
+      - name: Check the installer installs and starts
+        timeout-minutes: 10
+        env:
+          INSTALLER: ${{ steps.installer.outputs.installer }}
+        run: scripts/release/check-installer.sh ${{ matrix.platform }} "$INSTALLER"
       # A relative glob, not the step output: on Windows that is a Git Bash path
       # (/d/a/...) which upload-artifact cannot read.
       - uses: actions/upload-artifact@v4
@@ -121,6 +143,12 @@ jobs:
           missing="$(missing_platforms dist "$version")"
           if [ -n "$missing" ]; then
             echo "::error::release is missing required platforms: $missing"
+            exit 1
+          fi
+          . scripts/lib/installer.sh
+          missing="$(missing_installers dist "$version")"
+          if [ -n "$missing" ]; then
+            echo "::error::release is missing required installers: $missing"
             exit 1
           fi
           sums="$(write_checksums dist)"
