@@ -813,3 +813,63 @@ func test_process_shows_the_ground_when_the_fit_arrives() -> void:
 		OS.delay_msec(1)
 	view._process(0.0)
 	check(not view.preview.poll_ground(), "_process left the fit uncollected")
+
+
+## A preview showing the stadium with one 10 m structure on the ground at `spot`'s map position.
+func _structure_view(spot: Array) -> SubViewportContainer:
+	var view := _terrain_view(spot)
+	view.terrain_editing = false
+	view._session.add_structure_at("building", spot[0])
+	view.set_structure_editing(true, false)
+	return view
+
+
+func test_structure_editing_changes_the_hint_and_back() -> void:
+	var view := _view()
+	view.set_structure_editing(true, true)
+	check(view._hint.text == PreviewView.HINT_STRUCTURE_TEXT and view.structure_tool.adding, "not on")
+	view.set_structure_editing(true, false)
+	check(not view.structure_tool.adding and view._hint.text == PreviewView.HINT_STRUCTURE_TEXT, "adding not dropped")
+	view.set_structure_editing(false, false)
+	check(view._hint.text == PreviewView.HINT_TEXT, "hint not restored")
+
+
+func test_a_click_on_a_structure_picks_it_and_a_click_on_ground_adds_while_adding() -> void:
+	var spot := []
+	var view := _structure_view(spot)
+	var picked := []
+	var tapped := []
+	view.structure_picked.connect(func(id: String) -> void: picked.append(id))
+	view.structure_tapped.connect(func(at: Vector2) -> void: tapped.append(at))
+	var id: String = view._session.structures()[0]["id"]
+	_click(view, _pixel_over(view, spot[0]))
+	check(picked == [id], "structure not picked")
+	# Bare ground well away from the structure adds one only while adding.
+	var away: Vector2 = spot[0] + Vector2(60, 0)
+	_click(view, _pixel_over(view, away))
+	check(tapped.is_empty(), "added without adding")
+	view.set_structure_editing(true, true)
+	_click(view, _pixel_over(view, away))
+	check(tapped.size() == 1 and tapped[0].distance_to(away) < 1.0, "not added where clicked")
+
+
+func test_dragging_a_structure_moves_it_instead_of_panning() -> void:
+	var spot := []
+	var view := _structure_view(spot)
+	var moved := []
+	view.structure_moved.connect(func(id: String, at: Vector2) -> void: moved.append([id, at]))
+	var from := _pixel_over(view, spot[0])
+	var target: Vector2 = spot[0] + Vector2(30, 0)
+	var to := _pixel_over(view, target)
+	var camera_before: Vector3 = view.orbit.target
+	view.handle_input(_button(MOUSE_BUTTON_LEFT, true, from))
+	view.handle_input(_motion(to, to - from))
+	view.handle_input(_button(MOUSE_BUTTON_LEFT, false, to))
+	check(moved.size() == 1 and (moved[0][1] as Vector2).distance_to(target) < 2.0, "not moved to the cursor")
+	check(view.orbit.target == camera_before and not view.structure_tool.dragging(), "panned or still dragging")
+
+
+func test_structure_press_without_a_track_is_ignored() -> void:
+	var bare: SubViewportContainer = add(PreviewView.new())
+	bare.set_structure_editing(true, false)
+	check(not bare._on_left_structure(true, Vector2.ZERO, Vector3.ZERO, Vector3.DOWN), "used with no track")
