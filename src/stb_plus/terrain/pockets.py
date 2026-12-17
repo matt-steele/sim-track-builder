@@ -32,10 +32,11 @@ def pocket_triangles(plan: np.ndarray, on_hull: np.ndarray) -> np.ndarray:
     `on_hull` marks the loop's points on the hull; each run of other points, with the
     hull points either side of it, is one pocket. Indices are into `plan`.
     """
-    on = np.flatnonzero(on_hull)
+    on = [int(i) for i in np.flatnonzero(on_hull)]
     out = []
-    for a, b in zip(on, np.roll(on, -1), strict=True):
-        chain = np.arange(a, b + 1 if b > a else b + 1 + len(plan)) % len(plan)
+    for a, b in zip(on, on[1:] + on[:1], strict=True):
+        end = b + 1 if b > a else b + 1 + len(plan)
+        chain = np.arange(a, end, dtype=np.int64) % len(plan)
         if len(chain) > 2:  # why: two hull points in a row are joined by the rings' zipper
             out.append(chain[ear_clip(plan[chain])])
     return np.vstack(out) if out else np.zeros((0, 3), dtype=np.int64)
