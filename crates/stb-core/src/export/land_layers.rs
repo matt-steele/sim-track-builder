@@ -30,7 +30,7 @@ pub(super) fn land_layers(
     // Step 1: the surface textures, then the photo's over the land's.
     let mut layers = layer_textures_for(side, road_macro, spec.ground_material);
     if let Some(photo) = &spec.land_photo {
-        let colour = photo.macro_image(&land_plan(line.frames()), macro_side(side));
+        let colour = photo.macro_image(&land_plan(line.frames()), macro_side(side), line.frames());
         let mask = class_mask(&colour, mask_side(colour.width()));
         layers.land_macro = encode(SurfaceTexture::LandMacro, &colour);
         layers.land_mask = encode(SurfaceTexture::LandMask, &mask);

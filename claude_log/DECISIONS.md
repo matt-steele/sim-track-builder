@@ -1249,3 +1249,7 @@ Done when: while a wall end is dragged, the map highlights the stretch of road i
 ## Editor: macOS menus stop crashing when opened
 
 - **2026-12-17, menus are built once and updated in place, never freed on open.** Choice: `MenuBar.fill` keeps the same `PopupMenu` and submenu nodes, sets only changed enabled states, and refills a submenu's items only when they differ. Alternatives: turn off `prefer_global_menu` on macOS (loses the native menu bar Matt wants); refresh menus from track-change signals instead of on open (many call sites, easy to miss one). Why: the crash report shows NSMenu populating a submenu while Godot touched nodes `fill` had just freed; keeping nodes alive removes that. Reverse: restore the free-and-rebuild `fill` from the commit before this slice.
+
+## Road mesh and materials: no photo road beside ours (T-219)
+
+- **2026-12-17, repaint the photo under our road with the nearest ground beside it.** Choice: pixels under the road's width plus a 4 m margin copy the nearest uncovered pixel's smoothed colour, before the class mask is made. Alternatives: fade the photo to a library texture near the road (loses the real ground and needs a mask), blur only (the grey still bleeds), a per-kerb margin (kerb widths are not in the frames). Why: simple, O(n), keeps the photo's real colours and makes the road's edge classify as the ground beside it.
