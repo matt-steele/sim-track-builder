@@ -116,6 +116,7 @@ Reversible choices, newest first under each slice: date, choice, alternatives, w
 - **2026-12-17: the edge meshes count as kerb and wall for CSP.** `polish_kerb_` and `polish_barrier_` join the road's prefix in the export's CSP aliases, so grass stops at the kerbs and rain treats both as smooth, as it did with the editor's materials.
 - **2026-12-17: the `.blend` shows the pack textures themselves.** Blender reads the DDS bytes (through a temporary file, then packed into the `.blend`); the material flips v (DDS rows run top down) and the normal map's green channel (DirectX to OpenGL). Alternative: stand-in colours (the preview then cannot show what the kn5 draws).
 - **2026-12-17: the PNG reader inflates at most the size the header promises (plus one byte) and refuses images over 256 MiB.** Reviewer follow-up: a crafted stream can no longer balloon before it is checked. 256 MiB fits a 4K 16-bit RGBA source.
+- **2026-12-17: pack normal maps are made unit length again after shrinking (`normalMap` in `pack.json`).** Reviewer note on #35: box averages of unit normals come out short, which flattens lighting at 512 px. Every normal map in `tier2_edges` is marked, so the full-size ones are renormalised too (a near no-op). Mid grey and other directionless texels become straight out. T-63.
 
 ## Asset library: reference, surfaces and trackside models
 

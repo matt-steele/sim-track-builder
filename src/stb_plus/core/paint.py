@@ -23,6 +23,8 @@ OPAQUE = 255
 """Alpha of a solid texel."""
 GRAIN_FLOOR = 1e-6
 """Mean grey below which a photo has no grain to keep."""
+NORMAL_FLOOR = 0.02
+"""Length below which a normal-map texel has no direction (mid grey is about 0.007)."""
 
 
 @dataclass(frozen=True)
@@ -49,12 +51,17 @@ class Paint:
 
 @dataclass(frozen=True)
 class TextureRecipe:
-    """How one pack texture is made: DDS format, shrink, levelling and paint."""
+    """How one pack texture is made: DDS format, shrink, levelling and paint.
+
+    `normal_map` marks a tangent-space normal map, whose texels are made unit length
+    again after shrinking (box averages of unit vectors come out short).
+    """
 
     fmt: str
     mean_luma: float | None = None
     side: int | None = None
     paint: Paint | None = None
+    normal_map: bool = False
 
 
 def recipe_from(entry: dict[str, Any]) -> TextureRecipe:
@@ -65,6 +72,7 @@ def recipe_from(entry: dict[str, Any]) -> TextureRecipe:
         entry.get("meanLuma"),
         entry.get("sidePx"),
         None if paint is None else paint_from(paint),
+        bool(entry.get("normalMap", False)),
     )
 
 
@@ -98,6 +106,19 @@ def shrink(pixels: np.ndarray, side: int) -> np.ndarray:
     factor = height // side
     blocks = pixels.reshape(side, factor, side, factor, channels).astype(np.float64)
     return np.asarray(np.rint(blocks.mean(axis=(1, 3))), dtype=np.uint8)
+
+
+def renormalise(pixels: np.ndarray) -> np.ndarray:
+    """A normal map's RGB (h, w, 3) uint8 with every texel's vector at unit length.
+
+    Each channel maps 0..255 to -1..1; a texel with no direction (shorter than
+    `NORMAL_FLOOR`, such as mid grey) becomes straight out (0, 0, 1).
+    """
+    vectors = pixels[:, :, :3].astype(np.float64) / 127.5 - 1.0
+    length = np.linalg.norm(vectors, axis=2, keepdims=True)
+    flat = np.array([0.0, 0.0, 1.0])
+    unit = np.where(length > NORMAL_FLOOR, vectors / np.maximum(length, NORMAL_FLOOR), flat)
+    return np.asarray(np.clip(np.rint((unit + 1.0) * 127.5), 0, OPAQUE), dtype=np.uint8)
 
 
 def apply_paint(pixels: np.ndarray, paint: Paint) -> np.ndarray:
