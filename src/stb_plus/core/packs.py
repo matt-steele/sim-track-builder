@@ -5,7 +5,7 @@ manifest lists. The manifest names the licence (only CC0 and similar are allowed
 NFR-5), the source of every texture (URL, author, checksum of the download) and
 the sha256 of every file shipped, so a check can prove that nothing unlisted or
 changed is in the pack. `build_texture` turns a downloaded PNG into the DDS a pack
-ships (used by `scripts/assets/build_pack.py`).
+ships by the texture's recipe (`paint`; used by `scripts/assets/build_pack.py`).
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from typing import Any
 import numpy as np
 
 from stb_plus.core.dds_encode import encode_dds
+from stb_plus.core.paint import TextureRecipe, apply_paint, shrink
 from stb_plus.core.png import read_png
 
 MANIFEST = "pack.json"
@@ -106,26 +107,32 @@ def load_pack(folder: Path) -> StylePack:
     return StylePack(manifest["name"], manifest["licence"], licence_file, text, textures)
 
 
-def build_texture(png: bytes, fmt: str, mean_luma: float | None = None) -> tuple[bytes, float]:
-    """(DDS bytes, gain applied) for a PNG source.
+def build_texture(png: bytes, recipe: TextureRecipe) -> tuple[bytes, float]:
+    """(DDS bytes, gain applied) for a PNG source made by `recipe`.
 
-    With `mean_luma` (0..255) the colour is scaled so its mean Rec. 709 brightness
-    lands there; otherwise the gain is 1. Raises ValueError when that needs a gain
-    above `MAX_GAIN`, and FormatError (a ValueError) for a PNG `read_png` refuses.
+    The source is shrunk to `recipe.side` if set, then either painted (its grain
+    times the paint's colours, which fix the brightness; gain 1) or, with
+    `recipe.mean_luma` (0..255), scaled so its mean Rec. 709 brightness lands there.
+    Raises ValueError when levelling needs a gain above `MAX_GAIN` or the paint has
+    no grain to work with, and FormatError (a ValueError) for a PNG `read_png` refuses.
     """
-    # Step 1: decode, and drop alpha: pack textures are opaque.
+    # Step 1: decode, drop alpha (a pack's own alpha comes only from its paint), shrink.
     pixels = read_png(png)[:, :, :3]
     if pixels.shape[2] == 1:
         pixels = np.repeat(pixels, 3, axis=2)
-    # Step 2: level the brightness if asked, then encode.
+    if recipe.side is not None:
+        pixels = shrink(pixels, recipe.side)
+    # Step 2: paint, or level the brightness if asked, then encode.
     gain = 1.0
-    if mean_luma is not None:
+    if recipe.paint is not None:
+        pixels = apply_paint(pixels, recipe.paint)
+    elif recipe.mean_luma is not None:
         current = float(np.mean(pixels.astype(np.float64) @ LUMA))
-        gain = mean_luma / max(current, 1e-6)
+        gain = recipe.mean_luma / max(current, 1e-6)
         if gain > MAX_GAIN:
-            raise ValueError(f"source is too dark to level to {mean_luma} (gain {gain:.1f})")
+            raise ValueError(f"source is too dark to level to {recipe.mean_luma} (gain {gain:.1f})")
         pixels = np.clip(np.rint(pixels * gain), 0, 255).astype(np.uint8)
-    return encode_dds(np.ascontiguousarray(pixels), fmt), gain
+    return encode_dds(np.ascontiguousarray(pixels), recipe.fmt), gain
 
 
 def _sha256(data: bytes) -> str:

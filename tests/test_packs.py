@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from stb_plus.core import build_texture, decode_dds, load_pack, pack_problems
+from stb_plus.core import TextureRecipe, build_texture, decode_dds, load_pack, pack_problems
 from test_png import encode
 
 PACK = Path(__file__).resolve().parents[1] / "assets" / "packs" / "tier1_asphalt"
@@ -58,11 +58,11 @@ def test_a_pack_without_a_manifest_is_flagged(tmp_path):
 
 def test_build_texture_levels_brightness_and_refuses_near_black():
     grey = np.full((8, 8, 1), 40)
-    data, gain = build_texture(encode(grey, [0] * 8), "BC1", mean_luma=80)
+    data, gain = build_texture(encode(grey, [0] * 8), TextureRecipe("BC1", mean_luma=80))
     assert gain == pytest.approx(2.0)
     assert abs(int(decode_dds(data)[0][0, 0, 0]) - 80) <= 4
-    data, gain = build_texture(encode(np.full((4, 4, 4), 200), [0] * 4), "BC3")
+    data, gain = build_texture(encode(np.full((4, 4, 4), 200), [0] * 4), TextureRecipe("BC3"))
     assert gain == 1.0
     assert decode_dds(data)[0][0, 0, 3] == 255  # pack textures are opaque
     with pytest.raises(ValueError, match="too dark"):
-        build_texture(encode(np.full((4, 4, 3), 1), [0] * 4), "BC1", mean_luma=90)
+        build_texture(encode(np.full((4, 4, 3), 1), [0] * 4), TextureRecipe("BC1", mean_luma=90))

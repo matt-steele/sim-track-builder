@@ -27,6 +27,7 @@ from stb_plus.core.packs import (
     load_pack,
     pack_problems,
 )
+from stb_plus.core.paint import TextureRecipe, recipe_from
 from stb_plus.core.png import read_png
 from stb_plus.core.source import PackageSource, SourceError, open_source
 from stb_plus.core.surface_index import Hit, SurfaceIndex, triangles_of
@@ -58,6 +59,7 @@ __all__ = [
     "StylePack",
     "SurfaceIndex",
     "Texture",
+    "TextureRecipe",
     "TrackPackage",
     "build_texture",
     "classify_marker",
@@ -73,6 +75,7 @@ __all__ = [
     "read_info",
     "read_kn5",
     "read_png",
+    "recipe_from",
     "triangles_of",
     "write_kn5",
 ]
