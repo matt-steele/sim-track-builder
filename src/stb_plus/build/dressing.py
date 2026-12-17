@@ -5,10 +5,11 @@ barriers), so they probe the same surfaces. The service roads go first: they nee
 continuous band of free ground behind the barriers, and once laid they join the
 keep-out, so no prop or rock stands on them. Props go next: they follow real-track
 rules and need particular spots (a braking board 100 m before a corner), while
-scatter is random and only needs some ground. The scatter pack is the one the
-track's region picks (its tags first; `stb_plus.scatter.choose_pack`). The props'
-footprints then join the walls the scatter keeps clear of, so no rock or shrub grows
-through a marshal post.
+scatter is random and only needs some ground. Between them, an access spur runs
+from the service road out to each marshal post (missing every other prop). The
+scatter pack is the one the track's region picks (its tags first;
+`stb_plus.scatter.choose_pack`). The props' footprints then join the walls the
+scatter keeps clear of, so no rock or shrub grows through a marshal post.
 """
 
 from __future__ import annotations
@@ -25,7 +26,10 @@ from stb_plus.build.road import RoadGrid
 from stb_plus.build.scatter_site import scatter_site
 from stb_plus.props import PropsBuild, build_props
 from stb_plus.scatter import GroundProbe, ScatterBuild, Site, regional_scatter, track_tags
-from stb_plus.service import RouteSite, ServiceBuild, build_service
+from stb_plus.service import Posts, RouteSite, ServiceBuild, SpurSite, build_service, with_spurs
+
+MARSHAL_RULE = "marshal_post"
+"""Placement rule of the marshal posts, which the access spurs lead to."""
 
 
 def road_edges(grid: RoadGrid) -> np.ndarray:
@@ -39,18 +43,29 @@ def track_dressing(
     """The service roads, placed props and scatter for the conformed `grid` and `meshes`."""
     # Step 1: one site, with the built kerbs and barriers kept clear like walls; the
     # service roads are laid on it, then kept clear like any other surface.
-    site = scatter_site(grid, meshes, None, edges.meshes if edges else None)
+    bare = scatter_site(grid, meshes, None, edges.meshes if edges else None)
     service = build_service(
-        RouteSite(road_edges(grid), grid.closed, site.ground, site.keepout, site.walls), grid.s
+        RouteSite(road_edges(grid), grid.closed, bare.ground, bare.keepout, bare.walls), grid.s
     )
-    site = with_keepout(site, service.triangles)
-    props = build_props(document, grid.s, road_edges(grid), site)
-    # Step 2: scatter, from the pack the track's region picks, keeps clear of the props too.
+    props = build_props(document, grid.s, road_edges(grid), with_keepout(bare, service.triangles))
+    # Step 2: a spur out to each marshal post, then every road kept clear like a surface.
+    spur_site = SpurSite(bare.ground, bare.keepout, bare.walls, props.placement.occupied)
+    service = with_spurs(service, marshal_posts(props), spur_site)
+    site = with_keepout(bare, service.triangles)
+    # Step 3: scatter, from the pack the track's region picks, keeps clear of the props too.
     walls = np.concatenate([site.walls, props.placement.occupied])
     # The document's tree bands, for a pack whose trees stand where the editor's did.
     site = replace(site, walls=walls, in_band=band_lookup(document, grid))
     scatter = regional_scatter(track_tags(document), site)
     return props, scatter, service
+
+
+def marshal_posts(props: PropsBuild) -> Posts:
+    """The placed marshal posts: plan points and each footprint's reach."""
+    posts = [p for p in props.placement.props if p.rule == MARSHAL_RULE]
+    points = np.array([p.position[[0, 2]] for p in posts]).reshape(-1, 2)
+    reach = np.array([max((f.reach_m for f in p.feet), default=0.0) for p in posts])
+    return Posts(points, reach)
 
 
 def with_keepout(site: Site, triangles: np.ndarray) -> Site:

@@ -1,9 +1,13 @@
 """The service road's mesh: cross-sections along its centreline, laid on the built ground.
 
-Each cross-section has `columns` vertices across the road. A vertex stands
+Each cross-section has `columns` vertices across the road. An inner vertex stands
 `lift_m` above the highest ground under a small cross of samples round it, so the
 road never sinks into a bump of the ground between its vertices by more than the
-ground can rise within half a sample spacing. Normals come from the laid surface
+ground can rise within half a sample spacing. The two edge vertices stand `lift_m`
+above the ground at their own spot (a sample uphill on a cross slope would hold the
+edge up in the air), and a skirt runs from each edge `skirt_m` out and `sink_m`
+down into the ground, so no edge shows a lip or a gap: the road meets the ground
+along a line that follows it, as a real road's shoulder does. Normals come from the laid surface
 itself; tangents follow world x, as the atlas maps u along x (as the editor's area
 meshes and the run-off copies do). The road is cut into chunks no longer than
 `chunk_m`, which share their end cross-sections, so each chunk is one compact chart.
@@ -24,22 +28,43 @@ FOOTPRINT = np.array([[0.0, 0.0], [1.0, 0.0], [-1.0, 0.0], [0.0, 1.0], [0.0, -1.
 
 
 def cross_sections(line: np.ndarray, ground: GroundProbe, settings: ServiceSettings) -> np.ndarray:
-    """World positions (rows, columns, 3) of the road along plan centreline `line` (rows, 2).
+    """World positions (rows, columns + 2, 3) of the road along plan centreline `line` (rows, 2).
 
-    Raises ValueError where no ground is under a vertex's samples.
+    Columns 1 to `columns` are the road; the first and last are its skirts
+    (`skirt_m` out, sunk `sink_m` into the ground). Raises ValueError where no ground
+    is under a vertex's samples.
     """
-    # Step 1: plan points across the road at each row.
     along = tangents(line, closed=False)
     across = np.stack([along[:, 1], -along[:, 0]], axis=1)
-    offsets = np.linspace(-settings.width_m / 2.0, settings.width_m / 2.0, settings.columns)
-    plan = line[:, None, :] + across[:, None, :] * offsets[None, :, None]
-    # Step 2: the highest ground under each vertex's cross of samples, plus the lift.
+    offsets = column_offsets(settings.width_m, settings)
+    return laid(line[:, None, :] + across[:, None, :] * offsets[None, :, None], ground, settings)
+
+
+def column_offsets(width_m: float, settings: ServiceSettings) -> np.ndarray:
+    """Offsets across a road `width_m` wide of its skirt, its `columns` and its other skirt."""
+    half = width_m / 2.0
+    skirt = half + settings.skirt_m
+    return np.concatenate([[-skirt], np.linspace(-half, half, settings.columns), [skirt]])
+
+
+def laid(plan: np.ndarray, ground: GroundProbe, settings: ServiceSettings) -> np.ndarray:
+    """World positions (rows, columns, 3) of a plan grid (rows, columns, 2) laid on `ground`.
+
+    The first and last columns are skirts, the next ones in the road's edges. Raises
+    ValueError where no ground is under a vertex's samples.
+    """
+    # Step 1: the ground under each vertex's cross of samples (its own spot first).
     samples = plan[:, :, None, :] + FOOTPRINT[None, None] * settings.footprint_m
     heights = ground.probe(samples[..., 0].ravel(), samples[..., 1].ravel()).height
     heights = heights.reshape(samples.shape[:3])
-    if np.isnan(heights).all(axis=2).any():
+    if np.isnan(heights).all(axis=2).any() or np.isnan(heights[:, :, 0]).any():
         raise ValueError("no ground under part of the service road")
+    # Step 2: inner vertices clear the highest sample; the road's edges sit on the
+    # ground at their own spot, so they never stand proud of a cross slope (the
+    # skirt carries them down), and the skirts sink into it.
     top = np.nanmax(heights, axis=2) + settings.lift_m
+    top[:, [1, -2]] = heights[:, [1, -2], 0] + settings.lift_m
+    top[:, [0, -1]] = heights[:, [0, -1], 0] - settings.sink_m
     return np.concatenate([plan[..., :1], top[..., None], plan[..., 1:]], axis=2)
 
 
