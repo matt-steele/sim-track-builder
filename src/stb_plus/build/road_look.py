@@ -5,22 +5,39 @@ it), so the base package needs no CSP (FR-13). Its diffuse is sampled at the roa
 atlas UVs and holds the baked AO, with alpha 0 so the detail texture shows in full;
 the detail (the CC0 asphalt from the style pack) is sampled at `uv *
 detailUVMultiplier` and multiplies the diffuse. Without a bake the diffuse is a
-single white block (neutral AO). The normal and maps textures are flat fills, one
-block each (dev bible: flat fills take one compression block).
+single white block (neutral AO).
+
+With wear maps (`wear_maps`), the diffuse is the wear colour times the AO (the AO
+scaled up to the wear size), the normal texture is the wear's macro normal map and the
+maps texture its specular and gloss; the lighting is divided by the wear's `NEUTRAL`
+so unworn asphalt draws as it did. Without wear, the normal and maps textures are flat
+fills, one block each (dev bible: flat fills take one compression block).
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
 
-from stb_plus.build.road_atlas import ATLAS_PX, RoadAtlas
-from stb_plus.core import Material, StylePack, Texture, encode_dds, load_pack
+from stb_plus.build.road import RoadGrid
+from stb_plus.build.road_atlas import ATLAS_PX, RoadAtlas, road_atlas
+from stb_plus.build.wear_maps import NEUTRAL, WearMaps, road_wear
+from stb_plus.core import (
+    Material,
+    PackageSource,
+    StylePack,
+    Texture,
+    encode_dds,
+    load_pack,
+    read_ai,
+)
 
 DEFAULT_PACK = Path(__file__).resolve().parents[3] / "assets" / "packs" / "tier1_asphalt"
 """The Tier 1 asphalt pack in the repository checkout (docs/DECISIONS.md)."""
+FAST_LANE = "ai/fast_lane.ai"
+"""The package's racing line, which lays the rubber and tyre marks."""
 LICENCE_FOLDER = "LICENSES"
 """Folder of the output package that receives each pack's licence file."""
 
@@ -58,6 +75,8 @@ PROPERTIES = {
     "detailNormalBlend": 1.0,
 }
 """Shader settings: the editor's road lighting values, with the detail fully on."""
+LIT_BY_COLOUR = ("ksAmbient", "ksDiffuse")
+"""Settings that scale the diffuse colour, divided by `NEUTRAL` when the road has wear."""
 FLAT_NORMAL = (128, 128, 255)
 """A normal map texel pointing straight out of the surface."""
 FLAT_MAPS = (255, 255, 0)
@@ -68,19 +87,32 @@ FLAT_SIDE = 4
 
 @dataclass(frozen=True)
 class RoadLook:
-    """What the road is drawn with: the style pack and, after a bake, the AO image.
+    """What the road is drawn with: the style pack, the AO image and the wear maps.
 
     `ao` is uint8 (ATLAS_PX, ATLAS_PX), top row first, in the atlas's UV layout; None
-    means no bake, and the road's diffuse is neutral white.
+    means no bake, and the road's diffuse is neutral white. `wear` None means an
+    unworn road (flat normal and maps).
     """
 
     pack: StylePack
     ao: np.ndarray | None = None
+    wear: WearMaps | None = None
 
 
 def default_look() -> RoadLook:
     """The Tier 1 asphalt pack with no baked AO. Raises ValueError if the pack is broken."""
     return RoadLook(load_pack(DEFAULT_PACK))
+
+
+def worn_look(look: RoadLook, grid: RoadGrid, source: PackageSource) -> RoadLook:
+    """`look` with wear maps for the conformed `grid`, driven along the package's racing line.
+
+    A package without `FAST_LANE` gets wear from a line down the middle (no loads).
+    Raises FormatError if the racing line is damaged.
+    """
+    line = read_ai(source.read(FAST_LANE)) if FAST_LANE in source.paths() else None
+    atlas = road_atlas(grid, look.pack.textures["detail"].tile_m)
+    return replace(look, wear=road_wear(grid, atlas, line))
 
 
 def licence_files(look: RoadLook) -> dict[str, bytes]:
@@ -89,20 +121,41 @@ def licence_files(look: RoadLook) -> dict[str, bytes]:
     return {path: look.pack.licence_text.encode("utf-8")}
 
 
-def ao_texture(ao: np.ndarray | None) -> bytes:
-    """The diffuse DDS (BC3): AO in RGB, alpha 0 so the detail shows fully.
+def ao_texture(ao: np.ndarray | None, wear: WearMaps | None = None) -> bytes:
+    """The diffuse DDS (BC3): AO (times the wear colour) in RGB, alpha 0 so the detail shows.
 
     Raises ValueError when `ao` is not uint8 (ATLAS_PX, ATLAS_PX).
     """
-    if ao is None:
-        grey = np.full((FLAT_SIDE, FLAT_SIDE), 255, dtype=np.uint8)
-    elif ao.dtype != np.uint8 or ao.shape != (ATLAS_PX, ATLAS_PX):
+    # Step 1: the AO, checked; none means no occlusion.
+    if ao is not None and (ao.dtype != np.uint8 or ao.shape != (ATLAS_PX, ATLAS_PX)):
         raise ValueError(f"AO must be uint8 ({ATLAS_PX}, {ATLAS_PX}), got {ao.dtype} {ao.shape}")
+    side = ATLAS_PX if ao is not None else FLAT_SIDE
+    grey = ao if ao is not None else np.full((side, side), 255, dtype=np.uint8)
+    # Step 2: with wear, the AO scaled to the wear size multiplies the wear colour.
+    if wear is None:
+        rgb = np.repeat(grey[:, :, None], 3, axis=2)
     else:
-        grey = ao
-    rgba = np.zeros((*grey.shape, 4), dtype=np.uint8)
-    rgba[:, :, :3] = grey[:, :, None]
+        rgb = wear_diffuse(grey, wear.colour)
+    rgba = np.zeros((*rgb.shape[:2], 4), dtype=np.uint8)
+    rgba[:, :, :3] = rgb
     return encode_dds(rgba, "BC3")
+
+
+def wear_diffuse(grey: np.ndarray, colour: np.ndarray) -> np.ndarray:
+    """`colour` (n, n, 3) times the AO `grey` (m, m) scaled up to n bilinearly, as uint8."""
+    big = upsample(upsample(grey.astype(np.float32), colour.shape[0]).T, colour.shape[1]).T
+    shaded = colour.astype(np.float32) * (big / 255.0)[:, :, None]
+    return np.asarray(np.rint(shaded), dtype=np.uint8)
+
+
+def upsample(image: np.ndarray, size: int) -> np.ndarray:
+    """`image` rows scaled to `size` by linear steps between texel centres (edges held)."""
+    count = image.shape[0]
+    centres = np.clip((np.arange(size) + 0.5) * count / size - 0.5, 0.0, count - 1)
+    low = np.floor(centres).astype(np.int64)
+    high = np.minimum(low + 1, count - 1)
+    t = (centres - low)[:, None]
+    return np.asarray(image[low] * (1.0 - t) + image[high] * t)
 
 
 def flat_texture(colour: tuple[int, int, int]) -> bytes:
@@ -112,19 +165,25 @@ def flat_texture(colour: tuple[int, int, int]) -> bytes:
 
 def road_textures(look: RoadLook) -> list[Texture]:
     """The road's five textures in sampler order, named as in `TEXTURE_NAMES`."""
-    data = {
-        "txDiffuse": ao_texture(look.ao),
-        "txNormal": flat_texture(FLAT_NORMAL),
-        "txMaps": flat_texture(FLAT_MAPS),
-    }
+    if look.wear is None:
+        normal, maps = flat_texture(FLAT_NORMAL), flat_texture(FLAT_MAPS)
+    else:
+        normal, maps = encode_dds(look.wear.normal, "BC1"), encode_dds(look.wear.maps, "BC1")
+    data = {"txDiffuse": ao_texture(look.ao, look.wear), "txNormal": normal, "txMaps": maps}
     for sampler, role in PACK_ROLES.items():
         data[sampler] = look.pack.textures[role].data
     return [Texture(TEXTURE_KIND, TEXTURE_NAMES[s], data[s]) for s in SAMPLER_ORDER]
 
 
-def road_material(atlas: RoadAtlas) -> Material:
-    """The road material, its detail repeating every tile of the atlas."""
+def road_material(atlas: RoadAtlas, worn: bool = False) -> Material:
+    """The road material, its detail repeating every tile of the atlas.
+
+    `worn` divides the colour lighting by the wear's `NEUTRAL`, so a neutral wear
+    texel draws the asphalt exactly as the unworn road.
+    """
     properties = dict(PROPERTIES) | {"detailUVMultiplier": atlas.detail_multiplier}
+    if worn:
+        properties |= {name: PROPERTIES[name] / NEUTRAL for name in LIT_BY_COLOUR}
     return Material(
         name=MATERIAL_NAME,
         shader=SHADER,

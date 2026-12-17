@@ -18,6 +18,11 @@ def test_reads_points_distances_and_detail():
     assert line.left.tolist() == pytest.approx([10.8] * 3)
     assert line.right.tolist() == pytest.approx([1.2] * 3)
     assert line.forward.tolist() == [[0.0, 0.0, 1.0]] * 3
+    assert line.speed.tolist() == [0.0] * 3
+
+
+def test_reads_the_target_speed():
+    assert read_ai(ai_bytes(POINTS, speed=42.5)).speed.tolist() == [42.5] * 3
 
 
 def test_ignores_bytes_after_the_detail_block():

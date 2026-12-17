@@ -24,6 +24,7 @@ from stb_plus.build import (
     physics_meshes,
     prepare,
     remove_earlier_export,
+    worn_look,
 )
 from stb_plus.build.export import CSP_ALIASES
 from stb_plus.build.output_check import coverage_problems, road_problems
@@ -94,8 +95,11 @@ def test_export_writes_baked_ao_into_the_road_diffuse(tmp_path):
     kn5 = read_kn5((report.folder / "demo.kn5").read_bytes())
     diffuse = {t.name: t.data for t in kn5.textures}[kn5.materials[-1].samplers["txDiffuse"]]
     (top, *_) = decode_dds(diffuse)
-    assert top.shape == (ATLAS_PX, ATLAS_PX, 4)
-    assert abs(int(top[0, 0, 0]) - 200) <= 4
+    # The road has wear (Road surface slice): the diffuse is the wear colour times the AO.
+    wear = worn_look(plan.look, plan.grid, source).wear
+    assert top.shape == (*wear.colour.shape[:2], 4)
+    expected = wear.colour.astype(float) * 200 / 255
+    assert np.abs(top[:, :, :3].astype(float) - expected).mean() <= 4
 
 
 def test_export_refuses_an_existing_folder(exported, tmp_path):
