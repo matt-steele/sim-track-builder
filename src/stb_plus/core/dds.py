@@ -1,4 +1,4 @@
-"""DDS textures: the header, the mip chain and a BC1 and BC3 decoder, with no Blender.
+"""DDS textures: the header, the mip chain and a BC1, BC3 and RGBA decoder, no Blender.
 
 AC1 reads textures as DDS files embedded in the kn5. The editor's own exports use
 BC1 (`DXT1`) for opaque textures and BC3 (`DXT5`) where the alpha channel matters,
@@ -16,6 +16,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from stb_plus.core.binary import FormatError
+from stb_plus.core.dds_raw import PIXEL_RGB, RawLayout, decode_raw, raw_layout, raw_level_bytes
 
 MAGIC = b"DDS "
 """The first four bytes of every DDS file."""
@@ -23,9 +24,10 @@ HEADER_SIZE = 124
 """Size of the DDS_HEADER after the magic (its `dwSize`)."""
 PIXEL_FORMAT_SIZE = 32
 """Size of the DDS_PIXELFORMAT inside the header (its `dwSize`)."""
-HEADER = struct.Struct("<4s7I44x2I4s20x4I4x")
+HEADER = struct.Struct("<4s7I44x2I4s5I4I4x")
 """Magic, size, flags, height, width, linear size, depth, mip count, (reserved), pixel
-format size, flags, fourCC, (bit masks), caps, caps2, caps3, caps4, (reserved)."""
+format size, flags, fourCC, bits per texel, red, green, blue and alpha masks, caps,
+caps2, caps3, caps4, (reserved)."""
 FLAGS = 0x1 | 0x2 | 0x4 | 0x1000 | 0x20000 | 0x80000
 """CAPS, HEIGHT, WIDTH, PIXELFORMAT, MIPMAPCOUNT and LINEARSIZE: the fields set here."""
 PIXEL_FOURCC = 0x4
@@ -44,12 +46,23 @@ MAX_SIDE = 16384
 
 @dataclass(frozen=True)
 class DdsInfo:
-    """What a DDS header says: size in texels, mip levels and the fourCC."""
+    """What a DDS header says: size in texels, mip levels and the fourCC.
+
+    `raw` is the texel layout of an uncompressed texture (its `fourcc` is then empty),
+    None for BC1 and BC3.
+    """
 
     width: int
     height: int
     mips: int
     fourcc: bytes
+    raw: RawLayout | None = None
+
+    def level_size(self, width: int, height: int) -> int:
+        """Bytes one level of `width` x `height` takes in this format."""
+        if self.raw is not None:
+            return raw_level_bytes(width, height, self.raw)
+        return level_bytes(width, height, self.fourcc)
 
 
 def mip_sizes(width: int, height: int) -> list[tuple[int, int]]:
@@ -72,38 +85,45 @@ def header(width: int, height: int, mips: int, fourcc: bytes) -> bytes:
     linear = level_bytes(width, height, fourcc)
     return HEADER.pack(
         MAGIC, HEADER_SIZE, FLAGS, height, width, linear, 0, mips,
-        PIXEL_FORMAT_SIZE, PIXEL_FOURCC, fourcc, CAPS, 0, 0, 0,
+        PIXEL_FORMAT_SIZE, PIXEL_FOURCC, fourcc, 0, 0, 0, 0, 0, CAPS, 0, 0, 0,
     )  # fmt: skip
 
 
 def read_info(data: bytes) -> DdsInfo:
-    """Reads and checks a DDS header. Raises FormatError for anything not BC1 or BC3."""
+    """Reads and checks a DDS header.
+
+    Raises FormatError for anything but BC1, BC3 and uncompressed 8-bit channels.
+    """
     # Step 1: enough bytes, the magic and the two fixed sizes.
     if len(data) < HEADER.size:
         raise FormatError(f"DDS needs {HEADER.size} header bytes, file has {len(data)}")
     fields = HEADER.unpack_from(data)
-    magic, size, _, height, width, _, _, mips, pf_size, pf_flags, fourcc = fields[:11]
+    magic, size, _, height, width, _, _, mips, pf_size, pf_flags, fourcc, bits = fields[:12]
     if magic != MAGIC or size != HEADER_SIZE or pf_size != PIXEL_FORMAT_SIZE:
         raise FormatError("not a DDS file")
-    # Step 2: only the block formats this project writes, at a sane size.
-    if not pf_flags & PIXEL_FOURCC or fourcc not in BLOCK_BYTES:
-        raise FormatError(f"unsupported DDS pixel format {fourcc!r}")
     if not (0 < width <= MAX_SIDE and 0 < height <= MAX_SIDE):
         raise FormatError(f"DDS size {width} x {height} out of range")
+    # Step 2: uncompressed texels by their masks (the editor's kerb, wall, paint).
+    if not pf_flags & PIXEL_FOURCC and pf_flags & PIXEL_RGB:
+        raw = raw_layout(pf_flags, bits, fields[12:16])
+        return DdsInfo(width, height, max(1, mips), b"", raw)
+    # Step 3: otherwise only the block formats this project writes.
+    if not pf_flags & PIXEL_FOURCC or fourcc not in BLOCK_BYTES:
+        raise FormatError(f"unsupported DDS pixel format {fourcc!r}")
     return DdsInfo(width, height, max(1, mips), fourcc)
 
 
 def check_dds(data: bytes) -> DdsInfo:
     """The header of a DDS that `decode_dds` would read, without decoding its texels.
 
-    Raises exactly what `decode_dds` raises (FormatError when the header is not BC1 or
-    BC3 or the levels run past the end of the file); checks use it to prove a texture
+    Raises exactly what `decode_dds` raises (FormatError when `read_info` refuses the
+    header or the levels run past the end of the file); checks use it to prove a texture
     loads without paying for decoding every level.
     """
     info = read_info(data)
     offset = HEADER.size
     for width, height in mip_sizes(info.width, info.height)[: info.mips]:
-        offset += level_bytes(width, height, info.fourcc)
+        offset += info.level_size(width, height)
         if offset > len(data):
             raise FormatError(f"DDS level {width} x {height} runs past the end of the file")
     return info
@@ -112,15 +132,19 @@ def check_dds(data: bytes) -> DdsInfo:
 def decode_dds(data: bytes) -> list[np.ndarray]:
     """Every mip level as RGBA uint8 arrays (height, width, 4), top level first.
 
-    Raises FormatError when the header is not BC1 or BC3 or the levels run past the
+    Raises FormatError when `read_info` refuses the header or the levels run past the
     end of the file.
     """
     info = read_info(data)
     levels, offset = [], HEADER.size
     for width, height in mip_sizes(info.width, info.height)[: info.mips]:
-        size = level_bytes(width, height, info.fourcc)
+        size = info.level_size(width, height)
         if offset + size > len(data):
             raise FormatError(f"DDS level {width} x {height} runs past the end of the file")
+        if info.raw is not None:
+            levels.append(decode_raw(data, offset, (width, height), info.raw))
+            offset += size
+            continue
         raw = np.frombuffer(data, np.uint8, size, offset).reshape(-1, BLOCK_BYTES[info.fourcc])
         if info.fourcc == FOURCC["BC3"]:
             texels = colour_blocks(raw[:, 8:], four_colour=True)

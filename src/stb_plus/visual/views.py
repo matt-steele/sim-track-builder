@@ -130,14 +130,20 @@ def colour_for(tags: Mapping[str, Any]) -> Colour:
     return FALLBACK
 
 
-def views_for(document: Mapping[str, Any]) -> list[View]:
-    """The aerial and chase cameras for a document's centreline, aerial first."""
+def views_for(
+    document: Mapping[str, Any], fractions: tuple[float, ...] = CHASE_FRACTIONS
+) -> list[View]:
+    """The aerial and chase cameras for a document's centreline, aerial first.
+
+    `fractions` place the chase views along the lap (shares of its length); the
+    visual check's goldens use the default.
+    """
     samples = document["centreline"]["samples"]
     points = to_blender(np.array([sample["p"] for sample in samples], dtype=np.float64))
     forwards = to_blender(np.array([sample["forward"] for sample in samples], dtype=np.float64))
     s = np.array([sample["s"] for sample in samples], dtype=np.float64)
     views = [_aerial(points)]
-    for number, fraction in enumerate(CHASE_FRACTIONS, start=1):
+    for number, fraction in enumerate(fractions, start=1):
         index = int(np.searchsorted(s, fraction * s[-1]))
         views.append(_chase(f"chase_{number}", points[index], forwards[index]))
     return views
