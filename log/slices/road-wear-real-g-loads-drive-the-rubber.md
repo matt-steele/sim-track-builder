@@ -4,18 +4,19 @@
 
 **Tickets:** T-113.
 
-**Stack:** not opened yet.
+**Stack:** #104 (1/1).
 
 ## What changed
 
+- Schema pin 0.1.4; Cholla and Larkspur intermediates replaced with Matt's exports. Cholla's `aerialPhoto` block was removed by hand from the JSON (SCOPE-RULES rule 5); everything else is byte for byte.
+- `wear_loads.racing_loads` reads `racingLine` (smoothed over 30 m, positions kept); `BuildPlan.loads`; `worn_look(..., WearExtras(markings, loads))`. Rows read the nearest line point by position, not by distance; the estimate is the fallback.
+- Follow-ups from #101 done: streak depth, decisions wording, braking weighted by speed.
+
 ## Status
+
+- `stb-plus export` on the Cholla fixture runs and passes its checks. The rubber was not looked at on the real wear map (textures live inside the kn5).
+- The `.stbtrack` and AC zip fixtures are the older exports (STB needed to rebuild); `PIN.json` records both commits.
 
 ## Next
 
-## Status
-
-- Schema pin 0.1.4; Cholla and Larkspur intermediates replaced with Matt's exports (Cholla's aerialPhoto block removed).
-- `wear_loads.racing_loads` reads `racingLine`; `BuildPlan.loads`; `worn_look(..., WearExtras(markings, loads))`; estimate is the fallback.
-- Follow-ups from #101 done: streak depth, decisions wording, braking weighted by speed.
-- `stb-plus export` on the Cholla fixture runs and passes its checks (2m46s). The rubber was not looked at on the real wear map (textures live inside the kn5).
-- The `.stbtrack` and AC zip fixtures are the older exports (STB needed to rebuild).
+Look at the rubber on a real Cholla and Larkspur render; rebuild the other fixtures from STB.

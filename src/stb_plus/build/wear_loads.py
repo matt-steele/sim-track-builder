@@ -22,6 +22,8 @@ if TYPE_CHECKING:
     from stb_plus.build.wear_track import WearTrack
     from stb_plus.core import AiLine
 
+SMOOTH_WINDOW_M = 30.0
+"""Metres of lap the measured lateral and longitudinal g are averaged over (as the estimate)."""
 BRAKE_SPREAD_M = 8.0
 """Spread (standard deviation, metres) of where drivers start and end their braking."""
 RESAMPLE_M = 1.0
@@ -38,12 +40,16 @@ class LoadField:
     """Per point of the lap: distance `s` (rising, metres), signed g and speed (m/s).
 
     `lateral_g` is positive turning left; `longitudinal_g` is negative braking.
+    `positions` (n, 3), when given, are where each point lies in the kn5 frame: the
+    wear then reads each road row's loads from the nearest point, because `s` is then
+    distance along the racing line, which is not the centreline's distance.
     """
 
     s: np.ndarray
     lateral_g: np.ndarray
     longitudinal_g: np.ndarray
     speed: np.ndarray
+    positions: np.ndarray | None = None
 
     def __post_init__(self) -> None:
         """Refuse a field with fewer than two points or arrays of different lengths."""
@@ -68,11 +74,17 @@ def as_drive(drive: AiLine | Drive | None) -> Drive:
     return drive if isinstance(drive, Drive) else Drive(drive)
 
 
-def with_loads(track: WearTrack, field: LoadField) -> WearTrack:
-    """`track` with its estimated loads replaced by `field`, read at each row's distance."""
+def with_loads(track: WearTrack, field: LoadField, nearest: np.ndarray | None = None) -> WearTrack:
+    """`track` with its estimated loads replaced by `field`.
+
+    `nearest` is the index of the field point nearest each road row (see
+    `LoadField.positions`); without it the field is read at each row's distance `s`.
+    """
     period = track.lap_m if track.lap_m > 0 else None
 
     def read(values: np.ndarray) -> np.ndarray:
+        if nearest is not None:
+            return np.asarray(values[nearest])
         return np.asarray(np.interp(track.s, field.s, values, period=period))
 
     lateral, longitudinal = read(field.lateral_g), read(field.longitudinal_g)
@@ -111,16 +123,33 @@ def brake_zone(s: np.ndarray, braking: np.ndarray, lap_m: float) -> np.ndarray:
 def racing_loads(document: dict[str, Any]) -> LoadField | None:
     """The document's measured g-loads (`racingLine`, schema 0.1.4), or None without them.
 
-    Point i lies `i * spacingM` along the lap from the start line; `lateralG` is
-    positive towards each centreline sample's left, `longitudinalG` negative braking.
+    Point i lies `i * spacingM` along the racing line from the start line (the line is a
+    little shorter than the centreline, so `positionsM` locate each point on the road).
+    `lateralG` is positive towards each centreline sample's left, `longitudinalG` is
+    negative braking. Both are averaged over `SMOOTH_WINDOW_M`, as the estimate is.
     """
     line = document.get("racingLine")
     if not line or int(line.get("count", 0)) < 2:
         return None
     count = int(line["count"])
+    window = max(1, round(SMOOTH_WINDOW_M / float(line["spacingM"])))
+    closed = bool(line.get("closed", True))
     return LoadField(
         np.arange(count, dtype=np.float64) * float(line["spacingM"]),
-        np.asarray(line["lateralG"], dtype=np.float64),
-        np.asarray(line["longitudinalG"], dtype=np.float64),
+        smooth(np.asarray(line["lateralG"], dtype=np.float64), window, closed),
+        smooth(np.asarray(line["longitudinalG"], dtype=np.float64), window, closed),
         np.asarray(line["speedMs"], dtype=np.float64),
+        np.asarray(line["positionsM"], dtype=np.float64).reshape(count, 3),
     )
+
+
+def smooth(values: np.ndarray, window: int, closed: bool) -> np.ndarray:
+    """`values` averaged over `window` points (wrapping on a lap), like the estimated loads."""
+    if window <= 1:
+        return values
+    kernel = np.ones(window) / window
+    if closed:
+        padded = np.r_[values[-window:], values, values[:window]]
+    else:
+        padded = np.r_[np.full(window, values[0]), values, np.full(window, values[-1])]
+    return np.asarray(np.convolve(padded, kernel, mode="same")[window:-window])

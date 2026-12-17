@@ -67,7 +67,20 @@ def wear_track(grid: RoadGrid, line: AiLine | None, loads: LoadField | None = No
     The loads are estimated from `line`; a measured `loads` field replaces them.
     """
     track = estimated_track(grid, line)
-    return track if loads is None else with_loads(track, loads)
+    if loads is None:
+        return track
+    nearest = None
+    if loads.positions is not None:
+        nearest = nearest_points(row_middles(grid), loads.positions)
+    return with_loads(track, loads, nearest)
+
+
+def row_middles(grid: RoadGrid) -> np.ndarray:
+    """The middle of each road row (plus the closing row on a lap), matching `WearTrack.s`."""
+    rows = np.arange(grid.shape[0])
+    if grid.closed:
+        rows = np.r_[rows, 0]
+    return np.asarray(grid.positions[rows, grid.shape[1] // 2])
 
 
 def estimated_track(grid: RoadGrid, line: AiLine | None) -> WearTrack:

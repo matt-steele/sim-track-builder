@@ -118,3 +118,11 @@ def test_the_streaks_take_a_full_band_down_by_their_whole_depth():
     core = band[:, np.abs(b.x[0] - 4.0) < 1.5]
     assert core.max() > 0.9
     assert core.max() - np.percentile(core, 5) > layers.STREAK_DEPTH * 0.5 * core.max()
+
+
+def test_streaks_pull_the_middle_of_a_saturated_band_below_full():
+    b = block()
+    band = layers.rubber(b, loads(b, cornering=1.4, braking=1.0, accel=0.8))
+    column = band[:, band.mean(axis=0).argmax()]
+    assert np.median(column) < 0.93 * column.max()
+    assert column.min() > (1.0 - layers.STREAK_DEPTH) * 0.5 * column.max()
