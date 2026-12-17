@@ -1,0 +1,42 @@
+"""Scatter on the terrain: once a build has terrain, the scatter is placed again on it.
+
+`prepare` places the scatter on the editor's ground alone, since the terrain is an
+option added afterwards (`prepare_terrain`). With terrain, the scatter is placed once
+more with the terrain mesh as further ground and the terrain's land cover (the
+ingest artefact's WorldCover classes, or "no data" without one) weighting each kind's
+density by class, as the scatter pack's `classWeights` say. Like the first placement
+(`track_dressing`), it keeps clear of the placed props' footprints.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+
+import numpy as np
+
+from stb_plus.build.physics import physics_meshes
+from stb_plus.build.plan import BuildPlan
+from stb_plus.build.scatter_site import GroundExtras, scatter_site
+from stb_plus.core import TrackPackage, triangles_of
+from stb_plus.scatter import build_scatter, load_scatter_pack
+from stb_plus.terrain import TerrainBuild
+
+
+def terrain_extras(terrain: TerrainBuild) -> GroundExtras:
+    """The terrain mesh as extra scatter ground, with its land cover."""
+    triangles = triangles_of(terrain.positions, terrain.triangles.reshape(-1))
+    return GroundExtras(triangles, terrain.land_cover.classes_at)
+
+
+def with_terrain_scatter(plan: BuildPlan, package: TrackPackage) -> BuildPlan:
+    """`plan` with its scatter placed again on the terrain too; unchanged without terrain."""
+    if plan.terrain is None:
+        return plan
+    # Step 1: the site with the terrain as further ground and its land cover.
+    edges = plan.edges.meshes if plan.edges else None
+    extras = terrain_extras(plan.terrain.build)
+    site = scatter_site(plan.grid, physics_meshes(package), extras, edges)
+    # Step 2: the props' footprints join the walls, so nothing grows through a prop.
+    if plan.props is not None:
+        site = replace(site, walls=np.concatenate([site.walls, plan.props.placement.occupied]))
+    return replace(plan, scatter=build_scatter(load_scatter_pack(), site))

@@ -39,6 +39,7 @@ from stb_plus.build import (
     road_atlas,
     terrain_report,
     terrain_sources,
+    with_terrain_scatter,
     worn_look,
 )
 from stb_plus.core import TrackPackage, load_package, open_source
@@ -115,9 +116,9 @@ def run(options: BuildOptions) -> dict[str, Any]:
 def _with_terrain(
     plan: BuildPlan, package: TrackPackage, document: dict[str, Any], options: BuildOptions
 ) -> BuildPlan:
-    """`plan` with the terrain round `package`, from the document's heights and the artefact."""
+    """`plan` with the terrain round `package` (document heights, artefact) and scatter on it."""
     sources = terrain_sources(document, options.document.parent, options.terrain)
-    return replace(plan, terrain=prepare_terrain(package, sources))
+    return with_terrain_scatter(replace(plan, terrain=prepare_terrain(package, sources)), package)
 
 
 def _dressing_meshes(plan: BuildPlan) -> dict[str, int]:
