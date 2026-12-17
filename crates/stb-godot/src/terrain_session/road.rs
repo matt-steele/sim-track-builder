@@ -4,6 +4,7 @@
 use stb_core::editor::LapSpan;
 use stb_core::mesh::TiledUv;
 use stb_core::scene::{AREA_TILE_M, TextureLayout};
+use stb_core::texture::{Image, kerb_atlas};
 use stb_core::track::Frame;
 
 use super::{MeshArrays, TerrainSession, kerb_arrays, road_arrays};
@@ -52,6 +53,15 @@ impl TerrainSession {
     #[must_use]
     pub fn kerb_arrays(&self) -> Vec<MeshArrays> {
         kerb_arrays(&self.frames, &self.kerbs)
+    }
+
+    /// The kerb texture for the kerbs' colour patterns (T-234), `side` pixels square;
+    /// none without kerbs. The same image the export writes as `kerb.dds`.
+    #[must_use]
+    pub fn kerb_texture(&self, side: i64) -> Option<Image> {
+        // A side that is not a positive size becomes the smallest image.
+        let side = u32::try_from(side).unwrap_or(1).max(1);
+        (!self.kerbs.is_empty()).then(|| kerb_atlas(side, &self.kerbs.schemes()))
     }
 }
 

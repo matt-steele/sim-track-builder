@@ -5,7 +5,7 @@
 
 use stb_core::editor::KerbEnd;
 use stb_core::ground::{locate, locate_side};
-use stb_core::kerb::{Kerb, KerbBands, KerbProfile, KerbSpan};
+use stb_core::kerb::{Kerb, KerbBands, KerbColours, KerbProfile, KerbSpan, ProfilePoint, Ribs};
 use stb_core::layout::{Layout, Station, offset_point, station_at, station_s};
 use stb_core::pit::Side;
 
@@ -36,6 +36,16 @@ pub struct KerbView {
     pub height_m: f64,
     /// Length along the centreline, metres.
     pub length_m: f64,
+    /// Its profile's points as `[across, rise]` (0 to 1 each), edges left out.
+    pub points: Vec<[f32; 2]>,
+    /// Its ribs as `[height, width, spacing]` metres, when it has them.
+    pub ribs: Option<[f64; 3]>,
+    /// Its colours (the default red and white when it has none) and band length, metres.
+    pub colours: Vec<[u8; 3]>,
+    /// How long each colour's band is, metres.
+    pub band_m: f64,
+    /// Whether the kerb has colours of its own rather than the default.
+    pub custom_colours: bool,
     /// Map points along its inner edge, every [`OUTLINE_STEP_M`].
     pub inner: Vec<[f32; 2]>,
     /// Map points along the road edge beside it, matching `inner` one for one.
@@ -70,6 +80,11 @@ fn side_of(name: &str) -> Result<Side, String> {
 /// The profile saved as `name`.
 fn profile_of(name: &str) -> Result<KerbProfile, String> {
     KerbProfile::from_name(name).ok_or_else(|| format!("unknown kerb profile `{name}`"))
+}
+
+/// `kerb`'s colours, or the default red and white.
+fn colours_of(kerb: &Kerb) -> KerbColours {
+    kerb.look.colours.clone().unwrap_or_default()
 }
 
 /// The station `s` metres along `layout`, wrapped onto a circuit or held to an open section.
@@ -132,6 +147,16 @@ impl Session {
                     width_m: kerb.width_m,
                     height_m: kerb.height_m,
                     length_m: span.length_m,
+                    points: kerb
+                        .shape()
+                        .points()
+                        .iter()
+                        .map(|p| [p.t as f32, p.rise as f32])
+                        .collect(),
+                    ribs: kerb.look.ribs.map(|r| [r.height_m, r.width_m, r.spacing_m]),
+                    colours: colours_of(kerb).colours,
+                    band_m: colours_of(kerb).band_m,
+                    custom_colours: kerb.look.colours.is_some(),
                     inner,
                     outer,
                 }
@@ -249,6 +274,56 @@ impl Session {
         let now = self.now();
         self.editor
             .set_kerb_profile(id, profile, now)
+            .map_err(describe_error)
+    }
+
+    /// Sets the points of kerb `id`'s profile, `[across, rise]` each (0 to 1), in any
+    /// order; the profile becomes custom.
+    ///
+    /// # Errors
+    /// An unknown id or points out of range, as text.
+    pub fn set_kerb_points(&mut self, id: &str, points: &[[f64; 2]]) -> Result<(), String> {
+        let mut list: Vec<ProfilePoint> = points
+            .iter()
+            .map(|&[t, rise]| ProfilePoint { t, rise })
+            .collect();
+        list.sort_by(|a, b| a.t.total_cmp(&b.t));
+        let now = self.now();
+        self.editor
+            .set_kerb_points(id, list, now)
+            .map_err(describe_error)
+    }
+
+    /// Gives kerb `id` ribs of `[height, width, spacing]` metres, or none.
+    ///
+    /// # Errors
+    /// An unknown id or numbers out of range, as text.
+    pub fn set_kerb_ribs(&mut self, id: &str, ribs: Option<[f64; 3]>) -> Result<(), String> {
+        let ribs = ribs.map(|[height_m, width_m, spacing_m]| Ribs {
+            height_m,
+            width_m,
+            spacing_m,
+        });
+        let now = self.now();
+        self.editor
+            .set_kerb_ribs(id, ribs, now)
+            .map_err(describe_error)
+    }
+
+    /// Gives kerb `id` its own repeating colours and band length, or (`None`) the red
+    /// and white default.
+    ///
+    /// # Errors
+    /// An unknown id, a pattern out of range or too many different patterns, as text.
+    pub fn set_kerb_colours(
+        &mut self,
+        id: &str,
+        colours: Option<(Vec<[u8; 3]>, f64)>,
+    ) -> Result<(), String> {
+        let colours = colours.map(|(colours, band_m)| KerbColours { colours, band_m });
+        let now = self.now();
+        self.editor
+            .set_kerb_colours(id, colours, now)
             .map_err(describe_error)
     }
 
