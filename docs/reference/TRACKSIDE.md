@@ -74,7 +74,7 @@ least 1 m back [FIA-O 10].
 | Item | Look | Size (typical) |
 | --- | --- | --- |
 | Marshal post | A small hut or platform behind the barrier with a roof, white with an orange or green number board; light panel facing the track on modern tracks [FIA-LIGHTS] | About 2.5 m square, 2.5 to 3 m tall; one at every sight line, often 200 to 400 m apart. |
-| Distance (braking) boards | Boards at 300, 200, 100 m (sometimes 50 m) before a braking point, white with black numbers or black with white numbers, often on the outside of the track | About 1 m wide, 0.8 to 1.2 m tall, on a post. |
+| Distance (braking) boards | Boards at 300, 200, 100 m (sometimes 50 m, or 150/100/50 at some Grand Prix venues) counting down to the corner at the end of a straight [F1-ANATOMY], only where drivers brake hard; white with black numbers or black with white numbers, often on the outside of the track. Placement here: turn-in of corners of 45 degrees or more on a radius of 160 m or less, at least two boards, 50 m added before hairpins (T-91) | About 1 m wide, 0.8 to 1.2 m tall, on a post. |
 | Corner number signs | Small boards with the turn number | 0.6 to 1 m. |
 | Advertising hoardings | Boards behind barriers and on bridges, sponsor bands along walls | Boards 1 to 1.5 m tall; temporary panels at most 1.5 m long [FIA-O 10]. |
 | Overhead gantries | Start/finish light gantry, timing line, bridges | Clearance at least 4.5 m; light panels at least 2.5 m above the track [FIA-O 10]. |
@@ -140,6 +140,7 @@ detailed tree. Keep a mown band of grass between the track and the tree line.
 - [FIA-LIGHTS] FIA light signalisation systems:
   <https://www.fia.com/sites/default/files/12.07.30_light_signalisation_systems_issue_01.pdf>
 - [TECPRO] Tecpro barrier: <https://en.wikipedia.org/wiki/Tecpro_barrier>
+- [F1-ANATOMY] The anatomy of a Formula One circuit (marker boards 300, 200, 100, 50 m from the corner): <https://blackswanmoments.wordpress.com/2016/01/08/the-anatomy-of-a-formula-one-circuit/>
 - [RICARD] Circuit Paul Ricard: <https://en.wikipedia.org/wiki/Circuit_Paul_Ricard>
 - [GINGERMAN] Echelon paving at GingerMan Raceway:
   <https://www.forconstructionpros.com/asphalt/article/12107285/with-echelon-paving-gingerman-raceway-gets-the-green-flag>
