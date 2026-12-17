@@ -16,7 +16,7 @@
 
 ## For Matt (T-11)
 
-Formula Libre's profile is a guess, every value `confirmed: false`. To settle it, say for Formula Libre:
+Matt, 17 Dec: unknown, build only to the AC spec for now. AC1 is the only profile that fails an export; Formula Libre's stays a guess (every value `confirmed: false`, warnings only). When it is known, say for Formula Libre:
 
 - which AC1 shaders it draws (the editor uses `ksPerPixel`, `ksPerPixelMultiMap_NMDetail`, `ksMultilayer_fresnel_nm`, `ksTree`), and whether the detail blend matches AC1;
 - whether it reads `models.ini` (more than one kn5) and each mesh's LOD distances;
