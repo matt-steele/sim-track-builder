@@ -148,3 +148,34 @@ fn only_the_site_photo_ground_has_a_land_macro() {
     assert!(editor.land_macro_image(64).is_none());
     assert!(Editor::default().land_macro_image(64).is_none());
 }
+
+#[test]
+fn the_preview_land_mask_is_the_exports() {
+    // The mask the preview draws the details by is the one the export writes (T-241).
+    let editor = stadium_on_site_photo();
+    let spec = ExportSpec {
+        texture_side: 64,
+        ..ExportSpec::new("stadium")
+    };
+    let built = editor.build_export(&spec).unwrap();
+    let kn5 = read_kn5(built.files.get("stadium.kn5").unwrap()).unwrap();
+    let texture = kn5
+        .textures
+        .iter()
+        .find(|t| t.name == "land_mask.dds")
+        .unwrap();
+    let (exported, _) = decode_dds(&texture.data).unwrap();
+    let preview = editor.land_macro_image(64).unwrap().mask;
+    assert_eq!(
+        (preview.width(), preview.height()),
+        (exported.width(), exported.height())
+    );
+    // Same classes in the same pixels, to within block compression.
+    let off = preview
+        .rgba()
+        .iter()
+        .zip(exported.rgba())
+        .filter(|(a, b)| a.abs_diff(**b) > 40)
+        .count();
+    assert!(off * 50 < preview.rgba().len(), "{off} bytes differ");
+}

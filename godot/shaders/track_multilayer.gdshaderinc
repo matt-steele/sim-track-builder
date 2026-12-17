@@ -20,7 +20,7 @@ uniform float tarmac_specular_multiplier = 1.0;
 uniform float use_detail_normal_map = 0.0;
 uniform float use_fresnel_specular = 0.0;
 
-// The land's site photo (T-218): when plan_macro_size is above 0 the base colour is read
+// The land's site photo (T-218, T-241): when plan_macro_size is above 0 the base colour and the mask are read
 // at the world position over the square starting at plan_macro_origin (world X and Z,
 // metres) and plan_macro_size metres wide, as the export lays the land's colour map out.
 // The preview's ground tiles have their own UV, so they cannot say where the photo goes.
@@ -52,12 +52,13 @@ float fresnel_specular(vec3 normal, vec3 view) {
 void fragment() {
 	// The four layers, each at its own world tiling, weighted by the mask.
 	vec2 ground = world_position.xz;
-	vec4 mask = texture(tx_mask, UV);
+	// The mask lies over the land's square like the base colour does (T-241).
+	vec2 macro_uv = plan_macro_size > 0.0 ? (ground - plan_macro_origin) / plan_macro_size : UV;
+	vec4 mask = texture(tx_mask, macro_uv);
 	vec4 combined = mask.r * texture(tx_detail_r, ground * mult_r)
 		+ mask.g * texture(tx_detail_g, ground * mult_g)
 		+ mask.b * texture(tx_detail_b, ground * mult_b)
 		+ mask.a * texture(tx_detail_a, ground * mult_a);
-	vec2 macro_uv = plan_macro_size > 0.0 ? (ground - plan_macro_origin) / plan_macro_size : UV;
 	vec4 base = texture(tx_diffuse, macro_uv);
 	vec4 colour = base * combined * magic_mult;
 	if (use_detail_normal_map > 0.5) {

@@ -2,7 +2,7 @@
 
 **Done when:** on a track with a site photo, the land's colour is the photo and its detail is picked by the photo's local colour (lawn where green, dry dirt where brown, scrub where olive, gravel where grey), blended smoothly, in the export and the 3D preview, inside the texture budget
 
-**Status:** in progress (PRs 1/3 and 2/3 open)
+**Status:** in progress (PRs 1/3 to 3/3 open)
 
 ## What exists now
 
@@ -28,10 +28,23 @@
   the grain. The budget counts the extra layers and the bigger mask for every export
   (`texture_bytes`; so a track with no photo may fit a smaller side than before when it is near the 40 MiB budget); on Cholla with the synthetic photo they add 219 KB at the default side.
 
+- **PR 3 (preview):** `LandMacro` carries the `mask` (same `class_mask` as the export);
+  `RoadWear.land_rgba` returns it as `mask`; `TrackShaders.photo_land_textures()` names the
+  land's four detail textures (from the export's own material,
+  `shading::photo_land_shading`), and `texture_rgba` makes `land_dirt.dds` and the other
+  extras. `TrackMaterials._bind_land_macro` binds the mask and the four details when the
+  photo arrives and the plain ones when it goes. `track_multilayer.gdshaderinc` reads the
+  mask over the land's square, like the photo (the ground tiles have UVs of their own).
+
 ## Follow-ups
 
-- PR 3: preview.
 
 ## Wrap-up
 
 - Open the wrap-up docs PR (this note's status, claude_log) from a **fresh branch off `main`**. Never reset a branch and force-push: force-pushes are blocked and the slice cannot finish.
+
+- Tune the class colours (`LandClass::prototype`, `CHROMA_SIGMA`) on real aerials, and look
+  at the result in AC and Formula Libre on Matt's PC, supervised (queue with T-166).
+- Visual goldens: none changes unless a golden uses the site photo ground
+  (`scripts/goldens.sh request <pr>`).
+- T-219 (track-edge blend) can read `class_mask` to blend the road's edge into the ground class beside it.
