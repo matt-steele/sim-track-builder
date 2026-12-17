@@ -133,7 +133,7 @@ def worn(rgb: np.ndarray, seed: int) -> np.ndarray:
     streaks = periodic_noise(shape, RUBBER_CYCLES, seed + 2, RUBBER_ACROSS)
     reach = np.clip(1.0 - (np.arange(size) + 0.5) * TILE_M / size / RUBBER_REACH_M, 0.0, 1.0)
     on = np.clip((streaks - RUBBER_START) / RUBBER_SPAN, 0.0, 1.0) * reach[None, :]
-    return out * (1.0 - RUBBER_STRENGTH * on)[..., None]
+    return np.asarray(out * (1.0 - RUBBER_STRENGTH * on)[..., None])
 
 
 def composite_kerb(editor: np.ndarray, seed: int = 0) -> np.ndarray:
