@@ -12,6 +12,7 @@ from stb_plus.props.config import BoardRule, camel, number, parse, value_of
 from stb_plus.props.slots import (
     FACE_ONCOMING,
     all_slots,
+    board_distances,
     board_slots,
     every,
     grandstand_slots,
@@ -24,6 +25,7 @@ from stb_plus.props.track import (
     DEFAULT_PIT_SIDE,
     LEFT,
     RIGHT,
+    Corner,
     corners,
     main_straight,
     opposite,
@@ -43,7 +45,8 @@ def write(tmp_path: Path, change) -> Path:
 
 def test_the_repository_rules_load():
     settings = load_settings()
-    assert settings.braking_board.distances_m == (300.0, 200.0, 100.0, 50.0)
+    assert settings.braking_board.distances_m == (300.0, 200.0, 100.0)
+    assert settings.braking_board.min_boards == 2
     assert settings.cone.per_post == 2
     assert settings.edge_gap_m == 3.0  # FIA Appendix O art. 10: panels at least 3 m back
 
@@ -78,10 +81,11 @@ def test_parsing_helpers():
     assert camel("max_span_m") == "maxSpanM"
     assert number(2, "x", whole=True) == 2
     assert value_of("tuple[float, ...]", [1, 2], "x") == (1.0, 2.0)
-    rule = parse(
-        BoardRule, {"modelFormat": "b{}", "distancesM": [1], "minTurnDeg": 1, "marginM": 0}, "b"
-    )
+    raw = {"modelFormat": "b{}", "distancesM": [1], "minTurnDeg": 1, "marginM": 0}
+    raw |= {"maxRadiusM": 1, "minBoards": 1, "hairpinRadiusM": 1, "hairpinDistanceM": 1}
+    rule = parse(BoardRule, raw | {"toleranceM": 1}, "b")
     assert rule.model_format == "b{}"
+    assert rule.min_boards == 1
 
 
 def test_track_reads_corners_start_pit_and_main_straight():
@@ -136,7 +140,7 @@ def test_kinks_do_not_end_the_approach():
 def test_slots_follow_the_rules():
     settings, track = load_settings(), oval_track()
     boards = board_slots(settings, track)
-    assert len(boards) == 8
+    assert len(boards) == 6
     assert all(b.facing == FACE_ONCOMING and b.side == LEFT for b in boards)
     assert len(marshal_slots(settings, track)) == 6
     stands = grandstand_slots(settings, track, 21.0)
@@ -145,7 +149,7 @@ def test_slots_follow_the_rules():
     assert {s.side for s in pole_slots(settings, track)} == {RIGHT}
     assert len(tecpro_slots(settings, track)) == 2
     assert len(hoarding_slots(settings, track)) == 6
-    assert len(all_slots(settings, track, 21.0)) == 8 + 6 + 4 + 2 + 6 + len(
+    assert len(all_slots(settings, track, 21.0)) == 6 + 6 + 4 + 2 + 6 + len(
         pole_slots(settings, track)
     )
     assert every(0.0, 10.0, 5.0) == [0.0, 5.0, 10.0]
@@ -158,3 +162,30 @@ def test_marshal_posts_alternate_where_no_corner_is_ahead():
     lone = type(settings.marshal_post)("marshal_post", 250.0, 0.0)
     posts = marshal_slots(type(settings)(**{**settings.__dict__, "marshal_post": lone}), track)
     assert [p.side for p in posts[:2]] == [LEFT, RIGHT]
+
+
+def _corner(turn_deg: float, length_m: float, approach_m: float) -> Corner:
+    return Corner(1000.0, 1000.0 + length_m, turn_deg, "right", approach_m)
+
+
+def test_a_corner_radius_is_its_length_over_its_turn():
+    assert _corner(90.0, 157.08, 500.0).radius_m(3000.0) == pytest.approx(100.0, abs=0.01)
+    assert _corner(0.0, 50.0, 500.0).radius_m(3000.0) == float("inf")
+    # A corner across the lap's end still measures its own length.
+    wrapped = Corner(2950.0, 50.0, 90.0, "left", 500.0)
+    assert wrapped.radius_m(3000.0) == pytest.approx(100.0 / np.radians(90.0))
+
+
+@pytest.mark.parametrize(
+    ("turn", "length", "approach", "expected"),
+    [
+        (90.0, 157.08, 533.0, [300.0, 200.0, 100.0]),  # long straight into a slow corner
+        (180.0, 157.08, 281.0, [200.0, 100.0, 50.0]),  # hairpin (radius 50 m) adds 50 m
+        (90.0, 157.08, 151.0, []),  # room for the 100 m board alone: no lone board
+        (90.0, 314.16, 533.0, []),  # radius 200 m: a fast corner, nobody brakes hard
+        (30.0, 20.0, 533.0, []),  # too gentle a turn
+    ],
+)
+def test_the_countdown_matches_the_braking_zone(turn, length, approach, expected):
+    rule = load_settings().braking_board
+    assert board_distances(rule, _corner(turn, length, approach), 3000.0) == expected

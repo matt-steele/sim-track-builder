@@ -13,8 +13,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from stb_plus.props.config import PropSettings
-from stb_plus.props.track import LEFT, RIGHT, Track, opposite, outside
+from stb_plus.props.config import BoardRule, PropSettings
+from stb_plus.props.track import LEFT, RIGHT, Corner, Track, opposite, outside
 
 FACE_ROAD = "road"
 """The prop's front (-z) faces the road edge: posts, hoardings, Tecpro, poles, stands."""
@@ -49,20 +49,33 @@ def every(start: float, end: float, spacing: float) -> list[float]:
     return [float(v) for v in np.arange(start, end + 1e-9, spacing)]
 
 
+def board_distances(rule: BoardRule, corner: Corner, lap_m: float) -> list[float]:
+    """The countdown before `corner`, longest first; empty when it gets no boards.
+
+    Real circuits put boards only where drivers brake hard: a slow corner at the end
+    of a straight long enough for a countdown, never a lone board.
+    """
+    # Step 1: only corners sharp and slow enough to brake for.
+    radius = corner.radius_m(lap_m)
+    if corner.turn_deg < rule.min_turn_deg or radius > rule.max_radius_m:
+        return []
+    # Step 2: the boards that fit on the straight, plus the hairpin's short board.
+    wanted = list(rule.distances_m)
+    if radius <= rule.hairpin_radius_m:
+        wanted.append(rule.hairpin_distance_m)
+    fits = [d for d in sorted(set(wanted), reverse=True) if d + rule.margin_m <= corner.approach_m]
+    return fits if len(fits) >= rule.min_boards else []
+
+
 def board_slots(settings: PropSettings, track: Track) -> list[Slot]:
-    """Braking boards before every sharp corner whose approach is long enough for each."""
+    """Braking boards before every braking corner, each its distance before the turn-in."""
     rule = settings.braking_board
     slots = []
     for corner in track.corners:
-        if corner.turn_deg < rule.min_turn_deg:
-            continue
-        for distance in rule.distances_m:
-            if distance + rule.margin_m <= corner.approach_m:
-                model = rule.model_format.format(int(distance))
-                s = track.wrap(corner.start - distance)
-                slots.append(
-                    Slot("braking_board", model, s, outside(corner.direction), FACE_ONCOMING)
-                )
+        for distance in board_distances(rule, corner, track.lap_m):
+            model = rule.model_format.format(int(distance))
+            s = track.wrap(corner.start - distance)
+            slots.append(Slot("braking_board", model, s, outside(corner.direction), FACE_ONCOMING))
     return slots
 
 

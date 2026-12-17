@@ -32,12 +32,24 @@ class GantryRule:
 
 @dataclass(frozen=True)
 class BoardRule:
-    """Braking boards before corners: model name per distance, which corners, spare room."""
+    """Braking boards before slow corners, counting down to the corner's turn-in (T-91).
+
+    A corner gets boards when it turns `min_turn_deg` or more on a radius of at most
+    `max_radius_m` (a corner drivers brake for), and its straight holds at least
+    `min_boards` of `distances_m` with `margin_m` to spare (a countdown is never one
+    lone board). Corners of at most `hairpin_radius_m` add a `hairpin_distance_m`
+    board. The output check fails a board more than `tolerance_m` from its distance.
+    """
 
     model_format: str
     distances_m: tuple[float, ...]
     min_turn_deg: float
     margin_m: float
+    max_radius_m: float
+    min_boards: int
+    hairpin_radius_m: float
+    hairpin_distance_m: float
+    tolerance_m: float
 
 
 @dataclass(frozen=True)
