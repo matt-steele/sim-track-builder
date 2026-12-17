@@ -19,6 +19,7 @@ from typing import Any
 
 import numpy as np
 
+from stb_plus.core.dds_chain import encode_chain_link
 from stb_plus.core.dds_encode import encode_dds
 from stb_plus.core.paint import TextureRecipe, apply_paint, even_out, renormalise, shrink
 from stb_plus.core.png import read_png
@@ -134,6 +135,8 @@ def build_texture(png: bytes, recipe: TextureRecipe) -> tuple[bytes, float]:
     gain = 1.0
     if recipe.paint is not None:
         pixels = apply_paint(pixels, recipe.paint)
+        if recipe.paint.mesh is not None:
+            return encode_chain_link(pixels[:, :, :3], recipe.paint.mesh), gain
     elif recipe.mean_luma is not None:
         current = float(np.mean(pixels.astype(np.float64) @ LUMA))
         gain = recipe.mean_luma / max(current, 1e-6)
