@@ -27,6 +27,7 @@ mod spec;
 mod structure;
 #[cfg(test)]
 pub(crate) mod test_support;
+mod tunnel;
 
 pub use assemble::build_pit;
 pub use blend::{BLEND_STEP_M, blend_curve, locate_on_blend, min_radius_m, pushed};
@@ -51,8 +52,12 @@ pub use place::{beside_track, station_of, track_at_wrapped};
 pub use reverse::{PitReverseError, reversed_pit};
 pub use shape::{PitBox, PitPart, PitSample, PitShape, PitShapeError, PitWarning};
 pub use structure::{
-    BEAM_TILE_M, Beam, Part, PitStructure, Section, StructureLane, beam_meshes, bridge_beams,
-    road_bridge_beams, span_beams,
+    BEAM_TILE_M, Beam, MIN_HEADROOM_M, Part, PitStructure, Section, StructureLane, beam_meshes,
+    bridge_beams, road_beams, span_beams, tunnel_beams, tunnel_spec,
+};
+pub use tunnel::{
+    DEFAULT_ROOF_THICKNESS_M, DEFAULT_SIDE_GAP_M, DEFAULT_WALL_THICKNESS_M, ROOF_THICKNESS_RANGE_M,
+    SIDE_GAP_RANGE_M, Tunnel, WALL_THICKNESS_RANGE_M,
 };
 
 pub use check::{

@@ -8,7 +8,7 @@ use crate::export::{ExportError, ExportSpec};
 use crate::ground::{LandSources, LandSpec, Landform, build_land_shaped};
 use crate::kerb::KerbBands;
 use crate::layout::{Layout, PlanPoint};
-use crate::pit::road_bridge_beams;
+use crate::pit::road_beams;
 use crate::scene::{boundary_walls, road_strips};
 use crate::surface::RoadSurface;
 use crate::terrain::{Overpasses, RoadSample};
@@ -67,11 +67,14 @@ impl Editor {
             spec.scene.walls.extend(boundary_walls(&mesh));
         }
         spec.scene.land = Some(mesh);
-        // The bridges where the road passes over itself (T-220).
-        spec.scene.road_structure = road_bridge_beams(
+        // The bridges, and tunnels under them, where the road passes over itself (T-220, T-192).
+        spec.scene.road_structure = road_beams(
             road.frames(),
             !road.is_open(),
-            &self.document().road_bridge(),
+            (
+                &self.document().road_bridge(),
+                &self.document().road_tunnel(),
+            ),
         );
         Ok(spec)
     }

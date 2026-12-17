@@ -1,12 +1,10 @@
-//! The 3D preview's terrain (T-054 spike): ground round the track that meets the
-//! road, and one height handle that raises or lowers it. Plain Rust with no Godot
-//! types, so it is unit tested; `terrain_api.rs` only converts types.
+//! The 3D preview's terrain: ground round the track that meets the road. Plain Rust
+//! with no Godot types, so it is unit tested; `terrain_api.rs` only converts types.
 //!
-//! Edits are non-destructive: brushes change the *natural* ground, and the ground
-//! shown is always the natural ground conformed to the current road. So moving the
-//! road never loses sculpting, and sculpting never covers the road. The natural ground
-//! starts from the document's terrain points, curves, relief and imported ground (see
-//! `land`); a change to them rebuilds it, which also clears any unsaved brush sculpting.
+//! The ground shown is always the *natural* ground conformed to the current road, so
+//! moving the road never loses the ground's shape and the ground never covers the road.
+//! The natural ground is built from the document's terrain points, curves, relief and
+//! imported ground (see `land`); the preview holds no edit of its own (T-181).
 
 mod arrays;
 mod background;
@@ -18,17 +16,14 @@ mod road;
 mod trees;
 mod walls;
 
-use stb_core::handle::{AxisDrag, DragConstraint, Ray};
-
 use crate::session::describe_error;
 use grid::{bounds, covers};
 use stb_core::editor::LapSpan;
 use stb_core::kerb::KerbBands;
-use stb_core::math::{UP, Vec3};
 use stb_core::scene::{PitScene, WallBuild, land_plan};
 use stb_core::terrain::{
-    Brush, ConformSpec, Falloff, GridSpec, Heightfield, RoadSample, SeamShape, TerrainMeshSpec,
-    TileId, brush, raycast, tile_counts, tile_mesh, tiles_near,
+    ConformSpec, GridSpec, Heightfield, RoadSample, SeamShape, TerrainMeshSpec, TileId,
+    tile_counts, tile_mesh,
 };
 use stb_core::track::Frame;
 
@@ -42,8 +37,6 @@ pub use walls::WallArrays;
 pub const GRID_SPACING_M: f64 = 4.0;
 /// Ground kept round the track's bounding box, metres.
 pub const MARGIN_M: f64 = 200.0;
-/// Radius of the height handle's brush, metres.
-pub const BRUSH_RADIUS_M: f64 = 40.0;
 /// Farthest the mouse ray looks for the ground, metres.
 pub const MAX_RAY_M: f64 = 20_000.0;
 /// How far the preview ground sits under the road, metres: deeper than the
@@ -52,27 +45,7 @@ pub const PREVIEW_SINK_M: f64 = 0.25;
 /// Material index the preview tiles carry (the preview has one ground material).
 const GROUND_MATERIAL: i32 = 0;
 
-/// What a click in the 3D view did.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Pick {
-    /// The click hit neither the handle nor the ground.
-    Nothing,
-    /// The click hit the ground, and the handle moved there.
-    Moved,
-    /// The click grabbed the handle; mouse moves now drag it.
-    Grabbed,
-}
-
-/// A height drag in progress.
-#[derive(Debug, Clone, Copy)]
-struct HeightDrag {
-    /// Turns mouse rays into metres moved up or down.
-    constraint: AxisDrag,
-    /// The natural height of the handle's node when the drag began, metres.
-    start_m: f64,
-}
-
-/// The preview terrain and its handle.
+/// The preview terrain.
 #[derive(Debug, Clone)]
 pub struct TerrainSession {
     /// The sculpted ground, before it is fitted to the road. `None` until a road is set.
@@ -90,14 +63,8 @@ pub struct TerrainSession {
     closed: bool,
     /// How the ground is cut into meshes.
     tiling: TerrainMeshSpec,
-    /// The handle's brush.
-    brush: Brush,
     /// How the ground meets the road.
     conform: ConformSpec,
-    /// The grid node the handle sits on.
-    handle: Option<(usize, usize)>,
-    /// The drag in progress, if any.
-    drag: Option<HeightDrag>,
     /// What the natural ground is built from: terrain points, curves, relief and
     /// imported ground (ground model, L 3/4; T-042; T-058).
     sources: land::LandInputs,
@@ -115,6 +82,8 @@ pub struct TerrainSession {
     edge_lines: bool,
     /// The bridge built where the road passes over itself (T-220).
     road_bridge: stb_core::pit::Bridge,
+    /// The tunnel built under the road's bridge decks (T-192).
+    road_tunnel: stb_core::pit::Tunnel,
     /// Fitting the ground to the road on a worker thread (T-183); see `background`.
     background: background::Background,
 }
@@ -130,13 +99,7 @@ impl Default for TerrainSession {
             shapes: Vec::new(),
             closed: false,
             tiling: TerrainMeshSpec::new(GROUND_MATERIAL),
-            brush: Brush {
-                radius_m: BRUSH_RADIUS_M,
-                falloff: Falloff::Smooth,
-            },
             conform: land::preview_conform(),
-            handle: None,
-            drag: None,
             sources: land::LandInputs::default(),
             kerbs: KerbBands::default(),
             lap: None,
@@ -145,6 +108,7 @@ impl Default for TerrainSession {
             pit: None,
             edge_lines: stb_core::editor::EDGE_LINES_DEFAULT,
             road_bridge: stb_core::pit::Bridge::default(),
+            road_tunnel: stb_core::pit::Tunnel::default(),
             background: background::Background::default(),
         }
     }
@@ -186,7 +150,6 @@ impl TerrainSession {
             && self.shapes == shapes
             && !self.background.failed;
         if self.shown.is_some() && same {
-            self.drag = None;
             return Ok(Vec::new());
         }
         let mut road: Vec<RoadSample> = frames
@@ -208,11 +171,9 @@ impl TerrainSession {
                 GridSpec::around(lo, hi, MARGIN_M, GRID_SPACING_M).map_err(describe_error)?;
             self.natural = Some(Heightfield::flat(spec, 0.0).map_err(describe_error)?);
             self.apply_land();
-            self.handle = None;
         }
         (self.road, self.frames, self.closed) = (road, frames.to_vec(), closed);
         self.shapes = shapes.to_vec();
-        self.drag = None;
         self.reconform();
         Ok(self.changed_tiles(before.as_ref()))
     }
@@ -253,97 +214,6 @@ impl TerrainSession {
     #[must_use]
     pub fn road(&self) -> &[RoadSample] {
         &self.road
-    }
-
-    /// The handle's position on the shown ground, if it has been placed.
-    #[must_use]
-    pub fn handle_position(&self) -> Option<Vec3> {
-        let (hf, (col, row)) = (self.shown.as_ref()?, self.handle?);
-        Some(hf.node_position(col, row))
-    }
-
-    /// Handles a click: grabs the handle if `ray` passes within `grab_radius_m`
-    /// of its knob (`knob_height_m` above the ground point), else moves the
-    /// handle to the ground under the ray. The UI sizes the knob for the camera.
-    pub fn pick(&mut self, ray: &Ray, knob_height_m: f64, grab_radius_m: f64) -> Pick {
-        // The handle wins over the ground behind it.
-        if self.grab(ray, knob_height_m, grab_radius_m) {
-            Pick::Grabbed
-        } else if self.place(ray) {
-            Pick::Moved
-        } else {
-            Pick::Nothing
-        }
-    }
-
-    /// Starts a height drag if `ray` passes within `grab_radius_m` of the knob
-    /// (`knob_height_m` above the handle's ground point); returns whether it did.
-    /// A ray straight down the handle's axis cannot drive a drag, so it does not grab.
-    pub fn grab(&mut self, ray: &Ray, knob_height_m: f64, grab_radius_m: f64) -> bool {
-        let Some(at) = self.handle_position() else {
-            return false;
-        };
-        let knob = at + UP * knob_height_m;
-        let constraint = match ray.hit_sphere(knob, grab_radius_m) {
-            Some(_) => AxisDrag::begin(knob, UP, ray),
-            None => None,
-        };
-        let Some(constraint) = constraint else {
-            return false;
-        };
-        let natural = self.natural.as_ref().map_or(0.0, |n| n.sample(at.x, at.z));
-        self.drag = Some(HeightDrag {
-            constraint,
-            start_m: natural,
-        });
-        true
-    }
-
-    /// Moves the handle to the ground node under `ray`; false when the ray misses the ground.
-    pub fn place(&mut self, ray: &Ray) -> bool {
-        let Some(hf) = self.shown.as_ref() else {
-            return false;
-        };
-        let Some(hit) = raycast(hf, ray, MAX_RAY_M) else {
-            return false;
-        };
-        self.handle = Some(hf.nearest_node(hit.x, hit.z));
-        true
-    }
-
-    /// Drags the grabbed handle to follow `ray`. Returns the indexes of the
-    /// tiles that changed (to rebuild), empty when nothing is being dragged.
-    pub fn drag_to(&mut self, ray: &Ray) -> Vec<usize> {
-        // Move the natural ground under the handle, then refit and list the touched tiles.
-        let (Some(drag), Some(node), Some(natural)) =
-            (self.drag, self.handle, self.natural.as_mut())
-        else {
-            return Vec::new();
-        };
-        let Some(moved) = drag.constraint.update(ray) else {
-            return Vec::new();
-        };
-        if brush::raise_to(natural, node, drag.start_m + moved, &self.brush).is_err() {
-            return Vec::new();
-        }
-        let centre = natural.node_position(node.0, node.1);
-        if let Some(every) = self.reconform_now() {
-            return every;
-        }
-        let (cols, _) = self.tile_counts();
-        let Some(hf) = self.shown.as_ref() else {
-            return Vec::new();
-        };
-        tiles_near(hf, &self.tiling, centre.x, centre.z, self.brush.radius_m)
-            .unwrap_or_default()
-            .into_iter()
-            .map(|id| id.row * cols + id.col)
-            .collect()
-    }
-
-    /// Ends a drag; returns whether one was in progress.
-    pub fn end_drag(&mut self) -> bool {
-        self.drag.take().is_some()
     }
 }
 

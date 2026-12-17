@@ -97,19 +97,7 @@ impl TerrainSession {
     /// with background fitting on and ground already shown on the same grid, by
     /// leaving a job for [`ConformQueue::send`] and keeping the old ground meanwhile.
     pub(super) fn reconform(&mut self) {
-        self.refit(true);
-    }
-
-    /// As [`TerrainSession::reconform`], but always at once: for the height handle's
-    /// drag, which shows its result under the mouse on every move. When the ground it
-    /// replaces was stale (a background fit was on its way, or failed), the change
-    /// reaches beyond the drag, so this returns every tile that changed; otherwise
-    /// `None`, and the caller redraws the tiles near the drag.
-    pub(super) fn reconform_now(&mut self) -> Option<Vec<usize>> {
-        let stale = self.background.shown_at != self.background.generation;
-        let before = if stale { self.shown.clone() } else { None };
-        self.refit(false);
-        stale.then(|| self.changed_tiles(before.as_ref()))
+        self.refit();
     }
 
     /// Whether the shown ground is behind the newest fit asked for: one is on its way,
@@ -119,9 +107,9 @@ impl TerrainSession {
         self.background.shown_at != self.background.generation
     }
 
-    /// Refits the shown ground; on a worker only when `may_wait` and background
-    /// fitting is on (see [`TerrainSession::reconform`]).
-    fn refit(&mut self, may_wait: bool) {
+    /// Refits the shown ground; on a worker when background fitting is on (see
+    /// [`TerrainSession::reconform`]).
+    fn refit(&mut self) {
         self.background.generation += 1;
         self.background.failed = false;
         let Some(natural) = self.natural.clone() else {
@@ -139,7 +127,7 @@ impl TerrainSession {
             .shown
             .as_ref()
             .is_some_and(|shown| shown.spec() == job.natural.spec());
-        if may_wait && self.background.on && same_grid {
+        if self.background.on && same_grid {
             self.background.waiting = Some(job);
         } else {
             // Fitted now; this also supersedes any fit still on its way.

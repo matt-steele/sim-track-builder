@@ -33,6 +33,7 @@ pub use grid::{GridSpec, Heightfield};
 pub use mesh::{TerrainMeshSpec, TileId, terrain_meshes, tile_counts, tile_mesh, tiles_near};
 pub use overpass::{
     MAX_SPAN_REACH_M, OVERPASS_CLEARANCE_M, Overpasses, SPAN_SHOULDER_M, SPAN_SLOPE,
+    TUNNEL_MARGIN_M, TunnelSpec,
 };
 pub use raycast::{MAX_RAY_STEPS, raycast};
 pub use shape::{DEFAULT_FALLOFF_M, DEFAULT_HOLD_M, MAX_SHAPE_M, SeamShape, ShapeProfile};

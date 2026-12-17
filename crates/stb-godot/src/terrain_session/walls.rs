@@ -4,7 +4,7 @@
 
 use stb_core::kn5::MAX_MESH_VERTICES;
 use stb_core::math::Vec3;
-use stb_core::pit::{Bridge, beam_meshes, road_bridge_beams};
+use stb_core::pit::{Bridge, Tunnel, beam_meshes, road_beams};
 use stb_core::scene::WallBuild;
 use stb_core::wall::{WallKind, wall_meshes};
 
@@ -41,10 +41,11 @@ impl TerrainSession {
             .collect()
     }
 
-    /// Sets the bridge built where the road passes over itself (T-220). It changes no
-    /// ground, so no tiles need redrawing; redraw the walls.
-    pub fn set_road_bridge(&mut self, bridge: Bridge) {
-        self.road_bridge = bridge;
+    /// Sets the bridge built where the road passes over itself (T-220) and the tunnel
+    /// under its decks (T-192). They change no ground, so no tiles need redrawing; redraw
+    /// the walls.
+    pub fn set_road_structure(&mut self, (bridge, tunnel): (Bridge, Tunnel)) {
+        (self.road_bridge, self.road_tunnel) = (bridge, tunnel);
     }
 
     /// The bridge parts' mesh arrays, drawn with the concrete wall material: the pit
@@ -52,7 +53,11 @@ impl TerrainSession {
     /// the heights the export gives them.
     fn structure_arrays(&self) -> Vec<WallArrays> {
         let pit = self.pit.as_ref().map_or(&[][..], |p| &p.structure[..]);
-        let road = road_bridge_beams(&self.frames, self.closed, &self.road_bridge);
+        let road = road_beams(
+            &self.frames,
+            self.closed,
+            (&self.road_bridge, &self.road_tunnel),
+        );
         pit.iter()
             .chain(&road)
             .flat_map(|beam| beam_meshes(beam, WALL_MATERIAL, MAX_MESH_VERTICES))

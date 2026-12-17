@@ -1,16 +1,16 @@
-//! `TerrainPreview`: the 3D preview's terrain and height handle, as seen from
-//! `GDScript` (T-054 spike). Like `lib.rs` this only converts types; the logic is
+//! `TerrainPreview`: the 3D preview's terrain, as seen from
+//! `GDScript`. Like `lib.rs` this only converts types; the logic is
 //! in [`crate::terrain_session`], and the `GDScript` tests cover this file.
 
 use crate::TrackSession;
 use crate::glue::{image_dict, outcome, ray, to_vector3};
 use crate::shading_view::{TREE_PART, paint_part, wall_part};
-use crate::terrain_session::{ConformQueue, MeshArrays, Pick, TerrainSession, tree_card_arrays};
+use crate::terrain_session::{ConformQueue, MeshArrays, TerrainSession, tree_card_arrays};
 use godot::prelude::*;
 use stb_core::scenery::TreeSpecies;
 
 /// The preview terrain. Feed it the track with `set_track`, draw `tile_mesh(i)`
-/// for each tile and `road_mesh()`, and forward clicks and drags.
+/// for each tile and `road_mesh()`, and find the ground under a click with `ground_hit`.
 #[derive(GodotClass)]
 #[class(base=RefCounted, init)]
 pub struct TerrainPreview {
@@ -24,16 +24,6 @@ pub struct TerrainPreview {
 
 #[godot_api]
 impl TerrainPreview {
-    /// `pick` result: the click hit nothing.
-    #[constant]
-    const PICK_NOTHING: i64 = 0;
-    /// `pick` result: the handle moved to the clicked ground.
-    #[constant]
-    const PICK_MOVED: i64 = 1;
-    /// `pick` result: the handle was grabbed; send mouse moves to `drag_to`.
-    #[constant]
-    const PICK_GRABBED: i64 = 2;
-
     /// Takes the 3D road from the editor's track. Returns "" or the reason it failed.
     #[func]
     fn set_track(&mut self, track: Gd<TrackSession>) -> GString {
@@ -158,52 +148,6 @@ impl TerrainPreview {
         })
     }
 
-    /// Whether the handle has been placed.
-    #[func]
-    fn has_handle(&self) -> bool {
-        self.terrain.handle_position().is_some()
-    }
-
-    /// The handle's position, world metres (zero before it is placed).
-    #[func]
-    fn handle_position(&self) -> Vector3 {
-        self.terrain
-            .handle_position()
-            .map_or(Vector3::ZERO, to_vector3)
-    }
-
-    /// Handles a click along the camera ray, with the handle's knob
-    /// `knob_height_m` above the ground and `grab_radius_m` round: one of the `PICK_` constants.
-    #[func]
-    fn pick(
-        &mut self,
-        origin: Vector3,
-        direction: Vector3,
-        knob_height_m: f64,
-        grab_radius_m: f64,
-    ) -> i64 {
-        let r = ray(origin, direction);
-        match self.terrain.pick(&r, knob_height_m, grab_radius_m) {
-            Pick::Nothing => Self::PICK_NOTHING,
-            Pick::Moved => Self::PICK_MOVED,
-            Pick::Grabbed => Self::PICK_GRABBED,
-        }
-    }
-
-    /// Grabs the handle's knob if the camera ray passes within `grab_radius_m`
-    /// of it (`knob_height_m` above the ground); returns whether it did.
-    #[func]
-    fn grab(
-        &mut self,
-        origin: Vector3,
-        direction: Vector3,
-        knob_height_m: f64,
-        grab_radius_m: f64,
-    ) -> bool {
-        let r = ray(origin, direction);
-        self.terrain.grab(&r, knob_height_m, grab_radius_m)
-    }
-
     /// The ground under the camera ray as `{hit, at}` (`at` in world metres), moving
     /// nothing: where the Land terrain tool adds or picks a point.
     #[func]
@@ -219,20 +163,6 @@ impl TerrainPreview {
     #[func]
     fn ground_height(&self, x: f64, z: f64) -> f64 {
         self.terrain.ground_height(x, z).unwrap_or(0.0)
-    }
-
-    /// Moves the handle to the ground under the camera ray; false when it misses.
-    #[func]
-    fn place(&mut self, origin: Vector3, direction: Vector3) -> bool {
-        self.terrain.place(&ray(origin, direction))
-    }
-
-    /// Drags the grabbed handle along the camera ray; returns the tiles to rebuild.
-    #[func]
-    fn drag_to(&mut self, origin: Vector3, direction: Vector3) -> PackedInt32Array {
-        let changed = self.terrain.drag_to(&ray(origin, direction));
-        self.queue.send(&mut self.terrain);
-        changed.into_iter().map(|i| i as i32).collect()
     }
 
     /// Fits the ground to the road on a worker thread after each edit (T-183): an edit
@@ -260,12 +190,6 @@ impl TerrainPreview {
     #[func]
     fn ground_busy(&self) -> bool {
         self.queue.busy() || self.terrain.conform_waiting()
-    }
-
-    /// Ends a drag; false when none was in progress.
-    #[func]
-    fn end_drag(&mut self) -> bool {
-        self.terrain.end_drag()
     }
 }
 
@@ -320,8 +244,8 @@ impl TerrainPreview {
         self.terrain.set_pit(track.session.pit_scene());
         // The white edge line, if the track has it (T-231).
         self.terrain.set_edge_lines(doc.edge_lines());
-        // The bridge where the road passes over itself (T-220).
-        self.terrain.set_road_bridge(doc.road_bridge());
+        // The bridge where the road passes over itself (T-220), and the tunnel under it (T-192).
+        self.terrain.set_road_structure(doc.road_structure());
         // A refit left waiting goes to the worker now.
         self.queue.send(&mut self.terrain);
         changed.sort_unstable();

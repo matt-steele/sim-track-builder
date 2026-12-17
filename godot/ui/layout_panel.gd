@@ -16,8 +16,8 @@ const EDGE_LINES_TEXT := "White edge line"
 const EDGE_LINES_TIP := "Paints the 5 inch white line along both edges of the racing surface, as every competition circuit has. Turn it off for a club track without it."
 
 ## The heading over the bridge settings, and what they are for (T-220).
-const ROAD_BRIDGE_TEXT := "Bridge where the road crosses itself"
-const ROAD_BRIDGE_TIP := "Where one stretch of road passes over another, the upper one gets a deck slab, parapets, abutments and, if you set a spacing, piers. A size of 0 leaves that part out."
+const ROAD_BRIDGE_TEXT := "Bridge or tunnel where the road crosses itself"
+const ROAD_BRIDGE_TIP := "Where one stretch of road passes over another, the upper one gets a deck slab, parapets, abutments and, if you set a spacing, piers. A size of 0 leaves that part out. Give the tunnel a wall thickness and the lower road is roofed and walled in under the deck."
 
 ## The button that moves a far pit lane to the start line.
 const PIT_TO_START_TEXT := "Move pit lane to the start"

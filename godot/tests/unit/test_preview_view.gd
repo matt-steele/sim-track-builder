@@ -31,17 +31,10 @@ func _motion(at: Vector2, relative := Vector2.ZERO) -> InputEventMouseMotion:
 	return e
 
 
-## Clicks the ground well outside the stadium so the handle is placed there.
-func _place_handle(view: SubViewportContainer) -> void:
-	var pixel: Vector2 = view.camera.unproject_position(view.orbit.target + Vector3(0, 0, -200))
-	view.handle_input(_button(MOUSE_BUTTON_LEFT, true, pixel))
-	view.handle_input(_button(MOUSE_BUTTON_LEFT, false, pixel))
-
-
 func test_init_builds_the_scene() -> void:
 	var view: SubViewportContainer = add(PreviewView.new())
 	check(view.stretch and view.viewport.own_world_3d, "viewport")
-	check(view.camera.get_parent() == view.viewport and view.handle.get_parent() == view.world, "camera or handle")
+	check(view.camera.get_parent() == view.viewport, "camera")
 	check(view.trees.get_parent() == view.world and view.trees.track_materials == view.track_materials, "trees")
 	check(view._hint.text == PreviewView.HINT_TEXT, "hint")
 
@@ -240,15 +233,11 @@ func test_frame_targets_the_track_and_skips_an_empty_scene() -> void:
 	check(empty.orbit.target == before, "framed nothing")
 
 
-func test_apply_camera_and_sync_handle() -> void:
+func test_apply_camera_follows_the_orbit() -> void:
 	var view := _view()
 	view.orbit.distance = 321.0
 	view._apply_camera()
 	check(view.camera.transform.is_equal_approx(view.orbit.transform()), "camera")
-	check(not view.handle.visible, "handle shown before it is placed")
-	_place_handle(view)
-	view._sync_handle()
-	check(view.handle.visible, "handle hidden after placing")
 
 
 func test_gui_input_and_handle_input_route_events() -> void:
@@ -280,7 +269,7 @@ func test_trackpad_pinch_and_scroll_move_the_camera() -> void:
 	check(view.handle_input(scroll) and view.orbit.target != target, "two-finger scroll did not pan")
 
 
-func test_left_drag_on_the_ground_pans_without_placing() -> void:
+func test_left_drag_on_the_ground_pans() -> void:
 	var view := _view()
 	var target: Vector3 = view.orbit.target
 	var from: Vector2 = view.camera.unproject_position(target + Vector3(0, 0, -200))
@@ -288,35 +277,6 @@ func test_left_drag_on_the_ground_pans_without_placing() -> void:
 	check(view.handle_input(_motion(from + Vector2(30, 0), Vector2(30, 0))), "drag not used")
 	view.handle_input(_button(MOUSE_BUTTON_LEFT, false, from + Vector2(30, 0)))
 	check(view.orbit.target != target, "left drag did not pan")
-	check(not view.preview.has_handle(), "a drag placed the handle")
-
-
-func test_left_click_places_then_drag_raises_the_ground() -> void:
-	var view := _view()
-	_place_handle(view)
-	check(view.preview.has_handle(), "not placed")
-	# Look at the handle from low down at the side so the knob drag is well conditioned.
-	var ground: Vector3 = view.preview.handle_position()
-	view.orbit.target = ground
-	view.orbit.pitch = view.orbit.MIN_PITCH
-	view.orbit.distance = 80.0
-	view._apply_camera()
-	var knob_px: Vector2 = view.camera.unproject_position(view.handle.knob_position())
-	check(view._on_left(true, knob_px), "press not handled")
-	check(view._dragging, "knob not grabbed")
-	var up_px: Vector2 = view.camera.unproject_position(view.handle.knob_position() + Vector3(0, 5, 0))
-	check(view.handle_input(_motion(up_px)), "drag not handled")
-	check(view.preview.handle_position().y > 1.0, "ground not raised")
-	check(view._on_left(false, up_px), "release did not end the drag")
-	check(not view._dragging, "still dragging")
-	check(view.preview.handle_position().y > 1.0, "release moved the handle")
-
-
-func test_drag_handle_rebuilds_and_syncs() -> void:
-	var view := _view()
-	# With nothing grabbed the drag is a no-op that still reports it was handled.
-	check(view._drag_handle(Vector2(10, 10)), "not handled")
-	check(not view.handle.visible, "handle shown without a placement")
 
 
 ## The preview in elevation mode with one point 100 m along the stadium, seen from
@@ -433,15 +393,13 @@ func test_areas_are_drawn_and_their_knobs_show_while_editing() -> void:
 	check(view.areas._meshes.size() == 1, "ground hidden when not editing")
 
 
-func test_a_click_on_bare_ground_while_editing_areas_places_no_terrain_handle() -> void:
+func test_a_click_on_bare_ground_while_editing_areas_reports_no_pick() -> void:
 	var view := _runoff_view()
 	var picked := [0]
 	view.runoff_picked.connect(func(_id: String) -> void: picked[0] += 1)
-	var had_handle: bool = view.preview.has_handle()
 	var pixel := Vector2(300, 380)
 	check(view.handle_input(_button(MOUSE_BUTTON_LEFT, true, pixel)), "press used")
 	check(view.handle_input(_button(MOUSE_BUTTON_LEFT, false, pixel)), "release used")
-	check(view.preview.has_handle() == had_handle, "a terrain handle was placed")
 	check(picked[0] == 0, "bare ground reported a pick")
 
 
@@ -716,7 +674,6 @@ func test_terrain_click_adds_a_point_and_never_places_the_handle() -> void:
 	view.terrain_adding = true
 	_click(view, _pixel_over(view, spot[0]))
 	check(tapped.size() == 1 and tapped[0].distance_to(spot[0]) < 1.0, "not tapped at the spot")
-	check(not view.preview.has_handle(), "handle placed while editing points")
 
 
 func test_terrain_click_picks_the_point_and_a_drag_pans() -> void:

@@ -48,6 +48,9 @@ pub struct Overpasses {
     /// Per sample, the plan gap between its footprint and that lower road's, metres;
     /// negative where they overlap (T-220).
     gap: Vec<f64>,
+    /// Per sample, the height of the bridge deck over it where a tunnel was asked for and
+    /// the sample is in its stretch under that deck (T-192); empty when none was.
+    covered: Vec<Option<f64>>,
     /// Whether the road is a closed loop.
     closed: bool,
 }
@@ -61,6 +64,14 @@ impl Overpasses {
     /// loop repeats its first sample at the end).
     #[must_use]
     pub fn find(samples: &[RoadSample]) -> Self {
+        Self::find_with(samples, None)
+    }
+
+    /// [`Self::find`], also finding (when `tunnel` is given) the stretches of road that
+    /// run under a deck standing at least the tunnel's depth over them (T-192): the
+    /// samples there are [covered](Self::covered_under_m).
+    #[must_use]
+    pub fn find_with(samples: &[RoadSample], tunnel: Option<TunnelSpec>) -> Self {
         // Step 1: the distinct samples and how far along the road each lies.
         let closed =
             samples.len() > 2 && samples[0].position == samples[samples.len() - 1].position;
@@ -82,12 +93,16 @@ impl Overpasses {
                 clear: vec![false; count],
                 under: vec![0.0; count],
                 gap: vec![0.0; count],
+                covered: Vec::new(),
                 closed,
             };
         }
         // Step 2: how each sample passes the road under it, and which are the decks.
         let passes = passes_of(samples, &along, lap);
         let clear = clear_samples(&passes, &along, lap);
+        let covered = tunnel.map_or_else(Vec::new, |spec| {
+            tunnel::cover(samples, &passes, &clear, (&spec, closed))
+        });
         let under = passes
             .iter()
             .map(|p| p.0.map_or(0.0, |p| p.below_m))
@@ -100,6 +115,7 @@ impl Overpasses {
             clear,
             under,
             gap,
+            covered,
             closed,
         }
     }
@@ -227,23 +243,11 @@ fn clear_samples(passes: &[(Option<Pass>, bool)], along: &[f64], lap: f64) -> Ve
         .collect()
 }
 
-/// Plan distance along `samples` to each sample from the first, metres.
-fn distances_along(samples: &[RoadSample]) -> Vec<f64> {
-    let mut along = Vec::with_capacity(samples.len());
-    let mut total = 0.0;
-    for (i, s) in samples.iter().enumerate() {
-        if i > 0 {
-            let p = samples[i - 1].position;
-            total += (s.position.x - p.x).hypot(s.position.z - p.z);
-        }
-        along.push(total);
-    }
-    along
-}
-
 /// Another stretch of road passing under a sample.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Pass {
+    /// The lower road's segment (its first sample's index) the deck passes closest to.
+    segment: usize,
     /// How far from the lower road, in plan, the deck stands clear, metres.
     reach_m: f64,
     /// Whether the two roads overlap in plan there (the crossing itself).
@@ -305,6 +309,7 @@ fn passes_under(
     let over = plan_m.min(segments_apart(deck, next, a, b)) < overlap_m;
     let gap_m = plan_m - deck.half_width_m - a.half_width_m.max(b.half_width_m);
     (apart.min(lap - apart) > SAME_STRETCH_FACTOR * reach_m).then_some(Pass {
+        segment,
         reach_m,
         over,
         below_m,
@@ -312,44 +317,12 @@ fn passes_under(
     })
 }
 
-/// The plan distance between the segments `p`-`q` and `a`-`b`, metres: zero where they
-/// cross, otherwise the least distance from an end of one to the other.
-fn segments_apart(p: &RoadSample, q: &RoadSample, a: &RoadSample, b: &RoadSample) -> f64 {
-    // Each segment's ends on opposite sides of the other's line: they cross.
-    let side = |o: &RoadSample, e: &RoadSample, x: &RoadSample| {
-        (e.position.x - o.position.x) * (x.position.z - o.position.z)
-            - (e.position.z - o.position.z) * (x.position.x - o.position.x)
-    };
-    if side(p, q, a) * side(p, q, b) < 0.0 && side(a, b, p) * side(a, b, q) < 0.0 {
-        return 0.0;
-    }
-    [
-        closest(p, a, b).1,
-        closest(q, a, b).1,
-        closest(a, p, q).1,
-        closest(b, p, q).1,
-    ]
-    .into_iter()
-    .fold(f64::INFINITY, f64::min)
-}
-
-/// How far along the segment from `a` to `b` (0 to 1) lies the point closest in plan
-/// to `p`, and the plan distance to it, metres.
-fn closest(p: &RoadSample, a: &RoadSample, b: &RoadSample) -> (f64, f64) {
-    let (dx, dz) = (b.position.x - a.position.x, b.position.z - a.position.z);
-    let len2 = dx * dx + dz * dz;
-    let t = if len2 > 0.0 {
-        (((p.position.x - a.position.x) * dx + (p.position.z - a.position.z) * dz) / len2)
-            .clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
-    let (cx, cz) = (a.position.x + dx * t, a.position.z + dz * t);
-    (t, (p.position.x - cx).hypot(p.position.z - cz))
-}
-
 mod cells;
+mod geometry;
+mod tunnel;
 use cells::Cells;
+use geometry::{closest, distances_along, segments_apart};
+pub use tunnel::{TUNNEL_MARGIN_M, TunnelSpec};
 
 #[cfg(test)]
 mod tests;

@@ -1,8 +1,7 @@
 ## The 3D preview (T-054 spike, groundwork for VIZ-7 and the elevation mode):
 ## the road and the ground round it, drawn from the Rust core's meshes, with an
-## orbit camera and one height handle. Click the ground to move the handle there,
-## drag its knob up or down to raise or lower the ground; the ground always meets
-## the road. Navigation matches the map (see orbit_controls.gd), and F frames the track.
+## orbit camera. The ground always meets the road and holds no edit of its own: it is
+## reshaped only through saved, undoable terrain points (T-181). Navigation matches the map (see orbit_controls.gd), and F frames the track.
 ##
 ## Look (T-057): the road, ground and areas are drawn with our own track shaders
 ## (godot/shaders/), from the same AC materials and textures the export writes,
@@ -32,7 +31,7 @@
 ## wall material, standing on the ground shown here.
 ##
 ## Land terrain points (T-178): with `terrain_editing` on, each point shows as a pin
-## (land_markers.gd) and clicks belong to the points, never the old ground handle: a
+## (land_markers.gd) and clicks belong to the points: a
 ## click picks a pin (or the point nearest the ground clicked), and with `terrain_adding`
 ## on it adds a point there. Both go through the Land terrain card, so they can be undone.
 extends SubViewportContainer
@@ -56,7 +55,6 @@ signal terrain_point_picked(id: String)
 
 const OrbitCamera := preload("res://ui/preview3d/orbit_camera.gd")
 const MeshBuilder := preload("res://ui/preview3d/mesh_builder.gd")
-const HeightHandle := preload("res://ui/preview3d/height_handle.gd")
 const OrbitControls := preload("res://ui/preview3d/orbit_controls.gd")
 const ElevationKnobs := preload("res://ui/preview3d/elevation_knobs.gd")
 const AreaLayer := preload("res://ui/preview3d/area_layer.gd")
@@ -81,7 +79,7 @@ const ORBIT_FOV_DEG := 75.0
 const CAMERA_NEAR_M := 1.0
 const CAMERA_FAR_M := 30000.0
 ## The controls hint in the corner: text, font size and inset, pixels.
-const HINT_TEXT := "Click ground: place handle · Drag knob: raise or lower · Drag or two-finger scroll: pan · Pinch or wheel: zoom toward the cursor · Option/Alt+drag, right-drag or Shift+scroll: turn · F: frame"
+const HINT_TEXT := "Drag or two-finger scroll: pan · Pinch or wheel: zoom toward the cursor · Option/Alt+drag, right-drag or Shift+scroll: turn · F: frame"
 const HINT_ELEVATION_TEXT := "Drag a knob: raise or lower that edge · Drag the arrow: slide the point · Add point, then click the road: add one · Drag elsewhere: pan · Option/Alt+drag or right-drag: turn · F: frame"
 const HINT_TERRAIN_TEXT := "Click a pin: select that point · Add point, then click the ground: add one · Drag: pan · Option/Alt+drag or right-drag: turn · F: frame"
 ## How near the clicked ground a terrain point must be to be picked, metres.
@@ -94,7 +92,6 @@ const HINT_INSET_PX := 8.0
 var preview := TerrainPreview.new()
 var orbit: RefCounted = OrbitCamera.new()
 var controls: RefCounted = OrbitControls.new(orbit)
-var handle: Node3D = HeightHandle.new()
 var knobs: Node3D = ElevationKnobs.new()
 var areas: Node3D = AreaLayer.new()
 var land_markers: Node3D = LandMarkers.new()
@@ -141,8 +138,6 @@ var _hint := Label.new()
 ## The track to show, and whether it changed since it was last drawn.
 var _session: TrackSession
 var _dirty := false
-## Whether the handle is being dragged.
-var _dragging := false
 ## Elevation mode: points shown and draggable, the next road click adds one, and the selection.
 var elevation_editing := false:
 	set = set_elevation_editing
@@ -195,7 +190,6 @@ func _init() -> void:
 	world.add_child(_wall_root)
 	trees.track_materials = track_materials
 	world.add_child(trees)
-	world.add_child(handle)
 	knobs.visible = false
 	world.add_child(knobs)
 	world.add_child(areas)
@@ -287,7 +281,6 @@ func rebuild() -> String:
 	sync_pit_paint()
 	sync_walls()
 	trees.sync(preview)
-	_sync_handle()
 	_sync_knobs()
 	_sync_areas()
 	_sync_land_markers()
@@ -449,14 +442,13 @@ func _ground_under(pixel: Vector2) -> Variant:
 
 
 ## Starts the driver's-eye view along the racing line (T-045). Does nothing when the track
-## has no line. The handle and knobs hide, since there is nothing to edit from the road.
+## has no line. The knobs hide, since there is nothing to edit from the road.
 func start_drive() -> void:
 	if _session == null or not drive.start(_session):
 		return
 	camera.fov = drive.camera.FIELD_OF_VIEW_DEG
 	camera.near = DRIVE_NEAR_M
 	options.visible = false
-	handle.visible = false
 	_sync_hint()
 	grab_focus()
 	_apply_camera()
@@ -509,11 +501,10 @@ func _show_new_ground() -> void:
 
 
 ## Moves the Camera3D to the orbit camera's pose, or the driver's eyes while driving, and
-## resizes the handle and knobs to match.
+## resizes the knobs and pins to match.
 func _apply_camera() -> void:
 	var driven: Variant = drive.camera_transform(world.transform) if drive.active else null
 	camera.transform = driven if driven != null else orbit.transform()
-	_sync_handle()
 	knobs.rescale(_eye())
 	areas.rescale(_eye())
 	land_markers.rescale(_eye())
@@ -578,7 +569,7 @@ func _sync_land_markers() -> void:
 	land_markers.show_points(_session.land_points(), preview.ground_height, terrain_selected, _eye())
 
 
-## The hint for the mode: elevation, drivable areas, terrain points, else the terrain handle's.
+## The hint for the mode: elevation, drivable areas, terrain points, else the orbit view's.
 func _sync_hint() -> void:
 	if drive.active:
 		_hint.text = HINT_DRIVE_TEXT
@@ -661,15 +652,6 @@ func _refresh_drive() -> void:
 		_apply_camera()
 
 
-## Shows the handle where the core says it is, sized for the camera.
-func _sync_handle() -> void:
-	if preview.has_handle():
-		var ground: Vector3 = preview.handle_position()
-		handle.place(ground, _eye().distance_to(ground))
-	else:
-		handle.visible = false
-
-
 func _gui_input(event: InputEvent) -> void:
 	if handle_input(event):
 		accept_event()
@@ -684,8 +666,6 @@ func handle_input(event: InputEvent) -> bool:
 		return used_by_drive
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		return _on_left(event.pressed, event.position)
-	if event is InputEventMouseMotion and _dragging:
-		return _drag_handle(event.position)
 	if event is InputEventMouseMotion and _elevation_dragging:
 		return _drag_elevation(event.position)
 	if event is InputEventMouseMotion and _runoff_dragging:
@@ -705,43 +685,22 @@ func handle_input(event: InputEvent) -> bool:
 	return used
 
 
-## A left press grabs the knob, or starts a press that pans if dragged; a release
-## ends a knob drag, or places the handle when the press did not move.
+## Routes a left press or release to the tool being edited; with none, the press pans
+## if dragged and a plain click does nothing.
 func _on_left(pressed: bool, pixel: Vector2) -> bool:
 	var origin := _ray_origin(pixel)
 	var direction := _ray_direction(pixel)
 	# While areas are edited, every left press and release belongs to them: a knob drags,
-	# bare ground pans, and nothing drops the terrain handle (T-131).
+	# bare ground pans (T-131).
 	if runoff_editing or _runoff_dragging:
 		return _on_left_runoff(pressed, pixel, origin, direction)
 	if elevation_editing:
 		return _on_left_elevation(pressed, pixel, origin, direction)
-	# Terrain points own every click while they are edited, so a click can never drop
-	# the old handle, whose sculpting is neither saved nor undoable (T-178).
+	# Terrain points own every click while they are edited (T-178).
 	if terrain_editing:
 		return _on_left_terrain(pressed, pixel, origin, direction)
-	if pressed:
-		var knob_height: float = handle.knob_position().y - handle.position.y
-		_dragging = preview.grab(origin, direction, knob_height, handle.grab_radius())
-		handle.set_hot(_dragging)
-		controls.left(not _dragging, pixel)
-		return true
-	var was_click: bool = not _dragging and not controls.left_dragged()
-	controls.left(false, pixel)
-	if _dragging:
-		_dragging = false
-		handle.set_hot(false)
-		return preview.end_drag()
-	if was_click and preview.place(origin, direction):
-		_sync_handle()
-	return true
-
-
-## Drags the grabbed knob to follow the mouse at `pixel`, rebuilding only the tiles that changed.
-func _drag_handle(pixel: Vector2) -> bool:
-	for index in preview.drag_to(_ray_origin(pixel), _ray_direction(pixel)):
-		update_tile(index)
-	_sync_handle()
+	# No tool: the press only starts a pan, which the camera controls decide on release.
+	controls.left(pressed, pixel)
 	return true
 
 

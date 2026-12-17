@@ -71,7 +71,7 @@ fn at(frame: &Frame, lateral: f64, y: f64) -> Vec3 {
 }
 
 /// The surface height at the left and right edges of `frame`, metres.
-fn edge_heights(frame: &Frame) -> (f64, f64) {
+pub(super) fn edge_heights(frame: &Frame) -> (f64, f64) {
     (
         frame.point_at(frame.half_width_left).y,
         frame.point_at(-frame.half_width_right).y,
@@ -80,7 +80,7 @@ fn edge_heights(frame: &Frame) -> (f64, f64) {
 
 /// A section of `frame` from `left_m` to `right_m` (positive to the left), the left
 /// and right sides' tops and bottoms given as heights.
-fn section(
+pub(super) fn section(
     frame: &Frame,
     (left_m, right_m): (f64, f64),
     tops: (f64, f64),
