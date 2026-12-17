@@ -56,7 +56,9 @@ func refresh() -> void:
 	show_all_button.disabled = layers.hidden_count() == 0
 
 
-## Opens the popover with its top right corner at `corner`, a point in window pixels.
-func open_at(corner: Vector2i) -> void:
+## Opens the popover just above `button`'s rectangle `anchor` (window pixels), its left
+## edges lined up, so it opens upward from a button in the bottom-left corner.
+func open_above(anchor: Rect2i) -> void:
 	refresh()
-	popup(Rect2i(Vector2i(corner.x - int(get_contents_minimum_size().x), corner.y), Vector2i.ZERO))
+	var height := int(get_contents_minimum_size().y)
+	popup(Rect2i(Vector2i(anchor.position.x, anchor.position.y - height - GAP), Vector2i.ZERO))

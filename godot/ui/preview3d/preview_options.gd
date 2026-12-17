@@ -1,12 +1,10 @@
 ## The 3D preview's small options row (U-23): a Relief switch (hillshade, tint and
-## contours) and the height exaggeration choice. It only reports choices; the preview
+## contours), the height exaggeration choice and the Sky button. It only reports choices; the preview
 ## view applies them.
 extends HBoxContainer
 
 ## The Relief switch changed.
 signal relief_changed(on: bool)
-## The Drive button was pressed: show the track from the driver's seat.
-signal drive_requested
 ## The Sky button was switched: show or hide the Sky card.
 signal sky_toggled(on: bool)
 ## A new height exaggeration was chosen; `factor` is the vertical scale (1 is true height).
@@ -21,13 +19,10 @@ const EXAGGERATION_TEXT := "Height"
 const RELIEF_TIP := "Shade the ground and draw contour lines so hills show up."
 const SKY_TEXT := "Sky"
 const SKY_TIP := "Set the place, date, time and weather: the sun, sky, clouds and shadows follow."
-const DRIVE_TEXT := "Drive the line"
-const DRIVE_TIP := "See the track from the driver's seat, moving along the racing line. There is no car simulation."
 const EXAGGERATION_TIP := "Stretch heights up to see small hills. The track data is not changed."
 
 var relief_box := CheckBox.new()
 var exaggeration_box := OptionButton.new()
-var drive_button := Button.new()
 var sky_button := Button.new()
 
 
@@ -55,8 +50,3 @@ func _init() -> void:
 	sky_button.focus_mode = Control.FOCUS_NONE
 	sky_button.toggled.connect(func(on: bool) -> void: sky_toggled.emit(on))
 	add_child(sky_button)
-	drive_button.text = DRIVE_TEXT
-	drive_button.tooltip_text = DRIVE_TIP
-	drive_button.focus_mode = Control.FOCUS_NONE
-	drive_button.pressed.connect(func() -> void: drive_requested.emit())
-	add_child(drive_button)
