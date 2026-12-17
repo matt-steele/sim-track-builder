@@ -26,6 +26,7 @@
       "format": "BC1",
       "tileM": 15.0,
       "meanLuma": 125,
+      "evenPx": 32,
       "source": {
         "asset": "Aerial Grass Rock",
         "author": "Rob Tuytel",
@@ -33,8 +34,8 @@
         "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_grass_rock/aerial_grass_rock_diff_1k.png",
         "md5": "c8e58b31d224fd27c5d8674ffb1c14e2"
       },
-      "sha256": "9c77fb153c6822a3c01d857c6e69641da8f632a81c530907a7c4c5dab5ea39a9",
-      "gain": 1.2975
+      "sha256": "4749119a3eb0e6639fc8ed7c8382191fa2c6efcf12cd0b78f3097cde6e35d349",
+      "gain": 1.3
     },
     {
       "role": "bare",
@@ -42,6 +43,7 @@
       "format": "BC1",
       "tileM": 20.0,
       "meanLuma": 140,
+      "evenPx": 32,
       "source": {
         "asset": "Aerial Ground Rock",
         "author": "Rob Tuytel",
@@ -49,8 +51,8 @@
         "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_ground_rock/aerial_ground_rock_diff_1k.png",
         "md5": "4b1684adf7379010299126dffc0ef364"
       },
-      "sha256": "223cd89453de06f7b4965095125b6f0df1d8f025327d10895d17d3feb6b54539",
-      "gain": 1.2883
+      "sha256": "f83b4d8a94aab55644fd9bf33bb2f44ad944e9fe48ed1575abb52d12b9be75ed",
+      "gain": 1.29
     }
   ]
 }

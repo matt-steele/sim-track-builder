@@ -10,13 +10,14 @@ carries on across it too.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from stb_plus.build.axes import to_blender
+from stb_plus.build.kn5_road import vertex_normals
 from stb_plus.build.physics import PhysicsMesh, physics_meshes
 from stb_plus.build.plan import BuildPlan, MeshData
 from stb_plus.build.road_look import LICENCE_FOLDER
@@ -26,18 +27,27 @@ from stb_plus.terrain import (
     EditorGround,
     Piece,
     TerrainBuild,
+    TerrainLook,
     TerrainOptions,
     TerrainPaint,
     TerrainSources,
+    build_horizon,
     build_terrain,
     default_terrain_look,
+    far_field,
     fit_frame,
     heightmap_field,
+    mean_rgb,
+    paint_horizon,
     paint_terrain,
 )
 
 TERRAIN_NAME = "terrain"
 """Object name of the terrain in the `.blend`."""
+HORIZON_NAME = "horizon"
+"""Object name of the horizon band in the `.blend`."""
+WHITE = np.array([255.0, 255.0, 255.0])
+"""Macro colour without an editor ground: white leaves the layers as they are."""
 GROUND_EXCLUDED = ("WALL",)
 """Physics surfaces that are not ground (they stand up from it)."""
 EDITOR_GROUND_SURFACE = "GRASS"
@@ -57,13 +67,17 @@ class TerrainPart:
     Attributes:
         build: the mesh, in the kn5 frame.
         paint: UVs, mask, material and textures.
-        seam_normals: (border_count, 3) the physics ground's normal at each seam vertex.
+        seam_normals: (border_count, 3) the normal at each seam vertex: the physics
+            ground's for the terrain, the terrain's own for the horizon.
+        horizon: the band from the terrain's edge to the skyline, built the same way;
+            None for the horizon itself.
 
     """
 
     build: TerrainBuild
     paint: TerrainPaint
     seam_normals: np.ndarray = field(repr=False)
+    horizon: TerrainPart | None = None
 
 
 def ground_meshes(meshes: list[PhysicsMesh]) -> list[PhysicsMesh]:
@@ -124,24 +138,60 @@ def prepare_terrain(
     ]
     # Step 2: the mesh, then its paint over the editor's ground material.
     terrain = build_terrain(pieces, sources, options)
-    paint = paint_terrain(terrain, default_terrain_look(editor_ground(package, ground)))
+    look = default_terrain_look(editor_ground(package, ground))
     border = terrain.positions[: terrain.border_count]
-    return TerrainPart(terrain, paint, seam_normals(ground, border))
+    part = TerrainPart(terrain, paint_terrain(terrain, look), seam_normals(ground, border))
+    return replace(part, horizon=horizon_part(package, part, sources, look))
+
+
+def horizon_part(
+    package: TrackPackage, terrain: TerrainPart, sources: TerrainSources, look: TerrainLook
+) -> TerrainPart:
+    """The horizon band round `terrain`, tinted as the terrain draws, on the real heights."""
+    horizon = build_horizon(terrain.build, far_field(sources.artefact))
+    editor_rgb, macro_rgb = editor_colours(package, look)
+    paint = paint_horizon(horizon, look, editor_rgb, macro_rgb)
+    # why: the shared ring takes the terrain's normals, so light carries on across it.
+    normals = vertex_normals(terrain.build.positions, terrain.build.triangles)
+    return TerrainPart(horizon, paint, normals[-horizon.border_count :])
+
+
+def editor_colours(package: TrackPackage, look: TerrainLook) -> tuple[np.ndarray, np.ndarray]:
+    """Mean colours of the editor's ground texture and macro colour, as the kn5 holds them.
+
+    Without an editor ground (or its textures), the bare layer's colour under white.
+    """
+    bare = mean_rgb(look.pack.textures["bare"].data)
+    if look.editor is None:
+        return bare, WHITE
+    samplers = look.editor.material.samplers
+    found = {t.name: t.data for model in package.models for t in model.kn5.textures}
+    ground, macro = (
+        found.get(samplers.get("txDetailR", "")),
+        found.get(samplers.get("txDiffuse", "")),
+    )
+    return (
+        mean_rgb(ground) if ground is not None else bare,
+        mean_rgb(macro) if macro is not None else WHITE,
+    )
 
 
 def terrain_objects(plan: BuildPlan) -> list[MeshData]:
     """The plan's terrain as a mesh to create, in Blender space; none without terrain."""
     if plan.terrain is None:
         return []
-    build = plan.terrain.build
+    parts = [(TERRAIN_NAME, plan.terrain)]
+    if plan.terrain.horizon is not None:
+        parts.append((HORIZON_NAME, plan.terrain.horizon))
     return [
         MeshData(
-            TERRAIN_NAME,
-            to_blender(build.positions),
-            build.triangles,
-            plan.terrain.paint.uvs,
-            {"stb_role": "terrain", "stb_material": plan.terrain.paint.material.name},
+            name,
+            to_blender(part.build.positions),
+            part.build.triangles,
+            part.paint.uvs,
+            {"stb_role": name, "stb_material": part.paint.material.name},
         )
+        for name, part in parts
     ]
 
 

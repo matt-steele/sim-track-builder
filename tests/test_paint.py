@@ -12,6 +12,7 @@ from stb_plus.core.paint import (
     apply_paint,
     band_rows,
     chain_link_alpha,
+    even_out,
     paint_from,
     renormalise,
     shrink,
@@ -81,6 +82,7 @@ def test_recipe_and_paint_read_their_manifest_form():
         "BC3", None, 512, Paint(((1.0, (1, 2, 3)),), 2, 1.0, ChainLink(4, 0.1))
     )
     assert recipe_from({"format": "BC1", "meanLuma": 90}) == TextureRecipe("BC1", 90)
+    assert recipe_from({"format": "BC1", "evenPx": 32}).even_px == 32
     with pytest.raises(ValueError, match="positive shares"):
         paint_from({"bands": []})
     with pytest.raises(ValueError, match="positive shares"):
@@ -106,6 +108,33 @@ def test_the_edges_pack_has_every_role_it_draws_with():
     assert set(pack.textures) == roles | {f"{r}Normal" for r in roles} | {"fence"}
     fence = decode_dds(pack.textures["fence"].data)[0]
     assert 0.05 < (fence[:, :, 3] > 127).mean() < 0.5  # mostly holes
+
+
+def test_even_out_removes_broad_patches_and_keeps_grain():
+    # A tile with one broad bright blob and a fine checker of grain.
+    rows, cols = np.mgrid[0:64, 0:64]
+    blob = 60.0 * np.exp(-((rows - 32.0) ** 2 + (cols - 32.0) ** 2) / 200.0)
+    grain = 10.0 * ((rows + cols) % 2)
+    photo = np.clip(100.0 + blob + grain, 0, 255).astype(np.uint8)[:, :, None].repeat(3, axis=2)
+    even = even_out(photo, 4.0).astype(np.float64)
+    # The blob's centre comes down to the mean, while the checker survives.
+    assert abs(even[28:36, 28:36].mean() - even.mean()) < 8.0
+    assert abs(photo[28:36, 28:36].astype(np.float64).mean() - photo.mean()) > 20.0
+    assert even[0::2, 0::2].mean() < even[0::2, 1::2].mean() - 4.0
+    with pytest.raises(ValueError, match="positive"):
+        even_out(photo, 0.0)
+    with pytest.raises(ValueError, match="black"):
+        even_out(np.zeros((4, 4, 3), np.uint8), 2.0)
+
+
+def test_build_texture_evens_out_before_levelling():
+    rows, cols = np.mgrid[0:16, 0:16]
+    blob = 80.0 * np.exp(-((rows - 8.0) ** 2 + (cols - 8.0) ** 2) / 20.0)
+    photo = (80.0 + blob).astype(np.uint8)[:, :, None].repeat(3, axis=2)
+    plain, _ = build_texture(encode(photo, [0] * 16), TextureRecipe("BC1", 100))
+    even, _ = build_texture(encode(photo, [0] * 16), TextureRecipe("BC1", 100, even_px=2.0))
+    spread = [decode_dds(data)[0][:, :, :3].astype(np.float64).std() for data in (plain, even)]
+    assert spread[1] < spread[0] / 2.0
 
 
 def test_renormalise_restores_unit_length_after_a_box_average():
