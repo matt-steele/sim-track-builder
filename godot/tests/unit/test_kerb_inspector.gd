@@ -53,3 +53,54 @@ func test_labelled_rows_hold_their_control() -> void:
 	var spin := SpinBox.new()
 	var row: HBoxContainer = add(KerbInspector._labelled("Width", spin))
 	check(row.get_child_count() == 2 and row.get_child(1) == spin, "row")
+
+
+func test_the_profile_editor_edits_the_kerbs_points() -> void:
+	var inspector := _inspector()
+	var start: PackedVector2Array = inspector.session.kerbs()[0]["points"]
+	check(inspector.profile_editor.points == start, "editor shows the kerb's points")
+	check(inspector.profile_editor.max_points == TrackSession.kerb_limits()["points"], "limit from the core")
+	check(inspector.set_points(PackedVector2Array([Vector2(0.3, 1.0), Vector2(0.7, 0.2)])), "points refused")
+	var kerb: Dictionary = inspector.session.kerbs()[0]
+	check(kerb["profile"] == "custom" and kerb["points"].size() == 2, "not custom: %s" % kerb)
+	check(not inspector.set_points(PackedVector2Array([Vector2(2.0, 1.0)])), "bad point accepted")
+
+
+func test_ribs_controls_turn_ribs_on_and_set_their_numbers() -> void:
+	var inspector := _inspector()
+	check(not inspector.session.kerbs()[0]["ribbed"], "ribbed by default")
+	var limits := TrackSession.kerb_limits()
+	check(inspector.rib_height_spin.max_value > 0.0 and limits["rib_height"].y > 0.0, "ranges from the core")
+	inspector.ribbed_check.button_pressed = true
+	var kerb: Dictionary = inspector.session.kerbs()[0]
+	check(kerb["ribbed"], "ribs not on")
+	inspector.rib_width_spin.show_metric(0.2)
+	check(inspector.set_ribs(), "ribs refused")
+	check_near(inspector.session.kerbs()[0]["rib_width"], 0.2, "width")
+	inspector.ribbed_check.button_pressed = false
+	check(not inspector.session.kerbs()[0]["ribbed"], "ribs not off")
+
+
+func test_colour_controls_add_remove_and_reset_the_pattern() -> void:
+	var inspector := _inspector()
+	check(inspector.colour_row.get_child_count() == 2, "default is two colours")
+	check(inspector.add_colour(), "add refused")
+	inspector.refresh()
+	check(inspector.colour_row.get_child_count() == 3, "third colour")
+	check(inspector.session.kerbs()[0]["custom_colours"], "not custom")
+	inspector.colour_row.get_child(0).color = Color(0.0, 0.0, 1.0)
+	inspector.colour_row.get_child(0).color_changed.emit(Color(0.0, 0.0, 1.0))
+	check(inspector.session.kerbs()[0]["colours"][0] == Color.BLUE, "colour not set")
+	inspector.band_spin.show_metric(0.5)
+	check(inspector.set_colours(inspector._colours()), "band refused")
+	check_near(inspector.session.kerbs()[0]["band"], 0.5, "band")
+	check(inspector.remove_colour(), "remove refused")
+	inspector.refresh()
+	check(not inspector.remove_colour(), "removed below the least")
+	check(inspector.reset_colours(), "reset refused")
+	inspector.refresh()
+	check(not inspector.session.kerbs()[0]["custom_colours"] and inspector.colour_row.get_child_count() == 2, "default not back")
+	while inspector.session.kerbs()[0]["colours"].size() < int(TrackSession.kerb_limits()["colours"].y):
+		inspector.add_colour()
+		inspector.refresh()
+	check(not inspector.add_colour(), "added past the most")

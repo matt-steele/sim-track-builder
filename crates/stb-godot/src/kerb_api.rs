@@ -5,7 +5,11 @@
 
 use godot::prelude::*;
 
-use stb_core::kerb::{KerbProfile, MAX_HEIGHT_M, MAX_WIDTH_M, MIN_WIDTH_M};
+use stb_core::kerb::{
+    KerbProfile, MAX_BAND_M, MAX_COLOURS, MAX_HEIGHT_M, MAX_PROFILE_POINTS, MAX_RIB_HEIGHT_M,
+    MAX_RIB_SPACING_M, MAX_RIB_WIDTH_M, MAX_WIDTH_M, MIN_BAND_M, MIN_COLOURS, MIN_RIB_HEIGHT_M,
+    MIN_RIB_SPACING_M, MIN_RIB_WIDTH_M, MIN_WIDTH_M, Ribs,
+};
 
 use crate::TrackSession;
 use crate::glue::{outcome, points};
@@ -27,8 +31,51 @@ fn kerb_dict(v: &KerbView) -> VarDictionary {
     d.set("width", v.width_m);
     d.set("height", v.height_m);
     d.set("length", v.length_m);
+    d.set("points", &points(v.points.clone()));
+    d.set("ribbed", v.ribs.is_some());
+    // The ribs it has, or the defaults a new rib set starts from.
+    let [height, width, spacing] = v.ribs.unwrap_or_else(|| {
+        [
+            Ribs::default().height_m,
+            Ribs::default().width_m,
+            Ribs::default().spacing_m,
+        ]
+    });
+    d.set("rib_height", height);
+    d.set("rib_width", width);
+    d.set("rib_spacing", spacing);
+    d.set("colours", &colour_array(&v.colours));
+    d.set("band", v.band_m);
+    d.set("custom_colours", v.custom_colours);
     d.set("inner", &points(v.inner.clone()));
     d.set("outer", &points(v.outer.clone()));
+    d
+}
+
+/// `colours` as Godot colours.
+fn colour_array(colours: &[[u8; 3]]) -> PackedColorArray {
+    colours
+        .iter()
+        .map(|&[r, g, b]| Color::from_rgba8(r, g, b, 255))
+        .collect()
+}
+
+/// A Godot colour as bytes.
+fn colour_bytes(c: Color) -> [u8; 3] {
+    let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+    [byte(c.r), byte(c.g), byte(c.b)]
+}
+
+/// The limits of the rib and colour controls, as `{rib_height: [min, max], ...}`.
+fn limits_dict() -> VarDictionary {
+    let mut d = VarDictionary::new();
+    let range = |low: f64, high: f64| Vector2::new(low as f32, high as f32);
+    d.set("rib_height", range(MIN_RIB_HEIGHT_M, MAX_RIB_HEIGHT_M));
+    d.set("rib_width", range(MIN_RIB_WIDTH_M, MAX_RIB_WIDTH_M));
+    d.set("rib_spacing", range(MIN_RIB_SPACING_M, MAX_RIB_SPACING_M));
+    d.set("band", range(MIN_BAND_M, MAX_BAND_M));
+    d.set("colours", range(MIN_COLOURS as f64, MAX_COLOURS as f64));
+    d.set("points", MAX_PROFILE_POINTS as i64);
     d
 }
 
@@ -51,6 +98,14 @@ impl TrackSession {
     #[func]
     fn kerb_max_height() -> f64 {
         MAX_HEIGHT_M
+    }
+
+    /// The limits of the rib and colour controls (NFR-18): ranges as `Vector2(min, max)`
+    /// under `rib_height`, `rib_width`, `rib_spacing`, `band` and `colours`, and the most
+    /// profile points under `points`.
+    #[func]
+    fn kerb_limits() -> VarDictionary {
+        limits_dict()
     }
 
     /// The profiles' save names, in the order the inspector lists them.
@@ -136,6 +191,50 @@ impl TrackSession {
             self.session
                 .set_kerb_profile(&id.to_string(), &name.to_string()),
         )
+    }
+
+    /// Sets the points of kerb `id`'s profile, `(across, rise)` each, 0 to 1. Returns "" or
+    /// the reason.
+    #[func]
+    fn set_kerb_points(&mut self, id: GString, at: PackedVector2Array) -> GString {
+        let list: Vec<[f64; 2]> = at
+            .as_slice()
+            .iter()
+            .map(|p| [f64::from(p.x), f64::from(p.y)])
+            .collect();
+        outcome(self.session.set_kerb_points(&id.to_string(), &list))
+    }
+
+    /// Gives kerb `id` ribs of the given height, width and spacing (metres), or none when
+    /// `ribbed` is false. Returns "" or the reason.
+    #[func]
+    fn set_kerb_ribs(
+        &mut self,
+        id: GString,
+        ribbed: bool,
+        height: f64,
+        width: f64,
+        spacing: f64,
+    ) -> GString {
+        let ribs = ribbed.then_some([height, width, spacing]);
+        outcome(self.session.set_kerb_ribs(&id.to_string(), ribs))
+    }
+
+    /// Gives kerb `id` its own repeating colours and band length (metres); an empty
+    /// colour list puts the red and white default back. Returns "" or the reason.
+    #[func]
+    fn set_kerb_colours(&mut self, id: GString, colours: PackedColorArray, band: f64) -> GString {
+        let own = (!colours.is_empty()).then(|| {
+            (
+                colours
+                    .as_slice()
+                    .iter()
+                    .map(|c| colour_bytes(*c))
+                    .collect(),
+                band,
+            )
+        });
+        outcome(self.session.set_kerb_colours(&id.to_string(), own))
     }
 
     /// Moves kerb `id` to the `left` or `right` edge. Returns "" or the reason.
