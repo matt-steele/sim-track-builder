@@ -68,8 +68,9 @@ def run(options: BuildOptions) -> dict[str, Any]:
     # Step 3: reopen what was saved and check the physics meshes and the road.
     problems = verify(options.output, plan, baked=options.bake)
     # Step 4: the polished AC package, written from the plan and read back to check.
-    # why: an earlier run's folder would make export_package refuse (exit 2 on a rerun).
-    remove_earlier_export(options.output.parent, package.track_id)
+    # why: an earlier run's folder would make export_package refuse (exit 2 on a rerun);
+    # the input package is never removed, even when it sits where the output goes.
+    remove_earlier_export(options.output.parent, package.track_id, options.package)
     export = export_package(plan, package, source, options.output.parent)
     report = {
         "output": options.output.name,

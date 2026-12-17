@@ -164,23 +164,52 @@ def test_export_track_replaces_an_earlier_export_only_when_asked(tmp_path):
     assert not (out / "demo" / "stale.txt").exists()
 
 
+def test_export_track_never_removes_its_own_source_folder(tmp_path):
+    # Reviewer on #9: input tracks/demo, output root tracks: the source must survive.
+    tracks = tmp_path / "tracks"
+    source = write_folder(tracks / "demo", package_files())
+    before = sorted(p.name for p in source.iterdir())
+    with pytest.raises(FileExistsError, match="source package"):
+        export_track(_document(), source, tracks, replace=True)
+    assert sorted(p.name for p in source.iterdir()) == before
+
+
+def test_remove_earlier_export_refuses_the_source_and_folders_around_it(tmp_path):
+    out = tmp_path / "out"
+    (out / "demo").mkdir(parents=True)
+    (out / "demo" / "models.ini").write_text("")
+    zipped = out / "demo" / "demo_ac.zip"
+    zipped.write_bytes(b"")
+    for source in (out / "demo", zipped, out / "demo" / "."):
+        with pytest.raises(FileExistsError, match="source package"):
+            remove_earlier_export(out, "demo", source)
+    # An earlier export inside the source folder is refused too.
+    (out / "demo" / "exports" / "demo").mkdir(parents=True)
+    (out / "demo" / "exports" / "demo" / "demo.kn5").write_bytes(b"")
+    with pytest.raises(FileExistsError, match="source package"):
+        remove_earlier_export(out / "demo" / "exports", "demo", out / "demo")
+    assert zipped.exists()
+    assert (out / "demo" / "exports" / "demo" / "demo.kn5").exists()
+
+
 def test_remove_earlier_export_removes_only_an_export(tmp_path):
     out = tmp_path / "out"
-    assert remove_earlier_export(out, "demo") is False
+    elsewhere = tmp_path / "src.zip"
+    assert remove_earlier_export(out, "demo", elsewhere) is False
     # A folder with neither the main kn5 nor models.ini is not an export.
     (out / "demo").mkdir(parents=True)
     (out / "demo" / "notes.txt").write_text("mine")
     with pytest.raises(FileExistsError, match="not an earlier export"):
-        remove_earlier_export(out, "demo")
+        remove_earlier_export(out, "demo", elsewhere)
     assert (out / "demo" / "notes.txt").exists()
     # A file in its place is refused too.
     (out / "other").write_text("a file")
     with pytest.raises(FileExistsError):
-        remove_earlier_export(out, "other")
+        remove_earlier_export(out, "other", elsewhere)
     # The main kn5, or models.ini alone, marks an export.
     (out / "demo" / "demo.kn5").write_bytes(b"")
-    assert remove_earlier_export(out, "demo") is True
+    assert remove_earlier_export(out, "demo", elsewhere) is True
     assert not (out / "demo").exists()
     (out / "demo").mkdir()
     (out / "demo" / "models.ini").write_text("")
-    assert remove_earlier_export(out, "demo") is True
+    assert remove_earlier_export(out, "demo", elsewhere) is True
