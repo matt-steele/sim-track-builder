@@ -43,6 +43,8 @@ const LEGEND_WIDTH_PX := 96.0
 ## Formats for axis labels.
 const HEIGHT_FORMAT := "%.1f m"
 const DISTANCE_FORMAT := "%d m"
+## Separates an element's number from its kind in a band label, such as "20 Corner".
+const LABEL_SEPARATOR := " "
 
 
 ## Draws the whole view. `data` holds `section` (PackedVector4Array of distance,
@@ -75,7 +77,11 @@ static func _draw_grid(canvas: CanvasItem, scale: SideScale, font: Font) -> void
 	for s in SideScale.grid_values(span.x, span.y, s_step):
 		var x := scale.to_pixel(s, 0.0).x
 		canvas.draw_line(Vector2(x, plot.position.y), Vector2(x, plot.end.y), COLOUR_GRID, GRID_PX)
-		canvas.draw_string(font, Vector2(x + LABEL_PAD_PX, label_y), DISTANCE_FORMAT % roundi(s), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_PX, COLOUR_LABEL)
+		var text := DISTANCE_FORMAT % roundi(s)
+		# Leave out a label that would run off the right edge of the view (T-198).
+		if x + LABEL_PAD_PX + font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_PX).x > scale.size.x:
+			continue
+		canvas.draw_string(font, Vector2(x + LABEL_PAD_PX, label_y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_PX, COLOUR_LABEL)
 
 
 ## The element band: one block per element, alternating, the selected one in the accent
@@ -91,7 +97,19 @@ static func _draw_bands(canvas: CanvasItem, scale: SideScale, font: Font, data: 
 		canvas.draw_rect(rect, COLOUR_BAND_SELECTED if index == data["selected_element"] else colour)
 		if rect.size.x >= MIN_LABEL_BAND_PX and index < labels.size():
 			var at := rect.position + Vector2(LABEL_PAD_PX, rect.size.y - LABEL_PAD_PX)
-			canvas.draw_string(font, at, labels[index], HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - LABEL_PAD_PX * 2.0, FONT_PX, COLOUR_CENTRE)
+			var text := fit_label(font, labels[index], rect.size.x - LABEL_PAD_PX * 2.0)
+			canvas.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_PX, COLOUR_CENTRE)
+
+
+## `label` if it fits in `max_px` pixels; else just its leading number (the part before
+## the first separator); else nothing. A label is never cut mid-word (T-198).
+static func fit_label(font: Font, label: String, max_px: float) -> String:
+	# Try the whole label, then its number alone.
+	var candidates := [label, label.get_slice(LABEL_SEPARATOR, 0)]
+	for text: String in candidates:
+		if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_PX).x <= max_px:
+			return text
+	return ""
 
 
 ## The fill under the centre line, then the right edge, left edge and centre lines.

@@ -62,3 +62,14 @@ func test_edge_knobs_take_their_line_colours() -> void:
 	check(SidePainter._edge_colour(SideKnobs.PART_LEFT, Color.RED) == SidePainter.COLOUR_LEFT, "left")
 	check(SidePainter._edge_colour(SideKnobs.PART_RIGHT, Color.RED) == SidePainter.COLOUR_RIGHT, "right")
 	check(SidePainter._edge_colour(SideKnobs.PART_BOTH, Color.RED) == Color.RED, "both")
+
+
+func test_fit_label_shortens_to_the_number_then_nothing() -> void:
+	var canvas: Control = add(Control.new())
+	var font: Font = canvas.get_theme_default_font()
+	var label := "20 Corner"
+	var full_px := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, SidePainter.FONT_PX).x
+	var number_px := font.get_string_size("20", HORIZONTAL_ALIGNMENT_LEFT, -1, SidePainter.FONT_PX).x
+	check(SidePainter.fit_label(font, label, full_px) == label, "wide enough keeps the label")
+	check(SidePainter.fit_label(font, label, full_px - 1.0) == "20", "narrow shows the number")
+	check(SidePainter.fit_label(font, label, number_px - 1.0) == "", "too narrow shows nothing")
