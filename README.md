@@ -23,6 +23,8 @@ scripts/blender/build.sh \
   contract/fixtures/cholla_ridge_r2/cholla_ridge_ac.zip out/cholla_ridge.blend
 ```
 
+CI uploads two artifacts from every run of the Blender build job: `cholla-ridge-ac` (the AC package, the `cholla_ridge/` folder ready to drop into AC's `content/tracks/`) and `cholla-ridge-blend` (the `.blend` and its report).
+
 ## How it relates to Sim Track Builder
 
 The two projects share only a contract: the versioned intermediate schema, the AC1 files and sample exports, kept in `contract/`. The schema there is a draft pinned by hash until it is published upstream; this repository never edits it. Details in `docs/SCOPE-RULES.md`.
