@@ -126,6 +126,7 @@ pub fn structures(editor: &Editor, kn5: &Kn5) -> Vec<Value> {
                 "widthM": s.width_m,
                 "depthM": s.depth_m,
                 "heightM": s.height_m,
+                "collides": s.collides,
                 "meshes": names,
             }))
         })

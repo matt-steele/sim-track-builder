@@ -68,6 +68,7 @@ fn placed_structures_carry_their_tag_transform_and_meshes() {
     );
     assert_eq!(s["meshes"].as_array().unwrap().len(), 3);
     assert_eq!(s["widthM"], 60.0);
+    assert_eq!(s["collides"], true);
     // The base height is the height read back from the meshes, a finite number.
     assert!(s["position"][1].as_f64().unwrap().is_finite());
 }

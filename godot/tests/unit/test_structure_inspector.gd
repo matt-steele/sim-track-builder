@@ -45,6 +45,16 @@ func test_boxes_edit_the_structure_and_remove_removes_it() -> void:
 	check(inspector.session.structures().is_empty(), "not removed")
 
 
+func test_the_collision_box_toggles_and_shows_the_state() -> void:
+	var inspector := _inspector()
+	check(inspector.collides_box.button_pressed, "not solid by default")
+	inspector.collides_box.button_pressed = false
+	check(not inspector.session.structures()[0]["collides"], "not switched off")
+	inspector.refresh()
+	check(not inspector.collides_box.button_pressed, "box not refreshed")
+	check(inspector.set_collides(true) and inspector.session.structures()[0]["collides"], "not switched on")
+
+
 func test_the_kind_picker_changes_the_kind() -> void:
 	var inspector := _inspector()
 	var index := TrackSession.structure_kind_names().find("building")

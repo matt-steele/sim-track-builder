@@ -8,7 +8,7 @@ const UnitSpin := preload("res://ui/unit_spin.gd")
 ## Words shown in the card.
 const TITLE_TEXT := "Structure %d"
 const WHERE_TEXT := "At %.0f m %s, %.0f m %s"
-const HINT_TEXT := "A plain stand-in. Its kind is the tag the Blender polish stage reads to build a detailed model in its place. Turn is clockwise on the map; width runs along the front. Drag it on the map to move it. Delete removes it."
+const HINT_TEXT := "A plain stand-in. Its kind is the tag the Blender polish stage reads to build a detailed model in its place. Turn is clockwise on the map; width runs along the front. Cars collide with it unless you switch that off. Drag it on the map to move it. Delete removes it."
 ## Each number's label, whether it is a length (shown in the user's units) and its step,
 ## by the core's name (TrackSession.structure_field_names()).
 const FIELDS := {
@@ -23,6 +23,8 @@ var where_label := Label.new()
 var kind_picker := OptionButton.new()
 ## Number name to its box.
 var spins := {}
+## Whether cars collide with the structure.
+var collides_box := CheckBox.new()
 var remove_button := Button.new()
 var hint := Label.new()
 ## The Structures card that holds the selection; set before `setup`.
@@ -39,6 +41,9 @@ func _build() -> void:
 	add_child(kind_picker)
 	for field: String in TrackSession.structure_field_names():
 		add_child(_field_row(field))
+	collides_box.text = "Cars collide with it"
+	collides_box.toggled.connect(set_collides)
+	add_child(collides_box)
 	remove_button.text = "Remove structure"
 	remove_button.pressed.connect(func() -> void: structure_panel.remove_selected())
 	add_child(remove_button)
@@ -88,6 +93,11 @@ func set_kind(index: int) -> bool:
 	return report(session.set_structure_kind(structure_id(), TrackSession.structure_kind_names()[index]))
 
 
+## Sets whether cars collide with the selected structure.
+func set_collides(on: bool) -> bool:
+	return report(session.set_structure_collides(structure_id(), on))
+
+
 func refresh() -> void:
 	# Shown only while a structure is selected.
 	var structure: Dictionary = structure_panel.selected_view(session.structures())
@@ -97,6 +107,7 @@ func refresh() -> void:
 	title.text = TITLE_TEXT % structure["number"]
 	where_label.text = where_text(structure["at"])
 	kind_picker.select(TrackSession.structure_kind_names().find(structure["kind"]))
+	collides_box.set_pressed_no_signal(structure["collides"])
 	for field: String in spins:
 		var spin: SpinBox = spins[field]
 		if spin.has_method("show_metric"):

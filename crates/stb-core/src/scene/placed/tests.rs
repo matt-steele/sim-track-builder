@@ -43,8 +43,10 @@ fn each_box_becomes_a_visual_mesh_named_for_its_kind_and_id() {
         Structure::new("s2", StructureKind::Building, 50.0, 0.0),
     ];
     add_placed(&mut kn5, &list, &ground(), 65_000);
+    let mut tagged = mesh_names(&kn5);
+    tagged.retain(|n| n.starts_with("STRUCT_"));
     assert_eq!(
-        mesh_names(&kn5),
+        tagged,
         [
             "STRUCT_grandstand_s1_1",
             "STRUCT_grandstand_s1_2",
@@ -86,4 +88,36 @@ fn a_structure_off_the_ground_adds_nothing() {
     assert!(kn5.materials.is_empty());
     add_placed(&mut kn5, &[], &ground(), 65_000);
     assert!(kn5.root.children.is_empty());
+}
+
+#[test]
+fn a_solid_structure_gets_hidden_wall_copies_and_a_ghost_does_not() {
+    let mut kn5 = Kn5::default();
+    let solid = Structure::new("s1", StructureKind::Grandstand, 0.0, 0.0);
+    let mut ghost = Structure::new("s2", StructureKind::Building, 50.0, 0.0);
+    ghost.collides = false;
+    add_placed(&mut kn5, &[solid, ghost], &ground(), 65_000);
+    let walls: Vec<&Node> = kn5
+        .root
+        .children
+        .iter()
+        .filter(|n| n.name.contains(WALL_KEY))
+        .collect();
+    // One hidden copy per box of the grandstand, numbered from one; none for the ghost.
+    let names: Vec<&str> = walls.iter().map(|n| n.name.as_str()).collect();
+    assert_eq!(names, ["01WALL1", "02WALL2", "03WALL3"]);
+    for node in walls {
+        let NodeKind::Mesh(mesh) = &node.kind else {
+            panic!("a mesh");
+        };
+        assert!(!mesh.visible && !mesh.cast_shadows);
+    }
+    // The drawn boxes stay visible and untouched.
+    assert!(
+        kn5.root
+            .children
+            .iter()
+            .filter(|n| n.name.starts_with("STRUCT_"))
+            .all(|n| matches!(&n.kind, NodeKind::Mesh(m) if m.visible))
+    );
 }

@@ -71,6 +71,19 @@ impl Editor {
         self.apply_surface(None, now_ms, |d, _| d.set_structure_kind(id, kind))
     }
 
+    /// Sets whether cars collide with structure `id`.
+    ///
+    /// # Errors
+    /// See [`super::Document::set_structure_collides`].
+    pub fn set_structure_collides(
+        &mut self,
+        id: &str,
+        collides: bool,
+        now_ms: u64,
+    ) -> Result<(), EditError> {
+        self.apply_surface(None, now_ms, |d, _| d.set_structure_collides(id, collides))
+    }
+
     /// Removes structure `id`.
     ///
     /// # Errors

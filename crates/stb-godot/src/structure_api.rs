@@ -30,6 +30,7 @@ fn structure_dict(v: &StructureView) -> VarDictionary {
     d.set("widthM", v.width_m);
     d.set("depthM", v.depth_m);
     d.set("heightM", v.height_m);
+    d.set("collides", v.collides);
     let corners: PackedVector2Array = v.corners.iter().map(|c| Vector2::new(c[0], c[1])).collect();
     d.set("corners", &corners);
     d
@@ -116,6 +117,15 @@ impl TrackSession {
         outcome(
             self.session
                 .set_structure_kind(&id.to_string(), &kind.to_string()),
+        )
+    }
+
+    /// Sets whether cars collide with structure `id`. Returns "" or the reason.
+    #[func]
+    fn set_structure_collides(&mut self, id: GString, collides: bool) -> GString {
+        outcome(
+            self.session
+                .set_structure_collides(&id.to_string(), collides),
         )
     }
 

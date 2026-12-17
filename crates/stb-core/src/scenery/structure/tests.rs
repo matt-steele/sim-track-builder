@@ -62,3 +62,12 @@ fn the_base_sits_on_the_lowest_ground_less_the_sink() {
     // No ground anywhere gives no base.
     assert_eq!(s.base_height(&|_, _| None), None);
 }
+
+#[test]
+fn structures_are_solid_by_default_and_old_saves_read_as_solid() {
+    assert!(building().collides);
+    let mut json = serde_json::to_value(building()).unwrap();
+    json.as_object_mut().unwrap().remove("collides");
+    let read: Structure = serde_json::from_value(json).unwrap();
+    assert!(read.collides);
+}

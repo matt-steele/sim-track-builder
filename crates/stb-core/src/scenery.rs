@@ -36,8 +36,8 @@ pub use scatter::{
 };
 pub use species::TreeSpecies;
 pub use structure::{
-    DefaultSize, GANTRY_BEAM_M, GANTRY_POST_M, GRANDSTAND_TIERS, MAX_STRUCTURE_FOOTPRINT_M,
-    MAX_STRUCTURE_HEIGHT_M, MAX_STRUCTURES, MIN_STRUCTURE_SIZE_M, STRUCTURE_ID_PREFIX,
-    STRUCTURE_MESH_PREFIX, STRUCTURE_SINK_M, Structure, StructureError, StructureKind,
-    structure_beams, structure_mesh_names,
+    DEFAULT_COLLIDES, DefaultSize, GANTRY_BEAM_M, GANTRY_POST_M, GRANDSTAND_TIERS,
+    MAX_STRUCTURE_FOOTPRINT_M, MAX_STRUCTURE_HEIGHT_M, MAX_STRUCTURES, MIN_STRUCTURE_SIZE_M,
+    STRUCTURE_ID_PREFIX, STRUCTURE_MESH_PREFIX, STRUCTURE_SINK_M, Structure, StructureError,
+    StructureKind, structure_beams, structure_mesh_names,
 };
