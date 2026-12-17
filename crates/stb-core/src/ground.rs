@@ -59,7 +59,8 @@ pub use band::{BAND_POINT_SPACING_M, BandPlan, DEFAULT_BAND_WIDTH_M, even_width,
 pub use check::{AreaError, MIN_POINT_GAP_M, MIN_SPAN_M, ROAD_TOLERANCE_M, check_numbers};
 pub use clearance::{CLEARANCE_STEP_M, Clearance, clearance};
 pub use cluster::{
-    cluster_ground, cluster_outlines, clusters, ground_mesh, ground_mesh_around, solve_clusters,
+    cluster_ground, cluster_outlines, clusters, ground_mesh, ground_mesh_around, snapped_outlines,
+    solve_clusters,
 };
 pub use corner_of::corner_number;
 pub use curve::{BOUNDARY_STEP_M, smooth_curve};
