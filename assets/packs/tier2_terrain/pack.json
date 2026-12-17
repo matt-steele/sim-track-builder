@@ -1,0 +1,56 @@
+{
+  "name": "tier2_terrain",
+  "description": "Tier 2 terrain ground layers by land cover: grass, scrub and bare ground, real-world scale aerial scans.",
+  "licence": "CC0-1.0",
+  "licenceFile": "LICENSE.txt",
+  "textures": [
+    {
+      "role": "grass",
+      "file": "rocky_terrain_02_diff.dds",
+      "format": "BC1",
+      "tileM": 90.0,
+      "meanLuma": 105,
+      "source": {
+        "asset": "Rocky Terrain 02",
+        "author": "Amal Kumar",
+        "page": "https://polyhaven.com/a/rocky_terrain_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rocky_terrain_02/rocky_terrain_02_diff_1k.png",
+        "md5": "5a5ce80bf1baf7c095142029ddd86d81"
+      },
+      "sha256": "12b6cca22294ab0fea4887842f1badfa3719921a545ab4ac890fb7e47b794a1d",
+      "gain": 1.3979
+    },
+    {
+      "role": "scrub",
+      "file": "aerial_grass_rock_diff.dds",
+      "format": "BC1",
+      "tileM": 15.0,
+      "meanLuma": 125,
+      "source": {
+        "asset": "Aerial Grass Rock",
+        "author": "Rob Tuytel",
+        "page": "https://polyhaven.com/a/aerial_grass_rock",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_grass_rock/aerial_grass_rock_diff_1k.png",
+        "md5": "c8e58b31d224fd27c5d8674ffb1c14e2"
+      },
+      "sha256": "9c77fb153c6822a3c01d857c6e69641da8f632a81c530907a7c4c5dab5ea39a9",
+      "gain": 1.2975
+    },
+    {
+      "role": "bare",
+      "file": "aerial_ground_rock_diff.dds",
+      "format": "BC1",
+      "tileM": 20.0,
+      "meanLuma": 140,
+      "source": {
+        "asset": "Aerial Ground Rock",
+        "author": "Rob Tuytel",
+        "page": "https://polyhaven.com/a/aerial_ground_rock",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_ground_rock/aerial_ground_rock_diff_1k.png",
+        "md5": "4b1684adf7379010299126dffc0ef364"
+      },
+      "sha256": "223cd89453de06f7b4965095125b6f0df1d8f025327d10895d17d3feb6b54539",
+      "gain": 1.2883
+    }
+  ]
+}
