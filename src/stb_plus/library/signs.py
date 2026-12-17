@@ -135,6 +135,24 @@ def hoarding_designs() -> np.ndarray:
     return atlas([hoarding_panel(HOARDING_SIZE, i) for i in range(len(DESIGNS))], HOARDING_GRID)
 
 
+def contact_shadow() -> np.ndarray:
+    """The contact shadow decal texture (h, w, 4) uint8: dark, clear at every edge (T-60).
+
+    Alpha is `SHADOW_OPACITY` in the middle and falls smoothly to 0 at each edge, the
+    product of one falloff across and one down, so a decal mapping its margin from an
+    edge (UV 0 or 1) to the middle (0.5) gets the same soft edge on every side.
+    """
+    # Step 1: 0 at each edge to 1 in the middle, smoothstepped.
+    t = (np.arange(CONTACT_SHADOW_PX) + 0.5) / CONTACT_SHADOW_PX
+    edge = 1.0 - np.abs(2.0 * t - 1.0)
+    falloff = edge * edge * (3.0 - 2.0 * edge)
+    # Step 2: alpha as the product across and down; colour flat.
+    image = np.empty((CONTACT_SHADOW_PX, CONTACT_SHADOW_PX, 4), dtype=np.uint8)
+    image[:, :, :3] = SHADOW_COLOUR
+    image[:, :, 3] = np.rint(255.0 * SHADOW_OPACITY * np.outer(falloff, falloff))
+    return image
+
+
 def _bilinear(grid: np.ndarray, ys: np.ndarray, xs: np.ndarray) -> np.ndarray:
     """`grid` sampled at fractional rows `ys` and columns `xs`, smoothstepped between cells."""
     y0 = np.minimum(ys.astype(int), grid.shape[0] - 2)
@@ -165,6 +183,12 @@ HOARDING_SIZE = (1024, 256)
 """Hoarding cell size (stretched over 6 by 1 m)."""
 HOARDING_GRID = (1, len(DESIGNS))
 """Hoarding atlas cells: one design per row."""
+CONTACT_SHADOW_PX = 64
+"""Side of the contact shadow texture: a soft falloff needs few texels."""
+SHADOW_COLOUR = (16, 15, 14)
+"""Colour of contact shadows: near black, so the alpha sets the darkening."""
+SHADOW_OPACITY = 0.6
+"""Most a contact shadow darkens the ground (alpha in its middle)."""
 GENERATED: dict[str, GeneratedTexture] = {
     **{f"distance_{m}": GeneratedTexture(DISTANCE_SIZE, "BC1", _distance(m)) for m in DISTANCES_M},
     "marshal_post": GeneratedTexture(
@@ -178,6 +202,9 @@ GENERATED: dict[str, GeneratedTexture] = {
         "BC1",
         hoarding_designs,
         HOARDING_GRID,
+    ),
+    "contact_shadow": GeneratedTexture(
+        (CONTACT_SHADOW_PX, CONTACT_SHADOW_PX), "BC3", contact_shadow
     ),
 }
 """Every generated texture by name, as catalogue samplers name them (`{"generated": name}`)."""

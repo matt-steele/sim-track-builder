@@ -49,7 +49,7 @@ from stb_plus.build.plan import (
     scatter_objects,
     shown_visuals,
 )
-from stb_plus.build.props_look import PropsLook, props_look
+from stb_plus.build.props_look import PropsLook, blended, props_look
 from stb_plus.build.road import COLUMNS, RoadGrid, chunk_rows, grid_faces, road_grid
 from stb_plus.build.road_atlas import ATLAS_PX, RoadAtlas, Strip, road_atlas
 from stb_plus.build.road_look import (
@@ -108,6 +108,7 @@ __all__ = [
     "Strip",
     "TerrainPart",
     "WearMaps",
+    "blended",
     "build_edges",
     "chunk_node_name",
     "chunk_rows",

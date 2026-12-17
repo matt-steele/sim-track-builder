@@ -38,6 +38,9 @@ CONTROL_HIDDEN_ROLES = ("road", "edge")
 HIDDEN_SURFACES = ("ROAD", "KERB", "WALL", "RUNOFF", "GRAVEL", "SAND")
 """Physics surfaces left out of every picture: the road, kerbs, barriers and run-off
 copies cover them, and two surfaces in one place would flicker between runs (z-fighting)."""
+HIDDEN_MATERIALS = ("prop_contact_shadow",)
+"""Materials left out of every picture: contact shadows are shading, like the bakes and
+textures the flat colours leave out, and would only add dark blobs to the goldens."""
 BACKGROUND: Colour = (0.55, 0.7, 0.9)
 """World colour behind everything."""
 FALLBACK: Colour = (1.0, 0.0, 1.0)
@@ -108,7 +111,9 @@ class View:
 
 
 def drawn(tags: Mapping[str, Any]) -> bool:
-    """Whether an object with these `stb_*` tags is drawn (covered physics is not)."""
+    """Whether an object with these `stb_*` tags is drawn (covered physics and shadows are not)."""
+    if tags.get("stb_material") in HIDDEN_MATERIALS:
+        return False
     return not (tags.get("stb_role") == "physics" and tags.get("stb_surface") in HIDDEN_SURFACES)
 
 

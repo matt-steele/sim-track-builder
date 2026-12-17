@@ -11,7 +11,7 @@ index limit is split between props, never inside one.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -111,10 +111,17 @@ def in_cell(uvs: np.ndarray, grid: tuple[int, int], variant: int) -> np.ndarray:
     return np.asarray((corner + inner) / np.array([columns, rows], dtype=np.float64))
 
 
-def merge_props(props: list[PlacedProp], chunk_m: float, layout: UvLayout) -> list[PropsMesh]:
+def merge_props(
+    props: list[PlacedProp],
+    chunk_m: float,
+    layout: UvLayout,
+    extra: Sequence[tuple[str, float, PropMesh]] = (),
+) -> list[PropsMesh]:
     """Every placed prop's high and low variants merged by group, chunk and material.
 
-    Meshes come in order of first appearance; `chunk_m` is the chunk length along the track.
+    `extra` holds meshes already in the kn5 frame as (group, track distance, mesh),
+    such as contact shadows, merged by the same keys. Meshes come in order of first
+    appearance; `chunk_m` is the chunk length along the track.
     """
     # Step 1: each instance's meshes in the kn5 frame, sorted into their merge keys.
     pieces: dict[tuple[str, int, str], list[PropMesh]] = {}
@@ -125,6 +132,9 @@ def merge_props(props: list[PlacedProp], chunk_m: float, layout: UvLayout) -> li
             for mesh in model.meshes:
                 key = (model.group, chunk, mesh.material)
                 pieces.setdefault(key, []).append(placed_mesh(mesh, prop, layout))
+    for group, s, mesh in extra:
+        key = (group, int(np.floor(s / chunk_m)), mesh.material)
+        pieces.setdefault(key, []).append(mesh)
     # Step 2: each key's pieces joined, split where the index limit would be passed.
     out = []
     for (group, chunk, material), meshes in pieces.items():

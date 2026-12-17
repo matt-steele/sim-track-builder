@@ -40,6 +40,8 @@ class PlacedProp:
         variant: the prop's number within its rule in lap order from the start line,
             0 up (a marshal post shows `variant + 1`; a hoarding draws design
             `variant` modulo the designs).
+        feet: the plan rectangles it stands on, in its own frame (the gantry's two
+            legs; the model's footprint otherwise); empty when not placed by the rules.
 
     """
 
@@ -50,6 +52,7 @@ class PlacedProp:
     s: float
     span_m: float = 0.0
     variant: int = 0
+    feet: tuple[Footprint, ...] = ()
 
 
 @dataclass
@@ -90,8 +93,8 @@ class _Placer:
         return first_fit(ask, self.site, self.obstacles, self.settings)
 
     def keep(self, prop: PlacedProp, footprints: list[Footprint]) -> None:
-        """Records `prop` and adds its footprint samples to the obstacles."""
-        self.result.props.append(prop)
+        """Records `prop` standing on `footprints` and adds their samples to the obstacles."""
+        self.result.props.append(replace(prop, feet=tuple(footprints)))
         for footprint in footprints:
             local = footprint.samples(self.settings.sample_m)
             world = to_world(local, prop.position[None, [0, 2]], prop.yaw)[0]

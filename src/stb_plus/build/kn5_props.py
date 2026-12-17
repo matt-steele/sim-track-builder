@@ -16,7 +16,7 @@ import numpy as np
 
 from stb_plus.build.kn5_export import PolishedModel
 from stb_plus.build.kn5_road import ROAD_GROUP, bounding_sphere, vertex_tangents
-from stb_plus.build.props_look import PropsLook
+from stb_plus.build.props_look import PropsLook, blended
 from stb_plus.core import NODE_DUMMY, NODE_MESH, Kn5, Mesh, Node
 from stb_plus.props import PropsBuild, PropsMesh
 
@@ -51,7 +51,9 @@ def props_kn5(kn5: Kn5, meshes: list[PropsMesh], look: PropsLook) -> Kn5:
     groups = []
     for group in dict.fromkeys(mesh.group for mesh in meshes):
         children = tuple(
-            props_node(m, first + look.index[m.material]) for m in meshes if m.group == group
+            props_node(m, first + look.index[m.material], blended(look.material(m.material)))
+            for m in meshes
+            if m.group == group
         )
         groups.append(Node(NODE_DUMMY, group, True, matrix=np.identity(4), children=children))
     return replace(
@@ -62,14 +64,17 @@ def props_kn5(kn5: Kn5, meshes: list[PropsMesh], look: PropsLook) -> Kn5:
     )
 
 
-def props_node(mesh: PropsMesh, material_id: int) -> Node:
-    """One merged props mesh as a kn5 mesh node (LOD distances come from the preset)."""
+def props_node(mesh: PropsMesh, material_id: int, decal: bool = False) -> Node:
+    """One merged props mesh as a kn5 mesh node (LOD distances come from the preset).
+
+    A `decal` (contact shadow) is drawn transparent and casts no shadow of its own.
+    """
     tangents = vertex_tangents(mesh.positions, mesh.uvs, mesh.normals, mesh.triangles)
     vertices = np.concatenate([mesh.positions, mesh.normals, mesh.uvs, tangents], axis=1)
     data = Mesh(
-        cast_shadows=True,
+        cast_shadows=not decal,
         visible=True,
-        transparent=False,
+        transparent=decal,
         vertices=vertices.astype(np.float32),
         indices=mesh.triangles.reshape(-1).astype(np.uint16),
         material_id=material_id,
