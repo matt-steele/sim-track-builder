@@ -16,7 +16,7 @@ Adapted from the Sim Track Builder project's standing rules; the dev bible's "Op
 ## Tracking
 - A tracker (sheet or file) with queue order and a `NEXT` marker; tickets attach to slices. Work is named Milestone > Feature > Slice > PR; names like "Kerbs: outside edge" never bare letters.
 - Check a ticket's status before working it; never work one marked Duplicate, Superseded or Dropped.
-- Reversible choices go in `DECISIONS.md` (date, choice, alternatives, why). Each slice has its own note file; shared status files change rarely.
+- Reversible choices go in `docs/decisions/<slice-slug>.md`, one file per slice (date, choice, alternatives, why). Each slice has its own note file; shared status files change rarely.
 
 ## Scheduling and autonomy
 - The coordinator chains slices from the backlog in milestone order without asking, within the concurrency limit, and sends a morning digest at 8 AM Pacific: merged work, decisions to review, items queued for Matt's AC test window, blockers.

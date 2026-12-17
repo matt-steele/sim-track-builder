@@ -1,6 +1,6 @@
 """The polished track kn5: the editor's kn5 with the new road added and the old one hidden.
 
-Matt's decision (docs/DECISIONS.md): a physics mesh may be hidden by clearing its
+Matt's decision (docs/decisions/): a physics mesh may be hidden by clearing its
 `visible` and `renderable` flags and nothing else. Only the physics meshes the new
 road replaces are hidden (the `ROAD` surface); kerbs, grass and walls still draw
 until later tiers rebuild them. The new road brings its own material and textures

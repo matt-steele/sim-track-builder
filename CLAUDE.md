@@ -39,7 +39,7 @@ scripts/context.sh kn5 schema   # plus only the log lines on your topic
 | `assets/library/` | The asset library: `catalogue.json` of material recipes and its CC0 packs (`packs/`); checked by `scripts/checks/library.py` and the licence check. Research behind it in `docs/reference/`. |
 | `profiles/` | One compatibility profile per loader (`ac1.json`, `formula_libre.json`): what it reads, each value marked `confirmed` or not. |
 | `scripts/` | Chores and repository checks (`scripts/checks/`). |
-| `docs/DECISIONS.md` | Reversible choices: date, choice, alternatives, why. |
+| `docs/decisions/` | Reversible choices, one file per slice: date, choice, alternatives, why (`scripts/slice.sh decisions` lists them). |
 | `log/slices/`, `log/threads/`, `log/qa/` | One note per slice; handoff notes for standing roles; QA reports. |
 
 Each folder under `src/stb_plus/` is a category with one public entry point (its `__init__.py`); import from that, never from another category's internal files.
@@ -78,7 +78,7 @@ Each folder under `src/stb_plus/` is a category with one public entry point (its
 
 - `sim-track-builder` is read only: no branches, commits, PRs or comments there. Schema changes only by PR there, made by that project; from here, write a proposal (field, reason, example) for Matt.
 - Import no STB code. The only inputs are the schema, the `.kn5` and other AC files, and the fixtures.
-- Physics meshes pass through unchanged (hash-checked), except that their `visible` and `renderable` flags may be cleared to hide them (Matt's decision, `docs/DECISIONS.md`).
+- Physics meshes pass through unchanged (hash-checked), except that their `visible` and `renderable` flags may be cleared to hide them (Matt's decision, `docs/decisions/`).
 - Open assets only (CC0 or similar), each pack with its licence file. Never include the aerial photo from the Cholla Ridge approval file.
 - AC and Formula Libre tests happen on Matt's PC, supervised and agreed in advance.
 - The simulator is "Formula Libre".

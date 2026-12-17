@@ -182,7 +182,7 @@ Threads and slices
 - One thread per feature slice. Each slice has a "done when" line that says exactly what finished looks like.
 - Keep a tracker with a queue-order column and a `NEXT` marker, so it's always clear what is picked up next.
 - Keep a `claude_log/` handoff folder in each repo: short notes on state, open questions and next steps, so any thread can resume cold.
-- Record reversible choices in a `DECISIONS.md` (see Decisions).
+- Record reversible choices in the slice's own file in `docs/decisions/` (see Decisions).
 
 Pull requests and review
 - Split work into small stacked PRs. Title or label each "N of M" and state "merge after #X" in the description.
@@ -194,7 +194,7 @@ Pull requests and review
 Autonomy
 - A coordinator chains slices from a ranked backlog, with at most 2 running in parallel.
 - When two parallel slices start, each names the shared files it will touch (and any file split it plans) to the other right away. One owns each split; the other keeps its edits to that file small, so the second merge is a short conflict fix.
-- Threads decide reversible choices themselves and log them in `DECISIONS.md`.
+- Threads decide reversible choices themselves and log them in the slice's decisions file (`docs/decisions/`).
 - Threads stop and ask only for: goal-changing or irreversible calls, use of the owner's machines or accounts, and anything involving secrets.
 - Pause a slice after the same failure happens 3 times, and report it instead of retrying.
 - Send the owner a short daily morning digest: what merged, what's running, what needs them.

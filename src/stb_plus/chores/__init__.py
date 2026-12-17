@@ -25,7 +25,7 @@ from stb_plus.chores.names import (
     delivered_name,
     slice_slug,
 )
-from stb_plus.chores.notes import add_decision, new_slice_note
+from stb_plus.chores.notes import add_decision, decisions_index, new_slice_note
 from stb_plus.chores.prs import NewPr, PrState, compose_body, merge, merged_since, next_action
 from stb_plus.chores.record import changes, make_record, summary, write_record
 
@@ -42,6 +42,7 @@ __all__ = [
     "check_pr_title",
     "check_slice_name",
     "compose_body",
+    "decisions_index",
     "deliver_files",
     "delivered_name",
     "main",

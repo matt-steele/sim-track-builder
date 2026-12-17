@@ -38,7 +38,7 @@ from stb_plus.core import (
 )
 
 DEFAULT_PACK = Path(__file__).resolve().parents[3] / "assets" / "packs" / "tier1_asphalt"
-"""The Tier 1 asphalt pack in the repository checkout (docs/DECISIONS.md)."""
+"""The Tier 1 asphalt pack in the repository checkout (docs/decisions/)."""
 FAST_LANE = "ai/fast_lane.ai"
 """The package's racing line, which lays the rubber and tyre marks."""
 LICENCE_FOLDER = "LICENSES"

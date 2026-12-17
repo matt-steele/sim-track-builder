@@ -44,10 +44,12 @@ def test_slice_chores(tmp_path, monkeypatch, capsys):
 
 def test_decision_chore(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "docs").mkdir()
-    (tmp_path / "docs/DECISIONS.md").write_text("# Decisions\n")
+    assert cli.main(["decisions"]) == 0
+    assert "no decisions yet" in capsys.readouterr().out
     assert cli.main(["decision", "Chores: one two", "text"]) == 0
-    assert "under '## Chores: one two'" in capsys.readouterr().out
+    assert "docs/decisions/chores-one-two.md" in capsys.readouterr().out
+    assert cli.main(["decisions"]) == 0
+    assert "Chores: one two (1)" in capsys.readouterr().out
 
 
 def test_fixture_and_terrain_chores(tmp_path, capsys):

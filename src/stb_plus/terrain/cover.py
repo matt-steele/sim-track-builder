@@ -32,7 +32,7 @@ LAYER_OF_CLASS = {
     95: "scrub",  # mangroves
     100: "bare",  # moss and lichen
 }
-"""Layer drawn for each WorldCover class (docs/DECISIONS.md)."""
+"""Layer drawn for each WorldCover class (docs/decisions/)."""
 DEFAULT_LAYER = "bare"
 """Layer for an unknown class or a place with no land-cover data."""
 

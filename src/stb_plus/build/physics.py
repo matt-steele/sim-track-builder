@@ -35,7 +35,7 @@ FLAGS_AFTER_NAME = 6
 def render_flags_masked(raw: bytes) -> bytes:
     """A mesh record with its `visible` and `renderable` flags set to zero.
 
-    Matt's decision (docs/DECISIONS.md): the export may hide physics meshes by
+    Matt's decision (docs/decisions/): the export may hide physics meshes by
     clearing these two flags; every other byte must pass through unchanged.
     """
     # Step 1: find the `visible` byte, which follows the length-prefixed name.

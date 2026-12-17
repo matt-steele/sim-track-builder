@@ -23,7 +23,7 @@ from stb_plus.chores.delivery import (
 )
 from stb_plus.chores.github import Api, GhApi, repo_from_url
 from stb_plus.chores.names import ChoreError, check_slice_name, slice_slug
-from stb_plus.chores.notes import add_decision, new_slice_note
+from stb_plus.chores.notes import add_decision, decisions_index, new_slice_note
 from stb_plus.chores.prs import (
     CYCLE_MERGES,
     NewPr,
@@ -56,9 +56,14 @@ def chore_slice(args: argparse.Namespace, _api: Api) -> list[str]:
 
 
 def chore_decision(args: argparse.Namespace, _api: Api) -> list[str]:
-    """Appends a decision under the slice's heading in docs/DECISIONS.md."""
+    """Appends a decision to the slice's own file in docs/decisions/."""
     path = add_decision(Path.cwd(), args.name, args.text, date.today())
-    return [f"added to {path.relative_to(Path.cwd()).as_posix()} under '## {args.name}'"]
+    return [f"added to {path.relative_to(Path.cwd()).as_posix()}"]
+
+
+def chore_decisions(_args: argparse.Namespace, _api: Api) -> list[str]:
+    """Lists the decision files, one line each."""
+    return decisions_index(Path.cwd()) or ["(no decisions yet)"]
 
 
 def chore_fixture(args: argparse.Namespace, _api: Api) -> list[str]:
@@ -145,6 +150,7 @@ def parser() -> argparse.ArgumentParser:
     add("slice-check", chore_slice, "name")
     add("slice-new", chore_slice, "name", "done_when", "tickets")
     add("decision", chore_decision, "name", "text")
+    add("decisions", chore_decisions)
     add("fixture", chore_fixture, "fixtures", "fixture")
     add("terrain", chore_terrain, "source", "scratch")
     deliver = add("deliver-files", chore_deliver, "slice", "fixture")

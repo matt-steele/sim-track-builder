@@ -18,7 +18,7 @@ from stb_plus.build.edge_mesh import EdgeMesh
 from stb_plus.core import Material, StylePack, Texture, load_pack
 
 DEFAULT_EDGE_PACK = Path(__file__).resolve().parents[3] / "assets" / "packs" / "tier2_edges"
-"""The edges pack in the repository checkout (docs/DECISIONS.md)."""
+"""The edges pack in the repository checkout (docs/decisions/)."""
 LICENCE_FOLDER = "LICENSES"
 """Folder of the output package that receives each pack's licence file."""
 TEXTURE_PREFIX = "polish_"
