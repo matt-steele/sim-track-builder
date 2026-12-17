@@ -53,6 +53,16 @@ func test_redrawing_never_changes_the_track_points() -> void:
 	check(view._left == before, "track points changed by drawing")
 
 
+func test_center_on_puts_the_point_mid_view_and_cancels_a_pending_fit() -> void:
+	var view := _view()
+	view.fit()
+	view.center_on(Vector2(40, 25))
+	check(not view._fit_pending, "fit still pending")
+	var px: Vector2 = view.camera.to_view(Vector2(40, 25))
+	check_near(px.x, 300.0, "x")
+	check_near(px.y, 200.0, "y")
+
+
 func test_fit_and_reset_rotation() -> void:
 	var view := _view()
 	view.fit()
