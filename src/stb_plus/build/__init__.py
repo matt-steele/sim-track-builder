@@ -47,6 +47,7 @@ from stb_plus.build.road_look import (
     licence_files,
     road_material,
     road_textures,
+    worn_look,
 )
 from stb_plus.build.scatter_site import GroundExtras, scatter_site, track_scatter
 from stb_plus.build.scatter_terrain import terrain_extras, with_terrain_scatter
@@ -58,6 +59,7 @@ from stb_plus.build.terrain_plan import (
     terrain_objects,
     terrain_sources,
 )
+from stb_plus.build.wear_maps import NEUTRAL, WEAR_PX, WearMaps, road_wear
 
 __all__ = [
     "ATLAS_PX",
@@ -67,10 +69,12 @@ __all__ = [
     "EDGE_GROUP",
     "EDGE_MATERIALS",
     "EDGE_SURFACES",
+    "NEUTRAL",
     "REPLACED_SURFACES",
     "ROAD_GROUP",
     "STOCK_SHADERS",
     "TERRAIN_GROUP",
+    "WEAR_PX",
     "BuildPlan",
     "ConformReport",
     "EdgeBuild",
@@ -86,6 +90,7 @@ __all__ = [
     "RoadLook",
     "Strip",
     "TerrainPart",
+    "WearMaps",
     "build_edges",
     "chunk_node_name",
     "chunk_rows",
@@ -115,6 +120,7 @@ __all__ = [
     "road_material",
     "road_model",
     "road_textures",
+    "road_wear",
     "scatter_licences",
     "scatter_objects",
     "scatter_site",
@@ -130,4 +136,5 @@ __all__ = [
     "with_scatter",
     "with_terrain",
     "with_terrain_scatter",
+    "worn_look",
 ]

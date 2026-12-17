@@ -92,7 +92,9 @@ def sample_tree() -> DummySpec:
     return DummySpec("root", children=[quad, start, trees])
 
 
-def ai_bytes(positions: list[list[float]], left: float = 6.0, right: float = 6.0) -> bytes:
+def ai_bytes(
+    positions: list[list[float]], left: float = 6.0, right: float = 6.0, speed: float = 0.0
+) -> bytes:
     """A version 7 AI line through `positions`, forward +Z, with constant edge distances."""
     data = struct.pack("<4i", 7, len(positions), 0, 0)
     for index, (x, y, z) in enumerate(positions):
@@ -100,7 +102,7 @@ def ai_bytes(positions: list[list[float]], left: float = 6.0, right: float = 6.0
     data += struct.pack("<i", len(positions))
     for _ in positions:
         detail = [0.0] * 18
-        detail[5], detail[6] = left, right
+        detail[0], detail[5], detail[6] = speed, left, right
         detail[13:16] = [0.0, 0.0, 1.0]
         data += struct.pack("<18f", *detail)
     return data
