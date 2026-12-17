@@ -4,6 +4,7 @@
     stb-plus inspect TRACK_FOLDER_OR_ZIP
     stb-plus export DOCUMENT.json TRACK_FOLDER_OR_ZIP OUT_DIR [--contract DIR] [--replace]
     stb-plus ingest DOCUMENT.json [--cache DIR] [--spacing M] [--margin M]
+    stb-plus compat TRACK_FOLDER_OR_ZIP [--profile ID ...] [--profiles DIR]
 
 Exit codes: 0 pass, 1 the input failed a check, 2 the command could not run.
 """
@@ -20,6 +21,7 @@ from typing import TextIO
 
 from stb_plus import __version__
 from stb_plus.build import export_track
+from stb_plus.compat import ERROR, PROFILES_DIR, check_package, load_profiles
 from stb_plus.contract import load_pin, validate_document
 from stb_plus.core import BUILTIN_SURFACES, classify_mesh, load_package, open_source
 from stb_plus.ingest import (
@@ -59,6 +61,12 @@ def build_parser() -> argparse.ArgumentParser:
     export.add_argument(
         "--replace", action="store_true", help="remove an earlier export of the track first"
     )
+    compat = commands.add_parser("compat", help="check a package against loader profiles")
+    compat.add_argument("package", type=Path)
+    compat.add_argument(
+        "--profile", action="append", help="profile id to check (repeatable; default: all)"
+    )
+    compat.add_argument("--profiles", type=Path, default=PROFILES_DIR)
     add_ingest(commands)
     return parser
 
@@ -82,6 +90,8 @@ def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
             return run_export(args, out)
         if args.command == "ingest":
             return run_ingest_command(args, out, HttpFetcher())
+        if args.command == "compat":
+            return run_compat(args, out)
         return run_inspect(args.package, out)
     except (OSError, ValueError) as error:
         # PinError, FormatError, PackageError, SourceError and IniError are ValueErrors.
@@ -130,6 +140,33 @@ def run_export(args: argparse.Namespace, out: TextIO) -> int:
     report = export_track(document, args.package, args.out, args.replace)
     out.write(json.dumps(report, indent=2) + "\n")
     return EXIT_OK if report["passed"] else EXIT_FAILED
+
+
+def run_compat(args: argparse.Namespace, out: TextIO) -> int:
+    """Checks a package against loader profiles; prints each finding and a verdict per profile.
+
+    `args` carries `package`, `profiles` (folder) and `profile` (ids, None for all).
+    Fails only on errors (confirmed capabilities); warnings are printed and pass.
+    Raises ValueError for an id that names no profile.
+    """
+    # Step 1: the profiles asked for (all by default); an unknown id is refused.
+    profiles = load_profiles(args.profiles)
+    wanted = args.profile or [p.id for p in profiles]
+    unknown = sorted(set(wanted) - {p.id for p in profiles})
+    if unknown:
+        raise ValueError(f"no profile named {', '.join(unknown)}")
+    chosen = [p for p in profiles if p.id in wanted]
+    # Step 2: check, then print the findings and one verdict line per profile.
+    findings = check_package(load_package(open_source(args.package)), chosen)
+    for finding in findings:
+        out.write(f"{finding.severity}: {finding}\n")
+    for profile in chosen:
+        mine = [f for f in findings if f.profile == profile.id]
+        errors = sum(f.severity == ERROR for f in mine)
+        verdict = "fails" if errors else "passes"
+        out.write(f"{args.package.name} {verdict} {profile.id}: ")
+        out.write(f"{errors} errors, {len(mine) - errors} warnings\n")
+    return EXIT_FAILED if any(f.severity == ERROR for f in findings) else EXIT_OK
 
 
 def run_ingest_command(args: argparse.Namespace, out: TextIO, fetcher: Fetcher) -> int:

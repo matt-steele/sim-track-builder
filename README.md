@@ -18,6 +18,7 @@ stb-plus validate contract/examples/example-minimal.json
 stb-plus inspect contract/fixtures/ac-export/cholla_ridge_ac.zip
 stb-plus export contract/fixtures/cholla_ridge_r2/cholla_ridge.stb-intermediate.json \
   contract/fixtures/cholla_ridge_r2/cholla_ridge_ac.zip out/
+stb-plus compat out/cholla_ridge        # check a package against profiles/ (AC1, Formula Libre)
 scripts/blender/build.sh \
   contract/fixtures/cholla_ridge_r2/cholla_ridge.stb-intermediate.json \
   contract/fixtures/cholla_ridge_r2/cholla_ridge_ac.zip out/cholla_ridge.blend
