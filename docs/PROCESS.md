@@ -10,7 +10,8 @@ Adapted from the Sim Track Builder project's standing rules; the dev bible's "Op
 ## Review and merge
 - Dev thread self-reviews its diff for bugs, runs the local gates, opens PRs, then messages the reviewer thread with PR numbers and merge order. That message counts as "start".
 - The reviewer may merge any PR that passes review with green CI, in stack order, without asking. It never fixes code itself: failures go back to the owning dev thread. It escalates only blockers, security or secrets concerns, or genuine uncertainty. A "pause" from Matt overrides everything.
-- Merge commits only; branches delete themselves on merge. Required CI checks must pass; scripts, not hand-written API calls, do PR chores (open, status, retarget, merge) and refuse unsafe steps.
+- Merge commits only; branches delete themselves on merge. Required CI checks must pass; scripts, not hand-written API calls, do PR chores (`scripts/pr.sh open|status|merge|merged-since`) and refuse unsafe steps.
+- After a slice merges, `scripts/deliver.sh` builds the fixtures from main and delivers the zip, pictures and record to the project files (skill `deliver-slice`); the thread then updates the tracker and feature doc and reports.
 
 ## Tracking
 - A tracker (sheet or file) with queue order and a `NEXT` marker; tickets attach to slices. Work is named Milestone > Feature > Slice > PR; names like "Kerbs: outside edge" never bare letters.
