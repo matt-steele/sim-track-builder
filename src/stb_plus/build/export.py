@@ -19,13 +19,17 @@ from stb_plus.budgets import budget_problems, budget_report, package_cost
 from stb_plus.build.kn5_edges import with_edges
 from stb_plus.build.kn5_export import polished_models, replaced_meshes
 from stb_plus.build.kn5_road import ROAD_GROUP
+from stb_plus.build.kn5_terrain import with_terrain
 from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import physics_meshes
 from stb_plus.build.plan import BuildPlan, prepare
-from stb_plus.build.road_look import default_look, licence_files
+from stb_plus.build.road_look import RoadLook, default_look, licence_files
+from stb_plus.build.terrain_check import terrain_problems
+from stb_plus.build.terrain_plan import prepare_terrain, terrain_licences
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
 from stb_plus.csp import csp_files
 from stb_plus.presets import default_preset, load_presets, with_lods
+from stb_plus.terrain import TerrainSources
 
 MODELS_INI = "models.ini"
 """File an AC track folder may carry; with `<track id>.kn5` it marks an earlier export."""
@@ -43,6 +47,8 @@ class ExportOptions:
     """Remove an earlier export of the track in the output folder first."""
     preset: str | None = None
     """Preset name (`low`, `medium`, `high`); None means the config's default."""
+    terrain: TerrainSources | None = None
+    """Sources of the terrain beyond the editor's ground; None builds no terrain."""
 
 
 @dataclass(frozen=True)
@@ -103,6 +109,7 @@ def export_package(
     look = plan.look or default_look()
     kn5s = {m.file: m.kn5 for m in package.models}
     models = with_edges(polished_models(kn5s, meshes, plan.grid, look), edges, covered)
+    models = with_terrain(models, plan.terrain)
     preset = plan.preset or default_preset()
     models = [replace(model, kn5=with_lods(model.kn5, preset)) for model in models]
     written = {model.file: write_kn5(model.kn5) for model in models}
@@ -110,7 +117,7 @@ def export_package(
     # file the source package already has is kept as it is, never overwritten.
     existing = set(source.paths())
     csp = csp_files(package, [m.kn5 for m in models], CSP_ALIASES)
-    added = licence_files(look) | {p: d for p, d in csp.items() if p not in existing}
+    added = _licences(plan, look) | {p: d for p, d in csp.items() if p not in existing}
     # Step 2: every source file, with the models swapped for their polished bytes,
     # then the licences.
     for relative in source.paths():
@@ -121,7 +128,7 @@ def export_package(
     # Step 3: read the folder back and check it against the source.
     after = load_package(open_source(folder))
     problems = output_problems(package, after, frozenset(hidden), added)
-    problems += plan.edges.problems() if plan.edges else []
+    problems += _part_problems(plan, after)
     cost = package_cost(after)
     problems += budget_problems(cost, preset)
     chunks = len(plan.road)
@@ -132,6 +139,17 @@ def export_package(
     return ExportReport(
         folder, files, chunks, hidden, problems, baked, edge_count, preset.name, budget
     )
+
+
+def _licences(plan: BuildPlan, look: RoadLook) -> dict[str, bytes]:
+    """The licence files of every style pack the export draws with (road and terrain)."""
+    return licence_files(look) | terrain_licences(plan.terrain)
+
+
+def _part_problems(plan: BuildPlan, after: TrackPackage) -> list[str]:
+    """Problems with the edges and the terrain in the written package `after`."""
+    problems = plan.edges.problems() if plan.edges else []
+    return problems + terrain_problems(after, plan.terrain is not None)
 
 
 def _write(path: Path, data: bytes) -> None:
@@ -186,6 +204,8 @@ def export_track(
     source = open_source(package_path)
     package = load_package(source)
     plan = replace(prepare(document, package), preset=preset)
+    if options.terrain is not None:
+        plan = replace(plan, terrain=prepare_terrain(package, options.terrain))
     conform = {"afterMaxM": plan.conform.after_max_m, "passed": plan.conform.passed}
     if not plan.conform.passed:
         return {"conform": conform, "export": None, "passed": False}
