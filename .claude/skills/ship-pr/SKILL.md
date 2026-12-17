@@ -40,6 +40,11 @@ scripts/pr.sh open --title "<Feature>: <outcome> (2/2): <what>" --body /tmp/body
 
 The script checks the title, puts the done-when line under the attribution lines, adds
 "Merge after #N", then assigns and requests review (best effort, notes what it skipped).
+Its last line is the message for the reviewer.
+
+**Right after each open, message the reviewer thread** (Matt's rule) with that line:
+the PR number and merge order only. Use the reviewer thread your instructions name, or find it with `list_threads`
+(its title mentions review; after a cycle, the newest). Don't wait for green.
 
 ## Until merged
 
@@ -49,7 +54,8 @@ scripts/pr.sh status <pr>...
 
 One line per PR ending in the next action: `fix the red checks (names)`, `wait for
 checks`, `merge main into the branch (conflict)`, or `green: notify the reviewer`. When
-green, message the reviewer thread with the PR numbers and merge order only. Subscribe
+green (and after every fix the reviewer asked for), message the reviewer thread again
+with the PR number and "green". Subscribe
 to the PR's activity rather than polling. When visual goldens must change, use
 `scripts/goldens.sh request|adopt <pr>`.
 

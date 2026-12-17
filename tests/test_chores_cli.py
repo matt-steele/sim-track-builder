@@ -112,6 +112,10 @@ def test_pr_open_chore(offline, tmp_path, capsys):
         "--done-when",
         "x",
     ]
+    argv += ["--after", "8"]
     assert cli.main(argv, api) == 0
-    assert capsys.readouterr().out.strip() == "opened #9 (claude/b -> main)"
+    assert capsys.readouterr().out.split("\n")[:2] == [
+        "opened #9 (claude/b -> main)",
+        "next: message the reviewer thread now: #9 opened, merge after #8",
+    ]
     assert api.calls[0][2]["body"].startswith("**Done when:** x")

@@ -8,7 +8,7 @@ Adapted from the Sim Track Builder project's standing rules; the dev bible's "Op
 - **Concurrency:** up to 5 dev slices at once, only when they do not touch the same code; queue overlapping ones. Name shared files to the other slice when two start together.
 
 ## Review and merge
-- Dev thread self-reviews its diff for bugs, runs the local gates, opens PRs, then messages the reviewer thread with PR numbers and merge order. That message counts as "start".
+- Dev thread self-reviews its diff for bugs, runs the local gates, opens each PR with `scripts/pr.sh open` and messages the reviewer thread right away with the line the script prints (PR number and merge order). That message counts as "start". It messages again when the PR turns green and after each requested fix.
 - The reviewer may merge any PR that passes review with green CI, in stack order, without asking. It never fixes code itself: failures go back to the owning dev thread. It escalates only blockers, security or secrets concerns, or genuine uncertainty. A "pause" from Matt overrides everything.
 - Merge commits only; branches delete themselves on merge. Required CI checks must pass; scripts, not hand-written API calls, do PR chores (`scripts/pr.sh open|status|merge|merged-since`) and refuse unsafe steps.
 - After a slice merges, `scripts/deliver.sh` builds the fixtures from main and delivers the zip, pictures and record to the project files (skill `deliver-slice`); the thread then updates the tracker and feature doc and reports.

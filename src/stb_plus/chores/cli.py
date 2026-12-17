@@ -52,13 +52,13 @@ def chore_slice(args: argparse.Namespace, _api: Api) -> list[str]:
     if args.chore == "slice-check":
         return [slice_slug(check_slice_name(args.name))]
     path = new_slice_note(Path.cwd(), args.name, args.done_when, args.tickets)
-    return [f"created {path.relative_to(Path.cwd())}"]
+    return [f"created {path.relative_to(Path.cwd()).as_posix()}"]
 
 
 def chore_decision(args: argparse.Namespace, _api: Api) -> list[str]:
     """Appends a decision under the slice's heading in docs/DECISIONS.md."""
     path = add_decision(Path.cwd(), args.name, args.text, date.today())
-    return [f"added to {path.relative_to(Path.cwd())} under '## {args.name}'"]
+    return [f"added to {path.relative_to(Path.cwd()).as_posix()} under '## {args.name}'"]
 
 
 def chore_fixture(args: argparse.Namespace, _api: Api) -> list[str]:
@@ -118,7 +118,12 @@ def chore_open(args: argparse.Namespace, api: Api) -> list[str]:
     body = compose_body(args.body.read_text(encoding="utf-8"), args.done_when, args.after)
     pr = NewPr(args.title, head, args.base, body, args.assignee)
     number, notes = open_pr(api, origin_repo(), pr)
-    return [f"opened #{number} ({head} -> {args.base})", *notes]
+    order = f", merge after #{args.after}" if args.after else ""
+    return [
+        f"opened #{number} ({head} -> {args.base})",
+        *notes,
+        f"next: message the reviewer thread now: #{number} opened{order}",
+    ]
 
 
 Chore = Callable[[argparse.Namespace, Api], list[str]]
