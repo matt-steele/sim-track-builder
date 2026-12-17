@@ -26,7 +26,7 @@ from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import physics_meshes
 from stb_plus.build.plan import BuildPlan, prepare
 from stb_plus.build.props_look import props_look
-from stb_plus.build.road_look import RoadLook, default_look, licence_files
+from stb_plus.build.road_look import RoadLook, default_look, licence_files, worn_look
 from stb_plus.build.terrain_check import terrain_problems
 from stb_plus.build.terrain_plan import prepare_terrain, terrain_licences
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
@@ -115,7 +115,7 @@ def export_package(
     edges = plan.edges.meshes if plan.edges else []
     covered = plan.edges.hidden if plan.edges else ()
     hidden = sorted({m.node.name for m in replaced_meshes(meshes)} | set(covered))
-    look = plan.look or default_look()
+    look = _road_look(plan, source)
     kn5s = {m.file: m.kn5 for m in package.models}
     polished = polished_models(kn5s, meshes, plan.grid, look)
     models = with_edges(polished, edges, covered, plan.edges.look if plan.edges else None)
@@ -165,6 +165,12 @@ def dressing_counts(plan: BuildPlan) -> tuple[dict[str, int], dict[str, int]]:
     """(scatter instances per kind, props per rule) of the plan; empty when absent."""
     scatter = plan.scatter.counts if plan.scatter else {}
     return scatter, plan.props.placement.counts() if plan.props else {}
+
+
+def _road_look(plan: BuildPlan, source: PackageSource) -> RoadLook:
+    """The plan's road look (the default pack when it has none), with wear maps added if missing."""
+    look = plan.look or default_look()
+    return look if look.wear is not None else worn_look(look, plan.grid, source)
 
 
 def _licences(plan: BuildPlan, look: RoadLook) -> dict[str, bytes]:
