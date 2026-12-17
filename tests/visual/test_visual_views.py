@@ -108,3 +108,10 @@ def test_triple_is_plain_floats():
     out = _triple(np.array([1, 2, 3], dtype=np.float32))
     assert out == (1.0, 2.0, 3.0)
     assert all(type(v) is float for v in out)
+
+
+def test_chase_views_follow_the_fractions_given():
+    """T-75: the textured previews ask for more chase views than the check's two."""
+    views = views_for(straight(), (0.1, 0.5, 0.9))
+    assert [v.name for v in views] == ["aerial", "chase_1", "chase_2", "chase_3"]
+    assert views[1].eye[0] < views[2].eye[0] < views[3].eye[0]
