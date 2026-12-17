@@ -19,20 +19,25 @@ from stb_plus.budgets import budget_problems, budget_report, package_cost
 from stb_plus.build.kn5_edges import with_edges
 from stb_plus.build.kn5_export import polished_models, replaced_meshes
 from stb_plus.build.kn5_road import ROAD_GROUP
+from stb_plus.build.kn5_runoff import with_runoff
 from stb_plus.build.output_check import output_problems
-from stb_plus.build.physics import physics_meshes
+from stb_plus.build.physics import PhysicsMesh, physics_meshes
 from stb_plus.build.plan import BuildPlan, prepare
-from stb_plus.build.road_look import default_look, licence_files
+from stb_plus.build.road_look import LICENCE_FOLDER, RoadLook, default_look, licence_files
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
 from stb_plus.csp import csp_files
 from stb_plus.presets import default_preset, load_presets, with_lods
+from stb_plus.runoff import STYLES
 
 MODELS_INI = "models.ini"
 """File an AC track folder may carry; with `<track id>.kn5` it marks an earlier export."""
 KN5_SUFFIX = ".kn5"
 """Suffix of the main model, named after the track (and so after its folder)."""
-CSP_ALIASES = {ROAD_GROUP: "ROAD", "polish_kerb_": "KERB", "polish_barrier_": "WALL"}
-"""For the CSP config: the polished road's chunks draw road, the edge meshes kerb and wall."""
+CSP_ALIASES = {ROAD_GROUP: "ROAD", "polish_kerb_": "KERB", "polish_barrier_": "WALL"} | {
+    style.prefix: style.surface for style in STYLES
+}
+"""For the CSP config: the polished road's chunks draw road, the edge meshes kerb and wall,
+and each run-off copy the surface of the physics mesh it draws for."""
 
 
 @dataclass(frozen=True)
@@ -62,6 +67,8 @@ class ExportReport:
     """The preset whose LOD distances (and budgets) the export used."""
     budget: dict[str, Any] = field(default_factory=dict)
     """The package's draw cost against the preset's budgets (`budget_report`)."""
+    runoff_meshes: int = 0
+    """Run-off copies added to the kn5 (paved run-off, gravel and sand)."""
 
     @property
     def passed(self) -> bool:
@@ -77,6 +84,7 @@ class ExportReport:
             "hidden": self.hidden,
             "aoBaked": self.ao_baked,
             "edgeMeshes": self.edge_meshes,
+            "runoffMeshes": self.runoff_meshes,
             "preset": self.preset,
             "budget": self.budget,
             "problems": self.problems,
@@ -99,11 +107,12 @@ def export_package(
     meshes = physics_meshes(package)
     edges = plan.edges.meshes if plan.edges else []
     covered = plan.edges.hidden if plan.edges else ()
-    hidden = sorted({m.node.name for m in replaced_meshes(meshes)} | set(covered))
+    hidden = hidden_meshes(plan, meshes)
     look = plan.look or default_look()
     kn5s = {m.file: m.kn5 for m in package.models}
     polished = polished_models(kn5s, meshes, plan.grid, look)
     models = with_edges(polished, edges, covered, plan.edges.look if plan.edges else None)
+    models = with_runoff(models, plan.runoff)
     preset = plan.preset or default_preset()
     models = [replace(model, kn5=with_lods(model.kn5, preset)) for model in models]
     written = {model.file: write_kn5(model.kn5) for model in models}
@@ -111,8 +120,7 @@ def export_package(
     # file the source package already has is kept as it is, never overwritten.
     existing = set(source.paths())
     csp = csp_files(package, [m.kn5 for m in models], CSP_ALIASES)
-    added = licence_files(look) | (plan.edges.licence_files() if plan.edges else {})
-    added |= {p: d for p, d in csp.items() if p not in existing}
+    added = pack_licences(plan, look) | {p: d for p, d in csp.items() if p not in existing}
     # Step 2: every source file, with the models swapped for their polished bytes,
     # then the licences.
     for relative in source.paths():
@@ -126,13 +134,26 @@ def export_package(
     problems += plan.edges.problems() if plan.edges else []
     cost = package_cost(after)
     problems += budget_problems(cost, preset)
-    chunks = len(plan.road)
     baked = look.ao is not None
-    files = len(after.files)
     budget = budget_report(cost, preset)
+    copies = len(plan.runoff.meshes) if plan.runoff else 0
+    counts = (len(after.files), len(plan.road))
     return ExportReport(
-        folder, files, chunks, hidden, problems, baked, len(edges), preset.name, budget
+        folder, *counts, hidden, problems, baked, len(edges), preset.name, budget, copies
     )
+
+
+def pack_licences(plan: BuildPlan, look: RoadLook) -> dict[str, bytes]:
+    """Package path and bytes of the licence of every pack the road, edges and run-off use."""
+    added = licence_files(look) | (plan.edges.licence_files() if plan.edges else {})
+    return added | (plan.runoff.licence_files(LICENCE_FOLDER) if plan.runoff else {})
+
+
+def hidden_meshes(plan: BuildPlan, meshes: list[PhysicsMesh]) -> list[str]:
+    """Names of the physics meshes the export hides: road, the edges' cover, the run-off's."""
+    covered = set(plan.edges.hidden) if plan.edges else set()
+    covered |= set(plan.runoff.hidden) if plan.runoff else set()
+    return sorted({m.node.name for m in replaced_meshes(meshes)} | covered)
 
 
 def _write(path: Path, data: bytes) -> None:

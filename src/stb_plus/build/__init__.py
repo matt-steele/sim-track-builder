@@ -26,6 +26,7 @@ from stb_plus.build.kn5_export import (
     with_road,
 )
 from stb_plus.build.kn5_road import ROAD_GROUP, chunk_node_name, road_group
+from stb_plus.build.kn5_runoff import RUNOFF_GROUP, runoff_areas, with_runoff
 from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import (
     PhysicsMesh,
@@ -46,6 +47,7 @@ from stb_plus.build.road_look import (
     road_material,
     road_textures,
 )
+from stb_plus.build.runoff_plan import runoff_objects
 
 __all__ = [
     "ATLAS_PX",
@@ -57,6 +59,7 @@ __all__ = [
     "EDGE_SURFACES",
     "REPLACED_SURFACES",
     "ROAD_GROUP",
+    "RUNOFF_GROUP",
     "STOCK_SHADERS",
     "BuildPlan",
     "ConformReport",
@@ -99,7 +102,10 @@ __all__ = [
     "road_material",
     "road_model",
     "road_textures",
+    "runoff_areas",
+    "runoff_objects",
     "to_blender",
     "with_edges",
     "with_road",
+    "with_runoff",
 ]

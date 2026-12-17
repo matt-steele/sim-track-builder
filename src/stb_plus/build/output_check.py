@@ -3,7 +3,8 @@
 Each check tests a consequence, not the code that produced it: physics meshes keep
 every byte but the two render flags, nothing else in the editor's kn5 changed, the
 hidden road is covered by the polished road, every mesh fits AC1's limits, the
-hidden kerbs and walls are covered by the new edges (`edge_check`), the
+hidden kerbs and walls are covered by the new edges (`edge_check`), the hidden
+run-off is drawn by its copies (`runoff_check`), the
 polished road is graphics only, the road and the edges draw with stock shaders
 whose textures are all embedded and readable, every other file is copied unchanged, the files the
 export adds (pack licences) are there as written, and nothing breaks a confirmed
@@ -28,6 +29,7 @@ from stb_plus.build.physics import (
     physics_meshes,
 )
 from stb_plus.build.road_look import STOCK_SHADERS
+from stb_plus.build.runoff_check import runoff_problems
 from stb_plus.compat import profile_problems
 from stb_plus.core import (
     BUILTIN_SURFACES,
@@ -41,6 +43,7 @@ from stb_plus.core import (
     decode_dds,
     triangles_of,
 )
+from stb_plus.runoff import style_for
 
 
 def output_problems(
@@ -60,8 +63,11 @@ def output_problems(
     # Step 2: everything else in the kn5 files, the new road, and the other files.
     problems += unchanged_node_problems(before, after, replaced)
     hidden = [m for m in meshes if m.node.name in replaced]
-    problems += road_problems(after, [m for m in hidden if m.surface not in EDGE_SURFACES])
+    runoff = [m for m in hidden if style_for(m.surface) is not None]
+    road = [m for m in hidden if m.surface not in EDGE_SURFACES and m not in runoff]
+    problems += road_problems(after, road)
     problems += edge_problems(after, [m for m in hidden if m.surface in EDGE_SURFACES])
+    problems += runoff_problems(after, runoff, material_problems)
     problems += edge_texture_problems(after)
     problems += file_problems(before, after, added)
     # Step 3: what every loader profile confirms it reads (FR-14).

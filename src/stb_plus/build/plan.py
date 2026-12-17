@@ -16,6 +16,7 @@ import numpy as np
 from stb_plus.build.axes import to_blender
 from stb_plus.build.conform import DEFAULT_TOLERANCE_M, ConformReport, conform
 from stb_plus.build.edges import EdgeBuild, build_edges
+from stb_plus.build.kn5_runoff import runoff_areas
 from stb_plus.build.physics import (
     driving_surface,
     physics_manifest,
@@ -26,6 +27,7 @@ from stb_plus.build.road import RoadGrid, chunk_rows, grid_faces, road_grid
 from stb_plus.build.road_look import RoadLook
 from stb_plus.core import BUILTIN_SURFACES, TrackPackage, classify_mesh
 from stb_plus.presets import Preset
+from stb_plus.runoff import RunoffBuild, build_runoff, track_edges
 
 ROAD_NAME_FORMAT = "road_{:03d}"
 """Object name of each road chunk."""
@@ -50,6 +52,7 @@ class BuildPlan:
     `look` is what the road is drawn with; None means the default pack, unbaked.
     `edges` holds the kerbs and barriers (kn5 frame) and the physics they cover.
     `preset` gives the LOD distances and budgets; None means the config's default.
+    `runoff` holds the run-off copies (kn5 frame), their looks and the physics they cover.
     """
 
     road: list[MeshData]
@@ -61,6 +64,7 @@ class BuildPlan:
     look: RoadLook | None = None
     edges: EdgeBuild | None = None
     preset: Preset | None = None
+    runoff: RunoffBuild | None = None
 
 
 def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
@@ -101,7 +105,8 @@ def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
     visual = visual_meshes(package)
     edges = build_edges(document, grid, meshes, tolerance)
     manifest = physics_manifest(meshes)
-    return BuildPlan(road, physics, visual, manifest, report, grid, edges=edges)
+    runoff = build_runoff(runoff_areas(meshes), track_edges(grid.positions, grid.s))
+    return BuildPlan(road, physics, visual, manifest, report, grid, edges=edges, runoff=runoff)
 
 
 def edge_objects(plan: BuildPlan) -> list[MeshData]:
