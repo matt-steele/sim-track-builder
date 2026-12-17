@@ -70,6 +70,16 @@ def test_export_writes_the_csp_config_for_the_polished_road(exported):
     assert text == ext_config(after, [m.kn5 for m in after.models], CSP_ALIASES)
 
 
+def test_export_keeps_a_csp_config_the_source_already_has(tmp_path):
+    # T-33, FR-15: a source package's own ext_config.ini passes through unchanged.
+    files = package_files() | {EXT_CONFIG: b"[RAIN_FX]\r\nPUDDLES_MATERIALS=mine\r\n"}
+    source = FolderSource(write_folder(tmp_path / "src" / "demo", files))
+    package = load_package(source)
+    report = export_package(prepare(_document(), package), package, source, tmp_path / "out")
+    assert report.passed, report.problems
+    assert (report.folder / EXT_CONFIG).read_bytes() == files[EXT_CONFIG]
+
+
 def test_export_writes_baked_ao_into_the_road_diffuse(tmp_path):
     # T-21, FR-10: a baked atlas reaches the kn5 as the road material's diffuse.
     source = FolderSource(write_folder(tmp_path / "src" / "demo", package_files()))
