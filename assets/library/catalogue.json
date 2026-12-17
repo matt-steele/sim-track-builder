@@ -1077,6 +1077,29 @@
       }
     },
     {
+      "id": "prop_contact_shadow",
+      "description": "Soft contact shadow on the ground under a trackside prop: a dark, alpha-blended decal the library draws (T-60).",
+      "use": "prop",
+      "shader": "ksPerPixelAlpha",
+      "regions": [
+        "any"
+      ],
+      "tileM": 1.0,
+      "samplers": {
+        "txDiffuse": {
+          "generated": "contact_shadow"
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.3,
+        "ksDiffuse": 0.3,
+        "ksSpecular": 0.0,
+        "ksSpecularEXP": 1.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0
+      }
+    },
+    {
       "id": "sign_hoarding",
       "description": "Advertising hoarding, fictional sponsors only: a weathered texture the library draws.",
       "use": "sign",

@@ -6,9 +6,16 @@ import pytest
 from props_oval import document as oval_document
 from props_oval import oval_site, rows
 from stb_plus.library import LOW_SUFFIX, PROPS_GROUP, STRUCTURES_GROUP, build_model
-from stb_plus.props import PlacedProp, build_props, footprints, merge_props, props_problems
+from stb_plus.props import (
+    PlacedProp,
+    UvLayout,
+    build_props,
+    footprints,
+    merge_props,
+    props_problems,
+)
 from stb_plus.props.check import surface_points
-from stb_plus.props.meshes import batches, joined, placed_mesh, variants
+from stb_plus.props.meshes import batches, in_cell, joined, placed_mesh, variants
 
 
 def oval_props():
@@ -42,7 +49,7 @@ def test_footprints_are_the_models_plan_bounds():
 def test_a_placed_mesh_turns_like_the_footprint_and_tiles_its_uvs():
     mesh = build_model("cone").meshes[0]
     prop = PlacedProp("cone", "cone", np.array([10.0, 2.0, 5.0]), np.pi / 2, 0.0)
-    moved = placed_mesh(mesh, prop, lambda _: 2.0)
+    moved = placed_mesh(mesh, prop, UvLayout(lambda _: 2.0))
     # Model +z goes to world +x at yaw pi/2; heights only shift.
     top = mesh.positions[:, 1].argmax()
     assert moved.positions[top, 1] == pytest.approx(mesh.positions[top, 1] + 2.0)
@@ -61,7 +68,7 @@ def test_merging_keys_by_group_chunk_and_material_and_builds_the_gantry_to_span(
         PlacedProp("marshal_post", "marshal_post", np.zeros(3), 0.0, 900.0),
         PlacedProp("start_gantry", "start_gantry", np.zeros(3), 0.0, 0.0, 30.0),
     ]
-    meshes = merge_props(props, 400.0, lambda _: 1.0)
+    meshes = merge_props(props, 400.0, UvLayout(lambda _: 1.0))
     names = [m.name for m in meshes]
     assert "polish_props_00_prop_concrete" in names
     assert "polish_props_02_prop_concrete" in names
@@ -86,7 +93,7 @@ def test_big_merges_split_between_meshes():
     merged = joined("x", "g", mesh.material, [mesh, mesh])
     assert merged.triangles.min() == 0
     props = [PlacedProp("cone", "cone", np.zeros(3), 0.0, 0.0)] * 400
-    split = merge_props(props, 400.0, lambda _: 1.0)
+    split = merge_props(props, 400.0, UvLayout(lambda _: 1.0))
     assert any(m.name.endswith("_1") for m in split)
     assert max(len(m.positions) for m in split) <= 0xFFFF
 
@@ -98,7 +105,7 @@ def test_the_check_fails_props_low_over_keep_out_but_not_high_ones():
     high = PlacedProp("cone", "cone", np.array([100.0, 5.0, -100.0]), 0.0, 0.0)
     clear = PlacedProp("cone", "cone", np.array([100.0, 0.0, -150.0]), 0.0, 0.0)
     meshes = [
-        joined(n, "g", "m", [placed_mesh(cone, p, lambda _: 1.0)])
+        joined(n, "g", "m", [placed_mesh(cone, p, UvLayout(lambda _: 1.0))])
         for n, p in (("road", on_road), ("high", high), ("clear", clear))
     ]
     problems = props_problems(meshes, site.keepout, 4.5)
@@ -107,3 +114,19 @@ def test_the_check_fails_props_low_over_keep_out_but_not_high_ones():
     big = joined("big", "g", "m", [cone] * (0xFFFF // len(cone.positions) + 1))
     assert "vertices" in props_problems([big], site.keepout, 4.5)[-1]
     assert len(surface_points(meshes[0])) == len(cone.positions) + 4 * len(cone.triangles)
+
+
+def test_panel_uvs_go_into_the_props_atlas_cell_and_wrap():
+    # T-61: a marshal post shows its own number, a hoarding its own design.
+    uvs = np.array([[0.0, 0.0], [1.0, 1.0]])
+    assert in_cell(uvs, (1, 1), 5) is uvs
+    cell = in_cell(uvs, (4, 8), 5)  # column 1, row 1
+    assert cell[0] == pytest.approx([(1 + 0.01) / 4, (1 + 0.01) / 8])
+    assert cell[1] == pytest.approx([(2 - 0.01) / 4, (2 - 0.01) / 8])
+    np.testing.assert_allclose(in_cell(uvs, (4, 8), 37), cell)
+    sign = next(m for m in build_model("marshal_post").meshes if m.uv_space == "panel")
+    prop = PlacedProp("marshal_post", "marshal_post", np.zeros(3), 0.0, 0.0, variant=2)
+    moved = placed_mesh(sign, prop, UvLayout(lambda _: 1.0, lambda _: (4, 8)))
+    assert moved.uvs[:, 0].min() > 0.5
+    assert moved.uvs[:, 0].max() < 0.75
+    assert moved.uvs[:, 1].max() < 1 / 8

@@ -16,5 +16,6 @@
   "grandstand": {"model": "grandstand", "count": 4, "gapM": 2.0},
   "tecpro": {"model": "tecpro_run", "minTurnDeg": 60.0, "minApproachM": 150.0},
   "hoarding": {"model": "hoarding", "minTurnDeg": 30.0, "count": 3, "spacingM": 7.0},
-  "lightPole": {"model": "light_pole", "spacingM": 90.0}
+  "lightPole": {"model": "light_pole", "spacingM": 90.0},
+  "contactShadow": {"material": "prop_contact_shadow", "contactM": 0.5, "marginRatio": 0.5, "minMarginM": 0.15, "maxMarginM": 0.8, "liftM": 0.04, "stepM": 2.0}
 }

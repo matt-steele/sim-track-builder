@@ -11,8 +11,9 @@ from stb_plus.library import MODELS, Catalogue, build_model, load_catalogue
 from stb_plus.props.check import props_problems
 from stb_plus.props.config import PropSettings, load_settings
 from stb_plus.props.fit import Footprint
-from stb_plus.props.meshes import PropsMesh, merge_props
+from stb_plus.props.meshes import PropsMesh, UvLayout, merge_props
 from stb_plus.props.place import Placement, place_props
+from stb_plus.props.shadows import SKIPPED, contact_shadows
 from stb_plus.props.track import track_from
 from stb_plus.scatter import Site
 
@@ -62,7 +63,12 @@ def build_props(
     settings = load_settings()
     track = track_from(document, s, edges, settings.kink_deg)
     placement = place_props(settings, track, site, footprints())
-    # Step 2: library models merged per group, chunk and material.
+    # Step 2: contact shadows draped on the same ground; left-out ones are counted.
+    shadows, skipped = contact_shadows(placement.props, site, settings.contact_shadow)
+    if skipped:
+        placement.skipped[SKIPPED] = skipped
+    # Step 3: library models and shadows merged per group, chunk and material.
     catalogue = load_catalogue()
-    meshes = merge_props(placement.props, settings.chunk_m, lambda m: catalogue.materials[m].tile_m)
+    layout = UvLayout(lambda m: catalogue.materials[m].tile_m, catalogue.grid_of)
+    meshes = merge_props(placement.props, settings.chunk_m, layout, shadows)
     return PropsBuild(placement, meshes, catalogue, settings, site)

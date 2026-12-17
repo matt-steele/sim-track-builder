@@ -12,7 +12,7 @@ scatter's probe, behind the barriers and never over a drivable or run-off surfac
 from stb_plus.props.check import props_problems
 from stb_plus.props.config import PLACEMENT_FILE, PropsConfigError, PropSettings, load_settings
 from stb_plus.props.fit import Footprint
-from stb_plus.props.meshes import PropsMesh, merge_props
+from stb_plus.props.meshes import PropsMesh, UvLayout, merge_props
 from stb_plus.props.place import PlacedProp, Placement, place_props
 from stb_plus.props.run import PropsBuild, build_props, footprints
 from stb_plus.props.track import LEFT, RIGHT, Corner, Track, track_from
@@ -30,6 +30,7 @@ __all__ = [
     "PropsConfigError",
     "PropsMesh",
     "Track",
+    "UvLayout",
     "build_props",
     "footprints",
     "load_settings",
