@@ -21,7 +21,14 @@ from stb_plus.core.dds import (
     mip_sizes,
     read_info,
 )
-from stb_plus.core.dds_encode import alpha_bytes, colour_bytes, downsample, tile, to_565
+from stb_plus.core.dds_encode import (
+    alpha_bytes,
+    colour_bytes,
+    downsample,
+    keep_coverage,
+    tile,
+    to_565,
+)
 
 CHOLLA = (
     Path(__file__).resolve().parents[1]
@@ -185,3 +192,17 @@ def test_batches_do_not_change_the_output(monkeypatch):
     whole = encode_dds(image, "BC3")
     monkeypatch.setattr("stb_plus.core.dds_encode.BATCH_BLOCKS", 7)
     assert encode_dds(image, "BC3") == whole
+
+
+def test_alpha_tested_mips_keep_the_top_levels_coverage():
+    # Scattered leaves on a quarter of the texels: plain averaging drops them under 0.5.
+    image = np.zeros((64, 64, 4), dtype=np.uint8)
+    image[np.random.default_rng(3).random((64, 64)) < 0.25] = 255
+    plain = decode_dds(encode_dds(image, "BC3"))
+    kept = decode_dds(encode_dds(image, "BC3", alpha_ref=0.5))
+    assert np.mean(plain[3][:, :, 3] > 127) == 0.0
+    assert np.mean(kept[3][:, :, 3] > 127) == pytest.approx(0.25, abs=0.1)
+    assert np.mean(kept[0][:, :, 3] > 127) == pytest.approx(0.25, abs=0.02)
+    level = np.zeros((2, 2, 4))
+    np.testing.assert_array_equal(keep_coverage(level, 0.5, 0.5), level)
+    np.testing.assert_array_equal(keep_coverage(level, 1.0, 0.5), level)

@@ -37,6 +37,6 @@ def build_scatter(pack: ScatterPack, site: Site) -> ScatterBuild:
     meshes: list[ScatterMesh] = []
     counts = {}
     for placement in place(pack.settings, site):
-        meshes += merge(placement, pack.tile_m(placement.rule.texture))
+        meshes += merge(placement, pack.shapes(placement.rule))
         counts[placement.rule.kind] = len(placement.positions)
     return ScatterBuild(pack, meshes, counts, site)
