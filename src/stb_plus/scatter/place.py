@@ -36,6 +36,9 @@ SEED_OFFSET = 1 << 31
 
 ClassLookup = Callable[[np.ndarray, np.ndarray], np.ndarray]
 """Land-cover class codes (uint8) at kn5-frame x and z arrays."""
+BandLookup = Callable[[np.ndarray, np.ndarray], np.ndarray]
+"""Whether each point lies in a tree band (bool), from the index of its nearest road edge
+point in `Site.edges` and its distance from it, metres."""
 
 
 @dataclass(frozen=True)
@@ -49,6 +52,8 @@ class Site:
         edge_s: (m,) centreline distance of each edge point, metres.
         walls: (k, 2) points along every wall, as plan x, z.
         classes_at: land cover at x, z; None when there is none (every class allowed).
+        in_band: the document's tree bands, for rules placed in bands only; None when
+            the track has none.
 
     """
 
@@ -58,6 +63,7 @@ class Site:
     edge_s: np.ndarray
     walls: np.ndarray
     classes_at: ClassLookup | None = None
+    in_band: BandLookup | None = None
 
 
 @dataclass(frozen=True)
@@ -95,6 +101,9 @@ def place_rule(rule: ScatterRule, settings: ScatterSettings, site: Site) -> Plac
     draws = candidates(rule, settings, site.edges, boost)
     distance, nearest_edge = nearest(draws[:, 0:2], site.edges)
     keep = (distance >= rule.edge_m[0]) & (distance <= rule.edge_m[1])
+    if rule.in_bands:
+        # why: band trees stand where the editor's trees stood, and nowhere without bands.
+        keep &= site.in_band(nearest_edge, distance) if site.in_band else False
     if classed and site.classes_at is not None:
         # why: candidates were drawn at the densest class's rate; thin each to its own.
         weight = rule.weight_of(site.classes_at(draws[:, 0], draws[:, 1]))

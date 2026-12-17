@@ -52,7 +52,7 @@ def test_export_hides_the_sand_and_draws_its_copy(exported):
     assert report.passed, report.problems
     assert report.as_dict()["runoffMeshes"] == 1
     assert "1SAND0" in report.hidden
-    assert hidden_meshes(plan, physics_meshes(after)) == report.hidden
+    assert hidden_meshes(plan, physics_meshes(after), after) == report.hidden
     kn5 = after.models[0].kn5
     sand = next(c for c in kn5.root.children if c.name == "1SAND0")
     assert (sand.mesh.visible, sand.mesh.renderable) == (False, False)

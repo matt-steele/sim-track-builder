@@ -138,7 +138,8 @@ def test_the_check_fails_a_scatter_placed_without_clearance():
 def test_build_scatter_places_and_merges_every_rule_of_the_pack():
     pack = load_scatter_pack()
     built = build_scatter(pack, site())
-    assert set(built.counts) == {"grass", "shrub", "rock", "boulder"}
+    assert set(built.counts) == {"grass", "shrub", "rock", "boulder", "tree"}
+    assert built.counts["tree"] == 0  # band trees: the synthetic site has no bands
     assert built.counts["grass"] > 0
     assert sum(m.instances for m in built.meshes) == sum(built.counts.values())
     assert built.problems() == []

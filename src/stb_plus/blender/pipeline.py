@@ -37,6 +37,7 @@ from stb_plus.build import (
     prepare_terrain,
     remove_earlier_export,
     road_atlas,
+    shown_visuals,
     terrain_report,
     terrain_sources,
     with_terrain_scatter,
@@ -99,7 +100,7 @@ def run(options: BuildOptions) -> dict[str, Any]:
         "trackId": document["meta"]["trackId"],
         "roadChunks": len(plan.road),
         "physicsMeshes": len(plan.physics),
-        "visualMeshes": len(plan.visual),
+        "visualMeshes": len(shown_visuals(plan)),
         **_dressing_meshes(plan),
         "conform": asdict(plan.conform) | {"passed": plan.conform.passed},
         "export": export.as_dict(),
@@ -187,7 +188,7 @@ def _populate(
         obj.data.materials.append(materials.surface_material(data.tags["stb_surface"]))
         physics.append(obj)
     visual_collection = collection(COLLECTIONS["visual"])
-    for data in plan.visual:
+    for data in shown_visuals(plan):
         mesh_object(data, visual_collection).data.materials.append(
             materials.flat("stb_visual", materials.DEFAULT_COLOUR)
         )

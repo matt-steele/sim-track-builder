@@ -80,6 +80,7 @@ SCATTER_COLOURS: Mapping[str, Colour] = {
     "shrub": (0.25, 0.4, 0.15),
     "rock": (0.45, 0.3, 0.2),
     "boulder": (0.35, 0.25, 0.2),
+    "tree": (0.3, 0.35, 0.15),
 }
 """Scatter colour by `stb_kind`."""
 TAGGED_COLOURS: Mapping[str, tuple[str, Mapping[str, Colour]]] = {

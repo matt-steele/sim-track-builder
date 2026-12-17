@@ -16,8 +16,15 @@ from pathlib import Path
 from typing import Any
 
 from stb_plus.budgets import budget_problems, budget_report, package_cost
+from stb_plus.build.edge_look import EdgeLook
+from stb_plus.build.editor_trees import hidden_trees
 from stb_plus.build.kn5_edges import with_edges
-from stb_plus.build.kn5_export import PolishedModel, polished_models, replaced_meshes
+from stb_plus.build.kn5_export import (
+    PolishedModel,
+    hide_meshes,
+    polished_models,
+    replaced_meshes,
+)
 from stb_plus.build.kn5_marks import KEPT_PREFIX, with_marks
 from stb_plus.build.kn5_props import with_props
 from stb_plus.build.kn5_road import ROAD_GROUP
@@ -138,13 +145,12 @@ def export_package(
     meshes = physics_meshes(package)
     edges = plan.edges.meshes if plan.edges else []
     covered = plan.edges.hidden if plan.edges else ()
-    hidden = hidden_meshes(plan, meshes)
+    hidden = hidden_meshes(plan, meshes, package)
     look = _road_look(plan, source)
     kn5s = {m.file: m.kn5 for m in package.models}
     polished = polished_models(kn5s, meshes, plan.grid, look)
-    edge_look = plan.edges.look if plan.edges else None
-    models = with_marks(with_edges(polished, edges, covered, edge_look), plan.marks)
-    models, dressing = dressed(models, plan)
+    models = with_marks(with_edges(polished, edges, covered, _edge_look(plan)), plan.marks)
+    models, dressing = dressed(with_hidden(models, frozenset(hidden)), plan)
     preset = plan.preset or default_preset()
     models, trimmed = finished_models(models, preset)
     written = {model.file: write_kn5(model.kn5) for model in models}
@@ -231,11 +237,30 @@ def _licences(plan: BuildPlan, look: RoadLook) -> dict[str, bytes]:
     return licence_files(look) | edges | scatter | terrain_licences(plan.terrain) | runoff
 
 
-def hidden_meshes(plan: BuildPlan, meshes: list[PhysicsMesh]) -> list[str]:
-    """Names of the meshes the export hides: road, the edges' and run-off's cover, the marks."""
+def _edge_look(plan: BuildPlan) -> EdgeLook | None:
+    """The plan's kerb and barrier look; None without edges."""
+    return plan.edges.look if plan.edges else None
+
+
+def with_hidden(models: list[PolishedModel], names: frozenset[str]) -> list[PolishedModel]:
+    """`models` with every named mesh's render flags cleared (already hidden ones stay so).
+
+    Catches what no earlier step hides itself: the editor's trees when the scatter
+    pack replaces them.
+    """
+    return [replace(m, kn5=replace(m.kn5, root=hide_meshes(m.kn5.root, names))) for m in models]
+
+
+def hidden_meshes(plan: BuildPlan, meshes: list[PhysicsMesh], package: TrackPackage) -> list[str]:
+    """Names of the meshes the export hides.
+
+    The road, the edges' and run-off's cover, the marks, and the editor's trees when
+    the scatter pack replaces them (`package` holds those).
+    """
     covered = set(plan.edges.hidden) if plan.edges else set()
     covered |= set(plan.runoff.hidden) if plan.runoff else set()
     covered |= set(plan.marks.hidden) if plan.marks else set()
+    covered |= set(hidden_trees(plan.scatter, package))
     return sorted({m.node.name for m in replaced_meshes(meshes)} | covered)
 
 

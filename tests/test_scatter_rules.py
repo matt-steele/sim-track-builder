@@ -37,6 +37,13 @@ def test_settings_read_every_field():
     assert rule.classes == frozenset({20, 60})
     assert rule.variants == 3
     assert rule.chunk_m is None
+    assert rule.in_bands is False
+
+
+def test_a_rule_may_stand_in_the_tree_bands_only():
+    manifest = copy.deepcopy(MANIFEST)
+    manifest["scatter"]["kinds"][0]["bands"] = True
+    assert settings_from(manifest).rules[0].in_bands is True
 
 
 def test_a_rule_may_set_its_own_chunk_length():
@@ -76,6 +83,7 @@ def _broken(path, value):
         (("kinds", 0, "kind"), "", "must be a name"),
         (("kinds", 0, "densityPerHa"), 1e9, "outside"),
         (("kinds", 0, "texture"), None, "must be a name"),
+        (("kinds", 0, "bands"), "yes", "bands must be true or false"),
     ],
 )
 def test_bad_settings_are_named(path, value, message):

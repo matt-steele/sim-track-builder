@@ -97,6 +97,8 @@ def test_track_tags_come_from_the_document_details():
 def test_region_reads_name_tags_and_land_cover():
     manifest = {"region": {"name": "arid", "tags": ["Desert"], "landCover": [60, 20]}}
     assert region_from(manifest) == Region("arid", frozenset({"desert"}), frozenset({20, 60}))
+    manifest["region"]["editorTrees"] = "replace"
+    assert region_from(manifest).replaces_trees is True
 
 
 @pytest.mark.parametrize(
@@ -110,6 +112,7 @@ def test_region_reads_name_tags_and_land_cover():
         {"name": "arid", "tags": [], "landCover": [256]},
         {"name": "arid", "tags": [], "landCover": [True]},
         {"name": "arid", "tags": [], "landCover": "60"},
+        {"name": "arid", "tags": [], "landCover": [60], "editorTrees": "hide"},
     ],
 )
 def test_a_bad_region_is_refused(region):

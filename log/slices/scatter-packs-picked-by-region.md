@@ -17,7 +17,10 @@ PR 2: one call each in `build/dressing.py`, `build/scatter_terrain.py`, `build/s
 ## Status
 
 - PR 1: temperate pack baked (21 models, 17 MB), registry with desert first and temperate as default, picker unit tested.
+- PR 1 follow-up (review): one boulder had skipped decimation (26k faces); scans are now welded before decimating and a pack test holds every rock to its recipe.
 - PR 2: whole suite passes; untagged test tracks now get the temperate default. The export report names the pack, region and reason (`scatterPack`).
+
+- PR 3: Cholla r2 with terrain from this stack: every check passes; the desert pack by tags; 555 band trees (quiver trees and Searsia Burchellii cards, 60/ha) in the editor's five tree bands, the 16 `TREES_` meshes hidden by flags. Visual goldens need a refresh (no green trees, new tree kind colour).
 
 ## Next
 

@@ -164,6 +164,9 @@ def card_atlas(recipe: dict[str, Any], work: Path, pack: Path) -> dict[str, Shap
             rect = atlas_rect(index, recipe["columns"], recipe["rows"])
             top, left = round(rect[1] * height), round(rect[0] * width)
             picture = read_png((folder / f"{model['name']}_{view}.png").read_bytes())
+            # why: some scans have very dark albedo (Searsia Burchellii); a recipe "gain"
+            # lifts that plant's colour so it does not read as a black blob in AC's light.
+            picture = brightened(picture, float(model.get("gain", 1.0)))
             atlas[top : top + cell_h, left : left + cell_w] = picture
             views.append(card_view(recipe, info, view, rect))
         shapes[model["name"]] = card_shape(views)
@@ -172,6 +175,15 @@ def card_atlas(recipe: dict[str, Any], work: Path, pack: Path) -> dict[str, Shap
     data = encode_dds(dilate(atlas), "BC3", alpha_ref=recipe["alphaRef"])
     (pack / file_of(pack, recipe["texture"])).write_bytes(data)
     return shapes
+
+
+def brightened(rgba: np.ndarray, gain: float) -> np.ndarray:
+    """`rgba` with its colour times `gain` (clipped), alpha kept; unchanged for a gain of 1."""
+    if gain == 1.0:
+        return rgba
+    out = rgba.copy()
+    out[:, :, :3] = np.clip(np.rint(rgba[:, :, :3] * gain), 0, 255).astype(np.uint8)
+    return out
 
 
 def card_view(

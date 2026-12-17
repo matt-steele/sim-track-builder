@@ -1,15 +1,15 @@
 """Checks on the written package, read back from disk (FR-22).
 
 Each check tests a consequence, not the code that produced it: physics meshes keep
-every byte but the two render flags, nothing else in the editor's kn5 changed, the
-hidden road is covered by the polished road, every mesh fits AC1's limits, the
-hidden kerbs and walls are covered by the new edges (`edge_check`), the hidden
-run-off is drawn by its copies (`runoff_check`), the editor's hidden marks are
-painted on the road or kept (`marks_check`), the
+every byte but the two render flags, hidden editor trees no longer draw, nothing
+else in the editor's kn5 changed, the hidden road is covered by the polished road,
+every mesh fits AC1's limits, the hidden kerbs and walls are covered by the new
+edges (`edge_check`), the hidden run-off is drawn by its copies (`runoff_check`),
+the editor's hidden marks are painted on the road or kept (`marks_check`), the
 polished road is graphics only, the road and the edges draw with stock shaders
-whose textures are all embedded and readable, every other file is copied unchanged, the files the
-export adds (pack licences) are there as written, and nothing breaks a confirmed
-capability of a loader profile (`stb_plus.compat`).
+whose textures are all embedded and readable, every other file is copied
+unchanged, the files the export adds (pack licences) are there as written, and
+nothing breaks a confirmed capability of a loader profile (`stb_plus.compat`).
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ import numpy as np
 
 from stb_plus.build.edge_check import edge_problems
 from stb_plus.build.edges import EDGE_SURFACES
+from stb_plus.build.editor_trees import hidden_drawn_problems
 from stb_plus.build.kn5_edges import EDGE_GROUP
 from stb_plus.build.kn5_road import ROAD_GROUP
 from stb_plus.build.marks_check import marks_problems
@@ -62,6 +63,8 @@ def output_problems(
         physics_manifest(physics_meshes(before)), physics_manifest(meshes)
     )
     problems += flag_problems(meshes, replaced)
+    nodes = [node for model in after.models for node, _ in model.kn5.root.walk()]
+    problems += hidden_drawn_problems(nodes, replaced)
     # Step 2: everything else in the kn5 files, the new road, and the other files.
     problems += unchanged_node_problems(before, after, replaced)
     hidden = [m for m in meshes if m.node.name in replaced]

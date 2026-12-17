@@ -13,7 +13,7 @@ from stb_plus.scatter.merge import ScatterMesh, group_name, merge
 from stb_plus.scatter.models import ModelError, read_obj, write_obj
 from stb_plus.scatter.nearest_points import nearest
 from stb_plus.scatter.pack import DEFAULT_PACK, ScatterPack, load_scatter_pack
-from stb_plus.scatter.place import ClassLookup, Placement, Site, place
+from stb_plus.scatter.place import BandLookup, ClassLookup, Placement, Site, place
 from stb_plus.scatter.probe import GroundProbe, Probe
 from stb_plus.scatter.region import (
     BY_DEFAULT,
@@ -36,6 +36,7 @@ __all__ = [
     "BY_LAND_COVER",
     "BY_TAGS",
     "DEFAULT_PACK",
+    "BandLookup",
     "CardView",
     "ClassLookup",
     "GroundProbe",
