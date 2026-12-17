@@ -63,7 +63,7 @@ pub use details::DetailRow;
 pub use elevation::{EDGE_BOTH, EDGE_LEFT_NAME, EDGE_RIGHT_NAME, ElevationView, ROAD_GRACE_M};
 pub use elevation_drag::PART_SLIDE;
 pub use elevation_section::{ElementSpan, SectionSample};
-pub use files::{ExportJob, ExportReport};
+pub use files::{ExportJob, ExportKind, ExportReport};
 pub use grid::{GRID_GROUP, PITS_GROUP};
 pub use ground_import::{GroundShade, GroundView, ground_rect, ground_shade, ground_view};
 pub use kerb::{KerbView, NEW_KERB_HALF_M, OUTLINE_STEP_M, side_name};

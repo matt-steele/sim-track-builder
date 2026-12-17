@@ -690,6 +690,15 @@ func test_export_commands_report_an_export_that_cannot_start() -> void:
 	check(main.commands.find("export").label == "Export to Assetto Corsa", "label")
 
 
+func test_choosing_the_blender_toolkit_names_the_export_command_after_it() -> void:
+	var main := _main()
+	main.export_panel.out_dir.text = ""
+	# With no folder the export cannot start, but the target is still chosen.
+	check(not main.export_with("blender_toolkit"), "export_with started")
+	check(main.export_target.id() == "blender_toolkit", "target")
+	check(main.commands.find("export").label == "Export to Blender Toolkit", main.commands.find("export").label)
+
+
 func test_dialogs_open() -> void:
 	var main := _main()
 	main.show_export_settings()
