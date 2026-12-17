@@ -13,6 +13,7 @@ from stb_plus.core.paint import (
     band_rows,
     chain_link_alpha,
     paint_from,
+    renormalise,
     shrink,
 )
 from test_png import encode
@@ -105,3 +106,15 @@ def test_the_edges_pack_has_every_role_it_draws_with():
     assert set(pack.textures) == roles | {f"{r}Normal" for r in roles} | {"fence"}
     fence = decode_dds(pack.textures["fence"].data)[0]
     assert 0.05 < (fence[:, :, 3] > 127).mean() < 0.5  # mostly holes
+
+
+def test_renormalise_restores_unit_length_after_a_box_average():
+    # T-63: averaging two tilted normals gives a short vector; it comes back unit length.
+    tilted = np.array([[[218, 128, 218], [38, 128, 218]]], dtype=np.uint8)
+    averaged = shrink(np.repeat(tilted, 2, axis=0), 1)
+    fixed = renormalise(averaged).astype(np.float64) / 127.5 - 1.0
+    assert np.linalg.norm(fixed[0, 0]) == pytest.approx(1.0, abs=0.02)
+    assert np.linalg.norm(averaged[0, 0] / 127.5 - 1.0) < 0.8
+    # Mid grey has no direction and becomes straight out of the surface.
+    assert renormalise(np.full((1, 1, 3), 127, np.uint8)).tolist() == [[[128, 128, 255]]]
+    assert recipe_from({"format": "BC1", "normalMap": True}).normal_map
