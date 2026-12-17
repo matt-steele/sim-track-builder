@@ -99,16 +99,38 @@ fn a_middling_straight_tightens_its_blends_before_losing_boxes() {
     assert!(shape.warnings.is_empty(), "{:?}", shape.warnings);
 }
 
-#[test]
-fn a_short_straight_falls_back_to_the_element_default() {
+/// The stadium with its first straight `length_m` long, open so nothing wraps.
+fn short_straight(length_m: f64) -> (TrackSpec, Layout) {
     let mut spec = stadium_spec();
     if let ElementSpec::Straight(s) = &mut spec.elements[0] {
-        s.length_m = Some(100.0);
+        s.length_m = Some(length_m);
     }
     spec.closed = false;
     let track = build_layout(&spec).unwrap();
+    (spec, track)
+}
+
+#[test]
+fn a_short_straight_is_squeezed_to_fit_without_warnings() {
+    // 100 m and the 48 m preset's length: fewer boxes, no tapers, nothing overshooting.
+    for length in [100.0, 80.0, 60.0, 48.0] {
+        let (spec, track) = short_straight(length);
+        let pit = PitLaneSpec::fitted(&spec, &ids(), &track, 0, Side::Right);
+        let shape = build_pit(&pit, &ids(), &track).unwrap();
+        assert!(pit.boxes.count < 12, "{length}: {}", pit.boxes.count);
+        assert_eq!(shape.boxes.len(), pit.boxes.count, "{length}");
+        assert!(shape.warnings.is_empty(), "{length}: {:?}", shape.warnings);
+        // Entry and exit stay on the straight.
+        let s = |p: &TrackPoint| station_s(&p.station, &ids(), &track).unwrap();
+        assert!(s(&pit.entry.at) >= -1e-6 && s(&pit.exit.at) <= length + 1e-6);
+    }
+}
+
+#[test]
+fn a_straight_with_no_room_falls_back_to_the_element_default() {
+    let (spec, track) = short_straight(30.0);
     let pit = PitLaneSpec::fitted(&spec, &ids(), &track, 0, Side::Right);
-    assert_eq!(pit, PitLaneSpec::beside("e1", 100.0, Side::Right));
+    assert_eq!(pit, PitLaneSpec::beside("e1", 30.0, Side::Right));
 }
 
 #[test]

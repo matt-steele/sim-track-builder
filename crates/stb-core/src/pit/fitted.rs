@@ -7,10 +7,12 @@
 //! for one) are several elements with small bends between them.
 
 mod mirror;
+mod squeeze;
 
 pub use mirror::mirrored;
+pub use squeeze::squeezed;
 
-use super::build::MIN_BLEND_RADIUS_M;
+pub(super) use super::build::MIN_BLEND_RADIUS_M;
 use super::defaults::PIT_ELEMENT_ID_PREFIX;
 use super::spec::{PitBoxes, PitElement, PitLaneSpec, Side, TrackPoint};
 use crate::layout::{ElementSpec, Layout, Station, TrackSpec, effective_length_m, station_at};
@@ -23,10 +25,10 @@ pub const MAX_KINK_DEG: f64 = crate::kerb::MIN_CORNER_DEG;
 pub const BLEND_RADIUS_M: f64 = 60.0;
 /// On a straight too short for that and all the boxes, the blends tighten first, down
 /// to this many times the radius that warns ([`MIN_BLEND_RADIUS_M`]); then the body shortens.
-const MIN_BLEND_RADIUS_SHARE: f64 = 1.5;
+pub(super) const MIN_BLEND_RADIUS_SHARE: f64 = 1.5;
 /// A Hermite blend `L` long that steps `d` sideways is tightest at its ends, with
 /// radius `L² / (BLEND_SHAPE · d)`.
-const BLEND_SHAPE: f64 = 6.0;
+pub(super) const BLEND_SHAPE: f64 = 6.0;
 /// The shortest blend a new lane is given, metres.
 const MIN_BLEND_M: f64 = 20.0;
 /// A body shorter than this would not be worth fitting; the lane falls back to the
@@ -134,18 +136,24 @@ impl PitLaneSpec {
         index: usize,
         side: Side,
     ) -> Self {
-        let base = Self::beside(&ids[index], layout.element_length_m(index), side);
+        let mut base = Self::beside(&ids[index], layout.element_length_m(index), side);
         // Step 1: room for the merges: gentle blends, tightened when the boxes need the length.
         let (from, to) = straight_run(track, layout, index);
         let wanted = boxes_need_m(&base.boxes);
-        let room = ((to - from - wanted) / 2.0).clamp(
+        let mut room = ((to - from - wanted) / 2.0).clamp(
             merge_room_m(&base, MIN_BLEND_RADIUS_SHARE * MIN_BLEND_RADIUS_M),
             merge_room_m(&base, BLEND_RADIUS_M),
         );
-        let room_left = (from + room, to - room);
-        if room_left.1 - room_left.0 < MIN_FITTED_BODY_M {
-            return base;
+        // Step 1b: a straight too short for that is squeezed (T-263): tapers, gap and
+        // boxes shrink to the room, or the element-only default stays when nothing fits.
+        if to - from - 2.0 * room < MIN_FITTED_BODY_M {
+            let Some(squeezed) = squeezed(&base, to - from) else {
+                return base;
+            };
+            (base, room) = (squeezed.spec, squeezed.room_m);
         }
+        let wanted = boxes_need_m(&base.boxes);
+        let room_left = (from + room, to - room);
         // Step 2: the body's centre line, a gap and half its width off the road's edge.
         let width = base.elements[0].spec.width_m();
         let centre = layout.element_starts[index] + layout.element_length_m(index) / 2.0;
