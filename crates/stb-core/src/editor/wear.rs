@@ -91,9 +91,10 @@ impl Editor {
             .then(|| self.document().site_photo())??;
         // Step 2: the square the land's UVs lie in, round the lap as the export sees it.
         let surface = self.road_surface().ok()?;
-        let frame = land_plan(self.export_road(&surface)?.frames());
+        let road = self.export_road(&surface)?;
+        let frame = land_plan(road.frames());
         // Step 3: the photo laid on it, at the size the export makes it.
-        let image = photo.macro_image(&frame, land_macro_side(side));
+        let image = photo.macro_image(&frame, land_macro_side(side), road.frames());
         let mask = class_mask(&image, mask_side(image.width()));
         Some(LandMacro { image, mask, frame })
     }
