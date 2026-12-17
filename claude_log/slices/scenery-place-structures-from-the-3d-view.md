@@ -2,7 +2,7 @@
 
 **Done when:** A structure can be placed and moved by clicking in the 3D preview
 
-**Status:** in review (1 PR)
+**Status:** merged (PR #435)
 
 ## What exists now
 
@@ -22,6 +22,7 @@ nothing new is saved).
 ## Follow-ups
 
 - No selection highlight on the 3D box yet (the map shows it, and the inspector opens).
+- `StructurePicker.FOOT_SINK_M` copies `STRUCTURE_SINK_M` (0.3 m): expose it from the extension (NFR-18) so they cannot drift. The picker also takes the foot from the ground at the centre, the export from the lowest corner (harmless for picking).
 - Structures on the pit bridge or road are T-253, a separate slice.
 
 ## Wrap-up
