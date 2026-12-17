@@ -2,7 +2,7 @@
 
 The Blender polish stage for [Sim Track Builder](https://github.com/matt-steele/sim-track-builder) exports: it takes a track the editor exported (an intermediate JSON document plus the AC1 package) and upgrades its look in Blender (road, kerbs, barriers, terrain, scatter, materials, baked lighting). The output loads in **Formula Libre** and in **Assetto Corsa 1**, with an optional Custom Shaders Patch overlay. The editor's physics meshes pass through unchanged.
 
-Status: foundation. The core readers and the contract checks exist; the Blender stage is next. See `docs/BRIEF.md` for the plan.
+Status: first slice. Cholla Ridge builds into a `.blend` in headless Blender 5.2 LTS. The visual road is rebuilt from the centreline and conformed to the physics road, physics meshes come through unchanged (hash and vertex checked), the road gets a procedural asphalt and baked AO. What a `.kn5` export still needs is in `docs/KN5-GAPS.md`. The plan is in `docs/BRIEF.md`.
 
 ## Set up
 
@@ -16,6 +16,9 @@ scripts/check-all.sh                  # every CI gate
 ```sh
 stb-plus validate contract/examples/example-minimal.json
 stb-plus inspect contract/fixtures/ac-export/cholla_ridge_ac.zip
+scripts/blender/build.sh \
+  contract/fixtures/cholla_ridge_r2/cholla_ridge.stb-intermediate.json \
+  contract/fixtures/cholla_ridge_r2/cholla_ridge_ac.zip out/cholla_ridge.blend
 ```
 
 ## How it relates to Sim Track Builder

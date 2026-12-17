@@ -1,0 +1,97 @@
+"""Everything the Blender layer needs, prepared without Blender.
+
+`prepare` reads the document and the package, conforms the road and returns plain
+arrays in Blender space: one object per road chunk, every physics mesh as it is,
+and the visual-only meshes. The Blender layer only turns these into objects, so all
+the logic here is unit tested outside Blender.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+import numpy as np
+
+from stb_plus.build.axes import to_blender
+from stb_plus.build.conform import DEFAULT_TOLERANCE_M, ConformReport, conform
+from stb_plus.build.physics import driving_surface, physics_manifest, physics_meshes
+from stb_plus.build.road import chunk_rows, grid_faces, road_grid
+from stb_plus.core import BUILTIN_SURFACES, TrackPackage, classify_mesh
+
+ROAD_NAME_FORMAT = "road_{:03d}"
+"""Object name of each road chunk."""
+
+
+@dataclass(frozen=True)
+class MeshData:
+    """One mesh to create: name, Blender-space vertices, faces, optional UVs and tags."""
+
+    name: str
+    vertices: np.ndarray = field(repr=False)
+    faces: np.ndarray = field(repr=False)
+    uvs: np.ndarray | None = field(default=None, repr=False)
+    tags: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class BuildPlan:
+    """The road chunks, physics meshes and visual meshes, plus the checks' inputs."""
+
+    road: list[MeshData]
+    physics: list[MeshData]
+    visual: list[MeshData]
+    manifest: dict[str, str]
+    conform: ConformReport
+
+
+def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
+    """The build plan for `document` and its AC `package`."""
+    # Step 1: physics meshes, their hashes and the surface the road is laid on.
+    meshes = physics_meshes(package)
+    tolerance = float(document.get("physics", {}).get("heightToleranceM", DEFAULT_TOLERANCE_M))
+    grid, report = conform(road_grid(document), driving_surface(meshes), tolerance)
+    # Step 2: the road, cut into chunks that share their seam rows.
+    _, columns = grid.shape
+    road = []
+    for index, chunk in enumerate(chunk_rows(grid.s, grid.closed)):
+        faces = grid_faces(len(chunk), columns, wrap=False)
+        road.append(
+            MeshData(
+                ROAD_NAME_FORMAT.format(index),
+                to_blender(grid.positions[chunk].reshape(-1, 3)),
+                faces,
+                grid.uvs[chunk].reshape(-1, 2),
+                {"stb_role": "road", "stb_chunk": str(index)},
+            )
+        )
+    # Step 3: physics meshes exactly as read, tagged with their record hash.
+    physics = [
+        MeshData(
+            m.node.name,
+            to_blender(m.world_positions()),
+            m.node.mesh.indices.reshape(-1, 3).astype(np.int64),
+            tags={"stb_role": "physics", "stb_surface": m.surface, "stb_sha256": m.record_sha256},
+        )
+        for m in meshes
+        if m.node.mesh is not None
+    ]
+    return BuildPlan(road, physics, visual_meshes(package), physics_manifest(meshes), report)
+
+
+def visual_meshes(package: TrackPackage) -> list[MeshData]:
+    """The package's visual-only meshes (trees, paint), not markers or physics."""
+    keys = tuple(s.values["KEY"] for s in package.surfaces if "KEY" in s.values)
+    keys += BUILTIN_SURFACES
+    found = []
+    for model in package.models:
+        for node, world in model.kn5.root.walk():
+            if node.mesh is None or classify_mesh(node.name, keys).role != "visual":
+                continue
+            local = node.mesh.positions.astype(np.float64)
+            points = (np.c_[local, np.ones(len(local))] @ world)[:, :3]
+            faces = node.mesh.indices.reshape(-1, 3).astype(np.int64)
+            found.append(
+                MeshData(node.name, to_blender(points), faces, tags={"stb_role": "visual"})
+            )
+    return found

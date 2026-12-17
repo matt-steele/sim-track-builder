@@ -4,6 +4,11 @@ Reversible choices, newest first under each slice: date, choice, alternatives, w
 
 ## Pipeline: Cholla fixture to headless .blend
 
+- **2026-12-17: the visual road takes the physics height at every vertex.** The road grid (one row per centreline sample, 25 columns) is laid on the ROAD and KERB physics meshes, then checked at quad centres against the 1 cm tolerance (`physics.heightToleranceM`). Cholla: worst remaining gap 2.4 mm. The design heights from `profile` are 0.42 m off at worst (see docs/KN5-GAPS.md, item 13), so trusting them would fail. Edge vertices with no road under them step inward up to 10 cm, because on banked rows the physics edge sits inside the level half width. Alternative: interpolate the design and only check (fails on this packet).
+- **2026-12-17: Tier 1 asphalt is procedural for now.** It needs no texture files and raises no licensing question. FR-9 asks for CC0 textures, which come next (T-6) along with the kn5 material mapping. AO is baked to a per-corner colour attribute, which is quick and needs no UV atlas, though it can't go into a kn5 as it is (docs/KN5-GAPS.md, item 5).
+- **2026-12-17: road chunks of about 200 m** sharing seam rows (FR-21). Cholla gives 17 chunks of about 2,600 vertices, well under the 65,535 limit.
+- **2026-12-17: the .blend is reopened and checked after saving.** Physics object names and record hashes must match the source manifest, and their vertices must equal the source's float32 values exactly. Every road chunk must be present and baked.
+
 - **2026-12-17: Cholla r2 packet is the slice's working fixture.** Matt supplied a document made by a throwaway `stb-core` probe at `d06b9fd`; it passes the pinned schema unchanged. Kept under `contract/fixtures/cholla_ridge_r2/` with its own AC zip, separate from the `08b5e09` fixtures, so each document sits beside the export it describes. Its schema gap notes are in `docs/proposals/` as proposals only. Revisit when `stb-export intermediate` ships: regenerate and replace.
 
 - **2026-12-17: no interim document generator.** Matt chose to wait for STB's `stb-export intermediate` rather than rebuild a Cholla document from the AC export. Until it lands, the Blender stage is built and tested against `contract/examples/example-minimal.json` and the fixture zips. Revisit: never; superseded when the emitted document arrives.
