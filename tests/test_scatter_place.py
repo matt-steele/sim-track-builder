@@ -5,8 +5,8 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from scatter_site import rule, settings, site
-from stb_plus.scatter import place
+from scatter_site import grid_triangles, rule, settings, site
+from stb_plus.scatter import GroundProbe, place
 from stb_plus.scatter.place import candidates, footprint, place_rule
 
 
@@ -91,6 +91,18 @@ def test_footprint_needs_ground_everywhere_and_no_keep_out():
     base, allowed = footprint(site(), points, np.array([1.0, 1.0, 1.0]), 30.0)
     assert allowed.tolist() == [True, False, False]
     assert base[0] == pytest.approx(0.0)
+
+
+def test_a_big_footprint_finds_a_narrow_strip_between_its_old_ring_points():
+    # A 2 m strip 2-4 m off a 6 m footprint's centre passes between six ring points
+    # (at 0 and +-5.2 m); the spaced rings find it, as a tree must find a service road.
+    strip = grid_triangles((-50, 50), (32, 34), 2.0)
+    narrow = replace(site(), keepout=GroundProbe(strip))
+    points = np.array([[0.0, 30.0], [0.0, 20.0]])
+    _, allowed = footprint(narrow, points, np.array([6.0, 6.0]), 30.0)
+    assert allowed.tolist() == [False, True]
+    _, none = footprint(narrow, np.zeros((0, 2)), np.zeros(0), 30.0)
+    assert none.tolist() == []
 
 
 def test_scale_and_variant_draws_stay_in_range():

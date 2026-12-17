@@ -34,11 +34,13 @@ CLASS_ROLES: Mapping[str, str] = {
     "SAND": LOOSE,
     "GRAVEL": LOOSE,
     "WALL": WALL,
+    "BRIDGE": WALL,
     "MARKS": LINES,
 }
 """Role of each mesh class: a surface key, or the word a visual mesh's name starts
-with. The editor's paved run-off is `RUNOFF`; its painted lines are `MARKS<n>`.
-Classes not listed (trees, markers) give no role."""
+with. The editor's paved run-off is `RUNOFF`; its painted lines are `MARKS<n>`; its
+pit lane bridges (`BRIDGE<n>`, visual, drawn in the walls' concrete) are smooth
+concrete like the walls. Classes not listed (trees, markers) give no role."""
 NO_ROLE = ""
 """Placeholder for a mesh whose class gives no role."""
 ROLE_MARKER = "marker"

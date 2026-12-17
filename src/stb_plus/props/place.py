@@ -10,6 +10,7 @@ forced onto the track. The result is the same for the same inputs (no randomness
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field, replace
 
 import numpy as np
@@ -22,6 +23,8 @@ from stb_plus.scatter import Site
 
 GANTRY_RULE = "start_gantry"
 """Rule name of the start gantry."""
+SPAN_PROBES = 33
+"""Points probed along the gantry's span for the highest road under it."""
 CONE_RULE = "cone"
 """Rule name of the cones beside marshal posts."""
 
@@ -37,6 +40,8 @@ class PlacedProp:
         yaw: turn about +y, radians (model +z goes to plan (sin, cos)).
         s: centreline distance it belongs to (for chunking).
         span_m: clear span between the gantry's legs; 0 for every other model.
+        drop_m: how far the gantry's legs reach below its base (the road under it) to
+            the lower leg's ground; 0 for every other model.
         variant: the prop's number within its rule in lap order from the start line,
             0 up (a marshal post shows `variant + 1`; a hoarding draws design
             `variant` modulo the designs).
@@ -52,6 +57,7 @@ class PlacedProp:
     s: float
     span_m: float = 0.0
     variant: int = 0
+    drop_m: float = 0.0
     feet: tuple[Footprint, ...] = ()
 
 
@@ -192,11 +198,23 @@ def place_gantry(placer: _Placer, track: Track) -> None:
     unit = across / np.linalg.norm(across)
     yaw = yaw_of(np.array([-unit[1], unit[0]]))
     base = (left.position + right.position) / 2.0
-    base[1] = min(left.position[1], right.position[1])
-    gantry = PlacedProp(GANTRY_RULE, rule.model, base, yaw, track.start_s, span)
+    # why: the model's heights are from the road; legs on lower ground reach down to it.
+    ground = min(left.position[1], right.position[1])
+    base[1] = max(ground, span_top(placer.site, left.position, right.position))
+    drop = float(base[1] - ground)
+    gantry = PlacedProp(GANTRY_RULE, rule.model, base, yaw, track.start_s, span, drop_m=drop)
     offset = span / 2.0 + rule.leg_m
     feet_local = [Footprint(x - half, x + half, -half, half) for x in (-offset, offset)]
     placer.keep(gantry, feet_local)
+
+
+def span_top(site: Site, left: np.ndarray, right: np.ndarray) -> float:
+    """The highest keep-out surface on the line between the two leg points, or -inf."""
+    shares = np.linspace(0.0, 1.0, SPAN_PROBES)[:, None]
+    line = left[None, [0, 2]] * shares + right[None, [0, 2]] * (1.0 - shares)
+    heights = site.keepout.probe(line[:, 0], line[:, 1]).height
+    found = heights[np.isfinite(heights)]
+    return float(found.max()) if len(found) else -math.inf
 
 
 def place_cones(placer: _Placer, post: Fitted, frame: Frame, s: float) -> None:

@@ -9,7 +9,7 @@ import pytest
 from stb_plus.ingest import AreaError, GeoFrame, Grid, grid_over, track_points
 from stb_plus.ingest.area import MAX_GRID_NODES
 
-CHOLLA = Path(__file__).resolve().parents[1] / "contract/fixtures/cholla_ridge_r2"
+CHOLLA = Path(__file__).resolve().parents[1] / "contract/fixtures/cholla_ridge"
 
 
 def sample(x, z):

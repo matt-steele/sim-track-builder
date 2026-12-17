@@ -66,6 +66,15 @@ def test_sizes_follow_the_reference():
     assert 2.5 <= marshal_high[0] - marshal_low[0] <= 3.2
 
 
+def test_gantry_columns_reach_down_to_a_lower_leg():
+    for low in (False, True):
+        columns = next(
+            m for m in start_gantry(16.0, low, 0.8) if m.material == "prop_steel_galvanised"
+        )
+        assert columns.positions[:, 1].min() == pytest.approx(-0.8)
+        assert build_gantry(16.0, low, 0.8).bounds()[0][1] == pytest.approx(-0.8)
+
+
 def test_parameters_change_size_and_part_counts():
     run = np.vstack([m.positions for m in tecpro_run(3, low=True)])
     pitch = TECPRO_BLOCK_M[0] + 0.03

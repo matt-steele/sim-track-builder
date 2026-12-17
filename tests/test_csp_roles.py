@@ -74,6 +74,12 @@ def test_material_roles_ignore_markers_sharing_a_material():
     assert material_roles([kn5], KEYS, ALIASES) == {"road": "asphalt"}
 
 
+def test_a_pit_lane_bridge_shares_the_walls_concrete_role():
+    # The editor draws its pit lane bridges (`BRIDGE1`) in the walls' concrete.
+    kn5 = _kn5([("01WALL1", 0), ("BRIDGE1", 0)], ("wall_concrete",))
+    assert material_roles([kn5], KEYS, ALIASES) == {"wall_concrete": "wall"}
+
+
 def test_material_roles_skip_a_mesh_with_a_bad_material_id():
     kn5 = _kn5([("1ROAD0", 5), ("2GRASS0", 0)], ("g",))
     assert material_roles([kn5], KEYS, ALIASES) == {"g": "grass"}

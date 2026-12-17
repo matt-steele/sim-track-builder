@@ -28,7 +28,7 @@ from stb_plus.build.markings import (
 )
 from wear_builders import HALF_WIDTH, RADIUS, circle_document
 
-PACKET = Path(__file__).resolve().parents[1] / "contract" / "fixtures" / "cholla_ridge_r2"
+PACKET = Path(__file__).resolve().parents[1] / "contract" / "fixtures" / "cholla_ridge"
 
 
 def straight_document(length=200.0, step=2.0, closed=False):
