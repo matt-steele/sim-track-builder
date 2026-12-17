@@ -18,6 +18,7 @@ from typing import Any
 from stb_plus.build.kn5_edges import with_edges
 from stb_plus.build.kn5_export import polished_models, replaced_meshes
 from stb_plus.build.kn5_road import ROAD_GROUP
+from stb_plus.build.kn5_scatter import scatter_licences, with_scatter
 from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import physics_meshes
 from stb_plus.build.plan import BuildPlan, prepare
@@ -46,6 +47,8 @@ class ExportReport:
     """Whether the road's diffuse carries baked AO (the Blender build) or neutral white."""
     edge_meshes: int = 0
     """Kerb and barrier meshes added to the kn5."""
+    scatter: dict[str, int] = field(default_factory=dict)
+    """Scatter instances placed per kind."""
 
     @property
     def passed(self) -> bool:
@@ -61,6 +64,7 @@ class ExportReport:
             "hidden": self.hidden,
             "aoBaked": self.ao_baked,
             "edgeMeshes": self.edge_meshes,
+            "scatter": self.scatter,
             "problems": self.problems,
             "passed": self.passed,
         }
@@ -85,12 +89,14 @@ def export_package(
     look = plan.look or default_look()
     kn5s = {m.file: m.kn5 for m in package.models}
     models = with_edges(polished_models(kn5s, meshes, plan.grid, look), edges, covered)
+    models = with_scatter(models, plan.scatter)
     written = {model.file: write_kn5(model.kn5) for model in models}
     # The CSP config is additive: vanilla AC1 ignores `extension/` (FR-15). A CSP
     # file the source package already has is kept as it is, never overwritten.
     existing = set(source.paths())
     csp = csp_files(package, [m.kn5 for m in models], CSP_ALIASES)
-    added = licence_files(look) | {p: d for p, d in csp.items() if p not in existing}
+    added = licence_files(look) | scatter_licences(plan.scatter)
+    added |= {p: d for p, d in csp.items() if p not in existing}
     # Step 2: every source file, with the models swapped for their polished bytes,
     # then the licences.
     for relative in source.paths():
@@ -102,9 +108,13 @@ def export_package(
     after = load_package(open_source(folder))
     problems = output_problems(package, after, frozenset(hidden), added)
     problems += plan.edges.problems() if plan.edges else []
+    problems += plan.scatter.problems() if plan.scatter else []
     chunks = len(plan.road)
     baked = look.ao is not None
-    return ExportReport(folder, len(after.files), chunks, hidden, problems, baked, len(edges))
+    counts = plan.scatter.counts if plan.scatter else {}
+    return ExportReport(
+        folder, len(after.files), chunks, hidden, problems, baked, len(edges), counts
+    )
 
 
 def _write(path: Path, data: bytes) -> None:

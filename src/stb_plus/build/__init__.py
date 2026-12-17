@@ -24,6 +24,7 @@ from stb_plus.build.kn5_export import (
     with_road,
 )
 from stb_plus.build.kn5_road import ROAD_GROUP, chunk_node_name, road_group
+from stb_plus.build.kn5_scatter import scatter_licences, with_scatter
 from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import (
     PhysicsMesh,
@@ -32,7 +33,7 @@ from stb_plus.build.physics import (
     physics_manifest,
     physics_meshes,
 )
-from stb_plus.build.plan import BuildPlan, MeshData, edge_objects, prepare
+from stb_plus.build.plan import BuildPlan, MeshData, edge_objects, prepare, scatter_objects
 from stb_plus.build.road import COLUMNS, RoadGrid, chunk_rows, grid_faces, road_grid
 from stb_plus.build.road_atlas import ATLAS_PX, RoadAtlas, Strip, road_atlas
 from stb_plus.build.road_look import (
@@ -44,6 +45,7 @@ from stb_plus.build.road_look import (
     road_material,
     road_textures,
 )
+from stb_plus.build.scatter_site import scatter_site, track_scatter
 
 __all__ = [
     "ATLAS_PX",
@@ -94,7 +96,12 @@ __all__ = [
     "road_material",
     "road_model",
     "road_textures",
+    "scatter_licences",
+    "scatter_objects",
+    "scatter_site",
     "to_blender",
+    "track_scatter",
     "with_edges",
     "with_road",
+    "with_scatter",
 ]

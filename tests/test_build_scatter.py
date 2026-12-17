@@ -1,0 +1,154 @@
+"""Scatter in the build plan, the kn5 and the written package (T-41; FR-8, FR-13, FR-22)."""
+
+from dataclasses import replace
+
+import numpy as np
+import pytest
+
+from builders import MeshSpec, kn5_bytes, package_files, sample_tree, write_folder
+from stb_plus.build import (
+    ROAD_GROUP,
+    export_package,
+    physics_meshes,
+    prepare,
+    scatter_licences,
+    scatter_objects,
+    scatter_site,
+    track_scatter,
+    with_scatter,
+)
+from stb_plus.build.kn5_export import PolishedModel
+from stb_plus.build.kn5_scatter import scatter_kn5, scatter_material, scatter_node
+from stb_plus.build.scatter_site import wall_points
+from stb_plus.core import load_package, open_source
+from stb_plus.core.source import FolderSource
+from test_build_kn5_export import _document
+
+GRASS = MeshSpec(
+    "1GRASS0",
+    [[-40, 0, -40], [50, 0, -40], [50, 0, 50], [-40, 0, 50]],
+    [0, 2, 1, 0, 3, 2],
+    material_id=1,
+)
+WALL = MeshSpec(
+    "1WALL0", [[-40, 0, 30], [50, 0, 30], [50, 2, 30], [-40, 2, 30]], [0, 1, 2, 0, 2, 3], 2
+)
+
+
+def _package(tmp_path, extra=(GRASS, WALL)):
+    files = package_files()
+    tree = sample_tree()
+    tree.children += list(extra)
+    files["demo.kn5"] = kn5_bytes(tree, materials=("road", "grass", "wall_concrete"))
+    return load_package(FolderSource(write_folder(tmp_path / "demo", files)))
+
+
+def test_the_site_stands_on_grass_and_keeps_off_every_other_surface(tmp_path):
+    plan = prepare(_document(), _package(tmp_path))
+    site = scatter_site(plan.grid, physics_meshes(_package(tmp_path)))
+    assert site.ground.probe(np.array([20.0]), np.array([20.0])).hit.all()
+    assert site.keepout.probe(np.array([5.0]), np.array([5.0])).hit.all()
+    assert not site.keepout.probe(np.array([20.0]), np.array([20.0])).hit.any()
+    assert len(site.edges) == 2 * len(plan.grid.s)
+    assert np.abs(site.walls[:, 1] - 30.0).max() < 1e-9
+
+
+def test_prepare_scatters_the_grass_clear_of_the_road_and_the_wall(tmp_path):
+    plan = prepare(_document(), _package(tmp_path))
+    scatter = plan.scatter
+    assert scatter is not None
+    assert scatter.counts["grass"] > 0
+    assert scatter.problems() == []
+    for mesh in scatter.meshes:
+        assert not (np.abs(mesh.positions[:, 2] - 30.0) < 0.5).any()
+    objects = scatter_objects(plan)
+    assert [o.name for o in objects] == [m.name for m in scatter.meshes]
+    assert objects[0].tags["stb_role"] == "scatter"
+    assert scatter_objects(replace(plan, scatter=None)) == []
+
+
+def test_no_grass_means_no_scatter(tmp_path):
+    package = _package(tmp_path, extra=())
+    plan = prepare(_document(), package)
+    assert plan.scatter.meshes == []
+    assert scatter_licences(plan.scatter) == {}
+    models = [PolishedModel(m.file, m.kn5) for m in package.models]
+    assert with_scatter(models, plan.scatter) is models
+    assert with_scatter(models, None) is models
+
+
+def test_wall_points_lie_along_every_edge_at_most_a_step_apart():
+    triangle = np.array([[[0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [10.0, 3.0, 0.0]]])
+    points = wall_points(triangle)
+    xs = np.sort(points[:, 0])
+    assert xs[0] == 0.0
+    assert xs[-1] == 10.0
+    assert np.diff(xs).max() <= 1.0 + 1e-9
+    assert len(wall_points(np.zeros((0, 3, 3)))) == 0
+
+
+def _written(tmp_path):
+    package = _package(tmp_path)
+    plan = prepare(_document(), package)
+    source = FolderSource(tmp_path / "demo")
+    report = export_package(plan, package, source, tmp_path / "out")
+    return plan, report, load_package(open_source(report.folder))
+
+
+def test_export_adds_one_group_per_kind_with_stock_materials_and_the_licence(tmp_path):
+    plan, report, after = _written(tmp_path)
+    assert report.passed, report.problems
+    assert report.scatter == plan.scatter.counts
+    assert report.as_dict()["scatter"] == plan.scatter.counts
+    kn5 = after.models[0].kn5
+    names = [child.name for child in kn5.root.children]
+    kinds = list(dict.fromkeys(m.kind for m in plan.scatter.meshes))
+    assert names[-len(kinds) :] == [f"polish_scatter_{k}" for k in kinds]
+    assert names.index(ROAD_GROUP) < names.index(f"polish_scatter_{kinds[0]}")
+    scatter_materials = [m for m in kn5.materials if m.name.startswith("polish_scatter_")]
+    assert {m.shader for m in scatter_materials} == {"ksPerPixel"}
+    assert (report.folder / "LICENSES" / "tier2_scatter_desert.txt").is_file()
+    group = next(c for c in kn5.root.children if c.name == f"polish_scatter_{kinds[0]}")
+    assert group.children[0].mesh.lod_out == plan.scatter.meshes[0].lod_out_m
+
+
+def test_scatter_goes_only_into_the_model_holding_the_road(tmp_path):
+    plan = prepare(_document(), _package(tmp_path))
+    bare = PolishedModel("other.kn5", replace(_package(tmp_path).models[0].kn5))
+    with pytest.raises(ValueError, match="no model holds"):
+        with_scatter([bare], plan.scatter)
+
+
+def test_scatter_kn5_refuses_names_it_would_clash_with(tmp_path):
+    plan = prepare(_document(), _package(tmp_path))
+    kn5 = _package(tmp_path).models[0].kn5
+    once = scatter_kn5(kn5, plan.scatter)
+    with pytest.raises(ValueError, match="already has"):
+        scatter_kn5(once, plan.scatter)
+
+
+def test_scatter_nodes_and_materials():
+    material = scatter_material("rock")
+    assert material.samplers == {"txDiffuse": "polish_scatter_rock.dds"}
+    assert material.properties["ksSpecular"] < 0.1
+
+
+def test_grass_casts_no_shadow_and_rocks_do(tmp_path):
+    plan = prepare(_document(), _package(tmp_path))
+    mesh = plan.scatter.meshes[0]
+    assert scatter_node(replace(mesh, texture="grass"), 3).mesh.cast_shadows is False
+    node = scatter_node(replace(mesh, texture="rock"), 3)
+    assert node.mesh.cast_shadows is True
+    assert node.mesh.material_id == 3
+    assert len(node.mesh.indices) == 3 * len(mesh.triangles)
+
+
+def test_track_scatter_takes_land_cover(tmp_path):
+    package = _package(tmp_path)
+    plan = prepare(_document(), package)
+    meshes = physics_meshes(package)
+
+    def nothing_grows(x, z):
+        return np.full(len(x), 50, dtype=np.uint8)
+
+    assert track_scatter(plan.grid, meshes, nothing_grows).meshes == []
