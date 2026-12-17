@@ -73,7 +73,13 @@ def current() -> PanelRun | None:
 
 
 def start(inputs: BuildInputs, choices: BuildChoices, bake: bool) -> PanelRun:
-    """Starts a build of `inputs` with `choices` in the open file; returns it."""
+    """Starts a build of `inputs` with `choices` in the open file; returns it.
+
+    Raises RuntimeError while an earlier build is still running (its worker included).
+    """
+    earlier = current()
+    if earlier is not None and earlier.active:
+        raise RuntimeError("a build is still running; stop it or wait for it to end")
     options = BuildOptions(
         inputs.document, inputs.package, inputs.output, bake=bake,
         terrain=inputs.terrain, choices=choices, keep_ui=True,
@@ -184,9 +190,14 @@ def redraw(panel_only: bool = False) -> None:
 
 
 def stop() -> None:
-    """Cancels the current build after the step that is running, and stops the timer."""
+    """Cancels the current build after the step that is running.
+
+    A step on a worker cannot be interrupted, so the timer keeps watching it and the
+    build counts as active (Build stays refused) until it ends; then the timer stops.
+    """
     run = current()
     if run is not None:
         run.cancelled = True
-    if bpy.app.timers.is_registered(tick):
+    busy = run is not None and run.worker is not None and run.worker.is_alive()
+    if not busy and bpy.app.timers.is_registered(tick):
         bpy.app.timers.unregister(tick)
