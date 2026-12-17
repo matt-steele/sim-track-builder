@@ -15,6 +15,8 @@ fn points_are_added_listed_picked_and_edited() {
     assert_eq!(views[0].at, [10.0, 20.0]);
     assert_eq!(views[0].height_m, NEW_POINT_HEIGHT_M);
     assert_eq!(views[0].radius_m, DEFAULT_RADIUS_M);
+    // A new point is not pointed.
+    assert!(!views[0].pointed);
     // Picking takes the nearest within reach.
     assert_eq!(
         session.land_point_at([12.0, 21.0], 5.0),
@@ -38,6 +40,12 @@ fn points_are_added_listed_picked_and_edited() {
         (moved.at, moved.height_m, moved.radius_m),
         ([30.0, -5.0], -3.0, 80.0)
     );
+    // A radius of 80 m is pointed; one at the limit is not.
+    assert!(moved.pointed);
+    session
+        .set_land_radius(&first, stb_core::ground::POINTED_RADIUS_M)
+        .unwrap();
+    assert!(!session.land_points()[0].pointed);
     session.remove_land_point(&second).unwrap();
     assert_eq!(session.land_points().len(), 1);
 }

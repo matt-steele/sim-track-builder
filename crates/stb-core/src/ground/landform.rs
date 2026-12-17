@@ -28,6 +28,9 @@ pub const MAX_TERRAIN_POINTS: usize = 256;
 /// Smallest radius a terrain point may have, metres: a few land grid cells, so its
 /// bump is still drawn as a hill rather than a spike.
 pub const MIN_RADIUS_M: f64 = 10.0;
+/// Radius below which a terrain point's bump reads as a pointed cone rather than a hill,
+/// metres (T-215). Smaller radii are allowed; the editor warns about them.
+pub const POINTED_RADIUS_M: f64 = 100.0;
 /// Largest radius a terrain point may have, metres: wider than any circuit.
 pub const MAX_RADIUS_M: f64 = 2000.0;
 /// Highest (or deepest, negated) a terrain point's bump may be, metres.
@@ -37,8 +40,9 @@ pub const MAX_TERRAIN_HEIGHT_M: f64 = 500.0;
 pub const MAX_COORDINATE_M: f64 = 50_000.0;
 /// Prefix of generated terrain point ids (`t1`, `t2`, ...), as in the design's JSON.
 pub const TERRAIN_ID_PREFIX: &str = "t";
-/// Radius a new terrain point gets when none is given, metres (the design's example).
-pub const DEFAULT_RADIUS_M: f64 = 40.0;
+/// Radius a new terrain point gets when none is given, metres: the pointed limit, so a
+/// new point is a smooth hill and draws no warning (T-215).
+pub const DEFAULT_RADIUS_M: f64 = POINTED_RADIUS_M;
 /// Height of the land's flat plane before any bump, metres (the design's `baseHeightM`).
 pub const DEFAULT_BASE_HEIGHT_M: f64 = 0.0;
 
@@ -98,6 +102,13 @@ impl TerrainPoint {
     #[must_use]
     pub fn plan(&self) -> PlanPoint {
         (self.x, -self.z)
+    }
+
+    /// Whether the radius is under [`POINTED_RADIUS_M`], so the bump is a pointed cone.
+    #[must_use]
+    pub fn is_pointed(&self) -> bool {
+        // Step 1: compare against the shared limit (NaN is never "pointed").
+        self.radius_m < POINTED_RADIUS_M
     }
 
     /// Checks every number is usable.
