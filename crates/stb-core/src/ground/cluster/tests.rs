@@ -155,3 +155,56 @@ fn a_road_no_area_reaches_is_ignored() {
     let apart = ground_mesh_around(&outlines, &[road(500.0, 500.0, 10.0, 0.0)]).unwrap();
     assert_eq!(apart, whole);
 }
+
+#[test]
+fn snapped_outlines_pull_a_boundary_a_step_above_it_onto_a_road_edge() {
+    // The area's top edge is 0.3 m under a road 2 m above it: the boundary is within the
+    // reach that step earns, so it moves onto the road's edge and takes its height.
+    let outlines = vec![area("a", (0.0, 0.0, 40.0, 20.0), 0)];
+    // The road's ring dips into the area, so the two reach each other.
+    let ring: Vec<GroundVertex> = [
+        (15.0, 20.3),
+        (24.0, 20.3),
+        (25.0, 19.0),
+        (26.0, 20.3),
+        (30.0, 20.3),
+        (30.0, 30.0),
+        (15.0, 30.0),
+    ]
+    .into_iter()
+    .map(|(x, y)| GroundVertex {
+        x,
+        y,
+        height_m: 3.0,
+    })
+    .collect();
+    let snapped = snapped_outlines(&outlines, &[ring]);
+    let moved: Vec<_> = snapped[0]
+        .outer
+        .iter()
+        .filter(|v| (v.y - 20.3).abs() < 1e-9 && (v.height_m - 3.0).abs() < 1e-9)
+        .collect();
+    assert!(!moved.is_empty());
+    // The anchors and the seam stay where they were.
+    assert_eq!(snapped[0].seam, outlines[0].seam);
+    assert_eq!(snapped[0].outer.first(), outlines[0].outer.first());
+    assert_eq!(snapped[0].outer.last(), outlines[0].outer.last());
+}
+
+#[test]
+fn snapped_outlines_leave_an_area_no_road_reaches_as_it_was() {
+    let outlines = three();
+    assert_eq!(
+        snapped_outlines(&outlines, &[road(500.0, 500.0, 10.0, 0.0)]),
+        outlines
+    );
+}
+
+#[test]
+fn with_cutouts_adds_only_the_roads_an_area_reaches() {
+    let outlines = vec![area("a", (0.0, 0.0, 40.0, 20.0), 0)];
+    let roads = [road(15.0, 5.0, 10.0, 0.5), road(500.0, 500.0, 10.0, 0.0)];
+    let all = with_cutouts(&outlines, &roads);
+    assert_eq!(all.len(), 2);
+    assert!(all[1].is_cutout());
+}

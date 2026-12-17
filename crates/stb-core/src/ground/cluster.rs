@@ -16,6 +16,7 @@
 use super::footprint::{FILL_SPACING_M, GroundError, GroundMesh, triangulate};
 use super::membrane::solve_heights;
 use super::outline::{AreaOutline, GroundVertex};
+use super::snap::snap_rings;
 
 /// The id prefix of the cutouts made for roads on the ground.
 const CUTOUT_ID: &str = "cutout";
@@ -182,7 +183,20 @@ pub fn ground_mesh_around(
     outlines: &[AreaOutline],
     roads: &[Vec<GroundVertex>],
 ) -> Result<GroundMesh, GroundError> {
-    // Step 1: a road only matters where an area's box meets its own.
+    // Step 1: the areas with a cutout for every road they reach.
+    let all = with_cutouts(outlines, roads);
+    // Step 2: solve each cluster, then join them.
+    let groups = cluster_outlines(&all);
+    let slices: Vec<&[AreaOutline]> = groups.iter().map(Vec::as_slice).collect();
+    let parts = solve_clusters(&slices)
+        .into_iter()
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(GroundMesh::joined(&parts))
+}
+
+/// `outlines` followed by a cutout for each of `roads` that some area's box meets (a
+/// road no area reaches matters to none).
+fn with_cutouts(outlines: &[AreaOutline], roads: &[Vec<GroundVertex>]) -> Vec<AreaOutline> {
     let boxes: Vec<PlanBox> = outlines.iter().map(plan_box).collect();
     let mut all = outlines.to_vec();
     for (k, ring) in roads.iter().enumerate() {
@@ -192,13 +206,27 @@ pub fn ground_mesh_around(
             all.push(cutout);
         }
     }
-    // Step 2: solve each cluster, then join them.
-    let groups = cluster_outlines(&all);
-    let slices: Vec<&[AreaOutline]> = groups.iter().map(Vec::as_slice).collect();
-    let parts = solve_clusters(&slices)
-        .into_iter()
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok(GroundMesh::joined(&parts))
+    all
+}
+
+/// `outlines` as [`ground_mesh_around`] builds them: each area's outer boundary with its
+/// vertices moved onto the road edges and the areas above it (see [`super::snap`]). The
+/// land leaves out exactly these, so it meets the areas' mesh edge for edge (T-249).
+#[must_use]
+pub fn snapped_outlines(outlines: &[AreaOutline], roads: &[Vec<GroundVertex>]) -> Vec<AreaOutline> {
+    // Step 1: snap the rings of the areas with the road cutouts after them.
+    let all = with_cutouts(outlines, roads);
+    let mut rings: Vec<Vec<GroundVertex>> = all.iter().map(AreaOutline::ring).collect();
+    let movable: Vec<_> = all.iter().map(AreaOutline::outer_interior).collect();
+    snap_rings(&mut rings, &movable);
+    // Step 2: write each area's moved outer vertices back (the ring starts with them).
+    let mut snapped = outlines.to_vec();
+    for ((outline, ring), range) in snapped.iter_mut().zip(&rings).zip(&movable) {
+        for i in range.clone() {
+            outline.outer[i] = ring[i];
+        }
+    }
+    snapped
 }
 
 impl GroundMesh {

@@ -24,6 +24,12 @@ use super::pslg::MERGE_M;
 /// A sliver this thin would need a wall-steep climb; well under the outline's own
 /// sample spacing, so it never reshapes a boundary noticeably.
 pub const SNAP_M: f64 = 0.25;
+/// Steepest rise over run the land between a vertex and the edge it nearly touches may
+/// have (T-249): the ground gap check reads 2 cm past an open edge and tolerates 5 cm,
+/// so 2.5; a little under it, so a strip right at the limit still passes.
+pub const MAX_STRIP_SLOPE: f64 = 2.0;
+/// The furthest a vertex is snapped, however big the step to the edge (T-249), metres.
+pub const SNAP_MAX_M: f64 = 1.0;
 /// Side of the grid cells the edges are sorted into, metres.
 const CELL_M: f64 = 4.0;
 
@@ -39,11 +45,18 @@ fn cell_of(x: f64, y: f64) -> Cell {
     ((x / CELL_M).floor() as i64, (y / CELL_M).floor() as i64)
 }
 
+/// How far a vertex `step_m` above or below an edge is snapped onto it, metres: the
+/// strip left between them would fall steeper than [`MAX_STRIP_SLOPE`] within that, so
+/// it is [`SNAP_M`] at least and [`SNAP_MAX_M`] at most (T-249).
+fn reach_for(step_m: f64) -> f64 {
+    (step_m.abs() / MAX_STRIP_SLOPE).clamp(SNAP_M, SNAP_MAX_M)
+}
+
 /// The edges of `rings` by grid cell, each edge in every cell its box (grown by twice
-/// [`SNAP_M`], for neighbours that move before it is searched) touches.
+/// [`SNAP_MAX_M`], for neighbours that move before it is searched) touches.
 fn edge_grid(rings: &[Vec<GroundVertex>]) -> HashMap<Cell, Vec<EdgeRef>> {
     let mut grid: HashMap<Cell, Vec<EdgeRef>> = HashMap::new();
-    let grow = 2.0 * SNAP_M;
+    let grow = 2.0 * SNAP_MAX_M;
     for (r, ring) in rings.iter().enumerate() {
         for (e, a) in ring.iter().enumerate() {
             // The box of the edge from this vertex to the next, grown.
@@ -80,7 +93,8 @@ fn nearest_on_edge(p: GroundVertex, a: GroundVertex, b: GroundVertex) -> (Ground
 }
 
 /// Where `p` of ring `k` should go: the nearest point of any edge of a later ring
-/// within [`SNAP_M`], unless `p` is already on one (then it stays).
+/// within its [`reach_for`] the step in height, unless `p` is already on one (then it
+/// stays).
 fn snapped(
     p: GroundVertex,
     k: usize,
@@ -95,21 +109,24 @@ fn snapped(
         }
         let ring = &rings[r];
         let (at, distance) = nearest_on_edge(p, ring[e], ring[(e + 1) % ring.len()]);
+        // A step in height widens how far the edge pulls `p` (a sliver must not climb it).
+        if distance > reach_for(p.height_m - at.height_m) {
+            continue;
+        }
         if best.is_none_or(|(_, d)| distance < d) {
             best = Some((at, distance));
         }
     }
     // Already on an edge (a shared vertex or a crossing found later) needs no move.
-    best.filter(|&(_, d)| d > MERGE_M && d <= SNAP_M)
-        .map(|(at, _)| at)
+    best.filter(|&(_, d)| d > MERGE_M).map(|(at, _)| at)
 }
 
 /// Moves each ring's `movable` vertices onto the later rings' edges they lie within
-/// [`SNAP_M`] of, taking those edges' heights. Rings go last to first, so the edges a
+/// reach of (see [`reach_for`]), taking those edges' heights. Rings go last to first, so the edges a
 /// ring snaps to are already final.
 pub fn snap_rings(rings: &mut [Vec<GroundVertex>], movable: &[Range<usize>]) {
     // The grid holds every edge once; positions are read live from `rings`, which only
-    // ever move by less than `SNAP_M`, the margin the boxes were grown by.
+    // ever move by less than `SNAP_MAX_M`, the margin the boxes were grown by.
     let grid = edge_grid(rings);
     for k in (0..rings.len().saturating_sub(1)).rev() {
         // Work out this ring's moves against the (shared) later rings, then apply them.
