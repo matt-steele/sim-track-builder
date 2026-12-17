@@ -31,6 +31,8 @@ pub const MAX_STRUCTURE_FOOTPRINT_M: f64 = 300.0;
 pub const MAX_STRUCTURE_HEIGHT_M: f64 = 100.0;
 /// Whether a new structure is solid to cars.
 pub const DEFAULT_COLLIDES: bool = true;
+/// Whether a new structure stands on the road surface instead of the lowest ground.
+pub const DEFAULT_ON_ROAD: bool = false;
 /// How far a structure's base is sunk into the ground, metres, so it never floats on a slope.
 pub const STRUCTURE_SINK_M: f64 = 0.3;
 
@@ -59,6 +61,11 @@ pub struct Structure {
     /// before the switch existed reads as on.
     #[serde(default = "default_collides")]
     pub collides: bool,
+    /// Whether it stands on the highest road surface under it (a bridge deck, the pit
+    /// road, the road itself) rather than on the lowest ground. Off unless the user
+    /// turns it on; a file saved before the switch existed reads as off.
+    #[serde(default)]
+    pub on_road: bool,
 }
 
 /// The saved default of [`Structure::collides`].
@@ -100,6 +107,7 @@ impl Structure {
             depth_m: size.depth_m,
             height_m: size.height_m,
             collides: DEFAULT_COLLIDES,
+            on_road: DEFAULT_ON_ROAD,
         }
     }
 
@@ -144,17 +152,26 @@ impl Structure {
         (self.x + u * cos - v * sin, self.z + u * sin + v * cos)
     }
 
-    /// The height its base stands at: the lowest ground under its centre and corners,
-    /// less [`STRUCTURE_SINK_M`]. `None` when no ground lies under any of them.
+    /// The height its base stands at, less [`STRUCTURE_SINK_M`]. `layers` lists the
+    /// heights of every surface under a spot, lowest first. A structure on the ground
+    /// takes the lowest surface under its centre and corners; one on the road takes the
+    /// highest surface at each spot (the deck over a road, not the road under it) and
+    /// the lowest of those, so it never floats. `None` when nothing lies under any spot.
     #[must_use]
-    pub fn base_height(&self, ground: &dyn Fn(f64, f64) -> Option<f64>) -> Option<f64> {
+    pub fn base_height(&self, layers: &dyn Fn(f64, f64) -> Vec<f64>) -> Option<f64> {
+        // Step 1: the surface each spot stands on.
         let mut spots = vec![(self.x, self.z)];
         spots.extend(self.footprint());
-        let lowest = spots
-            .into_iter()
-            .filter_map(|(x, z)| ground(x, z))
-            .min_by(f64::total_cmp)?;
-        Some(lowest - STRUCTURE_SINK_M)
+        let stands = spots.into_iter().filter_map(|(x, z)| {
+            let heights = layers(x, z);
+            if self.on_road {
+                heights.last().copied()
+            } else {
+                heights.first().copied()
+            }
+        });
+        // Step 2: the lowest of them, sunk a little.
+        Some(stands.min_by(f64::total_cmp)? - STRUCTURE_SINK_M)
     }
 }
 

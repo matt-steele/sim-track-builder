@@ -4,10 +4,15 @@ use crate::kn5::{NodeKind, Vertex};
 use crate::mesh::ground_mesh;
 use crate::scenery::StructureKind;
 
-/// A probe over one flat collision square from -100 to 100 m, 3 m up.
-fn ground() -> SurfaceProbe {
+/// Height of the flat test ground, metres.
+const GROUND_Y: f32 = 3.0;
+/// Height of the road deck over it in the deck tests, metres.
+const DECK_Y: f32 = 9.0;
+
+/// A collision square from -100 to 100 m named `name`, `y` metres up.
+fn square(name: &str, y: f32) -> Node {
     let corner = |x: f32, z: f32| Vertex {
-        position: [x, 3.0, z],
+        position: [x, y, z],
         normal: [0.0, 1.0, 0.0],
         ..Vertex::default()
     };
@@ -17,12 +22,32 @@ fn ground() -> SurfaceProbe {
         corner(-100.0, 100.0),
         corner(100.0, 100.0),
     ];
-    let mesh = ground_mesh(vertices, vec![0, 2, 1, 1, 2, 3], 0);
+    Node::mesh(name, ground_mesh(vertices, vec![0, 2, 1, 1, 2, 3], 0))
+}
+
+/// A probe over `squares` as the children of one root.
+fn probe_of(squares: Vec<Node>) -> SurfaceProbe {
     let root = Node {
-        children: vec![Node::mesh("1GRASS", mesh)],
+        children: squares,
         ..Node::default()
     };
     SurfaceProbe::from_nodes([&root], crate::kn5::probe::is_ground_mesh)
+}
+
+/// A probe over one flat collision square, 3 m up.
+fn ground() -> SurfaceProbe {
+    probe_of(vec![square("1GRASS", GROUND_Y)])
+}
+
+/// The lowest vertex height of the first mesh of `kn5`'s root, metres.
+fn lowest_of_first(kn5: &Kn5) -> f64 {
+    let NodeKind::Mesh(mesh) = &kn5.root.children[0].kind else {
+        panic!("a mesh");
+    };
+    mesh.vertices
+        .iter()
+        .map(|v| f64::from(v.position[1]))
+        .fold(f64::MAX, f64::min)
 }
 
 /// The mesh nodes of `kn5`'s root, by name.
@@ -120,4 +145,20 @@ fn a_solid_structure_gets_hidden_wall_copies_and_a_ghost_does_not() {
             .filter(|n| n.name.starts_with("STRUCT_"))
             .all(|n| matches!(&n.kind, NodeKind::Mesh(m) if m.visible))
     );
+}
+
+#[test]
+fn a_structure_on_the_road_stands_on_the_deck_over_the_ground() {
+    // A deck above the ground: two layers, ground 3 m and deck 9 m.
+    let both = probe_of(vec![square("1GRASS", GROUND_Y), square("1ROAD", DECK_Y)]);
+    let mut on_deck = Structure::new("s1", StructureKind::Building, 0.0, 0.0);
+    on_deck.on_road = true;
+    let mut on_ground = on_deck.clone();
+    on_ground.on_road = false;
+    let sink = crate::scenery::STRUCTURE_SINK_M;
+    for (structure, want) in [(on_deck, DECK_Y), (on_ground, GROUND_Y)] {
+        let mut kn5 = Kn5::default();
+        add_placed(&mut kn5, &[structure], &both, 65_000);
+        assert!((lowest_of_first(&kn5) - (f64::from(want) - sink)).abs() < 1e-4);
+    }
 }

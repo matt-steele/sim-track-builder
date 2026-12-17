@@ -23,11 +23,11 @@ pub(super) fn add_placed(
     ground: &SurfaceProbe,
     limit: usize,
 ) {
-    // Step 1: the lowest surface under a spot, as every structure's base is taken from it.
-    let lowest = |x: f64, z: f64| ground.heights_at(x, z).first().copied();
+    // Step 1: every surface under a spot, lowest first, as each structure's base is taken from them.
+    let layers = |x: f64, z: f64| ground.heights_at(x, z);
     let standing: Vec<(&Structure, f64)> = structures
         .iter()
-        .filter_map(|s| Some((s, s.base_height(&lowest)?)))
+        .filter_map(|s| Some((s, s.base_height(&layers)?)))
         .collect();
     if standing.is_empty() {
         return;
