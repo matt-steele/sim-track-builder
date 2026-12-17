@@ -4,7 +4,7 @@
 //! end, and the finish gate goes where a car at full speed can still stop.
 
 use super::open::{open_points, resampled};
-use super::{AiError, AiParams, AiPoint, Ends, encode, write_fast_lane};
+use super::{AiError, AiParams, AiPoint, Ends, encode, fast_lane_points, write_fast_lane};
 use crate::track::{Centreline, Frame};
 
 /// Speed at the line's first and last points, m/s: a standing start, and stopped
@@ -52,6 +52,19 @@ pub fn write_racing_line(line: &Centreline, params: &AiParams) -> Result<Vec<u8>
         write_run(line.frames(), params)
     } else {
         write_fast_lane(line, params)
+    }
+}
+
+/// The points `ai/fast_lane.ai` holds for `line`: round the lap, or the run of an open
+/// road (see [`write_racing_line`]). The ideal line is cut from them.
+///
+/// # Errors
+/// As [`fast_lane_points`] or [`run_points`].
+pub fn racing_line_points(line: &Centreline, params: &AiParams) -> Result<Vec<AiPoint>, AiError> {
+    if line.is_open() {
+        run_points(line.frames(), params)
+    } else {
+        fast_lane_points(line, params)
     }
 }
 

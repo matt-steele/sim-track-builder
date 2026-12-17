@@ -30,6 +30,8 @@ pub const MAP_INI: &str = "data/map.ini";
 pub const FAST_LANE: &str = "ai/fast_lane.ai";
 /// The AI pit lane line.
 pub const PIT_LANE: &str = "ai/pit_lane.ai";
+/// The line the hotlap challenge (Time Attack) times against, version 3.
+pub const IDEAL_LINE: &str = "data/ideal_line.ai";
 /// The hotlap challenge's (Time Attack's) checkpoints.
 pub const OVERLAYS_INI: &str = "data/overlays.ini";
 /// Track picker details.

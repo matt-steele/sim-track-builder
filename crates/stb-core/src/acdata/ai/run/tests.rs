@@ -101,3 +101,21 @@ fn write_racing_line_picks_the_lap_or_the_run() {
         write_run(road.frames(), &params)
     );
 }
+
+#[test]
+fn racing_line_points_follow_the_lap_or_the_run() {
+    use crate::track::{CentrelineSource, OvalSpec};
+    let params = AiParams::default();
+    // An open road gives its run, from rest.
+    let road = Centreline::open(straight(200.0)).unwrap();
+    assert_eq!(
+        racing_line_points(&road, &params).unwrap(),
+        run_points(road.frames(), &params).unwrap()
+    );
+    // A lap gives the closed fast lane.
+    let oval = OvalSpec::default().centreline().unwrap();
+    assert_eq!(
+        racing_line_points(&oval, &params).unwrap(),
+        fast_lane_points(&oval, &params).unwrap()
+    );
+}

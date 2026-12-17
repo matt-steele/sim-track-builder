@@ -323,7 +323,7 @@ pub fn build_track_files_with_macro(
         ui_json(line, spec)?,
         text_file(LIGHTING_INI, lighting_ini(ac_sun(&spec.sky))),
     ];
-    files.extend(session_files(line, spec)?);
+    files.extend(session_files(line, ai_line, spec)?);
     files.extend(map_files(line)?);
     files.extend(ui);
     Ok(TrackFiles {
