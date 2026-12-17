@@ -1,0 +1,34 @@
+; Inno Setup script for the Windows tester installer (T-246). Filled in by
+; scripts/release/make-installer.sh; the @...@ values come from scripts/lib/installer.sh.
+[Setup]
+AppId={{@APP_GUID@}
+AppName=@NAME@
+AppVersion=@VERSION@
+VersionInfoVersion=@NUMERIC_VERSION@
+AppPublisher=@PUBLISHER@
+; Per-user install: no administrator rights needed, and the app folder stays writable.
+SetupIconFile=@ICON@
+PrivilegesRequired=lowest
+DefaultDirName={autopf}\@NAME@
+DefaultGroupName=@NAME@
+DisableProgramGroupPage=yes
+OutputDir=@OUT_DIR@
+OutputBaseFilename=@OUTPUT_BASE@
+Compression=lzma2
+SolidCompression=yes
+ArchitecturesInstallIn64BitMode=x64compatible
+UninstallDisplayName=@NAME@ @VERSION@
+
+[Files]
+Source: "@BUNDLE_DIR@\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "@ICON@"; DestDir: "{app}"; Flags: ignoreversion
+
+[Icons]
+Name: "{autoprograms}\@NAME@"; Filename: "{app}\godot-app\@GODOT_EXE@"; Parameters: "--path ""{app}\project"""; WorkingDir: "{app}"; IconFilename: "{app}\icon.ico"
+Name: "{autodesktop}\@NAME@"; Filename: "{app}\godot-app\@GODOT_EXE@"; Parameters: "--path ""{app}\project"""; WorkingDir: "{app}"; IconFilename: "{app}\icon.ico"; Tasks: desktopicon
+
+[Tasks]
+Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
+
+[Run]
+Filename: "{app}\godot-app\@GODOT_EXE@"; Parameters: "--path ""{app}\project"""; Description: "Start @NAME@"; Flags: nowait postinstall skipifsilent

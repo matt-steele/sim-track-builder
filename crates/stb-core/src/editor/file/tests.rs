@@ -125,3 +125,39 @@ fn take_land_reads_the_relief_and_leaves_bad_fields_as_extras() {
             .contains_key(super::super::RELIEF_FIELD)
     );
 }
+
+#[test]
+fn a_file_with_an_out_of_range_width_opens_with_the_width_clamped() {
+    let doc = Document::default();
+    let text = doc
+        .to_file_text("w", "2026-01-01T00:00:00Z")
+        .replace("\"widthM\":8.0", "\"widthM\":1000000000.0");
+    assert!(
+        text.contains("1000000000"),
+        "the test file holds the wide road"
+    );
+    let opened = open_file(&text).expect("opens");
+    assert!(
+        opened
+            .track()
+            .elements
+            .iter()
+            .all(|e| e.width_m() <= crate::layout::MAX_WIDTH_M)
+    );
+}
+
+#[test]
+fn take_placed_things_leaves_unreadable_fields_as_extras() {
+    // A kerbs field that does not read stays in the extras, so saving writes it back.
+    let mut doc = Document::default();
+    doc.meta
+        .scenario_extras
+        .insert(crate::editor::KERBS_FIELD.to_owned(), json!("junk"));
+    take_placed_things(&mut doc);
+    assert!(doc.kerbs.is_empty());
+    assert!(
+        doc.meta
+            .scenario_extras
+            .contains_key(crate::editor::KERBS_FIELD)
+    );
+}

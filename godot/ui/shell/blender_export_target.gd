@@ -1,5 +1,5 @@
 ## The Blender Toolkit export module: writes a work packet (the contract JSON, its height
-## grid, the AC folder as a zip, a photo-free save, a README and checksums) for the
+## grid, the AC folder as a zip, the aerial photo, a save, a README and checksums) for the
 ## Blender polish project to build on. The writing itself is the export panel's
 ## background export (T-051, T-244).
 extends "res://ui/shell/export_target.gd"
@@ -17,7 +17,7 @@ func label() -> String:
 
 
 func note() -> String:
-	return "work packet, no photos"
+	return "work packet with aerial photo"
 
 
 func start_export(exporter: Node) -> bool:

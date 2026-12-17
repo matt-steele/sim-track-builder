@@ -16,7 +16,7 @@ func _main() -> Control:
 
 func test_ready_connects_panels_and_view() -> void:
 	var main := _main()
-	check(main.panels().size() == 25, "panels")
+	check(main.panels().size() == 28, "panels")
 	for panel in main.panels():
 		check(panel.session == main.session, "panel without the session")
 	check(main.view.session == main.session, "view without the session")
@@ -581,6 +581,46 @@ func test_trees_card_drives_the_map_and_inspector() -> void:
 	check(main.handle_shortcut(key), "delete not handled")
 	check(main.session.tree_bands().is_empty(), "band not removed")
 
+func test_structures_card_drives_the_map_and_inspector() -> void:
+	# Editing passes on; a tap places the chosen kind and shows the inspector; a drag
+	# moves it; another pick clears it; Delete removes it.
+	var main := _main()
+	main.structure_panel.set_editing(true)
+	main.structure_panel.add_button.button_pressed = true
+	main.refresh()
+	check(main.view.structure_editing and main.view.structure_adding, "editing not passed on")
+	main.view.structure_tapped.emit(Vector2(120, 40))
+	var id: String = main.structure_panel.selected_structure
+	check(id != "" and main.structure_inspector.visible, "structure not added or inspector hidden")
+	check(main.view.structure_selected == id and main.tools.selection_tool() == "structures", "selection not passed on")
+	main.view.structure_moved.emit(id, Vector2(200, 60))
+	check(main.session.structures()[0]["at"] == Vector2(200, 60), "structure not moved")
+	# The 3D preview places, moves and picks structures through the same card (T-251).
+	var preview: SubViewportContainer = main.map_area.preview
+	check(preview.structure_tool.editing and preview.structure_tool.adding == main.structure_panel.adding(), "editing not passed to the preview")
+	preview.structure_moved.emit(id, Vector2(210, 70))
+	check(main.session.structures()[0]["at"] == Vector2(210, 70), "structure not moved from the preview")
+	main.structure_panel.add_button.button_pressed = true
+	preview.structure_tapped.emit(Vector2(300, 90))
+	check(main.session.structures().size() == 2, "structure not added from the preview")
+	check(main.structure_panel.remove_selected() and main.session.structures().size() == 1, "added structure not removed")
+	main.structure_panel.clear_selection()
+	preview.structure_picked.emit(id)
+	check(main.structure_panel.selected_structure == id, "structure not picked in the preview")
+	main.view.wall_picked.emit("w9")
+	check(main.structure_panel.selected_structure == "", "wall pick kept the structure")
+	main.terrain_panel.selected_point = "x"
+	main.view.structure_picked.emit(id)
+	check(main.structure_panel.selected_structure == id and main.terrain_panel.selected_point == "", "structure not picked")
+	main.view.tree_band_picked.emit("t9")
+	check(main.structure_panel.selected_structure == "", "tree pick kept the structure")
+	main.view.structure_picked.emit(id)
+	var key := InputEventKey.new()
+	key.keycode = KEY_DELETE
+	check(main.handle_shortcut(key), "delete not handled")
+	check(main.session.structures().is_empty(), "structure not removed")
+
+
 func test_timing_card_drives_the_map() -> void:
 	# Editing passes on; a tap adds a sector line; a drag moves it; an element pick
 	# clears it; a pick selects it and clears others; Delete removes it.
@@ -851,3 +891,24 @@ func test_the_grid_cards_pit_lane_link_opens_the_pit_lane_tool() -> void:
 	var main := _main()
 	main.grid_panel.pit_lane_requested.emit()
 	check(main.tool_card.open_id == Tools.PIT_ID, "pit lane card not opened: %s" % main.tool_card.open_id)
+
+
+func test_wheel_button_drives_and_the_layers_chip_follows_the_map() -> void:
+	var main := _main()
+	check(main.layers_chip.visible, "the chip shows with the map")
+	main.view_column.drive_button.button_pressed = true
+	check(main.map_area.current == MapArea.View.PREVIEW, "wheel opens the preview")
+	check(main.map_area.preview.drive.active == main.view_column.drive_button.button_pressed, "button follows the drive")
+	check(not main.layers_chip.visible, "the chip hides off the map")
+	main.view_column.drive_button.button_pressed = false
+	check(not main.map_area.preview.drive.active, "wheel off leaves the drive")
+	main.map_area.preview.start_drive()
+	main.map_area.show_view(MapArea.View.MAP)
+	check(not main.map_area.preview.drive.active and main.layers_chip.visible, "leaving the preview ends the drive")
+
+
+func test_layers_chip_opens_the_popover_above_itself() -> void:
+	var main := _main()
+	main.layers_chip.pressed.emit(main.layers_chip.button)
+	check(main.layers_popover.visible, "popover open")
+	main.layers_popover.hide()

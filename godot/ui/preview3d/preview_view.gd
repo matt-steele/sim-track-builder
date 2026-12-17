@@ -38,6 +38,9 @@ extends SubViewportContainer
 
 ## The track's sky settings were edited from the Sky card.
 signal sky_edited
+## The driver's-eye view started (true) or ended (false), so the view column's wheel
+## button can follow it.
+signal drive_changed(driving: bool)
 ## An elevation point's knob or arrow was pressed.
 signal elevation_picked(id: String)
 ## A drag changed an elevation point; the editor should refresh and save.
@@ -52,6 +55,12 @@ signal runoff_edited
 signal terrain_tapped(at: Vector2)
 ## A terrain point's pin, or the ground near it, was clicked.
 signal terrain_point_picked(id: String)
+## A placed structure was pressed in the view (T-251).
+signal structure_picked(id: String)
+## A placed structure was dragged to map position `at`.
+signal structure_moved(id: String, at: Vector2)
+## The ground was clicked at map position `at` while a structure is being added.
+signal structure_tapped(at: Vector2)
 
 const OrbitCamera := preload("res://ui/preview3d/orbit_camera.gd")
 const MeshBuilder := preload("res://ui/preview3d/mesh_builder.gd")
@@ -62,6 +71,7 @@ const TrackMaterials := preload("res://ui/preview3d/track_materials.gd")
 const Relief := preload("res://ui/preview3d/relief.gd")
 const PreviewOptions := preload("res://ui/preview3d/preview_options.gd")
 const LandMarkers := preload("res://ui/preview3d/land_markers.gd")
+const StructureTool := preload("res://ui/preview3d/structure_tool.gd")
 const TreeLayer := preload("res://ui/preview3d/tree_layer.gd")
 const DriveMode := preload("res://ui/preview3d/drive_mode.gd")
 const SkyLayer := preload("res://ui/preview3d/sky_layer.gd")
@@ -69,8 +79,6 @@ const SKY_SHADER := preload("res://shaders/track_sky.gdshader")
 
 ## Colour of the controls hint.
 const HINT := Color(1, 1, 1, 0.45)
-## Inset of the Sky card below the preview's top edge, pixels.
-const SKY_CARD_INSET_PX := 40.0
 ## The driver's-eye view's near clip plane, metres, and the field of view the orbit view uses.
 const DRIVE_NEAR_M := 0.3
 const ORBIT_FOV_DEG := 75.0
@@ -82,10 +90,11 @@ const CAMERA_FAR_M := 30000.0
 const HINT_TEXT := "Drag or two-finger scroll: pan · Pinch or wheel: zoom toward the cursor · Option/Alt+drag, right-drag or Shift+scroll: turn · F: frame"
 const HINT_ELEVATION_TEXT := "Drag a knob: raise or lower that edge · Drag the arrow: slide the point · Add point, then click the road: add one · Drag elsewhere: pan · Option/Alt+drag or right-drag: turn · F: frame"
 const HINT_TERRAIN_TEXT := "Click a pin: select that point · Add point, then click the ground: add one · Drag: pan · Option/Alt+drag or right-drag: turn · F: frame"
+const HINT_STRUCTURE_TEXT := "Click a structure: select it · Drag it: move it over the ground · Add structure, then click the ground: place one · Drag elsewhere: pan · Option/Alt+drag or right-drag: turn · F: frame"
 ## How near the clicked ground a terrain point must be to be picked, metres.
 const TERRAIN_PICK_M := 6.0
 const HINT_RUNOFF_TEXT := "Drag a knob: raise or lower that boundary point · Drag elsewhere: pan · Option/Alt+drag or right-drag: turn · F: frame"
-const HINT_DRIVE_TEXT := "Driver's-eye view along the racing line · Space: play or pause · Up/Right: forward · Down/Left: back · Shift: bigger steps · Drag: look around · C: look ahead · Wheel or [ ]: speed · Esc: exit"
+const HINT_DRIVE_TEXT := "Driver's-eye view along the racing line · Space: play or pause · Up/Right: forward · Down/Left: back · Shift: bigger steps · Drag: look around · C: look ahead · Wheel or [ ]: speed · Esc or the wheel button: exit"
 const HINT_FONT_PX := 12
 const HINT_INSET_PX := 8.0
 
@@ -155,6 +164,9 @@ var runoff_selected := "":
 ## Whether an area point is being dragged, and whether the drag changed it.
 var _runoff_dragging := false
 var _runoff_moved := false
+## Placing and moving structures by clicking (T-251): the tool holds the editing and adding
+## flags the editor sets (`structure_tool.editing`, `.adding`) and reports what was done.
+var structure_tool: RefCounted = StructureTool.new()
 ## Land terrain point editing (see the header).
 var terrain_editing := false:
 	set = set_terrain_editing
@@ -194,6 +206,9 @@ func _init() -> void:
 	world.add_child(knobs)
 	world.add_child(areas)
 	world.add_child(land_markers)
+	structure_tool.picked.connect(structure_picked.emit)
+	structure_tool.moved.connect(structure_moved.emit)
+	structure_tool.tapped.connect(structure_tapped.emit)
 	_hint.text = HINT_TEXT
 	_hint.add_theme_font_size_override("font_size", HINT_FONT_PX)
 	_hint.add_theme_color_override("font_color", HINT)
@@ -208,7 +223,6 @@ func _init() -> void:
 	options.exaggeration_changed.connect(set_exaggeration)
 	controls.ground_at = _ground_under
 	add_child(options)
-	options.drive_requested.connect(start_drive)
 	_add_sky_card()
 	add_child(drive.bar)
 	drive.exited.connect(_on_drive_exited)
@@ -222,15 +236,15 @@ static func shared_materials() -> RefCounted:
 	return _shared_materials
 
 
-## Puts the Sky card at the top right, hidden until the Sky button is switched on.
+## Adds the Sky card (a floating card, hidden until the Sky button is switched on). The
+## card's close button switches the button off again.
 func _add_sky_card() -> void:
 	var card: Control = sky.panel
-	card.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	card.offset_top = SKY_CARD_INSET_PX
-	card.offset_right = -HINT_INSET_PX
 	add_child(card)
-	options.sky_toggled.connect(func(on: bool) -> void: card.visible = on)
+	options.sky_toggled.connect(card.show_card)
+	card.close_pressed.connect(func() -> void:
+		options.sky_button.set_pressed_no_signal(false)
+		card.show_card(false))
 
 
 ## The track sky shader behind the scene; the sky's light (sun, ambient, haze) is set by `sky`.
@@ -449,6 +463,7 @@ func start_drive() -> void:
 	camera.fov = drive.camera.FIELD_OF_VIEW_DEG
 	camera.near = DRIVE_NEAR_M
 	options.visible = false
+	drive_changed.emit(true)
 	_sync_hint()
 	grab_focus()
 	_apply_camera()
@@ -459,6 +474,7 @@ func _on_drive_exited() -> void:
 	camera.fov = ORBIT_FOV_DEG
 	camera.near = CAMERA_NEAR_M
 	options.visible = true
+	drive_changed.emit(false)
 	_sync_hint()
 	_apply_camera()
 
@@ -553,6 +569,16 @@ func set_terrain_editing(on: bool) -> void:
 	_sync_land_markers()
 
 
+## Turns structure editing and adding on or off (T-251); the hint follows editing.
+func set_structure_editing(editing: bool, adding: bool) -> void:
+	structure_tool.adding = adding
+	# The editor passes this on every refresh; an unchanged editing state has no hint to redraw.
+	if editing == structure_tool.editing:
+		return
+	structure_tool.editing = editing
+	_sync_hint()
+
+
 ## Highlights terrain point `id` (empty for none).
 func set_terrain_selected(id: String) -> void:
 	if id == terrain_selected:
@@ -579,6 +605,8 @@ func _sync_hint() -> void:
 		_hint.text = HINT_RUNOFF_TEXT
 	elif terrain_editing:
 		_hint.text = HINT_TERRAIN_TEXT
+	elif structure_tool.editing:
+		_hint.text = HINT_STRUCTURE_TEXT
 	else:
 		_hint.text = HINT_TEXT
 
@@ -670,6 +698,8 @@ func handle_input(event: InputEvent) -> bool:
 		return _drag_elevation(event.position)
 	if event is InputEventMouseMotion and _runoff_dragging:
 		return _drag_runoff(event.position)
+	if event is InputEventMouseMotion and structure_tool.dragging():
+		return structure_tool.drag(_ground_hit_at(event.position))
 	if event is InputEventKey:
 		if event.pressed and event.keycode == KEY_F:
 			frame()
@@ -699,9 +729,35 @@ func _on_left(pressed: bool, pixel: Vector2) -> bool:
 	# Terrain points own every click while they are edited (T-178).
 	if terrain_editing:
 		return _on_left_terrain(pressed, pixel, origin, direction)
+	# Structures: a press on one grabs it, bare ground pans, and a click adds while adding (T-251).
+	if structure_tool.editing or structure_tool.dragging():
+		return _on_left_structure(pressed, pixel, origin, direction)
 	# No tool: the press only starts a pan, which the camera controls decide on release.
 	controls.left(pressed, pixel)
 	return true
+
+
+## Structure editing's left button: a press on a structure grabs it (else starts a press that
+## pans if dragged); a release ends the drag, or adds a structure where the ground was clicked.
+func _on_left_structure(pressed: bool, pixel: Vector2, origin: Vector3, direction: Vector3) -> bool:
+	if _session == null:
+		return false
+	if pressed:
+		var ground: Dictionary = preview.ground_hit(origin, direction)
+		var grabbed: bool = structure_tool.press(_session.structures(), preview.ground_height, ground, origin, direction)
+		controls.left(not grabbed, pixel)
+		return true
+	var was_click: bool = not structure_tool.dragging() and not controls.left_dragged()
+	controls.left(false, pixel)
+	structure_tool.release()
+	if was_click:
+		structure_tool.click(preview.ground_hit(origin, direction))
+	return true
+
+
+## The preview's ground hit under screen `pixel`, in the track's own space.
+func _ground_hit_at(pixel: Vector2) -> Dictionary:
+	return preview.ground_hit(_ray_origin(pixel), _ray_direction(pixel))
 
 
 ## Elevation mode's left button: a press on a knob or arrow grabs it (else starts a

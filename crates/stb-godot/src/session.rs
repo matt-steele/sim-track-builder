@@ -31,6 +31,7 @@ mod pit_edit;
 mod pit_start;
 mod preview;
 mod preview_roads;
+mod problems;
 mod profile;
 mod profile_apply;
 mod profile_shape;
@@ -44,6 +45,7 @@ mod saved;
 mod sector;
 mod sky;
 mod start;
+mod structures;
 mod terrain_fit;
 mod timing_line;
 mod trace;
@@ -77,6 +79,7 @@ pub use pit::{
     BLEND_ADD_RADIUS_M, BODY_HANDLE, ENTRY_HANDLE, EXIT_HANDLE, PitHandleView, PitView, pit_end,
 };
 pub use preview::{EDGE_CENTRE, EDGE_LEFT, EDGE_RIGHT, Edge, EndMarker};
+pub use problems::{ProblemView, with_places};
 pub use profile::{FallSample, SLICE_GRACE_M, SliceView};
 pub use profile_shape::PIVOT_NAMES;
 pub use runoff::{
@@ -88,6 +91,7 @@ pub use runoff_band::{BAND_DEFAULTS, BandDefaults};
 pub use runoff_edit::{NEW_AREA_HALF_SPAN_M, NEW_AREA_MIN_OUT_M, POINT_ADD_RADIUS_M};
 pub use sector::SectorView;
 pub use start::{LineView, SlotView, StartView};
+pub use structures::StructureView;
 pub use terrain_fit::FitReport;
 pub use timing_line::TimingLineView;
 pub use trees::{BAND_OUTLINE_STEP_M, TreeBandView};

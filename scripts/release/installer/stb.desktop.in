@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=@NAME@
+Comment=Track authoring tool for Formula Libre and Assetto Corsa
+Exec=AppRun
+Icon=@PREFIX@
+Categories=Graphics;
+Terminal=false
+X-AppImage-Version=@VERSION@

@@ -16,7 +16,7 @@ const TEXTURE_KIND: i32 = 1;
 
 /// The index of the concrete wall material in `kn5`, adding it (and its texture) when
 /// the scene has no concrete wall yet.
-fn concrete_material(kn5: &mut Kn5) -> i32 {
+pub(super) fn concrete_material(kn5: &mut Kn5) -> i32 {
     let material = wall_material(WallKind::Concrete);
     // Walls of concrete share one material, so reuse it when it is already there.
     let existing = kn5.materials.iter().position(|m| m.name == material.name);
@@ -33,7 +33,7 @@ fn concrete_material(kn5: &mut Kn5) -> i32 {
 }
 
 /// How many `WALL` meshes `kn5` already holds, so new ones take the next physics ids.
-fn walls_in(kn5: &Kn5) -> usize {
+pub(super) fn walls_in(kn5: &Kn5) -> usize {
     kn5.root
         .children
         .iter()

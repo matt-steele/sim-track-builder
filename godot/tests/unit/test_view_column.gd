@@ -31,10 +31,20 @@ func test_buttons_are_enlarged() -> void:
 		check(button.custom_minimum_size == Vector2(ViewColumn.BUTTON_SIZE, ViewColumn.BUTTON_SIZE), "button size")
 
 
-func test_layers_button_reports_itself() -> void:
+func test_drive_button_reports_and_shows_quietly() -> void:
 	var column: PanelContainer = add(ViewColumn.new())
 	var seen := []
-	column.layers_pressed.connect(func(button: Button) -> void: seen.append(button))
-	check(column.layers_button.icon != null and column.layers_button.tooltip_text == ViewColumn.LAYERS_TIP, "button set up")
-	column.layers_button.pressed.emit()
-	check(seen == [column.layers_button], "not reported")
+	column.drive_toggled.connect(func(on: bool) -> void: seen.append(on))
+	check(column.drive_button.icon != null and column.drive_button.tooltip_text == ViewColumn.DRIVE_TIP, "button set up")
+	check(not column.drive_button.button_group and column.drive_button.toggle_mode, "an independent toggle")
+	column.drive_button.button_pressed = true
+	column.show_driving(false)
+	check(seen == [true] and not column.drive_button.button_pressed, "toggle %s" % [seen])
+
+
+func test_wheel_button_sits_under_the_views_and_there_is_no_layers_button() -> void:
+	var column: PanelContainer = add(ViewColumn.new())
+	var stack: VBoxContainer = column.get_child(0)
+	check(stack.get_child(ViewColumn.ICONS.size()) == column.drive_button, "under the 3D icon")
+	check(stack.get_child_count() == ViewColumn.ICONS.size() + 1, "nothing else in the column")
+	check(column.get_combined_minimum_size().x == ViewColumn.COLUMN_WIDTH, "width constant")

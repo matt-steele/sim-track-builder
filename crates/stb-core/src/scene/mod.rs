@@ -14,6 +14,7 @@ mod material;
 mod open_ends;
 mod paint;
 mod pit;
+mod placed;
 mod spawn;
 mod straight;
 mod structure;

@@ -1,12 +1,14 @@
-//! The things placed along the road: kerbs, walls and tree bands, with the stations the
+//! The things placed along the road: kerbs, walls and tree bands, and the structures placed anywhere, with the stations the
 //! editor placed them by and the lap range they cover.
 
 use serde_json::{Value, json};
 
 use super::laps::Laps;
-use super::numbers::name_of;
+use super::numbers::{DISTANCE_DIGITS, name_of, round};
 use crate::editor::Editor;
 use crate::export::{ExportError, ExportSpec};
+use crate::kn5::{Kn5, NodeKind};
+use crate::scenery::structure_mesh_names;
 
 /// The kerbs, with the lap range the exporter built each over. `spec` holds the built
 /// kerb spans, in the document's order.
@@ -86,6 +88,56 @@ pub fn scenery(editor: &Editor, laps: &Laps) -> Result<Vec<Value>, ExportError> 
             }))
         })
         .collect()
+}
+
+/// The placed structures the export stood on ground, with the `.kn5` meshes standing in
+/// for each (the structures the exporter left out, with no ground under them, are not
+/// listed). The base height is read back from the meshes, so it is what the sim loads.
+#[must_use]
+pub fn structures(editor: &Editor, kn5: &Kn5) -> Vec<Value> {
+    // Step 1: every mesh's lowest vertex, by name.
+    let lows: Vec<(&str, f64)> = kn5
+        .root
+        .walk()
+        .into_iter()
+        .filter_map(|node| match &node.kind {
+            NodeKind::Mesh(mesh) => Some((node.name.as_str(), lowest(mesh.vertices.iter()))),
+            NodeKind::Dummy { .. } => None,
+        })
+        .collect();
+    // Step 2: one entry per structure whose meshes are all there.
+    editor
+        .document()
+        .structures()
+        .iter()
+        .filter_map(|s| {
+            let names = structure_mesh_names(s);
+            let bases: Vec<f64> = names
+                .iter()
+                .map(|n| lows.iter().find(|(m, _)| m == n).map(|(_, y)| *y))
+                .collect::<Option<_>>()?;
+            // The boxes all start at the base, so the lowest of them is it.
+            let base = bases.into_iter().fold(f64::MAX, f64::min);
+            Some(json!({
+                "id": s.id,
+                "kind": s.kind.name(),
+                "position": [round(s.x, DISTANCE_DIGITS), round(base, DISTANCE_DIGITS), round(s.z, DISTANCE_DIGITS)],
+                "rotationDeg": s.rotation_deg,
+                "widthM": s.width_m,
+                "depthM": s.depth_m,
+                "heightM": s.height_m,
+                "collides": s.collides,
+                "meshes": names,
+            }))
+        })
+        .collect()
+}
+
+/// The lowest height among `vertices`.
+fn lowest<'a>(vertices: impl Iterator<Item = &'a crate::kn5::Vertex>) -> f64 {
+    vertices
+        .map(|v| f64::from(v.position[1]))
+        .fold(f64::MAX, f64::min)
 }
 
 #[cfg(test)]

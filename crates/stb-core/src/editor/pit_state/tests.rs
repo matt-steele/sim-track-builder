@@ -3,10 +3,17 @@
 use serde_json::json;
 
 use super::*;
+use crate::pit::PitWarning;
 
-/// An editor with a pit lane beside element 0, added at time 0.
+/// A first straight long enough for a new lane's default boxes and blends, metres.
+const ROOMY_STRAIGHT_M: f64 = 400.0;
+
+/// An editor with a pit lane beside element 0 (a long straight), added at time 0.
 fn editor() -> Editor {
     let mut editor = Editor::default();
+    editor
+        .set_field(0, "lengthM", json!(ROOMY_STRAIGHT_M), 0)
+        .unwrap();
     editor.add_pit_lane(0, 0).unwrap();
     editor
 }
@@ -59,6 +66,7 @@ fn body_edits_go_through_the_editor() {
 #[test]
 fn a_drag_of_a_place_is_one_undo_step() {
     let mut editor = editor();
+    let before = pit(&editor).entry.at.station.fraction;
     for (i, fraction) in [0.1, 0.2, 0.3].into_iter().enumerate() {
         let now = 10_000 + i as u64 * 50;
         editor
@@ -73,7 +81,7 @@ fn a_drag_of_a_place_is_one_undo_step() {
     }
     assert_eq!(pit(&editor).entry.at.station.fraction, 0.3);
     assert!(editor.undo());
-    assert_eq!(pit(&editor).entry.at.station.fraction, 0.0);
+    assert_eq!(pit(&editor).entry.at.station.fraction, before);
 }
 
 #[test]
@@ -158,4 +166,37 @@ fn a_merge_place_is_its_element_and_metres_along() {
     assert_eq!(index, 0);
     assert!((metres - editor.layout().element_length_m(0) / 2.0).abs() < 1e-9);
     assert!(Editor::default().pit_merge_place(PitEnd::Entry).is_none());
+}
+
+#[test]
+fn a_pit_lane_on_a_very_short_straight_warns() {
+    // A first straight too short even to squeeze a lane onto: it runs far past it (T-261).
+    let mut editor = Editor::default();
+    editor.set_field(0, "lengthM", json!(20.0), 0).unwrap();
+    editor.add_pit_lane(0, 1).unwrap();
+    let shape = editor.pit_shape().unwrap().unwrap();
+    assert!(
+        shape
+            .warnings
+            .iter()
+            .any(|w| matches!(w, PitWarning::ShortStraight { .. })),
+        "{:?}",
+        shape.warnings
+    );
+}
+
+#[test]
+fn a_pit_lane_on_a_long_straight_does_not_warn() {
+    let mut editor = Editor::default();
+    editor.set_field(0, "lengthM", json!(400.0), 0).unwrap();
+    editor.add_pit_lane(0, 1).unwrap();
+    let long = editor.pit_shape().unwrap().unwrap();
+    assert!(
+        !long
+            .warnings
+            .iter()
+            .any(|w| matches!(w, PitWarning::ShortStraight { .. })),
+        "{:?}",
+        long.warnings
+    );
 }

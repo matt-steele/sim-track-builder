@@ -30,8 +30,8 @@ const HISTORY_TITLE := "Message history"
 const HISTORY_SIZE := Vector2i(520, 360)
 ## Map keys that are not commands (the map handles them itself).
 const MAP_KEYS := [["Q / E", "Turn the map"], ["Drag, wheel, pinch", "Pan and zoom the map"]]
-## About text; %s is the core library's version.
-const ABOUT_TEXT := "Sim Track Builder\nA track authoring tool for Formula Libre and Assetto Corsa.\nCore %s"
+## About text; %s is the app's version (the same one in the installer's file name).
+const ABOUT_TEXT := "Sim Track Builder\nA track authoring tool for Formula Libre and Assetto Corsa.\nVersion %s"
 
 
 ## [key text, label] for every command with a key, in list order, then the map keys.

@@ -1,4 +1,4 @@
-//! Scenery round the track (T-043): trees for now, decor later (see the scenery
+//! Scenery round the track (T-043): trees, and simple placed structures (T-047), decor later (see the scenery
 //! proposal in the project files).
 //!
 //! The user edits rules, not trees. A [`TreeBand`] is anchored to the road like a
@@ -12,8 +12,11 @@ mod band;
 mod keepout;
 mod mesh;
 mod rng;
+mod road_height;
 mod scatter;
 mod species;
+mod structure;
+mod structure_kind;
 
 pub use band::{
     DEFAULT_CLEAR_M, DEFAULT_DENSITY_PER_HA, DEFAULT_DEPTH_M, DEFAULT_FROM_ROAD_M,
@@ -28,8 +31,15 @@ pub use mesh::{
     tree_meshes,
 };
 pub use rng::{SeededRng, tree_id};
+pub use road_height::road_heights;
 pub use scatter::{
     ATTEMPTS_PER_TREE, BandWall, MAX_TREES_PER_BAND, MAX_TREES_PER_TRACK, ScatterInput, Tree,
     band_span, scatter_band,
 };
 pub use species::TreeSpecies;
+pub use structure::{
+    DEFAULT_COLLIDES, DEFAULT_ON_ROAD, DefaultSize, GANTRY_BEAM_M, GANTRY_POST_M, GRANDSTAND_TIERS,
+    MAX_STRUCTURE_FOOTPRINT_M, MAX_STRUCTURE_HEIGHT_M, MAX_STRUCTURES, MIN_STRUCTURE_SIZE_M,
+    STRUCTURE_ID_PREFIX, STRUCTURE_MESH_PREFIX, STRUCTURE_SINK_M, Structure, StructureError,
+    StructureKind, structure_beams, structure_mesh_names,
+};

@@ -7,10 +7,14 @@
 //! stay on the ground, and so does the pit body with its boxes. A crossing's ramps
 //! must fit between those and the crossing, or the lane cannot be exported.
 
+pub use advice::{MIN_CROSSING_ANGLE_DEG, fitting_clearance_m, place_of};
+
 use super::shape::{PitPart, PitSample, PitWarning};
 use super::spec::{PitEnd, PitLaneSpec};
 use crate::layout::Layout;
 use crate::terrain::SPAN_SHOULDER_M;
+
+mod advice;
 
 /// Steepest grade of a crossing's ramps (rise over run).
 pub const MAX_RAMP_GRADE: f64 = 0.10;
@@ -166,29 +170,52 @@ impl Crossing {
     }
 }
 
-/// A warning for each crossing whose ramps do not fit between it and its limits
-/// (the merge's stretch beside the road and the pit body), measured on level ground.
+/// The room each ramp of `c` has on level ground, metres: the shorter of the stretches
+/// before and after it, or none when the crossing runs into a stretch held at grade.
+fn ramp_room_m(samples: &[PitSample], c: &Crossing) -> f64 {
+    if !c.clear_of_ends() {
+        return 0.0;
+    }
+    let before = samples[c.first].s - samples[c.grade_before].s;
+    let after = samples[c.grade_after].s - samples[c.last].s;
+    before.min(after)
+}
+
+/// Warnings for each crossing: one when its ramps do not fit between it and its limits
+/// (the merge's stretch beside the road and the pit body, measured on level ground),
+/// and one when it meets the track at a very shallow angle. Both say where on the lap.
 #[must_use]
-pub fn crossing_warnings(samples: &[PitSample], crossings: &[Crossing]) -> Vec<PitWarning> {
-    crossings
-        .iter()
-        .filter_map(|c| {
-            // No room at all when the crossing runs into a stretch held at grade.
-            let before = samples[c.first].s - samples[c.grade_before].s;
-            let after = samples[c.grade_after].s - samples[c.last].s;
-            let room_m = if c.clear_of_ends() {
-                before.min(after)
-            } else {
-                0.0
-            };
-            let needed_m = ramp_length_m(c.clearance_m);
-            (room_m < needed_m).then_some(PitWarning::NoRoomToCross {
+pub fn crossing_warnings(
+    samples: &[PitSample],
+    crossings: &[Crossing],
+    track: &Layout,
+) -> Vec<PitWarning> {
+    let mut warnings = Vec::new();
+    for c in crossings {
+        // Step 1: where the crossing is on the lap, and at what angle.
+        let place = place_of(samples, c, track);
+        // Step 2: whether the ramps fit the room there is.
+        let room_m = ramp_room_m(samples, c);
+        let needed_m = ramp_length_m(c.clearance_m);
+        if room_m < needed_m {
+            warnings.push(PitWarning::NoRoomToCross {
                 end: c.end,
                 room_m,
                 needed_m,
-            })
-        })
-        .collect()
+                track_s: place.track_s,
+                fitting_clearance_m: fitting_clearance_m(room_m),
+            });
+        }
+        // Step 3: a shallow crossing is long and hard to fit, so say so (T-214).
+        if place.angle_deg < MIN_CROSSING_ANGLE_DEG {
+            warnings.push(PitWarning::ShallowCrossing {
+                end: c.end,
+                angle_deg: place.angle_deg,
+                track_s: place.track_s,
+            });
+        }
+    }
+    warnings
 }
 
 #[cfg(test)]

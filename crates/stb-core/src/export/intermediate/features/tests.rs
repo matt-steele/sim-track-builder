@@ -53,3 +53,29 @@ fn tree_bands_keep_their_rules_and_species_mix() {
         assert!(json["mix"]["broadleaf"].is_number());
     }
 }
+
+#[test]
+fn placed_structures_carry_their_tag_transform_and_meshes() {
+    let b = crate::export::intermediate::test_support::with_structures();
+    let kn5 = crate::export::intermediate::markers::read_track_kn5(&b.built).expect("kn5");
+    let out = structures(&b.editor, &kn5);
+    // Only the one standing on ground is listed; the far one was left out of the export.
+    assert_eq!(out.len(), 1);
+    let s = &out[0];
+    assert_eq!(
+        (s["id"].as_str(), s["kind"].as_str()),
+        (Some("s1"), Some("grandstand"))
+    );
+    assert_eq!(s["meshes"].as_array().unwrap().len(), 3);
+    assert_eq!(s["widthM"], 60.0);
+    assert_eq!(s["collides"], true);
+    // The base height is the height read back from the meshes, a finite number.
+    assert!(s["position"][1].as_f64().unwrap().is_finite());
+}
+
+#[test]
+fn a_track_without_structures_lists_none() {
+    let b = rich();
+    let kn5 = crate::export::intermediate::markers::read_track_kn5(&b.built).expect("kn5");
+    assert!(structures(&b.editor, &kn5).is_empty());
+}

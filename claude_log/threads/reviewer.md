@@ -1,7 +1,7 @@
 # Reviewer thread handoff
 
-**Updated:** 2026-12-17 04:45 UTC
-**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueVMkuCfXjzn7XAw7YDfEtx8y ("CODE REVIEW AND MERGE", second thread of 2026-12-17; cycled at 15 / 15, replaced by the next reviewer thread)
+**Updated:** 2026-12-17 16:40 UTC
+**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueVUU4cauVQuLn2GdTkvNgxzh ("CODE REVIEW AND MERGE", sixth thread of 2026-12-17)
 
 ## Standing instructions
 
@@ -16,23 +16,26 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 
 ## Current state
 
-- PRs merged by this thread (second reviewer thread of 2026-12-17): 15 / 15 (done). Merged: rendered preview picture #377 (T-197) and wrap-up #384, GDScript leak fixes #381 (T-111, leak allowlist entries gone) and wrap-up #387, preview ground grades like the export #383 (T-182) and wrap-up #386, wall end drag shows the road it follows #385 (T-185) and wrap-up #389, macOS menu crash fix #391 and wrap-up #399, ground meets wide kerbs #388 (T-177, goldens refreshed), pointed terrain point warning #390 (T-215), and docs #379, #380, #382.
-- Open queue at handoff, for the next reviewer (none reviewed yet):
-  - **Export: Blender Toolkit work packet** (T-244), stack #395 (1/4 schema docs, adds a crate dependency: check `Cargo.lock`, licence and that it is dev-only if it can be) -> #396 (2/4 emitter) -> #397 (3/4 packet and `stb-export blender`) -> #398 (4/4 File > Export to > Blender Toolkit). #398 must follow #391's build-once menu pattern (no freeing submenu nodes in `MenuBar.fill`) and merge main; the thread has been told. Format/emitter parts merit an Opus read.
-  - **Pit lane: taper never overshoots the pit body** (#400, T-240 and T-243), single PR, `stb-core::pit` plus the pit golden test. Core geometry.
-  - **Docs** #401 (T-177 wrap-up) and #404 (T-215 wrap-up).
-  - **Road mesh and materials: no photo road beside ours** (#403, T-219), single PR.
-  - **Editor: wheel drive toggle, map Layers chip, floating Sky card** (#402), single PR with adopted goldens; look at the golden pictures.
-  - This note's PR.
+- PRs merged by this thread (sixth reviewer thread of 2026-12-17): 5 / 15. Merged: structures on bridges and the pit road #441 and #442 (T-253; combined gate on main clean), its wrap-up #444, the fifth thread's handoff note #443, feature pitches are design notes #445.
+- Open queue: none at this update; this note's PR.
+- The fifth thread merged 15: handoff notes #429 and #438, #416 (T-047), #427 (T-256 to T-258), #424 (installers and release workflow, CI-permission read), #420 and #433 (Blender packet photo), #434 (T-263), #435 (T-251), #440 (T-253 1/3), wrap-ups #430 to #432, #436, #437.
+- Follow-up nits from the fifth thread's reviews (logged in slice notes, not blocking): `export_problems` runs on every panel refresh (about 8 ms on Cholla Ridge, release); problem places count from the layout start while sector UI counts from the timing line; `StructurePicker.FOOT_SINK_M` copies `STRUCTURE_SINK_M` (NFR-18); `choco install innosetup` is unpinned; `STB_PUBLISHER` is a personal name in the Windows installer.
+- Follow-up nits from the fourth thread's reviews (not blocking): `PitWarning::fmt_no_room` matches its own variant with an impossible `else`; `GlobalDialog.show` writes the shrunk size back so a dialog never grows again in a bigger window; `quiet_catch` silences every panic in the land build, not only spade's; schema README says an optional field is a minor bump but 0.1.1 and 0.1.2 were patch bumps.
 - Review habits added this thread:
   - **Bench a hot path when a PR multiplies its inputs.** #383 first fed every area outside edge as its own two-sample chain into `conform_to_roads`; each built grid-sized indexes and every node looped over all of them (3.9 s against 11 ms for 800 edges on a 1001 x 1001 grid). A throwaway `#[ignore]` test in the PR's own test module, run with `cargo test --release -- --ignored --nocapture` and then reverted, gave the number in a few minutes.
   - When a golden refresh changes more pictures than the PR's own, diff old against new (PIL `ImageChops.difference`) and look: here the extras were the title (T-196) and hint bar (T-181) already on main.
+  - Before merging a batch, merge every queued PR onto current main locally and run fmt, clippy, the size gate and `cargo test --workspace` once (about 15 minutes here). That gate covered seven PRs in one run.
+  - **Re-run the combined gate right before each merge, not once per batch.** #419 and #408 were each green and each added 2 lines to `open_file`; merged together it was 51 lines and main failed clippy (#428 fixed it). The ruleset does not require branches to be up to date, so CI never saw the pair. A `fmt` + `clippy` + size run on main plus the PR takes about 2 minutes once built.
+  - **A required check that failed before a fix landed on main stays red** until the branch gets a new push (pull_request runs test the merge ref at push time; re-running the job reuses it). For a docs PR whose owner has gone, `gh api -X PUT repos/matt-steele/sim-track-builder/pulls/N/update-branch -f expected_head_sha=<sha>` merges main in and re-triggers CI (used on #429).
+  - **Sweep a fitting function over its input range** with a throwaway ignored test: #434's sweep over straight lengths 20 to 400 m found a 142 to 249 m band where a fresh pit lane still warned; the dev thread fixed it in the same PR.
+  - `rerun-failed-jobs` is refused while any job of the run is still going (a slow coverage job); retry after it ends.
   - Actions runners queue badly with five or more slices open; a check "queued" for 20 minutes is congestion, not a failure.
 - Follow-ups logged, not blocking: `MenuBar.fill` ignores a command whose submenu-ness or presence changes after `build`; `follow_pixels` packs the anchor as the last point; kerb chains sit at the road surface height, not the kerb top; DECISIONS entry for T-177 uses its own dated heading. Earlier follow-ups (tunnel bays, `covered_runs` wrap, kerb mesh columns) stay in their slice notes.
 
 ## Decisions and open questions
 
 - **Required checks on the `main` ruleset:** "AC1 export validator" and "Visual checks (Godot renders)" are still NOT required (10 of 13 CI checks are). Matt has been reminded; ask again if it is still open.
+- **Up-to-date branches or a merge queue on `main`** (raised 2026-12-17 after #419 + #408 broke clippy): would stop two green PRs from breaking main together. Needs Matt's repository settings; not yet raised with him directly.
 - **AC queue (Matt's supervised window, nothing verified in AC yet):** T-166 multilayer shaders from #228 (detail tiling, detail-normal Y, fresnel look, nothing black or transparent; #228 is the revert target), sun heading and `lighting.ini` (#248, `AC_HEADING_AT_PLAN_NORTH_DEG=0` is an assumption), road wear texture `road_macro.dds` (#263/#264), pit bridge over the track (#271/#272), terrain curve and relief exports (#267 to #269, #280 to #282), point-to-point gates `AC_AB_START/FINISH`, hotlap mode and sections on A-to-B tracks (#276 to #279), pit lane paint (#179), reversed pit lane (#188), the track self-crossing bridge and its tunnel (#367, #374), kerb ribs, custom profiles and colour atlas (#342 to #354), photo detail classes (#361, #362). The macOS bundle name (#143) is unverified on a real Mac.
 - Golden-refresh commits made by the workflow's token leave required checks "expected"; hence #236's side-branch flow.
 - Follow-ups logged by threads, not blocking: end barrier on open roads and leftover wrap-around code in measure functions (point-to-point); the preview rebuilding its natural grid twice when terrain points and relief change together; nits in my review comments on #263 (shortcut sweep test, `nearest_ahead` with frames over 40 m apart), #242 (`edge_weights` test) and #255.
@@ -41,5 +44,5 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 ## Next steps
 
 1. Read this note, then wait for "CODE REVIEW AND MERGE" relays; list open PRs with `gh api repos/matt-steele/sim-track-builder/pulls?state=open`.
-2. Merge this note's PR, #401 and #404, then review the Blender Toolkit stack (#395 to #398) in order, #400, #402 and #403.
+2. Merge this note's PR, then review whatever dev threads send.
 3. After each batch, post a short merge summary to Matt in the thread (no cards) and keep a checklist current; end each turn with a hearthbot call.

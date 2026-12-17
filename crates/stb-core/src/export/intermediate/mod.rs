@@ -3,6 +3,7 @@
 //! shape of `docs/schema/stb-intermediate/`. Everything here only reads an export that
 //! was already built, so what it describes is what the sim loads.
 
+mod aerial;
 mod areas;
 mod features;
 mod ground;
@@ -13,19 +14,20 @@ mod road;
 
 use serde_json::{Value, json};
 
+pub use aerial::AERIAL_SUFFIX;
 pub use ground::{HEIGHTMAP_FILE, HEIGHTMAP_FORMAT};
 pub use markers::{PHYSICS_PATTERN, is_physics_name};
 
 use crate::editor::ExportDetail;
 use crate::editor::{BuiltTrack, Editor};
-use crate::export::ExportError;
+use crate::export::{ExportError, TrackFile};
 use laps::Laps;
 use numbers::{DISTANCE_DIGITS, round};
 
 /// The schema's name, written in `schema.name`.
 pub const SCHEMA_NAME: &str = "stb-intermediate";
 /// The schema version the document follows, `schema.version`.
-pub const SCHEMA_VERSION: &str = "0.1.1";
+pub const SCHEMA_VERSION: &str = "0.1.3";
 /// What the document calls its generator.
 pub const GENERATOR_NAME: &str = "sim-track-builder stb-core";
 /// Where the surfaces file is inside the AC folder.
@@ -43,6 +45,9 @@ pub struct Intermediate {
     /// The height grid the document's `terrain.heightmap` names (float32 little-endian),
     /// when the track has imported ground.
     pub heights: Option<Vec<u8>>,
+    /// The aerial photo's image file, which the document's `aerialPhoto` names, when the
+    /// track has a photo whose image is held in the save.
+    pub aerial: Option<TrackFile>,
 }
 
 /// The contract document for an export that was just built from `editor`.
@@ -79,13 +84,23 @@ pub fn intermediate(
         "terrain": terrain,
         "sky": ground::sky(editor),
         "scenery": features::scenery(editor, &laps)?,
+        "structures": features::structures(editor, &kn5),
         "physics": physics(built, &kn5),
     });
-    // Step 4: the pit lane only when the track has one.
+    // Step 4: the aerial photo only when the track has one.
+    let aerial = aerial::aerial_photo(editor, &built.files.id).map(|(value, file)| {
+        document["aerialPhoto"] = value;
+        file
+    });
+    // Step 5: the pit lane only when the track has one.
     if let Some(pit) = ground::pit_lane(editor, detail, &markers::pit_boxes(&kn5)) {
         document["pitLane"] = pit;
     }
-    Ok(Intermediate { document, heights })
+    Ok(Intermediate {
+        document,
+        heights,
+        aerial,
+    })
 }
 
 /// The document's `meta`: the track, its lap and where the world is.

@@ -85,9 +85,31 @@ fn messages_read_as_one_line() {
                 end: PitEnd::Entry,
                 room_m: 40.2,
                 needed_m: 82.5,
+                track_s: 1240.0,
+                fitting_clearance_m: Some(5.3),
             }
             .to_string(),
-            "pit entry crosses the track with 40 m for a ramp that needs 82 m",
+            "pit entry crosses the track about 1240 m round the lap with 40 m for a ramp that needs 82 m; lower its Height over the track to 5.3 m, or move its merge",
+        ),
+        (
+            PitWarning::NoRoomToCross {
+                end: PitEnd::Exit,
+                room_m: 0.0,
+                needed_m: 82.5,
+                track_s: 10.0,
+                fitting_clearance_m: None,
+            }
+            .to_string(),
+            "with 0 m for a ramp that needs 82 m; move its merge",
+        ),
+        (
+            PitWarning::ShallowCrossing {
+                end: PitEnd::Exit,
+                angle_deg: 15.2,
+                track_s: 300.0,
+            }
+            .to_string(),
+            "pit exit crosses the track at only 15 degrees about 300 m round the lap",
         ),
         (
             PitWarning::TightBlend {
@@ -105,6 +127,14 @@ fn messages_read_as_one_line() {
             }
             .to_string(),
             "pit entry taper was shortened from 400 m to 80 m: it cannot run past the pit body",
+        ),
+        (
+            PitWarning::ShortStraight {
+                straight_m: 48.0,
+                lane_m: 180.0,
+            }
+            .to_string(),
+            "pit lane is 180 m long on a straight of only 48 m",
         ),
         (
             PitWarning::BoxesDontFit { fit: 3, wanted: 5 }.to_string(),
@@ -131,6 +161,8 @@ fn a_crossing_without_room_names_its_end_and_blocks_export() {
         end: PitEnd::Exit,
         room_m: 10.0,
         needed_m: 75.0,
+        track_s: 0.0,
+        fitting_clearance_m: None,
     };
     let mut s = shape(
         0.0,
@@ -143,4 +175,19 @@ fn a_crossing_without_room_names_its_end_and_blocks_export() {
     });
     assert_eq!(s.cramped_crossing(), Some(PitEnd::Exit));
     assert!(!s.can_export());
+}
+
+#[test]
+fn the_no_room_message_is_empty_for_any_other_warning() {
+    // `fmt_no_room` is only reached for `NoRoomToCross`; anything else writes nothing.
+    struct Text(PitWarning);
+    impl std::fmt::Display for Text {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            self.0.fmt_no_room(f)
+        }
+    }
+    assert_eq!(
+        Text(PitWarning::BoxesDontFit { fit: 1, wanted: 2 }).to_string(),
+        ""
+    );
 }

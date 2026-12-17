@@ -11,6 +11,7 @@ use super::material::DetailTiles;
 use super::material::{MARKER_MATERIAL_INDEX, SceneAssets, scene_materials};
 use super::open_ends::{RoadEnds, ab_gates};
 use super::paint::add_paint;
+use super::placed::add_placed;
 use super::spawn::{SPAWN_CLEARANCE_M, ground_probe, stand_spawns};
 use super::structure::add_structure;
 use super::timing::timing_gates;
@@ -22,7 +23,7 @@ use crate::ground::GroundMesh;
 use crate::kerb::KerbBands;
 use crate::kn5::{Kn5, Node};
 use crate::pit::PitStructure;
-use crate::scenery::Tree;
+use crate::scenery::{Structure, Tree};
 use crate::timing::{AUTOMATIC_SECTOR_FRACTIONS, TimingError, sector_distances};
 use crate::track::{Centreline, Frame};
 
@@ -87,6 +88,8 @@ pub struct SceneSpec {
     pub walls: Vec<WallBuild>,
     /// Every tree band's trees (T-043), stood on the ground once it is built.
     pub trees: Vec<Tree>,
+    /// Simple placed structures (T-047), stood on the ground once it is built.
+    pub structures: Vec<Structure>,
     /// The kerbs (T-020), measured along the exported lap; empty for none. They lie
     /// outside the road's edges, built as their own meshes, and the grass starts past them.
     pub kerbs: KerbBands,
@@ -126,6 +129,7 @@ impl SceneSpec {
             land: None,
             walls: Vec::new(),
             trees: Vec::new(),
+            structures: Vec::new(),
             kerbs: KerbBands::default(),
             edge_lines: false,
             road_structure: Vec::new(),
@@ -256,6 +260,8 @@ pub fn build_scene(
     add_structure(&mut kn5, spec, MESH_VERTEX_LIMIT);
     // So do the trees, merged by chunk of ground with one material (T-043).
     add_trees(&mut kn5, &spec.trees, &ground, MESH_VERTEX_LIMIT);
+    // And the placed structures: plain visual boxes tagged with their kind (T-047).
+    add_placed(&mut kn5, &spec.structures, &ground, MESH_VERTEX_LIMIT);
     // The pit lane's paint and the edge line are visual only, after everything else.
     add_paint(&mut kn5, &scene_paint(line, spec), MESH_VERTEX_LIMIT);
     Ok(kn5)

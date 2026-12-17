@@ -2,7 +2,7 @@
 
 **Done when:** File > Export to > Export to Blender Toolkit (and stb-export blender) writes a work packet folder for the open track: a contract JSON that validates against the published schema, the terrain height file, the AC zip, SHA256SUMS and a README, with no aerial photo inside.
 
-**Status:** in review (PRs of the stack "Export: Blender Toolkit work packet (N/4)")
+**Status:** merged (PRs #395, #396, #397, #398)
 
 ## What exists now
 
@@ -23,6 +23,13 @@
 - **App**: File > Export to > Blender Toolkit (`godot/ui/shell/blender_export_target.gd`) runs the same
   background export worker as the AC export (`start_blender_export` in `export_api.rs`,
   `session/files/blender.rs`).
+
+## Update: aerial photo included
+
+- The packet now carries the aerial photo (Matt, 17 Dec: it was left out only to keep it out of the repo).
+  `<id>_aerial.<ext>` sits beside the contract, `aerialPhoto` (schema 0.1.3) gives its plan centre, size
+  and turn, and the save in the packet is `<id>.stbtrack`. `Editor::photo_free` is gone. See DECISIONS.md
+  "Export: aerial photo in the Blender packet". Tests use a stand-in image; no photo is in the repo.
 
 ## Follow-ups
 

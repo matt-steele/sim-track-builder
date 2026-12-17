@@ -36,6 +36,7 @@ fn the_document_has_every_part_of_the_contract() {
         "terrain",
         "sky",
         "scenery",
+        "structures",
         "physics",
     ] {
         assert!(doc.get(key).is_some(), "{key}");
