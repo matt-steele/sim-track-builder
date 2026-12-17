@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from scatter_site import grid_triangles, rule, settings, site
-from stb_plus.scatter import GroundProbe, place
+from stb_plus.scatter import BandMix, GroundProbe, place
 from stb_plus.scatter.place import candidates, footprint, place_rule
 
 
@@ -160,3 +160,52 @@ def test_band_rules_stand_only_in_the_bands_and_nowhere_without_them():
     assert len(place_rule(rule(in_bands=True), settings(), site()).positions) == 0
     # Other rules ignore the bands.
     assert (place_rule(rule(), settings(), banded).positions[:, 2] < 0).any()
+
+
+def _banded(density, mix):
+    """The +z side as one band 10 to 30 m out, with `density` and the species `mix`."""
+
+    def in_band(edge, distance):
+        return (edge > 200) & (distance >= 10.0) & (distance <= 30.0)
+
+    def band_mix(edge, distance):
+        there = in_band(edge, distance)
+        return BandMix(np.where(there, density, 0.0), np.where(there[:, None], mix, 0.0))
+
+    return replace(site(), in_band=in_band, band_mix=band_mix)
+
+
+def test_a_rule_following_the_bands_thins_to_their_density_and_species_share():
+    species = ("pine", "broadleaf")
+    follow = rule(in_bands=True, species=species, density_per_ha=800.0, variants=2)
+    full = _banded(800.0, [0.5, 0.5, 0.0, 0.0])
+    half = _banded(400.0, [0.5, 0.5, 0.0, 0.0])
+    sparse = _banded(800.0, [0.25, 0.25, 0.0, 0.0])
+    many = len(place_rule(follow, settings(), full).positions)
+    assert many
+    assert abs(len(place_rule(follow, settings(), half).positions) / many - 0.5) < 0.12
+    assert abs(len(place_rule(follow, settings(), sparse).positions) / many - 0.5) < 0.12
+    # A gain scales the density up to the rule's ceiling.
+    gained = replace(follow, band_gain=2.0)
+    assert len(place_rule(gained, settings(), half).positions) > len(
+        place_rule(follow, settings(), half).positions
+    )
+
+
+def test_a_rule_following_the_bands_picks_variants_by_the_mix():
+    follow = rule(in_bands=True, species=("pine", "broadleaf"), density_per_ha=800.0)
+    pines = place_rule(follow, settings(), _banded(800.0, [0.0, 1.0, 0.0, 0.0]))
+    assert len(pines.variant)
+    assert set(pines.variant.tolist()) == {0}
+    broad = place_rule(follow, settings(), _banded(800.0, [1.0, 0.0, 0.0, 0.0]))
+    assert set(broad.variant.tolist()) == {1}
+
+
+def test_a_band_denser_than_the_rules_ceiling_is_clamped_to_it():
+    follow = rule(in_bands=True, species=("pine", "broadleaf"), density_per_ha=400.0)
+    at_ceiling = _banded(400.0, [0.5, 0.5, 0.0, 0.0])
+    far_over = _banded(4000.0, [0.5, 0.5, 0.0, 0.0])
+    a = len(place_rule(follow, settings(), at_ceiling).positions)
+    b = len(place_rule(follow, settings(), far_over).positions)
+    assert a > 0
+    assert abs(b / a - 1.0) < 0.05

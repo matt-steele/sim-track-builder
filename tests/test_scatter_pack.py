@@ -104,9 +104,12 @@ def test_a_rule_naming_a_missing_model_is_refused(tmp_path):
 def test_the_temperate_pack_replaces_the_editor_trees_with_scanned_band_trees():
     pack = load_scatter_pack(DEFAULT_PACK.parent / "tier2_scatter_temperate")
     kinds = [rule.kind for rule in pack.settings.rules]
-    assert kinds == ["grass", "shrub", "rock", "boulder", "tree"]
+    assert kinds == ["grass", "shrub", "rock", "boulder", "understory", "tree"]
     # Like the desert's, its trees stand only in the editor's tree bands, in place of its cards.
-    assert [r.kind for r in pack.settings.rules if r.in_bands] == ["tree"]
+    assert [r.kind for r in pack.settings.rules if r.in_bands] == ["understory", "tree"]
+    # Both follow each band's density and species mix (T-89), the understory its shrubs.
+    species = {r.kind: set(r.species) for r in pack.settings.rules if r.species}
+    assert species == {"understory": {"shrub"}, "tree": {"pine", "cypress", "broadleaf"}}
     assert pack.replaces_trees is True
     assert pack.looks["tree"].alpha_ref == 0.5
     assert pack.style.licence == "CC0-1.0"

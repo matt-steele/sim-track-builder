@@ -132,3 +132,20 @@ def test_bad_models_and_weights_are_named(change, message):
     manifest["scatter"]["kinds"][0].update(change)
     with pytest.raises(RuleError, match=message):
         settings_from(manifest)
+
+
+def test_a_rule_may_follow_the_bands_by_species_and_gain():
+    manifest = copy.deepcopy(MANIFEST)
+    kind = manifest["scatter"]["kinds"][0]
+    kind.update(shape="model", models=["a", "b"], species=["pine", "shrub"], bandGain=3)
+    rule = settings_from(manifest).rules[0]
+    assert (rule.species, rule.band_gain, rule.in_bands) == (("pine", "shrub"), 3.0, True)
+    assert settings_from(MANIFEST).rules[0].species == ()
+
+
+def test_species_must_name_a_known_species_for_each_model():
+    for species in (["pine"], ["pine", "oak"]):
+        manifest = copy.deepcopy(MANIFEST)
+        manifest["scatter"]["kinds"][0].update(shape="model", models=["a", "b"], species=species)
+        with pytest.raises(RuleError, match="species"):
+            settings_from(manifest)

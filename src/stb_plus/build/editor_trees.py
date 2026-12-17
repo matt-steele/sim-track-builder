@@ -16,7 +16,7 @@ import numpy as np
 
 from stb_plus.build.road import RoadGrid
 from stb_plus.core import Node, TrackPackage
-from stb_plus.scatter import BandLookup, ScatterBuild
+from stb_plus.scatter import SPECIES, BandLookup, BandMix, MixLookup, ScatterBuild
 
 TREES_PREFIX = "TREES_"
 """Name prefix of the editor's tree card meshes (`TREES_4`)."""
@@ -87,3 +87,38 @@ def hidden_drawn_problems(nodes: list[Node], hidden: frozenset[str]) -> list[str
         and node.name.startswith(TREES_PREFIX)
         and (node.mesh.visible or node.mesh.renderable)
     ]
+
+
+def band_mix_lookup(document: Mapping[str, Any], grid: RoadGrid) -> MixLookup | None:
+    """The document's tree bands as a density and species mix at each point; None if none.
+
+    Where bands overlap the first in the document wins. Outside every band the density
+    and the mix are zero. A band's mix is normalised to shares that add up to one.
+    """
+    # Step 1: each band's lookup, with its density and mix.
+    bands = [b for b in document.get("scenery", []) if isinstance(b, Mapping)]
+    inside = [band_lookup({"scenery": [b]}, grid) for b in bands]
+    if not any(inside):
+        return None
+    mixes = [_shares(b.get("mix", {})) for b in bands]
+
+    def mix_at(edge: np.ndarray, distance: np.ndarray) -> BandMix:
+        """The density and mix of the band each point stands in."""
+        density = np.zeros(len(edge))
+        shares = np.zeros((len(edge), len(SPECIES)))
+        free = np.ones(len(edge), dtype=bool)
+        for band, there, share in zip(bands, inside, mixes, strict=True):
+            hit = free & there(edge, distance) if there else np.zeros(len(edge), dtype=bool)
+            density[hit] = float(band.get("densityPerHa", 0.0))
+            shares[hit] = share
+            free &= ~hit
+        return BandMix(density, shares)
+
+    return mix_at
+
+
+def _shares(mix: Mapping[str, Any]) -> np.ndarray:
+    """A band's mix as shares of its species in `SPECIES` order, adding up to one."""
+    raw = np.array([max(float(mix.get(name, 0.0)), 0.0) for name in SPECIES])
+    total = raw.sum()
+    return raw / total if total > 0.0 else raw
