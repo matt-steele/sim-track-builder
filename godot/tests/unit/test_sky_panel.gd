@@ -107,3 +107,29 @@ func test_choosing_a_photo_is_reported_and_turns_off_the_weather() -> void:
 	panel.show_state(state["settings"], 16.0)
 	check(panel.photo_box.selected == 0 and not panel.weather_box.disabled, "back to drawn")
 	check(panel.settings()["hdri"] == null, "no photo saved")
+
+
+func test_the_card_is_a_floating_card_dragged_by_its_header() -> void:
+	var panel := _panel()
+	var parent := Control.new()
+	parent.size = Vector2(1000, 700)
+	add(parent)
+	panel.get_parent().remove_child(panel)
+	parent.add_child(panel)
+	panel.show_card(true)
+	check(panel.visible and panel.card_id == SkyPanel.CARD_ID and panel.header != null, "a floating card")
+	var before: Vector2 = panel.position
+	panel.begin_drag(before + Vector2(10, 10))
+	panel.drag_to(before + Vector2(-90, 110))
+	panel.end_drag()
+	check(panel.position != before, "moved by the drag")
+	panel.reset_position()
+	check(panel.position == before, "double-click puts it back")
+
+
+func test_the_default_place_is_left_of_the_view_column() -> void:
+	var panel := _panel()
+	var at: Vector2 = panel.default_position(Vector2(1000, 700))
+	check(at.x + panel.size.x <= 1000.0 - SkyPanel.KEEP_RIGHT_PX + 0.01, "clear of the column")
+	panel.show_card(false)
+	check(not panel.visible, "hidden")

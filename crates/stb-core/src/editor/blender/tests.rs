@@ -81,3 +81,35 @@ fn the_packet_build_gives_a_folder_and_a_document_from_the_photo_free_track() {
             .all(|f| !f.path.ends_with(".stbtrack"))
     );
 }
+
+#[test]
+fn a_packet_build_lays_its_files_under_a_blender_folder_with_the_photo_free_save() {
+    let packet = photo_editor()
+        .build_blender_packet(
+            &ExportSpec::new("photo_pkt"),
+            "Photo",
+            "2026-12-17T00:00:00.000Z",
+        )
+        .expect("builds");
+    assert_eq!(packet.files.id, "photo_pkt_blender");
+    assert!(packet.length_m > 0.0);
+    // The save in the packet has no photo, no image and no photo ground.
+    let save = packet
+        .files
+        .files
+        .iter()
+        .find(|f| f.path.ends_with("_photofree.stbtrack"))
+        .unwrap();
+    let text = std::str::from_utf8(&save.bytes).unwrap();
+    assert!(
+        !text.contains("dataUrl") && !text.contains("site_photo") && !text.contains("background")
+    );
+    // No file in the packet is a copy of the original save.
+    assert!(
+        packet
+            .files
+            .files
+            .iter()
+            .all(|f| !String::from_utf8_lossy(&f.bytes).contains("AQID"))
+    );
+}

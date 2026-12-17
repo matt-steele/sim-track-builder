@@ -69,3 +69,20 @@ fn the_newest_of_several_exports_is_the_one_reported() {
     assert!(report.folder.ends_with("second"), "got {}", report.folder);
     assert!(exports.poll().is_none());
 }
+
+#[test]
+fn the_blender_packet_is_built_in_the_background() {
+    let dir = tempfile::tempdir().expect("temp");
+    let mut exports = BackgroundExport::default();
+    exports
+        .start_blender(&stadium(), dir.path(), "bgp")
+        .expect("started");
+    let report = wait(&mut exports).expect("built");
+    assert!(report.folder.ends_with("bgp_blender"));
+    assert!(dir.path().join("bgp_blender/README.md").is_file());
+    // A missing folder is refused at once, as for the track export.
+    let refused = exports
+        .start_blender(&stadium(), Path::new(""), "x")
+        .unwrap_err();
+    assert!(refused.contains("folder"));
+}
