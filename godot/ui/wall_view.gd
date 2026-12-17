@@ -30,6 +30,11 @@ const WALL_SELECTED_PX := 3.0
 ## Handle radius, pixels, and how close a press must be to pick a handle or a wall.
 const WALL_HANDLE_PX := 7.0
 const WALL_PICK_PX := 10.0
+## The road a dragged end follows is lit in this colour, width in pixels, with a ring
+## of this radius, pixels, where the end stands on it (T-185).
+const WALL_FOLLOW_COLOUR := Color(1.0, 0.8, 0.2, 0.55)
+const WALL_FOLLOW_PX := 8.0
+const WALL_FOLLOW_RING_PX := 11.0
 ## Where a half-placed wall starts is marked with a ring this big, pixels.
 const WALL_FIRST_RING_PX := 9.0
 
@@ -86,12 +91,14 @@ func _handle_wall_drag(event: InputEvent) -> bool:
 	if button != null and button.button_index == MOUSE_BUTTON_LEFT and not wall_adding:
 		if button.pressed:
 			_wall_drag = wall_handle_under(button.position)
+			queue_redraw()
 			var id := _wall_drag.get_slice("/", 0) if _wall_drag != "" else wall_under(button.position)
 			if id != "":
 				wall_picked.emit(id)
 			return id != ""
 		var was_dragging := _wall_drag != ""
 		_wall_drag = ""
+		queue_redraw()
 		return was_dragging
 	var motion := event as InputEventMouseMotion
 	if motion != null and _wall_drag != "":
@@ -110,6 +117,7 @@ func _draw_overlays() -> void:
 	if layer_drawn(MapLayers.WALLS, wall_editing):
 		for wall: Dictionary in _walls:
 			_draw_wall(wall)
+	_draw_follow()
 	if wall_adding and wall_has_first:
 		draw_arc(camera.to_view(wall_first), WALL_FIRST_RING_PX, 0.0, TAU, 24, WALL_SELECTED, RING_SELECTED_PX, ANTIALIAS)
 
@@ -131,3 +139,30 @@ func _draw_wall(wall: Dictionary) -> void:
 	for end in [pixels[0], pixels[pixels.size() - 1]]:
 		draw_circle(end, WALL_HANDLE_PX, WALL_SELECTED if selected else WALL_HANDLE_FILL, true, -1.0, ANTIALIAS)
 		draw_arc(end, WALL_HANDLE_PX, 0.0, TAU, 24, wall_colour(wall["kind"]), RING_PX, ANTIALIAS)
+
+
+## The followed road as view pixels, with the end's place on it as the last point, while an
+## end is dragged; empty otherwise (T-185).
+func follow_pixels() -> PackedVector2Array:
+	var pixels := PackedVector2Array()
+	if _wall_drag == "" or session == null:
+		return pixels
+	var follow: Dictionary = session.wall_follow(_wall_drag)
+	if follow.is_empty():
+		return pixels
+	for p: Vector2 in follow["stretch"]:
+		pixels.append(camera.to_view(p))
+	pixels.append(camera.to_view(follow["anchor"]))
+	return pixels
+
+
+## While an end is dragged, lights the stretch of road it follows and rings where the end
+## stands on it, so it is plain which road the end will slide along (T-185).
+func _draw_follow() -> void:
+	var pixels := follow_pixels()
+	if pixels.size() < 2:
+		return
+	var anchor := pixels[pixels.size() - 1]
+	pixels.resize(pixels.size() - 1)
+	draw_polyline(pixels, WALL_FOLLOW_COLOUR, WALL_FOLLOW_PX, ANTIALIAS)
+	draw_arc(anchor, WALL_FOLLOW_RING_PX, 0.0, TAU, 24, WALL_SELECTED, RING_SELECTED_PX, ANTIALIAS)

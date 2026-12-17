@@ -109,3 +109,19 @@ func test_colours_and_drawing() -> void:
 	view.queue_redraw()
 	await view.get_tree().process_frame
 	check(true, "drawing raised no error")
+
+
+func test_a_dragged_end_lights_the_road_it_follows() -> void:
+	var view := _view()
+	var id: String = view._walls[0]["id"]
+	check(view.session.wall_follow(id + "/end").has("stretch"), "no stretch for a real handle")
+	check(view.session.wall_follow("w99/end").is_empty(), "stretch for an unknown handle")
+	check(view.follow_pixels().is_empty(), "lit with no drag")
+	view._wall_drag = "w99/end"
+	check(view.follow_pixels().is_empty(), "lit for an unknown handle")
+	view._wall_drag = id + "/end"
+	var lit: PackedVector2Array = view.follow_pixels()
+	check(lit.size() > 2, "no road lit during a drag")
+	var wall_end: Vector2 = view.camera.to_view(view._walls[0]["points"][-1])
+	check(lit[lit.size() - 1].distance_to(wall_end) < 20.0, "ring not at the end")
+	view.queue_redraw()
