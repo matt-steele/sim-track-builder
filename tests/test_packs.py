@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from stb_plus.core import TextureRecipe, build_texture, decode_dds, load_pack, pack_problems
+from stb_plus.core.paint import ChainLink, Paint
 from test_png import encode
 
 PACK = Path(__file__).resolve().parents[1] / "assets" / "packs" / "tier1_asphalt"
@@ -79,3 +80,15 @@ def test_a_pack_lists_checks_and_loads_its_models(copy):
     assert load_pack(copy).models == {"rock": b"v 0 0 0\n"}
     _edit(copy, lambda m: m["models"][0].pop("source"))
     assert pack_problems(copy) == ["tier1_asphalt: rock.obj names no source"]
+
+
+def test_build_texture_draws_chain_link_mips_afresh_and_needs_bc3():
+    photo = np.full((16, 16, 3), 120)
+    paint = Paint(((1.0, (150, 154, 158)),), mesh=ChainLink(4, 0.1))
+    data, _ = build_texture(encode(photo, [0] * 16), TextureRecipe("BC3", paint=paint))
+    levels = decode_dds(data)
+    assert len(levels) == 5
+    assert levels[0][:, :, 3].max() == 255
+    assert levels[-1][:, :, 3].max() == 0
+    with pytest.raises(ValueError, match="BC3"):
+        build_texture(encode(photo, [0] * 16), TextureRecipe("BC1", paint=paint))
