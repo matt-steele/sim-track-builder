@@ -3,8 +3,8 @@
 use super::budget::{DEFAULT_TEXTURE_BUDGET_BYTES, fit_side};
 use super::error::ExportError;
 use super::paths::{
-    FAST_LANE, KN5_EXTENSION, LIGHTING_INI, MAP_INI, MAP_PNG, MODELS_INI, OUTLINE_PNG, PIT_LANE,
-    PREVIEW_PNG, SECTIONS_INI, SURFACES_INI, UI_JSON,
+    FAST_LANE, KN5_EXTENSION, LIGHTING_INI, MAP_INI, MAP_PNG, MODELS_INI, OUTLINE_PNG, PREVIEW_PNG,
+    SURFACES_INI, UI_JSON,
 };
 use super::preview::draw_preview;
 use super::render::{Bounds, MapView, draw_track};
@@ -12,7 +12,7 @@ use super::textures::kerb_texture_for;
 use super::textures::{SurfaceTexture, prepare_textures_for, road_macro, surface_texture_for};
 use crate::acdata::{
     AiParams, LapSection, MapPlacement, Run, SpeedLimit, TrackInfo, lighting_ini, map_ini,
-    models_ini, sections_ini, surfaces_ini, ui_track_json, write_pit_lane, write_racing_line,
+    models_ini, surfaces_ini, ui_track_json, write_racing_line,
 };
 use crate::details::DEFAULT_TAGS;
 use crate::kn5::{Kn5, write_kn5};
@@ -20,6 +20,7 @@ use crate::scene::{AreaTextures, SceneAssets, SceneSpec, Surface, build_scene};
 use crate::sky::{SkySettings, ac_sun, geotags};
 use crate::texture::{GroundMaterial, Image, encode_png};
 use crate::track::{Centreline, Frame};
+use session::session_files;
 
 /// Smallest procedural texture side, pixels.
 pub const MIN_TEXTURE_SIDE: u32 = 4;
@@ -322,16 +323,7 @@ pub fn build_track_files_with_macro(
         ui_json(line, spec)?,
         text_file(LIGHTING_INI, lighting_ini(ac_sun(&spec.sky))),
     ];
-    if let Some(pit) = &spec.pit_ai {
-        files.push(TrackFile {
-            path: PIT_LANE.to_owned(),
-            bytes: write_pit_lane(&pit.path, &spec.ai, Some(pit.limit))?,
-        });
-    }
-    // The named corners, when there are any, so they show on the timing screen.
-    if !spec.sections.is_empty() {
-        files.push(text_file(SECTIONS_INI, sections_ini(&spec.sections)));
-    }
+    files.extend(session_files(line, spec)?);
     files.extend(map_files(line)?);
     files.extend(ui);
     Ok(TrackFiles {
@@ -354,6 +346,8 @@ fn checked_side(spec: &ExportSpec) -> Result<u32, ExportError> {
         Err(ExportError::BadSetting("texture size"))
     }
 }
+
+mod session;
 
 #[cfg(test)]
 mod tests;

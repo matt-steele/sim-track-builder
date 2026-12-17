@@ -67,7 +67,15 @@ Mugello's keys and friction: CONCRETE 0.96, CARPET 0.96, PITS-MUG 0.96 (pit lane
 - The fast lane file has another 1.2 MB after that block, which is not decoded yet *(probably a spatial lookup grid)*.
 - *(from memory)* In Assetto Corsa these files are normally recorded by driving the track in-game. We can write them straight from our sampled centreline, which already has distances, edges and widths.
 
-`data/ideal_line.ai` is a different, older layout (version 3) used for the driving-line display. Not decoded yet.
+`data/ideal_line.ai` is a different, older layout (version 3) used for the driving-line display. Decoded from Mugello's file (T-193, not written by our export):
+
+- Header: 3 `i32`: version (3), point count (3,350), and what reads as the lap time in ms (144,516, 2:24.5). No sample count.
+- Then 64 bytes per point, no separate detail block: x, y, z, 4 bytes of what looks like uninitialised memory (the same `0x010570cc` in every record), speed (m/s), gas, brake, radius (m), then a side distance (about 8.7 m, close to the fast lane's left edge), an unknown (0.2 or 0), camber, direction (-1), the normal vector (3 floats) and the length to the next point. The first and last records carry sentinels: speed 277,777.5 and radius 999,999.
+- AC does not need it: without the file AC logs "IDEAL LINE FROM AI LINE" and builds the ideal line from `ai/fast_lane.ai` (seen in Matt's 17 Dec log).
+
+## data/overlays.ini (Time Attack checkpoints)
+
+The hotlap challenge (Time Attack) checkpoints. `[MAIN] OVERLAYS_COUNT=n`, then `[CHECKPOINT_i]` with `WORLD_POSITION` (on the road, `x ,y ,z` written with a space before each comma), `OFFSET` (Mugello: a small sideways value, 3 up, 0), `WIDTH=15`, `HEIGHT=1.5` and `ORIENTATION`, a unit vector pointing back against the direction of travel (checked on all three of Mugello's against its fast lane's forward vectors). Mugello's three sit at about 0, 0.25 and 0.56 of the lap, the first on the start line. A track without this file crashes AC's Time Attack in `TimeAttack::TimeAttack` -> `evaluateTimeFromTrackSpline` (Matt's logs; a modding forum thread names a missing `overlays.ini` too). Our export writes it for every track (`acdata::overlays_ini`, `scene::time_attack_checkpoints`).
 
 ## Other data files
 

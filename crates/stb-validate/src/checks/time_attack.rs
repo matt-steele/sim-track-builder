@@ -1,19 +1,18 @@
-//! Files Time Attack is suspected to need. AC's Time Attack mode crashes on our
-//! oval in `evaluateTimeFromTrackSpline` while Practice and Race work; the oval
-//! lacks these files and Mugello has them. Unconfirmed, so findings are warnings.
+//! Files Time Attack (the hotlap challenge) is suspected to need. AC's Time Attack
+//! crashes in `evaluateTimeFromTrackSpline` on exports without them while Practice
+//! and Race work; Mugello has them. `data/ideal_line.ai` is not one: AC builds the
+//! ideal line from the AI line when it is missing (its log says "IDEAL LINE FROM AI
+//! LINE"). Unconfirmed until an AC drive, so findings are warnings.
 
 use crate::check::{Check, Finding};
-use crate::track::{IDEAL_LINE, PIT_LANE, TrackFolder};
+use crate::track::{OVERLAYS_INI, PIT_LANE, TrackFolder};
 
 /// Suspected prerequisites, each with why it is suspected.
 pub const SUSPECTS: [(&str, &str); 2] = [
+    (PIT_LANE, "the AI pit lane; Time Attack may need it"),
     (
-        PIT_LANE,
-        "the AI pit lane; the prime suspect for the Time Attack crash",
-    ),
-    (
-        IDEAL_LINE,
-        "the version 3 driving-line spline; Time Attack may evaluate it",
+        OVERLAYS_INI,
+        "the Time Attack checkpoints; the prime suspect for its crash",
     ),
 ];
 
@@ -26,7 +25,7 @@ impl Check for TimeAttack {
     }
 
     fn description(&self) -> &'static str {
-        "files Time Attack is suspected to need (pit_lane.ai, ideal_line.ai) are present"
+        "files Time Attack is suspected to need (pit_lane.ai, overlays.ini) are present"
     }
 
     fn run(&self, track: &TrackFolder) -> Vec<Finding> {
@@ -45,11 +44,21 @@ mod tests {
     use crate::testing::Fixture;
 
     #[test]
-    fn the_oval_lacks_both_files() {
-        // Our export writes neither yet, which is the known Time Attack gap.
+    fn the_oval_has_checkpoints_but_no_pit_lane() {
+        // Every export writes the checkpoints; the oval has no pit lane AI line.
         let found = Fixture::oval("oval").run(&TimeAttack);
-        assert_eq!(found.len(), 2);
+        assert_eq!(found.len(), 1);
         assert!(found[0].starts_with("warning: ai/pit_lane.ai: missing"));
+    }
+
+    #[test]
+    fn missing_checkpoints_are_named() {
+        // Without overlays.ini the warning names it as the crash suspect.
+        let fx = Fixture::oval("oval");
+        fx.remove(OVERLAYS_INI);
+        let found = fx.run(&TimeAttack);
+        assert_eq!(found.len(), 2);
+        assert!(found[1].starts_with("warning: data/overlays.ini: missing"));
     }
 
     #[test]
@@ -57,7 +66,7 @@ mod tests {
         // Presence is all this check looks at.
         let fx = Fixture::oval("oval");
         fx.write(PIT_LANE, b"x");
-        fx.write(IDEAL_LINE, b"x");
+        fx.write(OVERLAYS_INI, b"x");
         assert!(fx.run(&TimeAttack).is_empty());
     }
 }
