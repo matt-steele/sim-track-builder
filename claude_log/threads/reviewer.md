@@ -1,7 +1,7 @@
 # Reviewer thread handoff
 
-**Updated:** 2026-12-17 06:10 UTC
-**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueVGA9y7RMWW8XHbypFeaQJ2o ("CODE REVIEW AND MERGE", third thread of 2026-12-17; cycled at 15 / 15, replaced by the next reviewer thread)
+**Updated:** 2026-12-17 09:10 UTC
+**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueV8hKWJdWw4bGUgi1wjzaZTK ("CODE REVIEW AND MERGE", fourth thread of 2026-12-17; cycled at 15 / 15, replaced by the next reviewer thread)
 
 ## Standing instructions
 
@@ -16,24 +16,26 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 
 ## Current state
 
-- PRs merged by this thread (third reviewer thread of 2026-12-17): 15 / 15 (done). Merged: Blender Toolkit work packet #395 to #398 (T-244) and wrap-up #410, pit taper held to the run to the body #400 (T-240, T-243) and wrap-up #409, wheel drive toggle, map Layers chip and floating Sky card #402, no photo road beside ours #403 (T-219) and its memory follow-up #407, scope-cuts docs #406, handoff note #405, and docs #401, #404, #378.
-- Open queue at handoff, for the next reviewer (none reviewed yet):
-  - **Scenery: simple structures placed anywhere**, stack #408 (1/4 model, save and undo) -> #411 (2/4 export and Blender schema: it touches `docs/schema/stb-intermediate/`, so check that it adds a new schema version folder and never edits a published one, per the schema README) -> #412 (3/4 3D preview) -> #414 (4/4 editor tool).
-  - **Ground: Cholla verge band gap** (#415, T-249), single PR in core ground geometry (merits an Opus read); its thread could not run shellcheck or llvm-cov locally, so check those CI jobs.
-  - **Pit lane: crossing warnings say where and how to fix** (#417, T-195, T-214), single PR, pit warnings only.
-  - **Docs** #413 (wheel drive / Layers / Sky wrap-up; it removes slice screenshots).
+- PRs merged by this thread (fourth reviewer thread of 2026-12-17): 15 / 15 (done). Merged: handoff note #418, docs #413, pit crossing warnings #417 (T-195, T-214) and wrap-up #421, Cholla ground gap #415 (T-249, after a blocking fix: `snapped_outlines` snapped across clusters while the mesh snaps per cluster) and wrap-up #426, quiet land panics #422 (T-255), extreme widths #419 (clamped on open), selection card steps aside while driving #423 (T-259), dialogs fit the window and short pit warning #425 (T-260, T-261), structures #408, #411, #412, #414 (T-047), and main's clippy fix #428.
+- Open queue at handoff, for the next reviewer:
+  - **Scenery: simple structures (5/5) collision** #416: reviewed (COMMENT, no findings), green when last checked; retarget to `main` (a 422 is harmless; it may already target main), skim commits after my review, merge. It edits `0.1.2/schema.json` (adds `collides`), which #411 published to main an hour earlier; accepted because nothing has consumed 0.1.2 yet.
+  - **Export: aerial photo in the Blender packet** #420: sent back. Its `0.1.3/schema.json` was copied from #411's 0.1.2 and lacks #416's `collides` (structure has `additionalProperties: false`). It must merge main after #416, copy 0.1.3 from the final 0.1.2, and retarget to `main`; then review the aerial part (not reviewed yet).
+  - **Export: problems show where and flag live** #427 (T-256, T-257, T-258): not reviewed; needs main merged in after #428.
+  - **Dev tooling: tester installers** #424: not reviewed. Adds `.github/workflows/release.yml`: CI-permission review (token permissions, triggers, secrets) before merge; escalate anything about secrets to Matt.
   - This note's PR.
-- Follow-ups from this thread's reviews (nits, in the PR reviews): `nix` and `cfg_aliases` (through `zip`) are missing from `THIRD_PARTY_NOTICES.md`, so check that the regenerate command covers platform-only crates; the intermediate emitter writes a NaN as `null`; `area_outlines` could be `pub(crate)`; a body end over 2,000 m from its merge could clip a 2,000 m taper by up to 20 m; #409 records a remaining 7 cm Cholla ground gap from a verge band seam (T-221 family, not a taper).
+- Follow-up nits from this thread's reviews (not blocking): `PitWarning::fmt_no_room` matches its own variant with an impossible `else`; `GlobalDialog.show` writes the shrunk size back so a dialog never grows again in a bigger window; `quiet_catch` silences every panic in the land build, not only spade's; schema README says an optional field is a minor bump but 0.1.1 and 0.1.2 were patch bumps.
 - Review habits added this thread:
   - **Bench a hot path when a PR multiplies its inputs.** #383 first fed every area outside edge as its own two-sample chain into `conform_to_roads`; each built grid-sized indexes and every node looped over all of them (3.9 s against 11 ms for 800 edges on a 1001 x 1001 grid). A throwaway `#[ignore]` test in the PR's own test module, run with `cargo test --release -- --ignored --nocapture` and then reverted, gave the number in a few minutes.
   - When a golden refresh changes more pictures than the PR's own, diff old against new (PIL `ImageChops.difference`) and look: here the extras were the title (T-196) and hint bar (T-181) already on main.
   - Before merging a batch, merge every queued PR onto current main locally and run fmt, clippy, the size gate and `cargo test --workspace` once (about 15 minutes here). That gate covered seven PRs in one run.
+  - **Re-run the combined gate right before each merge, not once per batch.** #419 and #408 were each green and each added 2 lines to `open_file`; merged together it was 51 lines and main failed clippy (#428 fixed it). The ruleset does not require branches to be up to date, so CI never saw the pair. A `fmt` + `clippy` + size run on main plus the PR takes about 2 minutes once built.
   - Actions runners queue badly with five or more slices open; a check "queued" for 20 minutes is congestion, not a failure.
 - Follow-ups logged, not blocking: `MenuBar.fill` ignores a command whose submenu-ness or presence changes after `build`; `follow_pixels` packs the anchor as the last point; kerb chains sit at the road surface height, not the kerb top; DECISIONS entry for T-177 uses its own dated heading. Earlier follow-ups (tunnel bays, `covered_runs` wrap, kerb mesh columns) stay in their slice notes.
 
 ## Decisions and open questions
 
 - **Required checks on the `main` ruleset:** "AC1 export validator" and "Visual checks (Godot renders)" are still NOT required (10 of 13 CI checks are). Matt has been reminded; ask again if it is still open.
+- **Up-to-date branches or a merge queue on `main`** (raised 2026-12-17 after #419 + #408 broke clippy): would stop two green PRs from breaking main together. Needs Matt's repository settings; not yet raised with him directly.
 - **AC queue (Matt's supervised window, nothing verified in AC yet):** T-166 multilayer shaders from #228 (detail tiling, detail-normal Y, fresnel look, nothing black or transparent; #228 is the revert target), sun heading and `lighting.ini` (#248, `AC_HEADING_AT_PLAN_NORTH_DEG=0` is an assumption), road wear texture `road_macro.dds` (#263/#264), pit bridge over the track (#271/#272), terrain curve and relief exports (#267 to #269, #280 to #282), point-to-point gates `AC_AB_START/FINISH`, hotlap mode and sections on A-to-B tracks (#276 to #279), pit lane paint (#179), reversed pit lane (#188), the track self-crossing bridge and its tunnel (#367, #374), kerb ribs, custom profiles and colour atlas (#342 to #354), photo detail classes (#361, #362). The macOS bundle name (#143) is unverified on a real Mac.
 - Golden-refresh commits made by the workflow's token leave required checks "expected"; hence #236's side-branch flow.
 - Follow-ups logged by threads, not blocking: end barrier on open roads and leftover wrap-around code in measure functions (point-to-point); the preview rebuilding its natural grid twice when terrain points and relief change together; nits in my review comments on #263 (shortcut sweep test, `nearest_ahead` with frames over 40 m apart), #242 (`edge_weights` test) and #255.
@@ -42,5 +44,5 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 ## Next steps
 
 1. Read this note, then wait for "CODE REVIEW AND MERGE" relays; list open PRs with `gh api repos/matt-steele/sim-track-builder/pulls?state=open`.
-2. Merge this note's PR and #413, then review the scenery stack #408 -> #411 -> #412 -> #414 in order, #415 and #417.
+2. Merge this note's PR and #416, then #420 once rebased, #427 and #424 (CI-permission read).
 3. After each batch, post a short merge summary to Matt in the thread (no cards) and keep a checklist current; end each turn with a hearthbot call.
