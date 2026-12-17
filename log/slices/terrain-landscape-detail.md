@@ -15,7 +15,7 @@
 - Merged as #87 and #88. Cholla delivered from main at `e23b6f9`: build passes, 292 s, kn5 163.5 MB, zip 67.2 MB; paint time about 47 s of it (25 s before, the rills are the difference). Larkspur Downs export passes every check with the relief detail and temperate landforms (no open data there, so the far ground is flat plus the detail).
 - Before/after sheets: `terrain-landscape-detail-washes-relief-landform-colour/cholla_before_after_*.png` in the project files.
 - From the driver's seat the change is real but modest: the editor's own hills are physics and keep their smooth (in places streaked) shape, and paint alone can only do so much on them. T-108 proposes a render-only relief copy of that ground.
-- The rills test (`test_grooves_are_thin_lines_in_zero_to_one`) checks that most ground sits between grooves (mean depth under 0.5) and that deep grooves cover under 40% of it. Why 0.4: a groove is `(1 - |n|)^1.5` of value noise, two octaves weighted 0.6 and 0.4; value noise spends about a third of its area within 0.35 of zero, which is where the sum passes 0.5, so the share sits near a third (33% on the test grid) for any seed. The first bound (0.3) was written for a sharper exponent (4) before the grooves were widened to read from the driver's seat.
+- The reviewer asked why the rills test's bound (deep grooves under 40% of the ground) was right. It was not: measured over 400 m instead of the test's 60 m, deep grooves cover 51% to 60% depending on the seed, so the bound only held on a small grid. At sharpness 1.5 the grooves are broad furrows, not thin lines. The test now checks what the grooves do guarantee: depth in 0..1, the same on every run, and changing much less along the fall line than across it (the stretch).
 
 ## Follow-ups
 

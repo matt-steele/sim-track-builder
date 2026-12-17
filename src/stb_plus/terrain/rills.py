@@ -33,7 +33,9 @@ texels, or they alias into hair)."""
 STRETCH = 5.0
 """How many times longer each groove runs down the slope than its spacing across."""
 GROOVE_SHARPNESS = 1.5
-"""Power that narrows each groove to a thin line (higher: thinner)."""
+"""Power on how near the noise is to zero: higher makes grooves narrower. At 1.5 they are
+broad furrows (about half the ground reads as groove), which is what still shows from
+the driver's seat; thin lines (4) vanished into the detail texture."""
 FINE_SHARE = 0.4
 """Share of the groove depth in the finer spacing."""
 SLOPE_FROM = 0.08
