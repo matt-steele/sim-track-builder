@@ -113,8 +113,10 @@ def grid_over(
     low, high = points.min(axis=0) - margin_m, points.max(axis=0) + margin_m
     # Step 2: snap outwards to the spacing and count nodes.
     first = np.floor(low / spacing_m)
-    cols, rows = (np.ceil(high / spacing_m) - first + 1).astype(int)
-    if cols * rows > MAX_GRID_NODES:
-        raise AreaError(f"grid of {cols} x {rows} nodes is over {MAX_GRID_NODES}")
+    counts = np.ceil(high / spacing_m) - first + 1
+    # why: count in floats first, so a huge extent cannot wrap when made an integer.
+    if float(counts[0]) * float(counts[1]) > MAX_GRID_NODES:
+        raise AreaError(f"grid of {counts[0]:.0f} x {counts[1]:.0f} nodes is over {MAX_GRID_NODES}")
+    cols, rows = counts.astype(int)
     origin = (float(first[0] * spacing_m), float(first[1] * spacing_m))
     return Grid(origin, float(spacing_m), int(cols), int(rows))

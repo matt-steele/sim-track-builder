@@ -75,6 +75,7 @@ def test_cholla_grid_is_a_few_kilometres():
         (DOCUMENT, float("nan"), 0.0),
         (DOCUMENT, 10.0, -1.0),
         (DOCUMENT, 1.0, 1.0e4),
+        (DOCUMENT, 10.0, 1.0e300),
     ],
 )
 def test_refuses_empty_tracks_bad_settings_and_huge_grids(document, spacing, margin):
