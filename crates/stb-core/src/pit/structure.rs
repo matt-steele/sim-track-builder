@@ -6,9 +6,11 @@
 
 mod build;
 mod mesh;
+mod road;
 
-pub use build::{StructureLane, bridge_beams};
+pub use build::{StructureLane, bridge_beams, span_beams};
 pub use mesh::{BEAM_TILE_M, beam_meshes};
+pub use road::road_bridge_beams;
 
 use crate::math::Vec3;
 

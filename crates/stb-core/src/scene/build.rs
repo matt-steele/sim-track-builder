@@ -21,6 +21,7 @@ use crate::grid::GridShape;
 use crate::ground::GroundMesh;
 use crate::kerb::KerbBands;
 use crate::kn5::{Kn5, Node};
+use crate::pit::PitStructure;
 use crate::scenery::Tree;
 use crate::timing::{AUTOMATIC_SECTOR_FRACTIONS, TimingError, sector_distances};
 use crate::track::{Centreline, Frame};
@@ -92,6 +93,9 @@ pub struct SceneSpec {
     /// Whether the white edge line is painted along both road edges (T-231); off
     /// unless the caller asks, as the oval command does not.
     pub edge_lines: bool,
+    /// The bridges where the road passes over itself (T-220): slab, parapets, abutments
+    /// and piers, built from the exported road; empty where it never does.
+    pub road_structure: PitStructure,
     /// Where the sector lines cross the lap (T-024), each as a share of the lap from
     /// the start line, 0 to 1, at most two; empty for a lap timed as one sector.
     pub sector_fractions: Vec<f64>,
@@ -124,6 +128,7 @@ impl SceneSpec {
             trees: Vec::new(),
             kerbs: KerbBands::default(),
             edge_lines: false,
+            road_structure: Vec::new(),
             sector_fractions: AUTOMATIC_SECTOR_FRACTIONS.to_vec(),
             timing_start: 0.0,
             ends: None,
@@ -232,8 +237,8 @@ pub fn build_scene(
     };
     // Walls stand on that same ground, with their materials after the scene's own.
     add_walls(&mut kn5, &spec.walls, &ground, MESH_VERTEX_LIMIT);
-    // The pit road's bridges stand on the lane itself, so they need no ground.
-    add_structure(&mut kn5, spec.pit.as_ref(), MESH_VERTEX_LIMIT);
+    // The pit road's and the road's bridges stand on the road itself, so need no ground.
+    add_structure(&mut kn5, spec, MESH_VERTEX_LIMIT);
     // So do the trees, merged by chunk of ground with one material (T-043).
     add_trees(&mut kn5, &spec.trees, &ground, MESH_VERTEX_LIMIT);
     // The pit lane's paint and the edge line are visual only, after everything else.

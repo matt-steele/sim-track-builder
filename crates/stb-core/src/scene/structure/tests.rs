@@ -4,6 +4,7 @@ use super::*;
 use crate::kn5::{Kn5, MAX_MESH_VERTICES, NodeKind};
 use crate::math::Vec3;
 use crate::pit::{Beam, Part, PitStructure};
+use crate::scene::PitScene;
 use crate::track::{Centreline, Frame};
 
 /// A beam of `part` two sections long.
@@ -42,6 +43,14 @@ fn pit(structure: PitStructure) -> PitScene {
     }
 }
 
+/// A scene spec with the pit lane's bridges `pit` and the road's own `road`.
+fn spec(pit: Option<PitScene>, road: PitStructure) -> SceneSpec {
+    let mut spec = SceneSpec::new("t");
+    spec.pit = pit;
+    spec.road_structure = road;
+    spec
+}
+
 /// The root's mesh names.
 fn names(kn5: &Kn5) -> Vec<String> {
     kn5.root.children.iter().map(|n| n.name.clone()).collect()
@@ -50,7 +59,7 @@ fn names(kn5: &Kn5) -> Vec<String> {
 #[test]
 fn no_bridge_adds_nothing() {
     let mut kn5 = Kn5::default();
-    add_structure(&mut kn5, None, MAX_MESH_VERTICES);
+    add_structure(&mut kn5, &spec(None, Vec::new()), MAX_MESH_VERTICES);
     assert!(kn5.root.children.is_empty() && kn5.materials.is_empty() && kn5.textures.is_empty());
 }
 
@@ -58,7 +67,11 @@ fn no_bridge_adds_nothing() {
 fn parts_a_car_hits_are_walls_and_the_slab_is_only_drawn() {
     let mut kn5 = Kn5::default();
     let structure = vec![beam(Part::Slab), beam(Part::Parapet), beam(Part::Pier)];
-    add_structure(&mut kn5, Some(&pit(structure)), MAX_MESH_VERTICES);
+    add_structure(
+        &mut kn5,
+        &spec(Some(pit(structure)), Vec::new()),
+        MAX_MESH_VERTICES,
+    );
     assert_eq!(names(&kn5), ["BRIDGE1", "01WALL1", "02WALL2"]);
     // One concrete material and texture serve them all.
     assert_eq!(kn5.materials.len(), 1);
@@ -77,7 +90,7 @@ fn bridge_walls_take_physics_ids_after_the_scene_walls_and_reuse_their_material(
     let mut kn5 = Kn5::default();
     add_structure(
         &mut kn5,
-        Some(&pit(vec![beam(Part::Parapet)])),
+        &spec(Some(pit(vec![beam(Part::Parapet)])), Vec::new()),
         MAX_MESH_VERTICES,
     );
     let mut again = Kn5 {
@@ -88,10 +101,27 @@ fn bridge_walls_take_physics_ids_after_the_scene_walls_and_reuse_their_material(
     again.root.children.extend(kn5.root.children.clone());
     add_structure(
         &mut again,
-        Some(&pit(vec![beam(Part::Abutment)])),
+        &spec(Some(pit(vec![beam(Part::Abutment)])), Vec::new()),
         MAX_MESH_VERTICES,
     );
     assert_eq!(names(&again), ["01WALL1", "02WALL2"]);
     assert_eq!(again.materials.len(), 1);
     assert_eq!(again.textures.len(), 1);
+}
+
+#[test]
+fn the_roads_own_bridge_is_added_with_or_without_a_pit_lane() {
+    let mut kn5 = Kn5::default();
+    let road = vec![beam(Part::Slab), beam(Part::Abutment)];
+    add_structure(&mut kn5, &spec(None, road.clone()), MAX_MESH_VERTICES);
+    assert_eq!(names(&kn5), ["BRIDGE1", "01WALL1"]);
+    // With a pit bridge too, the pit's parts come first and every wall has its own id.
+    let mut both = Kn5::default();
+    add_structure(
+        &mut both,
+        &spec(Some(pit(vec![beam(Part::Parapet)])), road),
+        MAX_MESH_VERTICES,
+    );
+    assert_eq!(names(&both), ["01WALL1", "BRIDGE1", "02WALL2"]);
+    assert_eq!(both.materials.len(), 1);
 }

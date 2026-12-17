@@ -33,6 +33,7 @@ mod preview;
 mod profile;
 mod profile_apply;
 mod profile_shape;
+mod road_bridge;
 mod runoff;
 mod runoff_3d;
 mod runoff_band;
