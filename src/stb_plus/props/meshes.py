@@ -25,8 +25,23 @@ NAME_FORMAT = "{group}_{chunk:02d}_{material}"
 PART_FORMAT = "{name}_{part}"
 """Name of the second and later parts of a split mesh."""
 
-TileOf = Callable[[str], float]
-"""Metres one texture repeat covers, by catalogue material id."""
+CELL_INSET = 0.01
+"""Share of an atlas cell left at each side, so filtering never reads the neighbour."""
+
+
+@dataclass(frozen=True)
+class UvLayout:
+    """How a material's UVs map onto its texture.
+
+    Attributes:
+        tile_of: metres one texture repeat covers, by catalogue material id.
+        grid_of: atlas cells (columns, rows) of a material's texture; (1, 1) when it
+            is one image.
+
+    """
+
+    tile_of: Callable[[str], float]
+    grid_of: Callable[[str], tuple[int, int]] = lambda _: (1, 1)
 
 
 @dataclass(frozen=True)
@@ -63,12 +78,15 @@ def variants(prop: PlacedProp, cache: dict[tuple[str, bool], Model]) -> list[Mod
     return [cache[prop.model, False], cache[prop.model, True]]
 
 
-def placed_mesh(mesh: PropMesh, prop: PlacedProp, tile_of: TileOf) -> PropMesh:
-    """`mesh` turned by the prop's yaw about +y, moved to its base, UVs in repeats."""
+def placed_mesh(mesh: PropMesh, prop: PlacedProp, layout: UvLayout) -> PropMesh:
+    """`mesh` turned by the prop's yaw about +y, moved to its base, UVs in repeats or its cell."""
     # why: the same turn as `stb_plus.props.fit.to_world` (model +z to (sin, cos)).
     c, s = np.cos(prop.yaw), np.sin(prop.yaw)
     rotation = np.array([[c, 0.0, -s], [0.0, 1.0, 0.0], [s, 0.0, c]])
-    uvs = mesh.uvs / tile_of(mesh.material) if mesh.uv_space == UV_METRES else mesh.uvs
+    if mesh.uv_space == UV_METRES:
+        uvs = mesh.uvs / layout.tile_of(mesh.material)
+    else:
+        uvs = in_cell(mesh.uvs, layout.grid_of(mesh.material), prop.variant)
     return PropMesh(
         mesh.material,
         mesh.uv_space,
@@ -79,7 +97,21 @@ def placed_mesh(mesh: PropMesh, prop: PlacedProp, tile_of: TileOf) -> PropMesh:
     )
 
 
-def merge_props(props: list[PlacedProp], chunk_m: float, tile_of: TileOf) -> list[PropsMesh]:
+def in_cell(uvs: np.ndarray, grid: tuple[int, int], variant: int) -> np.ndarray:
+    """Panel `uvs` (0 to 1) squeezed into atlas cell `variant` (wrapping) of a `grid`.
+
+    Cells run row by row from the top left; a 1 by 1 grid leaves the UVs as they are.
+    """
+    columns, rows = grid
+    if columns * rows == 1:
+        return uvs
+    cell = variant % (columns * rows)
+    corner = np.array([cell % columns, cell // columns], dtype=np.float64)
+    inner = CELL_INSET + uvs * (1.0 - 2.0 * CELL_INSET)
+    return np.asarray((corner + inner) / np.array([columns, rows], dtype=np.float64))
+
+
+def merge_props(props: list[PlacedProp], chunk_m: float, layout: UvLayout) -> list[PropsMesh]:
     """Every placed prop's high and low variants merged by group, chunk and material.
 
     Meshes come in order of first appearance; `chunk_m` is the chunk length along the track.
@@ -92,7 +124,7 @@ def merge_props(props: list[PlacedProp], chunk_m: float, tile_of: TileOf) -> lis
         for model in variants(prop, cache):
             for mesh in model.meshes:
                 key = (model.group, chunk, mesh.material)
-                pieces.setdefault(key, []).append(placed_mesh(mesh, prop, tile_of))
+                pieces.setdefault(key, []).append(placed_mesh(mesh, prop, layout))
     # Step 2: each key's pieces joined, split where the index limit would be passed.
     out = []
     for (group, chunk, material), meshes in pieces.items():

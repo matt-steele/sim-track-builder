@@ -3,7 +3,10 @@
 Drawn in numpy from code, so they ship under the project's licence with no file to
 check, and weathered (soft stains, rain streaks, a dirtier lower edge) because clean
 signs are the first thing that looks fake (docs/reference/TRACKSIDE.md section 8).
-Hoardings carry fictional, wordless graphics only: no real brand or logo.
+Hoardings carry fictional, wordless graphics only: no real brand or logo
+(`stb_plus.library.hoardings`). Marshal boards and hoardings are atlases, one cell
+per post number or design, so a placed prop picks its cell by UVs (T-61) and every
+board still shares one material.
 """
 
 from __future__ import annotations
@@ -15,6 +18,7 @@ import numpy as np
 
 from stb_plus.core import encode_dds
 from stb_plus.library.glyphs import draw_text, text_width
+from stb_plus.library.hoardings import DESIGNS, design_panel
 
 PAINT_WHITE = (222, 220, 212)
 """Weathered white sign paint (never pure white)."""
@@ -22,8 +26,6 @@ PAINT_BLACK = (24, 24, 26)
 """Sign black."""
 MARSHAL_ORANGE = (222, 108, 34)
 """Marshal post board orange."""
-HOARDING_COLOURS = ((24, 52, 104), (238, 236, 228), (236, 182, 36))
-"""Fictional sponsor palette: deep blue ground, white band, yellow blocks."""
 SEED = 7
 """Seed of the weathering noise, so every build draws the same pixels."""
 STAIN_CELLS = 8
@@ -46,11 +48,15 @@ DIGIT_STROKE = 0.17
 
 @dataclass(frozen=True)
 class GeneratedTexture:
-    """A texture the library draws: its size (width, height), DDS format and drawing."""
+    """A texture the library draws: its size (width, height), DDS format and drawing.
+
+    `grid` is (columns, rows) of equal atlas cells; (1, 1) for a single image.
+    """
 
     size: tuple[int, int]
     format: str
     draw: Callable[[], np.ndarray]
+    grid: tuple[int, int] = (1, 1)
 
     def build(self) -> bytes:
         """The DDS bytes of the drawing."""
@@ -75,9 +81,9 @@ def weathered(image: np.ndarray, seed: int = SEED) -> np.ndarray:
 
 
 def number_board(
-    size: tuple[int, int], text: str, colours: tuple[tuple[int, int, int], ...]
+    size: tuple[int, int], text: str, colours: tuple[tuple[int, int, int], ...], seed: int = SEED
 ) -> np.ndarray:
-    """A board (h, w, 3) uint8 with a border and centred digits.
+    """A board (h, w, 3) uint8 with a border and centred digits, weathered by `seed`.
 
     `colours` is (ground, border and digits). The digits fill `DIGIT_HEIGHT` of the
     height, or less so the string spans at most `TEXT_SPAN` of the width.
@@ -93,26 +99,40 @@ def number_board(
     digit = min(DIGIT_HEIGHT * height, TEXT_SPAN * width / text_width(text))
     coverage = draw_text((height, width), text, (width / 2.0, height / 2.0, digit), DIGIT_STROKE)
     image = image * (1.0 - coverage[:, :, None]) + ink * coverage[:, :, None]
-    return weathered(np.rint(image).astype(np.uint8))
+    return weathered(np.rint(image).astype(np.uint8), seed)
 
 
-def hoarding_panel(size: tuple[int, int]) -> np.ndarray:
-    """A fictional, wordless sponsor panel (h, w, 3) uint8: blue, a white band, blocks."""
-    width, height = size
-    blue, white, yellow = (np.array(c, dtype=np.float64) for c in HOARDING_COLOURS)
-    rows, cols = np.mgrid[0:height, 0:width] + 0.5
-    image = np.empty((height, width, 3))
-    image[:] = blue
-    # Step 1: a band slanting up to the right across the left third, anti-aliased.
-    slant = cols - 0.25 * width + (rows - height / 2.0) * 0.6
-    band = np.clip(0.06 * width - np.abs(slant) + 0.5, 0.0, 1.0)[:, :, None]
-    image = image * (1 - band) + white * band
-    # Step 2: three blocks of falling height on the right, like a wordless mark.
-    for index, (left, top) in enumerate(((0.52, 0.3), (0.64, 0.4), (0.76, 0.5))):
-        inside = (cols > left * width) & (cols < (left + 0.09) * width)
-        inside &= (rows > top * height) & (rows < 0.8 * height)
-        image[inside] = yellow if index != 1 else white
-    return weathered(np.rint(image).astype(np.uint8))
+def hoarding_panel(size: tuple[int, int], design: int = 0) -> np.ndarray:
+    """Hoarding design number `design` (h, w, 3) uint8, weathered with its own seed."""
+    image = design_panel(DESIGNS[design], size)
+    return weathered(np.rint(image).astype(np.uint8), SEED + design)
+
+
+def atlas(cells: list[np.ndarray], grid: tuple[int, int]) -> np.ndarray:
+    """`cells` (equal (h, w, 3) images) laid out row by row in a `grid` (columns, rows).
+
+    Raises ValueError when the count does not fill the grid exactly.
+    """
+    columns, rows = grid
+    if len(cells) != columns * rows:
+        raise ValueError(f"{len(cells)} cells do not fill a {columns} by {rows} atlas")
+    lines = [np.concatenate(cells[r * columns : (r + 1) * columns], axis=1) for r in range(rows)]
+    return np.ascontiguousarray(np.concatenate(lines, axis=0))
+
+
+def marshal_boards() -> np.ndarray:
+    """Every marshal post number, 1 up, one weathered orange board per atlas cell."""
+    columns, rows = MARSHAL_GRID
+    boards = [
+        number_board(MARSHAL_SIZE, str(n), (MARSHAL_ORANGE, PAINT_WHITE), SEED + n)
+        for n in range(1, columns * rows + 1)
+    ]
+    return atlas(boards, MARSHAL_GRID)
+
+
+def hoarding_designs() -> np.ndarray:
+    """Every hoarding design, one per atlas row."""
+    return atlas([hoarding_panel(HOARDING_SIZE, i) for i in range(len(DESIGNS))], HOARDING_GRID)
 
 
 def _bilinear(grid: np.ndarray, ys: np.ndarray, xs: np.ndarray) -> np.ndarray:
@@ -138,14 +158,26 @@ DISTANCES_M = (300, 200, 100, 50)
 DISTANCE_SIZE = (256, 256)
 """Distance board texture size (the board is 1.0 by 0.9 m)."""
 MARSHAL_SIZE = (256, 128)
-"""Marshal board texture size (the board is 1.2 by 0.6 m)."""
+"""Marshal board cell size (the board is 1.2 by 0.6 m)."""
+MARSHAL_GRID = (4, 8)
+"""Marshal board atlas cells (columns, rows): post numbers 1 to 32."""
 HOARDING_SIZE = (1024, 256)
-"""Hoarding texture size (stretched over 6 by 1 m)."""
+"""Hoarding cell size (stretched over 6 by 1 m)."""
+HOARDING_GRID = (1, len(DESIGNS))
+"""Hoarding atlas cells: one design per row."""
 GENERATED: dict[str, GeneratedTexture] = {
     **{f"distance_{m}": GeneratedTexture(DISTANCE_SIZE, "BC1", _distance(m)) for m in DISTANCES_M},
     "marshal_post": GeneratedTexture(
-        MARSHAL_SIZE, "BC1", lambda: number_board(MARSHAL_SIZE, "7", (MARSHAL_ORANGE, PAINT_WHITE))
+        (MARSHAL_SIZE[0] * MARSHAL_GRID[0], MARSHAL_SIZE[1] * MARSHAL_GRID[1]),
+        "BC1",
+        marshal_boards,
+        MARSHAL_GRID,
     ),
-    "hoarding": GeneratedTexture(HOARDING_SIZE, "BC1", lambda: hoarding_panel(HOARDING_SIZE)),
+    "hoarding": GeneratedTexture(
+        (HOARDING_SIZE[0], HOARDING_SIZE[1] * HOARDING_GRID[1]),
+        "BC1",
+        hoarding_designs,
+        HOARDING_GRID,
+    ),
 }
 """Every generated texture by name, as catalogue samplers name them (`{"generated": name}`)."""

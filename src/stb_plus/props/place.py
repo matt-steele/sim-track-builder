@@ -10,7 +10,7 @@ forced onto the track. The result is the same for the same inputs (no randomness
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -37,6 +37,9 @@ class PlacedProp:
         yaw: turn about +y, radians (model +z goes to plan (sin, cos)).
         s: centreline distance it belongs to (for chunking).
         span_m: clear span between the gantry's legs; 0 for every other model.
+        variant: the prop's number within its rule in lap order from the start line,
+            0 up (a marshal post shows `variant + 1`; a hoarding draws design
+            `variant` modulo the designs).
 
     """
 
@@ -46,6 +49,7 @@ class PlacedProp:
     yaw: float
     s: float
     span_m: float = 0.0
+    variant: int = 0
 
 
 @dataclass
@@ -131,7 +135,33 @@ def place_props(
         fitted = placer.slot(slot, track)
         if fitted is not None and slot.rule == "marshal_post":
             place_cones(placer, fitted, track.frame(slot.s, slot.side), slot.s)
+    # Step 3: each prop numbered within its rule in lap order.
+    placer.result.props = numbered(placer.result.props, track)
     return placer.result
+
+
+def numbered(props: list[PlacedProp], track: Track) -> list[PlacedProp]:
+    """`props` in the same order, each with its `variant`: its rank in its rule by lap order.
+
+    Lap order runs from the start line in the driving direction (wrapping on a
+    closed track), so post 1 is the first one after the line, as on real circuits.
+    Ties keep placement order.
+    """
+
+    # Step 1: distance after the start line, wrapped on a loop.
+    def lap_order(prop: PlacedProp) -> float:
+        after = prop.s - track.start_s
+        return after % track.lap_m if track.closed else after
+
+    # Step 2: rank within each rule.
+    order = sorted(range(len(props)), key=lambda i: (props[i].rule, lap_order(props[i])))
+    rank: dict[str, int] = {}
+    out = list(props)
+    for index in order:
+        rule = props[index].rule
+        out[index] = replace(props[index], variant=rank.get(rule, 0))
+        rank[rule] = rank.get(rule, 0) + 1
+    return out
 
 
 def place_gantry(placer: _Placer, track: Track) -> None:
