@@ -1,0 +1,72 @@
+{
+  "name": "surfaces_arid",
+  "description": "Arid ground set (Bahrain, Cholla Ridge): dry grass on dirt, stony ground, sandy gravel.",
+  "licence": "CC0-1.0",
+  "licenceFile": "LICENSE.txt",
+  "textures": [
+    {
+      "role": "grass",
+      "file": "park_dirt_diff.dds",
+      "format": "BC1",
+      "tileM": 3.0,
+      "maxPx": 1024,
+      "source": {
+        "asset": "Park Dirt",
+        "author": "Christopher Melani",
+        "page": "https://polyhaven.com/a/park_dirt",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/park_dirt/park_dirt_diff_1k.png",
+        "md5": "a6c6b0fb1bd93159ef11194bb46c8100"
+      },
+      "sha256": "55f2e46c8d56cb6468780edc4c185872be82a421dadb41b3eefd467bfdf26ebd",
+      "measuredLuma": 101.9
+    },
+    {
+      "role": "scrub",
+      "file": "dry_ground_rocks_diff.dds",
+      "format": "BC1",
+      "tileM": 4.0,
+      "maxPx": 1024,
+      "source": {
+        "asset": "Dry Ground Rocks",
+        "author": "Rob Tuytel",
+        "page": "https://polyhaven.com/a/dry_ground_rocks",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dry_ground_rocks/dry_ground_rocks_diff_1k.png",
+        "md5": "cb8252788d4e55b606e0ef9c41aab4bb"
+      },
+      "sha256": "d2f24f6b1fe9fecf75b47564e0871ff07c918916d73767a70c6b5fc504fb6ecc",
+      "measuredLuma": 119.8
+    },
+    {
+      "role": "bare",
+      "file": "sandy_gravel_02_diff.dds",
+      "format": "BC1",
+      "tileM": 2.53,
+      "maxPx": 1024,
+      "source": {
+        "asset": "Sandy Gravel 02",
+        "author": "Dario Barresi",
+        "page": "https://polyhaven.com/a/sandy_gravel_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/sandy_gravel_02/sandy_gravel_02_diff_1k.png",
+        "md5": "1d769544fc618caf31fad9dcb37352f2"
+      },
+      "sha256": "4904522fecd52624900e258b0a8b119a6a924d382996442549a6ccebc5d11850",
+      "measuredLuma": 120.8
+    },
+    {
+      "role": "detailNormal",
+      "file": "dry_ground_rocks_nm.dds",
+      "format": "BC1",
+      "tileM": 4.0,
+      "maxPx": 512,
+      "source": {
+        "asset": "Dry Ground Rocks",
+        "author": "Rob Tuytel",
+        "page": "https://polyhaven.com/a/dry_ground_rocks",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dry_ground_rocks/dry_ground_rocks_nor_dx_1k.png",
+        "md5": "494c1739e86c33afa838faa907a23b18"
+      },
+      "sha256": "5e8161c96e3b0a45e0ea576fbc89af7de6e40b08399873e7ba96e6b0fdee4bed",
+      "measuredLuma": 134.8
+    }
+  ]
+}
