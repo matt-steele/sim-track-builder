@@ -1,5 +1,5 @@
 ## The driver's-eye camera's control bar along the 3D preview's bottom edge (T-045):
-## play or pause, a scrub bar along the racing line, a speed setting and Exit. It only
+## play or pause, a scrub bar along the racing line, a speed setting. It only
 ## reports what the user did; `drive_mode.gd` applies it and calls `show_state` to keep
 ## the bar in step with the camera.
 extends PanelContainer
@@ -13,16 +13,12 @@ signal play_toggled
 signal scrubbed(fraction: float)
 ## A new speed was chosen, km/h.
 signal speed_changed(kmh: float)
-## Exit was pressed.
-signal exit_requested
 
 const PLAY_TEXT := "Play"
 const PAUSE_TEXT := "Pause"
-const EXIT_TEXT := "Exit"
 const PLAY_TIP := "Play or pause (Space). Up/Right moves forward, Down/Left back; drag to look around; C looks ahead."
 const SCRUB_TIP := "Drag to any place along the racing line."
 const SPEED_TIP := "How fast the camera moves along the line. There is no car simulation."
-const EXIT_TIP := "Back to the orbit camera (Esc)."
 const SPEED_LABEL := "Speed"
 ## Scrub bar resolution and width, and the bar's inset from the bottom edge, pixels.
 const SCRUB_STEP := 0.0005
@@ -37,7 +33,6 @@ var play_button := Button.new()
 var scrub := HSlider.new()
 var position_label := Label.new()
 var speed_box := SpinBox.new()
-var exit_button := Button.new()
 
 
 func _init() -> void:
@@ -68,11 +63,6 @@ func _init() -> void:
 	_setup_speed()
 	_sync_speed(DriveCamera.DEFAULT_SPEED_KMH)
 	row.add_child(speed_box)
-	exit_button.text = EXIT_TEXT
-	exit_button.tooltip_text = EXIT_TIP
-	exit_button.focus_mode = Control.FOCUS_NONE
-	exit_button.pressed.connect(func() -> void: exit_requested.emit())
-	row.add_child(exit_button)
 
 
 ## Shows `camera`'s place, play state and speed without telling anyone it changed.

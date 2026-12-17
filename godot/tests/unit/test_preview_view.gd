@@ -614,11 +614,13 @@ func test_playing_moves_the_driver_and_a_track_edit_keeps_it_driving() -> void:
 	view.drive.stop()
 
 
-func test_the_options_row_starts_the_drive() -> void:
+func test_drive_changes_are_reported_for_the_wheel_button() -> void:
 	var view := _view()
-	view.options.drive_button.pressed.emit()
-	check(view.drive.active, "started")
+	var seen := []
+	view.drive_changed.connect(func(on: bool) -> void: seen.append(on))
+	view.start_drive()
 	view.drive.stop()
+	check(seen == [true, false], "reported %s" % [seen])
 
 
 func test_start_drive_without_a_track_does_nothing() -> void:
@@ -771,6 +773,9 @@ func test_sky_button_shows_the_card_and_edits_are_reported() -> void:
 	check(not view.sky.panel.visible, "the card starts hidden")
 	view.options.sky_button.toggled.emit(true)
 	check(view.sky.panel.visible, "the Sky button shows the card")
+	view.sky.panel.close_pressed.emit()
+	check(not view.sky.panel.visible and not view.options.sky_button.button_pressed, "close switches the button off")
+	view.options.sky_button.toggled.emit(true)
 	view.sky.panel.cover_slider.value = 0.9
 	check(seen[0] == 1, "the edit is reported once")
 
