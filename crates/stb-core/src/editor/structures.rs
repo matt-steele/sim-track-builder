@@ -219,6 +219,15 @@ impl Document {
         self.edit_structure(id, |s| s.collides = collides)
     }
 
+    /// Sets whether structure `id` stands on the road surface (a bridge deck, the pit
+    /// road) rather than on the lowest ground (T-253).
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] for an unknown id.
+    pub fn set_structure_on_road(&mut self, id: &str, on_road: bool) -> Result<(), EditError> {
+        self.edit_structure(id, |s| s.on_road = on_road)
+    }
+
     /// Removes structure `id`.
     ///
     /// # Errors

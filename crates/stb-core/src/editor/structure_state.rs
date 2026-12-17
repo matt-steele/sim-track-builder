@@ -84,6 +84,19 @@ impl Editor {
         self.apply_surface(None, now_ms, |d, _| d.set_structure_collides(id, collides))
     }
 
+    /// Sets whether structure `id` stands on the road surface instead of the ground.
+    ///
+    /// # Errors
+    /// See [`super::Document::set_structure_on_road`].
+    pub fn set_structure_on_road(
+        &mut self,
+        id: &str,
+        on_road: bool,
+        now_ms: u64,
+    ) -> Result<(), EditError> {
+        self.apply_surface(None, now_ms, |d, _| d.set_structure_on_road(id, on_road))
+    }
+
     /// Removes structure `id`.
     ///
     /// # Errors
