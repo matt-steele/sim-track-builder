@@ -70,7 +70,7 @@ def test_build_texture_levels_brightness_and_refuses_near_black():
 
 
 def test_a_pack_lists_checks_and_loads_its_models(copy):
-    (copy / "rock.obj").write_text("v 0 0 0\n")
+    (copy / "rock.obj").write_bytes(b"v 0 0 0\n")
     assert "rock.obj is not listed" in "\n".join(pack_problems(copy))
     digest = hashlib.sha256(b"v 0 0 0\n").hexdigest()
     entry = {"name": "rock", "file": "rock.obj", "sha256": digest, "source": {"url": "u"}}
