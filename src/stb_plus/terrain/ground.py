@@ -27,7 +27,7 @@ from stb_plus.terrain.heights import smoothstep
 from stb_plus.terrain.noise import fbm
 from stb_plus.terrain.paint import MacroFrame, outside_distance
 from stb_plus.terrain.relief import Relief, box_mean, upsample
-from stb_plus.terrain.verge import VERGE_DUST, VERGE_WEIGHT, Verges, verge_strength
+from stb_plus.terrain.verge import VERGE_SHADE, VERGE_WEIGHT, Verges, verge_strength
 
 NEAR_SHARE = 0.6
 """Weight of the near layer on the editor's ground; land cover shares the rest."""
@@ -104,7 +104,7 @@ class GroundField:
         warmth = WARMTH_AMPLITUDE * fbm(xs, zs, WARMTH_WAVELENGTHS_M, seed + 1)
         x, z = np.meshgrid(xs, zs)
         grey = MACRO_MEAN * brightness * self.relief.light_at(x, z)
-        grey *= 1.0 + VERGE_DUST * self.worn(frame, side)
+        grey *= 1.0 - VERGE_SHADE * self.worn(frame, side)
         rgb = np.stack([grey * (1.0 + warmth), grey, grey * (1.0 - warmth)], axis=2)
         rgb *= np.asarray(self.tint, dtype=np.float64)
         return np.asarray(np.clip(np.rint(rgb * 255.0), 0, 255).astype(np.uint8))

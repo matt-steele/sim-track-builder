@@ -153,10 +153,10 @@ def spur_plan(
     if not inside.any(axis=1).all():
         return None
     ends = t[np.argmax(inside, axis=1)]
-    if ends.min() < settings.step_m:
+    if np.min(ends) < settings.step_m:
         return None
     # Step 2: the same number of rows in every column, each spread over its own length.
-    rows = int(np.ceil(ends.max() / settings.step_m)) + 1
+    rows = int(np.ceil(np.max(ends) / settings.step_m)) + 1
     share = np.linspace(0.0, 1.0, rows)
     along = share[:, None] * ends[None, :]
     return np.asarray(origins[None, :, :] + direction * along[:, :, None])

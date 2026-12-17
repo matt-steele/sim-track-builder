@@ -16,7 +16,7 @@
 ## AC look check (Matt's supervised run)
 
 - Blue and red band colours and stripe widths (tag a copy of Cholla `paul-ricard` to see them).
-- Whether the skirt reads as a soft shoulder, and the bare verge's width and paleness against the desert ground.
+- Whether the skirt reads as a soft shoulder, and the darker worn verge's width and depth against the desert ground.
 - Spur joins: any flicker where a spur runs 0.15 m under the service road's edge.
 
 ## Next

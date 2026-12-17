@@ -4,9 +4,10 @@ A road laid on grass or scrub with a clean edge reads as a decal. Real access ro
 have a worn shoulder: vehicles put a wheel off, dust and grit wash off the asphalt,
 and the plants give way to bare dirt for a metre or two (TRACKSIDE.md, section 3).
 Here the ground's own mask takes more of its bare layer along each road, from the
-road's edge out over `VERGE_WIDTH_M`, its outer line wavering with noise; the macro
-is a touch paler there (dust). The asphalt's own macro is dusty at its edges, so the
-two meet in a soft, broken line rather than a hard one.
+road's edge out over `VERGE_WIDTH_M`, its outer line wavering with noise, and the
+macro is darker there (grit and tyre dirt off the asphalt), fading out with it. The
+pale ground then steps down toward the dark asphalt over a metre or two instead of
+meeting it in a hard line.
 """
 
 from __future__ import annotations
@@ -27,8 +28,9 @@ VERGE_WAVELENGTHS_M = (6.0, 2.0)
 """Feature sizes of the noise that breaks up the shoulder's outer line, metres."""
 VERGE_WEIGHT = 2.5
 """Weight added to the bare layer at full strength (the other layers sum to about 1)."""
-VERGE_DUST = 0.06
-"""Share the macro brightens by on a full-strength shoulder."""
+VERGE_SHADE = 0.3
+"""Share the macro darkens by on a full-strength shoulder: grit, oil and tyre dirt
+washed off the asphalt, which takes the ground down toward the road's tone."""
 VERGE_SEED = 2000
 """Seed offset of the shoulder noise, apart from the patches' and the macro's."""
 POINT_BLOCK = 2048

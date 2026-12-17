@@ -1,4 +1,4 @@
-"""The service roads in the build: spurs to the marshal posts, verges, report (T-84, T-85; FR-25)."""
+"""Service roads in the build: spurs to marshal posts, verges, report (T-84, T-85; FR-25)."""
 
 from dataclasses import replace
 

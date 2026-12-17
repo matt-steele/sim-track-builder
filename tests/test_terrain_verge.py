@@ -55,7 +55,7 @@ def test_near_texels_cover_the_reach_round_each_point():
     assert (every <= 2.0).sum() <= len(rows)
 
 
-def test_the_ground_shows_its_bare_layer_and_pales_along_the_road():
+def test_the_ground_shows_its_bare_layer_and_darkens_along_the_road():
     plain = GroundField(HULL, LandCoverMap(), _flat_relief())
     worn = GroundField(HULL, LandCoverMap(), _flat_relief(), verges=ROAD)
     bare = LAYERS.index("bare")
@@ -66,7 +66,7 @@ def test_the_ground_shows_its_bare_layer_and_pales_along_the_road():
     assert after[:, shoulder, bare].mean() > before[:, shoulder, bare].mean() + 80
     assert np.array_equal(after[:, far], before[:, far])
     assert (
-        worn.macro(FRAME, SIDE)[:, shoulder].mean() > plain.macro(FRAME, SIDE)[:, shoulder].mean()
+        worn.macro(FRAME, SIDE)[:, shoulder].mean() < plain.macro(FRAME, SIDE)[:, shoulder].mean()
     )
     assert not plain.worn(FRAME, SIDE).any()
 
