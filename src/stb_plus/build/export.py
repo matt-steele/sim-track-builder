@@ -81,23 +81,27 @@ def export_package(
     return ExportReport(folder, len(after.files), chunks, hidden, problems)
 
 
-def remove_earlier_export(out_root: Path, track_id: str) -> bool:
+def remove_earlier_export(out_root: Path, track_id: str, source: Path) -> bool:
     """Deletes `out_root/<track id>/` when it holds an earlier export of that track.
 
-    Returns True when a folder was removed and False when there was none. Raises
-    FileExistsError, deleting nothing, when the path is a link, a file, or a folder
-    with neither `<track id>.kn5` nor `models.ini` in it: that is not an export, so
-    it may be something the person made.
+    `source` is the package being exported (folder or zip). Returns True when a
+    folder was removed and False when there was none. Raises FileExistsError,
+    deleting nothing, when the path is a link, a file, a folder with neither
+    `<track id>.kn5` nor `models.ini` in it (not an export, so it may be something
+    the person made), or when it is, holds or sits inside `source` (the input).
     """
     # Step 1: nothing there is the usual case.
     folder = out_root / track_id
     if not folder.exists() and not folder.is_symlink():
         return False
-    # Step 2: only a real folder that looks like an AC track of this id is removed.
-    looks_exported = (folder / f"{track_id}{KN5_SUFFIX}").is_file() or (
-        folder / MODELS_INI
-    ).is_file()
-    if folder.is_symlink() or not folder.is_dir() or not looks_exported:
+    # Step 2: never the input itself, a folder holding it, or one inside it.
+    if folder.is_symlink() or not folder.is_dir():
+        raise FileExistsError(f"{folder} is not an earlier export of {track_id}; not removing it")
+    here, given = folder.resolve(), source.resolve()
+    if here == given or here in given.parents or given in here.parents:
+        raise FileExistsError(f"{folder} is or holds the source package; not removing it")
+    # Step 3: only a folder that looks like an AC track of this id is removed.
+    if not ((folder / f"{track_id}{KN5_SUFFIX}").is_file() or (folder / MODELS_INI).is_file()):
         raise FileExistsError(f"{folder} is not an earlier export of {track_id}; not removing it")
     shutil.rmtree(folder)
     return True
@@ -122,6 +126,6 @@ def export_track(
         return {"conform": conform, "export": None, "passed": False}
     # Step 2: clear an earlier export when asked, then write and check.
     if replace:
-        remove_earlier_export(out_root, package.track_id)
+        remove_earlier_export(out_root, package.track_id, package_path)
     report = export_package(plan, package, source, out_root)
     return {"conform": conform, "export": report.as_dict(), "passed": report.passed}
