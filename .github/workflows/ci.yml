@@ -62,28 +62,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version-file: .python-version
-          cache: pip
-      - name: Install
-        run: python -m pip install -e ".[contract]"
-      - name: Read the Blender pin
-        id: pin
+      - name: Build Cholla Ridge and render its pictures
+        uses: ./.github/actions/build-cholla
+      # why: --allow-missing only until the first goldens are adopted (T-68, PR 2/2);
+      # the control picture is checked either way, so the check is never blind.
+      - name: Visual check
         run: |
-          version="$(grep '^BLENDER_VERSION=' scripts/blender/pins.env | cut -d= -f2)"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-      - name: Cache Blender
-        uses: actions/cache@v4
+          python -m stb_plus.visual out/visual/actual tests/visual/goldens/cholla_ridge \
+            --diff out/visual/diff --allow-missing
+      - name: Upload the visual check's pictures and diffs
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          path: .blender/*.tar.xz
-          key: blender-${{ steps.pin.outputs.version }}-linux-x64
-      - name: Build Cholla Ridge
-        run: |
-          scripts/blender/build.sh \
-            contract/fixtures/cholla_ridge_r2/cholla_ridge.stb-intermediate.json \
-            contract/fixtures/cholla_ridge_r2/cholla_ridge_ac.zip \
-            out/cholla_ridge.blend
+          name: visual-check
+          path: out/visual/
+          if-no-files-found: warn
       - name: Upload the .blend and its report
         if: always()
         uses: actions/upload-artifact@v4
@@ -105,4 +98,5 @@ jobs:
             !out/*.blend
             !out/*.blend1
             !out/*.report.json
+            !out/visual/
           if-no-files-found: warn
