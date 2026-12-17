@@ -70,7 +70,7 @@ class ExportOptions:
     replace: bool = False
     """Remove an earlier export of the track in the output folder first."""
     choices: BuildChoices = field(default_factory=BuildChoices)
-    """Region, band scheme, preset and stages left out (`choices.BuildChoices`)."""
+    """Region, preset and stages left out (`choices.BuildChoices`)."""
     terrain: TerrainSources | None = None
     """Sources of the terrain beyond the editor's ground; None builds no terrain."""
 

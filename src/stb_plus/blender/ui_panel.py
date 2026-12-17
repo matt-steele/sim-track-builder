@@ -1,7 +1,7 @@
 """The Track Polish panel (3D view sidebar, N key) and its buttons.
 
 Three parts, top to bottom: the editor export (pick the document; the package and
-output fill in), the choices (region, run-off bands, preset, stages), and the build
+output fill in), the choices (region, preset, stages), and the build
 (Build, the steps with their state, the failure or the report, Export to AC).
 """
 
@@ -143,9 +143,9 @@ class ChoicesPanel(bpy.types.Panel):
     bl_category = CATEGORY
 
     def draw(self, context: bpy.types.Context) -> None:
-        """Region, band scheme, preset, then one toggle per stage."""
+        """Region, preset, then one toggle per stage."""
         settings, layout = _settings(context), self.layout
-        for name in ("region", "bands", "preset"):
+        for name in ("region", "preset"):
             layout.prop(settings, name)
         column = layout.column(heading="Stages", align=True)
         for stage in stage_ids():

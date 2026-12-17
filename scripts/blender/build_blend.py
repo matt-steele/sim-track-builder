@@ -2,7 +2,7 @@
 
     blender -b --factory-startup --python scripts/blender/build_blend.py -- \
         --document DOC.json --package TRACK.zip --output OUT.blend [--no-bake] [--terrain DIR] \
-        [--region R] [--bands B] [--preset P] [--skip STAGE,...]
+        [--region R] [--preset P] [--skip STAGE,...]
 
 Exits 0 when the build passed its checks, 1 when a check failed, 2 on an error.
 """

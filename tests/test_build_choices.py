@@ -1,4 +1,4 @@
-"""Build choices: region, band scheme, preset and stages (T-103, FR-29)."""
+"""Build choices: region, preset and stages (T-103, FR-29)."""
 
 import argparse
 import json
@@ -26,7 +26,6 @@ from stb_plus.cli_choices import add_choice_arguments, choice_arguments, choices
 from stb_plus.core import load_package
 from stb_plus.core.source import FolderSource
 from stb_plus.presets import PresetError, load_presets
-from stb_plus.runoff import scheme_for
 from stb_plus.scatter import Region, Regions, choose_pack, load_regions, track_tags
 from stb_plus.terrain import TerrainSources
 from test_build_kn5_export import _document
@@ -48,7 +47,6 @@ def _package(tmp_path):
 def test_choice_lists_come_from_the_registries():
     lists = choice_lists()
     assert lists.regions == ("arid", "temperate")
-    assert lists.bands == ("green", "blue_red")
     assert lists.presets == ("low", "medium", "high")
     assert lists.default_preset == load_presets().get().name
     assert [stage for stage, _ in lists.stages] == list(STAGES)
@@ -74,25 +72,16 @@ def test_a_chosen_region_overrides_the_tracks_own_tag():
     assert track_tags(arid)[0] == "arid"
 
 
-def test_a_chosen_band_scheme_overrides_and_can_go_back_to_green():
-    document = _cholla()
-    ricard = chosen_document(document, BuildChoices(bands="blue_red"))
-    assert scheme_for(track_tags(ricard)).name == "blue_red"
-    back = chosen_document(ricard, BuildChoices(bands="green"))
-    assert scheme_for(track_tags(back)).name == "green"
-    assert "blue-red-runoff" not in track_tags(back)
-    # Region and bands together; a document without details gains them.
+def test_a_document_without_details_gains_the_chosen_region_tag():
     bare = {"meta": {}}
-    both = chosen_document(bare, BuildChoices(region="arid", bands="blue_red"))
-    assert track_tags(both) == ("arid", "blue-red-runoff")
+    chosen = chosen_document(bare, BuildChoices(region="arid"))
+    assert track_tags(chosen) == ("arid",)
     assert bare == {"meta": {}}
 
 
 def test_unknown_choices_are_refused():
     with pytest.raises(ChoiceError, match="no region 'lunar'"):
         check_choices(BuildChoices(region="lunar"))
-    with pytest.raises(ChoiceError, match="no band scheme 'pink'"):
-        chosen_document({}, BuildChoices(bands="pink"))
     with pytest.raises(ChoiceError, match="no stage lights"):
         check_choices(BuildChoices(skip=frozenset({"lights", "props"})))
     check_choices(BuildChoices(region=AUTO, skip=frozenset(STAGES)))
@@ -141,10 +130,10 @@ def test_command_line_choices_round_trip():
     add_choice_arguments(parser)
     assert choices_from(parser.parse_args([])) == BuildChoices()
     assert choice_arguments(BuildChoices()) == []
-    chosen = BuildChoices("temperate", "blue_red", "high", frozenset({"props", "edges"}))
+    chosen = BuildChoices("temperate", "high", frozenset({"props", "edges"}))
     args = choice_arguments(chosen)
     assert args == [
-        "--region", "temperate", "--bands", "blue_red", "--preset", "high",
+        "--region", "temperate", "--preset", "high",
         "--skip", "edges,props",
     ]  # fmt: skip
     assert choices_from(parser.parse_args(args)) == chosen

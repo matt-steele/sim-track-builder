@@ -1,0 +1,3 @@
+# Run-off: remove painted bands
+
+- **2026-12-17: Painted run-off bands are removed entirely (Matt: never a requirement).** Deleted `runoff/bands.py` and `runoff/paint.py`, the `PaintBand` and `Stripe` styles, the `--bands` flag, the panel's Bands menu, `BuildChoices.bands`, `kerb_triangles` (only the bands used it) and the `runoff_paint_*` catalogue recipes. Service roads, gravel, sand and the macro texture (variation, edge wear, rubber streaks) are unchanged; the paved run-off is now plain asphalt. Earlier decision files that describe the bands stay as history. Alternative: keep the code behind a default-off flag (dead code to maintain, which Matt did not ask for).

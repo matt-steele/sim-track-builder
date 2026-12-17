@@ -1,12 +1,12 @@
-"""The choices a person makes before a build: region, run-off bands, preset and stages.
+"""The choices a person makes before a build: region, preset and stages.
 
 One model for every front end (FR-29): the Blender panel and the command line both
 turn their inputs into a `BuildChoices`, and both build through `planned`, so the
 same choices give the same package whichever was used.
 
-The region and the band scheme are picked from the track's tags (`scatter.region`,
-`runoff.bands`), so a choice is applied by rewriting those tags on a copy of the
-document: the pick then runs as it always does, with no second code path. The stage
+The region is picked from the track's tags (`scatter.region`), so a choice is applied
+by rewriting those tags on a copy of the document: the pick then runs as it always
+does, with no second code path. The stage
 toggles drop a dressing stage's output from the finished plan.
 """
 
@@ -19,7 +19,6 @@ from typing import TYPE_CHECKING, Any
 from stb_plus.build.plan import BuildPlan, prepare
 from stb_plus.build.scatter_terrain import terrain_and_scatter
 from stb_plus.presets import PRESET_NAMES, load_presets
-from stb_plus.runoff import SCHEMES
 from stb_plus.scatter import load_regions, track_tags
 
 if TYPE_CHECKING:
@@ -41,7 +40,7 @@ PLAN_FIELDS = ("edges", "runoff", "scatter", "props")
 
 
 class ChoiceError(ValueError):
-    """A choice names a region, scheme, preset or stage that does not exist."""
+    """A choice names a region, preset or stage that does not exist."""
 
 
 @dataclass(frozen=True)
@@ -50,14 +49,12 @@ class BuildChoices:
 
     Attributes:
         region: scatter and ground region name (`arid`, `temperate`) or `AUTO`.
-        bands: run-off band scheme name (`green`, `blue_red`) or `AUTO`.
         preset: `low`, `medium` or `high`; None means the presets file's default.
         skip: ids of `STAGES` to leave out.
 
     """
 
     region: str = AUTO
-    bands: str = AUTO
     preset: str | None = None
     skip: frozenset[str] = field(default_factory=frozenset)
 
@@ -68,14 +65,12 @@ class ChoiceLists:
 
     Attributes:
         regions: region names in the registry's trial order.
-        bands: band scheme names in trial order.
         presets: preset names, and `default_preset` the one used when none is picked.
         stages: (id, description) of each stage that can be left out.
 
     """
 
     regions: tuple[str, ...]
-    bands: tuple[str, ...]
     presets: tuple[str, ...]
     default_preset: str
     stages: tuple[tuple[str, str], ...]
@@ -86,7 +81,6 @@ def choice_lists() -> ChoiceLists:
     regions = tuple(region.name for _, region in load_regions().packs)
     return ChoiceLists(
         regions=regions,
-        bands=tuple(scheme.name for scheme in SCHEMES),
         presets=PRESET_NAMES,
         default_preset=load_presets().get().name,
         stages=tuple(STAGES.items()),
@@ -94,44 +88,36 @@ def choice_lists() -> ChoiceLists:
 
 
 def check_choices(choices: BuildChoices) -> None:
-    """Raises ChoiceError naming the first region, scheme or stage not on offer.
+    """Raises ChoiceError naming the first region or stage not on offer.
 
     The preset is checked where it is read (`PresetSet.get` raises PresetError).
     """
     lists = choice_lists()
     if choices.region not in (AUTO, *lists.regions):
         raise ChoiceError(f"no region {choices.region!r} (have {', '.join(lists.regions)})")
-    if choices.bands not in (AUTO, *lists.bands):
-        raise ChoiceError(f"no band scheme {choices.bands!r} (have {', '.join(lists.bands)})")
     unknown = sorted(choices.skip - set(STAGES))
     if unknown:
         raise ChoiceError(f"no stage {', '.join(unknown)} (have {', '.join(STAGES)})")
 
 
 def chosen_document(document: dict[str, Any], choices: BuildChoices) -> dict[str, Any]:
-    """A copy of `document` whose tags pick the chosen region and band scheme.
+    """A copy of `document` whose tags pick the chosen region.
 
-    Every tag that would pick another region (or scheme) is taken out and one that
-    picks the chosen one is put first; `AUTO` leaves that kind of tag alone. The
+    Every tag that would pick another region is taken out and one that picks the
+    chosen one is put first; `AUTO` leaves the tags alone. The
     original document is not changed. Raises ChoiceError for an unknown name.
     """
-    # Step 1: nothing to rewrite when both picks stay with the track.
+    # Step 1: nothing to rewrite when the pick stays with the track.
     check_choices(choices)
-    if choices.region == AUTO and choices.bands == AUTO:
+    if choices.region == AUTO:
         return document
-    # Step 2: the tags each kind of choice owns, and the tag that picks the choice.
-    tags = list(track_tags(document))
-    added: list[str] = []
-    if choices.region != AUTO:
-        owned, tag = _region_tags(choices.region)
-        tags, added = [t for t in tags if t.lower() not in owned], [*added, tag]
-    if choices.bands != AUTO:
-        owned, tag = _scheme_tags(choices.bands)
-        tags, added = [t for t in tags if t.strip().lower() not in owned], [*added, tag]
+    # Step 2: the tags the regions own, and the tag that picks the choice.
+    owned, tag = _region_tags(choices.region)
+    tags = [t for t in track_tags(document) if t.lower() not in owned]
     # Step 3: the copy, with the tags written where `track_tags` reads them.
     chosen = copy.deepcopy(document)
     details = chosen.setdefault("meta", {}).setdefault("details", {})
-    details["tags"] = added + tags
+    details["tags"] = [tag, *tags]
     return chosen
 
 
@@ -145,13 +131,6 @@ def _region_tags(name: str) -> tuple[frozenset[str], str]:
     if not unique:
         raise ChoiceError(f"region {name!r} has no tag of its own to pick it by")
     return owned, name if name in unique else unique[0]
-
-
-def _scheme_tags(name: str) -> tuple[frozenset[str], str]:
-    """(every band scheme's tags, the chosen scheme's first tag)."""
-    owned = frozenset(tag for scheme in SCHEMES for tag in scheme.tags)
-    chosen = next(scheme for scheme in SCHEMES if scheme.name == name)
-    return owned, chosen.tags[0]
 
 
 def without_stages(plan: BuildPlan, skip: frozenset[str]) -> BuildPlan:

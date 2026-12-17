@@ -20,10 +20,10 @@ scripts/blender/ui.sh [path/to/<track>.stb-intermediate.json]     # Windows: scr
 Blender opens with the **Track Polish** tab in the 3D view's sidebar (N key):
 
 1. **Editor export**: pick the editor's document; the AC package beside it (`<track>_ac.zip`) and the output (`polished/<track>.blend`) fill in. Terrain data (an `stb-plus ingest` artefact) is optional.
-2. **Choices**: the region (scatter and ground pack), the painted run-off bands, the Low/Medium/High preset, and which stages to build (terrain, kerbs and barriers, run-off, rocks and plants, props, the AO bake). "From the track" leaves a pick to the track's tags and land cover, as the command line does.
+2. **Choices**: the region (scatter and ground pack), the Low/Medium/High preset, and which stages to build (terrain, kerbs and barriers, run-off, rocks and plants, props, the AO bake). "From the track" leaves a pick to the track's tags and land cover, as the command line does.
 3. **Build**: the scene fills stage by stage, each step ticked off with its time; a failure stops the build and says why in the panel. Look around, then **Export to AC** writes the package beside the `.blend` and checks it.
 
-The panel runs the same steps as `scripts/blender/build.sh`, so the same choices give the same package byte for byte; "Copy" puts that command line on the clipboard. Every choice is also a command-line option of `build.sh` and `stb-plus export`: `--region`, `--bands`, `--preset`, `--skip terrain,props,...`.
+The panel runs the same steps as `scripts/blender/build.sh`, so the same choices give the same package byte for byte; "Copy" puts that command line on the clipboard. Every choice is also a command-line option of `build.sh` and `stb-plus export`: `--region`, `--preset`, `--skip terrain,props,...`.
 
 ## Use
 

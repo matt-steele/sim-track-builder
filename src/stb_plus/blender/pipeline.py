@@ -47,7 +47,7 @@ class BuildOptions:
     terrain: Path | None = None
     """Ingest artefact folder for the terrain's real heights and land cover."""
     choices: BuildChoices = field(default_factory=BuildChoices)
-    """Region, band scheme, preset and stages left out (`build.BuildChoices`)."""
+    """Region, preset and stages left out (`build.BuildChoices`)."""
     keep_ui: bool = False
     """Empty the open file instead of loading factory settings (the panel keeps its UI)."""
 

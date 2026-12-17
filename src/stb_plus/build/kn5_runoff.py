@@ -16,7 +16,7 @@ import numpy as np
 from stb_plus.build.kn5_export import PolishedModel, hide_meshes
 from stb_plus.build.kn5_road import ROAD_GROUP, bounding_sphere
 from stb_plus.build.physics import PhysicsMesh
-from stb_plus.core import NODE_DUMMY, NODE_MESH, Kn5, Mesh, Node, Texture, triangles_of
+from stb_plus.core import NODE_DUMMY, NODE_MESH, Kn5, Mesh, Node, Texture
 from stb_plus.runoff import (
     AreaMesh,
     RunoffBuild,
@@ -28,8 +28,6 @@ from stb_plus.runoff import (
 
 RUNOFF_GROUP = "polish_runoff"
 """Name of the dummy holding the run-off copies. No leading digits: graphics only."""
-KERB_SURFACE = "KERB"
-"""Physics surface key of the editor's kerbs."""
 NORMAL_COLUMNS = slice(3, 6)
 """Columns of a kn5 vertex holding its normal."""
 TANGENT_COLUMNS = slice(8, 11)
@@ -49,16 +47,6 @@ def runoff_areas(meshes: list[PhysicsMesh]) -> list[AreaMesh]:
         vertices[:, TANGENT_COLUMNS] = vertices[:, TANGENT_COLUMNS] @ rotation
         areas.append(AreaMesh(mesh.node.name, mesh.surface, vertices, mesh.node.mesh.indices))
     return areas
-
-
-def kerb_triangles(meshes: list[PhysicsMesh]) -> np.ndarray:
-    """World triangles (n, 3, 3) of every KERB physics mesh: where painted bands start."""
-    parts = [
-        triangles_of(mesh.world_positions(), mesh.node.mesh.indices)
-        for mesh in meshes
-        if mesh.surface == KERB_SURFACE and mesh.node.mesh is not None
-    ]
-    return np.concatenate(parts) if parts else np.zeros((0, 3, 3))
 
 
 def with_runoff(models: list[PolishedModel], runoff: RunoffBuild | None) -> list[PolishedModel]:

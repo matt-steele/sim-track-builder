@@ -110,10 +110,10 @@ def test_export_passes_replace_and_preset_through(tmp_path, monkeypatch):
     assert run(*base)[0] == EXIT_OK
     assert run(*base, "--replace", "--preset", "low", "--no-terrain")[0] == EXIT_OK
     # T-103 (FR-29): the panel's choices are export options too.
-    choices = ("--region", "arid", "--bands", "blue_red", "--skip", "props,scatter")
+    choices = ("--region", "arid", "--skip", "props,scatter")
     assert run(*base, *choices, "--skip", "edges")[0] == EXIT_OK
     # T-49: terrain is built by default, from the document's heightmap (none here).
-    chosen = BuildChoices("arid", "blue_red", None, frozenset({"props", "scatter", "edges"}))
+    chosen = BuildChoices("arid", None, frozenset({"props", "scatter", "edges"}))
     assert seen == [
         ExportOptions(terrain=TerrainSources()),
         ExportOptions(replace=True, choices=BuildChoices(preset="low")),
