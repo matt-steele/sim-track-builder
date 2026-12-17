@@ -14,7 +14,7 @@
 //! for anything but the newest fit is dropped, so a slow old fit can never replace
 //! newer ground.
 
-use stb_core::terrain::{ConformSpec, Heightfield, RoadSample, conform_to_road};
+use stb_core::terrain::{ConformSpec, Heightfield, RoadSample, conform_to_roads};
 
 use super::TerrainSession;
 use crate::worker::LatestWorker;
@@ -46,6 +46,8 @@ pub struct ConformJob {
     natural: Heightfield,
     /// The road's centre line.
     road: Vec<RoadSample>,
+    /// The other roads the ground meets (T-182).
+    others: Vec<Vec<RoadSample>>,
     /// How the ground meets the road.
     spec: ConformSpec,
 }
@@ -64,7 +66,11 @@ impl ConformJob {
     #[must_use]
     pub fn run(self) -> Conformed {
         let mut shown = self.natural;
-        conform_to_road(&mut shown, &self.road, &self.spec);
+        // The main road first, then the pit lane and the areas' edges.
+        let chains: Vec<&[RoadSample]> = std::iter::once(self.road.as_slice())
+            .chain(self.others.iter().map(Vec::as_slice))
+            .collect();
+        conform_to_roads(&mut shown, &chains, &self.spec);
         Conformed {
             generation: self.generation,
             shown,
@@ -111,6 +117,7 @@ impl TerrainSession {
     /// [`TerrainSession::reconform`]).
     fn refit(&mut self) {
         self.background.generation += 1;
+        self.others_stale = false;
         self.background.failed = false;
         let Some(natural) = self.natural.clone() else {
             self.shown = None;
@@ -121,6 +128,7 @@ impl TerrainSession {
             generation: self.background.generation,
             natural,
             road: self.road.clone(),
+            others: self.others.clone(),
             spec: self.conform,
         };
         let same_grid = self

@@ -20,6 +20,10 @@ pub struct LayerTextures {
     pub land_mask: Texture,
     /// The grass's detail normal map.
     pub grass_normal: Texture,
+    /// With a site photo (T-241), the land's other three detail layers: dry dirt, scrub
+    /// and gravel, which the mask picks by the photo's colour; `None` for a land of
+    /// the grass detail alone.
+    pub land_details: Option<[Texture; 3]>,
     /// The drivable areas' fine detail grain.
     pub area_grain: Texture,
     /// The grain's normal map.
@@ -45,6 +49,8 @@ pub struct LayerNames<'a> {
     pub land_mask: &'a str,
     /// Name of [`LayerTextures::grass_normal`].
     pub grass_normal: &'a str,
+    /// Names of [`LayerTextures::land_details`].
+    pub land_details: Option<[&'a str; 3]>,
     /// Name of [`LayerTextures::area_grain`].
     pub area_grain: &'a str,
     /// Name of [`LayerTextures::area_grain_normal`].
@@ -100,6 +106,10 @@ impl LayerTextures {
             land_macro: &self.land_macro.name,
             land_mask: &self.land_mask.name,
             grass_normal: &self.grass_normal.name,
+            land_details: self
+                .land_details
+                .as_ref()
+                .map(|details| details.each_ref().map(|t| t.name.as_str())),
             area_grain: &self.area_grain.name,
             area_grain_normal: &self.area_grain_normal.name,
             area_normal: &self.area_normal.name,
@@ -123,6 +133,7 @@ impl LayerTextures {
             land_macro: t(3),
             land_mask: t(4),
             grass_normal: t(5),
+            land_details: None,
             area_grain: t(6),
             area_grain_normal: t(7),
             area_normal: t(8),

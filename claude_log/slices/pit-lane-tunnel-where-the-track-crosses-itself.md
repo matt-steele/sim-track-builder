@@ -2,7 +2,7 @@
 
 **Done when:** With a wall thickness set on the Track card, a road that passes over itself runs its lower stretch inside a roofed, walled tunnel under the bridge deck, in the 3D preview and in the export, and the open bridge stays the default.
 
-**Status:** in progress (one PR, 1/1: the tunnel as an enclosed underpass; PR number added when opened). Continues 3/3 of [`pit-lane-bridge-and-tunnel-crossings.md`](pit-lane-bridge-and-tunnel-crossings.md).
+**Status:** merged (PR #374). Continues 3/3 of [`pit-lane-bridge-and-tunnel-crossings.md`](pit-lane-bridge-and-tunnel-crossings.md).
 
 ## What exists now
 
@@ -28,6 +28,8 @@
 - A supervised AC drive through the tunnel (queued for Matt's AC test window): collision of the walls, that the roof's underside clears the car, and how the land under the deck looks beside the walls.
 - Portals: the walls end square at the covered stretch (about 2 m past the deck's edge each side); a headwall, flare or retaining walls where the land meets them are not built.
 - A tunnel with earth over it and the upper road on the ground (the land holding the covered road as an open cut) needs the land to leave holes under a roof; see the checkpoint in `pit-lane-bridge-and-tunnel-crossings.md` and the decision in `DECISIONS.md`.
+
+- Reviewer nits: drop only the low bays at a tunnel's ends (today one low bay drops the whole tunnel, so a wall thickness can show nothing; or say why on the Track card); gate `covered_runs`' wrap across the ends on `closed`; `under` scans the whole run per covered sample (fine at today's sizes).
 
 ## Wrap-up
 

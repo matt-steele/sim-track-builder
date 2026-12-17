@@ -11,6 +11,7 @@ mod files;
 mod land_layers;
 mod paths;
 mod prepare;
+mod preview;
 mod render;
 mod textures;
 mod verify;
@@ -25,6 +26,7 @@ pub use files::{
 };
 pub use paths::PIT_LANE;
 pub use prepare::{StartAt, lap_start, prepare_line};
+pub use preview::draw_preview;
 pub use render::{Bounds, MapView, draw_track};
 pub use textures::{
     MAX_CACHED_SIDE, SurfaceTexture, encoded, encoded_for, kerb_texture, kerb_texture_for,

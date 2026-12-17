@@ -110,16 +110,33 @@ impl<'a> Road<'a> {
     /// What the road does to the node `node` at plan position `p` whose natural height
     /// is `ground`: the nearest segment within its reach, and the blend (by `blend`) of
     /// every edge near it, each edge pulling towards the road's height less `sink_m`.
+    #[cfg(test)]
     pub(super) fn cover(
         &self,
+        p: Vec3,
+        node: (usize, usize),
+        ground: f64,
+        blend: &BlendSpec,
+        sink_m: f64,
+    ) -> Cover {
+        let mut cover = Cover::default();
+        self.cover_into(&mut cover, p, node, ground, blend, sink_m);
+        cover
+    }
+
+    /// [`Self::cover`] added to `cover`, which may already hold other roads' (T-182): the
+    /// closest road of all wins, and every road's edges blend together, so the gap fill
+    /// grades between this road and the others.
+    pub(super) fn cover_into(
+        &self,
+        cover: &mut Cover,
         p: Vec3,
         (col, row): (usize, usize),
         ground: f64,
         blend: &BlendSpec,
         sink_m: f64,
-    ) -> Cover {
+    ) {
         // The segments: the road the node is on or nearest to, and their own blend.
-        let mut cover = Cover::default();
         for &segment in self.index.near(col, row) {
             let (a, b) = (&self.samples[segment], &self.samples[segment + 1]);
             let found = segment_distance(a, b, p.x, p.z, segment);
@@ -141,7 +158,6 @@ impl<'a> Road<'a> {
                 cover.blend.add_fill(blend, &hit(&found, sink_m), ground);
             }
         }
-        cover
     }
 }
 

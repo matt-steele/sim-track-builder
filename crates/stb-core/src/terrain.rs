@@ -27,7 +27,7 @@ pub use blend::{
     DEFAULT_SHOULDER_M, MAX_BLEND_LIMIT_M,
 };
 pub use brush::{Brush, Falloff};
-pub use conform::{ConformSpec, RoadSample, conform_to_road};
+pub use conform::{ConformSpec, RoadSample, conform_to_road, conform_to_roads};
 pub use fill::{DEFAULT_GAP_FILL_M, SeamHit, facing};
 pub use grid::{GridSpec, Heightfield};
 pub use mesh::{TerrainMeshSpec, TileId, terrain_meshes, tile_counts, tile_mesh, tiles_near};

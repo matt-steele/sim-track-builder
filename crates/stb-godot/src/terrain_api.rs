@@ -225,6 +225,10 @@ impl TerrainPreview {
         changed.extend(self.terrain.set_relief(doc.relief()));
         changed.extend(self.terrain.set_imported(doc.imported_ground()));
         changed.extend(self.terrain.set_land_blend(doc.land_blend()));
+        // The pit lane and the areas' edges, which the export's land meets as well as the
+        // road, so the ground between them grades as it does there (T-182).
+        self.terrain
+            .set_other_roads(track.session.preview_other_roads());
         let (frames, closed) = track.session.road_3d()?;
         let shapes = track.session.road_shapes(&frames);
         changed.extend(self.terrain.set_road_shaped(&frames, closed, &shapes)?);

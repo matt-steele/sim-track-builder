@@ -1,5 +1,6 @@
 //! Unit tests for the parent module.
 use super::*;
+use crate::kn5::Texture;
 use crate::scene::material::layers::LayerTextures;
 use crate::scene::material::{GRASS_LOOK, GRAVEL_LOOK, ROAD_LOOK};
 
@@ -87,7 +88,8 @@ fn multilayer_tiles_every_layer_and_binds_the_detail_normal_in_slot_21() {
     let m = multilayer(
         &ROAD_LOOK,
         ROAD_FRESNEL,
-        ["c.dds", "m.dds", "d.dds", "n.dds"],
+        ["c.dds", "m.dds", "n.dds"],
+        ["d.dds"; 4],
         (5.0, 64.0),
     );
     assert_eq!(m.shader, MULTILAYER_SHADER);
@@ -172,4 +174,46 @@ fn an_area_material_grains_its_own_diffuse() {
             ("txNormalDetail", 4, "layer7.dds"),
         ]
     );
+}
+
+#[test]
+fn the_grass_material_binds_a_detail_per_layer_with_a_site_photo() {
+    // Grass first, then the photo's three classes in the mask's channel order.
+    let mut layers = LayerTextures::sample();
+    layers.land_details = Some(["dirt.dds", "scrub.dds", "gravel.dds"].map(|name| Texture {
+        kind: 1,
+        name: name.into(),
+        data: vec![0],
+    }));
+    let m = grass_material(
+        &GRASS_LOOK,
+        "grass.dds",
+        &layers.names(),
+        DetailTiles::default(),
+    );
+    let textures: Vec<&str> = m.samplers.iter().map(|s| s.texture.as_str()).collect();
+    assert_eq!(
+        textures[..6],
+        [
+            "layer3.dds",
+            "layer4.dds",
+            "grass.dds",
+            "dirt.dds",
+            "scrub.dds",
+            "gravel.dds"
+        ]
+    );
+}
+
+#[test]
+fn the_grass_material_repeats_the_grass_detail_without_a_photo() {
+    let layers = LayerTextures::sample();
+    let m = grass_material(
+        &GRASS_LOOK,
+        "grass.dds",
+        &layers.names(),
+        DetailTiles::default(),
+    );
+    let textures: Vec<&str> = m.samplers.iter().map(|s| s.texture.as_str()).collect();
+    assert_eq!(textures[2..6], ["grass.dds"; 4]);
 }

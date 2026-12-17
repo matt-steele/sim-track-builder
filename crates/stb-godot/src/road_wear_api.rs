@@ -55,7 +55,7 @@ impl RoadWear {
 #[godot_api(secondary)]
 impl RoadWear {
     /// The newest land macro from the site photo (T-218) as `width`, `height`, `rgba` and
-    /// the ground it covers (`min_x`, `min_z`, `size_m`), or empty when the ground is
+    /// its class `mask` (T-241) and the ground it covers (`min_x`, `min_z`, `size_m`), or empty when the ground is
     /// not the site photo: then draw the plain macro.
     #[func]
     fn land_rgba(&self) -> VarDictionary {
@@ -64,6 +64,12 @@ impl RoadWear {
             d.set("width", i64::from(land.image.width()));
             d.set("height", i64::from(land.image.height()));
             d.set("rgba", &PackedByteArray::from(land.image.rgba()));
+            // The class mask (T-241), as `width`, `height` and `rgba` of its own.
+            let mut mask = VarDictionary::new();
+            mask.set("width", i64::from(land.mask.width()));
+            mask.set("height", i64::from(land.mask.height()));
+            mask.set("rgba", &PackedByteArray::from(land.mask.rgba()));
+            d.set("mask", &mask);
             d.set("min_x", land.frame.min_x);
             d.set("min_z", land.frame.min_z);
             d.set("size_m", land.frame.size_m);
