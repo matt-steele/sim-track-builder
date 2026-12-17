@@ -1,0 +1,20 @@
+<!-- Title: <Feature>: <outcome> (N/M): <what> -->
+
+**Done when:** <!-- the slice's one-line done-when (first PR of a stack) -->
+
+Merge after: <!-- #N, or "nothing" -->
+
+## What and why
+
+## How to try it
+
+## Definition of done
+
+- [ ] Linked to a requirement or brief goal and a tracker task
+- [ ] Unit tests added or updated; `scripts/check-all.sh` passes and CI is green
+- [ ] Every new function has a doc comment and step comments
+- [ ] Code sits in the right category and uses others only through their entry point
+- [ ] No hard-coded values; no new leaks
+- [ ] Physics meshes untouched; no schema edits (docs/SCOPE-RULES.md)
+- [ ] Self-review for bugs done and findings fixed
+- [ ] Docs, slice note and docs/DECISIONS.md updated as needed

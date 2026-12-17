@@ -1,0 +1,3 @@
+# The contract is pinned by byte hash: never let git convert its line endings
+# (Windows checkouts with core.autocrlf would otherwise turn LF into CRLF).
+contract/** -text

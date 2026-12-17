@@ -1,0 +1,9 @@
+{
+  "schema": "stb-intermediate",
+  "version": "0.1.0",
+  "path": "schema/stb-intermediate/0.1.0/schema.json",
+  "sha256": "df080634ffe1bd6616fb91ba53470e0bc5c657b1cd1bbbeb93ef4d28b35961ee",
+  "status": "draft",
+  "origin": "Brief pack draft, written against sim-track-builder 08b5e09. Not yet published upstream; replace with the published file when it is.",
+  "fixturesBuiltFrom": "08b5e09"
+}
