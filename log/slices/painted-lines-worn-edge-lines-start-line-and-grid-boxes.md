@@ -12,6 +12,7 @@
 ## Status
 
 - PR 1: Cholla r2 layout: both edge lines over the lap, the pit entry dashed on the right (s 3082 to 3115 m) and the exit on the left (s 390 to 432 m), the pit lane's bridge over the road (s 220 to 280 m) ignored, the start line at gate 0 (s 0), 16 grid boxes and 32 launch streaks. Wear maps with lines in about 13 s (was about 10 s).
+- PR 2: `stb-plus export` on Cholla r2 passes every check (about 90 s). `MARKS2` (the white edge lines plus the pit boxes) is hidden; its 209 pit-box triangles carry on as `polish_marks_2`; `MARKS1` (the yellow pit line, all off the road) is untouched. 97% of the 6,848 hidden on-road triangles sit on paint (the rest: dash gaps at the pit joins and worn spots); the check asks for 85%.
 
 ## AC look check (Matt's supervised run)
 

@@ -37,6 +37,7 @@ from stb_plus.build import (
     prepare_terrain,
     remove_earlier_export,
     road_atlas,
+    terrain_report,
     terrain_sources,
     with_terrain_scatter,
     worn_look,
@@ -72,9 +73,8 @@ def run(options: BuildOptions) -> dict[str, Any]:
     source = open_source(options.package)
     package = load_package(source)
     plan = prepare(document, package)
-    look = worn_look(default_look(), plan.grid, source)
-    sources = terrain_sources(document, options.document.parent, options.terrain)
-    plan = with_terrain_scatter(replace(plan, terrain=prepare_terrain(package, sources)), package)
+    look = worn_look(default_look(), plan.grid, source, plan.markings)
+    plan = _with_terrain(plan, package, document, options)
     atlas = road_atlas(plan.grid, look.pack.textures["detail"].tile_m)
     # Step 2: a clean scene, filled from the plan, baked into the atlas and saved.
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -103,6 +103,7 @@ def run(options: BuildOptions) -> dict[str, Any]:
         **_dressing_meshes(plan),
         "conform": asdict(plan.conform) | {"passed": plan.conform.passed},
         "export": export.as_dict(),
+        "terrain": terrain_report(plan.terrain, export.problems),
         "problems": problems,
         "passed": plan.conform.passed and not problems and export.passed,
         "seconds": round(time.monotonic() - started, 1),
@@ -110,6 +111,14 @@ def run(options: BuildOptions) -> dict[str, Any]:
     report_path = options.output.with_suffix(".report.json")
     report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report
+
+
+def _with_terrain(
+    plan: BuildPlan, package: TrackPackage, document: dict[str, Any], options: BuildOptions
+) -> BuildPlan:
+    """`plan` with the terrain round `package` (document heights, artefact) and scatter on it."""
+    sources = terrain_sources(document, options.document.parent, options.terrain)
+    return with_terrain_scatter(replace(plan, terrain=prepare_terrain(package, sources)), package)
 
 
 def _dressing_meshes(plan: BuildPlan) -> dict[str, int]:

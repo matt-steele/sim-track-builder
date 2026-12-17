@@ -18,6 +18,7 @@ from typing import Any
 from stb_plus.budgets import budget_problems, budget_report, package_cost
 from stb_plus.build.kn5_edges import with_edges
 from stb_plus.build.kn5_export import PolishedModel, polished_models, replaced_meshes
+from stb_plus.build.kn5_marks import KEPT_PREFIX, with_marks
 from stb_plus.build.kn5_props import with_props
 from stb_plus.build.kn5_road import ROAD_GROUP
 from stb_plus.build.kn5_runoff import with_runoff
@@ -35,7 +36,7 @@ from stb_plus.build.road_look import (
     worn_look,
 )
 from stb_plus.build.scatter_terrain import with_terrain_scatter
-from stb_plus.build.terrain_check import terrain_problems
+from stb_plus.build.terrain_check import terrain_problems, terrain_report
 from stb_plus.build.terrain_plan import prepare_terrain, terrain_licences
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
 from stb_plus.csp import csp_files
@@ -47,11 +48,15 @@ MODELS_INI = "models.ini"
 """File an AC track folder may carry; with `<track id>.kn5` it marks an earlier export."""
 KN5_SUFFIX = ".kn5"
 """Suffix of the main model, named after the track (and so after its folder)."""
-CSP_ALIASES = {ROAD_GROUP: "ROAD", "polish_kerb_": "KERB", "polish_barrier_": "WALL"} | {
-    style.prefix: style.surface for style in STYLES
-}
+CSP_ALIASES = {
+    ROAD_GROUP: "ROAD",
+    "polish_kerb_": "KERB",
+    "polish_barrier_": "WALL",
+    KEPT_PREFIX: "MARKS",
+} | {style.prefix: style.surface for style in STYLES}
 """For the CSP config: the polished road's chunks draw road, the edge meshes kerb and wall,
-and each run-off copy the surface of the physics mesh it draws for."""
+each run-off copy the surface of the physics mesh it draws for, and the kept off-road
+marks are lines."""
 
 
 @dataclass(frozen=True)
@@ -133,7 +138,8 @@ def export_package(
     look = _road_look(plan, source)
     kn5s = {m.file: m.kn5 for m in package.models}
     polished = polished_models(kn5s, meshes, plan.grid, look)
-    models = with_edges(polished, edges, covered, plan.edges.look if plan.edges else None)
+    edge_look = plan.edges.look if plan.edges else None
+    models = with_marks(with_edges(polished, edges, covered, edge_look), plan.marks)
     models, dressing = dressed(models, plan)
     preset = plan.preset or default_preset()
     models = [replace(model, kn5=with_lods(model.kn5, preset)) for model in models]
@@ -186,7 +192,7 @@ def dressing_counts(plan: BuildPlan) -> tuple[dict[str, int], dict[str, int]]:
 def _road_look(plan: BuildPlan, source: PackageSource) -> RoadLook:
     """The plan's road look (the default pack when it has none), with wear maps added if missing."""
     look = plan.look or default_look()
-    return look if look.wear is not None else worn_look(look, plan.grid, source)
+    return look if look.wear is not None else worn_look(look, plan.grid, source, plan.markings)
 
 
 def _licences(plan: BuildPlan, look: RoadLook) -> dict[str, bytes]:
@@ -198,9 +204,10 @@ def _licences(plan: BuildPlan, look: RoadLook) -> dict[str, bytes]:
 
 
 def hidden_meshes(plan: BuildPlan, meshes: list[PhysicsMesh]) -> list[str]:
-    """Names of the physics meshes the export hides: road, the edges' cover, the run-off's."""
+    """Names of the meshes the export hides: road, the edges' and run-off's cover, the marks."""
     covered = set(plan.edges.hidden) if plan.edges else set()
     covered |= set(plan.runoff.hidden) if plan.runoff else set()
+    covered |= set(plan.marks.hidden) if plan.marks else set()
     return sorted({m.node.name for m in replaced_meshes(meshes)} | covered)
 
 
@@ -273,4 +280,10 @@ def export_track(
     if options.replace:
         remove_earlier_export(out_root, package.track_id, package_path)
     report = export_package(plan, package, source, out_root)
-    return {"conform": conform, "export": report.as_dict(), "passed": report.passed}
+    terrain = terrain_report(plan.terrain, report.problems)
+    return {
+        "conform": conform,
+        "export": report.as_dict(),
+        "terrain": terrain,
+        "passed": report.passed,
+    }
