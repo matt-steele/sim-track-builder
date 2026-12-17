@@ -2,7 +2,7 @@
 
 **Done when:** A structure can stand on a bridge deck or the pit road at the right height, in the 3D preview and the AC export
 
-**Status:** in progress (3 PRs in review)
+**Status:** merged (PRs #440, #441, #442)
 
 ## What exists now
 

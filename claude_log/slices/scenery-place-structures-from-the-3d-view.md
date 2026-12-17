@@ -23,7 +23,7 @@ nothing new is saved).
 
 - No selection highlight on the 3D box yet (the map shows it, and the inspector opens).
 - `StructurePicker.FOOT_SINK_M` copies `STRUCTURE_SINK_M` (0.3 m): expose it from the extension (NFR-18) so they cannot drift. The picker also takes the foot from the ground at the centre, the export from the lowest corner (harmless for picking).
-- Structures on the pit bridge or road are T-253, a separate slice.
+- Structures on the pit bridge or road: done in `scenery-structures-on-bridges-and-the-pit-road.md` (T-253).
 
 ## Wrap-up
 
