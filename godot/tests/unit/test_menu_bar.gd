@@ -77,3 +77,28 @@ func test_set_status_shows_text() -> void:
 	var bar := _bar()
 	bar.set_status("x.stbtrack")
 	check(bar.status.text == "x.stbtrack", "status")
+
+
+func test_fill_keeps_the_same_menu_nodes_so_macos_never_sees_a_freed_one() -> void:
+	# Regression: refilling freed the submenu nodes while macOS had them open (crash).
+	var bar := _bar()
+	var file: PopupMenu = bar.popups["File"]
+	var sub: PopupMenu = file.get_item_submenu_node(2)
+	var count := file.get_child_count()
+	bar.fill("File")
+	file.about_to_popup.emit()
+	check(file.get_item_submenu_node(2) == sub, "submenu replaced")
+	check(file.get_child_count() == count and is_instance_valid(sub) and not sub.is_queued_for_deletion(), "node freed")
+	check(file.item_count == 3, "items duplicated: %d" % file.item_count)
+
+
+func test_fill_refills_a_changed_submenu_in_place_and_keeps_actions_current() -> void:
+	var bar := _bar()
+	var sub: PopupMenu = bar.popups["File"].get_item_submenu_node(2)
+	bar.fill("File")
+	check(bar.activate(sub, 0) and _ran == ["a"], "action after an unchanged refill")
+	var commands: RefCounted = bar.commands
+	commands.in_menu("File")[1].items = func() -> Array: return [{"label": "only"}]
+	bar.fill("File")
+	check(bar.popups["File"].get_item_submenu_node(2) == sub, "node replaced")
+	check(sub.item_count == 1 and sub.get_item_text(0) == "only", "not refilled")
