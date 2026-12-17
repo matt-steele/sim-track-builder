@@ -136,6 +136,8 @@ test_render_windows_script() {
   assert_eq "render_windows_script windowed exe" 3 "$(grep -c 'Godot_v9_win64.exe' "$work/setup.iss")"
   assert_eq "render_windows_script output name" 1 "$(grep -c '^OutputBaseFilename=sim-track-builder-5.0.0-windows-setup$' "$work/setup.iss")"
   assert_eq "render_windows_script icon" 1 "$(grep -c '^SetupIconFile=.*icon.ico$' "$work/setup.iss")"
+  render_windows_script 'C:\b' 'C:\out' 5.0.0 "$work/setup2.iss" 'C:\icons\a.ico'
+  assert_eq "render_windows_script icon override" 1 "$(grep -c '^SetupIconFile=C:.icons.a.ico$' "$work/setup2.iss")"
   assert_eq "render_windows_script version info" 1 "$(grep -c '^VersionInfoVersion=5.0.0.0$' "$work/setup.iss")"
 }
 

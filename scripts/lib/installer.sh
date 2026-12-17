@@ -131,16 +131,17 @@ stage_macos_app() {
 }
 
 # Prints the Inno Setup script for a Windows bundle, filled in.
-# Usage: render_windows_script <bundle_dir> <out_dir> <version> <script_path>
+# The icon path defaults to the repository's; the caller passes it in Windows form on Windows.
+# Usage: render_windows_script <bundle_dir> <out_dir> <version> <script_path> [icon_path]
 render_windows_script() {
-  local bundle="$1" out_dir="$2" version="$3" script="$4" exe
+  local bundle="$1" out_dir="$2" version="$3" script="$4" icon="${5:-$STB_INSTALLER_DIR/icon.ico}" exe
   # Shortcuts start the windowed Godot, not the console build the checks use.
   exe="$(basename "$(godot_pin windows BIN)")"
   exe="${exe/_console/}"
   render_template "$STB_INSTALLER_DIR/windows.iss.in" "$script" \
     "NAME=$STB_APP_DISPLAY_NAME" "VERSION=$version" "NUMERIC_VERSION=$(numeric_version_4 "$version")" \
     "PUBLISHER=$STB_PUBLISHER" "APP_GUID=$STB_WINDOWS_APP_GUID" "GODOT_EXE=$exe" \
-    "BUNDLE_DIR=$bundle" "OUT_DIR=$out_dir" "ICON=$STB_INSTALLER_DIR/icon.ico" \
+    "BUNDLE_DIR=$bundle" "OUT_DIR=$out_dir" "ICON=$icon" \
     "OUTPUT_BASE=$(basename "$(installer_name "$version" windows)" .exe)"
 }
 

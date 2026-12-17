@@ -47,7 +47,8 @@ case "$platform" in
   windows)
     # 1. Fill in the Inno Setup script and compile it. Paths are given in Windows form.
     script="$work/setup.iss"
-    render_windows_script "$(cygpath -w "$bundle")" "$(cygpath -w "$out_dir")" "$version" "$script"
+    render_windows_script "$(cygpath -w "$bundle")" "$(cygpath -w "$out_dir")" "$version" "$script" \
+      "$(cygpath -w "$STB_INSTALLER_DIR/icon.ico")"
     # GitHub's Windows runners may not have Inno Setup on PATH; use its default folder.
     iscc="$(command -v iscc || echo "$STB_INNO_SETUP_DEFAULT")"
     # Git Bash would rewrite "/Q" as a path; MSYS2_ARG_CONV_EXCL turns that off for this call.
