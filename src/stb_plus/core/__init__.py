@@ -5,6 +5,8 @@ Public entry point of the `core` category; other code imports only from here.
 
 from stb_plus.core.ai import AiLine, read_ai
 from stb_plus.core.binary import FormatError
+from stb_plus.core.dds import DdsInfo, decode_dds, read_info
+from stb_plus.core.dds_encode import encode_dds
 from stb_plus.core.ini import IniError, Section, parse_ini
 from stb_plus.core.kn5 import NODE_DUMMY, NODE_MESH, Kn5, Material, Mesh, Node, Texture, read_kn5
 from stb_plus.core.kn5_writer import MAX_MESH_VERTICES, write_kn5
@@ -25,6 +27,7 @@ __all__ = [
     "NODE_DUMMY",
     "NODE_MESH",
     "AiLine",
+    "DdsInfo",
     "FormatError",
     "Hit",
     "IniError",
@@ -44,10 +47,13 @@ __all__ = [
     "TrackPackage",
     "classify_marker",
     "classify_mesh",
+    "decode_dds",
+    "encode_dds",
     "load_package",
     "open_source",
     "parse_ini",
     "read_ai",
+    "read_info",
     "read_kn5",
     "triangles_of",
     "write_kn5",
