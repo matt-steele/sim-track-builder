@@ -4,7 +4,8 @@
 conformed road and the KERB physics, the barriers on the physics walls, and works out
 which KERB and WALL physics meshes the new meshes cover: only those are hidden (by
 their render flags, Matt's decision), so a physics mesh with no visual replacement
-(the editor's boundary walls) keeps drawing.
+(the editor's boundary walls) keeps drawing. Last, every mesh's UVs are scaled to
+the edges pack it draws with (`edge_look`), once, for the kn5 and the `.blend` alike.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ import numpy as np
 
 from stb_plus.build.barriers import BarrierReport, build_barriers
 from stb_plus.build.edge_frames import track_of
+from stb_plus.build.edge_look import EdgeLook, default_edge_look, edge_licence_files, textured
 from stb_plus.build.edge_mesh import EdgeMesh
 from stb_plus.build.kerbs import KerbInputs, KerbReport, build_kerbs
 from stb_plus.build.physics import PhysicsMesh
@@ -39,12 +41,16 @@ SLIVER_SHARE = 1e-9
 
 @dataclass(frozen=True)
 class EdgeBuild:
-    """The edge meshes, how they fit the physics, and the physics meshes they cover."""
+    """The edge meshes, how they fit the physics, the physics they cover, and their look.
+
+    `look` is the pack the meshes' UVs were scaled to; None only when there are none.
+    """
 
     meshes: list[EdgeMesh]
     kerbs: KerbReport | None
     barriers: BarrierReport | None
     hidden: tuple[str, ...]
+    look: EdgeLook | None = None
 
     def problems(self) -> list[str]:
         """Reasons the edges fail their checks (a fit report that did not pass)."""
@@ -54,6 +60,12 @@ class EdgeBuild:
         if self.barriers is not None and not self.barriers.passed:
             problems.append(f"barriers do not fit the physics walls: {self.barriers}")
         return problems
+
+    def licence_files(self) -> dict[str, bytes]:
+        """The licence files the edges' pack needs in the package; none without meshes."""
+        if not self.meshes or self.look is None:
+            return {}
+        return edge_licence_files(self.look)
 
 
 def build_edges(
@@ -80,7 +92,11 @@ def build_edges(
         meshes += built
     # Step 3: the physics meshes the new ones cover, which the export hides.
     hidden = covered_kerbs(meshes, kerb_physics) + covered_walls(meshes, physics)
-    return EdgeBuild(meshes, kerb_report, barrier_report, tuple(sorted(hidden)))
+    # Step 4: UVs from metres to each material's texture repeat.
+    look = default_edge_look() if meshes else None
+    if look is not None:
+        meshes = [textured(mesh, look) for mesh in meshes]
+    return EdgeBuild(meshes, kerb_report, barrier_report, tuple(sorted(hidden)), look)
 
 
 def covered_kerbs(meshes: list[EdgeMesh], kerbs: list[PhysicsMesh]) -> list[str]:
