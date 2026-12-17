@@ -1,10 +1,14 @@
-"""The CC0 desert scatter pack and its rules (T-40; FR-8, NFR-5)."""
+"""The CC0 desert scatter pack, its rules, looks and models (T-40, T-65; FR-8, NFR-5)."""
 
+import hashlib
 import json
+import shutil
 
+import numpy as np
 import pytest
 
 from stb_plus.scatter import DEFAULT_PACK, RuleError, load_scatter_pack
+from test_scatter_models import QUAD
 
 
 def test_the_desert_pack_loads_with_a_texture_for_every_rule():
@@ -18,14 +22,62 @@ def test_the_desert_pack_loads_with_a_texture_for_every_rule():
     assert pack.style.licence == "CC0-1.0"
 
 
-def test_a_rule_naming_a_missing_texture_is_refused(tmp_path):
-    folder = tmp_path / "pack"
-    folder.mkdir()
-    manifest = json.loads((DEFAULT_PACK / "pack.json").read_text())
-    for entry in manifest["textures"]:
-        (folder / entry["file"]).write_bytes((DEFAULT_PACK / entry["file"]).read_bytes())
-    (folder / "LICENSE.txt").write_text("CC0")
-    manifest["scatter"]["kinds"][0]["texture"] = "moss"
+def _copy(tmp_path, change):
+    folder = shutil.copytree(DEFAULT_PACK, tmp_path / "pack")
+    manifest = json.loads((folder / "pack.json").read_text())
+    change(manifest, folder)
     (folder / "pack.json").write_text(json.dumps(manifest))
+    return folder
+
+
+def _with_model(manifest, folder):
+    """The pack with a one-quad model `quad`, a rule using it and a normal-mapped look."""
+    (folder / "quad.obj").write_text(QUAD)
+    digest = hashlib.sha256(QUAD.encode()).hexdigest()
+    source = {"url": "https://example.invalid/quad"}
+    manifest["models"] = [{"name": "quad", "file": "quad.obj", "sha256": digest, "source": source}]
+    rule = manifest["scatter"]["kinds"][2]
+    rule.update(shape="model", models=["quad"], radiusM=0.0)
+    rock = next(t for t in manifest["textures"] if t["role"] == "rock")
+    manifest["textures"].append({**rock, "role": "rockNormal"})
+    manifest["scatter"]["looks"] = [
+        {"texture": "rock", "shader": "ksPerPixelNM", "normal": "rockNormal"}
+    ]
+
+
+def test_model_rules_draw_the_pack_models_with_their_own_footprint(tmp_path):
+    pack = load_scatter_pack(_copy(tmp_path, _with_model))
+    rule = pack.settings.rules[2]
+    (shape,) = pack.shapes(rule)
+    assert shape.normals is not None
+    plan = np.linalg.norm(shape.positions[:, [0, 2]], axis=1).max()
+    assert rule.radii == pytest.approx((plan,))
+    assert pack.looks["rock"].normal == "rockNormal"
+    # Procedural rules keep their shapes and the hand-set radius.
+    grass = pack.settings.rules[0]
+    assert grass.radii == ()
+    assert len(pack.shapes(grass)) == grass.variants
+
+
+def test_a_rule_naming_a_missing_texture_is_refused(tmp_path):
+    folder = _copy(tmp_path, lambda m, f: m["scatter"]["kinds"][0].update(texture="moss"))
     with pytest.raises(RuleError, match="moss"):
         load_scatter_pack(folder)
+
+
+def test_a_look_naming_a_missing_normal_map_is_refused(tmp_path):
+    def change(manifest, folder):
+        _with_model(manifest, folder)
+        manifest["scatter"]["looks"][0]["normal"] = "lichen"
+
+    with pytest.raises(RuleError, match="lichen"):
+        load_scatter_pack(_copy(tmp_path, change))
+
+
+def test_a_rule_naming_a_missing_model_is_refused(tmp_path):
+    def change(manifest, folder):
+        _with_model(manifest, folder)
+        manifest["scatter"]["kinds"][2]["models"] = ["cactus"]
+
+    with pytest.raises(RuleError, match="cactus"):
+        load_scatter_pack(_copy(tmp_path, change))

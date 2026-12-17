@@ -23,7 +23,7 @@ from stb_plus.build.kn5_scatter import scatter_kn5, scatter_material, scatter_no
 from stb_plus.build.scatter_site import barrier_points, wall_points
 from stb_plus.core import load_package, open_source
 from stb_plus.core.source import FolderSource
-from stb_plus.scatter import build_scatter, load_scatter_pack
+from stb_plus.scatter import ScatterLook, build_scatter, load_scatter_pack
 from test_build_kn5_export import _document
 
 GRASS = MeshSpec(
@@ -108,7 +108,12 @@ def test_export_adds_one_group_per_kind_with_stock_materials_and_the_licence(tmp
     assert names[-len(kinds) :] == [f"polish_scatter_{k}" for k in kinds]
     assert names.index(ROAD_GROUP) < names.index(f"polish_scatter_{kinds[0]}")
     scatter_materials = [m for m in kn5.materials if m.name.startswith("polish_scatter_")]
-    assert {m.shader for m in scatter_materials} == {"ksPerPixel"}
+    shaders = {m.name: m.shader for m in scatter_materials}
+    assert set(shaders.values()) <= {"ksPerPixel", "ksPerPixelNM", "ksPerPixelAT"}
+    textures = {t.name for t in kn5.textures}
+    for material in scatter_materials:
+        assert set(material.samplers.values()) <= textures
+        assert material.alpha_tested == (material.shader == "ksPerPixelAT")
     assert (report.folder / "LICENSES" / "tier2_scatter_desert.txt").is_file()
     group = next(c for c in kn5.root.children if c.name == f"polish_scatter_{kinds[0]}")
     assert group.children[0].mesh.lod_out > 0  # the preset's distance for the group
@@ -129,20 +134,35 @@ def test_scatter_kn5_refuses_names_it_would_clash_with(tmp_path):
         scatter_kn5(once, plan.scatter)
 
 
-def test_scatter_nodes_and_materials():
-    material = scatter_material("rock")
-    assert material.samplers == {"txDiffuse": "polish_scatter_rock.dds"}
-    assert material.properties["ksSpecular"] < 0.1
+def test_scatter_materials_follow_their_looks():
+    plain = scatter_material(ScatterLook("pebble"))
+    assert (plain.shader, plain.alpha_tested) == ("ksPerPixel", False)
+    assert plain.samplers == {"txDiffuse": "polish_scatter_pebble.dds"}
+    assert plain.properties["ksSpecular"] < 0.1
+    rock = scatter_material(ScatterLook("rock", "ksPerPixelNM", normal="rockNormal"))
+    assert rock.samplers == {
+        "txDiffuse": "polish_scatter_rock.dds",
+        "txNormal": "polish_scatter_rockNormal.dds",
+    }
+    assert rock.sampler_slots == {"txDiffuse": 0, "txNormal": 1}
+    leaf = scatter_material(ScatterLook("shrub", "ksPerPixelAT", alpha_ref=0.5))
+    assert leaf.alpha_tested is True
+    assert leaf.properties["ksAlphaRef"] == 0.5
 
 
-def test_grass_casts_no_shadow_and_rocks_do(tmp_path):
+def test_scatter_nodes_keep_their_own_normals_and_shadow_setting(tmp_path):
     plan = prepare(_document(), _package(tmp_path))
     mesh = plan.scatter.meshes[0]
-    assert scatter_node(replace(mesh, texture="grass"), 3).mesh.cast_shadows is False
-    node = scatter_node(replace(mesh, texture="rock"), 3)
+    assert scatter_node(mesh, 3, shadows=False).mesh.cast_shadows is False
+    node = scatter_node(mesh, 3)
     assert node.mesh.cast_shadows is True
     assert node.mesh.material_id == 3
     assert len(node.mesh.indices) == 3 * len(mesh.triangles)
+    up = np.tile([0.0, 1.0, 0.0], (len(mesh.positions), 1))
+    own = scatter_node(replace(mesh, normals=up), 3).mesh.vertices
+    np.testing.assert_allclose(own[:, 3:6], up)
+    worked_out = scatter_node(replace(mesh, normals=None), 3).mesh.vertices
+    assert not np.allclose(worked_out[:, 3:6], up)
 
 
 def test_track_scatter_takes_land_cover(tmp_path):

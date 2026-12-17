@@ -1,10 +1,11 @@
 """Style packs: folders of open-licence textures, each with its licence and a manifest.
 
-A pack is a folder holding `pack.json`, a licence file and the DDS textures the
-manifest lists. The manifest names the licence (only CC0 and similar are allowed,
-NFR-5), the source of every texture (URL, author, checksum of the download) and
-the sha256 of every file shipped, so a check can prove that nothing unlisted or
-changed is in the pack. `build_texture` turns a downloaded PNG into the DDS a pack
+A pack is a folder holding `pack.json`, a licence file, the DDS textures the
+manifest lists and, optionally, the meshes it lists under `models` (OBJ text). The
+manifest names the licence (only CC0 and similar are allowed, NFR-5), the source of
+every texture and model (URL, author, checksum of the download) and the sha256 of
+every file shipped, so a check can prove that nothing unlisted or changed is in the
+pack. `build_texture` turns a downloaded PNG into the DDS a pack
 ships by the texture's recipe (`paint`; used by `scripts/assets/build_pack.py`).
 """
 
@@ -12,7 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -44,21 +45,22 @@ class PackTexture:
 
 @dataclass(frozen=True)
 class StylePack:
-    """A loaded pack: name, licence id and text, and its textures by role."""
+    """A loaded pack: name, licence id and text, its textures by role and its models by name."""
 
     name: str
     licence: str
     licence_file: str
     licence_text: str
     textures: dict[str, PackTexture]
+    models: dict[str, bytes] = field(default_factory=dict)
 
 
 def pack_problems(folder: Path) -> list[str]:
     """Everything wrong with the pack in `folder`; empty when it may ship.
 
     Checks: the manifest reads, its licence is allowed, the licence file exists,
-    every listed file exists with the listed sha256, every texture names its
-    source, and no file in the folder is unlisted.
+    every listed file exists with the listed sha256, every texture and model names
+    its source, and no file in the folder is unlisted.
     """
     # Step 1: the manifest and the licence.
     try:
@@ -69,11 +71,11 @@ def pack_problems(folder: Path) -> list[str]:
     if manifest.get("licence") not in ALLOWED_LICENCES:
         problems.append(f"{folder.name}: licence {manifest.get('licence')!r} is not allowed")
     listed = {manifest.get("licenceFile", ""): None}
-    # Step 2: every texture is sourced and matches its checksum.
-    for texture in manifest.get("textures", []):
-        listed[texture.get("file", "")] = texture.get("sha256")
-        if not texture.get("source", {}).get("url"):
-            problems.append(f"{folder.name}: {texture.get('file')} names no source")
+    # Step 2: every texture and model is sourced and matches its checksum.
+    for entry in [*manifest.get("textures", []), *manifest.get("models", [])]:
+        listed[entry.get("file", "")] = entry.get("sha256")
+        if not entry.get("source", {}).get("url"):
+            problems.append(f"{folder.name}: {entry.get('file')} names no source")
     for name, digest in listed.items():
         path = folder / name
         if not name or not path.is_file():
@@ -102,9 +104,10 @@ def load_pack(folder: Path) -> StylePack:
         )
         for entry in manifest["textures"]
     }
+    models = {m["name"]: (folder / m["file"]).read_bytes() for m in manifest.get("models", [])}
     licence_file = manifest["licenceFile"]
     text = (folder / licence_file).read_text(encoding="utf-8")
-    return StylePack(manifest["name"], manifest["licence"], licence_file, text, textures)
+    return StylePack(manifest["name"], manifest["licence"], licence_file, text, textures, models)
 
 
 def build_texture(png: bytes, recipe: TextureRecipe) -> tuple[bytes, float]:
