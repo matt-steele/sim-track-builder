@@ -5,6 +5,7 @@
 extends "res://ui/panel.gd"
 
 const FieldRow := preload("res://ui/field_row.gd")
+const FieldGroup := preload("res://ui/field_group.gd")
 
 ## The point-to-point switch's label and what it does.
 const POINT_TO_POINT_TEXT := "Point-to-point"
@@ -13,6 +14,10 @@ const POINT_TO_POINT_TIP := "An A-to-B track such as a hill climb or sprint: it 
 ## The white edge line switch's label and what it does (T-231).
 const EDGE_LINES_TEXT := "White edge line"
 const EDGE_LINES_TIP := "Paints the 5 inch white line along both edges of the racing surface, as every competition circuit has. Turn it off for a club track without it."
+
+## The heading over the bridge settings, and what they are for (T-220).
+const ROAD_BRIDGE_TEXT := "Bridge where the road crosses itself"
+const ROAD_BRIDGE_TIP := "Where one stretch of road passes over another, the upper one gets a deck slab, parapets, abutments and, if you set a spacing, piers. A size of 0 leaves that part out."
 
 ## The button that moves a far pit lane to the start line.
 const PIT_TO_START_TEXT := "Move pit lane to the start"
@@ -37,6 +42,9 @@ var pit_warning := Label.new()
 var pit_to_start_button := Button.new()
 ## The field rows, by field name.
 var rows := {}
+## The bridge settings (T-220), built from the extension's field list.
+var road_bridge_fields: VBoxContainer = FieldGroup.new()
+var road_bridge_heading := Label.new()
 
 
 func _build() -> void:
@@ -62,6 +70,7 @@ func _build() -> void:
 	reverse_button.tooltip_text = "Drive the same road the other way: the arrows on the map show the direction."
 	reverse_button.pressed.connect(reverse_direction)
 	add_child(reverse_button)
+	_build_road_bridge()
 	_build_pit_warning()
 	for field: Dictionary in session.layout_fields():
 		var row: VBoxContainer = FieldRow.new()
@@ -69,6 +78,21 @@ func _build() -> void:
 		row.changed.connect(set_layout_field)
 		add_child(row)
 		rows[field["name"]] = row
+
+
+## The bridge settings: a heading and one row per setting.
+func _build_road_bridge() -> void:
+	road_bridge_heading.text = ROAD_BRIDGE_TEXT
+	road_bridge_heading.tooltip_text = ROAD_BRIDGE_TIP
+	road_bridge_heading.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(road_bridge_heading)
+	road_bridge_fields.changed.connect(set_road_bridge_field)
+	add_child(road_bridge_fields)
+
+
+## Sets one of the road bridge's settings (one undo step per drag).
+func set_road_bridge_field(field_name: String, value: Variant) -> bool:
+	return report(session.set_road_bridge_field(field_name, value))
 
 
 ## The warning about a far pit lane and the button that fixes it, both hidden until needed.
@@ -179,6 +203,7 @@ func refresh() -> void:
 	auto_close_button.visible = session.can_auto_close()
 	point_to_point_box.set_pressed_no_signal(state["point_to_point"])
 	edge_lines_box.set_pressed_no_signal(session.edge_lines())
+	road_bridge_fields.show_fields(session.road_bridge_fields())
 	length_label.text = Units.convert_text("Length: %.0f m (%s)" % [session.length_m(), shape_text(state)])
 	for field: Dictionary in session.layout_fields():
 		rows[field["name"]].update(field)

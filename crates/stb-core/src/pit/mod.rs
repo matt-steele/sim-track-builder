@@ -52,6 +52,7 @@ pub use reverse::{PitReverseError, reversed_pit};
 pub use shape::{PitBox, PitPart, PitSample, PitShape, PitShapeError, PitWarning};
 pub use structure::{
     BEAM_TILE_M, Beam, Part, PitStructure, Section, StructureLane, beam_meshes, bridge_beams,
+    road_bridge_beams, span_beams,
 };
 
 pub use check::{

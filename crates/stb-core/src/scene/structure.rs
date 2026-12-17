@@ -3,7 +3,7 @@
 //! every wall, so a car that hits one stops as at a wall; the slab carries no physics
 //! id and no key (`BRIDGE1`), which AC reads as visual only.
 
-use super::PitScene;
+use super::SceneSpec;
 use super::wall::{WALL_KEY, WALL_TEXTURE_SIDE, wall_image, wall_material, wall_texture_name};
 use crate::kn5::{Kn5, Node, Texture};
 use crate::pit::beam_meshes;
@@ -41,16 +41,18 @@ fn walls_in(kn5: &Kn5) -> usize {
         .count()
 }
 
-/// Adds `structure` to `kn5`: its meshes under the root, each under `limit` vertices,
-/// and the concrete material if the scene lacks it. A lane with no bridge adds nothing.
-pub(super) fn add_structure(kn5: &mut Kn5, pit: Option<&PitScene>, limit: usize) {
-    let structure = pit.map_or(&[][..], |p| &p.structure[..]);
-    if structure.is_empty() {
+/// Adds the pit road's bridges and the road's own (T-220) of `spec` to `kn5`: their
+/// meshes under the root, each under `limit` vertices, and the concrete material if the
+/// scene lacks it. A scene with no bridge adds nothing.
+pub(super) fn add_structure(kn5: &mut Kn5, spec: &SceneSpec, limit: usize) {
+    let pit_beams = spec.pit.as_ref().map_or(&[][..], |p| &p.structure[..]);
+    let road = &spec.road_structure;
+    if pit_beams.is_empty() && road.is_empty() {
         return;
     }
     let material = concrete_material(kn5);
     let (mut walls, mut slabs) = (walls_in(kn5), 0);
-    for beam in structure {
+    for beam in pit_beams.iter().chain(road) {
         for mesh in beam_meshes(beam, material, limit) {
             // A part a car collides with is named a wall; the slab is only drawn.
             let name = if beam.part.collides() {

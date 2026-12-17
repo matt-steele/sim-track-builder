@@ -111,6 +111,9 @@ pub struct Document {
     /// Whether the white edge line is painted along the road's edges (T-231); see
     /// `editor::edge_lines`.
     pub(super) edge_lines: bool,
+    /// The bridge built where the road passes over itself (T-220); see
+    /// `editor::road_bridge`.
+    pub(super) road_bridge: crate::pit::Bridge,
     /// Corner names by element id (T-041); see `editor::corner_names`.
     pub(super) corner_names: BTreeMap<String, String>,
     /// The elements the last auto-close made, as they were made (B-03); see `editor::generated`.
@@ -140,15 +143,20 @@ impl Default for Document {
     }
 }
 
+/// Whether no two of `ids` are the same.
+fn all_distinct(ids: &[String]) -> bool {
+    let mut unique: Vec<&String> = ids.iter().collect();
+    unique.sort();
+    unique.dedup();
+    unique.len() == ids.len()
+}
+
 impl Document {
     /// A document for `track`. `ids` are used when there is one unique, non-empty id per element; otherwise new ids are made.
     #[must_use]
     pub fn from_track(track: TrackSpec, ids: Vec<String>, meta: FileMeta) -> Self {
         let n = track.elements.len();
-        let mut unique: Vec<&String> = ids.iter().collect();
-        unique.sort();
-        unique.dedup();
-        let usable = ids.len() == n && unique.len() == n && ids.iter().all(|id| !id.is_empty());
+        let usable = ids.len() == n && all_distinct(&ids) && ids.iter().all(|id| !id.is_empty());
         let ids = if usable {
             ids
         } else {
@@ -191,6 +199,7 @@ impl Document {
             sky: SkySettings::default(),
             ground_material: GroundMaterial::default(),
             edge_lines: super::edge_lines::EDGE_LINES_DEFAULT,
+            road_bridge: crate::pit::Bridge::default(),
             corner_names: BTreeMap::new(),
             generated: Vec::new(),
             point_to_point: false,

@@ -110,6 +110,8 @@ pub struct TerrainSession {
     pit: Option<PitScene>,
     /// Whether the white edge line is drawn along the road (T-231).
     edge_lines: bool,
+    /// The bridge built where the road passes over itself (T-220).
+    road_bridge: stb_core::pit::Bridge,
     /// Fitting the ground to the road on a worker thread (T-183); see `background`.
     background: background::Background,
 }
@@ -138,6 +140,7 @@ impl Default for TerrainSession {
             trees: Vec::new(),
             pit: None,
             edge_lines: stb_core::editor::EDGE_LINES_DEFAULT,
+            road_bridge: stb_core::pit::Bridge::default(),
             background: background::Background::default(),
         }
     }

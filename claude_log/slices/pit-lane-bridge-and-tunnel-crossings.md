@@ -2,7 +2,7 @@
 
 **Done when:** A pit road that crosses the track can be a bridge or a tunnel with customisable geometry, collides in AC and Formula Libre, and shows in the 3D preview
 
-**Status:** in progress (bridge options 1/N open)
+**Status:** in progress (bridge options for pit crossings merged or in review as 1/3; the road's own self-crossings are 2/3; the tunnel is 3/3)
 
 ## What exists now
 
@@ -17,26 +17,24 @@
 - **Preview:** `TerrainSession::wall_arrays` appends the beams as concrete walls, so the
   existing wall drawing shows them. Inspector rows: `editor/pit_fields/bridge.rs`.
 
+- **Road crossing itself (T-220, 2/3):** `terrain::Overpasses` also keeps each sample's height over
+  the lower road and the plan gap to it. `pit::road_bridge_beams` (in `pit/structure/road.rs`)
+  turns each deck into a `StructureLane` (a deck frame stands as high over the ground as the
+  embankment's fall leaves it) and reuses `span_beams`, so it makes the same slab, parapets,
+  abutments and piers. The settings are one track-level `roadBridge` (`editor/road_bridge.rs`,
+  undoable, field list for the Track card); `SceneSpec::road_structure` carries the beams to
+  the export (`scene::structure`) and `TerrainSession::wall_arrays` draws them in the preview.
+  An open (point-to-point) road may now pass over itself (`NO_OVERPASS` removed).
+
 ## Follow-ups
 
-- Tunnel (T-192), main road crossing itself, a supervised AC drive over the bridge.
+- Tunnel (T-192), a supervised AC drive over both kinds of bridge.
 
 ## Checkpoint (2026-12-16, for the continuation thread)
 
 PR 1/3 (#359, bridge options for pit crossings) is open. Remaining, in order:
 
-**2/3, the racetrack crossing itself (Matt's request).** `terrain::Overpasses::find`
-already marks deck samples on the main road. Plan: (a) have `Pass` record `below_m` (height
-over the lower road) and the plan gap to its edge, and keep per sample `under_m` and `gap_m`
-in `Overpasses`; (b) a `road_bridge_beams(road, overpasses, bridge)` that builds a
-`StructureLane` (raises = `under_m`, decks = `is_clear`, `clear_of_road_m` = `gap_m`) and one
-`Crossing` per deck run (`pit::bridge_beams` already takes any lane; ignore the `PitEnd`);
-(c) a track-level `roadBridge` (`pit::Bridge`) saved like `edge_lines` (`editor/edge_lines.rs`
-is the pattern: document field, `scenario_extras` key, undoable setter, bridge API, Track card
-row built from a field table), carried to `SceneSpec` and the preview's `wall_arrays`;
-(d) `editor/land_export.rs::add_road` still refuses an open road that passes over itself
-(`NO_OVERPASS`); circuits already export. Test on a circuit that crosses itself (the
-`overpass` golden in `stb-validate`).
+**2/3, the racetrack crossing itself:** built (see What exists now).
 
 **3/3, tunnel (T-192, tunnel half of T-080).** Design notes: a tunnel is the lane going
 under the main road. Add `CrossingKind {Bridge, Tunnel}` per merge; for a tunnel `lane/ramp.rs`

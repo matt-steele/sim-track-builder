@@ -1,4 +1,5 @@
 //! Unit tests for the parent module.
+use super::cells::cell_of;
 use super::*;
 use crate::math::Vec3;
 use crate::surface::CrossProfile;
@@ -103,6 +104,7 @@ fn segments_onto_a_deck_count_as_bridge() {
     let found = Overpasses {
         clear: vec![false, false, true, true, false, false],
         closed: true,
+        ..Overpasses::default()
     };
     let bridge: Vec<bool> = (0..6).map(|k| found.segment_clear(k)).collect();
     assert_eq!(bridge, [false, true, true, true, false, false]);
@@ -110,6 +112,7 @@ fn segments_onto_a_deck_count_as_bridge() {
     let open = Overpasses {
         clear: vec![false, true],
         closed: false,
+        ..Overpasses::default()
     };
     assert!(open.is_clear(7) && !Overpasses::default().is_clear(0));
 }
@@ -120,6 +123,7 @@ fn runs_split_the_road_into_ground_and_decks() {
     let found = Overpasses {
         clear: vec![true, false, false, true, true, false, true],
         closed: true,
+        ..Overpasses::default()
     };
     assert_eq!(found.runs(false), [(1, 2), (5, 1)]);
     assert_eq!(found.runs(true), [(3, 2), (6, 2)]);
@@ -127,6 +131,7 @@ fn runs_split_the_road_into_ground_and_decks() {
     let open = Overpasses {
         clear: vec![true, false, false],
         closed: false,
+        ..Overpasses::default()
     };
     assert_eq!(
         (open.runs(true), open.runs(false)),
@@ -135,6 +140,7 @@ fn runs_split_the_road_into_ground_and_decks() {
     let level = Overpasses {
         clear: vec![false; 4],
         closed: true,
+        ..Overpasses::default()
     };
     assert_eq!(level.runs(false), [(0, 4)]);
 }
@@ -206,4 +212,23 @@ fn segments_apart_is_zero_where_they_cross() {
         segments_apart(&p, &q, &sample(8.0, 0.0, -5.0), &sample(8.0, 0.0, 5.0)),
         3.0
     );
+}
+
+#[test]
+fn a_deck_knows_its_height_over_the_road_below_and_the_gap_to_it() {
+    // 8 m up over a 10 m road: over the crossing the footprints overlap (negative gap),
+    // 20 m along the deck its edge is 20 - 5 - 5 = 10 m from the lower road's.
+    let (road, first) = crossing(8.0);
+    let found = Overpasses::find(&road);
+    let at = deck_at(first, 0.0);
+    assert!((found.under_m(at) - 8.0).abs() < 1e-9 && found.gap_m(at) < 0.0);
+    assert!((found.gap_m(deck_at(first, 20.0)) - 10.0).abs() < 1e-9);
+    // The lower road, a level road and an empty one pass nothing.
+    assert!(found.under_m(0).abs() < 1e-9 && found.gap_m(0).abs() < 1e-9);
+    assert!(Overpasses::default().under_m(3).abs() < 1e-9);
+    // A closed loop wraps its repeated sample.
+    let mut closed = road.clone();
+    closed.push(closed[0]);
+    let loop_found = Overpasses::find(&closed);
+    assert!((loop_found.under_m(at + closed.len() - 1) - 8.0).abs() < 1e-9);
 }

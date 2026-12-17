@@ -7,13 +7,11 @@ use super::state::Editor;
 use crate::export::{ExportError, ExportSpec};
 use crate::ground::{LandSources, LandSpec, Landform, build_land};
 use crate::kerb::KerbBands;
+use crate::pit::road_bridge_beams;
 use crate::scene::{boundary_walls, road_strips};
 use crate::surface::RoadSurface;
 use crate::terrain::{Overpasses, RoadSample};
 use crate::track::Centreline;
-
-/// Why a point-to-point road that crosses over itself cannot be exported yet.
-pub const NO_OVERPASS: &str = "a road that passes over itself is not supported yet";
 
 impl Editor {
     /// `spec` with the land round `road` (the exported lap), the scene's kerbs, pit lane
@@ -42,7 +40,7 @@ impl Editor {
             let outlines = self.area_outlines(surface)?;
             sources.add_areas_beside(&ground.mesh, &outlines, &lane_seams);
         }
-        add_road(&mut sources, road, &spec.scene.kerbs)?;
+        add_road(&mut sources, road, &spec.scene.kerbs);
         let doc = self.document();
         let land = Landform::with_curves(doc.terrain_points(), doc.terrain_curves())
             .with_relief(doc.relief())
@@ -54,36 +52,37 @@ impl Editor {
             spec.scene.walls.extend(boundary_walls(&mesh));
         }
         spec.scene.land = Some(mesh);
+        // The bridges where the road passes over itself (T-220).
+        spec.scene.road_structure = road_bridge_beams(
+            road.frames(),
+            !road.is_open(),
+            &self.document().road_bridge(),
+        );
         Ok(spec)
     }
 }
 
 /// Adds the exported `road` with its `kerbs` to `sources`: a circuit's two edge loops,
-/// or a point-to-point road's outline (T-071).
-///
-/// # Errors
-/// [`ExportError::PointToPoint`] for a point-to-point road that passes over itself,
-/// whose bridge the land does not leave room under yet.
-fn add_road(
-    sources: &mut LandSources,
-    road: &Centreline,
-    kerbs: &KerbBands,
-) -> Result<(), ExportError> {
+/// or a point-to-point road's outline (T-071). Where the road passes over itself the
+/// land leaves room under the bridge decks (T-129, T-220).
+fn add_road(sources: &mut LandSources, road: &Centreline, kerbs: &KerbBands) {
     if !road.is_open() {
         sources.add_circuit(road, kerbs);
-        return Ok(());
+        return;
     }
+    // Step 1: which frames are bridge decks over another stretch of the road.
     let samples: Vec<RoadSample> = road.frames().iter().map(RoadSample::from_frame).collect();
-    if Overpasses::find(&samples).any() {
-        return Err(ExportError::PointToPoint(NO_OVERPASS));
-    }
-    sources.add_open_kerbed(road, kerbs, road_strips(road.frames()), &[]);
-    Ok(())
+    let overpasses = Overpasses::find(&samples);
+    let decks: Vec<bool> = (0..samples.len()).map(|i| overpasses.is_clear(i)).collect();
+    // Step 2: the outline, with the decks left as bridges.
+    sources.add_open_kerbed(road, kerbs, road_strips(road.frames()), &decks);
 }
 
 #[cfg(test)]
 mod boundary_tests;
 #[cfg(test)]
 mod falloff_tests;
+#[cfg(test)]
+mod open_tests;
 #[cfg(test)]
 mod tests;
