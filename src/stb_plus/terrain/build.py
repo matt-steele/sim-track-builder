@@ -71,6 +71,7 @@ class TerrainBuild:
         border_count: how many leading vertices are the ground's border.
         land_cover: the land-cover classes over the plan.
         rings: rings outside the border.
+        hull: (h, 2) the border's anticlockwise convex hull, plan (east, north).
 
     """
 
@@ -80,6 +81,7 @@ class TerrainBuild:
     border_count: int
     land_cover: LandCoverMap
     rings: int
+    hull: np.ndarray = field(repr=False)
 
 
 def ring_distances(first_m: float, growth: float, reach_m: float) -> list[tuple[float, float]]:
@@ -140,7 +142,7 @@ def build_terrain(
     )
     cover = LandCoverMap.from_artefact(sources.artefact)
     return TerrainBuild(
-        positions, np.vstack(triangles), distance_m, len(border), cover, len(rings) - 1
+        positions, np.vstack(triangles), distance_m, len(border), cover, len(rings) - 1, hull
     )
 
 
