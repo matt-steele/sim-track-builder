@@ -1,0 +1,129 @@
+"""Barrier shapes: cross-sections to sweep, and the small solids repeated along a wall.
+
+Sections are lists of (outward, down) points in metres, read from the road-facing
+face outward and from the wall's top downward; a down of `FOOT` means "the foot of the
+physics wall", so a section always reaches the ground the physics wall stands in.
+Nothing is ever in front of the face (outward < 0): the face is where the car hits.
+
+Posts and tyre stacks are separate solids placed at a fixed spacing along the wall,
+each built in a local frame (station point, outward vector, forward vector).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from stb_plus.build.road import UP
+
+FOOT = np.inf
+"""A section's down value meaning "at the physics wall's foot"."""
+CONCRETE_SECTION = np.array(
+    [[0.0, FOOT], [0.0, 0.05], [0.05, 0.0], [0.30, 0.0], [0.35, 0.05], [0.40, FOOT]]
+)
+"""Concrete wall: upright face, chamfered top, a back that leans out to a 0.4 m foot."""
+_W_BEAM = [[0.0, 0.0], [0.05, 0.08], [0.0, 0.155], [0.05, 0.23], [0.0, 0.31]]
+ARMCO_THICKNESS_M = 0.004
+"""Thickness of the armco rail's steel."""
+ARMCO_SECTION = np.array(
+    [*_W_BEAM[::-1], *[[o + ARMCO_THICKNESS_M, d] for o, d in _W_BEAM]], dtype=np.float64
+)
+"""Armco W-beam rail at the top of the wall: front from its foot up, then the back down."""
+FENCE_SECTION = np.array([[0.0, FOOT], [0.0, 0.0]])
+"""Catch fence: one upright panel from the foot to the top (drawn from both sides)."""
+TYRE_SIDES = 8
+"""Sides of each tyre stack's prism."""
+TYRE_RADIUS_M = 0.3
+"""Radius of a tyre stack."""
+BOX_FACES = (
+    (0, 1, 5, 4),
+    (1, 2, 6, 5),
+    (2, 3, 7, 6),
+    (3, 0, 4, 7),
+    (4, 5, 6, 7),
+)
+"""Box corners of each face (bottom ring 0-3, top ring 4-7), wound outward; no bottom."""
+
+
+@dataclass(frozen=True)
+class Solid:
+    """A small closed shape: positions (n, 3), UVs (n, 2) and triangles (k, 3)."""
+
+    positions: np.ndarray
+    uvs: np.ndarray
+    triangles: np.ndarray
+
+
+@dataclass(frozen=True)
+class Placement:
+    """Where a solid stands: foot point, level outward and forward unit vectors, height."""
+
+    foot: np.ndarray
+    out: np.ndarray
+    forward: np.ndarray
+    height_m: float
+
+
+def section_heights(section: np.ndarray, top: np.ndarray, bottom: np.ndarray) -> np.ndarray:
+    """Each section point's height (stations, points): below `top`, never under `bottom`."""
+    return np.asarray(np.maximum(top[:, None] - section[None, :, 1], bottom[:, None]))
+
+
+def perimeter_v(section: np.ndarray, heights: np.ndarray) -> np.ndarray:
+    """Distance round the section from its first point at each point (stations, points)."""
+    across = np.broadcast_to(section[None, :, 0], heights.shape)
+    step = np.hypot(np.diff(across, axis=1), np.diff(heights, axis=1))
+    return np.asarray(np.concatenate([np.zeros((len(heights), 1)), np.cumsum(step, axis=1)], 1))
+
+
+def box(where: Placement, along_m: float, across: tuple[float, float]) -> Solid:
+    """A post: `along_m` long, from `across[0]` to `across[1]` outward of the face."""
+    # Step 1: the eight corners; the bottom ring then the top ring, anticlockwise.
+    half = where.forward * along_m / 2.0
+    near, far = where.out * across[0], where.out * across[1]
+    ring = np.array([near - half, near + half, far + half, far - half]) + where.foot
+    corners = np.concatenate([ring, ring + UP * where.height_m])
+    # Step 2: four vertices per face so the edges stay sharp; UVs in metres / 2.
+    positions = np.concatenate([corners[list(face)] for face in BOX_FACES])
+    quad_uv = np.array([[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]])
+    uvs = np.tile(quad_uv, (len(BOX_FACES), 1)) * [along_m, where.height_m] / 2.0
+    starts = np.arange(len(BOX_FACES))[:, None] * 4
+    first, second = np.array([0, 1, 2]), np.array([0, 2, 3])
+    triangles = np.concatenate([starts + first, starts + second])
+    middle = where.foot + where.out * (across[0] + across[1]) / 2.0
+    return Solid(positions, uvs, _outward(positions, triangles, middle))
+
+
+def tyre_stack(where: Placement) -> Solid:
+    """A stack of tyres: a prism standing on `foot`, touching the face, its top capped."""
+    # Step 1: rings at the foot and the top, centred one radius behind the face.
+    angles = np.linspace(0.0, 2.0 * np.pi, TYRE_SIDES, endpoint=False)
+    centre = where.foot + where.out * TYRE_RADIUS_M
+    spokes = np.cos(angles)[:, None] * where.out + np.sin(angles)[:, None] * where.forward
+    bottom = centre + spokes * TYRE_RADIUS_M
+    top = bottom + UP * where.height_m
+    hub = centre + UP * where.height_m
+    positions = np.concatenate([bottom, top, top, hub[None]])
+    # Step 2: sides joining the rings, and a fan for the cap (its own ring, sharp rim).
+    n = TYRE_SIDES
+    i = np.arange(n)
+    j = (i + 1) % n
+    sides = np.concatenate([np.c_[i, j, j + n], np.c_[i, j + n, i + n]])
+    cap = np.c_[np.full(n, 3 * n), 2 * n + j, 2 * n + i]
+    triangles = np.concatenate([sides, cap])
+    u = np.r_[i / n, i / n, i / n, 0.0] * 2.0 * np.pi * TYRE_RADIUS_M / 2.0
+    v = np.r_[np.full(n, where.height_m / 2.0), np.zeros(2 * n + 1)]
+    return Solid(positions, np.c_[u, v], _outward(positions, triangles, centre))
+
+
+def _outward(positions: np.ndarray, triangles: np.ndarray, inside: np.ndarray) -> np.ndarray:
+    """`triangles` each wound so its normal points away from the point `inside` (level)."""
+    corners = positions[triangles]
+    normal = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+    away = corners.mean(axis=1) - inside
+    away[:, 1] = np.where(np.abs(normal[:, 1]) > np.abs(normal[:, [0, 2]]).max(axis=1), 1.0, 0)
+    flip = np.sum(normal * away, axis=1) < 0
+    fixed = triangles.copy()
+    fixed[flip] = fixed[flip][:, ::-1]
+    return fixed
