@@ -2,7 +2,7 @@
 
 **Done when:** the Cholla fixture goes from the published intermediate JSON to a `.blend` in headless Blender on Linux, with the physics meshes untouched, and a written list of what is still missing for a `.kn5` export.
 
-**Status:** PR 1 (foundation) open. Waiting for STB's emitted Cholla document; Matt is generating it.
+**Status:** PR 1 (foundation) and PR 2 (Cholla r2 fixture) open. Waiting on the terrain heightmap sidecar for the r2 packet.
 
 ## What exists now
 
@@ -12,7 +12,7 @@
 
 ## Next
 
-1. Add the emitted Cholla document when it arrives; validate it.
+1. Done in PR 2: the Cholla r2 document passes the pin and agrees with its export (grid dummies, physics names, lap length). Add `terrain_heights_f32le.bin` when it arrives.
 2. Blender layer: pin Blender 5.2 LTS, import the document headlessly, rebuild the road from the centreline conforming to the physics mesh (1 cm), Tier 1 materials, AO bake, save `.blend`; hash check on physics meshes.
 3. Gap list for the `.kn5` export.
 
