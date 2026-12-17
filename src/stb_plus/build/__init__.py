@@ -5,12 +5,15 @@ Public entry point of the `build` category; no Blender dependency.
 
 from stb_plus.build.axes import from_blender, to_blender
 from stb_plus.build.conform import DEFAULT_TOLERANCE_M, ConformReport, conform
+from stb_plus.build.edge_check import edge_problems
+from stb_plus.build.edges import EDGE_SURFACES, EdgeBuild, build_edges
 from stb_plus.build.export import (
     ExportReport,
     export_package,
     export_track,
     remove_earlier_export,
 )
+from stb_plus.build.kn5_edges import EDGE_GROUP, with_edges
 from stb_plus.build.kn5_export import (
     REPLACED_SURFACES,
     PolishedModel,
@@ -29,7 +32,7 @@ from stb_plus.build.physics import (
     physics_manifest,
     physics_meshes,
 )
-from stb_plus.build.plan import BuildPlan, MeshData, prepare
+from stb_plus.build.plan import BuildPlan, MeshData, edge_objects, prepare
 from stb_plus.build.road import COLUMNS, RoadGrid, chunk_rows, grid_faces, road_grid
 from stb_plus.build.road_atlas import ATLAS_PX, RoadAtlas, Strip, road_atlas
 from stb_plus.build.road_look import (
@@ -47,11 +50,14 @@ __all__ = [
     "COLUMNS",
     "DEFAULT_PACK",
     "DEFAULT_TOLERANCE_M",
+    "EDGE_GROUP",
+    "EDGE_SURFACES",
     "REPLACED_SURFACES",
     "ROAD_GROUP",
     "STOCK_SHADERS",
     "BuildPlan",
     "ConformReport",
+    "EdgeBuild",
     "ExportReport",
     "MeshData",
     "PhysicsMesh",
@@ -60,11 +66,14 @@ __all__ = [
     "RoadGrid",
     "RoadLook",
     "Strip",
+    "build_edges",
     "chunk_node_name",
     "chunk_rows",
     "conform",
     "default_look",
     "driving_surface",
+    "edge_objects",
+    "edge_problems",
     "export_package",
     "export_track",
     "from_blender",
@@ -86,5 +95,6 @@ __all__ = [
     "road_model",
     "road_textures",
     "to_blender",
+    "with_edges",
     "with_road",
 ]

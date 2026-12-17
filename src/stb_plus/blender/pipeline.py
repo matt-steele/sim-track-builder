@@ -1,12 +1,14 @@
 """The headless build: document plus AC package in, `.blend` and a JSON report out.
 
 Run inside Blender (see `scripts/blender/build.sh`). Steps: check the document's
-version, prepare the plan (outside-Blender logic), create the scene, apply Tier 1
-materials, bake AO into the road atlas, save, then reopen the saved file and check
-that every physics mesh came through unchanged. The baked atlas becomes the road's
-AO texture in the kn5. Last, the polished AC package is written beside the
-`.blend` (in a folder named after the track) and checked. Like the `.blend`, that
-folder is replaced on every run, so the build can run again into the same place.
+version, prepare the plan (outside-Blender logic), create the scene (road, physics,
+visual meshes, kerbs and barriers), apply Tier 1 materials, bake AO into the road
+atlas, save, then reopen the saved file and check that every physics mesh came
+through unchanged and every road chunk and edge mesh is there. The baked atlas
+becomes the road's AO texture in the kn5. Last, the polished AC package is written
+beside the `.blend` (in a folder named after the track) and checked. Like the
+`.blend`, that folder is replaced on every run, so the build can run again into the
+same place.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ from typing import Any
 import bpy
 import numpy as np
 
-from stb_plus.blender import materials
+from stb_plus.blender import edges, materials
 from stb_plus.blender.bake import AO_IMAGE, ATLAS_UV, add_uv_layer, ao_image, bake_ao
 from stb_plus.blender.objects import collection, mesh_object, mesh_vertices
 from stb_plus.build import (
@@ -68,6 +70,7 @@ def run(options: BuildOptions) -> dict[str, Any]:
     # Step 2: a clean scene, filled from the plan, baked into the atlas and saved.
     bpy.ops.wm.read_factory_settings(use_empty=True)
     road, physics = _populate(plan, atlas)
+    edges.add_edges(plan)
     if options.bake:
         hidden = [o for o in physics if o.get("stb_surface") in HIDDEN_IN_BAKE]
         look = replace(look, ao=bake_ao(road, hidden))
@@ -88,6 +91,7 @@ def run(options: BuildOptions) -> dict[str, Any]:
         "roadChunks": len(plan.road),
         "physicsMeshes": len(plan.physics),
         "visualMeshes": len(plan.visual),
+        "edgeMeshes": len(plan.edges.meshes) if plan.edges else 0,
         "conform": asdict(plan.conform) | {"passed": plan.conform.passed},
         "export": export.as_dict(),
         "problems": problems,
@@ -168,6 +172,7 @@ def verify(path: Path, plan: BuildPlan, baked: bool) -> list[str]:
             problems.append(f"road chunk {data.name} missing")
         elif ATLAS_UV not in obj.data.uv_layers:
             problems.append(f"road chunk {data.name} has no atlas UVs")
+    problems += edges.missing(plan)
     image = bpy.data.images.get(AO_IMAGE)
     if baked and (image is None or image.packed_file is None):
         problems.append(f"baked AO image {AO_IMAGE} is not in the saved file")

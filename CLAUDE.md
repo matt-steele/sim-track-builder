@@ -18,7 +18,7 @@ scripts/context.sh kn5 schema   # plus only the log lines on your topic
 | `contract/` | The pinned schema (`PIN.json` + `schema/`), the example document and the fixtures (`.stbtrack` sources and AC export zips, built from STB at the commit in `PIN.json`). Never edit the schema here. |
 | `src/stb_plus/core/` | Core library, no `bpy`: kn5 reader and writer, AI and ini readers, package sources (folder or zip), naming rules, surface height queries, DDS encoder and decoder, PNG reader, style packs. |
 | `src/stb_plus/contract/` | Pin check and document validation (schema plus rules the schema cannot express). |
-| `src/stb_plus/build/` | No `bpy`: road grid from the centreline, conformance to the physics road, physics meshes and their hashes, the build plan Blender turns into objects, the road atlas and road material, the polished kn5 and the package export with its output checks. |
+| `src/stb_plus/build/` | No `bpy`: road grid from the centreline, conformance to the physics road, physics meshes and their hashes, Tier 2 kerbs and barriers on the physics kerbs and walls, the build plan Blender turns into objects, the road atlas and road material, the polished kn5 and the package export with its output checks. |
 | `src/stb_plus/blender/` | The thin Blender layer (imports `bpy`): objects, Tier 1 materials, AO bake, the headless pipeline and its checks. Covered by the Blender CI job, not by unit tests. |
 | `src/stb_plus/cli.py` | `stb-plus validate`, `stb-plus inspect` and `stb-plus export`. |
 | `scripts/blender/` | `pins.env` (pinned Blender and checksum), `fetch.sh`, `build.sh` and the Blender entry script. |

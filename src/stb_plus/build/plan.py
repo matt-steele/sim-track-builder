@@ -15,6 +15,7 @@ import numpy as np
 
 from stb_plus.build.axes import to_blender
 from stb_plus.build.conform import DEFAULT_TOLERANCE_M, ConformReport, conform
+from stb_plus.build.edges import EdgeBuild, build_edges
 from stb_plus.build.physics import (
     driving_surface,
     physics_manifest,
@@ -46,6 +47,7 @@ class BuildPlan:
 
     `grid` is the conformed road in the kn5 frame, which the kn5 export writes from.
     `look` is what the road is drawn with; None means the default pack, unbaked.
+    `edges` holds the kerbs and barriers (kn5 frame) and the physics they cover.
     """
 
     road: list[MeshData]
@@ -55,6 +57,7 @@ class BuildPlan:
     conform: ConformReport
     grid: RoadGrid
     look: RoadLook | None = None
+    edges: EdgeBuild | None = None
 
 
 def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
@@ -93,7 +96,25 @@ def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
         if m.node.mesh is not None
     ]
     visual = visual_meshes(package)
-    return BuildPlan(road, physics, visual, physics_manifest(meshes), report, grid)
+    edges = build_edges(document, grid, meshes, tolerance)
+    manifest = physics_manifest(meshes)
+    return BuildPlan(road, physics, visual, manifest, report, grid, edges=edges)
+
+
+def edge_objects(plan: BuildPlan) -> list[MeshData]:
+    """The plan's kerbs and barriers as meshes to create, in Blender space."""
+    if plan.edges is None:
+        return []
+    return [
+        MeshData(
+            edge.name,
+            to_blender(edge.positions),
+            edge.triangles,
+            edge.uvs,
+            {"stb_role": "edge", "stb_element": edge.element, "stb_material": edge.material},
+        )
+        for edge in plan.edges.meshes
+    ]
 
 
 def visual_meshes(package: TrackPackage) -> list[MeshData]:

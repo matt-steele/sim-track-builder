@@ -3,6 +3,7 @@
 Each check tests a consequence, not the code that produced it: physics meshes keep
 every byte but the two render flags, nothing else in the editor's kn5 changed, the
 hidden road is covered by the polished road, every mesh fits AC1's limits, the
+hidden kerbs and walls are covered by the new edges (`edge_check`), the
 polished road is graphics only and drawn with a stock shader whose textures are all
 embedded and readable, every other file is copied unchanged, and the files the
 export adds (pack licences) are there as written.
@@ -15,6 +16,8 @@ from collections import Counter
 
 import numpy as np
 
+from stb_plus.build.edge_check import edge_problems
+from stb_plus.build.edges import EDGE_SURFACES
 from stb_plus.build.kn5_road import ROAD_GROUP
 from stb_plus.build.physics import (
     PhysicsMesh,
@@ -53,7 +56,9 @@ def output_problems(
     problems += flag_problems(meshes, replaced)
     # Step 2: everything else in the kn5 files, the new road, and the other files.
     problems += unchanged_node_problems(before, after, replaced)
-    problems += road_problems(after, [m for m in meshes if m.node.name in replaced])
+    hidden = [m for m in meshes if m.node.name in replaced]
+    problems += road_problems(after, [m for m in hidden if m.surface not in EDGE_SURFACES])
+    problems += edge_problems(after, [m for m in hidden if m.surface in EDGE_SURFACES])
     problems += file_problems(before, after, added)
     return problems
 
