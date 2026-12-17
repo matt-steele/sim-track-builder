@@ -1,6 +1,7 @@
 """Scatter in the build plan, the kn5 and the written package (T-41; FR-8, FR-13, FR-22)."""
 
 from dataclasses import replace
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -218,3 +219,20 @@ def test_with_terrain_the_scatter_also_stands_on_the_terrain(tmp_path):
     extras = terrain_extras(part.build)
     assert extras.triangles.shape == (len(part.build.triangles), 3, 3)
     assert extras.classes_at is not None
+
+
+def test_the_terrain_scatter_keeps_clear_of_the_props_footprints(tmp_path):
+    package = _package(tmp_path)
+    plan = prepare(_document(), package)
+    part = prepare_terrain(package, TerrainSources(), TerrainOptions(reach_m=200.0))
+    grown = with_terrain_scatter(replace(plan, terrain=part), package)
+    # A prop footprint (a 4 m square, sampled every metre) where scatter stood before.
+    points = np.concatenate([m.positions for m in grown.scatter.meshes])
+    spot = points[np.abs(points[:, [0, 2]] - 5.0).max(axis=1) > 60.0][0][[0, 2]]
+    square = np.stack(np.meshgrid(np.arange(-2.0, 2.5), np.arange(-2.0, 2.5)), -1)
+    occupied = square.reshape(-1, 2) + spot
+    props = SimpleNamespace(placement=SimpleNamespace(occupied=occupied))
+    kept = with_terrain_scatter(replace(plan, terrain=part, props=props), package)
+    for mesh in kept.scatter.meshes:
+        gaps = np.hypot(*(mesh.positions[:, None, [0, 2]] - occupied[None]).transpose(2, 0, 1))
+        assert gaps.min() > 0.5
