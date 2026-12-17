@@ -91,7 +91,7 @@ def with_road(kn5: Kn5, grid: RoadGrid, look: RoadLook) -> Kn5:
     """
     # Step 1: the atlas fixes the UVs and the detail scale.
     atlas = road_atlas(grid, look.pack.textures["detail"].tile_m)
-    textures, material = road_textures(look), road_material(atlas)
+    textures, material = road_textures(look), road_material(atlas, look.wear is not None)
     names = {t.name for t in textures} | {material.name}
     clash = names & ({t.name for t in kn5.textures} | {m.name for m in kn5.materials})
     if clash:

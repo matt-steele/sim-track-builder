@@ -2,13 +2,13 @@
 
 Run inside Blender (see `scripts/blender/build.sh`). Steps: check the document's
 version, prepare the plan (outside-Blender logic), create the scene (road, physics,
-visual meshes, kerbs and barriers), apply Tier 1 materials, bake AO into the road
-atlas, save, then reopen the saved file and check that every physics mesh came
-through unchanged and every road chunk and edge mesh is there. The baked atlas
-becomes the road's AO texture in the kn5. Last, the polished AC package is written
-beside the `.blend` (in a folder named after the track) and checked. Like the
-`.blend`, that folder is replaced on every run, so the build can run again into the
-same place.
+visual meshes, kerbs and barriers), apply Tier 1 materials (the road with its wear
+maps), bake AO into the road atlas, save, then reopen the saved file and check that
+every physics mesh came through unchanged and every road chunk and edge mesh is there.
+The baked atlas becomes the road's AO texture in the kn5. Last, the polished AC
+package is written beside the `.blend` (in a folder named after the track) and
+checked. Like the `.blend`, that folder is replaced on every run, so the build can run
+again into the same place.
 """
 
 from __future__ import annotations
@@ -22,21 +22,25 @@ from typing import Any
 import bpy
 import numpy as np
 
-from stb_plus.blender import edges, materials, scatter
+from stb_plus.blender import edges, materials, scatter, terrain
 from stb_plus.blender.bake import AO_IMAGE, ATLAS_UV, add_uv_layer, ao_image, bake_ao
 from stb_plus.blender.objects import collection, mesh_object, mesh_vertices
 from stb_plus.build import (
     ATLAS_PX,
     BuildPlan,
     RoadAtlas,
+    RoadLook,
     default_look,
     export_package,
     passthrough_problems,
     prepare,
+    prepare_terrain,
     remove_earlier_export,
     road_atlas,
+    terrain_sources,
+    worn_look,
 )
-from stb_plus.core import load_package, open_source
+from stb_plus.core import TrackPackage, load_package, open_source
 
 SUPPORTED_MAJOR = 0
 """Schema major version this build reads."""
@@ -54,6 +58,8 @@ class BuildOptions:
     package: Path
     output: Path
     bake: bool = True
+    terrain: Path | None = None
+    """Ingest artefact folder for the terrain's real heights and land cover."""
 
 
 def run(options: BuildOptions) -> dict[str, Any]:
@@ -64,14 +70,15 @@ def run(options: BuildOptions) -> dict[str, Any]:
     _check_version(document)
     source = open_source(options.package)
     package = load_package(source)
-    look = default_look()
     plan = prepare(document, package)
+    look = worn_look(default_look(), plan.grid, source)
+    sources = terrain_sources(document, options.document.parent, options.terrain)
+    plan = replace(plan, terrain=prepare_terrain(package, sources))
     atlas = road_atlas(plan.grid, look.pack.textures["detail"].tile_m)
     # Step 2: a clean scene, filled from the plan, baked into the atlas and saved.
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    road, physics = _populate(plan, atlas)
-    edges.add_edges(plan)
-    scatter.add_scatter(plan)
+    road, physics = _populate(plan, atlas, look)
+    _dress(plan, package)
     if options.bake:
         hidden = [o for o in physics if o.get("stb_surface") in HIDDEN_IN_BAKE]
         look = replace(look, ao=bake_ao(road, hidden))
@@ -87,7 +94,7 @@ def run(options: BuildOptions) -> dict[str, Any]:
     export = export_package(plan, package, source, options.output.parent)
     report = {
         "output": options.output.name,
-        "aoAtlas": _atlas_report(atlas, look.ao),
+        "aoAtlas": _atlas_report(atlas, look),
         "trackId": document["meta"]["trackId"],
         "roadChunks": len(plan.road),
         "physicsMeshes": len(plan.physics),
@@ -105,11 +112,20 @@ def run(options: BuildOptions) -> dict[str, Any]:
     return report
 
 
-def _atlas_report(atlas: RoadAtlas, ao: np.ndarray | None) -> dict[str, Any]:
-    """The AO atlas in the report: scale, and the darkest and mean AO if baked."""
+def _dress(plan: BuildPlan, package: TrackPackage) -> None:
+    """Adds the plan's Tier 2 dressing: kerbs and barriers, terrain and horizon, scatter."""
+    edges.add_edges(plan)
+    terrain.add_terrain(plan, package)
+    scatter.add_scatter(plan)
+
+
+def _atlas_report(atlas: RoadAtlas, look: RoadLook) -> dict[str, Any]:
+    """The AO atlas in the report: scale, wear size, and the darkest and mean AO if baked."""
+    ao = look.ao
     report: dict[str, Any] = {
         "metresPerTexel": round(atlas.metres_per_texel, 4),
         "detailUVMultiplier": round(atlas.detail_multiplier, 3),
+        "wearPx": look.wear.colour.shape[0] if look.wear is not None else 0,
         "baked": ao is not None,
     }
     if ao is not None:
@@ -128,13 +144,14 @@ def _check_version(document: dict[str, Any]) -> None:
 
 
 def _populate(
-    plan: BuildPlan, atlas: RoadAtlas
+    plan: BuildPlan, atlas: RoadAtlas, look: RoadLook
 ) -> tuple[list[bpy.types.Object], list[bpy.types.Object]]:
     """Creates the road, physics and visual objects; returns (road, physics).
 
-    Each road chunk gets its atlas UVs as a second UV layer, for the AO bake.
+    Each road chunk gets its atlas UVs as a second UV layer, for the AO bake and the
+    wear maps; the road material draws `look` as the kn5 will.
     """
-    asphalt = materials.asphalt(ao_image(ATLAS_PX))
+    asphalt = materials.asphalt(ao_image(ATLAS_PX), look, atlas.detail_multiplier)
     road_collection = collection(COLLECTIONS["road"])
     road = []
     for data, uvs in zip(plan.road, atlas.uvs, strict=True):
@@ -175,6 +192,11 @@ def verify(path: Path, plan: BuildPlan, baked: bool) -> list[str]:
         elif ATLAS_UV not in obj.data.uv_layers:
             problems.append(f"road chunk {data.name} has no atlas UVs")
     problems += edges.missing(plan)
+    for name in materials.WEAR_IMAGES.values():
+        wear = bpy.data.images.get(name)
+        if wear is None or wear.packed_file is None:
+            problems.append(f"wear image {name} is not in the saved file")
+    problems += terrain.missing(plan)
     problems += scatter.missing(plan)
     image = bpy.data.images.get(AO_IMAGE)
     if baked and (image is None or image.packed_file is None):
