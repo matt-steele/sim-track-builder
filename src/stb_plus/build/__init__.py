@@ -6,6 +6,7 @@ Public entry point of the `build` category; no Blender dependency.
 from stb_plus.build.axes import from_blender, to_blender
 from stb_plus.build.conform import DEFAULT_TOLERANCE_M, ConformReport, conform
 from stb_plus.build.edge_check import edge_problems
+from stb_plus.build.edge_look import EDGE_MATERIALS, EdgeLook
 from stb_plus.build.edges import EDGE_SURFACES, EdgeBuild, build_edges
 from stb_plus.build.export import (
     ExportOptions,
@@ -61,6 +62,7 @@ __all__ = [
     "DEFAULT_PACK",
     "DEFAULT_TOLERANCE_M",
     "EDGE_GROUP",
+    "EDGE_MATERIALS",
     "EDGE_SURFACES",
     "REPLACED_SURFACES",
     "ROAD_GROUP",
@@ -69,6 +71,7 @@ __all__ = [
     "BuildPlan",
     "ConformReport",
     "EdgeBuild",
+    "EdgeLook",
     "ExportOptions",
     "ExportReport",
     "MeshData",

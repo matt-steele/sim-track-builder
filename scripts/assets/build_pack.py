@@ -3,10 +3,10 @@
     python scripts/assets/build_pack.py assets/packs/tier1_asphalt
 
 For each texture in the pack's `pack.json`, downloads `source.url`, checks it
-against `source.md5`, converts it with `stb_plus.core.build_texture` (format and
-optional `meanLuma` from the manifest) and writes the DDS beside the manifest,
-then records the file's sha256 and the gain applied. Run it after changing a
-source; commit the result together with the manifest.
+against `source.md5`, converts it with `stb_plus.core.build_texture` by the
+entry's recipe (`format`, and the optional `sidePx`, `meanLuma` and `paint`), writes
+the DDS beside the manifest, then records the file's sha256 and the gain applied.
+Run it after changing a source; commit the result together with the manifest.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-from stb_plus.core import MANIFEST, build_texture
+from stb_plus.core import MANIFEST, build_texture, recipe_from
 
 TIMEOUT_S = 120
 """Seconds to wait for one download."""
@@ -38,9 +38,7 @@ def main(argv: list[str]) -> int:
     manifest = json.loads((folder / MANIFEST).read_text(encoding="utf-8"))
     for texture in manifest["textures"]:
         source = texture["source"]
-        data, gain = build_texture(
-            download(source["url"], source["md5"]), texture["format"], texture.get("meanLuma")
-        )
+        data, gain = build_texture(download(source["url"], source["md5"]), recipe_from(texture))
         (folder / texture["file"]).write_bytes(data)
         texture["sha256"] = hashlib.sha256(data).hexdigest()
         texture["gain"] = round(gain, 4)

@@ -1,0 +1,104 @@
+{
+  "name": "surfaces_runoff",
+  "description": "Run-off and service surfaces: gravel trap, sand trap, compacted limestone service road. Detail and detail normal for ksPerPixelMultiMap_NMDetail.",
+  "licence": "CC0-1.0",
+  "licenceFile": "LICENSE.txt",
+  "textures": [
+    {
+      "role": "gravelTrap",
+      "file": "gravel_floor_diff.dds",
+      "format": "BC1",
+      "tileM": 2.25,
+      "maxPx": 1024,
+      "source": {
+        "asset": "Gravel Floor",
+        "author": "Jenelle van Heerden, Matterfield",
+        "page": "https://polyhaven.com/a/gravel_floor",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/gravel_floor/gravel_floor_diff_1k.png",
+        "md5": "18332fff217d2534f60211e000ce63a3"
+      },
+      "sha256": "10331d56f08b8e4c1d299a79a5f5c3e81c37bc6999e755df472d6b5680518f58",
+      "measuredLuma": 137.3
+    },
+    {
+      "role": "gravelTrapNormal",
+      "file": "gravel_floor_nm.dds",
+      "format": "BC1",
+      "tileM": 2.25,
+      "maxPx": 512,
+      "source": {
+        "asset": "Gravel Floor",
+        "author": "Jenelle van Heerden, Matterfield",
+        "page": "https://polyhaven.com/a/gravel_floor",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/gravel_floor/gravel_floor_nor_dx_1k.png",
+        "md5": "d1b8763868c346f58b6b99aea7bdc2c2"
+      },
+      "sha256": "d0bc0ada97a0614e7c076acab28696922db18ec8e668504b207942cacbebcbf5",
+      "measuredLuma": 135.5
+    },
+    {
+      "role": "sandTrap",
+      "file": "dense_sand_diff.dds",
+      "format": "BC1",
+      "tileM": 1.8,
+      "maxPx": 1024,
+      "source": {
+        "asset": "Dense Sand",
+        "author": "Dimitrios Savva",
+        "page": "https://polyhaven.com/a/dense_sand",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dense_sand/dense_sand_diff_1k.png",
+        "md5": "cd859274e7d016469c5996b41cc95455"
+      },
+      "sha256": "49413afa2ecbd876e0848854611bc90ec76aee04f9379c8dbd7aa002cbd6504b",
+      "measuredLuma": 130.3
+    },
+    {
+      "role": "sandTrapNormal",
+      "file": "dense_sand_nm.dds",
+      "format": "BC1",
+      "tileM": 1.8,
+      "maxPx": 512,
+      "source": {
+        "asset": "Dense Sand",
+        "author": "Dimitrios Savva",
+        "page": "https://polyhaven.com/a/dense_sand",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dense_sand/dense_sand_nor_dx_1k.png",
+        "md5": "2620ed8b6352802a581745f093d14098"
+      },
+      "sha256": "a64427e329aac60990af1ecd5a3dd7ab9608fc8d113b520f4a4dd568b8c67385",
+      "measuredLuma": 137.4
+    },
+    {
+      "role": "serviceRoad",
+      "file": "stadium_limestone_gravel_floor_diff.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "maxPx": 1024,
+      "source": {
+        "asset": "Stadium Limestone Gravel Floor",
+        "author": "Dimitrios Savva",
+        "page": "https://polyhaven.com/a/stadium_limestone_gravel_floor",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/stadium_limestone_gravel_floor/stadium_limestone_gravel_floor_diff_1k.png",
+        "md5": "a52fdf5e03f122772c4b0b5588fc9369"
+      },
+      "sha256": "e25e54a8a97c528c38f527b391267893ff3b7505a040d463abb98be8b3cc16a2",
+      "measuredLuma": 166.3
+    },
+    {
+      "role": "serviceRoadNormal",
+      "file": "stadium_limestone_gravel_floor_nm.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "maxPx": 512,
+      "source": {
+        "asset": "Stadium Limestone Gravel Floor",
+        "author": "Dimitrios Savva",
+        "page": "https://polyhaven.com/a/stadium_limestone_gravel_floor",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/stadium_limestone_gravel_floor/stadium_limestone_gravel_floor_nor_dx_1k.png",
+        "md5": "e0030545e1f3fc7d1bcf354deaa4c73b"
+      },
+      "sha256": "80611dec349e51204249fd9a2675b45485449e203845e5411e8decff47a92a37",
+      "measuredLuma": 135.4
+    }
+  ]
+}

@@ -5,10 +5,12 @@ import pytest
 
 from stb_plus.build import barriers as barriers_module
 from stb_plus.build.barrier_parts import (
-    ARMCO_BAND_V,
-    FENCE_BAND_V,
+    CONCRETE,
+    FENCE,
     KINDS,
+    STEEL,
     TYRE_SPACING_M,
+    TYRES,
     _post,
 )
 from stb_plus.build.barrier_shapes import (
@@ -23,7 +25,6 @@ from stb_plus.build.barrier_shapes import (
 )
 from stb_plus.build.barriers import (
     WALL_FACE_TOLERANCE_M,
-    WALL_UV_ALONG_M,
     BarrierReport,
     barrier_meshes,
     build_barriers,
@@ -125,6 +126,10 @@ def test_box_is_closed_on_five_sides_and_faces_outward():
     post = box(where, 0.2, (0.1, 0.3))
     assert post.positions.shape == (20, 3)
     assert post.triangles.shape == (10, 3)
+    # UVs in metres: faces along are 0.2 wide, faces across 0.2 (0.1 to 0.3), all 1 m tall.
+    assert post.uvs[:, 0].max() == pytest.approx(0.2)
+    assert post.uvs[:16, 1].max() == pytest.approx(1.0)
+    assert post.uvs[16:].max() == pytest.approx(0.2)
     assert post.positions[:, 2].min() == pytest.approx(0.1)
     centre = np.array([0.0, 0.5, 0.2])
     corners = post.positions[post.triangles]
@@ -136,7 +141,14 @@ def test_box_is_closed_on_five_sides_and_faces_outward():
 def test_tyre_stack_touches_the_face_and_is_capped():
     where = Placement(np.zeros(3), np.array([0.0, 0.0, 1.0]), np.array([1.0, 0.0, 0.0]), 0.9)
     stack = tyre_stack(where)
-    assert stack.positions.shape == (3 * TYRE_SIDES + 1, 3)
+    assert stack.positions.shape == (3 * TYRE_SIDES + 3, 3)
+    # UVs in metres: u runs the whole way round without wrapping back, v up the side.
+    side = stack.uvs[: 2 * (TYRE_SIDES + 1)]
+    assert np.all(np.diff(side[: TYRE_SIDES + 1, 0]) > 0)
+    assert side[TYRE_SIDES, 0] == pytest.approx(2.0 * np.pi * 0.3)
+    assert sorted(set(side[:, 1].tolist())) == [0.0, 0.9]
+    corners = stack.uvs[stack.triangles[: 2 * TYRE_SIDES], 0]
+    assert np.all(np.ptp(corners, axis=1) < 2.0 * np.pi * 0.3 / 2.0)
     assert stack.positions[:, 2].min() == pytest.approx(0.0)
     assert stack.positions[:, 1].max() == pytest.approx(0.9)
     normals = face_normals(stack)
@@ -152,12 +164,14 @@ def test_concrete_wall_stands_on_the_physics_face_with_its_top_and_foot():
     assert report.face_max_m < 1e-9
     (mesh,) = meshes
     assert mesh.name == "polish_barrier_w1_0"
-    assert mesh.material == "wall_concrete"
+    assert mesh.material == CONCRETE
     # Nothing in front of the face (z = -9, the road is towards +z), top and foot exact.
     assert mesh.positions[:, 2].max() == pytest.approx(-9.0)
     assert mesh.positions[:, 1].max() == pytest.approx(2.0)
     assert mesh.positions[:, 1].min() == pytest.approx(-0.3)
-    assert mesh.uvs[:, 0].min() == pytest.approx(1.0 / WALL_UV_ALONG_M)
+    # UVs in metres: u is the distance along (the wall starts at s = 1), v round it.
+    assert mesh.uvs[:, 0].min() == pytest.approx(1.0)
+    assert mesh.uvs[:, 1].max() > 2.0
 
 
 def test_concrete_faces_point_out_of_the_solid_on_both_sides():
@@ -184,23 +198,29 @@ def test_every_kind_builds_its_parts():
             assert mesh.triangles.max() < len(mesh.positions)
             assert len(mesh.uvs) == len(mesh.positions)
     tyres = barrier_meshes(wall(kind="tyreWall"), frame)
-    assert len(tyres[0].positions) == (3 * TYRE_SIDES + 1) * len(
+    assert len(tyres[0].positions) == (3 * TYRE_SIDES + 3) * len(
         np.arange(1.0 + TYRE_SPACING_M / 2, 21.0, TYRE_SPACING_M)
     )
     fence, back, fence_posts = barrier_meshes(wall(kind="catchFence"), frame)
     # The back panel stands just behind the front one, never on it.
     assert fence.positions[:, 2].max() == pytest.approx(-9.0)
     assert back.positions[:, 2].max() == pytest.approx(-9.0 - FENCE_GAP_M)
-    assert set(fence_posts.uvs[:, 1]) == {FENCE_BAND_V}
+    assert (fence.material, fence_posts.material) == (FENCE, STEEL)
     rail, posts = barrier_meshes(wall(kind="armco"), frame)
-    assert set(rail.uvs[:, 1]) == {ARMCO_BAND_V}
-    assert set(posts.uvs[:, 1]) == {ARMCO_BAND_V}
+    assert {rail.material, posts.material} == {STEEL}
+    # The rail's v runs round the W-beam (about 0.7 m of steel), no longer one band.
+    assert rail.uvs[:, 1].max() > 0.6
 
 
-def test_every_part_draws_with_its_own_kinds_material():
-    # The editor writes wall_<kind> only for the kinds a track uses (T-30; FR-7).
-    for kind, parts in KINDS.items():
-        assert {p.material for p in parts} == {f"wall_{kind.lower()}"}
+def test_every_part_draws_with_what_it_is_made_of():
+    # T-36: the edges pack's materials, which the export adds itself (FR-7, FR-9).
+    made_of = {kind: {p.material for p in parts} for kind, parts in KINDS.items()}
+    assert made_of == {
+        "concrete": {CONCRETE},
+        "armco": {STEEL},
+        "tyreWall": {TYRES},
+        "catchFence": {FENCE, STEEL},
+    }
 
 
 def test_unknown_kind_is_refused():
