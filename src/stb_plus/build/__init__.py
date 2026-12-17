@@ -63,7 +63,7 @@ from stb_plus.build.road_look import (
 )
 from stb_plus.build.runoff_plan import runoff_objects
 from stb_plus.build.scatter_site import scatter_site, track_scatter
-from stb_plus.build.terrain_check import terrain_problems
+from stb_plus.build.terrain_check import terrain_problems, terrain_report
 from stb_plus.build.terrain_plan import (
     TerrainPart,
     prepare_terrain,
@@ -147,6 +147,7 @@ __all__ = [
     "terrain_licences",
     "terrain_objects",
     "terrain_problems",
+    "terrain_report",
     "terrain_sources",
     "to_blender",
     "track_dressing",

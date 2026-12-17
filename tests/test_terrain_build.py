@@ -13,6 +13,7 @@ from stb_plus.terrain import (
     TerrainOptions,
     TerrainSources,
     build_terrain,
+    detailed_distances,
     ground_border,
     heightmap_field,
     ring_distances,
@@ -50,7 +51,7 @@ def test_flat_square_ground_gets_a_flat_ring_sharing_its_border():
     assert np.allclose(built.positions[:, 1], 5.0)
     assert np.all(doubled_areas(built.positions, built.triangles) > 0.0)
     assert built.distance_m.max() == pytest.approx(100.0)
-    assert built.rings == len(ring_distances(5.0, 1.3, 100.0))
+    assert built.rings == len(detailed_distances(5.0, TerrainOptions(reach_m=100.0)))
 
 
 def test_far_ground_takes_the_artefact_heights_relative_to_the_border():
@@ -83,7 +84,7 @@ def test_cholla_terrain_meets_the_physics_ground_and_faces_up():
     assert np.all(doubled_areas(built.positions, built.triangles) > 0.0)
     # Every vertex but the border's is used, and the mesh stays under 65,536 per chunk later.
     assert len(np.unique(built.triangles)) == len(built.positions)
-    assert len(built.positions) < 20_000
+    assert len(built.positions) < 40_000
     # The ring next to the border continues it: its rise from the nearest border vertex
     # is the document's own rise there, give or take 0.5 m.
     distance = built.distance_m
@@ -93,3 +94,18 @@ def test_cholla_terrain_meets_the_physics_ground_and_faces_up():
     field = heightmap_field(document, CHOLLA)
     rise = field.bilinear(ring[:, 0], ring[:, 2]) - field.bilinear(nearest[:, 0], nearest[:, 2])
     assert np.abs(ring[:, 1] - nearest[:, 1] - rise).max() < 0.5
+
+
+def test_rings_stay_fine_where_the_documents_heights_count():
+    options = TerrainOptions(reach_m=1000.0, detail_m=10.0)
+    rings = detailed_distances(4.0, options)
+    steps = {round(d, 6): s for d, s in rings}
+    near = [s for d, s in rings if d <= 400.0]
+    assert max(near) <= 10.0 + 1e-9
+    assert 400.0 in steps  # a ring exactly where the document's heights stop counting
+    assert rings[-1][0] == pytest.approx(1000.0)
+    assert next(s for d, s in rings if d > 400.0) > 10.0  # then growing again
+    # A reach inside the detailed zone ends there, with no sliver ring.
+    short = detailed_distances(4.0, TerrainOptions(reach_m=25.0))
+    assert short[-1][0] == pytest.approx(25.0)
+    assert min(s for _, s in short) >= 4.0

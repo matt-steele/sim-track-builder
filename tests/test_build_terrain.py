@@ -19,6 +19,7 @@ from stb_plus.build import (
     terrain_licences,
     terrain_objects,
     terrain_problems,
+    terrain_report,
     terrain_sources,
     with_terrain,
 )
@@ -221,6 +222,9 @@ def test_export_track_writes_and_checks_the_terrain(tmp_path):
     written = load_package(open_source(tmp_path / "out" / "demo"))
     names = {g.name for g in written.models[0].kn5.root.children}
     assert {TERRAIN_GROUP, HORIZON_GROUP} <= names
+    assert report["terrain"]["built"]
+    assert report["terrain"]["seamPassed"]
+    assert not report["terrain"]["realData"]
 
 
 def test_editor_colours_fall_back_to_bare_under_white(cholla):
@@ -239,3 +243,15 @@ def test_editor_colours_fall_back_to_bare_under_white(cholla):
     ground, macro = editor_colours(package, gone)
     assert np.array_equal(ground, bare)
     assert macro.tolist() == [255.0] * 3
+
+
+def test_terrain_report_says_what_was_built_and_whether_it_fits(demo):
+    _, part = demo
+    assert terrain_report(None, []) == {"built": False}
+    line = terrain_report(part, ["something else"])
+    assert line["vertices"] == len(part.build.positions)
+    assert line["horizonTriangles"] == len(part.horizon.build.triangles)
+    assert line["seamPassed"]
+    assert not terrain_report(part, ["horizon seam: 3 terrain edge vertices"])["seamPassed"]
+    alone = terrain_report(replace(part, horizon=None), [])
+    assert alone["horizonTriangles"] == 0

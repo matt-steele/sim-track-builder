@@ -28,6 +28,9 @@ DEFAULT_GROWTH = 1.3
 """Each ring's step outwards is this many times the one before."""
 MAX_SPACING_M = 250.0
 """Coarsest spacing of vertices along a ring, metres."""
+DETAIL_M = 10.0
+"""Ring step and vertex spacing while the document's heights still count, metres: the
+document's heightmap spacing, so its hills keep their crests (no saw-tooth skyline)."""
 
 
 @dataclass(frozen=True)
@@ -37,6 +40,8 @@ class TerrainOptions:
     Attributes:
         reach_m: distance from the border to the outermost ring, metres.
         growth: ratio of each ring step to the one before.
+        detail_m: ring step and vertex spacing (about) out to where the document's
+            heights stop counting (`heights.hold_m + heights.blend_m`).
         heights: where heights come from and how they hand over (sources are set by
             `build_terrain`; only the distances here are used).
 
@@ -44,6 +49,7 @@ class TerrainOptions:
 
     reach_m: float = DEFAULT_REACH_M
     growth: float = DEFAULT_GROWTH
+    detail_m: float = DETAIL_M
     heights: HeightModel = field(default_factory=HeightModel)
 
 
@@ -103,6 +109,31 @@ def ring_distances(first_m: float, growth: float, reach_m: float) -> list[tuple[
     return out
 
 
+def detailed_distances(first_m: float, options: TerrainOptions) -> list[tuple[float, float]]:
+    """(distance, step) of each ring, finer where the document's heights count.
+
+    Steps grow from `first_m` but stay about `options.detail_m` (the last one, merged
+    to avoid a sliver, up to 1.5 times it) out to where the document's heights stop
+    counting (hold plus blend), then grow on to the reach.
+    """
+    near_m = min(options.heights.hold_m + options.heights.blend_m, options.reach_m)
+    out, distance, step = [], 0.0, first_m
+    while near_m - distance > 1e-9:
+        step = min(step, options.detail_m)
+        # why: a last step under half a step would make a thin sliver ring; merge it.
+        if near_m - distance < 1.5 * step:
+            step = near_m - distance
+        distance += step
+        out.append((distance, step))
+        step *= options.growth
+    if options.reach_m - distance > 1e-9:
+        # why: a merged last fine step can be short; grow on from the fine step itself.
+        step = max(step, options.detail_m * options.growth)
+        tail = ring_distances(step, options.growth, options.reach_m - distance)
+        out += [(distance + d, s) for d, s in tail]
+    return out
+
+
 def build_terrain(
     pieces: Sequence[Piece], sources: TerrainSources, options: TerrainOptions | None = None
 ) -> TerrainBuild:
@@ -121,7 +152,7 @@ def build_terrain(
     first = border_ring(plan[on_hull], hull)
     spacing = float(np.median(np.linalg.norm(np.diff(plan, axis=0), axis=1)))
     rings: list[Ring] = [first]
-    for distance, step in ring_distances(spacing, options.growth, options.reach_m):
+    for distance, step in detailed_distances(spacing, options):
         rings.append(grown_ring(hull, distance, float(np.clip(step, spacing, MAX_SPACING_M))))
     # Step 2: one vertex list (the border first, in its own order) and the triangles.
     on_ring = np.roll(np.flatnonzero(on_hull), -first.start)
