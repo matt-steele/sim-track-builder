@@ -17,6 +17,7 @@ import numpy as np
 from stb_plus.ingest import TerrainArtefact
 from stb_plus.terrain.border import Piece, ground_border
 from stb_plus.terrain.cover import LandCoverMap
+from stb_plus.terrain.detail import relief_detail
 from stb_plus.terrain.field import GridField
 from stb_plus.terrain.heights import HeightModel, Seam, Spots, terrain_heights
 from stb_plus.terrain.pockets import ON_HULL_M, hull_gap, pocket_triangles
@@ -51,6 +52,8 @@ class TerrainOptions:
             `build_terrain`; only the distances here are used).
         paint_px: side of the ground's masks, macros and relief, texels (a power of
             two; `look.paint_terrain`).
+        relief_detail: add the small knolls, ribs and swales (`detail`) beyond the
+            border; off, the terrain follows its height sources alone.
 
     """
 
@@ -59,6 +62,7 @@ class TerrainOptions:
     detail_m: float = DETAIL_M
     heights: HeightModel = field(default_factory=HeightModel)
     paint_px: int = PAINT_PX
+    relief_detail: bool = True
 
 
 @dataclass(frozen=True)
@@ -184,7 +188,10 @@ def build_terrain(
     xz = np.c_[outside[:, 0], -outside[:, 1]]
     seam = Seam(border[on_ring], first.u, total)
     spots = Spots(xz, np.concatenate([r.u for r in rings[1:]]), distance_m[len(plan) :])
-    positions = np.vstack([border, np.c_[xz[:, 0], terrain_heights(model, seam, spots), xz[:, 1]]])
+    heights = terrain_heights(model, seam, spots)
+    if options.relief_detail:
+        heights = heights + relief_detail(xz, spots.distance_m)
+    positions = np.vstack([border, np.c_[xz[:, 0], heights, xz[:, 1]]])
     cover = LandCoverMap.from_artefact(sources.artefact)
     count = len(rings) - 1
     return TerrainBuild(

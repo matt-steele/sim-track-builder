@@ -26,6 +26,9 @@ AO_DEPTH_SCALE = 0.25
 """Depth below the surroundings, as a share of the radius, that counts as fully occluded."""
 AO_STRENGTH = 0.45
 """How dark full occlusion makes the ground: the share of light it takes away."""
+MAX_SUBDIVISIONS = 48
+"""Most steps a triangle's edge is cut into by `surface_samples` (far, huge triangles
+are smooth; the push-pull fills between their samples)."""
 
 
 @dataclass(frozen=True)
@@ -45,19 +48,58 @@ class Relief:
 
     def light_at(self, x: np.ndarray, z: np.ndarray) -> np.ndarray:
         """Ambient light at kn5 points (x, z), bilinear; points outside take the edge's."""
-        side = self.light.shape[0]
-        uv = self.frame.uv(np.ravel(x), np.ravel(z))
-        col = np.clip(uv[:, 0] * side - 0.5, 0.0, side - 1.0)
-        row = np.clip(uv[:, 1] * side - 0.5, 0.0, side - 1.0)
-        c0, r0 = (
-            np.minimum(col.astype(np.int64), side - 2),
-            np.minimum(row.astype(np.int64), side - 2),
-        )
-        fc, fr = col - c0, row - r0
-        grid = self.light
-        top = grid[r0, c0] * (1.0 - fc) + grid[r0, c0 + 1] * fc
-        bottom = grid[r0 + 1, c0] * (1.0 - fc) + grid[r0 + 1, c0 + 1] * fc
-        return np.asarray((top * (1.0 - fr) + bottom * fr).reshape(np.shape(x)))
+        return sample_grid(self.light, self.frame, x, z)
+
+
+def sample_grid(grid: np.ndarray, frame: MacroFrame, x: np.ndarray, z: np.ndarray) -> np.ndarray:
+    """A square raster over `frame` read at kn5 points (x, z), bilinear between texel centres.
+
+    Points outside the frame take the nearest edge texel's value. Returns the shape of `x`.
+    """
+    side = grid.shape[0]
+    uv = frame.uv(np.ravel(x), np.ravel(z))
+    col = np.clip(uv[:, 0] * side - 0.5, 0.0, side - 1.0)
+    row = np.clip(uv[:, 1] * side - 0.5, 0.0, side - 1.0)
+    c0, r0 = (
+        np.minimum(col.astype(np.int64), side - 2),
+        np.minimum(row.astype(np.int64), side - 2),
+    )
+    fc, fr = col - c0, row - r0
+    top = grid[r0, c0] * (1.0 - fc) + grid[r0, c0 + 1] * fc
+    bottom = grid[r0 + 1, c0] * (1.0 - fc) + grid[r0 + 1, c0 + 1] * fc
+    return np.asarray((top * (1.0 - fr) + bottom * fr).reshape(np.shape(x)))
+
+
+def surface_samples(positions: np.ndarray, triangles: np.ndarray, spacing_m: float) -> np.ndarray:
+    """(n, 3) points over the triangles of a mesh, no further apart than about `spacing_m`.
+
+    Splatting a mesh's vertices alone leaves the texels between them empty, and the
+    push-pull then fills them in blocks: a ground of long thin triangles (the editor's
+    rows) shows as stripes. Each triangle is cut into a barycentric grid of `k` steps
+    a side, `k` from its longest edge (at most `MAX_SUBDIVISIONS`); the vertices come
+    first. Raises ValueError for a spacing that is not positive.
+    """
+    if spacing_m <= 0.0:
+        raise ValueError(f"sample spacing must be positive, got {spacing_m}")
+    if len(triangles) == 0:
+        return np.asarray(positions, dtype=np.float64)
+    # Step 1: each triangle's step count from its longest edge.
+    corners = positions[triangles]
+    edges = np.linalg.norm(corners - np.roll(corners, 1, axis=1), axis=2).max(axis=1)
+    steps = np.clip(np.ceil(edges / spacing_m), 1, MAX_SUBDIVISIONS).astype(np.int64)
+    # Step 2: triangles with the same count share one barycentric grid (its corners
+    # left out: the vertices are already in; shared edge points only count twice).
+    out = [np.asarray(positions, dtype=np.float64)]
+    for k in np.unique(steps[steps > 1]):
+        i, j = np.meshgrid(np.arange(k + 1), np.arange(k + 1), indexing="ij")
+        corner = ((i == 0) | (i == k)) & ((j == 0) | (j == k))
+        keep = (i + j <= k) & ~corner
+        a, b = i[keep] / k, j[keep] / k
+        c = corners[steps == k]
+        out.append(np.einsum("s,tc->tsc", 1.0 - a - b, c[:, 0]).reshape(-1, 3)
+                   + np.einsum("s,tc->tsc", a, c[:, 1]).reshape(-1, 3)
+                   + np.einsum("s,tc->tsc", b, c[:, 2]).reshape(-1, 3))  # fmt: skip
+    return np.vstack(out)
 
 
 def splat(frame: MacroFrame, side: int, points: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

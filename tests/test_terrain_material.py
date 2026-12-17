@@ -127,7 +127,7 @@ def test_paint_frames_the_whole_terrain_and_restyles_the_editors_ground():
     ground = sheet((0.0, 40.0, -40.0, 0.0), 4)
     terrain = build_terrain([ground], TerrainSources())
     look = terrain_look("arid", EditorGround(EDITOR, FRAME, "track.kn5"))
-    paint = paint_terrain(terrain, look, ground[0], side=16)
+    paint = paint_terrain(terrain, look, [ground], side=16)
     assert paint.uvs.shape == (len(terrain.positions), 2)
     assert paint.uvs.min() >= 0.0
     assert paint.uvs.max() <= 1.0
@@ -147,6 +147,6 @@ def test_paint_frames_the_whole_terrain_and_restyles_the_editors_ground():
 def test_paint_without_an_editor_ground_paints_the_terrain_alone():
     ground = sheet((0.0, 40.0, -40.0, 0.0), 4)
     terrain = build_terrain([ground], TerrainSources())
-    paint = paint_terrain(terrain, default_terrain_look(), ground[0], side=8)
+    paint = paint_terrain(terrain, default_terrain_look(), [ground], side=8)
     assert paint.editor is None
     assert paint.uvs.max() <= 1.0

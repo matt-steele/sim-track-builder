@@ -92,6 +92,12 @@ def ground_meshes(meshes: list[PhysicsMesh]) -> list[PhysicsMesh]:
     return [m for m in meshes if m.node.mesh is not None and m.surface not in GROUND_EXCLUDED]
 
 
+def ground_piece(mesh: PhysicsMesh) -> Piece:
+    """A ground mesh as the terrain core reads it: kn5 positions and (m, 3) triangles."""
+    assert mesh.node.mesh is not None  # why: ground_meshes keeps mesh nodes only
+    return mesh.world_positions(), mesh.node.mesh.indices.reshape(-1, 3).astype(np.int64)
+
+
 def editor_ground(package: TrackPackage, ground: list[PhysicsMesh]) -> EditorGround | None:
     """The editor's ground material and UV frame, or None when the ground has neither."""
     kn5s = {model.file: model.kn5 for model in package.models}
@@ -143,11 +149,7 @@ def prepare_terrain(
     """
     # Step 1: the ground, as the terrain core reads it.
     ground = ground_meshes(physics_meshes(package))
-    pieces: list[Piece] = [
-        (m.world_positions(), m.node.mesh.indices.reshape(-1, 3).astype(np.int64))
-        for m in ground
-        if m.node.mesh is not None
-    ]
+    pieces: list[Piece] = [ground_piece(m) for m in ground]
     # Step 2: the mesh, then the paint of it and of the editor's ground.
     terrain = build_terrain(pieces, sources, options)
     border = terrain.positions[: terrain.border_count]
@@ -166,9 +168,9 @@ def painted_part(
     """
     ground = ground_meshes(physics_meshes(package))
     look = replace(terrain_look(region, editor_ground(package, ground)), verges=sources.verges)
-    points = np.vstack([m.world_positions() for m in ground])
+    pieces = [ground_piece(m) for m in ground]
     painted = replace(
-        part, paint=paint_terrain(part.build, look, points, part.paint_px), region=region
+        part, paint=paint_terrain(part.build, look, pieces, part.paint_px), region=region
     )
     return replace(painted, horizon=horizon_part(painted, sources, look))
 
