@@ -56,9 +56,18 @@ def band_lookup(document: Mapping[str, Any], grid: RoadGrid) -> BandLookup | Non
     return in_band
 
 
+def replaces_editor_trees(scatter: ScatterBuild | None) -> bool:
+    """Whether the scatter's band trees stand in for the editor's tree cards.
+
+    Only when the pack replaces them and the document has tree bands for its trees to
+    stand in: with no bands, hiding the editor's cards would leave no trees at all.
+    """
+    return scatter is not None and scatter.pack.replaces_trees and scatter.site.in_band is not None
+
+
 def hidden_trees(scatter: ScatterBuild | None, package: TrackPackage) -> list[str]:
     """Names of the editor's tree meshes to hide: all of them when the pack replaces them."""
-    if scatter is None or not scatter.pack.replaces_trees:
+    if not replaces_editor_trees(scatter):
         return []
     return sorted(
         node.name

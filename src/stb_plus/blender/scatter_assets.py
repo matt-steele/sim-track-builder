@@ -204,6 +204,9 @@ def card_camera(
     scene.collection.objects.link(camera)
     scene.camera = camera
     camera.data.type = "ORTHO"
+    # why: ortho_scale spans the picture's larger side by default; a tall cell (trees)
+    # must still be `size_m` wide, so the scale is pinned to the width.
+    camera.data.sensor_fit = "HORIZONTAL"
     camera.data.ortho_scale = size_m
     right, toward = view_axes(turn_deg or 0.0)
     if turn_deg is None:

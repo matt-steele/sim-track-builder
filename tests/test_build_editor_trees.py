@@ -44,8 +44,9 @@ def test_no_bands_means_no_lookup():
     assert band_lookup({"scenery": [_band("middle", [0, 1]), "x"]}, _grid()) is None
 
 
-def _scatter(replaces):
-    return SimpleNamespace(pack=SimpleNamespace(replaces_trees=replaces))
+def _scatter(replaces, bands=True):
+    site = SimpleNamespace(in_band=(lambda edge, distance: edge) if bands else None)
+    return SimpleNamespace(pack=SimpleNamespace(replaces_trees=replaces), site=site)
 
 
 def _package(tmp_path):
@@ -57,6 +58,8 @@ def test_the_editor_trees_are_hidden_only_when_the_pack_replaces_them(tmp_path):
     assert hidden_trees(_scatter(True), package) == ["TREES_0"]
     assert hidden_trees(_scatter(False), package) == []
     assert hidden_trees(None, package) == []
+    # With no tree bands the pack's trees have nowhere to stand: the editor's stay.
+    assert hidden_trees(_scatter(True, bands=False), package) == []
 
 
 def test_a_hidden_tree_that_still_draws_is_a_problem():
@@ -67,9 +70,11 @@ def test_a_hidden_tree_that_still_draws_is_a_problem():
     assert hidden_drawn_problems(nodes, frozenset()) == []
 
 
-def _desert():
+def _desert(bands=True):
     document = _document()
     document["meta"]["details"] = {"tags": ["desert"]}
+    if bands:
+        document["scenery"] = [_band("left", [0.0, 50.0])]
     return document
 
 
@@ -78,8 +83,11 @@ def test_the_blend_draws_no_editor_trees_on_an_arid_track(tmp_path):
     arid = prepare(_desert(), package)
     assert "TREES_0" in [v.name for v in arid.visual]
     assert "TREES_0" not in [v.name for v in shown_visuals(arid)]
+    # A green track with no tree bands keeps the editor's trees, as does an arid one.
     green = prepare(_document(), package)
     assert shown_visuals(green) == green.visual
+    bare = prepare(_desert(bands=False), package)
+    assert shown_visuals(bare) == bare.visual
     assert shown_visuals(replace(green, scatter=None)) == green.visual
 
 

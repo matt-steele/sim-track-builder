@@ -101,13 +101,21 @@ def test_a_rule_naming_a_missing_model_is_refused(tmp_path):
         load_scatter_pack(_copy(tmp_path, change))
 
 
-def test_the_temperate_pack_keeps_the_editor_trees_and_draws_scans():
+def test_the_temperate_pack_replaces_the_editor_trees_with_scanned_band_trees():
     pack = load_scatter_pack(DEFAULT_PACK.parent / "tier2_scatter_temperate")
-    assert [rule.kind for rule in pack.settings.rules] == ["grass", "shrub", "rock", "boulder"]
-    assert pack.replaces_trees is False
+    kinds = [rule.kind for rule in pack.settings.rules]
+    assert kinds == ["grass", "shrub", "rock", "boulder", "tree"]
+    # Like the desert's, its trees stand only in the editor's tree bands, in place of its cards.
+    assert [r.kind for r in pack.settings.rules if r.in_bands] == ["tree"]
+    assert pack.replaces_trees is True
+    assert pack.looks["tree"].alpha_ref == 0.5
     assert pack.style.licence == "CC0-1.0"
     for rule in pack.settings.rules:
         assert len(pack.shapes(rule)) == rule.variants
+    # Pines and a fir tower over the broadleaf: cards keep each scan's own height.
+    heights = [s.positions[:, 1].max() for s in pack.shapes(pack.settings.rules[-1])]
+    assert max(heights) > 12.0
+    assert min(heights) > 3.0
 
 
 RECIPE_SLACK = 1.25
