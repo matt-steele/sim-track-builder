@@ -1,7 +1,7 @@
 # Reviewer thread handoff
 
-**Updated:** 2026-12-17 09:10 UTC
-**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueV8hKWJdWw4bGUgi1wjzaZTK ("CODE REVIEW AND MERGE", fourth thread of 2026-12-17; cycled at 15 / 15, replaced by the next reviewer thread)
+**Updated:** 2026-12-17 12:10 UTC
+**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueVUU4cauVQuLn2GdTkvNgxzh ("CODE REVIEW AND MERGE", fifth thread of 2026-12-17)
 
 ## Standing instructions
 
@@ -16,19 +16,18 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 
 ## Current state
 
-- PRs merged by this thread (fourth reviewer thread of 2026-12-17): 15 / 15 (done). Merged: handoff note #418, docs #413, pit crossing warnings #417 (T-195, T-214) and wrap-up #421, Cholla ground gap #415 (T-249, after a blocking fix: `snapped_outlines` snapped across clusters while the mesh snaps per cluster) and wrap-up #426, quiet land panics #422 (T-255), extreme widths #419 (clamped on open), selection card steps aside while driving #423 (T-259), dialogs fit the window and short pit warning #425 (T-260, T-261), structures #408, #411, #412, #414 (T-047), and main's clippy fix #428.
-- Open queue at handoff, for the next reviewer:
-  - **Scenery: simple structures (5/5) collision** #416: reviewed (COMMENT, no findings), green when last checked; retarget to `main` (a 422 is harmless; it may already target main), skim commits after my review, merge. It edits `0.1.2/schema.json` (adds `collides`), which #411 published to main an hour earlier; accepted because nothing has consumed 0.1.2 yet.
-  - **Export: aerial photo in the Blender packet** #420: sent back. Its `0.1.3/schema.json` was copied from #411's 0.1.2 and lacks #416's `collides` (structure has `additionalProperties: false`). It must merge main after #416, copy 0.1.3 from the final 0.1.2, and retarget to `main`; then review the aerial part (not reviewed yet).
-  - **Export: problems show where and flag live** #427 (T-256, T-257, T-258): not reviewed; needs main merged in after #428.
-  - **Dev tooling: tester installers** #424: not reviewed. Adds `.github/workflows/release.yml`: CI-permission review (token permissions, triggers, secrets) before merge; escalate anything about secrets to Matt.
-  - This note's PR.
-- Follow-up nits from this thread's reviews (not blocking): `PitWarning::fmt_no_room` matches its own variant with an impossible `else`; `GlobalDialog.show` writes the shrunk size back so a dialog never grows again in a bigger window; `quiet_catch` silences every panic in the land build, not only spade's; schema README says an optional field is a minor bump but 0.1.1 and 0.1.2 were patch bumps.
+- PRs merged by this thread (fifth reviewer thread of 2026-12-17): 12 / 15. Merged: handoff note #429, structures collision #416 (T-047), export problems with their place on the lap #427 (T-256 to T-258), tester installers and release workflow #424 (CI-permission read: read-only token except the tag-only publish job, no secrets, downloads pinned by SHA-256), aerial photo in the Blender packet #420 (schema 0.1.3, carries `collides`) and its nits #433, pit lanes squeezed onto short straights #434 (T-263, T-214 wording), place structures from the 3D view #435 (T-251), wrap-ups #430, #431, #432, #436.
+- Open queue: none at this update. Wrap-ups may still arrive from the pit (#434) thread; this note's PR.
+- Follow-up nits from the fifth thread's reviews (logged in slice notes, not blocking): `export_problems` runs on every panel refresh (about 8 ms on Cholla Ridge, release); problem places count from the layout start while sector UI counts from the timing line; `StructurePicker.FOOT_SINK_M` copies `STRUCTURE_SINK_M` (NFR-18); `choco install innosetup` is unpinned; `STB_PUBLISHER` is a personal name in the Windows installer.
+- Follow-up nits from the fourth thread's reviews (not blocking): `PitWarning::fmt_no_room` matches its own variant with an impossible `else`; `GlobalDialog.show` writes the shrunk size back so a dialog never grows again in a bigger window; `quiet_catch` silences every panic in the land build, not only spade's; schema README says an optional field is a minor bump but 0.1.1 and 0.1.2 were patch bumps.
 - Review habits added this thread:
   - **Bench a hot path when a PR multiplies its inputs.** #383 first fed every area outside edge as its own two-sample chain into `conform_to_roads`; each built grid-sized indexes and every node looped over all of them (3.9 s against 11 ms for 800 edges on a 1001 x 1001 grid). A throwaway `#[ignore]` test in the PR's own test module, run with `cargo test --release -- --ignored --nocapture` and then reverted, gave the number in a few minutes.
   - When a golden refresh changes more pictures than the PR's own, diff old against new (PIL `ImageChops.difference`) and look: here the extras were the title (T-196) and hint bar (T-181) already on main.
   - Before merging a batch, merge every queued PR onto current main locally and run fmt, clippy, the size gate and `cargo test --workspace` once (about 15 minutes here). That gate covered seven PRs in one run.
   - **Re-run the combined gate right before each merge, not once per batch.** #419 and #408 were each green and each added 2 lines to `open_file`; merged together it was 51 lines and main failed clippy (#428 fixed it). The ruleset does not require branches to be up to date, so CI never saw the pair. A `fmt` + `clippy` + size run on main plus the PR takes about 2 minutes once built.
+  - **A required check that failed before a fix landed on main stays red** until the branch gets a new push (pull_request runs test the merge ref at push time; re-running the job reuses it). For a docs PR whose owner has gone, `gh api -X PUT repos/matt-steele/sim-track-builder/pulls/N/update-branch -f expected_head_sha=<sha>` merges main in and re-triggers CI (used on #429).
+  - **Sweep a fitting function over its input range** with a throwaway ignored test: #434's sweep over straight lengths 20 to 400 m found a 142 to 249 m band where a fresh pit lane still warned; the dev thread fixed it in the same PR.
+  - `rerun-failed-jobs` is refused while any job of the run is still going (a slow coverage job); retry after it ends.
   - Actions runners queue badly with five or more slices open; a check "queued" for 20 minutes is congestion, not a failure.
 - Follow-ups logged, not blocking: `MenuBar.fill` ignores a command whose submenu-ness or presence changes after `build`; `follow_pixels` packs the anchor as the last point; kerb chains sit at the road surface height, not the kerb top; DECISIONS entry for T-177 uses its own dated heading. Earlier follow-ups (tunnel bays, `covered_runs` wrap, kerb mesh columns) stay in their slice notes.
 
@@ -44,5 +43,5 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 ## Next steps
 
 1. Read this note, then wait for "CODE REVIEW AND MERGE" relays; list open PRs with `gh api repos/matt-steele/sim-track-builder/pulls?state=open`.
-2. Merge this note's PR and #416, then #420 once rebased, #427 and #424 (CI-permission read).
+2. Merge this note's PR, then review whatever dev threads send.
 3. After each batch, post a short merge summary to Matt in the thread (no cards) and keep a checklist current; end each turn with a hearthbot call.
