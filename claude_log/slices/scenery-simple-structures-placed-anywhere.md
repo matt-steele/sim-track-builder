@@ -11,6 +11,8 @@
 
 - **Export** (PR 2): `scene::placed` writes each box as a visual-only mesh `STRUCT_<kind>_<id>_<n>` on the concrete material, standing on the built ground less 0.3 m (a structure with no ground under it is left out). The Blender contract is schema **0.1.2** (`docs/schema/stb-intermediate/0.1.2/`), which adds a top-level `structures` array: id, `kind` tag, kn5-frame position, rotation, size and the mesh names.
 
+- **Preview** (PR 3): `TerrainSession::set_structures` and `placed_structure_arrays` (in `terrain_session/walls.rs`) hand the boxes to the existing wall drawing as concrete, standing on the shown ground; `terrain_api.rs` sets them with the document on every sync.
+
 ## Follow-ups
 
 - Collision (a per-structure switch; off by default, as for decor), library model id, snap, LOD and swap key come with the model library.
