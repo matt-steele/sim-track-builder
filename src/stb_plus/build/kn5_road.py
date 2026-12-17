@@ -2,8 +2,8 @@
 
 A kn5 v6 static vertex is position, normal, uv and tangent (11 floats). The road
 comes straight from the conformed grid, which is already in the kn5 frame, so no
-Blender round trip is involved. UVs follow the editor's own road mapping, so the
-editor's road material (and its macro texture) can draw the new geometry unchanged.
+Blender round trip is involved. UVs come from the road atlas (`road_atlas`), which
+gives every chunk its own place in the AO texture at one scale along and across.
 """
 
 from __future__ import annotations
@@ -13,11 +13,6 @@ import numpy as np
 from stb_plus.build.road import RoadGrid, chunk_rows, grid_faces
 from stb_plus.core import NODE_DUMMY, NODE_MESH, Mesh, Node
 
-MACRO_SPAN_M = 1024.0
-"""Metres of road one texture repeat spans, along and across. Measured on the Cholla
-r2 export: the editor's road UVs are v = s / 1024 and u = (2 m + across) / 1024."""
-MACRO_U_OFFSET_M = 2.0
-"""Across-road offset of the editor's road UVs, metres (see `MACRO_SPAN_M`)."""
 ROAD_GROUP = "polish_road"
 """Name of the dummy holding the road chunks. No leading digits: graphics only."""
 CHUNK_NAME_FORMAT = "polish_road_{:03d}"
@@ -31,22 +26,22 @@ def chunk_node_name(index: int) -> str:
     return CHUNK_NAME_FORMAT.format(index)
 
 
-def road_group(grid: RoadGrid, material_id: int) -> Node:
+def road_group(grid: RoadGrid, material_id: int, chunk_uvs: tuple[np.ndarray, ...]) -> Node:
     """A dummy node holding one mesh node per road chunk, in the kn5 frame.
 
     `grid` must be conformed already; `material_id` indexes the target kn5's
-    material list (the editor's road material).
+    material list (the polished road material); `chunk_uvs` holds each chunk's UVs
+    (rows * columns, 2) in vertex order, as `road_atlas` makes them.
     """
-    # Step 1: continuous distance along the road, so UVs never jump inside a chunk.
     _, columns = grid.shape
     children = []
-    for index, rows in enumerate(chunk_rows(grid.s, grid.closed)):
+    chunks = chunk_rows(grid.s, grid.closed)
+    for index, (rows, uvs) in enumerate(zip(chunks, chunk_uvs, strict=True)):
+        # One mesh per chunk, split into triangles and given full vertices.
         positions = grid.positions[rows]
-        uvs = road_uvs(positions, continuous_s(grid, rows))
-        # Step 2: one mesh per chunk, split into triangles and given full vertices.
         quads = grid_faces(len(rows), columns, wrap=False)
         triangles = quads_to_triangles(quads)
-        vertices = mesh_vertices(positions.reshape(-1, 3), uvs.reshape(-1, 2), triangles)
+        vertices = mesh_vertices(positions.reshape(-1, 3), uvs, triangles)
         mesh = Mesh(
             cast_shadows=False,
             visible=True,
@@ -76,13 +71,6 @@ def continuous_s(grid: RoadGrid, rows: np.ndarray) -> np.ndarray:
         gap = np.linalg.norm(grid.positions[rows[-1], centre] - grid.positions[rows[-2], centre])
         s[-1] = s[-2] + gap
     return s
-
-
-def road_uvs(positions: np.ndarray, s: np.ndarray) -> np.ndarray:
-    """UVs (rows, columns, 2) in the editor's mapping: across and along over 1024 m."""
-    across = np.linalg.norm(positions - positions[:, :1, :], axis=2)
-    along = np.broadcast_to(s[:, None], across.shape)
-    return np.asarray(np.stack([across + MACRO_U_OFFSET_M, along], axis=2) / MACRO_SPAN_M)
 
 
 def quads_to_triangles(quads: np.ndarray) -> np.ndarray:

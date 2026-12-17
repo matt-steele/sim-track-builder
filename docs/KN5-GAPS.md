@@ -24,7 +24,7 @@ What the export writes: `stb-plus export DOC.json PACKAGE OUT_DIR` writes `OUT_D
 
 ### Tier 1 materials (next slice, T-6)
 
-4. **Materials for AC shaders.** The polished road uses the editor's road material for now (`ksMultilayer_fresnel_nm` and its textures). The Tier 1 asphalt still needs mapping to stock shaders with textures baked from the procedural material, or CC0 textures (Poly Haven, ambientCG) with licence files.
+4. **Materials for AC shaders.** Done in "Tier 1 materials: textured road with baked AO in the kn5": the polished road has its own `ksPerPixelMultiMap_NMDetail` material (stock), with the CC0 asphalt pack as its detail over a road atlas whose UVs are isotropic (`stb_plus.build.road_atlas`, DECISIONS.md). The pack's licence ships in `LICENSES/`, and the output check refuses a non-stock shader or a missing or unreadable texture.
 5. **AO has nowhere to go.** A kn5 v6 static vertex is position, normal, uv and tangent: no vertex colours, no second UV. The baked AO has to go into each chunk's texture, or into a CSP extension on top of a vanilla base. The kn5 doesn't carry it yet.
 6. **DDS encoder.** Done in "Tier 1 materials: textured road with baked AO in the kn5": `stb_plus.core.encode_dds` writes BC1 and BC3 with a full mip chain in the editor's layout, and `decode_dds` reads them back for checks.
 

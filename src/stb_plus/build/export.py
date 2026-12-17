@@ -3,7 +3,8 @@
 The output folder is named after the track id, as AC requires, and holds every file
 of the source package. Only the models listed in `models.ini` are rewritten (by this
 project's kn5 writer); `data/`, `ai/`, `ui/`, `map.png` and the rest are copied byte
-for byte. The written folder is then read back and checked (`output_problems`).
+for byte. The licence of every style pack the road uses goes in `LICENSES/`. The
+written folder is then read back and checked (`output_problems`).
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from stb_plus.build.kn5_export import polished_models, replaced_meshes
 from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import physics_meshes
 from stb_plus.build.plan import BuildPlan, prepare
+from stb_plus.build.road_look import default_look, licence_files
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
 
 MODELS_INI = "models.ini"
@@ -66,19 +68,29 @@ def export_package(
         raise FileExistsError(f"{folder} already exists; remove it or pick another folder")
     meshes = physics_meshes(package)
     hidden = sorted(m.node.name for m in replaced_meshes(meshes))
-    models = polished_models({m.file: m.kn5 for m in package.models}, meshes, plan.grid)
+    look = plan.look or default_look()
+    kn5s = {m.file: m.kn5 for m in package.models}
+    models = polished_models(kn5s, meshes, plan.grid, look)
     written = {model.file: write_kn5(model.kn5) for model in models}
-    # Step 2: every source file, with the models swapped for their polished bytes.
+    added = licence_files(look)
+    # Step 2: every source file, with the models swapped for their polished bytes,
+    # then the licences.
     for relative in source.paths():
-        target = folder / relative
-        target.parent.mkdir(parents=True, exist_ok=True)
         data = written[relative] if relative in written else source.read(relative)
-        target.write_bytes(data)
+        _write(folder / relative, data)
+    for relative, data in added.items():
+        _write(folder / relative, data)
     # Step 3: read the folder back and check it against the source.
     after = load_package(open_source(folder))
-    problems = output_problems(package, after, frozenset(hidden))
+    problems = output_problems(package, after, frozenset(hidden), added)
     chunks = len(plan.road)
     return ExportReport(folder, len(after.files), chunks, hidden, problems)
+
+
+def _write(path: Path, data: bytes) -> None:
+    """Writes `data` to `path`, making its folders first."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
 
 
 def remove_earlier_export(out_root: Path, track_id: str, source: Path) -> bool:

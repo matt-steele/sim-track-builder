@@ -9,6 +9,7 @@ import pytest
 from builders import DummySpec, MeshSpec, kn5_bytes, package_files, sample_tree, write_folder
 from stb_plus.build import (
     ROAD_GROUP,
+    default_look,
     hide_meshes,
     passthrough_problems,
     physics_manifest,
@@ -16,8 +17,10 @@ from stb_plus.build import (
     polished_models,
     prepare,
     replaced_meshes,
-    road_material,
+    road_model,
+    with_road,
 )
+from stb_plus.build.road_look import MATERIAL_NAME, SHADER, TEXTURE_NAMES
 from stb_plus.core import load_package, read_kn5, write_kn5
 from stb_plus.core.source import FolderSource
 from test_build_road import straight_document
@@ -45,9 +48,9 @@ def _document():
 def test_only_the_road_surface_is_replaced(tmp_path):
     meshes = physics_meshes(_package(tmp_path))
     assert [m.node.name for m in replaced_meshes(meshes)] == ["1ROAD0"]
-    assert road_material(replaced_meshes(meshes)) == ("demo.kn5", 0)
+    assert road_model(replaced_meshes(meshes)) == "demo.kn5"
     with pytest.raises(ValueError, match="no physics road"):
-        road_material([])
+        road_model([])
 
 
 def test_hide_meshes_clears_only_the_named_flags():
@@ -65,7 +68,7 @@ def test_polished_model_passes_the_passthrough_check_after_writing(tmp_path):
     meshes = physics_meshes(package)
     plan = prepare(_document(), package)
     models = {m.file: m.kn5 for m in package.models}
-    (model,) = polished_models(models, meshes, plan.grid)
+    (model,) = polished_models(models, meshes, plan.grid, default_look())
     assert model.file == "demo.kn5"
     # Write, read back and compare as the export check does.
     written = read_kn5(write_kn5(model.kn5))
@@ -75,7 +78,11 @@ def test_polished_model_passes_the_passthrough_check_after_writing(tmp_path):
     assert (road.mesh.visible, road.mesh.renderable) == (False, False)
     assert (kerb.mesh.visible, kerb.mesh.renderable) == (True, True)
     group = written.root.children[-1]
-    assert all(c.mesh.material_id == 0 for c in group.children)
+    # The road's own material comes after the editor's two, with its five textures.
+    assert [m.name for m in written.materials] == ["road", "kerb", MATERIAL_NAME]
+    assert written.materials[2].shader == SHADER
+    assert all(c.mesh.material_id == 2 for c in group.children)
+    assert [t.name for t in written.textures][-5:] == list(TEXTURE_NAMES.values())
     reloaded = load_package(FolderSource(write_folder(tmp_path / "out", _files(written))))
     assert passthrough_problems(plan.manifest, physics_manifest(physics_meshes(reloaded))) == []
 
@@ -85,7 +92,7 @@ def test_road_goes_only_into_the_model_holding_the_road(tmp_path):
     other = read_kn5(kn5_bytes(DummySpec("root", children=[KERB])))
     models = {"demo.kn5": package.models[0].kn5, "extra.kn5": other}
     plan = prepare(_document(), package)
-    out = polished_models(models, physics_meshes(package), plan.grid)
+    out = polished_models(models, physics_meshes(package), plan.grid, default_look())
     assert [m.file for m in out] == ["demo.kn5", "extra.kn5"]
     assert ROAD_GROUP not in [c.name for c in out[1].kn5.root.children]
 
@@ -95,3 +102,11 @@ def _files(kn5):
     files = package_files()
     files["demo.kn5"] = write_kn5(kn5)
     return files
+
+
+def test_with_road_refuses_a_kn5_that_already_has_the_road_names(tmp_path):
+    package = _package(tmp_path)
+    plan = prepare(_document(), package)
+    once = with_road(package.models[0].kn5, plan.grid, default_look())
+    with pytest.raises(ValueError, match="already has"):
+        with_road(once, plan.grid, default_look())

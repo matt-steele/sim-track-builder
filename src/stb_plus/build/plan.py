@@ -22,6 +22,7 @@ from stb_plus.build.physics import (
     require_origin,
 )
 from stb_plus.build.road import RoadGrid, chunk_rows, grid_faces, road_grid
+from stb_plus.build.road_look import RoadLook
 from stb_plus.core import BUILTIN_SURFACES, TrackPackage, classify_mesh
 
 ROAD_NAME_FORMAT = "road_{:03d}"
@@ -44,6 +45,7 @@ class BuildPlan:
     """The road chunks, physics meshes and visual meshes, plus the checks' inputs.
 
     `grid` is the conformed road in the kn5 frame, which the kn5 export writes from.
+    `look` is what the road is drawn with; None means the default pack, unbaked.
     """
 
     road: list[MeshData]
@@ -52,6 +54,7 @@ class BuildPlan:
     manifest: dict[str, str]
     conform: ConformReport
     grid: RoadGrid
+    look: RoadLook | None = None
 
 
 def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
