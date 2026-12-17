@@ -63,7 +63,6 @@ jobs:
     name: Blender build (Linux)
     runs-on: ubuntu-latest
     env:
-      BASE_SHA: ${{ github.event.pull_request.base.sha }}
       # why: the PR text is data, so it reaches the shell as a variable, never inline.
       PR_BODY: ${{ github.event.pull_request.body }}
     steps:
@@ -74,17 +73,25 @@ jobs:
       # the repository). Runs on main save theirs under their own commit; a PR looks up
       # its base commit's and, when that cache is gone, draws the base itself first
       # (before the PR's build, whose editable install must be the one in use afterwards).
+      # why: a PR run checks out the merge of the PR into main; its first parent is the
+      # main commit the PR is compared with, and it cannot disagree with what was built.
+      - name: Find the base commit
+        id: basesha
+        if: github.event_name == 'pull_request'
+        run: echo "sha=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
       - name: Pictures of the base commit (cached from main)
         id: base
         if: github.event_name == 'pull_request'
         uses: actions/cache/restore@v4
         with:
           path: out/visual/base
-          key: visual-base-${{ github.event.pull_request.base.sha }}
+          key: visual-base-${{ steps.basesha.outputs.sha }}
       - name: Check out the base commit when no cached pictures exist
         if: github.event_name == 'pull_request' && steps.base.outputs.cache-hit != 'true'
         # why: the base tree shares the workspace's .blender, so Blender is fetched (and
         # cached) once for both builds.
+        env:
+          BASE_SHA: ${{ steps.basesha.outputs.sha }}
         run: |
           git worktree add ../base-tree "$BASE_SHA"
           mkdir -p .blender

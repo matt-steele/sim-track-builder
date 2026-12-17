@@ -81,11 +81,13 @@ def check_pictures(actual_dir: Path, golden_dir: Path, options: CheckOptions) ->
             report.fail(f"{name}: no picture was rendered")
             continue
         _compare_one(name, (actual[name], golden_path), options, report)
-    # Step 2: every picture needs a golden (unless goldens are not made yet).
+    # Step 2: every picture needs a base picture (a new view is allowed with --allow-changes).
     for name in sorted(set(actual) - set(goldens)):
         if name.startswith(CONTROL_PREFIX):
             continue
-        if options.allow_missing:
+        if options.allow_changes:
+            report.changed(f"{name}: a new view, no base picture")
+        elif options.allow_missing:
             report.ok(f"{name}: no base picture yet (allowed)")
         else:
             report.fail(f"{name}: no base picture (a new view needs --allow-changes)")

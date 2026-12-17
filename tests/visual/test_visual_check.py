@@ -115,6 +115,16 @@ def test_allowed_changes_are_reported_but_pass_while_the_control_still_fails(fol
     assert not check_pictures(actual, golden, allowed).passed
 
 
+def test_a_new_view_passes_only_with_allow_changes(folders):
+    """A picture with no base picture fails, unless the change says it alters the picture."""
+    actual, golden = folders
+    write(actual, "chase_9.png")
+    assert not check_pictures(actual, golden, CheckOptions()).passed
+    report = check_pictures(actual, golden, CheckOptions(allow_changes=True))
+    assert report.passed
+    assert any("CHANGED  chase_9.png: a new view" in line for line in report.lines)
+
+
 def test_report_records_lines():
     """ok keeps the pass; fail flips it."""
     report = CheckReport()

@@ -308,5 +308,4 @@ Model casting
 - 2026-12-16: Added refreshing copies of a shared material and storing flat fills as one block (Testing). From the sim track builder site-photo ground (T-218).
 - 2026-12-16: Added letting the compiler list struct-literal sites instead of patching them with a script, and fetching the pinned UI test runner early (Working with LLM coding agents). From the sim track builder fit-to-terrain slice (T-226 to T-230).
 - 2026-12-17: Per-slice decisions files, the layout table printed from docstrings, cap of 4 slices, reviewer cycling by context size, deliveries without pictures by default (Operating structure, Scripted chores). From the dev efficiency review of Track Polish.
-
 - 2026-12-17: Added comparing with the base build as the preferred visual check, ahead of committed goldens (Testing). From the Track Polish review, where goldens made two picture-changing PRs impossible to have ready at once.
