@@ -1,0 +1,93 @@
+# Makes the visual check's goldens on CI's own runner (dev bible: agents never make
+# goldens locally). Run by hand with a PR number: builds Cholla from that PR's head with
+# the same composite action the check uses, writes the pictures as goldens and pushes
+# them as one commit to the side branch goldens/pr-<N>. The developer looks at the
+# pictures and adopts them onto the PR branch with `scripts/goldens.sh adopt <N>`.
+# why: never push to the PR branch from a workflow: a GITHUB_TOKEN push starts no
+# checks, so GitHub would hold that commit's required checks and block the PR.
+name: Visual goldens
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number (same-repository PRs only)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  # why: the PR's own code (build and Blender scripts) runs here with a read-only token;
+  # only the second job, which runs no PR code, can write to the repository.
+  render:
+    name: Render goldens for a PR
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      PR: ${{ inputs.pr }}
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      sha: ${{ steps.pr.outputs.sha }}
+    steps:
+      - name: Find the PR head (same repository only)
+        id: pr
+        run: |
+          [[ "$PR" =~ ^[0-9]+$ ]] || { echo "PR must be a number" >&2; exit 2; }
+          head_repo="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.repo.full_name)"
+          if [[ "$head_repo" != "$GITHUB_REPOSITORY" ]]; then
+            echo "PR $PR comes from $head_repo; only same-repository PRs" >&2
+            exit 2
+          fi
+          sha="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.sha)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.pr.outputs.sha }}
+          persist-credentials: false
+      - name: Build Cholla Ridge and render its pictures
+        uses: ./.github/actions/build-cholla
+      - name: Write the goldens
+        run: python -m stb_plus.visual out/visual/actual out/visual/goldens --update
+      - name: Upload the goldens
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-goldens
+          path: out/visual/goldens/
+          if-no-files-found: error
+      - name: Upload every picture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-pictures
+          path: out/visual/actual/
+          if-no-files-found: warn
+
+  push:
+    name: Push goldens to goldens/pr-${{ inputs.pr }}
+    needs: render
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      PR: ${{ inputs.pr }}
+      SHA: ${{ needs.render.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.render.outputs.sha }}
+      - name: Download the goldens
+        uses: actions/download-artifact@v4
+        with:
+          name: visual-goldens
+          path: tests/visual/goldens/cholla_ridge
+      - name: Commit and push (no PR code runs in this job)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/visual/goldens
+          git commit -m "Visual goldens for PR $PR at ${SHA:0:7} (made on CI)" --allow-empty
+          git push --force origin "HEAD:refs/heads/goldens/pr-$PR"
