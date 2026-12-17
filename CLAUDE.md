@@ -27,7 +27,7 @@ for again on every later turn. A big read near the start of a thread costs more 
   raw `cargo test` or `gh run view --log` and read the lot.
 - Re-run only what failed. Do not re-read a file you just edited.
 - Do not fetch or paste screenshots and images unless the task needs to see them.
-- A thread that has run a long time or filled with CI loops should write its slice note and hand over
+- A thread that has run a long time, or needed 3 CI fix loops, should write its slice note and hand over
   to a fresh thread (`claude_log/threads/README.md`) rather than carry its history forward.
 
 ## Commands (one per chore; each prints a few lines, not a log)
