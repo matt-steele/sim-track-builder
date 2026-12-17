@@ -14,6 +14,7 @@
 ## Status
 
 - PR 1 and 2: Cholla r2, 26 kerbs: worst gap to the KERB physics 0.8 mm at quad centres, no misses, 334 outer vertices stepped in (tapered ends), 9,702 vertices, about 5 s.
+- PR 3: Cholla r2, 7 walls on 7 physics walls (`05WALL5` to `11WALL11`; the four boundary walls `01WALL1` to `04WALL4` are not document walls and stay as they are): worst face gap 1.5 cm in plan at stations and mid-chords, no misses, 14 meshes, about 2 s.
 
 ## Next
 
