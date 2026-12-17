@@ -80,8 +80,11 @@ def export_package(
     kn5s = {m.file: m.kn5 for m in package.models}
     models = polished_models(kn5s, meshes, plan.grid, look)
     written = {model.file: write_kn5(model.kn5) for model in models}
-    # The CSP config is additive: vanilla AC1 ignores `extension/` (FR-15).
-    added = licence_files(look) | csp_files(package, [m.kn5 for m in models], CSP_ALIASES)
+    # The CSP config is additive: vanilla AC1 ignores `extension/` (FR-15). A CSP
+    # file the source package already has is kept as it is, never overwritten.
+    existing = set(source.paths())
+    csp = csp_files(package, [m.kn5 for m in models], CSP_ALIASES)
+    added = licence_files(look) | {p: d for p, d in csp.items() if p not in existing}
     # Step 2: every source file, with the models swapped for their polished bytes,
     # then the licences.
     for relative in source.paths():
