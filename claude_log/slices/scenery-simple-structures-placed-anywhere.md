@@ -9,6 +9,8 @@
 - **Model** (`stb-core::scenery`): `Structure` (saved as `structures`: stable `id`, `kind`, world `x`/`z`, `rotationDeg`, `widthM`/`depthM`/`heightM`), `StructureKind` (grandstand, building, gantry, wall; the saved name is the tag the Blender stage reads and can become a library category id), and `structure_beams`, which turns one structure into one to three plain boxes (`pit::Beam`s, so the preview and the export draw the same thing).
 - **Editor** (`stb-core::editor`): `structures.rs` (save field, add, move, numbers, kind, remove) and `structure_state.rs` (undo steps, drags merged). Structures are world positions: removing elements or reversing the track leaves them alone.
 
+- **Export** (PR 2): `scene::placed` writes each box as a visual-only mesh `STRUCT_<kind>_<id>_<n>` on the concrete material, standing on the built ground less 0.3 m (a structure with no ground under it is left out). The Blender contract is schema **0.1.2** (`docs/schema/stb-intermediate/0.1.2/`), which adds a top-level `structures` array: id, `kind` tag, kn5-frame position, rotation, size and the mesh names.
+
 ## Follow-ups
 
 - Collision (a per-structure switch; off by default, as for decor), library model id, snap, LOD and swap key come with the model library.

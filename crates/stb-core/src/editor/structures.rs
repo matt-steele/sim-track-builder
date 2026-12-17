@@ -6,6 +6,8 @@
 use serde_json::{Map, Value, json};
 
 use super::document::{Document, EditError};
+use super::state::Editor;
+use crate::export::ExportSpec;
 use crate::scenery::{
     MAX_STRUCTURE_FOOTPRINT_M, MAX_STRUCTURE_HEIGHT_M, MAX_STRUCTURES, MIN_STRUCTURE_SIZE_M,
     STRUCTURE_ID_PREFIX, Structure, StructureKind,
@@ -220,6 +222,14 @@ impl Document {
             return Err(no_structure(id));
         }
         Ok(())
+    }
+}
+
+impl Editor {
+    /// `spec` with the placed structures, to stand on the ground the scene builds.
+    pub(super) fn with_structures(&self, mut spec: ExportSpec) -> ExportSpec {
+        spec.scene.structures = self.document().structures().to_vec();
+        spec
     }
 }
 

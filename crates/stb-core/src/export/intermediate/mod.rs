@@ -25,7 +25,7 @@ use numbers::{DISTANCE_DIGITS, round};
 /// The schema's name, written in `schema.name`.
 pub const SCHEMA_NAME: &str = "stb-intermediate";
 /// The schema version the document follows, `schema.version`.
-pub const SCHEMA_VERSION: &str = "0.1.1";
+pub const SCHEMA_VERSION: &str = "0.1.2";
 /// What the document calls its generator.
 pub const GENERATOR_NAME: &str = "sim-track-builder stb-core";
 /// Where the surfaces file is inside the AC folder.
@@ -79,6 +79,7 @@ pub fn intermediate(
         "terrain": terrain,
         "sky": ground::sky(editor),
         "scenery": features::scenery(editor, &laps)?,
+        "structures": features::structures(editor, &kn5),
         "physics": physics(built, &kn5),
     });
     // Step 4: the pit lane only when the track has one.
