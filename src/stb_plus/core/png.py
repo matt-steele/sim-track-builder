@@ -25,6 +25,8 @@ FILTER_NONE, FILTER_SUB, FILTER_UP, FILTER_AVERAGE, FILTER_PAETH = range(5)
 """The five row filter types."""
 MAX_SIDE = 16384
 """Largest side accepted, so a crafted header cannot ask for gigabytes."""
+MAX_IMAGE_BYTES = 1 << 28
+"""Largest filtered image (rows plus filter bytes) accepted: 256 MiB, a 4K 16-bit RGBA."""
 CHUNK_HEAD = struct.Struct(">I4s")
 """Each chunk's length and type."""
 IHDR = struct.Struct(">IIBBBBB")
@@ -41,21 +43,31 @@ def read_png(data: bytes) -> np.ndarray:
     if not data.startswith(SIGNATURE):
         raise FormatError("not a PNG file")
     width, height, depth, channels, compressed = _chunks(data)
-    # Step 2: inflate, check the size, then undo each row's filter.
-    try:
-        raw = zlib.decompress(compressed)
-    except zlib.error as error:
-        raise FormatError(f"PNG image data is damaged: {error}") from error
+    # Step 2: the size the header promises, then inflate no more than that (plus
+    # one byte, to tell an oversized stream apart), so a crafted stream cannot
+    # balloon in memory before it is checked.
     pixel_bytes = channels * depth // 8
     stride = width * pixel_bytes
-    if len(raw) != height * (stride + 1):
-        raise FormatError(f"PNG image data is {len(raw)} bytes, expected {height * (stride + 1)}")
+    expected = height * (stride + 1)
+    if expected > MAX_IMAGE_BYTES:
+        raise FormatError(f"PNG image data would be {expected} bytes, over {MAX_IMAGE_BYTES}")
+    raw = inflate(compressed, expected + 1)
+    if len(raw) != expected:
+        raise FormatError(f"PNG image data is {len(raw)} bytes, expected {expected}")
     rows = unfilter(raw, height, stride, pixel_bytes)
     # Step 3: samples to uint8 (16-bit samples are big-endian).
     if depth == 16:
         wide = rows.reshape(height, -1).view(">u2").astype(np.uint32)
         rows = ((wide * 255 + 32767) // 65535).astype(np.uint8)
     return rows.reshape(height, width, channels)
+
+
+def inflate(compressed: bytes, limit: int) -> bytes:
+    """At most `limit` bytes of the zlib stream `compressed`. Raises FormatError if damaged."""
+    try:
+        return zlib.decompressobj().decompress(compressed, limit)
+    except zlib.error as error:
+        raise FormatError(f"PNG image data is damaged: {error}") from error
 
 
 def _chunks(data: bytes) -> tuple[int, int, int, int, bytes]:
