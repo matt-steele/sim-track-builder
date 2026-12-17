@@ -152,7 +152,7 @@ def editor_kerb(package: TrackPackage) -> np.ndarray | None:
                 try:
                     return decode_dds(texture.data)[0]
                 except FormatError:
-                    # why: a layout we cannot read falls back to the pack's kerb, not a failed build.
+                    # why: an unreadable layout falls back to the pack's kerb.
                     return None
     return None
 
