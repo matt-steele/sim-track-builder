@@ -27,9 +27,9 @@ pub use paths::PIT_LANE;
 pub use prepare::{StartAt, lap_start, prepare_line};
 pub use render::{Bounds, MapView, draw_track};
 pub use textures::{
-    MAX_CACHED_SIDE, SurfaceTexture, encoded, encoded_for, land_macro, layer_textures,
-    layer_textures_for, prepare_textures, prepare_textures_for, road_macro, surface_texture,
-    surface_texture_for,
+    MAX_CACHED_SIDE, SurfaceTexture, encoded, encoded_for, kerb_texture, kerb_texture_for,
+    land_macro, layer_textures, layer_textures_for, prepare_textures, prepare_textures_for,
+    road_macro, surface_texture, surface_texture_for,
 };
 pub use verify::verify;
 pub use write::write_files;

@@ -8,6 +8,7 @@
 
 mod assemble;
 mod blend;
+mod bridge;
 mod build;
 mod check;
 mod crossing;
@@ -23,11 +24,17 @@ mod reverse;
 mod shape;
 mod side;
 mod spec;
+mod structure;
 #[cfg(test)]
 pub(crate) mod test_support;
 
 pub use assemble::build_pit;
 pub use blend::{BLEND_STEP_M, blend_curve, locate_on_blend, min_radius_m, pushed};
+pub use bridge::{
+    ABUTMENT_RANGE_M, Bridge, DECK_THICKNESS_RANGE_M, DEFAULT_ABUTMENT_M, DEFAULT_DECK_THICKNESS_M,
+    DEFAULT_PARAPET_HEIGHT_M, DEFAULT_PIER_SPACING_M, DEFAULT_PIER_WIDTH_M, PARAPET_HEIGHT_RANGE_M,
+    PIER_SPACING_RANGE_M, PIER_WIDTH_RANGE_M,
+};
 pub use build::{MIN_BLEND_RADIUS_M, MOUTH_TIP_HALF_M, PIT_STEP_M, merge_tip_half_m, wrap_angle};
 pub use ends::{BlendEnds, blend_ends};
 pub use export::{
@@ -43,6 +50,9 @@ pub use paint::{PAINT_LIFT_M, Paint, PaintQuad, PitPaint, pit_paint};
 pub use place::{beside_track, station_of, track_at_wrapped};
 pub use reverse::{PitReverseError, reversed_pit};
 pub use shape::{PitBox, PitPart, PitSample, PitShape, PitShapeError, PitWarning};
+pub use structure::{
+    BEAM_TILE_M, Beam, Part, PitStructure, Section, StructureLane, beam_meshes, bridge_beams,
+};
 
 pub use check::{
     ALONG_RANGE, AREA_OFFSET_RANGE_M, AREA_TAPER_RANGE_M, BLEND_OFFSET_RANGE_M,

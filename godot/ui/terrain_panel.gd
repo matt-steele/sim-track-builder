@@ -15,6 +15,7 @@ const TerrainCurves := preload("res://ui/terrain_curves.gd")
 const TerrainRelief := preload("res://ui/terrain_relief.gd")
 const TerrainImport := preload("res://ui/terrain_import.gd")
 const TerrainGroundMaterial := preload("res://ui/terrain_ground_material.gd")
+const TerrainFit := preload("res://ui/terrain_fit.gd")
 
 ## Words shown in the card.
 const ADD_TEXT := "Add point"
@@ -49,6 +50,10 @@ var relief: VBoxContainer = TerrainRelief.new()
 var ground: VBoxContainer = TerrainImport.new()
 ## The ground material section (T-216).
 var ground_choice: VBoxContainer = TerrainGroundMaterial.new()
+## The Fit to terrain section (T-229).
+var fit: VBoxContainer = TerrainFit.new()
+## The falloff settings, hidden once the road is fitted (the Hold and Falloff replace them).
+var falloff_box := VBoxContainer.new()
 ## The selected point's id, or empty.
 var selected_point := ""
 
@@ -84,6 +89,10 @@ func _build() -> void:
 	ground_choice.build(session, heading)
 	ground_choice.edit_done.connect(report)
 	add_child(ground_choice)
+	fit.build(session, heading)
+	fit.edit_done.connect(report)
+	add_child(fit)
+	add_child(falloff_box)
 	_build_falloff()
 
 
@@ -104,16 +113,16 @@ func _on_draw_toggled(on: bool) -> void:
 
 ## The falloff heading, its three number boxes and their hint.
 func _build_falloff() -> void:
-	add_child(heading(FALLOFF_TEXT))
+	falloff_box.add_child(heading(FALLOFF_TEXT))
 	var limits: Dictionary = TrackSession.land_blend_limits()
 	slope_spin.unit = "%"
-	add_child(_row("Falloff width", width_spin, limits["min_width"], limits["max_width"], WIDTH_STEP_M))
-	add_child(_row("Steepest bank", slope_spin, limits["min_slope"] * PERCENT, limits["max_slope"] * PERCENT, SLOPE_STEP_PERCENT))
-	add_child(_row("Widest graded gap", gap_spin, 0.0, limits["max_gap"], GAP_STEP_M))
+	falloff_box.add_child(_row("Falloff width", width_spin, limits["min_width"], limits["max_width"], WIDTH_STEP_M))
+	falloff_box.add_child(_row("Steepest bank", slope_spin, limits["min_slope"] * PERCENT, limits["max_slope"] * PERCENT, SLOPE_STEP_PERCENT))
+	falloff_box.add_child(_row("Widest graded gap", gap_spin, 0.0, limits["max_gap"], GAP_STEP_M))
 	falloff_hint.text = FALLOFF_HINT
 	falloff_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	falloff_hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
-	add_child(falloff_hint)
+	falloff_box.add_child(falloff_hint)
 
 
 ## A labelled number box from `low` to `high` in `step`s that sets the falloff on change.
@@ -235,6 +244,8 @@ func refresh() -> void:
 	width_spin.show_metric(blend["width"])
 	slope_spin.show_metric(blend["max_slope"] * PERCENT)
 	gap_spin.show_metric(blend["gap_fill"])
+	fit.refresh()
+	falloff_box.visible = not fit.fitted()
 
 
 ## Rebuilds the point list: one button per point, the selected one pressed.

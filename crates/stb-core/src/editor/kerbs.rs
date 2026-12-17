@@ -7,8 +7,8 @@ use serde_json::{Map, Value, json};
 
 use super::document::{Document, EditError};
 use crate::kerb::{
-    DEFAULT_HEIGHT_M, DEFAULT_PROFILE, DEFAULT_WIDTH_M, KERB_ID_PREFIX, Kerb, KerbProfile,
-    check_kerbs,
+    DEFAULT_HEIGHT_M, DEFAULT_PROFILE, DEFAULT_WIDTH_M, KERB_ID_PREFIX, Kerb, KerbColours,
+    KerbLook, KerbProfile, ProfilePoint, Ribs, check_kerbs,
 };
 use crate::layout::Station;
 use crate::pit::Side;
@@ -133,6 +133,7 @@ impl Document {
             width_m: DEFAULT_WIDTH_M,
             height_m: DEFAULT_HEIGHT_M,
             profile: DEFAULT_PROFILE,
+            look: KerbLook::default(),
         });
         self.set_kerbs(kerbs)?;
         Ok(id)
@@ -171,7 +172,49 @@ impl Document {
     /// # Errors
     /// [`EditError::BadField`] for an unknown id.
     pub fn set_kerb_profile(&mut self, id: &str, profile: KerbProfile) -> Result<(), EditError> {
-        self.edit_kerb(id, |k| k.profile = profile)
+        self.edit_kerb(id, |k| {
+            // Custom keeps the shape as it is, now free to edit; a preset replaces it.
+            k.look.profile_points =
+                (profile == KerbProfile::Custom).then(|| k.shape().points().to_vec());
+            k.profile = profile;
+        })
+    }
+
+    /// Sets the points of kerb `id`'s cross profile between its edges, which makes
+    /// the profile custom.
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] for an unknown id or points out of range or order.
+    pub fn set_kerb_points(
+        &mut self,
+        id: &str,
+        points: Vec<ProfilePoint>,
+    ) -> Result<(), EditError> {
+        self.edit_kerb(id, |k| {
+            k.look.profile_points = Some(points);
+            k.profile = KerbProfile::Custom;
+        })
+    }
+
+    /// Gives kerb `id` ribs (`Some`) or makes it smooth again (`None`).
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] for an unknown id or ribs out of range.
+    pub fn set_kerb_ribs(&mut self, id: &str, ribs: Option<Ribs>) -> Result<(), EditError> {
+        self.edit_kerb(id, |k| k.look.ribs = ribs)
+    }
+
+    /// Gives kerb `id` its own repeating colours (`Some`) or the red and white default.
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] for an unknown id, a pattern out of range, or more
+    /// different patterns than the track's kerb texture holds.
+    pub fn set_kerb_colours(
+        &mut self,
+        id: &str,
+        colours: Option<KerbColours>,
+    ) -> Result<(), EditError> {
+        self.edit_kerb(id, |k| k.look.colours = colours)
     }
 
     /// Moves kerb `id` to the other edge of the road, over the same stretch.

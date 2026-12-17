@@ -6,6 +6,10 @@ use std::collections::BTreeSet;
 use std::fmt;
 use std::ops::RangeInclusive;
 
+use super::bridge::{
+    ABUTMENT_RANGE_M, Bridge, DECK_THICKNESS_RANGE_M, PARAPET_HEIGHT_RANGE_M, PIER_SPACING_RANGE_M,
+    PIER_WIDTH_RANGE_M,
+};
 use super::markings::{BOX_OUTLINE_RANGE_M, LINE_WIDTH_RANGE_M, MARKING_LANE_RANGE_M, PitMarkings};
 use super::spec::{Merge, PitLaneSpec, TrackPoint};
 use crate::layout::{MAX_WIDTH_M, MIN_WIDTH_M};
@@ -142,6 +146,23 @@ fn check_point(point: &TrackPoint, main_ids: &[String]) -> Result<(), PitError> 
     )
 }
 
+/// Checks the sizes of a crossing's bridge.
+fn check_bridge(b: &Bridge) -> Result<(), PitError> {
+    in_range(
+        "the deck thickness",
+        b.deck_thickness_m,
+        &DECK_THICKNESS_RANGE_M,
+    )?;
+    in_range(
+        "the parapet height",
+        b.parapet_height_m,
+        &PARAPET_HEIGHT_RANGE_M,
+    )?;
+    in_range("the abutment thickness", b.abutment_m, &ABUTMENT_RANGE_M)?;
+    in_range("the pier spacing", b.pier_spacing_m, &PIER_SPACING_RANGE_M)?;
+    in_range("the pier width", b.pier_width_m, &PIER_WIDTH_RANGE_M)
+}
+
 /// Checks one merge and its blend points.
 fn check_merge(merge: &Merge, main_ids: &[String]) -> Result<(), PitError> {
     check_point(&merge.at, main_ids)?;
@@ -168,6 +189,7 @@ fn check_merge(merge: &Merge, main_ids: &[String]) -> Result<(), PitError> {
         merge.clearance_m,
         &CLEARANCE_RANGE_M,
     )?;
+    check_bridge(&merge.bridge)?;
     unique(merge.points.iter().map(|p| &p.id))?;
     for point in &merge.points {
         in_range("a blend point's place", point.along, &ALONG_RANGE)?;

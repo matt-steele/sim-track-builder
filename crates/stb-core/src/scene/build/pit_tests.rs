@@ -21,6 +21,7 @@ fn with_pit(line: &Centreline, boxes: usize) -> SceneSpec {
             boxes: frames[..boxes].to_vec(),
             paint: crate::pit::PitPaint::default(),
             decks: Vec::new(),
+            structure: Vec::new(),
         }),
         ..SceneSpec::new("oval")
     }
@@ -52,4 +53,29 @@ fn a_pit_lane_with_no_boxes_is_refused() {
     let line = OvalSpec::default().centreline().unwrap();
     let result = build_scene(&line, &with_pit(&line, 0), assets());
     assert!(matches!(result, Err(SceneError::BadSlots("pit boxes"))));
+}
+
+#[test]
+fn a_pit_bridge_adds_its_wall_and_slab_meshes() {
+    use crate::math::Vec3;
+    use crate::pit::{Beam, Part};
+    let line = OvalSpec::default().centreline().unwrap();
+    let mut spec = with_pit(&line, 1);
+    let section = |x: f64| {
+        [
+            Vec3::new(x, 1.0, 1.0),
+            Vec3::new(x, 1.0, -1.0),
+            Vec3::new(x, 0.0, -1.0),
+            Vec3::new(x, 0.0, 1.0),
+        ]
+    };
+    let beam = |part| Beam {
+        part,
+        sections: vec![section(0.0), section(2.0)],
+    };
+    spec.pit.as_mut().unwrap().structure = vec![beam(Part::Slab), beam(Part::Parapet)];
+    let kn5 = build_scene(&line, &spec, assets()).unwrap();
+    let names: Vec<_> = kn5.root.children.iter().map(|n| n.name.as_str()).collect();
+    assert!(names.contains(&"BRIDGE1"));
+    assert!(names.iter().any(|n| n.ends_with("WALL1")));
 }

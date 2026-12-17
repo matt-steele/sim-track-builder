@@ -48,7 +48,7 @@ fn kerbs_set_on_a_circuit_are_drawn_beside_the_full_road() {
             length_m: 100.0,
             width_m: 1.0,
             height_m: 0.05,
-            profile: KerbProfile::Flat,
+            shape: KerbProfile::Flat.shape(),
         }],
         lap_m: 210.0,
         closed: true,
@@ -109,6 +109,7 @@ fn a_wide_pit_lane_widens_the_atlas_columns() {
         boxes: Vec::new(),
         paint: stb_core::pit::PitPaint::default(),
         decks: Vec::new(),
+        structure: Vec::new(),
     }));
     assert_eq!(s.texture_layout().unwrap().atlas.column_m, 48.0);
 }

@@ -63,6 +63,7 @@ fn take_land(doc: &mut Document) {
     doc.terrain = super::terrain::take_terrain(extras);
     doc.terrain_curves = super::terrain_curves::take_curves(extras);
     doc.land_blend = super::land_blend::take_land_blend(extras);
+    doc.land_shape = super::land_shape::take_land_shape(extras);
     doc.relief = super::terrain_relief::take_relief(extras);
     doc.imported = super::terrain_import::take_import(extras);
 }
@@ -197,6 +198,7 @@ impl Document {
         self.write_terrain(&mut save);
         self.write_terrain_curves(&mut save);
         self.write_land_blend(&mut save);
+        self.write_land_shape(&mut save);
         self.write_relief(&mut save);
         self.write_imported_ground(&mut save);
         self.write_kerbs(&mut save);

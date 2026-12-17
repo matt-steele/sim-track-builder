@@ -103,3 +103,29 @@ fn off_track_textures_differ_from_each_other_and_the_road() {
     assert_eq!(gravel(32), grav);
     assert_eq!(tinted(4, 1, [10.0; 3], [0.0; 3]).rgba()[0], 10);
 }
+
+#[test]
+fn the_kerb_atlas_has_a_slot_for_each_pattern_with_its_own_bands() {
+    use crate::kerb::KerbColours;
+    let yellow = KerbColours {
+        colours: vec![[250, 220, 0], [10, 10, 10], [0, 0, 250]],
+        band_m: 1.0,
+    };
+    let image = kerb_atlas(48, &[KerbColours::default(), yellow]);
+    let pixel = |x: u32, y: u32| {
+        let i = ((y * 48 + x) * 4) as usize;
+        image.rgba()[i..i + 3].to_vec()
+    };
+    let near = |got: Vec<u8>, want: [u8; 3]| got.iter().zip(want).all(|(g, w)| g.abs_diff(w) <= 16);
+    // The left half is the red and white pattern: red on top, white below.
+    assert!(near(pixel(10, 5), [200, 30, 26]));
+    assert!(near(pixel(10, 40), [232, 232, 226]));
+    // The right half has three bands down it.
+    assert!(near(pixel(40, 5), [250, 220, 0]));
+    assert!(near(pixel(40, 24), [10, 10, 10]));
+    assert!(near(pixel(40, 44), [0, 0, 250]));
+    // One pattern is the old single-slot texture.
+    assert_eq!(kerb_atlas(32, &[KerbColours::default()]), kerb(32));
+    // No patterns at all still draws something.
+    assert_eq!(kerb_atlas(8, &[]).width(), 8);
+}

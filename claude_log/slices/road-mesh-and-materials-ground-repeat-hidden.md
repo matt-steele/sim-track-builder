@@ -2,7 +2,7 @@
 
 **Done when:** lawn, dry dirt and scrub show no obvious tile grid from above or driver height in the export and the 3D preview, inside the texture budget
 
-**Status:** in progress (PR 1/1 open)
+**Status:** merged (PR #351)
 
 ## What exists now
 

@@ -29,6 +29,8 @@ fn featured() -> Document {
         right_m: 2.0,
         linked: true,
         auto: false,
+        hold_m: None,
+        falloff_m: None,
     };
     doc.elevation = vec![point("h1", 0.25), point("h2", 0.75)];
     doc.kerbs = vec![Kerb {
@@ -39,6 +41,7 @@ fn featured() -> Document {
         width_m: 1.0,
         height_m: 0.05,
         profile: KerbProfile::Flat,
+        look: crate::kerb::KerbLook::default(),
     }];
     doc.walls = vec![Wall::new(
         "w1",

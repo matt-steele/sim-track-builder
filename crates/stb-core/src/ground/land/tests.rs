@@ -55,13 +55,15 @@ fn errors_name_their_problem() {
         LandError::BadSpec,
         LandError::NoSeams,
         LandError::TooLarge,
+        LandError::SeamsCross,
         LandError::Triangulation(InsertionError::NAN),
     ]
     .map(|e| e.to_string());
     assert!(texts[0].contains("spacing"));
     assert!(texts[1].contains("road"));
     assert!(texts[2].contains("4000000"));
-    assert!(texts[3].contains("NAN"));
+    assert!(texts[3].contains("cross"));
+    assert!(texts[4].contains("NAN"));
 }
 
 #[test]
@@ -227,22 +229,6 @@ fn where_seams_cross_the_later_one_sets_the_height() {
         .find(|m| m.plan() == (10.0, 10.0))
         .unwrap();
     assert!((crossing.height_m - 5.0).abs() < 1e-9);
-    assert_eq!(
-        height_along(
-            Node {
-                position: Point2::new(0.0, 0.0),
-                height_m: 0.0,
-                seam: true
-            },
-            Node {
-                position: Point2::new(4.0, 0.0),
-                height_m: 4.0,
-                seam: true
-            },
-            Point2::new(9.0, 3.0),
-        ),
-        4.0
-    );
 }
 
 #[test]

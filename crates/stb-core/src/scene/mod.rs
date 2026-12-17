@@ -16,6 +16,7 @@ mod paint;
 mod pit;
 mod spawn;
 mod straight;
+mod structure;
 mod surface;
 mod timing;
 mod trees;
