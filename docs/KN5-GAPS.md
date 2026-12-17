@@ -1,33 +1,41 @@
 # What is still missing for a `.kn5` export
 
-Written for the first slice ("Pipeline: Cholla fixture to headless .blend"). The `.blend` exists and passes its checks; this is the list of what stands between it and a `.kn5` that loads in Assetto Corsa 1 and Formula Libre. Ordered by what blocks most.
+Written for the first slice ("Pipeline: Cholla fixture to headless .blend"). The `.blend` exists and passes its checks; this is the list of what stood between it and a `.kn5` that loads in Assetto Corsa 1 and Formula Libre. Items 1, 3 and 7 to 10 are closed; the rest is below.
 
 ## Decided
 
 1. **The physics road is also drawn.** STB writes one kn5 in which the physics meshes (`01ROAD1`, `01KERB…`, `01GRASS…`) are mostly visible and renderable, so a new visual road on top of them z-fights. **Decided 2026-12-17 (Matt): option (b).** The export may clear exactly two bytes on a physics mesh, `visible` and `renderable`; every other byte passes through unchanged. The passthrough hash (`passthrough_sha256`, used by `physics_manifest`) masks those two flags, so hiding a mesh passes the check and any other change fails it. Options not taken: (a) a separate physics kn5, which doesn't stop the z-fighting on its own; (c) asking STB to export with the flags off. Note: some fixture physics meshes already have `visible` off and `renderable` on.
 
-## Needs a decision from Matt
+## Closed by "KN5 export: Cholla polished track to kn5"
 
-2. **Formula Libre compatibility profile** (brief open question 6): which shaders, UV sets, vertex colours, LODs and extension files it reads. It decides 4 and 5 below.
+3. **kn5 writer.** Done: `stb_plus.core.write_kn5` encodes every record from parsed values. All four fixture kn5 files (Cholla 08b5e09 and r2, Aurelia cape and hillclimb) read then write back byte-for-byte (`tests/test_kn5_writer.py`), and it refuses meshes over 65,535 vertices, out-of-range indices and material ids.
+7. **Normals and tangents for the road.** Done: area-weighted vertex normals from the conformed grid and UV-derived tangents (`stb_plus.build.kn5_road`). On Cholla r2 the first road vertex, its normal, UV and tangent match the editor's own first road vertex.
+8. **Back to the kn5 frame.** Done: the kn5 is written straight from the conformed grid in the build plan, which is in the kn5 frame (DECISIONS.md).
+9. **models.ini and the folder.** Done, as one kn5: the polished road goes into the editor's kn5 under a `polish_road` dummy, so `models.ini`, `data/`, `ai/`, `ui/` and `map.png` are copied unchanged and the main kn5 keeps the folder's name. A second visual kn5 can come later (DECISIONS.md).
+10. **Output validation.** Done: the written folder is read back and checked (`stb_plus.build.output_problems`): physics passthrough with only the render flags masked, replaced meshes hidden, every other node record unchanged, every hidden triangle covered by the polished road, the vertex limit, the road being graphics only by the naming rules, and every other file byte-identical. Each check is proven on broken output in `tests/test_build_export.py`. Running STB's `stb-validate` binary as a second check still needs Matt's OK.
 
-## Writer work (this project)
+What the export writes: `stb-plus export DOC.json PACKAGE OUT_DIR` writes `OUT_DIR/<track id>/`, and the Blender build writes the same folder beside the `.blend` (CI uploads both). Only the `ROAD` physics meshes are hidden (the kerbs sit outside the road on Cholla r2); the new road uses the editor's road material and UV mapping until Tier 1 materials land.
 
-3. **kn5 writer.** Only a reader exists. The writer needs to emit the header, textures, materials and the node tree, and copy physics and marker nodes as their raw records (the reader keeps them). It must pass a byte-for-byte read-then-write round trip on the three fixture kn5 files before it writes anything new.
-4. **Materials for AC shaders.** The Blender asphalt is procedural nodes, which a kn5 can't carry. It needs mapping to stock shaders (`ksPerPixel`, or `ksMultilayer_fresnel_nm` like STB's road) with textures baked from the procedural material, or CC0 textures (Poly Haven, ambientCG) with licence files.
-5. **AO has nowhere to go.** A kn5 v6 static vertex is position, normal, uv and tangent. There are no vertex colours and no second UV. The baked AO (now a colour attribute) has to be baked into each chunk's diffuse or macro texture instead, or carried by a CSP extension on top of a vanilla base.
-6. **DDS encoder.** Textures must be DDS (BC1/BC3 plus mipmaps). There's no encoder in Python yet. Options: write one (BC1 is small), or use a permissive library and record it in THIRD_PARTY_NOTICES.
-7. **Normals and tangents for the road.** The grid has positions and UVs. The writer needs per-vertex normals (from the conformed surface) and tangents (along the UV u axis).
-8. **Back to the kn5 frame.** `stb_plus.build.from_blender` exists and round-trips exactly. The writer has to use it, or write straight from the plan, which is already in kn5 space before conversion.
+## Still open
 
-## Package and checks
+### Needs a decision from Matt
 
-9. **models.ini and the folder.** Add the visual kn5 next to the physics one. Copy `data/`, `ai/`, `ui/` and `map.png` unchanged. Keep the main kn5 named after the folder (AC rule).
-10. **Output validation.** Compare the physics record hashes (`physics_manifest`) before and after on the written kn5, not just the `.blend`. Also check names, surfaces, the 65,535-vertex limit per mesh (road chunks are about 2,600) and marker dummies. STB's `stb-validate` binary could run as an external check if Matt agrees, since running it isn't importing STB code.
+2. **Formula Libre compatibility profile** (brief open question 6, T-11): which shaders, UV sets, vertex colours, LODs and extension files it reads, and whether it reads `models.ini`. It decides 4 and 5 below.
+
+### Tier 1 materials (next slice, T-6)
+
+4. **Materials for AC shaders.** The polished road uses the editor's road material for now (`ksMultilayer_fresnel_nm` and its textures). The Tier 1 asphalt still needs mapping to stock shaders with textures baked from the procedural material, or CC0 textures (Poly Haven, ambientCG) with licence files.
+5. **AO has nowhere to go.** A kn5 v6 static vertex is position, normal, uv and tangent: no vertex colours, no second UV. The baked AO has to go into each chunk's texture, or into a CSP extension on top of a vanilla base. The kn5 doesn't carry it yet.
+6. **DDS encoder.** Needed as soon as this project writes its own textures (4 and 5). Options: write one (BC1 is small), or use a permissive library and record it in THIRD_PARTY_NOTICES.
+
+### Package and checks
+
 11. **Budgets and presets** (Low, Medium, High) and their numbers, measured on the reference GPU (open question 8).
+14. **The AC and Formula Libre load test.** The package passes every check here, but nobody has driven it. It's queued for Matt's supervised test window.
 
 ## Not built yet (later tiers, listed for completeness)
 
-12. **Kerbs, walls, areas and terrain** are still the physics meshes drawn with flat colours. The road grid spans the kerb strips and follows the kerbs' raised shape there. Tier 2 rebuilds them from `kerbs`, `walls` and `areas` by id and `sRange`, and terrain from `terrain_heights_f32le.bin`.
+12. **Kerbs, walls, areas and terrain** are still the physics meshes, drawn with the editor's materials. On Cholla r2 the kerbs sit just outside the road grid (6.0 to 7.2 m from the centreline), so they stay drawn and nothing z-fights. Tier 2 rebuilds them from `kerbs`, `walls` and `areas` by id and `sRange`, and terrain from `terrain_heights_f32le.bin`.
 13. **Contract findings from the Cholla r2 packet.** `profile` heights don't match the physics road: the physics banking is about 6 times the profile values, with the opposite sign (row at s = 1661 m: profile ±0.06 m, physics ∓0.36 m at the edges). So `h` is either per unit of `u` times the half width or the sign convention differs. The road conforms to the physics either way, so the build doesn't depend on it. Proposed for `docs/proposals/` as a schema clarification. On banked rows the physics edge also sits up to about 1 cm inside the document's level half width, because the half width is measured along the slope. The build pulls those edge vertices in, and the report counts them.
 
 ## Checked against the AC track guide
@@ -38,4 +46,4 @@ The [assettocorsamods.net "Build your first track" guide](https://assettocorsamo
 - **Spawn axes.** Y up and Z forward, as the guide says. The Cholla dummies' matrix rows are Y about (0, 1, 0) and Z along the road.
 - **Naming.** `<ID><KEY><suffix>`, physical only when ID is above 0, one surface key per name, `WALL` anywhere makes a wall, and no leading zeros in `AC_PIT_n`. All of these already match `stb_plus.core.naming` and the export.
 - **The main kn5 is named after the folder, in lowercase.** This affects item 9.
-- **The guide doesn't cover** hiding collision meshes, multiple kn5 files, `models.ini`, DDS formats, vertex limits or LODs. So item 1 stays open, and `AC1_FORMAT_NOTES.md` upstream stays the reference for the rest.
+- **The guide doesn't cover** hiding collision meshes, multiple kn5 files, `models.ini`, DDS formats, vertex limits or LODs. Item 1 was settled by Matt instead (render flags), and `AC1_FORMAT_NOTES.md` upstream stays the reference for the rest.

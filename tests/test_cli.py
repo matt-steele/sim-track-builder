@@ -53,3 +53,37 @@ def test_version_flag(capsys):
     with pytest.raises(SystemExit):
         main(["--version"])
     assert __version__ in capsys.readouterr().out
+
+
+def test_export_stops_on_an_invalid_document(tmp_path):
+    document = json.loads(EXAMPLE.read_text())
+    document["meta"]["up"] = "Z"
+    path = tmp_path / "bad.json"
+    path.write_text(json.dumps(document))
+    package = write_zip(tmp_path / "demo_ac.zip", package_files())
+    code, text = run(
+        "export", str(path), str(package), str(tmp_path / "out"), "--contract", str(CONTRACT)
+    )
+    assert code == EXIT_FAILED
+    assert "bad.json fails" in text
+    assert not (tmp_path / "out").exists()
+
+
+def test_export_prints_the_report_and_exits_by_its_verdict(tmp_path, monkeypatch):
+    package = write_zip(tmp_path / "demo_ac.zip", package_files())
+    argv = (
+        "export",
+        str(EXAMPLE),
+        str(package),
+        str(tmp_path / "out"),
+        "--contract",
+        str(CONTRACT),
+    )
+    # The minimal example has no road over the demo package, so conformance fails.
+    code, text = run(*argv)
+    assert code == EXIT_FAILED
+    assert '"passed": false' in text
+    monkeypatch.setattr("stb_plus.cli.export_track", lambda *_: {"passed": True})
+    code, text = run(*argv)
+    assert code == EXIT_OK
+    assert '"passed": true' in text

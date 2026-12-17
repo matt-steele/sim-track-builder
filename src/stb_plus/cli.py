@@ -1,7 +1,8 @@
-"""The `stb-plus` command line: check a document against the contract, inspect a package.
+"""The `stb-plus` command line: check a document, inspect a package, export a polished one.
 
     stb-plus validate DOCUMENT.json [--contract DIR]
     stb-plus inspect TRACK_FOLDER_OR_ZIP
+    stb-plus export DOCUMENT.json TRACK_FOLDER_OR_ZIP OUT_DIR [--contract DIR]
 
 Exit codes: 0 pass, 1 the input failed a check, 2 the command could not run.
 """
@@ -17,6 +18,7 @@ from pathlib import Path
 from typing import TextIO
 
 from stb_plus import __version__
+from stb_plus.build import export_track
 from stb_plus.contract import load_pin, validate_document
 from stb_plus.core import BUILTIN_SURFACES, classify_mesh, load_package, open_source
 
@@ -36,6 +38,11 @@ def build_parser() -> argparse.ArgumentParser:
     validate.add_argument("--contract", type=Path, default=DEFAULT_CONTRACT)
     inspect = commands.add_parser("inspect", help="summarise an AC1 track folder or zip")
     inspect.add_argument("package", type=Path)
+    export = commands.add_parser("export", help="write the polished AC package and check it")
+    export.add_argument("document", type=Path)
+    export.add_argument("package", type=Path)
+    export.add_argument("out", type=Path, help="folder that receives <track id>/")
+    export.add_argument("--contract", type=Path, default=DEFAULT_CONTRACT)
     return parser
 
 
@@ -45,6 +52,8 @@ def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
     try:
         if args.command == "validate":
             return run_validate(args.document, args.contract, out)
+        if args.command == "export":
+            return run_export(args, out)
         return run_inspect(args.package, out)
     except (OSError, ValueError) as error:
         # PinError, FormatError, PackageError, SourceError and IniError are ValueErrors.
@@ -77,3 +86,19 @@ def run_inspect(package_path: Path, out: TextIO) -> int:
         summary = ", ".join(f"{count} {role}" for role, count in sorted(roles.items()))
         out.write(f"  {model.file}: {len(model.kn5.materials)} materials, meshes: {summary}\n")
     return EXIT_OK
+
+
+def run_export(args: argparse.Namespace, out: TextIO) -> int:
+    """Validates the document, then writes and checks the polished package.
+
+    `args` carries `document`, `package`, `out` and `contract`. Prints the report as
+    JSON; the exit code says whether the document, the road and the output passed.
+    """
+    # Step 1: an invalid document stops the export before anything is written.
+    if run_validate(args.document, args.contract, out) != EXIT_OK:
+        return EXIT_FAILED
+    # Step 2: build, write and check; the report is the command's output.
+    document = json.loads(args.document.read_text(encoding="utf-8"))
+    report = export_track(document, args.package, args.out)
+    out.write(json.dumps(report, indent=2) + "\n")
+    return EXIT_OK if report["passed"] else EXIT_FAILED
