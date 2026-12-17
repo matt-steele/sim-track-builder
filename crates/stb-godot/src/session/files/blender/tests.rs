@@ -57,3 +57,17 @@ fn no_folder_is_refused_when_the_job_is_taken() {
             .is_err()
     );
 }
+
+#[test]
+fn a_folder_that_cannot_be_written_fails_with_the_write_step_named() {
+    // A plain file where the output folder should be makes the write fail.
+    let dir = tempfile::tempdir().expect("temp");
+    let blocker = dir.path().join("not_a_folder");
+    std::fs::write(&blocker, "x").expect("write");
+    let failure = stadium()
+        .blender_job(&blocker, "pkt")
+        .expect("job")
+        .run()
+        .unwrap_err();
+    assert!(failure.starts_with(WRITE_STEP), "{failure}");
+}
