@@ -46,6 +46,11 @@ Its last line is the message for the reviewer.
 the PR number and merge order only. Use the reviewer thread your instructions name, or find it with `list_threads`
 (its title mentions review; after a cycle, the newest). Don't wait for green.
 
+**Also subscribe to the PR's activity right after each open** (`subscribe_pr_activity`; a shell script
+cannot do it, so `pr.sh open` ends with a reminder line). Red CI then wakes you: fix and push at
+once, without waiting for the reviewer, and message the reviewer when green. If the tool says another
+session already watches the PR, tell the reviewer you cannot see its CI and check `pr.sh status` yourself.
+
 ## Until merged
 
 ```sh

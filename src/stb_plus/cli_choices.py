@@ -1,7 +1,7 @@
 """The build choices as command-line options, shared by `stb-plus export` and the .blend build.
 
-    --region auto|arid|temperate  --bands auto|green|blue_red
-    --preset low|medium|high      --skip STAGE[,STAGE...]   (terrain, edges, runoff, ...)
+    --region auto|arid|temperate
+    --preset low|medium|high  --skip STAGE[,STAGE...]   (terrain, edges, runoff, ...)
 
 The offered values come from the core's registries (`build.choice_lists`), so the
 command line, the Blender panel and the build agree on them (FR-29).
@@ -18,15 +18,11 @@ SKIP_SEPARATOR = ","
 
 
 def add_choice_arguments(parser: argparse.ArgumentParser) -> None:
-    """Adds `--region`, `--bands`, `--preset` and `--skip` to `parser`."""
+    """Adds `--region`, `--preset` and `--skip` to `parser`."""
     lists = choice_lists()
     parser.add_argument(
         "--region", choices=(AUTO, *lists.regions), default=AUTO,
         help="scatter and ground region (default: picked by the track's tags and land cover)",
-    )  # fmt: skip
-    parser.add_argument(
-        "--bands", choices=(AUTO, *lists.bands), default=AUTO,
-        help="run-off band scheme (default: picked by the track's tags)",
     )  # fmt: skip
     parser.add_argument(
         "--preset", choices=lists.presets,
@@ -53,7 +49,7 @@ def choices_from(args: argparse.Namespace) -> BuildChoices:
     if unknown:
         raise ChoiceError(f"no stage {', '.join(unknown)} (have {', '.join(sorted(known))})")
     # Step 2: the choices themselves.
-    return BuildChoices(region=args.region, bands=args.bands, preset=args.preset, skip=skip)
+    return BuildChoices(region=args.region, preset=args.preset, skip=skip)
 
 
 def choice_arguments(choices: BuildChoices) -> list[str]:
@@ -65,8 +61,6 @@ def choice_arguments(choices: BuildChoices) -> list[str]:
     args = []
     if choices.region != AUTO:
         args += ["--region", choices.region]
-    if choices.bands != AUTO:
-        args += ["--bands", choices.bands]
     if choices.preset is not None:
         args += ["--preset", choices.preset]
     if choices.skip:

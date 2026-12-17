@@ -18,8 +18,9 @@ from stb_plus.build.conform import DEFAULT_TOLERANCE_M, ConformReport, conform
 from stb_plus.build.dressing import track_dressing
 from stb_plus.build.edges import EdgeBuild, build_edges
 from stb_plus.build.editor_trees import TREES_PREFIX, replaces_editor_trees
+from stb_plus.build.kerb_composite import with_editor_kerbs
 from stb_plus.build.kn5_marks import MarksSplit, marks_split
-from stb_plus.build.kn5_runoff import kerb_triangles, runoff_areas
+from stb_plus.build.kn5_runoff import runoff_areas
 from stb_plus.build.markings import Markings, road_markings
 from stb_plus.build.physics import (
     PhysicsMesh,
@@ -34,15 +35,12 @@ from stb_plus.core import BUILTIN_SURFACES, TrackPackage, classify_mesh
 from stb_plus.presets import Preset
 from stb_plus.props import PropsBuild
 from stb_plus.runoff import (
-    BandSite,
     RunoffBuild,
     build_runoff,
-    kerb_outline,
-    scheme_for,
     service_surface,
     track_edges,
 )
-from stb_plus.scatter import ScatterBuild, track_tags
+from stb_plus.scatter import ScatterBuild
 from stb_plus.service import ServiceBuild
 
 if TYPE_CHECKING:
@@ -126,11 +124,9 @@ def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
     physics = physics_data(package, meshes)
     marks = marks_split(package, grid)
     visual = painted_visuals(visual_meshes(package), marks)
-    edges = build_edges(document, grid, meshes, tolerance)
+    edges = with_editor_kerbs(build_edges(document, grid, meshes, tolerance), package)
     manifest = physics_manifest(meshes)
-    # The kerbs say where painted bands go, the track's tags which scheme.
-    bands = BandSite(kerb_outline(kerb_triangles(meshes)), scheme_for(track_tags(document)).band)
-    runoff = build_runoff(runoff_areas(meshes), track_edges(grid.positions, grid.s), bands)
+    runoff = build_runoff(runoff_areas(meshes), track_edges(grid.positions, grid.s))
     props, scatter, service = track_dressing(document, grid, meshes, edges)
     markings = road_markings(document, grid)
     return BuildPlan(

@@ -19,7 +19,7 @@ PROPERTY = "track_polish"
 BAKE_STAGE = "bake"
 """The panel's extra toggle: the AO bake, which only the Blender build has."""
 AUTO_LABEL = "From the track"
-"""How `AUTO` reads in the region and band menus."""
+"""How `AUTO` reads in the region menu."""
 
 
 def _items(names: tuple[str, ...], auto: bool) -> list[tuple[str, str, str]]:
@@ -31,7 +31,6 @@ def _items(names: tuple[str, ...], auto: bool) -> list[tuple[str, str, str]]:
 LISTS = choice_lists()
 """The offered values, read once when the add-on loads."""
 REGION_ITEMS = _items(LISTS.regions, auto=True)
-BAND_ITEMS = _items(LISTS.bands, auto=True)
 PRESET_ITEMS = _items(LISTS.presets, auto=False)
 """Enum items, kept at module level so Blender's references to their strings stay valid."""
 
@@ -67,9 +66,6 @@ class TrackPolishSettings(bpy.types.PropertyGroup):
         description="Optional ingest artefact (stb-plus ingest) for real heights and land cover",
     )  # fmt: skip
     region: bpy.props.EnumProperty(name="Region", items=REGION_ITEMS)
-    bands: bpy.props.EnumProperty(
-        name="Bands", items=BAND_ITEMS, description="Painted run-off bands behind the kerbs"
-    )
     preset: bpy.props.EnumProperty(name="Preset", items=PRESET_ITEMS, default=LISTS.default_preset)
 
 
@@ -104,4 +100,4 @@ def build_inputs(settings: TrackPolishSettings) -> BuildInputs:
 def build_choices(settings: TrackPolishSettings) -> BuildChoices:
     """The choices the settings ask for (stages switched off are left out)."""
     skip = {stage for stage, _ in LISTS.stages if not getattr(settings, f"use_{stage}")}
-    return BuildChoices(settings.region, settings.bands, settings.preset, frozenset(skip))
+    return BuildChoices(settings.region, settings.preset, frozenset(skip))

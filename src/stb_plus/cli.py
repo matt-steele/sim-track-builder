@@ -3,7 +3,7 @@
     stb-plus validate DOCUMENT.json [--contract DIR]
     stb-plus inspect TRACK_FOLDER_OR_ZIP
     stb-plus export DOCUMENT.json TRACK_FOLDER_OR_ZIP OUT_DIR [--contract DIR] [--replace]
-        [--region R] [--bands B] [--preset low|medium|high] [--skip STAGE,...]
+        [--region R] [--preset low|medium|high] [--skip STAGE,...]
         [--terrain ARTEFACT_DIR | --no-terrain]
     stb-plus ingest DOCUMENT.json [--cache DIR] [--spacing M] [--margin M]
     stb-plus compat TRACK_FOLDER_OR_ZIP [--profile ID ...] [--profiles DIR]

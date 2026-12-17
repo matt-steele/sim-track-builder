@@ -48,7 +48,7 @@ The categories under `src/stb_plus/` are not listed here (a table here conflicte
 | Render textured previews of a package (what AC loads, EEVEE) | `scripts/blender/preview.sh DOC.json out/<track id> out/preview [--size 1280x720] [--samples 16]` (aerial plus five chase views; needs a GL driver; about 20 min at 1280x720 on 4 cores) |
 | Check a package against the loader profiles | `stb-plus compat PACKAGE [--profile ac1]` (errors on confirmed capabilities, warnings on unconfirmed ones; every export runs it too) |
 | Open Blender with the Track Polish panel (pick an export, choose, Build, Export to AC) | `scripts/blender/ui.sh [DOC.json]` (Windows: `scripts\blender\ui.bat`) |
-| Build a .blend headlessly | `scripts/blender/build.sh DOC.json PACKAGE.zip out/track.blend [--region R] [--bands B] [--preset P] [--skip STAGE,...]` (fetches the pinned Blender into `.blender/`; `BLENDER=` to use another; also writes the package to `out/<track id>/`, replacing an earlier run's) |
+| Build a .blend headlessly | `scripts/blender/build.sh DOC.json PACKAGE.zip out/track.blend [--region R] [--preset P] [--skip STAGE,...]` (fetches the pinned Blender into `.blender/`; `BLENDER=` to use another; also writes the package to `out/<track id>/`, replacing an earlier run's) |
 
 ## Rules that CI enforces
 

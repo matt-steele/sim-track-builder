@@ -18,7 +18,6 @@ import numpy as np
 from stb_plus.runoff.charts import GAP_TILES, Chart, ChartAtlas
 from stb_plus.runoff.field import TrackEdges, bilinear, edge_field
 from stb_plus.runoff.noise import fbm, value_noise
-from stb_plus.runoff.paint import Paint, band_cover, painted, stripe_colour
 from stb_plus.runoff.style import MacroStyle
 
 CHANNELS = 4
@@ -60,15 +59,11 @@ def chart_rect(atlas: ChartAtlas, chart: Chart) -> tuple[int, int, int, int]:
 
 @dataclass(frozen=True)
 class MacroJob:
-    """What a surface's macro is painted from: its style, the road's edges and its seed.
-
-    `paint`, when set, lays a painted band behind the kerbs over the ground colour.
-    """
+    """What a surface's macro is painted from: its style, the road's edges and its seed."""
 
     style: MacroStyle
     edges: TrackEdges
     seed: int
-    paint: Paint | None = None
 
 
 def macro_image(atlas: ChartAtlas, job: MacroJob) -> np.ndarray:
@@ -100,31 +95,11 @@ def chart_pixels(atlas: ChartAtlas, chart: Chart, job: MacroJob) -> np.ndarray:
     ground = ground_colour(job.style, (cgx, cgz), field.sample(cgx, cgz)[0], job.seed)
     gx, gz = np.meshgrid((x - cx[0]) / COARSE_M, (z - cz[0]) / COARSE_M)
     rgb = np.stack([bilinear(ground[:, :, c], gx, gz) for c in range(3)], axis=-1)
-    # Step 3: the paint and the streaks need every texel: their edges are a few texels wide.
+    # Step 3: the streaks need every texel: their edges are a few texels wide.
     wx, wz = np.meshgrid(x, z)
-    if job.paint is not None:
-        rgb = paint_layer(rgb, (wx, wz), box, job)
     distance, along = field.sample(wx, wz)
     rgb *= streak_factor(job.style, distance, along, job.seed)[..., None]
     return np.asarray(np.round(np.clip(rgb, 0.0, 1.0) * MAX_BYTE), dtype=np.uint8)
-
-
-def paint_layer(
-    rgb: np.ndarray,
-    world: tuple[np.ndarray, np.ndarray],
-    box: tuple[float, float, float, float],
-    job: MacroJob,
-) -> np.ndarray:
-    """Colour factors `rgb` (rows, columns, 3) at texels `world` with the job's paint band.
-
-    `box` (x0, z0, width, depth) bounds the texels; the kerbs' distance field covers it.
-    """
-    assert job.paint is not None  # why: only called for a job with paint
-    kerbs = edge_field(job.paint.kerbs, box)
-    distance, _ = kerbs.sample(*world)
-    cover = band_cover(job.paint.band, distance, world, job.seed)
-    colour = stripe_colour(job.paint, distance)
-    return painted(rgb, cover, colour, job.style.level)
 
 
 def ground_colour(
