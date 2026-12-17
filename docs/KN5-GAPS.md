@@ -2,14 +2,12 @@
 
 Written for the first slice ("Pipeline: Cholla fixture to headless .blend"). The `.blend` exists and passes its checks; this is the list of what stands between it and a `.kn5` that loads in Assetto Corsa 1 and Formula Libre. Ordered by what blocks most.
 
+## Decided
+
+1. **The physics road is also drawn.** STB writes one kn5 in which the physics meshes (`01ROAD1`, `01KERB…`, `01GRASS…`) are mostly visible and renderable, so a new visual road on top of them z-fights. **Decided 2026-12-17 (Matt): option (b).** The export may clear exactly two bytes on a physics mesh, `visible` and `renderable`; every other byte passes through unchanged. The passthrough hash (`passthrough_sha256`, used by `physics_manifest`) masks those two flags, so hiding a mesh passes the check and any other change fails it. Options not taken: (a) a separate physics kn5, which doesn't stop the z-fighting on its own; (c) asking STB to export with the flags off. Note: some fixture physics meshes already have `visible` off and `renderable` on.
+
 ## Needs a decision from Matt
 
-1. **The physics road is also drawn.** STB writes one kn5 in which the physics meshes (`01ROAD1`, `01KERB…`, `01GRASS…`) are visible and renderable. A new visual road on top of them z-fights. Hiding them means changing their `visible`/`renderable` flag bytes, which breaks "pass through byte-for-byte". Options:
-   - (a) Split into a physics kn5 (every physics node record copied byte-for-byte, but drawn) and a visual kn5. This doesn't fix the z-fighting on its own.
-   - (b) Allow exactly one change, the render flags on physics meshes, and check that every other byte is unchanged.
-   - (c) Ask STB to export the physics road with render flags off when a polish stage follows.
-
-   (b) is the smallest change. It needs Matt's OK because it relaxes a fixed decision.
 2. **Formula Libre compatibility profile** (brief open question 6): which shaders, UV sets, vertex colours, LODs and extension files it reads. It decides 4 and 5 below.
 
 ## Writer work (this project)

@@ -76,7 +76,11 @@ def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
             m.node.name,
             to_blender(m.world_positions()),
             m.node.mesh.indices.reshape(-1, 3).astype(np.int64),
-            tags={"stb_role": "physics", "stb_surface": m.surface, "stb_sha256": m.record_sha256},
+            tags={
+                "stb_role": "physics",
+                "stb_surface": m.surface,
+                "stb_sha256": m.passthrough_sha256,
+            },
         )
         for m in meshes
         if m.node.mesh is not None
