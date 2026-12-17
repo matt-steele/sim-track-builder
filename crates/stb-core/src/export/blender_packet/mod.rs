@@ -48,8 +48,7 @@ pub fn schema_name() -> String {
 /// `source_save` is the text of the photo-free `.stbtrack` the packet was built from.
 ///
 /// # Errors
-/// [`ExportError::Io`] when the zip cannot be made, [`ExportError::Verify`] when the
-/// document cannot be written as text.
+/// [`ExportError::Io`] when the zip cannot be made.
 pub fn packet_files(
     built: &BuiltTrack,
     contract: &Intermediate,
@@ -59,7 +58,7 @@ pub fn packet_files(
     // Step 1: the data files, which the README and the checksums describe.
     let mut files = vec![TrackFile {
         path: format!("{id}{DOCUMENT_SUFFIX}"),
-        bytes: document_bytes(&contract.document)?,
+        bytes: document_bytes(&contract.document),
     }];
     if let Some(heights) = &contract.heights {
         files.push(TrackFile {
@@ -95,11 +94,11 @@ pub fn packet_files(
 }
 
 /// The document as compact JSON text with a final newline.
-fn document_bytes(document: &Value) -> Result<Vec<u8>, ExportError> {
-    let mut text = serde_json::to_string(document)
-        .map_err(|e| ExportError::Verify(format!("the contract document: {e}")))?;
+fn document_bytes(document: &Value) -> Vec<u8> {
+    // A JSON value always prints as text, so there is nothing to fail.
+    let mut text = document.to_string();
     text.push('\n');
-    Ok(text.into_bytes())
+    text.into_bytes()
 }
 
 /// Writes the packet for `built` into `<out_dir>/<id>_blender/`, returning that folder.

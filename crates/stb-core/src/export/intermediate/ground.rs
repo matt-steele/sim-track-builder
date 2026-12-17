@@ -108,7 +108,7 @@ fn height_bytes(g: &ImportedGround) -> Vec<u8> {
 pub fn sky(editor: &Editor) -> Value {
     // Serialise, then drop what the contract does not carry: the HDRI image's settings
     // and a place that is not set.
-    let mut sky = serde_json::to_value(editor.document().sky()).unwrap_or_else(|_| json!({}));
+    let mut sky = serde_json::to_value(editor.document().sky()).unwrap_or(Value::Null);
     if let Some(map) = sky.as_object_mut() {
         map.remove("hdri");
         if map.get("location").is_some_and(Value::is_null) {
@@ -121,7 +121,7 @@ pub fn sky(editor: &Editor) -> Value {
 /// The track's details for the picker, with the ones the contract carries.
 #[must_use]
 pub fn details(editor: &Editor) -> Value {
-    let all = serde_json::to_value(editor.document().details()).unwrap_or_else(|_| json!({}));
+    let all = serde_json::to_value(editor.document().details()).unwrap_or(Value::Null);
     let picked: Map<String, Value> = DETAIL_FIELDS
         .iter()
         .filter_map(|k| all.get(*k).map(|v| ((*k).to_owned(), v.clone())))
