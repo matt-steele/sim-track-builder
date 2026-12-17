@@ -11,6 +11,8 @@
 
 ## Status
 
+- Done: #45 and #46 merged 17 Dec. The reviewer's #45 finding (a zero last step on open AI lines loaded the end of point-to-point roads) is fixed with two regression tests.
+- Cholla r2 from main (with terrain and scatter): every check passes, Blender build about 195 s, wear maps 4096, textures 65 MiB of the High budget's 1 GiB.
 - Cholla r2 Blender build: every check passes, about 155 s (was about 106 s); wear maps 4096 square in about 10 s; textures 56 MiB of the High budget's 1 GiB.
 - The Tier 1 road had dropped the wear the editor paints into its own road macro texture (rubber lines and seams); this slice brings wear back, from the same AI line and thresholds.
 
