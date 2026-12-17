@@ -1,4 +1,4 @@
-"""Core library: AC1 readers and geometry helpers, with no Blender dependency.
+"""Core library: AC1 readers, the kn5 writer and geometry helpers, with no Blender dependency.
 
 Public entry point of the `core` category; other code imports only from here.
 """
@@ -6,7 +6,8 @@ Public entry point of the `core` category; other code imports only from here.
 from stb_plus.core.ai import AiLine, read_ai
 from stb_plus.core.binary import FormatError
 from stb_plus.core.ini import IniError, Section, parse_ini
-from stb_plus.core.kn5 import Kn5, Material, Mesh, Node, Texture, read_kn5
+from stb_plus.core.kn5 import NODE_DUMMY, NODE_MESH, Kn5, Material, Mesh, Node, Texture, read_kn5
+from stb_plus.core.kn5_writer import MAX_MESH_VERTICES, write_kn5
 from stb_plus.core.naming import (
     BUILTIN_SURFACES,
     MarkerName,
@@ -20,6 +21,9 @@ from stb_plus.core.surface_index import Hit, SurfaceIndex, triangles_of
 
 __all__ = [
     "BUILTIN_SURFACES",
+    "MAX_MESH_VERTICES",
+    "NODE_DUMMY",
+    "NODE_MESH",
     "AiLine",
     "FormatError",
     "Hit",
@@ -46,4 +50,5 @@ __all__ = [
     "read_ai",
     "read_kn5",
     "triangles_of",
+    "write_kn5",
 ]
