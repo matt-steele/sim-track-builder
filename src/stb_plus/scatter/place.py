@@ -13,6 +13,7 @@ nothing floats on a slope. Its chunk is the centreline chunk of the nearest road
 
 from __future__ import annotations
 
+import math
 import zlib
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -26,7 +27,13 @@ from stb_plus.scatter.rules import ScatterRule, ScatterSettings
 SQUARE_M_PER_HA = 10_000.0
 """Square metres in a hectare."""
 FOOTPRINT_POINTS = 6
-"""Points probed round each candidate's footprint, besides its centre."""
+"""Fewest points probed round each candidate's footprint, besides its centre."""
+FOOTPRINT_SPACING_M = 1.5
+"""Widest gap between probed points round a footprint, metres: under the 4 m service
+road, so no keep-out strip slips between two points of a big tree's ring."""
+FOOTPRINT_RINGS = (1.0, 0.5)
+"""Rings probed round each candidate, as shares of its footprint radius: the outer
+ring finds a strip crossing the footprint, the inner one a strip ending inside it."""
 DRAWS = 6
 """Random numbers drawn per tile cell: jitter x, jitter z, keep, yaw, scale, variant."""
 CANDIDATE_COLUMNS = 6
@@ -133,10 +140,13 @@ def footprint(
     Allowed means: ground under the centre no steeper than `max_slope_deg`, ground
     under every footprint point, and no keep-out surface under any of them.
     """
-    # Step 1: the centre plus a ring of points at each footprint's radius.
-    turns = np.linspace(0.0, 2.0 * np.pi, FOOTPRINT_POINTS, endpoint=False)
+    # Step 1: the centre plus rings of points no farther apart than the spacing on
+    # the widest footprint.
+    widest = float(reach.max()) if len(reach) else 0.0
+    count = max(FOOTPRINT_POINTS, math.ceil(2.0 * np.pi * widest / FOOTPRINT_SPACING_M))
+    turns = np.linspace(0.0, 2.0 * np.pi, count, endpoint=False)
     ring = np.stack([np.cos(turns), np.sin(turns)], axis=1)
-    offsets = np.concatenate([np.zeros((1, 2)), ring])
+    offsets = np.concatenate([np.zeros((1, 2)), *(ring * share for share in FOOTPRINT_RINGS)])
     probes = points[:, None, :] + offsets[None, :, :] * reach[:, None, None]
     x, z = probes[:, :, 0].ravel(), probes[:, :, 1].ravel()
     # Step 2: ground everywhere, level enough at the centre, keep-out nowhere.

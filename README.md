@@ -16,13 +16,13 @@ scripts/check-all.sh                  # every CI gate
 ```sh
 stb-plus validate contract/examples/example-minimal.json
 stb-plus inspect contract/fixtures/ac-export/cholla_ridge_ac.zip
-stb-plus export contract/fixtures/cholla_ridge_r2/cholla_ridge.stb-intermediate.json \
-  contract/fixtures/cholla_ridge_r2/cholla_ridge_ac.zip out/
+stb-plus export contract/fixtures/cholla_ridge/cholla_ridge.stb-intermediate.json \
+  contract/fixtures/cholla_ridge/cholla_ridge_ac.zip out/
 stb-plus compat out/cholla_ridge        # check a package against profiles/ (AC1, Formula Libre)
 scripts/blender/build.sh \
-  contract/fixtures/cholla_ridge_r2/cholla_ridge.stb-intermediate.json \
-  contract/fixtures/cholla_ridge_r2/cholla_ridge_ac.zip out/cholla_ridge.blend
-stb-plus ingest contract/fixtures/cholla_ridge_r2/cholla_ridge.stb-intermediate.json
+  contract/fixtures/cholla_ridge/cholla_ridge.stb-intermediate.json \
+  contract/fixtures/cholla_ridge/cholla_ridge_ac.zip out/cholla_ridge.blend
+stb-plus ingest contract/fixtures/cholla_ridge/cholla_ridge.stb-intermediate.json
 ```
 
 `stb-plus ingest` reads open heights (Copernicus DEM GLO-30) and land cover (ESA WorldCover 2021) round a track's real place, over the network, and caches the result in `.cache/ingest/` under a hash of its inputs. Both datasets ask for credit; the command prints their credit lines and the artefact's `ingest.json` keeps them. The live test is opt-in: `STB_PLUS_LIVE_INGEST=1 python -m pytest tests/test_ingest_live.py`.

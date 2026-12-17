@@ -1,4 +1,5 @@
-"""The Cholla Ridge revision 2 packet: its document agrees with the pin and its AC export."""
+"""The editor's packets (Cholla Ridge, Larkspur Downs): each document agrees with the pin
+and with its AC export, and no packet carries an aerial photo (SCOPE-RULES rule 5)."""
 
 import hashlib
 import json
@@ -12,18 +13,24 @@ from stb_plus.contract import load_pin, validate_document
 from stb_plus.core import BUILTIN_SURFACES, classify_mesh, load_package, open_source
 
 CONTRACT = Path(__file__).resolve().parents[1] / "contract"
-PACKET = CONTRACT / "fixtures" / "cholla_ridge_r2"
+FIXTURES = CONTRACT / "fixtures"
+TRACKS = ("cholla_ridge", "larkspur_downs")
 MARKER_TOLERANCE_M = 1e-3
 
 
-@pytest.fixture(scope="module")
-def document():
-    return json.loads((PACKET / "cholla_ridge.stb-intermediate.json").read_text())
+@pytest.fixture(scope="module", params=TRACKS)
+def track(request):
+    return request.param
 
 
 @pytest.fixture(scope="module")
-def package():
-    return load_package(open_source(PACKET / "cholla_ridge_ac.zip"))
+def document(track):
+    return json.loads((FIXTURES / track / f"{track}.stb-intermediate.json").read_text())
+
+
+@pytest.fixture(scope="module")
+def package(track):
+    return load_package(open_source(FIXTURES / track / f"{track}_ac.zip"))
 
 
 def test_the_document_passes_the_pinned_contract(document):
@@ -63,15 +70,28 @@ def test_lap_length_matches_the_samples(document):
     assert samples[-1]["s"] + gap == pytest.approx(document["meta"]["lapLengthM"], abs=0.05)
 
 
-def test_packet_files_match_their_checksums():
-    lines = (PACKET / "SHA256SUMS").read_text().split("\n")
+def test_packet_files_match_their_checksums(track):
+    lines = (FIXTURES / track / "SHA256SUMS").read_text().split("\n")
     sums = dict(reversed(line.split()) for line in lines if line.strip())
+    assert f"{track}_ac.zip" in sums
     for name, digest in sums.items():
-        assert hashlib.sha256((PACKET / name).read_bytes()).hexdigest() == digest, name
+        assert hashlib.sha256((FIXTURES / track / name).read_bytes()).hexdigest() == digest, name
 
 
-def test_terrain_heightmap_sidecar_has_the_declared_grid(document):
+def test_no_packet_carries_an_aerial_photo(track, document):
+    # SCOPE-RULES rule 5: the Cholla approval file's photo never enters the repository.
+    save = json.loads((FIXTURES / track / f"{track}.stbtrack").read_text())
+    assert "aerialPhoto" not in document
+    assert save["assets"] == {}
+    assert "background" not in save["scenario"]
+    assert save["scenario"].get("groundMaterial") != "site_photo"
+    assert not list((FIXTURES / track).glob("*.png"))
+
+
+def test_the_cholla_heightmap_sidecar_has_the_declared_grid():
+    path = FIXTURES / "cholla_ridge" / "cholla_ridge.stb-intermediate.json"
+    document = json.loads(path.read_text())
     heightmap = document["terrain"]["heightmap"]
-    heights = np.fromfile(PACKET / heightmap["file"], dtype="<f4")
+    heights = np.fromfile(FIXTURES / "cholla_ridge" / heightmap["file"], dtype="<f4")
     assert heights.size == heightmap["cols"] * heightmap["rows"]
     assert np.isfinite(heights).all()
