@@ -1,11 +1,13 @@
-//! The bridges where the main road passes over itself (T-220): the same deck slab,
+//! The bridges, and optional tunnels, where the main road passes over itself (T-220): the same deck slab,
 //! parapets, abutments and piers a pit road's bridge has, made for each stretch of the
 //! road that [`Overpasses`] finds standing clear over another. The road's ground under
 //! a deck's ends falls away from the deck at the terrain's grade, so a deck stands
 //! highest over the lower road and meets the ground where that fall reaches it.
 
+use super::tunnel::{tunnel_beams, tunnel_spec};
 use super::{PitStructure, StructureLane, span_beams};
 use crate::pit::bridge::Bridge;
+use crate::pit::tunnel::Tunnel;
 use crate::terrain::{Overpasses, RoadSample, SPAN_SHOULDER_M, SPAN_SLOPE};
 use crate::track::Frame;
 
@@ -73,24 +75,33 @@ impl DeckLane {
 }
 
 /// The beams of every bridge where the road made of `frames` (a closed loop when
-/// `closed`) passes over itself, made to `bridge`'s settings; empty where it does not.
+/// `closed`) passes over itself, made to `bridge`'s settings, and of the tunnel under
+/// each deck when `tunnel` builds one (T-192); empty where it does not cross itself.
 #[must_use]
-pub fn road_bridge_beams(frames: &[Frame], closed: bool, bridge: &Bridge) -> PitStructure {
-    // Step 1: where the road stands clear over itself (a loop repeats its first sample).
+pub fn road_beams(
+    frames: &[Frame],
+    closed: bool,
+    (bridge, tunnel): (&Bridge, &Tunnel),
+) -> PitStructure {
+    // Step 1: where the road stands clear over itself (a loop repeats its first sample),
+    // and, for a tunnel, which of the road is under those decks.
     let mut samples: Vec<RoadSample> = frames.iter().map(RoadSample::from_frame).collect();
     if closed {
         samples.extend(samples.first().copied());
     }
-    let overpasses = Overpasses::find(&samples);
-    // Step 2: each deck's beams.
-    overpasses
+    let spec = tunnel.is_built().then(|| tunnel_spec(bridge, tunnel));
+    let overpasses = Overpasses::find_with(&samples, spec);
+    // Step 2: each deck's beams, then the tunnels under them.
+    let mut beams: PitStructure = overpasses
         .runs(true)
         .into_iter()
         .flat_map(|(first, count)| {
             let deck = DeckLane::new(frames, &overpasses, first, count);
             span_beams(&deck.view(), (0, count - 1), bridge)
         })
-        .collect()
+        .collect();
+    beams.extend(tunnel_beams(frames, &overpasses, bridge, tunnel));
+    beams
 }
 
 #[cfg(test)]

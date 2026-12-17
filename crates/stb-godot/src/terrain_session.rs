@@ -82,6 +82,8 @@ pub struct TerrainSession {
     edge_lines: bool,
     /// The bridge built where the road passes over itself (T-220).
     road_bridge: stb_core::pit::Bridge,
+    /// The tunnel built under the road's bridge decks (T-192).
+    road_tunnel: stb_core::pit::Tunnel,
     /// Fitting the ground to the road on a worker thread (T-183); see `background`.
     background: background::Background,
 }
@@ -106,6 +108,7 @@ impl Default for TerrainSession {
             pit: None,
             edge_lines: stb_core::editor::EDGE_LINES_DEFAULT,
             road_bridge: stb_core::pit::Bridge::default(),
+            road_tunnel: stb_core::pit::Tunnel::default(),
             background: background::Background::default(),
         }
     }

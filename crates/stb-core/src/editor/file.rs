@@ -159,6 +159,8 @@ fn take_naming_sky_and_kind(doc: &mut Document) {
     doc.edge_lines = super::edge_lines::take_edge_lines(&mut doc.meta.scenario_extras);
     // The road's bridge settings, when they read and are in range (T-220).
     doc.road_bridge = super::road_bridge::take_road_bridge(&mut doc.meta.scenario_extras);
+    // The road's tunnel settings, likewise (T-192).
+    doc.road_tunnel = super::road_tunnel::take_road_tunnel(&mut doc.meta.scenario_extras);
     // Corner names, those that sit on this track's elements.
     doc.corner_names =
         super::corner_names::take_corner_names(&mut doc.meta.scenario_extras, &doc.ids);
@@ -214,6 +216,7 @@ impl Document {
         self.write_ground_material(&mut save);
         self.write_edge_lines(&mut save);
         self.write_road_bridge(&mut save);
+        self.write_road_tunnel(&mut save);
         self.write_corner_names(&mut save);
         self.write_point_to_point(&mut save);
         self.write_photo(&mut save);

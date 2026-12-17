@@ -118,6 +118,9 @@ pub struct Document {
     /// The bridge built where the road passes over itself (T-220); see
     /// `editor::road_bridge`.
     pub(super) road_bridge: crate::pit::Bridge,
+    /// The tunnel built where the road passes under itself (T-192); see
+    /// `editor::road_tunnel`.
+    pub(super) road_tunnel: crate::pit::Tunnel,
     /// Corner names by element id (T-041); see `editor::corner_names`.
     pub(super) corner_names: BTreeMap<String, String>,
     /// The elements the last auto-close made, as they were made (B-03); see `editor::generated`.
@@ -203,6 +206,7 @@ impl Document {
             ground_material: GroundMaterial::default(),
             edge_lines: super::edge_lines::EDGE_LINES_DEFAULT,
             road_bridge: crate::pit::Bridge::default(),
+            road_tunnel: crate::pit::Tunnel::default(),
             corner_names: BTreeMap::new(),
             generated: Vec::new(),
             point_to_point: false,
@@ -337,14 +341,6 @@ impl Document {
         super::patch::set_width(&mut next, width);
         self.track.elements[index] = next;
         Ok(())
-    }
-
-    /// Sets every element to the same width (TRK-2). Corner radii stay the same in metres,
-    /// so the layout keeps its shape and a closed loop stays closed (T-146).
-    pub fn set_all_widths(&mut self, width_m: f64) {
-        for element in &mut self.track.elements {
-            super::patch::set_width_keeping_radius(element, width_m);
-        }
     }
 
     /// Closes the layout into a circuit, or opens it (TRK-12). A circuit is not a
