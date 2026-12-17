@@ -5,6 +5,7 @@ Reversible choices, newest first under each slice: date, choice, alternatives, w
 ## Tier 1 materials: textured road with baked AO in the kn5
 
 - **2026-12-17: a rebuild replaces its earlier export; the CLI asks first.** The Blender build already overwrites its `.blend`, so it now also removes `<out>/<track id>/` before writing the package; `stb-plus export` does the same only with `--replace` and otherwise still refuses. Either way only a real folder holding `<track id>.kn5` or `models.ini` is removed; anything else is refused and left alone. Supersedes the "refuses one that exists" choice below for the build. Alternatives: clear the folder in `build.sh` (needs the track id before Blender runs), or check before the Blender stage (the rerun still fails, only sooner). T-17.
+- **2026-12-17: our own DDS encoder, BC1 and BC3 only, in numpy.** It runs inside Blender's Python and in plain CI with no new dependency, and its files match the editor's DDS layout (same header fields and byte size for the same format and size, tested against Cholla r2). Endpoints come from each block's principal axis ("range fit"), mips are 2 x 2 box averages of the stored values. A 2048 x 2048 BC3 texture takes about 2 s. Alternatives: a permissive library such as `texture2ddecoder`/`etcpak` bindings (not in Blender's Python, so a wheel to vendor per platform), or uncompressed BGRA (4 to 8 times the memory). Revisit if the asphalt shows block artefacts in the AC test (a search-based fit, or sRGB-aware mips).
 
 ## KN5 export: Cholla polished track to kn5
 
