@@ -5,6 +5,7 @@ import pytest
 
 from builders import package_files, write_folder
 from stb_plus.build import from_blender, prepare, to_blender
+from stb_plus.build import plan as plan_module
 from stb_plus.core import load_package
 from stb_plus.core.source import FolderSource
 from test_build_road import straight_document
@@ -69,3 +70,17 @@ def test_the_plan_carries_the_documents_measured_loads(tmp_path):
     assert loads is not None
     assert loads.speed.tolist() == [30.0, 29.0, 28.0]
     assert loads.positions.shape == (3, 3)
+
+
+def test_the_plan_draws_the_kerbs_with_the_editors_kerb_texture(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(
+        plan_module, "with_editor_kerbs", lambda edges, package: seen.append(package) or edges
+    )
+    package = load_package(FolderSource(write_folder(tmp_path / "demo", package_files())))
+    document = straight_document(count=4, spacing=2.0)
+    for sample in document["centreline"]["samples"]:
+        sample["p"] = [1.0 + sample["s"], 0.3, 5.0]
+        sample["halfWidthLeft"] = sample["halfWidthRight"] = 2.0
+    prepare(document, package)
+    assert seen == [package]
