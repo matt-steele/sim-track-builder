@@ -52,6 +52,12 @@ def test_decision_chore(tmp_path, monkeypatch, capsys):
     assert "Chores: one two (1)" in capsys.readouterr().out
 
 
+def test_layout_chore_lists_this_repository(monkeypatch, capsys):
+    monkeypatch.chdir(ROOT)
+    assert cli.main(["layout"]) == 0
+    assert "`src/stb_plus/chores/`" in capsys.readouterr().out
+
+
 def test_fixture_and_terrain_chores(tmp_path, capsys):
     table = tmp_path / "f.json"
     table.write_text(json.dumps({"a": {"document": "d", "package": "p", "terrain": "t.zip"}}))

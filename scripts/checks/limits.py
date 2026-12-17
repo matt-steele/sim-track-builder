@@ -22,6 +22,10 @@ MAX_FUNCTION_LINES = 49
 """Most lines a function may span ("under 50")."""
 TEST_DIR = "tests"
 """Folder whose files are exempt from the function limit."""
+PRINTED_PATH_DIRS = ("chores", "scripts")
+"""Folders whose printed paths must use `.as_posix()` (Windows prints backslashes)."""
+PATH_WORDS = ("path", "folder", "dir", "root")
+"""Name parts that mark a variable as a path."""
 
 
 def code_lines(source: str) -> int:
@@ -65,6 +69,27 @@ def long_functions(source: str) -> Iterator[tuple[str, int]]:
                 yield node.name, span
 
 
+def printed_paths(source: str) -> Iterator[int]:
+    """Lines where `str(<a path>)` sits inside an f-string or a `print` call."""
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.JoinedStr) or (
+            isinstance(node, ast.Call) and getattr(node.func, "id", "") == "print"
+        ):
+            inner = ast.walk(node)
+        else:
+            continue
+        for call in inner:
+            is_str = isinstance(call, ast.Call) and getattr(call.func, "id", "") == "str"
+            if is_str and call.args and _is_path_name(call.args[0]):
+                yield call.lineno
+
+
+def _is_path_name(node: ast.expr) -> bool:
+    """True for a plain name or attribute whose last part says it is a path."""
+    name = node.id if isinstance(node, ast.Name) else getattr(node, "attr", "")
+    return any(word in name.lower() for word in PATH_WORDS)
+
+
 def problems(path: Path) -> list[str]:
     """Every limit `path` breaks, as messages."""
     source = path.read_text(encoding="utf-8")
@@ -75,6 +100,9 @@ def problems(path: Path) -> list[str]:
     if TEST_DIR not in path.parts:
         for name, span in long_functions(source):
             found.append(f"{path}: {name} spans {span} lines (limit {MAX_FUNCTION_LINES})")
+    if any(part in PRINTED_PATH_DIRS for part in path.parts):
+        for line in sorted(set(printed_paths(source))):
+            found.append(f"{path}:{line}: printed path needs .as_posix(), not str()")
     return found
 
 

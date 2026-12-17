@@ -22,6 +22,7 @@ from stb_plus.chores.delivery import (
     terrain_folder,
 )
 from stb_plus.chores.github import Api, GhApi, repo_from_url
+from stb_plus.chores.layout import layout_table
 from stb_plus.chores.names import ChoreError, check_slice_name, slice_slug
 from stb_plus.chores.notes import add_decision, decisions_index, new_slice_note
 from stb_plus.chores.prs import (
@@ -64,6 +65,11 @@ def chore_decision(args: argparse.Namespace, _api: Api) -> list[str]:
 def chore_decisions(_args: argparse.Namespace, _api: Api) -> list[str]:
     """Lists the decision files, one line each."""
     return decisions_index(Path.cwd()) or ["(no decisions yet)"]
+
+
+def chore_layout(_args: argparse.Namespace, _api: Api) -> list[str]:
+    """The source layout table, from each category's docstring."""
+    return layout_table(Path.cwd())
 
 
 def chore_fixture(args: argparse.Namespace, _api: Api) -> list[str]:
@@ -151,6 +157,7 @@ def parser() -> argparse.ArgumentParser:
     add("slice-new", chore_slice, "name", "done_when", "tickets")
     add("decision", chore_decision, "name", "text")
     add("decisions", chore_decisions)
+    add("layout", chore_layout)
     add("fixture", chore_fixture, "fixtures", "fixture")
     add("terrain", chore_terrain, "source", "scratch")
     deliver = add("deliver-files", chore_deliver, "slice", "fixture")

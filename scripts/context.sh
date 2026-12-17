@@ -6,6 +6,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 cat CLAUDE.md
 echo
+echo "## Source layout (src/stb_plus/)"
+"${PYTHON:-python}" -m stb_plus.chores layout
+echo
 echo "## Log files"
 find log -name '*.md' | sort
 for word in "$@"; do

@@ -192,7 +192,7 @@ Pull requests and review
 - The reviewer sends failed checks back to the dev thread, merges approved PRs in stack order under the owner's standing approval, and deletes merged branches.
 
 Autonomy
-- A coordinator chains slices from a ranked backlog, with at most 2 running in parallel.
+- A coordinator chains slices from a ranked backlog, with at most 4 running in parallel (3 while shared registries are still edited by hand), each told which shared files it may touch.
 - When two parallel slices start, each names the shared files it will touch (and any file split it plans) to the other right away. One owns each split; the other keeps its edits to that file small, so the second merge is a short conflict fix.
 - Threads decide reversible choices themselves and log them in the slice's decisions file (`docs/decisions/`).
 - Threads stop and ask only for: goal-changing or irreversible calls, use of the owner's machines or accounts, and anything involving secrets.
@@ -202,7 +202,7 @@ Autonomy
 Cycling long-running threads
 - Keep a standing thread's state in a per-role handoff note in the repo (`threads/<role>.md`: standing instructions, current state, open questions, next steps), updated as it works, so the thread itself is disposable.
 - Cycle a standing thread when it is idle after about 15 PRs or tickets, or about 24 hours: a fresh thread reads the note and carries on, and the old one is resolved. Never cycle mid-task.
-- A code-review thread is done once it has merged 15 PRs. It finishes any review in progress, updates its handoff note, says it is ready to cycle and closes; a fresh reviewer starts from the note. This keeps the reviewer's history short.
+- A code-review thread is done once its context reaches about 150k tokens (about 8 merges), and is woken by PR events, not by polling. It finishes any review in progress, updates its handoff note, says it is ready to cycle and closes; a fresh reviewer starts from the note. This keeps the reviewer's history short.
 - Never reuse a dev thread for a second slice. When stuck or heavy, checkpoint the state into the slice note and end; a fresh thread resumes.
 - Keep cross-thread messages short and id-only (PR numbers, ticket ids, note paths); history goes in notes, not messages.
 - Watch the cost shape, not just the total: in one long project, cache reads of long thread histories were about 97% of all tokens (3.1B of 3.2B). Every turn of a long thread re-reads its whole history, so thread length, not output, drives cost. Cycle long-lived threads from handoff notes, keep cross-thread messages id-only, cap concurrency, and resolve finished threads promptly.
@@ -233,7 +233,7 @@ Scripted chores (deterministic work belongs in scripts, not in agent turns)
 - Name work in one hierarchy that people and agents share: Milestone > Feature > Slice > PR, with tickets attached to slices. The feature is a part of the product a user can point at, from a short fixed list; the slice is the agent-sized delivery, named "<Feature>: <outcome>". Never name a unit by a bare letter or number: any name that needs a legend will be misread.
 - Use the same slice name in the tracker, the handoff note, the thread and every PR title ("<slice name> (N/M): <what>"), and have a script validate the name and create the note, so the scheme is enforced by a tool and not by memory.
 - Make scripts that call an external service testable offline by routing every call through one wrapper that tests replace with a fixture-serving fake.
-- Script the hand-over of a finished slice too (build the reference fixtures from the default branch, render the standard views, package, name the files by track, view, branch and commit, copy them to the shared folder) and have it write a small record of the numbers that matter with what changed since the last delivery. Threads then read a dozen lines instead of a build report, and a regression shows up as a changed number.
+- Script the hand-over of a finished slice too (build the reference fixtures from the default branch, package, name the files by track, view, branch and commit, copy them to the shared folder; rendering pictures is opt-in, off by default, since drawing them in software costs about 20 minutes) and have it write a small record of the numbers that matter with what changed since the last delivery. Threads then read a dozen lines instead of a build report, and a regression shows up as a changed number.
 - Let skills and instruction files name commands, not procedures: the skill says which script to run and what its output means, and keeps only the judgment (what to write, what to review) for the agent. In this repository the commands are in `CLAUDE.md`'s table and the skills in `.claude/skills/`.
 
 Model casting
@@ -306,3 +306,4 @@ Model casting
 - 2026-12-16: Added the 15-merged-PRs done state for code-review threads (Cycling long-running threads). From the owner's rule.
 - 2026-12-16: Added refreshing copies of a shared material and storing flat fills as one block (Testing). From the sim track builder site-photo ground (T-218).
 - 2026-12-16: Added letting the compiler list struct-literal sites instead of patching them with a script, and fetching the pinned UI test runner early (Working with LLM coding agents). From the sim track builder fit-to-terrain slice (T-226 to T-230).
+- 2026-12-17: Per-slice decisions files, the layout table printed from docstrings, cap of 4 slices, reviewer cycling by context size, deliveries without pictures by default (Operating structure, Scripted chores). From the dev efficiency review of Track Polish.
