@@ -53,7 +53,7 @@ The categories under `src/stb_plus/` are not listed here (a table here conflicte
 ## Rules that CI enforces
 
 - Lint and format (ruff, including docstrings, complexity at most 12, at most 4 parameters, nesting at most 3), strict types (mypy on `src/`), and `bpy` banned outside `stb_plus.blender`.
-- Files at most 250 code lines; functions under 50 lines (tests exempt from the function limit).
+- Files at most 250 code lines; functions under 50 lines (tests exempt from the function limit). Python only: Geometry Nodes and shader node groups follow the node-group contract rule in the dev bible instead.
 - Every function runs in a test (`scripts/checks/function_coverage.py`) and line coverage stays at 90% or more.
 - The schema in use matches `contract/PIN.json` (`tests/test_contract.py`).
 - Never skip or disable a test to get green.
@@ -63,9 +63,16 @@ The categories under `src/stb_plus/` are not listed here (a table here conflicte
 - `sim-track-builder` is read only: no branches, commits, PRs or comments there. Schema changes only by PR there, made by that project; from here, write a proposal (field, reason, example) for Matt.
 - Import no STB code. The only inputs are the schema, the `.kn5` and other AC files, and the fixtures.
 - Physics meshes pass through unchanged (hash-checked), except that their `visible` and `renderable` flags may be cleared to hide them (Matt's decision, `docs/decisions/`).
-- Open assets only (CC0 or similar), each pack with its licence file. Never include the aerial photo from the Cholla Ridge approval file.
+- Open assets only (CC0 or similar), each pack with its licence file. Never commit the aerial photo from the Cholla Ridge approval file, or anything derived from it. Packet images (aerial photos) are transient build inputs: use them fully when building and testing, read from the project files or a local path, never saved to the repo.
 - AC and Formula Libre tests happen on Matt's PC, supervised and agreed in advance.
 - The simulator is "Formula Libre".
+
+## Architecture (Matt, 17 Dec 2026)
+
+- The editor's kn5 and Blender Toolkit packet is the ground truth entering the tool. Once imported, the Blender scene is the ground truth; the upgraded kn5 and an editable `.blend` are both exported from it, headless. Plan: the Blender-first architecture plan in the project files; slices T-114 to T-122 in the tracker.
+- V1 is offline only: use the data in the packet (no remote elevation or land-cover fetches). Track types: A to B, closed circuits, editor-exported bridges. Regions: Desert, Temperate, Forest, Mountain (City after V2). Target: a mid-grade PC with Kunos's AC1 recommendations, LODs wherever AC1 supports them.
+- Universality is a hard rule: no process, stage or check may be specific to Cholla, Larkspur or any fixture. Library assets, packs, look packages and presets may be. Where data is missing (no heightmap, no racing line), take the next-best source in the packet and report the lower fidelity; never fail the build for it.
+- Binaries (node-group and material `.blend` libraries, packs) live in one dedicated area so they can move to Git LFS or Perforce later.
 
 ## Flow for a slice
 

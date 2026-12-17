@@ -15,6 +15,12 @@ Adapted from the Sim Track Builder project's standing rules; the dev bible's "Op
 - Once its PRs are merged a dev thread resolves; it comes back only if the reviewer finds a bug. It does no delivery, tracker or feature doc work.
 - **Once per batch**, a fresh wrap-up thread (Sonnet) runs `scripts/deliver.sh` for the fixtures from main (zip and record, no pictures unless Matt asks: `--renders`), saves them to the project files, and updates the tracker and feature doc for every slice in the batch (skill `deliver-slice`). It is the only tracker writer and assigns ticket ids.
 
+## Architecture and scope (Matt, 17 Dec 2026)
+- The Blender scene is the ground truth after import; the kn5 and the `.blend` are both exported from it. The migration runs as nine slices (tracker T-114 to T-122); each ships a working package for the fixtures, so the old path retires stage by stage. Slices 1 to 4 run in order; slices 5 to 7 may then run in parallel within the limit of four.
+- V1 is offline and packet-only; A to B, closed circuits and bridges; Desert, Temperate, Forest and Mountain regions.
+- Universality is a hard rule: reviewers reject fixture-specific logic.
+- The new dev-bible rules (node-group contracts, engine-hosted tests, binary area) apply from the first migration slice.
+
 ## Tracking
 - A tracker (sheet or file) with queue order and a `NEXT` marker; tickets attach to slices. Work is named Milestone > Feature > Slice > PR; names like "Kerbs: outside edge" never bare letters.
 - Check a ticket's status before working it; never work one marked Duplicate, Superseded or Dropped.

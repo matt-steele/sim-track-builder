@@ -18,7 +18,7 @@
 2. **Schema changes are made only by PR to `sim-track-builder`.** Never edit the schema in the new repo to make something work; write a proposal (field, reason, example) and send it to Matt.
 3. Physics meshes (`1.kn5` or equivalent, names `<digits><KEY>…`) are never modified, renamed or regenerated. Compare byte hashes in CI.
 4. No Kunos, Megascans or game-extracted content. CC0 or similarly permissive assets only, each pack with its licence file.
-5. Never include the Google aerial photo embedded in the Cholla Ridge approval-track `.stbtrack`, or any file derived from it (site-photo ground textures, maps built from it). Fixtures come only from photo-free sources.
+5. Never commit the Google aerial photo embedded in the Cholla Ridge approval-track `.stbtrack`, or any file derived from it (site-photo ground textures, maps built from it). The software ships, not tracks: a packet's aerial photo is a transient build input, used fully (including as a ground colour source) when building and testing a track, read from the project files or a local path, and never saved to the repo. Committed fixtures stay photo-free.
 6. No secrets, tokens, private links, thread URLs, machine names or paths in the repo.
 
 ## Don't-touch list (in `sim-track-builder`)
