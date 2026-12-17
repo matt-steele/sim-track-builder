@@ -31,7 +31,11 @@ ARMCO_SECTION = np.array(
 )
 """Armco W-beam rail at the top of the wall: front from its foot up, then the back down."""
 FENCE_SECTION = np.array([[0.0, FOOT], [0.0, 0.0]])
-"""Catch fence: one upright panel from the foot to the top (drawn from both sides)."""
+"""Catch fence: one upright panel from the foot to the top, seen from the road."""
+FENCE_GAP_M = 0.01
+"""Gap between the fence's front panel and its back panel, so they never coincide."""
+FENCE_BACK_SECTION = FENCE_SECTION + np.array([FENCE_GAP_M, 0.0])
+"""Catch fence: the back panel, seen from behind (coincident panels render black)."""
 TYRE_SIDES = 8
 """Sides of each tyre stack's prism."""
 TYRE_RADIUS_M = 0.3

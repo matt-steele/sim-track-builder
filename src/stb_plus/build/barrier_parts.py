@@ -16,6 +16,7 @@ import numpy as np
 from stb_plus.build.barrier_shapes import (
     ARMCO_SECTION,
     CONCRETE_SECTION,
+    FENCE_BACK_SECTION,
     FENCE_SECTION,
     TYRE_RADIUS_M,
     Placement,
@@ -83,7 +84,7 @@ KINDS: dict[str, tuple[SweptPart | PlacedPart, ...]] = {
     "tyreWall": (PlacedPart("", "wall_tyrewall", TYRE_SPACING_M, tyre_stack),),
     "catchFence": (
         SweptPart("fence", "wall_catchfence", FENCE_SECTION),
-        SweptPart("fence_back", "wall_catchfence", FENCE_SECTION, back=True),
+        SweptPart("fence_back", "wall_catchfence", FENCE_BACK_SECTION, back=True),
         PlacedPart(
             "posts", "wall_armco", FENCE_POST_SPACING_M, partial(_post, FENCE_POST), ARMCO_BAND_V
         ),

@@ -7,6 +7,7 @@ from stb_plus.build import barriers as barriers_module
 from stb_plus.build.barrier_parts import ARMCO_BAND_V, KINDS, TYRE_SPACING_M, _post
 from stb_plus.build.barrier_shapes import (
     CONCRETE_SECTION,
+    FENCE_GAP_M,
     TYRE_SIDES,
     Placement,
     box,
@@ -180,6 +181,10 @@ def test_every_kind_builds_its_parts():
     assert len(tyres[0].positions) == (3 * TYRE_SIDES + 1) * len(
         np.arange(1.0 + TYRE_SPACING_M / 2, 21.0, TYRE_SPACING_M)
     )
+    fence, back, _ = barrier_meshes(wall(kind="catchFence"), frame)
+    # The back panel stands just behind the front one, never on it.
+    assert fence.positions[:, 2].max() == pytest.approx(-9.0)
+    assert back.positions[:, 2].max() == pytest.approx(-9.0 - FENCE_GAP_M)
     rail, posts = barrier_meshes(wall(kind="armco"), frame)
     assert set(rail.uvs[:, 1]) == {ARMCO_BAND_V}
     assert set(posts.uvs[:, 1]) == {ARMCO_BAND_V}
