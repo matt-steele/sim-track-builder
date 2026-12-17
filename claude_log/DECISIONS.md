@@ -1221,3 +1221,9 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 
 - **2026-12-17, the old height handle is deleted, not turned into terrain points.** Choice: remove the T-054 spike handle (GDScript node, bridge calls, session code, tests); the Land terrain card's pins are the one way to reshape the preview ground. Alternatives: make a handle drag add a terrain point (a second way to do what the pins do, and the drag's every-frame refit is what `refit(false)` existed for). Why: the handle's sculpting was neither saved nor undoable, and a terrain change threw it away. Reverse: restore `height_handle.gd` and the session methods from the commit before this slice.
 - **2026-12-17, with no tool open, a click on bare 3D ground does nothing** (a drag still pans). The hint line no longer mentions placing a handle.
+
+## Walls and barriers: show the road a dragged end follows (2026-12-17)
+
+Done when: while a wall end is dragged, the map highlights the stretch of road it follows and where the end sits on it.
+
+- **The followed road is the drag's own search window, lit while the button is held** (T-185): the centreline 300 m either side of the end (the same reach the snapping uses, so what is lit is exactly what the end can slide to), in translucent amber with a ring at the end's place. Alternatives: highlight the whole element the end started on (it is not what the snapping follows, a window can cross elements); show it whenever a wall is selected (clutters the map outside a drag). Reverse: drop `_draw_follow` in `wall_view.gd`.

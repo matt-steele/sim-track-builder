@@ -122,6 +122,19 @@ impl TrackSession {
         outcome(self.session.move_wall_handle(&handle.to_string(), map(at)))
     }
 
+    /// The road wall end `handle` follows while dragged, as `{stretch, anchor}` (the
+    /// centreline within the drag's reach, and where the end stands on it), or an empty
+    /// dictionary for an unknown handle.
+    #[func]
+    fn wall_follow(&self, handle: GString) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        if let Some(follow) = self.session.wall_follow(&handle.to_string()) {
+            d.set("stretch", &points(follow.stretch));
+            d.set("anchor", Vector2::new(follow.anchor[0], follow.anchor[1]));
+        }
+        d
+    }
+
     /// Changes wall `id`'s kind. Returns "" or the reason.
     #[func]
     fn set_wall_kind(&mut self, id: GString, kind: GString) -> GString {
