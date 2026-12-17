@@ -19,8 +19,8 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 - PRs merged by this thread (first reviewer thread of 2026-12-17): 15 / 15 (done). Merged: handoff note #366, kerbs 4/4 #354 and its wrap-up #369, track self-crossing bridges #367 (T-220 2/3), tunnel under self-crossings #374 (T-192), smooth area outlines #368 and wrap-up #370 (T-242), photo detail textures #363, #361, #362 (T-241), preview title and elevation labels #371 and wrap-up #373 (T-196, T-198), trace keeps start, grid and pits together #372 and wrap-up #376 (T-199), and ground edits only through saved terrain points #375 (T-181, removes the height-handle spike).
 - Open queue at handoff, for the next reviewer:
   - **Export: rendered preview picture** (#377, T-197): reviewed and approved at a945340; merge when green after checking that the head changed only by main merges. Nits are in the review (Kn5 kept alive longer, which raises peak memory; node transforms ignored).
-  - Any wrap-up PRs for T-241 (photo detail), T-220/T-192 (bridge and tunnel) and T-181 from their threads.
-  - This note's PR.
+  - **Tunnel wrap-up** #379 (docs only). Merge it when green, along with any wrap-up PRs for T-241 (photo detail), T-220 (bridge) and T-181 from their threads.
+  - This note's PR, #380.
 - Review habits added this thread:
   - **A retargeted PR can be blocked even when it's all green.** After its base moved from a stack branch to main, #361 got "6 of 10 required status checks are expected" (HTTP 405). Every check run on the sha was green, and re-running both workflows did not help. What fixed it was the dev thread merging current main and pushing, which started fresh `pull_request` runs against main. Ask for that straight away rather than re-running.
   - `pr-stack.sh status` counts superseded cancelled runs (the legacy web jobs) as failures. Check the latest run of each name before treating a PR as red.
@@ -38,5 +38,5 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 ## Next steps
 
 1. Read this note, then wait for "CODE REVIEW AND MERGE" relays; list open PRs with `gh api repos/matt-steele/sim-track-builder/pulls?state=open`.
-2. Merge #377 when green, after checking its head against a945340.
+2. Merge #380 (this note), #379, and #377 (check its head against a945340) when green.
 3. After each batch, post a short merge summary to Matt in the thread (no cards) and keep a checklist current; end each turn with a hearthbot call.
