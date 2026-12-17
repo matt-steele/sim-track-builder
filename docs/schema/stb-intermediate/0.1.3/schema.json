@@ -87,7 +87,7 @@
       "$ref": "#/$defs/physics"
     },
     "structures": {
-      "description": "Simple placed structures (grandstand, building, gantry, wall): plain boxes the editor puts in the .kn5 as visual-only meshes. `kind` is the tag the Blender stage reads to decide what detailed model to build in their place; the meshes named in `meshes` are what to replace. A structure the exporter could not stand on ground is left out.",
+      "description": "Simple placed structures (grandstand, building, gantry, wall): plain boxes the editor puts in the .kn5 as meshes. `kind` is the tag the Blender stage reads to decide what detailed model to build in their place; the meshes named in `meshes` are what to replace. A structure the exporter could not stand on ground is left out.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/structure"
@@ -1037,6 +1037,10 @@
             "type": "string"
           },
           "minItems": 1
+        },
+        "collides": {
+          "description": "Whether cars collide with it. The solid copy is a hidden, wall-named physics mesh in the .kn5 (see physics.meshes); never modify it. The meshes in `meshes` are the drawn boxes to replace.",
+          "type": "boolean"
         }
       }
     },
