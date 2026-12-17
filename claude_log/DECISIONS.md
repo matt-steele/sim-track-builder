@@ -1275,3 +1275,8 @@ Done when: while a wall end is dragged, the map highlights the stretch of road i
 ## Road mesh and materials: no photo road beside ours (T-219)
 
 - **2026-12-17, repaint the photo under our road with the nearest ground beside it.** Choice: pixels under the road's width plus a 4 m margin copy the nearest uncovered pixel's smoothed colour, before the class mask is made. Alternatives: fade the photo to a library texture near the road (loses the real ground and needs a mask), blur only (the grey still bleeds), a per-kerb margin (kerb widths are not in the frames). Why: simple, O(n), keeps the photo's real colours and makes the road's edge classify as the ground beside it.
+
+## Pit lane: crossing warnings say where and how to fix (T-195 T-214)
+
+- **2026-12-17, explain the crossing in the warning rather than loosen the room rule.** Choice: keep the ramp-room check and the export refusal, and make the warning name the crossing's place round the lap, the room against the need, the bridge height that would fit, and what to move. Alternatives: steeper ramps (the 10% grade limit is a driving limit); drop the refusal (a lane without ramps cannot be built). Why: the failures were unreadable, not wrong.
+- **2026-12-17, a crossing under 20 degrees warns, it does not block.** Choice: `ShallowCrossing` is advisory at `MIN_CROSSING_ANGLE_DEG` = 20. The lane still exports where its ramps fit. Alternatives: refuse shallow crossings (blocks tracks that work); 30 degrees (warns on the test fixture's usable 26 degree crossing). Reverse: change the constant.
