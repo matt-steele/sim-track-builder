@@ -8,4 +8,12 @@ Components this project depends on, and their licences. Update this file in the 
 | [jsonschema](https://github.com/python-jsonschema/jsonschema) | Contract validation outside Blender (CLI, tests, CI) | MIT |
 | [Blender](https://www.blender.org) | Runs the Blender layer; not bundled | GPL-2.0-or-later |
 
+## Assets
+
+Style packs live in `assets/packs/<pack>/`, each with its licence file and a `pack.json` naming the source, author and checksum of every texture. `scripts/checks/licences.py` (a CI gate) refuses a pack whose licence is not CC0 or similar, or that ships an unlisted or changed file. The export copies each pack's licence into the package (`LICENSES/`).
+
+| Pack | Contents | Source | Licence |
+| --- | --- | --- | --- |
+| `tier1_asphalt` | "Asphalt Track" colour and normal maps, 1024 x 1024 DDS | [Poly Haven](https://polyhaven.com/a/asphalt_track), by Dimitrios Savva | CC0-1.0 |
+
 Development-only tools (pytest, pytest-cov, coverage, ruff, mypy) are not shipped.

@@ -1,8 +1,11 @@
 """Repository checks: size limits and function coverage."""
 
 import json
+from pathlib import Path
 
-from checks import function_coverage, limits
+from checks import function_coverage, licences, limits
+
+PACKS = Path(__file__).resolve().parents[1] / "assets" / "packs"
 
 LONG_BODY = "\n".join(f"    x{i} = {i}" for i in range(limits.MAX_FUNCTION_LINES))
 
@@ -60,3 +63,12 @@ def test_function_coverage_main(tmp_path, capsys):
     path.write_text(json.dumps(report(2)))
     assert function_coverage.main([str(path)]) == 0
     assert "0 untested" in capsys.readouterr().out
+
+
+def test_licence_check_passes_the_repository_packs_and_flags_bad_ones(tmp_path, capsys):
+    # NFR-5: the CI licence check over assets/packs.
+    assert licences.main([str(PACKS)]) == 0
+    assert licences.problems(tmp_path / "none") == [f"no style packs under {tmp_path / 'none'}"]
+    (tmp_path / "bad").mkdir()
+    assert licences.main([str(tmp_path)]) == 1
+    assert "no readable pack.json" in capsys.readouterr().out

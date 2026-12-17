@@ -18,11 +18,23 @@ from stb_plus.core.naming import (
     classify_mesh,
 )
 from stb_plus.core.package import PackageError, PlacedModel, TrackPackage, load_package
+from stb_plus.core.packs import (
+    ALLOWED_LICENCES,
+    MANIFEST,
+    PackTexture,
+    StylePack,
+    build_texture,
+    load_pack,
+    pack_problems,
+)
+from stb_plus.core.png import read_png
 from stb_plus.core.source import PackageSource, SourceError, open_source
 from stb_plus.core.surface_index import Hit, SurfaceIndex, triangles_of
 
 __all__ = [
+    "ALLOWED_LICENCES",
     "BUILTIN_SURFACES",
+    "MANIFEST",
     "MAX_MESH_VERTICES",
     "NODE_DUMMY",
     "NODE_MESH",
@@ -37,24 +49,30 @@ __all__ = [
     "Mesh",
     "MeshName",
     "Node",
+    "PackTexture",
     "PackageError",
     "PackageSource",
     "PlacedModel",
     "Section",
     "SourceError",
+    "StylePack",
     "SurfaceIndex",
     "Texture",
     "TrackPackage",
+    "build_texture",
     "classify_marker",
     "classify_mesh",
     "decode_dds",
     "encode_dds",
+    "load_pack",
     "load_package",
     "open_source",
+    "pack_problems",
     "parse_ini",
     "read_ai",
     "read_info",
     "read_kn5",
+    "read_png",
     "triangles_of",
     "write_kn5",
 ]

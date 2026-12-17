@@ -13,6 +13,7 @@ gates=(
   "format|$PY -m ruff format --check ."
   "types|$PY -m mypy"
   "limits|$PY scripts/checks/limits.py src scripts tests"
+  "licences|$PY scripts/checks/licences.py"
 )
 if [[ "${1:-}" != "--fast" ]]; then
   gates+=(
