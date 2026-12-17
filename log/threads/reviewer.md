@@ -73,18 +73,36 @@ Standing role: review PRs in this repository and merge approved ones in stack or
 | Trackside: grounded and varied props | #74 | Contact shadow decals (`ksPerPixelAlpha`, depth no-write), marshal number and hoarding atlases. |
 | Terrain: photoreal ground | #75 | Restyles the editor's ground material ("grass") in place: same index and name, physics records untouched. Checked on all three fixtures that "grass" is used only by GRASS meshes. Replaces `tier2_terrain` with `tier2_terrain_arid` and `tier2_terrain_temperate`, picked with the scatter's region. Terrain has its own UV frame now (closes the 4,096 m wrap follow-up). About 15 MB more textures on Cholla. |
 
+## Cycle 6 (2026-12-17): 15 merges
+
+| Slice | PRs merged | Notes |
+| --- | --- | --- |
+| Reviewer handoff | #77 | Cycle 5's note. |
+| Run-off: painted bands and service roads | #76 | Went back once: `ServiceBuild.problems` duplicated `piece_problems` (an edit had silently missed). Fixed so `problems` only concatenates `piece_problems`. |
+| Road conform: build errors say why and where | #78 | Miss stretches by cause (no surface, level reach) in the export and `.blend` reports. |
+| Textures: the editor's uncompressed DDS decode | #79 | Byte-wide RGB(A) masks; BC1 and BC3 bytes unchanged. |
+| QA: textured previews of the exported package | #81 | `scripts/blender/preview.sh`; a 320x180 smoke render in the Blender job (not goldens). Follow-ups noted: the multilayer mask image is sRGB, not Non-Color; `ksAlphaRef` 0 turns into 0.5. |
+| Run-off: band schemes, grounded service roads, marshal access | #80 | Sunk skirts, spurs to marshal posts, worn verges. Follow-ups noted: possible z-fight where a spur runs under the service road's edge; `verge.edge_distance` is brute force. |
+| Scatter: temperate trees in the tree bands | #82 | The editor's trees are now hidden only when the document has tree bands. |
+| Trackside: braking boards at real distances | #83 | Follow-up noted: the board check's `along` takes the nearest road row in plan, so side-by-side parts of a lap (or a bridge) could match a board to the wrong part. |
+| Reference: imagery folder for look development | #84 | CC0 images plus a `reference` gate. |
+| Chores: scripted slice delivery and PR chores | #86, #89 | #86 went back once: a printed path used backslashes on Windows. New `scripts/pr.sh status\|merge\|merged-since` and `scripts/deliver.sh`. |
+| Fixtures: Larkspur Downs and the exported Cholla packet | #85 | Pin 0.1.3 (published upstream); `contract/fixtures/cholla_ridge_r2/` moved to `contract/fixtures/cholla_ridge/`; goldens remade. |
+| Terrain: landscape detail | #87, #88 | Stack complete. #88 loosened one rills test threshold (0.3 to 0.4) after a CI failure, with a new mean check; asked the thread to justify it in the slice note. |
+
 ## Open items
 
-- Run-off: painted bands and service roads, #76 (1/1). Waits on new goldens, and probably on a main merge after #74 and #75. Not reviewed yet.
-- Matt should know about #75's in-place restyle of the editor's ground material. It's within the hard rule (physics mesh records pass through unchanged and hash-checked; only a material record changes), but it's the first time an editor material is changed. Logged in DECISIONS.md.
-- Follow-ups noted, not blocking: the output check's stock-shader and embedded-texture check doesn't cover the scatter or props groups yet; run-off only reads library packs (`pack`), not shared `stylePack` sources; the goldens push job downloads into the existing goldens folder, so a renamed view leaves a stale golden behind; #68's level-reach misses have no report line of their own.
-- Visual goldens: any PR that changes the picture must remake them on CI after its last main merge (`scripts/goldens.sh request|adopt`). When two such PRs are open, merge one, then have the other remake its goldens; don't ask both to chase.
-- DECISIONS.md: every slice appends at the end, so each merge makes every other open PR conflict there. Merge in the order PRs go green, and when one PR has chased the conflict several times, hold the others until it lands. Send conflicts back; never resolve them yourself.
-- Main CI: runs on `main` cancel each other when merges land close together. Check that the newest main run passes. At handoff every finished main run through #73 had passed; #74's and #75's runs were still going.
-- CI runners queue 10 to 30 minutes when several threads push at once. Dev threads ping when green, so wait for them rather than scheduling check-ins.
-- Proxy limits in reviewer sessions: CI artifacts can't be downloaded; branches auto-delete on merge.
-- Not yet seen in a real run: the road, kerbs, barriers, scatter, terrain, props, run-off, painted lines, regional packs and photoreal ground in AC. That waits for Matt's supervised test.
+- Matt's standing ask (17 Dec): keep a reviewer always cycling and never let PRs sit. Don't go idle between notifications: subscribe to every open PR, and schedule your own check-in every 15 minutes (`send_later`) that lists open PRs (`scripts/pr.sh status <pr>...`), merges green reviewed ones, and nudges threads whose PRs conflict or are red. Cycle at 15 merges and brief the next reviewer the same way.
+- Your first merge is this note's PR. Then review new PRs as they open; at handoff none were open.
+- Follow-ups noted, not blocking (from cycles 5 and 6): the output check's stock-shader and embedded-texture check doesn't cover the scatter or props groups; run-off only reads library packs, not shared `stylePack` sources; the goldens push job leaves a stale golden when a view is renamed; #68's level-reach misses have no report line of their own; #81's mask colour space and `ksAlphaRef` 0; #80's spur/road overlap z-fight risk; #83's `along` on side-by-side track.
+- Matt should know about #75's in-place restyle of the editor's ground material (within the hard rule; logged in DECISIONS.md).
+- Visual goldens: any PR that changes the picture must remake them on CI after its last main merge (`scripts/goldens.sh request|adopt`). When two such PRs are open, merge one, then have the other remake its goldens.
+- DECISIONS.md: every slice appends at the end, so each merge makes the other open PRs conflict there. Send conflicts back; never resolve them yourself.
+- Stacks: after the bottom PR merges, GitHub retargets the next one to `main` once its base branch auto-deletes. Wait for `mergeable_state` to settle (`unknown` for a few seconds), then merge pinned to the same head.
+- Main CI: runs on `main` cancel each other when merges land close together. Check that the newest main run passes. At handoff every finished main run through #89 had passed; #87's was cancelled by #88's, which was still going.
+- Proxy limits in reviewer sessions: CI artifacts can't be downloaded (read job logs with `gh api repos/.../actions/jobs/<id>/logs`).
+- Not yet seen in a real run: everything since the first kn5, in AC. That waits for Matt's supervised test.
 
 ## Next
 
-Review #76 once its goldens are remade and CI is green, then take new PRs as threads announce them.
+Merge this note's PR, check the newest main CI run, then keep polling every 15 minutes and take new PRs as they open.
