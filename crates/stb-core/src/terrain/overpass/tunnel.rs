@@ -44,11 +44,9 @@ impl Overpasses {
     pub fn covered_runs(&self) -> Vec<super::Run> {
         let n = self.covered.len();
         let on = |i: usize| self.covered[i % n].is_some();
-        // Start just after an uncovered sample, so no run is split by the loop's start.
-        let start = (0..n)
-            .find(|&i| !on(i + n - 1) && on(i))
-            .or_else(|| (0..n).find(|&i| !on(i)).map(|i| i + 1))
-            .unwrap_or(0);
+        // Start just after an uncovered sample, so no run is split by the loop's start (with
+        // none, the loop is covered all round or not at all).
+        let start = (0..n).find(|&i| !on(i + n - 1) && on(i)).unwrap_or(0);
         let mut runs = Vec::new();
         let mut i = 0;
         while i < n {
