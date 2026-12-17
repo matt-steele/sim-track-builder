@@ -21,7 +21,7 @@ import numpy as np
 
 from stb_plus.build.edge_mesh import EdgeMesh
 from stb_plus.build.edges import EdgeBuild
-from stb_plus.build.editor_trees import band_lookup
+from stb_plus.build.editor_trees import band_lookup, band_mix_lookup
 from stb_plus.build.physics import PhysicsMesh
 from stb_plus.build.road import RoadGrid
 from stb_plus.build.scatter_site import scatter_site
@@ -62,7 +62,12 @@ def track_dressing(
     # Step 3: scatter, from the pack the track's region picks, keeps clear of the props too.
     walls = np.concatenate([site.walls, props.placement.occupied])
     # The document's tree bands, for a pack whose trees stand where the editor's did.
-    site = replace(site, walls=walls, in_band=band_lookup(document, grid))
+    site = replace(
+        site,
+        walls=walls,
+        in_band=band_lookup(document, grid),
+        band_mix=band_mix_lookup(document, grid),
+    )
     scatter = regional_scatter(track_tags(document), site)
     return props, scatter, service
 

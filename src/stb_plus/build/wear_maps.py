@@ -30,6 +30,7 @@ from stb_plus.build.road import RoadGrid
 from stb_plus.build.road_atlas import ATLAS_PX, RoadAtlas, Strip, chunk_extents
 from stb_plus.build.wear_features import Features, wear_features
 from stb_plus.build.wear_lines import paint_stripes, paint_texels, paint_wear, with_paint
+from stb_plus.build.wear_loads import Drive, as_drive
 from stb_plus.build.wear_noise import NoiseSpec, fbm
 from stb_plus.build.wear_paint import Block, paint_cracks, paint_marks, paint_patches, paint_seams
 from stb_plus.build.wear_track import WearTrack, wear_track
@@ -107,14 +108,20 @@ def wear_side(span_m: float) -> int:
 
 
 def road_wear(
-    grid: RoadGrid, atlas: RoadAtlas, line: AiLine | None, markings: Markings | None = None
+    grid: RoadGrid,
+    atlas: RoadAtlas,
+    drive: AiLine | Drive | None,
+    markings: Markings | None = None,
 ) -> WearMaps:
-    """The wear maps of the conformed `grid` laid out by `atlas`, driven along `line`.
+    """The wear maps of the conformed `grid` laid out by `atlas`, driven as `drive` says.
 
-    `markings` are the painted lines (`road_markings`); None paints none.
+    `drive` is the racing line, or a `Drive` that adds a measured g-load field (without
+    one the loads are estimated from the line). `markings` are the painted lines
+    (`road_markings`); None paints none.
     """
     # Step 1: the line and loads per row, and the lap's features.
-    track = wear_track(grid, line)
+    drive = as_drive(drive)
+    track = wear_track(grid, drive.line, drive.loads)
     features = wear_features(track)
     # Step 2: blank maps: neutral colour, flat normals, plain asphalt.
     side = wear_side(atlas.span_m)
@@ -174,6 +181,7 @@ def paint_block(
     loads = {
         "cornering": track.at(block.s, track.cornering_g),
         "braking": track.at(block.s, track.braking_g),
+        "brake_zone": track.at(block.s, track.braking_zone()),
         "accel": track.at(block.s, track.accel_g),
         "turn": np.sign(track.at(block.s, track.turn)),
         "speed": track.at(block.s, track.speed),

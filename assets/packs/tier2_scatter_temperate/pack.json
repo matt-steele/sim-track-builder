@@ -1197,10 +1197,43 @@
         }
       },
       {
+        "kind": "understory",
+        "shape": "model",
+        "texture": "shrub",
+        "densityPerHa": 260.0,
+        "edgeM": [
+          5.0,
+          250.0
+        ],
+        "maxSlopeDeg": 32.0,
+        "scale": [
+          0.9,
+          1.6
+        ],
+        "radiusM": 0.0,
+        "sinkM": 0.05,
+        "lodOutM": 220.0,
+        "chunkM": 110.0,
+        "models": [
+          "shrub_a",
+          "shrub_b",
+          "shrub_c",
+          "shrub_d"
+        ],
+        "classes": [],
+        "species": [
+          "shrub",
+          "shrub",
+          "shrub",
+          "shrub"
+        ],
+        "bandGain": 4.0
+      },
+      {
         "kind": "tree",
         "shape": "model",
         "texture": "tree",
-        "densityPerHa": 60.0,
+        "densityPerHa": 400.0,
         "edgeM": [
           5.0,
           200.0
@@ -1221,7 +1254,13 @@
           "tree_d"
         ],
         "classes": [],
-        "bands": true
+        "bands": true,
+        "species": [
+          "pine",
+          "pine",
+          "cypress",
+          "broadleaf"
+        ]
       }
     ],
     "looks": [

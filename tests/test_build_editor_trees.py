@@ -7,7 +7,12 @@ import numpy as np
 
 from builders import MeshSpec, kn5_bytes, package_files, sample_tree, write_folder
 from stb_plus.build import RoadGrid, export_package, prepare, shown_visuals
-from stb_plus.build.editor_trees import band_lookup, hidden_drawn_problems, hidden_trees
+from stb_plus.build.editor_trees import (
+    band_lookup,
+    band_mix_lookup,
+    hidden_drawn_problems,
+    hidden_trees,
+)
 from stb_plus.core import load_package, open_source, read_kn5
 from stb_plus.core.source import FolderSource
 from test_build_kn5_export import _document
@@ -42,6 +47,21 @@ def test_a_band_running_backwards_wraps_past_the_start_line():
 def test_no_bands_means_no_lookup():
     assert band_lookup({}, _grid()) is None
     assert band_lookup({"scenery": [_band("middle", [0, 1]), "x"]}, _grid()) is None
+
+
+def test_band_mix_gives_each_point_its_bands_density_and_normalised_mix():
+    near = {**_band("left", [20.0, 40.0]), "densityPerHa": 300.0, "mix": {"pine": 3, "shrub": 1}}
+    far = {**_band("left", [20.0, 40.0], near=40.0), "densityPerHa": 100.0, "mix": {}}
+    lookup = band_mix_lookup({"scenery": [near, far, "x"]}, _grid())
+    found = lookup(np.array([12, 2, 12, 12]), np.array([15.0, 15.0, 50.0, 5.0]))
+    assert found.density_per_ha.tolist() == [300.0, 0.0, 100.0, 0.0]
+    assert found.mix[0].tolist() == [0.0, 0.75, 0.0, 0.25]
+    assert found.mix[2].tolist() == [0.0] * 4
+    assert found.mix[1].tolist() == [0.0] * 4
+
+
+def test_no_bands_means_no_mix_lookup():
+    assert band_mix_lookup({}, _grid()) is None
 
 
 def _scatter(replaces, bands=True):
