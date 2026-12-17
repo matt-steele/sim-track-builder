@@ -64,7 +64,7 @@ def output_problems(
     problems += unchanged_node_problems(before, after, replaced)
     hidden = [m for m in meshes if m.node.name in replaced]
     runoff = [m for m in hidden if style_for(m.surface) is not None]
-    road = [m for m in hidden if m.surface not in EDGE_SURFACES and m not in runoff]
+    road = [m for m in hidden if m.surface not in EDGE_SURFACES and style_for(m.surface) is None]
     problems += road_problems(after, road)
     problems += edge_problems(after, [m for m in hidden if m.surface in EDGE_SURFACES])
     problems += runoff_problems(after, runoff, material_problems)
