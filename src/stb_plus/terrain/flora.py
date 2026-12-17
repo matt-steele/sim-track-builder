@@ -145,7 +145,7 @@ def forest_tone(look: FloraLook, cover: LandCoverMap, grid: Grid, seed: int) -> 
     parts = [(edge, look.floor_tone), (moss, look.moss_tone)]
     # Step 3: shade by the canopy, more deep inside the stand.
     shade = 1.0 - edge * (1.0 - look.canopy_shade) - deep * (look.canopy_shade - look.deep_shade)
-    return tone_mix(parts) * (litter * shade)[..., None]
+    return np.asarray(tone_mix(parts) * (litter * shade)[..., None])
 
 
 def meadow_tone(look: FloraLook, cover: LandCoverMap, grid: Grid, seed: int) -> np.ndarray:
