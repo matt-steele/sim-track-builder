@@ -2,7 +2,7 @@
 
 **Done when:** Opening and hovering the menu bar's menus and submenus on macOS no longer frees or replaces menu nodes, so the editor stops aborting in NSMenu populate.
 
-**Status:** in progress (PR 1/1)
+**Status:** merged (PR #391)
 
 ## What exists now
 
