@@ -30,7 +30,6 @@ fn a_ray_down_finds_the_ground_and_moves_nothing() {
     };
     let hit = s.ground_hit(&down).unwrap();
     assert!((hit.x - 100.0).abs() < 1e-6 && (hit.y - (3.0 - PREVIEW_SINK)).abs() < 0.01);
-    assert!(s.handle_position().is_none());
     let up = Ray {
         dir: Vec3::new(0.0, 1.0, 0.0),
         ..down

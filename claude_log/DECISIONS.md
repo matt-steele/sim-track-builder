@@ -1210,3 +1210,8 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 
 - **2026-12-17, the title falls back to the track's own name, not only "Untitled".** Choice: file name, else the track's name, else "Untitled". Alternatives: keep "Untitled" until the first save (what the tracker complained about, since a preset or a track loaded another way has a real name). Why: a named track should say so. Presets now show their name until saved. Reverse: `FileActions.file_name`.
 - **2026-12-17, narrow Elevation band labels drop to the element's number rather than being cut.** Alternatives: shrink the font; widen the bands. Why: at full-lap zoom 40 px bands cannot hold "Straight", and "Straig" reads as a bug. Distance labels past the right edge are skipped.
+
+## 3D preview: ground edits only through saved terrain points (T-181)
+
+- **2026-12-17, the old height handle is deleted, not turned into terrain points.** Choice: remove the T-054 spike handle (GDScript node, bridge calls, session code, tests); the Land terrain card's pins are the one way to reshape the preview ground. Alternatives: make a handle drag add a terrain point (a second way to do what the pins do, and the drag's every-frame refit is what `refit(false)` existed for). Why: the handle's sculpting was neither saved nor undoable, and a terrain change threw it away. Reverse: restore `height_handle.gd` and the session methods from the commit before this slice.
+- **2026-12-17, with no tool open, a click on bare 3D ground does nothing** (a drag still pans). The hint line no longer mentions placing a handle.
