@@ -17,7 +17,7 @@
 
 use super::area::RunoffArea;
 use super::check::{AreaError, check_gaps, check_numbers, check_off_road, check_simple};
-use super::curve::{BOUNDARY_STEP_M, catmull_rom};
+use super::curve::{BOUNDARY_STEP_M, smooth_curve};
 use super::past_kerbs::shift_past_kerbs;
 use crate::kerb::KerbBands;
 use crate::layout::{Layout, PlanPoint, Station, offset_point, station_s};
@@ -282,7 +282,7 @@ fn outer(
     along.push(to);
     let plan: Vec<PlanPoint> = knots.iter().map(|k| k.0).collect();
     check_gaps(&plan)?;
-    let (samples, at_knot) = catmull_rom(&plan, BOUNDARY_STEP_M);
+    let (samples, at_knot) = smooth_curve(&plan, BOUNDARY_STEP_M);
     // Heights over arc length through the knots.
     let mut arc = vec![0.0; samples.len()];
     for i in 1..samples.len() {

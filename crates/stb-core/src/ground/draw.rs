@@ -3,7 +3,7 @@
 //! whichever is nearest, the track edge or the outer edge of another area. Plain plan
 //! geometry with no layout, so the editor does the placing.
 
-use super::curve::{BOUNDARY_STEP_M, catmull_rom};
+use super::curve::{BOUNDARY_STEP_M, smooth_curve};
 use crate::layout::PlanPoint;
 
 /// Closest two clicks of a drawn curve may be, metres; a click nearer than this to the
@@ -46,7 +46,7 @@ pub fn nearest_sample(line: &[PlanPoint], at: PlanPoint) -> Option<(PlanPoint, f
 /// about [`BOUNDARY_STEP_M`] apart, the line another area's end may join.
 #[must_use]
 pub fn outer_edge(knots: &[PlanPoint]) -> Vec<PlanPoint> {
-    catmull_rom(knots, BOUNDARY_STEP_M).0
+    smooth_curve(knots, BOUNDARY_STEP_M).0
 }
 
 #[cfg(test)]
