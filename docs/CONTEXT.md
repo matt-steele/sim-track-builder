@@ -20,4 +20,4 @@
 ## Collaboration facts
 - AC testing happens on Matt's PC, supervised, coordinated with him. Never use his machines without asking.
 - The repository is public once published: never commit secrets, private links, thread URLs or machine details.
-- Autonomy: decide reversible choices yourself and log them in `DECISIONS.md`; stop and ask only for goal-changing or irreversible calls, Matt's machines or accounts, or secrets.
+- Autonomy: decide reversible choices yourself and log them in the slice's decisions file (`docs/decisions/`); stop and ask only for goal-changing or irreversible calls, Matt's machines or accounts, or secrets.

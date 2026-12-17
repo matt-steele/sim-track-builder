@@ -20,6 +20,13 @@ def test_long_functions_are_found():
     assert list(limits.long_functions(source)) == [("long", limits.MAX_FUNCTION_LINES + 1)]
 
 
+def test_printed_paths_must_use_as_posix():
+    source = (
+        "print(str(out_path))\nx = f'{str(folder)}'\ny = f'{out_path.as_posix()}'\nz = str(count)\n"
+    )
+    assert list(limits.printed_paths(source)) == [1, 2]
+
+
 def test_problems_flag_long_files_and_functions_but_spare_tests(tmp_path, monkeypatch):
     monkeypatch.setattr(limits, "MAX_FILE_CODE_LINES", 3)
     source = f"def long():\n{LONG_BODY}\n"

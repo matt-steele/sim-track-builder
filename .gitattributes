@@ -1,3 +1,7 @@
+# Text files check out with LF everywhere, so Windows runs see the same bytes.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
 # The contract is pinned by byte hash: never let git convert its line endings
 # (Windows checkouts with core.autocrlf would otherwise turn LF into CRLF).
 contract/** -text

@@ -1,27 +1,29 @@
 ---
 name: deliver-slice
-description: After a slice's PRs merge (or after a batch), build the fixtures from main, render the standard views, deliver the zipped AC package and pictures to the project files, then update the tracker and feature doc. Use instead of building, zipping and copying by hand.
+description: After a slice's PRs merge (or after a batch), build the fixtures from main, deliver the zipped AC package (no pictures unless asked) to the project files, then update the tracker and feature doc. Use instead of building, zipping and copying by hand.
 ---
 
 # Deliver a merged slice
 
-One command does the build, the renders, the zip, the naming and the record. Do not
+One command does the build, the zip, the naming and the record. Do not
 build, zip, rename or copy delivery files by hand: the script's names and record are
 what later deliveries compare against.
 
-## 1. Build and deliver (about 25 minutes, run it in the foreground with a long timeout)
+## 1. Build and deliver (about 4 minutes; run it in the foreground)
 
 ```sh
 git fetch origin main && git checkout --detach origin/main
-apt-get install -y libegl1 >/dev/null 2>&1 || true   # previews need EGL (Mesa llvmpipe)
 scripts/deliver.sh "<Feature>: <outcome>" --to /mnt/project-files/
 ```
+
+Matt's rule: deliveries are files only, no pictures. Add `--renders` only when he asks
+for them (needs EGL: `apt-get install -y libegl1`; adds about 20 minutes).
 
 - `--fixture <name>` picks another fixture from `scripts/deliver.json` (default `cholla`).
   Deliver every fixture listed there that the slice affects, one run each.
 - The script refuses when HEAD is not a clean `origin/main`; `--allow-branch` only for a
   preview before merge, and say so in the report.
-- It prints `ok build`, `ok preview`, the delivery folder, two summary lines and the files.
+- It prints `ok build` (and `ok preview` with `--renders`), the delivery folder, two summary lines and the files.
   On `FAIL` it prints the log's tail; the full log is in `out/deliver/<fixture>/`.
 
 The folder `/mnt/project-files/<slice slug>/` then holds:
@@ -29,13 +31,13 @@ The folder `/mnt/project-files/<slice slug>/` then holds:
 | File | What |
 | --- | --- |
 | `<track>_ac_main_<sha7>.zip` | The AC package, one top folder, as AC installers expect |
-| `<track>_<view>_main_<sha7>.png` | Aerial and five chase views (EEVEE preview of the kn5) |
+| `<track>_<view>_main_<sha7>.png` | Only with `--renders`: aerial and five chase views (EEVEE preview of the kn5) |
 | `<track>_report_main_<sha7>.json` | The build report |
 | `delivery-<fixture>.md` / `.json` | Numbers, file hashes, and what changed since the last delivery of that fixture |
 
 ## 2. Report
 
-Read `delivery-<fixture>.md` (not the build report) and attach the zip and pictures with
+Read `delivery-<fixture>.md` (not the build report) and attach the zip (and pictures, if rendered) with
 `post_message` `attached_outputs`. Lead with the outcome; quote the "Changed since"
 lines when there are any, and explain any that are not what the slice intended.
 

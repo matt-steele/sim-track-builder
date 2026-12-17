@@ -1,0 +1,3 @@
+# Textures: the editor's uncompressed DDS decode
+
+- **2026-12-17: uncompressed DDS is read by byte-wide masks only, 24 or 32 bits per texel.** The editor writes B8G8R8A8 (masks `0xff0000`, `0xff00`, `0xff`, `0xff000000`, `DDPF_RGB | DDPF_ALPHAPIXELS`); each channel is picked by the byte its mask covers, alpha is opaque without `DDPF_ALPHAPIXELS`, and anything else (16-bit, 10-bit masks, DX10 headers) is refused with its reason. The encoder is unchanged (BC1 and BC3 only). Alternatives: general shift-and-scale masks (handles 565 and 10-bit formats nobody here writes, more to test), converting the editor's textures to BC1 or BC3 on read (changes what the checks see). Revisit if a source package carries other layouts. T-75.

@@ -17,4 +17,4 @@ Merge after: <!-- #N, or "nothing" -->
 - [ ] No hard-coded values; no new leaks
 - [ ] Physics meshes untouched; no schema edits (docs/SCOPE-RULES.md)
 - [ ] Self-review for bugs done and findings fixed
-- [ ] Docs, slice note and docs/DECISIONS.md updated as needed
+- [ ] Docs, slice note and docs/decisions/ updated as needed

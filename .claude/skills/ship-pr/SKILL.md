@@ -22,7 +22,7 @@ Log each reversible choice as you make it, bold choice first:
 scripts/slice.sh decision "<Feature>: <outcome>" "<the choice>.** Alternatives: ... Why: ..."
 ```
 
-It goes under the slice's heading in `docs/DECISIONS.md`, dated today.
+It goes in the slice's own file, `docs/decisions/<slice-slug>.md`, dated today.
 
 ## Open the PRs
 

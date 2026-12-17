@@ -10,7 +10,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # why: every run on main has its own group, because GitHub keeps one pending run per
+  # group and cancels the rest; PR runs share a group per branch so a new push cancels.
+  group: ci-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.sha || 'pr' }}
   # why: runs on main are never cancelled (dev bible, scripted chores).
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 

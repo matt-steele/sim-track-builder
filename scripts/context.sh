@@ -6,10 +6,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 cat CLAUDE.md
 echo
+echo "## Source layout (src/stb_plus/)"
+"${PYTHON:-python}" -m stb_plus.chores layout
+echo
 echo "## Log files"
 find log -name '*.md' | sort
 for word in "$@"; do
   echo
   echo "## Log lines mentioning: $word"
-  grep -rin --include='*.md' -- "$word" log docs/DECISIONS.md 2>/dev/null || echo "(none)"
+  grep -rin --include='*.md' -- "$word" log docs/decisions 2>/dev/null || echo "(none)"
 done

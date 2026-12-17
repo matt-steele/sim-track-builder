@@ -1,7 +1,7 @@
 """The macro colour of run-off: one factor per texel and channel that the scanned detail multiplies.
 
 `ksPerPixelMultiMap_NMDetail` multiplies its detail by the diffuse where the
-diffuse's alpha is 0 (docs/DECISIONS.md, the road atlas), so the macro texture
+diffuse's alpha is 0 (docs/decisions/, the road atlas), so the macro texture
 carries the per-track look over a tiling CC0 scan: patchy brightness and a slight
 warm-cool shift at two scales (no visible repeats), a disturbed band at the road's
 edge, dust far from it, and ruts or rubber streaks running along the road

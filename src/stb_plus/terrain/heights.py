@@ -9,7 +9,7 @@ Three parts, all measured from the ground's border (where the editor's ground en
   border on average. Without an artefact the far ground is flat at the border's
   median height.
 - Between: the near part holds for `hold_m`, then a smoothstep hands over to the far
-  part across `blend_m` (docs/DECISIONS.md).
+  part across `blend_m` (docs/decisions/).
 
 The editor pads its heightmap past the ground it modelled by stretching the last
 rows and columns outwards, so its margins are streaks: heights that change along
