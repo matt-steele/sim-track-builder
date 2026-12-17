@@ -22,12 +22,18 @@ from stb_plus.build import (
     terrain_sources,
     with_terrain,
 )
-from stb_plus.build.kn5_terrain import SECTORS, sector_of, terrain_kn5, terrain_vertices
-from stb_plus.build.terrain_plan import editor_ground, ground_meshes, seam_normals
+from stb_plus.build.kn5_terrain import (
+    HORIZON_GROUP,
+    SECTORS,
+    sector_of,
+    terrain_kn5,
+    terrain_vertices,
+)
+from stb_plus.build.terrain_plan import editor_colours, editor_ground, ground_meshes, seam_normals
 from stb_plus.core import Material, TrackPackage, load_package, open_source
 from stb_plus.core.source import FolderSource
 from stb_plus.ingest import write_artefact
-from stb_plus.terrain import TerrainOptions, TerrainSources
+from stb_plus.terrain import TerrainOptions, TerrainSources, default_terrain_look, mean_rgb
 from terrain_builders import artefact
 from test_build_kn5_export import _document
 
@@ -122,9 +128,11 @@ def test_terrain_objects_tag_the_terrain(demo, tmp_path):
     package, part = demo
     plan = prepare(_document(), package)
     assert terrain_objects(plan) == []
-    (data,) = terrain_objects(replace(plan, terrain=part))
+    data, band = terrain_objects(replace(plan, terrain=part))
     assert data.tags == {"stb_role": "terrain", "stb_material": "polish_terrain"}
     assert data.uvs.shape == (len(data.vertices), 2)
+    assert band.tags == {"stb_role": "horizon", "stb_material": "polish_horizon"}
+    assert band.uvs.shape == (len(band.vertices), 2)
 
 
 def test_terrain_sources_read_the_artefact_folder(tmp_path):
@@ -156,9 +164,13 @@ def test_checks_flag_cracks_overlaps_and_bad_materials(demo):
     package, part = demo
     after = with_part(package, part)
     assert terrain_problems(package, expected=True) == [
-        f"0 {TERRAIN_GROUP} groups in the output, expected 1"
+        f"0 {TERRAIN_GROUP} groups in the output, expected 1",
+        f"0 {HORIZON_GROUP} groups in the output, expected 1",
     ]
-    assert terrain_problems(after, expected=False) == [f"unexpected {TERRAIN_GROUP} group"]
+    assert terrain_problems(after, expected=False) == [
+        f"unexpected {TERRAIN_GROUP} group",
+        f"unexpected {HORIZON_GROUP} group",
+    ]
     # A crack: the seam moved 1 m outwards.
     moved = part.build.positions.copy()
     moved[: part.build.border_count, 0] += 1.0
@@ -169,15 +181,23 @@ def test_checks_flag_cracks_overlaps_and_bad_materials(demo):
     shrunk[:, [0, 2]] = 5.0 + (shrunk[:, [0, 2]] - 5.0) * 0.001
     overlapping = replace(part, build=replace(part.build, positions=shrunk))
     assert any("overlap" in p for p in terrain_problems(with_part(package, overlapping), True))
+    # A crack between the terrain and the horizon: the band's inner ring moved 1 m up.
+    band = part.horizon
+    lifted = band.build.positions.copy()
+    lifted[: band.build.border_count, 1] += 1.0
+    gap = replace(part, horizon=replace(band, build=replace(band.build, positions=lifted)))
+    assert any("horizon seam" in p for p in terrain_problems(with_part(package, gap), True))
     # A custom shader, a missing texture and an unreadable one.
     kn5 = after.models[0].kn5
-    material: Material = kn5.materials[-1]
+    at = [m.name for m in kn5.materials].index("polish_terrain")
+    material: Material = kn5.materials[at]
     bad = replace(material, shader="myShader", samplers={**material.samplers, "txMask": "gone.dds"})
     textures = tuple(
         replace(t, data=b"broken") if t.name == material.samplers["txDetailG"] else t
         for t in kn5.textures
     )
-    broken = replace(kn5, materials=(*kn5.materials[:-1], bad), textures=textures)
+    materials = (*kn5.materials[:at], bad, *kn5.materials[at + 1 :])
+    broken = replace(kn5, materials=materials, textures=textures)
     problems = terrain_problems(
         replace(after, models=(replace(after.models[0], kn5=broken),)), True
     )
@@ -186,8 +206,8 @@ def test_checks_flag_cracks_overlaps_and_bad_materials(demo):
     assert any("unreadable" in p for p in problems)
     # An empty group.
     root = kn5.root
-    empty = replace(root.children[-1], children=())
-    hollow = replace(kn5, root=replace(root, children=(*root.children[:-1], empty)))
+    groups = [replace(g, children=()) if g.name == TERRAIN_GROUP else g for g in root.children]
+    hollow = replace(kn5, root=replace(root, children=tuple(groups)))
     hollowed = replace(after, models=(replace(after.models[0], kn5=hollow),))
     assert terrain_problems(hollowed, True) == [f"{TERRAIN_GROUP} has no meshes"]
 
@@ -199,4 +219,23 @@ def test_export_track_writes_and_checks_the_terrain(tmp_path):
     assert report["passed"], report["export"]["problems"]
     assert (tmp_path / "out" / "demo" / "LICENSES" / "tier2_terrain.txt").is_file()
     written = load_package(open_source(tmp_path / "out" / "demo"))
-    assert any(g.name == TERRAIN_GROUP for g in written.models[0].kn5.root.children)
+    names = {g.name for g in written.models[0].kn5.root.children}
+    assert {TERRAIN_GROUP, HORIZON_GROUP} <= names
+
+
+def test_editor_colours_fall_back_to_bare_under_white(cholla):
+    _, package, _ = cholla
+    look = default_terrain_look()
+    bare = mean_rgb(look.pack.textures["bare"].data)
+    ground, macro = editor_colours(package, look)
+    assert np.array_equal(ground, bare)
+    assert macro.tolist() == [255.0] * 3
+    editor = editor_ground(package, ground_meshes(physics_meshes(package)))
+    ground, macro = editor_colours(package, replace(look, editor=editor))
+    assert not np.array_equal(ground, bare)
+    assert macro.mean() < 255.0
+    lost = replace(editor.material, samplers={})
+    gone = replace(look, editor=replace(editor, material=lost))
+    ground, macro = editor_colours(package, gone)
+    assert np.array_equal(ground, bare)
+    assert macro.tolist() == [255.0] * 3

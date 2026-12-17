@@ -1,45 +1,57 @@
 """Checks on the terrain in the written package, read back from disk (FR-22).
 
-Each tests a consequence: the terrain group is there, drawn with a stock shader
-whose textures are all embedded and decode; every vertex on the editor's ground
-border has a terrain vertex at the same place (no crack at the seam); and no
-terrain triangle lies over the editor's ground (no two surfaces fighting).
+Each tests a consequence: the terrain and horizon groups are there, drawn with
+stock shaders whose textures are all embedded and decode; every vertex on the
+editor's ground border has a terrain vertex at the same place (no crack at the
+seam); no terrain triangle lies over the editor's ground (no two surfaces
+fighting); and every vertex on the terrain's outer edge is a horizon vertex.
 """
 
 from __future__ import annotations
 
 import numpy as np
 
-from stb_plus.build.kn5_terrain import TERRAIN_GROUP
+from stb_plus.build.kn5_terrain import HORIZON_GROUP, TERRAIN_GROUP
 from stb_plus.build.physics import physics_meshes
 from stb_plus.build.road_look import STOCK_SHADERS
 from stb_plus.build.terrain_plan import ground_meshes
 from stb_plus.core import FormatError, Kn5, Node, TrackPackage, decode_dds
-from stb_plus.terrain import convex_hull, ground_border, outside_distance
+from stb_plus.terrain import ground_border
 
 SEAM_DECIMALS = 3
 """Seam vertices must match to the millimetre."""
-OVERLAP_M = 1e-3
-"""A terrain triangle whose centre is less than this outside the ground's hull overlaps it."""
 
 
 def terrain_problems(after: TrackPackage, expected: bool) -> list[str]:
-    """Problems with the terrain in `after`; `expected` says whether the build made one."""
+    """Problems with the terrain and horizon in `after`; `expected`: the build made them."""
+    terrain, problems = group_meshes(after, TERRAIN_GROUP, expected)
+    horizon, more = group_meshes(after, HORIZON_GROUP, expected)
+    problems += more
+    if terrain is None or horizon is None:
+        return problems
+    problems += terrain_material_problems(*terrain) + terrain_material_problems(*horizon)
+    return problems + seam_problems(after, terrain[1]) + edge_problems(terrain[1], horizon[1])
+
+
+def group_meshes(
+    after: TrackPackage, name: str, expected: bool
+) -> tuple[tuple[Kn5, list[Node]] | None, list[str]]:
+    """((kn5, mesh nodes) of the one root group `name`, or None; problems finding it)."""
     found = [
         (model.kn5, group)
         for model in after.models
         for group in model.kn5.root.children
-        if group.name == TERRAIN_GROUP
+        if group.name == name
     ]
     if not expected:
-        return [f"unexpected {TERRAIN_GROUP} group"] if found else []
+        return None, [f"unexpected {name} group"] if found else []
     if len(found) != 1:
-        return [f"{len(found)} {TERRAIN_GROUP} groups in the output, expected 1"]
+        return None, [f"{len(found)} {name} groups in the output, expected 1"]
     kn5, group = found[0]
     meshes = [node for node in group.children if node.mesh is not None]
     if not meshes:
-        return [f"{TERRAIN_GROUP} has no meshes"]
-    return terrain_material_problems(kn5, meshes) + seam_problems(after, meshes)
+        return None, [f"{name} has no meshes"]
+    return (kn5, meshes), []
 
 
 def terrain_material_problems(kn5: Kn5, meshes: list[Node]) -> list[str]:
@@ -75,12 +87,42 @@ def seam_problems(after: TrackPackage, meshes: list[Node]) -> list[str]:
     terrain = {tuple(p) for p in np.round(points.astype(np.float64), SEAM_DECIMALS)}
     cracks = sum(tuple(p) not in terrain for p in np.round(border, SEAM_DECIMALS))
     problems = [f"terrain seam: {cracks} border vertices have no terrain vertex"] if cracks else []
-    # Step 3: no terrain triangle has its centre over the ground's hull.
-    hull = convex_hull(np.c_[border[:, 0], -border[:, 2]])
+    # Step 3: no terrain triangle has its centre over the ground (inside its outline; a
+    # concave ground's bays lie inside its hull but are the terrain's to fill).
     centres = np.vstack(
         [m.mesh.positions[m.mesh.indices.reshape(-1, 3)].mean(axis=1) for m in meshes if m.mesh]
     )
-    over = int(np.sum(outside_distance(hull, centres[:, 0], centres[:, 2]) < OVERLAP_M))
+    over = int(np.sum(inside_loop(border[:, [0, 2]], centres[:, [0, 2]])))
     if over:
         problems.append(f"terrain overlap: {over} triangles lie over the editor's ground")
     return problems
+
+
+def inside_loop(loop: np.ndarray, points: np.ndarray) -> np.ndarray:
+    """Whether each (x, z) point lies inside the closed loop of (x, z) vertices (even-odd)."""
+    inside = np.zeros(len(points), dtype=bool)
+    x, z = points[:, 0], points[:, 1]
+    for a, b in zip(loop, np.roll(loop, -1, axis=0), strict=True):
+        if a[1] == b[1]:
+            continue  # why: a horizontal edge never crosses a horizontal ray
+        crosses = (a[1] > z) != (b[1] > z)
+        at = a[0] + (z - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
+        inside ^= crosses & (x < at)
+    return inside
+
+
+def edge_problems(terrain: list[Node], horizon: list[Node]) -> list[str]:
+    """Vertices on the terrain's outer edge with no horizon vertex on them (a crack)."""
+    edge = ground_border(
+        [
+            (m.mesh.positions.astype(np.float64), m.mesh.indices.reshape(-1, 3))
+            for m in terrain
+            if m.mesh
+        ]
+    )
+    points = np.vstack([m.mesh.positions for m in horizon if m.mesh is not None])
+    band = {tuple(p) for p in np.round(points.astype(np.float64), SEAM_DECIMALS)}
+    cracks = sum(tuple(p) not in band for p in np.round(edge, SEAM_DECIMALS))
+    return (
+        [f"horizon seam: {cracks} terrain edge vertices have no horizon vertex"] if cracks else []
+    )
