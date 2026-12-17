@@ -31,7 +31,10 @@ if [[ -z "$name" || -z "$root" ]]; then
   echo 'usage: scripts/deliver.sh "<Feature>: <outcome>" --to ROOT [--fixture NAME]' >&2
   exit 2
 fi
-slug="$($PY -m stb_plus.chores slice-check "$name")"
+slug="$($PY -m stb_plus.chores slice-check "$name" | tr -d '\r')"
+
+# Windows (Git Bash): Python prints CRLF, and `$(...)` and `read` keep the \r, so every value
+# taken from Python output goes through `tr -d '\r'`.
 
 # Step 1: build what main holds, unless told otherwise.
 git fetch -q origin main
@@ -48,12 +51,12 @@ fi
 # Step 2: the fixture's inputs; the terrain artefact only when it is under ROOT.
 declare -A input
 while IFS='=' read -r key value; do input[$key]="$value"; done \
-  < <($PY -m stb_plus.chores fixture "$FIXTURES" "$fixture")
+  < <($PY -m stb_plus.chores fixture "$FIXTURES" "$fixture" | tr -d '\r')
 work="$OUT/$fixture"
 rm -rf "$work" && mkdir -p "$work"
 build_args=()
 if [[ -n "${input[terrain]}" && -e "$root/${input[terrain]}" ]]; then
-  terrain="$($PY -m stb_plus.chores terrain "$root/${input[terrain]}" "$work/terrain")"
+  terrain="$($PY -m stb_plus.chores terrain "$root/${input[terrain]}" "$work/terrain" | tr -d '\r')"
   build_args+=(--terrain "$terrain")
   echo "terrain  $terrain"
 elif [[ -n "${input[terrain]}" ]]; then
@@ -70,7 +73,7 @@ run() {
 }
 run build scripts/blender/build.sh "${input[document]}" "${input[package]}" \
   "$work/track.blend" "${build_args[@]}"
-track="$($PY -c 'import json,sys; print(json.load(open(sys.argv[1]))["trackId"])' "$work/track.report.json")"
+track="$($PY -c 'import json,sys; print(json.load(open(sys.argv[1]))["trackId"])' "$work/track.report.json" | tr -d '\r')"
 if [[ "$renders" == 1 ]]; then
   run preview scripts/blender/preview.sh "${input[document]}" "$work/$track" "$work/preview" \
     "${preview_args[@]}"

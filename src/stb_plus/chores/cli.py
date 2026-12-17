@@ -187,6 +187,8 @@ def main(argv: Sequence[str] | None = None, api: Api | None = None) -> int:
     except (ChoreError, OSError, subprocess.CalledProcessError) as error:
         print(f"refused: {error}", file=sys.stderr)
         return EXIT_REFUSED
+    # Write LF only, so shell callers on Windows never see a stray carriage return.
+    sys.stdout.reconfigure(newline="\n")  # type: ignore[union-attr]
     print("\n".join(lines))
     return EXIT_OK
 
