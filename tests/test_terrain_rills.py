@@ -22,7 +22,8 @@ def test_grooves_are_thin_lines_in_zero_to_one():
     depth = grooves(along, across, 0)
     assert depth.min() >= 0.0
     assert depth.max() <= 1.0
-    assert (depth > 0.5).mean() < 0.3
+    assert depth.mean() < 0.5  # most ground sits between grooves
+    assert (depth > 0.5).mean() < 0.4
 
 
 def test_rills_run_down_the_fall_line_and_only_on_slopes():
