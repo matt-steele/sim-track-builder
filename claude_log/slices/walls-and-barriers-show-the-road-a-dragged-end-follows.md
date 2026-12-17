@@ -2,7 +2,7 @@
 
 **Done when:** While a wall end is dragged, the map highlights the stretch of road it follows and where the end sits on it.
 
-**Status:** in review (1 PR)
+**Status:** merged (PR #385)
 
 ## What exists now
 
