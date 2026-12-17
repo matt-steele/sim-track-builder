@@ -225,3 +225,55 @@ fn a_tunnel_under_the_bridge_adds_concrete_walls_and_a_roof() {
     s.set_road_structure((Bridge::default(), Tunnel::default()));
     assert_eq!(s.wall_arrays().len(), open);
 }
+
+/// A session whose ground is the level test road, with `structures` placed.
+fn session_with(structures: Vec<Structure>) -> TerrainSession {
+    let mut s = TerrainSession::default();
+    let frames: Vec<_> = (0..=20)
+        .map(|i| {
+            let x = f64::from(i) * 10.0;
+            stb_core::track::Frame::flat(
+                Vec3::new(x, 0.0, 0.0),
+                Vec3::new(1.0, 0.0, 0.0),
+                x,
+                5.0,
+                5.0,
+            )
+        })
+        .collect();
+    s.set_road(&frames, false).unwrap();
+    s.set_structures(structures);
+    s
+}
+
+#[test]
+fn placed_structures_draw_as_concrete_boxes_on_the_ground() {
+    use stb_core::scenery::{GRANDSTAND_TIERS, StructureKind};
+    let s = session_with(vec![
+        Structure::new("s1", StructureKind::Grandstand, 100.0, 30.0),
+        Structure::new("s2", StructureKind::Building, 50.0, 30.0),
+    ]);
+    let walls = s.wall_arrays();
+    // Three tiers and one box, all concrete, none of them real walls.
+    assert_eq!(walls.len(), GRANDSTAND_TIERS + 1);
+    assert!(walls.iter().all(|w| w.kind == WallKind::Concrete));
+    // The building stands 8 m tall on ground at 0 m, sunk a little.
+    let (lo, hi) = y_range(&walls[GRANDSTAND_TIERS].arrays);
+    assert!((f64::from(lo) + stb_core::scenery::STRUCTURE_SINK_M).abs() < 0.05);
+    assert!((f64::from(hi) - (8.0 - stb_core::scenery::STRUCTURE_SINK_M)).abs() < 0.05);
+}
+
+#[test]
+fn structures_with_no_ground_are_not_drawn_and_can_be_cleared() {
+    use stb_core::scenery::StructureKind;
+    let list = vec![Structure::new("s1", StructureKind::Wall, 0.0, 0.0)];
+    // No ground shown yet.
+    let mut bare = TerrainSession::default();
+    bare.set_structures(list);
+    assert!(bare.wall_arrays().is_empty());
+    // Cleared again.
+    let mut s = session_with(vec![Structure::new("s1", StructureKind::Wall, 100.0, 30.0)]);
+    assert_eq!(s.wall_arrays().len(), 1);
+    s.set_structures(Vec::new());
+    assert!(s.wall_arrays().is_empty());
+}

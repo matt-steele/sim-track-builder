@@ -248,6 +248,8 @@ impl TerrainPreview {
         // The trees, scattered once per document (T-043).
         let trees = track.session.band_trees().into_iter().flat_map(|b| b.trees);
         self.terrain.set_trees(trees.collect());
+        // The simple structures placed anywhere (T-047).
+        self.terrain.set_structures(doc.structures().to_vec());
         // The pit lane, if it builds, as the export lays it.
         self.terrain.set_pit(track.session.pit_scene());
         // The white edge line, if the track has it (T-231).

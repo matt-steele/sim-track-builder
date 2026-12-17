@@ -37,6 +37,7 @@ aurelia_cape_fixture=crates/stb-validate/tests/fixtures/aurelia-cape-circuit.stb
 aurelia_hillclimb_fixture=crates/stb-validate/tests/fixtures/aurelia-hillclimb.stbtrack
 cholla_fixture=crates/stb-validate/tests/fixtures/cholla-pit-circuit.stbtrack
 cholla_flat_fixture=crates/stb-validate/tests/fixtures/cholla-flat-pit-circuit.stbtrack
+cholla_verge_fixture=crates/stb-validate/tests/fixtures/cholla-verge-circuit.stbtrack
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 format=text
 if [ -n "${GITHUB_ACTIONS:-}" ]; then format=github; fi
@@ -127,6 +128,9 @@ mkdir -p "$out"
 # The same on flat natural ground with no areas (T-221): the land's tie once dropped from the
 # deck's edge to the ground in one steep piece, leaving gaps of up to 9 cm at the bridge's ends.
 "$bin/stb-export" layout --file "$cholla_flat_fixture" --out "$out" --id cholla_flat_pit_circuit
+# Cholla Ridge as saved, with its verge band beside the pit lane's raised ramp (T-249): the
+# band's edge once ran 0.28 m from the lane's, leaving a 7 cm gap in the land between.
+"$bin/stb-export" layout --file "$cholla_verge_fixture" --out "$out" --id cholla_verge_circuit
 # Default drivable areas (T-133): the square, hilly, steep and overpass circuits with a gravel trap
 # and asphalt run-off outside every corner. They must export and pass like any other.
 for fixture in "$layout_fixture" "$hilly_fixture" "$steep_fixture" "$overpass_fixture" \
@@ -143,7 +147,8 @@ tracks=("$out/oval_right" "$out/oval_left" "$out/square_circuit" "$out/hilly_cir
   "$out/overpass_circuit" "$out/overpass_hill_circuit" "$out/pit_crossing_circuit"
   "$out/terrain_curve_circuit" "$out/relief_circuit" "$out/ground_import_circuit"
   "$out/hillclimb_point_to_point" "$out/aurelia_cape" "$out/aurelia_hillclimb"
-  "$out/cholla_pit_circuit" "$out/cholla_flat_pit_circuit" "${default_area_tracks[@]}")
+  "$out/cholla_pit_circuit" "$out/cholla_flat_pit_circuit" "$out/cholla_verge_circuit"
+  "${default_area_tracks[@]}")
 
 # Every preset is an open section, so each is exported auto-closed (T-014): a corner,
 # a straight and a corner join its ends. Every one must export and validate.

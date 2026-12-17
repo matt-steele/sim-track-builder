@@ -20,10 +20,10 @@ fn cell_of_floors_to_the_grid() {
 #[test]
 fn edge_grid_lists_an_edge_in_every_cell_its_grown_box_touches() {
     let grid = edge_grid(&[road()]);
-    // The edge runs over three cells along x, and its growth reaches the row below.
+    // The edge runs over three cells along x, and its growth (twice the longest reach) reaches the row below.
     assert!(grid[&(0, 0)].contains(&(0, 0)));
     assert!(grid[&(2, -1)].contains(&(0, 0)));
-    assert!(!grid.contains_key(&(3, 0)));
+    assert!(!grid.contains_key(&(4, 0)));
 }
 
 #[test]
@@ -50,7 +50,7 @@ fn snapped_finds_only_later_rings_within_reach() {
     assert_eq!((at.x, at.y, at.height_m), (5.0, 0.0, 1.5));
     assert!(snapped(rings[1][0], 1, &rings, &grid).is_none());
     // Too far, or already on the edge, stays.
-    assert!(snapped(v(5.0, SNAP_M + 0.01, 0.0), 0, &rings, &grid).is_none());
+    assert!(snapped(v(5.0, SNAP_M + 0.01, 1.5), 0, &rings, &grid).is_none());
     assert!(snapped(v(5.0, 0.0, 0.0), 0, &rings, &grid).is_none());
 }
 
@@ -88,4 +88,23 @@ fn snap_rings_of_one_ring_or_none_changes_nothing() {
     snap_rings(&mut one, std::slice::from_ref(&(0..2)));
     assert_eq!(one, vec![road()]);
     snap_rings(&mut [], &[]);
+}
+
+#[test]
+fn reach_grows_with_the_step_in_height_between_the_limits() {
+    // A level or small step keeps the base reach; a big one earns more, up to the cap.
+    assert!((reach_for(0.0) - SNAP_M).abs() < 1e-12);
+    assert!((reach_for(1.0) - 1.0 / MAX_STRIP_SLOPE).abs() < 1e-12);
+    assert!((reach_for(-1.0) - reach_for(1.0)).abs() < 1e-12);
+    assert!((reach_for(50.0) - SNAP_MAX_M).abs() < 1e-12);
+}
+
+#[test]
+fn a_vertex_a_step_above_an_edge_snaps_from_further_off() {
+    // 0.4 m off is beyond the base reach, but a 1.4 m step makes a strip that steep.
+    let rings = vec![vec![v(5.0, 0.4, 2.9), v(6.0, 5.0, 2.9)], road()];
+    let grid = edge_grid(&rings);
+    assert!(snapped(rings[0][0], 0, &rings, &grid).is_some());
+    // The same distance with no step stays put.
+    assert!(snapped(v(5.0, 0.4, 1.5), 0, &rings, &grid).is_none());
 }

@@ -74,7 +74,9 @@ fn take_land(doc: &mut Document) {
 /// [`OpenError`] when the file is too large, malformed or unsupported.
 pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     // The layout reader checks size, envelopes and versions first.
-    let track: TrackSpec = parse_track_file(text_in).map_err(OpenError)?;
+    let mut track: TrackSpec = parse_track_file(text_in).map_err(OpenError)?;
+    // A width outside the editor's range is brought into it rather than refusing the file.
+    super::patch::clamp_widths(&mut track);
     // The reader has already checked this is JSON, so parsing it again cannot fail.
     let mut root: Value = serde_json::from_str(text_in).unwrap_or_default();
     let app = root.get("scenario").is_some();
@@ -129,6 +131,8 @@ pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     doc.walls = super::wall::take_walls(&mut doc.meta.scenario_extras, &doc.ids);
     // Tree bands likewise (T-043).
     doc.trees = super::trees::take_tree_bands(&mut doc.meta.scenario_extras, &doc.ids);
+    // Placed structures, when they read and are within their limits (T-047).
+    doc.structures = super::structures::take_structures(&mut doc.meta.scenario_extras);
     // The grid design, only when it reads and is within its limits.
     doc.grid = super::grid::take_grid(&mut doc.meta.scenario_extras);
     // The picker details, when they read.
@@ -208,6 +212,7 @@ impl Document {
         self.write_kerbs(&mut save);
         self.write_walls(&mut save);
         self.write_tree_bands(&mut save);
+        self.write_structures(&mut save);
         self.write_grid(&mut save);
         self.write_details(&mut save);
         self.write_sector_lines(&mut save);

@@ -86,6 +86,8 @@ pub struct TerrainSession {
     walls: Vec<WallBuild>,
     /// The trees round the track (T-043), each with its guessed base height.
     trees: Vec<stb_core::scenery::Tree>,
+    /// The simple structures placed anywhere (T-047), drawn as concrete boxes.
+    structures: Vec<stb_core::scenery::Structure>,
     /// The pit lane's road (T-132), as the export builds it.
     pit: Option<PitScene>,
     /// Whether the white edge line is drawn along the road (T-231).
@@ -117,6 +119,7 @@ impl Default for TerrainSession {
             lap: None,
             walls: Vec::new(),
             trees: Vec::new(),
+            structures: Vec::new(),
             pit: None,
             edge_lines: stb_core::editor::EDGE_LINES_DEFAULT,
             road_bridge: stb_core::pit::Bridge::default(),

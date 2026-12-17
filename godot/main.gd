@@ -6,7 +6,7 @@
 ## so all edits are live.
 extends Control
 
-const MapViewScript := preload("res://ui/split_view.gd")
+const MapViewScript := preload("res://ui/structure_view.gd")
 const FileActions := preload("res://ui/file_actions.gd")
 const ElementList := preload("res://ui/element_list.gd")
 const ElementPanel := preload("res://ui/element_panel.gd")
@@ -28,6 +28,8 @@ const WallPanel := preload("res://ui/wall_panel.gd")
 const WallInspector := preload("res://ui/wall_inspector.gd")
 const TreePanel := preload("res://ui/tree_panel.gd")
 const TreeInspector := preload("res://ui/tree_inspector.gd")
+const StructurePanel := preload("res://ui/structure_panel.gd")
+const StructureInspector := preload("res://ui/structure_inspector.gd")
 const MapLayers := preload("res://ui/map_layers.gd")
 const LayersPopover := preload("res://ui/shell/layers_popover.gd")
 const MapLayersChip := preload("res://ui/shell/map_layers_chip.gd")
@@ -103,6 +105,8 @@ var wall_panel: VBoxContainer = WallPanel.new()
 var wall_inspector: VBoxContainer = WallInspector.new()
 var tree_panel: VBoxContainer = TreePanel.new()
 var tree_inspector: VBoxContainer = TreeInspector.new()
+var structure_panel: VBoxContainer = StructurePanel.new()
+var structure_inspector: VBoxContainer = StructureInspector.new()
 var kerb_panel: VBoxContainer = KerbPanel.new()
 var grid_panel: VBoxContainer = GridPanel.new()
 var kerb_inspector: VBoxContainer = KerbInspector.new()
@@ -164,6 +168,7 @@ func _ready() -> void:
 	curve_inspector.terrain_panel = terrain_panel
 	wall_inspector.wall_panel = wall_panel
 	tree_inspector.tree_panel = tree_panel
+	structure_inspector.structure_panel = structure_panel
 	kerb_inspector.kerb_panel = kerb_panel
 	if prefs != null:
 		Units.current = Units.system_from_name(prefs.get_text(Preferences.KEY_UNITS))
@@ -238,6 +243,9 @@ func _ready() -> void:
 	view.tree_band_picked.connect(pick_tree_band)
 	view.tree_handle_moved.connect(tree_panel.move_handle)
 	view.tree_tapped.connect(tree_panel.tapped)
+	view.structure_picked.connect(pick_structure)
+	view.structure_moved.connect(structure_panel.move_structure)
+	view.structure_tapped.connect(structure_panel.add_structure)
 	view.kerb_picked.connect(pick_kerb)
 	view.kerb_end_moved.connect(kerb_panel.move_end)
 	view.kerb_tapped.connect(kerb_panel.add_kerb)
@@ -268,6 +276,8 @@ func _ready() -> void:
 	map_area.preview.runoff_picked.connect(pick_runoff.bind(true))
 	map_area.preview.runoff_edited.connect(on_edited)
 	map_area.preview.sky_edited.connect(on_sky_edited)
+	# The Selection card would cover the road and the drive hint while driving.
+	map_area.preview.drive_changed.connect(inspector.set_suppressed)
 	map_area.preview.terrain_point_picked.connect(pick_terrain_point)
 	map_area.preview.terrain_tapped.connect(terrain_panel.add_point)
 	_restore_state()
@@ -286,7 +296,7 @@ func _restore_state() -> void:
 
 ## The side panels, top to bottom.
 func panels() -> Array:
-	return [file_actions, element_list, element_panel, layout_panel, photo_panel, line_panel, grid_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, runoff_panel, runoff_inspector, elevation_panel, terrain_panel, terrain_inspector, curve_inspector, kerb_panel, kerb_inspector, wall_panel, wall_inspector, tree_panel, tree_inspector, sector_panel, export_panel]
+	return [file_actions, element_list, element_panel, layout_panel, photo_panel, line_panel, grid_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, runoff_panel, runoff_inspector, elevation_panel, terrain_panel, terrain_inspector, curve_inspector, kerb_panel, kerb_inspector, wall_panel, wall_inspector, tree_panel, tree_inspector, structure_panel, structure_inspector, sector_panel, export_panel]
 
 
 func _build_ui() -> void:
@@ -340,7 +350,7 @@ func _build_canvas() -> Control:
 	track_card.compose(layout_panel, element_list)
 	tools.add_pages()
 	canvas.add_child(inspector)
-	for panel in [element_panel, pit_inspector, runoff_inspector, profile_inspector, terrain_inspector, curve_inspector, wall_inspector, tree_inspector, kerb_inspector]:
+	for panel in [element_panel, pit_inspector, runoff_inspector, profile_inspector, terrain_inspector, curve_inspector, wall_inspector, tree_inspector, structure_inspector, kerb_inspector]:
 		inspector.add_panel(panel)
 	_build_status()
 	return canvas
@@ -448,6 +458,7 @@ func refresh() -> void:
 	sync_terrain_view()
 	sync_wall_view()
 	sync_tree_view()
+	sync_structure_view()
 	sync_kerb_view()
 	sync_sector_view()
 	sync_grid_view()
@@ -652,6 +663,13 @@ func sync_tree_view() -> void:
 	view.tree_adding = tree_panel.adding()
 	view.tree_first = tree_panel.first_point
 	view.tree_has_first = tree_panel.has_first_point
+## Mirrors the Structures card's state in the view (T-047).
+func sync_structure_view() -> void:
+	view.structure_editing = structure_panel.editing()
+	view.structure_selected = structure_panel.selected_structure
+	view.structure_adding = structure_panel.adding()
+
+
 ## Passes the Kerbs card's editing state (ends shown, selection, adding) to the view.
 func sync_kerb_view() -> void:
 	view.kerb_editing = kerb_panel.editing()
@@ -711,6 +729,7 @@ func pick(index: int) -> void:
 	terrain_panel.clear_selection()
 	wall_panel.clear_selection()
 	tree_panel.clear_selection()
+	structure_panel.clear_selection()
 	kerb_panel.clear_selection()
 	sector_panel.clear_selection()
 	grid_panel.clear_selection()
@@ -736,6 +755,7 @@ func pick_pit_handle(id: String) -> void:
 	runoff_panel.clear_selection()
 	wall_panel.clear_selection()
 	tree_panel.clear_selection()
+	structure_panel.clear_selection()
 	kerb_panel.clear_selection()
 	sector_panel.clear_selection()
 	grid_panel.clear_selection()
@@ -749,6 +769,7 @@ func pick_profile_slice(id: String) -> void:
 	terrain_panel.clear_selection()
 	wall_panel.clear_selection()
 	tree_panel.clear_selection()
+	structure_panel.clear_selection()
 	kerb_panel.clear_selection()
 	sector_panel.clear_selection()
 	grid_panel.clear_selection()
@@ -762,6 +783,7 @@ func pick_terrain_point(id: String) -> void:
 	profile_panel.clear_selection()
 	wall_panel.clear_selection()
 	tree_panel.clear_selection()
+	structure_panel.clear_selection()
 	kerb_panel.clear_selection()
 	sector_panel.clear_selection()
 	grid_panel.clear_selection()
@@ -783,6 +805,7 @@ func pick_kerb(id: String) -> void:
 	terrain_panel.clear_selection()
 	wall_panel.clear_selection()
 	tree_panel.clear_selection()
+	structure_panel.clear_selection()
 	sector_panel.clear_selection()
 	grid_panel.clear_selection()
 	kerb_panel.select_kerb(id)
@@ -798,11 +821,27 @@ func pick_wall(id: String) -> void:
 	sector_panel.clear_selection()
 	grid_panel.clear_selection()
 	tree_panel.clear_selection()
+	structure_panel.clear_selection()
 	wall_panel.select_wall(id)
+
+
+## Selects structure `id` clicked in the view; it replaces any other map selection.
+func pick_structure(id: String) -> void:
+	pit_panel.clear_selection()
+	runoff_panel.clear_selection()
+	profile_panel.clear_selection()
+	terrain_panel.clear_selection()
+	kerb_panel.clear_selection()
+	wall_panel.clear_selection()
+	tree_panel.clear_selection()
+	sector_panel.clear_selection()
+	grid_panel.clear_selection()
+	structure_panel.select_structure(id)
 
 
 ## Selects tree band `id` clicked in the view; it replaces any other map selection.
 func pick_tree_band(id: String) -> void:
+	structure_panel.clear_selection()
 	pit_panel.clear_selection()
 	runoff_panel.clear_selection()
 	profile_panel.clear_selection()
@@ -823,6 +862,7 @@ func pick_sector(id: String) -> void:
 	kerb_panel.clear_selection()
 	wall_panel.clear_selection()
 	tree_panel.clear_selection()
+	structure_panel.clear_selection()
 	grid_panel.clear_selection()
 	sector_panel.select_line(id)
 
@@ -836,6 +876,7 @@ func pick_marker(kind: String, index: int) -> void:
 	kerb_panel.clear_selection()
 	wall_panel.clear_selection()
 	tree_panel.clear_selection()
+	structure_panel.clear_selection()
 	sector_panel.clear_selection()
 	grid_panel.clear_selection()
 	grid_panel.select_marker(kind, index)
@@ -849,6 +890,7 @@ func pick_runoff(id: String, is_handle: bool) -> void:
 	terrain_panel.clear_selection()
 	wall_panel.clear_selection()
 	tree_panel.clear_selection()
+	structure_panel.clear_selection()
 	kerb_panel.clear_selection()
 	sector_panel.clear_selection()
 	grid_panel.clear_selection()
@@ -933,7 +975,7 @@ func handle_shortcut(key: InputEventKey) -> bool:
 ## Edit > Delete selected (Delete): removes the selected racing line point, else the
 ## selected pit blend point or body element, else the selected profile point or slice,
 ## else the selected drivable area point (or area), else the selected elevation point,
-## else the selected terrain point or curve point, kerb, wall, tree band, sector line, grid slot or pit box, else
+## else the selected terrain point or curve point, kerb, wall, tree band, structure, sector line, grid slot or pit box, else
 ## the selected element. Returns true if something was removed.
 func delete_selected() -> bool:
 	if line_panel.selected_point != "":
@@ -954,6 +996,8 @@ func delete_selected() -> bool:
 		return wall_panel.remove_selected()
 	if tree_panel.selected_band != "":
 		return tree_panel.remove_selected()
+	if structure_panel.selected_structure != "":
+		return structure_panel.remove_selected()
 	if sector_panel.selected_line != "":
 		return sector_panel.remove_selected()
 	if grid_panel.selected_kind != "":

@@ -25,7 +25,7 @@ fn every_file_is_described_in_the_table() {
         HEIGHTMAP_FILE.to_owned(),
         format!("{id}{ZIP_SUFFIX}"),
         format!("{id}{SAVE_SUFFIX}"),
-        "stb-intermediate.schema.0.1.1.json".to_owned(),
+        "stb-intermediate.schema.0.1.2.json".to_owned(),
     ]
     .into_iter()
     .map(|path| TrackFile {

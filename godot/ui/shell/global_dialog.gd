@@ -10,6 +10,9 @@ const EditorTheme := preload("res://ui/editor_theme.gd")
 const CardLayout := preload("res://ui/shell/card_layout.gd")
 const Preferences := preload("res://ui/preferences.gd")
 
+## Room kept for the title bar, which sits above an embedded dialog's own size, pixels.
+const TITLE_ALLOWANCE := 40
+
 ## The dialog being looked after.
 var dialog: Window
 ## Names this dialog in the remembered positions.
@@ -46,8 +49,20 @@ static func target_rect(stored: Variant, size: Vector2i, canvas: Vector2) -> Rec
 	return Rect2i(Vector2i(placed), size)
 
 
-## Shows the dialog where it was last left, or centred the first time.
+## `size` shrunk so a dialog, its title bar and `CardLayout.MARGIN` on every side fit in
+## `canvas`: a tall dialog in a small window then shows all its buttons (its content
+## scrolls instead). Never larger than `size`, and never below `CardLayout.MARGIN`.
+static func fit_size(size: Vector2i, canvas: Vector2) -> Vector2i:
+	# Step 1: the room left once the margins and the title bar are taken off.
+	var room := canvas - Vector2(CardLayout.MARGIN * 2, CardLayout.MARGIN * 2 + TITLE_ALLOWANCE)
+	# Step 2: keep the smaller of the wanted size and that room.
+	return Vector2i(mini(size.x, maxi(CardLayout.MARGIN, int(room.x))), mini(size.y, maxi(CardLayout.MARGIN, int(room.y))))
+
+
+## Shows the dialog where it was last left, or centred the first time. It is made to fit
+## the window first (`fit_size`).
 func show() -> void:
+	dialog.size = fit_size(dialog.size, _canvas_size())
 	var rect := target_rect(_stored(), dialog.size, _canvas_size())
 	if rect.size == Vector2i.ZERO:
 		if dialog is FileDialog:

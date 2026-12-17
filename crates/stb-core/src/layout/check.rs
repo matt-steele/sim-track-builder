@@ -5,11 +5,12 @@ use super::build::{LayoutError, LayoutSample, MAX_ELEMENTS};
 use super::limits::effective_length_m;
 use super::shapes::smootherstep;
 use super::spec::{ElementSpec, TrackSpec};
+use super::table::{MAX_WIDTH_M, MIN_WIDTH_M};
 
 /// Longest layout accepted, metres, which bounds memory use (the fine tables hold 50 entries per metre).
 pub const MAX_LAYOUT_LENGTH_M: f64 = 50_000.0;
 
-/// Whether every number an element is built from is usable.
+/// Whether every number an element is built from is usable: finite, and a width the editor can set.
 fn numbers_ok(element: &ElementSpec) -> bool {
     let width = element.width_m();
     let numbers: &[f64] = match element {
@@ -22,7 +23,9 @@ fn numbers_ok(element: &ElementSpec) -> bool {
             c.width_change,
         ],
     };
-    width > 0.0 && numbers.iter().all(|n| n.is_finite())
+    // The width stays in the range the editor offers: the road is clamped to it already, but
+    // grass, areas and default lengths read the raw width, so a huge one sized memory without bound.
+    (MIN_WIDTH_M..=MAX_WIDTH_M).contains(&width) && numbers.iter().all(|n| n.is_finite())
 }
 
 /// Checks a layout before any memory is sized from it.
