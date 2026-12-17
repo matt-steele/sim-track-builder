@@ -1,0 +1,41 @@
+"""Run-off surfaces: the editor's paved run-off, gravel and sand drawn with library materials.
+
+Public entry point of the `runoff` category; no Blender dependency. The build copies
+each run-off physics mesh as a visual mesh mapped into a per-surface chart atlas,
+paints a macro texture for the track (variation, edge wear, ruts and rubber) and
+turns each surface's library recipe into a kn5 material and textures. The `build`
+category puts them in the kn5 and hides the physics meshes they draw for.
+"""
+
+from stb_plus.runoff.build import (
+    AreaMesh,
+    RunoffBuild,
+    RunoffMesh,
+    RunoffSurface,
+    build_runoff,
+)
+from stb_plus.runoff.charts import Chart, ChartAtlas, chart_atlas
+from stb_plus.runoff.field import TrackEdges, track_edges
+from stb_plus.runoff.material import material_name, surface_material, surface_textures
+from stb_plus.runoff.style import STYLES, MacroStyle, Streaks, SurfaceStyle, style_for
+
+__all__ = [
+    "STYLES",
+    "AreaMesh",
+    "Chart",
+    "ChartAtlas",
+    "MacroStyle",
+    "RunoffBuild",
+    "RunoffMesh",
+    "RunoffSurface",
+    "Streaks",
+    "SurfaceStyle",
+    "TrackEdges",
+    "build_runoff",
+    "chart_atlas",
+    "material_name",
+    "style_for",
+    "surface_material",
+    "surface_textures",
+    "track_edges",
+]
