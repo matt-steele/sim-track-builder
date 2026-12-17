@@ -13,7 +13,10 @@ samples them (the editor's ground and the terrain) agrees at the seam:
 - the macro colour: a few octaves of brightness and warm/cool noise, from metres
   to hundreds of metres, as soil, moisture and sun bleaching vary;
 - ambient occlusion from the ground's relief (`relief.Relief`), darkening hollows
-  and the feet of slopes.
+  and the feet of slopes;
+- landforms (`landform.Landform`, painted by `weathering`): wash beds and banks,
+  rocky steep faces, crests, hollows and warped patches, so the colour follows the
+  shape of the land as it does from the air.
 """
 
 from __future__ import annotations
@@ -24,10 +27,18 @@ import numpy as np
 
 from stb_plus.terrain.cover import LAYERS, LandCoverMap, layer_index
 from stb_plus.terrain.heights import smoothstep
+from stb_plus.terrain.landform import Landform
 from stb_plus.terrain.noise import fbm
 from stb_plus.terrain.paint import MacroFrame, outside_distance
 from stb_plus.terrain.relief import Relief, box_mean, upsample
 from stb_plus.terrain.verge import VERGE_SHADE, VERGE_WEIGHT, Verges, verge_strength
+from stb_plus.terrain.weathering import (
+    LandformLook,
+    strengths,
+    warped_patches,
+    weathered_tone,
+    weathered_weights,
+)
 
 NEAR_SHARE = 0.6
 """Weight of the near layer on the editor's ground; land cover shares the rest."""
@@ -72,6 +83,8 @@ class GroundField:
         tint: (r, g, b) multipliers of the macro, the region's overall cast (1, 1, 1: none).
         seed: seed of every noise field, so a track can be varied on purpose.
         verges: the service roads whose shoulders are worn bare, or None.
+        landform: the ground's washes, slopes and crests, or None to paint none.
+        style: what the landforms do to the ground (the region's).
 
     """
 
@@ -81,6 +94,8 @@ class GroundField:
     tint: tuple[float, float, float] = (1.0, 1.0, 1.0)
     seed: int = 0
     verges: Verges | None = None
+    landform: Landform | None = field(default=None, repr=False)
+    style: LandformLook = field(default_factory=LandformLook)
 
     def worn(self, frame: MacroFrame, side: int) -> np.ndarray:
         """(side, side) strength of the worn road shoulders over `frame`; zeros without roads."""
@@ -92,6 +107,9 @@ class GroundField:
         """uint8 (side, side, 4) layer weights over `frame`, row 0 at v = 0; each sums to 255."""
         weights = base_weights(self, frame, side)
         weights = weights + PATCH_WEIGHT * patches(*frame.texel_axes(side), self.seed)
+        if self.landform is not None:
+            found = strengths(self.landform, frame, side, None)
+            weights = weathered_weights(self.style, found, weights)
         weights[..., BARE] += VERGE_WEIGHT * self.worn(frame, side)
         weights /= weights.sum(axis=2, keepdims=True)
         return np.asarray(np.clip(np.rint(weights * 255.0), 0, 255).astype(np.uint8))
@@ -107,6 +125,10 @@ class GroundField:
         grey *= 1.0 - VERGE_SHADE * self.worn(frame, side)
         rgb = np.stack([grey * (1.0 + warmth), grey, grey * (1.0 - warmth)], axis=2)
         rgb *= np.asarray(self.tint, dtype=np.float64)
+        if self.landform is not None:
+            found = strengths(self.landform, frame, side, self.seed)
+            spots = warped_patches(frame, side, self.style.patch_cover, self.seed)
+            rgb *= weathered_tone(self.style, found, spots)
         return np.asarray(np.clip(np.rint(rgb * 255.0), 0, 255).astype(np.uint8))
 
 

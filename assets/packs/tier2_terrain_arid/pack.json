@@ -8,6 +8,42 @@
     1.0,
     0.9
   ],
+  "landform": {
+    "washTone": [
+      1.22,
+      1.16,
+      1.06
+    ],
+    "bankTone": [
+      0.8,
+      0.79,
+      0.76
+    ],
+    "rockTone": [
+      0.92,
+      0.88,
+      0.85
+    ],
+    "crestTone": [
+      1.1,
+      1.08,
+      1.04
+    ],
+    "hollowTone": [
+      0.93,
+      0.91,
+      0.88
+    ],
+    "patchTone": [
+      0.76,
+      0.73,
+      0.7
+    ],
+    "patchCover": 0.28,
+    "washLayer": "grass",
+    "rockLayer": "bare",
+    "rillShade": 0.45
+  },
   "licence": "CC0-1.0",
   "licenceFile": "LICENSE.txt",
   "textures": [
