@@ -86,6 +86,8 @@ class Ask:
         yaw: the prop's turn about +y.
         footprint: the model's plan rectangle.
         frame: the road edge frame the prop belongs to; None skips the barrier rule.
+        edge_gap_m: the least distance from the road edge; None takes `edgeGapM` (boards
+            stand nearer, T-107).
 
     """
 
@@ -93,6 +95,7 @@ class Ask:
     yaw: float
     footprint: Footprint
     frame: Frame | None
+    edge_gap_m: float | None = None
 
 
 def ray(frame: Frame, settings: PropSettings) -> np.ndarray:
@@ -128,7 +131,8 @@ def first_fit(ask: Ask, site: Site, obstacles: np.ndarray, settings: PropSetting
     radius = float(np.ptp(ask.origins, axis=0).max()) + ask.footprint.reach_m + settings.edge_gap_m
     # why: a point between samples can be up to half a sample diagonal nearer than any sample.
     slack = settings.sample_m * SAMPLE_SLACK
-    ok &= gaps(world, near(site.edges, centre, radius)) >= settings.edge_gap_m + slack
+    edge_gap = settings.edge_gap_m if ask.edge_gap_m is None else ask.edge_gap_m
+    ok &= gaps(world, near(site.edges, centre, radius)) >= edge_gap + slack
     ok &= gaps(world, near(obstacles, centre, radius)) >= settings.clearance_m + slack
     if ask.frame is not None:
         ok &= behind_barrier(world, ask, near(site.walls, centre, radius), settings)

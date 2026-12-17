@@ -15,9 +15,11 @@ from stb_plus.build import (
     track_dressing,
     with_props,
 )
+from stb_plus.build.dressing import verge_site
 from stb_plus.build.kn5_export import PolishedModel
 from stb_plus.build.kn5_props import props_kn5, props_node
 from stb_plus.build.props_look import FLAT_TEXTURE, blended, pack_texture, resolve
+from stb_plus.build.scatter_site import scatter_site
 from stb_plus.core import load_package, open_source
 from stb_plus.library import LOW_SUFFIX, SamplerSource
 from test_build_kn5_export import _document
@@ -139,3 +141,18 @@ def test_the_export_carries_the_props_and_their_licences(tmp_path):
     assert (report.folder / "LICENSES" / "surfaces_structures.txt").is_file()
     reread = load_package(open_source(report.folder))
     assert any(m.name.startswith("polish_props_") for m in reread.models[0].kn5.materials)
+
+
+def test_the_boards_site_counts_run_off_as_ground(tmp_path):
+    # T-107: a road mesh relabelled run-off is ground for boards and not keep-out.
+    plan = _plan(tmp_path)
+    meshes = physics_meshes(_package(tmp_path))
+    road = next(m for m in meshes if m.surface == "ROAD")
+    relabelled = [replace(m, surface="RUNOFF") if m is road else m for m in meshes]
+    bare = scatter_site(plan.grid, relabelled, None, None)
+    verge = verge_site(plan.grid, relabelled, bare, None)
+    middle = plan.grid.positions[len(plan.grid.s) // 2, 0]
+    x, z = np.array([middle[0]]), np.array([middle[2]])
+    assert bare.keepout.probe(x, z).hit.all()
+    assert not verge.keepout.probe(x, z).hit.any()
+    assert np.isfinite(verge.ground.probe(x, z).height).all()
