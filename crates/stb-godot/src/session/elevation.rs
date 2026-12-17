@@ -6,6 +6,7 @@
 use stb_core::editor::Edge;
 use stb_core::layout::station_at;
 use stb_core::math::Vec3;
+use stb_core::terrain::SeamShape;
 use stb_core::track::Frame;
 
 use super::{Session, describe_error};
@@ -48,6 +49,10 @@ pub struct ElevationView {
     pub grade_in: f64,
     /// Grade to the next point.
     pub grade_out: f64,
+    /// This point's own hold of the land at the road edge's height, metres, if it has one (T-228).
+    pub hold_m: Option<f64>,
+    /// This point's own falloff, metres, if it has one (T-228).
+    pub falloff_m: Option<f64>,
 }
 
 /// The edge for a UI edge name.
@@ -67,6 +72,17 @@ fn grade(from: &ElevationView, to: &ElevationView, run: f64) -> f64 {
 }
 
 impl Session {
+    /// The hold and falloff of the land beside each of `frames`, or none while the land uses
+    /// the plain falloff settings.
+    #[must_use]
+    pub fn road_shapes(&self, frames: &[Frame]) -> Vec<Option<SeamShape>> {
+        // With the road fitted to the terrain, each frame's hold and falloff (T-228); with no
+        // default shape the list is empty and the plain falloff settings apply.
+        self.editor.land_shapes().map_or_else(Vec::new, |land| {
+            frames.iter().map(|f| Some(land.at_s(f.distance))).collect()
+        })
+    }
+
     /// The road's 3D frames and whether it closes into a circuit.
     ///
     /// # Errors
@@ -99,6 +115,8 @@ impl Session {
                     linked: p.linked,
                     grade_in: 0.0,
                     grade_out: 0.0,
+                    hold_m: p.hold_m,
+                    falloff_m: p.falloff_m,
                 })
             })
             .collect();

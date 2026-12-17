@@ -23,6 +23,7 @@ use crate::layout::{
 use crate::pit::PitLaneSpec;
 use crate::scenery::TreeBand;
 use crate::sky::SkySettings;
+use crate::terrain::SeamShape;
 use crate::texture::GroundMaterial;
 use crate::timing::SectorLine;
 use crate::wall::Wall;
@@ -83,6 +84,9 @@ pub struct Document {
     pub(super) terrain_curves: Vec<TerrainCurve>,
     /// How the land falls away from the road (T-164); see `editor::land_blend`.
     pub(super) land_blend: LandBlend,
+    /// The hold and falloff of the land beside the road once it was fitted to the terrain,
+    /// or None for the plain falloff (T-228); see `editor::land_shape`.
+    pub(super) land_shape: Option<SeamShape>,
     /// Generated rolling relief, or None (T-042); see `editor::terrain_relief`.
     pub(super) relief: Option<Relief>,
     /// Real ground imported from an elevation file, or None (T-058); see
@@ -143,25 +147,24 @@ impl Default for Document {
     }
 }
 
-/// Whether no two of `ids` are the same.
-fn all_distinct(ids: &[String]) -> bool {
+/// `ids` when there is one unique, non-empty id per element (`n` of them); otherwise new ids.
+fn usable_ids(ids: Vec<String>, n: usize) -> Vec<String> {
     let mut unique: Vec<&String> = ids.iter().collect();
     unique.sort();
     unique.dedup();
-    unique.len() == ids.len()
+    let usable = ids.len() == n && unique.len() == n && ids.iter().all(|id| !id.is_empty());
+    if usable {
+        ids
+    } else {
+        (1..=n).map(|i| format!("{ID_PREFIX}{i}")).collect()
+    }
 }
 
 impl Document {
     /// A document for `track`. `ids` are used when there is one unique, non-empty id per element; otherwise new ids are made.
     #[must_use]
     pub fn from_track(track: TrackSpec, ids: Vec<String>, meta: FileMeta) -> Self {
-        let n = track.elements.len();
-        let usable = ids.len() == n && all_distinct(&ids) && ids.iter().all(|id| !id.is_empty());
-        let ids = if usable {
-            ids
-        } else {
-            (1..=n).map(|i| format!("{ID_PREFIX}{i}")).collect()
-        };
+        let ids = usable_ids(ids, track.elements.len());
         // The next id is past every numbered id already used.
         let next_id = ids
             .iter()
@@ -186,6 +189,7 @@ impl Document {
             terrain: Vec::new(),
             terrain_curves: Vec::new(),
             land_blend: LandBlend::default(),
+            land_shape: None,
             relief: None,
             imported: None,
             kerbs: Vec::new(),

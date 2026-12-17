@@ -25,6 +25,7 @@ mod error;
 mod grid;
 mod holes;
 mod seams;
+mod shaping;
 mod sources;
 
 use std::collections::HashMap;
@@ -37,13 +38,13 @@ use super::{GroundMesh, GroundVertex, Landform, SurfaceKind};
 use crate::layout::PlanPoint;
 use crate::terrain::{
     BlendSpec, DEFAULT_BLEND_M, DEFAULT_GAP_FILL_M, DEFAULT_MAX_BLEND_M, DEFAULT_MAX_SLOPE,
-    DEFAULT_SHOULDER_M,
+    DEFAULT_SHOULDER_M, SeamShape,
 };
 
-use decks::{END_TIE_SHARE, Shaping};
 use grid::grid_nodes;
 #[cfg(test)]
 use grid::{grid_point, grid_range, grid_row, shaped_rows};
+use shaping::shaping;
 
 pub use decks::Deck;
 pub use error::LandError;
@@ -221,13 +222,6 @@ fn segments_of(sources: &LandSources) -> Vec<[GroundVertex; 2]> {
         .collect()
 }
 
-/// The height at `p` on the segment from `a` to `b`, mixed by how far along it lies.
-fn height_along(a: Node, b: Node, p: Point2<f64>) -> f64 {
-    let (dx, dy) = (b.position.x - a.position.x, b.position.y - a.position.y);
-    let t = ((p.x - a.position.x) * dx + (p.y - a.position.y) * dy) / (dx * dx + dy * dy);
-    a.height_m + (b.height_m - a.height_m) * t.clamp(0.0, 1.0)
-}
-
 /// Builds the land round `sources` with the natural ground `land`.
 ///
 /// # Errors
@@ -238,9 +232,27 @@ pub fn build_land(
     land: &Landform,
     spec: &LandSpec,
 ) -> Result<GroundMesh, LandError> {
+    build_land_shaped(sources, land, spec, None)
+}
+
+/// Where the land's hold and falloff come from (T-228): the hold and falloff of the
+/// surface edge nearest a plan point with the road's rise per metre outward there, or `None`
+/// for the spec's own blend.
+pub type ShapeLookup<'a> = &'a dyn Fn(PlanPoint) -> Option<(SeamShape, f64)>;
+
+/// [`build_land`] with each seam holding and falling off as `shapes` says at its middle.
+///
+/// # Errors
+/// As [`build_land`].
+pub fn build_land_shaped(
+    sources: &LandSources,
+    land: &Landform,
+    spec: &LandSpec,
+    shapes: Option<ShapeLookup<'_>>,
+) -> Result<GroundMesh, LandError> {
     // How the land's height is worked out, then the ties under the decks (T-129).
     spec.check()?;
-    let shaping = shaping(sources, land, spec);
+    let shaping = shaping(sources, land, spec, shapes);
     let mut chains = shaping.ties();
     let ties = chains.len();
     chains.extend(sources.seams.iter().cloned());
@@ -257,46 +269,54 @@ pub fn build_land(
     nodes.extend(grid_nodes(&shaping, &nodes, spec)?);
     let mut cdt = Cdt::bulk_load_cdt(nodes, Vec::new()).map_err(LandError::Triangulation)?;
     // Seams in order, so a later seam's height wins where two cross.
-    for [from, to] in segments {
+    add_seams(&mut cdt, &segments)?;
+    Ok(compact(&cdt, &shaping.holes))
+}
+
+/// The height at `p` on the segment from `a` to `b`, mixed by how far along it lies.
+fn height_along(a: Node, b: Node, p: Point2<f64>) -> f64 {
+    let (dx, dy) = (b.position.x - a.position.x, b.position.y - a.position.y);
+    let t = ((p.x - a.position.x) * dx + (p.y - a.position.y) * dy) / (dx * dx + dy * dy);
+    a.height_m + (b.height_m - a.height_m) * t.clamp(0.0, 1.0)
+}
+
+/// `work`'s result, or `None` if it panicked. `spade` panics when it splits constraints
+/// that almost coincide; the land turns that into an error instead of aborting the export.
+fn caught<T>(work: impl FnOnce() -> T) -> Option<T> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).ok()
+}
+
+/// Adds each seam segment to `cdt` as a constraint. The seams are a planar graph, so a
+/// segment normally crosses none; one that still does (rounding at a near-miss) is split
+/// where it crosses, taking its height along the segment.
+///
+/// # Errors
+/// [`LandError::SeamsCross`] if `spade` cannot split a crossing (it panics).
+fn add_seams(cdt: &mut Cdt, segments: &[[usize; 2]]) -> Result<(), LandError> {
+    for &[from, to] in segments {
+        // Step 1: the handles are the node indices, as the nodes went in first.
         let (from, to) = (
             FixedVertexHandle::from_index(from),
             FixedVertexHandle::from_index(to),
         );
         let (a, b) = (*cdt.vertex(from).data(), *cdt.vertex(to).data());
-        // A seam that crosses no other is added as it is; one that does is split there.
+        // Step 2: add it as it is, or split it where it crosses another.
+        if from == to {
+            continue;
+        }
         if cdt.can_add_constraint(from, to) {
             cdt.add_constraint(from, to);
         } else {
-            cdt.add_constraint_and_split(from, to, |p| Node {
+            let split = |p| Node {
                 position: p,
                 height_m: height_along(a, b, p),
                 seam: true,
-            });
+            };
+            caught(|| cdt.add_constraint_and_split(from, to, split))
+                .ok_or(LandError::SeamsCross)?;
         }
     }
-    Ok(compact(&cdt, &shaping.holes))
-}
-
-/// How the land round `sources` is shaped: the seams indexed for the blend, the
-/// holes, and the decks to stay clear under.
-fn shaping<'a>(sources: &'a LandSources, land: &'a Landform<'a>, spec: &LandSpec) -> Shaping<'a> {
-    // Each seam reaches as far as its own height over the natural ground needs.
-    let blend = spec.blend();
-    let natural = land.height_range();
-    let index = SeamIndex::new(segments_of(sources), blend.reach_m(), |[a, b]| {
-        blend.reach_for(
-            (a.height_m.min(b.height_m), a.height_m.max(b.height_m)),
-            natural,
-        )
-    });
-    Shaping {
-        index,
-        holes: HoleIndex::new(&sources.holes, spec.spacing_m),
-        decks: &sources.decks,
-        blend,
-        land,
-        tie_step_m: spec.spacing_m * END_TIE_SHARE,
-    }
+    Ok(())
 }
 
 /// The land's triangles (those outside every hole) as a mesh of only the vertices
@@ -338,5 +358,7 @@ mod embankment_tests;
 mod grid_tests;
 #[cfg(test)]
 mod near_seam_tests;
+#[cfg(test)]
+mod shape_tests;
 #[cfg(test)]
 mod tests;

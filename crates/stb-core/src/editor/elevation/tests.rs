@@ -15,6 +15,8 @@ fn point(id: &str, element: &str, fraction: f64, height: f64) -> ElevationPoint 
         right_m: height,
         linked: true,
         auto: false,
+        hold_m: None,
+        falloff_m: None,
     }
 }
 

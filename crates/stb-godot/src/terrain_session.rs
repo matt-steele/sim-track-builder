@@ -27,8 +27,8 @@ use stb_core::kerb::KerbBands;
 use stb_core::math::{UP, Vec3};
 use stb_core::scene::{PitScene, WallBuild, land_plan};
 use stb_core::terrain::{
-    Brush, ConformSpec, Falloff, GridSpec, Heightfield, RoadSample, TerrainMeshSpec, TileId, brush,
-    raycast, tile_counts, tile_mesh, tiles_near,
+    Brush, ConformSpec, Falloff, GridSpec, Heightfield, RoadSample, SeamShape, TerrainMeshSpec,
+    TileId, brush, raycast, tile_counts, tile_mesh, tiles_near,
 };
 use stb_core::track::Frame;
 
@@ -83,6 +83,9 @@ pub struct TerrainSession {
     road: Vec<RoadSample>,
     /// The 3D road it came from, for drawing, and whether it is a closed circuit.
     frames: Vec<Frame>,
+    /// The hold and falloff beside each frame when the road was fitted to the terrain
+    /// (T-228); empty for the plain falloff.
+    shapes: Vec<Option<SeamShape>>,
     /// Whether the road closes into a circuit.
     closed: bool,
     /// How the ground is cut into meshes.
@@ -124,6 +127,7 @@ impl Default for TerrainSession {
             shown: None,
             road: Vec::new(),
             frames: Vec::new(),
+            shapes: Vec::new(),
             closed: false,
             tiling: TerrainMeshSpec::new(GROUND_MATERIAL),
             brush: Brush {
@@ -156,6 +160,20 @@ impl TerrainSession {
     /// # Errors
     /// A message when there are no frames or the grid would be too large.
     pub fn set_road(&mut self, frames: &[Frame], closed: bool) -> Result<Vec<usize>, String> {
+        self.set_road_shaped(frames, closed, &[])
+    }
+
+    /// [`Self::set_road`] with `shapes`, the hold and falloff beside each frame (T-228):
+    /// one per frame, or none for the plain falloff. A change of shapes alone refits the ground.
+    ///
+    /// # Errors
+    /// As [`Self::set_road`].
+    pub fn set_road_shaped(
+        &mut self,
+        frames: &[Frame],
+        closed: bool,
+        shapes: &[Option<SeamShape>],
+    ) -> Result<Vec<usize>, String> {
         // Centre samples follow the frames, closing the loop if asked.
         if frames.is_empty() {
             return Err("the road has no samples".into());
@@ -163,12 +181,19 @@ impl TerrainSession {
         // The same road as last time: the shown ground already fits it, since every
         // change to the natural ground refits it at once. Fitting again would be the
         // costliest step of a redraw for nothing (T-162).
-        let same = self.closed == closed && self.frames == frames && !self.background.failed;
+        let same = self.closed == closed
+            && self.frames == frames
+            && self.shapes == shapes
+            && !self.background.failed;
         if self.shown.is_some() && same {
             self.drag = None;
             return Ok(Vec::new());
         }
-        let mut road: Vec<RoadSample> = frames.iter().map(RoadSample::from_frame).collect();
+        let mut road: Vec<RoadSample> = frames
+            .iter()
+            .enumerate()
+            .map(|(i, f)| RoadSample::from_frame(f).with_shape(shapes.get(i).copied().flatten()))
+            .collect();
         if closed && road.len() > 1 {
             road.push(road[0]);
         }
@@ -186,6 +211,7 @@ impl TerrainSession {
             self.handle = None;
         }
         (self.road, self.frames, self.closed) = (road, frames.to_vec(), closed);
+        self.shapes = shapes.to_vec();
         self.drag = None;
         self.reconform();
         Ok(self.changed_tiles(before.as_ref()))
@@ -321,5 +347,7 @@ impl TerrainSession {
     }
 }
 
+#[cfg(test)]
+mod shape_tests;
 #[cfg(test)]
 mod tests;
