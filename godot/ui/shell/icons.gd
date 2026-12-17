@@ -26,6 +26,7 @@ const SHAPES := {
 	"terrain": "<circle cx=\"12\" cy=\"12\" r=\"8\" stroke-dasharray=\"3 2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>",
 	"walls": "<rect x=\"3\" y=\"6\" width=\"18\" height=\"12\"/><path d=\"M3 12h18M9 6v6M15 12v6\"/>",
 	"trees": "<path d=\"M8 20v-4M16 20v-6\"/><path d=\"M8 16a4 4 0 0 1-4-4c0-3 2-6 4-8 2 2 4 5 4 8a4 4 0 0 1-4 4z\"/><circle cx=\"16\" cy=\"10\" r=\"4\"/>",
+	"structures": "<path d=\"M3 20h18M5 20V9l7-5 7 5v11\"/><path d=\"M9 20v-6h6v6\"/>",
 	"line": "<path d=\"M4 20C6 10 18 14 20 4\"/>",
 	"grid": "<rect x=\"4\" y=\"4\" width=\"6\" height=\"4\"/><rect x=\"14\" y=\"8\" width=\"6\" height=\"4\"/><rect x=\"4\" y=\"12\" width=\"6\" height=\"4\"/><rect x=\"14\" y=\"16\" width=\"6\" height=\"4\"/>",
 	"pit": "<path d=\"M3 18h18M5 18V9h14v9\"/><path d=\"M9 18v-5h6v5\"/>",

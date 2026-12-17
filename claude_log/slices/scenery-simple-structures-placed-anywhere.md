@@ -2,7 +2,7 @@
 
 **Done when:** A user can place a simple stand-in (grandstand, building, gantry or wall) anywhere on the map with a position, rotation and size, see it in the 3D preview, and export it to AC as plain geometry tagged with its structure type
 
-**Status:** in progress (1/4 model, save and undo; 2/4 export and schema 0.1.2; 3/4 3D preview; 4/4 editor tool)
+**Status:** in review (#408 model, #411 export and schema 0.1.2, #412 3D preview, 4/4 editor tool)
 
 ## What exists now
 
@@ -13,9 +13,12 @@
 
 - **Preview** (PR 3): `TerrainSession::set_structures` and `placed_structure_arrays` (in `terrain_session/walls.rs`) hand the boxes to the existing wall drawing as concrete, standing on the shown ground; `terrain_api.rs` sets them with the document on every sync.
 
+- **Editing** (PR 4): the Structures tool (key D, Surfaces group) with `structure_panel.gd` (edit switch, kind chooser, click the map to place one, list), `structure_inspector.gd` (kind, turn, width, depth, height, remove; ranges from the core), `structure_view.gd` (turned footprints on the map with the front edge marked; press to pick and drag; it sits last in the map view chain, after `split_view.gd`) and a Structures map layer. Rust side: `session/structures.rs` and `structure_api.rs` (declared from `tree_api.rs` to keep `lib.rs` under the size limit).
+
 ## Follow-ups
 
 - Collision (a per-structure switch; off by default, as for decor), library model id, snap, LOD and swap key come with the model library.
+- Placing by clicking in the 3D preview (the map only for now), copy and paste, and a snap to the road edge.
 - Structures standing on the pit bridge or road (they stand on the ground only).
 
 ## Wrap-up
