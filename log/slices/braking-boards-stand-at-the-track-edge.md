@@ -14,4 +14,8 @@
 
 ## Status
 
+PR #99 open, local gates green. Larkspur Downs: 6 boards, 3.5 to 6.5 m from the edge, check passes. Contact shadows of boards on run-off are skipped and counted (they use the main site, where run-off is keep-out), never draped. A board with no road within `matchWindowM` of its slot is reported (`along` returns NaN).
+
 ## Next
+
+Follow-up (reviewer's note): tie the run-off allowance to the owning board; boards share the `polish_props` merged meshes with posts and cones, so it needs a board-only group (touches the presets stage). Placement already keeps other props 1 m clear of every board footprint, so a stray point inside one is unlikely.

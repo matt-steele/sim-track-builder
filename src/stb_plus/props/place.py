@@ -172,7 +172,8 @@ def place_props(
     `footprints` maps each model name to its plan rectangle. Raises KeyError naming
     a model the rules use that has no footprint.
     """
-    placer = _Placer(settings, split(site)[0], footprints, split(site)[1])
+    main, verge = split(site)
+    placer = _Placer(settings, main, footprints, verge)
     # Step 1: the gantry over the start line.
     place_gantry(placer, track)
     # Step 2: every slot in priority order, with cones beside each marshal post.

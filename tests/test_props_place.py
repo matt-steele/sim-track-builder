@@ -7,7 +7,7 @@ import pytest
 
 from props_oval import FOOTPRINTS, STRAIGHT_M, oval_site, oval_track
 from stb_plus.props import Sites, load_settings, place_props
-from stb_plus.props.check import along, board_problems
+from stb_plus.props.check import along, board_problems, inside_boards
 from stb_plus.props.fit import Ask, Footprint, first_fit, gaps, near, ray, to_world, yaw_of
 from stb_plus.props.place import (
     PlacedProp,
@@ -245,3 +245,29 @@ def test_along_ignores_a_section_beside_the_board_outside_the_window():
     # With the board's slot on the first straight, the far straight is out of the window.
     windowed = along(track, point, (200.0, 50.0))
     assert 150 < windowed < 250
+
+
+def test_a_board_with_no_road_near_its_slot_is_a_miss_and_reported():
+    track, settings = oval_track(), load_settings()
+    assert np.isnan(along(track, np.array([200.0, 100.0]), (200.0, -1.0)))
+    board = next(p for p in verge_placed().props if p.rule == "braking_board")
+    assert board_problems([board], track, settings) == []
+    lost = replace(board, position=board.position + np.array([0.0, 0.0, 1e6]))
+    assert (
+        board_problems(
+            [lost],
+            track,
+            replace(settings, braking_board=replace(settings.braking_board, match_window_m=-1.0)),
+        )
+        != []
+    )
+
+
+def test_boards_turned_off_the_axes_still_match_the_footprint_test():
+    foot = Footprint(-0.9, 0.9, -0.25, 0.25)
+    board = PlacedProp("braking_board", "distance_board_100", np.zeros(3), 0.7, 0.0, feet=(foot,))
+    s, c = np.sin(0.7), np.cos(0.7)
+    inside = np.array([[0.1 * s, 0.5, 0.1 * c], [0.8 * c, 0.5, -0.8 * s]])
+    outside = np.array([[0.1 * s, 0.5, 0.1 * c + 3.0], [0.5 * s, 0.5, 0.5 * c]])
+    assert inside_boards(inside, [board]).all()
+    assert not inside_boards(outside, [board]).any()

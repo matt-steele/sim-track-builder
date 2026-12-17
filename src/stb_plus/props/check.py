@@ -100,7 +100,8 @@ def along(track: Track, point: np.ndarray, near: tuple[float, float] | None = No
     """Centreline distance of plan `point` (x, z): its nearest row, moved along the road.
 
     `near` is (distance, window): only rows within `window` metres of that distance on
-    the lap count, so a stretch of road passing beside `point` cannot claim it.
+    the lap count, so a stretch of road passing beside `point` cannot claim it; NaN when
+    no row is that near.
     """
     # Step 1: the nearest row of the road's middle (of those near the wanted distance).
     middle = (track.left + track.right) / 2.0
@@ -110,6 +111,8 @@ def along(track: Track, point: np.ndarray, near: tuple[float, float] | None = No
         if track.closed:
             offset = (offset + track.lap_m / 2.0) % track.lap_m - track.lap_m / 2.0
         away = np.where(np.abs(offset) <= near[1], away, np.inf)
+    if not np.isfinite(away).any():
+        return float("nan")
     row = int(np.argmin(away))
     # Step 2: the remainder along the driving direction at that row.
     ahead, behind = min(row + 1, len(middle) - 1), max(row - 1, 0)
@@ -134,6 +137,9 @@ def board_problems(props: list[PlacedProp], track: Track, settings: PropSettings
             continue
         # Step 1: where the board stands along the road, then the drive to the next turn-in.
         s = along(track, prop.position[[0, 2]], (prop.s, rule.match_window_m))
+        if np.isnan(s):
+            problems.append(f"braking board {prop.model} stands on no road near s {prop.s:.1f} m")
+            continue
         ahead = [g for g in (track.gap(s, start) for start in starts) if g >= -rule.tolerance_m]
         measured = min(ahead, default=float("inf"))
         if abs(measured - numbers[prop.model]) > rule.tolerance_m:
