@@ -20,7 +20,7 @@ from typing import Any
 
 import numpy as np
 
-from stb_plus.build.conform import EDGE_REACH_M, EDGE_STEP_M, heights_under
+from stb_plus.build.conform import EDGE_REACH_M, EDGE_STEP_M, first_hits, heights_under
 from stb_plus.build.edge_frames import Track, at_stations, frames, outward, stations
 from stb_plus.build.edge_mesh import EdgeMesh, MeshName, strip_meshes
 from stb_plus.build.edge_sweep import limit_reach, sweep
@@ -160,34 +160,42 @@ def lay_on(points: np.ndarray, surface: SurfaceIndex) -> tuple[int, int]:
     flat = points[:, 1:].reshape(-1, 3)
     heights = heights_under(surface, flat)
     heights[collapsed.reshape(-1)] = flat[collapsed.reshape(-1), 1]
-    pulled = 0
-    for index in np.flatnonzero(np.isnan(heights)):
-        station = index // (columns - 1)
-        found = step_inward(surface, flat[index], points[station, 0])
-        if found is not None:
-            flat[index] = found
-            heights[index] = found[1]
-            pulled += 1
+    missed = np.flatnonzero(np.isnan(heights))
+    found = steps_inward(surface, flat[missed], points[missed // (columns - 1), 0])
+    reached = ~np.isnan(found[:, 1])
+    flat[missed[reached]] = found[reached]
+    heights[missed[reached]] = found[reached, 1]
+    pulled = int(reached.sum())
     hit = ~np.isnan(heights)
     flat[hit, 1] = heights[hit]
     points[:, 1:] = flat.reshape(stations_count, columns - 1, 3)
     return int((~hit).sum()), pulled
 
 
-def step_inward(surface: SurfaceIndex, point: np.ndarray, towards: np.ndarray) -> np.ndarray | None:
-    """`point` moved towards `towards` (in plan) onto the surface, or None within reach."""
-    direction = towards - point
-    direction[1] = 0.0
-    length = float(np.linalg.norm(direction))
-    if length == 0.0:
-        return None
-    direction /= length
-    for step in np.arange(EDGE_STEP_M, min(EDGE_REACH_M, length) + EDGE_STEP_M / 2, EDGE_STEP_M):
-        moved = point + direction * step
-        hit = surface.hit(float(moved[0]), float(moved[2]))
-        if hit is not None:
-            return np.asarray(hit.position)
-    return None
+def steps_inward(surface: SurfaceIndex, points: np.ndarray, towards: np.ndarray) -> np.ndarray:
+    """Each of `points` (n, 3) moved towards its `towards` (in plan) onto the surface.
+
+    A point steps `EDGE_STEP_M` at a time, up to `EDGE_REACH_M` or the distance to its
+    target, and takes the surface point under the first step that finds one. Rows
+    are NaN where no step does (or the target is the point itself).
+    """
+    # Step 1: unit plan directions and how many steps each point may take.
+    # why: one by one, as the per-point search did, so the steps agree to the last bit.
+    directions = np.zeros((len(points), 3))
+    counts = np.zeros(len(points), dtype=np.int64)
+    for i, (point, target) in enumerate(zip(points, towards, strict=True)):
+        direction = target - point
+        direction[1] = 0.0
+        length = float(np.linalg.norm(direction))
+        if length > 0.0:
+            directions[i] = direction / length
+            stop = min(EDGE_REACH_M, length) + EDGE_STEP_M / 2
+            counts[i] = len(np.arange(EDGE_STEP_M, stop, EDGE_STEP_M))
+    # Step 2: every allowed step probed in one batch; the first hit wins.
+    steps = np.arange(EDGE_STEP_M, EDGE_REACH_M + EDGE_STEP_M / 2, EDGE_STEP_M)
+    candidates = points[:, None, :] + directions[:, None, :] * steps[None, :, None]
+    allowed = np.arange(len(steps))[None, :] < counts[:, None]
+    return first_hits(surface, candidates, allowed)[1]
 
 
 def top_gap(points: np.ndarray, surface: SurfaceIndex) -> float:

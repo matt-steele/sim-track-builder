@@ -15,7 +15,7 @@ from stb_plus.build.kn5_terrain import HORIZON_GROUP, TERRAIN_GROUP
 from stb_plus.build.physics import physics_meshes
 from stb_plus.build.road_look import STOCK_SHADERS
 from stb_plus.build.terrain_plan import TerrainPart, ground_meshes
-from stb_plus.core import FormatError, Kn5, Node, TrackPackage, decode_dds
+from stb_plus.core import FormatError, Kn5, Node, TrackPackage, check_dds
 from stb_plus.terrain import ground_border
 
 SEAM_PROBLEMS = ("terrain seam", "horizon seam", "terrain overlap")
@@ -66,7 +66,7 @@ def terrain_material_problems(kn5: Kn5, meshes: list[Node]) -> list[str]:
             problems.append(f"terrain material {material.name} uses {material.shader}, not stock")
         for sampler, name in material.samplers.items():
             try:
-                decode_dds(textures[name])
+                check_dds(textures[name])
             except KeyError:
                 problems.append(f"terrain material {material.name}: {sampler} {name} missing")
             except FormatError as error:

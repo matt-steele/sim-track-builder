@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from stb_plus.build import conform
-from stb_plus.build.conform import EDGE_REACH_M, centre_gaps, heights_under
+from stb_plus.build.conform import EDGE_REACH_M, centre_gaps, first_hits, heights_under
 from stb_plus.build.road import RoadGrid
 from stb_plus.core import SurfaceIndex
 
@@ -71,3 +71,20 @@ def test_centre_gaps_include_the_closing_quads_on_a_lap():
     surface = plane()
     assert len(centre_gaps(grid([-1, 1], [0, 1, 2]), surface)) == 2
     assert len(centre_gaps(grid([-1, 1], [0, 1, 2], closed=True), surface)) == 3
+
+
+def test_first_hits_takes_the_first_allowed_candidate_with_surface_under_it():
+    # T-72: candidates are tried in order; a disallowed hit is skipped.
+    surface = plane(height=2.0, half=1.0)
+    candidates = np.array(
+        [
+            [[5.0, 0, 0], [0.5, 0, 0], [0.2, 0, 0]],  # second hits
+            [[0.1, 0, 0], [0.3, 0, 0], [9.0, 0, 0]],  # first hits but is not allowed
+            [[5.0, 0, 0], [6.0, 0, 0], [7.0, 0, 0]],  # none hits
+        ]
+    )
+    allowed = np.array([[True] * 3, [False, True, True], [True] * 3])
+    step, position = first_hits(surface, candidates, allowed)
+    assert step.tolist() == [1, 1, -1]
+    assert position[0].tolist() == pytest.approx([0.5, 2.0, 0.0])
+    assert np.isnan(position[2]).all()

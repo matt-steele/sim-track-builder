@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from stb_plus.core import FormatError, decode_dds, encode_dds, read_kn5
+from stb_plus.core import FormatError, check_dds, decode_dds, encode_dds, read_kn5
 from stb_plus.core.dds import (
     HEADER,
     alpha_blocks,
@@ -26,6 +26,7 @@ from stb_plus.core.dds_encode import (
     colour_bytes,
     downsample,
     keep_coverage,
+    spread_colour_bytes,
     tile,
     to_565,
 )
@@ -206,3 +207,28 @@ def test_alpha_tested_mips_keep_the_top_levels_coverage():
     level = np.zeros((2, 2, 4))
     np.testing.assert_array_equal(keep_coverage(level, 0.5, 0.5), level)
     np.testing.assert_array_equal(keep_coverage(level, 1.0, 0.5), level)
+
+
+def test_check_dds_refuses_exactly_what_the_decoder_refuses():
+    # T-72: the output checks prove a texture loads without decoding it; every
+    # truncated prefix must fail (or pass) both ways alike.
+    good = encode_dds(gradient(16, 8, 4), "BC3")
+    assert check_dds(good) == read_info(good)
+    for end in range(0, len(good), 7):
+        try:
+            decode_dds(good[:end])
+        except FormatError as error:
+            with pytest.raises(FormatError, match=str(error)[:20]):
+                check_dds(good[:end])
+        else:
+            check_dds(good[:end])
+
+
+def test_flat_blocks_skip_the_axis_search_with_the_same_bytes():
+    # T-72: a block of one colour takes the short path; its bytes equal the search's.
+    rng = np.random.default_rng(4)
+    flat = np.repeat(rng.integers(0, 256, (50, 1, 3)), 16, axis=1).astype(np.float64)
+    noisy = rng.integers(0, 256, (50, 16, 3)).astype(np.float64)
+    mixed = np.concatenate([flat, noisy])[rng.permutation(100)]
+    assert colour_bytes(mixed).tobytes() == spread_colour_bytes(mixed).tobytes()
+    assert colour_bytes(flat)[:, 4:].max() == 0

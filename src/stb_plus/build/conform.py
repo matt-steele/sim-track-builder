@@ -76,44 +76,73 @@ def _pull_in_edges(
     """Moves missed edge vertices inward (in place) until they find road; returns how many.
 
     `flat` and `heights` are the grid's vertices and heights, row by row; both change.
+    Each missed edge vertex steps towards its neighbour in the row, `EDGE_STEP_M` at a
+    time up to `EDGE_REACH_M`, and takes the first step with road under it.
     """
+    # Step 1: the missed edge vertices and the neighbour each steps towards.
+    # why: with three or more columns no neighbour is an edge, so no vertex's search
+    # depends on another's move and all can be searched at once.
     rows, columns = grid.shape
-    moved = 0
-    for row in range(rows):
-        for edge, neighbour in ((0, 1), (columns - 1, columns - 2)):
-            index = row * columns + edge
-            if not np.isnan(heights[index]):
-                continue
-            moved += _step_inward(surface, flat, heights, (index, row * columns + neighbour))
-    return moved
+    pairs = [
+        (row * columns + edge, row * columns + neighbour)
+        for row in range(rows)
+        for edge, neighbour in ((0, 1), (columns - 1, columns - 2))
+        if np.isnan(heights[row * columns + edge])
+    ]
+    if not pairs:
+        return 0
+    index = np.array([p[0] for p in pairs])
+    # Step 2: every step of every vertex, probed in one batch.
+    # why: unit directions one by one, as the per-vertex search did, to the last bit.
+    directions = np.array([_plan_direction(flat[i], flat[t]) for i, t in pairs])
+    steps = np.arange(EDGE_STEP_M, EDGE_REACH_M + EDGE_STEP_M / 2, EDGE_STEP_M)
+    candidates = flat[index][:, None, :] + directions[:, None, :] * steps[None, :, None]
+    step, position = first_hits(surface, candidates, np.ones(candidates.shape[:2], bool))
+    # Step 3: the vertices that found road move there and take its height.
+    found = step >= 0
+    moved = index[found]
+    flat[moved[:, None], [0, 2]] = candidates[found, step[found]][:, [0, 2]]
+    heights[moved] = position[found, 1]
+    return int(found.sum())
 
 
-def _step_inward(
-    surface: SurfaceIndex, flat: np.ndarray, heights: np.ndarray, pair: tuple[int, int]
-) -> int:
-    """Steps vertex `pair[0]` towards `pair[1]` until it hits road; 1 if it did, else 0."""
-    index, towards = pair
-    direction = flat[towards] - flat[index]
+def _plan_direction(point: np.ndarray, towards: np.ndarray) -> np.ndarray:
+    """The unit plan direction (y = 0) from `point` to `towards`."""
+    direction = towards - point
     direction[1] = 0.0
     direction /= np.linalg.norm(direction)
-    for step in np.arange(EDGE_STEP_M, EDGE_REACH_M + EDGE_STEP_M / 2, EDGE_STEP_M):
-        point = flat[index] + direction * step
-        hit = surface.hit(float(point[0]), float(point[2]))
-        if hit is not None:
-            flat[index, [0, 2]] = point[[0, 2]]
-            heights[index] = hit.position[1]
-            return 1
-    return 0
+    return np.asarray(direction)
+
+
+def first_hits(
+    surface: SurfaceIndex, candidates: np.ndarray, allowed: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """For each row of `candidates` (n, m, 3), the first allowed one with surface under it.
+
+    Args:
+        surface: the surface probed from above.
+        candidates: m points per row, in the order they are tried.
+        allowed: (n, m) which candidates may be taken.
+
+    Returns:
+        (step, position): the index of the first allowed candidate that hit (-1 where
+        none did) and the surface point under it ((n, 3), NaN where none did).
+
+    """
+    flat = candidates.reshape(-1, 3)
+    hits = surface.hits(flat[:, 0], flat[:, 2])
+    found = hits.found.reshape(allowed.shape) & allowed
+    step = np.where(found.any(axis=1), found.argmax(axis=1), -1)
+    position = np.full((len(step), 3), np.nan)
+    rows = np.flatnonzero(step >= 0)
+    position[rows] = hits.position.reshape(*allowed.shape, 3)[rows, step[rows]]
+    return step, position
 
 
 def heights_under(surface: SurfaceIndex, points: np.ndarray) -> np.ndarray:
     """The surface height under each point's x, z; NaN where there is none."""
-    heights = np.full(len(points), np.nan)
-    for i, (x, _, z) in enumerate(points):
-        hit = surface.hit(float(x), float(z))
-        if hit is not None:
-            heights[i] = hit.position[1]
-    return heights
+    points = np.asarray(points, dtype=np.float64).reshape(-1, 3)
+    return np.asarray(surface.hits(points[:, 0], points[:, 2]).height)
 
 
 def centre_gaps(grid: RoadGrid, surface: SurfaceIndex) -> np.ndarray:

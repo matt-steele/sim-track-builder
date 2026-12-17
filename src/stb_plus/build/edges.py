@@ -118,7 +118,7 @@ def uncovered_area(mesh: PhysicsMesh, cover: SurfaceIndex) -> float:
     # why: slivers (collinear corners) have centres on an edge, where rounding decides.
     real = 2.0 * area > SLIVER_SHARE * longest**2
     centres = triangles.mean(axis=1)
-    missed = [i for i in np.flatnonzero(real) if cover.hit(centres[i, 0], centres[i, 2]) is None]
+    missed = real & ~cover.hits(centres[:, 0], centres[:, 2]).found
     return float(area[missed].sum())
 
 

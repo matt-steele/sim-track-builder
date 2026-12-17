@@ -11,9 +11,10 @@ from stb_plus.scatter.check import scatter_problems
 from stb_plus.scatter.looks import ScatterLook, look_of, looks_from
 from stb_plus.scatter.merge import ScatterMesh, group_name, merge
 from stb_plus.scatter.models import ModelError, read_obj, write_obj
+from stb_plus.scatter.nearest_points import nearest
 from stb_plus.scatter.pack import DEFAULT_PACK, ScatterPack, load_scatter_pack
 from stb_plus.scatter.place import ClassLookup, Placement, Site, place
-from stb_plus.scatter.probe import GroundProbe, Probe, nearest
+from stb_plus.scatter.probe import GroundProbe, Probe
 from stb_plus.scatter.rules import RuleError, ScatterRule, ScatterSettings, settings_from
 from stb_plus.scatter.run import ScatterBuild, build_scatter
 from stb_plus.scatter.shapes import Shape, make_shape
