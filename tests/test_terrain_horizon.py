@@ -28,7 +28,9 @@ def terrain():
     """A small terrain round a 100 m sheet, out to 200 m, on a real-height artefact."""
     sources = TerrainSources(None, artefact(origin=(-600.0, -600.0), shape=(121, 121)))
     ground = [sheet((0.0, 100.0, 0.0, 100.0), 10, 2.0)]
-    return build_terrain(ground, sources, TerrainOptions(reach_m=200.0)), sources
+    return build_terrain(
+        ground, sources, TerrainOptions(reach_m=200.0, relief_detail=False)
+    ), sources
 
 
 def test_horizon_shares_the_terrains_outer_ring_and_reaches_out(terrain):

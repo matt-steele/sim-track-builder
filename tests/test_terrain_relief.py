@@ -4,7 +4,16 @@ import numpy as np
 import pytest
 
 from stb_plus.terrain import MacroFrame, ground_relief
-from stb_plus.terrain.relief import ambient_light, box_mean, push_pull, splat, upsample
+from stb_plus.terrain.relief import (
+    MAX_SUBDIVISIONS,
+    ambient_light,
+    box_mean,
+    push_pull,
+    sample_grid,
+    splat,
+    surface_samples,
+    upsample,
+)
 
 FRAME = MacroFrame(0.0, 0.0, 64.0)
 
@@ -69,3 +78,30 @@ def test_ground_relief_bakes_light_and_samples_it_anywhere():
     assert corner[0, 0] == pytest.approx(relief.light[0, 0])
     with pytest.raises(ValueError, match="power of two"):
         ground_relief(FRAME, np.zeros((1, 3)), 48)
+
+
+def test_surface_samples_fill_triangles_to_the_spacing():
+    positions = np.array([[0.0, 0.0, 0.0], [10.0, 1.0, 0.0], [0.0, 2.0, 10.0]])
+    points = surface_samples(positions, np.array([[0, 1, 2]]), 1.0)
+    assert np.array_equal(points[:3], positions)
+    assert len(points) > 60  # about half of an 11 x 11 grid
+    assert points[:, 0].min() >= 0.0
+    assert (points[:, 0] + points[:, 2]).max() <= 10.0 + 1e-9
+    # Heights are the plane's: y = 0.1 x + 0.2 z.
+    assert np.allclose(points[:, 1], 0.1 * points[:, 0] + 0.2 * points[:, 2])
+
+
+def test_surface_samples_cap_huge_triangles_and_refuse_a_bad_spacing():
+    positions = np.array([[0.0, 0.0, 0.0], [1e5, 0.0, 0.0], [0.0, 0.0, 1e5]])
+    points = surface_samples(positions, np.array([[0, 1, 2]]), 1.0)
+    assert len(points) <= (MAX_SUBDIVISIONS + 1) ** 2
+    assert np.array_equal(surface_samples(positions, np.zeros((0, 3), dtype=int), 1.0), positions)
+    with pytest.raises(ValueError, match="positive"):
+        surface_samples(positions, np.array([[0, 1, 2]]), 0.0)
+
+
+def test_sample_grid_reads_bilinear_and_clamps_outside():
+    grid = np.tile(np.arange(4.0), (4, 1))
+    frame = MacroFrame(0.0, 0.0, 4.0)
+    values = sample_grid(grid, frame, np.array([0.5, 2.0, 99.0]), np.array([1.0, 1.0, 1.0]))
+    assert values.tolist() == [0.0, 1.5, 3.0]

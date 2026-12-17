@@ -4,7 +4,16 @@ import numpy as np
 import pytest
 
 from stb_plus.terrain import GridField, HeightModel, smoothstep, terrain_heights
-from stb_plus.terrain.heights import Seam, Spots, circular_mean
+from stb_plus.terrain.heights import (
+    Seam,
+    Spots,
+    blurred,
+    circular_mean,
+    edge_run,
+    near_heights,
+    outside_trusted,
+    streak_margins,
+)
 
 BORDER = np.array([[0.0, 10.0, 0.0], [10.0, 10.0, 0.0], [10.0, 10.0, -10.0], [0.0, 10.0, -10.0]])
 U = np.array([0.0, 10.0, 20.0, 30.0])
@@ -70,3 +79,50 @@ def test_border_leftovers_follow_the_perimeter_then_fade():
     assert y[1] == pytest.approx(14.0)  # halfway along the edge towards it
     assert 10.0 < y[2] < 18.0
     assert y[3] == pytest.approx(10.0)  # settled: the median
+
+
+def streaked_grid():
+    """A 41 x 41 grid of bumps whose last 8 rows repeat the row inside them (T-97)."""
+    rng = np.random.default_rng(3)
+    values = rng.uniform(0.0, 10.0, (41, 41))
+    values[33:] = values[32]
+    return GridField((-200.0, -200.0), 10.0, values)
+
+
+def test_edge_run_counts_leading_small_steps():
+    assert edge_run(np.array([0.0, 0.1, 4.0, 5.0, 4.0])) == 2
+    assert edge_run(np.array([4.0, 5.0])) == 0
+    assert edge_run(np.zeros(3)) == 0
+    assert edge_run(np.array([])) == 0
+
+
+def test_streak_margins_find_stretched_edge_rows():
+    south, north, west, east = streak_margins(streaked_grid().values)
+    assert (south, north, west, east) == (0, 8, 0, 0)
+
+
+def test_outside_trusted_measures_from_the_unstreaked_box():
+    grid = streaked_grid()
+    # Rows 0..32 are trusted: north up to -200 + 320 = 120 m (kn5 z = -120).
+    distance = outside_trusted(grid, np.array([0.0, 0.0, 400.0]), np.array([0.0, -160.0, 0.0]))
+    assert distance[0] == 0.0
+    assert distance[1] == pytest.approx(40.0)
+    assert distance[2] == pytest.approx(200.0)
+
+
+def test_blurred_keeps_a_plane_and_smooths_bumps():
+    assert np.allclose(blurred(plane(3.0), 150.0).values, 3.0)
+    grid = streaked_grid()
+    assert blurred(grid, 30.0).values.std() < grid.values.std()
+
+
+def test_near_heights_blur_only_the_streaked_margin():
+    grid = streaked_grid()
+    x, z = np.array([0.0, 0.0]), np.array([0.0, -190.0])
+    raw = grid.bilinear(x, z)
+    near = near_heights(grid, x, z, np.zeros(2))
+    assert near[0] == raw[0]
+    assert near[1] != raw[1]
+    assert np.array_equal(near_heights(grid, x, z, np.ones(2)), raw)
+    assert np.array_equal(near_heights(None, x, z, np.zeros(2)), np.zeros(2))
+    assert np.array_equal(near_heights(plane(2.0), x, z, np.zeros(2)), np.full(2, 2.0))
