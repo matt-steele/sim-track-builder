@@ -51,6 +51,7 @@ from stb_plus.terrain.material import (
 from stb_plus.terrain.paint import MacroFrame, fit_frame, layer_mask, outside_distance
 from stb_plus.terrain.relief import Relief, ground_relief
 from stb_plus.terrain.rings import convex_hull
+from stb_plus.terrain.verge import Verges, verge_strength
 
 __all__ = [
     "DEFAULT_REACH_M",
@@ -78,6 +79,7 @@ __all__ = [
     "TerrainOptions",
     "TerrainPaint",
     "TerrainSources",
+    "Verges",
     "build_horizon",
     "build_terrain",
     "convex_hull",
@@ -100,4 +102,5 @@ __all__ = [
     "terrain_frame",
     "terrain_heights",
     "terrain_look",
+    "verge_strength",
 ]

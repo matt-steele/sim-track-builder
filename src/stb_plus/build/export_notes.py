@@ -27,7 +27,12 @@ def build_problems(plan: BuildPlan, meshes: list[PhysicsMesh]) -> list[str]:
 
 
 def service_note(plan: BuildPlan) -> dict[str, Any]:
-    """The plan's service roads for the report: pieces, meshes and length; empty without."""
+    """The plan's service roads for the report: pieces, meshes, length and spurs; empty without.
+
+    `spurs` counts the access spurs to marshal posts (also among the pieces), and
+    `postsWithoutSpur` the posts that got none (inside the lap, at the road already,
+    or with no free way to it).
+    """
     if plan.service is None:
         return {}
     service = plan.service
@@ -35,4 +40,6 @@ def service_note(plan: BuildPlan) -> dict[str, Any]:
         "pieces": len(service.lines),
         "meshes": len(service.roads),
         "lengthM": round(service.length_m, 1),
+        "spurs": service.spurs,
+        "postsWithoutSpur": service.skipped_spurs,
     }

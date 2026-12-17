@@ -165,7 +165,7 @@ def painted_part(
     build can repaint once the region is settled (`with_terrain_scatter`).
     """
     ground = ground_meshes(physics_meshes(package))
-    look = terrain_look(region, editor_ground(package, ground))
+    look = replace(terrain_look(region, editor_ground(package, ground)), verges=sources.verges)
     points = np.vstack([m.world_positions() for m in ground])
     painted = replace(
         part, paint=paint_terrain(part.build, look, points, part.paint_px), region=region

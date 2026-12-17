@@ -19,7 +19,7 @@ from stb_plus.library import Catalogue, LibraryMaterial, load_catalogue
 from stb_plus.runoff.charts import ChartAtlas, chart_atlas
 from stb_plus.runoff.field import TrackEdges
 from stb_plus.runoff.macro import MacroJob, macro_image
-from stb_plus.runoff.paint import Paint, paint_colour
+from stb_plus.runoff.paint import BandSite, Paint, paint_colour
 from stb_plus.runoff.style import STYLES, SurfaceStyle
 
 UV_COLUMNS = slice(6, 8)
@@ -98,13 +98,14 @@ class RunoffBuild:
 def build_runoff(
     areas: list[AreaMesh],
     edges: TrackEdges,
-    kerbs: TrackEdges | None = None,
+    bands: BandSite | None = None,
     catalogue: Catalogue | None = None,
 ) -> RunoffBuild:
     """The run-off build for the editor's run-off meshes `areas`, beside the road `edges`.
 
-    `kerbs` is the kerbs' outline (`kerb_outline`); a style with a painted band paints
-    it behind them, and none is painted without it. Surfaces with no style are left
+    `bands` holds the kerbs' outline (`kerb_outline`) and the track's band scheme; a
+    style with a painted band paints it (or the track's) behind them, and none is
+    painted without them. Surfaces with no style are left
     out, as are styles with no mesh. `catalogue` is the repository's library when
     None. Raises KeyError when a style names a material the catalogue lacks,
     ValueError when one of its packs is broken.
@@ -114,18 +115,20 @@ def build_runoff(
     for index, style in enumerate(STYLES):
         mine = [area for area in areas if area.surface == style.surface]
         if mine:
-            paint = _paint(style, kerbs, library)
+            paint = _paint(style, bands, library)
             job = MacroJob(style.macro, edges, index * SEED_STEP, paint)
             surfaces.append(_surface(style, mine, job, library))
     return RunoffBuild(tuple(surfaces))
 
 
-def _paint(style: SurfaceStyle, kerbs: TrackEdges | None, library: Catalogue) -> Paint | None:
-    """The painted band of `style` behind `kerbs`; None without a band or without kerbs."""
+def _paint(style: SurfaceStyle, bands: BandSite | None, library: Catalogue) -> Paint | None:
+    """The painted band of `style` (or the track's) behind the kerbs; None without either."""
     band = style.macro.paint
-    if band is None or kerbs is None or not len(kerbs.points):
+    if band is None or bands is None or not len(bands.kerbs.points):
         return None
-    return Paint(band, paint_colour(library.materials[band.material]), kerbs)
+    band = bands.band or band
+    colours = tuple(paint_colour(library.materials[name]) for name in band.materials)
+    return Paint(band, colours, bands.kerbs)
 
 
 def _surface(

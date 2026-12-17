@@ -22,6 +22,7 @@ from stb_plus.core import MANIFEST, Material, StylePack, Texture, encode_dds, lo
 from stb_plus.terrain.cover import LAYERS
 from stb_plus.terrain.ground import MACRO_MEAN
 from stb_plus.terrain.paint import MacroFrame
+from stb_plus.terrain.verge import Verges
 
 PACKS_ROOT = Path(__file__).resolve().parents[3] / "assets" / "packs"
 """The folder holding every pack in the repository checkout."""
@@ -95,6 +96,7 @@ class TerrainLook:
         editor: the editor's ground, or None when the package has none to restyle.
         unknown_layer: the layer drawn where land cover has no data.
         tint: the region's macro cast, (r, g, b) multipliers.
+        verges: the service roads whose shoulders the ground wears bare, or None.
 
     """
 
@@ -102,6 +104,7 @@ class TerrainLook:
     editor: EditorGround | None = None
     unknown_layer: str = "bare"
     tint: tuple[float, float, float] = (1.0, 1.0, 1.0)
+    verges: Verges | None = None
 
 
 def terrain_look(region: str | None = None, editor: EditorGround | None = None) -> TerrainLook:
