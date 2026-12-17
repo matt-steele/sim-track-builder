@@ -11,7 +11,7 @@ written folder is then read back and checked (`output_problems`).
 from __future__ import annotations
 
 import shutil
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +24,7 @@ from stb_plus.build.plan import BuildPlan, prepare
 from stb_plus.build.road_look import default_look, licence_files
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
 from stb_plus.csp import csp_files
+from stb_plus.presets import default_preset, load_presets, with_lods
 
 MODELS_INI = "models.ini"
 """File an AC track folder may carry; with `<track id>.kn5` it marks an earlier export."""
@@ -31,6 +32,16 @@ KN5_SUFFIX = ".kn5"
 """Suffix of the main model, named after the track (and so after its folder)."""
 CSP_ALIASES = {ROAD_GROUP: "ROAD"}
 """The polished road's chunks (`polish_road_000`, ...) draw road, for the CSP config."""
+
+
+@dataclass(frozen=True)
+class ExportOptions:
+    """How `export_track` runs: whether to replace an earlier export, and the preset."""
+
+    replace: bool = False
+    """Remove an earlier export of the track in the output folder first."""
+    preset: str | None = None
+    """Preset name (`low`, `medium`, `high`); None means the config's default."""
 
 
 @dataclass(frozen=True)
@@ -46,6 +57,8 @@ class ExportReport:
     """Whether the road's diffuse carries baked AO (the Blender build) or neutral white."""
     edge_meshes: int = 0
     """Kerb and barrier meshes added to the kn5."""
+    preset: str = ""
+    """The preset whose LOD distances (and budgets) the export used."""
 
     @property
     def passed(self) -> bool:
@@ -61,6 +74,7 @@ class ExportReport:
             "hidden": self.hidden,
             "aoBaked": self.ao_baked,
             "edgeMeshes": self.edge_meshes,
+            "preset": self.preset,
             "problems": self.problems,
             "passed": self.passed,
         }
@@ -85,6 +99,8 @@ def export_package(
     look = plan.look or default_look()
     kn5s = {m.file: m.kn5 for m in package.models}
     models = with_edges(polished_models(kn5s, meshes, plan.grid, look), edges, covered)
+    preset = plan.preset or default_preset()
+    models = [replace(model, kn5=with_lods(model.kn5, preset)) for model in models]
     written = {model.file: write_kn5(model.kn5) for model in models}
     # The CSP config is additive: vanilla AC1 ignores `extension/` (FR-15). A CSP
     # file the source package already has is kept as it is, never overwritten.
@@ -104,7 +120,8 @@ def export_package(
     problems += plan.edges.problems() if plan.edges else []
     chunks = len(plan.road)
     baked = look.ao is not None
-    return ExportReport(folder, len(after.files), chunks, hidden, problems, baked, len(edges))
+    files = len(after.files)
+    return ExportReport(folder, files, chunks, hidden, problems, baked, len(edges), preset.name)
 
 
 def _write(path: Path, data: bytes) -> None:
@@ -140,24 +157,30 @@ def remove_earlier_export(out_root: Path, track_id: str, source: Path) -> bool:
 
 
 def export_track(
-    document: dict[str, Any], package_path: Path, out_root: Path, replace: bool = False
+    document: dict[str, Any],
+    package_path: Path,
+    out_root: Path,
+    options: ExportOptions | None = None,
 ) -> dict[str, Any]:
     """Loads, conforms and exports in one call (the `stb-plus export` command).
 
     Returns a JSON-ready report: the conformance result, the export report and an
     overall `passed`. Nothing is written when the road fails the conformance check.
-    With `replace`, an earlier export of the track in `out_root` is removed first
-    (see `remove_earlier_export`); without it, an existing folder is refused.
+    With `options.replace`, an earlier export of the track in `out_root` is removed
+    first (see `remove_earlier_export`); without it, an existing folder is refused.
+    Raises PresetError for an unknown `options.preset`, before anything is read.
     """
-    # Step 1: the source package and the build plan.
+    # Step 1: the preset, the source package and the build plan.
+    options = options or ExportOptions()
+    preset = load_presets().get(options.preset)
     source = open_source(package_path)
     package = load_package(source)
-    plan = prepare(document, package)
+    plan = replace(prepare(document, package), preset=preset)
     conform = {"afterMaxM": plan.conform.after_max_m, "passed": plan.conform.passed}
     if not plan.conform.passed:
         return {"conform": conform, "export": None, "passed": False}
     # Step 2: clear an earlier export when asked, then write and check.
-    if replace:
+    if options.replace:
         remove_earlier_export(out_root, package.track_id, package_path)
     report = export_package(plan, package, source, out_root)
     return {"conform": conform, "export": report.as_dict(), "passed": report.passed}
