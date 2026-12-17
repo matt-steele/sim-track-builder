@@ -187,7 +187,7 @@ Threads and slices
 Pull requests and review
 - Split work into small stacked PRs. Title or label each "N of M" and state "merge after #X" in the description.
 - The dev thread does a bug-focused review of its own diff before handing off.
-- Use a dedicated reviewer thread. Dev threads wake it directly when a PR is ready. It sleeps when idle, so it doesn't burn tokens.
+- Use a dedicated reviewer thread. Dev threads wake it directly as soon as they open a PR (PR number and merge order only), and again when it turns green or after a requested fix; the PR-opening script prints that message as its last line. The reviewer sleeps when idle, so it doesn't burn tokens.
 - Open wrap-up docs PRs (status notes, handoff log) from a fresh branch off the default branch, never by resetting the old branch and force-pushing: agent environments can block force-pushes, and a blocked wrap-up leaves the slice unfinished.
 - The reviewer sends failed checks back to the dev thread, merges approved PRs in stack order under the owner's standing approval, and deletes merged branches.
 
@@ -233,6 +233,8 @@ Scripted chores (deterministic work belongs in scripts, not in agent turns)
 - Name work in one hierarchy that people and agents share: Milestone > Feature > Slice > PR, with tickets attached to slices. The feature is a part of the product a user can point at, from a short fixed list; the slice is the agent-sized delivery, named "<Feature>: <outcome>". Never name a unit by a bare letter or number: any name that needs a legend will be misread.
 - Use the same slice name in the tracker, the handoff note, the thread and every PR title ("<slice name> (N/M): <what>"), and have a script validate the name and create the note, so the scheme is enforced by a tool and not by memory.
 - Make scripts that call an external service testable offline by routing every call through one wrapper that tests replace with a fixture-serving fake.
+- Script the hand-over of a finished slice too (build the reference fixtures from the default branch, render the standard views, package, name the files by track, view, branch and commit, copy them to the shared folder) and have it write a small record of the numbers that matter with what changed since the last delivery. Threads then read a dozen lines instead of a build report, and a regression shows up as a changed number.
+- Let skills and instruction files name commands, not procedures: the skill says which script to run and what its output means, and keeps only the judgment (what to write, what to review) for the agent. In this repository the commands are in `CLAUDE.md`'s table and the skills in `.claude/skills/`.
 
 Model casting
 - Use the smallest model that fits each thread. Reserve the largest (e.g. Opus) for hard core work.
@@ -247,6 +249,8 @@ Model casting
 
 ## Changelog
 
+- 2026-12-17: Dev threads wake the reviewer when they open a PR, not only when it is green (Pull requests and review). The owner's rule.
+- 2026-12-17: Added scripted slice deliveries with a comparison record, and skills that name commands rather than procedures (Scripted chores). From Track Polish, where every slice thread rebuilt, zipped and copied its delivery by hand.
 - 2026-12-15: Added the closed-loop equal-endpoints guard (Testing). From the sim track builder's walls.
 - 2026-12-15: Added cutting new features out of host meshes on shared cross-sections instead of overlaying them (Code structure). From the sim track builder's kerbs.
 - 2026-12-15: Added flat-triangle classification and degenerate-weight solver stops (Code structure). From the sim track builder's ground gaps fix.
