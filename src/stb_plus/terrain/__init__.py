@@ -31,7 +31,8 @@ from stb_plus.terrain.material import (
     terrain_material,
     terrain_textures,
 )
-from stb_plus.terrain.paint import MacroFrame, fit_frame, layer_mask
+from stb_plus.terrain.paint import MacroFrame, fit_frame, layer_mask, outside_distance
+from stb_plus.terrain.rings import convex_hull
 
 __all__ = [
     "DEFAULT_REACH_M",
@@ -53,12 +54,14 @@ __all__ = [
     "TerrainPaint",
     "TerrainSources",
     "build_terrain",
+    "convex_hull",
     "default_terrain_look",
     "fit_frame",
     "ground_border",
     "heightmap_field",
     "layer_index",
     "layer_mask",
+    "outside_distance",
     "paint_terrain",
     "ring_distances",
     "smoothstep",
