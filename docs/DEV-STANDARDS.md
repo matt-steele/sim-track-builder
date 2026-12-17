@@ -35,6 +35,7 @@ Project-specific rules belong in the project's own instructions, which override 
   - at most 4 parameters (group the rest into an options object/struct)
   - nesting depth at most 3, cyclomatic complexity at most 12
   - no import cycles
+  - Python only: node graphs (Geometry Nodes, shader groups) are exempt from these file, function, complexity and per-function test limits. Each node group has a declared input and output contract (name, type, range, default), checked in CI, and at least one build test that uses it. Keep groups small and named by stage.
 - Group code into category folders, each with one public entry point. Other code imports only that entry point, never internal files. Enforce it with lint rules.
 - Define interfaces (traits, protocols, abstract types) at boundaries between categories, and depend on the interface, not the implementation.
 - Keep pure logic separate from UI, I/O, rendering and storage, so the core is testable without them.
@@ -72,6 +73,10 @@ Project-specific rules belong in the project's own instructions, which override 
 - Never skip, disable or weaken a test to get CI green. Fix the code, or raise the problem.
 - When fixing a bug, first add a test that reproduces it.
 - Enforce "every function has a test" in CI with a coverage gate on functions (100% of functions run by a test) plus a line floor (e.g. 90%).
+- When the engine is the product's compute (a Blender-first pipeline), run the main suite inside the pinned headless engine in CI. The ban on engine imports outside the engine package stays; that package grows and its coverage rule applies. Test each stage by what it produces (gaps, triangle and draw-call counts, bake coverage, mask statistics, package checks), not by code path.
+- Compare baked images within a tolerance; compare meshes exactly. Fix seeds, pin the engine, and use CPU rendering in CI so output is deterministic.
+- Keep node groups and material graphs in versioned library files, not generated from code at run time, with a check that lists each group's inputs.
+- Keep every binary (library files, packs, textures) in one dedicated area of the repository, apart from code, so the area can move to Git LFS or Perforce later without touching anything else.
 - Save files must round-trip numbers bit for bit: test save-then-open equality on awkward floats, and turn on the JSON library's exact float parsing (serde_json's `float_roundtrip`), which is off by default.
 - Check file-format writers against real reference files with a byte-for-byte read-then-write round trip. Keep large or licensed fixtures out of the repo and run those tests opt-in (e.g. an ignored test pointed at a path by an environment variable).
 - When porting an algorithm between languages, have the original write a JSON fixture of inputs and outputs and compare the port to a tight tolerance (and tighten it once to prove the test really compares). Emulate the source language's rounding and sign quirks (e.g. JavaScript `Math.round` rounds halves up, `Math.sign(0)` is 0) rather than using the target's built-ins.
@@ -93,6 +98,13 @@ Project-specific rules belong in the project's own instructions, which override 
 - After an end-to-end usability build, turn every failure the user would hit into a regression fixture of the whole user file in the export gate, not only a minimal unit case.
 - When a view draws a copy of a shared material (to chain an overlay on it), a later change to the shared one never reaches the copy: refresh the copies on every change, and test through the copy the view actually draws, not the shared original. A bug of this kind hid for a whole feature because the test read the original.
 - Flat fills (masks, neutral colour maps) take one compression block, not a megapixel: the sampler reads the same value, and the bytes can pay for a texture that carries real detail.
+
+## Universal processes
+
+- No stage, check or rule may branch on a track's id, name, size, region or any other fixture identity. What differs between inputs is data: library assets, packs, look packages and presets may be specific; processes may not.
+- Give each stage an ordered list of sources for what it needs and take the best one present (for example heightmap, then the physics ground and relief features, then border extrapolation). A missing source lowers fidelity and is reported; it never fails the build.
+- Test each stage on the full range of inputs, with synthetic cases where no fixture exists (open and closed tracks, bridges, no heightmap, no racing line, no tree bands).
+- Treat input images as transient build inputs: use them fully when building and testing, never commit them or anything derived from them.
 
 ## Parsing untrusted input
 
@@ -309,3 +321,4 @@ Model casting
 - 2026-12-16: Added letting the compiler list struct-literal sites instead of patching them with a script, and fetching the pinned UI test runner early (Working with LLM coding agents). From the sim track builder fit-to-terrain slice (T-226 to T-230).
 - 2026-12-17: Per-slice decisions files, the layout table printed from docstrings, cap of 4 slices, reviewer cycling by context size, deliveries without pictures by default (Operating structure, Scripted chores). From the dev efficiency review of Track Polish.
 - 2026-12-17: Added comparing with the base build as the preferred visual check, ahead of committed goldens (Testing). From the Track Polish review, where goldens made two picture-changing PRs impossible to have ready at once.
+- 2026-12-17: Added node-graph exemptions with per-group contracts, engine-hosted test suites, image tolerance compare, a dedicated binary area (Code structure, Testing) and the Universal processes section. From the Blender-first architecture plan, approved by Matt.
