@@ -107,6 +107,7 @@ class PropSettings:
     max_rise_m: float
     kink_deg: float
     chunk_m: float
+    overhead_m: float
     gantry: GantryRule
     braking_board: BoardRule
     marshal_post: MarshalRule
