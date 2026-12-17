@@ -64,4 +64,4 @@ def pick_variants(species: tuple[str, ...], mix: np.ndarray, draw: np.ndarray) -
     chance = np.where(total > 0.0, weights / np.where(total > 0.0, total, 1.0), even)
     edges = np.cumsum(chance, axis=1)
     pick = (draw[:, None] >= edges).sum(axis=1)
-    return np.minimum(pick, len(columns) - 1).astype(np.int64)
+    return np.asarray(np.minimum(pick, len(columns) - 1), dtype=np.int64)
