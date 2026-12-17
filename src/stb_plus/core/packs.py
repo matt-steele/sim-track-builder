@@ -1,0 +1,133 @@
+"""Style packs: folders of open-licence textures, each with its licence and a manifest.
+
+A pack is a folder holding `pack.json`, a licence file and the DDS textures the
+manifest lists. The manifest names the licence (only CC0 and similar are allowed,
+NFR-5), the source of every texture (URL, author, checksum of the download) and
+the sha256 of every file shipped, so a check can prove that nothing unlisted or
+changed is in the pack. `build_texture` turns a downloaded PNG into the DDS a pack
+ships (used by `scripts/assets/build_pack.py`).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from stb_plus.core.dds_encode import encode_dds
+from stb_plus.core.png import read_png
+
+MANIFEST = "pack.json"
+"""The manifest file of every pack."""
+ALLOWED_LICENCES = ("CC0-1.0",)
+"""SPDX ids a pack may carry (NFR-5: CC0 or similarly permissive)."""
+LUMA = np.array([0.2126, 0.7152, 0.0722])
+"""Rec. 709 weights for the mean brightness `build_texture` levels to."""
+MAX_GAIN = 8.0
+"""Largest brightness gain `build_texture` will apply, so a near-black source is refused."""
+
+
+@dataclass(frozen=True)
+class PackTexture:
+    """One texture of a pack: its role, file, real-world tile size and bytes."""
+
+    role: str
+    file: str
+    tile_m: float
+    data: bytes
+
+
+@dataclass(frozen=True)
+class StylePack:
+    """A loaded pack: name, licence id and text, and its textures by role."""
+
+    name: str
+    licence: str
+    licence_file: str
+    licence_text: str
+    textures: dict[str, PackTexture]
+
+
+def pack_problems(folder: Path) -> list[str]:
+    """Everything wrong with the pack in `folder`; empty when it may ship.
+
+    Checks: the manifest reads, its licence is allowed, the licence file exists,
+    every listed file exists with the listed sha256, every texture names its
+    source, and no file in the folder is unlisted.
+    """
+    # Step 1: the manifest and the licence.
+    try:
+        manifest = json.loads((folder / MANIFEST).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        return [f"{folder.name}: no readable {MANIFEST} ({error})"]
+    problems = []
+    if manifest.get("licence") not in ALLOWED_LICENCES:
+        problems.append(f"{folder.name}: licence {manifest.get('licence')!r} is not allowed")
+    listed = {manifest.get("licenceFile", ""): None}
+    # Step 2: every texture is sourced and matches its checksum.
+    for texture in manifest.get("textures", []):
+        listed[texture.get("file", "")] = texture.get("sha256")
+        if not texture.get("source", {}).get("url"):
+            problems.append(f"{folder.name}: {texture.get('file')} names no source")
+    for name, digest in listed.items():
+        path = folder / name
+        if not name or not path.is_file():
+            problems.append(f"{folder.name}: listed file {name!r} is missing")
+        elif digest is not None and _sha256(path.read_bytes()) != digest:
+            problems.append(f"{folder.name}: {name} does not match its sha256")
+    # Step 3: nothing ships that the manifest does not list.
+    for path in sorted(folder.iterdir()):
+        if path.name != MANIFEST and path.name not in listed:
+            problems.append(f"{folder.name}: {path.name} is not listed in {MANIFEST}")
+    return problems
+
+
+def load_pack(folder: Path) -> StylePack:
+    """Loads the pack in `folder`. Raises ValueError listing its problems if it may not ship."""
+    problems = pack_problems(folder)
+    if problems:
+        raise ValueError("; ".join(problems))
+    manifest: dict[str, Any] = json.loads((folder / MANIFEST).read_text(encoding="utf-8"))
+    textures = {
+        entry["role"]: PackTexture(
+            entry["role"],
+            entry["file"],
+            float(entry["tileM"]),
+            (folder / entry["file"]).read_bytes(),
+        )
+        for entry in manifest["textures"]
+    }
+    licence_file = manifest["licenceFile"]
+    text = (folder / licence_file).read_text(encoding="utf-8")
+    return StylePack(manifest["name"], manifest["licence"], licence_file, text, textures)
+
+
+def build_texture(png: bytes, fmt: str, mean_luma: float | None = None) -> tuple[bytes, float]:
+    """(DDS bytes, gain applied) for a PNG source.
+
+    With `mean_luma` (0..255) the colour is scaled so its mean Rec. 709 brightness
+    lands there; otherwise the gain is 1. Raises ValueError when that needs a gain
+    above `MAX_GAIN`, and FormatError (a ValueError) for a PNG `read_png` refuses.
+    """
+    # Step 1: decode, and drop alpha: pack textures are opaque.
+    pixels = read_png(png)[:, :, :3]
+    if pixels.shape[2] == 1:
+        pixels = np.repeat(pixels, 3, axis=2)
+    # Step 2: level the brightness if asked, then encode.
+    gain = 1.0
+    if mean_luma is not None:
+        current = float(np.mean(pixels.astype(np.float64) @ LUMA))
+        gain = mean_luma / max(current, 1e-6)
+        if gain > MAX_GAIN:
+            raise ValueError(f"source is too dark to level to {mean_luma} (gain {gain:.1f})")
+        pixels = np.clip(np.rint(pixels * gain), 0, 255).astype(np.uint8)
+    return encode_dds(np.ascontiguousarray(pixels), fmt), gain
+
+
+def _sha256(data: bytes) -> str:
+    """Hex sha256 of `data`."""
+    return hashlib.sha256(data).hexdigest()
