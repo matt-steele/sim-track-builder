@@ -32,7 +32,7 @@ def _copy(tmp_path, change):
 
 def _with_model(manifest, folder):
     """The pack with a one-quad model `quad`, a rule using it and a normal-mapped look."""
-    (folder / "quad.obj").write_text(QUAD)
+    (folder / "quad.obj").write_bytes(QUAD.encode())
     digest = hashlib.sha256(QUAD.encode()).hexdigest()
     source = {"url": "https://example.invalid/quad"}
     manifest["models"] = [{"name": "quad", "file": "quad.obj", "sha256": digest, "source": source}]
