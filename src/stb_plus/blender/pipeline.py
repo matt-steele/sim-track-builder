@@ -22,7 +22,7 @@ from typing import Any
 import bpy
 import numpy as np
 
-from stb_plus.blender import edges, materials, scatter
+from stb_plus.blender import edges, materials, props, scatter
 from stb_plus.blender.bake import AO_IMAGE, ATLAS_UV, add_uv_layer, ao_image, bake_ao
 from stb_plus.blender.objects import collection, mesh_object, mesh_vertices
 from stb_plus.build import (
@@ -72,6 +72,7 @@ def run(options: BuildOptions) -> dict[str, Any]:
     road, physics = _populate(plan, atlas)
     edges.add_edges(plan)
     scatter.add_scatter(plan)
+    props.add_props(plan)
     if options.bake:
         hidden = [o for o in physics if o.get("stb_surface") in HIDDEN_IN_BAKE]
         look = replace(look, ao=bake_ao(road, hidden))
@@ -94,6 +95,7 @@ def run(options: BuildOptions) -> dict[str, Any]:
         "visualMeshes": len(plan.visual),
         "edgeMeshes": len(plan.edges.meshes) if plan.edges else 0,
         "scatterMeshes": len(plan.scatter.meshes) if plan.scatter else 0,
+        "propsMeshes": len(plan.props.meshes) if plan.props else 0,
         "conform": asdict(plan.conform) | {"passed": plan.conform.passed},
         "export": export.as_dict(),
         "problems": problems,
@@ -176,6 +178,7 @@ def verify(path: Path, plan: BuildPlan, baked: bool) -> list[str]:
             problems.append(f"road chunk {data.name} has no atlas UVs")
     problems += edges.missing(plan)
     problems += scatter.missing(plan)
+    problems += props.missing(plan)
     image = bpy.data.images.get(AO_IMAGE)
     if baked and (image is None or image.packed_file is None):
         problems.append(f"baked AO image {AO_IMAGE} is not in the saved file")

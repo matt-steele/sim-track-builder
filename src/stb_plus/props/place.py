@@ -50,10 +50,15 @@ class PlacedProp:
 
 @dataclass
 class Placement:
-    """Every placed prop, and per rule how many slots found no spot."""
+    """Every placed prop, per rule how many slots found no spot, and the ground they took.
+
+    `occupied` (k, 2) holds every placed footprint's plan samples, so later stages
+    (scatter) can keep clear of the props as they do of walls.
+    """
 
     props: list[PlacedProp] = field(default_factory=list)
     skipped: dict[str, int] = field(default_factory=dict)
+    occupied: np.ndarray = field(default_factory=lambda: np.zeros((0, 2)))
 
     def counts(self) -> dict[str, int]:
         """Placed props per rule, in first-placed order."""
@@ -87,6 +92,7 @@ class _Placer:
             local = footprint.samples(self.settings.sample_m)
             world = to_world(local, prop.position[None, [0, 2]], prop.yaw)[0]
             self.obstacles = np.vstack([self.obstacles, world])
+            self.result.occupied = np.vstack([self.result.occupied, world])
 
     def skip(self, rule: str) -> None:
         """Counts a slot that found no spot."""

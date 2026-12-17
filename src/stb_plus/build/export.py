@@ -17,12 +17,14 @@ from typing import Any
 
 from stb_plus.budgets import budget_problems, budget_report, package_cost
 from stb_plus.build.kn5_edges import with_edges
-from stb_plus.build.kn5_export import polished_models, replaced_meshes
+from stb_plus.build.kn5_export import PolishedModel, polished_models, replaced_meshes
+from stb_plus.build.kn5_props import with_props
 from stb_plus.build.kn5_road import ROAD_GROUP
 from stb_plus.build.kn5_scatter import scatter_licences, with_scatter
 from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import physics_meshes
 from stb_plus.build.plan import BuildPlan, prepare
+from stb_plus.build.props_look import props_look
 from stb_plus.build.road_look import default_look, licence_files
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
 from stb_plus.csp import csp_files
@@ -65,6 +67,8 @@ class ExportReport:
     """The package's draw cost against the preset's budgets (`budget_report`)."""
     scatter: dict[str, int] = field(default_factory=dict)
     """Scatter instances placed per kind."""
+    props: dict[str, int] = field(default_factory=dict)
+    """Trackside props placed per rule."""
 
     @property
     def passed(self) -> bool:
@@ -83,6 +87,7 @@ class ExportReport:
             "preset": self.preset,
             "budget": self.budget,
             "scatter": self.scatter,
+            "props": self.props,
             "problems": self.problems,
             "passed": self.passed,
         }
@@ -108,7 +113,7 @@ def export_package(
     kn5s = {m.file: m.kn5 for m in package.models}
     polished = polished_models(kn5s, meshes, plan.grid, look)
     models = with_edges(polished, edges, covered, plan.edges.look if plan.edges else None)
-    models = with_scatter(models, plan.scatter)
+    models, dressing = dressed(models, plan)
     preset = plan.preset or default_preset()
     models = [replace(model, kn5=with_lods(model.kn5, preset)) for model in models]
     written = {model.file: write_kn5(model.kn5) for model in models}
@@ -116,7 +121,7 @@ def export_package(
     existing = set(source.paths())
     csp = csp_files(package, [m.kn5 for m in models], CSP_ALIASES)
     added = licence_files(look) | (plan.edges.licence_files() if plan.edges else {})
-    added |= scatter_licences(plan.scatter) | {p: d for p, d in csp.items() if p not in existing}
+    added |= dressing | {p: d for p, d in csp.items() if p not in existing}
     # Step 2: every source file (models swapped for their polished bytes), then the licences.
     for relative in source.paths():
         data = written[relative] if relative in written else source.read(relative)
@@ -127,7 +132,6 @@ def export_package(
     after = load_package(open_source(folder))
     problems = output_problems(package, after, frozenset(hidden), added)
     problems += build_problems(plan)
-    counts = plan.scatter.counts if plan.scatter else {}
     cost = package_cost(after)
     problems += budget_problems(cost, preset)
     chunks = len(plan.road)
@@ -135,14 +139,31 @@ def export_package(
     files = len(after.files)
     budget = budget_report(cost, preset)
     return ExportReport(
-        folder, files, chunks, hidden, problems, baked, len(edges), preset.name, budget, counts
-    )
+        folder, files, chunks, hidden, problems, baked, len(edges), preset.name, budget,
+        *dressing_counts(plan),
+    )  # fmt: skip
+
+
+def dressed(
+    models: list[PolishedModel], plan: BuildPlan
+) -> tuple[list[PolishedModel], dict[str, bytes]]:
+    """`models` with the plan's scatter and props added, and the licences their packs need."""
+    look = props_look(plan.props) if plan.props and plan.props.meshes else None
+    models = with_props(with_scatter(models, plan.scatter), plan.props, look)
+    return models, scatter_licences(plan.scatter) | (look.licences if look else {})
+
+
+def dressing_counts(plan: BuildPlan) -> tuple[dict[str, int], dict[str, int]]:
+    """(scatter instances per kind, props per rule) of the plan; empty when absent."""
+    scatter = plan.scatter.counts if plan.scatter else {}
+    return scatter, plan.props.placement.counts() if plan.props else {}
 
 
 def build_problems(plan: BuildPlan) -> list[str]:
-    """The edges' and the scatter's own checks on the plan; empty when both pass or are absent."""
+    """The edges', scatter's and props' own checks; empty when all pass or are absent."""
     problems = plan.edges.problems() if plan.edges else []
-    return problems + (plan.scatter.problems() if plan.scatter else [])
+    problems += plan.scatter.problems() if plan.scatter else []
+    return problems + (plan.props.problems() if plan.props else [])
 
 
 def _write(path: Path, data: bytes) -> None:

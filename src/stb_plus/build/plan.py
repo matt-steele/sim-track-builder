@@ -15,6 +15,7 @@ import numpy as np
 
 from stb_plus.build.axes import to_blender
 from stb_plus.build.conform import DEFAULT_TOLERANCE_M, ConformReport, conform
+from stb_plus.build.dressing import track_dressing
 from stb_plus.build.edges import EdgeBuild, build_edges
 from stb_plus.build.physics import (
     driving_surface,
@@ -24,9 +25,9 @@ from stb_plus.build.physics import (
 )
 from stb_plus.build.road import RoadGrid, chunk_rows, grid_faces, road_grid
 from stb_plus.build.road_look import RoadLook
-from stb_plus.build.scatter_site import track_scatter
 from stb_plus.core import BUILTIN_SURFACES, TrackPackage, classify_mesh
 from stb_plus.presets import Preset
+from stb_plus.props import PropsBuild
 from stb_plus.scatter import ScatterBuild
 
 ROAD_NAME_FORMAT = "road_{:03d}"
@@ -52,6 +53,7 @@ class BuildPlan:
     `look` is what the road is drawn with; None means the default pack, unbaked.
     `edges` holds the kerbs and barriers (kn5 frame) and the physics they cover.
     `scatter` holds the merged rocks, shrubs and grass (kn5 frame) and their pack.
+    `props` holds the placed trackside props, merged per group, chunk and material.
     `preset` gives the LOD distances and budgets; None means the config's default.
     """
 
@@ -64,6 +66,7 @@ class BuildPlan:
     look: RoadLook | None = None
     edges: EdgeBuild | None = None
     scatter: ScatterBuild | None = None
+    props: PropsBuild | None = None
     preset: Preset | None = None
 
 
@@ -105,8 +108,10 @@ def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
     visual = visual_meshes(package)
     edges = build_edges(document, grid, meshes, tolerance)
     manifest = physics_manifest(meshes)
-    scatter = track_scatter(grid, meshes, edges.meshes if edges else None)
-    return BuildPlan(road, physics, visual, manifest, report, grid, edges=edges, scatter=scatter)
+    props, scatter = track_dressing(document, grid, meshes, edges)
+    return BuildPlan(
+        road, physics, visual, manifest, report, grid, edges=edges, scatter=scatter, props=props
+    )
 
 
 def edge_objects(plan: BuildPlan) -> list[MeshData]:
@@ -138,6 +143,22 @@ def scatter_objects(plan: BuildPlan) -> list[MeshData]:
             {"stb_role": "scatter", "stb_kind": mesh.kind, "stb_texture": mesh.texture},
         )
         for mesh in plan.scatter.meshes
+    ]
+
+
+def props_objects(plan: BuildPlan) -> list[MeshData]:
+    """The plan's merged props meshes as meshes to create, in Blender space."""
+    if plan.props is None:
+        return []
+    return [
+        MeshData(
+            mesh.name,
+            to_blender(mesh.positions),
+            mesh.triangles,
+            mesh.uvs,
+            {"stb_role": "props", "stb_group": mesh.group, "stb_material": mesh.material},
+        )
+        for mesh in plan.props.meshes
     ]
 
 
