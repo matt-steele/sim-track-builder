@@ -44,9 +44,9 @@ class MacroFrame:
 
     def uv(self, x: np.ndarray, z: np.ndarray) -> np.ndarray:
         """(n, 2) UVs of kn5 points (x, z)."""
-        return np.c_[
-            (np.asarray(x) - self.x0) / self.size_m, (np.asarray(z) - self.z0) / self.size_m
-        ]
+        u = (np.asarray(x, dtype=np.float64) - self.x0) / self.size_m
+        v = (np.asarray(z, dtype=np.float64) - self.z0) / self.size_m
+        return np.stack([u.ravel(), v.ravel()], axis=1)
 
     def texel_centres(self, side: int) -> tuple[np.ndarray, np.ndarray]:
         """kn5 (x, z) of every texel centre of a `side` square image, row 0 at v = 0."""
@@ -100,7 +100,8 @@ def box_blur(image: np.ndarray) -> np.ndarray:
     for axis in (0, 1):
         padded = np.concatenate([out.take([0], axis), out, out.take([-1], axis)], axis=axis)
         count = out.shape[axis]
-        out = sum(padded.take(range(k, k + count), axis) for k in range(3)) / 3.0
+        parts = [padded.take(range(k, k + count), axis) for k in range(3)]
+        out = (parts[0] + parts[1] + parts[2]) / 3.0
     return np.asarray(out)
 
 
