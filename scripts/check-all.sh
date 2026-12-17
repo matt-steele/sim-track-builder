@@ -15,6 +15,7 @@ gates=(
   "limits|$PY scripts/checks/limits.py src scripts tests"
   "licences|$PY scripts/checks/licences.py"
   "library|$PY scripts/checks/library.py"
+  "reference|$PY scripts/checks/reference.py"
 )
 if [[ "${1:-}" != "--fast" ]]; then
   gates+=(
