@@ -25,7 +25,7 @@ from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import physics_meshes
 from stb_plus.build.plan import BuildPlan, prepare
 from stb_plus.build.road_look import RoadLook, default_look, licence_files, worn_look
-from stb_plus.build.terrain_check import terrain_problems
+from stb_plus.build.terrain_check import terrain_problems, terrain_report
 from stb_plus.build.terrain_plan import prepare_terrain, terrain_licences
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
 from stb_plus.csp import csp_files
@@ -225,4 +225,10 @@ def export_track(
     if options.replace:
         remove_earlier_export(out_root, package.track_id, package_path)
     report = export_package(plan, package, source, out_root)
-    return {"conform": conform, "export": report.as_dict(), "passed": report.passed}
+    terrain = terrain_report(plan.terrain, report.problems)
+    return {
+        "conform": conform,
+        "export": report.as_dict(),
+        "terrain": terrain,
+        "passed": report.passed,
+    }

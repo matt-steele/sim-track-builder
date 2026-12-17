@@ -37,6 +37,7 @@ from stb_plus.build import (
     prepare_terrain,
     remove_earlier_export,
     road_atlas,
+    terrain_report,
     terrain_sources,
     worn_look,
 )
@@ -103,6 +104,7 @@ def run(options: BuildOptions) -> dict[str, Any]:
         "scatterMeshes": len(plan.scatter.meshes) if plan.scatter else 0,
         "conform": asdict(plan.conform) | {"passed": plan.conform.passed},
         "export": export.as_dict(),
+        "terrain": terrain_report(plan.terrain, export.problems),
         "problems": problems,
         "passed": plan.conform.passed and not problems and export.passed,
         "seconds": round(time.monotonic() - started, 1),
