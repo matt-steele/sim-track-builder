@@ -36,6 +36,8 @@ class ExportReport:
     road_chunks: int
     hidden: list[str] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
+    ao_baked: bool = False
+    """Whether the road's diffuse carries baked AO (the Blender build) or neutral white."""
 
     @property
     def passed(self) -> bool:
@@ -49,6 +51,7 @@ class ExportReport:
             "files": self.files,
             "roadChunks": self.road_chunks,
             "hidden": self.hidden,
+            "aoBaked": self.ao_baked,
             "problems": self.problems,
             "passed": self.passed,
         }
@@ -84,7 +87,8 @@ def export_package(
     after = load_package(open_source(folder))
     problems = output_problems(package, after, frozenset(hidden), added)
     chunks = len(plan.road)
-    return ExportReport(folder, len(after.files), chunks, hidden, problems)
+    baked = look.ao is not None
+    return ExportReport(folder, len(after.files), chunks, hidden, problems, baked)
 
 
 def _write(path: Path, data: bytes) -> None:

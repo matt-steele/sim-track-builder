@@ -12,7 +12,9 @@ import pytest
 
 from builders import package_files, write_folder
 from stb_plus.build import (
+    ATLAS_PX,
     ROAD_GROUP,
+    RoadLook,
     default_look,
     export_package,
     export_track,
@@ -23,7 +25,7 @@ from stb_plus.build import (
     remove_earlier_export,
 )
 from stb_plus.build.output_check import coverage_problems, road_problems
-from stb_plus.core import load_package, open_source, read_kn5
+from stb_plus.core import decode_dds, load_package, open_source, read_kn5
 from stb_plus.core.source import FolderSource
 from test_build_kn5_export import _document
 
@@ -46,11 +48,28 @@ def test_export_writes_every_file_and_passes(exported):
     assert report.folder.name == "demo"
     assert report.hidden == ["1ROAD0"]
     assert report.as_dict()["roadChunks"] == 1
+    assert report.as_dict()["aoBaked"] is False
     assert sorted(f.path for f in after.files) == sorted(
         [f.path for f in before.files] + list(ADDED)
     )
     assert list(ADDED) == ["LICENSES/tier1_asphalt.txt"]
     assert output_problems(before, after, HIDDEN, ADDED) == []
+
+
+def test_export_writes_baked_ao_into_the_road_diffuse(tmp_path):
+    # T-21, FR-10: a baked atlas reaches the kn5 as the road material's diffuse.
+    source = FolderSource(write_folder(tmp_path / "src" / "demo", package_files()))
+    package = load_package(source)
+    ao = np.full((ATLAS_PX, ATLAS_PX), 200, dtype=np.uint8)
+    plan = replace(prepare(_document(), package), look=RoadLook(default_look().pack, ao))
+    report = export_package(plan, package, source, tmp_path / "out")
+    assert report.passed, report.problems
+    assert report.as_dict()["aoBaked"] is True
+    kn5 = read_kn5((report.folder / "demo.kn5").read_bytes())
+    diffuse = {t.name: t.data for t in kn5.textures}[kn5.materials[-1].samplers["txDiffuse"]]
+    (top, *_) = decode_dds(diffuse)
+    assert top.shape == (ATLAS_PX, ATLAS_PX, 4)
+    assert abs(int(top[0, 0, 0]) - 200) <= 4
 
 
 def test_export_refuses_an_existing_folder(exported, tmp_path):
