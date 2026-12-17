@@ -4,8 +4,9 @@
 option added afterwards (`prepare_terrain`). With terrain, the scatter is placed once
 more with the terrain mesh as further ground and the terrain's land cover (the
 ingest artefact's WorldCover classes, or "no data" without one) weighting each kind's
-density by class, as the scatter pack's `classWeights` say. Like the first placement
-(`track_dressing`), it keeps clear of the placed props' footprints.
+density by class, as the scatter pack's `classWeights` say. The pack is picked
+again with that land cover, so an untagged track's region follows its
+ground. Like the first placement (`track_dressing`), it keeps clear of the placed props' footprints.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from stb_plus.build.physics import physics_meshes
 from stb_plus.build.plan import BuildPlan
 from stb_plus.build.scatter_site import GroundExtras, scatter_site
 from stb_plus.core import TrackPackage, triangles_of
-from stb_plus.scatter import build_scatter, load_scatter_pack
+from stb_plus.scatter import regional_scatter
 from stb_plus.terrain import TerrainBuild
 
 
@@ -39,4 +40,6 @@ def with_terrain_scatter(plan: BuildPlan, package: TrackPackage) -> BuildPlan:
     # Step 2: the props' footprints join the walls, so nothing grows through a prop.
     if plan.props is not None:
         site = replace(site, walls=np.concatenate([site.walls, plan.props.placement.occupied]))
-    return replace(plan, scatter=build_scatter(load_scatter_pack(), site))
+    # Step 3: the region is picked again: tags still first, then the terrain's land cover.
+    choice = plan.scatter.choice if plan.scatter is not None else None
+    return replace(plan, scatter=regional_scatter(choice.tags if choice else (), site))

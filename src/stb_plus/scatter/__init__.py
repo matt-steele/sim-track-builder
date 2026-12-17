@@ -27,7 +27,7 @@ from stb_plus.scatter.region import (
     track_tags,
 )
 from stb_plus.scatter.rules import RuleError, ScatterRule, ScatterSettings, settings_from
-from stb_plus.scatter.run import ScatterBuild, build_scatter
+from stb_plus.scatter.run import ScatterBuild, build_scatter, regional_scatter
 from stb_plus.scatter.shapes import Shape, make_shape
 
 __all__ = [
@@ -69,6 +69,7 @@ __all__ = [
     "place",
     "read_obj",
     "region_from",
+    "regional_scatter",
     "scatter_problems",
     "settings_from",
     "track_tags",
