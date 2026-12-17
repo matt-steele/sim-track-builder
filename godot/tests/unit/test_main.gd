@@ -595,6 +595,18 @@ func test_structures_card_drives_the_map_and_inspector() -> void:
 	check(main.view.structure_selected == id and main.tools.selection_tool() == "structures", "selection not passed on")
 	main.view.structure_moved.emit(id, Vector2(200, 60))
 	check(main.session.structures()[0]["at"] == Vector2(200, 60), "structure not moved")
+	# The 3D preview places, moves and picks structures through the same card (T-251).
+	var preview: SubViewportContainer = main.map_area.preview
+	check(preview.structure_tool.editing and preview.structure_tool.adding == main.structure_panel.adding(), "editing not passed to the preview")
+	preview.structure_moved.emit(id, Vector2(210, 70))
+	check(main.session.structures()[0]["at"] == Vector2(210, 70), "structure not moved from the preview")
+	main.structure_panel.add_button.button_pressed = true
+	preview.structure_tapped.emit(Vector2(300, 90))
+	check(main.session.structures().size() == 2, "structure not added from the preview")
+	check(main.structure_panel.remove_selected() and main.session.structures().size() == 1, "added structure not removed")
+	main.structure_panel.clear_selection()
+	preview.structure_picked.emit(id)
+	check(main.structure_panel.selected_structure == id, "structure not picked in the preview")
 	main.view.wall_picked.emit("w9")
 	check(main.structure_panel.selected_structure == "", "wall pick kept the structure")
 	main.terrain_panel.selected_point = "x"

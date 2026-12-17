@@ -286,6 +286,9 @@ func _ready() -> void:
 	# The Selection card would cover the road and the drive hint while driving.
 	map_area.preview.drive_changed.connect(inspector.set_suppressed)
 	map_area.preview.terrain_point_picked.connect(pick_terrain_point)
+	map_area.preview.structure_picked.connect(pick_structure)
+	map_area.preview.structure_moved.connect(structure_panel.move_structure)
+	map_area.preview.structure_tapped.connect(structure_panel.add_structure)
 	map_area.preview.terrain_tapped.connect(terrain_panel.add_point)
 	_restore_state()
 	refresh()
@@ -688,6 +691,7 @@ func sync_structure_view() -> void:
 	view.structure_editing = structure_panel.editing()
 	view.structure_selected = structure_panel.selected_structure
 	view.structure_adding = structure_panel.adding()
+	map_area.preview.set_structure_editing(structure_panel.editing(), structure_panel.adding())
 
 
 ## Passes the Kerbs card's editing state (ends shown, selection, adding) to the view.
