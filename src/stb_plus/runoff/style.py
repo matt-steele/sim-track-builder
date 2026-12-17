@@ -91,9 +91,9 @@ STYLES = (
         "runoff_gravel_trap",
         "polish_gravel_",
         MacroStyle(
-            level=0.92,
+            level=0.86,
             tint=(0.94, 0.97, 1.0),
-            variation=0.15,
+            variation=0.22,
             patch_m=7.0,
             hue=0.03,
             edge_m=3.0,
@@ -108,9 +108,9 @@ STYLES = (
         "runoff_sand_trap",
         "polish_sand_",
         MacroStyle(
-            level=0.94,
+            level=0.9,
             tint=NO_TINT,
-            variation=0.12,
+            variation=0.18,
             patch_m=11.0,
             hue=0.02,
             edge_m=2.0,

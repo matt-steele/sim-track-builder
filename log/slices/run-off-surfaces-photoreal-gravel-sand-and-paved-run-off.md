@@ -18,7 +18,7 @@
 
 ## AC look check (Matt's supervised run)
 
-- Brightness of each surface against the road and the editor's ground (the macro levels are 0.82 paved, 0.92 gravel, 0.94 sand).
+- Brightness of each surface against the road and the editor's ground (the macro levels are 0.82 paved, 0.86 gravel, 0.9 sand).
 - Rubber streaks on paved run-off and ruts in gravel and sand: strength, width, how far out they reach.
 - Detail scale (2.25 m gravel, 1.8 m sand, 3 m sealed asphalt) and repetition at driving speed.
 - Whether the `detailUVMultiplier` near 100 to 120 shows float precision noise far from the origin.
