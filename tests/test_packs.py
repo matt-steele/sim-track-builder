@@ -1,5 +1,6 @@
 """Style packs (T-19; FR-9, NFR-5): the repository's pack loads; broken packs are refused."""
 
+import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -66,3 +67,15 @@ def test_build_texture_levels_brightness_and_refuses_near_black():
     assert decode_dds(data)[0][0, 0, 3] == 255  # pack textures are opaque
     with pytest.raises(ValueError, match="too dark"):
         build_texture(encode(np.full((4, 4, 3), 1), [0] * 4), TextureRecipe("BC1", mean_luma=90))
+
+
+def test_a_pack_lists_checks_and_loads_its_models(copy):
+    (copy / "rock.obj").write_bytes(b"v 0 0 0\n")
+    assert "rock.obj is not listed" in "\n".join(pack_problems(copy))
+    digest = hashlib.sha256(b"v 0 0 0\n").hexdigest()
+    entry = {"name": "rock", "file": "rock.obj", "sha256": digest, "source": {"url": "u"}}
+    _edit(copy, lambda m: m.update(models=[entry]))
+    assert pack_problems(copy) == []
+    assert load_pack(copy).models == {"rock": b"v 0 0 0\n"}
+    _edit(copy, lambda m: m["models"][0].pop("source"))
+    assert pack_problems(copy) == ["tier1_asphalt: rock.obj names no source"]

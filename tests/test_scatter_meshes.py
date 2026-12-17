@@ -22,6 +22,12 @@ from stb_plus.scatter.merge import _parts
 from stb_plus.scatter.shapes import faceted, icosphere
 
 
+def shapes_of(placement, tile_m):
+    """The procedural variants of `placement`'s rule."""
+    rule = placement.rule
+    return [make_shape(rule.shape, v, tile_m) for v in range(rule.variants)]
+
+
 @pytest.mark.parametrize("shape", ["rock", "shrub", "grass"])
 def test_shapes_are_small_deterministic_and_stand_on_their_base(shape):
     first, again = make_shape(shape, 1, 2.0), make_shape(shape, 1, 2.0)
@@ -67,7 +73,7 @@ def test_grass_blades_are_drawn_from_both_sides():
 
 def test_merge_makes_one_mesh_per_chunk_and_moves_each_instance():
     placed = place(settings(rule(kind="rock", shape="rock")), site())[0]
-    meshes = merge(placed, 2.0)
+    meshes = merge(placed, shapes_of(placed, 2.0))
     assert [m.chunk for m in meshes] == sorted(set(placed.chunk.tolist()))
     assert meshes[0].name == "polish_scatter_rock_000"
     assert sum(m.instances for m in meshes) == len(placed.positions)
@@ -97,7 +103,7 @@ def test_a_chunk_too_big_for_one_mesh_is_cut_at_whole_instances():
         variant=np.repeat(many.variant, 30),
         chunk=np.repeat(many.chunk, 30),
     )
-    meshes = merge(tiled, 1.0)
+    meshes = merge(tiled, shapes_of(tiled, 1.0))
     assert len(meshes) >= 2
     assert meshes[1].name == "polish_scatter_rock_000_1"
     assert max(len(m.positions) for m in meshes) <= MAX_MESH_VERTICES
@@ -121,9 +127,11 @@ def test_the_check_fails_a_scatter_placed_without_clearance():
     # overhang the road edge; the check must catch it.
     bad = settings(rule(kind="rock", shape="rock", radius_m=0.0, edge_m=(0.0, 3.0)))
     bad = replace(bad, clearance_m=0.0)
-    meshes = merge(place(bad, site())[0], 1.0)
+    placed = place(bad, site())[0]
+    meshes = merge(placed, shapes_of(placed, 1.0))
     assert scatter_problems(meshes, site().keepout)
-    good = merge(place(settings(rule(kind="rock", shape="rock", radius_m=1.4)), site())[0], 1.0)
+    fine = place(settings(rule(kind="rock", shape="rock", radius_m=1.4)), site())[0]
+    good = merge(fine, shapes_of(fine, 1.0))
     assert scatter_problems(good, site().keepout) == []
 
 
@@ -134,3 +142,14 @@ def test_build_scatter_places_and_merges_every_rule_of_the_pack():
     assert built.counts["grass"] > 0
     assert sum(m.instances for m in built.meshes) == sum(built.counts.values())
     assert built.problems() == []
+
+
+def test_merged_normals_turn_with_each_instance():
+    placed = place(settings(rule(kind="rock", shape="rock", variants=1)), site())[0]
+    shape = make_shape("rock", 0, 1.0)
+    east = np.tile([1.0, 0.0, 0.0], (len(shape.positions), 1))
+    meshes = merge(placed, [replace(shape, normals=east)])
+    first = meshes[0]
+    yaw = placed.yaw[placed.chunk == first.chunk][0]
+    np.testing.assert_allclose(first.normals[0], [np.cos(yaw), 0.0, np.sin(yaw)], atol=1e-12)
+    assert merge(placed, [shape])[0].normals is None
