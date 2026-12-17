@@ -40,11 +40,15 @@ def shrink_to(pixels: np.ndarray, max_px: int) -> np.ndarray:
     return level
 
 
-def build_library_texture(png: bytes, fmt: str, max_px: int) -> tuple[bytes, float]:
+def build_library_texture(
+    png: bytes, fmt: str, max_px: int, tint: tuple[float, float, float] | None = None
+) -> tuple[bytes, float]:
     """(DDS bytes, mean Rec. 709 brightness 0..255) of a PNG scan, at most `max_px` a side.
 
-    BC3 keeps the source's alpha (opaque where it has none); BC1 drops it. Raises
-    FormatError (a ValueError) for a PNG `read_png` refuses, ValueError as `shrink_to`.
+    BC3 keeps the source's alpha (opaque where it has none); BC1 drops it. `tint`
+    multiplies red, green and blue (a grade, for a scan whose season is wrong, such as
+    dry grass for a lush set). Raises FormatError (a ValueError) for a PNG `read_png`
+    refuses, ValueError as `shrink_to`.
     """
     # Step 1: decode and give every source RGBA, so grey and RGB read alike.
     pixels = read_png(png)
@@ -55,6 +59,9 @@ def build_library_texture(png: bytes, fmt: str, max_px: int) -> tuple[bytes, flo
         pixels = np.concatenate([pixels, alpha], axis=2)
     if fmt != ALPHA_FORMAT:
         pixels[:, :, 3] = OPAQUE
+    if tint is not None:
+        graded = pixels[:, :, :3].astype(np.float64) * np.asarray(tint)
+        pixels[:, :, :3] = np.clip(np.rint(graded), 0, OPAQUE).astype(np.uint8)
     # Step 2: shrink, measure and encode.
     pixels = shrink_to(pixels, max_px)
     luma = float(np.mean(pixels[:, :, :3].astype(np.float64) @ LUMA))

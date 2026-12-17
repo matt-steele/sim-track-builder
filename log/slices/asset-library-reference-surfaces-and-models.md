@@ -20,4 +20,11 @@ integrate it (tickets for that are in the tracker).
 - PR 1 (#30): reference written (three files, sources listed).
 - PR 2 (#32): `stb_plus.library` catalogue and check, three flat paint materials, licence gate over library packs.
 - PR 3 (#38): five CC0 surface packs (16 Poly Haven scans, 12.6 MB) and 13 surface materials: three regional terrains, gravel and sand traps, a service road, four asphalts and three painted run-offs.
-- PR 4: 11 own-work models with low variants (38 to 384 triangles each), `surfaces_structures` pack (concrete, corrugated metal), 16 prop and sign materials, OBJ export for viewing.
+- PR 4 (#39): 11 own-work models with low variants (38 to 384 triangles each), `surfaces_structures` pack (concrete, corrugated metal), 16 prop and sign materials, OBJ export for viewing.
+- PR 5: generated sign textures (six, weathered, own-work stroke digits), catalogue `generated` sources, temperate grass graded green. Previews in the project files under `asset-library-reference-surfaces-and-models/` (scene, model line-ups high and low, surfaces sheet, signs, OBJ zip).
+
+## For Matt's AC window (once a stage places them)
+
+- Painted run-off brightness (flat colour over the aged-asphalt grain).
+- Ground sets at AC's viewing distance: tiling, the temperate grass grade.
+- Sign legibility at speed (distance boards are 256 px).
