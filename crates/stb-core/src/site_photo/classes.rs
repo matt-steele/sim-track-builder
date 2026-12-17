@@ -21,6 +21,14 @@ const CHROMA_SIGMA: f32 = 0.06;
 const DARK_BELOW: f32 = 0.12;
 /// The class dark pixels are given: the neutral middle of the four.
 const DARK_CLASS: LandClass = LandClass::Scrub;
+/// How many times smaller than the export's texture side the extra detail layers are
+/// made: the details tile every few metres, so half the pixels still give a sharp tile.
+const DETAIL_DIVISOR: u32 = 2;
+/// The smallest side of a detail or mask, pixels: one compression block.
+const MIN_SIDE: u32 = 4;
+/// How many times smaller than the land's colour image the class mask is made: a class
+/// changes over metres, not centimetres, and the mask is filtered smooth when drawn.
+const MASK_DIVISOR: u32 = 4;
 /// Pixels of blur applied to the mask's weights, one each way, so a hard colour edge
 /// still blends over a few pixels.
 const SMOOTH_RADIUS: usize = 1;
@@ -65,6 +73,18 @@ impl LandClass {
         }
     }
 
+    /// The file the class's detail is written to: the grass is the land's own detail
+    /// texture (`grass.dds`), the rest are the extra layers a site photo brings.
+    #[must_use]
+    pub fn detail_file(self) -> &'static str {
+        match self {
+            Self::Grass => "grass.dds",
+            Self::DryDirt => "land_dirt.dds",
+            Self::Scrub => "land_scrub.dds",
+            Self::Gravel => "land_gravel.dds",
+        }
+    }
+
     /// The class's detail image, `side` pixels square: its library texture with the slow
     /// blotches taken out (T-235) and its colour taken away, so over the photo it adds
     /// texture and leaves the photo's colour alone.
@@ -82,6 +102,24 @@ impl LandClass {
             Self::Gravel => [140.0, 138.0, 132.0],
         }
     }
+}
+
+/// The side of the extra detail layers for an export of `side` pixels: half of it, in
+/// whole compression blocks, at least one.
+#[must_use]
+pub fn detail_side(side: u32) -> u32 {
+    (side / DETAIL_DIVISOR)
+        .next_multiple_of(MIN_SIDE)
+        .max(MIN_SIDE)
+}
+
+/// The side of the class mask over a colour image of `colour_side` pixels: a quarter of
+/// it, in whole compression blocks, at least one.
+#[must_use]
+pub fn mask_side(colour_side: u32) -> u32 {
+    (colour_side / MASK_DIVISOR)
+        .next_multiple_of(MIN_SIDE)
+        .max(MIN_SIDE)
 }
 
 /// The colour's chromaticity: red minus green and green minus blue over the sum, which

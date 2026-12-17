@@ -10,7 +10,8 @@ use stb_core::export::{
     DEFAULT_TEXTURE_BUDGET_BYTES, DEFAULT_TEXTURE_SIDE, ExportSpec, fit_side, write_files,
 };
 use stb_core::photo::ImageAsset;
-use stb_core::texture::{GroundMaterial, Image, encode_png};
+use stb_core::site_photo::{detail_side, macro_side, mask_side};
+use stb_core::texture::{DdsFormat, GroundMaterial, Image, dds_file_size, encode_png};
 
 #[allow(
     dead_code,
@@ -91,15 +92,30 @@ fn the_site_photo_exports_clean_inside_the_budget_on_cholla() {
         BUDGET_SIDE
     );
     // ...the export passes the validator, textures check included (it warns over the
-    // budget), and the photo's macro is the same size as the lawn's colour drift (T-235),
-    // so the photo never pushes an export over.
+    // budget), the photo's macro is the same size as the lawn's colour drift (T-235), and
+    // what it adds is its class mask and three extra detail layers (T-241), which the
+    // budget counts for every export, so the photo never pushes one over.
     let lawn = export_with(GroundMaterial::Lawn, None, BUDGET_SIDE);
     let photo = export_with(
         GroundMaterial::SitePhoto,
         Some(synthetic_photo()),
         BUDGET_SIDE,
     );
-    assert_eq!(photo, lawn);
+    let counted = 3 * dds_file_size(
+        DdsFormat::Bc1,
+        detail_side(BUDGET_SIDE),
+        detail_side(BUDGET_SIDE),
+    ) + dds_file_size(
+        DdsFormat::Bc3,
+        mask_side(macro_side(BUDGET_SIDE)),
+        mask_side(macro_side(BUDGET_SIDE)),
+    );
+    assert!(photo > lawn);
+    assert!(
+        photo - lawn <= counted as u64,
+        "{} over {counted}",
+        photo - lawn
+    );
 }
 
 #[test]

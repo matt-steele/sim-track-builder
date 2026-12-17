@@ -137,3 +137,19 @@ fn the_grass_band_starts_past_a_kerb() {
     let (_, right_from) = spec.grass_range(false, &frame);
     assert_eq!(right_from, -frame.half_width_right);
 }
+
+#[test]
+fn a_photo_ground_adds_its_three_detail_textures_after_the_land_layers() {
+    // Road and grass, their six layers, then the land's dirt, scrub and gravel.
+    let mut layers = crate::scene::LayerTextures::sample();
+    layers.land_details = Some(["dirt.dds", "scrub.dds", "gravel.dds"].map(tex));
+    let assets = SceneAssets {
+        kerb: None,
+        layers,
+        ..assets()
+    };
+    let (_, textures) = scene_materials(assets, DetailTiles::default(), false, false);
+    assert_eq!(textures.len(), 11);
+    assert_eq!(textures[8].name, "dirt.dds");
+    assert_eq!(textures[10].name, "gravel.dds");
+}

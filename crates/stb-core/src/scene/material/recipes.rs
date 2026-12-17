@@ -139,13 +139,14 @@ fn opaque(look: &MaterialLook, shader: &str) -> Material {
     }
 }
 
-/// A multilayer material: `macro_colour` times `detail` (in every layer, picked by
-/// `mask`'s red), tiled every `tile_m` metres, with `normal` repeated `nm_mult` times
-/// per UV unit.
+/// A multilayer material: `macro_colour` times the `details` (one per layer, weighted
+/// by `mask`'s red, green, blue and alpha), tiled every `tile_m` metres, with `normal`
+/// repeated `nm_mult` times per UV unit.
 fn multilayer(
     look: &MaterialLook,
     fresnel: FresnelLook,
-    [macro_colour, mask, detail, normal]: [&str; 4],
+    [macro_colour, mask, normal]: [&str; 3],
+    details: [&str; 4],
     (tile_m, nm_mult): (f64, f64),
 ) -> Material {
     // Step 1: lighting, then layer tiling (repeats per metre), then the fresnel terms.
@@ -167,8 +168,15 @@ fn multilayer(
         .iter()
         .map(|&(n, v)| MaterialProperty::scalar(n, v)),
     );
-    // Step 2: every detail slot binds the one detail, as Mugello binds unused layers.
-    let textures = [macro_colour, mask, detail, detail, detail, detail];
+    // Step 2: the four detail slots, in the mask's channel order.
+    let textures = [
+        macro_colour,
+        mask,
+        details[0],
+        details[1],
+        details[2],
+        details[3],
+    ];
     m.samplers = samplers(MULTILAYER_SAMPLERS.into_iter().zip(textures));
     m.samplers.push(Sampler {
         name: DETAIL_NM.0.into(),
@@ -186,21 +194,20 @@ pub(in crate::scene) fn road_material(
     layers: &LayerNames,
     tiles: DetailTiles,
 ) -> Material {
-    let textures = [
-        layers.road_macro,
-        layers.road_mask,
-        detail,
-        layers.road_normal,
-    ];
+    // Every layer is the asphalt, as Mugello binds its unused layers.
+    let textures = [layers.road_macro, layers.road_mask, layers.road_normal];
     multilayer(
         look,
         ROAD_FRESNEL,
         textures,
+        [detail; 4],
         (tiles.road_m, road_normal_mult()),
     )
 }
 
-/// The land's, grass bands' and grass areas' material, over `detail` (the grass).
+/// The land's, grass bands' and grass areas' material, over `detail` (the grass); with
+/// the layers' land details (a site photo's classes, T-241) each layer has its own
+/// instead, grass first.
 #[must_use]
 pub(in crate::scene) fn grass_material(
     look: &MaterialLook,
@@ -208,16 +215,15 @@ pub(in crate::scene) fn grass_material(
     layers: &LayerNames,
     tiles: DetailTiles,
 ) -> Material {
-    let textures = [
-        layers.land_macro,
-        layers.land_mask,
-        detail,
-        layers.grass_normal,
-    ];
+    let textures = [layers.land_macro, layers.land_mask, layers.grass_normal];
+    let details = layers
+        .land_details
+        .map_or([detail; 4], |[b, c, d]| [detail, b, c, d]);
     multilayer(
         look,
         GRASS_FRESNEL,
         textures,
+        details,
         (tiles.grass_m, grass_normal_mult()),
     )
 }

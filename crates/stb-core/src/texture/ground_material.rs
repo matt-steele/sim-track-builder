@@ -1,10 +1,10 @@
 //! The ground material a track chooses for its land (T-216): living lawn, or the dry
 //! dirt and scrub of an arid site, each backed by a bundled CC0 library texture; or the
 //! user's own site photo (T-218), whose colour comes from the photo and whose detail is
-//! only a fine near-white grain.
+//! the lawn's pattern in grey (T-241).
 
 use super::library::LibraryTexture;
-use super::{Image, flatten, grain};
+use super::{Image, flatten, neutral};
 
 /// What a track's land and grass areas look like.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -65,12 +65,18 @@ impl GroundMaterial {
     }
 
     /// The material's detail image, `side` pixels square: its library texture with the
-    /// slow blotches that show its repeat taken out (T-235), or for the site photo a
-    /// near-white grain that only roughens the photo's colour.
+    /// slow blotches that show its repeat taken out (T-235). For the site photo it is the
+    /// lawn without its colour ([`neutral`], T-241): the photo's colour must not be
+    /// tinted twice, and the photo's other classes bring their own details.
     #[must_use]
     pub fn detail(self, side: u32) -> Image {
-        self.library_texture()
-            .map_or_else(|| grain(side), |texture| flatten(&texture.square(side)))
+        let texture = self.library_texture().unwrap_or(LibraryTexture::Grass);
+        let flat = flatten(&texture.square(side));
+        if self.needs_photo() {
+            neutral(&flat)
+        } else {
+            flat
+        }
     }
 
     /// Whether the material takes its colour from the track's background photo.

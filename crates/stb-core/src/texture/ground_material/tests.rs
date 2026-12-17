@@ -39,12 +39,20 @@ fn every_material_has_a_label_and_its_own_library_texture() {
 }
 
 #[test]
-fn the_site_photo_brings_its_own_colour_over_a_grain() {
+fn the_site_photo_brings_its_own_colour_over_a_grey_lawn_pattern() {
     assert!(GroundMaterial::SitePhoto.needs_photo());
     assert!(!GroundMaterial::Lawn.needs_photo());
     assert_eq!(GroundMaterial::SitePhoto.library_texture(), None);
-    // Its detail is the near-white grain, not a scan.
-    assert_eq!(GroundMaterial::SitePhoto.detail(8), grain(8));
+    // Its detail is the lawn's pattern in grey, so it does not tint the photo.
+    let lawn = flatten(&LibraryTexture::Grass.square(8));
+    assert_eq!(GroundMaterial::SitePhoto.detail(8), neutral(&lawn));
+    assert!(
+        GroundMaterial::SitePhoto
+            .detail(8)
+            .rgba()
+            .chunks_exact(4)
+            .all(|p| p[0] == p[1] && p[1] == p[2])
+    );
     assert_eq!(
         GroundMaterial::Scrub.detail(8),
         flatten(&LibraryTexture::Scrub.square(8))

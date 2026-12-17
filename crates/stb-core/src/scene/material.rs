@@ -216,7 +216,7 @@ pub(super) fn material_of(surface: Surface) -> i32 {
 /// textures follow: each surface's own, then the layers it uses. Road and grass
 /// details repeat every `tiles`.
 pub(super) fn scene_materials(
-    assets: SceneAssets,
+    mut assets: SceneAssets,
     tiles: DetailTiles,
     with_areas: bool,
     with_kerbs: bool,
@@ -245,6 +245,7 @@ pub(super) fn scene_materials(
     }
     // Step 2: the textures, moved (not copied) in the same order: each surface's
     // own, then the layers it uses.
+    let land_details = assets.layers.land_details.take();
     let [
         road_macro,
         road_mask,
@@ -267,6 +268,8 @@ pub(super) fn scene_materials(
         land_mask,
         grass_nm,
     ];
+    // The land's photo-picked details (T-241), after the layers the land always has.
+    textures.extend(land_details.into_iter().flatten());
     if let Some(a) = areas {
         textures.extend([a.runoff, a.gravel, a.sand, grain, grain_nm, flat_nm, maps]);
     }
