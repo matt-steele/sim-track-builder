@@ -16,11 +16,11 @@ scripts/context.sh kn5 schema   # plus only the log lines on your topic
 | Path | What it is |
 | --- | --- |
 | `contract/` | The pinned schema (`PIN.json` + `schema/`), the example document and the fixtures (`.stbtrack` sources and AC export zips, built from STB at the commit in `PIN.json`). Never edit the schema here. |
-| `src/stb_plus/core/` | Core library, no `bpy`: kn5, AI and ini readers, package sources (folder or zip), naming rules, surface height queries. |
+| `src/stb_plus/core/` | Core library, no `bpy`: kn5 reader and writer, AI and ini readers, package sources (folder or zip), naming rules, surface height queries. |
 | `src/stb_plus/contract/` | Pin check and document validation (schema plus rules the schema cannot express). |
-| `src/stb_plus/build/` | No `bpy`: road grid from the centreline, conformance to the physics road, physics meshes and their hashes, the build plan Blender turns into objects. |
+| `src/stb_plus/build/` | No `bpy`: road grid from the centreline, conformance to the physics road, physics meshes and their hashes, the build plan Blender turns into objects, the polished kn5 and the package export with its output checks. |
 | `src/stb_plus/blender/` | The thin Blender layer (imports `bpy`): objects, Tier 1 materials, AO bake, the headless pipeline and its checks. Covered by the Blender CI job, not by unit tests. |
-| `src/stb_plus/cli.py` | `stb-plus validate` and `stb-plus inspect`. |
+| `src/stb_plus/cli.py` | `stb-plus validate`, `stb-plus inspect` and `stb-plus export`. |
 | `scripts/blender/` | `pins.env` (pinned Blender and checksum), `fetch.sh`, `build.sh` and the Blender entry script. |
 | `scripts/` | Chores and repository checks (`scripts/checks/`). |
 | `docs/DECISIONS.md` | Reversible choices: date, choice, alternatives, why. |
@@ -36,7 +36,8 @@ Each folder under `src/stb_plus/` is a category with one public entry point (its
 | Run every CI gate before pushing | `scripts/check-all.sh` (`--fast` skips tests, `--list` lists gates) |
 | Validate a document | `stb-plus validate path/to/doc.json` |
 | Summarise an export | `stb-plus inspect contract/fixtures/ac-export/cholla_ridge_ac.zip` |
-| Build a .blend headlessly | `scripts/blender/build.sh DOC.json PACKAGE.zip out/track.blend` (fetches the pinned Blender into `.blender/`; `BLENDER=` to use another) |
+| Export the polished AC package | `stb-plus export DOC.json PACKAGE.zip out/` (writes and checks `out/<track id>/`; refuses an existing folder) |
+| Build a .blend headlessly | `scripts/blender/build.sh DOC.json PACKAGE.zip out/track.blend` (fetches the pinned Blender into `.blender/`; `BLENDER=` to use another; also writes the package to `out/<track id>/`) |
 
 ## Rules that CI enforces
 

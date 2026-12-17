@@ -1,0 +1,150 @@
+"""Writing the polished package and checking it read back (FR-13, FR-22).
+
+The checks are run on good output and on deliberately broken output, each of which
+must be flagged (dev bible: prove a validator on known-bad input).
+"""
+
+import json
+from dataclasses import replace
+
+import numpy as np
+import pytest
+
+from builders import package_files, write_folder
+from stb_plus.build import (
+    ROAD_GROUP,
+    export_package,
+    export_track,
+    output_problems,
+    physics_meshes,
+    prepare,
+)
+from stb_plus.build.output_check import coverage_problems, road_problems
+from stb_plus.core import load_package, open_source, read_kn5
+from stb_plus.core.source import FolderSource
+from test_build_kn5_export import _document
+
+HIDDEN = frozenset({"1ROAD0"})
+
+
+@pytest.fixture
+def exported(tmp_path):
+    """(source package, written package, report) for the demo track."""
+    source = FolderSource(write_folder(tmp_path / "src" / "demo", package_files()))
+    package = load_package(source)
+    report = export_package(prepare(_document(), package), package, source, tmp_path / "out")
+    return package, load_package(open_source(report.folder)), report
+
+
+def test_export_writes_every_file_and_passes(exported):
+    before, after, report = exported
+    assert report.passed, report.problems
+    assert report.folder.name == "demo"
+    assert report.hidden == ["1ROAD0"]
+    assert report.as_dict()["roadChunks"] == 1
+    assert [f.path for f in after.files] == [f.path for f in before.files]
+    assert output_problems(before, after, HIDDEN) == []
+
+
+def test_export_refuses_an_existing_folder(exported, tmp_path):
+    before, _, report = exported
+    source = FolderSource(tmp_path / "src" / "demo")
+    with pytest.raises(FileExistsError):
+        export_package(prepare(_document(), before), before, source, report.folder.parent)
+
+
+def _with_root(package, change):
+    """The package with its only model's root node passed through `change`."""
+    model = package.models[0]
+    kn5 = replace(model.kn5, root=change(model.kn5.root))
+    return replace(package, models=(replace(model, kn5=kn5),))
+
+
+def _swap_child(name, change):
+    """A root change that replaces the child called `name` with `change(child)`."""
+
+    def apply(root):
+        children = tuple(change(c) if c.name == name else c for c in root.children)
+        return replace(root, children=children)
+
+    return apply
+
+
+def test_flags_a_drawn_replaced_mesh_and_a_changed_physics_record(exported):
+    before, after, _ = exported
+    drawn = _with_root(
+        after, _swap_child("1ROAD0", lambda n: replace(n, mesh=replace(n.mesh, visible=True)))
+    )
+    assert "physics mesh 1ROAD0 is replaced but still drawn" in output_problems(
+        before, drawn, HIDDEN
+    )
+    moved = _with_root(after, _swap_child("1ROAD0", lambda n: replace(n, raw=n.raw + b"x")))
+    assert "physics mesh 1ROAD0 changed" in output_problems(before, moved, HIDDEN)
+
+
+def test_flags_changed_markers_and_a_missing_road(exported):
+    before, after, _ = exported
+    marker = _with_root(after, _swap_child("TREES_0", lambda n: replace(n, raw=b"other")))
+    assert "node TREES_0 changed or missing" in output_problems(before, marker, HIDDEN)
+    no_road = _with_root(after, lambda r: replace(r, children=r.children[:-1]))
+    assert f"no {ROAD_GROUP} group in the output" in output_problems(before, no_road, HIDDEN)
+
+
+def test_flags_physical_oversized_and_misplaced_road_chunks(exported):
+    before, after, _ = exported
+    group = after.models[0].kn5.root.children[-1]
+    chunk = group.children[0]
+
+    def with_chunk(new):
+        return _with_root(after, _swap_child(ROAD_GROUP, lambda g: replace(g, children=(new,))))
+
+    physical = with_chunk(replace(chunk, name="1ROAD_polish"))
+    assert "road chunk 1ROAD_polish would be physical" in road_problems(physical, [])
+    big = np.zeros((70000, 11), dtype=np.float32)
+    oversized = with_chunk(replace(chunk, mesh=replace(chunk.mesh, vertices=big)))
+    assert "road chunk polish_road_000 has 70000 vertices" in road_problems(oversized, [])
+    shifted = chunk.mesh.vertices.copy()
+    shifted[:, 0] += 100.0
+    away = replace(chunk, mesh=replace(chunk.mesh, vertices=shifted))
+    problems = output_problems(before, with_chunk(away), HIDDEN)
+    assert any("hidden triangles uncovered" in p for p in problems)
+
+
+def test_coverage_passes_when_the_road_covers_the_hidden_mesh(exported):
+    _, after, _ = exported
+    hidden = [m for m in physics_meshes(after) if m.node.name in HIDDEN]
+    chunks = list(after.models[0].kn5.root.children[-1].children)
+    # The demo road (x 1..7, z 3..7) covers both triangle centres of the 10 m quad.
+    assert coverage_problems(chunks, hidden) == []
+
+
+def test_flags_missing_changed_and_unexpected_files(exported):
+    before, after, _ = exported
+    files = list(after.files)
+    changed = replace(files[-1], sha256="0" * 64)
+    extra = replace(files[0], path="extra.txt")
+    broken = replace(after, files=(*files[1:-1], changed, extra))
+    problems = output_problems(before, broken, HIDDEN)
+    assert f"file {files[0].path} missing" in problems
+    assert "unexpected file extra.txt" in problems
+    assert f"file {files[-1].path} changed" in problems
+
+
+def test_export_track_writes_nothing_when_the_road_does_not_fit(tmp_path):
+    source = write_folder(tmp_path / "src" / "demo", package_files())
+    document = _document()
+    for sample in document["centreline"]["samples"]:
+        sample["p"][0] += 50.0  # off the physics road
+    report = export_track(document, source, tmp_path / "out")
+    assert report == {"conform": report["conform"], "export": None, "passed": False}
+    assert not (tmp_path / "out").exists()
+
+
+def test_export_track_reports_a_passing_export(tmp_path):
+    source = write_folder(tmp_path / "src" / "demo", package_files())
+    report = export_track(_document(), source, tmp_path / "out")
+    assert report["passed"] is True
+    assert report["export"]["folder"] == "demo"
+    json.dumps(report)
+    written = read_kn5((tmp_path / "out" / "demo" / "demo.kn5").read_bytes())
+    assert written.root.children[-1].name == ROAD_GROUP

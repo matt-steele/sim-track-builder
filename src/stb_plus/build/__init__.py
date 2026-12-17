@@ -5,6 +5,7 @@ Public entry point of the `build` category; no Blender dependency.
 
 from stb_plus.build.axes import from_blender, to_blender
 from stb_plus.build.conform import DEFAULT_TOLERANCE_M, ConformReport, conform
+from stb_plus.build.export import ExportReport, export_package, export_track
 from stb_plus.build.kn5_export import (
     REPLACED_SURFACES,
     PolishedModel,
@@ -14,6 +15,7 @@ from stb_plus.build.kn5_export import (
     road_material,
 )
 from stb_plus.build.kn5_road import ROAD_GROUP, chunk_node_name, road_group
+from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import (
     PhysicsMesh,
     driving_surface,
@@ -31,6 +33,7 @@ __all__ = [
     "ROAD_GROUP",
     "BuildPlan",
     "ConformReport",
+    "ExportReport",
     "MeshData",
     "PhysicsMesh",
     "PolishedModel",
@@ -39,9 +42,12 @@ __all__ = [
     "chunk_rows",
     "conform",
     "driving_surface",
+    "export_package",
+    "export_track",
     "from_blender",
     "grid_faces",
     "hide_meshes",
+    "output_problems",
     "passthrough_problems",
     "physics_manifest",
     "physics_meshes",

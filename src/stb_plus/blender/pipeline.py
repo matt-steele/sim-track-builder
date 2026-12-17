@@ -3,7 +3,8 @@
 Run inside Blender (see `scripts/blender/build.sh`). Steps: check the document's
 version, prepare the plan (outside-Blender logic), create the scene, apply Tier 1
 materials, bake AO, save, then reopen the saved file and check that every physics
-mesh came through unchanged.
+mesh came through unchanged. Last, the polished AC package is written beside the
+`.blend` (in a folder named after the track) and checked.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ import numpy as np
 from stb_plus.blender import materials
 from stb_plus.blender.bake import AO_ATTRIBUTE, bake_ao
 from stb_plus.blender.objects import collection, mesh_object, mesh_vertices
-from stb_plus.build import BuildPlan, passthrough_problems, prepare
+from stb_plus.build import BuildPlan, export_package, passthrough_problems, prepare
 from stb_plus.core import load_package, open_source
 
 SUPPORTED_MAJOR = 0
@@ -47,7 +48,9 @@ def run(options: BuildOptions) -> dict[str, Any]:
     # Step 1: inputs and the plan.
     document = json.loads(options.document.read_text(encoding="utf-8"))
     _check_version(document)
-    plan = prepare(document, load_package(open_source(options.package)))
+    source = open_source(options.package)
+    package = load_package(source)
+    plan = prepare(document, package)
     # Step 2: a clean scene, filled from the plan, baked and saved.
     bpy.ops.wm.read_factory_settings(use_empty=True)
     road, physics = _populate(plan)
@@ -57,6 +60,8 @@ def run(options: BuildOptions) -> dict[str, Any]:
     bpy.ops.wm.save_as_mainfile(filepath=str(options.output))
     # Step 3: reopen what was saved and check the physics meshes and the road.
     problems = verify(options.output, plan, baked=options.bake)
+    # Step 4: the polished AC package, written from the plan and read back to check.
+    export = export_package(plan, package, source, options.output.parent)
     report = {
         "output": options.output.name,
         "trackId": document["meta"]["trackId"],
@@ -64,8 +69,9 @@ def run(options: BuildOptions) -> dict[str, Any]:
         "physicsMeshes": len(plan.physics),
         "visualMeshes": len(plan.visual),
         "conform": asdict(plan.conform) | {"passed": plan.conform.passed},
+        "export": export.as_dict(),
         "problems": problems,
-        "passed": plan.conform.passed and not problems,
+        "passed": plan.conform.passed and not problems and export.passed,
         "seconds": round(time.monotonic() - started, 1),
     }
     report_path = options.output.with_suffix(".report.json")
