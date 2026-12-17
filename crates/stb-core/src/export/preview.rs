@@ -134,6 +134,9 @@ fn paint_triangle(
 
 /// Draws the scene `kn5` from above in `view`, for `ui/preview.png`.
 ///
+/// Node transforms are ignored: every surface mesh must hang under the identity root, as
+/// the scene builder places them (only markers carry matrices, and they are skipped).
+///
 /// # Panics
 /// Never for a valid view; the image is sized from the view.
 #[must_use]

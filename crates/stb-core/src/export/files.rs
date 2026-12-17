@@ -304,10 +304,14 @@ pub fn build_track_files_with_macro(
     let kn5_name = format!("{id}.{KN5_EXTENSION}");
     // The scene is kept until the preview picture has been drawn from it.
     let kn5 = build_scene(line, &spec.scene, assets)?;
+    let kn5_bytes = write_kn5(&kn5)?;
+    // Draw the pictures now so the scene can be dropped before the other files are built.
+    let ui = ui_images(line, &kn5)?;
+    drop(kn5);
     let mut files = vec![
         TrackFile {
             path: kn5_name.clone(),
-            bytes: write_kn5(&kn5)?,
+            bytes: kn5_bytes,
         },
         text_file(MODELS_INI, models_ini(&[&kn5_name])),
         text_file(SURFACES_INI, surfaces_ini(&Surface::ALL)),
@@ -329,7 +333,7 @@ pub fn build_track_files_with_macro(
         files.push(text_file(SECTIONS_INI, sections_ini(&spec.sections)));
     }
     files.extend(map_files(line)?);
-    files.extend(ui_images(line, &kn5)?);
+    files.extend(ui);
     Ok(TrackFiles {
         id: id.clone(),
         files,
