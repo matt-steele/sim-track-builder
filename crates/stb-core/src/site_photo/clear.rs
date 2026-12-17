@@ -124,7 +124,11 @@ fn blurred_ground(rgba: &[u8], side: u32, covered: &[bool]) -> Vec<[f32; 3]> {
     let mut out = vec![[0.0_f32; 3]; covered.len()];
     for row in 0..n {
         for column in 0..n {
-            // Step 1: add up the uncovered pixels of the box.
+            // Step 1: a covered pixel's own entry is never read, so skip it.
+            if covered[(row * n + column) as usize] {
+                continue;
+            }
+            // Step 2: add up the uncovered pixels of the box.
             let (mut sum, mut count) = ([0.0_f32; 3], 0.0_f32);
             for y in (row - BLUR_RADIUS_PX).max(0)..=(row + BLUR_RADIUS_PX).min(n - 1) {
                 for x in (column - BLUR_RADIUS_PX).max(0)..=(column + BLUR_RADIUS_PX).min(n - 1) {
@@ -137,7 +141,7 @@ fn blurred_ground(rgba: &[u8], side: u32, covered: &[bool]) -> Vec<[f32; 3]> {
                     }
                 }
             }
-            // Step 2: their mean (a box with none keeps zero and is never read).
+            // Step 3: their mean (a box with none keeps zero and is never read).
             out[(row * n + column) as usize] = sum.map(|s| s / count.max(1.0));
         }
     }
@@ -155,10 +159,9 @@ fn nearest_ground(covered: &[bool], side: u32) -> Vec<u32> {
         .map(|(i, &hidden)| if hidden { NONE } else { i as u32 })
         .collect();
     // Step 2: one pass from the top left and one from the bottom right.
-    let (forward, backward): (Vec<i64>, Vec<i64>) =
-        ((0..n * n).collect(), (0..n * n).rev().collect());
-    for order in [forward, backward] {
-        for i in order {
+    for backwards in [false, true] {
+        for step in 0..n * n {
+            let i = if backwards { n * n - 1 - step } else { step };
             let (column, row) = (i % n, i / n);
             let mut best = nearest[i as usize];
             for (dx, dy) in NEIGHBOURS {

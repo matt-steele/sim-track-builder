@@ -2,7 +2,7 @@
 
 **Done when:** on a track with a site photo, the land under our road's edge takes the ground colour beside it, so the photo's own road, kerbs and lines do not show next to our road, in the export and the 3D preview
 
-**Status:** in progress (PR pending)
+**Status:** merged (PR #403; memory and time follow-up in the wrap-up PR)
 
 ## What exists now
 
