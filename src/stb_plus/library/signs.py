@@ -44,6 +44,32 @@ TEXT_SPAN = 0.8
 """Widest a string of digits may be, as a share of the board's width."""
 DIGIT_STROKE = 0.17
 """Digit line width as a share of the digit height."""
+BOLD_STROKE = 0.21
+"""Braking board digit line width: heavy, to read at speed (T-92)."""
+BOLD_HEIGHT = 0.56
+"""Braking board digit height: with the heavy stroke, about two thirds of the board."""
+
+
+@dataclass(frozen=True)
+class BoardStyle:
+    """How a number board is painted: ground and ink colours, border share, digit stroke.
+
+    `border` is the border band as a share of the shorter side (0 for none);
+    `digit_height` the digits' height as a share of the board's, when the width allows.
+    """
+
+    ground: tuple[int, int, int]
+    ink: tuple[int, int, int]
+    border: float = BORDER
+    stroke: float = DIGIT_STROKE
+    digit_height: float = DIGIT_HEIGHT
+
+
+MARSHAL_STYLE = BoardStyle(MARSHAL_ORANGE, PAINT_WHITE)
+"""Marshal post number boards: white digits in a white border on orange."""
+DISTANCE_STYLE = BoardStyle(PAINT_WHITE, PAINT_BLACK, 0.0, BOLD_STROKE, BOLD_HEIGHT)
+"""Braking boards as real circuits paint them (T-92): heavy black digits on white, no
+border; the digits fill most of the board."""
 
 
 @dataclass(frozen=True)
@@ -81,23 +107,24 @@ def weathered(image: np.ndarray, seed: int = SEED) -> np.ndarray:
 
 
 def number_board(
-    size: tuple[int, int], text: str, colours: tuple[tuple[int, int, int], ...], seed: int = SEED
+    size: tuple[int, int], text: str, style: BoardStyle, seed: int = SEED
 ) -> np.ndarray:
-    """A board (h, w, 3) uint8 with a border and centred digits, weathered by `seed`.
+    """A board (h, w, 3) uint8 painted in `style` with centred digits, weathered by `seed`.
 
-    `colours` is (ground, border and digits). The digits fill `DIGIT_HEIGHT` of the
-    height, or less so the string spans at most `TEXT_SPAN` of the width.
+    The digits fill the style's `digit_height` of the height, or less so the string
+    spans at most `TEXT_SPAN` of the width.
     """
     width, height = size
-    ground, ink = (np.array(c, dtype=np.float64) for c in colours)
-    # Step 1: the ground with a border band all round.
+    ground, ink = (np.array(c, dtype=np.float64) for c in (style.ground, style.ink))
+    # Step 1: the ground, with a border band all round when the style has one.
     image = np.empty((height, width, 3))
     image[:] = ground
-    band = max(1, round(BORDER * min(width, height)))
-    image[:band], image[-band:], image[:, :band], image[:, -band:] = ink, ink, ink, ink
+    if style.border > 0:
+        band = max(1, round(style.border * min(width, height)))
+        image[:band], image[-band:], image[:, :band], image[:, -band:] = ink, ink, ink, ink
     # Step 2: the digits as anti-aliased strokes, blended over the ground.
-    digit = min(DIGIT_HEIGHT * height, TEXT_SPAN * width / text_width(text))
-    coverage = draw_text((height, width), text, (width / 2.0, height / 2.0, digit), DIGIT_STROKE)
+    digit = min(style.digit_height * height, TEXT_SPAN * width / text_width(text))
+    coverage = draw_text((height, width), text, (width / 2.0, height / 2.0, digit), style.stroke)
     image = image * (1.0 - coverage[:, :, None]) + ink * coverage[:, :, None]
     return weathered(np.rint(image).astype(np.uint8), seed)
 
@@ -124,7 +151,7 @@ def marshal_boards() -> np.ndarray:
     """Every marshal post number, 1 up, one weathered orange board per atlas cell."""
     columns, rows = MARSHAL_GRID
     boards = [
-        number_board(MARSHAL_SIZE, str(n), (MARSHAL_ORANGE, PAINT_WHITE), SEED + n)
+        number_board(MARSHAL_SIZE, str(n), MARSHAL_STYLE, SEED + n)
         for n in range(1, columns * rows + 1)
     ]
     return atlas(boards, MARSHAL_GRID)
@@ -166,15 +193,15 @@ def _bilinear(grid: np.ndarray, ys: np.ndarray, xs: np.ndarray) -> np.ndarray:
 
 def _distance(metres: int) -> Callable[[], np.ndarray]:
     """The drawing of the distance board for `metres`."""
-    return lambda: number_board(DISTANCE_SIZE, str(metres), (PAINT_WHITE, PAINT_BLACK))
+    return lambda: number_board(DISTANCE_SIZE, str(metres), DISTANCE_STYLE)
 
 
 DISTANCES_M = (300, 200, 100, 50)
 """Distance boards drawn, metres before the braking point."""
 
 
-DISTANCE_SIZE = (256, 256)
-"""Distance board texture size (the board is 1.0 by 0.9 m)."""
+DISTANCE_SIZE = (512, 256)
+"""Distance board texture size (the board is 1.8 by 0.8 m, landscape as on real tracks)."""
 MARSHAL_SIZE = (256, 128)
 """Marshal board cell size (the board is 1.2 by 0.6 m)."""
 MARSHAL_GRID = (4, 8)
