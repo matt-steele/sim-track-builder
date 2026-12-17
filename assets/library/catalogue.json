@@ -7,6 +7,689 @@
   ],
   "materials": [
     {
+      "id": "ground_temperate",
+      "description": "Terrain in four layers for wet temperate tracks: R and G lush mown grass, B grass with dirt patches, A dark dry soil. The mask comes from the terrain stage.",
+      "use": "terrain",
+      "shader": "ksMultilayer_fresnel_nm",
+      "regions": [
+        "temperate"
+      ],
+      "tileM": 2.0,
+      "samplers": {
+        "txDiffuse": {
+          "track": "macro"
+        },
+        "txMask": {
+          "track": "mask"
+        },
+        "txDetailR": {
+          "pack": "surfaces_temperate",
+          "role": "grass"
+        },
+        "txDetailG": {
+          "pack": "surfaces_temperate",
+          "role": "grass"
+        },
+        "txDetailB": {
+          "pack": "surfaces_temperate",
+          "role": "scrub"
+        },
+        "txDetailA": {
+          "pack": "surfaces_temperate",
+          "role": "bare"
+        },
+        "txDetailNM": {
+          "pack": "surfaces_temperate",
+          "role": "detailNormal"
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.0,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0,
+        "multR": 0.1,
+        "multG": 0.1,
+        "multB": 0.1,
+        "multA": 0.1,
+        "magicMult": 1.0,
+        "fresnelC": 0.0,
+        "fresnelEXP": 1.0,
+        "fresnelMaxLevel": 0.0,
+        "tarmacSpecularMultiplier": 0.0,
+        "detailNMMult": 1024.0
+      }
+    },
+    {
+      "id": "ground_mediterranean",
+      "description": "Terrain for Mediterranean tracks: R and G dry yellow-green grass, B sparse grass on ochre dirt, A red stony soil.",
+      "use": "terrain",
+      "shader": "ksMultilayer_fresnel_nm",
+      "regions": [
+        "mediterranean"
+      ],
+      "tileM": 2.0,
+      "samplers": {
+        "txDiffuse": {
+          "track": "macro"
+        },
+        "txMask": {
+          "track": "mask"
+        },
+        "txDetailR": {
+          "pack": "surfaces_mediterranean",
+          "role": "grass"
+        },
+        "txDetailG": {
+          "pack": "surfaces_mediterranean",
+          "role": "grass"
+        },
+        "txDetailB": {
+          "pack": "surfaces_mediterranean",
+          "role": "scrub"
+        },
+        "txDetailA": {
+          "pack": "surfaces_mediterranean",
+          "role": "bare"
+        },
+        "txDetailNM": {
+          "pack": "surfaces_mediterranean",
+          "role": "detailNormal"
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.0,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0,
+        "multR": 0.1,
+        "multG": 0.1,
+        "multB": 0.1,
+        "multA": 0.1,
+        "magicMult": 1.0,
+        "fresnelC": 0.0,
+        "fresnelEXP": 1.0,
+        "fresnelMaxLevel": 0.0,
+        "tarmacSpecularMultiplier": 0.0,
+        "detailNMMult": 1024.0
+      }
+    },
+    {
+      "id": "ground_arid",
+      "description": "Terrain for desert tracks: R and G dry grass on dirt, B stony ground, A sandy gravel.",
+      "use": "terrain",
+      "shader": "ksMultilayer_fresnel_nm",
+      "regions": [
+        "arid"
+      ],
+      "tileM": 3.0,
+      "samplers": {
+        "txDiffuse": {
+          "track": "macro"
+        },
+        "txMask": {
+          "track": "mask"
+        },
+        "txDetailR": {
+          "pack": "surfaces_arid",
+          "role": "grass"
+        },
+        "txDetailG": {
+          "pack": "surfaces_arid",
+          "role": "grass"
+        },
+        "txDetailB": {
+          "pack": "surfaces_arid",
+          "role": "scrub"
+        },
+        "txDetailA": {
+          "pack": "surfaces_arid",
+          "role": "bare"
+        },
+        "txDetailNM": {
+          "pack": "surfaces_arid",
+          "role": "detailNormal"
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.0,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0,
+        "multR": 0.1,
+        "multG": 0.1,
+        "multB": 0.1,
+        "multA": 0.1,
+        "magicMult": 1.0,
+        "fresnelC": 0.0,
+        "fresnelEXP": 1.0,
+        "fresnelMaxLevel": 0.0,
+        "tarmacSpecularMultiplier": 0.0,
+        "detailNMMult": 1024.0
+      }
+    },
+    {
+      "id": "runoff_gravel_trap",
+      "description": "Gravel trap: fine rounded tan gravel, raked; no specular.",
+      "use": "runoff",
+      "shader": "ksPerPixelMultiMap_NMDetail",
+      "regions": [
+        "any"
+      ],
+      "tileM": 2.25,
+      "samplers": {
+        "txDiffuse": {
+          "track": "macro"
+        },
+        "txNormal": {
+          "flat": [
+            128,
+            128,
+            255,
+            255
+          ]
+        },
+        "txMaps": {
+          "flat": [
+            255,
+            255,
+            0,
+            255
+          ]
+        },
+        "txDetail": {
+          "pack": "surfaces_runoff",
+          "role": "gravelTrap"
+        },
+        "txNormalDetail": {
+          "pack": "surfaces_runoff",
+          "role": "gravelTrapNormal"
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.0,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0,
+        "useDetail": 1.0,
+        "detailUVMultiplier": 20.0,
+        "detailNormalBlend": 1.0
+      }
+    },
+    {
+      "id": "runoff_sand_trap",
+      "description": "Sand trap and beach run-off: dense fine sand.",
+      "use": "runoff",
+      "shader": "ksPerPixelMultiMap_NMDetail",
+      "regions": [
+        "any"
+      ],
+      "tileM": 1.8,
+      "samplers": {
+        "txDiffuse": {
+          "track": "macro"
+        },
+        "txNormal": {
+          "flat": [
+            128,
+            128,
+            255,
+            255
+          ]
+        },
+        "txMaps": {
+          "flat": [
+            255,
+            255,
+            0,
+            255
+          ]
+        },
+        "txDetail": {
+          "pack": "surfaces_runoff",
+          "role": "sandTrap"
+        },
+        "txNormalDetail": {
+          "pack": "surfaces_runoff",
+          "role": "sandTrapNormal"
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.0,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0,
+        "useDetail": 1.0,
+        "detailUVMultiplier": 20.0,
+        "detailNormalBlend": 1.0
+      }
+    },
+    {
+      "id": "service_road_limestone",
+      "description": "Compacted limestone service road and paths behind the barriers.",
+      "use": "service",
+      "shader": "ksPerPixelMultiMap_NMDetail",
+      "regions": [
+        "any"
+      ],
+      "tileM": 2.0,
+      "samplers": {
+        "txDiffuse": {
+          "track": "macro"
+        },
+        "txNormal": {
+          "flat": [
+            128,
+            128,
+            255,
+            255
+          ]
+        },
+        "txMaps": {
+          "flat": [
+            255,
+            255,
+            0,
+            255
+          ]
+        },
+        "txDetail": {
+          "pack": "surfaces_runoff",
+          "role": "serviceRoad"
+        },
+        "txNormalDetail": {
+          "pack": "surfaces_runoff",
+          "role": "serviceRoadNormal"
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.0,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0,
+        "useDetail": 1.0,
+        "detailUVMultiplier": 20.0,
+        "detailNormalBlend": 1.0
+      }
+    },
+    {
+      "id": "asphalt_fresh",
+      "description": "Freshly resurfaced asphalt, near black (albedo about 0.05): new run-off, a resurfaced sector.",
+      "use": "asphalt",
+      "shader": "ksPerPixelMultiMap_NMDetail",
+      "regions": [
+        "any"
+      ],
+      "tileM": 2.1,
+      "samplers": {
+        "txDiffuse": {
+          "track": "macro"
+        },
+        "txNormal": {
+          "flat": [
+            128,
+            128,
+            255,
+            255
+          ]
+        },
+        "txMaps": {
+          "flat": [
+            255,
+            255,
+            0,
+            255
+          ]
+        },
+        "txDetail": {
+          "pack": "surfaces_asphalt",
+          "role": "fresh"
+        },
+        "txNormalDetail": {
+          "pack": "surfaces_asphalt",
+          "role": "freshNormal"
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.1,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0,
+        "useDetail": 1.0,
+        "detailUVMultiplier": 20.0,
+        "detailNormalBlend": 1.0
+      }
+    },
+    {
+      "id": "asphalt_sealed",
+      "description": "Aged asphalt with black crack sealant: access roads, older run-off, paddock.",
+      "use": "asphalt",
+      "shader": "ksPerPixelMultiMap_NMDetail",
+      "regions": [
+        "any"
+      ],
+      "tileM": 3.0,
+      "samplers": {
+        "txDiffuse": {
+          "track": "macro"
+        },
+        "txNormal": {
+          "flat": [
+            128,
+            128,
+            255,
+            255
+          ]
+        },
+        "txMaps": {
+          "flat": [
+            255,
+            255,
+            0,
+            255
+          ]
+        },
+        "txDetail": {
+          "pack": "surfaces_asphalt",
+          "role": "sealed"
+        },
+        "txNormalDetail": {
+          "pack": "surfaces_asphalt",
+          "role": "sealedNormal"
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.1,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0,
+        "useDetail": 1.0,
+        "detailUVMultiplier": 20.0,
+        "detailNormalBlend": 1.0
+      }
+    },
+    {
+      "id": "asphalt_pit",
+      "description": "Dark pit-lane asphalt.",
+      "use": "asphalt",
+      "shader": "ksPerPixelMultiMap_NMDetail",
+      "regions": [
+        "any"
+      ],
+      "tileM": 2.0,
+      "samplers": {
+        "txDiffuse": {
+          "track": "macro"
+        },
+        "txNormal": {
+          "flat": [
+            128,
+            128,
+            255,
+            255
+          ]
+        },
+        "txMaps": {
+          "flat": [
+            255,
+            255,
+            0,
+            255
+          ]
+        },
+        "txDetail": {
+          "pack": "surfaces_asphalt",
+          "role": "pit"
+        },
+        "txNormalDetail": {
+          "pack": "surfaces_asphalt",
+          "role": "pitNormal"
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.1,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0,
+        "useDetail": 1.0,
+        "detailUVMultiplier": 20.0,
+        "detailNormalBlend": 1.0
+      }
+    },
+    {
+      "id": "asphalt_aged",
+      "description": "Old faded grey asphalt for service and public roads.",
+      "use": "asphalt",
+      "shader": "ksPerPixelMultiMap_NMDetail",
+      "regions": [
+        "any"
+      ],
+      "tileM": 4.04,
+      "samplers": {
+        "txDiffuse": {
+          "track": "macro"
+        },
+        "txNormal": {
+          "flat": [
+            128,
+            128,
+            255,
+            255
+          ]
+        },
+        "txMaps": {
+          "flat": [
+            255,
+            255,
+            0,
+            255
+          ]
+        },
+        "txDetail": {
+          "pack": "surfaces_asphalt",
+          "role": "aged"
+        },
+        "txNormalDetail": {
+          "pack": "surfaces_asphalt",
+          "role": "agedNormal"
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.08,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0,
+        "useDetail": 1.0,
+        "detailUVMultiplier": 20.0,
+        "detailNormalBlend": 1.0
+      }
+    },
+    {
+      "id": "runoff_paint_green",
+      "description": "Painted green asphalt run-off (modern GP tracks): green paint. Diffuse alpha 0 so the aged-asphalt grain multiplies the paint (as the road's AO does); brightness unverified in AC.",
+      "use": "runoff",
+      "shader": "ksPerPixelMultiMap_NMDetail",
+      "regions": [
+        "any"
+      ],
+      "tileM": 4.04,
+      "samplers": {
+        "txDiffuse": {
+          "flat": [
+            86,
+            132,
+            84,
+            0
+          ]
+        },
+        "txNormal": {
+          "flat": [
+            128,
+            128,
+            255,
+            255
+          ]
+        },
+        "txMaps": {
+          "flat": [
+            255,
+            255,
+            0,
+            255
+          ]
+        },
+        "txDetail": {
+          "pack": "surfaces_asphalt",
+          "role": "aged"
+        },
+        "txNormalDetail": {
+          "pack": "surfaces_asphalt",
+          "role": "agedNormal"
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.05,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0,
+        "useDetail": 1.0,
+        "detailUVMultiplier": 20.0,
+        "detailNormalBlend": 1.0
+      }
+    },
+    {
+      "id": "runoff_paint_blue",
+      "description": "Painted blue abrasive run-off band (Paul Ricard style). Diffuse alpha 0 so the aged-asphalt grain multiplies the paint (as the road's AO does); brightness unverified in AC.",
+      "use": "runoff",
+      "shader": "ksPerPixelMultiMap_NMDetail",
+      "regions": [
+        "any"
+      ],
+      "tileM": 4.04,
+      "samplers": {
+        "txDiffuse": {
+          "flat": [
+            52,
+            92,
+            168,
+            0
+          ]
+        },
+        "txNormal": {
+          "flat": [
+            128,
+            128,
+            255,
+            255
+          ]
+        },
+        "txMaps": {
+          "flat": [
+            255,
+            255,
+            0,
+            255
+          ]
+        },
+        "txDetail": {
+          "pack": "surfaces_asphalt",
+          "role": "aged"
+        },
+        "txNormalDetail": {
+          "pack": "surfaces_asphalt",
+          "role": "agedNormal"
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.05,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0,
+        "useDetail": 1.0,
+        "detailUVMultiplier": 20.0,
+        "detailNormalBlend": 1.0
+      }
+    },
+    {
+      "id": "runoff_paint_red",
+      "description": "Painted red abrasive run-off band. Diffuse alpha 0 so the aged-asphalt grain multiplies the paint (as the road's AO does); brightness unverified in AC.",
+      "use": "runoff",
+      "shader": "ksPerPixelMultiMap_NMDetail",
+      "regions": [
+        "any"
+      ],
+      "tileM": 4.04,
+      "samplers": {
+        "txDiffuse": {
+          "flat": [
+            168,
+            58,
+            48,
+            0
+          ]
+        },
+        "txNormal": {
+          "flat": [
+            128,
+            128,
+            255,
+            255
+          ]
+        },
+        "txMaps": {
+          "flat": [
+            255,
+            255,
+            0,
+            255
+          ]
+        },
+        "txDetail": {
+          "pack": "surfaces_asphalt",
+          "role": "aged"
+        },
+        "txNormalDetail": {
+          "pack": "surfaces_asphalt",
+          "role": "agedNormal"
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.05,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0,
+        "useDetail": 1.0,
+        "detailUVMultiplier": 20.0,
+        "detailNormalBlend": 1.0
+      }
+    },
+    {
       "id": "paint_white_line",
       "description": "Track-edge and grid paint: anti-skid white, slightly warm and never pure white (TRACKSIDE.md section 1).",
       "use": "paint",

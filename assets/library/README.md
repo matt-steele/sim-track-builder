@@ -9,6 +9,18 @@ props stages integrate it (tracker tickets).
 | `catalogue.json` | Material recipes on stock AC1 shaders: shader, every sampler (a pack role or a flat colour), every setting, regions, real tile size. | `scripts/checks/library.py` (`stb_plus.library.catalogue_problems`) |
 | `packs/<name>/` | Style packs in the same format as `assets/packs/` (`pack.json`, licence file, DDS textures). CC0 only. | `scripts/checks/licences.py` |
 
+## Packs
+
+| Pack | Roles | Use |
+| --- | --- | --- |
+| `surfaces_temperate` | grass, scrub, bare, detailNormal | `ground_temperate` (Spa, Silverstone, Nürburgring look) |
+| `surfaces_mediterranean` | grass, scrub, bare, detailNormal | `ground_mediterranean` (Barcelona, Mugello, Portimão) |
+| `surfaces_arid` | grass, scrub, bare, detailNormal | `ground_arid` (Bahrain, Cholla Ridge) |
+| `surfaces_runoff` | gravelTrap, sandTrap, serviceRoad (+ `Normal`) | gravel and sand traps, service roads |
+| `surfaces_asphalt` | fresh, sealed, pit, aged (+ `Normal`) | asphalt off the racing surface, painted run-off |
+
+Rebuild a pack from its pinned sources with `python scripts/assets/build_library_pack.py assets/library/packs/<name>`.
+
 Load it with `stb_plus.library.load_catalogue()`; `Catalogue.for_region("temperate")` lists the
 materials for a region (plus the ones tagged `any`).
 

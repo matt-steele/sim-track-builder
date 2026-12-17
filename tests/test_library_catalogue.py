@@ -88,6 +88,14 @@ def test_regions_filter_by_tag_and_any(library):
     assert ANY_REGION == "any"
 
 
+def test_track_sources_name_a_texture_the_stage_bakes(library):
+    material = _flat_material()
+    material["samplers"] = {"txDiffuse": {"track": "macro"}}
+    loaded = load_catalogue(library([material])).materials["m"]
+    assert loaded.samplers["txDiffuse"].track == "macro"
+    assert loaded.samplers["txDiffuse"].flat is None
+
+
 def test_pack_sources_resolve_and_alpha_shaders_need_bc3(library):
     good = _flat_material("good", "ksPerPixelAT")
     good["samplers"] = {"txDiffuse": {"pack": "p", "role": "b"}}
@@ -117,7 +125,11 @@ def test_pack_sources_resolve_and_alpha_shaders_need_bc3(library):
             "not in the library",
         ),
         (lambda m: m["samplers"].update(txDiffuse={"pack": "p", "role": "z"}), "has no role 'z'"),
-        (lambda m: m["samplers"].update(txDiffuse={"file": "x.dds"}), "must be {'pack', 'role'}"),
+        (
+            lambda m: m["samplers"].update(txDiffuse={"file": "x.dds"}),
+            "must be {'pack', 'role'}, {'flat'}",
+        ),
+        (lambda m: m["samplers"].update(txDiffuse={"track": "sky"}), "track 'sky' is not one of"),
         (lambda m: m["properties"].pop("ksAmbient"), "properties"),
         (lambda m: m.update(properties=None), "properties None must be exactly"),
         (lambda m: m["properties"].update(ksAmbient=float("nan")), "ksAmbient must be a finite"),

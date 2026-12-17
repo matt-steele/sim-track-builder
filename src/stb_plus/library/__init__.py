@@ -17,6 +17,7 @@ from stb_plus.library.catalogue import (
     load_catalogue,
 )
 from stb_plus.library.shaders import ALPHA_SHADERS, SHADERS, ShaderSpec
+from stb_plus.library.textures import build_library_texture, shrink_to
 
 __all__ = [
     "ALPHA_SHADERS",
@@ -29,6 +30,8 @@ __all__ = [
     "LibraryMaterial",
     "SamplerSource",
     "ShaderSpec",
+    "build_library_texture",
     "catalogue_problems",
     "load_catalogue",
+    "shrink_to",
 ]
