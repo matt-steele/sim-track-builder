@@ -21,7 +21,7 @@ from stb_plus.build.physics import (
     physics_meshes,
     require_origin,
 )
-from stb_plus.build.road import chunk_rows, grid_faces, road_grid
+from stb_plus.build.road import RoadGrid, chunk_rows, grid_faces, road_grid
 from stb_plus.core import BUILTIN_SURFACES, TrackPackage, classify_mesh
 
 ROAD_NAME_FORMAT = "road_{:03d}"
@@ -41,13 +41,17 @@ class MeshData:
 
 @dataclass(frozen=True)
 class BuildPlan:
-    """The road chunks, physics meshes and visual meshes, plus the checks' inputs."""
+    """The road chunks, physics meshes and visual meshes, plus the checks' inputs.
+
+    `grid` is the conformed road in the kn5 frame, which the kn5 export writes from.
+    """
 
     road: list[MeshData]
     physics: list[MeshData]
     visual: list[MeshData]
     manifest: dict[str, str]
     conform: ConformReport
+    grid: RoadGrid
 
 
 def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
@@ -85,7 +89,8 @@ def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
         for m in meshes
         if m.node.mesh is not None
     ]
-    return BuildPlan(road, physics, visual_meshes(package), physics_manifest(meshes), report)
+    visual = visual_meshes(package)
+    return BuildPlan(road, physics, visual, physics_manifest(meshes), report, grid)
 
 
 def visual_meshes(package: TrackPackage) -> list[MeshData]:
