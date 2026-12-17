@@ -27,3 +27,4 @@ kn5 before: textures 100 MB (road AO 22.4, maps 11.2, wear normal 11.2, run-off 
 
 - `scripts/check-all.sh` types gate fails locally on numpy 2.5's stubs with mypy's `python_version = "3.11"` (also on main); `mypy --python-version 3.13` passes.
 - Not done: halving the road maps (visible gloss loss), low-detail rock variants (more bytes), merging `GroundProbe` into `SurfaceIndex`.
+- For the AC test window: textures that only hidden meshes sample are one-block grey stand-ins. Once the desert trees slice (#73) hides the editor's `TREES_` cards, their textures are trimmed too. Intended; if a hidden mesh ever shows grey in AC, this is why.
