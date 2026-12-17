@@ -7,8 +7,8 @@
 ## State
 
 1. Done: all three fixtures run from main `87b48e0` (and `33d84f6`); report `log/qa/2026-12-17-fixtures.md`; renders in the project files under `qa/`; tickets T-69 to T-75 in the tracker.
-2. PR 1/2 (#62): `stb_plus.visual`, `stb_plus.blender.snapshot`, `scripts/blender/snapshot.sh`, composite action `build-cholla`, workflow `visual-goldens.yml`, `scripts/goldens.sh`; the CI check runs with `--allow-missing`.
-3. PR 2/2 (after #62 is on main): `scripts/goldens.sh request <pr>`, adopt, look, commit the three goldens, drop `--allow-missing` from `ci.yml`.
+2. PR 1/2 (#62, merged): `stb_plus.visual`, `stb_plus.blender.snapshot`, `scripts/blender/snapshot.sh`, composite action `build-cholla`, workflow `visual-goldens.yml`, `scripts/goldens.sh`; the CI check runs with `--allow-missing`.
+3. PR 2/2 (this PR): `scripts/goldens.sh request <pr>`, adopt, look, commit the three goldens, drop `--allow-missing` from `ci.yml`.
 
 ## Handoff
 

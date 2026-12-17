@@ -4,7 +4,13 @@ import numpy as np
 import pytest
 
 from stb_plus.build import conform
-from stb_plus.build.conform import EDGE_REACH_M, centre_gaps, heights_under
+from stb_plus.build.conform import (
+    EDGE_REACH_M,
+    LEVEL_REACH_M,
+    centre_gaps,
+    heights_under,
+    level_hit,
+)
 from stb_plus.build.road import RoadGrid
 from stb_plus.core import SurfaceIndex
 
@@ -61,8 +67,42 @@ def test_a_gap_over_tolerance_fails():
     assert not report.passed
 
 
+def two_decks(low=0.0, high=8.6, half=10.0):
+    """A road at `low` with a bridge deck at `high` over the same ground (T-69)."""
+    under, over = plane(low, half), plane(high, half)
+    return SurfaceIndex(np.concatenate([under.triangles, over.triangles]))
+
+
+def test_the_road_under_a_bridge_stays_under_it_and_the_deck_stays_on_top():
+    # Regression for T-69: the lower road was lifted onto the deck 8.6 m above.
+    lower, low_report = conform(grid([-2, 0, 2], [0, 2], y=0.3), two_decks())
+    upper, high_report = conform(grid([-2, 0, 2], [0, 2], y=8.4), two_decks())
+    assert np.allclose(lower.positions[:, :, 1], 0.0)
+    assert np.allclose(upper.positions[:, :, 1], 8.6)
+    assert low_report.passed
+    assert high_report.passed
+    assert low_report.design_max_m == pytest.approx(0.3)
+
+
+def test_an_edge_pulled_in_under_a_bridge_finds_the_lower_road():
+    # The deck is wider than the lower road: the edges past it must not jump up to it.
+    lower, deck = plane(0.0), plane(8.6, half=30.0)
+    surface = SurfaceIndex(np.concatenate([lower.triangles, deck.triangles]))
+    xs = [-10.0 - EDGE_REACH_M / 2, 0, 10.0 + EDGE_REACH_M / 2]
+    road, report = conform(grid(xs, [0, 2], y=0.1), surface)
+    assert report.pulled_in == 4
+    assert np.allclose(road.positions[:, :, 1], 0.0)
+
+
+def test_level_hit_ignores_a_surface_beyond_the_level_reach():
+    surface = plane(height=5.0)
+    assert level_hit(surface, np.array([0.0, 5.0 - LEVEL_REACH_M / 2, 0.0])) is not None
+    assert level_hit(surface, np.array([0.0, 5.0 - LEVEL_REACH_M * 2, 0.0])) is None
+    assert level_hit(surface, np.array([50.0, 5.0, 0.0])) is None
+
+
 def test_heights_under_gives_nan_where_nothing_is_below():
-    heights = heights_under(plane(height=3.0), np.array([[0, 0, 0], [50, 0, 0]], float))
+    heights = heights_under(plane(height=3.0), np.array([[0, 2.5, 0], [50, 2.5, 0]], float))
     assert heights[0] == pytest.approx(3.0)
     assert np.isnan(heights[1])
 
