@@ -23,8 +23,7 @@ from stb_plus.scatter import (
     GroundProbe,
     ScatterBuild,
     Site,
-    build_scatter,
-    load_scatter_pack,
+    regional_scatter,
 )
 
 GROUND_SURFACES = frozenset({"GRASS"})
@@ -85,8 +84,11 @@ def track_scatter(
     barriers: list[EdgeMesh] | None = None,
     extras: GroundExtras | None = None,
 ) -> ScatterBuild:
-    """The default scatter pack placed on the built track (the plan's scatter call)."""
-    return build_scatter(load_scatter_pack(), scatter_site(grid, meshes, extras, barriers))
+    """The scatter of an untagged track placed on the built track.
+
+    The pack is the one its land cover (from `extras`) or the registry's default picks.
+    """
+    return regional_scatter((), scatter_site(grid, meshes, extras, barriers))
 
 
 def barrier_points(barriers: list[EdgeMesh]) -> np.ndarray:

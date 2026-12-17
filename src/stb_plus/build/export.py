@@ -95,6 +95,8 @@ class ExportReport:
     """Trackside props placed per rule."""
     runoff_meshes: int = 0
     """Run-off copies added to the kn5 (paved run-off, gravel and sand)."""
+    scatter_pack: dict[str, str] = field(default_factory=dict)
+    """The scatter pack the track's region picked, its region and why (empty: none)."""
 
     @property
     def passed(self) -> bool:
@@ -115,6 +117,7 @@ class ExportReport:
             "scatter": self.scatter,
             "props": self.props,
             "runoffMeshes": self.runoff_meshes,
+            "scatterPack": self.scatter_pack,
             "problems": self.problems,
             "passed": self.passed,
         }
@@ -168,7 +171,7 @@ def export_package(
         folder, *sizes, hidden, problems, baked, len(edges), preset.name, budget,
         *dressing_counts(plan),
     )  # fmt: skip
-    return replace(report, runoff_meshes=len(plan.runoff.meshes) if plan.runoff else 0)
+    return with_dressing_notes(report, plan)
 
 
 def size_report(written: dict[str, bytes], trimmed: int) -> dict[str, Any]:
@@ -199,6 +202,13 @@ def dressed(
     models = with_terrain(with_scatter(models, plan.scatter), plan.terrain)
     models = with_runoff(models, plan.runoff)
     return with_props(models, plan.props, look), (look.licences if look else {})
+
+
+def with_dressing_notes(report: ExportReport, plan: BuildPlan) -> ExportReport:
+    """`report` with the run-off copies' count and the scatter pack the region picked."""
+    runoff = len(plan.runoff.meshes) if plan.runoff else 0
+    choice = plan.scatter.choice if plan.scatter else None
+    return replace(report, runoff_meshes=runoff, scatter_pack=choice.summary() if choice else {})
 
 
 def dressing_counts(plan: BuildPlan) -> tuple[dict[str, int], dict[str, int]]:

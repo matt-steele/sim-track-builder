@@ -28,7 +28,13 @@ from stb_plus.build.kn5_scatter import scatter_kn5, scatter_material, scatter_no
 from stb_plus.build.scatter_site import barrier_points, wall_points
 from stb_plus.core import load_package, open_source
 from stb_plus.core.source import FolderSource
-from stb_plus.scatter import ScatterLook, build_scatter, load_scatter_pack
+from stb_plus.scatter import (
+    ScatterLook,
+    Site,
+    build_scatter,
+    load_scatter_pack,
+    regional_scatter,
+)
 from stb_plus.terrain import TerrainOptions, TerrainSources
 from test_build_kn5_export import _document
 
@@ -121,7 +127,14 @@ def test_export_adds_one_group_per_kind_with_stock_materials_and_the_licence(tmp
     for material in scatter_materials:
         assert set(material.samplers.values()) <= textures
         assert material.alpha_tested == (material.shader == "ksPerPixelAT")
-    assert (report.folder / "LICENSES" / "tier2_scatter_desert.txt").is_file()
+    # An untagged track with no land cover gets the registry's default pack.
+    assert report.scatter_pack == {
+        "pack": "tier2_scatter_temperate",
+        "region": "temperate",
+        "reason": "default",
+    }
+    assert report.as_dict()["scatterPack"] == report.scatter_pack
+    assert (report.folder / "LICENSES" / "tier2_scatter_temperate.txt").is_file()
     group = next(c for c in kn5.root.children if c.name == f"polish_scatter_{kinds[0]}")
     assert group.children[0].mesh.lod_out > 0  # the preset's distance for the group
 
@@ -236,3 +249,52 @@ def test_the_terrain_scatter_keeps_clear_of_the_props_footprints(tmp_path):
     for mesh in kept.scatter.meshes:
         gaps = np.hypot(*(mesh.positions[:, None, [0, 2]] - occupied[None]).transpose(2, 0, 1))
         assert gaps.min() > 0.5
+
+
+def _tagged(*tags):
+    document = _document()
+    document["meta"]["details"] = {"tags": list(tags)}
+    return document
+
+
+def test_the_track_s_tags_pick_its_scatter_pack(tmp_path):
+    package = _package(tmp_path)
+    desert = prepare(_tagged("circuit", "desert"), package).scatter
+    assert desert.choice.summary() == {
+        "pack": "tier2_scatter_desert",
+        "region": "arid",
+        "reason": "tags",
+    }
+    assert desert.pack.style.name == "tier2_scatter_desert"
+    coastal = prepare(_tagged("coastal"), package).scatter
+    assert coastal.pack.style.name == "tier2_scatter_temperate"
+    assert prepare(_document(), package).scatter.choice.reason == "default"
+
+
+def test_untagged_tracks_take_their_pack_from_the_land_cover_at_the_road(tmp_path):
+    package = _package(tmp_path)
+    plan = prepare(_document(), package)
+    meshes = physics_meshes(package)
+
+    def bare(x, z):
+        return np.full(len(x), 60, dtype=np.uint8)
+
+    site = scatter_site(plan.grid, meshes, GroundExtras(np.zeros((0, 3, 3)), bare))
+    built = regional_scatter((), site)
+    assert (built.choice.region, built.choice.reason) == ("arid", "land cover")
+    # Tags still come first.
+    assert regional_scatter(("coastal",), site).choice.region == "temperate"
+    # No land cover at all: the default.
+    plain = Site(site.ground, site.keepout, site.edges, site.edge_s, site.walls)
+    assert regional_scatter((), plain).choice.reason == "default"
+
+
+def test_the_terrain_scatter_keeps_the_pack_the_tags_picked(tmp_path):
+    package = _package(tmp_path)
+    plan = prepare(_tagged("desert"), package)
+    part = prepare_terrain(package, TerrainSources(), TerrainOptions(reach_m=200.0))
+    grown = with_terrain_scatter(replace(plan, terrain=part), package)
+    assert (grown.scatter.choice.region, grown.scatter.choice.reason) == ("arid", "tags")
+    # Without a first scatter there are no tags to keep: no land cover data, the default.
+    bare = with_terrain_scatter(replace(plan, terrain=part, scatter=None), package)
+    assert bare.scatter.choice.reason == "default"
