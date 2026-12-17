@@ -21,14 +21,18 @@ from stb_plus.build.kn5_export import PolishedModel, polished_models, replaced_m
 from stb_plus.build.kn5_props import with_props
 from stb_plus.build.kn5_road import ROAD_GROUP
 from stb_plus.build.kn5_scatter import scatter_licences, with_scatter
+from stb_plus.build.kn5_terrain import with_terrain
 from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import physics_meshes
 from stb_plus.build.plan import BuildPlan, prepare
 from stb_plus.build.props_look import props_look
-from stb_plus.build.road_look import default_look, licence_files
+from stb_plus.build.road_look import RoadLook, default_look, licence_files
+from stb_plus.build.terrain_check import terrain_problems
+from stb_plus.build.terrain_plan import prepare_terrain, terrain_licences
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
 from stb_plus.csp import csp_files
 from stb_plus.presets import default_preset, load_presets, with_lods
+from stb_plus.terrain import TerrainSources
 
 MODELS_INI = "models.ini"
 """File an AC track folder may carry; with `<track id>.kn5` it marks an earlier export."""
@@ -46,6 +50,8 @@ class ExportOptions:
     """Remove an earlier export of the track in the output folder first."""
     preset: str | None = None
     """Preset name (`low`, `medium`, `high`); None means the config's default."""
+    terrain: TerrainSources | None = None
+    """Sources of the terrain beyond the editor's ground; None builds no terrain."""
 
 
 @dataclass(frozen=True)
@@ -120,8 +126,7 @@ def export_package(
     # CSP config is additive (AC1 ignores `extension/`, FR-15); a source CSP file is kept.
     existing = set(source.paths())
     csp = csp_files(package, [m.kn5 for m in models], CSP_ALIASES)
-    added = licence_files(look) | (plan.edges.licence_files() if plan.edges else {})
-    added |= dressing | {p: d for p, d in csp.items() if p not in existing}
+    added = _licences(plan, look) | dressing | {p: d for p, d in csp.items() if p not in existing}
     # Step 2: every source file (models swapped for their polished bytes), then the licences.
     for relative in source.paths():
         data = written[relative] if relative in written else source.read(relative)
@@ -131,7 +136,7 @@ def export_package(
     # Step 3: read the folder back and check it against the source.
     after = load_package(open_source(folder))
     problems = output_problems(package, after, frozenset(hidden), added)
-    problems += build_problems(plan)
+    problems += build_problems(plan) + terrain_problems(after, plan.terrain is not None)
     cost = package_cost(after)
     problems += budget_problems(cost, preset)
     chunks = len(plan.road)
@@ -147,16 +152,26 @@ def export_package(
 def dressed(
     models: list[PolishedModel], plan: BuildPlan
 ) -> tuple[list[PolishedModel], dict[str, bytes]]:
-    """`models` with the plan's scatter and props added, and the licences their packs need."""
+    """`models` with the plan's scatter, terrain and props, and the props' pack licences.
+
+    The other packs' licences come from `_licences`.
+    """
     look = props_look(plan.props) if plan.props and plan.props.meshes else None
-    models = with_props(with_scatter(models, plan.scatter), plan.props, look)
-    return models, scatter_licences(plan.scatter) | (look.licences if look else {})
+    models = with_terrain(with_scatter(models, plan.scatter), plan.terrain)
+    return with_props(models, plan.props, look), (look.licences if look else {})
 
 
 def dressing_counts(plan: BuildPlan) -> tuple[dict[str, int], dict[str, int]]:
     """(scatter instances per kind, props per rule) of the plan; empty when absent."""
     scatter = plan.scatter.counts if plan.scatter else {}
     return scatter, plan.props.placement.counts() if plan.props else {}
+
+
+def _licences(plan: BuildPlan, look: RoadLook) -> dict[str, bytes]:
+    """The licence files of every pack the export draws with (road, edges, scatter, terrain)."""
+    edges = plan.edges.licence_files() if plan.edges else {}
+    scatter = scatter_licences(plan.scatter)
+    return licence_files(look) | edges | scatter | terrain_licences(plan.terrain)
 
 
 def build_problems(plan: BuildPlan) -> list[str]:
@@ -218,6 +233,8 @@ def export_track(
     source = open_source(package_path)
     package = load_package(source)
     plan = replace(prepare(document, package), preset=preset)
+    if options.terrain is not None:
+        plan = replace(plan, terrain=prepare_terrain(package, options.terrain))
     conform = {"afterMaxM": plan.conform.after_max_m, "passed": plan.conform.passed}
     if not plan.conform.passed:
         return {"conform": conform, "export": None, "passed": False}

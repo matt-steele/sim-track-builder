@@ -29,6 +29,7 @@ from stb_plus.build.kn5_export import (
 from stb_plus.build.kn5_props import with_props
 from stb_plus.build.kn5_road import ROAD_GROUP, chunk_node_name, road_group
 from stb_plus.build.kn5_scatter import scatter_licences, with_scatter
+from stb_plus.build.kn5_terrain import TERRAIN_GROUP, with_terrain
 from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import (
     PhysicsMesh,
@@ -58,6 +59,14 @@ from stb_plus.build.road_look import (
     road_textures,
 )
 from stb_plus.build.scatter_site import scatter_site, track_scatter
+from stb_plus.build.terrain_check import terrain_problems
+from stb_plus.build.terrain_plan import (
+    TerrainPart,
+    prepare_terrain,
+    terrain_licences,
+    terrain_objects,
+    terrain_sources,
+)
 
 __all__ = [
     "ATLAS_PX",
@@ -70,6 +79,7 @@ __all__ = [
     "REPLACED_SURFACES",
     "ROAD_GROUP",
     "STOCK_SHADERS",
+    "TERRAIN_GROUP",
     "BuildPlan",
     "ConformReport",
     "EdgeBuild",
@@ -84,6 +94,7 @@ __all__ = [
     "RoadGrid",
     "RoadLook",
     "Strip",
+    "TerrainPart",
     "build_edges",
     "chunk_node_name",
     "chunk_rows",
@@ -104,6 +115,7 @@ __all__ = [
     "physics_meshes",
     "polished_models",
     "prepare",
+    "prepare_terrain",
     "props_look",
     "props_objects",
     "remove_earlier_export",
@@ -118,6 +130,10 @@ __all__ = [
     "scatter_licences",
     "scatter_objects",
     "scatter_site",
+    "terrain_licences",
+    "terrain_objects",
+    "terrain_problems",
+    "terrain_sources",
     "to_blender",
     "track_dressing",
     "track_scatter",
@@ -125,4 +141,5 @@ __all__ = [
     "with_props",
     "with_road",
     "with_scatter",
+    "with_terrain",
 ]
