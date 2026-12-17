@@ -123,8 +123,7 @@ STYLES = (
 """Every run-off surface the export restyles, in the order its materials are appended.
 
 Paved run-off takes the crack-sealed asphalt (older run-off, TRACKSIDE.md section 3)
-with a green painted band 2 m wide behind the kerbs, rubber streaks near the road
-and desert dust far from it; gravel and sand take
+with rubber streaks near the road and desert dust far from it; gravel and sand take
 the traps' scans with tyre ruts; gravel is cooled a little so it reads apart from
 the warmer sand at a distance.
 """
