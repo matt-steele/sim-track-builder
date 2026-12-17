@@ -11,6 +11,7 @@ from stb_plus.terrain.build import (
     TerrainOptions,
     TerrainSources,
     build_terrain,
+    far_field,
     ring_distances,
 )
 from stb_plus.terrain.cover import (
@@ -22,7 +23,14 @@ from stb_plus.terrain.cover import (
 )
 from stb_plus.terrain.field import FieldError, GridField, heightmap_field
 from stb_plus.terrain.heights import HeightModel, smoothstep, terrain_heights
-from stb_plus.terrain.look import TerrainPaint, paint_terrain
+from stb_plus.terrain.horizon import (
+    HORIZON_MATERIAL,
+    HORIZON_REACH_M,
+    HORIZON_TEXTURE,
+    build_horizon,
+    mean_rgb,
+)
+from stb_plus.terrain.look import TerrainPaint, paint_horizon, paint_terrain
 from stb_plus.terrain.material import (
     MATERIAL_NAME,
     EditorGround,
@@ -36,6 +44,9 @@ from stb_plus.terrain.rings import convex_hull
 
 __all__ = [
     "DEFAULT_REACH_M",
+    "HORIZON_MATERIAL",
+    "HORIZON_REACH_M",
+    "HORIZON_TEXTURE",
     "LAYERS",
     "LAYER_OF_CLASS",
     "MATERIAL_NAME",
@@ -53,15 +64,19 @@ __all__ = [
     "TerrainOptions",
     "TerrainPaint",
     "TerrainSources",
+    "build_horizon",
     "build_terrain",
     "convex_hull",
     "default_terrain_look",
+    "far_field",
     "fit_frame",
     "ground_border",
     "heightmap_field",
     "layer_index",
     "layer_mask",
+    "mean_rgb",
     "outside_distance",
+    "paint_horizon",
     "paint_terrain",
     "ring_distances",
     "smoothstep",
