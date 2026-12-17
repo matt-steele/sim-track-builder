@@ -1,7 +1,7 @@
 """Blender entry point for the headless build (see scripts/blender/build.sh).
 
     blender -b --factory-startup --python scripts/blender/build_blend.py -- \
-        --document DOC.json --package TRACK.zip --output OUT.blend [--no-bake]
+        --document DOC.json --package TRACK.zip --output OUT.blend [--no-bake] [--terrain DIR]
 
 Exits 0 when the build passed its checks, 1 when a check failed, 2 on an error.
 """
@@ -26,6 +26,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--package", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--no-bake", action="store_true")
+    parser.add_argument("--terrain", type=Path, help="ingest artefact folder for the terrain")
     return parser.parse_args(argv[argv.index("--") + 1 :] if "--" in argv else [])
 
 
@@ -36,7 +37,10 @@ def main() -> int:
     from stb_plus.blender import BuildOptions, run  # noqa: PLC0415  why: needs SRC on the path
 
     try:
-        report = run(BuildOptions(args.document, args.package, args.output, bake=not args.no_bake))
+        options = BuildOptions(
+            args.document, args.package, args.output, bake=not args.no_bake, terrain=args.terrain
+        )
+        report = run(options)
     except Exception:  # why: any failure must reach the exit code, not hang Blender
         traceback.print_exc()
         return EXIT_ERROR

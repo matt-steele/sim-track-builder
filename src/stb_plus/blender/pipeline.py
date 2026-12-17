@@ -22,7 +22,7 @@ from typing import Any
 import bpy
 import numpy as np
 
-from stb_plus.blender import edges, materials, scatter
+from stb_plus.blender import edges, materials, scatter, terrain
 from stb_plus.blender.bake import AO_IMAGE, ATLAS_UV, add_uv_layer, ao_image, bake_ao
 from stb_plus.blender.objects import collection, mesh_object, mesh_vertices
 from stb_plus.build import (
@@ -34,11 +34,13 @@ from stb_plus.build import (
     export_package,
     passthrough_problems,
     prepare,
+    prepare_terrain,
     remove_earlier_export,
     road_atlas,
+    terrain_sources,
     worn_look,
 )
-from stb_plus.core import load_package, open_source
+from stb_plus.core import TrackPackage, load_package, open_source
 
 SUPPORTED_MAJOR = 0
 """Schema major version this build reads."""
@@ -56,6 +58,8 @@ class BuildOptions:
     package: Path
     output: Path
     bake: bool = True
+    terrain: Path | None = None
+    """Ingest artefact folder for the terrain's real heights and land cover."""
 
 
 def run(options: BuildOptions) -> dict[str, Any]:
@@ -68,12 +72,13 @@ def run(options: BuildOptions) -> dict[str, Any]:
     package = load_package(source)
     plan = prepare(document, package)
     look = worn_look(default_look(), plan.grid, source)
+    sources = terrain_sources(document, options.document.parent, options.terrain)
+    plan = replace(plan, terrain=prepare_terrain(package, sources))
     atlas = road_atlas(plan.grid, look.pack.textures["detail"].tile_m)
     # Step 2: a clean scene, filled from the plan, baked into the atlas and saved.
     bpy.ops.wm.read_factory_settings(use_empty=True)
     road, physics = _populate(plan, atlas, look)
-    edges.add_edges(plan)
-    scatter.add_scatter(plan)
+    _dress(plan, package)
     if options.bake:
         hidden = [o for o in physics if o.get("stb_surface") in HIDDEN_IN_BAKE]
         look = replace(look, ao=bake_ao(road, hidden))
@@ -105,6 +110,13 @@ def run(options: BuildOptions) -> dict[str, Any]:
     report_path = options.output.with_suffix(".report.json")
     report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report
+
+
+def _dress(plan: BuildPlan, package: TrackPackage) -> None:
+    """Adds the plan's Tier 2 dressing: kerbs and barriers, terrain and horizon, scatter."""
+    edges.add_edges(plan)
+    terrain.add_terrain(plan, package)
+    scatter.add_scatter(plan)
 
 
 def _atlas_report(atlas: RoadAtlas, look: RoadLook) -> dict[str, Any]:
@@ -184,6 +196,7 @@ def verify(path: Path, plan: BuildPlan, baked: bool) -> list[str]:
         wear = bpy.data.images.get(name)
         if wear is None or wear.packed_file is None:
             problems.append(f"wear image {name} is not in the saved file")
+    problems += terrain.missing(plan)
     problems += scatter.missing(plan)
     image = bpy.data.images.get(AO_IMAGE)
     if baked and (image is None or image.packed_file is None):
