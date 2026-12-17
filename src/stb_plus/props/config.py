@@ -39,6 +39,11 @@ class BoardRule:
     `min_boards` of `distances_m` with `margin_m` to spare (a countdown is never one
     lone board). Corners of at most `hairpin_radius_m` add a `hairpin_distance_m`
     board. The output check fails a board more than `tolerance_m` from its distance.
+
+    Boards stand where real ones do (T-107): `edge_gap_m` from the road edge, on run-off if
+    that is what lies there, and not behind the first barrier. The check takes a board back
+    onto the road only within `match_window_m` of its slot (T-101), so a section running
+    beside it is never mistaken for its own.
     """
 
     model_format: str
@@ -50,6 +55,8 @@ class BoardRule:
     hairpin_radius_m: float
     hairpin_distance_m: float
     tolerance_m: float
+    edge_gap_m: float
+    match_window_m: float
 
 
 @dataclass(frozen=True)

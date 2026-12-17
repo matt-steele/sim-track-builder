@@ -10,7 +10,7 @@
   "chunkM": 400.0,
   "overheadM": 4.5,
   "gantry": {"model": "start_gantry", "legM": 0.6, "maxSpanM": 45.0},
-  "brakingBoard": {"modelFormat": "distance_board_{}", "distancesM": [300, 200, 100], "minTurnDeg": 45.0, "marginM": 30.0, "maxRadiusM": 160.0, "minBoards": 2, "hairpinRadiusM": 60.0, "hairpinDistanceM": 50.0, "toleranceM": 2.0},
+  "brakingBoard": {"modelFormat": "distance_board_{}", "distancesM": [300, 200, 100], "minTurnDeg": 45.0, "marginM": 30.0, "maxRadiusM": 160.0, "minBoards": 2, "hairpinRadiusM": 60.0, "hairpinDistanceM": 50.0, "toleranceM": 2.0, "edgeGapM": 1.5, "matchWindowM": 50.0},
   "marshalPost": {"model": "marshal_post", "spacingM": 250.0, "cornerLookM": 300.0},
   "cone": {"model": "cone", "perPost": 2, "offsetM": 3.6},
   "grandstand": {"model": "grandstand", "count": 4, "gapM": 2.0},

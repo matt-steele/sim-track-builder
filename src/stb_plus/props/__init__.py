@@ -13,7 +13,7 @@ from stb_plus.props.check import props_problems
 from stb_plus.props.config import PLACEMENT_FILE, PropsConfigError, PropSettings, load_settings
 from stb_plus.props.fit import Footprint
 from stb_plus.props.meshes import PropsMesh, UvLayout, merge_props
-from stb_plus.props.place import PlacedProp, Placement, place_props
+from stb_plus.props.place import PlacedProp, Placement, Sites, place_props
 from stb_plus.props.run import PropsBuild, build_props, footprints
 from stb_plus.props.track import LEFT, RIGHT, Corner, Track, track_from
 
@@ -29,6 +29,7 @@ __all__ = [
     "PropsBuild",
     "PropsConfigError",
     "PropsMesh",
+    "Sites",
     "Track",
     "UvLayout",
     "build_props",

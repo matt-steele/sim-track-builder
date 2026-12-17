@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from props_oval import FOOTPRINTS, STRAIGHT_M, oval_site, oval_track
-from stb_plus.props import load_settings, place_props
+from stb_plus.props import Sites, load_settings, place_props
 from stb_plus.props.check import along, board_problems
 from stb_plus.props.fit import Ask, Footprint, first_fit, gaps, near, ray, to_world, yaw_of
 from stb_plus.props.place import (
@@ -45,7 +45,8 @@ def test_no_footprint_sample_is_over_keep_out_or_near_the_road():
         footprint = FOOTPRINTS[prop.model]
         world = to_world(footprint.samples(0.25), prop.position[None, [0, 2]], prop.yaw)[0]
         assert not site.keepout.probe(world[:, 0], world[:, 1]).hit.any(), prop
-        assert gaps(world[None], site.edges)[0] >= settings.edge_gap_m - 1e-9
+        gap = settings.braking_board.edge_gap_m if prop.rule == "braking_board" else None
+        assert gaps(world[None], site.edges)[0] >= (gap or settings.edge_gap_m) - 1e-9
     assert gantry_leg.reach_m == pytest.approx(np.hypot(0.3, 0.3))
 
 
@@ -198,3 +199,49 @@ def test_every_placed_board_measures_its_number_to_the_turn_in():
     # No corners to count down to: nothing to check.
     bare = replace(track, corners=())
     assert board_problems([late], bare, settings) == []
+
+
+def verge_placed():
+    sites = Sites(oval_site(), oval_site(verge=True))
+    return place_props(load_settings(), oval_track(), sites, FOOTPRINTS)
+
+
+def test_boards_stand_at_the_edge_on_run_off_and_nothing_else_does():
+    # T-107: the left of the main straight has run-off 0 to 7 m out, wall at 8 m.
+    settings, site = load_settings(), oval_site()
+    placement = verge_placed()
+    on_straight = [
+        p
+        for p in placement.props
+        if p.rule == "braking_board" and 100 < p.position[0] < 380 and p.position[2] < 0
+    ]
+    assert on_straight
+    for board in on_straight:
+        # Edge at z = -106: in front of the wall (-114) and within a metre or so of the gap.
+        assert -113 < board.position[2] < -106 - settings.braking_board.edge_gap_m + 1e-6
+    # Every other prop still keeps off the run-off, which is keep-out on the main site.
+    for prop in placement.props:
+        if prop.rule in ("braking_board", "start_gantry"):
+            continue
+        world = to_world(
+            FOOTPRINTS[prop.model].samples(0.25), prop.position[None, [0, 2]], prop.yaw
+        )
+        assert not site.keepout.probe(world[0, :, 0], world[0, :, 1]).hit.any(), prop
+    assert placement.counts()["braking_board"] == placed().counts()["braking_board"]
+
+
+def test_boards_on_run_off_still_measure_their_number():
+    track, settings = oval_track(), load_settings()
+    props = verge_placed().props
+    assert board_problems(props, track, settings) == []
+
+
+def test_along_ignores_a_section_beside_the_board_outside_the_window():
+    track = oval_track()
+    # A point on the far straight: nearest to it is the far straight's own row.
+    point = np.array([200.0, 100.0])
+    nearest = along(track, point)
+    assert abs(nearest - (STRAIGHT_M + np.pi * 100 + 200)) < 5
+    # With the board's slot on the first straight, the far straight is out of the window.
+    windowed = along(track, point, (200.0, 50.0))
+    assert 150 < windowed < 250

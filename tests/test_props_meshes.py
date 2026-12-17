@@ -1,5 +1,7 @@
 """Placed props merged into kn5-ready meshes, and the overhead output check (T-57; FR-25, FR-13)."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -14,7 +16,8 @@ from stb_plus.props import (
     merge_props,
     props_problems,
 )
-from stb_plus.props.check import surface_points
+from stb_plus.props.check import inside_boards, surface_points
+from stb_plus.props.fit import Footprint
 from stb_plus.props.meshes import batches, in_cell, joined, placed_mesh, variants
 
 
@@ -130,3 +133,31 @@ def test_panel_uvs_go_into_the_props_atlas_cell_and_wrap():
     assert moved.uvs[:, 0].min() > 0.5
     assert moved.uvs[:, 0].max() < 0.75
     assert moved.uvs[:, 1].max() < 1 / 8
+
+
+def test_only_a_board_may_stand_low_over_run_off():
+    # T-107: run-off is keep-out, but boards (and only they) may stand on it.
+    full, verge = oval_site().keepout, oval_site(verge=True).keepout
+    cone = build_model("cone").meshes[0]
+    board = build_model("distance_board_100").meshes[0]
+    on_runoff = np.array([200.0, 0.0, -110.0])
+    pieces = [
+        ("cone", PlacedProp("cone", "cone", np.array([250.0, 0.0, -110.0]), 0.0, 0.0), cone),
+        ("board", PlacedProp("braking_board", "distance_board_100", on_runoff, 0.0, 0.0), board),
+        (
+            "road",
+            PlacedProp("braking_board", "distance_board_100", np.array([200.0, 0, -100]), 0.0, 0.0),
+            board,
+        ),
+    ]
+    props = [replace(p, feet=(Footprint(-0.9, 0.9, -0.25, 0.25),)) for _, p, _ in pieces]
+    layout = UvLayout(lambda _: 1.0)
+    meshes = [
+        joined(n, "g", "m", [placed_mesh(m, p, layout)])
+        for (n, _, m), p in zip(pieces, props, strict=True)
+    ]
+    problems = props_problems(meshes, full, 4.5, (verge, props))
+    assert [p.split(":")[0] for p in problems] == ["props mesh cone", "props mesh road"]
+    assert inside_boards(
+        np.array([[200.0, 0.5, -110.0], [210.0, 0.5, -110.0]]), props
+    ).tolist() == [True, False]
