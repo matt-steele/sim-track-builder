@@ -27,6 +27,8 @@ pub struct StructureView {
     pub depth_m: f64,
     /// Height, metres.
     pub height_m: f64,
+    /// Whether cars collide with it.
+    pub collides: bool,
     /// The footprint's four corners on the map, going round from the front-left.
     pub corners: [[f32; 2]; 4],
 }
@@ -42,6 +44,7 @@ fn view_of(number: usize, s: &Structure) -> StructureView {
         width_m: s.width_m,
         depth_m: s.depth_m,
         height_m: s.height_m,
+        collides: s.collides,
         corners: s.footprint().map(|(x, z)| [x as f32, z as f32]),
     }
 }
@@ -159,6 +162,17 @@ impl Session {
         let now = self.now();
         self.editor
             .set_structure_kind(id, kind, now)
+            .map_err(describe_error)
+    }
+
+    /// Sets whether cars collide with structure `id`.
+    ///
+    /// # Errors
+    /// An unknown id, as text.
+    pub fn set_structure_collides(&mut self, id: &str, collides: bool) -> Result<(), String> {
+        let now = self.now();
+        self.editor
+            .set_structure_collides(id, collides, now)
             .map_err(describe_error)
     }
 

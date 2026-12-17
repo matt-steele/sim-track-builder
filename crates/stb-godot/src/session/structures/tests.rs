@@ -46,6 +46,10 @@ fn structures_are_added_listed_picked_and_edited() {
         .set_structure_number(&first, "rotationDeg", 90.0)
         .unwrap();
     session.set_structure_kind(&first, "wall").unwrap();
+    assert!(session.structures()[0].collides);
+    session.set_structure_collides(&first, false).unwrap();
+    assert!(!session.structures()[0].collides);
+    assert!(session.set_structure_collides("nope", true).is_err());
     let edited = &session.structures()[0];
     assert_eq!(
         (edited.height_m, edited.rotation_deg, edited.kind),

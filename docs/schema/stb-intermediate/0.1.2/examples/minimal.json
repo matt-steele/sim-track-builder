@@ -130,7 +130,8 @@
         "STRUCT_grandstand_s1_1",
         "STRUCT_grandstand_s1_2",
         "STRUCT_grandstand_s1_3"
-      ]
+      ],
+      "collides": true
     }
   ]
 }

@@ -21,6 +21,7 @@ const BESIDE_M: f64 = 40.0;
 const APART_M: f64 = 80.0;
 
 #[test]
+#[allow(clippy::too_many_lines, reason = "one export, read step by step")]
 fn placed_structures_export_as_visual_meshes_and_validate() {
     // Step 1: open a circuit and put one structure of each kind beside the start.
     let fixture = concat!(
@@ -67,6 +68,14 @@ fn placed_structures_export_as_visual_meshes_and_validate() {
         assert!(!is_ground_mesh(&node.name) && !node.name.contains("WALL"));
         assert!(matches!(node.kind, NodeKind::Mesh(_)));
     }
+    // Step 3b: each solid structure has hidden wall copies for the physics.
+    let hidden = kn5
+        .root
+        .walk()
+        .into_iter()
+        .filter(|n| n.name.contains("WALL") && matches!(&n.kind, NodeKind::Mesh(m) if !m.visible))
+        .count();
+    assert!(hidden >= StructureKind::ALL.len(), "{hidden}");
     // Step 4: the validator is happy with it.
     let dir = tempfile::tempdir().unwrap();
     let folder = write_files(dir.path(), &built.files).unwrap();

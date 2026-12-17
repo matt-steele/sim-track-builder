@@ -77,6 +77,10 @@ fn edits_check_first_and_unknown_ids_are_refused() {
     assert!(d.move_structure("nope", 0.0, 0.0).is_err());
     assert!(d.set_structure_kind("nope", StructureKind::Wall).is_err());
     assert!(d.remove_structure("nope").is_err());
+    assert!(d.set_structure_collides("nope", false).is_err());
+    assert!(d.structures()[0].collides);
+    d.set_structure_collides(&id, false).unwrap();
+    assert!(!d.structures()[0].collides);
     d.move_structure(&id, 5.0, -6.0).unwrap();
     d.set_structure_kind(&id, StructureKind::Gantry).unwrap();
     let s = &d.structures()[0];

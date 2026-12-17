@@ -1,12 +1,14 @@
 //! Placed structures in the `.kn5` (T-047): each simple structure's boxes standing on
-//! the ground the scene has just built, as visual-only meshes of the concrete material.
+//! the ground the scene has just built, as meshes of the concrete material.
 //!
 //! The meshes are named `STRUCT_<kind>_<id>_<n>` (see [`structure_mesh_names`]): the
 //! kind is the tag the Blender polish stage reads, and with no physics number in front
-//! AC only draws them, so a car passes through. A structure with no ground under it is
+//! AC only draws them. A structure cars collide with also gets hidden copies named as
+//! walls (`NNWALLn`), which carry the physics. A structure with no ground under it is
 //! left out.
 
-use super::structure::concrete_material;
+use super::structure::{concrete_material, walls_in};
+use super::wall::WALL_KEY;
 use crate::kn5::probe::SurfaceProbe;
 use crate::kn5::{Kn5, Node};
 use crate::pit::beam_meshes;
@@ -32,13 +34,24 @@ pub(super) fn add_placed(
     }
     // Step 2: one mesh per box, named for the kind and id.
     let material = concrete_material(kn5);
+    let mut walls = walls_in(kn5);
     for (structure, base_m) in standing {
         let names = structure_mesh_names(structure);
         for (name, beam) in names.iter().zip(structure_beams(structure, base_m)) {
             // A box is far under the vertex limit, so it is always one mesh.
-            if let Some(mesh) = beam_meshes(&beam, material, limit).into_iter().next() {
-                kn5.root.children.push(Node::mesh(name, mesh));
+            let Some(mesh) = beam_meshes(&beam, material, limit).into_iter().next() else {
+                continue;
+            };
+            // A solid structure also gets a hidden copy named as a wall, which is what
+            // stops a car; the drawn box keeps its tag name and no physics number.
+            if structure.collides {
+                walls += 1;
+                let mut solid = mesh.clone();
+                (solid.visible, solid.cast_shadows) = (false, false);
+                let solid_name = format!("{walls:02}{WALL_KEY}{walls}");
+                kn5.root.children.push(Node::mesh(&solid_name, solid));
             }
+            kn5.root.children.push(Node::mesh(name, mesh));
         }
     }
 }
