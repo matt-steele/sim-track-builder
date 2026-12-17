@@ -110,3 +110,19 @@ def test_lanes_join_between_paving_lanes_and_tone_each_run():
 def test_tone_is_quiet_variation_round_one():
     t = layers.tone(block(), 1000.0)
     assert 0.85 < t.min() <= t.max() < 1.15
+
+
+def test_the_streaks_take_a_full_band_down_by_their_whole_depth():
+    b = block()
+    band = layers.rubber(b, loads(b, cornering=1.4, braking=1.0, accel=0.8))
+    core = band[:, np.abs(b.x[0] - 4.0) < 1.5]
+    assert core.max() > 0.9
+    assert core.max() - np.percentile(core, 5) > layers.STREAK_DEPTH * 0.5 * core.max()
+
+
+def test_streaks_pull_the_middle_of_a_saturated_band_below_full():
+    b = block()
+    band = layers.rubber(b, loads(b, cornering=1.4, braking=1.0, accel=0.8))
+    column = band[:, band.mean(axis=0).argmax()]
+    assert np.median(column) < 0.93 * column.max()
+    assert column.min() > (1.0 - layers.STREAK_DEPTH) * 0.5 * column.max()

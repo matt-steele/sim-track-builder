@@ -26,6 +26,7 @@ import numpy as np
 from stb_plus.build.markings import Markings
 from stb_plus.build.road import RoadGrid
 from stb_plus.build.road_atlas import ATLAS_PX, RoadAtlas, road_atlas
+from stb_plus.build.wear_loads import Drive, LoadField
 from stb_plus.build.wear_maps import NEUTRAL, WearMaps, road_wear
 from stb_plus.core import (
     Material,
@@ -113,18 +114,31 @@ def default_look() -> RoadLook:
     return RoadLook(load_pack(DEFAULT_PACK))
 
 
+@dataclass(frozen=True)
+class WearExtras:
+    """What else shapes the road's wear: the painted `markings` and the measured `loads`.
+
+    Either may be None: no painted lines, or loads estimated from the racing line.
+    """
+
+    markings: Markings | None = None
+    loads: LoadField | None = None
+
+
 def worn_look(
-    look: RoadLook, grid: RoadGrid, source: PackageSource, markings: Markings | None = None
+    look: RoadLook, grid: RoadGrid, source: PackageSource, extras: WearExtras | None = None
 ) -> RoadLook:
     """`look` with wear maps for the conformed `grid`, driven along the package's racing line.
 
     A package without `FAST_LANE` gets wear from a line down the middle (no loads).
-    `markings` are the painted lines; None paints none. Raises FormatError if the
-    racing line is damaged.
+    `extras` add the painted lines and the editor's measured g-loads (which replace
+    the loads estimated from the line). Raises FormatError if the racing line is damaged.
     """
+    extras = extras or WearExtras()
     line = read_ai(source.read(FAST_LANE)) if FAST_LANE in source.paths() else None
     atlas = road_atlas(grid, look.pack.textures["detail"].tile_m)
-    return replace(look, wear=road_wear(grid, atlas, line, markings))
+    wear = road_wear(grid, atlas, Drive(line, extras.loads), extras.markings)
+    return replace(look, wear=wear)
 
 
 def licence_files(look: RoadLook) -> dict[str, bytes]:

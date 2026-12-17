@@ -30,6 +30,7 @@ from stb_plus.blender.pipeline import (
     verify,
 )
 from stb_plus.build import (
+    WearExtras,
     check_choices,
     default_look,
     export_package,
@@ -78,7 +79,9 @@ def _plan(state: BuildState) -> None:
     if "terrain" not in options.choices.skip:
         sources = terrain_sources(document, options.document.parent, options.terrain)
     plan = planned(document, package, options.choices, sources)
-    look = worn_look(default_look(), plan.grid, values["source"], plan.markings)
+    look = worn_look(
+        default_look(), plan.grid, values["source"], WearExtras(plan.markings, plan.loads)
+    )
     atlas = road_atlas(plan.grid, look.pack.textures["detail"].tile_m)
     values |= {"plan": plan, "look": look, "atlas": atlas}
 

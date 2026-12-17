@@ -32,6 +32,7 @@ from stb_plus.build.physics import PhysicsMesh, physics_meshes
 from stb_plus.build.plan import BuildPlan
 from stb_plus.build.road_look import (
     RoadLook,
+    WearExtras,
     default_look,
     licence_files,
     worn_look,
@@ -213,7 +214,11 @@ def dressing_counts(plan: BuildPlan) -> tuple[dict[str, int], dict[str, int]]:
 def _road_look(plan: BuildPlan, source: PackageSource) -> RoadLook:
     """The plan's road look (the default pack when it has none), with wear maps added if missing."""
     look = plan.look or default_look()
-    return look if look.wear is not None else worn_look(look, plan.grid, source, plan.markings)
+    return (
+        look
+        if look.wear is not None
+        else worn_look(look, plan.grid, source, WearExtras(plan.markings, plan.loads))
+    )
 
 
 def hidden_meshes(plan: BuildPlan, meshes: list[PhysicsMesh], package: TrackPackage) -> list[str]:

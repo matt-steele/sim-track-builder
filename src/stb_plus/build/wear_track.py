@@ -18,7 +18,7 @@ import numpy as np
 
 from stb_plus.build.kn5_road import continuous_s
 from stb_plus.build.road import RoadGrid
-from stb_plus.build.wear_loads import LoadField, brake_zone, with_loads
+from stb_plus.build.wear_loads import BRAKE_REF_SPEED, LoadField, brake_zone, with_loads
 from stb_plus.core import AiLine
 
 GRAVITY = 9.81
@@ -67,7 +67,20 @@ def wear_track(grid: RoadGrid, line: AiLine | None, loads: LoadField | None = No
     The loads are estimated from `line`; a measured `loads` field replaces them.
     """
     track = estimated_track(grid, line)
-    return track if loads is None else with_loads(track, loads)
+    if loads is None:
+        return track
+    nearest = None
+    if loads.positions is not None:
+        nearest = nearest_points(row_middles(grid), loads.positions)
+    return with_loads(track, loads, nearest)
+
+
+def row_middles(grid: RoadGrid) -> np.ndarray:
+    """The middle of each road row (plus the closing row on a lap), matching `WearTrack.s`."""
+    rows = np.arange(grid.shape[0])
+    if grid.closed:
+        rows = np.r_[rows, 0]
+    return np.asarray(grid.positions[rows, grid.shape[1] // 2])
 
 
 def estimated_track(grid: RoadGrid, line: AiLine | None) -> WearTrack:
@@ -93,7 +106,7 @@ def estimated_track(grid: RoadGrid, line: AiLine | None) -> WearTrack:
         load[nearest] for load in line_loads(line, grid.closed)
     )
     line_across = np.clip(offset, 0.0, width)
-    zone = brake_zone(s, braking, lap)
+    zone = brake_zone(s, braking * speed / BRAKE_REF_SPEED, lap)
     return WearTrack(s, width, line_across, cornering, braking, accel, speed, turn, lap, zone)
 
 

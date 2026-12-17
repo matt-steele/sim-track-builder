@@ -80,8 +80,10 @@ def test_packet_files_match_their_checksums(track):
 
 def test_no_packet_carries_an_aerial_photo(track, document):
     # SCOPE-RULES rule 5: the Cholla approval file's photo never enters the repository.
+    # The document may name it (`aerialPhoto` is metadata for a transient build input);
+    # the image itself, an embedded asset or a photo ground may not be committed.
     save = json.loads((FIXTURES / track / f"{track}.stbtrack").read_text())
-    assert "aerialPhoto" not in document
+    assert "data" not in document.get("aerialPhoto", {})
     assert save["assets"] == {}
     assert "background" not in save["scenario"]
     assert save["scenario"].get("groundMaterial") != "site_photo"

@@ -1,6 +1,6 @@
 # Cholla Ridge Circuit: Blender Toolkit work packet
 
-Schema: **stb-intermediate 0.1.3**. Written by Sim Track Builder's File > Export to > Export to Blender Toolkit (or `stb-export blender`).
+Schema: **stb-intermediate 0.1.4**. Written by Sim Track Builder's File > Export to > Export to Blender Toolkit (or `stb-export blender`).
 
 ## Contents
 
@@ -8,7 +8,7 @@ Schema: **stb-intermediate 0.1.3**. Written by Sim Track Builder's File > Export
 | --- | --- |
 | `cholla_ridge.stb-intermediate.json` | The contract document: the resolved centreline, elements, kerbs, walls, areas, pit lane, grid, timing, terrain, sky, tree bands and the physics mesh list. |
 | `terrain_heights_f32le.bin` | Sidecar named by `terrain.heightmap`: float32 little-endian heights, metres. |
-| `stb-intermediate.schema.0.1.3.json` | The schema the contract document follows. |
+| `stb-intermediate.schema.0.1.4.json` | The schema the contract document follows. |
 | `cholla_ridge_ac.zip` | The AC1 export folder, files at the zip root. `physics.kn5` and `physics.surfacesIni` are paths inside it. |
 | `cholla_ridge.stbtrack` | The save the packet was built from, aerial photo included. Opens in the editor. |
 | `README.md` | This file. |

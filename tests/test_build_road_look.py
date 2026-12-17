@@ -8,6 +8,7 @@ from stb_plus.build import (
     ATLAS_PX,
     NEUTRAL,
     STOCK_SHADERS,
+    WearExtras,
     WearMaps,
     default_look,
     licence_files,
@@ -28,6 +29,7 @@ from stb_plus.build.road_look import (
     upsample,
     wear_diffuse,
 )
+from stb_plus.build.wear_loads import LoadField
 from stb_plus.core import decode_dds
 from wear_builders import circle_grid
 
@@ -138,3 +140,17 @@ def test_worn_look_reads_the_racing_line_when_the_package_has_one():
     assert with_line.wear is not None
     assert without.wear is not None
     assert not np.array_equal(with_line.wear.colour, without.wear.colour)
+
+
+def test_worn_look_uses_measured_loads_instead_of_the_estimate():
+    class Source:
+        def paths(self):
+            return []
+
+    s = np.linspace(0.0, 300.0, 40, endpoint=False)
+    hard = LoadField(s, np.full(40, 1.1), np.full(40, -0.9), np.full(40, 30.0))
+    soft = LoadField(s, np.zeros(40), np.zeros(40), np.full(40, 30.0))
+    grid = circle_grid()
+    on = worn_look(default_look(), grid, Source(), WearExtras(None, hard)).wear
+    off = worn_look(default_look(), grid, Source(), WearExtras(None, soft)).wear
+    assert not np.array_equal(on.colour, off.colour)

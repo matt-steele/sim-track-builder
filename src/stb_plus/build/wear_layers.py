@@ -28,7 +28,7 @@ RUBBER_THRESHOLDS_G = {"cornering": 0.7, "braking": 0.7, "accel": 0.4}
 LATERAL_G = (0.2, 1.4)
 """Lateral g where the outside wheel starts to lay extra rubber, and where it is full."""
 BRAKING_FULL_G = 0.9
-"""Blurred braking g that lays full rubber."""
+"""Blurred braking power (g times speed over 60 m/s) that lays full rubber."""
 ACCEL_G = (0.1, 0.6)
 """Throttle g where exit rubber starts and where it is full (it never passes `EXIT_LEVEL`)."""
 EXIT_LEVEL = 0.6
@@ -122,7 +122,7 @@ def rubber(block: Block, loads: dict[str, np.ndarray]) -> np.ndarray:
     total = 1.0 - (1.0 - np.clip(corner, 0.0, 1.0)) * (1.0 - braking)
     total = 1.0 - (1.0 - total) * (1.0 - EXIT_LEVEL * throttle * band)
     streaks = fbm(block.s / STREAK_STRETCH, block.x, STREAKS) * 0.5 + 0.5
-    return np.asarray(total * (1.0 - STREAK_DEPTH + STREAK_DEPTH * streaks * 2.0).clip(0.0, 1.0))
+    return np.asarray(total * (1.0 - STREAK_DEPTH * (1.0 - np.clip(streaks, 0.0, 1.0))))
 
 
 def _gauss(distance: np.ndarray, sigma: np.ndarray | float) -> np.ndarray:
