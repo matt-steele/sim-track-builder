@@ -21,7 +21,10 @@ stb-plus export contract/fixtures/cholla_ridge_r2/cholla_ridge.stb-intermediate.
 scripts/blender/build.sh \
   contract/fixtures/cholla_ridge_r2/cholla_ridge.stb-intermediate.json \
   contract/fixtures/cholla_ridge_r2/cholla_ridge_ac.zip out/cholla_ridge.blend
+stb-plus ingest contract/fixtures/cholla_ridge_r2/cholla_ridge.stb-intermediate.json
 ```
+
+`stb-plus ingest` reads open heights (Copernicus DEM GLO-30) and land cover (ESA WorldCover 2021) round a track's real place, over the network, and caches the result in `.cache/ingest/` under a hash of its inputs. Both datasets ask for credit; the command prints their credit lines and the artefact's `ingest.json` keeps them. The live test is opt-in: `STB_PLUS_LIVE_INGEST=1 python -m pytest tests/test_ingest_live.py`.
 
 CI uploads two artifacts from every run of the Blender build job: `cholla-ridge-ac` (the AC package, the `cholla_ridge/` folder ready to drop into AC's `content/tracks/`) and `cholla-ridge-blend` (the `.blend` and its report).
 

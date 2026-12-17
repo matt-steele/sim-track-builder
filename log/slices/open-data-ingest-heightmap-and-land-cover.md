@@ -12,8 +12,9 @@
 
 ## Status
 
-- PR 1 open (#17).
-- PR 2: GeoTIFF reader and GLO-30 heights. Live check at Cholla's anchor: 147 x 139 nodes at 10 m, heights 690 to 694 m (the real ground at 34.90 N, 117.85 W is a flat desert basin; the track's own relief is invented), 2 requests, 2.2 MB, about 2 s.
+- PR 1 merged (#17).
+- PR 2: GeoTIFF reader and GLO-30 heights. Live check at Cholla's anchor: 147 x 139 nodes at 10 m, heights 690 to 694 m (the real ground at 34.90 N, 117.85 W is a flat desert basin; the track's own relief is invented), 2 requests, 2.2 MB, about 2 s (#20).
+- PR 3: WorldCover classes, the stage and `stb-plus ingest`. Cholla: 99.7% bare or sparse vegetation, 0.3% built-up; about 3 s fetched, 0.3 s cached. A check at a real circuit with varied ground (Laguna Seca's coordinates) gave heights 174 to 291 m and grass, built-up, trees, shrub and water in plausible shares.
 
 ## Next
 

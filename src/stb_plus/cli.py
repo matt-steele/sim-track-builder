@@ -3,6 +3,7 @@
     stb-plus validate DOCUMENT.json [--contract DIR]
     stb-plus inspect TRACK_FOLDER_OR_ZIP
     stb-plus export DOCUMENT.json TRACK_FOLDER_OR_ZIP OUT_DIR [--contract DIR] [--replace]
+    stb-plus ingest DOCUMENT.json [--cache DIR] [--spacing M] [--margin M]
 
 Exit codes: 0 pass, 1 the input failed a check, 2 the command could not run.
 """
@@ -21,11 +22,23 @@ from stb_plus import __version__
 from stb_plus.build import export_track
 from stb_plus.contract import load_pin, validate_document
 from stb_plus.core import BUILTIN_SURFACES, classify_mesh, load_package, open_source
+from stb_plus.ingest import (
+    DEFAULT_MARGIN_M,
+    DEFAULT_SPACING_M,
+    ArtefactCache,
+    Fetcher,
+    HttpFetcher,
+    IngestOptions,
+    run_ingest,
+    summary,
+)
 
 EXIT_OK, EXIT_FAILED, EXIT_ERROR = 0, 1, 2
 """Process exit codes."""
 DEFAULT_CONTRACT = Path("contract")
 """Contract folder used when `--contract` is not given (the repo's own)."""
+DEFAULT_CACHE = Path(".cache/ingest")
+"""Ingest cache folder used when `--cache` is not given (ignored by git)."""
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -46,7 +59,17 @@ def build_parser() -> argparse.ArgumentParser:
     export.add_argument(
         "--replace", action="store_true", help="remove an earlier export of the track first"
     )
+    add_ingest(commands)
     return parser
+
+
+def add_ingest(commands: argparse._SubParsersAction) -> None:  # type: ignore[type-arg]
+    """Adds the `ingest` subcommand to `commands`."""
+    ingest = commands.add_parser("ingest", help="fetch open heights and land cover round a track")
+    ingest.add_argument("document", type=Path)
+    ingest.add_argument("--cache", type=Path, default=DEFAULT_CACHE)
+    ingest.add_argument("--spacing", type=float, default=DEFAULT_SPACING_M, help="metres")
+    ingest.add_argument("--margin", type=float, default=DEFAULT_MARGIN_M, help="metres")
 
 
 def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
@@ -57,6 +80,8 @@ def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
             return run_validate(args.document, args.contract, out)
         if args.command == "export":
             return run_export(args, out)
+        if args.command == "ingest":
+            return run_ingest_command(args, out, HttpFetcher())
         return run_inspect(args.package, out)
     except (OSError, ValueError) as error:
         # PinError, FormatError, PackageError, SourceError and IniError are ValueErrors.
@@ -105,3 +130,16 @@ def run_export(args: argparse.Namespace, out: TextIO) -> int:
     report = export_track(document, args.package, args.out, args.replace)
     out.write(json.dumps(report, indent=2) + "\n")
     return EXIT_OK if report["passed"] else EXIT_FAILED
+
+
+def run_ingest_command(args: argparse.Namespace, out: TextIO, fetcher: Fetcher) -> int:
+    """Runs the ingest stage for `args.document` through `fetcher`; prints its summary.
+
+    `args` carries `document`, `cache`, `spacing` and `margin`. A cached artefact is
+    reused without touching the network.
+    """
+    document = json.loads(args.document.read_text(encoding="utf-8"))
+    options = IngestOptions(spacing_m=args.spacing, margin_m=args.margin)
+    result = run_ingest(document, ArtefactCache(args.cache), fetcher, options)
+    out.write("".join(f"{line}\n" for line in summary(result)))
+    return EXIT_OK
