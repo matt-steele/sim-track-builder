@@ -2,7 +2,7 @@
 
 **Done when:** a terrain point with a radius under 100 m shows a warning in the Land terrain card (its list row and the inspector) that says the bump will be a pointed cone, and the limit comes from the core
 
-**Status:** in progress (T-215)
+**Status:** merged (PR #390)
 
 ## What exists now
 
