@@ -16,7 +16,7 @@ scripts/context.sh kn5 schema   # plus only the log lines on your topic
 | Path | What it is |
 | --- | --- |
 | `contract/` | The pinned schema (`PIN.json` + `schema/`), the example document and the fixtures (`.stbtrack` sources and AC export zips, built from STB at the commit in `PIN.json`). Never edit the schema here. |
-| `.claude/skills/` | Project skills that name the chore commands: `ship-pr` (slice start, decisions, PRs until green), `deliver-slice` (build, render, deliver, tracker, feature doc), `review-merge` (reviewer). |
+| `.claude/skills/` | Project skills that name the chore commands: `ship-pr` (slice start, decisions, PRs until green), `deliver-slice` (build, deliver the zip and record, tracker, feature doc; renders only with `--renders`), `review-merge` (reviewer). |
 | `src/stb_plus/cli.py` | `stb-plus validate`, `stb-plus inspect`, `stb-plus export`, `stb-plus compat` and `stb-plus ingest`. |
 | `scripts/blender/` | `pins.env` (pinned Blender and checksum), `fetch.sh`, `build.sh`, `snapshot.sh`, `preview.sh`, `ui.sh`/`ui.bat` (Blender with the Track Polish panel) and their Blender entry scripts. |
 | `assets/packs/` | Style packs (CC0 textures), each with its licence file and `pack.json`; checked by `scripts/checks/licences.py`, rebuilt by `scripts/assets/build_pack.py`. |
@@ -39,7 +39,7 @@ The categories under `src/stb_plus/` are not listed here (a table here conflicte
 | Log a decision under the slice's heading | `scripts/slice.sh decision "<Feature>: <outcome>" "<choice>.** <alternatives, why>"` |
 | Open a PR with the done-when line and merge order | `scripts/pr.sh open --title "<Feature>: <outcome> (N/M): <what>" --body body.md [--done-when "..."] [--after N] [--base B] [--assignee LOGIN]` |
 | Where PRs stand and what to do next | `scripts/pr.sh status <pr>...` (reviewer: `scripts/pr.sh merge <pr>`, `scripts/pr.sh merged-since <handoff pr>`) |
-| Deliver a merged slice (build from main, render, zip, copy, record) | `scripts/deliver.sh "<Feature>: <outcome>" --to /mnt/project-files/ [--fixture cholla]` (about 25 min; fixtures in `scripts/deliver.json`) |
+| Deliver a merged slice, once per batch (build from main, zip, copy, record; `--renders` adds pictures) | `scripts/deliver.sh "<Feature>: <outcome>" --to /mnt/project-files/ [--fixture cholla]` (about 4 min; fixtures in `scripts/deliver.json`) |
 | Validate a document | `stb-plus validate path/to/doc.json` |
 | Summarise an export | `stb-plus inspect contract/fixtures/ac-export/cholla_ridge_ac.zip` |
 | Export the polished AC package | `stb-plus export DOC.json PACKAGE.zip out/` (writes and checks `out/<track id>/`; refuses an existing folder unless `--replace`) |
@@ -70,4 +70,4 @@ The categories under `src/stb_plus/` are not listed here (a table here conflicte
 
 ## Flow for a slice
 
-Name it `<Feature>: <outcome>`, state a one-line "done when" in the thread and at the top of its first PR, open small stacked PRs `(N/M)` with "Merge after #N", run `scripts/check-all.sh`, self-review the diff, log reversible choices in `docs/DECISIONS.md`, keep one note per slice in `log/slices/`. Merge commits only.
+Name it `<Feature>: <outcome>`, state a one-line "done when" in the thread and at the top of its first PR, open small stacked PRs `(N/M)` with "Merge after #N", run `scripts/check-all.sh`, self-review the diff, log reversible choices in `docs/decisions/<slice-slug>.md`, keep one note per slice in `log/slices/`. Merge commits only.
