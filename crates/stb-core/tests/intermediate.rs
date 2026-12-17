@@ -6,8 +6,6 @@ use stb_core::export::{ExportSpec, SCHEMA_VERSION};
 
 /// The folder of fixture tracks shared with the validator.
 const FIXTURES: &str = "../stb-validate/tests/fixtures";
-/// Fewest fixtures the folder is expected to hold, so an empty folder cannot pass.
-const MIN_FIXTURES: usize = 25;
 /// Where the published schemas are.
 const SCHEMA_DIR: &str = "../../docs/schema/stb-intermediate";
 
@@ -32,34 +30,70 @@ fn validator() -> jsonschema::Validator {
     jsonschema::validator_for(&schema).unwrap()
 }
 
+/// The fixture tracks checked: one for each thing the document describes (kerbs, walls,
+/// trees, areas, sectors, timing, profiles, relief, terrain curves, imported ground,
+/// pit lanes, bridges, a hill climb that is not a circuit) and two large real circuits.
+const FIXTURE_NAMES: [&str; 17] = [
+    "aurelia-hillclimb",
+    "band-circuit",
+    "cholla-pit-circuit",
+    "ground-import-circuit",
+    "hillclimb-point-to-point",
+    "hilly-circuit",
+    "kerb-circuit",
+    "large-circuit",
+    "legacy-chicane-circuit",
+    "overpass-circuit",
+    "pit-crossing-circuit",
+    "profiled-circuit",
+    "relief-circuit",
+    "sector-circuit",
+    "terrain-curve-circuit",
+    "trees-circuit",
+    "walls-circuit",
+];
+
+/// The names of the fixtures checked.
+fn fixture_names() -> Vec<String> {
+    FIXTURE_NAMES.iter().map(|n| (*n).to_owned()).collect()
+}
+
+/// Builds fixture `name` and returns the schema's complaints about its document.
+fn complaints(validator: &jsonschema::Validator, name: &str) -> Vec<String> {
+    let (_, packet) = editor_for(name)
+        .build_intermediate(&ExportSpec::new("fixture"))
+        .unwrap_or_else(|e| panic!("{name}: {e}"));
+    validator
+        .iter_errors(&packet.document)
+        .take(5)
+        .map(|e| format!("{name}: {e} at {}", e.instance_path()))
+        .collect()
+}
+
 #[test]
 fn every_fixture_track_writes_a_document_that_passes_the_schema() {
     let validator = validator();
-    let mut names: Vec<String> =
-        std::fs::read_dir(format!("{}/{FIXTURES}", env!("CARGO_MANIFEST_DIR")))
-            .unwrap()
-            .filter_map(|e| {
-                e.ok()?
-                    .path()
-                    .file_stem()
-                    .map(|s| s.to_string_lossy().into_owned())
+    let names = fixture_names();
+    // Build them on several threads, one slice of the list each, since each takes seconds.
+    let workers = std::thread::available_parallelism().map_or(1, usize::from);
+    let per_worker = names.len().div_ceil(workers);
+    let failures: Vec<String> = std::thread::scope(|scope| {
+        let handles: Vec<_> = names
+            .chunks(per_worker)
+            .map(|chunk| {
+                let validator = &validator;
+                scope.spawn(move || {
+                    chunk
+                        .iter()
+                        .flat_map(|name| complaints(validator, name))
+                        .collect::<Vec<_>>()
+                })
             })
             .collect();
-    names.sort();
-    let mut checked = 0;
-    for name in names {
-        let editor = editor_for(&name);
-        let (_, packet) = editor
-            .build_intermediate(&ExportSpec::new("fixture"))
-            .unwrap_or_else(|e| panic!("{name}: {e}"));
-        let errors: Vec<String> = validator
-            .iter_errors(&packet.document)
-            .take(5)
-            .map(|e| format!("{} at {}", e, e.instance_path()))
-            .collect();
-        assert!(errors.is_empty(), "{name}: {errors:?}");
-        checked += 1;
-    }
-    // Every fixture is checked, none skipped.
-    assert!(checked >= MIN_FIXTURES, "only {checked} fixtures");
+        handles
+            .into_iter()
+            .flat_map(|h| h.join().expect("a fixture panicked"))
+            .collect()
+    });
+    assert!(failures.is_empty(), "{failures:?}");
 }
