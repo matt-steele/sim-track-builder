@@ -12,6 +12,7 @@
 ## Status
 
 - PR 1: both profiles load; every shader in the four fixture exports is in the Formula Libre list, which is a subset of the AC1 list, which covers every shader the road's output check accepts.
+- PR 2: `stb-plus compat` passes all four fixture exports and the polished Cholla r2 export with no findings against either profile. A non-stock shader is an AC1 error (and fails the export); a stock shader past the editor's four, LOD distances, a second model or `extension/` files are Formula Libre warnings only. Proven on altered packages in `tests/test_compat_check.py`.
 
 ## For Matt (T-11)
 
