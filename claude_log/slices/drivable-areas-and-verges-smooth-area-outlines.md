@@ -2,7 +2,7 @@
 
 **Done when:** an area outline and a curve-drawn area pass through their points with no visible step in direction or curvature at any point
 
-**Status:** in review
+**Status:** merged (PR #368)
 
 ## What exists now
 
@@ -17,3 +17,4 @@
 ## Wrap-up
 
 - Open the wrap-up docs PR (this note's status, claude_log) from a **fresh branch off `main`**. Never reset a branch and force-push: force-pushes are blocked and the slice cannot finish.
+- Reviewer nit: `CURVATURE_KEPT` is 1.0 today; it is a tuning knob (below 1 flattens curvature), not dead code. Simplify measures each run against the current outline, so repeated runs can drift; keeping the first reference would make it idempotent.
