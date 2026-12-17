@@ -36,6 +36,17 @@ fn plan_turns_world_z_into_north() {
 }
 
 #[test]
+fn a_radius_under_the_pointed_limit_is_pointed() {
+    // Below the limit, at it and above it; a point's other values do not matter.
+    assert!(point("t1", 0.0, 0.0, 1.0, POINTED_RADIUS_M - 1.0).is_pointed());
+    assert!(!point("t1", 0.0, 0.0, 1.0, POINTED_RADIUS_M).is_pointed());
+    assert!(!point("t1", 0.0, 0.0, 1.0, MAX_RADIUS_M).is_pointed());
+    // The smallest allowed radius is pointed, and so is the default of a new point.
+    assert!(point("t1", 0.0, 0.0, 1.0, MIN_RADIUS_M).is_pointed());
+    assert!(!point("t1", 0.0, 0.0, 1.0, f64::NAN).is_pointed());
+}
+
+#[test]
 fn check_accepts_sane_points_and_names_the_first_bad_value() {
     // A good point, then one bad value at a time, including NaN.
     assert_eq!(point("t1", 75.0, -150.0, 6.0, 40.0).check(), Ok(()));

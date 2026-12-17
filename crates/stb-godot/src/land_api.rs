@@ -8,7 +8,7 @@ use godot::prelude::*;
 
 use stb_core::ground::{
     LandBlend, MAX_FALLOFF_WIDTH_M, MAX_GAP_FILL_M, MAX_MAX_SLOPE, MAX_RADIUS_M,
-    MAX_TERRAIN_HEIGHT_M, MIN_FALLOFF_WIDTH_M, MIN_MAX_SLOPE, MIN_RADIUS_M,
+    MAX_TERRAIN_HEIGHT_M, MIN_FALLOFF_WIDTH_M, MIN_MAX_SLOPE, MIN_RADIUS_M, POINTED_RADIUS_M,
 };
 
 use crate::TrackSession;
@@ -31,7 +31,7 @@ fn map(at: Vector2) -> [f64; 2] {
     [f64::from(at.x), f64::from(at.y)]
 }
 
-/// One point as `{id, number, at, height, radius}`.
+/// One point as `{id, number, at, height, radius, pointed}`.
 fn point_dict(v: &LandPointView) -> VarDictionary {
     let mut d = VarDictionary::new();
     d.set("id", &GString::from(&v.id));
@@ -39,6 +39,7 @@ fn point_dict(v: &LandPointView) -> VarDictionary {
     d.set("at", Vector2::new(v.at[0], v.at[1]));
     d.set("height", v.height_m);
     d.set("radius", v.radius_m);
+    d.set("pointed", v.pointed);
     d
 }
 
@@ -49,6 +50,12 @@ impl TrackSession {
     #[func]
     fn land_min_radius() -> f64 {
         MIN_RADIUS_M
+    }
+
+    /// The radius under which a terrain point's bump is a pointed cone, metres.
+    #[func]
+    fn land_pointed_radius() -> f64 {
+        POINTED_RADIUS_M
     }
 
     /// The largest radius a terrain point may have, metres.

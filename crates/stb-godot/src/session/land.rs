@@ -23,6 +23,8 @@ pub struct LandPointView {
     pub height_m: f64,
     /// Radius of its bump, metres.
     pub radius_m: f64,
+    /// Whether the radius is under the pointed limit (T-215).
+    pub pointed: bool,
 }
 
 impl Session {
@@ -40,6 +42,7 @@ impl Session {
                 at: [p.x as f32, p.z as f32],
                 height_m: p.height_m,
                 radius_m: p.radius_m,
+                pointed: p.is_pointed(),
             })
             .collect()
     }
