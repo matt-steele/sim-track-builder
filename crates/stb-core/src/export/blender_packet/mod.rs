@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 
 /// The schema the packet's document follows, copied into the packet so it is self-contained.
 const SCHEMA_TEXT: &str =
-    include_str!("../../../../../docs/schema/stb-intermediate/0.1.1/schema.json");
+    include_str!("../../../../../docs/schema/stb-intermediate/0.1.2/schema.json");
 /// Suffix of the packet's folder name after the track id.
 pub const PACKET_FOLDER_SUFFIX: &str = "_blender";
 /// Suffix of the contract document's name after the track id.
