@@ -16,7 +16,7 @@ func _main() -> Control:
 
 func test_ready_connects_panels_and_view() -> void:
 	var main := _main()
-	check(main.panels().size() == 26, "panels")
+	check(main.panels().size() == 28, "panels")
 	for panel in main.panels():
 		check(panel.session == main.session, "panel without the session")
 	check(main.view.session == main.session, "view without the session")
@@ -580,6 +580,34 @@ func test_trees_card_drives_the_map_and_inspector() -> void:
 	key.keycode = KEY_DELETE
 	check(main.handle_shortcut(key), "delete not handled")
 	check(main.session.tree_bands().is_empty(), "band not removed")
+
+func test_structures_card_drives_the_map_and_inspector() -> void:
+	# Editing passes on; a tap places the chosen kind and shows the inspector; a drag
+	# moves it; another pick clears it; Delete removes it.
+	var main := _main()
+	main.structure_panel.set_editing(true)
+	main.structure_panel.add_button.button_pressed = true
+	main.refresh()
+	check(main.view.structure_editing and main.view.structure_adding, "editing not passed on")
+	main.view.structure_tapped.emit(Vector2(120, 40))
+	var id: String = main.structure_panel.selected_structure
+	check(id != "" and main.structure_inspector.visible, "structure not added or inspector hidden")
+	check(main.view.structure_selected == id and main.tools.selection_tool() == "structures", "selection not passed on")
+	main.view.structure_moved.emit(id, Vector2(200, 60))
+	check(main.session.structures()[0]["at"] == Vector2(200, 60), "structure not moved")
+	main.view.wall_picked.emit("w9")
+	check(main.structure_panel.selected_structure == "", "wall pick kept the structure")
+	main.terrain_panel.selected_point = "x"
+	main.view.structure_picked.emit(id)
+	check(main.structure_panel.selected_structure == id and main.terrain_panel.selected_point == "", "structure not picked")
+	main.view.tree_band_picked.emit("t9")
+	check(main.structure_panel.selected_structure == "", "tree pick kept the structure")
+	main.view.structure_picked.emit(id)
+	var key := InputEventKey.new()
+	key.keycode = KEY_DELETE
+	check(main.handle_shortcut(key), "delete not handled")
+	check(main.session.structures().is_empty(), "structure not removed")
+
 
 func test_timing_card_drives_the_map() -> void:
 	# Editing passes on; a tap adds a sector line; a drag moves it; an element pick

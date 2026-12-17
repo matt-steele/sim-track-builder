@@ -1,0 +1,89 @@
+//! Unit tests for the parent module.
+use super::*;
+use crate::kn5::{NodeKind, Vertex};
+use crate::mesh::ground_mesh;
+use crate::scenery::StructureKind;
+
+/// A probe over one flat collision square from -100 to 100 m, 3 m up.
+fn ground() -> SurfaceProbe {
+    let corner = |x: f32, z: f32| Vertex {
+        position: [x, 3.0, z],
+        normal: [0.0, 1.0, 0.0],
+        ..Vertex::default()
+    };
+    let vertices = vec![
+        corner(-100.0, -100.0),
+        corner(100.0, -100.0),
+        corner(-100.0, 100.0),
+        corner(100.0, 100.0),
+    ];
+    let mesh = ground_mesh(vertices, vec![0, 2, 1, 1, 2, 3], 0);
+    let root = Node {
+        children: vec![Node::mesh("1GRASS", mesh)],
+        ..Node::default()
+    };
+    SurfaceProbe::from_nodes([&root], crate::kn5::probe::is_ground_mesh)
+}
+
+/// The mesh nodes of `kn5`'s root, by name.
+fn mesh_names(kn5: &Kn5) -> Vec<&str> {
+    kn5.root
+        .children
+        .iter()
+        .filter(|n| matches!(n.kind, NodeKind::Mesh(_)))
+        .map(|n| n.name.as_str())
+        .collect()
+}
+
+#[test]
+fn each_box_becomes_a_visual_mesh_named_for_its_kind_and_id() {
+    let mut kn5 = Kn5::default();
+    let list = [
+        Structure::new("s1", StructureKind::Grandstand, 0.0, 0.0),
+        Structure::new("s2", StructureKind::Building, 50.0, 0.0),
+    ];
+    add_placed(&mut kn5, &list, &ground(), 65_000);
+    assert_eq!(
+        mesh_names(&kn5),
+        [
+            "STRUCT_grandstand_s1_1",
+            "STRUCT_grandstand_s1_2",
+            "STRUCT_grandstand_s1_3",
+            "STRUCT_building_s2_1"
+        ]
+    );
+    // One shared concrete material, with its texture.
+    assert_eq!(kn5.materials.len(), 1);
+    assert_eq!(kn5.textures.len(), 1);
+}
+
+#[test]
+fn a_structure_stands_on_the_ground_less_the_sink() {
+    let mut kn5 = Kn5::default();
+    add_placed(
+        &mut kn5,
+        &[Structure::new("s1", StructureKind::Building, 0.0, 0.0)],
+        &ground(),
+        65_000,
+    );
+    let NodeKind::Mesh(mesh) = &kn5.root.children[0].kind else {
+        panic!("a mesh");
+    };
+    let lowest = mesh
+        .vertices
+        .iter()
+        .map(|v| f64::from(v.position[1]))
+        .fold(f64::MAX, f64::min);
+    assert!((lowest - (3.0 - crate::scenery::STRUCTURE_SINK_M)).abs() < 1e-4);
+}
+
+#[test]
+fn a_structure_off_the_ground_adds_nothing() {
+    let mut kn5 = Kn5::default();
+    let far = Structure::new("s1", StructureKind::Wall, 5_000.0, 5_000.0);
+    add_placed(&mut kn5, &[far], &ground(), 65_000);
+    assert!(kn5.root.children.is_empty());
+    assert!(kn5.materials.is_empty());
+    add_placed(&mut kn5, &[], &ground(), 65_000);
+    assert!(kn5.root.children.is_empty());
+}

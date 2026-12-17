@@ -111,6 +111,7 @@ func selection_tool() -> String:
 		["kerbs", e.kerb_panel.selected_kerb != ""],
 		["walls", e.wall_panel.selected_wall != ""],
 		["trees", e.tree_panel.selected_band != ""],
+		["structures", e.structure_panel.selected_structure != ""],
 		["timing", e.sector_panel.selected_line != ""],
 		["grid", e.grid_panel.selected_kind != ""],
 		["track", e.session.selected() >= 0],
