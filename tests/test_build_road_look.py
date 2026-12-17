@@ -86,12 +86,16 @@ def test_worn_road_draws_wear_maps_and_lifts_its_lighting():
     colour[0, 0] = (100, 120, 140)
     normal = np.full((side, side, 3), (140, 128, 250), dtype=np.uint8)
     maps = np.full((side, side, 3), (200, 150, 0), dtype=np.uint8)
-    worn = RoadLook(look.pack, None, WearMaps(colour, normal, maps))
+    alpha = np.zeros((side, side), dtype=np.uint8)
+    alpha[4:, 4:] = 217
+    worn = RoadLook(look.pack, None, WearMaps(colour, normal, maps, alpha))
     textures = {t.name: decode_dds(t.data)[0] for t in road_textures(worn)}
     diffuse = textures[TEXTURE_NAMES["txDiffuse"]]
     assert diffuse.shape == (side, side, 4)
     assert np.abs(diffuse[1:, 1:, :3].astype(int) - 204).max() <= 4
-    assert (diffuse[:, :, 3] == 0).all()
+    # The paint goes in the alpha; elsewhere the detail shows in full.
+    assert (diffuse[:4, :4, 3] == 0).all()
+    assert np.abs(diffuse[4:, 4:, 3].astype(int) - 217).max() <= 2
     assert (
         np.abs(textures[TEXTURE_NAMES["txNormal"]][2, 2, :3].astype(int) - (140, 128, 250)).max()
         <= 4
