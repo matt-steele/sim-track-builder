@@ -1,7 +1,7 @@
 # Reviewer thread handoff
 
-**Updated:** 2026-12-16 23:00 UTC
-**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueVXyECXBwgxV11EDWy7NBdFA ("CODE REVIEW AND MERGE", second thread of 2026-12-16; cycled at 15 / 15, replaced by the next reviewer thread)
+**Updated:** 2026-12-17 00:30 UTC
+**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueV1WrYyKPZgus6LvUNRpGMZC ("CODE REVIEW AND MERGE", third thread of 2026-12-16; cycled at 15 / 15, replaced by the next reviewer thread)
 
 ## Standing instructions
 
@@ -16,15 +16,14 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 
 ## Current state
 
-- PRs merged by this thread: 15 / 15 (done). Merged: white edge line (T-231, #331, #333, #334), site photo as ground (T-218, #335, #336, #340), pit lane longer tapers (T-224, #339), even seams on lap and pit lane (T-237, T-238, #348), and docs wrap-ups #337, #338, #345, #346, #352, #355.
+- PRs merged by this thread (third reviewer thread of 2026-12-16): 15 / 15 (done). Merged: terrain fit (T-227 to T-230, #341, #344, #347, #350), ground repeat hidden (T-235, #351), kerbs profile, ribs and colours core (T-232 to T-234, #342, #343, #349), reversed export (T-239, #353), pit bridge options (T-220, #359), and docs #356, #357, #358, plus the slice wrap-ups #364 (terrain fit) and #365 (reversed export).
 - Open queue at handoff, all for the next reviewer:
-  - **Terrain fit stack** (T-227 to T-230): #341 -> #344 -> #347 -> #350. Reviewed (Opus subagent plus me); both blocking findings fixed and re-reviewed (fit no longer aborts near user points; `set_elevation_shape` clears `auto`). #344 also gained "hold follows the road's tangent slope" (said to be Matt's call; reviewed, looks right). Its thread reports #341, #344, #347 green (no goldens round needed) and #350 finishing CI. Optional nits left in the review comments (hard-coded 1 % grade in `terrain_fit.gd`, steep stretch across the start line reported twice, plural text). Merge in order once green, retargeting after each.
-  - **Ground repeat hidden** (T-235, #351): reviewed and approved; its thread reports it green on 7151f8e with goldens adopted and the budget nit fixed. Check the head sha and merge.
-  - **Reversed tracks export** (T-239, #353): after merging main it only adds the Cholla reversed regression test and fixture, and swaps #339's `add_constraint_and_split` fallback for skip-if-crossing. Asked for a skipped-segment count asserted zero in tests (a silent skip could let `compact`'s hole carving leak). Merge once that is in and green; watch the "Export time budget (T-029)" step.
-  - **Kerbs: editable profile, ribs and colours** (T-232 to T-234): #342 -> #343 -> #349 -> #354, not reviewed yet; #354 may need a `ui_kerbs` golden refresh.
+  - **Kerbs 4/4** (#354, inspector and preview texture): reviewed and approved at d35b5f4; it needed main merged and `ui_preview_kerbs` / `ui_preview_walls` goldens re-adopted. Check the new head is only that (merge plus golden commit) and merge when green. Nits in the review: colour picker fires on every drag tick.
+  - **Photo detail textures** (T-241): #363 (1/3, core) -> #361 (2/3, export) -> #362 (3/3, preview). All three reviewed and approved; main was merged into all three at 00:18 UTC and CI was re-running. #361 also gained a Windows test-example fix after my review (skim it). Merge in order, retargeting after each. #360 was closed (its head was the 3/3 branch).
+  - **Pit lane bridge and tunnel crossings** (T-220, T-189): 1/3 merged as #359; 2/3 (main road crossing itself) and 3/3 (tunnel) are to come from a continuation thread (checkpoint in the slice note).
   - This note's PR.
-- Review habits added this thread: forged-header images are a real risk (a 629-byte JPEG claiming 16000x16000 decoded at 1.7 GB peak before #335 added `MAX_DECODE_SIDE`); new crates need rows in `THIRD_PARTY_NOTICES.md`; when a branch's goldens predate a golden refresh on main, ask the thread to merge main and re-adopt (seen on #334); two threads can fix the same bug in parallel (#339 and #353), so check main for overlap before reviewing a fix.
-- Follow-ups logged, not blocking: edge line crosses the pit mouths and its grain restarts per quad; a pit edge taper longer than the run to the body overshoots it; land seams are swept twice per segment in #339's `planar_graph_with` (may go away with #353); export hold and falloff on pit and run-off seams take the nearest main-road point's (preview applies to road only).
+- Review habits added this thread: run `pr-stack.sh retarget` only after the merge before it succeeded (I retargeted early twice and had to set a base back by hand with `gh api -X PATCH .../pulls/N -f base=...`); GitHub's `mergeable_state` can say `dirty` when a local `git merge` is clean, so ask the thread to merge main rather than guess; check that each PR's head branch differs from the next one's (T-241's 1/3 was opened from the 3/3 branch); before merging a stack built on older main, merge it onto current main locally and run `cargo check --workspace --all-targets` and `cargo test -p stb-core`, because a new struct field (`Kerb::look`) breaks literals added on main in the meantime.
+- Follow-ups logged, not blocking: kerb mesh columns are the union of every kerb's bends on a side (cap or per-run columns later); first rib sits in the width taper; pattern change between kerbs on one side smears `u` across slots; parapets end square on the ramps; a spade panic in land seams becomes `LandError::SeamsCross` and the default panic hook still prints to stderr; T-241 class prototype colours are guesses to tune; the budget now counts the photo's mask and three details for every export.
 
 ## Decisions and open questions
 
@@ -37,5 +36,5 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 ## Next steps
 
 1. Read this note, then wait for "CODE REVIEW AND MERGE" relays; list open PRs with `gh api repos/matt-steele/sim-track-builder/pulls?state=open`.
-2. Merge the terrain fit stack and #351 when green, review the kerb stack, and re-review #353 after it merges main.
+2. Merge #354 and the T-241 stack (#363, #361, #362) when green, after checking their heads against the reviewed shas; then review the pit crossing 2/3 and 3/3 when they arrive.
 3. After each batch, post a short merge summary to Matt in the thread (no cards) and keep a checklist current; end each turn with a hearthbot call.

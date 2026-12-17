@@ -79,6 +79,20 @@ func test_edge_line_switch_starts_on_and_undo_restores_it() -> void:
 	check(panel.edge_lines_box.button_pressed, "switch follows undo")
 
 
+func test_road_bridge_rows_edit_the_track_and_follow_undo() -> void:
+	var s := Helpers.stadium()
+	var panel := _panel(s)
+	panel.refresh()
+	check(panel.road_bridge_fields.rows.size() == 5 and panel.road_bridge_heading.tooltip_text != "", "five rows, explained")
+	check(panel.set_road_bridge_field("pierSpacingM", 12.0), "refused")
+	panel.refresh()
+	check_near(panel.road_bridge_fields.rows["pierSpacingM"].number.value, 12.0, "row shows the new spacing")
+	check(not panel.set_road_bridge_field("pierWidthM", 99.0), "an out-of-range size is refused")
+	check(s.undo(), "undo")
+	panel.refresh()
+	check_near(panel.road_bridge_fields.rows["pierSpacingM"].number.value, 0.0, "row follows undo")
+
+
 func test_refresh_and_toggle_loop() -> void:
 	var open := _panel(TrackSession.new())
 	check(not open.loop_button.disabled and open.length_label.text.contains("open"), "open layout")

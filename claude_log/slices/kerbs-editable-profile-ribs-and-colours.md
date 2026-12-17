@@ -2,7 +2,7 @@
 
 **Done when:** a kerb's cross-section profile, optional ribs (height, width, spacing) and repeating colours with band length can be edited in the Kerbs inspector and show identically in the 3D preview and the AC export
 
-**Status:** in progress (PRs #342, #343, #349 and the app controls PR)
+**Status:** merged (PRs #342, #343, #349, #354)
 
 ## What exists now
 
@@ -13,7 +13,12 @@
 
 ## Follow-ups
 
-- <Anything left open, or "None".>
+- Supervised drive in Assetto Corsa and Formula Libre still to do (Matt's AC test window): ribs, custom profile and colour atlas.
+- Mesh columns are the union of every kerb's profile points on a side; consider a cap or per-run columns.
+- `KerbProfile::rise` and `slope` are now unused outside tests (Custom returns 0); remove them.
+- The first rib starts inside the width taper and can leave a sliver; start ribs after `TAPER_M`. `flush` could push an empty mesh if one block exceeds the vertex limit, and long kerbs have no rib vertex budget.
+- Quads between rows of different colour patterns interpolate `u` across slots; duplicating a row at the change would fix it.
+- `ColorPickerButton.color_changed` fires continuously while dragging; undo is already one step (shared merge key `kerb-colours`), but applying on popup close would cut the work.
 
 ## Wrap-up
 
