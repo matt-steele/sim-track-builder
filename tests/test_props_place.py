@@ -1,0 +1,137 @@
+"""Trackside props placed by real-track rules on the built ground (T-57; FR-25, NFR-7)."""
+
+import numpy as np
+import pytest
+
+from props_oval import FOOTPRINTS, STRAIGHT_M, oval_site, oval_track
+from stb_plus.props import load_settings, place_props
+from stb_plus.props.fit import Ask, Footprint, first_fit, gaps, near, ray, to_world, yaw_of
+from stb_plus.props.place import PlacedProp, Placement, _Placer, place_gantry
+
+
+def placed():
+    return place_props(load_settings(), oval_track(), oval_site(), FOOTPRINTS)
+
+
+def test_every_rule_places_props_and_the_result_repeats():
+    first, second = placed(), placed()
+    counts = first.counts()
+    for rule in ("start_gantry", "braking_board", "marshal_post", "cone", "grandstand"):
+        assert counts.get(rule, 0) > 0, rule
+    for rule in ("tecpro", "hoarding", "light_pole"):
+        assert counts.get(rule, 0) > 0, rule
+    assert len(first.props) == len(second.props)
+    for a, b in zip(first.props, second.props, strict=True):
+        np.testing.assert_array_equal(a.position, b.position)
+
+
+def test_no_footprint_sample_is_over_keep_out_or_near_the_road():
+    site, settings = oval_site(), load_settings()
+    gantry_leg = Footprint(-0.3, 0.3, -0.3, 0.3)
+    for prop in placed().props:
+        if prop.rule == "start_gantry":
+            continue
+        footprint = FOOTPRINTS[prop.model]
+        world = to_world(footprint.samples(0.25), prop.position[None, [0, 2]], prop.yaw)[0]
+        assert not site.keepout.probe(world[:, 0], world[:, 1]).hit.any(), prop
+        assert gaps(world[None], site.edges)[0] >= settings.edge_gap_m - 1e-9
+    assert gantry_leg.reach_m == pytest.approx(np.hypot(0.3, 0.3))
+
+
+def test_props_stand_behind_the_wall_and_clear_of_it():
+    for prop in placed().props:
+        x, z = prop.position[0], prop.position[2]
+        if 150 <= x <= 260 and z < -100 and prop.rule != "start_gantry":
+            # The wall is at z = -114 on the left of the main straight.
+            assert z < -114 - load_settings().clearance_m, prop
+
+
+def test_braking_boards_face_oncoming_cars_on_the_outside():
+    boards = [p for p in placed().props if p.rule == "braking_board"]
+    # The 400 m straight takes 300, 200, 100 and 50 m boards before each corner.
+    assert sorted(p.model for p in boards) == sorted(
+        f"distance_board_{d}" for d in (300, 200, 100, 50) for _ in range(2)
+    )
+    first = [p for p in boards if p.position[2] < 0]
+    for board in first:
+        # Main straight runs +x: the board's +z points along +x, outside is the left (-z).
+        assert board.yaw == pytest.approx(np.pi / 2)
+        assert board.position[2] < -106
+    s_of = {p.model: p.s for p in first}
+    assert s_of["distance_board_300"] == pytest.approx(STRAIGHT_M - 300)
+
+
+def test_the_gantry_spans_the_start_line_with_legs_off_the_road():
+    gantry = [p for p in placed().props if p.rule == "start_gantry"]
+    assert len(gantry) == 1
+    prop = gantry[0]
+    # Left leg behind the wall (z < -115), right leg before the pit lane (z < -86).
+    assert prop.position[0] == pytest.approx(200.0, abs=0.01)
+    assert 12.0 < prop.span_m < 40.0
+    assert prop.yaw == pytest.approx(np.pi / 2, abs=1e-6)
+
+
+def test_the_gantry_is_skipped_when_a_leg_finds_no_ground():
+    settings = load_settings()
+    placer = _Placer(settings, oval_site(), FOOTPRINTS)
+    track = oval_track()
+    narrow = type(settings.gantry)(settings.gantry.model, settings.gantry.leg_m, 5.0)
+    placer.settings = type(settings)(**{**settings.__dict__, "gantry": narrow})
+    place_gantry(placer, track)
+    assert placer.result.skipped == {"start_gantry": 1}
+
+
+def test_grandstands_are_opposite_the_pit_and_lights_on_its_side():
+    props = placed().props
+    stands = [p for p in props if p.rule == "grandstand"]
+    poles = [p for p in props if p.rule == "light_pole"]
+    assert stands
+    assert poles
+    assert all(p.position[2] < -106 for p in stands)  # pit is on the right (+z)
+    assert all(p.position[2] > -94 for p in poles)
+    # Front faces the road: +z points away from it, out to -z.
+    assert all(abs(abs(p.yaw) - np.pi) < 1e-6 for p in stands)
+
+
+def test_marshal_posts_have_cones_and_slots_without_room_are_counted():
+    result = placed()
+    posts = [p for p in result.props if p.rule == "marshal_post"]
+    cones = [p for p in result.props if p.rule == "cone"]
+    assert len(posts) == 6  # every 250 m from 125 m on a 1,428 m lap
+    assert len(cones) == 2 * len(posts) - result.skipped.get("cone", 0)
+    crowded = place_props(load_settings(), oval_track(), oval_site(), FOOTPRINTS)
+    assert crowded.counts() == result.counts()
+    empty = Placement()
+    empty.props.append(PlacedProp("x", "cone", np.zeros(3), 0.0, 0.0))
+    assert empty.counts() == {"x": 1}
+
+
+def test_first_fit_refuses_keep_out_slopes_and_obstacles():
+    site, settings = oval_site(), load_settings()
+    track = oval_track()
+    frame = track.frame(250.0, "left")
+    post = FOOTPRINTS["marshal_post"]
+    ask = Ask(ray(frame, settings), yaw_of(frame.normal), post, frame)
+    fitted = first_fit(ask, site, site.walls, settings)
+    assert fitted is not None
+    assert fitted.position[2] < -114
+    # Obstacles over the whole ray leave no room.
+    blocked = first_fit(ask, site, ray(frame, settings), settings)
+    assert blocked is None
+    # No barrier rule: the first spot past the edge gap.
+    free = first_fit(Ask(ask.origins, ask.yaw, post, None), site, np.zeros((0, 2)), settings)
+    assert free is not None
+    assert free.position[2] > fitted.position[2]
+
+
+def test_footprint_helpers():
+    box = Footprint(-1.0, 1.0, 0.0, 2.0)
+    samples = box.samples(1.0)
+    assert len(samples) == 9
+    assert box.reach_m == pytest.approx(np.hypot(1.0, 2.0))
+    turned = to_world(np.array([[1.0, 0.0], [0.0, 1.0]]), np.zeros((1, 2)), np.pi / 2)[0]
+    np.testing.assert_allclose(turned, [[0.0, -1.0], [1.0, 0.0]], atol=1e-12)
+    assert yaw_of(np.array([1.0, 0.0])) == pytest.approx(np.pi / 2)
+    points = np.array([[0.0, 0.0], [10.0, 0.0]])
+    assert len(near(points, np.zeros(2), 5.0)) == 1
+    assert len(near(np.zeros((0, 2)), np.zeros(2), 5.0)) == 0
