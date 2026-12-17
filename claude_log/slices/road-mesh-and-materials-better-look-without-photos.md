@@ -2,7 +2,7 @@
 
 **Done when:** an export's road macro darkens along the AI line, more into braking zones and fast corners, it passes stb-validate, and the 3D preview shows the same wear at the same place
 
-**Status:** in progress
+**Status:** merged (PRs 1/3 to 3/3 on main)
 
 ## What exists now
 
