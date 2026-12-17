@@ -48,7 +48,8 @@ case "$platform" in
     render_windows_script "$(cygpath -w "$bundle")" "$(cygpath -w "$out_dir")" "$version" "$script"
     # GitHub's Windows runners may not have Inno Setup on PATH; use its default folder.
     iscc="$(command -v iscc || echo "$STB_INNO_SETUP_DEFAULT")"
-    "$iscc" /Q "$(cygpath -w "$script")"
+    # Git Bash would rewrite "/Q" as a path; MSYS2_ARG_CONV_EXCL turns that off for this call.
+    MSYS2_ARG_CONV_EXCL="*" "$iscc" /Q "$(cygpath -w "$script")"
     ;;
   *)
     echo "no installer for platform: $platform" >&2

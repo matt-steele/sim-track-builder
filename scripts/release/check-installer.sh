@@ -42,7 +42,8 @@ case "$platform" in
     [ -x "$app/Contents/MacOS/launcher" ] || { echo "app has no launcher" >&2; exit 1; }
     ;;
   windows)
-    "$installer" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="$(cygpath -w "$work/app")"
+    # Git Bash would rewrite "/VERYSILENT" and "/DIR=" as paths; turn that off for this call.
+    MSYS2_ARG_CONV_EXCL="*" "$installer" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="$(cygpath -w "$work/app")"
     payload="$work/app"
     ;;
   *) echo "no installer for platform: $platform" >&2; exit 1 ;;
