@@ -27,10 +27,17 @@ fn refuses_files_that_would_exhaust_memory() {
         validate(&spec(vec![straight(10.0, Some(1e7))])),
         Err(LayoutError::TooLong(1e7))
     );
-    assert!(matches!(
-        validate(&spec(vec![straight(1e308, None)])),
-        Err(LayoutError::TooLong(_))
-    ));
+    // A width past the editor's range is refused before anything is sized from it (it once
+    // aborted the app with a multi-terabyte allocation).
+    for width in [1e308, 1e9, MAX_WIDTH_M + 0.5, MIN_WIDTH_M - 0.5] {
+        assert_eq!(
+            validate(&spec(vec![straight(width, None)])),
+            Err(LayoutError::BadNumber(0))
+        );
+    }
+    for width in [MIN_WIDTH_M, MAX_WIDTH_M] {
+        assert_eq!(validate(&spec(vec![straight(width, None)])), Ok(()));
+    }
     assert_eq!(
         validate(&spec(vec![straight(10.0, None), straight(f64::NAN, None)])),
         Err(LayoutError::BadNumber(1))
