@@ -12,8 +12,5 @@ Error loading image: '.*/test-photo-image/t\.png'
 # (test_track_renderer, test_ui_shots) logs this; the Visual job checks real renders.
 Parameter "t" is null\.
 
-# Exit-time leak report of the unit run: every leaked instance is a DPITexture or FontFile
-# held by the app's static theme and icon caches, which Godot does not clear before its leak
-# check. The smoke run, which also builds the whole UI, reports none. See DECISIONS.md (B-10).
-resources still in use at exit
-RID allocations of type .* were leaked at exit
+# No exit-time leak lines are allowed: an orphaned node, a viewport or a cached texture left
+# behind by a test now fails the unit run (T-111, see DECISIONS.md).

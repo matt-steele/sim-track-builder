@@ -1210,3 +1210,7 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 
 - **2026-12-17, the title falls back to the track's own name, not only "Untitled".** Choice: file name, else the track's name, else "Untitled". Alternatives: keep "Untitled" until the first save (what the tracker complained about, since a preset or a track loaded another way has a real name). Why: a named track should say so. Presets now show their name until saved. Reverse: `FileActions.file_name`.
 - **2026-12-17, narrow Elevation band labels drop to the element's number rather than being cut.** Alternatives: shrink the font; widen the bands. Why: at full-lap zoom 40 px bands cannot hold "Straight", and "Straig" reads as a bug. Distance labels past the right edge are skipped.
+
+## Dev tooling: GDScript unit runs exit with no leaks (T-111)
+
+- **2026-12-17, the exit leak allowlist is removed rather than cleared in the engine.** Choice: fix the orphaned nodes tests and two classes left behind (`EditTable` spare header, `GlobalDialog` unused backdrop) and delete the leak entries from `expected-engine-errors.txt`, so any new orphan fails the unit run. Alternatives: free the static theme and icon caches at exit (the textures were only held by the orphaned UI, so the caches were not the cause); keep the allowlist (hides real orphans). Why: the "DPITexture and FontFile leaks" were references from orphaned controls. Reverse: re-add the two leak patterns to `expected-engine-errors.txt`.

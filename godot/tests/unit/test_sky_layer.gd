@@ -62,3 +62,5 @@ func test_with_no_track_nothing_happens() -> void:
 	layer._on_changed({})
 	layer._on_preset("overcast")
 	check(true, "no crash")
+	# The card was never added to the tree, so nothing else would free it.
+	layer.panel.free()
