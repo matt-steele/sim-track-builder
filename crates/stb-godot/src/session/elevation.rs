@@ -49,6 +49,10 @@ pub struct ElevationView {
     pub grade_in: f64,
     /// Grade to the next point.
     pub grade_out: f64,
+    /// This point's own hold of the land at the road edge's height, metres, if it has one (T-228).
+    pub hold_m: Option<f64>,
+    /// This point's own falloff, metres, if it has one (T-228).
+    pub falloff_m: Option<f64>,
 }
 
 /// The edge for a UI edge name.
@@ -111,6 +115,8 @@ impl Session {
                     linked: p.linked,
                     grade_in: 0.0,
                     grade_out: 0.0,
+                    hold_m: p.hold_m,
+                    falloff_m: p.falloff_m,
                 })
             })
             .collect();
