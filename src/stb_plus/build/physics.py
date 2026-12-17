@@ -9,6 +9,7 @@ the conformance check.
 from __future__ import annotations
 
 import hashlib
+import struct
 from dataclasses import dataclass
 
 import numpy as np
@@ -25,6 +26,26 @@ from stb_plus.core import (
 
 DRIVING_SURFACES = ("ROAD", "KERB")
 """Surface keys the visual road is laid on and checked against."""
+NAME_LENGTH_AT = 4
+"""Offset of the name's byte length in a node record (after the i32 node type)."""
+FLAGS_AFTER_NAME = 6
+"""Bytes from the end of the name to the `visible` flag: child count i32, active, shadows."""
+
+
+def render_flags_masked(raw: bytes) -> bytes:
+    """A mesh record with its `visible` and `renderable` flags set to zero.
+
+    Matt's decision (docs/DECISIONS.md): the export may hide physics meshes by
+    clearing these two flags; every other byte must pass through unchanged.
+    """
+    # Step 1: find the `visible` byte, which follows the length-prefixed name.
+    (name_length,) = struct.unpack_from("<i", raw, NAME_LENGTH_AT)
+    visible_at = NAME_LENGTH_AT + 4 + name_length + FLAGS_AFTER_NAME
+    # Step 2: clear it and the last byte of the record, `renderable`.
+    masked = bytearray(raw)
+    masked[visible_at] = 0
+    masked[-1] = 0
+    return bytes(masked)
 
 
 @dataclass(frozen=True)
@@ -40,6 +61,11 @@ class PhysicsMesh:
     def record_sha256(self) -> str:
         """SHA-256 of the node's own kn5 record; it must be the same after export."""
         return hashlib.sha256(self.node.raw).hexdigest()
+
+    @property
+    def passthrough_sha256(self) -> str:
+        """SHA-256 of the record with the render flags masked: what passthrough checks."""
+        return hashlib.sha256(render_flags_masked(self.node.raw)).hexdigest()
 
     def world_positions(self) -> np.ndarray:
         """Vertex positions in world space, shape (n, 3)."""
@@ -77,7 +103,7 @@ def physics_meshes(package: TrackPackage) -> list[PhysicsMesh]:
 
 
 def physics_manifest(meshes: list[PhysicsMesh]) -> dict[str, str]:
-    """Mesh name to record SHA-256, for the passthrough check.
+    """Mesh name to passthrough SHA-256 (render flags masked), for the passthrough check.
 
     Names must be unique: the output is matched to the input by name, so two meshes
     with one name would collapse and a change to either could go unseen.
@@ -86,7 +112,7 @@ def physics_manifest(meshes: list[PhysicsMesh]) -> dict[str, str]:
     for mesh in meshes:
         if mesh.node.name in manifest:
             raise ValueError(f"duplicate physics mesh name {mesh.node.name}")
-        manifest[mesh.node.name] = mesh.record_sha256
+        manifest[mesh.node.name] = mesh.passthrough_sha256
     return manifest
 
 

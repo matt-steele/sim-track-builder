@@ -14,9 +14,9 @@ from builders import (
     write_folder,
 )
 from stb_plus.build import driving_surface, passthrough_problems, physics_manifest, physics_meshes
-from stb_plus.build.physics import PhysicsMesh
+from stb_plus.build.physics import PhysicsMesh, render_flags_masked
 from stb_plus.build.plan import visual_meshes
-from stb_plus.core import load_package
+from stb_plus.core import load_package, read_kn5
 from stb_plus.core.source import FolderSource
 
 
@@ -31,7 +31,23 @@ def test_lists_only_physics_meshes_with_their_record_hash(tmp_path):
     meshes = physics_meshes(package(tmp_path))
     assert [(m.node.name, m.surface, m.model) for m in meshes] == [("1ROAD0", "ROAD", "demo.kn5")]
     assert meshes[0].record_sha256 == hashlib.sha256(meshes[0].node.raw).hexdigest()
-    assert physics_manifest(meshes) == {"1ROAD0": meshes[0].record_sha256}
+    assert physics_manifest(meshes) == {"1ROAD0": meshes[0].passthrough_sha256}
+
+
+def test_passthrough_hash_ignores_only_the_render_flags():
+    data = kn5_bytes(sample_tree())
+    road = next(n for n, _ in read_kn5(data).root.walk() if n.name == "1ROAD0")
+    hidden_raw = render_flags_masked(road.raw)
+    hidden = next(
+        n for n, _ in read_kn5(data.replace(road.raw, hidden_raw)).root.walk() if n.name == "1ROAD0"
+    )
+    assert road.mesh.visible
+    assert road.mesh.renderable
+    assert not hidden.mesh.visible
+    assert not hidden.mesh.renderable
+    assert hidden.mesh.cast_shadows == road.mesh.cast_shadows
+    assert sum(a != b for a, b in zip(road.raw, hidden_raw, strict=True)) == 2
+    assert render_flags_masked(hidden_raw) == hidden_raw
 
 
 def test_world_positions_apply_the_node_transform(tmp_path):
