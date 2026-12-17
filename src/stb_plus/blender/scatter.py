@@ -87,7 +87,7 @@ def image_node(
     """An image node in `material` showing the scatter pack texture `role`, read at `uv`."""
     assert plan.scatter is not None  # why: only called for the plan's scatter meshes
     node = material.node_tree.nodes.new("ShaderNodeTexImage")
-    node.image = _packed_image(
+    node.image = packed_image(
         MATERIAL_FORMAT.format(role), plan.scatter.pack.style.textures[role].data
     )
     if role.endswith("Normal"):
@@ -96,7 +96,7 @@ def image_node(
     return node
 
 
-def _packed_image(name: str, dds: bytes) -> bpy.types.Image:
+def packed_image(name: str, dds: bytes) -> bpy.types.Image:
     """A Blender image from DDS bytes, packed into the file (found by name if made before)."""
     found = bpy.data.images.get(name)
     if found is not None:

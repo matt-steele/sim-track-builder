@@ -16,6 +16,8 @@
 
 - PR 2: library models merged per group, 400 m chunk and material (high and `_lod1` variants, the gantry built to its fitted span). Cholla r2 (scratch): 96 props, about 200 meshes, 16.6k triangles over both variants, 16 materials, largest mesh 1,248 vertices; the output check passes.
 
+- PR 3: props in the plan (`build/dressing.py`: one site for props then scatter), the kn5 (`polish_props*`/`polish_structures*` groups, 16 stock materials, pack licences), the `.blend` and the export report. Cholla r2 export passes Low and High (Low: 621 of 1,000 draw calls, 1.18M of 1.5M triangles, with scatter); AC1 compat 0 errors; headless `.blend` build passes in 120 s.
+
 ## Next
 
 - PR 2 and 3 as above. Follow-ups already in the tracker: T-60 (AO under props), T-61 (marshal post numbers, hoarding variety).
