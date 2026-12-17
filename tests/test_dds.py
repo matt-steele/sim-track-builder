@@ -232,3 +232,17 @@ def test_flat_blocks_skip_the_axis_search_with_the_same_bytes():
     mixed = np.concatenate([flat, noisy])[rng.permutation(100)]
     assert colour_bytes(mixed).tobytes() == spread_colour_bytes(mixed).tobytes()
     assert colour_bytes(flat)[:, 4:].max() == 0
+
+
+def test_dropped_levels_are_the_full_files_lower_levels():
+    # T-71: dropping the top level keeps every lower level byte for byte.
+    image = gradient(32, 16, 4)
+    full, half = encode_dds(image, "BC3"), encode_dds(image, "BC3", drop_levels=1)
+    info = read_info(half)
+    assert (info.width, info.height, info.mips) == (8, 16, read_info(full).mips - 1)
+    top = HEADER.size + level_bytes(16, 32, b"DXT5")
+    assert half[HEADER.size :] == full[top:]
+    with pytest.raises(ValueError, match="cannot drop"):
+        encode_dds(image, "BC1", drop_levels=-1)
+    with pytest.raises(ValueError, match="cannot drop"):
+        encode_dds(image, "BC1", drop_levels=read_info(full).mips)

@@ -38,14 +38,19 @@ BATCH_BLOCKS = 8192
 """Blocks encoded per numpy pass, which bounds the temporary arrays (about 10 MB)."""
 
 
-def encode_dds(image: np.ndarray, fmt: str = "BC1", alpha_ref: float | None = None) -> bytes:
+def encode_dds(
+    image: np.ndarray, fmt: str = "BC1", alpha_ref: float | None = None, drop_levels: int = 0
+) -> bytes:
     """A DDS file (BC1 or BC3, with every mip level) of `image`.
 
     `image` is uint8 (height, width, 3 or 4), top row first, with both sides powers
     of two (AC and older GPUs expect that of mipmapped block textures). BC1 drops
     alpha; BC3 keeps it (a missing alpha channel counts as 255). `alpha_ref` (0..1),
     the material's alpha-test threshold, keeps each level's alpha coverage that of the
-    top level (`keep_coverage`). Raises ValueError for another format, shape or size.
+    top level (`keep_coverage`). `drop_levels` leaves out that many top levels: the
+    file is a quarter the size per level dropped, and its levels are exactly the
+    remaining levels of the full file (T-71). Raises ValueError for another format,
+    shape or size, or when `drop_levels` is negative or leaves no level.
     """
     # Step 1: check the input and make it RGBA.
     if fmt not in FOURCC:
@@ -54,6 +59,8 @@ def encode_dds(image: np.ndarray, fmt: str = "BC1", alpha_ref: float | None = No
     height, width = rgba.shape[:2]
     # Step 2: every level, top first, encoded block by block.
     sizes = mip_sizes(width, height)
+    if not 0 <= drop_levels < len(sizes):
+        raise ValueError(f"cannot drop {drop_levels} of {len(sizes)} levels")
     body, level = [], rgba.astype(np.float64)
     coverage = None if alpha_ref is None else float(np.mean(level[:, :, 3] > alpha_ref * 255.0))
     for index, (w, h) in enumerate(sizes):
@@ -61,8 +68,10 @@ def encode_dds(image: np.ndarray, fmt: str = "BC1", alpha_ref: float | None = No
             level = downsample(level, w, h)
         if index and coverage is not None and alpha_ref is not None:
             level = keep_coverage(level, coverage, alpha_ref)
-        body.append(encode_level(np.rint(level).astype(np.uint8), fmt))
-    return header(width, height, len(sizes), FOURCC[fmt]) + b"".join(body)
+        if index >= drop_levels:
+            body.append(encode_level(np.rint(level).astype(np.uint8), fmt))
+    top_width, top_height = sizes[drop_levels]
+    return header(top_width, top_height, len(sizes) - drop_levels, FOURCC[fmt]) + b"".join(body)
 
 
 def _as_rgba(image: np.ndarray) -> np.ndarray:

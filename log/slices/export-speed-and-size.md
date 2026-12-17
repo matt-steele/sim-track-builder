@@ -4,15 +4,15 @@
 
 **Tickets:** T-72 (height lookup 37% of export time), T-71 (kn5 105 to 215 MB). From the fixture QA (`/mnt/project-files/qa/qa_report_2026-12-17.md`).
 
-**Stack:** PR 1 (speed, byte-identical), PR 2 (size), merge after PR 1.
+**Stack:** #71 (speed, byte-identical), then PR 2 (size), merge after #71.
 
 ## Measured on main at 053ba5f (4 cores, Cholla r2 with the ingest artefact)
 
 | | Before | After |
 | --- | --- | --- |
-| `stb-plus export` wall time | 116 s | 57 s |
-| kn5 size | 148.0 MB | 148.0 MB (PR 1, unchanged) |
-| Output folder | | byte-identical |
+| `stb-plus export` wall time | 116 s | 57 s (PR 1); 58 s (PR 2) |
+| kn5 size | 148.0 MB | 135.4 MB (PR 2) |
+| Output folder | | PR 1: byte-identical. PR 2: identical except 11 textures |
 
 Profile before (cProfile, 135 s): `SurfaceIndex.hit` 34 s (conform 15, coverage check 12, kerbs), DDS encode 30 s, scatter `nearest` 27 s, texture decode in checks 10 s, wear maps 14 s. After: DDS encode 21 s and wear maps 13 s are the largest left.
 
@@ -21,9 +21,9 @@ kn5 before: textures 100 MB (road AO 22.4, maps 11.2, wear normal 11.2, run-off 
 ## Status
 
 - PR 1: batched `SurfaceIndex.hits`; conform, kerbs, kerb cover and coverage check use it; cell-based exact `nearest`; flat DDS blocks skip the axis search; `check_dds` in the output checks.
-- PR 2: next (kn5 size).
+- PR 2: wear normal map without its top level (-8.4 MB); textures only hidden meshes use become one-block stand-ins (-4.2 MB); `kn5Bytes` and `trimmedTextureBytes` in the report.
 
 ## Notes
 
 - `scripts/check-all.sh` types gate fails locally on numpy 2.5's stubs with mypy's `python_version = "3.11"` (also on main); `mypy --python-version 3.13` passes.
-- Not done: merging `GroundProbe` into `SurfaceIndex`.
+- Not done: halving the road maps (visible gloss loss), low-detail rock variants (more bytes), merging `GroundProbe` into `SurfaceIndex`.
