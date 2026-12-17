@@ -1,7 +1,7 @@
 # Reviewer thread handoff
 
-**Updated:** 2026-12-17 00:30 UTC
-**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueV1WrYyKPZgus6LvUNRpGMZC ("CODE REVIEW AND MERGE", third thread of 2026-12-16; cycled at 15 / 15, replaced by the next reviewer thread)
+**Updated:** 2026-12-17 02:45 UTC
+**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueVGivsSmpX2aNy8vE7oc1Trh ("CODE REVIEW AND MERGE", first thread of 2026-12-17; cycled at 15 / 15, replaced by the next reviewer thread)
 
 ## Standing instructions
 
@@ -16,19 +16,21 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 
 ## Current state
 
-- PRs merged by this thread (third reviewer thread of 2026-12-16): 15 / 15 (done). Merged: terrain fit (T-227 to T-230, #341, #344, #347, #350), ground repeat hidden (T-235, #351), kerbs profile, ribs and colours core (T-232 to T-234, #342, #343, #349), reversed export (T-239, #353), pit bridge options (T-220, #359), and docs #356, #357, #358, plus the slice wrap-ups #364 (terrain fit) and #365 (reversed export).
-- Open queue at handoff, all for the next reviewer:
-  - **Kerbs 4/4** (#354, inspector and preview texture): reviewed and approved at d35b5f4; it needed main merged and `ui_preview_kerbs` / `ui_preview_walls` goldens re-adopted. Check the new head is only that (merge plus golden commit) and merge when green. Nits in the review: colour picker fires on every drag tick.
-  - **Photo detail textures** (T-241): #363 (1/3, core) -> #361 (2/3, export) -> #362 (3/3, preview). All three reviewed and approved; main was merged into all three at 00:18 UTC and CI was re-running. #361 also gained a Windows test-example fix after my review (skim it). Merge in order, retargeting after each. #360 was closed (its head was the 3/3 branch).
-  - **Pit lane bridge and tunnel crossings** (T-220, T-189): 1/3 merged as #359; 2/3 (main road crossing itself) and 3/3 (tunnel) are to come from a continuation thread (checkpoint in the slice note).
+- PRs merged by this thread (first reviewer thread of 2026-12-17): 15 / 15 (done). Merged: handoff note #366, kerbs 4/4 #354 and its wrap-up #369, track self-crossing bridges #367 (T-220 2/3), tunnel under self-crossings #374 (T-192), smooth area outlines #368 and wrap-up #370 (T-242), photo detail textures #363, #361, #362 (T-241), preview title and elevation labels #371 and wrap-up #373 (T-196, T-198), trace keeps start, grid and pits together #372 and wrap-up #376 (T-199), and ground edits only through saved terrain points #375 (T-181, removes the height-handle spike).
+- Open queue at handoff, for the next reviewer:
+  - **Export: rendered preview picture** (#377, T-197): reviewed and approved at a945340; merge when green after checking that the head changed only by main merges. Nits are in the review (Kn5 kept alive longer, which raises peak memory; node transforms ignored).
+  - Any wrap-up PRs for T-241 (photo detail), T-220/T-192 (bridge and tunnel) and T-181 from their threads.
   - This note's PR.
-- Review habits added this thread: run `pr-stack.sh retarget` only after the merge before it succeeded (I retargeted early twice and had to set a base back by hand with `gh api -X PATCH .../pulls/N -f base=...`); GitHub's `mergeable_state` can say `dirty` when a local `git merge` is clean, so ask the thread to merge main rather than guess; check that each PR's head branch differs from the next one's (T-241's 1/3 was opened from the 3/3 branch); before merging a stack built on older main, merge it onto current main locally and run `cargo check --workspace --all-targets` and `cargo test -p stb-core`, because a new struct field (`Kerb::look`) breaks literals added on main in the meantime.
-- Follow-ups logged, not blocking: kerb mesh columns are the union of every kerb's bends on a side (cap or per-run columns later); first rib sits in the width taper; pattern change between kerbs on one side smears `u` across slots; parapets end square on the ramps; a spade panic in land seams becomes `LandError::SeamsCross` and the default panic hook still prints to stderr; T-241 class prototype colours are guesses to tune; the budget now counts the photo's mask and three details for every export.
+- Review habits added this thread:
+  - **A retargeted PR can be blocked even when it's all green.** After its base moved from a stack branch to main, #361 got "6 of 10 required status checks are expected" (HTTP 405). Every check run on the sha was green, and re-running both workflows did not help. What fixed it was the dev thread merging current main and pushing, which started fresh `pull_request` runs against main. Ask for that straight away rather than re-running.
+  - `pr-stack.sh status` counts superseded cancelled runs (the legacy web jobs) as failures. Check the latest run of each name before treating a PR as red.
+  - Before merging a stack built on older main, merge the queued PRs onto current main locally and run `cargo check` and `cargo test -p stb-core`, plus `scripts/check-rust-file-size.sh`. This caught `terrain_api.rs` going to 251 lines with #354 + #367, and the `track_materials.gd` conflict between kerbs and T-241, before either reached GitHub.
+- Follow-ups logged, not blocking (also in each slice note): `CURVATURE_KEPT` is a tuning knob; repeated Simplify measures against the new outline, so it isn't idempotent; a trace's merge key could merge two traces within 1 s; preview `structure_arrays` runs `Overpasses::find` on every walls redraw; a tunnel is dropped whole if any bay lacks headroom (trim the end bays instead); `covered_runs` wraps on open roads too; `under` is O(run x stretch); kerb follow-ups from the earlier note remain.
 
 ## Decisions and open questions
 
 - **Required checks on the `main` ruleset:** "AC1 export validator" and "Visual checks (Godot renders)" are still NOT required (10 of 13 CI checks are). Matt has been reminded; ask again if it is still open.
-- **AC queue (Matt's supervised window, nothing verified in AC yet):** T-166 multilayer shaders from #228 (detail tiling, detail-normal Y, fresnel look, nothing black or transparent; #228 is the revert target), sun heading and `lighting.ini` (#248, `AC_HEADING_AT_PLAN_NORTH_DEG=0` is an assumption), road wear texture `road_macro.dds` (#263/#264), pit bridge over the track (#271/#272), terrain curve and relief exports (#267 to #269, #280 to #282), point-to-point gates `AC_AB_START/FINISH`, hotlap mode and sections on A-to-B tracks (#276 to #279), pit lane paint (#179), reversed pit lane (#188). The macOS bundle name (#143) is unverified on a real Mac.
+- **AC queue (Matt's supervised window, nothing verified in AC yet):** T-166 multilayer shaders from #228 (detail tiling, detail-normal Y, fresnel look, nothing black or transparent; #228 is the revert target), sun heading and `lighting.ini` (#248, `AC_HEADING_AT_PLAN_NORTH_DEG=0` is an assumption), road wear texture `road_macro.dds` (#263/#264), pit bridge over the track (#271/#272), terrain curve and relief exports (#267 to #269, #280 to #282), point-to-point gates `AC_AB_START/FINISH`, hotlap mode and sections on A-to-B tracks (#276 to #279), pit lane paint (#179), reversed pit lane (#188), the track self-crossing bridge and its tunnel (#367, #374), kerb ribs, custom profiles and colour atlas (#342 to #354), photo detail classes (#361, #362). The macOS bundle name (#143) is unverified on a real Mac.
 - Golden-refresh commits made by the workflow's token leave required checks "expected"; hence #236's side-branch flow.
 - Follow-ups logged by threads, not blocking: end barrier on open roads and leftover wrap-around code in measure functions (point-to-point); the preview rebuilding its natural grid twice when terrain points and relief change together; nits in my review comments on #263 (shortcut sweep test, `nearest_ahead` with frames over 40 m apart), #242 (`edge_weights` test) and #255.
 - The allowlist `godot/tests/expected-engine-errors.txt` has two broad exit-time leak entries worth a skim by Matt.
@@ -36,5 +38,5 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 ## Next steps
 
 1. Read this note, then wait for "CODE REVIEW AND MERGE" relays; list open PRs with `gh api repos/matt-steele/sim-track-builder/pulls?state=open`.
-2. Merge #354 and the T-241 stack (#363, #361, #362) when green, after checking their heads against the reviewed shas; then review the pit crossing 2/3 and 3/3 when they arrive.
+2. Merge #377 when green, after checking its head against a945340.
 3. After each batch, post a short merge summary to Matt in the thread (no cards) and keep a checklist current; end each turn with a hearthbot call.
