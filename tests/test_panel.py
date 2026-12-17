@@ -122,12 +122,12 @@ def test_missing_inputs_say_what_to_pick(tmp_path):
 def test_the_command_line_repeats_the_panel_build():
     inputs = BuildInputs(Path("my track/t.json"), Path("t_ac.zip"), Path("out/t.blend"))
     line = command_line(inputs, BuildChoices())
-    assert shlex.split(line) == [
-        "scripts/blender/build.sh",
-        "my track/t.json",
-        "t_ac.zip",
-        "out/t.blend",
-    ]
+    # why: paths print with the platform's separator (Windows gives out\\t.blend),
+    # and shlex quotes them, so compare against the same paths quoted the same way.
+    expected = shlex.join(
+        ["scripts/blender/build.sh", str(inputs.document), str(inputs.package), str(inputs.output)]
+    )
+    assert line == expected
     chosen = BuildChoices(region="arid", skip=frozenset({"props"}))
     with_terrain = BuildInputs(inputs.document, inputs.package, inputs.output, Path("dem"))
     line = command_line(with_terrain, chosen, bake=False)
