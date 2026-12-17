@@ -40,7 +40,7 @@ def test_main_writes_lf_even_when_stdout_translates(monkeypatch):
     raw = io.BytesIO()
     stream = io.TextIOWrapper(raw, newline="\r\n", write_through=True)
     monkeypatch.setattr(sys, "stdout", stream)
-    monkeypatch.setattr(cli, "parser", lambda: _Parser())
+    monkeypatch.setattr(cli, "parser", _Parser)
     assert cli.main(["x"]) == 0
     assert b"\r" not in raw.getvalue()
 
