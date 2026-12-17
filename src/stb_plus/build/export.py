@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from stb_plus.build.kn5_edges import with_edges
 from stb_plus.build.kn5_export import polished_models, replaced_meshes
 from stb_plus.build.kn5_road import ROAD_GROUP
 from stb_plus.build.output_check import output_problems
@@ -43,6 +44,8 @@ class ExportReport:
     problems: list[str] = field(default_factory=list)
     ao_baked: bool = False
     """Whether the road's diffuse carries baked AO (the Blender build) or neutral white."""
+    edge_meshes: int = 0
+    """Kerb and barrier meshes added to the kn5."""
 
     @property
     def passed(self) -> bool:
@@ -57,6 +60,7 @@ class ExportReport:
             "roadChunks": self.road_chunks,
             "hidden": self.hidden,
             "aoBaked": self.ao_baked,
+            "edgeMeshes": self.edge_meshes,
             "problems": self.problems,
             "passed": self.passed,
         }
@@ -75,10 +79,12 @@ def export_package(
     if folder.exists():
         raise FileExistsError(f"{folder} already exists; remove it or pick another folder")
     meshes = physics_meshes(package)
-    hidden = sorted(m.node.name for m in replaced_meshes(meshes))
+    edges = plan.edges.meshes if plan.edges else []
+    covered = plan.edges.hidden if plan.edges else ()
+    hidden = sorted({m.node.name for m in replaced_meshes(meshes)} | set(covered))
     look = plan.look or default_look()
     kn5s = {m.file: m.kn5 for m in package.models}
-    models = polished_models(kn5s, meshes, plan.grid, look)
+    models = with_edges(polished_models(kn5s, meshes, plan.grid, look), edges, covered)
     written = {model.file: write_kn5(model.kn5) for model in models}
     # The CSP config is additive: vanilla AC1 ignores `extension/` (FR-15). A CSP
     # file the source package already has is kept as it is, never overwritten.
@@ -95,9 +101,10 @@ def export_package(
     # Step 3: read the folder back and check it against the source.
     after = load_package(open_source(folder))
     problems = output_problems(package, after, frozenset(hidden), added)
+    problems += plan.edges.problems() if plan.edges else []
     chunks = len(plan.road)
     baked = look.ao is not None
-    return ExportReport(folder, len(after.files), chunks, hidden, problems, baked)
+    return ExportReport(folder, len(after.files), chunks, hidden, problems, baked, len(edges))
 
 
 def _write(path: Path, data: bytes) -> None:

@@ -15,8 +15,10 @@
 
 - PR 1 and 2: Cholla r2, 26 kerbs: worst gap to the KERB physics 0.8 mm at quad centres, no misses, 334 outer vertices stepped in (tapered ends), 9,702 vertices, about 5 s.
 - PR 3: Cholla r2, 7 walls on 7 physics walls (`05WALL5` to `11WALL11`; the four boundary walls `01WALL1` to `04WALL4` are not document walls and stay as they are): worst face gap 1.5 cm in plan at stations and mid-chords, no misses, 14 meshes, about 2 s.
+- PR 4: `stb-plus export` on Cholla r2 passes every output check with 40 edge meshes; the 26 KERB meshes and the 7 matching WALL meshes are hidden (render flags only), the four boundary walls keep drawing. The export takes about 45 s (was about 21 s): building the edges and checking their cover add about 8 s each.
 
 ## Next
 
 - A CC0 kerb and barrier pack (the editor's materials are reused for now).
+- Speed: the kerb height and cover queries are most of the added time (SurfaceIndex in pure Python).
 - Queue for Matt's AC window: the kerbs and barriers look and the stripe phase.
