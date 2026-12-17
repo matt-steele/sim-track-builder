@@ -26,6 +26,10 @@ CATALOGUE = "catalogue.json"
 """The catalogue file inside the library folder."""
 PACKS = "packs"
 """Folder of the library's style packs, inside the library folder."""
+STYLE_PACKS = "packs"
+"""Folder of the repository's shared style packs, beside the library folder."""
+PACK_KEYS = (("pack", False), ("stylePack", True))
+"""Source keys naming a pack: a library pack, or a shared style pack (True)."""
 CATALOGUE_VERSION = 1
 """The catalogue format this code reads."""
 ANY_REGION = "any"
@@ -42,8 +46,8 @@ ALPHA_OK = frozenset({None, ALPHA_FORMAT})
 MAX_CHANNEL = 255
 """Largest value of one channel of a flat colour."""
 
-Roles = Callable[[str], dict[str, str] | None]
-"""Looks up a pack by name: its texture format by role, or None if there is no such pack."""
+Roles = Callable[[str, bool], dict[str, str] | None]
+"""Looks up a pack by name (shared style pack when True): format by role, None if missing."""
 
 
 @dataclass(frozen=True)
@@ -59,6 +63,7 @@ class SamplerSource:
     flat: tuple[int, ...] | None = None
     track: str | None = None
     generated: str | None = None
+    style_pack: str | None = None
 
 
 @dataclass(frozen=True)
@@ -94,21 +99,26 @@ class Catalogue:
         """Folder of the library pack `name` (whether or not it exists)."""
         return self.root / PACKS / name
 
+    def style_pack_folder(self, name: str) -> Path:
+        """Folder of the shared style pack `name`, beside the library (whether or not it exists)."""
+        return self.root.parent / STYLE_PACKS / name
+
 
 def pack_roles(root: Path) -> Roles:
-    """A cached lookup of the packs under `root/packs`: format by role, None if missing."""
-    cache: dict[str, dict[str, str] | None] = {}
+    """A cached lookup of the packs under `root/packs` (or, shared, beside `root`)."""
+    cache: dict[tuple[str, bool], dict[str, str] | None] = {}
 
-    def roles(name: str) -> dict[str, str] | None:
+    def roles(name: str, shared: bool) -> dict[str, str] | None:
         # Step 1: read each manifest once; an unreadable one counts as no pack.
-        if name not in cache:
+        folder = root.parent / STYLE_PACKS if shared else root / PACKS
+        if (name, shared) not in cache:
             try:
-                manifest = json.loads((root / PACKS / name / MANIFEST).read_text("utf-8"))
+                manifest = json.loads((folder / name / MANIFEST).read_text("utf-8"))
                 textures = manifest.get("textures", [])
-                cache[name] = {t.get("role", ""): t.get("format", "") for t in textures}
+                cache[name, shared] = {t.get("role", ""): t.get("format", "") for t in textures}
             except (OSError, ValueError, AttributeError):
-                cache[name] = None
-        return cache[name]
+                cache[name, shared] = None
+        return cache[name, shared]
 
     return roles
 
@@ -182,8 +192,8 @@ def sampler_problems(raw: object, spec: ShaderSpec, roles: Roles, alpha: bool) -
 def source_problem(raw: object, roles: Roles) -> str | None:
     """Why one sampler source is invalid, or None.
 
-    Valid: a pack role that exists, a flat RGBA colour, a per-track texture name, or a
-    generated texture's name.
+    Valid: a library or shared style pack role that exists, a flat RGBA colour, a
+    per-track texture name, or a generated texture's name.
     """
     for kind, known in (("track", TRACK_TEXTURES), ("generated", GENERATED)):
         if isinstance(raw, dict) and set(raw) == {kind}:
@@ -198,20 +208,28 @@ def source_problem(raw: object, roles: Roles) -> str | None:
         if valid and all(isinstance(v, int) and 0 <= v <= MAX_CHANNEL for v in flat):
             return None
         return f"flat {flat!r} must be {FLAT_CHANNELS} whole numbers from 0 to {MAX_CHANNEL}"
-    if isinstance(raw, dict) and set(raw) == {"pack", "role"}:
-        found = roles(str(raw["pack"]))
-        if found is None:
-            return f"pack {raw['pack']!r} is not in the library"
-        return None if raw["role"] in found else f"pack {raw['pack']!r} has no role {raw['role']!r}"
-    return f"{raw!r} must be {{'pack', 'role'}}, {{'flat'}}, {{'track'}} or {{'generated'}}"
+    for key, shared in PACK_KEYS:
+        if isinstance(raw, dict) and set(raw) == {key, "role"}:
+            found = roles(str(raw[key]), shared)
+            if found is None:
+                return f"{key} {raw[key]!r} does not exist"
+            missing = f"{key} {raw[key]!r} has no role {raw['role']!r}"
+            return None if raw["role"] in found else missing
+    return (
+        f"{raw!r} must be {{'pack' or 'stylePack', 'role'}}, {{'flat'}}, {{'track'}} "
+        "or {'generated'}"
+    )
 
 
 def pack_format(source: dict[str, Any], roles: Roles) -> str | None:
     """Texture format of a valid pack or generated source; None for a flat or track one."""
     if "generated" in source:
         return GENERATED[source["generated"]].format
-    found = roles(str(source["pack"])) if "pack" in source else None
-    return None if found is None else found.get(str(source["role"]))
+    for key, shared in PACK_KEYS:
+        if key in source:
+            found = roles(str(source[key]), shared)
+            return None if found is None else found.get(str(source["role"]))
+    return None
 
 
 def property_problems(raw: object, spec: ShaderSpec) -> list[str]:
@@ -241,6 +259,7 @@ def _material(raw: dict[str, Any]) -> LibraryMaterial:
             tuple(source["flat"]) if "flat" in source else None,
             source.get("track"),
             source.get("generated"),
+            source.get("stylePack"),
         )
         for name, source in raw["samplers"].items()
     }
