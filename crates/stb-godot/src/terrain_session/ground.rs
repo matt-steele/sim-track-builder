@@ -10,7 +10,7 @@ use super::{MAX_RAY_M, TerrainSession};
 
 impl TerrainSession {
     /// The shown ground's point under `ray`, or `None` when it misses (or there is no
-    /// ground yet). Unlike [`TerrainSession::place`] it moves nothing.
+    /// ground yet). It moves nothing.
     #[must_use]
     pub fn ground_hit(&self, ray: &Ray) -> Option<Vec3> {
         raycast(self.shown.as_ref()?, ray, MAX_RAY_M)

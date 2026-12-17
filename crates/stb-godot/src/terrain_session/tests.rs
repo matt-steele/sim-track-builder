@@ -1,6 +1,7 @@
 //! Unit tests for the parent module.
 use super::grid::tiles_holding;
 use super::*;
+use stb_core::math::Vec3;
 
 /// Frames of a level road 200 m east from x = `dx`, 10 m wide, every 10 m (left is -Z).
 pub(super) fn frames(dx: f64) -> Vec<Frame> {
@@ -25,23 +26,14 @@ pub(super) fn session() -> TerrainSession {
     s
 }
 
-/// A ray straight down onto map point (x, y) from 100 m up.
-fn down_at(x: f64, y: f64) -> Ray {
-    Ray::new(Vec3::new(x, 100.0, y), Vec3::new(0.0, -1.0, 0.0))
-}
-
 #[test]
 fn starts_empty() {
-    // No ground, tiles, road or handle until a road is set.
-    let mut s = TerrainSession::default();
+    // No ground, tiles or road until a road is set.
+    let s = TerrainSession::default();
     assert_eq!(s.tile_counts(), (0, 0));
     assert!(s.tile_arrays(0).is_err());
     assert!(s.road().is_empty());
     assert_eq!(s.road_arrays(), MeshArrays::default());
-    assert_eq!(s.handle_position(), None);
-    assert_eq!(s.pick(&down_at(0.0, 0.0), 0.0, 1.0), Pick::Nothing);
-    assert!(s.drag_to(&down_at(0.0, 0.0)).is_empty());
-    assert!(!s.end_drag());
 }
 
 #[test]
@@ -111,28 +103,6 @@ fn set_road_lists_only_the_tiles_whose_ground_changed() {
 }
 
 #[test]
-fn set_road_with_the_same_road_keeps_the_ground_and_ends_a_drag() {
-    // The fit is skipped, so sculpted ground beside the road stays exactly as shown.
-    let mut s = session();
-    assert!(s.place(&down_at(100.0, 60.0)));
-    let knob = s.handle_position().unwrap() + UP * 2.0;
-    let side = Ray::new(knob + Vec3::new(0.0, 0.0, 30.0), Vec3::new(0.0, 0.0, -1.0));
-    assert!(s.grab(&side, 2.0, 1.0));
-    let lifted = Ray::new(knob + Vec3::new(0.0, 5.0, 30.0), Vec3::new(0.0, 0.0, -1.0));
-    assert!(!s.drag_to(&lifted).is_empty());
-    let before = s.shown.clone();
-    assert!(s.set_road(&frames(0.0), false).unwrap().is_empty());
-    assert_eq!(s.shown, before);
-    assert!(
-        !s.end_drag(),
-        "the drag should have ended with the road set"
-    );
-    // Closing the same frames into a loop is a different road, so it is taken up.
-    s.set_road(&frames(0.0), true).unwrap();
-    assert!(s.closed && s.road().len() == frames(0.0).len() + 1);
-}
-
-#[test]
 fn tiles_holding_counts_border_nodes_in_both_tiles() {
     // With 8 cells a tile: node 3 is in tile 0, node 8 closes tile 0 and opens tile 1.
     assert_eq!(tiles_holding(3, 8, 4).collect::<Vec<_>>(), vec![0]);
@@ -146,70 +116,6 @@ fn tiles_holding_counts_border_nodes_in_both_tiles() {
 fn changed_tiles_is_empty_without_ground() {
     // Before a road is set there are no tiles to list.
     assert!(TerrainSession::default().changed_tiles(None).is_empty());
-}
-
-#[test]
-fn click_moves_the_handle_then_drag_raises_the_ground() {
-    // Click the ground 60 m beside the road: the handle moves there, on the ground.
-    let mut s = session();
-    assert_eq!(s.pick(&down_at(100.0, 60.0), 0.0, 2.0), Pick::Moved);
-    let at = s.handle_position().unwrap();
-    assert!((at.x - 100.0).abs() <= GRID_SPACING_M && (at.z - 60.0).abs() <= GRID_SPACING_M);
-    assert!(at.y.abs() < 1e-6);
-    // Grab it from the side, then point 5 m higher: the ground follows.
-    let eye = Vec3::new(at.x, at.y, at.z + 50.0);
-    assert_eq!(s.pick(&Ray::new(eye, at - eye), 0.0, 2.0), Pick::Grabbed);
-    let target = at + Vec3::new(0.0, 5.0, 0.0);
-    let changed = s.drag_to(&Ray::new(eye, target - eye));
-    assert!(!changed.is_empty());
-    let (cols, rows) = s.tile_counts();
-    assert!(changed.iter().all(|i| *i < cols * rows));
-    assert!((s.handle_position().unwrap().y - 5.0).abs() < 1e-3);
-    assert!(s.end_drag());
-    assert!(s.drag_to(&Ray::new(eye, target - eye)).is_empty());
-}
-
-#[test]
-fn the_road_stays_level_when_ground_is_raised_beside_it() {
-    // Raise ground near the road: the shown ground under the road stays just below it.
-    let mut s = session();
-    s.pick(&down_at(100.0, 24.0), 0.0, 2.0);
-    let at = s.handle_position().unwrap();
-    let eye = Vec3::new(at.x + 50.0, at.y, at.z);
-    s.pick(&Ray::new(eye, at - eye), 0.0, 2.0);
-    s.drag_to(&Ray::new(eye, at + Vec3::new(0.0, 10.0, 0.0) - eye));
-    let under_road = s.shown.as_ref().unwrap().sample(100.0, 0.0);
-    assert!((under_road + PREVIEW_SINK_M).abs() < 1e-4);
-    // The natural ground under the road did rise; the road just covers it.
-    assert!(s.natural.as_ref().unwrap().sample(100.0, 0.0) > 0.0);
-}
-
-#[test]
-fn moving_the_road_keeps_sculpting_when_it_still_fits() {
-    // Sculpt, then shift the road 10 m: the hill survives; a far move starts afresh.
-    let mut s = session();
-    s.pick(&down_at(100.0, 80.0), 0.0, 2.0);
-    let at = s.handle_position().unwrap();
-    let eye = Vec3::new(at.x, at.y, at.z + 50.0);
-    s.pick(&Ray::new(eye, at - eye), 0.0, 2.0);
-    s.drag_to(&Ray::new(eye, at + Vec3::new(0.0, 3.0, 0.0) - eye));
-    s.set_road(&frames(10.0), false).unwrap();
-    assert!(s.handle_position().unwrap().y > 2.0);
-    s.set_road(&frames(5000.0), false).unwrap();
-    assert_eq!(s.handle_position(), None);
-}
-
-#[test]
-fn a_miss_and_a_parallel_grab_do_nothing() {
-    // A ray into the sky misses; a ray straight down the handle's axis cannot drag it.
-    let mut s = session();
-    let sky = Ray::new(Vec3::new(0.0, 10.0, 0.0), Vec3::new(0.0, 1.0, 0.0));
-    assert_eq!(s.pick(&sky, 0.0, 2.0), Pick::Nothing);
-    s.pick(&down_at(100.0, 60.0), 0.0, 2.0);
-    let at = s.handle_position().unwrap();
-    // Straight down onto the handle: inside the grab sphere but along the axis, so it re-picks the ground.
-    assert_eq!(s.pick(&down_at(at.x, at.z), 0.0, 2.0), Pick::Moved);
-    assert!(!s.end_drag());
 }
 
 #[test]
@@ -228,35 +134,26 @@ fn helpers_compute_bounds_and_coverage() {
 }
 
 #[test]
-fn the_knob_above_the_ground_is_what_grabs() {
-    // With the knob 10 m up, a ray at the ground point misses it and re-picks the ground.
+fn set_road_with_the_same_road_keeps_the_ground() {
+    // The fit is skipped, so the ground shown stays exactly as it was.
     let mut s = session();
-    s.pick(&down_at(100.0, 60.0), 0.0, 2.0);
-    let at = s.handle_position().unwrap();
-    let eye = Vec3::new(at.x, at.y + 10.0, at.z + 50.0);
-    let at_ground = Ray::new(eye, at - eye);
-    let at_knob = Ray::new(eye, at + Vec3::new(0.0, 10.0, 0.0) - eye);
-    assert_eq!(s.pick(&at_ground, 10.0, 1.0), Pick::Moved);
-    assert_eq!(s.pick(&at_knob, 10.0, 1.0), Pick::Grabbed);
+    let before = s.shown.clone();
+    assert!(s.set_road(&frames(0.0), false).unwrap().is_empty());
+    assert_eq!(s.shown, before);
+    // Closing the same frames into a loop is a different road, so it is taken up.
+    s.set_road(&frames(0.0), true).unwrap();
+    assert!(s.closed && s.road().len() == frames(0.0).len() + 1);
 }
 
 #[test]
-fn grab_and_place_are_separate_steps() {
-    // grab never moves the handle; place never starts a drag.
+fn the_road_stays_level_on_ground_that_rises_beside_it() {
+    // Terrain points raise the natural ground beside the road; the shown ground under
+    // the road still sits just below it, and a far move of the road starts a new grid.
     let mut s = session();
-    assert!(
-        !s.grab(&down_at(100.0, 60.0), 0.0, 2.0),
-        "nothing to grab yet"
-    );
-    assert!(s.place(&down_at(100.0, 60.0)));
-    let at = s.handle_position().unwrap();
-    assert!(!s.end_drag(), "place started a drag");
-    let eye = Vec3::new(at.x, at.y, at.z + 50.0);
-    let elsewhere = Ray::new(eye, Vec3::new(at.x + 30.0, 0.0, at.z) - eye);
-    assert!(!s.grab(&elsewhere, 0.0, 2.0));
-    assert_eq!(s.handle_position(), Some(at), "grab moved the handle");
-    assert!(s.grab(&Ray::new(eye, at - eye), 0.0, 2.0));
-    assert!(s.end_drag());
-    let sky = Ray::new(Vec3::new(0.0, 10.0, 0.0), Vec3::new(0.0, 1.0, 0.0));
-    assert!(!s.place(&sky));
+    let natural = s.natural.as_ref().unwrap().sample(100.0, 0.0);
+    let under_road = s.shown.as_ref().unwrap().sample(100.0, 0.0);
+    assert!((under_road + PREVIEW_SINK_M).abs() < 1e-4 && natural.abs() < 1e-9);
+    let before = *s.shown.as_ref().unwrap().spec();
+    s.set_road(&frames(5000.0), false).unwrap();
+    assert_ne!(s.shown.as_ref().unwrap().spec(), &before);
 }
