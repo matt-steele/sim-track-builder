@@ -300,8 +300,7 @@ impl TerrainPreview {
             .set_land(doc.terrain_points(), doc.terrain_curves());
         changed.extend(self.terrain.set_relief(doc.relief()));
         changed.extend(self.terrain.set_imported(doc.imported_ground()));
-        let blend = track.session.editor().document().land_blend();
-        changed.extend(self.terrain.set_land_blend(blend));
+        changed.extend(self.terrain.set_land_blend(doc.land_blend()));
         let (frames, closed) = track.session.road_3d()?;
         let shapes = track.session.road_shapes(&frames);
         changed.extend(self.terrain.set_road_shaped(&frames, closed, &shapes)?);
