@@ -146,7 +146,8 @@ def _follows_bands(rule: ScatterRule, mix: BandMix, share: np.ndarray) -> np.nda
     """Whether each candidate (with keep share `share`) survives its band's thinning.
 
     The band's density times the share of its mix the rule's species cover, times the
-    rule's gain, as a fraction of the density the candidates were drawn at.
+    rule's gain, as a fraction of the density the candidates were drawn at. A band denser
+    than the rule's ceiling is clamped to it: no candidates exist beyond that density.
     """
     wanted = mix.density_per_ha * share_of(rule.species, mix.mix) * rule.band_gain
     return np.asarray(share < wanted / rule.density_per_ha)

@@ -67,7 +67,9 @@ class ScatterRule:
             as the editor's trees are; nowhere when the site has no bands.
         species: the species of each model (one of `bands.SPECIES`); when given, the rule
             follows each band's density and species mix (`band_gain`) instead of its own
-            density, which is then the most it may place per hectare.
+            density, which is then the most it may place per hectare (a band denser than
+            that is clamped to it). A rule with species stands in the bands only, so it is
+            `in_bands` whether or not it says `bands`.
         band_gain: factor on the band's density times its share of this rule's species
             (an understory thicker than the editor's thin shrub share has a gain over 1).
 

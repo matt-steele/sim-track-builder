@@ -199,3 +199,13 @@ def test_a_rule_following_the_bands_picks_variants_by_the_mix():
     assert set(pines.variant.tolist()) == {0}
     broad = place_rule(follow, settings(), _banded(800.0, [1.0, 0.0, 0.0, 0.0]))
     assert set(broad.variant.tolist()) == {1}
+
+
+def test_a_band_denser_than_the_rules_ceiling_is_clamped_to_it():
+    follow = rule(in_bands=True, species=("pine", "broadleaf"), density_per_ha=400.0)
+    at_ceiling = _banded(400.0, [0.5, 0.5, 0.0, 0.0])
+    far_over = _banded(4000.0, [0.5, 0.5, 0.0, 0.0])
+    a = len(place_rule(follow, settings(), at_ceiling).positions)
+    b = len(place_rule(follow, settings(), far_over).positions)
+    assert a > 0
+    assert abs(b / a - 1.0) < 0.05

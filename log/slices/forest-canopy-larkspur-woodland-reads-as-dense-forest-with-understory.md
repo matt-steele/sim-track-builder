@@ -4,9 +4,13 @@
 
 **Tickets:** T-109, T-89.
 
-**Stack:** not opened yet.
+**Stack:** #100 (1/1).
 
 ## What changed
+
+- `scatter/bands.py`: species shares and variant picks from a band's mix. Rules gain `species` (one per model) and `bandGain`; a rule with species stands in the bands only. `Site.band_mix` carries each band's density and mix (`build/editor_trees.band_mix_lookup`), also through the terrain re-place.
+- Temperate pack: tree ceiling 400/ha following the bands; new `understory` kind (shrub cards, gain 4, ceiling 260/ha); preset LOD distances for `polish_scatter_understory`.
+- Budgets, Larkspur export on each preset (same package, triangles do not depend on LOD): 1.25M triangles (limits 1.5M, 3M, 6M), 713 draw calls (1,000, 1,800, 3,000), all passing.
 
 ## Status
 
