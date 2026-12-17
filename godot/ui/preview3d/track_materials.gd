@@ -9,6 +9,8 @@ extends RefCounted
 const FALLBACK_COLOUR := Color(0.5, 0.5, 0.5)
 ## The `.kn5` name of the road's macro image, which carries the track's wear (T-175).
 const ROAD_MACRO := "road_macro.dds"
+## The `.kn5` name of the kerb texture, whose colour patterns follow the track's kerbs.
+const KERB_TEXTURE := "kerb.dds"
 ## The `.kn5` name of the land's macro image, which carries the site photo (T-218).
 const LAND_MACRO := "land_macro.dds"
 ## The `.kn5` name of the land's mask, which the site photo's colours fill (T-241).
@@ -138,3 +140,15 @@ func _bind_land_macro(material: ShaderMaterial, textures: Dictionary) -> void:
 			material.set_shader_parameter(uniform, texture_named(layered[uniform]))
 	material.set_shader_parameter("plan_macro_origin", Vector2(_land_macro.get("min_x", 0.0), _land_macro.get("min_z", 0.0)))
 	material.set_shader_parameter("plan_macro_size", _land_macro.get("size_m", 0.0))
+
+
+## Draws the kerbs with the track's own kerb texture (T-234), the colour patterns its kerbs
+## use, from TerrainPreview.kerb_texture's dictionary; empty puts the plain one back.
+func set_kerb_texture(data: Dictionary) -> void:
+	var kerb: Material = for_part(TrackShaders.kerb_part())
+	if not kerb is ShaderMaterial:
+		return
+	var textures: Dictionary = TrackShaders.part_shading(TrackShaders.kerb_part())["textures"]
+	for uniform in textures:
+		if textures[uniform] == KERB_TEXTURE:
+			kerb.set_shader_parameter(uniform, image_texture(data) if data.has("rgba") else texture_named(KERB_TEXTURE))

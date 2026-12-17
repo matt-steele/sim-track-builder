@@ -148,3 +148,40 @@ fn a_station_off_the_layout_has_no_element_number() {
     assert_eq!(element_number(&Station::new("b", 0.5), &ids), 2);
     assert_eq!(element_number(&Station::new("zz", 0.5), &ids), 0);
 }
+
+#[test]
+fn profile_ribs_and_colours_are_listed_and_edited() {
+    let mut session = stadium_session();
+    session.place_default_kerbs().unwrap();
+    let id = session.kerb_views()[0].id.clone();
+    // Shown as the preset's points, no ribs, and the default colours.
+    let view = &session.kerb_views()[0];
+    assert!(!view.points.is_empty());
+    assert_eq!(view.ribs, None);
+    assert_eq!(view.colours.len(), 2);
+    assert_eq!(view.band_m, 1.0);
+    // Points arrive in any order and make the profile custom.
+    session
+        .set_kerb_points(&id, &[[0.7, 0.2], [0.3, 1.0]])
+        .unwrap();
+    let view = &session.kerb_views()[0];
+    assert_eq!(view.profile, "custom");
+    assert_eq!(view.points, vec![[0.3, 1.0], [0.7, 0.2]]);
+    assert!(session.set_kerb_points(&id, &[[2.0, 0.5]]).is_err());
+    session.set_kerb_ribs(&id, Some([0.02, 0.15, 0.4])).unwrap();
+    assert_eq!(session.kerb_views()[0].ribs, Some([0.02, 0.15, 0.4]));
+    assert!(session.set_kerb_ribs(&id, Some([9.0, 0.15, 0.4])).is_err());
+    session.set_kerb_ribs(&id, None).unwrap();
+    session
+        .set_kerb_colours(&id, Some((vec![[1, 2, 3], [4, 5, 6], [7, 8, 9]], 0.5)))
+        .unwrap();
+    let view = &session.kerb_views()[0];
+    assert_eq!((view.colours.len(), view.band_m), (3, 0.5));
+    assert!(
+        session
+            .set_kerb_colours(&id, Some((vec![[0; 3]], 0.5)))
+            .is_err()
+    );
+    session.set_kerb_colours(&id, None).unwrap();
+    assert_eq!(session.kerb_views()[0].colours.len(), 2);
+}

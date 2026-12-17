@@ -112,6 +112,26 @@ func test_set_road_macro_draws_the_tracks_wear_or_the_plain_macro() -> void:
 	check(road.get_shader_parameter("tx_detail_r") == made.texture_named("road.dds"), "details kept")
 
 
+func test_set_kerb_texture_draws_the_kerbs_colour_patterns_or_the_plain_texture() -> void:
+	var made := _materials()
+	var kerb: ShaderMaterial = made.for_part(TrackShaders.kerb_part())
+	var uniform := ""
+	var textures: Dictionary = TrackShaders.part_shading(TrackShaders.kerb_part())["textures"]
+	for name in textures:
+		if textures[name] == "kerb.dds":
+			uniform = name
+	check(uniform != "", "the kerb has no texture")
+	var plain: Texture2D = kerb.get_shader_parameter(uniform)
+	var rgba := PackedByteArray()
+	for i in 16:
+		rgba.append_array(PackedByteArray([0, 0, 250, 255]))
+	made.set_kerb_texture({"width": 4, "height": 4, "rgba": rgba})
+	var own: Texture2D = kerb.get_shader_parameter(uniform)
+	check(own != plain and own.get_width() == 4, "own texture drawn")
+	made.set_kerb_texture({})
+	check(kerb.get_shader_parameter(uniform) == plain, "plain texture back")
+
+
 func test_set_land_macro_lays_the_photo_by_world_position_or_puts_the_plain_macro_back() -> void:
 	var made := _materials()
 	var land: ShaderMaterial = made.for_part(TrackShaders.land_part())
