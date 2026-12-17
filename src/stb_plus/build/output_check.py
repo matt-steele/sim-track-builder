@@ -4,8 +4,8 @@ Each check tests a consequence, not the code that produced it: physics meshes ke
 every byte but the two render flags, nothing else in the editor's kn5 changed, the
 hidden road is covered by the polished road, every mesh fits AC1's limits, the
 hidden kerbs and walls are covered by the new edges (`edge_check`), the
-polished road is graphics only and drawn with a stock shader whose textures are all
-embedded and readable, every other file is copied unchanged, the files the
+polished road is graphics only, the road and the edges draw with stock shaders
+whose textures are all embedded and readable, every other file is copied unchanged, the files the
 export adds (pack licences) are there as written, and nothing breaks a confirmed
 capability of a loader profile (`stb_plus.compat`).
 """
@@ -19,6 +19,7 @@ import numpy as np
 
 from stb_plus.build.edge_check import edge_problems
 from stb_plus.build.edges import EDGE_SURFACES
+from stb_plus.build.kn5_edges import EDGE_GROUP
 from stb_plus.build.kn5_road import ROAD_GROUP
 from stb_plus.build.physics import (
     PhysicsMesh,
@@ -61,6 +62,7 @@ def output_problems(
     hidden = [m for m in meshes if m.node.name in replaced]
     problems += road_problems(after, [m for m in hidden if m.surface not in EDGE_SURFACES])
     problems += edge_problems(after, [m for m in hidden if m.surface in EDGE_SURFACES])
+    problems += edge_texture_problems(after)
     problems += file_problems(before, after, added)
     # Step 3: what every loader profile confirms it reads (FR-14).
     problems += profile_problems(after)
@@ -124,25 +126,37 @@ def road_problems(after: TrackPackage, hidden: list[PhysicsMesh]) -> list[str]:
     return problems + material_problems(kn5, chunks) + coverage_problems(chunks, hidden)
 
 
-def material_problems(kn5: Kn5, chunks: list[Node]) -> list[str]:
-    """Road chunks whose material is not a stock shader, or names a missing or unreadable texture.
+def material_problems(kn5: Kn5, chunks: list[Node], label: str = "road") -> list[str]:
+    """Meshes whose material is not a stock shader, or names a missing or unreadable texture.
 
-    FR-13: the base package uses stock AC1 shaders only, and every texture a road
-    sampler names must be embedded in the same kn5 and decode as DDS.
+    FR-13: the base package uses stock AC1 shaders only, and every texture a sampler
+    of the polished road or edges names must be embedded in the same kn5 and decode
+    as DDS. `label` names the meshes' kind in each problem.
     """
     textures = {t.name: t.data for t in kn5.textures}
     problems = []
     for material_id in sorted({c.mesh.material_id for c in chunks if c.mesh is not None}):
         material = kn5.materials[material_id]
         if material.shader not in STOCK_SHADERS:
-            problems.append(f"road material {material.name} uses {material.shader}, not stock")
+            problems.append(f"{label} material {material.name} uses {material.shader}, not stock")
         for sampler, name in material.samplers.items():
             try:
                 decode_dds(textures[name])
             except KeyError:
-                problems.append(f"road material {material.name}: {sampler} texture {name} missing")
+                problems.append(
+                    f"{label} material {material.name}: {sampler} texture {name} missing"
+                )
             except FormatError as error:
-                problems.append(f"road material {material.name}: {name} unreadable ({error})")
+                problems.append(f"{label} material {material.name}: {name} unreadable ({error})")
+    return problems
+
+
+def edge_texture_problems(after: TrackPackage) -> list[str]:
+    """Edge meshes in `after` whose material's textures are missing or unreadable."""
+    problems = []
+    for model in after.models:
+        nodes = [n for g in model.kn5.root.children if g.name == EDGE_GROUP for n in g.children]
+        problems += material_problems(model.kn5, nodes, "edge") if nodes else []
     return problems
 
 

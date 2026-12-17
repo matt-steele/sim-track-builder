@@ -8,9 +8,9 @@ shape and then take the KERB physics height under them, as the road does (FR-5);
 what is left is checked at quad centres against the same 1 cm tolerance. A short
 skirt under the outer edge hides the join with the ground.
 
-The kerb draws with the editor's own `kerb` material and its UV layout (the red and
-white texture runs across u 0.25 to 0.75, one red and one white block every 2 m), so
-it looks like the editor's kerb on better geometry until a kerb pack replaces it.
+The kerb draws with the edges pack's painted kerb (`edge_look`). Its UVs are in
+metres, u across from the road edge and v along the lap, so the red and white blocks
+keep their length round bends and the grain its size where the kerb tapers.
 """
 
 from __future__ import annotations
@@ -27,18 +27,14 @@ from stb_plus.build.edge_sweep import limit_reach, sweep
 from stb_plus.build.road import RoadGrid
 from stb_plus.core import SurfaceIndex
 
-KERB_MATERIAL = "kerb"
-"""The editor's kerb material, reused as it is."""
+KERB_MATERIAL = "polish_kerb"
+"""The edges pack's painted kerb material."""
 KERB_COLUMNS = 13
 """Vertices across the kerb's top, inner edge to outer edge."""
 KERB_TAPER_M = 2.0
 """Length over which a kerb narrows to nothing at each end (the editor's, on Cholla r2)."""
 KERB_SKIRT_M = 0.05
 """How far the skirt under the outer edge reaches below it."""
-KERB_U = (0.25, 0.75)
-"""The editor's kerb texture across the kerb: u at the inner and outer edge."""
-KERB_STRIPE_M = 2.0
-"""Metres of kerb per texture repeat along (the editor's: v = s / 2)."""
 PROFILES = ("flat", "ramp", "rounded")
 """Kerb profiles the schema allows."""
 
@@ -140,8 +136,8 @@ def kerb_meshes(
     # Step 3: every column but the shared one onto the physics, then the gap left.
     misses, pulled = lay_on(points, inputs.surface)
     worst = top_gap(points, inputs.surface)
-    # Step 4: the skirt, the editor's UVs, and meshes the right way up.
-    grid = with_skirt(points, uvs_for(where.s, KERB_COLUMNS))
+    # Step 4: the skirt, UVs in metres, and meshes the right way up.
+    grid = with_skirt(points, uvs_for(where.s, widths, KERB_COLUMNS))
     if side == "right":
         grid = (grid[0][:, ::-1], grid[1][:, ::-1])
     name = MeshName("kerb", kerb["id"])
@@ -203,11 +199,13 @@ def top_gap(points: np.ndarray, surface: SurfaceIndex) -> float:
     return float(np.abs(flat[found, 1] - heights[found]).max(initial=0.0))
 
 
-def uvs_for(s: np.ndarray, columns: int) -> np.ndarray:
-    """The editor's kerb UVs (stations, columns, 2): u across, v = s / stripe length."""
-    u = np.linspace(KERB_U[0], KERB_U[1], columns)
-    v = s / KERB_STRIPE_M
-    return np.stack(np.broadcast_arrays(u[None, :], v[:, None]), axis=2)
+def uvs_for(s: np.ndarray, widths: np.ndarray, columns: int) -> np.ndarray:
+    """Kerb UVs in metres (stations, columns, 2): u across from the road edge, v = s.
+
+    `widths` is the kerb's width at each station (narrowing at tapered ends).
+    """
+    u = widths[:, None] * np.linspace(0.0, 1.0, columns)[None, :]
+    return np.stack(np.broadcast_arrays(u, s[:, None]), axis=2)
 
 
 def with_skirt(points: np.ndarray, uvs: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
