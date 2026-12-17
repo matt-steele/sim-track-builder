@@ -53,6 +53,7 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D", "PLR2004", "ARG"]
 "src/stb_plus/blender/**" = ["TID251"]
+"tests/blender/**" = ["D", "PLR2004", "ARG", "TID251"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 12
@@ -82,7 +83,7 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["tests", "scripts"]
-addopts = "-q --strict-markers"
+addopts = "-q --strict-markers --ignore=tests/blender"
 
 [tool.coverage.run]
 source = ["stb_plus", "checks"]
