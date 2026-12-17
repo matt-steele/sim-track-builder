@@ -1,0 +1,96 @@
+{
+  "name": "tier2_terrain_arid",
+  "description": "Tier 2 terrain ground for arid tracks (Cholla Ridge, Mojave-like): pale withered desert floor by the track, dry grassland dirt, stony scrub ground and an aerial scan of rocky desert ground for bare land, Poly Haven scans at real size with their colour kept.",
+  "region": "arid",
+  "unknownLayer": "bare",
+  "macroTint": [
+    1.06,
+    1.0,
+    0.9
+  ],
+  "licence": "CC0-1.0",
+  "licenceFile": "LICENSE.txt",
+  "textures": [
+    {
+      "role": "near",
+      "file": "withered_grass_diff.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "evenPx": 32,
+      "source": {
+        "asset": "Withered Grass",
+        "author": "Charlotte Baglioni",
+        "page": "https://polyhaven.com/a/withered_grass",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/withered_grass/withered_grass_diff_1k.png",
+        "md5": "aaf94c41831f1f2e66aafb667bfb5677"
+      },
+      "sha256": "a73103956d8e93f438004205336bbd3840a8c3360620b8e2ddffe81f1a0fb6a8",
+      "gain": 1.0
+    },
+    {
+      "role": "grass",
+      "file": "park_dirt_diff.dds",
+      "format": "BC1",
+      "tileM": 3.0,
+      "evenPx": 32,
+      "source": {
+        "asset": "Park Dirt",
+        "author": "Christopher Melani",
+        "page": "https://polyhaven.com/a/park_dirt",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/park_dirt/park_dirt_diff_1k.png",
+        "md5": "a6c6b0fb1bd93159ef11194bb46c8100"
+      },
+      "sha256": "b998d713b0117860557627ebe54fe362c908add1c26981544c3e81e8efc9f47d",
+      "gain": 1.0
+    },
+    {
+      "role": "scrub",
+      "file": "dry_ground_rocks_diff.dds",
+      "format": "BC1",
+      "tileM": 4.0,
+      "evenPx": 32,
+      "source": {
+        "asset": "Dry Ground Rocks",
+        "author": "Rob Tuytel",
+        "page": "https://polyhaven.com/a/dry_ground_rocks",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dry_ground_rocks/dry_ground_rocks_diff_1k.png",
+        "md5": "cb8252788d4e55b606e0ef9c41aab4bb"
+      },
+      "sha256": "58f0c670f51a4ee8cd697dadabb8e216ee432343424aa346b8bc656fdc836efe",
+      "gain": 1.0
+    },
+    {
+      "role": "bare",
+      "file": "aerial_ground_rock_diff.dds",
+      "format": "BC1",
+      "tileM": 20.0,
+      "evenPx": 32,
+      "source": {
+        "asset": "Aerial Ground Rock",
+        "author": "Rob Tuytel",
+        "page": "https://polyhaven.com/a/aerial_ground_rock",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_ground_rock/aerial_ground_rock_diff_1k.png",
+        "md5": "4b1684adf7379010299126dffc0ef364"
+      },
+      "sha256": "1526d9188949125d174c29f1b1f19e6917f17835b96f28c987f69839928915c2",
+      "gain": 1.0
+    },
+    {
+      "role": "detailNormal",
+      "file": "withered_grass_nm.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "sidePx": 512,
+      "normalMap": true,
+      "source": {
+        "asset": "Withered Grass",
+        "author": "Charlotte Baglioni",
+        "page": "https://polyhaven.com/a/withered_grass",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/withered_grass/withered_grass_nor_dx_1k.png",
+        "md5": "97d8bd43e0c976feffce7b2e8b1d8b0a"
+      },
+      "sha256": "2953cc30def1d8b3afce3d6fbd1c3dc0565e2fb1d2b352e9d8a27375f097029d",
+      "gain": 1.0
+    }
+  ]
+}

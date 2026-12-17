@@ -43,9 +43,9 @@ from stb_plus.build.road_look import (
     licence_files,
     worn_look,
 )
-from stb_plus.build.scatter_terrain import with_terrain_scatter
+from stb_plus.build.scatter_terrain import terrain_and_scatter
 from stb_plus.build.terrain_check import terrain_problems, terrain_report
-from stb_plus.build.terrain_plan import prepare_terrain, terrain_licences
+from stb_plus.build.terrain_plan import terrain_licences
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
 from stb_plus.csp import csp_files
 from stb_plus.presets import Preset, default_preset, load_presets, with_lods
@@ -324,8 +324,7 @@ def export_track(
     package = load_package(source)
     plan = replace(prepare(document, package), preset=preset)
     if options.terrain is not None:
-        plan = replace(plan, terrain=prepare_terrain(package, options.terrain))
-        plan = with_terrain_scatter(plan, package)
+        plan = terrain_and_scatter(plan, package, options.terrain)
     conform = {"afterMaxM": plan.conform.after_max_m, "passed": plan.conform.passed}
     if not plan.conform.passed:
         return {"conform": conform, "export": None, "passed": False}

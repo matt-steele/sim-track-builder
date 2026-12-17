@@ -26,20 +26,23 @@ from stb_plus.build import (
 from stb_plus.build.kn5_terrain import (
     HORIZON_GROUP,
     SECTORS,
+    restyled_editor_ground,
     sector_of,
     terrain_kn5,
     terrain_vertices,
 )
-from stb_plus.build.terrain_plan import editor_colours, editor_ground, ground_meshes, seam_normals
+from stb_plus.build.terrain_plan import editor_ground, ground_meshes, seam_normals
 from stb_plus.core import Material, TrackPackage, load_package, open_source
 from stb_plus.core.source import FolderSource
 from stb_plus.ingest import write_artefact
-from stb_plus.terrain import TerrainOptions, TerrainSources, default_terrain_look, mean_rgb
+from stb_plus.terrain import TerrainOptions, TerrainSources
+from stb_plus.terrain.material import EDITOR_MACRO_NAME, EDITOR_MASK_NAME
 from terrain_builders import artefact
 from test_build_kn5_export import _document
 
 CHOLLA = Path(__file__).resolve().parents[1] / "contract/fixtures/cholla_ridge_r2"
-SMALL = TerrainOptions(reach_m=200.0)
+SMALL = TerrainOptions(reach_m=200.0, paint_px=64)
+QUICK = TerrainOptions(paint_px=256)
 
 
 @pytest.fixture(scope="module")
@@ -47,7 +50,7 @@ def cholla():
     """(document, package, terrain part) for Cholla r2 with the document's heights."""
     document = json.loads((CHOLLA / "cholla_ridge.stb-intermediate.json").read_text())
     package = load_package(open_source(CHOLLA / "cholla_ridge_ac.zip"))
-    part = prepare_terrain(package, terrain_sources(document, CHOLLA))
+    part = prepare_terrain(package, terrain_sources(document, CHOLLA), QUICK, "arid")
     return document, package, part
 
 
@@ -66,18 +69,41 @@ def with_part(package: TrackPackage, part) -> TrackPackage:
     return replace(package, models=tuple(placed))
 
 
-def test_cholla_terrain_continues_the_editors_ground_material(cholla):
+def test_cholla_terrain_and_editor_ground_share_the_regions_layers(cholla):
     _, package, part = cholla
-    material = part.paint.material
-    assert material.samplers["txDiffuse"] == "land_macro.dds"
-    assert material.samplers["txDetailR"] == "grass.dds"
-    assert part.paint.frame.size_m == pytest.approx(4096.0, rel=1e-5)
+    material, editor = part.paint.material, part.paint.editor
+    assert part.region == "arid"
+    assert material.samplers["txDiffuse"] == "polish_terrain_macro.dds"
+    assert editor is not None
+    assert editor.material.name == "grass"
+    assert editor.model == package.models[0].file
+    for sampler in ("txDetailR", "txDetailG", "txDetailB", "txDetailA", "txDetailNM"):
+        assert editor.material.samplers[sampler] == material.samplers[sampler]
+    # The terrain's own frame holds all of it (the editor's 4,096 m frame does not).
+    assert part.paint.uvs.min() >= 0.0
+    assert part.paint.uvs.max() <= 1.0
     assert np.allclose(np.linalg.norm(part.seam_normals, axis=1), 1.0)
     assert (part.seam_normals[:, 1] > 0.5).all()
-    assert list(terrain_licences(part)) == ["LICENSES/tier2_terrain.txt"]
+    assert list(terrain_licences(part)) == ["LICENSES/tier2_terrain_arid.txt"]
     assert terrain_licences(None) == {}
-    names = {t.name for t in package.models[0].kn5.textures}
-    assert {"land_macro.dds", "grass.dds", "grass_nm.dds"} <= names
+
+
+def test_the_editors_ground_is_restyled_in_place(cholla):
+    _, package, part = cholla
+    kn5 = package.models[0].kn5
+    editor = part.paint.editor
+    before = [m.name for m in kn5.materials]
+    restyled = restyled_editor_ground(kn5, editor)
+    assert [m.name for m in restyled.materials] == before
+    at = before.index("grass")
+    assert restyled.materials[at].samplers["txDiffuse"] == EDITOR_MACRO_NAME
+    assert restyled.materials[at].samplers["txMask"] == EDITOR_MASK_NAME
+    assert restyled.root == kn5.root
+    with pytest.raises(ValueError, match="already has"):
+        restyled_editor_ground(restyled, editor)
+    lost = replace(editor, material=replace(editor.material, name="nope"))
+    with pytest.raises(ValueError, match="no material"):
+        restyled_editor_ground(kn5, lost)
 
 
 def test_cholla_terrain_passes_its_checks_in_memory(cholla):
@@ -85,6 +111,19 @@ def test_cholla_terrain_passes_its_checks_in_memory(cholla):
     after = with_part(package, part)
     assert terrain_problems(after, expected=True) == []
     assert terrain_problems(package, expected=False) == []
+    # A broken texture under the restyled editor ground is caught too.
+    kn5 = after.models[0].kn5
+    textures = tuple(
+        replace(t, data=b"broken") if t.name == EDITOR_MACRO_NAME else t for t in kn5.textures
+    )
+    broken = replace(after, models=(replace(after.models[0], kn5=replace(kn5, textures=textures)),))
+    assert any("grass" in p and "unreadable" in p for p in terrain_problems(broken, True))
+    # The editor's ground must be in one of the models.
+    elsewhere = replace(
+        part, paint=replace(part.paint, editor=replace(part.paint.editor, model="x"))
+    )
+    with pytest.raises(ValueError, match="no model"):
+        with_terrain([PolishedModel(m.file, m.kn5) for m in package.models], elsewhere)
 
 
 def test_seam_normals_are_the_physics_ground_normals(cholla):
@@ -149,11 +188,10 @@ def test_with_terrain_keeps_models_without_terrain_and_refuses_misfits(demo):
     package, part = demo
     models = [PolishedModel(m.file, m.kn5) for m in package.models]
     assert with_terrain(models, None) == models
+    assert with_terrain([], part) == []
     borrowing = replace(part, paint=replace(part.paint, material=replace(
         part.paint.material, samplers={**part.paint.material.samplers, "txDiffuse": "nope.dds"}
     )))  # fmt: skip
-    with pytest.raises(ValueError, match="no model has"):
-        with_terrain(models, borrowing)
     with pytest.raises(ValueError, match="lacks"):
         terrain_kn5(models[0].kn5, borrowing)
     once = terrain_kn5(models[0].kn5, part)
@@ -218,31 +256,13 @@ def test_export_track_writes_and_checks_the_terrain(tmp_path):
     options = ExportOptions(terrain=TerrainSources())
     report = export_track(_document(), root, tmp_path / "out", options)
     assert report["passed"], report["export"]["problems"]
-    assert (tmp_path / "out" / "demo" / "LICENSES" / "tier2_terrain.txt").is_file()
+    assert (tmp_path / "out" / "demo" / "LICENSES" / "tier2_terrain_temperate.txt").is_file()
     written = load_package(open_source(tmp_path / "out" / "demo"))
     names = {g.name for g in written.models[0].kn5.root.children}
     assert {TERRAIN_GROUP, HORIZON_GROUP} <= names
     assert report["terrain"]["built"]
     assert report["terrain"]["seamPassed"]
     assert not report["terrain"]["realData"]
-
-
-def test_editor_colours_fall_back_to_bare_under_white(cholla):
-    _, package, _ = cholla
-    look = default_terrain_look()
-    bare = mean_rgb(look.pack.textures["bare"].data)
-    ground, macro = editor_colours(package, look)
-    assert np.array_equal(ground, bare)
-    assert macro.tolist() == [255.0] * 3
-    editor = editor_ground(package, ground_meshes(physics_meshes(package)))
-    ground, macro = editor_colours(package, replace(look, editor=editor))
-    assert not np.array_equal(ground, bare)
-    assert macro.mean() < 255.0
-    lost = replace(editor.material, samplers={})
-    gone = replace(look, editor=replace(editor, material=lost))
-    ground, macro = editor_colours(package, gone)
-    assert np.array_equal(ground, bare)
-    assert macro.tolist() == [255.0] * 3
 
 
 def test_terrain_report_says_what_was_built_and_whether_it_fits(demo):
