@@ -48,6 +48,7 @@ mod pit_state;
 mod pivot;
 mod point_to_point;
 mod presets;
+mod problems;
 mod profile;
 mod profile_apply;
 mod profile_edit;
@@ -126,6 +127,7 @@ pub use pit_lane::PIT_LANE_FIELD;
 pub use pit_points::{PIT_SETTINGS, PitPlace};
 pub use point_to_point::POINT_TO_POINT_FIELD;
 pub use presets::{PRESET_COUNT, open_preset};
+pub use problems::{Problem, ProblemKind};
 pub use profile::{
     DEFAULT_PROFILE_FIELD, PROFILE_FIELD, ProfileShape, ProfileSlice, resolve_slices,
 };

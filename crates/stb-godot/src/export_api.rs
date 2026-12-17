@@ -55,6 +55,26 @@ impl TrackSession {
     fn poll_export(&mut self) -> VarDictionary {
         export_reply(self.exports.poll())
     }
+
+    /// Every problem that would fail an export, as an array of
+    /// `{kind, id, message, has_place, x, y}`; `x` and `y` are the map position
+    /// (metres, x east and y south) to centre on when `has_place` is true.
+    #[func]
+    fn export_problems(&self) -> VarArray {
+        let mut out = VarArray::new();
+        for view in self.session.problem_views() {
+            let mut d = VarDictionary::new();
+            d.set("kind", view.kind);
+            d.set("id", view.id.as_str());
+            d.set("message", view.message.as_str());
+            d.set("has_place", view.at.is_some());
+            let [x, y] = view.at.unwrap_or_default();
+            d.set("x", x);
+            d.set("y", y);
+            out.push(&d.to_variant());
+        }
+        out
+    }
 }
 
 /// An export outcome (or `None` for "not yet") as the dictionary `poll_export` returns.
