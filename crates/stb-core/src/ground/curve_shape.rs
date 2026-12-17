@@ -20,7 +20,7 @@ mod index;
 
 use index::RunIndex;
 
-use super::curve::catmull_rom;
+use super::curve::smooth_curve;
 use super::landform::falloff;
 use super::terrain_curve::{CurvePoint, TerrainCurve};
 use crate::layout::PlanPoint;
@@ -87,7 +87,7 @@ impl CurveShape {
     pub fn new(curve: &TerrainCurve) -> Self {
         // Step 1: the line through the points, with the sample index of each point.
         let knots: Vec<PlanPoint> = curve.points.iter().map(CurvePoint::plan).collect();
-        let (mut line, at_knot) = catmull_rom(&knots, CURVE_STEP_M);
+        let (mut line, at_knot) = smooth_curve(&knots, CURVE_STEP_M);
         // Step 2: heights eased along the distance travelled.
         let mut heights = sample_heights(curve, &line, &at_knot);
         // A single point is a segment of no length, so it still shapes the land.

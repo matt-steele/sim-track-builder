@@ -62,7 +62,7 @@ pub use cluster::{
     cluster_ground, cluster_outlines, clusters, ground_mesh, ground_mesh_around, solve_clusters,
 };
 pub use corner_of::corner_number;
-pub use curve::{BOUNDARY_STEP_M, catmull_rom};
+pub use curve::{BOUNDARY_STEP_M, smooth_curve};
 pub use curve_shape::{CURVE_STEP_M, CurveShape};
 pub use defaults::{
     DEFAULT_EXIT_RUN_M, DEFAULT_GRAVEL_WIDTH_M, DEFAULT_LAYERS, DEFAULT_MIN_STRETCH_M,

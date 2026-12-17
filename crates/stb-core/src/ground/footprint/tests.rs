@@ -201,7 +201,7 @@ fn long_verge_on_a_straight_edge() -> AreaOutline {
         (edge_x + 15.0, f64::midpoint(from, to)),
         (edge_x, to),
     ];
-    let (outer, _) = crate::ground::catmull_rom(&knots, crate::ground::BOUNDARY_STEP_M);
+    let (outer, _) = crate::ground::smooth_curve(&knots, crate::ground::BOUNDARY_STEP_M);
     AreaOutline {
         id: "verge".to_owned(),
         surface: SurfaceKind::Grass,
