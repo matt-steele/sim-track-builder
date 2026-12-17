@@ -19,5 +19,5 @@
 ## Next
 
 - Tier 1 materials (T-6): CC0 textures, DDS encoder, AO into the kn5 (KN5-GAPS items 4 to 6).
-- Queue for Matt's supervised AC and Formula Libre test: load `cholla_ridge/` from the CI artefact, drive a lap, compare with the editor's export.
+- Queue for Matt's supervised AC and Formula Libre test: load `cholla_ridge/` from the CI artifact `cholla-ridge-ac`, drive a lap, compare with the editor's export.
 - Formula Libre profile (T-11) decides whether the road should move to its own kn5.
