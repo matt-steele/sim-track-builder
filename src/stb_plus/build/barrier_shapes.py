@@ -88,10 +88,14 @@ def box(where: Placement, along_m: float, across: tuple[float, float]) -> Solid:
     near, far = where.out * across[0], where.out * across[1]
     ring = np.array([near - half, near + half, far + half, far - half]) + where.foot
     corners = np.concatenate([ring, ring + UP * where.height_m])
-    # Step 2: four vertices per face so the edges stay sharp; UVs in metres / 2.
+    # Step 2: four vertices per face so the edges stay sharp; UVs in metres, each
+    # face by its own width (along or across) and height (the top: along by across).
     positions = np.concatenate([corners[list(face)] for face in BOX_FACES])
     quad_uv = np.array([[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]])
-    uvs = np.tile(quad_uv, (len(BOX_FACES), 1)) * [along_m, where.height_m] / 2.0
+    width, height = abs(across[1] - across[0]), where.height_m
+    sizes = [(along_m, height), (width, height), (along_m, height), (width, height)]
+    sizes.append((along_m, width))
+    uvs = np.concatenate([quad_uv * size for size in sizes])
     starts = np.arange(len(BOX_FACES))[:, None] * 4
     first, second = np.array([0, 1, 2]), np.array([0, 2, 3])
     triangles = np.concatenate([starts + first, starts + second])
@@ -100,25 +104,33 @@ def box(where: Placement, along_m: float, across: tuple[float, float]) -> Solid:
 
 
 def tyre_stack(where: Placement) -> Solid:
-    """A stack of tyres: a prism standing on `foot`, touching the face, its top capped."""
-    # Step 1: rings at the foot and the top, centred one radius behind the face.
-    angles = np.linspace(0.0, 2.0 * np.pi, TYRE_SIDES, endpoint=False)
+    """A stack of tyres: a prism standing on `foot`, touching the face, its top capped.
+
+    UVs in metres: u round the stack, v up from the foot. The side rings carry one
+    extra seam vertex (u = the full circumference), so no face wraps u backwards.
+    """
+    # Step 1: rings at the foot and the top, centred one radius behind the face; the
+    # side rings repeat their first point as a seam.
+    n = TYRE_SIDES
+    angles = np.linspace(0.0, 2.0 * np.pi, n + 1)
     centre = where.foot + where.out * TYRE_RADIUS_M
     spokes = np.cos(angles)[:, None] * where.out + np.sin(angles)[:, None] * where.forward
     bottom = centre + spokes * TYRE_RADIUS_M
     top = bottom + UP * where.height_m
     hub = centre + UP * where.height_m
-    positions = np.concatenate([bottom, top, top, hub[None]])
+    positions = np.concatenate([bottom, top, top[:n], hub[None]])
     # Step 2: sides joining the rings, and a fan for the cap (its own ring, sharp rim).
-    n = TYRE_SIDES
     i = np.arange(n)
-    j = (i + 1) % n
-    sides = np.concatenate([np.c_[i, j, j + n], np.c_[i, j + n, i + n]])
-    cap = np.c_[np.full(n, 3 * n), 2 * n + j, 2 * n + i]
+    ring, cap_start, hub_index = n + 1, 2 * (n + 1), 2 * (n + 1) + n
+    sides = np.concatenate([np.c_[i, i + 1, i + 1 + ring], np.c_[i, i + 1 + ring, i + ring]])
+    cap = np.c_[np.full(n, hub_index), cap_start + (i + 1) % n, cap_start + i]
     triangles = np.concatenate([sides, cap])
-    u = np.r_[i / n, i / n, i / n, 0.0] * 2.0 * np.pi * TYRE_RADIUS_M / 2.0
-    v = np.r_[np.full(n, where.height_m / 2.0), np.zeros(2 * n + 1)]
-    return Solid(positions, np.c_[u, v], _outward(positions, triangles, centre))
+    # Step 3: UVs; the cap is laid flat in plan, in metres from the stack's centre.
+    arc = angles * TYRE_RADIUS_M
+    side_uv = np.r_[np.c_[arc, np.zeros(ring)], np.c_[arc, np.full(ring, where.height_m)]]
+    flat = np.c_[np.cos(angles[:n]), np.sin(angles[:n])] * TYRE_RADIUS_M
+    uvs = np.concatenate([side_uv, flat, [[0.0, 0.0]]])
+    return Solid(positions, uvs, _outward(positions, triangles, centre))
 
 
 def _outward(positions: np.ndarray, triangles: np.ndarray, inside: np.ndarray) -> np.ndarray:

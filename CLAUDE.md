@@ -23,10 +23,12 @@ scripts/context.sh kn5 schema   # plus only the log lines on your topic
 | `src/stb_plus/ingest/` | No `bpy`: open data for real-world tracks. The track's place and grid, the one network door (`HttpFetcher`, offline `FakeFetcher`), heights and land cover clipped to the grid, the artefact files and their input-hash cache. |
 | `src/stb_plus/scatter/` | No `bpy`: rule-based scatter (rocks, shrubs, grass clumps): rules from the scatter pack's `pack.json`, a batched probe of the built ground, seeded tile placement, procedural shapes, merging per kind per chunk and the output check. `build` feeds it the site and puts the meshes in the kn5. |
 | `src/stb_plus/csp/` | No `bpy`: the Custom Shaders Patch overlay, `extension/ext_config.ini` (Grass FX, RainFX and sky settings from each material's mesh names), which vanilla AC1 and Formula Libre ignore. |
+| `src/stb_plus/library/` | No `bpy`: the asset library's material catalogue (recipes on stock AC1 shaders) and its check. |
 | `src/stb_plus/blender/` | The thin Blender layer (imports `bpy`): objects, Tier 1 materials, AO bake, the headless pipeline and its checks. Covered by the Blender CI job, not by unit tests. |
 | `src/stb_plus/cli.py` | `stb-plus validate`, `stb-plus inspect`, `stb-plus export`, `stb-plus compat` and `stb-plus ingest`. |
 | `scripts/blender/` | `pins.env` (pinned Blender and checksum), `fetch.sh`, `build.sh` and the Blender entry script. |
 | `assets/packs/` | Style packs (CC0 textures), each with its licence file and `pack.json`; checked by `scripts/checks/licences.py`, rebuilt by `scripts/assets/build_pack.py`. |
+| `assets/library/` | The asset library: `catalogue.json` of material recipes and its CC0 packs (`packs/`); checked by `scripts/checks/library.py` and the licence check. Research behind it in `docs/reference/`. |
 | `profiles/` | One compatibility profile per loader (`ac1.json`, `formula_libre.json`): what it reads, each value marked `confirmed` or not. |
 | `scripts/` | Chores and repository checks (`scripts/checks/`). |
 | `docs/DECISIONS.md` | Reversible choices: date, choice, alternatives, why. |

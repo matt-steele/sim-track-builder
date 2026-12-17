@@ -13,9 +13,7 @@ from stb_plus.build.kerbs import (
     KERB_COLUMNS,
     KERB_MATERIAL,
     KERB_SKIRT_M,
-    KERB_STRIPE_M,
     KERB_TAPER_M,
-    KERB_U,
     KerbInputs,
     build_kerbs,
     design_heights,
@@ -131,10 +129,11 @@ def test_right_kerb_starts_from_the_right_road_edge():
     assert np.array_equal(rows[1:5, -1], inputs.road.positions[1:5, 0])
 
 
-def test_kerb_uvs_follow_the_editor_layout():
-    uvs = uvs_for(np.array([2.0, 4.0]), 3)
-    assert uvs[:, :, 0].tolist() == [[KERB_U[0], 0.5, KERB_U[1]]] * 2
-    assert uvs[:, 0, 1].tolist() == [2.0 / KERB_STRIPE_M, 4.0 / KERB_STRIPE_M]
+def test_kerb_uvs_are_metres_across_and_along():
+    # T-36: u across from the road edge (narrowing with the taper), v the distance along.
+    uvs = uvs_for(np.array([2.0, 4.0]), np.array([1.0, 0.5]), 3)
+    assert uvs[:, :, 0].tolist() == [[0.0, 0.5, 1.0], [0.0, 0.25, 0.5]]
+    assert uvs[:, :, 1].tolist() == [[2.0] * 3, [4.0] * 3]
 
 
 def test_with_skirt_adds_a_lower_copy_of_the_outer_column():

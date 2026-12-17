@@ -17,11 +17,13 @@ from stb_plus.build import (
     track_scatter,
     with_scatter,
 )
+from stb_plus.build.edge_mesh import EdgeMesh
 from stb_plus.build.kn5_export import PolishedModel
 from stb_plus.build.kn5_scatter import scatter_kn5, scatter_material, scatter_node
-from stb_plus.build.scatter_site import wall_points
+from stb_plus.build.scatter_site import barrier_points, wall_points
 from stb_plus.core import load_package, open_source
 from stb_plus.core.source import FolderSource
+from stb_plus.scatter import build_scatter, load_scatter_pack
 from test_build_kn5_export import _document
 
 GRASS = MeshSpec(
@@ -151,4 +153,24 @@ def test_track_scatter_takes_land_cover(tmp_path):
     def nothing_grows(x, z):
         return np.full(len(x), 50, dtype=np.uint8)
 
-    assert track_scatter(plan.grid, meshes, nothing_grows).meshes == []
+    site = scatter_site(plan.grid, meshes, nothing_grows)
+    assert build_scatter(load_scatter_pack(), site).meshes == []
+    assert track_scatter(plan.grid, meshes).counts == plan.scatter.counts
+
+
+def test_barrier_vertices_are_kept_clear_like_walls(tmp_path):
+    package = _package(tmp_path)
+    plan = prepare(_document(), package)
+    meshes = physics_meshes(package)
+    post = EdgeMesh(
+        "polish_barrier_x", "w", "wall_concrete",
+        np.array([[20.0, 0.0, 20.0], [20.2, 1.0, 20.0], [20.0, 1.0, 20.2]]),
+        np.zeros((3, 2)), np.array([[0, 1, 2]]),
+    )  # fmt: skip
+    site = scatter_site(plan.grid, meshes, None, [post])
+    assert len(site.walls) == len(scatter_site(plan.grid, meshes).walls) + 1
+    assert len(barrier_points([])) == 0
+    built = track_scatter(plan.grid, meshes, [post])
+    for mesh in built.meshes:
+        gaps = np.hypot(mesh.positions[:, 0] - 20.0, mesh.positions[:, 2] - 20.0)
+        assert gaps.min() > 0.5

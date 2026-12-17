@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from stb_plus.build.edge_mesh import EdgeMesh
 from stb_plus.build.physics import PhysicsMesh
 from stb_plus.build.road import RoadGrid
 from stb_plus.core import triangles_of
@@ -34,9 +35,16 @@ WALL_SNAP_M = 0.5
 
 
 def scatter_site(
-    grid: RoadGrid, meshes: list[PhysicsMesh], classes_at: ClassLookup | None = None
+    grid: RoadGrid,
+    meshes: list[PhysicsMesh],
+    classes_at: ClassLookup | None = None,
+    barriers: list[EdgeMesh] | None = None,
 ) -> Site:
-    """The site for the conformed road `grid` and the package's physics `meshes`."""
+    """The site for the conformed road `grid` and the package's physics `meshes`.
+
+    `barriers` are the built kerb and barrier meshes: tyre stacks and fence posts can
+    stand off the physics wall line, so their vertices are kept clear like the walls.
+    """
     ground = [_triangles(m) for m in meshes if m.surface in GROUND_SURFACES]
     keepout = [_triangles(m) for m in meshes if m.surface not in GROUND_SURFACES]
     walls = [_triangles(m) for m in meshes if m.surface in WALL_SURFACES]
@@ -46,16 +54,25 @@ def scatter_site(
         keepout=GroundProbe(_stack(keepout)),
         edges=edges,
         edge_s=np.concatenate([grid.s, grid.s]),
-        walls=wall_points(_stack(walls)),
+        walls=np.concatenate([wall_points(_stack(walls)), barrier_points(barriers or [])]),
         classes_at=classes_at,
     )
 
 
 def track_scatter(
-    grid: RoadGrid, meshes: list[PhysicsMesh], classes_at: ClassLookup | None = None
+    grid: RoadGrid, meshes: list[PhysicsMesh], barriers: list[EdgeMesh] | None = None
 ) -> ScatterBuild:
     """The default scatter pack placed on the built track (the plan's one scatter call)."""
-    return build_scatter(load_scatter_pack(), scatter_site(grid, meshes, classes_at))
+    return build_scatter(load_scatter_pack(), scatter_site(grid, meshes, None, barriers))
+
+
+def barrier_points(barriers: list[EdgeMesh]) -> np.ndarray:
+    """(k, 2) plan points of every edge mesh vertex, one per WALL_SNAP_M cell."""
+    if not barriers:
+        return np.zeros((0, 2))
+    points = np.concatenate([mesh.positions[:, [0, 2]] for mesh in barriers])
+    _, first = np.unique(np.round(points / WALL_SNAP_M), axis=0, return_index=True)
+    return np.asarray(points[np.sort(first)])
 
 
 def wall_points(triangles: np.ndarray) -> np.ndarray:

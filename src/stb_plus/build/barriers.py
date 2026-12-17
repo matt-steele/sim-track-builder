@@ -30,10 +30,6 @@ WALL_SEARCH_M = 0.5
 """A physics wall further than this from a station does not count as found there."""
 FALLBACK_DEPTH_M = 0.3
 """With no physics wall found, how far below the centreline the foot goes."""
-WALL_UV_ALONG_M = 4.0
-"""Metres of wall per texture repeat along (the editor's wall UVs)."""
-WALL_UV_ACROSS_M = 2.0
-"""Metres per texture repeat up and round the section (the editor's wall UVs)."""
 
 
 @dataclass(frozen=True)
@@ -155,11 +151,9 @@ def swept_meshes(name: MeshName, part: SweptPart, frame: WallFrame) -> list[Edge
     limit_reach(frame.face, frame.out, offsets)
     points = sweep(frame.face, frame.out, offsets)
     points[:, :, 1] = section_heights(part.section, frame.top, frame.bottom)
-    # Step 2: UVs: along by distance, round the section by perimeter (or one band).
-    v = perimeter_v(part.section, points[:, :, 1]) / WALL_UV_ACROSS_M
-    if part.band_v is not None:
-        v = np.full_like(v, part.band_v)
-    u = np.broadcast_to(frame.s[:, None] / WALL_UV_ALONG_M, v.shape)
+    # Step 2: UVs in metres: along by distance, round the section by perimeter.
+    v = perimeter_v(part.section, points[:, :, 1])
+    u = np.broadcast_to(frame.s[:, None], v.shape)
     uvs = np.stack([u, v], axis=2)
     # Step 3: columns reversed on the right (and for a back face), so faces point out.
     if (frame.side == "right") != part.back:
@@ -198,18 +192,11 @@ def placed_meshes(name: MeshName, part: PlacedPart, frame: WallFrame) -> list[Ed
                 name.element,
                 part.material,
                 np.concatenate([solid.positions for solid in solids]),
-                _banded(np.concatenate([solid.uvs for solid in solids]), part.band_v),
+                np.concatenate([solid.uvs for solid in solids]),
                 np.concatenate([s.triangles + o for s, o in zip(solids, offsets, strict=True)]),
             )
         )
     return meshes
-
-
-def _banded(uvs: np.ndarray, band_v: float | None) -> np.ndarray:
-    """`uvs` with every v set to `band_v`, or unchanged when it is None."""
-    if band_v is None:
-        return uvs
-    return np.stack([uvs[:, 0], np.full(len(uvs), band_v)], axis=1)
 
 
 def _placement(frame: WallFrame, d: float) -> Placement:

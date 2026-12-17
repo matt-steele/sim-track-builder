@@ -105,7 +105,7 @@ def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
     visual = visual_meshes(package)
     edges = build_edges(document, grid, meshes, tolerance)
     manifest = physics_manifest(meshes)
-    scatter = track_scatter(grid, meshes)
+    scatter = track_scatter(grid, meshes, edges.meshes if edges else None)
     return BuildPlan(road, physics, visual, manifest, report, grid, edges=edges, scatter=scatter)
 
 

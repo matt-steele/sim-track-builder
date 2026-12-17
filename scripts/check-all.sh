@@ -14,6 +14,7 @@ gates=(
   "types|$PY -m mypy"
   "limits|$PY scripts/checks/limits.py src scripts tests"
   "licences|$PY scripts/checks/licences.py"
+  "library|$PY scripts/checks/library.py"
 )
 if [[ "${1:-}" != "--fast" ]]; then
   gates+=(

@@ -3,7 +3,7 @@
 The output folder is named after the track id, as AC requires, and holds every file
 of the source package. Only the models listed in `models.ini` are rewritten (by this
 project's kn5 writer); `data/`, `ai/`, `ui/`, `map.png` and the rest are copied byte
-for byte. The licence of every style pack the road uses goes in `LICENSES/`, and the
+for byte. The licence of every style pack the road and edges use goes in `LICENSES/`, and the
 Custom Shaders Patch config in `extension/ext_config.ini`. The
 written folder is then read back and checked (`output_problems`).
 """
@@ -32,8 +32,8 @@ MODELS_INI = "models.ini"
 """File an AC track folder may carry; with `<track id>.kn5` it marks an earlier export."""
 KN5_SUFFIX = ".kn5"
 """Suffix of the main model, named after the track (and so after its folder)."""
-CSP_ALIASES = {ROAD_GROUP: "ROAD"}
-"""The polished road's chunks (`polish_road_000`, ...) draw road, for the CSP config."""
+CSP_ALIASES = {ROAD_GROUP: "ROAD", "polish_kerb_": "KERB", "polish_barrier_": "WALL"}
+"""For the CSP config: the polished road's chunks draw road, the edge meshes kerb and wall."""
 
 
 @dataclass(frozen=True)
@@ -106,7 +106,8 @@ def export_package(
     hidden = sorted({m.node.name for m in replaced_meshes(meshes)} | set(covered))
     look = plan.look or default_look()
     kn5s = {m.file: m.kn5 for m in package.models}
-    models = with_edges(polished_models(kn5s, meshes, plan.grid, look), edges, covered)
+    polished = polished_models(kn5s, meshes, plan.grid, look)
+    models = with_edges(polished, edges, covered, plan.edges.look if plan.edges else None)
     models = with_scatter(models, plan.scatter)
     preset = plan.preset or default_preset()
     models = [replace(model, kn5=with_lods(model.kn5, preset)) for model in models]
@@ -114,8 +115,8 @@ def export_package(
     # CSP config is additive (AC1 ignores `extension/`, FR-15); a source CSP file is kept.
     existing = set(source.paths())
     csp = csp_files(package, [m.kn5 for m in models], CSP_ALIASES)
-    added = licence_files(look) | scatter_licences(plan.scatter)
-    added |= {p: d for p, d in csp.items() if p not in existing}
+    added = licence_files(look) | (plan.edges.licence_files() if plan.edges else {})
+    added |= scatter_licences(plan.scatter) | {p: d for p, d in csp.items() if p not in existing}
     # Step 2: every source file (models swapped for their polished bytes), then the licences.
     for relative in source.paths():
         data = written[relative] if relative in written else source.read(relative)
@@ -133,9 +134,8 @@ def export_package(
     baked = look.ao is not None
     files = len(after.files)
     budget = budget_report(cost, preset)
-    edge_count = len(edges)
     return ExportReport(
-        folder, files, chunks, hidden, problems, baked, edge_count, preset.name, budget, counts
+        folder, files, chunks, hidden, problems, baked, len(edges), preset.name, budget, counts
     )
 
 
