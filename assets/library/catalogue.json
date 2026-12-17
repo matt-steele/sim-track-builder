@@ -772,6 +772,454 @@
         "ksEmissive": 0.0,
         "ksAlphaRef": 0.0
       }
+    },
+    {
+      "id": "prop_concrete",
+      "description": "Cast formwork concrete for plinths, walls and grandstand terraces (UVs in metres / tileM).",
+      "use": "prop",
+      "shader": "ksPerPixelNM",
+      "regions": [
+        "any"
+      ],
+      "tileM": 2.71,
+      "samplers": {
+        "txDiffuse": {
+          "pack": "surfaces_structures",
+          "role": "concrete"
+        },
+        "txNormal": {
+          "pack": "surfaces_structures",
+          "role": "concreteNormal"
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.0,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0
+      }
+    },
+    {
+      "id": "prop_cladding",
+      "description": "Corrugated metal sheet for roofs and cladding.",
+      "use": "prop",
+      "shader": "ksPerPixelNM",
+      "regions": [
+        "any"
+      ],
+      "tileM": 2.7,
+      "samplers": {
+        "txDiffuse": {
+          "pack": "surfaces_structures",
+          "role": "cladding"
+        },
+        "txNormal": {
+          "pack": "surfaces_structures",
+          "role": "claddingNormal"
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.2,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0
+      }
+    },
+    {
+      "id": "prop_steel_galvanised",
+      "description": "Galvanised steel posts and frames; flat until the edges pack's galvanised steel can be shared.",
+      "use": "prop",
+      "shader": "ksPerPixel",
+      "regions": [
+        "any"
+      ],
+      "tileM": 1.0,
+      "samplers": {
+        "txDiffuse": {
+          "flat": [
+            148,
+            152,
+            154,
+            255
+          ]
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.3,
+        "ksSpecularEXP": 20.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0
+      }
+    },
+    {
+      "id": "prop_paint_white",
+      "description": "White-painted board backs and frames.",
+      "use": "prop",
+      "shader": "ksPerPixel",
+      "regions": [
+        "any"
+      ],
+      "tileM": 1.0,
+      "samplers": {
+        "txDiffuse": {
+          "flat": [
+            214,
+            214,
+            208,
+            255
+          ]
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.0,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0
+      }
+    },
+    {
+      "id": "prop_paint_black",
+      "description": "Black-painted light panels and lamp heads.",
+      "use": "prop",
+      "shader": "ksPerPixel",
+      "regions": [
+        "any"
+      ],
+      "tileM": 1.0,
+      "samplers": {
+        "txDiffuse": {
+          "flat": [
+            30,
+            30,
+            32,
+            255
+          ]
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.1,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0
+      }
+    },
+    {
+      "id": "prop_plastic_orange",
+      "description": "Orange plastic of traffic cones.",
+      "use": "prop",
+      "shader": "ksPerPixel",
+      "regions": [
+        "any"
+      ],
+      "tileM": 1.0,
+      "samplers": {
+        "txDiffuse": {
+          "flat": [
+            214,
+            96,
+            32,
+            255
+          ]
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.15,
+        "ksSpecularEXP": 20.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0
+      }
+    },
+    {
+      "id": "prop_tecpro_red",
+      "description": "Red polyethylene Tecpro block shell.",
+      "use": "prop",
+      "shader": "ksPerPixel",
+      "regions": [
+        "any"
+      ],
+      "tileM": 1.0,
+      "samplers": {
+        "txDiffuse": {
+          "flat": [
+            170,
+            36,
+            34,
+            255
+          ]
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.15,
+        "ksSpecularEXP": 20.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0
+      }
+    },
+    {
+      "id": "prop_tecpro_white",
+      "description": "White polyethylene Tecpro block shell.",
+      "use": "prop",
+      "shader": "ksPerPixel",
+      "regions": [
+        "any"
+      ],
+      "tileM": 1.0,
+      "samplers": {
+        "txDiffuse": {
+          "flat": [
+            220,
+            220,
+            214,
+            255
+          ]
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.15,
+        "ksSpecularEXP": 20.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0
+      }
+    },
+    {
+      "id": "prop_seat_blue",
+      "description": "Blue plastic grandstand seats.",
+      "use": "prop",
+      "shader": "ksPerPixel",
+      "regions": [
+        "any"
+      ],
+      "tileM": 1.0,
+      "samplers": {
+        "txDiffuse": {
+          "flat": [
+            40,
+            74,
+            138,
+            255
+          ]
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.15,
+        "ksSpecularEXP": 20.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0
+      }
+    },
+    {
+      "id": "prop_lamp_red",
+      "description": "Start-light lenses, unlit.",
+      "use": "prop",
+      "shader": "ksPerPixel",
+      "regions": [
+        "any"
+      ],
+      "tileM": 1.0,
+      "samplers": {
+        "txDiffuse": {
+          "flat": [
+            92,
+            14,
+            12,
+            255
+          ]
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.4,
+        "ksSpecularEXP": 40.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0
+      }
+    },
+    {
+      "id": "sign_marshal_post",
+      "description": "Marshal post number board (placeholder until its generated texture).",
+      "use": "sign",
+      "shader": "ksPerPixel",
+      "regions": [
+        "any"
+      ],
+      "tileM": 1.0,
+      "samplers": {
+        "txDiffuse": {
+          "flat": [
+            214,
+            214,
+            208,
+            255
+          ]
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.0,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0
+      }
+    },
+    {
+      "id": "sign_hoarding",
+      "description": "Advertising hoarding, fictional sponsors only (placeholder until its generated texture).",
+      "use": "sign",
+      "shader": "ksPerPixel",
+      "regions": [
+        "any"
+      ],
+      "tileM": 1.0,
+      "samplers": {
+        "txDiffuse": {
+          "flat": [
+            214,
+            214,
+            208,
+            255
+          ]
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.0,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0
+      }
+    },
+    {
+      "id": "sign_distance_300",
+      "description": "300 m braking board (placeholder until its generated texture).",
+      "use": "sign",
+      "shader": "ksPerPixel",
+      "regions": [
+        "any"
+      ],
+      "tileM": 1.0,
+      "samplers": {
+        "txDiffuse": {
+          "flat": [
+            214,
+            214,
+            208,
+            255
+          ]
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.0,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0
+      }
+    },
+    {
+      "id": "sign_distance_200",
+      "description": "200 m braking board (placeholder until its generated texture).",
+      "use": "sign",
+      "shader": "ksPerPixel",
+      "regions": [
+        "any"
+      ],
+      "tileM": 1.0,
+      "samplers": {
+        "txDiffuse": {
+          "flat": [
+            214,
+            214,
+            208,
+            255
+          ]
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.0,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0
+      }
+    },
+    {
+      "id": "sign_distance_100",
+      "description": "100 m braking board (placeholder until its generated texture).",
+      "use": "sign",
+      "shader": "ksPerPixel",
+      "regions": [
+        "any"
+      ],
+      "tileM": 1.0,
+      "samplers": {
+        "txDiffuse": {
+          "flat": [
+            214,
+            214,
+            208,
+            255
+          ]
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.0,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0
+      }
+    },
+    {
+      "id": "sign_distance_50",
+      "description": "50 m braking board (placeholder until its generated texture).",
+      "use": "sign",
+      "shader": "ksPerPixel",
+      "regions": [
+        "any"
+      ],
+      "tileM": 1.0,
+      "samplers": {
+        "txDiffuse": {
+          "flat": [
+            214,
+            214,
+            208,
+            255
+          ]
+        }
+      },
+      "properties": {
+        "ksAmbient": 0.6,
+        "ksDiffuse": 0.6,
+        "ksSpecular": 0.0,
+        "ksSpecularEXP": 10.0,
+        "ksEmissive": 0.0,
+        "ksAlphaRef": 0.0
+      }
     }
   ]
 }
