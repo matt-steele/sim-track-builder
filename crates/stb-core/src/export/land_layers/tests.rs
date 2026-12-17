@@ -45,7 +45,8 @@ fn a_site_photo_gives_the_land_a_macro_of_its_own() {
 fn the_photo_is_laid_over_the_square_round_the_road() {
     // The layers' macro is the photo laid over `land_plan` of the road's frames.
     let line = line();
-    let expected = crate::export::land_macro(&photo(), &land_plan(line.frames()), 16);
+    let expected =
+        crate::export::land_macro(&photo(), &land_plan(line.frames()), 16, line.frames());
     assert_eq!(macro_for(Some(photo())), expected);
 }
 

@@ -10,6 +10,7 @@
 mod anchor;
 mod arrange;
 mod auto_close;
+mod blender;
 mod corner_names;
 mod details;
 mod document;
@@ -95,6 +96,7 @@ mod wear;
 
 pub use anchor::{ANCHOR_POINTS_PER_ELEMENT, Anchor};
 pub use auto_close::{AUTO_CLOSE_REFUSAL, AutoCloseReport};
+pub use blender::PHOTO_FREE_GROUND;
 pub use corner_names::{CORNER_NAMES_FIELD, MAX_CORNER_NAME_CHARS, clean_corner_name};
 pub use details::DETAILS_FIELD;
 pub use document::{Document, EditError, FileMeta, MIN_ELEMENTS};
@@ -104,7 +106,7 @@ pub use element::{DEFAULT_WIDTH_M, ElementKind, kind_of, new_element};
 pub use elevation::{ELEVATION_FIELD, ElevationPoint, ends_for, lap_s, resolve};
 pub use elevation_edit::{Edge, MAX_ELEVATION_M, MIN_POINT_GAP_M};
 pub use elevation_fit::FitOutcome;
-pub use export::{BuiltTrack, SOURCE_EXTENSION};
+pub use export::{BuiltTrack, ExportDetail, SOURCE_EXTENSION};
 pub use fields::{
     ALL_WIDTHS_FIELD, Control, FieldInfo, LENGTH_FIELD, ROTATION_FIELD, fields_of, layout_fields,
     length_is_auto,
