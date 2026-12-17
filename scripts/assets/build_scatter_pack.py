@@ -195,7 +195,15 @@ def card_view(
     if view < len(turns):
         return CardView(float(turns[view]), info["sizeM"], info["frameHeightM"], cell)
     lift = recipe["topLiftShare"] * info["heightM"]
-    return CardView(0.0, info["sizeM"], info["frameHeightM"], cell, lift_m=lift)
+    size, frame_height = info["sizeM"], info["frameHeightM"]
+    if frame_height > size:
+        # why: in a tall cell (trees) the plant seen from above fills only the square
+        # middle of the picture; a plane of the whole picture would reach metres past
+        # the crown, over roads and run-off, so the top plane takes that square alone.
+        middle = (cell[3] - cell[1]) * (1.0 - size / frame_height) / 2.0
+        cell = (cell[0], cell[1] + middle, cell[2], cell[3] - middle)
+        frame_height = size
+    return CardView(0.0, size, frame_height, cell, lift_m=lift)
 
 
 def file_of(pack: Path, role: str) -> str:
