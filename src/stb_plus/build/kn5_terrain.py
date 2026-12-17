@@ -22,8 +22,10 @@ from stb_plus.core import MAX_MESH_VERTICES, NODE_DUMMY, NODE_MESH, Kn5, Mesh, N
 
 TERRAIN_GROUP = "polish_terrain"
 """Name of the dummy holding the terrain meshes. No leading digits: graphics only."""
-SECTOR_NAME_FORMAT = "polish_terrain_{:02d}"
-"""Name of each terrain sector mesh."""
+HORIZON_GROUP = "polish_horizon"
+"""Name of the dummy holding the horizon band's meshes."""
+SECTOR_NAME_FORMAT = "{}_{:02d}"
+"""Name of each sector mesh: its group's name and the sector's number."""
 SECTORS = 8
 """Angular sectors the terrain is cut into round the ground's centre."""
 TANGENT_COLUMNS = slice(8, 11)
@@ -53,8 +55,8 @@ def sector_of(part: TerrainPart) -> np.ndarray:
     return np.asarray(((angle + np.pi) / (2.0 * np.pi) * SECTORS).astype(np.int64) % SECTORS)
 
 
-def terrain_group(part: TerrainPart, material_id: int) -> Node:
-    """A dummy holding one mesh node per non-empty sector of the terrain.
+def terrain_group(part: TerrainPart, material_id: int, name: str = TERRAIN_GROUP) -> Node:
+    """A dummy `name` holding one mesh node per non-empty sector of the part.
 
     Raises ValueError when a sector would need more vertices than one kn5 mesh holds.
     """
@@ -82,12 +84,12 @@ def terrain_group(part: TerrainPart, material_id: int) -> Node:
             sphere=bounding_sphere(own[:, 0:3]),
             renderable=True,
         )
-        children.append(Node(NODE_MESH, SECTOR_NAME_FORMAT.format(index), True, mesh=mesh))
-    return Node(NODE_DUMMY, TERRAIN_GROUP, True, matrix=np.identity(4), children=tuple(children))
+        children.append(Node(NODE_MESH, SECTOR_NAME_FORMAT.format(name, index), True, mesh=mesh))
+    return Node(NODE_DUMMY, name, True, matrix=np.identity(4), children=tuple(children))
 
 
-def terrain_kn5(kn5: Kn5, part: TerrainPart) -> Kn5:
-    """`kn5` with the terrain's textures, material and group appended.
+def terrain_kn5(kn5: Kn5, part: TerrainPart, name: str = TERRAIN_GROUP) -> Kn5:
+    """`kn5` with the part's textures, material and group `name` appended.
 
     Raises ValueError when the kn5 already has a texture or material of the terrain's
     names, or lacks a texture the terrain material borrows from the editor's ground.
@@ -101,7 +103,7 @@ def terrain_kn5(kn5: Kn5, part: TerrainPart) -> Kn5:
     missing = set(paint.material.samplers.values()) - have - {t.name for t in paint.textures}
     if missing:
         raise ValueError(f"the kn5 lacks the terrain's textures {sorted(missing)}")
-    group = terrain_group(part, len(kn5.materials))
+    group = terrain_group(part, len(kn5.materials), name)
     return replace(
         kn5,
         textures=(*kn5.textures, *paint.textures),
@@ -111,9 +113,10 @@ def terrain_kn5(kn5: Kn5, part: TerrainPart) -> Kn5:
 
 
 def with_terrain(models: list[PolishedModel], part: TerrainPart | None) -> list[PolishedModel]:
-    """`models` with the terrain added to the one whose kn5 has every texture it borrows.
+    """`models` with the terrain and its horizon added to the model that suits them.
 
-    Without terrain, `models` as they are. Raises ValueError when no model fits.
+    That is the first whose kn5 has every texture the terrain borrows. Without terrain,
+    `models` as they are. Raises ValueError when no model fits.
     """
     if part is None:
         return models
@@ -122,6 +125,9 @@ def with_terrain(models: list[PolishedModel], part: TerrainPart | None) -> list[
     for index, model in enumerate(models):
         if borrowed <= {t.name for t in model.kn5.textures}:
             out = list(models)
-            out[index] = replace(model, kn5=terrain_kn5(model.kn5, part))
+            kn5 = terrain_kn5(model.kn5, part)
+            if part.horizon is not None:
+                kn5 = terrain_kn5(kn5, part.horizon, HORIZON_GROUP)
+            out[index] = replace(model, kn5=kn5)
             return out
     raise ValueError(f"no model has the terrain's textures {sorted(borrowed)}")
