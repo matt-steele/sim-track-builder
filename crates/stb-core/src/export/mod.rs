@@ -31,8 +31,8 @@ pub use files::{
     road_textures,
 };
 pub use intermediate::{
-    HEIGHT_TOLERANCE_M, HEIGHTMAP_FILE, HEIGHTMAP_FORMAT, Intermediate, PHYSICS_PATTERN,
-    SCHEMA_NAME, SCHEMA_VERSION, intermediate, is_physics_name,
+    AERIAL_SUFFIX, HEIGHT_TOLERANCE_M, HEIGHTMAP_FILE, HEIGHTMAP_FORMAT, Intermediate,
+    PHYSICS_PATTERN, SCHEMA_NAME, SCHEMA_VERSION, intermediate, is_physics_name,
 };
 pub use paths::PIT_LANE;
 pub use prepare::{StartAt, lap_start, prepare_line};

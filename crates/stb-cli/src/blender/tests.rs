@@ -64,7 +64,7 @@ fn writes_a_packet_folder_with_every_file_and_says_where() {
     for name in [
         "sq.stb-intermediate.json",
         "sq_ac.zip",
-        "sq_photofree.stbtrack",
+        "sq.stbtrack",
         "README.md",
         "SHA256SUMS",
     ] {

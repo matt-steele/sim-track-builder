@@ -24,6 +24,13 @@
   background export worker as the AC export (`start_blender_export` in `export_api.rs`,
   `session/files/blender.rs`).
 
+## Update: aerial photo included
+
+- The packet now carries the aerial photo (Matt, 17 Dec: it was left out only to keep it out of the repo).
+  `<id>_aerial.<ext>` sits beside the contract, `aerialPhoto` (schema 0.1.3) gives its plan centre, size
+  and turn, and the save in the packet is `<id>.stbtrack`. `Editor::photo_free` is gone. See DECISIONS.md
+  "Export: aerial photo in the Blender packet". Tests use a stand-in image; no photo is in the repo.
+
 ## Follow-ups
 
 - Schema gaps 5, 7, 9 and 10 of the Blender project's `SCHEMA-GAPS-v0.1.1.md` (tree instances, area surface

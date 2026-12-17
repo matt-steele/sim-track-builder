@@ -5,7 +5,7 @@ use stb_core::export::{ExportSpec, write_files};
 use super::{BUILD_STEP, ExportJob, ExportReport, WRITE_STEP, now_iso, step_failure};
 
 impl ExportJob {
-    /// Builds the packet from a photo-free copy of the layout and writes it to
+    /// Builds the packet from the layout and writes it to
     /// `<out_dir>/<id>_blender/`, reporting that folder.
     ///
     /// # Errors
