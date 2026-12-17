@@ -200,16 +200,17 @@ pub fn road_macro(
 
 /// The land's macro texture for an export of `side` pixels (T-218): the site `photo`
 /// laid over `frame` (the land's square, see [`TextureLayout`]) at [`land_macro_side`]
-/// pixels, compressed like the plain macro. It belongs to one track and one photo, so it
+/// pixels, compressed like the plain macro, with the ground under `road` painted over
+/// with the ground beside it (T-219). It belongs to one track and one photo, so it
 /// is made for every export and never kept.
 ///
 /// # Panics
 ///
 /// Never: [`land_macro_side`] gives whole blocks of a side an image may have.
 #[must_use]
-pub fn land_macro(photo: &SitePhoto, frame: &PlanFrame, side: u32) -> Texture {
+pub fn land_macro(photo: &SitePhoto, frame: &PlanFrame, side: u32, road: &[Frame]) -> Texture {
     let kind = SurfaceTexture::LandMacro;
-    let image = photo.macro_image(frame, land_macro_side(side));
+    let image = photo.macro_image(frame, land_macro_side(side), road);
     Texture {
         kind: TEXTURE_KIND,
         name: kind.file_name().to_owned(),

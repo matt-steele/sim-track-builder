@@ -5,7 +5,9 @@
 use super::build::{build_body, flared_half};
 use super::place::{beside_track, station_of};
 use super::shape::PitShapeError;
+use super::shape::PitWarning;
 use super::spec::{PitEnd, PitLaneSpec};
+use super::taper_limit::clamped;
 use crate::layout::{Layout, Pose, offset_point};
 
 /// The `(from, to)` poses of both blends.
@@ -43,6 +45,10 @@ pub(super) struct Parts {
     pub body: Layout,
     /// The entry and exit merges' centreline distances, metres.
     pub merge_s: (f64, f64),
+    /// The spec the lane is built from: `spec` with each taper held to the run to the body.
+    pub spec: PitLaneSpec,
+    /// A warning for each taper that had to be shortened (T-243).
+    pub shortened: Vec<PitWarning>,
 }
 
 /// The centreline distance of the merge at `end`.
@@ -69,6 +75,8 @@ pub(super) fn parts(
         merge_station(spec, PitEnd::Exit, ids, track)?,
     );
     let (first, last) = (body.samples[0], body.samples[body.samples.len() - 1]);
+    // Tapers longer than the run to the body would overshoot it: hold them to it.
+    let (spec, shortened) = clamped(spec, track, merge_s, (first.pose, last.pose));
     let (e, x) = (&spec.entry, &spec.exit);
     // The track-side pose of each blend, turned by the merge's leave angle: an entry
     // turns toward its side of the track (away from the edge), an exit arrives turning
@@ -97,6 +105,8 @@ pub(super) fn parts(
         ends,
         body,
         merge_s,
+        spec,
+        shortened,
     })
 }
 

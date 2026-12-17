@@ -32,6 +32,7 @@ const StructurePanel := preload("res://ui/structure_panel.gd")
 const StructureInspector := preload("res://ui/structure_inspector.gd")
 const MapLayers := preload("res://ui/map_layers.gd")
 const LayersPopover := preload("res://ui/shell/layers_popover.gd")
+const MapLayersChip := preload("res://ui/shell/map_layers_chip.gd")
 const KerbPanel := preload("res://ui/kerb_panel.gd")
 const GridPanel := preload("res://ui/grid_panel.gd")
 const KerbInspector := preload("res://ui/kerb_inspector.gd")
@@ -60,6 +61,8 @@ const StatusToast := preload("res://ui/shell/status_toast.gd")
 
 ## Gap between the canvas edge and the floating parts, pixels.
 const FLOAT_MARGIN := 12
+## Shown when the wheel button is pressed on a track with no racing line to drive.
+const NO_LINE_TEXT := "Drive mode needs a racing line: the track has none yet."
 ## The dock sits this far above the canvas bottom, clear of the map's controls hint, pixels.
 const DOCK_LIFT := 34
 ## Size of the export settings dialog, pixels.
@@ -124,6 +127,8 @@ var palette: PopupPanel = CommandPalette.new()
 ## Which map layers are drawn, and the popover that switches them; built in _ready.
 var layers: RefCounted
 var layers_popover: PopupPanel = LayersPopover.new()
+## The chip in the map's corner that opens the popover; shown only with the map.
+var layers_chip: PanelContainer = MapLayersChip.new()
 ## Opens and closes tools; built in _ready.
 var tools: RefCounted
 ## The menu bar, the view column over the canvas, and the dialogs it opens.
@@ -170,6 +175,7 @@ func _ready() -> void:
 	layers = MapLayers.new(prefs)
 	view.layers = layers
 	layers_popover.setup(layers)
+	layers_chip.setup(layers)
 	tools = ToolSwitcher.new(self)
 	_build_ui()
 	for card: PanelContainer in [tool_card, inspector]:
@@ -195,13 +201,16 @@ func _ready() -> void:
 	menu_bar.build(commands)
 	menu_bar.search_pressed.connect(show_palette)
 	view_column.chosen.connect(func(which: int) -> void: map_area.show_view(which))
-	view_column.layers_pressed.connect(show_layers)
+	layers_chip.pressed.connect(show_layers)
+	view_column.drive_toggled.connect(set_driving)
+	map_area.preview.drive_changed.connect(view_column.show_driving)
 	tool_dock.tool_pressed.connect(tools.toggle)
 	preferences_dialog.units_changed.connect(set_units)
 	tool_card.close_pressed.connect(tools.close)
 	inspector.close_pressed.connect(deselect)
 	canvas.resized.connect(place_cards)
 	map_area.view_changed.connect(view_column.show_current)
+	map_area.view_changed.connect(on_view_changed)
 	map_area.view_changed.connect(tools.on_view_changed)
 	view.session = session
 	view.element_picked.connect(pick_from_map)
@@ -325,6 +334,11 @@ func _build_canvas() -> Control:
 	canvas.add_child(map_area)
 	_float(view_column, Control.PRESET_TOP_RIGHT)
 	view_column.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_float(layers_chip, Control.PRESET_BOTTOM_LEFT)
+	layers_chip.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	# Lifted clear of the map's controls hint along the bottom edge, like the dock.
+	layers_chip.offset_top -= DOCK_LIFT
+	layers_chip.offset_bottom -= DOCK_LIFT
 	_float(tool_dock, Control.PRESET_CENTER_BOTTOM)
 	tool_dock.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	tool_dock.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -894,10 +908,29 @@ func move_start_line(at: Vector2) -> bool:
 	return true
 
 
-## Opens the Layers popover just under `button` (the view column's), its right edges lined up.
+## Opens the Layers popover above `button` (the chip's), their left edges lined up.
 func show_layers(button: Button) -> void:
-	var rect := button.get_global_rect()
-	layers_popover.open_at(Vector2i(int(rect.end.x), int(rect.end.y)))
+	layers_popover.open_above(Rect2i(Vector2i(button.get_global_rect().position), Vector2i(button.size)))
+
+
+## The wheel button was switched: drive the racing line (opening the 3D preview first)
+## or leave the driver's-eye view. A track without a racing line leaves the button off.
+func set_driving(on: bool) -> void:
+	if not on:
+		map_area.preview.drive.stop()
+		return
+	map_area.show_view(MapArea.View.PREVIEW)
+	map_area.preview.start_drive()
+	view_column.show_driving(map_area.preview.drive.active)
+	if not map_area.preview.drive.active:
+		show_error(NO_LINE_TEXT)
+
+
+## A view was shown: the Layers chip belongs to the map, and driving ends with the preview.
+func on_view_changed(which: int) -> void:
+	layers_chip.visible = which == MapArea.View.MAP
+	if which != MapArea.View.PREVIEW:
+		map_area.preview.drive.stop()
 
 
 ## Opens the kind menu for a + button at the start or the finish.

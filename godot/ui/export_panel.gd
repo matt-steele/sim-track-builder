@@ -28,6 +28,8 @@ const WAIT_LIMIT_MS := 120000
 const EXPORTING_TEXT := "Exporting..."
 ## Status line after an export; %s is the time it finished.
 const EXPORTED_TEXT := "Exported at %s"
+## Message after a Blender Toolkit packet is written; %s is its folder.
+const BLENDER_DONE_TEXT := "Exported the Blender Toolkit packet to %s\nIt holds the contract JSON, the AC zip, a photo-free save and checksums for the Blender project."
 ## Status line after a failed export; %s is the time it failed.
 const FAILED_TEXT := "Export failed at %s"
 ## Text of the button that copies a failure's details.
@@ -62,6 +64,8 @@ var details: VBoxContainer = DetailsPanel.new()
 var poll_timer := Timer.new()
 ## Whether the last reported export succeeded.
 var last_ok := false
+## Whether the newest export started is a Blender Toolkit packet rather than a track folder.
+var _blender_packet := false
 ## The target saved with the track that the fields last took, as [id, folder], so a
 ## refresh changes the fields only when the saved target is different (a file opened).
 var _synced_target := ["", ""]
@@ -201,7 +205,20 @@ func on_edited() -> void:
 ## still waiting; `poll_export` reports the result when it is done. Returns false,
 ## and reports why, when the export could not start.
 func export_track() -> bool:
-	var problem: String = session.start_export(out_dir.text, track_id.text)
+	return _start(session.start_export(out_dir.text, track_id.text), false)
+
+
+## Starts building the Blender Toolkit packet in the background (File > Export to >
+## Blender Toolkit), in place of any export still waiting. Returns false, and reports
+## why, when it could not start.
+func export_blender_packet() -> bool:
+	return _start(session.start_blender_export(out_dir.text, track_id.text), true)
+
+
+## After an export was asked for: reports `problem` (empty when it was queued) or shows
+## that it is running, and remembers whether it is a packet so its result reads right.
+func _start(problem: String, blender_packet: bool) -> bool:
+	_blender_packet = blender_packet
 	if not problem.is_empty():
 		_report({"ok": false, "message": problem, "note": ""})
 		return false
@@ -253,7 +270,10 @@ func _report(result: Dictionary) -> void:
 		# Keep them with the track too, so a re-export after reopening it reuses them.
 		session.set_export_target(track_id.text, out_dir.text)
 		_synced_target = [track_id.text, out_dir.text]
-		message = "Exported to %s\nCopy that folder into assettocorsa/content/tracks." % message
+		if _blender_packet:
+			message = BLENDER_DONE_TEXT % message
+		else:
+			message = "Exported to %s\nCopy that folder into assettocorsa/content/tracks." % message
 		if not note.is_empty():
 			message += "\n" + note
 		_show_status(EXPORTED_TEXT % time)

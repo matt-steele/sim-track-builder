@@ -14,12 +14,15 @@
 use std::sync::Arc;
 
 mod classes;
+mod clear;
 
 pub use classes::{LandClass, class_mask, class_weights, detail_side, mask_side};
+pub use clear::{EDGE_MARGIN_M, fill_covered, road_footprint};
 
 use crate::mesh::PlanFrame;
 use crate::photo::Placement;
 use crate::texture::Image;
+use crate::track::Frame;
 
 /// Metres inside the photo's edge over which it fades to its average colour.
 pub const EDGE_FADE_M: f64 = 40.0;
@@ -155,12 +158,14 @@ impl SitePhoto {
 
     /// The land's macro image: `side` pixels square over `frame`, each pixel the photo
     /// at that place on the ground, fading to the photo's average colour at its edge.
+    /// The ground under our `road` (its width and [`EDGE_MARGIN_M`] either side) takes the
+    /// colour of the ground beside it, so the photo's own road does not show (T-219).
     ///
     /// # Panics
     ///
     /// If `side` is zero or over [`crate::texture::MAX_SIDE`].
     #[must_use]
-    pub fn macro_image(&self, frame: &PlanFrame, side: u32) -> Image {
+    pub fn macro_image(&self, frame: &PlanFrame, side: u32, road: &[Frame]) -> Image {
         // Step 1: the colour the photo fades to, and the ground one pixel covers.
         let mean = self.mean_colour();
         let per_pixel = frame.size_m / f64::from(side);
@@ -184,6 +189,8 @@ impl SitePhoto {
                 data.push(OPAQUE);
             }
         }
+        // Step 4: the photo's own road is painted over with the ground beside it.
+        fill_covered(&mut data, side, &road_footprint(road, frame, side));
         Image::new(side, side, data).expect("a square of a valid side")
     }
 }

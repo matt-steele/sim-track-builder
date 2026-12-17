@@ -32,6 +32,8 @@ fn join(
     let parts = parts(spec, ids, track)?;
     let (body, ends, (entry_s, exit_s)) = (&parts.body, parts.ends, parts.merge_s);
     let (first, last) = (body.samples[0], body.samples[body.samples.len() - 1]);
+    // The spec with its tapers held to the run to the body (T-243).
+    let spec = &parts.spec;
     let (e, x) = (&spec.entry, &spec.exit);
     let blends = Blends {
         entry: blend_curve(ends.entry.0, ends.entry.1, &e.points),
@@ -137,8 +139,10 @@ pub fn build_pit(
     track: &Layout,
 ) -> Result<PitShape, PitShapeError> {
     let (raw, blends, parts) = join(spec, ids, track)?;
+    // The tapers as built, which may be shorter than asked.
+    let spec = &parts.spec;
     let (entry_track_s, exit_track_s) = parts.merge_s;
-    let body = parts.body;
+    let body = &parts.body;
     // Where the body starts and ends along the joined lane.
     let along = running(&raw);
     let first_body = raw
@@ -173,6 +177,7 @@ pub fn build_pit(
         crossings: Vec::new(),
     };
     // Where the lane passes over the track, and whether its ramps fit (T-086).
+    shape.warnings.extend(parts.shortened.clone());
     shape.crossings = find_crossings(&shape.samples, track, spec);
     let ramps = crossing_warnings(&shape.samples, &shape.crossings);
     shape.warnings.extend(ramps);
