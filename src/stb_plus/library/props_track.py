@@ -47,10 +47,12 @@ POST_M = 2.6
 """Marshal post: plinth side, metres (about 2.5 m square, TRACKSIDE.md section 5)."""
 POST_HEIGHT_M = 2.6
 """Marshal post: height of the roof's underside."""
-BOARD_SIZE_M = (1.0, 0.9)
-"""Distance board: width and height of the board."""
-BOARD_FOOT_M = 0.7
-"""Distance board: height of the board's lower edge."""
+BOARD_SIZE_M = (1.8, 0.8, 0.15)
+"""Distance board: width, height and depth of the panel, a wide frangible box (T-92)."""
+BOARD_FOOT_M = 0.35
+"""Distance board: height of the panel's lower edge; real boards stand low."""
+BOARD_FEET_M = (0.12, 0.5)
+"""Distance board: width and depth of each of its two low black feet."""
 HOARDING_HEIGHT_M = 1.0
 """Hoarding: panel height (boards 1 to 1.5 m tall)."""
 HOARDING_FOOT_M = 0.3
@@ -90,20 +92,26 @@ def marshal_post(low: bool = False) -> list[PropMesh]:
 
 
 def distance_board(metres: int, low: bool = False) -> list[PropMesh]:
-    """A braking-point board for `metres` (300, 200, 100 or 50) on two posts."""
-    width, height = BOARD_SIZE_M
+    """A braking-point board for `metres`: a low, wide white panel on two black feet.
+
+    Shaped after reference photos of real boards (T-92): landscape, about twice as
+    wide as tall, a thick frangible box standing just off the ground.
+    """
+    width, height, depth = BOARD_SIZE_M
     middle = BOARD_FOOT_M + height / 2.0
     sign = DISTANCE_SIGN.format(metres=metres)
-    # Step 1: the readable face, then its back as a plain painted board.
-    parts = [sign_quad((width, height), (0.0, middle, -0.03), sign)]
-    if low:
-        parts += box((0.08, middle, 0.06), (0.0, middle / 2.0, 0.0), STEEL)
-        return merged(parts)
-    parts += box((width, height, 0.04), (0.0, middle, 0.0), WHITE)
-    # Step 2: two posts from the ground to the board's top.
-    for x in (-width * 0.35, width * 0.35):
-        top = BOARD_FOOT_M + height
-        parts += box((0.06, top, 0.06), (x, top / 2.0, 0.05), STEEL)
+    # Step 1: the readable face on the front of the white panel box.
+    parts = [sign_quad((width, height), (0.0, middle, -depth / 2.0 - 0.005), sign)]
+    parts += box((width, height, depth), (0.0, middle, 0.0), WHITE)
+    # Step 2: feet from the ground into the panel: two near its ends, or one wide
+    # foot in the middle for the low variant (it still stands on the ground).
+    foot_w, foot_d = BOARD_FEET_M
+    reach = BOARD_FOOT_M + 0.1
+    feet = (
+        [(0.0, width * 0.76 + foot_w)] if low else [(-width * 0.38, foot_w), (width * 0.38, foot_w)]
+    )
+    for x, size in feet:
+        parts += box((size, reach, foot_d), (x, reach / 2.0, 0.0), BLACK)
     return merged(parts)
 
 

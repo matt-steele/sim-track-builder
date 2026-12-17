@@ -10,11 +10,14 @@ from stb_plus.library import GENERATED, catalogue_problems, load_catalogue
 from stb_plus.library.glyphs import DIGITS, arc, draw_text, text_width
 from stb_plus.library.hoardings import DESIGNS, SHAPES, design_panel
 from stb_plus.library.signs import (
+    DISTANCE_SIZE,
+    DISTANCE_STYLE,
     HOARDING_SIZE,
     MARSHAL_GRID,
     MARSHAL_SIZE,
     PAINT_BLACK,
     PAINT_WHITE,
+    BoardStyle,
     atlas,
     hoarding_designs,
     hoarding_panel,
@@ -62,7 +65,7 @@ def test_weathering_only_darkens_and_is_deterministic():
 
 
 def test_number_board_has_a_border_and_fits_long_numbers():
-    board = number_board((128, 128), "300", (PAINT_WHITE, PAINT_BLACK))
+    board = number_board((128, 128), "300", BoardStyle(PAINT_WHITE, PAINT_BLACK))
     assert board.shape == (128, 128, 3)
     assert board[2, 64].max() < 40  # black border
     middle = board[64]
@@ -145,3 +148,13 @@ def test_grid_of_reads_a_generated_atlas_and_defaults_to_one_cell():
     assert catalogue.grid_of("sign_hoarding") == (1, len(DESIGNS))
     assert catalogue.grid_of("sign_distance_100") == (1, 1)
     assert catalogue.grid_of("prop_concrete") == (1, 1)
+
+
+def test_braking_boards_are_wide_borderless_and_bold():
+    # T-92: heavy black digits on plain white filling most of a landscape board.
+    board = number_board(DISTANCE_SIZE, "300", DISTANCE_STYLE)
+    assert board.shape == (256, 512, 3)
+    assert board[3, 256].min() > 150  # no border band at the top
+    dark = (board[128] < 60).all(axis=1)
+    columns = np.flatnonzero(dark)
+    assert (columns.max() - columns.min()) / 512 > 0.5  # digits span over half the width
