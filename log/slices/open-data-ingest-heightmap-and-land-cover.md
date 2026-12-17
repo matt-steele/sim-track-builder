@@ -12,7 +12,8 @@
 
 ## Status
 
-- PR 1 written; all gates pass locally.
+- PR 1 open (#17).
+- PR 2: GeoTIFF reader and GLO-30 heights. Live check at Cholla's anchor: 147 x 139 nodes at 10 m, heights 690 to 694 m (the real ground at 34.90 N, 117.85 W is a flat desert basin; the track's own relief is invented), 2 requests, 2.2 MB, about 2 s.
 
 ## Next
 
