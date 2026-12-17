@@ -10,6 +10,7 @@ mod arrays;
 mod background;
 mod grid;
 mod ground;
+mod kerb_chains;
 mod land;
 mod others;
 mod pit;
@@ -30,6 +31,7 @@ use stb_core::track::Frame;
 
 pub use arrays::{MeshArrays, kerb_arrays, road_arrays};
 pub use background::{ConformJob, ConformQueue, Conformed};
+pub use kerb_chains::kerb_chains;
 pub use others::{pit_chains, seam_chains};
 pub use pit::PaintArrays;
 pub use trees::{TRANSFORM_FLOATS, tree_card_arrays, tree_transform};
@@ -189,8 +191,9 @@ impl TerrainSession {
         Ok(self.changed_tiles(before.as_ref()))
     }
 
-    /// Sets the kerbs drawn beside the road (T-020). They lie within the ground's level
-    /// shoulder and change no ground, so no tiles need redrawing; redraw the kerbs.
+    /// Sets the kerbs drawn beside the road (T-020). They change no ground themselves:
+    /// the ground meets their outer edges through [`kerb_chains`], given to
+    /// [`TerrainSession::set_other_roads`] before the road. Redraw the kerbs.
     pub fn set_kerbs(&mut self, kerbs: KerbBands) {
         self.kerbs = kerbs;
     }
