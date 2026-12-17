@@ -6,6 +6,7 @@ use super::paths::{
     FAST_LANE, KN5_EXTENSION, LIGHTING_INI, MAP_INI, MAP_PNG, MODELS_INI, OUTLINE_PNG, PIT_LANE,
     PREVIEW_PNG, SECTIONS_INI, SURFACES_INI, UI_JSON,
 };
+use super::preview::draw_preview;
 use super::render::{Bounds, MapView, draw_track};
 use super::textures::kerb_texture_for;
 use super::textures::{SurfaceTexture, prepare_textures_for, road_macro, surface_texture_for};
@@ -14,7 +15,7 @@ use crate::acdata::{
     models_ini, sections_ini, surfaces_ini, ui_track_json, write_pit_lane, write_racing_line,
 };
 use crate::details::DEFAULT_TAGS;
-use crate::kn5::write_kn5;
+use crate::kn5::{Kn5, write_kn5};
 use crate::scene::{AreaTextures, SceneAssets, SceneSpec, Surface, build_scene};
 use crate::sky::{SkySettings, ac_sun, geotags};
 use crate::texture::{GroundMaterial, Image, encode_png};
@@ -46,10 +47,6 @@ const MAP_DRAWING_SIZE_PX: f64 = 10.0;
 const CLEAR: [u8; 4] = [0, 0, 0, 0];
 /// White, for the outline and map.
 const WHITE: [u8; 4] = [255, 255, 255, 255];
-/// Dark grey backdrop of the preview.
-const PREVIEW_BACKGROUND: [u8; 4] = [38, 42, 46, 255];
-/// Light grey track of the preview.
-const PREVIEW_TRACK: [u8; 4] = [190, 195, 200, 255];
 
 /// The AI line through the pits (T-039).
 #[derive(Debug, Clone, PartialEq)]
@@ -191,19 +188,16 @@ fn map_files(line: &Centreline) -> Result<[TrackFile; 2], ExportError> {
     ])
 }
 
-/// The two UI images.
-fn ui_images(line: &Centreline) -> Result<[TrackFile; 2], ExportError> {
+/// The two UI images: a white outline of the lap, and a rendered picture of the exported
+/// scene `kn5` seen from above (T-197).
+fn ui_images(line: &Centreline, kn5: &Kn5) -> Result<[TrackFile; 2], ExportError> {
     let bounds = Bounds::of(line);
-    let draw = |(w, h): (u32, u32), background, colour| {
-        let view = MapView::fit(&bounds, w, h, UI_MARGIN_PX);
-        draw_track(line, &view, background, colour)
-    };
+    let view_for = |(w, h): (u32, u32)| MapView::fit(&bounds, w, h, UI_MARGIN_PX);
+    let outline = draw_track(line, &view_for(OUTLINE_SIZE), CLEAR, WHITE);
+    let preview = draw_preview(kn5, &view_for(PREVIEW_SIZE));
     Ok([
-        png_file(OUTLINE_PNG, &draw(OUTLINE_SIZE, CLEAR, WHITE))?,
-        png_file(
-            PREVIEW_PNG,
-            &draw(PREVIEW_SIZE, PREVIEW_BACKGROUND, PREVIEW_TRACK),
-        )?,
+        png_file(OUTLINE_PNG, &outline)?,
+        png_file(PREVIEW_PNG, &preview)?,
     ])
 }
 
@@ -308,10 +302,12 @@ pub fn build_track_files_with_macro(
         layers: super::land_layers::land_layers(line, spec, side, road_macro),
     };
     let kn5_name = format!("{id}.{KN5_EXTENSION}");
+    // The scene is kept until the preview picture has been drawn from it.
+    let kn5 = build_scene(line, &spec.scene, assets)?;
     let mut files = vec![
         TrackFile {
             path: kn5_name.clone(),
-            bytes: write_kn5(&build_scene(line, &spec.scene, assets)?)?,
+            bytes: write_kn5(&kn5)?,
         },
         text_file(MODELS_INI, models_ini(&[&kn5_name])),
         text_file(SURFACES_INI, surfaces_ini(&Surface::ALL)),
@@ -333,7 +329,7 @@ pub fn build_track_files_with_macro(
         files.push(text_file(SECTIONS_INI, sections_ini(&spec.sections)));
     }
     files.extend(map_files(line)?);
-    files.extend(ui_images(line)?);
+    files.extend(ui_images(line, &kn5)?);
     Ok(TrackFiles {
         id: id.clone(),
         files,

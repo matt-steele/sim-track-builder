@@ -1210,3 +1210,8 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 
 - **2026-12-17, the title falls back to the track's own name, not only "Untitled".** Choice: file name, else the track's name, else "Untitled". Alternatives: keep "Untitled" until the first save (what the tracker complained about, since a preset or a track loaded another way has a real name). Why: a named track should say so. Presets now show their name until saved. Reverse: `FileActions.file_name`.
 - **2026-12-17, narrow Elevation band labels drop to the element's number rather than being cut.** Alternatives: shrink the font; widen the bands. Why: at full-lap zoom 40 px bands cannot hold "Straight", and "Straig" reads as a bug. Distance labels past the right edge are skipped.
+
+## Export: rendered preview picture (T-197)
+
+- **2026-12-17, `preview.png` is drawn from the exported meshes with flat surface colours, not from the textures.** Choice: a small software top-down rasteriser over the `.kn5` scene (one colour per surface key, fixed sun shading, highest surface wins). Alternatives: decode and average each texture (needs a DDS reader and the colours would hide road wear and seams at this size); render in Godot (the export CLI has no engine). Why: engine-free, deterministic, fast (about a 355 by 200 image), and always matches what was exported.
+- **2026-12-17, `outline.png` stays a plain white lap line**, since Content Manager draws it over its own background.
