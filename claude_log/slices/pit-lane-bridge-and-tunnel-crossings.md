@@ -28,7 +28,7 @@
 
 ## Follow-ups
 
-- Tunnel (T-192), a supervised AC drive over both kinds of bridge.
+- Tunnel (T-192): built as an enclosed underpass under the bridge deck, see [`pit-lane-tunnel-where-the-track-crosses-itself.md`](pit-lane-tunnel-where-the-track-crosses-itself.md). The pit lane's own tunnel under the track is still open. A supervised AC drive over both kinds of bridge.
 
 ## Checkpoint (2026-12-16, for the continuation thread)
 

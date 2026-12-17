@@ -29,7 +29,11 @@ fn count(beams: &PitStructure, part: Part) -> usize {
 
 #[test]
 fn a_road_over_itself_gets_a_slab_parapets_and_abutments() {
-    let beams = road_bridge_beams(&crossing_road(), false, &Bridge::default());
+    let beams = road_beams(
+        &crossing_road(),
+        false,
+        (&Bridge::default(), &Tunnel::default()),
+    );
     assert_eq!(count(&beams, Part::Slab), 1);
     assert_eq!(count(&beams, Part::Parapet), 2);
     assert_eq!(count(&beams, Part::Abutment), 2);
@@ -45,7 +49,7 @@ fn piers_stand_under_the_deck_clear_of_the_lower_road() {
         pier_spacing_m: 6.0,
         ..Bridge::default()
     };
-    let beams = road_bridge_beams(&crossing_road(), false, &bridge);
+    let beams = road_beams(&crossing_road(), false, (&bridge, &Tunnel::default()));
     assert!(count(&beams, Part::Pier) > 0);
     // Every pier keeps clear of the lower road (along X at |z| < 5).
     for pier in beams.iter().filter(|b| b.part == Part::Pier) {
@@ -61,7 +65,7 @@ fn parts_set_to_zero_are_left_out() {
         abutment_m: 0.0,
         ..Bridge::default()
     };
-    assert!(road_bridge_beams(&crossing_road(), false, &bridge).is_empty());
+    assert!(road_beams(&crossing_road(), false, (&bridge, &Tunnel::default())).is_empty());
 }
 
 #[test]
@@ -70,8 +74,8 @@ fn a_road_that_never_crosses_itself_has_no_bridge() {
     let flat: Vec<Frame> = (0..50)
         .map(|i| frame(f64::from(i) * 2.0, 0.0, 0.0, east, 0.0))
         .collect();
-    assert!(road_bridge_beams(&flat, false, &Bridge::default()).is_empty());
-    assert!(road_bridge_beams(&[], true, &Bridge::default()).is_empty());
+    assert!(road_beams(&flat, false, (&Bridge::default(), &Tunnel::default())).is_empty());
+    assert!(road_beams(&[], true, (&Bridge::default(), &Tunnel::default())).is_empty());
 }
 
 #[test]
@@ -80,7 +84,7 @@ fn a_deck_wrapping_past_a_loops_start_is_one_bridge() {
     let mut frames = crossing_road();
     let shift = frames.len() - 41;
     frames.rotate_left(shift);
-    let beams = road_bridge_beams(&frames, true, &Bridge::default());
+    let beams = road_beams(&frames, true, (&Bridge::default(), &Tunnel::default()));
     assert_eq!(count(&beams, Part::Slab), 1);
 }
 
@@ -101,4 +105,47 @@ fn the_deck_lane_measures_distance_along_the_deck_and_falls_to_the_ground() {
     assert_eq!(deck.view().frames.len(), count);
     // Only the high middle is deck; the approach either side is not.
     assert!(deck.decks[count / 2] && !deck.decks[0] && !deck.decks[count - 1]);
+}
+
+/// A tunnel with 0.6 m walls.
+fn built() -> Tunnel {
+    Tunnel {
+        wall_thickness_m: 0.6,
+        ..Tunnel::default()
+    }
+}
+
+#[test]
+fn a_tunnel_adds_a_roof_and_walls_under_the_bridge_and_keeps_the_bridge() {
+    let beams = road_beams(&crossing_road(), false, (&Bridge::default(), &built()));
+    assert_eq!(count(&beams, Part::Slab), 1);
+    assert_eq!(count(&beams, Part::Roof), 1);
+    assert_eq!(count(&beams, Part::TunnelWall), 2);
+    // Every tunnel beam lies under the deck and over the lower road's ground.
+    for beam in beams.iter().filter(|b| b.part == Part::Roof) {
+        assert!(
+            beam.sections
+                .iter()
+                .flatten()
+                .all(|p| p.y < 8.0 && p.y > 0.0)
+        );
+    }
+}
+
+#[test]
+fn a_tunnel_that_wraps_a_loops_start_is_one_tunnel() {
+    // The crossing road as a loop, started in the middle of the lower road.
+    let mut frames = crossing_road();
+    frames.rotate_left(40);
+    let beams = road_beams(&frames, true, (&Bridge::default(), &built()));
+    assert_eq!(count(&beams, Part::Roof), 1);
+}
+
+#[test]
+fn a_tunnel_without_a_crossing_adds_nothing() {
+    let east = Vec3::new(1.0, 0.0, 0.0);
+    let flat: Vec<Frame> = (0..50)
+        .map(|i| frame(f64::from(i) * 2.0, 0.0, 0.0, east, 0.0))
+        .collect();
+    assert!(road_beams(&flat, false, (&Bridge::default(), &built())).is_empty());
 }

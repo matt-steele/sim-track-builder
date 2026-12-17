@@ -1,4 +1,4 @@
-//! Unit tests for exporting a pit road's bridges.
+//! Unit tests for exporting a pit road's bridges and the road's own bridges and tunnels.
 
 use super::*;
 use crate::kn5::{Kn5, MAX_MESH_VERTICES, NodeKind};
@@ -124,4 +124,16 @@ fn the_roads_own_bridge_is_added_with_or_without_a_pit_lane() {
     );
     assert_eq!(names(&both), ["01WALL1", "BRIDGE1", "02WALL2"]);
     assert_eq!(both.materials.len(), 1);
+}
+
+#[test]
+fn a_tunnels_walls_are_collision_walls_and_its_roof_is_only_drawn() {
+    let mut kn5 = Kn5::default();
+    let tunnel = vec![
+        beam(Part::Roof),
+        beam(Part::TunnelWall),
+        beam(Part::TunnelWall),
+    ];
+    add_structure(&mut kn5, &spec(None, tunnel), MAX_MESH_VERTICES);
+    assert_eq!(names(&kn5), ["BRIDGE1", "01WALL1", "02WALL2"]);
 }

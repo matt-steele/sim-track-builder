@@ -103,6 +103,14 @@ fn optional_field(element: &ElementSpec) -> Option<&'static str> {
 }
 
 impl Document {
+    /// Sets every element to the same width (TRK-2). Corner radii stay the same in metres,
+    /// so the layout keeps its shape and a closed loop stays closed (T-146).
+    pub fn set_all_widths(&mut self, width_m: f64) {
+        for element in &mut self.track.elements {
+            set_width_keeping_radius(element, width_m);
+        }
+    }
+
     /// Sets one field of the element at `index` by its save name. `null` clears an
     /// optional field such as `lengthM`, going back to the default length.
     ///

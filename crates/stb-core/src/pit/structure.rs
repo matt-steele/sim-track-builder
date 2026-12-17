@@ -7,15 +7,17 @@
 mod build;
 mod mesh;
 mod road;
+mod tunnel;
 
 pub use build::{StructureLane, bridge_beams, span_beams};
 pub use mesh::{BEAM_TILE_M, beam_meshes};
-pub use road::road_bridge_beams;
+pub use road::road_beams;
+pub use tunnel::{MIN_HEADROOM_M, tunnel_beams, tunnel_spec};
 
 use crate::math::Vec3;
 
 /// What a beam is, which decides how it is exported: parapets, abutments and piers
-/// are collision walls, the slab is only drawn.
+/// are collision walls, the slab is only drawn. A tunnel's walls collide and its roof, which no car reaches, is only drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Part {
     /// The deck slab under the road.
@@ -26,13 +28,17 @@ pub enum Part {
     Abutment,
     /// A pier under the raised road.
     Pier,
+    /// The roof slab of a tunnel under the bridge deck (T-192).
+    Roof,
+    /// A wall along a side of a tunnel (T-192).
+    TunnelWall,
 }
 
 impl Part {
     /// Whether a car collides with this part (the export names it a wall).
     #[must_use]
     pub const fn collides(self) -> bool {
-        !matches!(self, Self::Slab)
+        !matches!(self, Self::Slab | Self::Roof)
     }
 }
 

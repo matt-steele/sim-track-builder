@@ -8,6 +8,7 @@ use serde_json::{Map, Value};
 
 use super::document::{Document, EditError};
 use super::fields::{Control, FieldInfo};
+use super::road_tunnel::is_tunnel_field;
 use super::state::Editor;
 use crate::pit::{
     ABUTMENT_RANGE_M, Bridge, DECK_THICKNESS_RANGE_M, PARAPET_HEIGHT_RANGE_M, PIER_SPACING_RANGE_M,
@@ -179,8 +180,13 @@ impl Editor {
         now_ms: u64,
     ) -> Result<(), EditError> {
         let key = format!("{ROAD_BRIDGE_KEY}-{name}");
+        // The tunnel's settings share the card (and this call) with the bridge's (T-192).
         self.apply_surface(Some(&key), now_ms, |d, _| {
-            d.set_road_bridge_field(name, value)
+            if is_tunnel_field(name) {
+                d.set_road_tunnel_field(name, value)
+            } else {
+                d.set_road_bridge_field(name, value)
+            }
         })
     }
 }

@@ -191,15 +191,37 @@ fn a_road_over_itself_draws_its_bridge_as_concrete_walls() {
         ..TerrainSession::default()
     };
     // With no parts the bridge draws nothing; the defaults draw slab, parapets and abutments.
-    s.set_road_bridge(Bridge {
-        deck_thickness_m: 0.0,
-        parapet_height_m: 0.0,
-        abutment_m: 0.0,
-        ..Bridge::default()
-    });
+    s.set_road_structure((
+        Bridge {
+            deck_thickness_m: 0.0,
+            parapet_height_m: 0.0,
+            abutment_m: 0.0,
+            ..Bridge::default()
+        },
+        Tunnel::default(),
+    ));
     assert!(s.wall_arrays().is_empty());
-    s.set_road_bridge(Bridge::default());
+    s.set_road_structure((Bridge::default(), Tunnel::default()));
     let drawn = s.wall_arrays();
     assert!(!drawn.is_empty());
     assert!(drawn.iter().all(|w| w.kind == WallKind::Concrete));
+}
+
+#[test]
+fn a_tunnel_under_the_bridge_adds_concrete_walls_and_a_roof() {
+    let mut s = TerrainSession {
+        frames: crossing_frames(),
+        ..TerrainSession::default()
+    };
+    let open = s.wall_arrays().len();
+    let tunnel = Tunnel {
+        wall_thickness_m: 0.6,
+        ..Tunnel::default()
+    };
+    s.set_road_structure((Bridge::default(), tunnel));
+    let closed = s.wall_arrays();
+    assert!(closed.len() > open);
+    assert!(closed.iter().all(|w| w.kind == WallKind::Concrete));
+    s.set_road_structure((Bridge::default(), Tunnel::default()));
+    assert_eq!(s.wall_arrays().len(), open);
 }
