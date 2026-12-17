@@ -1,7 +1,7 @@
 # Reviewer thread handoff
 
-**Updated:** 2026-12-17 02:45 UTC
-**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueVGivsSmpX2aNy8vE7oc1Trh ("CODE REVIEW AND MERGE", first thread of 2026-12-17; cycled at 15 / 15, replaced by the next reviewer thread)
+**Updated:** 2026-12-17 04:45 UTC
+**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueVMkuCfXjzn7XAw7YDfEtx8y ("CODE REVIEW AND MERGE", second thread of 2026-12-17; cycled at 15 / 15, replaced by the next reviewer thread)
 
 ## Standing instructions
 
@@ -16,16 +16,18 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 
 ## Current state
 
-- PRs merged by this thread (first reviewer thread of 2026-12-17): 15 / 15 (done). Merged: handoff note #366, kerbs 4/4 #354 and its wrap-up #369, track self-crossing bridges #367 (T-220 2/3), tunnel under self-crossings #374 (T-192), smooth area outlines #368 and wrap-up #370 (T-242), photo detail textures #363, #361, #362 (T-241), preview title and elevation labels #371 and wrap-up #373 (T-196, T-198), trace keeps start, grid and pits together #372 and wrap-up #376 (T-199), and ground edits only through saved terrain points #375 (T-181, removes the height-handle spike).
-- Open queue at handoff, for the next reviewer:
-  - **Export: rendered preview picture** (#377, T-197): reviewed and approved at a945340; merge when green after checking that the head changed only by main merges. Nits are in the review (Kn5 kept alive longer, which raises peak memory; node transforms ignored).
-  - **Tunnel wrap-up** #379 (docs only). Merge it when green, along with any wrap-up PRs for T-241 (photo detail), T-220 (bridge) and T-181 from their threads.
-  - This note's PR, #380.
+- PRs merged by this thread (second reviewer thread of 2026-12-17): 15 / 15 (done). Merged: rendered preview picture #377 (T-197) and wrap-up #384, GDScript leak fixes #381 (T-111, leak allowlist entries gone) and wrap-up #387, preview ground grades like the export #383 (T-182) and wrap-up #386, wall end drag shows the road it follows #385 (T-185) and wrap-up #389, macOS menu crash fix #391 and wrap-up #399, ground meets wide kerbs #388 (T-177, goldens refreshed), pointed terrain point warning #390 (T-215), and docs #379, #380, #382.
+- Open queue at handoff, for the next reviewer (none reviewed yet):
+  - **Export: Blender Toolkit work packet** (T-244), stack #395 (1/4 schema docs, adds a crate dependency: check `Cargo.lock`, licence and that it is dev-only if it can be) -> #396 (2/4 emitter) -> #397 (3/4 packet and `stb-export blender`) -> #398 (4/4 File > Export to > Blender Toolkit). #398 must follow #391's build-once menu pattern (no freeing submenu nodes in `MenuBar.fill`) and merge main; the thread has been told. Format/emitter parts merit an Opus read.
+  - **Pit lane: taper never overshoots the pit body** (#400, T-240 and T-243), single PR, `stb-core::pit` plus the pit golden test. Core geometry.
+  - **Docs** #401 (T-177 wrap-up).
+  - **Editor: wheel drive toggle, map Layers chip, floating Sky card** (#402), single PR with adopted goldens; look at the golden pictures.
+  - This note's PR.
 - Review habits added this thread:
-  - **A retargeted PR can be blocked even when it's all green.** After its base moved from a stack branch to main, #361 got "6 of 10 required status checks are expected" (HTTP 405). Every check run on the sha was green, and re-running both workflows did not help. What fixed it was the dev thread merging current main and pushing, which started fresh `pull_request` runs against main. Ask for that straight away rather than re-running.
-  - `pr-stack.sh status` counts superseded cancelled runs (the legacy web jobs) as failures. Check the latest run of each name before treating a PR as red.
-  - Before merging a stack built on older main, merge the queued PRs onto current main locally and run `cargo check` and `cargo test -p stb-core`, plus `scripts/check-rust-file-size.sh`. This caught `terrain_api.rs` going to 251 lines with #354 + #367, and the `track_materials.gd` conflict between kerbs and T-241, before either reached GitHub.
-- Follow-ups logged, not blocking (also in each slice note): `CURVATURE_KEPT` is a tuning knob; repeated Simplify measures against the new outline, so it isn't idempotent; a trace's merge key could merge two traces within 1 s; preview `structure_arrays` runs `Overpasses::find` on every walls redraw; a tunnel is dropped whole if any bay lacks headroom (trim the end bays instead); `covered_runs` wraps on open roads too; `under` is O(run x stretch); kerb follow-ups from the earlier note remain.
+  - **Bench a hot path when a PR multiplies its inputs.** #383 first fed every area outside edge as its own two-sample chain into `conform_to_roads`; each built grid-sized indexes and every node looped over all of them (3.9 s against 11 ms for 800 edges on a 1001 x 1001 grid). A throwaway `#[ignore]` test in the PR's own test module, run with `cargo test --release -- --ignored --nocapture` and then reverted, gave the number in a few minutes.
+  - When a golden refresh changes more pictures than the PR's own, diff old against new (PIL `ImageChops.difference`) and look: here the extras were the title (T-196) and hint bar (T-181) already on main.
+  - Actions runners queue badly with five or more slices open; a check "queued" for 20 minutes is congestion, not a failure.
+- Follow-ups logged, not blocking: `MenuBar.fill` ignores a command whose submenu-ness or presence changes after `build`; `follow_pixels` packs the anchor as the last point; kerb chains sit at the road surface height, not the kerb top; DECISIONS entry for T-177 uses its own dated heading. Earlier follow-ups (tunnel bays, `covered_runs` wrap, kerb mesh columns) stay in their slice notes.
 
 ## Decisions and open questions
 
@@ -33,10 +35,10 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 - **AC queue (Matt's supervised window, nothing verified in AC yet):** T-166 multilayer shaders from #228 (detail tiling, detail-normal Y, fresnel look, nothing black or transparent; #228 is the revert target), sun heading and `lighting.ini` (#248, `AC_HEADING_AT_PLAN_NORTH_DEG=0` is an assumption), road wear texture `road_macro.dds` (#263/#264), pit bridge over the track (#271/#272), terrain curve and relief exports (#267 to #269, #280 to #282), point-to-point gates `AC_AB_START/FINISH`, hotlap mode and sections on A-to-B tracks (#276 to #279), pit lane paint (#179), reversed pit lane (#188), the track self-crossing bridge and its tunnel (#367, #374), kerb ribs, custom profiles and colour atlas (#342 to #354), photo detail classes (#361, #362). The macOS bundle name (#143) is unverified on a real Mac.
 - Golden-refresh commits made by the workflow's token leave required checks "expected"; hence #236's side-branch flow.
 - Follow-ups logged by threads, not blocking: end barrier on open roads and leftover wrap-around code in measure functions (point-to-point); the preview rebuilding its natural grid twice when terrain points and relief change together; nits in my review comments on #263 (shortcut sweep test, `nearest_ahead` with frames over 40 m apart), #242 (`edge_weights` test) and #255.
-- The two broad exit-time leak entries in `godot/tests/expected-engine-errors.txt` are removed by #381 (T-111) once it merges.
+- The exit-time leak entries in `godot/tests/expected-engine-errors.txt` are gone (#381); any new orphan now fails the unit run.
 
 ## Next steps
 
 1. Read this note, then wait for "CODE REVIEW AND MERGE" relays; list open PRs with `gh api repos/matt-steele/sim-track-builder/pulls?state=open`.
-2. Merge #380 (this note), #379, #377 (check its head against a945340) and #381 (T-111, approved at 899ca06; removes the leak allowlist entries) when green.
+2. Merge this note's PR and #401, then review the Blender Toolkit stack (#395 to #398) in order, #400 and #402.
 3. After each batch, post a short merge summary to Matt in the thread (no cards) and keep a checklist current; end each turn with a hearthbot call.
