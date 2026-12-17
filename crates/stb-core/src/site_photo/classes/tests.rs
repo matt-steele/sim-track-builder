@@ -167,5 +167,5 @@ fn detail_and_mask_sides_are_whole_blocks_and_never_zero() {
     assert_eq!(detail_side(10), 8);
     assert_eq!(mask_side(2048), 512);
     assert_eq!(mask_side(0), 4);
-    assert_eq!(mask_side(18), 8);
+    assert_eq!(mask_side(34), 8);
 }
