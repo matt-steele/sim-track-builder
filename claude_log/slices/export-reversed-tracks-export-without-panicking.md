@@ -2,7 +2,7 @@
 
 **Done when:** Cholla Ridge reversed, with its curve-drawn areas, exports without a panic (T-239); a near-parallel seam can no longer panic the land triangulation
 
-**Status:** in progress (one PR)
+**Status:** merged (PR #353)
 
 ## What exists now
 
