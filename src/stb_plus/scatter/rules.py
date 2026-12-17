@@ -61,6 +61,8 @@ class ScatterRule:
         models: names of the pack models used as variants, for the "model" shape.
         radii: footprint radius of each variant at scale 1, filled in from the models
             by the pack loader; empty means `radius_m` for every variant.
+        in_bands: placed only inside the document's tree bands (the site's `in_band`),
+            as the editor's trees are; nowhere when the site has no bands.
 
     """
 
@@ -80,6 +82,7 @@ class ScatterRule:
     class_weights: tuple[tuple[int, float], ...] = ()
     models: tuple[str, ...] = ()
     radii: tuple[float, ...] = ()
+    in_bands: bool = False
 
     def weight_of(self, classes: np.ndarray) -> np.ndarray:
         """Density weight (n,) of each land-cover code in `classes`.
@@ -160,6 +163,8 @@ def _rule(entry: Any) -> ScatterRule:
     models = _models(entry) if shape == MODEL_SHAPE else ()
     variants = len(models) if models else _number(entry, "variants", 1, 64)
     chunk = _number(entry, "chunkM", 1.0, math.inf) if "chunkM" in entry else None
+    if not isinstance(entry.get("bands", False), bool):
+        raise RuleError(f"bands must be true or false, got {entry['bands']!r}")
     return ScatterRule(
         kind=_text(entry, "kind"),
         shape=str(shape),
@@ -176,6 +181,7 @@ def _rule(entry: Any) -> ScatterRule:
         chunk_m=chunk,
         class_weights=_weights(entry),
         models=models,
+        in_bands=bool(entry.get("bands", False)),
     )
 
 

@@ -131,3 +131,20 @@ def test_each_variant_keeps_its_own_footprint():
         0.5,
         150.0,
     ]
+
+
+def test_band_rules_stand_only_in_the_bands_and_nowhere_without_them():
+    # A band on the +z side (edge points from index 201 on), 10 to 30 m out, x below 0.
+    def in_band(edge, distance):
+        return (edge > 200) & (distance >= 10.0) & (distance <= 30.0) & (edge < 301)
+
+    banded = replace(site(), in_band=in_band)
+    placed = place_rule(rule(in_bands=True), settings(), banded)
+    assert len(placed.positions)
+    x, z = placed.positions[:, 0], placed.positions[:, 2]
+    assert (z > 0).all()
+    assert (x < 0.5).all()
+    assert ((z - 5.0 >= 10.0 - 1e-9) & (z - 5.0 <= 30.0 + 1e-9)).all()
+    assert len(place_rule(rule(in_bands=True), settings(), site()).positions) == 0
+    # Other rules ignore the bands.
+    assert (place_rule(rule(), settings(), banded).positions[:, 2] < 0).any()

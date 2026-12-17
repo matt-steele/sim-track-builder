@@ -32,6 +32,9 @@ UNKNOWN_CLASS = 0
 """WorldCover's no-data code: such samples say nothing about the region."""
 BY_TAGS, BY_LAND_COVER, BY_DEFAULT = "tags", "land cover", "default"
 """How a pack was chosen, as the export report says it."""
+KEEP_TREES, REPLACE_TREES = "keep", "replace"
+"""What a region does with the editor's tree cards (`editorTrees`): keep them drawn, or
+hide them because the pack's own band trees stand in for them."""
 
 
 @dataclass(frozen=True)
@@ -42,12 +45,15 @@ class Region:
         name: the region's name (arid, temperate, ...).
         tags: track tags (lower case) that ask for this pack.
         land_cover: WorldCover classes this region's ground is made of.
+        replaces_trees: whether the editor's tree cards are hidden for the pack's own
+            (`editorTrees` "replace"; the default is "keep").
 
     """
 
     name: str
     tags: frozenset[str]
     land_cover: frozenset[int]
+    replaces_trees: bool = False
 
 
 @dataclass(frozen=True)
@@ -101,7 +107,11 @@ def region_from(manifest: Mapping[str, Any]) -> Region:
         raise RuleError(f"region tags must be a list of names, got {tags!r}")
     if not isinstance(cover, list) or not all(_is_class(c) for c in cover):
         raise RuleError(f"region landCover must be land-cover codes 1 to 255, got {cover!r}")
-    return Region(name, frozenset(t.lower() for t in tags), frozenset(cover))
+    trees = section.get("editorTrees", KEEP_TREES)
+    if trees not in (KEEP_TREES, REPLACE_TREES):
+        raise RuleError(f"region editorTrees must be {KEEP_TREES!r} or {REPLACE_TREES!r}")
+    lowered = frozenset(t.lower() for t in tags)
+    return Region(name, lowered, frozenset(cover), trees == REPLACE_TREES)
 
 
 def load_regions(path: Path = REGISTRY) -> Regions:

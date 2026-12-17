@@ -16,6 +16,7 @@ import numpy as np
 from stb_plus.core import MANIFEST, StylePack, load_pack
 from stb_plus.scatter.looks import ScatterLook, looks_from
 from stb_plus.scatter.models import read_obj
+from stb_plus.scatter.region import REGION_KEY, region_from
 from stb_plus.scatter.rules import (
     MODEL_SHAPE,
     RuleError,
@@ -31,11 +32,15 @@ DEFAULT_PACK = Path(__file__).resolve().parents[3] / "assets" / "packs" / "tier2
 
 @dataclass(frozen=True)
 class ScatterPack:
-    """A loaded scatter pack: its textures, models and licence, its rules and its looks."""
+    """A loaded scatter pack: its textures, models and licence, its rules and its looks.
+
+    `replaces_trees` says the editor's tree cards are hidden for the pack's band trees.
+    """
 
     style: StylePack
     settings: ScatterSettings
     looks: dict[str, ScatterLook] = field(default_factory=dict)
+    replaces_trees: bool = False
 
     def tile_m(self, texture: str) -> float:
         """Metres per repeat of the texture with role `texture`."""
@@ -64,9 +69,10 @@ def load_scatter_pack(folder: Path = DEFAULT_PACK) -> ScatterPack:
     absent = sorted({m for r in settings.rules for m in r.models} - set(style.models))
     if absent:
         raise RuleError(f"rules name models the pack lacks: {absent}")
-    pack = ScatterPack(style, settings, looks)
+    trees = REGION_KEY in manifest and region_from(manifest).replaces_trees
+    pack = ScatterPack(style, settings, looks, trees)
     rules = tuple(_with_radii(rule, pack.shapes(rule)) for rule in settings.rules)
-    return ScatterPack(style, replace(settings, rules=rules), looks)
+    return replace(pack, settings=replace(settings, rules=rules))
 
 
 def _with_radii(rule: ScatterRule, shapes: list[Shape]) -> ScatterRule:

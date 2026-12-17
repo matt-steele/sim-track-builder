@@ -14,7 +14,10 @@ from test_scatter_models import QUAD
 def test_the_desert_pack_loads_with_a_texture_for_every_rule():
     pack = load_scatter_pack()
     kinds = [rule.kind for rule in pack.settings.rules]
-    assert kinds == ["grass", "shrub", "rock", "boulder"]
+    assert kinds == ["grass", "shrub", "rock", "boulder", "tree"]
+    # The desert's trees stand in the editor's tree bands, in place of its green cards.
+    assert [r.kind for r in pack.settings.rules if r.in_bands] == ["tree"]
+    assert pack.replaces_trees is True
     for rule in pack.settings.rules:
         assert pack.tile_m(rule.texture) > 0
         # A merged mesh stops drawing by its centre's distance: chunks stay short.
@@ -31,7 +34,7 @@ def test_the_desert_pack_draws_scanned_rocks_and_alpha_tested_cards():
         shapes = pack.shapes(rule)
         assert rule.shape == "model"
         assert len(shapes) == rule.variants == len(rule.radii)
-        assert rule.class_weights
+        assert rule.class_weights or rule.in_bands  # band trees follow the bands
         for shape in shapes:
             assert shape.normals is not None
             assert 0.0 <= shape.uvs.min() <= shape.uvs.max() <= 1.0
@@ -96,6 +99,15 @@ def test_a_rule_naming_a_missing_model_is_refused(tmp_path):
 
     with pytest.raises(RuleError, match="cactus"):
         load_scatter_pack(_copy(tmp_path, change))
+
+
+def test_the_temperate_pack_keeps_the_editor_trees_and_draws_scans():
+    pack = load_scatter_pack(DEFAULT_PACK.parent / "tier2_scatter_temperate")
+    assert [rule.kind for rule in pack.settings.rules] == ["grass", "shrub", "rock", "boulder"]
+    assert pack.replaces_trees is False
+    assert pack.style.licence == "CC0-1.0"
+    for rule in pack.settings.rules:
+        assert len(pack.shapes(rule)) == rule.variants
 
 
 RECIPE_SLACK = 1.25

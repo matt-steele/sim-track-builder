@@ -17,7 +17,8 @@
       20,
       60,
       100
-    ]
+    ],
+    "editorTrees": "replace"
   },
   "textures": [
     {
@@ -95,6 +96,25 @@
         "built": "baked or rendered from these scans by scripts/assets/build_scatter_pack.sh",
         "scans": [
           "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf"
+        ]
+      }
+    },
+    {
+      "role": "tree",
+      "file": "scatter_tree_diff.dds",
+      "format": "BC3",
+      "tileM": 1.0,
+      "sha256": "1182add2d090c341c78a52fbfbcf2c1df2bf6cce4427134efe12f0224d8ade8a",
+      "source": {
+        "asset": "quiver_tree_01, quiver_tree_02, searsia_burchellii",
+        "author": "Dario Barresi, James Ray Cock, Jenelle van Heerden, Rico Cilliers",
+        "page": "https://polyhaven.com/a/quiver_tree_01",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/quiver_tree_01/quiver_tree_01_1k.gltf",
+        "built": "baked or rendered from these scans by scripts/assets/build_scatter_pack.sh",
+        "scans": [
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/quiver_tree_01/quiver_tree_01_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/quiver_tree_02/quiver_tree_02_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/searsia_burchellii/searsia_burchellii_1k.gltf"
         ]
       }
     }
@@ -350,6 +370,54 @@
         "page": "https://polyhaven.com/a/grass_medium_02",
         "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf",
         "md5": "dd8f166a6399238553bc3b2931677b68"
+      }
+    },
+    {
+      "name": "tree_a",
+      "file": "tree_a.obj",
+      "sha256": "6ab1a965b52417382c3458338d5559359314c377e046611be4d77b6733fae5bb",
+      "source": {
+        "asset": "quiver_tree_01",
+        "author": "Dario Barresi, James Ray Cock, Rico Cilliers",
+        "page": "https://polyhaven.com/a/quiver_tree_01",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/quiver_tree_01/quiver_tree_01_1k.gltf",
+        "md5": "0899227b1eeee2f8cbaf2e4693fc7ded"
+      }
+    },
+    {
+      "name": "tree_b",
+      "file": "tree_b.obj",
+      "sha256": "1ae72e941568577426fe931a30249d93fa4b6b94a0377e8c057725866d629a35",
+      "source": {
+        "asset": "quiver_tree_02",
+        "author": "Dario Barresi, Rico Cilliers",
+        "page": "https://polyhaven.com/a/quiver_tree_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/quiver_tree_02/quiver_tree_02_1k.gltf",
+        "md5": "1002e67d6921204df06b9a97f4f30cff"
+      }
+    },
+    {
+      "name": "tree_c",
+      "file": "tree_c.obj",
+      "sha256": "ae79c62894c5c3a6c8341b9ceaf51567a9f3513a6c4e8634f4f9f34b09771588",
+      "source": {
+        "asset": "searsia_burchellii",
+        "author": "James Ray Cock, Jenelle van Heerden",
+        "page": "https://polyhaven.com/a/searsia_burchellii",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/searsia_burchellii/searsia_burchellii_1k.gltf",
+        "md5": "10c7bacdd3b744f84946e33882ef572e"
+      }
+    },
+    {
+      "name": "tree_d",
+      "file": "tree_d.obj",
+      "sha256": "8ebfd154d03ce19608d10695e18960fa4f4bc2c0950a4a463105d48f4a409a90",
+      "source": {
+        "asset": "searsia_burchellii",
+        "author": "James Ray Cock, Jenelle van Heerden",
+        "page": "https://polyhaven.com/a/searsia_burchellii",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/searsia_burchellii/searsia_burchellii_1k.gltf",
+        "md5": "10c7bacdd3b744f84946e33882ef572e"
       }
     }
   ],
@@ -895,6 +963,89 @@
             ]
           }
         ]
+      },
+      {
+        "texture": "tree",
+        "sidePx": [
+          2048,
+          2048
+        ],
+        "columns": 4,
+        "rows": 4,
+        "cellPx": [
+          512,
+          512
+        ],
+        "samples": 48,
+        "turnsDeg": [
+          0,
+          60,
+          120
+        ],
+        "top": true,
+        "topLiftShare": 0.75,
+        "alphaRef": 0.5,
+        "tint": null,
+        "models": [
+          {
+            "name": "tree_a",
+            "asset": "quiver_tree_01",
+            "parts": [
+              {
+                "object": "quiver_tree_01",
+                "offset": [
+                  0.0,
+                  0.0
+                ],
+                "turnDeg": 0.0
+              }
+            ]
+          },
+          {
+            "name": "tree_b",
+            "asset": "quiver_tree_02",
+            "parts": [
+              {
+                "object": "quiver_tree_02",
+                "offset": [
+                  0.0,
+                  0.0
+                ],
+                "turnDeg": 0.0
+              }
+            ]
+          },
+          {
+            "name": "tree_c",
+            "asset": "searsia_burchellii",
+            "parts": [
+              {
+                "object": "searsia_burchellii_large_LOD0",
+                "offset": [
+                  0.0,
+                  0.0
+                ],
+                "turnDeg": 0.0
+              }
+            ],
+            "gain": 1.8
+          },
+          {
+            "name": "tree_d",
+            "asset": "searsia_burchellii",
+            "parts": [
+              {
+                "object": "searsia_burchellii_medium_LOD0",
+                "offset": [
+                  0.0,
+                  0.0
+                ],
+                "turnDeg": 0.0
+              }
+            ],
+            "gain": 1.8
+          }
+        ]
       }
     ]
   },
@@ -1044,6 +1195,33 @@
           "60": 1.5,
           "100": 1.2
         }
+      },
+      {
+        "kind": "tree",
+        "shape": "model",
+        "texture": "tree",
+        "densityPerHa": 60.0,
+        "edgeM": [
+          5.0,
+          200.0
+        ],
+        "maxSlopeDeg": 30.0,
+        "scale": [
+          1.2,
+          1.8
+        ],
+        "radiusM": 0.0,
+        "sinkM": 0.1,
+        "lodOutM": 1000.0,
+        "chunkM": 300.0,
+        "models": [
+          "tree_a",
+          "tree_b",
+          "tree_c",
+          "tree_d"
+        ],
+        "classes": [],
+        "bands": true
       }
     ],
     "looks": [
@@ -1062,6 +1240,11 @@
         "shader": "ksPerPixelAT",
         "alphaRef": 0.5,
         "castShadows": false
+      },
+      {
+        "texture": "tree",
+        "shader": "ksPerPixelAT",
+        "alphaRef": 0.5
       }
     ]
   }

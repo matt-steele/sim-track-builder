@@ -17,6 +17,7 @@ from stb_plus.build.axes import to_blender
 from stb_plus.build.conform import DEFAULT_TOLERANCE_M, ConformReport, conform
 from stb_plus.build.dressing import track_dressing
 from stb_plus.build.edges import EdgeBuild, build_edges
+from stb_plus.build.editor_trees import TREES_PREFIX
 from stb_plus.build.kn5_marks import MarksSplit, marks_split
 from stb_plus.build.kn5_runoff import runoff_areas
 from stb_plus.build.markings import Markings, road_markings
@@ -214,3 +215,14 @@ def visual_meshes(package: TrackPackage) -> list[MeshData]:
                 MeshData(node.name, to_blender(points), faces, tags={"stb_role": "visual"})
             )
     return found
+
+
+def shown_visuals(plan: BuildPlan) -> list[MeshData]:
+    """The plan's visual meshes the .blend draws.
+
+    Without the editor's trees when the scatter pack replaces them (the kn5 export
+    hides the same meshes).
+    """
+    if plan.scatter is None or not plan.scatter.pack.replaces_trees:
+        return plan.visual
+    return [v for v in plan.visual if not v.name.startswith(TREES_PREFIX)]

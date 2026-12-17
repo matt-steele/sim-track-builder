@@ -47,6 +47,7 @@ from stb_plus.build.plan import (
     prepare,
     props_objects,
     scatter_objects,
+    shown_visuals,
 )
 from stb_plus.build.props_look import PropsLook, props_look
 from stb_plus.build.road import COLUMNS, RoadGrid, chunk_rows, grid_faces, road_grid
@@ -146,6 +147,7 @@ __all__ = [
     "scatter_licences",
     "scatter_objects",
     "scatter_site",
+    "shown_visuals",
     "terrain_extras",
     "terrain_licences",
     "terrain_objects",

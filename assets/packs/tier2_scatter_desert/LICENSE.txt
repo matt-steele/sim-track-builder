@@ -1,16 +1,17 @@
 Tier 2 desert scatter pack
 
-Textures, from Poly Haven, converted to DDS (BC1, 1024 x 1024 with mipmaps); each
-colour map's brightness is scaled (see "gain" in pack.json):
-- "Rock Boulder Dry" by Dimitrios Savva and Rico Cilliers
-  (https://polyhaven.com/a/rock_boulder_dry)
-- "Forest Leaves 03" by Dimitrios Savva and Rob Tuytel
-  (https://polyhaven.com/a/forest_leaves_03)
-- "Withered Grass" by Charlotte Baglioni (https://polyhaven.com/a/withered_grass)
-
-The rock, shrub and grass-clump meshes are not files in this pack: they are made
-by code in this repository (stb_plus.scatter.shapes), own work, released under the
-same dedication.
+Every texture and model here is baked or rendered from Poly Haven scans by
+scripts/assets/build_scatter_pack.sh (the recipe is the `build` section of
+pack.json; each file's scans and authors are listed under its `source`):
+- rocks and boulders: the Namaqualand Boulder 02 to 06 and Namaqualand Rocks 01
+  scans (https://polyhaven.com/a/namaqualand_boulder_02 and its neighbours),
+  decimated, colour and normals baked
+- shrubs: "Searsia Lucida" (https://polyhaven.com/a/searsia_lucida), alpha cards
+- grass: "Grass Medium 02" (https://polyhaven.com/a/grass_medium_02), alpha cards
+  tinted to dry straw
+- trees: "Quiver Tree 01", "Quiver Tree 02" and "Searsia Burchellii"
+  (https://polyhaven.com/a/quiver_tree_01, https://polyhaven.com/a/quiver_tree_02,
+  https://polyhaven.com/a/searsia_burchellii), alpha cards
 
 Licence: CC0 1.0 Universal (public domain dedication).
 https://creativecommons.org/publicdomain/zero/1.0/

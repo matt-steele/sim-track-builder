@@ -1,0 +1,80 @@
+"""The editor's trees: its tree bands for the scatter, and its tree cards to hide.
+
+The editor draws its tree bands (the document's `scenery`) as `TREES_<n>` card meshes
+of round green broadleaf trees and conifers. On a region whose scatter pack replaces
+them (an arid pack, `editorTrees` "replace"), those meshes are hidden by their render
+flags and the pack's band trees (rule `bands`) stand in the same bands instead: same
+side of the road, same stretch of the lap, same distance out.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+import numpy as np
+
+from stb_plus.build.road import RoadGrid
+from stb_plus.core import Node, TrackPackage
+from stb_plus.scatter import BandLookup, ScatterBuild
+
+TREES_PREFIX = "TREES_"
+"""Name prefix of the editor's tree card meshes (`TREES_4`)."""
+RIGHT, LEFT = "right", "left"
+"""Band sides; the site's road edges hold every row's right edge, then every left edge."""
+
+
+def band_lookup(document: Mapping[str, Any], grid: RoadGrid) -> BandLookup | None:
+    """The document's tree bands as a lookup on the scatter site's road edges; None if none.
+
+    A point is in a band when its nearest road edge point is on the band's side, within
+    its `sRange` (which wraps past the start line when it runs backwards on a closed
+    lap), and it stands `fromRoadM` to `fromRoadM + depthM` from that edge.
+    """
+    # Step 1: each band as (side, s from, s to, nearest, farthest).
+    bands = [
+        (b["side"], *map(float, b["sRange"]), float(b["fromRoadM"]),
+         float(b["fromRoadM"]) + float(b["depthM"]))
+        for b in document.get("scenery", [])
+        if isinstance(b, Mapping) and b.get("side") in (RIGHT, LEFT)
+    ]  # fmt: skip
+    if not bands:
+        return None
+    rows = len(grid.s)
+
+    def in_band(edge: np.ndarray, distance: np.ndarray) -> np.ndarray:
+        """Whether each point (nearest edge index, distance from it) is in any band."""
+        # Step 2: side and lap distance of each point's nearest edge point.
+        side = np.where(edge < rows, RIGHT, LEFT)
+        s = grid.s[edge % rows]
+        inside = np.zeros(len(edge), dtype=bool)
+        for band_side, start, end, near, far in bands:
+            along = (s >= start) & (s <= end) if start <= end else (s >= start) | (s <= end)
+            inside |= (side == band_side) & along & (distance >= near) & (distance <= far)
+        return inside
+
+    return in_band
+
+
+def hidden_trees(scatter: ScatterBuild | None, package: TrackPackage) -> list[str]:
+    """Names of the editor's tree meshes to hide: all of them when the pack replaces them."""
+    if scatter is None or not scatter.pack.replaces_trees:
+        return []
+    return sorted(
+        node.name
+        for model in package.models
+        for node, _ in model.kn5.root.walk()
+        if node.mesh is not None and node.name.startswith(TREES_PREFIX)
+    )
+
+
+def hidden_drawn_problems(nodes: list[Node], hidden: frozenset[str]) -> list[str]:
+    """Hidden editor tree meshes among `nodes` that still draw (render flags left set)."""
+    return [
+        f"editor tree mesh {node.name} is hidden but still drawn"
+        for node in nodes
+        if node.mesh is not None
+        and node.name in hidden
+        and node.name.startswith(TREES_PREFIX)
+        and (node.mesh.visible or node.mesh.renderable)
+    ]
