@@ -19,15 +19,19 @@ from typing import Any
 
 import numpy as np
 
+from stb_plus.build.edge_mesh import EdgeMesh
 from stb_plus.build.edges import EdgeBuild
 from stb_plus.build.editor_trees import band_lookup, band_mix_lookup
 from stb_plus.build.physics import PhysicsMesh
 from stb_plus.build.road import RoadGrid
 from stb_plus.build.scatter_site import scatter_site
-from stb_plus.props import PropsBuild, build_props
+from stb_plus.core import triangles_of
+from stb_plus.props import PropsBuild, Sites, build_props
 from stb_plus.scatter import GroundProbe, ScatterBuild, Site, regional_scatter, track_tags
 from stb_plus.service import Posts, RouteSite, ServiceBuild, SpurSite, build_service, with_spurs
 
+VERGE_SURFACES = frozenset({"RUNOFF"})
+"""Physics surfaces braking boards may stand on (T-107); gravel and sand stay keep-out."""
 MARSHAL_RULE = "marshal_post"
 """Placement rule of the marshal posts, which the access spurs lead to."""
 
@@ -47,7 +51,10 @@ def track_dressing(
     service = build_service(
         RouteSite(road_edges(grid), grid.closed, bare.ground, bare.keepout, bare.walls), grid.s
     )
-    props = build_props(document, grid.s, road_edges(grid), with_keepout(bare, service.triangles))
+    barriers = edges.meshes if edges else None
+    verge = with_keepout(verge_site(grid, meshes, bare, barriers), service.triangles)
+    sites = Sites(with_keepout(bare, service.triangles), verge)
+    props = build_props(document, grid.s, road_edges(grid), sites)
     # Step 2: a spur out to each marshal post, then every road kept clear like a surface.
     spur_site = SpurSite(bare.ground, bare.keepout, bare.walls, props.placement.occupied)
     service = with_spurs(service, marshal_posts(props), spur_site)
@@ -71,6 +78,23 @@ def marshal_posts(props: PropsBuild) -> Posts:
     points = np.array([p.position[[0, 2]] for p in posts]).reshape(-1, 2)
     reach = np.array([max((f.reach_m for f in p.feet), default=0.0) for p in posts])
     return Posts(points, reach)
+
+
+def verge_site(
+    grid: RoadGrid, meshes: list[PhysicsMesh], bare: Site, barriers: list[EdgeMesh] | None
+) -> Site:
+    """`bare` as braking boards see it: the `VERGE_SURFACES` meshes are ground, not keep-out."""
+    # Step 1: the site again without those meshes, so they leave the keep-out.
+    kept = [m for m in meshes if m.surface not in VERGE_SURFACES]
+    site = scatter_site(grid, kept, None, barriers)
+    # Step 2: their triangles join the ground the boards stand on.
+    verge = [
+        triangles_of(m.world_positions(), m.node.mesh.indices)
+        for m in meshes
+        if m.surface in VERGE_SURFACES and m.node.mesh is not None
+    ]
+    ground = np.concatenate([bare.ground.triangles, *verge])
+    return replace(site, ground=GroundProbe(ground, bare.ground.cell_m))
 
 
 def with_keepout(site: Site, triangles: np.ndarray) -> Site:

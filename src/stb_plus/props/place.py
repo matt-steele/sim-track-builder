@@ -17,7 +17,7 @@ import numpy as np
 
 from stb_plus.props.config import PropSettings
 from stb_plus.props.fit import Ask, Fitted, Footprint, first_fit, ray, to_world, yaw_of
-from stb_plus.props.slots import FACE_ONCOMING, Slot, all_slots
+from stb_plus.props.slots import BOARD_RULE, FACE_ONCOMING, Slot, all_slots
 from stb_plus.props.track import LEFT, RIGHT, Frame, Track
 from stb_plus.scatter import Site
 
@@ -61,6 +61,25 @@ class PlacedProp:
     feet: tuple[Footprint, ...] = ()
 
 
+@dataclass(frozen=True)
+class Sites:
+    """The site props stand on, and the same site as braking boards see it (T-107).
+
+    Attributes:
+        main: ground and keep-out for every prop.
+        verge: run-off is ground, not keep-out, so boards may stand at the road edge.
+
+    """
+
+    main: Site
+    verge: Site
+
+
+def split(site: Site | Sites) -> tuple[Site, Site]:
+    """(the main site, the boards' site) of `site`; a plain site serves for both."""
+    return (site.main, site.verge) if isinstance(site, Sites) else (site, site)
+
+
 @dataclass
 class Placement:
     """Every placed prop, per rule how many slots found no spot, and the ground they took.
@@ -85,11 +104,16 @@ class _Placer:
     """Fits props one by one, growing the obstacles as it goes."""
 
     def __init__(
-        self, settings: PropSettings, site: Site, footprints: dict[str, Footprint]
+        self,
+        settings: PropSettings,
+        site: Site,
+        footprints: dict[str, Footprint],
+        verge: Site | None = None,
     ) -> None:
-        """Starts with the site's walls as the only obstacles."""
+        """Starts with the site's walls as the only obstacles; `verge` is the boards' site."""
         self.settings = settings
         self.site = site
+        self.verge = verge or site
         self.footprints = footprints
         self.obstacles = np.asarray(site.walls, dtype=np.float64).reshape(-1, 2)
         self.result = Placement()
@@ -116,8 +140,15 @@ class _Placer:
         frame = track.frame(slot.s, slot.side)
         direction = frame.forward if slot.facing == FACE_ONCOMING else frame.normal
         footprint = self.footprints[slot.model]
-        ask = Ask(ray(frame, self.settings), yaw_of(direction), footprint, frame)
-        fitted = self.fit(ask)
+        origins, yaw = ray(frame, self.settings), yaw_of(direction)
+        if slot.rule == BOARD_RULE:
+            # T-107: a board stands at the edge, on run-off, in front of the barrier.
+            gap = self.settings.braking_board.edge_gap_m
+            fitted = first_fit(
+                Ask(origins, yaw, footprint, None, gap), self.verge, self.obstacles, self.settings
+            )
+        else:
+            fitted = self.fit(Ask(origins, yaw, footprint, frame))
         if fitted is None:
             self.skip(slot.rule)
             return None
@@ -128,14 +159,21 @@ class _Placer:
 
 
 def place_props(
-    settings: PropSettings, track: Track, site: Site, footprints: dict[str, Footprint]
+    settings: PropSettings,
+    track: Track,
+    site: Site | Sites,
+    footprints: dict[str, Footprint],
 ) -> Placement:
     """Every prop the rules ask for that fits on `site`; see the module doc for the order.
+
+    Given `Sites`, braking boards fit on its verge instead (run-off is ground for them,
+    T-107).
 
     `footprints` maps each model name to its plan rectangle. Raises KeyError naming
     a model the rules use that has no footprint.
     """
-    placer = _Placer(settings, site, footprints)
+    main, verge = split(site)
+    placer = _Placer(settings, main, footprints, verge)
     # Step 1: the gantry over the start line.
     place_gantry(placer, track)
     # Step 2: every slot in priority order, with cones beside each marshal post.

@@ -83,7 +83,7 @@ def test_parsing_helpers():
     assert value_of("tuple[float, ...]", [1, 2], "x") == (1.0, 2.0)
     raw = {"modelFormat": "b{}", "distancesM": [1], "minTurnDeg": 1, "marginM": 0}
     raw |= {"maxRadiusM": 1, "minBoards": 1, "hairpinRadiusM": 1, "hairpinDistanceM": 1}
-    rule = parse(BoardRule, raw | {"toleranceM": 1}, "b")
+    rule = parse(BoardRule, raw | {"toleranceM": 1, "edgeGapM": 1, "matchWindowM": 1}, "b")
     assert rule.model_format == "b{}"
     assert rule.min_boards == 1
 

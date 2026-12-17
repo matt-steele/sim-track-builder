@@ -16,6 +16,8 @@ import numpy as np
 from stb_plus.props.config import BoardRule, PropSettings
 from stb_plus.props.track import LEFT, RIGHT, Corner, Track, opposite, outside
 
+BOARD_RULE = "braking_board"
+"""The braking boards' rule name, also their placement's tag."""
 FACE_ROAD = "road"
 """The prop's front (-z) faces the road edge: posts, hoardings, Tecpro, poles, stands."""
 FACE_ONCOMING = "oncoming"
@@ -75,7 +77,7 @@ def board_slots(settings: PropSettings, track: Track) -> list[Slot]:
         for distance in board_distances(rule, corner, track.lap_m):
             model = rule.model_format.format(int(distance))
             s = track.wrap(corner.start - distance)
-            slots.append(Slot("braking_board", model, s, outside(corner.direction), FACE_ONCOMING))
+            slots.append(Slot(BOARD_RULE, model, s, outside(corner.direction), FACE_ONCOMING))
     return slots
 
 

@@ -86,8 +86,12 @@ def quads(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     return np.concatenate([first, second])
 
 
-def oval_site(walls: bool = True) -> Site:
-    """Flat grass ground, the road plus a gravel trap and pit strip as keep-out, a wall."""
+def oval_site(walls: bool = True, verge: bool = False) -> Site:
+    """Flat grass ground, the road plus a gravel trap and pit strip as keep-out, a wall.
+
+    With `verge`, a run-off strip 0 to 7 m out from the left of the first straight is
+    ground (the site braking boards see) and without it keep-out (the site others see).
+    """
     s, edges = rows()
     loop = np.concatenate([edges, edges[:1]])
     keepout = [quads(loop[:, 0], loop[:, 1])]
@@ -101,15 +105,22 @@ def oval_site(walls: bool = True) -> Site:
             np.array([[100.0, -86.0], [300.0, -86.0]]), np.array([[100.0, -76.0], [300.0, -76.0]])
         )
     )
-    ground = quads(
-        np.array([[-400.0, -400.0], [800.0, -400.0]]), np.array([[-400.0, 400.0], [800.0, 400.0]])
+    ground = [
+        quads(
+            np.array([[-400.0, -400.0], [800.0, -400.0]]),
+            np.array([[-400.0, 400.0], [800.0, 400.0]]),
+        )
+    ]
+    runoff = quads(
+        np.array([[100.0, -106.0], [380.0, -106.0]]), np.array([[100.0, -113.0], [380.0, -113.0]])
     )
+    (ground if verge else keepout).append(runoff)
     wall = np.c_[
         np.arange(150.0, 260.0, 0.5), np.full(220, -RADIUS_M - HALF_WIDTH_M - WALL_OFFSET_M)
     ]
     plan_edges = edges.reshape(-1, 2)
     return Site(
-        GroundProbe(ground),
+        GroundProbe(np.concatenate(ground)),
         GroundProbe(np.concatenate(keepout)),
         plan_edges,
         np.repeat(s, 2),
