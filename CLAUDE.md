@@ -25,6 +25,7 @@ scripts/context.sh kn5 schema   # plus only the log lines on your topic
 | `src/stb_plus/csp/` | No `bpy`: the Custom Shaders Patch overlay, `extension/ext_config.ini` (Grass FX, RainFX and sky settings from each material's mesh names), which vanilla AC1 and Formula Libre ignore. |
 | `src/stb_plus/props/` | No `bpy`: trackside props. Rules in `props/placement.json`, read from the document's corners, start line and pit lane, fitted on the built ground with the scatter's probe, behind barriers and off every drivable or run-off surface. |
 | `src/stb_plus/library/` | No `bpy`: the asset library: material catalogue (recipes on stock AC1 shaders) and its check, pack texture builder, own-work trackside models (mesh generators with low variants). |
+| `src/stb_plus/runoff/` | No `bpy`: run-off surfaces. Visual copies of the editor's RUNOFF, GRAVEL and SAND meshes in per-surface chart atlases, the macro texture painted for the track (variation, edge wear, dust, ruts, rubber) and each surface's library material. `build` puts them in the kn5 and hides the physics they draw for. |
 | `src/stb_plus/blender/` | The thin Blender layer (imports `bpy`): objects, Tier 1 materials, AO bake, the headless pipeline and its checks. Covered by the Blender CI job, not by unit tests. |
 | `src/stb_plus/cli.py` | `stb-plus validate`, `stb-plus inspect`, `stb-plus export`, `stb-plus compat` and `stb-plus ingest`. |
 | `scripts/blender/` | `pins.env` (pinned Blender and checksum), `fetch.sh`, `build.sh` and the Blender entry script. |
