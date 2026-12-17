@@ -1,10 +1,10 @@
 """The edges in the polished kn5: one group of kerb and barrier meshes, and the physics they hide.
 
-Edge meshes draw with the editor's own kerb and wall materials, found by name in the
-kn5 that holds them, so nothing is appended to the material or texture lists. Their
-group goes at the end of that kn5's root, after the road, so every existing record
-keeps its place. The KERB and WALL physics meshes they cover are hidden by their
-render flags in every model, as the road's are.
+Edge meshes draw with the edges pack's stock-shader materials (`edge_look`). They join
+the kn5 that holds the polished road: the materials and textures they use are
+appended after that kn5's own, and their group goes at the end of its root, so every
+existing record keeps its index and place. The KERB and WALL physics meshes they
+cover are hidden by their render flags in every model, as the road's are.
 """
 
 from __future__ import annotations
@@ -13,9 +13,10 @@ from dataclasses import replace
 
 import numpy as np
 
+from stb_plus.build.edge_look import EdgeLook, default_edge_look, edge_material, edge_textures
 from stb_plus.build.edge_mesh import EdgeMesh
 from stb_plus.build.kn5_export import PolishedModel, hide_meshes
-from stb_plus.build.kn5_road import bounding_sphere, mesh_vertices
+from stb_plus.build.kn5_road import ROAD_GROUP, bounding_sphere, mesh_vertices
 from stb_plus.core import NODE_DUMMY, NODE_MESH, Kn5, Mesh, Node
 
 EDGE_GROUP = "polish_edges"
@@ -23,31 +24,50 @@ EDGE_GROUP = "polish_edges"
 
 
 def with_edges(
-    models: list[PolishedModel], edges: list[EdgeMesh], hidden: tuple[str, ...]
+    models: list[PolishedModel],
+    edges: list[EdgeMesh],
+    hidden: tuple[str, ...],
+    look: EdgeLook | None = None,
 ) -> list[PolishedModel]:
     """`models` with the `hidden` physics meshes hidden and the edges added.
 
-    The edges join the first model whose kn5 has every material they name. Raises
-    ValueError when no model has them all.
+    The edges join the model holding the polished road (the first model if none
+    does), drawn with `look` (the repository's edges pack when None). Raises
+    ValueError when that kn5 already has a texture or material of the edges' names.
     """
     names = frozenset(hidden)
     out = [replace(m, kn5=replace(m.kn5, root=hide_meshes(m.kn5.root, names))) for m in models]
     if not edges:
         return out
-    wanted = {edge.material for edge in edges}
-    for index, model in enumerate(out):
-        if wanted <= {material.name for material in model.kn5.materials}:
-            out[index] = replace(model, kn5=edge_kn5(model.kn5, edges))
-            return out
-    raise ValueError(f"no model has the edge materials {sorted(wanted)}")
+    index = next(
+        (i for i, m in enumerate(out) if any(c.name == ROAD_GROUP for c in m.kn5.root.children)),
+        0,
+    )
+    kn5 = edge_kn5(out[index].kn5, edges, look or default_edge_look())
+    out[index] = replace(out[index], kn5=kn5)
+    return out
 
 
-def edge_kn5(kn5: Kn5, edges: list[EdgeMesh]) -> Kn5:
-    """`kn5` with a group holding one mesh node per edge mesh, at the end of its root."""
-    ids = {material.name: index for index, material in enumerate(kn5.materials)}
+def edge_kn5(kn5: Kn5, edges: list[EdgeMesh], look: EdgeLook) -> Kn5:
+    """`kn5` with the edges' textures and materials appended and their group at the end."""
+    # Step 1: the materials the edges use, in first-use order, and their textures.
+    used = list(dict.fromkeys(edge.material for edge in edges))
+    textures = edge_textures(look, used)
+    materials = [edge_material(look, name) for name in used]
+    added = {t.name for t in textures} | set(used)
+    clash = added & ({t.name for t in kn5.textures} | {m.name for m in kn5.materials})
+    if clash:
+        raise ValueError(f"the kn5 already has textures or materials named {sorted(clash)}")
+    # Step 2: append, so every existing record keeps its index; one node per mesh.
+    ids = {name: len(kn5.materials) + offset for offset, name in enumerate(used)}
     children = tuple(edge_node(edge, ids[edge.material]) for edge in edges)
     group = Node(NODE_DUMMY, EDGE_GROUP, True, matrix=np.identity(4), children=children)
-    return replace(kn5, root=replace(kn5.root, children=(*kn5.root.children, group)))
+    return replace(
+        kn5,
+        textures=(*kn5.textures, *textures),
+        materials=(*kn5.materials, *materials),
+        root=replace(kn5.root, children=(*kn5.root.children, group)),
+    )
 
 
 def edge_node(edge: EdgeMesh, material_id: int) -> Node:
