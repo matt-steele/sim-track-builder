@@ -35,9 +35,9 @@ CONTROL_PREFIX = "control_"
 """Name prefix of the deliberately wrong picture, which the check must reject."""
 CONTROL_HIDDEN_ROLES = ("road", "edge")
 """Roles hidden in the control picture: the road and its kerbs and barriers vanish."""
-HIDDEN_SURFACES = ("ROAD", "KERB", "WALL")
-"""Physics surfaces left out of every picture: the road, kerbs and barriers cover them,
-and two surfaces in one place would flicker between runs (z-fighting)."""
+HIDDEN_SURFACES = ("ROAD", "KERB", "WALL", "RUNOFF", "GRAVEL", "SAND")
+"""Physics surfaces left out of every picture: the road, kerbs, barriers and run-off
+copies cover them, and two surfaces in one place would flicker between runs (z-fighting)."""
 BACKGROUND: Colour = (0.55, 0.7, 0.9)
 """World colour behind everything."""
 FALLBACK: Colour = (1.0, 0.0, 1.0)
@@ -45,6 +45,8 @@ FALLBACK: Colour = (1.0, 0.0, 1.0)
 ROLE_COLOURS: Mapping[str, Colour] = {
     "road": (0.12, 0.12, 0.13),
     "visual": (0.2, 0.45, 0.2),
+    "terrain": (0.62, 0.52, 0.36),
+    "horizon": (0.5, 0.45, 0.4),
 }
 """Colour by `stb_role`, for roles with one colour."""
 EDGE_COLOURS: Mapping[str, Colour] = {
@@ -66,6 +68,12 @@ SURFACE_COLOURS: Mapping[str, Colour] = {
     "WALL": (0.5, 0.5, 0.5),
 }
 """Physics passthrough colour by `stb_surface`."""
+RUNOFF_COLOURS: Mapping[str, Colour] = {
+    "RUNOFF": (0.42, 0.42, 0.45),
+    "GRAVEL": (0.8, 0.75, 0.6),
+    "SAND": (0.95, 0.85, 0.6),
+}
+"""Run-off copy colour by `stb_surface` (lighter than the physics they cover)."""
 SCATTER_COLOURS: Mapping[str, Colour] = {
     "grass": (0.6, 0.6, 0.2),
     "shrub": (0.25, 0.4, 0.15),
@@ -76,6 +84,7 @@ SCATTER_COLOURS: Mapping[str, Colour] = {
 TAGGED_COLOURS: Mapping[str, tuple[str, Mapping[str, Colour]]] = {
     "edge": ("stb_material", EDGE_COLOURS),
     "physics": ("stb_surface", SURFACE_COLOURS),
+    "runoff": ("stb_surface", RUNOFF_COLOURS),
     "scatter": ("stb_kind", SCATTER_COLOURS),
 }
 """For roles coloured by a second tag: the tag's name and its colours."""
