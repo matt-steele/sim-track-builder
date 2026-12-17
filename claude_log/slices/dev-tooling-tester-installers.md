@@ -2,7 +2,7 @@
 
 **Done when:** One tag (or a manual run) builds an unsigned installer for Windows (setup .exe), macOS (.dmg) and Linux (AppImage), each named with its version and showing it in the app, with a tester README covering Gatekeeper and SmartScreen.
 
-**Status:** in review (PR #424)
+**Status:** merged (PR #424)
 
 ## What exists now
 
@@ -19,4 +19,5 @@
 
 - Matt: add signing (Windows certificate, Apple Developer ID and notarisation) when ready.
 - A real app icon: replace the placeholder (`scripts/release/make-icons.sh` explains how).
-- Windows and macOS installers are first exercised by CI; look at the first dispatch run.
+- Pin the Inno Setup version in the `choco install` step (reviewer note), and decide whether the Windows installer's publisher should be a personal name (`STB_PUBLISHER` in `scripts/lib/installer.sh`).
+- Nothing has been run from a real tag yet: the first `v0.1.0` push is the first real release run.
