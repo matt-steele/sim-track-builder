@@ -10,8 +10,10 @@
 
 Removed the painted run-off bands (green, blue/red): the stage code, `--bands`, the panel menu, the `runoff_paint_*` recipes, `kerb_triangles` and their tests. Tests of the choices and CLI updated.
 
+Kerb diffuse now comes from the editor's own `kerb.dds` (`build/kerb_composite.py`), with grit, a scuffed and chipped road edge and rubber streaks, replacing our painted red and white.
+
 ## Status
 
 ## Next
 
-Kerb colour: the pinned schema has no kerb colour field; see the thread.
+Look at the kerbs in Matt's AC window (wear strength and rubber amount are guesses).

@@ -18,6 +18,7 @@ from stb_plus.build.conform import DEFAULT_TOLERANCE_M, ConformReport, conform
 from stb_plus.build.dressing import track_dressing
 from stb_plus.build.edges import EdgeBuild, build_edges
 from stb_plus.build.editor_trees import TREES_PREFIX, replaces_editor_trees
+from stb_plus.build.kerb_composite import with_editor_kerbs
 from stb_plus.build.kn5_marks import MarksSplit, marks_split
 from stb_plus.build.kn5_runoff import runoff_areas
 from stb_plus.build.markings import Markings, road_markings
@@ -123,7 +124,7 @@ def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
     physics = physics_data(package, meshes)
     marks = marks_split(package, grid)
     visual = painted_visuals(visual_meshes(package), marks)
-    edges = build_edges(document, grid, meshes, tolerance)
+    edges = with_editor_kerbs(build_edges(document, grid, meshes, tolerance), package)
     manifest = physics_manifest(meshes)
     runoff = build_runoff(runoff_areas(meshes), track_edges(grid.positions, grid.s))
     props, scatter, service = track_dressing(document, grid, meshes, edges)
