@@ -12,6 +12,7 @@ mod band;
 mod keepout;
 mod mesh;
 mod rng;
+mod road_height;
 mod scatter;
 mod species;
 mod structure;
@@ -30,13 +31,14 @@ pub use mesh::{
     tree_meshes,
 };
 pub use rng::{SeededRng, tree_id};
+pub use road_height::road_heights;
 pub use scatter::{
     ATTEMPTS_PER_TREE, BandWall, MAX_TREES_PER_BAND, MAX_TREES_PER_TRACK, ScatterInput, Tree,
     band_span, scatter_band,
 };
 pub use species::TreeSpecies;
 pub use structure::{
-    DEFAULT_COLLIDES, DefaultSize, GANTRY_BEAM_M, GANTRY_POST_M, GRANDSTAND_TIERS,
+    DEFAULT_COLLIDES, DEFAULT_ON_ROAD, DefaultSize, GANTRY_BEAM_M, GANTRY_POST_M, GRANDSTAND_TIERS,
     MAX_STRUCTURE_FOOTPRINT_M, MAX_STRUCTURE_HEIGHT_M, MAX_STRUCTURES, MIN_STRUCTURE_SIZE_M,
     STRUCTURE_ID_PREFIX, STRUCTURE_MESH_PREFIX, STRUCTURE_SINK_M, Structure, StructureError,
     StructureKind, structure_beams, structure_mesh_names,

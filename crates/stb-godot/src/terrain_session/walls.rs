@@ -6,7 +6,7 @@ use stb_core::kn5::MAX_MESH_VERTICES;
 use stb_core::math::Vec3;
 use stb_core::pit::{Bridge, Tunnel, beam_meshes, road_beams};
 use stb_core::scene::WallBuild;
-use stb_core::scenery::{Structure, structure_beams};
+use stb_core::scenery::{Structure, road_heights, structure_beams};
 use stb_core::wall::{WallKind, wall_meshes};
 
 use super::{MeshArrays, TerrainSession};
@@ -84,10 +84,13 @@ impl TerrainSession {
         let Some(ground) = self.shown.as_ref() else {
             return Vec::new();
         };
-        let lowest = |x: f64, z: f64| Some(ground.sample(x, z));
         self.structures
             .iter()
-            .filter_map(|s: &Structure| Some((s, s.base_height(&lowest)?)))
+            .filter_map(|s: &Structure| {
+                // A structure on the road also sees the road's layers, deck over road.
+                let layers = |x: f64, z: f64| self.layers_at(ground.sample(x, z), s.on_road, x, z);
+                Some((s, s.base_height(&layers)?))
+            })
             .flat_map(|(s, base_m)| structure_beams(s, base_m))
             .flat_map(|beam| beam_meshes(&beam, WALL_MATERIAL, MAX_MESH_VERTICES))
             .map(|mesh| WallArrays {
@@ -95,6 +98,21 @@ impl TerrainSession {
                 arrays: MeshArrays::from_mesh(&mesh),
             })
             .collect()
+    }
+
+    /// The heights of every surface over (`x`, `z`), lowest first: the shown ground at
+    /// `ground_m` and, with `with_road`, the road's and the pit lane's surfaces over it
+    /// (bridge decks included), as the export's collision probe finds them.
+    fn layers_at(&self, ground_m: f64, with_road: bool, x: f64, z: f64) -> Vec<f64> {
+        let mut layers = vec![ground_m];
+        if with_road {
+            layers.extend(road_heights(&self.frames, self.closed, x, z));
+            if let Some(pit) = &self.pit {
+                layers.extend(road_heights(pit.lane.frames(), false, x, z));
+            }
+            layers.sort_by(f64::total_cmp);
+        }
+        layers
     }
 
     /// The walls the user placed, standing on the shown ground.
@@ -124,3 +142,6 @@ impl TerrainSession {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod deck_tests;

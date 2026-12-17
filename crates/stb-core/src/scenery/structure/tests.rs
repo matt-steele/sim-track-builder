@@ -57,10 +57,40 @@ fn a_quarter_turn_swings_the_footprint_clockwise_on_the_map() {
 fn the_base_sits_on_the_lowest_ground_less_the_sink() {
     let s = building();
     // Ground rises with x: the lowest spot is the west corners at x = -10.
-    let slope = |x: f64, _: f64| Some(x / 10.0);
+    let slope = |x: f64, _: f64| vec![x / 10.0];
     assert_eq!(s.base_height(&slope), Some(-1.0 - STRUCTURE_SINK_M));
     // No ground anywhere gives no base.
-    assert_eq!(s.base_height(&|_, _| None), None);
+    assert_eq!(s.base_height(&|_, _| Vec::new()), None);
+}
+
+#[test]
+fn a_structure_on_the_road_stands_on_the_deck_not_the_road_under_it() {
+    // A deck 6 m up over a road at 0 m, so two layers at every spot.
+    let layers = |_: f64, _: f64| vec![0.0, 6.0];
+    let mut s = building();
+    assert_eq!(s.base_height(&layers), Some(-STRUCTURE_SINK_M));
+    s.on_road = true;
+    assert_eq!(s.base_height(&layers), Some(6.0 - STRUCTURE_SINK_M));
+}
+
+#[test]
+fn a_structure_on_the_road_takes_the_lowest_of_its_spots_and_skips_bare_ones() {
+    let mut s = building();
+    s.on_road = true;
+    // Road only east of the centre, rising with x: the east corners (x = 10) are
+    // the only spots with a surface, and the centre sits on its edge.
+    let east_only = |x: f64, _: f64| if x >= 0.0 { vec![x] } else { Vec::new() };
+    assert_eq!(s.base_height(&east_only), Some(0.0 - STRUCTURE_SINK_M));
+    assert_eq!(s.base_height(&|_, _| Vec::new()), None);
+}
+
+#[test]
+fn old_saves_read_as_standing_on_the_ground() {
+    let mut json = serde_json::to_value(building()).unwrap();
+    assert_eq!(json["onRoad"], false);
+    json.as_object_mut().unwrap().remove("onRoad");
+    let read: Structure = serde_json::from_value(json).unwrap();
+    assert!(!read.on_road);
 }
 
 #[test]
