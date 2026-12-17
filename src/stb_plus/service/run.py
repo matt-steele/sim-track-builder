@@ -66,23 +66,8 @@ class ServiceBuild:
 
     def problems(self, ground: GroundProbe, keepout: GroundProbe) -> list[str]:
         """Road vertices off the ground, sunk into it, floating, or over a keep-out surface."""
-        problems = []
-        for index, section in enumerate(self.sections):
-            points = section.reshape(-1, 3)
-            under = ground.probe(points[:, 0], points[:, 2]).height
-            gap = points[:, 1] - under
-            name = f"piece {index}"
-            if np.isnan(under).any():
-                problems.append(
-                    f"service road {name}: {int(np.isnan(under).sum())} vertices off the ground"
-                )
-            elif gap.min() < 0.0 or gap.max() > MAX_LIFT_M:
-                problems.append(
-                    f"service road {name}: {gap.min():.2f} to {gap.max():.2f} m above the ground"
-                )
-            if keepout.probe(points[:, 0], points[:, 2]).hit.any():
-                problems.append(f"service road {name} lies over a drivable or run-off surface")
-        return problems
+        probes = (ground, keepout)
+        return [p for i, s in enumerate(self.sections) for p in piece_problems(s, i, probes)]
 
 
 def piece_problems(
