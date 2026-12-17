@@ -37,6 +37,11 @@
   just made point-to-point, is refused up front (`Editor::point_to_point_refusal`), and
   the Track card says why.
 
+## Checkpoint (17 Dec): hotlap challenge crash
+
+- Recheck of PR #447 on Matt's PC: practice, hotlap and race start on the grid and a timed run registers (the live timer shows nothing on an A-to-B track; AC limit, unconfirmed). **Hotlap challenge (Time Attack) still crashes** in `TimeAttack::TimeAttack` -> `evaluateTimeFromTrackSpline`, after "NO IDEAL LINE FOUND".
+- Next slice (fresh thread): decode `data/ideal_line.ai` (version 3, see `AC1_FORMAT_NOTES.md`), write it for every export, validate, ask Matt to retest. Time-boxed; fallback is to mark Time Attack unsupported on point-to-point tracks (see DECISIONS.md).
+
 ## Follow-ups
 
 - **T-193 fix after Matt's first AC drive (17 Dec):** timing did not run in practice and the track did not load in Time Attack. A point-to-point export now puts the pit boxes on the grid slots, behind the start gate (practice spawns in a box), and writes `ai/pit_lane.ai` from the racing line over the grid (`scene::grid_pits`, `scene::ab_pit_path`). Needs a recheck in AC: practice, hotlap and race timing, and Time Attack loading. `ideal_line.ai` is still missing.
