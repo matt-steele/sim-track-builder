@@ -19,6 +19,7 @@ from stb_plus.terrain.border import Piece, ground_border
 from stb_plus.terrain.cover import LandCoverMap
 from stb_plus.terrain.field import GridField
 from stb_plus.terrain.heights import HeightModel, Seam, Spots, terrain_heights
+from stb_plus.terrain.pockets import ON_HULL_M, hull_gap, pocket_triangles
 from stb_plus.terrain.rings import Ring, border_ring, convex_hull, grown_ring, perimeter, zipper
 
 DEFAULT_REACH_M = 1200.0
@@ -110,26 +111,28 @@ def build_terrain(
     Raises BorderError when the ground has no closed outer boundary.
     """
     options = options or TerrainOptions()
-    # Step 1: the border, its hull, and the rings out to the reach.
+    # Step 1: the border, its hull, and the rings out to the reach. The first ring is
+    # the border's points on the hull; any pockets of a concave border fill on their own.
     border = ground_border(pieces)
     plan = np.c_[border[:, 0], -border[:, 2]]
     hull = convex_hull(plan)
     total = float(perimeter(hull)[-1])
-    first = border_ring(plan, hull)
+    on_hull = hull_gap(plan, hull) < ON_HULL_M
+    first = border_ring(plan[on_hull], hull)
     spacing = float(np.median(np.linalg.norm(np.diff(plan, axis=0), axis=1)))
     rings: list[Ring] = [first]
     for distance, step in ring_distances(spacing, options.growth, options.reach_m):
         rings.append(grown_ring(hull, distance, float(np.clip(step, spacing, MAX_SPACING_M))))
-    # Step 2: one vertex list (border first, in its own order) and the zipped triangles.
-    order = np.roll(np.arange(len(plan)), -first.start)
-    starts = np.cumsum([0] + [len(r.u) for r in rings])
-    triangles = []
-    for k in range(len(rings) - 1):
-        pairs = zipper(rings[k], rings[k + 1], total)
-        triangles.append(starts[k + pairs[..., 0]] + pairs[..., 1])
+    # Step 2: one vertex list (the border first, in its own order) and the triangles.
+    on_ring = np.roll(np.flatnonzero(on_hull), -first.start)
+    triangles = np.vstack(
+        [pocket_triangles(plan, on_hull), _zipped(rings, on_ring, len(plan), total)]
+    )
     # Step 3: heights for every vertex outside the border; the border keeps its own.
     outside = np.vstack([r.plan for r in rings[1:]])
-    distance_m = np.concatenate([np.full(len(r.u), r.distance_m) for r in rings])
+    distance_m = np.concatenate(
+        [np.zeros(len(plan))] + [np.full(len(r.u), r.distance_m) for r in rings[1:]]
+    )
     model = HeightModel(
         sources.heights,
         far_field(sources.artefact),
@@ -138,16 +141,30 @@ def build_terrain(
         options.heights.settle_m,
     )
     xz = np.c_[outside[:, 0], -outside[:, 1]]
-    seam = Seam(border[order], first.u, total)
-    spots = Spots(xz, np.concatenate([r.u for r in rings[1:]]), distance_m[len(first.u) :])
-    positions = np.vstack(
-        [seam.border, np.c_[xz[:, 0], terrain_heights(model, seam, spots), xz[:, 1]]]
-    )
+    seam = Seam(border[on_ring], first.u, total)
+    spots = Spots(xz, np.concatenate([r.u for r in rings[1:]]), distance_m[len(plan) :])
+    positions = np.vstack([border, np.c_[xz[:, 0], terrain_heights(model, seam, spots), xz[:, 1]]])
     cover = LandCoverMap.from_artefact(sources.artefact)
     count = len(rings) - 1
     return TerrainBuild(
-        positions, np.vstack(triangles), distance_m, len(border), cover, count, hull, rings[-1]
+        positions, triangles, distance_m, len(border), cover, count, hull, rings[-1]
     )
+
+
+def _zipped(rings: list[Ring], on_ring: np.ndarray, border_count: int, total: float) -> np.ndarray:
+    """(m, 3) vertex indices of the zipper between each pair of neighbouring rings.
+
+    Ring 0's vertex i is border vertex `on_ring[i]`; the other rings follow the border
+    in the vertex list, one after another. `total` is the hull's perimeter.
+    """
+    starts = np.cumsum([border_count] + [len(r.u) for r in rings[1:]])
+    index = [on_ring] + [starts[k] + np.arange(len(r.u)) for k, r in enumerate(rings[1:])]
+    out = []
+    for k in range(len(rings) - 1):
+        pairs = zipper(rings[k], rings[k + 1], total)
+        out.append(np.where(pairs[..., 0] == 0, index[k][pairs[..., 1] % len(index[k])],
+                            index[k + 1][pairs[..., 1] % len(index[k + 1])]))  # fmt: skip
+    return np.vstack(out)
 
 
 def far_field(artefact: TerrainArtefact | None) -> GridField | None:
