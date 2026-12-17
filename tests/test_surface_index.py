@@ -40,6 +40,19 @@ def test_overlap_returns_the_highest_surface():
     assert hit.position[1] == pytest.approx(5.2)
 
 
+def test_overlap_with_an_expected_height_returns_the_nearest_surface():
+    # A bridge deck 8.6 m over a road: each query keeps to its own level (T-69).
+    high = SLOPE.copy()
+    high[:, :, 1] += 8.6
+    index = SurfaceIndex(np.concatenate([SLOPE, high]))
+    below, above = index.hit(2.0, 2.0, near_y=0.5), index.hit(2.0, 2.0, near_y=8.0)
+    assert below is not None
+    assert above is not None
+    assert below.position[1] == pytest.approx(0.2)
+    assert above.position[1] == pytest.approx(8.8)
+    assert index.hit(20.0, 2.0, near_y=0.0) is None
+
+
 def test_triangles_of_gathers_corners_by_index():
     positions = np.array([[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], float)
     triangles = triangles_of(positions, np.array([0, 1, 2, 0, 2, 3], np.uint16))

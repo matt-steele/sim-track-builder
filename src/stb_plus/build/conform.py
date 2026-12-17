@@ -13,7 +13,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from stb_plus.build.road import RoadGrid
-from stb_plus.core import SurfaceIndex
+from stb_plus.core import Hit, SurfaceIndex
 
 DEFAULT_TOLERANCE_M = 0.01
 """Largest allowed height gap between the visual and physics road (brief: 1 cm)."""
@@ -23,6 +23,12 @@ EDGE_REACH_M = 0.10
 """Furthest an edge vertex may move inward to find the road. On a banked road the
 physics edge is the half width measured along the slope, so in plan it sits up to a
 few centimetres inside the level half width the document gives."""
+LEVEL_REACH_M = 2.0
+"""Furthest a surface may sit above or below a vertex's design height and still count
+as under it. Design heights are within half a metre of the physics on real documents,
+and a bridge deck clears the road under it by 4 m or more, so the road under a bridge
+never takes the deck (T-69), and an edge past the lower road steps in rather than
+jumping up to the deck over it."""
 
 
 @dataclass(frozen=True)
@@ -98,7 +104,7 @@ def _step_inward(
     direction /= np.linalg.norm(direction)
     for step in np.arange(EDGE_STEP_M, EDGE_REACH_M + EDGE_STEP_M / 2, EDGE_STEP_M):
         point = flat[index] + direction * step
-        hit = surface.hit(float(point[0]), float(point[2]))
+        hit = level_hit(surface, point)
         if hit is not None:
             flat[index, [0, 2]] = point[[0, 2]]
             heights[index] = hit.position[1]
@@ -107,13 +113,28 @@ def _step_inward(
 
 
 def heights_under(surface: SurfaceIndex, points: np.ndarray) -> np.ndarray:
-    """The surface height under each point's x, z; NaN where there is none."""
+    """The surface height under each point's x, z; NaN where there is none.
+
+    Where surfaces overlap (a bridge) it is the one at the point's own level.
+    """
     heights = np.full(len(points), np.nan)
-    for i, (x, _, z) in enumerate(points):
-        hit = surface.hit(float(x), float(z))
+    for i, point in enumerate(points):
+        hit = level_hit(surface, point)
         if hit is not None:
             heights[i] = hit.position[1]
     return heights
+
+
+def level_hit(surface: SurfaceIndex, point: np.ndarray) -> Hit | None:
+    """The surface under `point` at its own level: nearest its height, within reach.
+
+    None when nothing is under it, or when the nearest surface is more than
+    `LEVEL_REACH_M` away in height (a bridge deck over a road that ends here).
+    """
+    hit = surface.hit(float(point[0]), float(point[2]), float(point[1]))
+    if hit is None or abs(float(hit.position[1]) - float(point[1])) > LEVEL_REACH_M:
+        return None
+    return hit
 
 
 def centre_gaps(grid: RoadGrid, surface: SurfaceIndex) -> np.ndarray:

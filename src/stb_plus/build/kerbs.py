@@ -20,7 +20,7 @@ from typing import Any
 
 import numpy as np
 
-from stb_plus.build.conform import EDGE_REACH_M, EDGE_STEP_M, heights_under
+from stb_plus.build.conform import EDGE_REACH_M, EDGE_STEP_M, heights_under, level_hit
 from stb_plus.build.edge_frames import Track, at_stations, frames, outward, stations
 from stb_plus.build.edge_mesh import EdgeMesh, MeshName, strip_meshes
 from stb_plus.build.edge_sweep import limit_reach, sweep
@@ -184,7 +184,7 @@ def step_inward(surface: SurfaceIndex, point: np.ndarray, towards: np.ndarray) -
     direction /= length
     for step in np.arange(EDGE_STEP_M, min(EDGE_REACH_M, length) + EDGE_STEP_M / 2, EDGE_STEP_M):
         moved = point + direction * step
-        hit = surface.hit(float(moved[0]), float(moved[2]))
+        hit = level_hit(surface, moved)
         if hit is not None:
             return np.asarray(hit.position)
     return None
