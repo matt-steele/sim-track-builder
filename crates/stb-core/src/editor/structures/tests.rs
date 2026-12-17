@@ -120,7 +120,9 @@ fn the_export_spec_carries_the_structures() {
     let spec = editor.with_structures(ExportSpec::new("t"));
     assert_eq!(spec.scene.structures, editor.document().structures());
     assert_eq!(spec.scene.structures.len(), 1);
+}
 
+#[test]
 fn each_field_reads_back_what_it_sets() {
     let mut d = doc();
     let id = d.add_structure(StructureKind::Building, 0.0, 0.0).unwrap();
