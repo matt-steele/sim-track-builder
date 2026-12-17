@@ -98,3 +98,10 @@ func _on_visibility_changed() -> void:
 func _release_backdrop() -> void:
 	if is_instance_valid(backdrop):
 		backdrop.queue_free()
+
+
+## Frees a backdrop that never reached the window (the dialog was never shown), which
+## nothing else would free; one in the window goes with the dialog (`_release_backdrop`).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(backdrop) and backdrop.get_parent() == null:
+		backdrop.free()

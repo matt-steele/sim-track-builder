@@ -100,3 +100,11 @@ func test_the_backdrop_is_freed_with_the_dialog() -> void:
 	await tree.process_frame
 	check(not is_instance_valid(backdrop), "backdrop left behind")
 	made[0].free()
+
+
+func test_a_backdrop_that_was_never_shown_is_freed_with_the_wrapper() -> void:
+	var made := _wrapped("never-shown")
+	var backdrop: ColorRect = made[1].backdrop
+	made[0].free()
+	made.clear()
+	check(not is_instance_valid(backdrop), "unused backdrop left behind")
