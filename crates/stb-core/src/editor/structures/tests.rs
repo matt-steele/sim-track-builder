@@ -124,4 +124,17 @@ fn the_export_spec_carries_the_structures() {
     let spec = editor.with_structures(ExportSpec::new("t"));
     assert_eq!(spec.scene.structures, editor.document().structures());
     assert_eq!(spec.scene.structures.len(), 1);
+
+fn each_field_reads_back_what_it_sets() {
+    let mut d = doc();
+    let id = d.add_structure(StructureKind::Building, 0.0, 0.0).unwrap();
+    for (field, value) in [
+        (StructureField::Rotation, 45.0),
+        (StructureField::Width, 12.0),
+        (StructureField::Depth, 7.0),
+        (StructureField::Height, 9.0),
+    ] {
+        d.set_structure_field(&id, field, value).unwrap();
+        assert_eq!(field.get(&d.structures()[0]), value);
+    }
 }
