@@ -1,10 +1,10 @@
-"""The folder check against goldens (T-68; NFR-21): passes, failures, controls, update."""
+"""The folder check against the base build's pictures (T-68; NFR-21): passes, failures, controls."""
 
 import numpy as np
 import pytest
 
 from stb_plus.core import read_png
-from stb_plus.visual import CheckOptions, check_pictures, encode_png, main, update_goldens
+from stb_plus.visual import CheckOptions, check_pictures, encode_png, main
 from stb_plus.visual.check import EXIT_ERROR, EXIT_FAILED, EXIT_OK, CheckReport
 
 
@@ -103,13 +103,16 @@ def test_empty_actual_folder_fails(tmp_path):
     assert not report.passed
 
 
-def test_update_goldens_copies_pictures_but_not_controls(folders):
-    """Update replaces every golden, drops stale ones and never stores a control."""
+def test_allowed_changes_are_reported_but_pass_while_the_control_still_fails(folders):
+    """A change that says it alters the picture passes; a blind control still fails."""
     actual, golden = folders
-    write(golden, "stale.png")
-    written = update_goldens(actual, golden)
-    assert written == ["aerial.png"]
-    assert sorted(p.name for p in golden.iterdir()) == ["aerial.png"]
+    write(actual, "aerial.png", value=200)
+    allowed = CheckOptions(allow_changes=True)
+    report = check_pictures(actual, golden, allowed)
+    assert report.passed
+    assert any(line.startswith("CHANGED  aerial.png") for line in report.lines)
+    write(actual, "control_aerial.png", value=100)
+    assert not check_pictures(actual, golden, allowed).passed
 
 
 def test_report_records_lines():
@@ -123,15 +126,16 @@ def test_report_records_lines():
 
 
 def test_main_exit_codes(folders, tmp_path, capsys):
-    """0 on a pass, 1 on a failure, 2 when the actual folder is missing; --update writes."""
+    """0 on a pass, 1 on a failure, 2 when the folder is missing; --allow-changes passes."""
     actual, golden = folders
     assert main([str(actual), str(golden)]) == EXIT_OK
     write(actual, "aerial.png", value=200)
     assert main([str(actual), str(golden), "--diff", str(tmp_path / "d")]) == EXIT_FAILED
     assert main([str(tmp_path / "missing"), str(golden)]) == EXIT_ERROR
-    assert main([str(actual), str(golden), "--update"]) == EXIT_OK
+    assert main([str(actual), str(golden), "--allow-changes"]) == EXIT_OK
+    assert "CHANGED  aerial.png" in capsys.readouterr().out
+    write(actual, "aerial.png")
     assert main([str(actual), str(golden), "--channel", "0", "--bad-share", "0"]) == EXIT_OK
-    assert "golden aerial.png" in capsys.readouterr().out
 
 
 def test_module_entry_point(tmp_path, monkeypatch):

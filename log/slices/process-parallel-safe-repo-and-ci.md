@@ -17,10 +17,14 @@ files-only deliveries, process docs; (2/3) self-registering kn5 model stages;
   Sonnet casting, one delivery per batch, reviewer cycling by context size).
 - 2/3: kn5 model stages (`build/stage_<name>.py`, registered with `@model_stage` in
   `build/stages.py`); `export.py` no longer lists them.
+- 3/3: the visual check compares with the base commit's pictures (cached from main,
+  drawn from a worktree when missing); `- [x] Changes the picture` in a PR body lets
+  differences pass; goldens, `scripts/goldens.sh` and the goldens workflow are gone.
 
 ## Status
 
-Open. Not done from the review: `plan.py`'s dataclass fields, the re-export list in
+Three PRs open. The CI change can only be proved by its own first PR run: if the
+Blender job fails on the cache or worktree steps, fix the workflow, not the check. Not done from the review: `plan.py`'s dataclass fields, the re-export list in
 `build/__init__.py` and `blender/pipeline.py`'s check calls are still hand-edited
 (see Next).
 

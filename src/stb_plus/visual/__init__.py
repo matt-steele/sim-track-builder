@@ -1,7 +1,7 @@
-"""Visual regression check: cameras, flat colours, picture comparison and golden check.
+"""Visual regression check: cameras, flat colours, picture comparison and the base-build check.
 
 Deterministic pictures need fixed cameras and one flat colour per object; the check
-compares them with committed goldens. No Blender dependency.
+compares them with the pictures of the base build. No Blender dependency.
 
 Public entry point of the `visual` category. The pictures themselves are rendered by
 `stb_plus.blender.snapshot` inside Blender (`scripts/blender/snapshot.sh`). The
@@ -14,7 +14,6 @@ from stb_plus.visual.check import (
     CheckReport,
     check_pictures,
     main,
-    update_goldens,
 )
 from stb_plus.visual.compare import Comparison, Tolerance, compare_images, diff_image
 from stb_plus.visual.kn5_preview import (
@@ -68,6 +67,5 @@ __all__ = [
     "main",
     "preview_material",
     "preview_meshes",
-    "update_goldens",
     "views_for",
 ]

@@ -62,8 +62,36 @@ jobs:
   blender-build:
     name: Blender build (Linux)
     runs-on: ubuntu-latest
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      # why: the PR text is data, so it reaches the shell as a variable, never inline.
+      PR_BODY: ${{ github.event.pull_request.body }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # The pictures of the commit the PR is compared with (no golden files are kept in
+      # the repository). Runs on main save theirs under their own commit; a PR looks up
+      # its base commit's and, when that cache is gone, draws the base itself first
+      # (before the PR's build, whose editable install must be the one in use afterwards).
+      - name: Pictures of the base commit (cached from main)
+        id: base
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v4
+        with:
+          path: out/visual/base
+          key: visual-base-${{ github.event.pull_request.base.sha }}
+      - name: Check out the base commit when no cached pictures exist
+        if: github.event_name == 'pull_request' && steps.base.outputs.cache-hit != 'true'
+        run: git worktree add ../base-tree "$BASE_SHA"
+      - name: Build the base commit and render its pictures
+        if: github.event_name == 'pull_request' && steps.base.outputs.cache-hit != 'true'
+        uses: ./.github/actions/build-cholla
+        with:
+          directory: ../base-tree
+      - name: Keep the base pictures
+        if: github.event_name == 'pull_request' && steps.base.outputs.cache-hit != 'true'
+        run: mkdir -p out/visual && cp -r ../base-tree/out/visual/actual out/visual/base
       - name: Build Cholla Ridge and render its pictures
         uses: ./.github/actions/build-cholla
       # The Track Polish panel (T-105): registers, fills in the export from the document,
@@ -72,12 +100,31 @@ jobs:
         run: |
           "$(scripts/blender/fetch.sh)" -b --factory-startup --python-exit-code 1 \
             --python scripts/blender/addon_smoke.py
-      # Every picture must match its golden in tests/visual/goldens/ and the control
-      # picture must fail; refresh goldens with scripts/goldens.sh (CI-made only).
-      - name: Visual check
+      # Visual check: a PR's pictures must match the base commit's, unless its body ticks
+      # "- [x] Changes the picture", when the differences are reported (and uploaded
+      # as diffs for the reviewer) but pass. The control picture must always fail.
+      - name: Visual check against the base build
+        if: github.event_name == 'pull_request'
         run: |
-          python -m stb_plus.visual out/visual/actual tests/visual/goldens/cholla_ridge \
-            --diff out/visual/diff
+          allow=()
+          if printf '%s\n' "$PR_BODY" | grep -Eqi '^- \[x\] changes the picture'; then
+            allow=(--allow-changes)
+          fi
+          python -m stb_plus.visual out/visual/actual out/visual/base \
+            --diff out/visual/diff "${allow[@]}"
+      # On main only the control must fail; the pictures are then kept for later PRs.
+      - name: Visual check of main (control picture must fail)
+        if: github.event_name != 'pull_request'
+        run: python -m stb_plus.visual out/visual/actual out/visual/actual
+      - name: Keep main's pictures for the PRs that branch from it
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: mkdir -p out/visual/base && cp out/visual/actual/*.png out/visual/base/
+      - name: Save main's pictures under this commit
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: actions/cache/save@v4
+        with:
+          path: out/visual/base
+          key: visual-base-${{ github.sha }}
       # Smoke test of the textured previews (T-75): every view renders from the
       # exported package, small and with one sample to keep the job short.
       - name: Render textured previews of the package

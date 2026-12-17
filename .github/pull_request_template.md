@@ -10,6 +10,7 @@ Merge after: <!-- #N, or "nothing" -->
 
 ## Definition of done
 
+- [ ] Changes the picture (tick only if the visual check should report differences from the base build and pass)
 - [ ] Linked to a requirement or brief goal and a tracker task
 - [ ] Unit tests added or updated; `scripts/check-all.sh` passes and CI is green
 - [ ] Every new function has a doc comment and step comments
