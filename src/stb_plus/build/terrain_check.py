@@ -16,12 +16,10 @@ from stb_plus.build.physics import physics_meshes
 from stb_plus.build.road_look import STOCK_SHADERS
 from stb_plus.build.terrain_plan import ground_meshes
 from stb_plus.core import FormatError, Kn5, Node, TrackPackage, decode_dds
-from stb_plus.terrain import convex_hull, ground_border, outside_distance
+from stb_plus.terrain import ground_border
 
 SEAM_DECIMALS = 3
 """Seam vertices must match to the millimetre."""
-OVERLAP_M = 1e-3
-"""A terrain triangle whose centre is less than this outside the ground's hull overlaps it."""
 
 
 def terrain_problems(after: TrackPackage, expected: bool) -> list[str]:
@@ -89,15 +87,28 @@ def seam_problems(after: TrackPackage, meshes: list[Node]) -> list[str]:
     terrain = {tuple(p) for p in np.round(points.astype(np.float64), SEAM_DECIMALS)}
     cracks = sum(tuple(p) not in terrain for p in np.round(border, SEAM_DECIMALS))
     problems = [f"terrain seam: {cracks} border vertices have no terrain vertex"] if cracks else []
-    # Step 3: no terrain triangle has its centre over the ground's hull.
-    hull = convex_hull(np.c_[border[:, 0], -border[:, 2]])
+    # Step 3: no terrain triangle has its centre over the ground (inside its outline; a
+    # concave ground's bays lie inside its hull but are the terrain's to fill).
     centres = np.vstack(
         [m.mesh.positions[m.mesh.indices.reshape(-1, 3)].mean(axis=1) for m in meshes if m.mesh]
     )
-    over = int(np.sum(outside_distance(hull, centres[:, 0], centres[:, 2]) < OVERLAP_M))
+    over = int(np.sum(inside_loop(border[:, [0, 2]], centres[:, [0, 2]])))
     if over:
         problems.append(f"terrain overlap: {over} triangles lie over the editor's ground")
     return problems
+
+
+def inside_loop(loop: np.ndarray, points: np.ndarray) -> np.ndarray:
+    """Whether each (x, z) point lies inside the closed loop of (x, z) vertices (even-odd)."""
+    inside = np.zeros(len(points), dtype=bool)
+    x, z = points[:, 0], points[:, 1]
+    for a, b in zip(loop, np.roll(loop, -1, axis=0), strict=True):
+        if a[1] == b[1]:
+            continue  # why: a horizontal edge never crosses a horizontal ray
+        crosses = (a[1] > z) != (b[1] > z)
+        at = a[0] + (z - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
+        inside ^= crosses & (x < at)
+    return inside
 
 
 def edge_problems(terrain: list[Node], horizon: list[Node]) -> list[str]:

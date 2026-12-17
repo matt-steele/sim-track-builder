@@ -2,7 +2,15 @@
 
 import numpy as np
 
-from stb_plus.terrain import TerrainOptions, TerrainSources, build_terrain, convex_hull
+from stb_plus.build.terrain_check import inside_loop
+from stb_plus.terrain import (
+    TerrainOptions,
+    TerrainSources,
+    build_terrain,
+    convex_hull,
+    ground_border,
+    outside_distance,
+)
 from stb_plus.terrain.pockets import ear_clip, hull_gap, pocket_triangles
 from terrain_builders import sheet
 
@@ -58,3 +66,23 @@ def test_a_u_shaped_ground_gets_terrain_with_no_folds_or_overlaps():
     assert (folded > 0.0).all()
     # Same ground round it, plus exactly the 120 x 160 m bay: nothing doubled, no gap.
     assert np.isclose(folded.sum() - plan_areas(full).sum(), 120.0 * 160.0)
+
+
+def test_the_overlap_check_accepts_a_concave_grounds_bay_fill():
+    # The export's overlap check (terrain over the ground) on a U-shaped ground: the
+    # bay's fill lies inside the hull but outside the ground, so nothing is flagged.
+    positions, triangles = sheet((0.0, 60.0, 0.0, 60.0), 6)
+    centres = positions[triangles].mean(axis=1)
+    bay = (centres[:, 0] > 20.0) & (centres[:, 0] < 40.0) & (centres[:, 2] < 40.0)
+    ground = [(positions, triangles[~bay])]
+    build = build_terrain(ground, TerrainSources(), TerrainOptions(reach_m=100.0))
+    middle = build.positions[build.triangles].mean(axis=1)
+    border = ground_border(ground)
+    assert not inside_loop(border[:, [0, 2]], middle[:, [0, 2]]).any()
+    hull = convex_hull(np.c_[border[:, 0], -border[:, 2]])
+    assert (outside_distance(hull, middle[:, 0], middle[:, 2]) == 0.0).sum() > 0  # the bay
+    # And a point inside the ground is caught.
+    assert inside_loop(border[:, [0, 2]], np.array([[10.0, 10.0], [30.0, 10.0]])).tolist() == [
+        True,
+        False,
+    ]
