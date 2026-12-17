@@ -24,9 +24,11 @@ from stb_plus.build import (
     prepare,
     remove_earlier_export,
 )
+from stb_plus.build.export import CSP_ALIASES
 from stb_plus.build.output_check import coverage_problems, road_problems
-from stb_plus.core import decode_dds, load_package, open_source, read_kn5
+from stb_plus.core import decode_dds, load_package, open_source, parse_ini, read_kn5
 from stb_plus.core.source import FolderSource
+from stb_plus.csp import EXT_CONFIG, ext_config
 from test_build_kn5_export import _document
 
 HIDDEN = frozenset({"1ROAD0"})
@@ -49,11 +51,23 @@ def test_export_writes_every_file_and_passes(exported):
     assert report.hidden == ["1ROAD0"]
     assert report.as_dict()["roadChunks"] == 1
     assert report.as_dict()["aoBaked"] is False
+    added = ADDED | {EXT_CONFIG: (report.folder / EXT_CONFIG).read_bytes()}
     assert sorted(f.path for f in after.files) == sorted(
-        [f.path for f in before.files] + list(ADDED)
+        [f.path for f in before.files] + list(added)
     )
-    assert list(ADDED) == ["LICENSES/tier1_asphalt.txt"]
-    assert output_problems(before, after, HIDDEN, ADDED) == []
+    assert list(added) == ["LICENSES/tier1_asphalt.txt", "extension/ext_config.ini"]
+    assert output_problems(before, after, HIDDEN, added) == []
+
+
+def test_export_writes_the_csp_config_for_the_polished_road(exported):
+    # T-33, FR-15: the polished road's material takes rain like asphalt under CSP; the
+    # editor's road material also draws the demo's trees, so no list names it.
+    _, after, report = exported
+    text = (report.folder / EXT_CONFIG).read_bytes().decode("ascii")
+    sections = {s.name: s.values for s in parse_ini(text)}
+    road = after.models[0].kn5.materials[-1].name
+    assert sections == {"RAIN_FX": {"PUDDLES_MATERIALS": road, "SOAKING_MATERIALS": road}}
+    assert text == ext_config(after, [m.kn5 for m in after.models], CSP_ALIASES)
 
 
 def test_export_writes_baked_ao_into_the_road_diffuse(tmp_path):
