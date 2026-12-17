@@ -18,7 +18,7 @@ import numpy as np
 
 from stb_plus.build.kn5_road import continuous_s
 from stb_plus.build.road import RoadGrid
-from stb_plus.build.wear_loads import BRAKE_REF_SPEED, LoadField, brake_zone, with_loads
+from stb_plus.build.wear_loads import BRAKE_REF_SPEED, LoadField, brake_zone, smooth, with_loads
 from stb_plus.core import AiLine
 
 GRAVITY = 9.81
@@ -29,6 +29,20 @@ LENGTH_FLOOR = 1e-9
 """Distances below this count as zero (repeated points)."""
 HORIZONTAL = (0, 2)
 """The kn5 frame's ground axes (x, z); +Y is up."""
+ALONG_WEIGHT = 0.25
+"""Metres of distance a metre of disagreement about the place on the lap counts for."""
+
+
+@dataclass(frozen=True)
+class LapHint:
+    """Where road points lie on the lap: their distances `s` (rising) of a lap or run of `length_m`.
+
+    The line they are matched to is taken to cover the same lap evenly by index.
+    """
+
+    s: np.ndarray
+    length_m: float
+    closed: bool
 
 
 @dataclass(frozen=True)
@@ -71,7 +85,8 @@ def wear_track(grid: RoadGrid, line: AiLine | None, loads: LoadField | None = No
         return track
     nearest = None
     if loads.positions is not None:
-        nearest = nearest_points(row_middles(grid), loads.positions)
+        middles = row_middles(grid)
+        nearest = nearest_points(middles, loads.positions, lap_hint(grid))
     return with_loads(track, loads, nearest)
 
 
@@ -98,7 +113,9 @@ def estimated_track(grid: RoadGrid, line: AiLine | None) -> WearTrack:
     if line is None or len(line.positions) < 3 or not np.any(line.speed > 0):
         return WearTrack(s, width, width / 2.0, zeros, zeros, zeros, zeros, zeros, lap)
     # Step 2: the nearest line point to each row's middle, and the line across there.
-    nearest = nearest_points(grid.positions[rows, grid.shape[1] // 2], line.positions)
+    nearest = nearest_points(
+        grid.positions[rows, grid.shape[1] // 2], line.positions, LapHint(s, lap, grid.closed)
+    )
     across = (left - right) / np.maximum(width, LENGTH_FLOOR)[:, None]
     offset = np.sum((line.positions[nearest] - right) * across, axis=1)
     # Step 3: the line's loads, smoothed along it, then read at each row.
@@ -110,19 +127,42 @@ def estimated_track(grid: RoadGrid, line: AiLine | None) -> WearTrack:
     return WearTrack(s, width, line_across, cornering, braking, accel, speed, turn, lap, zone)
 
 
-def nearest_points(points: np.ndarray, line: np.ndarray) -> np.ndarray:
+def lap_hint(grid: RoadGrid) -> LapHint:
+    """The place on the lap of each row `row_middles` gives."""
+    rows = np.arange(grid.shape[0])
+    if grid.closed:
+        rows = np.r_[rows, 0]
+    s = continuous_s(grid, rows)
+    return LapHint(s, float(s[-1]), grid.closed)
+
+
+def nearest_points(points: np.ndarray, line: np.ndarray, hint: LapHint | None = None) -> np.ndarray:
     """Index into `line` (m, 3) of the nearest line point to each of `points` (n, 3).
 
-    Measured on the ground plane, in blocks so memory stays small on long laps.
+    Distance is in 3D, so a road under a bridge does not match the deck. With a `hint`
+    the distance also counts how far the point's place on the lap is from the line
+    point's (by index), so the two legs of a hairpin or a crossover stay apart even when
+    they are close in space. Works in blocks so memory stays small on long laps.
     """
-    flat_line = line[:, HORIZONTAL]
     out = np.empty(len(points), dtype=np.int64)
     block = 512
+    along = _lap_fraction(len(line), hint.closed) if hint else None
     for start in range(0, len(points), block):
-        chunk = points[start : start + block][:, HORIZONTAL]
-        gaps = np.sum((chunk[:, None, :] - flat_line[None, :, :]) ** 2, axis=2)
+        chunk = points[start : start + block]
+        gaps = np.sum((chunk[:, None, :] - line[None, :, :]) ** 2, axis=2)
+        if hint is not None and along is not None and hint.length_m > 0:
+            where = hint.s[start : start + block] / hint.length_m
+            apart = np.abs(where[:, None] - along[None, :])
+            if hint.closed:
+                apart = np.minimum(apart, 1.0 - apart)
+            gaps += (ALONG_WEIGHT * apart * hint.length_m) ** 2
         out[start : start + block] = np.argmin(gaps, axis=1)
     return out
+
+
+def _lap_fraction(count: int, closed: bool) -> np.ndarray:
+    """Fraction of the lap (0 to 1) at each of `count` evenly spaced line points."""
+    return np.arange(count) / (count if closed else max(count - 1, 1))
 
 
 def line_loads(line: AiLine, closed: bool) -> tuple[np.ndarray, ...]:
@@ -153,24 +193,12 @@ def line_loads(line: AiLine, closed: bool) -> tuple[np.ndarray, ...]:
     dv = _central(speed, closed) / span
     # Step 3: loads in g, smoothed over the window.
     window = max(1, round(SMOOTH_WINDOW_M / float(np.median(lengths))))
-    cornering = smoothed(speed**2 * np.abs(turn_rate) / GRAVITY, window, closed)
-    longitudinal = smoothed(speed * dv / GRAVITY, window, closed)
+    cornering = smooth(speed**2 * np.abs(turn_rate) / GRAVITY, window, closed)
+    longitudinal = smooth(speed * dv / GRAVITY, window, closed)
     # why: the ground frame is x and z with +Y up, so a positive heading rate turns right.
-    turn = -np.sign(smoothed(turn_rate, window, closed))
+    turn = -np.sign(smooth(turn_rate, window, closed))
     braking, accel = np.maximum(-longitudinal, 0.0), np.maximum(longitudinal, 0.0)
-    return cornering, braking, accel, smoothed(speed, window, closed), turn
-
-
-def smoothed(values: np.ndarray, window: int, closed: bool) -> np.ndarray:
-    """`values` averaged over `window` neighbouring points (wrapping on a lap)."""
-    if window <= 1:
-        return values
-    kernel = np.ones(window) / window
-    if closed:
-        padded = np.r_[values[-window:], values, values[:window]]
-        return np.asarray(np.convolve(padded, kernel, mode="same")[window:-window])
-    padded = np.r_[np.full(window, values[0]), values, np.full(window, values[-1])]
-    return np.asarray(np.convolve(padded, kernel, mode="same")[window:-window])
+    return cornering, braking, accel, smooth(speed, window, closed), turn
 
 
 def _central(values: np.ndarray, closed: bool) -> np.ndarray:

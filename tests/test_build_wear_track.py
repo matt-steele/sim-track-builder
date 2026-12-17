@@ -3,12 +3,13 @@
 import numpy as np
 import pytest
 
+from stb_plus.build.wear_loads import smooth
 from stb_plus.build.wear_track import (
     GRAVITY,
+    LapHint,
     _central,
     line_loads,
     nearest_points,
-    smoothed,
     wear_track,
 )
 from stb_plus.core import AiLine
@@ -56,9 +57,9 @@ def test_nearest_points_and_helpers():
     points = np.array([[9.0, 0, 1], [19.0, 0, 0], [-3.0, 0, 0]])
     assert nearest_points(points, line).tolist() == [1, 2, 0]
     values = np.array([0.0, 0, 3, 0, 0])
-    assert smoothed(values, 1, closed=False) is values
-    assert smoothed(values, 3, closed=False).tolist() == pytest.approx([0, 1, 1, 1, 0])
-    assert smoothed(values, 3, closed=True).sum() == pytest.approx(3.0)
+    assert smooth(values, 1, closed=False) is values
+    assert smooth(values, 3, closed=False).tolist() == pytest.approx([0, 1, 1, 1, 0])
+    assert smooth(values, 3, closed=True).sum() == pytest.approx(3.0)
     assert _central(np.array([0.0, 1, 3]), closed=False).tolist() == [1, 3, 2]
     assert _central(np.array([0.0, 1, 3]), closed=True).tolist() == [-2, 3, -1]
 
@@ -91,3 +92,40 @@ def test_an_open_line_reads_accelerations_with_real_distances_at_its_ends():
     _, braking, accel, _, _ = line_loads(line, closed=False)
     assert braking.max() < 1e-9
     assert np.allclose(accel, 5.0 / GRAVITY, rtol=0.05)
+
+
+def test_nearest_point_separates_a_road_under_a_bridge_by_height():
+    line = np.array([[0.0, 8.0, 0.0], [0.0, 0.0, 0.0]])  # the deck, then the road below
+    points = np.array([[0.0, 0.5, 0.0], [0.0, 7.0, 0.0]])
+    assert nearest_points(points, line).tolist() == [1, 0]
+
+
+def test_nearest_point_uses_the_place_on_the_lap_to_split_hairpin_legs():
+    # Two legs of a hairpin 6 m apart; point 2 of 4 lies on the far leg of the same lap.
+    line = np.array([[0.0, 0, 0], [50.0, 0, 0], [50.0, 0, 6.0], [0.0, 0, 6.0]])
+    points = np.array([[10.0, 0, 2.0], [10.0, 0, 4.0]])
+    flat = nearest_points(points, line)
+    assert flat.tolist() == [0, 3]  # on the ground alone each takes whichever leg is nearer
+    near_start = LapHint(np.array([20.0, 20.0]), 400.0, closed=True)
+    assert nearest_points(points, line, near_start).tolist() == [0, 0]
+    near_end = LapHint(np.array([330.0, 330.0]), 400.0, closed=True)
+    assert nearest_points(points, line, near_end).tolist() == [3, 3]
+
+
+def test_nearest_point_wraps_the_lap_on_a_closed_track_but_not_an_open_one():
+    line = np.array([[0.0, 0, 0], [0.0, 0, 0.5]])
+    points = np.array([[0.0, 0, 0.2]])
+    just_before_start = LapHint(np.array([396.0]), 400.0, closed=True)
+    assert nearest_points(points, line, just_before_start).tolist() == [0]
+    run = LapHint(np.array([396.0]), 400.0, closed=False)
+    assert nearest_points(points, line, run).tolist() == [1]
+
+
+def test_an_even_window_does_not_shift_the_average():
+    values = np.zeros(21)
+    values[10] = 4.0
+    for window in (4, 5):
+        out = smooth(values, window, closed=False)
+        assert (out * np.arange(21)).sum() / out.sum() == pytest.approx(10.0)
+        assert out[9] == pytest.approx(out[11])
+        assert out.sum() == pytest.approx(4.0)

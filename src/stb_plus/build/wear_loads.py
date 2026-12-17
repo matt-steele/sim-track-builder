@@ -41,8 +41,9 @@ class LoadField:
 
     `lateral_g` is positive turning left; `longitudinal_g` is negative braking.
     `positions` (n, 3), when given, are where each point lies in the kn5 frame: the
-    wear then reads each road row's loads from the nearest point, because `s` is then
-    distance along the racing line, which is not the centreline's distance.
+    wear then reads each road row's loads from the nearest point (in 3D, tie-broken by
+    place on the lap), because `s` is then distance along the racing line, which is not
+    the centreline's distance.
     """
 
     s: np.ndarray
@@ -144,12 +145,12 @@ def racing_loads(document: dict[str, Any]) -> LoadField | None:
 
 
 def smooth(values: np.ndarray, window: int, closed: bool) -> np.ndarray:
-    """`values` averaged over `window` points (wrapping on a lap), like the estimated loads."""
+    """`values` averaged over `window` points, centred (wrapping on a lap).
+
+    An even window would centre half a point off, so it widens by one to the next odd count.
+    """
     if window <= 1:
         return values
-    kernel = np.ones(window) / window
-    if closed:
-        padded = np.r_[values[-window:], values, values[:window]]
-    else:
-        padded = np.r_[np.full(window, values[0]), values, np.full(window, values[-1])]
-    return np.asarray(np.convolve(padded, kernel, mode="same")[window:-window])
+    window |= 1
+    padded = np.pad(values, window // 2, mode="wrap" if closed else "edge")
+    return np.asarray(np.convolve(padded, np.ones(window) / window, mode="valid"))
