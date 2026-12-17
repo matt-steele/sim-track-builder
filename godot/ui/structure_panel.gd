@@ -10,7 +10,7 @@ const ADDING_TEXT := "Click the map to place it"
 const NONE_TEXT := "No structures"
 const COUNT_TEXT := "%d structures"
 const ROW_TEXT := "%d · %s · %.0f × %.0f m"
-const HINT_TEXT := "Plain stand-ins for a grandstand, building, gantry or wall, placed anywhere. They show in the 3D preview and export as simple boxes tagged with their kind, which the Blender polish stage replaces with detailed models. Drag one to move it; the inspector turns and resizes it."
+const HINT_TEXT := "Plain stand-ins for a grandstand, building, gantry or wall, placed anywhere. They show in the 3D preview and export as simple boxes tagged with their kind, which the Blender polish stage replaces with detailed models. Cars collide with them unless you switch that off in the inspector. Drag one to move it; the inspector turns and resizes it."
 
 var state_label := Label.new()
 var edit_toggle := CheckButton.new()

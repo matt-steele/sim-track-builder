@@ -84,3 +84,10 @@ fn a_small_gantry_keeps_posts_and_beam_inside_its_size() {
     let beams = structure_beams(&s, 0.0);
     assert!((top(&beams) - 1.0).abs() < 1e-9);
 }
+
+#[test]
+fn the_box_count_matches_the_boxes_every_kind_is_built_from() {
+    for kind in StructureKind::ALL {
+        assert_eq!(box_count(kind), local_boxes(&of(kind)).len(), "{kind:?}");
+    }
+}
