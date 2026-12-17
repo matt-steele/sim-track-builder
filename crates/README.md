@@ -26,6 +26,7 @@ cargo fmt --all
 scripts/check-rust-file-size.sh               # at most 250 code lines per file (NFR-11)
 scripts/coverage.sh                           # the coverage gate, as CI (needs cargo-llvm-cov)
 cargo run --bin stb-export                    # the command-line exporter
+cargo run --bin stb-export -- blender --file t.stbtrack --out out   # a Blender Toolkit packet (T-244)
 ```
 
 ## Rules

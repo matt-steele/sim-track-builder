@@ -28,6 +28,20 @@ impl TrackSession {
         }
     }
 
+    /// Starts building the Blender Toolkit packet into `<dir>/<id>_blender/` in the
+    /// background, in place of any export still waiting. Returns an empty string once
+    /// queued, else why it could not start.
+    #[func]
+    fn start_blender_export(&mut self, dir: GString, id: GString) -> GString {
+        let started =
+            self.exports
+                .start_blender(&self.session, Path::new(&dir.to_string()), &id.to_string());
+        match started {
+            Ok(_) => GString::new(),
+            Err(reason) => GString::from(&reason),
+        }
+    }
+
     /// True while the newest export waits or runs.
     #[func]
     fn export_busy(&self) -> bool {

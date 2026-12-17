@@ -1,6 +1,7 @@
 //! Unit tests for the site photo's macro image.
 
 use super::*;
+use crate::math::Vec3;
 use crate::photo::Placement;
 
 /// A photo of two halves, left red and right blue, `w` by `h` pixels.
@@ -57,7 +58,7 @@ fn the_mean_samples_a_big_photo_sparsely() {
 fn the_photo_lands_where_it_is_placed() {
     // A 200 m photo in a 400 m frame: its left half is red, its right half is blue.
     let photo = SitePhoto::new(two_halves(16, 16), &placed(200.0));
-    let image = photo.macro_image(&frame(400.0), 40);
+    let image = photo.macro_image(&frame(400.0), 40, &[]);
     // Mid-way between the frame centre and the photo's edge on each side, 100 m from the centre.
     assert_eq!(rgb(&image, 15, 20), [200, 0, 0]);
     assert_eq!(rgb(&image, 25, 20), [0, 0, 200]);
@@ -66,7 +67,7 @@ fn the_photo_lands_where_it_is_placed() {
 #[test]
 fn ground_beyond_the_photo_takes_its_average_colour() {
     let photo = SitePhoto::new(two_halves(16, 16), &placed(100.0));
-    let image = photo.macro_image(&frame(400.0), 40);
+    let image = photo.macro_image(&frame(400.0), 40, &[]);
     assert_eq!(rgb(&image, 1, 1), [100, 0, 100]);
     assert_eq!(rgb(&image, 38, 20), [100, 0, 100]);
 }
@@ -76,7 +77,7 @@ fn the_edge_fades_rather_than_cutting() {
     // Inside the fade (20 m of a 40 m fade, 30 m from the edge's centre line) the
     // colour sits between the photo's and the average.
     let photo = SitePhoto::new(two_halves(16, 16), &placed(200.0));
-    let image = photo.macro_image(&frame(400.0), 400);
+    let image = photo.macro_image(&frame(400.0), 400, &[]);
     // Column 110 is x = -89.5 m, 10.5 m inside the left edge: a quarter of the way.
     let r = rgb(&image, 110, 200)[0];
     assert!(r > 100 && r < 200, "{r}");
@@ -87,7 +88,7 @@ fn a_turned_photo_turns_on_the_ground() {
     // Turned a quarter turn counter-clockwise, the left (red) half is now at the south.
     let mut turned = placed(200.0);
     turned.rotation_rad = std::f64::consts::FRAC_PI_2;
-    let image = SitePhoto::new(two_halves(16, 16), &turned).macro_image(&frame(400.0), 40);
+    let image = SitePhoto::new(two_halves(16, 16), &turned).macro_image(&frame(400.0), 40, &[]);
     // South is plan -y, which is world +z, which is the image's lower rows.
     assert_eq!(rgb(&image, 20, 25), [200, 0, 0]);
     assert_eq!(rgb(&image, 20, 15), [0, 0, 200]);
@@ -107,7 +108,7 @@ fn the_photo_is_laid_north_up() {
         }
     }
     let photo = SitePhoto::new(Arc::new(Image::new(8, 8, data).unwrap()), &placed(200.0));
-    let image = photo.macro_image(&frame(400.0), 40);
+    let image = photo.macro_image(&frame(400.0), 40, &[]);
     assert_eq!(rgb(&image, 20, 15), [200, 0, 0]);
     assert_eq!(rgb(&image, 20, 25), [0, 0, 200]);
 }
@@ -127,4 +128,42 @@ fn the_macro_side_is_twice_the_export_side_up_to_the_cap() {
     // Whole blocks, and never zero.
     assert!(macro_side(1).is_multiple_of(4));
     assert!(macro_side(0).is_multiple_of(4));
+}
+
+#[test]
+fn the_photos_own_road_is_painted_over_with_the_ground_beside_it() {
+    // A grey strip (the photo's road) across green ground, along z = 0; our road covers it.
+    let mut data = Vec::new();
+    for y in 0..16 {
+        for _ in 0..16 {
+            data.extend(if y == 8 {
+                [90, 90, 90, 255]
+            } else {
+                [20, 160, 30, 255]
+            });
+        }
+    }
+    let photo = SitePhoto::new(Arc::new(Image::new(16, 16, data).unwrap()), &placed(160.0));
+    let road = [
+        Frame::flat(
+            Vec3::new(-100.0, 0.0, 0.0),
+            Vec3::new(1.0, 0.0, 0.0),
+            0.0,
+            8.0,
+            8.0,
+        ),
+        Frame::flat(
+            Vec3::new(100.0, 0.0, 0.0),
+            Vec3::new(1.0, 0.0, 0.0),
+            200.0,
+            8.0,
+            8.0,
+        ),
+    ];
+    let plain = photo.macro_image(&frame(400.0), 80, &[]);
+    let cleared = photo.macro_image(&frame(400.0), 80, &road);
+    // The grey shows without our road and is green with it.
+    assert!(rgb(&plain, 40, 40)[0] > 60);
+    let ground = rgb(&cleared, 40, 40);
+    assert!(ground[0] < 40 && ground[1] > 140);
 }

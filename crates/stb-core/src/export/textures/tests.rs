@@ -201,7 +201,7 @@ fn the_land_macro_is_the_photo_at_the_site_photo_size() {
         min_z: -100.0,
         size_m: 200.0,
     };
-    let texture = super::land_macro(&photo, &frame, 16);
+    let texture = super::land_macro(&photo, &frame, 16, &[]);
     assert_eq!(texture.name, "land_macro.dds");
     // It is block compressed at twice the export side, with its mip maps.
     let side = macro_side(16);
