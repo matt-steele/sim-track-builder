@@ -65,6 +65,14 @@ def material_for(look: PropsLook, material_id: str) -> bpy.types.Material:
     nodes, links = material.node_tree.nodes, material.node_tree.links
     image = nodes.new("ShaderNodeTexImage")
     image.image = packed_image(name, look.diffuse(material_id))
+    # UVs with v flipped: DDS rows run top down, Blender's v runs bottom up, so signs
+    # read the right way up and atlas cells (T-61) come from the right row.
+    coords = nodes.new("ShaderNodeTexCoord")
+    flip = nodes.new("ShaderNodeMapping")
+    flip.inputs["Location"].default_value = (0.0, 1.0, 0.0)
+    flip.inputs["Scale"].default_value = (1.0, -1.0, 1.0)
+    links.new(coords.outputs["UV"], flip.inputs["Vector"])
+    links.new(flip.outputs["Vector"], image.inputs["Vector"])
     shader = nodes["Principled BSDF"]
     shader.inputs["Roughness"].default_value = ROUGHNESS
     links.new(image.outputs["Color"], shader.inputs["Base Color"])
