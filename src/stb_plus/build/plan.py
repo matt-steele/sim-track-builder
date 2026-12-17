@@ -25,6 +25,7 @@ from stb_plus.build.physics import (
 from stb_plus.build.road import RoadGrid, chunk_rows, grid_faces, road_grid
 from stb_plus.build.road_look import RoadLook
 from stb_plus.core import BUILTIN_SURFACES, TrackPackage, classify_mesh
+from stb_plus.presets import Preset
 
 ROAD_NAME_FORMAT = "road_{:03d}"
 """Object name of each road chunk."""
@@ -48,6 +49,7 @@ class BuildPlan:
     `grid` is the conformed road in the kn5 frame, which the kn5 export writes from.
     `look` is what the road is drawn with; None means the default pack, unbaked.
     `edges` holds the kerbs and barriers (kn5 frame) and the physics they cover.
+    `preset` gives the LOD distances and budgets; None means the config's default.
     """
 
     road: list[MeshData]
@@ -58,6 +60,7 @@ class BuildPlan:
     grid: RoadGrid
     look: RoadLook | None = None
     edges: EdgeBuild | None = None
+    preset: Preset | None = None
 
 
 def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
