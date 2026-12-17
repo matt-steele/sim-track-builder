@@ -1170,6 +1170,9 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 - **2026-12-16, Hold and Falloff boxes after a fit act at once.** Before a fit they only set what the next fit will use; once fitted they set the track's default (one undo step per drag). A point's own values are under "Own land hold and falloff" in the Elevation card, greyed out until ticked.
 - **2026-12-16, the edge line switch sits in the Track card beside Point-to-point.** It is a whole-track setting with no card of its own; alternatives: the Kerbs card (it is not a kerb) or a new Look card (one switch does not need one). Reverse: move `edge_lines_box` out of `layout_panel.gd`.
 
+## Export: reversed tracks export without panicking (T-239)
+
+- **2026-12-16, `build_land` keeps T-224's split fallback for a seam that still crosses, but a `spade` panic there becomes `LandError::SeamsCross`.** Why: on Cholla Ridge 12 segments still cross after the planar graph (rounding), so skipping them would leave seam edges missing and could let hole carving leak; the splits work, but `spade` can panic on near-coincident ones (T-239). The panic is caught (`catch_unwind`) and the export fails with an error. Alternatives: skip the segment (silent holes), count and warn. Reverse: remove `caught` in `ground::land`.
 ## Road mesh and materials: ground repeat hidden (T-235)
 
 - **2026-12-16, the repeat is hidden in the images, not the shaders.** Choice: flatten the ground scans' slow blotches and soften their loudest tufts, and give the land a never-repeating colour drift as its macro. Alternatives: random rotation or hex tiling in our Godot shader (preview and Formula Libre only; AC's fixed shader would still show the grid), a longer tile (less sharp near the car). Why: images reach the export, AC, Formula Libre and the preview alike, with no format change. Reverse: drop `flatten` from `GroundMaterial::detail` and `drift` from `SurfaceTexture::LandMacro`.
