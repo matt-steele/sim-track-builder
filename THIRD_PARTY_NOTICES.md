@@ -16,4 +16,6 @@ Style packs live in `assets/packs/<pack>/`, each with its licence file and a `pa
 | --- | --- | --- | --- |
 | `tier1_asphalt` | "Asphalt Track" colour and normal maps, 1024 x 1024 DDS | [Poly Haven](https://polyhaven.com/a/asphalt_track), by Dimitrios Savva | CC0-1.0 |
 
-Development-only tools (pytest, pytest-cov, coverage, ruff, mypy) are not shipped.
+Reference photos in `assets/reference/` are CC0 photos from [Poly Haven](https://polyhaven.com) (or own work), each credited with its source and author in `assets/reference/manifest.json` and checked by `scripts/checks/reference.py`. They are look-development reference only and are never packed into a track.
+
+Development-only tools (pytest, pytest-cov, coverage, ruff, mypy) are not shipped. `scripts/assets/build_reference.py` uses [Pillow](https://python-pillow.org) (MIT-CMU) when it is run by hand; it is not a dependency.

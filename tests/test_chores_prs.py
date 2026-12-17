@@ -37,7 +37,7 @@ def test_next_action_in_blocking_order():
     assert next_action(state(running=1)) == "wait for checks"
     assert next_action(state(passed=0)) == "wait for checks"
     assert next_action(state(base="claude/x")).startswith("green; stacked on claude/x")
-    assert next_action(state(mergeable="dirty")).startswith("merge main")
+    assert next_action(state(mergeable="dirty", passed=0)).startswith("merge main")
     assert next_action(state()) == "green: notify the reviewer"
     assert status_line(state()).startswith("#1 open base=main head=abcdef0 checks: 2 ok")
 

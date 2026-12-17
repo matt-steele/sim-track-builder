@@ -68,17 +68,18 @@ def pr_state(api: Api, repo: str, number: int) -> PrState:
 
 def next_action(pr: PrState) -> str:
     """What to do next with the PR, in a few words."""
-    # Ordered by what blocks first: closed, red, pending, stacked, conflicted.
+    # Ordered by what blocks first: closed, red, conflicted (CI does not start on a
+    # conflicted PR, so it would look pending forever), pending, stacked.
     if pr.state != "open":
         return pr.state
     if pr.failed:
         return f"fix the red checks ({', '.join(pr.failed)})"
+    if pr.mergeable == "dirty":
+        return "merge main into the branch (conflict)"
     if pr.running or pr.passed == 0:
         return "wait for checks"
     if pr.base != MAIN:
         return f"green; stacked on {pr.base}, merges after the PR below it"
-    if pr.mergeable == "dirty":
-        return "merge main into the branch (conflict)"
     return "green: notify the reviewer"
 
 

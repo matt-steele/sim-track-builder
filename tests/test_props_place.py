@@ -7,6 +7,7 @@ import pytest
 
 from props_oval import FOOTPRINTS, STRAIGHT_M, oval_site, oval_track
 from stb_plus.props import load_settings, place_props
+from stb_plus.props.check import along, board_problems
 from stb_plus.props.fit import Ask, Footprint, first_fit, gaps, near, ray, to_world, yaw_of
 from stb_plus.props.place import PlacedProp, Placement, _Placer, numbered, place_gantry
 
@@ -50,9 +51,9 @@ def test_props_stand_behind_the_wall_and_clear_of_it():
 
 def test_braking_boards_face_oncoming_cars_on_the_outside():
     boards = [p for p in placed().props if p.rule == "braking_board"]
-    # The 400 m straight takes 300, 200, 100 and 50 m boards before each corner.
+    # The 400 m straight takes 300, 200 and 100 m boards before each 100 m radius corner.
     assert sorted(p.model for p in boards) == sorted(
-        f"distance_board_{d}" for d in (300, 200, 100, 50) for _ in range(2)
+        f"distance_board_{d}" for d in (300, 200, 100) for _ in range(2)
     )
     first = [p for p in boards if p.position[2] < 0]
     for board in first:
@@ -152,3 +153,20 @@ def test_props_are_numbered_per_rule_in_lap_order_from_the_start_line():
     assert [p.variant for p in numbered(made, track)] == [1, 0]
     open_track = replace(track, closed=False)
     assert [p.variant for p in numbered(made, open_track)] == [0, 1]
+
+
+def test_every_placed_board_measures_its_number_to_the_turn_in():
+    # T-91: measured on the built road from where the board really stands.
+    settings, track = load_settings(), oval_track()
+    boards = [p for p in placed().props if p.rule == "braking_board"]
+    assert board_problems(placed().props, track, settings) == []
+    assert along(track, boards[0].position[[0, 2]]) == pytest.approx(boards[0].s, abs=0.01)
+    # A 200 m board 20 m late is reported with where it stands and what it measures.
+    moved = boards[0].position + np.array([120.0, 0.0, 0.0])
+    late = replace(boards[0], model="distance_board_200", position=moved)
+    problems = board_problems([late], track, settings)
+    assert len(problems) == 1
+    assert "stands 180.0 m before the next corner, not 200 m" in problems[0]
+    # No corners to count down to: nothing to check.
+    bare = replace(track, corners=())
+    assert board_problems([late], bare, settings) == []

@@ -3,7 +3,7 @@
 Public entry point of the `props` category; no Blender dependency, and nothing
 from `build`, so the build can call it. Rules come from `props/placement.json`
 (docs/reference/TRACKSIDE.md section 5): a start gantry over the start line,
-braking boards before sharp corners, marshal posts round the lap with cones,
+braking boards counting down to slow corners, marshal posts round the lap with cones,
 grandstands and light poles on the main straight, Tecpro and hoardings on the
 outside of corners. Every prop is fitted by probing the built meshes with the
 scatter's probe, behind the barriers and never over a drivable or run-off surface.
