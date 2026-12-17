@@ -5,6 +5,7 @@ Public entry point of the `build` category; no Blender dependency.
 
 from stb_plus.build.axes import from_blender, to_blender
 from stb_plus.build.conform import DEFAULT_TOLERANCE_M, ConformReport, conform
+from stb_plus.build.dressing import road_edges, track_dressing
 from stb_plus.build.edge_check import edge_problems
 from stb_plus.build.edge_look import EDGE_MATERIALS, EdgeLook
 from stb_plus.build.edges import EDGE_SURFACES, EdgeBuild, build_edges
@@ -25,10 +26,12 @@ from stb_plus.build.kn5_export import (
     road_model,
     with_road,
 )
+from stb_plus.build.kn5_props import with_props
 from stb_plus.build.kn5_road import ROAD_GROUP, chunk_node_name, road_group
 from stb_plus.build.kn5_runoff import RUNOFF_GROUP, runoff_areas, with_runoff
 from stb_plus.build.kn5_scatter import scatter_licences, with_scatter
 from stb_plus.build.kn5_terrain import TERRAIN_GROUP, with_terrain
+from stb_plus.build.markings import Markings, road_markings
 from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import (
     PhysicsMesh,
@@ -37,7 +40,15 @@ from stb_plus.build.physics import (
     physics_manifest,
     physics_meshes,
 )
-from stb_plus.build.plan import BuildPlan, MeshData, edge_objects, prepare, scatter_objects
+from stb_plus.build.plan import (
+    BuildPlan,
+    MeshData,
+    edge_objects,
+    prepare,
+    props_objects,
+    scatter_objects,
+)
+from stb_plus.build.props_look import PropsLook, props_look
 from stb_plus.build.road import COLUMNS, RoadGrid, chunk_rows, grid_faces, road_grid
 from stb_plus.build.road_atlas import ATLAS_PX, RoadAtlas, Strip, road_atlas
 from stb_plus.build.road_look import (
@@ -83,9 +94,11 @@ __all__ = [
     "EdgeLook",
     "ExportOptions",
     "ExportReport",
+    "Markings",
     "MeshData",
     "PhysicsMesh",
     "PolishedModel",
+    "PropsLook",
     "RoadAtlas",
     "RoadGrid",
     "RoadLook",
@@ -113,11 +126,15 @@ __all__ = [
     "polished_models",
     "prepare",
     "prepare_terrain",
+    "props_look",
+    "props_objects",
     "remove_earlier_export",
     "replaced_meshes",
     "road_atlas",
+    "road_edges",
     "road_grid",
     "road_group",
+    "road_markings",
     "road_material",
     "road_model",
     "road_textures",
@@ -132,8 +149,10 @@ __all__ = [
     "terrain_problems",
     "terrain_sources",
     "to_blender",
+    "track_dressing",
     "track_scatter",
     "with_edges",
+    "with_props",
     "with_road",
     "with_runoff",
     "with_scatter",

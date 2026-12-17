@@ -4,6 +4,7 @@ The road material mirrors the kn5's `ksPerPixelMultiMap_NMDetail` road: the CC0
 asphalt pack tiles over the road (the atlas UVs times the detail multiplier), times the
 wear colour over the wear's neutral and the AO baked into the atlas; the wear's macro
 normal map adds to the pack's detail normal, and the wear's gloss sets the roughness.
+Where the wear's alpha paints lines, the detail fades to white, as in AC's shader.
 So the `.blend` previews what AC will show.
 """
 
@@ -18,7 +19,12 @@ from stb_plus.core import decode_dds
 
 ASPHALT_ROUGHNESS = (0.95, 0.45)
 """Roughness of the road at no gloss and at full gloss (the wear maps' green)."""
-WEAR_IMAGES = {"colour": "stb_road_wear", "normal": "stb_road_wear_nm", "maps": "stb_road_maps"}
+WEAR_IMAGES = {
+    "colour": "stb_road_wear",
+    "normal": "stb_road_wear_nm",
+    "maps": "stb_road_maps",
+    "alpha": "stb_road_paint",
+}
 """Blender image names of the three wear maps (packed into the .blend)."""
 CHANNELS = 4
 """Blender images hold RGBA."""
@@ -80,7 +86,10 @@ def asphalt(ao: bpy.types.Image, look: RoadLook, detail_multiplier: float) -> bp
     ao_node.name = AO_NODE
     wear = look.wear or _neutral_wear()
     colour = _image_node(tree, array_image(WEAR_IMAGES["colour"], wear.colour, True), atlas)
-    shaded = _multiply(tree, detail.outputs["Color"], ao_node.outputs["Color"])
+    # The paint (wear alpha) draws its own colour: the detail fades to white under it.
+    paint = _image_node(tree, array_image(WEAR_IMAGES["alpha"], _grey(wear.alpha), False), atlas)
+    grain = _paint_mix(tree, detail.outputs["Color"], paint.outputs["Color"])
+    shaded = _multiply(tree, grain, ao_node.outputs["Color"])
     shaded = _multiply(tree, shaded, colour.outputs["Color"], 1.0 / NEUTRAL)
     tree.links.new(shaded, shader.inputs["Base Color"])
     # Step 3: normals (pack detail plus wear macro) and roughness from the wear gloss.
@@ -121,6 +130,24 @@ def _multiply(
     return boost.outputs["Vector"]
 
 
+def _grey(values: np.ndarray) -> np.ndarray:
+    """A (rows, cols) uint8 image as (rows, cols, 3), the same value in each channel."""
+    return np.repeat(values[:, :, None], 3, axis=2)
+
+
+def _paint_mix(
+    tree: bpy.types.NodeTree, detail: bpy.types.NodeSocket, paint: bpy.types.NodeSocket
+) -> bpy.types.NodeSocket:
+    """The detail colour mixed towards white by the paint alpha, as AC's shader does."""
+    mix = tree.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "MIX"
+    tree.links.new(paint, mix.inputs["Factor"])
+    tree.links.new(detail, mix.inputs["A"])
+    mix.inputs["B"].default_value = (1.0, 1.0, 1.0, 1.0)
+    return mix.outputs["Result"]
+
+
 def _normal(
     tree: bpy.types.NodeTree, detail: bpy.types.Node, wear: bpy.types.Node
 ) -> bpy.types.NodeSocket:
@@ -154,7 +181,8 @@ def _roughness(tree: bpy.types.NodeTree, maps: bpy.types.Node) -> bpy.types.Node
 def _neutral_wear() -> WearMaps:
     """One-texel wear maps that change nothing (a build without wear)."""
     one = np.full((1, 1, 3), round(NEUTRAL * 255), dtype=np.uint8)
-    return WearMaps(one, np.full((1, 1, 3), (128, 128, 255), dtype=np.uint8), one)
+    flat_normal = np.full((1, 1, 3), (128, 128, 255), dtype=np.uint8)
+    return WearMaps(one, flat_normal, one, np.zeros((1, 1), dtype=np.uint8))
 
 
 def flat(name: str, colour: tuple[float, float, float, float]) -> bpy.types.Material:

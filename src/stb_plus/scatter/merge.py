@@ -13,7 +13,7 @@ import numpy as np
 
 from stb_plus.core import MAX_MESH_VERTICES
 from stb_plus.scatter.place import Placement
-from stb_plus.scatter.shapes import Shape, make_shape
+from stb_plus.scatter.shapes import Shape
 
 GROUP_FORMAT = "polish_scatter_{}"
 """Name of the kn5 group holding one kind's meshes. No leading digits: graphics only."""
@@ -37,6 +37,7 @@ class ScatterMesh:
         positions: (v, 3) vertices.
         triangles: (t, 3) vertex indices.
         uvs: (v, 2) texture coordinates.
+        normals: (v, 3) unit normals when the shapes carry their own, else None.
 
     """
 
@@ -49,6 +50,7 @@ class ScatterMesh:
     positions: np.ndarray = field(repr=False)
     triangles: np.ndarray = field(repr=False)
     uvs: np.ndarray = field(repr=False)
+    normals: np.ndarray | None = field(default=None, repr=False)
 
 
 def group_name(kind: str) -> str:
@@ -56,16 +58,15 @@ def group_name(kind: str) -> str:
     return GROUP_FORMAT.format(kind)
 
 
-def merge(placement: Placement, tile_m: float) -> list[ScatterMesh]:
-    """`placement`'s instances merged by chunk, in chunk order; `tile_m` sizes the UVs."""
+def merge(placement: Placement, shapes: list[Shape]) -> list[ScatterMesh]:
+    """`placement`'s instances merged by chunk, in chunk order; `shapes` are its variants."""
     rule = placement.rule
-    shapes = [make_shape(rule.shape, v, tile_m) for v in range(rule.variants)]
     meshes = []
     for chunk in np.unique(placement.chunk):
         chosen = np.flatnonzero(placement.chunk == chunk)
         name = MESH_FORMAT.format(rule.kind, int(chunk))
         for part, members in enumerate(_parts(chosen, placement.variant, shapes)):
-            positions, triangles, uvs = _combine(placement, members, shapes)
+            positions, triangles, uvs, normals = _combine(placement, members, shapes)
             meshes.append(
                 ScatterMesh(
                     name if part == 0 else PART_FORMAT.format(name, part),
@@ -77,6 +78,7 @@ def merge(placement: Placement, tile_m: float) -> list[ScatterMesh]:
                     positions,
                     triangles,
                     uvs,
+                    normals,
                 )
             )
     return meshes
@@ -97,9 +99,14 @@ def _parts(chosen: np.ndarray, variant: np.ndarray, shapes: list[Shape]) -> list
 
 def _combine(
     placement: Placement, members: np.ndarray, shapes: list[Shape]
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """(positions, triangles, uvs) of `members`, each shape turned, scaled and moved."""
-    positions, triangles, uvs = [], [], []
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray | None]:
+    """(positions, triangles, uvs, normals) of `members`, each shape turned, scaled and moved.
+
+    Normals turn with their shape (a uniform scale leaves them as they are); they are
+    None unless every variant carries its own.
+    """
+    positions, triangles, uvs, normals = [], [], [], []
+    own_normals = all(shape.normals is not None for shape in shapes)
     offset = 0
     for index in members:
         shape = shapes[placement.variant[index]]
@@ -111,5 +118,8 @@ def _combine(
         )
         triangles.append(shape.triangles + offset)
         uvs.append(shape.uvs)
+        if own_normals and shape.normals is not None:
+            normals.append(shape.normals @ turn.T)
         offset += len(shape.positions)
-    return np.concatenate(positions), np.concatenate(triangles), np.concatenate(uvs)
+    merged = np.concatenate(normals) if own_normals else None
+    return np.concatenate(positions), np.concatenate(triangles), np.concatenate(uvs), merged

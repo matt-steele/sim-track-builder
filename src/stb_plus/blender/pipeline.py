@@ -22,7 +22,7 @@ from typing import Any
 import bpy
 import numpy as np
 
-from stb_plus.blender import edges, materials, runoff, scatter, terrain
+from stb_plus.blender import edges, materials, props, runoff, scatter, terrain
 from stb_plus.blender.bake import AO_IMAGE, ATLAS_UV, add_uv_layer, ao_image, bake_ao
 from stb_plus.blender.objects import collection, mesh_object, mesh_vertices
 from stb_plus.build import (
@@ -71,7 +71,7 @@ def run(options: BuildOptions) -> dict[str, Any]:
     source = open_source(options.package)
     package = load_package(source)
     plan = prepare(document, package)
-    look = worn_look(default_look(), plan.grid, source)
+    look = worn_look(default_look(), plan.grid, source, plan.markings)
     sources = terrain_sources(document, options.document.parent, options.terrain)
     plan = replace(plan, terrain=prepare_terrain(package, sources))
     atlas = road_atlas(plan.grid, look.pack.textures["detail"].tile_m)
@@ -99,9 +99,7 @@ def run(options: BuildOptions) -> dict[str, Any]:
         "roadChunks": len(plan.road),
         "physicsMeshes": len(plan.physics),
         "visualMeshes": len(plan.visual),
-        "edgeMeshes": len(plan.edges.meshes) if plan.edges else 0,
-        "scatterMeshes": len(plan.scatter.meshes) if plan.scatter else 0,
-        "runoffMeshes": len(plan.runoff.meshes) if plan.runoff else 0,
+        **_dressing_meshes(plan),
         "conform": asdict(plan.conform) | {"passed": plan.conform.passed},
         "export": export.as_dict(),
         "problems": problems,
@@ -113,12 +111,23 @@ def run(options: BuildOptions) -> dict[str, Any]:
     return report
 
 
+def _dressing_meshes(plan: BuildPlan) -> dict[str, int]:
+    """Meshes per Tier 2 dressing stage in the plan, for the build report (0 when absent)."""
+    return {
+        "edgeMeshes": len(plan.edges.meshes) if plan.edges else 0,
+        "scatterMeshes": len(plan.scatter.meshes) if plan.scatter else 0,
+        "propsMeshes": len(plan.props.meshes) if plan.props else 0,
+        "runoffMeshes": len(plan.runoff.meshes) if plan.runoff else 0,
+    }
+
+
 def _dress(plan: BuildPlan, package: TrackPackage) -> None:
-    """Adds the plan's Tier 2 dressing: kerbs, barriers, terrain, horizon, run-off, scatter."""
+    """Adds the plan's Tier 2 dressing: kerbs, barriers, terrain, run-off, scatter, props."""
     edges.add_edges(plan)
     terrain.add_terrain(plan, package)
     runoff.add_runoff(plan)
     scatter.add_scatter(plan)
+    props.add_props(plan)
 
 
 def _atlas_report(atlas: RoadAtlas, look: RoadLook) -> dict[str, Any]:
@@ -200,6 +209,7 @@ def verify(path: Path, plan: BuildPlan, baked: bool) -> list[str]:
             problems.append(f"wear image {name} is not in the saved file")
     problems += terrain.missing(plan) + runoff.missing(plan)
     problems += scatter.missing(plan)
+    problems += props.missing(plan)
     image = bpy.data.images.get(AO_IMAGE)
     if baked and (image is None or image.packed_file is None):
         problems.append(f"baked AO image {AO_IMAGE} is not in the saved file")

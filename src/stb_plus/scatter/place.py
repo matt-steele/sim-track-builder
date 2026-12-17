@@ -28,6 +28,8 @@ FOOTPRINT_POINTS = 6
 """Points probed round each candidate's footprint, besides its centre."""
 DRAWS = 6
 """Random numbers drawn per tile cell: jitter x, jitter z, keep, yaw, scale, variant."""
+CANDIDATE_COLUMNS = 6
+"""Columns of a candidate: x, z, yaw, scale and variant draws, keep share."""
 SEED_OFFSET = 1 << 31
 """Added to tile numbers so they seed the generator as unsigned words."""
 
@@ -87,16 +89,20 @@ def place(settings: ScatterSettings, site: Site) -> list[Placement]:
 def place_rule(rule: ScatterRule, settings: ScatterSettings, site: Site) -> Placement:
     """The placed instances of one rule."""
     # Step 1: candidates from every tile near the road, and the cheap rules first.
-    draws = candidates(rule, settings, site.edges)
+    classed = site.classes_at is not None and bool(rule.classes or rule.class_weights)
+    boost = rule.peak_weight() if classed else 1.0
+    draws = candidates(rule, settings, site.edges, boost)
     distance, nearest_edge = nearest(draws[:, 0:2], site.edges)
     keep = (distance >= rule.edge_m[0]) & (distance <= rule.edge_m[1])
-    if rule.classes and site.classes_at is not None:
-        classes = site.classes_at(draws[:, 0], draws[:, 1])
-        keep &= np.isin(classes, sorted(rule.classes))
+    if classed and site.classes_at is not None:
+        # why: candidates were drawn at the densest class's rate; thin each to its own.
+        weight = rule.weight_of(site.classes_at(draws[:, 0], draws[:, 1]))
+        keep &= draws[:, 5] < weight / boost
     draws, nearest_edge = draws[keep], nearest_edge[keep]
-    # Step 2: the ground rules, probed on the built meshes.
+    # Step 2: the ground rules, probed on the built meshes, each variant's own footprint.
     scale = rule.scale[0] + draws[:, 3] * (rule.scale[1] - rule.scale[0])
-    reach = rule.radius_m * scale + settings.clearance_m
+    variant = np.minimum((draws[:, 4] * rule.variants).astype(np.int64), rule.variants - 1)
+    reach = rule.radius_of(variant) * scale + settings.clearance_m
     base, ok = footprint(site, draws[:, 0:2], reach, rule.max_slope_deg)
     # why: walls are vertical, so no probe meets them; keep the footprint off them by plan
     # distance, measured only for the few candidates still standing.
@@ -106,8 +112,7 @@ def place_rule(rule: ScatterRule, settings: ScatterSettings, site: Site) -> Plac
     positions = np.c_[draws[:, 0], base - rule.sink_m * scale, draws[:, 1]][ok]
     chunk_m = rule.chunk_m or settings.chunk_m
     chunk = np.floor(site.edge_s[nearest_edge[ok]] / chunk_m).astype(np.int64)
-    variant = np.minimum((draws[ok, 4] * rule.variants).astype(np.int64), rule.variants - 1)
-    return Placement(rule, positions, draws[ok, 2] * 2.0 * np.pi, scale[ok], variant, chunk)
+    return Placement(rule, positions, draws[ok, 2] * 2.0 * np.pi, scale[ok], variant[ok], chunk)
 
 
 def footprint(
@@ -137,14 +142,19 @@ def footprint(
     return base, allowed
 
 
-def candidates(rule: ScatterRule, settings: ScatterSettings, edges: np.ndarray) -> np.ndarray:
-    """(n, 5) candidates near the road: x, z, then yaw, scale and variant draws in [0, 1).
+def candidates(
+    rule: ScatterRule, settings: ScatterSettings, edges: np.ndarray, boost: float = 1.0
+) -> np.ndarray:
+    """(n, 6) candidates near the road: x, z, yaw, scale, variant and keep-share draws.
 
-    Each tile within reach of the road edge is a jittered grid of cells; a cell's
-    candidate is kept with the chance that gives the rule's density exactly.
+    The draws are in [0, 1). Each tile within reach of the road edge is a jittered grid
+    of cells; a cell's candidate is kept with the chance that gives the rule's density times `boost`
+    exactly. The keep share is where its keep draw fell within that chance, so keeping
+    only shares under w / boost leaves the density times w, with the same candidates.
     """
-    if rule.density_per_ha <= 0.0 or not len(edges):
-        return np.zeros((0, 5))
+    density = rule.density_per_ha * boost
+    if density <= 0.0 or not len(edges):
+        return np.zeros((0, CANDIDATE_COLUMNS))
     # Step 1: tiles over the edges' extent grown by the rule's reach, near the road only.
     tile = settings.tile_m
     reach = rule.edge_m[1] + tile
@@ -155,9 +165,9 @@ def candidates(rule: ScatterRule, settings: ScatterSettings, edges: np.ndarray) 
     gap, _ = nearest((tiles + 0.5) * tile, edges)
     tiles = tiles[gap <= rule.edge_m[1] + tile * np.sqrt(0.5)]
     # Step 2: the cell grid every tile shares, and each tile's own draws.
-    per_side = max(1, int(np.ceil(tile * np.sqrt(rule.density_per_ha / SQUARE_M_PER_HA))))
+    per_side = max(1, int(np.ceil(tile * np.sqrt(density / SQUARE_M_PER_HA))))
     cell = tile / per_side
-    chance = rule.density_per_ha / SQUARE_M_PER_HA * cell * cell
+    chance = density / SQUARE_M_PER_HA * cell * cell
     gx, gz = np.meshgrid(np.arange(per_side), np.arange(per_side))
     grid = np.c_[gx.ravel(), gz.ravel()].astype(np.float64)
     kind = zlib.crc32(rule.kind.encode("utf-8"))
@@ -168,5 +178,5 @@ def candidates(rule: ScatterRule, settings: ScatterSettings, edges: np.ndarray) 
         )
         draw = rng.random((len(grid), DRAWS))
         xz = (np.array([tx, tz]) * per_side + grid + draw[:, 0:2]) * cell
-        found.append(np.c_[xz, draw[:, 3:6]][draw[:, 2] < chance])
-    return np.concatenate(found) if found else np.zeros((0, 5))
+        found.append(np.c_[xz, draw[:, 3:6], draw[:, 2] / chance][draw[:, 2] < chance])
+    return np.concatenate(found) if found else np.zeros((0, CANDIDATE_COLUMNS))

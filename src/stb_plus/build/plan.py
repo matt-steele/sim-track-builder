@@ -15,8 +15,11 @@ import numpy as np
 
 from stb_plus.build.axes import to_blender
 from stb_plus.build.conform import DEFAULT_TOLERANCE_M, ConformReport, conform
+from stb_plus.build.dressing import track_dressing
 from stb_plus.build.edges import EdgeBuild, build_edges
+from stb_plus.build.kn5_marks import MarksSplit, marks_split
 from stb_plus.build.kn5_runoff import runoff_areas
+from stb_plus.build.markings import Markings, road_markings
 from stb_plus.build.physics import (
     driving_surface,
     physics_manifest,
@@ -25,9 +28,9 @@ from stb_plus.build.physics import (
 )
 from stb_plus.build.road import RoadGrid, chunk_rows, grid_faces, road_grid
 from stb_plus.build.road_look import RoadLook
-from stb_plus.build.scatter_site import track_scatter
 from stb_plus.core import BUILTIN_SURFACES, TrackPackage, classify_mesh
 from stb_plus.presets import Preset
+from stb_plus.props import PropsBuild
 from stb_plus.runoff import RunoffBuild, build_runoff, track_edges
 from stb_plus.scatter import ScatterBuild
 
@@ -57,9 +60,12 @@ class BuildPlan:
     `look` is what the road is drawn with; None means the default pack, unbaked.
     `edges` holds the kerbs and barriers (kn5 frame) and the physics they cover.
     `scatter` holds the merged rocks, shrubs and grass (kn5 frame) and their pack.
+    `props` holds the placed trackside props, merged per group, chunk and material.
     `preset` gives the LOD distances and budgets; None means the config's default.
     `terrain` is the ground beyond the editor's (`terrain_plan`); None builds none.
     `runoff` holds the run-off copies (kn5 frame), their looks and the physics they cover.
+    `markings` are the road's painted lines; `marks` the editor's MARKS meshes they
+    replace (hidden) and those meshes' off-road parts (kept).
     """
 
     road: list[MeshData]
@@ -71,9 +77,12 @@ class BuildPlan:
     look: RoadLook | None = None
     edges: EdgeBuild | None = None
     scatter: ScatterBuild | None = None
+    props: PropsBuild | None = None
     preset: Preset | None = None
     terrain: TerrainPart | None = None
     runoff: RunoffBuild | None = None
+    markings: Markings | None = None
+    marks: MarksSplit | None = None
 
 
 def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
@@ -111,14 +120,33 @@ def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
         for m in meshes
         if m.node.mesh is not None
     ]
-    visual = visual_meshes(package)
+    marks = marks_split(package, grid)
+    visual = painted_visuals(visual_meshes(package), marks)
     edges = build_edges(document, grid, meshes, tolerance)
     manifest = physics_manifest(meshes)
     runoff = build_runoff(runoff_areas(meshes), track_edges(grid.positions, grid.s))
-    scatter = track_scatter(grid, meshes, edges.meshes if edges else None)
+    props, scatter = track_dressing(document, grid, meshes, edges)
+    markings = road_markings(document, grid)
     return BuildPlan(
-        road, physics, visual, manifest, report, grid, edges=edges, scatter=scatter, runoff=runoff
-    )
+        road, physics, visual, manifest, report, grid, edges=edges, scatter=scatter,
+        runoff=runoff, props=props, markings=markings, marks=marks,
+    )  # fmt: skip
+
+
+def painted_visuals(visual: list[MeshData], marks: MarksSplit) -> list[MeshData]:
+    """`visual` without the MARKS meshes the road paints over, plus their kept parts."""
+    hidden = set(marks.hidden)
+    kept = [
+        MeshData(
+            k.node.name,
+            to_blender(k.node.mesh.positions.astype(np.float64)),
+            k.node.mesh.indices.reshape(-1, 3).astype(np.int64),
+            tags={"stb_role": "visual"},
+        )
+        for k in marks.kept
+        if k.node.mesh is not None
+    ]
+    return [v for v in visual if v.name not in hidden] + kept
 
 
 def edge_objects(plan: BuildPlan) -> list[MeshData]:
@@ -150,6 +178,22 @@ def scatter_objects(plan: BuildPlan) -> list[MeshData]:
             {"stb_role": "scatter", "stb_kind": mesh.kind, "stb_texture": mesh.texture},
         )
         for mesh in plan.scatter.meshes
+    ]
+
+
+def props_objects(plan: BuildPlan) -> list[MeshData]:
+    """The plan's merged props meshes as meshes to create, in Blender space."""
+    if plan.props is None:
+        return []
+    return [
+        MeshData(
+            mesh.name,
+            to_blender(mesh.positions),
+            mesh.triangles,
+            mesh.uvs,
+            {"stb_role": "props", "stb_group": mesh.group, "stb_material": mesh.material},
+        )
+        for mesh in plan.props.meshes
     ]
 
 

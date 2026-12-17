@@ -2,6 +2,7 @@
 
 import copy
 
+import numpy as np
 import pytest
 
 from stb_plus.scatter import RuleError, settings_from
@@ -85,3 +86,41 @@ def test_bad_settings_are_named(path, value, message):
 def test_a_manifest_without_rules_is_refused():
     with pytest.raises(RuleError, match="no 'scatter' section"):
         settings_from({})
+
+
+def test_model_rules_take_their_variants_from_the_models_named():
+    manifest = copy.deepcopy(MANIFEST)
+    kind = manifest["scatter"]["kinds"][0]
+    kind.update(shape="model", models=["a", "b"], classWeights={"20": 2, "60": 0.5})
+    del kind["radiusM"], kind["variants"]
+    (rule,) = settings_from(manifest).rules
+    assert (rule.models, rule.variants, rule.radius_m) == (("a", "b"), 2, 0.0)
+    assert rule.class_weights == ((20, 2.0), (60, 0.5))
+    assert rule.peak_weight() == 2.0
+    assert rule.weight_of(np.array([20, 60, 30])).tolist() == [2.0, 0.5, 0.0]
+
+
+def test_without_weights_a_class_is_in_or_out():
+    (rule,) = settings_from(MANIFEST).rules
+    assert rule.peak_weight() == 1.0
+    assert rule.weight_of(np.array([20, 30])).tolist() == [1.0, 0.0]
+    manifest = copy.deepcopy(MANIFEST)
+    manifest["scatter"]["kinds"][0]["classes"] = []
+    assert settings_from(manifest).rules[0].weight_of(np.array([30])).tolist() == [1.0]
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"shape": "model", "models": []}, "models must be"),
+        ({"shape": "model", "models": ["a", "a"]}, "models must be"),
+        ({"classWeights": [1]}, "must be an object"),
+        ({"classWeights": {"grass": 1}}, "land-cover codes"),
+        ({"classWeights": {"20": 99}}, "outside"),
+    ],
+)
+def test_bad_models_and_weights_are_named(change, message):
+    manifest = copy.deepcopy(MANIFEST)
+    manifest["scatter"]["kinds"][0].update(change)
+    with pytest.raises(RuleError, match=message):
+        settings_from(manifest)
