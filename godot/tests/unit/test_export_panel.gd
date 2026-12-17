@@ -158,6 +158,36 @@ func test_export_track_runs_in_the_background_and_poll_reports_it() -> void:
 	Helpers.remove_folder(dir)
 
 
+func test_the_blender_packet_runs_in_the_background_and_reports_its_folder() -> void:
+	var seen := []
+	var dir := Helpers.temp_folder("export-packet")
+	var panel := _panel(Helpers.stadium(), seen)
+	panel.out_dir.text = dir
+	panel.track_id.text = "packet_track"
+	check(panel.export_blender_packet(), "did not start")
+	check(panel.export_status.text == panel.EXPORTING_TEXT and not panel.poll_timer.is_stopped(), "not running")
+	var waited := 0
+	while not panel.poll_export() and waited < panel.WAIT_LIMIT_MS:
+		OS.delay_msec(panel.WAIT_STEP_MS)
+		waited += panel.WAIT_STEP_MS
+	check(panel.last_ok and seen.size() == 1, "result %s" % [seen])
+	check(seen[0][1].begins_with("Exported the Blender Toolkit packet to"), "message %s" % [seen])
+	check(FileAccess.file_exists(dir.path_join("packet_track_blender/packet_track.stb-intermediate.json")), "contract missing")
+	check(FileAccess.file_exists(dir.path_join("packet_track_blender/SHA256SUMS")), "checksums missing")
+	# A track export afterwards reads as a track again.
+	check(panel.export_and_wait() and seen[1][1].begins_with("Exported to"), "message %s" % [seen])
+	Helpers.remove_folder(dir)
+
+
+func test_the_blender_packet_with_no_folder_fails_at_once() -> void:
+	var seen := []
+	var panel := _panel(Helpers.stadium(), seen)
+	panel.out_dir.text = ""
+	check(not panel.export_blender_packet(), "started with no folder")
+	check(panel.poll_timer.is_stopped(), "polling with nothing running")
+	check(seen.size() == 1 and seen[0][1].contains("choose a folder"), "message %s" % [seen])
+
+
 func test_export_track_with_no_folder_fails_at_once() -> void:
 	var seen := []
 	var panel := _panel(Helpers.stadium(), seen)

@@ -17,6 +17,8 @@ pub const BUILD_STEP: &str = "While building the track";
 /// Prefix of a failure while the track folder is being written.
 pub const WRITE_STEP: &str = "While writing the track folder";
 
+mod blender;
+
 /// Seconds in a day.
 const DAY_S: u64 = 86_400;
 
@@ -155,8 +157,30 @@ impl Session {
             name: self.name().trim().to_owned(),
             out_dir: out_dir.to_path_buf(),
             id: id.to_owned(),
+            kind: ExportKind::AssettoCorsa,
         })
     }
+
+    /// The Blender Toolkit packet of the layout as it is now (T-244), to run later or on
+    /// another thread like [`Session::export_job`]; it writes `<out_dir>/<id>_blender/`.
+    ///
+    /// # Errors
+    /// The reason, as text for the UI, when no folder was chosen.
+    pub fn blender_job(&self, out_dir: &Path, id: &str) -> Result<ExportJob, String> {
+        Ok(ExportJob {
+            kind: ExportKind::BlenderToolkit,
+            ..self.export_job(out_dir, id)?
+        })
+    }
+}
+
+/// What an [`ExportJob`] writes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExportKind {
+    /// An Assetto Corsa track folder, which Formula Libre also loads.
+    AssettoCorsa,
+    /// The Blender Toolkit work packet.
+    BlenderToolkit,
 }
 
 /// One export, taken from the session by [`Session::export_job`], that builds,
@@ -171,6 +195,8 @@ pub struct ExportJob {
     out_dir: PathBuf,
     /// The track id, which is also the track folder's name.
     id: String,
+    /// What to write.
+    kind: ExportKind,
 }
 
 impl ExportJob {
@@ -181,6 +207,10 @@ impl ExportJob {
     /// The reason, as text for the UI: a build or write failure, or the validator's
     /// errors (the folder is still written, so it can be looked at).
     pub fn run(self) -> Result<ExportReport, String> {
+        // The Blender packet has its own build and no AC validation.
+        if self.kind == ExportKind::BlenderToolkit {
+            return self.run_blender();
+        }
         let mut spec = ExportSpec::new(&self.id);
         if !self.name.is_empty() {
             spec.display_name.clone_from(&self.name);
