@@ -1,7 +1,9 @@
 """Height queries on a triangle soup: "what is under this x, z?".
 
 Used to put derived centreline frames on the physics road surface, and later to check
-that the visual road stays within tolerance of it. Triangles are bucketed on a
+that the visual road stays within tolerance of it. Where surfaces overlap (a bridge),
+a query with the expected height takes the nearest one, so the road under a bridge
+stays under it. Triangles are bucketed on a
 uniform x-z grid; a query tests only the triangles in its cell.
 """
 
@@ -44,16 +46,27 @@ class SurfaceIndex:
                 for cz in range(z0, z1 + 1):
                     self.cells[(cx, cz)].append(index)
 
-    def hit(self, x: float, z: float) -> Hit | None:
-        """The highest surface point under (x, z), or None when nothing is there."""
+    def hit(self, x: float, z: float, near_y: float | None = None) -> Hit | None:
+        """The surface point under (x, z), or None when nothing is there.
+
+        Where surfaces overlap (a bridge over a road) it is the one nearest `near_y`,
+        the height the caller expects, or the highest when `near_y` is None.
+        """
         key = (int(np.floor(x / self.cell_m)), int(np.floor(z / self.cell_m)))
         best: Hit | None = None
-        # Test each candidate triangle; keep the highest hit (bridges, crossovers).
+        # Test each candidate triangle; keep the best of the hits found.
         for index in self.cells.get(key, ()):
             found = _hit_triangle(self.triangles[index], x, z)
-            if found is not None and (best is None or found.position[1] > best.position[1]):
+            if found is not None and (best is None or _better(found, best, near_y)):
                 best = found
         return best
+
+
+def _better(found: Hit, best: Hit, near_y: float | None) -> bool:
+    """True when `found` beats `best`: nearer `near_y`, or higher when there is none."""
+    if near_y is None:
+        return bool(found.position[1] > best.position[1])
+    return bool(abs(found.position[1] - near_y) < abs(best.position[1] - near_y))
 
 
 def _hit_triangle(corners: np.ndarray, x: float, z: float) -> Hit | None:

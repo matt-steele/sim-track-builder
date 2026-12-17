@@ -28,7 +28,7 @@
       "file": "scatter_rock_diff.dds",
       "format": "BC1",
       "tileM": 1.0,
-      "sha256": "780828b4547f534637cc9374c80d6eea7ba3784a81c8f058eabf18bf8f7fd4e8",
+      "sha256": "4257cb6fcbf801fe593dde739ce824263cc7001f6ee046f106193b078cdccc1c",
       "source": {
         "asset": "boulder_01, rock_moss_set_01, rock_moss_set_02",
         "author": "Kless Gyzen, Rico Cilliers",
@@ -47,7 +47,7 @@
       "file": "scatter_rock_nm.dds",
       "format": "BC1",
       "tileM": 1.0,
-      "sha256": "92cd65c8901edd2496caf311423d56190382436573ea1ed8dd8d2ae05bd8b690",
+      "sha256": "804578b3f9768dc876a25b2939ebfb314bd91524421144a2ebb27e5047e6aead",
       "source": {
         "asset": "boulder_01, rock_moss_set_01, rock_moss_set_02",
         "author": "Kless Gyzen, Rico Cilliers",
@@ -101,7 +101,7 @@
     {
       "name": "boulder_01",
       "file": "boulder_01.obj",
-      "sha256": "2a5ec52cb0f5c97fbfeefc5eab84089655bc8f306ed569291543d55f48f84726",
+      "sha256": "3a6e4cb2037fa28c0ac5e2c2225db32518e29f5ce048c580cd1df656673db349",
       "source": {
         "asset": "boulder_01",
         "author": "Rico Cilliers",
@@ -113,7 +113,7 @@
     {
       "name": "boulder_02",
       "file": "boulder_02.obj",
-      "sha256": "dc7e0c2cd8ff6c05cb1ffcac70f2910161481b2a2e39bfb772d842b49a551dc1",
+      "sha256": "47c43ba407e2f6e135106decea9c0029404155754ff46e016c838b744894d60f",
       "source": {
         "asset": "rock_moss_set_01",
         "author": "Kless Gyzen",
@@ -125,7 +125,7 @@
     {
       "name": "boulder_03",
       "file": "boulder_03.obj",
-      "sha256": "a2d45009951e2bb7824babf3be757ae96a5f7470f1e5774f73d85696c39e6ab0",
+      "sha256": "695252e1b89e0bfed971d7516d72cdf605c9c55f72457f2cfd179ff4ed6844a1",
       "source": {
         "asset": "rock_moss_set_01",
         "author": "Kless Gyzen",
@@ -137,7 +137,7 @@
     {
       "name": "boulder_04",
       "file": "boulder_04.obj",
-      "sha256": "2206ece04a159f34e4e09616350180b58e65036b05da3ae611464cfc8f879534",
+      "sha256": "739d12c93f4139a57b57fe0b20a26c7552965ae5f0706e0dc7bd27f93b599896",
       "source": {
         "asset": "rock_moss_set_01",
         "author": "Kless Gyzen",
@@ -149,7 +149,7 @@
     {
       "name": "boulder_05",
       "file": "boulder_05.obj",
-      "sha256": "6c2067d418559d55fe00f2d5704abfe6171a4ed9fb7cf00cb3be552622162d15",
+      "sha256": "9fafe1e8736679f63c1c6cdfa63027228e79170594f390ab0bf1709f588f6953",
       "source": {
         "asset": "rock_moss_set_01",
         "author": "Kless Gyzen",
@@ -161,7 +161,7 @@
     {
       "name": "rocks_a",
       "file": "rocks_a.obj",
-      "sha256": "9929a27a35a7bcb82521c31936e78b1ffabb90573a2bd93faf12d63f310e36ac",
+      "sha256": "e6d9175b8da5847c6a19f5ebdaa4c2ab1aa19ed9178a5c3b2345a02ac2c51b06",
       "source": {
         "asset": "rock_moss_set_02",
         "author": "Kless Gyzen",
@@ -173,7 +173,7 @@
     {
       "name": "rocks_b",
       "file": "rocks_b.obj",
-      "sha256": "1dc5449070096d3f1673dc1722911a31fee3fd988bdc054ac815cdd65adfaf82",
+      "sha256": "2df434488cf877f0f2331520e84f1500afdc5d0be4b662298901f5292132eebd",
       "source": {
         "asset": "rock_moss_set_02",
         "author": "Kless Gyzen",
@@ -185,7 +185,7 @@
     {
       "name": "rocks_c",
       "file": "rocks_c.obj",
-      "sha256": "5277dc0469d293a039d03001010018c93295cf9ceca725e3d2f1c7c1a51e9332",
+      "sha256": "d48e4ea41aea9b584f960b42cd5039b29371c48a0dcdc2a1374e716333bd46df",
       "source": {
         "asset": "rock_moss_set_02",
         "author": "Kless Gyzen",
@@ -197,7 +197,7 @@
     {
       "name": "rocks_d",
       "file": "rocks_d.obj",
-      "sha256": "eb9a061c2df90ca135068a4c9b42d621783931c0bd5142d76fc9a49608ee057e",
+      "sha256": "86f9eceb2b41dc2e10259fb1b40302e8cd7ac66ca493849ea0b973ff2802d0fb",
       "source": {
         "asset": "rock_moss_set_02",
         "author": "Kless Gyzen",

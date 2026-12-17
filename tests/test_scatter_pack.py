@@ -96,3 +96,18 @@ def test_a_rule_naming_a_missing_model_is_refused(tmp_path):
 
     with pytest.raises(RuleError, match="cactus"):
         load_scatter_pack(_copy(tmp_path, change))
+
+
+RECIPE_SLACK = 1.25
+"""Most triangles a decimated rock may carry, as a share of its recipe's target."""
+
+
+@pytest.mark.parametrize("name", ["tier2_scatter_desert", "tier2_scatter_temperate"])
+def test_every_decimated_rock_keeps_to_its_recipe(name):
+    # A decimation that silently fails ships a full scan (tens of thousands of faces).
+    folder = DEFAULT_PACK.parent / name
+    recipe = json.loads((folder / "pack.json").read_text())["build"]["rocks"]["models"]
+    for model in recipe:
+        text = (folder / f"{model['name']}.obj").read_text()
+        faces = sum(1 for line in text.splitlines() if line.startswith("f "))
+        assert 0 < faces <= model["triangles"] * RECIPE_SLACK, (model["name"], faces)

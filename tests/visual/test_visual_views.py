@@ -10,6 +10,7 @@ from stb_plus.visual.views import (
     EDGE_COLOURS,
     FALLBACK,
     ROLE_COLOURS,
+    RUNOFF_COLOURS,
     SCATTER_COLOURS,
     SURFACE_COLOURS,
     _triple,
@@ -78,6 +79,10 @@ def test_kn5_south_is_blender_minus_y():
         ({"stb_role": "edge", "stb_material": "polish_kerb"}, EDGE_COLOURS["polish_kerb"]),
         ({"stb_role": "physics", "stb_surface": "SAND"}, SURFACE_COLOURS["SAND"]),
         ({"stb_role": "scatter", "stb_kind": "rock"}, SCATTER_COLOURS["rock"]),
+        ({"stb_role": "terrain"}, ROLE_COLOURS["terrain"]),
+        ({"stb_role": "horizon"}, ROLE_COLOURS["horizon"]),
+        ({"stb_role": "props", "stb_group": "polish_props"}, ROLE_COLOURS["props"]),
+        ({"stb_role": "runoff", "stb_surface": "GRAVEL"}, RUNOFF_COLOURS["GRAVEL"]),
         ({"stb_role": "edge", "stb_material": "unknown"}, FALLBACK),
         ({"stb_role": "mystery"}, FALLBACK),
         ({}, FALLBACK),
@@ -89,8 +94,9 @@ def test_colour_for(tags, expected):
 
 
 def test_drawn_hides_only_covered_physics():
-    """ROAD, KERB and WALL physics are hidden; other physics and other roles are drawn."""
+    """ROAD, KERB, WALL and run-off physics are hidden; other physics and other roles are drawn."""
     assert not drawn({"stb_role": "physics", "stb_surface": "ROAD"})
+    assert not drawn({"stb_role": "physics", "stb_surface": "GRAVEL"})
     assert drawn({"stb_role": "physics", "stb_surface": "GRASS"})
     assert drawn({"stb_role": "road"})
 
