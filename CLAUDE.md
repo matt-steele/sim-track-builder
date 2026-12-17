@@ -19,12 +19,14 @@ scripts/context.sh kn5 schema   # plus only the log lines on your topic
 | `src/stb_plus/core/` | Core library, no `bpy`: kn5 reader and writer, AI and ini readers, package sources (folder or zip), naming rules, surface height queries, DDS encoder and decoder, PNG reader, style packs. |
 | `src/stb_plus/contract/` | Pin check and document validation (schema plus rules the schema cannot express). |
 | `src/stb_plus/build/` | No `bpy`: road grid from the centreline, conformance to the physics road, physics meshes and their hashes, Tier 2 kerbs and barriers on the physics kerbs and walls, the build plan Blender turns into objects, the road atlas and road material, the polished kn5 and the package export with its output checks. |
+| `src/stb_plus/compat/` | No `bpy`: loader compatibility profiles (`profiles/*.json`, one per loader) and the package check against them. |
 | `src/stb_plus/ingest/` | No `bpy`: open data for real-world tracks. The track's place and grid, the one network door (`HttpFetcher`, offline `FakeFetcher`), heights and land cover clipped to the grid, the artefact files and their input-hash cache. |
 | `src/stb_plus/csp/` | No `bpy`: the Custom Shaders Patch overlay, `extension/ext_config.ini` (Grass FX, RainFX and sky settings from each material's mesh names), which vanilla AC1 and Formula Libre ignore. |
 | `src/stb_plus/blender/` | The thin Blender layer (imports `bpy`): objects, Tier 1 materials, AO bake, the headless pipeline and its checks. Covered by the Blender CI job, not by unit tests. |
-| `src/stb_plus/cli.py` | `stb-plus validate`, `stb-plus inspect` and `stb-plus export`. |
+| `src/stb_plus/cli.py` | `stb-plus validate`, `stb-plus inspect`, `stb-plus export` and `stb-plus compat`. |
 | `scripts/blender/` | `pins.env` (pinned Blender and checksum), `fetch.sh`, `build.sh` and the Blender entry script. |
 | `assets/packs/` | Style packs (CC0 textures), each with its licence file and `pack.json`; checked by `scripts/checks/licences.py`, rebuilt by `scripts/assets/build_pack.py`. |
+| `profiles/` | One compatibility profile per loader (`ac1.json`, `formula_libre.json`): what it reads, each value marked `confirmed` or not. |
 | `scripts/` | Chores and repository checks (`scripts/checks/`). |
 | `docs/DECISIONS.md` | Reversible choices: date, choice, alternatives, why. |
 | `log/slices/`, `log/threads/` | One note per slice; handoff notes for standing roles. |
@@ -40,6 +42,7 @@ Each folder under `src/stb_plus/` is a category with one public entry point (its
 | Validate a document | `stb-plus validate path/to/doc.json` |
 | Summarise an export | `stb-plus inspect contract/fixtures/ac-export/cholla_ridge_ac.zip` |
 | Export the polished AC package | `stb-plus export DOC.json PACKAGE.zip out/` (writes and checks `out/<track id>/`; refuses an existing folder unless `--replace`) |
+| Check a package against the loader profiles | `stb-plus compat PACKAGE [--profile ac1]` (errors on confirmed capabilities, warnings on unconfirmed ones; every export runs it too) |
 | Build a .blend headlessly | `scripts/blender/build.sh DOC.json PACKAGE.zip out/track.blend` (fetches the pinned Blender into `.blender/`; `BLENDER=` to use another; also writes the package to `out/<track id>/`, replacing an earlier run's) |
 
 ## Rules that CI enforces
