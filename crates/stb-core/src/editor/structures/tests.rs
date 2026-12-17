@@ -113,3 +113,15 @@ fn structures_save_and_load_and_a_bad_field_is_kept_as_read() {
     }
     assert!(take_structures(&mut Map::new()).is_empty());
 }
+
+#[test]
+fn the_export_spec_carries_the_structures() {
+    let mut editor = Editor::default();
+    editor.open(doc(), 0).unwrap();
+    editor
+        .add_structure(StructureKind::Gantry, (3.0, 4.0), 1)
+        .unwrap();
+    let spec = editor.with_structures(ExportSpec::new("t"));
+    assert_eq!(spec.scene.structures, editor.document().structures());
+    assert_eq!(spec.scene.structures.len(), 1);
+}
