@@ -139,6 +139,11 @@ def test_missing_wrong_type_unlisted_and_oversized_files_are_reported(folder):
     assert reference_problems(root, private=True) == []
 
 
+def test_a_private_image_may_name_who_supplied_it(folder):
+    supplied = _image(licence=PRIVATE_LICENCE, source={"author": "Matt (upload)"})
+    assert reference_problems(folder(_manifest([supplied])), private=True) == []
+
+
 def test_a_private_folder_allows_private_images_but_not_unlisted_ones(folder):
     root = folder(_manifest([_image(licence=PRIVATE_LICENCE)]))
     assert reference_problems(root, private=True) == []

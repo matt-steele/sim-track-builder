@@ -34,9 +34,11 @@ picks the entries.
 - **Matt's own drop folder** is `reference/` in the project files, with one folder per topic.
   Any picture can go there, whatever its licence: it is read for look development and never
   committed. A thread lists new pictures in that folder's `manifest.json` (licence
-  `private` unless it is CC0 or Matt's own) and checks it with
+  `private` unless it is CC0 or Matt's own; its `source.author` may name who supplied it
+  when there is no page) and checks it with
   `python scripts/checks/reference.py --private <that folder>`; unlisted files are the ones
-  still to catalogue.
+  still to catalogue. The project files store adds a provenance block to each image as it
+  is written, so take each sha256 from the stored copy, not the original.
 - **CC0 photos from a download** (Poly Haven backplates and panoramas today): add the entry
   with `source.download`, `md5`, `crop` (fractions: left, top, right, bottom; one view of a
   panorama), `widthPx` and `quality`, then run
