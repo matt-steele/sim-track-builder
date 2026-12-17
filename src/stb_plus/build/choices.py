@@ -29,13 +29,13 @@ if TYPE_CHECKING:
 AUTO = "auto"
 """The choice that leaves the pick to the track (its tags, land cover, the default)."""
 STAGES = {
-    "terrain": "Terrain beyond the editor's ground",
+    "terrain": "Terrain",
     "edges": "Kerbs and barriers",
-    "runoff": "Run-off surfaces, painted bands and service roads",
-    "scatter": "Scatter: rocks, shrubs, grass and band trees",
-    "props": "Trackside props: boards, posts, hoardings, gantry",
+    "runoff": "Run-off and service roads",
+    "scatter": "Rocks, plants and trees",
+    "props": "Trackside props",
 }
-"""Dressing stages a build can leave out, by id, with what each adds."""
+"""Dressing stages a build can leave out, by id, with a short name for each."""
 PLAN_FIELDS = ("edges", "runoff", "scatter", "props")
 """Stages whose output is a `BuildPlan` field of the same name (terrain has its sources)."""
 

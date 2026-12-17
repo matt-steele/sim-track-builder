@@ -1,21 +1,14 @@
-"""The headless build: document plus AC package in, `.blend` and a JSON report out.
+"""The Blender build's parts: its options, scene creation from the plan, and the check.
 
-Run inside Blender (see `scripts/blender/build.sh`). Steps: check the document's
-version, prepare the plan (outside-Blender logic), create the scene (road, physics,
-visual meshes, kerbs and barriers, run-off), apply Tier 1 materials (the road with its wear
-maps), bake AO into the road atlas, save, then reopen the saved file and check that
-every physics mesh came through unchanged and every road chunk and edge mesh is there.
-The baked atlas becomes the road's AO texture in the kn5. Last, the polished AC
-package is written beside the `.blend` (in a folder named after the track) and
-checked. Like the `.blend`, that folder is replaced on every run, so the build can run
-again into the same place.
+`steps.py` runs them as named steps (read, plan, road, each dressing stage, bake,
+save, check, export); this module holds what those steps call. The check reopens the
+saved file and makes sure every physics mesh came through unchanged and every road
+chunk, edge mesh and packed image is there.
 """
 
 from __future__ import annotations
 
-import json
-import time
-from dataclasses import asdict, dataclass, replace
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -23,26 +16,17 @@ import bpy
 import numpy as np
 
 from stb_plus.blender import edges, materials, props, runoff, scatter, terrain
-from stb_plus.blender.bake import AO_IMAGE, ATLAS_UV, add_uv_layer, ao_image, bake_ao
+from stb_plus.blender.bake import AO_IMAGE, ATLAS_UV, add_uv_layer, ao_image
 from stb_plus.blender.objects import collection, mesh_object, mesh_vertices
 from stb_plus.build import (
     ATLAS_PX,
+    BuildChoices,
     BuildPlan,
     RoadAtlas,
     RoadLook,
-    default_look,
-    export_package,
     passthrough_problems,
-    prepare,
-    remove_earlier_export,
-    road_atlas,
     shown_visuals,
-    terrain_and_scatter,
-    terrain_report,
-    terrain_sources,
-    worn_look,
 )
-from stb_plus.core import TrackPackage, load_package, open_source
 
 SUPPORTED_MAJOR = 0
 """Schema major version this build reads."""
@@ -62,67 +46,13 @@ class BuildOptions:
     bake: bool = True
     terrain: Path | None = None
     """Ingest artefact folder for the terrain's real heights and land cover."""
+    choices: BuildChoices = field(default_factory=BuildChoices)
+    """Region, band scheme, preset and stages left out (`build.BuildChoices`)."""
+    keep_ui: bool = False
+    """Empty the open file instead of loading factory settings (the panel keeps its UI)."""
 
 
-def run(options: BuildOptions) -> dict[str, Any]:
-    """Builds the `.blend` and returns the report (also written beside it as JSON)."""
-    started = time.monotonic()
-    # Step 1: inputs and the plan.
-    document = json.loads(options.document.read_text(encoding="utf-8"))
-    _check_version(document)
-    source = open_source(options.package)
-    package = load_package(source)
-    plan = prepare(document, package)
-    look = worn_look(default_look(), plan.grid, source, plan.markings)
-    plan = _with_terrain(plan, package, document, options)
-    atlas = road_atlas(plan.grid, look.pack.textures["detail"].tile_m)
-    # Step 2: a clean scene, filled from the plan, baked into the atlas and saved.
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    road, physics = _populate(plan, atlas, look)
-    _dress(plan, package)
-    if options.bake:
-        hidden = [o for o in physics if o.get("stb_surface") in HIDDEN_IN_BAKE]
-        look = replace(look, ao=bake_ao(road, hidden))
-    plan = replace(plan, look=look)
-    options.output.parent.mkdir(parents=True, exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=str(options.output))
-    # Step 3: reopen what was saved and check the physics meshes and the road.
-    problems = verify(options.output, plan, baked=options.bake)
-    # Step 4: the polished AC package, written from the plan and read back to check.
-    # why: an earlier run's folder would make export_package refuse (exit 2 on a rerun);
-    # the input package is never removed, even when it sits where the output goes.
-    remove_earlier_export(options.output.parent, package.track_id, options.package)
-    export = export_package(plan, package, source, options.output.parent)
-    report = {
-        "output": options.output.name,
-        "aoAtlas": _atlas_report(atlas, look),
-        "trackId": document["meta"]["trackId"],
-        "roadChunks": len(plan.road),
-        "physicsMeshes": len(plan.physics),
-        "visualMeshes": len(shown_visuals(plan)),
-        **_dressing_meshes(plan),
-        "conform": asdict(plan.conform)
-        | {"passed": plan.conform.passed, "problems": plan.conform.problems},
-        "export": export.as_dict(),
-        "terrain": terrain_report(plan.terrain, export.problems),
-        "problems": problems,
-        "passed": plan.conform.passed and not problems and export.passed,
-        "seconds": round(time.monotonic() - started, 1),
-    }
-    report_path = options.output.with_suffix(".report.json")
-    report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
-    return report
-
-
-def _with_terrain(
-    plan: BuildPlan, package: TrackPackage, document: dict[str, Any], options: BuildOptions
-) -> BuildPlan:
-    """`plan` with the terrain round `package` (document heights, artefact) and scatter on it."""
-    sources = terrain_sources(document, options.document.parent, options.terrain)
-    return terrain_and_scatter(plan, package, sources)
-
-
-def _dressing_meshes(plan: BuildPlan) -> dict[str, int]:
+def dressing_meshes(plan: BuildPlan) -> dict[str, int]:
     """Meshes per Tier 2 dressing stage in the plan, for the build report (0 when absent)."""
     return {
         "edgeMeshes": len(plan.edges.meshes) if plan.edges else 0,
@@ -132,16 +62,7 @@ def _dressing_meshes(plan: BuildPlan) -> dict[str, int]:
     }
 
 
-def _dress(plan: BuildPlan, package: TrackPackage) -> None:
-    """Adds the plan's Tier 2 dressing: kerbs, barriers, terrain, run-off, scatter, props."""
-    edges.add_edges(plan)
-    terrain.add_terrain(plan, package)
-    runoff.add_runoff(plan)
-    scatter.add_scatter(plan)
-    props.add_props(plan)
-
-
-def _atlas_report(atlas: RoadAtlas, look: RoadLook) -> dict[str, Any]:
+def atlas_report(atlas: RoadAtlas, look: RoadLook) -> dict[str, Any]:
     """The AO atlas in the report: scale, wear size, and the darkest and mean AO if baked."""
     ao = look.ao
     report: dict[str, Any] = {
@@ -155,7 +76,7 @@ def _atlas_report(atlas: RoadAtlas, look: RoadLook) -> dict[str, Any]:
     return report
 
 
-def _check_version(document: dict[str, Any]) -> None:
+def check_version(document: dict[str, Any]) -> None:
     """Raises ValueError unless the document is stb-intermediate with a supported major."""
     schema = document.get("schema", {})
     major = int(str(schema.get("version", "-1")).split(".", 1)[0])
@@ -165,7 +86,7 @@ def _check_version(document: dict[str, Any]) -> None:
         )
 
 
-def _populate(
+def populate(
     plan: BuildPlan, atlas: RoadAtlas, look: RoadLook
 ) -> tuple[list[bpy.types.Object], list[bpy.types.Object]]:
     """Creates the road, physics and visual objects; returns (road, physics).

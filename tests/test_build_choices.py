@@ -12,9 +12,11 @@ from stb_plus.build import (
     STAGES,
     BuildChoices,
     ChoiceError,
+    ExportOptions,
     check_choices,
     choice_lists,
     chosen_document,
+    export_track,
     planned,
     prepare,
     without_stages,
@@ -31,7 +33,7 @@ from test_build_kn5_export import _document
 
 CHOLLA = (
     Path(__file__).resolve().parents[1]
-    / "contract/fixtures/cholla_ridge_r2/cholla_ridge.stb-intermediate.json"
+    / "contract/fixtures/cholla_ridge/cholla_ridge.stb-intermediate.json"
 )
 
 
@@ -150,3 +152,18 @@ def test_command_line_choices_round_trip():
     assert choices_from(spaced).skip == {"props", "edges"}
     with pytest.raises(ChoiceError, match="no stage lights"):
         choices_from(parser.parse_args(["--skip", "lights"]))
+
+
+def test_export_track_uses_the_chosen_preset_and_refuses_an_unknown_one(tmp_path):
+    # T-37, T-103: the preset is a build choice; an unknown name writes nothing.
+    source = write_folder(tmp_path / "src" / "demo", package_files())
+    low_options = ExportOptions(choices=BuildChoices(preset="low"))
+    low = export_track(_document(), source, tmp_path / "out", low_options)
+    assert low["export"]["preset"] == "low"
+    ultra = ExportOptions(choices=BuildChoices(preset="ultra"))
+    with pytest.raises(PresetError):
+        export_track(_document(), source, tmp_path / "out2", ultra)
+    assert not (tmp_path / "out2").exists()
+    lunar = ExportOptions(choices=BuildChoices(region="lunar"))
+    with pytest.raises(ChoiceError):
+        export_track(_document(), source, tmp_path / "out3", lunar)

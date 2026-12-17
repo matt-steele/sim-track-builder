@@ -14,7 +14,6 @@ from builders import package_files, write_folder
 from stb_plus.build import (
     ATLAS_PX,
     ROAD_GROUP,
-    BuildChoices,
     ExportOptions,
     RoadLook,
     default_look,
@@ -32,7 +31,7 @@ from stb_plus.build.output_check import coverage_problems, road_problems
 from stb_plus.core import decode_dds, load_package, open_source, parse_ini, read_kn5
 from stb_plus.core.source import FolderSource
 from stb_plus.csp import EXT_CONFIG, ext_config
-from stb_plus.presets import Preset, PresetError, default_preset, load_presets
+from stb_plus.presets import Preset, default_preset, load_presets
 from test_build_kn5_export import _document
 
 HIDDEN = frozenset({"1ROAD0"})
@@ -320,16 +319,4 @@ def test_export_uses_the_default_preset_unless_told(exported, tmp_path):
     assert report.preset == load_presets().default
     road = next(g for g in after.models[0].kn5.root.children if g.name == ROAD_GROUP)
     assert {(n.mesh.lod_in, n.mesh.lod_out) for n in road.children} == {(0.0, 0.0)}
-    source = write_folder(tmp_path / "src2" / "demo", package_files())
-    low = export_track(
-        _document(), source, tmp_path / "out2", ExportOptions(choices=BuildChoices(preset="low"))
-    )
-    assert low["export"]["preset"] == "low"
-    with pytest.raises(PresetError):
-        export_track(
-            _document(),
-            source,
-            tmp_path / "out3",
-            ExportOptions(choices=BuildChoices(preset="ultra")),
-        )
-    assert not (tmp_path / "out3").exists()
+    # Picking a preset by name: test_build_choices.
