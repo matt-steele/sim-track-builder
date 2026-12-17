@@ -14,6 +14,7 @@ from builders import package_files, write_folder
 from stb_plus.build import (
     ATLAS_PX,
     ROAD_GROUP,
+    BuildChoices,
     ExportOptions,
     RoadLook,
     default_look,
@@ -320,8 +321,15 @@ def test_export_uses_the_default_preset_unless_told(exported, tmp_path):
     road = next(g for g in after.models[0].kn5.root.children if g.name == ROAD_GROUP)
     assert {(n.mesh.lod_in, n.mesh.lod_out) for n in road.children} == {(0.0, 0.0)}
     source = write_folder(tmp_path / "src2" / "demo", package_files())
-    low = export_track(_document(), source, tmp_path / "out2", ExportOptions(preset="low"))
+    low = export_track(
+        _document(), source, tmp_path / "out2", ExportOptions(choices=BuildChoices(preset="low"))
+    )
     assert low["export"]["preset"] == "low"
     with pytest.raises(PresetError):
-        export_track(_document(), source, tmp_path / "out3", ExportOptions(preset="ultra"))
+        export_track(
+            _document(),
+            source,
+            tmp_path / "out3",
+            ExportOptions(choices=BuildChoices(preset="ultra")),
+        )
     assert not (tmp_path / "out3").exists()

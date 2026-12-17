@@ -3,7 +3,8 @@
     stb-plus validate DOCUMENT.json [--contract DIR]
     stb-plus inspect TRACK_FOLDER_OR_ZIP
     stb-plus export DOCUMENT.json TRACK_FOLDER_OR_ZIP OUT_DIR [--contract DIR] [--replace]
-        [--preset low|medium|high] [--terrain ARTEFACT_DIR | --no-terrain]
+        [--region R] [--bands B] [--preset low|medium|high] [--skip STAGE,...]
+        [--terrain ARTEFACT_DIR | --no-terrain]
     stb-plus ingest DOCUMENT.json [--cache DIR] [--spacing M] [--margin M]
     stb-plus compat TRACK_FOLDER_OR_ZIP [--profile ID ...] [--profiles DIR]
 
@@ -22,6 +23,7 @@ from typing import TextIO
 
 from stb_plus import __version__
 from stb_plus.build import ExportOptions, export_track, terrain_sources
+from stb_plus.cli_choices import add_choice_arguments, choices_from
 from stb_plus.compat import ERROR, PROFILES_DIR, check_package, load_profiles
 from stb_plus.contract import load_pin, validate_document
 from stb_plus.core import BUILTIN_SURFACES, classify_mesh, load_package, open_source
@@ -35,7 +37,6 @@ from stb_plus.ingest import (
     run_ingest,
     summary,
 )
-from stb_plus.presets import PRESET_NAMES
 
 EXIT_OK, EXIT_FAILED, EXIT_ERROR = 0, 1, 2
 """Process exit codes."""
@@ -63,9 +64,7 @@ def build_parser() -> argparse.ArgumentParser:
     export.add_argument(
         "--replace", action="store_true", help="remove an earlier export of the track first"
     )
-    export.add_argument(
-        "--preset", choices=PRESET_NAMES, help="LOD distances and budgets (default: the config's)"
-    )
+    add_choice_arguments(export)
     terrain = export.add_mutually_exclusive_group()
     terrain.add_argument(
         "--terrain", type=Path, help="ingest artefact folder for real heights and land cover"
@@ -139,8 +138,8 @@ def run_inspect(package_path: Path, out: TextIO) -> int:
 def run_export(args: argparse.Namespace, out: TextIO) -> int:
     """Validates the document, then writes and checks the polished package.
 
-    `args` carries `document`, `package`, `out`, `contract`, `replace`, `preset`,
-    `terrain` (artefact folder or None) and `no_terrain`. Prints the report as
+    `args` carries `document`, `package`, `out`, `contract`, `replace`, the choices
+    (`cli_choices`), `terrain` (artefact folder or None) and `no_terrain`. Prints the report as
     JSON; the exit code says whether the document, the road and the output passed.
     """
     # Step 1: an invalid document stops the export before anything is written.
@@ -151,7 +150,7 @@ def run_export(args: argparse.Namespace, out: TextIO) -> int:
     sources = None
     if not args.no_terrain:
         sources = terrain_sources(document, args.document.parent, args.terrain)
-    options = ExportOptions(replace=args.replace, preset=args.preset, terrain=sources)
+    options = ExportOptions(replace=args.replace, choices=choices_from(args), terrain=sources)
     report = export_track(document, args.package, args.out, options)
     out.write(json.dumps(report, indent=2) + "\n")
     return EXIT_OK if report["passed"] else EXIT_FAILED
