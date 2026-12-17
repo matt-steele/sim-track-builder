@@ -2,7 +2,7 @@
 
 **Done when:** After tracing a circuit that had a pit lane, the pit lane stands on the same straight as the automatic start line and grid
 
-**Status:** in progress
+**Status:** merged (PR #372)
 
 ## What exists now
 
