@@ -83,7 +83,12 @@ jobs:
           key: visual-base-${{ github.event.pull_request.base.sha }}
       - name: Check out the base commit when no cached pictures exist
         if: github.event_name == 'pull_request' && steps.base.outputs.cache-hit != 'true'
-        run: git worktree add ../base-tree "$BASE_SHA"
+        # why: the base tree shares the workspace's .blender, so Blender is fetched (and
+        # cached) once for both builds.
+        run: |
+          git worktree add ../base-tree "$BASE_SHA"
+          mkdir -p .blender
+          ln -s "$PWD/.blender" ../base-tree/.blender
       - name: Build the base commit and render its pictures
         if: github.event_name == 'pull_request' && steps.base.outputs.cache-hit != 'true'
         uses: ./.github/actions/build-cholla
