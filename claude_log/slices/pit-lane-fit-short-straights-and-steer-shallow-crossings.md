@@ -11,7 +11,7 @@
 
 ## Follow-ups
 
-- None.
+- Boxes are now trimmed to the body on every straight (review sweep, 142 to 249 m used to warn BoxesDontFit).
 
 ## Wrap-up
 

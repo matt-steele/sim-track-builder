@@ -43,7 +43,7 @@ fn blend_length_m(step_m: f64) -> f64 {
 
 /// How many boxes a body `body_m` long holds with the first `first_m` from each end and
 /// `spacing_m` between, at least one.
-fn boxes_that_fit(body_m: f64, first_m: f64, spacing_m: f64) -> usize {
+pub(super) fn boxes_that_fit(body_m: f64, first_m: f64, spacing_m: f64) -> usize {
     let room = (body_m - 2.0 * first_m).max(0.0);
     // Truncation is the point: whole boxes only.
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]

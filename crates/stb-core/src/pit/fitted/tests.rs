@@ -113,7 +113,7 @@ fn short_straight(length_m: f64) -> (TrackSpec, Layout) {
 #[test]
 fn a_short_straight_is_squeezed_to_fit_without_warnings() {
     // 100 m and the 48 m preset's length: fewer boxes, no tapers, nothing overshooting.
-    for length in [100.0, 80.0, 60.0, 48.0] {
+    for length in [200.0, 150.0, 100.0, 80.0, 60.0, 48.0] {
         let (spec, track) = short_straight(length);
         let pit = PitLaneSpec::fitted(&spec, &ids(), &track, 0, Side::Right);
         let shape = build_pit(&pit, &ids(), &track).unwrap();

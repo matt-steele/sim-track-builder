@@ -10,6 +10,7 @@ mod mirror;
 mod squeeze;
 
 pub use mirror::mirrored;
+use squeeze::boxes_that_fit;
 pub use squeeze::squeezed;
 
 pub(super) use super::build::MIN_BLEND_RADIUS_M;
@@ -152,6 +153,13 @@ impl PitLaneSpec {
             };
             (base, room) = (squeezed.spec, squeezed.room_m);
         }
+        // Step 1c: more boxes than the body holds are dropped, so a fresh lane never warns of them.
+        let body_m = to - from - 2.0 * room;
+        base.boxes.count = base.boxes.count.min(boxes_that_fit(
+            body_m,
+            base.boxes.first_m,
+            base.boxes.spacing_m,
+        ));
         let wanted = boxes_need_m(&base.boxes);
         let room_left = (from + room, to - room);
         // Step 2: the body's centre line, a gap and half its width off the road's edge.
