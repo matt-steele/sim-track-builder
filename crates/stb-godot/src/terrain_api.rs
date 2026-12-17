@@ -94,8 +94,7 @@ impl TerrainPreview {
         self.terrain.kerb_arrays().iter().map(arrays_dict).collect()
     }
 
-    /// The kerb texture for the kerbs' colour patterns (T-234) at `side` pixels, as
-    /// `width`, `height` and `rgba`; empty without kerbs. Put it on the kerb material.
+    /// The kerb colour-pattern texture (T-234) at `side` pixels as an image dictionary.
     #[func]
     fn kerb_texture(&self, side: i64) -> VarDictionary {
         (self.terrain.kerb_texture(side)).map_or_else(VarDictionary::new, |i| image_dict(&i))
