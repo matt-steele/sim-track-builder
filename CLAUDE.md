@@ -32,6 +32,7 @@ scripts/context.sh kn5 schema   # plus only the log lines on your topic
 | `src/stb_plus/cli.py` | `stb-plus validate`, `stb-plus inspect`, `stb-plus export`, `stb-plus compat` and `stb-plus ingest`. |
 | `scripts/blender/` | `pins.env` (pinned Blender and checksum), `fetch.sh`, `build.sh`, `snapshot.sh`, `preview.sh` and their Blender entry scripts. |
 | `assets/packs/` | Style packs (CC0 textures), each with its licence file and `pack.json`; checked by `scripts/checks/licences.py`, rebuilt by `scripts/assets/build_pack.py`. |
+| `assets/reference/` | Reference imagery for look development: CC0 or own-work photos by topic (`road`, `kerbs`, `signage`, `terrain`, `vegetation`, ...) and region, links to imagery that may not be committed, and what to look for in each; `manifest.json` checked by `scripts/checks/reference.py` (`--list TOPIC REGION` to draw from it). Matt's own pictures go in `reference/` in the project files, never committed. |
 | `assets/library/` | The asset library: `catalogue.json` of material recipes and its CC0 packs (`packs/`); checked by `scripts/checks/library.py` and the licence check. Research behind it in `docs/reference/`. |
 | `profiles/` | One compatibility profile per loader (`ac1.json`, `formula_libre.json`): what it reads, each value marked `confirmed` or not. |
 | `scripts/` | Chores and repository checks (`scripts/checks/`). |
