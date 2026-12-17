@@ -1,0 +1,64 @@
+---
+name: deliver-slice
+description: After a slice's PRs merge (or after a batch), build the fixtures from main, render the standard views, deliver the zipped AC package and pictures to the project files, then update the tracker and feature doc. Use instead of building, zipping and copying by hand.
+---
+
+# Deliver a merged slice
+
+One command does the build, the renders, the zip, the naming and the record. Do not
+build, zip, rename or copy delivery files by hand: the script's names and record are
+what later deliveries compare against.
+
+## 1. Build and deliver (about 25 minutes, run it in the foreground with a long timeout)
+
+```sh
+git fetch origin main && git checkout --detach origin/main
+apt-get install -y libegl1 >/dev/null 2>&1 || true   # previews need EGL (Mesa llvmpipe)
+scripts/deliver.sh "<Feature>: <outcome>" --to /mnt/project-files/
+```
+
+- `--fixture <name>` picks another fixture from `scripts/deliver.json` (default `cholla`).
+  Deliver every fixture listed there that the slice affects, one run each.
+- The script refuses when HEAD is not a clean `origin/main`; `--allow-branch` only for a
+  preview before merge, and say so in the report.
+- It prints `ok build`, `ok preview`, the delivery folder, two summary lines and the files.
+  On `FAIL` it prints the log's tail; the full log is in `out/deliver/<fixture>/`.
+
+The folder `/mnt/project-files/<slice slug>/` then holds:
+
+| File | What |
+| --- | --- |
+| `<track>_ac_main_<sha7>.zip` | The AC package, one top folder, as AC installers expect |
+| `<track>_<view>_main_<sha7>.png` | Aerial and five chase views (EEVEE preview of the kn5) |
+| `<track>_report_main_<sha7>.json` | The build report |
+| `delivery-<fixture>.md` / `.json` | Numbers, file hashes, and what changed since the last delivery of that fixture |
+
+## 2. Report
+
+Read `delivery-<fixture>.md` (not the build report) and attach the zip and pictures with
+`post_message` `attached_outputs`. Lead with the outcome; quote the "Changed since"
+lines when there are any, and explain any that are not what the slice intended.
+
+## 3. Tracker (Google Sheet, tab `Tasks`)
+
+Columns: A ID, B Title, C Milestone, D Slice, E Requirements, F Status, G Queue, H Next,
+I Waiting on, J PR, K Owner, L Notes, M Updated.
+
+1. Read only column A (`Tasks!A1:A300`) and find each ticket's row by its id. Never guess
+   a row number or reuse an id.
+2. Write single cells by column letter: F `Done`, J the PR numbers (`#84, #85`), L one
+   sentence (`Merged <d Mon>. <what it does>.`), M today's date (`YYYY-MM-DD`).
+3. New ticket (follow-up): id = highest `T-n` plus one, written into the first empty row
+   after the last id (check that row is empty first), never appended.
+4. Read the written row back and check it.
+
+## 4. Feature doc (Google Doc)
+
+Update only the section of the feature the slice belongs to: what now exists, the
+requirement IDs it meets, and follow-ups with their ticket ids. Keep it short.
+
+## 5. Wrap up
+
+Keep the slice note (`log/slices/<slug>.md`) current with the delivered numbers in a
+docs PR from a fresh branch if anything changed. Resolve the thread once every PR is
+merged and the delivery is posted.
