@@ -27,6 +27,7 @@ from stb_plus.terrain.heights import smoothstep
 from stb_plus.terrain.noise import fbm
 from stb_plus.terrain.paint import MacroFrame, outside_distance
 from stb_plus.terrain.relief import Relief, box_mean, upsample
+from stb_plus.terrain.verge import VERGE_SHADE, VERGE_WEIGHT, Verges, verge_strength
 
 NEAR_SHARE = 0.6
 """Weight of the near layer on the editor's ground; land cover shares the rest."""
@@ -54,6 +55,8 @@ WARMTH_WAVELENGTHS_M = (250.0, 60.0)
 """Feature sizes of the macro's warm/cool noise, metres."""
 WARMTH_AMPLITUDE = 0.05
 """Largest shift of red against blue from the warmth noise, as a share."""
+BARE = LAYERS.index("bare")
+"""Mask channel of the bare layer, which worn road shoulders show."""
 MACRO_SEED = 1000
 """Seed offset of the macro's noise, apart from the layer patches' seeds."""
 
@@ -68,6 +71,7 @@ class GroundField:
         relief: heights and ambient light of the ground.
         tint: (r, g, b) multipliers of the macro, the region's overall cast (1, 1, 1: none).
         seed: seed of every noise field, so a track can be varied on purpose.
+        verges: the service roads whose shoulders are worn bare, or None.
 
     """
 
@@ -76,11 +80,19 @@ class GroundField:
     relief: Relief
     tint: tuple[float, float, float] = (1.0, 1.0, 1.0)
     seed: int = 0
+    verges: Verges | None = None
+
+    def worn(self, frame: MacroFrame, side: int) -> np.ndarray:
+        """(side, side) strength of the worn road shoulders over `frame`; zeros without roads."""
+        if self.verges is None:
+            return np.zeros((side, side))
+        return verge_strength(self.verges, frame, side, self.seed)
 
     def mask(self, frame: MacroFrame, side: int) -> np.ndarray:
         """uint8 (side, side, 4) layer weights over `frame`, row 0 at v = 0; each sums to 255."""
         weights = base_weights(self, frame, side)
         weights = weights + PATCH_WEIGHT * patches(*frame.texel_axes(side), self.seed)
+        weights[..., BARE] += VERGE_WEIGHT * self.worn(frame, side)
         weights /= weights.sum(axis=2, keepdims=True)
         return np.asarray(np.clip(np.rint(weights * 255.0), 0, 255).astype(np.uint8))
 
@@ -92,6 +104,7 @@ class GroundField:
         warmth = WARMTH_AMPLITUDE * fbm(xs, zs, WARMTH_WAVELENGTHS_M, seed + 1)
         x, z = np.meshgrid(xs, zs)
         grey = MACRO_MEAN * brightness * self.relief.light_at(x, z)
+        grey *= 1.0 - VERGE_SHADE * self.worn(frame, side)
         rgb = np.stack([grey * (1.0 + warmth), grey, grey * (1.0 - warmth)], axis=2)
         rgb *= np.asarray(self.tint, dtype=np.float64)
         return np.asarray(np.clip(np.rint(rgb * 255.0), 0, 255).astype(np.uint8))

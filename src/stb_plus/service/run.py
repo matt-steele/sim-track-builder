@@ -1,7 +1,8 @@
 """The service road build: route, cross-sections, meshes, and the check on the result.
 
 `build_service` routes the road behind the barriers on the built track, lays each
-piece on the ground and cuts it into meshes of a few chunks each. The build keeps
+piece on the ground and cuts it into meshes of a few chunks each; once the props are
+placed, `with_spurs` adds an access spur out to each marshal post it can reach. The build keeps
 the laid cross-sections, so the dressing can keep props and scatter off the road
 (`triangles`), the run-off can draw it (`roads`, `centre`) and the check can probe
 the result against the same ground and keep-out it was laid on.
@@ -9,7 +10,7 @@ the result against the same ground and keep-out it was laid on.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -18,11 +19,13 @@ from stb_plus.scatter import GroundProbe
 from stb_plus.service.ribbon import chunk_rows, cross_sections, grid_triangles, kn5_vertices, upward
 from stb_plus.service.route import RouteSite, length_of, route
 from stb_plus.service.settings import SETTINGS, ServiceSettings
+from stb_plus.service.spurs import Posts, SpurSite, spurs
 
 NAME_FORMAT = SERVICE.prefix + "{:03d}"
 """Name of each service road mesh: the surface's prefix and a running number."""
 MAX_LIFT_M = 0.3
-"""Highest a road vertex may stand above the ground under it before the check flags it."""
+"""Highest a road vertex may stand above the ground under it (and deepest a skirt may
+sink below it) before the check flags it."""
 
 
 @dataclass(frozen=True)
@@ -31,9 +34,12 @@ class ServiceBuild:
 
     Attributes:
         lines: each piece's plan centreline (n, 2).
-        sections: each piece's laid cross-sections (rows, columns, 3), kn5 frame.
+        sections: each piece's laid cross-sections (rows, columns + 2, 3), kn5 frame;
+            the first and last columns are the skirts sunk into the ground.
         roads: the meshes, a few chunks each, for the run-off to draw.
         settings: what the roads were routed and laid with.
+        spurs: how many of the pieces (the last ones) are access spurs to marshal posts.
+        skipped_spurs: marshal posts that got no spur.
 
     """
 
@@ -41,6 +47,18 @@ class ServiceBuild:
     sections: tuple[np.ndarray, ...] = field(repr=False)
     roads: tuple[RoadMesh, ...] = field(repr=False)
     settings: ServiceSettings = SETTINGS
+    spurs: int = 0
+    skipped_spurs: int = 0
+
+    @property
+    def half_widths(self) -> np.ndarray:
+        """(n,) the road's half width at each point of `centre`: the spurs are narrower."""
+        main = len(self.lines) - self.spurs
+        widths = [
+            np.full(len(line), self.settings.width_m if i < main else self.settings.spur_width_m)
+            for i, line in enumerate(self.lines)
+        ]
+        return np.concatenate(widths) / 2.0 if widths else np.zeros(0)
 
     @property
     def length_m(self) -> float:
@@ -73,17 +91,26 @@ class ServiceBuild:
 def piece_problems(
     section: np.ndarray, index: int, probes: tuple[GroundProbe, GroundProbe]
 ) -> list[str]:
-    """Problems of piece `index`'s cross-sections against the (ground, keep-out) probes."""
+    """Problems of piece `index`'s cross-sections against the (ground, keep-out) probes.
+
+    The first and last columns are the skirts, which must sink into the ground (by at
+    most `MAX_LIFT_M`); the road between them must stand on it.
+    """
     ground, keepout = probes
     points = section.reshape(-1, 3)
     under = ground.probe(points[:, 0], points[:, 2]).height
-    gap = points[:, 1] - under
+    gap = (points[:, 1] - under).reshape(section.shape[:2])
+    road, skirts = gap[:, 1:-1], gap[:, [0, -1]]
     name = f"service road piece {index}"
     problems = []
     if np.isnan(under).any():
         problems.append(f"{name}: {int(np.isnan(under).sum())} vertices off the ground")
-    elif gap.min() < 0.0 or gap.max() > MAX_LIFT_M:
-        problems.append(f"{name}: {gap.min():.2f} to {gap.max():.2f} m above the ground")
+    elif road.min() < 0.0 or road.max() > MAX_LIFT_M:
+        problems.append(f"{name}: {road.min():.2f} to {road.max():.2f} m above the ground")
+    elif skirts.max() > 0.0 or skirts.min() < -MAX_LIFT_M:
+        problems.append(
+            f"{name}: skirts {skirts.min():.2f} to {skirts.max():.2f} m from the ground"
+        )
     if keepout.probe(points[:, 0], points[:, 2]).hit.any():
         problems.append(f"{name} lies over a drivable or run-off surface")
     return problems
@@ -99,6 +126,26 @@ def build_service(
     for section in sections:
         roads += road_meshes(section, settings, len(roads))
     return ServiceBuild(tuple(lines), sections, tuple(roads), settings)
+
+
+def with_spurs(service: ServiceBuild, posts: Posts, site: SpurSite) -> ServiceBuild:
+    """`service` with an access spur to each of `posts` that can have one (see `spurs`).
+
+    The spurs are appended as pieces of their own, numbered after the roads' meshes.
+    """
+    main = service.lines[: len(service.lines) - service.spurs]
+    found, skipped = spurs(main, posts, site, service.settings)
+    roads = list(service.roads)
+    for spur in found:
+        roads += road_meshes(spur.section, service.settings, len(roads))
+    return replace(
+        service,
+        lines=service.lines + tuple(spur.line for spur in found),
+        sections=service.sections + tuple(spur.section for spur in found),
+        roads=tuple(roads),
+        spurs=service.spurs + len(found),
+        skipped_spurs=service.skipped_spurs + skipped,
+    )
 
 
 def road_meshes(section: np.ndarray, settings: ServiceSettings, first: int) -> list[RoadMesh]:

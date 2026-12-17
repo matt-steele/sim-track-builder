@@ -21,6 +21,7 @@ from stb_plus.terrain.field import GridField
 from stb_plus.terrain.heights import HeightModel, Seam, Spots, terrain_heights
 from stb_plus.terrain.pockets import ON_HULL_M, hull_gap, pocket_triangles
 from stb_plus.terrain.rings import Ring, border_ring, convex_hull, grown_ring, perimeter, zipper
+from stb_plus.terrain.verge import Verges
 
 DEFAULT_REACH_M = 1200.0
 """How far the terrain reaches beyond the editor's ground, metres."""
@@ -67,11 +68,13 @@ class TerrainSources:
     Attributes:
         heights: the document's heightmap (`heightmap_field`), or None.
         artefact: the ingest artefact (real heights and land cover), or None.
+        verges: the service roads whose shoulders the ground is worn along, or None.
 
     """
 
     heights: GridField | None = None
     artefact: TerrainArtefact | None = None
+    verges: Verges | None = None
 
 
 @dataclass(frozen=True)

@@ -10,7 +10,8 @@ ground. Like the first placement (`track_dressing`), it keeps clear of the place
 footprints and off the service roads.
 
 The ground is painted with the same region's terrain pack, so a desert scatter
-never stands on green ground (`terrain_and_scatter`).
+never stands on green ground (`terrain_and_scatter`), and its shoulders are worn
+bare along the service roads (`service_verges`).
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ from stb_plus.build.scatter_site import GroundExtras, scatter_site
 from stb_plus.build.terrain_plan import painted_part, prepare_terrain
 from stb_plus.core import TrackPackage, triangles_of
 from stb_plus.scatter import regional_scatter
-from stb_plus.terrain import TerrainBuild, TerrainOptions, TerrainSources
+from stb_plus.terrain import TerrainBuild, TerrainOptions, TerrainSources, Verges
 
 
 def terrain_extras(terrain: TerrainBuild) -> GroundExtras:
@@ -56,6 +57,13 @@ def with_terrain_scatter(plan: BuildPlan, package: TrackPackage) -> BuildPlan:
     return replace(plan, scatter=regional_scatter(choice.tags if choice else (), site))
 
 
+def service_verges(plan: BuildPlan) -> Verges | None:
+    """The plan's service roads as the ground's worn shoulders; None without roads."""
+    if plan.service is None or not plan.service.lines:
+        return None
+    return Verges(plan.service.centre.points, plan.service.half_widths)
+
+
 def terrain_and_scatter(
     plan: BuildPlan,
     package: TrackPackage,
@@ -71,6 +79,7 @@ def terrain_and_scatter(
     terrain's land cover, settles on another region, the ground is painted again.
     """
     first = scatter_region(plan)
+    sources = replace(sources, verges=service_verges(plan))
     part = prepare_terrain(package, sources, options, first)
     plan = with_terrain_scatter(replace(plan, terrain=part), package)
     final = scatter_region(plan)

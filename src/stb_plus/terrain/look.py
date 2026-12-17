@@ -113,7 +113,7 @@ def paint_terrain(
     frame = terrain_frame(xz, anchor, look.pack.textures[NORMAL_ROLE].tile_m)
     relief = ground_relief(frame, np.vstack([terrain.positions, ground]), side)
     cover = replace(terrain.land_cover, unknown_layer=look.unknown_layer)
-    field_ = GroundField(terrain.hull, cover, relief, look.tint)
+    field_ = GroundField(terrain.hull, cover, relief, look.tint, verges=look.verges)
     # Step 2: the terrain's mask, macro and material.
     mask = field_.mask(frame, side)
     textures = painted_textures((MASK_NAME, MACRO_NAME), mask, field_.macro(frame, side))

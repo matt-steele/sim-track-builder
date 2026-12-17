@@ -1,4 +1,4 @@
-"""Service roads: routed behind the barriers, laid on the ground, drawn as run-off (T-64).
+"""Service roads: routed behind the barriers, laid on the ground, drawn as run-off (T-64, T-84).
 
 Covers FR-25 (trackside detail from real-track rules), FR-22 (the road's own check,
 proven on broken input) and FR-9 (CC0 library asphalt).
@@ -168,16 +168,21 @@ def test_route_lays_a_closed_ring_behind_the_road():
     assert route(site, s, replace(SETTINGS, min_piece_m=1e5)) == []
 
 
-def test_cross_sections_stand_on_the_ground_with_the_lift():
+def test_cross_sections_stand_on_the_ground_with_the_lift_and_sink_their_skirts():
     ground = GroundProbe(_sheet(50.0, y=3.0, tilt=0.1))
     line = np.array([[0.0, 0.0], [0.0, 10.0], [0.0, 20.0]])
     sections = cross_sections(line, ground, SETTINGS)
-    assert sections.shape == (3, SETTINGS.columns, 3)
-    assert np.allclose(np.ptp(sections[0, :, 0]), SETTINGS.width_m)
+    assert sections.shape == (3, SETTINGS.columns + 2, 3)
+    road = sections[:, 1:-1]
+    assert np.allclose(np.ptp(road[0, :, 0]), SETTINGS.width_m)
+    assert np.allclose(np.ptp(sections[0, :, 0]), SETTINGS.width_m + 2 * SETTINGS.skirt_m)
     under = 3.0 + 0.1 * sections[..., 0]
     gap = sections[..., 1] - under
-    assert gap.min() >= SETTINGS.lift_m - 1e-9
-    assert gap.max() <= SETTINGS.lift_m + 0.1 * SETTINGS.footprint_m + 1e-9
+    assert gap[:, 1:-1].min() >= SETTINGS.lift_m - 1e-9
+    assert gap[:, 1:-1].max() <= SETTINGS.lift_m + 0.1 * SETTINGS.footprint_m + 1e-9
+    # The road's edges sit on the ground at their own spot, even uphill on a cross slope.
+    assert gap[:, [1, -2]] == pytest.approx(np.full((3, 2), SETTINGS.lift_m))
+    assert gap[:, [0, -1]] == pytest.approx(np.full((3, 2), -SETTINGS.sink_m))
     with pytest.raises(ValueError, match="no ground"):
         cross_sections(line + 500.0, ground, SETTINGS)
 
@@ -223,16 +228,24 @@ def test_build_service_makes_meshes_the_runoff_draws():
     assert service_surface([], TrackEdges(np.zeros((0, 2)), np.zeros(0))) is None
 
 
-def test_piece_problems_flag_off_ground_floating_and_keepout():
+def test_piece_problems_flag_off_ground_floating_skirts_and_keepout():
     ground = GroundProbe(_sheet(20.0))
     keepout = GroundProbe(_sheet(2.0, y=0.0))
-    section = np.array([[[10.0, 0.04, 10.0], [12.0, 0.04, 10.0]]])
+    section = np.array(
+        [[[9.0, -0.05, 10.0], [10.0, 0.04, 10.0], [12.0, 0.04, 10.0], [13.0, -0.05, 10.0]]]
+    )
     assert piece_problems(section, 0, (ground, GroundProbe(np.zeros((0, 3, 3))))) == []
     probes = (ground, keepout)
     assert "above the ground" in piece_problems(section + np.array([0, 1.0, 0]), 0, probes)[0]
     assert "off the ground" in piece_problems(section + np.array([50.0, 0, 0]), 1, probes)[0]
-    over = np.array([[[0.0, 0.04, 0.0], [1.0, 0.04, 0.0]]])
-    assert "drivable" in piece_problems(over, 2, (ground, keepout))[0]
+    proud = section.copy()
+    proud[0, 0, 1] = 0.1
+    assert "skirts" in piece_problems(proud, 3, probes)[0]
+    deep = section.copy()
+    deep[0, -1, 1] = -1.0
+    assert "skirts" in piece_problems(deep, 3, probes)[0]
+    over = section - np.array([10.0, 0.0, 10.0])
+    assert "drivable" in piece_problems(over, 2, (ground, keepout))[-1]
 
 
 def test_road_mesh_chunks_join_into_one_runoff_mesh():
