@@ -14,6 +14,22 @@ scripts/context.sh kerb T-020      # the rules, plus only the status, decisions 
 `claude_log/PROJECT_CONTEXT.md` and `DECISIONS.md` are long. Read them whole only when the
 task is about the log itself. For binary format work also read `claude_log/AC1_FORMAT_NOTES.md`.
 
+## Keep the context small (cache reads are most of our token use)
+
+Every turn re-reads the whole conversation so far, so what enters the context early is paid
+for again on every later turn. A big read near the start of a thread costs more than a big read at the end.
+
+- Ask `scripts/context.sh` for one or two specific words (a ticket id beats `pit`). It cuts each
+  decision and slice note and shows the latest matches; open a file only for the entry you need.
+- Never `cat` or read whole logs, `DECISIONS.md`, `PROJECT_CONTEXT.md`, CI logs or command output.
+  Use `grep -n`, `sed -n 'a,bp'`, `Read` with offset/limit, and `| tail -30` on builds and tests.
+- Use the chore scripts below (`check-all.sh`, `ci-failures.sh`): they print a few lines. Do not run
+  raw `cargo test` or `gh run view --log` and read the lot.
+- Re-run only what failed. Do not re-read a file you just edited.
+- Do not fetch or paste screenshots and images unless the task needs to see them.
+- A thread that has run a long time, or needed 3 CI fix loops, should write its slice note and hand over
+  to a fresh thread (`claude_log/threads/README.md`) rather than carry its history forward.
+
 ## Commands (one per chore; each prints a few lines, not a log)
 
 | Chore | Command |

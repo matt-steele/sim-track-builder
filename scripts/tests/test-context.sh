@@ -112,6 +112,29 @@ test_context_notes() {
   assert_eq "notes no match" "" "$(context_notes "$work" pitlane)"
 }
 
+test_context_clip_sections() {
+  local input out
+  input=$(printf '## One\naaaaaaaaaa\n## Two\nbbbbbbbbbb\n## Three\ncc\n')
+  # Only the last two sections are kept, and the older one is counted.
+  out=$(context_clip_sections 100 2 <<<"$input")
+  assert_eq "clip keeps latest" 2 "$(grep -c '^## ' <<<"$out")"
+  assert_eq "clip counts older" "[1 older matching sections not shown; grep DECISIONS.md]" "$(head -1 <<<"$out")"
+  # A section longer than the byte limit is cut and says so.
+  out=$(context_clip_sections 12 9 <<<"$input")
+  assert_eq "clip long section" 2 "$(grep -c 'cut; grep' <<<"$out")"
+}
+
+test_context_decisions_clipped() {
+  local out
+  out=$(CONTEXT_SECTIONS_SHOWN=1 context_decisions "$work/DECISIONS.md" slice)
+  assert_eq "decisions show latest only" "## Walls slice" "$(grep '^## ' <<<"$out")"
+}
+
+test_context_notes_clipped() {
+  assert_eq "notes cut by size" "# Kerb p" "$(CONTEXT_NOTE_BYTES=8 context_notes "$work" kerb | head -1)"
+  assert_eq "notes cap count" "1" "$(CONTEXT_NOTES_SHOWN=1 context_notes "$work" kerb armco | grep -c 'more matching notes')"
+}
+
 # Every helper in the library must have a test_<name> here (the scripts' version of
 # the 100% function coverage gate the Rust and GDScript code have).
 for fn in $(bash -c ". '$here/../lib/context.sh' && declare -F" | awk '{ print $3 }'); do
