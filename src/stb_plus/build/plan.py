@@ -26,6 +26,7 @@ from stb_plus.build.road import RoadGrid, chunk_rows, grid_faces, road_grid
 from stb_plus.build.road_look import RoadLook
 from stb_plus.build.scatter_site import track_scatter
 from stb_plus.core import BUILTIN_SURFACES, TrackPackage, classify_mesh
+from stb_plus.presets import Preset
 from stb_plus.scatter import ScatterBuild
 
 ROAD_NAME_FORMAT = "road_{:03d}"
@@ -51,6 +52,7 @@ class BuildPlan:
     `look` is what the road is drawn with; None means the default pack, unbaked.
     `edges` holds the kerbs and barriers (kn5 frame) and the physics they cover.
     `scatter` holds the merged rocks, shrubs and grass (kn5 frame) and their pack.
+    `preset` gives the LOD distances and budgets; None means the config's default.
     """
 
     road: list[MeshData]
@@ -62,6 +64,7 @@ class BuildPlan:
     look: RoadLook | None = None
     edges: EdgeBuild | None = None
     scatter: ScatterBuild | None = None
+    preset: Preset | None = None
 
 
 def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:

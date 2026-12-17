@@ -11,10 +11,11 @@ written folder is then read back and checked (`output_problems`).
 from __future__ import annotations
 
 import shutil
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
+from stb_plus.budgets import budget_problems, budget_report, package_cost
 from stb_plus.build.kn5_edges import with_edges
 from stb_plus.build.kn5_export import polished_models, replaced_meshes
 from stb_plus.build.kn5_road import ROAD_GROUP
@@ -25,6 +26,7 @@ from stb_plus.build.plan import BuildPlan, prepare
 from stb_plus.build.road_look import default_look, licence_files
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
 from stb_plus.csp import csp_files
+from stb_plus.presets import default_preset, load_presets, with_lods
 
 MODELS_INI = "models.ini"
 """File an AC track folder may carry; with `<track id>.kn5` it marks an earlier export."""
@@ -32,6 +34,16 @@ KN5_SUFFIX = ".kn5"
 """Suffix of the main model, named after the track (and so after its folder)."""
 CSP_ALIASES = {ROAD_GROUP: "ROAD"}
 """The polished road's chunks (`polish_road_000`, ...) draw road, for the CSP config."""
+
+
+@dataclass(frozen=True)
+class ExportOptions:
+    """How `export_track` runs: whether to replace an earlier export, and the preset."""
+
+    replace: bool = False
+    """Remove an earlier export of the track in the output folder first."""
+    preset: str | None = None
+    """Preset name (`low`, `medium`, `high`); None means the config's default."""
 
 
 @dataclass(frozen=True)
@@ -47,6 +59,10 @@ class ExportReport:
     """Whether the road's diffuse carries baked AO (the Blender build) or neutral white."""
     edge_meshes: int = 0
     """Kerb and barrier meshes added to the kn5."""
+    preset: str = ""
+    """The preset whose LOD distances (and budgets) the export used."""
+    budget: dict[str, Any] = field(default_factory=dict)
+    """The package's draw cost against the preset's budgets (`budget_report`)."""
     scatter: dict[str, int] = field(default_factory=dict)
     """Scatter instances placed per kind."""
 
@@ -64,6 +80,8 @@ class ExportReport:
             "hidden": self.hidden,
             "aoBaked": self.ao_baked,
             "edgeMeshes": self.edge_meshes,
+            "preset": self.preset,
+            "budget": self.budget,
             "scatter": self.scatter,
             "problems": self.problems,
             "passed": self.passed,
@@ -90,15 +108,15 @@ def export_package(
     kn5s = {m.file: m.kn5 for m in package.models}
     models = with_edges(polished_models(kn5s, meshes, plan.grid, look), edges, covered)
     models = with_scatter(models, plan.scatter)
+    preset = plan.preset or default_preset()
+    models = [replace(model, kn5=with_lods(model.kn5, preset)) for model in models]
     written = {model.file: write_kn5(model.kn5) for model in models}
-    # The CSP config is additive: vanilla AC1 ignores `extension/` (FR-15). A CSP
-    # file the source package already has is kept as it is, never overwritten.
+    # CSP config is additive (AC1 ignores `extension/`, FR-15); a source CSP file is kept.
     existing = set(source.paths())
     csp = csp_files(package, [m.kn5 for m in models], CSP_ALIASES)
     added = licence_files(look) | scatter_licences(plan.scatter)
     added |= {p: d for p, d in csp.items() if p not in existing}
-    # Step 2: every source file, with the models swapped for their polished bytes,
-    # then the licences.
+    # Step 2: every source file (models swapped for their polished bytes), then the licences.
     for relative in source.paths():
         data = written[relative] if relative in written else source.read(relative)
         _write(folder / relative, data)
@@ -107,14 +125,24 @@ def export_package(
     # Step 3: read the folder back and check it against the source.
     after = load_package(open_source(folder))
     problems = output_problems(package, after, frozenset(hidden), added)
-    problems += plan.edges.problems() if plan.edges else []
-    problems += plan.scatter.problems() if plan.scatter else []
+    problems += build_problems(plan)
+    counts = plan.scatter.counts if plan.scatter else {}
+    cost = package_cost(after)
+    problems += budget_problems(cost, preset)
     chunks = len(plan.road)
     baked = look.ao is not None
-    counts = plan.scatter.counts if plan.scatter else {}
+    files = len(after.files)
+    budget = budget_report(cost, preset)
+    edge_count = len(edges)
     return ExportReport(
-        folder, len(after.files), chunks, hidden, problems, baked, len(edges), counts
+        folder, files, chunks, hidden, problems, baked, edge_count, preset.name, budget, counts
     )
+
+
+def build_problems(plan: BuildPlan) -> list[str]:
+    """The edges' and the scatter's own checks on the plan; empty when both pass or are absent."""
+    problems = plan.edges.problems() if plan.edges else []
+    return problems + (plan.scatter.problems() if plan.scatter else [])
 
 
 def _write(path: Path, data: bytes) -> None:
@@ -150,24 +178,30 @@ def remove_earlier_export(out_root: Path, track_id: str, source: Path) -> bool:
 
 
 def export_track(
-    document: dict[str, Any], package_path: Path, out_root: Path, replace: bool = False
+    document: dict[str, Any],
+    package_path: Path,
+    out_root: Path,
+    options: ExportOptions | None = None,
 ) -> dict[str, Any]:
     """Loads, conforms and exports in one call (the `stb-plus export` command).
 
     Returns a JSON-ready report: the conformance result, the export report and an
     overall `passed`. Nothing is written when the road fails the conformance check.
-    With `replace`, an earlier export of the track in `out_root` is removed first
-    (see `remove_earlier_export`); without it, an existing folder is refused.
+    With `options.replace`, an earlier export of the track in `out_root` is removed
+    first (see `remove_earlier_export`); without it, an existing folder is refused.
+    Raises PresetError for an unknown `options.preset`, before anything is read.
     """
-    # Step 1: the source package and the build plan.
+    # Step 1: the preset, the source package and the build plan.
+    options = options or ExportOptions()
+    preset = load_presets().get(options.preset)
     source = open_source(package_path)
     package = load_package(source)
-    plan = prepare(document, package)
+    plan = replace(prepare(document, package), preset=preset)
     conform = {"afterMaxM": plan.conform.after_max_m, "passed": plan.conform.passed}
     if not plan.conform.passed:
         return {"conform": conform, "export": None, "passed": False}
     # Step 2: clear an earlier export when asked, then write and check.
-    if replace:
+    if options.replace:
         remove_earlier_export(out_root, package.track_id, package_path)
     report = export_package(plan, package, source, out_root)
     return {"conform": conform, "export": report.as_dict(), "passed": report.passed}

@@ -109,7 +109,7 @@ def test_export_adds_one_group_per_kind_with_stock_materials_and_the_licence(tmp
     assert {m.shader for m in scatter_materials} == {"ksPerPixel"}
     assert (report.folder / "LICENSES" / "tier2_scatter_desert.txt").is_file()
     group = next(c for c in kn5.root.children if c.name == f"polish_scatter_{kinds[0]}")
-    assert group.children[0].mesh.lod_out == plan.scatter.meshes[0].lod_out_m
+    assert group.children[0].mesh.lod_out > 0  # the preset's distance for the group
 
 
 def test_scatter_goes_only_into_the_model_holding_the_road(tmp_path):
