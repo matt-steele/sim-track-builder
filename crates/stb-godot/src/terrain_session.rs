@@ -11,6 +11,7 @@ mod background;
 mod grid;
 mod ground;
 mod land;
+mod others;
 mod pit;
 mod road;
 mod trees;
@@ -29,6 +30,7 @@ use stb_core::track::Frame;
 
 pub use arrays::{MeshArrays, kerb_arrays, road_arrays};
 pub use background::{ConformJob, ConformQueue, Conformed};
+pub use others::{pit_chains, seam_chains};
 pub use pit::PaintArrays;
 pub use trees::{TRANSFORM_FLOATS, tree_card_arrays, tree_transform};
 pub use walls::WallArrays;
@@ -54,6 +56,9 @@ pub struct TerrainSession {
     shown: Option<Heightfield>,
     /// The road's centre line, for conforming.
     road: Vec<RoadSample>,
+    /// The other roads the export's land also meets (T-182): the pit lane's stretches on the
+    /// ground and the drivable areas' outer edges, as chains for conforming.
+    others: Vec<Vec<RoadSample>>,
     /// The 3D road it came from, for drawing, and whether it is a closed circuit.
     frames: Vec<Frame>,
     /// The hold and falloff beside each frame when the road was fitted to the terrain
@@ -93,6 +98,7 @@ impl Default for TerrainSession {
             natural: None,
             shown: None,
             road: Vec::new(),
+            others: Vec::new(),
             frames: Vec::new(),
             shapes: Vec::new(),
             closed: false,
