@@ -18,11 +18,12 @@ from typing import Any
 from stb_plus.budgets import budget_problems, budget_report, package_cost
 from stb_plus.build.kn5_edges import with_edges
 from stb_plus.build.kn5_export import polished_models, replaced_meshes
+from stb_plus.build.kn5_marks import KEPT_PREFIX, with_marks
 from stb_plus.build.kn5_road import ROAD_GROUP
 from stb_plus.build.kn5_scatter import scatter_licences, with_scatter
 from stb_plus.build.kn5_terrain import with_terrain
 from stb_plus.build.output_check import output_problems
-from stb_plus.build.physics import physics_meshes
+from stb_plus.build.physics import PhysicsMesh, physics_meshes
 from stb_plus.build.plan import BuildPlan, prepare
 from stb_plus.build.road_look import RoadLook, default_look, licence_files, worn_look
 from stb_plus.build.terrain_check import terrain_problems
@@ -36,8 +37,14 @@ MODELS_INI = "models.ini"
 """File an AC track folder may carry; with `<track id>.kn5` it marks an earlier export."""
 KN5_SUFFIX = ".kn5"
 """Suffix of the main model, named after the track (and so after its folder)."""
-CSP_ALIASES = {ROAD_GROUP: "ROAD", "polish_kerb_": "KERB", "polish_barrier_": "WALL"}
-"""For the CSP config: the polished road's chunks draw road, the edge meshes kerb and wall."""
+CSP_ALIASES = {
+    ROAD_GROUP: "ROAD",
+    "polish_kerb_": "KERB",
+    "polish_barrier_": "WALL",
+    KEPT_PREFIX: "MARKS",
+}
+"""For the CSP config: the polished road's chunks draw road, the edge meshes kerb and wall,
+and the kept off-road marks are lines."""
 
 
 @dataclass(frozen=True)
@@ -109,11 +116,12 @@ def export_package(
     meshes = physics_meshes(package)
     edges = plan.edges.meshes if plan.edges else []
     covered = plan.edges.hidden if plan.edges else ()
-    hidden = sorted({m.node.name for m in replaced_meshes(meshes)} | set(covered))
+    hidden = hidden_meshes(plan, meshes)
     look = _road_look(plan, source)
     kn5s = {m.file: m.kn5 for m in package.models}
     polished = polished_models(kn5s, meshes, plan.grid, look)
-    models = with_edges(polished, edges, covered, plan.edges.look if plan.edges else None)
+    edge_look = plan.edges.look if plan.edges else None
+    models = with_marks(with_edges(polished, edges, covered, edge_look), plan.marks)
     models = with_scatter(models, plan.scatter)
     models = with_terrain(models, plan.terrain)
     preset = plan.preset or default_preset()
@@ -134,8 +142,7 @@ def export_package(
     problems = output_problems(package, after, frozenset(hidden), added)
     problems += build_problems(plan) + terrain_problems(after, plan.terrain is not None)
     counts = plan.scatter.counts if plan.scatter else {}
-    cost = package_cost(after)
-    problems += budget_problems(cost, preset)
+    problems += budget_problems(cost := package_cost(after), preset)
     chunks = len(plan.road)
     baked = look.ao is not None
     files = len(after.files)
@@ -145,10 +152,17 @@ def export_package(
     )
 
 
+def hidden_meshes(plan: BuildPlan, meshes: list[PhysicsMesh]) -> list[str]:
+    """Names of the meshes the export hides: the road's physics, the edges' and the marks'."""
+    covered = plan.edges.hidden if plan.edges else ()
+    marks = plan.marks.hidden if plan.marks else ()
+    return sorted({m.node.name for m in replaced_meshes(meshes)} | set(covered) | set(marks))
+
+
 def _road_look(plan: BuildPlan, source: PackageSource) -> RoadLook:
     """The plan's road look (the default pack when it has none), with wear maps added if missing."""
     look = plan.look or default_look()
-    return look if look.wear is not None else worn_look(look, plan.grid, source)
+    return look if look.wear is not None else worn_look(look, plan.grid, source, plan.markings)
 
 
 def _licences(plan: BuildPlan, look: RoadLook) -> dict[str, bytes]:

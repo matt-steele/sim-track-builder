@@ -16,6 +16,8 @@ import numpy as np
 from stb_plus.build.axes import to_blender
 from stb_plus.build.conform import DEFAULT_TOLERANCE_M, ConformReport, conform
 from stb_plus.build.edges import EdgeBuild, build_edges
+from stb_plus.build.kn5_marks import MarksSplit, marks_split
+from stb_plus.build.markings import Markings, road_markings
 from stb_plus.build.physics import (
     driving_surface,
     physics_manifest,
@@ -57,6 +59,8 @@ class BuildPlan:
     `scatter` holds the merged rocks, shrubs and grass (kn5 frame) and their pack.
     `preset` gives the LOD distances and budgets; None means the config's default.
     `terrain` is the ground beyond the editor's (`terrain_plan`); None builds none.
+    `markings` are the road's painted lines; `marks` the editor's MARKS meshes they
+    replace (hidden) and those meshes' off-road parts (kept).
     """
 
     road: list[MeshData]
@@ -70,6 +74,8 @@ class BuildPlan:
     scatter: ScatterBuild | None = None
     preset: Preset | None = None
     terrain: TerrainPart | None = None
+    markings: Markings | None = None
+    marks: MarksSplit | None = None
 
 
 def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
@@ -107,11 +113,32 @@ def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
         for m in meshes
         if m.node.mesh is not None
     ]
-    visual = visual_meshes(package)
+    marks = marks_split(package, grid)
+    visual = painted_visuals(visual_meshes(package), marks)
     edges = build_edges(document, grid, meshes, tolerance)
     manifest = physics_manifest(meshes)
     scatter = track_scatter(grid, meshes, edges.meshes if edges else None)
-    return BuildPlan(road, physics, visual, manifest, report, grid, edges=edges, scatter=scatter)
+    markings = road_markings(document, grid)
+    return BuildPlan(
+        road, physics, visual, manifest, report, grid,
+        edges=edges, scatter=scatter, markings=markings, marks=marks,
+    )  # fmt: skip
+
+
+def painted_visuals(visual: list[MeshData], marks: MarksSplit) -> list[MeshData]:
+    """`visual` without the MARKS meshes the road paints over, plus their kept parts."""
+    hidden = set(marks.hidden)
+    kept = [
+        MeshData(
+            k.node.name,
+            to_blender(k.node.mesh.positions.astype(np.float64)),
+            k.node.mesh.indices.reshape(-1, 3).astype(np.int64),
+            tags={"stb_role": "visual"},
+        )
+        for k in marks.kept
+        if k.node.mesh is not None
+    ]
+    return [v for v in visual if v.name not in hidden] + kept
 
 
 def edge_objects(plan: BuildPlan) -> list[MeshData]:

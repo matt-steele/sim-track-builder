@@ -71,7 +71,7 @@ def run(options: BuildOptions) -> dict[str, Any]:
     source = open_source(options.package)
     package = load_package(source)
     plan = prepare(document, package)
-    look = worn_look(default_look(), plan.grid, source)
+    look = worn_look(default_look(), plan.grid, source, plan.markings)
     sources = terrain_sources(document, options.document.parent, options.terrain)
     plan = replace(plan, terrain=prepare_terrain(package, sources))
     atlas = road_atlas(plan.grid, look.pack.textures["detail"].tile_m)

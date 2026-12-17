@@ -3,7 +3,8 @@
 Each check tests a consequence, not the code that produced it: physics meshes keep
 every byte but the two render flags, nothing else in the editor's kn5 changed, the
 hidden road is covered by the polished road, every mesh fits AC1's limits, the
-hidden kerbs and walls are covered by the new edges (`edge_check`), the
+hidden kerbs and walls are covered by the new edges (`edge_check`), the editor's
+hidden marks are painted on the road or kept (`marks_check`), the
 polished road is graphics only, the road and the edges draw with stock shaders
 whose textures are all embedded and readable, every other file is copied unchanged, the files the
 export adds (pack licences) are there as written, and nothing breaks a confirmed
@@ -21,6 +22,7 @@ from stb_plus.build.edge_check import edge_problems
 from stb_plus.build.edges import EDGE_SURFACES
 from stb_plus.build.kn5_edges import EDGE_GROUP
 from stb_plus.build.kn5_road import ROAD_GROUP
+from stb_plus.build.marks_check import marks_problems
 from stb_plus.build.physics import (
     PhysicsMesh,
     passthrough_problems,
@@ -63,6 +65,7 @@ def output_problems(
     problems += road_problems(after, [m for m in hidden if m.surface not in EDGE_SURFACES])
     problems += edge_problems(after, [m for m in hidden if m.surface in EDGE_SURFACES])
     problems += edge_texture_problems(after)
+    problems += marks_problems(before, after, replaced)
     problems += file_problems(before, after, added)
     # Step 3: what every loader profile confirms it reads (FR-14).
     problems += profile_problems(after)
