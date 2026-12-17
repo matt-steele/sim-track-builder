@@ -15,8 +15,8 @@ import numpy as np
 
 from stb_plus.core import Material, StylePack, decode_dds
 from stb_plus.terrain.build import TerrainBuild, ring_distances
-from stb_plus.terrain.cover import LAYERS
 from stb_plus.terrain.field import GridField
+from stb_plus.terrain.material import LAYER_ROLES
 from stb_plus.terrain.paint import MacroFrame, layer_mask, square_frame
 from stb_plus.terrain.rings import Ring, grown_ring, perimeter, zipper
 
@@ -96,11 +96,12 @@ def horizon_colour(
     """(frame, UVs, uint8 (side, side, 4) colour map) of the horizon.
 
     `layer_rgb` is (4, 3): the mean colour of each layer (`cover.LAYERS` order) as the
-    terrain draws it; each texel mixes them by the terrain's own mask weights.
+    terrain draws it; each texel mixes them by the land-cover layer weights.
     """
     xz = horizon.positions[:, [0, 2]]
     frame = square_frame(xz)
-    weights = layer_mask(frame, horizon.hull, horizon.land_cover, side).astype(np.float64)
+    weights = layer_mask(frame, horizon.hull, horizon.land_cover, side)
+    weights = weights.astype(np.float64)
     weights /= np.maximum(weights.sum(axis=2, keepdims=True), 1.0)
     rgb = np.clip(np.rint(weights @ np.asarray(layer_rgb, dtype=np.float64)), 0, 255)
     alpha = np.full((side, side, 1), 255.0)
@@ -126,16 +127,14 @@ def horizon_material(editor: Material | None) -> Material:
     )
 
 
-def layer_colours(pack: StylePack, editor_rgb: np.ndarray, macro_rgb: np.ndarray) -> np.ndarray:
-    """(4, 3) mean colour of each layer as the terrain draws it, 0..255.
+def layer_colours(pack: StylePack) -> np.ndarray:
+    """(4, 3) mean colour of each layer as the ground draws it on average, 0..255.
 
-    The editor's layer is `editor_rgb` (its ground texture's mean); the land layers are
-    the pack textures' means. Each is tinted by the macro colour's mean `macro_rgb`,
-    as the multilayer shader multiplies them.
+    The layers are the pack's scans in mask order (`LAYER_ROLES`); the ground's macro
+    averages to white once `magicMult` has undone its mean, so the scans' own means
+    are what the ground shows from afar.
     """
-    rows = [np.asarray(editor_rgb, dtype=np.float64)]
-    rows += [mean_rgb(pack.textures[layer].data) for layer in LAYERS[1:]]
-    return np.asarray(np.vstack(rows) * np.asarray(macro_rgb, dtype=np.float64) / 255.0)
+    return np.asarray(np.vstack([mean_rgb(pack.textures[role].data) for role in LAYER_ROLES]))
 
 
 def mean_rgb(dds: bytes) -> np.ndarray:

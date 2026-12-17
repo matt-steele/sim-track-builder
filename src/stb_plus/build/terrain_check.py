@@ -1,7 +1,8 @@
 """Checks on the terrain in the written package, read back from disk (FR-22).
 
 Each tests a consequence: the terrain and horizon groups are there, drawn with
-stock shaders whose textures are all embedded and decode; every vertex on the
+stock shaders whose textures are all embedded and decode, and so is the editor's
+ground (whose material the terrain stage restyles); every vertex on the
 editor's ground border has a terrain vertex at the same place (no crack at the
 seam); no terrain triangle lies over the editor's ground (no two surfaces
 fighting); and every vertex on the terrain's outer edge is a horizon vertex.
@@ -14,7 +15,7 @@ import numpy as np
 from stb_plus.build.kn5_terrain import HORIZON_GROUP, TERRAIN_GROUP
 from stb_plus.build.physics import physics_meshes
 from stb_plus.build.road_look import STOCK_SHADERS
-from stb_plus.build.terrain_plan import TerrainPart, ground_meshes
+from stb_plus.build.terrain_plan import EDITOR_GROUND_SURFACE, TerrainPart, ground_meshes
 from stb_plus.core import FormatError, Kn5, Node, TrackPackage, check_dds
 from stb_plus.terrain import ground_border
 
@@ -32,7 +33,22 @@ def terrain_problems(after: TrackPackage, expected: bool) -> list[str]:
     if terrain is None or horizon is None:
         return problems
     problems += terrain_material_problems(*terrain) + terrain_material_problems(*horizon)
+    problems += ground_material_problems(after)
     return problems + seam_problems(after, terrain[1]) + edge_problems(terrain[1], horizon[1])
+
+
+def ground_material_problems(after: TrackPackage) -> list[str]:
+    """Problems with the material the editor's ground (its GRASS meshes) draws with."""
+    problems = []
+    kn5s = {model.file: model.kn5 for model in after.models}
+    by_model: dict[str, list[Node]] = {}
+    for mesh in ground_meshes(physics_meshes(after)):
+        if mesh.surface != EDITOR_GROUND_SURFACE:
+            continue
+        by_model.setdefault(mesh.model, []).append(mesh.node)
+    for file, nodes in by_model.items():
+        problems += terrain_material_problems(kn5s[file], nodes)
+    return problems
 
 
 def group_meshes(

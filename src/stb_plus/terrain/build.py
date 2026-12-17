@@ -33,6 +33,10 @@ DETAIL_M = 10.0
 document's heightmap spacing, so its hills keep their crests (no saw-tooth skyline)."""
 
 
+PAINT_PX = 2048
+"""Side of the ground's masks, macros and relief, texels (`TerrainOptions.paint_px`)."""
+
+
 @dataclass(frozen=True)
 class TerrainOptions:
     """Shape of the terrain mesh and its height hand-over.
@@ -44,6 +48,8 @@ class TerrainOptions:
             heights stop counting (`heights.hold_m + heights.blend_m`).
         heights: where heights come from and how they hand over (sources are set by
             `build_terrain`; only the distances here are used).
+        paint_px: side of the ground's masks, macros and relief, texels (a power of
+            two; `look.paint_terrain`).
 
     """
 
@@ -51,6 +57,7 @@ class TerrainOptions:
     growth: float = DEFAULT_GROWTH
     detail_m: float = DETAIL_M
     heights: HeightModel = field(default_factory=HeightModel)
+    paint_px: int = PAINT_PX
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,96 @@
+{
+  "name": "tier2_terrain_temperate",
+  "description": "Tier 2 terrain ground for temperate and coastal tracks: short grass by the track, rougher grass ground, forest floor under trees and a stony trail for bare ground, Poly Haven scans at real size with their colour kept.",
+  "region": "temperate",
+  "unknownLayer": "grass",
+  "macroTint": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "licence": "CC0-1.0",
+  "licenceFile": "LICENSE.txt",
+  "textures": [
+    {
+      "role": "near",
+      "file": "sparse_grass_diff.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "evenPx": 32,
+      "source": {
+        "asset": "Sparse Grass",
+        "author": "Amal Kumar",
+        "page": "https://polyhaven.com/a/sparse_grass",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/sparse_grass/sparse_grass_diff_1k.png",
+        "md5": "e4c7593acc6bd6b937e43351fadc41aa"
+      },
+      "sha256": "3ef1c33af1a7f4436cd5845d03e751582b212213ae161f0d0e53ed376d77bba0",
+      "gain": 1.0
+    },
+    {
+      "role": "grass",
+      "file": "grass_ground_diff.dds",
+      "format": "BC1",
+      "tileM": 2.51,
+      "evenPx": 32,
+      "source": {
+        "asset": "Grass Ground",
+        "author": "Charlotte Baglioni",
+        "page": "https://polyhaven.com/a/grass_ground",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/grass_ground/grass_ground_diff_1k.png",
+        "md5": "8501412ae79eea2cf8ab31e68caa5cf4"
+      },
+      "sha256": "ce6ce86e4dd4e06a8f88b730a6c571925418875b2cc838f54bd338ada3b2e5f5",
+      "gain": 1.0
+    },
+    {
+      "role": "scrub",
+      "file": "forest_ground_04_diff.dds",
+      "format": "BC1",
+      "tileM": 3.15,
+      "evenPx": 32,
+      "source": {
+        "asset": "Forest Ground 04",
+        "author": "Rob Tuytel, Rico Cilliers",
+        "page": "https://polyhaven.com/a/forest_ground_04",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/forest_ground_04/forest_ground_04_diff_1k.png",
+        "md5": "8f4318ba5044aa147999b08a10302fb4"
+      },
+      "sha256": "a1276e3e989259a91fb912434fd3a7c8df0d05324411fb13a6dfd3437c5ec5e4",
+      "gain": 1.0
+    },
+    {
+      "role": "bare",
+      "file": "rocky_trail_02_diff.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "evenPx": 32,
+      "source": {
+        "asset": "Rocky Trail 02",
+        "author": "Amal Kumar",
+        "page": "https://polyhaven.com/a/rocky_trail_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rocky_trail_02/rocky_trail_02_diff_1k.png",
+        "md5": "cd1ac64aa295eedde3266d47a01c754e"
+      },
+      "sha256": "9e7d553e5eaca8c7ec5dbb1c1c7e7edc54c1dab996b0ca7f76c4b49ef4be5bcc",
+      "gain": 1.0
+    },
+    {
+      "role": "detailNormal",
+      "file": "sparse_grass_nm.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "sidePx": 512,
+      "normalMap": true,
+      "source": {
+        "asset": "Sparse Grass",
+        "author": "Amal Kumar",
+        "page": "https://polyhaven.com/a/sparse_grass",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/sparse_grass/sparse_grass_nor_dx_1k.png",
+        "md5": "5ee55aa8511cf5693f5d648b5188a7fb"
+      },
+      "sha256": "56299e7296e9dee23fd1090db003148997123ae74f0a3fc310a054a88f105ead",
+      "gain": 1.0
+    }
+  ]
+}

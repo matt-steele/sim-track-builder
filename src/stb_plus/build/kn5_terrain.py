@@ -19,6 +19,7 @@ from stb_plus.build.kn5_export import PolishedModel
 from stb_plus.build.kn5_road import bounding_sphere, mesh_vertices
 from stb_plus.build.terrain_plan import NORMAL_COLUMNS, TerrainPart
 from stb_plus.core import MAX_MESH_VERTICES, NODE_DUMMY, NODE_MESH, Kn5, Mesh, Node
+from stb_plus.terrain import EditorPaint
 
 TERRAIN_GROUP = "polish_terrain"
 """Name of the dummy holding the terrain meshes. No leading digits: graphics only."""
@@ -92,7 +93,7 @@ def terrain_kn5(kn5: Kn5, part: TerrainPart, name: str = TERRAIN_GROUP) -> Kn5:
     """`kn5` with the part's textures, material and group `name` appended.
 
     Raises ValueError when the kn5 already has a texture or material of the terrain's
-    names, or lacks a texture the terrain material borrows from the editor's ground.
+    names, or lacks a texture its material samples.
     """
     paint = part.paint
     names = {t.name for t in paint.textures} | {paint.material.name}
@@ -112,22 +113,44 @@ def terrain_kn5(kn5: Kn5, part: TerrainPart, name: str = TERRAIN_GROUP) -> Kn5:
     )
 
 
-def with_terrain(models: list[PolishedModel], part: TerrainPart | None) -> list[PolishedModel]:
-    """`models` with the terrain and its horizon added to the model that suits them.
+def restyled_editor_ground(kn5: Kn5, editor: EditorPaint) -> Kn5:
+    """`kn5` with the editor's ground material replaced in place and its textures appended.
 
-    That is the first whose kn5 has every texture the terrain borrows. Without terrain,
-    `models` as they are. Raises ValueError when no model fits.
+    The material keeps its index and name, so the physics meshes that draw with it
+    are untouched (their records, hashed, name the material by index). Raises
+    ValueError when the kn5 has no material of that name or already has the textures.
     """
-    if part is None:
+    names = [m.name for m in kn5.materials]
+    if editor.material.name not in names:
+        raise ValueError(f"the kn5 has no material {editor.material.name!r} to restyle")
+    clash = {t.name for t in editor.textures} & {t.name for t in kn5.textures}
+    if clash:
+        raise ValueError(f"the kn5 already has textures named {sorted(clash)}")
+    materials = list(kn5.materials)
+    materials[names.index(editor.material.name)] = editor.material
+    return replace(kn5, materials=tuple(materials), textures=(*kn5.textures, *editor.textures))
+
+
+def with_terrain(models: list[PolishedModel], part: TerrainPart | None) -> list[PolishedModel]:
+    """`models` with the terrain and its horizon added, and the editor's ground restyled.
+
+    They go to the model holding the editor's ground material (its textures are
+    shared with the terrain's), else the first. Without terrain, `models` as they
+    are. Raises ValueError when the editor's model is not among `models`.
+    """
+    if part is None or not models:
         return models
-    own = {t.name for t in part.paint.textures}
-    borrowed = set(part.paint.material.samplers.values()) - own
-    for index, model in enumerate(models):
-        if borrowed <= {t.name for t in model.kn5.textures}:
-            out = list(models)
-            kn5 = terrain_kn5(model.kn5, part)
-            if part.horizon is not None:
-                kn5 = terrain_kn5(kn5, part.horizon, HORIZON_GROUP)
-            out[index] = replace(model, kn5=kn5)
-            return out
-    raise ValueError(f"no model has the terrain's textures {sorted(borrowed)}")
+    editor = part.paint.editor
+    files = [model.file for model in models]
+    if editor is not None and editor.model not in files:
+        raise ValueError(f"no model {editor.model!r} holds the editor's ground")
+    index = files.index(editor.model) if editor is not None else 0
+    kn5 = models[index].kn5
+    if editor is not None:
+        kn5 = restyled_editor_ground(kn5, editor)
+    kn5 = terrain_kn5(kn5, part)
+    if part.horizon is not None:
+        kn5 = terrain_kn5(kn5, part.horizon, HORIZON_GROUP)
+    out = list(models)
+    out[index] = replace(models[index], kn5=kn5)
+    return out

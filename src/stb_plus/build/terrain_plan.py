@@ -2,9 +2,10 @@
 
 The editor's ground is every physics mesh but the walls; its outer edge is where the
 terrain starts (`stb_plus.terrain`). The editor's ground material and its UV frame
-come from the first GRASS mesh drawn with a multilayer shader, so the terrain can
-continue it. Vertex normals on the seam are the physics ground's own, so lighting
-carries on across it too.
+come from the first GRASS mesh drawn with a multilayer shader; that material is
+restyled with the region's ground layers too, so the ground looks the same on both
+sides of the seam. Vertex normals on the seam are the physics ground's own, so
+lighting carries on across it too.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from stb_plus.build.road_look import LICENCE_FOLDER
 from stb_plus.core import TrackPackage
 from stb_plus.ingest import read_artefact
 from stb_plus.terrain import (
+    PAINT_PX,
     EditorGround,
     Piece,
     TerrainBuild,
@@ -33,21 +35,18 @@ from stb_plus.terrain import (
     TerrainSources,
     build_horizon,
     build_terrain,
-    default_terrain_look,
     far_field,
     fit_frame,
     heightmap_field,
-    mean_rgb,
     paint_horizon,
     paint_terrain,
+    terrain_look,
 )
 
 TERRAIN_NAME = "terrain"
 """Object name of the terrain in the `.blend`."""
 HORIZON_NAME = "horizon"
 """Object name of the horizon band in the `.blend`."""
-WHITE = np.array([255.0, 255.0, 255.0])
-"""Macro colour without an editor ground: white leaves the layers as they are."""
 GROUND_EXCLUDED = ("WALL",)
 """Physics surfaces that are not ground (they stand up from it)."""
 EDITOR_GROUND_SURFACE = "GRASS"
@@ -71,6 +70,8 @@ class TerrainPart:
             ground's for the terrain, the terrain's own for the horizon.
         horizon: the band from the terrain's edge to the skyline, built the same way;
             None for the horizon itself.
+        region: the region whose ground pack painted it (None: the default region's).
+        paint_px: side of its masks, macros and relief, texels.
 
     """
 
@@ -78,6 +79,12 @@ class TerrainPart:
     paint: TerrainPaint
     seam_normals: np.ndarray = field(repr=False)
     horizon: TerrainPart | None = None
+    region: str | None = None
+    paint_px: int = PAINT_PX
+
+
+NO_PAINT: Any = None
+"""Stands in for the paint of a part that `painted_part` is about to paint."""
 
 
 def ground_meshes(meshes: list[PhysicsMesh]) -> list[PhysicsMesh]:
@@ -97,7 +104,7 @@ def editor_ground(package: TrackPackage, ground: list[PhysicsMesh]) -> EditorGro
             continue
         frame = fit_frame(mesh.world_positions(), mesh.node.mesh.vertices[:, 6:8])
         if frame is not None:
-            return EditorGround(material, frame)
+            return EditorGround(material, frame, mesh.model)
     return None
 
 
@@ -123,11 +130,16 @@ def seam_normals(ground: list[PhysicsMesh], border: np.ndarray) -> np.ndarray:
 
 
 def prepare_terrain(
-    package: TrackPackage, sources: TerrainSources, options: TerrainOptions | None = None
+    package: TrackPackage,
+    sources: TerrainSources,
+    options: TerrainOptions | None = None,
+    region: str | None = None,
 ) -> TerrainPart:
-    """The terrain round `package`'s physics ground, from `sources`.
+    """The terrain round `package`'s physics ground, from `sources`, painted for `region`.
 
-    Raises BorderError when the ground has no closed outer boundary.
+    `region` names the ground pack (`tier2_terrain_<region>`); None, or a region
+    with no pack, takes the default region's. Raises BorderError when the ground has
+    no closed outer boundary.
     """
     # Step 1: the ground, as the terrain core reads it.
     ground = ground_meshes(physics_meshes(package))
@@ -136,44 +148,37 @@ def prepare_terrain(
         for m in ground
         if m.node.mesh is not None
     ]
-    # Step 2: the mesh, then its paint over the editor's ground material.
+    # Step 2: the mesh, then the paint of it and of the editor's ground.
     terrain = build_terrain(pieces, sources, options)
-    look = default_terrain_look(editor_ground(package, ground))
     border = terrain.positions[: terrain.border_count]
-    part = TerrainPart(terrain, paint_terrain(terrain, look), seam_normals(ground, border))
-    return replace(part, horizon=horizon_part(package, part, sources, look))
+    side = (options or TerrainOptions()).paint_px
+    part = TerrainPart(terrain, NO_PAINT, seam_normals(ground, border), paint_px=side)
+    return painted_part(package, part, sources, region)
 
 
-def horizon_part(
-    package: TrackPackage, terrain: TerrainPart, sources: TerrainSources, look: TerrainLook
+def painted_part(
+    package: TrackPackage, part: TerrainPart, sources: TerrainSources, region: str | None
 ) -> TerrainPart:
-    """The horizon band round `terrain`, tinted as the terrain draws, on the real heights."""
+    """`part` (re)painted with `region`'s ground pack, the editor's ground and horizon too.
+
+    The terrain's mesh and seam normals are kept; only how it is drawn changes, so a
+    build can repaint once the region is settled (`with_terrain_scatter`).
+    """
+    ground = ground_meshes(physics_meshes(package))
+    look = terrain_look(region, editor_ground(package, ground))
+    points = np.vstack([m.world_positions() for m in ground])
+    painted = replace(
+        part, paint=paint_terrain(part.build, look, points, part.paint_px), region=region
+    )
+    return replace(painted, horizon=horizon_part(painted, sources, look))
+
+
+def horizon_part(terrain: TerrainPart, sources: TerrainSources, look: TerrainLook) -> TerrainPart:
+    """The horizon band round `terrain`, tinted as the ground draws, on the real heights."""
     horizon = build_horizon(terrain.build, far_field(sources.artefact))
-    editor_rgb, macro_rgb = editor_colours(package, look)
-    paint = paint_horizon(horizon, look, editor_rgb, macro_rgb)
     # why: the shared ring takes the terrain's normals, so light carries on across it.
     normals = vertex_normals(terrain.build.positions, terrain.build.triangles)
-    return TerrainPart(horizon, paint, normals[-horizon.border_count :])
-
-
-def editor_colours(package: TrackPackage, look: TerrainLook) -> tuple[np.ndarray, np.ndarray]:
-    """Mean colours of the editor's ground texture and macro colour, as the kn5 holds them.
-
-    Without an editor ground (or its textures), the bare layer's colour under white.
-    """
-    bare = mean_rgb(look.pack.textures["bare"].data)
-    if look.editor is None:
-        return bare, WHITE
-    samplers = look.editor.material.samplers
-    found = {t.name: t.data for model in package.models for t in model.kn5.textures}
-    ground, macro = (
-        found.get(samplers.get("txDetailR", "")),
-        found.get(samplers.get("txDiffuse", "")),
-    )
-    return (
-        mean_rgb(ground) if ground is not None else bare,
-        mean_rgb(macro) if macro is not None else WHITE,
-    )
+    return TerrainPart(horizon, paint_horizon(horizon, look), normals[-horizon.border_count :])
 
 
 def terrain_objects(plan: BuildPlan) -> list[MeshData]:

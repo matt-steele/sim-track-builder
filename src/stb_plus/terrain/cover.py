@@ -1,8 +1,9 @@
 """Land cover on the terrain: each place's open-data class and the ground layer it draws.
 
 Classes are ESA WorldCover codes from the ingest artefact. The terrain material has
-four layers (the mask's red, green, blue and alpha); red is the editor's own ground,
-used where the terrain meets it, and the others are the land-cover layers below.
+four layers (the mask's red, green, blue and alpha); red is the region's near layer
+(named "editor": it draws on and round the editor's ground), and the others are the
+land-cover layers below.
 """
 
 from __future__ import annotations
@@ -42,10 +43,13 @@ class LandCoverMap:
 
     Attributes:
         classes: the class grid, or None when no artefact was given.
+        unknown_layer: the layer drawn where there is no data (the region's own:
+            grass where the land is green, bare in a desert).
 
     """
 
     classes: GridField | None = None
+    unknown_layer: str = DEFAULT_LAYER
 
     @classmethod
     def from_artefact(cls, artefact: TerrainArtefact | None) -> LandCoverMap:
@@ -65,9 +69,16 @@ class LandCoverMap:
         return np.asarray(self.classes.nearest(x, z), dtype=np.uint8)
 
 
-def layer_index(classes: np.ndarray) -> np.ndarray:
-    """Mask channel (index into LAYERS) of each class code; never the editor's channel."""
+def layer_index(classes: np.ndarray, unknown: str = DEFAULT_LAYER) -> np.ndarray:
+    """Mask channel (index into LAYERS) of each class code; never the editor's channel.
+
+    `unknown` is the layer of the no-data code (a region's own: grass where the land
+    is green, bare in a desert). Raises ValueError when it is not a land layer.
+    """
+    if unknown not in LAYERS[1:]:
+        raise ValueError(f"unknown-class layer must be one of {LAYERS[1:]}, got {unknown!r}")
     table = np.full(256, LAYERS.index(DEFAULT_LAYER), dtype=np.int64)
     for code, layer in LAYER_OF_CLASS.items():
         table[code] = LAYERS.index(layer)
+    table[UNKNOWN] = LAYERS.index(unknown)
     return np.asarray(table[np.asarray(classes, dtype=np.uint8)])

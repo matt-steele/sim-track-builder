@@ -3,10 +3,11 @@
 Thin on purpose: the mesh, UVs, mask and material come ready from
 `stb_plus.build.terrain_objects` and the plan's terrain paint. The Blender material
 rebuilds what AC's multilayer shader does: the four detail layers tiled in world
-metres, mixed by the mask's channels at the UVs, times the macro colour. The kn5's
-textures (the editor's borrowed ones and the terrain's own) are decoded and packed
-into the `.blend`, so the preview shows the same pixels the game will. The horizon
-band shows its one colour map at its UVs, as AC's `ksPerPixel` does.
+metres, mixed by the mask's channels at the UVs, times the macro colour and
+`magicMult`, with the detail normal map at the UVs. The editor's ground, restyled in
+the kn5, gets the same material over its own mask and macro. The textures are
+decoded and packed into the `.blend`, so the preview shows the same pixels the game
+will. The horizon band shows its one colour map at its UVs, as AC's `ksPerPixel` does.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ import numpy as np
 
 from stb_plus.blender.objects import collection, mesh_object
 from stb_plus.build import BuildPlan, terrain_objects
-from stb_plus.core import TrackPackage, decode_dds
+from stb_plus.core import Material, TrackPackage, decode_dds
 
 COLLECTION = "STB terrain"
 """Collection holding the terrain."""
@@ -31,10 +32,15 @@ ROUGHNESS = 0.95
 
 
 def add_terrain(plan: BuildPlan, package: TrackPackage) -> list[bpy.types.Object]:
-    """Creates the plan's terrain object with its material; none without terrain."""
+    """Creates the plan's terrain object with its material; none without terrain.
+
+    The editor's ground (physics objects drawn with the editor's ground material)
+    takes the restyled material too, as the kn5 draws it.
+    """
     if plan.terrain is None:
         return []
     target = collection(COLLECTION)
+    paint = plan.terrain.paint
     images = _images(plan, package)
     objects = []
     for data in terrain_objects(plan):
@@ -42,9 +48,21 @@ def add_terrain(plan: BuildPlan, package: TrackPackage) -> list[bpy.types.Object
         if data.tags.get("stb_role") == HORIZON_ROLE:
             obj.data.materials.append(horizon_material(plan))
         else:
-            obj.data.materials.append(terrain_material(plan, images))
+            obj.data.materials.append(terrain_material(paint.material, images, "stb_terrain"))
         objects.append(obj)
+    if paint.editor is not None:
+        editor = terrain_material(paint.editor.material, images, "stb_editor_ground")
+        for obj in bpy.data.objects:
+            if obj.get("stb_role") == "physics" and obj.get("stb_material") == editor_name(plan):
+                obj.data.materials.clear()
+                obj.data.materials.append(editor)
     return objects
+
+
+def editor_name(plan: BuildPlan) -> str:
+    """Name of the editor's ground material in the plan's paint; empty without one."""
+    editor = plan.terrain.paint.editor if plan.terrain is not None else None
+    return editor.material.name if editor is not None else ""
 
 
 def horizon_material(plan: BuildPlan) -> bpy.types.Material:
@@ -78,8 +96,12 @@ def _images(plan: BuildPlan, package: TrackPackage) -> dict[str, bpy.types.Image
     paint = plan.terrain.paint
     data = {t.name: t.data for model in package.models for t in model.kn5.textures}
     data |= {t.name: t.data for t in paint.textures}
+    names = set(paint.material.samplers.values())
+    if paint.editor is not None:
+        data |= {t.name: t.data for t in paint.editor.textures}
+        names |= set(paint.editor.material.samplers.values())
     images = {}
-    for name in set(paint.material.samplers.values()):
+    for name in sorted(names):
         pixels = decode_dds(data[name])[0]
         images[name] = _image(name, pixels)
     return images
@@ -96,13 +118,18 @@ def _image(name: str, rgba: np.ndarray) -> bpy.types.Image:
     return image
 
 
-def terrain_material(plan: BuildPlan, images: dict[str, bpy.types.Image]) -> bpy.types.Material:
-    """Detail layers tiled in metres, mixed by the mask, times the macro colour."""
-    assert plan.terrain is not None  # why: only called with terrain
-    source = plan.terrain.paint.material
-    material = bpy.data.materials.new("stb_terrain")
+def terrain_material(
+    source: Material, images: dict[str, bpy.types.Image], name: str
+) -> bpy.types.Material:
+    """AC's multilayer maths as a Blender material named `name`.
+
+    Detail layers tiled in metres, mixed by the mask, times the macro colour and
+    `magicMult`, with the detail normal map at the UVs.
+    """
+    material = bpy.data.materials.new(name)
     material.use_nodes = True
-    nodes, links = material.node_tree.nodes, material.node_tree.links
+    tree = material.node_tree
+    nodes, links = tree.nodes, tree.links
     shader = nodes["Principled BSDF"]
     shader.inputs["Roughness"].default_value = ROUGHNESS
     # Mask and macro at the UVs.
@@ -117,29 +144,70 @@ def terrain_material(plan: BuildPlan, images: dict[str, bpy.types.Image]) -> bpy
     # Each layer tiled in world metres, scaled by its weight, summed.
     total = None
     for sampler, multiplier, weight in zip(LAYER_SAMPLERS, LAYER_MULTIPLIERS, weights, strict=True):
-        layer = _texture(nodes, images[source.samplers[sampler]], "sRGB")
-        tiling = nodes.new("ShaderNodeVectorMath")
-        tiling.operation = "SCALE"
-        tiling.inputs["Scale"].default_value = source.properties.get(multiplier, 1.0)
-        links.new(uv.outputs["Object"], tiling.inputs[0])
-        links.new(tiling.outputs["Vector"], layer.inputs["Vector"])
-        scaled = nodes.new("ShaderNodeVectorMath")
-        scaled.operation = "SCALE"
+        tiling = (uv.outputs["Object"], source.properties.get(multiplier, 1.0))
+        layer = _scaled(tree, images[source.samplers[sampler]], tiling)
+        scaled = _vector_math(nodes, "SCALE")
         links.new(layer.outputs["Color"], scaled.inputs[0])
         links.new(weight, scaled.inputs["Scale"])
         if total is not None:
-            summed = nodes.new("ShaderNodeVectorMath")
+            summed = _vector_math(nodes, "ADD")
             links.new(total, summed.inputs[0])
             links.new(scaled.outputs["Vector"], summed.inputs[1])
             total = summed.outputs["Vector"]
         else:
             total = scaled.outputs["Vector"]
-    tint = nodes.new("ShaderNodeVectorMath")
-    tint.operation = "MULTIPLY"
+    tint = _vector_math(nodes, "MULTIPLY")
     links.new(total, tint.inputs[0])
     links.new(macro.outputs["Color"], tint.inputs[1])
-    links.new(tint.outputs["Vector"], shader.inputs["Base Color"])
+    lifted = _vector_math(nodes, "SCALE")
+    lifted.inputs["Scale"].default_value = source.properties.get("magicMult", 1.0)
+    links.new(tint.outputs["Vector"], lifted.inputs[0])
+    links.new(lifted.outputs["Vector"], shader.inputs["Base Color"])
+    _detail_normal(tree, source, images, shader)
     return material
+
+
+def _vector_math(nodes: bpy.types.Nodes, operation: str) -> bpy.types.Node:
+    """A vector maths node doing `operation`."""
+    node = nodes.new("ShaderNodeVectorMath")
+    node.operation = operation
+    return node
+
+
+def _scaled(
+    tree: bpy.types.NodeTree, image: bpy.types.Image, tiling: tuple[bpy.types.NodeSocket, float]
+) -> bpy.types.Node:
+    """An sRGB image node sampled at `tiling`'s coordinates times its scale."""
+    nodes, links = tree.nodes, tree.links
+    coords, scale = tiling
+    tiling_node = _vector_math(nodes, "SCALE")
+    tiling_node.inputs["Scale"].default_value = scale
+    links.new(coords, tiling_node.inputs[0])
+    node = _texture(nodes, image, "sRGB")
+    links.new(tiling_node.outputs["Vector"], node.inputs["Vector"])
+    return node
+
+
+def _detail_normal(
+    tree: bpy.types.NodeTree,
+    source: Material,
+    images: dict[str, bpy.types.Image],
+    shader: bpy.types.Node,
+) -> None:
+    """The detail normal map at the UVs times `detailNMMult` into `shader`'s normal."""
+    name = source.samplers.get("txDetailNM")
+    if name is None:
+        return
+    nodes, links = tree.nodes, tree.links
+    uv = nodes.new("ShaderNodeTexCoord")
+    tiling = _vector_math(nodes, "SCALE")
+    tiling.inputs["Scale"].default_value = source.properties.get("detailNMMult", 1.0)
+    links.new(uv.outputs["UV"], tiling.inputs[0])
+    texture = _texture(nodes, images[name], "Non-Color")
+    links.new(tiling.outputs["Vector"], texture.inputs["Vector"])
+    normal = nodes.new("ShaderNodeNormalMap")
+    links.new(texture.outputs["Color"], normal.inputs["Color"])
+    links.new(normal.outputs["Normal"], shader.inputs["Normal"])
 
 
 def _texture(nodes: bpy.types.Nodes, image: bpy.types.Image, space: str) -> bpy.types.Node:

@@ -22,6 +22,7 @@ from stb_plus.build.kn5_marks import MarksSplit, marks_split
 from stb_plus.build.kn5_runoff import runoff_areas
 from stb_plus.build.markings import Markings, road_markings
 from stb_plus.build.physics import (
+    PhysicsMesh,
     driving_surface,
     physics_manifest,
     physics_meshes,
@@ -40,6 +41,10 @@ if TYPE_CHECKING:
 
 ROAD_NAME_FORMAT = "road_{:03d}"
 """Object name of each road chunk."""
+
+
+UV_COLUMNS = slice(6, 8)
+"""Columns of a kn5 vertex holding its UV."""
 
 
 @dataclass(frozen=True)
@@ -107,20 +112,7 @@ def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
             )
         )
     # Step 3: physics meshes exactly as read, tagged with their record hash.
-    physics = [
-        MeshData(
-            m.node.name,
-            to_blender(m.world_positions()),
-            m.node.mesh.indices.reshape(-1, 3).astype(np.int64),
-            tags={
-                "stb_role": "physics",
-                "stb_surface": m.surface,
-                "stb_sha256": m.passthrough_sha256,
-            },
-        )
-        for m in meshes
-        if m.node.mesh is not None
-    ]
+    physics = physics_data(package, meshes)
     marks = marks_split(package, grid)
     visual = painted_visuals(visual_meshes(package), marks)
     edges = build_edges(document, grid, meshes, tolerance)
@@ -226,3 +218,28 @@ def shown_visuals(plan: BuildPlan) -> list[MeshData]:
     if plan.scatter is None or not plan.scatter.pack.replaces_trees:
         return plan.visual
     return [v for v in plan.visual if not v.name.startswith(TREES_PREFIX)]
+
+
+def physics_data(package: TrackPackage, meshes: list[PhysicsMesh]) -> list[MeshData]:
+    """The physics meshes exactly as read, in Blender space, tagged with their record hash.
+
+    Their UVs and material name ride along, so the .blend can draw the editor's
+    ground as the restyled kn5 does.
+    """
+    kn5s = {model.file: model.kn5 for model in package.models}
+    return [
+        MeshData(
+            m.node.name,
+            to_blender(m.world_positions()),
+            m.node.mesh.indices.reshape(-1, 3).astype(np.int64),
+            m.node.mesh.vertices[:, UV_COLUMNS].astype(np.float64),
+            tags={
+                "stb_role": "physics",
+                "stb_surface": m.surface,
+                "stb_sha256": m.passthrough_sha256,
+                "stb_material": kn5s[m.model].materials[m.node.mesh.material_id].name,
+            },
+        )
+        for m in meshes
+        if m.node.mesh is not None
+    ]
