@@ -40,14 +40,14 @@ from stb_plus.terrain.material import EDITOR_MACRO_NAME, EDITOR_MASK_NAME
 from terrain_builders import artefact
 from test_build_kn5_export import _document
 
-CHOLLA = Path(__file__).resolve().parents[1] / "contract/fixtures/cholla_ridge_r2"
+CHOLLA = Path(__file__).resolve().parents[1] / "contract/fixtures/cholla_ridge"
 SMALL = TerrainOptions(reach_m=200.0, paint_px=64)
 QUICK = TerrainOptions(paint_px=256)
 
 
 @pytest.fixture(scope="module")
 def cholla():
-    """(document, package, terrain part) for Cholla r2 with the document's heights."""
+    """(document, package, terrain part) for Cholla with the document's heights."""
     document = json.loads((CHOLLA / "cholla_ridge.stb-intermediate.json").read_text())
     package = load_package(open_source(CHOLLA / "cholla_ridge_ac.zip"))
     part = prepare_terrain(package, terrain_sources(document, CHOLLA), QUICK, "arid")

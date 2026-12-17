@@ -9,7 +9,15 @@ from props_oval import FOOTPRINTS, STRAIGHT_M, oval_site, oval_track
 from stb_plus.props import load_settings, place_props
 from stb_plus.props.check import along, board_problems
 from stb_plus.props.fit import Ask, Footprint, first_fit, gaps, near, ray, to_world, yaw_of
-from stb_plus.props.place import PlacedProp, Placement, _Placer, numbered, place_gantry
+from stb_plus.props.place import (
+    PlacedProp,
+    Placement,
+    _Placer,
+    numbered,
+    place_gantry,
+    span_top,
+)
+from stb_plus.scatter import GroundProbe
 
 
 def placed():
@@ -72,6 +80,26 @@ def test_the_gantry_spans_the_start_line_with_legs_off_the_road():
     assert prop.position[0] == pytest.approx(200.0, abs=0.01)
     assert 12.0 < prop.span_m < 40.0
     assert prop.yaw == pytest.approx(np.pi / 2, abs=1e-6)
+
+
+def test_the_gantry_stands_on_the_road_its_legs_reaching_lower_ground():
+    # Larkspur: the road at the start line is 0.6 m above the ground the legs stand on.
+    flat = next(p for p in placed().props if p.rule == "start_gantry")
+    assert (flat.position[1], flat.drop_m) == (0.0, 0.0)
+    site = oval_site()
+    raised = replace(site, keepout=GroundProbe(site.keepout.triangles + np.array([0.0, 0.6, 0.0])))
+    props = place_props(load_settings(), oval_track(), raised, FOOTPRINTS).props
+    gantry = next(p for p in props if p.rule == "start_gantry")
+    assert gantry.position[1] == pytest.approx(0.6)
+    assert gantry.drop_m == pytest.approx(0.6)
+
+
+def test_span_top_is_the_highest_keep_out_between_two_points():
+    site = oval_site()
+    left, right = np.array([200.0, 0.0, -120.0]), np.array([200.0, 0.0, -90.0])
+    assert span_top(site, left, right) == pytest.approx(0.0)
+    far = np.array([700.0, 0.0, 300.0])
+    assert span_top(site, far, far + 1.0) == -np.inf
 
 
 def test_the_gantry_is_skipped_when_a_leg_finds_no_ground():

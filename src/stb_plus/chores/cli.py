@@ -91,7 +91,7 @@ def chore_deliver(args: argparse.Namespace, _api: Api) -> list[str]:
     }
     record = make_record(header, files, load_json(args.report))
     lines = write_record(folder, record, latest_record(args.root, args.fixture, folder))
-    return [f"delivered to {folder}", *lines[3:5], *(f"  {path.name}" for path in files)]
+    return [f"delivered to {folder}", *lines[2:4], *(f"  {path.name}" for path in files)]
 
 
 def chore_pr(args: argparse.Namespace, api: Api) -> list[str]:

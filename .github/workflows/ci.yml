@@ -75,7 +75,7 @@ jobs:
       - name: Render textured previews of the package
         run: |
           scripts/blender/preview.sh \
-            contract/fixtures/cholla_ridge_r2/cholla_ridge.stb-intermediate.json \
+            contract/fixtures/cholla_ridge/cholla_ridge.stb-intermediate.json \
             out/cholla_ridge out/preview --size 320x180 --samples 1
       - name: Upload the visual check's pictures and diffs
         if: always()

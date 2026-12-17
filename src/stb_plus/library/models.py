@@ -107,11 +107,14 @@ def build_model(name: str, low: bool = False) -> Model:
     return Model(name, group, tuple(spec.build(low)))
 
 
-def build_gantry(span_m: float, low: bool = False) -> Model:
-    """The start gantry fitted over a track `span_m` wide (columns just outside it)."""
+def build_gantry(span_m: float, low: bool = False, drop_m: float = 0.0) -> Model:
+    """The start gantry fitted over a track `span_m` wide (columns just outside it).
+
+    Its columns reach `drop_m` below its base, to a leg standing lower than the road.
+    """
     spec = MODELS["start_gantry"]
     group = spec.group + (LOW_SUFFIX if low else "")
-    return Model(spec.name, group, tuple(start_gantry(span_m, low)))
+    return Model(spec.name, group, tuple(start_gantry(span_m, low, drop_m)))
 
 
 def to_obj(model: Model) -> str:

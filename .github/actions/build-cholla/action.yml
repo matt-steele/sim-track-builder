@@ -36,12 +36,12 @@ runs:
       shell: bash
       run: |
         scripts/blender/build.sh \
-          contract/fixtures/cholla_ridge_r2/cholla_ridge.stb-intermediate.json \
-          contract/fixtures/cholla_ridge_r2/cholla_ridge_ac.zip \
+          contract/fixtures/cholla_ridge/cholla_ridge.stb-intermediate.json \
+          contract/fixtures/cholla_ridge/cholla_ridge_ac.zip \
           out/cholla_ridge.blend
     - name: Render the visual check's pictures
       shell: bash
       run: |
         scripts/blender/snapshot.sh \
-          contract/fixtures/cholla_ridge_r2/cholla_ridge.stb-intermediate.json \
+          contract/fixtures/cholla_ridge/cholla_ridge.stb-intermediate.json \
           out/cholla_ridge.blend out/visual/actual

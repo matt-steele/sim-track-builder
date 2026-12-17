@@ -15,7 +15,7 @@ import pytest
 from stb_plus.ingest import ArtefactCache, HttpFetcher, run_ingest
 
 LIVE = os.environ.get("STB_PLUS_LIVE_INGEST") == "1"
-CHOLLA = Path(__file__).resolve().parents[1] / "contract/fixtures/cholla_ridge_r2"
+CHOLLA = Path(__file__).resolve().parents[1] / "contract/fixtures/cholla_ridge"
 # why: opt-in by design (dev bible: network and large data tests run on request).
 pytestmark = pytest.mark.skipif(not LIVE, reason="set STB_PLUS_LIVE_INGEST=1 to read the network")
 
