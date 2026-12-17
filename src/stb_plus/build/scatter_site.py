@@ -4,10 +4,13 @@ Scatter stands on the ground meshes the build made (the editor's GRASS physics,
 which is also what draws as ground), never on any other surface the physics
 names: road, kerb, run-off, gravel, sand and pit are all keep-out, so nothing is
 placed where a car can drive or run off. Walls are vertical, so they are handed
-over as points along their edges and kept clear by distance.
+over as points along their edges and kept clear by distance. When the build has a
+terrain, its mesh joins the ground and its land cover weights the density.
 """
 
 from __future__ import annotations
+
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -34,18 +37,35 @@ WALL_SNAP_M = 0.5
 """Wall points closer than this in plan are merged, metres."""
 
 
+@dataclass(frozen=True)
+class GroundExtras:
+    """Ground beyond the editor's that scatter may stand on too, and the land cover.
+
+    Attributes:
+        triangles: (n, 3, 3) world triangles (the terrain mesh), kn5 frame.
+        classes_at: land-cover lookup; None leaves every class allowed.
+
+    """
+
+    triangles: np.ndarray = field(repr=False)
+    classes_at: ClassLookup | None = None
+
+
 def scatter_site(
     grid: RoadGrid,
     meshes: list[PhysicsMesh],
-    classes_at: ClassLookup | None = None,
+    extras: GroundExtras | None = None,
     barriers: list[EdgeMesh] | None = None,
 ) -> Site:
     """The site for the conformed road `grid` and the package's physics `meshes`.
 
+    `extras` adds ground beyond the editor's (the terrain) and its land cover.
     `barriers` are the built kerb and barrier meshes: tyre stacks and fence posts can
     stand off the physics wall line, so their vertices are kept clear like the walls.
     """
     ground = [_triangles(m) for m in meshes if m.surface in GROUND_SURFACES]
+    if extras is not None:
+        ground.append(extras.triangles)
     keepout = [_triangles(m) for m in meshes if m.surface not in GROUND_SURFACES]
     walls = [_triangles(m) for m in meshes if m.surface in WALL_SURFACES]
     edges = np.concatenate([grid.positions[:, 0], grid.positions[:, -1]])[:, [0, 2]]
@@ -55,15 +75,18 @@ def scatter_site(
         edges=edges,
         edge_s=np.concatenate([grid.s, grid.s]),
         walls=np.concatenate([wall_points(_stack(walls)), barrier_points(barriers or [])]),
-        classes_at=classes_at,
+        classes_at=extras.classes_at if extras else None,
     )
 
 
 def track_scatter(
-    grid: RoadGrid, meshes: list[PhysicsMesh], barriers: list[EdgeMesh] | None = None
+    grid: RoadGrid,
+    meshes: list[PhysicsMesh],
+    barriers: list[EdgeMesh] | None = None,
+    extras: GroundExtras | None = None,
 ) -> ScatterBuild:
-    """The default scatter pack placed on the built track (the plan's one scatter call)."""
-    return build_scatter(load_scatter_pack(), scatter_site(grid, meshes, None, barriers))
+    """The default scatter pack placed on the built track (the plan's scatter call)."""
+    return build_scatter(load_scatter_pack(), scatter_site(grid, meshes, extras, barriers))
 
 
 def barrier_points(barriers: list[EdgeMesh]) -> np.ndarray:

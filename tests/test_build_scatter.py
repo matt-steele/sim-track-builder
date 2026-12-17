@@ -8,14 +8,18 @@ import pytest
 from builders import MeshSpec, kn5_bytes, package_files, sample_tree, write_folder
 from stb_plus.build import (
     ROAD_GROUP,
+    GroundExtras,
     export_package,
     physics_meshes,
     prepare,
     scatter_licences,
     scatter_objects,
     scatter_site,
+    prepare_terrain,
+    terrain_extras,
     track_scatter,
     with_scatter,
+    with_terrain_scatter,
 )
 from stb_plus.build.edge_mesh import EdgeMesh
 from stb_plus.build.kn5_export import PolishedModel
@@ -24,6 +28,7 @@ from stb_plus.build.scatter_site import barrier_points, wall_points
 from stb_plus.core import load_package, open_source
 from stb_plus.core.source import FolderSource
 from stb_plus.scatter import ScatterLook, build_scatter, load_scatter_pack
+from stb_plus.terrain import TerrainOptions, TerrainSources
 from test_build_kn5_export import _document
 
 GRASS = MeshSpec(
@@ -173,7 +178,7 @@ def test_track_scatter_takes_land_cover(tmp_path):
     def nothing_grows(x, z):
         return np.full(len(x), 50, dtype=np.uint8)
 
-    site = scatter_site(plan.grid, meshes, nothing_grows)
+    site = scatter_site(plan.grid, meshes, GroundExtras(np.zeros((0, 3, 3)), nothing_grows))
     assert build_scatter(load_scatter_pack(), site).meshes == []
     assert track_scatter(plan.grid, meshes).counts == plan.scatter.counts
 
@@ -194,3 +199,19 @@ def test_barrier_vertices_are_kept_clear_like_walls(tmp_path):
     for mesh in built.meshes:
         gaps = np.hypot(mesh.positions[:, 0] - 20.0, mesh.positions[:, 2] - 20.0)
         assert gaps.min() > 0.5
+
+
+def test_with_terrain_the_scatter_also_stands_on_the_terrain(tmp_path):
+    package = _package(tmp_path)
+    plan = prepare(_document(), package)
+    assert with_terrain_scatter(plan, package) is plan
+    part = prepare_terrain(package, TerrainSources(), TerrainOptions(reach_m=200.0))
+    grown = with_terrain_scatter(replace(plan, terrain=part), package)
+    assert sum(grown.scatter.counts.values()) > sum(plan.scatter.counts.values())
+    # Some instances stand beyond the editor's 90 m ground square, on the terrain.
+    points = np.concatenate([m.positions for m in grown.scatter.meshes])
+    assert (np.abs(points[:, [0, 2]] - 5.0).max(axis=1) > 46.0).any()
+    assert grown.scatter.problems() == []
+    extras = terrain_extras(part.build)
+    assert extras.triangles.shape == (len(part.build.triangles), 3, 3)
+    assert extras.classes_at is not None

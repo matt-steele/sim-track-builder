@@ -25,6 +25,7 @@ from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import physics_meshes
 from stb_plus.build.plan import BuildPlan, prepare
 from stb_plus.build.road_look import RoadLook, default_look, licence_files
+from stb_plus.build.scatter_terrain import with_terrain_scatter
 from stb_plus.build.terrain_check import terrain_problems
 from stb_plus.build.terrain_plan import prepare_terrain, terrain_licences
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
@@ -212,6 +213,7 @@ def export_track(
     plan = replace(prepare(document, package), preset=preset)
     if options.terrain is not None:
         plan = replace(plan, terrain=prepare_terrain(package, options.terrain))
+        plan = with_terrain_scatter(plan, package)
     conform = {"afterMaxM": plan.conform.after_max_m, "passed": plan.conform.passed}
     if not plan.conform.passed:
         return {"conform": conform, "export": None, "passed": False}

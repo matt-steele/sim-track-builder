@@ -37,6 +37,7 @@ from stb_plus.build import (
     remove_earlier_export,
     road_atlas,
     terrain_sources,
+    with_terrain_scatter,
 )
 from stb_plus.core import TrackPackage, load_package, open_source
 
@@ -71,7 +72,7 @@ def run(options: BuildOptions) -> dict[str, Any]:
     look = default_look()
     plan = prepare(document, package)
     sources = terrain_sources(document, options.document.parent, options.terrain)
-    plan = replace(plan, terrain=prepare_terrain(package, sources))
+    plan = with_terrain_scatter(replace(plan, terrain=prepare_terrain(package, sources)), package)
     atlas = road_atlas(plan.grid, look.pack.textures["detail"].tile_m)
     # Step 2: a clean scene, filled from the plan, baked into the atlas and saved.
     bpy.ops.wm.read_factory_settings(use_empty=True)

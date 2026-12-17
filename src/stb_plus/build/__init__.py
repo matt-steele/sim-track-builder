@@ -48,7 +48,8 @@ from stb_plus.build.road_look import (
     road_material,
     road_textures,
 )
-from stb_plus.build.scatter_site import scatter_site, track_scatter
+from stb_plus.build.scatter_site import GroundExtras, scatter_site, track_scatter
+from stb_plus.build.scatter_terrain import terrain_extras, with_terrain_scatter
 from stb_plus.build.terrain_check import terrain_problems
 from stb_plus.build.terrain_plan import (
     TerrainPart,
@@ -76,6 +77,7 @@ __all__ = [
     "EdgeLook",
     "ExportOptions",
     "ExportReport",
+    "GroundExtras",
     "MeshData",
     "PhysicsMesh",
     "PolishedModel",
@@ -116,6 +118,7 @@ __all__ = [
     "scatter_licences",
     "scatter_objects",
     "scatter_site",
+    "terrain_extras",
     "terrain_licences",
     "terrain_objects",
     "terrain_problems",
@@ -126,4 +129,5 @@ __all__ = [
     "with_road",
     "with_scatter",
     "with_terrain",
+    "with_terrain_scatter",
 ]
