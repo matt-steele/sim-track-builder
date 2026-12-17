@@ -74,6 +74,20 @@ def test_a_valid_catalogue_loads_typed(library):
     assert material.properties["ksAmbient"] == 0.6
     assert catalogue.for_region("temperate") == tuple(catalogue.materials.values())
     assert catalogue.pack_folder("p") == root / "packs" / "p"
+    assert catalogue.style_pack_folder("s") == root.parent / "packs" / "s"
+
+
+def test_a_material_can_share_a_style_pack_beside_the_library(tmp_path):
+    # T-62: props reuse the edges pack's steel instead of keeping a second copy.
+    root = tmp_path / "library"
+    _write_pack(root, "p", [])
+    _write_pack(tmp_path, "edges", [{"role": "steel", "format": "BC1"}])
+    material = _flat_material("steel")
+    material["samplers"]["txDiffuse"] = {"stylePack": "edges", "role": "steel"}
+    raw = {"version": 1, "regions": ["temperate"], "materials": [material]}
+    (root / CATALOGUE).write_text(json.dumps(raw))
+    source = load_catalogue(root).materials["steel"].samplers["txDiffuse"]
+    assert (source.style_pack, source.pack, source.role) == ("edges", None, "steel")
 
 
 def test_regions_filter_by_tag_and_any(library):
@@ -122,12 +136,16 @@ def test_pack_sources_resolve_and_alpha_shaders_need_bc3(library):
         (lambda m: m["samplers"].update(txDiffuse={"flat": [0, 0]}), "whole numbers"),
         (
             lambda m: m["samplers"].update(txDiffuse={"pack": "nope", "role": "a"}),
-            "not in the library",
+            "pack 'nope' does not exist",
+        ),
+        (
+            lambda m: m["samplers"].update(txDiffuse={"stylePack": "p", "role": "a"}),
+            "stylePack 'p' does not exist",
         ),
         (lambda m: m["samplers"].update(txDiffuse={"pack": "p", "role": "z"}), "has no role 'z'"),
         (
             lambda m: m["samplers"].update(txDiffuse={"file": "x.dds"}),
-            "must be {'pack', 'role'}, {'flat'}",
+            "must be {'pack' or 'stylePack', 'role'}, {'flat'}",
         ),
         (lambda m: m["samplers"].update(txDiffuse={"track": "sky"}), "track 'sky' is not one of"),
         (lambda m: m["properties"].pop("ksAmbient"), "properties"),
@@ -162,11 +180,12 @@ def test_pack_roles_reads_each_manifest_once_and_treats_bad_ones_as_missing(tmp_
     (tmp_path / "packs" / "broken").mkdir()
     (tmp_path / "packs" / "broken" / "pack.json").write_text("[1]")
     roles = pack_roles(tmp_path)
-    assert roles("p") == {"a": "BC1"}
+    assert roles("p", False) == {"a": "BC1"}
     (tmp_path / "packs" / "p" / "pack.json").unlink()
-    assert roles("p") == {"a": "BC1"}  # cached
-    assert roles("broken") is None
-    assert roles("absent") is None
+    assert roles("p", False) == {"a": "BC1"}  # cached
+    assert roles("broken", False) is None
+    assert roles("absent", False) is None
+    assert roles("p", True) is None  # shared packs live beside the library, not in it
 
 
 def test_the_licence_gate_also_checks_library_packs(tmp_path, monkeypatch, capsys):
