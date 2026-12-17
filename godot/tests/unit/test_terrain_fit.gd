@@ -84,7 +84,19 @@ func test_replace_all_drops_the_users_own_points() -> void:
 	var id: String = section.session.elevation_points()[0]["id"]
 	section.session.set_elevation_height(id, "both", 9.0)
 	section.fit()
-	check(section.status.text == TerrainFit.DONE_TEXT % [section.session.elevation_points().size() - 1, 1], "kept text: %s" % section.status.text)
+	check(section.status.text.begins_with(TerrainFit.DONE_TEXT % [section.session.elevation_points().size() - 1, 1]), "kept text: %s" % section.status.text)
+	# The 9 m point the user set is far above the flat ground, so the report names it.
+	check(section.status.text.contains("steeper"), "no steep report")
 	section.replace_check.button_pressed = true
 	section.fit()
-	check(section.status.text == TerrainFit.REPLACED_TEXT % section.session.elevation_points().size(), "replaced text")
+	check(section.status.text.begins_with(TerrainFit.REPLACED_TEXT % section.session.elevation_points().size()), "replaced text")
+
+
+func test_steep_stretches_are_named_after_a_fit() -> void:
+	var errors: Array[String] = []
+	var section := _section(errors)
+	# A grade limit the core allows but the validator warns about: the stadium is flat, so
+	# nothing is steep, and the status says nothing about steepness.
+	section.fit()
+	check(not section.status.text.contains("steeper"), "steep reported on flat ground")
+	check(TrackSession.fit_limits()["report_grade"] > 0.0, "no report grade")

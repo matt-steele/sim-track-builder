@@ -26,6 +26,11 @@ fn a_fit_makes_automatic_points_and_turns_the_shape_on() {
     // The default track is on flat ground, so only the ends are needed.
     assert!(report.created >= 2);
     assert_eq!(report.manual, 0);
+    // Flat ground has nothing steep to report.
+    assert_eq!(
+        (report.steep, report.steep_start_m, report.steep_grade),
+        (0, 0.0, 0.0)
+    );
     assert_eq!(session.land_shape(), Some(shape(7.5, 7.5)));
     assert_eq!(session.elevation_points().len(), report.created);
     let bad = FitSpec {

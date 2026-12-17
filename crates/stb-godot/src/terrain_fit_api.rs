@@ -6,7 +6,7 @@
 use godot::prelude::*;
 
 use stb_core::terrain::{MAX_SHAPE_M, SeamShape};
-use stb_core::terrain_fit::{FitSpec, MAX_BAND_M, MAX_GRADE_LIMIT};
+use stb_core::terrain_fit::{FitSpec, MAX_BAND_M, MAX_GRADE_LIMIT, REPORT_GRADE};
 
 use crate::TrackSession;
 use crate::glue::outcome;
@@ -22,8 +22,8 @@ fn shape_dict(shape: &SeamShape) -> VarDictionary {
 /// Fit to terrain queries and edits.
 #[godot_api(secondary)]
 impl TrackSession {
-    /// The fit boxes' limits as `{max_band, max_grade, max_shape}` (metres, rise over
-    /// run, metres), plus `defaults`: `{band, grade, hold, falloff}`.
+    /// The fit boxes' limits as `{max_band, max_grade, max_shape, report_grade}` (metres, rise
+    /// over run, metres, and the grade above which the fit reports steep stretches), plus `defaults`: `{band, grade, hold, falloff}`.
     #[func]
     fn fit_limits() -> VarDictionary {
         let spec = FitSpec::default();
@@ -37,6 +37,7 @@ impl TrackSession {
         d.set("max_band", MAX_BAND_M);
         d.set("max_grade", MAX_GRADE_LIMIT);
         d.set("max_shape", MAX_SHAPE_M);
+        d.set("report_grade", REPORT_GRADE);
         d.set("defaults", &defaults);
         d
     }
@@ -70,7 +71,9 @@ impl TrackSession {
     /// Fits the road to the terrain: `band_m` and `grade` (rise over run) for the road,
     /// `hold_m` and `falloff_m` for the land. Returns `{error, created, manual}`: `error` is
     /// "" on success, `created` the markers made and `manual` the user's own markers
-    /// worked round (dropped, with `replace_all`).
+    /// worked round (dropped, with `replace_all`); `steep` stretches of the fitted road are
+    /// steeper than the validator allows, the first from `steep_start` metres, the worst at
+    /// `steep_grade` (rise over run).
     #[func]
     fn fit_to_terrain(
         &mut self,
@@ -92,11 +95,17 @@ impl TrackSession {
                 d.set("error", &GString::new());
                 d.set("created", i64::try_from(report.created).unwrap_or(i64::MAX));
                 d.set("manual", i64::try_from(report.manual).unwrap_or(i64::MAX));
+                d.set("steep", i64::try_from(report.steep).unwrap_or(i64::MAX));
+                d.set("steep_start", report.steep_start_m);
+                d.set("steep_grade", report.steep_grade);
             }
             Err(message) => {
                 d.set("error", &GString::from(&message));
                 d.set("created", 0_i64);
                 d.set("manual", 0_i64);
+                d.set("steep", 0_i64);
+                d.set("steep_start", 0.0);
+                d.set("steep_grade", 0.0);
             }
         }
         d

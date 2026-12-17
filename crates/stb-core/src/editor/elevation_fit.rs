@@ -8,11 +8,22 @@ use super::elevation_edit::MIN_POINT_GAP_M;
 use super::state::Editor;
 use crate::ground::Landform;
 use crate::layout::{Layout, station_at};
+use crate::surface::{CurveError, RoadSurface};
 use crate::terrain::SeamShape;
-use crate::terrain_fit::{FitError, FitMarker, FitSpec, GroundProfile, fit_profile};
+use crate::terrain_fit::{
+    FitError, FitMarker, FitSpec, GroundProfile, REPORT_GRADE, SteepStretch, fit_profile,
+    steep_stretches,
+};
 
 /// Merge key for fits, so a fit is one undo step.
 const FIT_KEY: &str = "terrain-fit";
+
+impl From<CurveError> for EditError {
+    /// A layout too degenerate for an elevation curve says why, as a bad field.
+    fn from(error: CurveError) -> Self {
+        Self::BadField(error.to_string())
+    }
+}
 
 impl From<FitError> for EditError {
     /// A refused fit says why, as a bad field.
@@ -22,12 +33,15 @@ impl From<FitError> for EditError {
 }
 
 /// What a fit did.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct FitOutcome {
     /// Automatic points made.
     pub created: usize,
     /// Points the user had placed that the fit kept (or, with `replace_all`, dropped).
     pub manual: usize,
+    /// Where the fitted road is steeper than the validator's grade warning (T-230): the
+    /// fit does not flatten the road to hide them.
+    pub steep: Vec<SteepStretch>,
 }
 
 /// The distance between lap positions `a` and `b`, the short way round on a circuit.
@@ -50,6 +64,24 @@ impl Document {
             .map(|i| {
                 let pose = layout.track_at(i as f64 * spacing_m).pose;
                 land.height_at((pose.x, pose.y))
+            })
+            .collect()
+    }
+
+    /// The elevation points `keep` says to keep, as fixed markers for the fit.
+    fn pinned_markers(
+        &self,
+        layout: &Layout,
+        keep: impl Fn(&ElevationPoint) -> bool,
+    ) -> Vec<FitMarker> {
+        self.elevation
+            .iter()
+            .filter(|p| keep(p))
+            .filter_map(|p| {
+                lap_s(&p.at, &self.ids, layout).map(|s| FitMarker {
+                    s,
+                    height_m: p.height_m(),
+                })
             })
             .collect()
     }
@@ -84,17 +116,7 @@ impl Document {
         // The points to keep: everything but the automatic ones, unless told to replace all.
         let ids = self.ids.clone();
         let keep = |p: &ElevationPoint| !replace_all && !p.auto;
-        let pinned: Vec<FitMarker> = self
-            .elevation
-            .iter()
-            .filter(|p| keep(p))
-            .filter_map(|p| {
-                lap_s(&p.at, &ids, layout).map(|s| FitMarker {
-                    s,
-                    height_m: p.height_m(),
-                })
-            })
-            .collect();
+        let pinned = self.pinned_markers(layout, keep);
         let ground = GroundProfile {
             heights_m: &heights,
             length_m: layout.length_m,
@@ -123,7 +145,38 @@ impl Document {
             }
             created += 1;
         }
-        Ok(FitOutcome { created, manual })
+        let steep = self.steep_after_fit(layout, count, spacing)?;
+        Ok(FitOutcome {
+            created,
+            manual,
+            steep,
+        })
+    }
+}
+
+impl Document {
+    /// The stretches of the road, as it is now, steeper than [`REPORT_GRADE`], read at
+    /// the same `count` samples `spacing_m` apart the fit used.
+    fn steep_after_fit(
+        &self,
+        layout: &Layout,
+        count: usize,
+        spacing_m: f64,
+    ) -> Result<Vec<SteepStretch>, EditError> {
+        let baseline = self.elevation_baseline(layout)?;
+        // The centre height at each sample (the mean of the edges).
+        let heights: Vec<f64> = (0..count)
+            .map(|i| {
+                let section = baseline.section(i as f64 * spacing_m);
+                f64::midpoint(section.left_m, section.right_m)
+            })
+            .collect();
+        Ok(steep_stretches(
+            &heights,
+            spacing_m,
+            layout.closed,
+            REPORT_GRADE,
+        ))
     }
 }
 
