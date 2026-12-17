@@ -71,7 +71,7 @@ class PropsMesh:
 def variants(prop: PlacedProp, cache: dict[tuple[str, bool], Model]) -> list[Model]:
     """The high and low library models of `prop` (the gantry built to its span)."""
     if prop.rule == GANTRY_RULE:
-        return [build_gantry(prop.span_m, low) for low in (False, True)]
+        return [build_gantry(prop.span_m, low, prop.drop_m) for low in (False, True)]
     for low in (False, True):
         if (prop.model, low) not in cache:
             cache[prop.model, low] = build_model(prop.model, low)

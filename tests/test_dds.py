@@ -1,6 +1,6 @@
 """DDS encoder and decoder (T-18; FR-9, FR-13): layout, quality and refusal of bad input.
 
-The layout is checked against the editor's own DDS files in the Cholla r2 export:
+The layout is checked against the editor's own DDS files in the Cholla export:
 same header fields and file size for the same format and size. Quality is checked by
 decoding what was encoded.
 """
@@ -35,13 +35,13 @@ CHOLLA = (
     Path(__file__).resolve().parents[1]
     / "contract"
     / "fixtures"
-    / "cholla_ridge_r2"
+    / "cholla_ridge"
     / "cholla_ridge_ac.zip"
 )
 
 
 def editor_textures():
-    """{name: bytes} of the textures in the Cholla r2 export's kn5."""
+    """{name: bytes} of the textures in the Cholla export's kn5."""
     with zipfile.ZipFile(CHOLLA) as archive:
         name = next(n for n in archive.namelist() if n.endswith(".kn5"))
         kn5 = read_kn5(archive.read(name))

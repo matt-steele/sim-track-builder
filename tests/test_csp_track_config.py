@@ -16,7 +16,7 @@ from stb_plus.csp import (
     relief_m,
 )
 
-CHOLLA = Path(__file__).resolve().parents[1] / "contract" / "fixtures" / "cholla_ridge_r2"
+CHOLLA = Path(__file__).resolve().parents[1] / "contract" / "fixtures" / "cholla_ridge"
 ALIASES = {"polish_road": "ROAD"}
 EVERY_ROLE = {
     "tar": "asphalt",

@@ -21,14 +21,14 @@ def pin():
 def test_the_schema_in_use_is_the_pinned_one(pin):
     # SCOPE-RULES: fails if anyone edits the schema here instead of upstream.
     check_pin(pin)
-    assert (pin.schema, pin.version, pin.major) == ("stb-intermediate", "0.1.0", 0)
+    assert (pin.schema, pin.version, pin.major) == ("stb-intermediate", "0.1.3", 0)
 
 
 def test_an_edited_schema_fails_the_pin(tmp_path):
     copy_dir = tmp_path / "contract"
     shutil.copytree(CONTRACT / "schema", copy_dir / "schema")
     shutil.copy(CONTRACT / "PIN.json", copy_dir / "PIN.json")
-    schema = next((copy_dir / "schema").rglob("schema.json"))
+    schema = copy_dir / json.loads((CONTRACT / "PIN.json").read_text())["path"]
     schema.write_text(schema.read_text() + " ")
     with pytest.raises(PinError, match="differs from the pinned"):
         check_pin(load_pin(copy_dir))
