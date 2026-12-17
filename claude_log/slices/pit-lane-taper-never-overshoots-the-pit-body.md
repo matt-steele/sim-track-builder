@@ -2,7 +2,7 @@
 
 **Done when:** Any pit entry or exit taper length exports with no ground-gaps errors: a taper longer than the run to the pit body is shortened to it and the lane warns which limit applied
 
-**Status:** in progress (1 PR)
+**Status:** merged (PR #400)
 
 ## What exists now
 
@@ -14,6 +14,7 @@
 ## Follow-ups
 
 - A pit exit that crosses the track on a bridge and has a taper of about 60 m or more still fails the export with "crosses the track without room for its ramps" (the existing error, now the only limit there, since the ramps need more room than the 20 m blend minimum).
+- **Not covered by #400 (found by the AC pack build):** the project file `ac-approval-track/track/cholla_ridge.stbtrack` still fails `ground-gaps` with one 7 cm gap near x 152.7, z -226.4, whatever the pit exit taper. Cause (traced with a per-mesh dump and the failing open edge): it is the T-221 family, not a taper. The saved verge band "Grass 1" (area a31, left of e3, 0.08 to 0.92) has its seam at z -226.60, 0.15 to 0.6 m past the end of the exit bridge deck (deck edge at 13.4 to 13.7 m, natural ground 12.4 m). The land strip joining the two (`63GRASS136`) therefore falls about 1.2 m in 0.3 m, a slope of about 3.7. That is steeper than the 2.5 the check's 2 cm probe tolerates (it reads 7 cm) yet still short of its 3.87 wall limit, so it is read as a step. Removing that one area clears the gap; removing the other areas, the terrain, kerbs, walls or slices does not. A fix belongs in the land's tie or the band's seam near a deck end (`land/decks`, `land/sources/along.rs`), not in the pit taper. Needs its own ticket.
 - The preview shows the warning only where pit warnings already show; no new UI.
 
 ## Wrap-up
