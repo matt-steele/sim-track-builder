@@ -59,6 +59,9 @@ pub struct TerrainSession {
     /// The other roads the export's land also meets (T-182): the pit lane's stretches on the
     /// ground and the drivable areas' outer edges, as chains for conforming.
     others: Vec<Vec<RoadSample>>,
+    /// Whether `others` changed since the ground was last fitted, so the next
+    /// [`TerrainSession::set_road`] fits again even for the same road.
+    others_stale: bool,
     /// The 3D road it came from, for drawing, and whether it is a closed circuit.
     frames: Vec<Frame>,
     /// The hold and falloff beside each frame when the road was fitted to the terrain
@@ -99,6 +102,7 @@ impl Default for TerrainSession {
             shown: None,
             road: Vec::new(),
             others: Vec::new(),
+            others_stale: false,
             frames: Vec::new(),
             shapes: Vec::new(),
             closed: false,
@@ -151,6 +155,7 @@ impl TerrainSession {
         let same = self.closed == closed
             && self.frames == frames
             && self.shapes == shapes
+            && !self.others_stale
             && !self.background.failed;
         if self.shown.is_some() && same {
             return Ok(Vec::new());

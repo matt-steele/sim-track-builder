@@ -61,16 +61,78 @@ fn seams_become_zero_width_chains_in_world_space() {
 }
 
 #[test]
-fn other_roads_refit_the_ground_once_and_only_when_they_change() {
-    // A seam 6 m up beside the road raises the ground near it; setting it again does nothing.
+fn other_roads_refit_the_ground_with_the_next_road_and_only_when_they_change() {
+    // A seam 6 m up beside the road raises the ground near it once the road is set again;
+    // setting the same seam again changes nothing.
     let mut s = session();
+    let road = crate::terrain_session::tests::frames(0.0);
     let before = s.ground_height(20.0, 30.0).unwrap();
     let chains = seam_chains(&[seam(-30.0, 6.0)]);
-    let changed = s.set_other_roads(chains.clone());
-    assert!(!changed.is_empty());
+    s.set_other_roads(chains.clone());
+    assert!(!s.set_road(&road, false).unwrap().is_empty());
     assert!(s.ground_height(20.0, 30.0).unwrap() > before + 1.0);
-    assert!(s.set_other_roads(chains).is_empty());
+    s.set_other_roads(chains);
+    assert!(s.set_road(&road, false).unwrap().is_empty());
     // Clearing them puts the ground back.
-    assert!(!s.set_other_roads(Vec::new()).is_empty());
+    s.set_other_roads(Vec::new());
+    assert!(!s.set_road(&road, false).unwrap().is_empty());
     assert!((s.ground_height(20.0, 30.0).unwrap() - before).abs() < 1e-9);
+}
+
+/// An edge from plan (`x0`, 0) to (`x1`, 0) at 1 m.
+fn edge(x0: f64, x1: f64) -> Vec<GroundVertex> {
+    [x0, x1]
+        .into_iter()
+        .map(|x| GroundVertex {
+            x,
+            y: 0.0,
+            height_m: 1.0,
+        })
+        .collect()
+}
+
+#[test]
+fn connected_edges_join_into_one_polyline_whatever_their_direction() {
+    // 0-10, 20-10 (turned round) and 20-30 make one line from 0 to 30; 50-60 stays apart.
+    let joined = join_seams(&[
+        edge(0.0, 10.0),
+        edge(20.0, 10.0),
+        edge(20.0, 30.0),
+        edge(50.0, 60.0),
+    ]);
+    assert_eq!(joined.len(), 2);
+    let xs: Vec<f64> = joined[0].iter().map(|v| v.x).collect();
+    assert_eq!(xs, [0.0, 10.0, 20.0, 30.0]);
+    assert_eq!(joined[1].len(), 2);
+}
+
+#[test]
+fn a_seam_found_mid_line_is_joined_at_both_ends() {
+    // Starting from the middle edge, the line grows both ways.
+    let joined = join_seams(&[edge(10.0, 20.0), edge(0.0, 10.0), edge(20.0, 30.0)]);
+    assert_eq!(joined.len(), 1);
+    assert_eq!(joined[0].len(), 4);
+}
+
+#[test]
+fn a_loop_of_edges_closes_on_its_first_vertex() {
+    let joined = join_seams(&[edge(0.0, 10.0), edge(10.0, 20.0), edge(20.0, 0.0)]);
+    assert_eq!(joined.len(), 1);
+    assert_eq!(key(&joined[0][0]), key(joined[0].last().unwrap()));
+    assert_eq!(joined[0].len(), 4);
+}
+
+#[test]
+fn many_connected_edges_become_one_chain_of_samples() {
+    let edges: Vec<_> = (0..50)
+        .map(|i| edge(f64::from(i), f64::from(i + 1)))
+        .collect();
+    let chains = seam_chains(&edges);
+    assert_eq!(chains.len(), 1);
+    assert_eq!(chains[0].len(), 51);
+}
+
+#[test]
+fn empty_seams_are_ignored_when_joining() {
+    assert!(join_seams(&[Vec::new()]).is_empty());
 }

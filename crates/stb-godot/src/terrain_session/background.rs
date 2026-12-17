@@ -117,6 +117,7 @@ impl TerrainSession {
     /// [`TerrainSession::reconform`]).
     fn refit(&mut self) {
         self.background.generation += 1;
+        self.others_stale = false;
         self.background.failed = false;
         let Some(natural) = self.natural.clone() else {
             self.shown = None;

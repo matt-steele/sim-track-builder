@@ -11,10 +11,10 @@
   export's land does. Nothing is saved: it follows the document.
 - Besides the main road the preview now feeds it the pit lane's stretches on the ground
   (`terrain_session/others.rs::pit_chains`, split at bridge decks) and the drivable
-  areas' outer edges (`seam_chains`, zero-width samples at their own heights), gathered by
+  areas' outer edges (`seam_chains`: zero-width samples at their own heights; `join_seams` first chains the export's two-vertex edges end to end, since a chain of its own costs the fit a whole road index each), gathered by
   `Session::preview_other_roads` (`session/preview_roads.rs`) the way the export's
   `LandSources::add_areas_beside` does, from the kept per-cluster area ground (no new
-  solve). `TerrainSession::set_other_roads` refits only when they change.
+  solve). `TerrainSession::set_other_roads` only marks them stale; the `set_road` that follows refits once for both.
 
 ## Follow-ups
 
