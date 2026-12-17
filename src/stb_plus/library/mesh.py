@@ -146,7 +146,8 @@ def circle(radius: float, sides: int, centre: Sequence[float] = (0.0, 0.0)) -> n
     angles = np.linspace(0.0, 2.0 * np.pi, sides, endpoint=False)
     # why: with x east and z south, anticlockwise from above runs from +x towards -z.
     ring: np.ndarray = np.c_[np.cos(angles), -np.sin(angles)] * radius
-    return ring + np.asarray(centre, dtype=np.float64)
+    placed: np.ndarray = ring + np.asarray(centre, dtype=np.float64)
+    return placed
 
 
 def moved(
