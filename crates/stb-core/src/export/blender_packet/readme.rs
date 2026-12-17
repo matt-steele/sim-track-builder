@@ -40,7 +40,8 @@ const STEPS: &str = "\
    from their ids and `sRange`.
 4. Terrain from `terrain.heightmap` plus the physics ground; scatter may replace
    `scenery` bands.
-5. Use the library ground materials. This packet carries no aerial or other photo.";
+5. When `aerialPhoto` is present, drape the image file it names over the terrain at the
+   placement given there, as a reference or ground colour source.";
 
 /// The README text for a packet whose contract is `document` and whose data files are `files`.
 #[must_use]
@@ -56,16 +57,14 @@ pub fn readme_text(document: &Value, files: &[TrackFile]) -> String {
          elements, {kerbs} kerbs, {walls} walls and {areas} areas.\n\n\
          ## Conventions\n\n{CONVENTIONS}\n\n\
          ## What the Blender side does with it\n\n{STEPS}\n\n\
-         ## No photo\n\n\
-         The packet is built from a copy of the track with its background photo and every \
-         embedded image removed; a ground that took its colour from the photo uses the \
-         library scrub material. Terrain heights stay in: they are the author's own \
-         relief, not imagery. The id of this track is `{id}`.\n",
+         ## Aerial photo\n\n{aerial}\n\
+         The id of this track is `{id}`.\n",
         title = document["meta"]["displayName"]
             .as_str()
             .filter(|n| !n.is_empty())
             .unwrap_or(id),
-        table = contents_table(id, files),
+        aerial = aerial_section(document),
+        table = contents_table(id, files, document),
         samples = document["centreline"]["samples"]
             .as_array()
             .map_or(0, Vec::len),
@@ -77,11 +76,29 @@ pub fn readme_text(document: &Value, files: &[TrackFile]) -> String {
     )
 }
 
+/// The README's words on the aerial photo: where it is and where it came from, or that
+/// the track has none.
+fn aerial_section(document: &Value) -> String {
+    match document["aerialPhoto"]["file"].as_str() {
+        Some(file) => format!(
+            "The track's aerial photo is `{file}`; `aerialPhoto` in the contract gives its \
+             plan centre, size and turn so it can be draped over the terrain. It is the \
+             author's own image and travels with the packet, so it is in the save too."
+        ),
+        None => "This track has no aerial photo.".to_owned(),
+    }
+}
+
 /// A table of the packet's files and what each is.
-fn contents_table(id: &str, files: &[TrackFile]) -> String {
+fn contents_table(id: &str, files: &[TrackFile], document: &Value) -> String {
     let mut rows = String::from("| File | What it is |\n| --- | --- |\n");
     for file in files {
-        let _ = writeln!(rows, "| `{}` | {} |", file.path, describe(id, &file.path));
+        let _ = writeln!(
+            rows,
+            "| `{}` | {} |",
+            file.path,
+            describe(id, &file.path, document)
+        );
     }
     rows.push_str("| `README.md` | This file. |\n");
     rows.push_str("| `SHA256SUMS` | SHA-256 of every file above, for `sha256sum -c`. |\n");
@@ -89,7 +106,7 @@ fn contents_table(id: &str, files: &[TrackFile]) -> String {
 }
 
 /// What the file at `path` is.
-fn describe(id: &str, path: &str) -> String {
+fn describe(id: &str, path: &str, document: &Value) -> String {
     if path == format!("{id}{DOCUMENT_SUFFIX}") {
         "The contract document: the resolved centreline, elements, kerbs, walls, areas, pit lane, grid, timing, terrain, sky, tree bands and the physics mesh list.".to_owned()
     } else if path == HEIGHTMAP_FILE {
@@ -97,7 +114,9 @@ fn describe(id: &str, path: &str) -> String {
     } else if path == format!("{id}{ZIP_SUFFIX}") {
         "The AC1 export folder, files at the zip root. `physics.kn5` and `physics.surfacesIni` are paths inside it.".to_owned()
     } else if path == format!("{id}{SAVE_SUFFIX}") {
-        "The photo-free save the packet was built from. Opens in the editor.".to_owned()
+        "The save the packet was built from, aerial photo included. Opens in the editor.".to_owned()
+    } else if document["aerialPhoto"]["file"].as_str() == Some(path) {
+        "The aerial photo the track was traced over, named by `aerialPhoto`.".to_owned()
     } else {
         "The schema the contract document follows.".to_owned()
     }

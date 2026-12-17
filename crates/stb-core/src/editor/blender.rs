@@ -1,15 +1,13 @@
-//! What the Blender Toolkit packet needs from the editor (T-244): a copy of the track
-//! with its background photo and everything derived from it taken out, and the
-//! contract document for an export of that copy.
+//! What the Blender Toolkit packet needs from the editor (T-244): the contract
+//! document for an export of the track, and the whole packet around it, aerial photo
+//! included.
 
-use super::photo::PHOTO_FIELD;
 use super::state::Editor;
 use crate::editor::BuiltTrack;
 use crate::export::{
     ExportError, ExportSpec, Intermediate, PACKET_FOLDER_SUFFIX, TrackFiles, intermediate,
     packet_files,
 };
-use crate::texture::GroundMaterial;
 
 /// A finished packet: its files and what the build learned about the track.
 #[derive(Debug)]
@@ -22,46 +20,18 @@ pub struct BlenderPacket {
     pub note: Option<String>,
 }
 
-/// The ground a track gets in a packet when it used the site photo: the library's
-/// withered grass, which suits the desert tracks the photo ground is used for.
-pub const PHOTO_FREE_GROUND: GroundMaterial = GroundMaterial::Scrub;
-
 impl Editor {
-    /// A copy of the track that carries no background photo and nothing made from one:
-    /// the photo and every embedded image are gone, and a ground that took its colour
-    /// from the photo becomes [`PHOTO_FREE_GROUND`]. The packet is built from this copy,
-    /// so no aerial imagery can reach it (the photo may not be licensed for sharing).
-    #[must_use]
-    pub fn photo_free(&self) -> Self {
-        // Step 1: a copy without the undo history.
-        let mut copy = self.export_snapshot();
-        // Step 2: the photo, its placement field and every embedded image.
-        copy.doc.photo = None;
-        copy.doc.meta.scenario_extras.remove(PHOTO_FIELD);
-        copy.doc.meta.assets = None;
-        // Step 3: a ground coloured from the photo falls back to a library material.
-        if copy.doc.ground_material.needs_photo() {
-            copy.doc.ground_material = PHOTO_FREE_GROUND;
-        }
-        copy
-    }
-
-    /// The photo-free copy, the track folder built from it and the contract document
-    /// written from that same build.
-    fn build_free(
-        &self,
-        spec: &ExportSpec,
-    ) -> Result<(Self, BuiltTrack, Intermediate), ExportError> {
-        // Step 1: build the photo-free copy, keeping the road and scene it was built from.
-        let free = self.photo_free();
-        let (built, detail) = free.build_export_detailed(spec)?;
+    /// The track folder built from the track and the contract document written from
+    /// that same build.
+    fn build_contract(&self, spec: &ExportSpec) -> Result<(BuiltTrack, Intermediate), ExportError> {
+        // Step 1: build the track, keeping the road and scene it was built from.
+        let (built, detail) = self.build_export_detailed(spec)?;
         // Step 2: write the contract from that same build.
-        let contract = intermediate(&free, &built, &detail)?;
-        Ok((free, built, contract))
+        let contract = intermediate(self, &built, &detail)?;
+        Ok((built, contract))
     }
 
-    /// The track folder and the contract document for the Blender Toolkit, from the
-    /// photo-free copy of the track.
+    /// The track folder and the contract document for the Blender Toolkit.
     ///
     /// # Errors
     /// [`ExportError`] naming the stage that failed.
@@ -69,12 +39,11 @@ impl Editor {
         &self,
         spec: &ExportSpec,
     ) -> Result<(BuiltTrack, Intermediate), ExportError> {
-        let (_, built, contract) = self.build_free(spec)?;
-        Ok((built, contract))
+        self.build_contract(spec)
     }
 
     /// The whole Blender Toolkit packet for the track: the contract, its height grid,
-    /// the schema, the AC zip, the photo-free save, a README and the checksums.
+    /// the schema, the aerial photo when there is one, the AC zip, the track's save, a README and the checksums.
     /// `name` is the display name the save is written under (empty keeps the file's),
     /// `now` the time it is stamped with (ISO 8601).
     ///
@@ -87,8 +56,8 @@ impl Editor {
         now: &str,
     ) -> Result<BlenderPacket, ExportError> {
         // Step 1: the build, and the save of the very track it was built from.
-        let (free, built, contract) = self.build_free(spec)?;
-        let save = free.document().to_file_text(name, now);
+        let (built, contract) = self.build_contract(spec)?;
+        let save = self.document().to_file_text(name, now);
         // Step 2: lay the packet's files out under its own folder name.
         let files = packet_files(&built, &contract, &save)?;
         Ok(BlenderPacket {

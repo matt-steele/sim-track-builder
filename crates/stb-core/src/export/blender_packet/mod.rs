@@ -1,7 +1,7 @@
 //! The Blender Toolkit work packet (T-244): the files the Blender project needs to
 //! start from a track, in one folder. The contract document, its height grid, the
-//! schema it follows, the AC1 export as a zip, the photo-free save the packet was built
-//! from, a README and the SHA-256 of each, so a copy can be checked.
+//! schema it follows, the aerial photo the track was traced over, the AC1 export as a zip,
+//! the save the packet was built from, a README and the SHA-256 of each, so a copy can be checked.
 
 mod readme;
 mod sums;
@@ -21,15 +21,15 @@ use std::path::{Path, PathBuf};
 
 /// The schema the packet's document follows, copied into the packet so it is self-contained.
 const SCHEMA_TEXT: &str =
-    include_str!("../../../../../docs/schema/stb-intermediate/0.1.2/schema.json");
+    include_str!("../../../../../docs/schema/stb-intermediate/0.1.3/schema.json");
 /// Suffix of the packet's folder name after the track id.
 pub const PACKET_FOLDER_SUFFIX: &str = "_blender";
 /// Suffix of the contract document's name after the track id.
 pub const DOCUMENT_SUFFIX: &str = ".stb-intermediate.json";
 /// Suffix of the AC1 zip's name after the track id.
 pub const ZIP_SUFFIX: &str = "_ac.zip";
-/// Suffix of the photo-free save's name after the track id.
-pub const SAVE_SUFFIX: &str = "_photofree.stbtrack";
+/// Suffix of the save's name after the track id.
+pub const SAVE_SUFFIX: &str = ".stbtrack";
 /// Name of the README.
 pub const README_NAME: &str = "README.md";
 /// Name of the checksum list, in the format `sha256sum -c` reads.
@@ -42,10 +42,10 @@ pub fn schema_name() -> String {
 }
 
 /// Every file of the packet for track `built`, in the order they are listed in the
-/// checksums: the contract, the height grid when there is one, the schema, the AC zip
-/// and the photo-free save, then the README and `SHA256SUMS`, which describe those.
+/// checksums: the contract, the height grid and the aerial photo when there are some, the
+/// schema, the AC zip and the save, then the README and `SHA256SUMS`, which describe those.
 ///
-/// `source_save` is the text of the photo-free `.stbtrack` the packet was built from.
+/// `source_save` is the text of the `.stbtrack` the packet was built from.
 ///
 /// # Errors
 /// [`ExportError::Io`] when the zip cannot be made.
@@ -65,6 +65,9 @@ pub fn packet_files(
             path: HEIGHTMAP_FILE.to_owned(),
             bytes: heights.clone(),
         });
+    }
+    if let Some(aerial) = &contract.aerial {
+        files.push(aerial.clone());
     }
     files.push(TrackFile {
         path: schema_name(),
