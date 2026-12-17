@@ -1,0 +1,19 @@
+{
+  "note": "Trackside prop placement rules (T-57). Sizes and spacings follow docs/reference/TRACKSIDE.md; every distance is metres along or out from the road edge.",
+  "clearanceM": 1.0,
+  "edgeGapM": 3.0,
+  "searchStepM": 0.5,
+  "searchMaxM": 45.0,
+  "sampleM": 1.0,
+  "maxRiseM": 1.2,
+  "kinkDeg": 15.0,
+  "chunkM": 250.0,
+  "gantry": {"model": "start_gantry", "legM": 0.6, "maxSpanM": 45.0},
+  "brakingBoard": {"modelFormat": "distance_board_{}", "distancesM": [300, 200, 100, 50], "minTurnDeg": 45.0, "marginM": 30.0},
+  "marshalPost": {"model": "marshal_post", "spacingM": 250.0, "cornerLookM": 300.0},
+  "cone": {"model": "cone", "perPost": 2, "offsetM": 3.6},
+  "grandstand": {"model": "grandstand", "count": 4, "gapM": 2.0},
+  "tecpro": {"model": "tecpro_run", "minTurnDeg": 60.0, "minApproachM": 150.0},
+  "hoarding": {"model": "hoarding", "minTurnDeg": 30.0, "count": 3, "spacingM": 7.0},
+  "lightPole": {"model": "light_pole", "spacingM": 90.0}
+}

@@ -22,6 +22,7 @@ scripts/context.sh kn5 schema   # plus only the log lines on your topic
 | `src/stb_plus/compat/` | No `bpy`: loader compatibility profiles (`profiles/*.json`, one per loader) and the package check against them. |
 | `src/stb_plus/ingest/` | No `bpy`: open data for real-world tracks. The track's place and grid, the one network door (`HttpFetcher`, offline `FakeFetcher`), heights and land cover clipped to the grid, the artefact files and their input-hash cache. |
 | `src/stb_plus/csp/` | No `bpy`: the Custom Shaders Patch overlay, `extension/ext_config.ini` (Grass FX, RainFX and sky settings from each material's mesh names), which vanilla AC1 and Formula Libre ignore. |
+| `src/stb_plus/props/` | No `bpy`: trackside props. Rules in `props/placement.json`, read from the document's corners, start line and pit lane, fitted on the built ground with the scatter's probe, behind barriers and off every drivable or run-off surface. |
 | `src/stb_plus/library/` | No `bpy`: the asset library's material catalogue (recipes on stock AC1 shaders) and its check. |
 | `src/stb_plus/blender/` | The thin Blender layer (imports `bpy`): objects, Tier 1 materials, AO bake, the headless pipeline and its checks. Covered by the Blender CI job, not by unit tests. |
 | `src/stb_plus/cli.py` | `stb-plus validate`, `stb-plus inspect`, `stb-plus export`, `stb-plus compat` and `stb-plus ingest`. |
