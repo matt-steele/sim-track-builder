@@ -11,6 +11,7 @@ frames the exporter builds meshes from). JSON Schema 2020-12.
 | 0.1.1 | [`0.1.1/`](0.1.1/schema.json) | Additive only: `physics.meshes`, `terrain.source`, `terrain.heightmap.format`, `areas[].resolved`, `custom` as a kerb profile, an area outline of one point, and descriptions of the height grid axes, the closed lap and the 25 profile columns. A 0.1.1 document passes the 0.1.0 schema unless it has a custom kerb or a one-point area. |
 | 0.1.2 | [`0.1.2/`](0.1.2/schema.json) | Additive only: a top-level `structures` array of simple placed structures (grandstand, building, gantry, wall), each with its tag (`kind`), position, rotation, size and the `.kn5` meshes standing in for it. A 0.1.2 document always carries the `structures` key (an empty list for none), which the 0.1.1 root does not allow, so readers pinned to 0.1.1 must move to 0.1.2. |
 | 0.1.3 | [`0.1.3/`](0.1.3/schema.json) | Additive only: an optional top-level `aerialPhoto` naming the aerial photo's image file in the packet, with its plan centre, size and turn so it can be draped over the terrain. A 0.1.3 document passes the 0.1.2 schema only when it has no `aerialPhoto`. |
+| 0.1.4 | [`0.1.4/`](0.1.4/schema.json) | Additive only: an optional top-level `racingLine` with the racing line's speed, lateral g and longitudinal g as parallel arrays (one entry per evenly spaced point, plus positions). A 0.1.4 document passes the 0.1.3 schema only when it has no `racingLine`. |
 
 Rules for changing it:
 

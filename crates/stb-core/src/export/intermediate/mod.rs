@@ -10,6 +10,7 @@ mod ground;
 mod laps;
 mod markers;
 mod numbers;
+mod racing_line;
 mod road;
 
 use serde_json::{Value, json};
@@ -27,7 +28,7 @@ use numbers::{DISTANCE_DIGITS, round};
 /// The schema's name, written in `schema.name`.
 pub const SCHEMA_NAME: &str = "stb-intermediate";
 /// The schema version the document follows, `schema.version`.
-pub const SCHEMA_VERSION: &str = "0.1.3";
+pub const SCHEMA_VERSION: &str = "0.1.4";
 /// What the document calls its generator.
 pub const GENERATOR_NAME: &str = "sim-track-builder stb-core";
 /// Where the surfaces file is inside the AC folder.
@@ -92,7 +93,11 @@ pub fn intermediate(
         document["aerialPhoto"] = value;
         file
     });
-    // Step 5: the pit lane only when the track has one.
+    // Step 5: the racing line's g-loads, for the Blender side's wear and tyre work.
+    if let Some(line) = racing_line::racing_line(&detail.ai_line) {
+        document["racingLine"] = line;
+    }
+    // Step 6: the pit lane only when the track has one.
     if let Some(pit) = ground::pit_lane(editor, detail, &markers::pit_boxes(&kn5)) {
         document["pitLane"] = pit;
     }

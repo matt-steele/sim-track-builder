@@ -10,6 +10,8 @@ use crate::track::Centreline;
 pub struct ExportDetail {
     /// The exported lap: thinned frames from the start line, on the raised road.
     pub road: Centreline,
+    /// The racing line the export's AI drives on that lap (T-204 loads, g export).
+    pub ai_line: Centreline,
     /// The settings and scene the files were built from (kerbs, pit lane, timing).
     pub spec: ExportSpec,
     /// The road's elevation and profile, for resolving things that sit on it.
@@ -17,11 +19,18 @@ pub struct ExportDetail {
 }
 
 impl ExportDetail {
-    /// The detail of an export built from `road` and `spec` on `surface`.
+    /// The detail of an export built from `road`, its racing line `ai_line` and `spec`
+    /// on `surface`.
     #[must_use]
-    pub fn new(road: Centreline, spec: ExportSpec, surface: ProfiledSurface) -> Self {
+    pub fn new(
+        road: Centreline,
+        ai_line: Centreline,
+        spec: ExportSpec,
+        surface: ProfiledSurface,
+    ) -> Self {
         Self {
             road,
+            ai_line,
             spec,
             surface,
         }

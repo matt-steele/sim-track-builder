@@ -27,7 +27,7 @@ fn every_file_is_described_in_the_table() {
         format!("{id}{ZIP_SUFFIX}"),
         format!("{id}{SAVE_SUFFIX}"),
         "t_aerial.jpg".to_owned(),
-        "stb-intermediate.schema.0.1.3.json".to_owned(),
+        "stb-intermediate.schema.0.1.4.json".to_owned(),
     ]
     .into_iter()
     .map(|path| TrackFile {
