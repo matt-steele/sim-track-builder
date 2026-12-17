@@ -2,7 +2,7 @@
 
 **Done when:** The title shows the track's own name instead of Untitled when it has no file yet, and no Elevation label is cut off at full-lap zoom.
 
-**Status:** in progress (one PR)
+**Status:** merged (PR #371)
 
 ## What exists now
 
