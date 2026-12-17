@@ -1,45 +1,43 @@
 """The kerbs and barriers in the `.blend`: one object per edge mesh, in its own collection.
 
-Thin on purpose: the meshes come ready from `stb_plus.build.edge_objects`. Materials
-are stand-ins for the `.blend` only (the kn5 uses the editor's own): the kerb shows
-red and white blocks from its v coordinate, as the editor's texture does, and each
-wall material is a flat colour.
+Thin on purpose: the meshes come ready from `stb_plus.build.edge_objects`, their UVs
+already scaled to the edges pack. Each material shows the same pack textures the kn5
+embeds: the diffuse as base colour (and alpha for the chain-link fence), the normal
+map as normals. DDS textures use DirectX conventions, so the material flips v (DDS
+rows run top down) and the normal map's green channel (Blender expects OpenGL).
 """
 
 from __future__ import annotations
+
+import tempfile
+from pathlib import Path
 
 import bpy
 
 from stb_plus.blender.materials import flat
 from stb_plus.blender.objects import collection, mesh_object
-from stb_plus.build import BuildPlan, edge_objects
+from stb_plus.build import EDGE_MATERIALS, BuildPlan, EdgeLook, edge_objects
 
 COLLECTION = "STB edges"
 """Collection holding the kerbs and barriers."""
-KERB_COLOURS = ((0.55, 0.05, 0.04, 1.0), (0.85, 0.85, 0.85, 1.0))
-"""Kerb red and white."""
-KERB_MATERIAL = "kerb"
-"""The editor's kerb material name, which the kerb meshes carry."""
-COLOURS = {
-    "wall_concrete": (0.62, 0.62, 0.6, 1.0),
-    "wall_armco": (0.7, 0.72, 0.74, 1.0),
-    "wall_tyrewall": (0.04, 0.04, 0.04, 1.0),
-    "wall_catchfence": (0.45, 0.46, 0.47, 1.0),
-}
-"""Flat stand-in colours for the editor's wall materials."""
 DEFAULT_COLOUR = (0.5, 0.5, 0.5, 1.0)
-"""Colour for any other material name."""
-SEE_THROUGH = {"wall_catchfence": 0.35}
-"""Stand-ins drawn partly transparent (the editor's texture is a mesh net), by alpha."""
+"""Colour for a material the pack does not know."""
+ROUGHNESS = {"polish_steel": 0.35, "polish_fence": 0.4}
+"""Roughness of the shinier materials; the rest are matte."""
+MATTE = 0.85
+"""Roughness of matte materials (concrete, painted kerb, rubber)."""
+IMAGE_PREFIX = "stb_edge_"
+"""Prefix of every image and material this module makes."""
 
 
 def add_edges(plan: BuildPlan) -> list[bpy.types.Object]:
-    """Creates every edge object of the plan, each with its stand-in material."""
+    """Creates every edge object of the plan, each with its pack material."""
     target = collection(COLLECTION)
     objects = []
+    look = plan.edges.look if plan.edges else None
     for data in edge_objects(plan):
         obj = mesh_object(data, target)
-        obj.data.materials.append(material_for(data.tags["stb_material"]))
+        obj.data.materials.append(material_for(data.tags["stb_material"], look))
         objects.append(obj)
     return objects
 
@@ -53,41 +51,79 @@ def missing(plan: BuildPlan) -> list[str]:
     ]
 
 
-def material_for(name: str) -> bpy.types.Material:
-    """The `.blend` stand-in for the editor material `name`."""
-    if name == KERB_MATERIAL:
-        return kerb_material()
-    material = flat(f"stb_edge_{name}", COLOURS.get(name, DEFAULT_COLOUR))
-    if name in SEE_THROUGH:
-        material.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = SEE_THROUGH[
-            name
-        ]
-    return material
-
-
-def kerb_material() -> bpy.types.Material:
-    """Red and white blocks: white where the fraction of v is at least a half."""
-    found = bpy.data.materials.get("stb_edge_kerb")
+def material_for(name: str, look: EdgeLook | None) -> bpy.types.Material:
+    """The `.blend` material for the edge material `name`, drawn with `look`'s textures."""
+    found = bpy.data.materials.get(IMAGE_PREFIX + name)
     if found is not None:
         return found
-    material = bpy.data.materials.new("stb_edge_kerb")
+    if look is None or name not in EDGE_MATERIALS:
+        return flat(IMAGE_PREFIX + name, DEFAULT_COLOUR)
+    material = bpy.data.materials.new(IMAGE_PREFIX + name)
     material.use_nodes = True
     nodes, links = material.node_tree.nodes, material.node_tree.links
-    # v -> fraction -> step at 0.5 -> mix red and white.
+    shader = nodes["Principled BSDF"]
+    shader.inputs["Roughness"].default_value = ROUGHNESS.get(name, MATTE)
+    # UVs with v flipped: DDS rows run top down, Blender's v runs bottom up.
     coords = nodes.new("ShaderNodeTexCoord")
-    split = nodes.new("ShaderNodeSeparateXYZ")
-    links.new(coords.outputs["UV"], split.inputs["Vector"])
-    fraction = nodes.new("ShaderNodeMath")
-    fraction.operation = "FRACT"
-    links.new(split.outputs["Y"], fraction.inputs[0])
-    step = nodes.new("ShaderNodeMath")
-    step.operation = "GREATER_THAN"
-    step.inputs[1].default_value = 0.5
-    links.new(fraction.outputs["Value"], step.inputs[0])
-    mix = nodes.new("ShaderNodeMix")
-    mix.data_type = "RGBA"
-    mix.inputs["A"].default_value = KERB_COLOURS[0]
-    mix.inputs["B"].default_value = KERB_COLOURS[1]
-    links.new(step.outputs["Value"], mix.inputs["Factor"])
-    links.new(mix.outputs["Result"], nodes["Principled BSDF"].inputs["Base Color"])
+    flip = nodes.new("ShaderNodeMapping")
+    flip.inputs["Location"].default_value = (0.0, 1.0, 0.0)
+    flip.inputs["Scale"].default_value = (1.0, -1.0, 1.0)
+    links.new(coords.outputs["UV"], flip.inputs["Vector"])
+    samplers = dict(EDGE_MATERIALS[name].samplers)
+    diffuse = image_node(material, look, samplers["txDiffuse"], flip)
+    links.new(diffuse.outputs["Color"], shader.inputs["Base Color"])
+    if EDGE_MATERIALS[name].alpha_tested:
+        links.new(diffuse.outputs["Alpha"], shader.inputs["Alpha"])
+    if "txNormal" in samplers:
+        normal_map(material, image_node(material, look, samplers["txNormal"], flip), shader)
     return material
+
+
+def image_node(
+    material: bpy.types.Material, look: EdgeLook, role: str, uv: bpy.types.Node
+) -> bpy.types.Node:
+    """An image node in `material` showing the pack texture of `role`, read at `uv`."""
+    node = material.node_tree.nodes.new("ShaderNodeTexImage")
+    node.image = pack_image(look, role)
+    material.node_tree.links.new(uv.outputs["Vector"], node.inputs["Vector"])
+    return node
+
+
+def pack_image(look: EdgeLook, role: str) -> bpy.types.Image:
+    """The pack texture of `role` as a Blender image, packed into the `.blend`.
+
+    Normal maps are marked non-colour so Blender reads their values as they are.
+    """
+    texture = look.pack.textures[role]
+    name = IMAGE_PREFIX + texture.file
+    found = bpy.data.images.get(name)
+    if found is not None:
+        return found
+    # why: Blender loads images from files only; the bytes go through a temporary one.
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / texture.file
+        path.write_bytes(texture.data)
+        image = bpy.data.images.load(str(path))
+        image.pack()
+    image.name = name
+    if role.endswith("Normal"):
+        image.colorspace_settings.name = "Non-Color"
+    return image
+
+
+def normal_map(material: bpy.types.Material, image: bpy.types.Node, shader: bpy.types.Node) -> None:
+    """Links a DirectX normal map image into `shader`, its green channel flipped."""
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    split = nodes.new("ShaderNodeSeparateColor")
+    links.new(image.outputs["Color"], split.inputs["Color"])
+    invert = nodes.new("ShaderNodeMath")
+    invert.operation = "SUBTRACT"
+    invert.inputs[0].default_value = 1.0
+    links.new(split.outputs["Green"], invert.inputs[1])
+    join = nodes.new("ShaderNodeCombineColor")
+    links.new(split.outputs["Red"], join.inputs["Red"])
+    links.new(invert.outputs["Value"], join.inputs["Green"])
+    links.new(split.outputs["Blue"], join.inputs["Blue"])
+    node = nodes.new("ShaderNodeNormalMap")
+    links.new(join.outputs["Color"], node.inputs["Color"])
+    links.new(node.outputs["Normal"], shader.inputs["Normal"])
