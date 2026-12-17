@@ -8,6 +8,7 @@ from stb_plus.build.conform import DEFAULT_TOLERANCE_M, ConformReport, conform
 from stb_plus.build.edge_check import edge_problems
 from stb_plus.build.edges import EDGE_SURFACES, EdgeBuild, build_edges
 from stb_plus.build.export import (
+    ExportOptions,
     ExportReport,
     export_package,
     export_track,
@@ -58,6 +59,7 @@ __all__ = [
     "BuildPlan",
     "ConformReport",
     "EdgeBuild",
+    "ExportOptions",
     "ExportReport",
     "MeshData",
     "PhysicsMesh",

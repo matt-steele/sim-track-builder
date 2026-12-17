@@ -8,6 +8,7 @@ import pytest
 
 from builders import package_files, string, write_zip
 from stb_plus import __version__
+from stb_plus.build import ExportOptions
 from stb_plus.cli import EXIT_ERROR, EXIT_FAILED, EXIT_OK, main
 
 CONTRACT = Path(__file__).resolve().parents[1] / "contract"
@@ -89,8 +90,9 @@ def test_export_prints_the_report_and_exits_by_its_verdict(tmp_path, monkeypatch
     assert '"passed": true' in text
 
 
-def test_export_passes_replace_through(tmp_path, monkeypatch):
+def test_export_passes_replace_and_preset_through(tmp_path, monkeypatch):
     # T-17: `--replace` reaches export_track; without it the default is to refuse.
+    # T-37 (FR-16): `--preset` reaches it too; without it the config's default is used.
     seen = []
     monkeypatch.setattr(
         "stb_plus.cli.export_track", lambda *args: seen.append(args[-1]) or {"passed": True}
@@ -105,8 +107,8 @@ def test_export_passes_replace_through(tmp_path, monkeypatch):
         str(CONTRACT),
     )
     assert run(*base)[0] == EXIT_OK
-    assert run(*base, "--replace")[0] == EXIT_OK
-    assert seen == [False, True]
+    assert run(*base, "--replace", "--preset", "low")[0] == EXIT_OK
+    assert seen == [ExportOptions(), ExportOptions(replace=True, preset="low")]
 
 
 def test_compat_passes_the_editors_export_against_every_profile():
