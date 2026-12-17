@@ -333,6 +333,8 @@ func sync_kerbs() -> void:
 		kerbs.append(instance)
 	for i in list.size():
 		kerbs[i].mesh = MeshBuilder.array_mesh(list[i])
+	# The colour patterns of the kerbs are in the texture the kerb material draws with.
+	track_materials.set_kerb_texture(preview.kerb_texture(track_materials.texture_side) if not list.is_empty() else {})
 
 
 ## Redraws the pit lane's road from the core; no mesh (hidden) when there is no lane.
