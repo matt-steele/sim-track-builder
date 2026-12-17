@@ -29,7 +29,9 @@ case "$platform" in
     # 1. Lay out the AppDir, then pack it. --appimage-extract-and-run works where FUSE is missing.
     stage_appdir "$bundle" "$work/AppDir" "$version"
     fetch_appimagetool "$work/appimagetool"
+    fetch_appimage_runtime "$work/runtime"
     ARCH=x86_64 "$work/appimagetool" --appimage-extract-and-run --no-appstream \
+      --runtime-file "$work/runtime" \
       "$work/AppDir" "$installer" >/dev/null
     ;;
   macos)

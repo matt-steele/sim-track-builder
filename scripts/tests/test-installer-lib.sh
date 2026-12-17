@@ -17,6 +17,8 @@ GODOT_MACOS_BIN=Godot.app/Contents/MacOS/Godot
 GODOT_WINDOWS_BIN=Godot_v9_win64_console.exe
 APPIMAGETOOL_URL=file://$work/tool
 APPIMAGETOOL_SHA256=$tool_sum
+APPIMAGE_RUNTIME_URL=file://$work/tool
+APPIMAGE_RUNTIME_SHA256=$tool_sum
 PINS
 export STB_PINS_FILE="$work/pins.env"
 # shellcheck source=scripts/lib/installer.sh
@@ -108,7 +110,7 @@ test_stage_appdir() {
     "$(grep -c 'Godot_v9_linux.x86_64 --path' "$work/AppDir/AppRun")"
   [ -x "$work/AppDir/AppRun" ] || { echo "FAIL stage_appdir: AppRun not executable"; failures=$((failures + 1)); }
   assert_eq "stage_appdir desktop version" 1 "$(grep -c 'X-AppImage-Version=3.0.0' "$work/AppDir/$STB_APPIMAGE_PREFIX.desktop")"
-  [ -f "$work/AppDir/$STB_APPIMAGE_PREFIX.svg" ] || { echo "FAIL stage_appdir: no icon"; failures=$((failures + 1)); }
+  [ -f "$work/AppDir/$STB_APPIMAGE_PREFIX.png" ] || { echo "FAIL stage_appdir: no icon"; failures=$((failures + 1)); }
   rm -rf "$b/project"
   stage_appdir "$b" "$work/AppDir2" 3.0.0 2>/dev/null
   assert_fails "stage_appdir incomplete bundle" $?
@@ -123,6 +125,8 @@ test_stage_macos_app() {
   assert_eq "stage_macos_app plist full version" 1 "$(grep -c '<string>4.1.0-dev.abc1234</string>' "$app/Contents/Info.plist")"
   assert_eq "stage_macos_app launcher" 1 "$(grep -c 'Godot.app/Contents/MacOS/Godot' "$app/Contents/MacOS/launcher")"
   [ -x "$app/Contents/MacOS/launcher" ] || { echo "FAIL stage_macos_app: launcher not executable"; failures=$((failures + 1)); }
+  [ -f "$app/Contents/Resources/icon.icns" ] || { echo "FAIL stage_macos_app: no icon"; failures=$((failures + 1)); }
+  assert_eq "stage_macos_app plist icon" 1 "$(grep -c '<string>icon</string>' "$app/Contents/Info.plist")"
   [ -f "$app/Contents/Resources/project/project.godot" ] || { echo "FAIL stage_macos_app: no project"; failures=$((failures + 1)); }
 }
 
@@ -131,7 +135,18 @@ test_render_windows_script() {
   assert_eq "render_windows_script ok" 0 $?
   assert_eq "render_windows_script windowed exe" 3 "$(grep -c 'Godot_v9_win64.exe' "$work/setup.iss")"
   assert_eq "render_windows_script output name" 1 "$(grep -c '^OutputBaseFilename=sim-track-builder-5.0.0-windows-setup$' "$work/setup.iss")"
+  assert_eq "render_windows_script icon" 1 "$(grep -c '^SetupIconFile=.*icon.ico$' "$work/setup.iss")"
   assert_eq "render_windows_script version info" 1 "$(grep -c '^VersionInfoVersion=5.0.0.0$' "$work/setup.iss")"
+}
+
+test_fetch_appimage_runtime() {
+  printf 'hello' >"$work/tool"
+  fetch_appimage_runtime "$work/runtime"
+  assert_eq "fetch_appimage_runtime ok" 0 $?
+  printf 'tampered' >"$work/tool"
+  fetch_appimage_runtime "$work/runtime2" 2>/dev/null
+  assert_fails "fetch_appimage_runtime bad checksum" $?
+  printf 'hello' >"$work/tool"
 }
 
 test_sign_artifact() {

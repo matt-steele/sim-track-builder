@@ -110,7 +110,7 @@ stage_appdir() {
   chmod +x "$appdir/AppRun"
   render_template "$STB_INSTALLER_DIR/stb.desktop.in" "$appdir/$STB_APPIMAGE_PREFIX.desktop" \
     "NAME=$STB_APP_DISPLAY_NAME" "PREFIX=$STB_APPIMAGE_PREFIX" "VERSION=$version" || return 1
-  cp "$STB_INSTALLER_DIR/icon.svg" "$appdir/$STB_APPIMAGE_PREFIX.svg"
+  cp "$STB_INSTALLER_DIR/icon-512.png" "$appdir/$STB_APPIMAGE_PREFIX.png"
 }
 
 # Lays out "Sim Track Builder.app": Info.plist, a launcher, and the payload in Resources.
@@ -124,6 +124,7 @@ stage_macos_app() {
   render_template "$STB_INSTALLER_DIR/macos-launcher.in" "$app/Contents/MacOS/launcher" \
     "GODOT_BIN=$bin" || return 1
   chmod +x "$app/Contents/MacOS/launcher"
+  cp "$STB_INSTALLER_DIR/icon.icns" "$app/Contents/Resources/icon.icns"
   render_template "$STB_INSTALLER_DIR/macos-Info.plist.in" "$app/Contents/Info.plist" \
     "NAME=$STB_APP_DISPLAY_NAME" "BUNDLE_ID=$STB_MACOS_BUNDLE_ID" "VERSION=$version" \
     "NUMERIC_VERSION=$(numeric_version "$version")"
@@ -139,7 +140,7 @@ render_windows_script() {
   render_template "$STB_INSTALLER_DIR/windows.iss.in" "$script" \
     "NAME=$STB_APP_DISPLAY_NAME" "VERSION=$version" "NUMERIC_VERSION=$(numeric_version_4 "$version")" \
     "PUBLISHER=$STB_PUBLISHER" "APP_GUID=$STB_WINDOWS_APP_GUID" "GODOT_EXE=$exe" \
-    "BUNDLE_DIR=$bundle" "OUT_DIR=$out_dir" \
+    "BUNDLE_DIR=$bundle" "OUT_DIR=$out_dir" "ICON=$STB_INSTALLER_DIR/icon.ico" \
     "OUTPUT_BASE=$(basename "$(installer_name "$version" windows)" .exe)"
 }
 
@@ -176,4 +177,10 @@ fetch_appimagetool() {
   local dest="$1"
   fetch_verified "$(pin APPIMAGETOOL_URL)" 256 "$(pin APPIMAGETOOL_SHA256)" "$dest" || return 1
   chmod +x "$dest"
+}
+
+# Downloads the pinned AppImage runtime and checks its checksum.
+# Usage: fetch_appimage_runtime <dest_file>
+fetch_appimage_runtime() {
+  fetch_verified "$(pin APPIMAGE_RUNTIME_URL)" 256 "$(pin APPIMAGE_RUNTIME_SHA256)" "$1"
 }

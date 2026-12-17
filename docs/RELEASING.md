@@ -54,6 +54,10 @@ read-only copy, as users run them). The version is in each file name and in Help
 What testers do about the unsigned warnings is in [`TESTING-THE-APP.md`](TESTING-THE-APP.md);
 send that file with the download link.
 
+The AppImage tool and runtime are pinned with checksums in `scripts/godot/pins.env`. The app
+icon is a placeholder; `scripts/release/make-icons.sh` rebuilds the PNG, ICO and ICNS files from
+`scripts/release/installer/icon.png` when the art changes.
+
 ### Signing and notarising (waits for Matt's accounts)
 
 Nothing is signed today. The hooks are in place so signing is a setting, not a code change:

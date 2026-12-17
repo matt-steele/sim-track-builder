@@ -2,7 +2,7 @@
 
 **Done when:** One tag (or a manual run) builds an unsigned installer for Windows (setup .exe), macOS (.dmg) and Linux (AppImage), each named with its version and showing it in the app, with a tester README covering Gatekeeper and SmartScreen.
 
-**Status:** in review (PR stack below; update with numbers)
+**Status:** in review (PR #424)
 
 ## What exists now
 
@@ -18,5 +18,5 @@
 ## Follow-ups
 
 - Matt: add signing (Windows certificate, Apple Developer ID and notarisation) when ready.
-- Pin the AppImage runtime (see `decisions/release.md`); a real app icon (.ico, .icns, .png).
+- A real app icon: replace the placeholder (`scripts/release/make-icons.sh` explains how).
 - Windows and macOS installers are first exercised by CI; look at the first dispatch run.

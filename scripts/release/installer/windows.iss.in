@@ -7,6 +7,7 @@ AppVersion=@VERSION@
 VersionInfoVersion=@NUMERIC_VERSION@
 AppPublisher=@PUBLISHER@
 ; Per-user install: no administrator rights needed, and the app folder stays writable.
+SetupIconFile=@ICON@
 PrivilegesRequired=lowest
 DefaultDirName={autopf}\@NAME@
 DefaultGroupName=@NAME@
@@ -20,10 +21,11 @@ UninstallDisplayName=@NAME@ @VERSION@
 
 [Files]
 Source: "@BUNDLE_DIR@\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "@ICON@"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\@NAME@"; Filename: "{app}\godot-app\@GODOT_EXE@"; Parameters: "--path ""{app}\project"""; WorkingDir: "{app}"
-Name: "{autodesktop}\@NAME@"; Filename: "{app}\godot-app\@GODOT_EXE@"; Parameters: "--path ""{app}\project"""; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{autoprograms}\@NAME@"; Filename: "{app}\godot-app\@GODOT_EXE@"; Parameters: "--path ""{app}\project"""; WorkingDir: "{app}"; IconFilename: "{app}\icon.ico"
+Name: "{autodesktop}\@NAME@"; Filename: "{app}\godot-app\@GODOT_EXE@"; Parameters: "--path ""{app}\project"""; WorkingDir: "{app}"; IconFilename: "{app}\icon.ico"; Tasks: desktopicon
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked

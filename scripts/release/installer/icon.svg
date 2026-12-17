@@ -1,5 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <rect width="256" height="256" rx="48" fill="#1f2933"/>
-  <path d="M40 176 C 40 96, 120 64, 150 112 S 216 160, 216 80" fill="none" stroke="#f5f7fa" stroke-width="28" stroke-linecap="round"/>
-  <path d="M40 176 C 40 96, 120 64, 150 112 S 216 160, 216 80" fill="none" stroke="#e12d39" stroke-width="6" stroke-dasharray="14 18" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Placeholder app icon: a dark tile (like the editor's dark UI) with a closed circuit,
+       a red dashed centre line and a start/finish line. Swap for final art; then run
+       scripts/release/make-icons.sh to rebuild the PNG, ICO and ICNS files from icon.png. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b3642"/>
+      <stop offset="1" stop-color="#171d24"/>
+    </linearGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#bg)"/>
+  <path id="lap" d="M280 720 C160 720 160 520 280 460 L560 320 C650 275 760 300 800 380 C850 480 780 560 700 560 C600 560 600 640 640 690 C670 730 640 780 580 780 Z"
+        fill="none" stroke="#e6ebf1" stroke-width="84" stroke-linejoin="round"/>
+  <use href="#lap" fill="none" stroke="#e5383b" stroke-width="12" stroke-dasharray="36 44"/>
+  <g transform="translate(430 750) rotate(-11.3)">
+    <rect x="-12" y="-60" width="24" height="120" fill="#171d24"/>
+    <rect x="-12" y="-60" width="24" height="30" fill="#e6ebf1"/>
+    <rect x="-12" y="0" width="24" height="30" fill="#e6ebf1"/>
+  </g>
 </svg>
