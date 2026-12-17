@@ -1,0 +1,72 @@
+{
+  "name": "surfaces_structures",
+  "description": "Building and prop surfaces: cast formwork concrete and corrugated metal sheet, for marshal posts, grandstands, pit buildings and roofs. Diffuse and normal for ksPerPixelNM.",
+  "licence": "CC0-1.0",
+  "licenceFile": "LICENSE.txt",
+  "textures": [
+    {
+      "role": "concrete",
+      "file": "concrete_wall_008_diff.dds",
+      "format": "BC1",
+      "tileM": 2.71,
+      "maxPx": 1024,
+      "source": {
+        "asset": "Concrete Wall 008",
+        "author": "Dario Barresi, Charlotte Baglioni",
+        "page": "https://polyhaven.com/a/concrete_wall_008",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_wall_008/concrete_wall_008_diff_1k.png",
+        "md5": "28b99bf8056aba1efc21ef09f0477820"
+      },
+      "sha256": "7e210c30011720a942431b30d1c1f3be6496390f403d8b958967dfe9b9c7f73a",
+      "measuredLuma": 133.3
+    },
+    {
+      "role": "concreteNormal",
+      "file": "concrete_wall_008_nm.dds",
+      "format": "BC1",
+      "tileM": 2.71,
+      "maxPx": 512,
+      "source": {
+        "asset": "Concrete Wall 008",
+        "author": "Dario Barresi, Charlotte Baglioni",
+        "page": "https://polyhaven.com/a/concrete_wall_008",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_wall_008/concrete_wall_008_nor_dx_1k.png",
+        "md5": "ae6a102b5ff48d0dca4f8863ca78535e"
+      },
+      "sha256": "3fa40073fb2098791eeb36bc6b717305a69a94d56af13c4f61b831d300a28097",
+      "measuredLuma": 136.8
+    },
+    {
+      "role": "cladding",
+      "file": "corrugated_iron_02_diff.dds",
+      "format": "BC1",
+      "tileM": 2.7,
+      "maxPx": 1024,
+      "source": {
+        "asset": "Corrugated Iron 02",
+        "author": "Jenelle van Heerden, Sergej Majboroda",
+        "page": "https://polyhaven.com/a/corrugated_iron_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/corrugated_iron_02/corrugated_iron_02_diff_1k.png",
+        "md5": "91691293123c76f9862e87358d7917d5"
+      },
+      "sha256": "8660da62fa3cdaedbae02462be76b3ed2781333658fce68a9715353b619f51e7",
+      "measuredLuma": 87.5
+    },
+    {
+      "role": "claddingNormal",
+      "file": "corrugated_iron_02_nm.dds",
+      "format": "BC1",
+      "tileM": 2.7,
+      "maxPx": 512,
+      "source": {
+        "asset": "Corrugated Iron 02",
+        "author": "Jenelle van Heerden, Sergej Majboroda",
+        "page": "https://polyhaven.com/a/corrugated_iron_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/corrugated_iron_02/corrugated_iron_02_nor_dx_1k.png",
+        "md5": "d3776586aa5bcd31584abe43337de8a9"
+      },
+      "sha256": "7e83efb4572cba10039476974d2ec4a715e3d3c8dfd22ec335b82c4860b7d7ff",
+      "measuredLuma": 136.5
+    }
+  ]
+}
