@@ -15,6 +15,7 @@ from builders import (
 )
 from stb_plus.build import driving_surface, passthrough_problems, physics_manifest, physics_meshes
 from stb_plus.build.physics import PhysicsMesh
+from stb_plus.build.plan import visual_meshes
 from stb_plus.core import load_package
 from stb_plus.core.source import FolderSource
 
@@ -71,3 +72,21 @@ def test_passthrough_problems_name_missing_new_and_changed():
 def test_physics_mesh_is_a_plain_record():
     assert PhysicsMesh.__dataclass_fields__.keys() == {"node", "model", "world", "surface"}
     assert sample_tree().children[0].name == "1ROAD0"
+
+
+def test_manifest_refuses_two_physics_meshes_with_one_name(tmp_path):
+    road = MeshSpec("1ROAD0", [[0, 0, 0], [1, 0, 0], [0, 0, 1]], [0, 1, 2])
+    copy = DummySpec("moved", translation(5, 0, 0), [road])
+    meshes = physics_meshes(package(tmp_path, DummySpec("root", children=[road, copy])))
+    with pytest.raises(ValueError, match="duplicate physics mesh name 1ROAD0"):
+        physics_manifest(meshes)
+
+
+def test_models_away_from_the_origin_are_refused(tmp_path):
+    files = package_files()
+    files["models.ini"] = files["models.ini"].replace(b"POSITION=0,0,0", b"POSITION=0,5,0")
+    placed = load_package(FolderSource(write_folder(tmp_path / "demo", files)))
+    with pytest.raises(ValueError, match=r"demo\.kn5: non-zero POSITION"):
+        physics_meshes(placed)
+    with pytest.raises(ValueError, match="non-zero POSITION"):
+        visual_meshes(placed)

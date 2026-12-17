@@ -15,7 +15,12 @@ import numpy as np
 
 from stb_plus.build.axes import to_blender
 from stb_plus.build.conform import DEFAULT_TOLERANCE_M, ConformReport, conform
-from stb_plus.build.physics import driving_surface, physics_manifest, physics_meshes
+from stb_plus.build.physics import (
+    driving_surface,
+    physics_manifest,
+    physics_meshes,
+    require_origin,
+)
 from stb_plus.build.road import chunk_rows, grid_faces, road_grid
 from stb_plus.core import BUILTIN_SURFACES, TrackPackage, classify_mesh
 
@@ -85,6 +90,7 @@ def visual_meshes(package: TrackPackage) -> list[MeshData]:
     keys += BUILTIN_SURFACES
     found = []
     for model in package.models:
+        require_origin(model)
         for node, world in model.kn5.root.walk():
             if node.mesh is None or classify_mesh(node.name, keys).role != "visual":
                 continue
