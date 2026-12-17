@@ -34,6 +34,8 @@ FLAT_CHANNELS = 4
 ALPHA_FORMAT = "BC3"
 """Texture format that keeps alpha (BC1 drops it)."""
 
+TRACK_TEXTURES = frozenset({"macro", "mask"})
+"""Per-track textures a stage bakes (macro colour with AO and wear, multilayer weights)."""
 ALPHA_OK = frozenset({None, ALPHA_FORMAT})
 """Diffuse formats an alpha shader accepts: a BC3 texture or a flat colour (None)."""
 MAX_CHANNEL = 255
@@ -45,11 +47,15 @@ Roles = Callable[[str], dict[str, str] | None]
 
 @dataclass(frozen=True)
 class SamplerSource:
-    """Where one sampler's texture comes from: a pack's role, or a flat RGBA colour."""
+    """Where one sampler's texture comes from: a pack role, a flat colour or a track texture.
+
+    `track` names a per-track texture the integrating stage bakes (`TRACK_TEXTURES`).
+    """
 
     pack: str | None = None
     role: str | None = None
     flat: tuple[int, ...] | None = None
+    track: str | None = None
 
 
 @dataclass(frozen=True)
@@ -171,7 +177,13 @@ def sampler_problems(raw: object, spec: ShaderSpec, roles: Roles, alpha: bool) -
 
 
 def source_problem(raw: object, roles: Roles) -> str | None:
-    """Why one sampler source is invalid, or None: a pack role that exists, or a flat RGBA."""
+    """Why one sampler source is invalid, or None.
+
+    Valid: a pack role that exists, a flat RGBA colour, or a per-track texture name.
+    """
+    if isinstance(raw, dict) and set(raw) == {"track"}:
+        known = raw["track"] in TRACK_TEXTURES
+        return None if known else f"track {raw['track']!r} is not one of {sorted(TRACK_TEXTURES)}"
     if isinstance(raw, dict) and set(raw) == {"flat"}:
         flat = raw["flat"]
         valid = isinstance(flat, list) and len(flat) == FLAT_CHANNELS
@@ -183,7 +195,7 @@ def source_problem(raw: object, roles: Roles) -> str | None:
         if found is None:
             return f"pack {raw['pack']!r} is not in the library"
         return None if raw["role"] in found else f"pack {raw['pack']!r} has no role {raw['role']!r}"
-    return f"{raw!r} must be {{'pack', 'role'}} or {{'flat'}}"
+    return f"{raw!r} must be {{'pack', 'role'}}, {{'flat'}} or {{'track'}}"
 
 
 def pack_format(source: dict[str, Any], roles: Roles) -> str | None:
@@ -217,6 +229,7 @@ def _material(raw: dict[str, Any]) -> LibraryMaterial:
             source.get("pack"),
             source.get("role"),
             tuple(source["flat"]) if "flat" in source else None,
+            source.get("track"),
         )
         for name, source in raw["samplers"].items()
     }

@@ -18,4 +18,5 @@ integrate it (tickets for that are in the tracker).
 ## Status
 
 - PR 1 (#30): reference written (three files, sources listed).
-- PR 2: `stb_plus.library` catalogue and check, three flat paint materials, licence gate over library packs.
+- PR 2 (#32): `stb_plus.library` catalogue and check, three flat paint materials, licence gate over library packs.
+- PR 3: five CC0 surface packs (16 Poly Haven scans, 12.6 MB) and 13 surface materials: three regional terrains, gravel and sand traps, a service road, four asphalts and three painted run-offs.
