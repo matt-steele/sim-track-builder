@@ -1,0 +1,148 @@
+{
+  "schema": {
+    "name": "stb-intermediate",
+    "version": "0.1.3"
+  },
+  "meta": {
+    "trackId": "example_oval",
+    "units": "m",
+    "up": "Y",
+    "handedness": "kn5",
+    "lapLengthM": 40.0,
+    "closed": true,
+    "direction": "forward",
+    "generator": {
+      "name": "illustrative",
+      "version": "0"
+    }
+  },
+  "centreline": {
+    "samples": [
+      {
+        "s": 0.0,
+        "p": [
+          6.4,
+          0.0,
+          0.0
+        ],
+        "forward": [
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "halfWidthLeft": 6.0,
+        "halfWidthRight": 6.0,
+        "element": "e1"
+      },
+      {
+        "s": 10.0,
+        "p": [
+          0.0,
+          0.0,
+          6.4
+        ],
+        "forward": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "halfWidthLeft": 6.0,
+        "halfWidthRight": 6.0,
+        "element": "e1"
+      },
+      {
+        "s": 20.0,
+        "p": [
+          -6.4,
+          0.0,
+          0.0
+        ],
+        "forward": [
+          -0.0,
+          0.0,
+          -1.0
+        ],
+        "halfWidthLeft": 6.0,
+        "halfWidthRight": 6.0,
+        "element": "e1"
+      },
+      {
+        "s": 30.0,
+        "p": [
+          -0.0,
+          0.0,
+          -6.4
+        ],
+        "forward": [
+          1.0,
+          0.0,
+          -0.0
+        ],
+        "halfWidthLeft": 6.0,
+        "halfWidthRight": 6.0,
+        "element": "e1"
+      }
+    ]
+  },
+  "elements": [
+    {
+      "id": "e1",
+      "kind": "corner",
+      "widthM": 12.0,
+      "turnDeg": 360,
+      "direction": "left",
+      "sRange": [
+        0,
+        40
+      ]
+    }
+  ],
+  "kerbs": [
+    {
+      "id": "k1",
+      "side": "left",
+      "profile": "rounded",
+      "widthM": 1.2,
+      "heightM": 0.05,
+      "sRange": [
+        5,
+        20
+      ]
+    }
+  ],
+  "physics": {
+    "kn5": "1.kn5"
+  },
+  "structures": [
+    {
+      "id": "s1",
+      "kind": "grandstand",
+      "position": [
+        120.0,
+        3.2,
+        -40.0
+      ],
+      "rotationDeg": 90.0,
+      "widthM": 60.0,
+      "depthM": 12.0,
+      "heightM": 9.0,
+      "meshes": [
+        "STRUCT_grandstand_s1_1",
+        "STRUCT_grandstand_s1_2",
+        "STRUCT_grandstand_s1_3"
+      ],
+      "collides": true
+    }
+  ],
+  "aerialPhoto": {
+    "file": "minimal_aerial.jpg",
+    "mediaType": "image/jpeg",
+    "centreM": [
+      100.0,
+      -20.0
+    ],
+    "widthM": 600.0,
+    "heightM": 400.0,
+    "rotationRad": 0.0
+  }
+}

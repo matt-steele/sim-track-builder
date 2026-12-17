@@ -2,7 +2,7 @@
 
 **Done when:** A user can place a simple stand-in (grandstand, building, gantry or wall) anywhere on the map with a position, rotation and size, see it in the 3D preview, and export it to AC as plain geometry tagged with its structure type
 
-**Status:** in review (#408 model, #411 export and schema 0.1.2, #412 3D preview, #414 editor tool, 5/5 collision)
+**Status:** merged (#408 model, #411 export and schema 0.1.2, #412 3D preview, #414 editor tool, #416 collision)
 
 ## What exists now
 

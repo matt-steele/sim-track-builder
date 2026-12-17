@@ -55,6 +55,12 @@ signal runoff_edited
 signal terrain_tapped(at: Vector2)
 ## A terrain point's pin, or the ground near it, was clicked.
 signal terrain_point_picked(id: String)
+## A placed structure was pressed in the view (T-251).
+signal structure_picked(id: String)
+## A placed structure was dragged to map position `at`.
+signal structure_moved(id: String, at: Vector2)
+## The ground was clicked at map position `at` while a structure is being added.
+signal structure_tapped(at: Vector2)
 
 const OrbitCamera := preload("res://ui/preview3d/orbit_camera.gd")
 const MeshBuilder := preload("res://ui/preview3d/mesh_builder.gd")
@@ -65,6 +71,7 @@ const TrackMaterials := preload("res://ui/preview3d/track_materials.gd")
 const Relief := preload("res://ui/preview3d/relief.gd")
 const PreviewOptions := preload("res://ui/preview3d/preview_options.gd")
 const LandMarkers := preload("res://ui/preview3d/land_markers.gd")
+const StructureTool := preload("res://ui/preview3d/structure_tool.gd")
 const TreeLayer := preload("res://ui/preview3d/tree_layer.gd")
 const DriveMode := preload("res://ui/preview3d/drive_mode.gd")
 const SkyLayer := preload("res://ui/preview3d/sky_layer.gd")
@@ -83,6 +90,7 @@ const CAMERA_FAR_M := 30000.0
 const HINT_TEXT := "Drag or two-finger scroll: pan · Pinch or wheel: zoom toward the cursor · Option/Alt+drag, right-drag or Shift+scroll: turn · F: frame"
 const HINT_ELEVATION_TEXT := "Drag a knob: raise or lower that edge · Drag the arrow: slide the point · Add point, then click the road: add one · Drag elsewhere: pan · Option/Alt+drag or right-drag: turn · F: frame"
 const HINT_TERRAIN_TEXT := "Click a pin: select that point · Add point, then click the ground: add one · Drag: pan · Option/Alt+drag or right-drag: turn · F: frame"
+const HINT_STRUCTURE_TEXT := "Click a structure: select it · Drag it: move it over the ground · Add structure, then click the ground: place one · Drag elsewhere: pan · Option/Alt+drag or right-drag: turn · F: frame"
 ## How near the clicked ground a terrain point must be to be picked, metres.
 const TERRAIN_PICK_M := 6.0
 const HINT_RUNOFF_TEXT := "Drag a knob: raise or lower that boundary point · Drag elsewhere: pan · Option/Alt+drag or right-drag: turn · F: frame"
@@ -156,6 +164,9 @@ var runoff_selected := "":
 ## Whether an area point is being dragged, and whether the drag changed it.
 var _runoff_dragging := false
 var _runoff_moved := false
+## Placing and moving structures by clicking (T-251): the tool holds the editing and adding
+## flags the editor sets (`structure_tool.editing`, `.adding`) and reports what was done.
+var structure_tool: RefCounted = StructureTool.new()
 ## Land terrain point editing (see the header).
 var terrain_editing := false:
 	set = set_terrain_editing
@@ -195,6 +206,9 @@ func _init() -> void:
 	world.add_child(knobs)
 	world.add_child(areas)
 	world.add_child(land_markers)
+	structure_tool.picked.connect(structure_picked.emit)
+	structure_tool.moved.connect(structure_moved.emit)
+	structure_tool.tapped.connect(structure_tapped.emit)
 	_hint.text = HINT_TEXT
 	_hint.add_theme_font_size_override("font_size", HINT_FONT_PX)
 	_hint.add_theme_color_override("font_color", HINT)
@@ -555,6 +569,16 @@ func set_terrain_editing(on: bool) -> void:
 	_sync_land_markers()
 
 
+## Turns structure editing and adding on or off (T-251); the hint follows editing.
+func set_structure_editing(editing: bool, adding: bool) -> void:
+	structure_tool.adding = adding
+	# The editor passes this on every refresh; an unchanged editing state has no hint to redraw.
+	if editing == structure_tool.editing:
+		return
+	structure_tool.editing = editing
+	_sync_hint()
+
+
 ## Highlights terrain point `id` (empty for none).
 func set_terrain_selected(id: String) -> void:
 	if id == terrain_selected:
@@ -581,6 +605,8 @@ func _sync_hint() -> void:
 		_hint.text = HINT_RUNOFF_TEXT
 	elif terrain_editing:
 		_hint.text = HINT_TERRAIN_TEXT
+	elif structure_tool.editing:
+		_hint.text = HINT_STRUCTURE_TEXT
 	else:
 		_hint.text = HINT_TEXT
 
@@ -672,6 +698,8 @@ func handle_input(event: InputEvent) -> bool:
 		return _drag_elevation(event.position)
 	if event is InputEventMouseMotion and _runoff_dragging:
 		return _drag_runoff(event.position)
+	if event is InputEventMouseMotion and structure_tool.dragging():
+		return structure_tool.drag(_ground_hit_at(event.position))
 	if event is InputEventKey:
 		if event.pressed and event.keycode == KEY_F:
 			frame()
@@ -701,9 +729,35 @@ func _on_left(pressed: bool, pixel: Vector2) -> bool:
 	# Terrain points own every click while they are edited (T-178).
 	if terrain_editing:
 		return _on_left_terrain(pressed, pixel, origin, direction)
+	# Structures: a press on one grabs it, bare ground pans, and a click adds while adding (T-251).
+	if structure_tool.editing or structure_tool.dragging():
+		return _on_left_structure(pressed, pixel, origin, direction)
 	# No tool: the press only starts a pan, which the camera controls decide on release.
 	controls.left(pressed, pixel)
 	return true
+
+
+## Structure editing's left button: a press on a structure grabs it (else starts a press that
+## pans if dragged); a release ends the drag, or adds a structure where the ground was clicked.
+func _on_left_structure(pressed: bool, pixel: Vector2, origin: Vector3, direction: Vector3) -> bool:
+	if _session == null:
+		return false
+	if pressed:
+		var ground: Dictionary = preview.ground_hit(origin, direction)
+		var grabbed: bool = structure_tool.press(_session.structures(), preview.ground_height, ground, origin, direction)
+		controls.left(not grabbed, pixel)
+		return true
+	var was_click: bool = not structure_tool.dragging() and not controls.left_dragged()
+	controls.left(false, pixel)
+	structure_tool.release()
+	if was_click:
+		structure_tool.click(preview.ground_hit(origin, direction))
+	return true
+
+
+## The preview's ground hit under screen `pixel`, in the track's own space.
+func _ground_hit_at(pixel: Vector2) -> Dictionary:
+	return preview.ground_hit(_ray_origin(pixel), _ray_direction(pixel))
 
 
 ## Elevation mode's left button: a press on a knob or arrow grabs it (else starts a

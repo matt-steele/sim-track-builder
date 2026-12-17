@@ -1,7 +1,8 @@
-//! Tests for the photo-free copy and the packet build.
+//! Tests for the packet build with an aerial photo.
 
 use super::*;
 use crate::editor::open_file;
+use crate::export::ExportSpec;
 use crate::export::SCHEMA_VERSION;
 
 /// A small circuit that has a background photo and the site photo ground.
@@ -27,63 +28,22 @@ fn photo_editor() -> Editor {
 }
 
 #[test]
-fn the_photo_free_copy_has_no_photo_and_no_embedded_images() {
-    let editor = photo_editor();
-    // Step 1: the original really has them, so the test means something.
-    assert!(editor.document().photo().is_some());
-    // Step 2: the copy has neither the photo nor any asset, and its save says so.
-    let free = editor.photo_free();
-    assert!(free.document().photo().is_none());
-    let saved = free.document().to_file_text("free", "2026-12-17T00:00:00Z");
-    assert!(
-        !saved.contains("dataUrl") && !saved.contains("background"),
-        "{saved}"
-    );
-    // Step 3: the original is untouched.
-    assert!(editor.document().photo().is_some());
-}
-
-#[test]
-fn a_photo_ground_becomes_the_library_ground() {
-    let editor = photo_editor();
-    assert!(editor.document().ground_material().needs_photo());
-    assert_eq!(
-        editor.photo_free().document().ground_material(),
-        PHOTO_FREE_GROUND
-    );
-}
-
-#[test]
-fn another_ground_is_kept() {
-    // The same track, with a library ground chosen instead of the photo.
-    let text = WITH_PHOTO.replace("site_photo", "dry_dirt");
-    let mut editor = Editor::default();
-    editor.open(open_file(&text).unwrap(), 0).unwrap();
-    assert_eq!(
-        editor.photo_free().document().ground_material(),
-        GroundMaterial::DryDirt
-    );
-}
-
-#[test]
-fn the_packet_build_gives_a_folder_and_a_document_from_the_photo_free_track() {
+fn the_packet_build_gives_a_folder_and_a_document_that_names_the_photo() {
     let (built, packet) = photo_editor()
-        .build_intermediate(&ExportSpec::new("photo_free"))
+        .build_intermediate(&ExportSpec::new("with_photo"))
         .expect("builds");
-    assert!(built.files.get("photo_free.kn5").is_some());
+    assert!(built.files.get("with_photo.kn5").is_some());
     assert_eq!(packet.document["schema"]["version"], SCHEMA_VERSION);
-    // No file in the folder is the source save, so no photo can be inside it.
-    assert!(
-        built
-            .files
-            .files
-            .iter()
-            .all(|f| !f.path.ends_with(".stbtrack"))
+    // The document names the photo's file and the file holds its bytes.
+    assert_eq!(
+        packet.document["aerialPhoto"]["file"],
+        "with_photo_aerial.jpg"
     );
+    assert_eq!(packet.aerial.expect("the photo").bytes, vec![1, 2, 3]);
 }
 
 #[test]
-fn a_packet_build_lays_its_files_under_a_blender_folder_with_the_photo_free_save() {
+fn a_packet_build_lays_its_files_under_a_blender_folder_with_the_photo_in_it() {
     let packet = photo_editor()
         .build_blender_packet(
             &ExportSpec::new("photo_pkt"),
@@ -93,23 +53,12 @@ fn a_packet_build_lays_its_files_under_a_blender_folder_with_the_photo_free_save
         .expect("builds");
     assert_eq!(packet.files.id, "photo_pkt_blender");
     assert!(packet.length_m > 0.0);
-    // The save in the packet has no photo, no image and no photo ground.
-    let save = packet
-        .files
-        .files
-        .iter()
-        .find(|f| f.path.ends_with("_photofree.stbtrack"))
-        .unwrap();
-    let text = std::str::from_utf8(&save.bytes).unwrap();
-    assert!(
-        !text.contains("dataUrl") && !text.contains("site_photo") && !text.contains("background")
-    );
-    // No file in the packet is a copy of the original save.
-    assert!(
-        packet
-            .files
-            .files
-            .iter()
-            .all(|f| !String::from_utf8_lossy(&f.bytes).contains("AQID"))
-    );
+    // The photo is a file of its own, and the save keeps it too.
+    let find = |name: &str| packet.files.files.iter().find(|f| f.path == name);
+    assert_eq!(find("photo_pkt_aerial.jpg").unwrap().bytes, vec![1, 2, 3]);
+    let save = std::str::from_utf8(&find("photo_pkt.stbtrack").unwrap().bytes).unwrap();
+    assert!(save.contains("dataUrl") && save.contains("site_photo"));
+    // The checksums list the photo.
+    let sums = std::str::from_utf8(&find("SHA256SUMS").unwrap().bytes).unwrap();
+    assert!(sums.contains("photo_pkt_aerial.jpg"));
 }

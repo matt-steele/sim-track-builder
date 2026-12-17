@@ -9,7 +9,7 @@ use stb_core::export::{ExportSpec, write_files};
 
 use super::{DEFAULT_LAYOUT_ID, open_editor};
 
-/// The time stamped on the photo-free save when none is given: the Unix epoch, so the
+/// The time stamped on the save when none is given: the Unix epoch, so the
 /// same layout always writes the same packet.
 pub const FIXED_TIMESTAMP: &str = "1970-01-01T00:00:00.000Z";
 
@@ -41,7 +41,7 @@ pub fn export_blender(args: &BlenderArgs, out: &mut impl Write) -> Result<(), Bo
     if let Some(side) = args.texture_size {
         spec.texture_side = side;
     }
-    // Step 2: the packet, built from the photo-free copy of the layout.
+    // Step 2: the packet, built from the layout.
     let packet = editor.build_blender_packet(&spec, "", FIXED_TIMESTAMP)?;
     // Step 3: write it and say where.
     let folder = write_files(&args.out, &packet.files)?;

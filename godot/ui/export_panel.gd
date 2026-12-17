@@ -29,7 +29,7 @@ const EXPORTING_TEXT := "Exporting..."
 ## Status line after an export; %s is the time it finished.
 const EXPORTED_TEXT := "Exported at %s"
 ## Message after a Blender Toolkit packet is written; %s is its folder.
-const BLENDER_DONE_TEXT := "Exported the Blender Toolkit packet to %s\nIt holds the contract JSON, the AC zip, a photo-free save and checksums for the Blender project."
+const BLENDER_DONE_TEXT := "Exported the Blender Toolkit packet to %s\nIt holds the contract JSON, the AC zip, the aerial photo, a save and checksums for the Blender project."
 ## Status line after a failed export; %s is the time it failed.
 const FAILED_TEXT := "Export failed at %s"
 ## Text of the button that copies a failure's details.
