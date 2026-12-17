@@ -2,9 +2,9 @@
 
 **Done when:** the chain-link fence's mip levels keep their wires at least two texels wide, so the fence no longer shimmers down a long straight
 
-**Tickets:** none.
+**Tickets:** T-128.
 
-**Stack:** not opened yet.
+**Stack:** #107 (merged), follow-up with the format check and test.
 
 ## What changed
 
