@@ -50,7 +50,7 @@ def _copy(tmp_path, change):
 
 def _with_model(manifest, folder):
     """The pack with a one-quad model `quad` for the rock rule and procedural grass."""
-    (folder / "quad.obj").write_text(QUAD)
+    (folder / "quad.obj").write_bytes(QUAD.encode())
     digest = hashlib.sha256(QUAD.encode()).hexdigest()
     source = {"url": "https://example.invalid/quad"}
     model = {"name": "quad", "file": "quad.obj", "sha256": digest, "source": source}
