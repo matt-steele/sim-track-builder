@@ -2,7 +2,7 @@
 
 **Done when:** A kerb, area, wall or sector that would fail export is flagged in the editor as soon as the edit makes it so, with its distance round the lap and a click that centres the map on it, and an export refusal names the same place
 
-**Status:** in progress (one PR: #427)
+**Status:** merged (PR #427; #428 trimmed `open_file` so main stayed green)
 
 ## What exists now
 
@@ -16,6 +16,9 @@
 
 ## Follow-ups
 
+- Cost: `export_problems` runs on every refresh (about 8 ms on Cholla Ridge, release). Cache per document revision or skip during drags if edit timings creep up.
+- `located_message` counts from the layout's start; sector UI counts from the timing line. Measure from the timing line, or say so in the message, when the two differ.
+- `ProblemKind::name` doc lists four names; there are five (`road`).
 - A marker on the map at each problem (the list only centres on it).
 - Problems from the pit lane's own warnings, and Blender or validator failures, are not in the list.
 
