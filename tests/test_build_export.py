@@ -14,6 +14,7 @@ from builders import package_files, write_folder
 from stb_plus.build import (
     ATLAS_PX,
     ROAD_GROUP,
+    ExportOptions,
     RoadLook,
     default_look,
     export_package,
@@ -29,6 +30,7 @@ from stb_plus.build.output_check import coverage_problems, road_problems
 from stb_plus.core import decode_dds, load_package, open_source, parse_ini, read_kn5
 from stb_plus.core.source import FolderSource
 from stb_plus.csp import EXT_CONFIG, ext_config
+from stb_plus.presets import Preset, PresetError, default_preset, load_presets
 from test_build_kn5_export import _document
 
 HIDDEN = frozenset({"1ROAD0"})
@@ -227,7 +229,7 @@ def test_export_track_replaces_an_earlier_export_only_when_asked(tmp_path):
     (out / "demo" / "stale.txt").write_text("from an older run")
     with pytest.raises(FileExistsError):
         export_track(_document(), source, out)
-    report = export_track(_document(), source, out, replace=True)
+    report = export_track(_document(), source, out, ExportOptions(replace=True))
     assert report["passed"] is True, report
     assert not (out / "demo" / "stale.txt").exists()
 
@@ -238,7 +240,7 @@ def test_export_track_never_removes_its_own_source_folder(tmp_path):
     source = write_folder(tracks / "demo", package_files())
     before = sorted(p.name for p in source.iterdir())
     with pytest.raises(FileExistsError, match="source package"):
-        export_track(_document(), source, tracks, replace=True)
+        export_track(_document(), source, tracks, ExportOptions(replace=True))
     assert sorted(p.name for p in source.iterdir()) == before
 
 
@@ -281,3 +283,36 @@ def test_remove_earlier_export_removes_only_an_export(tmp_path):
     (out / "demo").mkdir()
     (out / "demo" / "models.ini").write_text("")
     assert remove_earlier_export(out, "demo", elsewhere) is True
+
+
+def test_export_writes_the_preset_lod_distances(tmp_path):
+    # T-37, FR-16: the preset's distance reaches the written kn5 on the project's
+    # own meshes (radius added); the editor's nodes are unchanged (the output check).
+    source = FolderSource(write_folder(tmp_path / "src" / "demo", package_files()))
+    package = load_package(source)
+    preset = Preset("test", {ROAD_GROUP: 250.0}, default_preset().budgets)
+    plan = replace(prepare(_document(), package), preset=preset)
+    report = export_package(plan, package, source, tmp_path / "out")
+    assert report.passed, report.problems
+    assert report.as_dict()["preset"] == "test"
+    kn5 = read_kn5((report.folder / "demo.kn5").read_bytes())
+    road = next(group for group in kn5.root.children if group.name == ROAD_GROUP)
+    meshes = [node.mesh for node in road.children if node.mesh is not None]
+    assert meshes
+    for mesh in meshes:
+        assert mesh.lod_in == 0.0
+        assert mesh.lod_out == pytest.approx(250.0 + mesh.sphere[3], abs=1e-3)
+
+
+def test_export_uses_the_default_preset_unless_told(exported, tmp_path):
+    # T-37: no preset in the plan means the config's default; road chunks always draw.
+    _, after, report = exported
+    assert report.preset == load_presets().default
+    road = next(g for g in after.models[0].kn5.root.children if g.name == ROAD_GROUP)
+    assert {(n.mesh.lod_in, n.mesh.lod_out) for n in road.children} == {(0.0, 0.0)}
+    source = write_folder(tmp_path / "src2" / "demo", package_files())
+    low = export_track(_document(), source, tmp_path / "out2", ExportOptions(preset="low"))
+    assert low["export"]["preset"] == "low"
+    with pytest.raises(PresetError):
+        export_track(_document(), source, tmp_path / "out3", ExportOptions(preset="ultra"))
+    assert not (tmp_path / "out3").exists()
