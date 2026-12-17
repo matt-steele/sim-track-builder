@@ -2,7 +2,7 @@
 # Builds a .blend headlessly: validates the document against the pinned contract,
 # then runs the Blender stage. Writes OUT.blend, OUT.report.json and the AC package
 # in <OUT folder>/<track id>/, replacing those from an earlier run.
-#   scripts/blender/build.sh DOCUMENT.json PACKAGE.zip OUT.blend [--no-bake]
+#   scripts/blender/build.sh DOCUMENT.json PACKAGE.zip OUT.blend [--no-bake] [--terrain ARTEFACT_DIR]
 # BLENDER may name the binary; otherwise the pinned one is fetched into .blender/.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
