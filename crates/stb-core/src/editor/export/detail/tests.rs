@@ -24,3 +24,13 @@ fn the_plain_export_matches_the_detailed_one() {
     let (detailed, _) = editor.build_export_detailed(&spec).expect("builds");
     assert_eq!(plain.files, detailed.files);
 }
+
+#[test]
+fn a_detailed_export_returns_the_racing_line_it_was_built_with() {
+    // The AI line is the same lap as the road, within the line's own offsets.
+    let editor = stadium_editor();
+    let (built, detail) = editor
+        .build_export_detailed(&ExportSpec::new("line_check"))
+        .expect("builds");
+    assert!(detail.ai_line.length() > 0.9 * built.length_m);
+}

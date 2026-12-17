@@ -75,3 +75,10 @@ fn the_document_is_deterministic() {
     let again = intermediate(&b.editor, &b.built, &b.detail).expect("builds");
     assert_eq!(again, b.packet);
 }
+
+#[test]
+fn the_document_carries_the_racing_lines_g_loads() {
+    let line = &test_support::rich().packet.document["racingLine"];
+    assert!(line["count"].as_u64().unwrap() > 100);
+    assert!(line["lateralG"].is_array() && line["longitudinalG"].is_array());
+}

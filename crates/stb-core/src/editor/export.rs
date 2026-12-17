@@ -120,7 +120,7 @@ impl Editor {
             },
             grid: spec.scene.grid,
         };
-        Ok((built, ExportDetail::new(road, spec, surface)))
+        Ok((built, ExportDetail::new(road, ai_line, spec, surface)))
     }
 
     /// `spec` with the scenery round the road `road`: its `kerbs`, the drivable areas,
