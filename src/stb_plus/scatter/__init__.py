@@ -14,18 +14,36 @@ from stb_plus.scatter.models import ModelError, read_obj, write_obj
 from stb_plus.scatter.pack import DEFAULT_PACK, ScatterPack, load_scatter_pack
 from stb_plus.scatter.place import ClassLookup, Placement, Site, place
 from stb_plus.scatter.probe import GroundProbe, Probe, nearest
+from stb_plus.scatter.region import (
+    BY_DEFAULT,
+    BY_LAND_COVER,
+    BY_TAGS,
+    PackChoice,
+    Region,
+    Regions,
+    choose_pack,
+    load_regions,
+    region_from,
+    track_tags,
+)
 from stb_plus.scatter.rules import RuleError, ScatterRule, ScatterSettings, settings_from
 from stb_plus.scatter.run import ScatterBuild, build_scatter
 from stb_plus.scatter.shapes import Shape, make_shape
 
 __all__ = [
+    "BY_DEFAULT",
+    "BY_LAND_COVER",
+    "BY_TAGS",
     "DEFAULT_PACK",
     "CardView",
     "ClassLookup",
     "GroundProbe",
     "ModelError",
+    "PackChoice",
     "Placement",
     "Probe",
+    "Region",
+    "Regions",
     "RuleError",
     "ScatterBuild",
     "ScatterLook",
@@ -38,8 +56,10 @@ __all__ = [
     "atlas_rect",
     "build_scatter",
     "card_shape",
+    "choose_pack",
     "fit_uvs",
     "group_name",
+    "load_regions",
     "load_scatter_pack",
     "look_of",
     "looks_from",
@@ -48,8 +68,10 @@ __all__ = [
     "nearest",
     "place",
     "read_obj",
+    "region_from",
     "scatter_problems",
     "settings_from",
+    "track_tags",
     "view_axes",
     "write_obj",
 ]

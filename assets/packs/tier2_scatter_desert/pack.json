@@ -3,6 +3,22 @@
   "description": "Tier 2 desert scatter for arid tracks (Cholla Ridge): scanned Namaqualand rocks and boulders (decimated, colour and normals baked) and Blender-rendered alpha cards of scanned desert shrubs and bunchgrass, all from Poly Haven (CC0). Rebuilt from the `build` recipe by scripts/assets/build_scatter_pack.sh.",
   "licence": "CC0-1.0",
   "licenceFile": "LICENSE.txt",
+  "region": {
+    "name": "arid",
+    "tags": [
+      "desert",
+      "arid",
+      "dry",
+      "karoo",
+      "steppe",
+      "badlands"
+    ],
+    "landCover": [
+      20,
+      60,
+      100
+    ]
+  },
   "textures": [
     {
       "role": "rock",
