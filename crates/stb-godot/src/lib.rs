@@ -30,7 +30,6 @@ mod pit_api;
 mod profile_api;
 mod render_api;
 pub mod render_scene;
-mod road_bridge_api;
 pub mod road_wear;
 mod road_wear_api;
 mod runoff_api;

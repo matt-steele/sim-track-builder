@@ -152,8 +152,7 @@ fn usable_ids(ids: Vec<String>, n: usize) -> Vec<String> {
     let mut unique: Vec<&String> = ids.iter().collect();
     unique.sort();
     unique.dedup();
-    let usable = ids.len() == n && unique.len() == n && ids.iter().all(|id| !id.is_empty());
-    if usable {
+    if ids.len() == n && unique.len() == n && ids.iter().all(|id| !id.is_empty()) {
         ids
     } else {
         (1..=n).map(|i| format!("{ID_PREFIX}{i}")).collect()
