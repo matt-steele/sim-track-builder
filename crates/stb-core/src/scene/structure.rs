@@ -33,7 +33,7 @@ pub(super) fn concrete_material(kn5: &mut Kn5) -> i32 {
 }
 
 /// How many `WALL` meshes `kn5` already holds, so new ones take the next physics ids.
-fn walls_in(kn5: &Kn5) -> usize {
+pub(super) fn walls_in(kn5: &Kn5) -> usize {
     kn5.root
         .children
         .iter()

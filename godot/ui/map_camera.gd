@@ -90,3 +90,9 @@ func from_dict(data: Variant) -> bool:
 	offset = data["offset"]
 	angle = wrapf(data["angle"], -PI, PI)
 	return true
+
+
+## Moves the view so map point `point` is at the middle of a view of `view_size`,
+## keeping the zoom and rotation.
+func center_on(point: Vector2, view_size: Vector2) -> void:
+	offset = view_size / 2.0 - point.rotated(angle) * scale

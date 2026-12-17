@@ -29,6 +29,8 @@ pub const MIN_STRUCTURE_SIZE_M: f64 = 0.5;
 pub const MAX_STRUCTURE_FOOTPRINT_M: f64 = 300.0;
 /// Tallest a structure may be, metres.
 pub const MAX_STRUCTURE_HEIGHT_M: f64 = 100.0;
+/// Whether a new structure is solid to cars.
+pub const DEFAULT_COLLIDES: bool = true;
 /// How far a structure's base is sunk into the ground, metres, so it never floats on a slope.
 pub const STRUCTURE_SINK_M: f64 = 0.3;
 
@@ -53,6 +55,15 @@ pub struct Structure {
     pub depth_m: f64,
     /// Height, metres.
     pub height_m: f64,
+    /// Whether a car collides with it. On unless the user turns it off; a file saved
+    /// before the switch existed reads as on.
+    #[serde(default = "default_collides")]
+    pub collides: bool,
+}
+
+/// The saved default of [`Structure::collides`].
+const fn default_collides() -> bool {
+    DEFAULT_COLLIDES
 }
 
 /// Why a structure is not valid.
@@ -88,6 +99,7 @@ impl Structure {
             width_m: size.width_m,
             depth_m: size.depth_m,
             height_m: size.height_m,
+            collides: DEFAULT_COLLIDES,
         }
     }
 

@@ -211,6 +211,14 @@ impl Document {
         self.edit_structure(id, |s| s.kind = kind)
     }
 
+    /// Sets whether cars collide with structure `id`.
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] for an unknown id.
+    pub fn set_structure_collides(&mut self, id: &str, collides: bool) -> Result<(), EditError> {
+        self.edit_structure(id, |s| s.collides = collides)
+    }
+
     /// Removes structure `id`.
     ///
     /// # Errors

@@ -11,6 +11,7 @@ const FileActions := preload("res://ui/file_actions.gd")
 const ElementList := preload("res://ui/element_list.gd")
 const ElementPanel := preload("res://ui/element_panel.gd")
 const LayoutPanel := preload("res://ui/layout_panel.gd")
+const ProblemsPanel := preload("res://ui/problems_panel.gd")
 const TrackCard := preload("res://ui/track_card.gd")
 const PhotoPanel := preload("res://ui/photo_panel.gd")
 const LinePanel := preload("res://ui/line_panel.gd")
@@ -61,6 +62,8 @@ const StatusToast := preload("res://ui/shell/status_toast.gd")
 
 ## Gap between the canvas edge and the floating parts, pixels.
 const FLOAT_MARGIN := 12
+## How far under the status line the problems card sits, pixels.
+const PROBLEMS_TOP_OFFSET := 56
 ## Shown when the wheel button is pressed on a track with no racing line to drive.
 const NO_LINE_TEXT := "Drive mode needs a racing line: the track has none yet."
 ## The dock sits this far above the canvas bottom, clear of the map's controls hint, pixels.
@@ -87,6 +90,9 @@ var file_actions: VBoxContainer = FileActions.new()
 var element_list: VBoxContainer = ElementList.new()
 var element_panel: VBoxContainer = ElementPanel.new()
 var layout_panel: VBoxContainer = LayoutPanel.new()
+## Lists what would stop an export, in a card under the status line (T-256, T-258).
+var problems_panel: VBoxContainer = ProblemsPanel.new()
+var problems_card := PanelContainer.new()
 ## The Track tool's page: the track settings above the elements list (T-100).
 var track_card: VBoxContainer = TrackCard.new()
 var photo_panel: VBoxContainer = PhotoPanel.new()
@@ -190,6 +196,7 @@ func _ready() -> void:
 		panel.selection_changed.connect(refresh)
 		panel.failed.connect(show_error)
 	layout_panel.noticed.connect(show_notice)
+	problems_panel.located.connect(view.center_on)
 	photo_panel.noticed.connect(show_notice)
 	file_actions.fit_requested.connect(view.fit)
 	file_actions.saved.connect(on_saved)
@@ -296,7 +303,7 @@ func _restore_state() -> void:
 
 ## The side panels, top to bottom.
 func panels() -> Array:
-	return [file_actions, element_list, element_panel, layout_panel, photo_panel, line_panel, grid_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, runoff_panel, runoff_inspector, elevation_panel, terrain_panel, terrain_inspector, curve_inspector, kerb_panel, kerb_inspector, wall_panel, wall_inspector, tree_panel, tree_inspector, structure_panel, structure_inspector, sector_panel, export_panel]
+	return [problems_panel, file_actions, element_list, element_panel, layout_panel, photo_panel, line_panel, grid_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, runoff_panel, runoff_inspector, elevation_panel, terrain_panel, terrain_inspector, curve_inspector, kerb_panel, kerb_inspector, wall_panel, wall_inspector, tree_panel, tree_inspector, structure_panel, structure_inspector, sector_panel, export_panel]
 
 
 func _build_ui() -> void:
@@ -353,6 +360,7 @@ func _build_canvas() -> Control:
 	for panel in [element_panel, pit_inspector, runoff_inspector, profile_inspector, terrain_inspector, curve_inspector, wall_inspector, tree_inspector, structure_inspector, kerb_inspector]:
 		inspector.add_panel(panel)
 	_build_status()
+	_build_problems()
 	return canvas
 
 
@@ -367,6 +375,18 @@ func _build_status() -> void:
 	status.custom_minimum_size.x = FloatingInspector.WIDTH
 	_float(status_card, Control.PRESET_CENTER_TOP)
 	status_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+
+
+## The problems card: a floating card under the status line, shown only while the
+## track has problems (the panel hides itself, so the card follows it).
+func _build_problems() -> void:
+	problems_card.custom_minimum_size.x = FloatingInspector.WIDTH
+	problems_card.add_child(problems_panel)
+	_float(problems_card, Control.PRESET_CENTER_TOP)
+	problems_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	problems_card.offset_top += PROBLEMS_TOP_OFFSET
+	problems_panel.visibility_changed.connect(func() -> void: problems_card.visible = problems_panel.visible)
+	problems_card.visible = false
 
 
 ## File > Export settings: the export card (track id, folder, live re-export) in a dialog.

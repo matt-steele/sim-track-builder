@@ -130,6 +130,14 @@ func fit() -> void:
 	queue_redraw()
 
 
+## Centres the view on map point `point` (metres) without changing the zoom, so a
+## problem in the problems list can be looked at.
+func center_on(point: Vector2) -> void:
+	_fit_pending = false
+	camera.center_on(point, size)
+	queue_redraw()
+
+
 ## Restores a saved camera (pan, zoom, rotation) instead of fitting the layout. Returns true if `data` was valid.
 func restore_camera(data: Variant) -> bool:
 	if not camera.from_dict(data):

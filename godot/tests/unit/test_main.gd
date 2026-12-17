@@ -16,7 +16,7 @@ func _main() -> Control:
 
 func test_ready_connects_panels_and_view() -> void:
 	var main := _main()
-	check(main.panels().size() == 27, "panels")
+	check(main.panels().size() == 28, "panels")
 	for panel in main.panels():
 		check(panel.session == main.session, "panel without the session")
 	check(main.view.session == main.session, "view without the session")

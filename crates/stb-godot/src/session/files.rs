@@ -10,6 +10,7 @@ use stb_core::export::{ExportSpec, write_files};
 use stb_core::layout::{FileError, MAX_FILE_BYTES};
 
 use super::check::validation_failure;
+use super::problems::with_places;
 use super::{Session, describe_error};
 
 /// Prefix of a failure while the track is being built, so the user sees which step stopped.
@@ -216,10 +217,13 @@ impl ExportJob {
             spec.display_name.clone_from(&self.name);
         }
         // Say which step failed; the error itself names the feature and item when it knows them.
-        let mut built = self
-            .editor
-            .build_export(&spec)
-            .map_err(|e| step_failure(BUILD_STEP, &e))?;
+        let mut built = self.editor.build_export(&spec).map_err(|e| {
+            // Name where on the lap the editor sees trouble (T-256).
+            with_places(
+                &step_failure(BUILD_STEP, &e),
+                &self.editor.export_problems(),
+            )
+        })?;
         // Keep the track's own save in the folder, so the export can be reopened for editing.
         let save = self.editor.document().to_file_text(&self.name, &now_iso());
         built.embed_source(save);
