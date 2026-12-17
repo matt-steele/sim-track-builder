@@ -56,3 +56,9 @@ def test_bc3_keeps_alpha_and_bc1_and_grey_sources_are_opaque():
 def test_build_refuses_a_file_that_is_not_a_png():
     with pytest.raises(FormatError):
         build_library_texture(b"not a png", "BC1", 8)
+
+
+def test_tint_grades_each_channel_and_clips():
+    rgb = np.full((8, 8, 3), (80, 60, 200), dtype=np.uint8)
+    image = decode_dds(build_library_texture(encode(rgb), "BC1", 8, (0.5, 1.5, 2.0))[0])[0]
+    assert np.allclose(image[0, 0, :3], (40, 90, 255), atol=4)

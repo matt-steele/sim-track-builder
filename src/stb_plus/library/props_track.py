@@ -71,7 +71,7 @@ def marshal_post(low: bool = False) -> list[PropMesh]:
     # Step 1: plinth and roof, which also make the low variant's silhouette.
     parts = box((POST_M, 0.15, POST_M), (0.0, 0.075, 0.0), CONCRETE)
     parts += box((POST_M + 0.4, 0.12, POST_M + 0.4), (0.0, POST_HEIGHT_M + 0.06, 0.0), CLADDING)
-    parts.append(sign_quad((1.2, 0.6), (0.0, POST_HEIGHT_M + 0.42, -half - 0.21), SIGN_MARSHAL))
+    parts.append(sign_quad((1.2, 0.6), (0.0, POST_HEIGHT_M + 0.42, -half - 0.22), SIGN_MARSHAL))
     if low:
         parts += box(
             (POST_M, POST_HEIGHT_M - 0.15, 0.2), (0.0, POST_HEIGHT_M / 2, half - 0.1), CONCRETE

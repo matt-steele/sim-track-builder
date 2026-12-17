@@ -33,6 +33,10 @@ props stages integrate it (tracker tickets).
 | `start_gantry` | `polish_structures` | 172 / 48 |
 | `grandstand` | `polish_structures` | 384 / 84 |
 
+Signs draw with generated textures (`stb_plus.library.GENERATED`: `distance_300`, `distance_200`,
+`distance_100`, `distance_50`, `marshal_post`, `hoarding`), named in the catalogue as
+`{"generated": name}`; `GENERATED[name].build()` returns the DDS bytes.
+
 `stb_plus.library.build_model(name, low=False)` returns a `Model` (one mesh per catalogue
 material, kn5 frame, origin at the foot, front facing -z); the low variant's group ends in
 `_lod1`. `to_obj(model)` writes it for viewing in any 3D tool.
