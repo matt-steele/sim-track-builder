@@ -18,6 +18,7 @@ mod grid;
 mod mesh;
 pub mod overpass;
 mod raycast;
+pub mod shape;
 
 use std::fmt;
 
@@ -34,6 +35,7 @@ pub use overpass::{
     MAX_SPAN_REACH_M, OVERPASS_CLEARANCE_M, Overpasses, SPAN_SHOULDER_M, SPAN_SLOPE,
 };
 pub use raycast::{MAX_RAY_STEPS, raycast};
+pub use shape::{DEFAULT_FALLOFF_M, DEFAULT_HOLD_M, MAX_SHAPE_M, SeamShape, ShapeProfile};
 
 /// Fewest grid nodes along a side: one cell.
 pub const MIN_NODES_PER_SIDE: usize = 2;

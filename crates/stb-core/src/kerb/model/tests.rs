@@ -13,6 +13,7 @@ fn kerb(id: &str) -> Kerb {
         width_m: DEFAULT_WIDTH_M,
         height_m: DEFAULT_HEIGHT_M,
         profile: DEFAULT_PROFILE,
+        look: crate::kerb::KerbLook::default(),
     }
 }
 
@@ -119,4 +120,45 @@ fn kerbs_save_as_camel_case_json() {
     );
     let back: Kerb = serde_json::from_value(value).expect("reads back");
     assert_eq!(back, kerb("k1"));
+}
+
+#[test]
+fn a_kerb_uses_its_preset_until_its_points_are_edited() {
+    let mut k = kerb("k1");
+    assert_eq!(k.shape(), KerbProfile::Rounded.shape());
+    // Edited points win over the preset and are saved as `profilePoints`.
+    k.look.profile_points = Some(vec![crate::kerb::ProfilePoint { t: 0.5, rise: 1.0 }]);
+    assert_eq!(k.shape().points().len(), 1);
+    let value = serde_json::to_value(&k).expect("serialises");
+    assert_eq!(value["profilePoints"][0]["t"], 0.5);
+    let back: Kerb = serde_json::from_value(value).expect("reads back");
+    assert_eq!(back, k);
+    // Points out of range fail the kerb's check.
+    k.look.profile_points = Some(vec![crate::kerb::ProfilePoint { t: 2.0, rise: 1.0 }]);
+    assert!(k.check().is_err());
+}
+
+#[test]
+fn the_custom_profile_has_a_name_and_label() {
+    assert_eq!(KerbProfile::from_name("custom"), Some(KerbProfile::Custom));
+    assert_eq!(KerbProfile::Custom.rise(0.5), 0.0);
+    assert_eq!(KerbProfile::Custom.slope(0.5), 0.0);
+}
+
+#[test]
+fn a_track_may_use_a_limited_number_of_colour_patterns() {
+    use crate::kerb::{KerbColours, MAX_SCHEMES};
+    let with_band = |i: usize| {
+        let mut k = kerb(&format!("k{i}"));
+        k.look.colours = Some(KerbColours {
+            band_m: 0.2 + i as f64 * 0.1,
+            ..KerbColours::default()
+        });
+        k
+    };
+    // The default pattern is always one of them, so seven custom ones fit.
+    let fits: Vec<Kerb> = (0..MAX_SCHEMES - 1).map(with_band).collect();
+    assert!(check_kerbs(&fits).is_ok());
+    let too_many: Vec<Kerb> = (0..MAX_SCHEMES).map(with_band).collect();
+    assert!(check_kerbs(&too_many).is_err());
 }

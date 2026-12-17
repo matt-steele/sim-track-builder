@@ -24,6 +24,7 @@ fn sample(x: f64, z: f64) -> RoadSample {
         half_width_m: 4.0,
         cross_slope: 0.0,
         profile: CrossProfile::FLAT,
+        shape: None,
     }
 }
 
@@ -145,6 +146,7 @@ fn ring_of_tells_a_loop_from_an_open_road() {
 fn bridged() -> Vec<RoadSample> {
     let at = |x: f64, y: f64, z: f64| RoadSample {
         position: Vec3::new(x, y, z),
+        shape: None,
         ..sample(x, z)
     };
     let mut samples: Vec<RoadSample> = (-40..=40)
@@ -198,6 +200,7 @@ fn fill_line_breaks_between_stretches_on_the_ground() {
     found.truncate(found.len() - 1);
     found.extend(bridged()[1..].iter().map(|s| RoadSample {
         position: s.position + Vec3::new(400.0, 0.0, 0.0),
+        shape: None,
         ..*s
     }));
     found.push(found[0]);

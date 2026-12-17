@@ -40,6 +40,7 @@ pub mod shading_view;
 mod sky_api;
 mod start_api;
 mod terrain_api;
+mod terrain_fit_api;
 pub mod terrain_session;
 mod tree_api;
 mod wall_api;

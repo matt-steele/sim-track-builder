@@ -20,7 +20,7 @@ pub(super) fn span(side: Side, start_s: f64, length_m: f64, profile: KerbProfile
         length_m,
         width_m: 1.2,
         height_m: MAX_HEIGHT_M,
-        profile,
+        shape: profile.shape(),
     }
 }
 
@@ -190,4 +190,59 @@ fn kerb_meshes_are_the_named_nodes_meshes_left_then_right() {
 fn no_kerbs_make_no_meshes() {
     let line = oval();
     assert!(kerb_meshes(&line, &bands(&line, Vec::new()), 0, LIMIT).is_empty());
+}
+
+#[test]
+fn an_edited_profile_adds_a_column_at_each_of_its_points() {
+    // Two even strips' worth of columns plus one per profile point, deduplicated: a
+    // point already on the even grid adds none.
+    let line = oval();
+    let mut custom = span(Side::Left, 100.0, 30.0, KerbProfile::Flat);
+    let point = |t, rise| crate::kerb::ProfilePoint { t, rise };
+    custom.shape = crate::kerb::KerbShape::new(&[point(0.1, 0.4), point(0.5, 1.0)]);
+    let kerbs = bands(&line, vec![custom]);
+    let mesh = &kerb_meshes(&line, &kerbs, 0, LIMIT)[0];
+    // 7 even columns, plus 0.1 (0.5 is already one): 8 per row.
+    assert_eq!(mesh.vertices.len() % (KERB_STRIPS + 2), 0);
+    // The peak sits at its point's height, 15 cm, over the road's own level.
+    let top = mesh
+        .vertices
+        .iter()
+        .map(|v| v.position[1])
+        .fold(f32::MIN, f32::max);
+    let low = mesh
+        .vertices
+        .iter()
+        .map(|v| v.position[1])
+        .fold(f32::MAX, f32::min);
+    assert!((f64::from(top - low) - MAX_HEIGHT_M).abs() < 1e-3);
+    // A right kerb mirrors the columns: still one per point.
+    let mut right = span(Side::Right, 100.0, 30.0, KerbProfile::Flat);
+    right.shape = crate::kerb::KerbShape::new(&[point(0.1, 0.4)]);
+    let kerbs = bands(&line, vec![right]);
+    let mesh = &kerb_meshes(&line, &kerbs, 0, LIMIT)[0];
+    assert_eq!(mesh.vertices.len() % (KERB_STRIPS + 2), 0);
+}
+
+#[test]
+fn a_kerb_with_its_own_colours_picks_its_texture_slot_and_band_length() {
+    use crate::kerb::KerbColours;
+    let line = oval();
+    let own = KerbColours {
+        colours: vec![[250, 220, 0], [10, 10, 10]],
+        band_m: 0.5,
+    };
+    let mut yellow = span(Side::Left, 100.0, 30.0, KerbProfile::Flat);
+    yellow.shape = yellow.shape.with_colours(Some(&own)).in_slot(1, 2);
+    let kerbs = bands(&line, vec![yellow]);
+    let mesh = &kerb_meshes(&line, &kerbs, 0, LIMIT)[0];
+    // Slot 1 of 2 is the right half of the texture; V counts one repeat per metre
+    // (two 0.5 m bands), so the kerb ends at about 130 (a bare row beyond its end adds a few).
+    assert!(mesh.vertices.iter().all(|v| v.uv[0] > 0.5));
+    let v = mesh
+        .vertices
+        .iter()
+        .map(|v| v.uv[1])
+        .fold(f32::MIN, f32::max);
+    assert!((v - 130.0).abs() < 10.0 && v > 130.0, "{v}");
 }

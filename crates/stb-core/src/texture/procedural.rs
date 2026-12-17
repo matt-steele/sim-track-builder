@@ -4,6 +4,7 @@
 //! image match and the texture repeats without seams. Output is deterministic.
 
 use super::{Image, MAX_SIDE};
+use crate::kerb::KerbColours;
 
 /// Spacing between texture seeds, so no two textures share an octave's noise lattice.
 const SEED_STRIDE: u32 = 100;
@@ -43,16 +44,12 @@ const GRASS_SEED: u32 = 2;
 /// How much bluer than grey the asphalt is (blue channel multiplier).
 const ASPHALT_BLUE_TINT: f32 = 1.02;
 
-/// Kerb red (R, G, B).
-const KERB_RED: [f32; 3] = [200.0, 30.0, 26.0];
-/// Kerb white (R, G, B).
-const KERB_WHITE: [f32; 3] = [232.0, 232.0, 226.0];
+/// Colour of a slot with no pattern (never used by a kerb): the default kerb white.
+const KERB_WHITE_FALLBACK: [f32; 3] = [232.0, 232.0, 226.0];
 /// Kerb colour swing from noise: a little wear on the paint.
 const KERB_RANGE: f32 = 14.0;
 /// Noise seed of the kerb texture.
 const KERB_SEED: u32 = 6;
-/// Share of the kerb texture, along it, that is red; the rest is white.
-const KERB_RED_SHARE: f32 = 0.5;
 
 /// A pseudo-random value in 0..1 for lattice point `(x, y)` and `seed`.
 fn hash(x: u32, y: u32, seed: u32) -> f32 {
@@ -101,18 +98,18 @@ pub(super) fn fractal_octaves(u: f32, v: f32, seed: u32, (base_cells, octaves): 
 
 /// Builds a square image whose colour at each pixel comes from `colour(noise)`.
 fn square(size: u32, seed: u32, colour: impl Fn(f32) -> [f32; 3]) -> Image {
-    square_rows(size, seed, |n, _| colour(n))
+    square_rows(size, seed, |n, _, _| colour(n))
 }
 
-/// Builds a square image whose colour at each pixel comes from `colour(noise, v)`,
-/// where `v` is how far down the image the pixel is, 0 to 1.
-fn square_rows(size: u32, seed: u32, colour: impl Fn(f32, f32) -> [f32; 3]) -> Image {
+/// Builds a square image whose colour at each pixel comes from `colour(noise, u, v)`,
+/// where `u` and `v` are how far across and down the image the pixel is, 0 to 1.
+fn square_rows(size: u32, seed: u32, colour: impl Fn(f32, f32, f32) -> [f32; 3]) -> Image {
     let size = size.clamp(1, MAX_SIDE);
     let mut rgba = Vec::with_capacity((size * size * 4) as usize);
     for y in 0..size {
         for x in 0..size {
             let n = fractal(x as f32 / size as f32, y as f32 / size as f32, seed);
-            let [r, g, b] = colour(n, y as f32 / size as f32);
+            let [r, g, b] = colour(n, x as f32 / size as f32, y as f32 / size as f32);
             rgba.extend([r, g, b, 255.0].map(|c| c.clamp(0.0, 255.0).round() as u8));
         }
     }
@@ -167,16 +164,25 @@ pub fn sand(size: u32) -> Image {
     tinted(size, SAND_SEED, SAND_BASE, SAND_RANGE)
 }
 
-/// A tileable kerb texture: a red block then a white block along it (down the image,
-/// the V direction), with a little noise for worn paint.
+/// A tileable kerb texture of the default red and white pattern, with a little noise for
+/// worn paint.
 #[must_use]
 pub fn kerb(size: u32) -> Image {
-    square_rows(size, KERB_SEED, |n, v| {
-        let base = if v < KERB_RED_SHARE {
-            KERB_RED
-        } else {
-            KERB_WHITE
-        };
+    kerb_atlas(size, &[KerbColours::default()])
+}
+
+/// The kerb texture for a track whose kerbs use `schemes`: one slot across the image for
+/// each pattern, whose colours run in bands down it (the V direction), with a little
+/// noise for worn paint. A kerb's UVs pick its slot (`KerbShape::uv`).
+#[must_use]
+pub fn kerb_atlas(size: u32, schemes: &[KerbColours]) -> Image {
+    let slots = schemes.len().max(1);
+    square_rows(size, KERB_SEED, |n, u, v| {
+        // The slot this column belongs to, and that pattern's colour at this height.
+        let slot = ((u * slots as f32) as usize).min(slots - 1);
+        let base = schemes
+            .get(slot)
+            .map_or(KERB_WHITE_FALLBACK, |s| s.colour_at(v).map(f32::from));
         let swing = (n - 0.5) * 2.0 * KERB_RANGE;
         base.map(|c| c + swing)
     })

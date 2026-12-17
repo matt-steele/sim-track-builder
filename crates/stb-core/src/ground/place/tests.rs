@@ -129,7 +129,7 @@ fn left_kerb() -> KerbBands {
             length_m: 300.0,
             width_m: 1.5,
             height_m: 0.05,
-            profile: crate::kerb::KerbProfile::Rounded,
+            shape: crate::kerb::KerbProfile::Rounded.shape(),
         }],
         lap_m: layout.length_m,
         closed: layout.closed,

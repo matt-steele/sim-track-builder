@@ -15,7 +15,7 @@ fn kerbs(layout: &Layout, side: Side) -> KerbBands {
             length_m: 200.0,
             width_m: 1.5,
             height_m: 0.05,
-            profile: KerbProfile::Flat,
+            shape: KerbProfile::Flat.shape(),
         }],
         lap_m: layout.length_m,
         closed: layout.closed,

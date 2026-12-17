@@ -7,7 +7,7 @@
 //! between with `KERB` collision meshes whose profile rises between the two edges.
 
 use super::Surface;
-use crate::kerb::{KerbBands, KerbCross};
+use crate::kerb::{KerbBands, KerbCross, KerbShape};
 use crate::kn5::{Mesh, Node, Vertex};
 use crate::mesh::ground_mesh;
 use crate::pit::Side;
@@ -17,6 +17,8 @@ use crate::track::{Centreline, Frame};
 pub const KERB_STRIPS: usize = 6;
 /// Metres along the kerb per texture repeat: one red and one white block.
 pub const KERB_STRIPE_TILE_M: f64 = 2.0;
+/// Closest two columns may be, as a share of the kerb's width; nearer ones merge.
+const MIN_COLUMN_GAP: f64 = 1e-6;
 /// Narrowest a kerb row may be and still slope its normals, metres.
 const MIN_SLOPED_WIDTH_M: f64 = 1e-6;
 
@@ -93,7 +95,7 @@ fn open_runs(on: &[bool]) -> Vec<(usize, usize)> {
 }
 
 /// One kerb vertex, `t` across from the road edge (0) out to its outer edge (1).
-fn vertex(frame: &Frame, side: Side, kerb: Option<KerbCross>, t: f64, v: f64) -> Vertex {
+fn vertex(frame: &Frame, side: Side, kerb: Option<&KerbCross>, t: f64, lap: f64) -> Vertex {
     let width = kerb.map_or(0.0, |k| k.width_m);
     // Lateral position: the road edge, then outward by the kerb's width at t = 1.
     let (edge, outward) = match side {
@@ -112,7 +114,7 @@ fn vertex(frame: &Frame, side: Side, kerb: Option<KerbCross>, t: f64, v: f64) ->
             // d(rise)/d(lateral): t grows outward, which is `outward` in lateral. The
             // ground under a kerb is level across (it is past the road's banking).
             let dlat = outward / width;
-            let tilt = k.height_m * k.profile.slope(t) * dlat;
+            let tilt = k.height_m * k.shape.slope(t) * dlat;
             (k.rise_at(t), (base - frame.side * tilt).normalized())
         }
         _ => (0.0, base),
@@ -120,7 +122,9 @@ fn vertex(frame: &Frame, side: Side, kerb: Option<KerbCross>, t: f64, v: f64) ->
     Vertex {
         position: (frame.ground_point(lateral) + base * rise).to_f32(),
         normal: normal.to_f32(),
-        uv: [t as f32, v as f32],
+        uv: kerb.map_or([t as f32, (lap / KERB_STRIPE_TILE_M) as f32], |k| {
+            k.shape.uv(t, lap)
+        }),
         tangent: frame.side.to_f32(),
     }
 }
@@ -134,6 +138,22 @@ fn degenerate(vertices: &[Vertex], tri: [u16; 3]) -> bool {
     p[0] == p[1] || p[1] == p[2] || p[0] == p[2]
 }
 
+/// The shape whose colours row `row` is drawn with: its own kerb's, or on the bare row
+/// where a kerb tapers to nothing, the next row's or the one before's, so the taper
+/// does not smear a neighbouring colour pattern over it.
+fn texture_shape(
+    line: &Centreline,
+    kerbs: &KerbBands,
+    side: Side,
+    row: usize,
+    own: Option<&KerbCross>,
+) -> Option<KerbShape> {
+    let near = |r: usize| cross(kerbs, side, line.wrapped(r)).map(|k| k.shape);
+    own.map(|k| k.shape.clone())
+        .or_else(|| near(row + 1))
+        .or_else(|| row.checked_sub(1).and_then(near))
+}
+
 /// The mesh for rows `first..=last` of one run on `side`, columns ordered from low
 /// lateral to high so the triangles face up like the road's.
 fn run_mesh(
@@ -143,7 +163,8 @@ fn run_mesh(
     rows: (usize, usize),
     material: i32,
 ) -> Mesh {
-    let cols = KERB_STRIPS + 1;
+    let across = columns(kerbs, side);
+    let cols = across.len();
     let lap_rows = line.len();
     let mut vertices = Vec::with_capacity(cols * (rows.1 - rows.0 + 1));
     for row in rows.0..=rows.1 {
@@ -151,20 +172,24 @@ fn run_mesh(
         // Lap distance keeps counting past the start line, so the stripes run on.
         let lap = frame.distance + line.length() * (row / lap_rows) as f64;
         let kerb = cross(kerbs, side, frame);
-        for c in 0..cols {
-            let along = c as f64 / KERB_STRIPS as f64;
+        let shape = texture_shape(line, kerbs, side, row, kerb.as_ref());
+        for &along in &across {
             // Left kerbs run outward towards high lateral; right ones towards low.
             let t = if side == Side::Left {
                 along
             } else {
                 1.0 - along
             };
-            vertices.push(vertex(frame, side, kerb, t, lap / KERB_STRIPE_TILE_M));
+            let mut v = vertex(frame, side, kerb.as_ref(), t, lap);
+            if let Some(shape) = &shape {
+                v.uv = shape.uv(t, lap);
+            }
+            vertices.push(v);
         }
     }
     let mut indices = Vec::new();
     for q in 0..rows.1 - rows.0 {
-        for strip in 0..KERB_STRIPS {
+        for strip in 0..cols - 1 {
             let a = (q * cols + strip) as u16;
             let (b, c, d) = (a + 1, a + cols as u16, a + cols as u16 + 1);
             for tri in [[a, c, b], [c, d, b]] {
@@ -175,6 +200,22 @@ fn run_mesh(
         }
     }
     ground_mesh(vertices, indices, material)
+}
+
+/// Where across a kerb on `side` the mesh has a column, from its low-lateral edge to its
+/// high one as a share of the width: [`KERB_STRIPS`] even strips, plus a column at every
+/// bend of every kerb's profile there, so an edited profile keeps its corners.
+fn columns(kerbs: &KerbBands, side: Side) -> Vec<f64> {
+    let even = (0..=KERB_STRIPS).map(|c| c as f64 / KERB_STRIPS as f64);
+    // Right kerbs run towards low lateral, so their profile runs the other way.
+    let bends = kerbs
+        .breaks_across(side)
+        .into_iter()
+        .map(|t| if side == Side::Left { t } else { 1.0 - t });
+    let mut all: Vec<f64> = even.chain(bends).collect();
+    all.sort_by(f64::total_cmp);
+    all.dedup_by(|a, b| (*a - *b).abs() < MIN_COLUMN_GAP);
+    all
 }
 
 /// Splits a run into pieces of at most `max_rows` rows that share their border rows.
@@ -200,15 +241,17 @@ pub fn kerb_meshes(
     material: i32,
     max_vertices: usize,
 ) -> Vec<Mesh> {
-    let max_rows = max_vertices / (KERB_STRIPS + 1);
     let mut meshes = Vec::new();
     for side in [Side::Left, Side::Right] {
+        let max_rows = max_vertices / columns(kerbs, side).len();
         for run in runs(line, kerbs, side) {
             for rows in pieces(run, max_rows) {
                 meshes.push(run_mesh(line, kerbs, side, rows, material));
             }
         }
     }
+    // The ribs stand on top of the kerbs, as blocks of their own.
+    meshes.extend(ribs::rib_meshes(line, kerbs, material, max_vertices));
     meshes
 }
 
@@ -232,6 +275,8 @@ pub fn kerb_nodes(
         })
         .collect()
 }
+
+mod ribs;
 
 #[cfg(test)]
 mod edge_tests;

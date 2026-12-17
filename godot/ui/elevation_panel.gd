@@ -13,6 +13,7 @@ const UnitSpin := preload("res://ui/unit_spin.gd")
 
 const LongSection := preload("res://ui/long_section.gd")
 const EditTable := preload("res://ui/edit_table.gd")
+const ElevationShape := preload("res://ui/elevation_shape.gd")
 
 ## Edge names, as TrackSession.set_elevation_height takes them.
 const EDGE_BOTH := "both"
@@ -59,6 +60,8 @@ var distance_spin: SpinBox = UnitSpin.new()
 var position_slider := HSlider.new()
 var hint := Label.new()
 var table: VBoxContainer = EditTable.new()
+## The selected point's own land hold and falloff (T-229).
+var shape_section: VBoxContainer = ElevationShape.new()
 ## The selected point's id, or empty.
 var selected_point := ""
 
@@ -82,6 +85,9 @@ func _build() -> void:
 	link_toggle.text = "Link edges"
 	link_toggle.toggled.connect(func(on: bool) -> void: set_linked(on))
 	add_child(link_toggle)
+	shape_section.build(session)
+	shape_section.edit_done.connect(report)
+	add_child(shape_section)
 	_build_position_row()
 	add_child(grade_label)
 	remove_button.text = "Remove point"
@@ -267,6 +273,7 @@ func _show_selected(view: Dictionary) -> void:
 	left_spin.get_parent().visible = has and not linked
 	right_spin.get_parent().visible = has and not linked
 	link_toggle.visible = has
+	shape_section.show_point(view, session.land_shape())
 	position_row.visible = has
 	grade_label.visible = has
 	remove_button.disabled = not has

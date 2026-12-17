@@ -3,7 +3,7 @@ use serde_json::json;
 
 use super::*;
 use crate::editor::{ElementKind, FileMeta, open_file};
-use crate::kerb::{MAX_HEIGHT_M, MAX_KERBS};
+use crate::kerb::{KerbColours, MAX_HEIGHT_M, MAX_KERBS, Ribs};
 use crate::pit::test_support::{ids, stadium_spec};
 
 /// The stadium document with no kerbs.
@@ -21,6 +21,7 @@ fn kerb(id: &str) -> Kerb {
         width_m: DEFAULT_WIDTH_M,
         height_m: DEFAULT_HEIGHT_M,
         profile: DEFAULT_PROFILE,
+        look: crate::kerb::KerbLook::default(),
     }
 }
 
@@ -144,4 +145,68 @@ fn edits_change_one_kerb_and_refuse_bad_values() {
     assert!(doc.remove_kerb("k9").is_err());
     doc.remove_kerb("k1").unwrap();
     assert!(doc.kerbs().is_empty());
+}
+
+#[test]
+fn editing_the_profile_points_makes_it_custom_and_a_preset_replaces_them() {
+    use crate::kerb::ProfilePoint;
+    let mut doc = document();
+    doc.set_kerbs(vec![kerb("k1")]).unwrap();
+    let points = vec![ProfilePoint { t: 0.3, rise: 0.7 }];
+    doc.set_kerb_points("k1", points.clone()).unwrap();
+    let k = doc.kerbs()[0].clone();
+    assert_eq!(
+        (k.profile, k.look.profile_points),
+        (KerbProfile::Custom, Some(points.clone()))
+    );
+    // Choosing a preset drops the edits; choosing custom keeps the current shape.
+    doc.set_kerb_profile("k1", KerbProfile::Ramp).unwrap();
+    assert_eq!(doc.kerbs()[0].look.profile_points, None);
+    doc.set_kerb_profile("k1", KerbProfile::Custom).unwrap();
+    assert_eq!(
+        doc.kerbs()[0].look.profile_points,
+        Some(KerbProfile::Ramp.points())
+    );
+    // Bad points and unknown ids change nothing.
+    assert!(
+        doc.set_kerb_points("k1", vec![ProfilePoint { t: 3.0, rise: 0.0 }])
+            .is_err()
+    );
+    assert!(doc.set_kerb_points("k9", points).is_err());
+}
+
+#[test]
+fn ribs_are_set_cleared_and_checked() {
+    let mut doc = document();
+    doc.set_kerbs(vec![kerb("k1")]).unwrap();
+    doc.set_kerb_ribs("k1", Some(Ribs::default())).unwrap();
+    assert_eq!(doc.kerbs()[0].look.ribs, Some(Ribs::default()));
+    doc.set_kerb_ribs("k1", None).unwrap();
+    assert_eq!(doc.kerbs()[0].look.ribs, None);
+    let tall = Ribs {
+        height_m: 1.0,
+        ..Ribs::default()
+    };
+    assert!(doc.set_kerb_ribs("k1", Some(tall)).is_err());
+    assert!(doc.set_kerb_ribs("k9", None).is_err());
+}
+
+#[test]
+fn colours_are_set_cleared_and_checked() {
+    let mut doc = document();
+    doc.set_kerbs(vec![kerb("k1")]).unwrap();
+    let yellow = KerbColours {
+        colours: vec![[250, 220, 0], [10, 10, 10]],
+        band_m: 0.5,
+    };
+    doc.set_kerb_colours("k1", Some(yellow.clone())).unwrap();
+    assert_eq!(doc.kerbs()[0].look.colours, Some(yellow));
+    doc.set_kerb_colours("k1", None).unwrap();
+    assert_eq!(doc.kerbs()[0].look.colours, None);
+    let bad = KerbColours {
+        band_m: 99.0,
+        ..KerbColours::default()
+    };
+    assert!(doc.set_kerb_colours("k1", Some(bad)).is_err());
+    assert!(doc.set_kerb_colours("k9", None).is_err());
 }

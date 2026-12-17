@@ -57,7 +57,7 @@ fn the_land_stays_clear_under_a_deck_only() {
         ..LandSources::default()
     };
     let land = Landform::new(&[]);
-    let shaped = shaping(&sources, &land, &small());
+    let shaped = shaping(&sources, &land, &small(), None);
     assert_eq!(shaped.height((0.0, 0.0)), 2.0 - OVERPASS_CLEARANCE_M);
     assert_eq!(shaped.height((0.0, 20.0)), land.height_at((0.0, 20.0)));
 }
@@ -66,7 +66,7 @@ fn the_land_stays_clear_under_a_deck_only() {
 fn ties_run_under_the_deck_edges_and_across_its_ends() {
     let sources = crossing();
     let land = Landform::new(&[]);
-    let ties = shaping(&sources, &land, &small()).ties();
+    let ties = shaping(&sources, &land, &small(), None).ties();
     // Each edge is broken by the lower road into two chains, then the two ends across.
     assert_eq!(ties.len(), 6);
     let (left_west, ends) = (&ties[0], &ties[4..]);
@@ -144,7 +144,7 @@ fn a_deck_at_grade_meets_the_land_at_its_edges() {
     };
     let hill = plateau(9.0);
     let land = Landform::new(&hill);
-    let ties = shaping(&sources, &land, &small()).ties();
+    let ties = shaping(&sources, &land, &small(), None).ties();
     for p in ties.iter().flatten() {
         assert!(
             p.height_m == 8.0 || p.height_m <= 8.0 - OVERPASS_CLEARANCE_M,

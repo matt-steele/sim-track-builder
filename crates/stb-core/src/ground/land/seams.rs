@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use crate::ground::GroundVertex;
 use crate::layout::PlanPoint;
-use crate::terrain::{BlendAccumulator, BlendSpec, SeamHit, facing};
+use crate::terrain::{BlendAccumulator, BlendSpec, SeamHit, SeamShape, facing};
 
 /// The closest point of one seam segment to a point.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -23,6 +23,10 @@ pub struct NearestSeam {
     pub length_m: f64,
     /// How squarely the segment faces the point (see [`facing`]).
     pub facing: f64,
+    /// The seam's hold and falloff, when it has its own (T-228).
+    pub shape: Option<SeamShape>,
+    /// The rise per metre outward from the seam that the land carries over its hold (T-228).
+    pub slope: f64,
 }
 
 impl NearestSeam {
@@ -35,6 +39,8 @@ impl NearestSeam {
             toward: self.toward,
             length_m: self.length_m,
             facing: self.facing,
+            shape: self.shape,
+            slope: self.slope,
         }
     }
 }
@@ -48,6 +54,10 @@ pub struct SeamIndex {
     segments: Vec<[GroundVertex; 2]>,
     /// How far each segment reaches, metres.
     reaches: Vec<f64>,
+    /// Each segment's own hold and falloff, if it has one (T-228).
+    shapes: Vec<Option<SeamShape>>,
+    /// The rise per metre outward beside each segment, held over its shape's hold (T-228).
+    slopes: Vec<f64>,
     /// Per cell, the segments that come within their reach of it.
     cells: HashMap<(i64, i64), Vec<usize>>,
 }
@@ -61,11 +71,33 @@ impl SeamIndex {
         cell_m: f64,
         reach_of: impl Fn(&[GroundVertex; 2]) -> f64,
     ) -> Self {
-        let reaches: Vec<f64> = segments.iter().map(reach_of).collect();
+        Self::with_shapes(segments, cell_m, |_| None, |segment, _| reach_of(segment))
+    }
+
+    /// [`Self::new`] where `shape_of` gives each segment its own hold and falloff (or
+    /// none), and `reach_of` says how far a segment with that shape reaches (T-228).
+    #[must_use]
+    pub fn with_shapes(
+        segments: Vec<[GroundVertex; 2]>,
+        cell_m: f64,
+        shape_of: impl Fn(&[GroundVertex; 2]) -> Option<(SeamShape, f64)>,
+        reach_of: impl Fn(&[GroundVertex; 2], Option<SeamShape>) -> f64,
+    ) -> Self {
+        // Split each segment's (shape, outward slope) pair into the two parallel lists.
+        let edges: Vec<Option<(SeamShape, f64)>> = segments.iter().map(shape_of).collect();
+        let shapes: Vec<Option<SeamShape>> = edges.iter().map(|e| e.map(|(s, _)| s)).collect();
+        let slopes: Vec<f64> = edges.iter().map(|e| e.map_or(0.0, |(_, k)| k)).collect();
+        let reaches: Vec<f64> = segments
+            .iter()
+            .zip(&shapes)
+            .map(|(segment, shape)| reach_of(segment, *shape))
+            .collect();
         let mut index = Self {
             cell_m,
             segments,
             reaches,
+            shapes,
+            slopes,
             cells: HashMap::new(),
         };
         // A segment joins every cell its box, widened by its reach, touches.
@@ -98,7 +130,14 @@ impl SeamIndex {
             .get(&self.key(p))
             .into_iter()
             .flatten()
-            .map(move |&i| (closest_on(&self.segments[i], p), self.reaches[i]))
+            .map(move |&i| {
+                let seam = NearestSeam {
+                    shape: self.shapes[i],
+                    slope: self.slopes[i],
+                    ..closest_on(&self.segments[i], p)
+                };
+                (seam, self.reaches[i])
+            })
             .filter(|(n, reach)| n.distance_m <= *reach)
             .map(|(n, _)| n)
     }
@@ -130,6 +169,8 @@ fn closest_on([from, to]: &[GroundVertex; 2], p: PlanPoint) -> NearestSeam {
         toward,
         length_m: length2.sqrt(),
         facing: facing((dx, dy), toward),
+        shape: None,
+        slope: 0.0,
     }
 }
 
