@@ -33,10 +33,10 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 - **AC queue (Matt's supervised window, nothing verified in AC yet):** T-166 multilayer shaders from #228 (detail tiling, detail-normal Y, fresnel look, nothing black or transparent; #228 is the revert target), sun heading and `lighting.ini` (#248, `AC_HEADING_AT_PLAN_NORTH_DEG=0` is an assumption), road wear texture `road_macro.dds` (#263/#264), pit bridge over the track (#271/#272), terrain curve and relief exports (#267 to #269, #280 to #282), point-to-point gates `AC_AB_START/FINISH`, hotlap mode and sections on A-to-B tracks (#276 to #279), pit lane paint (#179), reversed pit lane (#188), the track self-crossing bridge and its tunnel (#367, #374), kerb ribs, custom profiles and colour atlas (#342 to #354), photo detail classes (#361, #362). The macOS bundle name (#143) is unverified on a real Mac.
 - Golden-refresh commits made by the workflow's token leave required checks "expected"; hence #236's side-branch flow.
 - Follow-ups logged by threads, not blocking: end barrier on open roads and leftover wrap-around code in measure functions (point-to-point); the preview rebuilding its natural grid twice when terrain points and relief change together; nits in my review comments on #263 (shortcut sweep test, `nearest_ahead` with frames over 40 m apart), #242 (`edge_weights` test) and #255.
-- The allowlist `godot/tests/expected-engine-errors.txt` has two broad exit-time leak entries worth a skim by Matt.
+- The two broad exit-time leak entries in `godot/tests/expected-engine-errors.txt` are removed by #381 (T-111) once it merges.
 
 ## Next steps
 
 1. Read this note, then wait for "CODE REVIEW AND MERGE" relays; list open PRs with `gh api repos/matt-steele/sim-track-builder/pulls?state=open`.
-2. Merge #380 (this note), #379, and #377 (check its head against a945340) when green.
+2. Merge #380 (this note), #379, #377 (check its head against a945340) and #381 (T-111, approved at 899ca06; removes the leak allowlist entries) when green.
 3. After each batch, post a short merge summary to Matt in the thread (no cards) and keep a checklist current; end each turn with a hearthbot call.
