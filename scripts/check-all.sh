@@ -21,6 +21,7 @@ if [[ "${1:-}" != "--fast" ]]; then
   gates+=(
     "tests|$PY -m pytest --cov --cov-report=json:$COVERAGE_JSON --cov-report=term-missing:skip-covered"
     "functions|$PY scripts/checks/function_coverage.py $COVERAGE_JSON"
+    "blender-tests|scripts/blender/test.sh"
   )
 fi
 if [[ "${1:-}" == "--list" ]]; then
