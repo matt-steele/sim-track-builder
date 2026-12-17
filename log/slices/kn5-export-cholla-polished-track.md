@@ -13,3 +13,4 @@
 ## Status
 
 - PR 1: the writer encodes every record from parsed values; all four fixture kn5 files (Cholla 08b5e09 and r2, Aurelia cape and hillclimb) come back byte-identical.
+- PR 2: road chunks become kn5 meshes (normals, UV tangents, the editor's road UVs and material) under a `polish_road` dummy in the editor's kn5; only the `ROAD` physics meshes are hidden. On Cholla r2 the first chunk's first vertex, normal and UV match the editor's first road vertex.
