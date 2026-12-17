@@ -106,9 +106,6 @@ jobs:
         run: mkdir -p out/visual && cp -r ../base-tree/out/visual/actual out/visual/base
       - name: Build Cholla Ridge and render its pictures
         uses: ./.github/actions/build-cholla
-      # Tests that need Blender (tests/blender/), run inside the pinned Blender (T-114).
-      - name: Tests inside Blender
-        run: scripts/blender/test.sh
       # The Track Polish panel (T-105): registers, fills in the export from the document,
       # offers the core's choices and unregisters cleanly. Its build runs the steps above.
       - name: Add-on smoke test

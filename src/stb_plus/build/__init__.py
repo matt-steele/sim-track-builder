@@ -27,6 +27,7 @@ from stb_plus.build.export import (
     export_package,
     export_track,
     remove_earlier_export,
+    write_package,
 )
 from stb_plus.build.kn5_edges import EDGE_GROUP, with_edges
 from stb_plus.build.kn5_export import (
@@ -45,6 +46,7 @@ from stb_plus.build.kn5_scatter import scatter_licences, with_scatter
 from stb_plus.build.kn5_terrain import TERRAIN_GROUP, with_terrain
 from stb_plus.build.markings import Markings, road_markings
 from stb_plus.build.output_check import output_problems
+from stb_plus.build.package_compose import ComposedPackage, compose_package
 from stb_plus.build.physics import (
     PhysicsMesh,
     driving_surface,
@@ -115,6 +117,7 @@ __all__ = [
     "BuildPlan",
     "ChoiceError",
     "ChoiceLists",
+    "ComposedPackage",
     "ConformReport",
     "Drive",
     "EdgeBuild",
@@ -142,6 +145,7 @@ __all__ = [
     "chosen_document",
     "chunk_node_name",
     "chunk_rows",
+    "compose_package",
     "conform",
     "default_look",
     "driving_surface",
@@ -200,4 +204,5 @@ __all__ = [
     "with_terrain_scatter",
     "without_stages",
     "worn_look",
+    "write_package",
 ]

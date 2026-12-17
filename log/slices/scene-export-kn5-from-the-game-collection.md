@@ -4,7 +4,7 @@
 
 **Tickets:** T-114.
 
-**Stack:** not opened yet.
+**Stack:** #108 (merged), PR 2 from the same branch after it.
 
 ## What changed
 
@@ -15,15 +15,25 @@
   (`scripts/blender/test.sh`, a CI step in the Blender job and a `check-all.sh` gate).
   Every fixture kn5 (Cholla, Larkspur, both Aurelia exports) comes back byte for byte
   from a saved and reopened .blend.
+- PR 2: `build.package_compose.compose_package` gives the finished models (stages,
+  LODs, trim) and `export.write_package` writes and checks a composed package;
+  `export_package` is the two in a row. The Blender build gains `compose` and `game`
+  steps before saving, reads Game back from the reopened file in `check`, and writes
+  the package from it (`kn5From: "Game"` in the report). The physics hash check is
+  unchanged: it reads the written package back from disk. Review notes from #108:
+  a Game child collection without a record and an out-of-range index are refused,
+  the rerun test counts every datablock kind, and Blender tests run once in CI (the
+  gates job, through `check-all.sh`).
 
 ## Status
 
+Cholla and Larkspur: the Blender build's package (no bake) is byte-identical to
+`stb-plus export`'s, file for file, and the reopened .blend's Game writes the same kn5
+bytes (`tests/blender/test_scene_export.py`, about 10 minutes on 4 cores).
+
 ## Next
 
-- PR 2 (after #103 and #104 merge, they share `export.py` and `plan.py`): split
-  `export_package` into composing the finished models and writing the package; the
-  Blender build realises the finished models into Game before saving and writes the
-  package from the reopened file's Game. Prove the package is byte-identical to
-  `stb-plus export` on Cholla and Larkspur.
-- Follow-up: coverage gates for `stb_plus.blender` once its other modules have tests
-  in `tests/blender/` (the dev bible's engine-hosted suite).
+- Coverage gates for `stb_plus.blender` once its other modules have tests in
+  `tests/blender/` (the dev bible's engine-hosted suite).
+- Slice 2 (Import) fills the scene from the packet; later slices replace what fills
+  Game with bakes and LODs made in Blender, and retire the plain path.

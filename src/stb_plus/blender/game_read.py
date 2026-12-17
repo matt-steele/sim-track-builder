@@ -39,6 +39,9 @@ def game_models() -> list[tuple[str, Kn5]]:
     game = bpy.data.collections.get(GAME)
     if game is None:
         raise LookupError(f"the scene has no {GAME} collection to export")
+    stray = [part.name for part in game.children if RECORD_KEY not in part]
+    if stray:
+        raise ValueError(f"collections {stray} in {GAME} have no kn5 record")
     parts = sorted(game.children, key=lambda part: int(part[RECORD_KEY]["order"]))
     return [_model(part) for part in parts]
 

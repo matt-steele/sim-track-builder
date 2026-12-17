@@ -4,8 +4,10 @@
 the panel (`addon.py`) runs one step per timer tick so the viewport fills as it goes.
 Steps: read the export, plan (outside-Blender logic, with the person's choices),
 empty the scene, the road and the editor's meshes, kerbs and barriers, terrain,
-run-off, scatter, props, the AO bake into the road atlas, save, reopen and check,
-then write the polished AC package beside the `.blend` and check it. Like the
+run-off, scatter, props, the AO bake into the road atlas, compose the finished kn5
+models and realise them in the Game collection, save, reopen and check (reading Game
+back), then write the polished AC package beside the `.blend` from that Game
+collection and check it. Like the
 `.blend`, the package folder is replaced on every run.
 """
 
@@ -20,6 +22,8 @@ import bpy
 
 from stb_plus.blender import edges, props, runoff, scatter, terrain
 from stb_plus.blender.bake import bake_ao
+from stb_plus.blender.game import GAME, realise_game
+from stb_plus.blender.game_read import game_models
 from stb_plus.blender.pipeline import (
     HIDDEN_IN_BAKE,
     BuildOptions,
@@ -32,8 +36,8 @@ from stb_plus.blender.pipeline import (
 from stb_plus.build import (
     WearExtras,
     check_choices,
+    compose_package,
     default_look,
-    export_package,
     planned,
     remove_earlier_export,
     road_atlas,
@@ -41,6 +45,7 @@ from stb_plus.build import (
     terrain_report,
     terrain_sources,
     worn_look,
+    write_package,
 )
 from stb_plus.core import load_package, open_source
 from stb_plus.panel import Step, StepRunner
@@ -121,27 +126,42 @@ def _bake(state: BuildState) -> None:
     values["look"] = replace(values["look"], ao=bake_ao(values["road"], hidden))
 
 
-def _save(state: BuildState) -> None:
-    """Saves the `.blend`, keeping the road's final look in the plan for the export."""
-    values, output = state.values, state.options.output
+def _compose(state: BuildState) -> None:
+    """The package's finished kn5 models, with the road's final look kept in the plan."""
+    values = state.values
     values["plan"] = replace(values["plan"], look=values["look"])
+    values["composed"] = compose_package(values["plan"], values["package"], values["source"])
+
+
+def _game(state: BuildState) -> None:
+    """The finished models realised in the Game collection, which the package is written from."""
+    realise_game([(model.file, model.kn5) for model in state.values["composed"].models])
+
+
+def _save(state: BuildState) -> None:
+    """Saves the `.blend`."""
+    output = state.options.output
     output.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(output))
 
 
 def _check(state: BuildState) -> None:
-    """Reopens the saved file and checks the physics meshes, the road and the dressing."""
+    """Reopens the saved file, checks the physics, road and dressing, and reads Game back."""
     state.problems = verify(state.options.output, state.values["plan"], state.options.bake)
+    # why: read here, on Blender's thread; the export step runs on a worker in the panel.
+    state.values["scene_models"] = game_models()
 
 
 def _export(state: BuildState) -> None:
     """Writes the polished AC package beside the `.blend`, checks it, writes the report."""
     options, values = state.options, state.values
     plan, package = values["plan"], values["package"]
-    # why: an earlier run's folder would make export_package refuse (exit 2 on a rerun);
+    # why: an earlier run's folder would make write_package refuse (exit 2 on a rerun);
     # the input package is never removed, even when it sits where the output goes.
     remove_earlier_export(options.output.parent, package.track_id, options.package)
-    export = export_package(plan, package, values["source"], options.output.parent)
+    # The kn5 files are the reopened .blend's Game collection, not the composed models.
+    composed = values["composed"].with_models(values["scene_models"])
+    export = write_package(composed, options.output.parent)
     state.report = {
         "output": options.output.name,
         "aoAtlas": atlas_report(values["atlas"], values["look"]),
@@ -152,6 +172,7 @@ def _export(state: BuildState) -> None:
         **dressing_meshes(plan),
         "conform": asdict(plan.conform)
         | {"passed": plan.conform.passed, "problems": plan.conform.problems},
+        "kn5From": GAME,
         "export": export.as_dict(),
         "terrain": terrain_report(plan.terrain, export.problems),
         "problems": state.problems,
@@ -173,13 +194,16 @@ BUILD_STEPS: tuple[Step[BuildState], ...] = (
     Step("scatter", "Scatter", lambda s: scatter.add_scatter(s.values["plan"]), "scatter"),
     Step("props", "Trackside props", lambda s: props.add_props(s.values["plan"]), "props"),
     Step("bake", "Baking ambient occlusion", _bake, "bake"),
+    Step("compose", "Composing the kn5 models", _compose, background=True),
+    Step("game", "The Game collection the kn5 is exported from", _game),
     Step("save", "Saving the .blend", _save),
     Step("check", "Reopening and checking the .blend", _check),
     Step("export", "Writing and checking the AC package", _export, background=True),
 )
 """Every step of a build, in order; `stage` names the choice that leaves one out.
 
-Read, plan and export use no `bpy` (only the core), so the panel runs them on a worker.
+Read, plan, compose and export use no `bpy` (only the core), so the panel runs them on a
+worker.
 """
 
 

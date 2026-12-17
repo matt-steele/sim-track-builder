@@ -135,6 +135,8 @@ def _mesh(node: Node, materials: list[bpy.types.Material]) -> bpy.types.Mesh:
         raise ValueError(f"mesh {node.name!r} has {len(mesh.indices)} indices, not triangles")
     parts = split_vertices(mesh.vertices)
     faces = np.asarray(mesh.indices, dtype=np.int32)
+    if len(faces) and not 0 <= int(faces.min()) <= int(faces.max()) < len(parts["position"]):
+        raise ValueError(f"mesh {node.name!r} has an index outside its vertices")
     data = bpy.data.meshes.new(node.name or "kn5_mesh")
     # Step 1: vertices and triangles in bulk, never validated (that would drop faces).
     data.vertices.add(len(parts["position"]))
