@@ -31,7 +31,7 @@ What the export writes: `stb-plus export DOC.json PACKAGE OUT_DIR` writes `OUT_D
 ### Package and checks
 
 11. **Budgets and presets** (Low, Medium, High) and their numbers, measured on the reference GPU (open question 8).
-14. **The AC and Formula Libre load test.** The package passes every check here, but nobody has driven it. It's queued for Matt's supervised test window.
+14. **The AC and Formula Libre load test.** AC1 passed on 17 Dec: Matt loaded the package from `main` at 25ffa0f (the polished road with the editor's material) and reported it works great (T-22). Formula Libre isn't confirmed yet, and the Tier 1 road (textures and baked AO) needs its own look check; the slice note lists what to look at.
 
 ## Not built yet (later tiers, listed for completeness)
 

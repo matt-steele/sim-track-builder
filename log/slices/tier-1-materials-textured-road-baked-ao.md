@@ -19,6 +19,9 @@
 
 ## For Matt's AC and Formula Libre test window
 
+The untextured package (main at 25ffa0f) already loads in AC1 ("works great", T-22). These checks are for the Tier 1 road.
+
+
 - Load `cholla_ridge/` from the CI artifact `cholla-ridge-ac`, then drive a lap.
 - Check the asphalt: brightness (levelled to the editor's road, gain 2.95), tiling at 2 m, and no seams at chunk joins (every 200 m).
 - Check the bumps under a low sun. If they look inverted, switch the pack's normal map from `nor_dx` to `nor_gl` (DECISIONS.md).
