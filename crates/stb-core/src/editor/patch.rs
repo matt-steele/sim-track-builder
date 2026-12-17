@@ -6,7 +6,10 @@ use serde_json::Value;
 
 use super::document::{Document, EditError};
 use super::fields::RADIUS_FIELD;
-use crate::layout::{ElementSpec, default_corner_radius, default_length_m, tightness_for_radius};
+use crate::layout::{
+    ElementSpec, TrackSpec, clamp_width, default_corner_radius, default_length_m,
+    tightness_for_radius,
+};
 
 /// The tag field, which changes only through [`Document::change_kind`].
 const KIND_FIELD: &str = "kind";
@@ -16,6 +19,19 @@ pub(super) fn set_width(element: &mut ElementSpec, width_m: f64) {
     match element {
         ElementSpec::Straight(s) => s.width_m = width_m,
         ElementSpec::Corner(c) => c.width_m = width_m,
+    }
+}
+
+/// Brings every element's width into the editor's range, as the road mesh already does, so a
+/// file with a width just outside it (the legacy web app allowed some) opens with the road as
+/// drawn instead of being refused. A width that is not a number stays, and the layout check
+/// refuses it.
+pub(super) fn clamp_widths(track: &mut TrackSpec) {
+    for element in &mut track.elements {
+        let width = element.width_m();
+        if width.is_finite() {
+            set_width(element, clamp_width(width));
+        }
     }
 }
 

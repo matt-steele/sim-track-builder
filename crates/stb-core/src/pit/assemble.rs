@@ -179,7 +179,7 @@ pub fn build_pit(
     // Where the lane passes over the track, and whether its ramps fit (T-086).
     shape.warnings.extend(parts.shortened.clone());
     shape.crossings = find_crossings(&shape.samples, track, spec);
-    let ramps = crossing_warnings(&shape.samples, &shape.crossings);
+    let ramps = crossing_warnings(&shape.samples, &shape.crossings, track);
     shape.warnings.extend(ramps);
     shape.boxes = place_boxes(spec, &shape);
     if shape.boxes.len() < spec.boxes.count {

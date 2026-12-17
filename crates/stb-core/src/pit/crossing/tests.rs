@@ -31,7 +31,7 @@ fn the_lane_beside_the_track_does_not_cross_it() {
     let spec = PitLaneSpec::beside("e1", 400.0, Side::Left);
     let shape = built(&spec);
     assert!(shape.crossings.is_empty());
-    assert!(crossing_warnings(&shape.samples, &shape.crossings).is_empty());
+    assert!(crossing_warnings(&shape.samples, &shape.crossings, &stadium()).is_empty());
 }
 
 #[test]
@@ -49,7 +49,7 @@ fn an_exit_swung_out_crosses_once_with_room_for_its_ramps() {
     assert!(a[0].covers && a[a.len() - 1].covers);
     // From the left of the road to the right of it.
     assert!(a[c.first].offset > 0.0 && a[c.last].offset < 0.0);
-    assert!(crossing_warnings(&shape.samples, &shape.crossings).is_empty());
+    assert!(crossing_warnings(&shape.samples, &shape.crossings, &stadium()).is_empty());
 }
 
 #[test]
@@ -60,10 +60,10 @@ fn a_crossing_straight_onto_the_far_edge_has_no_room() {
     let shape = built(&spec);
     assert_eq!(shape.crossings.len(), 1);
     assert!(!shape.crossings[0].clear_of_ends());
-    let warnings = crossing_warnings(&shape.samples, &shape.crossings);
+    let warnings = crossing_warnings(&shape.samples, &shape.crossings, &stadium());
     assert!(matches!(
         warnings[..],
-        [PitWarning::NoRoomToCross { end: PitEnd::Exit, room_m, .. }] if room_m == 0.0
+        [PitWarning::NoRoomToCross { end: PitEnd::Exit, room_m, .. }, ..] if room_m == 0.0
     ));
     assert!(shape.warnings.contains(&warnings[0]));
 }
@@ -73,7 +73,7 @@ fn a_higher_crossing_needs_more_room_than_the_swing_gives() {
     let mut spec = crossing_lane();
     spec.exit.clearance_m = 20.0;
     let shape = built(&spec);
-    let warnings = crossing_warnings(&shape.samples, &shape.crossings);
+    let warnings = crossing_warnings(&shape.samples, &shape.crossings, &stadium());
     let [
         PitWarning::NoRoomToCross {
             room_m, needed_m, ..

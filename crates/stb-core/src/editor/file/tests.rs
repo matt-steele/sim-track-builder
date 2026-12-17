@@ -125,3 +125,23 @@ fn take_land_reads_the_relief_and_leaves_bad_fields_as_extras() {
             .contains_key(super::super::RELIEF_FIELD)
     );
 }
+
+#[test]
+fn a_file_with_an_out_of_range_width_opens_with_the_width_clamped() {
+    let doc = Document::default();
+    let text = doc
+        .to_file_text("w", "2026-01-01T00:00:00Z")
+        .replace("\"widthM\":8.0", "\"widthM\":1000000000.0");
+    assert!(
+        text.contains("1000000000"),
+        "the test file holds the wide road"
+    );
+    let opened = open_file(&text).expect("opens");
+    assert!(
+        opened
+            .track()
+            .elements
+            .iter()
+            .all(|e| e.width_m() <= crate::layout::MAX_WIDTH_M)
+    );
+}

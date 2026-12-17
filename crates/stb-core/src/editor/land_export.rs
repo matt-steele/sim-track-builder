@@ -5,11 +5,11 @@
 
 use super::state::Editor;
 use crate::export::{ExportError, ExportSpec};
-use crate::ground::{LandSources, LandSpec, Landform, build_land_shaped};
+use crate::ground::{LandSources, LandSpec, Landform, build_land_shaped, snapped_outlines};
 use crate::kerb::KerbBands;
 use crate::layout::{Layout, PlanPoint};
 use crate::pit::road_beams;
-use crate::scene::{boundary_walls, road_strips};
+use crate::scene::{PitScene, boundary_walls, road_strips};
 use crate::surface::RoadSurface;
 use crate::terrain::{Overpasses, RoadSample};
 use crate::track::Centreline;
@@ -38,7 +38,9 @@ impl Editor {
             lane_seams = pit.ground_seams();
         }
         if let Some(ground) = &spec.scene.ground {
-            let outlines = self.area_outlines(surface)?;
+            // The land leaves out the areas as they were built, their edges snapped (T-249).
+            let rings = PitScene::rings_of(spec.scene.pit.as_ref());
+            let outlines = snapped_outlines(&self.area_outlines(surface)?, &rings);
             sources.add_areas_beside(&ground.mesh, &outlines, &lane_seams);
         }
         add_road(&mut sources, road, &spec.scene.kerbs);

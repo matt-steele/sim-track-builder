@@ -5,7 +5,7 @@
 use stb_core::editor::{Editor, open_file};
 use stb_core::export::{ExportSpec, write_files};
 use stb_core::layout::station_s;
-use stb_core::pit::Side;
+use stb_core::pit::{PitWarning, Side};
 use stb_validate::Severity;
 
 #[allow(
@@ -181,10 +181,14 @@ const PIT_CROSSING: &str = include_str!("fixtures/pit-crossing-circuit.stbtrack"
 fn a_pit_exit_crossing_the_track_stands_its_clearance_over_it_and_exports_clean() {
     let mut editor = Editor::default();
     editor.open(open_file(PIT_CROSSING).unwrap(), 0).unwrap();
-    // One crossing, with room for its ramps: no warnings.
+    // One crossing, with room for its ramps: the only warning is that it is shallow (T-214).
     let shape = editor.pit_shape().unwrap().unwrap();
     assert_eq!(shape.crossings.len(), 1);
-    assert!(shape.warnings.is_empty(), "{:?}", shape.warnings);
+    assert!(
+        matches!(shape.warnings[..], [PitWarning::ShallowCrossing { .. }]),
+        "{:?}",
+        shape.warnings
+    );
     // Over the road (level, at 0 m) the lane stands at least its clearance.
     let pit = editor.document().pit_lane().unwrap().clone();
     let scene = editor.pit_scene().unwrap();

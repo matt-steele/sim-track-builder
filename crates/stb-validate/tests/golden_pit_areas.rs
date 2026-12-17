@@ -24,6 +24,10 @@ const CHOLLA: &str = include_str!("fixtures/cholla-pit-circuit.stbtrack");
 /// terrain points, curves or relief, so every gap is the land's own at the bridge.
 const CHOLLA_FLAT: &str = include_str!("fixtures/cholla-flat-pit-circuit.stbtrack");
 
+/// Cholla Ridge as saved with its verge band "Grass 1" (the background photo left out,
+/// T-249): the band's outer edge runs 0.3 to 0.7 m beside the pit lane's raised ramp.
+const CHOLLA_VERGE: &str = include_str!("fixtures/cholla-verge-circuit.stbtrack");
+
 /// How far out the verge band reaches, metres: wide enough to cover the lane's ramps.
 const BAND_WIDTH_M: f64 = 14.0;
 /// Where the band starts and ends along the long straight (element `e3`), as fractions.
@@ -84,6 +88,14 @@ fn a_verge_band_beside_the_pit_ramps_has_no_ground_gaps() {
 fn flat_ground_and_no_areas_leave_no_gap_at_the_bridge_ends() {
     // Three gaps of up to 9 cm where the land's tie left the deck's edge in one step.
     exports_clean_from(CHOLLA_FLAT, |_| {}, &PIT_EXPORT_WARNINGS);
+}
+
+#[test]
+fn a_verge_band_beside_the_raised_pit_lane_has_no_ground_gaps() {
+    // One gap of 7 cm at the pit exit's ramp: the band's edge was 0.28 m from the lane
+    // edge, 1 m below it, and the land between fell 1 m in that, too steep to be level
+    // and too gentle to be a wall.
+    exports_clean_from(CHOLLA_VERGE, |_| {}, &PIT_EXPORT_WARNINGS);
 }
 
 #[test]

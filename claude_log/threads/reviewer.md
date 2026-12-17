@@ -1,7 +1,7 @@
 # Reviewer thread handoff
 
-**Updated:** 2026-12-17 04:45 UTC
-**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueVMkuCfXjzn7XAw7YDfEtx8y ("CODE REVIEW AND MERGE", second thread of 2026-12-17; cycled at 15 / 15, replaced by the next reviewer thread)
+**Updated:** 2026-12-17 06:10 UTC
+**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueVGA9y7RMWW8XHbypFeaQJ2o ("CODE REVIEW AND MERGE", third thread of 2026-12-17; cycled at 15 / 15, replaced by the next reviewer thread)
 
 ## Standing instructions
 
@@ -16,17 +16,18 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 
 ## Current state
 
-- PRs merged by this thread (second reviewer thread of 2026-12-17): 15 / 15 (done). Merged: rendered preview picture #377 (T-197) and wrap-up #384, GDScript leak fixes #381 (T-111, leak allowlist entries gone) and wrap-up #387, preview ground grades like the export #383 (T-182) and wrap-up #386, wall end drag shows the road it follows #385 (T-185) and wrap-up #389, macOS menu crash fix #391 and wrap-up #399, ground meets wide kerbs #388 (T-177, goldens refreshed), pointed terrain point warning #390 (T-215), and docs #379, #380, #382.
+- PRs merged by this thread (third reviewer thread of 2026-12-17): 15 / 15 (done). Merged: Blender Toolkit work packet #395 to #398 (T-244) and wrap-up #410, pit taper held to the run to the body #400 (T-240, T-243) and wrap-up #409, wheel drive toggle, map Layers chip and floating Sky card #402, no photo road beside ours #403 (T-219) and its memory follow-up #407, scope-cuts docs #406, handoff note #405, and docs #401, #404, #378.
 - Open queue at handoff, for the next reviewer (none reviewed yet):
-  - **Export: Blender Toolkit work packet** (T-244), stack #395 (1/4 schema docs, adds a crate dependency: check `Cargo.lock`, licence and that it is dev-only if it can be) -> #396 (2/4 emitter) -> #397 (3/4 packet and `stb-export blender`) -> #398 (4/4 File > Export to > Blender Toolkit). #398 must follow #391's build-once menu pattern (no freeing submenu nodes in `MenuBar.fill`) and merge main; the thread has been told. Format/emitter parts merit an Opus read.
-  - **Pit lane: taper never overshoots the pit body** (#400, T-240 and T-243), single PR, `stb-core::pit` plus the pit golden test. Core geometry.
-  - **Docs** #401 (T-177 wrap-up) and #404 (T-215 wrap-up).
-  - **Road mesh and materials: no photo road beside ours** (#403, T-219), single PR.
-  - **Editor: wheel drive toggle, map Layers chip, floating Sky card** (#402), single PR with adopted goldens; look at the golden pictures.
+  - **Scenery: simple structures placed anywhere**, stack #408 (1/4 model, save and undo) -> #411 (2/4 export and Blender schema: it touches `docs/schema/stb-intermediate/`, so check that it adds a new schema version folder and never edits a published one, per the schema README) -> #412 (3/4 3D preview) -> #414 (4/4 editor tool).
+  - **Ground: Cholla verge band gap** (#415, T-249), single PR in core ground geometry (merits an Opus read); its thread could not run shellcheck or llvm-cov locally, so check those CI jobs.
+  - **Pit lane: crossing warnings say where and how to fix** (#417, T-195, T-214), single PR, pit warnings only.
+  - **Docs** #413 (wheel drive / Layers / Sky wrap-up; it removes slice screenshots).
   - This note's PR.
+- Follow-ups from this thread's reviews (nits, in the PR reviews): `nix` and `cfg_aliases` (through `zip`) are missing from `THIRD_PARTY_NOTICES.md`, so check that the regenerate command covers platform-only crates; the intermediate emitter writes a NaN as `null`; `area_outlines` could be `pub(crate)`; a body end over 2,000 m from its merge could clip a 2,000 m taper by up to 20 m; #409 records a remaining 7 cm Cholla ground gap from a verge band seam (T-221 family, not a taper).
 - Review habits added this thread:
   - **Bench a hot path when a PR multiplies its inputs.** #383 first fed every area outside edge as its own two-sample chain into `conform_to_roads`; each built grid-sized indexes and every node looped over all of them (3.9 s against 11 ms for 800 edges on a 1001 x 1001 grid). A throwaway `#[ignore]` test in the PR's own test module, run with `cargo test --release -- --ignored --nocapture` and then reverted, gave the number in a few minutes.
   - When a golden refresh changes more pictures than the PR's own, diff old against new (PIL `ImageChops.difference`) and look: here the extras were the title (T-196) and hint bar (T-181) already on main.
+  - Before merging a batch, merge every queued PR onto current main locally and run fmt, clippy, the size gate and `cargo test --workspace` once (about 15 minutes here). That gate covered seven PRs in one run.
   - Actions runners queue badly with five or more slices open; a check "queued" for 20 minutes is congestion, not a failure.
 - Follow-ups logged, not blocking: `MenuBar.fill` ignores a command whose submenu-ness or presence changes after `build`; `follow_pixels` packs the anchor as the last point; kerb chains sit at the road surface height, not the kerb top; DECISIONS entry for T-177 uses its own dated heading. Earlier follow-ups (tunnel bays, `covered_runs` wrap, kerb mesh columns) stay in their slice notes.
 
@@ -41,5 +42,5 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 ## Next steps
 
 1. Read this note, then wait for "CODE REVIEW AND MERGE" relays; list open PRs with `gh api repos/matt-steele/sim-track-builder/pulls?state=open`.
-2. Merge this note's PR, #401 and #404, then review the Blender Toolkit stack (#395 to #398) in order, #400, #402 and #403.
+2. Merge this note's PR and #413, then review the scenery stack #408 -> #411 -> #412 -> #414 in order, #415 and #417.
 3. After each batch, post a short merge summary to Matt in the thread (no cards) and keep a checklist current; end each turn with a hearthbot call.
