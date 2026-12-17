@@ -6,8 +6,11 @@ is the same for the same seed and inputs, and is merged into one mesh per kind p
 centreline chunk.
 """
 
+from stb_plus.scatter.cards import CardView, atlas_rect, card_shape, fit_uvs, view_axes
 from stb_plus.scatter.check import scatter_problems
+from stb_plus.scatter.looks import ScatterLook, look_of, looks_from
 from stb_plus.scatter.merge import ScatterMesh, group_name, merge
+from stb_plus.scatter.models import ModelError, read_obj, write_obj
 from stb_plus.scatter.pack import DEFAULT_PACK, ScatterPack, load_scatter_pack
 from stb_plus.scatter.place import ClassLookup, Placement, Site, place
 from stb_plus.scatter.probe import GroundProbe, Probe, nearest
@@ -17,25 +20,36 @@ from stb_plus.scatter.shapes import Shape, make_shape
 
 __all__ = [
     "DEFAULT_PACK",
+    "CardView",
     "ClassLookup",
     "GroundProbe",
+    "ModelError",
     "Placement",
     "Probe",
     "RuleError",
     "ScatterBuild",
+    "ScatterLook",
     "ScatterMesh",
     "ScatterPack",
     "ScatterRule",
     "ScatterSettings",
     "Shape",
     "Site",
+    "atlas_rect",
     "build_scatter",
+    "card_shape",
+    "fit_uvs",
     "group_name",
     "load_scatter_pack",
+    "look_of",
+    "looks_from",
     "make_shape",
     "merge",
     "nearest",
     "place",
+    "read_obj",
     "scatter_problems",
     "settings_from",
+    "view_axes",
+    "write_obj",
 ]

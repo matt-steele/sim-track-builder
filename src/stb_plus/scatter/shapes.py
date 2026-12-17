@@ -46,11 +46,16 @@ GRASS_STRIP = 1.0 / GRASS_BLADES
 
 @dataclass(frozen=True)
 class Shape:
-    """One mesh at scale 1: positions (v, 3), triangles (t, 3) and UVs (v, 2)."""
+    """One mesh at scale 1: positions (v, 3), triangles (t, 3) and UVs (v, 2).
+
+    `normals` (v, 3) are the mesh's own unit normals (scanned rocks, foliage cards);
+    None means they are worked out from the triangles when the kn5 is written.
+    """
 
     positions: np.ndarray
     triangles: np.ndarray
     uvs: np.ndarray
+    normals: np.ndarray | None = None
 
 
 def make_shape(shape: str, variant: int, tile_m: float) -> Shape:

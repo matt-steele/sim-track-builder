@@ -9,7 +9,10 @@ direction its colours spread most), clipped to the block's extent along it; ever
 texel then takes the nearest of the four palette entries. Alpha (BC3 only) uses the
 block's minimum and maximum with the eight-level palette. That is the classic
 "range fit": a little below the best search-based encoders, but quick, fully
-vectorised and deterministic. Mip levels are 2 x 2 box averages of the stored values.
+vectorised and deterministic. Mip levels are 2 x 2 box averages of the stored values;
+for alpha-tested textures (foliage cards) each level's alpha can be rescaled so the
+share of texels passing the alpha test stays that of the top level, otherwise cards
+thin out and vanish with distance as averaging pulls alpha under the threshold.
 """
 
 from __future__ import annotations
@@ -35,13 +38,14 @@ BATCH_BLOCKS = 8192
 """Blocks encoded per numpy pass, which bounds the temporary arrays (about 10 MB)."""
 
 
-def encode_dds(image: np.ndarray, fmt: str = "BC1") -> bytes:
+def encode_dds(image: np.ndarray, fmt: str = "BC1", alpha_ref: float | None = None) -> bytes:
     """A DDS file (BC1 or BC3, with every mip level) of `image`.
 
     `image` is uint8 (height, width, 3 or 4), top row first, with both sides powers
     of two (AC and older GPUs expect that of mipmapped block textures). BC1 drops
-    alpha; BC3 keeps it (a missing alpha channel counts as 255). Raises ValueError
-    for another format, shape or size.
+    alpha; BC3 keeps it (a missing alpha channel counts as 255). `alpha_ref` (0..1),
+    the material's alpha-test threshold, keeps each level's alpha coverage that of the
+    top level (`keep_coverage`). Raises ValueError for another format, shape or size.
     """
     # Step 1: check the input and make it RGBA.
     if fmt not in FOURCC:
@@ -51,9 +55,12 @@ def encode_dds(image: np.ndarray, fmt: str = "BC1") -> bytes:
     # Step 2: every level, top first, encoded block by block.
     sizes = mip_sizes(width, height)
     body, level = [], rgba.astype(np.float64)
+    coverage = None if alpha_ref is None else float(np.mean(level[:, :, 3] > alpha_ref * 255.0))
     for index, (w, h) in enumerate(sizes):
         if index:
             level = downsample(level, w, h)
+        if index and coverage is not None and alpha_ref is not None:
+            level = keep_coverage(level, coverage, alpha_ref)
         body.append(encode_level(np.rint(level).astype(np.uint8), fmt))
     return header(width, height, len(sizes), FOURCC[fmt]) + b"".join(body)
 
@@ -78,6 +85,23 @@ def downsample(level: np.ndarray, width: int, height: int) -> np.ndarray:
     w_step = level.shape[1] // width
     blocks = level.reshape(height, h_step, width, w_step, level.shape[2])
     return np.asarray(blocks.mean(axis=(1, 3)))
+
+
+def keep_coverage(level: np.ndarray, coverage: float, alpha_ref: float) -> np.ndarray:
+    """`level` (h, w, 4) with alpha scaled so about `coverage` of texels pass `alpha_ref`.
+
+    The texel at the (1 - coverage) quantile of alpha is moved to the threshold; a level
+    already at full or no coverage, or with no alpha to scale, is returned unchanged.
+    """
+    alpha = level[:, :, 3]
+    if coverage <= 0.0 or coverage >= 1.0:
+        return level
+    pivot = float(np.quantile(alpha, 1.0 - coverage))
+    if pivot <= 0.0:
+        return level
+    scaled = level.copy()
+    scaled[:, :, 3] = np.clip(alpha * (alpha_ref * 255.0 / pivot), 0.0, 255.0)
+    return scaled
 
 
 def encode_level(rgba: np.ndarray, fmt: str) -> bytes:

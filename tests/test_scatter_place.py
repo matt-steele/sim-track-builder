@@ -101,3 +101,33 @@ def test_scale_and_variant_draws_stay_in_range():
     assert (placed.yaw >= 0).all()
     assert (placed.yaw < 2 * np.pi).all()
     assert replace(placed.rule, kind="x").kind == "x"
+
+
+def test_class_weights_scale_the_density_on_each_class():
+    def classes_at(x, z):
+        return np.where(x < 0, 20, 60).astype(np.uint8)
+
+    weights = ((20, 2.0), (60, 0.5))
+    weighted = place_rule(rule(class_weights=weights), settings(), site(classes_at))
+    west = (weighted.positions[:, 0] < 0).sum()
+    east = (weighted.positions[:, 0] >= 0).sum()
+    # Four times as dense in the west, give or take the run-off patch in the east.
+    assert 3.0 < west / east < 6.0
+    # Without land cover the weights do nothing: the plain density everywhere.
+    plain = place_rule(rule(), settings(), site())
+    unweighted = place_rule(rule(class_weights=weights), settings(), site())
+    np.testing.assert_array_equal(plain.positions, unweighted.positions)
+    # A class with no weight grows nothing.
+    none = place_rule(rule(class_weights=((30, 1.0),)), settings(), site(classes_at))
+    assert len(none.positions) == 0
+
+
+def test_each_variant_keeps_its_own_footprint():
+    small, large = 0.1, 150.0
+    placed = place_rule(rule(radii=(small, large)), settings(), site())
+    # The large variant's 150 m footprint never fits on the 200 m site.
+    assert set(placed.variant.tolist()) == {0}
+    assert rule(radii=(small, large), radius_m=0.5).radius_of(np.array([0, 1])).tolist() == [
+        0.5,
+        150.0,
+    ]

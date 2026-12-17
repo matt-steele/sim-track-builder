@@ -1,7 +1,9 @@
 """The scatter in the polished kn5: one group per kind, one material per pack texture.
 
-Every material is stock `ksPerPixel` with one diffuse texture from the scatter
-pack, so vanilla AC1 and Formula Libre draw it. Textures and materials are
+Every material is a stock shader the pack's look names for its diffuse texture
+(`ksPerPixel`, `ksPerPixelNM` with its normal map, or `ksPerPixelAT` alpha tested),
+so vanilla AC1 and Formula Libre draw it. Meshes whose shapes carry their own
+normals (scanned rocks, foliage cards) keep them. Textures and materials are
 appended after the kn5's own (every existing record keeps its index), and each
 kind's group goes at the end of the root, in the model that holds the polished
 road. Each mesh stops drawing at its rule's distance (`lod_out`).
@@ -14,13 +16,11 @@ from dataclasses import replace
 import numpy as np
 
 from stb_plus.build.kn5_export import PolishedModel
-from stb_plus.build.kn5_road import ROAD_GROUP, bounding_sphere, mesh_vertices
+from stb_plus.build.kn5_road import ROAD_GROUP, bounding_sphere, mesh_vertices, vertex_tangents
 from stb_plus.build.road_look import LICENCE_FOLDER, TEXTURE_KIND
 from stb_plus.core import NODE_DUMMY, NODE_MESH, Kn5, Material, Mesh, Node, Texture
-from stb_plus.scatter import ScatterBuild, ScatterMesh, group_name
+from stb_plus.scatter import ScatterBuild, ScatterLook, ScatterMesh, group_name, look_of
 
-SHADER = "ksPerPixel"
-"""Stock AC1 shader: one diffuse texture, lit per pixel."""
 MATERIAL_FORMAT = "polish_scatter_{}"
 """Material name per pack texture role."""
 TEXTURE_FORMAT = "polish_scatter_{}.dds"
@@ -34,8 +34,6 @@ PROPERTIES = {
     "ksAlphaRef": 0.0,
 }
 """Matte natural surfaces: little specular, the editor's ambient and diffuse range."""
-NO_SHADOW_TEXTURES = frozenset({"grass"})
-"""Texture roles whose meshes cast no shadow (thin blades cost more than they show)."""
 
 
 def with_scatter(models: list[PolishedModel], scatter: ScatterBuild | None) -> list[PolishedModel]:
@@ -56,13 +54,16 @@ def with_scatter(models: list[PolishedModel], scatter: ScatterBuild | None) -> l
 
 def scatter_kn5(kn5: Kn5, scatter: ScatterBuild) -> Kn5:
     """`kn5` with the scatter's textures, materials and one group per kind appended."""
-    # Step 1: one texture and one material per pack texture the meshes use, in rule order.
+    # Step 1: one material per diffuse texture the meshes use, in rule order, and the
+    # textures they sample (the diffuse, then its normal map if its look has one).
     roles = list(dict.fromkeys(mesh.texture for mesh in scatter.meshes))
+    looks = {role: look_of(scatter.pack.looks, role) for role in roles}
+    sampled = [r for role in roles for r in (role, looks[role].normal) if r is not None]
     textures = [
         Texture(TEXTURE_KIND, TEXTURE_FORMAT.format(r), scatter.pack.style.textures[r].data)
-        for r in roles
+        for r in dict.fromkeys(sampled)
     ]
-    materials = [scatter_material(role) for role in roles]
+    materials = [scatter_material(looks[role]) for role in roles]
     names = {t.name for t in textures} | {m.name for m in materials}
     clash = names & ({t.name for t in kn5.textures} | {m.name for m in kn5.materials})
     if clash:
@@ -71,7 +72,11 @@ def scatter_kn5(kn5: Kn5, scatter: ScatterBuild) -> Kn5:
     ids = {role: len(kn5.materials) + index for index, role in enumerate(roles)}
     groups = []
     for kind in dict.fromkeys(mesh.kind for mesh in scatter.meshes):
-        children = tuple(scatter_node(m, ids[m.texture]) for m in scatter.meshes if m.kind == kind)
+        children = tuple(
+            scatter_node(m, ids[m.texture], looks[m.texture].shadows)
+            for m in scatter.meshes
+            if m.kind == kind
+        )
         groups.append(
             Node(NODE_DUMMY, group_name(kind), True, matrix=np.identity(4), children=children)
         )
@@ -83,25 +88,41 @@ def scatter_kn5(kn5: Kn5, scatter: ScatterBuild) -> Kn5:
     )
 
 
-def scatter_material(role: str) -> Material:
-    """The stock material drawing the pack texture `role`."""
+def scatter_material(look: ScatterLook) -> Material:
+    """The stock material drawing a pack diffuse texture by its `look`."""
+    samplers = {"txDiffuse": TEXTURE_FORMAT.format(look.texture)}
+    if look.normal is not None:
+        samplers["txNormal"] = TEXTURE_FORMAT.format(look.normal)
+    properties = dict(PROPERTIES)
+    if look.alpha_ref is not None:
+        properties["ksAlphaRef"] = look.alpha_ref
     return Material(
-        name=MATERIAL_FORMAT.format(role),
-        shader=SHADER,
+        name=MATERIAL_FORMAT.format(look.texture),
+        shader=look.shader,
         blend_mode=0,
-        alpha_tested=False,
+        alpha_tested=look.alpha_ref is not None,
         depth_mode=0,
-        properties=dict(PROPERTIES),
-        samplers={"txDiffuse": TEXTURE_FORMAT.format(role)},
-        sampler_slots={"txDiffuse": 0},
+        properties=properties,
+        samplers=samplers,
+        sampler_slots={name: slot for slot, name in enumerate(samplers)},
     )
 
 
-def scatter_node(mesh: ScatterMesh, material_id: int) -> Node:
+def scatter_vertices(mesh: ScatterMesh) -> np.ndarray:
+    """Full kn5 vertices of `mesh`: its own normals when it has them, else worked out."""
+    if mesh.normals is None:
+        return mesh_vertices(mesh.positions, mesh.uvs, mesh.triangles)
+    tangents = vertex_tangents(mesh.positions, mesh.uvs, mesh.normals, mesh.triangles)
+    return np.concatenate([mesh.positions, mesh.normals, mesh.uvs, tangents], axis=1).astype(
+        np.float32
+    )
+
+
+def scatter_node(mesh: ScatterMesh, material_id: int, shadows: bool = True) -> Node:
     """One merged scatter mesh as a kn5 mesh node that stops drawing at its LOD distance."""
-    vertices = mesh_vertices(mesh.positions, mesh.uvs, mesh.triangles)
+    vertices = scatter_vertices(mesh)
     data = Mesh(
-        cast_shadows=mesh.texture not in NO_SHADOW_TEXTURES,
+        cast_shadows=shadows,
         visible=True,
         transparent=False,
         vertices=vertices,
