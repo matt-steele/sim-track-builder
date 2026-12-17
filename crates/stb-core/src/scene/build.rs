@@ -6,7 +6,7 @@ use super::area::GroundScene;
 use super::edge_line::scene_paint;
 pub use super::error::SceneError;
 use super::layout::TextureLayout;
-use super::markers::{MarkerLayout, place_markers, place_markers_with_pits};
+use super::markers::{MarkerLayout, grid_pits, place_markers, place_markers_with_pits};
 use super::material::DetailTiles;
 use super::material::{MARKER_MATERIAL_INDEX, SceneAssets, scene_materials};
 use super::open_ends::{RoadEnds, ab_gates};
@@ -175,6 +175,32 @@ pub fn road_strips(frames: &[Frame]) -> usize {
     ((widest / MAX_ROAD_COLUMN_M).ceil() as usize).max(ROAD_STRIPS)
 }
 
+/// The grid, pit box and hotlap markers for `line`: the boxes on the pit lane if there
+/// is one, on the grid of a point-to-point road without one (T-193), else beside the road.
+fn road_markers(line: &Centreline, spec: &SceneSpec) -> Vec<Node> {
+    let (counts, shape, origin) = (spec.road_markers(), &spec.grid, spec.start_m());
+    match &spec.pit {
+        Some(pit) => place_markers_with_pits(
+            line,
+            origin,
+            counts,
+            shape,
+            &pit.boxes,
+            MARKER_MATERIAL_INDEX,
+        ),
+        // A point-to-point road has no lane: its boxes stand on the grid, behind the gate.
+        None if spec.ends.is_some() => place_markers_with_pits(
+            line,
+            origin,
+            counts,
+            shape,
+            &grid_pits(line, origin, counts, shape),
+            MARKER_MATERIAL_INDEX,
+        ),
+        None => place_markers(line, origin, counts, shape, MARKER_MATERIAL_INDEX),
+    }
+}
+
 /// Builds the `.kn5` for a track: road, grass and pit lane meshes named for AC's
 /// surface lookup, the grid, pit, hotlap and timing dummies, then the walls and trees.
 ///
@@ -203,18 +229,7 @@ pub fn build_scene(
     let mut root = Node::dummy(&format!("FBX: {}.fbx", spec.name), crate::kn5::IDENTITY);
     root.children.extend(ground_nodes(line, spec, &layout)?);
     // The markers go after the ground, with the boxes on the pit lane if there is one.
-    let (counts, shape, origin) = (spec.road_markers(), &spec.grid, spec.start_m());
-    let mut markers = match &spec.pit {
-        Some(pit) => place_markers_with_pits(
-            line,
-            origin,
-            counts,
-            shape,
-            &pit.boxes,
-            MARKER_MATERIAL_INDEX,
-        ),
-        None => place_markers(line, origin, counts, shape, MARKER_MATERIAL_INDEX),
-    };
+    let mut markers = road_markers(line, spec);
     // A point-to-point road is timed from its start gate to its finish gate (T-071).
     markers.extend(match spec.ends {
         Some(ends) => ab_gates(line, ends, MARKER_MATERIAL_INDEX),

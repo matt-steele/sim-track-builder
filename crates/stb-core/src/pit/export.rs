@@ -28,7 +28,7 @@ pub const PIT_LIFT_M: f64 = 0.02;
 /// rejoins it after the exit merge, metres.
 pub const AI_LEAD_M: f64 = 50.0;
 /// Kilometres per hour in one metre per second.
-const KMH_PER_MS: f64 = 3.6;
+pub const KMH_PER_MS: f64 = 3.6;
 
 /// A pit lane ready to export.
 #[derive(Debug, Clone, PartialEq)]

@@ -98,3 +98,30 @@ fn ab_gates_stand_beyond_each_edge_at_the_start_and_finish() {
         );
     }
 }
+
+#[test]
+fn the_pit_path_runs_from_behind_the_gate_to_a_stretch_past_it() {
+    let line = road(400.0);
+    let ends = RoadEnds {
+        start_m: 80.0,
+        finish_m: 370.0,
+    };
+    let path = ab_pit_path(&line, ends, 60.0);
+    // It starts 60 m behind the gate with distance 0 and ends 100 m past it.
+    assert!((path[0].position.x - 20.0).abs() < 1e-6 && path[0].distance == 0.0);
+    let last = path.last().unwrap();
+    assert!((last.position.x - (80.0 + AB_PIT_AHEAD_M)).abs() < 1e-6);
+    assert!((last.distance - (60.0 + AB_PIT_AHEAD_M)).abs() < 1e-6);
+    assert!(path.windows(2).all(|w| w[1].distance > w[0].distance));
+    // It stays on the road: cut at the end, and from the road's start if the grid reaches it.
+    let late = ab_pit_path(
+        &line,
+        RoadEnds {
+            start_m: 350.0,
+            ..ends
+        },
+        500.0,
+    );
+    assert!(late[0].position.x.abs() < 1e-6);
+    assert!((late.last().unwrap().position.x - 400.0).abs() < 1e-6);
+}
