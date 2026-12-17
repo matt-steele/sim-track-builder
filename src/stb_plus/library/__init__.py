@@ -25,6 +25,7 @@ from stb_plus.library.models import (
     STRUCTURES_GROUP,
     Model,
     ModelSpec,
+    build_gantry,
     build_model,
     to_obj,
 )
@@ -54,6 +55,7 @@ __all__ = [
     "PropMesh",
     "SamplerSource",
     "ShaderSpec",
+    "build_gantry",
     "build_library_texture",
     "build_model",
     "catalogue_problems",

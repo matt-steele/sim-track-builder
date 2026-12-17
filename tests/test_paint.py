@@ -14,6 +14,7 @@ from stb_plus.core.paint import (
     chain_link_alpha,
     even_out,
     paint_from,
+    renormalise,
     shrink,
 )
 from test_png import encode
@@ -134,3 +135,15 @@ def test_build_texture_evens_out_before_levelling():
     even, _ = build_texture(encode(photo, [0] * 16), TextureRecipe("BC1", 100, even_px=2.0))
     spread = [decode_dds(data)[0][:, :, :3].astype(np.float64).std() for data in (plain, even)]
     assert spread[1] < spread[0] / 2.0
+
+
+def test_renormalise_restores_unit_length_after_a_box_average():
+    # T-63: averaging two tilted normals gives a short vector; it comes back unit length.
+    tilted = np.array([[[218, 128, 218], [38, 128, 218]]], dtype=np.uint8)
+    averaged = shrink(np.repeat(tilted, 2, axis=0), 1)
+    fixed = renormalise(averaged).astype(np.float64) / 127.5 - 1.0
+    assert np.linalg.norm(fixed[0, 0]) == pytest.approx(1.0, abs=0.02)
+    assert np.linalg.norm(averaged[0, 0] / 127.5 - 1.0) < 0.8
+    # Mid grey has no direction and becomes straight out of the surface.
+    assert renormalise(np.full((1, 1, 3), 127, np.uint8)).tolist() == [[[128, 128, 255]]]
+    assert recipe_from({"format": "BC1", "normalMap": True}).normal_map

@@ -19,7 +19,7 @@ from typing import Any
 import numpy as np
 
 from stb_plus.core.dds_encode import encode_dds
-from stb_plus.core.paint import TextureRecipe, apply_paint, even_out, shrink
+from stb_plus.core.paint import TextureRecipe, apply_paint, even_out, renormalise, shrink
 from stb_plus.core.png import read_png
 
 MANIFEST = "pack.json"
@@ -110,8 +110,8 @@ def load_pack(folder: Path) -> StylePack:
 def build_texture(png: bytes, recipe: TextureRecipe) -> tuple[bytes, float]:
     """(DDS bytes, gain applied) for a PNG source made by `recipe`.
 
-    The source is shrunk to `recipe.side` if set, evened out if `recipe.even_px`
-    is set, then either painted (its grain
+    The source is shrunk to `recipe.side` if set (and a normal map's texels made unit
+    length again), evened out if `recipe.even_px` is set, then either painted (its grain
     times the paint's colours, which fix the brightness; gain 1) or, with
     `recipe.mean_luma` (0..255), scaled so its mean Rec. 709 brightness lands there.
     Raises ValueError when levelling needs a gain above `MAX_GAIN` or the paint has
@@ -123,6 +123,8 @@ def build_texture(png: bytes, recipe: TextureRecipe) -> tuple[bytes, float]:
         pixels = np.repeat(pixels, 3, axis=2)
     if recipe.side is not None:
         pixels = shrink(pixels, recipe.side)
+    if recipe.normal_map:
+        pixels = renormalise(pixels)
     if recipe.even_px is not None:
         pixels = even_out(pixels, recipe.even_px)
     # Step 2: paint, or level the brightness if asked, then encode.
