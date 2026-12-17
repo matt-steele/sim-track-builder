@@ -112,7 +112,6 @@ def test_the_fixtures_carry_loads_that_match_the_editors_limits():
         assert field is not None
         assert np.abs(field.lateral_g).max() == pytest.approx(1.1)
         assert field.longitudinal_g.min() == pytest.approx(-0.917)
-        assert "aerialPhoto" not in path.read_text()
 
 
 def test_braking_rubber_peaks_where_the_braking_starts_fastest():

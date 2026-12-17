@@ -8,7 +8,7 @@
 
 ## What changed
 
-- Schema pin 0.1.4; Cholla and Larkspur intermediates replaced with Matt's exports. Cholla's `aerialPhoto` block was removed by hand from the JSON (SCOPE-RULES rule 5); everything else is byte for byte.
+- Schema pin 0.1.4; Cholla and Larkspur intermediates replaced with Matt's exports. Both are byte for byte, Cholla's `aerialPhoto` metadata block included (Matt: transient inputs may be used, never committed; the image stays out of the repo).
 - `wear_loads.racing_loads` reads `racingLine` (smoothed over 30 m, positions kept); `BuildPlan.loads`; `worn_look(..., WearExtras(markings, loads))`. Rows read the nearest line point by position, not by distance; the estimate is the fallback.
 - Follow-ups from #101 done: streak depth, decisions wording, braking weighted by speed.
 
