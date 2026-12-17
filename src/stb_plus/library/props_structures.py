@@ -45,15 +45,19 @@ def light_pole(low: bool = False) -> list[PropMesh]:
     return merged(parts)
 
 
-def start_gantry(span_m: float = 16.0, low: bool = False) -> list[PropMesh]:
-    """A start gantry over a track `span_m` wide: two columns, a beam, a lights panel."""
+def start_gantry(span_m: float = 16.0, low: bool = False, drop_m: float = 0.0) -> list[PropMesh]:
+    """A start gantry over a track `span_m` wide: two columns, a beam, a lights panel.
+
+    Heights are from the road; the columns reach `drop_m` below it, down to the ground
+    of a leg standing lower than the road.
+    """
     half = span_m / 2.0 + 0.6
     beam_y = GANTRY_CLEARANCE_M + GANTRY_BEAM_M / 2.0
     top = GANTRY_CLEARANCE_M + GANTRY_BEAM_M
     # Step 1: columns and beam, with a sponsor band on the beam's front.
     parts = []
     for x in (-half, half):
-        parts += box((0.6, top, 0.6), (x, top / 2.0, 0.0), STEEL)
+        parts += box((0.6, top + drop_m, 0.6), (x, (top - drop_m) / 2.0, 0.0), STEEL)
     parts += box((2 * half + 0.6, GANTRY_BEAM_M, 0.5), (0.0, beam_y, 0.0), WHITE)
     parts += box((2.4, 1.0, 0.25), (0.0, GANTRY_CLEARANCE_M - 0.5, -0.1), BLACK)
     if low:

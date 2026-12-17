@@ -20,7 +20,7 @@ from stb_plus.terrain import (
 )
 from terrain_builders import artefact, sheet
 
-CHOLLA = Path(__file__).resolve().parents[1] / "contract/fixtures/cholla_ridge_r2"
+CHOLLA = Path(__file__).resolve().parents[1] / "contract/fixtures/cholla_ridge"
 
 
 def doubled_areas(positions, triangles):

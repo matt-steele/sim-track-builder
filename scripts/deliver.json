@@ -1,7 +1,11 @@
 {
   "cholla": {
-    "document": "contract/fixtures/cholla_ridge_r2/cholla_ridge.stb-intermediate.json",
-    "package": "contract/fixtures/cholla_ridge_r2/cholla_ridge_ac.zip",
+    "document": "contract/fixtures/cholla_ridge/cholla_ridge.stb-intermediate.json",
+    "package": "contract/fixtures/cholla_ridge/cholla_ridge_ac.zip",
     "terrain": "ingest-cholla/cholla_ingest_artefact.zip"
+  },
+  "larkspur": {
+    "document": "contract/fixtures/larkspur_downs/larkspur_downs.stb-intermediate.json",
+    "package": "contract/fixtures/larkspur_downs/larkspur_downs_ac.zip"
   }
 }

@@ -8,7 +8,7 @@ import pytest
 
 from stb_plus.terrain import FieldError, GridField, heightmap_field
 
-CHOLLA = Path(__file__).resolve().parents[1] / "contract/fixtures/cholla_ridge_r2"
+CHOLLA = Path(__file__).resolve().parents[1] / "contract/fixtures/cholla_ridge"
 
 # 3 rows (north) x 2 cols (east), origin at plan (10, 20), 5 m apart.
 FIELD = GridField((10.0, 20.0), 5.0, np.array([[0.0, 1.0], [2.0, 3.0], [4.0, 5.0]]))
