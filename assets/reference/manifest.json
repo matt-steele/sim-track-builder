@@ -1,0 +1,553 @@
+{
+  "version": 1,
+  "topics": {
+    "road": "The racing surface and other asphalt: colour, wear, rubber, patches, lines.",
+    "kerbs": "Kerb profiles, paint, wear and what lies just behind them.",
+    "run-off": "Painted asphalt, gravel, sand, grass and artificial-grass run-off.",
+    "barriers": "Walls, armco, tyre walls, Tecpro, catch fences.",
+    "signage": "Braking boards, corner numbers, marshal posts and light panels, hoardings, gantries.",
+    "terrain": "The ground beyond the track: soil, cover, rock, how colour varies at every scale, far hills.",
+    "vegetation": "Trees, shrubs and grass by region: shapes, spacing, layers, tree lines.",
+    "buildings": "Pit buildings, grandstands, hospitality, towers.",
+    "sky": "Skies and light: haze, sun height, cloud."
+  },
+  "regions": [
+    "temperate",
+    "mediterranean",
+    "arid"
+  ],
+  "images": [
+    {
+      "file": "terrain/arid_desert_floor_goegap.jpg",
+      "topic": "terrain",
+      "regions": [
+        "arid"
+      ],
+      "licence": "CC0-1.0",
+      "lookFor": "The broad canvas between features: a sand-coloured floor broken by thousands of small dark shrubs, pebbles and colour patches at every scale, so no stretch reads as flat colour; low boulder ridges on the horizon.",
+      "source": {
+        "url": "https://polyhaven.com/a/goegap",
+        "author": "Greg Zaal",
+        "title": "Goegap",
+        "view": "tonemapped panorama, view centred at 0.875 of its width",
+        "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/goegap.jpg",
+        "md5": "6a1a3f9782e15fffef6d41b1bba4a851",
+        "crop": [
+          0.75,
+          0.4016,
+          1.0,
+          0.6828
+        ],
+        "widthPx": 1280,
+        "quality": 82
+      },
+      "sha256": "ac016d98ea70de7e674821e86a5ccb14d4fd4e022cf9550afd4fa9ba701cd04b"
+    },
+    {
+      "file": "terrain/arid_boulder_outcrop_goegap.jpg",
+      "topic": "terrain",
+      "regions": [
+        "arid"
+      ],
+      "licence": "CC0-1.0",
+      "lookFor": "Boulder piles rising out of a flat sandy floor: rounded granite with weathered orange tops and grey shadow sides; scrub and darker soil collect at their feet.",
+      "source": {
+        "url": "https://polyhaven.com/a/goegap",
+        "author": "Greg Zaal",
+        "title": "Goegap",
+        "view": "tonemapped panorama, view centred at 0.625 of its width",
+        "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/goegap.jpg",
+        "md5": "6a1a3f9782e15fffef6d41b1bba4a851",
+        "crop": [
+          0.5,
+          0.4016,
+          0.75,
+          0.6828
+        ],
+        "widthPx": 1280,
+        "quality": 82
+      },
+      "sha256": "75a92a943685dc42c39b17a3aff18ec5598740d244bc3b8ad8f8512c9b30bb93"
+    },
+    {
+      "file": "terrain/arid_rocky_hills_klippad.jpg",
+      "topic": "terrain",
+      "regions": [
+        "arid"
+      ],
+      "licence": "CC0-1.0",
+      "lookFor": "A rocky hillside in low light: exposed rock bands, scrub filling the gullies, ground colour shifting from ochre to grey-green with slope and aspect.",
+      "source": {
+        "url": "https://polyhaven.com/a/klippad_sunrise_1",
+        "author": "Greg Zaal",
+        "title": "Klippad Sunrise 1",
+        "view": "tonemapped panorama, view centred at 0.375 of its width",
+        "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/klippad_sunrise_1.jpg",
+        "md5": "5e4b94674087a053f3bd720f083dfab3",
+        "crop": [
+          0.25,
+          0.4016,
+          0.5,
+          0.6828
+        ],
+        "widthPx": 1280,
+        "quality": 82
+      },
+      "sha256": "fe022da84c693d817e7285b15cf86e01f00d1af1d21b96dbba879eadd9ba73a5"
+    },
+    {
+      "file": "terrain/arid_scrubland_aarfontein.jpg",
+      "topic": "terrain",
+      "regions": [
+        "arid"
+      ],
+      "licence": "CC0-1.0",
+      "lookFor": "Scrubland to the horizon: dense low shrubs in mixed greens and browns with reddish bare earth between them; cover density and colour change over tens of metres, not per tile.",
+      "source": {
+        "url": "https://polyhaven.com/a/aarfontein_dirt_road",
+        "author": "Jarod Guest",
+        "title": "Aarfontein Dirt Road",
+        "view": "backplate 08",
+        "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Backplates/aarfontein_dirt_road/jpg_pretty/08.jpg",
+        "md5": "10d72cb62c8c496f17ae4dd3a385f0b8",
+        "crop": [
+          0,
+          0.4,
+          1,
+          1
+        ],
+        "widthPx": 1280,
+        "quality": 82
+      },
+      "sha256": "df6aa69452dc869673c7a22013f0b45deec58748239d58ab62d432e75615ed78"
+    },
+    {
+      "file": "terrain/arid_eroded_ground_aarfontein.jpg",
+      "topic": "terrain",
+      "regions": [
+        "arid"
+      ],
+      "licence": "CC0-1.0",
+      "lookFor": "Eroded bare ground beside a dirt track: ruts, washouts, loose stones and gravel fans; how worn verges and service-road edges look in dry country.",
+      "source": {
+        "url": "https://polyhaven.com/a/aarfontein_dirt_road",
+        "author": "Jarod Guest",
+        "title": "Aarfontein Dirt Road",
+        "view": "backplate 15",
+        "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Backplates/aarfontein_dirt_road/jpg_pretty/15.jpg",
+        "md5": "f946a3f992bf56c0e259e1d85e2658af",
+        "crop": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "widthPx": 1280,
+        "quality": 82
+      },
+      "sha256": "5c419843dfd8d13bb9527bdebc2cbcc45a4289929276ad4cff99846318167a37"
+    },
+    {
+      "file": "terrain/arid_plain_after_rain_goegap.jpg",
+      "topic": "terrain",
+      "regions": [
+        "arid"
+      ],
+      "licence": "CC0-1.0",
+      "lookFor": "An arid plain after rain: yellow-green grass over sand, scattered shrubs, red rock hills behind; the ground is never one colour.",
+      "source": {
+        "url": "https://polyhaven.com/a/goegap_road",
+        "author": "James Ray Cock",
+        "title": "Goegap Road",
+        "view": "backplate 11",
+        "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Backplates/goegap_road/jpg_pretty/11.jpg",
+        "md5": "98f26c3afd45f054669eb89bbde1da94",
+        "crop": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "widthPx": 1280,
+        "quality": 82
+      },
+      "sha256": "e1549a6fef6dc12d1a1b4cd6990edb462eb22c6c39941b18de1ce0e3f0876618"
+    },
+    {
+      "file": "terrain/temperate_meadow_mown_strips.jpg",
+      "topic": "terrain",
+      "regions": [
+        "temperate"
+      ],
+      "licence": "CC0-1.0",
+      "lookFor": "Long grass with mown strips and wheel tracks; uneven height and colour, then hedges and a tree line breaking the horizon.",
+      "source": {
+        "url": "https://polyhaven.com/a/evening_meadow",
+        "author": "Alexander Scholten",
+        "title": "Evening Meadow",
+        "view": "tonemapped panorama, view centred at 0.875 of its width",
+        "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/evening_meadow.jpg",
+        "md5": "a47287a3a40e57853f52c98ec8a8316e",
+        "crop": [
+          0.75,
+          0.4016,
+          1.0,
+          0.6828
+        ],
+        "widthPx": 1280,
+        "quality": 82
+      },
+      "sha256": "b0940b641d51fe33034f080257e24dee72df85be028dcbc91d17bfe19fc27353"
+    },
+    {
+      "file": "terrain/temperate_rolling_fields_hochsal.jpg",
+      "topic": "terrain",
+      "regions": [
+        "temperate"
+      ],
+      "licence": "CC0-1.0",
+      "lookFor": "Rolling farmland: fields in slightly different greens, a narrow lane with worn grass edges, tree belts and a village on the far ridge.",
+      "source": {
+        "url": "https://polyhaven.com/a/hochsal_field",
+        "author": "Adrian Kubasa",
+        "title": "Hochsal Field",
+        "view": "tonemapped panorama, view centred at 0.125 of its width",
+        "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/hochsal_field.jpg",
+        "md5": "516a863a3a68c23fde59ea04f45e094c",
+        "crop": [
+          0.0,
+          0.4016,
+          0.25,
+          0.6828
+        ],
+        "widthPx": 1280,
+        "quality": 82
+      },
+      "sha256": "1c28f2bdc54f29743bfac2f4933925e5b7daaab58c99b0007fa5cdc818856b2b"
+    },
+    {
+      "file": "terrain/temperate_valley_alps.jpg",
+      "topic": "terrain",
+      "regions": [
+        "temperate"
+      ],
+      "licence": "CC0-1.0",
+      "lookFor": "A flat valley floor below forested mountains: how distance turns forest blue-green and soft (aerial perspective on far hills).",
+      "source": {
+        "url": "https://polyhaven.com/a/alps_field",
+        "author": "Andreas Mischok",
+        "title": "Alps Field",
+        "view": "tonemapped panorama, view centred at 0.625 of its width",
+        "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/alps_field.jpg",
+        "md5": "6693084c7fd3831ba3c183314fbb6ade",
+        "crop": [
+          0.5,
+          0.4016,
+          0.75,
+          0.6828
+        ],
+        "widthPx": 1280,
+        "quality": 82
+      },
+      "sha256": "5ad9e1df1d88cd4e575fc6d73029470e4cc04b339d94c26ad8c8a1b496ef8231"
+    },
+    {
+      "file": "road/arid_aged_asphalt_goegap.jpg",
+      "topic": "road",
+      "regions": [
+        "arid"
+      ],
+      "licence": "CC0-1.0",
+      "lookFor": "Aged, sun-bleached asphalt with no lines: grey surface lighter than fresh tarmac, sand blown onto the edges, a crumbling edge with no kerb.",
+      "source": {
+        "url": "https://polyhaven.com/a/goegap_road",
+        "author": "James Ray Cock",
+        "title": "Goegap Road",
+        "view": "backplate 01",
+        "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Backplates/goegap_road/jpg_pretty/01.jpg",
+        "md5": "f3a3ea6beb28cf00f2e913a8129cf785",
+        "crop": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "widthPx": 1280,
+        "quality": 82
+      },
+      "sha256": "dd8a16905ceb2744a013f621a0c0328734f701e8f1bec55d1567a90b7f4c22fb"
+    },
+    {
+      "file": "road/temperate_edge_line_autumn_road.jpg",
+      "topic": "road",
+      "regions": [
+        "temperate"
+      ],
+      "licence": "CC0-1.0",
+      "lookFor": "Asphalt with a painted edge line and dashed centre line: line width and wear, darker wheel paths, a narrow grass verge with leaf litter.",
+      "source": {
+        "url": "https://polyhaven.com/a/autumn_road",
+        "author": "Sergej Majboroda",
+        "title": "Autumn Road",
+        "view": "backplate DSC_0184",
+        "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Backplates/autumn_road/jpg_pretty/DSC_0184.jpg",
+        "md5": "e852aa8844d3100f3d660aa70167ce9c",
+        "crop": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "widthPx": 1280,
+        "quality": 82
+      },
+      "sha256": "8bbe940913b315db6be1cdb7b5928cd91f2a0bd2b740ecad6f31d47699abec99"
+    },
+    {
+      "file": "vegetation/temperate_pine_forest_mist.jpg",
+      "topic": "vegetation",
+      "regions": [
+        "temperate"
+      ],
+      "licence": "CC0-1.0",
+      "lookFor": "Planted pine forest: straight bare trunks, the canopy high above, ferns and low shrubs on the floor, mist separating depth layers.",
+      "source": {
+        "url": "https://polyhaven.com/a/misty_pines",
+        "author": "Greg Zaal",
+        "title": "Misty Pines",
+        "view": "tonemapped panorama, view centred at 0.375 of its width",
+        "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/misty_pines.jpg",
+        "md5": "d2073546d2a8d0c7bf5e82d071fa2b29",
+        "crop": [
+          0.25,
+          0.4016,
+          0.5,
+          0.6828
+        ],
+        "widthPx": 1280,
+        "quality": 82
+      },
+      "sha256": "30d59cf1ff713cefff707727372a7c9a0104ad5a94d1074e8d9c30fc369dc135"
+    },
+    {
+      "file": "vegetation/temperate_forest_floor.jpg",
+      "topic": "vegetation",
+      "regions": [
+        "temperate"
+      ],
+      "licence": "CC0-1.0",
+      "lookFor": "A forest floor in dappled light: moss, roots, leaf litter and a dirt path between trunks of mixed sizes.",
+      "source": {
+        "url": "https://polyhaven.com/a/forest_slope",
+        "author": "Andreas Mischok",
+        "title": "Forest Slope",
+        "view": "tonemapped panorama, view centred at 0.875 of its width",
+        "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/forest_slope.jpg",
+        "md5": "e6fb0022bb9f216edc7b2dfb58f19f15",
+        "crop": [
+          0.75,
+          0.4016,
+          1.0,
+          0.6828
+        ],
+        "widthPx": 1280,
+        "quality": 82
+      },
+      "sha256": "d57138e965484ae78a1fbd6031e41c0e4987f3c1376edcbe4fd2f5d6b41e7c44"
+    },
+    {
+      "file": "vegetation/temperate_parkland_trees.jpg",
+      "topic": "vegetation",
+      "regions": [
+        "temperate"
+      ],
+      "licence": "CC0-1.0",
+      "lookFor": "Open parkland: tall trees spaced apart casting long shadows over mown grass; trunk lean and gaps in the canopy.",
+      "source": {
+        "url": "https://polyhaven.com/a/je_gray_02",
+        "author": "Greg Zaal",
+        "title": "J&E Gray 02",
+        "view": "tonemapped panorama, view centred at 0.375 of its width",
+        "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/je_gray_02.jpg",
+        "md5": "82884fa69ddaedcd0af5b159523da16a",
+        "crop": [
+          0.25,
+          0.4016,
+          0.5,
+          0.6828
+        ],
+        "widthPx": 1280,
+        "quality": 82
+      },
+      "sha256": "61d6459d9ad2bcbc8c7cfe800b515d8d847b6e2a4aa94ead9b737b49d4938314"
+    },
+    {
+      "file": "vegetation/temperate_tree_belt_autumn.jpg",
+      "topic": "vegetation",
+      "regions": [
+        "temperate"
+      ],
+      "licence": "CC0-1.0",
+      "lookFor": "A roadside tree belt seen side-on, as from a track: layered canopy, mixed species and heights, autumn colour starting, shrubs along the edge.",
+      "source": {
+        "url": "https://polyhaven.com/a/autumn_road",
+        "author": "Sergej Majboroda",
+        "title": "Autumn Road",
+        "view": "backplate DSC_0345",
+        "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Backplates/autumn_road/jpg_pretty/DSC_0345.jpg",
+        "md5": "171a5c50c710f16e31a1edda40f33ee9",
+        "crop": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "widthPx": 1280,
+        "quality": 82
+      },
+      "sha256": "30fc0224cfc773eacb926ff6b6344217925fda58582fcf53e40395752e907900"
+    },
+    {
+      "file": "barriers/tyre_wall_kart_track.jpg",
+      "topic": "barriers",
+      "regions": [
+        "any"
+      ],
+      "licence": "CC0-1.0",
+      "lookFor": "Tyre walls along a kart track: stacked tyres, some painted white, red and yellow, uneven rows, scuffed concrete with rubber marks.",
+      "source": {
+        "url": "https://polyhaven.com/a/kart_club",
+        "author": "Sergej Majboroda",
+        "title": "Kart Club",
+        "view": "backplate 17",
+        "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Backplates/kart_club/jpg_pretty/17.jpg",
+        "md5": "ed52f92d2c529542b8b7ae8f126d92af",
+        "crop": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "widthPx": 1280,
+        "quality": 82
+      },
+      "sha256": "1fc27131ebee587618d120a82dfbeedaba086ccbd24b5520b4e542362a05bd43"
+    }
+  ],
+  "links": [
+    {
+      "url": "https://www.fia.com/sites/default/files/appendix_o_2025_published_15.01.2025.pdf",
+      "topic": "signage",
+      "regions": [
+        "any"
+      ],
+      "lookFor": "FIA Appendix O (articles 7 and 10): signs, light panels and gantry clearances; the rules distance boards and marshal posts follow."
+    },
+    {
+      "url": "https://www.fia.com/sites/default/files/12.07.30_light_signalisation_systems_issue_01.pdf",
+      "topic": "signage",
+      "regions": [
+        "any"
+      ],
+      "lookFor": "FIA light signalisation systems: the look and placement of marshal light panels."
+    },
+    {
+      "url": "https://www.fia.com/sites/default/files/appendix_o_2025_published_15.01.2025.pdf",
+      "topic": "kerbs",
+      "regions": [
+        "any"
+      ],
+      "lookFor": "FIA Appendix O article 7: kerb profiles and widths behind the kerbs in TRACKSIDE.md."
+    },
+    {
+      "url": "https://www.fia.com/news/f1-ringing-changes-how-fia-finding-limit-red-bull-ring-thanks-key-circuit-updates",
+      "topic": "kerbs",
+      "regions": [
+        "any"
+      ],
+      "lookFor": "Red Bull Ring kerb and run-off changes: sausage kerbs, double kerbs, gravel strips at track limits."
+    },
+    {
+      "url": "https://www.fia.com/sites/default/files/fia_standard_3502-2018_debris_fences.pdf",
+      "topic": "barriers",
+      "regions": [
+        "any"
+      ],
+      "lookFor": "FIA debris fence standard: catch fence heights, posts and mesh."
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Tecpro_barrier",
+      "topic": "barriers",
+      "regions": [
+        "any"
+      ],
+      "lookFor": "Tecpro blocks: shape, colours and how runs are laid in front of walls."
+    },
+    {
+      "url": "https://www.fia.com/sites/default/files/regulation/file/Guidelines_Artif%20Grass_DRAFT_2011.pdf",
+      "topic": "run-off",
+      "regions": [
+        "any"
+      ],
+      "lookFor": "FIA artificial grass guidelines: where green run-off strips go and how they look against painted asphalt."
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Circuit_Paul_Ricard",
+      "topic": "run-off",
+      "regions": [
+        "mediterranean",
+        "any"
+      ],
+      "lookFor": "Paul Ricard's blue and red abrasive run-off bands (the band scheme T-83 copies)."
+    },
+    {
+      "url": "https://polyhaven.com/a/dirt_bike_track_01",
+      "topic": "run-off",
+      "regions": [
+        "temperate"
+      ],
+      "lookFor": "CC0 photos of a dirt track in dry grass (12 backplates): worn ground, tyre ruts, grass going to dirt at the edges."
+    },
+    {
+      "url": "https://www.forconstructionpros.com/asphalt/article/12107285/with-echelon-paving-gingerman-raceway-gets-the-green-flag",
+      "topic": "road",
+      "regions": [
+        "any"
+      ],
+      "lookFor": "Echelon-paved race asphalt at GingerMan Raceway: fresh surface colour and seam-free texture."
+    },
+    {
+      "url": "https://polyhaven.com/a/driving_school",
+      "topic": "road",
+      "regions": [
+        "any"
+      ],
+      "lookFor": "CC0 photos of a training ground (12 backplates): patched and cracked concrete, tyre marks, cones and tyre stacks."
+    },
+    {
+      "url": "https://polyhaven.com/a/kart_club",
+      "topic": "barriers",
+      "regions": [
+        "any"
+      ],
+      "lookFor": "CC0 photos of an indoor kart track (26 backplates): tyre walls from every side, painted tyre bands, rubbered concrete."
+    },
+    {
+      "url": "https://www.nussli.com/en/projects/f1-grand-prize-of-spain-barcelona",
+      "topic": "buildings",
+      "regions": [
+        "mediterranean",
+        "any"
+      ],
+      "lookFor": "Temporary grandstands at Barcelona: scaffold structure, seat colours, roof shades."
+    },
+    {
+      "url": "https://glevents.co.uk/solutions/sporting-events/motorsport",
+      "topic": "buildings",
+      "regions": [
+        "any"
+      ],
+      "lookFor": "Temporary motorsport structures: hospitality units, marquees, gantries."
+    }
+  ]
+}

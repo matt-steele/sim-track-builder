@@ -3,3 +3,5 @@
 contract/** -text
 # Pack files are pinned by sha256 in each pack.json: keep text models byte-exact too.
 assets/packs/** -text
+# Reference images are pinned by sha256 in manifest.json.
+assets/reference/** -text

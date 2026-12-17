@@ -9,4 +9,8 @@ props or vegetation for a track.
 | [TRACK-PROFILES.md](TRACK-PROFILES.md) | Short visual notes on well-known circuits, grouped by the library's regions. |
 | [AC1-SHADER-RECIPES.md](AC1-SHADER-RECIPES.md) | How to get a photoreal look from vanilla AC1's stock shaders: limits, shader table, the editor's baseline values, recipes. |
 
+Reference photos and links by topic and region (what to look for in each) are in
+`assets/reference/` (see its README); list them with
+`python scripts/checks/reference.py --list TOPIC REGION`.
+
 The asset library that follows this reference is in `assets/library/` (see its README).
