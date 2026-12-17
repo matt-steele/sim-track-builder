@@ -15,7 +15,7 @@
 
 ## Follow-ups
 
-- A new point still starts at the 40 m default radius, so it is flagged at once; raising the default is a separate choice (see DECISIONS).
+- None. New points now start at 100 m (`DEFAULT_RADIUS_M`), so they are not flagged.
 
 ## Wrap-up
 

@@ -40,8 +40,9 @@ pub const MAX_TERRAIN_HEIGHT_M: f64 = 500.0;
 pub const MAX_COORDINATE_M: f64 = 50_000.0;
 /// Prefix of generated terrain point ids (`t1`, `t2`, ...), as in the design's JSON.
 pub const TERRAIN_ID_PREFIX: &str = "t";
-/// Radius a new terrain point gets when none is given, metres (the design's example).
-pub const DEFAULT_RADIUS_M: f64 = 40.0;
+/// Radius a new terrain point gets when none is given, metres: the pointed limit, so a
+/// new point is a smooth hill and draws no warning (T-215).
+pub const DEFAULT_RADIUS_M: f64 = POINTED_RADIUS_M;
 /// Height of the land's flat plane before any bump, metres (the design's `baseHeightM`).
 pub const DEFAULT_BASE_HEIGHT_M: f64 = 0.0;
 
