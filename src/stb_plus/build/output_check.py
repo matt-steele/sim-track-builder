@@ -3,7 +3,9 @@
 Each check tests a consequence, not the code that produced it: physics meshes keep
 every byte but the two render flags, nothing else in the editor's kn5 changed, the
 hidden road is covered by the polished road, every mesh fits AC1's limits, the
-polished road is graphics only, and every other file is copied unchanged.
+polished road is graphics only and drawn with a stock shader whose textures are all
+embedded and readable, every other file is copied unchanged, and the files the
+export adds (pack licences) are there as written.
 """
 
 from __future__ import annotations
@@ -20,23 +22,28 @@ from stb_plus.build.physics import (
     physics_manifest,
     physics_meshes,
 )
+from stb_plus.build.road_look import STOCK_SHADERS
 from stb_plus.core import (
     BUILTIN_SURFACES,
     MAX_MESH_VERTICES,
+    FormatError,
+    Kn5,
     Node,
     SurfaceIndex,
     TrackPackage,
     classify_mesh,
+    decode_dds,
     triangles_of,
 )
 
 
 def output_problems(
-    before: TrackPackage, after: TrackPackage, replaced: frozenset[str]
+    before: TrackPackage, after: TrackPackage, replaced: frozenset[str], added: dict[str, bytes]
 ) -> list[str]:
     """Every problem found comparing the written package `after` with the source `before`.
 
-    `replaced` names the physics meshes the export hid under the polished road.
+    `replaced` names the physics meshes the export hid under the polished road;
+    `added` holds the files the export adds (path and bytes), such as pack licences.
     """
     # Step 1: physics passthrough (render flags masked) and the flags themselves.
     meshes = physics_meshes(after)
@@ -47,7 +54,7 @@ def output_problems(
     # Step 2: everything else in the kn5 files, the new road, and the other files.
     problems += unchanged_node_problems(before, after, replaced)
     problems += road_problems(after, [m for m in meshes if m.node.name in replaced])
-    problems += file_problems(before, after)
+    problems += file_problems(before, after, added)
     return problems
 
 
@@ -90,6 +97,9 @@ def road_problems(after: TrackPackage, hidden: list[PhysicsMesh]) -> list[str]:
     ]
     if not chunks:
         return [f"no {ROAD_GROUP} group in the output"]
+    kn5 = next(
+        m.kn5 for m in after.models if any(g.name == ROAD_GROUP for g in m.kn5.root.children)
+    )
     # Step 2: each chunk fits the limit and is graphics only by the naming rules.
     keys = _surface_keys(after)
     problems = [
@@ -102,7 +112,29 @@ def road_problems(after: TrackPackage, hidden: list[PhysicsMesh]) -> list[str]:
         for c in chunks
         if classify_mesh(c.name, keys).role == "physics"
     ]
-    return problems + coverage_problems(chunks, hidden)
+    return problems + material_problems(kn5, chunks) + coverage_problems(chunks, hidden)
+
+
+def material_problems(kn5: Kn5, chunks: list[Node]) -> list[str]:
+    """Road chunks whose material is not a stock shader, or names a missing or unreadable texture.
+
+    FR-13: the base package uses stock AC1 shaders only, and every texture a road
+    sampler names must be embedded in the same kn5 and decode as DDS.
+    """
+    textures = {t.name: t.data for t in kn5.textures}
+    problems = []
+    for material_id in sorted({c.mesh.material_id for c in chunks if c.mesh is not None}):
+        material = kn5.materials[material_id]
+        if material.shader not in STOCK_SHADERS:
+            problems.append(f"road material {material.name} uses {material.shader}, not stock")
+        for sampler, name in material.samplers.items():
+            try:
+                decode_dds(textures[name])
+            except KeyError:
+                problems.append(f"road material {material.name}: {sampler} texture {name} missing")
+            except FormatError as error:
+                problems.append(f"road material {material.name}: {name} unreadable ({error})")
+    return problems
 
 
 def coverage_problems(chunks: list[Node], hidden: list[PhysicsMesh]) -> list[str]:
@@ -129,10 +161,14 @@ def coverage_problems(chunks: list[Node], hidden: list[PhysicsMesh]) -> list[str
     return problems
 
 
-def file_problems(before: TrackPackage, after: TrackPackage) -> list[str]:
-    """Source files missing from the output, changed (other than kn5 models), or new."""
+def file_problems(before: TrackPackage, after: TrackPackage, added: dict[str, bytes]) -> list[str]:
+    """Source files missing from the output, changed (other than kn5 models), or new.
+
+    The `added` files (path and bytes) are expected in the output, exactly as given.
+    """
     models = {model.file for model in before.models}
     old = {f.path: f.sha256 for f in before.files}
+    old |= {path: hashlib.sha256(data).hexdigest() for path, data in added.items()}
     new = {f.path: f.sha256 for f in after.files}
     problems = [f"file {p} missing" for p in sorted(old.keys() - new.keys())]
     problems += [f"unexpected file {p}" for p in sorted(new.keys() - old.keys())]

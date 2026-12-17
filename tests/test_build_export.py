@@ -13,8 +13,10 @@ import pytest
 from builders import package_files, write_folder
 from stb_plus.build import (
     ROAD_GROUP,
+    default_look,
     export_package,
     export_track,
+    licence_files,
     output_problems,
     physics_meshes,
     prepare,
@@ -26,6 +28,7 @@ from stb_plus.core.source import FolderSource
 from test_build_kn5_export import _document
 
 HIDDEN = frozenset({"1ROAD0"})
+ADDED = licence_files(default_look())
 
 
 @pytest.fixture
@@ -43,8 +46,11 @@ def test_export_writes_every_file_and_passes(exported):
     assert report.folder.name == "demo"
     assert report.hidden == ["1ROAD0"]
     assert report.as_dict()["roadChunks"] == 1
-    assert [f.path for f in after.files] == [f.path for f in before.files]
-    assert output_problems(before, after, HIDDEN) == []
+    assert sorted(f.path for f in after.files) == sorted(
+        [f.path for f in before.files] + list(ADDED)
+    )
+    assert list(ADDED) == ["LICENSES/tier1_asphalt.txt"]
+    assert output_problems(before, after, HIDDEN, ADDED) == []
 
 
 def test_export_refuses_an_existing_folder(exported, tmp_path):
@@ -77,18 +83,18 @@ def test_flags_a_drawn_replaced_mesh_and_a_changed_physics_record(exported):
         after, _swap_child("1ROAD0", lambda n: replace(n, mesh=replace(n.mesh, visible=True)))
     )
     assert "physics mesh 1ROAD0 is replaced but still drawn" in output_problems(
-        before, drawn, HIDDEN
+        before, drawn, HIDDEN, ADDED
     )
     moved = _with_root(after, _swap_child("1ROAD0", lambda n: replace(n, raw=n.raw + b"x")))
-    assert "physics mesh 1ROAD0 changed" in output_problems(before, moved, HIDDEN)
+    assert "physics mesh 1ROAD0 changed" in output_problems(before, moved, HIDDEN, ADDED)
 
 
 def test_flags_changed_markers_and_a_missing_road(exported):
     before, after, _ = exported
     marker = _with_root(after, _swap_child("TREES_0", lambda n: replace(n, raw=b"other")))
-    assert "node TREES_0 changed or missing" in output_problems(before, marker, HIDDEN)
+    assert "node TREES_0 changed or missing" in output_problems(before, marker, HIDDEN, ADDED)
     no_road = _with_root(after, lambda r: replace(r, children=r.children[:-1]))
-    assert f"no {ROAD_GROUP} group in the output" in output_problems(before, no_road, HIDDEN)
+    assert f"no {ROAD_GROUP} group in the output" in output_problems(before, no_road, HIDDEN, ADDED)
 
 
 def test_flags_physical_oversized_and_misplaced_road_chunks(exported):
@@ -107,8 +113,27 @@ def test_flags_physical_oversized_and_misplaced_road_chunks(exported):
     shifted = chunk.mesh.vertices.copy()
     shifted[:, 0] += 100.0
     away = replace(chunk, mesh=replace(chunk.mesh, vertices=shifted))
-    problems = output_problems(before, with_chunk(away), HIDDEN)
+    problems = output_problems(before, with_chunk(away), HIDDEN, ADDED)
     assert any("hidden triangles uncovered" in p for p in problems)
+
+
+def test_flags_a_non_stock_shader_and_missing_or_broken_textures(exported):
+    # FR-13: stock shaders only; every road sampler's texture embedded and readable.
+    _, after, _ = exported
+    model = after.models[0]
+    road = model.kn5.materials[-1]
+    custom = replace(road, shader="ksMyShader")
+    textures = tuple(
+        replace(t, data=b"junk") if t.name == road.samplers["txMaps"] else t
+        for t in model.kn5.textures
+        if t.name != road.samplers["txDiffuse"]
+    )
+    kn5 = replace(model.kn5, materials=(*model.kn5.materials[:-1], custom), textures=textures)
+    broken = replace(after, models=(replace(model, kn5=kn5),))
+    problems = "\n".join(road_problems(broken, []))
+    assert "uses ksMyShader, not stock" in problems
+    assert "txDiffuse texture polish_road_ao.dds missing" in problems
+    assert "polish_road_maps.dds unreadable" in problems
 
 
 def test_coverage_passes_when_the_road_covers_the_hidden_mesh(exported):
@@ -125,7 +150,7 @@ def test_flags_missing_changed_and_unexpected_files(exported):
     changed = replace(files[-1], sha256="0" * 64)
     extra = replace(files[0], path="extra.txt")
     broken = replace(after, files=(*files[1:-1], changed, extra))
-    problems = output_problems(before, broken, HIDDEN)
+    problems = output_problems(before, broken, HIDDEN, ADDED)
     assert f"file {files[0].path} missing" in problems
     assert "unexpected file extra.txt" in problems
     assert f"file {files[-1].path} changed" in problems

@@ -5,15 +5,12 @@ Covers FR-12 (the writer's input) and NFR-7 (AC1 limits, Y up, metres).
 
 import numpy as np
 
-from stb_plus.build import chunk_node_name, road_grid, road_group
+from stb_plus.build import chunk_node_name, road_atlas, road_grid, road_group
 from stb_plus.build.kn5_road import (
-    MACRO_SPAN_M,
-    MACRO_U_OFFSET_M,
     bounding_sphere,
     continuous_s,
     mesh_vertices,
     quads_to_triangles,
-    road_uvs,
     vertex_normals,
     vertex_tangents,
 )
@@ -64,13 +61,6 @@ def test_bounding_sphere_holds_every_point():
     assert bounding_sphere(np.zeros((0, 3))) == (0.0, 0.0, 0.0, 0.0)
 
 
-def test_uvs_match_the_editors_road_mapping():
-    positions = np.array([[[0.0, 0.0, 0.0], [3.0, 0.0, 4.0]]])
-    uvs = road_uvs(positions, np.array([512.0]))
-    assert np.allclose(uvs[0, 0], [MACRO_U_OFFSET_M / MACRO_SPAN_M, 0.5])
-    assert np.allclose(uvs[0, 1], [(MACRO_U_OFFSET_M + 5.0) / MACRO_SPAN_M, 0.5])
-
-
 def test_continuous_s_carries_the_lap_past_row_zero():
     positions = np.zeros((3, 3, 3))
     positions[:, :, 2] = [[0.0], [2.0], [4.0]]
@@ -82,7 +72,8 @@ def test_continuous_s_carries_the_lap_past_row_zero():
 
 def test_road_group_holds_one_valid_mesh_per_chunk():
     grid = road_grid(straight_document(count=150, spacing=2.0))
-    group = road_group(grid, material_id=3)
+    atlas = road_atlas(grid, tile_m=2.0)
+    group = road_group(grid, 3, atlas.uvs)
     assert group.kind == NODE_DUMMY
     assert np.array_equal(group.matrix, np.identity(4))
     assert [c.name for c in group.children] == [chunk_node_name(0), chunk_node_name(1)]
@@ -94,3 +85,5 @@ def test_road_group_holds_one_valid_mesh_per_chunk():
         assert len(mesh.vertices) <= MAX_MESH_VERTICES
         assert int(mesh.indices.max()) < len(mesh.vertices)
         assert np.all(mesh.vertices[:, 4] > 0.99)  # flat road: normals straight up
+        uvs = mesh.vertices[:, 6:8]
+        assert np.all((uvs >= 0.0) & (uvs <= 1.0))
