@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Delivers a slice: builds a fixture from the checked-out commit, renders the standard
+# preview views of the exported package, and puts the zipped AC package, the pictures,
+# the build report and a record (delivery-<fixture>.json and .md, with what changed
+# since the last delivery of that fixture) in <ROOT>/<slice slug>/.
+#   scripts/deliver.sh "<Feature>: <outcome>" --to ROOT [--fixture cholla] [--size WxH]
+#                      [--samples N] [--allow-branch]
+# Fixtures are listed in scripts/deliver.json; a fixture's "terrain" (ingest artefact,
+# zip or folder) is looked up under ROOT and used when it exists.
+# Refuses unless HEAD is origin/main with a clean tree (--allow-branch to try a branch).
+# Takes about 25 minutes on 4 cores at the default 1280x720 (build 3, previews 20).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+PY="${PYTHON:-python}"
+FIXTURES="scripts/deliver.json"
+OUT="out/deliver"
+name="${1:-}"
+shift || true
+fixture=cholla root="" allow=0 preview_args=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --to) root="$2"; shift 2 ;;
+    --fixture) fixture="$2"; shift 2 ;;
+    --size|--samples) preview_args+=("$1" "$2"); shift 2 ;;
+    --allow-branch) allow=1; shift ;;
+    *) echo "unknown option $1" >&2; exit 2 ;;
+  esac
+done
+if [[ -z "$name" || -z "$root" ]]; then
+  echo 'usage: scripts/deliver.sh "<Feature>: <outcome>" --to ROOT [--fixture NAME]' >&2
+  exit 2
+fi
+slug="$($PY -m stb_plus.chores slice-check "$name")"
+
+# Step 1: build what main holds, unless told otherwise.
+git fetch -q origin main
+commit="$(git rev-parse HEAD)" ref="main"
+if [[ "$commit" != "$(git rev-parse origin/main)" || -n "$(git status --porcelain)" ]]; then
+  if [[ "$allow" != 1 ]]; then
+    echo "refused: HEAD is not a clean origin/main (git checkout --detach origin/main, or --allow-branch)" >&2
+    exit 1
+  fi
+  ref="$(git branch --show-current)"
+  ref="${ref:-detached}"
+fi
+
+# Step 2: the fixture's inputs; the terrain artefact only when it is under ROOT.
+declare -A input
+while IFS='=' read -r key value; do input[$key]="$value"; done \
+  < <($PY -m stb_plus.chores fixture "$FIXTURES" "$fixture")
+work="$OUT/$fixture"
+rm -rf "$work" && mkdir -p "$work"
+build_args=()
+if [[ -n "${input[terrain]}" && -e "$root/${input[terrain]}" ]]; then
+  terrain="$($PY -m stb_plus.chores terrain "$root/${input[terrain]}" "$work/terrain")"
+  build_args+=(--terrain "$terrain")
+  echo "terrain  $terrain"
+elif [[ -n "${input[terrain]}" ]]; then
+  echo "warning: no terrain artefact at $root/${input[terrain]}; far ground stays flat" >&2
+fi
+
+# Step 3: build and render, full logs kept in files, only the tail printed on failure.
+run() {
+  local label="$1" log="$work/$1.log"
+  shift
+  if "$@" >"$log" 2>&1; then echo "ok    $label"; else
+    echo "FAIL  $label (log: $log)"; tail -n 20 "$log" | sed 's/^/      /'; exit 1
+  fi
+}
+run build scripts/blender/build.sh "${input[document]}" "${input[package]}" \
+  "$work/track.blend" "${build_args[@]}"
+track="$($PY -c 'import json,sys; print(json.load(open(sys.argv[1]))["trackId"])' "$work/track.report.json")"
+run preview scripts/blender/preview.sh "${input[document]}" "$work/$track" "$work/preview" \
+  "${preview_args[@]}"
+
+# Step 4: zip, copy, record.
+$PY -m stb_plus.chores deliver-files "$name" "$fixture" --root "$root" --ref "$ref" \
+  --commit "$commit" --package "$work/$track" --pictures "$work/preview" \
+  --report "$work/track.report.json"
+echo "next: attach $root/$slug/ files in the report; delivery-$fixture.md has the numbers"
