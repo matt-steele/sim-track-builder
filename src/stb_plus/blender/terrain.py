@@ -1,11 +1,12 @@
-"""The terrain in the `.blend`: one object drawn like the kn5's multilayer material.
+"""The terrain in the `.blend`, drawn like the kn5's multilayer material, and its horizon.
 
 Thin on purpose: the mesh, UVs, mask and material come ready from
 `stb_plus.build.terrain_objects` and the plan's terrain paint. The Blender material
 rebuilds what AC's multilayer shader does: the four detail layers tiled in world
 metres, mixed by the mask's channels at the UVs, times the macro colour. The kn5's
 textures (the editor's borrowed ones and the terrain's own) are decoded and packed
-into the `.blend`, so the preview shows the same pixels the game will.
+into the `.blend`, so the preview shows the same pixels the game will. The horizon
+band shows its one colour map at its UVs, as AC's `ksPerPixel` does.
 """
 
 from __future__ import annotations
@@ -23,6 +24,8 @@ LAYER_SAMPLERS = ("txDetailR", "txDetailG", "txDetailB", "txDetailA")
 """Detail samplers in mask channel order."""
 LAYER_MULTIPLIERS = ("multR", "multG", "multB", "multA")
 """Each layer's repeats per metre."""
+HORIZON_ROLE = "horizon"
+"""`stb_role` tag of the horizon band's object."""
 ROUGHNESS = 0.95
 """Bare ground is almost fully rough."""
 
@@ -36,9 +39,28 @@ def add_terrain(plan: BuildPlan, package: TrackPackage) -> list[bpy.types.Object
     objects = []
     for data in terrain_objects(plan):
         obj = mesh_object(data, target)
-        obj.data.materials.append(terrain_material(plan, images))
+        if data.tags.get("stb_role") == HORIZON_ROLE:
+            obj.data.materials.append(horizon_material(plan))
+        else:
+            obj.data.materials.append(terrain_material(plan, images))
         objects.append(obj)
     return objects
+
+
+def horizon_material(plan: BuildPlan) -> bpy.types.Material:
+    """The horizon's colour map at its UVs, fully rough."""
+    assert plan.terrain is not None  # why: only called with terrain
+    assert plan.terrain.horizon is not None  # why: only called for the horizon
+    paint = plan.terrain.horizon.paint
+    material = bpy.data.materials.new("stb_horizon")
+    material.use_nodes = True
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    shader = nodes["Principled BSDF"]
+    shader.inputs["Roughness"].default_value = ROUGHNESS
+    colour = _texture(nodes, _image(paint.material.name, paint.mask), "sRGB")
+    links.new(nodes.new("ShaderNodeTexCoord").outputs["UV"], colour.inputs["Vector"])
+    links.new(colour.outputs["Color"], shader.inputs["Base Color"])
+    return material
 
 
 def missing(plan: BuildPlan) -> list[str]:
