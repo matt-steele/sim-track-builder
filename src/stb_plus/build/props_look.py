@@ -33,6 +33,15 @@ FLAT_PX = 4
 """Side of a flat colour's texture: one compression block (dev bible: flat fills)."""
 ALPHA_BLEND = 1
 """kn5 blend mode of a material that blends by the diffuse's alpha."""
+BLENDED_SHADER = "ksPerPixelAlpha"
+"""The alpha shader that blends (decals) rather than cutting out by alpha test."""
+DEPTH_NO_WRITE = 1
+"""kn5 depth mode that tests depth but never writes it: a decal hides nothing behind it."""
+
+
+def blended(material: Material) -> bool:
+    """Whether a kn5 material blends by alpha without a test (a decal, drawn transparent)."""
+    return material.blend_mode == ALPHA_BLEND and not material.alpha_tested
 
 
 @dataclass
@@ -52,6 +61,10 @@ class PropsLook:
     textures: dict[str, Texture] = field(default_factory=dict)
     licences: dict[str, bytes] = field(default_factory=dict)
 
+    def material(self, material_id: str) -> Material:
+        """The kn5 material of a catalogue material id."""
+        return self.materials[self.index[material_id]]
+
     def diffuse(self, material_id: str) -> bytes:
         """The DDS bytes of a catalogue material's diffuse texture."""
         name = self.materials[self.index[material_id]].samplers["txDiffuse"]
@@ -68,15 +81,15 @@ def props_look(props: PropsBuild) -> PropsLook:
             texture = resolve(props.catalogue, source, look.licences)
             look.textures.setdefault(texture.name, texture)
             samplers[sampler] = texture.name
-        alpha = material.shader in ALPHA_SHADERS
+        alpha, decal = material.shader in ALPHA_SHADERS, material.shader == BLENDED_SHADER
         look.index[material_id] = len(look.materials)
         look.materials.append(
             Material(
                 name=MATERIAL_FORMAT.format(material_id),
                 shader=material.shader,
                 blend_mode=ALPHA_BLEND if alpha else 0,
-                alpha_tested=alpha,
-                depth_mode=0,
+                alpha_tested=alpha and not decal,
+                depth_mode=DEPTH_NO_WRITE if decal else 0,
                 properties=dict(material.properties),
                 samplers=samplers,
                 sampler_slots={s: i for i, s in enumerate(SHADERS[material.shader].samplers)},

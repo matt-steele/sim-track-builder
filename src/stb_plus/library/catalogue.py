@@ -45,6 +45,10 @@ ALPHA_OK = frozenset({None, ALPHA_FORMAT})
 """Diffuse formats an alpha shader accepts: a BC3 texture or a flat colour (None)."""
 MAX_CHANNEL = 255
 """Largest value of one channel of a flat colour."""
+DIFFUSE = "txDiffuse"
+"""The sampler holding a material's colour (and, for an atlas, its cells)."""
+SINGLE_CELL = (1, 1)
+"""Atlas grid of a texture that is one image."""
 
 Roles = Callable[[str, bool], dict[str, str] | None]
 """Looks up a pack by name (shared style pack when True): format by role, None if missing."""
@@ -102,6 +106,16 @@ class Catalogue:
     def style_pack_folder(self, name: str) -> Path:
         """Folder of the shared style pack `name`, beside the library (whether or not it exists)."""
         return self.root.parent / STYLE_PACKS / name
+
+    def grid_of(self, material_id: str) -> tuple[int, int]:
+        """Atlas cells (columns, rows) of a material's diffuse: (1, 1) unless a generated atlas.
+
+        Raises KeyError for an unknown material id.
+        """
+        source = self.materials[material_id].samplers.get(DIFFUSE)
+        if source is None or source.generated is None:
+            return SINGLE_CELL
+        return GENERATED[source.generated].grid
 
 
 def pack_roles(root: Path) -> Roles:

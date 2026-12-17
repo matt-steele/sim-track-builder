@@ -1,12 +1,14 @@
 """Trackside props placed by real-track rules on the built ground (T-57; FR-25, NFR-7)."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
 from props_oval import FOOTPRINTS, STRAIGHT_M, oval_site, oval_track
 from stb_plus.props import load_settings, place_props
 from stb_plus.props.fit import Ask, Footprint, first_fit, gaps, near, ray, to_world, yaw_of
-from stb_plus.props.place import PlacedProp, Placement, _Placer, place_gantry
+from stb_plus.props.place import PlacedProp, Placement, _Placer, numbered, place_gantry
 
 
 def placed():
@@ -135,3 +137,18 @@ def test_footprint_helpers():
     points = np.array([[0.0, 0.0], [10.0, 0.0]])
     assert len(near(points, np.zeros(2), 5.0)) == 1
     assert len(near(np.zeros((0, 2)), np.zeros(2), 5.0)) == 0
+
+
+def test_props_are_numbered_per_rule_in_lap_order_from_the_start_line():
+    # T-61: post 1 is the first one after the start line; the count wraps the lap.
+    track = oval_track()
+    props = placed().props
+    posts = sorted((p for p in props if p.rule == "marshal_post"), key=lambda p: p.variant)
+    assert [p.variant for p in posts] == list(range(len(posts)))
+    after = [(p.s - track.start_s) % track.lap_m for p in posts]
+    assert after == sorted(after)
+    around = (track.start_s - 1.0, track.start_s + 1.0)
+    made = [PlacedProp("x", "m", np.zeros(3), 0.0, s) for s in around]
+    assert [p.variant for p in numbered(made, track)] == [1, 0]
+    open_track = replace(track, closed=False)
+    assert [p.variant for p in numbered(made, open_track)] == [0, 1]
