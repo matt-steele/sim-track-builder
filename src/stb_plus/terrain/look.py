@@ -6,9 +6,15 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from stb_plus.core import Material, StylePack, Texture
+from stb_plus.core import Material, StylePack, Texture, encode_dds
 from stb_plus.terrain.build import TerrainBuild
-from stb_plus.terrain.material import TerrainLook, terrain_material, terrain_textures
+from stb_plus.terrain.horizon import (
+    HORIZON_TEXTURE,
+    horizon_colour,
+    horizon_material,
+    layer_colours,
+)
+from stb_plus.terrain.material import TEXTURE_KIND, TerrainLook, terrain_material, terrain_textures
 from stb_plus.terrain.paint import MASK_PX, MacroFrame, layer_mask, square_frame
 
 
@@ -51,3 +57,18 @@ def paint_terrain(terrain: TerrainBuild, look: TerrainLook, side: int = MASK_PX)
         terrain_textures(look, mask),
         look.pack,
     )
+
+
+def paint_horizon(
+    horizon: TerrainBuild, look: TerrainLook, editor_rgb: np.ndarray, macro_rgb: np.ndarray
+) -> TerrainPaint:
+    """The UVs, colour map, `ksPerPixel` material and texture of the horizon band.
+
+    `editor_rgb` and `macro_rgb` are the mean colours of the editor's ground texture
+    and macro colour (`horizon.layer_colours`), so the band matches the terrain's tone.
+    """
+    colours = layer_colours(look.pack, editor_rgb, macro_rgb)
+    frame, uvs, colour = horizon_colour(horizon, colours)
+    editor = look.editor.material if look.editor is not None else None
+    texture = Texture(TEXTURE_KIND, HORIZON_TEXTURE, encode_dds(colour[:, :, :3], "BC1"))
+    return TerrainPaint(frame, uvs, colour, horizon_material(editor), [texture], look.pack)
