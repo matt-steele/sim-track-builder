@@ -40,7 +40,7 @@ class TerrainOptions:
     Attributes:
         reach_m: distance from the border to the outermost ring, metres.
         growth: ratio of each ring step to the one before.
-        detail_m: largest ring step and vertex spacing out to where the document's
+        detail_m: ring step and vertex spacing (about) out to where the document's
             heights stop counting (`heights.hold_m + heights.blend_m`).
         heights: where heights come from and how they hand over (sources are set by
             `build_terrain`; only the distances here are used).
@@ -112,8 +112,9 @@ def ring_distances(first_m: float, growth: float, reach_m: float) -> list[tuple[
 def detailed_distances(first_m: float, options: TerrainOptions) -> list[tuple[float, float]]:
     """(distance, step) of each ring, finer where the document's heights count.
 
-    Steps grow from `first_m` but stay at most `options.detail_m` out to where the
-    document's heights stop counting (hold plus blend), then grow on to the reach.
+    Steps grow from `first_m` but stay about `options.detail_m` (the last one, merged
+    to avoid a sliver, up to 1.5 times it) out to where the document's heights stop
+    counting (hold plus blend), then grow on to the reach.
     """
     near_m = min(options.heights.hold_m + options.heights.blend_m, options.reach_m)
     out, distance, step = [], 0.0, first_m
