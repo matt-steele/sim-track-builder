@@ -4,7 +4,7 @@
 
 **Tickets:** T-26 (profiles and their loader), T-27 (package check, `stb-plus compat`, export hook). Requirements FR-14, FR-22, FR-24, NFR-4, NFR-12.
 
-**Stack:**
+**Stack:** #15 then #16, both merged 17 Dec.
 
 1. `profiles/` (AC1 confirmed, Formula Libre provisional) and the `stb_plus.compat` loader that refuses unknown, missing or mistyped fields (T-26).
 2. What a package uses, the check against each profile, `stb-plus compat`, and one call in `output_problems` so every export fails on a confirmed mismatch (T-27).
