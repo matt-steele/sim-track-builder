@@ -131,6 +131,6 @@ FOOTPRINTS = {
     "tecpro_run": Footprint(-6.1, 6.1, -0.5, 0.5),
     "light_pole": Footprint(-0.7, 0.7, -0.5, 0.5),
     "grandstand": Footprint(-10.5, 10.5, -1.35, 9.8),
-    **{f"distance_board_{d}": Footprint(-0.5, 0.5, -0.03, 0.08) for d in (300, 200, 100, 50)},
+    **{f"distance_board_{d}": Footprint(-0.9, 0.9, -0.25, 0.25) for d in (300, 200, 100, 50)},
 }
 """Plan rectangles of the library models (their bounds), as the build will pass them."""
