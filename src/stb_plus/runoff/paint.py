@@ -44,11 +44,19 @@ is at most half of it."""
 
 @dataclass(frozen=True)
 class Paint:
-    """What a band is painted from: its style, its colour factors and the kerbs' outline."""
+    """What a band is painted from: its style, each stripe's colour and the kerbs' outline."""
 
     band: PaintBand
-    colour: tuple[float, float, float]
+    colours: tuple[tuple[float, float, float], ...]
     kerbs: TrackEdges
+
+
+@dataclass(frozen=True)
+class BandSite:
+    """Where bands go and which: the kerbs' outline and the track's band (None: the style's own)."""
+
+    kerbs: TrackEdges
+    band: PaintBand | None = None
 
 
 def paint_colour(material: LibraryMaterial) -> tuple[float, float, float]:
@@ -103,11 +111,27 @@ def band_cover(
     return np.asarray(inside * (1.0 - worn))
 
 
-def painted(rgb: np.ndarray, cover: np.ndarray, paint: Paint, level: float) -> np.ndarray:
-    """Ground colour factors `rgb` (..., 3) with the paint laid over by `cover` (...).
+def stripe_colour(paint: Paint, distance: np.ndarray) -> np.ndarray:
+    """Paint colour factors (..., 3) at points `distance` from the nearest kerb.
+
+    Each stripe's colour holds across its width; at each seam the next colour takes
+    over with the same soft step as the band's border (`edge_m`).
+    """
+    colours = np.asarray(paint.colours, dtype=np.float64)
+    out = np.broadcast_to(colours[0], (*distance.shape, 3)).copy()
+    seam = 0.0
+    for stripe, colour in zip(paint.band.stripes[:-1], colours[1:], strict=True):
+        seam += stripe.width_m
+        t = np.clip((distance - seam) / paint.band.edge_m + 0.5, 0.0, 1.0)
+        out += (colour - out) * (t * t * (3.0 - 2.0 * t))[..., None]
+    return out
+
+
+def painted(rgb: np.ndarray, cover: np.ndarray, colour: np.ndarray, level: float) -> np.ndarray:
+    """Ground colour factors `rgb` (..., 3) with paint `colour` (..., 3) laid over by `cover`.
 
     The paint takes the ground's variation, edge wear and dust relative to its mean
     `level`, so a painted band is as patchy and dusty as the asphalt round it.
     """
-    colour = np.asarray(paint.colour) * (rgb / level)
-    return np.asarray(rgb + (colour - rgb) * cover[..., None])
+    paint = colour * (rgb / level)
+    return np.asarray(rgb + (paint - rgb) * cover[..., None])

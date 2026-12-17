@@ -30,20 +30,42 @@ class Streaks:
 
 
 @dataclass(frozen=True)
-class PaintBand:
-    """A painted strip on paved run-off right behind the kerbs (TRACKSIDE.md, section 3).
+class Stripe:
+    """One colour of a painted band, `width_m` of run-off wide.
 
-    The paint colour is the flat diffuse of the catalogue recipe `material` (one of
-    the library's `runoff_paint_*`), so the band matches what that recipe draws. It
-    covers the run-off within `width_m` of a kerb, its border soft over `edge_m`;
-    `wear` is the most paint worn back to the asphalt in patches about `wear_m` across.
+    `material` is a catalogue recipe (one of the library's `runoff_paint_*`) whose
+    flat diffuse is the paint.
     """
 
     material: str
     width_m: float
+
+
+@dataclass(frozen=True)
+class PaintBand:
+    """A painted strip on paved run-off right behind the kerbs (TRACKSIDE.md, section 3).
+
+    `stripes` are laid outward from the kerb, nearest first, so a band can be one
+    colour (green) or several side by side (Paul Ricard's blue, then red). The band
+    covers the run-off within `width_m` (the stripes' total) of a kerb; its border
+    and the seams between stripes are soft over `edge_m`; `wear` is the most paint
+    worn back to the asphalt in patches about `wear_m` across.
+    """
+
+    stripes: tuple[Stripe, ...]
     edge_m: float
     wear: float
     wear_m: float
+
+    @property
+    def width_m(self) -> float:
+        """The band's whole width: every stripe's, side by side."""
+        return sum(stripe.width_m for stripe in self.stripes)
+
+    @property
+    def materials(self) -> tuple[str, ...]:
+        """Each stripe's paint recipe, nearest the kerb first."""
+        return tuple(stripe.material for stripe in self.stripes)
 
 
 @dataclass(frozen=True)
@@ -85,6 +107,9 @@ NO_DUST = (1.0, 1.0, 1.0)
 """Dust factors that leave the colour as it is."""
 NO_TINT = NO_DUST
 """Tint factors that leave the colour as it is."""
+GREEN_BAND = PaintBand((Stripe("runoff_paint_green", 2.0),), edge_m=0.12, wear=0.35, wear_m=2.5)
+"""The default band: 2 m of green (Bahrain, Abu Dhabi, Barcelona; FIA artificial grass is
+at least 1.8 m wide)."""
 
 STYLES = (
     SurfaceStyle(
@@ -102,7 +127,7 @@ STYLES = (
             dust=(1.14, 1.08, 0.97),
             dust_m=18.0,
             streaks=Streaks(shade=0.45, length_m=16.0, width_m=0.35, cover=0.35, reach_m=9.0),
-            paint=PaintBand("runoff_paint_green", width_m=2.0, edge_m=0.12, wear=0.35, wear_m=2.5),
+            paint=GREEN_BAND,
         ),
     ),
     SurfaceStyle(

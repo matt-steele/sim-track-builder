@@ -18,7 +18,7 @@ import numpy as np
 from stb_plus.runoff.charts import GAP_TILES, Chart, ChartAtlas
 from stb_plus.runoff.field import TrackEdges, bilinear, edge_field
 from stb_plus.runoff.noise import fbm, value_noise
-from stb_plus.runoff.paint import Paint, band_cover, painted
+from stb_plus.runoff.paint import Paint, band_cover, painted, stripe_colour
 from stb_plus.runoff.style import MacroStyle
 
 CHANNELS = 4
@@ -123,7 +123,8 @@ def paint_layer(
     kerbs = edge_field(job.paint.kerbs, box)
     distance, _ = kerbs.sample(*world)
     cover = band_cover(job.paint.band, distance, world, job.seed)
-    return painted(rgb, cover, job.paint, job.style.level)
+    colour = stripe_colour(job.paint, distance)
+    return painted(rgb, cover, colour, job.style.level)
 
 
 def ground_colour(
