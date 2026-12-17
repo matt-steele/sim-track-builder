@@ -17,6 +17,9 @@ const EXTENSIONS: [(&str, &str); 3] = [
     ("image/webp", "webp"),
 ];
 
+/// Decimals kept for the photo's turn, radians.
+const ROTATION_DIGITS: i32 = 6;
+
 /// The aerial photo's description for the contract and its image file, when the track
 /// has a photo whose image is held in the save. A photo whose image the save did not
 /// hold has nothing to hand over, so it is left out.
@@ -45,9 +48,6 @@ pub fn aerial_photo(editor: &Editor, track_id: &str) -> Option<(Value, TrackFile
     });
     Some((value, TrackFile { path: file, bytes }))
 }
-
-/// Decimals kept for the photo's turn, radians.
-const ROTATION_DIGITS: i32 = 6;
 
 #[cfg(test)]
 mod tests;
