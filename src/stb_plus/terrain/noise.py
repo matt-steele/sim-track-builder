@@ -64,9 +64,9 @@ def value_noise(xs: np.ndarray, zs: np.ndarray, wavelength_m: float, seed: int) 
         weights.append(f * f * (3.0 - 2.0 * f))
     (cx, cz), (sx, sz) = cells, weights
     # Step 2: the lattice values over the covered nodes, hashed once each.
-    x0, z0 = int(cx.min()), int(cz.min())
-    nx = np.arange(x0, int(cx.max()) + 2)
-    nz = np.arange(z0, int(cz.max()) + 2)
+    x0, z0 = int(np.min(cx)), int(np.min(cz))
+    nx = np.arange(x0, int(np.max(cx)) + 2)
+    nz = np.arange(z0, int(np.max(cz)) + 2)
     lattice = lattice_value(nx[None, :], nz[:, None], seed)
     # Step 3: blend the four corners of each point's cell, along x then z.
     ix, iz = cx - x0, cz - z0
