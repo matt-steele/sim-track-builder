@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from stb_plus.core import Material, Texture
+from stb_plus.core import Material, StylePack, Texture
 from stb_plus.terrain.build import TerrainBuild
 from stb_plus.terrain.material import TerrainLook, terrain_material, terrain_textures
 from stb_plus.terrain.paint import MASK_PX, MacroFrame, layer_mask, square_frame
@@ -22,6 +22,7 @@ class TerrainPaint:
         mask: uint8 (MASK_PX, MASK_PX, 4) layer weights, row 0 at v = 0.
         material: the terrain material.
         textures: the textures it adds to the kn5.
+        pack: the style pack the land layers come from (its licence ships too).
 
     """
 
@@ -30,6 +31,7 @@ class TerrainPaint:
     mask: np.ndarray = field(repr=False)
     material: Material = field(repr=False)
     textures: list[Texture] = field(repr=False)
+    pack: StylePack = field(repr=False)
 
 
 def paint_terrain(terrain: TerrainBuild, look: TerrainLook, side: int = MASK_PX) -> TerrainPaint:
@@ -47,4 +49,5 @@ def paint_terrain(terrain: TerrainBuild, look: TerrainLook, side: int = MASK_PX)
         mask,
         terrain_material(look),
         terrain_textures(look, mask),
+        look.pack,
     )
