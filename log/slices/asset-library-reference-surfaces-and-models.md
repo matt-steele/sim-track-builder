@@ -17,4 +17,5 @@ integrate it (tickets for that are in the tracker).
 
 ## Status
 
-- PR 1: reference written (three files, sources listed).
+- PR 1 (#30): reference written (three files, sources listed).
+- PR 2: `stb_plus.library` catalogue and check, three flat paint materials, licence gate over library packs.
