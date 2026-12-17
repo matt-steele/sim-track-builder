@@ -8,6 +8,7 @@ for byte. The written folder is then read back and checked (`output_problems`).
 
 from __future__ import annotations
 
+import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,11 @@ from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import physics_meshes
 from stb_plus.build.plan import BuildPlan, prepare
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
+
+MODELS_INI = "models.ini"
+"""File an AC track folder may carry; with `<track id>.kn5` it marks an earlier export."""
+KN5_SUFFIX = ".kn5"
+"""Suffix of the main model, named after the track (and so after its folder)."""
 
 
 @dataclass(frozen=True)
@@ -75,11 +81,41 @@ def export_package(
     return ExportReport(folder, len(after.files), chunks, hidden, problems)
 
 
-def export_track(document: dict[str, Any], package_path: Path, out_root: Path) -> dict[str, Any]:
+def remove_earlier_export(out_root: Path, track_id: str, source: Path) -> bool:
+    """Deletes `out_root/<track id>/` when it holds an earlier export of that track.
+
+    `source` is the package being exported (folder or zip). Returns True when a
+    folder was removed and False when there was none. Raises FileExistsError,
+    deleting nothing, when the path is a link, a file, a folder with neither
+    `<track id>.kn5` nor `models.ini` in it (not an export, so it may be something
+    the person made), or when it is, holds or sits inside `source` (the input).
+    """
+    # Step 1: nothing there is the usual case.
+    folder = out_root / track_id
+    if not folder.exists() and not folder.is_symlink():
+        return False
+    # Step 2: never the input itself, a folder holding it, or one inside it.
+    if folder.is_symlink() or not folder.is_dir():
+        raise FileExistsError(f"{folder} is not an earlier export of {track_id}; not removing it")
+    here, given = folder.resolve(), source.resolve()
+    if here == given or here in given.parents or given in here.parents:
+        raise FileExistsError(f"{folder} is or holds the source package; not removing it")
+    # Step 3: only a folder that looks like an AC track of this id is removed.
+    if not ((folder / f"{track_id}{KN5_SUFFIX}").is_file() or (folder / MODELS_INI).is_file()):
+        raise FileExistsError(f"{folder} is not an earlier export of {track_id}; not removing it")
+    shutil.rmtree(folder)
+    return True
+
+
+def export_track(
+    document: dict[str, Any], package_path: Path, out_root: Path, replace: bool = False
+) -> dict[str, Any]:
     """Loads, conforms and exports in one call (the `stb-plus export` command).
 
     Returns a JSON-ready report: the conformance result, the export report and an
     overall `passed`. Nothing is written when the road fails the conformance check.
+    With `replace`, an earlier export of the track in `out_root` is removed first
+    (see `remove_earlier_export`); without it, an existing folder is refused.
     """
     # Step 1: the source package and the build plan.
     source = open_source(package_path)
@@ -88,6 +124,8 @@ def export_track(document: dict[str, Any], package_path: Path, out_root: Path) -
     conform = {"afterMaxM": plan.conform.after_max_m, "passed": plan.conform.passed}
     if not plan.conform.passed:
         return {"conform": conform, "export": None, "passed": False}
-    # Step 2: write and check.
+    # Step 2: clear an earlier export when asked, then write and check.
+    if replace:
+        remove_earlier_export(out_root, package.track_id, package_path)
     report = export_package(plan, package, source, out_root)
     return {"conform": conform, "export": report.as_dict(), "passed": report.passed}

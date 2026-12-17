@@ -2,6 +2,10 @@
 
 Reversible choices, newest first under each slice: date, choice, alternatives, why, and what would make us revisit it.
 
+## Tier 1 materials: textured road with baked AO in the kn5
+
+- **2026-12-17: a rebuild replaces its earlier export; the CLI asks first.** The Blender build already overwrites its `.blend`, so it now also removes `<out>/<track id>/` before writing the package; `stb-plus export` does the same only with `--replace` and otherwise still refuses. Either way only a real folder holding `<track id>.kn5` or `models.ini` is removed; anything else is refused and left alone. Supersedes the "refuses one that exists" choice below for the build. Alternatives: clear the folder in `build.sh` (needs the track id before Blender runs), or check before the Blender stage (the rerun still fails, only sooner). T-17.
+
 ## KN5 export: Cholla polished track to kn5
 
 - **2026-12-17: the export writes a folder named after the track and refuses one that exists.** AC wants the folder named after the track, and refusing keeps a stale file from an earlier run out of the package (the checks would flag it as unexpected) without deleting anything the person made. The Blender build writes it beside the `.blend`. Alternative: clear the folder first (deletes files without asking), or write a zip (AC loads folders).
