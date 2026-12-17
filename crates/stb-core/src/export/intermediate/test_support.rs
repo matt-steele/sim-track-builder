@@ -5,6 +5,7 @@ use std::sync::OnceLock;
 
 use crate::editor::{BuiltTrack, Editor, ExportDetail, open_file};
 use crate::export::{ExportSpec, Intermediate, intermediate};
+use crate::scenery::StructureKind;
 
 /// A circuit with a pit lane, kerbs, walls, areas, trees, sector lines, terrain points,
 /// curves and an imported height grid.
@@ -34,6 +35,11 @@ fn build(text: &str) -> Fixture {
     editor
         .open(open_file(text).expect("fixture reads"), 0)
         .expect("fixture opens");
+    built_from(editor)
+}
+
+/// Builds the export and contract of `editor`.
+fn built_from(editor: Editor) -> Fixture {
     let (built, detail) = editor
         .build_export_detailed(&ExportSpec::new(TEST_ID))
         .expect("fixture exports");
@@ -50,6 +56,27 @@ fn build(text: &str) -> Fixture {
 pub fn rich() -> &'static Fixture {
     static BUILT: OnceLock<Fixture> = OnceLock::new();
     BUILT.get_or_init(|| build(RICH))
+}
+
+/// The rich circuit with a grandstand and a gantry placed beside it, built once.
+pub fn with_structures() -> &'static Fixture {
+    static BUILT: OnceLock<Fixture> = OnceLock::new();
+    BUILT.get_or_init(|| {
+        let mut editor = Editor::default();
+        editor
+            .open(open_file(RICH).expect("fixture reads"), 0)
+            .expect("fixture opens");
+        // Beside the road: the first structure sits at the first sample, the second a
+        // long way out on no ground.
+        let at = editor.layout().samples[0].pose;
+        editor
+            .add_structure(StructureKind::Grandstand, (at.x + 40.0, -at.y + 40.0), 1)
+            .expect("placed");
+        editor
+            .add_structure(StructureKind::Gantry, (40_000.0, 40_000.0), 2)
+            .expect("placed");
+        built_from(editor)
+    })
 }
 
 /// The open hill climb, built once.

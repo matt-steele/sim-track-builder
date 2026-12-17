@@ -141,6 +141,7 @@ impl Editor {
         let spec = self.with_land(spec, road, surface)?;
         let spec = self.with_walls(spec, surface)?;
         let spec = self.with_trees(spec)?;
+        let spec = self.with_structures(spec);
         let spec = self.with_timing(spec, road);
         Ok(self.with_corner_sections(spec, road))
     }

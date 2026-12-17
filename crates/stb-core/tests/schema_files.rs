@@ -7,9 +7,9 @@ use std::path::PathBuf;
 /// The folder holding every published version of the schema.
 const SCHEMA_DIR: &str = "../../docs/schema/stb-intermediate";
 /// The versions published so far, oldest first.
-const VERSIONS: [&str; 2] = ["0.1.0", "0.1.1"];
+const VERSIONS: [&str; 3] = ["0.1.0", "0.1.1", "0.1.2"];
 /// The newest version, the one the exporter writes.
-const LATEST: &str = "0.1.1";
+const LATEST: &str = "0.1.2";
 
 /// Reads a JSON file under the schema folder.
 fn read_json(relative: &str) -> Value {
