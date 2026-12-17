@@ -10,11 +10,8 @@ use stb_core::export::{ExportSpec, write_files};
 mod common;
 use common::{TEXTURE_SIDE, assert_warnings, validate};
 
-/// The warnings this circuit has: its walls use AC's built-in surface, and the ideal line is not written yet.
-const WARNINGS: [&str; 2] = [
-    "warning: data/surfaces.ini: meshes use AC's built-in WALL",
-    "warning: data/ideal_line.ai: missing",
-];
+/// The warning this circuit has: its walls use AC's built-in surface.
+const WARNINGS: [&str; 1] = ["warning: data/surfaces.ini: meshes use AC's built-in WALL"];
 
 #[test]
 fn a_file_saved_with_a_chicane_opens_as_corners_and_exports_clean() {

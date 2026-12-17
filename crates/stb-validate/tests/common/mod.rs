@@ -9,17 +9,11 @@ use stb_validate::{Report, Severity, TrackFolder, Validator};
 pub const TEXTURE_SIDE: u32 = 16;
 /// The warning for walls' built-in `WALL` surface (to confirm with Formula Libre).
 pub const WALL_WARNING: &str = "warning: data/surfaces.ini: meshes use AC's built-in WALL";
-/// Warnings every export has today: the Time Attack prerequisites we do not write yet.
-pub const TIME_ATTACK_WARNINGS: [&str; 2] = [
-    "warning: ai/pit_lane.ai: missing",
-    "warning: data/ideal_line.ai: missing",
-];
+/// Warnings every circuit export without a pit lane has today: the Time Attack
+/// prerequisite it does not write.
+pub const TIME_ATTACK_WARNINGS: [&str; 1] = ["warning: ai/pit_lane.ai: missing"];
 /// Warnings of an export with land, which has the boundary wall (T-091) as well.
-pub const EXPORT_WARNINGS: [&str; 3] = [
-    WALL_WARNING,
-    TIME_ATTACK_WARNINGS[0],
-    TIME_ATTACK_WARNINGS[1],
-];
+pub const EXPORT_WARNINGS: [&str; 2] = [WALL_WARNING, TIME_ATTACK_WARNINGS[0]];
 
 /// Validates a folder with every built-in check.
 pub fn validate(folder: &Path) -> Report {
@@ -41,4 +35,4 @@ pub fn assert_warnings(report: &Report, expected: &[&str]) {
 }
 
 /// Warnings of an export with land and a pit lane: `pit_lane.ai` is then written.
-pub const PIT_EXPORT_WARNINGS: [&str; 2] = [WALL_WARNING, TIME_ATTACK_WARNINGS[1]];
+pub const PIT_EXPORT_WARNINGS: [&str; 1] = [WALL_WARNING];

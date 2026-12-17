@@ -41,6 +41,7 @@
 
 - Recheck of PR #447 on Matt's PC: practice, hotlap and race start on the grid and a timed run registers (the live timer shows nothing on an A-to-B track; AC limit, unconfirmed). **Hotlap challenge (Time Attack) still crashes** in `TimeAttack::TimeAttack` -> `evaluateTimeFromTrackSpline`, after "NO IDEAL LINE FOUND".
 - Next slice (fresh thread): decode `data/ideal_line.ai` (version 3, see `AC1_FORMAT_NOTES.md`), write it for every export, validate, ask Matt to retest. Time-boxed; fallback is to mark Time Attack unsupported on point-to-point tracks (see DECISIONS.md).
+- **Fix (17 Dec, continuation thread):** every export now writes `data/overlays.ini`, the hotlap challenge's three checkpoints (`scene::time_attack_checkpoints`, `acdata::overlays_ini`, written by `export/files/session.rs`). `ideal_line.ai` is decoded (`AC1_FORMAT_NOTES.md`) but not written: AC builds it from the AI line. Needs Matt's recheck of hotlap challenge on Aurelia Hillclimb (fresh zip in the project files' `ac-test-2026-12-17/`). If it still crashes, mark hotlap challenge unsupported on point-to-point tracks.
 
 ## Follow-ups
 
