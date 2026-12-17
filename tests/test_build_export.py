@@ -18,6 +18,7 @@ from stb_plus.build import (
     output_problems,
     physics_meshes,
     prepare,
+    remove_earlier_export,
 )
 from stb_plus.build.output_check import coverage_problems, road_problems
 from stb_plus.core import load_package, open_source, read_kn5
@@ -148,3 +149,38 @@ def test_export_track_reports_a_passing_export(tmp_path):
     json.dumps(report)
     written = read_kn5((tmp_path / "out" / "demo" / "demo.kn5").read_bytes())
     assert written.root.children[-1].name == ROAD_GROUP
+
+
+def test_export_track_replaces_an_earlier_export_only_when_asked(tmp_path):
+    # T-17: a second build into the same folder must work (FR-13).
+    source = write_folder(tmp_path / "src" / "demo", package_files())
+    out = tmp_path / "out"
+    assert export_track(_document(), source, out)["passed"] is True
+    (out / "demo" / "stale.txt").write_text("from an older run")
+    with pytest.raises(FileExistsError):
+        export_track(_document(), source, out)
+    report = export_track(_document(), source, out, replace=True)
+    assert report["passed"] is True, report
+    assert not (out / "demo" / "stale.txt").exists()
+
+
+def test_remove_earlier_export_removes_only_an_export(tmp_path):
+    out = tmp_path / "out"
+    assert remove_earlier_export(out, "demo") is False
+    # A folder with neither the main kn5 nor models.ini is not an export.
+    (out / "demo").mkdir(parents=True)
+    (out / "demo" / "notes.txt").write_text("mine")
+    with pytest.raises(FileExistsError, match="not an earlier export"):
+        remove_earlier_export(out, "demo")
+    assert (out / "demo" / "notes.txt").exists()
+    # A file in its place is refused too.
+    (out / "other").write_text("a file")
+    with pytest.raises(FileExistsError):
+        remove_earlier_export(out, "other")
+    # The main kn5, or models.ini alone, marks an export.
+    (out / "demo" / "demo.kn5").write_bytes(b"")
+    assert remove_earlier_export(out, "demo") is True
+    assert not (out / "demo").exists()
+    (out / "demo").mkdir()
+    (out / "demo" / "models.ini").write_text("")
+    assert remove_earlier_export(out, "demo") is True

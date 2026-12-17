@@ -36,8 +36,8 @@ Each folder under `src/stb_plus/` is a category with one public entry point (its
 | Run every CI gate before pushing | `scripts/check-all.sh` (`--fast` skips tests, `--list` lists gates) |
 | Validate a document | `stb-plus validate path/to/doc.json` |
 | Summarise an export | `stb-plus inspect contract/fixtures/ac-export/cholla_ridge_ac.zip` |
-| Export the polished AC package | `stb-plus export DOC.json PACKAGE.zip out/` (writes and checks `out/<track id>/`; refuses an existing folder) |
-| Build a .blend headlessly | `scripts/blender/build.sh DOC.json PACKAGE.zip out/track.blend` (fetches the pinned Blender into `.blender/`; `BLENDER=` to use another; also writes the package to `out/<track id>/`) |
+| Export the polished AC package | `stb-plus export DOC.json PACKAGE.zip out/` (writes and checks `out/<track id>/`; refuses an existing folder unless `--replace`) |
+| Build a .blend headlessly | `scripts/blender/build.sh DOC.json PACKAGE.zip out/track.blend` (fetches the pinned Blender into `.blender/`; `BLENDER=` to use another; also writes the package to `out/<track id>/`, replacing an earlier run's) |
 
 ## Rules that CI enforces
 

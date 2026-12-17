@@ -2,7 +2,7 @@
 
     stb-plus validate DOCUMENT.json [--contract DIR]
     stb-plus inspect TRACK_FOLDER_OR_ZIP
-    stb-plus export DOCUMENT.json TRACK_FOLDER_OR_ZIP OUT_DIR [--contract DIR]
+    stb-plus export DOCUMENT.json TRACK_FOLDER_OR_ZIP OUT_DIR [--contract DIR] [--replace]
 
 Exit codes: 0 pass, 1 the input failed a check, 2 the command could not run.
 """
@@ -43,6 +43,9 @@ def build_parser() -> argparse.ArgumentParser:
     export.add_argument("package", type=Path)
     export.add_argument("out", type=Path, help="folder that receives <track id>/")
     export.add_argument("--contract", type=Path, default=DEFAULT_CONTRACT)
+    export.add_argument(
+        "--replace", action="store_true", help="remove an earlier export of the track first"
+    )
     return parser
 
 
@@ -91,7 +94,7 @@ def run_inspect(package_path: Path, out: TextIO) -> int:
 def run_export(args: argparse.Namespace, out: TextIO) -> int:
     """Validates the document, then writes and checks the polished package.
 
-    `args` carries `document`, `package`, `out` and `contract`. Prints the report as
+    `args` carries `document`, `package`, `out`, `contract` and `replace`. Prints the report as
     JSON; the exit code says whether the document, the road and the output passed.
     """
     # Step 1: an invalid document stops the export before anything is written.
@@ -99,6 +102,6 @@ def run_export(args: argparse.Namespace, out: TextIO) -> int:
         return EXIT_FAILED
     # Step 2: build, write and check; the report is the command's output.
     document = json.loads(args.document.read_text(encoding="utf-8"))
-    report = export_track(document, args.package, args.out)
+    report = export_track(document, args.package, args.out, args.replace)
     out.write(json.dumps(report, indent=2) + "\n")
     return EXIT_OK if report["passed"] else EXIT_FAILED

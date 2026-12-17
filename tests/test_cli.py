@@ -87,3 +87,23 @@ def test_export_prints_the_report_and_exits_by_its_verdict(tmp_path, monkeypatch
     code, text = run(*argv)
     assert code == EXIT_OK
     assert '"passed": true' in text
+
+
+def test_export_passes_replace_through(tmp_path, monkeypatch):
+    # T-17: `--replace` reaches export_track; without it the default is to refuse.
+    seen = []
+    monkeypatch.setattr(
+        "stb_plus.cli.export_track", lambda *args: seen.append(args[-1]) or {"passed": True}
+    )
+    package = write_zip(tmp_path / "demo_ac.zip", package_files())
+    base = (
+        "export",
+        str(EXAMPLE),
+        str(package),
+        str(tmp_path / "out"),
+        "--contract",
+        str(CONTRACT),
+    )
+    assert run(*base)[0] == EXIT_OK
+    assert run(*base, "--replace")[0] == EXIT_OK
+    assert seen == [False, True]
