@@ -4,8 +4,9 @@ Each check tests a consequence, not the code that produced it: physics meshes ke
 every byte but the two render flags, nothing else in the editor's kn5 changed, the
 hidden road is covered by the polished road, every mesh fits AC1's limits, the
 polished road is graphics only and drawn with a stock shader whose textures are all
-embedded and readable, every other file is copied unchanged, and the files the
-export adds (pack licences) are there as written.
+embedded and readable, every other file is copied unchanged, the files the
+export adds (pack licences) are there as written, and nothing breaks a confirmed
+capability of a loader profile (`stb_plus.compat`).
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from stb_plus.build.physics import (
     physics_meshes,
 )
 from stb_plus.build.road_look import STOCK_SHADERS
+from stb_plus.compat import profile_problems
 from stb_plus.core import (
     BUILTIN_SURFACES,
     MAX_MESH_VERTICES,
@@ -55,6 +57,8 @@ def output_problems(
     problems += unchanged_node_problems(before, after, replaced)
     problems += road_problems(after, [m for m in meshes if m.node.name in replaced])
     problems += file_problems(before, after, added)
+    # Step 3: what every loader profile confirms it reads (FR-14).
+    problems += profile_problems(after)
     return problems
 
 

@@ -12,10 +12,11 @@
 ## Status
 
 - PR 1: both profiles load; every shader in the four fixture exports is in the Formula Libre list, which is a subset of the AC1 list, which covers every shader the road's output check accepts.
+- PR 2: `stb-plus compat` passes all four fixture exports and the polished Cholla r2 export with no findings against either profile. A non-stock shader is an AC1 error (and fails the export); a stock shader past the editor's four, LOD distances, a second model or `extension/` files are Formula Libre warnings only. Proven on altered packages in `tests/test_compat_check.py`.
 
 ## For Matt (T-11)
 
-Formula Libre's profile is a guess, every value `confirmed: false`. To settle it, say for Formula Libre:
+Matt, 17 Dec: unknown, build only to the AC spec for now. AC1 is the only profile that fails an export; Formula Libre's stays a guess (every value `confirmed: false`, warnings only). When it is known, say for Formula Libre:
 
 - which AC1 shaders it draws (the editor uses `ksPerPixel`, `ksPerPixelMultiMap_NMDetail`, `ksMultilayer_fresnel_nm`, `ksTree`), and whether the detail blend matches AC1;
 - whether it reads `models.ini` (more than one kn5) and each mesh's LOD distances;

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from builders import package_files, write_zip
+from builders import package_files, string, write_zip
 from stb_plus import __version__
 from stb_plus.cli import EXIT_ERROR, EXIT_FAILED, EXIT_OK, main
 
@@ -107,3 +107,37 @@ def test_export_passes_replace_through(tmp_path, monkeypatch):
     assert run(*base)[0] == EXIT_OK
     assert run(*base, "--replace")[0] == EXIT_OK
     assert seen == [False, True]
+
+
+def test_compat_passes_the_editors_export_against_every_profile():
+    code, text = run("compat", str(CONTRACT / "fixtures" / "ac-export" / "cholla_ridge_ac.zip"))
+    assert code == EXIT_OK
+    assert "cholla_ridge_ac.zip passes ac1: 0 errors, 0 warnings" in text
+    assert "cholla_ridge_ac.zip passes formula_libre: 0 errors, 0 warnings" in text
+
+
+def test_compat_prints_unconfirmed_warnings_and_still_passes(tmp_path):
+    # The demo meshes carry a LOD distance, which only the provisional profile flags.
+    code, text = run("compat", str(write_zip(tmp_path / "demo_ac.zip", package_files())))
+    assert code == EXIT_OK
+    assert "warning: [formula_libre] lods: 3 meshes have LOD distances" in text
+    assert "(unconfirmed)" in text
+    assert "passes formula_libre: 0 errors, 1 warnings" in text
+
+
+def test_compat_fails_on_a_shader_ac1_does_not_read(tmp_path):
+    files = package_files()
+    files["demo.kn5"] = files["demo.kn5"].replace(string("ksPerPixel"), string("ksCustomGlass"))
+    path = write_zip(tmp_path / "demo_ac.zip", files)
+    code, text = run("compat", str(path), "--profile", "ac1")
+    assert code == EXIT_FAILED
+    assert "error: [ac1] shaders: ksCustomGlass is not read" in text
+    assert "demo_ac.zip fails ac1: 1 errors, 0 warnings" in text
+    assert "formula_libre" not in text
+
+
+def test_compat_refuses_an_unknown_profile(tmp_path):
+    path = write_zip(tmp_path / "demo_ac.zip", package_files())
+    code, text = run("compat", str(path), "--profile", "nope")
+    assert code == EXIT_ERROR
+    assert "error: no profile named nope" in text
