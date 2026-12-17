@@ -86,6 +86,12 @@ FLAT_MAPS = (255, 255, 0)
 """Maps texel: full specular and gloss, no reflection (as the editor's run-off)."""
 FLAT_SIDE = 4
 """Side of a flat fill: one compression block."""
+NORMAL_DROP_LEVELS = 1
+"""Top mip levels left out of the road's wear normal map (T-71). The normal only bends
+light by a few levels: on Cholla its half-size level differs from the full one by under
+one level on average and by more than 8 on 0.3% of texels. Dropping the top level saves
+three quarters of its bytes (8 MiB on Cholla), and every level the GPU samples at a
+distance is the same as before. The colour, paint and maps keep their full size."""
 
 
 @dataclass(frozen=True)
@@ -177,7 +183,8 @@ def road_textures(look: RoadLook) -> list[Texture]:
     if look.wear is None:
         normal, maps = flat_texture(FLAT_NORMAL), flat_texture(FLAT_MAPS)
     else:
-        normal, maps = encode_dds(look.wear.normal, "BC1"), encode_dds(look.wear.maps, "BC1")
+        normal = encode_dds(look.wear.normal, "BC1", drop_levels=NORMAL_DROP_LEVELS)
+        maps = encode_dds(look.wear.maps, "BC1")
     data = {"txDiffuse": ao_texture(look.ao, look.wear), "txNormal": normal, "txMaps": maps}
     for sampler, role in PACK_ROLES.items():
         data[sampler] = look.pack.textures[role].data

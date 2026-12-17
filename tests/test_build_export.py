@@ -60,6 +60,11 @@ def test_export_writes_every_file_and_passes(exported):
     )
     assert list(added) == ["LICENSES/tier1_asphalt.txt", "extension/ext_config.ini"]
     assert output_problems(before, after, HIDDEN, added) == []
+    # T-71: the report gives each kn5's size and what the texture trim saved.
+    budget = report.as_dict()["budget"]
+    kn5 = report.folder / next(iter(budget["kn5Bytes"]))
+    assert budget["kn5Bytes"] == {kn5.name: kn5.stat().st_size}
+    assert budget["trimmedTextureBytes"] >= 0
 
 
 def test_export_writes_the_csp_config_for_the_polished_road(exported):
