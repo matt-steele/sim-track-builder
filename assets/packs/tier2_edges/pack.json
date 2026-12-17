@@ -52,8 +52,9 @@
         "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/granular_concrete/granular_concrete_nor_dx_1k.png",
         "md5": "97e3624d7b3335ddbb35eb05ac20b8ab"
       },
-      "sha256": "cc302b7210cd31fd56f0ee481a692e214880550abef0413dd639e4490da1a4ba",
-      "gain": 1.0
+      "sha256": "8feb1af3be1667d7899cb35517a90a530a87fc4260e971d9e7375a81b6e74d36",
+      "gain": 1.0,
+      "normalMap": true
     },
     {
       "role": "concrete",
@@ -83,8 +84,9 @@
         "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/plaster_grey_04/plaster_grey_04_nor_dx_1k.png",
         "md5": "2af89854bff38270b59462ec3de19254"
       },
-      "sha256": "feaae3cc3b3b720a68cf9d5441d3e0e5ea5dc7899b7b1f1a8cf18793cece3707",
-      "gain": 1.0
+      "sha256": "3dc6074693707b8512a37e872030a66f697f8358332ef1a7ed828cd3334e2ca3",
+      "gain": 1.0,
+      "normalMap": true
     },
     {
       "role": "steel",
@@ -128,8 +130,9 @@
         "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rusty_metal_sheet/rusty_metal_sheet_nor_dx_1k.png",
         "md5": "5c80ea49bc4ce73b9af99092a84556d4"
       },
-      "sha256": "b11f0de19edd782ecfa3a0a0abe0569caf6f40ccfd9a750c5ee9a9ea0d658b1b",
-      "gain": 1.0
+      "sha256": "6f5bc595a2cb00bcde7d130b5b199333fef78f3b474f3fc94a8bc17afc961438",
+      "gain": 1.0,
+      "normalMap": true
     },
     {
       "role": "tyres",
@@ -190,8 +193,9 @@
         "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rubberized_track/rubberized_track_nor_dx_1k.png",
         "md5": "4d2c73ba31a2c3982c2099c7d5a610ef"
       },
-      "sha256": "bb49ee03ad164f6f57eeecb0b83ccbbd449558d943bc1f460b1f0b2f1383255b",
-      "gain": 1.0
+      "sha256": "e46c2327d59d1f48d6bc039754b4924151944bdcd204745e246c45777994890b",
+      "gain": 1.0,
+      "normalMap": true
     },
     {
       "role": "fence",
