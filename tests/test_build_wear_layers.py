@@ -1,6 +1,7 @@
 """Wear layers (Road surface slice; FR-9): rubber, marbles, dust, paving lanes and tone."""
 
 import numpy as np
+import pytest
 
 from stb_plus.build import wear_layers as layers
 from test_build_wear_paint import block
@@ -9,19 +10,73 @@ from test_build_wear_paint import block
 def loads(b, **given):
     """Per-row loads for block `b`: zero g, 40 m/s and a left turn unless `given`."""
     values = {"cornering": 0.0, "braking": 0.0, "accel": 0.0, "speed": 40.0, "turn": 1.0} | given
+    values.setdefault("brake_zone", values["braking"])
     return {name: np.full_like(b.s, value) for name, value in values.items()}
 
 
-def test_rubber_peaks_on_the_wheel_tracks_and_grows_with_load():
+def _strip(b, **given):
+    """Mean rubber across the road (one value per column), streaks averaged out."""
+    return layers.rubber(b, loads(b, **given)).mean(axis=0)
+
+
+def _runs(profile, level):
+    """Number of separate stretches of `profile` above `level`."""
+    above = profile > level
+    return int(np.sum(above[1:] & ~above[:-1]) + above[0])
+
+
+def test_cruising_wheels_merge_into_one_broad_band_on_the_line():
     b = block()
-    cruise = layers.rubber(b, loads(b))
-    hard = layers.rubber(b, loads(b, braking=1.2))
-    row = cruise[0]
-    peak = b.x[0][row.argmax()]
-    assert abs(abs(peak - 4.0) - layers.WHEEL_OFFSET_M) < 0.1
-    assert row.max() <= layers.RUBBER_BASE + 1e-9
-    assert hard.max() > 0.8
-    assert row[b.x[0] > 9.0].max() < 0.05
+    profile = _strip(b, speed=20.0)
+    assert _runs(profile, 0.6 * profile.max()) == 1
+    assert np.average(b.x[0], weights=profile) == pytest.approx(4.0, abs=0.2)
+    assert profile.max() <= layers.RUBBER_BASE * 1.3
+    assert profile[b.x[0] > 9.0].max() < 0.05
+
+
+def test_a_straight_with_no_turn_still_has_a_wheel_each_side():
+    b = block()
+    straight = _strip(b, speed=20.0, turn=0.0)
+    bent = _strip(b, speed=20.0, turn=1.0)
+    assert straight.max() <= layers.RUBBER_BASE * 1.3
+    assert straight.max() == pytest.approx(bent.max(), rel=0.15)
+
+
+def test_a_hard_corner_lays_one_narrow_strip_under_the_outside_wheels():
+    b = block()
+    left = _strip(b, cornering=1.4, turn=1.0)
+    right = _strip(b, cornering=1.4, turn=-1.0)
+    x = b.x[0]
+    assert _runs(left, 0.5 * left.max()) == 1
+    assert x[left.argmax()] == pytest.approx(4.0 - layers.HALF_TRACK_M, abs=0.3)  # outside: right
+    assert x[right.argmax()] == pytest.approx(4.0 + layers.HALF_TRACK_M, abs=0.3)
+    assert left[x > 4.0].max() < 0.1 * left.max()  # the inside wheel is unloaded
+    cruise = _strip(b, speed=20.0)
+    assert (left > 0.5 * left.max()).sum() < (cruise > 0.5 * cruise.max()).sum() / 2
+
+
+def test_the_strip_narrows_as_the_line_gets_more_critical():
+    b = block()
+    widths = []
+    for g in (0.5, 0.9, 1.4):
+        profile = _strip(b, cornering=g)
+        widths.append((profile > 0.5 * profile.max()).sum())
+    assert widths[0] > widths[1] > widths[2]
+
+
+def test_braking_is_a_gradient_along_the_road_not_two_tracks():
+    b = block()
+    zone = np.linspace(0.0, 1.2, len(b.s))[:, None] * np.ones_like(b.x)
+    out = layers.rubber(b, loads(b, braking=1.2) | {"brake_zone": zone})
+    across = out.mean(axis=0)
+    assert _runs(across, 0.6 * across.max()) == 1
+    along = out[:, np.abs(b.x[0] - 4.0) < 0.3].mean(axis=1)
+    assert along[-100:].mean() > along[:100].mean() + 0.3
+
+
+def test_exit_throttle_adds_rubber_on_the_line():
+    b = block()
+    assert _strip(b, accel=0.8).max() > _strip(b).max() + 0.2
 
 
 def test_marbles_lie_outside_the_line_in_hard_corners():

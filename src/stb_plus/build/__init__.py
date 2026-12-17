@@ -90,6 +90,7 @@ from stb_plus.build.terrain_plan import (
     terrain_objects,
     terrain_sources,
 )
+from stb_plus.build.wear_loads import Drive, LoadField
 from stb_plus.build.wear_maps import NEUTRAL, WEAR_PX, WearMaps, road_wear
 
 __all__ = [
@@ -114,11 +115,13 @@ __all__ = [
     "ChoiceError",
     "ChoiceLists",
     "ConformReport",
+    "Drive",
     "EdgeBuild",
     "EdgeLook",
     "ExportOptions",
     "ExportReport",
     "GroundExtras",
+    "LoadField",
     "Markings",
     "MeshData",
     "PhysicsMesh",
