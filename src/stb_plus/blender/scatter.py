@@ -55,14 +55,14 @@ def material_for(plan: BuildPlan, role: str) -> bpy.types.Material:
     material.use_nodes = True
     nodes, links = material.node_tree.nodes, material.node_tree.links
     image = nodes.new("ShaderNodeTexImage")
-    image.image = _packed_image(name, plan.scatter.pack.style.textures[role].data)
+    image.image = packed_image(name, plan.scatter.pack.style.textures[role].data)
     shader = nodes["Principled BSDF"]
     shader.inputs["Roughness"].default_value = ROUGHNESS
     links.new(image.outputs["Color"], shader.inputs["Base Color"])
     return material
 
 
-def _packed_image(name: str, dds: bytes) -> bpy.types.Image:
+def packed_image(name: str, dds: bytes) -> bpy.types.Image:
     """A Blender image from DDS bytes, packed into the file."""
     # why: Blender loads images only from a path; the temporary file goes once packed.
     with tempfile.TemporaryDirectory() as folder:
