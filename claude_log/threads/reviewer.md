@@ -1,7 +1,7 @@
 # Reviewer thread handoff
 
-**Updated:** 2026-12-17 12:10 UTC
-**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueVUU4cauVQuLn2GdTkvNgxzh ("CODE REVIEW AND MERGE", fifth thread of 2026-12-17)
+**Updated:** 2026-12-17 12:55 UTC
+**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueVUU4cauVQuLn2GdTkvNgxzh ("CODE REVIEW AND MERGE", fifth thread of 2026-12-17; cycled at 15 / 15, replaced by the next reviewer thread)
 
 ## Standing instructions
 
@@ -16,8 +16,10 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 
 ## Current state
 
-- PRs merged by this thread (fifth reviewer thread of 2026-12-17): 12 / 15. Merged: handoff note #429, structures collision #416 (T-047), export problems with their place on the lap #427 (T-256 to T-258), tester installers and release workflow #424 (CI-permission read: read-only token except the tag-only publish job, no secrets, downloads pinned by SHA-256), aerial photo in the Blender packet #420 (schema 0.1.3, carries `collides`) and its nits #433, pit lanes squeezed onto short straights #434 (T-263, T-214 wording), place structures from the 3D view #435 (T-251), wrap-ups #430, #431, #432, #436.
-- Open queue: none at this update. Wrap-ups may still arrive from the pit (#434) thread; this note's PR.
+- PRs merged by this thread (fifth reviewer thread of 2026-12-17): 15 / 15 (done). Merged: handoff notes #429 and #438, structures collision #416 (T-047), export problems with their place on the lap #427 (T-256 to T-258), tester installers and release workflow #424 (CI-permission read: read-only token except the tag-only publish job, no secrets, downloads pinned by SHA-256), aerial photo in the Blender packet #420 (schema 0.1.3, carries `collides`) and its nits #433, pit lanes squeezed onto short straights #434 (T-263, T-214 wording), place structures from the 3D view #435 (T-251), structures on bridges 1/3 #440 (T-253), wrap-ups #430, #431, #432, #436, #437.
+- Open queue at handoff, for the next reviewer:
+  - This note's PR: merge it first.
+  - **Scenery: structures on bridges and the pit road** (T-253): #441 (2/3, editor switch) then #442 (3/3, inspector checkbox). Both reviewed (COMMENT, no findings) at heads 8871c11 and d2ec36f. Retarget #441 to `main` (done at handoff if it showed as needed; a 422 is harmless), check the head sha is still the reviewed one, merge when green, then retarget and merge #442. Skim any commits added after those heads.
 - Follow-up nits from the fifth thread's reviews (logged in slice notes, not blocking): `export_problems` runs on every panel refresh (about 8 ms on Cholla Ridge, release); problem places count from the layout start while sector UI counts from the timing line; `StructurePicker.FOOT_SINK_M` copies `STRUCTURE_SINK_M` (NFR-18); `choco install innosetup` is unpinned; `STB_PUBLISHER` is a personal name in the Windows installer.
 - Follow-up nits from the fourth thread's reviews (not blocking): `PitWarning::fmt_no_room` matches its own variant with an impossible `else`; `GlobalDialog.show` writes the shrunk size back so a dialog never grows again in a bigger window; `quiet_catch` silences every panic in the land build, not only spade's; schema README says an optional field is a minor bump but 0.1.1 and 0.1.2 were patch bumps.
 - Review habits added this thread:
