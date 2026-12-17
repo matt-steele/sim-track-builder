@@ -17,7 +17,7 @@ const TOO_CLOSE: &str = "click further along the road for the wall's end";
 /// How far along the road a dragged wall end may move in one step, metres (T-153).
 /// The end follows the pointer only along the stretch it is on, so passing close to a
 /// different road (an infield road, the other leg of a hairpin) never snaps it across.
-const DRAG_REACH_M: f64 = 300.0;
+pub(super) const DRAG_REACH_M: f64 = 300.0;
 /// How far from a new wall's first click its second may land along the road, metres.
 const ADD_REACH_M: f64 = 1500.0;
 
@@ -90,7 +90,7 @@ impl Session {
 
     /// The centreline distance of wall `id`'s `end`, or `None` for an unknown wall or
     /// an end whose element is gone.
-    fn wall_end_s(&self, id: &str, end: WallEnd) -> Option<f64> {
+    pub(super) fn wall_end_s(&self, id: &str, end: WallEnd) -> Option<f64> {
         let doc = self.editor.document();
         let wall = doc.walls().iter().find(|w| w.id == id)?;
         let station = match end {

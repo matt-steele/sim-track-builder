@@ -2,7 +2,7 @@
 
 **Done when:** godot unit run reports no leaked instances or RIDs at exit and the allowlist has no leak entries
 
-**Status:** in progress
+**Status:** merged (PR #381)
 
 ## What exists now
 
