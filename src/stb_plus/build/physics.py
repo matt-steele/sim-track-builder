@@ -16,6 +16,7 @@ import numpy as np
 from stb_plus.core import (
     BUILTIN_SURFACES,
     Node,
+    PlacedModel,
     SurfaceIndex,
     TrackPackage,
     classify_mesh,
@@ -47,12 +48,25 @@ class PhysicsMesh:
         return np.asarray((np.c_[local, np.ones(len(local))] @ self.world)[:, :3])
 
 
+def require_origin(model: PlacedModel) -> None:
+    """Refuse a model placed away from the origin, until placement is applied.
+
+    The build reads world positions from the kn5 alone; a models.ini POSITION or
+    ROTATION other than zero would put meshes in the wrong place without a word.
+    """
+    if any(model.position) or any(model.rotation):
+        raise ValueError(f"{model.file}: non-zero POSITION or ROTATION is not supported yet")
+
+
 def physics_meshes(package: TrackPackage) -> list[PhysicsMesh]:
     """Every physics mesh in the package, in node order."""
     keys = tuple(s.values["KEY"] for s in package.surfaces if "KEY" in s.values)
     keys += BUILTIN_SURFACES
     found = []
     for model in package.models:
+        # Step 1: only models at the origin, since placement is not applied.
+        require_origin(model)
+        # Step 2: keep the mesh nodes whose names mark them as physics.
         for node, world in model.kn5.root.walk():
             if node.mesh is None:
                 continue
@@ -63,8 +77,17 @@ def physics_meshes(package: TrackPackage) -> list[PhysicsMesh]:
 
 
 def physics_manifest(meshes: list[PhysicsMesh]) -> dict[str, str]:
-    """Mesh name to record SHA-256, for the passthrough check."""
-    return {mesh.node.name: mesh.record_sha256 for mesh in meshes}
+    """Mesh name to record SHA-256, for the passthrough check.
+
+    Names must be unique: the output is matched to the input by name, so two meshes
+    with one name would collapse and a change to either could go unseen.
+    """
+    manifest: dict[str, str] = {}
+    for mesh in meshes:
+        if mesh.node.name in manifest:
+            raise ValueError(f"duplicate physics mesh name {mesh.node.name}")
+        manifest[mesh.node.name] = mesh.record_sha256
+    return manifest
 
 
 def driving_surface(
