@@ -134,6 +134,7 @@ def chore_open(args: argparse.Namespace, api: Api) -> list[str]:
         f"opened #{number} ({head} -> {args.base})",
         *notes,
         f"next: message the reviewer thread now: #{number} opened{order}",
+        f"next: subscribe to #{number}'s activity now (red CI wakes you: fix and push, no waiting)",
     ]
 
 

@@ -134,6 +134,7 @@ Project-specific rules belong in the project's own instructions, which override 
 - Before a PR goes to the human for review, the agent runs its own bug-focused review of the diff (correctness, edge cases, leaks, broken standards) and fixes what it finds.
 - All CI checks must be green before asking for review.
 - Never rewrite history on someone else's branch. Never merge your own PR without the human's go-ahead.
+- The author owns its PR's CI until merge: subscribe to the PR's activity right after opening it, and on red CI fix and push at once. Never wait for the reviewer to ask; a dev thread waiting on the reviewer and a reviewer waiting on a red PR stalls both.
 
 ## Definition of done
 
