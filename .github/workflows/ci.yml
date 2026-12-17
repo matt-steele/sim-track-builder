@@ -70,12 +70,21 @@ jobs:
         run: |
           python -m stb_plus.visual out/visual/actual tests/visual/goldens/cholla_ridge \
             --diff out/visual/diff
+      # Smoke test of the textured previews (T-75): every view renders from the
+      # exported package, small and with one sample to keep the job short.
+      - name: Render textured previews of the package
+        run: |
+          scripts/blender/preview.sh \
+            contract/fixtures/cholla_ridge_r2/cholla_ridge.stb-intermediate.json \
+            out/cholla_ridge out/preview --size 320x180 --samples 1
       - name: Upload the visual check's pictures and diffs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: visual-check
-          path: out/visual/
+          path: |
+            out/visual/
+            out/preview/
           if-no-files-found: warn
       - name: Upload the .blend and its report
         if: always()
@@ -99,4 +108,5 @@ jobs:
             !out/*.blend1
             !out/*.report.json
             !out/visual/
+            !out/preview/
           if-no-files-found: warn
