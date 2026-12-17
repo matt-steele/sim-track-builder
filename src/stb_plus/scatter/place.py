@@ -20,6 +20,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from stb_plus.scatter.bands import BandMix, MixLookup, pick_variants, share_of
 from stb_plus.scatter.nearest_points import nearest
 from stb_plus.scatter.probe import GroundProbe
 from stb_plus.scatter.rules import ScatterRule, ScatterSettings
@@ -61,6 +62,8 @@ class Site:
         classes_at: land cover at x, z; None when there is none (every class allowed).
         in_band: the document's tree bands, for rules placed in bands only; None when
             the track has none.
+        band_mix: each band's density and species mix, for rules that follow them; None
+            when the track has no bands.
 
     """
 
@@ -71,6 +74,7 @@ class Site:
     walls: np.ndarray
     classes_at: ClassLookup | None = None
     in_band: BandLookup | None = None
+    band_mix: MixLookup | None = None
 
 
 @dataclass(frozen=True)
@@ -115,10 +119,16 @@ def place_rule(rule: ScatterRule, settings: ScatterSettings, site: Site) -> Plac
         # why: candidates were drawn at the densest class's rate; thin each to its own.
         weight = rule.weight_of(site.classes_at(draws[:, 0], draws[:, 1]))
         keep &= draws[:, 5] < weight / boost
+    mix = site.band_mix(nearest_edge, distance) if rule.species and site.band_mix else None
+    if mix is not None:
+        # why: a rule that follows the bands thins to each band's density and mix.
+        keep &= _follows_bands(rule, mix, draws[:, 5])
     draws, nearest_edge = draws[keep], nearest_edge[keep]
     # Step 2: the ground rules, probed on the built meshes, each variant's own footprint.
     scale = rule.scale[0] + draws[:, 3] * (rule.scale[1] - rule.scale[0])
     variant = np.minimum((draws[:, 4] * rule.variants).astype(np.int64), rule.variants - 1)
+    if mix is not None:
+        variant = pick_variants(rule.species, mix.mix[keep], draws[:, 4])
     reach = rule.radius_of(variant) * scale + settings.clearance_m
     base, ok = footprint(site, draws[:, 0:2], reach, rule.max_slope_deg)
     # why: walls are vertical, so no probe meets them; keep the footprint off them by plan
@@ -130,6 +140,16 @@ def place_rule(rule: ScatterRule, settings: ScatterSettings, site: Site) -> Plac
     chunk_m = rule.chunk_m or settings.chunk_m
     chunk = np.floor(site.edge_s[nearest_edge[ok]] / chunk_m).astype(np.int64)
     return Placement(rule, positions, draws[ok, 2] * 2.0 * np.pi, scale[ok], variant[ok], chunk)
+
+
+def _follows_bands(rule: ScatterRule, mix: BandMix, share: np.ndarray) -> np.ndarray:
+    """Whether each candidate (with keep share `share`) survives its band's thinning.
+
+    The band's density times the share of its mix the rule's species cover, times the
+    rule's gain, as a fraction of the density the candidates were drawn at.
+    """
+    wanted = mix.density_per_ha * share_of(rule.species, mix.mix) * rule.band_gain
+    return np.asarray(share < wanted / rule.density_per_ha)
 
 
 def footprint(

@@ -6,6 +6,7 @@ is the same for the same seed and inputs, and is merged into one mesh per kind p
 centreline chunk.
 """
 
+from stb_plus.scatter.bands import SPECIES, BandMix, MixLookup
 from stb_plus.scatter.cards import CardView, atlas_rect, card_shape, fit_uvs, view_axes
 from stb_plus.scatter.check import scatter_problems
 from stb_plus.scatter.looks import ScatterLook, look_of, looks_from
@@ -36,10 +37,13 @@ __all__ = [
     "BY_LAND_COVER",
     "BY_TAGS",
     "DEFAULT_PACK",
+    "SPECIES",
     "BandLookup",
+    "BandMix",
     "CardView",
     "ClassLookup",
     "GroundProbe",
+    "MixLookup",
     "ModelError",
     "PackChoice",
     "Placement",

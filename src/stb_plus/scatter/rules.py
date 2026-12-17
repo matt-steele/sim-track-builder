@@ -15,6 +15,8 @@ from typing import Any
 
 import numpy as np
 
+from stb_plus.scatter.bands import SPECIES
+
 SECTION = "scatter"
 """Key of the rules in a pack manifest."""
 SHAPES = ("rock", "shrub", "grass", "model")
@@ -63,6 +65,11 @@ class ScatterRule:
             by the pack loader; empty means `radius_m` for every variant.
         in_bands: placed only inside the document's tree bands (the site's `in_band`),
             as the editor's trees are; nowhere when the site has no bands.
+        species: the species of each model (one of `bands.SPECIES`); when given, the rule
+            follows each band's density and species mix (`band_gain`) instead of its own
+            density, which is then the most it may place per hectare.
+        band_gain: factor on the band's density times its share of this rule's species
+            (an understory thicker than the editor's thin shrub share has a gain over 1).
 
     """
 
@@ -83,6 +90,8 @@ class ScatterRule:
     models: tuple[str, ...] = ()
     radii: tuple[float, ...] = ()
     in_bands: bool = False
+    species: tuple[str, ...] = ()
+    band_gain: float = 1.0
 
     def weight_of(self, classes: np.ndarray) -> np.ndarray:
         """Density weight (n,) of each land-cover code in `classes`.
@@ -181,8 +190,20 @@ def _rule(entry: Any) -> ScatterRule:
         chunk_m=chunk,
         class_weights=_weights(entry),
         models=models,
-        in_bands=bool(entry.get("bands", False)),
+        in_bands=bool(entry.get("bands", False)) or "species" in entry,
+        species=_species(entry, models),
+        band_gain=_number(entry, "bandGain", 0.0, MAX_CLASS_WEIGHT) if "bandGain" in entry else 1.0,
     )
+
+
+def _species(entry: Mapping[str, Any], models: tuple[str, ...]) -> tuple[str, ...]:
+    """The rule's optional `species`: one per model, each a band mix species."""
+    if "species" not in entry:
+        return ()
+    names = _list(entry, "species")
+    if len(names) != len(models) or not all(n in SPECIES for n in names):
+        raise RuleError(f"species must name one of {SPECIES} for each model, got {names}")
+    return tuple(names)
 
 
 def _models(entry: Mapping[str, Any]) -> tuple[str, ...]:

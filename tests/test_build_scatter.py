@@ -29,6 +29,7 @@ from stb_plus.build.scatter_site import barrier_points, wall_points
 from stb_plus.core import load_package, open_source
 from stb_plus.core.source import FolderSource
 from stb_plus.scatter import (
+    BandMix,
     ScatterLook,
     Site,
     build_scatter,
@@ -298,3 +299,19 @@ def test_the_terrain_scatter_keeps_the_pack_the_tags_picked(tmp_path):
     # Without a first scatter there are no tags to keep: no land cover data, the default.
     bare = with_terrain_scatter(replace(plan, terrain=part, scatter=None), package)
     assert bare.scatter.choice.reason == "default"
+
+
+def test_the_terrain_scatter_carries_the_tree_bands_and_their_mix(tmp_path):
+    package = _package(tmp_path)
+    plan = prepare(_document(), package)
+    part = prepare_terrain(package, TerrainSources(), TerrainOptions(reach_m=200.0, paint_px=64))
+
+    def nowhere(edge, distance):
+        return BandMix(np.zeros(len(edge)), np.zeros((len(edge), 4)))
+
+    marked = replace(plan.scatter.site, in_band=lambda edge, distance: edge > 0, band_mix=nowhere)
+    grown = with_terrain_scatter(
+        replace(plan, terrain=part, scatter=replace(plan.scatter, site=marked)), package
+    )
+    assert grown.scatter.site.in_band is marked.in_band
+    assert grown.scatter.site.band_mix is nowhere

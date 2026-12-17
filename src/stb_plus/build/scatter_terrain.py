@@ -53,7 +53,8 @@ def with_terrain_scatter(plan: BuildPlan, package: TrackPackage) -> BuildPlan:
     # then the terrain's land cover).
     choice = plan.scatter.choice if plan.scatter is not None else None
     if plan.scatter is not None:
-        site = replace(site, in_band=plan.scatter.site.in_band)
+        carried = plan.scatter.site
+        site = replace(site, in_band=carried.in_band, band_mix=carried.band_mix)
     return replace(plan, scatter=regional_scatter(choice.tags if choice else (), site))
 
 
