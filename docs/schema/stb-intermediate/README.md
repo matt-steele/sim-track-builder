@@ -1,0 +1,24 @@
+# stb-intermediate schema
+
+The contract between Sim Track Builder and the Blender Toolkit: one JSON document that
+holds the layout the editor knows (elements, kerbs, walls, areas, pit lane, grid, timing,
+terrain, sky, trees) together with the road the core resolved from it (the centreline
+frames the exporter builds meshes from). JSON Schema 2020-12.
+
+| Version | Folder | What changed |
+| --- | --- | --- |
+| 0.1.0 | [`0.1.0/`](0.1.0/schema.json) | The draft the Blender project started from. Kept byte for byte. |
+| 0.1.1 | [`0.1.1/`](0.1.1/schema.json) | Additive only: `physics.meshes`, `terrain.source`, `terrain.heightmap.format`, `areas[].resolved`, `custom` as a kerb profile, an area outline of one point, and descriptions of the height grid axes, the closed lap and the 25 profile columns. A 0.1.1 document passes the 0.1.0 schema unless it has a custom kerb or a one-point area. |
+
+Rules for changing it:
+
+- Semver in `schema.version`. A reader refuses another major version. Adding an optional
+  field is a minor change; a new folder is added and the old one stays.
+- A published `schema.json` is never edited. Change it by adding the next version's folder.
+- The exporter writes the newest version. `stb-export blender` and File > Export to >
+  Export to Blender Toolkit validate their own output against it in tests
+  (`crates/stb-core/tests/schema_files.rs` checks the files themselves).
+
+Conventions (full text in each field's `description`): positions are the kn5 world frame in
+metres, Y up, x east, z south; `s` is metres along the lap from the start line; a closed
+lap does not repeat its first sample.
