@@ -24,6 +24,7 @@ import math
 from pathlib import Path
 from typing import Any
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
@@ -42,6 +43,8 @@ FRAME_SHARE = 1.04
 """A card picture's side as a share of the plant's larger extent, so leaves stay inside."""
 CAMERA_DISTANCE_M = 50.0
 """How far the orthographic camera stands back from the plant."""
+WELD_M = 1e-5
+"""Corners closer than this are welded before decimating (glTF splits them at UV seams)."""
 
 
 def kn5_vector(blender: Vector) -> np.ndarray:
@@ -102,6 +105,13 @@ def decimated(high: bpy.types.Object, triangles: int) -> bpy.types.Object:
     low.data = high.data.copy()
     low.name = f"{high.name}_low"
     bpy.context.scene.collection.objects.link(low)
+    # why: a scan whose corners are split at every UV seam is a heap of loose patches
+    # that the collapse cannot shrink (Boulder 01 stopped at 26k of 900); weld them first.
+    mesh = bmesh.new()
+    mesh.from_mesh(low.data)
+    bmesh.ops.remove_doubles(mesh, verts=list(mesh.verts), dist=WELD_M)
+    mesh.to_mesh(low.data)
+    mesh.free()
     modifier = low.modifiers.new("decimate", "DECIMATE")
     modifier.ratio = min(1.0, triangles / max(1, triangle_count(high)))
     modifier.use_collapse_triangulate = True
