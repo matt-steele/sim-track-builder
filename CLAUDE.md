@@ -20,6 +20,7 @@ scripts/context.sh kn5 schema   # plus only the log lines on your topic
 | `src/stb_plus/contract/` | Pin check and document validation (schema plus rules the schema cannot express). |
 | `src/stb_plus/build/` | No `bpy`: road grid from the centreline, conformance to the physics road, physics meshes and their hashes, the build plan Blender turns into objects, the road atlas and road material, the polished kn5 and the package export with its output checks. |
 | `src/stb_plus/ingest/` | No `bpy`: open data for real-world tracks. The track's place and grid, the one network door (`HttpFetcher`, offline `FakeFetcher`), heights and land cover clipped to the grid, the artefact files and their input-hash cache. |
+| `src/stb_plus/csp/` | No `bpy`: the Custom Shaders Patch overlay, `extension/ext_config.ini` (Grass FX, RainFX and sky settings from each material's mesh names), which vanilla AC1 and Formula Libre ignore. |
 | `src/stb_plus/blender/` | The thin Blender layer (imports `bpy`): objects, Tier 1 materials, AO bake, the headless pipeline and its checks. Covered by the Blender CI job, not by unit tests. |
 | `src/stb_plus/cli.py` | `stb-plus validate`, `stb-plus inspect` and `stb-plus export`. |
 | `scripts/blender/` | `pins.env` (pinned Blender and checksum), `fetch.sh`, `build.sh` and the Blender entry script. |
