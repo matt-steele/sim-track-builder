@@ -4,9 +4,10 @@
 
 For each texture in the pack's `pack.json`, downloads `source.url`, checks it against
 `source.md5`, converts it with `stb_plus.library.build_library_texture` (its `format`,
-at most `maxPx` a side, colour kept as scanned) and writes the DDS beside the manifest,
-then records the file's sha256 and its mean brightness (`measuredLuma`). Run it after
-changing a source; commit the result together with the manifest.
+at most `maxPx` a side, colour kept as scanned unless the texture lists a `tint`) and
+writes the DDS beside the manifest, then records the file's sha256 and its mean
+brightness (`measuredLuma`). Run it after changing a source; commit the result together
+with the manifest.
 """
 
 from __future__ import annotations
@@ -40,7 +41,8 @@ def main(argv: list[str]) -> int:
     for texture in manifest["textures"]:
         source = texture["source"]
         png = download(source["url"], source["md5"])
-        data, luma = build_library_texture(png, texture["format"], texture["maxPx"])
+        tint = tuple(texture["tint"]) if "tint" in texture else None
+        data, luma = build_library_texture(png, texture["format"], texture["maxPx"], tint)
         (folder / texture["file"]).write_bytes(data)
         texture["sha256"] = hashlib.sha256(data).hexdigest()
         texture["measuredLuma"] = round(luma, 1)

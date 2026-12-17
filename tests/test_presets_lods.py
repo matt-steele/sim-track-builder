@@ -88,3 +88,23 @@ def test_meshes_keep_every_other_field():
     assert replace(written, vertices=None, indices=None) == replace(
         mesh, lod_out=11.0, vertices=None, indices=None
     )
+
+
+def test_far_variant_takes_over_where_the_near_one_stops():
+    # T-39, FR-16: the low variant draws from the high one's distance on, each past
+    # its own sphere; a far group with lodOut 0 stays drawn at any distance.
+    preset = Preset(
+        "x",
+        {"polish_props": 200.0, "polish_props_lod1": 800.0, "polish_structures_lod1": 0.0},
+        BUDGETS,
+        {"polish_props_lod1": 200.0, "polish_structures_lod1": 400.0},
+    )
+    kn5 = _kn5(
+        _group("polish_props", _mesh(2.0)),
+        _group("polish_props_lod1", _mesh(2.0)),
+        _group("polish_structures_lod1", _mesh(10.0)),
+    )
+    out = with_lods(kn5, preset)
+    assert _lods(out, "polish_props") == [(0.0, 202.0)]
+    assert _lods(out, "polish_props_lod1") == [(202.0, 802.0)]
+    assert _lods(out, "polish_structures_lod1") == [(410.0, ALWAYS_DRAWN)]
