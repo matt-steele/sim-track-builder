@@ -21,8 +21,6 @@ DEGENERATE_AREA = 1e-12
 """Doubled x-z area below which a triangle is vertical or collapsed and is skipped."""
 KEY_OFFSET = 1 << 30
 """Added to cell numbers so both halves of a bucket key are positive."""
-DISTANCE_BLOCK = 256
-"""Queries per block in `nearest`, to bound its memory."""
 
 
 @dataclass(frozen=True)
@@ -120,25 +118,3 @@ def _buckets(triangles: np.ndarray, cell_m: float) -> tuple[np.ndarray, np.ndarr
     keys = _key(cx, cz)
     order = np.argsort(keys, kind="stable")
     return keys[order], tri[order]
-
-
-def nearest(queries: np.ndarray, points: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """(distance, index) of the nearest of `points` (m, 2) to each query (n, 2), in plan.
-
-    Distances are infinite and indices -1 for every query when `points` is empty.
-    Works in blocks of queries so memory stays bounded on long tracks.
-    """
-    queries = np.asarray(queries, dtype=np.float64).reshape(-1, 2)
-    points = np.asarray(points, dtype=np.float64).reshape(-1, 2)
-    distance = np.full(len(queries), np.inf)
-    index = np.full(len(queries), -1, dtype=np.int64)
-    if not len(points):
-        return distance, index
-    for first in range(0, len(queries), DISTANCE_BLOCK):
-        block = queries[first : first + DISTANCE_BLOCK]
-        gaps = block[:, None, :] - points[None, :, :]
-        squared = np.einsum("ijk,ijk->ij", gaps, gaps)
-        found = squared.argmin(axis=1)
-        index[first : first + DISTANCE_BLOCK] = found
-        distance[first : first + DISTANCE_BLOCK] = np.sqrt(squared[np.arange(len(block)), found])
-    return distance, index

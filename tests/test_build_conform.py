@@ -8,8 +8,9 @@ from stb_plus.build.conform import (
     EDGE_REACH_M,
     LEVEL_REACH_M,
     centre_gaps,
+    first_hits,
     heights_under,
-    level_hit,
+    level_positions,
 )
 from stb_plus.build.road import RoadGrid
 from stb_plus.core import SurfaceIndex
@@ -94,11 +95,14 @@ def test_an_edge_pulled_in_under_a_bridge_finds_the_lower_road():
     assert np.allclose(road.positions[:, :, 1], 0.0)
 
 
-def test_level_hit_ignores_a_surface_beyond_the_level_reach():
+def test_level_positions_ignore_a_surface_beyond_the_level_reach():
     surface = plane(height=5.0)
-    assert level_hit(surface, np.array([0.0, 5.0 - LEVEL_REACH_M / 2, 0.0])) is not None
-    assert level_hit(surface, np.array([0.0, 5.0 - LEVEL_REACH_M * 2, 0.0])) is None
-    assert level_hit(surface, np.array([50.0, 5.0, 0.0])) is None
+    points = np.array(
+        [[0.0, 5.0 - LEVEL_REACH_M / 2, 0.0], [0.0, 5.0 - LEVEL_REACH_M * 2, 0.0], [50.0, 5.0, 0.0]]
+    )
+    found = level_positions(surface, points)
+    assert found[0, 1] == pytest.approx(5.0)
+    assert np.isnan(found[1:]).all()
 
 
 def test_heights_under_gives_nan_where_nothing_is_below():
@@ -111,3 +115,20 @@ def test_centre_gaps_include_the_closing_quads_on_a_lap():
     surface = plane()
     assert len(centre_gaps(grid([-1, 1], [0, 1, 2]), surface)) == 2
     assert len(centre_gaps(grid([-1, 1], [0, 1, 2], closed=True), surface)) == 3
+
+
+def test_first_hits_takes_the_first_allowed_candidate_with_surface_under_it():
+    # T-72: candidates are tried in order; a disallowed hit is skipped.
+    surface = plane(height=2.0, half=1.0)
+    candidates = np.array(
+        [
+            [[5.0, 0, 0], [0.5, 0, 0], [0.2, 0, 0]],  # second hits
+            [[0.1, 0, 0], [0.3, 0, 0], [9.0, 0, 0]],  # first hits but is not allowed
+            [[5.0, 0, 0], [6.0, 0, 0], [7.0, 0, 0]],  # none hits
+        ]
+    )
+    allowed = np.array([[True] * 3, [False, True, True], [True] * 3])
+    step, position = first_hits(surface, candidates, allowed)
+    assert step.tolist() == [1, 1, -1]
+    assert position[0].tolist() == pytest.approx([0.5, 2.0, 0.0])
+    assert np.isnan(position[2]).all()

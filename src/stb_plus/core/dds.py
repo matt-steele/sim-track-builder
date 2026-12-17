@@ -93,6 +93,22 @@ def read_info(data: bytes) -> DdsInfo:
     return DdsInfo(width, height, max(1, mips), fourcc)
 
 
+def check_dds(data: bytes) -> DdsInfo:
+    """The header of a DDS that `decode_dds` would read, without decoding its texels.
+
+    Raises exactly what `decode_dds` raises (FormatError when the header is not BC1 or
+    BC3 or the levels run past the end of the file); checks use it to prove a texture
+    loads without paying for decoding every level.
+    """
+    info = read_info(data)
+    offset = HEADER.size
+    for width, height in mip_sizes(info.width, info.height)[: info.mips]:
+        offset += level_bytes(width, height, info.fourcc)
+        if offset > len(data):
+            raise FormatError(f"DDS level {width} x {height} runs past the end of the file")
+    return info
+
+
 def decode_dds(data: bytes) -> list[np.ndarray]:
     """Every mip level as RGBA uint8 arrays (height, width, 4), top level first.
 

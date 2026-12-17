@@ -42,8 +42,8 @@ from stb_plus.core import (
     Node,
     SurfaceIndex,
     TrackPackage,
+    check_dds,
     classify_mesh,
-    decode_dds,
     triangles_of,
 )
 from stb_plus.runoff import style_for
@@ -153,7 +153,7 @@ def material_problems(kn5: Kn5, chunks: list[Node], label: str = "road") -> list
             problems.append(f"{label} material {material.name} uses {material.shader}, not stock")
         for sampler, name in material.samplers.items():
             try:
-                decode_dds(textures[name])
+                check_dds(textures[name])
             except KeyError:
                 problems.append(
                     f"{label} material {material.name}: {sampler} texture {name} missing"
@@ -188,7 +188,7 @@ def coverage_problems(chunks: list[Node], hidden: list[PhysicsMesh]) -> list[str
     for mesh in hidden:
         assert mesh.node.mesh is not None  # why: physics meshes are mesh nodes
         centres = triangles_of(mesh.world_positions(), mesh.node.mesh.indices).mean(axis=1)
-        uncovered = sum(road.hit(x, z) is None for x, _, z in centres)
+        uncovered = int((~road.hits(centres[:, 0], centres[:, 2]).found).sum())
         if uncovered:
             problems.append(
                 f"physics mesh {mesh.node.name}: {uncovered} hidden triangles uncovered"

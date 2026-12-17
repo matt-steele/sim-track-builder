@@ -19,7 +19,7 @@ from stb_plus.build.kerbs import (
     design_heights,
     kerb_meshes,
     lay_on,
-    step_inward,
+    steps_inward,
     taper,
     top_gap,
     uvs_for,
@@ -157,11 +157,20 @@ def test_lay_on_steps_in_where_the_outer_edge_overhangs_the_surface():
     assert points[0, 2, 1] == 1.3
 
 
-def test_step_inward_gives_none_at_zero_length_or_beyond_reach():
+def test_steps_inward_gives_nan_at_zero_length_or_beyond_reach():
+    # FR-5, T-72: the batched search finds nothing for a point on its own target or one
+    # farther out than the reach, and finds the surface for one just past its edge.
     surface = plane(extent=(0.0, 1.0), step=1.0)
-    point = np.array([5.0, 0.0, 0.5])
-    assert step_inward(surface, point, point.copy()) is None
-    assert step_inward(surface, point, np.array([0.5, 0.0, 0.5])) is None
+    points = np.array([[5.0, 0.0, 0.5], [5.0, 0.0, 0.5], [1.03, 0.0, 0.5]])
+    towards = np.array([[5.0, 0.0, 0.5], [0.5, 0.0, 0.5], [0.5, 0.0, 0.5]])
+    found = steps_inward(surface, points, towards)
+    assert np.isnan(found[:2]).all()
+    assert found[2].tolist() == pytest.approx([1.0, 1.0, 0.5], abs=1e-9)
+
+
+def test_steps_inward_of_no_points_is_empty():
+    surface = plane(extent=(0.0, 1.0), step=1.0)
+    assert steps_inward(surface, np.zeros((0, 3)), np.zeros((0, 3))).shape == (0, 3)
 
 
 def test_a_kerb_under_a_bridge_stays_on_the_lower_kerb():

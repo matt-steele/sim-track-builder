@@ -31,6 +31,7 @@ from stb_plus.build.kn5_road import ROAD_GROUP
 from stb_plus.build.kn5_runoff import with_runoff
 from stb_plus.build.kn5_scatter import scatter_licences, with_scatter
 from stb_plus.build.kn5_terrain import with_terrain
+from stb_plus.build.kn5_trim import trim_undrawn
 from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import PhysicsMesh, physics_meshes
 from stb_plus.build.plan import BuildPlan, prepare
@@ -47,7 +48,7 @@ from stb_plus.build.terrain_check import terrain_problems, terrain_report
 from stb_plus.build.terrain_plan import prepare_terrain, terrain_licences
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
 from stb_plus.csp import csp_files
-from stb_plus.presets import default_preset, load_presets, with_lods
+from stb_plus.presets import Preset, default_preset, load_presets, with_lods
 from stb_plus.runoff import STYLES
 from stb_plus.terrain import TerrainSources
 
@@ -151,7 +152,7 @@ def export_package(
     models = with_marks(with_edges(polished, edges, covered, _edge_look(plan)), plan.marks)
     models, dressing = dressed(with_hidden(models, frozenset(hidden)), plan)
     preset = plan.preset or default_preset()
-    models = [replace(model, kn5=with_lods(model.kn5, preset)) for model in models]
+    models, trimmed = finished_models(models, preset)
     written = {model.file: write_kn5(model.kn5) for model in models}
     # CSP config is additive (AC1 ignores `extension/`, FR-15); a source CSP file is kept.
     existing = set(source.paths())
@@ -170,13 +171,30 @@ def export_package(
     cost = package_cost(after)
     problems += budget_problems(cost, preset)
     baked = look.ao is not None
-    budget = budget_report(cost, preset)
+    budget = budget_report(cost, preset) | size_report(written, trimmed)
     sizes = (len(after.files), len(plan.road))
     report = ExportReport(
         folder, *sizes, hidden, problems, baked, len(edges), preset.name, budget,
         *dressing_counts(plan),
     )  # fmt: skip
     return with_dressing_notes(report, plan)
+
+
+def size_report(written: dict[str, bytes], trimmed: int) -> dict[str, Any]:
+    """Each kn5's size in bytes and the texture bytes the trim saved (T-71), for the report."""
+    return {
+        "kn5Bytes": {file: len(data) for file, data in written.items()},
+        "trimmedTextureBytes": trimmed,
+    }
+
+
+def finished_models(models: list[PolishedModel], preset: Preset) -> tuple[list[PolishedModel], int]:
+    """`models` with the preset's LODs and unused textures shrunk, and the bytes saved.
+
+    The textures no drawn mesh samples become one-block stand-ins (`trim_undrawn`).
+    """
+    trimmed = [(model, *trim_undrawn(with_lods(model.kn5, preset))) for model in models]
+    return [replace(m, kn5=kn5) for m, kn5, _ in trimmed], sum(saved for *_, saved in trimmed)
 
 
 def dressed(

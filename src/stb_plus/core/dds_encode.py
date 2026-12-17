@@ -38,14 +38,19 @@ BATCH_BLOCKS = 8192
 """Blocks encoded per numpy pass, which bounds the temporary arrays (about 10 MB)."""
 
 
-def encode_dds(image: np.ndarray, fmt: str = "BC1", alpha_ref: float | None = None) -> bytes:
+def encode_dds(
+    image: np.ndarray, fmt: str = "BC1", alpha_ref: float | None = None, drop_levels: int = 0
+) -> bytes:
     """A DDS file (BC1 or BC3, with every mip level) of `image`.
 
     `image` is uint8 (height, width, 3 or 4), top row first, with both sides powers
     of two (AC and older GPUs expect that of mipmapped block textures). BC1 drops
     alpha; BC3 keeps it (a missing alpha channel counts as 255). `alpha_ref` (0..1),
     the material's alpha-test threshold, keeps each level's alpha coverage that of the
-    top level (`keep_coverage`). Raises ValueError for another format, shape or size.
+    top level (`keep_coverage`). `drop_levels` leaves out that many top levels: the
+    file is a quarter the size per level dropped, and its levels are exactly the
+    remaining levels of the full file (T-71). Raises ValueError for another format,
+    shape or size, or when `drop_levels` is negative or leaves no level.
     """
     # Step 1: check the input and make it RGBA.
     if fmt not in FOURCC:
@@ -54,6 +59,8 @@ def encode_dds(image: np.ndarray, fmt: str = "BC1", alpha_ref: float | None = No
     height, width = rgba.shape[:2]
     # Step 2: every level, top first, encoded block by block.
     sizes = mip_sizes(width, height)
+    if not 0 <= drop_levels < len(sizes):
+        raise ValueError(f"cannot drop {drop_levels} of {len(sizes)} levels")
     body, level = [], rgba.astype(np.float64)
     coverage = None if alpha_ref is None else float(np.mean(level[:, :, 3] > alpha_ref * 255.0))
     for index, (w, h) in enumerate(sizes):
@@ -61,8 +68,10 @@ def encode_dds(image: np.ndarray, fmt: str = "BC1", alpha_ref: float | None = No
             level = downsample(level, w, h)
         if index and coverage is not None and alpha_ref is not None:
             level = keep_coverage(level, coverage, alpha_ref)
-        body.append(encode_level(np.rint(level).astype(np.uint8), fmt))
-    return header(width, height, len(sizes), FOURCC[fmt]) + b"".join(body)
+        if index >= drop_levels:
+            body.append(encode_level(np.rint(level).astype(np.uint8), fmt))
+    top_width, top_height = sizes[drop_levels]
+    return header(top_width, top_height, len(sizes) - drop_levels, FOURCC[fmt]) + b"".join(body)
 
 
 def _as_rgba(image: np.ndarray) -> np.ndarray:
@@ -155,8 +164,34 @@ def colour_bytes(blocks: np.ndarray) -> np.ndarray:
     """BC1 colour blocks (n, 8) as uint8 for float RGB blocks (n, 16, 3).
 
     Always the four-colour mode (c0 > c1), which BC3 requires and opaque BC1 wants; a
-    flat block that rounds to one 565 colour uses index 0 everywhere.
+    flat block that rounds to one 565 colour uses index 0 everywhere. Blocks of one
+    colour (most of a road atlas's margins and plain areas) skip the axis search:
+    their bytes are exactly what it would give (T-72).
     """
+    flat = np.all(blocks == blocks[:, :1], axis=(1, 2))
+    out = np.zeros((len(blocks), 8), dtype=np.uint8)
+    # why: a flat block's axis search ends at both endpoints on its colour, index 0.
+    out[flat] = _endpoint_bytes(to_565(blocks[flat, 0]), to_565(blocks[flat, 0]))
+    out[~flat] = spread_colour_bytes(blocks[~flat])
+    return out
+
+
+def _endpoint_bytes(c0: np.ndarray, c1: np.ndarray, word: np.ndarray | None = None) -> np.ndarray:
+    """BC1 colour blocks (n, 8): endpoints `c0`, `c1` (RGB565) and 2-bit indices `word`.
+
+    No `word` means index 0 for every texel.
+    """
+    out = np.zeros((len(c0), 8), dtype=np.uint8)
+    for byte, value in enumerate((c0, c0 >> 8, c1, c1 >> 8)):
+        out[:, byte] = value & 0xFF
+    if word is not None:
+        for byte in range(4):
+            out[:, 4 + byte] = (word >> (8 * byte)) & 0xFF
+    return out
+
+
+def spread_colour_bytes(blocks: np.ndarray) -> np.ndarray:
+    """BC1 colour blocks (n, 8) for float RGB blocks (n, 16, 3), by the axis search."""
     # Step 1: endpoints at the block's extremes along its principal axis.
     mean = blocks.mean(axis=1)
     axis = principal_axis(blocks, mean)
@@ -171,12 +206,7 @@ def colour_bytes(blocks: np.ndarray) -> np.ndarray:
     indices = np.where((c0 == c1)[:, None], 0, np.argmin(distance, axis=2)).astype(np.uint32)
     # why: each index has its own bits, so the sum is their bitwise OR.
     word = np.sum(indices << (2 * np.arange(16, dtype=np.uint32)), axis=1, dtype=np.uint32)
-    out = np.zeros((len(blocks), 8), dtype=np.uint8)
-    for byte, value in enumerate((c0, c0 >> 8, c1, c1 >> 8)):
-        out[:, byte] = value & 0xFF
-    for byte in range(4):
-        out[:, 4 + byte] = (word >> (8 * byte)) & 0xFF
-    return out
+    return _endpoint_bytes(c0, c1, word)
 
 
 def alpha_bytes(alpha: np.ndarray) -> np.ndarray:
