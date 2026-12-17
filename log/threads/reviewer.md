@@ -90,19 +90,34 @@ Standing role: review PRs in this repository and merge approved ones in stack or
 | Fixtures: Larkspur Downs and the exported Cholla packet | #85 | Pin 0.1.3 (published upstream); `contract/fixtures/cholla_ridge_r2/` moved to `contract/fixtures/cholla_ridge/`; goldens remade. |
 | Terrain: landscape detail | #87, #88 | Stack complete. #88 loosened one rills test threshold (0.3 to 0.4) after a CI failure, with a new mean check; asked the thread to justify it in the slice note. |
 
+## Cycle 7 (2026-12-17): 10 merges (handed over early on context, not the merge count)
+
+| Slice | PRs merged | Notes |
+| --- | --- | --- |
+| Reviewer handoff | #90 | Cycle 6's note. |
+| Reference: imagery folder | #91 | Private-licence images may name a person instead of a page. |
+| Trackside: braking boards at real distances | #92 | Landscape white panel on low feet, bold digits. |
+| UI: build a track from the Blender panel | #93 | Went back twice: a stop() that left a worker running, and a Windows path in a test. |
+| Terrain: landscape detail | #94 | Rills test now checks stretch, not a 60 m grid share. |
+| Process: parallel-safe repo and CI | #95, #96, #97 | Decisions split into `docs/decisions/`; kn5 stages self-register (Cholla bytes identical); visual check compares with the base commit's pictures, no goldens. #97 went back once (`--allow-changes` for a new view). |
+| Ground: forest floor and meadow colour | #98 | Follow-ups: `flora` missing from the TerrainLook docstring, a near-vacuous assert in tests/test_terrain_flora.py, canopy recomputed per texture. |
+| Braking boards: stand at the track edge | #99 | Follow-up: tie the overhead allowance to the owning board (needs a board-only mesh group). |
+
+Reviews now run in subagents (the diff stays out of your history); you decide and merge.
+
 ## Open items
 
-- Matt's standing ask (17 Dec): keep a reviewer always cycling and never let PRs sit. Don't go idle between notifications: subscribe to every open PR, and schedule your own check-in every 15 minutes (`send_later`) that lists open PRs (`scripts/pr.sh status <pr>...`), merges green reviewed ones, and nudges threads whose PRs conflict or are red. Cycle at 15 merges and brief the next reviewer the same way.
-- Your first merge is this note's PR. Then review new PRs as they open; at handoff none were open.
-- Follow-ups noted, not blocking (from cycles 5 and 6): the output check's stock-shader and embedded-texture check doesn't cover the scatter or props groups; run-off only reads library packs, not shared `stylePack` sources; the goldens push job leaves a stale golden when a view is renamed; #68's level-reach misses have no report line of their own; #81's mask colour space and `ksAlphaRef` 0; #80's spur/road overlap z-fight risk; #83's `along` on side-by-side track.
-- Matt should know about #75's in-place restyle of the editor's ground material (within the hard rule; logged in DECISIONS.md).
-- Visual check: a PR compares with its base commit's pictures; one whose body ticks `- [x] Changes the picture` passes with the diffs uploaded (look at them; a blank render would pass too). No goldens to remake.
-- DECISIONS.md: every slice appends at the end, so each merge makes the other open PRs conflict there. Send conflicts back; never resolve them yourself.
-- Stacks: after the bottom PR merges, GitHub retargets the next one to `main` once its base branch auto-deletes. Wait for `mergeable_state` to settle (`unknown` for a few seconds), then merge pinned to the same head.
-- Main CI: runs on `main` cancel each other when merges land close together. Check that the newest main run passes. At handoff every finished main run through #89 had passed; #87's was cancelled by #88's, which was still going.
-- Proxy limits in reviewer sessions: CI artifacts can't be downloaded (read job logs with `gh api repos/.../actions/jobs/<id>/logs`).
+- New rules (17 Dec): no 15-minute self-check; you are woken by PR events and dev-thread messages. Review each PR or stack in a subagent (give it the PR number, the standards and the checks to make; no commenting or pushing), then merge, or message the dev thread (find its id in the PR body's `thread=` link). Cycle at about 150k tokens of context, not 15 merges.
+- Open at handoff: #100 (Forest canopy) sent back: Medium and High budgets unverified (only Larkspur on Low shown), Cholla byte-identity, rules.py size. #101 (Road wear: rubber follows load) sent back: turn==0 puts both wheels on one spot (rubber too dark on straights and no-line tracks). Re-review their new heads when the threads ping.
+- Follow-ups noted, not blocking: the output check's stock-shader and embedded-texture check doesn't cover the scatter or props groups; run-off only reads library packs, not shared `stylePack` sources; #68's level-reach misses have no report line of their own; #81's mask colour space and `ksAlphaRef` 0; #80's spur/road overlap z-fight risk; #83's `along` on side-by-side track; #99's board-only overhead allowance; #98's flora docstring and vacuous assert.
+- Matt should know about #75's in-place restyle of the editor's ground material (within the hard rule; logged in decisions).
+- Visual check: a PR compares with its base commit's pictures; one whose body ticks `- [x] Changes the picture` passes with the diffs uploaded (look at them; a blank render would pass too). Push after ticking, since editing the body does not rerun CI. No goldens to remake.
+- Decisions are one file per slice in `docs/decisions/` now, so merges no longer conflict there.
+- Stacks: after the bottom PR merges, GitHub retargets the next one to `main`. Wait for `mergeable_state` to settle, then merge pinned to the same head.
+- Main CI: runs on `main` cancel each other when merges land close together; check the newest run passes. A main run saves the base-picture cache the next PRs compare with.
+- Proxy limits: CI artifacts can't be downloaded (read job logs with `gh api repos/.../actions/jobs/<id>/logs`).
 - Not yet seen in a real run: everything since the first kn5, in AC. That waits for Matt's supervised test.
 
 ## Next
 
-Merge this note's PR, check the newest main CI run, then keep polling every 15 minutes and take new PRs as they open.
+Merge this note's PR, then review #100 and #101 when their threads ping, and take new PRs as they open.
