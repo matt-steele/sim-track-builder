@@ -29,7 +29,9 @@ runs:
     # why: Workbench needs a GL driver; the runner has no GPU, so Mesa's llvmpipe.
     - name: Install software GL
       shell: bash
-      run: sudo apt-get install -y --no-install-recommends libegl1 libgl1-mesa-dri
+      run: |
+        sudo apt-get update -q
+        sudo apt-get install -y --no-install-recommends libegl1 libgl1-mesa-dri
     - name: Build Cholla Ridge
       shell: bash
       run: |
