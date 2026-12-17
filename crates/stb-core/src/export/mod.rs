@@ -8,6 +8,7 @@
 mod budget;
 mod error;
 mod files;
+mod intermediate;
 mod land_layers;
 mod paths;
 mod prepare;
@@ -23,6 +24,10 @@ pub use files::{
     DEFAULT_TEXTURE_SIDE, ExportSpec, MAX_TEXTURE_SIDE, MIN_TEXTURE_SIDE, PitAi, TrackFile,
     TrackFiles, build_track_files, build_track_files_with_ai, build_track_files_with_macro,
     road_textures,
+};
+pub use intermediate::{
+    HEIGHT_TOLERANCE_M, HEIGHTMAP_FILE, HEIGHTMAP_FORMAT, Intermediate, PHYSICS_PATTERN,
+    SCHEMA_NAME, SCHEMA_VERSION, intermediate, is_physics_name,
 };
 pub use paths::PIT_LANE;
 pub use prepare::{StartAt, lap_start, prepare_line};
