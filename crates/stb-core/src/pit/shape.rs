@@ -45,6 +45,20 @@ pub enum PitWarning {
         room_m: f64,
         /// How long each ramp needs to be on level ground, metres.
         needed_m: f64,
+        /// Distance round the lap to the crossing, metres.
+        track_s: f64,
+        /// The bridge height the room would fit, when the allowed heights reach it.
+        fitting_clearance_m: Option<f64>,
+    },
+    /// A blend crosses the track at a very shallow angle (T-214): the bridge is long
+    /// and the ramps hard to fit.
+    ShallowCrossing {
+        /// Which blend.
+        end: PitEnd,
+        /// The acute angle between the lane and the track, degrees.
+        angle_deg: f64,
+        /// Distance round the lap to the crossing, metres.
+        track_s: f64,
     },
     /// A blend bends tighter than [`super::MIN_BLEND_RADIUS_M`].
     TightBlend {
@@ -80,18 +94,52 @@ fn end_word(end: PitEnd) -> &'static str {
     }
 }
 
+impl PitWarning {
+    /// The message for [`PitWarning::NoRoomToCross`]: where, the room against the need,
+    /// and the two ways out (T-195).
+    fn fmt_no_room(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Self::NoRoomToCross {
+            end,
+            room_m,
+            needed_m,
+            track_s,
+            fitting_clearance_m,
+        } = self
+        else {
+            return Ok(());
+        };
+        // Step 1: what is wrong, and where on the lap.
+        write!(
+            f,
+            "the pit {} crosses the track about {track_s:.0} m round the lap with {room_m:.0} m \
+             for a ramp that needs {needed_m:.0} m; ",
+            end_word(*end)
+        )?;
+        // Step 2: a lower bridge where one fits, or more room.
+        if let Some(height) = fitting_clearance_m {
+            write!(f, "lower its Height over the track to {height:.1} m, or ")?;
+        }
+        write!(
+            f,
+            "move its merge or blend points so the lane is further from the track before it crosses"
+        )
+    }
+}
+
 impl fmt::Display for PitWarning {
     /// A one-line description for the UI.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NoRoomToCross {
+            Self::NoRoomToCross { .. } => self.fmt_no_room(f),
+            Self::ShallowCrossing {
                 end,
-                room_m,
-                needed_m,
+                angle_deg,
+                track_s,
             } => write!(
                 f,
-                "the pit {} crosses the track with {room_m:.0} m for a ramp that needs {needed_m:.0} m; \
-                 take its blend further from the track before it crosses",
+                "the pit {} crosses the track at only {angle_deg:.0} degrees about {track_s:.0} m \
+                 round the lap; move its blend points to meet the track more squarely, or set the \
+                 merge's Leave angle",
                 end_word(*end)
             ),
             Self::TightBlend { end, radius_m } => write!(
