@@ -40,6 +40,19 @@ def test_overlap_returns_the_highest_surface():
     assert hit.position[1] == pytest.approx(5.2)
 
 
+def test_overlap_with_an_expected_height_returns_the_nearest_surface():
+    # A bridge deck 8.6 m over a road: each query keeps to its own level (T-69).
+    high = SLOPE.copy()
+    high[:, :, 1] += 8.6
+    index = SurfaceIndex(np.concatenate([SLOPE, high]))
+    below, above = index.hit(2.0, 2.0, near_y=0.5), index.hit(2.0, 2.0, near_y=8.0)
+    assert below is not None
+    assert above is not None
+    assert below.position[1] == pytest.approx(0.2)
+    assert above.position[1] == pytest.approx(8.8)
+    assert index.hit(20.0, 2.0, near_y=0.0) is None
+
+
 def test_triangles_of_gathers_corners_by_index():
     positions = np.array([[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], float)
     triangles = triangles_of(positions, np.array([0, 1, 2, 0, 2, 3], np.uint16))
@@ -47,8 +60,9 @@ def test_triangles_of_gathers_corners_by_index():
     assert triangles[1].tolist() == [[0, 0, 0], [1, 0, 1], [0, 0, 1]]
 
 
-def reference_hit(triangles, x, z):
-    """The per-point answer the batch must reproduce: highest hit, first among equals."""
+def reference_hit(triangles, x, z, near_y=None):
+    """The per-point answer the batch must reproduce: the highest hit (or the nearest
+    `near_y`), first among equals."""
     best = None
     for corners in triangles:
         a, b, c = corners
@@ -61,7 +75,11 @@ def reference_hit(triangles, x, z):
         if min(wa, wb, wc) < -1e-9:
             continue
         point = wa * a + wb * b + wc * c
-        if best is None or point[1] > best[1]:
+        if near_y is None:
+            better = best is None or point[1] > best[1]
+        else:
+            better = best is None or abs(point[1] - near_y) < abs(best[1] - near_y)
+        if better:
             best = point
     return best
 
@@ -76,14 +94,17 @@ def test_hits_match_the_per_point_answer_exactly(monkeypatch):
     x = np.r_[rng.uniform(-5, 35, 600), soup[:, :, 0].ravel()]
     z = np.r_[rng.uniform(-5, 35, 600), soup[:, :, 2].ravel()]
     monkeypatch.setattr("stb_plus.core.surface_index.BATCH_POINTS", 97)
-    hits = SurfaceIndex(triangles).hits(x, z)
-    for i in range(len(x)):
-        expected = reference_hit(triangles, x[i], z[i])
-        if expected is None:
-            assert not hits.found[i]
-        else:
-            assert hits.position[i].tolist() == expected.tolist()
-            assert hits.height[i] == expected[1]
+    near = rng.uniform(-1, 4, len(x))
+    index = SurfaceIndex(triangles)
+    for wanted in (None, near):
+        hits = index.hits(x, z, wanted)
+        for i in range(len(x)):
+            expected = reference_hit(triangles, x[i], z[i], None if wanted is None else near[i])
+            if expected is None:
+                assert not hits.found[i]
+            else:
+                assert hits.position[i].tolist() == expected.tolist()
+                assert hits.height[i] == expected[1]
 
 
 def test_equal_heights_keep_the_first_triangles_normal():

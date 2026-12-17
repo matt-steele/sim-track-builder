@@ -23,6 +23,12 @@ EDGE_REACH_M = 0.10
 """Furthest an edge vertex may move inward to find the road. On a banked road the
 physics edge is the half width measured along the slope, so in plan it sits up to a
 few centimetres inside the level half width the document gives."""
+LEVEL_REACH_M = 2.0
+"""Furthest a surface may sit above or below a vertex's design height and still count
+as under it. Design heights are within half a metre of the physics on real documents,
+and a bridge deck clears the road under it by 4 m or more, so the road under a bridge
+never takes the deck (T-69), and an edge past the lower road steps in rather than
+jumping up to the deck over it."""
 
 
 @dataclass(frozen=True)
@@ -129,20 +135,35 @@ def first_hits(
         none did) and the surface point under it ((n, 3), NaN where none did).
 
     """
-    flat = candidates.reshape(-1, 3)
-    hits = surface.hits(flat[:, 0], flat[:, 2])
-    found = hits.found.reshape(allowed.shape) & allowed
+    under = level_positions(surface, candidates.reshape(-1, 3)).reshape(*allowed.shape, 3)
+    found = ~np.isnan(under[:, :, 1]) & allowed
     step = np.where(found.any(axis=1), found.argmax(axis=1), -1)
     position = np.full((len(step), 3), np.nan)
     rows = np.flatnonzero(step >= 0)
-    position[rows] = hits.position.reshape(*allowed.shape, 3)[rows, step[rows]]
+    position[rows] = under[rows, step[rows]]
     return step, position
 
 
 def heights_under(surface: SurfaceIndex, points: np.ndarray) -> np.ndarray:
-    """The surface height under each point's x, z; NaN where there is none."""
+    """The surface height under each point's x, z; NaN where there is none.
+
+    Where surfaces overlap (a bridge) it is the one at the point's own level.
+    """
     points = np.asarray(points, dtype=np.float64).reshape(-1, 3)
-    return np.asarray(surface.hits(points[:, 0], points[:, 2]).height)
+    return np.asarray(level_positions(surface, points)[:, 1])
+
+
+def level_positions(surface: SurfaceIndex, points: np.ndarray) -> np.ndarray:
+    """The surface point (n, 3) under each of `points` (n, 3) at its own level.
+
+    The surface nearest each point's height, NaN where nothing is under it or the
+    nearest surface is more than `LEVEL_REACH_M` away in height (a bridge deck over a
+    road that ends here).
+    """
+    position = surface.hits(points[:, 0], points[:, 2], points[:, 1]).position.copy()
+    # why: NaN (nothing under) compares False, so misses stay misses.
+    position[np.abs(position[:, 1] - points[:, 1]) > LEVEL_REACH_M] = np.nan
+    return position
 
 
 def centre_gaps(grid: RoadGrid, surface: SurfaceIndex) -> np.ndarray:
