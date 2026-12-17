@@ -1215,3 +1215,7 @@ Matt's request: kerbs start at the track edge and extend off the track, not onto
 
 - **2026-12-17, `preview.png` is drawn from the exported meshes with flat surface colours, not from the textures.** Choice: a small software top-down rasteriser over the `.kn5` scene (one colour per surface key, fixed sun shading, highest surface wins). Alternatives: decode and average each texture (needs a DDS reader and the colours would hide road wear and seams at this size); render in Godot (the export CLI has no engine). Why: engine-free, deterministic, fast (about a 355 by 200 image), and always matches what was exported.
 - **2026-12-17, `outline.png` stays a plain white lap line**, since Content Manager draws it over its own background.
+## 3D preview: ground edits only through saved terrain points (T-181)
+
+- **2026-12-17, the old height handle is deleted, not turned into terrain points.** Choice: remove the T-054 spike handle (GDScript node, bridge calls, session code, tests); the Land terrain card's pins are the one way to reshape the preview ground. Alternatives: make a handle drag add a terrain point (a second way to do what the pins do, and the drag's every-frame refit is what `refit(false)` existed for). Why: the handle's sculpting was neither saved nor undoable, and a terrain change threw it away. Reverse: restore `height_handle.gd` and the session methods from the commit before this slice.
+- **2026-12-17, with no tool open, a click on bare 3D ground does nothing** (a drag still pans). The hint line no longer mentions placing a handle.
