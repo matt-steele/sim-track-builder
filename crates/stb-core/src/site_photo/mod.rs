@@ -13,6 +13,10 @@
 
 use std::sync::Arc;
 
+mod classes;
+
+pub use classes::{LandClass, class_mask, class_weights};
+
 use crate::mesh::PlanFrame;
 use crate::photo::Placement;
 use crate::texture::Image;
