@@ -145,3 +145,19 @@ fn a_file_with_an_out_of_range_width_opens_with_the_width_clamped() {
             .all(|e| e.width_m() <= crate::layout::MAX_WIDTH_M)
     );
 }
+
+#[test]
+fn take_placed_things_leaves_unreadable_fields_as_extras() {
+    // A kerbs field that does not read stays in the extras, so saving writes it back.
+    let mut doc = Document::default();
+    doc.meta
+        .scenario_extras
+        .insert(crate::editor::KERBS_FIELD.to_owned(), json!("junk"));
+    take_placed_things(&mut doc);
+    assert!(doc.kerbs.is_empty());
+    assert!(
+        doc.meta
+            .scenario_extras
+            .contains_key(crate::editor::KERBS_FIELD)
+    );
+}
