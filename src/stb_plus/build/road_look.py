@@ -10,8 +10,10 @@ single white block (neutral AO).
 With wear maps (`wear_maps`), the diffuse is the wear colour times the AO (the AO
 scaled up to the wear size), the normal texture is the wear's macro normal map and the
 maps texture its specular and gloss; the lighting is divided by the wear's `NEUTRAL`
-so unworn asphalt draws as it did. Without wear, the normal and maps textures are flat
-fills, one block each (dev bible: flat fills take one compression block).
+so unworn asphalt draws as it did. The wear's alpha (painted lines) goes in the
+diffuse's alpha, where the shader draws the diffuse instead of multiplying the
+detail. Without wear, the normal and maps textures are flat fills, one block each
+(dev bible: flat fills take one compression block).
 """
 
 from __future__ import annotations
@@ -21,6 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
+from stb_plus.build.markings import Markings
 from stb_plus.build.road import RoadGrid
 from stb_plus.build.road_atlas import ATLAS_PX, RoadAtlas, road_atlas
 from stb_plus.build.wear_maps import NEUTRAL, WearMaps, road_wear
@@ -104,15 +107,18 @@ def default_look() -> RoadLook:
     return RoadLook(load_pack(DEFAULT_PACK))
 
 
-def worn_look(look: RoadLook, grid: RoadGrid, source: PackageSource) -> RoadLook:
+def worn_look(
+    look: RoadLook, grid: RoadGrid, source: PackageSource, markings: Markings | None = None
+) -> RoadLook:
     """`look` with wear maps for the conformed `grid`, driven along the package's racing line.
 
     A package without `FAST_LANE` gets wear from a line down the middle (no loads).
-    Raises FormatError if the racing line is damaged.
+    `markings` are the painted lines; None paints none. Raises FormatError if the
+    racing line is damaged.
     """
     line = read_ai(source.read(FAST_LANE)) if FAST_LANE in source.paths() else None
     atlas = road_atlas(grid, look.pack.textures["detail"].tile_m)
-    return replace(look, wear=road_wear(grid, atlas, line))
+    return replace(look, wear=road_wear(grid, atlas, line, markings))
 
 
 def licence_files(look: RoadLook) -> dict[str, bytes]:
@@ -122,7 +128,9 @@ def licence_files(look: RoadLook) -> dict[str, bytes]:
 
 
 def ao_texture(ao: np.ndarray | None, wear: WearMaps | None = None) -> bytes:
-    """The diffuse DDS (BC3): AO (times the wear colour) in RGB, alpha 0 so the detail shows.
+    """The diffuse DDS (BC3): AO (times the wear colour) in RGB, the paint in alpha.
+
+    Alpha is 0 (the detail shows in full) except where the wear paints lines.
 
     Raises ValueError when `ao` is not uint8 (ATLAS_PX, ATLAS_PX).
     """
@@ -133,11 +141,12 @@ def ao_texture(ao: np.ndarray | None, wear: WearMaps | None = None) -> bytes:
     grey = ao if ao is not None else np.full((side, side), 255, dtype=np.uint8)
     # Step 2: with wear, the AO scaled to the wear size multiplies the wear colour.
     if wear is None:
-        rgb = np.repeat(grey[:, :, None], 3, axis=2)
+        rgba = np.zeros((side, side, 4), dtype=np.uint8)
+        rgba[:, :, :3] = grey[:, :, None]
     else:
-        rgb = wear_diffuse(grey, wear.colour)
-    rgba = np.zeros((*rgb.shape[:2], 4), dtype=np.uint8)
-    rgba[:, :, :3] = rgb
+        rgba = np.zeros((*wear.colour.shape[:2], 4), dtype=np.uint8)
+        rgba[:, :, :3] = wear_diffuse(grey, wear.colour)
+        rgba[:, :, 3] = wear.alpha
     return encode_dds(rgba, "BC3")
 
 
