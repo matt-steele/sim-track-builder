@@ -135,3 +135,18 @@ fn widening_pins_a_straights_default_length() {
     };
     assert_eq!(s.length_m, Some(before));
 }
+
+#[test]
+fn widths_outside_the_range_are_clamped_and_bad_numbers_left() {
+    let mut track = TrackSpec {
+        elements: vec![new_element(ElementKind::Straight, 8.0); 3],
+        ..TrackSpec::default()
+    };
+    set_width(&mut track.elements[0], 1e9);
+    set_width(&mut track.elements[1], 0.5);
+    set_width(&mut track.elements[2], f64::NAN);
+    clamp_widths(&mut track);
+    assert_eq!(track.elements[0].width_m(), crate::layout::MAX_WIDTH_M);
+    assert_eq!(track.elements[1].width_m(), crate::layout::MIN_WIDTH_M);
+    assert!(track.elements[2].width_m().is_nan());
+}

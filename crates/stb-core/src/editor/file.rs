@@ -74,7 +74,9 @@ fn take_land(doc: &mut Document) {
 /// [`OpenError`] when the file is too large, malformed or unsupported.
 pub fn open_file(text_in: &str) -> Result<Document, OpenError> {
     // The layout reader checks size, envelopes and versions first.
-    let track: TrackSpec = parse_track_file(text_in).map_err(OpenError)?;
+    let mut track: TrackSpec = parse_track_file(text_in).map_err(OpenError)?;
+    // A width outside the editor's range is brought into it rather than refusing the file.
+    super::patch::clamp_widths(&mut track);
     // The reader has already checked this is JSON, so parsing it again cannot fail.
     let mut root: Value = serde_json::from_str(text_in).unwrap_or_default();
     let app = root.get("scenario").is_some();
