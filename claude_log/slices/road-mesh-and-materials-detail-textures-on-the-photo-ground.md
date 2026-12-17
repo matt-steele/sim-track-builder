@@ -2,7 +2,7 @@
 
 **Done when:** on a track with a site photo, the land's colour is the photo and its detail is picked by the photo's local colour (lawn where green, dry dirt where brown, scrub where olive, gravel where grey), blended smoothly, in the export and the 3D preview, inside the texture budget
 
-**Status:** in progress (PRs 1/3 to 3/3 open)
+**Status:** merged (PRs #363, #361, #362)
 
 ## What exists now
 
