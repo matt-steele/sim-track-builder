@@ -2,7 +2,7 @@
 
 **Done when:** A new pit lane on a preset straight of 60 m or less fits its box count, tapers and blends to the room, and a shallow crossing's warning names the angle to steer to
 
-**Status:** in review (PR 1/1)
+**Status:** merged (PR #434)
 
 ## What exists now
 
