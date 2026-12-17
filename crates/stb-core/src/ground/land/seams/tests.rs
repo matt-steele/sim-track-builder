@@ -18,6 +18,8 @@ fn closest_point_clamps_to_the_segment_and_mixes_heights() {
             toward: (0.0, -1.0),
             length_m: 10.0,
             facing: 1.0,
+            shape: None,
+            slope: 0.0,
         }
     );
     let past = closest_on(&seg, (14.0, 3.0));
@@ -29,6 +31,8 @@ fn closest_point_clamps_to_the_segment_and_mixes_heights() {
             toward: (-0.8, -0.6),
             length_m: 10.0,
             facing: 0.6,
+            shape: None,
+            slope: 0.0,
         }
     );
     // A segment of zero length is its first end.
@@ -41,6 +45,8 @@ fn closest_point_clamps_to_the_segment_and_mixes_heights() {
             toward: (-0.6, -0.8),
             length_m: 0.0,
             facing: 1.0,
+            shape: None,
+            slope: 0.0,
         }
     );
 }
@@ -145,6 +151,8 @@ fn hit_passes_every_field_to_the_blend() {
         toward: (0.6, -0.8),
         length_m: 10.0,
         facing: 0.9,
+        shape: None,
+        slope: 0.0,
     };
     let hit = seam.hit();
     assert_eq!(
@@ -157,4 +165,32 @@ fn hit_passes_every_field_to_the_blend() {
         ),
         (3.0, 5.0, (0.6, -0.8), 10.0, 0.9)
     );
+}
+
+#[test]
+fn segments_report_their_own_shape_and_reach() {
+    // Two parallel seams, one shaped to reach 5 m and one plain reaching 50 m.
+    let shape = SeamShape {
+        hold_m: 2.0,
+        falloff_m: 3.0,
+    };
+    let a = [v(0.0, 0.0, 1.0), v(10.0, 0.0, 1.0)];
+    let b = [v(0.0, 30.0, 1.0), v(10.0, 30.0, 1.0)];
+    let index = SeamIndex::with_shapes(
+        vec![a, b],
+        20.0,
+        |segment| (segment[0].y == 0.0).then_some((shape, 0.0)),
+        |_, shape| shape.map_or(50.0, |s| s.reach_m()),
+    );
+    // At y = 4 the shaped seam is 4 m away (within its 5 m reach) and the plain one 26 m.
+    let seams: Vec<NearestSeam> = index.near((5.0, 4.0)).collect();
+    assert_eq!(seams.len(), 2);
+    assert_eq!(seams[0].shape, Some(shape));
+    assert_eq!(seams[1].shape, None);
+    // At y = 8 the shaped seam is out of its reach.
+    assert_eq!(
+        index.near((5.0, 8.0)).filter(|s| s.shape.is_some()).count(),
+        0
+    );
+    assert_eq!(seams[0].hit().shape, Some(shape));
 }

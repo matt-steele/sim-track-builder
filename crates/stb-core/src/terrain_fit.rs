@@ -14,6 +14,9 @@
 //!    far apart.
 
 mod limit;
+mod report;
+#[cfg(test)]
+mod report_tests;
 mod select;
 #[cfg(test)]
 mod tests;
@@ -21,6 +24,7 @@ mod tests;
 use std::fmt;
 
 pub use limit::limit_grade;
+pub use report::{REPORT_GRADE, SteepStretch, steep_stretches};
 pub use select::select_markers;
 
 /// Distance between ground samples along the centreline, metres.

@@ -188,3 +188,13 @@ fn all_widths_keeps_the_layout_where_it_is() {
     // Radii are unchanged in metres, so the far end does not move.
     assert!((before.x - after.x).abs() < 1e-6 && (before.y - after.y).abs() < 1e-6);
 }
+
+#[test]
+fn usable_ids_keeps_unique_non_empty_ids_and_otherwise_numbers_afresh() {
+    let own = vec!["a".to_owned(), "b".to_owned()];
+    assert_eq!(usable_ids(own.clone(), 2), own);
+    let fresh = vec![format!("{ID_PREFIX}1"), format!("{ID_PREFIX}2")];
+    assert_eq!(usable_ids(vec!["a".to_owned(), "a".to_owned()], 2), fresh);
+    assert_eq!(usable_ids(vec!["a".to_owned(), String::new()], 2), fresh);
+    assert_eq!(usable_ids(own, 3).len(), 3);
+}

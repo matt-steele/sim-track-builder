@@ -12,7 +12,8 @@ use crate::glue::{from_vector3, outcome, ray, to_vector3};
 use crate::session::ElevationView;
 
 /// One point as `{id, s, left, right, centre, heading, left_m, right_m, linked,
-/// grade_in, grade_out}`; positions are world `Vector3`s.
+/// grade_in, grade_out, own_shape, hold, falloff}`; positions are world `Vector3`s. `hold` and
+/// `falloff` are the point's own distances in metres, or -1 when it uses the land's default.
 fn view_dict(v: &ElevationView) -> VarDictionary {
     let mut d = VarDictionary::new();
     d.set("id", &GString::from(&v.id));
@@ -26,6 +27,9 @@ fn view_dict(v: &ElevationView) -> VarDictionary {
     d.set("linked", v.linked);
     d.set("grade_in", v.grade_in);
     d.set("grade_out", v.grade_out);
+    d.set("own_shape", v.hold_m.is_some() || v.falloff_m.is_some());
+    d.set("hold", v.hold_m.unwrap_or(-1.0));
+    d.set("falloff", v.falloff_m.unwrap_or(-1.0));
     d
 }
 

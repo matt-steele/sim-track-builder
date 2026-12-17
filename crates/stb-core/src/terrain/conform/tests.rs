@@ -4,10 +4,10 @@ use crate::surface::CrossProfile;
 use crate::terrain::GridSpec;
 
 /// Tolerance for heights stored as `f32`.
-const EPS: f64 = 1e-4;
+pub(super) const EPS: f64 = 1e-4;
 
 /// A 101 x 41 grid at 1 m spacing from (-50, -20), all at `height`.
-fn field(height: f64) -> Heightfield {
+pub(super) fn field(height: f64) -> Heightfield {
     let spec = GridSpec {
         origin_x: -50.0,
         origin_z: -20.0,
@@ -19,7 +19,7 @@ fn field(height: f64) -> Heightfield {
 }
 
 /// A straight road along X at z = 0, 10 m wide, rising from 0 m at x = -40 to 4 m at x = 40.
-fn road() -> Vec<RoadSample> {
+pub(super) fn road() -> Vec<RoadSample> {
     [-40.0, 0.0, 40.0]
         .into_iter()
         .map(|x| RoadSample {
@@ -27,12 +27,13 @@ fn road() -> Vec<RoadSample> {
             half_width_m: 5.0,
             cross_slope: 0.0,
             profile: CrossProfile::FLAT,
+            shape: None,
         })
         .collect()
 }
 
 /// A 2 m shoulder, 10 m blend and no sink, for round numbers.
-fn spec() -> ConformSpec {
+pub(super) fn spec() -> ConformSpec {
     ConformSpec {
         shoulder_m: 2.0,
         blend_m: 10.0,
@@ -45,12 +46,12 @@ fn spec() -> ConformSpec {
 }
 
 /// Node index for world point (x, z) on [`field`].
-fn node(x: f64, z: f64) -> (usize, usize) {
+pub(super) fn node(x: f64, z: f64) -> (usize, usize) {
     ((x + 50.0) as usize, (z + 20.0) as usize)
 }
 
 /// Height of [`field`] at world node (x, z).
-fn at(hf: &Heightfield, x: f64, z: f64) -> f64 {
+pub(super) fn at(hf: &Heightfield, x: f64, z: f64) -> f64 {
     let (c, r) = node(x, z);
     hf.height(c, r)
 }
@@ -124,12 +125,14 @@ fn repeated_and_lone_samples_are_harmless() {
         half_width_m: 3.0,
         cross_slope: 0.0,
         profile: CrossProfile::FLAT,
+        shape: None,
     };
     let high = RoadSample {
         position: Vec3::new(30.0, -1.0, 0.0),
         half_width_m: 3.0,
         cross_slope: 0.0,
         profile: CrossProfile::FLAT,
+        shape: None,
     };
     // A zero-length segment (repeated sample) and a lone sample add nothing odd.
     conform_to_road(&mut hf, &[low, high, high], &spec());
@@ -151,6 +154,7 @@ fn roads_off_the_grid_change_nothing() {
             half_width_m: 5.0,
             cross_slope: 0.0,
             profile: CrossProfile::FLAT,
+            shape: None,
         })
         .collect();
     conform_to_road(&mut hf, &far, &spec());
@@ -168,6 +172,7 @@ fn banked_roads_tilt_the_ground_and_hold_the_edge_height_beyond() {
             half_width_m: 5.0,
             cross_slope: 0.1,
             profile: CrossProfile::FLAT,
+            shape: None,
         })
         .collect();
     conform_to_road(&mut hf, &banked, &spec());
@@ -184,6 +189,7 @@ fn at_a_crossing_the_lower_road_wins() {
         half_width_m: 5.0,
         cross_slope: 0.0,
         profile: CrossProfile::FLAT,
+        shape: None,
     };
     // One road: along X at 0 m, climbing round to 6 m, then back across itself on a bridge.
     let path = [
@@ -211,6 +217,8 @@ fn at_a_crossing_the_lower_road_wins() {
         length_m: 4.0,
         facing: 1.0,
         segment,
+        shape: None,
+        slope: 0.0,
     };
     assert!(closer(&on(0.0, 0), &on(6.0, 3), ring) && !closer(&on(6.0, 3), &on(0.0, 0), ring));
     let off = Nearest {
@@ -221,6 +229,8 @@ fn at_a_crossing_the_lower_road_wins() {
         length_m: 4.0,
         facing: 1.0,
         segment: 0,
+        shape: None,
+        slope: 0.0,
     };
     assert!(closer(&on(6.0, 3), &off, ring));
 }
@@ -258,6 +268,7 @@ fn crowned_roads_drop_the_ground_at_their_edges() {
             half_width_m: 5.0,
             cross_slope: 0.0,
             profile: crown,
+            shape: None,
         })
         .collect();
     conform_to_road(&mut hf, &crowned, &spec());
