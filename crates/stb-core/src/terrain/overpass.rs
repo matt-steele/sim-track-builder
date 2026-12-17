@@ -11,8 +11,6 @@
 //! The 3D preview's conform step and the export's land both read the same
 //! [`Overpasses`], so the two agree on where the bridges are.
 
-use std::collections::HashMap;
-
 use super::blend::{DEFAULT_MAX_SLOPE, DEFAULT_SHOULDER_M};
 use super::conform::RoadSample;
 
@@ -37,15 +35,19 @@ pub const SAME_STRETCH_FACTOR: f64 = 3.0;
 /// reach in plan: an oblique crossing (down to 30 degrees) needs more road than a
 /// square one to get as far from the lower road.
 pub const SPAN_ALONG_FACTOR: f64 = 2.0;
-/// Side of the cells the road's segments are bucketed into, metres.
-const CELL_M: f64 = 32.0;
 
 /// Which samples of a road are bridge decks.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Overpasses {
     /// Per distinct sample (a closed loop's repeated last sample left out), whether it
     /// is on a deck that stands clear of the ground.
     clear: Vec<bool>,
+    /// Per sample, how far it stands over the lower road it passes (the one it stands
+    /// clear furthest from), metres; zero where there is none (T-220).
+    under: Vec<f64>,
+    /// Per sample, the plan gap between its footprint and that lower road's, metres;
+    /// negative where they overlap (T-220).
+    gap: Vec<f64>,
     /// Whether the road is a closed loop.
     closed: bool,
 }
@@ -78,43 +80,52 @@ impl Overpasses {
         if high - low < OVERPASS_CLEARANCE_M {
             return Self {
                 clear: vec![false; count],
+                under: vec![0.0; count],
+                gap: vec![0.0; count],
                 closed,
             };
         }
-        // Step 2: how far each sample may stand clear of a stretch passing well under it,
-        // and whether the two roads overlap in plan there (the crossing itself).
-        let cells = Cells::new(samples);
-        let passes: Vec<(Option<f64>, bool)> = (0..count)
-            .map(|i| {
-                cells
-                    .near(&samples[i])
-                    .filter_map(|segment| passes_under(samples, &along, lap, i, segment))
-                    .fold((None, false), |(reach, over), pass| {
-                        (
-                            Some(reach.map_or(pass.reach_m, |r: f64| r.max(pass.reach_m))),
-                            over || pass.over,
-                        )
-                    })
-            })
+        // Step 2: how each sample passes the road under it, and which are the decks.
+        let passes = passes_of(samples, &along, lap);
+        let clear = clear_samples(&passes, &along, lap);
+        let under = passes
+            .iter()
+            .map(|p| p.0.map_or(0.0, |p| p.below_m))
             .collect();
-        // Step 3: a deck is a sample within its reach (along the road) of a crossing: two
-        // hairpin legs side by side never cross, and a long leg running on beside the
-        // road after a crossing stops being a deck past the crossing's reach.
-        let crossings: Vec<f64> = (0..count)
-            .filter(|&i| passes[i].1)
-            .map(|i| along[i])
+        let gap = passes
+            .iter()
+            .map(|p| p.0.map_or(0.0, |p| p.gap_m))
             .collect();
-        let clear = (0..count)
-            .map(|i| {
-                passes[i].0.is_some_and(|reach| {
-                    crossings.iter().any(|&at| {
-                        let apart = (along[i] - at).abs();
-                        apart.min(lap - apart) <= SPAN_ALONG_FACTOR * reach
-                    })
-                })
-            })
-            .collect();
-        Self { clear, closed }
+        Self {
+            clear,
+            under,
+            gap,
+            closed,
+        }
+    }
+
+    /// How far sample `i` stands over the lower road it passes, metres; zero where it
+    /// passes none (a closed loop's repeated last sample is its first).
+    #[must_use]
+    pub fn under_m(&self, i: usize) -> f64 {
+        Self::wrapped(&self.under, self.closed, i)
+    }
+
+    /// The plan gap between sample `i`'s footprint and that lower road's, metres:
+    /// negative where they overlap, zero where it passes none.
+    #[must_use]
+    pub fn gap_m(&self, i: usize) -> f64 {
+        Self::wrapped(&self.gap, self.closed, i)
+    }
+
+    /// Entry `i` of `values`, one per distinct sample, wrapped on a closed loop and
+    /// held at the last on an open road; zero when empty.
+    fn wrapped(values: &[f64], closed: bool, i: usize) -> f64 {
+        let n = values.len();
+        if n == 0 {
+            return 0.0;
+        }
+        values[if closed { i % n } else { i.min(n - 1) }]
     }
 
     /// Whether any sample is on a deck.
@@ -168,6 +179,54 @@ impl Overpasses {
     }
 }
 
+/// How each of `samples` passes the stretches of road under it: the pass that sets its
+/// reach, its height and gap, and whether the two roads overlap in plan there (the
+/// crossing itself). `along` is each sample's distance along the road and `lap` the
+/// loop's length (infinite for an open road).
+fn passes_of(samples: &[RoadSample], along: &[f64], lap: f64) -> Vec<(Option<Pass>, bool)> {
+    let cells = Cells::new(samples);
+    // A closed loop's repeated last sample is not distinct.
+    let count = if lap.is_finite() {
+        samples.len() - 1
+    } else {
+        samples.len()
+    };
+    (0..count)
+        .map(|i| {
+            cells
+                .near(&samples[i])
+                .filter_map(|segment| passes_under(samples, along, lap, i, segment))
+                .fold((None, false), |(best, over), pass| {
+                    (
+                        Some(best.map_or(pass, |b: Pass| b.merge(pass))),
+                        over || pass.over,
+                    )
+                })
+        })
+        .collect()
+}
+
+/// Which samples are decks, given how each `passes` the road under it: a deck is a
+/// sample within its reach (along the road) of a crossing, so two hairpin legs side by
+/// side never cross, and a long leg running on beside the road after a crossing stops
+/// being a deck past the crossing's reach.
+fn clear_samples(passes: &[(Option<Pass>, bool)], along: &[f64], lap: f64) -> Vec<bool> {
+    let crossings: Vec<f64> = (0..passes.len())
+        .filter(|&i| passes[i].1)
+        .map(|i| along[i])
+        .collect();
+    (0..passes.len())
+        .map(|i| {
+            passes[i].0.map(|p| p.reach_m).is_some_and(|reach| {
+                crossings.iter().any(|&at| {
+                    let apart = (along[i] - at).abs();
+                    apart.min(lap - apart) <= SPAN_ALONG_FACTOR * reach
+                })
+            })
+        })
+        .collect()
+}
+
 /// Plan distance along `samples` to each sample from the first, metres.
 fn distances_along(samples: &[RoadSample]) -> Vec<f64> {
     let mut along = Vec::with_capacity(samples.len());
@@ -189,6 +248,26 @@ struct Pass {
     reach_m: f64,
     /// Whether the two roads overlap in plan there (the crossing itself).
     over: bool,
+    /// How far the deck stands over the lower road, metres.
+    below_m: f64,
+    /// The plan gap between the deck's footprint and the lower road's, metres.
+    gap_m: f64,
+}
+
+impl Pass {
+    /// This pass and `other` as one: the widest reach, and the height and gap of
+    /// whichever lower road is nearer.
+    fn merge(self, other: Self) -> Self {
+        let nearer = if other.gap_m < self.gap_m {
+            other
+        } else {
+            self
+        };
+        Self {
+            reach_m: self.reach_m.max(other.reach_m),
+            ..nearer
+        }
+    }
 }
 
 /// Whether segment `segment` (samples `segment` and the next) is another stretch of
@@ -224,7 +303,13 @@ fn passes_under(
     // narrow road, the sample on each side being near it but not over it).
     let next = samples.get(i + 1).unwrap_or(deck);
     let over = plan_m.min(segments_apart(deck, next, a, b)) < overlap_m;
-    (apart.min(lap - apart) > SAME_STRETCH_FACTOR * reach_m).then_some(Pass { reach_m, over })
+    let gap_m = plan_m - deck.half_width_m - a.half_width_m.max(b.half_width_m);
+    (apart.min(lap - apart) > SAME_STRETCH_FACTOR * reach_m).then_some(Pass {
+        reach_m,
+        over,
+        below_m,
+        gap_m,
+    })
 }
 
 /// The plan distance between the segments `p`-`q` and `a`-`b`, metres: zero where they
@@ -263,45 +348,8 @@ fn closest(p: &RoadSample, a: &RoadSample, b: &RoadSample) -> (f64, f64) {
     (t, (p.position.x - cx).hypot(p.position.z - cz))
 }
 
-/// The road's segments bucketed by plan cell, each in every cell its box, padded by
-/// the widest reach a deck can have over it, touches.
-struct Cells {
-    /// Per cell, the segments near it.
-    cells: HashMap<(i64, i64), Vec<usize>>,
-}
-
-impl Cells {
-    /// Buckets the segments of `samples`.
-    fn new(samples: &[RoadSample]) -> Self {
-        // The widest reach: two of the widest half-widths and the longest fall.
-        let widest = samples.iter().map(|s| s.half_width_m).fold(0.0, f64::max);
-        let pad = 2.0 * widest + MAX_SPAN_REACH_M;
-        let mut cells: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
-        for (k, pair) in samples.windows(2).enumerate() {
-            let (a, b) = (pair[0].position, pair[1].position);
-            let lo = cell_of(a.x.min(b.x) - pad, a.z.min(b.z) - pad);
-            let hi = cell_of(a.x.max(b.x) + pad, a.z.max(b.z) + pad);
-            for cx in lo.0..=hi.0 {
-                for cz in lo.1..=hi.1 {
-                    cells.entry((cx, cz)).or_default().push(k);
-                }
-            }
-        }
-        Self { cells }
-    }
-
-    /// The segments that may pass near `sample`.
-    fn near(&self, sample: &RoadSample) -> impl Iterator<Item = usize> + '_ {
-        let key = cell_of(sample.position.x, sample.position.z);
-        self.cells.get(&key).into_iter().flatten().copied()
-    }
-}
-
-/// The cell holding plan point (`x`, `z`).
-fn cell_of(x: f64, z: f64) -> (i64, i64) {
-    // Truncation to whole cells is the point; track coordinates fit easily.
-    ((x / CELL_M).floor() as i64, (z / CELL_M).floor() as i64)
-}
+mod cells;
+use cells::Cells;
 
 #[cfg(test)]
 mod tests;

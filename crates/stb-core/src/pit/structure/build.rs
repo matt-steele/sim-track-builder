@@ -48,9 +48,9 @@ impl StructureLane<'_> {
 
     /// The first and last frame of the stretch round `crossing` that is raised enough
     /// to carry a slab and parapets.
-    fn raised_run(&self, crossing: &Crossing) -> Option<(usize, usize)> {
+    fn raised_run(&self, (first, last): (usize, usize)) -> Option<(usize, usize)> {
         let raised = |i: usize| self.raises[i] >= SLAB_MIN_RAISE_M;
-        let (mut first, mut last) = (crossing.first, crossing.last);
+        let (mut first, mut last) = (first, last);
         if !raised(first) && !raised(last) {
             return None;
         }
@@ -254,6 +254,31 @@ fn piers(lane: &StructureLane, (first, last): (usize, usize), bridge: &Bridge) -
     beams
 }
 
+/// The beams of one bridge over frames `first..=last` of `lane`, made to `bridge`'s
+/// settings; none where the lane is too low there to carry a slab.
+#[must_use]
+pub fn span_beams(lane: &StructureLane, span: (usize, usize), bridge: &Bridge) -> PitStructure {
+    let mut beams = Vec::new();
+    let Some(run) = lane.raised_run(span) else {
+        return beams;
+    };
+    // Step 1: the slab and the parapets over the whole raised stretch.
+    if bridge.deck_thickness_m > 0.0 {
+        beams.push(slab(lane, run, bridge));
+    }
+    if bridge.parapet_height_m > 0.0 {
+        beams.extend([true, false].map(|left| parapet(lane, run, left, bridge)));
+    }
+    // Step 2: abutments at the deck's ends and piers along the raised road.
+    if bridge.abutment_m > 0.0 {
+        beams.extend(abutments(lane, run, bridge));
+    }
+    if bridge.pier_spacing_m > 0.0 {
+        beams.extend(piers(lane, run, bridge));
+    }
+    beams
+}
+
 /// The beams of every crossing's bridge: `bridge_of` gives the settings of each merge.
 #[must_use]
 pub fn bridge_beams(
@@ -261,28 +286,10 @@ pub fn bridge_beams(
     crossings: &[Crossing],
     bridge_of: &dyn Fn(PitEnd) -> Bridge,
 ) -> PitStructure {
-    let mut beams = Vec::new();
-    for crossing in crossings {
-        let bridge = bridge_of(crossing.end);
-        let Some(run) = lane.raised_run(crossing) else {
-            continue;
-        };
-        // Step 1: the slab and the parapets over the whole raised stretch.
-        if bridge.deck_thickness_m > 0.0 {
-            beams.push(slab(lane, run, &bridge));
-        }
-        if bridge.parapet_height_m > 0.0 {
-            beams.extend([true, false].map(|left| parapet(lane, run, left, &bridge)));
-        }
-        // Step 2: abutments at the deck's ends and piers along the raised road.
-        if bridge.abutment_m > 0.0 {
-            beams.extend(abutments(lane, run, &bridge));
-        }
-        if bridge.pier_spacing_m > 0.0 {
-            beams.extend(piers(lane, run, &bridge));
-        }
-    }
-    beams
+    crossings
+        .iter()
+        .flat_map(|c| span_beams(lane, (c.first, c.last), &bridge_of(c.end)))
+        .collect()
 }
 
 #[cfg(test)]

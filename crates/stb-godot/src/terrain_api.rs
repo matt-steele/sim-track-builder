@@ -319,8 +319,9 @@ impl TerrainPreview {
         // The pit lane, if it builds, as the export lays it.
         self.terrain.set_pit(track.session.pit_scene());
         // The white edge line, if the track has it (T-231).
-        self.terrain
-            .set_edge_lines(track.session.editor().document().edge_lines());
+        self.terrain.set_edge_lines(doc.edge_lines());
+        // The bridge where the road passes over itself (T-220).
+        self.terrain.set_road_bridge(doc.road_bridge());
         // A refit left waiting goes to the worker now.
         self.queue.send(&mut self.terrain);
         changed.sort_unstable();

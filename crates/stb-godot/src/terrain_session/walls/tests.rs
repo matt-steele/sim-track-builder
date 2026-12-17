@@ -1,5 +1,6 @@
 //! Unit tests for the parent module.
 use super::*;
+use stb_core::track::Frame;
 use stb_core::wall::WallSection;
 
 /// A straight wall 100 m long along +X, `offset` m from the line z = 0, at height `y`.
@@ -167,4 +168,38 @@ fn a_pit_bridge_is_drawn_as_concrete_beside_the_walls() {
     lane.structure.clear();
     s.set_pit(Some(lane));
     assert_eq!(s.wall_arrays().len(), 1);
+}
+
+/// A road along X at 0 m, a detour, then back over it along Z at 8 m, every 2 m.
+fn crossing_frames() -> Vec<Frame> {
+    let frame = |x: f64, y: f64, z: f64, forward: Vec3| {
+        Frame::flat(Vec3::new(x, y, z), forward, 0.0, 5.0, 5.0)
+    };
+    let (east, south) = (Vec3::new(1.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -1.0));
+    let mut frames: Vec<Frame> = (-40..=40)
+        .map(|i| frame(f64::from(i) * 2.0, 0.0, 0.0, east))
+        .collect();
+    frames.push(frame(300.0, 8.0, 300.0, south));
+    frames.extend((-40..=40).map(|i| frame(0.0, 8.0, -f64::from(i) * 2.0, south)));
+    frames
+}
+
+#[test]
+fn a_road_over_itself_draws_its_bridge_as_concrete_walls() {
+    let mut s = TerrainSession {
+        frames: crossing_frames(),
+        ..TerrainSession::default()
+    };
+    // With no parts the bridge draws nothing; the defaults draw slab, parapets and abutments.
+    s.set_road_bridge(Bridge {
+        deck_thickness_m: 0.0,
+        parapet_height_m: 0.0,
+        abutment_m: 0.0,
+        ..Bridge::default()
+    });
+    assert!(s.wall_arrays().is_empty());
+    s.set_road_bridge(Bridge::default());
+    let drawn = s.wall_arrays();
+    assert!(!drawn.is_empty());
+    assert!(drawn.iter().all(|w| w.kind == WallKind::Concrete));
 }
