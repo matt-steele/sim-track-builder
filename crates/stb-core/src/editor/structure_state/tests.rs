@@ -25,6 +25,8 @@ fn each_edit_is_an_undo_step_and_the_layout_holds_still() {
         .unwrap();
     ed.set_structure_collides(&id, false, 8_000).unwrap();
     assert!(!ed.document().structures()[0].collides);
+    ed.set_structure_on_road(&id, true, 8_500).unwrap();
+    assert!(ed.document().structures()[0].on_road);
     let s = ed.document().structures()[0].clone();
     assert_eq!(
         (s.x, s.z, s.height_m, s.kind),
@@ -33,7 +35,7 @@ fn each_edit_is_an_undo_step_and_the_layout_holds_still() {
     ed.remove_structure(&id, 9_000).unwrap();
     assert!(ed.document().structures().is_empty());
     assert_eq!(ed.layout().samples, samples);
-    for _ in 0..6 {
+    for _ in 0..7 {
         assert!(ed.undo());
     }
     assert!(ed.document().structures().is_empty());

@@ -31,6 +31,7 @@ fn structure_dict(v: &StructureView) -> VarDictionary {
     d.set("depthM", v.depth_m);
     d.set("heightM", v.height_m);
     d.set("collides", v.collides);
+    d.set("onRoad", v.on_road);
     let corners: PackedVector2Array = v.corners.iter().map(|c| Vector2::new(c[0], c[1])).collect();
     d.set("corners", &corners);
     d
@@ -127,6 +128,13 @@ impl TrackSession {
             self.session
                 .set_structure_collides(&id.to_string(), collides),
         )
+    }
+
+    /// Sets whether structure `id` stands on the road surface (a bridge deck, the pit
+    /// road) instead of the ground. Returns "" or the reason.
+    #[func]
+    fn set_structure_on_road(&mut self, id: GString, on_road: bool) -> GString {
+        outcome(self.session.set_structure_on_road(&id.to_string(), on_road))
     }
 
     /// Removes structure `id`. Returns "" or the reason.

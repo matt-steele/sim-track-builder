@@ -29,6 +29,8 @@ pub struct StructureView {
     pub height_m: f64,
     /// Whether cars collide with it.
     pub collides: bool,
+    /// Whether it stands on the road surface (a bridge deck, the pit road) instead of the ground.
+    pub on_road: bool,
     /// The footprint's four corners on the map, going round from the front-left.
     pub corners: [[f32; 2]; 4],
 }
@@ -45,6 +47,7 @@ fn view_of(number: usize, s: &Structure) -> StructureView {
         depth_m: s.depth_m,
         height_m: s.height_m,
         collides: s.collides,
+        on_road: s.on_road,
         corners: s.footprint().map(|(x, z)| [x as f32, z as f32]),
     }
 }
@@ -173,6 +176,17 @@ impl Session {
         let now = self.now();
         self.editor
             .set_structure_collides(id, collides, now)
+            .map_err(describe_error)
+    }
+
+    /// Sets whether structure `id` stands on the road surface instead of the ground.
+    ///
+    /// # Errors
+    /// An unknown id, as text.
+    pub fn set_structure_on_road(&mut self, id: &str, on_road: bool) -> Result<(), String> {
+        let now = self.now();
+        self.editor
+            .set_structure_on_road(id, on_road, now)
             .map_err(describe_error)
     }
 

@@ -50,6 +50,10 @@ fn structures_are_added_listed_picked_and_edited() {
     session.set_structure_collides(&first, false).unwrap();
     assert!(!session.structures()[0].collides);
     assert!(session.set_structure_collides("nope", true).is_err());
+    assert!(!session.structures()[0].on_road);
+    session.set_structure_on_road(&first, true).unwrap();
+    assert!(session.structures()[0].on_road);
+    assert!(session.set_structure_on_road("nope", true).is_err());
     let edited = &session.structures()[0];
     assert_eq!(
         (edited.height_m, edited.rotation_deg, edited.kind),
