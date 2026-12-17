@@ -29,6 +29,8 @@ scripts/context.sh kn5 schema   # plus only the log lines on your topic
 | `src/stb_plus/runoff/` | No `bpy`: run-off surfaces. Visual copies of the editor's RUNOFF, GRAVEL and SAND meshes in per-surface chart atlases, the macro texture painted for the track (variation, edge wear, dust, ruts, rubber, the painted bands behind the kerbs) and each surface's library material; the service roads draw as one more surface. `build` puts them in the kn5 and hides the physics they draw for. |
 | `src/stb_plus/service/` | No `bpy`: service roads. Routed behind the barriers on the outside of the lap (on the editor's ground, clear of every other surface, walls and barriers), laid on that ground, cut into meshes for the run-off to draw, and their own check. Props and scatter keep off them. |
 | `src/stb_plus/blender/` | The thin Blender layer (imports `bpy`): objects, Tier 1 materials, AO bake, the headless pipeline and its checks. Covered by the Blender CI job, not by unit tests. |
+| `src/stb_plus/chores/` | No `bpy`: the repeated chores as code (`python -m stb_plus.chores`): slice names and notes, decision entries, slice deliveries (zip, named copies, record compared with the last delivery) and PR chores through one `gh api` door. Called by `scripts/slice.sh`, `scripts/pr.sh` and `scripts/deliver.sh`. |
+| `.claude/skills/` | Project skills that name the chore commands: `ship-pr` (slice start, decisions, PRs until green), `deliver-slice` (build, render, deliver, tracker, feature doc), `review-merge` (reviewer). |
 | `src/stb_plus/cli.py` | `stb-plus validate`, `stb-plus inspect`, `stb-plus export`, `stb-plus compat` and `stb-plus ingest`. |
 | `scripts/blender/` | `pins.env` (pinned Blender and checksum), `fetch.sh`, `build.sh`, `snapshot.sh`, `preview.sh` and their Blender entry scripts. |
 | `assets/packs/` | Style packs (CC0 textures), each with its licence file and `pack.json`; checked by `scripts/checks/licences.py`, rebuilt by `scripts/assets/build_pack.py`. |
@@ -47,6 +49,11 @@ Each folder under `src/stb_plus/` is a category with one public entry point (its
 | --- | --- |
 | Set up | `python -m pip install -e ".[dev]"` (Python version in `.python-version`) |
 | Run every CI gate before pushing | `scripts/check-all.sh` (`--fast` skips tests, `--list` lists gates) |
+| Start a slice (checks the name, creates its note) | `scripts/slice.sh new "<Feature>: <outcome>" "<done when>" "<tickets>"` |
+| Log a decision under the slice's heading | `scripts/slice.sh decision "<Feature>: <outcome>" "<choice>.** <alternatives, why>"` |
+| Open a PR with the done-when line and merge order | `scripts/pr.sh open --title "<Feature>: <outcome> (N/M): <what>" --body body.md [--done-when "..."] [--after N] [--base B] [--assignee LOGIN]` |
+| Where PRs stand and what to do next | `scripts/pr.sh status <pr>...` (reviewer: `scripts/pr.sh merge <pr>`, `scripts/pr.sh merged-since <handoff pr>`) |
+| Deliver a merged slice (build from main, render, zip, copy, record) | `scripts/deliver.sh "<Feature>: <outcome>" --to /mnt/project-files/ [--fixture cholla]` (about 25 min; fixtures in `scripts/deliver.json`) |
 | Validate a document | `stb-plus validate path/to/doc.json` |
 | Summarise an export | `stb-plus inspect contract/fixtures/ac-export/cholla_ridge_ac.zip` |
 | Export the polished AC package | `stb-plus export DOC.json PACKAGE.zip out/` (writes and checks `out/<track id>/`; refuses an existing folder unless `--replace`) |
