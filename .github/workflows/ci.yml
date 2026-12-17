@@ -56,3 +56,38 @@ jobs:
         run: python -m pip install -e ".[dev]"
       - name: Tests
         run: python -m pytest
+
+  blender-build:
+    name: Blender build (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[contract]"
+      - name: Read the Blender pin
+        id: pin
+        run: |
+          version="$(grep '^BLENDER_VERSION=' scripts/blender/pins.env | cut -d= -f2)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Cache Blender
+        uses: actions/cache@v4
+        with:
+          path: .blender/*.tar.xz
+          key: blender-${{ steps.pin.outputs.version }}-linux-x64
+      - name: Build Cholla Ridge
+        run: |
+          scripts/blender/build.sh \
+            contract/fixtures/cholla_ridge_r2/cholla_ridge.stb-intermediate.json \
+            contract/fixtures/cholla_ridge_r2/cholla_ridge_ac.zip \
+            out/cholla_ridge.blend
+      - name: Upload the .blend and its report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cholla-ridge-blend
+          path: out/
+          if-no-files-found: warn

@@ -1,0 +1,52 @@
+"""The build plan: road chunks, physics meshes and visual meshes in Blender space."""
+
+import numpy as np
+import pytest
+
+from builders import package_files, write_folder
+from stb_plus.build import from_blender, prepare, to_blender
+from stb_plus.core import load_package
+from stb_plus.core.source import FolderSource
+from test_build_road import straight_document
+
+
+@pytest.fixture
+def plan(tmp_path):
+    package = load_package(FolderSource(write_folder(tmp_path / "demo", package_files())))
+    # The sample road quad spans x, z in [0, 10]; keep the road inside it.
+    document = straight_document(count=4, spacing=2.0)
+    for sample in document["centreline"]["samples"]:
+        sample["p"] = [1.0 + sample["s"], 0.3, 5.0]
+        sample["halfWidthLeft"] = sample["halfWidthRight"] = 2.0
+    document["physics"] = {"heightToleranceM": 0.02}
+    return prepare(document, package)
+
+
+def test_axes_round_trip_and_put_up_on_z():
+    points = np.array([[1.0, 2.0, 3.0]])
+    assert to_blender(points).tolist() == [[1.0, -3.0, 2.0]]
+    assert from_blender(to_blender(points)).tolist() == points.tolist()
+
+
+def test_the_road_is_conformed_chunked_and_tagged(plan):
+    assert plan.conform.passed
+    assert plan.conform.tolerance_m == 0.02
+    (chunk,) = plan.road
+    assert chunk.name == "road_000"
+    assert chunk.tags == {"stb_role": "road", "stb_chunk": "0"}
+    assert chunk.vertices.shape == (4 * 25, 3)
+    assert chunk.uvs is not None
+    assert chunk.uvs.shape == (4 * 25, 2)
+    assert np.allclose(chunk.vertices[:, 2], 0.0)
+
+
+def test_physics_meshes_keep_their_geometry_and_hash(plan):
+    (mesh,) = plan.physics
+    assert mesh.name == "1ROAD0"
+    assert mesh.tags["stb_sha256"] == plan.manifest["1ROAD0"]
+    assert mesh.faces.tolist() == [[0, 1, 2], [0, 2, 3]]
+    assert from_blender(mesh.vertices)[2].tolist() == [10.0, 0.0, 10.0]
+
+
+def test_visual_meshes_exclude_markers_and_physics(plan):
+    assert [m.name for m in plan.visual] == ["TREES_0"]
