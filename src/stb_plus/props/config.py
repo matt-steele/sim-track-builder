@@ -95,6 +95,25 @@ class PoleRule:
 
 
 @dataclass(frozen=True)
+class ShadowRule:
+    """Soft contact shadows on the ground under each prop (T-60).
+
+    `contact_m`: model parts up to this height count as touching the ground. The
+    shadow reaches `margin_ratio` of the contact's shorter side past it, clamped to
+    `min_margin_m`..`max_margin_m`; it floats `lift_m` over the probed ground, with
+    vertices at most `step_m` apart. `material` is the catalogue material it draws with.
+    """
+
+    material: str
+    contact_m: float
+    margin_ratio: float
+    min_margin_m: float
+    max_margin_m: float
+    lift_m: float
+    step_m: float
+
+
+@dataclass(frozen=True)
 class PropSettings:
     """Every placement rule and the shared limits (metres, degrees)."""
 
@@ -116,6 +135,7 @@ class PropSettings:
     tecpro: TecproRule
     hoarding: HoardingRule
     light_pole: PoleRule
+    contact_shadow: ShadowRule
 
 
 def camel(name: str) -> str:
@@ -174,6 +194,7 @@ RULES: dict[str, type] = {
         TecproRule,
         HoardingRule,
         PoleRule,
+        ShadowRule,
     )
 }
 """Rule dataclasses by name, for nested parsing."""
@@ -186,6 +207,8 @@ def load_settings(path: Path = PLACEMENT_FILE) -> PropSettings:
     except json.JSONDecodeError as error:
         raise PropsConfigError(f"{path.name}: {error}") from error
     settings: PropSettings = parse(PropSettings, raw, path.name)
-    if settings.search_step_m <= 0 or settings.sample_m <= 0:
-        raise PropsConfigError(f"{path.name}: searchStepM and sampleM must be above 0")
+    if min(settings.search_step_m, settings.sample_m, settings.contact_shadow.step_m) <= 0:
+        raise PropsConfigError(
+            f"{path.name}: searchStepM, sampleM and contactShadow.stepM must be above 0"
+        )
     return settings

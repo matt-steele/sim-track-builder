@@ -8,10 +8,17 @@ import pytest
 from stb_plus.core import decode_dds
 from stb_plus.library import GENERATED, catalogue_problems, load_catalogue
 from stb_plus.library.glyphs import DIGITS, arc, draw_text, text_width
+from stb_plus.library.hoardings import DESIGNS, SHAPES, design_panel
 from stb_plus.library.signs import (
+    HOARDING_SIZE,
+    MARSHAL_GRID,
+    MARSHAL_SIZE,
     PAINT_BLACK,
     PAINT_WHITE,
+    atlas,
+    hoarding_designs,
     hoarding_panel,
+    marshal_boards,
     number_board,
     weathered,
 )
@@ -70,6 +77,39 @@ def test_hoarding_panel_uses_the_fictional_palette():
     assert blue[2] > blue[0]
 
 
+def test_every_hoarding_design_differs_and_every_shape_kind_is_used():
+    # T-61: many different boards, each wordless and weathered its own way.
+    panels = [hoarding_panel((128, 32), i) for i in range(len(DESIGNS))]
+    for i, a in enumerate(panels):
+        for b in panels[i + 1 :]:
+            assert np.abs(a.astype(int) - b.astype(int)).mean() > 10
+    used = {kind for _, _, shapes in DESIGNS for kind, _, _ in shapes}
+    assert used == set(SHAPES)
+    faded = design_panel(((0, 0, 0), 1.0, ()), (8, 4))
+    np.testing.assert_allclose(faded[0, 0], [214.0, 208.0, 196.0])
+
+
+def test_atlases_lay_cells_out_row_by_row_and_refuse_a_short_list():
+    cells = [np.full((2, 3, 3), n, dtype=np.uint8) for n in range(6)]
+    laid = atlas(cells, (3, 2))
+    assert laid.shape == (4, 9, 3)
+    assert laid[0, 3, 0] == 1
+    assert laid[2, 0, 0] == 3
+    with pytest.raises(ValueError, match="do not fill"):
+        atlas(cells[:5], (3, 2))
+
+
+def test_marshal_boards_number_every_cell_and_hoardings_fill_one_row_each():
+    boards = marshal_boards()
+    columns, rows = MARSHAL_GRID
+    assert boards.shape == (MARSHAL_SIZE[1] * rows, MARSHAL_SIZE[0] * columns, 3)
+    w, h = MARSHAL_SIZE
+    first, second = boards[:h, :w], boards[:h, w : 2 * w]
+    assert not np.array_equal(first, second)
+    assert GENERATED["marshal_post"].grid == MARSHAL_GRID
+    assert hoarding_designs().shape[0] == HOARDING_SIZE[1] * len(DESIGNS)
+
+
 @pytest.mark.parametrize("name", sorted(GENERATED))
 def test_every_generated_texture_builds_at_its_size(name):
     texture = GENERATED[name]
@@ -97,3 +137,11 @@ def test_alpha_shaders_refuse_an_opaque_generated_diffuse(tmp_path):
     raw = {"version": 1, "regions": ["arid"], "materials": [material]}
     (tmp_path / "catalogue.json").write_text(json.dumps(raw))
     assert catalogue_problems(tmp_path) == ["m: txDiffuse: an alpha shader needs a BC3 texture"]
+
+
+def test_grid_of_reads_a_generated_atlas_and_defaults_to_one_cell():
+    catalogue = load_catalogue()
+    assert catalogue.grid_of("sign_marshal_post") == MARSHAL_GRID
+    assert catalogue.grid_of("sign_hoarding") == (1, len(DESIGNS))
+    assert catalogue.grid_of("sign_distance_100") == (1, 1)
+    assert catalogue.grid_of("prop_concrete") == (1, 1)

@@ -97,6 +97,8 @@ def test_drawn_hides_only_covered_physics():
     """ROAD, KERB, WALL and run-off physics are hidden; other physics and other roles are drawn."""
     assert not drawn({"stb_role": "physics", "stb_surface": "ROAD"})
     assert not drawn({"stb_role": "physics", "stb_surface": "GRAVEL"})
+    assert not drawn({"stb_role": "props", "stb_material": "prop_contact_shadow"})  # T-60
+    assert drawn({"stb_role": "props", "stb_material": "prop_concrete"})
     assert drawn({"stb_role": "physics", "stb_surface": "GRASS"})
     assert drawn({"stb_role": "road"})
 

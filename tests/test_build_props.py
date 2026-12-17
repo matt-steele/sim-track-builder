@@ -17,7 +17,7 @@ from stb_plus.build import (
 )
 from stb_plus.build.kn5_export import PolishedModel
 from stb_plus.build.kn5_props import props_kn5, props_node
-from stb_plus.build.props_look import FLAT_TEXTURE, pack_texture, resolve
+from stb_plus.build.props_look import FLAT_TEXTURE, blended, pack_texture, resolve
 from stb_plus.core import load_package, open_source
 from stb_plus.library import LOW_SUFFIX, SamplerSource
 from test_build_kn5_export import _document
@@ -110,6 +110,22 @@ def test_with_props_adds_one_group_per_library_group(tmp_path):
     node = props_node(plan.props.meshes[0], 7)
     assert node.mesh.material_id == 7
     assert node.mesh.vertices.shape[1] == 11
+    assert node.mesh.cast_shadows
+    assert not node.mesh.transparent
+    decal = props_node(plan.props.meshes[0], 7, decal=True)
+    assert not decal.mesh.cast_shadows
+    assert decal.mesh.transparent
+
+
+def test_contact_shadows_blend_without_writing_depth_and_the_rest_stay_opaque(tmp_path):
+    # T-60: the decal is ksPerPixelAlpha, blended, no alpha test, depth read only.
+    look = props_look(_plan(tmp_path).props)
+    shadow = look.material("prop_contact_shadow")
+    assert shadow.shader == "ksPerPixelAlpha"
+    assert blended(shadow)
+    assert shadow.depth_mode == 1
+    assert shadow.alpha_tested is False
+    assert not any(blended(m) for m in look.materials if m is not shadow)
 
 
 def test_the_export_carries_the_props_and_their_licences(tmp_path):

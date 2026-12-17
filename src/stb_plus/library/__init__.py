@@ -30,13 +30,14 @@ from stb_plus.library.models import (
     to_obj,
 )
 from stb_plus.library.shaders import ALPHA_SHADERS, SHADERS, ShaderSpec
-from stb_plus.library.signs import GENERATED, GeneratedTexture
+from stb_plus.library.signs import CONTACT_SHADOW_PX, GENERATED, GeneratedTexture
 from stb_plus.library.textures import build_library_texture, shrink_to
 
 __all__ = [
     "ALPHA_SHADERS",
     "ANY_REGION",
     "CATALOGUE",
+    "CONTACT_SHADOW_PX",
     "GENERATED",
     "LIBRARY_DIR",
     "LOW_SUFFIX",
