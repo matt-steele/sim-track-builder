@@ -14,6 +14,7 @@ fn kerb(id: &str, side: Side, start: Station, end: Station) -> Kerb {
         width_m: DEFAULT_WIDTH_M,
         height_m: DEFAULT_HEIGHT_M,
         profile: KerbProfile::Rounded,
+        look: crate::kerb::KerbLook::default(),
     }
 }
 
@@ -83,14 +84,14 @@ fn the_widest_overlapping_kerb_wins_and_sets_the_rise() {
     let mut bands = one_kerb();
     let mut wide = bands.spans[0].clone();
     wide.width_m = 2.0;
-    wide.profile = KerbProfile::Flat;
+    wide.shape = KerbProfile::Flat.shape();
     bands.spans.push(wide);
     let cross = bands.cross_at(Side::Left, 120.0).expect("a kerb");
     assert_eq!(cross.width_m, 2.0);
-    assert_eq!(cross.profile, KerbProfile::Flat);
+    assert_eq!(cross.shape, KerbProfile::Flat.shape());
     assert_eq!(cross.rise_at(0.5), 0.0);
     let rounded = KerbCross {
-        profile: KerbProfile::Rounded,
+        shape: KerbProfile::Rounded.shape(),
         ..cross
     };
     assert!((rounded.rise_at(0.5) - DEFAULT_HEIGHT_M).abs() < 1e-12);
@@ -195,4 +196,58 @@ fn bends_are_the_ends_and_the_taper_ends_wrapped_into_the_lap() {
     // On an open road they are left as they are.
     through.closed = false;
     assert!(through.bends(Side::Left)[3] > through.lap_m);
+}
+
+#[test]
+fn breaks_across_lists_each_profile_point_on_that_side() {
+    let mut bands = one_kerb();
+    // The rounded preset has its hump samples; the other side has none.
+    assert_eq!(
+        bands.breaks_across(Side::Left).len(),
+        crate::kerb::HUMP_SAMPLES
+    );
+    assert!(bands.breaks_across(Side::Right).is_empty());
+    bands.spans[0].shape = KerbProfile::Flat.shape();
+    assert!(bands.breaks_across(Side::Left).is_empty());
+}
+
+#[test]
+fn kerbs_with_their_own_colours_get_slots_after_the_default() {
+    use crate::kerb::KerbColours;
+    use crate::layout::Station;
+    let yellow = KerbColours {
+        colours: vec![[250, 220, 0], [10, 10, 10]],
+        band_m: 0.5,
+    };
+    let mut kerbs = vec![
+        kerb(
+            "k1",
+            Side::Left,
+            Station::new("e1", 0.1),
+            Station::new("e1", 0.2),
+        ),
+        kerb(
+            "k2",
+            Side::Left,
+            Station::new("e1", 0.3),
+            Station::new("e1", 0.4),
+        ),
+        kerb(
+            "k3",
+            Side::Right,
+            Station::new("e1", 0.3),
+            Station::new("e1", 0.4),
+        ),
+    ];
+    kerbs[1].look.colours = Some(yellow.clone());
+    kerbs[2].look.colours = Some(yellow.clone());
+    let (ids, layout) = (ids(), stadium());
+    let bands = KerbBands::resolve(&kerbs, &ids, &layout).unwrap();
+    // Slot 0 is the default, slot 1 the yellow pattern both kerbs share.
+    let slots: Vec<_> = bands.spans.iter().map(|s| s.shape.slot()).collect();
+    assert_eq!(slots, vec![(0, 2), (1, 2), (1, 2)]);
+    assert_eq!(bands.schemes(), vec![KerbColours::default(), yellow]);
+    // The fitting resolve numbers them the same way.
+    let fitting = KerbBands::resolve_fitting(&kerbs, &ids, &layout);
+    assert_eq!(fitting.spans[1].shape.slot(), (1, 2));
 }

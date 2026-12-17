@@ -36,7 +36,7 @@ fn kerbed(line: &Centreline) -> SceneSpec {
             length_m: 40.0,
             width_m: 1.0,
             height_m: 0.05,
-            profile: KerbProfile::Rounded,
+            shape: KerbProfile::Rounded.shape(),
         }],
         lap_m: line.length(),
         closed: true,

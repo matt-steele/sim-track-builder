@@ -29,6 +29,7 @@ fn sample(x: f64, z: f64) -> RoadSample {
         half_width_m: HALF_WIDTH_M,
         cross_slope: 0.0,
         profile: CrossProfile::FLAT,
+        shape: None,
     }
 }
 

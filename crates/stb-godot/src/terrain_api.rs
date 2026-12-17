@@ -297,7 +297,8 @@ impl TerrainPreview {
         let blend = track.session.editor().document().land_blend();
         changed.extend(self.terrain.set_land_blend(blend));
         let (frames, closed) = track.session.road_3d()?;
-        changed.extend(self.terrain.set_road(&frames, closed)?);
+        let shapes = track.session.road_shapes(&frames);
+        changed.extend(self.terrain.set_road_shaped(&frames, closed, &shapes)?);
         // Where the export starts the lap, so the road's atlas matches the export's (T-175).
         self.terrain.set_lap(track.session.editor().export_lap());
         // Kerbs that no longer fit the layout are left out of the preview, as the map does.

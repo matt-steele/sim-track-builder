@@ -5,6 +5,8 @@ use std::f64::consts::PI;
 
 use serde::{Deserialize, Serialize};
 
+use super::colours::{MAX_SCHEMES, schemes_of};
+use super::look::{KerbLook, KerbShape};
 use crate::layout::Station;
 use crate::pit::Side;
 
@@ -42,11 +44,13 @@ pub enum KerbProfile {
     /// Rises steadily outward from the road edge to its top near its outer edge, then
     /// drops back (a sawtooth kerb).
     Ramp,
+    /// Edited by hand: the kerb's own profile points (see [`KerbLook`]) say its shape.
+    Custom,
 }
 
 impl KerbProfile {
     /// Every profile, in the order the editor lists them.
-    pub const ALL: [Self; 3] = [Self::Flat, Self::Rounded, Self::Ramp];
+    pub const ALL: [Self; 4] = [Self::Flat, Self::Rounded, Self::Ramp, Self::Custom];
 
     /// The name it saves as, which the editor also passes around (`rounded`).
     #[must_use]
@@ -55,6 +59,7 @@ impl KerbProfile {
             Self::Flat => "flat",
             Self::Rounded => "rounded",
             Self::Ramp => "ramp",
+            Self::Custom => "custom",
         }
     }
 
@@ -65,6 +70,7 @@ impl KerbProfile {
             Self::Flat => "Flat (painted)",
             Self::Rounded => "Rounded",
             Self::Ramp => "Ramp (sawtooth)",
+            Self::Custom => "Custom (edited)",
         }
     }
 
@@ -83,7 +89,7 @@ impl KerbProfile {
             return 0.0;
         }
         match self {
-            Self::Flat => 0.0,
+            Self::Flat | Self::Custom => 0.0,
             Self::Rounded => (PI * t).sin(),
             Self::Ramp if t <= RAMP_PEAK => t / RAMP_PEAK,
             Self::Ramp => (1.0 - t) / (1.0 - RAMP_PEAK),
@@ -95,7 +101,7 @@ impl KerbProfile {
     pub fn slope(self, t: f64) -> f64 {
         let t = t.clamp(0.0, 1.0);
         match self {
-            Self::Flat => 0.0,
+            Self::Flat | Self::Custom => 0.0,
             Self::Rounded => PI * (PI * t).cos(),
             Self::Ramp if t < RAMP_PEAK => 1.0 / RAMP_PEAK,
             Self::Ramp => -1.0 / (1.0 - RAMP_PEAK),
@@ -120,11 +126,23 @@ pub struct Kerb {
     pub width_m: f64,
     /// Highest rise above the road, metres.
     pub height_m: f64,
-    /// Shape across.
+    /// Preset the shape across started from, or `custom` once edited.
     pub profile: KerbProfile,
+    /// What the kerb has beyond the above (edited profile points).
+    #[serde(flatten)]
+    pub look: KerbLook,
 }
 
 impl Kerb {
+    /// The cross-section: the edited points, or else the preset's.
+    #[must_use]
+    pub fn shape(&self) -> KerbShape {
+        let points = self.look.profile_points.clone();
+        KerbShape::new(&points.unwrap_or_else(|| self.profile.points()))
+            .with_ribs(self.look.ribs)
+            .with_colours(self.look.colours.as_ref())
+    }
+
     /// Checks the numbers: a finite width and height in range, and fractions 0 to 1.
     ///
     /// # Errors
@@ -142,6 +160,7 @@ impl Kerb {
         if !(on_element(&self.start) && on_element(&self.end)) {
             return Err("a kerb's ends must lie on their elements".to_owned());
         }
+        self.look.check()?;
         Ok(())
     }
 
@@ -164,7 +183,8 @@ impl Kerb {
     }
 }
 
-/// Checks a whole list: at most [`MAX_KERBS`], unique ids, and each kerb's numbers.
+/// Checks a whole list: at most [`MAX_KERBS`], unique ids, each kerb's numbers, and
+/// at most [`MAX_SCHEMES`] colour patterns including the default.
 ///
 /// # Errors
 /// A sentence for the user naming the first problem.
@@ -178,7 +198,16 @@ pub fn check_kerbs(kerbs: &[Kerb]) -> Result<(), String> {
     if ids.len() != kerbs.len() {
         return Err("every kerb needs its own id".to_owned());
     }
-    kerbs.iter().try_for_each(Kerb::check)
+    kerbs.iter().try_for_each(Kerb::check)?;
+    // The kerbs' colour patterns share one texture, a slot each.
+    let schemes = schemes_of(kerbs.iter().map(|k| k.look.colours.as_ref()));
+    if schemes.len() > MAX_SCHEMES {
+        return Err(format!(
+            "a track's kerbs can use at most {} different colour patterns",
+            MAX_SCHEMES - 1
+        ));
+    }
+    Ok(())
 }
 
 #[cfg(test)]

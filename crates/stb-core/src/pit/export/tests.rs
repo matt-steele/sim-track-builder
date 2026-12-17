@@ -190,6 +190,23 @@ fn a_crossing_lane_exports_on_a_bridge_with_its_ai_line_over_the_road() {
         (f.position.y - PIT_LIFT_M - road.height(f.position.x, -f.position.z)).abs() < 1e-9
     };
     assert!(export.scene.boxes.iter().all(on_road));
+    // The bridge's slab, parapets and abutments stand on that raised stretch.
+    let parts = |part| {
+        export
+            .scene
+            .structure
+            .iter()
+            .filter(|b| b.part == part)
+            .count()
+    };
+    assert_eq!(
+        (
+            parts(crate::pit::Part::Slab),
+            parts(crate::pit::Part::Parapet)
+        ),
+        (1, 2)
+    );
+    assert_eq!(parts(crate::pit::Part::Abutment), 2);
     let no_room =
         |w: &crate::pit::PitWarning| matches!(w, crate::pit::PitWarning::NoRoomToCross { .. });
     assert!(!shape.warnings.iter().any(no_room));
@@ -208,4 +225,28 @@ fn a_crossing_without_room_for_its_ramps_is_refused() {
         text.contains("pit entry crosses the track without room"),
         "{text}"
     );
+}
+
+#[test]
+fn a_lane_that_crosses_nothing_has_no_bridge() {
+    let export = exported(&lane()).unwrap();
+    assert!(export.scene.structure.is_empty());
+}
+
+#[test]
+fn a_merge_can_ask_for_a_plain_deck() {
+    let road = lane::test_ground::CrownedRoad {
+        crest: 0.0,
+        reach: crate::pit::test_support::ROAD_WIDTH_M / 2.0,
+    };
+    let mut spec = crate::pit::test_support::crossing_lane();
+    spec.exit.bridge = crate::pit::Bridge {
+        deck_thickness_m: 0.0,
+        parapet_height_m: 0.0,
+        abutment_m: 0.0,
+        ..crate::pit::Bridge::default()
+    };
+    let shape = build_pit(&spec, &ids(), &stadium()).unwrap();
+    let export = pit_export(&spec, &shape, &racing_line(), &road).unwrap();
+    assert!(export.scene.structure.is_empty());
 }

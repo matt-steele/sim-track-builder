@@ -4,6 +4,8 @@
 
 use serde_json::Value;
 
+mod bridge;
+
 use super::fields::{Control, FieldInfo};
 use super::pit_points::{BODY_WIDTH_SETTING, PROFILE_SETTING};
 use crate::layout::{MAX_WIDTH_M, MIN_WIDTH_M};
@@ -272,6 +274,9 @@ fn merge_table(end: PitEnd) -> Vec<Row> {
             slider(*clearance.start(), *clearance.end(), HALF_METRE, METRES),
         ),
     ]
+    .into_iter()
+    .chain(bridge::rows(end))
+    .collect()
 }
 
 /// The settings of `group` with their values from `spec`.

@@ -15,6 +15,7 @@ fn steep_road(grade: f64, step: f64) -> Vec<RoadSample> {
                 half_width_m: 5.0,
                 cross_slope: 0.0,
                 profile: CrossProfile::FLAT,
+                shape: None,
             }
         })
         .collect()

@@ -83,12 +83,12 @@ fn the_inner_edge_is_the_road_edge_and_the_outer_edge_is_the_ground_s_start() {
     );
     let frame = line.sample_at(70.0);
     let cross = cross(&kerbs, Side::Left, &frame);
-    let inner = vertex(&frame, Side::Left, cross, 0.0, 0.0);
+    let inner = vertex(&frame, Side::Left, cross.as_ref(), 0.0, 0.0);
     assert_eq!(
         inner.position,
         frame.ground_point(frame.half_width_left).to_f32()
     );
-    let outer = vertex(&frame, Side::Left, cross, 1.0, 0.0);
+    let outer = vertex(&frame, Side::Left, cross.as_ref(), 1.0, 0.0);
     let ground = outer_edges(&kerbs, &frame).1;
     assert_eq!(outer.position, frame.ground_point(ground).to_f32());
     // A right kerb runs out to negative laterals.
@@ -97,7 +97,7 @@ fn the_inner_edge_is_the_road_edge_and_the_outer_edge_is_the_ground_s_start() {
         vec![span(Side::Right, 50.0, 40.0, KerbProfile::Ramp)],
     );
     let r_cross = cross_of(&right, Side::Right, &frame);
-    let r_outer = vertex(&frame, Side::Right, r_cross, 1.0, 0.0);
+    let r_outer = vertex(&frame, Side::Right, r_cross.as_ref(), 1.0, 0.0);
     let r_ground = outer_edges(&right, &frame).0;
     assert_eq!(r_outer.position, frame.ground_point(r_ground).to_f32());
     // A bare row's vertices all sit at the edge, with the road's normal.

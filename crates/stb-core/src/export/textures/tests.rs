@@ -1,8 +1,8 @@
 //! Unit tests for the export's surface texture cache.
 
 use super::{
-    ExportError, MAX_CACHED_SIDE, SurfaceTexture, encoded, is_cached, prepare_textures, road_macro,
-    surface_texture,
+    ExportError, MAX_CACHED_SIDE, SurfaceTexture, encoded, is_cached, kerb_texture,
+    kerb_texture_for, prepare_textures, road_macro, surface_texture,
 };
 use crate::texture::{DdsFormat, decode_dds, encode_dds_as};
 
@@ -158,6 +158,31 @@ fn the_ground_material_picks_the_grass_and_is_cached_per_material() {
     assert_eq!(on_dirt.land_mask.data, on_lawn.land_mask.data);
     prepare_textures_for(&[SurfaceTexture::Grass], 44, GroundMaterial::Scrub);
     assert!(is_cached(SurfaceTexture::Grass, 44));
+}
+
+#[test]
+fn the_kerb_texture_follows_the_track_s_colour_patterns() {
+    use crate::kerb::KerbColours;
+    let one = kerb_texture(32, &[KerbColours::default()]);
+    let two = kerb_texture(
+        32,
+        &[
+            KerbColours::default(),
+            KerbColours {
+                colours: vec![[250, 220, 0], [10, 10, 10]],
+                band_m: 0.5,
+            },
+        ],
+    );
+    assert_eq!(one.name, "kerb.dds");
+    assert_eq!(one.data.len(), two.data.len());
+    assert_ne!(one.data, two.data);
+}
+
+#[test]
+fn only_tracks_with_kerbs_get_a_kerb_texture() {
+    use crate::kerb::KerbBands;
+    assert!(kerb_texture_for(&KerbBands::default(), 32).is_none());
 }
 
 #[test]

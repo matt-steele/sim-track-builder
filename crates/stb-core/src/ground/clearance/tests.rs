@@ -98,7 +98,7 @@ fn a_boundary_sample_counts_only_on_its_own_side() {
             length_m: 60.0,
             width_m: 1.5,
             height_m: 0.05,
-            profile: crate::kerb::KerbProfile::Flat,
+            shape: crate::kerb::KerbProfile::Flat.shape(),
         }],
         lap_m: layout.length_m,
         closed: true,

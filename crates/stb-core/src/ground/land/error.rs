@@ -15,6 +15,8 @@ pub enum LandError {
     NoSeams,
     /// The land would need more than [`MAX_LAND_NODES`] grid nodes.
     TooLarge,
+    /// Two seams cross where the triangulation cannot split them (T-239).
+    SeamsCross,
     /// A vertex could not be triangulated (not finite, or far too large).
     Triangulation(InsertionError),
 }
@@ -27,6 +29,10 @@ impl fmt::Display for LandError {
             Self::BadSpec => write!(f, "the land's spacing, margin and blend must be positive"),
             Self::NoSeams => write!(f, "the land has no road to meet"),
             Self::TooLarge => write!(f, "the land would need more than {MAX_LAND_NODES} points"),
+            Self::SeamsCross => write!(
+                f,
+                "road or area edges cross where the land cannot join them"
+            ),
             Self::Triangulation(e) => write!(f, "the land could not be triangulated ({e:?})"),
         }
     }

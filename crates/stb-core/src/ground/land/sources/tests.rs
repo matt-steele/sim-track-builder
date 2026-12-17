@@ -80,7 +80,7 @@ fn outer_edge_steps_out_by_the_kerb_width_where_there_is_one() {
         length_m: 100.0,
         width_m: 1.5,
         height_m: 0.05,
-        profile: crate::kerb::KerbProfile::Rounded,
+        shape: crate::kerb::KerbProfile::Rounded.shape(),
     };
     let kerbs = KerbBands {
         spans: vec![span(Side::Left), span(Side::Right)],
@@ -180,7 +180,7 @@ fn an_open_road_with_kerbs_follows_their_outer_edge() {
             length_m: 40.0,
             width_m: 1.5,
             height_m: 0.05,
-            profile: crate::kerb::KerbProfile::Flat,
+            shape: crate::kerb::KerbProfile::Flat.shape(),
         }],
         lap_m: road.length(),
         closed: false,

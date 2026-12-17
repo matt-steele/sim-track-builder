@@ -9,6 +9,8 @@ fn hit(distance_m: f64, toward: (f64, f64)) -> SeamHit {
         toward,
         length_m: 4.0,
         facing: 1.0,
+        shape: None,
+        slope: 0.0,
     }
 }
 
@@ -28,6 +30,7 @@ fn between(y: f64, gap: f64, (low, high): (f64, f64), width_m: f64) -> GapFill {
                 let toward = (dx / distance, dy / distance);
                 let seam = SeamHit {
                     facing: facing((4.0, 0.0), toward),
+                    shape: None,
                     ..hit(distance, toward)
                 };
                 fill.add(width_m, &seam, offset);
@@ -163,11 +166,13 @@ fn an_end_on_seam_marks_no_direction() {
     let mut fill = GapFill::default();
     let end_on = SeamHit {
         facing: 0.3,
+        shape: None,
         ..hit(12.0, (1.0, 0.0))
     };
     fill.mark_directions(&end_on);
     fill.mark_directions(&SeamHit {
         toward: (-1.0, 0.0),
+        shape: None,
         ..end_on
     });
     assert!(fill.gap_m().is_infinite());

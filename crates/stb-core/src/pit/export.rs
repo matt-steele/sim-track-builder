@@ -11,6 +11,7 @@ use super::blend::blend_curve;
 use super::paint::pit_paint;
 use super::shape::{PitShape, PitShapeError};
 use super::spec::{PitEnd, PitLaneSpec};
+use super::structure::{StructureLane, bridge_beams};
 use crate::acdata::SpeedLimit;
 use crate::export::PitAi;
 use crate::layout::{PlanPoint, Pose, to_world};
@@ -260,11 +261,28 @@ fn raised_scene(
         .zip(&lane.raises)
         .map(|(f, &r)| (r > 0.0).then_some(f.position.y - PIT_LIFT_M))
         .collect();
+    // The bridges' solid parts stand on the lane, measured from the main road's edge.
+    let clear_of_road: Vec<f64> = shape
+        .samples
+        .iter()
+        .map(|p| ground.off_road_m(p.pose.x, p.pose.y) - p.half_width)
+        .collect();
+    let structure = bridge_beams(
+        &StructureLane {
+            frames: lane.line.frames(),
+            raises: &lane.raises,
+            decks: &decks,
+            clear_of_road_m: &clear_of_road,
+        },
+        &shape.crossings,
+        &|end| spec.merge(end).bridge,
+    );
     let scene = PitScene {
         lane: lane.line,
         boxes,
         paint,
         decks,
+        structure,
     };
     Ok((scene, raised))
 }

@@ -4,7 +4,9 @@
 
 use std::fmt;
 
-use super::model::{Kerb, KerbProfile, TAPER_M};
+use super::colours::{KerbColours, schemes_of};
+use super::look::KerbShape;
+use super::model::{Kerb, TAPER_M};
 use crate::layout::{Layout, station_s};
 use crate::pit::Side;
 
@@ -26,7 +28,7 @@ pub struct KerbSpan {
     /// Highest rise, metres.
     pub height_m: f64,
     /// Shape across.
-    pub profile: KerbProfile,
+    pub shape: KerbShape,
 }
 
 impl KerbSpan {
@@ -62,21 +64,21 @@ impl KerbSpan {
 }
 
 /// A kerb's cross-section at one place: how wide it is and how it rises.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct KerbCross {
     /// Width out from the road edge, metres.
     pub width_m: f64,
     /// Highest rise, metres.
     pub height_m: f64,
     /// Shape across.
-    pub profile: KerbProfile,
+    pub shape: KerbShape,
 }
 
 impl KerbCross {
     /// The rise above the ground at `t` across (0 at the road edge, 1 at its outer edge).
     #[must_use]
     pub fn rise_at(&self, t: f64) -> f64 {
-        self.height_m * self.profile.rise(t)
+        self.height_m * self.shape.rise(t)
     }
 }
 
@@ -140,15 +142,11 @@ impl KerbBands {
                     length_m,
                     width_m: k.width_m,
                     height_m: k.height_m,
-                    profile: k.profile,
+                    shape: k.shape(),
                 })
             })
             .collect::<Result<_, _>>()?;
-        Ok(Self {
-            spans,
-            lap_m,
-            closed: layout.closed,
-        })
+        Ok(Self::placed(spans, lap_m, layout.closed))
     }
 
     /// `kerbs` placed on `layout`, whose element ids are `ids`, leaving out any kerb
@@ -161,11 +159,32 @@ impl KerbBands {
             .filter_map(|k| Self::resolve(std::slice::from_ref(k), ids, layout).ok())
             .flat_map(|b| b.spans)
             .collect();
+        Self::placed(spans, layout.length_m, layout.closed)
+    }
+
+    /// Bands of `spans` on a lap, each given its colour pattern's slot in the kerb texture.
+    fn placed(mut spans: Vec<KerbSpan>, lap_m: f64, closed: bool) -> Self {
+        let schemes = schemes_of(spans.iter().map(|k| k.shape.colours()));
+        for span in &mut spans {
+            let slot = span
+                .shape
+                .colours()
+                .and_then(|c| schemes.iter().position(|s| s == c))
+                .unwrap_or(0);
+            span.shape = span.shape.clone().in_slot(slot, schemes.len());
+        }
         Self {
             spans,
-            lap_m: layout.length_m,
-            closed: layout.closed,
+            lap_m,
+            closed,
         }
+    }
+
+    /// The colour patterns the kerbs use, in texture slot order (the default first);
+    /// the export's and the preview's kerb texture has one slot for each.
+    #[must_use]
+    pub fn schemes(&self) -> Vec<KerbColours> {
+        schemes_of(self.spans.iter().map(|k| k.shape.colours()))
     }
 
     /// Whether there are no kerbs.
@@ -203,7 +222,7 @@ impl KerbBands {
                 // The height tapers with the width, so a tapered end keeps the
                 // kerb's slopes rather than standing up as a narrow wall.
                 height_m: k.height_m * (w / k.width_m).min(1.0),
-                profile: k.profile,
+                shape: k.shape.clone(),
             })
     }
 
@@ -225,6 +244,17 @@ impl KerbBands {
             .filter(|k| k.side == side)
             .flat_map(KerbSpan::bends)
             .map(wrap)
+            .collect()
+    }
+
+    /// Where across the kerbs on `side` their profiles bend (0 the road edge, 1 the
+    /// outer edge), so a mesh can put a column at each.
+    #[must_use]
+    pub fn breaks_across(&self, side: Side) -> Vec<f64> {
+        self.spans
+            .iter()
+            .filter(|k| k.side == side)
+            .flat_map(|k| k.shape.breaks())
             .collect()
     }
 
