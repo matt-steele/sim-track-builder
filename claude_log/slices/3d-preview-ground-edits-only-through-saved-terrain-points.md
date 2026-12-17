@@ -2,7 +2,7 @@
 
 **Done when:** clicking bare ground in the 3D preview never moves unsaved ground: the old height handle and its Rust code are gone and terrain points are the only way to reshape the ground
 
-**Status:** in progress (T-181 only; T-177 and T-182 are separate slices)
+**Status:** merged (PR #375; T-177 and T-182 are separate slices)
 
 ## What exists now
 

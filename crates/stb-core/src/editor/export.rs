@@ -2,80 +2,28 @@
 //! prepare → racing line AI → build → verify) that the CLI and the Godot app share,
 //! so both always export the same way.
 
+mod built;
+mod detail;
 mod main_road;
 mod open_road;
 
 use super::history::History;
 use super::state::Editor;
-use crate::export::{
-    ExportError, ExportSpec, TrackFile, TrackFiles, build_track_files_with_macro, road_textures,
-    verify,
-};
-use crate::grid::GridShape;
+use crate::export::{ExportError, ExportSpec, build_track_files_with_macro, road_textures, verify};
 use crate::ground::{AreaOutline, clearance, ground_mesh_around, outline};
 use crate::kerb::KerbBands;
 use crate::pit::Side;
 use crate::pit::{PitExportError, pit_export, pit_lane_scene};
-use crate::scene::{
-    GroundScene, MarkerLayout, PitScene, marker_extent, outer_edges, tree_atlas_dds,
-};
+use crate::scene::{GroundScene, MarkerLayout, PitScene, outer_edges, tree_atlas_dds};
 use crate::surface::RoadSurface;
 use crate::track::{Centreline, Frame, ThinSpec};
+pub use built::BuiltTrack;
+pub use detail::ExportDetail;
 use main_road::MainRoad;
 use std::panic::resume_unwind;
 
 /// Extension of the save file placed in an export's folder.
 pub const SOURCE_EXTENSION: &str = "stbtrack";
-
-/// A built and checked track folder, ready to write.
-#[derive(Debug)]
-pub struct BuiltTrack {
-    /// The folder's files.
-    pub files: TrackFiles,
-    /// The lap length of the exported road, in metres.
-    pub length_m: f64,
-    /// The grid slots and pit boxes written, which may be fewer than asked for
-    /// when the longest straight is short (or, with a pit lane, its body).
-    pub markers: MarkerLayout,
-    /// Whether the folder has a pit lane, whose boxes are its own and not cut to the straight.
-    pub has_pit_lane: bool,
-    /// The grid slots and pit boxes that were asked for (with a pit lane, its boxes).
-    pub wanted: MarkerLayout,
-    /// Where the slots and boxes were placed (T-023).
-    pub grid: GridShape,
-}
-
-impl BuiltTrack {
-    /// A note for the user when fewer grid slots or pit boxes were written than were
-    /// asked for, saying how long a straight the full count needs.
-    #[must_use]
-    pub fn marker_note(&self) -> Option<String> {
-        let wanted = self.wanted;
-        if self.markers == wanted {
-            return None;
-        }
-        let (behind, ahead) = marker_extent(wanted, &self.grid);
-        Some(format!(
-            "The longest straight fits {} grid slots and {} pit boxes; {} and {} need a straight of {:.0} m.",
-            self.markers.grid_slots,
-            self.markers.pit_boxes,
-            wanted.grid_slots,
-            wanted.pit_boxes,
-            behind + ahead
-        ))
-    }
-}
-
-impl BuiltTrack {
-    /// Adds the track's own save file (`<id>.stbtrack`) to the folder, so the export can
-    /// be opened again for editing (T-041). AC ignores files it does not know.
-    pub fn embed_source(&mut self, save_text: String) {
-        self.files.files.push(TrackFile {
-            path: format!("{}.{SOURCE_EXTENSION}", self.files.id),
-            bytes: save_text.into_bytes(),
-        });
-    }
-}
 
 impl Editor {
     /// A copy of the editor to build an export from somewhere else, such as a
@@ -101,6 +49,18 @@ impl Editor {
     /// # Errors
     /// Returns an [`ExportError`] naming the stage that failed.
     pub fn build_export(&self, spec: &ExportSpec) -> Result<BuiltTrack, ExportError> {
+        self.build_export_detailed(spec).map(|(built, _)| built)
+    }
+
+    /// [`Editor::build_export`], and also the resolved road and scene it was built from
+    /// (the contract document for the Blender Toolkit is written from them).
+    ///
+    /// # Errors
+    /// Returns an [`ExportError`] naming the stage that failed.
+    pub fn build_export_detailed(
+        &self,
+        spec: &ExportSpec,
+    ) -> Result<(BuiltTrack, ExportDetail), ExportError> {
         // The road surface (elevation and profile), measured from the layout's start.
         let surface = self.road_surface()?;
         let spec = self.with_grid(&self.document().details().apply(spec));
@@ -142,7 +102,7 @@ impl Editor {
         let boxes = spec.scene.box_count();
         let has_pit_lane = spec.scene.pit.is_some();
         let wanted = self.document().wanted_markers();
-        Ok(BuiltTrack {
+        let built = BuiltTrack {
             files,
             length_m: road.length(),
             markers: MarkerLayout {
@@ -159,7 +119,8 @@ impl Editor {
                 ..wanted
             },
             grid: spec.scene.grid,
-        })
+        };
+        Ok((built, ExportDetail::new(road, spec, surface)))
     }
 
     /// `spec` with the scenery round the road `road`: its `kerbs`, the drivable areas,
@@ -273,7 +234,7 @@ impl Editor {
     ///
     /// # Errors
     /// [`ExportError::Area`] naming the first area that cannot be built.
-    pub(super) fn area_outlines(
+    pub fn area_outlines(
         &self,
         surface: &dyn RoadSurface,
     ) -> Result<Vec<AreaOutline>, ExportError> {
