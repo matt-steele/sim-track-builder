@@ -26,7 +26,7 @@
   grass, dirt, scrub and gravel to the four detail slots in the mask's channel order.
   `GroundMaterial::SitePhoto`'s own detail (the grass slot) is now the neutral lawn, not
   the grain. The budget counts the extra layers and the bigger mask for every export
-  (`texture_bytes`); on Cholla with the synthetic photo they add 219 KB at the default side.
+  (`texture_bytes`; so a track with no photo may fit a smaller side than before when it is near the 40 MiB budget); on Cholla with the synthetic photo they add 219 KB at the default side.
 
 - **PR 3 (preview):** `LandMacro` carries the `mask` (same `class_mask` as the export);
   `RoadWear.land_rgba` returns it as `mask`; `TrackShaders.photo_land_textures()` names the
