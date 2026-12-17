@@ -32,15 +32,29 @@ Standing role: review PRs in this repository and merge approved ones in stack or
 | Presets: Low/Medium/High LODs and budget gates | #29 | Budgets are placeholders until Matt picks a reference GPU (`budgetsConfirmed: false`). |
 | Asset library: reference, surfaces and trackside models | #30 | 1 of 5. |
 
+## Cycle 3 (2026-12-17): 15 merges
+
+| Slice | PRs merged | Notes |
+| --- | --- | --- |
+| Reviewer handoff | #48 | Cycle 2's note. |
+| Edge materials: CC0 kerbs and barriers in the kn5 | #34, #35, #36, #37 | Stack complete. #37 went back once for a `docs/DECISIONS.md` main merge. Follow-up promised: renormalise normal maps after `shrink()` (512 px steel, tyres, fence). The `.blend` v flip was checked: Blender does not flip DDS rows. |
+| Asset library: reference, surfaces and trackside models | #32, #38, #39, #47 | Library only, nothing in the build reads it yet. #49 (6/6, shared edge steel plus `build_gantry`) has been reviewed (no findings) and waits on CI. |
+| Scatter: rule-based desert rocks, shrubs and grass | #42, #43, #44 | Stack complete. #44 went back twice for main merges (`build/export.py`, `docs/DECISIONS.md`) and picked up the review note: edge barrier vertices are kept clear like walls. Open follow-up: the output check's stock-shader and texture check does not cover the scatter groups yet. |
+| Presets: LODs and budget gates (follow-ups) | #41, #50 | #50 fixed a review finding on #41: near/far swaps could blink when the radii differed. The far `lodIn` is now the exact preset distance, so the two variants overlap by the near radius. |
+| Terrain: land-cover ground beyond the editor's | #31 | 1 of 3. The concave-border zipper limit is fixed in #54. |
+
 ## Open items
 
-- Asset library stack: #32, #38, #39 (and 5/5) still to review, in that order, each based on the one before. Additive: `docs/reference/`, `assets/library/`, a `stb_plus.library` category and new gates.
-- Edge materials stack announced green and clean (05:48 UTC): #34 (base main; the `read_png` inflate cap from cycle 1), then #35, #36, #37. #36 touches `build/export.py` after the presets merge.
-- Also open from other threads, not yet announced ready: #31 terrain (1/3); scatter and CC0 kerb/barrier materials threads are working.
-- Parallel slices keep appending to the end of `docs/DECISIONS.md`, so the second PR to merge usually conflicts there. Send it back for a main merge (keep both sides); never resolve it yourself.
+- Terrain: #33, then #40, then #54 (horizon and far detail, with the concave-border fix and a U-shaped test). Each needs a main merge now that #31 is in; the terrain thread says it will do that when asked.
+- Road surface wear: #45 (1/2) was held for a bug. On an open line, the zero last step blew the loads up to about 1e8 g. The fix is in (head 3ca7764, with two tests) and has been reviewed; merge once CI is green. Then #46.
+- Asset library #49: reviewed, merge when green.
+- Edge materials follow-up PR (normal renormalise) expected from that thread.
+- Main CI: runs on `main` cancel each other when merges land close together, so only the newest one finishes. Check that the newest main run passes, not every merge's run.
+- CI runners queue for 10 to 30 minutes when several threads push at once. Re-check, don't poll.
+- Parallel slices keep appending to the end of `docs/DECISIONS.md`, and every stack after the first conflicts there. Send it back for a main merge (keep both sides); never resolve it yourself.
 - Proxy limits in reviewer sessions: CI artifacts can't be downloaded; branches auto-delete on merge.
-- Not yet seen in a real run: the road, kerbs and barriers in AC. That waits for Matt's supervised test.
+- Not yet seen in a real run: the road, kerbs, barriers, scatter and terrain in AC. That waits for Matt's supervised test.
 
 ## Next
 
-Two stacks are waiting, independent of each other: edge materials #34, #35, #36, #37 (ready now) and asset library #32, #38, #39, 5/5 (pick up when the library thread says it is green). The second stack to merge will likely need a main merge for `docs/DECISIONS.md`.
+Ready or nearly ready, independent of each other: #49 (library), #45 then #46 (road wear), and #33, #40, #54 (terrain, after a main merge). Ask for the main merge before reviewing each stack's next PR.
