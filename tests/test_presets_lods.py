@@ -91,8 +91,8 @@ def test_meshes_keep_every_other_field():
 
 
 def test_far_variant_takes_over_where_the_near_one_stops():
-    # T-39, FR-16: the low variant draws from the high one's distance on, each past
-    # its own sphere; a far group with lodOut 0 stays drawn at any distance.
+    # T-50, FR-16: the low variant draws from the preset distance exactly; the high
+    # one stops past its sphere; a far group with lodOut 0 stays drawn at any distance.
     preset = Preset(
         "x",
         {"polish_props": 200.0, "polish_props_lod1": 800.0, "polish_structures_lod1": 0.0},
@@ -106,5 +106,23 @@ def test_far_variant_takes_over_where_the_near_one_stops():
     )
     out = with_lods(kn5, preset)
     assert _lods(out, "polish_props") == [(0.0, 202.0)]
-    assert _lods(out, "polish_props_lod1") == [(202.0, 802.0)]
-    assert _lods(out, "polish_structures_lod1") == [(410.0, ALWAYS_DRAWN)]
+    assert _lods(out, "polish_props_lod1") == [(200.0, 802.0)]
+    assert _lods(out, "polish_structures_lod1") == [(400.0, ALWAYS_DRAWN)]
+
+
+def test_near_and_far_variants_never_leave_a_gap_with_unequal_radii():
+    # Reviewer on #41: with lodIn = d + r_far a far mesh bigger than its near one
+    # left r_far - r_near metres where neither drew. Now the far one always starts
+    # at or before the near one stops.
+    preset = Preset(
+        "x",
+        {"polish_props": 200.0, "polish_props_lod1": 800.0},
+        BUDGETS,
+        {"polish_props_lod1": 200.0},
+    )
+    for near_r, far_r in ((1.0, 30.0), (30.0, 1.0), (0.0, 0.0)):
+        kn5 = _kn5(_group("polish_props", _mesh(near_r)), _group("polish_props_lod1", _mesh(far_r)))
+        out = with_lods(kn5, preset)
+        ((_, near_out),) = _lods(out, "polish_props")
+        ((far_in, _),) = _lods(out, "polish_props_lod1")
+        assert far_in <= near_out, (near_r, far_r)
