@@ -78,7 +78,7 @@ func test_new_track_and_presets_are_untitled_and_fit() -> void:
 	var actions := _actions(fits)
 	actions.current_path = "/x/old.stbtrack"
 	check(actions.load_preset(0) and fits.size() == 1, "preset")
-	check(actions.file_name() == FileActions.UNTITLED, "preset keeps the old file")
+	check(actions.file_name() == TrackSession.preset_names()[0], "preset shows its own name, not the old file")
 	check(not actions.load_preset(99), "bad preset")
 	actions.current_path = "/x/old.stbtrack"
 	check(actions.new_track() and fits.size() == 2 and actions.current_path == "", "new track")
@@ -134,3 +134,12 @@ func test_dialogs_start_in_the_track_folder_then_the_last_folder_then_documents(
 	check(actions.start_folder(key) == folder, "track folder")
 	Helpers.remove_folder(folder)
 	Helpers.remove_folder(other)
+
+
+func test_file_name_prefers_the_file_then_the_track_name_then_untitled() -> void:
+	var actions := _actions([])
+	check(actions.file_name() == FileActions.UNTITLED, "nothing to show: %s" % actions.file_name())
+	actions.load_preset(0)
+	check(actions.file_name() == actions.session.track_name(), "track name without a file")
+	actions.current_path = "/x/saved.stbtrack"
+	check(actions.file_name() == "saved.stbtrack", "the file wins")
