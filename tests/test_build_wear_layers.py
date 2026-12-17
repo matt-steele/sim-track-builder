@@ -34,6 +34,14 @@ def test_cruising_wheels_merge_into_one_broad_band_on_the_line():
     assert profile[b.x[0] > 9.0].max() < 0.05
 
 
+def test_a_straight_with_no_turn_still_has_a_wheel_each_side():
+    b = block()
+    straight = _strip(b, speed=20.0, turn=0.0)
+    bent = _strip(b, speed=20.0, turn=1.0)
+    assert straight.max() <= layers.RUBBER_BASE * 1.3
+    assert straight.max() == pytest.approx(bent.max(), rel=0.15)
+
+
 def test_a_hard_corner_lays_one_narrow_strip_under_the_outside_wheels():
     b = block()
     left = _strip(b, cornering=1.4, turn=1.0)

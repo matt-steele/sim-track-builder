@@ -104,7 +104,8 @@ def rubber(block: Block, loads: dict[str, np.ndarray]) -> np.ndarray:
     sigma = np.sqrt(TYRE_SPREAD_M**2 + spread**2)
     # Step 2: cornering: the outside wheel takes the load, the inside wheel unloads.
     centre = block.line + WANDER_M * value_noise(block.s, np.zeros_like(block.s), WANDER)
-    outside = -np.sign(loads["turn"])
+    # why: a straight (turn 0) still has two wheels, one each side, not both on the line.
+    outside = np.where(loads["turn"] == 0.0, 1.0, -np.sign(loads["turn"]))
     outer = centre + outside * HALF_TRACK_M
     inner = centre - outside * HALF_TRACK_M
     outer_level = RUBBER_BASE + (1.0 - RUBBER_BASE) * lateral
