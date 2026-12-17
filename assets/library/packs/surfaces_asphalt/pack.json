@@ -1,0 +1,136 @@
+{
+  "name": "surfaces_asphalt",
+  "description": "Asphalt variants for roads off the racing surface and for wear: fresh resurfacing, aged with crack sealant, pit-lane, old faded access road.",
+  "licence": "CC0-1.0",
+  "licenceFile": "LICENSE.txt",
+  "textures": [
+    {
+      "role": "fresh",
+      "file": "clean_asphalt_diff.dds",
+      "format": "BC1",
+      "tileM": 2.1,
+      "maxPx": 1024,
+      "source": {
+        "asset": "Clean Asphalt",
+        "author": "Dimitrios Savva",
+        "page": "https://polyhaven.com/a/clean_asphalt",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/clean_asphalt/clean_asphalt_diff_1k.png",
+        "md5": "4e453946e65d04a45012ae4cb7472ce9"
+      },
+      "sha256": "1caf6029e410d8389172db9db49059fd913b05465bcbfe8a8c67181cfadc53de",
+      "measuredLuma": 69.5
+    },
+    {
+      "role": "freshNormal",
+      "file": "clean_asphalt_nm.dds",
+      "format": "BC1",
+      "tileM": 2.1,
+      "maxPx": 512,
+      "source": {
+        "asset": "Clean Asphalt",
+        "author": "Dimitrios Savva",
+        "page": "https://polyhaven.com/a/clean_asphalt",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/clean_asphalt/clean_asphalt_nor_dx_1k.png",
+        "md5": "7fe7dff2712e900f9b76fb125cca486b"
+      },
+      "sha256": "c2f6c8de6da510f78fa8fbd26bc10dc6b74b5025b14e02d7bbc6dbfb88725ef4",
+      "measuredLuma": 136.5
+    },
+    {
+      "role": "sealed",
+      "file": "asphalt_02_diff.dds",
+      "format": "BC1",
+      "tileM": 3.0,
+      "maxPx": 1024,
+      "source": {
+        "asset": "Asphalt 02",
+        "author": "Rob Tuytel",
+        "page": "https://polyhaven.com/a/asphalt_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/asphalt_02/asphalt_02_diff_1k.png",
+        "md5": "ac3d05aae774a5dce71a31b8c761fa47"
+      },
+      "sha256": "ac59df903971bf7acef88a33f5290f828b1a3319307dbaccdac39dadeb93e142",
+      "measuredLuma": 89.5
+    },
+    {
+      "role": "sealedNormal",
+      "file": "asphalt_02_nm.dds",
+      "format": "BC1",
+      "tileM": 3.0,
+      "maxPx": 512,
+      "source": {
+        "asset": "Asphalt 02",
+        "author": "Rob Tuytel",
+        "page": "https://polyhaven.com/a/asphalt_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/asphalt_02/asphalt_02_nor_dx_1k.png",
+        "md5": "bf8dda4eb242ff34c375f03b749c7b06"
+      },
+      "sha256": "5449f5b5b030c3728a371918daad06d2919be8c06a805e4111a788d2bda081a7",
+      "measuredLuma": 136.4
+    },
+    {
+      "role": "pit",
+      "file": "asphalt_pit_lane_diff.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "maxPx": 1024,
+      "source": {
+        "asset": "Asphalt Pit Lane",
+        "author": "Dimitrios Savva",
+        "page": "https://polyhaven.com/a/asphalt_pit_lane",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/asphalt_pit_lane/asphalt_pit_lane_diff_1k.png",
+        "md5": "452ef95f2a8d07e980f35f51db371bea"
+      },
+      "sha256": "8576aec2156a1e0baa8c5ca85d18794de325d778eeb236c69c6bcdaa6d3bbd70",
+      "measuredLuma": 60.3
+    },
+    {
+      "role": "pitNormal",
+      "file": "asphalt_pit_lane_nm.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "maxPx": 512,
+      "source": {
+        "asset": "Asphalt Pit Lane",
+        "author": "Dimitrios Savva",
+        "page": "https://polyhaven.com/a/asphalt_pit_lane",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/asphalt_pit_lane/asphalt_pit_lane_nor_dx_1k.png",
+        "md5": "e0eed7732e50399ce98e1a1f5b64cba5"
+      },
+      "sha256": "de0adc3eeb44e2310e35818cc72af0e5ad2f26d2ec5420e0db9909e0975837c0",
+      "measuredLuma": 136.1
+    },
+    {
+      "role": "aged",
+      "file": "asphalt_04_diff.dds",
+      "format": "BC1",
+      "tileM": 4.04,
+      "maxPx": 1024,
+      "source": {
+        "asset": "Asphalt 04",
+        "author": "Jenelle van Heerden, Sergej Majboroda",
+        "page": "https://polyhaven.com/a/asphalt_04",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/asphalt_04/asphalt_04_diff_1k.png",
+        "md5": "27286e746a8d2be8024fb429a8f63e42"
+      },
+      "sha256": "5be4b3d901399453202b7366acd2eacd9c6fb415cbaae091d041fb6cc64390ef",
+      "measuredLuma": 130.0
+    },
+    {
+      "role": "agedNormal",
+      "file": "asphalt_04_nm.dds",
+      "format": "BC1",
+      "tileM": 4.04,
+      "maxPx": 512,
+      "source": {
+        "asset": "Asphalt 04",
+        "author": "Jenelle van Heerden, Sergej Majboroda",
+        "page": "https://polyhaven.com/a/asphalt_04",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/asphalt_04/asphalt_04_nor_dx_1k.png",
+        "md5": "f43f219200b0847c98875f42605598cf"
+      },
+      "sha256": "27192ef4d1a9cb7a99c932ab6c892b54c3ee3e2aef6be176b521e8eb08fa8f30",
+      "measuredLuma": 136.3
+    }
+  ]
+}
