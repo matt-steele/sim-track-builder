@@ -25,6 +25,8 @@ var kind_picker := OptionButton.new()
 var spins := {}
 ## Whether cars collide with the structure.
 var collides_box := CheckBox.new()
+## Whether the structure stands on the road surface (a bridge deck, the pit road).
+var on_road_box := CheckBox.new()
 var remove_button := Button.new()
 var hint := Label.new()
 ## The Structures card that holds the selection; set before `setup`.
@@ -44,6 +46,9 @@ func _build() -> void:
 	collides_box.text = "Cars collide with it"
 	collides_box.toggled.connect(set_collides)
 	add_child(collides_box)
+	on_road_box.text = "Stands on the road or bridge deck"
+	on_road_box.toggled.connect(set_on_road)
+	add_child(on_road_box)
 	remove_button.text = "Remove structure"
 	remove_button.pressed.connect(func() -> void: structure_panel.remove_selected())
 	add_child(remove_button)
@@ -98,6 +103,12 @@ func set_collides(on: bool) -> bool:
 	return report(session.set_structure_collides(structure_id(), on))
 
 
+## Sets whether the selected structure stands on the road surface, a bridge deck or the
+## pit road, instead of the lowest ground under it.
+func set_on_road(on: bool) -> bool:
+	return report(session.set_structure_on_road(structure_id(), on))
+
+
 func refresh() -> void:
 	# Shown only while a structure is selected.
 	var structure: Dictionary = structure_panel.selected_view(session.structures())
@@ -108,6 +119,7 @@ func refresh() -> void:
 	where_label.text = where_text(structure["at"])
 	kind_picker.select(TrackSession.structure_kind_names().find(structure["kind"]))
 	collides_box.set_pressed_no_signal(structure["collides"])
+	on_road_box.set_pressed_no_signal(structure["onRoad"])
 	for field: String in spins:
 		var spin: SpinBox = spins[field]
 		if spin.has_method("show_metric"):
