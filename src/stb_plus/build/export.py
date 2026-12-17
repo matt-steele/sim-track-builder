@@ -19,6 +19,7 @@ from stb_plus.budgets import budget_problems, budget_report, package_cost
 from stb_plus.build.kn5_edges import with_edges
 from stb_plus.build.kn5_export import polished_models, replaced_meshes
 from stb_plus.build.kn5_road import ROAD_GROUP
+from stb_plus.build.kn5_scatter import scatter_licences, with_scatter
 from stb_plus.build.kn5_terrain import with_terrain
 from stb_plus.build.output_check import output_problems
 from stb_plus.build.physics import physics_meshes
@@ -68,6 +69,8 @@ class ExportReport:
     """The preset whose LOD distances (and budgets) the export used."""
     budget: dict[str, Any] = field(default_factory=dict)
     """The package's draw cost against the preset's budgets (`budget_report`)."""
+    scatter: dict[str, int] = field(default_factory=dict)
+    """Scatter instances placed per kind."""
 
     @property
     def passed(self) -> bool:
@@ -85,6 +88,7 @@ class ExportReport:
             "edgeMeshes": self.edge_meshes,
             "preset": self.preset,
             "budget": self.budget,
+            "scatter": self.scatter,
             "problems": self.problems,
             "passed": self.passed,
         }
@@ -110,17 +114,16 @@ def export_package(
     kn5s = {m.file: m.kn5 for m in package.models}
     polished = polished_models(kn5s, meshes, plan.grid, look)
     models = with_edges(polished, edges, covered, plan.edges.look if plan.edges else None)
+    models = with_scatter(models, plan.scatter)
     models = with_terrain(models, plan.terrain)
     preset = plan.preset or default_preset()
     models = [replace(model, kn5=with_lods(model.kn5, preset)) for model in models]
     written = {model.file: write_kn5(model.kn5) for model in models}
-    # The CSP config is additive: vanilla AC1 ignores `extension/` (FR-15). A CSP
-    # file the source package already has is kept as it is, never overwritten.
+    # CSP config is additive (AC1 ignores `extension/`, FR-15); a source CSP file is kept.
     existing = set(source.paths())
     csp = csp_files(package, [m.kn5 for m in models], CSP_ALIASES)
     added = _licences(plan, look) | {p: d for p, d in csp.items() if p not in existing}
-    # Step 2: every source file, with the models swapped for their polished bytes,
-    # then the licences.
+    # Step 2: every source file (models swapped for their polished bytes), then the licences.
     for relative in source.paths():
         data = written[relative] if relative in written else source.read(relative)
         _write(folder / relative, data)
@@ -129,7 +132,8 @@ def export_package(
     # Step 3: read the folder back and check it against the source.
     after = load_package(open_source(folder))
     problems = output_problems(package, after, frozenset(hidden), added)
-    problems += _part_problems(plan, after)
+    problems += build_problems(plan) + terrain_problems(after, plan.terrain is not None)
+    counts = plan.scatter.counts if plan.scatter else {}
     cost = package_cost(after)
     problems += budget_problems(cost, preset)
     chunks = len(plan.road)
@@ -137,20 +141,21 @@ def export_package(
     files = len(after.files)
     budget = budget_report(cost, preset)
     return ExportReport(
-        folder, files, chunks, hidden, problems, baked, len(edges), preset.name, budget
+        folder, files, chunks, hidden, problems, baked, len(edges), preset.name, budget, counts
     )
 
 
 def _licences(plan: BuildPlan, look: RoadLook) -> dict[str, bytes]:
-    """The licence files of every style pack the export draws with (road, edges, terrain)."""
+    """The licence files of every pack the export draws with (road, edges, scatter, terrain)."""
     edges = plan.edges.licence_files() if plan.edges else {}
-    return licence_files(look) | edges | terrain_licences(plan.terrain)
+    scatter = scatter_licences(plan.scatter)
+    return licence_files(look) | edges | scatter | terrain_licences(plan.terrain)
 
 
-def _part_problems(plan: BuildPlan, after: TrackPackage) -> list[str]:
-    """Problems with the edges and the terrain in the written package `after`."""
+def build_problems(plan: BuildPlan) -> list[str]:
+    """The edges' and the scatter's own checks on the plan; empty when both pass or are absent."""
     problems = plan.edges.problems() if plan.edges else []
-    return problems + terrain_problems(after, plan.terrain is not None)
+    return problems + (plan.scatter.problems() if plan.scatter else [])
 
 
 def _write(path: Path, data: bytes) -> None:
