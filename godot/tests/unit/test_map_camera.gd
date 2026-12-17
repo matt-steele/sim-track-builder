@@ -100,3 +100,13 @@ func test_transform_matches_to_view() -> void:
 	var expected: Vector2 = camera.to_view(Vector2(12, -7))
 	check_near(px.x, expected.x, "x")
 	check_near(px.y, expected.y, "y")
+
+
+func test_center_on_puts_the_point_at_the_middle_keeping_zoom_and_turn() -> void:
+	var camera := _camera()
+	camera.center_on(Vector2(50, -20), Vector2(800, 600))
+	var px: Vector2 = camera.to_view(Vector2(50, -20))
+	check_near(px.x, 400.0, "x")
+	check_near(px.y, 300.0, "y")
+	check_near(camera.scale, 2.0, "scale")
+	check_near(camera.angle, 0.5, "angle")
