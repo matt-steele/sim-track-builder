@@ -18,7 +18,7 @@ import numpy as np
 
 from stb_plus.build.kn5_road import continuous_s
 from stb_plus.build.road import RoadGrid
-from stb_plus.build.wear_loads import LoadField, brake_zone, with_loads
+from stb_plus.build.wear_loads import BRAKE_REF_SPEED, LoadField, brake_zone, with_loads
 from stb_plus.core import AiLine
 
 GRAVITY = 9.81
@@ -93,7 +93,7 @@ def estimated_track(grid: RoadGrid, line: AiLine | None) -> WearTrack:
         load[nearest] for load in line_loads(line, grid.closed)
     )
     line_across = np.clip(offset, 0.0, width)
-    zone = brake_zone(s, braking, lap)
+    zone = brake_zone(s, braking * speed / BRAKE_REF_SPEED, lap)
     return WearTrack(s, width, line_across, cornering, braking, accel, speed, turn, lap, zone)
 
 

@@ -1,13 +1,13 @@
 # Larkspur Downs Circuit: Blender Toolkit work packet
 
-Schema: **stb-intermediate 0.1.3**. Written by Sim Track Builder's File > Export to > Export to Blender Toolkit (or `stb-export blender`).
+Schema: **stb-intermediate 0.1.4**. Written by Sim Track Builder's File > Export to > Export to Blender Toolkit (or `stb-export blender`).
 
 ## Contents
 
 | File | What it is |
 | --- | --- |
 | `larkspur_downs.stb-intermediate.json` | The contract document: the resolved centreline, elements, kerbs, walls, areas, pit lane, grid, timing, terrain, sky, tree bands and the physics mesh list. |
-| `stb-intermediate.schema.0.1.3.json` | The schema the contract document follows. |
+| `stb-intermediate.schema.0.1.4.json` | The schema the contract document follows. |
 | `larkspur_downs_ac.zip` | The AC1 export folder, files at the zip root. `physics.kn5` and `physics.surfacesIni` are paths inside it. |
 | `larkspur_downs.stbtrack` | The save the packet was built from, aerial photo included. Opens in the editor. |
 | `README.md` | This file. |

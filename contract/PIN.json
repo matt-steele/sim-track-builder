@@ -1,9 +1,9 @@
 {
   "schema": "stb-intermediate",
-  "version": "0.1.3",
-  "path": "schema/stb-intermediate/0.1.3/schema.json",
-  "sha256": "0b2c3dd569e69ddc6313932cbc74cc076676f09277f91dde0cf0c770f601e335",
+  "version": "0.1.4",
+  "path": "schema/stb-intermediate/0.1.4/schema.json",
+  "sha256": "f247f0378d9510df8634f4518cdb0b434c37f82042a465a1a8ad73df9c6ce352",
   "status": "published",
-  "origin": "Published by sim-track-builder at docs/schema/stb-intermediate/0.1.3/schema.json (byte copy from main c99bce9). 0.1.0 kept beside it, as upstream keeps it.",
-  "fixturesBuiltFrom": "c99bce9"
+  "origin": "Published by sim-track-builder at docs/schema/stb-intermediate/0.1.4/schema.json (byte copy from main b20bb1b). 0.1.0 and 0.1.3 kept beside it, as upstream keeps them.",
+  "fixturesBuiltFrom": "b20bb1b"
 }

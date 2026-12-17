@@ -30,6 +30,7 @@ from stb_plus.build.physics import (
 )
 from stb_plus.build.road import RoadGrid, chunk_rows, grid_faces, road_grid
 from stb_plus.build.road_look import RoadLook
+from stb_plus.build.wear_loads import LoadField, racing_loads
 from stb_plus.core import BUILTIN_SURFACES, TrackPackage, classify_mesh
 from stb_plus.presets import Preset
 from stb_plus.props import PropsBuild
@@ -81,7 +82,8 @@ class BuildPlan:
     `runoff` holds the run-off copies (kn5 frame), their looks and the physics they cover.
     `markings` are the road's painted lines; `marks` the editor's MARKS meshes they
     replace (hidden) and those meshes' off-road parts (kept). `service` holds the
-    service roads, which `runoff` draws as one more surface.
+    service roads, which `runoff` draws as one more surface. `loads` are the editor's
+    measured g-loads along the racing line (None: the wear estimates them).
     """
 
     road: list[MeshData]
@@ -99,6 +101,7 @@ class BuildPlan:
     runoff: RunoffBuild | None = None
     markings: Markings | None = None
     marks: MarksSplit | None = None
+    loads: LoadField | None = None
     service: ServiceBuild | None = None
 
 
@@ -136,7 +139,7 @@ def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
     return BuildPlan(
         road, physics, visual, manifest, report, grid, edges=edges, scatter=scatter,
         runoff=with_service(runoff, service), props=props, markings=markings, marks=marks,
-        service=service,
+        service=service, loads=racing_loads(document),
     )  # fmt: skip
 
 

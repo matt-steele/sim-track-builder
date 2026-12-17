@@ -14,7 +14,7 @@ common braking point of the most common line.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -26,6 +26,9 @@ BRAKE_SPREAD_M = 8.0
 """Spread (standard deviation, metres) of where drivers start and end their braking."""
 RESAMPLE_M = 1.0
 """Spacing the lap is resampled to before smoothing."""
+BRAKE_REF_SPEED = 60.0
+"""Speed (m/s) at which braking g counts in full: rubber follows the power braking sheds,
+g times speed, so the onset of a braking zone (fastest) lays the most."""
 KERNEL_SIGMAS = 3.0
 """Half length of the smoothing kernel, in spreads."""
 
@@ -74,14 +77,15 @@ def with_loads(track: WearTrack, field: LoadField) -> WearTrack:
 
     lateral, longitudinal = read(field.lateral_g), read(field.longitudinal_g)
     braking = np.maximum(-longitudinal, 0.0)
+    speed = np.maximum(read(field.speed), 0.0)
     return replace(
         track,
         cornering_g=np.abs(lateral),
         turn=np.sign(lateral),
         braking_g=braking,
         accel_g=np.maximum(longitudinal, 0.0),
-        speed=np.maximum(read(field.speed), 0.0),
-        brake_zone=brake_zone(track.s, braking, track.lap_m),
+        speed=speed,
+        brake_zone=brake_zone(track.s, braking * speed / BRAKE_REF_SPEED, track.lap_m),
     )
 
 
@@ -102,3 +106,21 @@ def brake_zone(s: np.ndarray, braking: np.ndarray, lap_m: float) -> np.ndarray:
     kernel = np.exp(-0.5 * (reach / BRAKE_SPREAD_M) ** 2)
     blurred = np.convolve(padded, kernel / kernel.sum(), mode="same")[pad:-pad]
     return np.asarray(np.interp(s, grid, blurred))
+
+
+def racing_loads(document: dict[str, Any]) -> LoadField | None:
+    """The document's measured g-loads (`racingLine`, schema 0.1.4), or None without them.
+
+    Point i lies `i * spacingM` along the lap from the start line; `lateralG` is
+    positive towards each centreline sample's left, `longitudinalG` negative braking.
+    """
+    line = document.get("racingLine")
+    if not line or int(line.get("count", 0)) < 2:
+        return None
+    count = int(line["count"])
+    return LoadField(
+        np.arange(count, dtype=np.float64) * float(line["spacingM"]),
+        np.asarray(line["lateralG"], dtype=np.float64),
+        np.asarray(line["longitudinalG"], dtype=np.float64),
+        np.asarray(line["speedMs"], dtype=np.float64),
+    )

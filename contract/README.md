@@ -5,7 +5,7 @@ Everything that crosses the line between the editor and this project. Nothing he
 | Path | What it is |
 | --- | --- |
 | `PIN.json` | The schema version in use, its path and SHA-256. `tests/test_contract.py` fails if the file differs. |
-| `schema/stb-intermediate/0.1.3/schema.json` | The pinned schema: byte copy of the version Sim Track Builder publishes at `docs/schema/stb-intermediate/0.1.3/` (its Blender Toolkit export writes it). |
+| `schema/stb-intermediate/0.1.4/schema.json` | The pinned schema: byte copy of the version Sim Track Builder publishes at `docs/schema/stb-intermediate/0.1.4/` (its Blender Toolkit export writes it). |
 | `schema/stb-intermediate/0.1.0/schema.json` | The draft from the brief pack, kept as upstream keeps it. Not pinned. |
 | `schema/README.md` | Notes on the draft and its open questions. |
 | `examples/example-minimal.json` | Illustrative document; valid against the schema. |
