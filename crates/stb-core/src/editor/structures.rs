@@ -1,0 +1,227 @@
+//! Simple placed structures in the document (T-047): their save field and the edits
+//! the editor offers (add, move, turn, resize, change kind, remove). Structures are
+//! world positions, so removing elements or reversing the track leaves them alone.
+//! Every edit checks its arguments first, so a refused edit changes nothing.
+
+use serde_json::{Map, Value, json};
+
+use super::document::{Document, EditError};
+use crate::scenery::{
+    MAX_STRUCTURE_FOOTPRINT_M, MAX_STRUCTURE_HEIGHT_M, MAX_STRUCTURES, MIN_STRUCTURE_SIZE_M,
+    STRUCTURE_ID_PREFIX, Structure, StructureKind,
+};
+
+/// Save field holding the structures. The web app keeps it as an unknown field.
+pub const STRUCTURES_FIELD: &str = "structures";
+/// Degrees in a full turn, which rotations wrap at.
+const FULL_TURN_DEG: f64 = 360.0;
+
+/// A structure's number the inspector sets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StructureField {
+    /// Turn of the front, degrees clockwise on the map.
+    Rotation,
+    /// Length along the front, metres.
+    Width,
+    /// Depth front to back, metres.
+    Depth,
+    /// Height, metres.
+    Height,
+}
+
+impl StructureField {
+    /// Every field, in the order the inspector shows them.
+    pub const ALL: [Self; 4] = [Self::Rotation, Self::Width, Self::Depth, Self::Height];
+
+    /// The name the editor passes around (the structure's save field).
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Rotation => "rotationDeg",
+            Self::Width => "widthM",
+            Self::Depth => "depthM",
+            Self::Height => "heightM",
+        }
+    }
+
+    /// The field named `name`, if any.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|f| f.name() == name)
+    }
+
+    /// The least and most the field may be, for the inspector's controls (NFR-18);
+    /// [`Structure::check`] holds a structure to the same limits.
+    #[must_use]
+    pub fn range(self) -> (f64, f64) {
+        match self {
+            Self::Rotation => (0.0, FULL_TURN_DEG),
+            Self::Width | Self::Depth => (MIN_STRUCTURE_SIZE_M, MAX_STRUCTURE_FOOTPRINT_M),
+            Self::Height => (MIN_STRUCTURE_SIZE_M, MAX_STRUCTURE_HEIGHT_M),
+        }
+    }
+
+    /// The field's value on `s`.
+    #[must_use]
+    pub fn get(self, s: &Structure) -> f64 {
+        match self {
+            Self::Rotation => s.rotation_deg,
+            Self::Width => s.width_m,
+            Self::Depth => s.depth_m,
+            Self::Height => s.height_m,
+        }
+    }
+
+    /// Sets the field's value on `s`; a rotation wraps into one turn.
+    pub fn set(self, s: &mut Structure, value: f64) {
+        match self {
+            Self::Rotation => s.rotation_deg = value.rem_euclid(FULL_TURN_DEG),
+            Self::Width => s.width_m = value,
+            Self::Depth => s.depth_m = value,
+            Self::Height => s.height_m = value,
+        }
+    }
+}
+
+/// Takes the structures out of a save's extra fields when they read, check and have
+/// distinct ids. Otherwise the field stays in the extras untouched, so saving writes
+/// it back as read.
+pub(super) fn take_structures(extras: &mut Map<String, Value>) -> Vec<Structure> {
+    // Read the field; any problem leaves it as an extra.
+    let Some(value) = extras.get(STRUCTURES_FIELD) else {
+        return Vec::new();
+    };
+    let Ok(list) = serde_json::from_value::<Vec<Structure>>(value.clone()) else {
+        return Vec::new();
+    };
+    let mut ids: Vec<&str> = list.iter().map(|s| s.id.as_str()).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    if list.len() > MAX_STRUCTURES
+        || ids.len() != list.len()
+        || list.iter().any(|s| s.check().is_err())
+    {
+        return Vec::new();
+    }
+    extras.remove(STRUCTURES_FIELD);
+    list
+}
+
+/// The error for an id that names no structure.
+fn no_structure(id: &str) -> EditError {
+    EditError::BadField(format!("there is no structure {id}"))
+}
+
+impl Document {
+    /// The structures, in the order they were added.
+    #[must_use]
+    pub fn structures(&self) -> &[Structure] {
+        &self.structures
+    }
+
+    /// Writes the structures into a save, when there are any.
+    pub(super) fn write_structures(&self, save: &mut Map<String, Value>) {
+        // Leave the field out entirely when there are none, as for the terrain points.
+        if !self.structures.is_empty() {
+            save.insert(STRUCTURES_FIELD.to_owned(), json!(self.structures));
+        }
+    }
+
+    /// A fresh structure id: one past the largest `s<number>` in use.
+    fn next_structure_id(&self) -> String {
+        let used = self
+            .structures
+            .iter()
+            .filter_map(|s| s.id.strip_prefix(STRUCTURE_ID_PREFIX)?.parse::<u64>().ok());
+        format!("{STRUCTURE_ID_PREFIX}{}", used.max().unwrap_or(0) + 1)
+    }
+
+    /// Adds a structure of `kind` with its default size at world (`x`, `z`); returns its id.
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] at the structure limit or for a position out of range.
+    pub fn add_structure(
+        &mut self,
+        kind: StructureKind,
+        x: f64,
+        z: f64,
+    ) -> Result<String, EditError> {
+        if self.structures.len() >= MAX_STRUCTURES {
+            return Err(EditError::BadField(format!(
+                "a track can have at most {MAX_STRUCTURES} structures"
+            )));
+        }
+        let structure = Structure::new(&self.next_structure_id(), kind, x, z);
+        structure
+            .check()
+            .map_err(|e| EditError::BadField(e.to_string()))?;
+        let id = structure.id.clone();
+        self.structures.push(structure);
+        Ok(id)
+    }
+
+    /// Runs `change` on a copy of structure `id` and keeps it if it still checks.
+    fn edit_structure(
+        &mut self,
+        id: &str,
+        change: impl FnOnce(&mut Structure),
+    ) -> Result<(), EditError> {
+        let at = self
+            .structures
+            .iter()
+            .position(|s| s.id == id)
+            .ok_or_else(|| no_structure(id))?;
+        let mut edited = self.structures[at].clone();
+        change(&mut edited);
+        edited
+            .check()
+            .map_err(|e| EditError::BadField(e.to_string()))?;
+        self.structures[at] = edited;
+        Ok(())
+    }
+
+    /// Moves structure `id`'s centre to world (`x`, `z`).
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] for an unknown id or a position out of range.
+    pub fn move_structure(&mut self, id: &str, x: f64, z: f64) -> Result<(), EditError> {
+        self.edit_structure(id, |s| (s.x, s.z) = (x, z))
+    }
+
+    /// Sets `field` of structure `id` to `value`.
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] for an unknown id or a value out of range.
+    pub fn set_structure_field(
+        &mut self,
+        id: &str,
+        field: StructureField,
+        value: f64,
+    ) -> Result<(), EditError> {
+        self.edit_structure(id, |s| field.set(s, value))
+    }
+
+    /// Changes what structure `id` stands in for, keeping its place and size.
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] for an unknown id.
+    pub fn set_structure_kind(&mut self, id: &str, kind: StructureKind) -> Result<(), EditError> {
+        self.edit_structure(id, |s| s.kind = kind)
+    }
+
+    /// Removes structure `id`.
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] for an unknown id.
+    pub fn remove_structure(&mut self, id: &str) -> Result<(), EditError> {
+        let before = self.structures.len();
+        self.structures.retain(|s| s.id != id);
+        if self.structures.len() == before {
+            return Err(no_structure(id));
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests;
