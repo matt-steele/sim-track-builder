@@ -6,8 +6,9 @@ Each merged scatter mesh of the plan is an object holding one point per instance
 points. The models sit in a collection per kind (`STB scatter models`), out of
 sight 10 km below the track; they draw with their pack texture (the same DDS the
 kn5 carries, packed into the `.blend`) as their look says: a normal map for scanned
-rocks, cut-out alpha for foliage cards. Far LOD cards are in the file but do not
-render: the near cards they stand in for show. The kn5 is read back from these
+rocks, cut-out alpha (and the normal map rendered from the scan) for foliage cards.
+Far LOD cards are in the file but do not render: the near cards they stand in for
+show. The kn5 is read back from these
 objects (`scatter_read`).
 """
 

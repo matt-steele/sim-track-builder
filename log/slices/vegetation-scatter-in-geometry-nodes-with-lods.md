@@ -4,15 +4,17 @@
 
 **Tickets:** T-118, T-127.
 
-**Stack:** three PRs, each on the one before. PR 1 merged (#142).
+**Stack:** three PRs, each on the one before. PR 1 merged (#142), PR 2 merged (#144).
 
 1. Scatter placed once on the final ground; far LOD cards for trees; tree draw distances (T-127).
 2. The scatter in the `.blend` as a Geometry Nodes group, the kn5 read back from it.
-3. Foliage cards get normal maps baked from high-resolution sources (the bake stage's tags).
+3. Foliage cards get normal maps rendered from the full plant scans (high-resolution sources).
 
 ## Shared files
 
 PR 1: `build/plan.py`, `build/choices.py`, `build/dressing.py`, `build/scatter_terrain.py` (placement once), `build/kn5_scatter.py` (lodIn), `blender/scatter.py`, `presets/presets.json` (tree rows).
+
+PR 3: `scatter/looks.py`, `blender/scatter_assets.py` (`make_card`, `bake_detail`), `blender/scatter_card_normals.py` (new), `scripts/assets/build_scatter_pack.py`, both scatter packs' `pack.json` and new `scatter_*_nm.dds`.
 
 ## What changed
 
@@ -31,7 +33,16 @@ PR 2:
 - `blender/scatter_read.py` (hidden objects and switched-off groups are read as shown; the object's transform counts) and one step in `blender/steps.py` (`scatter_read`, before compose, left out with scatter): the kn5 scatter is read back from the scene.
 - #142 review follow-ups: far-card planes grouped by geometry (separate back-face vertices kept, degenerate triangles skipped, one-sided planar shapes are not cards); every pack far group must be in every preset (test); desert tree chunks 150 m; the planned test checks the scatter stands on the terrain.
 
+PR 3:
+
+- Card normal maps: a card recipe naming a `normal` role renders its views a second time with every scan material showing its camera-frame normal (`blender/scatter_card_normals.py`: the shader's own normal map, alpha cut-outs kept; Raw view, no denoising), and the pack step lays them into a BC1 atlas the size of the colour atlas (`card_normals`: grown past the leaves, unit length). Tangent space against the flat card plane, the build's convention (red +u, green +v, blue out); on the dome-normal cards it adds leaf detail to the dome.
+- Looks: `ksPerPixelAT_NM` (alpha test plus `txNormal`); the desert and temperate packs' tree, shrub and grass looks use it with `treeNormal`, `shrubNormal`, `grassNormal`. Far cards share the material and map. The `.blend`'s card materials read the map too.
+- Rocks: the committed rock maps are kept (made by #74 with one green flip: the build's convention). `build_scatter_pack.py` no longer flips green again after `bake_detail` (#143 moved the flip there), and fits the bake's power-of-two map to the atlas cell (`fit_square`; `bake_detail` bakes at the power of two at or above the cell).
+
 ## Status
+
+- PR 3, Cholla with its ingest artefact, high, with bake: build passes in 366 s; 1.02M triangles, 687 draw calls (as PR 2); texture 115.8 MB on main to 122.7 MB (+7 MB, the three card maps).
+- PR 3, Larkspur low with bake: everything passes but the road's marks check ("only 5440 of 6736 hidden marks triangles on the road are painted"); main fails it the same way at low (checked, same numbers), so it is not this slice's. 1.37M of 1.5M triangles, 746 of 1,000 draw calls, 84 of 256 MiB texture.
 
 - PR 1, Larkspur low (Blender build passes, 264 s; main 293 s): placement identical to main (14,305 trees, 6,755 understory, 19,943 grass). Over 211 cameras along the lap, mean tree triangles in view 186k on main, 134k now (max 229k to 185k); draw calls in view mean 456 to 467. Worst-view budget: 1.37M of 1.5M triangles, 746 of 1,000 draw calls (the worst view counts near and far cards together).
 - PR 2, Cholla with its ingest artefact, high, with bake: build passes in 400 s, 1.02M triangles, 687 draw calls (desert tree chunks now 150 m: +10).
@@ -40,9 +51,6 @@ PR 2:
 
 ## Next
 
-- **Checkpoint for PR 3 (fresh thread, branch on top of #144):**
-  1. Desert rock normals: #143 fixed the bake's green flip, but `assets/packs/tier2_scatter_desert/scatter_rock_nm.dds` was made by the old code. Rebuild with `scripts/assets/build_scatter_pack.sh` (downloads Poly Haven scans; dl.polyhaven.org is allowed), only the rock recipe (copy the pack keeping the rock recipe, as the temperate tree slice did, so other textures stay byte-identical); check whether the temperate rock map came from the same code and rebuild it too if so.
-  2. Card normals from high-res sources (Matt's standing bake rule): foliage looks go from `ksPerPixelAT` to stock `ksPerPixelAT_NM` (alpha test plus `txNormal`, in `profiles/ac1.json`), with a flat placeholder normal so `bake.with_normals` serves the material. For each card texture, `blender/scatter.py` adds a low "bake sheet" object (one copy of each model of that texture, laid apart; UVs are the atlas cells) tagged with `bake_stage.tag_low` and `stb_material = polish_scatter_<texture>`, and a high twin: the same planes subdivided and displaced along their normal by a height from the atlas alpha (blurred: leaf clumps bulge) plus luminance, through a small Geometry Nodes group built to a contract (pattern: `blender/edge_relief.py`), 10 km below. The bake step then bakes them with no change to bake modules; far cards share the material and so the map. Watch `textureMiB` (a BC1 map per card atlas: tree 2048x4096 is 5.6 MB).
-  3. Build Cholla and Larkspur with bake; tick Changes the picture.
 - Per-preset scatter density and a drawn-cost-by-distance budget row: T-122.
 - Shrub and understory far cards (same `far_card`), once measured worth it.
+- For Matt's AC test window: trees under a low sun; the lit side of each crown should face the sun (the normal maps' green convention is the build's, still unconfirmed in AC).

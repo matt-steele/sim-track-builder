@@ -7,7 +7,8 @@
 `fetch` downloads every Poly Haven scan the recipe names (glTF, 1k textures) into
 WORK, each file checked against the md5 Poly Haven publishes, and notes each
 model's source. Blender then decimates and bakes the rocks and renders the plant
-cards (`stb_plus.blender.scatter_assets`). `pack` lays the bakes and renders into
+cards, and their normals where a card recipe names a `normal` role
+(`stb_plus.blender.scatter_assets`). `pack` lays the bakes and renders into
 atlases, encodes them (BC1, or BC3 alpha tested with coverage-keeping mips), writes
 each model's OBJ with its atlas UVs (rocks) or card planes (plants), and records
 every file's sha256 and source in the pack's `pack.json`. Commit the pack after.
@@ -125,19 +126,37 @@ def rock_atlas(recipe: dict[str, Any], work: Path, pack: Path) -> dict[str, Shap
         rect = atlas_rect(index, columns, rows)
         top, left = round(rect[1] * side), round(rect[0] * side)
         for image, kind in ((diffuse, "diffuse"), (normal, "normal")):
-            baked = np.load(work / "rocks" / f"{model['name']}_{kind}.npy")
+            baked = fit_square(
+                np.load(work / "rocks" / f"{model['name']}_{kind}.npy"), cell - 2 * gutter
+            )
             padded = np.pad(baked, ((gutter, gutter), (gutter, gutter), (0, 0)), mode="edge")
             image[top : top + cell, left : left + cell] = padded
         shape = read_obj((work / "rocks" / f"{model['name']}.obj").read_text(encoding="utf-8"))
         # why: decimation can nudge a UV a hair past the edge; the bake margin covers it.
         uvs = fit_uvs(np.clip(shape.uvs, 0.0, 1.0), rect, gutter / cell)
         shapes[model["name"]] = Shape(shape.positions, shape.triangles, uvs, shape.normals)
-    # Blender bakes OpenGL normals (green up); AC reads Direct3D ones (green down).
-    normal[:, :, 1] = 255 - normal[:, :, 1]
+    # why: `bake_detail` already hands the build's convention (green along the kn5's +v).
     (pack / file_of(pack, recipe["diffuse"])).write_bytes(encode_dds(diffuse, "BC1"))
     small = shrink_normals(normal, side // recipe["normalSidePx"])
     (pack / file_of(pack, recipe["normal"])).write_bytes(encode_dds(small, "BC1"))
     return shapes
+
+
+def fit_square(image: np.ndarray, side: int) -> np.ndarray:
+    """`image` (n, n, channels) resampled to (side, side) by bilinear filtering; as is if it fits.
+
+    The normal bake makes power-of-two maps, a little larger than an atlas cell.
+    """
+    if image.shape[0] == side:
+        return image
+    count = image.shape[0]
+    at = np.clip((np.arange(side) + 0.5) * count / side - 0.5, 0.0, count - 1.0)
+    low = np.floor(at).astype(int)
+    high, share = np.minimum(low + 1, count - 1), at - low
+    pixels = image.astype(np.float64)
+    rows = pixels[low] * (1 - share)[:, None, None] + pixels[high] * share[:, None, None]
+    out = rows[:, low] * (1 - share)[None, :, None] + rows[:, high] * share[None, :, None]
+    return np.asarray(np.clip(np.rint(out), 0, 255).astype(np.uint8))
 
 
 def shrink_normals(normal: np.ndarray, factor: int) -> np.ndarray:
@@ -154,6 +173,7 @@ def card_atlas(recipe: dict[str, Any], work: Path, pack: Path) -> dict[str, Shap
     width, height = recipe["sidePx"]
     cell_w, cell_h = recipe["cellPx"]
     atlas = np.zeros((height, width, 4), dtype=np.uint8)
+    normals = np.zeros_like(atlas) if recipe.get("normal") else None
     shapes = {}
     folder = work / "cards" / recipe["texture"]
     for number, model in enumerate(recipe["models"]):
@@ -168,13 +188,28 @@ def card_atlas(recipe: dict[str, Any], work: Path, pack: Path) -> dict[str, Shap
             # lifts that plant's colour so it does not read as a black blob in AC's light.
             picture = brightened(picture, float(model.get("gain", 1.0)))
             atlas[top : top + cell_h, left : left + cell_w] = picture
+            if normals is not None:
+                rendered = folder / f"{model['name']}_{view}_normal.png"
+                normals[top : top + cell_h, left : left + cell_w] = read_png(rendered.read_bytes())
             views.append(card_view(recipe, info, view, rect))
         shapes[model["name"]] = card_shape(views)
     if recipe.get("tint"):
         atlas = tint(atlas, recipe["tint"])
     data = encode_dds(dilate(atlas), "BC3", alpha_ref=recipe["alphaRef"])
     (pack / file_of(pack, recipe["texture"])).write_bytes(data)
+    if normals is not None:
+        normal = card_normals(normals)
+        (pack / file_of(pack, recipe["normal"])).write_bytes(encode_dds(normal, "BC1"))
     return shapes
+
+
+def card_normals(rgba: np.ndarray) -> np.ndarray:
+    """A card atlas's normal map from its rendered normals: grown past the leaves, unit length.
+
+    Texels no leaf covers take their neighbours' normals (as the colour does), so
+    filtering at a leaf's edge does not flatten it.
+    """
+    return shrink_normals(dilate(rgba)[:, :, :3], 1)
 
 
 def brightened(rgba: np.ndarray, gain: float) -> np.ndarray:
@@ -229,6 +264,7 @@ def record(pack: Path, shapes: dict[str, Shape], work: Path) -> None:
     rocks = sorted({m["asset"] for m in recipe["rocks"]["models"]})
     used = {recipe["rocks"]["diffuse"]: rocks, recipe["rocks"]["normal"]: rocks}
     used |= {c["texture"]: sorted({m["asset"] for m in c["models"]}) for c in recipe["cards"]}
+    used |= {c["normal"]: used[c["texture"]] for c in recipe["cards"] if c.get("normal")}
     for texture in manifest["textures"]:
         texture["sha256"] = sha256((pack / texture["file"]).read_bytes())
         texture["source"] = texture_source([sources[a] for a in used[texture["role"]]])

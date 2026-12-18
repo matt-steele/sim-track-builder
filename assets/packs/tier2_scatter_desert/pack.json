@@ -83,6 +83,23 @@
       }
     },
     {
+      "role": "shrubNormal",
+      "file": "scatter_shrub_nm.dds",
+      "format": "BC1",
+      "tileM": 1.0,
+      "sha256": "00517813d066b14f6f421af534af32ac1e2a5db1e827a6aead1b42cfc00a1135",
+      "source": {
+        "asset": "searsia_lucida",
+        "author": "James Ray Cock, Jenelle van Heerden",
+        "page": "https://polyhaven.com/a/searsia_lucida",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/searsia_lucida/searsia_lucida_1k.gltf",
+        "built": "baked or rendered from these scans by scripts/assets/build_scatter_pack.sh",
+        "scans": [
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/searsia_lucida/searsia_lucida_1k.gltf"
+        ]
+      }
+    },
+    {
       "role": "grass",
       "file": "scatter_grass_diff.dds",
       "format": "BC3",
@@ -100,11 +117,47 @@
       }
     },
     {
+      "role": "grassNormal",
+      "file": "scatter_grass_nm.dds",
+      "format": "BC1",
+      "tileM": 1.0,
+      "sha256": "4a992f73db8923158a8a1059fc5f3e6c1baf180ac2c29ca9b4576853e9dc667b",
+      "source": {
+        "asset": "grass_medium_02",
+        "author": "Rico Cilliers",
+        "page": "https://polyhaven.com/a/grass_medium_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf",
+        "built": "baked or rendered from these scans by scripts/assets/build_scatter_pack.sh",
+        "scans": [
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf"
+        ]
+      }
+    },
+    {
       "role": "tree",
       "file": "scatter_tree_diff.dds",
       "format": "BC3",
       "tileM": 1.0,
       "sha256": "1182add2d090c341c78a52fbfbcf2c1df2bf6cce4427134efe12f0224d8ade8a",
+      "source": {
+        "asset": "quiver_tree_01, quiver_tree_02, searsia_burchellii",
+        "author": "Dario Barresi, James Ray Cock, Jenelle van Heerden, Rico Cilliers",
+        "page": "https://polyhaven.com/a/quiver_tree_01",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/quiver_tree_01/quiver_tree_01_1k.gltf",
+        "built": "baked or rendered from these scans by scripts/assets/build_scatter_pack.sh",
+        "scans": [
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/quiver_tree_01/quiver_tree_01_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/quiver_tree_02/quiver_tree_02_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/searsia_burchellii/searsia_burchellii_1k.gltf"
+        ]
+      }
+    },
+    {
+      "role": "treeNormal",
+      "file": "scatter_tree_nm.dds",
+      "format": "BC1",
+      "tileM": 1.0,
+      "sha256": "eb44fbbe53e038ae072f8560759268450d2c79bc45d21b59974515e3a583466f",
       "source": {
         "asset": "quiver_tree_01, quiver_tree_02, searsia_burchellii",
         "author": "Dario Barresi, James Ray Cock, Jenelle van Heerden, Rico Cilliers",
@@ -567,7 +620,8 @@
               }
             ]
           }
-        ]
+        ],
+        "normal": "shrubNormal"
       },
       {
         "texture": "grass",
@@ -962,7 +1016,8 @@
               }
             ]
           }
-        ]
+        ],
+        "normal": "grassNormal"
       },
       {
         "texture": "tree",
@@ -1045,7 +1100,8 @@
             ],
             "gain": 1.8
           }
-        ]
+        ],
+        "normal": "treeNormal"
       }
     ]
   },
@@ -1251,18 +1307,21 @@
       },
       {
         "texture": "shrub",
-        "shader": "ksPerPixelAT",
+        "shader": "ksPerPixelAT_NM",
+        "normal": "shrubNormal",
         "alphaRef": 0.5
       },
       {
         "texture": "grass",
-        "shader": "ksPerPixelAT",
+        "shader": "ksPerPixelAT_NM",
+        "normal": "grassNormal",
         "alphaRef": 0.5,
         "castShadows": false
       },
       {
         "texture": "tree",
-        "shader": "ksPerPixelAT",
+        "shader": "ksPerPixelAT_NM",
+        "normal": "treeNormal",
         "alphaRef": 0.5
       }
     ]
