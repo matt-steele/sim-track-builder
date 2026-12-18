@@ -161,5 +161,7 @@ def terrain_report(part: TerrainPart | None, problems: list[str]) -> dict[str, o
         "rings": build.rings,
         "horizonTriangles": len(horizon.build.triangles) if horizon is not None else 0,
         "realData": build.land_cover.classes is not None,
+        "heightSources": dict(zip(("near", "far"), build.height_sources, strict=True)),
+        "erosion": build.work.summary() if build.work is not None else None,
         "seamPassed": not any(p.startswith(SEAM_PROBLEMS) for p in problems),
     }

@@ -41,6 +41,7 @@ from stb_plus.terrain import (
     paint_horizon,
     paint_terrain,
     terrain_look,
+    terrain_shape,
 )
 
 TERRAIN_NAME = "terrain"
@@ -208,10 +209,12 @@ def terrain_sources(
     """The terrain's sources: the heightmap beside the document in `folder`, and the artefact.
 
     `artefact` is an ingest artefact folder (`stb-plus ingest`), or None for none.
+    The document's relief, points and curves come too, as the next-best heights.
     Raises FieldError for a bad heightmap and ArtefactError for a bad artefact.
     """
     found = read_artefact(artefact) if artefact is not None else None
-    return TerrainSources(heightmap_field(document, folder), found)
+    shape = terrain_shape(document.get("terrain"))
+    return TerrainSources(heightmap_field(document, folder), found, shape=shape)
 
 
 def terrain_licences(part: TerrainPart | None) -> dict[str, bytes]:

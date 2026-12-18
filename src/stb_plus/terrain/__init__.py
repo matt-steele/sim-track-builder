@@ -23,6 +23,7 @@ from stb_plus.terrain.cover import (
     LandCoverMap,
     layer_index,
 )
+from stb_plus.terrain.erosion import Eroded, ErosionOptions, erode
 from stb_plus.terrain.field import FieldError, GridField, heightmap_field
 from stb_plus.terrain.ground import GroundField
 from stb_plus.terrain.heights import HeightModel, smoothstep, terrain_heights
@@ -51,7 +52,9 @@ from stb_plus.terrain.material import (
 from stb_plus.terrain.paint import MacroFrame, fit_frame, layer_mask, outside_distance
 from stb_plus.terrain.relief import Relief, ground_relief
 from stb_plus.terrain.rings import convex_hull
+from stb_plus.terrain.shape import TerrainShape, terrain_shape
 from stb_plus.terrain.verge import Verges, verge_strength
+from stb_plus.terrain.working import WorkingGrid, working_grid
 
 __all__ = [
     "DEFAULT_REACH_M",
@@ -66,6 +69,8 @@ __all__ = [
     "BorderError",
     "EditorGround",
     "EditorPaint",
+    "Eroded",
+    "ErosionOptions",
     "FieldError",
     "GridField",
     "GroundField",
@@ -78,13 +83,16 @@ __all__ = [
     "TerrainLook",
     "TerrainOptions",
     "TerrainPaint",
+    "TerrainShape",
     "TerrainSources",
     "Verges",
+    "WorkingGrid",
     "build_horizon",
     "build_terrain",
     "convex_hull",
     "default_terrain_look",
     "detailed_distances",
+    "erode",
     "far_field",
     "fit_frame",
     "ground_border",
@@ -102,5 +110,7 @@ __all__ = [
     "terrain_frame",
     "terrain_heights",
     "terrain_look",
+    "terrain_shape",
     "verge_strength",
+    "working_grid",
 ]
