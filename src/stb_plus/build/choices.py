@@ -1,4 +1,4 @@
-"""The choices a person makes before a build: region, preset and stages.
+"""The choices a person makes before a build: region, preset, erosion and stages.
 
 One model for every front end (FR-29): the Blender panel and the command line both
 turn their inputs into a `BuildChoices`, and both build through `planned`, so the
@@ -7,7 +7,8 @@ same choices give the same package whichever was used.
 The region is picked from the track's tags (`scatter.region`), so a choice is applied
 by rewriting those tags on a copy of the document: the pick then runs as it always
 does, with no second code path. The stage
-toggles drop a dressing stage's output from the finished plan.
+toggles drop a dressing stage's output from the finished plan. The erosion strength
+and seed are the terrain stage's own parameters (`terrain.ErosionOptions`).
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from stb_plus.build.plan import BuildPlan, prepare
 from stb_plus.build.scatter_terrain import terrain_and_scatter
 from stb_plus.presets import PRESET_NAMES, load_presets
 from stb_plus.scatter import load_regions, track_tags
+from stb_plus.terrain import ErosionOptions, TerrainOptions
 
 if TYPE_CHECKING:
     from stb_plus.core import TrackPackage
@@ -35,12 +37,16 @@ STAGES = {
     "props": "Trackside props",
 }
 """Dressing stages a build can leave out, by id, with a short name for each."""
+MAX_EROSION = 3.0
+"""Strongest erosion on offer (0 is none, 1 the default look, 2 a badland)."""
+MAX_SEED = 2**31 - 1
+"""Largest erosion seed on offer (what a Blender integer setting holds)."""
 PLAN_FIELDS = ("edges", "runoff", "scatter", "props")
 """Stages whose output is a `BuildPlan` field of the same name (terrain has its sources)."""
 
 
 class ChoiceError(ValueError):
-    """A choice names a region, preset or stage that does not exist."""
+    """A choice names a region, preset or stage that does not exist, or is out of range."""
 
 
 @dataclass(frozen=True)
@@ -51,12 +57,17 @@ class BuildChoices:
         region: scatter and ground region name (`arid`, `temperate`) or `AUTO`.
         preset: `low`, `medium` or `high`; None means the presets file's default.
         skip: ids of `STAGES` to leave out.
+        erosion: how hard the terrain is eroded, 0 (not at all) to `MAX_EROSION`.
+        erosion_seed: varies where the rain falls, so the same hills erode into other
+            gullies; 0 to `MAX_SEED`.
 
     """
 
     region: str = AUTO
     preset: str | None = None
     skip: frozenset[str] = field(default_factory=frozenset)
+    erosion: float = ErosionOptions().strength
+    erosion_seed: int = ErosionOptions().seed
 
 
 @dataclass(frozen=True)
@@ -88,7 +99,7 @@ def choice_lists() -> ChoiceLists:
 
 
 def check_choices(choices: BuildChoices) -> None:
-    """Raises ChoiceError naming the first region or stage not on offer.
+    """Raises ChoiceError naming the first region, stage or erosion value not on offer.
 
     The preset is checked where it is read (`PresetSet.get` raises PresetError).
     """
@@ -98,6 +109,16 @@ def check_choices(choices: BuildChoices) -> None:
     unknown = sorted(choices.skip - set(STAGES))
     if unknown:
         raise ChoiceError(f"no stage {', '.join(unknown)} (have {', '.join(STAGES)})")
+    if not 0.0 <= choices.erosion <= MAX_EROSION:
+        raise ChoiceError(f"erosion {choices.erosion} is not from 0 to {MAX_EROSION:g}")
+    if not 0 <= choices.erosion_seed <= MAX_SEED:
+        raise ChoiceError(f"erosion seed {choices.erosion_seed} is not from 0 to {MAX_SEED}")
+
+
+def terrain_options(choices: BuildChoices) -> TerrainOptions:
+    """The terrain's options with the chosen erosion strength and seed."""
+    erosion = ErosionOptions(strength=choices.erosion, seed=choices.erosion_seed)
+    return TerrainOptions(erosion=erosion)
 
 
 def chosen_document(document: dict[str, Any], choices: BuildChoices) -> dict[str, Any]:
@@ -161,5 +182,5 @@ def planned(
     plan = replace(prepare(chosen, package), preset=preset)
     # Step 2: the terrain (with the scatter placed again on it), then the toggles.
     if terrain is not None and "terrain" not in choices.skip:
-        plan = terrain_and_scatter(plan, package, terrain)
+        plan = terrain_and_scatter(plan, package, terrain, terrain_options(choices))
     return without_stages(plan, choices.skip)

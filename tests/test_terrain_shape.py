@@ -11,6 +11,7 @@ from stb_plus.terrain.shape import (
     Ridge,
     chosen_heights,
     falloff,
+    field_spacing,
     hill_heights,
     relief_heights,
     relief_octaves,
@@ -138,3 +139,37 @@ def test_the_best_sources_present_are_chosen_and_named() -> None:
     assert far is not None
     assert names[0] == "heightmap"
     assert chosen_heights((None, None), shape, np.zeros((0, 2)))[:2] == (None, None)
+
+
+def test_roughness_is_kept_within_zero_and_one() -> None:
+    # Reviewer's note on PR 1: a roughness of -1 or less summed the octave weights to nothing.
+    for given, kept in ((-1.0, 0.0), (5.0, 1.0), (0.3, 0.3)):
+        shape = terrain_shape({"relief": TERRAIN["relief"] | {"roughness": given}})
+        assert shape is not None
+        assert shape.relief is not None
+        assert shape.relief[2] == kept
+        assert np.isfinite(shape_field(shape, XZ).values).all()
+
+
+def test_points_and_curves_that_are_not_numbers_are_left_out() -> None:
+    nan = float("nan")
+    bad_point = TERRAIN["points"][0] | {"heightM": nan}
+    bad_curve = TERRAIN["curves"][0] | {"points": [{"x": 0.0, "z": float("inf"), "heightM": 1.0}]}
+    shape = terrain_shape(
+        {"points": [*TERRAIN["points"], bad_point], "curves": [*TERRAIN["curves"], bad_curve]}
+    )
+    assert shape is not None
+    assert (len(shape.hills), len(shape.ridges)) == (1, 1)
+    assert terrain_shape({"points": [bad_point], "curves": [bad_curve]}) is None
+
+
+def test_a_very_long_track_gets_a_coarser_field_not_a_bigger_one() -> None:
+    # A 40 km point-to-point: 10 m nodes would be 16 million; the field stays in bounds.
+    assert field_spacing(XZ) == 10.0
+    long_xz = np.array([[0.0, 0.0], [40_000.0, 40_000.0]])
+    spacing = field_spacing(long_xz)
+    assert spacing > 10.0
+    field = shape_field(TerrainShape(hills=np.array([[0.0, 0.0, 5.0, 500.0]])), long_xz)
+    assert field.values.size <= 4_100_000
+    assert field.spacing_m == spacing
+    assert field.bilinear(np.array([0.0]), np.array([0.0]))[0] == pytest.approx(5.0, abs=0.5)

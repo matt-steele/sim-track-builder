@@ -39,11 +39,13 @@ def smoke_check(document: Path, package: Path) -> None:
     default = BuildChoices(preset=choice_lists().default_preset)
     _check(build_choices(settings) == default, "default choices")
     settings.region, settings.use_props = "temperate", False
+    settings.erosion, settings.erosion_seed = 0.7, 5
     chosen = build_choices(settings)
-    _check(chosen == BuildChoices("temperate", preset=default.preset, skip=frozenset({"props"})),
-           f"choices {chosen}")  # fmt: skip
+    expected = BuildChoices("temperate", default.preset, frozenset({"props"}), 0.7, 5)
+    _check(chosen == expected, f"choices {chosen}")
     line = command_line(build_inputs(settings), chosen)
     _check("--region temperate" in line and "--skip props" in line, f"command {line}")
+    _check("--erosion 0.7 --erosion-seed 5" in line, f"erosion in command {line}")
     # Step 3: no build before Build is pressed, and unregistering removes everything.
     _check(ui_run.current() is None and ui_run.tick() is None, "no build before Build")
     addon.unregister()

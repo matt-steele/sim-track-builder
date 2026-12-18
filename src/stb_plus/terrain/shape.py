@@ -36,7 +36,12 @@ SHAPE_SPACING_M = 10.0
 MIN_FEATURE_M = 20.0
 """Finest relief octave, metres: two nodes of the field."""
 FAR_FEATURE_M = 250.0
-"""Finest relief octave kept far out, where the terrain's vertices are 100 m apart."""
+"""Finest relief octave kept far out, where the terrain's vertices are 100 m apart.
+
+A relief whose `featureM` is already under this still keeps its first octave far out
+(`relief_octaves` always gives one), so its hills carry on, sampled coarsely."""
+MAX_FIELD_NODES = 4_000_000
+"""Most nodes of a shape's height field; a longer track gets wider node spacing."""
 DEFAULT_FALLOFF_M = 60.0
 """A curve's falloff width when the document gives none, metres."""
 MAX_OCTAVES = 8
@@ -86,7 +91,10 @@ class TerrainShape:
 
 
 def terrain_shape(terrain: Mapping[str, Any] | None) -> TerrainShape | None:
-    """The shape in a document's `terrain` object; None when it shapes nothing."""
+    """The shape in a document's `terrain` object; None when it shapes nothing.
+
+    Points and curves holding a number that is not finite are left out.
+    """
     if not terrain:
         return None
     relief = terrain.get("relief")
@@ -95,10 +103,14 @@ def terrain_shape(terrain: Mapping[str, Any] | None) -> TerrainShape | None:
         numbers = (
             float(relief.get("heightM", 0.0)),
             float(relief.get("featureM", 0.0)),
-            float(relief.get("roughness", 0.5)),
+            # why: each octave is `roughness` as tall as the last; outside 0..1 the
+            # octaves grow without end or their weights sum to nothing.
+            float(np.clip(relief.get("roughness", 0.5), 0.0, 1.0)),
             int(relief.get("seed", 0)),
         )
     hills = [[p["x"], p["z"], p["heightM"], p["radiusM"]] for p in terrain.get("points", [])]
+    # why: one height that is not a number would spread through every sum (untrusted input).
+    hills = [hill for hill in hills if np.isfinite(hill).all()]
     ridges = tuple(
         Ridge(
             np.array([[p["x"], p["heightM"], p["z"]] for p in curve["points"]], dtype=np.float64),
@@ -108,8 +120,17 @@ def terrain_shape(terrain: Mapping[str, Any] | None) -> TerrainShape | None:
         for curve in terrain.get("curves", [])
         if curve.get("points")
     )
-    shape = TerrainShape(numbers, np.array(hills, dtype=np.float64).reshape(-1, 4), ridges)
+    ridges = tuple(ridge for ridge in ridges if np.isfinite(ridge.points).all())
+    # why: bumps are summed in a fixed order, so the same items give the same heights
+    # to the last bit whatever order the document or the scene lists them in.
+    table = np.array(sorted(hills), dtype=np.float64).reshape(-1, 4)
+    shape = TerrainShape(numbers, table, tuple(sorted(ridges, key=ridge_key)))
     return None if shape.empty else shape
+
+
+def ridge_key(ridge: Ridge) -> tuple[float, ...]:
+    """A sort key that orders ridges by their numbers alone."""
+    return (*ridge.points.ravel().tolist(), ridge.top_width_m, ridge.falloff_m)
 
 
 def falloff(t: np.ndarray) -> np.ndarray:
@@ -173,13 +194,16 @@ def relief_heights(
 def shape_field(shape: TerrainShape, xz: np.ndarray, finest_m: float = MIN_FEATURE_M) -> GridField:
     """The shape's heights as a field covering kn5 points `xz` (n, 2), above its plane.
 
-    `finest_m` is the finest relief octave kept (`FAR_FEATURE_M` far out).
+    `finest_m` is the finest relief octave kept (`FAR_FEATURE_M` far out). Nodes are
+    `SHAPE_SPACING_M` apart, or wider when the points span so far that the field would
+    pass `MAX_FIELD_NODES`.
     """
-    low = np.floor(xz.min(axis=0) / SHAPE_SPACING_M) * SHAPE_SPACING_M - SHAPE_SPACING_M
-    high = xz.max(axis=0) + 2.0 * SHAPE_SPACING_M
-    xs = np.arange(low[0], high[0], SHAPE_SPACING_M)
+    spacing = field_spacing(xz)
+    low = np.floor(xz.min(axis=0) / spacing) * spacing - spacing
+    high = xz.max(axis=0) + 2.0 * spacing
+    xs = np.arange(low[0], high[0], spacing)
     # why: fields run south to north (plan north is -z), so rows go from the largest z down.
-    norths = np.arange(-high[1], -low[1] + SHAPE_SPACING_M, SHAPE_SPACING_M)
+    norths = np.arange(-high[1], -low[1] + spacing, spacing)
     zs = -norths
     x, z = np.meshgrid(xs, zs)
     values = hill_heights(shape.hills, x, z)
@@ -187,7 +211,13 @@ def shape_field(shape: TerrainShape, xz: np.ndarray, finest_m: float = MIN_FEATU
         values += ridge_heights(ridge, x, z)
     if shape.relief is not None and shape.relief[0] > 0.0 and shape.relief[1] > 0.0:
         values += relief_heights(shape.relief, (xs, zs), finest_m)
-    return GridField((float(xs[0]), float(norths[0])), SHAPE_SPACING_M, values)
+    return GridField((float(xs[0]), float(norths[0])), spacing, values)
+
+
+def field_spacing(xz: np.ndarray) -> float:
+    """Node spacing of the height field covering `xz`: the finest within `MAX_FIELD_NODES`."""
+    span = np.ptp(xz, axis=0) + 4.0 * SHAPE_SPACING_M
+    return float(max(SHAPE_SPACING_M, np.sqrt(span[0] * span[1] / MAX_FIELD_NODES)))
 
 
 def chosen_heights(

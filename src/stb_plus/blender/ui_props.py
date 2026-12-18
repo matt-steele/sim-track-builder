@@ -11,13 +11,17 @@ from pathlib import Path
 
 import bpy
 
-from stb_plus.build import AUTO, BuildChoices, choice_lists
+from stb_plus.build import AUTO, MAX_EROSION, MAX_SEED, BuildChoices, choice_lists
 from stb_plus.panel import BuildInputs, default_output, find_package
 
 PROPERTY = "track_polish"
 """Name of the settings on `bpy.types.Scene`."""
 BAKE_STAGE = "bake"
 """The panel's extra toggle: the AO bake, which only the Blender build has."""
+DEFAULTS = BuildChoices()
+"""The core's default choices, which the settings start at."""
+EROSION_DECIMALS = 2
+"""Decimals of the erosion strength kept (Blender stores the slider as a 32-bit float)."""
 AUTO_LABEL = "From the track"
 """How `AUTO` reads in the region menu."""
 
@@ -67,6 +71,15 @@ class TrackPolishSettings(bpy.types.PropertyGroup):
     )  # fmt: skip
     region: bpy.props.EnumProperty(name="Region", items=REGION_ITEMS)
     preset: bpy.props.EnumProperty(name="Preset", items=PRESET_ITEMS, default=LISTS.default_preset)
+    erosion: bpy.props.FloatProperty(
+        name="Erosion", min=0.0, max=MAX_EROSION, default=DEFAULTS.erosion,
+        precision=EROSION_DECIMALS,
+        description="How hard water and slumping wear the terrain: 0 none, 1 natural, 2 badland",
+    )  # fmt: skip
+    erosion_seed: bpy.props.IntProperty(
+        name="Erosion seed", min=0, max=MAX_SEED, default=DEFAULTS.erosion_seed,
+        description="Another seed erodes the same hills into other gullies",
+    )  # fmt: skip
 
 
 def _add_stage_toggles() -> None:
@@ -100,4 +113,6 @@ def build_inputs(settings: TrackPolishSettings) -> BuildInputs:
 def build_choices(settings: TrackPolishSettings) -> BuildChoices:
     """The choices the settings ask for (stages switched off are left out)."""
     skip = {stage for stage, _ in LISTS.stages if not getattr(settings, f"use_{stage}")}
-    return BuildChoices(settings.region, settings.preset, frozenset(skip))
+    erosion = round(settings.erosion, EROSION_DECIMALS)
+    seed = settings.erosion_seed
+    return BuildChoices(settings.region, settings.preset, frozenset(skip), erosion, seed)
