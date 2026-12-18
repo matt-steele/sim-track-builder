@@ -49,7 +49,7 @@ const PreferencesDialog := preload("res://ui/shell/preferences_dialog.gd")
 const EditorCommands := preload("res://ui/shell/editor_commands.gd")
 const ExportTargets := preload("res://ui/shell/export_targets.gd")
 const PolishExportDialog := preload("res://ui/shell/polish_export_dialog.gd")
-const PolishRunner := preload("res://ui/shell/polish_runner.gd")
+const PolishPacketRunner := preload("res://ui/shell/polish_packet_runner.gd")
 const HelpDialogs := preload("res://ui/shell/help_dialogs.gd")
 const GlobalDialog := preload("res://ui/shell/global_dialog.gd")
 const ToolDock := preload("res://ui/shell/tool_dock.gd")
@@ -70,8 +70,6 @@ const PROBLEMS_TOP_OFFSET := 56
 const NO_LINE_TEXT := "Drive mode needs a racing line: the track has none yet."
 ## The dock sits this far above the canvas bottom, clear of the map's controls hint, pixels.
 const DOCK_LIFT := 34
-## Status when a polished export that was available still could not start.
-const POLISH_FAILED_TEXT := "The polished export could not start."
 ## Size of the export settings dialog, pixels.
 const EXPORT_DIALOG_SIZE := Vector2i(440, 720)
 ## The menu bar's status: the file, then the last export (when there was one).
@@ -151,8 +149,8 @@ var preferences_place: RefCounted
 var export_place: RefCounted
 ## File > Export > Polished export: the kn5 / stbg chooser (TP-141).
 var polish_dialog: ConfirmationDialog = PolishExportDialog.new()
-## Runs a polished export; the stand-in reports it is not built yet (TP-142 to TP-146).
-var polish_runner: RefCounted = PolishRunner.new()
+## Runs a polished export; for now it writes the Blender packet (TP-142), later stages follow.
+var polish_runner: RefCounted = PolishPacketRunner.new()
 ## Every command (menus, shortcuts); built in _ready.
 var commands: RefCounted
 ## Ends the app after File > Quit; tests swap it so the test run keeps going.
@@ -348,6 +346,9 @@ func _build_ui() -> void:
 	add_child(layers_popover)
 	_build_export_dialog()
 	polish_dialog.requested.connect(on_polish_requested)
+	polish_runner.session = session
+	polish_runner.track_id_source = func() -> String: return export_panel.track_id.text
+	polish_runner.finished.connect(on_polish_finished)
 	polish_dialog.quick_export_requested.connect(export_track)
 	add_child(polish_dialog)
 
@@ -556,8 +557,13 @@ func on_polish_requested(request: RefCounted) -> void:
 	if not reason.is_empty():
 		show_status(reason, true)
 		return
-	if not polish_runner.run(request):
-		show_status(POLISH_FAILED_TEXT, true)
+	# A start failure is reported through the runner's `finished` signal.
+	polish_runner.run(request)
+
+
+## The polished export's packet stage ended: shows where it wrote, or why it failed.
+func on_polish_finished(ok: bool, message: String) -> void:
+	show_status(message, not ok)
 
 
 ## File > Export settings...

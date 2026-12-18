@@ -2,6 +2,7 @@
 extends "res://tests/unit_test.gd"
 
 const Tools := preload("res://ui/shell/tools.gd")
+const PolishRequest := preload("res://ui/shell/polish_request.gd")
 const EditorTheme := preload("res://ui/editor_theme.gd")
 const MainScene := preload("res://main.tscn")
 const Main := preload("res://main.gd")
@@ -752,8 +753,17 @@ func test_the_polished_export_opens_and_says_when_it_cannot_run() -> void:
 	main.show_polished_export()
 	check(main.polish_dialog.visible, "dialog")
 	main.polish_dialog.hide()
-	main.on_polish_requested(RefCounted.new())
-	check(main.status_card.visible and main.status_card.label.text == main.polish_runner.unavailable_reason(), "no reason shown")
+	# A request with nothing ticked fails in the packet stage and says why.
+	main.on_polish_requested(PolishRequest.new())
+	check(main.status_card.visible and main.status_card.label.text == PolishRequest.NO_FORMAT_TEXT, "no reason shown")
+
+
+func test_the_polished_export_reports_how_the_packet_stage_ended() -> void:
+	var main := _main()
+	main.on_polish_finished(true, "Wrote it")
+	check(main.status_card.label.text == "Wrote it", "success shown")
+	main.on_polish_finished(false, "No layout")
+	check(main.status_card.label.text == "No layout", "failure shown")
 
 
 func test_dialogs_open() -> void:
