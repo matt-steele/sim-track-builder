@@ -136,6 +136,11 @@ func save() -> bool:
 	return save_file(current_path)
 
 
+## Forgets the file being edited, so Save asks for one (Save as) instead of overwriting it.
+func forget_file() -> void:
+	_set_current("")
+
+
 ## Opens a built-in preset and fits the view to it; the preset is a new, untitled track.
 func load_preset(index: int) -> bool:
 	var ok := report(session.load_preset(index))
