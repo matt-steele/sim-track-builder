@@ -22,7 +22,7 @@ from typing import Any
 
 import bpy
 
-from stb_plus.bake import document_sun, with_normals
+from stb_plus.bake import document_sun, models_with_normals
 from stb_plus.blender import edge_step, props, runoff, scatter, terrain, terrain_inputs
 from stb_plus.blender.bake_scene import add_sun
 from stb_plus.blender.bake_stage import bake_all
@@ -156,13 +156,9 @@ def _compose(state: BuildState) -> None:
     composed = compose_package(values["plan"], values["package"], values["source"])
     maps = values.get("normals", {})
     if maps:
-        models, served = [], []
-        for model in composed.models:
-            kn5, names = with_normals(model.kn5, maps)
-            models.append((model.file, kn5))
-            served += names
+        pairs = [(model.file, model.kn5) for model in composed.models]
+        models, values["bake"]["normalsInKn5"] = models_with_normals(pairs, maps)
         composed = composed.with_models(models)
-        values["bake"]["normalsInKn5"] = sorted(set(served))
     values["composed"] = composed
 
 

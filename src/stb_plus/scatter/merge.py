@@ -38,6 +38,8 @@ class ScatterMesh:
         triangles: (t, 3) vertex indices.
         uvs: (v, 2) texture coordinates.
         normals: (v, 3) unit normals when the shapes carry their own, else None.
+        lod_in_m: distance it starts drawing at, metres (0: from the camera; far cards
+            start where their near cards stop).
 
     """
 
@@ -51,6 +53,7 @@ class ScatterMesh:
     triangles: np.ndarray = field(repr=False)
     uvs: np.ndarray = field(repr=False)
     normals: np.ndarray | None = field(default=None, repr=False)
+    lod_in_m: float = 0.0
 
 
 def group_name(kind: str) -> str:
@@ -58,8 +61,11 @@ def group_name(kind: str) -> str:
     return GROUP_FORMAT.format(kind)
 
 
-def merge(placement: Placement, shapes: list[Shape]) -> list[ScatterMesh]:
-    """`placement`'s instances merged by chunk, in chunk order; `shapes` are its variants."""
+def merge(placement: Placement, shapes: list[Shape], lod_in_m: float = 0.0) -> list[ScatterMesh]:
+    """`placement`'s instances merged by chunk, in chunk order; `shapes` are its variants.
+
+    The meshes draw from `lod_in_m` to the rule's `lod_out_m`.
+    """
     rule = placement.rule
     meshes = []
     for chunk in np.unique(placement.chunk):
@@ -79,6 +85,7 @@ def merge(placement: Placement, shapes: list[Shape]) -> list[ScatterMesh]:
                     triangles,
                     uvs,
                     normals,
+                    lod_in_m,
                 )
             )
     return meshes

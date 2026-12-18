@@ -6,7 +6,8 @@ so vanilla AC1 and Formula Libre draw it. Meshes whose shapes carry their own
 normals (scanned rocks, foliage cards) keep them. Textures and materials are
 appended after the kn5's own (every existing record keeps its index), and each
 kind's group goes at the end of the root, in the model that holds the polished
-road. Each mesh stops drawing at its rule's distance (`lod_out`).
+road. Each mesh draws between its rule's distances (`lod_in`, `lod_out`); far cards
+have a group of their own (`polish_scatter_tree_lod1`).
 """
 
 from __future__ import annotations
@@ -129,7 +130,7 @@ def scatter_node(mesh: ScatterMesh, material_id: int, shadows: bool = True) -> N
         indices=mesh.triangles.reshape(-1).astype(np.uint16),
         material_id=material_id,
         layer=0,
-        lod_in=0.0,
+        lod_in=mesh.lod_in_m,
         lod_out=mesh.lod_out_m,
         sphere=bounding_sphere(vertices[:, 0:3]),
         renderable=True,

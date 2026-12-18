@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any
 from stb_plus.build.plan import BuildPlan, prepare
 from stb_plus.build.scatter_terrain import terrain_and_scatter
 from stb_plus.presets import PRESET_NAMES, load_presets
-from stb_plus.scatter import load_regions, track_tags
+from stb_plus.scatter import load_regions, placed, track_tags
 from stb_plus.terrain import ErosionOptions, TerrainOptions
 
 if TYPE_CHECKING:
@@ -181,8 +181,12 @@ def planned(
     # Step 1: the choices that act through the document, then the plan and preset.
     chosen = chosen_document(document, choices)
     preset = load_presets().get(choices.preset)
-    plan = replace(prepare(chosen, package), preset=preset)
-    # Step 2: the terrain (with the scatter placed again on it), then the toggles.
+    plan = replace(prepare(chosen, package, place_scatter=False), preset=preset)
+    # Step 2: the terrain (with the scatter placed on it), then the toggles.
     if terrain is not None and "terrain" not in choices.skip:
         plan = terrain_and_scatter(plan, package, terrain, terrain_options(choices))
-    return without_stages(plan, choices.skip)
+    plan = without_stages(plan, choices.skip)
+    # Step 3: the scatter is placed once, on the final ground (already, with terrain).
+    if plan.scatter is not None:
+        plan = replace(plan, scatter=placed(plan.scatter))
+    return plan

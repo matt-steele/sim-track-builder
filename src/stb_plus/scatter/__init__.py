@@ -10,6 +10,7 @@ from stb_plus.scatter.bands import SPECIES, BandMix, MixLookup
 from stb_plus.scatter.cards import CardView, atlas_rect, card_shape, fit_uvs, view_axes
 from stb_plus.scatter.check import scatter_problems
 from stb_plus.scatter.landforms import LANDFORMS, LandformLookup
+from stb_plus.scatter.lods import FAR_SUFFIX, far_card
 from stb_plus.scatter.looks import ScatterLook, look_of, looks_from
 from stb_plus.scatter.merge import ScatterMesh, group_name, merge
 from stb_plus.scatter.models import ModelError, read_obj, write_obj
@@ -30,7 +31,7 @@ from stb_plus.scatter.region import (
     track_tags,
 )
 from stb_plus.scatter.rules import RuleError, ScatterRule, ScatterSettings, settings_from
-from stb_plus.scatter.run import ScatterBuild, build_scatter, regional_scatter
+from stb_plus.scatter.run import ScatterBuild, build_scatter, placed, regional_scatter
 from stb_plus.scatter.shapes import Shape, make_shape
 
 __all__ = [
@@ -38,6 +39,7 @@ __all__ = [
     "BY_LAND_COVER",
     "BY_TAGS",
     "DEFAULT_PACK",
+    "FAR_SUFFIX",
     "LANDFORMS",
     "SPECIES",
     "BandLookup",
@@ -66,6 +68,7 @@ __all__ = [
     "build_scatter",
     "card_shape",
     "choose_pack",
+    "far_card",
     "fit_uvs",
     "group_name",
     "load_regions",
@@ -76,6 +79,7 @@ __all__ = [
     "merge",
     "nearest",
     "place",
+    "placed",
     "read_obj",
     "region_from",
     "regional_scatter",

@@ -160,10 +160,16 @@ def bake_detail(high: bpy.types.Object, low: bpy.types.Object, side: int) -> np.
     The build's own high-to-low bake (`bake_normals`), reaching `BAKE_CAGE_SHARE` of
     the rock's size from the low surface. Rows come top row first, as the atlas wants
     them: the OBJ's UVs are written flipped (`low_shape`), so the bake's rows are too.
+    Flipping v also turns the v axis round, so green is turned round with it: the map
+    keeps the build's convention (green leans towards +v of the kn5's UVs, as the road's
+    and every `bake_stage` map do).
     """
     reach_m = max(low.dimensions) * BAKE_CAGE_SHARE
     target = BakeTarget([low], low.data.uv_layers[0].name, side)
-    return np.ascontiguousarray(bake_high_to_low([high], target, reach_m).normal[::-1])
+    normal = bake_high_to_low([high], target, reach_m).normal[::-1].copy()
+    # why: a texel's green measures the lean along v; v' = 1 - v leans the other way.
+    normal[:, :, 1] = 255 - normal[:, :, 1]
+    return normal
 
 
 def low_shape(low: bpy.types.Object) -> Shape:

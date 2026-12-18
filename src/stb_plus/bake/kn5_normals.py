@@ -50,3 +50,20 @@ def with_normals(kn5: Kn5, maps: dict[str, np.ndarray]) -> tuple[Kn5, list[str]]
     kept = [t for t in kn5.textures if t.name not in gone]
     fresh = [Texture(TEXTURE_KIND, name, data) for name, data in baked.items()]
     return replace(kn5, textures=(*kept, *fresh), materials=materials), served
+
+
+def models_with_normals(
+    models: list[tuple[str, Kn5]], maps: dict[str, np.ndarray]
+) -> tuple[list[tuple[str, Kn5]], list[str]]:
+    """Every (file, kn5) of a package `with_normals`; also the materials served, sorted.
+
+    A material served in several kn5 files is named once. No maps changes nothing.
+    """
+    if not maps:
+        return models, []
+    done, served = [], set()
+    for file, kn5 in models:
+        served_kn5, names = with_normals(kn5, maps)
+        done.append((file, served_kn5))
+        served.update(names)
+    return done, sorted(served)

@@ -16,6 +16,7 @@ from stb_plus.bake import (
     image_difference,
     max_side,
     stock_slots,
+    uv_islands,
 )
 from stb_plus.build import STOCK_SHADERS
 from stb_plus.compat import PROFILES_DIR, load_profile
@@ -106,3 +107,34 @@ def test_texels_a_bake_did_not_reach_are_filled_from_the_nearest_baked_ones():
     assert fill_uncovered(image, np.zeros((8, 8), dtype=bool)) is image
     with pytest.raises(ValueError, match="square power-of-two"):
         fill_uncovered(np.zeros((6, 6, 3), dtype=np.uint8), np.ones((6, 6), dtype=bool))
+
+
+def test_a_difference_can_be_read_inside_a_mask_only():
+    # NFR-23: a bake is compared inside its UV islands; the fill outside is not the graph's.
+    base = np.zeros((4, 4, 3), dtype=np.uint8)
+    other = base.copy()
+    other[:, 2:] = 90
+    where = np.zeros((4, 4), dtype=bool)
+    where[:, :2] = True
+    inside = image_difference(other, base, where=where)
+    assert (inside.worst, inside.mean, inside.bad_share) == (0, 0.0, 0.0)
+    assert image_difference(other, base).bad_share == 0.5
+    with pytest.raises(ValueError, match="no texel"):
+        image_difference(other, base, where=np.zeros((4, 4), dtype=bool))
+
+
+def test_uv_islands_cover_the_triangles_texel_centres_and_shrink_by_the_inset():
+    # A triangle over the lower-left half (v = 0 is row 0) of an 8-texel image.
+    half = np.array([[[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]]])
+    island = uv_islands(half, 8)
+    assert island[[0, 0, 6], [0, 6, 0]].all()
+    assert not island[[7, 4], [7, 4]].any()
+    assert island.sum() == 36  # centres on the diagonal count
+    # Both halves: the whole image; an inset of one takes its outer ring off.
+    square = np.concatenate([half, [[[1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]]])
+    assert uv_islands(square, 8).all()
+    inset = uv_islands(square, 8, inset=1)
+    assert inset.sum() == 36
+    assert inset[1:7, 1:7].all()
+    # Clockwise corners count as well as anticlockwise.
+    assert (uv_islands(half[:, ::-1], 8) == island).all()

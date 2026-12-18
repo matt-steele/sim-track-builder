@@ -43,6 +43,8 @@ def test_presets_get_cheaper_from_high_to_low():
     assert high.budgets.mesh_vertices <= 0xFFFF  # the kn5 v6 index limit
     assert high.budgets.texture_bytes == high.budgets.texture_mib * 1024 * 1024
     assert low.relief_px <= medium.relief_px <= high.relief_px
+    # FR-16, NFR-8: every bake is smaller on a cheaper preset; High bakes at AC1's largest.
+    assert low.bake_px < medium.bake_px < high.bake_px == 4096
 
 
 def test_road_and_terrain_are_always_drawn(raw):
@@ -88,6 +90,8 @@ def test_unknown_preset_name_is_refused():
         (lambda r: r["presets"]["low"].update(terrainReliefPx=1.5), "a whole number"),
         (lambda r: r["presets"]["low"].update(terrainReliefPx=1000), "a power of two"),
         (lambda r: r["presets"]["low"].update(terrainReliefPx=128), "from 256 to 8192"),
+        (lambda r: r["presets"]["low"].pop("bakeSidePx"), "low: missing bakeSidePx"),
+        (lambda r: r["presets"]["low"].update(bakeSidePx=3000), "bakeSidePx must be a power"),
     ],
 )
 def test_malformed_files_are_refused(raw, change, message):
@@ -109,10 +113,15 @@ def test_non_object_file_is_refused():
 
 
 def test_far_variants_start_where_their_near_groups_stop():
-    # T-39, FR-16: each _lod1 group takes over exactly where its near group stops,
+    # T-39, T-118, FR-16: each _lod1 group (props, structures, far tree cards) takes
+    # over exactly where its near group stops,
     # and big structures stay drawn (as their low variant) at any distance.
     for preset in load_presets().presets.values():
-        assert preset.lod_in_m.keys() == {"polish_props_lod1", "polish_structures_lod1"}
+        assert preset.lod_in_m.keys() == {
+            "polish_props_lod1",
+            "polish_structures_lod1",
+            "polish_scatter_tree_lod1",
+        }
         for far, start in preset.lod_in_m.items():
             near = far.removesuffix("_lod1")
             assert start == preset.lod_out_m[near] > 0
