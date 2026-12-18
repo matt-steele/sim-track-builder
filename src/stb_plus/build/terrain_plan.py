@@ -23,7 +23,7 @@ from stb_plus.build.physics import PhysicsMesh, physics_meshes
 from stb_plus.build.plan import BuildPlan, MeshData
 from stb_plus.build.road_look import LICENCE_FOLDER
 from stb_plus.core import TrackPackage
-from stb_plus.ingest import read_artefact
+from stb_plus.ingest import TerrainArtefact, read_artefact
 from stb_plus.terrain import (
     PAINT_PX,
     EditorGround,
@@ -219,14 +219,17 @@ def terrain_sources(
     return TerrainSources(heightmap_field(document, folder), found, shape=shape)
 
 
-def scene_terrain_sources(scene: SceneTerrain, artefact: Path | None = None) -> TerrainSources:
+def scene_terrain_sources(
+    scene: SceneTerrain, artefact: TerrainArtefact | None = None
+) -> TerrainSources:
     """The terrain's sources from the Blender scene's records, and the artefact.
 
     The scene's counterpart of `terrain_sources`: an untouched scene gives the same
-    sources as its document. Raises ArtefactError for a bad artefact.
+    sources as its document. `artefact` is read before the scene is emptied (the
+    build's read step), so a bad one stops the build with the open file untouched.
+    Raises FieldError for a heightmap image that gives no usable grid.
     """
-    found = read_artefact(artefact) if artefact is not None else None
-    return replace(scene_sources(scene), artefact=found)
+    return replace(scene_sources(scene), artefact=artefact)
 
 
 def terrain_licences(part: TerrainPart | None) -> dict[str, bytes]:

@@ -1,0 +1,4 @@
+# Terrain: review follow-ups
+
+- **2026-12-18: A heightmap image in the scene that gives no usable grid now raises FieldError, as stb-plus export does for a bad sidecar (one shared check, terrain/field.py grid_placement and checked_heights).** Alternatives: both fall back to the next-best heights with a reported problem. Why: the import already turns a bad sidecar into a reported problem and no image, so the scene's image only goes bad by a hand edit; refusing it agrees with export without changing export's behaviour. The image's own size still counts (a person may resample it).
+- **2026-12-18: The Blender build reads the ingest artefact in its read step (blender/steps.py _read), so a bad artefact stops the build before the open file is emptied; scene_terrain_sources takes the read artefact.** Alternatives: check only that the folder exists early, read it later (two reads, a damaged artefact still fails late). Why: one read, failure before anything changes.
