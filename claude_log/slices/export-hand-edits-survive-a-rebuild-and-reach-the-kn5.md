@@ -2,7 +2,7 @@
 
 **Done when:** an override survives a rebuild and reaches the kn5, and a moved physics vertex fails the export check
 
-**Status:** in progress (one PR, one commit per step)
+**Status:** merged (PR #474)
 
 ## What exists now
 
