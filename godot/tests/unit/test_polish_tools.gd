@@ -1,0 +1,62 @@
+## Unit tests for ui/shell/polish_tools.gd, on a faked computer.
+extends "res://tests/unit_test.gd"
+
+const PolishTools := preload("res://ui/shell/polish_tools.gd")
+
+
+## A tools object over a fake environment and file system.
+func _tools(env: Dictionary, files: Array, dirs := {}) -> RefCounted:
+	var tools: RefCounted = PolishTools.new()
+	tools.env = func(name: String) -> String: return env.get(name, "")
+	tools.file_exists = func(path: String) -> bool: return path in files
+	tools.list_dirs = func(path: String) -> PackedStringArray: return PackedStringArray(dirs.get(path, []))
+	var parents: Array[String] = ["/repo", "/app"]
+	tools.plus_parents = parents
+	return tools
+
+
+func test_the_environment_names_blender() -> void:
+	var tools := _tools({PolishTools.ENV_BLENDER: "/my/blender"}, [])
+	check(tools.find_blender() == "/my/blender", "env wins")
+
+
+func test_a_fixed_install_place_is_found() -> void:
+	var tools := _tools({}, [PolishTools.FIXED_BLENDERS[1]])
+	check(tools.find_blender() == PolishTools.FIXED_BLENDERS[1], "fixed place")
+
+
+func test_the_newest_versioned_install_is_found() -> void:
+	var root: String = PolishTools.VERSIONED_ROOTS[0]
+	var old_bin := root.path_join("Blender 5.1").path_join(PolishTools.VERSIONED_BINARY)
+	var new_bin := root.path_join("Blender 5.2").path_join(PolishTools.VERSIONED_BINARY)
+	var tools := _tools({}, [old_bin, new_bin], {root: ["Blender 5.1", "Blender 5.2", "Other"]})
+	check(tools.find_blender() == new_bin, "newest %s" % tools.find_blender())
+
+
+func test_no_blender_is_empty_and_explained() -> void:
+	var tools := _tools({}, [])
+	check(tools.find_blender().is_empty(), "none")
+	check(tools.unavailable_reason() == PolishTools.NO_BLENDER_TEXT % PolishTools.ENV_BLENDER, "reason")
+
+
+func test_the_plus_folder_is_the_first_with_the_build_script() -> void:
+	var script: String = "/app/" + PolishTools.PLUS_FOLDER + "/" + PolishTools.BUILD_SCRIPT
+	var tools := _tools({}, [script])
+	check(tools.find_plus() == "/app/" + PolishTools.PLUS_FOLDER, "app folder")
+	var via_env := _tools({PolishTools.ENV_PLUS: "/x"}, ["/x/" + PolishTools.BUILD_SCRIPT, script])
+	check(via_env.find_plus() == "/x", "env first")
+	check(_tools({}, []).find_plus().is_empty(), "none")
+
+
+func test_unavailable_reason_names_what_is_missing() -> void:
+	var blender_only := _tools({PolishTools.ENV_BLENDER: "/b"}, [])
+	check(blender_only.unavailable_reason() == PolishTools.NO_PLUS_TEXT % PolishTools.ENV_PLUS, "no plus")
+	var both := _tools({PolishTools.ENV_BLENDER: "/b"}, ["/repo/blender_plus/" + PolishTools.BUILD_SCRIPT])
+	check(both.unavailable_reason().is_empty(), "ready")
+
+
+func test_default_parents_are_the_repository_and_the_program_folder() -> void:
+	var parents: Array[String] = PolishTools.default_parents("/repo/godot/", "/apps/stb/stb.exe")
+	check(parents == ["/repo", "/apps/stb"], "parents %s" % [parents])
+	var fresh: RefCounted = PolishTools.new()
+	check(not fresh.plus_parents.is_empty(), "set at construction")

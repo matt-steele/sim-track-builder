@@ -753,7 +753,11 @@ func test_the_polished_export_opens_and_says_when_it_cannot_run() -> void:
 	main.show_polished_export()
 	check(main.polish_dialog.visible, "dialog")
 	main.polish_dialog.hide()
-	# A request with nothing ticked fails in the packet stage and says why.
+	# A request with nothing ticked fails before any stage and says why (a faked computer
+	# that has Blender, so the test does not depend on this one).
+	var tools: RefCounted = main.polish_runner.blender_runner.tools
+	tools.env = func(_name: String) -> String: return "/fake"
+	tools.file_exists = func(_path: String) -> bool: return true
 	main.on_polish_requested(PolishRequest.new())
 	check(main.status_card.visible and main.status_card.label.text == PolishRequest.NO_FORMAT_TEXT, "no reason shown")
 

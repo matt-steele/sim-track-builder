@@ -49,7 +49,7 @@ const PreferencesDialog := preload("res://ui/shell/preferences_dialog.gd")
 const EditorCommands := preload("res://ui/shell/editor_commands.gd")
 const ExportTargets := preload("res://ui/shell/export_targets.gd")
 const PolishExportDialog := preload("res://ui/shell/polish_export_dialog.gd")
-const PolishPacketRunner := preload("res://ui/shell/polish_packet_runner.gd")
+const PolishPipelineRunner := preload("res://ui/shell/polish_pipeline_runner.gd")
 const HelpDialogs := preload("res://ui/shell/help_dialogs.gd")
 const GlobalDialog := preload("res://ui/shell/global_dialog.gd")
 const ToolDock := preload("res://ui/shell/tool_dock.gd")
@@ -149,8 +149,8 @@ var preferences_place: RefCounted
 var export_place: RefCounted
 ## File > Export > Polished export: the kn5 / stbg chooser (TP-141).
 var polish_dialog: ConfirmationDialog = PolishExportDialog.new()
-## Runs a polished export; for now it writes the Blender packet (TP-142), later stages follow.
-var polish_runner: RefCounted = PolishPacketRunner.new()
+## Runs a polished export: the Blender packet, then headless Blender (ground truth and kn5).
+var polish_runner: RefCounted = PolishPipelineRunner.new()
 ## Every command (menus, shortcuts); built in _ready.
 var commands: RefCounted
 ## Ends the app after File > Quit; tests swap it so the test run keeps going.
@@ -346,8 +346,8 @@ func _build_ui() -> void:
 	add_child(layers_popover)
 	_build_export_dialog()
 	polish_dialog.requested.connect(on_polish_requested)
-	polish_runner.session = session
-	polish_runner.track_id_source = func() -> String: return export_panel.track_id.text
+	polish_runner.set_session(session, func() -> String: return export_panel.track_id.text)
+	polish_runner.progress.connect(on_polish_progress)
 	polish_runner.finished.connect(on_polish_finished)
 	polish_dialog.quick_export_requested.connect(export_track)
 	add_child(polish_dialog)
@@ -561,7 +561,17 @@ func on_polish_requested(request: RefCounted) -> void:
 	polish_runner.run(request)
 
 
-## The polished export's packet stage ended: shows where it wrote, or why it failed.
+## The polished export moved on: shows the step it is on.
+func on_polish_progress(text: String, _fraction: float) -> void:
+	show_status(text, false)
+
+
+## File > Cancel polished export: stops the running export.
+func cancel_polished_export() -> void:
+	polish_runner.cancel()
+
+
+## The polished export ended: shows what it wrote, or why it failed.
 func on_polish_finished(ok: bool, message: String) -> void:
 	show_status(message, not ok)
 
