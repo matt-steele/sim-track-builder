@@ -29,3 +29,11 @@
 4. High-to-low wiring: tag a low object with the high objects it is baked from, run `bake_high_to_low` for each in the bake step, hand the map to the kn5 material's txNormal (scatter rocks and props are the first users; LODs share the LOD0 map).
 5. Weight (coordinator, 18 Dec): the bake must shrink, not grow, the kn5. Cap every bake with `capped_side(side, preset texture side)`; the presets have only `textureMiB` today (budget files belong to the cleanup thread and T-122). Report kn5 size per preset in the PR.
 6. Library: slots groups and materials saved to a versioned .blend in one binaries area (NFR-24), with the contract check run on the file in CI.
+
+## Reviewer's notes on PR 1 (#128), to fix first in PR 2, before a package path uses the bakes
+
+- `bake_slots._bake_input` reads only `active_material`: bake every material slot of an object, and refuse an object with no material with a clear error.
+- Both bakes change the scene's render engine, samples and bake margin and never restore them: save and restore.
+- `bake_normals._bake_node` leaves behind the material it creates for a bare low mesh: remove it (or keep it on purpose and say so).
+- `BakeTarget.side` is unchecked: run it through `capped_side` (power of two, inside the cap) in `bake_slots` and `bake_high_to_low`.
+- Smaller: move `AC1_MAX_SIDE` (4096) into `profiles/ac1.json`; name the 2.0 ray-distance factor in `bake_normals`; add a run-twice determinism test for the normal bake.
