@@ -41,6 +41,18 @@ class ScatterBuild:
     choice: PackChoice | None = None
     placed: bool = True
 
+    def shapes(self, kind: str) -> list[Shape]:
+        """The variants of `kind`'s meshes: its rule's shapes, or their far cards for `<kind>_lod1`.
+
+        Raises KeyError for a kind the pack has no rule for.
+        """
+        near = kind.removesuffix(FAR_SUFFIX)
+        rule = next((r for r in self.pack.settings.rules if r.kind == near), None)
+        if rule is None:
+            raise KeyError(f"no scatter rule for kind {kind!r}")
+        shapes = self.pack.shapes(rule)
+        return shapes if near == kind else [far_card(shape) for shape in shapes]
+
     def problems(self) -> list[str]:
         """The output check's findings (see `scatter_problems`); empty when it passes."""
         return scatter_problems(self.meshes, self.site.keepout)
