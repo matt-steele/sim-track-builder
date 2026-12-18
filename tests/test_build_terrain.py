@@ -285,3 +285,9 @@ def test_terrain_report_says_what_was_built_and_whether_it_fits(demo):
     assert not terrain_report(part, ["horizon seam: 3 terrain edge vertices"])["seamPassed"]
     alone = terrain_report(replace(part, horizon=None), [])
     assert alone["horizonTriangles"] == 0
+
+
+def test_the_relief_map_side_is_the_presets_cap_within_the_paint(demo):
+    # SMALL paints at 64 texels with the default (2048) cap: the map stays at the paint's side.
+    _, part = demo
+    assert (part.paint_px, part.relief_px) == (64, 64)

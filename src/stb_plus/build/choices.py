@@ -116,9 +116,11 @@ def check_choices(choices: BuildChoices) -> None:
 
 
 def terrain_options(choices: BuildChoices) -> TerrainOptions:
-    """The terrain's options with the chosen erosion strength and seed."""
+    """The terrain's options: the chosen erosion strength and seed, the preset's relief map cap."""
     erosion = ErosionOptions(strength=choices.erosion, seed=choices.erosion_seed)
-    return TerrainOptions(erosion=erosion)
+    options = TerrainOptions(erosion=erosion)
+    relief_px = load_presets().get(choices.preset).relief_px
+    return options if relief_px is None else replace(options, relief_px=relief_px)
 
 
 def chosen_document(document: dict[str, Any], choices: BuildChoices) -> dict[str, Any]:
