@@ -1152,7 +1152,9 @@
         "landformWeights": {
           "wash": 0.15,
           "hollow": 1.4,
-          "crest": 0.7
+          "crest": 0.7,
+          "cliff": 0.1,
+          "scree": 0.4
         }
       },
       {
@@ -1192,7 +1194,9 @@
         "landformWeights": {
           "wash": 0.3,
           "hollow": 1.5,
-          "crest": 0.7
+          "crest": 0.7,
+          "cliff": 0.2,
+          "scree": 0.6
         }
       },
       {
@@ -1229,7 +1233,9 @@
         },
         "landformWeights": {
           "wash": 1.8,
-          "steep": 1.6
+          "steep": 1.6,
+          "cliff": 0.6,
+          "scree": 2.4
         }
       },
       {
@@ -1267,7 +1273,9 @@
         },
         "landformWeights": {
           "wash": 1.5,
-          "steep": 1.5
+          "steep": 1.5,
+          "cliff": 0.4,
+          "scree": 3.0
         }
       },
       {
@@ -1296,7 +1304,11 @@
           "tree_d"
         ],
         "classes": [],
-        "bands": true
+        "bands": true,
+        "landformWeights": {
+          "cliff": 0.1,
+          "scree": 0.5
+        }
       }
     ],
     "looks": [

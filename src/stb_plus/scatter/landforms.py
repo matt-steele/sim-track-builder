@@ -1,4 +1,4 @@
-"""Density by landform: how a rule thins or thickens in washes, hollows, crests and steeps.
+"""Density by landform: how a rule thins or thickens in washes, crests, cliffs and scree.
 
 A rule's optional `landformWeights` give its density factor where a landform is at
 full strength: grass with `"wash": 0.2` leaves the wash beds nearly bare, rocks with
@@ -15,7 +15,7 @@ from collections.abc import Callable, Mapping
 
 import numpy as np
 
-LANDFORMS = ("wash", "crest", "hollow", "steep")
+LANDFORMS = ("wash", "crest", "hollow", "steep", "cliff", "scree")
 """The landforms a rule may weight, as the terrain's working-grid masks name them."""
 
 LandformLookup = Callable[[np.ndarray, np.ndarray], Mapping[str, np.ndarray]]

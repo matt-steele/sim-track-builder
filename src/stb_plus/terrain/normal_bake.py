@@ -2,10 +2,12 @@
 
 The working grid knows the eroded ground at a few metres a cell, but the terrain's
 rings grow from that to hundreds of metres a triangle, so gullies and ribs melt away
-with distance. Here the grid is refined once more (twice the cells, low ground noise
+with distance. Here the grid is refined (`refine_for` times the cells, low ground noise
 where erosion was allowed, wash beds sunk a little) and compared with the surface
-the meshes really have, sampled from their triangles. The difference is the relief
-the mesh lost; its slopes, read over the terrain's UV frame, are the normal map.
+the meshes really have, sampled from their triangles. Bare rock and scree add their
+own small relief there (`crannies`): thin beds, fissures, blocks and rubble. The
+difference is the relief the mesh lost; its slopes, read over the terrain's UV frame,
+are the normal map.
 
 The map is tangent space over the terrain's planar UVs: red along +u (kn5 +x), green
 along +v (kn5 +z, row 0 at v = 0), blue up. It is flat (128, 128, 255) on the editor's
@@ -16,6 +18,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from stb_plus.terrain.crannies import rock_detail
 from stb_plus.terrain.noise import fbm
 from stb_plus.terrain.paint import MacroFrame
 from stb_plus.terrain.relief import push_pull, sample_grid, splat, upsample
@@ -30,23 +33,48 @@ FINE_SEED = 5200
 """Seed offset of the fine ground noise, apart from the other noise."""
 GROOVE_M = 0.35
 """How far a full wash bed is sunk below the eroded grid, metres."""
-REFINE = 2
-"""How many times finer than the working grid the refined grid is (one `upsample`)."""
+FINE_PX = 2048
+"""Side the refined grid grows to, texels: the largest relief map's (presets' `terrainReliefPx`)."""
+MIN_REFINE = 2
+"""Fewest times finer than the working grid the refined grid is."""
 LOST_LIMIT_M = 6.0
 """Largest lost relief kept, metres, so a hole in the mesh samples cannot spike the map."""
 
 
-def fine_heights(work: WorkingGrid, seed: int = 0) -> np.ndarray:
-    """The eroded grid refined `REFINE` times: (side * REFINE, side * REFINE) heights, metres.
+def refine_for(side: int) -> int:
+    """How many times finer than a `side` grid its refined grid is: a power of two.
 
-    Noise and grooves are scaled by the erosion mask, so nothing changes where
-    erosion was not allowed (the editor's ground and its border).
+    As many as reach `FINE_PX` (about 1.3 m on a 5 m grid, finer than the relief
+    map's texels), never fewer than `MIN_REFINE`, so a huge grid stays cheap.
     """
-    side = work.eroded.shape[0] * REFINE
-    xs, zs = work.frame.texel_axes(side)
-    noise = FINE_M * fbm(xs, zs, FINE_WAVELENGTHS_M, seed + FINE_SEED)
-    grooves = GROOVE_M * upsample(wash_beds(work.flow))
-    return np.asarray(upsample(work.eroded) + upsample(work.mask) * (noise - grooves))
+    refine = MIN_REFINE
+    while side * refine * 2 <= FINE_PX:
+        refine *= 2
+    return refine
+
+
+def refined(image: np.ndarray) -> np.ndarray:
+    """`image` (side, side) at `refine_for(side)` times its side, bilinear (`upsample`)."""
+    out = np.asarray(image, dtype=np.float64)
+    for _ in range(int(np.log2(refine_for(out.shape[0])))):
+        out = upsample(out)
+    return out
+
+
+def fine_heights(work: WorkingGrid, seed: int = 0) -> np.ndarray:
+    """The eroded grid refined (`refine_for`): (side * refine, side * refine) heights, metres.
+
+    Noise, grooves and the rock's small relief are scaled by the erosion mask, so
+    nothing changes where erosion was not allowed (the editor's ground and its border).
+    """
+    side = work.eroded.shape[0] * refine_for(work.eroded.shape[0])
+    axes = work.frame.texel_axes(side)
+    heights = refined(work.eroded)
+    noise = FINE_M * fbm(*axes, FINE_WAVELENGTHS_M, seed + FINE_SEED)
+    grooves = GROOVE_M * refined(wash_beds(work.flow))
+    rock = np.stack([refined(work.cliff), refined(work.scree)])
+    detail = noise - grooves + rock_detail(heights, rock, axes, seed)
+    return np.asarray(heights + refined(work.mask) * detail)
 
 
 def lost_relief(work: WorkingGrid, points: np.ndarray, seed: int = 0) -> np.ndarray:
@@ -58,8 +86,8 @@ def lost_relief(work: WorkingGrid, points: np.ndarray, seed: int = 0) -> np.ndar
     """
     side = work.eroded.shape[0]
     mesh = push_pull(*splat(work.frame, side, points))
-    lost = fine_heights(work, seed) - upsample(mesh)
-    cover = upsample(edge_cover(side) * work.mask)
+    lost = fine_heights(work, seed) - refined(mesh)
+    cover = refined(edge_cover(side) * work.mask)
     return np.asarray(np.clip(lost, -LOST_LIMIT_M, LOST_LIMIT_M) * cover)
 
 
