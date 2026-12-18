@@ -40,6 +40,9 @@ PR 2:
 
 ## Next
 
-- PR 3: rebuild the desert pack's rock normal maps (#143 fixed the bake's green flip; the pack's maps predate it), and bake foliage card normals from high-res sources.
+- **Checkpoint for PR 3 (fresh thread, branch on top of #144):**
+  1. Desert rock normals: #143 fixed the bake's green flip, but `assets/packs/tier2_scatter_desert/scatter_rock_nm.dds` was made by the old code. Rebuild with `scripts/assets/build_scatter_pack.sh` (downloads Poly Haven scans; dl.polyhaven.org is allowed), only the rock recipe (copy the pack keeping the rock recipe, as the temperate tree slice did, so other textures stay byte-identical); check whether the temperate rock map came from the same code and rebuild it too if so.
+  2. Card normals from high-res sources (Matt's standing bake rule): foliage looks go from `ksPerPixelAT` to stock `ksPerPixelAT_NM` (alpha test plus `txNormal`, in `profiles/ac1.json`), with a flat placeholder normal so `bake.with_normals` serves the material. For each card texture, `blender/scatter.py` adds a low "bake sheet" object (one copy of each model of that texture, laid apart; UVs are the atlas cells) tagged with `bake_stage.tag_low` and `stb_material = polish_scatter_<texture>`, and a high twin: the same planes subdivided and displaced along their normal by a height from the atlas alpha (blurred: leaf clumps bulge) plus luminance, through a small Geometry Nodes group built to a contract (pattern: `blender/edge_relief.py`), 10 km below. The bake step then bakes them with no change to bake modules; far cards share the material and so the map. Watch `textureMiB` (a BC1 map per card atlas: tree 2048x4096 is 5.6 MB).
+  3. Build Cholla and Larkspur with bake; tick Changes the picture.
 - Per-preset scatter density and a drawn-cost-by-distance budget row: T-122.
 - Shrub and understory far cards (same `far_card`), once measured worth it.
