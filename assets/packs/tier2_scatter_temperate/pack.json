@@ -1262,8 +1262,9 @@
         ],
         "radiusM": 0.0,
         "sinkM": 0.1,
-        "lodOutM": 1000.0,
-        "chunkM": 300.0,
+        "lodOutM": 500.0,
+        "farLodOutM": 1200.0,
+        "chunkM": 150.0,
         "models": [
           "tree_a",
           "tree_b",

@@ -4,6 +4,7 @@ Thin on purpose: the meshes come ready from `stb_plus.build.scatter_objects`.
 Each draws with its pack texture (the same DDS the kn5 carries), packed into the
 `.blend` so the file stands alone, as its look says: a normal map for scanned rocks,
 cut-out alpha for foliage cards. Meshes that carry their own normals keep them.
+Far LOD cards are in the file but hidden: the near cards they stand in for show.
 """
 
 from __future__ import annotations
@@ -39,6 +40,8 @@ def add_scatter(plan: BuildPlan) -> list[bpy.types.Object]:
         else:
             obj.data.shade_smooth()
             obj.data.normals_split_custom_set_from_vertices(to_blender(mesh.normals).tolist())
+        # why: far cards repeat planes of the near cards; the game swaps them by distance.
+        obj.hide_render = obj.hide_viewport = mesh.lod_in_m > 0.0
         objects.append(obj)
     return objects
 
