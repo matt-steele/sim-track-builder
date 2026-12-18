@@ -23,13 +23,11 @@ from stb_plus.blender.game_read import game_models
 from stb_plus.build import (
     BuildChoices,
     ExportOptions,
-    WearExtras,
-    default_look,
     export_package,
     export_track,
     planned,
+    road_look,
     terrain_sources,
-    worn_look,
 )
 from stb_plus.core import load_package, open_source, write_kn5
 
@@ -58,9 +56,13 @@ def _same_package(scene_folder: Path, plan_folder: Path, blend: Path) -> None:
     scene, plan = _files(scene_folder), _files(plan_folder)
     assert sorted(scene) == sorted(plan)
     assert [name for name in scene if scene[name] != plan[name]] == []
+    # Every kn5 of the package is in the .blend's Game collection, and nothing else is.
+    kns = sorted(name for name in scene if name.endswith(".kn5"))
     # The saved .blend still holds what was written: Game reads back to the same kn5.
     bpy.ops.wm.open_mainfile(filepath=str(blend))
-    for file, kn5 in game_models():
+    models = game_models()
+    assert sorted(file for file, _ in models) == kns
+    for file, kn5 in models:
         assert write_kn5(kn5) == scene[file]
 
 
@@ -97,8 +99,7 @@ def test_the_baked_scene_package_is_byte_identical_to_the_plan_package(
     package = load_package(source)
     sources = terrain_sources(data, document.parent, None)
     plan = planned(data, package, BuildChoices(), sources)
-    look = worn_look(default_look(), plan.grid, source, WearExtras(plan.markings, plan.loads))
-    plan = replace(plan, look=replace(look, ao=ao))
+    plan = replace(plan, look=replace(road_look(plan, source), ao=ao))
     assert export_package(plan, package, source, tmp_path / "plan").passed
     track = report["trackId"]
     _same_package(blend.parent / track, tmp_path / "plan" / track, blend)

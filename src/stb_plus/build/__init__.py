@@ -46,7 +46,12 @@ from stb_plus.build.kn5_scatter import scatter_licences, with_scatter
 from stb_plus.build.kn5_terrain import TERRAIN_GROUP, with_terrain
 from stb_plus.build.markings import Markings, road_markings
 from stb_plus.build.output_check import output_problems
-from stb_plus.build.package_compose import ComposedPackage, compose_package, hidden_meshes
+from stb_plus.build.package_compose import (
+    ComposedPackage,
+    compose_package,
+    hidden_meshes,
+    road_look,
+)
 from stb_plus.build.physics import (
     PhysicsMesh,
     driving_surface,
@@ -175,6 +180,7 @@ __all__ = [
     "road_edges",
     "road_grid",
     "road_group",
+    "road_look",
     "road_markings",
     "road_material",
     "road_model",

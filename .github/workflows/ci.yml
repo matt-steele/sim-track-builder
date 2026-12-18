@@ -35,8 +35,17 @@ jobs:
         run: scripts/check-all.sh
 
   scene-export:
-    name: Scene export byte-identity (Linux)
+    name: Scene export byte-identity (${{ matrix.fixture }})
     runs-on: ubuntu-latest
+    # why: the plain and the AO-baked build of one fixture take about 25 min together;
+    # 45 min catches a hang without cutting off a slow runner.
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # why: one job per fixture, in parallel (tests/test_ci_matrix.py keeps this list
+        # equal to contract/fixtures/).
+        fixture: [cholla_ridge, larkspur_downs]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -51,7 +60,7 @@ jobs:
           path: .blender/*.tar.xz
           key: blender-${{ hashFiles('scripts/blender/pins.env') }}-linux-x64
       - name: Scene export is byte-identical to the plan export
-        run: scripts/blender/test.sh -k test_scene_export
+        run: scripts/blender/test.sh -k "test_scene_export and ${{ matrix.fixture }}"
 
   tests-windows:
     name: Tests (Windows)
