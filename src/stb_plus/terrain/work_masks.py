@@ -18,7 +18,9 @@ and convexity into a `Landform` by it, leaving the land beyond as it was.
 
 from __future__ import annotations
 
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field, replace
+from functools import cached_property
 
 import numpy as np
 
@@ -77,13 +79,48 @@ class WorkMasks:
         sign = {"crest": 1.0, "hollow": -1.0}[name]
         return np.asarray(np.clip(sign * self.convexity / CONVEXITY_SPAN, 0.0, 1.0))
 
-    def at(self, name: str, x: np.ndarray, z: np.ndarray) -> np.ndarray:
-        """The mask `name` (one of `MASKS`) at kn5 points (x, z): 0..1, zero off the grid."""
-        return sample_grid(self.raster(name) * self.cover, self.frame, x, z)
+    @cached_property
+    def covered(self) -> dict[str, np.ndarray]:
+        """Every mask of `MASKS` times the cover, rasterised once and kept."""
+        return {name: self.raster(name) * self.cover for name in MASKS}
 
-    def all_at(self, x: np.ndarray, z: np.ndarray) -> dict[str, np.ndarray]:
-        """Every mask of `MASKS` at kn5 points (x, z), by name."""
-        return {name: self.at(name, x, z) for name in MASKS}
+    def at(self, name: str, x: np.ndarray, z: np.ndarray) -> np.ndarray:
+        """The mask `name` (one of `MASKS`) at kn5 points (x, z): 0..1, zero off the grid.
+
+        Raises KeyError for another name.
+        """
+        return sample_grid(self.covered[name], self.frame, x, z)
+
+    def all_at(self, x: np.ndarray, z: np.ndarray) -> Mapping[str, np.ndarray]:
+        """Every mask of `MASKS` at kn5 points (x, z), by name, each sampled when first read.
+
+        A scatter rule reads only the landforms it weights (`MaskSamples`).
+        """
+        return MaskSamples(self, x, z)
+
+
+class MaskSamples(Mapping[str, np.ndarray]):
+    """The masks at a set of kn5 points, each sampled only when it is read."""
+
+    def __init__(self, masks: WorkMasks, x: np.ndarray, z: np.ndarray) -> None:
+        """Holds the masks and the points; samples nothing yet."""
+        self._masks, self._x, self._z = masks, x, z
+
+    def __getitem__(self, name: str) -> np.ndarray:
+        """The mask `name` at the points; KeyError for a name not in `MASKS`."""
+        return self._masks.at(name, self._x, self._z)
+
+    def __contains__(self, name: object) -> bool:
+        """Whether `name` is one of `MASKS` (without sampling it)."""
+        return name in MASKS
+
+    def __iter__(self) -> Iterator[str]:
+        """The names of `MASKS`, in order."""
+        return iter(MASKS)
+
+    def __len__(self) -> int:
+        """How many masks there are."""
+        return len(MASKS)
 
 
 def edge_cover(side: int) -> np.ndarray:

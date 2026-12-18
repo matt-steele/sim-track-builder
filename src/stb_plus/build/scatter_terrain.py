@@ -32,7 +32,6 @@ from stb_plus.terrain import (
     TerrainOptions,
     TerrainSources,
     Verges,
-    work_masks,
 )
 
 
@@ -43,7 +42,7 @@ def terrain_extras(terrain: TerrainBuild) -> GroundExtras:
     an eroded terrain thins and thickens the rules that weight them; none without it.
     """
     triangles = triangles_of(terrain.positions, terrain.triangles.reshape(-1))
-    masks = work_masks(terrain.work) if terrain.work is not None else None
+    masks = terrain.masks
     return GroundExtras(
         triangles, terrain.land_cover.classes_at, masks.all_at if masks is not None else None
     )

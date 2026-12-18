@@ -35,6 +35,8 @@ SHAPE_SPACING_M = 10.0
 """Node spacing of the shape's height field, metres (the editor's heightmap spacing)."""
 MIN_FEATURE_M = 20.0
 """Finest relief octave, metres: two nodes of the field."""
+NODES_PER_OCTAVE = 2.0
+"""Fewest field nodes per wavelength an octave needs to be kept (the Nyquist limit)."""
 FAR_FEATURE_M = 250.0
 """Finest relief octave kept far out, where the terrain's vertices are 100 m apart.
 
@@ -199,9 +201,11 @@ def shape_field(shape: TerrainShape, xz: np.ndarray, finest_m: float = MIN_FEATU
 
     `finest_m` is the finest relief octave kept (`FAR_FEATURE_M` far out). Nodes are
     `SHAPE_SPACING_M` apart, or wider when the points span so far that the field would
-    pass `MAX_FIELD_NODES`.
+    pass `MAX_FIELD_NODES`; then octaves under `NODES_PER_OCTAVE` nodes are left out too,
+    since the nodes cannot carry them (they would alias into false bumps).
     """
     spacing = field_spacing(xz)
+    finest_m = max(finest_m, NODES_PER_OCTAVE * spacing)
     low = np.floor(xz.min(axis=0) / spacing) * spacing - spacing
     high = xz.max(axis=0) + 2.0 * spacing
     xs = np.arange(low[0], high[0], spacing)

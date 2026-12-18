@@ -91,7 +91,10 @@ def test_an_eroded_terrain_keeps_its_border_and_moves_only_outside_it() -> None:
     )
     eroded = build_terrain([ground], TerrainSources(shape=HILLS), options)
     assert plain.work is None
+    assert plain.masks is None
     assert eroded.work is not None
+    assert eroded.masks is not None
+    assert eroded.masks.frame == eroded.work.frame
     assert np.array_equal(eroded.triangles, plain.triangles)
     moved = eroded.positions[:, 1] - plain.positions[:, 1]
     count = eroded.border_count

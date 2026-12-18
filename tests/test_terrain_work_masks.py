@@ -65,6 +65,28 @@ def test_the_masks_name_the_valley_floor_its_crests_and_its_sides() -> None:
         masks.raster("lake")
 
 
+def test_the_masks_are_rasterised_once_and_sampled_only_when_read(monkeypatch) -> None:
+    masks = work_masks(_grid())
+    assert masks.covered is masks.covered
+    calls: list[str] = []
+    real = type(masks).raster
+    monkeypatch.setattr(
+        type(masks), "raster", lambda self, name: calls.append(name) or real(self, name)
+    )
+    fresh = work_masks(_grid())
+    found = fresh.all_at(np.array([325.0]), np.array([320.0]))
+    assert len(found) == len(MASKS)
+    assert list(found) == list(MASKS)
+    assert "wash" in found
+    assert "lake" not in found
+    assert calls == []
+    for _ in range(3):
+        fresh.all_at(np.array([325.0]), np.array([320.0]))["wash"]
+    assert sorted(calls) == sorted(MASKS)
+    with pytest.raises(KeyError):
+        found["lake"]
+
+
 def test_a_landform_takes_the_grids_washes_and_convexity_where_it_reaches() -> None:
     wide = MacroFrame(-640.0, -640.0, 1920.0)
     blank = np.zeros((96, 96))
