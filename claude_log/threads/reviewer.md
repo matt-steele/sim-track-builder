@@ -1,7 +1,7 @@
 # Reviewer thread handoff
 
-**Updated:** 2026-12-17 16:40 UTC
-**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueVUU4cauVQuLn2GdTkvNgxzh ("CODE REVIEW AND MERGE", sixth thread of 2026-12-17)
+**Updated:** 2026-12-18 01:50 UTC
+**Standing thread id:** cmsg_012UuTZcWJZ8Ekj6SpU5ZueVUU4cauVQuLn2GdTkvNgxzh ("CODE REVIEW AND MERGE", sixth thread of 2026-12-17; cycled at 15 / 15, replaced by the next reviewer thread)
 
 ## Standing instructions
 
@@ -16,9 +16,10 @@ Per PR: check the head sha, run `cargo fmt --all --check`, `cargo clippy --works
 
 ## Current state
 
-- PRs merged by this thread (sixth reviewer thread of 2026-12-17): 5 / 15. Merged: structures on bridges and the pit road #441 and #442 (T-253; combined gate on main clean), its wrap-up #444, the fifth thread's handoff note #443, feature pitches are design notes #445.
-- Open queue: none at this update; this note's PR.
-- The fifth thread merged 15: handoff notes #429 and #438, #416 (T-047), #427 (T-256 to T-258), #424 (installers and release workflow, CI-permission read), #420 and #433 (Blender packet photo), #434 (T-263), #435 (T-251), #440 (T-253 1/3), wrap-ups #430 to #432, #436, #437.
+- PRs merged by this thread (sixth reviewer thread): 15 / 15 (done). Merged: structures on bridges and the pit road #441, #442 and wrap-up #444 (T-253), handoff notes #443 and #446, pitches are design notes #445, T-193 point-to-point timing and hotlap challenge #447 (boxes on the grid, `pit_lane.ai`), #448 (checkpoint), #449 (`overlays.ini`) and #453 (`ideal_line.ai`, now required; the validator errors without it), lean `context.sh` output #450, slice notes marked merged #451, racing-line g-loads for Blender #452 (schema 0.1.4), photo rights dialog with one "I confirm" button #454, Track panel sections #455.
+- Open queue at handoff, for the next reviewer: this note's PR only. Merge it first.
+- Waiting on Matt in AC: hotlap challenge on Aurelia Hillclimb and a closed circuit with #453's `ideal_line.ai` (fresh zips on his PC). If the gates face backwards, flip `ORIENTATION` in `acdata::overlays_ini`. The photo dialog (#454) and Track panel sections (#455) have not been checked in the running app.
+- Follow-up nits from the sixth thread's reviews (not blocking): `intermediate::racing_line` should call `acdata::racing_line_points` (logged in the point-to-point slice note); `ideal_stretch` still finds start and finish by nearest point, so a switchback between them that passes near the finish could cut the line short (no longer fails the export); overlays `OFFSET` x is always 0 (Mugello's varies); `_add_section` passes `rows.get("allWidthsM")` unguarded; the photo rights dialog cannot be declined (Matt's choice; a "Cancel photo" button would give a way out); `context_notes` doc comment still says "in full"; `ab_pit_path` mixes road and AI-line distances (#447).
 - Follow-up nits from the fifth thread's reviews (logged in slice notes, not blocking): `export_problems` runs on every panel refresh (about 8 ms on Cholla Ridge, release); problem places count from the layout start while sector UI counts from the timing line; `StructurePicker.FOOT_SINK_M` copies `STRUCTURE_SINK_M` (NFR-18); `choco install innosetup` is unpinned; `STB_PUBLISHER` is a personal name in the Windows installer.
 - Follow-up nits from the fourth thread's reviews (not blocking): `PitWarning::fmt_no_room` matches its own variant with an impossible `else`; `GlobalDialog.show` writes the shrunk size back so a dialog never grows again in a bigger window; `quiet_catch` silences every panic in the land build, not only spade's; schema README says an optional field is a minor bump but 0.1.1 and 0.1.2 were patch bumps.
 - Review habits added this thread:
