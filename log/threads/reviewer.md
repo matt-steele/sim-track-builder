@@ -118,6 +118,8 @@ Reviews now run in subagents (the diff stays out of your history); you decide an
 | Chores: Windows CR fix | #106 | `tr -d '\r'` on Python output in `deliver.sh`. |
 | Catch fence: steady in the distance | #107 | Far fence gets denser then vanishes (a pop, not a fade); check in AC. |
 | Scene export: kn5 from the Game collection (1/2) | #108 | PR 2 must hash the package read back from disk, since models read from Game have `raw=b""`. |
+| Follow-ups and fixes | #110, #111, #112, #114, #115 | #110: kerb fallback and tests (#103). #111: G-load lookup safe at bridges and hairpins; went back once (open roads had no hairpin guard). #112: BC3 check for chain-link (#107). #114: scene-export test as its own CI job; also fixed main, which #111 and #113 had turned red between them (a patched name moved): two green PRs can break main together, so check the newest main run after merging two PRs close together. #115: blend-size note. |
+| Scene export: kn5 from the Game collection (2/2) | #113 | Physics hash check proven non-vacuous. |
 
 ## Mandatory rules for every cycle (Matt, 17 Dec)
 
@@ -129,7 +131,7 @@ Reviews now run in subagents (the diff stays out of your history); you decide an
 ## Open items
 
 - New rules (17 Dec): no 15-minute self-check; you are woken by PR events and dev-thread messages. Review each PR or stack in a subagent (give it the PR number, the standards and the checks to make; no commenting or pushing), then merge, or message the dev thread (find its id in the PR body's `thread=` link). Cycle at about 150k tokens of context, not 15 merges.
-- Open at handoff: none. Merge each new PR in stack order as it goes green.
+- Open at handoff: #116 (Import: every packet input in the scene, T-115) and #117 (baked AO byte-identity tests, T-130), both waiting on CI; review and merge when green. Check the newest main run after every merge.
 - Follow-ups noted, not blocking: the output check's stock-shader and embedded-texture check doesn't cover the scatter or props groups; run-off only reads library packs, not shared `stylePack` sources; #68's level-reach misses have no report line of their own; #81's mask colour space and `ksAlphaRef` 0; #80's spur/road overlap z-fight risk; #83's `along` on side-by-side track; #99's board-only overhead allowance; #98's flora docstring and vacuous assert.
 - Matt should know about #75's in-place restyle of the editor's ground material (within the hard rule; logged in decisions).
 - Visual check: a PR compares with its base commit's pictures; one whose body ticks `- [x] Changes the picture` passes with the diffs uploaded (look at them; a blank render would pass too). Push after ticking, since editing the body does not rerun CI. No goldens to remake.
