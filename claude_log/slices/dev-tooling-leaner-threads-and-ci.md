@@ -2,7 +2,7 @@
 
 **Done when:** a notes-only PR skips the Rust jobs, a thread's first context read is about half its old size, and no slice needs a wrap-up PR
 
-**Status:** merged with its PR (the slice's only PR)
+**Status:** merged (PR #468)
 
 ## What exists now
 
