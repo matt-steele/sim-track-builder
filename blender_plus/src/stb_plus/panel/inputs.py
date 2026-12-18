@@ -101,4 +101,4 @@ def command_line(inputs: BuildInputs, choices: BuildChoices, bake: bool = True) 
 
 def export_command(blend: Path) -> str:
     """The headless command that repeats a panel Bake and export of the `.blend`."""
-    return shlex.join([EXPORT_SCRIPT, str(blend)])
+    return shlex.join([EXPORT_SCRIPT, blend.as_posix()])
