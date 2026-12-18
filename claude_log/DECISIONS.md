@@ -1367,3 +1367,13 @@ Done when: while a wall end is dragged, the map highlights the stretch of road i
 
 - **2026-12-18: a separate File > Polished export... dialog with a stand-in runner, not a change to the existing Export to target list.** Alternatives: add kn5 and stbg as export targets; extend the export settings card. Why: the polished flow picks formats (one or both) and runs several stages, unlike the one-shot targets, and the stand-in runner lets the UI land before TP-142 to TP-145. Reverse: delete the dialog and menu item.
 - **2026-12-18: the preview exe (STBG-23) box is shown disabled.** Why: reserves the hook without implying it works.
+## 2026-12-18: Matt's decisions on the Track Polish and Godot-native open items
+
+- **TP-13 (schema gap proposals upstream): deleted.** Kept as Dropped in the tracker.
+- **TP-73 (intermediate documents for the Aurelia fixtures): resolved by Matt.** The detail was not given; the ticket is unblocked and the intended go or no-go is to be checked before it starts.
+- **TP-9 (GitHub rulesets for main): retain the current stb ruleset, change nothing.** Dropped.
+- **TP-11 (Formula Libre compatibility profile): up to us completely.** We are designing Formula Libre, so what it reads is ours to define. This new effort designs all of it with Godot 4.8 as the platform. The authoring tool itself stays on its pinned Godot 4.7 until a separate decision.
+- **TP-22 (polished Cholla load test): resolved for AC.** Formula Libre does not exist yet, so there is no load test there. Done.
+- **STBG-3 (Godot target open decisions):** 1. Dynamic time of day, not baked lighting. 2. Largest track size and float precision stays open and gets its own discussion thread. 3. Native add-on code stays in Rust until we must work with C++.
+- **STBG-3 item 2, decided later on 2026-12-18: stock float32 Godot, no double build** (Matt: "float32 it is"). The design proposed alongside it is recorded as a proposal Matt did not object to: a 25 km extent limit; f64 coordinates in authoring and `.stbg`; chunk-local float32 meshes; distance along the track for lap data; and a world-origin interface so origin shifting can be added later. Still open: the lap length cap (about 100 km suggested) and how Formula Libre physics stores positions.
+- **Reverse:** any of these can be changed by Matt at any time; none has code behind it yet.
