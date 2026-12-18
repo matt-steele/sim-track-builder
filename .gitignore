@@ -11,6 +11,6 @@ __pycache__/
 # Pipeline outputs and unpacked fixtures never go in the repo.
 out/
 *.blend1
-.blender/
+/.blender
 # Downloaded open data and ingest artefacts.
 .cache/

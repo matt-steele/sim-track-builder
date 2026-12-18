@@ -1,10 +1,10 @@
 """Reading the Game collection back into the kn5 files the package is written from.
 
 The mirror of `game.realise_game`: each child collection of Game is one kn5, its
-textures the packed images and its materials the Blender materials recorded for that
-file, in their recorded order, and its node tree the objects' parents. What Blender
-holds is what is exported: a mesh's vertices, triangles, point attributes and material
-slot are read from the mesh itself.
+textures the packed images that list it (`game_images.served`) and its materials the
+Blender materials recorded for that file, in their recorded order, and its node tree
+the objects' parents. What Blender holds is what is exported: a mesh's vertices,
+triangles and point attributes from the mesh itself, its material from the object's slot.
 """
 
 from __future__ import annotations
@@ -15,6 +15,8 @@ import bpy
 import numpy as np
 
 from stb_plus.blender.game import ATTRIBUTES, GAME, TRIANGLE
+from stb_plus.blender.game_images import served
+from stb_plus.blender.game_meshes import BLENDER_FRAME, FRAME_KEY, kn5_frame
 from stb_plus.core import Kn5, Mesh, Node
 from stb_plus.scene import (
     RECORD_KEY,
@@ -57,10 +59,10 @@ def _model(part: bpy.types.Collection) -> tuple[str, Kn5]:
     # Step 1: the header, the textures' packed bytes and the materials.
     record = part[RECORD_KEY].to_dict()
     file = str(record["file"])
-    images = _records(bpy.data.images, file)
+    served_textures = sorted(served(file), key=lambda entry: entry[0])
     textures = tuple(
-        texture_from_record(image[RECORD_KEY].to_dict(), bytes(image.packed_file.data))
-        for image in images
+        texture_from_record(record, bytes(image.packed_file.data))
+        for _, record, image in served_textures
     )
     blocks = _records(bpy.data.materials, file)
     materials = tuple(material_from_record(block[RECORD_KEY].to_dict()) for block in blocks)
@@ -100,8 +102,10 @@ def _mesh(obj: bpy.types.Object, head: dict[str, object], index: dict[str, int])
         parts[part] = np.empty(count * POINT_WIDTH[part], dtype=np.float32)
         attribute.data.foreach_get("vector", parts[part])
     shaped = {part: values.reshape(count, -1) for part, values in parts.items()}
-    # Step 3: the material from the first slot, by its place in the kn5.
-    material = data.materials[0] if len(data.materials) else None
+    if data.get(FRAME_KEY) == BLENDER_FRAME:
+        shaped["position"] = kn5_frame(shaped["position"])
+    # Step 3: the material from the object's first slot (a lent mesh's is the object's).
+    material = obj.material_slots[0].material if len(obj.material_slots) else None
     if material is None or material.name not in index:
         raise ValueError(f"mesh {obj.name!r} has no material of its kn5")
     record = dict(head["mesh"])  # type: ignore[call-overload]  why: an ID property dict
