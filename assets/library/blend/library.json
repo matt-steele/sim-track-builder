@@ -2,7 +2,7 @@
   "version": 1,
   "file": "stb_bake_slots.blend",
   "blender": "5.2.6 LTS",
-  "sha256": "7639838927fa2ee26fa812d0f1f10e3a19f125a5515281ea5ac52378b8de38a8",
+  "sha256": "663c0bbbee70893fa7bf3f4bb767f064b5050122e3330e90b8697032f0742415",
   "groups": {
     "stb_slots_ksMultilayer_fresnel_nm": [
       {
@@ -120,6 +120,17 @@
           1.0
         ]
       }
+    ]
+  },
+  "outputs": {
+    "stb_slots_ksMultilayer_fresnel_nm": [
+      "Shader"
+    ],
+    "stb_slots_ksPerPixelMultiMap_NMDetail": [
+      "Shader"
+    ],
+    "stb_slots_ksPerPixelNM": [
+      "Shader"
     ]
   },
   "templates": {

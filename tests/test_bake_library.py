@@ -14,9 +14,11 @@ from stb_plus.bake import (
     STOCK_SLOTS,
     group_contract,
     group_name,
+    group_outputs,
     library_problems,
     library_record,
     load_library,
+    output_problems,
     template_name,
 )
 from stb_plus.bake.library import BLEND_FILE, LIBRARY_MANIFEST, file_sha256
@@ -48,6 +50,7 @@ def test_the_committed_library_matches_its_record_and_the_contracts() -> None:
     assert library.blender.startswith("5.")
     for shader in STOCK_SLOTS:
         assert library.groups[group_name(shader)] == group_contract(shader)
+        assert library.outputs[group_name(shader)] == group_outputs(shader) == ("Shader",)
         assert library.templates[template_name(shader)] == shader
 
 
@@ -96,3 +99,16 @@ def test_a_group_that_drifts_from_its_contract_is_reported(library: Path) -> Non
     _edit(library, drift)
     [problem] = library_problems(library)
     assert problem.startswith(f"group {group_name(TERRAIN)}: input txDiffuse is GroupInput(")
+
+
+def test_a_group_whose_outputs_drift_from_the_contract_is_reported(library: Path) -> None:
+    _edit(library, lambda record: record["outputs"].update({group_name(TERRAIN): ["BSDF"]}))
+    assert library_problems(library) == [
+        f"group {group_name(TERRAIN)}: outputs are ['BSDF'], the contract says ['Shader']"
+    ]
+
+
+def test_outputs_are_checked_for_known_shaders_only() -> None:
+    assert output_problems(TERRAIN, ("Shader",)) == []
+    with pytest.raises(ValueError, match="no bake slots"):
+        group_outputs("ksUnknown")

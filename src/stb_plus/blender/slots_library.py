@@ -11,8 +11,19 @@ from pathlib import Path
 
 import bpy
 
-from stb_plus.bake import BLEND_DIR, contract_problems, group_name, load_library, template_name
+from stb_plus.bake import (
+    BLEND_DIR,
+    LIBRARY_VERSION,
+    contract_problems,
+    group_name,
+    load_library,
+    output_problems,
+    template_name,
+)
 from stb_plus.bake.slots import GroupInput
+
+VERSION_PROPERTY = "stb_library_version"
+"""Custom property on each group and template: the library version it came from."""
 
 
 def library_blend(root: Path = BLEND_DIR) -> Path:
@@ -23,17 +34,28 @@ def library_blend(root: Path = BLEND_DIR) -> Path:
 def library_group(shader: str, root: Path = BLEND_DIR) -> bpy.types.NodeTree:
     """The slots group of `shader`: the open file's, else appended from the library.
 
-    Raises ValueError if the library's group breaks its contract.
+    Raises ValueError if the appended group breaks its contract or is from another
+    library version than the code's.
     """
     name = group_name(shader)
     tree = bpy.data.node_groups.get(name)
     if tree is None:
         _append(library_blend(root), "node_groups", name)
         tree = bpy.data.node_groups[name]
-        problems = contract_problems(shader, read_contract(tree))
+        problems = group_problems(shader, tree)
         if problems:
             raise ValueError(f"library group {name}: {'; '.join(problems)}")
     return tree
+
+
+def group_problems(shader: str, tree: bpy.types.NodeTree) -> list[str]:
+    """What is wrong with `tree` as `shader`'s slots group: contract and library version."""
+    problems = contract_problems(shader, read_contract(tree))
+    problems += output_problems(shader, read_outputs(tree))
+    version = tree.get(VERSION_PROPERTY)
+    if version != LIBRARY_VERSION:
+        problems.append(f"library version {version}, the code wants {LIBRARY_VERSION}")
+    return problems
 
 
 def library_template(shader: str, root: Path = BLEND_DIR) -> bpy.types.Material:
@@ -80,3 +102,12 @@ def read_contract(tree: bpy.types.NodeTree) -> tuple[GroupInput, ...]:
             default = (round(float(item.default_value), 6),)
             found.append(GroupInput(item.name, "VALUE", item.min_value, item.max_value, default))
     return tuple(found)
+
+
+def read_outputs(tree: bpy.types.NodeTree) -> tuple[str, ...]:
+    """A node group's output names in order, a non-shader one marked (`output_problems`)."""
+    return tuple(
+        item.name if item.socket_type == "NodeSocketShader" else f"{item.name} ({item.socket_type})"
+        for item in tree.interface.items_tree
+        if item.item_type == "SOCKET" and item.in_out == "OUTPUT"
+    )

@@ -3,7 +3,7 @@
 The slots groups (`stb_plus.bake.slots`) and one template material per stock shader
 live in a `.blend` in the repository's binaries area, not built at run time. Beside
 it, `library.json` records the library's version, the Blender that wrote it, the
-file's sha256, each group's inputs (its contract, NFR-22) and each template's shader.
+file's sha256, each group's inputs and outputs (its contract, NFR-22) and each template's shader.
 `library_problems` checks the record against the file and the code's contracts, so a
 group edited by hand or a contract changed in code without a rebuilt file fails CI.
 """
@@ -22,6 +22,8 @@ from stb_plus.bake.slots import (
     contract_problems,
     group_contract,
     group_name,
+    group_outputs,
+    output_problems,
 )
 
 BLEND_DIR = Path(__file__).resolve().parents[3] / "assets" / "library" / "blend"
@@ -46,6 +48,7 @@ class BlendLibrary:
         blender: the Blender version that wrote the file.
         sha256: the file's hash when it was written.
         groups: each slots group's inputs, by group name.
+        outputs: each slots group's outputs, by group name.
         templates: each template material's stock shader, by material name.
 
     """
@@ -55,6 +58,7 @@ class BlendLibrary:
     blender: str
     sha256: str
     groups: dict[str, tuple[GroupInput, ...]]
+    outputs: dict[str, tuple[str, ...]]
     templates: dict[str, str]
 
 
@@ -83,6 +87,7 @@ def library_record(blend: Path, blender: str) -> dict[str, Any]:
             group_name(shader): [asdict(item) for item in group_contract(shader)]
             for shader in shaders
         },
+        "outputs": {group_name(shader): list(group_outputs(shader)) for shader in shaders},
         "templates": {template_name(shader): shader for shader in shaders},
     }
 
@@ -100,6 +105,7 @@ def load_library(root: Path = BLEND_DIR) -> BlendLibrary:
         str(data["blender"]),
         str(data["sha256"]),
         groups,
+        {str(name): tuple(map(str, found)) for name, found in data["outputs"].items()},
         {str(name): str(shader) for name, shader in data["templates"].items()},
     )
 
@@ -137,7 +143,9 @@ def _shader_problems(library: BlendLibrary, shader: str) -> list[str]:
     name = group_name(shader)
     if name not in library.groups:
         return [f"group {name} is not in the library"]
-    problems = [f"group {name}: {text}" for text in contract_problems(shader, library.groups[name])]
+    found = contract_problems(shader, library.groups[name])
+    found += output_problems(shader, library.outputs.get(name, ()))
+    problems = [f"group {name}: {text}" for text in found]
     if library.templates.get(template_name(shader)) != shader:
         problems.append(f"template {template_name(shader)} is not in the library")
     return problems

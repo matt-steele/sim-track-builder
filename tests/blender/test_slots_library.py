@@ -19,13 +19,16 @@ from stb_plus.bake import (
 )
 from stb_plus.bake.library import BLEND_FILE, LIBRARY_MANIFEST
 from stb_plus.blender.bake_slots import slots_material
-from stb_plus.blender.slots_build import VERSION_PROPERTY, build_group, write_library
+from stb_plus.blender.slots_build import build_group, write_library
 from stb_plus.blender.slots_library import (
+    VERSION_PROPERTY,
     _append,
+    group_problems,
     library_blend,
     library_group,
     library_template,
     read_contract,
+    read_outputs,
 )
 
 TERRAIN = "ksMultilayer_fresnel_nm"
@@ -42,6 +45,8 @@ def test_the_committed_file_holds_every_group_to_its_contract_and_template() -> 
     for shader in STOCK_SLOTS:
         tree = bpy.data.node_groups[group_name(shader)]
         assert contract_problems(shader, read_contract(tree)) == []
+        assert read_outputs(tree) == ("Shader",)
+        assert group_problems(shader, tree) == []
         assert tree[VERSION_PROPERTY] == load_library().version
         template = bpy.data.materials[template_name(shader)]
         assert template["stb_shader"] == shader
@@ -102,3 +107,13 @@ def test_a_library_group_that_breaks_its_contract_is_refused(tmp_path: Path) -> 
     assert json.loads((tmp_path / LIBRARY_MANIFEST).read_text())["file"] == BLEND_FILE
     with pytest.raises(ValueError, match="input txSnow is not in the contract"):
         library_group(TERRAIN, tmp_path)
+
+
+def test_a_group_with_other_outputs_or_version_has_problems() -> None:
+    tree = build_group(TERRAIN)
+    tree.interface.new_socket("Mask", in_out="OUTPUT", socket_type="NodeSocketColor")
+    tree[VERSION_PROPERTY] = 0
+    assert group_problems(TERRAIN, tree) == [
+        "outputs are ['Shader', 'Mask (NodeSocketColor)'], the contract says ['Shader']",
+        f"library version 0, the code wants {load_library().version}",
+    ]

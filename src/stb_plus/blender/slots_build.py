@@ -1,6 +1,6 @@
 """Writing the slots library `.blend` and its record (NFR-24; a library chore, not a build step).
 
-Run by `scripts/blender/build_library.sh` when a group's graph or contract changes
+Run by `scripts/assets/build_blend_library.sh` when a group's graph or contract changes
 (then raise `LIBRARY_VERSION`). Builds go on to append the groups and templates from
 the written file (`slots_library`); nothing here runs during a track build.
 """
@@ -17,16 +17,16 @@ from stb_plus.bake import (
     STOCK_SLOTS,
     group_contract,
     group_name,
+    group_outputs,
     library_record,
     stock_slots,
     template_name,
 )
 from stb_plus.bake.library import BLEND_FILE, LIBRARY_MANIFEST
+from stb_plus.blender.slots_library import VERSION_PROPERTY
 
 SOCKET_TYPES = {"RGBA": "NodeSocketColor", "VALUE": "NodeSocketFloat"}
 """Blender's interface socket type of each contract input kind."""
-VERSION_PROPERTY = "stb_library_version"
-"""Custom property on each group and template: the library version it came from."""
 
 
 def build_group(shader: str) -> bpy.types.NodeTree:
@@ -43,10 +43,11 @@ def build_group(shader: str) -> bpy.types.NodeTree:
         socket.default_value = item.default if item.kind == "RGBA" else item.default[0]
         if item.kind == "VALUE":
             socket.min_value, socket.max_value = item.low, item.high
-    tree.interface.new_socket("Shader", in_out="OUTPUT", socket_type="NodeSocketShader")
+    for name in group_outputs(shader):
+        tree.interface.new_socket(name, in_out="OUTPUT", socket_type="NodeSocketShader")
     inputs, outputs = tree.nodes.new("NodeGroupInput"), tree.nodes.new("NodeGroupOutput")
     shader_node = tree.nodes.new("ShaderNodeBsdfPrincipled")
-    tree.links.new(shader_node.outputs["BSDF"], outputs.inputs["Shader"])
+    tree.links.new(shader_node.outputs["BSDF"], outputs.inputs[0])
     names = {slot.name for slot in stock_slots(shader)}
     if "txDiffuse" in names:
         tree.links.new(inputs.outputs["txDiffuse"], shader_node.inputs["Base Color"])

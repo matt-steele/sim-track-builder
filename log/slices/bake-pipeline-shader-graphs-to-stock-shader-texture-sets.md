@@ -54,8 +54,8 @@
 
 ## What exists (PR 5 of 5)
 
-- Library (NFR-24): `assets/library/blend/stb_bake_slots.blend` holds every stock shader's slots group and a template material (`stb_template_<shader>`: the group wired to the output); `library.json` beside it records the version (`LIBRARY_VERSION`), the Blender that wrote it, the file's sha256, each group's inputs and each template's shader.
-- Builds append from it (`blender/slots_library.py`): `slots_group` is `library_group` (appended once, checked against the contract, refused if it drifts); `slots_material` copies the template. Nothing builds a slots group at run time any more; `blender/slots_build.py` writes the file, run by `scripts/assets/build_blend_library.sh` (raise `LIBRARY_VERSION` first).
+- Library (NFR-24): `assets/library/blend/stb_bake_slots.blend` holds every stock shader's slots group and a template material (`stb_template_<shader>`: the group wired to the output); `library.json` beside it records the version (`LIBRARY_VERSION`), the Blender that wrote it, the file's sha256, each group's inputs and outputs (`group_outputs`: one `Shader`) and each template's shader.
+- Builds append from it (`blender/slots_library.py`): `slots_group` is `library_group` (appended once, checked against its input and output contract and `LIBRARY_VERSION`, refused if either drifts); `slots_material` copies the template. Nothing builds a slots group at run time any more; `blender/slots_build.py` writes the file, run by `scripts/assets/build_blend_library.sh` (raise `LIBRARY_VERSION` first).
 - Checks: the `library` gate runs `stb_plus.bake.library_problems` (hash, version, contracts, templates) without Blender; `tests/blender/test_slots_library.py` opens the committed file and reads each group's real inputs, and writes a fresh library and checks it.
 - No change to the package: the groups are the same graphs.
 
@@ -66,4 +66,5 @@
 3. Matt's AC window: which way AC1 reads a normal map's green (our maps lean green towards +v of the kn5 UVs); the frame rate on low versus high.
 4. The old AO bake could use `as_one`. First users of `tag_low`: kerbs, barriers and props with high-resolution sources (other slices).
 5. Size beyond the bakes: the 49 MB of meshes and the non-baked textures (duplicate textures in the kn5: paved and service detail, steel) belong to compose and the dressing stages.
-6. Other node groups (the edges' `STB Edge Relief`, built at run time in `blender/edge_relief.py`) can move into the same binaries area the same way; their owners' slices.
+6. The gate checks the groups' sockets, not their inner wiring: a graph change rebuilt without raising `LIBRARY_VERSION` stays green (reviewer note on #146, optional; a recorded graph listing would close it).
+7. Other node groups (the edges' `STB Edge Relief`, built at run time in `blender/edge_relief.py`) can move into the same binaries area the same way; their owners' slices.
