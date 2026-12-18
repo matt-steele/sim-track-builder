@@ -26,6 +26,7 @@
         "polish_scatter_tree_lod1": 200
       },
       "terrainReliefPx": 1024,
+      "bakeSidePx": 1024,
       "budgets": {
         "drawnTriangles": 1500000,
         "drawCalls": 1000,
@@ -57,6 +58,7 @@
         "polish_scatter_tree_lod1": 300
       },
       "terrainReliefPx": 2048,
+      "bakeSidePx": 2048,
       "budgets": {
         "drawnTriangles": 3000000,
         "drawCalls": 1800,
@@ -88,6 +90,7 @@
         "polish_scatter_tree_lod1": 450
       },
       "terrainReliefPx": 2048,
+      "bakeSidePx": 4096,
       "budgets": {
         "drawnTriangles": 6000000,
         "drawCalls": 3000,

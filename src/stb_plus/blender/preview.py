@@ -2,7 +2,8 @@
 
 Reads the package's kn5 models, draws every mesh AC shows up close with its own
 textures (`stb_plus.visual.kn5_preview` says which meshes and how their textures
-combine), lights the scene with a sun and a plain sky, and renders the document's
+combine), lights the scene with the document's sun (`bake.document_sun`, the lamp the
+build puts in the `.blend`) and a plain sky, and renders the document's
 aerial and chase views with EEVEE. For looking at a build, not for the visual check:
 the pictures depend on lighting and sampling (`stb_plus.blender.snapshot` makes the
 deterministic ones).
@@ -11,7 +12,6 @@ deterministic ones).
 from __future__ import annotations
 
 import json
-import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -19,6 +19,8 @@ from typing import Any
 import bpy
 import numpy as np
 
+from stb_plus.bake import document_sun
+from stb_plus.blender.bake_scene import add_sun
 from stb_plus.blender.objects import collection, mesh_object
 from stb_plus.blender.snapshot import make_camera, point_camera
 from stb_plus.build import MeshData
@@ -38,10 +40,6 @@ COLLECTION = "stb_preview"
 """Collection that holds the preview's meshes."""
 PREVIEW_FRACTIONS = (0.02, 0.15, 0.35, 0.55, 0.8)
 """Where along the lap the chase views stand (shares of the lap length)."""
-SUN_STRENGTH = 4.0
-"""Sun strength (W/m2): bright desert noon in the Standard view transform."""
-SUN_ROTATION_DEG = (50.0, 10.0, 35.0)
-"""Sun rotation (X, Y, Z in degrees): high and from the south-west."""
 SKY = (0.55, 0.68, 0.85)
 """Plain sky colour, which also lights the scene softly."""
 SKY_STRENGTH = 0.8
@@ -75,10 +73,11 @@ def preview(options: PreviewOptions) -> list[Path]:
     target = collection(COLLECTION)
     for model in package.models:
         add_model(model.kn5, model.position, target)
-    # Step 2: light, look and cameras from the document.
+    # Step 2: light, look and cameras from the document; its sun is the build's.
     scene = bpy.context.scene
     _look(scene, options)
     document = json.loads(options.document.read_text(encoding="utf-8"))
+    add_sun(document_sun(document)).hide_render = False
     camera = make_camera(scene)
     options.out_dir.mkdir(parents=True, exist_ok=True)
     written = []
@@ -214,7 +213,7 @@ def _alpha(material: Any, look: PreviewMaterial, alpha: Any, shader: Any) -> Non
 
 
 def _look(scene: Any, options: PreviewOptions) -> None:
-    """EEVEE at the preview size, a sun and a plain sky, colours as stored (Standard)."""
+    """EEVEE at the preview size and a plain sky, colours as stored (Standard)."""
     scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x, scene.render.resolution_y = options.size
     scene.render.resolution_percentage = 100
@@ -222,10 +221,6 @@ def _look(scene: Any, options: PreviewOptions) -> None:
     scene.render.image_settings.color_mode = "RGB"
     scene.eevee.taa_render_samples = options.samples
     scene.view_settings.view_transform = "Standard"
-    sun = bpy.data.objects.new("stb_preview_sun", bpy.data.lights.new("stb_preview_sun", "SUN"))
-    sun.data.energy = SUN_STRENGTH
-    sun.rotation_euler = tuple(math.radians(a) for a in SUN_ROTATION_DEG)
-    scene.collection.objects.link(sun)
     if scene.world is None:
         scene.world = bpy.data.worlds.new("stb_preview_world")
     scene.world.use_nodes = True

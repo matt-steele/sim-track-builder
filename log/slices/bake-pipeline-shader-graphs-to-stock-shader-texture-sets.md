@@ -4,7 +4,7 @@
 
 **Tickets:** T-117.
 
-**Stack:** #128 (merged), PR 2 (this branch).
+**Stack:** #128, #135, #140 (merged), PR 4 (this branch), PR 5 (library, next).
 
 ## What changed
 
@@ -38,10 +38,27 @@
 - #135's reviewer notes done here: export versus Blender build logged, `as_one` cleans up on a failed join, one `BAKE_MARGIN_PX`, `sun.zoneGuessed` in the report.
 - Byte-identity test: the plan side takes the terrain's `kept_slots` too (still circular on bake content, see Next 2).
 
-## Next (PR 4)
+## What exists (PR 4 of 5)
 
-1. Weight: pass each preset's texture side as `capped_side`'s limit (road, terrain, tagged normals); report kn5 size per preset against the AC1 budgets (Cholla is 163.4 MB).
-2. A fixture test with a threshold for baked versus composed road textures (Cholla in-island mean was 0.12 levels) and baked versus painted terrain mask.
-3. Library: slots groups and materials saved to a versioned .blend in one binaries area (NFR-24), contract check on the file in CI.
-4. Previews (`blender/preview.py`) take `stb_sun` and unhide it. The old AO bake could use `as_one`.
-5. First users of `tag_low`: kerbs, barriers and props with high-resolution sources (their stages belong to other slices).
+- Weight: each preset has `bakeSidePx` (low 1024, medium 2048, high 4096; `Preset.bake_px`). `bake_stage.bake_limit` reads it from the plan's preset; the road's slots, the terrain's mask and macro and every tagged normal map bake at `capped_side(side, limit)`. Report: `bake.limitPx`.
+- Cholla (with the ingest artefact, as delivered), kn5 size and textures against the preset budgets (placeholders, NFR-8):
+
+  | Preset | kn5 | Textures | Texture budget | Road side | Terrain side |
+  | --- | --- | --- | --- | --- | --- |
+  | low | 124.3 MB | 71.9 MiB | 256 MiB | 1024 | 1024 |
+  | medium | 137.4 MB | 84.4 MiB | 512 MiB | 2048 | 2048 |
+  | high (default) | 164.7 MB | 110.4 MiB | 1024 MiB | 4096 | 2048 |
+
+  Triangles (1.01M) and draw calls (668) are the same on every preset: presets change LOD distances only. The rest of the kn5 is about 49 MB of meshes and about 68 MiB of textures no bake makes (scatter atlases, run-off and area diffuses, packs).
+- Fixture test (`tests/blender/test_scene_export.py`, baked build): the road's baked slots against `road_look`'s numpy composition and the terrain's baked mask against the painted mask's DDS, inside the UV islands (`bake.uv_islands`, from the scene objects' UVs, inset 2), mean at most 0.2 levels, at most 0.2% of texels off by more than 4. Cholla: mean at most 0.013, 0.0006% off. `image_difference` takes a `where` mask.
+- #140's reviewer notes: the compose step's normal-map path is `bake.models_with_normals` (unit-tested); `scatter_assets.bake_detail` now turns green round with the flipped v (test bakes one surface both ways; decision logged); normal maps stay BC1 (BC3's colour block is the same; decision logged).
+- Previews (`blender/preview.py`) light with `add_sun(document_sun(document))`, rendered; the `.blend`'s lamp stays hidden from renders.
+
+## Next (PR 5)
+
+1. Library: slots groups and materials saved to a versioned .blend in one binaries area (NFR-24), contract check on the file in CI.
+2. The terrain's scene material reads the painted mask and macro from their BC3/BC1 DDS, so the bake re-encodes decoded texels (generation loss). Feed `blender/terrain.py`'s images from the uncompressed paint (the scene builders' owner, T-133's area).
+3. Rebuild `tier2_scatter_desert`'s rock normal with the fixed `bake_detail` (needs the scans).
+4. Matt's AC window: which way AC1 reads a normal map's green (our maps lean green towards +v of the kn5 UVs); the frame rate on low versus high.
+5. The old AO bake could use `as_one`. First users of `tag_low`: kerbs, barriers and props with high-resolution sources (other slices).
+6. Size beyond the bakes: the 49 MB of meshes and the non-baked textures (duplicate textures in the kn5: paved and service detail, steel) belong to compose and the dressing stages.

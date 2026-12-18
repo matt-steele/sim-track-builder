@@ -9,7 +9,9 @@ Three bakes, each a no-op when the scene has nothing for it:
   (`tag_low`) gets their surface as a tangent-space normal map, handed to the
   `txNormal` of the low object's kn5 material when the models are composed.
 
-`values` is the build's shared results (`steps.BuildState.values`).
+Every bake's side is capped by the chosen preset's `bakeSidePx` (`capped_side`), so a
+cheaper preset ships smaller textures from the same scene. `values` is the build's
+shared results (`steps.BuildState.values`).
 """
 
 from __future__ import annotations
@@ -21,6 +23,7 @@ from typing import Any
 import bpy
 import numpy as np
 
+from stb_plus.bake import capped_side, max_side
 from stb_plus.blender.bake import AO_SAMPLES, ATLAS_UV, bake_ao
 from stb_plus.blender.bake_normals import bake_high_to_low
 from stb_plus.blender.bake_scene import baking
@@ -56,17 +59,24 @@ def tag_low(low: bpy.types.Object, high: list[bpy.types.Object], reach_m: float,
     low[SIDE_TAG] = side
 
 
+def bake_limit(values: dict[str, Any]) -> int | None:
+    """The largest side the plan's preset lets a bake have, texels (None: only the loader's)."""
+    preset = values["plan"].preset
+    return None if preset is None else preset.bake_px
+
+
 def bake_road(values: dict[str, Any]) -> None:
     """Bakes AO into the road atlas, then the road material's graph to the kn5's slots.
 
     The physics road and kerbs are out of the way for the AO. The slots are baked at
-    the wear maps' side (the AO's for an unworn road).
+    the wear maps' side (the AO's for an unworn road), within the preset's cap.
     """
     look = values["look"]
     hidden = [o for o in values["physics"] if o.get("stb_surface") in HIDDEN_IN_BAKE]
     with baking(AO_SAMPLES):
         ao = bake_ao(values["road"], hidden)
     side = ATLAS_PX if look.wear is None else look.wear.colour.shape[0]
+    side = capped_side(side, bake_limit(values))
     baked = bake_slots(BakeTarget(values["road"], ATLAS_UV, side), ROAD_SHADER)
     values["look"] = replace(look, ao=ao, baked=baked)
     values["bake"]["road"] = {"shader": ROAD_SHADER, "side": baked["txDiffuse"].shape[0]}
@@ -81,10 +91,11 @@ def bake_terrain_part(values: dict[str, Any]) -> None:
     objects = [o for o in values.get("terrain", []) if o.get("stb_role") != HORIZON_ROLE]
     if plan.terrain is None or not objects:
         return
-    # Step 1: the material's graph, baked at the mask and macro's side.
+    # Step 1: the material's graph, baked at the mask and macro's side within the preset's cap.
     part = plan.terrain
     paint = part.paint
-    baked = bake_terrain(objects, paint.material.samplers, part.paint_px)
+    side = capped_side(part.paint_px, bake_limit(values))
+    baked = bake_terrain(objects, paint.material.samplers, side)
     # Step 2: the baked mask and macro take the painted ones' place in the kn5's textures.
     relief = paint.relief is not None
     paint = replace(paint, textures=baked_textures(paint.textures, baked))
@@ -97,11 +108,12 @@ def bake_terrain_part(values: dict[str, Any]) -> None:
     }
 
 
-def bake_tagged() -> tuple[dict[str, np.ndarray], list[dict[str, Any]]]:
+def bake_tagged(limit: int | None = None) -> tuple[dict[str, np.ndarray], list[dict[str, Any]]]:
     """Bakes every tagged low object's normal map; the maps by kn5 material, and a report.
 
-    A low object whose high objects are gone, or whose kn5 material already has a
-    map from another object, is reported with its `problem` and not baked.
+    Each map's side is its tag's, within `limit` (the preset's cap). A low object whose
+    high objects are gone, or whose kn5 material already has a map from another object,
+    is reported with its `problem` and not baked.
     """
     maps: dict[str, np.ndarray] = {}
     report = []
@@ -115,7 +127,7 @@ def bake_tagged() -> tuple[dict[str, np.ndarray], list[dict[str, Any]]]:
             entry["problem"] = MATERIAL_TAKEN
         else:
             # why: one map per kn5 material; LODs drawn with it share this object's map.
-            target = BakeTarget([low], UV_LAYER, int(low[SIDE_TAG]))
+            target = BakeTarget([low], UV_LAYER, capped_side(int(low[SIDE_TAG]), limit))
             baked = bake_high_to_low(high, target, float(low[REACH_TAG]))
             maps[material] = baked.normal
             entry |= {"side": baked.normal.shape[0], "coverage": round(baked.coverage, 4)}
@@ -125,7 +137,8 @@ def bake_tagged() -> tuple[dict[str, np.ndarray], list[dict[str, Any]]]:
 
 def bake_all(values: dict[str, Any]) -> None:
     """Runs the road, terrain and high-to-low bakes; their report goes in `values["bake"]`."""
-    values["bake"] = {}
+    limit = bake_limit(values)
+    values["bake"] = {"limitPx": capped_side(max_side(), limit)}
     bake_road(values)
     bake_terrain_part(values)
-    values["normals"], values["bake"]["normals"] = bake_tagged()
+    values["normals"], values["bake"]["normals"] = bake_tagged(limit)
