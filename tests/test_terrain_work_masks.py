@@ -77,6 +77,8 @@ def test_the_masks_are_rasterised_once_and_sampled_only_when_read(monkeypatch) -
     found = fresh.all_at(np.array([325.0]), np.array([320.0]))
     assert len(found) == len(MASKS)
     assert list(found) == list(MASKS)
+    assert "wash" in found
+    assert "lake" not in found
     assert calls == []
     for _ in range(3):
         fresh.all_at(np.array([325.0]), np.array([320.0]))["wash"]
