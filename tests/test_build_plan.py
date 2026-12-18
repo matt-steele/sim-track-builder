@@ -53,6 +53,25 @@ def test_visual_meshes_exclude_markers_and_physics(plan):
     assert [m.name for m in plan.visual] == ["TREES_0"]
 
 
+def test_the_plan_carries_the_documents_measured_loads(tmp_path):
+    package = load_package(FolderSource(write_folder(tmp_path / "demo", package_files())))
+    document = straight_document(count=4, spacing=2.0)
+    for sample in document["centreline"]["samples"]:
+        sample["p"] = [1.0 + sample["s"], 0.3, 5.0]
+        sample["halfWidthLeft"] = sample["halfWidthRight"] = 2.0
+    document["physics"] = {"heightToleranceM": 0.02}
+    assert prepare(document, package).loads is None
+    document["racingLine"] = {
+        "count": 3, "spacingM": 2.0, "closed": False, "lateralG": [0.1, 0.2, 0.3],
+        "longitudinalG": [0.0, -0.5, 0.0], "speedMs": [30.0, 29.0, 28.0],
+        "positionsM": [1.0, 0.3, 5.0, 3.0, 0.3, 5.0, 5.0, 0.3, 5.0],
+    }  # fmt: skip
+    loads = prepare(document, package).loads
+    assert loads is not None
+    assert loads.speed.tolist() == [30.0, 29.0, 28.0]
+    assert loads.positions.shape == (3, 3)
+
+
 def test_the_plan_draws_the_kerbs_with_the_editors_kerb_texture(tmp_path, monkeypatch):
     seen = []
     monkeypatch.setattr(
