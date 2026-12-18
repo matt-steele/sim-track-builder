@@ -38,7 +38,7 @@ Row number = ticket number + 1 (T-100 is row 101). **Always read the id column (
 | P | Slice, named "<Feature>: <outcome>" |
 | Q | Duplicate of / superseded by, or the reason for a dropped ticket |
 
-Next fresh id: **T-264** (last STB row is T-263 at row 264; rows 265 to 422 are the merged Track Polish rows, so do not append below T-263 without reading column A). Check column A first.
+Next fresh id: **T-267** (the STB rows T-001 to T-266 are rows 2 to 267; rows 268 onward are the merged Track Polish and STBG rows, so to add a T ticket insert rows after the last T row, copy its format, and read column A first). STBG line: next is STBG-25.
 
 To add a row: `copyPaste` an existing row (PASTE_NORMAL, columns 0 to 17) onto the new row so the formats and dropdowns carry over, then `update_values` on `A:Q`. Do the copy from the row **above** the new one, not from a row you are about to overwrite.
 
