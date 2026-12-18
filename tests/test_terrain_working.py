@@ -121,3 +121,21 @@ def test_without_a_heightmap_the_shape_carries_the_land_on_and_is_named() -> Non
     # The seam still holds: the ring next to the border starts at the border's height.
     near = shaped.distance_m < 3.0
     assert np.abs(shaped.positions[near, 1] - 5.0).max() < 1.0
+
+
+def test_the_bay_of_a_concave_border_is_not_eroded() -> None:
+    # Reviewer's note on PR 1: a pocket inside the border's hull is filled from border
+    # vertices alone, so nothing in the bay of a U-shaped ground may move.
+    arms = [
+        sheet((-100.0, -40.0, -100.0, 100.0), 6, 5.0),
+        sheet((40.0, 100.0, -100.0, 100.0), 6, 5.0),
+        sheet((-40.0, 40.0, -100.0, -40.0), 6, 5.0),
+    ]
+    assert erosion_mask(*work_frame(HULL), HULL).max() == pytest.approx(1.0)
+    bay = sheet((-40.0, 40.0, -40.0, 100.0), 6, 9.0)
+    work = working_grid([*arms, bay], HULL, QUICK)
+    x, z = work.frame.texel_centres(work.base.shape[0])
+    inside = (np.abs(x) < 40.0) & (z > -40.0) & (z < 100.0)
+    assert inside.any()
+    assert np.abs(work.mask[inside]).max() == 0.0
+    assert np.abs((work.eroded - work.base)[inside]).max() == 0.0

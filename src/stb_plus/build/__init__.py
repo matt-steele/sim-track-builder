@@ -6,6 +6,8 @@ Public entry point of the `build` category; no Blender dependency.
 from stb_plus.build.axes import from_blender, to_blender
 from stb_plus.build.choices import (
     AUTO,
+    MAX_EROSION,
+    MAX_SEED,
     STAGES,
     BuildChoices,
     ChoiceError,
@@ -14,6 +16,7 @@ from stb_plus.build.choices import (
     choice_lists,
     chosen_document,
     planned,
+    terrain_options,
     without_stages,
 )
 from stb_plus.build.conform import DEFAULT_TOLERANCE_M, ConformReport, conform
@@ -94,6 +97,7 @@ from stb_plus.build.terrain_plan import (
     TerrainPart,
     painted_part,
     prepare_terrain,
+    scene_terrain_sources,
     terrain_licences,
     terrain_objects,
     terrain_sources,
@@ -110,6 +114,8 @@ __all__ = [
     "EDGE_GROUP",
     "EDGE_MATERIALS",
     "EDGE_SURFACES",
+    "MAX_EROSION",
+    "MAX_SEED",
     "NEUTRAL",
     "REPLACED_SURFACES",
     "ROAD_GROUP",
@@ -191,11 +197,13 @@ __all__ = [
     "scatter_licences",
     "scatter_objects",
     "scatter_site",
+    "scene_terrain_sources",
     "shown_visuals",
     "terrain_and_scatter",
     "terrain_extras",
     "terrain_licences",
     "terrain_objects",
+    "terrain_options",
     "terrain_problems",
     "terrain_report",
     "terrain_sources",

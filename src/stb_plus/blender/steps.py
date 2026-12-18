@@ -2,9 +2,10 @@
 
 `run` (the headless build, `scripts/blender/build.sh`) runs every step in a loop;
 the panel (`addon.py`) runs one step per timer tick so the viewport fills as it goes.
-Steps: read the export, plan (outside-Blender logic, with the person's choices),
-empty the scene, import every document input into the STB source collection, the
-road and the editor's meshes, kerbs and barriers, terrain, run-off, scatter, props,
+Steps: read the export, empty the scene, import every document input into the STB
+source collection and read the terrain's inputs back from it, plan (outside-Blender
+logic, with the person's choices and the scene's terrain inputs), the road and the
+editor's meshes, kerbs and barriers, terrain, run-off, scatter, props,
 the AO bake into the road atlas, compose the finished kn5 models and realise them in
 the Game collection, save, reopen and check (reading Game back), then write the
 polished AC package beside the `.blend` from that Game collection and check it. Like
@@ -20,7 +21,7 @@ from typing import Any
 
 import bpy
 
-from stb_plus.blender import edges, props, runoff, scatter, terrain
+from stb_plus.blender import edges, props, runoff, scatter, terrain, terrain_inputs
 from stb_plus.blender.bake import bake_ao
 from stb_plus.blender.game import GAME, realise_game
 from stb_plus.blender.game_read import game_models
@@ -41,13 +42,14 @@ from stb_plus.build import (
     remove_earlier_export,
     road_atlas,
     road_look,
+    scene_terrain_sources,
     shown_visuals,
     terrain_report,
-    terrain_sources,
     write_package,
 )
 from stb_plus.core import load_package, open_source
 from stb_plus.panel import Step, StepRunner
+from stb_plus.presets import load_presets
 from stb_plus.source import source_scene
 
 CLEARED = ("objects", "meshes", "materials", "images", "collections", "node_groups")
@@ -72,17 +74,23 @@ def _read(state: BuildState) -> None:
     document = json.loads(options.document.read_text(encoding="utf-8"))
     check_version(document)
     check_choices(options.choices)
+    # why: a preset not on offer stops the build here, before the scene is emptied.
+    load_presets().get(options.choices.preset)
     source = open_source(options.package)
     state.values |= {"document": document, "source": source, "package": load_package(source)}
 
 
 def _plan(state: BuildState) -> None:
-    """The build plan with the choices applied, the road's worn look and its AO atlas."""
+    """The build plan with the choices applied, the road's worn look and its AO atlas.
+
+    The terrain is planned from the scene's own inputs (`_source` read them), with the
+    ingest artefact when one was given.
+    """
     options, values = state.options, state.values
     document, package = values["document"], values["package"]
     sources = None
     if "terrain" not in options.choices.skip:
-        sources = terrain_sources(document, options.document.parent, options.terrain)
+        sources = scene_terrain_sources(values["scene_terrain"], options.terrain)
     plan = planned(document, package, options.choices, sources)
     look = road_look(plan, values["source"])
     atlas = road_atlas(plan.grid, look.pack.textures["detail"].tile_m)
@@ -101,10 +109,12 @@ def _scene(state: BuildState) -> None:
 
 
 def _source(state: BuildState) -> None:
-    """Every document input in the STB source collection, with its ids."""
+    """Every document input in the STB source collection, then the terrain's read back."""
     scene = source_scene(state.values["document"], state.options.document.parent)
     add_source(scene)
     state.values["source_summary"] = scene.summary()
+    # why: read here, on Blender's thread; the plan step runs on a worker in the panel.
+    state.values["scene_terrain"] = terrain_inputs.read_terrain()
 
 
 def _road(state: BuildState) -> None:
@@ -191,9 +201,9 @@ def _export(state: BuildState) -> None:
 
 BUILD_STEPS: tuple[Step[BuildState], ...] = (
     Step("read", "Reading the editor's export", _read, background=True),
-    Step("plan", "Planning road, kerbs, run-off, scatter and props", _plan, background=True),
     Step("scene", "Emptying the scene", _scene),
     Step("source", "Importing the editor's inputs", _source),
+    Step("plan", "Planning road, kerbs, run-off, scatter and props", _plan, background=True),
     Step("road", "Road and the editor's meshes", _road),
     Step("edges", "Kerbs and barriers", lambda s: edges.add_edges(s.values["plan"]), "edges"),
     Step("terrain", "Terrain", _terrain, "terrain"),

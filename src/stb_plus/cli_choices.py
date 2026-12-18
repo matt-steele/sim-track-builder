@@ -2,6 +2,7 @@
 
     --region auto|arid|temperate
     --preset low|medium|high  --skip STAGE[,STAGE...]   (terrain, edges, runoff, ...)
+    --erosion 0..3  --erosion-seed N
 
 The offered values come from the core's registries (`build.choice_lists`), so the
 command line, the Blender panel and the build agree on them (FR-29).
@@ -11,14 +12,14 @@ from __future__ import annotations
 
 import argparse
 
-from stb_plus.build import AUTO, BuildChoices, ChoiceError, choice_lists
+from stb_plus.build import AUTO, MAX_EROSION, BuildChoices, ChoiceError, choice_lists
 
 SKIP_SEPARATOR = ","
 """Separates stage ids in one `--skip` value."""
 
 
 def add_choice_arguments(parser: argparse.ArgumentParser) -> None:
-    """Adds `--region`, `--preset` and `--skip` to `parser`."""
+    """Adds `--region`, `--preset`, `--skip`, `--erosion` and `--erosion-seed` to `parser`."""
     lists = choice_lists()
     parser.add_argument(
         "--region", choices=(AUTO, *lists.regions), default=AUTO,
@@ -33,12 +34,24 @@ def add_choice_arguments(parser: argparse.ArgumentParser) -> None:
         help=f"leave out stages ({', '.join(stage for stage, _ in lists.stages)}); repeat or "
         "separate with commas",
     )  # fmt: skip
+    default = BuildChoices()
+    parser.add_argument(
+        "--erosion", type=float, default=default.erosion, metavar="STRENGTH",
+        help=f"how hard the terrain is eroded, 0 (off) to {MAX_EROSION:g} "
+        f"(default: {default.erosion:g})",
+    )  # fmt: skip
+    parser.add_argument(
+        "--erosion-seed", type=int, default=default.erosion_seed, metavar="N",
+        help="varies where the rain falls, so the same hills erode into other gullies "
+        f"(default: {default.erosion_seed})",
+    )  # fmt: skip
 
 
 def choices_from(args: argparse.Namespace) -> BuildChoices:
     """The `BuildChoices` the parsed `args` ask for.
 
-    Raises ChoiceError for an unknown stage (the other options are checked by argparse).
+    Raises ChoiceError for an unknown stage (argparse checks the region and preset;
+    `check_choices` the erosion's range, when the build starts).
     """
     # Step 1: every --skip value, split on commas, blanks dropped.
     skip = frozenset(
@@ -49,7 +62,7 @@ def choices_from(args: argparse.Namespace) -> BuildChoices:
     if unknown:
         raise ChoiceError(f"no stage {', '.join(unknown)} (have {', '.join(sorted(known))})")
     # Step 2: the choices themselves.
-    return BuildChoices(region=args.region, preset=args.preset, skip=skip)
+    return BuildChoices(args.region, args.preset, skip, args.erosion, args.erosion_seed)
 
 
 def choice_arguments(choices: BuildChoices) -> list[str]:
@@ -65,4 +78,9 @@ def choice_arguments(choices: BuildChoices) -> list[str]:
         args += ["--preset", choices.preset]
     if choices.skip:
         args += ["--skip", SKIP_SEPARATOR.join(sorted(choices.skip))]
+    default = BuildChoices()
+    if choices.erosion != default.erosion:
+        args += ["--erosion", f"{choices.erosion:g}"]
+    if choices.erosion_seed != default.erosion_seed:
+        args += ["--erosion-seed", str(choices.erosion_seed)]
     return args

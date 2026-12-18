@@ -143,9 +143,9 @@ class ChoicesPanel(bpy.types.Panel):
     bl_category = CATEGORY
 
     def draw(self, context: bpy.types.Context) -> None:
-        """Region, preset, then one toggle per stage."""
+        """Region, preset, the terrain's erosion, then one toggle per stage."""
         settings, layout = _settings(context), self.layout
-        for name in ("region", "preset"):
+        for name in ("region", "preset", "erosion", "erosion_seed"):
             layout.prop(settings, name)
         column = layout.column(heading="Stages", align=True)
         for stage in stage_ids():

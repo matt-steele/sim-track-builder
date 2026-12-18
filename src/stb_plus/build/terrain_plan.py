@@ -28,6 +28,7 @@ from stb_plus.terrain import (
     PAINT_PX,
     EditorGround,
     Piece,
+    SceneTerrain,
     TerrainBuild,
     TerrainLook,
     TerrainOptions,
@@ -40,6 +41,7 @@ from stb_plus.terrain import (
     heightmap_field,
     paint_horizon,
     paint_terrain,
+    scene_sources,
     terrain_look,
     terrain_shape,
 )
@@ -215,6 +217,16 @@ def terrain_sources(
     found = read_artefact(artefact) if artefact is not None else None
     shape = terrain_shape(document.get("terrain"))
     return TerrainSources(heightmap_field(document, folder), found, shape=shape)
+
+
+def scene_terrain_sources(scene: SceneTerrain, artefact: Path | None = None) -> TerrainSources:
+    """The terrain's sources from the Blender scene's records, and the artefact.
+
+    The scene's counterpart of `terrain_sources`: an untouched scene gives the same
+    sources as its document. Raises ArtefactError for a bad artefact.
+    """
+    found = read_artefact(artefact) if artefact is not None else None
+    return replace(scene_sources(scene), artefact=found)
 
 
 def terrain_licences(part: TerrainPart | None) -> dict[str, bytes]:

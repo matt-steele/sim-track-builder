@@ -4,7 +4,7 @@
 
 **Tickets:** T-116.
 
-**Stack:** PR 1 of 3 open (core); PRs 2 and 3 below are not started.
+**Stack:** PR 1 merged (#121); PR 2 of 3 open (scene inputs, erosion choices); PR 3 below is not started.
 
 ## What changed
 
@@ -17,6 +17,13 @@ PR 1 (core, no Blender):
 - Report: `terrain.heightSources` and `terrain.erosion` (grid side, cell, deepest cut, highest fill, eroded share).
 - `source/fields.py`: `terrain.relief`, `terrain.points`, `terrain.curves` join `READERS` (three lines, as the import slice's note asks).
 
+PR 2 (scene inputs, choices):
+
+- `terrain/scene.py`: `SceneTerrain` (the scene's records) to `TerrainSources`. An object within 1 cm of its document item uses the item's numbers (untouched scene = document, to the bit); moved, resized, copied or hand-made objects count as they stand.
+- `blender/terrain_inputs.py`: reads the heightmap image, `stb_terrain`, terrain point empties and terrain curve objects from STB source (`read_terrain`). Steps now run read, scene, source (reads the terrain back), plan; the plan takes `scene_terrain_sources`.
+- `terrain_shape` sums points and curves in a fixed order, clamps roughness to 0..1, drops points and curves that are not finite; `shape_field` widens its node spacing past 4 million nodes (reviewer's notes on #121).
+- `BuildChoices.erosion` (0 to 3) and `erosion_seed`; `--erosion`, `--erosion-seed`; two fields in the panel's Choices.
+
 ## Status
 
 - Cholla: heightmap near, shape far; 512 grid at 5.1 m; deepest cut 2.5 m, fill 1.9 m; vertices move -1.9 to +1.8 m; border unmoved; 24,574 vertices as before; terrain build about 6 s (was under 1 s).
@@ -25,7 +32,7 @@ PR 1 (core, no Blender):
 
 ## Next
 
-- PR 2: the Blender terrain step reads its inputs from the STB source collection (heightmap image, `stb_terrain` setting, terrain point empties, terrain curve objects) into `TerrainSources`, and the plan takes its terrain from that step; a Blender test that the scene's inputs equal the document's (the package must stay byte-identical to `stb-plus export`). Erosion strength and seed in `BuildChoices`, the CLI and the panel.
+- PR 3 starts from main once PR 2 merges (or stacks on its branch). Touch points: `terrain/landform.py` (`drained_area`, `wash_strength` on a 512 raster of the mesh: replace by `TerrainBuild.work.flow`, resampled with `relief.sample_grid`), `terrain/weathering.py` `strengths`, `terrain/look.py` `paint_terrain`, `build/scatter_terrain.py` `terrain_extras` (density from flow and slope), `blender/terrain.py` `_detail_normal` for the baked map.
 - PR 3: the working grid's flow, slope and curvature drive the paint (washes from `work.flow` instead of D8 on the mesh raster) and scatter density; fine displacement on the grid and a normal map baked from it for the detail the rings lose (needs a normal slot on the terrain shader: check `profiles/ac1.json` and `docs/reference/AC1-SHADER-RECIPES.md`); budgets per preset.
 - Known: on a long even slope the flow shows parallel rills (partly the splat raster's stripes); a rasteriser for the base grid would clean it. The plateau step round Cholla where the heightmap hands over to the far heights is older than this slice.
 - Proposal for Matt (schema, by the editor's project): always export `terrain.heightmap`, also for relief tracks, so the land beyond the ground continues hill for hill.

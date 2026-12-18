@@ -9,6 +9,8 @@ import pytest
 from builders import package_files, write_folder
 from stb_plus.build import (
     AUTO,
+    MAX_EROSION,
+    MAX_SEED,
     STAGES,
     BuildChoices,
     ChoiceError,
@@ -19,6 +21,7 @@ from stb_plus.build import (
     export_track,
     planned,
     prepare,
+    terrain_options,
     without_stages,
 )
 from stb_plus.build import choices as choices_module
@@ -27,7 +30,7 @@ from stb_plus.core import load_package
 from stb_plus.core.source import FolderSource
 from stb_plus.presets import PresetError, load_presets
 from stb_plus.scatter import Region, Regions, choose_pack, load_regions, track_tags
-from stb_plus.terrain import TerrainSources
+from stb_plus.terrain import TerrainOptions, TerrainSources
 from test_build_kn5_export import _document
 
 CHOLLA = (
@@ -124,17 +127,48 @@ def test_planned_applies_preset_terrain_and_stages(tmp_path):
         planned(_document(), package, BuildChoices(preset="ultra"))
 
 
+def test_the_erosion_choice_reaches_the_terrain(tmp_path):
+    # T-116: strength and seed are the terrain stage's exposed parameters.
+    assert terrain_options(BuildChoices()) == TerrainOptions()
+    chosen = terrain_options(BuildChoices(erosion=2.0, erosion_seed=7)).erosion
+    assert chosen is not None
+    assert (chosen.strength, chosen.seed) == (2.0, 7)
+    package = _package(tmp_path)
+    eroded = planned(_document(), package, BuildChoices(), TerrainSources())
+    plain = planned(_document(), package, BuildChoices(erosion=0.0), TerrainSources())
+    assert eroded.terrain is not None
+    assert plain.terrain is not None
+    assert eroded.terrain.build.work is not None
+    assert plain.terrain.build.work is None
+
+
+@pytest.mark.parametrize(
+    "choices",
+    [
+        BuildChoices(erosion=-0.1),
+        BuildChoices(erosion=MAX_EROSION + 0.1),
+        BuildChoices(erosion=float("nan")),
+        BuildChoices(erosion_seed=-1),
+        BuildChoices(erosion_seed=MAX_SEED + 1),
+    ],
+)
+def test_erosion_out_of_range_is_refused(choices):
+    with pytest.raises(ChoiceError, match="erosion"):
+        check_choices(choices)
+    check_choices(BuildChoices(erosion=MAX_EROSION, erosion_seed=MAX_SEED))
+
+
 def test_command_line_choices_round_trip():
     # The panel shows choice_arguments; parsing them gives the same choices back.
     parser = argparse.ArgumentParser()
     add_choice_arguments(parser)
     assert choices_from(parser.parse_args([])) == BuildChoices()
     assert choice_arguments(BuildChoices()) == []
-    chosen = BuildChoices("temperate", "high", frozenset({"props", "edges"}))
+    chosen = BuildChoices("temperate", "high", frozenset({"props", "edges"}), 1.5, 42)
     args = choice_arguments(chosen)
     assert args == [
         "--region", "temperate", "--preset", "high",
-        "--skip", "edges,props",
+        "--skip", "edges,props", "--erosion", "1.5", "--erosion-seed", "42",
     ]  # fmt: skip
     assert choices_from(parser.parse_args(args)) == chosen
     spaced = parser.parse_args(["--skip", " props, ", "--skip", "edges"])
