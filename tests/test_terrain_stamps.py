@@ -173,3 +173,19 @@ def test_frayed_rings_keep_their_core_lose_their_fringe_and_wobble():
     assert calm[0] == pytest.approx(1.0)
     assert calm[2] == 0.0
     assert frayed(ring, np.ones(3))[1] > calm[1] > frayed(ring, -np.ones(3))[1]
+
+
+def test_stamps_near_one_edge_leave_the_far_edge_untouched():
+    contact, ring = stamp_fields(_disc((1.0, 32.0), 0.5), ROCK, FRAME, 64)
+    assert ring[32, 1] == pytest.approx(1.0)
+    assert ring[32, 63] < 1e-4
+    assert contact[32, 63] < 1e-4
+
+
+def test_an_object_just_outside_a_frame_still_bleeds_in():
+    # The same rock seen from two frames that meet at x = 64: both stamp the seam alike.
+    rock = _disc((65.0, 32.0), 0.5)
+    left = stamp_fields(rock, ROCK, FRAME, 64)[1]
+    right = stamp_fields(rock, ROCK, MacroFrame(64.0, 0.0, 64.0), 64)[1]
+    assert left[32, 63] > 0.0
+    assert left[32, 63] == pytest.approx(right[32, 0], abs=0.05)

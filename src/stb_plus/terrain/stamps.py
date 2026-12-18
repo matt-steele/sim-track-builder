@@ -49,6 +49,13 @@ RING_EDGE = (0.3, 0.4)
 """(start, width) of the frayed ring strength over which a ring fades in: a crisp edge."""
 STAMP_SEED = 9000
 """Seed of the rings' noise, apart from the other fields."""
+PAD_SIGMAS = 4.0
+"""Margin round a frame, in spreads, inside which footprints still stamp it and the
+Fourier blur's wrap-around is cropped away (a Gaussian is nil past four sigmas)."""
+PEAK_MARGIN_PX = 1
+"""Texels beyond the four-sigma reach on each side of the image `peak` measures on."""
+WEIGHT_FLOOR = 1e-6
+"""Smallest mask weight sum divided by, so a texel with no weight stays finite."""
 NO_TINT = (1.0, 1.0, 1.0)
 """A tint that leaves the macro colour as it is."""
 
@@ -146,7 +153,7 @@ def spread(image: np.ndarray, sigma_px: float) -> np.ndarray:
 
 def peak(sigma_px: float) -> float:
     """The centre value a single full texel keeps after `spread` by `sigma_px` texels."""
-    side = 2 * int(np.ceil(4.0 * max(sigma_px, MIN_SIGMA_PX))) + 2
+    side = 2 * (int(np.ceil(PAD_SIGMAS * max(sigma_px, MIN_SIGMA_PX))) + PEAK_MARGIN_PX)
     delta = np.zeros((side, side), dtype=np.float32)
     delta[side // 2, side // 2] = 1.0
     return float(spread(delta, sigma_px)[side // 2, side // 2])
@@ -155,12 +162,25 @@ def peak(sigma_px: float) -> float:
 def stamp_fields(
     points_xz: np.ndarray, look: StampLook, frame: MacroFrame, side: int
 ) -> tuple[np.ndarray, np.ndarray]:
-    """(contact, ring) 0..1 strengths over `frame` of one kind's footprints, each (side, side)."""
-    cover = coverage(points_xz, frame, side)
+    """(contact, ring) 0..1 strengths over `frame` of one kind's footprints, each (side, side).
+
+    The footprints are laid on the frame grown by `PAD_SIGMAS` spreads on every side,
+    so an object just outside the frame still stamps it (both frames agree at the seam)
+    and the blur's wrap-around falls in the margin, which is cropped away.
+    """
+    # Step 1: the frame grown by a margin of whole texels, and the coverage over it.
     texel_m = frame.size_m / side
-    contact = np.clip(spread(cover, look.contact_m / texel_m) * CONTACT_GAIN, 0.0, 1.0)
-    sigma = look.ring_m / texel_m
-    ring = np.clip(spread((cover > 0.0).astype(np.float32), sigma) / peak(sigma), 0.0, 1.0)
+    sigmas = (look.contact_m / texel_m, look.ring_m / texel_m)
+    pad = int(np.ceil(PAD_SIGMAS * max(*sigmas, MIN_SIGMA_PX)))
+    grown = MacroFrame(
+        frame.x0 - pad * texel_m, frame.z0 - pad * texel_m, (side + 2 * pad) * texel_m
+    )
+    cover = coverage(points_xz, grown, side + 2 * pad)
+    # Step 2: spread, then cropped back to the frame.
+    inner = (slice(pad, pad + side), slice(pad, pad + side))
+    contact = np.clip(spread(cover, sigmas[0])[inner] * CONTACT_GAIN, 0.0, 1.0)
+    present = (cover > 0.0).astype(np.float32)
+    ring = np.clip(spread(present, sigmas[1])[inner] / peak(sigmas[1]), 0.0, 1.0)
     return contact, ring
 
 
@@ -179,8 +199,8 @@ def stamped(
 ) -> tuple[np.ndarray, np.ndarray]:
     """The uint8 (mask, macro) of `painted` over `frame` with every kind's stamps written in.
 
-    The mask's four weights still sum to 255; kinds without a look or footprints
-    change nothing.
+    The mask's four weights still sum to 255 (give or take rounding); kinds without
+    a look or footprints change nothing.
     """
     mask, macro = painted
     side = mask.shape[0]
@@ -198,7 +218,7 @@ def stamped(
         weights[..., LAYERS.index(look.layer)] += look.ring_weight * ring
         colour *= (1.0 - look.shade * contact)[..., None]
         colour *= 1.0 + ring[..., None] * (np.asarray(look.tint, dtype=np.float32) - 1.0)
-    weights /= np.maximum(weights.sum(axis=2, keepdims=True), 1e-6)
+    weights /= np.maximum(weights.sum(axis=2, keepdims=True), WEIGHT_FLOOR)
     return (
         np.asarray(np.clip(np.rint(weights * 255.0), 0, 255).astype(np.uint8)),
         np.asarray(np.clip(np.rint(colour * 255.0), 0, 255).astype(np.uint8)),
