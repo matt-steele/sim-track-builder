@@ -20,7 +20,7 @@ fn ids_are_unique_and_round_trip() {
     ids.sort_unstable();
     ids.dedup();
     assert_eq!(ids.len(), GroundMaterial::ALL.len());
-    assert_eq!(GroundMaterial::from_id("tarmac"), None);
+    assert_eq!(GroundMaterial::from_id("marble"), None);
 }
 
 #[test]
@@ -57,4 +57,16 @@ fn the_site_photo_brings_its_own_colour_over_a_grey_lawn_pattern() {
         GroundMaterial::Scrub.detail(8),
         flatten(&LibraryTexture::Scrub.square(8))
     );
+}
+
+#[test]
+fn only_tarmac_lays_the_land_as_tarmac() {
+    for material in GroundMaterial::ALL {
+        let expected = if material == GroundMaterial::Tarmac {
+            Surface::Tarmac
+        } else {
+            Surface::Grass
+        };
+        assert_eq!(material.land_surface(), expected, "{material:?}");
+    }
 }

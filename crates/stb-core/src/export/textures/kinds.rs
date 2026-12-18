@@ -92,7 +92,7 @@ impl SurfaceTexture {
     pub fn for_surface(surface: Surface) -> Self {
         match surface {
             Surface::Road | Surface::Pit => Self::Road,
-            Surface::Grass => Self::Grass,
+            Surface::Grass | Surface::Tarmac => Self::Grass,
             Surface::Runoff => Self::Runoff,
             Surface::Gravel => Self::Gravel,
             Surface::Sand => Self::Sand,

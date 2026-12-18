@@ -5,6 +5,7 @@
 
 use super::library::LibraryTexture;
 use super::{Image, flatten, neutral};
+use crate::scene::Surface;
 
 /// What a track's land and grass areas look like.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -16,13 +17,22 @@ pub enum GroundMaterial {
     DryDirt,
     /// Withered, sparse grass, for scrubland.
     Scrub,
+    /// Worn tarmac, for a parking lot or paved site: the library's asphalt, and the land
+    /// grips like the road.
+    Tarmac,
     /// The track's background photo, laid on the ground where it lies on the map.
     SitePhoto,
 }
 
 impl GroundMaterial {
     /// Every material, in the order a picker lists them.
-    pub const ALL: [Self; 4] = [Self::Lawn, Self::DryDirt, Self::Scrub, Self::SitePhoto];
+    pub const ALL: [Self; 5] = [
+        Self::Lawn,
+        Self::DryDirt,
+        Self::Scrub,
+        Self::Tarmac,
+        Self::SitePhoto,
+    ];
 
     /// The id a saved track and the editor's API use for this material.
     #[must_use]
@@ -31,6 +41,7 @@ impl GroundMaterial {
             Self::Lawn => "lawn",
             Self::DryDirt => "dry_dirt",
             Self::Scrub => "scrub",
+            Self::Tarmac => "tarmac",
             Self::SitePhoto => "site_photo",
         }
     }
@@ -42,6 +53,7 @@ impl GroundMaterial {
             Self::Lawn => "Lawn",
             Self::DryDirt => "Dry dirt",
             Self::Scrub => "Scrub",
+            Self::Tarmac => "Tarmac",
             Self::SitePhoto => "Site photo",
         }
     }
@@ -60,6 +72,7 @@ impl GroundMaterial {
             Self::Lawn => Some(LibraryTexture::Grass),
             Self::DryDirt => Some(LibraryTexture::DryDirt),
             Self::Scrub => Some(LibraryTexture::Scrub),
+            Self::Tarmac => Some(LibraryTexture::Asphalt),
             Self::SitePhoto => None,
         }
     }
@@ -76,6 +89,17 @@ impl GroundMaterial {
             neutral(&flat)
         } else {
             flat
+        }
+    }
+
+    /// The surface the land's meshes are exported as: tarmac grips like the road, every
+    /// other material is grass underfoot.
+    #[must_use]
+    pub fn land_surface(self) -> Surface {
+        if self == Self::Tarmac {
+            Surface::Tarmac
+        } else {
+            Surface::Grass
         }
     }
 

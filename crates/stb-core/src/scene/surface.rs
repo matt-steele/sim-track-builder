@@ -17,12 +17,15 @@ pub enum Surface {
     Sand,
     /// A kerb along the road edge (T-020).
     Kerb,
+    /// Tarmac land, for a parking lot or paved site: looks like the land's ground (so it
+    /// follows the ground material) but grips like the road and counts for laps.
+    Tarmac,
 }
 
 impl Surface {
     /// Every surface, in the order they are written to `surfaces.ini`. New surfaces
     /// go at the end, so existing section numbers never change.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Road,
         Self::Grass,
         Self::Pit,
@@ -30,6 +33,7 @@ impl Surface {
         Self::Gravel,
         Self::Sand,
         Self::Kerb,
+        Self::Tarmac,
     ];
 
     /// The key in collision mesh names (`01ROAD1`) and in `surfaces.ini`.
@@ -43,6 +47,7 @@ impl Surface {
             Self::Gravel => "GRAVEL",
             Self::Sand => "SAND",
             Self::Kerb => "KERB",
+            Self::Tarmac => "TARMAC",
         }
     }
 
@@ -71,6 +76,6 @@ mod tests {
         assert_eq!(Surface::Runoff.key(), "RUNOFF");
         assert_eq!(Surface::Sand.key(), "SAND");
         assert_eq!(Surface::Kerb.mesh_name(2, 9), "02KERB9");
-        assert_eq!(Surface::ALL.len(), 7);
+        assert_eq!(Surface::ALL.len(), 8);
     }
 }

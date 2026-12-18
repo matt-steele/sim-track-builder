@@ -41,7 +41,7 @@ func test_refresh_shows_the_tracks_material() -> void:
 func test_an_unknown_choice_is_refused_by_the_core() -> void:
 	var errors: Array[String] = []
 	var section := _section(errors)
-	check(TrackSession.new().set_ground_material("tarmac") != "", "unknown id accepted")
+	check(TrackSession.new().set_ground_material("marble") != "", "unknown id accepted")
 	check(section.session.ground_material() == "lawn", "changed")
 
 

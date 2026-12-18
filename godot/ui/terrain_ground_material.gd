@@ -1,5 +1,5 @@
 ## The ground material part of the Land terrain card (T-216): pick what the land and the
-## grass areas look like (green lawn, dry dirt or scrub from the bundled CC0 textures, or
+## grass areas look like (green lawn, dry dirt, scrub or tarmac from the bundled CC0 textures, or
 ## the track's own background photo, T-218).
 ## The choices come from the core (NFR-18). The Land terrain card shows this section and
 ## passes its edits on; the 3D preview and the export follow the track's choice.
@@ -12,7 +12,7 @@ const EditorTheme := preload("res://ui/editor_theme.gd")
 
 ## Words shown in the section.
 const HEADING_TEXT := "Ground material"
-const HINT_TEXT := "What the land and the grass areas look like in the 3D preview and the export. Dry dirt and scrub suit a desert or scrubland track. Site photo lays your background photo on the ground where it lies on the map."
+const HINT_TEXT := "What the land and the grass areas look like in the 3D preview and the export. Dry dirt and scrub suit a desert or scrubland track. Tarmac suits a parking lot or paved site, and the land then grips like the road. Site photo lays your background photo on the ground where it lies on the map."
 ## Shown on the Site photo choice while there is no background photo to use.
 const NEEDS_PHOTO_TEXT := "Add a background photo first."
 

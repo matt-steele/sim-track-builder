@@ -19,7 +19,7 @@ fn take_reads_a_known_id_and_leaves_anything_else_as_an_extra() {
     assert_eq!(take_ground_material(&mut extras), GroundMaterial::DryDirt);
     assert!(!extras.contains_key(GROUND_MATERIAL_FIELD));
     assert_eq!(take_ground_material(&mut Map::new()), GroundMaterial::Lawn);
-    for bad in [json!("tarmac"), json!(3)] {
+    for bad in [json!("marble"), json!(3)] {
         let mut extras = Map::new();
         extras.insert(GROUND_MATERIAL_FIELD.to_owned(), bad.clone());
         assert_eq!(take_ground_material(&mut extras), GroundMaterial::Lawn);

@@ -9,8 +9,10 @@ fn a_new_track_is_on_lawn_and_a_pick_is_one_undo_step() {
     assert_eq!(session.ground_material_id(), "dry_dirt");
     session.set_ground_material_id("scrub").unwrap();
     assert_eq!(session.ground_material_id(), "scrub");
-    assert!(session.set_ground_material_id("tarmac").is_err());
-    assert_eq!(session.ground_material_id(), "scrub");
+    session.set_ground_material_id("tarmac").unwrap();
+    assert_eq!(session.ground_material_id(), "tarmac");
+    assert!(session.set_ground_material_id("marble").is_err());
+    assert_eq!(session.ground_material_id(), "tarmac");
 }
 
 #[test]
