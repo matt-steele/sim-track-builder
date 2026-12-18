@@ -23,7 +23,7 @@ from stb_plus.build.physics import PhysicsMesh, physics_meshes
 from stb_plus.build.plan import BuildPlan, MeshData
 from stb_plus.build.road_look import LICENCE_FOLDER
 from stb_plus.core import TrackPackage
-from stb_plus.ingest import read_artefact
+from stb_plus.ingest import TerrainArtefact, read_artefact
 from stb_plus.terrain import (
     PAINT_PX,
     EditorGround,
@@ -75,6 +75,8 @@ class TerrainPart:
             None for the horizon itself.
         region: the region whose ground pack painted it (None: the default region's).
         paint_px: side of its masks, macros and relief, texels.
+        relief_px: side of its baked relief (normal) map, texels: the preset's cap,
+            never past `paint_px`.
 
     """
 
@@ -84,6 +86,7 @@ class TerrainPart:
     horizon: TerrainPart | None = None
     region: str | None = None
     paint_px: int = PAINT_PX
+    relief_px: int = PAINT_PX
 
 
 NO_PAINT: Any = None
@@ -156,8 +159,10 @@ def prepare_terrain(
     # Step 2: the mesh, then the paint of it and of the editor's ground.
     terrain = build_terrain(pieces, sources, options)
     border = terrain.positions[: terrain.border_count]
-    side = (options or TerrainOptions()).paint_px
-    part = TerrainPart(terrain, NO_PAINT, seam_normals(ground, border), paint_px=side)
+    chosen = options or TerrainOptions()
+    relief_px = min(chosen.relief_px, chosen.paint_px)
+    normals = seam_normals(ground, border)
+    part = TerrainPart(terrain, NO_PAINT, normals, paint_px=chosen.paint_px, relief_px=relief_px)
     return painted_part(package, part, sources, region)
 
 
@@ -219,14 +224,17 @@ def terrain_sources(
     return TerrainSources(heightmap_field(document, folder), found, shape=shape)
 
 
-def scene_terrain_sources(scene: SceneTerrain, artefact: Path | None = None) -> TerrainSources:
+def scene_terrain_sources(
+    scene: SceneTerrain, artefact: TerrainArtefact | None = None
+) -> TerrainSources:
     """The terrain's sources from the Blender scene's records, and the artefact.
 
     The scene's counterpart of `terrain_sources`: an untouched scene gives the same
-    sources as its document. Raises ArtefactError for a bad artefact.
+    sources as its document. `artefact` is read before the scene is emptied (the
+    build's read step), so a bad one stops the build with the open file untouched.
+    Raises FieldError for a heightmap image that gives no usable grid.
     """
-    found = read_artefact(artefact) if artefact is not None else None
-    return replace(scene_sources(scene), artefact=found)
+    return replace(scene_sources(scene), artefact=artefact)
 
 
 def terrain_licences(part: TerrainPart | None) -> dict[str, bytes]:

@@ -12,6 +12,7 @@ import pytest
 from stb_plus.build import from_blender, scene_terrain_sources, terrain_sources
 from stb_plus.source import source_scene
 from stb_plus.terrain import (
+    FieldError,
     SceneTerrain,
     TerrainSources,
     moved_curve,
@@ -94,22 +95,35 @@ def test_a_curve_keeps_its_item_until_a_point_moves_or_is_added() -> None:
     assert len(longer["points"]) == 3
 
 
-def test_scene_heights_need_a_usable_grid() -> None:
+def test_scene_heights_read_a_usable_grid() -> None:
     record = {"originM": [-10.0, 20.0], "spacingM": 10.0}
     field = scene_heights(record, np.arange(6.0).reshape(2, 3))
-    assert field is not None
     assert (field.origin_m, field.spacing_m, field.values.shape) == ((-10.0, 20.0), 10.0, (2, 3))
-    assert scene_heights({}, np.zeros((2, 2))) is None
-    assert scene_heights(record | {"spacingM": 0.0}, np.zeros((2, 2))) is None
-    assert scene_heights(record, np.zeros((0, 2))) is None
-    assert scene_heights(record, np.full((2, 2), np.nan)) is None
+
+
+GOOD_RECORD = {"originM": [-10.0, 20.0], "spacingM": 10.0}
+
+
+@pytest.mark.parametrize(
+    ("record", "values", "message"),
+    [
+        ({}, np.zeros((2, 2)), "incomplete"),
+        (GOOD_RECORD | {"spacingM": 0.0}, np.zeros((2, 2)), "above zero"),
+        (GOOD_RECORD, np.zeros((0, 2)), "out of range"),
+        (GOOD_RECORD, np.full((2, 2), np.nan), "not finite"),
+    ],
+)
+def test_scene_heights_refuse_what_export_refuses(record, values, message) -> None:
+    with pytest.raises(FieldError, match=message):
+        scene_heights(record, values)
 
 
 def test_scene_sources_follow_the_scenes_objects() -> None:
     assert scene_sources(SceneTerrain()) == TerrainSources()
     setting = {"relief": TERRAIN["relief"]}
     whole = scene_sources(SceneTerrain(setting, TERRAIN["points"], TERRAIN["curves"]))
-    assert scene_sources(SceneTerrain(heightmap=({}, np.zeros((2, 2))))).heights is None
+    with pytest.raises(FieldError):
+        scene_sources(SceneTerrain(heightmap=({}, np.zeros((2, 2)))))
     _assert_same(whole, TerrainSources(shape=terrain_shape(TERRAIN)))
     # A deleted point is gone from the land; an added one is in it.
     fewer = scene_sources(SceneTerrain(setting, [], TERRAIN["curves"]))

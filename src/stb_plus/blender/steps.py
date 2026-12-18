@@ -53,6 +53,7 @@ from stb_plus.build import (
     write_package,
 )
 from stb_plus.core import load_package, open_source
+from stb_plus.ingest import read_artefact
 from stb_plus.panel import Step, StepRunner
 from stb_plus.presets import load_presets
 from stb_plus.source import source_scene
@@ -82,7 +83,11 @@ def _read(state: BuildState) -> None:
     # why: a preset not on offer stops the build here, before the scene is emptied.
     load_presets().get(options.choices.preset)
     source = open_source(options.package)
+    # why: a bad ingest artefact stops the build here too, before the scene is emptied.
+    wanted = options.terrain is not None and "terrain" not in options.choices.skip
+    artefact = read_artefact(options.terrain) if wanted else None
     state.values |= {"document": document, "source": source, "package": load_package(source)}
+    state.values["artefact"] = artefact
 
 
 def _plan(state: BuildState) -> None:
@@ -95,7 +100,7 @@ def _plan(state: BuildState) -> None:
     document, package = values["document"], values["package"]
     sources = None
     if "terrain" not in options.choices.skip:
-        sources = scene_terrain_sources(values["scene_terrain"], options.terrain)
+        sources = scene_terrain_sources(values["scene_terrain"], values["artefact"])
     plan = planned(document, package, options.choices, sources)
     look = road_look(plan, values["source"])
     atlas = road_atlas(plan.grid, look.pack.textures["detail"].tile_m)

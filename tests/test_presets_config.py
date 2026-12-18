@@ -42,6 +42,7 @@ def test_presets_get_cheaper_from_high_to_low():
             assert getattr(cheap.budgets, field) <= getattr(rich.budgets, field), field
     assert high.budgets.mesh_vertices <= 0xFFFF  # the kn5 v6 index limit
     assert high.budgets.texture_bytes == high.budgets.texture_mib * 1024 * 1024
+    assert low.relief_px <= medium.relief_px <= high.relief_px
 
 
 def test_road_and_terrain_are_always_drawn(raw):
@@ -83,6 +84,10 @@ def test_unknown_preset_name_is_refused():
         (lambda r: r["presets"]["low"]["budgets"].update(drawCalls=1.5), "a whole number"),
         (lambda r: r["presets"]["low"]["budgets"].update(materials=True), "a whole number"),
         (lambda r: r["presets"]["high"]["budgets"].update(textureMiB=-2), "of 0 or more"),
+        (lambda r: r["presets"]["low"].pop("terrainReliefPx"), "low: missing terrainReliefPx"),
+        (lambda r: r["presets"]["low"].update(terrainReliefPx=1.5), "a whole number"),
+        (lambda r: r["presets"]["low"].update(terrainReliefPx=1000), "a power of two"),
+        (lambda r: r["presets"]["low"].update(terrainReliefPx=128), "from 256 to 8192"),
     ],
 )
 def test_malformed_files_are_refused(raw, change, message):
