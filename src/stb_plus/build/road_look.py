@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -27,7 +28,7 @@ from stb_plus.build.markings import Markings
 from stb_plus.build.road import RoadGrid
 from stb_plus.build.road_atlas import ATLAS_PX, RoadAtlas, road_atlas
 from stb_plus.build.wear_loads import Drive, LoadField
-from stb_plus.build.wear_maps import NEUTRAL, WearMaps, road_wear
+from stb_plus.build.wear_maps import road_wear
 from stb_plus.core import (
     Material,
     PackageSource,
@@ -37,6 +38,7 @@ from stb_plus.core import (
     load_pack,
     read_ai,
 )
+from stb_plus.surface import NEUTRAL, WearMaps
 
 DEFAULT_PACK = Path(__file__).resolve().parents[3] / "assets" / "packs" / "tier1_asphalt"
 """The Tier 1 asphalt pack in the repository checkout (docs/decisions/)."""
@@ -142,6 +144,17 @@ def worn_look(
     atlas = road_atlas(grid, look.pack.textures["detail"].tile_m)
     wear = road_wear(grid, atlas, Drive(line, extras.loads), extras.markings)
     return replace(look, wear=wear)
+
+
+def wear_report(look: RoadLook) -> dict[str, Any]:
+    """What drove the road's rubber, for the export report: `loads` is FR-35's source.
+
+    `racingLine` (the editor's measured g), `aiLine` (estimated from the AI line) or
+    `curvature` (guessed from the road's shape: the lowest fidelity). Empty for a road
+    without wear masks.
+    """
+    layers = look.wear.layers if look.wear is not None else None
+    return {} if layers is None else {"loads": layers.source}
 
 
 def licence_files(look: RoadLook) -> dict[str, bytes]:

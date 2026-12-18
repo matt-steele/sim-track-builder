@@ -120,7 +120,8 @@ from stb_plus.build.terrain_plan import (
     terrain_sources,
 )
 from stb_plus.build.wear_loads import Drive, LoadField
-from stb_plus.build.wear_maps import NEUTRAL, WEAR_PX, WearMaps, road_wear
+from stb_plus.build.wear_maps import WEAR_PX, road_wear
+from stb_plus.surface import NEUTRAL, WearMaps
 
 __all__ = [
     "ATLAS_PX",
