@@ -1363,6 +1363,10 @@ Done when: while a wall end is dragged, the map highlights the stretch of road i
 - **The schema has one home, `docs/schema/`; the copy in `blender_plus/contract/` goes away in TP-140.** Why: two copies drift; the old "never edit the schema here" rule existed only because of the repository split, so hard rules 1, 2 and 7 were reworded.
 - **The whole stack is one PR on the session's branch**, not a stack, because pushes are limited to that branch. Reverse: none needed; the history import is its own commit.
 
+## Export: polished export dialog (TP-141)
+
+- **2026-12-18: a separate File > Polished export... dialog with a stand-in runner, not a change to the existing Export to target list.** Alternatives: add kn5 and stbg as export targets; extend the export settings card. Why: the polished flow picks formats (one or both) and runs several stages, unlike the one-shot targets, and the stand-in runner lets the UI land before TP-142 to TP-145. Reverse: delete the dialog and menu item.
+- **2026-12-18: the preview exe (STBG-23) box is shown disabled.** Why: reserves the hook without implying it works.
 ## 2026-12-18: Export: one schema copy and one set of chore scripts
 
 - **`contract/PIN.json` now points at `docs/schema/stb-intermediate/0.1.4/schema.json` (relative path) and keeps its hash check; `blender_plus/contract/schema/` is deleted.** Alternatives: keep a copy and add a CI diff; symlink. Why: a symlink breaks on Windows checkouts; the hash pin already catches edits. `docs/schema/` joined the `blender` CI area so a schema change runs the Blender gates.

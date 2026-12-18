@@ -56,6 +56,7 @@ static func _add_file(commands: RefCounted, editor: Control) -> void:
 	export.separator_before = true
 	export.label = EXPORT_TO_TEXT % editor.export_target.label()
 	commands.add("export_to", "Export to", FILE).items = target_entries.bind(editor)
+	commands.add("polished_export", "Polished export...", FILE, editor.show_polished_export)
 	commands.add("export_settings", "Export settings...", FILE, editor.show_export_settings)
 	_key(commands.add("preferences", "Preferences...", FILE, editor.show_preferences), KEY_COMMA, true).separator_before = true
 	_key(commands.add("quit", "Quit", FILE, editor.quit), KEY_Q, true).separator_before = true
