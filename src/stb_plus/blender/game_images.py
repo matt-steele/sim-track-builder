@@ -5,7 +5,7 @@ packed image with those bytes (the scatter's trees and rocks, say), or an earlie
 in the same Game used them, that image serves the texture too: the `.blend` stores the
 bytes once. Each image lists every texture it serves under `kn5_textures` (one texture
 record each, `stb_plus.scene`); images Game made itself are marked `kn5_game`, so a
-rerun removes those and only unlists the scene's.
+rerun removes those and only unlists the scene's (giving back their own fake-user flag).
 """
 
 from __future__ import annotations
@@ -22,6 +22,8 @@ TEXTURES_KEY = "kn5_textures"
 """ID property listing the texture records an image serves."""
 OWNED_KEY = "kn5_game"
 """ID property marking an image Game made (removed on a rerun)."""
+FAKE_USER_KEY = "kn5_fake_user"
+"""ID property keeping a scene image's own fake-user flag, given back on a rerun."""
 
 
 class ImageShare:
@@ -55,6 +57,8 @@ def texture_image(texture: Texture, model: str, index: int, share: ImageShare) -
         image[OWNED_KEY] = True
         image[TEXTURES_KEY] = []
         share.add(image)
+    elif TEXTURES_KEY not in image:
+        image[FAKE_USER_KEY] = image.use_fake_user
     records = [dict(record) for record in image.get(TEXTURES_KEY, [])]
     image[TEXTURES_KEY] = [*records, texture_record(texture, model, index)]
     # why: a texture no material draws with has no user, and Blender saves no orphans.
@@ -76,4 +80,7 @@ def clear_images() -> None:
         if image.get(OWNED_KEY):
             bpy.data.images.remove(image)
         else:
-            del image[TEXTURES_KEY]
+            image.use_fake_user = bool(image.get(FAKE_USER_KEY, image.use_fake_user))
+            for key in (TEXTURES_KEY, FAKE_USER_KEY):
+                if key in image:
+                    del image[key]

@@ -173,8 +173,10 @@ def test_a_rerun_keeps_the_scene_image_and_drops_only_what_game_made() -> None:
     realise_game([_texture_model("a.kn5", b"tree bytes")])
     assert list(bpy.data.images) == [scene]
     assert len(scene[TEXTURES_KEY]) == 1
+    assert scene.use_fake_user
     clear_game()
     assert TEXTURES_KEY not in scene
+    assert not scene.use_fake_user
     assert list(bpy.data.images) == [scene]
 
 
