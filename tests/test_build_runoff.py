@@ -12,7 +12,7 @@ import pytest
 from builders import DummySpec, MeshSpec, kn5_bytes, package_files, sample_tree, write_folder
 from runoff_builders import square_area, straight_edges
 from stb_plus.build import export_package, from_blender, physics_meshes, prepare, runoff_objects
-from stb_plus.build.export import CSP_ALIASES, hidden_meshes
+from stb_plus.build.export import CSP_ALIASES
 from stb_plus.build.kn5_export import PolishedModel
 from stb_plus.build.kn5_runoff import (
     RUNOFF_GROUP,
@@ -22,6 +22,7 @@ from stb_plus.build.kn5_runoff import (
     with_runoff,
 )
 from stb_plus.build.output_check import material_problems
+from stb_plus.build.package_compose import hidden_meshes
 from stb_plus.build.runoff_check import copy_problems, cover_problems, runoff_problems
 from stb_plus.core import Mesh, Node, load_package, open_source, read_kn5
 from stb_plus.core.source import FolderSource

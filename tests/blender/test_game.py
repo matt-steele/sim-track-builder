@@ -51,11 +51,12 @@ def test_every_fixture_kn5_comes_back_from_the_saved_blend(package: Path, tmp_pa
 def test_game_is_hidden_and_a_second_run_replaces_the_first() -> None:
     models = _models(PACKAGES[0])
     realise_game(models)
-    count = len(bpy.data.objects)
+    blocks = ("objects", "meshes", "materials", "images", "collections")
+    counts = {name: len(getattr(bpy.data, name)) for name in blocks}
     game = realise_game(models)
     assert game.hide_render
     assert game.hide_viewport
-    assert len(bpy.data.objects) == count
+    assert {name: len(getattr(bpy.data, name)) for name in blocks} == counts
     assert len(game_models()) == len(models)
 
 
@@ -116,3 +117,21 @@ def test_realising_refuses_indices_that_are_not_triangles() -> None:
     root = replace(kn5.root, children=(broken,))
     with pytest.raises(ValueError, match="not triangles"):
         realise_game([(file, replace(kn5, root=root))])
+
+
+def test_reading_refuses_a_collection_without_a_record() -> None:
+    realise_game(_models(PACKAGES[0])[:1])
+    bpy.data.collections[GAME].children.link(bpy.data.collections.new("stray"))
+    with pytest.raises(ValueError, match="have no kn5 record"):
+        game_models()
+
+
+def test_realising_refuses_an_index_past_the_vertices() -> None:
+    file, kn5 = _models(PACKAGES[0])[0]
+    node = next(n for n, _ in kn5.root.walk() if n.mesh is not None)
+    assert node.mesh is not None
+    indices = node.mesh.indices.copy()
+    indices[0] = len(node.mesh.vertices)
+    broken = replace(node, mesh=replace(node.mesh, indices=indices))
+    with pytest.raises(ValueError, match="outside its vertices"):
+        realise_game([(file, replace(kn5, root=replace(kn5.root, children=(broken,))))])
