@@ -1,0 +1,9 @@
+# Import: every packet input in the scene
+
+- **2026-12-18: Curves are Blender curves objects (poly) with named point attributes.** Alternatives: mesh polylines, legacy curve objects. Why: native Geometry Nodes input with per-point attributes; legacy curves hold no custom attributes. Note: set_types(POLY), since a hand-made curve_type attribute crashes Blender 5.2 on save.
+- **2026-12-18: Each object keeps its document item as JSON in stb_record, plus stb_id and stb_kind; per-point arrays become attributes.** Alternatives: native ID property dicts (lossy for nulls and mixed lists). Why: lossless and simple to read back.
+- **2026-12-18: Kerbs, walls and tree bands are curves along the centreline samples in their sRange, at their side's road edge plus offsetM or fromRoadM; no range means the whole lap.** Alternatives: empties at start and end only. Why: later node-group stages sweep along them.
+- **2026-12-18: Structures are box empties at the box centre sized width x depth x height; terrain points are spheres of their radius.** Alternative: placeholder meshes. Why: nothing renders or bakes, the box is still visible and editable.
+- **2026-12-18: Heightmap is a packed float image; the aerial photo is referenced, never packed; a missing or broken one is a reported problem, never an error.** Why: packet images are transient inputs; next-best data rule.
+- **2026-12-18: Unused fields come from a hand-kept READERS table (field to first reading stage), shown in the report (source.unusedFields) and the scene property stb_unused_fields.** Alternative: trace reads at run time. Why: simple and reviewable; a stage that starts reading a field adds one line.
+- **2026-12-18: STB source is visible in the viewport and excluded from render.** Why: bakes, snapshots and the Game export stay unchanged, so packages are byte-identical (checked by test_scene_export).

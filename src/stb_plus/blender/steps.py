@@ -3,12 +3,12 @@
 `run` (the headless build, `scripts/blender/build.sh`) runs every step in a loop;
 the panel (`addon.py`) runs one step per timer tick so the viewport fills as it goes.
 Steps: read the export, plan (outside-Blender logic, with the person's choices),
-empty the scene, the road and the editor's meshes, kerbs and barriers, terrain,
-run-off, scatter, props, the AO bake into the road atlas, compose the finished kn5
-models and realise them in the Game collection, save, reopen and check (reading Game
-back), then write the polished AC package beside the `.blend` from that Game
-collection and check it. Like the
-`.blend`, the package folder is replaced on every run.
+empty the scene, import every document input into the STB source collection, the
+road and the editor's meshes, kerbs and barriers, terrain, run-off, scatter, props,
+the AO bake into the road atlas, compose the finished kn5 models and realise them in
+the Game collection, save, reopen and check (reading Game back), then write the
+polished AC package beside the `.blend` from that Game collection and check it. Like
+the `.blend`, the package folder is replaced on every run.
 """
 
 from __future__ import annotations
@@ -33,6 +33,7 @@ from stb_plus.blender.pipeline import (
     populate,
     verify,
 )
+from stb_plus.blender.source import add_source
 from stb_plus.build import (
     WearExtras,
     check_choices,
@@ -49,6 +50,7 @@ from stb_plus.build import (
 )
 from stb_plus.core import load_package, open_source
 from stb_plus.panel import Step, StepRunner
+from stb_plus.source import source_scene
 
 CLEARED = ("objects", "meshes", "materials", "images", "collections", "node_groups")
 """`bpy.data` collections emptied when the panel starts a build in the open file."""
@@ -100,6 +102,13 @@ def _scene(state: BuildState) -> None:
     for name in CLEARED:
         blocks = getattr(bpy.data, name)
         bpy.data.batch_remove(list(blocks))
+
+
+def _source(state: BuildState) -> None:
+    """Every document input in the STB source collection, with its ids."""
+    scene = source_scene(state.values["document"], state.options.document.parent)
+    add_source(scene)
+    state.values["source_summary"] = scene.summary()
 
 
 def _road(state: BuildState) -> None:
@@ -175,6 +184,7 @@ def _export(state: BuildState) -> None:
         "kn5From": GAME,
         "export": export.as_dict(),
         "terrain": terrain_report(plan.terrain, export.problems),
+        "source": values["source_summary"],
         "problems": state.problems,
         "passed": plan.conform.passed and not state.problems and export.passed,
         "seconds": round(time.monotonic() - state.started, 1),
@@ -187,6 +197,7 @@ BUILD_STEPS: tuple[Step[BuildState], ...] = (
     Step("read", "Reading the editor's export", _read, background=True),
     Step("plan", "Planning road, kerbs, run-off, scatter and props", _plan, background=True),
     Step("scene", "Emptying the scene", _scene),
+    Step("source", "Importing the editor's inputs", _source),
     Step("road", "Road and the editor's meshes", _road),
     Step("edges", "Kerbs and barriers", lambda s: edges.add_edges(s.values["plan"]), "edges"),
     Step("terrain", "Terrain", _terrain, "terrain"),
