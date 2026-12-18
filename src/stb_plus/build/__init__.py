@@ -4,6 +4,16 @@ Public entry point of the `build` category; no Blender dependency.
 """
 
 from stb_plus.build.axes import from_blender, to_blender
+from stb_plus.build.barrier_frames import (
+    PLACED_CONTRACT,
+    PLACED_OUTPUTS,
+    SWEPT_CONTRACT,
+    SWEPT_OUTPUTS,
+    part_values,
+)
+from stb_plus.build.barrier_parts import SECTIONS, SweptPart
+from stb_plus.build.barrier_reads import PlacedRead, SweptRead
+from stb_plus.build.barriers import BarrierFrame
 from stb_plus.build.choices import (
     AUTO,
     MAX_EROSION,
@@ -11,7 +21,6 @@ from stb_plus.build.choices import (
     STAGES,
     BuildChoices,
     ChoiceError,
-    ChoiceLists,
     check_choices,
     choice_lists,
     chosen_document,
@@ -19,7 +28,7 @@ from stb_plus.build.choices import (
     terrain_options,
     without_stages,
 )
-from stb_plus.build.conform import DEFAULT_TOLERANCE_M, ConformReport, conform
+from stb_plus.build.conform import ConformReport, conform
 from stb_plus.build.dressing import road_edges, track_dressing
 from stb_plus.build.edge_check import edge_problems
 from stb_plus.build.edge_detail import (
@@ -31,7 +40,7 @@ from stb_plus.build.edge_detail import (
 )
 from stb_plus.build.edge_look import EDGE_MATERIALS, EdgeLook
 from stb_plus.build.edge_look import tile_m as edge_tile_m
-from stb_plus.build.edges import EDGE_SURFACES, EdgeBuild, build_edges, with_kerbs
+from stb_plus.build.edges import EdgeBuild, build_edges, with_barriers, with_kerbs
 from stb_plus.build.export import (
     ExportOptions,
     ExportReport,
@@ -50,7 +59,6 @@ from stb_plus.build.kerb_frames import (
 from stb_plus.build.kerbs import KerbRead
 from stb_plus.build.kn5_edges import EDGE_GROUP, with_edges
 from stb_plus.build.kn5_export import (
-    REPLACED_SURFACES,
     PolishedModel,
     hide_meshes,
     polished_models,
@@ -60,10 +68,8 @@ from stb_plus.build.kn5_export import (
 )
 from stb_plus.build.kn5_props import with_props
 from stb_plus.build.kn5_road import ROAD_GROUP, chunk_node_name, road_group
-from stb_plus.build.kn5_runoff import RUNOFF_GROUP, runoff_areas, with_runoff
 from stb_plus.build.kn5_scatter import scatter_licences, with_scatter
 from stb_plus.build.kn5_terrain import TERRAIN_GROUP, with_terrain
-from stb_plus.build.markings import Markings, road_markings
 from stb_plus.build.output_check import output_problems
 from stb_plus.build.package_compose import (
     ComposedPackage,
@@ -82,23 +88,20 @@ from stb_plus.build.plan import (
     KN5_NAME_TAG,
     BuildPlan,
     MeshData,
-    edge_objects,
     prepare,
     props_objects,
     scatter_objects,
     shown_visuals,
 )
 from stb_plus.build.props_look import PropsLook, blended, props_look
-from stb_plus.build.road import COLUMNS, RoadGrid, chunk_rows, grid_faces, left_vector, road_grid
-from stb_plus.build.road_atlas import ATLAS_PX, RoadAtlas, Strip, road_atlas
+from stb_plus.build.road import RoadGrid, chunk_rows, grid_faces, left_vector, road_grid
+from stb_plus.build.road_atlas import ATLAS_PX, RoadAtlas, road_atlas
 from stb_plus.build.road_look import (
-    DEFAULT_PACK,
     STOCK_SHADERS,
     RoadLook,
     WearExtras,
     default_look,
     licence_files,
-    road_material,
     road_textures,
     worn_look,
 )
@@ -111,26 +114,19 @@ from stb_plus.build.scatter_terrain import (
 )
 from stb_plus.build.terrain_check import terrain_problems, terrain_report
 from stb_plus.build.terrain_plan import (
-    TerrainPart,
-    painted_part,
     prepare_terrain,
     scene_terrain_sources,
     terrain_licences,
     terrain_objects,
     terrain_sources,
 )
-from stb_plus.build.wear_loads import Drive, LoadField
-from stb_plus.build.wear_maps import NEUTRAL, WEAR_PX, WearMaps, road_wear
+from stb_plus.build.wear_maps import NEUTRAL, WearMaps
 
 __all__ = [
     "ATLAS_PX",
     "AUTO",
-    "COLUMNS",
-    "DEFAULT_PACK",
-    "DEFAULT_TOLERANCE_M",
     "EDGE_GROUP",
     "EDGE_MATERIALS",
-    "EDGE_SURFACES",
     "KERB_CONTRACT",
     "KERB_MATERIAL",
     "KERB_OUTPUTS",
@@ -138,22 +134,23 @@ __all__ = [
     "MAX_EROSION",
     "MAX_SEED",
     "NEUTRAL",
+    "PLACED_CONTRACT",
+    "PLACED_OUTPUTS",
     "RELIEF_CONTRACT",
     "RELIEF_GROUP",
-    "REPLACED_SURFACES",
     "ROAD_GROUP",
-    "RUNOFF_GROUP",
+    "SECTIONS",
     "STAGES",
     "STOCK_SHADERS",
+    "SWEPT_CONTRACT",
+    "SWEPT_OUTPUTS",
     "TERRAIN_GROUP",
-    "WEAR_PX",
+    "BarrierFrame",
     "BuildChoices",
     "BuildPlan",
     "ChoiceError",
-    "ChoiceLists",
     "ComposedPackage",
     "ConformReport",
-    "Drive",
     "EdgeBuild",
     "EdgeDetail",
     "EdgeLook",
@@ -162,17 +159,16 @@ __all__ = [
     "GroundExtras",
     "KerbFrame",
     "KerbRead",
-    "LoadField",
-    "Markings",
     "MeshData",
     "PhysicsMesh",
+    "PlacedRead",
     "PolishedModel",
     "PropsLook",
     "RoadAtlas",
     "RoadGrid",
     "RoadLook",
-    "Strip",
-    "TerrainPart",
+    "SweptPart",
+    "SweptRead",
     "WearExtras",
     "WearMaps",
     "blended",
@@ -187,7 +183,6 @@ __all__ = [
     "contract_differences",
     "default_look",
     "driving_surface",
-    "edge_objects",
     "edge_problems",
     "edge_tile_m",
     "export_package",
@@ -201,7 +196,7 @@ __all__ = [
     "licence_files",
     "load_edge_detail",
     "output_problems",
-    "painted_part",
+    "part_values",
     "passthrough_problems",
     "physics_manifest",
     "physics_meshes",
@@ -218,12 +213,8 @@ __all__ = [
     "road_grid",
     "road_group",
     "road_look",
-    "road_markings",
-    "road_material",
     "road_model",
     "road_textures",
-    "road_wear",
-    "runoff_areas",
     "runoff_objects",
     "scatter_licences",
     "scatter_objects",
@@ -241,11 +232,11 @@ __all__ = [
     "to_blender",
     "track_dressing",
     "track_scatter",
+    "with_barriers",
     "with_edges",
     "with_kerbs",
     "with_props",
     "with_road",
-    "with_runoff",
     "with_scatter",
     "with_terrain",
     "with_terrain_scatter",

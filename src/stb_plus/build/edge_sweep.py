@@ -41,16 +41,25 @@ def limit_reach(base: np.ndarray, out: np.ndarray, offsets: np.ndarray) -> int:
     column reaching past `REACH_SHARE` of the way there is pulled back to that point,
     so the strip narrows instead of folding. Returns how many offsets were shortened.
     """
+    reach = station_reach(base, out)
+    across = offsets[:, :, 0]
+    over = across > reach[:, None]
+    across[over] = np.broadcast_to(reach[:, None], across.shape)[over]
+    return int(over.sum())
+
+
+def station_reach(base: np.ndarray, out: np.ndarray) -> np.ndarray:
+    """How far outward each station's section may reach before it meets a neighbour's.
+
+    `np.inf` where nothing limits it (straights, the outside of bends).
+    """
     reach = np.full(len(base), np.inf)
     for i in range(len(base) - 1):
         meet = _meeting(base[i], out[i], base[i + 1], out[i + 1])
         if meet is not None:
             reach[i] = min(reach[i], meet[0] * REACH_SHARE)
             reach[i + 1] = min(reach[i + 1], meet[1] * REACH_SHARE)
-    across = offsets[:, :, 0]
-    over = across > reach[:, None]
-    across[over] = np.broadcast_to(reach[:, None], across.shape)[over]
-    return int(over.sum())
+    return reach
 
 
 def _meeting(

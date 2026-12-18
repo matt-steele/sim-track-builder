@@ -174,22 +174,6 @@ def painted_visuals(visual: list[MeshData], marks: MarksSplit) -> list[MeshData]
     return [v for v in visual if v.name not in hidden] + kept
 
 
-def edge_objects(plan: BuildPlan) -> list[MeshData]:
-    """The plan's kerbs and barriers as meshes to create, in Blender space."""
-    if plan.edges is None:
-        return []
-    return [
-        MeshData(
-            edge.name,
-            to_blender(edge.positions),
-            edge.triangles,
-            edge.uvs,
-            {"stb_role": "edge", "stb_element": edge.element, "stb_material": edge.material},
-        )
-        for edge in plan.edges.meshes
-    ]
-
-
 def scatter_objects(plan: BuildPlan) -> list[MeshData]:
     """The plan's merged scatter meshes as meshes to create, in Blender space."""
     if plan.scatter is None:

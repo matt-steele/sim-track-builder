@@ -1,8 +1,8 @@
 """The kerbs and barriers in the `.blend`: their collection, objects and materials.
 
-The barriers are one object per mesh, ready from `stb_plus.build.edge_objects` with
-their UVs already scaled to the edges pack; the kerbs are made by the kerb node group
-(`blender.kerbs`), and `edge_step` runs both. Each material shows the same pack textures the kn5
+The kerbs are made by the kerb node group (`blender.kerbs`) and the barriers by the
+barrier groups (`blender.barriers`), one object each per kerb and wall part; `edge_step`
+runs both. Each material shows the same pack textures the kn5
 embeds: the diffuse as base colour (and alpha for the chain-link fence), the normal
 map as normals. DDS textures use DirectX conventions, so the material flips v (DDS
 rows run top down) and the normal map's green channel (Blender expects OpenGL).
@@ -16,8 +16,7 @@ from pathlib import Path
 import bpy
 
 from stb_plus.blender.materials import flat
-from stb_plus.blender.objects import collection, mesh_object
-from stb_plus.build import EDGE_MATERIALS, KERB_MATERIAL, BuildPlan, EdgeLook, edge_objects
+from stb_plus.build import EDGE_MATERIALS, BuildPlan, EdgeLook
 
 COLLECTION = "STB edges"
 """Collection holding the kerbs and barriers."""
@@ -29,33 +28,33 @@ MATTE = 0.85
 """Roughness of matte materials (concrete, painted kerb, rubber)."""
 KERB_PREFIX = "stb_kerb_"
 """Name prefix of each kerb object (`blender.kerbs`); the rest is the document kerb's id."""
+BARRIER_PREFIX = "stb_barrier_"
+"""Name prefix of each barrier part object (`blender.barriers`): then the wall id and part."""
 IMAGE_PREFIX = "stb_edge_"
 """Prefix of every image and material this module makes."""
 
 
-def add_edges(plan: BuildPlan) -> list[bpy.types.Object]:
-    """Creates an object for every edge mesh of the plan, each with its pack material."""
-    target = collection(COLLECTION)
-    objects = []
-    look = plan.edges.look if plan.edges else None
-    for data in edge_objects(plan):
-        obj = mesh_object(data, target)
-        obj.data.materials.append(material_for(data.tags["stb_material"], look))
-        objects.append(obj)
-    return objects
+def barrier_name(element: str, part: str) -> str:
+    """The object name of wall `element`'s `part` (no suffix for a one-part wall)."""
+    return BARRIER_PREFIX + element + (f"_{part}" if part else "")
 
 
 def missing(plan: BuildPlan) -> list[str]:
-    """Edge objects of the plan that the open file does not have.
+    """Kerb and barrier objects the plan's frames call for that the open file does not have.
 
-    A kerb's meshes are read back from its kerb object, so that object is what is looked for.
+    Their meshes are read back from these objects, so a planned one that is missing
+    would ship nothing; the read-back reports count it too (`unread`).
     """
-    wanted = {
-        KERB_PREFIX + str(data.tags["stb_element"])
-        if data.tags["stb_material"] == KERB_MATERIAL
-        else data.name
-        for data in edge_objects(plan)
-    }
+    edges = plan.edges
+    wanted: list[str] = []
+    if edges is not None and edges.kerb_plan is not None:
+        wanted += [KERB_PREFIX + frame.element for frame in edges.kerb_plan.frames]
+    if edges is not None and edges.barrier_plan is not None:
+        wanted += [
+            barrier_name(planned.element, part.part)
+            for planned in edges.barrier_plan.frames
+            for part in planned.parts
+        ]
     return [
         f"edge object {name} missing"
         for name in sorted(wanted)

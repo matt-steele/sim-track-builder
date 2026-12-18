@@ -2,12 +2,13 @@
 
 `build_edges` is the one call the build plan makes. It plans the kerbs on the
 conformed road and the KERB physics (their frames, `kerb_frames`: the `.blend`'s kerb
-node group builds the meshes, and `with_kerbs` takes them back with their fit report),
-builds the barriers on the physics walls, and works out which KERB and WALL physics
-meshes the new meshes cover: only those are hidden (by their render flags, Matt's
+node group builds the meshes, and `with_kerbs` takes them back with their fit report)
+and the barriers on the physics walls (`barriers`: the barrier groups build them, and
+`with_barriers` takes them back). Once the meshes are back it works out which KERB and
+WALL physics meshes they cover: only those are hidden (by their render flags, Matt's
 decision), so a physics mesh with no visual replacement (the editor's boundary walls,
-or the editor's kerbs when no scene built new ones) keeps drawing. Barrier UVs are
-scaled to the edges pack here; the kerb group writes its own scaled.
+or the editor's kerbs and walls when no scene built new ones) keeps drawing. The
+groups write their UVs already scaled to the edges pack.
 """
 
 from __future__ import annotations
@@ -17,9 +18,10 @@ from typing import Any
 
 import numpy as np
 
-from stb_plus.build.barriers import BarrierReport, build_barriers
+from stb_plus.build.barrier_reads import BarrierRead, fit_barriers
+from stb_plus.build.barriers import BarrierPlan, BarrierReport, barrier_plan
 from stb_plus.build.edge_frames import track_of
-from stb_plus.build.edge_look import EdgeLook, default_edge_look, edge_licence_files, textured
+from stb_plus.build.edge_look import EdgeLook, default_edge_look, edge_licence_files
 from stb_plus.build.edge_mesh import EdgeMesh
 from stb_plus.build.kerb_frames import KerbPlan, kerb_plan
 from stb_plus.build.kerbs import KerbRead, KerbReport, fit_kerbs
@@ -49,6 +51,8 @@ class EdgeBuild:
     `look` is the pack the meshes' UVs are scaled to; None only when there are none to
     build. `kerb_plan` holds the kerbs' frames for the node group; `kerbs` is their fit
     report once `with_kerbs` has taken the built kerbs back (None until then).
+    `barrier_plan` holds the walls' frames for the barrier groups; `barriers` is their
+    fit report, which `with_barriers` completes with the parts the scene did not build.
     """
 
     meshes: list[EdgeMesh]
@@ -57,6 +61,7 @@ class EdgeBuild:
     hidden: tuple[str, ...]
     look: EdgeLook | None = None
     kerb_plan: KerbPlan | None = None
+    barrier_plan: BarrierPlan | None = None
 
     def problems(self) -> list[str]:
         """Reasons the edges fail their checks (a fit report that did not pass)."""
@@ -77,27 +82,30 @@ class EdgeBuild:
 def build_edges(
     document: dict[str, Any], road: RoadGrid, physics: list[PhysicsMesh], tolerance_m: float
 ) -> EdgeBuild:
-    """The document's kerbs planned and walls built against the conformed `road` and `physics`."""
+    """The document's kerbs and walls planned against the conformed `road` and `physics`."""
     # Step 1: the kerbs' frames, laid on the KERB physics in the scene (none without it).
     track = track_of(document)
     kerbs = document.get("kerbs", [])
     has_kerb_physics = any(m.surface == KERB_SURFACE for m in physics)
     kerb_frames = kerb_plan(kerbs, track, road, tolerance_m) if kerbs and has_kerb_physics else None
-    # Step 2: barriers on the physics walls.
-    meshes: list[EdgeMesh] = []
-    barrier_report = None
+    # Step 2: the walls' frames on the physics walls.
     walls = document.get("walls", [])
-    if walls:
-        meshes, barrier_report = build_barriers(walls, track, wall_lines(physics))
-    # Step 3: the physics walls the barriers cover, which the export hides.
-    hidden = covered_walls(meshes, physics)
-    # Step 4: UVs from metres to each material's texture repeat.
-    look = default_edge_look() if meshes or kerb_frames else None
-    if look is not None:
-        meshes = [textured(mesh, look) for mesh in meshes]
-    return EdgeBuild(
-        meshes, None, barrier_report, tuple(sorted(hidden)), look, kerb_frames
-    )  # fmt: skip
+    barriers = barrier_plan(walls, track, wall_lines(physics)) if walls else None
+    report = barriers.report if barriers is not None else None
+    # Step 3: the pack the groups draw with, when there is anything to build.
+    look = default_edge_look() if barriers is not None or kerb_frames else None
+    return EdgeBuild([], None, report, (), look, kerb_frames, barriers)
+
+
+def with_barriers(
+    edges: EdgeBuild, reads: list[BarrierRead], physics: list[PhysicsMesh]
+) -> EdgeBuild:
+    """`edges` with the barriers the scene built: their meshes, report and covered walls."""
+    if edges.barrier_plan is None:
+        return edges
+    meshes, report = fit_barriers(edges.barrier_plan, reads)
+    hidden = sorted({*edges.hidden, *covered_walls(meshes, physics)})
+    return replace(edges, meshes=edges.meshes + meshes, barriers=report, hidden=tuple(hidden))
 
 
 def with_kerbs(edges: EdgeBuild, reads: list[KerbRead], physics: list[PhysicsMesh]) -> EdgeBuild:

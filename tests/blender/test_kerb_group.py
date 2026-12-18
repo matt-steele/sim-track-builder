@@ -25,7 +25,7 @@ from stb_plus.build import (
     to_blender,
 )
 from stb_plus.build.edge_look import default_edge_look, tile_m
-from stb_plus.build.edge_mesh import EdgeMesh
+from stb_plus.build.kerb_frames import KerbPlan
 
 STATIONS = 9
 """Stations along each test kerb, 1 m apart."""
@@ -179,17 +179,12 @@ def test_kerb_objects_are_found_and_named_in_the_check() -> None:
     assert kerb_physics().objects.keys() == ["1KERB0"]
     _built(_frame("k7"))
     assert [read.element for read in read_kerbs()] == ["k7"]
-    meshes = [
-        EdgeMesh(name, element, material, np.zeros((3, 3)), np.zeros((3, 2)), np.array([[0, 1, 2]]))
-        for name, element, material in (
-            ("polish_kerb_k7_0", "k7", "polish_kerb"),
-            ("polish_barrier_w1_0", "w1", "polish_concrete"),
-        )
-    ]
-    edges = EdgeBuild(meshes, None, None, (), default_edge_look())
+    frames = (_frame("k7"), _frame("k8"))
+    edges = EdgeBuild([], None, None, (), default_edge_look(), KerbPlan(frames, 2, 0.01))
     plan = BuildPlan([], [], [], None, None, None, edges=edges)  # type: ignore[arg-type]
-    # The kerb's meshes come from its kerb object, which exists; the barrier's object does not.
-    assert missing(plan) == ["edge object polish_barrier_w1_0 missing"]
+    # A kerb's meshes come from its kerb object: k7's exists, k8's does not.
+    assert missing(plan) == ["edge object stb_kerb_k8 missing"]
+    assert missing(replace(plan, edges=None)) == []
 
 
 def test_relief_tiles_are_hidden_after_the_bake() -> None:

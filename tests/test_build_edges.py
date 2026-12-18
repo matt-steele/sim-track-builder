@@ -5,17 +5,18 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
+from barrier_scene import scene_reads, with_scene_barriers
 from builders import DummySpec, MeshSpec, kn5_bytes, package_files, sample_tree, write_folder
 from stb_plus.build import (
     EDGE_GROUP,
     EdgeBuild,
     build_edges,
     edge_check,
-    edge_objects,
     edge_problems,
     export_package,
     physics_meshes,
     prepare,
+    with_barriers,
     with_edges,
     with_kerbs,
 )
@@ -25,7 +26,7 @@ from stb_plus.build.edge_look import (
     edge_licence_files,
     edge_material,
     edge_textures,
-    textured,
+    tile_m,
 )
 from stb_plus.build.edge_mesh import EdgeMesh
 from stb_plus.build.edges import covered_kerbs, covered_walls, uncovered_area
@@ -79,18 +80,30 @@ def _edge_document():
     return document
 
 
-def test_prepare_plans_kerbs_that_only_the_scene_builds(tmp_path):
+def with_scene_edges(plan, package):
+    """`plan` with its barriers, then its kerbs, as the scene's node groups build them."""
+    return with_scene_kerbs(with_scene_barriers(plan, package), package)
+
+
+def test_prepare_plans_kerbs_and_barriers_that_only_the_scene_builds(tmp_path):
     edges = prepare(_edge_document(), _package(tmp_path)).edges
-    # The kerb is a frame for the .blend's kerb group: no mesh, no report, nothing hidden yet.
-    assert [m.name for m in edges.meshes] == ["polish_barrier_w1_0"]
+    # Frames for the .blend's groups: no mesh and nothing hidden yet; the walls' fit is known.
+    assert edges.meshes == []
     assert [f.element for f in edges.kerb_plan.frames] == ["k1"]
-    assert edges.kerbs is None
+    assert [f.element for f in edges.barrier_plan.frames] == ["w1"]
+    assert (edges.kerbs, edges.barriers.passed, edges.hidden) == (None, True, ())
     assert with_kerbs(replace(edges, kerb_plan=None), [], []) == replace(edges, kerb_plan=None)
+    bare = replace(edges, barrier_plan=None)
+    assert with_barriers(bare, [], []) == bare
+    # A planned wall the scene did not build fails the edges.
+    unbuilt = with_barriers(edges, [], [])
+    assert unbuilt.barriers.unread == 1
+    assert unbuilt.problems() == [f"barriers do not fit the physics walls: {unbuilt.barriers}"]
 
 
 def test_prepare_builds_kerbs_and_barriers_and_names_what_they_cover(tmp_path):
     package = _package(tmp_path)
-    plan = with_scene_kerbs(prepare(_edge_document(), package), package)
+    plan = with_scene_edges(prepare(_edge_document(), package), package)
     edges = plan.edges
     assert [m.name for m in edges.meshes] == ["polish_barrier_w1_0", "polish_kerb_k1_0"]
     assert edges.kerbs.passed
@@ -98,9 +111,6 @@ def test_prepare_builds_kerbs_and_barriers_and_names_what_they_cover(tmp_path):
     # The kerb covers only part of its 10 m physics strip, the wall only part of its own.
     assert edges.hidden == ()
     assert edges.problems() == []
-    objects = edge_objects(plan)
-    assert [o.tags["stb_material"] for o in objects] == ["polish_concrete", "polish_kerb"]
-    assert objects[1].vertices[:, 2].max() == pytest.approx(0.0, abs=1e-9)  # Blender z up
     assert edges.look is not None
 
 
@@ -108,7 +118,7 @@ def test_physics_the_edges_cover_is_hidden(tmp_path):
     short_kerb = replace(KERB, name="2KERB1")
     short_kerb.positions = [[1, 0, 3.0], [7, 0, 3.0], [7, 0, 1.8], [1, 0, 1.8]]
     package = _package(tmp_path, extra=[short_kerb, _wall_spec("2WALL1", x=(1, 7))])
-    plan = with_scene_kerbs(prepare(_edge_document(), package), package)
+    plan = with_scene_edges(prepare(_edge_document(), package), package)
     assert plan.edges.hidden == ("2KERB1", "2WALL1")
 
 
@@ -117,7 +127,6 @@ def test_no_kerbs_or_walls_build_nothing(tmp_path):
     plan = prepare(_document(), package)
     assert plan.edges.meshes == []
     assert (plan.edges.kerbs, plan.edges.barriers, plan.edges.hidden) == (None, None, ())
-    assert edge_objects(replace(plan, edges=None)) == []
 
 
 def test_kerbs_without_kerb_physics_are_not_built(tmp_path):
@@ -140,7 +149,7 @@ def test_failed_fits_are_problems():
 
 def test_uncovered_area_measures_the_triangles_left_bare(tmp_path):
     package = _package(tmp_path)
-    plan = with_scene_kerbs(prepare(_edge_document(), package), package)
+    plan = with_scene_edges(prepare(_edge_document(), package), package)
     (kerb,) = [m for m in physics_meshes(package) if m.surface == "KERB"]
     kerbs = [m for m in plan.edges.meshes if m.name.startswith("polish_kerb_")]
     assert covered_kerbs(kerbs, [kerb]) == []
@@ -154,7 +163,7 @@ def test_uncovered_area_measures_the_triangles_left_bare(tmp_path):
 
 def _written(tmp_path, document, package):
     source = FolderSource(tmp_path / "demo")
-    plan = with_scene_kerbs(prepare(document, package), package)
+    plan = with_scene_edges(prepare(document, package), package)
     report = export_package(plan, package, source, tmp_path / "out")
     return report, load_package(open_source(report.folder))
 
@@ -283,14 +292,17 @@ def test_edge_textures_load_once_per_role_and_licence_is_named():
     names = [t.name for t in edge_textures(look, ["polish_steel", "polish_fence", "polish_steel"])]
     assert names == ["polish_steel_diff.dds", "polish_steel_nm.dds", "polish_fence_diff.dds"]
     assert list(edge_licence_files(look)) == ["LICENSES/tier2_edges.txt"]
-    assert textured(_edge("polish_fence"), look).uvs.max() == pytest.approx(1.0 / 0.5)
+    assert tile_m(look, "polish_fence") == pytest.approx(0.5)  # the groups' UV repeat
     material = edge_material(look, "polish_kerb")
     assert material.shader == "ksPerPixelNM"
     assert material.sampler_slots == {"txDiffuse": 0, "txNormal": 1}
 
 
-def test_build_edges_alone_reports_hidden_sorted(tmp_path):
+def test_build_edges_alone_hides_nothing_until_the_scene_builds(tmp_path):
     package = _package(tmp_path, extra=[_wall_spec("2WALL1", x=(1, 7))])
     plan = prepare(_edge_document(), package)
-    edges = build_edges(_edge_document(), plan.grid, physics_meshes(package), 0.02)
-    assert edges.hidden == ("2WALL1",)
+    meshes = physics_meshes(package)
+    edges = build_edges(_edge_document(), plan.grid, meshes, 0.02)
+    assert edges.hidden == ()
+    built = with_barriers(edges, scene_reads(edges.barrier_plan), meshes)
+    assert built.hidden == ("2WALL1",)

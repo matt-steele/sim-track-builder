@@ -19,7 +19,7 @@ from typing import Any
 
 import numpy as np
 
-from stb_plus.build.edge_mesh import EdgeMesh
+from stb_plus.build.barriers import keepout_points
 from stb_plus.build.edges import EdgeBuild
 from stb_plus.build.editor_trees import band_lookup, band_mix_lookup
 from stb_plus.build.physics import PhysicsMesh
@@ -50,11 +50,11 @@ def track_dressing(
     """
     # Step 1: one site, with the built kerbs and barriers kept clear like walls; the
     # service roads are laid on it, then kept clear like any other surface.
-    bare = scatter_site(grid, meshes, None, edges.meshes if edges else None)
+    barriers = keepout_points(edges.barrier_plan) if edges else None
+    bare = scatter_site(grid, meshes, None, barriers)
     service = build_service(
         RouteSite(road_edges(grid), grid.closed, bare.ground, bare.keepout, bare.walls), grid.s
     )
-    barriers = edges.meshes if edges else None
     verge = with_keepout(verge_site(grid, meshes, bare, barriers), service.triangles)
     sites = Sites(with_keepout(bare, service.triangles), verge)
     props = build_props(document, grid.s, road_edges(grid), sites)
@@ -85,7 +85,7 @@ def marshal_posts(props: PropsBuild) -> Posts:
 
 
 def verge_site(
-    grid: RoadGrid, meshes: list[PhysicsMesh], bare: Site, barriers: list[EdgeMesh] | None
+    grid: RoadGrid, meshes: list[PhysicsMesh], bare: Site, barriers: np.ndarray | None
 ) -> Site:
     """`bare` as braking boards see it: the `VERGE_SURFACES` meshes are ground, not keep-out."""
     # Step 1: the site again without those meshes, so they leave the keep-out.

@@ -14,7 +14,6 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from stb_plus.build.edge_mesh import EdgeMesh
 from stb_plus.build.physics import PhysicsMesh
 from stb_plus.build.road import RoadGrid
 from stb_plus.core import triangles_of
@@ -58,13 +57,14 @@ def scatter_site(
     grid: RoadGrid,
     meshes: list[PhysicsMesh],
     extras: GroundExtras | None = None,
-    barriers: list[EdgeMesh] | None = None,
+    barriers: np.ndarray | None = None,
 ) -> Site:
     """The site for the conformed road `grid` and the package's physics `meshes`.
 
     `extras` adds ground beyond the editor's (the terrain) and its land cover.
-    `barriers` are the built kerb and barrier meshes: tyre stacks and fence posts can
-    stand off the physics wall line, so their vertices are kept clear like the walls.
+    `barriers` are (k, 2) plan points over the planned barriers (`keepout_points`):
+    tyre stacks and fence posts stand off the physics wall line, so they are kept
+    clear like the walls.
     """
     ground = [_triangles(m) for m in meshes if m.surface in GROUND_SURFACES]
     if extras is not None:
@@ -77,7 +77,7 @@ def scatter_site(
         keepout=GroundProbe(_stack(keepout)),
         edges=edges,
         edge_s=np.concatenate([grid.s, grid.s]),
-        walls=np.concatenate([wall_points(_stack(walls)), barrier_points(barriers or [])]),
+        walls=np.concatenate([wall_points(_stack(walls)), barrier_points(barriers)]),
         classes_at=extras.classes_at if extras else None,
         landforms_at=extras.landforms_at if extras else None,
     )
@@ -86,7 +86,7 @@ def scatter_site(
 def track_scatter(
     grid: RoadGrid,
     meshes: list[PhysicsMesh],
-    barriers: list[EdgeMesh] | None = None,
+    barriers: np.ndarray | None = None,
     extras: GroundExtras | None = None,
 ) -> ScatterBuild:
     """The scatter of an untagged track placed on the built track.
@@ -96,11 +96,10 @@ def track_scatter(
     return regional_scatter((), scatter_site(grid, meshes, extras, barriers))
 
 
-def barrier_points(barriers: list[EdgeMesh]) -> np.ndarray:
-    """(k, 2) plan points of every edge mesh vertex, one per WALL_SNAP_M cell."""
-    if not barriers:
+def barrier_points(points: np.ndarray | None) -> np.ndarray:
+    """(k, 2) of the barriers' plan `points`, one per WALL_SNAP_M cell."""
+    if points is None or not len(points):
         return np.zeros((0, 2))
-    points = np.concatenate([mesh.positions[:, [0, 2]] for mesh in barriers])
     _, first = np.unique(np.round(points / WALL_SNAP_M), axis=0, return_index=True)
     return np.asarray(points[np.sort(first)])
 
