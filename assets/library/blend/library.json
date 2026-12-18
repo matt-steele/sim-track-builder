@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "file": "stb_bake_slots.blend",
+  "blender": "5.2.6 LTS",
+  "sha256": "7639838927fa2ee26fa812d0f1f10e3a19f125a5515281ea5ac52378b8de38a8",
+  "groups": {
+    "stb_slots_ksMultilayer_fresnel_nm": [
+      {
+        "name": "txDiffuse",
+        "kind": "RGBA",
+        "low": 0.0,
+        "high": 1.0,
+        "default": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "txMask",
+        "kind": "RGBA",
+        "low": 0.0,
+        "high": 1.0,
+        "default": [
+          1.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "name": "txMaskAlpha",
+        "kind": "VALUE",
+        "low": 0.0,
+        "high": 1.0,
+        "default": [
+          0.0
+        ]
+      }
+    ],
+    "stb_slots_ksPerPixelMultiMap_NMDetail": [
+      {
+        "name": "txDiffuse",
+        "kind": "RGBA",
+        "low": 0.0,
+        "high": 1.0,
+        "default": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "txDiffuseAlpha",
+        "kind": "VALUE",
+        "low": 0.0,
+        "high": 1.0,
+        "default": [
+          0.0
+        ]
+      },
+      {
+        "name": "txNormal",
+        "kind": "RGBA",
+        "low": 0.0,
+        "high": 1.0,
+        "default": [
+          0.5,
+          0.5,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "txMaps",
+        "kind": "RGBA",
+        "low": 0.0,
+        "high": 1.0,
+        "default": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    ],
+    "stb_slots_ksPerPixelNM": [
+      {
+        "name": "txDiffuse",
+        "kind": "RGBA",
+        "low": 0.0,
+        "high": 1.0,
+        "default": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "txDiffuseAlpha",
+        "kind": "VALUE",
+        "low": 0.0,
+        "high": 1.0,
+        "default": [
+          1.0
+        ]
+      },
+      {
+        "name": "txNormal",
+        "kind": "RGBA",
+        "low": 0.0,
+        "high": 1.0,
+        "default": [
+          0.5,
+          0.5,
+          1.0,
+          1.0
+        ]
+      }
+    ]
+  },
+  "templates": {
+    "stb_template_ksMultilayer_fresnel_nm": "ksMultilayer_fresnel_nm",
+    "stb_template_ksPerPixelMultiMap_NMDetail": "ksPerPixelMultiMap_NMDetail",
+    "stb_template_ksPerPixelNM": "ksPerPixelNM"
+  }
+}

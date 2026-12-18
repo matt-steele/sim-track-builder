@@ -4,13 +4,11 @@
 
 **Tickets:** T-117.
 
-**Stack:** #128, #135, #140 (merged), PR 4 (this branch), PR 5 (library, next).
+**Stack:** #128, #135, #140, #143 (merged), PR 5 (library, this branch).
 
 ## What changed
 
 ## Status
-
-## Next
 
 ## What exists (PR 1 of 3)
 
@@ -54,11 +52,18 @@
 - #140's reviewer notes: the compose step's normal-map path is `bake.models_with_normals` (unit-tested); `scatter_assets.bake_detail` now turns green round with the flipped v (test bakes one surface both ways; decision logged); normal maps stay BC1 (BC3's colour block is the same; decision logged).
 - Previews (`blender/preview.py`) light with `add_sun(document_sun(document))`, rendered; the `.blend`'s lamp stays hidden from renders.
 
-## Next (PR 5)
+## What exists (PR 5 of 5)
 
-1. Library: slots groups and materials saved to a versioned .blend in one binaries area (NFR-24), contract check on the file in CI.
-2. The terrain's scene material reads the painted mask and macro from their BC3/BC1 DDS, so the bake re-encodes decoded texels (generation loss). Feed `blender/terrain.py`'s images from the uncompressed paint (the scene builders' owner, T-133's area).
-3. Rebuild `tier2_scatter_desert`'s rock normal with the fixed `bake_detail` (needs the scans).
-4. Matt's AC window: which way AC1 reads a normal map's green (our maps lean green towards +v of the kn5 UVs); the frame rate on low versus high.
-5. The old AO bake could use `as_one`. First users of `tag_low`: kerbs, barriers and props with high-resolution sources (other slices).
-6. Size beyond the bakes: the 49 MB of meshes and the non-baked textures (duplicate textures in the kn5: paved and service detail, steel) belong to compose and the dressing stages.
+- Library (NFR-24): `assets/library/blend/stb_bake_slots.blend` holds every stock shader's slots group and a template material (`stb_template_<shader>`: the group wired to the output); `library.json` beside it records the version (`LIBRARY_VERSION`), the Blender that wrote it, the file's sha256, each group's inputs and each template's shader.
+- Builds append from it (`blender/slots_library.py`): `slots_group` is `library_group` (appended once, checked against the contract, refused if it drifts); `slots_material` copies the template. Nothing builds a slots group at run time any more; `blender/slots_build.py` writes the file, run by `scripts/assets/build_blend_library.sh` (raise `LIBRARY_VERSION` first).
+- Checks: the `library` gate runs `stb_plus.bake.library_problems` (hash, version, contracts, templates) without Blender; `tests/blender/test_slots_library.py` opens the committed file and reads each group's real inputs, and writes a fresh library and checks it.
+- No change to the package: the groups are the same graphs.
+
+## Next
+
+1. The terrain's scene material reads the painted mask and macro from their BC3/BC1 DDS, so the bake re-encodes decoded texels (generation loss). Feed `blender/terrain.py`'s images from the uncompressed paint (the scene builders' owner, T-133's area).
+2. Rebuild `tier2_scatter_desert`'s rock normal with the fixed `bake_detail` (needs the scans).
+3. Matt's AC window: which way AC1 reads a normal map's green (our maps lean green towards +v of the kn5 UVs); the frame rate on low versus high.
+4. The old AO bake could use `as_one`. First users of `tag_low`: kerbs, barriers and props with high-resolution sources (other slices).
+5. Size beyond the bakes: the 49 MB of meshes and the non-baked textures (duplicate textures in the kn5: paved and service detail, steel) belong to compose and the dressing stages.
+6. Other node groups (the edges' `STB Edge Relief`, built at run time in `blender/edge_relief.py`) can move into the same binaries area the same way; their owners' slices.
