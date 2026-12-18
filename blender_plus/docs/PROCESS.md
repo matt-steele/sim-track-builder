@@ -1,5 +1,7 @@
 # How the project runs: the operating rulebook
 
+> **Deprecated (18 Dec 2026, Matt).** Kept as history from before the merge. The root `CLAUDE.md`, its skills in `.claude/skills/` and `claude_log/` govern Track Polish work now; do not follow or extend this file.
+
 This file is the one home of every operating rule: threads, limits, models, review, delivery and tracking. Each number is stated here and nowhere else; other files link here. Read **Every thread** plus your role's section (the coordinator names the role in a thread's first message).
 
 ## Where rules live, and which wins

@@ -23,8 +23,34 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # A pull request that changes only notes, top-level docs or Track Polish skips every job
+  # below (scripts/lib/areas.sh, RUST_UNREAD). A skipped job satisfies a required check.
+  # The two matrix jobs skip step by step instead: a matrix job skipped whole reports its
+  # name unexpanded ("Test (${{ matrix.os }})"), which leaves the required check waiting.
+  changes:
+    name: Rust code changed
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.areas.outputs.rust }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Full history, so the branch can be compared with where it left its base.
+          fetch-depth: 0
+      - id: areas
+        env:
+          # Pull requests are compared with their base branch. Pushes to main and manual
+          # runs have no base, so they always run everything.
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'none' }}
+        run: |
+          rust="$(scripts/changed-areas.sh --rust "$BASE")"
+          echo "Rust checks needed: $rust"
+          echo "rust=$rust" >> "$GITHUB_OUTPUT"
+
   lint:
     name: Format, clippy and file size
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -43,6 +69,8 @@ jobs:
 
   coverage:
     name: Every function tested (coverage)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -58,6 +86,8 @@ jobs:
     # Libre read them, and deliberately broken copies must be caught. Findings appear as
     # annotations, and the job summary shows a table per track.
     name: AC1 export validator
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -87,6 +117,8 @@ jobs:
     # that look wrong fail even when every unit test passes. To accept an intended change,
     # run scripts/goldens.sh request <pr>, then adopt <pr> (see crates/README.md).
     name: Visual checks (Godot renders)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -114,20 +146,28 @@ jobs:
         # No macOS on pull requests (see the top of this file).
         exclude:
           - os: ${{ github.event_name == 'pull_request' && 'macos-latest' || 'none' }}
+    needs: changes
     runs-on: ${{ matrix.os }}
     # macOS is for Matt's test builds, not a release target, and GitHub's macOS
     # runners are often short of capacity, so a macOS failure must not block a PR.
     continue-on-error: ${{ matrix.os == 'macos-latest' }}
     steps:
-      - uses: actions/checkout@v7
-      - run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo test --workspace
+      - if: needs.changes.outputs.rust == 'true'
+        uses: actions/checkout@v7
+      - if: needs.changes.outputs.rust == 'true'
+        run: rustup toolchain install
+      - if: needs.changes.outputs.rust == 'true'
+        uses: Swatinem/rust-cache@v2
+      - if: needs.changes.outputs.rust == 'true'
+        run: cargo test --workspace
       # Smoke test: the exporter binary starts and reports its version.
-      - run: cargo run --quiet --bin stb-export
+      - if: needs.changes.outputs.rust == 'true'
+        run: cargo run --quiet --bin stb-export
       # Ready-made exporter per platform, downloadable from the run's Artifacts for testing.
-      - run: cargo build --release --bin stb-export
-      - uses: actions/upload-artifact@v7
+      - if: needs.changes.outputs.rust == 'true'
+        run: cargo build --release --bin stb-export
+      - if: needs.changes.outputs.rust == 'true'
+        uses: actions/upload-artifact@v7
         with:
           name: stb-export-${{ runner.os }}
           path: |
@@ -146,6 +186,7 @@ jobs:
         # No macOS on pull requests (see the top of this file).
         exclude:
           - os: ${{ github.event_name == 'pull_request' && 'macos-latest' || 'none' }}
+    needs: changes
     runs-on: ${{ matrix.os }}
     # macOS is for test builds only, as above.
     continue-on-error: ${{ matrix.os == 'macos-latest' }}
@@ -153,12 +194,17 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v7
-      - run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-      - name: Build the Rust extension
+      - if: needs.changes.outputs.rust == 'true'
+        uses: actions/checkout@v7
+      - if: needs.changes.outputs.rust == 'true'
+        run: rustup toolchain install
+      - if: needs.changes.outputs.rust == 'true'
+        uses: Swatinem/rust-cache@v2
+      - if: needs.changes.outputs.rust == 'true'
+        name: Build the Rust extension
         run: scripts/build-godot.sh release
-      - name: Download Godot
+      - if: needs.changes.outputs.rust == 'true'
+        name: Download Godot
         id: godot
         # Version and checksums are pinned in scripts/godot/pins.env, and an empty platform
         # means this runner's. A plain assignment keeps the script's exit status, so a
@@ -166,14 +212,16 @@ jobs:
         run: |
           bin="$(scripts/fetch-godot.sh "" godot-app)"
           echo "bin=$bin" >> "$GITHUB_OUTPUT"
-      - name: Smoke test (load the extension, edit, export, check files)
+      - if: needs.changes.outputs.rust == 'true'
+        name: Smoke test (load the extension, edit, export, check files)
         # A script error leaves Godot running, so cap the time. The runner also fails on any
         # SCRIPT ERROR or engine error line, since Godot prints those and still exits 0 (B-10).
         timeout-minutes: 5
         run: |
           mkdir smoke-out
           scripts/run-godot-tests.sh "${{ steps.godot.outputs.bin }}" smoke "$PWD/smoke-out"
-      - name: GDScript unit tests (every script function, NFR-10)
+      - if: needs.changes.outputs.rust == 'true'
+        name: GDScript unit tests (every script function, NFR-10)
         timeout-minutes: 5
         run: |
           scripts/run-godot-tests.sh "${{ steps.godot.outputs.bin }}" unit
@@ -181,11 +229,12 @@ jobs:
       # 50 ms (best of 10): over that warns, over 150 ms fails. Timed on Linux only, so
       # one runner type sets the numbers.
       - name: Edit time budget (T-161)
-        if: runner.os == 'Linux'
+        if: needs.changes.outputs.rust == 'true' && runner.os == 'Linux'
         timeout-minutes: 5
         run: |
           scripts/time-edit.sh "${{ steps.godot.outputs.bin }}"
-      - name: Assemble a runnable bundle
+      - if: needs.changes.outputs.rust == 'true'
+        name: Assemble a runnable bundle
         run: |
           mkdir -p bundle/godot-app
           cp -r godot bundle/project
@@ -200,7 +249,8 @@ jobs:
             chmod +x bundle/run.sh
             tar -czf bundle.tar.gz bundle
           fi
-      - uses: actions/upload-artifact@v7
+      - if: needs.changes.outputs.rust == 'true'
+        uses: actions/upload-artifact@v7
         with:
           name: sim-track-builder-${{ runner.os }}
           path: |

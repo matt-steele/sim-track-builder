@@ -1,4 +1,9 @@
-# Decision log
+# Decision log (frozen 18 Dec 2026)
+
+**New decisions go in the slice's own file, `claude_log/decisions/<slice slug>.md`**, written with
+`scripts/slice.sh decision "<Feature>: <outcome>" "<choice>.** Alternatives: ... Why: ..."`. One file per
+slice stops parallel slices from conflicting here (40 catch-up merges did since 15 Dec). Matt chose this
+on 18 Dec. `scripts/context.sh <word>` searches both. Nothing more is added below.
 
 Reversible choices threads made on their own, for Matt to review. Newest last.
 Format: date, decision, why, and how to reverse it.

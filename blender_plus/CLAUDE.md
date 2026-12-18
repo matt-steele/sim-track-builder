@@ -4,18 +4,20 @@ Track Polish (`blender_plus/` in the Sim Track Builder repository; merged on 18 
 
 ## Start here
 
-Read `docs/PROCESS.md` (the operating rulebook: "Every thread" plus your role's section; it also says which file wins when two disagree). Read the dev bible, `docs/DEV-STANDARDS.md`, by the section your task needs; `docs/CONTEXT.md` for AC formats. Then:
-
-```sh
-../scripts/context.sh Track Polish   # the repository's rules plus only the log lines on your topic (run from the repository root)
-```
+The root `CLAUDE.md` governs this folder too: its flow for a slice, PR scripts, reviewer hand-off and
+`claude_log/` (Matt, 18 Dec 2026: the Track Polish process docs are deprecated). `docs/PROCESS.md`,
+`docs/CONTEXT.md`, `docs/BRIEF.md`, the `docs/DEV-STANDARDS.md` copy, `log/` and `scripts/deliver.sh` are kept
+only as history: do not follow them or add to them. Slice notes and decisions go in `claude_log/`, PRs
+open with the root `scripts/open-pr.sh`, and `../scripts/context.sh Track Polish` (from the repository
+root: `scripts/context.sh Track Polish`) reads the log on a topic. This file keeps what is specific to
+the Python and Blender code: its layout, code chores, CI rules, hard rules and architecture. Format
+details for AC are in `docs/KN5-GAPS.md` and `claude_log/AC1_FORMAT_NOTES.md`.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
 | `contract/` | The pin (`PIN.json`, pointing at `docs/schema/`), the example document and the fixtures (`.stbtrack` sources and AC export zips, built from STB at the commit in `PIN.json`). Never edit the schema here. |
-| `.claude/skills/` | Project skills that name the chore commands: `ship-pr` (dev thread), `review-merge` (reviewer), `deliver-slice` (batch wrap-up). They name commands; the rules are in `docs/PROCESS.md`. |
 | `src/stb_plus/cli.py` | `stb-plus validate`, `stb-plus inspect`, `stb-plus export`, `stb-plus compat` and `stb-plus ingest`. |
 | `scripts/blender/` | `pins.env` (pinned Blender and checksum), `fetch.sh`, `build.sh`, `snapshot.sh`, `preview.sh`, `ui.sh`/`ui.bat` (Blender with the Track Polish panel) and their Blender entry scripts. |
 | `assets/packs/` | Style packs (CC0 textures), each with its licence file and `pack.json`; checked by `scripts/checks/licences.py`, rebuilt by `scripts/assets/build_pack.py`. |
@@ -23,8 +25,8 @@ Read `docs/PROCESS.md` (the operating rulebook: "Every thread" plus your role's 
 | `assets/library/` | The asset library: `catalogue.json` of material recipes and its CC0 packs (`packs/`); checked by `scripts/checks/library.py` and the licence check. Research behind it in `docs/reference/`. |
 | `profiles/` | One compatibility profile per loader (`ac1.json`, `formula_libre.json`): what it reads, each value marked `confirmed` or not. |
 | `scripts/` | Chores and repository checks (`scripts/checks/`). |
-| `docs/decisions/` | Reversible choices, one file per slice: date, choice, alternatives, why (the repository's `claude_log/DECISIONS.md` is the live log). |
-| `log/slices/`, `log/threads/`, `log/qa/` | One note per slice; handoff notes for standing roles; QA reports. |
+| `docs/decisions/` | Reversible choices made before the merge, one file per slice (history; new ones follow the root flow). |
+| `log/slices/`, `log/threads/`, `log/qa/` | Deprecated history (slice notes, handoff notes, QA reports from before the merge). New notes go in `claude_log/`. |
 
 The categories under `src/stb_plus/` are not listed here (a table here conflicted on every merge): read each folder's `__init__.py` docstring. Each folder is a category with one public entry point (its `__init__.py`); import from that, never from another category's internal files.
 
@@ -35,7 +37,6 @@ The categories under `src/stb_plus/` are not listed here (a table here conflicte
 | Set up | `python -m pip install -e ".[dev]"` (Python version in `.python-version`) |
 | Run every CI gate before pushing | `scripts/check-all.sh` (`--fast` skips tests, `--list` lists gates) |
 | Slices, decisions, PRs and reviews | The repository's own scripts from the root (`scripts/slice.sh`, `scripts/open-pr.sh`, `scripts/pr-stack.sh`, `scripts/context.sh`); the root `CLAUDE.md` table is the one list. This folder no longer has its own copies (TP-139). |
-| Deliver the batch (wrap-up thread only: build from main, zip, copy, record; `--renders` adds pictures) | `scripts/deliver.sh "<Feature>: <outcome>" --to /mnt/project-files/ [--fixture cholla]` (about 4 min; fixtures in `scripts/deliver.json`) |
 | Validate a document | `stb-plus validate path/to/doc.json` |
 | Summarise an export | `stb-plus inspect contract/fixtures/ac-export/cholla_ridge_ac.zip` |
 | Export the polished AC package | `stb-plus export DOC.json PACKAGE.zip out/` (writes and checks `out/<track id>/`; refuses an existing folder unless `--replace`) |
@@ -77,4 +78,5 @@ Numbered so code and tests can cite them ("hard rule 3"); `docs/SCOPE-RULES.md` 
 
 ## Flow for a slice
 
-`docs/PROCESS.md`, "Dev thread" (skill `ship-pr`). Merge commits only.
+The root `CLAUDE.md` flow and the `ship-slice` skill (`.claude/skills/` at the repository root). The
+`blender` gate of the root `scripts/check-all.sh` runs this folder's gates. Merge commits only.
