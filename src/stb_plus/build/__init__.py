@@ -63,6 +63,7 @@ from stb_plus.build.physics import (
     physics_meshes,
 )
 from stb_plus.build.plan import (
+    KN5_NAME_TAG,
     BuildPlan,
     MeshData,
     edge_objects,
@@ -114,6 +115,7 @@ __all__ = [
     "EDGE_GROUP",
     "EDGE_MATERIALS",
     "EDGE_SURFACES",
+    "KN5_NAME_TAG",
     "MAX_EROSION",
     "MAX_SEED",
     "NEUTRAL",

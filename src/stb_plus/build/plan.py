@@ -20,6 +20,7 @@ from stb_plus.build.edges import EdgeBuild, build_edges
 from stb_plus.build.editor_trees import TREES_PREFIX, replaces_editor_trees
 from stb_plus.build.kerb_composite import with_editor_kerbs
 from stb_plus.build.kn5_marks import MarksSplit, marks_split
+from stb_plus.build.kn5_road import chunk_node_name
 from stb_plus.build.kn5_runoff import runoff_areas
 from stb_plus.build.markings import Markings, road_markings
 from stb_plus.build.physics import (
@@ -49,6 +50,8 @@ if TYPE_CHECKING:
 
 ROAD_NAME_FORMAT = "road_{:03d}"
 """Object name of each road chunk."""
+KN5_NAME_TAG = "stb_kn5_name"
+"""Tag naming the kn5 node a scene mesh draws, when its object has another name."""
 
 
 UV_COLUMNS = slice(6, 8)
@@ -120,7 +123,7 @@ def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
                 to_blender(grid.positions[chunk].reshape(-1, 3)),
                 faces,
                 grid.uvs[chunk].reshape(-1, 2),
-                {"stb_role": "road", "stb_chunk": str(index)},
+                {"stb_role": "road", "stb_chunk": str(index), KN5_NAME_TAG: chunk_node_name(index)},
             )
         )
     # Step 3: physics meshes exactly as read, tagged with their record hash.

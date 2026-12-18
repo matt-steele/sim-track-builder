@@ -56,6 +56,8 @@ def realise_game(models: Sequence[tuple[str, Kn5]]) -> bpy.types.Collection:
     # Step 2: one child collection per kn5, holding its materials and nodes; its textures
     # are images shared with the scene, or with an earlier kn5, where the bytes match.
     share = ImageShare()
+    # why: world matrices are stale until updated (the AO bake moves the road and back).
+    bpy.context.view_layer.update()
     lenders = scene_meshes(set())
     for order, (file, kn5) in enumerate(models):
         part = collection(f"{GAME}: {file}", game)

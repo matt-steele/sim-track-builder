@@ -15,8 +15,9 @@ from mathutils import Vector
 
 from stb_plus.blender.game import GAME, clear_game, realise_game
 from stb_plus.blender.game_images import OWNED_KEY, TEXTURES_KEY
-from stb_plus.blender.game_meshes import FRAME_KEY, blender_frame
+from stb_plus.blender.game_meshes import FRAME_KEY, blender_frame, fan_corners
 from stb_plus.blender.game_read import game_models
+from stb_plus.build import KN5_NAME_TAG
 from stb_plus.core import Kn5, Node, Texture, load_package, open_source, write_kn5
 from stb_plus.scene import split_vertices
 
@@ -246,3 +247,73 @@ def test_clearing_game_hands_a_lent_mesh_back_unmarked() -> None:
     assert FRAME_KEY not in scene.data
     assert "kn5_normal" not in scene.data.attributes
     assert scene.data.materials[0].name == "scene look"
+
+
+def test_a_physics_mesh_lends_too() -> None:
+    file, kn5, node = _first_mesh(PACKAGES[0])
+    assert node.mesh is not None
+    positions = split_vertices(node.mesh.vertices)["position"]
+    scene = _lender(node.name, positions, np.asarray(node.mesh.indices, dtype=np.int32))
+    scene["stb_role"] = "physics"
+    realise_game([(file, kn5)])
+    assert scene.data.users == 2
+    assert scene.data[FRAME_KEY] == "blender"
+
+
+def _quad_model() -> tuple[str, Kn5, np.ndarray, np.ndarray]:
+    """A kn5 holding one mesh of two quads cut as fans, its positions and its quads."""
+    file, kn5, node = _first_mesh(PACKAGES[0])
+    assert node.mesh is not None
+    quads = np.array([[0, 1, 2, 3], [1, 4, 5, 2]], dtype=np.int32)
+    triangles = np.concatenate([quads[:, [0, 1, 2]], quads[:, [0, 2, 3]]], axis=1).ravel()
+    vertices = np.random.default_rng(3).normal(size=(6, 11)).astype(np.float32)
+    vertices[0, 2] = 0.0  # why: turns into -0.0 in Blender's frame, which must come back as 0.0
+    mesh = replace(node.mesh, vertices=vertices, indices=triangles.astype(np.uint16), material_id=0)
+    quad_node = replace(node, name="polish_road_000", mesh=mesh, children=())
+    return file, replace(kn5, root=replace(kn5.root, children=(quad_node,))), vertices, quads
+
+
+def test_a_quad_scene_mesh_named_by_its_tag_is_lent_and_reads_back_exactly(
+    tmp_path: Path,
+) -> None:
+    file, model, vertices, quads = _quad_model()
+    data = bpy.data.meshes.new("road_000")
+    turned = blender_frame(vertices[:, 0:3])
+    data.from_pydata(turned.tolist(), [], quads.tolist())
+    data.vertices.foreach_set("co", turned.ravel())
+    data.materials.append(bpy.data.materials.new("asphalt"))
+    scene = bpy.data.objects.new("road_000", data)
+    scene[KN5_NAME_TAG] = "polish_road_000"
+    scene.location.z = 7.45e-10  # why: what the AO bake's lift and drop can leave behind
+    bpy.context.scene.collection.objects.link(scene)
+    realise_game([(file, model)])
+    assert data.users == 2
+    assert data[FRAME_KEY] == "blender"
+    _saved_and_reopened(tmp_path)
+    ((_, read),) = game_models()
+    assert write_kn5(read) == write_kn5(model)
+
+
+def test_a_scene_mesh_out_of_place_is_not_lent() -> None:
+    file, kn5, node = _first_mesh(PACKAGES[0])
+    assert node.mesh is not None
+    positions = split_vertices(node.mesh.vertices)["position"]
+    scene = _lender(node.name, positions, np.asarray(node.mesh.indices, dtype=np.int32))
+    scene.location.z = 1e-3
+    realise_game([(file, kn5)])
+    assert scene.data.users == 1
+
+
+def test_fans_cut_every_face_from_its_first_corner() -> None:
+    totals = np.array([3, 4, 5])
+    corners = np.array([7, 8, 9, 0, 1, 2, 3, 4, 5, 6, 10, 11])
+    assert fan_corners(totals, corners).reshape(-1, 3).tolist() == [
+        [7, 8, 9],
+        [0, 1, 2],
+        [0, 2, 3],
+        [4, 5, 6],
+        [4, 6, 10],
+        [4, 10, 11],
+    ]
+    with pytest.raises(ValueError, match="fewer than three"):
+        fan_corners(np.array([2]), np.array([0, 1]))

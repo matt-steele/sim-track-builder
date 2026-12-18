@@ -4,7 +4,8 @@ The mirror of `game.realise_game`: each child collection of Game is one kn5, its
 textures the packed images that list it (`game_images.served`) and its materials the
 Blender materials recorded for that file, in their recorded order, and its node tree
 the objects' parents. What Blender holds is what is exported: a mesh's vertices,
-triangles and point attributes from the mesh itself, its material from the object's slot.
+triangles and point attributes from the mesh itself (a lent scene mesh's faces cut into
+fans, `game_meshes`), its material from the object's slot.
 """
 
 from __future__ import annotations
@@ -16,7 +17,13 @@ import numpy as np
 
 from stb_plus.blender.game import ATTRIBUTES, GAME, TRIANGLE
 from stb_plus.blender.game_images import served
-from stb_plus.blender.game_meshes import BLENDER_FRAME, FRAME_KEY, kn5_frame
+from stb_plus.blender.game_meshes import (
+    BLENDER_FRAME,
+    FRAME_KEY,
+    fan_corners,
+    kn5_frame,
+    mesh_corners,
+)
 from stb_plus.core import Kn5, Mesh, Node
 from stb_plus.scene import (
     RECORD_KEY,
@@ -84,13 +91,13 @@ def _model(part: bpy.types.Collection) -> tuple[str, Kn5]:
 def _mesh(obj: bpy.types.Object, head: dict[str, object], index: dict[str, int]) -> Mesh:
     """The kn5 mesh of a mesh object: its vertices, triangles, attributes and material."""
     data = obj.data
-    # Step 1: triangles only, as the kn5 holds them.
-    totals = np.empty(len(data.polygons), dtype=np.int32)
-    data.polygons.foreach_get("loop_total", totals)
-    if np.any(totals != TRIANGLE):
+    lent = data.get(FRAME_KEY) == BLENDER_FRAME
+    # Step 1: triangles, as the kn5 holds them; a lent scene mesh's faces cut into fans.
+    totals, indices = mesh_corners(data)
+    if lent and np.any(totals != TRIANGLE):
+        indices = fan_corners(totals, indices)
+    elif np.any(totals != TRIANGLE):
         raise ValueError(f"mesh {obj.name!r} has faces that are not triangles")
-    indices = np.empty(len(data.loops), dtype=np.int32)
-    data.loops.foreach_get("vertex_index", indices)
     # Step 2: positions from the mesh, the other parts from their point attributes.
     count = len(data.vertices)
     parts = {"position": np.empty(count * 3, dtype=np.float32)}
@@ -102,7 +109,7 @@ def _mesh(obj: bpy.types.Object, head: dict[str, object], index: dict[str, int])
         parts[part] = np.empty(count * POINT_WIDTH[part], dtype=np.float32)
         attribute.data.foreach_get("vector", parts[part])
     shaped = {part: values.reshape(count, -1) for part, values in parts.items()}
-    if data.get(FRAME_KEY) == BLENDER_FRAME:
+    if lent:
         shaped["position"] = kn5_frame(shaped["position"])
     # Step 3: the material from the object's first slot (a lent mesh's is the object's).
     material = obj.material_slots[0].material if len(obj.material_slots) else None
