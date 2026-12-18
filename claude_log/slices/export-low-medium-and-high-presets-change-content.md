@@ -2,17 +2,19 @@
 
 **Done when:** Low, Medium and High export visibly different scatter, and each passes a budget measured from real exports
 
-**Status:** <in progress | merged (PRs #N, #N)>: write "merged" in the slice's last PR, so no docs PR follows the merge
+**Status:** merged (PR #475)
 
 ## What exists now
 
-<A few lines a later thread needs: what the feature does, where the code lives
-(modules, scripts, tests), and how it is saved or exported.>
+Each preset in `blender_plus/presets/presets.json` has a `scatterDensity` (Low 0.35, Medium 0.7, High 1.0),
+parsed and checked in `presets/config.py` (`Preset.scatter_density`, above 0 and at most 1). `build/choices.py`
+passes it to `placed`, which hands it to `build_scatter` and `place` in `scatter/`; it thins the same candidates,
+so Low is a subset of High. On the Cholla fixture without terrain, drawn triangles are 531k, 725k and 883k.
+Budgets in the file are measured from those exports (Kunos publishes no AC1 limits) and stay unconfirmed (NFR-8).
+The editor passes `--preset low|medium|high` (already on `stb-plus export` and `build.sh`).
 
 ## Follow-ups
 
-- <Anything left open, or "None".>
-
-## State
-
-Open PR (1/1). Added `scatterDensity` to every preset and thread it through `placed`, `build_scatter`, `place`. Budgets re-measured. Follow-ups: a `kn5` size row in the budget report and a road-texture budget (rest of TP-112); budgets measured with terrain and the Blender bake once Blender is allowed in CI; NFR-8 GPU measurement. Editor wiring flag: `--preset low|medium|high` (already exists on `stb-plus export` and `build.sh`).
+- A kn5 size row in the budget report and a road-texture budget (rest of TP-112).
+- Re-measure budgets with terrain and the Blender bake once Blender can run in CI.
+- NFR-8: confirm budgets on a mid-range GPU, then set `budgetsConfirmed`.
