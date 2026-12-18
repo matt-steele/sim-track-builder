@@ -22,7 +22,7 @@ GOOD = frozenset({"success", "skipped", "neutral"})
 MERGE_METHOD = "merge"
 """Merge commits only (project rule)."""
 CYCLE_MERGES = 15
-"""Merges after which the reviewer hands over (dev bible, cycling)."""
+"""Matt's merge cap for a reviewer cycle (or ~150k tokens first; docs/PROCESS.md)."""
 MAX_PAGES = 5
 """Pages of closed PRs read when counting merges."""
 HEADER_PREFIXES = ("<!--", "_")

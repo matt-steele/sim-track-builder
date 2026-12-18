@@ -5,6 +5,9 @@ description: Start a slice, log its decisions, open its stacked PRs with the req
 
 # Ship a slice's PRs
 
+The dev thread's rules (PRs per thread, hand-over, who merges) are in `docs/PROCESS.md`,
+"Dev thread". This skill names the commands.
+
 ## Start
 
 ```sh
@@ -65,4 +68,5 @@ to the PR's activity rather than polling. When a PR changes how the pictures loo
 `- [x] Changes the picture` in its body: the visual check then compares with the base
 build, reports the differences and passes (no goldens to remake).
 
-After the stack merges, use the `deliver-slice` skill.
+After the stack merges, resolve the thread. Delivery, tracker and feature doc belong to
+the batch wrap-up thread, not to you.

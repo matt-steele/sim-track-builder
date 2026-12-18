@@ -96,7 +96,9 @@ def add_model(kn5: Kn5, position: tuple[float, float, float], target: Any) -> in
     materials = [material_for(preview_material(m), data, images) for m in kn5.materials]
     meshes = preview_meshes(kn5, position)
     for mesh in meshes:
-        obj = mesh_object(MeshData(mesh.name, mesh.positions, mesh.faces, mesh.uvs), target)
+        obj = mesh_object(
+            MeshData(mesh.name, mesh.positions, mesh.faces, mesh.uvs), target, clean=True
+        )
         obj.data.materials.append(materials[mesh.material])
     return len(meshes)
 

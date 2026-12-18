@@ -16,6 +16,6 @@ Merge after: <!-- #N, or "nothing" -->
 - [ ] Every new function has a doc comment and step comments
 - [ ] Code sits in the right category and uses others only through their entry point
 - [ ] No hard-coded values; no new leaks
-- [ ] Physics meshes untouched; no schema edits (docs/SCOPE-RULES.md)
+- [ ] Physics meshes untouched; no schema edits (CLAUDE.md hard rules 2 and 3)
 - [ ] Self-review for bugs done and findings fixed
 - [ ] Docs, slice note and docs/decisions/ updated as needed

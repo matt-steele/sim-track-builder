@@ -1,15 +1,10 @@
 # Reviewer handoff note
 
-Standing role: review PRs in this repository and merge approved ones in stack order under Matt's standing approval (dev bible, "Pull requests and review"). Dev threads open PRs and fix findings; the reviewer never pushes code to a dev branch and never merges its own PR.
+Standing role: review PRs in this repository and merge approved ones in stack order under Matt's standing approval (`docs/PROCESS.md`, "Reviewer"). Dev threads open PRs and fix findings; the reviewer never pushes code to a dev branch and never merges its own PR.
 
-## Standing rules
+## Rules
 
-- Bug-focused review of each diff against `docs/DEV-STANDARDS.md` and the definition of done; CI green on the exact head; correct base.
-- Merge commits only, pinned to the reviewed head SHA. Merge a stack bottom first; after each merge the next PR is retargeted to `main` (GitHub does this when the base branch auto-deletes).
-- Branches delete themselves on merge (repository setting, on since 2026-12-17).
-- Findings go back to the thread that opened the PR, by PR number, short and id-only. Hold the merge only for real bugs; send non-blocking notes as follow-ups.
-- After merging, check the CI run on `main`.
-- Cycle at 15 merged PRs or about 150k tokens of context, whichever comes first (Matt, 18 Dec): stop merging, finish the review in progress, update this note, hand over.
+The reviewer's rules (wakes, subscriptions, subagent reviews, messages to dev threads, the safety net, the cycle cap) are in `docs/PROCESS.md`, "Reviewer". This note holds state only: the cycle tables, the safety-net task, open items and working tips.
 
 ## Cycle 1 (2026-12-17): 15 merges
 
@@ -133,16 +128,12 @@ Reviews now run in subagents (the diff stays out of your history); you decide an
 | Chores | #126, #127, #134 | #126: `pr.sh` judges only the newest run per check. #127: mypy targets 3.13; `deliver.sh` refuses without the terrain artefact (`--no-terrain`). #134: the Gates job restores the cached Blender (download.blender.org returns 403 to runners). |
 | Bake pipeline (T-117) | #128, #135 | #135: Blender bakes the road's three kn5 atlas textures; `stb-plus export` still ships the composed ones (divergence to log in decisions in 3/3). The byte-identity test is now circular on bake content; `tests/blender/test_bake_road.py` checks content on a synthetic road. |
 
-## Mandatory rules for every cycle (Matt, 17 Dec)
+## Safety net
 
-- Never wait on a dev thread without telling it. On red CI, or when you send a PR back, message the owning thread straight away with the exact failure (thread id is in the PR body's `thread=` link). #103 deadlocked for an hour because cycle 8 only waited.
-- Subscribe to every open PR in the repo, and to each new PR the moment any thread mentions it.
-- On every wake, run `scripts/pr.sh status` first and act on anything green or red before anything else. After a review, merge in the same turn: reviews can run 30 minutes, and PRs queue behind them.
-- Hourly safety net: a scheduled task (cycle 9 created `trig_015QCxxkVCJgYQxTjSrQ5zWP`, hourly at :17, bound to the reviewer session) runs `scripts/pr.sh status` and messages the owner of any red or idle PR. Re-create it for the new reviewer session (`create_trigger`) and delete the old one.
+Cycle 9's task: `trig_015QCxxkVCJgYQxTjSrQ5zWP`, hourly at :17, bound to the reviewer session. Re-create it for the new reviewer session (`create_trigger`) and delete the old one.
 
 ## Open items
 
-- New rules (17 Dec): no 15-minute self-check; you are woken by PR events and dev-thread messages. Review each PR or stack in a subagent (give it the PR number, the standards and the checks to make; no commenting or pushing), then merge, or message the dev thread (find its id in the PR body's `thread=` link). Cycle at 15 merges or about 150k tokens, whichever is first.
 - Open at handoff: none. Bake pipeline 3/3 (T-117) is next from its thread. Check the newest main run after every merge.
 - `scripts/pr.sh merge` waits for `mergeable_state` to settle; if it says `unknown`, retry after about 20 seconds.
 - Run review subagents in a `git worktree` each (never check out in the shared clone) when two run at once.

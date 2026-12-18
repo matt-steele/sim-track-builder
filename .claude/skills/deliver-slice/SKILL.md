@@ -1,6 +1,6 @@
 ---
 name: deliver-slice
-description: After a slice's PRs merge (or after a batch), build the fixtures from main, deliver the zipped AC package (no pictures unless asked) to the project files, then update the tracker and feature doc. Use instead of building, zipping and copying by hand.
+description: Batch wrap-up thread only - after a batch merges, build every fixture from main, deliver the zipped AC packages (no pictures unless asked) to the project files, then update the tracker and feature doc for every slice in the batch. Use instead of building, zipping and copying by hand.
 ---
 
 # Deliver a merged slice
@@ -20,7 +20,7 @@ Matt's rule: deliveries are files only, no pictures. Add `--renders` only when h
 for them (needs EGL: `apt-get install -y libegl1`; adds about 20 minutes).
 
 - `--fixture <name>` picks another fixture from `scripts/deliver.json` (default `cholla`).
-  Deliver every fixture listed there that the slice affects, one run each.
+  Deliver every fixture listed there, one run each (once per batch, `docs/PROCESS.md`).
 - The script refuses when HEAD is not a clean `origin/main`; `--allow-branch` only for a
   preview before merge, and say so in the report.
 - It prints `ok build` (and `ok preview` with `--renders`), the delivery folder, two summary lines and the files.
@@ -61,6 +61,6 @@ requirement IDs it meets, and follow-ups with their ticket ids. Keep it short.
 
 ## 5. Wrap up
 
-Keep the slice note (`log/slices/<slug>.md`) current with the delivered numbers in a
-docs PR from a fresh branch if anything changed. Resolve the thread once every PR is
+Update the batch's slice notes (`log/slices/<slug>.md`) with the delivered numbers in one
+docs PR from a fresh branch if anything changed. Resolve the thread once that PR is
 merged and the delivery is posted.

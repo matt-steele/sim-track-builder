@@ -1,0 +1,34 @@
+{
+  "about": "High-resolution relief baked to each edge material's normal map (Edges and props: baked detail from node groups). One entry per edge material with a txNormal; values are the inputs of the STB Edge Relief node group, in UV units (one unit is one texture tile) and metres.",
+  "reachM": 0.04,
+  "materials": {
+    "polish_kerb": {
+      "Level": 9,
+      "Seams U": 0, "Seams V": 0, "Seam Width": 0.01, "Seam Depth": 0.0,
+      "Flutes U": 0, "Flute Depth U": 0.0,
+      "Flutes V": 16, "Flute Depth V": 0.0015,
+      "Grain Scale": 24.0, "Grain Depth": 0.0025
+    },
+    "polish_concrete": {
+      "Level": 9,
+      "Seams U": 0, "Seams V": 3, "Seam Width": 0.006, "Seam Depth": 0.004,
+      "Flutes U": 0, "Flute Depth U": 0.0,
+      "Flutes V": 0, "Flute Depth V": 0.0,
+      "Grain Scale": 32.0, "Grain Depth": 0.003
+    },
+    "polish_steel": {
+      "Level": 9,
+      "Seams U": 0, "Seams V": 0, "Seam Width": 0.01, "Seam Depth": 0.0,
+      "Flutes U": 0, "Flute Depth U": 0.0,
+      "Flutes V": 0, "Flute Depth V": 0.0,
+      "Grain Scale": 48.0, "Grain Depth": 0.0006
+    },
+    "polish_tyres": {
+      "Level": 9,
+      "Seams U": 0, "Seams V": 4, "Seam Width": 0.035, "Seam Depth": 0.015,
+      "Flutes U": 48, "Flute Depth U": 0.001,
+      "Flutes V": 0, "Flute Depth V": 0.0,
+      "Grain Scale": 16.0, "Grain Depth": 0.0015
+    }
+  }
+}
