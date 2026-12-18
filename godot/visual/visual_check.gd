@@ -1,8 +1,8 @@
 ## Entry point of the visual checks. Needs a rendering driver, so run it under a display
 ## (xvfb in CI), never with `--headless`:
 ##   godot --path godot --rendering-driver opengl3 --script res://visual/visual_check.gd -- \
-##     --golden <dir> --out <dir> [--update] [--ui] [--track <export folder>]...
-## Exits 0 when every picture matches its golden, 1 on any mismatch, 2 on bad arguments.
+##     --base <dir> --out <dir> [--update] [--allow-changes] [--ui] [--track <export folder>]...
+## Exits 0 when every picture matches the base commit's, 1 on any mismatch, 2 on bad arguments.
 extends SceneTree
 
 const AppState := preload("res://ui/app_state.gd")

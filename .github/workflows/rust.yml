@@ -113,21 +113,87 @@ jobs:
 
   visual:
     # Draws the exported tracks and the editor screen in Godot (Compatibility / GLES3, as on
-    # the Mac) and compares them with goldens in godot/tests/golden, so overnight changes
-    # that look wrong fail even when every unit test passes. To accept an intended change,
-    # run scripts/goldens.sh request <pr>, then adopt <pr> (see crates/README.md).
+    # the Mac) and compares them with the same pictures drawn from the base commit, so
+    # changes that look wrong fail even when every unit test passes. No pictures are
+    # committed. A change that alters the picture on purpose ticks "- [x] Changes the
+    # picture" in its PR body: differences are then reported and uploaded as diffs, but pass
+    # (re-run the job after ticking). Main's run keeps its pictures for the PRs that branch
+    # from it; a PR whose base has none (a stacked PR) draws the base commit itself.
     name: Visual checks (Godot renders)
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      # The merge commit's first parent is the base the PR is compared with.
+      - name: Find the base commit
+        id: basesha
+        if: github.event_name == 'pull_request'
+        run: echo "sha=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
+      - name: Pictures of the base commit (kept from main)
+        id: base
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v4
+        with:
+          path: visual-base
+          key: visual-base-${{ steps.basesha.outputs.sha }}
       - uses: ./.github/actions/visual-setup
         id: setup
-      - name: Compare renders with the goldens
+      - name: Check out and build the base commit when no pictures were kept
+        if: github.event_name == 'pull_request' && steps.base.outputs.cache-hit != 'true'
+        env:
+          BASE_SHA: ${{ steps.basesha.outputs.sha }}
+        run: git worktree add base-tree "$BASE_SHA"
+      - uses: ./.github/actions/visual-setup
+        id: base-setup
+        if: github.event_name == 'pull_request' && steps.base.outputs.cache-hit != 'true'
+        with:
+          directory: base-tree
+      # why: a base commit from before this check took pictures in this form is drawn with
+      # the PR's check scripts and Godot visual folder; otherwise with its own.
+      - name: Draw the base commit's pictures
+        if: github.event_name == 'pull_request' && steps.base.outputs.cache-hit != 'true'
+        timeout-minutes: 10
+        env:
+          GODOT_BIN: ${{ steps.base-setup.outputs.godot-bin }}
+        run: |
+          if ! grep -q -- '--base' base-tree/scripts/visual-check.sh; then
+            cp scripts/visual-check.sh base-tree/scripts/visual-check.sh
+            rm -rf base-tree/godot/visual && cp -r godot/visual base-tree/godot/visual
+          fi
+          (cd base-tree && scripts/visual-check.sh "$GODOT_BIN" target/release visual-work)
+          mkdir -p visual-base && cp base-tree/visual-work/out/actual/*.png visual-base/
+      - name: Compare renders with the base commit's
+        if: github.event_name == 'pull_request'
+        timeout-minutes: 10
+        env:
+          GODOT_BIN: ${{ steps.setup.outputs.godot-bin }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # why: read the body now, not from the event, so a re-run sees a box ticked since.
+          allow=()
+          if gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .body | grep -Eqi '^- \[x\] changes the picture'; then
+            allow=(--allow-changes)
+          fi
+          scripts/visual-check.sh "$GODOT_BIN" target/release visual-work --base visual-base "${allow[@]}"
+      # On main the pictures are only drawn (the control must still fail), then kept.
+      - name: Draw main's pictures
+        if: github.event_name != 'pull_request'
         timeout-minutes: 10
         run: scripts/visual-check.sh "${{ steps.setup.outputs.godot-bin }}" target/release visual-work
-      # Actual and diff pictures (differences in red), to see what changed or adopt new goldens.
+      - name: Keep main's pictures for the PRs that branch from it
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: mkdir -p visual-base && cp visual-work/out/actual/*.png visual-base/
+      - uses: actions/cache/save@v4
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        with:
+          path: visual-base
+          key: visual-base-${{ github.sha }}
+      # Actual and diff pictures (differences in red), to see what changed.
       - uses: actions/upload-artifact@v7
         if: always()
         with:

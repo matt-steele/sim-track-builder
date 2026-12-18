@@ -46,7 +46,7 @@ The Blender stage that polishes exports was merged in from `stb-blender_plus` on
 | Log a reversible choice | `scripts/slice.sh decision "<name>" "<choice>.** Alternatives: ... Why: ..."` |
 | Open a PR with the required body parts | `scripts/open-pr.sh --base <branch> --title "<Feature>: <outcome> (1/3): ..." --body body.md --done-when "..." [--after N]` |
 | See where a PR stack stands and what to do next | `scripts/pr-stack.sh status <pr>...` (bottom first) |
-| Accept an intended visual change (goldens) | `scripts/goldens.sh request <pr>`, about 10 minutes later `scripts/goldens.sh adopt <pr>`, look at the pictures, then push |
+| Accept an intended visual change | Tick `- [x] Changes the picture` in the PR body and re-run the visual job; look at the diffs in the `visual-checks` artifact |
 | Time an edit in the editor (best of 10, headless) | `scripts/time-edit.sh <godot> [track.stbtrack]` |
 | Why is CI red? | `scripts/ci-failures.sh <pr>` |
 | Carry a fix up a stack of branches | `scripts/pr-stack.sh sync <branch>...` |
@@ -65,10 +65,10 @@ optional macOS checks, and they refuse unsafe steps (merging a red or stacked PR
   files at most 250 code lines, clippy pedantic, `cargo fmt`. No hard-coded values.
 - Godot bridge files are named `*_api.rs` and only convert types; they are exempt from
   Rust coverage by that name (`scripts/coverage.sh`). Logic goes in engine-free modules.
-- Visual goldens come from CI only. Never commit locally rendered goldens. Take them with
-  `scripts/goldens.sh` (see the table): CI renders to a side branch and you push the commit yourself.
-  Never let a workflow push to a PR branch: GitHub holds that commit's required checks and the PR
-  stays blocked. If a PR is stuck on such a commit, push your next real commit on top of it.
+- No pictures are committed. CI compares the editor and track pictures with the same pictures drawn
+  from the PR's base commit (kept from main, or drawn then for a stacked PR). A change that alters the
+  picture on purpose ticks `- [x] Changes the picture` in its PR body; differences are then reported
+  but pass. The control picture must always fail.
 - Never skip or disable a test to get green.
 - macOS jobs run on main and on a manual run of the Rust workflow, not on pull requests. Runs on main are never cancelled. The legacy web app's jobs are skipped unless web files changed (`scripts/changed-areas.sh`).
 
