@@ -4,7 +4,7 @@
 
 **Tickets:** none.
 
-**Stack:** not opened yet.
+**Stack:** #137 (rulebook), 2/2 (reviewer note to state only).
 
 ## What changed
 
@@ -18,5 +18,5 @@
 
 ## Next
 
-- After #136 merges: trim `log/threads/reviewer.md` to state (its "Mandatory rules" now live in PROCESS.md, Reviewer); older cycles stay in git history.
+- PR 2/2: `log/threads/reviewer.md` holds state only (cycle tables kept as the record); its standing and mandatory rules now live in PROCESS.md, Reviewer.
 - Project instructions: a shorter text that points here was sent to Matt for approval (not in the repo).

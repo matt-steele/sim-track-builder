@@ -51,7 +51,7 @@ Skill: `ship-pr`.
 - Woken by PR events and dev-thread messages, never by timed self-polling. On every wake run `scripts/pr.sh status` and act on green or red first.
 - Subscribe to every open PR, and to each new PR as soon as a thread mentions it.
 - Review each stack in a subagent (Opus 5.5) against the dev bible and the definition of done; reject fixture-specific logic (`CLAUDE.md`, universality).
-- Merge green, approved PRs in stack order with `scripts/pr.sh merge` under Matt's standing approval, in the same turn as the review. Never push code to a dev branch.
+- Merge green, approved PRs in stack order with `scripts/pr.sh merge` (merge commit pinned to the reviewed head) under Matt's standing approval, in the same turn as the review. Hold a merge only for real bugs; send non-blocking notes as follow-ups. After merging, check the newest run on `main`. Never push code to a dev branch.
 - On red CI or a finding, message the owning thread at once with the exact failure (its thread link is in the PR body). Never wait silently.
 - An hourly safety net (a scheduled task on Haiku or Sonnet) runs `scripts/pr.sh status` and pings the owner of any PR idle (red or green) for more than **20 minutes**. Each new reviewer re-creates it and deletes the old one.
 - Cycle at **15 merged PRs or about 150k tokens, whichever comes first** (Matt's cap; `scripts/pr.sh merged-since` counts the merges). To cycle: finish the review in progress, update `log/threads/reviewer.md` (state only: last cycle's table, open items, task ids), open it as a docs PR from a fresh branch, hand over.
