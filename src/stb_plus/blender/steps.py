@@ -21,10 +21,14 @@ from typing import Any
 
 import bpy
 
+from stb_plus.bake import document_sun
 from stb_plus.blender import edges, props, runoff, scatter, terrain, terrain_inputs
-from stb_plus.blender.bake import bake_ao
+from stb_plus.blender.bake import AO_SAMPLES, ATLAS_UV, bake_ao
+from stb_plus.blender.bake_scene import add_sun, baking
+from stb_plus.blender.bake_slots import BakeTarget, bake_slots
 from stb_plus.blender.game import GAME, realise_game
 from stb_plus.blender.game_read import game_models
+from stb_plus.blender.materials import ROAD_SHADER
 from stb_plus.blender.pipeline import (
     HIDDEN_IN_BAKE,
     BuildOptions,
@@ -36,6 +40,7 @@ from stb_plus.blender.pipeline import (
 )
 from stb_plus.blender.source import add_source
 from stb_plus.build import (
+    ATLAS_PX,
     check_choices,
     compose_package,
     planned,
@@ -118,6 +123,9 @@ def _source(state: BuildState) -> None:
     scene = source_scene(state.values["document"], state.options.document.parent)
     add_source(scene)
     state.values["source_summary"] = scene.summary()
+    sun = document_sun(state.values["document"])
+    add_sun(sun)
+    state.values["sun"] = sun.as_dict()
     # why: read here, on Blender's thread; the plan step runs on a worker in the panel.
     state.values["scene_terrain"] = terrain_inputs.read_terrain()
 
@@ -140,10 +148,20 @@ def _runoff(state: BuildState) -> None:
 
 
 def _bake(state: BuildState) -> None:
-    """Bakes AO into the road atlas, with the physics road and kerbs out of the way."""
+    """Bakes AO into the road atlas, then the road material's graph to the kn5's slots.
+
+    The physics road and kerbs are out of the way for the AO. The slots are baked at
+    the wear maps' side (the AO's for an unworn road).
+    """
     values = state.values
+    look = values["look"]
     hidden = [o for o in values["physics"] if o.get("stb_surface") in HIDDEN_IN_BAKE]
-    values["look"] = replace(values["look"], ao=bake_ao(values["road"], hidden))
+    with baking(AO_SAMPLES):
+        ao = bake_ao(values["road"], hidden)
+    side = ATLAS_PX if look.wear is None else look.wear.colour.shape[0]
+    baked = bake_slots(BakeTarget(values["road"], ATLAS_UV, side), ROAD_SHADER)
+    values["look"] = replace(look, ao=ao, baked=baked)
+    values["bake"] = {"road": {"shader": ROAD_SHADER, "side": baked["txDiffuse"].shape[0]}}
 
 
 def _compose(state: BuildState) -> None:
@@ -193,6 +211,8 @@ def _export(state: BuildState) -> None:
         "conform": asdict(plan.conform)
         | {"passed": plan.conform.passed, "problems": plan.conform.problems},
         "kn5From": GAME,
+        "bake": values.get("bake", {}),
+        "sun": values["sun"],
         "export": export.as_dict(),
         "terrain": terrain_report(plan.terrain, export.problems),
         "source": values["source_summary"],

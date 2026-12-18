@@ -14,9 +14,16 @@ import bpy
 import numpy as np
 
 from stb_plus.blender.bake import AO_NODE, ATLAS_UV
+from stb_plus.blender.bake_slots import add_slots_node
 from stb_plus.build import NEUTRAL, RoadLook, WearMaps
 from stb_plus.core import decode_dds
 
+ROAD_SHADER = "ksPerPixelMultiMap_NMDetail"
+"""The stock shader the road's slots are baked for."""
+AO_GAMMA = 2.2
+"""How hard the baked AO darkens the road's colour: the AO is raised to this before it
+multiplies the (linear) colour, which matches the look tuned when the two were
+multiplied as stored bytes."""
 ASPHALT_ROUGHNESS = (0.95, 0.45)
 """Roughness of the road at no gloss and at full gloss (the wear maps' green)."""
 WEAR_IMAGES = {
@@ -68,7 +75,11 @@ def pack_image(look: RoadLook, role: str, colour: bool) -> bpy.types.Image:
 
 
 def asphalt(ao: bpy.types.Image, look: RoadLook, detail_multiplier: float) -> bpy.types.Material:
-    """The road material (see the module note); the AO bake writes through `AO_NODE`."""
+    """The road material (see the module note); the AO bake writes through `AO_NODE`.
+
+    Its slots node (`bake_slots`) is fed the atlas maps the kn5 carries: the wear
+    colour times the AO, the paint as alpha, the wear normal and the maps.
+    """
     material = bpy.data.materials.new("stb_asphalt")
     material.use_nodes = True
     tree = material.node_tree
@@ -84,6 +95,8 @@ def asphalt(ao: bpy.types.Image, look: RoadLook, detail_multiplier: float) -> bp
     detail = _image_node(tree, pack_image(look, "detail", True), scale)
     ao_node = _image_node(tree, ao, atlas)
     ao_node.name = AO_NODE
+    # why: the AO is coarser than the wear maps; its edge texels are held, not wrapped.
+    ao_node.extension = "EXTEND"
     wear = look.wear or _neutral_wear()
     colour = _image_node(tree, array_image(WEAR_IMAGES["colour"], wear.colour, True), atlas)
     # The paint (wear alpha) draws its own colour: the detail fades to white under it.
@@ -98,7 +111,33 @@ def asphalt(ao: bpy.types.Image, look: RoadLook, detail_multiplier: float) -> bp
     tree.links.new(_normal(tree, detail_nm, wear_nm), shader.inputs["Normal"])
     maps = _image_node(tree, array_image(WEAR_IMAGES["maps"], wear.maps, False), atlas)
     tree.links.new(_roughness(tree, maps), shader.inputs["Roughness"])
+    worn = {"colour": colour, "paint": paint, "normal": wear_nm, "maps": maps}
+    _road_slots(material, ao_node, worn if look.wear is not None else worn | {"colour": None})
     return material
+
+
+def _road_slots(
+    material: bpy.types.Material, ao: bpy.types.Node, worn: dict[str, bpy.types.Node | None]
+) -> None:
+    """Adds the road's slots node, fed what the kn5's atlas textures are baked from.
+
+    `worn` holds the wear image nodes by role; a `colour` of None is an unworn road,
+    whose diffuse is the AO alone. The shader tiles the detail itself, so it is not here.
+    """
+    tree = material.node_tree
+    slots = add_slots_node(material, ROAD_SHADER)
+    occlusion = tree.nodes.new("ShaderNodeGamma")
+    occlusion.inputs["Gamma"].default_value = AO_GAMMA
+    tree.links.new(ao.outputs["Color"], occlusion.inputs["Color"])
+    shade = occlusion.outputs["Color"]
+    colour = worn["colour"]
+    if colour is not None:
+        shade = _multiply(tree, colour.outputs["Color"], shade)
+    tree.links.new(shade, slots.inputs["txDiffuse"])
+    for role, name in (("paint", "txDiffuseAlpha"), ("normal", "txNormal"), ("maps", "txMaps")):
+        node = worn[role]
+        if node is not None:
+            tree.links.new(node.outputs["Color"], slots.inputs[name])
 
 
 def _image_node(

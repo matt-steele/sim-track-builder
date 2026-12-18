@@ -10,12 +10,15 @@ from stb_plus.bake import (
     Slot,
     capped_side,
     contract_problems,
+    fill_uncovered,
     group_contract,
     group_name,
     image_difference,
+    max_side,
     stock_slots,
 )
 from stb_plus.build import STOCK_SHADERS
+from stb_plus.compat import PROFILES_DIR, load_profile
 
 ROAD = "ksPerPixelMultiMap_NMDetail"
 TERRAIN = "ksMultilayer_fresnel_nm"
@@ -65,6 +68,9 @@ def test_sides_are_capped_to_a_power_of_two_inside_the_limit():
     assert capped_side(3000, 2048) == 2048
     assert capped_side(1000, 2048) == 512
     assert capped_side(1) == 4
+    # The loader profile's largest side caps a preset's limit too.
+    assert max_side() == load_profile(PROFILES_DIR / "ac1.json").max_texture_side.value == 4096
+    assert capped_side(8192, 8192) == 4096
 
 
 def test_image_difference_counts_texels_over_the_tolerance():
@@ -82,3 +88,21 @@ def test_image_difference_counts_texels_over_the_tolerance():
     assert off.mean == pytest.approx(8.0)
     with pytest.raises(ValueError, match="shape"):
         image_difference(base, base[:5])
+
+
+def test_texels_a_bake_did_not_reach_are_filled_from_the_nearest_baked_ones():
+    # Left half red and covered, one green texel covered far right; the rest unreached.
+    image = np.zeros((8, 8, 3), dtype=np.uint8)
+    covered = np.zeros((8, 8), dtype=bool)
+    image[:, :4], covered[:, :4] = (200, 0, 0), True
+    image[0, 7], covered[0, 7] = (0, 100, 0), True
+    filled = fill_uncovered(image, covered)
+    assert np.array_equal(filled[covered], image[covered])
+    assert tuple(filled[0, 6]) == (0, 100, 0)
+    assert filled[7, 4, 0] > 150
+    assert filled[~covered].any(axis=1).all()
+    # Nothing to fill, or nothing to fill from: the image itself.
+    assert fill_uncovered(image, np.ones((8, 8), dtype=bool)) is image
+    assert fill_uncovered(image, np.zeros((8, 8), dtype=bool)) is image
+    with pytest.raises(ValueError, match="square power-of-two"):
+        fill_uncovered(np.zeros((6, 6, 3), dtype=np.uint8), np.ones((6, 6), dtype=bool))

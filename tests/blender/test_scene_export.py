@@ -3,7 +3,8 @@ package is byte-identical to the one `stb-plus export` writes without Blender.
 
 Runs in the pinned headless Blender only (`scripts/blender/test.sh`). Every fixture with
 a document is built twice: without the AO bake against `stb-plus export`, and with it
-against the in-memory plan export given the AO read back from the saved `.blend`.
+against the in-memory plan export given the AO and the road's baked slots read back
+from the saved `.blend`.
 """
 
 from __future__ import annotations
@@ -18,8 +19,10 @@ import pytest
 
 from stb_plus.blender import BuildOptions, run
 from stb_plus.blender.bake import AO_IMAGE, image_grey
+from stb_plus.blender.bake_slots import kept_slots
 from stb_plus.blender.game import GAME
 from stb_plus.blender.game_read import game_models
+from stb_plus.blender.materials import ROAD_SHADER
 from stb_plus.build import (
     BuildChoices,
     ExportOptions,
@@ -99,7 +102,11 @@ def test_the_baked_scene_package_is_byte_identical_to_the_plan_package(
     package = load_package(source)
     sources = terrain_sources(data, document.parent, None)
     plan = planned(data, package, BuildChoices(), sources)
-    plan = replace(plan, look=replace(road_look(plan, source), ao=ao))
+    # The road's textures are its material's graph baked to slots, as the .blend holds them.
+    baked = kept_slots(ROAD_SHADER)
+    assert report["bake"]["road"] == {"shader": ROAD_SHADER, "side": baked["txDiffuse"].shape[0]}
+    assert report["sun"]["source"] in ("sky", "sky time, meta.geo place", "default")
+    plan = replace(plan, look=replace(road_look(plan, source), ao=ao, baked=baked))
     assert export_package(plan, package, source, tmp_path / "plan").passed
     track = report["trackId"]
     _same_package(blend.parent / track, tmp_path / "plan" / track, blend)

@@ -77,6 +77,15 @@ def uv_messages(usage: Usage, allowed: int) -> list[str]:
     return [f"shaders need {usage.uv_sets} UV sets, at most {allowed}"]
 
 
+def texture_messages(usage: Usage, allowed: int) -> list[str]:
+    """Textures with a side longer than `allowed` texels, each with its side."""
+    return [
+        f"{name} is {side} texels a side, at most {allowed}"
+        for name, side in usage.texture_sides.items()
+        if side > allowed
+    ]
+
+
 def colour_messages(usage: Usage, allowed: bool) -> list[str]:
     """A message when the package uses vertex colours and they are not `allowed`."""
     if allowed or not usage.vertex_colours:
@@ -110,6 +119,7 @@ CHECKS: tuple[tuple[str, Callable[[Profile], Capability[Any]], Callable[..., lis
     ("kn5Versions", lambda p: p.kn5_versions, kn5_messages),
     ("shaders", lambda p: p.shaders, shader_messages),
     ("uvSets", lambda p: p.uv_sets, uv_messages),
+    ("maxTextureSide", lambda p: p.max_texture_side, texture_messages),
     ("vertexColours", lambda p: p.vertex_colours, colour_messages),
     ("lods", lambda p: p.lods, lod_messages),
     ("multipleModels", lambda p: p.multiple_models, model_messages),

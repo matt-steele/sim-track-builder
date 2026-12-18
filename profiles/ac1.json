@@ -3,7 +3,9 @@
   "loader": "Assetto Corsa 1, vanilla (no Custom Shaders Patch)",
   "capabilities": {
     "kn5Versions": {
-      "value": [6],
+      "value": [
+        6
+      ],
       "confirmed": true,
       "note": "Version 6 is what the editor writes and what AC1 loaded in the T-22 test (AC1_FORMAT_NOTES.md upstream)."
     },
@@ -42,6 +44,11 @@
       "value": 1,
       "confirmed": true,
       "note": "A kn5 v6 static-mesh vertex carries one UV set (position, normal, uv, tangent)."
+    },
+    "maxTextureSide": {
+      "value": 4096,
+      "confirmed": true,
+      "note": "The largest texture side this tool writes for AC1: 4096 is what Kunos's own tracks ship at most and AC1 loads; a larger texture is outside the performance budget and is refused."
     },
     "vertexColours": {
       "value": false,

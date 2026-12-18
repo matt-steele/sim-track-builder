@@ -101,12 +101,15 @@ class RoadLook:
 
     `ao` is uint8 (ATLAS_PX, ATLAS_PX), top row first, in the atlas's UV layout; None
     means no bake, and the road's diffuse is neutral white. `wear` None means an
-    unworn road (flat normal and maps).
+    unworn road (flat normal and maps). `baked` holds the road material's node graph
+    baked to its slots (uint8 images by sampler, first row v = 0; `txDiffuse` with
+    its alpha): when present the textures are these, not composed from `ao` and `wear`.
     """
 
     pack: StylePack
     ao: np.ndarray | None = None
     wear: WearMaps | None = None
+    baked: dict[str, np.ndarray] | None = None
 
 
 def default_look() -> RoadLook:
@@ -194,15 +197,34 @@ def flat_texture(colour: tuple[int, int, int]) -> bytes:
 
 def road_textures(look: RoadLook) -> list[Texture]:
     """The road's five textures in sampler order, named as in `TEXTURE_NAMES`."""
+    data = _baked_textures(look) if look.baked is not None else _composed_textures(look)
+    for sampler, role in PACK_ROLES.items():
+        data[sampler] = look.pack.textures[role].data
+    return [Texture(TEXTURE_KIND, TEXTURE_NAMES[s], data[s]) for s in SAMPLER_ORDER]
+
+
+def _composed_textures(look: RoadLook) -> dict[str, bytes]:
+    """The three atlas textures composed from the AO and the wear maps (no node bake)."""
     if look.wear is None:
         normal, maps = flat_texture(FLAT_NORMAL), flat_texture(FLAT_MAPS)
     else:
         normal = encode_dds(look.wear.normal, "BC1", drop_levels=NORMAL_DROP_LEVELS)
         maps = encode_dds(look.wear.maps, "BC1")
-    data = {"txDiffuse": ao_texture(look.ao, look.wear), "txNormal": normal, "txMaps": maps}
-    for sampler, role in PACK_ROLES.items():
-        data[sampler] = look.pack.textures[role].data
-    return [Texture(TEXTURE_KIND, TEXTURE_NAMES[s], data[s]) for s in SAMPLER_ORDER]
+    return {"txDiffuse": ao_texture(look.ao, look.wear), "txNormal": normal, "txMaps": maps}
+
+
+def _baked_textures(look: RoadLook) -> dict[str, bytes]:
+    """The three atlas textures from the baked slots; an unworn road keeps one-block maps."""
+    baked = look.baked or {}
+    diffuse = encode_dds(baked["txDiffuse"], "BC3")
+    if look.wear is None:
+        return {
+            "txDiffuse": diffuse,
+            "txNormal": flat_texture(FLAT_NORMAL),
+            "txMaps": flat_texture(FLAT_MAPS),
+        }
+    normal = encode_dds(baked["txNormal"], "BC1", drop_levels=NORMAL_DROP_LEVELS)
+    return {"txDiffuse": diffuse, "txNormal": normal, "txMaps": encode_dds(baked["txMaps"], "BC1")}
 
 
 def road_material(atlas: RoadAtlas, worn: bool = False) -> Material:

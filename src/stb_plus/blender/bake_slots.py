@@ -6,6 +6,8 @@ them. Each slot is baked by wiring whatever feeds its input to an emission shade
 the length of the bake, so the image holds the graph's own values with no lighting,
 at one sample, the same on every machine. A slot's alpha is baked the same way and
 joined on. Colour slots are stored sRGB, as the kn5's textures are; data slots as-is.
+Texels outside the UV islands are filled from the nearest baked ones, so the mips
+never blend in a clear colour; the finished image is what stays packed in the .blend.
 """
 
 from __future__ import annotations
@@ -15,13 +17,24 @@ from dataclasses import dataclass
 import bpy
 import numpy as np
 
-from stb_plus.bake import GroupInput, Slot, group_contract, group_name, stock_slots
-from stb_plus.bake.slots import ALPHA_SUFFIX
+from stb_plus.bake import (
+    ALPHA_SUFFIX,
+    GroupInput,
+    Slot,
+    capped_side,
+    fill_uncovered,
+    group_contract,
+    group_name,
+    stock_slots,
+)
+from stb_plus.blender.bake_scene import as_one, bake_materials, baking, select_only
 
 BAKE_IMAGE = "stb_bake_{}"
 """Name of a slot's baked image (packed into the .blend), by slot name."""
-BAKE_MARGIN_PX = 8
-"""Texels each UV island is extended by, so filtering and mips stay inside the bake."""
+REACHED_ALPHA = 0.99
+"""Alpha from which a texel counts as baked: the margin's last texel is half blended."""
+SLOT_SAMPLES = 1
+"""Cycles samples per texel of a slot bake: emission has no light and so no noise."""
 CHANNELS = 4
 """Blender images hold RGBA."""
 SOCKET_TYPES = {"RGBA": "NodeSocketColor", "VALUE": "NodeSocketFloat"}
@@ -30,7 +43,10 @@ SOCKET_TYPES = {"RGBA": "NodeSocketColor", "VALUE": "NodeSocketFloat"}
 
 @dataclass(frozen=True)
 class BakeTarget:
-    """Where a bake lands: the objects, their UV layer and the image's side in texels."""
+    """Where a bake lands: the objects, their UV layer and the image's side in texels.
+
+    A bake uses `capped_side(side)`: a power of two inside the loader's largest side.
+    """
 
     objects: list[bpy.types.Object]
     uv: str
@@ -93,13 +109,23 @@ def slots_material(name: str, shader: str) -> tuple[bpy.types.Material, bpy.type
     material.use_nodes = True
     tree = material.node_tree
     tree.nodes.clear()
-    node = tree.nodes.new("ShaderNodeGroup")
-    node.node_tree = slots_group(shader)
-    node.name = node.node_tree.name
+    node = add_slots_node(material, shader)
     output = tree.nodes.new("ShaderNodeOutputMaterial")
     tree.links.new(node.outputs["Shader"], output.inputs["Surface"])
-    material["stb_shader"] = shader
     return material, node
+
+
+def add_slots_node(material: bpy.types.Material, shader: str) -> bpy.types.Node:
+    """Adds `shader`'s slots group node to `material`, linked to nothing; returns it.
+
+    For a material that keeps a richer preview of its own (tiled detail, roughness):
+    the node's inputs are still what `bake_slots` bakes.
+    """
+    node = material.node_tree.nodes.new("ShaderNodeGroup")
+    node.node_tree = slots_group(shader)
+    node.name = node.node_tree.name
+    material["stb_shader"] = shader
+    return node
 
 
 def slots_node(material: bpy.types.Material, shader: str) -> bpy.types.Node:
@@ -114,23 +140,26 @@ def slots_node(material: bpy.types.Material, shader: str) -> bpy.types.Node:
 def bake_slots(target: BakeTarget, shader: str) -> dict[str, np.ndarray]:
     """Bakes every slot of `shader` from the target's materials; uint8 arrays by slot name.
 
-    Each array is (side, side, 3) or, for a slot with an alpha, (side, side, 4), its
-    first row at v = 0 (the kn5's top row). The images stay packed in the .blend.
+    Every material in every slot of the objects is baked. Each array is (side, side, 3)
+    or, for a slot with an alpha, (side, side, 4), with side `capped_side(target.side)`,
+    its first row at v = 0 (the kn5's top row). The images stay packed in the .blend.
+    Raises ValueError for an object without a material or a material without the group.
     """
+    side = capped_side(target.side)
     baked = {}
-    for slot in stock_slots(shader):
-        image = _slot_image(slot, target.side)
-        rgb = _bake_input(target, shader, slot.name, image)
-        if slot.alpha is not None:
-            # why: an emission bake carries colour only, so the alpha is a bake of its own.
-            alpha = _bake_input(
-                target, shader, slot.name + ALPHA_SUFFIX, _slot_image(None, target.side)
-            )
-            rgb = np.dstack([rgb, alpha[:, :, 0]])
-        baked[slot.name] = rgb
-    scratch = bpy.data.images.get(BAKE_IMAGE.format("scratch"))
-    if scratch is not None:
-        bpy.data.images.remove(scratch)
+    with baking(SLOT_SAMPLES), as_one(target.objects) as one:
+        target = BakeTarget([one], target.uv, side)
+        for slot in stock_slots(shader):
+            image = _slot_image(slot, side)
+            pixels = _bake_input(target, shader, slot.name, image)
+            if slot.alpha is not None:
+                # why: an emission bake carries colour only, so the alpha is a bake of its own.
+                scratch = _slot_image(None, side)
+                alpha = _bake_input(target, shader, slot.name + ALPHA_SUFFIX, scratch)
+                bpy.data.images.remove(scratch)
+                pixels = np.dstack([pixels, alpha[:, :, 0]])
+            keep_pixels(image, pixels)
+            baked[slot.name] = pixels
     return baked
 
 
@@ -140,36 +169,33 @@ def _slot_image(slot: Slot | None, side: int) -> bpy.types.Image:
     old = bpy.data.images.get(name)
     if old is not None:
         bpy.data.images.remove(old)
-    image = bpy.data.images.new(name, side, side, alpha=False)
+    # why: the alpha records which texels a bake reached (it bakes without clearing).
+    image = bpy.data.images.new(name, side, side, alpha=True)
+    image.generated_color = (0.0, 0.0, 0.0, 0.0)
     image.colorspace_settings.name = "sRGB" if slot is not None and slot.colour else "Non-Color"
     return image
 
 
 def _bake_input(target: BakeTarget, shader: str, name: str, image: bpy.types.Image) -> np.ndarray:
-    """Bakes what feeds input `name` of each object's slots group into `image`; uint8 RGB."""
+    """Bakes what feeds input `name` of each material's slots group into `image`; uint8 RGB.
+
+    Runs inside `baking`.
+    """
     # Step 1: in every material, an emission of the input's source, and the image to fill.
     undo = []
-    materials = {obj.active_material for obj in target.objects}
-    for material in materials:
-        undo.append(_wire_emission(material, slots_node(material, shader).inputs[name], image))
-    for obj in target.objects:
-        obj.data.uv_layers.active = obj.data.uv_layers[target.uv]
-    # Step 2: one emission sample a texel on the CPU: no light, no noise.
-    scene = bpy.context.scene
-    scene.render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
-    scene.cycles.samples = 1
-    scene.render.bake.margin = BAKE_MARGIN_PX
-    scene.render.bake.use_clear = True
     try:
+        for material in bake_materials(target.objects):
+            socket = slots_node(material, shader).inputs[name]
+            undo.append(_wire_emission(material, socket, image))
+        for obj in target.objects:
+            obj.data.uv_layers.active = obj.data.uv_layers[target.uv]
+        # Step 2: one emission sample a texel: no light, no noise.
         select_only(target.objects)
         bpy.ops.object.bake(type="EMIT", target="IMAGE_TEXTURES")
     finally:
         for restore in undo:
             restore()
-    if image.name != BAKE_IMAGE.format("scratch"):
-        image.pack()
-    return image_bytes(image)
+    return filled_bytes(image)
 
 
 def _wire_emission(
@@ -201,18 +227,42 @@ def _wire_emission(
     return restore
 
 
-def select_only(objects: list[bpy.types.Object]) -> None:
-    """Selects `objects` alone, the first of them active."""
-    bpy.ops.object.select_all(action="DESELECT")
-    for obj in objects:
-        obj.select_set(True)
-    bpy.context.view_layer.objects.active = objects[0]
+def filled_bytes(image: bpy.types.Image) -> np.ndarray:
+    """A baked image's colour as uint8 (height, width, 3), first pixel row (v = 0) first.
 
-
-def image_bytes(image: bpy.types.Image) -> np.ndarray:
-    """An image's colour as uint8 (height, width, 3), first pixel row (v = 0) first."""
+    Texels the bake did not reach (alpha under `REACHED_ALPHA`) are filled from the
+    nearest baked ones.
+    """
     width, height = image.size
     pixels = np.empty(width * height * CHANNELS, dtype=np.float32)
     image.pixels.foreach_get(pixels)
-    rgb = pixels.reshape(height, width, CHANNELS)[:, :, :3]
-    return np.asarray(np.rint(np.clip(rgb, 0.0, 1.0) * 255.0), dtype=np.uint8)
+    rgba = pixels.reshape(height, width, CHANNELS)
+    rgb = np.asarray(np.rint(np.clip(rgba[:, :, :3], 0.0, 1.0) * 255.0), dtype=np.uint8)
+    return fill_uncovered(rgb, rgba[:, :, 3] >= REACHED_ALPHA)
+
+
+def kept_slots(shader: str) -> dict[str, np.ndarray]:
+    """The slots of `shader` as the .blend holds them, in the shape `bake_slots` returns.
+
+    Raises KeyError when a slot was never baked in this file.
+    """
+    kept = {}
+    for slot in stock_slots(shader):
+        image = bpy.data.images[BAKE_IMAGE.format(slot.name)]
+        width, height = image.size
+        pixels = np.empty(width * height * CHANNELS, dtype=np.float32)
+        image.pixels.foreach_get(pixels)
+        rgba = np.asarray(np.rint(pixels.reshape(height, width, CHANNELS) * 255.0), dtype=np.uint8)
+        kept[slot.name] = rgba[:, :, : slot.channels]
+    return kept
+
+
+def keep_pixels(image: bpy.types.Image, pixels: np.ndarray) -> None:
+    """Stores the finished `pixels` (uint8, 3 or 4 channels) in `image`, packed in the .blend."""
+    rows, columns, channels = pixels.shape
+    rgba = np.ones((rows, columns, CHANNELS), dtype=np.float32)
+    rgba[:, :, :channels] = pixels.astype(np.float32) / 255.0
+    image.pixels.foreach_set(rgba.ravel())
+    image.pack()
+    # why: no node uses the finished image, and a save drops data without a user.
+    image.use_fake_user = True
