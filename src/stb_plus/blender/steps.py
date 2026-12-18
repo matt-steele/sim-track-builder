@@ -195,7 +195,7 @@ BUILD_STEPS: tuple[Step[BuildState], ...] = (
     Step("props", "Trackside props", lambda s: props.add_props(s.values["plan"]), "props"),
     Step("bake", "Baking ambient occlusion", _bake, "bake"),
     Step("compose", "Composing the kn5 models", _compose, background=True),
-    Step("game", "The Game collection the kn5 is exported from", _game),
+    Step("game", "Building the Game collection", _game),
     Step("save", "Saving the .blend", _save),
     Step("check", "Reopening and checking the .blend", _check),
     Step("export", "Writing and checking the AC package", _export, background=True),
