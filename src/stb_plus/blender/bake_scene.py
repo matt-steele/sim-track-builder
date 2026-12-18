@@ -123,8 +123,9 @@ def bake_materials(objects: list[bpy.types.Object]) -> list[bpy.types.Material]:
 def add_sun(sun: Sun) -> bpy.types.Object:
     """The scene's sun lamp, shining from where `sun` stands (replacing an earlier one).
 
-    It is kept out of renders for now: the previews still place their own sun, and
-    two would double the light. It shows in the viewport of the saved .blend.
+    It is kept out of the `.blend`'s renders, so a render of the saved file (the visual
+    check's flat pictures) stays unlit; it shows in the viewport. The previews
+    (`blender.preview`) add the same sun from the document and let it render.
     """
     old = bpy.data.objects.get(SUN_NAME)
     if old is not None:

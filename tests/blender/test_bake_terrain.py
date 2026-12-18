@@ -133,8 +133,14 @@ class _Part:
 
 
 @dataclass(frozen=True)
+class _Preset:
+    bake_px: int | None
+
+
+@dataclass(frozen=True)
 class _Plan:
     terrain: _Part | None
+    preset: _Preset | None = None
 
 
 def test_the_bake_step_puts_the_baked_slots_in_the_plans_paint() -> None:
@@ -175,6 +181,12 @@ def test_the_bake_step_puts_the_baked_slots_in_the_plans_paint() -> None:
     bake_terrain_part(unshaded)
     assert unshaded["bake"]["terrain"]["relief"] == "none"
     assert unshaded["bake"]["terrain"]["reliefPx"] is None
+    # FR-16: a cheaper preset's cap bakes the same scene smaller.
+    capped: dict[str, Any] = {**unshaded, "plan": replace(flat, preset=_Preset(SIDE // 4))}
+    bake_terrain_part(capped)
+    assert capped["bake"]["terrain"]["side"] == SIDE // 4
+    mask = decode_dds(capped["plan"].terrain.paint.textures[0].data)[0]
+    assert mask.shape[0] == SIDE // 4
 
 
 def test_a_failed_join_leaves_no_copies_behind() -> None:
