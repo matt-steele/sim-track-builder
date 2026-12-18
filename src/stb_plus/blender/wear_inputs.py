@@ -34,11 +34,17 @@ def racing_object() -> bpy.types.Object | None:
 def read_racing_line() -> dict[str, Any] | None:
     """The document's `racingLine` as the scene holds it, or None when the scene has none.
 
+    A curve missing any of its speed and g attributes counts as none (the report then
+    names the AI line or the curvature as what drove the rubber).
+
     Positions are the curve's points in the world (its object may have been moved);
     speed and g are its point attributes.
     """
     obj = racing_object()
     if obj is None or not len(obj.data.points):
+        return None
+    # why: a curve without its speed and g has no loads; the wear falls back to the AI line.
+    if any(name not in obj.data.attributes for name in RACING_LOADS.values()):
         return None
     # why: an object made this moment has no world matrix until the layer is updated.
     bpy.context.view_layer.update()

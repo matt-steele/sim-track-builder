@@ -81,13 +81,16 @@ def test_the_racing_line_keeps_its_loads_per_point_and_the_rest_as_record() -> N
 def test_the_racing_line_comes_back_from_its_curve_as_the_document_record() -> None:
     points = np.array([[0.0, 0.0, 0.0], [3.0, 0.0, 4.0], [3.0, 0.0, 0.0]])
     loads = {"speed_ms": [1.0, 2.0, 3.0], "lateral_g": [0.1, 0.2, 0.3], "longitudinal_g": [0, 0, 0]}
-    record = {"count": 3, "closed": True, "spacingM": 9.0, "other": "kept"}
+    record = {"count": 3, "closed": True, "spacingM": 4.02, "other": "kept"}
     line = racing_record(record, points, {k: np.array(v) for k, v in loads.items()})
-    assert line["spacingM"] == 9.0  # the same points: the record's spacing stands
+    assert line["spacingM"] == 4.02  # the same points: the record's spacing stands
     assert line["positionsM"] == points.reshape(-1).tolist()
     assert (line["speedMs"], line["other"]) == ([1.0, 2.0, 3.0], "kept")
     (curve,) = racing_line({"racingLine": line})
     assert np.allclose(curve.attributes["lateral_g"], [0.1, 0.2, 0.3])
+    # A person scaled the curve: the spacing is measured again.
+    scaled = racing_record(record, points * 2.0, {k: np.array(v) for k, v in loads.items()})
+    assert scaled["spacingM"] == 8.0
     # A person deleted a point: the spacing becomes the lap's length over its steps.
     short = racing_record(record, points[:2], {k: np.array(v[:2]) for k, v in loads.items()})
     assert (short["count"], short["spacingM"]) == (2, 5.0)
