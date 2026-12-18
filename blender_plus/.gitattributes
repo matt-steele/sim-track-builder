@@ -1,0 +1,15 @@
+# Text files check out with LF everywhere, so Windows runs see the same bytes.
+* text=auto eol=lf
+*.sh text eol=lf
+*.env text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+# The contract is pinned by byte hash: never let git convert its line endings
+# (Windows checkouts with core.autocrlf would otherwise turn LF into CRLF).
+contract/** -text
+# Pack files are pinned by sha256 in each pack.json: keep text models byte-exact too.
+assets/packs/** -text
+# Reference images are pinned by sha256 in manifest.json.
+assets/reference/** -text
+# The .blend libraries are pinned by sha256 in library.json.
+assets/library/blend/** -text

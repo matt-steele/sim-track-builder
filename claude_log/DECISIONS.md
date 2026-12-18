@@ -1351,3 +1351,11 @@ Done when: while a wall end is dragged, the map highlights the stretch of road i
 ## Track layout: group global settings into sections
 
 - 2026-12-18: Split the Track panel's bridge/tunnel list into a Bridge section and a Tunnel section (by the `tunnel` name prefix in the GDScript panel) and put the all-widths row under a Track width section, each under a divider. Alternatives: split the lists in the Rust extension (more code across the bridge for a layout concern). Why: pure presentation, the setter and undo stay unchanged.
+
+## 2026-12-18: Export: Track Polish merged into the repository
+
+- **Track Polish lives in `blender_plus/`, merged with a subtree merge that keeps its 604 commits.** Alternatives: copy the files without history; keep a second repository and a submodule. Why: Matt asked to deprecate the old repository, and the history holds the reasons behind its code. Reverse: remove the folder (the old repository is not archived).
+- **One path-scoped workflow, `blender-plus.yml`, whose jobs are skipped unless the `blender` area changed.** Alternatives: put the jobs in `ci.yml` (the legacy web workflow); `paths:` filters on the workflow (required checks would stay pending). Why: it follows the web workflow's pattern, so a skipped job still satisfies required checks. The `blender` gate was added to `check-all.sh` the same way.
+- **The editor's direct AC export stays as a quick export and as the fallback when Blender is missing** (TP-146). Alternative: replace it so File > Export always runs Blender. Why: tests, CI and users without Blender still need a path; Matt's flow describes the polished path.
+- **The schema has one home, `docs/schema/`; the copy in `blender_plus/contract/` goes away in TP-140.** Why: two copies drift; the old "never edit the schema here" rule existed only because of the repository split, so hard rules 1, 2 and 7 were reworded.
+- **The whole stack is one PR on the session's branch**, not a stack, because pushes are limited to that branch. Reverse: none needed; the history import is its own commit.

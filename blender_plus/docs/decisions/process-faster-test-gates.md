@@ -1,0 +1,4 @@
+# Process: faster test gates
+
+- **2026-12-18: Python tests run in parallel with pytest-xdist (-n auto, STB_PLUS_TEST_WORKERS to change; 0 is serial), locally and in CI.** Alternatives: drop coverage from the local run (the function gate needs it), mark slow tests and skip them (they would rot). 1606 tests pass unchanged in 4.5 min on 4 cores against about 25 min serial; coverage combines across workers.
+- **2026-12-18: check-all leaves the scene-export byte-identity test out unless STB_PLUS_SCENE_EXPORT=1; scripts/blender/test.sh runs only the test files named.** Alternatives: keep it local by default (about ten of the twelve Blender minutes for one test that CI always runs as its own job), a separate script (one more command to learn). CI still runs it on every PR, so nothing is checked less.

@@ -57,7 +57,7 @@ test_gate_command() {
     while IFS= read -r part; do
       # shellcheck disable=SC2016 # A literal "$bin" is what the gate text contains.
       part=$(echo "$part" | sed -E 's/^ +//; s/ +$//; s# ?(")?(WORK|\$bin).*$##')
-      case "$part" in "bin="* | "mkdir "*) continue ;; esac
+      case "$part" in "bin="* | "mkdir "* | "cd "*) continue ;; esac
       if ! grep -rqF -- "$part" "$workflows"; then
         echo "FAIL drift: gate '$gate' runs '$part', which no CI workflow runs"
         failures=$((failures + 1))

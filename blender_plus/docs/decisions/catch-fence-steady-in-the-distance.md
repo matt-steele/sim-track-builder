@@ -1,0 +1,3 @@
+# Catch fence: steady in the distance
+
+- **2026-12-17: **The fence texture's mip levels are drawn afresh, not box-averaged (T-128).** Under about 3 texels of wire along a row the lattice keeps 3-texel wires and halves its cells (min 12 texels a cell), and levels under 8 texels have no alpha, so the far fence fades out whole instead of flickering. Alternatives: coverage-preserving alpha mips (the scatter way; still moire once a cell is a pixel or two), alpha blend (haze, but sorting risk in AC, unconfirmed), alpha-to-coverage (not exposed by stock shaders). Revisit if the fence vanishes too near in AC: lower BLANK_BELOW_PX.

@@ -30,6 +30,10 @@ for again on every later turn. A big read near the start of a thread costs more 
 - A thread that has run a long time, or needed 3 CI fix loops, should write its slice note and hand over
   to a fresh thread (`claude_log/threads/README.md`) rather than carry its history forward.
 
+## Track Polish (`blender_plus/`)
+
+The Blender stage that polishes exports was merged in from `stb-blender_plus` on 18 Dec 2026, history kept. It has its own rulebook: read `blender_plus/CLAUDE.md` before changing anything under it. Its gates join `scripts/check-all.sh` as the `blender` gate when its files change. The plan: File > Export runs it headless (Blender ground truth, then the kn5 package or the .stbg tool); see requirements TP-FR-41 to TP-FR-47.
+
 ## Commands (one per chore; each prints a few lines, not a log)
 
 | Chore | Command |

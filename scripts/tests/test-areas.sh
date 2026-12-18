@@ -35,6 +35,9 @@ test_areas_for_paths() {
   assert_eq "areas web config" web "$(echo package-lock.json | areas_for_paths)"
   # The web tests write these fixtures, so a change to them must run the web tests.
   assert_eq "areas shared fixtures" web "$(echo crates/stb-core/tests/fixtures/line-reference.json | areas_for_paths)"
+  assert_eq "areas blender folder" blender "$(echo blender_plus/src/stb_plus/cli.py | areas_for_paths)"
+  assert_eq "areas blender workflow" blender "$(echo .github/workflows/blender-plus.yml | areas_for_paths)"
+  assert_eq "areas blender action" blender "$(echo .github/actions/build-cholla/action.yml | areas_for_paths)"
   assert_eq "areas both" "$(printf 'godot\nweb')" "$(printf 'src/a.ts\ngodot/b.gd\n' | areas_for_paths)"
   # Names that only look like an area's paths do not count.
   assert_eq "areas near misses" "" "$(printf 'crates/stb-core/src/godot/x.rs\ndocs/src/notes.md\n' | areas_for_paths)"
