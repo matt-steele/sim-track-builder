@@ -8,6 +8,7 @@ props stages integrate it (tracker tickets).
 | --- | --- | --- |
 | `catalogue.json` | Material recipes on stock AC1 shaders: shader, every sampler (a library pack role, a shared style pack role, a flat colour, a track or a generated texture), every setting, regions, real tile size. | `scripts/checks/library.py` (`stb_plus.library.catalogue_problems`) |
 | `edge_detail.json` | Relief baked into each edge material's normal map: the `STB Edge Relief` node group's inputs per material (seams, flutes, grain per texture tile) and the bake's reach. | `stb_plus.build.load_edge_detail` (contract and ranges) |
+| `blend/` | `.blend` libraries (NFR-24): `stb_bake_slots.blend`, the stock shaders' slots node groups and template materials that builds append; `library.json` records its version, Blender, sha256 and each group's inputs. Rewritten by `scripts/assets/build_blend_library.sh`. | `scripts/checks/library.py` (`stb_plus.bake.library_problems`), `tests/blender/test_slots_library.py` |
 | `packs/<name>/` | Style packs in the same format as `assets/packs/` (`pack.json`, licence file, DDS textures). CC0 only. | `scripts/checks/licences.py` |
 
 ## Packs

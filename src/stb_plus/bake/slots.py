@@ -23,6 +23,8 @@ ALPHA_SUFFIX = "Alpha"
 """What a slot's alpha input is called, after the slot's name."""
 FLAT_NORMAL = (0.5, 0.5, 1.0)
 """A tangent-space normal map's colour where the surface is not tilted."""
+GROUP_OUTPUTS = ("Shader",)
+"""Every slots group's outputs: the shader that previews its slots in the viewport."""
 WHITE = (1.0, 1.0, 1.0)
 BLACK = (0.0, 0.0, 0.0)
 BAKE_PROFILE = "ac1"
@@ -111,6 +113,23 @@ def group_contract(shader: str) -> tuple[GroupInput, ...]:
         if slot.alpha is not None:
             inputs.append(GroupInput(slot.name + ALPHA_SUFFIX, "VALUE", 0.0, 1.0, (slot.alpha,)))
     return tuple(inputs)
+
+
+def group_outputs(shader: str) -> tuple[str, ...]:
+    """The outputs the slots node group of `shader` must have, in order: one shader.
+
+    Raises ValueError for a shader with no bake plan.
+    """
+    stock_slots(shader)
+    return GROUP_OUTPUTS
+
+
+def output_problems(shader: str, found: tuple[str, ...]) -> list[str]:
+    """What differs between the outputs `found` on a group and `shader`'s contract."""
+    wanted = group_outputs(shader)
+    return (
+        [] if found == wanted else [f"outputs are {list(found)}, the contract says {list(wanted)}"]
+    )
 
 
 def contract_problems(shader: str, found: tuple[GroupInput, ...]) -> list[str]:
