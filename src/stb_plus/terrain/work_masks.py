@@ -110,6 +110,10 @@ class MaskSamples(Mapping[str, np.ndarray]):
         """The mask `name` at the points; KeyError for a name not in `MASKS`."""
         return self._masks.at(name, self._x, self._z)
 
+    def __contains__(self, name: object) -> bool:
+        """Whether `name` is one of `MASKS` (without sampling it)."""
+        return name in MASKS
+
     def __iter__(self) -> Iterator[str]:
         """The names of `MASKS`, in order."""
         return iter(MASKS)
