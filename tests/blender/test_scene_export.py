@@ -15,29 +15,43 @@ from pathlib import Path
 from typing import Any
 
 import bpy
+import numpy as np
 import pytest
 
+from stb_plus.bake import group_name, image_difference, uv_islands
 from stb_plus.blender import BuildOptions, run
-from stb_plus.blender.bake import AO_IMAGE, image_grey
+from stb_plus.blender.bake import AO_IMAGE, ATLAS_UV, image_grey
 from stb_plus.blender.bake_slots import kept_slots
 from stb_plus.blender.bake_terrain import TERRAIN_SCOPE
 from stb_plus.blender.game import GAME
 from stb_plus.blender.game_read import game_models
 from stb_plus.blender.materials import ROAD_SHADER
+from stb_plus.blender.objects import UV_LAYER
+from stb_plus.blender.terrain import HORIZON_ROLE
 from stb_plus.build import (
     BuildChoices,
     ExportOptions,
+    RoadLook,
     export_package,
     export_track,
     planned,
     road_look,
     terrain_sources,
 )
-from stb_plus.core import load_package, open_source, write_kn5
+from stb_plus.build.road_look import wear_diffuse
+from stb_plus.core import decode_dds, load_package, open_source, write_kn5
 from stb_plus.terrain import TERRAIN_SHADER, baked_textures
+from stb_plus.terrain.material import MASK_NAME
 
 FIXTURES = Path(__file__).resolve().parents[2] / "contract/fixtures"
 DOCUMENTS = sorted(FIXTURES.glob("*/*.stb-intermediate.json"))
+INSET_PX = 2
+"""Texels off each UV island's edge before a bake is compared (margin and filtering)."""
+MEAN_LEVELS = 0.2
+"""Largest mean difference, in levels of 255, inside the islands (Cholla: at most 0.013)."""
+OFF_LEVELS, OFF_SHARE = 4, 0.002
+"""A texel is off by more than OFF_LEVELS in a channel; at most OFF_SHARE of them may be
+(Cholla: 0.0006%)."""
 
 
 def _files(folder: Path) -> dict[str, bytes]:
@@ -54,6 +68,43 @@ def _built(document: Path, blend: Path, bake: bool) -> dict[str, Any]:
     assert report["passed"], report["problems"] + report["export"]["problems"]
     assert report["aoAtlas"]["baked"] is bake
     return report
+
+
+def _islands(shader: str, uv: str, side: int) -> np.ndarray:
+    """The UV islands, inset, of every scene object drawn with `shader`'s slots group."""
+    corners = []
+    for obj in bpy.data.objects:
+        materials = [s.material for s in getattr(obj, "material_slots", []) if s.material]
+        drawn = any(group_name(shader) in m.node_tree.nodes for m in materials if m.node_tree)
+        if obj.type != "MESH" or not drawn or obj.get("stb_role") == HORIZON_ROLE:
+            continue
+        mesh = obj.data
+        mesh.calc_loop_triangles()
+        uvs = np.array([d.uv[:] for d in mesh.uv_layers[uv].data])
+        loops = np.array([t.loops[:] for t in mesh.loop_triangles], dtype=np.int64)
+        corners.append(uvs[loops])
+    return uv_islands(np.concatenate(corners), side, INSET_PX)
+
+
+def _close(actual: np.ndarray, expected: np.ndarray, where: np.ndarray) -> None:
+    """NFR-23: `actual` is within the thresholds of `expected` inside the islands `where`."""
+    difference = image_difference(actual, expected, OFF_LEVELS, where)
+    print(f"bake compare: {difference}")  # why: the measured numbers, read with -s
+    assert difference.mean <= MEAN_LEVELS, difference
+    assert difference.bad_share <= OFF_SHARE, difference
+
+
+def _road_matches_its_composition(look: RoadLook, ao: np.ndarray, baked: dict) -> None:
+    """The road's baked slots against the textures composed in numpy from the same inputs."""
+    side = baked["txDiffuse"].shape[0]
+    where = _islands(ROAD_SHADER, ATLAS_UV, side)
+    if look.wear is None:
+        _close(baked["txDiffuse"][:, :, :3], np.dstack([ao] * 3), where)
+        return
+    _close(baked["txDiffuse"][:, :, :3], wear_diffuse(ao, look.wear.colour), where)
+    _close(baked["txDiffuse"][:, :, 3:], look.wear.alpha[:, :, None], where)
+    _close(baked["txNormal"], look.wear.normal, where)
+    _close(baked["txMaps"], look.wear.maps, where)
 
 
 def _same_package(scene_folder: Path, plan_folder: Path, blend: Path) -> None:
@@ -108,13 +159,21 @@ def test_the_baked_scene_package_is_byte_identical_to_the_plan_package(
     baked = kept_slots(ROAD_SHADER)
     assert report["bake"]["road"] == {"shader": ROAD_SHADER, "side": baked["txDiffuse"].shape[0]}
     assert report["sun"]["source"] in ("sky", "sky time, meta.geo place", "default")
-    plan = replace(plan, look=replace(road_look(plan, source), ao=ao, baked=baked))
+    # Not circular: the baked slots match the numpy composition inside the islands.
+    look = road_look(plan, source)
+    _road_matches_its_composition(look, ao, baked)
+    plan = replace(plan, look=replace(look, ao=ao, baked=baked))
     # So are the terrain's mask and macro, with the lost relief's shade in the macro.
     if plan.terrain is not None:
         part = plan.terrain
         slots = kept_slots(TERRAIN_SHADER, TERRAIN_SCOPE)
         assert report["bake"]["terrain"]["side"] == slots["txMask"].shape[0]
         assert report["bake"]["terrain"]["reliefPx"] in (None, part.relief_px)
+        # The baked mask is the painted one the scene's material reads (its DDS, as
+        # the kn5 had it) inside the terrain's islands.
+        where = _islands(TERRAIN_SHADER, UV_LAYER, slots["txMask"].shape[0])
+        painted = next(t for t in part.paint.textures if t.name == MASK_NAME)
+        _close(slots["txMask"], decode_dds(painted.data)[0], where)
         paint = replace(part.paint, textures=baked_textures(part.paint.textures, slots))
         plan = replace(plan, terrain=replace(part, paint=paint))
     assert report["bake"]["normals"] == []

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from stb_plus.bake import NORMAL_SAMPLER, with_normals
+from stb_plus.bake import NORMAL_SAMPLER, models_with_normals, with_normals
 from stb_plus.core import Kn5, Material, Node, Texture, decode_dds
 
 
@@ -45,3 +45,18 @@ def test_a_shared_old_map_stays_and_nothing_served_changes_nothing():
     untouched, none = with_normals(kn5, {"post": flat})
     assert untouched is kn5
     assert none == []
+
+
+def test_every_kn5_of_a_package_gets_its_maps_and_each_material_is_named_once():
+    # FR-33: the build's compose step hands the bake's maps to every model of the package.
+    tilted = np.full((8, 8, 3), (100, 128, 240), dtype=np.uint8)
+    plain = Kn5(6, None, (), (_material("post", {}),), Node(1, "root", True))
+    models = [("a.kn5", _kn5()), ("b.kn5", _kn5()), ("c.kn5", plain)]
+    done, served = models_with_normals(models, {"wall": tilted})
+    assert served == ["wall"]
+    assert [file for file, _ in done] == ["a.kn5", "b.kn5", "c.kn5"]
+    for _, kn5 in done[:2]:
+        assert kn5.materials[0].samplers[NORMAL_SAMPLER] == "polish_wall_nm.dds"
+    assert done[2][1] is plain
+    # No maps: the models are handed back as they were.
+    assert models_with_normals(models, {}) == (models, [])

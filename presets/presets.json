@@ -24,6 +24,7 @@
         "polish_structures_lod1": 250
       },
       "terrainReliefPx": 1024,
+      "bakeSidePx": 1024,
       "budgets": {
         "drawnTriangles": 1500000,
         "drawCalls": 1000,
@@ -53,6 +54,7 @@
         "polish_structures_lod1": 400
       },
       "terrainReliefPx": 2048,
+      "bakeSidePx": 2048,
       "budgets": {
         "drawnTriangles": 3000000,
         "drawCalls": 1800,
@@ -82,6 +84,7 @@
         "polish_structures_lod1": 600
       },
       "terrainReliefPx": 2048,
+      "bakeSidePx": 4096,
       "budgets": {
         "drawnTriangles": 6000000,
         "drawCalls": 3000,
