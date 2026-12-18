@@ -1,7 +1,8 @@
-"""The kerbs and barriers in the `.blend`: one object per edge mesh, in its own collection.
+"""The kerbs and barriers in the `.blend`: their collection, objects and materials.
 
-Thin on purpose: the meshes come ready from `stb_plus.build.edge_objects`, their UVs
-already scaled to the edges pack. Each material shows the same pack textures the kn5
+The barriers are one object per mesh, ready from `stb_plus.build.edge_objects` with
+their UVs already scaled to the edges pack; the kerbs are made by the kerb node group
+(`blender.kerbs`), and `edge_step` runs both. Each material shows the same pack textures the kn5
 embeds: the diffuse as base colour (and alpha for the chain-link fence), the normal
 map as normals. DDS textures use DirectX conventions, so the material flips v (DDS
 rows run top down) and the normal map's green channel (Blender expects OpenGL).
@@ -16,7 +17,7 @@ import bpy
 
 from stb_plus.blender.materials import flat
 from stb_plus.blender.objects import collection, mesh_object
-from stb_plus.build import EDGE_MATERIALS, BuildPlan, EdgeLook, edge_objects, load_edge_detail
+from stb_plus.build import EDGE_MATERIALS, KERB_MATERIAL, BuildPlan, EdgeLook, edge_objects
 
 COLLECTION = "STB edges"
 """Collection holding the kerbs and barriers."""
@@ -26,36 +27,39 @@ ROUGHNESS = {"polish_steel": 0.35, "polish_fence": 0.4}
 """Roughness of the shinier materials; the rest are matte."""
 MATTE = 0.85
 """Roughness of matte materials (concrete, painted kerb, rubber)."""
+KERB_PREFIX = "stb_kerb_"
+"""Name prefix of each kerb object (`blender.kerbs`); the rest is the document kerb's id."""
 IMAGE_PREFIX = "stb_edge_"
 """Prefix of every image and material this module makes."""
 
 
 def add_edges(plan: BuildPlan) -> list[bpy.types.Object]:
-    """Creates every edge object of the plan, each with its pack material."""
+    """Creates an object for every edge mesh of the plan, each with its pack material."""
     target = collection(COLLECTION)
     objects = []
     look = plan.edges.look if plan.edges else None
-    # Step 1: every edge mesh with its pack material.
     for data in edge_objects(plan):
         obj = mesh_object(data, target)
         obj.data.materials.append(material_for(data.tags["stb_material"], look))
         objects.append(obj)
-    if look is not None:
-        # why: the tiles' module needs the bake step's tags, whose module imports this one.
-        from stb_plus.blender.edge_relief import add_relief_tiles  # noqa: PLC0415
-
-        # Step 2: a relief tile per material the edges draw with, for the bake step.
-        used = sorted({str(obj["stb_material"]) for obj in objects})
-        add_relief_tiles(look, used, load_edge_detail())
     return objects
 
 
 def missing(plan: BuildPlan) -> list[str]:
-    """Edge objects of the plan that the open file does not have."""
-    return [
-        f"edge mesh {data.name} missing"
+    """Edge objects of the plan that the open file does not have.
+
+    A kerb's meshes are read back from its kerb object, so that object is what is looked for.
+    """
+    wanted = {
+        KERB_PREFIX + str(data.tags["stb_element"])
+        if data.tags["stb_material"] == KERB_MATERIAL
+        else data.name
         for data in edge_objects(plan)
-        if bpy.data.objects.get(data.name) is None
+    }
+    return [
+        f"edge object {name} missing"
+        for name in sorted(wanted)
+        if bpy.data.objects.get(name) is None
     ]
 
 
