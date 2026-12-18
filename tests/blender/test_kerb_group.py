@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import bpy
 import numpy as np
 import pytest
@@ -14,6 +16,7 @@ from stb_plus.blender.kerbs import add_kerbs, kerb_physics, read_kerb, read_kerb
 from stb_plus.blender.node_math import group_inputs
 from stb_plus.build import (
     KERB_CONTRACT,
+    KERB_OUTPUTS,
     BuildPlan,
     EdgeBuild,
     KerbFrame,
@@ -35,12 +38,14 @@ def _empty() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def _frame(element: str = "k1", side: str = "left", width: float = 1.2) -> KerbFrame:
+def _frame(
+    element: str = "k1", side: str = "left", width: float = 1.2, profile: str = "rounded"
+) -> KerbFrame:
     """A straight kerb along +x at kn5 height 1, its road edge at z = 0 (left is -z)."""
     s = np.arange(STATIONS, dtype=np.float64)
     inner = np.stack([s, np.ones_like(s), np.zeros_like(s)], axis=1)
     out = np.tile([0.0, 0.0, -1.0 if side == "left" else 1.0], (STATIONS, 1))
-    return KerbFrame(element, side, "rounded", 0.05, s, inner, out, np.full(STATIONS, width), 0)
+    return KerbFrame(element, side, profile, 0.05, s, inner, out, np.full(STATIONS, width), 0)
 
 
 def _ground(name: str, height: float, reach: float) -> bpy.types.Object:
@@ -73,6 +78,56 @@ def test_the_kerb_group_meets_its_contract() -> None:
     assert kerb_group() is kerb_group()
 
 
+def test_the_kerb_group_meets_its_output_contract() -> None:
+    _ground("1KERB0", 1.0, 3.0)
+    obj = _built(_frame())
+    outputs = [
+        (i.name, i.socket_type)
+        for i in kerb_group().interface.items_tree
+        if i.item_type == "SOCKET" and i.in_out == "OUTPUT"
+    ]
+    assert outputs == [("Geometry", "NodeSocketGeometry")]
+    evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    attributes = evaluated.data.attributes
+    for name, kind in list(KERB_OUTPUTS.items())[1:]:
+        assert (attributes[name].data_type, attributes[name].domain) == (kind, "POINT")
+    # Nothing of the group's working state is left on the output.
+    assert not [a.name for a in attributes if a.name.startswith("stb_tmp_")]
+    assert len(evaluated.data.vertices) == STATIONS * (COLUMNS + 1)
+
+
+@pytest.mark.parametrize(
+    ("profile", "rise"),
+    [
+        ("flat", lambda t: 0.0 * t),
+        ("ramp", lambda t: 0.05 * t),
+        ("rounded", lambda t: 0.05 * np.sin(np.pi * t)),
+    ],
+)
+def test_with_no_physics_the_kerb_keeps_its_design_profile(profile: str, rise: object) -> None:
+    read = read_kerb(_built(_frame(profile=profile)))
+    t = np.linspace(0.0, 1.0, COLUMNS)
+    assert read.points[:, :-1, 1] == pytest.approx(
+        np.broadcast_to(1.0 + rise(t), (STATIONS, COLUMNS)), abs=1e-6
+    )  # type: ignore[operator]
+    assert read.points[:, -1, 1] == pytest.approx(read.points[:, -2, 1] - 0.05, abs=1e-6)
+    assert read.missed == STATIONS * (COLUMNS - 1)
+
+
+def test_columns_collapsed_on_a_tapered_end_take_the_road_edge_point() -> None:
+    _ground("1KERB0", 1.5, 3.0)
+    frame = _frame()
+    widths = frame.widths.copy()
+    widths[0] = widths[-1] = 0.0
+    read = read_kerb(_built(replace(frame, widths=widths)))
+    edge = frame.inner.astype(np.float32)
+    for station in (0, STATIONS - 1):
+        assert np.array_equal(read.points[station, :-1], np.tile(edge[station], (COLUMNS, 1)))
+    # Elsewhere the columns lie on the physics, half a metre above the road edge.
+    assert read.points[1:-1, 1:-1, 1] == pytest.approx(1.5, abs=1e-5)
+    assert read.missed == 0
+
+
 def test_a_kerb_starts_on_the_road_edge_and_lies_on_the_physics() -> None:
     _ground("1KERB0", 1.0, 3.0)
     frame = _frame()
@@ -92,11 +147,11 @@ def test_a_kerb_starts_on_the_road_edge_and_lies_on_the_physics() -> None:
 
 
 def test_an_outer_edge_past_the_physics_steps_in_or_misses() -> None:
-    _ground("1KERB0", 1.0, 1.17)
+    _ground("1KERB0", 1.0, 1.1725)
     read = read_kerb(_built(_frame()))
     # The outer column stepped in 5 mm at a time to the physics' edge; none missed.
     assert (read.missed, read.pulled) == (0, STATIONS)
-    assert read.points[:, -2, 2] == pytest.approx(-1.165, abs=2e-3)
+    assert read.points[:, -2, 2] == pytest.approx(-1.17, abs=1e-4)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     _ground("1KERB0", 1.0, 0.8)
     assert read_kerb(_built(_frame())).missed > 0

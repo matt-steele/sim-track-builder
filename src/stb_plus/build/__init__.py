@@ -42,8 +42,8 @@ from stb_plus.build.export import (
 )
 from stb_plus.build.kerb_frames import (
     KERB_CONTRACT,
-    KERB_GROUP,
     KERB_MATERIAL,
+    KERB_OUTPUTS,
     KerbFrame,
     group_values,
 )
@@ -132,8 +132,8 @@ __all__ = [
     "EDGE_MATERIALS",
     "EDGE_SURFACES",
     "KERB_CONTRACT",
-    "KERB_GROUP",
     "KERB_MATERIAL",
+    "KERB_OUTPUTS",
     "KN5_NAME_TAG",
     "MAX_EROSION",
     "MAX_SEED",

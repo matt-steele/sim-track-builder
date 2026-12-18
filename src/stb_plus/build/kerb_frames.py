@@ -1,6 +1,6 @@
 """Kerb frames: what the kerb node group builds each shipped kerb from (T-120).
 
-The kerb's mesh comes from the Geometry Nodes group `KERB_GROUP` (built to
+The kerb's mesh comes from the Geometry Nodes group `STB Kerb` (built to
 `KERB_CONTRACT`) in the `.blend`; this module plans what it is given, without Blender.
 A frame is one point per station on the conformed road's edge (taken at each station by
 the same expression as the road, dev bible: build on the host's cross-sections, flush
@@ -24,8 +24,6 @@ from stb_plus.build.edge_frames import Track, at_stations, frames, outward, stat
 from stb_plus.build.edge_sweep import limit_reach
 from stb_plus.build.road import RoadGrid
 
-KERB_GROUP = "STB Kerb"
-"""Name of the Geometry Nodes group that builds a kerb from its frame."""
 KERB_MATERIAL = "polish_kerb"
 """The kerb material: the editor's kerb texture, worn (the pack's is only the fallback)."""
 KERB_COLUMNS = 13
@@ -37,6 +35,10 @@ KERB_SKIRT_M = 0.05
 PROFILES = ("flat", "ramp", "rounded")
 """Kerb profiles the schema allows, in the order of the group's `Profile` input."""
 SIDES = ("left", "right")
+DEFAULT_HEIGHT_M = 0.05
+"""The group's `Height` when nothing sets it (a typical kerb's rise)."""
+DEFAULT_TILE_M = 1.0
+"""The group's `Tile` when nothing sets it: UVs in metres."""
 """Road sides, in the order of the group's `Side` input."""
 KERB_CONTRACT: tuple[GroupInput, ...] = (
     GroupInput("Geometry", "GEOMETRY", 0.0, 0.0, ()),
@@ -44,12 +46,12 @@ KERB_CONTRACT: tuple[GroupInput, ...] = (
     GroupInput("Columns", "INT", 2.0, 64.0, (float(KERB_COLUMNS),)),
     GroupInput("Profile", "INT", 0.0, 2.0, (2.0,)),
     GroupInput("Side", "INT", 0.0, 1.0, (0.0,)),
-    GroupInput("Height", "VALUE", 0.0, 1.0, (0.05,)),
+    GroupInput("Height", "VALUE", 0.0, 1.0, (DEFAULT_HEIGHT_M,)),
     GroupInput("Skirt", "VALUE", 0.0, 1.0, (KERB_SKIRT_M,)),
     GroupInput("Step", "VALUE", 0.001, 0.1, (EDGE_STEP_M,)),
     GroupInput("Reach", "VALUE", 0.0, 1.0, (EDGE_REACH_M,)),
     GroupInput("Level Reach", "VALUE", 0.1, 10.0, (LEVEL_REACH_M,)),
-    GroupInput("Tile", "VALUE", 0.01, 100.0, (1.0,)),
+    GroupInput("Tile", "VALUE", 0.01, 100.0, (DEFAULT_TILE_M,)),
 )
 """The kerb group's inputs in order.
 
@@ -58,6 +60,20 @@ KERB_CONTRACT: tuple[GroupInput, ...] = (
 `Physics` the collection of KERB physics meshes it lays the kerb on. `Profile` and
 `Side` index `PROFILES` and `SIDES`; heights and steps are metres; `Tile` is metres per
 texture repeat, so the UVs come out as the kn5 draws them.
+"""
+KERB_OUTPUTS: dict[str, str] = {
+    "Geometry": "GEOMETRY",
+    "stb_uv": "FLOAT2",
+    "stb_missed": "BOOLEAN",
+    "stb_pulled": "BOOLEAN",
+}
+"""The kerb group's output contract: its one geometry output, then its point attributes.
+
+The geometry is a grid of (stations, `Columns` + 1) vertices, station-major (vertex =
+station * (columns + 1) + column): column 0 the road edge, the last the skirt.
+`stb_uv` holds each vertex's UVs in texture repeats (u across, v along); `stb_missed`
+marks vertices that found no physics, `stb_pulled` those found only by stepping in.
+The face corners also carry the UVs as the mesh's UV map, for the `.blend` to draw.
 """
 
 

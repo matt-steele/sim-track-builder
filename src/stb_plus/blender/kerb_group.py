@@ -1,6 +1,6 @@
 """The kerb Geometry Nodes group: a shipped kerb built from its frame (T-120).
 
-`kerb_group` builds `KERB_GROUP` to `KERB_CONTRACT` (`stb_plus.build.kerb_frames`). Its
+`kerb_group` builds `KERB_GROUP` to `KERB_CONTRACT` (`stb_plus.build`). Its
 geometry input is the frame, one point per station on the road edge carrying the
 outward vector, width and lap distance. It makes a grid of station rows by `Columns`
 plus one skirt column, sweeps the design profile across each row (flat, ramp or
@@ -28,14 +28,14 @@ from stb_plus.blender.node_math import (
     vector_math,
 )
 from stb_plus.blender.objects import UV_LAYER
-from stb_plus.build import KERB_CONTRACT, KERB_GROUP
+from stb_plus.build import KERB_CONTRACT, KERB_OUTPUTS
 
-MISSED, PULLED = "stb_missed", "stb_pulled"
-"""Point attributes the group writes: no physics found, or found only by stepping in."""
+KERB_GROUP = "STB Kerb"
+"""Name of the Geometry Nodes group that builds a kerb from its frame."""
+UV_POINTS, MISSED, PULLED = list(KERB_OUTPUTS)[1:]
+"""Point attributes of the output contract: UVs, no physics found, found by stepping in."""
 DOWN = (0.0, 0.0, -1.0)
 """The direction physics is looked for in: straight down (Blender is Z up)."""
-UV_POINTS = "stb_uv"
-"""Point attribute holding each vertex's UVs (read back for the kn5)."""
 TEMPORARY = "stb_tmp_*"
 """Pattern of the attributes the group uses on the way and removes at the end."""
 DESIGN, DIRECTION, STOP, OPEN = (f"stb_tmp_{n}" for n in ("design", "direction", "stop", "open"))

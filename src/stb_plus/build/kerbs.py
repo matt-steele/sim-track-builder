@@ -1,6 +1,6 @@
 """Shipped kerbs: the kerb node group's meshes read back, cut into strips and checked.
 
-The `.blend`'s kerb group (`kerb_frames.KERB_GROUP`) builds each kerb as one grid,
+The `.blend`'s kerb group (`STB Kerb`) builds each kerb as one grid,
 station by column: the shared road-edge column first, the outer edge, then the skirt
 under it. It lays every column but the first on the KERB physics, stepping a vertex
 with nothing under it towards the road edge as road edges do, and marks the vertices
@@ -38,11 +38,13 @@ class KerbReport:
     pulled_in: int
     narrowed: int
     tolerance_m: float
+    unread: int = 0
+    """Planned kerbs the scene did not build (no read-back): a fault, not an empty stretch."""
 
     @property
     def passed(self) -> bool:
-        """True when every kerb vertex found the physics and the gap is within tolerance."""
-        return self.misses == 0 and self.after_max_m <= self.tolerance_m
+        """True when every planned kerb was built, found the physics and is within tolerance."""
+        return self.unread == 0 and self.misses == 0 and self.after_max_m <= self.tolerance_m
 
 
 @dataclass(frozen=True)
@@ -75,7 +77,8 @@ def fit_kerbs(
     """The shipped meshes of every read-back kerb and the report of how they fit the physics.
 
     `reads` holds one entry per frame that the scene built, matched by element id; a
-    document kerb with no frame (an empty stretch) or no read is counted as skipped.
+    document kerb with no frame (an empty stretch) or no read is counted as skipped, and
+    a frame with no read as unread, which fails the report.
     """
     by_element = {read.element: read for read in reads}
     meshes: list[EdgeMesh] = []
@@ -91,7 +94,8 @@ def fit_kerbs(
         narrowed += frame.narrowed
     built = sum(frame.element in by_element for frame in plan.frames)
     report = KerbReport(
-        built, plan.kerbs - built, worst, misses, pulled, narrowed, plan.tolerance_m
+        built, plan.kerbs - built, worst, misses, pulled, narrowed, plan.tolerance_m,
+        len(plan.frames) - built,
     )  # fmt: skip
     return meshes, report
 

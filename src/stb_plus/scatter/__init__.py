@@ -12,9 +12,23 @@ from stb_plus.scatter.check import scatter_problems
 from stb_plus.scatter.landforms import LANDFORMS, LandformLookup
 from stb_plus.scatter.lods import FAR_SUFFIX, far_card
 from stb_plus.scatter.looks import ScatterLook, look_of, looks_from
-from stb_plus.scatter.merge import ScatterMesh, group_name, merge
+from stb_plus.scatter.merge import Layout, ScatterMesh, group_name, merge
 from stb_plus.scatter.models import ModelError, read_obj, write_obj
 from stb_plus.scatter.nearest_points import nearest
+from stb_plus.scatter.nodes import (
+    INDEX,
+    KEEP,
+    NODE_CONTRACT,
+    NODE_GROUP,
+    SCALE,
+    VARIANT,
+    YAW,
+    NodeInput,
+    ReadMesh,
+    keep_numbers,
+    node_contract_problems,
+    scene_mesh,
+)
 from stb_plus.scatter.pack import DEFAULT_PACK, ScatterPack, load_scatter_pack
 from stb_plus.scatter.place import BandLookup, ClassLookup, Placement, Site, place
 from stb_plus.scatter.probe import GroundProbe, Probe
@@ -40,19 +54,29 @@ __all__ = [
     "BY_TAGS",
     "DEFAULT_PACK",
     "FAR_SUFFIX",
+    "INDEX",
+    "KEEP",
     "LANDFORMS",
+    "NODE_CONTRACT",
+    "NODE_GROUP",
+    "SCALE",
     "SPECIES",
+    "VARIANT",
+    "YAW",
     "BandLookup",
     "BandMix",
     "CardView",
     "ClassLookup",
     "GroundProbe",
     "LandformLookup",
+    "Layout",
     "MixLookup",
     "ModelError",
+    "NodeInput",
     "PackChoice",
     "Placement",
     "Probe",
+    "ReadMesh",
     "Region",
     "Regions",
     "RuleError",
@@ -71,6 +95,7 @@ __all__ = [
     "far_card",
     "fit_uvs",
     "group_name",
+    "keep_numbers",
     "load_regions",
     "load_scatter_pack",
     "look_of",
@@ -78,12 +103,14 @@ __all__ = [
     "make_shape",
     "merge",
     "nearest",
+    "node_contract_problems",
     "place",
     "placed",
     "read_obj",
     "region_from",
     "regional_scatter",
     "scatter_problems",
+    "scene_mesh",
     "settings_from",
     "track_tags",
     "view_axes",

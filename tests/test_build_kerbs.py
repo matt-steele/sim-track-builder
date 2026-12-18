@@ -193,6 +193,12 @@ def test_fit_kerbs_reports_the_gap_misses_and_skipped_kerbs():
     assert [m.element for m in meshes] == ["k1"]
     assert (report.kerbs, report.skipped, report.misses, report.narrowed) == (1, 2, 0, 0)
     assert report.after_max_m < 1e-9
+    # k2 was planned but not built: that fails; k3's empty stretch alone would not.
+    assert report.unread == 1
+    assert not report.passed
+    reads.append(built(plan.frames[1], surface))
+    _, report = fit_kerbs(plan, reads, surface)
+    assert (report.skipped, report.unread) == (1, 0)
     assert report.passed
 
 
