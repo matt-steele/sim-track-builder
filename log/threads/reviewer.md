@@ -128,16 +128,30 @@ Reviews now run in subagents (the diff stays out of your history); you decide an
 | Chores | #126, #127, #134 | #126: `pr.sh` judges only the newest run per check. #127: mypy targets 3.13; `deliver.sh` refuses without the terrain artefact (`--no-terrain`). #134: the Gates job restores the cached Blender (download.blender.org returns 403 to runners). |
 | Bake pipeline (T-117) | #128, #135 | #135: Blender bakes the road's three kn5 atlas textures; `stb-plus export` still ships the composed ones (divergence to log in decisions in 3/3). The byte-identity test is now circular on bake content; `tests/blender/test_bake_road.py` checks content on a synthetic road. |
 
+## Cycle 10 (2026-12-18): 15 merges
+
+| Slice | PRs merged | Notes |
+| --- | --- | --- |
+| Reviewer handoff | #136, #139 | Cycle 9's note; #139 trimmed this note to state only. |
+| Process: one rulebook for every thread | #137 | `docs/PROCESS.md` is the rulebook. Effort 3 = Opus high (Matt's own message). |
+| Blend size: Game shares the remaining scene meshes (T-133) | #138 | Road AO differs on ~0.02% of pixels (scatter back faces now kept). |
+| Bake pipeline (T-117) | #140, #143, #146 | Stack complete. #146 went back once: node-group output contract missing. Graph hashing of the `.blend` library is its slice note's Next 6. |
+| Edges and props: baked detail from node groups | #141 | High tiles stay 10 km under (0,0) in the `.blend`. |
+| Vegetation: scatter in Geometry Nodes with LODs (T-118) | #142, #144, #148 | Stack complete. #144 went back once: it claimed a terrain-ground test it didn't have. Green convention for card normals and `ksAlphaRef` with `ksPerPixelAT_NM` need Matt's AC check. |
+| Edges and props: kerbs and barriers from node groups (T-120) | #145 | 1/2. Went back once: output contract, dropped profile tests. `stb-plus export` without Blender ships no kerbs (logged). |
+| Road surface: lines and wear as a baked layered material (T-119) | #147, #149, #151 | Stack complete. #147 went back once: a repeated row made a fake corner (arctan2(0,0)), and the curvature fallback was silent (now `wear.loads` in the report). |
+
 ## Safety net
 
-Cycle 9's task: `trig_015QCxxkVCJgYQxTjSrQ5zWP`, hourly at :17, bound to the reviewer session. Re-create it for the new reviewer session (`create_trigger`) and delete the old one.
+Cycle 10's task: `trig_01PGFNGyybi8VpAJix9xfPJu`, hourly at :15, bound to the reviewer session. Re-create it for the new reviewer session (`create_trigger`) and delete the old one.
 
 ## Open items
 
-- Open at handoff: none. Bake pipeline 3/3 (T-117) is next from its thread. Check the newest main run after every merge.
+- Open at handoff: #150 (T-120 2/2, barriers from node groups): reviewed, no blocking findings; it was behind main (dirty) at handoff, merge once its thread merges main and CI is green. Check the newest main run after every merge.
+- Review bar applied this cycle: every new node group declares an input and output contract (name, type, range, default) checked in CI; dropped tests need equivalent replacements; a PR body claim (a test, a fallback report) must match the diff.
 - `scripts/pr.sh merge` waits for `mergeable_state` to settle; if it says `unknown`, retry after about 20 seconds.
 - Run review subagents in a `git worktree` each (never check out in the shared clone) when two run at once.
-- Follow-ups noted, not blocking: the output check's stock-shader and embedded-texture check doesn't cover the scatter or props groups; run-off only reads library packs, not shared `stylePack` sources; #68's level-reach misses have no report line of their own; #81's mask colour space and `ksAlphaRef` 0; #80's spur/road overlap z-fight risk; #83's `along` on side-by-side track; #99's board-only overhead allowance; #98's flora docstring and vacuous assert; #121 a long point-to-point shape field's memory (now capped); #128/#135 bake follow-ups (preset limit into `capped_side`, `as_one` leak on join failure, duplicate `BAKE_MARGIN_PX`); #133 `relief_px` unused until the bake reads it.
+- Follow-ups noted, not blocking: the output check's stock-shader and embedded-texture check doesn't cover the scatter or props groups; run-off only reads library packs, not shared `stylePack` sources; #68's level-reach misses have no report line of their own; #81's mask colour space and `ksAlphaRef` 0; #80's spur/road overlap z-fight risk; #83's `along` on side-by-side track; #99's board-only overhead allowance; #98's flora docstring and vacuous assert; #121 a long point-to-point shape field's memory (now capped); #128/#135 bake follow-ups (preset limit into `capped_side`, `as_one` leak on join failure, duplicate `BAKE_MARGIN_PX`); #133 `relief_px` unused until the bake reads it; #141 TAU docstring and in-function import in `edges.py`; #142/#144 `_instances` under-counts duplicated points; #146 library gate checks inputs, not the graph; #148 `fit_square`/`card_normals` untested; #149 output contracts have no range/default; #150 export without Blender ships no barriers or kerbs with no note.
 - Matt should know about #75's in-place restyle of the editor's ground material (within the hard rule; logged in decisions).
 - Visual check: a PR compares with its base commit's pictures; one whose body ticks `- [x] Changes the picture` passes with the diffs uploaded (look at them; a blank render would pass too). Push after ticking, since editing the body does not rerun CI. No goldens to remake.
 - Decisions are one file per slice in `docs/decisions/` now, so merges no longer conflict there.
@@ -148,4 +162,4 @@ Cycle 9's task: `trig_015QCxxkVCJgYQxTjSrQ5zWP`, hourly at :17, bound to the rev
 
 ## Next
 
-Merge this note's PR, then take new PRs as they open, starting with bake pipeline 3/3.
+Merge this note's PR, then #150, then take new PRs as they open.
