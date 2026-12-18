@@ -27,6 +27,8 @@ LAYER_MULTIPLIERS = ("multR", "multG", "multB", "multA")
 """Each layer's repeats per metre."""
 HORIZON_ROLE = "horizon"
 """`stb_role` tag of the horizon band's object."""
+RELIEF_NORMAL = "relief_nm"
+"""Name of the baked relief normal map's image (`stb_terrain_relief_nm`) and its node's label."""
 ROUGHNESS = 0.95
 """Bare ground is almost fully rough."""
 
@@ -48,7 +50,10 @@ def add_terrain(plan: BuildPlan, package: TrackPackage) -> list[bpy.types.Object
         if data.tags.get("stb_role") == HORIZON_ROLE:
             obj.data.materials.append(horizon_material(plan))
         else:
-            obj.data.materials.append(terrain_material(paint.material, images, "stb_terrain"))
+            material = terrain_material(paint.material, images, "stb_terrain")
+            if paint.relief_normal is not None:
+                _relief_normal(material, _image(RELIEF_NORMAL, paint.relief_normal))
+            obj.data.materials.append(material)
         objects.append(obj)
     if paint.editor is not None:
         editor = terrain_material(paint.editor.material, images, "stb_editor_ground")
@@ -208,6 +213,34 @@ def _detail_normal(
     normal = nodes.new("ShaderNodeNormalMap")
     links.new(texture.outputs["Color"], normal.inputs["Color"])
     links.new(normal.outputs["Normal"], shader.inputs["Normal"])
+
+
+def _relief_normal(material: bpy.types.Material, image: bpy.types.Image) -> None:
+    """Adds the baked relief normal map `image`, at the UVs, to `material`'s normal.
+
+    With a detail normal already linked, the two are summed about the surface's own
+    normal (detail + relief - surface, normalised), so each bends the other's result.
+    """
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    target = next(n for n in nodes if n.type == "BSDF_PRINCIPLED").inputs["Normal"]
+    # Step 1: the baked map as a tangent-space normal at the terrain's UVs.
+    uv = nodes.new("ShaderNodeTexCoord")
+    texture = _texture(nodes, image, "Non-Color")
+    texture.label = RELIEF_NORMAL
+    links.new(uv.outputs["UV"], texture.inputs["Vector"])
+    relief = nodes.new("ShaderNodeNormalMap")
+    links.new(texture.outputs["Color"], relief.inputs["Color"])
+    if not target.is_linked:
+        links.new(relief.outputs["Normal"], target)
+        return
+    # Step 2: summed with the detail normal about the surface normal.
+    total, less, unit = (_vector_math(nodes, op) for op in ("ADD", "SUBTRACT", "NORMALIZE"))
+    links.new(target.links[0].from_socket, total.inputs[0])
+    links.new(relief.outputs["Normal"], total.inputs[1])
+    links.new(total.outputs["Vector"], less.inputs[0])
+    links.new(nodes.new("ShaderNodeNewGeometry").outputs["Normal"], less.inputs[1])
+    links.new(less.outputs["Vector"], unit.inputs[0])
+    links.new(unit.outputs["Vector"], target)
 
 
 def _texture(nodes: bpy.types.Nodes, image: bpy.types.Image, space: str) -> bpy.types.Node:

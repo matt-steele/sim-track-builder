@@ -21,6 +21,7 @@ from stb_plus.core import triangles_of
 from stb_plus.scatter import (
     ClassLookup,
     GroundProbe,
+    LandformLookup,
     ScatterBuild,
     Site,
     regional_scatter,
@@ -43,11 +44,14 @@ class GroundExtras:
     Attributes:
         triangles: (n, 3, 3) world triangles (the terrain mesh), kn5 frame.
         classes_at: land-cover lookup; None leaves every class allowed.
+        landforms_at: the terrain's wash, crest, hollow and steep strengths; None
+            leaves every rule at its plain density.
 
     """
 
     triangles: np.ndarray = field(repr=False)
     classes_at: ClassLookup | None = None
+    landforms_at: LandformLookup | None = None
 
 
 def scatter_site(
@@ -75,6 +79,7 @@ def scatter_site(
         edge_s=np.concatenate([grid.s, grid.s]),
         walls=np.concatenate([wall_points(_stack(walls)), barrier_points(barriers or [])]),
         classes_at=extras.classes_at if extras else None,
+        landforms_at=extras.landforms_at if extras else None,
     )
 
 

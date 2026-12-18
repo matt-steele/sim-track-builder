@@ -108,6 +108,9 @@ def terrain_shape(terrain: Mapping[str, Any] | None) -> TerrainShape | None:
             float(np.clip(relief.get("roughness", 0.5), 0.0, 1.0)),
             int(relief.get("seed", 0)),
         )
+        # why: a relief with a number that is not finite would make every height NaN.
+        if not np.isfinite(numbers[:3]).all():
+            numbers = None
     hills = [[p["x"], p["z"], p["heightM"], p["radiusM"]] for p in terrain.get("points", [])]
     # why: one height that is not a number would spread through every sum (untrusted input).
     hills = [hill for hill in hills if np.isfinite(hill).all()]
