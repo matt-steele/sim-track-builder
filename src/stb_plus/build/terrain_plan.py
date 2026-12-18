@@ -160,8 +160,9 @@ def prepare_terrain(
     terrain = build_terrain(pieces, sources, options)
     border = terrain.positions[: terrain.border_count]
     chosen = options or TerrainOptions()
-    sides = {"paint_px": chosen.paint_px, "relief_px": min(chosen.relief_px, chosen.paint_px)}
-    part = TerrainPart(terrain, NO_PAINT, seam_normals(ground, border), **sides)
+    relief_px = min(chosen.relief_px, chosen.paint_px)
+    normals = seam_normals(ground, border)
+    part = TerrainPart(terrain, NO_PAINT, normals, paint_px=chosen.paint_px, relief_px=relief_px)
     return painted_part(package, part, sources, region)
 
 
