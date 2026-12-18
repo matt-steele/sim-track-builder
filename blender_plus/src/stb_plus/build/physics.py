@@ -84,10 +84,14 @@ def require_origin(model: PlacedModel) -> None:
         raise ValueError(f"{model.file}: non-zero POSITION or ROTATION is not supported yet")
 
 
+def surface_keys(package: TrackPackage) -> tuple[str, ...]:
+    """The package's surface keys plus AC's built-in ones (what names a physics mesh)."""
+    return tuple(s.values["KEY"] for s in package.surfaces if "KEY" in s.values) + BUILTIN_SURFACES
+
+
 def physics_meshes(package: TrackPackage) -> list[PhysicsMesh]:
     """Every physics mesh in the package, in node order."""
-    keys = tuple(s.values["KEY"] for s in package.surfaces if "KEY" in s.values)
-    keys += BUILTIN_SURFACES
+    keys = surface_keys(package)
     found = []
     for model in package.models:
         # Step 1: only models at the origin, since placement is not applied.
