@@ -18,7 +18,9 @@ skill names the commands, in order.
 
 ## 2. Work
 
-- Log each reversible choice under the slice's heading in `claude_log/DECISIONS.md` as you make it.
+- Log each reversible choice as you make it:
+  `scripts/slice.sh decision "<Feature>: <outcome>" "<choice>.** Alternatives: ... Why: ..."`
+  (the slice's own `claude_log/decisions/<slug>.md`; never the frozen `DECISIONS.md`).
 - While iterating: `scripts/check-all.sh --fast` (fmt, clippy, file size, scripts, tests), or a
   narrower `cargo test -p <crate> <filter>`. Re-run only what failed.
 

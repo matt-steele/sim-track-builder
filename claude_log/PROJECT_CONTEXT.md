@@ -40,7 +40,7 @@ The rules for every task are in the root `CLAUDE.md` (loaded in every session) a
 - Pinned toolchains: Rust 1.97.0 (`rust-toolchain.toml`), Godot (`scripts/godot/pins.env`), Node (`.nvmrc`).
 - No `unsafe` outside the Godot binding. UI values in GDScript (defaults, ranges, ids) come from the extension, never copied (NFR-18). `godot/tests/smoke.gd` drives the real UI end to end.
 - CI finds scripts, script tests and `*_api.rs` bridges by name, so a new one needs no workflow edit. Every CI run uploads `stb-export` and the app bundle for Linux and Windows as artifacts.
-- Standing threads (reviewer, tracker, standards and handoff log, machine setup) stay open on purpose; each keeps its state in `threads/<role>.md`.
+- Standing threads (reviewer, tracker, standards and handoff log, machine setup) stay open on purpose; each keeps its state in a handoff note in the project files (`threads/<role>.md` there; rules in `threads/README.md` here).
 
 ## Status (2026-12-15)
 
@@ -94,7 +94,7 @@ The rules for every task are in the root `CLAUDE.md` (loaded in every session) a
 - **Process notes**: the tracker is in Matt's private files, and a task id must never be reused for different work: new work gets a new id, so PRs, log lines and tests that cite an id keep meaning one thing. Replay cameras (T-040) are dropped (see `DECISIONS.md`).
 - **Reverse with a pit lane (slice I, B-06, T-081)**: "Reverse direction" no longer refuses a track with a pit lane. `stb-core::pit::reverse` turns the lane round (entry and exit swap and flip side, blend points are read from the other end, body elements run in the other order from the old far end, boxes are counted from the other end, the limiter swaps its ends, a camber swaps sides); the editor does it in the same undo step. The body's heading range is now -180 to 180. CI: `golden_reverse_pit` exports both directions and compares the boxes. Still to do: a supervised AC drive of a reversed pit lane; a camber on a pit lane trips `ground-gaps` (found, not caused, here). Choices in [`decisions/reverse-pit.md`](decisions/reverse-pit.md), design in [`designs/reverse-pit.md`](designs/reverse-pit.md).
 - **Status (2026-12-16)**: the overnight sprint merged through #284 and #289 (point-to-point tracks, procedural terrain, pit lane, kerbs, 3D preview camera and sky, thread handoff notes). In progress: GeoTIFF terrain import and trees. Showcase review findings are queued as T-194 to T-199 in the tracker. Per-slice status lives in `slices/`.
-- **Standing threads** (kept open on purpose; state in `threads/<role>.md`): reviewer `cmsg_012UuTZcWJZ8Ekj6SpU5ZueV8Li7JUzSEj9zp7fQpk6YsN`, tracker `cmsg_012UuTZcWJZ8Ekj6SpU5ZueVBDdk6cNuNpuGJEVzNX5HKE`, standards and handoff log (this role: `threads/standards.md`), machine setup. The old reviewer id in project instructions is superseded.
+- **Standing threads**: their ids and state are in the handoff notes in the project files (moved out of this public repository on 18 Dec 2026).
 - **Open follow-ups**:
   - **Time Attack crashes** in `evaluateTimeFromTrackSpline`. Suspects: a missing `ai/pit_lane.ai` (now written when the track has a pit lane; recheck in AC), or a missing `data/ideal_line.ai` (a different, version 3 format).
   - **`data/ideal_line.ai`** is not written yet. `ai/pit_lane.ai` is written only for tracks with a pit lane.

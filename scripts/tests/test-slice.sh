@@ -93,6 +93,25 @@ test_slice_new_note() {
   assert_eq "new note count" 2 "$(find "$work/slices" -name '*.md' -not -name TEMPLATE.md | wc -l | tr -d ' ')"
 }
 
+test_slice_decisions_path() {
+  assert_eq "decisions path" "$work/decisions/pit-lane-reverse-direction.md" "$(slice_decisions_path "Pit lane: reverse direction")"
+}
+
+test_slice_decision() {
+  local file
+  # The first decision creates the file under the slice's name; later ones append.
+  file=$(SLICE_TODAY=2026-12-18 slice_decision "Kerbs: decided" "Red first.** Why: it reads.")
+  assert_eq "decision path" "$work/decisions/kerbs-decided.md" "$file"
+  SLICE_TODAY=2026-12-19 slice_decision "Kerbs: decided" "White next.**" >/dev/null
+  assert_eq "decision file" "$(printf '# Kerbs: decided\n\n- **2026-12-18: Red first.** Why: it reads.\n- **2026-12-19: White next.**')" "$(cat "$file")"
+  # A bad name or an empty text writes nothing.
+  slice_decision "Slice Q" "text" 2>/dev/null
+  assert_fails "decision bad name" $?
+  slice_decision "Kerbs: empty" " " 2>/dev/null
+  assert_fails "decision empty" $?
+  assert_eq "decision files" 1 "$(find "$work/decisions" -name '*.md' | wc -l | tr -d ' ')"
+}
+
 # Every helper in the library must have a test_<name> here (the scripts' version of
 # the 100% function coverage gate the Rust and GDScript code have).
 for fn in $(bash -c ". '$here/../lib/slice.sh' && declare -F" | awk '{ print $3 }'); do

@@ -38,6 +38,7 @@ both PRs touch the same module.
 
 ## Cycle at 15 merges
 
-Finish the review in progress, then update `claude_log/threads/reviewer.md` with state only
-(open queue, waiting items, at most ten open follow-ups; move older nits into their slice notes
-or the tracker), open it as a docs PR, post "ready to cycle" and resolve.
+Finish the review in progress, then update the handoff note `threads/reviewer.md` in the project
+files with state only, about 4 KB (open queue, waiting items, at most ten open follow-ups; move older
+nits into their slice notes or the tracker). No PR: the note is not in the repository. Post "ready
+to cycle" and resolve.

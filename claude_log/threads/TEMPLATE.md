@@ -13,7 +13,7 @@
 
 ## Decisions and open questions
 
-- <Anything the next thread must know that is not in DECISIONS.md.>
+- <Anything the next thread must know that is not in a decisions file.>
 
 ## Next steps
 

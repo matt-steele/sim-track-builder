@@ -33,6 +33,9 @@ context_status "$project" "$@"
 context_notes "$CONTEXT_DIR" "$@"
 echo
 echo "## Decisions mentioning: $*"
+context_slice_decisions "$CONTEXT_DIR" "$@"
+echo
+echo "## Older decisions (DECISIONS.md, frozen) mentioning: $*"
 context_decisions "$CONTEXT_DIR/DECISIONS.md" "$@"
 echo
 echo "## Notes to read if relevant"

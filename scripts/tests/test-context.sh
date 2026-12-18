@@ -98,6 +98,7 @@ test_context_note_files() {
   # Sorted, and the template is never a note.
   assert_eq "note files" "$(printf '%s\n' "$work/slices/kerb-profiles.md" "$work/slices/pit-wall.md")" "$(context_note_files "$work")"
   assert_eq "note files no folder" "" "$(context_note_files "$work/nowhere")"
+  assert_eq "note files other folder" "" "$(context_note_files "$work" nowhere)"
 }
 
 test_context_note_titles() {
@@ -105,6 +106,20 @@ test_context_note_titles() {
   # A capped index lists the first note and says how many it left out.
   assert_eq "note titles capped" "$(printf 'kerb-profiles.md: Kerb profiles (T-200)\n[1 older notes not listed; scripts/context.sh <word> finds them]')" \
     "$(CONTEXT_INDEX_SHOWN=1 context_note_titles "$work")"
+}
+
+test_context_slice_decisions() {
+  local out
+  mkdir -p "$work/decisions"
+  printf '# Kerbs: profiles\n\n- **2026-12-18: Red and white.** Why: AC look.\n- **2026-12-18: Armco later.**\n' >"$work/decisions/kerbs-profiles.md"
+  printf '# Pit wall\n\n- **2026-12-18: Concrete wall.**\n- **2026-12-18: Kerb at the exit.**\n' >"$work/decisions/pit-wall.md"
+  # A file named for the word shows every choice; another shows only the matching ones.
+  out=$(context_slice_decisions "$work" kerb)
+  assert_eq "choices by name and text" "$(printf 'kerbs-profiles: **2026-12-18: Red and white.** Why: AC look.\nkerbs-profiles: **2026-12-18: Armco later.**\npit-wall: **2026-12-18: Kerb at the exit.**')" "$out"
+  assert_eq "choices no match" "" "$(context_slice_decisions "$work" tunnel)"
+  assert_eq "choices cut" "pit-wall: **2026 [...]" "$(CONTEXT_CHOICE_CHARS=16 context_slice_decisions "$work" concrete)"
+  assert_eq "choices capped" "[2 more matching choices; grep claude_log/decisions]" "$(CONTEXT_CHOICES_SHOWN=1 context_slice_decisions "$work" kerb | tail -1)"
+  rm -r "$work/decisions"
 }
 
 test_context_recent_notes() {

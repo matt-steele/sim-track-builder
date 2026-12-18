@@ -1,4 +1,9 @@
-# Decision log
+# Decision log (frozen 18 Dec 2026)
+
+**New decisions go in the slice's own file, `claude_log/decisions/<slice slug>.md`**, written with
+`scripts/slice.sh decision "<Feature>: <outcome>" "<choice>.** Alternatives: ... Why: ..."`. One file per
+slice stops parallel slices from conflicting here (40 catch-up merges did since 15 Dec). Matt chose this
+on 18 Dec. `scripts/context.sh <word>` searches both. Nothing more is added below.
 
 Reversible choices threads made on their own, for Matt to review. Newest last.
 Format: date, decision, why, and how to reverse it.
@@ -1362,13 +1367,3 @@ Done when: while a wall end is dragged, the map highlights the stretch of road i
 - **The editor's direct AC export stays as a quick export and as the fallback when Blender is missing** (TP-146). Alternative: replace it so File > Export always runs Blender. Why: tests, CI and users without Blender still need a path; Matt's flow describes the polished path.
 - **The schema has one home, `docs/schema/`; the copy in `blender_plus/contract/` goes away in TP-140.** Why: two copies drift; the old "never edit the schema here" rule existed only because of the repository split, so hard rules 1, 2 and 7 were reworded.
 - **The whole stack is one PR on the session's branch**, not a stack, because pushes are limited to that branch. Reverse: none needed; the history import is its own commit.
-
-## Dev tooling: leaner threads and CI
-
-2026-12-18, from a review of the dev process (PRs, threads, CI runs and the handoff log since 15 Dec).
-
-- **The Rust workflow skips its jobs when a PR changes only `claude_log/` notes, top-level `*.md` files or Track Polish** (`rust_needed` in `scripts/lib/areas.sh`, `scripts/changed-areas.sh --rust`). On 17 Dec, 38 of 86 merged PRs were one-line wrap-up or handoff notes, each costing about 64 runner minutes and 21 minutes of wall time. The two matrix jobs skip step by step, because a matrix job skipped whole reports its name unexpanded and leaves its required check waiting. `claude_log/slices/TEMPLATE.md` still runs the workflow, since a script test reads it. Alternatives: `paths-ignore` (required checks would never report), keep running everything.
-- **A slice's note gets its final state in the slice's last PR; there is no wrap-up PR.** The template's wrap-up section is gone and CLAUDE.md says so. Alternative: keep wrap-up PRs but batch them (still a PR, CI run and review slot per batch).
-- **`scripts/context.sh` prints a quarter to a half less.** The rules section of `PROJECT_CONTEXT.md` no longer repeats CLAUDE.md and the project instructions (8.4 KB to 4 KB); the index lists the 12 most recently changed slice notes, not all 84 (the list grew with every slice); a topic shows 4 notes of 2,000 bytes and 6 decisions of 1,200 bytes (was 6 x 2,500 and 8 x 1,500). No words: 22.9 KB to 11.2 KB; `kerb`: 36.6 KB to 24.8 KB; `T-020`: 11.9 KB to 7.3 KB. Alternative: drop the rules from the script's output entirely (the goal and architecture lines are not in CLAUDE.md).
-- **Track Polish's process docs are deprecated (Matt, 18 Dec)**: `blender_plus/CLAUDE.md` keeps its code rules and points at the root flow; `docs/PROCESS.md` carries a banner; its three skills are removed (`deliver-slice` wrote the old Track Polish tracker's columns, so on the merged tracker it would have written "Done" into the Title column). Root skills `ship-slice` and `review-merge` replace them.
-- **Tried and not taken:** dependencies built optimised in tests (`[profile.dev.package."*"] opt-level = 3`) cut the test run from 7m02 to 6m20 on 4 cores but the cold build from 1m42 to 4m03; cargo-nextest was slower than `cargo test` (one process per test loses the shared fixture caches), and did not finish in 13 minutes.

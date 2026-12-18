@@ -18,10 +18,15 @@ CONTEXT_NOTES_TEMPLATE=TEMPLATE.md
 # of the thread, which is then re-read on every later turn. The rest stays one grep away.
 CONTEXT_SECTION_BYTES=1200
 # How many matching decision sections are shown (the latest ones; the log is in date order).
-CONTEXT_SECTIONS_SHOWN=6
+CONTEXT_SECTIONS_SHOWN=4
 CONTEXT_NOTE_BYTES=2000
 # How many matching slice notes are shown.
 CONTEXT_NOTES_SHOWN=4
+# Per-slice decision files: the folder, how many matching choices are shown (the most
+# recently changed files first) and the most of one choice shown, in characters.
+CONTEXT_DECISIONS_SUBDIR=decisions
+CONTEXT_CHOICES_SHOWN=10
+CONTEXT_CHOICE_CHARS=350
 # How many slice notes the index (no words given) lists, the most recently changed first.
 # The list grows with every slice; the older ones stay findable by word.
 CONTEXT_INDEX_SHOWN=12
@@ -112,26 +117,28 @@ context_files() {
   done | sort -u
 }
 
-# Prints the paths of the slice notes under handoff folder $1, sorted, without the template.
+# Prints the paths of the notes in subfolder $2 (default: the slice notes) of handoff folder
+# $1, sorted, without the template.
 context_note_files() {
-  find "$1/$CONTEXT_NOTES_SUBDIR" -name '*.md' -not -name "$CONTEXT_NOTES_TEMPLATE" 2>/dev/null | sort
+  find "$1/${2:-$CONTEXT_NOTES_SUBDIR}" -name '*.md' -not -name "$CONTEXT_NOTES_TEMPLATE" 2>/dev/null | sort
 }
 
-# Prints the slice notes under handoff folder $1, the most recently committed first. Notes
-# git does not know yet come first; outside a git checkout the order is by name.
+# Prints the notes in subfolder $2 (default: the slice notes) of handoff folder $1, the most
+# recently committed first. Notes git does not know yet come first; outside a git checkout
+# the order is by name.
 context_recent_notes() {
-  local dir=$1
+  local dir=$1 sub=${2:-$CONTEXT_NOTES_SUBDIR}
   # Git lists the notes newest commit first; the files themselves follow, so a note that
   # git has never seen is kept, and each path is printed once, if it still exists.
   {
-    context_note_files "$dir" | while IFS= read -r note; do
+    context_note_files "$dir" "$sub" | while IFS= read -r note; do
       if ! git -C "$(dirname "$note")" ls-files --error-unmatch -- "$(basename "$note")" >/dev/null 2>&1; then
         echo "$note"
       fi
     done
-    git -C "$dir" log --format= --name-only --relative -- "$CONTEXT_NOTES_SUBDIR" 2>/dev/null |
+    git -C "$dir" log --format= --name-only --relative -- "$sub" 2>/dev/null |
       sed "s|^|$dir/|"
-    context_note_files "$dir"
+    context_note_files "$dir" "$sub"
   } | awk 'NF && !seen[$0]++' | while IFS= read -r note; do
     if [ -f "$note" ] && [ "$(basename "$note")" != "$CONTEXT_NOTES_TEMPLATE" ]; then
       echo "$note"
@@ -174,4 +181,30 @@ context_notes() {
       fi
     done
   done < <(context_note_files "$dir")
+}
+
+# Prints the choices (top-level "- " bullets) in the decision files under handoff folder $1
+# that mention any of the words after it, ignoring case; every choice of a file whose name
+# mentions one. Newest files first, each line "<file>: <choice>", cut to
+# CONTEXT_CHOICE_CHARS, at most CONTEXT_CHOICES_SHOWN, then how many were left out.
+context_slice_decisions() {
+  local dir=$1 file
+  shift
+  while IFS= read -r file; do
+    [ -n "$file" ] || continue
+    awk -v words="$(printf '%s\n' "$@")" -v name="$(basename "$file" .md)" -v max="$CONTEXT_CHOICE_CHARS" '
+      # True if text t mentions any of the words.
+      function mentions(t,   i, n, list) {
+        n = split(words, list, "\n")
+        for (i = 1; i <= n; i++) if (list[i] != "" && index(tolower(t), tolower(list[i]))) return 1
+        return 0
+      }
+      /^- / && (mentions(name) || mentions($0)) {
+        line = name ": " substr($0, 3)
+        print substr(line, 1, max) (length(line) > max ? " [...]" : "")
+      }' "$file"
+  done < <(context_recent_notes "$dir" "$CONTEXT_DECISIONS_SUBDIR") |
+    awk -v keep="$CONTEXT_CHOICES_SHOWN" '
+      NR <= keep { print }
+      END { if (NR > keep) printf "[%d more matching choices; grep claude_log/decisions]\n", NR - keep }'
 }
