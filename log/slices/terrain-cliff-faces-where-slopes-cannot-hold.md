@@ -22,3 +22,4 @@ PR open; the ground shading thread reads `cliff` and `scree` once it merges.
 
 - The terrain mesh is 10 m between vertices near the track, so a face is at most one ring step steep; more vertices on cliffs (or a separate rock mesh on `ksPerPixelNM` with its own baked normal map) would make the faces sheer in the geometry.
 - The editor's steepest ground (road cuttings) cannot move; it is only marked bare for the paint.
+- A later heightfield export (Godot Terrain3D) cannot overhang: the cliff pass is already its own layer (`cliffs.cliff_faces` returns heights plus the `cliff` and `scree` masks), so sheer faces could ship as rock meshes over the heightfield where the mask says.
