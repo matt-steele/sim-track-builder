@@ -1,0 +1,16 @@
+__pycache__/
+*.egg-info/
+.venv/
+.coverage
+.coverage.*
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+/build/
+/dist/
+# Pipeline outputs and unpacked fixtures never go in the repo.
+out/
+*.blend1
+/.blender
+# Downloaded open data and ingest artefacts.
+.cache/

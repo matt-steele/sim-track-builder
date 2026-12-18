@@ -1,0 +1,39 @@
+{
+  "name": "tier1_asphalt",
+  "description": "Tier 1 race-track asphalt: a 2 m tile used as the road's detail texture.",
+  "licence": "CC0-1.0",
+  "licenceFile": "LICENSE.txt",
+  "textures": [
+    {
+      "role": "detail",
+      "file": "asphalt_track_diff.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "meanLuma": 90,
+      "source": {
+        "asset": "Asphalt Track",
+        "author": "Dimitrios Savva",
+        "page": "https://polyhaven.com/a/asphalt_track",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/asphalt_track/asphalt_track_diff_1k.png",
+        "md5": "10ac8b303641094d451807d161bb724a"
+      },
+      "sha256": "b01a3cce5c9287391f3b86492879ee556b48f84588b1dfc59bf806bcf9f9509a",
+      "gain": 2.9467
+    },
+    {
+      "role": "detailNormal",
+      "file": "asphalt_track_nm.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "source": {
+        "asset": "Asphalt Track",
+        "author": "Dimitrios Savva",
+        "page": "https://polyhaven.com/a/asphalt_track",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/asphalt_track/asphalt_track_nor_dx_1k.png",
+        "md5": "63ee6deb2d5221a5bc9489674c4f9cc6"
+      },
+      "sha256": "d2baf09ce854f2a4eb560c2a805a50e09368643cb8b7a1fe55ee3522fc0cd1b4",
+      "gain": 1.0
+    }
+  ]
+}

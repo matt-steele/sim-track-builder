@@ -1,0 +1,53 @@
+{
+  "id": "formula_libre",
+  "loader": "Formula Libre (provisional: every value waits for Matt, T-11)",
+  "capabilities": {
+    "kn5Versions": {
+      "value": [
+        6
+      ],
+      "confirmed": false,
+      "note": "Assumed: Formula Libre loads AC1 content, and the editor writes version 6."
+    },
+    "shaders": {
+      "value": [
+        "ksMultilayer_fresnel_nm",
+        "ksPerPixel",
+        "ksPerPixelMultiMap_NMDetail",
+        "ksTree"
+      ],
+      "confirmed": false,
+      "note": "Assumed: only the shaders the editor's own exports use, since those are the ones Formula Libre is likeliest to draw. Confirm which stock AC1 shaders it draws, and whether it draws ksPerPixelMultiMap_NMDetail's detail blend like AC1."
+    },
+    "uvSets": {
+      "value": 1,
+      "confirmed": false,
+      "note": "Assumed: one UV set, as in kn5 v6."
+    },
+    "maxTextureSide": {
+      "value": 4096,
+      "confirmed": false,
+      "note": "Assumed the same as AC1 until Formula Libre is tested with large textures."
+    },
+    "vertexColours": {
+      "value": false,
+      "confirmed": false,
+      "note": "Assumed: none, as in kn5 v6."
+    },
+    "lods": {
+      "value": false,
+      "confirmed": false,
+      "note": "Unknown whether Formula Libre reads lodIn and lodOut; until then any mesh with LOD distances is flagged."
+    },
+    "multipleModels": {
+      "value": false,
+      "confirmed": false,
+      "note": "Unknown whether Formula Libre reads models.ini; until then the package should be one kn5 named after the track."
+    },
+    "extensionFiles": {
+      "value": "none",
+      "confirmed": false,
+      "note": "Unknown whether Formula Libre ignores or reads extension/ files; until then their presence is flagged."
+    }
+  }
+}

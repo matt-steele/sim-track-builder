@@ -19,6 +19,10 @@ A standalone **track authoring tool for Formula Libre**.
 - We author our own **track and environment shaders** for Formula Libre to adopt.
 - The legacy TypeScript web app (repo root: `src/`, Vite) stays as the reference until milestone M3 reaches parity. Its module map is in the root `README.md`. Saves are `.stbtrack` files (envelope versioned, presets in `presets/tracks/`).
 
+## Track Polish (merged 18 Dec 2026)
+
+`blender_plus/` holds the former `stb-blender_plus` repository (Blender-based polish of exports, its own Python toolchain and rulebook, `blender_plus/CLAUDE.md`). It is the headless back end of File > Export: pick .kn5, .stbg or both; a Blender stage writes the ground-truth .blend, then the kn5 package or the (unbuilt) Godot plus tool writes the output. Requirements TP-FR-41 to TP-FR-47; tracker TP-138 to TP-146 and STBG-22. Details: `scripts/context.sh "Track Polish"`.
+
 ## Key links
 
 This repo is public, so the private links (requirements doc, tracker, architecture decision, dev environment checklist) are kept in the project's private files, not here. Ask Matt if you need them.
