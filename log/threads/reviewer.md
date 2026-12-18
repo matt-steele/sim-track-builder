@@ -105,10 +105,31 @@ Standing role: review PRs in this repository and merge approved ones in stack or
 
 Reviews now run in subagents (the diff stays out of your history); you decide and merge.
 
+## Cycle 8 (2026-12-17): 9 merges
+
+| Slice | PRs merged | Notes |
+| --- | --- | --- |
+| Reviewer handoff | #102 | Cycle 7's note. |
+| Ground: forest canopy | #100 | Went back once: Medium and High budgets unverified. The budget gate counts the whole package whatever the preset, so passing on Low covers all three. Follow-ups: a band with no `mix` or `densityPerHa` gets zero trees; `place.py` reuses one draw for land-cover and band thinning (latent). |
+| Road wear: rubber follows load | #101 | Went back once: turn==0 put both wheels on one spot. |
+| Process: Blender-first plan docs | #105 | Docs only. |
+| Run-off: remove painted bands | #103 | Kerbs now draw the editor's `kerb.dds` with wear and rubber (`build/kerb_composite.py`). Follow-ups: stale "painted kerb" wording in `kerbs.py`, weak wear test bound, no test of the `plan.py` wiring. |
+| Road wear: real g-loads | #104 | Went back once: loads were placed by index times spacing, not racing-line position (up to 29 m drift). Cholla's `aerialPhoto` metadata is back (no image). |
+| Chores: Windows CR fix | #106 | `tr -d '\r'` on Python output in `deliver.sh`. |
+| Catch fence: steady in the distance | #107 | Far fence gets denser then vanishes (a pop, not a fade); check in AC. |
+| Scene export: kn5 from the Game collection (1/2) | #108 | PR 2 must hash the package read back from disk, since models read from Game have `raw=b""`. |
+
+## Mandatory rules for every cycle (Matt, 17 Dec)
+
+- Never wait on a dev thread without telling it. On red CI, or when you send a PR back, message the owning thread straight away with the exact failure (thread id is in the PR body's `thread=` link). #103 deadlocked for an hour because cycle 8 only waited.
+- Subscribe to every open PR in the repo, and to each new PR the moment any thread mentions it.
+- On every wake, run `scripts/pr.sh status` first and act on anything green or red before anything else. After a review, merge in the same turn: reviews can run 30 minutes, and PRs queue behind them.
+- Hourly safety net: a scheduled task (cycle 8 created `trig_01KDrXXLHnRh4QRnHdC5gfGm`, hourly at :46, bound to the reviewer session) runs `scripts/pr.sh status` and messages the owner of any red or idle PR. Re-create it for the new reviewer session (`create_trigger`) and delete the old one.
+
 ## Open items
 
 - New rules (17 Dec): no 15-minute self-check; you are woken by PR events and dev-thread messages. Review each PR or stack in a subagent (give it the PR number, the standards and the checks to make; no commenting or pushing), then merge, or message the dev thread (find its id in the PR body's `thread=` link). Cycle at about 150k tokens of context, not 15 merges.
-- Open at handoff: #100 (Forest canopy) sent back: Medium and High budgets unverified (only Larkspur on Low shown), Cholla byte-identity, rules.py size. #101 (Road wear: rubber follows load) sent back: turn==0 puts both wheels on one spot (rubber too dark on straights and no-line tracks). Re-review their new heads when the threads ping.
+- Open at handoff: none. Merge each new PR in stack order as it goes green.
 - Follow-ups noted, not blocking: the output check's stock-shader and embedded-texture check doesn't cover the scatter or props groups; run-off only reads library packs, not shared `stylePack` sources; #68's level-reach misses have no report line of their own; #81's mask colour space and `ksAlphaRef` 0; #80's spur/road overlap z-fight risk; #83's `along` on side-by-side track; #99's board-only overhead allowance; #98's flora docstring and vacuous assert.
 - Matt should know about #75's in-place restyle of the editor's ground material (within the hard rule; logged in decisions).
 - Visual check: a PR compares with its base commit's pictures; one whose body ticks `- [x] Changes the picture` passes with the diffs uploaded (look at them; a blank render would pass too). Push after ticking, since editing the body does not rerun CI. No goldens to remake.
