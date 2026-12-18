@@ -3,6 +3,8 @@
 #   scripts/check-all.sh          all gates
 #   scripts/check-all.sh --fast   skip the test suite and coverage
 #   scripts/check-all.sh --list   print the gates and stop
+# STB_PLUS_SKIP_SCENE_EXPORT=1 leaves the scene-export byte-identity test out of the
+# blender-tests gate (CI runs it as its own parallel job).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-python}"
@@ -21,7 +23,7 @@ if [[ "${1:-}" != "--fast" ]]; then
   gates+=(
     "tests|$PY -m pytest --cov --cov-report=json:$COVERAGE_JSON --cov-report=term-missing:skip-covered"
     "functions|$PY scripts/checks/function_coverage.py $COVERAGE_JSON"
-    "blender-tests|scripts/blender/test.sh"
+    "blender-tests|scripts/blender/test.sh ${STB_PLUS_SKIP_SCENE_EXPORT:+--ignore=tests/blender/test_scene_export.py}"
   )
 fi
 if [[ "${1:-}" == "--list" ]]; then
