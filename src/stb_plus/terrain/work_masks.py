@@ -8,7 +8,9 @@ channel the erosion really cut, not in one a second drainage model guessed:
 - wash: beds where the flow gathered, from the grid's flow;
 - crest and hollow: the eroded ground's convexity, at the grid's cell (finer than the
   terrain's outer rings, so the paint keeps the gullies their triangles lose);
-- steep: the eroded ground's slope.
+- steep: the eroded ground's slope;
+- cliff and scree: bare rock where the ground is too steep to hold soil, and the
+  debris fallen from it (`cliffs`).
 
 The grid covers the ground and the erosion's reach round it only. `cover` says how
 far each cell can be trusted (it fades to nothing over the grid's last cells), every
@@ -43,8 +45,10 @@ SLOPE_SMOOTH_CELLS = 1
 """Half-width of the box blur on heights before their slope is taken, cells."""
 EDGE_CELLS = 6
 """Cells from the grid's edge over which its cover grows from nothing."""
-MASKS = ("wash", "crest", "hollow", "steep")
+MASKS = ("wash", "crest", "hollow", "steep", "cliff", "scree")
 """The names of the 0..1 masks `WorkMasks.at` reads."""
+ROCK = ("cliff", "scree")
+"""The masks the working grid's cliffs give, in `WorkMasks.rock` order."""
 
 
 @dataclass(frozen=True)
@@ -58,6 +62,7 @@ class WorkMasks:
             radius (positive on crests, negative in hollows).
         slope: (side, side) rise over run of the eroded ground.
         cover: (side, side) 0..1 how far the grid is trusted (zero on its edge cells).
+        rock: (2, side, side) 0..1 cliff and scree, as the working grid holds them.
 
     """
 
@@ -66,6 +71,7 @@ class WorkMasks:
     convexity: np.ndarray = field(repr=False)
     slope: np.ndarray = field(repr=False)
     cover: np.ndarray = field(repr=False)
+    rock: np.ndarray = field(repr=False)
 
     def raster(self, name: str) -> np.ndarray:
         """The (side, side) 0..1 mask `name` (one of `MASKS`), before the cover.
@@ -74,6 +80,8 @@ class WorkMasks:
         """
         if name == "wash":
             return self.wash
+        if name in ROCK:
+            return np.asarray(self.rock[ROCK.index(name)])
         if name == "steep":
             return np.asarray(smoothstep((self.slope - STEEP_FROM) / STEEP_SPAN))
         sign = {"crest": 1.0, "hollow": -1.0}[name]
@@ -148,6 +156,7 @@ def work_masks(work: WorkingGrid) -> WorkMasks:
         convexity_of(work.eroded, cell),
         np.hypot(rise_x, rise_z),
         edge_cover(work.eroded.shape[0]),
+        np.stack([work.cliff, work.scree]),
     )
 
 

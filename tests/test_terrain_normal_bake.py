@@ -13,21 +13,27 @@ from stb_plus.terrain.normal_bake import (
     fine_heights,
     lost_relief,
     normal_map,
+    refined,
 )
 from stb_plus.terrain.paint import MacroFrame
 
 SIDE = 64
 FRAME = MacroFrame(0.0, 0.0, 320.0)
 FLAT = (128, 128, 255, 255)
+MID = SIDE * REFINE // 2
 
 
-def _grid(mask: float = 1.0) -> WorkingGrid:
-    """A grid whose erosion cut a 3 m gully along column 32 of a flat base at 10 m."""
+def _grid(mask: float = 1.0, cliff: float = 0.0) -> WorkingGrid:
+    """A grid whose erosion cut a 3 m gully along column 32 of a flat base at 10 m.
+
+    `cliff` marks every cell that much bare rock.
+    """
     x, _ = FRAME.texel_centres(SIDE)
     base = np.full((SIDE, SIDE), 10.0)
     gully = base - 3.0 * np.exp(-(((x - 160.0) / 12.0) ** 2))
     flow = np.where(np.abs(x - 160.0) < 5.0, 1.0, 0.0)
-    return WorkingGrid(FRAME, base, gully, flow, np.full((SIDE, SIDE), mask))
+    rock, zero = np.full((SIDE, SIDE), cliff), np.zeros((SIDE, SIDE))
+    return WorkingGrid(FRAME, base, gully, flow, np.full((SIDE, SIDE), mask), rock, zero)
 
 
 def _flat_mesh_points() -> np.ndarray:
@@ -53,18 +59,33 @@ def test_a_slope_tilts_the_normal_against_the_rise() -> None:
 def test_fine_heights_refine_the_grid_and_sink_the_beds_only_where_erosion_ran() -> None:
     fine = fine_heights(_grid())
     assert fine.shape == (SIDE * REFINE, SIDE * REFINE)
-    assert fine[64, 64] < 7.0 - 0.5 * GROOVE_M
+    assert fine[MID, MID] < 7.0 - 0.5 * GROOVE_M
     np.testing.assert_array_equal(fine_heights(_grid(), seed=0), fine)
     assert not np.array_equal(fine_heights(_grid(), seed=1), fine)
     # Where erosion was not allowed, the refined grid is the eroded grid, to the bit.
     still = fine_heights(_grid(mask=0.0))
-    assert still[64, 4] == 10.0
+    assert still[MID, 4] == 10.0
+
+
+def test_refined_grows_the_side_by_refine_and_keeps_the_mean() -> None:
+    image = np.arange(16.0).reshape(4, 4)
+    fine = refined(image)
+    assert fine.shape == (4 * REFINE, 4 * REFINE)
+    assert np.isclose(fine.mean(), image.mean())
+
+
+def test_bare_rock_roughens_the_fine_heights_only_where_erosion_ran() -> None:
+    soil = fine_heights(_grid())
+    rock = fine_heights(_grid(cliff=1.0))
+    assert np.ptp(rock[:, :8] - soil[:, :8]) > 1.0
+    held = fine_heights(_grid(mask=0.0, cliff=1.0))
+    np.testing.assert_array_equal(held, fine_heights(_grid(mask=0.0)))
 
 
 def test_lost_relief_is_what_the_mesh_does_not_carry() -> None:
     points = _flat_mesh_points()
     lost = lost_relief(_grid(), points)
-    assert lost[64, 64] < -2.5
+    assert lost[MID, MID] < -2.5
     assert np.abs(lost[:, 0]).max() == 0.0
     assert np.abs(lost[-1]).max() == 0.0
     assert np.abs(lost).max() <= LOST_LIMIT_M

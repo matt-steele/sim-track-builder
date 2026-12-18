@@ -18,11 +18,16 @@ FRAME = MacroFrame(0.0, 0.0, 640.0)
 
 
 def _grid() -> WorkingGrid:
-    """A valley running down the rows: a hollow along column 32, crests either side."""
+    """A valley running down the rows: a hollow along column 32, crests either side.
+
+    Its west half is bare rock, and scree lies along the valley floor.
+    """
     x, z = FRAME.texel_centres(SIDE)
     heights = 30.0 * np.abs(x - 320.0) / 320.0 - 15.0 * np.cos((x - 320.0) / 50.0) + 0.02 * z
     flow = np.where(np.abs(x - 320.0) < 10.0, 1.0, 0.1)
-    return WorkingGrid(FRAME, heights, heights, flow, np.ones((SIDE, SIDE)))
+    cliff = np.where(x < 320.0, 1.0, 0.0)
+    scree = np.where(np.abs(x - 320.0) < 10.0, 1.0, 0.0)
+    return WorkingGrid(FRAME, heights, heights, flow, np.ones((SIDE, SIDE)), cliff, scree)
 
 
 def test_the_masks_scatter_weights_are_the_masks_the_terrain_makes() -> None:
@@ -59,6 +64,10 @@ def test_the_masks_name_the_valley_floor_its_crests_and_its_sides() -> None:
     assert crest["wash"][0] == 0.0
     assert masks.raster("steep").min() >= 0.0
     assert masks.raster("steep").max() <= 1.0
+    # Cliff and scree are the working grid's own.
+    assert found["scree"][0] > 0.9
+    assert found["cliff"][0] == 0.0
+    assert masks.at("cliff", np.array([100.0]), middle)[0] > 0.9
     # Off the grid, and on its edge cells, the grid has no say.
     assert masks.at("wash", np.array([325.0, -500.0]), np.array([2.0, 320.0])).max() == 0.0
     with pytest.raises(KeyError):

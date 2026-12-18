@@ -1151,7 +1151,9 @@
         "landformWeights": {
           "wash": 0.3,
           "hollow": 1.2,
-          "crest": 0.85
+          "crest": 0.85,
+          "cliff": 0.1,
+          "scree": 0.4
         }
       },
       {
@@ -1190,7 +1192,9 @@
         },
         "landformWeights": {
           "wash": 0.4,
-          "hollow": 1.5
+          "hollow": 1.5,
+          "cliff": 0.2,
+          "scree": 0.6
         }
       },
       {
@@ -1228,7 +1232,9 @@
         },
         "landformWeights": {
           "wash": 1.6,
-          "steep": 1.6
+          "steep": 1.6,
+          "cliff": 0.6,
+          "scree": 2.4
         }
       },
       {
@@ -1267,7 +1273,9 @@
         },
         "landformWeights": {
           "wash": 1.4,
-          "steep": 1.5
+          "steep": 1.5,
+          "cliff": 0.4,
+          "scree": 3.0
         }
       },
       {
@@ -1301,7 +1309,11 @@
           "shrub",
           "shrub"
         ],
-        "bandGain": 4.0
+        "bandGain": 4.0,
+        "landformWeights": {
+          "cliff": 0.15,
+          "scree": 0.5
+        }
       },
       {
         "kind": "tree",
@@ -1335,7 +1347,11 @@
           "pine",
           "cypress",
           "broadleaf"
-        ]
+        ],
+        "landformWeights": {
+          "cliff": 0.1,
+          "scree": 0.5
+        }
       }
     ],
     "looks": [
