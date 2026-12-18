@@ -182,6 +182,12 @@ def test_terrain_sources_read_the_artefact_folder(tmp_path):
     assert sources.artefact is not None
     assert sources.artefact.heights.shape == (41, 41)
     assert terrain_sources({}, tmp_path) == TerrainSources()
+    assert sources.shape is None
+    # The document's relief, points and curves come as the next-best heights.
+    relief = {"heightM": 6.0, "featureM": 120.0, "roughness": 0.5, "seed": 1}
+    shaped = terrain_sources({"terrain": {"relief": relief}}, tmp_path)
+    assert shaped.shape is not None
+    assert shaped.shape.relief == (6.0, 120.0, 0.5, 1)
 
 
 def test_with_terrain_keeps_models_without_terrain_and_refuses_misfits(demo):
@@ -263,6 +269,10 @@ def test_export_track_writes_and_checks_the_terrain(tmp_path):
     assert report["terrain"]["built"]
     assert report["terrain"]["seamPassed"]
     assert not report["terrain"]["realData"]
+    assert report["terrain"]["heightSources"] == {"near": "border heights", "far": "flat"}
+    erosion = report["terrain"]["erosion"]
+    assert erosion["side"] >= 64
+    assert erosion["cellM"] <= 8.0
 
 
 def test_terrain_report_says_what_was_built_and_whether_it_fits(demo):

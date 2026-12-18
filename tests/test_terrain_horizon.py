@@ -29,7 +29,7 @@ def terrain():
     sources = TerrainSources(None, artefact(origin=(-600.0, -600.0), shape=(121, 121)))
     ground = [sheet((0.0, 100.0, 0.0, 100.0), 10, 2.0)]
     return build_terrain(
-        ground, sources, TerrainOptions(reach_m=200.0, relief_detail=False)
+        ground, sources, TerrainOptions(reach_m=200.0, relief_detail=False, erosion=None)
     ), sources
 
 

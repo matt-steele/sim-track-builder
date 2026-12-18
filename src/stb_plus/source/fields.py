@@ -30,6 +30,9 @@ READERS: Mapping[str, str] = {
     "physics.meshes": "road",
     "physics.heightToleranceM": "road",
     "terrain.heightmap": "terrain",
+    "terrain.relief": "terrain",
+    "terrain.points": "terrain",
+    "terrain.curves": "terrain",
 }
 """Field path to the first stage that reads it."""
 
