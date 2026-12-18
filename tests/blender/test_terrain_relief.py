@@ -25,7 +25,7 @@ def test_the_relief_map_alone_drives_an_unlinked_normal() -> None:
     material, normal = _material("relief_alone")
     _relief_normal(material, _flat_image())
     source = normal.links[0].from_node
-    assert source.type == "NORMAL_MAP"
+    assert source.bl_idname == "ShaderNodeNormalMap"
     texture = source.inputs["Color"].links[0].from_node
     assert texture.label == RELIEF_NORMAL
     assert texture.image.name.startswith(f"stb_terrain_{RELIEF_NORMAL}")
@@ -40,11 +40,11 @@ def test_the_relief_map_is_summed_with_a_detail_normal_about_the_surface() -> No
     links.new(detail.outputs["Normal"], normal)
     _relief_normal(material, _flat_image())
     unit = normal.links[0].from_node
-    assert (unit.type, unit.operation) == ("VECTOR_MATH", "NORMALIZE")
+    assert (unit.bl_idname, unit.operation) == ("ShaderNodeVectorMath", "NORMALIZE")
     less = unit.inputs[0].links[0].from_node
     assert less.operation == "SUBTRACT"
-    assert less.inputs[1].links[0].from_node.type == "NEW_GEOMETRY"
+    assert less.inputs[1].links[0].from_node.bl_idname == "ShaderNodeNewGeometry"
     total = less.inputs[0].links[0].from_node
     assert total.operation == "ADD"
     assert total.inputs[0].links[0].from_node == detail
-    assert total.inputs[1].links[0].from_node.type == "NORMAL_MAP"
+    assert total.inputs[1].links[0].from_node.bl_idname == "ShaderNodeNormalMap"
