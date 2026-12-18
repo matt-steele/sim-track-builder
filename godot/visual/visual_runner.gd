@@ -1,24 +1,26 @@
-## The visual check's logic: reads the command line, compares each picture with its golden
-## (or rewrites the golden with `--update`), and keeps the actual and diff pictures for CI
-## to upload. The entry script `visual_check.gd` only wires this to the scene tree.
+## The visual check's logic: reads the command line, compares each picture with the same
+## picture drawn from the base commit (or, with `--update`, only draws them into the base
+## folder), and keeps the actual and diff pictures for CI to upload. The entry script `visual_check.gd` only wires this to the scene tree.
 extends RefCounted
 
 const Config := preload("res://visual/visual_config.gd")
 const ImageDiff := preload("res://visual/image_diff.gd")
 
 
-## Reads `--golden <dir> --out <dir> [--update] [--ui] [--track <dir>]...` from `args`.
-## Returns `{golden, out, update, ui, tracks, error}`; `error` is empty when valid.
+## Reads `--base <dir> --out <dir> [--update] [--allow-changes] [--ui] [--track <dir>]...` from `args`.
+## Returns `{base, out, update, allow_changes, ui, tracks, error}`; `error` is empty when valid.
 static func parse_args(args: PackedStringArray) -> Dictionary:
-	var parsed := {"golden": "", "out": "", "update": false, "ui": false, "tracks": [], "error": ""}
+	var parsed := {"base": "", "out": "", "update": false, "allow_changes": false, "ui": false, "tracks": [], "error": ""}
 	var i := 0
 	while i < args.size():
 		var arg := args[i]
 		if arg == "--update":
 			parsed["update"] = true
+		elif arg == "--allow-changes":
+			parsed["allow_changes"] = true
 		elif arg == "--ui":
 			parsed["ui"] = true
-		elif arg in ["--golden", "--out", "--track"] and i + 1 < args.size():
+		elif arg in ["--base", "--out", "--track"] and i + 1 < args.size():
 			i += 1
 			if arg == "--track":
 				parsed["tracks"].append(args[i])
@@ -28,8 +30,8 @@ static func parse_args(args: PackedStringArray) -> Dictionary:
 			parsed["error"] = "unknown or incomplete argument: " + arg
 			return parsed
 		i += 1
-	if parsed["golden"] == "" or parsed["out"] == "":
-		parsed["error"] = "--golden and --out are required"
+	if parsed["base"] == "" or parsed["out"] == "":
+		parsed["error"] = "--base and --out are required"
 	elif parsed["tracks"].is_empty() and not parsed["ui"]:
 		parsed["error"] = "nothing to check: give --track <dir> and/or --ui"
 	return parsed
@@ -46,25 +48,27 @@ static func save_picture(image: Image, path: String) -> bool:
 	return image.save_png(path) == OK
 
 
-## Checks one picture against its golden and returns `{ok, message}`.
+## Checks one picture against the base commit's and returns `{ok, message}`.
 ## Always writes the actual picture under `<out>/actual`; on a mismatch also a diff under `<out>/diff`.
-## With `update` the golden is overwritten instead and the check passes.
+## With `update` the picture is only drawn into the base folder and the check passes.
+## With `allow_changes` a difference or a view with no base picture is reported as
+## "CHANGED" and passes, for a change that says it alters the picture.
 static func check_picture(name: String, image: Image, options: Dictionary, max_bad_fraction: float) -> Dictionary:
 	var out: String = options["out"]
 	save_picture(image, picture_path(out.path_join(Config.ACTUAL_DIR), name))
-	var golden_path := picture_path(options["golden"], name)
+	var base_path := picture_path(options["base"], name)
 	if options["update"]:
-		var saved := save_picture(image, golden_path)
-		return {"ok": saved, "message": "%s: golden %s" % [name, "updated" if saved else "could not be written"]}
+		var saved := save_picture(image, base_path)
+		return {"ok": saved, "message": "%s: %s" % [name, "drawn" if saved else "could not be written"]}
 	# Check first: loading a missing file logs an engine error.
-	var golden := Image.load_from_file(golden_path) if FileAccess.file_exists(golden_path) else null
-	if golden == null:
-		return {"ok": false, "message": "%s: no golden at %s (run with --update to create it)" % [name, golden_path]}
-	var result := ImageDiff.compare(image, golden, Config.CHANNEL_TOLERANCE, max_bad_fraction)
+	var base := Image.load_from_file(base_path) if FileAccess.file_exists(base_path) else null
+	if base == null:
+		return {"ok": options["allow_changes"], "message": "%s: %s" % [name, "CHANGED, a new view with no base picture" if options["allow_changes"] else "no base picture at %s (a new view needs --allow-changes)" % base_path]}
+	var result := ImageDiff.compare(image, base, Config.CHANNEL_TOLERANCE, max_bad_fraction)
 	if result["ok"]:
 		return {"ok": true, "message": "%s: ok (largest difference %d/255)" % [name, result["max_delta"]]}
-	save_picture(ImageDiff.diff_image(image, golden, Config.CHANNEL_TOLERANCE), picture_path(out.path_join(Config.DIFF_DIR), name))
-	return {"ok": false, "message": "%s: %s" % [name, result["reason"]]}
+	save_picture(ImageDiff.diff_image(image, base, Config.CHANNEL_TOLERANCE), picture_path(out.path_join(Config.DIFF_DIR), name))
+	return {"ok": options["allow_changes"], "message": "%s: %s%s" % [name, "CHANGED, " if options["allow_changes"] else "", result["reason"]]}
 
 
 ## The track id of an export folder: its folder name.

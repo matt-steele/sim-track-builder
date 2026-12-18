@@ -15,7 +15,7 @@
 #              STB_CHECK_WORK   scratch folder (default: target/check-all)
 #              STB_GODOT_BIN    a Godot binary for the godot gate (else the pinned one is fetched)
 #              GATE_TAIL_LINES  lines shown from a failed gate's log (default 30)
-# The visual golden check is left to CI, which is the only source of goldens.
+# The visual check is left to CI, which compares the pictures with the base commit's.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=scripts/lib/gates.sh

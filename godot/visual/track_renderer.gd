@@ -1,5 +1,5 @@
 ## Draws an exported track's `.kn5` from fixed camera views, in its own World3D, so the
-## picture can be compared with a golden. Materials are flat and unlit (colour per surface,
+## picture can be compared with the base commit's. Materials are flat and unlit (colour per surface,
 ## from the extension) which keeps pictures stable across GPUs. Needs a rendering driver:
 ## run it under xvfb in CI, not with `--headless`.
 extends RefCounted

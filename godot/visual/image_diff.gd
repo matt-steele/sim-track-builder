@@ -3,13 +3,13 @@
 extends RefCounted
 
 
-## Compares `actual` with `golden`. A pixel is bad when any colour channel is further apart
+## Compares `actual` with `base`. A pixel is bad when any colour channel is further apart
 ## than `channel_tolerance` (0-255). The result is `{ok, reason, bad_fraction, max_delta}`:
 ## `ok` is false for a size mismatch or when more than `max_bad_fraction` of pixels are bad.
-static func compare(actual: Image, golden: Image, channel_tolerance: int, max_bad_fraction: float) -> Dictionary:
-	if actual.get_size() != golden.get_size():
-		return {"ok": false, "reason": "size %s vs golden %s" % [actual.get_size(), golden.get_size()], "bad_fraction": 1.0, "max_delta": 255}
-	var stats := _scan(_rgba(actual), _rgba(golden), channel_tolerance)
+static func compare(actual: Image, base: Image, channel_tolerance: int, max_bad_fraction: float) -> Dictionary:
+	if actual.get_size() != base.get_size():
+		return {"ok": false, "reason": "size %s vs base %s" % [actual.get_size(), base.get_size()], "bad_fraction": 1.0, "max_delta": 255}
+	var stats := _scan(_rgba(actual), _rgba(base), channel_tolerance)
 	var pixels := actual.get_width() * actual.get_height()
 	var fraction: float = float(stats["bad"]) / maxf(pixels, 1)
 	var ok := fraction <= max_bad_fraction
@@ -38,13 +38,13 @@ static func _scan(a: PackedByteArray, b: PackedByteArray, tolerance: int) -> Dic
 
 
 ## A picture for people: the actual image dimmed, with differing pixels in solid red.
-static func diff_image(actual: Image, golden: Image, channel_tolerance: int) -> Image:
+static func diff_image(actual: Image, base: Image, channel_tolerance: int) -> Image:
 	var size := actual.get_size()
 	var out := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
 	# A size mismatch cannot be compared pixel by pixel: show the actual picture in red.
-	var comparable := size == golden.get_size()
+	var comparable := size == base.get_size()
 	var a := _rgba(actual)
-	var b := _rgba(golden) if comparable else a
+	var b := _rgba(base) if comparable else a
 	var data := PackedByteArray()
 	data.resize(a.size())
 	for i in range(0, a.size(), 4):

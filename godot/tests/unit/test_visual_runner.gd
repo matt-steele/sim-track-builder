@@ -8,8 +8,8 @@ const Config := preload("res://visual/visual_config.gd")
 const SCRATCH := "user://visual_runner_test"
 
 
-func _options(update := false) -> Dictionary:
-	return {"golden": SCRATCH.path_join("golden"), "out": SCRATCH.path_join("out"), "update": update}
+func _options(update := false, allow_changes := false) -> Dictionary:
+	return {"base": SCRATCH.path_join("base"), "out": SCRATCH.path_join("out"), "update": update, "allow_changes": allow_changes}
 
 
 func _solid(colour: Color) -> Image:
@@ -31,18 +31,18 @@ func _clean(dir: String) -> void:
 
 
 func test_parse_args_reads_every_option() -> void:
-	var parsed := Runner.parse_args(PackedStringArray(["--golden", "g", "--out", "o", "--update", "--ui", "--track", "a", "--track", "b"]))
+	var parsed := Runner.parse_args(PackedStringArray(["--base", "g", "--out", "o", "--update", "--allow-changes", "--ui", "--track", "a", "--track", "b"]))
 	check(parsed["error"] == "", "valid arguments: " + parsed["error"])
-	check(parsed["golden"] == "g" and parsed["out"] == "o", "folders")
-	check(parsed["update"] and parsed["ui"], "flags")
+	check(parsed["base"] == "g" and parsed["out"] == "o", "folders")
+	check(parsed["update"] and parsed["allow_changes"] and parsed["ui"], "flags")
 	check(parsed["tracks"] == ["a", "b"], "tracks in order")
 
 
 func test_parse_args_rejects_bad_input() -> void:
 	check(Runner.parse_args(PackedStringArray(["--bogus"]))["error"] != "", "unknown argument")
-	check(Runner.parse_args(PackedStringArray(["--golden"]))["error"] != "", "missing value")
+	check(Runner.parse_args(PackedStringArray(["--base"]))["error"] != "", "missing value")
 	check(Runner.parse_args(PackedStringArray(["--ui"]))["error"] != "", "missing folders")
-	check(Runner.parse_args(PackedStringArray(["--golden", "g", "--out", "o"]))["error"] != "", "nothing to check")
+	check(Runner.parse_args(PackedStringArray(["--base", "g", "--out", "o"]))["error"] != "", "nothing to check")
 
 
 func test_picture_path_and_track_helpers() -> void:
@@ -58,11 +58,11 @@ func test_save_picture_creates_folders() -> void:
 	check(FileAccess.file_exists(path), "file exists")
 
 
-func test_check_picture_update_writes_the_golden() -> void:
+func test_check_picture_update_draws_into_the_base_folder() -> void:
 	_clean(SCRATCH)
 	var result := Runner.check_picture("a", _solid(Color.RED), _options(true), 0.0)
 	check(result["ok"], "update passes")
-	check(FileAccess.file_exists(Runner.picture_path(_options()["golden"], "a")), "golden written")
+	check(FileAccess.file_exists(Runner.picture_path(_options()["base"], "a")), "base picture written")
 
 
 func test_check_picture_passes_matching_and_fails_changed() -> void:
@@ -76,7 +76,18 @@ func test_check_picture_passes_matching_and_fails_changed() -> void:
 	check(FileAccess.file_exists(Runner.picture_path(out.path_join(Config.ACTUAL_DIR), "a")), "actual written")
 
 
-func test_check_picture_without_a_golden_fails_helpfully() -> void:
+func test_check_picture_allow_changes_reports_a_difference_and_passes() -> void:
+	_clean(SCRATCH)
+	Runner.check_picture("a", _solid(Color.RED), _options(true), 0.0)
+	var result := Runner.check_picture("a", _solid(Color.BLUE), _options(false, true), 0.0)
+	check(result["ok"] and result["message"].contains("CHANGED"), "a difference is reported and passes")
+	var out: String = _options()["out"]
+	check(FileAccess.file_exists(Runner.picture_path(out.path_join(Config.DIFF_DIR), "a")), "diff still written")
+
+
+func test_check_picture_without_a_base_picture_fails_unless_changes_are_allowed() -> void:
 	_clean(SCRATCH)
 	var result := Runner.check_picture("missing", _solid(Color.RED), _options(), 0.0)
-	check(not result["ok"] and result["message"].contains("--update"), "tells how to create it")
+	check(not result["ok"] and result["message"].contains("--allow-changes"), "tells how to allow a new view")
+	var allowed := Runner.check_picture("missing", _solid(Color.RED), _options(false, true), 0.0)
+	check(allowed["ok"] and allowed["message"].contains("CHANGED"), "a new view passes when changes are allowed")

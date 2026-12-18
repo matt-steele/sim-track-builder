@@ -142,7 +142,7 @@ change that looks wrong fails even when every unit test passes. It runs
 - Screenshots the editor screen empty, with a preset loaded, in the Elevation view, in the 3D
   preview, which draws with our track shaders and sky (T-057, `godot/shaders/`), and with the
   default kerbs placed and one selected (zoomed in on it), and those kerbs in the 3D preview.
-- Compares each with `godot/tests/golden/*.png`: a pixel differs when a channel is more than 12/255
+- Compares each with the same picture drawn from the PR's base commit (no pictures are committed): a pixel differs when a channel is more than 12/255
   off; a track picture fails above 0.2% differing pixels, an editor picture above 2% (text). All the
   numbers are in `godot/visual/visual_config.gd`.
 - Proves it can fail: a different track under the oval's name must be caught.
@@ -150,41 +150,17 @@ change that looks wrong fails even when every unit test passes. It runs
 
 It needs a display and software OpenGL (`xvfb-run`, Mesa), never `--headless`.
 
-### Refreshing goldens (CI is the only source)
+### Comparing with the base commit
 
-To accept an intended change, let CI render the goldens and take its commit onto the PR branch.
-Cloud threads cannot download CI artifacts, and goldens made on another machine can differ from
-CI's by more than the tolerance, so do not regenerate them locally.
+CI draws the pictures of every main commit and keeps them (cache `visual-base-<sha>`). A pull
+request is compared with the pictures of its base commit; a stacked PR, whose base is not on main,
+has its base commit built and drawn in the job (with the PR's check scripts when the base predates
+this form). To accept an intended change, tick `- [x] Changes the picture` in the PR body and re-run
+the job: differences and new views are listed as `CHANGED`, diffs (in red) go to the `visual-checks`
+artifact (14 days), and the job passes. The control (a wrong track under the oval's name) must still
+fail. Run it locally with `scripts/visual-check.sh <godot> <bin> <work> [--base <dir>] [--allow-changes]`;
+without `--base` it only draws, into `<work>/out/actual`.
 
-```sh
-scripts/goldens.sh request 123   # CI renders from the PR's head commit
-scripts/goldens.sh adopt 123     # about 10 minutes later: fast-forward to CI's commit
-git push                         # your push starts the PR's checks
-```
-
-The **Refresh visual goldens** workflow (`.github/workflows/refresh-visual-goldens.yml`) checks
-out the PR's head, runs `scripts/visual-check.sh ... --update` on the CI runner, and pushes a
-`Refresh visual goldens from CI` commit, with only `godot/tests/golden/` changed, to the side
-branch `ci-goldens/pr-<N>` (an empty commit if the goldens already match). `adopt` takes that
-commit only if it was rendered from the commit you have checked out; otherwise it changes
-nothing and says so. The PR's normal checks include the visual comparison, so the new goldens
-are verified. Look at the pictures in the PR diff before merging.
-
-The workflow never pushes to the PR branch itself. GitHub holds the pull request checks of a
-commit pushed with a workflow's own token until a person approves them, so such a commit leaves
-the PR blocked even when the same checks, started by hand, pass on it.
-
-Guards: the PR must be open and from this repository (never a fork); only the `pr` number
-input is accepted and it reaches the shell through an environment variable; the write token is
-scoped to that job and can only write repository contents; runs for one PR are serialised. Each
-run also deletes the side branches of pull requests that are no longer open.
-
-The `visual-check.sh --update` command still works for experiments, but the committed goldens
-should come from the workflow. A failed run's `visual-checks` artifact (14 days) still holds
-the pictures CI drew.
-
-The goldens are plain files, read with `Image.load_from_file`, not Godot resources, so
-`godot/tests/golden/.gdignore` keeps the editor from importing them: no `*.png.import` files appear
-there. Elsewhere in `godot/`, commit the `*.uid` files Godot writes beside scripts and shaders (Godot
+The pictures are plain files, read with `Image.load_from_file`, not Godot resources. Elsewhere in `godot/`, commit the `*.uid` files Godot writes beside scripts and shaders (Godot
 4.4 and later resolve `uid://` references through them) and any `*.import` file of a real imported
 resource; only `godot/.godot/` is ignored.

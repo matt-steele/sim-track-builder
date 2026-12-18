@@ -1,8 +1,12 @@
-# Shared by the "Visual checks" job (rust.yml) and the golden refresh workflow
-# (refresh-visual-goldens.yml): builds everything scripts/visual-check.sh needs, so the two
-# can never render with different tooling.
+# Used by the "Visual checks" job (rust.yml) for the pull request's code and, when no pictures
+# of the base commit were kept, for the base commit's code (`directory`): builds everything
+# scripts/visual-check.sh needs, so both are drawn with the same tooling.
 name: Visual check setup
 description: Installs software OpenGL and xvfb, builds the Godot extension and stb-export, downloads the pinned Godot.
+inputs:
+  directory:
+    description: Checkout to build (the workspace root, or a worktree of the base commit).
+    default: .
 outputs:
   godot-bin:
     description: Path of the downloaded Godot binary.
@@ -12,7 +16,10 @@ runs:
   steps:
     - run: rustup toolchain install
       shell: bash
+      working-directory: ${{ inputs.directory }}
     - uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: ${{ inputs.directory }}
     - name: Software OpenGL and a virtual display
       shell: bash
       run: |
@@ -20,13 +27,17 @@ runs:
         sudo apt-get install -y xvfb libgl1 libgl1-mesa-dri libxcursor1 libxinerama1 libxi6 libxrandr2
     - run: scripts/build-godot.sh release
       shell: bash
+      working-directory: ${{ inputs.directory }}
     - run: cargo build --release --bin stb-export
       shell: bash
+      working-directory: ${{ inputs.directory }}
     # Version and checksum are pinned in scripts/godot/pins.env.
     - name: Download Godot
       id: godot
       shell: bash
+      working-directory: ${{ inputs.directory }}
       # A plain assignment keeps the script's exit status, so a bad download fails here.
       run: |
         bin="$(scripts/fetch-godot.sh linux godot-app)"
-        echo "bin=$bin" >> "$GITHUB_OUTPUT"
+        # Absolute, so the caller can use it from any folder.
+        echo "bin=$(realpath "$bin")" >> "$GITHUB_OUTPUT"

@@ -22,5 +22,5 @@
 - [ ] Every new function has a unit test (Rust, GDScript and shell alike) and a doc comment; bodies are commented step by step (NFR-10, NFR-13).
 - [ ] No hard-coded values: named constants or config; UI values come from the core (NFR-18).
 - [ ] Bug review done on the diff before handoff; no leaks (freed Godot objects, closed files, cleaned temp files).
-- [ ] Visual goldens changed on purpose were refreshed by CI, not rendered locally.
-- [ ] The slice's note in `claude_log/slices/` is current, and decisions are in `claude_log/DECISIONS.md`.
+- [ ] Changes the picture: tick this when the editor or an exported track should look different. The visual check then reports the differences (as diffs in the `visual-checks` artifact) and passes; re-run the job after ticking. Leave it unticked otherwise.
+- [ ] The slice's note in `claude_log/slices/` is current, and decisions are in `claude_log/decisions/`.
