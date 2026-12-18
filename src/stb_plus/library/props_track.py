@@ -76,6 +76,8 @@ def marshal_post(low: bool = False) -> list[PropMesh]:
     parts = box((POST_M, 0.15, POST_M), (0.0, 0.075, 0.0), CONCRETE)
     parts += box((POST_M + 0.4, 0.12, POST_M + 0.4), (0.0, POST_HEIGHT_M + 0.06, 0.0), CLADDING)
     if low:
+        # No backing slab here, so the plain sign cannot overlap a host face.
+        parts.append(sign_quad((1.2, 0.6), (0.0, POST_HEIGHT_M + 0.42, -half - 0.21), SIGN_MARSHAL))
         parts += box(
             (POST_M, POST_HEIGHT_M - 0.15, 0.2), (0.0, POST_HEIGHT_M / 2, half - 0.1), CONCRETE
         )

@@ -185,10 +185,11 @@ def _near_sign_plane(model, sign):
 def test_signs_have_no_host_polygon_in_their_plane(name):
     # Matt: signs flickered at distance, z-fighting the faces they sit on. Each sign
     # now replaces the host's front face, so no host triangle shares its plane.
-    for model_name in (name, name + LOW_SUFFIX):
-        try:
-            model = build_model(model_name)
-        except (KeyError, ValueError):
-            continue
-        for sign in (m for m in model.meshes if m.uv_space == "panel"):
+    for low in (False, True):
+        model_name = f"{name} low={low}"
+        model = build_model(name, low=low)
+        signs = [m for m in model.meshes if m.uv_space == "panel"]
+        # Low variants keep their sign too: it must not vanish when the LOD switches.
+        assert signs or "gantry" in name, model_name
+        for sign in signs:
             assert _near_sign_plane(model, sign) == [], model_name
