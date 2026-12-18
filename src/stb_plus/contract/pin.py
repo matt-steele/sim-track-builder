@@ -2,7 +2,7 @@
 
 `contract/PIN.json` names the schema file and its SHA-256. `check_pin` fails when
 the file on disk differs, so nobody can edit the schema here to make something work
-(SCOPE-RULES.md, rule 2): schema changes come only from sim-track-builder.
+(CLAUDE.md, hard rule 2): schema changes come only from sim-track-builder.
 """
 
 from __future__ import annotations
@@ -54,7 +54,7 @@ def check_pin(pin: Pin) -> None:
         raise PinError(
             f"{pin.path.name} differs from the pinned schema {pin.version} "
             f"(sha256 {actual}, pinned {pin.sha256}); schema changes go through "
-            "sim-track-builder, see docs/SCOPE-RULES.md"
+            "sim-track-builder, see CLAUDE.md hard rule 2"
         )
 
 

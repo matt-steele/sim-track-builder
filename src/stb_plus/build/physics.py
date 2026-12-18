@@ -1,6 +1,6 @@
 """The physics meshes of a track package: which they are, their hashes, their surface.
 
-Physics meshes are never modified (docs/SCOPE-RULES.md, rule 3). This module only
+Physics meshes are never modified (CLAUDE.md, hard rule 3). This module only
 reads them: it lists them with the SHA-256 of each node's kn5 record, so the output
 can be checked against the input, and gathers the driving surface's triangles for
 the conformance check.

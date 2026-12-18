@@ -1,6 +1,6 @@
 # stb-intermediate schema
 
-The pinned version is **0.1.4**, published by Sim Track Builder at `docs/schema/stb-intermediate/0.1.4/schema.json` (byte copy here; `PIN.json` holds its hash). Upstream's README lists what each version added: 0.1.1 `physics.meshes`, `terrain.source`, `areas[].resolved`; 0.1.2 the required `structures` list; 0.1.3 the optional `aerialPhoto` (never used here: SCOPE-RULES rule 5); 0.1.4 the optional `racingLine`: per-point g-loads and speed along the AI line (the rubber model's load input).
+The pinned version is **0.1.4**, published by Sim Track Builder at `docs/schema/stb-intermediate/0.1.4/schema.json` (byte copy here; `PIN.json` holds its hash). Upstream's README lists what each version added: 0.1.1 `physics.meshes`, `terrain.source`, `areas[].resolved`; 0.1.2 the required `structures` list; 0.1.3 the optional `aerialPhoto` (never used here: CLAUDE.md hard rule 5); 0.1.4 the optional `racingLine`: per-point g-loads and speed along the AI line (the rubber model's load input).
 
 The notes below are about the 0.1.0 draft the project started from.
 

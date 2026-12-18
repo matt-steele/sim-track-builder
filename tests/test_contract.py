@@ -19,7 +19,7 @@ def pin():
 
 
 def test_the_schema_in_use_is_the_pinned_one(pin):
-    # SCOPE-RULES: fails if anyone edits the schema here instead of upstream.
+    # CLAUDE.md hard rule 2: fails if anyone edits the schema here instead of upstream.
     check_pin(pin)
     assert (pin.schema, pin.version, pin.major) == ("stb-intermediate", "0.1.4", 0)
 

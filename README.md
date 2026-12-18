@@ -45,7 +45,7 @@ CI uploads two artifacts from every run of the Blender build job: `cholla-ridge-
 
 ## How it relates to Sim Track Builder
 
-The two projects share only a contract: the versioned intermediate schema, the AC1 files and sample exports, kept in `contract/`. The schema there is a draft pinned by hash until it is published upstream; this repository never edits it. Details in `docs/SCOPE-RULES.md`.
+The two projects share only a contract: the versioned intermediate schema, the AC1 files and sample exports, kept in `contract/`. The schema there is a draft pinned by hash until it is published upstream; this repository never edits it. Details in `CLAUDE.md` (hard rules) and `docs/SCOPE-RULES.md`.
 
 ## Licence
 

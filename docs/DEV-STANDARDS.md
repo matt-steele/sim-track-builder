@@ -192,6 +192,8 @@ Project-specific rules belong in the project's own instructions, which override 
 
 ## Operating structure for agent-driven projects
 
+Generic guidance. In this repository `docs/PROCESS.md` holds the operating rules and their numbers (threads, limits, models, cycling) and wins where this section differs.
+
 Threads and slices
 - One thread per feature slice. Each slice has a "done when" line that says exactly what finished looks like.
 - Keep a tracker with a queue-order column and a `NEXT` marker, so it's always clear what is picked up next.
@@ -263,6 +265,7 @@ Model casting
 
 ## Changelog
 
+- 2026-12-18: Operating structure defers to the project's own rulebook (`docs/PROCESS.md` here) for limits, models and cycling, so the numbers live in one place.
 - 2026-12-17: Dev threads wake the reviewer when they open a PR, not only when it is green (Pull requests and review). The owner's rule.
 - 2026-12-17: Added scripted slice deliveries with a comparison record, and skills that name commands rather than procedures (Scripted chores). From Track Polish, where every slice thread rebuilt, zipped and copied its delivery by hand.
 - 2026-12-15: Added the closed-loop equal-endpoints guard (Testing). From the sim track builder's walls.
