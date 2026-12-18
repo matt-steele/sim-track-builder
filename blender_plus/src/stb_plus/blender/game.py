@@ -165,7 +165,18 @@ def _mesh(
     if lent is not None:
         _attributes(lent, parts)
         return lent, True
-    data = bpy.data.meshes.new(node.name or "kn5_mesh")
+    data = kn5_mesh(node.name or "kn5_mesh", parts, faces)
+    data.materials.append(materials[mesh.material_id])
+    return data, False
+
+
+def kn5_mesh(name: str, parts: dict[str, np.ndarray], faces: np.ndarray) -> bpy.types.Mesh:
+    """A new mesh holding kn5 vertex `parts` and triangle corners `faces`, exactly.
+
+    Vertices and triangles in bulk, never validated (that would drop faces); the other
+    vertex parts as point attributes; a UV map to draw with. No material.
+    """
+    data = bpy.data.meshes.new(name)
     # Step 1: vertices and triangles in bulk, never validated (that would drop faces).
     data.vertices.add(len(parts["position"]))
     data.vertices.foreach_set("co", parts["position"].ravel())
@@ -176,12 +187,18 @@ def _mesh(
     data.polygons.foreach_set("loop_start", np.arange(0, len(faces), TRIANGLE, dtype=np.int32))
     data.polygons.foreach_set("loop_total", np.full(count, TRIANGLE, dtype=np.int32))
     data.update(calc_edges=True)
-    # Step 2: the other vertex parts exactly, a UV map to draw with, and the material.
+    # Step 2: the other vertex parts exactly, and a UV map to draw with.
     _attributes(data, parts)
     uv = data.uv_layers.new(name=UV_MAP)
     uv.data.foreach_set("uv", parts["uv"][faces].ravel())
-    data.materials.append(materials[mesh.material_id])
-    return data, False
+    return data
+
+
+def kn5_display_matrix() -> Matrix:
+    """The matrix that shows kn5-frame points in Blender's frame (what Game's roots hold)."""
+    turn = np.eye(4)
+    turn[:3, :3] = to_blender(np.eye(3))
+    return Matrix(turn.T.tolist())
 
 
 def _attributes(data: bpy.types.Mesh, parts: dict[str, np.ndarray]) -> None:

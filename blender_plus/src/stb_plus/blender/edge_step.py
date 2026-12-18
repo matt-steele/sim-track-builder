@@ -50,3 +50,21 @@ def hide_tiles() -> None:
     tiles = bpy.data.collections.get(TILES)
     if tiles is not None:
         tiles.hide_viewport = tiles.hide_render = True
+
+
+def read_back(values: dict[str, Any]) -> None:
+    """Reads the scene's barriers and kerbs back into the plan, adding nothing.
+
+    For Bake and export: the objects are the person's edited ones, so the kn5 ships what
+    the `.blend` holds (as `edges_step` does for the objects it has just made).
+    """
+    plan = values["plan"]
+    edges = plan.edges
+    if edges is None or edges.look is None:
+        return
+    physics = physics_meshes(values["package"])
+    if edges.barrier_plan is not None:
+        edges = with_barriers(edges, read_barriers(), physics)
+    if edges.kerb_plan is not None:
+        edges = with_kerbs(edges, read_kerbs(), physics)
+    values["plan"] = replace(plan, edges=edges)
