@@ -160,7 +160,15 @@ jobs:
       - name: Find the base commit
         id: basesha
         if: github.event_name == 'pull_request'
-        run: echo "sha=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "sha=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
+          # why: the PR that adds blender_plus/ has no pictures to compare with; from the
+          # next PR on, the base commit has the folder.
+          if git cat-file -e "HEAD^1:blender_plus" 2>/dev/null; then
+            echo "has_plus=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_plus=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Pictures of the base commit (cached from main)
         id: base
         if: github.event_name == 'pull_request'
@@ -169,7 +177,7 @@ jobs:
           path: blender_plus/out/visual/base
           key: visual-base-${{ steps.basesha.outputs.sha }}
       - name: Check out the base commit when no cached pictures exist
-        if: github.event_name == 'pull_request' && steps.base.outputs.cache-hit != 'true'
+        if: github.event_name == 'pull_request' && steps.basesha.outputs.has_plus == 'true' && steps.base.outputs.cache-hit != 'true'
         # why: the base tree shares the workspace's .blender, so Blender is fetched (and
         # cached) once for both builds.
         env:
@@ -179,12 +187,12 @@ jobs:
           mkdir -p .blender
           ln -s "$PWD/.blender" ../../base-tree/blender_plus/.blender
       - name: Build the base commit and render its pictures
-        if: github.event_name == 'pull_request' && steps.base.outputs.cache-hit != 'true'
+        if: github.event_name == 'pull_request' && steps.basesha.outputs.has_plus == 'true' && steps.base.outputs.cache-hit != 'true'
         uses: ./.github/actions/build-cholla
         with:
           directory: ../base-tree/blender_plus
       - name: Keep the base pictures
-        if: github.event_name == 'pull_request' && steps.base.outputs.cache-hit != 'true'
+        if: github.event_name == 'pull_request' && steps.basesha.outputs.has_plus == 'true' && steps.base.outputs.cache-hit != 'true'
         run: mkdir -p out/visual && cp -r ../../base-tree/blender_plus/out/visual/actual out/visual/base
       - name: Build Cholla Ridge and render its pictures
         uses: ./.github/actions/build-cholla
@@ -198,7 +206,7 @@ jobs:
       # "- [x] Changes the picture", when the differences are reported (and uploaded
       # as diffs for the reviewer) but pass. The control picture must always fail.
       - name: Visual check against the base build
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.basesha.outputs.has_plus == 'true'
         run: |
           allow=()
           if printf '%s\n' "$PR_BODY" | grep -Eqi '^- \[x\] changes the picture'; then
