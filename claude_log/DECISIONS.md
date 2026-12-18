@@ -1373,3 +1373,9 @@ Done when: while a wall end is dragged, the map highlights the stretch of road i
 - **STBG-3 (Godot target open decisions):** 1. Dynamic time of day, not baked lighting. 2. Largest track size and float precision stays open and gets its own discussion thread. 3. Native add-on code stays in Rust until we must work with C++.
 - **STBG-3 item 2, decided later on 2026-12-18: stock float32 Godot, no double build** (Matt: "float32 it is"). The design proposed alongside it is recorded as a proposal Matt did not object to: a 25 km extent limit; f64 coordinates in authoring and `.stbg`; chunk-local float32 meshes; distance along the track for lap data; and a world-origin interface so origin shifting can be added later. Still open: the lap length cap (about 100 km suggested) and how Formula Libre physics stores positions.
 - **Reverse:** any of these can be changed by Matt at any time; none has code behind it yet.
+
+## 2026-12-18: Godot version for the preview player (STBG-23, STBG-24)
+
+- **Matt chose Godot 4.8 for the preview player** (the optional preview exe built on the .stbg export, and its camera system). The editor stays on 4.7.2 for now.
+- **Effect:** the camera code shared between the editor and the preview player has to run on both 4.7.2 and 4.8, so it must avoid APIs that differ between them, and CI should exercise it on both.
+- **Reverse:** none needed; moving the editor to 4.8 later removes the dual-version constraint.
