@@ -6,7 +6,7 @@ The rules themselves are the numbered hard rules in `CLAUDE.md`; this file only 
 
 | Resource | Access |
 | --- | --- |
-| `matt-steele/sim-track-builder` | Read only (hard rule 7). Schema changes come from that project; send Matt a proposal (hard rule 2). |
+| `matt-steele/sim-track-builder` | This repository since 18 Dec 2026 (merged from `stb-blender_plus`, which is deprecated). Hard rules 2 and 7 reworded for one repository. |
 | `matt-steele/stb-blender_plus` | Read and write, by PR. |
 | `/mnt/project-files/` | Delivery zips, reports, Matt's reference pictures and packet images (transient build inputs, hard rule 5). |
 | Matt's machines and accounts | Never without asking (hard rule 8). |

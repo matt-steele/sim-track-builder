@@ -10,7 +10,7 @@ GATES_FULL="$GATES_FAST coverage exports"
 # Gates that need more than the Rust toolchain. Each is named after the area of the
 # project it covers (scripts/lib/areas.sh), and joins a run when that area changed.
 # shellcheck disable=SC2034 # Read by scripts/check-all.sh and the tests.
-GATES_EXTRA="godot web"
+GATES_EXTRA="godot web blender"
 # How many lines of a failed gate's output to show.
 GATE_TAIL_LINES="${GATE_TAIL_LINES:-30}"
 
@@ -53,6 +53,9 @@ gate_command() {
         "&& scripts/run-godot-tests.sh \"\$bin\" unit" \
         "&& scripts/time-edit.sh \"\$bin\""
       ;;
+    # Track Polish's own gates (lint, types, limits, tests, Blender tests); its CI jobs add the
+    # Windows, oldest-Python, byte-identity and visual-check jobs.
+    blender) echo "cd blender_plus && python -m pip install -e \".[dev]\" && scripts/check-all.sh" ;;
     web) echo "npm ci && npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run size" ;;
     *)
       echo "gate_command: unknown gate '$1'" >&2

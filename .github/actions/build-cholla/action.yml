@@ -8,14 +8,15 @@ description: >
 inputs:
   directory:
     description: Folder holding the checkout to build (a worktree of the base commit for the comparison).
-    default: .
+    default: blender_plus
 runs:
   using: composite
   steps:
     - uses: actions/setup-python@v5
       with:
-        python-version-file: .python-version
+        python-version-file: blender_plus/.python-version
         cache: pip
+        cache-dependency-path: blender_plus/pyproject.toml
     - name: Install
       shell: bash
       working-directory: ${{ inputs.directory }}
@@ -30,7 +31,7 @@ runs:
     - name: Cache Blender
       uses: actions/cache@v4
       with:
-        path: .blender/*.tar.xz
+        path: blender_plus/.blender/*.tar.xz
         key: blender-${{ steps.pin.outputs.version }}-linux-x64
     # why: Workbench needs a GL driver; the runner has no GPU, so Mesa's llvmpipe.
     - name: Install software GL

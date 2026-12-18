@@ -11,8 +11,11 @@ AREA_WEB='^(src/|e2e/|public/|tools/|presets/|index\.html$|package(-lock)?\.json
 # Paths that the Godot app's smoke and unit tests cover: the project, the bridge crate
 # and the scripts that build, fetch and run Godot.
 AREA_GODOT='^(godot/|crates/stb-godot/|scripts/godot/|scripts/lib/godot-log\.sh$|scripts/(build-godot|fetch-godot|run-godot-tests)\.sh$)'
+# Paths that belong to Track Polish, the Blender stage merged in as blender_plus/: the folder,
+# its workflow and the composite action the workflow uses.
+AREA_BLENDER='^(blender_plus/|\.github/workflows/blender-plus\.yml$|\.github/actions/build-cholla/)'
 # Every area name, in the order they are printed.
-AREAS="godot web"
+AREAS="godot web blender"
 
 # Reads paths on stdin (one per line) and prints the areas they touch, one per line.
 areas_for_paths() {
@@ -22,6 +25,7 @@ areas_for_paths() {
     case "$area" in
       godot) pattern=$AREA_GODOT ;;
       web) pattern=$AREA_WEB ;;
+      blender) pattern=$AREA_BLENDER ;;
     esac
     if echo "$paths" | grep -Eq -- "$pattern"; then
       echo "$area"

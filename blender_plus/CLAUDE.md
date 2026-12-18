@@ -1,6 +1,6 @@
 # Working in this repository
 
-Track Polish (`stb-blender_plus`): a Blender-based toolchain that upgrades tracks exported by Sim Track Builder (STB) for Formula Libre and Assetto Corsa 1. Never commit secrets, private links, thread URLs or machine details.
+Track Polish (`blender_plus/` in the Sim Track Builder repository; merged on 18 Dec 2026 from the former `stb-blender_plus` repository, history kept): a Blender-based toolchain that upgrades tracks exported by Sim Track Builder (STB) for Formula Libre and Assetto Corsa 1. Never commit secrets, private links, thread URLs or machine details.
 
 ## Start here
 
@@ -62,13 +62,13 @@ The categories under `src/stb_plus/` are not listed here (a table here conflicte
 
 Numbered so code and tests can cite them ("hard rule 3"); `docs/SCOPE-RULES.md` lists what they protect.
 
-1. Import no STB code. The only inputs are the schema, the `.kn5` and other AC files, and the fixtures.
-2. Never edit the schema here. Schema changes are made only by Sim Track Builder's own project; from here, write a proposal (field, reason, example) for Matt.
+1. Import no editor code (Rust, Godot or the legacy web app). The only inputs are the schema, the `.kn5` and other AC files, the fixtures, and what the editor passes on the command line (the editor runs this project headless from File > Export). Reworded at the merge (TP-NFR-1).
+2. The schema is published in `docs/schema/` at the repository root; `contract/schema/` here is a byte copy kept until TP-140 removes it, and changes only by re-pinning a published version. Schema changes are made in `docs/schema/` by a PR that bumps the version and updates the editor's exporter, this reader and the fixtures together (TP-NFR-2, reworded at the merge).
 3. Physics meshes pass through unchanged (hash-checked), except that their `visible` and `renderable` flags may be cleared to hide them (Matt's decision, `docs/decisions/`).
 4. Open assets only (CC0 or similar), each pack with its licence file. No Kunos, Megascans or game-extracted content.
 5. Never commit the aerial photo from the Cholla Ridge approval file, or anything derived from it. Packet images (aerial photos) are transient build inputs: use them fully when building and testing, read from the project files or a local path, never saved to the repo.
 6. No secrets, tokens, private links, thread URLs, machine names or paths in the repo.
-7. `sim-track-builder` is read only: no branches, commits, PRs or comments there.
+7. One repository now: changes outside `blender_plus/` (the editor, its CI, `claude_log/`) are allowed when the slice needs them, in their own commits and with the editor's rules (root `CLAUDE.md`). Reworded at the merge; was "sim-track-builder is read only".
 8. Matt's machines and accounts: never without asking. AC and Formula Libre tests happen on Matt's PC, supervised and agreed in advance.
 9. The simulator is "Formula Libre". Build to the AC1 spec; Formula Libre stays provisional.
 
