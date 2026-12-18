@@ -1352,6 +1352,9 @@ Done when: while a wall end is dragged, the map highlights the stretch of road i
 
 - 2026-12-18: Split the Track panel's bridge/tunnel list into a Bridge section and a Tunnel section (by the `tunnel` name prefix in the GDScript panel) and put the all-widths row under a Track width section, each under a divider. Alternatives: split the lists in the Rust extension (more code across the bridge for a layout concern). Why: pure presentation, the setter and undo stay unchanged.
 
+## Tracker and requirements: merge Track Polish (Blender stage)
+
+- 2026-12-18: merged the Track Polish requirements doc and tracker into the STB doc and tracker (Matt's request). Choice: prefix instead of renumbering the STB side. Track Polish tickets became TP-n, its requirements TP-FR-n and TP-NFR-n, its milestones TP-M1 to TP-M6; STBG-n kept as is. Alternatives: renumber Track Polish into the next free T-nnn (breaks every PR, commit and note in stb-blender_plus that cites the old ids), or keep two trackers. Why: both sides used T-n, FR-n and NFR-n for different things, and a prefix keeps all existing citations traceable. The originals are untouched.
 ## 2026-12-18: Export: Track Polish merged into the repository
 
 - **Track Polish lives in `blender_plus/`, merged with a subtree merge that keeps its 604 commits.** Alternatives: copy the files without history; keep a second repository and a submodule. Why: Matt asked to deprecate the old repository, and the history holds the reasons behind its code. Reverse: remove the folder (the old repository is not archived).
