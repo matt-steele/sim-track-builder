@@ -83,8 +83,9 @@ func test_road_bridge_rows_edit_the_track_and_follow_undo() -> void:
 	var s := Helpers.stadium()
 	var panel := _panel(s)
 	panel.refresh()
-	check(panel.road_bridge_fields.rows.size() == 8 and panel.road_bridge_heading.tooltip_text != "", "five bridge rows and three tunnel rows, explained")
-	check(panel.road_bridge_fields.rows.has("tunnelWallM"), "the tunnel rows follow the bridge rows")
+	check(panel.road_bridge_fields.rows.size() == 5, "five bridge rows")
+	check(panel.road_tunnel_fields.rows.size() == 3 and panel.road_tunnel_fields.rows.has("tunnelWallM"), "three tunnel rows in their own section")
+	check(panel.set_road_bridge_field("tunnelWallM", 1.0), "a tunnel row edits through the same setter")
 	check(panel.set_road_bridge_field("pierSpacingM", 12.0), "refused")
 	panel.refresh()
 	check_near(panel.road_bridge_fields.rows["pierSpacingM"].number.value, 12.0, "row shows the new spacing")
@@ -190,3 +191,23 @@ func test_moving_the_pit_lane_without_one_reports_why() -> void:
 	var failures := []
 	panel.failed.connect(func(m: String) -> void: failures.append(m))
 	check(not panel.move_pit_to_start() and failures.size() == 1, "no reason: %s" % [failures])
+
+
+func test_split_fields_separates_tunnel_from_bridge() -> void:
+	var fields := [{"name": "pierWidthM"}, {"name": "tunnelWallM"}]
+	check(LayoutPanel.split_fields(fields, true).size() == 1, "one tunnel field")
+	check(LayoutPanel.split_fields(fields, false)[0]["name"] == "pierWidthM", "bridge field kept")
+
+
+func test_sections_have_dividers_and_headings() -> void:
+	var panel := _panel(TrackSession.new())
+	var dividers := panel.get_children().filter(func(c: Node) -> bool: return c is HSeparator)
+	check(dividers.size() == 3, "dividers over Track width, Bridge and Tunnel")
+	check(panel.rows["allWidthsM"].get_parent() == panel, "width row sits in the panel after its divider")
+
+
+func test_add_section_adds_divider_heading_and_content() -> void:
+	var panel := _panel(TrackSession.new())
+	var before := panel.get_child_count()
+	panel._add_section("X", "tip", Label.new())
+	check(panel.get_child_count() == before + 3, "divider, heading, content")
