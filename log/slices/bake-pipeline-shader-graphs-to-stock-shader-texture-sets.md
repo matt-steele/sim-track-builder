@@ -4,7 +4,7 @@
 
 **Tickets:** T-117.
 
-**Stack:** #128 (merged), #135 (merged), #140, PR 4 (this branch), PR 5 (library, next).
+**Stack:** #128, #135, #140 (merged), PR 4 (this branch), PR 5 (library, next).
 
 ## What changed
 
