@@ -111,8 +111,10 @@ from stb_plus.build.terrain_plan import (
     terrain_objects,
     terrain_sources,
 )
+from stb_plus.build.wear_compose import NEUTRAL, RECIPE, LayerRecipe, WearMaps, compose
 from stb_plus.build.wear_loads import Drive, LoadField
-from stb_plus.build.wear_maps import NEUTRAL, WEAR_PX, WearMaps, road_wear
+from stb_plus.build.wear_maps import WEAR_PX, road_layers, road_wear
+from stb_plus.build.wear_masks import MASK_IMAGES, RoadLayers, field_range, mask_channel
 
 __all__ = [
     "ATLAS_PX",
@@ -124,9 +126,11 @@ __all__ = [
     "EDGE_MATERIALS",
     "EDGE_SURFACES",
     "KN5_NAME_TAG",
+    "MASK_IMAGES",
     "MAX_EROSION",
     "MAX_SEED",
     "NEUTRAL",
+    "RECIPE",
     "RELIEF_CONTRACT",
     "RELIEF_GROUP",
     "REPLACED_SURFACES",
@@ -149,6 +153,7 @@ __all__ = [
     "ExportOptions",
     "ExportReport",
     "GroundExtras",
+    "LayerRecipe",
     "LoadField",
     "Markings",
     "MeshData",
@@ -157,6 +162,7 @@ __all__ = [
     "PropsLook",
     "RoadAtlas",
     "RoadGrid",
+    "RoadLayers",
     "RoadLook",
     "Strip",
     "TerrainPart",
@@ -169,6 +175,7 @@ __all__ = [
     "chosen_document",
     "chunk_node_name",
     "chunk_rows",
+    "compose",
     "compose_package",
     "conform",
     "contract_differences",
@@ -179,6 +186,7 @@ __all__ = [
     "edge_tile_m",
     "export_package",
     "export_track",
+    "field_range",
     "from_blender",
     "grid_faces",
     "hidden_meshes",
@@ -186,6 +194,7 @@ __all__ = [
     "left_vector",
     "licence_files",
     "load_edge_detail",
+    "mask_channel",
     "output_problems",
     "painted_part",
     "passthrough_problems",
@@ -203,6 +212,7 @@ __all__ = [
     "road_edges",
     "road_grid",
     "road_group",
+    "road_layers",
     "road_look",
     "road_markings",
     "road_material",

@@ -3,24 +3,22 @@
 import numpy as np
 
 from stb_plus.build import road_atlas, road_grid
-from stb_plus.build.markings import road_markings
+from stb_plus.build.markings import Markings, road_markings
 from stb_plus.build.road_atlas import chunk_extents
-from stb_plus.build.wear_lines import DETAIL_MEAN, PAINT_ALPHA
+from stb_plus.build.wear_compose import NEUTRAL, RECIPE, compose
+from stb_plus.build.wear_features import wear_features
 from stb_plus.build.wear_maps import (
     FINEST_TEXEL_M,
-    FLAT_NORMAL,
     MIN_WEAR_PX,
-    NEUTRAL,
     WEAR_PX,
-    colour_of,
-    maps_of,
-    normal_of,
+    layer_fields,
+    road_layers,
     road_wear,
     strip_block,
     wear_side,
 )
+from stb_plus.build.wear_masks import MASK_IMAGES
 from stb_plus.build.wear_track import wear_track
-from test_build_wear_paint import block
 from wear_builders import circle_document, circle_grid, circle_line
 
 
@@ -43,7 +41,7 @@ def test_road_wear_is_deterministic_and_marks_only_the_strips():
     assert first.colour.shape == first.normal.shape == first.maps.shape == (side, side, 3)
     # The last row lies in the gap beyond every strip: untouched, neutral and flat.
     assert np.all(first.colour[-1] == round(NEUTRAL * 255))
-    assert np.all(first.normal[-1] == FLAT_NORMAL)
+    assert np.all(first.normal[-1] == (128, 128, 255))
     # Inside the strips the wear varies.
     assert first.colour.min() < 150
     assert first.colour.max() > round(NEUTRAL * 255)
@@ -60,13 +58,13 @@ def test_road_wear_paints_the_markings_into_the_alpha():
     markings = road_markings(document, grid)
     painted = road_wear(grid, atlas, None, markings)
     plain = road_wear(grid, atlas, None)
-    assert painted.alpha.max() == round(PAINT_ALPHA * 255)
+    assert painted.alpha.max() == round(RECIPE.paint_alpha * 255)
     lines = painted.alpha > 128
 
     def drawn(maps):
         # What the shader draws over a mid-grey detail: colour x (detail where alpha is 0).
         a = maps.alpha[lines][:, None] / 255.0
-        return (maps.colour[lines] / 255.0 / NEUTRAL * ((1 - a) * DETAIL_MEAN + a)).mean()
+        return (maps.colour[lines] / 255.0 / NEUTRAL * ((1 - a) * RECIPE.detail_mean + a)).mean()
 
     assert drawn(painted) > 2.0 * drawn(plain)
     assert painted.normal[lines].mean() != plain.normal[lines].mean()
@@ -87,27 +85,39 @@ def test_strip_block_maps_texels_to_road_places_with_a_margin():
     assert b.x.max() <= b.width.max()
 
 
-def test_compose_darkens_with_rubber_and_lightens_with_dust():
-    b = block()
-    shape = b.x.shape
-    names = ("rubber", "marks", "marbles", "joint", "crack", "sealant", "dust", "patch", "painted")
-    out = {k: np.zeros(shape) for k in names}
-    out["tone"] = np.ones(shape)
-    paint = np.ones((*shape, 3))
-    plain, alpha = colour_of(out, paint)
-    assert np.all(plain == round(NEUTRAL * 255))
-    assert not alpha.any()
-    out["rubber"][:, :10] = 1.0
-    out["dust"][:, -10:] = 1.0
-    colour, _ = colour_of(out, paint)
-    assert colour[0, 0, 0] < plain[0, 0, 0]
-    assert colour[0, -1, 0] > plain[0, -1, 0]
-    maps = maps_of(out)
-    assert maps[0, 0, 1] > maps[0, 50, 1] > maps[0, -1, 1]  # rubber glossier, dust duller
-    out["sealant"][100:102] = 1.0
-    normal = normal_of(b, out)
-    assert normal.shape == (*shape, 3)
-    assert np.abs(normal[99, 50].astype(int) - FLAT_NORMAL).max() > 3  # a ridge tilts
-    tiny = type(b)(b.s[:1], b.x[:1], b.width[:1], b.line[:1], b.texel_m)
-    flat = normal_of(tiny, {k: v[:1] for k, v in out.items()})
-    assert np.all(flat == FLAT_NORMAL)
+def test_road_layers_hold_every_field_and_compose_into_the_wear_maps():
+    # FR-35: the masks are the layered material's inputs; the maps are composed from them.
+    grid = circle_grid()
+    atlas = road_atlas(grid, 2.0)
+    line = circle_line(speed=30.0, offset=2.0)
+    layers = road_layers(grid, atlas, line)
+    assert set(layers.images) == set(MASK_IMAGES)
+    assert layers.texel_m == atlas.span_m / layers.side
+    worn = road_wear(grid, atlas, line)
+    assert worn.layers is not None
+    for name, image in layers.images.items():
+        assert np.array_equal(worn.layers.images[name], image)
+    again = compose(layers)
+    assert np.array_equal(again.colour, worn.colour)
+    assert np.array_equal(again.normal, worn.normal)
+    # The rubber is laid on the strips, and the gap beyond them is a road with no wear.
+    assert layers.field("rubber").max() > 0.5
+    assert layers.field("rubber")[-1].max() == 0.0
+    assert np.allclose(layers.field("tone")[-1], 1.0, atol=0.01)
+
+
+def test_layer_fields_give_every_mask_field_in_its_range():
+    grid = circle_grid()
+    atlas = road_atlas(grid, 2.0)
+    track = wear_track(grid, circle_line(speed=30.0))
+    strip, (_, _, start) = atlas.strips[0], chunk_extents(grid)[0]
+    _, _, b = strip_block(strip, start, track, (atlas.span_m, 512))
+    fields = layer_fields(b, track, wear_features(track), Markings((), (), 0.0))
+    every = {name for names in MASK_IMAGES.values() for name in names}
+    assert every <= set(fields)
+    for name in every - {"tone", "grime", "relief"}:
+        assert fields[name].min() >= 0.0, name
+        assert fields[name].max() <= 1.0, name
+    assert 0.8 < fields["tone"].mean() < 1.2
+    assert fields["relief"].min() >= -1.0
+    assert fields["relief"].max() <= 1.0

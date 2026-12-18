@@ -12,12 +12,13 @@ loads are zero: the road still gets its base rubber, cracks and patches.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
 from stb_plus.build.kn5_road import continuous_s
 from stb_plus.build.road import RoadGrid
+from stb_plus.build.wear_curvature import curvature_line
 from stb_plus.build.wear_loads import BRAKE_REF_SPEED, LoadField, brake_zone, smooth, with_loads
 from stb_plus.core import AiLine
 
@@ -78,8 +79,13 @@ class WearTrack:
 def wear_track(grid: RoadGrid, line: AiLine | None, loads: LoadField | None = None) -> WearTrack:
     """The wear track of the conformed `grid`, driven along `line` (or the middle).
 
-    The loads are estimated from `line`; a measured `loads` field replaces them.
+    The loads are estimated from `line`; a measured `loads` field replaces them, and
+    where it locates its points the racing line runs through them. With neither a
+    usable line nor loads, the line and its loads are guessed from the road's
+    curvature (`curvature_line`).
     """
+    if loads is None and not drives(line):
+        line = curvature_line(grid)
     track = estimated_track(grid, line)
     if loads is None:
         return track
@@ -87,7 +93,24 @@ def wear_track(grid: RoadGrid, line: AiLine | None, loads: LoadField | None = No
     if loads.positions is not None:
         middles = row_middles(grid)
         nearest = nearest_points(middles, loads.positions, lap_hint(grid))
+        track = replace(track, line=line_across(grid, loads.positions[nearest]))
     return with_loads(track, loads, nearest)
+
+
+def drives(line: AiLine | None) -> bool:
+    """Whether `line` can drive the wear: three or more points and a speed somewhere."""
+    return line is not None and len(line.positions) >= 3 and bool(np.any(line.speed > 0))
+
+
+def line_across(grid: RoadGrid, points: np.ndarray) -> np.ndarray:
+    """Distance of each of `points` (one per `row_middles` row) from the right edge, on the road."""
+    rows = np.arange(grid.shape[0])
+    if grid.closed:
+        rows = np.r_[rows, 0]
+    right, left = grid.positions[rows, 0], grid.positions[rows, -1]
+    width = np.linalg.norm(left - right, axis=1)
+    across = (left - right) / np.maximum(width, LENGTH_FLOOR)[:, None]
+    return np.asarray(np.clip(np.sum((points - right) * across, axis=1), 0.0, width))
 
 
 def row_middles(grid: RoadGrid) -> np.ndarray:
@@ -110,20 +133,18 @@ def estimated_track(grid: RoadGrid, line: AiLine | None) -> WearTrack:
     width = np.linalg.norm(left - right, axis=1)
     zeros = np.zeros_like(s)
     lap = float(s[-1]) if grid.closed else 0.0
-    if line is None or len(line.positions) < 3 or not np.any(line.speed > 0):
+    if line is None or not drives(line):
         return WearTrack(s, width, width / 2.0, zeros, zeros, zeros, zeros, zeros, lap)
     # Step 2: the nearest line point to each row's middle, and the line across there.
     middles = grid.positions[rows, grid.shape[1] // 2]
     nearest = nearest_points(middles, line.positions, LapHint(s, float(s[-1]), grid.closed))
-    across = (left - right) / np.maximum(width, LENGTH_FLOOR)[:, None]
-    offset = np.sum((line.positions[nearest] - right) * across, axis=1)
     # Step 3: the line's loads, smoothed along it, then read at each row.
     cornering, braking, accel, speed, turn = (
         load[nearest] for load in line_loads(line, grid.closed)
     )
-    line_across = np.clip(offset, 0.0, width)
+    line_at = line_across(grid, line.positions[nearest])
     zone = brake_zone(s, braking * speed / BRAKE_REF_SPEED, lap)
-    return WearTrack(s, width, line_across, cornering, braking, accel, speed, turn, lap, zone)
+    return WearTrack(s, width, line_at, cornering, braking, accel, speed, turn, lap, zone)
 
 
 def lap_hint(grid: RoadGrid) -> LapHint:

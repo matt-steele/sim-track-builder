@@ -26,8 +26,9 @@ import numpy as np
 from stb_plus.build.markings import Markings
 from stb_plus.build.road import RoadGrid
 from stb_plus.build.road_atlas import ATLAS_PX, RoadAtlas, road_atlas
+from stb_plus.build.wear_compose import NEUTRAL, WearMaps
 from stb_plus.build.wear_loads import Drive, LoadField
-from stb_plus.build.wear_maps import NEUTRAL, WearMaps, road_wear
+from stb_plus.build.wear_maps import road_wear
 from stb_plus.core import (
     Material,
     PackageSource,

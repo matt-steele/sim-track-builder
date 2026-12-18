@@ -4,7 +4,7 @@ The road's stock shader (`ksPerPixelMultiMap_NMDetail`) multiplies its diffuse b
 asphalt detail where the diffuse's alpha is 0 and draws the diffuse as it is where
 the alpha is 1. Paint therefore goes in the alpha: a painted texel draws its own
 colour instead of a multiplier, so a white line can be white over dark asphalt. The
-alpha stops at `PAINT_ALPHA`, so the asphalt's grain still shows through the paint,
+alpha stops at the recipe's `paint_alpha`, so the asphalt's grain still shows through the paint,
 as it does through a real line.
 
 Wear, per texel of paint:
@@ -12,12 +12,12 @@ Wear, per texel of paint:
 - chips: paint flakes off in irregular blobs (fractal noise against a threshold),
   more where tyres run over it: the rubber layer, laid by the racing line, wears
   lines away at apexes and exits; pinholes speckle even fresh paint;
-- rubber over paint: what the tyres leave darkens the paint that remains;
-- grime: broad dirty patches, so no two metres of line are the same white;
 - sealed cracks cut through the paint (the overband goes on after the line).
 
-Paint stands a little proud of the asphalt (normal map) and is a touch glossier
-(maps); both follow what is left after the wear.
+What is left (`paint_wear`) is a wear mask (`wear_masks`); the recipe
+(`wear_compose`) draws it: rubber and tyre marks darken what remains, grime makes no
+two metres of line the same white, and paint stands a little proud of the asphalt
+and is a touch glossier.
 """
 
 from __future__ import annotations
@@ -28,12 +28,6 @@ from stb_plus.build.markings import Markings, Stripe
 from stb_plus.build.wear_noise import NoiseSpec, cell_random, fbm
 from stb_plus.build.wear_paint import Block, coverage
 
-PAINT_RGB = (0.86, 0.86, 0.83)
-"""Colour of clean white road paint as it should draw (a little off white)."""
-PAINT_ALPHA = 0.85
-"""Diffuse alpha of full paint: the rest lets the asphalt grain through."""
-DETAIL_MEAN = 90.0 / 255.0
-"""Mean brightness of the asphalt detail (the style pack is levelled to 90)."""
 AGE_WEAR = 0.12
 """Wear every line has from weather and time alone (0: fresh, 1: gone)."""
 TRAFFIC_WEAR = 0.7
@@ -45,15 +39,7 @@ CHIP_SOFT = 0.06
 PINHOLE = (0.06, 0.012)
 """Pinholes: cell size (metres) and share of cells missing their paint."""
 GRIME_NOISE = NoiseSpec(1.8, 223, octaves=3)
-"""Broad dirty patches on the paint."""
-GRIME_AMPLITUDE = 0.07
-"""How much grime darkens or lightens the paint."""
-RUBBER_ON_PAINT = 0.75
-"""How much full rubber (or a full tyre mark) darkens the paint under it."""
-DUST_COLOUR = (0.45, 0.41, 0.35)
-"""Colour the edge dust draws as on paint (the asphalt's dust tone)."""
-DUST_ON_PAINT = 0.4
-"""How far full dust pulls the paint towards `DUST_COLOUR`."""
+"""Broad dirty patches on the paint (the grime field)."""
 LAUNCH_STRENGTH = 0.5
 """Darkening of a launch streak at the rear tyre, fading to nothing at its far end."""
 LAUNCH_BREAKUP = NoiseSpec(0.4, 229, octaves=2)
@@ -118,32 +104,3 @@ def paint_wear(block: Block, out: dict[str, np.ndarray]) -> np.ndarray:
     cell, share = PINHOLE
     intact = intact * (cell_random(block.s, block.x, cell, 227) >= share)
     return np.asarray(out["paint"] * intact * (1.0 - out["sealant"]))
-
-
-def paint_texels(block: Block, out: dict[str, np.ndarray]) -> np.ndarray:
-    """The colour of paint per texel, (rows, cols, 3), in the asphalt colour's units.
-
-    Those units are the wear colour before `NEUTRAL`: a multiplier of the detail where
-    the alpha is 0, so paint (drawn through the alpha) is divided by the blend that
-    the shader applies to a fully painted texel.
-    """
-    # Step 1: grimy paint, darkened by the rubber and tyre marks over it.
-    grime = 1.0 + GRIME_AMPLITUDE * fbm(block.s, block.x, GRIME_NOISE)
-    dirt = np.clip(out["rubber"] + out["marks"], 0.0, 1.0)
-    value = (grime * (1.0 - RUBBER_ON_PAINT * dirt))[..., None] * np.asarray(PAINT_RGB)
-    # Step 2: dust settles on it too, then the shader's blend is divided out.
-    dust = (DUST_ON_PAINT * out["dust"])[..., None]
-    value = value * (1.0 - dust) + np.asarray(DUST_COLOUR) * dust
-    return np.asarray(value / ((1.0 - PAINT_ALPHA) * DETAIL_MEAN + PAINT_ALPHA))
-
-
-def with_paint(
-    texels: np.ndarray, paint: np.ndarray, out: dict[str, np.ndarray]
-) -> tuple[np.ndarray, np.ndarray]:
-    """(texels, alpha): the asphalt colour `texels` mixed with the `paint` colour.
-
-    Both are (rows, cols, 3) in the same units; `out["painted"]` is the share of paint
-    left on each texel, and the alpha is that share of `PAINT_ALPHA`.
-    """
-    share = out["painted"][..., None]
-    return texels * (1.0 - share) + paint * share, out["painted"] * PAINT_ALPHA
