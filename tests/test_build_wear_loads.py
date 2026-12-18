@@ -99,8 +99,10 @@ def test_the_documents_racing_line_becomes_a_field_by_lap_distance():
     }
     field = racing_loads({"racingLine": line})
     assert field.s.tolist() == [0.0, 40.0, 80.0]
-    assert field.lateral_g.tolist() == [0.0, 1.1, -1.1]  # spacing over the window: no smoothing
-    assert field.longitudinal_g.tolist() == [0.5, -0.9, 0.0]
+    # Rounded to float32 as the scene holds them; spacing over the window: no smoothing.
+    assert field.lateral_g.tolist() == pytest.approx([0.0, 1.1, -1.1], abs=1e-7)
+    assert field.lateral_g.dtype == np.float64
+    assert field.longitudinal_g.tolist() == pytest.approx([0.5, -0.9, 0.0], abs=1e-7)
     assert field.speed.tolist() == [40.0, 30.0, 20.0]
     assert field.positions.shape == (3, 3)
 

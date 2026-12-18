@@ -150,11 +150,11 @@ def wear_report(look: RoadLook) -> dict[str, Any]:
     """What drove the road's rubber, for the export report: `loads` is FR-35's source.
 
     `racingLine` (the editor's measured g), `aiLine` (estimated from the AI line) or
-    `curvature` (guessed from the road's shape: the lowest fidelity). Empty for a road
-    without wear masks.
+    `curvature` (guessed from the road's shape: the lowest fidelity), and where the
+    rubber really lies in the masks (`wear_check`). Empty for a road without masks.
     """
     layers = look.wear.layers if look.wear is not None else None
-    return {} if layers is None else {"loads": layers.source}
+    return {} if layers is None else {"loads": layers.source} | layers.report
 
 
 def licence_files(look: RoadLook) -> dict[str, bytes]:

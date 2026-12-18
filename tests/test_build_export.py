@@ -32,6 +32,7 @@ from stb_plus.core import decode_dds, load_package, open_source, parse_ini, read
 from stb_plus.core.source import FolderSource
 from stb_plus.csp import EXT_CONFIG, ext_config
 from stb_plus.presets import Preset, default_preset, load_presets
+from stb_plus.surface import RECIPE
 from test_build_kn5_export import _document
 
 HIDDEN = frozenset({"1ROAD0"})
@@ -105,6 +106,13 @@ def test_export_writes_baked_ao_into_the_road_diffuse(tmp_path):
     assert top.shape == (*wear.colour.shape[:2], 4)
     expected = wear.colour.astype(float) * 200 / 255
     assert np.abs(top[:, :, :3].astype(float) - expected).mean() <= 4
+    # FR-35: the painted lines ride in the same diffuse's alpha, so the road's chunks keep
+    # one material between them and the lines and wear add no mesh or draw call.
+    assert top[:, :, 3].max() >= round(RECIPE.paint_alpha * 255) - 4
+    (road,) = (n for n, _ in kn5.root.walk() if n.name == ROAD_GROUP)
+    chunks = [n.mesh for n, _ in road.walk() if n.mesh is not None]
+    assert chunks
+    assert {m.material_id for m in chunks} == {len(kn5.materials) - 1}
 
 
 def test_export_refuses_an_existing_folder(exported, tmp_path):
