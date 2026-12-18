@@ -13,10 +13,12 @@ from itertools import pairwise
 import numpy as np
 
 from stb_plus.library.mesh import (
+    FRONT_FACE,
     PropMesh,
     Upright,
     box,
     circle,
+    front_around,
     merged,
     prism,
     sign_quad,
@@ -73,7 +75,6 @@ def marshal_post(low: bool = False) -> list[PropMesh]:
     # Step 1: plinth and roof, which also make the low variant's silhouette.
     parts = box((POST_M, 0.15, POST_M), (0.0, 0.075, 0.0), CONCRETE)
     parts += box((POST_M + 0.4, 0.12, POST_M + 0.4), (0.0, POST_HEIGHT_M + 0.06, 0.0), CLADDING)
-    parts.append(sign_quad((1.2, 0.6), (0.0, POST_HEIGHT_M + 0.42, -half - 0.22), SIGN_MARSHAL))
     if low:
         parts += box(
             (POST_M, POST_HEIGHT_M - 0.15, 0.2), (0.0, POST_HEIGHT_M / 2, half - 0.1), CONCRETE
@@ -87,8 +88,25 @@ def marshal_post(low: bool = False) -> list[PropMesh]:
     for x in (-half + 0.06, half - 0.06):
         parts += box((0.12, 1.1, POST_M - 0.24), (x, 0.7, 0.0), CONCRETE)
     parts += box((0.8, 0.8, 0.12), (half - 0.5, POST_HEIGHT_M - 0.5, -half - 0.08), BLACK)
-    parts += box((1.3, 0.7, 0.04), (0.0, POST_HEIGHT_M + 0.42, -half - 0.19), WHITE)
+    parts += _sign_backing((1.3, 0.7), (1.2, 0.6), (POST_HEIGHT_M + 0.42, -half - 0.21))
     return merged(parts)
+
+
+def _sign_backing(
+    outer: tuple[float, float], inner: tuple[float, float], place: tuple[float, float]
+) -> list[PropMesh]:
+    """A white backing slab with its front face replaced by a sign and a white border.
+
+    `outer` and `inner` are (width, height) of the slab and the sign, `place` the
+    centre's (y, z of the front plane). The sign sits exactly in the front plane, with
+    no host polygon behind it, so nothing z-fights with it at distance.
+    """
+    y, z = place
+    parts = box((outer[0], outer[1], 0.04), (0.0, y, z + 0.02), WHITE, omit=(FRONT_FACE,))
+    hole = ((-inner[0] / 2.0, inner[0] / 2.0), (y - inner[1] / 2.0, y + inner[1] / 2.0))
+    face = ((-outer[0] / 2.0, outer[0] / 2.0), (y - outer[1] / 2.0, y + outer[1] / 2.0), z)
+    parts += front_around(face, [hole], WHITE)
+    return [*parts, sign_quad(inner, (0.0, y, z), SIGN_MARSHAL)]
 
 
 def distance_board(metres: int, low: bool = False) -> list[PropMesh]:
@@ -101,8 +119,8 @@ def distance_board(metres: int, low: bool = False) -> list[PropMesh]:
     middle = BOARD_FOOT_M + height / 2.0
     sign = DISTANCE_SIGN.format(metres=metres)
     # Step 1: the readable face on the front of the white panel box.
-    parts = [sign_quad((width, height), (0.0, middle, -depth / 2.0 - 0.005), sign)]
-    parts += box((width, height, depth), (0.0, middle, 0.0), WHITE)
+    parts = [sign_quad((width, height), (0.0, middle, -depth / 2.0), sign)]
+    parts += box((width, height, depth), (0.0, middle, 0.0), WHITE, omit=(FRONT_FACE,))
     # Step 2: feet from the ground into the panel: two near its ends, or one wide
     # foot in the middle for the low variant (it still stands on the ground).
     foot_w, foot_d = BOARD_FEET_M
@@ -119,8 +137,8 @@ def hoarding(length_m: float = 6.0, low: bool = False) -> list[PropMesh]:
     """An advertising hoarding `length_m` long: a sign panel on a steel frame."""
     middle = HOARDING_FOOT_M + HOARDING_HEIGHT_M / 2.0
     # Step 1: the panel face and its painted back.
-    parts = [sign_quad((length_m, HOARDING_HEIGHT_M), (0.0, middle, -0.03), SIGN_HOARDING)]
-    parts += box((length_m, HOARDING_HEIGHT_M, 0.04), (0.0, middle, 0.0), WHITE)
+    parts = [sign_quad((length_m, HOARDING_HEIGHT_M), (0.0, middle, -0.02), SIGN_HOARDING)]
+    parts += box((length_m, HOARDING_HEIGHT_M, 0.04), (0.0, middle, 0.0), WHITE, omit=(FRONT_FACE,))
     # Step 2: frame posts at both ends and, for the high variant, every `POST_SPACING_M`
     # between, braced behind.
     count = 2 if low else max(2, round(length_m / POST_SPACING_M) + 1)
