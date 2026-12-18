@@ -15,6 +15,8 @@ const EditorTheme := preload("res://ui/editor_theme.gd")
 ## Words shown in the section.
 const HEADING_TEXT := "Ground material"
 const HINT_TEXT := "What the land and the grass areas look like in the 3D preview and the export. Dry dirt and scrub suit a desert or scrubland track. Tarmac suits a parking lot or paved site, and the land then grips like the road. Site photo lays your background photo on the ground where it lies on the map."
+## Narrowest the colour button is drawn, pixels.
+const COLOUR_BUTTON_MIN_WIDTH := 48.0
 const COLOUR_LABEL_TEXT := "Ground colour"
 const COLOUR_RESET_TEXT := "Use the material's colour"
 const COLOUR_HINT_TEXT := "Moves the ground's average colour; its texture detail stays. The site photo keeps its own colours."
@@ -59,8 +61,8 @@ func _build_colour() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", EditorTheme.SPACING_FIELD)
 	colour_button.edit_alpha = false
-	colour_button.custom_minimum_size = Vector2(48.0, 0.0)
-	colour_button.popup_closed.connect(func() -> void: apply_colour(colour_button.color))
+	colour_button.custom_minimum_size = Vector2(COLOUR_BUTTON_MIN_WIDTH, 0.0)
+	colour_button.popup_closed.connect(func() -> void: apply_closed_colour())
 	row.add_child(colour_button)
 	colour_reset.text = COLOUR_RESET_TEXT
 	colour_reset.pressed.connect(func() -> void: reset_colour())
@@ -70,6 +72,15 @@ func _build_colour() -> void:
 	colour_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	colour_hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
 	add_child(colour_hint)
+
+
+## Applies the colour the picker closed on, unless it is the one already shown (the picker
+## was opened and closed unchanged), which would pin the material's own colour as a pick.
+## Returns true when a colour was applied.
+func apply_closed_colour() -> bool:
+	if colour_button.color.to_html(false) == session.ground_colour():
+		return false
+	return apply_colour(colour_button.color)
 
 
 ## Picks `colour` as the track's ground colour; returns true when accepted.

@@ -2,16 +2,17 @@
 
 **Done when:** Matt can pick a tarmac ground and a ground colour in the Terrain card, and both show in the 3D preview and the AC export (a tarmac land grips like the road).
 
-**Status:** <in progress | merged (PRs #N, #N)>
+**Status:** in review (PR #458)
 
 ## What exists now
 
-<A few lines a later thread needs: what the feature does, where the code lives
-(modules, scripts, tests), and how it is saved or exported.>
+- Tarmac is `GroundMaterial::Tarmac` (`texture/ground_material.rs`); its land exports as `Surface::Tarmac` (key `TARMAC`, road grip, counts for laps) via `SceneSpec.land_surface`.
+- The ground colour is `groundColour` (`rrggbb`, saved only when picked), held with the material as a `GroundLook`; the detail is tinted to it (`GroundLook::detail`). The preview follows `TrackSession.ground_look()` (`material#rrggbb`).
+- UI: `godot/ui/terrain_ground_material.gd` (picker applies on popup close, unchanged closes are ignored).
 
 ## Follow-ups
 
-- <Anything left open, or "None".>
+- The preview's flat colour tables (`export/preview.rs`, `render_scene.rs`) have no TARMAC entry, so it draws default grey there.
 
 ## Wrap-up
 

@@ -54,6 +54,17 @@ func test_the_colour_button_stays_on_for_a_tarmac_ground() -> void:
 	check(section.session.ground_look() == "tarmac", "look")
 
 
+func test_closing_the_picker_unchanged_picks_nothing() -> void:
+	var errors: Array[String] = []
+	var section := _section(errors)
+	check(not section.apply_closed_colour(), "an unchanged close was applied")
+	check(not section.session.ground_colour_is_picked(), "pinned the own colour")
+	check(errors.is_empty(), "edit reported %s" % [errors])
+	section.colour_button.color = Color.html("336699")
+	check(section.apply_closed_colour(), "a changed colour was not applied")
+	check(section.session.ground_look() == "lawn#336699", "look")
+
+
 func test_a_bad_colour_is_refused_by_the_core() -> void:
 	var errors: Array[String] = []
 	var section := _section(errors)
