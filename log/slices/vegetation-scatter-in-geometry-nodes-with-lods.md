@@ -4,7 +4,7 @@
 
 **Tickets:** T-118, T-127.
 
-**Stack:** three PRs, each on the one before.
+**Stack:** three PRs, each on the one before. PR 1 merged (#142).
 
 1. Scatter placed once on the final ground; far LOD cards for trees; tree draw distances (T-127).
 2. The scatter in the `.blend` as a Geometry Nodes group, the kn5 read back from it.
@@ -23,13 +23,23 @@ PR 1:
 - Packs: trees `lodOutM` 500, `farLodOutM` 1200; temperate tree chunks 150 m (were 300). Presets: `polish_scatter_tree` 200/300/450 m, `polish_scatter_tree_lod1` from there to 600/1000/1500 m.
 - `.blend`: far cards are created but hidden (they repeat planes of the near cards).
 
+PR 2:
+
+- `scatter/nodes.py`: the `STB Scatter Instances` contract (Geometry, Models, Density 0-1, Scale 0.1-4), point attribute names, `keep_numbers`, `ReadMesh` and `scene_mesh` (within 1 mm the plan's mesh is kept to the bit). `ScatterMesh.layout` carries each instance's position, turn, scale and variant; `ScatterBuild.shapes(kind)` gives a kind's models (far cards for `_lod1`).
+- `blender/scatter_nodes.py`: the group built to the contract (drop points by `stb_keep >= Density`, Instance on Points picking `stb_variant` from the Models collection, turn, scale, Realize); `group_inputs` for the contract check; `set_input` (Blender 5.2 sets modifier inputs through `modifier.properties.inputs`).
+- `blender/scatter.py`: point clouds with the group; models per kind in `STB scatter models <kind>`, 10 km below, free normals on the points; pack normal maps read without the green flip (`edges.uv_normal_map`, #141).
+- `blender/scatter_read.py` and one step in `blender/steps.py` (`scatter_read`, before compose, left out with scatter): the kn5 scatter is read back from the scene.
+- #142 review follow-ups: far-card planes grouped by geometry (separate back-face vertices kept, degenerate triangles skipped, one-sided planar shapes are not cards); every pack far group must be in every preset (test); desert tree chunks 150 m; the planned test checks the scatter stands on the terrain.
+
 ## Status
 
 - PR 1, Larkspur low (Blender build passes, 264 s; main 293 s): placement identical to main (14,305 trees, 6,755 understory, 19,943 grass). Over 211 cameras along the lap, mean tree triangles in view 186k on main, 134k now (max 229k to 185k); draw calls in view mean 456 to 467. Worst-view budget: 1.37M of 1.5M triangles, 746 of 1,000 draw calls (the worst view counts near and far cards together).
+- PR 2, Cholla with its ingest artefact, high, with bake: build passes in 400 s, 1.02M triangles, 687 draw calls (desert tree chunks now 150 m: +10).
+- PR 2, Larkspur low without bake: build passes in 174 s; every scatter node of the kn5 is byte-identical to `stb-plus export` (the read-back keeps the plan's meshes). The terrain meshes' last tangent component differs by about 1e-12 between the two paths; not scatter's, and not looked into here.
 - PR 1, Cholla with its ingest artefact (`stb-plus export`, low and high): passes; 1.02M triangles, 677 draw calls; 521 trees.
 
 ## Next
 
-- PR 2: switch scatter's `.blend` normal-map preview to `edges.uv_normal_map` once #141 merges (the old green flip lights rocks upside down).
+- PR 3: rebuild the desert pack's rock normal maps (#143 fixed the bake's green flip; the pack's maps predate it), and bake foliage card normals from high-res sources.
 - Per-preset scatter density and a drawn-cost-by-distance budget row: T-122.
 - Shrub and understory far cards (same `far_card`), once measured worth it.

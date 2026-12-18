@@ -6,7 +6,8 @@ Steps: read the export, empty the scene, import every document input into the ST
 source collection and read the terrain's inputs back from it, plan (outside-Blender
 logic, with the person's choices and the scene's terrain inputs), the road and the
 editor's meshes, kerbs and barriers, terrain, run-off, scatter, props,
-the bakes (road AO and slots, terrain slots, high-to-low normal maps), compose the
+the bakes (road AO and slots, terrain slots, high-to-low normal maps), read the
+scatter back from its Geometry Nodes objects, compose the
 finished kn5 models and realise them in
 the Game collection, save, reopen and check (reading Game back), then write the
 polished AC package beside the `.blend` from that Game collection and check it. Like
@@ -36,6 +37,7 @@ from stb_plus.blender.pipeline import (
     populate,
     verify,
 )
+from stb_plus.blender.scatter_read import read_scatter
 from stb_plus.blender.source import add_source
 from stb_plus.build import (
     check_choices,
@@ -145,6 +147,11 @@ def _runoff(state: BuildState) -> None:
     runoff.add_runoff(state.values["plan"])
 
 
+def _scatter_read(state: BuildState) -> None:
+    """The plan's scatter as the scene's Geometry Nodes objects hold it (`scatter_read`)."""
+    state.values["plan"] = read_scatter(state.values["plan"])
+
+
 def _compose(state: BuildState) -> None:
     """The package's finished kn5 models, with the road's final look kept in the plan.
 
@@ -231,6 +238,7 @@ BUILD_STEPS: tuple[Step[BuildState], ...] = (
     Step("scatter", "Scatter", lambda s: scatter.add_scatter(s.values["plan"]), "scatter"),
     Step("props", "Trackside props", lambda s: props.add_props(s.values["plan"]), "props"),
     Step("bake", "Baking the road, terrain and normal maps", lambda s: bake_all(s.values), "bake"),
+    Step("scatter_read", "Reading the scatter back from the scene", _scatter_read, "scatter"),
     Step("compose", "Composing the kn5 models", _compose, background=True),
     Step("game", "Building the Game collection", _game),
     Step("save", "Saving the .blend", _save),

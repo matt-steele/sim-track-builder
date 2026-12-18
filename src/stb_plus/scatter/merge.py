@@ -40,6 +40,8 @@ class ScatterMesh:
         normals: (v, 3) unit normals when the shapes carry their own, else None.
         lod_in_m: distance it starts drawing at, metres (0: from the camera; far cards
             start where their near cards stop).
+        layout: where each instance stands and how it is turned, in mesh order (the
+            records the `.blend`'s Geometry Nodes group instances); None when unknown.
 
     """
 
@@ -54,6 +56,25 @@ class ScatterMesh:
     uvs: np.ndarray = field(repr=False)
     normals: np.ndarray | None = field(default=None, repr=False)
     lod_in_m: float = 0.0
+    layout: Layout | None = field(default=None, repr=False)
+
+
+@dataclass(frozen=True)
+class Layout:
+    """The instances of one merged mesh, in the order their vertices follow.
+
+    Attributes:
+        positions: (n, 3) base points in the kn5 frame.
+        yaw: (n,) turn about +y, radians.
+        scale: (n,) uniform scale.
+        variant: (n,) index into the rule's shapes.
+
+    """
+
+    positions: np.ndarray
+    yaw: np.ndarray
+    scale: np.ndarray
+    variant: np.ndarray
 
 
 def group_name(kind: str) -> str:
@@ -86,6 +107,12 @@ def merge(placement: Placement, shapes: list[Shape], lod_in_m: float = 0.0) -> l
                     uvs,
                     normals,
                     lod_in_m,
+                    Layout(
+                        placement.positions[members],
+                        placement.yaw[members],
+                        placement.scale[members],
+                        placement.variant[members],
+                    ),
                 )
             )
     return meshes

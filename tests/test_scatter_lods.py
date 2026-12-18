@@ -138,3 +138,61 @@ def test_planned_places_the_scatter_once_on_its_final_ground(tmp_path):
         skipped = planned(_document(), package, BuildChoices(skip=frozenset({"scatter"})))
     assert skipped.scatter is None
     assert unused.call_count == 0
+
+
+def test_a_card_with_separate_back_face_vertices_keeps_its_back_faces():
+    # Each winding of each plane has its own four vertices (review of #142).
+    card = _card(0.0, 90.0, 45.0)
+    split = Shape(
+        np.concatenate([card.positions, card.positions]),
+        np.concatenate(
+            [
+                card.triangles[0::4],
+                card.triangles[1::4],
+                card.triangles[2::4] + 12,
+                card.triangles[3::4] + 12,
+            ]
+        ),
+        np.concatenate([card.uvs, card.uvs]),
+    )
+    far = far_card(split)
+    assert len(far.triangles) == 8
+    assert len(far.positions) == 16
+
+
+def test_a_degenerate_first_triangle_does_not_make_a_plane_level():
+    card = _card(0.0, 90.0)
+    degenerate = Shape(
+        np.concatenate([card.positions, [[0.0, 0.0, 0.0]]]),
+        np.concatenate([[[0, 0, len(card.positions)]], card.triangles]),
+        np.concatenate([card.uvs, [[0.0, 0.0]]]),
+    )
+    far = far_card(degenerate)
+    assert far is not degenerate
+    assert len(far.triangles) == 8
+
+
+def test_a_one_sided_planar_shape_is_not_a_card():
+    card = _card(0.0, 90.0)
+    front = Shape(card.positions, card.triangles[np.r_[0:2, 4:6]], card.uvs)
+    assert far_card(front) is front
+
+
+def test_every_far_group_a_pack_draws_is_in_every_preset():
+    # A far group the preset does not list keeps the pack's lodIn while its near group
+    # takes the preset's lodOut, which could leave a band where neither draws (review of #142).
+    from stb_plus.presets import load_presets  # noqa: PLC0415  why: only this test needs it
+    from stb_plus.scatter import group_name, load_regions  # noqa: PLC0415
+
+    far_groups = {
+        group_name(rule.kind + FAR_SUFFIX)
+        for folder, _ in load_regions().packs
+        for rule in load_scatter_pack(folder).settings.rules
+        if rule.far_lod_out_m > rule.lod_out_m
+    }
+    assert far_groups
+    for preset in load_presets().presets.values():
+        for group in far_groups:
+            near = group.removesuffix(FAR_SUFFIX)
+            assert preset.lod_in_m[group] == preset.lod_out_m[near]
+            assert preset.lod_out_m[group] > preset.lod_out_m[near]
