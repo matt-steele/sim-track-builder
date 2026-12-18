@@ -2,7 +2,7 @@
 
 **Done when:** a PR's Godot visual check compares its pictures with the base commit's, ticking "Changes the picture" lets intended differences pass, and scripts/goldens.sh with the committed goldens is gone
 
-**Status:** in progress (PR 1/1)
+**Status:** merged (PR #471)
 
 ## What exists now
 

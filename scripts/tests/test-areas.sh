@@ -37,11 +37,25 @@ test_areas_for_paths() {
   assert_eq "areas shared fixtures" web "$(echo crates/stb-core/tests/fixtures/line-reference.json | areas_for_paths)"
   assert_eq "areas blender folder" blender "$(echo blender_plus/src/stb_plus/cli.py | areas_for_paths)"
   assert_eq "areas blender workflow" blender "$(echo .github/workflows/blender-plus.yml | areas_for_paths)"
+  assert_eq "areas blender schema" blender "$(echo docs/schema/stb-intermediate/0.1.4/schema.json | areas_for_paths)"
   assert_eq "areas blender action" blender "$(echo .github/actions/build-cholla/action.yml | areas_for_paths)"
   assert_eq "areas both" "$(printf 'godot\nweb')" "$(printf 'src/a.ts\ngodot/b.gd\n' | areas_for_paths)"
   # Names that only look like an area's paths do not count.
   assert_eq "areas near misses" "" "$(printf 'crates/stb-core/src/godot/x.rs\ndocs/src/notes.md\n' | areas_for_paths)"
   assert_eq "areas nothing" "" "$(printf '' | areas_for_paths)"
+}
+
+test_rust_needed() {
+  assert_eq "rust code" true "$(echo crates/stb-core/src/kerb.rs | rust_needed)"
+  assert_eq "rust log notes only" false "$(printf 'claude_log/DECISIONS.md\nclaude_log/slices/kerbs.md\n' | rust_needed)"
+  assert_eq "rust top-level docs" false "$(printf 'CLAUDE.md\nREADME.md\n' | rust_needed)"
+  assert_eq "rust track polish only" false "$(printf 'blender_plus/src/a.py\n.github/workflows/blender-plus.yml\n' | rust_needed)"
+  # A script test reads the slice note form, and features.txt is not a note.
+  assert_eq "rust note form" true "$(echo claude_log/slices/TEMPLATE.md | rust_needed)"
+  assert_eq "rust feature list" true "$(echo claude_log/features.txt | rust_needed)"
+  # A markdown file inside the code still counts, as does one code file among notes.
+  assert_eq "rust crate readme" true "$(echo crates/README.md | rust_needed)"
+  assert_eq "rust mixed" true "$(printf 'claude_log/DECISIONS.md\nscripts/pr-stack.sh\n' | rust_needed)"
 }
 
 test_changed_paths() {

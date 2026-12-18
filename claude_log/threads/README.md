@@ -4,7 +4,7 @@ Long-running threads carry a lot of context and get slower and costlier the long
 
 ## Rules
 
-- **One note per standing role**: `threads/<role>.md` (for example `reviewer.md`), made from [`TEMPLATE.md`](TEMPLATE.md). Dev and slice threads use the slice note in `../slices/` instead and are never reused.
+- **One note per standing role, in the project files**: `threads/<role>.md` in the shared project folder (for example `threads/reviewer.md`), made from [`TEMPLATE.md`](TEMPLATE.md). Not in this repository (Matt, 18 Dec 2026): a note is state, so a PR per update only added delay, and notes hold thread ids that do not belong in a public repo. Keep a note to about 4 KB of current state; move old follow-ups into slice notes or the tracker. Dev and slice threads use the slice note in `../slices/` instead and are never reused.
 - **Update the note as you work**, not at the end: a thread can be cut off at any time.
 - **Cycle a standing thread when it is idle** and has handled about 15 PRs or tickets, or about 24 hours have passed. Never cycle mid-task. The new thread reads the note first, then the task; the old thread is resolved.
 - **A code-review thread is done after it merges 15 PRs**: it finishes any review in progress, updates its note, says it is ready to cycle and closes; a fresh reviewer starts from the note.

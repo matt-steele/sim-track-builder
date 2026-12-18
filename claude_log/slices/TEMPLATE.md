@@ -2,7 +2,7 @@
 
 **Done when:** <the slice's one-line acceptance criterion>
 
-**Status:** <in progress | merged (PRs #N, #N)>
+**Status:** <in progress | merged (PRs #N, #N)>: write "merged" in the slice's last PR, so no docs PR follows the merge
 
 ## What exists now
 
@@ -12,7 +12,3 @@
 ## Follow-ups
 
 - <Anything left open, or "None".>
-
-## Wrap-up
-
-- Open the wrap-up docs PR (this note's status, claude_log) from a **fresh branch off `main`**. Never reset a branch and force-push: force-pushes are blocked and the slice cannot finish.

@@ -12,8 +12,6 @@ import re
 
 SLICE_NAME = re.compile(r"^[A-Z][^:]{1,60}: \S.{2,}$")
 """A feature (capitalised, no colon) then `: ` and the outcome."""
-PR_TITLE = re.compile(r"^(?P<slice>.+) \((?P<n>\d+)/(?P<m>\d+)\): \S.*$")
-"""`<slice name> (N/M): <what>`."""
 SLUG_DROP = re.compile(r"[^a-z0-9]+")
 """Runs of characters a slug replaces with one hyphen."""
 MAX_SLUG = 80
@@ -42,17 +40,6 @@ def slice_slug(name: str) -> str:
     if len(slug) > MAX_SLUG:
         slug = slug[:MAX_SLUG].rsplit("-", 1)[0]
     return slug
-
-
-def check_pr_title(title: str) -> tuple[str, int, int]:
-    """Slice name, N and M of a `<slice> (N/M): <what>` title; ChoreError otherwise."""
-    match = PR_TITLE.match(title.strip())
-    if not match:
-        raise ChoreError(f"PR title {title!r} is not '<Feature>: <outcome> (N/M): <what>'")
-    n, m = int(match["n"]), int(match["m"])
-    if not 1 <= n <= m:
-        raise ChoreError(f"PR title {title!r}: N must be between 1 and M")
-    return check_slice_name(match["slice"]), n, m
 
 
 def delivered_name(track_id: str, what: str, ref: str, commit: str) -> str:

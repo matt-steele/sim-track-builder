@@ -9,6 +9,9 @@ SLICE_LOG_DIR="${SLICE_LOG_DIR:-$(dirname "${BASH_SOURCE[0]}")/../../claude_log}
 SLICE_FEATURES_FILE="${SLICE_FEATURES_FILE:-$SLICE_LOG_DIR/features.txt}"
 SLICE_NOTES_SUBDIR=slices
 SLICE_TEMPLATE=TEMPLATE.md
+# Where each slice logs its reversible choices: one file per slice, so slices running side
+# by side never edit the same file (the shared DECISIONS.md conflicted in 40 catch-up merges).
+SLICE_DECISIONS_SUBDIR=decisions
 # What separates the feature from the outcome in a slice name.
 SLICE_SEPARATOR=': '
 # The longest slice name allowed, so it still fits in a PR title with "(N/M): <what>".
@@ -59,6 +62,31 @@ slice_slug() {
 # Prints the path of the note for slice name $1.
 slice_note_path() {
   echo "$SLICE_LOG_DIR/$SLICE_NOTES_SUBDIR/$(slice_slug "$1").md"
+}
+
+# Prints the path of the decisions file for slice name $1.
+slice_decisions_path() {
+  echo "$SLICE_LOG_DIR/$SLICE_DECISIONS_SUBDIR/$(slice_slug "$1").md"
+}
+
+# Appends decision $2 ("<the choice>.** Alternatives: ... Why: ...") to slice $1's decisions
+# file as a dated bullet, creating the file with the slice's name as its heading, and prints
+# the file's path. The date is today's (UTC), or SLICE_TODAY when set. Refuses a bad name.
+slice_decision() {
+  local name=$1 text=$2 file
+  slice_check "$name" || return 1
+  if [ -z "${text// /}" ]; then
+    echo "a decision needs its text" >&2
+    return 1
+  fi
+  file=$(slice_decisions_path "$name")
+  # A new file starts with the slice's name, so context.sh shows where a choice came from.
+  if [ ! -e "$file" ]; then
+    mkdir -p "$(dirname "$file")"
+    printf '# %s\n\n' "$name" >"$file"
+  fi
+  printf -- '- **%s: %s\n' "${SLICE_TODAY:-$(date -u +%F)}" "$text" >>"$file"
+  echo "$file"
 }
 
 # Creates the note for slice $1 from the form, with its name, "done when" line $2 and
