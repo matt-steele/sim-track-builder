@@ -38,7 +38,7 @@ Row number = ticket number + 1 (T-100 is row 101). **Always read the id column (
 | P | Slice, named "<Feature>: <outcome>" |
 | Q | Duplicate of / superseded by, or the reason for a dropped ticket |
 
-Next fresh id: **T-244** (last row is T-243 at row 244). Check column A first.
+Next fresh id: **T-264** (last STB row is T-263 at row 264; rows 265 to 422 are the merged Track Polish rows, so do not append below T-263 without reading column A). Check column A first.
 
 To add a row: `copyPaste` an existing row (PASTE_NORMAL, columns 0 to 17) onto the new row so the formats and dropdowns carry over, then `update_values` on `A:Q`. Do the copy from the row **above** the new one, not from a row you are about to overwrite.
 
@@ -107,3 +107,12 @@ Other tabs:
 - 2026-12-17: Dropped by Matt, with reasons in column Q: T-167 (tree sway, left to the Blender stage), T-168 (tree editing), T-092 to T-099 (the optional AI assistant, maybe covered by the Blender stage). T-244 (Export to Blender Toolkit) was filed and is in review. Next free id is T-245.
 - 2026-12-17 cleanup: also Dropped T-005, T-027, T-044, T-046, T-059, T-169 to T-173, T-190, T-209 to T-211 (Blender stage or already covered). Terrain fit (T-226 to T-230), kerbs (T-232 to T-234), T-235, T-239, T-181, T-182 set Done with PR numbers. Still open and not stale-checked: T-055, T-056, T-061, T-065 (old In progress and In review rows; confirm with Matt or the reviewer).
 - **Top priority for Dec 17 (Matt): installers for macOS, Windows and Linux so he can hand the tool to testers.** Filed T-245 (release workflow, version, tester README), T-246 (Windows), T-247 (macOS), T-248 (Linux), all P1, queue I-01 to I-04, slice "Dev tooling: tester installers". Start them before anything else in the queue. Signing needs Matt's accounts: ask first. A stress-test thread files findings on Dec 16 night; next free id is T-249 plus whatever it adds.
+
+## Track Polish merge (2026-12-18, Matt)
+
+The separate Track Polish requirements doc and tracker (Blender stage) were merged into the two files above. The originals are kept untouched.
+
+- **Tracker**: 158 rows added to Tasks (rows 265 to 422). Track Polish tickets T-1 to T-137 became **TP-1 to TP-137**; the Godot-native backlog keeps **STBG-1 to STBG-21**. Milestone values are `TP-M1` to `TP-M6` and `STBG`; Category is `TP` or `STBG`; Feature and Slice carry the Track Polish slice name. Requirement IDs were prefixed `TP-FR-n` and `TP-NFR-n` (STBG-FR and STBG-NFR ids are unchanged). Status Queued became Backlog and Waiting became Blocked with a question. The old Effort, Next and Waiting-on values were folded into column L. The new block of rows is not covered by the Summary tab's milestone rows (A6 to I17); a second block at Summary rows 24 to 32 counts them.
+- **Doc**: new section "Track Polish: Blender stage and Godot-native output" before "Project tracking and repo setup", with the purpose, milestones, TP-FR-1 to 40, TP-NFR-1 to 25, non-goals and open questions. Effort ratings per slice and the change log stay only in the original doc. STBG requirement ids are not copied (they live in the Godot-native strategy doc).
+- From now on Track Polish dev threads cite `TP-` ids. New Track Polish tickets take the next free `T-nnn` of this tracker and cite `TP-FR`/`TP-NFR` ids.
+- Not done: the Feature, Milestone and Category dropdowns on the new rows do not list the TP and STBG values, so the sheet may mark them as invalid; add them to the dropdown lists or relax the validation.
