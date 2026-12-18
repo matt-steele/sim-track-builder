@@ -36,7 +36,7 @@ from stb_plus.terrain.relief import box_mean
 
 SOIL_HOLD = 0.36
 """Steepest slope (rise over run) weathered soil stays on, about 20 degrees."""
-EXPOSE_SPAN = 0.12
+EXPOSE_SPAN = 0.15
 """Slope above `SOIL_HOLD` over which the rock goes from covered to fully bare."""
 EXPOSE_WIDEN_CELLS = 1
 """Half-width of the blur that spreads the exposure over a face's lip and foot, cells."""
@@ -202,6 +202,7 @@ def cliff_faces(
     # Step 2: what the faces lost falls and slides to rest at their feet.
     loose = slide(rock, RETAINED * np.maximum(ground - rock, 0.0), bare, cell_m)
     limit = CLIFF_CUT_M * options.strength
-    change = np.clip(rock + loose - ground, -limit, limit) * mask
+    # why: the rock's change is already masked; masking it again would square the fade.
+    change = np.clip(rock - ground + loose * mask, -limit, limit)
     scree = smoothstep((loose - SCREE_FROM_M) / (SCREE_FULL_M - SCREE_FROM_M)) * mask
     return Cliffs(ground + change, np.asarray(bare * (1.0 - scree)), np.asarray(scree))

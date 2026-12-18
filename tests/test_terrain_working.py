@@ -76,8 +76,9 @@ def test_the_working_grid_erodes_the_terrain_and_reports_it() -> None:
     assert 0.0 < summary["erodedShare"] < 1.0
     assert summary["highestFillM"] >= 0.0
     assert work.cliff.shape == work.scree.shape == work.base.shape
-    assert summary["cliffHa"] >= 0.0
-    assert summary["screeHa"] >= 0.0
+    hectares = work.cell_m**2 / 1e4
+    assert summary["cliffHa"] == round(float((work.cliff > 0.5).sum()) * hectares, 2)
+    assert summary["screeHa"] == round(float((work.scree > 0.5).sum()) * hectares, 2)
 
 
 def test_the_working_grid_needs_ground_inside_it() -> None:

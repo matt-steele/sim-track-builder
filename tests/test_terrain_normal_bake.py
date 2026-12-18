@@ -6,13 +6,15 @@ import numpy as np
 
 from stb_plus.terrain import WorkingGrid
 from stb_plus.terrain.normal_bake import (
+    FINE_PX,
     GROOVE_M,
     LOST_LIMIT_M,
-    REFINE,
+    MIN_REFINE,
     bake_relief_normal,
     fine_heights,
     lost_relief,
     normal_map,
+    refine_for,
     refined,
 )
 from stb_plus.terrain.paint import MacroFrame
@@ -20,6 +22,7 @@ from stb_plus.terrain.paint import MacroFrame
 SIDE = 64
 FRAME = MacroFrame(0.0, 0.0, 320.0)
 FLAT = (128, 128, 255, 255)
+REFINE = FINE_PX // SIDE
 MID = SIDE * REFINE // 2
 
 
@@ -67,10 +70,14 @@ def test_fine_heights_refine_the_grid_and_sink_the_beds_only_where_erosion_ran()
     assert still[MID, 4] == 10.0
 
 
-def test_refined_grows_the_side_by_refine_and_keeps_the_mean() -> None:
+def test_the_refined_grid_reaches_the_relief_map_but_never_past_it_on_big_grids() -> None:
+    assert refine_for(512) * 512 == FINE_PX
+    assert refine_for(256) * 256 == FINE_PX
+    assert refine_for(1024) == MIN_REFINE
+    assert refine_for(4096) == MIN_REFINE
     image = np.arange(16.0).reshape(4, 4)
     fine = refined(image)
-    assert fine.shape == (4 * REFINE, 4 * REFINE)
+    assert fine.shape == (FINE_PX, FINE_PX)
     assert np.isclose(fine.mean(), image.mean())
 
 

@@ -2,7 +2,7 @@
 
 The working grid knows the eroded ground at a few metres a cell, but the terrain's
 rings grow from that to hundreds of metres a triangle, so gullies and ribs melt away
-with distance. Here the grid is refined (`REFINE` times the cells, low ground noise
+with distance. Here the grid is refined (`refine_for` times the cells, low ground noise
 where erosion was allowed, wash beds sunk a little) and compared with the surface
 the meshes really have, sampled from their triangles. Bare rock and scree add their
 own small relief there (`crannies`): thin beds, fissures, blocks and rubble. The
@@ -33,28 +33,41 @@ FINE_SEED = 5200
 """Seed offset of the fine ground noise, apart from the other noise."""
 GROOVE_M = 0.35
 """How far a full wash bed is sunk below the eroded grid, metres."""
-REFINE = 4
-"""How many times finer than the working grid the refined grid is (a power of two, one
-`upsample` per doubling): about 1.3 m on a 5 m grid, finer than the relief map's texels."""
+FINE_PX = 2048
+"""Side the refined grid grows to, texels: the largest relief map's (presets' `terrainReliefPx`)."""
+MIN_REFINE = 2
+"""Fewest times finer than the working grid the refined grid is."""
 LOST_LIMIT_M = 6.0
 """Largest lost relief kept, metres, so a hole in the mesh samples cannot spike the map."""
 
 
+def refine_for(side: int) -> int:
+    """How many times finer than a `side` grid its refined grid is: a power of two.
+
+    As many as reach `FINE_PX` (about 1.3 m on a 5 m grid, finer than the relief
+    map's texels), never fewer than `MIN_REFINE`, so a huge grid stays cheap.
+    """
+    refine = MIN_REFINE
+    while side * refine * 2 <= FINE_PX:
+        refine *= 2
+    return refine
+
+
 def refined(image: np.ndarray) -> np.ndarray:
-    """`image` (rows, cols) at `REFINE` times its side, bilinear (`upsample`)."""
+    """`image` (side, side) at `refine_for(side)` times its side, bilinear (`upsample`)."""
     out = np.asarray(image, dtype=np.float64)
-    for _ in range(int(np.log2(REFINE))):
+    for _ in range(int(np.log2(refine_for(out.shape[0])))):
         out = upsample(out)
     return out
 
 
 def fine_heights(work: WorkingGrid, seed: int = 0) -> np.ndarray:
-    """The eroded grid refined `REFINE` times: (side * REFINE, side * REFINE) heights, metres.
+    """The eroded grid refined (`refine_for`): (side * refine, side * refine) heights, metres.
 
     Noise, grooves and the rock's small relief are scaled by the erosion mask, so
     nothing changes where erosion was not allowed (the editor's ground and its border).
     """
-    side = work.eroded.shape[0] * REFINE
+    side = work.eroded.shape[0] * refine_for(work.eroded.shape[0])
     axes = work.frame.texel_axes(side)
     heights = refined(work.eroded)
     noise = FINE_M * fbm(*axes, FINE_WAVELENGTHS_M, seed + FINE_SEED)

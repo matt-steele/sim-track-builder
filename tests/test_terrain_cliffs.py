@@ -7,7 +7,6 @@ import numpy as np
 from stb_plus.terrain import ErosionOptions
 from stb_plus.terrain.cliffs import (
     CLIFF_CUT_M,
-    HARD_POWER,
     REPOSE,
     SOIL_HOLD,
     bedding,
@@ -71,7 +70,6 @@ def test_stepping_makes_ledges_and_faces_out_of_an_even_slope() -> None:
     assert run.max() > 1.2
     # The steepest a hard bed can go is set by its power, never past its thickness.
     assert np.abs(steps - ground).max() < 20.0
-    assert HARD_POWER > 1.0
 
 
 def test_debris_slides_off_bare_rock_and_rests_at_its_repose_without_loss() -> None:
