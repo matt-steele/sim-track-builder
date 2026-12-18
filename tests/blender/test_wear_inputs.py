@@ -57,3 +57,10 @@ def test_a_scene_without_a_racing_line_reads_none() -> None:
     _document()
     bpy.data.objects.remove(racing_object())
     assert read_racing_line() is None
+
+
+def test_a_racing_line_without_its_loads_reads_none() -> None:
+    _document()
+    curve = racing_object().data
+    curve.attributes.remove(curve.attributes["lateral_g"])
+    assert read_racing_line() is None

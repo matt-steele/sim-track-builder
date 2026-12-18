@@ -11,6 +11,9 @@ from stb_plus.source.records import SourceCurve, positions, without
 
 LOADS = {"speedMs": "speed_ms", "lateralG": "lateral_g", "longitudinalG": "longitudinal_g"}
 """Racing line arrays and the attribute each becomes."""
+SPACING_TOLERANCE = 0.02
+"""Share by which a curve's mean step may differ from its record's spacing before the
+spacing is measured again (the editor's own spacing is within 0.5% of its points')."""
 
 
 def racing_line(document: Mapping[str, Any]) -> list[SourceCurve]:
@@ -88,16 +91,20 @@ def racing_record(
     """The document's `racingLine` back from the scene's curve: the reverse of `racing_line`.
 
     `record` is the curve's kept item, `points` its kn5 positions (n, 3) and
-    `attributes` its point attributes by name. A curve a person added or removed
-    points on keeps its length: the spacing becomes the curve's length over its steps.
+    `attributes` its point attributes by name. A curve a person added or removed points
+    on, or scaled, keeps its points: the spacing becomes the curve's length over its
+    steps whenever the count changed or the mean step strays from the record's spacing.
     """
     line = dict(record)
     count = len(points)
-    if count != int(line.get("count", count)) and count > 1:
+    if count > 1:
         steps = count if line.get("closed", True) else count - 1
         ahead = np.roll(points, -1, axis=0) - points
-        length = float(np.linalg.norm(ahead[:steps], axis=1).sum())
-        line["spacingM"] = length / steps
+        measured = float(np.linalg.norm(ahead[:steps], axis=1).sum()) / steps
+        spacing = float(line.get("spacingM", measured))
+        moved = abs(measured - spacing) > SPACING_TOLERANCE * spacing
+        if count != int(line.get("count", count)) or moved:
+            line["spacingM"] = measured
     line["count"] = count
     line["positionsM"] = np.asarray(points, dtype=np.float64).reshape(-1).tolist()
     for key, name in LOADS.items():
