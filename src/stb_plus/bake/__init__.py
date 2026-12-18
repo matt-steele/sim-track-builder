@@ -6,6 +6,7 @@ runs the bakes these plans describe.
 
 from stb_plus.bake.compare import ImageDifference, image_difference
 from stb_plus.bake.fill import fill_uncovered
+from stb_plus.bake.kn5_normals import NORMAL_SAMPLER, with_normals
 from stb_plus.bake.slots import (
     ALPHA_SUFFIX,
     FLAT_NORMAL,
@@ -26,6 +27,7 @@ __all__ = [
     "ALPHA_SUFFIX",
     "FLAT_NORMAL",
     "GROUP_PREFIX",
+    "NORMAL_SAMPLER",
     "STOCK_SLOTS",
     "GroupInput",
     "ImageDifference",
@@ -41,4 +43,5 @@ __all__ = [
     "max_side",
     "solar_position",
     "stock_slots",
+    "with_normals",
 ]

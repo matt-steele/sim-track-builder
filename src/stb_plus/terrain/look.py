@@ -78,6 +78,8 @@ class TerrainPaint:
         editor: the editor's ground restyled to match, or None without one.
         relief: what the relief normal map is baked from (the eroded working grid
             and samples of the built meshes); None when the terrain was not eroded.
+        relief_px: side of the relief normal map, texels (`TerrainPart.relief_px`, the
+            preset's cap); None bakes it at the mask's side.
 
     """
 
@@ -89,10 +91,13 @@ class TerrainPaint:
     pack: StylePack = field(repr=False)
     editor: EditorPaint | None = field(default=None, repr=False)
     relief: tuple[WorkingGrid, np.ndarray] | None = field(default=None, repr=False)
+    relief_px: int | None = None
 
     @cached_property
     def relief_normal(self) -> np.ndarray | None:
         """uint8 (side, side, 4) normal map of the relief the mesh lost, at the UVs.
+
+        Its side is `relief_px`, never past the mask's.
 
         Baked on first use (`normal_bake`), so a build that never draws it (the plain
         export: the kn5 has no slot for it yet) never pays for it. None when the
@@ -101,7 +106,8 @@ class TerrainPaint:
         if self.relief is None:
             return None
         work, points = self.relief
-        return bake_relief_normal(work, points, self.frame, self.mask.shape[0])
+        side = min(self.relief_px or self.mask.shape[0], self.mask.shape[0])
+        return bake_relief_normal(work, points, self.frame, side)
 
 
 def terrain_frame(points_xz: np.ndarray, anchor: MacroFrame | None, tile_m: float) -> MacroFrame:

@@ -20,6 +20,7 @@ import pytest
 from stb_plus.blender import BuildOptions, run
 from stb_plus.blender.bake import AO_IMAGE, image_grey
 from stb_plus.blender.bake_slots import kept_slots
+from stb_plus.blender.bake_terrain import TERRAIN_SCOPE
 from stb_plus.blender.game import GAME
 from stb_plus.blender.game_read import game_models
 from stb_plus.blender.materials import ROAD_SHADER
@@ -33,6 +34,7 @@ from stb_plus.build import (
     terrain_sources,
 )
 from stb_plus.core import load_package, open_source, write_kn5
+from stb_plus.terrain import TERRAIN_SHADER, baked_textures
 
 FIXTURES = Path(__file__).resolve().parents[2] / "contract/fixtures"
 DOCUMENTS = sorted(FIXTURES.glob("*/*.stb-intermediate.json"))
@@ -107,6 +109,15 @@ def test_the_baked_scene_package_is_byte_identical_to_the_plan_package(
     assert report["bake"]["road"] == {"shader": ROAD_SHADER, "side": baked["txDiffuse"].shape[0]}
     assert report["sun"]["source"] in ("sky", "sky time, meta.geo place", "default")
     plan = replace(plan, look=replace(road_look(plan, source), ao=ao, baked=baked))
+    # So are the terrain's mask and macro, with the lost relief's shade in the macro.
+    if plan.terrain is not None:
+        part = plan.terrain
+        slots = kept_slots(TERRAIN_SHADER, TERRAIN_SCOPE)
+        assert report["bake"]["terrain"]["side"] == slots["txMask"].shape[0]
+        assert report["bake"]["terrain"]["reliefPx"] in (None, part.relief_px)
+        paint = replace(part.paint, textures=baked_textures(part.paint.textures, slots))
+        plan = replace(plan, terrain=replace(part, paint=paint))
+    assert report["bake"]["normals"] == []
     assert export_package(plan, package, source, tmp_path / "plan").passed
     track = report["trackId"]
     _same_package(blend.parent / track, tmp_path / "plan" / track, blend)

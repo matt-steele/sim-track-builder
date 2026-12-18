@@ -35,6 +35,11 @@ def test_the_documents_sky_fields_place_the_sun_and_north_turns_it():
     # At 117.85 W in zone -8 on 21 Sep, 12:00 is a quarter of an hour past solar noon.
     sun = document_sun({"sky": SKY})
     assert sun.source == "sky"
+    # The zone is stated here; without it the report says it was guessed from the longitude.
+    assert not sun.zone_guessed
+    assert sun.as_dict()["zoneGuessed"] is False
+    no_zone = {k: v for k, v in SKY.items() if k != "utcOffsetH"}
+    assert document_sun({"sky": no_zone}).as_dict()["zoneGuessed"] is True
     assert not sun.raised
     assert sun.elevation_deg == pytest.approx(90 - 34.9 + 0.6, abs=1.0)
     assert sun.azimuth_deg == pytest.approx(187.0, abs=2.0)
@@ -43,7 +48,7 @@ def test_the_documents_sky_fields_place_the_sun_and_north_turns_it():
     east, north, up = Sun(90.0, 0.0, "sky").towards()
     assert (east, north, up) == pytest.approx((1.0, 0.0, 0.0), abs=1e-9)
     assert sun.as_dict()["source"] == "sky"
-    assert set(sun.as_dict()) == {"azimuthDeg", "elevationDeg", "source", "raised"}
+    assert set(sun.as_dict()) == {"azimuthDeg", "elevationDeg", "source", "raised", "zoneGuessed"}
 
 
 def test_missing_fields_fall_back_and_say_so():

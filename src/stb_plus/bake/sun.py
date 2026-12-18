@@ -36,6 +36,8 @@ class Sun:
         elevation_deg: above the horizon, degrees (at least `MIN_ELEVATION_DEG`).
         source: one of the `SOURCE_` names.
         raised: True when the real sun was lower than `MIN_ELEVATION_DEG`.
+        zone_guessed: True when the sky fields gave no `utcOffsetH` and the time zone
+            was taken as the nearest whole hour to the place's longitude.
 
     """
 
@@ -43,6 +45,7 @@ class Sun:
     elevation_deg: float
     source: str
     raised: bool = False
+    zone_guessed: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         """The sun for the build report."""
@@ -51,6 +54,7 @@ class Sun:
             "elevationDeg": round(self.elevation_deg, 2),
             "source": self.source,
             "raised": self.raised,
+            "zoneGuessed": self.zone_guessed,
         }
 
     def towards(self) -> tuple[float, float, float]:
@@ -107,4 +111,5 @@ def document_sun(document: dict[str, Any]) -> Sun:
     # True north lies `northDeg` clockwise of the plan's north, and the sun with it.
     azimuth = (azimuth + sky.get("northDeg", 0.0)) % 360.0
     raised = elevation < MIN_ELEVATION_DEG
-    return Sun(azimuth, max(elevation, MIN_ELEVATION_DEG), source, raised)
+    guessed = "utcOffsetH" not in sky
+    return Sun(azimuth, max(elevation, MIN_ELEVATION_DEG), source, raised, guessed)

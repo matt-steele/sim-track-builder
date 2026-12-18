@@ -204,3 +204,14 @@ def painted_textures(names: tuple[str, str], mask: np.ndarray, macro: np.ndarray
         Texture(TEXTURE_KIND, names[0], encode_dds(mask, "BC3")),
         Texture(TEXTURE_KIND, names[1], encode_dds(np.ascontiguousarray(macro), "BC1")),
     ]
+
+
+def baked_textures(textures: list[Texture], baked: dict[str, np.ndarray]) -> list[Texture]:
+    """`textures` with the terrain's mask and macro replaced by their baked slots.
+
+    `baked` holds the terrain material's graph baked to its shader's slots
+    (`txMask` with its alpha, `txDiffuse`), uint8, first row at v = 0.
+    """
+    fresh = painted_textures((MASK_NAME, MACRO_NAME), baked["txMask"], baked["txDiffuse"])
+    by_name = {texture.name: texture for texture in fresh}
+    return [by_name.get(texture.name, texture) for texture in textures]

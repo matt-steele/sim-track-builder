@@ -45,10 +45,12 @@ from stb_plus.terrain.material import (
     MATERIAL_NAME,
     EditorGround,
     TerrainLook,
+    baked_textures,
     default_terrain_look,
     ground_material,
     terrain_look,
 )
+from stb_plus.terrain.material import SHADER as TERRAIN_SHADER
 from stb_plus.terrain.paint import MacroFrame, fit_frame, layer_mask, outside_distance
 from stb_plus.terrain.relief import Relief, ground_relief
 from stb_plus.terrain.rings import convex_hull
@@ -74,6 +76,7 @@ __all__ = [
     "MASKS",
     "MATERIAL_NAME",
     "PAINT_PX",
+    "TERRAIN_SHADER",
     "UNKNOWN",
     "BorderError",
     "EditorGround",
@@ -98,6 +101,7 @@ __all__ = [
     "Verges",
     "WorkMasks",
     "WorkingGrid",
+    "baked_textures",
     "build_horizon",
     "build_terrain",
     "convex_hull",

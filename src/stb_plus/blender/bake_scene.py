@@ -72,19 +72,24 @@ def as_one(objects: list[bpy.types.Object]) -> Iterator[bpy.types.Object]:
     if len(objects) == 1:
         yield objects[0]
         return
-    copies = []
-    for obj in objects:
-        copy = obj.copy()
-        copy.data = obj.data.copy()
-        bpy.context.scene.collection.objects.link(copy)
-        copies.append(copy)
-    meshes = [copy.data for copy in copies]
-    select_only(copies)
-    bpy.ops.object.join()
+    copies: list[bpy.types.Object] = []
+    meshes: list[bpy.types.Mesh] = []
     try:
+        for obj in objects:
+            copy = obj.copy()
+            copies.append(copy)
+            copy.data = obj.data.copy()
+            meshes.append(copy.data)
+            bpy.context.scene.collection.objects.link(copy)
+        select_only(copies)
+        bpy.ops.object.join()
+        # why: the join keeps the active copy and its mesh and removes the other objects.
+        del copies[1:]
         yield copies[0]
     finally:
-        bpy.data.objects.remove(copies[0])
+        # why: a failed copy or join must not leave copies behind in the saved scene.
+        for copy in copies:
+            bpy.data.objects.remove(copy)
         for mesh in meshes:
             bpy.data.meshes.remove(mesh)
 

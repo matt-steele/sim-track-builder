@@ -12,6 +12,7 @@ from stb_plus.terrain import (
     EditorGround,
     MacroFrame,
     TerrainSources,
+    baked_textures,
     build_terrain,
     default_terrain_look,
     ground_material,
@@ -167,6 +168,27 @@ def test_the_relief_normal_map_is_baked_only_when_it_is_asked_for():
     assert baked is not None
     assert baked.shape == (8, 8, 4)
     assert paint.relief_normal is baked
+    # The preset's cap makes it smaller; it never passes the mask's side.
+    assert replace(paint, relief_px=4).relief_normal.shape == (4, 4, 4)
+    assert replace(paint, relief_px=64).relief_normal.shape == (8, 8, 4)
     flat = paint_terrain(replace(terrain, work=None), default_terrain_look(), [ground], side=8)
     assert flat.relief is None
     assert flat.relief_normal is None
+
+
+def test_baked_slots_replace_the_terrains_mask_and_macro_only():
+    ground = sheet((0.0, 40.0, -40.0, 0.0), 4)
+    paint = paint_terrain(
+        build_terrain([ground], TerrainSources()), default_terrain_look(), [ground], side=8
+    )
+    mask = np.full((8, 8, 4), (255, 0, 0, 64), dtype=np.uint8)
+    macro = np.full((8, 8, 3), (40, 90, 160), dtype=np.uint8)
+    textures = baked_textures(paint.textures, {"txMask": mask, "txDiffuse": macro})
+    assert [t.name for t in textures] == [t.name for t in paint.textures]
+    changed = {
+        t.name for t, old in zip(textures, paint.textures, strict=True) if t.data != old.data
+    }
+    assert changed == {MASK_NAME, MACRO_NAME}
+    by_name = {t.name: decode_dds(t.data)[0] for t in textures}
+    assert by_name[MASK_NAME][0, 0, 3] == 64
+    assert np.abs(by_name[MACRO_NAME][0, 0, :3].astype(int) - (40, 90, 160)).max() <= 8

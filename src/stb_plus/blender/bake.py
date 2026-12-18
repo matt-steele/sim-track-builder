@@ -11,6 +11,8 @@ from __future__ import annotations
 import bpy
 import numpy as np
 
+from stb_plus.blender.bake_scene import BAKE_MARGIN_PX
+
 AO_IMAGE = "stb_road_ao"
 """Image that receives the baked occlusion (packed into the .blend)."""
 ATLAS_UV = "atlas"
@@ -21,8 +23,6 @@ AO_SAMPLES = 32
 """Cycles samples per texel."""
 AO_DISTANCE_M = 8.0
 """How far occluders count: walls, banks and terrain beside the road."""
-BAKE_MARGIN_PX = 8
-"""Texels the bake extends each island by, so filtering and mips don't pull in white."""
 CHANNELS = 4
 """Blender images hold RGBA."""
 BAKE_LIFT_M = 0.05
