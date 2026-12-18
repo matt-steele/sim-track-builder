@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+from stb_plus.build import road_grid
 from stb_plus.build.wear_loads import smooth
 from stb_plus.build.wear_track import (
     GRAVITY,
@@ -129,3 +130,35 @@ def test_an_even_window_does_not_shift_the_average():
         assert (out * np.arange(21)).sum() / out.sum() == pytest.approx(10.0)
         assert out[9] == pytest.approx(out[11])
         assert out.sum() == pytest.approx(4.0)
+
+
+def test_an_open_hairpin_keeps_each_leg_on_its_own_part_of_the_line():
+    # Legs 8 m apart; the line's legs cross the midline, so each road leg is nearer the
+    # other leg's line in space. Only the place on the run tells them apart.
+    out = np.arange(0.0, 100.0, 2.0)
+    samples = [(x, 0.0, 0.0, 1.0) for x in out] + [(x, 8.0, 0.0, -1.0) for x in out[::-1]]
+    document = {
+        "meta": {"closed": False},
+        "centreline": {
+            "samples": [
+                {
+                    "s": float(i * 2.0),
+                    "p": [x, 1.0, z],
+                    "forward": [direction, 0.0, 0.0],
+                    "halfWidthLeft": 2.0,
+                    "halfWidthRight": 2.0,
+                }
+                for i, (x, z, _, direction) in enumerate(samples)
+            ]
+        },
+    }
+    steps = np.arange(0.0, 100.0, 1.0)
+    positions = np.array([[x, 1.0, 4.2] for x in steps] + [[x, 1.0, 3.8] for x in steps[::-1]])
+    detail = np.zeros((len(positions), 18))
+    detail[:, 0] = np.r_[np.full(len(steps), 40.0), np.full(len(steps), 10.0)]
+    line = AiLine(positions, np.arange(len(positions), dtype=float), detail)
+    track = wear_track(road_grid(document), line)
+    quarter = len(track.speed) // 4
+    assert track.lap_m == 0.0
+    assert track.speed[:quarter].min() > 35.0
+    assert track.speed[-quarter:].max() < 15.0

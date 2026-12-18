@@ -113,9 +113,8 @@ def estimated_track(grid: RoadGrid, line: AiLine | None) -> WearTrack:
     if line is None or len(line.positions) < 3 or not np.any(line.speed > 0):
         return WearTrack(s, width, width / 2.0, zeros, zeros, zeros, zeros, zeros, lap)
     # Step 2: the nearest line point to each row's middle, and the line across there.
-    nearest = nearest_points(
-        grid.positions[rows, grid.shape[1] // 2], line.positions, LapHint(s, lap, grid.closed)
-    )
+    middles = grid.positions[rows, grid.shape[1] // 2]
+    nearest = nearest_points(middles, line.positions, LapHint(s, float(s[-1]), grid.closed))
     across = (left - right) / np.maximum(width, LENGTH_FLOOR)[:, None]
     offset = np.sum((line.positions[nearest] - right) * across, axis=1)
     # Step 3: the line's loads, smoothed along it, then read at each row.
