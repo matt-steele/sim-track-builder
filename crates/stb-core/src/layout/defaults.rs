@@ -5,6 +5,10 @@ use super::spec::{CornerSpec, ElementSpec};
 
 /// Inside-edge radius of a hairpin, metres (TRK-4).
 pub const HAIRPIN_INSIDE_RADIUS_M: f64 = 1.0;
+/// Tightest inside-edge radius a corner may be given, metres: one foot, past the hairpin
+/// end of the slider. Tightness above 1 reaches it; 0 to 1 is unchanged, so saves keep
+/// their geometry.
+pub const MIN_INSIDE_EDGE_RADIUS_M: f64 = 0.3048;
 /// Corner speed used when a value is not a number: medium.
 pub const DEFAULT_TIGHTNESS: f64 = 0.5;
 /// A straight is this many track widths long by default.
@@ -44,6 +48,12 @@ pub(super) fn mix(a: f64, b: f64, f: f64) -> f64 {
     a + (b - a) * f
 }
 
+/// Centreline radius of the tightest corner of `width_m`: its inside edge is
+/// [`MIN_INSIDE_EDGE_RADIUS_M`], metres.
+fn tightest_radius(width_m: f64) -> f64 {
+    width_m / 2.0 + MIN_INSIDE_EDGE_RADIUS_M
+}
+
 /// The centreline radius at one anchor for track `width_m` wide, metres.
 fn radius_at(anchor: (f64, f64), width_m: f64) -> f64 {
     anchor.0 * width_m + anchor.1
@@ -60,32 +70,41 @@ pub fn default_corner_radius(corner: &CornerSpec) -> f64 {
         let medium = radius_at(RADIUS_ANCHORS[1], corner.width_m);
         return mix(fast, medium, corner.tightness / SLIDER_MID).min(MAX_CORNER_RADIUS_M);
     }
-    // Step 2: on the slider, blend the two anchors either side.
+    // Step 2: past the hairpin end, extend the line from medium through hairpin, down to
+    // the tightest radius.
+    if corner.tightness > 1.0 {
+        let medium = radius_at(RADIUS_ANCHORS[1], corner.width_m);
+        let hairpin = radius_at(RADIUS_ANCHORS[2], corner.width_m);
+        let f = (corner.tightness - SLIDER_MID) / SLIDER_MID;
+        return mix(medium, hairpin, f).max(tightest_radius(corner.width_m));
+    }
+    // Step 3: on the slider, blend the two anchors either side.
     let (from, to, f) = between(&RADIUS_ANCHORS, corner.tightness, DEFAULT_TIGHTNESS);
     mix(from.0, to.0, f) * corner.width_m + mix(from.1, to.1, f)
 }
 
-/// The radii a corner of `width_m` can have, `(tightest, widest)` in metres: the hairpin
-/// end and the fast end of the slider (U-04).
+/// The radii a corner of `width_m` can have, `(tightest, widest)` in metres: a one-foot
+/// inside edge and the fast end of the slider (U-04).
 #[must_use]
 pub fn corner_radius_range(width_m: f64) -> (f64, f64) {
     (
-        radius_at(RADIUS_ANCHORS[2], width_m),
+        tightest_radius(width_m),
         radius_at(RADIUS_ANCHORS[0], width_m),
     )
 }
 
 /// The slider value (0 fast to 1 hairpin) that gives a corner of `width_m` a centreline
-/// radius of `radius_m`. A radius tighter than [`corner_radius_range`] gives the hairpin
-/// end; one wider than the fast end gives a tightness below 0, up to
+/// radius of `radius_m`. A radius tighter than the hairpin gives a tightness above 1, down
+/// to the tightest in [`corner_radius_range`]; one wider than the fast end gives a tightness below 0, up to
 /// [`MAX_CORNER_RADIUS_M`] (T-147). The inverse of [`default_corner_radius`] (U-04).
 #[must_use]
 pub fn tightness_for_radius(width_m: f64, radius_m: f64) -> f64 {
-    let (hairpin, fast) = corner_radius_range(width_m);
+    let (tightest, fast) = corner_radius_range(width_m);
+    let hairpin = radius_at(RADIUS_ANCHORS[2], width_m);
     let medium = radius_at(RADIUS_ANCHORS[1], width_m);
     // Step 1: not a number counts as the medium radius; nothing is wider than the cap.
     let radius = if radius_m.is_finite() {
-        radius_m.min(MAX_CORNER_RADIUS_M)
+        radius_m.min(MAX_CORNER_RADIUS_M).max(tightest)
     } else {
         medium
     };
@@ -95,8 +114,8 @@ pub fn tightness_for_radius(width_m: f64, radius_m: f64) -> f64 {
     } else {
         SLIDER_MID + SLIDER_MID * (medium - radius) / (medium - hairpin)
     };
-    // Step 3: nothing is tighter than a hairpin; wider than fast stays below 0.
-    tightness.min(1.0)
+    // Step 3: wider than fast stays below 0; tighter than a hairpin goes above 1.
+    tightness
 }
 
 /// The default length of any element, metres, never below [`MIN_ELEMENT_LENGTH_M`] (TRK-3).

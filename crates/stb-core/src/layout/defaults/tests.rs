@@ -44,17 +44,24 @@ fn default_lengths_by_kind() {
 }
 
 #[test]
-fn the_radius_range_runs_from_hairpin_to_fast() {
-    assert_eq!(corner_radius_range(10.0), (6.0, 60.0));
-    // It is the radius at the slider's two ends.
-    let (hairpin, fast) = corner_radius_range(10.0);
-    assert!((default_corner_radius(&corner(1.0)) - hairpin).abs() < 1e-9);
+fn the_radius_range_runs_from_one_foot_inside_edge_to_fast() {
+    let (tightest, fast) = corner_radius_range(10.0);
+    // The tightest corner's inside edge is one foot: half the width plus 0.3048 m.
+    assert!((tightest - (5.0 + MIN_INSIDE_EDGE_RADIUS_M)).abs() < 1e-9);
+    assert_eq!(fast, 60.0);
+    // The hairpin (tightness 1) is unchanged and sits inside the range.
+    assert_eq!(default_corner_radius(&corner(1.0)), 6.0);
+    // Past the hairpin the radius keeps falling to the tightest, and stops there.
+    let past = tightness_for_radius(10.0, tightest);
+    assert!(past > 1.0);
+    assert!((default_corner_radius(&corner(past)) - tightest).abs() < 1e-9);
+    assert!((default_corner_radius(&corner(past + 5.0)) - tightest).abs() < 1e-9);
     assert!((default_corner_radius(&corner(0.0)) - fast).abs() < 1e-9);
 }
 
 #[test]
 fn tightness_for_radius_inverts_the_radius() {
-    for tightness in [0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0] {
+    for tightness in [0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0, 1.01] {
         let radius = default_corner_radius(&corner(tightness));
         assert!((tightness_for_radius(10.0, radius) - tightness).abs() < 1e-9);
     }
@@ -62,7 +69,11 @@ fn tightness_for_radius_inverts_the_radius() {
 
 #[test]
 fn tightness_for_radius_clamps_and_survives_bad_numbers() {
-    assert_eq!(tightness_for_radius(10.0, 1.0), 1.0);
+    // Tighter than a one foot inside edge is held there.
+    assert_eq!(
+        tightness_for_radius(10.0, 1.0),
+        tightness_for_radius(10.0, corner_radius_range(10.0).0)
+    );
     // Past the fast end is below 0, and nothing is wider than the cap.
     assert!(tightness_for_radius(10.0, 1000.0) < 0.0);
     assert_eq!(

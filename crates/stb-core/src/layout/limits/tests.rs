@@ -48,6 +48,26 @@ fn corners_never_fold_and_ignore_set_lengths() {
 }
 
 #[test]
+fn a_corner_past_the_hairpin_keeps_a_one_foot_inside_edge() {
+    // A flat 90 degree corner on 10 m track: saved hairpins keep the old 1.5 half width
+    // limit, one past the hairpin only needs the inside edge to keep a foot.
+    let mut c = CornerSpec {
+        width_m: 10.0,
+        direction: TurnDirection::Left,
+        tightness: 1.0,
+        turn_deg: 90.0,
+        radius_change: 0.0,
+        width_change: 0.0,
+        apex_type: ApexType::Single,
+    };
+    let old = minimum_length_m(&ElementSpec::Corner(c.clone()));
+    assert!((old - 7.5 * 90.0_f64.to_radians()).abs() < 1e-9);
+    c.tightness = 1.02;
+    let new = minimum_length_m(&ElementSpec::Corner(c.clone()));
+    assert!((new - (5.0 + MIN_INSIDE_EDGE_RADIUS_M) * 90.0_f64.to_radians()).abs() < 1e-9);
+}
+
+#[test]
 fn flat_shapes_have_a_unit_peak_ratio() {
     assert_eq!(peak_to_mean(&Shape::Straight), 1.0);
 }
