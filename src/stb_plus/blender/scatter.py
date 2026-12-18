@@ -67,7 +67,7 @@ def add_scatter(plan: BuildPlan) -> list[bpy.types.Object]:
         modifier.node_group = group
         set_input(modifier, "Models", models[mesh.kind])
         # why: far cards repeat planes of the near cards; the game swaps them by distance.
-        obj.hide_render = mesh.lod_in_m > 0.0
+        obj.hide_render = obj.hide_viewport = mesh.lod_in_m > 0.0
         objects.append(obj)
     return objects
 

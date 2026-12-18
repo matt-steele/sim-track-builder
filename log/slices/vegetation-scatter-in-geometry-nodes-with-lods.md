@@ -28,7 +28,7 @@ PR 2:
 - `scatter/nodes.py`: the `STB Scatter Instances` contract (Geometry, Models, Density 0-1, Scale 0.1-4), point attribute names, `keep_numbers`, `ReadMesh` and `scene_mesh` (within 1 mm the plan's mesh is kept to the bit). `ScatterMesh.layout` carries each instance's position, turn, scale and variant; `ScatterBuild.shapes(kind)` gives a kind's models (far cards for `_lod1`).
 - `blender/scatter_nodes.py`: the group built to the contract (drop points by `stb_keep >= Density`, Instance on Points picking `stb_variant` from the Models collection, turn, scale, Realize); `group_inputs` for the contract check; `set_input` (Blender 5.2 sets modifier inputs through `modifier.properties.inputs`).
 - `blender/scatter.py`: point clouds with the group; models per kind in `STB scatter models <kind>`, 10 km below, free normals on the points; pack normal maps read without the green flip (`edges.uv_normal_map`, #141).
-- `blender/scatter_read.py` and one step in `blender/steps.py` (`scatter_read`, before compose, left out with scatter): the kn5 scatter is read back from the scene.
+- `blender/scatter_read.py` (hidden objects and switched-off groups are read as shown; the object's transform counts) and one step in `blender/steps.py` (`scatter_read`, before compose, left out with scatter): the kn5 scatter is read back from the scene.
 - #142 review follow-ups: far-card planes grouped by geometry (separate back-face vertices kept, degenerate triangles skipped, one-sided planar shapes are not cards); every pack far group must be in every preset (test); desert tree chunks 150 m; the planned test checks the scatter stands on the terrain.
 
 ## Status

@@ -134,6 +134,13 @@ def test_planned_places_the_scatter_once_on_its_final_ground(tmp_path):
     assert plan.scatter is not None
     assert plan.scatter.placed
     assert plan.scatter.counts
+    # It stands on the terrain too: instances beyond the editor's 90 m ground square,
+    # each on the final ground (the site's ground, terrain included) within its sink.
+    bases = np.concatenate([m.layout.positions for m in plan.scatter.meshes if m.layout])
+    assert (np.abs(bases[:, [0, 2]] - 5.0).max(axis=1) > 46.0).any()
+    ground = plan.scatter.site.ground.probe(bases[:, 0], bases[:, 2])
+    assert ground.hit.all()
+    assert np.abs(bases[:, 1] - ground.height).max() < 0.5
     with mock.patch("stb_plus.scatter.run.place") as unused:
         skipped = planned(_document(), package, BuildChoices(skip=frozenset({"scatter"})))
     assert skipped.scatter is None
