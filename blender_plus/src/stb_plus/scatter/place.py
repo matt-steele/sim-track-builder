@@ -103,13 +103,19 @@ class Placement:
     chunk: np.ndarray
 
 
-def place(settings: ScatterSettings, site: Site) -> list[Placement]:
-    """The placed instances of every rule of `settings` on `site`."""
-    return [place_rule(rule, settings, site) for rule in settings.rules]
+def place(settings: ScatterSettings, site: Site, density_scale: float = 1.0) -> list[Placement]:
+    """The placed instances of every rule of `settings` on `site`.
+
+    `density_scale` (above 0, at most 1) keeps that share of each rule's placements, the
+    same ones every time: a preset's scatter density.
+    """
+    return [place_rule(rule, settings, site, density_scale) for rule in settings.rules]
 
 
-def place_rule(rule: ScatterRule, settings: ScatterSettings, site: Site) -> Placement:
-    """The placed instances of one rule."""
+def place_rule(
+    rule: ScatterRule, settings: ScatterSettings, site: Site, density_scale: float = 1.0
+) -> Placement:
+    """The placed instances of one rule, thinned to `density_scale` of its density."""
     # Step 1: candidates from every tile near the road, and the cheap rules first.
     boost = _boost(rule, site)
     draws = candidates(rule, settings, site.edges, boost)
@@ -119,11 +125,12 @@ def place_rule(rule: ScatterRule, settings: ScatterSettings, site: Site) -> Plac
         # why: band trees stand where the editor's trees stood, and nowhere without bands.
         keep &= site.in_band(nearest_edge, distance) if site.in_band else False
     # why: candidates were drawn at the densest class and landform's rate; thin each to its own.
-    keep &= draws[:, 5] < _weight(rule, site, draws[:, 0], draws[:, 1]) / boost
+    # why: the preset's density thins the same candidates, so Low is a subset of High.
+    keep &= draws[:, 5] < _weight(rule, site, draws[:, 0], draws[:, 1]) * density_scale / boost
     mix = site.band_mix(nearest_edge, distance) if rule.species and site.band_mix else None
     if mix is not None:
         # why: a rule that follows the bands thins to each band's density and mix.
-        keep &= _follows_bands(rule, mix, draws[:, 5])
+        keep &= _follows_bands(rule, mix, draws[:, 5], density_scale)
     draws, nearest_edge = draws[keep], nearest_edge[keep]
     # Step 2: the ground rules, probed on the built meshes, each variant's own footprint.
     scale = rule.scale[0] + draws[:, 3] * (rule.scale[1] - rule.scale[0])
@@ -162,14 +169,17 @@ def _weight(rule: ScatterRule, site: Site, x: np.ndarray, z: np.ndarray) -> np.n
     return weight
 
 
-def _follows_bands(rule: ScatterRule, mix: BandMix, share: np.ndarray) -> np.ndarray:
+def _follows_bands(
+    rule: ScatterRule, mix: BandMix, share: np.ndarray, density_scale: float = 1.0
+) -> np.ndarray:
     """Whether each candidate (with keep share `share`) survives its band's thinning.
 
     The band's density times the share of its mix the rule's species cover, times the
     rule's gain, as a fraction of the density the candidates were drawn at. A band denser
     than the rule's ceiling is clamped to it: no candidates exist beyond that density.
+    `density_scale` is the preset's share of that density.
     """
-    wanted = mix.density_per_ha * share_of(rule.species, mix.mix) * rule.band_gain
+    wanted = mix.density_per_ha * share_of(rule.species, mix.mix) * rule.band_gain * density_scale
     return np.asarray(share < wanted / rule.density_per_ha)
 
 

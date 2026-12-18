@@ -58,14 +58,17 @@ class ScatterBuild:
         return scatter_problems(self.meshes, self.site.keepout)
 
 
-def build_scatter(pack: ScatterPack, site: Site, choice: PackChoice | None = None) -> ScatterBuild:
+def build_scatter(
+    pack: ScatterPack, site: Site, choice: PackChoice | None = None, density_scale: float = 1.0
+) -> ScatterBuild:
     """Places every rule of `pack` on `site` and merges the instances.
 
-    `choice` records how the pack was picked (`choose_pack`), for the export report.
+    `choice` records how the pack was picked (`choose_pack`), for the export report;
+    `density_scale` is the share of each rule's placements kept (a preset's density).
     """
     meshes: list[ScatterMesh] = []
     counts = {}
-    for placement in place(pack.settings, site):
+    for placement in place(pack.settings, site, density_scale):
         shapes = pack.shapes(placement.rule)
         meshes += merge(placement, shapes) + far_meshes(placement, shapes)
         counts[placement.rule.kind] = len(placement.positions)
@@ -86,11 +89,14 @@ def far_meshes(placement: Placement, shapes: list[Shape]) -> list[ScatterMesh]:
     return merge(replace(placement, rule=far_rule), far, lod_in_m=rule.lod_out_m)
 
 
-def placed(scatter: ScatterBuild) -> ScatterBuild:
-    """`scatter` placed on its own site with its own pack, if it is not placed yet."""
+def placed(scatter: ScatterBuild, density_scale: float = 1.0) -> ScatterBuild:
+    """`scatter` placed on its own site with its own pack, if it is not placed yet.
+
+    `density_scale` is the share of each rule's placements kept (a preset's density).
+    """
     if scatter.placed:
         return scatter
-    return build_scatter(scatter.pack, scatter.site, scatter.choice)
+    return build_scatter(scatter.pack, scatter.site, scatter.choice, density_scale)
 
 
 def regional_scatter(

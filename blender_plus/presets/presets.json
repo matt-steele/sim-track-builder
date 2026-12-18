@@ -1,9 +1,10 @@
 {
   "default": "high",
   "budgetsConfirmed": false,
-  "note": "PLACEHOLDER budgets (NFR-8): no reference GPU or frame rate is set yet. Sized for the photorealistic goal: room for dense terrain, scatter and 2k-4k PBR textures over the polished Cholla r2 export (about 340k drawn triangles, 340 draw calls, 15 materials, 14 MiB of textures). Replace them with numbers measured on Matt's reference mid-range GPU, then set budgetsConfirmed to true.",
+  "note": "MEASURED, not Kunos's: Kunos publishes no triangle, object, texture or LOD limits for AC1 tracks, so these budgets come from exports of the Cholla r2 fixture (no terrain): Low 531k drawn triangles, Medium 725k, High 883k, each with 654-657 draw calls, 40 materials and 98 MiB of textures before the Blender bake (the bake's side then sets Low 1k, Medium 2k, High 4k), plus the forest research (draw calls matter more than triangles, about 50 to 60 materials, DDS only). Each budget leaves room over the measured cost, so a track with terrain still fits. NFR-8 stays open until frame rates are measured on Matt's reference mid-range GPU; then set budgetsConfirmed to true.",
   "presets": {
     "low": {
+      "scatterDensity": 0.35,
       "lodOutM": {
         "polish_road": 0,
         "polish_terrain": 0,
@@ -28,14 +29,15 @@
       "terrainReliefPx": 1024,
       "bakeSidePx": 1024,
       "budgets": {
-        "drawnTriangles": 1500000,
-        "drawCalls": 1000,
-        "materials": 96,
-        "textureMiB": 256,
+        "drawnTriangles": 1000000,
+        "drawCalls": 800,
+        "materials": 60,
+        "textureMiB": 128,
         "meshVertices": 65535
       }
     },
     "medium": {
+      "scatterDensity": 0.7,
       "lodOutM": {
         "polish_road": 0,
         "polish_terrain": 0,
@@ -60,14 +62,15 @@
       "terrainReliefPx": 2048,
       "bakeSidePx": 2048,
       "budgets": {
-        "drawnTriangles": 3000000,
-        "drawCalls": 1800,
-        "materials": 160,
-        "textureMiB": 512,
+        "drawnTriangles": 1500000,
+        "drawCalls": 1200,
+        "materials": 80,
+        "textureMiB": 256,
         "meshVertices": 65535
       }
     },
     "high": {
+      "scatterDensity": 1.0,
       "lodOutM": {
         "polish_road": 0,
         "polish_terrain": 0,
@@ -92,10 +95,10 @@
       "terrainReliefPx": 2048,
       "bakeSidePx": 4096,
       "budgets": {
-        "drawnTriangles": 6000000,
-        "drawCalls": 3000,
-        "materials": 256,
-        "textureMiB": 1024,
+        "drawnTriangles": 2500000,
+        "drawCalls": 2000,
+        "materials": 128,
+        "textureMiB": 512,
         "meshVertices": 65535
       }
     }
