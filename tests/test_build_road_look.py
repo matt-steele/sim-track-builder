@@ -154,3 +154,33 @@ def test_worn_look_uses_measured_loads_instead_of_the_estimate():
     on = worn_look(default_look(), grid, Source(), WearExtras(None, hard)).wear
     off = worn_look(default_look(), grid, Source(), WearExtras(None, soft)).wear
     assert not np.array_equal(on.colour, off.colour)
+
+
+def test_baked_slots_become_the_road_textures_when_present():
+    look = default_look()
+    side = 8
+    baked = {
+        "txDiffuse": np.full((side, side, 4), (90, 100, 110, 217), dtype=np.uint8),
+        "txNormal": np.full((side, side, 3), (140, 128, 250), dtype=np.uint8),
+        "txMaps": np.full((side, side, 3), (200, 150, 0), dtype=np.uint8),
+    }
+    # An unworn road takes the baked diffuse and keeps its one-block normal and maps.
+    unworn = {
+        t.name: decode_dds(t.data)[0] for t in road_textures(RoadLook(look.pack, baked=baked))
+    }
+    assert (
+        np.abs(unworn[TEXTURE_NAMES["txDiffuse"]][0, 0].astype(int) - (90, 100, 110, 217)).max()
+        <= 4
+    )
+    assert unworn[TEXTURE_NAMES["txNormal"]].shape[0] == 4
+    # A worn road takes all three from the bake, not from the wear maps.
+    blank = np.zeros((side, side, 3), dtype=np.uint8)
+    wear = WearMaps(blank, blank, blank, blank[:, :, 0])
+    worn = {
+        t.name: decode_dds(t.data)[0] for t in road_textures(RoadLook(look.pack, None, wear, baked))
+    }
+    assert np.abs(worn[TEXTURE_NAMES["txMaps"]][2, 2, :3].astype(int) - (200, 150, 0)).max() <= 4
+    assert (
+        np.abs(worn[TEXTURE_NAMES["txDiffuse"]][3, 3, :3].astype(int) - (90, 100, 110)).max() <= 4
+    )
+    assert worn[TEXTURE_NAMES["txNormal"]][0, 0, 2] > 240
