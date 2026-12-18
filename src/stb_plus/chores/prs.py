@@ -46,13 +46,25 @@ class PrState:
     running: int
 
 
+def latest_runs(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The newest run of each check name, so superseded or cancelled reruns do not count."""
+    newest: dict[str, tuple[int, dict[str, Any]]] = {}
+    for index, run in enumerate(runs):
+        # Newest by run id; without ids, the later entry wins.
+        key = run.get("id", index)
+        if run["name"] not in newest or key >= newest[run["name"]][0]:
+            newest[run["name"]] = (key, run)
+    return [run for _, run in newest.values()]
+
+
 def pr_state(api: Api, repo: str, number: int) -> PrState:
     """Reads the PR and the check runs on its head commit."""
     pull = api.call("GET", f"repos/{repo}/pulls/{number}")
     state = "merged" if pull.get("merged_at") else pull["state"]
     sha = pull["head"]["sha"]
     runs = api.call("GET", f"repos/{repo}/commits/{sha}/check-runs?per_page={PER_PAGE}")
-    done = [run for run in runs["check_runs"] if run["status"] == "completed"]
+    latest = latest_runs(runs["check_runs"])
+    done = [run for run in latest if run["status"] == "completed"]
     failed = tuple(sorted(run["name"] for run in done if run["conclusion"] not in GOOD))
     return PrState(
         number,
@@ -62,7 +74,7 @@ def pr_state(api: Api, repo: str, number: int) -> PrState:
         pull.get("mergeable_state") or "unknown",
         len(done) - len(failed),
         failed,
-        len(runs["check_runs"]) - len(done),
+        len(latest) - len(done),
     )
 
 
