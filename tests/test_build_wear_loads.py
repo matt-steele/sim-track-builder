@@ -16,7 +16,7 @@ from stb_plus.build.wear_loads import (
     racing_loads,
     with_loads,
 )
-from stb_plus.build.wear_track import wear_track
+from stb_plus.build.wear_track import estimated_track, wear_track
 from wear_builders import RADIUS, circle_grid, circle_line
 
 FIXTURES = Path(__file__).resolve().parents[1] / "contract" / "fixtures"
@@ -59,7 +59,7 @@ def test_a_measured_field_replaces_the_estimated_loads():
 def test_the_estimate_makes_a_braking_zone_and_a_track_without_one_uses_raw_braking():
     track = wear_track(circle_grid(), circle_line(speed=25.0))
     assert track.brake_zone is not None
-    bare = wear_track(circle_grid(), None)
+    bare = estimated_track(circle_grid(), None)
     assert bare.brake_zone is None
     assert bare.braking_zone() is bare.braking_g
 

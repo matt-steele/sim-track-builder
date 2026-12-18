@@ -97,9 +97,34 @@ def test_far_cards_do_not_render_and_a_mesh_without_layout_is_refused(tmp_path):
     plan = _plan(tmp_path)
     mesh = plan.scatter.meshes[0]
     far = replace(mesh, name="far", lod_in_m=200.0)
-    objects = add_scatter(replace(plan, scatter=replace(plan.scatter, meshes=[mesh, far])))
+    both = replace(plan, scatter=replace(plan.scatter, meshes=[mesh, far]))
+    objects = add_scatter(both)
     assert [o.hide_render for o in objects] == [False, True]
+    assert [o.hide_viewport for o in objects] == [False, True]
+    # Hidden on screen, or with the group switched off there, it still ships as it is.
+    objects[0].modifiers[0].show_viewport = False
+    read = read_scatter(both)
+    assert [m is p for m, p in zip(read.scatter.meshes, both.scatter.meshes, strict=True)] == [
+        True,
+        True,
+    ]
+    assert objects[1].hide_viewport
+    assert not objects[0].modifiers[0].show_viewport
     with pytest.raises(ValueError, match="no layout"):
         point_cloud(replace(mesh, layout=None), bpy.context.scene.collection)
     assert add_scatter(replace(plan, scatter=None)) == []
     assert read_scatter(replace(plan, scatter=None)).scatter is None
+
+
+LIFT = np.array([0.0, 2.0, 0.0])
+
+
+def test_a_moved_scatter_object_moves_its_instances_in_the_game(tmp_path):
+    plan = _plan(tmp_path)
+    objects = add_scatter(plan)
+    objects[0].location = (0.0, 0.0, 2.0)  # Blender's +z is the kn5's +y
+    moved = read_scatter(plan).scatter.meshes[0]
+    first = plan.scatter.meshes[0]
+    np.testing.assert_allclose(moved.positions, first.positions + LIFT, atol=1e-3)
+    if first.normals is not None:
+        np.testing.assert_allclose(moved.normals, first.normals, atol=1e-3)

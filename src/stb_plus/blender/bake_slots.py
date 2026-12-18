@@ -19,15 +19,14 @@ import numpy as np
 
 from stb_plus.bake import (
     ALPHA_SUFFIX,
-    GroupInput,
     Slot,
     capped_side,
     fill_uncovered,
-    group_contract,
     group_name,
     stock_slots,
 )
 from stb_plus.blender.bake_scene import as_one, bake_materials, baking, select_only
+from stb_plus.blender.slots_library import library_group, library_template
 
 BAKE_IMAGE = "stb_bake_{}{}"
 """Name of a slot's baked image (packed into the .blend), by the bake's scope and slot name."""
@@ -37,8 +36,6 @@ SLOT_SAMPLES = 1
 """Cycles samples per texel of a slot bake: emission has no light and so no noise."""
 CHANNELS = 4
 """Blender images hold RGBA."""
-SOCKET_TYPES = {"RGBA": "NodeSocketColor", "VALUE": "NodeSocketFloat"}
-"""Blender's interface socket type of each contract input kind."""
 
 
 @dataclass(frozen=True)
@@ -57,65 +54,23 @@ class BakeTarget:
 
 
 def slots_group(shader: str) -> bpy.types.NodeTree:
-    """The slots node group of `shader`, built to its contract on first use.
+    """The slots node group of `shader`, appended from the versioned library on first use.
 
-    Inside, a Principled shader previews the slots a viewport can show: `txDiffuse`
-    as the base colour and `txNormal` as a tangent-space normal map.
+    Inside, a Principled shader previews the slots a viewport can show (`slots_build`).
     """
-    name = group_name(shader)
-    tree = bpy.data.node_groups.get(name)
-    if tree is not None:
-        return tree
-    tree = bpy.data.node_groups.new(name, "ShaderNodeTree")
-    for item in group_contract(shader):
-        socket = tree.interface.new_socket(
-            item.name, in_out="INPUT", socket_type=SOCKET_TYPES[item.kind]
-        )
-        socket.default_value = item.default if item.kind == "RGBA" else item.default[0]
-        if item.kind == "VALUE":
-            socket.min_value, socket.max_value = item.low, item.high
-    tree.interface.new_socket("Shader", in_out="OUTPUT", socket_type="NodeSocketShader")
-    inputs, outputs = tree.nodes.new("NodeGroupInput"), tree.nodes.new("NodeGroupOutput")
-    shader_node = tree.nodes.new("ShaderNodeBsdfPrincipled")
-    tree.links.new(shader_node.outputs["BSDF"], outputs.inputs["Shader"])
-    names = {slot.name for slot in stock_slots(shader)}
-    if "txDiffuse" in names:
-        tree.links.new(inputs.outputs["txDiffuse"], shader_node.inputs["Base Color"])
-    if "txNormal" in names:
-        normal = tree.nodes.new("ShaderNodeNormalMap")
-        tree.links.new(inputs.outputs["txNormal"], normal.inputs["Color"])
-        tree.links.new(normal.outputs["Normal"], shader_node.inputs["Normal"])
-    return tree
-
-
-def read_contract(tree: bpy.types.NodeTree) -> tuple[GroupInput, ...]:
-    """The inputs a slots node group really has, for `stb_plus.bake.contract_problems`."""
-    found = []
-    for item in tree.interface.items_tree:
-        if item.item_type != "SOCKET" or item.in_out != "INPUT":
-            continue
-        if item.socket_type == "NodeSocketColor":
-            default = tuple(round(float(v), 6) for v in item.default_value)
-            found.append(GroupInput(item.name, "RGBA", 0.0, 1.0, default))
-        else:
-            default = (round(float(item.default_value), 6),)
-            found.append(GroupInput(item.name, "VALUE", item.min_value, item.max_value, default))
-    return tuple(found)
+    return library_group(shader)
 
 
 def slots_material(name: str, shader: str) -> tuple[bpy.types.Material, bpy.types.Node]:
     """A new node material ending in `shader`'s slots group; returns it and the group node.
 
-    The caller links its graph to the group node's inputs.
+    A copy of the library's template material. The caller links its graph to the
+    group node's inputs.
     """
-    material = bpy.data.materials.new(name)
-    material.use_nodes = True
-    tree = material.node_tree
-    tree.nodes.clear()
-    node = add_slots_node(material, shader)
-    output = tree.nodes.new("ShaderNodeOutputMaterial")
-    tree.links.new(node.outputs["Shader"], output.inputs["Surface"])
-    return material, node
+    material = library_template(shader).copy()
+    material.name = name
+    material.use_fake_user = False
+    return material, slots_node(material, shader)
 
 
 def add_slots_node(material: bpy.types.Material, shader: str) -> bpy.types.Node:

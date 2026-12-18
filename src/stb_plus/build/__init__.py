@@ -31,7 +31,7 @@ from stb_plus.build.edge_detail import (
 )
 from stb_plus.build.edge_look import EDGE_MATERIALS, EdgeLook
 from stb_plus.build.edge_look import tile_m as edge_tile_m
-from stb_plus.build.edges import EDGE_SURFACES, EdgeBuild, build_edges
+from stb_plus.build.edges import EDGE_SURFACES, EdgeBuild, build_edges, with_kerbs
 from stb_plus.build.export import (
     ExportOptions,
     ExportReport,
@@ -40,6 +40,14 @@ from stb_plus.build.export import (
     remove_earlier_export,
     write_package,
 )
+from stb_plus.build.kerb_frames import (
+    KERB_CONTRACT,
+    KERB_MATERIAL,
+    KERB_OUTPUTS,
+    KerbFrame,
+    group_values,
+)
+from stb_plus.build.kerbs import KerbRead
 from stb_plus.build.kn5_edges import EDGE_GROUP, with_edges
 from stb_plus.build.kn5_export import (
     REPLACED_SURFACES,
@@ -112,7 +120,8 @@ from stb_plus.build.terrain_plan import (
     terrain_sources,
 )
 from stb_plus.build.wear_loads import Drive, LoadField
-from stb_plus.build.wear_maps import NEUTRAL, WEAR_PX, WearMaps, road_wear
+from stb_plus.build.wear_maps import WEAR_PX, road_wear
+from stb_plus.surface import NEUTRAL, WearMaps
 
 __all__ = [
     "ATLAS_PX",
@@ -123,6 +132,9 @@ __all__ = [
     "EDGE_GROUP",
     "EDGE_MATERIALS",
     "EDGE_SURFACES",
+    "KERB_CONTRACT",
+    "KERB_MATERIAL",
+    "KERB_OUTPUTS",
     "KN5_NAME_TAG",
     "MAX_EROSION",
     "MAX_SEED",
@@ -149,6 +161,8 @@ __all__ = [
     "ExportOptions",
     "ExportReport",
     "GroundExtras",
+    "KerbFrame",
+    "KerbRead",
     "LoadField",
     "Markings",
     "MeshData",
@@ -181,6 +195,7 @@ __all__ = [
     "export_track",
     "from_blender",
     "grid_faces",
+    "group_values",
     "hidden_meshes",
     "hide_meshes",
     "left_vector",
@@ -228,6 +243,7 @@ __all__ = [
     "track_dressing",
     "track_scatter",
     "with_edges",
+    "with_kerbs",
     "with_props",
     "with_road",
     "with_runoff",

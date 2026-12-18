@@ -23,7 +23,7 @@ from stb_plus.build.kn5_road import ROAD_GROUP
 from stb_plus.build.output_check import output_problems
 from stb_plus.build.package_compose import ComposedPackage, compose_package
 from stb_plus.build.plan import BuildPlan
-from stb_plus.build.road_look import licence_files
+from stb_plus.build.road_look import licence_files, wear_report
 from stb_plus.build.terrain_check import terrain_problems, terrain_report
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
 from stb_plus.csp import csp_files
@@ -89,6 +89,8 @@ class ExportReport:
     """The scatter pack the track's region picked, its region and why (empty: none)."""
     service: dict[str, Any] = field(default_factory=dict)
     """The service roads: pieces, meshes and length in metres (empty: none built)."""
+    wear: dict[str, Any] = field(default_factory=dict)
+    """What drove the road's rubber (`wear_report`; empty for an unworn road)."""
 
     @property
     def passed(self) -> bool:
@@ -111,6 +113,7 @@ class ExportReport:
             "runoffMeshes": self.runoff_meshes,
             "scatterPack": self.scatter_pack,
             "serviceRoads": self.service,
+            "wear": self.wear,
             "problems": self.problems,
             "passed": self.passed,
         }
@@ -163,7 +166,7 @@ def write_package(composed: ComposedPackage, out_root: Path) -> ExportReport:
         folder, *sizes, hidden, problems, look.ao is not None, edges, preset.name, budget,
         *dressing_counts(plan),
     )  # fmt: skip
-    return with_dressing_notes(report, plan)
+    return replace(with_dressing_notes(report, plan), wear=wear_report(look))
 
 
 def size_report(written: dict[str, bytes], trimmed: int) -> dict[str, Any]:
