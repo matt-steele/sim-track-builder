@@ -2,7 +2,7 @@
 
 **Done when:** Matt can pick a tarmac ground and a ground colour in the Terrain card, and both show in the 3D preview and the AC export (a tarmac land grips like the road).
 
-**Status:** in review (PR #458)
+**Status:** merged (PR #458)
 
 ## What exists now
 
@@ -13,6 +13,7 @@
 ## Follow-ups
 
 - The preview's flat colour tables (`export/preview.rs`, `render_scene.rs`) have no TARMAC entry, so it draws default grey there.
+- Check in AC that a tarmac land drives with road grip (queued for the AC test window).
 
 ## Wrap-up
 
