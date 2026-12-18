@@ -38,6 +38,12 @@ def test_a_banked_side_is_levelled_and_scaled_to_one_metre() -> None:
     assert np.allclose(sides, [[0.0, 0.0, -1.0], [0.0, 0.0, -1.0]])
 
 
+def test_a_zero_or_vertical_side_is_derived_from_forward_not_nan() -> None:
+    forward = np.array([[1.0, 0.0, 0.0], [1.0, 0.0, 0.0]])
+    sides = level_sides([{"side": [0.0, 0.0, 0.0]}, {"side": [0.0, 2.0, 0.0]}], forward)
+    assert np.allclose(sides, [[0.0, 0.0, -1.0], [0.0, 0.0, -1.0]])
+
+
 def test_an_edge_on_a_banked_sample_sits_a_full_half_width_out_in_plan() -> None:
     line = centreline(_document(_sample(0.0, side=[0.0, 1.0, -1.0]), _sample(1.0)))
     left = edge(line, np.arange(2), "left", 1.0)
@@ -170,3 +176,13 @@ def test_an_aerial_photo_not_plainly_beside_the_document_is_a_problem(
     assert images == []
     assert len(problems) == 1
     assert aerial_photo({}, tmp_path) == ([], [])
+
+
+def test_an_aerial_photo_beside_the_document_is_referenced(tmp_path: Path) -> None:
+    (tmp_path / "a.png").write_bytes(b"png")
+    record = {"file": "a.png", "metresPerPixel": 0.5}
+    (image,), problems = aerial_photo({"aerialPhoto": record}, tmp_path)
+    assert problems == []
+    assert (image.name, image.kind, image.values) == ("aerial photo", "aerial photo", None)
+    assert image.path == tmp_path / "a.png"
+    assert image.record == record

@@ -19,6 +19,8 @@ COLUMNS = 25
 """Vertices across the road: the editor's profile columns."""
 UV_TILE_M = 4.0
 """Metres of road per texture repeat, across and along."""
+MIN_LEVEL_LENGTH = 1e-6
+"""Shortest level side vector taken as a direction; shorter ones fall back or fail."""
 
 
 @dataclass(frozen=True)
@@ -53,13 +55,23 @@ def road_grid(document: dict[str, Any], columns: int = COLUMNS) -> RoadGrid:
 
 
 def left_vector(sample: dict[str, Any]) -> np.ndarray:
-    """The sample's unit vector to the left: `side` if given, else UP x forward, level."""
+    """The sample's unit vector to the left: `side` if given, else UP x forward, level.
+
+    A `side` with no level length (zero, or straight up) falls back to UP x forward; a
+    sample with neither is a broken document, so it fails naming the sample's distance.
+    """
+    tried = [np.cross(UP, np.asarray(sample.get("forward", (0.0, 0.0, 0.0)), dtype=np.float64))]
     if "side" in sample:
-        side = np.asarray(sample["side"], dtype=np.float64)
-    else:
-        side = np.cross(UP, np.asarray(sample["forward"], dtype=np.float64))
-    side[1] = 0.0
-    return side / np.linalg.norm(side)
+        tried.insert(0, np.asarray(sample["side"], dtype=np.float64))
+    for candidate in tried:
+        side = candidate.copy()
+        side[1] = 0.0
+        length = np.linalg.norm(side)
+        if length > MIN_LEVEL_LENGTH:
+            return np.asarray(side / length)
+    raise ValueError(
+        f"centreline sample at s={sample.get('s', '?')} has no level side or forward direction"
+    )
 
 
 def profile_heights(sample: dict[str, Any], u: np.ndarray) -> np.ndarray:
