@@ -1,10 +1,9 @@
-"""Chores: slice names, slugs, PR titles and delivered file names."""
+"""Chores: slice names, slugs and delivered file names."""
 
 import pytest
 
 from stb_plus.chores import (
     ChoreError,
-    check_pr_title,
     check_slice_name,
     delivered_name,
     slice_slug,
@@ -32,17 +31,6 @@ def test_long_slugs_are_cut_at_a_word():
     assert len(slug) <= 80
     assert not slug.endswith("-")
     assert slug.endswith("word")
-
-
-def test_pr_titles_carry_the_slice_and_position():
-    assert check_pr_title("Chores: scripted delivery (1/2): the delivery script") == (
-        "Chores: scripted delivery",
-        1,
-        2,
-    )
-    for bad in ("Chores: x (3/2): y", "Chores: x: y", "chores: x (1/1): y"):
-        with pytest.raises(ChoreError):
-            check_pr_title(bad)
 
 
 def test_delivered_names_carry_track_what_ref_and_commit():

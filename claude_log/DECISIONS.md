@@ -1363,6 +1363,11 @@ Done when: while a wall end is dragged, the map highlights the stretch of road i
 - **The schema has one home, `docs/schema/`; the copy in `blender_plus/contract/` goes away in TP-140.** Why: two copies drift; the old "never edit the schema here" rule existed only because of the repository split, so hard rules 1, 2 and 7 were reworded.
 - **The whole stack is one PR on the session's branch**, not a stack, because pushes are limited to that branch. Reverse: none needed; the history import is its own commit.
 
+## 2026-12-18: Export: one schema copy and one set of chore scripts
+
+- **`contract/PIN.json` now points at `docs/schema/stb-intermediate/0.1.4/schema.json` (relative path) and keeps its hash check; `blender_plus/contract/schema/` is deleted.** Alternatives: keep a copy and add a CI diff; symlink. Why: a symlink breaks on Windows checkouts; the hash pin already catches edits. `docs/schema/` joined the `blender` CI area so a schema change runs the Blender gates.
+- **Removed from `blender_plus`: `scripts/{context,slice,pr}.sh`, the PR, note, layout and GitHub chores (`stb_plus.chores`), their tests and the `ship-pr` and `review-merge` skills.** Kept: `deliver.sh`, the delivery and record chores and `slice-check` (the delivery script needs the slug), `scripts/check-all.sh` (the `blender` gate runs it). Alternative: port the root scripts into `stb_plus`. Why: the root scripts are the tested, newer ones.
+- **Fixtures not regenerated.** The fixtures predate nothing in the schema (0.1.4 unchanged), so `stb-export` re-runs would only churn binaries. Alternative: regenerate now.
 ## 2026-12-18: Matt's decisions on the Track Polish and Godot-native open items
 
 - **TP-13 (schema gap proposals upstream): deleted.** Kept as Dropped in the tracker.

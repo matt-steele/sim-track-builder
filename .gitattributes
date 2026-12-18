@@ -1,3 +1,5 @@
 # Parallel slices all append to these logs; a union merge keeps both sides
 # instead of conflicting (local merges only: resolve by merging main locally).
 claude_log/DECISIONS.md merge=union
+# The schema is pinned by byte hash (blender_plus/contract/PIN.json): git never converts it.
+docs/schema/** -text
