@@ -80,3 +80,26 @@ def timing_gates(document: Mapping[str, Any]) -> list[SourceCurve]:
         )
         for gate in gates
     ]
+
+
+def racing_record(
+    record: Mapping[str, Any], points: np.ndarray, attributes: Mapping[str, np.ndarray]
+) -> dict[str, Any]:
+    """The document's `racingLine` back from the scene's curve: the reverse of `racing_line`.
+
+    `record` is the curve's kept item, `points` its kn5 positions (n, 3) and
+    `attributes` its point attributes by name. A curve a person added or removed
+    points on keeps its length: the spacing becomes the curve's length over its steps.
+    """
+    line = dict(record)
+    count = len(points)
+    if count != int(line.get("count", count)) and count > 1:
+        steps = count if line.get("closed", True) else count - 1
+        ahead = np.roll(points, -1, axis=0) - points
+        length = float(np.linalg.norm(ahead[:steps], axis=1).sum())
+        line["spacingM"] = length / steps
+    line["count"] = count
+    line["positionsM"] = np.asarray(points, dtype=np.float64).reshape(-1).tolist()
+    for key, name in LOADS.items():
+        line[key] = np.asarray(attributes[name], dtype=np.float64).tolist()
+    return line

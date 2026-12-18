@@ -6,10 +6,8 @@ import pytest
 from builders import ai_bytes
 from stb_plus.build import (
     ATLAS_PX,
-    NEUTRAL,
     STOCK_SHADERS,
     WearExtras,
-    WearMaps,
     default_look,
     licence_files,
     road_textures,
@@ -32,6 +30,7 @@ from stb_plus.build.road_look import (
 )
 from stb_plus.build.wear_loads import LoadField
 from stb_plus.core import decode_dds
+from stb_plus.surface import NEUTRAL, WearMaps
 from wear_builders import circle_grid
 
 
@@ -142,8 +141,9 @@ def test_worn_look_reads_the_racing_line_when_the_package_has_one():
     assert without.wear is not None
     assert not np.array_equal(with_line.wear.colour, without.wear.colour)
     # The report says what drove the rubber; no line at all falls back to the curvature.
-    assert wear_report(with_line) == {"loads": "aiLine"}
-    assert wear_report(without) == {"loads": "curvature"}
+    assert wear_report(with_line)["loads"] == "aiLine"
+    assert wear_report(with_line)["hardCornerRows"] >= 0
+    assert wear_report(without)["loads"] == "curvature"
     assert wear_report(default_look()) == {}
 
 

@@ -7,10 +7,13 @@ the fields no stage reads yet.
 """
 
 from stb_plus.source.fields import READERS, FieldUse, field_use
+from stb_plus.source.lines import LOADS as RACING_LOADS
+from stb_plus.source.lines import racing_record
 from stb_plus.source.records import SourceCurve, SourceImage, SourceMarker
 from stb_plus.source.scene import SourceScene, source_scene
 
 __all__ = [
+    "RACING_LOADS",
     "READERS",
     "FieldUse",
     "SourceCurve",
@@ -18,5 +21,6 @@ __all__ = [
     "SourceMarker",
     "SourceScene",
     "field_use",
+    "racing_record",
     "source_scene",
 ]
