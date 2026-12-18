@@ -80,7 +80,7 @@ def choice_arguments(choices: BuildChoices) -> list[str]:
         args += ["--skip", SKIP_SEPARATOR.join(sorted(choices.skip))]
     default = BuildChoices()
     if choices.erosion != default.erosion:
-        args += ["--erosion", f"{choices.erosion:g}"]
+        args += ["--erosion", repr(float(choices.erosion))]
     if choices.erosion_seed != default.erosion_seed:
         args += ["--erosion-seed", str(choices.erosion_seed)]
     return args

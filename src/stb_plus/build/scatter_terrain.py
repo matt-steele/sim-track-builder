@@ -27,13 +27,26 @@ from stb_plus.build.scatter_site import GroundExtras, scatter_site
 from stb_plus.build.terrain_plan import painted_part, prepare_terrain
 from stb_plus.core import TrackPackage, triangles_of
 from stb_plus.scatter import regional_scatter
-from stb_plus.terrain import TerrainBuild, TerrainOptions, TerrainSources, Verges
+from stb_plus.terrain import (
+    TerrainBuild,
+    TerrainOptions,
+    TerrainSources,
+    Verges,
+    work_masks,
+)
 
 
 def terrain_extras(terrain: TerrainBuild) -> GroundExtras:
-    """The terrain mesh as extra scatter ground, with its land cover."""
+    """The terrain mesh as extra scatter ground, with its land cover and landforms.
+
+    The landforms are the working grid's masks (washes, crests, hollows, steeps), so
+    an eroded terrain thins and thickens the rules that weight them; none without it.
+    """
     triangles = triangles_of(terrain.positions, terrain.triangles.reshape(-1))
-    return GroundExtras(triangles, terrain.land_cover.classes_at)
+    masks = work_masks(terrain.work) if terrain.work is not None else None
+    return GroundExtras(
+        triangles, terrain.land_cover.classes_at, masks.all_at if masks is not None else None
+    )
 
 
 def with_terrain_scatter(plan: BuildPlan, package: TrackPackage) -> BuildPlan:

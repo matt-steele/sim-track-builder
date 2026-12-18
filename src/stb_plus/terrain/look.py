@@ -40,8 +40,10 @@ from stb_plus.terrain.material import (
     painted_textures,
     shared_textures,
 )
+from stb_plus.terrain.normal_bake import bake_relief_normal
 from stb_plus.terrain.paint import MacroFrame, square_frame
 from stb_plus.terrain.relief import ground_relief, surface_samples
+from stb_plus.terrain.work_masks import on_landform, work_masks
 
 
 @dataclass(frozen=True)
@@ -72,6 +74,8 @@ class TerrainPaint:
         textures: the textures it adds to the kn5 (the shared layers included).
         pack: the style pack the land layers come from (its licence ships too).
         editor: the editor's ground restyled to match, or None without one.
+        relief_normal: uint8 (side, side, 4) baked normal map of the relief the mesh
+            lost (`normal_bake`), at the UVs; None when the terrain was not eroded.
 
     """
 
@@ -82,6 +86,7 @@ class TerrainPaint:
     textures: list[Texture] = field(repr=False)
     pack: StylePack = field(repr=False)
     editor: EditorPaint | None = field(default=None, repr=False)
+    relief_normal: np.ndarray | None = field(default=None, repr=False)
 
 
 def terrain_frame(points_xz: np.ndarray, anchor: MacroFrame | None, tile_m: float) -> MacroFrame:
@@ -120,9 +125,11 @@ def paint_terrain(
     points = np.vstack([surface_samples(p, t, spacing) for p, t in meshes])
     relief = ground_relief(frame, points, side)
     cover = replace(terrain.land_cover, unknown_layer=look.unknown_layer)
+    # why: an eroded terrain's washes and curvature come from its working grid.
+    masks = work_masks(terrain.work) if terrain.work is not None else None
     field_ = GroundField(
         terrain.hull, cover, relief, look.tint, verges=look.verges,
-        landform=landform(relief), style=look.landform, flora=look.flora,
+        landform=on_landform(landform(relief), masks), style=look.landform, flora=look.flora,
     )  # fmt: skip
     # Step 2: the terrain's mask, macro and material.
     mask = field_.mask(frame, side)
@@ -139,8 +146,12 @@ def paint_terrain(
             look.editor.model,
         )
     uvs = frame.uv(xz[:, 0], xz[:, 1])
+    # Step 4: the relief the mesh lost, baked as a normal map at the terrain's UVs.
+    baked = None
+    if terrain.work is not None:
+        baked = bake_relief_normal(terrain.work, points, frame, side)
     return TerrainPaint(
-        frame, uvs, mask, material, textures + shared_textures(look), look.pack, editor
+        frame, uvs, mask, material, textures + shared_textures(look), look.pack, editor, baked
     )
 
 

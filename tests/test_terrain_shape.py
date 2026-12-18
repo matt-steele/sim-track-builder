@@ -153,6 +153,8 @@ def test_roughness_is_kept_within_zero_and_one() -> None:
 
 def test_points_and_curves_that_are_not_numbers_are_left_out() -> None:
     nan = float("nan")
+    for key in ("heightM", "featureM", "roughness"):
+        assert terrain_shape({"relief": TERRAIN["relief"] | {key: nan}}) is None
     bad_point = TERRAIN["points"][0] | {"heightM": nan}
     bad_curve = TERRAIN["curves"][0] | {"points": [{"x": 0.0, "z": float("inf"), "heightM": 1.0}]}
     shape = terrain_shape(

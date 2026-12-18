@@ -21,6 +21,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from stb_plus.scatter.bands import BandMix, MixLookup, pick_variants, share_of
+from stb_plus.scatter.landforms import LandformLookup, landform_factor, peak_factor
 from stb_plus.scatter.nearest_points import nearest
 from stb_plus.scatter.probe import GroundProbe
 from stb_plus.scatter.rules import ScatterRule, ScatterSettings
@@ -60,6 +61,8 @@ class Site:
         edge_s: (m,) centreline distance of each edge point, metres.
         walls: (k, 2) points along every wall, as plan x, z.
         classes_at: land cover at x, z; None when there is none (every class allowed).
+        landforms_at: each landform's 0..1 strength at x, z (`landforms`); None when the
+            terrain has no working grid (every rule at its plain density).
         in_band: the document's tree bands, for rules placed in bands only; None when
             the track has none.
         band_mix: each band's density and species mix, for rules that follow them; None
@@ -75,6 +78,7 @@ class Site:
     classes_at: ClassLookup | None = None
     in_band: BandLookup | None = None
     band_mix: MixLookup | None = None
+    landforms_at: LandformLookup | None = None
 
 
 @dataclass(frozen=True)
@@ -107,18 +111,15 @@ def place(settings: ScatterSettings, site: Site) -> list[Placement]:
 def place_rule(rule: ScatterRule, settings: ScatterSettings, site: Site) -> Placement:
     """The placed instances of one rule."""
     # Step 1: candidates from every tile near the road, and the cheap rules first.
-    classed = site.classes_at is not None and bool(rule.classes or rule.class_weights)
-    boost = rule.peak_weight() if classed else 1.0
+    boost = _boost(rule, site)
     draws = candidates(rule, settings, site.edges, boost)
     distance, nearest_edge = nearest(draws[:, 0:2], site.edges)
     keep = (distance >= rule.edge_m[0]) & (distance <= rule.edge_m[1])
     if rule.in_bands:
         # why: band trees stand where the editor's trees stood, and nowhere without bands.
         keep &= site.in_band(nearest_edge, distance) if site.in_band else False
-    if classed and site.classes_at is not None:
-        # why: candidates were drawn at the densest class's rate; thin each to its own.
-        weight = rule.weight_of(site.classes_at(draws[:, 0], draws[:, 1]))
-        keep &= draws[:, 5] < weight / boost
+    # why: candidates were drawn at the densest class and landform's rate; thin each to its own.
+    keep &= draws[:, 5] < _weight(rule, site, draws[:, 0], draws[:, 1]) / boost
     mix = site.band_mix(nearest_edge, distance) if rule.species and site.band_mix else None
     if mix is not None:
         # why: a rule that follows the bands thins to each band's density and mix.
@@ -140,6 +141,25 @@ def place_rule(rule: ScatterRule, settings: ScatterSettings, site: Site) -> Plac
     chunk_m = rule.chunk_m or settings.chunk_m
     chunk = np.floor(site.edge_s[nearest_edge[ok]] / chunk_m).astype(np.int64)
     return Placement(rule, positions, draws[ok, 2] * 2.0 * np.pi, scale[ok], variant[ok], chunk)
+
+
+def _boost(rule: ScatterRule, site: Site) -> float:
+    """How far over its plain density `rule` can go on `site`: densest class times landforms."""
+    classed = site.classes_at is not None and bool(rule.classes or rule.class_weights)
+    shaped = site.landforms_at is not None
+    return (rule.peak_weight() if classed else 1.0) * (
+        peak_factor(rule.landform_weights) if shaped else 1.0
+    )
+
+
+def _weight(rule: ScatterRule, site: Site, x: np.ndarray, z: np.ndarray) -> np.ndarray:
+    """(n,) density weight of `rule` at kn5 points (x, z): its class's times its landforms'."""
+    weight = np.ones(len(x))
+    if site.classes_at is not None and (rule.classes or rule.class_weights):
+        weight *= rule.weight_of(site.classes_at(x, z))
+    if site.landforms_at is not None and rule.landform_weights:
+        weight *= landform_factor(rule.landform_weights, site.landforms_at(x, z), len(x))
+    return weight
 
 
 def _follows_bands(rule: ScatterRule, mix: BandMix, share: np.ndarray) -> np.ndarray:

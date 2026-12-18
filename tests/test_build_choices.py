@@ -171,6 +171,9 @@ def test_command_line_choices_round_trip():
         "--skip", "edges,props", "--erosion", "1.5", "--erosion-seed", "42",
     ]  # fmt: skip
     assert choices_from(parser.parse_args(args)) == chosen
+    # An erosion with many digits comes back to the bit, not rounded to six.
+    exact = BuildChoices(erosion=1.23456789)
+    assert choices_from(parser.parse_args(choice_arguments(exact))) == exact
     spaced = parser.parse_args(["--skip", " props, ", "--skip", "edges"])
     assert choices_from(spaced).skip == {"props", "edges"}
     with pytest.raises(ChoiceError, match="no stage lights"):

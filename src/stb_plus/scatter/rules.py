@@ -16,6 +16,7 @@ from typing import Any
 import numpy as np
 
 from stb_plus.scatter.bands import SPECIES
+from stb_plus.scatter.landforms import LANDFORMS, Weights
 
 SECTION = "scatter"
 """Key of the rules in a pack manifest."""
@@ -70,6 +71,8 @@ class ScatterRule:
             density, which is then the most it may place per hectare (a band denser than
             that is clamped to it). A rule with species stands in the bands only, so it is
             `in_bands` whether or not it says `bands`.
+        landform_weights: (landform, weight) pairs scaling the density where the
+            terrain has that landform at full strength (`landforms`); empty leaves it.
         band_gain: factor on the band's density times its share of this rule's species
             (an understory thicker than the editor's thin shrub share has a gain over 1).
 
@@ -94,6 +97,7 @@ class ScatterRule:
     in_bands: bool = False
     species: tuple[str, ...] = ()
     band_gain: float = 1.0
+    landform_weights: Weights = ()
 
     def weight_of(self, classes: np.ndarray) -> np.ndarray:
         """Density weight (n,) of each land-cover code in `classes`.
@@ -195,6 +199,7 @@ def _rule(entry: Any) -> ScatterRule:
         in_bands=bool(entry.get("bands", False)) or "species" in entry,
         species=_species(entry, models),
         band_gain=_number(entry, "bandGain", 0.0, MAX_CLASS_WEIGHT) if "bandGain" in entry else 1.0,
+        landform_weights=_landforms(entry),
     )
 
 
@@ -231,6 +236,20 @@ def _weights(entry: Mapping[str, Any]) -> tuple[tuple[int, float], ...]:
             raise RuleError(f"classWeights keys must be land-cover codes 0 to 255, got {key!r}")
         name = f"classWeights {key}"
         pairs.append((int(key), _number({name: value}, name, 0.0, MAX_CLASS_WEIGHT)))
+    return tuple(sorted(pairs))
+
+
+def _landforms(entry: Mapping[str, Any]) -> Weights:
+    """The rule's optional `landformWeights`: landform name to density weight."""
+    table = entry.get("landformWeights", {})
+    if not isinstance(table, Mapping):
+        raise RuleError(f"landformWeights must be an object, got {table!r}")
+    pairs = []
+    for key, value in table.items():
+        if key not in LANDFORMS:
+            raise RuleError(f"landformWeights keys must be among {LANDFORMS}, got {key!r}")
+        name = f"landformWeights {key}"
+        pairs.append((str(key), _number({name: value}, name, 0.0, MAX_CLASS_WEIGHT)))
     return tuple(sorted(pairs))
 
 

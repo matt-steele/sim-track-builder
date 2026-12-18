@@ -61,6 +61,7 @@ from stb_plus.terrain.scene import (
 )
 from stb_plus.terrain.shape import TerrainShape, terrain_shape
 from stb_plus.terrain.verge import Verges, verge_strength
+from stb_plus.terrain.work_masks import MASKS, WorkMasks, on_landform, work_masks
 from stb_plus.terrain.working import WorkingGrid, working_grid
 
 __all__ = [
@@ -70,6 +71,7 @@ __all__ = [
     "HORIZON_TEXTURE",
     "LAYERS",
     "LAYER_OF_CLASS",
+    "MASKS",
     "MATERIAL_NAME",
     "PAINT_PX",
     "UNKNOWN",
@@ -94,6 +96,7 @@ __all__ = [
     "TerrainShape",
     "TerrainSources",
     "Verges",
+    "WorkMasks",
     "WorkingGrid",
     "build_horizon",
     "build_terrain",
@@ -112,6 +115,7 @@ __all__ = [
     "mean_rgb",
     "moved_curve",
     "moved_point",
+    "on_landform",
     "outside_distance",
     "paint_horizon",
     "paint_terrain",
@@ -124,5 +128,6 @@ __all__ = [
     "terrain_look",
     "terrain_shape",
     "verge_strength",
+    "work_masks",
     "working_grid",
 ]
