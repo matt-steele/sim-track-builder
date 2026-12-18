@@ -13,6 +13,7 @@ meets an editor name. Without an editor ground only the terrain's material exist
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -23,6 +24,7 @@ from stb_plus.terrain.cover import LAYERS
 from stb_plus.terrain.flora import FloraLook, flora_look
 from stb_plus.terrain.ground import MACRO_MEAN
 from stb_plus.terrain.paint import MacroFrame
+from stb_plus.terrain.stamps import StampLook, stamp_looks
 from stb_plus.terrain.verge import Verges
 from stb_plus.terrain.weathering import LandformLook, landform_look
 
@@ -40,6 +42,8 @@ LANDFORM_KEY = "landform"
 """Manifest key of what landforms do to the region's ground (`weathering.landform_look`)."""
 FLORA_KEY = "flora"
 """Manifest key of what plants do to the region's ground colour (`flora.flora_look`)."""
+STAMPS_KEY = "stamps"
+"""Manifest key of what each kind of object does to the ground round it (`stamps.stamp_looks`)."""
 LAYER_ROLES = ("near", "grass", "scrub", "bare")
 """Pack role of each layer, in mask channel order (`cover.LAYERS`)."""
 NORMAL_ROLE = "detailNormal"
@@ -105,6 +109,8 @@ class TerrainLook:
         verges: the service roads whose shoulders the ground wears bare, or None.
         landform: what washes, faces, crests and patches do to the ground (the
             pack's "landform" block).
+        flora: what trees, meadows and mown verges do to the ground (its "flora" block).
+        stamps: what each kind of object does to the ground round it (its "stamps" block).
 
     """
 
@@ -115,6 +121,7 @@ class TerrainLook:
     verges: Verges | None = None
     landform: LandformLook = field(default_factory=LandformLook)
     flora: FloraLook = field(default_factory=FloraLook)
+    stamps: Mapping[str, StampLook] = field(default_factory=dict)
 
 
 def terrain_look(region: str | None = None, editor: EditorGround | None = None) -> TerrainLook:
@@ -129,8 +136,9 @@ def terrain_look(region: str | None = None, editor: EditorGround | None = None) 
     red, green, blue = (float(v) for v in manifest.get(TINT_KEY, (1.0, 1.0, 1.0)))
     unknown = str(manifest.get(UNKNOWN_LAYER_KEY, "bare"))
     look = TerrainLook(load_pack(folder), editor, unknown, (red, green, blue))
-    flora = flora_look(manifest.get(FLORA_KEY))
-    return replace(look, landform=landform_look(manifest.get(LANDFORM_KEY)), flora=flora)
+    flora, stamps = flora_look(manifest.get(FLORA_KEY)), stamp_looks(manifest.get(STAMPS_KEY))
+    landform = landform_look(manifest.get(LANDFORM_KEY))
+    return replace(look, landform=landform, flora=flora, stamps=stamps)
 
 
 def default_terrain_look(editor: EditorGround | None = None) -> TerrainLook:

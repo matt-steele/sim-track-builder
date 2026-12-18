@@ -17,6 +17,7 @@ import copy
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
+from stb_plus.build.ground_stamps import grounded
 from stb_plus.build.plan import BuildPlan, prepare
 from stb_plus.build.scatter_terrain import terrain_and_scatter
 from stb_plus.presets import PRESET_NAMES, load_presets
@@ -189,4 +190,5 @@ def planned(
     # Step 3: the scatter is placed once, on the final ground (the terrain when there is one).
     if plan.scatter is not None:
         plan = replace(plan, scatter=placed(plan.scatter))
-    return plan
+    # Step 4: everything that now stands on the ground stamps it (`ground_stamps`).
+    return grounded(plan)

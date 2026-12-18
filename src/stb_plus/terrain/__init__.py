@@ -39,6 +39,7 @@ from stb_plus.terrain.look import (
     TerrainPaint,
     paint_horizon,
     paint_terrain,
+    stamped_paint,
     terrain_frame,
 )
 from stb_plus.terrain.material import (
@@ -62,6 +63,7 @@ from stb_plus.terrain.scene import (
     scene_sources,
 )
 from stb_plus.terrain.shape import TerrainShape, terrain_shape
+from stb_plus.terrain.stamps import Footprints, StampLook, stamp_looks
 from stb_plus.terrain.verge import Verges, verge_strength
 from stb_plus.terrain.work_masks import MASKS, WorkMasks, on_landform, work_masks
 from stb_plus.terrain.working import WorkingGrid, working_grid
@@ -84,6 +86,7 @@ __all__ = [
     "Eroded",
     "ErosionOptions",
     "FieldError",
+    "Footprints",
     "GridField",
     "GroundField",
     "HeightModel",
@@ -92,6 +95,7 @@ __all__ = [
     "Piece",
     "Relief",
     "SceneTerrain",
+    "StampLook",
     "TerrainBuild",
     "TerrainLook",
     "TerrainOptions",
@@ -127,6 +131,8 @@ __all__ = [
     "scene_heights",
     "scene_sources",
     "smoothstep",
+    "stamp_looks",
+    "stamped_paint",
     "terrain_frame",
     "terrain_heights",
     "terrain_look",

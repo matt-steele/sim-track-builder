@@ -1,0 +1,5 @@
+# Ground: blended and detailed
+
+- **2026-12-18: Stamps are written after the scatter is placed, from vertices within 0.35 m of the probed ground, into the already painted mask and macro.** Alternatives: repaint the whole ground field with the stamps (doubles a 2 to 3 minute paint), or per-instance discs from the scatter layout (props and edges have none). Footprints from geometry treat every kind the same, cost about 15 s on Cholla, and keep the seam since both frames stamp from one set of points.
+- **2026-12-18: Contact shade follows covered area; debris rings follow presence and ring every object in full at its own texel, frayed by 9 m and 3.5 m noise with a crisp edge.** Alternatives: area-weighted rings (invisible at 2 m texels: a 1 m rock covers an eighth of a texel), round soft rings (read as polka dots). Strengths live in each terrain pack's stamps block.
+- **2026-12-18: Mask patches made dominant and crisp: patch weight 0.6 to 2.0, fade 0.35 to 0.12 of the noise range.** Alternatives: keep soft mixes (always a 37% blend at most, one reason the ground reads even), or per-pack values (no pack needs another yet).
