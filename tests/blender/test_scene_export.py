@@ -2,22 +2,36 @@
 package is byte-identical to the one `stb-plus export` writes without Blender.
 
 Runs in the pinned headless Blender only (`scripts/blender/test.sh`). Every fixture with
-a document is built (no AO bake, which only `scripts/blender/build.sh` runs in CI).
+a document is built twice: without the AO bake against `stb-plus export`, and with it
+against the in-memory plan export given the AO read back from the saved `.blend`.
 """
 
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import bpy
 import pytest
 
 from stb_plus.blender import BuildOptions, run
+from stb_plus.blender.bake import AO_IMAGE, image_grey
 from stb_plus.blender.game import GAME
 from stb_plus.blender.game_read import game_models
-from stb_plus.build import ExportOptions, export_track, terrain_sources
-from stb_plus.core import write_kn5
+from stb_plus.build import (
+    BuildChoices,
+    ExportOptions,
+    WearExtras,
+    default_look,
+    export_package,
+    export_track,
+    planned,
+    terrain_sources,
+    worn_look,
+)
+from stb_plus.core import load_package, open_source, write_kn5
 
 FIXTURES = Path(__file__).resolve().parents[2] / "contract/fixtures"
 DOCUMENTS = sorted(FIXTURES.glob("*/*.stb-intermediate.json"))
@@ -29,26 +43,62 @@ def _files(folder: Path) -> dict[str, bytes]:
     }
 
 
-@pytest.mark.parametrize("document", DOCUMENTS, ids=lambda p: p.parent.name)
-def test_the_scene_package_is_byte_identical_to_the_plan_package(
-    document: Path, tmp_path: Path
-) -> None:
+def _built(document: Path, blend: Path, bake: bool) -> dict[str, Any]:
+    """The Blender build's report; its kn5 files come from the reopened .blend's Game."""
     package = next(document.parent.glob("*_ac.zip"))
-    # The Blender build: its kn5 files come from the reopened .blend's Game collection.
-    blend = tmp_path / "scene" / "track.blend"
-    report = run(BuildOptions(document, package, blend, bake=False))
+    report = run(BuildOptions(document, package, blend, bake=bake))
     assert report["kn5From"] == GAME
     assert report["passed"], report["problems"] + report["export"]["problems"]
-    # The plan path, with the same terrain sources the build used.
-    data = json.loads(document.read_text(encoding="utf-8"))
-    sources = terrain_sources(data, document.parent, None)
-    plain = export_track(data, package, tmp_path / "plan", ExportOptions(terrain=sources))
-    assert plain["passed"]
-    track = report["trackId"]
-    scene, plan = _files(blend.parent / track), _files(tmp_path / "plan" / track)
+    assert report["aoAtlas"]["baked"] is bake
+    return report
+
+
+def _same_package(scene_folder: Path, plan_folder: Path, blend: Path) -> None:
+    """Both folders hold the same files byte for byte, and the .blend's Game writes them."""
+    scene, plan = _files(scene_folder), _files(plan_folder)
     assert sorted(scene) == sorted(plan)
     assert [name for name in scene if scene[name] != plan[name]] == []
     # The saved .blend still holds what was written: Game reads back to the same kn5.
     bpy.ops.wm.open_mainfile(filepath=str(blend))
     for file, kn5 in game_models():
         assert write_kn5(kn5) == scene[file]
+
+
+@pytest.mark.parametrize("document", DOCUMENTS, ids=lambda p: p.parent.name)
+def test_the_scene_package_is_byte_identical_to_the_plan_package(
+    document: Path, tmp_path: Path
+) -> None:
+    blend = tmp_path / "scene" / "track.blend"
+    report = _built(document, blend, bake=False)
+    # The plan path, with the same terrain sources the build used.
+    package = next(document.parent.glob("*_ac.zip"))
+    data = json.loads(document.read_text(encoding="utf-8"))
+    sources = terrain_sources(data, document.parent, None)
+    plain = export_track(data, package, tmp_path / "plan", ExportOptions(terrain=sources))
+    assert plain["passed"]
+    track = report["trackId"]
+    _same_package(blend.parent / track, tmp_path / "plan" / track, blend)
+
+
+@pytest.mark.parametrize("document", DOCUMENTS, ids=lambda p: p.parent.name)
+def test_the_baked_scene_package_is_byte_identical_to_the_plan_package(
+    document: Path, tmp_path: Path
+) -> None:
+    blend = tmp_path / "scene" / "track.blend"
+    report = _built(document, blend, bake=True)
+    # The AO as the saved .blend holds it: the scene, not the bake's memory, is the truth.
+    bpy.ops.wm.open_mainfile(filepath=str(blend))
+    ao = image_grey(bpy.data.images[AO_IMAGE])
+    assert int(ao.min()) == report["aoAtlas"]["min"] < 255
+    # The in-memory plan export, with the build's road look and that AO.
+    package_path = next(document.parent.glob("*_ac.zip"))
+    data = json.loads(document.read_text(encoding="utf-8"))
+    source = open_source(package_path)
+    package = load_package(source)
+    sources = terrain_sources(data, document.parent, None)
+    plan = planned(data, package, BuildChoices(), sources)
+    look = worn_look(default_look(), plan.grid, source, WearExtras(plan.markings, plan.loads))
+    plan = replace(plan, look=replace(look, ao=ao))
+    assert export_package(plan, package, source, tmp_path / "plan").passed
+    track = report["trackId"]
+    _same_package(blend.parent / track, tmp_path / "plan" / track, blend)
