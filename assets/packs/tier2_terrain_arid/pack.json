@@ -1,6 +1,6 @@
 {
   "name": "tier2_terrain_arid",
-  "description": "Tier 2 terrain ground for arid tracks (Cholla Ridge, Mojave-like): pale withered desert floor by the track, dry grassland dirt, stony scrub ground and an aerial scan of rocky desert ground for bare land, Poly Haven scans at real size with their colour kept.",
+  "description": "Tier 2 terrain ground for arid tracks (Cholla Ridge, Mojave-like): desert pavement by the track, crusted silt in the washes, twig and stone litter round the scrub and dark scree on rocky ground, each baked in Blender from real-size pebble, plate and twig geometry lying on a Poly Haven scan, with a shared pebble and twig detail normal.",
   "region": "arid",
   "unknownLayer": "bare",
   "macroTint": [
@@ -49,33 +49,49 @@
       "contactM": 0.5,
       "shade": 0.35,
       "ringM": 2.0,
-      "layer": "scrub",
+      "layer": "bare",
       "ringWeight": 0.6,
-      "tint": [0.9, 0.86, 0.82]
+      "tint": [
+        0.9,
+        0.86,
+        0.82
+      ]
     },
     "boulder": {
       "contactM": 1.0,
       "shade": 0.4,
       "ringM": 4.0,
-      "layer": "scrub",
+      "layer": "bare",
       "ringWeight": 1.0,
-      "tint": [0.88, 0.84, 0.8]
+      "tint": [
+        0.88,
+        0.84,
+        0.8
+      ]
     },
     "shrub": {
       "contactM": 0.4,
       "shade": 0.3,
       "ringM": 1.2,
-      "layer": "grass",
+      "layer": "scrub",
       "ringWeight": 0.5,
-      "tint": [0.86, 0.82, 0.74]
+      "tint": [
+        0.86,
+        0.82,
+        0.74
+      ]
     },
     "tree": {
       "contactM": 1.2,
       "shade": 0.35,
       "ringM": 3.0,
-      "layer": "grass",
+      "layer": "scrub",
       "ringWeight": 1.0,
-      "tint": [0.82, 0.78, 0.7]
+      "tint": [
+        0.82,
+        0.78,
+        0.7
+      ]
     },
     "built": {
       "contactM": 0.4,
@@ -83,7 +99,11 @@
       "ringM": 1.5,
       "layer": "grass",
       "ringWeight": 0.8,
-      "tint": [0.92, 0.88, 0.82]
+      "tint": [
+        0.92,
+        0.88,
+        0.82
+      ]
     }
   },
   "licence": "CC0-1.0",
@@ -91,84 +111,666 @@
   "textures": [
     {
       "role": "near",
-      "file": "withered_grass_diff.dds",
+      "file": "desert_pavement_diff.dds",
       "format": "BC1",
       "tileM": 2.0,
-      "evenPx": 32,
+      "evenPx": 256,
+      "meanLuma": 118,
       "source": {
-        "asset": "Withered Grass",
-        "author": "Charlotte Baglioni",
-        "page": "https://polyhaven.com/a/withered_grass",
-        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/withered_grass/withered_grass_diff_1k.png",
-        "md5": "aaf94c41831f1f2e66aafb667bfb5677"
+        "asset": "gravelly_sand",
+        "author": "Dario Barresi",
+        "page": "https://polyhaven.com/a/gravelly_sand",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/gravelly_sand/gravelly_sand_diff_1k.png",
+        "md5": "cb6fa7ad422868ad6ac5c1f078f3e937",
+        "heightUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/gravelly_sand/gravelly_sand_disp_1k.png",
+        "heightMd5": "592e4c98c6d4ccc821547f5fb9e1e11b",
+        "geometry": "own work: stb_plus.litter pieces, baked in Blender"
       },
-      "sha256": "a73103956d8e93f438004205336bbd3840a8c3360620b8e2ddffe81f1a0fb6a8",
-      "gain": 1.0
+      "bake": {
+        "base": "gravelly_sand",
+        "sidePx": 1024,
+        "seed": 11,
+        "reliefM": 0.01,
+        "cavity": 0.65,
+        "aoM": 0.025,
+        "pieces": [
+          {
+            "shape": "stone",
+            "perM2": 1600,
+            "sizeM": [
+              0.004,
+              0.012
+            ],
+            "colours": [
+              [
+                86,
+                60,
+                44
+              ],
+              [
+                108,
+                76,
+                54
+              ],
+              [
+                128,
+                94,
+                66
+              ],
+              [
+                70,
+                52,
+                40
+              ],
+              [
+                188,
+                176,
+                158
+              ],
+              [
+                204,
+                190,
+                168
+              ]
+            ],
+            "flat": 0.55,
+            "sink": 0.4
+          },
+          {
+            "shape": "stone",
+            "perM2": 420,
+            "sizeM": [
+              0.012,
+              0.04
+            ],
+            "colours": [
+              [
+                86,
+                60,
+                44
+              ],
+              [
+                108,
+                76,
+                54
+              ],
+              [
+                128,
+                94,
+                66
+              ],
+              [
+                70,
+                52,
+                40
+              ],
+              [
+                150,
+                120,
+                90
+              ],
+              [
+                170,
+                140,
+                104
+              ]
+            ],
+            "flat": 0.45,
+            "sink": 0.45
+          },
+          {
+            "shape": "stone",
+            "perM2": 5,
+            "sizeM": [
+              0.04,
+              0.09
+            ],
+            "colours": [
+              [
+                86,
+                60,
+                44
+              ],
+              [
+                108,
+                76,
+                54
+              ],
+              [
+                128,
+                94,
+                66
+              ]
+            ],
+            "flat": 0.5,
+            "sink": 0.5
+          },
+          {
+            "shape": "stick",
+            "perM2": 3,
+            "sizeM": [
+              0.04,
+              0.15
+            ],
+            "colours": [
+              [
+                128,
+                110,
+                90
+              ],
+              [
+                150,
+                132,
+                108
+              ],
+              [
+                104,
+                90,
+                76
+              ]
+            ],
+            "flat": 0.05,
+            "sink": 0.15
+          }
+        ]
+      },
+      "sha256": "5a03de5ed7c37b6dbefa915fb8fe3f3bf1dc62bb7ad38e6108484f89855839b2",
+      "gain": 1.1171
     },
     {
       "role": "grass",
-      "file": "park_dirt_diff.dds",
+      "file": "crusted_wash_diff.dds",
       "format": "BC1",
       "tileM": 3.0,
-      "evenPx": 32,
+      "evenPx": 256,
+      "meanLuma": 150,
       "source": {
-        "asset": "Park Dirt",
-        "author": "Christopher Melani",
-        "page": "https://polyhaven.com/a/park_dirt",
-        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/park_dirt/park_dirt_diff_1k.png",
-        "md5": "a6c6b0fb1bd93159ef11194bb46c8100"
+        "asset": "dense_sand",
+        "author": "Dimitrios Savva",
+        "page": "https://polyhaven.com/a/dense_sand",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dense_sand/dense_sand_diff_1k.png",
+        "md5": "cd859274e7d016469c5996b41cc95455",
+        "heightUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dense_sand/dense_sand_disp_1k.png",
+        "heightMd5": "290485695f36945ae8d413c9dfaed614",
+        "geometry": "own work: stb_plus.litter pieces, baked in Blender"
       },
-      "sha256": "b998d713b0117860557627ebe54fe362c908add1c26981544c3e81e8efc9f47d",
-      "gain": 1.0
+      "bake": {
+        "base": "dense_sand",
+        "sidePx": 1024,
+        "seed": 12,
+        "reliefM": 0.006,
+        "scanRepeat": 2,
+        "cavity": 0.7,
+        "aoM": 0.03,
+        "cracks": {
+          "cells": 70,
+          "depthM": 0.02,
+          "widthM": 0.015
+        },
+        "pieces": [
+          {
+            "shape": "flake",
+            "perM2": 30,
+            "sizeM": [
+              0.03,
+              0.09
+            ],
+            "colours": [
+              [
+                204,
+                188,
+                164
+              ],
+              [
+                186,
+                168,
+                142
+              ],
+              [
+                176,
+                160,
+                136
+              ]
+            ],
+            "flat": 0.7,
+            "sink": 0.2,
+            "tilt": 0.35
+          },
+          {
+            "shape": "stone",
+            "perM2": 100,
+            "sizeM": [
+              0.004,
+              0.015
+            ],
+            "colours": [
+              [
+                86,
+                60,
+                44
+              ],
+              [
+                108,
+                76,
+                54
+              ],
+              [
+                128,
+                94,
+                66
+              ],
+              [
+                70,
+                52,
+                40
+              ],
+              [
+                188,
+                176,
+                158
+              ],
+              [
+                204,
+                190,
+                168
+              ]
+            ],
+            "flat": 0.5,
+            "sink": 0.5
+          }
+        ]
+      },
+      "sha256": "b477f70e9e91223c2fc42fa54f2e029e4179a1f8dbf38c0c1d8e8fdb36863029",
+      "gain": 1.1974
     },
     {
       "role": "scrub",
-      "file": "dry_ground_rocks_diff.dds",
+      "file": "dry_litter_ground_diff.dds",
       "format": "BC1",
       "tileM": 4.0,
-      "evenPx": 32,
+      "evenPx": 256,
+      "meanLuma": 112,
       "source": {
-        "asset": "Dry Ground Rocks",
+        "asset": "dry_ground_01",
         "author": "Rob Tuytel",
-        "page": "https://polyhaven.com/a/dry_ground_rocks",
-        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dry_ground_rocks/dry_ground_rocks_diff_1k.png",
-        "md5": "cb8252788d4e55b606e0ef9c41aab4bb"
+        "page": "https://polyhaven.com/a/dry_ground_01",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dry_ground_01/dry_ground_01_diff_1k.png",
+        "md5": "063c11b5951a79e7f47d87dd85d46b06",
+        "heightUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dry_ground_01/dry_ground_01_disp_1k.png",
+        "heightMd5": "e97d5cd992010ec14740da19722ec83a",
+        "geometry": "own work: stb_plus.litter pieces, baked in Blender"
       },
-      "sha256": "58f0c670f51a4ee8cd697dadabb8e216ee432343424aa346b8bc656fdc836efe",
-      "gain": 1.0
+      "bake": {
+        "base": "dry_ground_01",
+        "sidePx": 1024,
+        "seed": 13,
+        "reliefM": 0.02,
+        "cavity": 0.65,
+        "aoM": 0.04,
+        "pieces": [
+          {
+            "shape": "stick",
+            "perM2": 25,
+            "sizeM": [
+              0.05,
+              0.25
+            ],
+            "colours": [
+              [
+                128,
+                110,
+                90
+              ],
+              [
+                150,
+                132,
+                108
+              ],
+              [
+                104,
+                90,
+                76
+              ]
+            ],
+            "flat": 0.05,
+            "sink": 0.1,
+            "tilt": 0.15
+          },
+          {
+            "shape": "flake",
+            "perM2": 50,
+            "sizeM": [
+              0.01,
+              0.03
+            ],
+            "colours": [
+              [
+                150,
+                128,
+                92
+              ],
+              [
+                128,
+                104,
+                74
+              ],
+              [
+                170,
+                150,
+                112
+              ]
+            ],
+            "flat": 0.5,
+            "sink": 0.02,
+            "patch": 0.6
+          },
+          {
+            "shape": "stone",
+            "perM2": 140,
+            "sizeM": [
+              0.006,
+              0.03
+            ],
+            "colours": [
+              [
+                86,
+                60,
+                44
+              ],
+              [
+                108,
+                76,
+                54
+              ],
+              [
+                128,
+                94,
+                66
+              ],
+              [
+                70,
+                52,
+                40
+              ],
+              [
+                188,
+                176,
+                158
+              ],
+              [
+                204,
+                190,
+                168
+              ]
+            ],
+            "flat": 0.5,
+            "sink": 0.4
+          },
+          {
+            "shape": "clump",
+            "perM2": 6,
+            "sizeM": [
+              0.03,
+              0.08
+            ],
+            "colours": [
+              [
+                150,
+                124,
+                96
+              ],
+              [
+                132,
+                108,
+                84
+              ]
+            ],
+            "flat": 0.5,
+            "sink": 0.3
+          }
+        ]
+      },
+      "sha256": "b58eb5a401c06d35422a6c4cd609c2531418d4ae74beeb9da432d2e4d9b8aa05",
+      "gain": 0.9496
     },
     {
       "role": "bare",
-      "file": "aerial_ground_rock_diff.dds",
+      "file": "dark_scree_diff.dds",
       "format": "BC1",
-      "tileM": 20.0,
-      "evenPx": 32,
+      "tileM": 6.0,
+      "evenPx": 256,
+      "meanLuma": 84,
       "source": {
-        "asset": "Aerial Ground Rock",
+        "asset": "gravel_ground_01",
         "author": "Rob Tuytel",
-        "page": "https://polyhaven.com/a/aerial_ground_rock",
-        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_ground_rock/aerial_ground_rock_diff_1k.png",
-        "md5": "4b1684adf7379010299126dffc0ef364"
+        "page": "https://polyhaven.com/a/gravel_ground_01",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/gravel_ground_01/gravel_ground_01_diff_1k.png",
+        "md5": "0623c95826e91134453acd905df42ca7",
+        "heightUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/gravel_ground_01/gravel_ground_01_disp_1k.png",
+        "heightMd5": "75e2627757a8655ae1ce605fc94b6e8e",
+        "geometry": "own work: stb_plus.litter pieces, baked in Blender"
       },
-      "sha256": "1526d9188949125d174c29f1b1f19e6917f17835b96f28c987f69839928915c2",
-      "gain": 1.0
+      "bake": {
+        "base": "gravel_ground_01",
+        "sidePx": 1024,
+        "seed": 14,
+        "reliefM": 0.03,
+        "scanRepeat": 2,
+        "cavity": 0.75,
+        "aoM": 0.08,
+        "pieces": [
+          {
+            "shape": "stone",
+            "perM2": 22,
+            "sizeM": [
+              0.06,
+              0.25
+            ],
+            "colours": [
+              [
+                86,
+                78,
+                72
+              ],
+              [
+                104,
+                92,
+                82
+              ],
+              [
+                70,
+                64,
+                60
+              ],
+              [
+                120,
+                100,
+                84
+              ]
+            ],
+            "flat": 0.55,
+            "sink": 0.25,
+            "tilt": 0.6
+          },
+          {
+            "shape": "stone",
+            "perM2": 200,
+            "sizeM": [
+              0.02,
+              0.06
+            ],
+            "colours": [
+              [
+                92,
+                82,
+                74
+              ],
+              [
+                110,
+                96,
+                84
+              ],
+              [
+                76,
+                68,
+                62
+              ]
+            ],
+            "flat": 0.5,
+            "sink": 0.3,
+            "tilt": 0.5
+          },
+          {
+            "shape": "stone",
+            "perM2": 500,
+            "sizeM": [
+              0.006,
+              0.02
+            ],
+            "colours": [
+              [
+                100,
+                90,
+                80
+              ],
+              [
+                84,
+                76,
+                68
+              ],
+              [
+                128,
+                112,
+                96
+              ]
+            ],
+            "flat": 0.5,
+            "sink": 0.4
+          }
+        ]
+      },
+      "sha256": "72a05ebe214222fcb68cac07a97a104b90e666b350e724dcde3ced4837c699be",
+      "gain": 0.8431
     },
     {
       "role": "detailNormal",
-      "file": "withered_grass_nm.dds",
+      "file": "desert_detail_nm.dds",
       "format": "BC1",
       "tileM": 2.0,
-      "sidePx": 512,
-      "normalMap": true,
       "source": {
-        "asset": "Withered Grass",
-        "author": "Charlotte Baglioni",
-        "page": "https://polyhaven.com/a/withered_grass",
-        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/withered_grass/withered_grass_nor_dx_1k.png",
-        "md5": "97d8bd43e0c976feffce7b2e8b1d8b0a"
+        "asset": "gravelly_sand",
+        "author": "Dario Barresi",
+        "page": "https://polyhaven.com/a/gravelly_sand",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/gravelly_sand/gravelly_sand_diff_1k.png",
+        "md5": "cb6fa7ad422868ad6ac5c1f078f3e937",
+        "heightUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/gravelly_sand/gravelly_sand_disp_1k.png",
+        "heightMd5": "592e4c98c6d4ccc821547f5fb9e1e11b",
+        "geometry": "own work: stb_plus.litter pieces, baked in Blender"
       },
-      "sha256": "2953cc30def1d8b3afce3d6fbd1c3dc0565e2fb1d2b352e9d8a27375f097029d",
-      "gain": 1.0
+      "bake": {
+        "base": "gravelly_sand",
+        "sidePx": 1024,
+        "seed": 15,
+        "reliefM": 0.012,
+        "cavity": 0.0,
+        "pieces": [
+          {
+            "shape": "stone",
+            "perM2": 900,
+            "sizeM": [
+              0.004,
+              0.012
+            ],
+            "colours": [
+              [
+                86,
+                60,
+                44
+              ],
+              [
+                108,
+                76,
+                54
+              ],
+              [
+                128,
+                94,
+                66
+              ],
+              [
+                70,
+                52,
+                40
+              ]
+            ],
+            "flat": 0.55,
+            "sink": 0.4
+          },
+          {
+            "shape": "stone",
+            "perM2": 120,
+            "sizeM": [
+              0.012,
+              0.035
+            ],
+            "colours": [
+              [
+                86,
+                60,
+                44
+              ],
+              [
+                108,
+                76,
+                54
+              ],
+              [
+                128,
+                94,
+                66
+              ],
+              [
+                70,
+                52,
+                40
+              ]
+            ],
+            "flat": 0.45,
+            "sink": 0.45
+          },
+          {
+            "shape": "stick",
+            "perM2": 4,
+            "sizeM": [
+              0.04,
+              0.15
+            ],
+            "colours": [
+              [
+                128,
+                110,
+                90
+              ],
+              [
+                150,
+                132,
+                108
+              ],
+              [
+                104,
+                90,
+                76
+              ]
+            ],
+            "flat": 0.05,
+            "sink": 0.15
+          }
+        ]
+      },
+      "sha256": "7585949f7b52970add36a9542f5616b050acc103c19fccef51cdec329e1e6060",
+      "gain": 1.0,
+      "normalMap": true,
+      "sidePx": 1024
     }
   ]
 }
