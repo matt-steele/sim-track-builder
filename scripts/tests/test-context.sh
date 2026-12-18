@@ -102,6 +102,28 @@ test_context_note_files() {
 
 test_context_note_titles() {
   assert_eq "note titles" "$(printf 'kerb-profiles.md: Kerb profiles (T-200)\npit-wall.md: Pit wall')" "$(context_note_titles "$work")"
+  # A capped index lists the first note and says how many it left out.
+  assert_eq "note titles capped" "$(printf 'kerb-profiles.md: Kerb profiles (T-200)\n[1 older notes not listed; scripts/context.sh <word> finds them]')" \
+    "$(CONTEXT_INDEX_SHOWN=1 context_note_titles "$work")"
+}
+
+test_context_recent_notes() {
+  local repo="$work/recent"
+  # Outside git the order is by name.
+  assert_eq "recent notes no git" "$(printf '%s\n' "$work/slices/kerb-profiles.md" "$work/slices/pit-wall.md")" "$(context_recent_notes "$work")"
+  # In a checkout the newest commit comes first, and a note git has not seen before that.
+  mkdir -p "$repo/slices"
+  (
+    cd "$repo" || exit 1
+    git init --quiet -b main .
+    git config user.email test@example.com
+    git config user.name Test
+    echo '# A' >slices/a.md && echo '# B' >slices/b.md && echo form >slices/TEMPLATE.md
+    git add . && git commit --quiet -m one
+    echo more >>slices/a.md && git commit --quiet -am two
+    echo '# C' >slices/c.md
+  )
+  assert_eq "recent notes git" "$(printf '%s\n' "$repo/slices/c.md" "$repo/slices/a.md" "$repo/slices/b.md")" "$(context_recent_notes "$repo")"
 }
 
 test_context_notes() {

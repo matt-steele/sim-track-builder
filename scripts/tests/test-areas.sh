@@ -44,6 +44,19 @@ test_areas_for_paths() {
   assert_eq "areas nothing" "" "$(printf '' | areas_for_paths)"
 }
 
+test_rust_needed() {
+  assert_eq "rust code" true "$(echo crates/stb-core/src/kerb.rs | rust_needed)"
+  assert_eq "rust log notes only" false "$(printf 'claude_log/DECISIONS.md\nclaude_log/slices/kerbs.md\n' | rust_needed)"
+  assert_eq "rust top-level docs" false "$(printf 'CLAUDE.md\nREADME.md\n' | rust_needed)"
+  assert_eq "rust track polish only" false "$(printf 'blender_plus/src/a.py\n.github/workflows/blender-plus.yml\n' | rust_needed)"
+  # A script test reads the slice note form, and features.txt is not a note.
+  assert_eq "rust note form" true "$(echo claude_log/slices/TEMPLATE.md | rust_needed)"
+  assert_eq "rust feature list" true "$(echo claude_log/features.txt | rust_needed)"
+  # A markdown file inside the code still counts, as does one code file among notes.
+  assert_eq "rust crate readme" true "$(echo crates/README.md | rust_needed)"
+  assert_eq "rust mixed" true "$(printf 'claude_log/DECISIONS.md\nscripts/pr-stack.sh\n' | rust_needed)"
+}
+
 test_changed_paths() {
   local repo="$work/repo"
   git init --quiet -b main "$repo"

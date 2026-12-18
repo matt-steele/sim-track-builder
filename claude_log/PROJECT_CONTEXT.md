@@ -33,33 +33,14 @@ This repo is public, so the private links (requirements doc, tracker, architectu
 
 Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them in code and PRs.
 
-## Engineering standards
+## Standards and process
 
-- Unit tests for **every function**. CI enforces 100% function coverage and 90% line coverage (`cargo llvm-cov`); the web side has a 90% gate on `src/core`.
-- Comment well: doc comments on every public item (`missing_docs` denied) and step-by-step comments inside functions (NFR-13). Use interfaces/traits at boundaries. **No hard-coded values**: use named constants or config.
-- Memory safety: no `unsafe` outside the Godot binding; watch for leaks, especially in Godot-side objects.
-- GDScript: every script function has a unit test in `godot/tests/unit/test_*.gd`, run by the headless runner `godot/tests/run_tests.gd` in the Godot CI job (NFR-10). A smoke test (`godot/tests/smoke.gd`) drives the real UI end to end. UI values (defaults, ranges, ids) come from the extension, never copied into GDScript (NFR-18).
-- Strict lint: functions under 50 lines, files at most 250 code lines (NFR-11), clippy pedantic, `cargo fmt`. Local gate: `scripts/check-all.sh` runs every CI gate with one line each (`--fast` for fmt, clippy, file size, scripts and tests; the Godot and web gates are added automatically when the branch changes their files).
-- Pinned toolchain: Rust 1.97.0 (`rust-toolchain.toml`), Node via `.nvmrc`.
-- Small **stacked PRs** titled `<Feature>: <outcome> (N/M): <what>` (the slice's name, see [`WORK_UNITS.md`](WORK_UNITS.md)), each with "Merge after #N" in the body.
-- Do a **bug review before handoff** of a PR.
-- **Merge commits** (no squash or rebase); branches auto-delete on merge.
-- PR bodies start with the attribution lines required by the project instructions.
+The rules for every task are in the root `CLAUDE.md` (loaded in every session) and the project instructions; this file does not repeat them. Facts they leave out:
 
-## Process
-
-- A separate **on-demand reviewer thread** reviews PRs and merges them in sequence, with Matt's approval.
-- **Every thread ends in an explicit finished state** (Matt's rule). Slice and one-off threads are **resolved** when their work is done: last step of a slice's wrap-up is to update claude_log, confirm the PR stack is merged, post the final result, then resolve the thread. Nothing is left in limbo. **Standing threads** (reviewer, requirements/tracker, standards and handoff log, Mac and PC setup) stay open on purpose and are listed here as standing; a new standing thread must be added to this list.
-- **Model casting**: Sonnet 5.5 by default (docs, UI wiring on set patterns, tests against clear specs, CI, setup). Opus 5.5 for core and format work (kn5 and AI writers, Rust/Godot architecture, mesh/terrain generation, live regeneration) and for reviews. **Never Fable.**
-- **Feature pitches are design notes** (Matt, 2026-12-17): a pitch is for Matt as engineering and creative manager, to show we understand the concept before anything is built. It is not a sales deck. Plain engineering tone; cover the user flow, how it fits the architecture and exports, the data and metadata, a mockup where the UI matters, a phased plan with "done when" criteria, and open choices. Say "proposed approach", not "recommendation". Readable in a few minutes; published as a private artifact page.
-- **Machines**: AC testing happens supervised on Matt's own machines, coordinated with him. **Never use any of his machines without asking.** Machine specifics live in the private project files, not in this public repo.
-- **Scripted chores** (use these, not hand-written `gh api` calls; the table is in the root `CLAUDE.md`): `scripts/context.sh <words>` reads only the relevant part of this log; `scripts/check-all.sh` runs the CI gates locally; `scripts/open-pr.sh` opens a PR with the attribution lines, "Done when" and "Merge after #N" in order; `scripts/pr-stack.sh status|retarget|merge|sync` drives a PR stack (merge refuses anything not green on the default branch); `scripts/ci-failures.sh <pr>` shows the failing part of each red check's log.
-- **Work units**: Milestone > Feature > Slice > PR, with tickets attached to slices ([`WORK_UNITS.md`](WORK_UNITS.md)). A slice is named `<Feature>: <outcome>` from the fixed list in `features.txt`; `scripts/slice.sh` validates the name and creates the note.
-- **Closed tickets are never picked up**: tracker statuses `Duplicate`, `Superseded` and `Dropped` are skipped by backlog picking and by slices, whatever their queue order; the tracker's "Duplicate of / superseded by" column points to the live ticket ([`WORK_UNITS.md`](WORK_UNITS.md)).
-- **Status goes in a per-slice note**: `claude_log/slices/<slice>.md` (done when, status, what exists now, follow-ups). Decisions still go in `DECISIONS.md`. Only goal, architecture, standards or process changes edit this file.
-- **CI finds things by name**: `scripts/lint-scripts.sh` shellchecks every `scripts/**/*.sh` and runs every `scripts/tests/test-*.sh`; `scripts/coverage.sh` exempts every Godot bridge named `*_api.rs`. A new script, script test or bridge needs no workflow edit.
-- Test builds: every CI run uploads `stb-export` and the app bundle for Linux and Windows as artifacts. **macOS** jobs run on main and on a manual run of the Rust workflow (Actions > Rust > Run workflow, pick the branch), not on pull requests.
-- **Legacy web CI** (`ci.yml`) is skipped on PRs that change no web files; `scripts/lib/areas.sh` holds the path table, shared with `check-all.sh`.
+- Pinned toolchains: Rust 1.97.0 (`rust-toolchain.toml`), Godot (`scripts/godot/pins.env`), Node (`.nvmrc`).
+- No `unsafe` outside the Godot binding. UI values in GDScript (defaults, ranges, ids) come from the extension, never copied (NFR-18). `godot/tests/smoke.gd` drives the real UI end to end.
+- CI finds scripts, script tests and `*_api.rs` bridges by name, so a new one needs no workflow edit. Every CI run uploads `stb-export` and the app bundle for Linux and Windows as artifacts.
+- Standing threads (reviewer, tracker, standards and handoff log, machine setup) stay open on purpose; each keeps its state in `threads/<role>.md`.
 
 ## Status (2026-12-15)
 

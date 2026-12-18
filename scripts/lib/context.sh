@@ -16,12 +16,15 @@ CONTEXT_NOTES_TEMPLATE=TEMPLATE.md
 # The most lines shown of one decision section or one slice note. A common word matches
 # dozens of long entries; showing them whole put 30 to 55 thousand tokens in the context
 # of the thread, which is then re-read on every later turn. The rest stays one grep away.
-CONTEXT_SECTION_BYTES=1500
+CONTEXT_SECTION_BYTES=1200
 # How many matching decision sections are shown (the latest ones; the log is in date order).
-CONTEXT_SECTIONS_SHOWN=8
-CONTEXT_NOTE_BYTES=2500
+CONTEXT_SECTIONS_SHOWN=6
+CONTEXT_NOTE_BYTES=2000
 # How many matching slice notes are shown.
-CONTEXT_NOTES_SHOWN=6
+CONTEXT_NOTES_SHOWN=4
+# How many slice notes the index (no words given) lists, the most recently changed first.
+# The list grows with every slice; the older ones stay findable by word.
+CONTEXT_INDEX_SHOWN=12
 
 # Prints the part of project context file $1 every task needs: everything above the
 # Status section (goal, architecture, links, standards, process).
@@ -114,12 +117,42 @@ context_note_files() {
   find "$1/$CONTEXT_NOTES_SUBDIR" -name '*.md' -not -name "$CONTEXT_NOTES_TEMPLATE" 2>/dev/null | sort
 }
 
-# Prints one index line per slice note under folder $1: "<file name>: <its first line>".
+# Prints the slice notes under handoff folder $1, the most recently committed first. Notes
+# git does not know yet come first; outside a git checkout the order is by name.
+context_recent_notes() {
+  local dir=$1
+  # Git lists the notes newest commit first; the files themselves follow, so a note that
+  # git has never seen is kept, and each path is printed once, if it still exists.
+  {
+    context_note_files "$dir" | while IFS= read -r note; do
+      if ! git -C "$(dirname "$note")" ls-files --error-unmatch -- "$(basename "$note")" >/dev/null 2>&1; then
+        echo "$note"
+      fi
+    done
+    git -C "$dir" log --format= --name-only --relative -- "$CONTEXT_NOTES_SUBDIR" 2>/dev/null |
+      sed "s|^|$dir/|"
+    context_note_files "$dir"
+  } | awk 'NF && !seen[$0]++' | while IFS= read -r note; do
+    if [ -f "$note" ] && [ "$(basename "$note")" != "$CONTEXT_NOTES_TEMPLATE" ]; then
+      echo "$note"
+    fi
+  done
+}
+
+# Prints one index line per recent slice note under folder $1 ("<file name>: <its first
+# line>"), at most CONTEXT_INDEX_SHOWN of them, and how many older ones were left out.
 context_note_titles() {
-  local note
+  local note notes total
+  notes=$(context_recent_notes "$1")
+  total=$(echo "$notes" | grep -c .)
   while IFS= read -r note; do
-    echo "$(basename "$note"): $(head -n 1 "$note" | sed 's/^#* *//')"
-  done < <(context_note_files "$1")
+    if [ -n "$note" ]; then
+      echo "$(basename "$note"): $(head -n 1 "$note" | sed 's/^#* *//')"
+    fi
+  done < <(echo "$notes" | head -n "$CONTEXT_INDEX_SHOWN")
+  if [ "$total" -gt "$CONTEXT_INDEX_SHOWN" ]; then
+    echo "[$((total - CONTEXT_INDEX_SHOWN)) older notes not listed; scripts/context.sh <word> finds them]"
+  fi
 }
 
 # Prints in full every slice note under folder $1 whose name or text mentions any of the

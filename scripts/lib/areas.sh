@@ -16,6 +16,13 @@ AREA_GODOT='^(godot/|crates/stb-godot/|scripts/godot/|scripts/lib/godot-log\.sh$
 AREA_BLENDER='^(blender_plus/|\.github/workflows/blender-plus\.yml$|\.github/actions/build-cholla/)'
 # Every area name, in the order they are printed.
 AREAS="godot web blender"
+# Paths that no job of the Rust workflow reads: the handoff log's notes, the top-level
+# docs and Track Polish (its own workflow checks it). A change made only of these skips the
+# Rust jobs, which cost about an hour of runner time per PR.
+RUST_UNREAD='^(claude_log/.+\.md$|[^/]+\.md$|blender_plus/|\.github/workflows/blender-plus\.yml$)'
+# Exceptions to RUST_UNREAD: notes that a script unit test reads, so they still need the
+# Rust workflow's scripts gate.
+RUST_UNREAD_EXCEPT='^claude_log/slices/TEMPLATE\.md$'
 
 # Reads paths on stdin (one per line) and prints the areas they touch, one per line.
 areas_for_paths() {
@@ -31,6 +38,20 @@ areas_for_paths() {
       echo "$area"
     fi
   done
+}
+
+# Reads paths on stdin (one per line) and prints "true" if the Rust workflow must check
+# them (any path outside RUST_UNREAD, or one of its exceptions), else "false".
+rust_needed() {
+  local paths
+  paths=$(cat)
+  # Paths the Rust jobs read: those not in RUST_UNREAD, plus the exceptions.
+  if echo "$paths" | grep -Ev -- "$RUST_UNREAD" | grep -q . ||
+    echo "$paths" | grep -Eq -- "$RUST_UNREAD_EXCEPT"; then
+    echo true
+  else
+    echo false
+  fi
 }
 
 # Prints the paths that differ from base ref $1 (default origin/main): commits on this
