@@ -2,7 +2,7 @@
 
 **Done when:** File > Polished export with .kn5 writes the Blender packet, runs headless Blender on it with progress and cancel, and leaves the ground-truth .blend and the kn5 package in the chosen folder, or says why it failed
 
-**Status:** in progress (1 PR)
+**Status:** merged (PR #473)
 
 ## What exists now
 
@@ -16,4 +16,3 @@
 - A Preferences field for the Blender path; dialog options for preset and region.
 - Not yet run end to end against a real Blender in CI (needs Matt's PC or a Blender runner).
 
-- <Anything left open, or "None".>
