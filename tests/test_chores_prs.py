@@ -31,6 +31,18 @@ def test_pr_state_reads_checks_on_the_head():
     assert pr_state(merged, REPO, 8).state == "merged"
 
 
+def test_pr_state_judges_only_the_latest_run_per_check():
+    old = {"id": 1, "name": "Gates", "status": "completed", "conclusion": "cancelled"}
+    new = {"id": 2, "name": "Gates", "status": "completed", "conclusion": "success"}
+    for order in ([old, new], [new, old]):
+        api = FakeApi(pr_answers(9, {"check_runs": order}))
+        pr = pr_state(api, REPO, 9)
+        assert (pr.passed, pr.failed, pr.running) == (1, (), 0)
+    stale = {"id": 3, "name": "Gates", "status": "completed", "conclusion": "failure"}
+    api = FakeApi(pr_answers(9, {"check_runs": [new, stale]}))
+    assert pr_state(api, REPO, 9).failed == ("Gates",)
+
+
 def test_next_action_in_blocking_order():
     assert next_action(state(state="merged")) == "merged"
     assert next_action(state(failed=("x",))) == "fix the red checks (x)"

@@ -71,7 +71,9 @@ ban-relative-imports = "all"
 "bpy".msg = "The core library must not import bpy; Blender code lives in stb_plus.blender."
 
 [tool.mypy]
-python_version = "3.11"
+# why: CI runs the interpreter in .python-version (3.13); numpy's stubs use 3.12+ syntax, so
+# pinning an older target breaks the local type check whatever Python the container has.
+python_version = "3.13"
 strict = true
 files = ["src"]
 exclude = ["src/stb_plus/blender/"]

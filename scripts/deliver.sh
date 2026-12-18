@@ -4,9 +4,10 @@
 # since the last delivery of that fixture) in <ROOT>/<slice slug>/. No pictures unless
 # --renders is given (Matt: files only); then the standard preview views are drawn too.
 #   scripts/deliver.sh "<Feature>: <outcome>" --to ROOT [--fixture cholla] [--size WxH]
-#                      [--samples N] [--allow-branch] [--renders]
+#                      [--samples N] [--allow-branch] [--renders] [--no-terrain]
 # Fixtures are listed in scripts/deliver.json; a fixture's "terrain" (ingest artefact,
-# zip or folder) is looked up under ROOT and used when it exists.
+# zip or folder) is looked up under ROOT and must exist there: the build stops
+# loudly when it is missing (--no-terrain builds with a flat far ground on purpose).
 # Refuses unless HEAD is origin/main with a clean tree (--allow-branch to try a branch).
 # Takes about 4 minutes on 4 cores; --renders adds about 20 at the default 1280x720.
 set -euo pipefail
@@ -16,7 +17,7 @@ FIXTURES="scripts/deliver.json"
 OUT="out/deliver"
 name="${1:-}"
 shift || true
-fixture=cholla root="" allow=0 renders=0 preview_args=()
+fixture=cholla root="" allow=0 renders=0 no_terrain=0 preview_args=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --to) root="$2"; shift 2 ;;
@@ -24,6 +25,7 @@ while [[ $# -gt 0 ]]; do
     --size|--samples) preview_args+=("$1" "$2"); shift 2 ;;
     --allow-branch) allow=1; shift ;;
     --renders) renders=1; shift ;;
+    --no-terrain) no_terrain=1; shift ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
 done
@@ -48,7 +50,7 @@ if [[ "$commit" != "$(git rev-parse origin/main)" || -n "$(git status --porcelai
   ref="${ref:-detached}"
 fi
 
-# Step 2: the fixture's inputs; the terrain artefact only when it is under ROOT.
+# Step 2: the fixture's inputs; the terrain artefact must be under ROOT (or --no-terrain).
 declare -A input
 while IFS='=' read -r key value; do input[$key]="$value"; done \
   < <($PY -m stb_plus.chores fixture "$FIXTURES" "$fixture" | tr -d '\r')
@@ -59,8 +61,9 @@ if [[ -n "${input[terrain]}" && -e "$root/${input[terrain]}" ]]; then
   terrain="$($PY -m stb_plus.chores terrain "$root/${input[terrain]}" "$work/terrain" | tr -d '\r')"
   build_args+=(--terrain "$terrain")
   echo "terrain  $terrain"
-elif [[ -n "${input[terrain]}" ]]; then
-  echo "warning: no terrain artefact at $root/${input[terrain]}; far ground stays flat" >&2
+elif [[ -n "${input[terrain]}" && "$no_terrain" != 1 ]]; then
+  echo "refused: no terrain artefact at $root/${input[terrain]} (copy it there, or --no-terrain for a flat far ground)" >&2
+  exit 1
 fi
 
 # Step 3: build (and render only when asked), full logs kept in files, only the tail printed on failure.
