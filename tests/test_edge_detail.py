@@ -9,7 +9,13 @@ from pathlib import Path
 import pytest
 
 from stb_plus.bake import GroupInput
-from stb_plus.build import RELIEF_CONTRACT, EdgeDetail, contract_differences, load_edge_detail
+from stb_plus.build import (
+    KERB_CONTRACT,
+    RELIEF_CONTRACT,
+    EdgeDetail,
+    contract_differences,
+    load_edge_detail,
+)
 from stb_plus.build.edge_detail import detail_problems, value_problems
 
 
@@ -62,3 +68,8 @@ def test_a_group_differing_from_the_contract_is_described() -> None:
     ]
     swapped = (RELIEF_CONTRACT[1], RELIEF_CONTRACT[0], *RELIEF_CONTRACT[2:])
     assert contract_differences(swapped) == ["inputs are out of order"]
+
+
+def test_any_contract_can_be_checked() -> None:
+    assert contract_differences(KERB_CONTRACT, KERB_CONTRACT) == []
+    assert contract_differences(KERB_CONTRACT[1:], KERB_CONTRACT) == ["input Geometry is missing"]

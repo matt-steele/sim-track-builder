@@ -14,11 +14,11 @@ from stb_plus.blender.bake_stage import HIGH_TAG, MATERIAL_TAG, SIDE_TAG
 from stb_plus.blender.edge_relief import (
     TILES,
     add_relief_tiles,
-    group_inputs,
     relief_group,
     relief_tile,
 )
 from stb_plus.blender.edges import material_for
+from stb_plus.blender.node_math import group_inputs
 from stb_plus.blender.objects import UV_LAYER
 from stb_plus.build import EdgeDetail, contract_differences, load_edge_detail
 from stb_plus.build.edge_look import default_edge_look

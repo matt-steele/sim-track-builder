@@ -186,7 +186,7 @@ def planned(
     if terrain is not None and "terrain" not in choices.skip:
         plan = terrain_and_scatter(plan, package, terrain, terrain_options(choices))
     plan = without_stages(plan, choices.skip)
-    # Step 3: the scatter is placed once, on the final ground (already, with terrain).
+    # Step 3: the scatter is placed once, on the final ground (the terrain when there is one).
     if plan.scatter is not None:
         plan = replace(plan, scatter=placed(plan.scatter))
     return plan

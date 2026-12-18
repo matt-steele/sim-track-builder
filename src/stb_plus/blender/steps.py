@@ -6,7 +6,8 @@ Steps: read the export, empty the scene, import every document input into the ST
 source collection and read the terrain's inputs back from it, plan (outside-Blender
 logic, with the person's choices and the scene's terrain inputs), the road and the
 editor's meshes, kerbs and barriers, terrain, run-off, scatter, props,
-the bakes (road AO and slots, terrain slots, high-to-low normal maps), compose the
+the bakes (road AO and slots, terrain slots, high-to-low normal maps), read the
+scatter back from its Geometry Nodes objects, compose the
 finished kn5 models and realise them in
 the Game collection, save, reopen and check (reading Game back), then write the
 polished AC package beside the `.blend` from that Game collection and check it. Like
@@ -23,7 +24,7 @@ from typing import Any
 import bpy
 
 from stb_plus.bake import document_sun, models_with_normals
-from stb_plus.blender import edges, props, runoff, scatter, terrain, terrain_inputs
+from stb_plus.blender import edge_step, props, runoff, scatter, terrain, terrain_inputs
 from stb_plus.blender.bake_scene import add_sun
 from stb_plus.blender.bake_stage import bake_all
 from stb_plus.blender.game import GAME, realise_game
@@ -36,6 +37,7 @@ from stb_plus.blender.pipeline import (
     populate,
     verify,
 )
+from stb_plus.blender.scatter_read import read_scatter
 from stb_plus.blender.source import add_source
 from stb_plus.build import (
     check_choices,
@@ -145,6 +147,11 @@ def _runoff(state: BuildState) -> None:
     runoff.add_runoff(state.values["plan"])
 
 
+def _scatter_read(state: BuildState) -> None:
+    """The plan's scatter as the scene's Geometry Nodes objects hold it (`scatter_read`)."""
+    state.values["plan"] = read_scatter(state.values["plan"])
+
+
 def _compose(state: BuildState) -> None:
     """The package's finished kn5 models, with the road's final look kept in the plan.
 
@@ -221,12 +228,14 @@ BUILD_STEPS: tuple[Step[BuildState], ...] = (
     Step("source", "Importing the editor's inputs", _source),
     Step("plan", "Planning road, kerbs, run-off, scatter and props", _plan, background=True),
     Step("road", "Road and the editor's meshes", _road),
-    Step("edges", "Kerbs and barriers", lambda s: edges.add_edges(s.values["plan"]), "edges"),
+    Step("edges", "Kerbs and barriers", lambda s: edge_step.edges_step(s.values), "edges"),
     Step("terrain", "Terrain", _terrain, "terrain"),
     Step("runoff", "Run-off and service roads", _runoff, "runoff"),
     Step("scatter", "Scatter", lambda s: scatter.add_scatter(s.values["plan"]), "scatter"),
     Step("props", "Trackside props", lambda s: props.add_props(s.values["plan"]), "props"),
     Step("bake", "Baking the road, terrain and normal maps", lambda s: bake_all(s.values), "bake"),
+    Step("tiles", "Hiding the edges' bake tiles", lambda _: edge_step.hide_tiles(), "edges"),
+    Step("scatter_read", "Reading the scatter back from the scene", _scatter_read, "scatter"),
     Step("compose", "Composing the kn5 models", _compose, background=True),
     Step("game", "Building the Game collection", _game),
     Step("save", "Saving the .blend", _save),
