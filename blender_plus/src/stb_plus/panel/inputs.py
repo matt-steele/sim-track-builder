@@ -26,6 +26,8 @@ BLEND_SUFFIX = ".blend"
 """The built scene's extension."""
 BUILD_SCRIPT = "scripts/blender/build.sh"
 """The headless build a panel build can be repeated with."""
+EXPORT_SCRIPT = "scripts/blender/export.sh"
+"""The headless Bake and export a panel Bake and export can be repeated with."""
 
 
 @dataclass(frozen=True)
@@ -95,3 +97,8 @@ def command_line(inputs: BuildInputs, choices: BuildChoices, bake: bool = True) 
     if inputs.terrain is not None:
         args += ["--terrain", str(inputs.terrain)]
     return shlex.join(args + choice_arguments(choices))
+
+
+def export_command(blend: Path) -> str:
+    """The headless command that repeats a panel Bake and export of the `.blend`."""
+    return shlex.join([EXPORT_SCRIPT, str(blend)])
