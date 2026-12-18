@@ -34,6 +34,7 @@ from stb_plus.blender.objects import UV_LAYER
 from stb_plus.blender.pipeline import HIDDEN_IN_BAKE
 from stb_plus.blender.terrain import HORIZON_ROLE
 from stb_plus.build import ATLAS_PX
+from stb_plus.surface import shrunk_slots
 from stb_plus.terrain import TERRAIN_SHADER, baked_textures
 
 HIGH_TAG = "stb_bake_high"
@@ -69,15 +70,17 @@ def bake_road(values: dict[str, Any]) -> None:
     """Bakes AO into the road atlas, then the road material's graph to the kn5's slots.
 
     The physics road and kerbs are out of the way for the AO. The slots are baked at
-    the wear maps' side (the AO's for an unworn road), within the preset's cap.
+    the wear maps' side (the AO's for an unworn road), then shrunk by area to the
+    preset's cap (`shrunk_slots`), so painted lines survive a cheaper preset.
     """
     look = values["look"]
     hidden = [o for o in values["physics"] if o.get("stb_surface") in HIDDEN_IN_BAKE]
     with baking(AO_SAMPLES):
         ao = bake_ao(values["road"], hidden)
     side = ATLAS_PX if look.wear is None else look.wear.colour.shape[0]
-    side = capped_side(side, bake_limit(values))
+    # why: baked straight at a smaller preset side, lines thinner than a texel are lost.
     baked = bake_slots(BakeTarget(values["road"], ATLAS_UV, side), ROAD_SHADER)
+    baked = shrunk_slots(baked, capped_side(side, bake_limit(values)))
     values["look"] = replace(look, ao=ao, baked=baked)
     values["bake"]["road"] = {"shader": ROAD_SHADER, "side": baked["txDiffuse"].shape[0]}
 

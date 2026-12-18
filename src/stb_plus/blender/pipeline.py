@@ -18,6 +18,7 @@ import numpy as np
 from stb_plus.blender import edges, materials, props, runoff, scatter, terrain
 from stb_plus.blender.bake import AO_IMAGE, ATLAS_UV, add_uv_layer, ao_image
 from stb_plus.blender.objects import collection, mesh_object, mesh_vertices
+from stb_plus.blender.road_layers import MASK_IMAGE
 from stb_plus.build import (
     ATLAS_PX,
     BuildChoices,
@@ -27,6 +28,7 @@ from stb_plus.build import (
     passthrough_problems,
     shown_visuals,
 )
+from stb_plus.surface import MASK_IMAGES
 
 SUPPORTED_MAJOR = 0
 """Schema major version this build reads."""
@@ -135,10 +137,11 @@ def verify(path: Path, plan: BuildPlan, baked: bool) -> list[str]:
         elif ATLAS_UV not in obj.data.uv_layers:
             problems.append(f"road chunk {data.name} has no atlas UVs")
     problems += edges.missing(plan)
-    for name in materials.WEAR_IMAGES.values():
-        wear = bpy.data.images.get(name)
-        if wear is None or wear.packed_file is None:
-            problems.append(f"wear image {name} is not in the saved file")
+    for name in MASK_IMAGES:
+        title = MASK_IMAGE.format(name)
+        mask = bpy.data.images.get(title)
+        if mask is None or mask.packed_file is None:
+            problems.append(f"wear mask {title} is not in the saved file")
     problems += terrain.missing(plan) + runoff.missing(plan)
     problems += scatter.missing(plan)
     problems += props.missing(plan)

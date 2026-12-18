@@ -137,11 +137,20 @@ def racing_loads(document: dict[str, Any]) -> LoadField | None:
     closed = bool(line.get("closed", True))
     return LoadField(
         np.arange(count, dtype=np.float64) * float(line["spacingM"]),
-        smooth(np.asarray(line["lateralG"], dtype=np.float64), window, closed),
-        smooth(np.asarray(line["longitudinalG"], dtype=np.float64), window, closed),
-        np.asarray(line["speedMs"], dtype=np.float64),
-        np.asarray(line["positionsM"], dtype=np.float64).reshape(count, 3),
+        smooth(_scene_precision(line["lateralG"]), window, closed),
+        smooth(_scene_precision(line["longitudinalG"]), window, closed),
+        _scene_precision(line["speedMs"]),
+        _scene_precision(line["positionsM"]).reshape(count, 3),
     )
+
+
+def _scene_precision(values: Any) -> np.ndarray:
+    """`values` rounded to float32, as the scene's curve attributes hold them, in float64.
+
+    The Blender build reads the racing line back from the scene (`blender/wear_inputs`);
+    rounding the document's values the same way gives both builds the same rubber.
+    """
+    return np.asarray(values, dtype=np.float32).astype(np.float64)
 
 
 def smooth(values: np.ndarray, window: int, closed: bool) -> np.ndarray:

@@ -18,7 +18,8 @@ relief (fractal noise in [-1, 1]) are stored over their `RANGES`.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
 
 import numpy as np
 
@@ -44,12 +45,13 @@ class RoadLayers:
 
     `texel_m` is the size of one texel on the road, metres (the relief's slopes need it).
     `source` says what drove the rubber (`racingLine`, `aiLine` or `curvature`; empty
-    for masks made otherwise).
+    for masks made otherwise) and `report` what `wear_check` found in them.
     """
 
     images: dict[str, np.ndarray]
     texel_m: float
     source: str = ""
+    report: dict[str, Any] = field(default_factory=dict)
 
     @property
     def side(self) -> int:

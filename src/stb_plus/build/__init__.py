@@ -119,9 +119,8 @@ from stb_plus.build.terrain_plan import (
     terrain_objects,
     terrain_sources,
 )
-from stb_plus.build.wear_loads import Drive, LoadField
+from stb_plus.build.wear_loads import Drive, LoadField, racing_loads
 from stb_plus.build.wear_maps import WEAR_PX, road_wear
-from stb_plus.surface import NEUTRAL, WearMaps
 
 __all__ = [
     "ATLAS_PX",
@@ -138,7 +137,6 @@ __all__ = [
     "KN5_NAME_TAG",
     "MAX_EROSION",
     "MAX_SEED",
-    "NEUTRAL",
     "RELIEF_CONTRACT",
     "RELIEF_GROUP",
     "REPLACED_SURFACES",
@@ -175,7 +173,6 @@ __all__ = [
     "Strip",
     "TerrainPart",
     "WearExtras",
-    "WearMaps",
     "blended",
     "build_edges",
     "check_choices",
@@ -212,6 +209,7 @@ __all__ = [
     "prepare_terrain",
     "props_look",
     "props_objects",
+    "racing_loads",
     "remove_earlier_export",
     "replaced_meshes",
     "road_atlas",

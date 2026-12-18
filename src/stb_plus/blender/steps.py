@@ -39,10 +39,12 @@ from stb_plus.blender.pipeline import (
 )
 from stb_plus.blender.scatter_read import read_scatter
 from stb_plus.blender.source import add_source
+from stb_plus.blender.wear_inputs import read_racing_line
 from stb_plus.build import (
     check_choices,
     compose_package,
     planned,
+    racing_loads,
     remove_earlier_export,
     road_atlas,
     road_look,
@@ -93,7 +95,7 @@ def _plan(state: BuildState) -> None:
     """The build plan with the choices applied, the road's worn look and its AO atlas.
 
     The terrain is planned from the scene's own inputs (`_source` read them), with the
-    ingest artefact when one was given.
+    ingest artefact when one was given, and the wear from the scene's racing line.
     """
     options, values = state.options, state.values
     document, package = values["document"], values["package"]
@@ -101,6 +103,7 @@ def _plan(state: BuildState) -> None:
     if "terrain" not in options.choices.skip:
         sources = scene_terrain_sources(values["scene_terrain"], values["artefact"])
     plan = planned(document, package, options.choices, sources)
+    plan = replace(plan, loads=racing_loads({"racingLine": values["scene_racing"]}))
     look = road_look(plan, values["source"])
     atlas = road_atlas(plan.grid, look.pack.textures["detail"].tile_m)
     values |= {"plan": plan, "look": look, "atlas": atlas}
@@ -127,6 +130,7 @@ def _source(state: BuildState) -> None:
     state.values["sun"] = sun.as_dict()
     # why: read here, on Blender's thread; the plan step runs on a worker in the panel.
     state.values["scene_terrain"] = terrain_inputs.read_terrain()
+    state.values["scene_racing"] = read_racing_line()
 
 
 def _road(state: BuildState) -> None:

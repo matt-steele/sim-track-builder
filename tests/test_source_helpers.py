@@ -9,7 +9,13 @@ import numpy as np
 import pytest
 
 from stb_plus.source.images import aerial_photo, heightmap
-from stb_plus.source.lines import pit_path, racing_line, terrain_curves, timing_gates
+from stb_plus.source.lines import (
+    pit_path,
+    racing_line,
+    racing_record,
+    terrain_curves,
+    timing_gates,
+)
 from stb_plus.source.markers import ac_marker, ac_markers, terrain_points
 from stb_plus.source.road import centreline, edge, level_sides
 
@@ -70,6 +76,25 @@ def test_the_racing_line_keeps_its_loads_per_point_and_the_rest_as_record() -> N
     assert np.allclose(curve.attributes["longitudinal_g"], [0.0, 1.0])
     assert curve.record == {"count": 2, "closed": True}
     assert racing_line({}) == []
+
+
+def test_the_racing_line_comes_back_from_its_curve_as_the_document_record() -> None:
+    points = np.array([[0.0, 0.0, 0.0], [3.0, 0.0, 4.0], [3.0, 0.0, 0.0]])
+    loads = {"speed_ms": [1.0, 2.0, 3.0], "lateral_g": [0.1, 0.2, 0.3], "longitudinal_g": [0, 0, 0]}
+    record = {"count": 3, "closed": True, "spacingM": 9.0, "other": "kept"}
+    line = racing_record(record, points, {k: np.array(v) for k, v in loads.items()})
+    assert line["spacingM"] == 9.0  # the same points: the record's spacing stands
+    assert line["positionsM"] == points.reshape(-1).tolist()
+    assert (line["speedMs"], line["other"]) == ([1.0, 2.0, 3.0], "kept")
+    (curve,) = racing_line({"racingLine": line})
+    assert np.allclose(curve.attributes["lateral_g"], [0.1, 0.2, 0.3])
+    # A person deleted a point: the spacing becomes the lap's length over its steps.
+    short = racing_record(record, points[:2], {k: np.array(v[:2]) for k, v in loads.items()})
+    assert (short["count"], short["spacingM"]) == (2, 5.0)
+    opened = racing_record(
+        {**record, "closed": False}, points[:2], {k: np.array(v[:2]) for k, v in loads.items()}
+    )
+    assert opened["spacingM"] == 5.0
 
 
 def test_the_pit_lane_path_has_widths_and_forward_but_not_its_boxes() -> None:

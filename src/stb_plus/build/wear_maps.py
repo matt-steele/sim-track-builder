@@ -22,6 +22,7 @@ from stb_plus.build import wear_layers as layers
 from stb_plus.build.markings import Markings
 from stb_plus.build.road import RoadGrid
 from stb_plus.build.road_atlas import ATLAS_PX, RoadAtlas, Strip, chunk_extents
+from stb_plus.build.wear_check import rubber_report
 from stb_plus.build.wear_features import Features, wear_features
 from stb_plus.build.wear_lines import GRIME_NOISE, paint_stripes, paint_wear
 from stb_plus.build.wear_loads import Drive, as_drive
@@ -98,7 +99,8 @@ def road_layers(
         fields = layer_fields(block, track, features, markings or blank)
         for image in MASK_IMAGES:
             out.images[image][rows, cols] = encode_image(fields, image)
-    return replace(out, source=loads_source(drive.line, drive.loads))
+    out = replace(out, source=loads_source(drive.line, drive.loads))
+    return replace(out, report=rubber_report(grid, atlas, out, track))
 
 
 def strip_block(
