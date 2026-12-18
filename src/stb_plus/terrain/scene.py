@@ -22,7 +22,7 @@ from typing import Any
 import numpy as np
 
 from stb_plus.terrain.build import TerrainSources
-from stb_plus.terrain.field import GridField
+from stb_plus.terrain.field import GridField, checked_heights, grid_placement
 from stb_plus.terrain.shape import terrain_shape
 
 MOVED_M = 0.01
@@ -86,22 +86,22 @@ def moved_curve(record: Mapping[str, Any], points: np.ndarray) -> dict[str, Any]
     return {**record, "points": moved}
 
 
-def scene_heights(record: Mapping[str, Any], values: np.ndarray) -> GridField | None:
-    """The heightmap image's heights as a field; None when its item gives no usable grid."""
-    try:
-        east, north = (float(value) for value in record["originM"])
-        spacing = float(record["spacingM"])
-    except (KeyError, TypeError, ValueError):
-        return None
-    grid = np.asarray(values, dtype=np.float64)
-    usable = grid.ndim == 2 and grid.size > 0 and spacing > 0.0
-    if not usable or not np.isfinite([east, north, spacing]).all() or not np.isfinite(grid).all():
-        return None
-    return GridField((east, north), spacing, grid)
+def scene_heights(record: Mapping[str, Any], values: np.ndarray) -> GridField:
+    """The heightmap image's heights as a field, checked as the document's are.
+
+    The image's own size counts (a person may resample it in Blender). Raises
+    FieldError like `heightmap_field` for a placement or heights that give no usable
+    grid, so the Blender build and `stb-plus export` refuse the same heightmaps.
+    """
+    origin, spacing = grid_placement(record)
+    return GridField(origin, spacing, checked_heights(values, "image"))
 
 
 def scene_sources(scene: SceneTerrain) -> TerrainSources:
-    """The terrain's sources from the scene's records (no artefact, no verges)."""
+    """The terrain's sources from the scene's records (no artefact, no verges).
+
+    Raises FieldError for a heightmap image that gives no usable grid (`scene_heights`).
+    """
     terrain = {**(scene.setting or {}), "points": list(scene.points), "curves": list(scene.curves)}
     heights = scene_heights(*scene.heightmap) if scene.heightmap is not None else None
     return TerrainSources(heights, shape=terrain_shape(terrain))

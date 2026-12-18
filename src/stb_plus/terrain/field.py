@@ -67,6 +67,34 @@ class GridField:
         return np.asarray(self.values[np.rint(row).astype(np.int64), np.rint(col).astype(np.int64)])
 
 
+def grid_placement(fields: Mapping[str, Any]) -> tuple[tuple[float, float], float]:
+    """(origin as plan (east, north), spacing) of a heightmap item, metres.
+
+    Raises FieldError when either is missing, not a number, not finite, or the spacing
+    is not above zero.
+    """
+    try:
+        east, north = (float(value) for value in fields["originM"])
+        spacing = float(fields["spacingM"])
+    except (KeyError, TypeError, ValueError) as error:
+        raise FieldError(f"terrain.heightmap is incomplete: {error}") from error
+    if not np.isfinite([spacing, east, north]).all():
+        raise FieldError("heightmap origin and spacing must be finite")
+    if spacing <= 0.0:
+        raise FieldError(f"heightmap spacing {spacing:g} must be above zero")
+    return (east, north), spacing
+
+
+def checked_heights(values: np.ndarray, name: str) -> np.ndarray:
+    """`values` as (rows, cols) float64 heights; FieldError for no grid, too many nodes or NaN."""
+    grid = np.asarray(values, dtype=np.float64)
+    if grid.ndim != 2 or not 0 < grid.size <= MAX_NODES:
+        raise FieldError(f"heightmap {name} grid {grid.shape} is out of range")
+    if not np.isfinite(grid).all():
+        raise FieldError(f"heightmap {name} holds values that are not finite")
+    return grid
+
+
 def heightmap_field(document: Mapping[str, Any], folder: Path) -> GridField | None:
     """The document's terrain heights, read from the sidecar beside it in `folder`.
 
@@ -78,18 +106,15 @@ def heightmap_field(document: Mapping[str, Any], folder: Path) -> GridField | No
     fields = document.get("terrain", {}).get("heightmap")
     if not fields:
         return None
+    origin, spacing = grid_placement(fields)
     try:
         cols, rows = int(fields["cols"]), int(fields["rows"])
-        spacing = float(fields["spacingM"])
-        east, north = (float(value) for value in fields["originM"])
         name = PurePath(str(fields["file"]))
     except (KeyError, TypeError, ValueError) as error:
         raise FieldError(f"terrain.heightmap is incomplete: {error}") from error
-    if not (
-        0 < cols * rows <= MAX_NODES and cols > 0 and np.isfinite([spacing, east, north]).all()
-    ):
+    if not (0 < cols * rows <= MAX_NODES and cols > 0):
         raise FieldError(f"heightmap grid {cols} x {rows} is out of range")
-    if spacing <= 0.0 or name.name != str(name) or name.name in ("", ".", ".."):
+    if name.name != str(name) or name.name in ("", ".", ".."):
         raise FieldError(f"heightmap {name} must be a file name beside the document")
     # Step 2: the sidecar, whose length must match the grid exactly.
     try:
@@ -98,7 +123,5 @@ def heightmap_field(document: Mapping[str, Any], folder: Path) -> GridField | No
         raise FieldError(f"heightmap sidecar {name} unreadable: {error}") from error
     if len(data) != cols * rows * HEIGHT_DTYPE.itemsize:
         raise FieldError(f"heightmap {name} is {len(data)} bytes for a {cols} x {rows} grid")
-    values = np.frombuffer(data, dtype=HEIGHT_DTYPE).reshape(rows, cols).astype(np.float64)
-    if not np.isfinite(values).all():
-        raise FieldError(f"heightmap {name} holds values that are not finite")
-    return GridField((east, north), spacing, values)
+    values = np.frombuffer(data, dtype=HEIGHT_DTYPE).reshape(rows, cols)
+    return GridField(origin, spacing, checked_heights(values, str(name)))
