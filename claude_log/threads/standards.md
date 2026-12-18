@@ -18,7 +18,7 @@ Keep the dev bible (`/mnt/project-files/standards/DEV-STANDARDS.md`: generic les
 - The standards file keeps its path `DEV-STANDARDS.md`; only its name in prose is "dev bible".
 - The scheduled task fires into the thread that created it. When this thread is cycled, recreate or retarget the scheduled task to the new thread.
 
-- **Two copies of the dev bible exist**: this master (`/mnt/project-files/standards/DEV-STANDARDS.md`) and `blender_plus/docs/DEV-STANDARDS.md`, the former Track Polish repository's copy (it kept its own changelog). On 2026-12-18 the master took in everything generic the copy had gained. The copy still holds Track Polish specifics and different numbers (`blender_plus/docs/PROCESS.md` owns those). Each review: diff the two (`scripts` are not needed; compare normalised bullet lines) and fold new generic bullets into the master. Open question for Matt: replace the copy with a pointer to the master?
+- **Dev bible copies**: the master (`/mnt/project-files/standards/DEV-STANDARDS.md`) is canonical. `blender_plus/docs/DEV-STANDARDS.md` (the former Track Polish repository's copy) and the other ongoing docs under `blender_plus/docs/` are **deprecated** (Matt, 2026-12-18): do not sync them or update them. On 2026-12-18 the master took in everything generic the copy had gained.
 - The reviewer is the thread titled "CODE REVIEW AND MERGE" with the latest creation time (they cycle often); ask `list_threads` rather than trusting an id in an older note.
 
 ## Next steps

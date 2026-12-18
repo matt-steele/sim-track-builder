@@ -28,7 +28,7 @@ A standalone **track authoring tool for Formula Libre**.
 This repo is public, so the private links (requirements doc, tracker, architecture decision, dev environment checklist) are kept in the project's private files, not here. Ask Matt if you need them.
 
 - AC1 format notes: [`AC1_FORMAT_NOTES.md`](AC1_FORMAT_NOTES.md). This repo copy is now the source of truth; the project file `notes/ac1-format-notes.md` is the original.
-- Generic standards, the **dev bible**: project file `standards/DEV-STANDARDS.md` (add generically useful practices there, plus a changelog line). `blender_plus/docs/DEV-STANDARDS.md` is a diverged copy kept for Track Polish; fold its generic lessons into the master (see `threads/standards.md`).
+- Generic standards, the **dev bible**: project file `standards/DEV-STANDARDS.md` (add generically useful practices there, plus a changelog line). The ongoing docs under `blender_plus/docs/`, including its copy `DEV-STANDARDS.md`, are deprecated (Matt, 2026-12-18); the master dev bible and the STB docs are canonical.
 - Crate docs and commands: [`crates/README.md`](../crates/README.md)
 
 Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them in code and PRs.
@@ -203,4 +203,4 @@ Requirement ids (TRK, VIZ, PREF, NFR) come from the requirements doc; cite them 
 - 2026-12-15: `scripts/coverage.sh` prints only the files with untested functions and the totals.
 - 2026-12-15: Process: every thread ends resolved, except the standing threads listed under Process.
 - 2026-12-16: Status after #284/#289, new standing thread ids, "dev bible" naming.
-- 2026-12-18: Dev bible master caught up with the Track Polish copy; both copies noted under Key links.
+- 2026-12-18: Dev bible master caught up with the Track Polish copy; the Track Polish docs are deprecated, see Key links.
