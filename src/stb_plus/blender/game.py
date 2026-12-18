@@ -1,7 +1,8 @@
 """The Game collection: every kn5 the build exports, realised in the scene without loss.
 
 `realise_game` puts each kn5 under its own child collection of Game: textures as
-images packed with their exact bytes, materials as Blender materials, nodes as empties
+images packed with their exact bytes (shared with the scene's images where the bytes are
+the same, `game_images`), materials as Blender materials, nodes as empties
 and mesh objects parented as in the kn5. Each datablock keeps its kn5 record
 (`stb_plus.scene`) in its `kn5` ID property; mesh positions are the mesh's vertices,
 normals, UVs and tangents float32 point attributes. `game_read.game_models` reads them
@@ -16,9 +17,11 @@ import bpy
 import numpy as np
 from mathutils import Matrix
 
+from stb_plus.blender.game_images import ImageShare, clear_images, texture_image
+from stb_plus.blender.game_meshes import TURN_BACK, scene_meshes, shared_mesh, unshare
 from stb_plus.blender.objects import collection
 from stb_plus.build import to_blender
-from stb_plus.core import Kn5, Mesh, Node, Texture
+from stb_plus.core import Kn5, Mesh, Node
 from stb_plus.scene import (
     RECORD_KEY,
     flat_nodes,
@@ -27,7 +30,6 @@ from stb_plus.scene import (
     model_record,
     node_record,
     split_vertices,
-    texture_record,
 )
 
 GAME = "Game"
@@ -51,19 +53,22 @@ def realise_game(models: Sequence[tuple[str, Kn5]]) -> bpy.types.Collection:
     game = clear_game()
     game.hide_render = True
     game.hide_viewport = True
-    # Step 2: one child collection per kn5, holding its images, materials and nodes.
+    # Step 2: one child collection per kn5, holding its materials and nodes; its textures
+    # are images shared with the scene, or with an earlier kn5, where the bytes match.
+    share = ImageShare()
+    lenders = scene_meshes(set())
     for order, (file, kn5) in enumerate(models):
         part = collection(f"{GAME}: {file}", game)
         part[RECORD_KEY] = model_record(file, order, kn5.version, kn5.extra)
         for index, texture in enumerate(kn5.textures):
-            _image(texture, file, index)
+            texture_image(texture, file, index, share)
         materials = []
         for index, material in enumerate(kn5.materials):
             block = bpy.data.materials.new(f"{file}: {material.name}")
             block[RECORD_KEY] = material_record(material, file, index)
             block.use_fake_user = True
             materials.append(block)
-        _nodes(kn5.root, materials, part)
+        _nodes(kn5.root, materials, part, lenders)
     return game
 
 
@@ -76,36 +81,47 @@ def clear_game() -> bpy.types.Collection:
             bpy.data.objects.remove(obj)
             if isinstance(data, bpy.types.Mesh) and data.users == 0:
                 bpy.data.meshes.remove(data)
+            elif isinstance(data, bpy.types.Mesh):
+                unshare(data, list(ATTRIBUTES.values()))
         bpy.data.collections.remove(part)
-    for blocks in (bpy.data.images, bpy.data.materials):
-        for block in [block for block in blocks if RECORD_KEY in block]:
-            blocks.remove(block)
+    for block in [block for block in bpy.data.materials if RECORD_KEY in block]:
+        bpy.data.materials.remove(block)
+    clear_images()
     return game
 
 
-def _image(texture: Texture, model: str, index: int) -> bpy.types.Image:
-    """An image packed with the texture's exact bytes, its record under `kn5`."""
-    image = bpy.data.images.new(f"{model}: {texture.name}", 1, 1)
-    image.pack(data=texture.data, data_len=len(texture.data))
-    image[RECORD_KEY] = texture_record(texture, model, index)
-    # why: a texture no material draws with has no user, and Blender saves no orphans.
-    image.use_fake_user = True
-    return image
+def _nodes(
+    root: Node,
+    materials: list[bpy.types.Material],
+    part: bpy.types.Collection,
+    lenders: dict[str, bpy.types.Object],
+) -> None:
+    """Every node of the tree as an object in `part`, parented as in the kn5.
 
-
-def _nodes(root: Node, materials: list[bpy.types.Material], part: bpy.types.Collection) -> None:
-    """Every node of the tree as an object in `part`, parented as in the kn5."""
+    A mesh node uses the scene mesh in `lenders` that holds it exactly (`game_meshes`).
+    """
     made: list[bpy.types.Object] = []
     for flat in flat_nodes(root):
         node = flat.node
-        data = None if node.mesh is None else _mesh(node, materials)
+        data, shared = (None, False) if node.mesh is None else _mesh(node, materials, lenders)
         obj = bpy.data.objects.new(node.name or "kn5_node", data)
         obj[RECORD_KEY] = node_record(node, flat.order) | _mesh_extra(node.mesh)
         part.objects.link(obj)
         if flat.parent is not None:
             obj.parent = made[flat.parent]
         obj.matrix_basis = _shown_matrix(node, flat.parent is None)
+        if shared:
+            _lent(obj, materials[node.mesh.material_id])  # type: ignore[union-attr]
         made.append(obj)
+
+
+def _lent(obj: bpy.types.Object, material: bpy.types.Material) -> None:
+    """A Game object drawing a lent scene mesh: the kn5 material on its own slot, in place."""
+    # why: the mesh's slot keeps the scene's material; game_read reads the object's slot.
+    slot = obj.material_slots[0]
+    slot.link = "OBJECT"
+    slot.material = material
+    obj.matrix_basis = obj.matrix_basis @ TURN_BACK
 
 
 def _mesh_extra(mesh: Mesh | None) -> dict[str, object]:
@@ -127,8 +143,14 @@ def _shown_matrix(node: Node, is_root: bool) -> Matrix:
     return Matrix(local.T.tolist())
 
 
-def _mesh(node: Node, materials: list[bpy.types.Material]) -> bpy.types.Mesh:
-    """A Blender mesh holding the kn5 mesh exactly: vertices, triangles and point attributes."""
+def _mesh(
+    node: Node, materials: list[bpy.types.Material], lenders: dict[str, bpy.types.Object]
+) -> tuple[bpy.types.Mesh, bool]:
+    """The mesh holding the kn5 mesh exactly, and whether it is a lent scene mesh.
+
+    Vertices, triangles and point attributes: a new mesh, or the scene mesh in `lenders`
+    with the node's name when it already holds exactly these vertices and triangles.
+    """
     mesh = node.mesh
     assert mesh is not None  # why: only called for mesh nodes
     if len(mesh.indices) % TRIANGLE:
@@ -137,6 +159,10 @@ def _mesh(node: Node, materials: list[bpy.types.Material]) -> bpy.types.Mesh:
     faces = np.asarray(mesh.indices, dtype=np.int32)
     if len(faces) and not 0 <= int(faces.min()) <= int(faces.max()) < len(parts["position"]):
         raise ValueError(f"mesh {node.name!r} has an index outside its vertices")
+    lent = shared_mesh(lenders.get(node.name), parts["position"], faces)
+    if lent is not None:
+        _attributes(lent, parts)
+        return lent, True
     data = bpy.data.meshes.new(node.name or "kn5_mesh")
     # Step 1: vertices and triangles in bulk, never validated (that would drop faces).
     data.vertices.add(len(parts["position"]))
@@ -149,10 +175,19 @@ def _mesh(node: Node, materials: list[bpy.types.Material]) -> bpy.types.Mesh:
     data.polygons.foreach_set("loop_total", np.full(count, TRIANGLE, dtype=np.int32))
     data.update(calc_edges=True)
     # Step 2: the other vertex parts exactly, a UV map to draw with, and the material.
-    for part, name in ATTRIBUTES.items():
-        attribute = data.attributes.new(name, ATTRIBUTE_TYPES[part], "POINT")
-        attribute.data.foreach_set("vector", parts[part].ravel())
+    _attributes(data, parts)
     uv = data.uv_layers.new(name=UV_MAP)
     uv.data.foreach_set("uv", parts["uv"][faces].ravel())
     data.materials.append(materials[mesh.material_id])
-    return data
+    return data, False
+
+
+def _attributes(data: bpy.types.Mesh, parts: dict[str, np.ndarray]) -> None:
+    """The kn5 normals, UVs and tangents as point attributes, replacing earlier ones."""
+    for name in ATTRIBUTES.values():
+        found = data.attributes.get(name)
+        if found is not None:
+            data.attributes.remove(found)
+    for part, name in ATTRIBUTES.items():
+        attribute = data.attributes.new(name, ATTRIBUTE_TYPES[part], "POINT")
+        attribute.data.foreach_set("vector", parts[part].ravel())

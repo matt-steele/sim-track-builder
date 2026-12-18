@@ -13,9 +13,12 @@ import numpy as np
 import pytest
 from mathutils import Vector
 
-from stb_plus.blender.game import GAME, realise_game
+from stb_plus.blender.game import GAME, clear_game, realise_game
+from stb_plus.blender.game_images import OWNED_KEY, TEXTURES_KEY
+from stb_plus.blender.game_meshes import FRAME_KEY, blender_frame
 from stb_plus.blender.game_read import game_models
-from stb_plus.core import Kn5, Node, load_package, open_source, write_kn5
+from stb_plus.core import Kn5, Node, Texture, load_package, open_source, write_kn5
+from stb_plus.scene import split_vertices
 
 FIXTURES = Path(__file__).resolve().parents[2] / "contract/fixtures"
 PACKAGES = sorted(FIXTURES.glob("*/*_ac.zip"))
@@ -135,3 +138,109 @@ def test_realising_refuses_an_index_past_the_vertices() -> None:
     broken = replace(node, mesh=replace(node.mesh, indices=indices))
     with pytest.raises(ValueError, match="outside its vertices"):
         realise_game([(file, replace(kn5, root=replace(kn5.root, children=(broken,))))])
+
+
+def _texture_model(file: str, *datas: bytes) -> tuple[str, Kn5]:
+    textures = tuple(Texture(1, f"t{i}.dds", data) for i, data in enumerate(datas))
+    return file, Kn5(6, 0, textures, (), Node(1, "root", True, matrix=np.eye(4, dtype=np.float32)))
+
+
+def _packed(name: str, data: bytes) -> bpy.types.Image:
+    image = bpy.data.images.new(name, 1, 1)
+    image.pack(data=data, data_len=len(data))
+    return image
+
+
+def test_textures_share_a_scene_image_and_each_other_when_the_bytes_match(
+    tmp_path: Path,
+) -> None:
+    scene = _packed("scene tree", b"tree bytes")
+    models = [_texture_model("a.kn5", b"tree bytes", b"own"), _texture_model("b.kn5", b"own")]
+    realise_game(models)
+    # The scene's image serves a.kn5's first texture; one new image serves both "own".
+    assert len(bpy.data.images) == 2
+    assert [dict(r)["model"] for r in scene[TEXTURES_KEY]] == ["a.kn5"]
+    assert OWNED_KEY not in scene
+    _saved_and_reopened(tmp_path)
+    back = dict(game_models())
+    assert [t.data for t in back["a.kn5"].textures] == [b"tree bytes", b"own"]
+    assert [t.name for t in back["b.kn5"].textures] == ["t0.dds"]
+
+
+def test_a_rerun_keeps_the_scene_image_and_drops_only_what_game_made() -> None:
+    scene = _packed("scene tree", b"tree bytes")
+    realise_game([_texture_model("a.kn5", b"tree bytes", b"own")])
+    realise_game([_texture_model("a.kn5", b"tree bytes")])
+    assert list(bpy.data.images) == [scene]
+    assert len(scene[TEXTURES_KEY]) == 1
+    clear_game()
+    assert TEXTURES_KEY not in scene
+    assert list(bpy.data.images) == [scene]
+
+
+def _lender(name: str, positions: np.ndarray, faces: np.ndarray) -> bpy.types.Object:
+    """A scene object drawing kn5 `positions` in Blender's frame, with its own material."""
+    data = bpy.data.meshes.new(name)
+    data.from_pydata(blender_frame(positions).tolist(), [], faces.reshape(-1, 3).tolist())
+    data.vertices.foreach_set("co", blender_frame(positions).ravel())
+    data.materials.append(bpy.data.materials.new("scene look"))
+    obj = bpy.data.objects.new(name, data)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+def _first_mesh(package: Path) -> tuple[str, Kn5, Node]:
+    file, kn5 = _models(package)[0]
+    node = next(n for n, _ in kn5.root.walk() if n.mesh is not None)
+    return file, kn5, node
+
+
+def test_a_scene_mesh_holding_the_kn5_mesh_is_lent_and_reads_back_exactly(
+    tmp_path: Path,
+) -> None:
+    file, kn5, node = _first_mesh(PACKAGES[0])
+    assert node.mesh is not None
+    positions = split_vertices(node.mesh.vertices)["position"]
+    faces = np.asarray(node.mesh.indices, dtype=np.int32)
+    scene = _lender(node.name, positions, faces)
+    realise_game([(file, kn5)])
+    game_obj = next(o for o in bpy.data.collections[f"{GAME}: {file}"].objects if o.type == "MESH")
+    assert game_obj.data == scene.data
+    assert scene.data[FRAME_KEY] == "blender"
+    assert scene.data.materials[0].name == "scene look"
+    assert game_obj.material_slots[0].link == "OBJECT"
+    # Shown, the lent mesh sits where the scene draws it (the root's turn is undone).
+    bpy.data.collections[GAME].hide_viewport = False
+    bpy.context.view_layer.update()
+    shown = game_obj.matrix_world @ scene.data.vertices[0].co
+    expected = Vector(blender_frame(positions[:1])[0].tolist())
+    assert (shown - expected).length < 1e-3 * max(1.0, expected.length)
+    _saved_and_reopened(tmp_path)
+    ((_, read),) = game_models()
+    assert write_kn5(read) == write_kn5(kn5)
+
+
+def test_a_scene_mesh_that_differs_by_one_bit_is_not_lent() -> None:
+    file, kn5, node = _first_mesh(PACKAGES[0])
+    assert node.mesh is not None
+    positions = split_vertices(node.mesh.vertices)["position"].copy()
+    positions[0, 0] = np.nextafter(positions[0, 0], np.float32(np.inf))
+    scene = _lender(node.name, positions, np.asarray(node.mesh.indices, dtype=np.int32))
+    realise_game([(file, kn5)])
+    assert scene.data.users == 1
+    assert FRAME_KEY not in scene.data
+
+
+def test_clearing_game_hands_a_lent_mesh_back_unmarked() -> None:
+    file, kn5, node = _first_mesh(PACKAGES[0])
+    assert node.mesh is not None
+    positions = split_vertices(node.mesh.vertices)["position"]
+    scene = _lender(node.name, positions, np.asarray(node.mesh.indices, dtype=np.int32))
+    realise_game([(file, kn5)])
+    realise_game([(file, kn5)])
+    assert scene.data.users == 2
+    clear_game()
+    assert scene.data.users == 1
+    assert FRAME_KEY not in scene.data
+    assert "kn5_normal" not in scene.data.attributes
+    assert scene.data.materials[0].name == "scene look"
