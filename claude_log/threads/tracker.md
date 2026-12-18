@@ -97,7 +97,7 @@ Other tabs:
 
 ## Later on 2026-12-16
 
-- **Reviewer thread id (current):** cmsg_012UuTZcWJZ8Ekj6SpU5ZueV1WrYyKPZgus6LvUNRpGMZC. Send "CODE REVIEW AND MERGE" there.
+- **Reviewer thread id (current):** cmsg_012UuTZcWJZ8Ekj6SpU5ZueVL4mVYkrAAZtPyeGCt1SRcn. Send "CODE REVIEW AND MERGE" there.
 - Queue markers in column N, in order: Q-00 (T-212, T-213), Q-00a (T-221), Q-00a2 (T-224), Q-00b (T-216), Q-00b2 (T-235), Q-00c (T-217), Q-00c2 (T-232 to T-234 kerbs), Q-00d (T-218, with T-210), Q-00e (T-219), Q-00f (T-220), Q-01 (T-200, T-201), Q-02 (T-202), Q-03 (T-204 to T-208), Q-03a (T-225), Q-03b (T-231), Q-04 to Q-06 (T-209, T-210, T-211), N-20 (T-226 umbrella; T-227 to T-230 are N-20.1 to N-20.4).
 - T-222 (toolbar label) and T-223 (open-curve areas) were filed for dev threads and are In progress; set them Done when their PRs merge.
 - Known unverified: T-196's old column L note was lost and rewritten by inference. T-228 records an assumption (level bench versus cross-slope) to settle with Matt at review.
@@ -116,3 +116,4 @@ The separate Track Polish requirements doc and tracker (Blender stage) were merg
 - **Doc**: new section "Track Polish: Blender stage and Godot-native output" before "Project tracking and repo setup", with the purpose, milestones, TP-FR-1 to 40, TP-NFR-1 to 25, non-goals and open questions. Effort ratings per slice and the change log stay only in the original doc. STBG requirement ids are not copied (they live in the Godot-native strategy doc).
 - From now on Track Polish dev threads cite `TP-` ids. New Track Polish tickets take the next free `T-nnn` of this tracker and cite `TP-FR`/`TP-NFR` ids.
 - Not done: the Feature, Milestone and Category dropdowns on the new rows do not list the TP and STBG values, so the sheet may mark them as invalid; add them to the dropdown lists or relax the validation.
+- 2026-12-18: Matt's decisions on TP-9, TP-11, TP-13, TP-22, TP-73 and STBG-3 are applied (see DECISIONS.md and the tracker). Track Polish (TP-n) and Godot-native (STBG-n) rows now live in the same Tasks sheet; STBG-3 item 2 stays open. Next fresh T id: T-264 (check column A, the sheet has grown past T-244).
