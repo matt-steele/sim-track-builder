@@ -70,6 +70,8 @@ const PROBLEMS_TOP_OFFSET := 56
 const NO_LINE_TEXT := "Drive mode needs a racing line: the track has none yet."
 ## The dock sits this far above the canvas bottom, clear of the map's controls hint, pixels.
 const DOCK_LIFT := 34
+## Status when a polished export that was available still could not start.
+const POLISH_FAILED_TEXT := "The polished export could not start."
 ## Size of the export settings dialog, pixels.
 const EXPORT_DIALOG_SIZE := Vector2i(440, 720)
 ## The menu bar's status: the file, then the last export (when there was one).
@@ -555,7 +557,7 @@ func on_polish_requested(request: RefCounted) -> void:
 		show_status(reason, true)
 		return
 	if not polish_runner.run(request):
-		show_status("The polished export could not start.", true)
+		show_status(POLISH_FAILED_TEXT, true)
 
 
 ## File > Export settings...

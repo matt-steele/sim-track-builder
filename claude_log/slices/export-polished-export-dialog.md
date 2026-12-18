@@ -2,7 +2,7 @@
 
 **Done when:** File > Export > Polished export... lets the user pick .kn5, .stbg or both and an output folder, shows a disabled preview exe placeholder (STBG-23), and keeps the quick AC export as the fallback
 
-**Status:** in review (one PR)
+**Status:** merged (PR #470)
 
 ## What exists now
 
