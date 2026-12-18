@@ -23,8 +23,12 @@ OWN_GROUP_PREFIX = "polish_"
 """Prefix of every kn5 group this project adds; LODs never touch the editor's nodes."""
 MIB = 1024 * 1024
 """Bytes in a mebibyte, for `textureMiB`."""
+RELIEF_PX_RANGE = (256, 8192)
+"""Smallest and largest side a preset may give the terrain's baked relief map, texels."""
+DEFAULT_RELIEF_PX = 2048
+"""The relief map's side for a `Preset` made in code without one (the terrain paint's)."""
 TOP_KEYS = frozenset({"default", "budgetsConfirmed", "note", "presets"})
-PRESET_KEYS = frozenset({"lodOutM", "lodInM", "budgets"})
+PRESET_KEYS = frozenset({"lodOutM", "lodInM", "budgets", "terrainReliefPx"})
 BUDGET_KEYS = {
     "drawnTriangles": "drawn_triangles",
     "drawCalls": "draw_calls",
@@ -71,6 +75,9 @@ class Preset:
     lod_in_m: dict[str, float] = field(default_factory=dict)
     """Distance a group starts drawing, metres (0 when absent): a far, low-detail variant
     (`polish_props_lod1`) starts where its near one's `lodOutM` stops."""
+    relief_px: int = DEFAULT_RELIEF_PX
+    """Largest side of the terrain's baked relief (normal) map, texels, a power of two;
+    the map never passes the terrain paint's own side either."""
 
 
 @dataclass(frozen=True)
@@ -124,7 +131,17 @@ def _preset(name: str, raw: object) -> Preset:
     for key, value in budgets.items():
         _number(value, f"{name}: budgets {key}", whole=True)
     fields = {BUDGET_KEYS[key]: value for key, value in budgets.items()}
-    return Preset(name, lod_out, Budgets(**fields), lod_in)
+    return Preset(name, lod_out, Budgets(**fields), lod_in, _relief_px(entry, name))
+
+
+def _relief_px(entry: dict[str, Any], name: str) -> int:
+    """The preset's `terrainReliefPx`: a power of two within `RELIEF_PX_RANGE`."""
+    value = entry["terrainReliefPx"]
+    _number(value, f"{name}: terrainReliefPx", whole=True)
+    low, high = RELIEF_PX_RANGE
+    if not low <= value <= high or value & (value - 1):
+        raise PresetError(f"{name}: terrainReliefPx must be a power of two from {low} to {high}")
+    return int(value)
 
 
 def _distances(raw: object, where: str) -> dict[str, float]:

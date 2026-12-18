@@ -75,6 +75,8 @@ class TerrainPart:
             None for the horizon itself.
         region: the region whose ground pack painted it (None: the default region's).
         paint_px: side of its masks, macros and relief, texels.
+        relief_px: side of its baked relief (normal) map, texels: the preset's cap,
+            never past `paint_px`.
 
     """
 
@@ -84,6 +86,7 @@ class TerrainPart:
     horizon: TerrainPart | None = None
     region: str | None = None
     paint_px: int = PAINT_PX
+    relief_px: int = PAINT_PX
 
 
 NO_PAINT: Any = None
@@ -156,8 +159,9 @@ def prepare_terrain(
     # Step 2: the mesh, then the paint of it and of the editor's ground.
     terrain = build_terrain(pieces, sources, options)
     border = terrain.positions[: terrain.border_count]
-    side = (options or TerrainOptions()).paint_px
-    part = TerrainPart(terrain, NO_PAINT, seam_normals(ground, border), paint_px=side)
+    chosen = options or TerrainOptions()
+    sides = {"paint_px": chosen.paint_px, "relief_px": min(chosen.relief_px, chosen.paint_px)}
+    part = TerrainPart(terrain, NO_PAINT, seam_normals(ground, border), **sides)
     return painted_part(package, part, sources, region)
 
 

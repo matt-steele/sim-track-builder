@@ -130,6 +130,7 @@ def test_planned_applies_preset_terrain_and_stages(tmp_path):
 def test_the_erosion_choice_reaches_the_terrain(tmp_path):
     # T-116: strength and seed are the terrain stage's exposed parameters.
     assert terrain_options(BuildChoices()) == TerrainOptions()
+    assert terrain_options(BuildChoices(preset="low")).relief_px == 1024
     chosen = terrain_options(BuildChoices(erosion=2.0, erosion_seed=7)).erosion
     assert chosen is not None
     assert (chosen.strength, chosen.seed) == (2.0, 7)

@@ -56,6 +56,8 @@ class TerrainOptions:
             `build_terrain`; only the distances here are used).
         paint_px: side of the ground's masks, macros and relief, texels (a power of
             two; `look.paint_terrain`).
+        relief_px: largest side of the baked relief (normal) map, texels, a power of
+            two (the preset's `terrainReliefPx`); the map never passes `paint_px`.
         relief_detail: add the small knolls, ribs and swales (`detail`) beyond the
             border; off, the terrain follows its height sources alone.
         erosion: how hard the terrain is eroded on its working grid (`erosion`,
@@ -68,6 +70,7 @@ class TerrainOptions:
     detail_m: float = DETAIL_M
     heights: HeightModel = field(default_factory=HeightModel)
     paint_px: int = PAINT_PX
+    relief_px: int = PAINT_PX
     relief_detail: bool = True
     erosion: ErosionOptions | None = field(default_factory=ErosionOptions)
 
