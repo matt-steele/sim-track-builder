@@ -69,7 +69,7 @@ from stb_plus.build.plan import (
     shown_visuals,
 )
 from stb_plus.build.props_look import PropsLook, blended, props_look
-from stb_plus.build.road import COLUMNS, RoadGrid, chunk_rows, grid_faces, road_grid
+from stb_plus.build.road import COLUMNS, RoadGrid, chunk_rows, grid_faces, left_vector, road_grid
 from stb_plus.build.road_atlas import ATLAS_PX, RoadAtlas, Strip, road_atlas
 from stb_plus.build.road_look import (
     DEFAULT_PACK,
@@ -162,6 +162,7 @@ __all__ = [
     "grid_faces",
     "hidden_meshes",
     "hide_meshes",
+    "left_vector",
     "licence_files",
     "output_problems",
     "painted_part",
