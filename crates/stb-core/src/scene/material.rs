@@ -172,7 +172,7 @@ pub struct AreaTextures {
 fn look_of(surface: Surface) -> &'static MaterialLook {
     match surface {
         Surface::Road | Surface::Pit => &ROAD_LOOK,
-        Surface::Grass => &GRASS_LOOK,
+        Surface::Grass | Surface::Tarmac => &GRASS_LOOK,
         Surface::Runoff => &RUNOFF_LOOK,
         Surface::Gravel => &GRAVEL_LOOK,
         Surface::Sand => &SAND_LOOK,
@@ -189,7 +189,7 @@ pub fn surface_material(surface: Surface, texture: &str, layers: &LayerNames) ->
     let tiles = DetailTiles::default();
     match surface {
         Surface::Road | Surface::Pit => road_material(look, texture, layers, tiles),
-        Surface::Grass => grass_material(look, texture, layers, tiles),
+        Surface::Grass | Surface::Tarmac => grass_material(look, texture, layers, tiles),
         Surface::Runoff | Surface::Gravel | Surface::Sand => {
             area_material(look, texture, layers, AREA_TILE_M)
         }
@@ -201,7 +201,7 @@ pub fn surface_material(surface: Surface, texture: &str, layers: &LayerNames) ->
 pub(super) fn material_of(surface: Surface) -> i32 {
     match surface {
         Surface::Road | Surface::Pit => ROAD_MATERIAL_INDEX,
-        Surface::Grass => GRASS_MATERIAL_INDEX,
+        Surface::Grass | Surface::Tarmac => GRASS_MATERIAL_INDEX,
         Surface::Runoff => RUNOFF_MATERIAL_INDEX,
         Surface::Gravel => GRAVEL_MATERIAL_INDEX,
         Surface::Sand => SAND_MATERIAL_INDEX,

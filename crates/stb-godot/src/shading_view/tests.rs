@@ -96,20 +96,20 @@ fn only_the_grass_textures_follow_the_ground_material() {
     use stb_core::texture::GroundMaterial;
     let on = |name, ground| texture_image_on(name, 16, ground).unwrap();
     assert_ne!(
-        on("grass.dds", GroundMaterial::DryDirt),
-        on("grass.dds", GroundMaterial::Lawn)
+        on("grass.dds", GroundMaterial::DryDirt.into()),
+        on("grass.dds", GroundMaterial::Lawn.into())
     );
     assert_ne!(
-        on("grass_nm.dds", GroundMaterial::Scrub),
-        on("grass_nm.dds", GroundMaterial::Lawn)
+        on("grass_nm.dds", GroundMaterial::Scrub.into()),
+        on("grass_nm.dds", GroundMaterial::Lawn.into())
     );
     assert_eq!(
-        on("sand.dds", GroundMaterial::Scrub),
-        on("sand.dds", GroundMaterial::Lawn)
+        on("sand.dds", GroundMaterial::Scrub.into()),
+        on("sand.dds", GroundMaterial::Lawn.into())
     );
     assert_eq!(
         texture_image("grass.dds", 16).unwrap(),
-        on("grass.dds", GroundMaterial::Lawn)
+        on("grass.dds", GroundMaterial::Lawn.into())
     );
 }
 
@@ -149,4 +149,19 @@ fn the_photo_lands_extra_details_are_made_at_half_the_side() {
     }
     // And they are not on the list of textures that follow the ground material.
     assert!(!ground_texture_names().contains(&"land_dirt.dds"));
+}
+
+#[test]
+fn a_picked_ground_colour_changes_the_grass_texture_only() {
+    use stb_core::texture::{GroundLook, GroundMaterial};
+    let red = GroundLook::new(GroundMaterial::Tarmac, Some([200, 30, 30]));
+    let plain = GroundLook::from(GroundMaterial::Tarmac);
+    assert_ne!(
+        texture_image_on("grass.dds", 16, red),
+        texture_image_on("grass.dds", 16, plain)
+    );
+    assert_eq!(
+        texture_image_on("sand.dds", 16, red),
+        texture_image_on("sand.dds", 16, plain)
+    );
 }

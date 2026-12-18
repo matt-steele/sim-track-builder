@@ -24,7 +24,7 @@ use crate::pit::PitLaneSpec;
 use crate::scenery::{Structure, TreeBand};
 use crate::sky::SkySettings;
 use crate::terrain::SeamShape;
-use crate::texture::GroundMaterial;
+use crate::texture::GroundLook;
 use crate::timing::SectorLine;
 use crate::wall::Wall;
 
@@ -112,8 +112,9 @@ pub struct Document {
     pub(super) timing_line: Option<Station>,
     /// The sky and light settings (T-SKY); see `editor::sky`.
     pub(super) sky: SkySettings,
-    /// The ground material of the land (T-216); see `editor::ground_material`.
-    pub(super) ground_material: GroundMaterial,
+    /// The ground material of the land (T-216) and the colour picked for it, if any; see
+    /// `editor::ground_material`.
+    pub(super) ground: GroundLook,
     /// Whether the white edge line is painted along the road's edges (T-231); see
     /// `editor::edge_lines`.
     pub(super) edge_lines: bool,
@@ -206,7 +207,7 @@ impl Document {
             sectors: None,
             timing_line: None,
             sky: SkySettings::default(),
-            ground_material: GroundMaterial::default(),
+            ground: GroundLook::default(),
             edge_lines: super::edge_lines::EDGE_LINES_DEFAULT,
             road_bridge: crate::pit::Bridge::default(),
             road_tunnel: crate::pit::Tunnel::default(),

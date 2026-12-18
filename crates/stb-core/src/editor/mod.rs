@@ -117,7 +117,7 @@ pub use fields::{
 pub use file::{OpenError, open_file};
 pub use grid::{GRID_FIELD, GRID_SETTINGS};
 pub use grid_fields::{GridFieldGroup, grid_fields};
-pub use ground_material::GROUND_MATERIAL_FIELD;
+pub use ground_material::{GROUND_COLOUR_FIELD, GROUND_MATERIAL_FIELD};
 pub use history::{HISTORY_LIMIT, History, MERGE_WINDOW_MS};
 pub use kerbs::{KERBS_FIELD, KerbEnd};
 pub use land_blend::LAND_BLEND_FIELD;

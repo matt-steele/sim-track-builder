@@ -107,7 +107,8 @@ pub fn surface_def(surface: Surface) -> SurfaceDef {
         vibration_length: 0.0,
     };
     match surface {
-        Surface::Road => base,
+        // Tarmac land is paved ground: the road's grip, and every lap on it counts.
+        Surface::Road | Surface::Tarmac => base,
         Surface::Runoff | Surface::Gravel | Surface::Sand => off_track_def(surface, &base),
         Surface::Pit => SurfaceDef {
             is_pitlane: true,

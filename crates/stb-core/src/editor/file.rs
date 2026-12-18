@@ -163,9 +163,11 @@ fn take_naming_sky_and_kind(doc: &mut Document) {
         && !doc.track().closed;
     // The sky and light settings, when they read and are within range.
     doc.sky = super::sky::take_sky(&mut doc.meta.scenario_extras);
-    // The ground material, when it names a known one (T-216).
-    doc.ground_material =
-        super::ground_material::take_ground_material(&mut doc.meta.scenario_extras);
+    // The ground material, when it names a known one (T-216), and its picked colour.
+    doc.ground = crate::texture::GroundLook::new(
+        super::ground_material::take_ground_material(&mut doc.meta.scenario_extras),
+        super::ground_material::take_ground_colour(&mut doc.meta.scenario_extras),
+    );
     // The white edge line, when the field is a true or false value (T-231).
     doc.edge_lines = super::edge_lines::take_edge_lines(&mut doc.meta.scenario_extras);
     // The road's bridge settings, when they read and are in range (T-220).

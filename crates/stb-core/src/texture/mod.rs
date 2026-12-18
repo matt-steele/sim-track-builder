@@ -15,7 +15,7 @@ mod trees;
 
 pub use barrier::{armco, concrete, fence, tyres};
 pub use dds::{DdsError, DdsFormat, dds_file_size, decode_dds, encode_dds, encode_dds_as};
-pub use ground_material::GroundMaterial;
+pub use ground_material::{GroundLook, GroundMaterial, hex_of, parse_hex};
 pub use ground_variation::{drift, flatten};
 pub use image::{Image, ImageError, MAX_SIDE};
 pub use layers::{FLAT_NORMAL, flat, grain, normal_map, with_alpha};

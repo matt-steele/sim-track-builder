@@ -4,7 +4,7 @@
 use crate::scene::{LayerNames, Surface};
 use crate::site_photo::LandClass;
 use crate::texture::{
-    DdsFormat, FLAT_NORMAL, GroundMaterial, Image, LibraryTexture, drift, flat, grain, kerb,
+    DdsFormat, FLAT_NORMAL, GroundLook, Image, LibraryTexture, drift, flat, grain, kerb,
     normal_map, runoff, with_alpha,
 };
 
@@ -92,7 +92,7 @@ impl SurfaceTexture {
     pub fn for_surface(surface: Surface) -> Self {
         match surface {
             Surface::Road | Surface::Pit => Self::Road,
-            Surface::Grass => Self::Grass,
+            Surface::Grass | Surface::Tarmac => Self::Grass,
             Surface::Runoff => Self::Runoff,
             Surface::Gravel => Self::Gravel,
             Surface::Sand => Self::Sand,
@@ -159,22 +159,22 @@ impl SurfaceTexture {
     /// The ground material this kind is made with: `ground` for the kinds that show
     /// the land's material, the default lawn for every other kind (T-216).
     #[must_use]
-    pub fn ground_for(self, ground: GroundMaterial) -> GroundMaterial {
+    pub fn ground_for(self, ground: GroundLook) -> GroundLook {
         match self {
             Self::Grass | Self::GrassNormal => ground,
-            _ => GroundMaterial::default(),
+            _ => GroundLook::default(),
         }
     }
 
     /// The texture's image, `side` pixels square, on the default lawn ground.
     #[must_use]
     pub fn image(self, side: u32) -> Image {
-        self.image_for(side, GroundMaterial::default())
+        self.image_for(side, GroundLook::default())
     }
 
     /// The texture's image, `side` pixels square, with the land showing `ground`.
     #[must_use]
-    pub fn image_for(self, side: u32, ground: GroundMaterial) -> Image {
+    pub fn image_for(self, side: u32, ground: GroundLook) -> Image {
         match self {
             Self::Road => LibraryTexture::Asphalt.square(side),
             Self::Grass => ground.detail(side),

@@ -1,6 +1,7 @@
 //! Builds the whole `.kn5` for a track from its centreline.
 
 use super::PitScene;
+use super::Surface;
 use super::area::GroundScene;
 // Re-exported here too, where the scene modules have always found it.
 use super::edge_line::scene_paint;
@@ -84,6 +85,9 @@ pub struct SceneSpec {
     /// The land round the track (ground model, L 2/4). When present it replaces the
     /// fixed grass bands; the oval command, which has no land, keeps the bands.
     pub land: Option<GroundMesh>,
+    /// The surface the land's grass triangles are exported as: grass, or tarmac for a
+    /// paved site (ground material tarmac).
+    pub land_surface: Surface,
     /// Walls, barriers and fences (T-022), stood on the ground once it is built.
     pub walls: Vec<WallBuild>,
     /// Every tree band's trees (T-043), stood on the ground once it is built.
@@ -127,6 +131,7 @@ impl SceneSpec {
             pit: None,
             ground: None,
             land: None,
+            land_surface: Surface::Grass,
             walls: Vec::new(),
             trees: Vec::new(),
             structures: Vec::new(),
