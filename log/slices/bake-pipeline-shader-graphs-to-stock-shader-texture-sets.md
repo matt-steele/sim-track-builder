@@ -30,10 +30,18 @@
 - Sun: `bake.document_sun` (sky fields, else `meta.geo`, else a default; never fails) and `bake_scene.add_sun`, a lamp hidden from renders; the report has `sun` and `bake`.
 - Measured on Cholla against the composed textures, inside the UV islands: diffuse mean 0.12 levels (0.9% of texels over 4, at island edges), maps mean 0.10. kn5 size unchanged (163.4 MB): same sides and formats.
 
-## Next (PR 3, for a fresh thread)
+## What exists (PR 3 of 4)
 
-1. Terrain: `slots_material(TERRAIN)`: macro to txDiffuse, layer weights to txMask. The relief normal map has no slot on `ksMultilayer_fresnel_nm` (txDetailNM is tiled); options: a cavity tone from `lost_relief` multiplied into the macro, or decimated rings on `ksPerPixelNM`. When the `bake_relief_normal` call moves out of `look.paint_terrain`, bake at `TerrainPart.relief_px` (#133), not the paint side. `_read`/`_plan` in steps.py changed in #131 (`state.values["artefact"]`).
-2. High-to-low wiring: tag a low object with the high objects it is baked from, run `bake_high_to_low` for each in the bake step, hand the map to the kn5 material's txNormal. `blender/scatter_assets.py` already bakes scatter assets selected-to-active with its own code: move it onto `bake_high_to_low` first (LODs share the LOD0 map).
-3. Weight (coordinator, 18 Dec): the bake must shrink, not grow, the kn5. Pass each preset's texture side as `capped_side`'s limit (presets have only `textureMiB` today; budget files belong to T-122). The road's txMaps and txNormal at 4096 are the first to halve for Low. Report kn5 size per preset.
-4. Library: slots groups and materials saved to a versioned .blend in one binaries area (NFR-24), with the contract check run on the file in CI.
-5. Previews (`blender/preview.py`) still place their own fixed sun: take `stb_sun` instead and unhide it. The old AO bake (`blender/bake.py`) could use `as_one` too.
+- Terrain: `blender/bake_terrain.py` adds the multilayer shader's slots node to the material `blender/terrain.py` built (macro to txDiffuse, layer weights to txMask and its alpha) and `bake_stage.bake_terrain_part` bakes it at `paint_px`; `terrain.baked_textures` swaps the baked mask and macro into the plan's paint. The lost relief is shade in the macro (decision); its map is baked at `TerrainPart.relief_px` (`TerrainPaint.relief_px`). Bake images are scoped (`BakeTarget.scope`: `stb_bake_terrain_txMask`), so the road's and the terrain's do not collide. The editor's ground keeps its painted mask and macro.
+- High to low: `bake_stage.tag_low(low, high, reach_m, side)` tags; `bake_tagged` bakes each with `bake_high_to_low`; `steps._compose` hands the maps to `bake.with_normals` (txNormal of the low object's kn5 material; report `bake.normals` and `bake.normalsInKn5`). No stage tags anything yet, so no kn5 changes from it. `scatter_assets.bake_detail` uses `bake_high_to_low` (the pack is not rebuilt).
+- `steps._bake` moved to `blender/bake_stage.py` (`bake_all`).
+- #135's reviewer notes done here: export versus Blender build logged, `as_one` cleans up on a failed join, one `BAKE_MARGIN_PX`, `sun.zoneGuessed` in the report.
+- Byte-identity test: the plan side takes the terrain's `kept_slots` too (still circular on bake content, see Next 2).
+
+## Next (PR 4)
+
+1. Weight: pass each preset's texture side as `capped_side`'s limit (road, terrain, tagged normals); report kn5 size per preset against the AC1 budgets (Cholla is 163.4 MB).
+2. A fixture test with a threshold for baked versus composed road textures (Cholla in-island mean was 0.12 levels) and baked versus painted terrain mask.
+3. Library: slots groups and materials saved to a versioned .blend in one binaries area (NFR-24), contract check on the file in CI.
+4. Previews (`blender/preview.py`) take `stb_sun` and unhide it. The old AO bake could use `as_one`.
+5. First users of `tag_low`: kerbs, barriers and props with high-resolution sources (their stages belong to other slices).

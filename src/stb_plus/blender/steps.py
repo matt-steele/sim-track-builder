@@ -6,7 +6,8 @@ Steps: read the export, empty the scene, import every document input into the ST
 source collection and read the terrain's inputs back from it, plan (outside-Blender
 logic, with the person's choices and the scene's terrain inputs), the road and the
 editor's meshes, kerbs and barriers, terrain, run-off, scatter, props,
-the AO bake into the road atlas, compose the finished kn5 models and realise them in
+the bakes (road AO and slots, terrain slots, high-to-low normal maps), compose the
+finished kn5 models and realise them in
 the Game collection, save, reopen and check (reading Game back), then write the
 polished AC package beside the `.blend` from that Game collection and check it. Like
 the `.blend`, the package folder is replaced on every run.
@@ -21,16 +22,13 @@ from typing import Any
 
 import bpy
 
-from stb_plus.bake import document_sun
+from stb_plus.bake import document_sun, with_normals
 from stb_plus.blender import edges, props, runoff, scatter, terrain, terrain_inputs
-from stb_plus.blender.bake import AO_SAMPLES, ATLAS_UV, bake_ao
-from stb_plus.blender.bake_scene import add_sun, baking
-from stb_plus.blender.bake_slots import BakeTarget, bake_slots
+from stb_plus.blender.bake_scene import add_sun
+from stb_plus.blender.bake_stage import bake_all
 from stb_plus.blender.game import GAME, realise_game
 from stb_plus.blender.game_read import game_models
-from stb_plus.blender.materials import ROAD_SHADER
 from stb_plus.blender.pipeline import (
-    HIDDEN_IN_BAKE,
     BuildOptions,
     atlas_report,
     check_version,
@@ -40,7 +38,6 @@ from stb_plus.blender.pipeline import (
 )
 from stb_plus.blender.source import add_source
 from stb_plus.build import (
-    ATLAS_PX,
     check_choices,
     compose_package,
     planned,
@@ -139,7 +136,8 @@ def _road(state: BuildState) -> None:
 
 def _terrain(state: BuildState) -> None:
     """The terrain beyond the editor's ground (nothing when the plan has none)."""
-    terrain.add_terrain(state.values["plan"], state.values["package"])
+    plan, package = state.values["plan"], state.values["package"]
+    state.values["terrain"] = terrain.add_terrain(plan, package)
 
 
 def _runoff(state: BuildState) -> None:
@@ -147,28 +145,25 @@ def _runoff(state: BuildState) -> None:
     runoff.add_runoff(state.values["plan"])
 
 
-def _bake(state: BuildState) -> None:
-    """Bakes AO into the road atlas, then the road material's graph to the kn5's slots.
+def _compose(state: BuildState) -> None:
+    """The package's finished kn5 models, with the road's final look kept in the plan.
 
-    The physics road and kerbs are out of the way for the AO. The slots are baked at
-    the wear maps' side (the AO's for an unworn road).
+    Baked normal maps (`bake_stage`) go to their kn5 materials' `txNormal`; the report
+    names the materials served.
     """
     values = state.values
-    look = values["look"]
-    hidden = [o for o in values["physics"] if o.get("stb_surface") in HIDDEN_IN_BAKE]
-    with baking(AO_SAMPLES):
-        ao = bake_ao(values["road"], hidden)
-    side = ATLAS_PX if look.wear is None else look.wear.colour.shape[0]
-    baked = bake_slots(BakeTarget(values["road"], ATLAS_UV, side), ROAD_SHADER)
-    values["look"] = replace(look, ao=ao, baked=baked)
-    values["bake"] = {"road": {"shader": ROAD_SHADER, "side": baked["txDiffuse"].shape[0]}}
-
-
-def _compose(state: BuildState) -> None:
-    """The package's finished kn5 models, with the road's final look kept in the plan."""
-    values = state.values
     values["plan"] = replace(values["plan"], look=values["look"])
-    values["composed"] = compose_package(values["plan"], values["package"], values["source"])
+    composed = compose_package(values["plan"], values["package"], values["source"])
+    maps = values.get("normals", {})
+    if maps:
+        models, served = [], []
+        for model in composed.models:
+            kn5, names = with_normals(model.kn5, maps)
+            models.append((model.file, kn5))
+            served += names
+        composed = composed.with_models(models)
+        values["bake"]["normalsInKn5"] = sorted(set(served))
+    values["composed"] = composed
 
 
 def _game(state: BuildState) -> None:
@@ -235,7 +230,7 @@ BUILD_STEPS: tuple[Step[BuildState], ...] = (
     Step("runoff", "Run-off and service roads", _runoff, "runoff"),
     Step("scatter", "Scatter", lambda s: scatter.add_scatter(s.values["plan"]), "scatter"),
     Step("props", "Trackside props", lambda s: props.add_props(s.values["plan"]), "props"),
-    Step("bake", "Baking ambient occlusion", _bake, "bake"),
+    Step("bake", "Baking the road, terrain and normal maps", lambda s: bake_all(s.values), "bake"),
     Step("compose", "Composing the kn5 models", _compose, background=True),
     Step("game", "Building the Game collection", _game),
     Step("save", "Saving the .blend", _save),

@@ -29,8 +29,8 @@ from stb_plus.bake import (
 )
 from stb_plus.blender.bake_scene import as_one, bake_materials, baking, select_only
 
-BAKE_IMAGE = "stb_bake_{}"
-"""Name of a slot's baked image (packed into the .blend), by slot name."""
+BAKE_IMAGE = "stb_bake_{}{}"
+"""Name of a slot's baked image (packed into the .blend), by the bake's scope and slot name."""
 REACHED_ALPHA = 0.99
 """Alpha from which a texel counts as baked: the margin's last texel is half blended."""
 SLOT_SAMPLES = 1
@@ -46,11 +46,14 @@ class BakeTarget:
     """Where a bake lands: the objects, their UV layer and the image's side in texels.
 
     A bake uses `capped_side(side)`: a power of two inside the loader's largest side.
+    `scope` sets one bake's images apart from another's of the same slot (the road's
+    has none, the terrain's is `terrain_`).
     """
 
     objects: list[bpy.types.Object]
     uv: str
     side: int
+    scope: str = ""
 
 
 def slots_group(shader: str) -> bpy.types.NodeTree:
@@ -148,13 +151,13 @@ def bake_slots(target: BakeTarget, shader: str) -> dict[str, np.ndarray]:
     side = capped_side(target.side)
     baked = {}
     with baking(SLOT_SAMPLES), as_one(target.objects) as one:
-        target = BakeTarget([one], target.uv, side)
+        target = BakeTarget([one], target.uv, side, target.scope)
         for slot in stock_slots(shader):
-            image = _slot_image(slot, side)
+            image = _slot_image(slot, side, target.scope)
             pixels = _bake_input(target, shader, slot.name, image)
             if slot.alpha is not None:
                 # why: an emission bake carries colour only, so the alpha is a bake of its own.
-                scratch = _slot_image(None, side)
+                scratch = _slot_image(None, side, target.scope)
                 alpha = _bake_input(target, shader, slot.name + ALPHA_SUFFIX, scratch)
                 bpy.data.images.remove(scratch)
                 pixels = np.dstack([pixels, alpha[:, :, 0]])
@@ -163,9 +166,9 @@ def bake_slots(target: BakeTarget, shader: str) -> dict[str, np.ndarray]:
     return baked
 
 
-def _slot_image(slot: Slot | None, side: int) -> bpy.types.Image:
+def _slot_image(slot: Slot | None, side: int, scope: str) -> bpy.types.Image:
     """A fresh square image for `slot` (None: the scratch image an alpha is baked to)."""
-    name = BAKE_IMAGE.format(slot.name if slot is not None else "scratch")
+    name = BAKE_IMAGE.format(scope, slot.name if slot is not None else "scratch")
     old = bpy.data.images.get(name)
     if old is not None:
         bpy.data.images.remove(old)
@@ -241,14 +244,15 @@ def filled_bytes(image: bpy.types.Image) -> np.ndarray:
     return fill_uncovered(rgb, rgba[:, :, 3] >= REACHED_ALPHA)
 
 
-def kept_slots(shader: str) -> dict[str, np.ndarray]:
+def kept_slots(shader: str, scope: str = "") -> dict[str, np.ndarray]:
     """The slots of `shader` as the .blend holds them, in the shape `bake_slots` returns.
 
-    Raises KeyError when a slot was never baked in this file.
+    `scope` is the bake's (`BakeTarget.scope`). Raises KeyError when a slot was never
+    baked in this file.
     """
     kept = {}
     for slot in stock_slots(shader):
-        image = bpy.data.images[BAKE_IMAGE.format(slot.name)]
+        image = bpy.data.images[BAKE_IMAGE.format(scope, slot.name)]
         width, height = image.size
         pixels = np.empty(width * height * CHANNELS, dtype=np.float32)
         image.pixels.foreach_get(pixels)

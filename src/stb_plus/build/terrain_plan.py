@@ -177,9 +177,8 @@ def painted_part(
     ground = ground_meshes(physics_meshes(package))
     look = replace(terrain_look(region, editor_ground(package, ground)), verges=sources.verges)
     pieces = [ground_piece(m) for m in ground]
-    painted = replace(
-        part, paint=paint_terrain(part.build, look, pieces, part.paint_px), region=region
-    )
+    paint = paint_terrain(part.build, look, pieces, part.paint_px)
+    painted = replace(part, paint=replace(paint, relief_px=part.relief_px), region=region)
     return replace(painted, horizon=horizon_part(painted, sources, look))
 
 

@@ -29,16 +29,16 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+from stb_plus.blender.bake_normals import bake_high_to_low
+from stb_plus.blender.bake_slots import BakeTarget
 from stb_plus.scatter import Shape, view_axes, write_obj
 
 BAKE_CAGE_SHARE = 0.03
-"""Cage extrusion for the selected-to-active bake, as a share of the rock's size."""
+"""How far from the low surface a bake looks for the scan, as a share of the rock's size."""
 BAKE_RAY_SHARE = 0.08
-"""Longest bake ray, as a share of the rock's size."""
+"""Longest ray of the colour bake, as a share of the rock's size."""
 BAKE_MARGIN_PX = 16
-"""Texels each baked island is grown by."""
-NORMAL_SAMPLES = 4
-"""Cycles samples for a normal bake (the colour bake needs one)."""
+"""Texels each island of the colour bake is grown by."""
 FRAME_SHARE = 1.04
 """A card picture's side as a share of the plant's larger extent, so leaves stay inside."""
 CAMERA_DISTANCE_M = 50.0
@@ -120,15 +120,13 @@ def decimated(high: bpy.types.Object, triangles: int) -> bpy.types.Object:
     return low
 
 
-def bake_into(high: bpy.types.Object, low: bpy.types.Object, kind: str, side: int) -> np.ndarray:
-    """Bakes `kind` (DIFFUSE colour or NORMAL) from `high` onto `low`; uint8 (side, side, 3).
+def bake_colour(high: bpy.types.Object, low: bpy.types.Object, side: int) -> np.ndarray:
+    """Bakes `high`'s diffuse colour onto `low`; uint8 (side, side, 3).
 
     Rows come top row first (the kn5's v = 0), as the atlas wants them.
     """
-    image = bpy.data.images.new(f"bake_{low.name}_{kind}", side, side, alpha=False)
-    if kind == "NORMAL":
-        image.colorspace_settings.name = "Non-Color"
-    material = bpy.data.materials.new(f"bake_{low.name}_{kind}")
+    image = bpy.data.images.new(f"bake_{low.name}_colour", side, side, alpha=False)
+    material = bpy.data.materials.new(f"bake_{low.name}_colour")
     material.use_nodes = True
     node = material.node_tree.nodes.new("ShaderNodeTexImage")
     node.image = image
@@ -138,14 +136,14 @@ def bake_into(high: bpy.types.Object, low: bpy.types.Object, kind: str, side: in
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = NORMAL_SAMPLES if kind == "NORMAL" else 1
+    scene.cycles.samples = 1
     bpy.ops.object.select_all(action="DESELECT")
     high.select_set(True)
     low.select_set(True)
     bpy.context.view_layer.objects.active = low
     size = max(low.dimensions)
     bpy.ops.object.bake(
-        type=kind,
+        type="DIFFUSE",
         pass_filter={"COLOR"},
         use_selected_to_active=True,
         cage_extrusion=size * BAKE_CAGE_SHARE,
@@ -154,6 +152,18 @@ def bake_into(high: bpy.types.Object, low: bpy.types.Object, kind: str, side: in
     )
     pixels = np.array(image.pixels[:], dtype=np.float32).reshape(side, side, 4)[::-1, :, :3]
     return np.asarray(np.clip(np.rint(pixels * 255.0), 0, 255).astype(np.uint8))
+
+
+def bake_detail(high: bpy.types.Object, low: bpy.types.Object, side: int) -> np.ndarray:
+    """Bakes `high`'s surface onto `low` as a tangent-space normal map; uint8 (side, side, 3).
+
+    The build's own high-to-low bake (`bake_normals`), reaching `BAKE_CAGE_SHARE` of
+    the rock's size from the low surface. Rows come top row first, as the atlas wants
+    them: the OBJ's UVs are written flipped (`low_shape`), so the bake's rows are too.
+    """
+    reach_m = max(low.dimensions) * BAKE_CAGE_SHARE
+    target = BakeTarget([low], low.data.uv_layers[0].name, side)
+    return np.ascontiguousarray(bake_high_to_low([high], target, reach_m).normal[::-1])
 
 
 def low_shape(low: bpy.types.Object) -> Shape:
@@ -184,8 +194,8 @@ def make_rock(scan: Path, model: dict[str, Any], side: int, out: Path) -> None:
     stand_on_origin([high], [(0.0, 0.0)])
     low = decimated(high, int(model["triangles"]))
     name = model["name"]
-    for kind in ("DIFFUSE", "NORMAL"):
-        np.save(out / f"{name}_{kind.lower()}.npy", bake_into(high, low, kind, side))
+    np.save(out / f"{name}_diffuse.npy", bake_colour(high, low, side))
+    np.save(out / f"{name}_normal.npy", bake_detail(high, low, side))
     (out / f"{name}.obj").write_text(write_obj(low_shape(low)), encoding="utf-8")
     print(f"rock {name}: {triangle_count(low)} triangles")
 
