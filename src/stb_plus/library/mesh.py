@@ -9,6 +9,7 @@ divides by the material's `tileM`) and 0 to 1 across a panel for signs.
 
 from __future__ import annotations
 
+import itertools
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
@@ -18,6 +19,8 @@ UV_METRES = "metres"
 """UVs measured in metres, for tiled materials."""
 UV_PANEL = "panel"
 """UVs from 0 to 1 across a panel, for signs and other single images."""
+FRONT_FACE = 3
+"""Index of a box's face towards -z, where signs face."""
 UP = np.array([0.0, 1.0, 0.0])
 """The kn5 frame's up direction."""
 
@@ -58,8 +61,13 @@ def quad(
     return PropMesh(material, uv_space, corners, np.tile(normal, (4, 1)), uvs, triangles)
 
 
-def box(size: Sequence[float], centre: Sequence[float], material: str) -> list[PropMesh]:
-    """Six outward quads of a box `size` (x, y, z) metres round `centre`, UVs in metres."""
+def box(
+    size: Sequence[float], centre: Sequence[float], material: str, omit: Sequence[int] = ()
+) -> list[PropMesh]:
+    """Outward quads of a box `size` (x, y, z) metres round `centre`, UVs in metres.
+
+    `omit` lists face indices to leave out (`FRONT_FACE`), for a face a sign replaces.
+    """
     sx, sy, sz = (float(v) / 2.0 for v in size)
     c = np.asarray(centre, dtype=np.float64)
     # Step 1: each face as (normal axis sign, its two in-face half-extent vectors).
@@ -71,7 +79,9 @@ def box(size: Sequence[float], centre: Sequence[float], material: str) -> list[P
     ]  # fmt: skip
     # Step 2: corners bottom left, bottom right, top right, top left as seen from outside.
     meshes = []
-    for out, right, up in faces:
+    for index, (out, right, up) in enumerate(faces):
+        if index in omit:
+            continue
         corners = c + out + np.array([-right - up, right - up, right + up, -right + up])
         size_uv = (2.0 * float(np.linalg.norm(right)), 2.0 * float(np.linalg.norm(up)))
         meshes.append(quad(corners, size_uv, material, UV_METRES))
@@ -204,3 +214,30 @@ def sign_quad(
          [x - width / 2, y + height / 2, z], [x + width / 2, y + height / 2, z]]
     )  # fmt: skip
     return quad(corners, (1.0, 1.0), material, UV_PANEL)
+
+
+def front_around(
+    face: tuple[tuple[float, float], tuple[float, float], float],
+    holes: Sequence[tuple[tuple[float, float], tuple[float, float]]],
+    material: str,
+) -> list[PropMesh]:
+    """A front (-z) face with rectangular holes cut out, for signs to fill, so none overlap.
+
+    `face` is ((x0, x1), (y0, y1), z); each hole is ((x0, x1), (y0, y1)). The face is
+    cut along every hole edge and the cells outside all holes become quads. A sign
+    drawn over a host face would flicker with it at distance (equal depths).
+    """
+    (fx, fy, z) = face
+    # Step 1: grid lines from the face edges and every hole edge, inside the face.
+    xs = sorted({*fx, *(v for h in holes for v in h[0] if fx[0] < v < fx[1])})
+    ys = sorted({*fy, *(v for h in holes for v in h[1] if fy[0] < v < fy[1])})
+    cells = []
+    # Step 2: keep each cell whose centre is outside every hole.
+    for x0, x1 in itertools.pairwise(xs):
+        for y0, y1 in itertools.pairwise(ys):
+            mx, my = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+            if any(h[0][0] < mx < h[0][1] and h[1][0] < my < h[1][1] for h in holes):
+                continue
+            corners = np.array([[x1, y0, z], [x0, y0, z], [x0, y1, z], [x1, y1, z]])
+            cells.append(quad(corners, (x1 - x0, y1 - y0), material, UV_METRES))
+    return cells

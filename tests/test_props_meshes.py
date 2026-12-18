@@ -161,3 +161,35 @@ def test_only_a_board_may_stand_low_over_run_off():
     assert inside_boards(
         np.array([[200.0, 0.5, -110.0], [210.0, 0.5, -110.0]]), props
     ).tolist() == [True, False]
+
+
+def _near_sign_plane(model, sign):
+    """Host triangle centroids within 1 cm of a sign triangle's plane, over its extent."""
+    found = []
+    for corners in sign.positions[sign.triangles]:
+        low, high = corners.min(axis=0), corners.max(axis=0)
+        for mesh in model.meshes:
+            if mesh.uv_space == "panel":
+                continue
+            tri = mesh.positions[mesh.triangles].mean(axis=1)
+            facing = mesh.normals[mesh.triangles[:, 0]][:, 2] < -0.5
+            close = np.abs(tri[:, 2] - low[2]) < 0.01
+            over = (tri[:, :2] > low[:2] + 1e-6).all(axis=1) & (tri[:, :2] < high[:2] - 1e-6).all(
+                axis=1
+            )
+            found += list(tri[close & over & facing])
+    return found
+
+
+@pytest.mark.parametrize("name", ["marshal_post", "hoarding", "start_gantry", "distance_board_100"])
+def test_signs_have_no_host_polygon_in_their_plane(name):
+    # Matt: signs flickered at distance, z-fighting the faces they sit on. Each sign
+    # now replaces the host's front face, so no host triangle shares its plane.
+    for low in (False, True):
+        model_name = f"{name} low={low}"
+        model = build_model(name, low=low)
+        signs = [m for m in model.meshes if m.uv_space == "panel"]
+        # Low variants keep their sign too: it must not vanish when the LOD switches.
+        assert signs or "gantry" in name, model_name
+        for sign in signs:
+            assert _near_sign_plane(model, sign) == [], model_name

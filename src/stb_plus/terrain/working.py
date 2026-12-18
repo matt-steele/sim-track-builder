@@ -4,7 +4,8 @@ The terrain mesh is coarse by design (rings 10 m apart near the track, hundreds 
 out), but land is shaped at a finer scale. The working grid holds the whole ground
 (the editor's and the terrain round it) as a square raster a few metres to the
 cell, runs erosion over it (`erosion`), and hands the change back to the mesh's
-vertices. It also keeps what the water did (the flow), for paint and scatter.
+vertices. It also keeps what the water did (the flow), and where the rock stands bare
+and where debris lies (`cliffs`), for paint and scatter.
 
 Erosion is masked: nothing inside the border (the editor's ground and its physics
 never move), growing from zero over `FADE_IN_M` outside it so the seam stays exact,
@@ -19,6 +20,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from stb_plus.terrain.cliffs import cliff_faces
 from stb_plus.terrain.erosion import ErosionOptions, erode
 from stb_plus.terrain.heights import smoothstep
 from stb_plus.terrain.paint import MacroFrame, outside_distance
@@ -36,6 +38,8 @@ UNTIL_M = 420.0
 """Distance from the border where erosion starts to fade (the rings coarsen), metres."""
 FADE_OUT_M = 300.0
 """Distance over which erosion fades out past `UNTIL_M`, metres."""
+HALF = 0.5
+"""Mask value from which a cell counts as cliff or scree in the report."""
 MARGIN_M = 2.0 * CELL_M
 """Extra reach of the grid past the erosion's, metres, so its edge cells never change
 (points beyond the grid read the edge cell)."""
@@ -51,6 +55,9 @@ class WorkingGrid:
         eroded: (side, side) heights after erosion, metres.
         flow: (side, side) 0..1 how much water ran through each cell.
         mask: (side, side) 0..1 how far each cell was allowed to change.
+        cliff: (side, side) 0..1 bare rock: ground too steep to hold soil, faces and
+            ledges not buried by debris (the editor's steep ground too, unmoved).
+        scree: (side, side) 0..1 debris fallen from the faces.
 
     """
 
@@ -59,6 +66,8 @@ class WorkingGrid:
     eroded: np.ndarray = field(repr=False)
     flow: np.ndarray = field(repr=False)
     mask: np.ndarray = field(repr=False)
+    cliff: np.ndarray = field(repr=False)
+    scree: np.ndarray = field(repr=False)
 
     @property
     def cell_m(self) -> float:
@@ -70,14 +79,17 @@ class WorkingGrid:
         return sample_grid(self.eroded - self.base, self.frame, x, z)
 
     def summary(self) -> dict[str, float | int]:
-        """The grid in the report: its size, cell, and the deepest cut and fill."""
+        """The grid in the report: its size, cell, the deepest cut and fill, cliffs and scree."""
         change = self.eroded - self.base
+        hectares = self.cell_m * self.cell_m / 1e4
         return {
             "side": int(self.base.shape[0]),
             "cellM": round(self.cell_m, 2),
             "deepestCutM": round(float(-change.min()), 2),
             "highestFillM": round(float(change.max()), 2),
             "erodedShare": round(float((np.abs(change) > 0.05).mean()), 3),
+            "cliffHa": round(float((self.cliff > HALF).sum()) * hectares, 2),
+            "screeHa": round(float((self.scree > HALF).sum()) * hectares, 2),
         }
 
 
@@ -121,4 +133,5 @@ def working_grid(
     base = push_pull(*splat(frame, side, points))
     mask = erosion_mask(frame, side, hull)
     result = erode(base, cell, mask, options)
-    return WorkingGrid(frame, base, result.heights, result.flow, mask)
+    rock = cliff_faces(result.heights, cell, mask, options)
+    return WorkingGrid(frame, base, rock.heights, result.flow, mask, rock.cliff, rock.scree)

@@ -9,7 +9,17 @@ from __future__ import annotations
 
 import numpy as np
 
-from stb_plus.library.mesh import PropMesh, Upright, box, circle, merged, prism, sign_quad
+from stb_plus.library.mesh import (
+    FRONT_FACE,
+    PropMesh,
+    Upright,
+    box,
+    circle,
+    front_around,
+    merged,
+    prism,
+    sign_quad,
+)
 from stb_plus.library.props_track import BLACK, CLADDING, CONCRETE, SIGN_HOARDING, STEEL, WHITE
 
 SEATS = "prop_seat_blue"
@@ -58,12 +68,21 @@ def start_gantry(span_m: float = 16.0, low: bool = False, drop_m: float = 0.0) -
     parts = []
     for x in (-half, half):
         parts += box((0.6, top + drop_m, 0.6), (x, (top - drop_m) / 2.0, 0.0), STEEL)
-    parts += box((2 * half + 0.6, GANTRY_BEAM_M, 0.5), (0.0, beam_y, 0.0), WHITE)
+    beam_w = 2 * half + 0.6
+    if low:
+        parts += box((beam_w, GANTRY_BEAM_M, 0.5), (0.0, beam_y, 0.0), WHITE)
+    else:
+        # The sponsor panels replace the beam's front where they sit: no overlapping faces.
+        parts += box((beam_w, GANTRY_BEAM_M, 0.5), (0.0, beam_y, 0.0), WHITE, omit=(FRONT_FACE,))
+        face = ((-beam_w / 2.0, beam_w / 2.0), (top - GANTRY_BEAM_M, top), -0.25)
+        parts += front_around(
+            face, [_panel_hole(x, beam_y, half - 2.0) for x in _panel_xs(half)], WHITE
+        )
     parts += box((2.4, 1.0, 0.25), (0.0, GANTRY_CLEARANCE_M - 0.5, -0.1), BLACK)
     if low:
         return merged(parts)
     # Step 2: hoarding panels either side of the lights, and two lenses per light column.
-    for x in (-half / 2.0 - 1.0, half / 2.0 + 1.0):
+    for x in _panel_xs(half):
         parts += _front_panel(x, beam_y, half - 2.0)
     for column in range(LIGHT_COLUMNS):
         x = (column - (LIGHT_COLUMNS - 1) / 2.0) * 0.42
@@ -102,4 +121,16 @@ def grandstand(width_m: float = 20.0, rows: int = 12, low: bool = False) -> list
 
 def _front_panel(x: float, y: float, length: float) -> list[PropMesh]:
     """A sponsor panel on the gantry beam's front, centred at `x`, `y`, `length` wide."""
-    return [sign_quad((length, 0.9), (x, y, -0.26), SIGN_HOARDING)]
+    return [sign_quad((length, 0.9), (x, y, -0.25), SIGN_HOARDING)]
+
+
+def _panel_xs(half: float) -> tuple[float, float]:
+    """Centres (x) of the two sponsor panels either side of the lights."""
+    return (-half / 2.0 - 1.0, half / 2.0 + 1.0)
+
+
+def _panel_hole(
+    x: float, y: float, length: float
+) -> tuple[tuple[float, float], tuple[float, float]]:
+    """The beam-front hole a sponsor panel at `x`, `y`, `length` wide fills (x and y ranges)."""
+    return ((x - length / 2.0, x + length / 2.0), (y - 0.45, y + 0.45))
