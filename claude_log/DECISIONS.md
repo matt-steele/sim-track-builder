@@ -1341,3 +1341,6 @@ Done when: while a wall end is dragged, the map highlights the stretch of road i
 
 - **2026-12-18, "1 foot" means the inside-edge radius (Matt's pick of three).** The tightest corner has a one foot inside edge: centreline radius is half the width plus 0.3048 m. Alternatives: a one foot centreline radius (folds the inside edge on any road 5 m or wider) or a width-dependent minimum. Why: the road stays valid for the mesh and AC export.
 - **2026-12-18, extend `tightness` past 1 instead of remapping 0 to 1.** Saved hairpins keep their radius and geometry; only values above 1 are new. Older builds clamp those to the hairpin. The old fold limit (1.5 half widths) still applies up to tightness 1, so saved corners build as before; above 1 the limit is the one foot inside edge. Cost: the slider jumps in effective radius when dragged across the hairpin on roads over about 4 m wide.
+## Track layout: group global settings into sections
+
+- 2026-12-18: Split the Track panel's bridge/tunnel list into a Bridge section and a Tunnel section (by the `tunnel` name prefix in the GDScript panel) and put the all-widths row under a Track width section, each under a divider. Alternatives: split the lists in the Rust extension (more code across the bridge for a layout concern). Why: pure presentation, the setter and undo stay unchanged.
