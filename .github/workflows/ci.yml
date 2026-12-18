@@ -36,9 +36,8 @@ jobs:
           path: .blender/*.tar.xz
           key: blender-${{ hashFiles('scripts/blender/pins.env') }}-linux-x64
       - name: All gates
-        # why: the scene-export test runs as its own parallel job (scene-export below).
-        env:
-          STB_PLUS_SKIP_SCENE_EXPORT: "1"
+        # why: the scene-export test runs as its own parallel job (scene-export below),
+        # and check-all leaves it out unless STB_PLUS_SCENE_EXPORT is set.
         run: scripts/check-all.sh
 
   scene-export:
@@ -81,7 +80,7 @@ jobs:
       - name: Install
         run: python -m pip install -e ".[dev]"
       - name: Tests
-        run: python -m pytest
+        run: python -m pytest -n auto
 
   tests-oldest-python:
     name: Tests (Python 3.11)
@@ -95,7 +94,7 @@ jobs:
       - name: Install
         run: python -m pip install -e ".[dev]"
       - name: Tests
-        run: python -m pytest
+        run: python -m pytest -n auto
 
   blender-build:
     name: Blender build (Linux)

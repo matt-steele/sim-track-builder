@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the tests that need Blender (tests/blender/) inside the pinned headless Blender.
 #   scripts/blender/test.sh [PYTEST ARGS...]
+# Name test files (tests/blender/test_x.py) to run only those; with none named, all run.
 # pytest is installed once into .blender/pytest-site/ (pure Python, so any host pip will
 # do); Blender's own Python and numpy run the tests. BLENDER may name the binary.
 set -euo pipefail
