@@ -1,5 +1,7 @@
 """Ground materials, textures and the one-call paint job (T-79, T-82; FR-8, FR-9, FR-13)."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -153,3 +155,18 @@ def test_paint_without_an_editor_ground_paints_the_terrain_alone():
     paint = paint_terrain(terrain, default_terrain_look(), [ground], side=8)
     assert paint.editor is None
     assert paint.uvs.max() <= 1.0
+
+
+def test_the_relief_normal_map_is_baked_only_when_it_is_asked_for():
+    ground = sheet((0.0, 40.0, -40.0, 0.0), 4)
+    terrain = build_terrain([ground], TerrainSources())
+    paint = paint_terrain(terrain, default_terrain_look(), [ground], side=8)
+    assert terrain.work is not None
+    assert "relief_normal" not in vars(paint)
+    baked = paint.relief_normal
+    assert baked is not None
+    assert baked.shape == (8, 8, 4)
+    assert paint.relief_normal is baked
+    flat = paint_terrain(replace(terrain, work=None), default_terrain_look(), [ground], side=8)
+    assert flat.relief is None
+    assert flat.relief_normal is None

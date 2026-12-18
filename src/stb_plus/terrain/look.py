@@ -14,6 +14,7 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
+from functools import cached_property
 
 import numpy as np
 
@@ -44,6 +45,7 @@ from stb_plus.terrain.normal_bake import bake_relief_normal
 from stb_plus.terrain.paint import MacroFrame, square_frame
 from stb_plus.terrain.relief import ground_relief, surface_samples
 from stb_plus.terrain.work_masks import on_landform, work_masks
+from stb_plus.terrain.working import WorkingGrid
 
 
 @dataclass(frozen=True)
@@ -74,8 +76,8 @@ class TerrainPaint:
         textures: the textures it adds to the kn5 (the shared layers included).
         pack: the style pack the land layers come from (its licence ships too).
         editor: the editor's ground restyled to match, or None without one.
-        relief_normal: uint8 (side, side, 4) baked normal map of the relief the mesh
-            lost (`normal_bake`), at the UVs; None when the terrain was not eroded.
+        relief: what the relief normal map is baked from (the eroded working grid
+            and samples of the built meshes); None when the terrain was not eroded.
 
     """
 
@@ -86,7 +88,20 @@ class TerrainPaint:
     textures: list[Texture] = field(repr=False)
     pack: StylePack = field(repr=False)
     editor: EditorPaint | None = field(default=None, repr=False)
-    relief_normal: np.ndarray | None = field(default=None, repr=False)
+    relief: tuple[WorkingGrid, np.ndarray] | None = field(default=None, repr=False)
+
+    @cached_property
+    def relief_normal(self) -> np.ndarray | None:
+        """uint8 (side, side, 4) normal map of the relief the mesh lost, at the UVs.
+
+        Baked on first use (`normal_bake`), so a build that never draws it (the plain
+        export: the kn5 has no slot for it yet) never pays for it. None when the
+        terrain was not eroded.
+        """
+        if self.relief is None:
+            return None
+        work, points = self.relief
+        return bake_relief_normal(work, points, self.frame, self.mask.shape[0])
 
 
 def terrain_frame(points_xz: np.ndarray, anchor: MacroFrame | None, tile_m: float) -> MacroFrame:
@@ -146,12 +161,10 @@ def paint_terrain(
             look.editor.model,
         )
     uvs = frame.uv(xz[:, 0], xz[:, 1])
-    # Step 4: the relief the mesh lost, baked as a normal map at the terrain's UVs.
-    baked = None
-    if terrain.work is not None:
-        baked = bake_relief_normal(terrain.work, points, frame, side)
+    # Step 4: what the relief normal map is baked from, kept for whoever draws it.
+    lost = (terrain.work, points) if terrain.work is not None else None
     return TerrainPaint(
-        frame, uvs, mask, material, textures + shared_textures(look), look.pack, editor, baked
+        frame, uvs, mask, material, textures + shared_textures(look), look.pack, editor, lost
     )
 
 
