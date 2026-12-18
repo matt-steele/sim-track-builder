@@ -12,8 +12,8 @@ use stb_core::scene::{
 };
 use stb_core::shading::{TrackShading, photo_land_shading, shading_of, surface_shading};
 use stb_core::site_photo::{LandClass, detail_side};
-use stb_core::texture::GroundMaterial;
 use stb_core::texture::Image;
+use stb_core::texture::{GroundLook, GroundMaterial};
 use stb_core::wall::WallKind;
 
 /// The preview part name for the road (the pit lane draws with it).
@@ -92,7 +92,7 @@ pub fn part_shading(part: &str) -> Option<TrackShading> {
 pub fn ground_texture_names() -> Vec<&'static str> {
     SurfaceTexture::ALL
         .into_iter()
-        .filter(|k| k.ground_for(GroundMaterial::Scrub) != GroundMaterial::default())
+        .filter(|k| k.ground_for(GroundMaterial::Scrub.into()) != GroundLook::default())
         .map(SurfaceTexture::file_name)
         .collect()
 }
@@ -109,13 +109,13 @@ pub fn photo_land_textures() -> Vec<(&'static str, String)> {
 /// (T-043) is the exception: it has its own fixed size and is made once for both.
 #[must_use]
 pub fn texture_image(name: &str, side: u32) -> Option<Image> {
-    texture_image_on(name, side, GroundMaterial::default())
+    texture_image_on(name, side, GroundLook::default())
 }
 
 /// [`texture_image`] with the land showing `ground` (T-216): only the grass textures
 /// follow it.
 #[must_use]
-pub fn texture_image_on(name: &str, side: u32, ground: GroundMaterial) -> Option<Image> {
+pub fn texture_image_on(name: &str, side: u32, ground: GroundLook) -> Option<Image> {
     if name == TREE_TEXTURE {
         return Some(tree_atlas_image().clone());
     }

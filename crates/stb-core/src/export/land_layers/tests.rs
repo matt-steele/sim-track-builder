@@ -76,7 +76,11 @@ fn a_site_photo_brings_three_extra_detail_layers_and_a_mask_of_its_own() {
         ["land_dirt.dds", "land_scrub.dds", "land_gravel.dds"]
     );
     // The photo's mask is bigger than the plain one-block fill.
-    let plain = layer_textures_for(16, layers.road_macro.clone(), GroundMaterial::SitePhoto);
+    let plain = layer_textures_for(
+        16,
+        layers.road_macro.clone(),
+        GroundMaterial::SitePhoto.into(),
+    );
     assert_eq!(plain.land_mask.name, layers.land_mask.name);
     assert!(layers.land_mask.data.len() >= plain.land_mask.data.len());
 }

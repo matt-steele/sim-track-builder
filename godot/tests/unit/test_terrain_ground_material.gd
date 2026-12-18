@@ -30,6 +30,36 @@ func test_picking_sets_the_tracks_material_and_reports_success() -> void:
 	check(errors == [""], "errors %s" % [errors])
 
 
+func test_the_colour_button_shows_the_materials_own_colour_until_one_is_picked() -> void:
+	var errors: Array[String] = []
+	var section := _section(errors)
+	check(section.colour_button.color == Color.html(section.session.ground_colour()), "own colour shown")
+	check(section.colour_reset.disabled, "reset waits for a pick")
+	check(section.apply_colour(Color.html("336699")), "refused: %s" % [errors])
+	check(section.session.ground_look() == "lawn#336699", "look %s" % section.session.ground_look())
+	section.refresh()
+	check(section.colour_button.color == Color.html("336699"), "pick shown")
+	check(not section.colour_reset.disabled, "reset available")
+	check(section.reset_colour(), "reset refused")
+	check(not section.session.ground_colour_is_picked(), "still picked")
+	check(section.colour_reset.disabled, "reset waits again")
+
+
+func test_the_colour_button_stays_on_for_a_tarmac_ground() -> void:
+	var errors: Array[String] = []
+	var section := _section(errors)
+	section.session.set_ground_material("tarmac")
+	section.refresh()
+	check(not section.colour_button.disabled, "tarmac can be coloured")
+	check(section.session.ground_look() == "tarmac", "look")
+
+
+func test_a_bad_colour_is_refused_by_the_core() -> void:
+	var errors: Array[String] = []
+	var section := _section(errors)
+	check(section.session.set_ground_colour("blue") != "", "bad colour accepted")
+
+
 func test_refresh_shows_the_tracks_material() -> void:
 	var errors: Array[String] = []
 	var section := _section(errors)

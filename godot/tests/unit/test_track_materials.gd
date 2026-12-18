@@ -214,6 +214,8 @@ func test_set_ground_swaps_the_land_texture_on_built_materials() -> void:
 	var after: Texture2D = land.get_shader_parameter(uniform)
 	check(after != before, "texture was not replaced")
 	check(not made.set_ground("dry_dirt"), "same ground reported as a change")
+	check(made.set_ground("dry_dirt#336699"), "a picked colour is a change")
+	check(TrackShaders.texture_rgba_on("grass.dds", TEST_SIDE, "dry_dirt#336699")["rgba"] != TrackShaders.texture_rgba_on("grass.dds", TEST_SIDE, "dry_dirt")["rgba"], "colour changes the grass")
 	# A texture that does not follow the ground is kept.
 	var road: Material = made.for_part(TrackShaders.road_part())
 	check(road is ShaderMaterial, "road material")

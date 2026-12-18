@@ -3,7 +3,7 @@
 //! user's own site photo (T-218), whose colour comes from the photo and whose detail is
 //! the lawn's pattern in grey (T-241).
 
-use super::library::LibraryTexture;
+use super::library::{LibraryTexture, tint_to};
 use super::{Image, flatten, neutral};
 use crate::scene::Surface;
 
@@ -103,11 +103,118 @@ impl GroundMaterial {
         }
     }
 
+    /// The material's own average colour, which the picker shows until a colour is
+    /// picked: the mean of its detail image.
+    #[must_use]
+    pub fn average_colour(self) -> [u8; 3] {
+        // Step 1: sum each colour channel over a small copy of the detail.
+        let image = self.detail(AVERAGE_SIDE);
+        let pixels = (image.rgba().len() / 4) as u64;
+        let mut sums = [0u64; 3];
+        for pixel in image.rgba().chunks_exact(4) {
+            for (sum, byte) in sums.iter_mut().zip(pixel) {
+                *sum += u64::from(*byte);
+            }
+        }
+        // Step 2: the mean of each channel.
+        sums.map(|sum| u8::try_from(sum / pixels.max(1)).unwrap_or(u8::MAX))
+    }
+
     /// Whether the material takes its colour from the track's background photo.
     #[must_use]
     pub fn needs_photo(self) -> bool {
         self == Self::SitePhoto
     }
+}
+
+/// Side of the small detail image the average colour is taken from, pixels.
+const AVERAGE_SIDE: u32 = 32;
+/// The separator between a material's id and its colour in a [`GroundLook::key`].
+const KEY_COLOUR_MARK: char = '#';
+/// Hex digits in a colour (`rrggbb`).
+const HEX_DIGITS: usize = 6;
+/// The radix of a hex digit.
+const HEX_RADIX: u32 = 16;
+
+/// What the land looks like: a ground material, and optionally the average colour the
+/// user picked for it (the material's own detail tinted to that colour). The photo
+/// material ignores the colour, because the photo brings its own.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct GroundLook {
+    /// The material.
+    pub material: GroundMaterial,
+    /// The picked average colour, or `None` for the material's own.
+    pub colour: Option<[u8; 3]>,
+}
+
+impl From<GroundMaterial> for GroundLook {
+    fn from(material: GroundMaterial) -> Self {
+        Self {
+            material,
+            colour: None,
+        }
+    }
+}
+
+impl GroundLook {
+    /// The material with `colour` as its picked average colour.
+    #[must_use]
+    pub fn new(material: GroundMaterial, colour: Option<[u8; 3]>) -> Self {
+        Self { material, colour }
+    }
+
+    /// The look's detail image, `side` pixels square: the material's, moved to the
+    /// picked colour unless the material takes its colour from the photo.
+    #[must_use]
+    pub fn detail(self, side: u32) -> Image {
+        let image = self.material.detail(side);
+        match self.colour {
+            Some(colour) if !self.material.needs_photo() => tint_to(&image, colour.map(f32::from)),
+            _ => image,
+        }
+    }
+
+    /// The look as one string the preview passes round: the material's id, then `#rrggbb`
+    /// when a colour is picked (`tarmac#808080`).
+    #[must_use]
+    pub fn key(self) -> String {
+        match self.colour {
+            Some([r, g, b]) => format!(
+                "{}{KEY_COLOUR_MARK}{r:02x}{g:02x}{b:02x}",
+                self.material.id()
+            ),
+            None => self.material.id().to_owned(),
+        }
+    }
+
+    /// The look a [`Self::key`] names; an unknown material is the lawn and a colour that
+    /// is not six hex digits is none.
+    #[must_use]
+    pub fn from_key(key: &str) -> Self {
+        let (id, hex) = key.split_once(KEY_COLOUR_MARK).unwrap_or((key, ""));
+        Self::new(
+            GroundMaterial::from_id(id).unwrap_or_default(),
+            parse_hex(hex),
+        )
+    }
+}
+
+/// The colour written as six hex digits (`808080`), or `None` for anything else.
+#[must_use]
+pub fn parse_hex(text: &str) -> Option<[u8; 3]> {
+    // Step 1: exactly six ASCII hex digits.
+    if text.len() != HEX_DIGITS || !text.chars().all(|c| c.is_digit(HEX_RADIX)) {
+        return None;
+    }
+    // Step 2: two digits a channel.
+    let channel = |i: usize| u8::from_str_radix(&text[i * 2..i * 2 + 2], HEX_RADIX).ok();
+    Some([channel(0)?, channel(1)?, channel(2)?])
+}
+
+/// The colour as six lower-case hex digits (`808080`).
+#[must_use]
+pub fn hex_of(colour: [u8; 3]) -> String {
+    format!("{:02x}{:02x}{:02x}", colour[0], colour[1], colour[2])
 }
 
 #[cfg(test)]

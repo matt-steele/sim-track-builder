@@ -152,3 +152,43 @@ fn the_site_photo_choice_survives_save_and_open() {
     assert_eq!(reopened.ground_material(), GroundMaterial::SitePhoto);
     assert!(reopened.site_photo().is_some());
 }
+
+#[test]
+fn take_colour_reads_six_hex_digits_and_leaves_anything_else_as_an_extra() {
+    let mut extras = Map::new();
+    extras.insert(GROUND_COLOUR_FIELD.to_owned(), json!("102030"));
+    assert_eq!(take_ground_colour(&mut extras), Some([16, 32, 48]));
+    assert!(!extras.contains_key(GROUND_COLOUR_FIELD));
+    assert_eq!(take_ground_colour(&mut Map::new()), None);
+    for bad in [json!("12"), json!(7)] {
+        let mut extras = Map::new();
+        extras.insert(GROUND_COLOUR_FIELD.to_owned(), bad.clone());
+        assert_eq!(take_ground_colour(&mut extras), None);
+        assert_eq!(extras[GROUND_COLOUR_FIELD], bad);
+    }
+}
+
+#[test]
+fn a_picked_colour_saves_exports_and_clears_with_one_undo_step() {
+    let mut ed = Editor::default();
+    ed.open(document(), 0).unwrap();
+    assert_eq!(ed.document().ground_colour(), None);
+    // Picks close together are one undo step.
+    ed.set_ground_colour(Some([1, 2, 3]), 10).unwrap();
+    ed.set_ground_colour(Some([9, 8, 7]), 20).unwrap();
+    assert_eq!(ed.document().ground_colour(), Some([9, 8, 7]));
+    // It is saved, reopened and carried to the export.
+    let text = ed.document().to_file_text("t", "2026-12-18T00:00:00Z");
+    let reopened = open_file(&text).unwrap();
+    assert_eq!(reopened.ground_colour(), Some([9, 8, 7]));
+    let spec = reopened.with_ground_material(ExportSpec::new("t"));
+    assert_eq!(spec.ground_look().colour, Some([9, 8, 7]));
+    // An untouched track writes no field; clearing goes back to the material's own.
+    assert!(ed.undo());
+    assert_eq!(ed.document().ground_colour(), None);
+    assert!(
+        !ed.document()
+            .to_file_text("t", "x")
+            .contains(GROUND_COLOUR_FIELD)
+    );
+}

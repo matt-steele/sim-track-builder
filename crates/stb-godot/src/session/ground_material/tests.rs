@@ -29,3 +29,23 @@ fn the_options_list_every_material_with_a_label() {
             .all(|(id, label, _)| !id.is_empty() && !label.is_empty())
     );
 }
+
+#[test]
+fn a_picked_colour_shows_in_the_look_and_clears_to_the_materials_own() {
+    let mut session = Session::default();
+    assert!(!session.ground_colour_is_picked());
+    assert_eq!(session.ground_look_key(), "lawn");
+    let own = session.ground_colour_shown();
+    assert_eq!(own.len(), 6);
+    // A pick shows as itself and joins the key the preview follows.
+    session.set_ground_colour_hex("336699").unwrap();
+    assert!(session.ground_colour_is_picked());
+    assert_eq!(session.ground_colour_shown(), "336699");
+    assert_eq!(session.ground_look_key(), "lawn#336699");
+    // Bad text is refused and changes nothing; empty goes back to the material's own.
+    assert!(session.set_ground_colour_hex("blue").is_err());
+    assert_eq!(session.ground_colour_shown(), "336699");
+    session.set_ground_colour_hex("").unwrap();
+    assert_eq!(session.ground_colour_shown(), own);
+    assert_eq!(session.ground_look_key(), "lawn");
+}
