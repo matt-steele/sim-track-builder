@@ -17,6 +17,7 @@ from stb_plus.build import (
     physics_meshes,
     prepare,
     with_edges,
+    with_kerbs,
 )
 from stb_plus.build.edge_check import cover_problems
 from stb_plus.build.edge_look import (
@@ -25,13 +26,13 @@ from stb_plus.build.edge_look import (
     edge_material,
     edge_textures,
     textured,
-    tile_m,
 )
 from stb_plus.build.edge_mesh import EdgeMesh
 from stb_plus.build.edges import covered_kerbs, covered_walls, uncovered_area
 from stb_plus.build.kn5_export import PolishedModel
 from stb_plus.core import SurfaceIndex, load_package, open_source, read_kn5
 from stb_plus.core.source import FolderSource
+from test_build_kerbs import with_scene_kerbs
 from test_build_kn5_export import _document
 
 MATERIALS = ("road", "kerb", "wall_concrete")
@@ -78,28 +79,36 @@ def _edge_document():
     return document
 
 
+def test_prepare_plans_kerbs_that_only_the_scene_builds(tmp_path):
+    edges = prepare(_edge_document(), _package(tmp_path)).edges
+    # The kerb is a frame for the .blend's kerb group: no mesh, no report, nothing hidden yet.
+    assert [m.name for m in edges.meshes] == ["polish_barrier_w1_0"]
+    assert [f.element for f in edges.kerb_plan.frames] == ["k1"]
+    assert edges.kerbs is None
+    assert with_kerbs(replace(edges, kerb_plan=None), [], []) == replace(edges, kerb_plan=None)
+
+
 def test_prepare_builds_kerbs_and_barriers_and_names_what_they_cover(tmp_path):
-    plan = prepare(_edge_document(), _package(tmp_path))
+    package = _package(tmp_path)
+    plan = with_scene_kerbs(prepare(_edge_document(), package), package)
     edges = plan.edges
-    assert [m.name for m in edges.meshes] == ["polish_kerb_k1_0", "polish_barrier_w1_0"]
+    assert [m.name for m in edges.meshes] == ["polish_barrier_w1_0", "polish_kerb_k1_0"]
     assert edges.kerbs.passed
     assert edges.barriers.passed
     # The kerb covers only part of its 10 m physics strip, the wall only part of its own.
     assert edges.hidden == ()
     assert edges.problems() == []
     objects = edge_objects(plan)
-    assert [o.tags["stb_material"] for o in objects] == ["polish_kerb", "polish_concrete"]
-    assert objects[0].vertices[:, 2].max() == pytest.approx(0.0, abs=1e-9)  # Blender z up
-    # T-36: UVs scaled to the pack: the kerb's v is the distance along over its 2 m tile.
+    assert [o.tags["stb_material"] for o in objects] == ["polish_concrete", "polish_kerb"]
+    assert objects[1].vertices[:, 2].max() == pytest.approx(0.0, abs=1e-9)  # Blender z up
     assert edges.look is not None
-    assert edges.meshes[0].uvs[:, 1].max() == pytest.approx(6.0 / tile_m(edges.look, "polish_kerb"))
 
 
 def test_physics_the_edges_cover_is_hidden(tmp_path):
     short_kerb = replace(KERB, name="2KERB1")
     short_kerb.positions = [[1, 0, 3.0], [7, 0, 3.0], [7, 0, 1.8], [1, 0, 1.8]]
     package = _package(tmp_path, extra=[short_kerb, _wall_spec("2WALL1", x=(1, 7))])
-    plan = prepare(_edge_document(), package)
+    plan = with_scene_kerbs(prepare(_edge_document(), package), package)
     assert plan.edges.hidden == ("2KERB1", "2WALL1")
 
 
@@ -117,7 +126,8 @@ def test_kerbs_without_kerb_physics_are_not_built(tmp_path):
     package = load_package(FolderSource(write_folder(tmp_path / "demo", files)))
     document = _edge_document()
     del document["walls"]
-    assert prepare(document, package).edges.meshes == []
+    edges = prepare(document, package).edges
+    assert (edges.meshes, edges.kerb_plan, edges.look) == ([], None, None)
 
 
 def test_failed_fits_are_problems():
@@ -130,7 +140,7 @@ def test_failed_fits_are_problems():
 
 def test_uncovered_area_measures_the_triangles_left_bare(tmp_path):
     package = _package(tmp_path)
-    plan = prepare(_edge_document(), package)
+    plan = with_scene_kerbs(prepare(_edge_document(), package), package)
     (kerb,) = [m for m in physics_meshes(package) if m.surface == "KERB"]
     kerbs = [m for m in plan.edges.meshes if m.name.startswith("polish_kerb_")]
     assert covered_kerbs(kerbs, [kerb]) == []
@@ -144,7 +154,8 @@ def test_uncovered_area_measures_the_triangles_left_bare(tmp_path):
 
 def _written(tmp_path, document, package):
     source = FolderSource(tmp_path / "demo")
-    report = export_package(prepare(document, package), package, source, tmp_path / "out")
+    plan = with_scene_kerbs(prepare(document, package), package)
+    report = export_package(plan, package, source, tmp_path / "out")
     return report, load_package(open_source(report.folder))
 
 
@@ -160,8 +171,8 @@ def test_export_adds_the_edge_group_with_the_pack_materials(tmp_path):
     group = kn5.root.children[-1]
     assert group.name == EDGE_GROUP
     assert [kn5.materials[c.mesh.material_id].name for c in group.children] == [
-        "polish_kerb",
         "polish_concrete",
+        "polish_kerb",
     ]
     # Appended after the editor's materials and the road's, with their four textures.
     assert [m.name for m in kn5.materials[: len(MATERIALS)]] == list(MATERIALS)

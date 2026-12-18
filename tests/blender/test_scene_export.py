@@ -1,10 +1,10 @@
 """The Blender build writes its package from the saved .blend's Game collection, and that
-package is byte-identical to the one `stb-plus export` writes without Blender.
+package is byte-identical to the plan export given what only the scene makes.
 
 Runs in the pinned headless Blender only (`scripts/blender/test.sh`). Every fixture with
-a document is built twice: without the AO bake against `stb-plus export`, and with it
-against the in-memory plan export given the AO and the road's baked slots read back
-from the saved `.blend`.
+a document is built twice, without the AO bake and with it, and compared with the
+in-memory plan export given the kerbs the kerb node group built (and, when baked, the
+AO and the baked slots and normal maps) read back from the saved `.blend`.
 """
 
 from __future__ import annotations
@@ -27,15 +27,17 @@ from stb_plus.blender.bake_stage import HIGH_TAG, MATERIAL_TAG
 from stb_plus.blender.bake_terrain import TERRAIN_SCOPE
 from stb_plus.blender.game import GAME
 from stb_plus.blender.game_read import game_models
+from stb_plus.blender.kerbs import read_kerbs
 from stb_plus.blender.materials import ROAD_SHADER
 from stb_plus.build import (
     BuildChoices,
-    ExportOptions,
+    BuildPlan,
     compose_package,
-    export_track,
+    physics_meshes,
     planned,
     road_look,
     terrain_sources,
+    with_kerbs,
     write_package,
 )
 from stb_plus.core import load_package, open_source, write_kn5
@@ -82,12 +84,18 @@ def test_the_scene_package_is_byte_identical_to_the_plan_package(
 ) -> None:
     blend = tmp_path / "scene" / "track.blend"
     report = _built(document, blend, bake=False)
-    # The plan path, with the same terrain sources the build used.
-    package = next(document.parent.glob("*_ac.zip"))
+    # The plan path, with the same terrain sources the build used and the scene's kerbs.
+    bpy.ops.wm.open_mainfile(filepath=str(blend))
+    package_path = next(document.parent.glob("*_ac.zip"))
     data = json.loads(document.read_text(encoding="utf-8"))
-    sources = terrain_sources(data, document.parent, None)
-    plain = export_track(data, package, tmp_path / "plan", ExportOptions(terrain=sources))
-    assert plain["passed"]
+    source = open_source(package_path)
+    package = load_package(source)
+    plan = _scene_kerbs(
+        planned(data, package, BuildChoices(), terrain_sources(data, document.parent, None)),
+        package,
+    )
+    plan = replace(plan, look=road_look(plan, source))
+    assert write_package(compose_package(plan, package, source), tmp_path / "plan").passed
     track = report["trackId"]
     _same_package(blend.parent / track, tmp_path / "plan" / track, blend)
 
@@ -108,7 +116,7 @@ def test_the_baked_scene_package_is_byte_identical_to_the_plan_package(
     source = open_source(package_path)
     package = load_package(source)
     sources = terrain_sources(data, document.parent, None)
-    plan = planned(data, package, BuildChoices(), sources)
+    plan = _scene_kerbs(planned(data, package, BuildChoices(), sources), package)
     # The road's textures are its material's graph baked to slots, as the .blend holds them.
     baked = kept_slots(ROAD_SHADER)
     assert report["bake"]["road"] == {"shader": ROAD_SHADER, "side": baked["txDiffuse"].shape[0]}
@@ -130,6 +138,12 @@ def test_the_baked_scene_package_is_byte_identical_to_the_plan_package(
     assert write_package(composed.with_models(models), tmp_path / "plan").passed
     track = report["trackId"]
     _same_package(blend.parent / track, tmp_path / "plan" / track, blend)
+
+
+def _scene_kerbs(plan: BuildPlan, package: Any) -> BuildPlan:
+    """`plan` with the kerbs the open file's kerb objects build, as the build takes them."""
+    assert plan.edges is not None
+    return replace(plan, edges=with_kerbs(plan.edges, read_kerbs(), physics_meshes(package)))
 
 
 def _baked_normals() -> dict[str, np.ndarray]:

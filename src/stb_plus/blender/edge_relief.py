@@ -18,9 +18,10 @@ from typing import Any
 import bpy
 import numpy as np
 
-from stb_plus.bake import GroupInput
 from stb_plus.blender.bake_stage import MATERIAL_TAG, tag_low
 from stb_plus.blender.edges import material_for, pack_image
+from stb_plus.blender.node_math import SOCKETS, Socket, new_inputs, set_inputs
+from stb_plus.blender.node_math import math_node as _math
 from stb_plus.blender.objects import UV_LAYER, collection
 from stb_plus.build import (
     EDGE_MATERIALS,
@@ -37,18 +38,10 @@ TILE_DEPTH_M = -10000.0
 """Height the tiles sit at, far below any track, so they cast nothing on the road's bakes."""
 TILE_GAP_M = 10.0
 """Space between neighbouring tiles, metres."""
-SOCKETS = {"GEOMETRY": "NodeSocketGeometry", "INT": "NodeSocketInt", "VALUE": "NodeSocketFloat"}
-"""Blender socket type of each contract kind."""
-KINDS = {value: key for key, value in SOCKETS.items()}
-"""Contract kind of each Blender socket type."""
 GRAIN_DETAIL = 4.0
 """Octaves of the grain noise."""
 TAU = 2.0 * math.pi
-FLOAT_DIGITS = 6
-"""Decimals a socket's float values are read back to (they are stored in single precision)."""
-
-Socket = Any
-"""A node socket, or a number for an unlinked input."""
+"""One turn in radians: the relief's phases and the grain's torus go once round per tile."""
 
 
 def relief_group() -> bpy.types.NodeTree:
@@ -57,15 +50,7 @@ def relief_group() -> bpy.types.NodeTree:
     if found is not None:
         return found
     tree = bpy.data.node_groups.new(RELIEF_GROUP, "GeometryNodeTree")
-    for item in RELIEF_CONTRACT:
-        socket = tree.interface.new_socket(
-            item.name, in_out="INPUT", socket_type=SOCKETS[item.kind]
-        )
-        if item.default:
-            # why: an int socket refuses floats; its own type converts each value.
-            cast = type(socket.default_value)
-            socket.default_value = cast(item.default[0])
-            socket.min_value, socket.max_value = cast(item.low), cast(item.high)
+    new_inputs(tree, RELIEF_CONTRACT)
     tree.interface.new_socket("Geometry", in_out="OUTPUT", socket_type=SOCKETS["GEOMETRY"])
     _relief_nodes(tree)
     return tree
@@ -108,18 +93,6 @@ def _relief_nodes(tree: bpy.types.NodeTree) -> None:
     links.new(subdivide.outputs["Mesh"], move.inputs["Geometry"])
     links.new(offset.outputs["Vector"], move.inputs["Offset"])
     links.new(move.outputs["Geometry"], nodes.new("NodeGroupOutput").inputs["Geometry"])
-
-
-def _math(tree: bpy.types.NodeTree, operation: str, *values: Socket) -> Socket:
-    """The output of a math node doing `operation` on `values` (sockets or numbers)."""
-    node = tree.nodes.new("ShaderNodeMath")
-    node.operation = operation
-    for index, value in enumerate(values):
-        if isinstance(value, (int, float)):
-            node.inputs[index].default_value = float(value)
-        else:
-            tree.links.new(value, node.inputs[index])
-    return node.outputs["Value"]
 
 
 def _seam(tree: bpy.types.NodeTree, x: Socket, count: Socket) -> Socket:
@@ -168,25 +141,6 @@ def _grain(tree: bpy.types.NodeTree, uv: tuple[Socket, Socket], given: Any) -> S
     return _math(tree, "MULTIPLY", centred, _math(tree, "MULTIPLY", given["Grain Depth"], 2.0))
 
 
-def group_inputs(tree: bpy.types.NodeTree) -> tuple[GroupInput, ...]:
-    """The inputs a node group has, in the contract's terms (for the contract check)."""
-    found = []
-    for item in tree.interface.items_tree:
-        if item.item_type != "SOCKET" or item.in_out != "INPUT":
-            continue
-        kind = KINDS.get(item.socket_type, item.socket_type)
-        if kind == "GEOMETRY":
-            found.append(GroupInput(item.name, kind, 0.0, 0.0, ()))
-            continue
-        # why: Blender keeps float sockets in single precision (0.01 reads 0.00999...).
-        low, high, default = (
-            round(float(x), FLOAT_DIGITS)
-            for x in (item.min_value, item.max_value, item.default_value)
-        )
-        found.append(GroupInput(item.name, kind, low, high, (default,)))
-    return tuple(found)
-
-
 def relief_tile(
     material: str, size_m: float, slot: int, detail: EdgeDetail
 ) -> list[bpy.types.Object]:
@@ -201,12 +155,7 @@ def relief_tile(
     low, high = (_quad(f"stb_relief_{material}_{part}", size_m, where) for part in ("low", "high"))
     modifier = high.modifiers.new(RELIEF_GROUP, "NODES")
     modifier.node_group = relief_group()
-    by_name = {
-        i.name: i for i in modifier.node_group.interface.items_tree if i.item_type == "SOCKET"
-    }
-    for name, value in detail.values[material].items():
-        item = by_name[name]
-        getattr(modifier.properties.inputs, item.identifier).value = type(item.default_value)(value)
+    set_inputs(modifier, detail.values[material])
     low[MATERIAL_TAG] = material
     return [low, high]
 

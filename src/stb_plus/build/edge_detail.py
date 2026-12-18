@@ -114,12 +114,14 @@ def _deepest(values: dict[str, float]) -> float:
     return sum(abs(float(values.get(name, 0.0))) for name in depths)
 
 
-def contract_differences(found: tuple[GroupInput, ...]) -> list[str]:
-    """How the inputs `found` on a relief group differ from `RELIEF_CONTRACT`; empty if equal.
+def contract_differences(
+    found: tuple[GroupInput, ...], contract: tuple[GroupInput, ...] = RELIEF_CONTRACT
+) -> list[str]:
+    """How the inputs `found` on a node group differ from `contract`; empty if equal.
 
     One sentence per missing, extra or differing input, then one if the order differs.
     """
-    wanted = {item.name: item for item in RELIEF_CONTRACT}
+    wanted = {item.name: item for item in contract}
     have = {item.name: item for item in found}
     problems = [f"input {name} is missing" for name in wanted if name not in have]
     problems += [f"input {name} is not in the contract" for name in have if name not in wanted]
@@ -128,6 +130,6 @@ def contract_differences(found: tuple[GroupInput, ...]) -> list[str]:
         for name, item in wanted.items()
         if name in have and have[name] != item
     ]
-    if not problems and [i.name for i in found] != [i.name for i in RELIEF_CONTRACT]:
+    if not problems and [i.name for i in found] != [i.name for i in contract]:
         problems.append("inputs are out of order")
     return problems
