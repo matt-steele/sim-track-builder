@@ -93,5 +93,23 @@ func test_poll_waits_while_the_export_runs() -> void:
 	stub.busy = true
 	var runner := _runner(stub)
 	check(not runner.poll(), "still running")
-	stub.busy = false
-	check(not runner.poll(), "nothing running, nothing to report")
+
+
+func test_poll_says_so_when_another_export_replaced_it() -> void:
+	var stub := StubSession.new()
+	stub.result = {"ready": false, "ok": false, "message": "", "note": ""}
+	var runner := _runner(stub)
+	var seen: Array = []
+	runner.finished.connect(func(ok: bool, message: String) -> void: seen.append([ok, message]))
+	check(runner.poll(), "ended")
+	check(seen == [[false, PacketRunner.REPLACED_TEXT]], "replaced %s" % [seen])
+
+
+func test_run_refuses_while_another_export_runs() -> void:
+	var stub := StubSession.new()
+	stub.busy = true
+	var runner := _runner(stub)
+	var seen: Array = []
+	runner.finished.connect(func(ok: bool, message: String) -> void: seen.append([ok, message]))
+	check(not runner.run(_request()) and stub.asked.is_empty(), "not started")
+	check(seen == [[false, PacketRunner.BUSY_TEXT]], "busy %s" % [seen])

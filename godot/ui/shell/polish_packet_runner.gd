@@ -12,6 +12,10 @@ signal finished(ok: bool, message: String)
 const POLL_S := 0.05
 ## Status text when the packet was written. `%s` is the folder.
 const PACKET_DONE_TEXT := "Wrote the Blender packet to %s"
+## Reason given when another export took over the session's single export slot.
+const REPLACED_TEXT := "The polished export was replaced by another export."
+## Reason given when an export is already running.
+const BUSY_TEXT := "Another export is still running. Wait for it to finish."
 ## Reason given when the packet stage has no session to export from.
 const NO_SESSION_TEXT := "There is no track to export."
 
@@ -37,7 +41,10 @@ func run(request: RefCounted) -> bool:
 	var reason := unavailable_reason()
 	if reason.is_empty():
 		reason = request.problem()
-	# Step 2: queue the packet export; an empty reply means it was queued.
+	# Step 2: queue the packet export (the session has one export slot, so never
+	# replace a running export); an empty reply means it was queued.
+	if reason.is_empty() and session.export_busy():
+		reason = BUSY_TEXT
 	if reason.is_empty():
 		reason = session.start_blender_export(request.folder, track_id_source.call())
 	if not reason.is_empty():
@@ -51,12 +58,15 @@ func run(request: RefCounted) -> bool:
 
 ## Checks the running export once. Returns true when it ended (and `finished` was sent).
 func poll() -> bool:
-	# Step 1: not ready yet means check again shortly, unless nothing runs any more.
+	# Step 1: not ready yet means check again shortly; with nothing running, another
+	# export took our slot (and its result), so say so rather than stay silent.
 	var result: Dictionary = session.poll_export()
 	if not result["ready"]:
 		if session.export_busy():
 			_schedule_poll()
-		return false
+			return false
+		finished.emit(false, REPLACED_TEXT)
+		return true
 	# Step 2: remember the packet folder on success, then report either way.
 	var ok: bool = result["ok"]
 	var message: String = result["message"]
