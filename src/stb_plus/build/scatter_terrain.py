@@ -1,12 +1,12 @@
-"""Scatter on the terrain: once a build has terrain, the scatter is placed again on it.
+"""Scatter on the terrain: once a build has terrain, the scatter stands on it too.
 
-`prepare` places the scatter on the editor's ground alone, since the terrain is an
-option added afterwards (`prepare_terrain`). With terrain, the scatter is placed once
-more with the terrain mesh as further ground and the terrain's land cover (the
+`prepare` chooses the scatter on the editor's ground alone, since the terrain is an
+option added afterwards (`prepare_terrain`). With terrain, the scatter's site gains
+the terrain mesh as further ground and the terrain's land cover (the
 ingest artefact's WorldCover classes, or "no data" without one) weighting each kind's
 density by class, as the scatter pack's `classWeights` say. The pack is picked
 again with that land cover, so an untagged track's region follows its
-ground. Like the first placement (`track_dressing`), it keeps clear of the placed props'
+ground. Like the editor-ground site (`track_dressing`), it keeps clear of the placed props'
 footprints and off the service roads.
 
 The ground is painted with the same region's terrain pack, so a desert scatter
@@ -49,7 +49,11 @@ def terrain_extras(terrain: TerrainBuild) -> GroundExtras:
 
 
 def with_terrain_scatter(plan: BuildPlan, package: TrackPackage) -> BuildPlan:
-    """`plan` with its scatter placed again on the terrain too; unchanged without terrain."""
+    """`plan` with its scatter on the terrain too; unchanged without terrain.
+
+    A scatter not placed yet (`planned`, which places once at the end) gets the new
+    site and pack without being placed; a placed one is placed again on them.
+    """
     if plan.terrain is None:
         return plan
     # Step 1: the site with the terrain as further ground and its land cover.
@@ -63,11 +67,14 @@ def with_terrain_scatter(plan: BuildPlan, package: TrackPackage) -> BuildPlan:
         site = replace(site, walls=np.concatenate([site.walls, plan.props.placement.occupied]))
     # Step 3: the tree bands carry over; the region is picked again (tags still first,
     # then the terrain's land cover).
+    # A scatter not placed yet stays so (the build places it once, at the end).
     choice = plan.scatter.choice if plan.scatter is not None else None
+    deferred = plan.scatter is not None and not plan.scatter.placed
     if plan.scatter is not None:
         carried = plan.scatter.site
         site = replace(site, in_band=carried.in_band, band_mix=carried.band_mix)
-    return replace(plan, scatter=regional_scatter(choice.tags if choice else (), site))
+    tags = choice.tags if choice else ()
+    return replace(plan, scatter=regional_scatter(tags, site, deferred=deferred))
 
 
 def service_verges(plan: BuildPlan) -> Verges | None:

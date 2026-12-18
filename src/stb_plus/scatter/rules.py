@@ -75,6 +75,8 @@ class ScatterRule:
             terrain has that landform at full strength (`landforms`); empty leaves it.
         band_gain: factor on the band's density times its share of this rule's species
             (an understory thicker than the editor's thin shrub share has a gain over 1).
+        far_lod_out_m: when beyond `lod_out_m`, far cards (`lods.far_card`) draw from
+            `lod_out_m` out to this distance; 0 means none.
 
     """
 
@@ -98,6 +100,7 @@ class ScatterRule:
     species: tuple[str, ...] = ()
     band_gain: float = 1.0
     landform_weights: Weights = ()
+    far_lod_out_m: float = 0.0
 
     def weight_of(self, classes: np.ndarray) -> np.ndarray:
         """Density weight (n,) of each land-cover code in `classes`.
@@ -200,6 +203,7 @@ def _rule(entry: Any) -> ScatterRule:
         species=_species(entry, models),
         band_gain=_number(entry, "bandGain", 0.0, MAX_CLASS_WEIGHT) if "bandGain" in entry else 1.0,
         landform_weights=_landforms(entry),
+        far_lod_out_m=_number(entry, "farLodOutM", 0.0, math.inf) if "farLodOutM" in entry else 0.0,
     )
 
 

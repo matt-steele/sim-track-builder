@@ -109,10 +109,15 @@ def test_non_object_file_is_refused():
 
 
 def test_far_variants_start_where_their_near_groups_stop():
-    # T-39, FR-16: each _lod1 group takes over exactly where its near group stops,
+    # T-39, T-118, FR-16: each _lod1 group (props, structures, far tree cards) takes
+    # over exactly where its near group stops,
     # and big structures stay drawn (as their low variant) at any distance.
     for preset in load_presets().presets.values():
-        assert preset.lod_in_m.keys() == {"polish_props_lod1", "polish_structures_lod1"}
+        assert preset.lod_in_m.keys() == {
+            "polish_props_lod1",
+            "polish_structures_lod1",
+            "polish_scatter_tree_lod1",
+        }
         for far, start in preset.lod_in_m.items():
             near = far.removesuffix("_lod1")
             assert start == preset.lod_out_m[near] > 0

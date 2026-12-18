@@ -44,7 +44,10 @@ def road_edges(grid: RoadGrid) -> np.ndarray:
 def track_dressing(
     document: dict[str, Any], grid: RoadGrid, meshes: list[PhysicsMesh], edges: EdgeBuild | None
 ) -> tuple[PropsBuild, ScatterBuild, ServiceBuild]:
-    """The service roads, placed props and scatter for the conformed `grid` and `meshes`."""
+    """The service roads, placed props and scatter for the conformed `grid` and `meshes`.
+
+    The scatter's pack is chosen and its site kept, but it is not placed yet (`placed`).
+    """
     # Step 1: one site, with the built kerbs and barriers kept clear like walls; the
     # service roads are laid on it, then kept clear like any other surface.
     bare = scatter_site(grid, meshes, None, edges.meshes if edges else None)
@@ -68,7 +71,8 @@ def track_dressing(
         in_band=band_lookup(document, grid),
         band_mix=band_mix_lookup(document, grid),
     )
-    scatter = regional_scatter(track_tags(document), site)
+    # why: deferred; the build places it once, on its final ground (`prepare`, `planned`).
+    scatter = regional_scatter(track_tags(document), site, deferred=True)
     return props, scatter, service
 
 

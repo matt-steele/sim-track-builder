@@ -42,7 +42,7 @@ from stb_plus.runoff import (
     service_surface,
     track_edges,
 )
-from stb_plus.scatter import ScatterBuild
+from stb_plus.scatter import ScatterBuild, placed
 from stb_plus.service import ServiceBuild
 
 if TYPE_CHECKING:
@@ -106,8 +106,14 @@ class BuildPlan:
     service: ServiceBuild | None = None
 
 
-def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
-    """The build plan for `document` and its AC `package`."""
+def prepare(
+    document: dict[str, Any], package: TrackPackage, *, place_scatter: bool = True
+) -> BuildPlan:
+    """The build plan for `document` and its AC `package`.
+
+    Without `place_scatter` the scatter's pack is chosen but nothing is placed, for a
+    build that places it once on its final ground (`planned`, after the terrain).
+    """
     # Step 1: physics meshes, their hashes and the surface the road is laid on.
     meshes = physics_meshes(package)
     tolerance = float(document.get("physics", {}).get("heightToleranceM", DEFAULT_TOLERANCE_M))
@@ -135,6 +141,8 @@ def prepare(document: dict[str, Any], package: TrackPackage) -> BuildPlan:
     runoff = build_runoff(runoff_areas(meshes), track_edges(grid.positions, grid.s))
     props, scatter, service = track_dressing(document, grid, meshes, edges)
     markings = road_markings(document, grid)
+    if place_scatter:
+        scatter = placed(scatter)
     return BuildPlan(
         road, physics, visual, manifest, report, grid, edges=edges, scatter=scatter,
         runoff=with_service(runoff, service), props=props, markings=markings, marks=marks,

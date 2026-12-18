@@ -22,6 +22,7 @@ from stb_plus.build.props_look import FLAT_TEXTURE, blended, pack_texture, resol
 from stb_plus.build.scatter_site import scatter_site
 from stb_plus.core import load_package, open_source
 from stb_plus.library import LOW_SUFFIX, SamplerSource
+from stb_plus.scatter import placed
 from test_build_kn5_export import _document
 from test_build_scatter import _package, _written
 
@@ -53,7 +54,9 @@ def test_dressing_and_road_edges(tmp_path):
         _document(), plan.grid, physics_meshes(_package(tmp_path)), None
     )
     assert props.placement.counts() == plan.props.placement.counts()
-    assert scatter.counts.keys() == plan.scatter.counts.keys()
+    # The dressing chooses the scatter; the build places it once, on its final ground.
+    assert not scatter.placed
+    assert placed(scatter).counts.keys() == plan.scatter.counts.keys()
     assert service.length_m == plan.service.length_m
 
 

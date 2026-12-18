@@ -13,7 +13,8 @@
         "polish_scatter_understory": 110,
         "polish_scatter_rock": 250,
         "polish_scatter_boulder": 400,
-        "polish_scatter_tree": 600,
+        "polish_scatter_tree": 200,
+        "polish_scatter_tree_lod1": 600,
         "polish_props": 120,
         "polish_props_lod1": 500,
         "polish_structures": 250,
@@ -21,7 +22,8 @@
       },
       "lodInM": {
         "polish_props_lod1": 120,
-        "polish_structures_lod1": 250
+        "polish_structures_lod1": 250,
+        "polish_scatter_tree_lod1": 200
       },
       "terrainReliefPx": 1024,
       "budgets": {
@@ -42,7 +44,8 @@
         "polish_scatter_understory": 170,
         "polish_scatter_rock": 400,
         "polish_scatter_boulder": 600,
-        "polish_scatter_tree": 900,
+        "polish_scatter_tree": 300,
+        "polish_scatter_tree_lod1": 1000,
         "polish_props": 200,
         "polish_props_lod1": 800,
         "polish_structures": 400,
@@ -50,7 +53,8 @@
       },
       "lodInM": {
         "polish_props_lod1": 200,
-        "polish_structures_lod1": 400
+        "polish_structures_lod1": 400,
+        "polish_scatter_tree_lod1": 300
       },
       "terrainReliefPx": 2048,
       "budgets": {
@@ -71,7 +75,8 @@
         "polish_scatter_understory": 260,
         "polish_scatter_rock": 700,
         "polish_scatter_boulder": 1000,
-        "polish_scatter_tree": 1200,
+        "polish_scatter_tree": 450,
+        "polish_scatter_tree_lod1": 1500,
         "polish_props": 300,
         "polish_props_lod1": 1200,
         "polish_structures": 600,
@@ -79,7 +84,8 @@
       },
       "lodInM": {
         "polish_props_lod1": 300,
-        "polish_structures_lod1": 600
+        "polish_structures_lod1": 600,
+        "polish_scatter_tree_lod1": 450
       },
       "terrainReliefPx": 2048,
       "budgets": {
