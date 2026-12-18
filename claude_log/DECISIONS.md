@@ -1388,3 +1388,8 @@ Done when: while a wall end is dragged, the map highlights the stretch of road i
 - **Matt chose Godot 4.8 for the preview player** (the optional preview exe built on the .stbg export, and its camera system). The editor stays on 4.7.2 for now.
 - **Effect:** the camera code shared between the editor and the preview player has to run on both 4.7.2 and 4.8, so it must avoid APIs that differ between them, and CI should exercise it on both.
 - **Reverse:** none needed; moving the editor to 4.8 later removes the dual-version constraint.
+
+## Export: polished export writes the Blender packet (TP-142)
+
+- **2026-12-18: the packet stage is a subclass of the stand-in runner that reuses `start_blender_export`, polled on the main loop timer.** Alternatives: drive the Export panel (it exports to its own folder, not the dialog's); a Timer node. Why: the dialog's folder must be honoured, and a RefCounted runner with `finished` keeps the dialog unchanged. Reverse: restore `PolishRunner` in `main.gd`.
+- **2026-12-18: the polished export uses the export panel's current track id for the packet name.** Why: the dialog has no id field; the id is already validated there.
