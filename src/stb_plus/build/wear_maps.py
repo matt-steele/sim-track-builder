@@ -4,7 +4,7 @@
 features (`wear_features`), then fills each chunk's strip of the atlas texel by texel
 with the layer fields: the continuous layers (`wear_layers`), the features
 (`wear_paint`) and the painted lines (`wear_lines`). The fields go into the masks
-(`wear_masks`), the layered material's inputs, and `wear_compose` makes the three
+(`stb_plus.surface`), the layered material's inputs, and `surface.compose` makes the three
 wear maps from them (colour with the paint in its alpha, macro normal, specular maps),
 each the same side as the masks in the atlas's UV layout (first row is v = 0).
 
@@ -14,21 +14,30 @@ filtering and mips never pull in the empty atlas between strips.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 
 from stb_plus.build import wear_layers as layers
 from stb_plus.build.markings import Markings
 from stb_plus.build.road import RoadGrid
 from stb_plus.build.road_atlas import ATLAS_PX, RoadAtlas, Strip, chunk_extents
-from stb_plus.build.wear_compose import RECIPE, WearMaps, compose
 from stb_plus.build.wear_features import Features, wear_features
 from stb_plus.build.wear_lines import GRIME_NOISE, paint_stripes, paint_wear
 from stb_plus.build.wear_loads import Drive, as_drive
-from stb_plus.build.wear_masks import MASK_IMAGES, RoadLayers, blank_layers, encode_image
 from stb_plus.build.wear_noise import NoiseSpec, fbm
 from stb_plus.build.wear_paint import Block, paint_cracks, paint_marks, paint_patches, paint_seams
-from stb_plus.build.wear_track import WearTrack, wear_track
+from stb_plus.build.wear_track import WearTrack, loads_source, wear_track
 from stb_plus.core import AiLine
+from stb_plus.surface import (
+    MASK_IMAGES,
+    RECIPE,
+    RoadLayers,
+    WearMaps,
+    blank_layers,
+    compose,
+    encode_image,
+)
 
 WEAR_PX = ATLAS_PX * 2
 """Most texels along each side of the wear maps (Cholla r2: 6 cm per wear texel)."""
@@ -89,7 +98,7 @@ def road_layers(
         fields = layer_fields(block, track, features, markings or blank)
         for image in MASK_IMAGES:
             out.images[image][rows, cols] = encode_image(fields, image)
-    return out
+    return replace(out, source=loads_source(drive.line, drive.loads))
 
 
 def strip_block(
@@ -119,7 +128,7 @@ def strip_block(
 def layer_fields(
     block: Block, track: WearTrack, features: Features, markings: Markings
 ) -> dict[str, np.ndarray]:
-    """Every wear field (`wear_masks.MASK_IMAGES`) of one block, (rows, cols) each."""
+    """Every wear field (`stb_plus.surface.MASK_IMAGES`) of one block, (rows, cols) each."""
     # Step 1: the features and the painted lines, drawn into their own layers.
     shape = np.broadcast(block.s, block.x).shape
     names = ("patch", "sealant", "crack", "joint", "marks", "paint")

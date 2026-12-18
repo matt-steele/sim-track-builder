@@ -1,9 +1,9 @@
 """The road's wear layers as masks: twelve fields packed in three RGBA images (FR-35).
 
 The road surface is a layered material. Each layer (rubber, dust, cracks, paint, ...)
-is a mask over the road atlas, and a recipe (`wear_compose.LayerRecipe`) says what a
+is a mask over the road atlas, and a recipe (`compose.LayerRecipe`) says what a
 layer does to the colour, the gloss and the relief. The masks are what the Blender
-road material samples and what `wear_compose.compose` reads, so the bake and the
+road material samples and what `compose.compose` reads, so the bake and the
 export without Blender draw from the same bytes.
 
 Images (uint8, first row v = 0; channels red, green, blue, alpha), by `MASK_IMAGES`:
@@ -43,10 +43,13 @@ class RoadLayers:
     """The wear masks over the road atlas: uint8 (side, side, 4) images by `MASK_IMAGES` name.
 
     `texel_m` is the size of one texel on the road, metres (the relief's slopes need it).
+    `source` says what drove the rubber (`racingLine`, `aiLine` or `curvature`; empty
+    for masks made otherwise).
     """
 
     images: dict[str, np.ndarray]
     texel_m: float
+    source: str = ""
 
     @property
     def side(self) -> int:

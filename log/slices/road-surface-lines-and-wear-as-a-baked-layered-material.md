@@ -8,7 +8,7 @@
 
 ## What changed
 
-- PR 1 (core, no bpy): the wear is twelve layer fields in three channel-packed RGBA masks (`build/wear_masks.py`), and `build/wear_compose.py` composes them by a `LayerRecipe` into the same three wear maps as before (colour with the paint alpha, relief normal, specular maps). `road_wear` now fills the masks strip by strip and composes; `WearMaps.layers` keeps the masks for the Blender material. The normal is central differences one texel either side over the whole image (edges held), which the node graph can match.
+- PR 1 (core, no bpy): the wear is twelve layer fields in three channel-packed RGBA masks (`stb_plus.surface`), and `stb_plus.surface.compose` composes them by a `LayerRecipe` into the same three wear maps as before (colour with the paint alpha, relief normal, specular maps). `road_wear` now fills the masks strip by strip and composes; `WearMaps.layers` keeps the masks for the Blender material. The normal is central differences one texel either side over the whole image (edges held), which the node graph can match.
 - Loads (FR-35, FR-40): racingLine, else the AI line, else the road's curvature (`build/wear_curvature.py`: a line down the middle with a grip-limited speed profile). Where the racingLine has positions they place the line across the road.
 
 ## Status

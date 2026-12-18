@@ -11,6 +11,7 @@ from stb_plus.build.wear_curvature import (
     TOP_SPEED_MPS,
     curvature,
     curvature_line,
+    held_heading,
     speed_profile,
 )
 from wear_builders import RADIUS, circle_document, circle_grid
@@ -68,3 +69,24 @@ def test_curvature_line_runs_down_the_middle_with_a_grip_limited_speed():
     document = circle_document()
     document["meta"]["closed"] = False
     assert len(curvature_line(road_grid(document)).speed) == road_grid(document).shape[0]
+
+
+def test_a_repeated_row_keeps_the_heading_and_makes_no_corner():
+    # Reviewer's repro on #147: a straight along z with one duplicated row.
+    z = np.arange(0.0, 400.0, 2.0)
+    points = np.stack([np.zeros_like(z), np.zeros_like(z), z], axis=1)
+    points = np.insert(points, 100, points[100], axis=0)
+    steps = np.r_[np.linalg.norm(np.diff(points, axis=0), axis=1), 2.0]
+    steps = np.maximum(steps, 1e-9)
+    bend = curvature(points, steps, closed=False)
+    assert bend.max() < 1e-6
+    assert speed_profile(bend, steps, closed=False).min() == pytest.approx(TOP_SPEED_MPS)
+
+
+def test_held_heading_fills_repeated_steps_from_the_last_real_one():
+    ahead = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 0.0], [0.0, 1.0], [0.0, 0.0]])
+    open_road = held_heading(ahead, closed=False)
+    assert open_road.tolist() == pytest.approx([0.0, 0.0, 0.0, np.pi / 2, np.pi / 2])
+    lap = held_heading(ahead, closed=True)
+    assert lap[0] == pytest.approx(np.pi / 2)  # before the first real step: the lap's last
+    assert not held_heading(np.zeros((3, 2)), closed=True).any()

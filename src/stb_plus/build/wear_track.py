@@ -6,8 +6,10 @@ line, and from the line's shape and speed the row gets the g the cars pull there
 cornering (v squared times curvature), braking and accelerating (v dv/ds). Loads are
 averaged over `SMOOTH_WINDOW_M` of lap so the wear fades in and out over a corner.
 
-Without an AI line (or with no speeds in it) the line runs down the middle and the
-loads are zero: the road still gets its base rubber, cracks and patches.
+The editor's measured g-loads (`racingLine`), when the document has them, replace the
+estimate (`wear_loads`). With neither (no AI line, or no speeds in it), the line and
+its loads are guessed from the road's curvature (`wear_curvature`), and the masks
+record which source drove them (`loads_source`, FR-35, FR-40).
 """
 
 from __future__ import annotations
@@ -95,6 +97,13 @@ def wear_track(grid: RoadGrid, line: AiLine | None, loads: LoadField | None = No
         nearest = nearest_points(middles, loads.positions, lap_hint(grid))
         track = replace(track, line=line_across(grid, loads.positions[nearest]))
     return with_loads(track, loads, nearest)
+
+
+def loads_source(line: AiLine | None, loads: LoadField | None) -> str:
+    """What drives the wear, in FR-35's order: `racingLine`, `aiLine` or `curvature`."""
+    if loads is not None:
+        return "racingLine"
+    return "aiLine" if drives(line) else "curvature"
 
 
 def drives(line: AiLine | None) -> bool:

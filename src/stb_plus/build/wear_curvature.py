@@ -33,6 +33,8 @@ DETAIL_FLOATS = 18
 """Floats per AI detail record; slot 0 is the speed (`stb_plus.core.ai`)."""
 LENGTH_FLOOR = 1e-9
 """Distances below this count as zero."""
+BEND_FLOOR = 1e-6
+"""Curvature (1/m) below this counts as straight: the grip limit is then beyond top speed."""
 HORIZONTAL = (0, 2)
 """The kn5 frame's ground axes (x, z); +Y is up."""
 
@@ -60,13 +62,14 @@ def _steps(points: np.ndarray, closed: bool) -> np.ndarray:
 
 def curvature(points: np.ndarray, steps: np.ndarray, closed: bool) -> np.ndarray:
     """Unsigned curvature (1/m) at each point, averaged over `CURVE_WINDOW_M` of road."""
-    # Step 1: heading change from each point to the next, wrapped to a half turn.
+    # Step 1: heading change from each point to the next, wrapped to a half turn. A
+    # repeated point has no heading of its own: it keeps the last real one.
     flat = points[:, HORIZONTAL]
     ahead = np.roll(flat, -1, axis=0) - flat
     if not closed:
         # why: an open road's last point has no next one; it keeps the step before.
         ahead[-1] = ahead[-2]
-    heading = np.arctan2(ahead[:, 1], ahead[:, 0])
+    heading = held_heading(ahead, closed)
     turn = np.diff(heading, append=heading[:1] if closed else heading[-1:])
     turn = (turn + np.pi) % (2.0 * np.pi) - np.pi
     # Step 2: the turn summed over the window, divided by the road it spans.
@@ -78,13 +81,29 @@ def curvature(points: np.ndarray, steps: np.ndarray, closed: bool) -> np.ndarray
     return np.asarray(np.abs(turned) / spanned)
 
 
+def held_heading(ahead: np.ndarray, closed: bool) -> np.ndarray:
+    """The ground heading of each step `ahead` (n, 2); a step under `LENGTH_FLOOR` keeps the last.
+
+    On a lap the steps before the first real one keep the last real step's heading;
+    on an open road they take the first real one. No real step at all: heading 0.
+    """
+    real = np.linalg.norm(ahead, axis=1) > LENGTH_FLOOR
+    if not real.any():
+        return np.zeros(len(ahead))
+    heading = np.arctan2(ahead[:, 1], ahead[:, 0])
+    # The index of the last real step at or before each step (-1 before the first).
+    last = np.maximum.accumulate(np.where(real, np.arange(len(ahead)), -1))
+    fallback = int(np.flatnonzero(real)[-1 if closed else 0])
+    return np.asarray(heading[np.where(last < 0, fallback, last)])
+
+
 def speed_profile(bend: np.ndarray, steps: np.ndarray, closed: bool) -> np.ndarray:
     """Speed (m/s) at each point: grip-limited in corners, accelerating and braking between.
 
     A lap is swept twice each way, so a corner near the start line limits the speed
     before it at the end of the lap.
     """
-    limit = np.minimum(TOP_SPEED_MPS, np.sqrt(GRIP_G * GRAVITY / np.maximum(bend, 1e-6)))
+    limit = np.minimum(TOP_SPEED_MPS, np.sqrt(GRIP_G * GRAVITY / np.maximum(bend, BEND_FLOOR)))
     speed = limit.copy()
     count = len(speed)
     sweeps = 2 if closed else 1

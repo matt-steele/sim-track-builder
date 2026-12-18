@@ -14,8 +14,8 @@ Wear, per texel of paint:
   lines away at apexes and exits; pinholes speckle even fresh paint;
 - sealed cracks cut through the paint (the overband goes on after the line).
 
-What is left (`paint_wear`) is a wear mask (`wear_masks`); the recipe
-(`wear_compose`) draws it: rubber and tyre marks darken what remains, grime makes no
+What is left (`paint_wear`) is a wear mask (`stb_plus.surface`); the recipe
+(`surface.compose`) draws it: rubber and tyre marks darken what remains, grime makes no
 two metres of line the same white, and paint stands a little proud of the asphalt
 and is a touch glossier.
 """

@@ -1,9 +1,9 @@
 """The layered road material composed in numpy: masks plus a recipe make the wear maps.
 
-`LayerRecipe` is what each wear layer (`wear_masks`) does: how much it darkens the
+`LayerRecipe` is what each wear layer (`masks`) does: how much it darkens the
 asphalt, what it adds to specular and gloss, how high it lifts the surface. `compose`
 applies it texel by texel, exactly as the Blender road material's node groups do
-(`blender/road_layers.py`), so the export without Blender and the bake agree:
+(`stb_plus.blender.road_layers`), so the export without Blender and the bake agree:
 
 - colour: the tone, darkened by rubber, marbles, tyre marks, joints and cracks, sealed
   with sealant, dusted at the edges, then the paint left on top. Stored as `NEUTRAL`
@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from stb_plus.build.wear_masks import RoadLayers
+from stb_plus.surface.masks import RoadLayers
 
 NEUTRAL = 0.8
 """Colour value (0 to 1) that leaves the asphalt as it is; the material's lighting is

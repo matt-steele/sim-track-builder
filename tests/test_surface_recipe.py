@@ -3,7 +3,8 @@
 import numpy as np
 import pytest
 
-from stb_plus.build.wear_compose import (
+from stb_plus.surface.masks import blank_layers, encode
+from stb_plus.surface.recipe import (
     NEUTRAL,
     RECIPE,
     LayerRecipe,
@@ -15,7 +16,6 @@ from stb_plus.build.wear_compose import (
     normal_of,
     paint_value,
 )
-from stb_plus.build.wear_masks import blank_layers, encode
 
 FLAT = (128, 128, 255)
 
@@ -101,7 +101,7 @@ def test_compose_in_bands_matches_one_pass(monkeypatch):
     for image in layers.images.values():
         image[:] = rng.integers(0, 256, image.shape, dtype=np.uint8)
     whole = compose(layers)
-    monkeypatch.setattr("stb_plus.build.wear_compose.BAND_ROWS", 5)
+    monkeypatch.setattr("stb_plus.surface.recipe.BAND_ROWS", 5)
     banded = compose(layers)
     for name in ("colour", "normal", "maps", "alpha"):
         assert np.array_equal(getattr(whole, name), getattr(banded, name)), name

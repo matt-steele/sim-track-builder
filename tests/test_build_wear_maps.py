@@ -5,7 +5,6 @@ import numpy as np
 from stb_plus.build import road_atlas, road_grid
 from stb_plus.build.markings import Markings, road_markings
 from stb_plus.build.road_atlas import chunk_extents
-from stb_plus.build.wear_compose import NEUTRAL, RECIPE, compose
 from stb_plus.build.wear_features import wear_features
 from stb_plus.build.wear_maps import (
     FINEST_TEXEL_M,
@@ -17,8 +16,9 @@ from stb_plus.build.wear_maps import (
     strip_block,
     wear_side,
 )
-from stb_plus.build.wear_masks import MASK_IMAGES
 from stb_plus.build.wear_track import wear_track
+from stb_plus.surface.masks import MASK_IMAGES
+from stb_plus.surface.recipe import NEUTRAL, RECIPE, compose
 from wear_builders import circle_document, circle_grid, circle_line
 
 
@@ -121,3 +121,33 @@ def test_layer_fields_give_every_mask_field_in_its_range():
     assert 0.8 < fields["tone"].mean() < 1.2
     assert fields["relief"].min() >= -1.0
     assert fields["relief"].max() <= 1.0
+
+
+def test_the_masks_record_what_drove_the_rubber():
+    # FR-35, FR-40: the lower-fidelity curvature fallback is reported, not silent.
+    grid = circle_grid()
+    atlas = road_atlas(grid, 2.0)
+    assert road_layers(grid, atlas, circle_line(speed=30.0)).source == "aiLine"
+    assert road_layers(grid, atlas, None).source == "curvature"
+
+
+def test_normals_inside_the_strips_match_a_per_strip_gradient():
+    # Whole-image central differences only differ from each strip's own gradient in the
+    # outermost texel of its margin, outside the road's UV islands.
+    grid = circle_grid()
+    atlas = road_atlas(grid, 2.0)
+    layers = road_layers(grid, atlas, circle_line(speed=30.0))
+    worn = compose(layers)
+    strip = atlas.strips[0]
+    texel = layers.texel_m
+    r0, c0 = int(strip.y0 / texel), int(strip.x0 / texel)
+    r1, c1 = int((strip.y0 + strip.length_m) / texel), int((strip.x0 + strip.width_m) / texel)
+    rows = slice(max(0, r0 - 1), r1 + 1)
+    fields = {n: layers.field(n, rows)[:, max(0, c0 - 1) : c1 + 1] for n in RECIPE.height_m}
+    height = sum(np.float32(m) * fields[n] for n, m in RECIPE.height_m.items())
+    dv, du = np.gradient(height, texel)
+    vectors = np.stack([-du * RECIPE.normal_gain, -dv * RECIPE.normal_gain, np.ones_like(du)], -1)
+    vectors /= np.linalg.norm(vectors, axis=-1, keepdims=True)
+    reference = np.rint((vectors * 0.5 + 0.5) * 255).astype(int)[1:-1, 1:-1]
+    inside = worn.normal[rows, max(0, c0 - 1) : c1 + 1].astype(int)[1:-1, 1:-1]
+    assert np.abs(inside - reference).max() <= 1

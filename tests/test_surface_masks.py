@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from stb_plus.build.wear_masks import (
+from stb_plus.surface.masks import (
     MASK_IMAGES,
     RANGES,
     RoadLayers,
