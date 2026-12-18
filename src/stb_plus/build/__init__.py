@@ -22,7 +22,15 @@ from stb_plus.build.choices import (
 from stb_plus.build.conform import DEFAULT_TOLERANCE_M, ConformReport, conform
 from stb_plus.build.dressing import road_edges, track_dressing
 from stb_plus.build.edge_check import edge_problems
+from stb_plus.build.edge_detail import (
+    RELIEF_CONTRACT,
+    RELIEF_GROUP,
+    EdgeDetail,
+    contract_differences,
+    load_edge_detail,
+)
 from stb_plus.build.edge_look import EDGE_MATERIALS, EdgeLook
+from stb_plus.build.edge_look import tile_m as edge_tile_m
 from stb_plus.build.edges import EDGE_SURFACES, EdgeBuild, build_edges
 from stb_plus.build.export import (
     ExportOptions,
@@ -119,6 +127,8 @@ __all__ = [
     "MAX_EROSION",
     "MAX_SEED",
     "NEUTRAL",
+    "RELIEF_CONTRACT",
+    "RELIEF_GROUP",
     "REPLACED_SURFACES",
     "ROAD_GROUP",
     "RUNOFF_GROUP",
@@ -134,6 +144,7 @@ __all__ = [
     "ConformReport",
     "Drive",
     "EdgeBuild",
+    "EdgeDetail",
     "EdgeLook",
     "ExportOptions",
     "ExportReport",
@@ -160,10 +171,12 @@ __all__ = [
     "chunk_rows",
     "compose_package",
     "conform",
+    "contract_differences",
     "default_look",
     "driving_surface",
     "edge_objects",
     "edge_problems",
+    "edge_tile_m",
     "export_package",
     "export_track",
     "from_blender",
@@ -172,6 +185,7 @@ __all__ = [
     "hide_meshes",
     "left_vector",
     "licence_files",
+    "load_edge_detail",
     "output_problems",
     "painted_part",
     "passthrough_problems",

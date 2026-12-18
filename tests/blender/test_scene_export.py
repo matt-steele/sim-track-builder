@@ -15,11 +15,15 @@ from pathlib import Path
 from typing import Any
 
 import bpy
+import numpy as np
 import pytest
 
+from stb_plus.bake import with_normals
 from stb_plus.blender import BuildOptions, run
 from stb_plus.blender.bake import AO_IMAGE, image_grey
-from stb_plus.blender.bake_slots import kept_slots
+from stb_plus.blender.bake_normals import NORMAL_IMAGE
+from stb_plus.blender.bake_slots import filled_bytes, kept_slots
+from stb_plus.blender.bake_stage import HIGH_TAG, MATERIAL_TAG
 from stb_plus.blender.bake_terrain import TERRAIN_SCOPE
 from stb_plus.blender.game import GAME
 from stb_plus.blender.game_read import game_models
@@ -27,11 +31,12 @@ from stb_plus.blender.materials import ROAD_SHADER
 from stb_plus.build import (
     BuildChoices,
     ExportOptions,
-    export_package,
+    compose_package,
     export_track,
     planned,
     road_look,
     terrain_sources,
+    write_package,
 )
 from stb_plus.core import load_package, open_source, write_kn5
 from stb_plus.terrain import TERRAIN_SHADER, baked_textures
@@ -117,7 +122,20 @@ def test_the_baked_scene_package_is_byte_identical_to_the_plan_package(
         assert report["bake"]["terrain"]["reliefPx"] in (None, part.relief_px)
         paint = replace(part.paint, textures=baked_textures(part.paint.textures, slots))
         plan = replace(plan, terrain=replace(part, paint=paint))
-    assert report["bake"]["normals"] == []
-    assert export_package(plan, package, source, tmp_path / "plan").passed
+    # The edges' relief tiles' normal maps, as the .blend holds them, in their materials.
+    maps = _baked_normals()
+    assert report["bake"]["normalsInKn5"] == sorted(maps)
+    composed = compose_package(plan, package, source)
+    models = [(model.file, with_normals(model.kn5, maps)[0]) for model in composed.models]
+    assert write_package(composed.with_models(models), tmp_path / "plan").passed
     track = report["trackId"]
     _same_package(blend.parent / track, tmp_path / "plan" / track, blend)
+
+
+def _baked_normals() -> dict[str, np.ndarray]:
+    """Every tagged low object's baked normal map in the open file, by kn5 material."""
+    return {
+        str(obj[MATERIAL_TAG]): filled_bytes(bpy.data.images[NORMAL_IMAGE.format(obj.name)])
+        for obj in bpy.data.objects
+        if HIGH_TAG in obj
+    }

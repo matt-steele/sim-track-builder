@@ -16,7 +16,7 @@ import bpy
 
 from stb_plus.blender.materials import flat
 from stb_plus.blender.objects import collection, mesh_object
-from stb_plus.build import EDGE_MATERIALS, BuildPlan, EdgeLook, edge_objects
+from stb_plus.build import EDGE_MATERIALS, BuildPlan, EdgeLook, edge_objects, load_edge_detail
 
 COLLECTION = "STB edges"
 """Collection holding the kerbs and barriers."""
@@ -35,10 +35,18 @@ def add_edges(plan: BuildPlan) -> list[bpy.types.Object]:
     target = collection(COLLECTION)
     objects = []
     look = plan.edges.look if plan.edges else None
+    # Step 1: every edge mesh with its pack material.
     for data in edge_objects(plan):
         obj = mesh_object(data, target)
         obj.data.materials.append(material_for(data.tags["stb_material"], look))
         objects.append(obj)
+    if look is not None:
+        # why: the tiles' module needs the bake step's tags, whose module imports this one.
+        from stb_plus.blender.edge_relief import add_relief_tiles  # noqa: PLC0415
+
+        # Step 2: a relief tile per material the edges draw with, for the bake step.
+        used = sorted({str(obj["stb_material"]) for obj in objects})
+        add_relief_tiles(look, used, load_edge_detail())
     return objects
 
 
@@ -75,7 +83,7 @@ def material_for(name: str, look: EdgeLook | None) -> bpy.types.Material:
     if EDGE_MATERIALS[name].alpha_tested:
         links.new(diffuse.outputs["Alpha"], shader.inputs["Alpha"])
     if "txNormal" in samplers:
-        normal_map(material, image_node(material, look, samplers["txNormal"], flip), shader)
+        uv_normal_map(material, image_node(material, look, samplers["txNormal"], flip), shader)
     return material
 
 
@@ -127,3 +135,18 @@ def normal_map(material: bpy.types.Material, image: bpy.types.Node, shader: bpy.
     node = nodes.new("ShaderNodeNormalMap")
     links.new(join.outputs["Color"], node.inputs["Color"])
     links.new(node.outputs["Normal"], shader.inputs["Normal"])
+
+
+def uv_normal_map(
+    material: bpy.types.Material, image: bpy.types.Node, shader: bpy.types.Node
+) -> None:
+    """Links a kn5 normal map image into `shader` as it is, green along the mesh's +v.
+
+    The mesh keeps the kn5's UVs (v down the picture) and only the lookup flips v, so
+    the tangent frame Blender builds from the UVs is the kn5's own: a DirectX map's
+    green already points along it. The bake writes the same way, so a flat tile drawn
+    with the pack's map bakes back that map (`tests/blender/test_edge_relief.py`).
+    """
+    node = material.node_tree.nodes.new("ShaderNodeNormalMap")
+    material.node_tree.links.new(image.outputs["Color"], node.inputs["Color"])
+    material.node_tree.links.new(node.outputs["Normal"], shader.inputs["Normal"])
