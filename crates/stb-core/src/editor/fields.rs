@@ -17,7 +17,7 @@ const LENGTH_STEP_M: f64 = 1.0;
 /// Slider step for degrees of turn.
 const TURN_STEP_DEG: f64 = 1.0;
 /// Slider step for a corner's radius, metres.
-const RADIUS_STEP_M: f64 = 0.5;
+const RADIUS_STEP_M: f64 = 0.05;
 /// Slider step for the 0..1 and -1..1 shape sliders.
 const SHAPE_STEP: f64 = 0.01;
 /// Unit shown after metres.

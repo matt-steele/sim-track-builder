@@ -1,13 +1,16 @@
 //! Length limits that keep every element drawable (TRK-3): a corner squeezed
 //! into too short a length would fold its inside edge over itself.
 
-use super::defaults::{MIN_ELEMENT_LENGTH_M, MIN_STRAIGHT_LENGTH_M, default_length_m};
+use super::defaults::{
+    MIN_ELEMENT_LENGTH_M, MIN_INSIDE_EDGE_RADIUS_M, MIN_STRAIGHT_LENGTH_M, default_length_m,
+};
 use super::shapes::{Shape, width_multiplier};
 use super::spec::ElementSpec;
 use super::table::clamp_width;
 
-/// At its tightest point the centreline radius must be at least this many half widths.
-const MIN_RADIUS_IN_HALF_WIDTHS: f64 = 1.5;
+/// Saved corners up to the hairpin (tightness 0 to 1) keep this older limit, so their
+/// geometry never changes: the centreline radius is at least this many half widths.
+const LEGACY_MIN_RADIUS_IN_HALF_WIDTHS: f64 = 1.5;
 /// Slices used to find a shape's peak-to-mean curvature ratio.
 const PEAK_SLICES: u32 = 200;
 /// The length slider runs from a third of the default ...
@@ -36,11 +39,22 @@ fn peak_to_mean(shape: &Shape) -> f64 {
 #[must_use]
 pub fn minimum_length_m(element: &ElementSpec) -> f64 {
     // Widest half width reached, the turn it must make, and how peaky its curvature is.
-    let growth = match element {
+    let (growth, past_hairpin) = match element {
         ElementSpec::Straight(_) => return MIN_STRAIGHT_LENGTH_M,
-        ElementSpec::Corner(c) => width_multiplier(c.width_change, 1.0).max(1.0),
+        ElementSpec::Corner(c) => (
+            width_multiplier(c.width_change, 1.0).max(1.0),
+            c.tightness > 1.0,
+        ),
     };
-    let min_radius = MIN_RADIUS_IN_HALF_WIDTHS * clamp_width(element.width_m() * growth) / 2.0;
+    // Step 1: the widest half width reached.
+    let half_width = clamp_width(element.width_m() * growth) / 2.0;
+    // Step 2: tighter than a hairpin, the inside edge need only keep the minimum radius;
+    // anything older keeps the original limit.
+    let min_radius = if past_hairpin {
+        half_width + MIN_INSIDE_EDGE_RADIUS_M
+    } else {
+        LEGACY_MIN_RADIUS_IN_HALF_WIDTHS * half_width
+    };
     let shape = Shape::of(element);
     let turn = match shape {
         Shape::Corner { total_turn, .. } => total_turn.abs(),

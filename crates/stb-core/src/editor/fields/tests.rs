@@ -3,6 +3,7 @@
 use super::*;
 use crate::editor::document::Document;
 use crate::editor::element::{ElementKind, new_element};
+use crate::layout::MIN_INSIDE_EDGE_RADIUS_M;
 
 /// The field names of a new element of `kind`.
 fn names(kind: ElementKind) -> Vec<&'static str> {
@@ -122,8 +123,8 @@ fn only_lengths_and_radii_are_open_ended() {
 }
 
 #[test]
-fn a_corner_radius_is_in_metres_between_its_hairpin_and_fast_ends() {
-    // A new corner is medium on 8 m track: 2.5 w + 5 = 25 m, from 5 m to 50 m.
+fn a_corner_radius_is_in_metres_between_its_tightest_and_fast_ends() {
+    // A new corner is medium on 8 m track: 2.5 w + 5 = 25 m, from a one foot inside edge (4 + 0.3048 m) to 50 m.
     let corner = new_element(ElementKind::Corner, 8.0);
     let radius = fields_of(&corner)
         .into_iter()
@@ -133,9 +134,9 @@ fn a_corner_radius_is_in_metres_between_its_hairpin_and_fast_ends() {
     assert_eq!(
         radius.control,
         Control::Slider {
-            min: 5.0,
+            min: 4.0 + MIN_INSIDE_EDGE_RADIUS_M,
             max: 50.0,
-            step: 0.5,
+            step: 0.05,
             unit: "m",
             ends: ("Hairpin", "Fast"),
         }
@@ -151,8 +152,8 @@ fn the_radius_range_follows_the_width() {
         };
         (min, max)
     };
-    assert_eq!(range(8.0), (5.0, 50.0));
-    assert_eq!(range(12.0), (7.0, 70.0));
+    assert_eq!(range(8.0), (4.0 + MIN_INSIDE_EDGE_RADIUS_M, 50.0));
+    assert_eq!(range(12.0), (6.0 + MIN_INSIDE_EDGE_RADIUS_M, 70.0));
 }
 
 #[test]

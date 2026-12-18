@@ -210,8 +210,9 @@ fn a_closed_trace_that_cannot_be_shut_says_it_is_open() {
 
 #[test]
 fn a_hairpin_tighter_than_a_corner_may_be_is_held_at_the_tightest() {
-    // A 4 m radius hairpin on 12 m track: the tightest corner is 9 m, so the fit holds the
-    // radius there and the straights take up the difference.
+    // A 4 m radius hairpin on 12 m track: the tightest corner has a one foot inside edge,
+    // 6.3048 m on the centreline, so the fit holds the radius there and the straights take
+    // up the difference.
     let mut clicks: Vec<PlanPoint> = (0..=10).map(|i| (f64::from(i) * 10.0, 0.0)).collect();
     clicks.extend((1..6).map(|i| {
         let a = f64::from(i) * std::f64::consts::PI / 6.0;
@@ -221,7 +222,7 @@ fn a_hairpin_tighter_than_a_corner_may_be_is_held_at_the_tightest() {
     let fit = fit_trace(&clicks, false, 12.0).expect("fits");
     for element in &fit.track.elements {
         if let ElementSpec::Corner(c) = element {
-            assert!(crate::layout::default_corner_radius(c) >= 9.0 - 1e-6);
+            assert!(crate::layout::default_corner_radius(c) >= 6.3048 - 1e-6);
         }
     }
     assert!(fit.max_error_m < 8.0, "{}", fit.max_error_m);
