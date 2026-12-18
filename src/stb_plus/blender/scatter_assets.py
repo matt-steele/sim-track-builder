@@ -10,7 +10,9 @@ pack change, and its outputs are committed to the scatter pack. Two jobs:
 - Plants: each scanned plant is rendered orthographically from the side at a few
   turns, and from above, into one square image per view with a transparent
   background. Lit only by a white sky, the pictures carry the plant's colour and its
-  own shading in its depths, and AC's sun lights the cards on top.
+  own shading in its depths, and AC's sun lights the cards on top. The same views
+  rendered showing the scan's normals give the cards' normal map
+  (`scatter_card_normals`).
 
 Everything a run needs (assets, objects, sizes, turns) comes from the pack's
 `build` recipe; the pure parts (card planes, atlas cells, OBJ text) live in
@@ -31,6 +33,7 @@ from mathutils import Matrix, Vector
 
 from stb_plus.blender.bake_normals import bake_high_to_low
 from stb_plus.blender.bake_slots import BakeTarget
+from stb_plus.blender.scatter_card_normals import NORMAL_SUFFIX, normal_settings, show_normals
 from stb_plus.scatter import Shape, view_axes, write_obj
 
 BAKE_CAGE_SHARE = 0.03
@@ -155,7 +158,9 @@ def bake_colour(high: bpy.types.Object, low: bpy.types.Object, side: int) -> np.
 
 
 def bake_detail(high: bpy.types.Object, low: bpy.types.Object, side: int) -> np.ndarray:
-    """Bakes `high`'s surface onto `low` as a tangent-space normal map; uint8 (side, side, 3).
+    """Bakes `high`'s surface onto `low` as a tangent-space normal map; uint8 (S, S, 3).
+
+    S is the power of two at or above `side` (within the loader's largest side).
 
     The build's own high-to-low bake (`bake_normals`), reaching `BAKE_CAGE_SHARE` of
     the rock's size from the low surface. Rows come top row first, as the atlas wants
@@ -165,7 +170,9 @@ def bake_detail(high: bpy.types.Object, low: bpy.types.Object, side: int) -> np.
     and every `bake_stage` map do).
     """
     reach_m = max(low.dimensions) * BAKE_CAGE_SHARE
-    target = BakeTarget([low], low.data.uv_layers[0].name, side)
+    # why: the build's bake makes power-of-two maps (`capped_side`); the one at or above
+    # `side` keeps every texel of detail, and the pack step fits it to the atlas cell.
+    target = BakeTarget([low], low.data.uv_layers[0].name, 1 << (side - 1).bit_length())
     normal = bake_high_to_low([high], target, reach_m).normal[::-1].copy()
     # why: a texel's green measures the lean along v; v' = 1 - v leans the other way.
     normal[:, :, 1] = 255 - normal[:, :, 1]
@@ -270,9 +277,11 @@ def plant_extent(objects: list[bpy.types.Object]) -> tuple[float, float]:
 def make_card(scan: Path, model: dict[str, Any], recipe: dict[str, Any], out: Path) -> None:
     """Renders one plant of the recipe from each side turn and from above.
 
-    Writes `<name>_<view>.png` per view and `<name>.json` with the plant's size and the
-    picture's width and height in metres, for the pack step to build its card. A
-    picture is `cellPx` (width, height) pixels; a low plant can use a wide cell.
+    Writes `<name>_<view>.png` per view, and `<name>_<view>_normal.png` (the view's
+    normal map) when the recipe names a `normal` role, and `<name>.json` with the
+    plant's size and the picture's width and height in metres, for the pack step to
+    build its card. A picture is `cellPx` (width, height) pixels; a low plant can use
+    a wide cell.
     """
     parts = model["parts"]
     objects = import_scan(scan, [p["object"] for p in parts])
@@ -290,10 +299,15 @@ def make_card(scan: Path, model: dict[str, Any], recipe: dict[str, Any], out: Pa
     scene = bpy.context.scene
     sky_only(scene, (int(width_px), int(height_px)), int(recipe["samples"]))
     views: list[float | None] = [*recipe["turnsDeg"], *([None] if recipe.get("top") else [])]
-    for index, turn in enumerate(views):
-        card_camera((size, size * aspect), turn, height)
-        scene.render.filepath = str(out / f"{model['name']}_{index}.png")
-        bpy.ops.render.render(write_still=True)
+    # why: a recipe naming a normal role renders the views again, showing normals.
+    for suffix in ("", *([NORMAL_SUFFIX] if recipe.get("normal") else [])):
+        if suffix:
+            show_normals(objects)
+            normal_settings(scene)
+        for index, turn in enumerate(views):
+            card_camera((size, size * aspect), turn, height)
+            scene.render.filepath = str(out / f"{model['name']}_{index}{suffix}.png")
+            bpy.ops.render.render(write_still=True)
     info = {
         "sizeM": size,
         "frameHeightM": size * aspect,
