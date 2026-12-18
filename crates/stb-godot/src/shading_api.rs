@@ -6,7 +6,7 @@
 use godot::prelude::*;
 use stb_core::shading::TrackShading;
 use stb_core::shading::table::EMISSIVE_UNIFORM;
-use stb_core::texture::GroundMaterial;
+use stb_core::texture::GroundLook;
 
 use crate::shading_view::{
     KERB_PART, LAND_PART, PREVIEW_TEXTURE_SIDE, ROAD_PART, TREE_PART, ground_texture_names,
@@ -83,13 +83,14 @@ impl TrackShaders {
         Self::texture_rgba_on(name, side, GString::new())
     }
 
-    /// [`Self::texture_rgba`] with the land showing ground material `ground` (an id
-    /// from `TrackSession.ground_material_options`; an unknown id is the lawn).
+    /// [`Self::texture_rgba`] with the land showing ground look `ground` (a key from
+    /// `TrackSession.ground_look`: a material id, then `#rrggbb` for a picked colour;
+    /// an unknown id is the lawn).
     #[func]
     fn texture_rgba_on(name: GString, side: i64, ground: GString) -> VarDictionary {
         // A negative side falls back to the preview's size.
         let side = u32::try_from(side).unwrap_or(PREVIEW_TEXTURE_SIDE);
-        let ground = GroundMaterial::from_id(&ground.to_string()).unwrap_or_default();
+        let ground = GroundLook::from_key(&ground.to_string());
         let mut d = VarDictionary::new();
         if let Some(image) = texture_image_on(&name.to_string(), side, ground) {
             d.set("width", i64::from(image.width()));

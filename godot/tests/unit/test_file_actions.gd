@@ -86,6 +86,14 @@ func test_new_track_and_presets_are_untitled_and_fit() -> void:
 	check(actions.undo() and actions.session.track_name() == TrackSession.preset_names()[0], "new track not undoable")
 
 
+func test_forget_file_makes_save_ask_instead_of_overwriting() -> void:
+	var actions := _actions([])
+	actions.current_path = "/x/old.stbtrack"
+	actions.forget_file()
+	check(actions.current_path == "", "file not forgotten")
+	check(not actions.save(), "save must open Save as, not write the old file")
+
+
 func test_prefs_remember_folders_recent_files_and_the_current_file() -> void:
 	var folder := Helpers.temp_folder("actions-prefs")
 	var prefs: RefCounted = FileActions.Preferences.new(folder.path_join("p.cfg"))

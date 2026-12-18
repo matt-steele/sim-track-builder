@@ -7,14 +7,18 @@ use super::document::{Document, EditError};
 use super::state::Editor;
 use crate::export::ExportSpec;
 use crate::site_photo::SitePhoto;
-use crate::texture::GroundMaterial;
+use crate::texture::{GroundMaterial, hex_of, parse_hex};
 
 /// Save field holding the ground material's id. The web app keeps it as an unknown field.
 pub const GROUND_MATERIAL_FIELD: &str = "groundMaterial";
+/// Save field holding the picked ground colour as `rrggbb`.
+pub const GROUND_COLOUR_FIELD: &str = "groundColour";
 /// Why the site photo is refused when the track has no readable photo.
 const NEEDS_PHOTO: &str = "add a background photo first: the site photo ground is made from it";
 /// Merge key for changes to the choice, so repeated picks are one undo step.
 const GROUND_MATERIAL_KEY: &str = "ground_material";
+/// Merge key for changes to the colour, so dragging the picker is one undo step.
+const GROUND_COLOUR_KEY: &str = "ground_colour";
 
 /// Takes the ground material out of a save's extra fields when it names a known
 /// material; otherwise the lawn, with the field left in the extras so saving writes it
@@ -33,25 +37,57 @@ pub(super) fn take_ground_material(extras: &mut Map<String, Value>) -> GroundMat
     material
 }
 
+/// Takes the picked ground colour out of a save's extra fields when it is six hex
+/// digits; anything else leaves the field in the extras and the material's own colour.
+pub(super) fn take_ground_colour(extras: &mut Map<String, Value>) -> Option<[u8; 3]> {
+    // Step 1: a text of six hex digits, else none and the field stays.
+    let colour = extras
+        .get(GROUND_COLOUR_FIELD)
+        .and_then(Value::as_str)
+        .and_then(parse_hex)?;
+    // Step 2: the field is ours now.
+    extras.remove(GROUND_COLOUR_FIELD);
+    Some(colour)
+}
+
 impl Document {
     /// The ground material of the land and grass areas.
     #[must_use]
     pub fn ground_material(&self) -> GroundMaterial {
-        self.ground_material
+        self.ground.material
     }
 
     /// Replaces the ground material.
     pub fn set_ground_material(&mut self, material: GroundMaterial) {
-        self.ground_material = material;
+        self.ground.material = material;
+    }
+
+    /// The picked ground colour, or `None` for the material's own.
+    #[must_use]
+    pub fn ground_colour(&self) -> Option<[u8; 3]> {
+        self.ground.colour
+    }
+
+    /// Replaces the picked ground colour; `None` goes back to the material's own.
+    pub fn set_ground_colour(&mut self, colour: Option<[u8; 3]>) {
+        self.ground.colour = colour;
+    }
+
+    /// Writes the picked ground colour into a save, only when one is picked.
+    pub(super) fn write_ground_colour(&self, save: &mut Map<String, Value>) {
+        if let Some(colour) = self.ground.colour {
+            save.insert(GROUND_COLOUR_FIELD.to_owned(), json!(hex_of(colour)));
+        }
     }
 
     /// Writes the ground material into a save, unless it is the lawn (so older saves
-    /// and untouched tracks stay as they were).
+    /// and untouched tracks stay as they were), with the picked colour when there is one.
     pub(super) fn write_ground_material(&self, save: &mut Map<String, Value>) {
-        if self.ground_material != GroundMaterial::default() {
+        self.write_ground_colour(save);
+        if self.ground.material != GroundMaterial::default() {
             save.insert(
                 GROUND_MATERIAL_FIELD.to_owned(),
-                json!(self.ground_material.id()),
+                json!(self.ground.material.id()),
             );
         }
     }
@@ -72,18 +108,20 @@ impl Document {
     pub fn with_ground_material(&self, spec: ExportSpec) -> ExportSpec {
         // Step 1: the photo, only when the material uses it.
         let land_photo = self
-            .ground_material
+            .ground
+            .material
             .needs_photo()
             .then(|| self.site_photo())
             .flatten();
         // Step 2: no photo to show means the default material.
-        let ground_material = if self.ground_material.needs_photo() && land_photo.is_none() {
+        let ground_material = if self.ground.material.needs_photo() && land_photo.is_none() {
             GroundMaterial::default()
         } else {
-            self.ground_material
+            self.ground.material
         };
         ExportSpec {
             ground_material,
+            ground_colour: self.ground.colour,
             land_photo,
             ..spec
         }
@@ -107,6 +145,24 @@ impl Editor {
                 return Err(EditError::BadField(NEEDS_PHOTO.to_owned()));
             }
             d.set_ground_material(material);
+            Ok(())
+        })
+    }
+}
+
+impl Editor {
+    /// Sets the picked ground colour (`None` for the material's own), as one undo step;
+    /// repeated picks merge into one.
+    ///
+    /// # Errors
+    /// See [`Editor::apply_surface`].
+    pub fn set_ground_colour(
+        &mut self,
+        colour: Option<[u8; 3]>,
+        now_ms: u64,
+    ) -> Result<(), EditError> {
+        self.apply_surface(Some(GROUND_COLOUR_KEY), now_ms, |d, _| {
+            d.set_ground_colour(colour);
             Ok(())
         })
     }

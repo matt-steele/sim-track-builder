@@ -68,7 +68,7 @@ func texture_named(name: String) -> Texture2D:
 	return _textures[name]
 
 
-## Shows ground material `id` on the land and grass areas (T-216): the textures that
+## Shows ground look `id` (a material id, then `#rrggbb` for a picked colour) on the land and grass areas (T-216): the textures that
 ## follow it are made again and put on every material already built. Returns true when
 ## the ground changed.
 func set_ground(id: String) -> bool:

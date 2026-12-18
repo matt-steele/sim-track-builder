@@ -188,14 +188,18 @@ fn only_the_grass_kinds_follow_the_ground_material() {
         } else {
             GroundMaterial::Lawn
         };
-        assert_eq!(kind.ground_for(GroundMaterial::Scrub), expected, "{kind:?}");
+        assert_eq!(
+            kind.ground_for(GroundMaterial::Scrub.into()),
+            expected.into(),
+            "{kind:?}"
+        );
     }
     assert_eq!(
-        SurfaceTexture::Grass.image_for(8, GroundMaterial::DryDirt),
+        SurfaceTexture::Grass.image_for(8, GroundMaterial::DryDirt.into()),
         flatten(&LibraryTexture::DryDirt.square(8))
     );
     assert_eq!(
-        SurfaceTexture::Road.image_for(8, GroundMaterial::DryDirt),
+        SurfaceTexture::Road.image_for(8, GroundMaterial::DryDirt.into()),
         SurfaceTexture::Road.image(8)
     );
 }

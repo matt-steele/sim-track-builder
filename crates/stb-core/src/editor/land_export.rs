@@ -69,6 +69,8 @@ impl Editor {
             spec.scene.walls.extend(boundary_walls(&mesh));
         }
         spec.scene.land = Some(mesh);
+        // A tarmac ground is paved: its land grips like the road.
+        spec.scene.land_surface = self.document().ground_material().land_surface();
         // The bridges, and tunnels under them, where the road passes over itself (T-220, T-192).
         spec.scene.road_structure = road_beams(
             road.frames(),
@@ -121,5 +123,7 @@ mod falloff_tests;
 mod open_tests;
 #[cfg(test)]
 mod shape_tests;
+#[cfg(test)]
+mod tarmac_tests;
 #[cfg(test)]
 mod tests;

@@ -102,7 +102,7 @@ impl LibraryTexture {
 
 /// `image` with each colour channel scaled so its average is `target`; the scan's
 /// variation (blades, soil, light and dark) stays, only the overall colour moves.
-fn tint_to(image: &Image, target: [f32; 3]) -> Image {
+pub(super) fn tint_to(image: &Image, target: [f32; 3]) -> Image {
     // Step 1: the average of each colour channel.
     let pixels = (image.rgba().len() / 4) as f64;
     let mut sums = [0f64; 3];

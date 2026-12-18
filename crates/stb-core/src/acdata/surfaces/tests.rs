@@ -37,8 +37,10 @@ fn ini_text_has_every_key_in_order() {
         text.contains("\r\n\r\n[SURFACE_4]\r\nKEY=GRAVEL\r\nFRICTION=0.55\r\nDAMPING=0.12\r\n")
     );
     assert!(text.contains("\r\n\r\n[SURFACE_6]\r\nKEY=KERB\r\nFRICTION=0.92\r\n"));
-    assert_eq!(text.matches("KEY=").count(), 7);
-    assert_eq!(text.lines().filter(|l| l.contains('=')).count(), 98);
+    // Tarmac land grips like the road and counts for laps.
+    assert!(text.contains("\r\n\r\n[SURFACE_7]\r\nKEY=TARMAC\r\nFRICTION=0.99\r\n"));
+    assert_eq!(text.matches("KEY=").count(), 8);
+    assert_eq!(text.lines().filter(|l| l.contains('=')).count(), 112);
 }
 
 #[test]

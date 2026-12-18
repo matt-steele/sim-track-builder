@@ -21,7 +21,7 @@ use crate::kn5::Texture;
 use crate::mesh::PlanFrame;
 use crate::scene::{LayerTextures, TextureLayout};
 use crate::site_photo::{SitePhoto, macro_side as land_macro_side};
-use crate::texture::{GroundMaterial, encode_dds_as, kerb_atlas};
+use crate::texture::{GroundLook, encode_dds_as, kerb_atlas};
 use crate::track::{Centreline, Frame};
 use crate::wear::{macro_side, road_wear};
 
@@ -32,7 +32,7 @@ pub const MAX_CACHED_SIDE: u32 = 1024;
 const TEXTURE_KIND: i32 = 1;
 
 /// Encoded DDS bytes per kind, each with the side and ground material it was made at.
-type Slots = [Option<(u32, GroundMaterial, Arc<[u8]>)>; SurfaceTexture::ALL.len()];
+type Slots = [Option<(u32, GroundLook, Arc<[u8]>)>; SurfaceTexture::ALL.len()];
 
 /// The textures kept between exports. A plain mutex: exports are few and the lock
 /// is held only to read or replace one slot, never while a texture is being made.
@@ -42,7 +42,7 @@ static CACHE: Mutex<Slots> = Mutex::new([const { None }; SurfaceTexture::ALL.len
 /// ground; see [`encoded_for`].
 #[must_use]
 pub fn encoded(kind: SurfaceTexture, side: u32) -> Arc<[u8]> {
-    encoded_for(kind, side, GroundMaterial::default())
+    encoded_for(kind, side, GroundLook::default())
 }
 
 /// The DDS bytes of `kind` for an export of `side` pixels on `ground` (made at
@@ -53,15 +53,13 @@ pub fn encoded(kind: SurfaceTexture, side: u32) -> Arc<[u8]> {
 ///
 /// Never: [`SurfaceTexture::side_for`] gives block formats whole blocks.
 #[must_use]
-pub fn encoded_for(kind: SurfaceTexture, side: u32, ground: GroundMaterial) -> Arc<[u8]> {
+pub fn encoded_for(kind: SurfaceTexture, side: u32, ground: GroundLook) -> Arc<[u8]> {
     // Step 1: kinds that ignore the ground share one cache entry for every material.
     let ground = kind.ground_for(ground);
     // Step 2: a hit is a cheap clone of the shared bytes. A poisoned lock still holds
     // valid bytes (they are only ever replaced whole), so it is used as it is.
     let lookup = |slots: &Slots| match &slots[kind.slot()] {
-        Some((kept, material, bytes)) if *kept == side && *material == ground => {
-            Some(Arc::clone(bytes))
-        }
+        Some((kept, look, bytes)) if *kept == side && *look == ground => Some(Arc::clone(bytes)),
         _ => None,
     };
     if let Some(bytes) = lookup(&CACHE.lock().unwrap_or_else(PoisonError::into_inner)) {
@@ -84,11 +82,11 @@ pub fn encoded_for(kind: SurfaceTexture, side: u32, ground: GroundMaterial) -> A
 /// slow to make one after another). Kinds already kept are cheap hits; a side too
 /// large to keep is left to be made where it is used.
 pub fn prepare_textures(kinds: &[SurfaceTexture], side: u32) {
-    prepare_textures_for(kinds, side, GroundMaterial::default());
+    prepare_textures_for(kinds, side, GroundLook::default());
 }
 
 /// [`prepare_textures`] on `ground` (T-216).
-pub fn prepare_textures_for(kinds: &[SurfaceTexture], side: u32, ground: GroundMaterial) {
+pub fn prepare_textures_for(kinds: &[SurfaceTexture], side: u32, ground: GroundLook) {
     if side > MAX_CACHED_SIDE {
         return;
     }
@@ -102,12 +100,12 @@ pub fn prepare_textures_for(kinds: &[SurfaceTexture], side: u32, ground: GroundM
 /// The `.kn5` texture entry for `kind` at `side` pixels.
 #[must_use]
 pub fn surface_texture(kind: SurfaceTexture, side: u32) -> Texture {
-    surface_texture_for(kind, side, GroundMaterial::default())
+    surface_texture_for(kind, side, GroundLook::default())
 }
 
 /// The `.kn5` texture entry for `kind` at `side` pixels on `ground` (T-216).
 #[must_use]
-pub fn surface_texture_for(kind: SurfaceTexture, side: u32, ground: GroundMaterial) -> Texture {
+pub fn surface_texture_for(kind: SurfaceTexture, side: u32, ground: GroundLook) -> Texture {
     Texture {
         kind: TEXTURE_KIND,
         name: kind.file_name().to_owned(),
@@ -143,12 +141,12 @@ pub fn kerb_texture_for(kerbs: &KerbBands, side: u32) -> Option<Texture> {
 /// macro texture `road_macro` (see [`road_macro`]).
 #[must_use]
 pub fn layer_textures(side: u32, road_macro: Texture) -> LayerTextures {
-    layer_textures_for(side, road_macro, GroundMaterial::default())
+    layer_textures_for(side, road_macro, GroundLook::default())
 }
 
 /// [`layer_textures`] on `ground`: the land's grass detail normal follows it (T-216).
 #[must_use]
-pub fn layer_textures_for(side: u32, road_macro: Texture, ground: GroundMaterial) -> LayerTextures {
+pub fn layer_textures_for(side: u32, road_macro: Texture, ground: GroundLook) -> LayerTextures {
     let t = |kind| surface_texture_for(kind, side, ground);
     LayerTextures {
         road_macro,

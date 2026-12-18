@@ -175,7 +175,7 @@ fn chunk_meshes(
 /// `counter` (the ground meshes' running number) with sectors counted per surface in
 /// `sectors`, which the areas and the land share. `material` gives each surface's
 /// material index; `limit` is the vertex limit per mesh. Grass meshes take their UVs
-/// from `plan`.
+/// from `plan`. The mesh's grass triangles are exported as `grass_as`.
 pub(super) fn mesh_nodes(
     mesh: &GroundMesh,
     material: &dyn Fn(Surface) -> i32,
@@ -183,13 +183,20 @@ pub(super) fn mesh_nodes(
     limit: usize,
     counter: &mut usize,
     sectors: &mut HashMap<Surface, usize>,
+    grass_as: Surface,
 ) -> Vec<Node> {
     let world = positions(mesh);
     let normal = normals(mesh, &world);
     let mut nodes = Vec::new();
-    for ((surface, _, _), list) in groups(mesh) {
+    for ((kind_surface, _, _), list) in groups(mesh) {
+        // The land's grass may be paved (tarmac land), which only changes its name and grip.
+        let surface = if kind_surface == Surface::Grass {
+            grass_as
+        } else {
+            kind_surface
+        };
         for mut chunk in chunk_meshes(mesh, &list, (&world, &normal), limit, material(surface)) {
-            if surface == Surface::Grass {
+            if kind_surface == Surface::Grass {
                 plan.apply(&mut chunk);
             }
             // Sectors count within each surface; the number runs across every ground mesh.
@@ -212,12 +219,26 @@ pub(super) fn area_and_land_nodes(
     counter: &mut usize,
 ) -> Vec<Node> {
     let mut sectors = HashMap::new();
-    let meshes = [spec.ground.as_ref().map(|g| &g.mesh), spec.land.as_ref()];
-    meshes
-        .into_iter()
-        .flatten()
-        .flat_map(|mesh| mesh_nodes(mesh, &material_of, plan, limit, counter, &mut sectors))
-        .collect()
+    // The areas' grass stays grass; only the land follows the ground material.
+    let meshes = [
+        (spec.ground.as_ref().map(|g| &g.mesh), Surface::Grass),
+        (spec.land.as_ref(), spec.land_surface),
+    ];
+    let mut nodes = Vec::new();
+    for (mesh, grass_as) in meshes {
+        if let Some(mesh) = mesh {
+            nodes.extend(mesh_nodes(
+                mesh,
+                &material_of,
+                plan,
+                limit,
+                counter,
+                &mut sectors,
+                grass_as,
+            ));
+        }
+    }
+    nodes
 }
 
 /// The solved ground as meshes for a live preview (ground model G 5/5): per surface

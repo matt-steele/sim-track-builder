@@ -18,7 +18,7 @@ use crate::details::DEFAULT_TAGS;
 use crate::kn5::{Kn5, write_kn5};
 use crate::scene::{AreaTextures, SceneAssets, SceneSpec, Surface, build_scene};
 use crate::sky::{SkySettings, ac_sun, geotags};
-use crate::texture::{GroundMaterial, Image, encode_png};
+use crate::texture::{GroundLook, GroundMaterial, Image, encode_png};
 use crate::track::{Centreline, Frame};
 use session::session_files;
 
@@ -93,6 +93,8 @@ pub struct ExportSpec {
     pub sections: Vec<LapSection>,
     /// What the land and grass areas look like (T-216); the lawn by default.
     pub ground_material: GroundMaterial,
+    /// The average colour picked for the ground, or `None` for the material's own.
+    pub ground_colour: Option<[u8; 3]>,
     /// The photo the land's colour map is made from for the site photo ground (T-218).
     pub land_photo: Option<crate::site_photo::SitePhoto>,
 }
@@ -117,8 +119,15 @@ impl ExportSpec {
             sky: SkySettings::default(),
             sections: Vec::new(),
             ground_material: GroundMaterial::default(),
+            ground_colour: None,
             land_photo: None,
         }
+    }
+
+    /// The ground the land is made with: the material and the picked colour together.
+    #[must_use]
+    pub fn ground_look(&self) -> GroundLook {
+        GroundLook::new(self.ground_material, self.ground_colour)
     }
 }
 
@@ -270,7 +279,7 @@ pub fn road_textures(
     // Step 1: refuse a side the encoder cannot make.
     let side = checked_side(spec)?;
     // Step 2: the surface textures depend only on their size, so repeat exports reuse them.
-    prepare_textures_for(&SurfaceTexture::ALL, side, spec.ground_material);
+    prepare_textures_for(&SurfaceTexture::ALL, side, spec.ground_look());
     // Step 3: the worn macro belongs to this track, so it is painted every time.
     let pit = spec.scene.pit.as_ref().map_or(&[][..], |p| p.lane.frames());
     road_macro(line, ai_line, pit, &spec.ai, side)
@@ -290,7 +299,7 @@ pub fn build_track_files_with_macro(
 ) -> Result<TrackFiles, ExportError> {
     let side = checked_side(spec)?;
     let id = &spec.scene.name;
-    let ground = spec.ground_material;
+    let ground = spec.ground_look();
     let assets = SceneAssets {
         road: surface_texture_for(SurfaceTexture::Road, side, ground),
         grass: surface_texture_for(SurfaceTexture::Grass, side, ground),

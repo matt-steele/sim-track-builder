@@ -124,6 +124,7 @@ fn nodes_are_named_per_surface_and_numbered_on() {
         60_000,
         &mut counter,
         &mut sectors,
+        Surface::Grass,
     );
     let names: Vec<&str> = nodes.iter().map(|n| n.name.as_str()).collect();
     assert_eq!(names, ["01GRAVEL4", "02GRAVEL5", "01SAND6", "02SAND7"]);
@@ -165,4 +166,27 @@ fn preview_meshes_come_per_surface_under_the_limit() {
     let split = preview_meshes(&mesh, 40);
     assert!(split.len() > meshes.len());
     assert!(split.iter().all(|m| m.1.vertices.len() <= 40));
+}
+
+#[test]
+fn grass_triangles_take_the_land_surface_they_are_asked_for() {
+    // A grass mesh asked to be tarmac is named for tarmac and keeps the grass material.
+    let mesh = ground(150.0, 10.0, SurfaceKind::Grass);
+    let plan = crate::mesh::PlanFrame {
+        min_x: 0.0,
+        min_z: 0.0,
+        size_m: 100.0,
+    };
+    let (mut counter, mut sectors) = (0, HashMap::new());
+    let nodes = mesh_nodes(
+        &mesh,
+        &|_| 2,
+        &plan,
+        60_000,
+        &mut counter,
+        &mut sectors,
+        Surface::Tarmac,
+    );
+    assert!(!nodes.is_empty());
+    assert!(nodes.iter().all(|n| n.name.contains("TARMAC")));
 }
