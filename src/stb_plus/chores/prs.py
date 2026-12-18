@@ -21,8 +21,8 @@ GOOD = frozenset({"success", "skipped", "neutral"})
 """Check conclusions that let a PR merge."""
 MERGE_METHOD = "merge"
 """Merge commits only (project rule)."""
-CYCLE_MERGES = 15  # Matt's merge cap; the rule (or ~150k tokens first) is in docs/PROCESS.md
-"""Merges after which the reviewer hands over (dev bible, cycling)."""
+CYCLE_MERGES = 15
+"""Matt's merge cap for a reviewer cycle (or ~150k tokens first; docs/PROCESS.md)."""
 MAX_PAGES = 5
 """Pages of closed PRs read when counting merges."""
 HEADER_PREFIXES = ("<!--", "_")
