@@ -175,6 +175,8 @@ def bake_layer(recipe: LitterRecipe, heights: np.ndarray, scan: Path, out: Path)
     # Step 1: a clean scene with the ground, the pieces and the tile.
     for obj in list(bpy.data.objects):
         bpy.data.objects.remove(obj)
+    # why: the last layer's meshes, materials and images would pile up layer by layer.
+    bpy.data.orphans_purge(do_recursive=True)
     if bpy.context.scene.world is None:
         bpy.context.scene.world = bpy.data.worlds.new("litter_world")
     bpy.context.scene.world.light_settings.distance = recipe.ao_m

@@ -18,6 +18,8 @@ GRID_SHARE = 2
 """Texels of the bake per corner of the ground grid along each side."""
 MARGIN_SHARE = 0.06
 """How far the ground mesh reaches past the tile on each side, as a share of the tile."""
+CRACK_ROWS = 32
+"""Rows of the crack field worked at once, so a fine grid of many cells stays small."""
 CRACK_SEED_OFFSET = 7919
 """Added to the recipe's seed for the crack cells, so they do not follow the pieces."""
 
@@ -45,11 +47,14 @@ def crack_depth(side: int, cracks: Cracks, tile_m: float, seed: int) -> np.ndarr
     # Step 1: each texel's distance to its nearest and second-nearest cell point, wrapped.
     points = np.random.default_rng(seed + CRACK_SEED_OFFSET).random((cracks.cells, 2))
     at = (np.arange(side) + 0.5) / side
-    dy = (at[:, None, None] - points[None, None, :, 1] + 0.5) % 1.0 - 0.5
     dx = (at[None, :, None] - points[None, None, :, 0] + 0.5) % 1.0 - 0.5
-    near = np.sort(np.hypot(dx, dy), axis=2)[:, :, :2] * tile_m
+    gap = np.empty((side, side))
+    for start in range(0, side, CRACK_ROWS):
+        rows = at[start : start + CRACK_ROWS]
+        dy = (rows[:, None, None] - points[None, None, :, 1] + 0.5) % 1.0 - 0.5
+        near = np.partition(np.hypot(dx, dy), 1, axis=2)[:, :, :2] * tile_m
+        gap[start : start + len(rows)] = np.abs(near[:, :, 1] - near[:, :, 0])
     # Step 2: a V-shaped cut where the two are about equal (on a cell's edge).
-    gap = near[:, :, 1] - near[:, :, 0]
     return np.asarray(cracks.depth_m * np.clip(1.0 - gap / cracks.width_m, 0.0, None))
 
 

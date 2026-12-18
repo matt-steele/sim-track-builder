@@ -27,9 +27,10 @@ def main() -> int:
     pack, work, roles = Path(args[0]), Path(args[1]), set(args[2:])
     sys.path.insert(0, str(SRC))
     from stb_plus.blender.ground_bake import bake_layer, scan_heights  # noqa: PLC0415  why: SRC
+    from stb_plus.core import MANIFEST  # noqa: PLC0415  why: SRC
     from stb_plus.litter import litter_recipe  # noqa: PLC0415  why: SRC
 
-    manifest = json.loads((pack / "pack.json").read_text(encoding="utf-8"))
+    manifest = json.loads((pack / MANIFEST).read_text(encoding="utf-8"))
     try:
         (work / "bakes").mkdir(parents=True, exist_ok=True)
         for entry in manifest["textures"]:

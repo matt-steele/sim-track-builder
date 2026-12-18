@@ -26,4 +26,5 @@ PR 1 in review, PR 2 open; development paused for the codebase merge. Design: th
 - Stamps are neutral data (kind, plan points, per-kind layer weight and tint), and layers are ids with weights, so both can feed a later Godot Terrain3D export (control map plus colour map) without change.
 - Findings kept: `ksMultilayer_fresnel_nm` has one shared detail normal (`txDetailNM`), so the composite normal must suit all four layers.
 - AC test window: the new layers at chase distance (tile repeats, pebble scale); decals, once made, sit clean with no flicker; near and far seam invisible.
+- Review follow-ups on #156: a Blender test that the baked tile wraps (edge row and column against the opposite ones); `fetch` rewrites pack.json with indent 2, which expands compact arrays (diff noise once).
 - Check the dark triangular patch on the right-hand hill in the Cholla chase view.
