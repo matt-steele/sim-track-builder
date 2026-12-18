@@ -52,7 +52,26 @@ def test_a_ramp_on_the_high_mesh_tilts_the_low_meshs_normal_map() -> None:
     assert difference.bad_share < 0.05, difference
     assert baked.coverage == pytest.approx(0.5, abs=0.05)
     assert bpy.data.images["stb_bake_stb_test_low_nm"].packed_file is not None
-    assert BAKE_NODE not in low.active_material.node_tree.nodes
+    # A bare low mesh is handed back bare: the material lent for the bake is gone.
+    assert len(low.material_slots) == 0
+    assert "stb_test_low_bake" not in bpy.data.materials
+    # Twice the same, and a side that is no power of two bakes at the next one down.
+    again = bake_high_to_low([high], BakeTarget([low], "atlas", SIDE + 5), 1.0)
+    assert np.array_equal(baked.normal, again.normal)
+    assert again.coverage == baked.coverage
+
+
+def test_a_low_mesh_keeps_its_own_material_and_the_scene_its_settings() -> None:
+    low, high = _low(), _high()
+    material = bpy.data.materials.new("stb_test_low_own")
+    material.use_nodes = True
+    low.data.materials.append(material)
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_EEVEE"
+    bake_high_to_low([high], BakeTarget([low], "atlas", SIDE), 1.0)
+    assert low.active_material == material
+    assert BAKE_NODE not in material.node_tree.nodes
+    assert scene.render.engine == "BLENDER_EEVEE"
 
 
 def test_detail_beyond_the_reach_is_left_flat_and_bad_calls_are_refused() -> None:

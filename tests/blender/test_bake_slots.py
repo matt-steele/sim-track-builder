@@ -5,11 +5,29 @@ from __future__ import annotations
 import bpy
 import numpy as np
 import pytest
+from mathutils import Vector
 
-from stb_plus.bake import STOCK_SLOTS, contract_problems, group_name, image_difference
+from stb_plus.bake import (
+    STOCK_SLOTS,
+    Sun,
+    contract_problems,
+    group_name,
+    image_difference,
+    stock_slots,
+)
+from stb_plus.blender.bake_scene import (
+    SUN_NAME,
+    add_sun,
+    as_one,
+    bake_materials,
+    baking,
+    select_only,
+)
 from stb_plus.blender.bake_slots import (
     BakeTarget,
+    add_slots_node,
     bake_slots,
+    kept_slots,
     read_contract,
     slots_group,
     slots_material,
@@ -102,6 +120,7 @@ def test_the_graph_is_baked_to_every_slot_within_tolerance() -> None:
     assert after == surface
     assert len(material.node_tree.nodes) == nodes_before
     assert bpy.data.images["stb_bake_txDiffuse"].packed_file is not None
+    assert bpy.data.images["stb_bake_txDiffuse"].use_fake_user
     assert "stb_bake_scratch" not in bpy.data.images
 
 
@@ -113,8 +132,104 @@ def test_objects_sharing_an_atlas_bake_into_one_image_and_twice_the_same() -> No
         uvs = np.asarray([(u0, 0), (u1, 0), (u1, 1), (u0, 0), (u1, 1), (u0, 1)], dtype=np.float32)
         obj.data.uv_layers["atlas"].data.foreach_set("uv", uvs.ravel())
     target = BakeTarget([left, right], "atlas", SIDE)
+    objects_before, meshes_before = len(bpy.data.objects), len(bpy.data.meshes)
     first = bake_slots(target, ROAD)["txDiffuse"]
     assert first[SIDE // 2, 2, 3] < 30
     assert first[SIDE // 2, SIDE - 3, 3] > 225
     again = bake_slots(target, ROAD)["txDiffuse"]
     assert np.array_equal(first, again)
+    # The two were baked as one joined copy, which is gone again with its meshes.
+    assert len(bpy.data.objects) == objects_before
+    assert len(bpy.data.meshes) == meshes_before
+    with as_one([left]) as one:
+        assert one == left
+
+
+def test_every_material_slot_is_baked_and_an_object_without_one_is_refused() -> None:
+    # Two triangles, the second on a second material slot whose graph is unlinked.
+    plane = _plane("stb_test_two_slots")
+    ramp = _ramp_material("stb_test_slot_ramp")
+    plain, _ = slots_material("stb_test_slot_plain", ROAD)
+    plane.data.materials.append(ramp)
+    plane.data.materials.append(plain)
+    plane.data.polygons[1].material_index = 1
+    assert bake_materials([plane, plane]) == [ramp, plain]
+    # A side that is no power of two is baked at the next one down.
+    baked = bake_slots(BakeTarget([plane], "atlas", SIDE + 9), ROAD)["txDiffuse"]
+    assert baked.shape == (SIDE, SIDE, 4)
+    # Below the diagonal the ramp (blue 0.25); above it the unlinked default, white.
+    assert baked[4, SIDE - 4, 2] < 200
+    assert tuple(baked[SIDE - 4, 4, :3]) == (255, 255, 255)
+    bare = _plane("stb_test_bare")
+    with pytest.raises(ValueError, match="stb_test_bare has no material"):
+        bake_slots(BakeTarget([bare], "atlas", SIDE), ROAD)
+    bare.data.materials.append(None)
+    with pytest.raises(ValueError, match="stb_test_bare has no material"):
+        bake_materials([bare])
+    assert len(ramp.node_tree.nodes) == len(_ramp_material("stb_test_slot_fresh").node_tree.nodes)
+
+
+def test_a_bake_puts_the_scenes_settings_and_selection_back() -> None:
+    plane, other = _plane("stb_test_settings"), _plane("stb_test_selected", 5.0)
+    plane.data.materials.append(_ramp_material("stb_test_settings_ramp"))
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples, scene.cycles.device = 37, "CPU"
+    scene.render.bake.margin, scene.render.bake.use_clear = 3, True
+    scene.render.engine = "BLENDER_EEVEE"
+    select_only([other])
+    bake_slots(BakeTarget([plane], "atlas", SIDE), ROAD)
+    assert scene.render.engine == "BLENDER_EEVEE"
+    assert (scene.cycles.samples, scene.render.bake.margin) == (37, 3)
+    assert scene.render.bake.use_clear
+    assert bpy.context.selected_objects == [other]
+    assert bpy.context.view_layer.objects.active == other
+    # A failure inside the block restores them too; nothing selected stays nothing.
+    select_only([])
+    seen = []
+    with pytest.raises(ValueError, match="no slots"), baking(2):
+        seen.append(scene.cycles.samples) or stock_slots("no slots")
+    assert seen == [2]
+    assert (scene.render.engine, scene.cycles.samples) == ("BLENDER_EEVEE", 37)
+    assert bpy.context.selected_objects == []
+
+
+def test_texels_outside_the_uv_islands_take_the_nearest_baked_colour() -> None:
+    # The plane's UVs fill only the left half of the image.
+    plane = _plane("stb_test_half")
+    plane.data.materials.append(_ramp_material("stb_test_half_ramp"))
+    uvs = np.asarray([(0, 0), (0.5, 0), (0.5, 1), (0, 0), (0.5, 1), (0, 1)], dtype=np.float32)
+    plane.data.uv_layers["atlas"].data.foreach_set("uv", uvs.ravel())
+    baked = bake_slots(BakeTarget([plane], "atlas", SIDE), ROAD)
+    diffuse = baked["txDiffuse"]
+    # Far outside the island and its margin: not the clear colour, but the island's edge.
+    assert diffuse[SIDE // 2, SIDE - 2, 2] == pytest.approx(int(_srgb(np.array(0.25))), abs=3)
+    assert diffuse[SIDE // 2, SIDE - 2, 3] > 100
+    assert tuple(baked["txNormal"][2, SIDE - 2]) == (128, 128, 255)
+    # The packed image is the finished one, alpha included.
+    kept = np.asarray(bpy.data.images["stb_bake_txDiffuse"].pixels).reshape(SIDE, SIDE, 4)
+    assert np.array_equal(np.rint(kept * 255).astype(np.uint8), diffuse)
+    again = kept_slots(ROAD)
+    assert all(np.array_equal(again[name], baked[name]) for name in baked)
+    assert slots_node(add_slots_node_material(), ROAD).outputs["Shader"].links == ()
+
+
+def add_slots_node_material() -> bpy.types.Material:
+    """A material with its own preview and the road's slots node beside it."""
+    material = bpy.data.materials.new("stb_test_beside")
+    material.use_nodes = True
+    add_slots_node(material, ROAD)
+    assert material["stb_shader"] == ROAD
+    return material
+
+
+def test_the_sun_lamp_shines_from_where_the_sun_stands_and_is_placed_once() -> None:
+    # A sun due east, 30 degrees up: its light travels west and down.
+    add_sun(Sun(180.0, 10.0, "default"))
+    lamp = add_sun(Sun(90.0, 30.0, "sky"))
+    travel = lamp.rotation_euler.to_matrix() @ Vector((0.0, 0.0, -1.0))
+    assert tuple(travel) == pytest.approx((-np.cos(np.radians(30)), 0.0, -0.5), abs=1e-5)
+    assert lamp.data.type == "SUN"
+    assert lamp["stb_sun_source"] == "sky"
+    assert lamp.hide_render
+    assert [o.name for o in bpy.data.collections[SUN_NAME].objects] == [SUN_NAME]
