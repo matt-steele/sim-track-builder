@@ -1,42 +1,73 @@
-# How the project runs (threads, review, tracking)
+# How the project runs: the operating rulebook
 
-Adapted from the Sim Track Builder project's standing rules; the dev bible's "Operating structure" section has the reasoning. Replace role names and ids when the new project's threads exist.
+This file is the one home of every operating rule: threads, limits, models, review, delivery and tracking. Each number is stated here and nowhere else; other files link here. Read **Every thread** plus your role's section (the coordinator names the role in a thread's first message).
 
-## Threads
-- **One dev thread per feature slice**, ending in a small PR stack. Every slice starts with a one-line "done when", stated in the thread and at the top of the first PR. When the stack merges: update the log, wrap up, resolve. The next slice starts in a fresh thread. Never reuse a dev thread for a second slice; a long one writes a checkpoint in its slice note and asks for a continuation.
-- **Standing threads persist as roles, not sessions:** code reviewer, requirements/tracker, standards (dev bible and log), machine setup. Each keeps a short handoff note in `log/threads/<role>.md`: purpose, standing rules, open items, queue, last processed PR or ticket.
-- **Concurrency:** at most 4 dev slices at once (3 until the registry refactors have landed), only when they do not touch the same code. When it starts a batch, the coordinator names the shared files each slice may touch in its first message; slices needing the same file are queued, not run together.
-- **Short threads:** one slice, at most three PRs per thread. At about 150k tokens of context, write a checkpoint in the slice note and continue in a fresh thread. Start from `scripts/context.sh <topic>`, not by reading every doc. Never wait by polling: end the turn and be woken by the PR event.
+## Where rules live, and which wins
 
-## Review and merge
-- Dev threads never merge their own PRs. A dev thread self-reviews its diff for bugs, runs the local gates, opens each PR with `scripts/pr.sh open` and messages the reviewer thread right away with the line the script prints (PR number and merge order). That message counts as "start". It messages again when the PR turns green and after each requested fix.
-- The reviewer may merge any PR that passes review with green CI, in stack order, without asking. It never fixes code itself: failures go back to the owning dev thread. It escalates only blockers, security or secrets concerns, or genuine uncertainty. A "pause" from Matt overrides everything.
-- Merge commits only; branches delete themselves on merge. Required CI checks must pass; scripts, not hand-written API calls, do PR chores (`scripts/pr.sh open|status|merge|merged-since`) and refuse unsafe steps.
-- Once its PRs are merged a dev thread resolves; it comes back only if the reviewer finds a bug. It does no delivery, tracker or feature doc work.
-- **Once per batch**, a fresh wrap-up thread (Sonnet) runs `scripts/deliver.sh` for the fixtures from main (zip and record, no pictures unless Matt asks: `--renders`), saves them to the project files, and updates the tracker and feature doc for every slice in the batch (skill `deliver-slice`). It is the only tracker writer and assigns ticket ids.
+| Kind of rule | Home | Loaded how |
+| --- | --- | --- |
+| Hard rules, architecture, CI rules, commands | `CLAUDE.md` | Automatically, in every thread |
+| Operating rules (this file) | `docs/PROCESS.md` | Every thread reads its sections at start |
+| How to write code and tests | `docs/DEV-STANDARDS.md` (the dev bible) | The section a task needs |
+| A slice's reversible choices | `docs/decisions/<slice-slug>.md` | `scripts/context.sh <topic>` |
+| A standing role's live state (not rules) | `log/threads/<role>.md` | The role's next thread |
 
-## Architecture and scope (Matt, 17 Dec 2026)
-- The Blender scene is the ground truth after import; the kn5 and the `.blend` are both exported from it. The migration runs as nine slices (tracker T-114 to T-122); each ships a working package for the fixtures, so the old path retires stage by stage. Slices 1 to 4 run in order; slices 5 to 7 may then run in parallel within the limit of four.
-- V1 is offline and packet-only; A to B, closed circuits and bridges; Desert, Temperate, Forest and Mountain regions.
-- Universality is a hard rule: reviewers reject fixture-specific logic.
-- The new dev-bible rules (node-group contracts, engine-hosted tests, binary area) apply from the first migration slice.
+When two disagree: Matt's words in the thread win, then `CLAUDE.md`, then this file, then the dev bible (which is generic and shared with Sim Track Builder's copy), then skills and notes. Skills and handoff notes only name commands and hold state; a rule found only there is a bug: move it here. The project instructions hold Matt's goals and links, and point here; they repeat no numbers. A running thread keeps the instructions it started with, so a rule change reaches it only through this file or a message.
 
-## Tracking
-- A tracker (sheet or file) with queue order and a `NEXT` marker; tickets attach to slices. Work is named Milestone > Feature > Slice > PR; names like "Kerbs: outside edge" never bare letters.
-- Check a ticket's status before working it; never work one marked Duplicate, Superseded or Dropped.
-- Reversible choices go in `docs/decisions/<slice-slug>.md`, one file per slice (date, choice, alternatives, why). Each slice has its own note file; shared status files change rarely.
+## Every thread
 
-## Scheduling and autonomy
-- The coordinator chains slices from the backlog in milestone order without asking, within the concurrency limit, and sends a morning digest at 8 AM Pacific: merged work, decisions to review, items queued for Matt's AC test window, blockers.
-- Self-heal: on CI failure or stall, retry or fix; if the same thing fails 3 times, pause the slice and report.
-- Stop and ask only for goal-changing or irreversible decisions, Matt's machines or accounts, and security or secrets.
-
-## Cycling (keeps token cost down)
-- State lives in files, not chat. The reviewer cycles at about 150k tokens of context (roughly 8 merges), not at a merge count; it reviews each stack in a subagent so diffs stay out of its history, and is woken by PR events and dev-thread messages, not by timed self-polling (any timed safety net is a small Haiku or Sonnet thread running `scripts/pr.sh status`). Other standing threads cycle when idle and at about 15 items or 24 hours. To cycle: update the handoff note, post "ready to cycle", resolve; a fresh thread of the same role reads the note and continues.
-- Cross-thread messages are short and id-only. Resolve finished threads promptly.
+- One slice per thread; at most **3 PRs per thread**. A slice that needs more PRs continues in a fresh thread from its slice note.
+- At about **150k tokens** of context, write a checkpoint in the slice note (or handoff note) and hand over to a fresh thread.
+- Start from `scripts/context.sh <topic>`, not by reading every doc. Whatever is read first is re-read on every turn.
+- Never wait by polling: end the turn and be woken by a PR event or a message. A build or delivery that must finish is one foreground command.
+- Decide reversible choices yourself and log them with `scripts/slice.sh decision`. Stop and ask only for goal-changing or irreversible steps, Matt's machines or accounts (never without asking), and secrets.
+- The same failure 3 times: pause the slice and report it instead of retrying.
+- Cross-thread messages are short and id-only (PR numbers, ticket ids, note paths).
+- A "pause" from Matt overrides everything.
 
 ## Model casting
-Smallest model that fits; Sonnet 5.5 by default for slices, docs, deliveries, tracker and reviewer chores. The coordinator names the model when it starts a thread. Opus 5.5 only for pre-merge reviews and genuinely hard core pieces (binary format writers such as `.kn5`, hard mesh or terrain math). Never Fable.
+
+By the tracker's Effort column: **1 = Sonnet 5.5; 2 = Opus 5.5 at default effort; 3 = Opus 5.5 at high effort** (Matt, 18 Dec: Fable is overkill). Docs, deliveries, tracker and the reviewer's merge chores: Sonnet 5.5. Pre-merge review: Opus 5.5. The hourly safety net: Haiku 5.5 or Sonnet 5.5. The coordinator names the model when it starts a thread.
+
+## Coordinator
+
+- Keep **4 dev slices** running whenever non-conflicting work exists (4 is also the cap). When starting a batch, name in each thread's first message the slice, its role section here, its model and the shared files it may touch; slices needing the same file are queued.
+- Chain slices from the tracker's queue in milestone order without asking. Send Matt a morning digest at 8 AM Pacific: merged work, decisions to review, items for his AC test window, blockers.
+- Keep a reviewer thread running at all times, and start one batch wrap-up thread after each batch.
+
+## Dev thread
+
+1. Check the slice's tickets in the tracker; never work one marked Duplicate, Superseded or Dropped.
+2. `scripts/slice.sh new "<Feature>: <outcome>" "<done when>" "<tickets>"`; the done-when goes in the thread and atop the first PR.
+3. Small stacked PRs `<Feature>: <outcome> (N/M): <what>`. Run `scripts/check-all.sh` and self-review the diff before each.
+4. Open with `scripts/pr.sh open`, then at once subscribe to the PR's activity and message the reviewer thread the line the script prints. Message it again when green and after each requested fix.
+5. You own the PR until merged: on red CI fix and push at once, without waiting for anyone.
+6. Never merge your own PRs. Once they merge, resolve. No delivery, tracker or feature doc work; come back only if the reviewer finds a bug.
+
+Skill: `ship-pr`.
+
+## Reviewer
+
+- Woken by PR events and dev-thread messages, never by timed self-polling. On every wake run `scripts/pr.sh status` and act on green or red first.
+- Subscribe to every open PR, and to each new PR as soon as a thread mentions it.
+- Review each stack in a subagent (Opus 5.5) against the dev bible and the definition of done; reject fixture-specific logic (`CLAUDE.md`, universality).
+- Merge green, approved PRs in stack order with `scripts/pr.sh merge` under Matt's standing approval, in the same turn as the review. Never push code to a dev branch.
+- On red CI or a finding, message the owning thread at once with the exact failure (its thread link is in the PR body). Never wait silently.
+- An hourly safety net (a scheduled task on Haiku or Sonnet) runs `scripts/pr.sh status` and pings the owner of any PR idle (red or green) for more than **20 minutes**. Each new reviewer re-creates it and deletes the old one.
+- Cycle at **15 merged PRs or about 150k tokens, whichever comes first** (Matt's cap; `scripts/pr.sh merged-since` counts the merges). To cycle: finish the review in progress, update `log/threads/reviewer.md` (state only: last cycle's table, open items, task ids), open it as a docs PR from a fresh branch, hand over.
+
+Skill: `review-merge`.
+
+## Batch wrap-up
+
+One fresh Sonnet thread after each batch: runs `scripts/deliver.sh` once per fixture in `scripts/deliver.json` from `main`, files only (no renders or screenshots unless Matt asks), saves to `/mnt/project-files/`, then updates the tracker and the feature doc for every slice in the batch. It is the only tracker writer and assigns new ticket ids. Skill: `deliver-slice`.
+
+## Tracking and naming
+
+- Work is Milestone > Feature > Slice > PR; slices are named `<Feature>: <outcome>`, never a bare letter.
+- The tracker has a queue order and a `NEXT` marker; tickets attach to slices.
+- One note per slice in `log/slices/`, one decisions file per slice in `docs/decisions/`; shared status files change rarely.
 
 ## Testing on real hardware
-AC and Formula Libre tests happen on Matt's PC, supervised and agreed in advance. Queue items for that window in the log; do not touch his machines otherwise.
+
+AC and Formula Libre tests happen on Matt's PC, supervised and agreed in advance. Queue items for that window in the slice note.

@@ -1,6 +1,6 @@
 """The run-off build: visual copies of the editor's run-off meshes, mapped into per-surface atlases.
 
-Physics meshes are never changed (docs/SCOPE-RULES.md, rule 3), and the editor's
+Physics meshes are never changed (CLAUDE.md, hard rule 3), and the editor's
 run-off meshes are physics meshes whose UVs repeat every 10 m. So each one gets a
 visual copy with the same vertices (positions, normals, tangents, triangles) and
 new UVs in its surface's chart atlas; the export then hides the physics mesh by its

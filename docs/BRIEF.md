@@ -1,6 +1,6 @@
 # Track Polish: project brief (revised, v2)
 
-*Revises "Track polish pipeline proposal" (16 Dec 2026). This is the assignment for the new project; read it with `CONTEXT.md`, `SCOPE-RULES.md`, `PROCESS.md` and `standards/DEV-STANDARDS.md`.*
+*Historical: the original assignment (16 Dec 2026). Where it differs from `CLAUDE.md` (architecture, V1 offline and packet-only, hard rules) or `docs/PROCESS.md`, those win. In particular V1 uses no open elevation or land-cover fetches.*
 
 ## Assignment
 

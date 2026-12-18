@@ -1,5 +1,5 @@
 """The editor's packets (Cholla Ridge, Larkspur Downs): each document agrees with the pin
-and with its AC export, and no packet carries an aerial photo (SCOPE-RULES rule 5)."""
+and with its AC export, and no packet carries an aerial photo (CLAUDE.md hard rule 5)."""
 
 import hashlib
 import json
@@ -79,7 +79,7 @@ def test_packet_files_match_their_checksums(track):
 
 
 def test_no_packet_carries_an_aerial_photo(track, document):
-    # SCOPE-RULES rule 5: the Cholla approval file's photo never enters the repository.
+    # CLAUDE.md hard rule 5: the Cholla approval file's photo never enters the repository.
     # The document may name it (`aerialPhoto` is metadata for a transient build input);
     # the image itself, an embedded asset or a photo ground may not be committed.
     save = json.loads((FIXTURES / track / f"{track}.stbtrack").read_text())

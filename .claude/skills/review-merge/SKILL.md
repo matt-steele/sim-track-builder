@@ -1,12 +1,13 @@
 ---
 name: review-merge
-description: Reviewer thread chores - read a PR stack's state, merge green PRs in stack order with merge commits, and count merges toward the 15-merge handoff. Use instead of hand-written gh api calls.
+description: Reviewer thread chores - read a PR stack's state, merge green PRs in stack order with merge commits, and count merges toward the reviewer's cycle. Use instead of hand-written gh api calls.
 ---
 
 # Review and merge
 
-The review itself (reading the diff against `docs/DEV-STANDARDS.md`) is yours; these
-commands do the mechanical parts and refuse unsafe ones.
+The reviewer's rules (wakes, subscriptions, messages, the safety net, when to cycle) are in
+`docs/PROCESS.md`, "Reviewer". The review itself (reading the diff against
+`docs/DEV-STANDARDS.md`) is yours; these commands do the mechanical parts and refuse unsafe ones.
 
 ```sh
 scripts/pr.sh status <pr>...       # bottom of the stack first; one line each
@@ -20,5 +21,5 @@ scripts/pr.sh merged-since <pr>    # <pr> = your cycle's handoff PR (log/threads
 - Merge bottom first. After a merge GitHub retargets the next PR to `main` when the
   merged branch deletes itself; run `status` again before merging it.
 - `merged-since` prints the merges since your handoff PR and how many remain before
-  the cycle (15). At 0, finish the review in progress, add the cycle's table to
-  `log/threads/reviewer.md`, open that as a docs PR from a fresh branch, and hand over.
+  the merge cap. Cycle at the cap or at about 150k tokens, whichever comes first, as
+  `docs/PROCESS.md` says.
