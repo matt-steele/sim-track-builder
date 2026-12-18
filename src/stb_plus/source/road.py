@@ -13,10 +13,8 @@ from typing import Any
 
 import numpy as np
 
+from stb_plus.build import left_vector
 from stb_plus.source.records import SourceCurve, positions, without
-
-UP = np.array([0.0, 1.0, 0.0])
-"""kn5 up."""
 
 SAMPLE_ARRAYS = ("s", "p", "forward", "side", "halfWidthLeft", "halfWidthRight", "crossSlope")
 """Centreline sample fields stored as per-point attributes."""
@@ -40,15 +38,12 @@ class Centreline:
 def level_sides(samples: Sequence[Mapping[str, Any]], forward: np.ndarray) -> np.ndarray:
     """Unit left vectors, level: each `side`, else UP x forward, with its height dropped.
 
-    Matches the road build's left vector, so an edge sits a road half width out in
-    plan on a banked or sloping sample instead of drifting in by the bank's cosine.
+    The road build's own left vector (`stb_plus.build.left_vector`), so an edge sits a road
+    half width out in plan on a banked or sloping sample instead of drifting in by the
+    bank's cosine, and a zero-length or vertical side falls back the same way.
     """
-    derived = np.cross(UP, forward)
-    side = np.array(
-        [sample.get("side", derived[i]) for i, sample in enumerate(samples)], dtype=np.float64
-    ).reshape(-1, 3)
-    side[:, 1] = 0.0
-    return np.asarray(side / np.linalg.norm(side, axis=1, keepdims=True))
+    sides = [left_vector({**sample, "forward": forward[i]}) for i, sample in enumerate(samples)]
+    return np.array(sides, dtype=np.float64).reshape(-1, 3)
 
 
 def centreline(document: Mapping[str, Any]) -> Centreline:

@@ -35,6 +35,18 @@ def test_left_vector_uses_side_or_up_cross_forward_and_stays_level():
     assert np.allclose(left_vector({"forward": [1, 0, 0], "side": [0, 0.2, 2]}), [0, 0, 1])
 
 
+@pytest.mark.parametrize("side", [[0, 0, 0], [0, 1, 0], [0, -3, 0]])
+def test_a_side_with_no_level_length_falls_back_to_up_cross_forward(side):
+    left = left_vector({"forward": [1, 0.3, 0], "side": side})
+    assert np.all(np.isfinite(left))
+    assert np.allclose(left, [0, 0, -1])
+
+
+def test_a_sample_with_no_level_direction_fails_naming_its_distance():
+    with pytest.raises(ValueError, match=r"s=12\.5"):
+        left_vector({"s": 12.5, "forward": [0, 1, 0], "side": [0, 0, 0]})
+
+
 def test_profile_heights_interpolate_and_default_to_flat():
     u = np.array([-1.0, 0.0, 0.5])
     assert profile_heights({}, u).tolist() == [0, 0, 0]
