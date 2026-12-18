@@ -43,7 +43,7 @@ from stb_plus.terrain.material import (
 from stb_plus.terrain.normal_bake import bake_relief_normal
 from stb_plus.terrain.paint import MacroFrame, square_frame
 from stb_plus.terrain.relief import ground_relief, surface_samples
-from stb_plus.terrain.work_masks import on_landform, work_masks
+from stb_plus.terrain.work_masks import on_landform
 
 
 @dataclass(frozen=True)
@@ -126,7 +126,7 @@ def paint_terrain(
     relief = ground_relief(frame, points, side)
     cover = replace(terrain.land_cover, unknown_layer=look.unknown_layer)
     # why: an eroded terrain's washes and curvature come from its working grid.
-    masks = work_masks(terrain.work) if terrain.work is not None else None
+    masks = terrain.masks
     field_ = GroundField(
         terrain.hull, cover, relief, look.tint, verges=look.verges,
         landform=on_landform(landform(relief), masks), style=look.landform, flora=look.flora,

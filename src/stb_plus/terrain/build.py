@@ -25,6 +25,7 @@ from stb_plus.terrain.pockets import ON_HULL_M, hull_gap, pocket_triangles
 from stb_plus.terrain.rings import Ring, border_ring, convex_hull, grown_ring, perimeter, zipper
 from stb_plus.terrain.shape import FAR_SOURCES, NEAR_SOURCES, TerrainShape, chosen_heights
 from stb_plus.terrain.verge import Verges
+from stb_plus.terrain.work_masks import WorkMasks, work_masks
 from stb_plus.terrain.working import WorkingGrid, working_grid
 
 DEFAULT_REACH_M = 1200.0
@@ -106,6 +107,8 @@ class TerrainBuild:
             horizon starts there); None for a terrain built some other way.
         height_sources: names of the (near, far) height sources used (`shape`).
         work: the working grid the terrain was eroded on; None when it was not.
+        masks: the working grid's masks, computed once for the paint and the scatter
+            (`work_masks`); None without a grid.
 
     """
 
@@ -119,6 +122,7 @@ class TerrainBuild:
     outer: Ring | None = field(default=None, repr=False)
     height_sources: tuple[str, str] = (NEAR_SOURCES[2], FAR_SOURCES[2])
     work: WorkingGrid | None = field(default=None, repr=False)
+    masks: WorkMasks | None = field(default=None, repr=False)
 
 
 def ring_distances(first_m: float, growth: float, reach_m: float) -> list[tuple[float, float]]:
@@ -208,7 +212,8 @@ def build_terrain(
         work = working_grid([(positions, triangles), *pieces], hull, options.erosion)
         positions[len(border) :, 1] += work.change_at(xz[:, 0], xz[:, 1])
     cover = LandCoverMap.from_artefact(sources.artefact)
-    shared = (len(border), cover, len(rings) - 1, hull, rings[-1], names, work)
+    masks = work_masks(work) if work is not None else None
+    shared = (len(border), cover, len(rings) - 1, hull, rings[-1], names, work, masks)
     return TerrainBuild(positions, triangles, distance_m, *shared)
 
 

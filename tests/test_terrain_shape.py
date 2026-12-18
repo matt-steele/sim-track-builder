@@ -175,3 +175,21 @@ def test_a_very_long_track_gets_a_coarser_field_not_a_bigger_one() -> None:
     assert field.values.size <= 4_100_000
     assert field.spacing_m == spacing
     assert field.bilinear(np.array([0.0]), np.array([0.0]))[0] == pytest.approx(5.0, abs=0.5)
+
+
+def test_a_coarse_field_leaves_out_the_octaves_its_nodes_cannot_carry(monkeypatch) -> None:
+    # Fewer nodes allowed, so the field over XZ is coarser than 10 m.
+    monkeypatch.setattr("stb_plus.terrain.shape.MAX_FIELD_NODES", 2_000)
+    shape = terrain_shape({"relief": TERRAIN["relief"]})
+    assert shape is not None
+    field = shape_field(shape, XZ)
+    assert field.spacing_m > 10.0
+    # The relief is what the octaves of at least two nodes give, not the 20 m ones aliased.
+    rows, cols = field.values.shape
+    xs = field.origin_m[0] + field.spacing_m * np.arange(cols)
+    zs = -(field.origin_m[1] + field.spacing_m * np.arange(rows))
+    relief = shape.relief
+    assert relief is not None
+    kept = relief_heights(relief, (xs, zs), 2.0 * field.spacing_m)
+    np.testing.assert_allclose(field.values, kept)
+    assert not np.allclose(field.values, relief_heights(relief, (xs, zs), 20.0))
