@@ -1,0 +1,72 @@
+{
+  "name": "surfaces_mediterranean",
+  "description": "Mediterranean ground set (Barcelona, Mugello, Portimao): dry yellow-green grass, sparse grass on ochre dirt, red stony soil.",
+  "licence": "CC0-1.0",
+  "licenceFile": "LICENSE.txt",
+  "textures": [
+    {
+      "role": "grass",
+      "file": "leafy_grass_diff.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "maxPx": 1024,
+      "source": {
+        "asset": "Leafy Grass",
+        "author": "Charlotte Baglioni",
+        "page": "https://polyhaven.com/a/leafy_grass",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/leafy_grass/leafy_grass_diff_1k.png",
+        "md5": "7639691afa92caa8034236e6a0687bfe"
+      },
+      "sha256": "e4527fb2d879bcb54912beea31f806a13913d2274ce0a855b0a7377fdc2334f8",
+      "measuredLuma": 132.5
+    },
+    {
+      "role": "scrub",
+      "file": "grass_path_2_diff.dds",
+      "format": "BC1",
+      "tileM": 1.0,
+      "maxPx": 1024,
+      "source": {
+        "asset": "Grass Path 2",
+        "author": "Rob Tuytel",
+        "page": "https://polyhaven.com/a/grass_path_2",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/grass_path_2/grass_path_2_diff_1k.png",
+        "md5": "3439690519436118d4d58e094c0ca56f"
+      },
+      "sha256": "819f7e753f85dd1b1f7f3ee3b8c6c2296213f283a6904346f7fcd20c52208413",
+      "measuredLuma": 129.3
+    },
+    {
+      "role": "bare",
+      "file": "red_laterite_soil_stones_diff.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "maxPx": 1024,
+      "source": {
+        "asset": "Red Laterite Soil Stones",
+        "author": "Amal Kumar",
+        "page": "https://polyhaven.com/a/red_laterite_soil_stones",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/red_laterite_soil_stones/red_laterite_soil_stones_diff_1k.png",
+        "md5": "cd519412fc1270cb2dd3e6d54a35d265"
+      },
+      "sha256": "5cc4ac6485fbae59b9371005542204d6f904af6b0da76688f2048b75b83ee941",
+      "measuredLuma": 69.4
+    },
+    {
+      "role": "detailNormal",
+      "file": "leafy_grass_nm.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "maxPx": 512,
+      "source": {
+        "asset": "Leafy Grass",
+        "author": "Charlotte Baglioni",
+        "page": "https://polyhaven.com/a/leafy_grass",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/leafy_grass/leafy_grass_nor_dx_1k.png",
+        "md5": "d4a88268a5daf67ea4963d4ad73f3601"
+      },
+      "sha256": "fa6c7613fd3cbd557228654b26629cc3d2534272a5994ebedb5785acee901639",
+      "measuredLuma": 134.5
+    }
+  ]
+}

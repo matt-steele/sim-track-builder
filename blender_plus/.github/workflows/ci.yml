@@ -1,0 +1,216 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # why: every run on main has its own group, because GitHub keeps one pending run per
+  # group and cancels the rest; PR runs share a group per branch so a new push cancels.
+  group: ci-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.sha || 'pr' }}
+  # why: runs on main are never cancelled (dev bible, scripted chores).
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  gates:
+    name: Gates (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Cache Blender
+        # why: the blender-tests gate needs the pinned Blender; download.blender.org can
+        # refuse runners, so reuse the archive the scene-export jobs cache.
+        uses: actions/cache@v4
+        with:
+          path: .blender/*.tar.xz
+          key: blender-${{ hashFiles('scripts/blender/pins.env') }}-linux-x64
+      - name: All gates
+        # why: the scene-export test runs as its own parallel job (scene-export below),
+        # and check-all leaves it out unless STB_PLUS_SCENE_EXPORT is set.
+        run: scripts/check-all.sh
+
+  scene-export:
+    name: Scene export byte-identity (${{ matrix.fixture }})
+    runs-on: ubuntu-latest
+    # why: the plain and the AO-baked build of one fixture take about 25 min together;
+    # 45 min catches a hang without cutting off a slow runner.
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # why: one job per fixture, in parallel (tests/test_ci_matrix.py keeps this list
+        # equal to contract/fixtures/).
+        fixture: [cholla_ridge, larkspur_downs]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Cache Blender
+        uses: actions/cache@v4
+        with:
+          path: .blender/*.tar.xz
+          key: blender-${{ hashFiles('scripts/blender/pins.env') }}-linux-x64
+      - name: Scene export is byte-identical to the plan export
+        run: scripts/blender/test.sh -k "test_scene_export and ${{ matrix.fixture }}"
+
+  tests-windows:
+    name: Tests (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Tests
+        run: python -m pytest -n auto
+
+  tests-oldest-python:
+    name: Tests (Python 3.11)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Tests
+        run: python -m pytest -n auto
+
+  blender-build:
+    name: Blender build (Linux)
+    runs-on: ubuntu-latest
+    env:
+      # why: the PR text is data, so it reaches the shell as a variable, never inline.
+      PR_BODY: ${{ github.event.pull_request.body }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # The pictures of the commit the PR is compared with (no golden files are kept in
+      # the repository). Runs on main save theirs under their own commit; a PR looks up
+      # its base commit's and, when that cache is gone, draws the base itself first
+      # (before the PR's build, whose editable install must be the one in use afterwards).
+      # why: a PR run checks out the merge of the PR into main; its first parent is the
+      # main commit the PR is compared with, and it cannot disagree with what was built.
+      - name: Find the base commit
+        id: basesha
+        if: github.event_name == 'pull_request'
+        run: echo "sha=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
+      - name: Pictures of the base commit (cached from main)
+        id: base
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v4
+        with:
+          path: out/visual/base
+          key: visual-base-${{ steps.basesha.outputs.sha }}
+      - name: Check out the base commit when no cached pictures exist
+        if: github.event_name == 'pull_request' && steps.base.outputs.cache-hit != 'true'
+        # why: the base tree shares the workspace's .blender, so Blender is fetched (and
+        # cached) once for both builds.
+        env:
+          BASE_SHA: ${{ steps.basesha.outputs.sha }}
+        run: |
+          git worktree add ../base-tree "$BASE_SHA"
+          mkdir -p .blender
+          ln -s "$PWD/.blender" ../base-tree/.blender
+      - name: Build the base commit and render its pictures
+        if: github.event_name == 'pull_request' && steps.base.outputs.cache-hit != 'true'
+        uses: ./.github/actions/build-cholla
+        with:
+          directory: ../base-tree
+      - name: Keep the base pictures
+        if: github.event_name == 'pull_request' && steps.base.outputs.cache-hit != 'true'
+        run: mkdir -p out/visual && cp -r ../base-tree/out/visual/actual out/visual/base
+      - name: Build Cholla Ridge and render its pictures
+        uses: ./.github/actions/build-cholla
+      # The Track Polish panel (T-105): registers, fills in the export from the document,
+      # offers the core's choices and unregisters cleanly. Its build runs the steps above.
+      - name: Add-on smoke test
+        run: |
+          "$(scripts/blender/fetch.sh)" -b --factory-startup --python-exit-code 1 \
+            --python scripts/blender/addon_smoke.py
+      # Visual check: a PR's pictures must match the base commit's, unless its body ticks
+      # "- [x] Changes the picture", when the differences are reported (and uploaded
+      # as diffs for the reviewer) but pass. The control picture must always fail.
+      - name: Visual check against the base build
+        if: github.event_name == 'pull_request'
+        run: |
+          allow=()
+          if printf '%s\n' "$PR_BODY" | grep -Eqi '^- \[x\] changes the picture'; then
+            allow=(--allow-changes)
+          fi
+          python -m stb_plus.visual out/visual/actual out/visual/base \
+            --diff out/visual/diff "${allow[@]}"
+      # On main only the control must fail; the pictures are then kept for later PRs.
+      - name: Visual check of main (control picture must fail)
+        if: github.event_name != 'pull_request'
+        run: python -m stb_plus.visual out/visual/actual out/visual/actual
+      - name: Keep main's pictures for the PRs that branch from it
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: mkdir -p out/visual/base && cp out/visual/actual/*.png out/visual/base/
+      - name: Save main's pictures under this commit
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: actions/cache/save@v4
+        with:
+          path: out/visual/base
+          key: visual-base-${{ github.sha }}
+      # Smoke test of the textured previews (T-75): every view renders from the
+      # exported package, small and with one sample to keep the job short.
+      - name: Render textured previews of the package
+        run: |
+          scripts/blender/preview.sh \
+            contract/fixtures/cholla_ridge/cholla_ridge.stb-intermediate.json \
+            out/cholla_ridge out/preview --size 320x180 --samples 1
+      - name: Upload the visual check's pictures and diffs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-check
+          path: |
+            out/visual/
+            out/preview/
+          if-no-files-found: warn
+      - name: Upload the .blend and its report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cholla-ridge-blend
+          path: |
+            out/*.blend
+            out/*.report.json
+          if-no-files-found: warn
+      # The AC package on its own, so it is easy to find. The exclusions keep the
+      # upload rooted at out/, so the download holds the cholla_ridge/ folder AC needs.
+      - name: Upload the AC package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cholla-ridge-ac
+          path: |
+            out/
+            !out/*.blend
+            !out/*.blend1
+            !out/*.report.json
+            !out/visual/
+            !out/preview/
+          if-no-files-found: warn

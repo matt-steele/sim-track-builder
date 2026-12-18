@@ -1,0 +1,3 @@
+# Import: guarded side vectors and direct Blender tests
+
+- **2026-12-18: A side with no level length falls back to UP x forward; a sample with neither fails with ValueError naming its distance s.** One implementation (build.road.left_vector, now public) serves both the road build and the STB source edges, so they cannot drift apart again. Alternatives: fail on any bad side (stricter, but the universality rule asks for the next-best source in the packet, and forward is in every sample); reuse the previous sample's side (hides a broken document and does not work on the first sample). Why: no silent NaN edges, no build failure while forward data exists, valid packets unchanged byte for byte.

@@ -1,0 +1,645 @@
+{
+  "name": "tier2_terrain_temperate",
+  "description": "Tier 2 terrain ground for temperate and coastal tracks: short and rougher grass scans (Poly Haven, real size, lightly evened), and, baked in Blender from real-size geometry on Poly Haven scans, needle, leaf, twig and moss litter under trees and rooty, stony soil for bare ground, with a shared needle, leaf and pebble detail normal.",
+  "region": "temperate",
+  "unknownLayer": "grass",
+  "macroTint": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "landform": {
+    "washTone": [
+      0.74,
+      0.82,
+      0.72
+    ],
+    "bankTone": [
+      0.85,
+      0.9,
+      0.82
+    ],
+    "rockTone": [
+      0.93,
+      0.92,
+      0.9
+    ],
+    "crestTone": [
+      1.07,
+      1.05,
+      0.94
+    ],
+    "hollowTone": [
+      0.9,
+      0.95,
+      0.88
+    ],
+    "patchTone": [
+      0.84,
+      0.92,
+      0.8
+    ],
+    "patchCover": 0.3,
+    "washLayer": "scrub",
+    "rockLayer": "bare",
+    "rillShade": 0.22
+  },
+  "flora": {
+    "canopyShade": 0.72,
+    "deepShade": 0.55,
+    "litter": 0.25,
+    "floorTone": [
+      1.1,
+      0.95,
+      0.78
+    ],
+    "mossTone": [
+      0.8,
+      1.25,
+      0.75
+    ],
+    "mossCover": 0.35,
+    "lushTone": [
+      0.92,
+      1.08,
+      0.88
+    ],
+    "strawTone": [
+      1.12,
+      1.04,
+      0.82
+    ],
+    "vergeTone": [
+      0.98,
+      1.08,
+      0.92
+    ],
+    "forestWeight": 1.2
+  },
+  "stamps": {
+    "rock": {
+      "contactM": 0.5,
+      "shade": 0.35,
+      "ringM": 1.8,
+      "layer": "bare",
+      "ringWeight": 0.6,
+      "tint": [
+        0.92,
+        0.95,
+        0.88
+      ]
+    },
+    "boulder": {
+      "contactM": 1.0,
+      "shade": 0.4,
+      "ringM": 3.5,
+      "layer": "bare",
+      "ringWeight": 0.9,
+      "tint": [
+        0.88,
+        0.95,
+        0.84
+      ]
+    },
+    "shrub": {
+      "contactM": 0.4,
+      "shade": 0.3,
+      "ringM": 1.2,
+      "layer": "scrub",
+      "ringWeight": 0.5,
+      "tint": [
+        0.85,
+        0.88,
+        0.78
+      ]
+    },
+    "understory": {
+      "contactM": 0.3,
+      "shade": 0.25,
+      "ringM": 1.0,
+      "layer": "scrub",
+      "ringWeight": 0.4,
+      "tint": [
+        0.88,
+        0.92,
+        0.8
+      ]
+    },
+    "tree": {
+      "contactM": 1.2,
+      "shade": 0.4,
+      "ringM": 3.5,
+      "layer": "scrub",
+      "ringWeight": 1.2,
+      "tint": [
+        0.8,
+        0.82,
+        0.7
+      ]
+    },
+    "built": {
+      "contactM": 0.4,
+      "shade": 0.3,
+      "ringM": 1.5,
+      "layer": "bare",
+      "ringWeight": 0.6,
+      "tint": [
+        0.9,
+        0.88,
+        0.84
+      ]
+    }
+  },
+  "licence": "CC0-1.0",
+  "licenceFile": "LICENSE.txt",
+  "textures": [
+    {
+      "role": "near",
+      "file": "sparse_grass_diff.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "evenPx": 128,
+      "source": {
+        "asset": "Sparse Grass",
+        "author": "Amal Kumar",
+        "page": "https://polyhaven.com/a/sparse_grass",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/sparse_grass/sparse_grass_diff_1k.png",
+        "md5": "e4c7593acc6bd6b937e43351fadc41aa"
+      },
+      "sha256": "bc42f1860f45ec1f7c36442e6fd44677f70f5e6d4d199480df5d2eca106dd427",
+      "gain": 1.0
+    },
+    {
+      "role": "grass",
+      "file": "grass_ground_diff.dds",
+      "format": "BC1",
+      "tileM": 2.51,
+      "evenPx": 128,
+      "source": {
+        "asset": "Grass Ground",
+        "author": "Charlotte Baglioni",
+        "page": "https://polyhaven.com/a/grass_ground",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/grass_ground/grass_ground_diff_1k.png",
+        "md5": "8501412ae79eea2cf8ab31e68caa5cf4"
+      },
+      "sha256": "b51efb596d79958139513005fdd68f390719ef0164f6becb07315d6d5ddc2ab0",
+      "gain": 1.0
+    },
+    {
+      "role": "scrub",
+      "file": "needle_litter_diff.dds",
+      "format": "BC1",
+      "tileM": 3.0,
+      "evenPx": 256,
+      "meanLuma": 78,
+      "source": {
+        "asset": "forest_leaves_04",
+        "author": "Rob Tuytel",
+        "page": "https://polyhaven.com/a/forest_leaves_04",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/forest_leaves_04/forest_leaves_04_diff_1k.png",
+        "md5": "5dc54014ddb90528571d0a4bfe9b8c04",
+        "heightUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/forest_leaves_04/forest_leaves_04_disp_1k.png",
+        "heightMd5": "fa02a3f09c73b00be96309dac111a784",
+        "geometry": "own work: stb_plus.litter pieces, baked in Blender"
+      },
+      "bake": {
+        "base": "forest_leaves_04",
+        "sidePx": 1024,
+        "seed": 21,
+        "reliefM": 0.015,
+        "scanRepeat": 2,
+        "cavity": 0.7,
+        "aoM": 0.03,
+        "pieces": [
+          {
+            "shape": "stick",
+            "perM2": 2200,
+            "sizeM": [
+              0.02,
+              0.045
+            ],
+            "colours": [
+              [
+                120,
+                82,
+                52
+              ],
+              [
+                96,
+                66,
+                44
+              ],
+              [
+                140,
+                100,
+                64
+              ],
+              [
+                80,
+                60,
+                42
+              ]
+            ],
+            "flat": 0.04,
+            "sink": 0.15,
+            "patch": 0.3,
+            "tilt": 0.3
+          },
+          {
+            "shape": "flake",
+            "perM2": 25,
+            "sizeM": [
+              0.03,
+              0.07
+            ],
+            "colours": [
+              [
+                132,
+                92,
+                54
+              ],
+              [
+                110,
+                74,
+                44
+              ],
+              [
+                150,
+                112,
+                70
+              ],
+              [
+                96,
+                70,
+                46
+              ]
+            ],
+            "flat": 0.55,
+            "sink": 0.03,
+            "patch": 0.7
+          },
+          {
+            "shape": "stick",
+            "perM2": 6,
+            "sizeM": [
+              0.08,
+              0.35
+            ],
+            "colours": [
+              [
+                128,
+                110,
+                90
+              ],
+              [
+                150,
+                132,
+                108
+              ],
+              [
+                104,
+                90,
+                76
+              ]
+            ],
+            "flat": 0.06,
+            "sink": 0.15,
+            "tilt": 0.15
+          },
+          {
+            "shape": "clump",
+            "perM2": 1.5,
+            "sizeM": [
+              0.04,
+              0.08
+            ],
+            "colours": [
+              [
+                110,
+                78,
+                50
+              ],
+              [
+                92,
+                64,
+                42
+              ]
+            ],
+            "flat": 0.6,
+            "sink": 0.15
+          },
+          {
+            "shape": "clump",
+            "perM2": 40,
+            "sizeM": [
+              0.02,
+              0.08
+            ],
+            "colours": [
+              [
+                72,
+                92,
+                40
+              ],
+              [
+                90,
+                110,
+                48
+              ],
+              [
+                60,
+                80,
+                36
+              ]
+            ],
+            "flat": 0.35,
+            "sink": 0.3,
+            "patch": 0.85
+          }
+        ]
+      },
+      "sha256": "9ffe5c1d73b73b3581a38f789fe2c6e9888bd1792033688f797aa037b7ed08b1",
+      "gain": 0.8433
+    },
+    {
+      "role": "bare",
+      "file": "roots_soil_diff.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "evenPx": 256,
+      "meanLuma": 92,
+      "source": {
+        "asset": "brown_mud_rocks_01",
+        "author": "Rob Tuytel",
+        "page": "https://polyhaven.com/a/brown_mud_rocks_01",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brown_mud_rocks_01/brown_mud_rocks_01_diff_1k.png",
+        "md5": "7d7c4f7c8f003f86bd453835084cd3bf",
+        "heightUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brown_mud_rocks_01/brown_mud_rocks_01_disp_1k.png",
+        "heightMd5": "f04332cb6f2408756cc8d005605aee47",
+        "geometry": "own work: stb_plus.litter pieces, baked in Blender"
+      },
+      "bake": {
+        "base": "brown_mud_rocks_01",
+        "sidePx": 1024,
+        "seed": 22,
+        "reliefM": 0.02,
+        "cavity": 0.7,
+        "aoM": 0.04,
+        "pieces": [
+          {
+            "shape": "stick",
+            "perM2": 3,
+            "sizeM": [
+              0.2,
+              0.6
+            ],
+            "colours": [
+              [
+                96,
+                74,
+                56
+              ],
+              [
+                120,
+                94,
+                70
+              ]
+            ],
+            "flat": 0.05,
+            "sink": 0.5,
+            "tilt": 0.1
+          },
+          {
+            "shape": "stone",
+            "perM2": 60,
+            "sizeM": [
+              0.01,
+              0.05
+            ],
+            "colours": [
+              [
+                110,
+                104,
+                96
+              ],
+              [
+                130,
+                122,
+                112
+              ],
+              [
+                92,
+                88,
+                82
+              ]
+            ],
+            "flat": 0.5,
+            "sink": 0.4
+          },
+          {
+            "shape": "flake",
+            "perM2": 30,
+            "sizeM": [
+              0.03,
+              0.07
+            ],
+            "colours": [
+              [
+                132,
+                92,
+                54
+              ],
+              [
+                110,
+                74,
+                44
+              ],
+              [
+                150,
+                112,
+                70
+              ],
+              [
+                96,
+                70,
+                46
+              ]
+            ],
+            "flat": 0.55,
+            "sink": 0.03,
+            "patch": 0.5
+          },
+          {
+            "shape": "clump",
+            "perM2": 10,
+            "sizeM": [
+              0.02,
+              0.06
+            ],
+            "colours": [
+              [
+                72,
+                92,
+                40
+              ],
+              [
+                90,
+                110,
+                48
+              ],
+              [
+                60,
+                80,
+                36
+              ]
+            ],
+            "flat": 0.35,
+            "sink": 0.3,
+            "patch": 0.8
+          }
+        ],
+        "scanRepeat": 2
+      },
+      "sha256": "dd012afca9c8ef313b639237972db008dc695da510f46278bba18919b9c226d1",
+      "gain": 1.3014
+    },
+    {
+      "role": "detailNormal",
+      "file": "forest_detail_nm.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "source": {
+        "asset": "forrest_ground_01",
+        "author": "Rob Tuytel",
+        "page": "https://polyhaven.com/a/forrest_ground_01",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/forrest_ground_01/forrest_ground_01_diff_1k.png",
+        "md5": "8b85fb10bc45ac4969262edb5965133f",
+        "heightUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/forrest_ground_01/forrest_ground_01_disp_1k.png",
+        "heightMd5": "99be1c0e8b6c6856f1c41e4731a24922",
+        "geometry": "own work: stb_plus.litter pieces, baked in Blender"
+      },
+      "bake": {
+        "base": "forrest_ground_01",
+        "sidePx": 1024,
+        "seed": 23,
+        "reliefM": 0.015,
+        "cavity": 0.0,
+        "pieces": [
+          {
+            "shape": "stick",
+            "perM2": 1400,
+            "sizeM": [
+              0.02,
+              0.045
+            ],
+            "colours": [
+              [
+                120,
+                82,
+                52
+              ],
+              [
+                96,
+                66,
+                44
+              ],
+              [
+                140,
+                100,
+                64
+              ],
+              [
+                80,
+                60,
+                42
+              ]
+            ],
+            "flat": 0.04,
+            "sink": 0.15,
+            "tilt": 0.3
+          },
+          {
+            "shape": "flake",
+            "perM2": 20,
+            "sizeM": [
+              0.03,
+              0.07
+            ],
+            "colours": [
+              [
+                132,
+                92,
+                54
+              ],
+              [
+                110,
+                74,
+                44
+              ],
+              [
+                150,
+                112,
+                70
+              ],
+              [
+                96,
+                70,
+                46
+              ]
+            ],
+            "flat": 0.55,
+            "sink": 0.03
+          },
+          {
+            "shape": "stick",
+            "perM2": 5,
+            "sizeM": [
+              0.08,
+              0.3
+            ],
+            "colours": [
+              [
+                128,
+                110,
+                90
+              ],
+              [
+                150,
+                132,
+                108
+              ],
+              [
+                104,
+                90,
+                76
+              ]
+            ],
+            "flat": 0.06,
+            "sink": 0.15
+          },
+          {
+            "shape": "stone",
+            "perM2": 80,
+            "sizeM": [
+              0.006,
+              0.03
+            ],
+            "colours": [
+              [
+                120,
+                112,
+                100
+              ]
+            ],
+            "flat": 0.5,
+            "sink": 0.4
+          }
+        ]
+      },
+      "sha256": "bbb9fb247638ea2bf8c278d3e8cd685b2747aa31dd4ef96c833491d0198bcc60",
+      "gain": 1.0,
+      "normalMap": true,
+      "sidePx": 1024
+    }
+  ]
+}

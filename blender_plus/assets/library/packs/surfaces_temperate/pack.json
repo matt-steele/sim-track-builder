@@ -1,0 +1,82 @@
+{
+  "name": "surfaces_temperate",
+  "description": "Temperate ground set (north-west Europe: Spa, Silverstone, Nurburgring): lush mown grass, grass with dirt patches, dark dry soil. Diffuse layers for ksMultilayer_fresnel_nm.",
+  "licence": "CC0-1.0",
+  "licenceFile": "LICENSE.txt",
+  "textures": [
+    {
+      "role": "grass",
+      "file": "sparse_grass_diff.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "maxPx": 1024,
+      "source": {
+        "asset": "Sparse Grass",
+        "author": "Amal Kumar",
+        "page": "https://polyhaven.com/a/sparse_grass",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/sparse_grass/sparse_grass_diff_1k.png",
+        "md5": "e4c7593acc6bd6b937e43351fadc41aa"
+      },
+      "sha256": "69ee8324049618a1abc86b4d3e034e68c0f3c9440204b17dd08f3858d3d4bb25",
+      "measuredLuma": 71.9,
+      "tint": [
+        0.75,
+        1.3,
+        1.4
+      ]
+    },
+    {
+      "role": "scrub",
+      "file": "forrest_ground_01_diff.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "maxPx": 1024,
+      "source": {
+        "asset": "Forest Ground 01",
+        "author": "Rob Tuytel",
+        "page": "https://polyhaven.com/a/forrest_ground_01",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/forrest_ground_01/forrest_ground_01_diff_1k.png",
+        "md5": "8b85fb10bc45ac4969262edb5965133f"
+      },
+      "sha256": "b259e42cd4ee91082ac81cb0f76704a659aeb8b38d413c70cbb268a4529b61ab",
+      "measuredLuma": 139.1,
+      "tint": [
+        0.85,
+        1.1,
+        1.0
+      ]
+    },
+    {
+      "role": "bare",
+      "file": "brown_mud_dry_diff.dds",
+      "format": "BC1",
+      "tileM": 1.3,
+      "maxPx": 1024,
+      "source": {
+        "asset": "Brown Mud Dry",
+        "author": "Rob Tuytel",
+        "page": "https://polyhaven.com/a/brown_mud_dry",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brown_mud_dry/brown_mud_dry_diff_1k.png",
+        "md5": "285628a97ccbcaa4463c875cb5cda5f3"
+      },
+      "sha256": "4c060027f6a2dccf2550b5a81af4f122abc9cebbae6bf565b707982a8e18e4bb",
+      "measuredLuma": 93.8
+    },
+    {
+      "role": "detailNormal",
+      "file": "sparse_grass_nm.dds",
+      "format": "BC1",
+      "tileM": 2.0,
+      "maxPx": 512,
+      "source": {
+        "asset": "Sparse Grass",
+        "author": "Amal Kumar",
+        "page": "https://polyhaven.com/a/sparse_grass",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/sparse_grass/sparse_grass_nor_dx_1k.png",
+        "md5": "5ee55aa8511cf5693f5d648b5188a7fb"
+      },
+      "sha256": "8042d01af68c7f8982b4ac9dead386fb59740ac198ed4221884f4c85fb6f740c",
+      "measuredLuma": 131.3
+    }
+  ]
+}

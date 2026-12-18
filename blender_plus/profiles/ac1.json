@@ -1,0 +1,74 @@
+{
+  "id": "ac1",
+  "loader": "Assetto Corsa 1, vanilla (no Custom Shaders Patch)",
+  "capabilities": {
+    "kn5Versions": {
+      "value": [
+        6
+      ],
+      "confirmed": true,
+      "note": "Version 6 is what the editor writes and what AC1 loaded in the T-22 test (AC1_FORMAT_NOTES.md upstream)."
+    },
+    "shaders": {
+      "value": [
+        "ksFlags",
+        "ksGrass",
+        "ksMultilayer",
+        "ksMultilayer_fresnel_nm",
+        "ksMultilayer_objsp",
+        "ksPerPixel",
+        "ksPerPixelAT",
+        "ksPerPixelAT_NM",
+        "ksPerPixelAT_NS",
+        "ksPerPixelAlpha",
+        "ksPerPixelMultiMap",
+        "ksPerPixelMultiMapSimpleRefl",
+        "ksPerPixelMultiMap_AT",
+        "ksPerPixelMultiMap_AT_NMDetail",
+        "ksPerPixelMultiMap_NMDetail",
+        "ksPerPixelMultiMap_damage",
+        "ksPerPixelMultiMap_damage_dirt",
+        "ksPerPixelNM",
+        "ksPerPixelNM_UV2",
+        "ksPerPixelNM_UVMult",
+        "ksPerPixelReflection",
+        "ksPerPixelSimpleRefl",
+        "ksPerPixel_dual_layer",
+        "ksPerPixel_nosdw",
+        "ksTree"
+      ],
+      "confirmed": true,
+      "note": "The stock static-mesh shaders that ship with AC1, from the community shader list (car, sky, post-process and editor-disabled shaders left out). The editor's exports use ksPerPixel, ksPerPixelMultiMap_NMDetail, ksMultilayer_fresnel_nm and ksTree."
+    },
+    "uvSets": {
+      "value": 1,
+      "confirmed": true,
+      "note": "A kn5 v6 static-mesh vertex carries one UV set (position, normal, uv, tangent)."
+    },
+    "maxTextureSide": {
+      "value": 4096,
+      "confirmed": true,
+      "note": "The largest texture side this tool writes for AC1: 4096 is what Kunos's own tracks ship at most and AC1 loads; a larger texture is outside the performance budget and is refused."
+    },
+    "vertexColours": {
+      "value": false,
+      "confirmed": true,
+      "note": "A kn5 v6 static-mesh vertex has no colour channel."
+    },
+    "lods": {
+      "value": true,
+      "confirmed": true,
+      "note": "AC1 reads each mesh's lodIn and lodOut distances (0 and 0 mean always drawn)."
+    },
+    "multipleModels": {
+      "value": true,
+      "confirmed": true,
+      "note": "AC1 reads models.ini and loads every [MODEL_n] it lists."
+    },
+    "extensionFiles": {
+      "value": "ignored",
+      "confirmed": true,
+      "note": "Files under extension/ are Custom Shaders Patch config; vanilla AC1 never opens them."
+    }
+  }
+}

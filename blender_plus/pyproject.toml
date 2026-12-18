@@ -1,0 +1,98 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stb-plus"
+description = "Blender polish stage for Sim Track Builder exports: core library (no bpy) and Blender layer."
+readme = "README.md"
+license-files = ["LICENSE"]
+# why: Blender 5.2 LTS bundles Python 3.13; the core also runs on a plain 3.11+.
+requires-python = ">=3.11"
+dynamic = ["version"]
+# numpy ships inside Blender, so the core may use it; jsonschema is only needed
+# outside Blender (CLI, tests, CI) and is imported lazily by the contract module.
+dependencies = ["numpy>=1.26"]
+
+[project.optional-dependencies]
+contract = ["jsonschema>=4.23"]
+dev = [
+    "jsonschema>=4.23",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "pytest-xdist>=3.6",
+    "coverage>=7.6",
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+[project.scripts]
+stb-plus = "stb_plus.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "stb_plus.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "B", "UP", "SIM", "N", "D", "C90", "PL", "RUF", "PT", "RET", "ARG", "TID",
+]
+ignore = [
+    "D203",   # one-blank-line-before-class conflicts with D211
+    "D213",   # multi-line summary on second line conflicts with D212
+    "D401",   # summaries read as descriptions ("Reads ...") in this codebase
+    "PLR2004", # magic values in comparisons: constants are named where they carry meaning
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "PLR2004", "ARG"]
+"src/stb_plus/blender/**" = ["TID251"]
+"tests/blender/**" = ["D", "PLR2004", "ARG", "TID251"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 12
+
+[tool.ruff.lint.pylint]
+max-args = 4
+max-statements = 50
+max-branches = 12
+max-nested-blocks = 3
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"bpy".msg = "The core library must not import bpy; Blender code lives in stb_plus.blender."
+
+[tool.mypy]
+# why: CI runs the interpreter in .python-version (3.13); numpy's stubs use 3.12+ syntax, so
+# pinning an older target breaks the local type check whatever Python the container has.
+python_version = "3.13"
+strict = true
+files = ["src"]
+exclude = ["src/stb_plus/blender/"]
+
+[[tool.mypy.overrides]]
+module = ["jsonschema", "jsonschema.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests", "scripts"]
+addopts = "-q --strict-markers --ignore=tests/blender"
+
+[tool.coverage.run]
+source = ["stb_plus", "checks"]
+branch = true
+omit = ["src/stb_plus/blender/*"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
