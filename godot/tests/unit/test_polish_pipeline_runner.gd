@@ -1,0 +1,169 @@
+## Unit tests for ui/shell/polish_pipeline_runner.gd, with stub stages.
+extends "res://tests/unit_test.gd"
+
+const PipelineRunner := preload("res://ui/shell/polish_pipeline_runner.gd")
+const PolishRequest := preload("res://ui/shell/polish_request.gd")
+
+
+## Stands in for the packet stage.
+class StubPacket:
+	extends RefCounted
+	signal finished(ok: bool, message: String)
+	var session: RefCounted
+	var track_id_source := Callable()
+	var packet_folder := "/out/my_track_blender"
+	var reason := ""
+	var runs := 0
+
+	func unavailable_reason() -> String:
+		return reason
+
+	func run(_request: RefCounted) -> bool:
+		runs += 1
+		return true
+
+
+## Stands in for the Blender stage.
+class StubBlender:
+	extends RefCounted
+	signal progress(text: String, fraction: float)
+	signal finished(ok: bool, message: String)
+	var reason := ""
+	var running := false
+	var asked: Array = []
+	var cancelled := 0
+
+	func unavailable_reason() -> String:
+		return reason
+
+	func is_running() -> bool:
+		return running
+
+	func run(folder: String, id: String, out: String) -> bool:
+		asked = [folder, id, out]
+		running = true
+		return true
+
+	func cancel() -> void:
+		cancelled += 1
+		running = false
+		finished.emit(false, "cancelled")
+
+
+## A pipeline over stubs, with a track id source.
+func _pipeline(packet: StubPacket, blender: StubBlender) -> RefCounted:
+	var runner: RefCounted = PipelineRunner.new()
+	runner.packet_runner = packet
+	runner.blender_runner = blender
+	packet.finished.connect(runner._on_packet_finished)
+	blender.progress.connect(runner._on_blender_progress)
+	blender.finished.connect(runner._on_blender_finished)
+	packet.track_id_source = func() -> String: return "my_track"
+	return runner
+
+
+func _request(stbg := false) -> RefCounted:
+	var request: RefCounted = PolishRequest.new()
+	request.set_format(PolishRequest.FORMAT_KN5, true)
+	request.set_format(PolishRequest.FORMAT_STBG, stbg)
+	request.folder = "/out"
+	return request
+
+
+## Records the signals of `runner`.
+func _watch(runner: RefCounted) -> Dictionary:
+	var seen := {"progress": [], "finished": []}
+	runner.progress.connect(func(text: String, fraction: float) -> void: seen["progress"].append([text, fraction]))
+	runner.finished.connect(func(ok: bool, message: String) -> void: seen["finished"].append([ok, message]))
+	return seen
+
+
+func test_the_real_stages_are_wired_by_default() -> void:
+	var runner: RefCounted = PipelineRunner.new()
+	runner.set_session(null, func() -> String: return "id")
+	check(runner.packet_runner.track_id_source.call() == "id", "session handed on")
+	check(not runner.is_running(), "idle")
+
+
+func test_unavailable_reason_comes_from_the_first_stage_that_cannot_run() -> void:
+	var packet := StubPacket.new()
+	var blender := StubBlender.new()
+	var runner := _pipeline(packet, blender)
+	check(runner.unavailable_reason().is_empty(), "ready")
+	blender.reason = "no blender"
+	check(runner.unavailable_reason() == "no blender", "blender")
+	packet.reason = "no track"
+	check(runner.unavailable_reason() == "no track", "packet first")
+
+
+func test_the_packet_comes_first_then_blender_with_the_chosen_folder() -> void:
+	var packet := StubPacket.new()
+	var blender := StubBlender.new()
+	var runner := _pipeline(packet, blender)
+	var seen := _watch(runner)
+	check(runner.run(_request()), "started")
+	check(runner.is_running(), "running")
+	check(packet.runs == 1 and blender.asked.is_empty(), "packet only")
+	packet.finished.emit(true, "wrote")
+	check(blender.asked == ["/out/my_track_blender", "my_track", "/out"], "blender asked %s" % [blender.asked])
+	blender.progress.emit("step", 0.5)
+	check_near(seen["progress"][1][1], PipelineRunner.PACKET_SHARE + 0.5 * (1.0 - PipelineRunner.PACKET_SHARE), "mapped share")
+	blender.finished.emit(true, "all done")
+	check(seen["finished"] == [[true, "all done"]], "ended ok")
+	check(not runner.is_running(), "idle again")
+
+
+func test_a_failed_packet_ends_the_export_without_blender() -> void:
+	var blender := StubBlender.new()
+	var runner := _pipeline(StubPacket.new(), blender)
+	var seen := _watch(runner)
+	runner.run(_request())
+	runner._on_packet_finished(false, "no layout")
+	check(seen["finished"] == [[false, "no layout"]], "failure passed on")
+	check(blender.asked.is_empty(), "blender not started")
+
+
+func test_requests_are_refused_for_a_bad_request_a_busy_runner_and_stbg_only() -> void:
+	var runner := _pipeline(StubPacket.new(), StubBlender.new())
+	var seen := _watch(runner)
+	check(not runner.run(PolishRequest.new()), "empty request")
+	var stbg_only: RefCounted = PolishRequest.new()
+	stbg_only.set_format(PolishRequest.FORMAT_STBG, true)
+	stbg_only.folder = "/out"
+	check(not runner.run(stbg_only), ".stbg only")
+	check(seen["finished"][1][1] == PipelineRunner.STBG_ONLY_TEXT, "stbg text")
+	runner.run(_request())
+	check(not runner.run(_request()), "second run")
+	check(seen["finished"][2][1] == PipelineRunner.RUNNING_TEXT, "busy text")
+
+
+func test_asking_for_stbg_too_says_it_was_skipped() -> void:
+	var packet := StubPacket.new()
+	var blender := StubBlender.new()
+	var runner := _pipeline(packet, blender)
+	var seen := _watch(runner)
+	runner.run(_request(true))
+	packet.finished.emit(true, "wrote")
+	blender.finished.emit(true, "all done")
+	check(seen["finished"] == [[true, "all done" + PipelineRunner.STBG_SKIPPED_TEXT]], "note added")
+
+
+func test_cancel_stops_blender_or_prevents_it_starting() -> void:
+	var packet := StubPacket.new()
+	var blender := StubBlender.new()
+	var runner := _pipeline(packet, blender)
+	var seen := _watch(runner)
+	runner.cancel()
+	check(seen["finished"].is_empty(), "nothing running")
+	runner.run(_request())
+	runner.cancel()
+	packet.finished.emit(true, "wrote")
+	check(blender.asked.is_empty(), "blender never started")
+	check(seen["finished"][0][1] == PipelineRunner.PolishBlenderRunner.CANCELLED_TEXT, "cancelled while writing")
+	runner.run(_request())
+	packet.finished.emit(true, "wrote")
+	runner.cancel()
+	check(blender.cancelled == 1, "blender cancelled")
+	check(seen["finished"][1] == [false, "cancelled"], "ended once")
+	packet.finished.emit(true, "late")
+	check(seen["finished"].size() == 2, "late packet result ignored")
