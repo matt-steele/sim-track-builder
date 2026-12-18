@@ -1367,6 +1367,11 @@ Done when: while a wall end is dragged, the map highlights the stretch of road i
 
 - **2026-12-18: a separate File > Polished export... dialog with a stand-in runner, not a change to the existing Export to target list.** Alternatives: add kn5 and stbg as export targets; extend the export settings card. Why: the polished flow picks formats (one or both) and runs several stages, unlike the one-shot targets, and the stand-in runner lets the UI land before TP-142 to TP-145. Reverse: delete the dialog and menu item.
 - **2026-12-18: the preview exe (STBG-23) box is shown disabled.** Why: reserves the hook without implying it works.
+## 2026-12-18: Export: one schema copy and one set of chore scripts
+
+- **`contract/PIN.json` now points at `docs/schema/stb-intermediate/0.1.4/schema.json` (relative path) and keeps its hash check; `blender_plus/contract/schema/` is deleted.** Alternatives: keep a copy and add a CI diff; symlink. Why: a symlink breaks on Windows checkouts; the hash pin already catches edits. `docs/schema/` joined the `blender` CI area so a schema change runs the Blender gates.
+- **Removed from `blender_plus`: `scripts/{context,slice,pr}.sh`, the PR, note, layout and GitHub chores (`stb_plus.chores`), their tests and the `ship-pr` and `review-merge` skills.** Kept: `deliver.sh`, the delivery and record chores and `slice-check` (the delivery script needs the slug), `scripts/check-all.sh` (the `blender` gate runs it). Alternative: port the root scripts into `stb_plus`. Why: the root scripts are the tested, newer ones.
+- **Fixtures not regenerated.** The fixtures predate nothing in the schema (0.1.4 unchanged), so `stb-export` re-runs would only churn binaries. Alternative: regenerate now.
 ## 2026-12-18: Matt's decisions on the Track Polish and Godot-native open items
 
 - **TP-13 (schema gap proposals upstream): deleted.** Kept as Dropped in the tracker.
@@ -1377,3 +1382,9 @@ Done when: while a wall end is dragged, the map highlights the stretch of road i
 - **STBG-3 (Godot target open decisions):** 1. Dynamic time of day, not baked lighting. 2. Largest track size and float precision stays open and gets its own discussion thread. 3. Native add-on code stays in Rust until we must work with C++.
 - **STBG-3 item 2, decided later on 2026-12-18: stock float32 Godot, no double build** (Matt: "float32 it is"). The design proposed alongside it is recorded as a proposal Matt did not object to: a 25 km extent limit; f64 coordinates in authoring and `.stbg`; chunk-local float32 meshes; distance along the track for lap data; and a world-origin interface so origin shifting can be added later. Still open: the lap length cap (about 100 km suggested) and how Formula Libre physics stores positions.
 - **Reverse:** any of these can be changed by Matt at any time; none has code behind it yet.
+
+## 2026-12-18: Godot version for the preview player (STBG-23, STBG-24)
+
+- **Matt chose Godot 4.8 for the preview player** (the optional preview exe built on the .stbg export, and its camera system). The editor stays on 4.7.2 for now.
+- **Effect:** the camera code shared between the editor and the preview player has to run on both 4.7.2 and 4.8, so it must avoid APIs that differ between them, and CI should exercise it on both.
+- **Reverse:** none needed; moving the editor to 4.8 later removes the dual-version constraint.

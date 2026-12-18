@@ -1,9 +1,9 @@
 {
   "schema": "stb-intermediate",
   "version": "0.1.4",
-  "path": "schema/stb-intermediate/0.1.4/schema.json",
+  "path": "../../docs/schema/stb-intermediate/0.1.4/schema.json",
   "sha256": "f247f0378d9510df8634f4518cdb0b434c37f82042a465a1a8ad73df9c6ce352",
   "status": "published",
-  "origin": "Published by sim-track-builder at docs/schema/stb-intermediate/0.1.4/schema.json (byte copy from main b20bb1b). 0.1.0 and 0.1.3 kept beside it, as upstream keeps them.",
+  "origin": "The single copy at docs/schema/stb-intermediate/0.1.4/schema.json in this repository (path is relative to this folder); the byte copy that lived here was removed in TP-140.",
   "fixturesBuiltFrom": "c99bce9 (the .stbtrack sources and AC export zips); b20bb1b (the intermediate JSONs, re-exported with racingLine)"
 }

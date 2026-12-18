@@ -25,10 +25,16 @@ def test_the_schema_in_use_is_the_pinned_one(pin):
 
 
 def test_an_edited_schema_fails_the_pin(tmp_path):
+    # Copy the pin and the one schema file it names into a scratch folder, then edit the copy.
+    pinned = load_pin(CONTRACT)
     copy_dir = tmp_path / "contract"
-    shutil.copytree(CONTRACT / "schema", copy_dir / "schema")
+    copy_dir.mkdir()
     shutil.copy(CONTRACT / "PIN.json", copy_dir / "PIN.json")
-    schema = copy_dir / json.loads((CONTRACT / "PIN.json").read_text())["path"]
+    schema = tmp_path / "schema.json"
+    shutil.copy(pinned.path, schema)
+    (copy_dir / "PIN.json").write_text(
+        json.dumps({**json.loads((CONTRACT / "PIN.json").read_text()), "path": "../schema.json"})
+    )
     schema.write_text(schema.read_text() + " ")
     with pytest.raises(PinError, match="differs from the pinned"):
         check_pin(load_pin(copy_dir))
