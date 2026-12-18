@@ -12,7 +12,7 @@ field, so both sides of the seam show the same ground.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import cached_property
 
@@ -44,6 +44,7 @@ from stb_plus.terrain.material import (
 from stb_plus.terrain.normal_bake import bake_relief_normal
 from stb_plus.terrain.paint import MacroFrame, square_frame
 from stb_plus.terrain.relief import ground_relief, surface_samples
+from stb_plus.terrain.stamps import Footprints, StampLook, stamped
 from stb_plus.terrain.work_masks import on_landform
 from stb_plus.terrain.working import WorkingGrid
 
@@ -56,12 +57,16 @@ class EditorPaint:
         material: the editor's ground material with the region's layers, same name.
         textures: its new mask and macro colour (the shared layers ship with the terrain).
         model: the file of the model whose kn5 holds the material.
+        frame: the editor's UV frame its mask and macro are painted over, or None.
+        painted: its uint8 (mask, macro) before encoding, for stamps; None when unknown.
 
     """
 
     material: Material = field(repr=False)
     textures: list[Texture] = field(repr=False)
     model: str = ""
+    frame: MacroFrame | None = None
+    painted: tuple[np.ndarray, np.ndarray] | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True)
@@ -80,6 +85,9 @@ class TerrainPaint:
             and samples of the built meshes); None when the terrain was not eroded.
         relief_px: side of the relief normal map, texels (`TerrainPart.relief_px`, the
             preset's cap); None bakes it at the mask's side.
+        macro: uint8 (side, side, 3) macro colour before encoding, for stamps; None
+            when unknown (the horizon's).
+        stamps: what each kind of object does to the ground round it (the region's).
 
     """
 
@@ -92,6 +100,8 @@ class TerrainPaint:
     editor: EditorPaint | None = field(default=None, repr=False)
     relief: tuple[WorkingGrid, np.ndarray] | None = field(default=None, repr=False)
     relief_px: int | None = None
+    macro: np.ndarray | None = field(default=None, repr=False)
+    stamps: Mapping[str, StampLook] = field(default_factory=dict, repr=False)
 
     @cached_property
     def relief_normal(self) -> np.ndarray | None:
@@ -153,25 +163,26 @@ def paint_terrain(
         landform=on_landform(landform(relief), masks), style=look.landform, flora=look.flora,
     )  # fmt: skip
     # Step 2: the terrain's mask, macro and material.
-    mask = field_.mask(frame, side)
-    textures = painted_textures((MASK_NAME, MACRO_NAME), mask, field_.macro(frame, side))
+    mask, macro = field_.mask(frame, side), field_.macro(frame, side)
+    textures = painted_textures((MASK_NAME, MACRO_NAME), mask, macro)
     material = ground_material(look, frame, None)
     # Step 3: the editor's ground, in its own frame.
     editor = None
     if look.editor is not None:
         names = (EDITOR_MASK_NAME, EDITOR_MACRO_NAME)
         own = look.editor.frame
+        painted = (field_.mask(own, side), field_.macro(own, side))
         editor = EditorPaint(
             ground_material(look, own, look.editor.material),
-            painted_textures(names, field_.mask(own, side), field_.macro(own, side)),
-            look.editor.model,
-        )
+            painted_textures(names, *painted), look.editor.model, own, painted,
+        )  # fmt: skip
     uvs = frame.uv(xz[:, 0], xz[:, 1])
     # Step 4: what the relief normal map is baked from, kept for whoever draws it.
     lost = (terrain.work, points) if terrain.work is not None else None
     return TerrainPaint(
-        frame, uvs, mask, material, textures + shared_textures(look), look.pack, editor, lost
-    )
+        frame, uvs, mask, material, textures + shared_textures(look), look.pack, editor, lost,
+        macro=macro, stamps=look.stamps,
+    )  # fmt: skip
 
 
 def paint_horizon(horizon: TerrainBuild, look: TerrainLook) -> TerrainPaint:
@@ -187,3 +198,25 @@ def paint_horizon(horizon: TerrainBuild, look: TerrainLook) -> TerrainPaint:
     editor = look.editor.material if look.editor is not None else None
     texture = Texture(TEXTURE_KIND, HORIZON_TEXTURE, encode_dds(colour[:, :, :3], "BC1"))
     return TerrainPaint(frame, uvs, colour, horizon_material(editor), [texture], look.pack)
+
+
+def stamped_paint(paint: TerrainPaint, footprints: Footprints) -> TerrainPaint:
+    """`paint` with `footprints` stamped into its mask and macro and the editor's (`stamps`).
+
+    Both frames are stamped from the same footprints, so the seam still matches. A
+    paint without its raw macro (the horizon's) or without stamps comes back as it is.
+    """
+    if paint.macro is None or not paint.stamps:
+        return paint
+    # Step 1: the terrain's own frame.
+    mask, macro = stamped((paint.mask, paint.macro), paint.frame, footprints, paint.stamps)
+    fresh = painted_textures((MASK_NAME, MACRO_NAME), mask, macro)
+    editor = paint.editor
+    # Step 2: the editor's ground, in its frame, when it was painted here.
+    if editor is not None and editor.frame is not None and editor.painted is not None:
+        own = stamped(editor.painted, editor.frame, footprints, paint.stamps)
+        names = (EDITOR_MASK_NAME, EDITOR_MACRO_NAME)
+        editor = replace(editor, textures=painted_textures(names, *own), painted=own)
+    by_name = {texture.name: texture for texture in fresh}
+    textures = [by_name.get(texture.name, texture) for texture in paint.textures]
+    return replace(paint, mask=mask, macro=macro, textures=textures, editor=editor)

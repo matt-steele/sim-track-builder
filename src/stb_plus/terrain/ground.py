@@ -53,10 +53,10 @@ PATCH_WAVELENGTHS_M = (60.0, 20.0, 7.0)
 """Feature sizes of the noise that places each layer's patches, metres."""
 PATCH_THRESHOLD = 0.25
 """Noise level above which a patch starts (about an eighth of the ground per layer)."""
-PATCH_SOFTNESS = 0.35
-"""Noise range over which a patch fades in, so its edge is a blend and not a line."""
-PATCH_WEIGHT = 0.6
-"""Weight of a full patch next to the land cover's own layer (weight 1)."""
+PATCH_SOFTNESS = 0.12
+"""Noise range over which a patch fades in: short, so patches have crisp edges as real ones do."""
+PATCH_WEIGHT = 2.0
+"""Weight of a full patch next to the land cover's own layer (weight 1): a patch takes over."""
 MACRO_MEAN = 0.85
 """Mean macro brightness, leaving room above for the light patches."""
 BRIGHTNESS_WAVELENGTHS_M = (400.0, 120.0, 30.0, 8.0)

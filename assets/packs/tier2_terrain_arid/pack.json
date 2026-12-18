@@ -44,6 +44,48 @@
     "rockLayer": "bare",
     "rillShade": 0.45
   },
+  "stamps": {
+    "rock": {
+      "contactM": 0.5,
+      "shade": 0.35,
+      "ringM": 2.0,
+      "layer": "scrub",
+      "ringWeight": 0.6,
+      "tint": [0.9, 0.86, 0.82]
+    },
+    "boulder": {
+      "contactM": 1.0,
+      "shade": 0.4,
+      "ringM": 4.0,
+      "layer": "scrub",
+      "ringWeight": 1.0,
+      "tint": [0.88, 0.84, 0.8]
+    },
+    "shrub": {
+      "contactM": 0.4,
+      "shade": 0.3,
+      "ringM": 1.2,
+      "layer": "grass",
+      "ringWeight": 0.5,
+      "tint": [0.86, 0.82, 0.74]
+    },
+    "tree": {
+      "contactM": 1.2,
+      "shade": 0.35,
+      "ringM": 3.0,
+      "layer": "grass",
+      "ringWeight": 1.0,
+      "tint": [0.82, 0.78, 0.7]
+    },
+    "built": {
+      "contactM": 0.4,
+      "shade": 0.3,
+      "ringM": 1.5,
+      "layer": "grass",
+      "ringWeight": 0.8,
+      "tint": [0.92, 0.88, 0.82]
+    }
+  },
   "licence": "CC0-1.0",
   "licenceFile": "LICENSE.txt",
   "textures": [
