@@ -279,6 +279,13 @@ func test_persistence_is_off_under_test_so_real_user_files_are_untouched() -> vo
 	check(main.prefs == null and main.app_state == null, "state kept during a test run")
 
 
+func test_a_fresh_start_forgets_the_last_file_so_save_asks() -> void:
+	var main := _main()
+	main.file_actions.current_path = "/x/last.stbtrack"
+	main._restore_state()
+	check(main.file_actions.current_path == "", "fresh track still bound to the last file")
+
+
 func test_move_start_line_slides_the_line_or_reports_why_not() -> void:
 	var main := _main()
 	main.session = Helpers.stadium()

@@ -297,10 +297,14 @@ func _ready() -> void:
 ## Opens with the state the app was closed in (track, map view, window), and keeps saving it.
 func _restore_state() -> void:
 	if not AppState.enabled:
+		# A fresh track is not the remembered file: Save must ask where to write.
+		file_actions.forget_file()
 		return
 	app_state = AppState.create(session, prefs, view, get_window())
 	add_child(app_state)
 	if not app_state.restore():
+		# Nothing restored, so the track is new: never bind it to the last file's path.
+		file_actions.forget_file()
 		view.fit()
 
 
