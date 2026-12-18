@@ -65,6 +65,8 @@ def material_for(plan: BuildPlan, role: str) -> bpy.types.Material:
     nodes, links = material.node_tree.nodes, material.node_tree.links
     shader = nodes["Principled BSDF"]
     shader.inputs["Roughness"].default_value = ROUGHNESS
+    # why: a card or blade drawn from both sides holds both windings, as AC culls back faces.
+    material.use_backface_culling = True
     # UVs with v flipped: DDS rows run top down, Blender's v runs bottom up.
     coords = nodes.new("ShaderNodeTexCoord")
     flip = nodes.new("ShaderNodeMapping")

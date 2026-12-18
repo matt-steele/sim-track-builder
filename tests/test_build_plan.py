@@ -29,12 +29,24 @@ def test_axes_round_trip_and_put_up_on_z():
     assert from_blender(to_blender(points)).tolist() == points.tolist()
 
 
+def test_axes_keep_every_bit_including_signed_zeros():
+    points = np.array([[0.0, -0.0, 0.0], [-0.0, 0.0, -0.0], [0.1, 1e-30, -7.5]])
+    turned = to_blender(points)
+    assert np.signbit(turned).tolist() == [
+        [False, True, True],
+        [True, False, False],
+        [False, False, False],
+    ]
+    back = from_blender(turned)
+    assert back.view(np.uint64).tolist() == points.view(np.uint64).tolist()
+
+
 def test_the_road_is_conformed_chunked_and_tagged(plan):
     assert plan.conform.passed
     assert plan.conform.tolerance_m == 0.02
     (chunk,) = plan.road
     assert chunk.name == "road_000"
-    assert chunk.tags == {"stb_role": "road", "stb_chunk": "0"}
+    assert chunk.tags == {"stb_role": "road", "stb_chunk": "0", "stb_kn5_name": "polish_road_000"}
     assert chunk.vertices.shape == (4 * 25, 3)
     assert chunk.uvs is not None
     assert chunk.uvs.shape == (4 * 25, 2)

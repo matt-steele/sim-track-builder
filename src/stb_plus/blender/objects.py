@@ -21,8 +21,16 @@ def collection(name: str, parent: bpy.types.Collection | None = None) -> bpy.typ
     return found
 
 
-def mesh_object(data: MeshData, target: bpy.types.Collection) -> bpy.types.Object:
-    """A new object holding `data`'s mesh, linked to `target`, with its tags as properties."""
+def mesh_object(
+    data: MeshData, target: bpy.types.Collection, clean: bool = False
+) -> bpy.types.Object:
+    """A new object holding `data`'s mesh, linked to `target`, with its tags as properties.
+
+    Every face is kept as given, even a repeat (a card drawn from both sides repeats
+    its corners in the other winding), so the Game collection can borrow the mesh for
+    the kn5 that holds the same faces (`game_meshes`). `clean` lets Blender drop
+    repeated and broken faces instead, for meshes nothing exports.
+    """
     mesh = bpy.data.meshes.new(data.name)
     faces = np.asarray(data.faces, dtype=np.int32)
     sides = faces.shape[1]
@@ -39,7 +47,8 @@ def mesh_object(data: MeshData, target: bpy.types.Collection) -> bpy.types.Objec
         per_loop = np.asarray(data.uvs, dtype=np.float32)[faces.ravel()]
         uv.data.foreach_set("uv", per_loop.ravel())
     mesh.update(calc_edges=True)
-    mesh.validate(clean_customdata=False)
+    if clean:
+        mesh.validate(clean_customdata=False)
     obj = bpy.data.objects.new(data.name, mesh)
     for key, value in data.tags.items():
         obj[key] = value
