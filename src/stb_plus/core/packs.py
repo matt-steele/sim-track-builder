@@ -118,7 +118,8 @@ def build_texture(png: bytes, recipe: TextureRecipe) -> tuple[bytes, float]:
     length again), evened out if `recipe.even_px` is set, then either painted (its grain
     times the paint's colours, which fix the brightness; gain 1) or, with
     `recipe.mean_luma` (0..255), scaled so its mean Rec. 709 brightness lands there.
-    Raises ValueError when levelling needs a gain above `MAX_GAIN` or the paint has
+    A chain-link paint is encoded with its own mip chain (`encode_chain_link`) and needs
+    BC3. Raises ValueError when levelling needs a gain above `MAX_GAIN` or the paint has
     no grain to work with, and FormatError (a ValueError) for a PNG `read_png` refuses.
     """
     # Step 1: decode, drop alpha (a pack's own alpha comes only from its paint), shrink.
@@ -136,6 +137,10 @@ def build_texture(png: bytes, recipe: TextureRecipe) -> tuple[bytes, float]:
     if recipe.paint is not None:
         pixels = apply_paint(pixels, recipe.paint)
         if recipe.paint.mesh is not None:
+            if recipe.fmt != "BC3":
+                raise ValueError(
+                    f"a chain-link texture needs alpha, so format BC3, not {recipe.fmt}"
+                )
             return encode_chain_link(pixels[:, :, :3], recipe.paint.mesh), gain
     elif recipe.mean_luma is not None:
         current = float(np.mean(pixels.astype(np.float64) @ LUMA))
