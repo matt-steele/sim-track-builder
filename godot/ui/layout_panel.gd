@@ -15,9 +15,18 @@ const POINT_TO_POINT_TIP := "An A-to-B track such as a hill climb or sprint: it 
 const EDGE_LINES_TEXT := "White edge line"
 const EDGE_LINES_TIP := "Paints the 5 inch white line along both edges of the racing surface, as every competition circuit has. Turn it off for a club track without it."
 
-## The heading over the bridge settings, and what they are for (T-220).
-const ROAD_BRIDGE_TEXT := "Bridge or tunnel where the road crosses itself"
-const ROAD_BRIDGE_TIP := "Where one stretch of road passes over another, the upper one gets a deck slab, parapets, abutments and, if you set a spacing, piers. A size of 0 leaves that part out. Give the tunnel a wall thickness and the lower road is roofed and walled in under the deck."
+## The section headings and what each section is for (T-220). Each section sits under a divider.
+const TRACK_WIDTH_TEXT := "Track width"
+const TRACK_WIDTH_TIP := "One width applied to every element of the track."
+const ROAD_BRIDGE_TEXT := "Bridge"
+const ROAD_BRIDGE_TIP := "Where one stretch of road passes over another, the upper one gets a deck slab, parapets, abutments and, if you set a spacing, piers. A size of 0 leaves that part out."
+const ROAD_TUNNEL_TEXT := "Tunnel"
+const ROAD_TUNNEL_TIP := "Give the tunnel a wall thickness and the lower road is roofed and walled in under the bridge deck."
+
+## The field name of the whole-track width row, which sits in the Track width section.
+const ALL_WIDTHS_FIELD := "allWidthsM"
+## Tunnel field names start with this; the rest of the combined bridge list is the bridge's.
+const TUNNEL_FIELD_PREFIX := "tunnel"
 
 ## The button that moves a far pit lane to the start line.
 const PIT_TO_START_TEXT := "Move pit lane to the start"
@@ -44,7 +53,8 @@ var pit_to_start_button := Button.new()
 var rows := {}
 ## The bridge settings (T-220), built from the extension's field list.
 var road_bridge_fields: VBoxContainer = FieldGroup.new()
-var road_bridge_heading := Label.new()
+## The tunnel settings, the tunnel part of the same list.
+var road_tunnel_fields: VBoxContainer = FieldGroup.new()
 
 
 func _build() -> void:
@@ -70,24 +80,36 @@ func _build() -> void:
 	reverse_button.tooltip_text = "Drive the same road the other way: the arrows on the map show the direction."
 	reverse_button.pressed.connect(reverse_direction)
 	add_child(reverse_button)
-	_build_road_bridge()
 	_build_pit_warning()
+	# Step 1: one row per layout field; the width row waits for its own section.
 	for field: Dictionary in session.layout_fields():
 		var row: VBoxContainer = FieldRow.new()
 		row.configure(field)
 		row.changed.connect(set_layout_field)
-		add_child(row)
 		rows[field["name"]] = row
-
-
-## The bridge settings: a heading and one row per setting.
-func _build_road_bridge() -> void:
-	road_bridge_heading.text = ROAD_BRIDGE_TEXT
-	road_bridge_heading.tooltip_text = ROAD_BRIDGE_TIP
-	road_bridge_heading.mouse_filter = Control.MOUSE_FILTER_PASS
-	add_child(road_bridge_heading)
+		if field["name"] != ALL_WIDTHS_FIELD:
+			add_child(row)
+	# Step 2: the divided sections.
+	_add_section(TRACK_WIDTH_TEXT, TRACK_WIDTH_TIP, rows.get(ALL_WIDTHS_FIELD))
+	_add_section(ROAD_BRIDGE_TEXT, ROAD_BRIDGE_TIP, road_bridge_fields)
+	_add_section(ROAD_TUNNEL_TEXT, ROAD_TUNNEL_TIP, road_tunnel_fields)
 	road_bridge_fields.changed.connect(set_road_bridge_field)
-	add_child(road_bridge_fields)
+	road_tunnel_fields.changed.connect(set_road_bridge_field)
+
+
+## Adds a divider, a heading (explained by `tip`) and `content` as one section.
+func _add_section(title: String, tip: String, content: Control) -> void:
+	add_child(HSeparator.new())
+	var label := heading(title)
+	label.tooltip_text = tip
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(label)
+	add_child(content)
+
+
+## The fields of the combined bridge and tunnel list that are the tunnel's (`tunnel` true) or the bridge's.
+static func split_fields(fields: Array, tunnel: bool) -> Array:
+	return fields.filter(func(f: Dictionary) -> bool: return String(f["name"]).begins_with(TUNNEL_FIELD_PREFIX) == tunnel)
 
 
 ## Sets one of the road bridge's settings (one undo step per drag).
@@ -203,7 +225,9 @@ func refresh() -> void:
 	auto_close_button.visible = session.can_auto_close()
 	point_to_point_box.set_pressed_no_signal(state["point_to_point"])
 	edge_lines_box.set_pressed_no_signal(session.edge_lines())
-	road_bridge_fields.show_fields(session.road_bridge_fields())
+	var combined: Array = session.road_bridge_fields()
+	road_bridge_fields.show_fields(split_fields(combined, false))
+	road_tunnel_fields.show_fields(split_fields(combined, true))
 	length_label.text = Units.convert_text("Length: %.0f m (%s)" % [session.length_m(), shape_text(state)])
 	for field: Dictionary in session.layout_fields():
 		rows[field["name"]].update(field)
