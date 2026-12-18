@@ -5,7 +5,9 @@
 
 Puts the repository's `src`, `tests` and `scripts` and the pytest install named by
 `STB_PLUS_PYTEST_SITE` on the path, after Blender's own packages (so Blender's numpy
-is the one used), then runs pytest on `tests/blender/`. Exits 1 when a test fails.
+is the one used), then runs pytest on the test files or folders named in the
+arguments, or on all of `tests/blender/` when none is named (options such as `-k`
+narrow either). Exits 1 when a test fails.
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ SITE_VARIABLE = "STB_PLUS_PYTEST_SITE"
 
 
 def main() -> int:
-    """Runs pytest on tests/blender with the arguments after `--`; returns its exit code."""
+    """Runs pytest on the named tests (else tests/blender) with the arguments after `--`."""
     sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
     sys.path.append(os.environ[SITE_VARIABLE])
     import pytest  # noqa: PLC0415  why: only importable once the site is on the path
@@ -36,7 +38,10 @@ def main() -> int:
         "--rootdir",
         str(ROOT),
     ]
-    return int(pytest.main([*options, str(ROOT / "tests/blender"), *argv]))
+    # why: a named file alone runs in seconds; the whole folder takes about ten minutes.
+    named = [arg for arg in argv if not arg.startswith("-") and (ROOT / arg).exists()]
+    where = [] if named else [str(ROOT / "tests/blender")]
+    return int(pytest.main([*options, *where, *argv]))
 
 
 sys.exit(main())
