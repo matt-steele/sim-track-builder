@@ -26,7 +26,9 @@ MIB = 1024 * 1024
 SIDE_PX_RANGE = (256, 8192)
 """Smallest and largest side a preset may give a baked texture (relief map, bake cap), texels."""
 TOP_KEYS = frozenset({"default", "budgetsConfirmed", "note", "presets"})
-PRESET_KEYS = frozenset({"lodOutM", "lodInM", "budgets", "terrainReliefPx", "bakeSidePx"})
+PRESET_KEYS = frozenset(
+    {"lodOutM", "lodInM", "budgets", "terrainReliefPx", "bakeSidePx", "scatterDensity"}
+)
 BUDGET_KEYS = {
     "drawnTriangles": "drawn_triangles",
     "drawCalls": "draw_calls",
@@ -81,6 +83,11 @@ class Preset:
     """Largest side of every texture the Blender build bakes (the road's and the terrain's
     slots, tagged normal maps), texels, a power of two; the loader's own largest side
     still caps it. None (a preset made in code without one) leaves only that cap."""
+    scatter_density: float = 1.0
+    """Share of the scatter's placements this preset keeps, above 0 and at most 1 (1 keeps
+    every placement the pack's rules make): Low plants fewer grass tufts, shrubs, rocks and
+    trees than High, so the three differ in what stands beside the road, not only in how far
+    it draws."""
 
 
 @dataclass(frozen=True)
@@ -138,7 +145,11 @@ def _preset(name: str, raw: object) -> Preset:
         _side_px(entry, name, "terrainReliefPx"),
         _side_px(entry, name, "bakeSidePx"),
     )
-    return Preset(name, lod_out, Budgets(**fields), lod_in, relief_px, bake_px)
+    density = entry["scatterDensity"]
+    _number(density, f"{name}: scatterDensity")
+    if not 0 < density <= 1:
+        raise PresetError(f"{name}: scatterDensity must be above 0 and at most 1")
+    return Preset(name, lod_out, Budgets(**fields), lod_in, relief_px, bake_px, float(density))
 
 
 def _side_px(entry: dict[str, Any], name: str, key: str) -> int:

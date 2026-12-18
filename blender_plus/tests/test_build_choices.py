@@ -127,6 +127,22 @@ def test_planned_applies_preset_terrain_and_stages(tmp_path):
         planned(_document(), package, BuildChoices(preset="ultra"))
 
 
+def test_the_presets_scatter_density_reaches_the_placement(tmp_path, monkeypatch):
+    package = _package(tmp_path)
+    seen = []
+
+    def spy(scatter, density_scale=1.0):
+        seen.append(density_scale)
+        return scatter
+
+    monkeypatch.setattr(choices_module, "placed", spy)
+    for name in ("low", "medium", "high"):
+        planned(_document(), package, BuildChoices(preset=name))
+    # TP-122: a cheaper preset keeps a smaller share of the scatter, and High keeps all of it.
+    assert seen == [load_presets().get(name).scatter_density for name in ("low", "medium", "high")]
+    assert 0 < seen[0] < seen[1] < seen[2] == 1.0
+
+
 def test_the_erosion_choice_reaches_the_terrain(tmp_path):
     # T-116: strength and seed are the terrain stage's exposed parameters.
     assert terrain_options(BuildChoices()) == TerrainOptions()

@@ -189,6 +189,6 @@ def planned(
     plan = without_stages(plan, choices.skip)
     # Step 3: the scatter is placed once, on the final ground (the terrain when there is one).
     if plan.scatter is not None:
-        plan = replace(plan, scatter=placed(plan.scatter))
+        plan = replace(plan, scatter=placed(plan.scatter, preset.scatter_density))
     # Step 4: everything that now stands on the ground stamps it (`ground_stamps`).
     return grounded(plan)

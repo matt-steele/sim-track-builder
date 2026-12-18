@@ -21,12 +21,12 @@ def raw():
     return copy.deepcopy(json.loads(PRESETS_FILE.read_text(encoding="utf-8")))
 
 
-def test_repository_file_defines_three_presets_with_placeholder_budgets():
+def test_repository_file_defines_three_presets_with_measured_unconfirmed_budgets():
     presets = load_presets()
     assert tuple(presets.presets) == PRESET_NAMES == ("low", "medium", "high")
-    # NFR-8: no reference GPU yet, so the budgets must say they are placeholders.
+    # NFR-8: no reference GPU yet, so the budgets must say where they come from and stay open.
     assert presets.budgets_confirmed is False
-    assert "PLACEHOLDER" in presets.note
+    assert "MEASURED" in presets.note
     assert default_preset() == presets.get() == presets.get(presets.default)
 
 
@@ -45,6 +45,8 @@ def test_presets_get_cheaper_from_high_to_low():
     assert low.relief_px <= medium.relief_px <= high.relief_px
     # FR-16, NFR-8: every bake is smaller on a cheaper preset; High bakes at AC1's largest.
     assert low.bake_px < medium.bake_px < high.bake_px == 4096
+    # TP-122: the scatter differs too, thinner on a cheaper preset; High keeps every placement.
+    assert 0 < low.scatter_density < medium.scatter_density < high.scatter_density == 1.0
 
 
 def test_road_and_terrain_are_always_drawn(raw):
@@ -92,6 +94,10 @@ def test_unknown_preset_name_is_refused():
         (lambda r: r["presets"]["low"].update(terrainReliefPx=128), "from 256 to 8192"),
         (lambda r: r["presets"]["low"].pop("bakeSidePx"), "low: missing bakeSidePx"),
         (lambda r: r["presets"]["low"].update(bakeSidePx=3000), "bakeSidePx must be a power"),
+        (lambda r: r["presets"]["low"].pop("scatterDensity"), "low: missing scatterDensity"),
+        (lambda r: r["presets"]["low"].update(scatterDensity="most"), "a number"),
+        (lambda r: r["presets"]["low"].update(scatterDensity=0), "above 0 and at most 1"),
+        (lambda r: r["presets"]["low"].update(scatterDensity=1.5), "above 0 and at most 1"),
     ],
 )
 def test_malformed_files_are_refused(raw, change, message):

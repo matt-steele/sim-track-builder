@@ -20,6 +20,24 @@ def test_the_same_seed_and_inputs_place_the_same_scatter():
     assert not np.array_equal(first.positions[:10], other.positions[:10])
 
 
+def test_a_density_scale_keeps_a_share_of_the_same_placements():
+    full = place(settings(), site())[0]
+    half = place(settings(), site(), 0.5)[0]
+    assert abs(len(half.positions) / len(full.positions) - 0.5) < 0.1
+    # Thinning drops placements and never moves one: the half is a subset of the whole.
+    kept = {tuple(row) for row in full.positions.tolist()}
+    assert all(tuple(row) in kept for row in half.positions.tolist())
+    assert len(place_rule(rule(), settings(), site(), 1.0).positions) == len(full.positions)
+
+
+def test_a_density_scale_thins_a_rule_following_the_bands_too():
+    follow = rule(in_bands=True, species=("pine", "broadleaf"), density_per_ha=800.0, variants=2)
+    banded = _banded(800.0, [0.5, 0.5, 0.0, 0.0])
+    full = len(place_rule(follow, settings(), banded).positions)
+    quarter = len(place_rule(follow, settings(), banded, 0.25).positions)
+    assert abs(quarter / full - 0.25) < 0.1
+
+
 def test_candidates_hit_the_rule_density():
     found = candidates(rule(density_per_ha=100.0), settings(), site().edges)
     # Tiles reach ~60 m plus a tile each side of a 200 m road: tens of hectares.
