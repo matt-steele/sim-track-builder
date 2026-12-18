@@ -2,7 +2,7 @@
 
 **Done when:** A corner's radius slider reaches a one foot inside edge, and saves made before keep their geometry
 
-**Status:** in review (1 PR)
+**Status:** merged (PR #459)
 
 ## What exists now
 
@@ -18,3 +18,5 @@ is now 0.05 m so its steps stay tidy from the odd minimum.
 ## Wrap-up
 
 - Open the wrap-up docs PR (this note's status, claude_log) from a **fresh branch off `main`**. Never reset a branch and force-push: force-pushes are blocked and the slice cannot finish.
+
+Reviewer follow-up (not done): an inside kerb or verge wider than the inside-edge radius (default kerb 1.2 m, against 0.3048 m at the tightest corner) is offset past the centre of curvature and folds. `scene::kerb::outer_edges` does not clamp. Needs a ticket to clamp kerb and verge width to the inside radius.
