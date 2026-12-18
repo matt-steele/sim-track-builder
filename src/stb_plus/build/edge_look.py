@@ -3,18 +3,17 @@
 Each material in `EDGE_MATERIALS` names a stock shader and which pack texture fills
 each sampler. Kerbs, concrete, steel and tyres use `ksPerPixelNM` (a diffuse and a
 normal map); the catch fence uses `ksPerPixel` alpha tested, as the editor's own fence
-does, so the holes in its chain link are cut out. Edge meshes carry UVs in metres;
-`textured` divides them by the tile size of their material's diffuse, so every
-texture keeps its real-world scale. The same scaled meshes go to the kn5 and to the
-`.blend`, so the preview and the export cannot drift apart.
+does, so the holes in its chain link are cut out. The kerb and barrier node groups
+write UVs in repeats of each material's diffuse tile (`tile_m`), so every texture
+keeps its real-world scale; the kn5 ships what they built in the `.blend`, so the
+preview and the export cannot drift apart.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from pathlib import Path
 
-from stb_plus.build.edge_mesh import EdgeMesh
 from stb_plus.core import Material, StylePack, Texture, load_pack
 
 DEFAULT_EDGE_PACK = Path(__file__).resolve().parents[3] / "assets" / "packs" / "tier2_edges"
@@ -80,11 +79,6 @@ def tile_m(look: EdgeLook, material: str) -> float:
     """Metres per repeat of `material`'s diffuse. Raises KeyError for an unknown material."""
     diffuse_role = EDGE_MATERIALS[material].samplers[0][1]
     return look.pack.textures[diffuse_role].tile_m
-
-
-def textured(mesh: EdgeMesh, look: EdgeLook) -> EdgeMesh:
-    """`mesh` with its UVs (metres) divided by its material's tile size."""
-    return replace(mesh, uvs=mesh.uvs / tile_m(look, mesh.material))
 
 
 def texture_name(look: EdgeLook, role: str) -> str:

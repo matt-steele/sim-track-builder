@@ -81,6 +81,54 @@ def switch(
     return node.outputs["Output"]
 
 
+def named(tree: bpy.types.NodeTree, kind: str, name: str) -> Socket:
+    """The attribute `name` of type `kind` as a field."""
+    node = tree.nodes.new("GeometryNodeInputNamedAttribute")
+    node.data_type = kind
+    node.inputs["Name"].default_value = name
+    return node.outputs["Attribute"]
+
+
+def store(
+    tree: bpy.types.NodeTree,
+    geometry: Socket,
+    field: tuple[str, str, Socket],
+    domain: str = "POINT",
+) -> Socket:
+    """`geometry` with the attribute `field` (name, type, value) stored on `domain`."""
+    node = tree.nodes.new("GeometryNodeStoreNamedAttribute")
+    node.data_type, node.domain = field[1], domain
+    node.inputs["Name"].default_value = field[0]
+    tree.links.new(geometry, node.inputs["Geometry"])
+    _feed_one(tree, node.inputs["Value"], field[2])
+    return node.outputs["Geometry"]
+
+
+def sample(
+    tree: bpy.types.NodeTree, geometry: Socket, field: tuple[str, Socket], index: Socket
+) -> Socket:
+    """The point field `field` (type, value) of `geometry` at point `index`."""
+    node = tree.nodes.new("GeometryNodeSampleIndex")
+    node.data_type, node.domain = field[0], "POINT"
+    tree.links.new(geometry, node.inputs["Geometry"])
+    tree.links.new(field[1], node.inputs["Value"])
+    _feed_one(tree, node.inputs["Index"], index)
+    return node.outputs["Value"]
+
+
+def index_switch(
+    tree: bpy.types.NodeTree, kind: str, index: Socket, values: list[Socket]
+) -> Socket:
+    """`values[index]` (sockets or numbers) from an index switch of type `kind`."""
+    node = tree.nodes.new("GeometryNodeIndexSwitch")
+    node.data_type = kind
+    # why: a new switch has two items; add one per further value.
+    for _ in range(len(values) - 2):
+        node.index_switch_items.new()
+    _feed(tree, node, (index, *values))
+    return node.outputs["Output"]
+
+
 def new_inputs(tree: bpy.types.NodeTree, contract: tuple[GroupInput, ...]) -> None:
     """Adds `contract`'s inputs to the group `tree`, with their ranges and defaults."""
     for item in contract:
@@ -126,10 +174,15 @@ def set_inputs(modifier: bpy.types.Modifier, values: dict[str, Any]) -> None:
         getattr(modifier.properties.inputs, item.identifier).value = cast
 
 
+def _feed_one(tree: bpy.types.NodeTree, socket: Socket, value: Socket) -> None:
+    """Links `value` into `socket`, or sets it when `value` is a number or a tuple."""
+    if isinstance(value, (int, float, bool, tuple)):
+        socket.default_value = value
+    else:
+        tree.links.new(value, socket)
+
+
 def _feed(tree: bpy.types.NodeTree, node: bpy.types.Node, values: tuple[Socket, ...]) -> None:
     """Links or sets `node`'s first inputs to `values` in order."""
     for index, value in enumerate(values):
-        if isinstance(value, (int, float, bool)):
-            node.inputs[index].default_value = value
-        else:
-            tree.links.new(value, node.inputs[index])
+        _feed_one(tree, node.inputs[index], value)

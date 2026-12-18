@@ -1,34 +1,29 @@
-"""Barriers on the physics wall lines (T-30; FR-7, NFR-7)."""
+"""Barriers planned on the physics wall lines, and taken back from the scene (T-30, T-120)."""
+
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
-from stb_plus.build import barriers as barriers_module
+from barrier_scene import placed_read, scene_reads, swept_read
+from stb_plus.build import barrier_reads as reads_module
+from stb_plus.build.barrier_frames import part_values
 from stb_plus.build.barrier_parts import (
     CONCRETE,
     FENCE,
+    FENCE_GAP_M,
     KINDS,
     STEEL,
-    TYRE_SPACING_M,
+    TYRE_RADIUS_M,
     TYRES,
-    _post,
 )
-from stb_plus.build.barrier_shapes import (
-    CONCRETE_SECTION,
-    FENCE_GAP_M,
-    TYRE_SIDES,
-    Placement,
-    box,
-    perimeter_v,
-    section_heights,
-    tyre_stack,
-)
+from stb_plus.build.barrier_reads import fit_barriers
 from stb_plus.build.barriers import (
+    FREE_REACH_M,
     WALL_FACE_TOLERANCE_M,
     BarrierReport,
-    barrier_meshes,
-    build_barriers,
-    wall_frame,
+    barrier_plan,
+    keepout_points,
 )
 from stb_plus.build.edge_frames import track_of
 from stb_plus.build.wall_lines import probe, wall_line, wall_lines
@@ -111,74 +106,45 @@ def test_probe_finds_the_nearest_face_and_interpolates_its_heights():
     assert probe([wall_line("03WALL3", positions[:1], np.zeros((0, 3), int))], 0, 0) is None
 
 
-def test_section_heights_and_perimeter():
-    top, bottom = np.array([2.0]), np.array([-0.3])
-    heights = section_heights(CONCRETE_SECTION, top, bottom)
-    assert heights[0].tolist() == pytest.approx([-0.3, 1.95, 2.0, 2.0, 1.95, -0.3])
-    v = perimeter_v(CONCRETE_SECTION, heights)
-    assert v[0, 0] == 0.0
-    assert v[0, 1] == pytest.approx(2.25)
-    assert np.all(np.diff(v[0]) >= 0)
+def _plan(walls, document=None, lines=None):
+    document = document or straight_document()
+    return barrier_plan(walls, track_of(document), [left_line()] if lines is None else lines)
 
 
-def test_box_is_closed_on_five_sides_and_faces_outward():
-    where = Placement(np.zeros(3), np.array([0.0, 0.0, 1.0]), np.array([1.0, 0.0, 0.0]), 1.0)
-    post = box(where, 0.2, (0.1, 0.3))
-    assert post.positions.shape == (20, 3)
-    assert post.triangles.shape == (10, 3)
-    # UVs in metres: faces along are 0.2 wide, faces across 0.2 (0.1 to 0.3), all 1 m tall.
-    assert post.uvs[:, 0].max() == pytest.approx(0.2)
-    assert post.uvs[:16, 1].max() == pytest.approx(1.0)
-    assert post.uvs[16:].max() == pytest.approx(0.2)
-    assert post.positions[:, 2].min() == pytest.approx(0.1)
-    centre = np.array([0.0, 0.5, 0.2])
-    corners = post.positions[post.triangles]
-    away = corners.mean(axis=1) - centre
-    assert np.all(np.sum(face_normals(post) * away, axis=1) > 0)
-    assert _post((0.2, (0.1, 0.3)), where).positions.tolist() == post.positions.tolist()
+def test_a_wall_frame_stands_on_the_physics_face_with_its_top_and_foot():
+    plan = _plan([wall()])
+    assert plan.report.passed
+    assert plan.report.walls == ("01WALL1",)
+    assert plan.report.face_max_m < 1e-9
+    (planned,) = plan.frames
+    assert (planned.element, planned.kind) == ("w1", "concrete")
+    frame = planned.frame
+    assert frame.face[:, 2] == pytest.approx(-9.0)
+    assert frame.out[:, 2] == pytest.approx(-1.0)
+    assert (frame.top, frame.bottom) == (pytest.approx(2.0), pytest.approx(-0.3))
+    assert frame.s[0] == pytest.approx(1.0)
+    assert frame.reach == pytest.approx(FREE_REACH_M)
 
 
-def test_tyre_stack_touches_the_face_and_is_capped():
-    where = Placement(np.zeros(3), np.array([0.0, 0.0, 1.0]), np.array([1.0, 0.0, 0.0]), 0.9)
-    stack = tyre_stack(where)
-    assert stack.positions.shape == (3 * TYRE_SIDES + 3, 3)
-    # UVs in metres: u runs the whole way round without wrapping back, v up the side.
-    side = stack.uvs[: 2 * (TYRE_SIDES + 1)]
-    assert np.all(np.diff(side[: TYRE_SIDES + 1, 0]) > 0)
-    assert side[TYRE_SIDES, 0] == pytest.approx(2.0 * np.pi * 0.3)
-    assert sorted(set(side[:, 1].tolist())) == [0.0, 0.9]
-    corners = stack.uvs[stack.triangles[: 2 * TYRE_SIDES], 0]
-    assert np.all(np.ptp(corners, axis=1) < 2.0 * np.pi * 0.3 / 2.0)
-    assert stack.positions[:, 2].min() == pytest.approx(0.0)
-    assert stack.positions[:, 1].max() == pytest.approx(0.9)
-    normals = face_normals(stack)
-    cap = normals[-TYRE_SIDES:]
-    assert np.all(cap[:, 1] > 0)
-
-
-def test_concrete_wall_stands_on_the_physics_face_with_its_top_and_foot():
-    document = straight_document()
-    meshes, report = build_barriers([wall()], track_of(document), [left_line()])
-    assert report.passed
-    assert report.walls == ("01WALL1",)
-    assert report.face_max_m < 1e-9
-    (mesh,) = meshes
+def test_the_shipped_concrete_wall_is_the_read_back_grid_capped():
+    plan = _plan([wall()])
+    (mesh,), report = fit_barriers(plan, scene_reads(plan))
+    assert report == plan.report
     assert mesh.name == "polish_barrier_w1_0"
     assert mesh.material == CONCRETE
     # Nothing in front of the face (z = -9, the road is towards +z), top and foot exact.
     assert mesh.positions[:, 2].max() == pytest.approx(-9.0)
-    assert mesh.positions[:, 1].max() == pytest.approx(2.0)
-    assert mesh.positions[:, 1].min() == pytest.approx(-0.3)
-    # UVs in metres: u is the distance along (the wall starts at s = 1), v round it.
-    assert mesh.uvs[:, 0].min() == pytest.approx(1.0)
-    assert mesh.uvs[:, 1].max() > 2.0
+    assert (mesh.positions[:, 1].max(), mesh.positions[:, 1].min()) == pytest.approx((2.0, -0.3))
+    # The grid's quads, then a four-triangle fan over each end.
+    stations = len(plan.frames[0].frame.s)
+    assert len(mesh.triangles) == 2 * 5 * (stations - 1) + 2 * 4
 
 
-def test_concrete_faces_point_out_of_the_solid_on_both_sides():
-    document = straight_document()
+def test_shipped_faces_point_out_of_the_solid_on_both_sides():
     for side, z in (("left", -9.0), ("right", 7.0)):
         line = wall_line("01WALL1", *physics_wall(z))
-        (mesh,), _ = build_barriers([wall(side=side)], track_of(document), [line])
+        plan = _plan([wall(side=side)], lines=[line])
+        (mesh,), _ = fit_barriers(plan, scene_reads(plan))
         inside = np.array([5.0, 0.8, z - 0.2 if side == "left" else z + 0.2])
         corners = mesh.positions[mesh.triangles]
         normals = face_normals(mesh)
@@ -187,29 +153,22 @@ def test_concrete_faces_point_out_of_the_solid_on_both_sides():
         assert np.all(np.sum(normals[big] * away[big], axis=1) > 0)
 
 
-def test_every_kind_builds_its_parts():
+def test_every_kind_ships_its_parts():
     document = straight_document(count=12)
-    track = track_of(document)
-    (frame, _) = wall_frame(wall(sRange=[1.0, 21.0]), track, [left_line()])
+    walls = [wall(id=kind, kind=kind, sRange=[1.0, 21.0]) for kind in KINDS]
+    plan = _plan(walls, document)
+    meshes, report = fit_barriers(plan, scene_reads(plan))
+    assert report.unread == 0
     for kind, parts in KINDS.items():
-        meshes = barrier_meshes(wall(kind=kind), frame)
-        assert {m.material for m in meshes} == {p.material for p in parts}
-        for mesh in meshes:
+        made = [m for m in meshes if m.element == kind]
+        assert {m.material for m in made} == {p.material for p in parts}
+        for mesh in made:
             assert mesh.triangles.max() < len(mesh.positions)
             assert len(mesh.uvs) == len(mesh.positions)
-    tyres = barrier_meshes(wall(kind="tyreWall"), frame)
-    assert len(tyres[0].positions) == (3 * TYRE_SIDES + 3) * len(
-        np.arange(1.0 + TYRE_SPACING_M / 2, 21.0, TYRE_SPACING_M)
-    )
-    fence, back, fence_posts = barrier_meshes(wall(kind="catchFence"), frame)
+    fence, back = (m for m in meshes if m.element == "catchFence" and m.material == FENCE)
     # The back panel stands just behind the front one, never on it.
     assert fence.positions[:, 2].max() == pytest.approx(-9.0)
     assert back.positions[:, 2].max() == pytest.approx(-9.0 - FENCE_GAP_M)
-    assert (fence.material, fence_posts.material) == (FENCE, STEEL)
-    rail, posts = barrier_meshes(wall(kind="armco"), frame)
-    assert {rail.material, posts.material} == {STEEL}
-    # The rail's v runs round the W-beam (about 0.7 m of steel), no longer one band.
-    assert rail.uvs[:, 1].max() > 0.6
 
 
 def test_every_part_draws_with_what_it_is_made_of():
@@ -221,54 +180,92 @@ def test_every_part_draws_with_what_it_is_made_of():
         "tyreWall": {TYRES},
         "catchFence": {FENCE, STEEL},
     }
+    depths = {kind: max(p.depth_m for p in parts) for kind, parts in KINDS.items()}
+    assert depths["tyreWall"] == pytest.approx(2.0 * TYRE_RADIUS_M)
+    assert depths["concrete"] == pytest.approx(0.4)
+
+
+def test_each_part_tells_its_group_what_to_build():
+    rail, posts = KINDS["armco"]
+    assert part_values(rail, "left", 2.0) == {"Section": 1.0, "Flip": 0.0, "Tile": 2.0}
+    assert part_values(rail, "right", 2.0)["Flip"] == 1.0
+    front, back, _ = KINDS["catchFence"]
+    assert part_values(front, "left", 1.0)["Section"] == 2.0
+    assert part_values(back, "left", 1.0)["Flip"] == 1.0
+    assert part_values(back, "right", 1.0)["Flip"] == 0.0
+    assert part_values(posts, "right", 0.5) == {
+        "Shape": 0.0, "Spacing": 2.0, "Along": 0.1, "Near": 0.06, "Far": 0.21, "Tile": 0.5,
+    }  # fmt: skip
+    assert part_values(KINDS["tyreWall"][0], "left", 1.0)["Shape"] == 1.0
 
 
 def test_unknown_kind_is_refused():
-    (frame, _) = wall_frame(wall(), track_of(straight_document()), [left_line()])
     with pytest.raises(ValueError, match="unknown wall kind"):
-        barrier_meshes(wall(kind="hedge"), frame)
+        _plan([wall(kind="hedge")])
 
 
 def test_a_wall_with_no_physics_wall_under_it_is_a_miss():
-    document = straight_document()
     far = wall_line("01WALL1", *physics_wall(-30.0))
-    meshes, report = build_barriers([wall()], track_of(document), [far])
-    assert report.misses == 6
-    assert not report.passed
-    # It is still built, from the document's height above the centreline.
-    assert meshes[0].positions[:, 1].max() == pytest.approx(2.0)
+    plan = _plan([wall()], lines=[far])
+    assert plan.report.misses == 6
+    assert not plan.report.passed
+    # It is still planned, from the document's height above the centreline.
+    assert plan.frames[0].frame.top == pytest.approx(2.0)
 
 
 def test_empty_stretches_are_skipped_and_short_placed_parts_build_nothing():
-    document = straight_document()
-    track = track_of(document)
-    meshes, report = build_barriers(
-        [wall(sRange=[30.0, 40.0]), wall(id="w2", kind="tyreWall", sRange=[1.0, 1.2])],
-        track,
-        [left_line()],
-    )
-    assert (report.barriers, report.skipped) == (1, 1)
+    plan = _plan([wall(sRange=[30.0, 40.0]), wall(id="w2", kind="tyreWall", sRange=[1.0, 1.2])])
+    assert (plan.report.barriers, plan.report.skipped) == (1, 1)
+    meshes, report = fit_barriers(plan, scene_reads(plan))
     assert meshes == []
+    assert report.passed
 
 
-def test_report_fails_beyond_the_face_tolerance():
+def test_report_fails_beyond_the_face_tolerance_or_with_an_unbuilt_part():
     report = BarrierReport(1, 0, 0, WALL_FACE_TOLERANCE_M * 2, (), WALL_FACE_TOLERANCE_M)
     assert not report.passed
+    assert not replace(report, face_max_m=0.0, unread=1).passed
+
+
+def test_a_planned_part_the_scene_did_not_build_fails_the_report():
+    plan = _plan([wall(kind="armco")])
+    rail, posts = scene_reads(plan)
+    meshes, report = fit_barriers(plan, [rail])
+    assert {m.name for m in meshes} == {"polish_barrier_w1_rail_0"}
+    assert (report.unread, report.passed) == (1, False)
+    # A read of the wrong kind for its part is no build either.
+    wrong = swept_read(plan.frames[0], KINDS["armco"][0])
+    _, report = fit_barriers(plan, [rail, replace(wrong, part="posts")])
+    assert report.unread == 1
+    assert fit_barriers(plan, [rail, posts])[1].passed
 
 
 def test_long_placed_parts_split_into_chunks(monkeypatch):
-    monkeypatch.setattr(barriers_module, "EDGE_CHUNK_M", 5.0)
-    document = straight_document(count=12)
-    (frame, _) = wall_frame(wall(sRange=[1.0, 21.0]), track_of(document), [left_line()])
-    meshes = barrier_meshes(wall(kind="tyreWall"), frame)
+    monkeypatch.setattr(reads_module, "EDGE_CHUNK_M", 5.0)
+    plan = _plan([wall(kind="tyreWall", sRange=[1.0, 21.0])], straight_document(count=12))
+    (planned,) = plan.frames
+    read = placed_read(planned, planned.parts[0])
+    meshes, _ = fit_barriers(plan, [read])
     assert [m.name for m in meshes] == [f"polish_barrier_w1_{i}" for i in range(4)]
+    assert sum(len(m.triangles) for m in meshes) == len(read.triangles)
+    for mesh in meshes:
+        assert mesh.triangles.max() == len(mesh.positions) - 1
+
+
+def test_the_scatter_keeps_clear_of_the_face_and_how_deep_the_parts_reach():
+    plan = _plan([wall(kind="tyreWall")])
+    points = keepout_points(plan)
+    assert set(np.round(points[:, 1], 6)) == {-9.0, round(-9.0 - 2.0 * TYRE_RADIUS_M, 6)}
+    # Stations and mid-chords along the wall, at each depth.
+    assert len(points) == 2 * (2 * len(plan.frames[0].frame.s) - 1)
+    assert keepout_points(None).shape == (0, 2)
+    assert keepout_points(_plan([wall(sRange=[30.0, 40.0])])).shape == (0, 2)
 
 
 def test_barrier_on_a_tight_bend_is_narrowed_not_folded():
     # Extreme input: a wall inside a 6 m bend with its face 0.3 m from the bend's centre,
     # so the concrete's 0.4 m back would reach past it.
     document = circle_document(radius=6.0, count=48)
-    track = track_of(document)
     angles = np.linspace(0, 2 * np.pi, 200, endpoint=False)
     ring = np.c_[0.3 * np.cos(angles), np.zeros(200), -0.3 * np.sin(angles)]
     positions = np.repeat(ring, 2, axis=0)
@@ -276,8 +273,10 @@ def test_barrier_on_a_tight_bend_is_narrowed_not_folded():
     positions[0::2, 1] = 1.0
     triangles = [[2 * i, 2 * i + 1, (2 * i + 3) % 400] for i in range(200)]
     line = wall_line("01WALL1", positions, np.array(triangles))
-    meshes, report = build_barriers([wall(offsetM=0.7, sRange=[0.0, 20.0])], track, [line])
-    assert report.misses == 0
-    rows = meshes[0].positions.reshape(-1, 6, 3)
+    plan = _plan([wall(offsetM=0.7, sRange=[0.0, 20.0])], document, [line])
+    assert plan.report.misses == 0
+    assert plan.frames[0].frame.reach.max() < 0.4
+    (mesh,), _ = fit_barriers(plan, scene_reads(plan))
+    rows = mesh.positions.reshape(-1, 6, 3)
     # Every column stops short of the bend's centre instead of crossing it.
     assert np.all(np.linalg.norm(rows[:, :, [0, 2]], axis=2) > 0.02)

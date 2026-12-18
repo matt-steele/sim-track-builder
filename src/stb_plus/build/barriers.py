@@ -1,27 +1,25 @@
-"""Visual barriers: concrete walls, armco, tyre walls and catch fences on the physics walls.
+"""Visual barriers planned on the physics walls: each wall's frame and how it fits (T-120).
 
-Each document wall becomes one or more parts. Its face runs along the road's rows at
-the wall's offset from the road edge (the line the physics wall stands on); the top
-and foot at each station come from the physics wall itself (`wall_lines`), so the
-barrier is exactly as tall as what the car hits and reaches into the same ground.
-Swept parts (a concrete section, an armco rail, a fence panel) follow the stations;
-placed parts (posts, tyre stacks) repeat at a fixed spacing. Nothing stands in front
-of the face. The check: every station and every mid-chord must lie within
-`WALL_FACE_TOLERANCE_M` of a physics wall in plan.
+Each document wall becomes one frame. Its face runs along the road's rows at the wall's
+offset from the road edge (the line the physics wall stands on); the top and foot at
+each station come from the physics wall itself (`wall_lines`), so the barrier is exactly
+as tall as what the car hits and reaches into the same ground. The parts' meshes come
+from the `.blend`'s barrier node groups (`barrier_frames` holds what they are given,
+`barrier_reads` takes them back). The check: every station and every mid-chord must lie
+within `WALL_FACE_TOLERANCE_M` of a physics wall in plan, and every planned part must be
+built by the scene.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
 
 from stb_plus.build.barrier_parts import KINDS, PlacedPart, SweptPart
-from stb_plus.build.barrier_shapes import Placement, perimeter_v, section_heights
 from stb_plus.build.edge_frames import Track, at_stations, frames, outward, stations
-from stb_plus.build.edge_mesh import EDGE_CHUNK_M, EdgeMesh, MeshName, strip_meshes
-from stb_plus.build.edge_sweep import cap, limit_reach, sweep
+from stb_plus.build.edge_sweep import station_reach
 from stb_plus.build.wall_lines import WallLine, probe
 
 WALL_FACE_TOLERANCE_M = 0.05
@@ -30,11 +28,17 @@ WALL_SEARCH_M = 0.5
 """A physics wall further than this from a station does not count as found there."""
 FALLBACK_DEPTH_M = 0.3
 """With no physics wall found, how far below the centreline the foot goes."""
+FREE_REACH_M = 1000.0
+"""A station's reach where no bend limits it (finite, for the group's float attribute)."""
 
 
 @dataclass(frozen=True)
 class WallFrame:
-    """A wall's stations: distance, face point, level outward and forward, top and foot."""
+    """A wall's stations: distance, face point, level outward and forward, top and foot.
+
+    `reach` is how far outward a section may go at each station before it would cross
+    its neighbour's on the inside of a bend (`FREE_REACH_M` where nothing limits it).
+    """
 
     s: np.ndarray
     face: np.ndarray
@@ -43,6 +47,7 @@ class WallFrame:
     top: np.ndarray
     bottom: np.ndarray
     side: str
+    reach: np.ndarray
 
 
 @dataclass(frozen=True)
@@ -55,11 +60,13 @@ class BarrierReport:
     face_max_m: float
     walls: tuple[str, ...]
     tolerance_m: float
+    unread: int = 0
+    """Planned parts the scene did not build (no read-back): a fault, not an empty stretch."""
 
     @property
     def passed(self) -> bool:
-        """True when every station found its wall and every face is within tolerance."""
-        return self.misses == 0 and self.face_max_m <= self.tolerance_m
+        """True when every part was built, every station found its wall, faces within tolerance."""
+        return self.unread == 0 and self.misses == 0 and self.face_max_m <= self.tolerance_m
 
 
 @dataclass(frozen=True)
@@ -71,34 +78,54 @@ class Fit:
     walls: frozenset[str]
 
 
-def build_barriers(
-    walls: list[dict[str, Any]], track: Track, lines: list[WallLine]
-) -> tuple[list[EdgeMesh], BarrierReport]:
-    """Meshes for every document wall, and the report of how they fit the physics walls."""
-    meshes: list[EdgeMesh] = []
+@dataclass(frozen=True)
+class BarrierFrame:
+    """One document wall planned: its id, kind and frame."""
+
+    element: str
+    kind: str
+    frame: WallFrame
+
+    @property
+    def parts(self) -> tuple[SweptPart | PlacedPart, ...]:
+        """The parts the wall's kind is made of."""
+        return KINDS[self.kind]
+
+
+@dataclass(frozen=True)
+class BarrierPlan:
+    """The frames of a document's walls and how they fit the physics walls."""
+
+    frames: tuple[BarrierFrame, ...]
+    report: BarrierReport
+
+
+def barrier_plan(walls: list[dict[str, Any]], track: Track, lines: list[WallLine]) -> BarrierPlan:
+    """Every document wall's frame and the report of how they fit the physics walls.
+
+    Raises ValueError for a wall kind the schema does not allow.
+    """
+    planned: list[BarrierFrame] = []
     total = Fit(0, 0.0, frozenset())
-    skipped = 0
     for wall in walls:
+        if wall["kind"] not in KINDS:
+            raise ValueError(f"unknown wall kind {wall['kind']!r}; expected one of {sorted(KINDS)}")
         framed = wall_frame(wall, track, lines)
         if framed is None:
-            skipped += 1
             continue
         frame, fit = framed
-        meshes += barrier_meshes(wall, frame)
-        total = Fit(
-            total.misses + fit.misses,
-            max(total.face_max_m, fit.face_max_m),
-            total.walls | fit.walls,
-        )
+        planned.append(BarrierFrame(wall["id"], wall["kind"], frame))
+        walls_met = total.walls | fit.walls
+        total = Fit(total.misses + fit.misses, max(total.face_max_m, fit.face_max_m), walls_met)
     report = BarrierReport(
-        barriers=len(walls) - skipped,
-        skipped=skipped,
+        barriers=len(planned),
+        skipped=len(walls) - len(planned),
         misses=total.misses,
         face_max_m=total.face_max_m,
         walls=tuple(sorted(total.walls)),
         tolerance_m=WALL_FACE_TOLERANCE_M,
     )
-    return meshes, report
+    return BarrierPlan(tuple(planned), report)
 
 
 def wall_frame(
@@ -125,86 +152,26 @@ def wall_frame(
     misses = sum(p is None or p.distance_m > WALL_SEARCH_M for p in found)
     worst = max((p.distance_m for p in near), default=0.0)
     fit = Fit(misses, worst, frozenset(p.name for p in near))
-    return WallFrame(where.s, face, out, forward, top, bottom, wall["side"]), fit
+    # Step 3: how far a section may reach outward before it folds on a bend.
+    limit = np.minimum(station_reach(face, out), FREE_REACH_M)
+    frame = WallFrame(where.s, face, out, forward, top, bottom, wall["side"], limit)
+    return frame, fit
 
 
-def barrier_meshes(wall: dict[str, Any], frame: WallFrame) -> list[EdgeMesh]:
-    """Every part of one wall, by its kind. Raises ValueError for an unknown kind."""
-    if wall["kind"] not in KINDS:
-        raise ValueError(f"unknown wall kind {wall['kind']!r}; expected one of {sorted(KINDS)}")
-    meshes: list[EdgeMesh] = []
-    for part in KINDS[wall["kind"]]:
-        name = MeshName("barrier", wall["id"], part.part)
-        if isinstance(part, SweptPart):
-            meshes += swept_meshes(name, part, frame)
-        else:
-            meshes += placed_meshes(name, part, frame)
-    return meshes
+def keepout_points(plan: BarrierPlan | None) -> np.ndarray:
+    """(k, 2) plan points over every planned barrier: its face and its parts' back lines.
 
-
-def swept_meshes(name: MeshName, part: SweptPart, frame: WallFrame) -> list[EdgeMesh]:
-    """A swept part along the wall's stations, its open ends capped."""
-    # Step 1: the section in plan (kept from folding), then its heights from the physics.
-    count, columns = len(frame.s), len(part.section)
-    offsets = np.zeros((count, columns, 2))
-    offsets[:, :, 0] = part.section[:, 0]
-    limit_reach(frame.face, frame.out, offsets)
-    points = sweep(frame.face, frame.out, offsets)
-    points[:, :, 1] = section_heights(part.section, frame.top, frame.bottom)
-    # Step 2: UVs in metres: along by distance, round the section by perimeter.
-    v = perimeter_v(part.section, points[:, :, 1])
-    u = np.broadcast_to(frame.s[:, None], v.shape)
-    uvs = np.stack([u, v], axis=2)
-    # Step 3: columns reversed on the right (and for a back face), so faces point out.
-    if (frame.side == "right") != part.back:
-        points, uvs = points[:, ::-1], uvs[:, ::-1]
-    meshes = strip_meshes(name, part.material, (points, uvs), frame.s)
-    return _capped(meshes, columns, frame.forward)
-
-
-def _capped(meshes: list[EdgeMesh], columns: int, forward: np.ndarray) -> list[EdgeMesh]:
-    """The first mesh capped at its start and the last at its end."""
-    first = meshes[0]
-    start = cap(first.positions.reshape(-1, columns, 3), 0, -forward[0])
-    meshes[0] = replace(first, triangles=np.concatenate([first.triangles, start]))
-    last = meshes[-1]
-    rows = len(last.positions) // columns
-    end = cap(last.positions.reshape(-1, columns, 3), rows - 1, forward[-1])
-    meshes[-1] = replace(last, triangles=np.concatenate([last.triangles, end]))
-    return meshes
-
-
-def placed_meshes(name: MeshName, part: PlacedPart, frame: WallFrame) -> list[EdgeMesh]:
-    """Solids repeated every `part.spacing_m` along the wall, grouped into chunks."""
-    # Step 1: where each solid stands, by distance along the wall.
-    at = np.arange(frame.s[0] + part.spacing_m / 2.0, frame.s[-1], part.spacing_m)
-    groups: dict[int, list[Any]] = {}
-    for d in at:
-        where = _placement(frame, float(d))
-        groups.setdefault(int((d - frame.s[0]) // EDGE_CHUNK_M), []).append(part.make(where))
-    # Step 2: each chunk's solids merged into one mesh.
-    meshes = []
-    for index, solids in enumerate(groups[key] for key in sorted(groups)):
-        offsets = np.cumsum([0] + [len(solid.positions) for solid in solids[:-1]])
-        meshes.append(
-            EdgeMesh(
-                name.format(index),
-                name.element,
-                part.material,
-                np.concatenate([solid.positions for solid in solids]),
-                np.concatenate([solid.uvs for solid in solids]),
-                np.concatenate([s.triangles + o for s, o in zip(solids, offsets, strict=True)]),
-            )
-        )
-    return meshes
-
-
-def _placement(frame: WallFrame, d: float) -> Placement:
-    """The face point, directions and height at distance `d`, interpolated between stations."""
-    face = np.array([np.interp(d, frame.s, frame.face[:, k]) for k in range(3)])
-    out = np.array([np.interp(d, frame.s, frame.out[:, k]) for k in range(3)])
-    forward = np.array([np.interp(d, frame.s, frame.forward[:, k]) for k in range(3)])
-    top, bottom = np.interp(d, frame.s, frame.top), np.interp(d, frame.s, frame.bottom)
-    face[1] = bottom
-    unit = np.linalg.norm
-    return Placement(face, out / unit(out), forward / unit(forward), float(top - bottom))
+    For the scatter and props, which are placed before the scene builds the barriers:
+    tyre stacks and fence posts stand behind the physics wall line, so they keep clear
+    of how deep the parts reach, at every station and mid-chord.
+    """
+    if plan is None or not plan.frames:
+        return np.zeros((0, 2))
+    lines = []
+    for planned in plan.frames:
+        frame = planned.frame
+        face = np.concatenate([frame.face, (frame.face[1:] + frame.face[:-1]) / 2.0])
+        out = np.concatenate([frame.out, (frame.out[1:] + frame.out[:-1]) / 2.0])
+        for depth in sorted({0.0, *(part.depth_m for part in planned.parts)}):
+            lines.append((face + out * depth)[:, [0, 2]])
+    return np.concatenate(lines)

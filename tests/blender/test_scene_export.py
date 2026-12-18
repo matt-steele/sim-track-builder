@@ -3,7 +3,7 @@ package is byte-identical to the plan export given what only the scene makes.
 
 Runs in the pinned headless Blender only (`scripts/blender/test.sh`). Every fixture with
 a document is built twice, without the AO bake and with it, and compared with the
-in-memory plan export given the kerbs the kerb node group built (and, when baked, the
+in-memory plan export given the barriers and kerbs the node groups built (and, when baked, the
 AO and the baked slots and normal maps) read back from the saved `.blend`.
 """
 
@@ -25,6 +25,7 @@ from stb_plus.blender.bake_normals import NORMAL_IMAGE
 from stb_plus.blender.bake_slots import filled_bytes, kept_slots
 from stb_plus.blender.bake_stage import HIGH_TAG, MATERIAL_TAG
 from stb_plus.blender.bake_terrain import TERRAIN_SCOPE
+from stb_plus.blender.barriers import read_barriers
 from stb_plus.blender.game import GAME
 from stb_plus.blender.game_read import game_models
 from stb_plus.blender.kerbs import read_kerbs
@@ -40,6 +41,7 @@ from stb_plus.build import (
     planned,
     road_look,
     terrain_sources,
+    with_barriers,
     with_kerbs,
     write_package,
 )
@@ -139,7 +141,7 @@ def test_the_scene_package_is_byte_identical_to_the_plan_package(
     data = json.loads(document.read_text(encoding="utf-8"))
     source = open_source(package_path)
     package = load_package(source)
-    plan = _scene_kerbs(
+    plan = _scene_edges(
         planned(data, package, BuildChoices(), terrain_sources(data, document.parent, None)),
         package,
     )
@@ -165,7 +167,7 @@ def test_the_baked_scene_package_is_byte_identical_to_the_plan_package(
     source = open_source(package_path)
     package = load_package(source)
     sources = terrain_sources(data, document.parent, None)
-    plan = _scene_kerbs(planned(data, package, BuildChoices(), sources), package)
+    plan = _scene_edges(planned(data, package, BuildChoices(), sources), package)
     # The road's textures are its material's graph baked to slots, as the .blend holds them.
     baked = kept_slots(ROAD_SHADER)
     assert report["bake"]["road"] == {"shader": ROAD_SHADER, "side": baked["txDiffuse"].shape[0]}
@@ -197,10 +199,12 @@ def test_the_baked_scene_package_is_byte_identical_to_the_plan_package(
     _same_package(blend.parent / track, tmp_path / "plan" / track, blend)
 
 
-def _scene_kerbs(plan: BuildPlan, package: Any) -> BuildPlan:
-    """`plan` with the kerbs the open file's kerb objects build, as the build takes them."""
+def _scene_edges(plan: BuildPlan, package: Any) -> BuildPlan:
+    """`plan` with the barriers and kerbs the open file's objects build, as the build takes them."""
     assert plan.edges is not None
-    return replace(plan, edges=with_kerbs(plan.edges, read_kerbs(), physics_meshes(package)))
+    physics = physics_meshes(package)
+    edges = with_barriers(plan.edges, read_barriers(), physics)
+    return replace(plan, edges=with_kerbs(edges, read_kerbs(), physics))
 
 
 def _baked_normals() -> dict[str, np.ndarray]:

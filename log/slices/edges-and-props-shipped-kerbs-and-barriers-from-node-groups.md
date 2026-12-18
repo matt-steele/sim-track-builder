@@ -14,13 +14,17 @@
 - `stb-plus export` without Blender plans kerbs but ships none (decision); `tests/blender/test_scene_export.py` compares with the plan export given the kerbs read back from the saved `.blend`.
 - Cholla (local, no bake, no terrain/scatter/props): passes; 26 kerbs, worst gap 0.8 mm, no misses, 317 vertices stepped in (334 before), the same 33 physics meshes hidden; 9,564 of 9,702 kerb vertices within 1e-5 m of the old generator's, the rest one 5 mm step apart.
 
+- PR 2 (barriers). `stb_plus.build.barriers` (no bpy) plans each wall: `WallFrame` (face line, outward and forward, top and foot from the physics walls, and each station's `reach` from `edge_sweep.station_reach` so no section folds on a bend), `BarrierFrame`, `BarrierPlan` with the fit report (`BarrierReport.unread` fails a planned part the scene did not build), `keepout_points` (face and part back lines, for scatter, props and service roads, which run before the scene builds). `barrier_parts` is data only: `SECTIONS`, `SHAPES` and `KINDS`. `barrier_frames`: `SWEPT_CONTRACT`/`SWEPT_OUTPUTS`, `PLACED_CONTRACT`/`PLACED_OUTPUTS`, `part_values`. `barrier_reads`: `SweptRead`, `PlacedRead`, `fit_barriers` (strips and Python-fanned caps for swept parts, chunks by distance for placed ones). `edges.with_barriers` takes them back with the covered walls, as `with_kerbs` does.
+- `blender/barrier_swept.py` (`STB Barrier Swept`) and `blender/barrier_placed.py` (`STB Barrier Placed`); `blender/barriers.py`: one object per wall part (`stb_barrier_<id>[_<part>]`, frame as mesh, modifier inputs from `part_values`), `read_barrier(s)`. `edge_step` builds and reads back barriers, then kerbs; `edges.missing` checks the part objects the plan calls for. `node_math` gained `named`, `store`, `sample`, `index_switch`. Deleted: `barrier_shapes.py`, the mesh half of `barriers.py`, `barrier_parts` solids, `edge_look.textured`, `plan.edge_objects`, `blender.edges.add_edges`. `build/__init__.py` dropped 19 exports nothing imported (limit).
+- Test wall (all four kinds): every part's shipped vertices match the old generator's within 0.2 mm except tyre tops (n-gon, no hub vertex).
+
 ## Status
 
-PR 1 open. PR 2 (barriers) not started.
+PR 1 merged (#145). PR 2 open.
 
 ## Next
 
-1. PR 2, barriers from node groups (fresh thread): keep `barriers.wall_frame` (face line, top and foot from the physics walls, the fit numbers) engine-free; a `STB Barrier Swept` group sweeps a part's section between top and foot with caps and perimeter UVs, a `STB Barrier Placed` group instances posts and tyre stacks at the spacing; read back per part object and cut with `strip_meshes` as the kerbs are; then delete the mesh-making half of `barriers.py`, `barrier_shapes.py` and `barrier_parts.py` solids. Scatter and props take `EdgeBuild.meshes` for keep-out points (`scatter_site.barrier_points`, `dressing`): give them points from the wall frames (face line and the part depths) in the plan, since the meshes now exist only after the edges step. After PR 2 no Python kerb or barrier generator is left (the slice's done-when).
+1. Once PR 2 merges, no Python kerb or barrier generator is left (the slice's done-when); the batch wrap-up checks Cholla and Larkspur.
 2. Props as library instances with high-to-low baked models (T-124, T-101); run-off (T-88, T-87); fence flicker recipe as a library asset.
 3. Scatter's preview material flips the normal map's green the wrong way (`edges.normal_map`); for the vegetation slice.
-4. Move `STB Edge Relief` and `STB Kerb` into the versioned node-group library once T-117 PR 4 makes it (dev bible: groups in library files, not generated at run time).
+4. Move `STB Edge Relief`, `STB Kerb`, `STB Barrier Swept` and `STB Barrier Placed` into the versioned node-group library once T-117 PR 4 makes it (dev bible: groups in library files, not generated at run time).

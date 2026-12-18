@@ -22,7 +22,6 @@ from stb_plus.build import (
     with_scatter,
     with_terrain_scatter,
 )
-from stb_plus.build.edge_mesh import EdgeMesh
 from stb_plus.build.kn5_export import PolishedModel
 from stb_plus.build.kn5_scatter import scatter_kn5, scatter_material, scatter_node
 from stb_plus.build.scatter_site import barrier_points, wall_points
@@ -204,19 +203,16 @@ def test_track_scatter_takes_land_cover(tmp_path):
     assert all(plan.scatter.counts[kind] <= count for kind, count in alone.items())
 
 
-def test_barrier_vertices_are_kept_clear_like_walls(tmp_path):
+def test_barrier_points_are_kept_clear_like_walls(tmp_path):
     package = _package(tmp_path)
     plan = prepare(_document(), package)
     meshes = physics_meshes(package)
-    post = EdgeMesh(
-        "polish_barrier_x", "w", "wall_concrete",
-        np.array([[20.0, 0.0, 20.0], [20.2, 1.0, 20.0], [20.0, 1.0, 20.2]]),
-        np.zeros((3, 2)), np.array([[0, 1, 2]]),
-    )  # fmt: skip
-    site = scatter_site(plan.grid, meshes, None, [post])
-    assert len(site.walls) == len(scatter_site(plan.grid, meshes).walls) + 1
-    assert len(barrier_points([])) == 0
-    built = track_scatter(plan.grid, meshes, [post])
+    # Three points of a planned barrier, two of them within one snapping cell.
+    post = np.array([[20.0, 20.0], [20.1, 20.0], [21.0, 20.0]])
+    site = scatter_site(plan.grid, meshes, None, post)
+    assert len(site.walls) == len(scatter_site(plan.grid, meshes).walls) + 2
+    assert len(barrier_points(None)) == len(barrier_points(np.zeros((0, 2)))) == 0
+    built = track_scatter(plan.grid, meshes, post)
     for mesh in built.meshes:
         gaps = np.hypot(mesh.positions[:, 0] - 20.0, mesh.positions[:, 2] - 20.0)
         assert gaps.min() > 0.5
