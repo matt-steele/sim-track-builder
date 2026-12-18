@@ -9,7 +9,7 @@ Standing role: review PRs in this repository and merge approved ones in stack or
 - Branches delete themselves on merge (repository setting, on since 2026-12-17).
 - Findings go back to the thread that opened the PR, by PR number, short and id-only. Hold the merge only for real bugs; send non-blocking notes as follow-ups.
 - After merging, check the CI run on `main`.
-- Cycle after 15 merges: finish the review in progress, update this note, hand over.
+- Cycle at 15 merged PRs or about 150k tokens of context, whichever comes first (Matt, 18 Dec): stop merging, finish the review in progress, update this note, hand over.
 
 ## Cycle 1 (2026-12-17): 15 merges
 
@@ -121,18 +121,32 @@ Reviews now run in subagents (the diff stays out of your history); you decide an
 | Follow-ups and fixes | #110, #111, #112, #114, #115 | #110: kerb fallback and tests (#103). #111: G-load lookup safe at bridges and hairpins; went back once (open roads had no hairpin guard). #112: BC3 check for chain-link (#107). #114: scene-export test as its own CI job; also fixed main, which #111 and #113 had turned red between them (a patched name moved): two green PRs can break main together, so check the newest main run after merging two PRs close together. #115: blend-size note. |
 | Scene export: kn5 from the Game collection (2/2) | #113 | Physics hash check proven non-vacuous. |
 
+## Cycle 9 (2026-12-18): 18 merges (over the new cap of 15)
+
+| Slice | PRs merged | Notes |
+| --- | --- | --- |
+| Reviewer handoff | #118 | Cycle 8's note. |
+| Import: every packet input in the scene (T-115) | #116, #120, #123 | #120 levels the side vector and checks READERS against what stages read; #123 guards zero or vertical sides and shares one `left_vector`. |
+| Scene export: baked AO through Game (T-130) | #117, #119 | #119: Game holds every kn5, shared `road_look`, per-fixture CI matrix with a 45-minute timeout. |
+| Terrain: displacement and erosion (T-116) | #121, #122, #124, #131, #132, #133 | Erosion is zero inside the border hull and clamped. #124 went back once (Blender's vector maths node type is `VECT_MATH`); #132 once (a 50-line function). The relief normal map goes only into the `.blend` (no stock shader slot). |
+| Blend size: Game shares scene images and meshes | #125 | Went back once: it committed `.blender` as a symlink to a machine path, which also broke the Blender fetch in CI. |
+| Chores | #126, #127, #134 | #126: `pr.sh` judges only the newest run per check. #127: mypy targets 3.13; `deliver.sh` refuses without the terrain artefact (`--no-terrain`). #134: the Gates job restores the cached Blender (download.blender.org returns 403 to runners). |
+| Bake pipeline (T-117) | #128, #135 | #135: Blender bakes the road's three kn5 atlas textures; `stb-plus export` still ships the composed ones (divergence to log in decisions in 3/3). The byte-identity test is now circular on bake content; `tests/blender/test_bake_road.py` checks content on a synthetic road. |
+
 ## Mandatory rules for every cycle (Matt, 17 Dec)
 
 - Never wait on a dev thread without telling it. On red CI, or when you send a PR back, message the owning thread straight away with the exact failure (thread id is in the PR body's `thread=` link). #103 deadlocked for an hour because cycle 8 only waited.
 - Subscribe to every open PR in the repo, and to each new PR the moment any thread mentions it.
 - On every wake, run `scripts/pr.sh status` first and act on anything green or red before anything else. After a review, merge in the same turn: reviews can run 30 minutes, and PRs queue behind them.
-- Hourly safety net: a scheduled task (cycle 8 created `trig_01KDrXXLHnRh4QRnHdC5gfGm`, hourly at :46, bound to the reviewer session) runs `scripts/pr.sh status` and messages the owner of any red or idle PR. Re-create it for the new reviewer session (`create_trigger`) and delete the old one.
+- Hourly safety net: a scheduled task (cycle 9 created `trig_015QCxxkVCJgYQxTjSrQ5zWP`, hourly at :17, bound to the reviewer session) runs `scripts/pr.sh status` and messages the owner of any red or idle PR. Re-create it for the new reviewer session (`create_trigger`) and delete the old one.
 
 ## Open items
 
-- New rules (17 Dec): no 15-minute self-check; you are woken by PR events and dev-thread messages. Review each PR or stack in a subagent (give it the PR number, the standards and the checks to make; no commenting or pushing), then merge, or message the dev thread (find its id in the PR body's `thread=` link). Cycle at about 150k tokens of context, not 15 merges.
-- Open at handoff: #116 (Import: every packet input in the scene, T-115) and #117 (baked AO byte-identity tests, T-130), both waiting on CI; review and merge when green. Check the newest main run after every merge.
-- Follow-ups noted, not blocking: the output check's stock-shader and embedded-texture check doesn't cover the scatter or props groups; run-off only reads library packs, not shared `stylePack` sources; #68's level-reach misses have no report line of their own; #81's mask colour space and `ksAlphaRef` 0; #80's spur/road overlap z-fight risk; #83's `along` on side-by-side track; #99's board-only overhead allowance; #98's flora docstring and vacuous assert.
+- New rules (17 Dec): no 15-minute self-check; you are woken by PR events and dev-thread messages. Review each PR or stack in a subagent (give it the PR number, the standards and the checks to make; no commenting or pushing), then merge, or message the dev thread (find its id in the PR body's `thread=` link). Cycle at 15 merges or about 150k tokens, whichever is first.
+- Open at handoff: none. Bake pipeline 3/3 (T-117) is next from its thread. Check the newest main run after every merge.
+- `scripts/pr.sh merge` waits for `mergeable_state` to settle; if it says `unknown`, retry after about 20 seconds.
+- Run review subagents in a `git worktree` each (never check out in the shared clone) when two run at once.
+- Follow-ups noted, not blocking: the output check's stock-shader and embedded-texture check doesn't cover the scatter or props groups; run-off only reads library packs, not shared `stylePack` sources; #68's level-reach misses have no report line of their own; #81's mask colour space and `ksAlphaRef` 0; #80's spur/road overlap z-fight risk; #83's `along` on side-by-side track; #99's board-only overhead allowance; #98's flora docstring and vacuous assert; #121 a long point-to-point shape field's memory (now capped); #128/#135 bake follow-ups (preset limit into `capped_side`, `as_one` leak on join failure, duplicate `BAKE_MARGIN_PX`); #133 `relief_px` unused until the bake reads it.
 - Matt should know about #75's in-place restyle of the editor's ground material (within the hard rule; logged in decisions).
 - Visual check: a PR compares with its base commit's pictures; one whose body ticks `- [x] Changes the picture` passes with the diffs uploaded (look at them; a blank render would pass too). Push after ticking, since editing the body does not rerun CI. No goldens to remake.
 - Decisions are one file per slice in `docs/decisions/` now, so merges no longer conflict there.
@@ -143,4 +157,4 @@ Reviews now run in subagents (the diff stays out of your history); you decide an
 
 ## Next
 
-Merge this note's PR, then review #100 and #101 when their threads ping, and take new PRs as they open.
+Merge this note's PR, then take new PRs as they open, starting with bake pipeline 3/3.
