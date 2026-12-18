@@ -25,7 +25,7 @@ Every kn5 mesh, material and the other textures are byte-identical to main's bui
 
 ## Status
 
-PR open, waiting on CI and review.
+PR #138 open, waiting on CI and review. Coordinator: keep the AO change (back faces of two-sided cards occluding is more correct); the PR ticks "Changes the picture".
 
 ## Next
 
