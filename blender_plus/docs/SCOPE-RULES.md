@@ -14,6 +14,6 @@ The rules themselves are the numbered hard rules in `CLAUDE.md`; this file only 
 ## Don't touch
 
 - In `sim-track-builder`: everything, including its `.kn5`, `.ai` and `.ini` writers, its save format, CI, goldens and `claude_log/`.
-- Here: `contract/schema/` and `contract/PIN.json` change only by re-pinning a version published upstream (`tests/test_contract.py`).
+- Here: `docs/schema/` and `contract/PIN.json` change only by re-pinning a version published upstream (`tests/test_contract.py`).
 - Physics meshes (`1.kn5` or equivalent, names `<digits><KEY>…`): geometry and records unchanged, hash-checked in CI; only the `visible` and `renderable` flags may be cleared to hide them (hard rule 3).
 - Committed fixtures stay photo-free (hard rule 5, `tests/test_fixture_packets.py`).

@@ -50,4 +50,4 @@ class _Parser:
 
     def parse_args(self, argv):
         """Returns a namespace whose chore yields two lines."""
-        return type("A", (), {"run": staticmethod(lambda a, api: ["a", "b"])})()
+        return type("A", (), {"run": staticmethod(lambda a: ["a", "b"])})()

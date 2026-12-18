@@ -12,8 +12,8 @@ AREA_WEB='^(src/|e2e/|public/|tools/|presets/|index\.html$|package(-lock)?\.json
 # and the scripts that build, fetch and run Godot.
 AREA_GODOT='^(godot/|crates/stb-godot/|scripts/godot/|scripts/lib/godot-log\.sh$|scripts/(build-godot|fetch-godot|run-godot-tests)\.sh$)'
 # Paths that belong to Track Polish, the Blender stage merged in as blender_plus/: the folder,
-# its workflow and the composite action the workflow uses.
-AREA_BLENDER='^(blender_plus/|\.github/workflows/blender-plus\.yml$|\.github/actions/build-cholla/)'
+# its workflow, the composite action the workflow uses and the schema its pin points at.
+AREA_BLENDER='^(blender_plus/|docs/schema/|\.github/workflows/blender-plus\.yml$|\.github/actions/build-cholla/)'
 # Every area name, in the order they are printed.
 AREAS="godot web blender"
 
