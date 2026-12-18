@@ -16,6 +16,8 @@ PR 1 open. Design: three tiers (layer textures, macro and mask stamps, decal dre
 
 ## Next
 
+- Findings for PR 2: every terrain layer scan is built with `evenPx: 32` (`core/paint.even_out`), which divides out every patch wider than 32 px and leaves a uniform grain; the arid pack's near layer and its only detail normal are a withered-grass scan; `ksMultilayer_fresnel_nm` has one shared detail normal (`txDetailNM`), so a composite normal (pebbles, clods, twigs) must suit all four layers.
+- Stamps are neutral data (kind, plan points, per-kind layer weight and tint), so they can feed a later Godot Terrain3D export (control map: texture ids with blend weights, plus a colour map) without change.
 - PR 2: desert and forest layer sets baked from geometry in Blender, a composite detail normal shared by the four layers, lighter evening of the scans.
 - PR 3: decal dressing near the road (`ksPerPixelAT_NM`, one atlas and baked normal, placed from the same footprints, LOD fade at 150 to 250 m, budget rows per preset).
 - Next thread: near and far terrain materials, road-edge sediment, cliff and scree masks (from the cliff thread's `work_masks`) driving the scree layer and dressing, understory cards following the masks.
