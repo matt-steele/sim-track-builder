@@ -746,6 +746,16 @@ func test_choosing_the_blender_toolkit_names_the_export_command_after_it() -> vo
 	check(main.commands.find("export").label == "Export to Blender Toolkit", main.commands.find("export").label)
 
 
+func test_the_polished_export_opens_and_says_when_it_cannot_run() -> void:
+	var main := _main()
+	check(main.commands.find("polished_export") != null, "menu item")
+	main.show_polished_export()
+	check(main.polish_dialog.visible, "dialog")
+	main.polish_dialog.hide()
+	main.on_polish_requested(RefCounted.new())
+	check(main.status_card.visible and main.status_card.label.text == main.polish_runner.unavailable_reason(), "no reason shown")
+
+
 func test_dialogs_open() -> void:
 	var main := _main()
 	main.show_export_settings()
