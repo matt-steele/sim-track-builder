@@ -45,7 +45,7 @@ def test_ring_steps_refuse_bad_settings(first, growth, reach):
 def test_flat_square_ground_gets_a_flat_ring_sharing_its_border():
     ground = sheet((0.0, 40.0, -40.0, 0.0), 8, height=5.0)
     built = build_terrain(
-        [ground], TerrainSources(), TerrainOptions(reach_m=100.0, relief_detail=False)
+        [ground], TerrainSources(), TerrainOptions(reach_m=100.0, relief_detail=False, erosion=None)
     )
     border = ground_border([ground])
     assert built.border_count == len(border)
@@ -61,7 +61,10 @@ def test_far_ground_takes_the_artefact_heights_relative_to_the_border():
     source = artefact(origin=(-2000.0, -2000.0), spacing=100.0, shape=(41, 41), height=700.0)
     source.heights[20:, :] = 720.0  # the north half is 20 m higher
     options = TerrainOptions(
-        reach_m=1000.0, heights=HeightModel(hold_m=10.0, blend_m=50.0), relief_detail=False
+        reach_m=1000.0,
+        heights=HeightModel(hold_m=10.0, blend_m=50.0),
+        relief_detail=False,
+        erosion=None,
     )
     built = build_terrain([ground], TerrainSources(artefact=source), options)
     far = built.distance_m > 100.0

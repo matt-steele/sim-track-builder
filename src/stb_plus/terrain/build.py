@@ -10,7 +10,7 @@ seam vertex. Rings follow at growing distances out to `reach_m`, joined by a zip
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -18,11 +18,14 @@ from stb_plus.ingest import TerrainArtefact
 from stb_plus.terrain.border import Piece, ground_border
 from stb_plus.terrain.cover import LandCoverMap
 from stb_plus.terrain.detail import relief_detail
+from stb_plus.terrain.erosion import ErosionOptions
 from stb_plus.terrain.field import GridField
 from stb_plus.terrain.heights import HeightModel, Seam, Spots, terrain_heights
 from stb_plus.terrain.pockets import ON_HULL_M, hull_gap, pocket_triangles
 from stb_plus.terrain.rings import Ring, border_ring, convex_hull, grown_ring, perimeter, zipper
+from stb_plus.terrain.shape import FAR_SOURCES, NEAR_SOURCES, TerrainShape, chosen_heights
 from stb_plus.terrain.verge import Verges
+from stb_plus.terrain.working import WorkingGrid, working_grid
 
 DEFAULT_REACH_M = 1200.0
 """How far the terrain reaches beyond the editor's ground, metres."""
@@ -54,6 +57,8 @@ class TerrainOptions:
             two; `look.paint_terrain`).
         relief_detail: add the small knolls, ribs and swales (`detail`) beyond the
             border; off, the terrain follows its height sources alone.
+        erosion: how hard the terrain is eroded on its working grid (`erosion`,
+            `working`); None leaves it as displaced.
 
     """
 
@@ -63,6 +68,7 @@ class TerrainOptions:
     heights: HeightModel = field(default_factory=HeightModel)
     paint_px: int = PAINT_PX
     relief_detail: bool = True
+    erosion: ErosionOptions | None = field(default_factory=ErosionOptions)
 
 
 @dataclass(frozen=True)
@@ -73,12 +79,15 @@ class TerrainSources:
         heights: the document's heightmap (`heightmap_field`), or None.
         artefact: the ingest artefact (real heights and land cover), or None.
         verges: the service roads whose shoulders the ground is worn along, or None.
+        shape: the document's relief, points and curves (`shape`), the next-best
+            heights where the heightmap or the artefact is missing, or None.
 
     """
 
     heights: GridField | None = None
     artefact: TerrainArtefact | None = None
     verges: Verges | None = None
+    shape: TerrainShape | None = None
 
 
 @dataclass(frozen=True)
@@ -95,6 +104,8 @@ class TerrainBuild:
         hull: (h, 2) the border's anticlockwise convex hull, plan (east, north).
         outer: the outermost ring, whose vertices are the last of `positions` (the
             horizon starts there); None for a terrain built some other way.
+        height_sources: names of the (near, far) height sources used (`shape`).
+        work: the working grid the terrain was eroded on; None when it was not.
 
     """
 
@@ -106,6 +117,8 @@ class TerrainBuild:
     rings: int
     hull: np.ndarray = field(repr=False)
     outer: Ring | None = field(default=None, repr=False)
+    height_sources: tuple[str, str] = (NEAR_SOURCES[2], FAR_SOURCES[2])
+    work: WorkingGrid | None = field(default=None, repr=False)
 
 
 def ring_distances(first_m: float, growth: float, reach_m: float) -> list[tuple[float, float]]:
@@ -178,25 +191,25 @@ def build_terrain(
     distance_m = np.concatenate(
         [np.zeros(len(plan))] + [np.full(len(r.u), r.distance_m) for r in rings[1:]]
     )
-    model = HeightModel(
-        sources.heights,
-        far_field(sources.artefact),
-        options.heights.hold_m,
-        options.heights.blend_m,
-        options.heights.settle_m,
-    )
     xz = np.c_[outside[:, 0], -outside[:, 1]]
+    near, far, names = chosen_heights(
+        (sources.heights, far_field(sources.artefact)), sources.shape, xz
+    )
+    model = replace(options.heights, near=near, far=far)
     seam = Seam(border[on_ring], first.u, total)
     spots = Spots(xz, np.concatenate([r.u for r in rings[1:]]), distance_m[len(plan) :])
     heights = terrain_heights(model, seam, spots)
     if options.relief_detail:
         heights = heights + relief_detail(xz, spots.distance_m)
     positions = np.vstack([border, np.c_[xz[:, 0], heights, xz[:, 1]]])
+    # Step 4: erosion on the working grid, handed back to the vertices.
+    work = None
+    if options.erosion is not None and options.erosion.strength > 0.0:
+        work = working_grid([(positions, triangles), *pieces], hull, options.erosion)
+        positions[len(border) :, 1] += work.change_at(xz[:, 0], xz[:, 1])
     cover = LandCoverMap.from_artefact(sources.artefact)
-    count = len(rings) - 1
-    return TerrainBuild(
-        positions, triangles, distance_m, len(border), cover, count, hull, rings[-1]
-    )
+    shared = (len(border), cover, len(rings) - 1, hull, rings[-1], names, work)
+    return TerrainBuild(positions, triangles, distance_m, *shared)
 
 
 def _zipped(rings: list[Ring], on_ring: np.ndarray, border_count: int, total: float) -> np.ndarray:
