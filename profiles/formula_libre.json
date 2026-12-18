@@ -3,7 +3,9 @@
   "loader": "Formula Libre (provisional: every value waits for Matt, T-11)",
   "capabilities": {
     "kn5Versions": {
-      "value": [6],
+      "value": [
+        6
+      ],
       "confirmed": false,
       "note": "Assumed: Formula Libre loads AC1 content, and the editor writes version 6."
     },
@@ -21,6 +23,11 @@
       "value": 1,
       "confirmed": false,
       "note": "Assumed: one UV set, as in kn5 v6."
+    },
+    "maxTextureSide": {
+      "value": 4096,
+      "confirmed": false,
+      "note": "Assumed the same as AC1 until Formula Libre is tested with large textures."
     },
     "vertexColours": {
       "value": false,

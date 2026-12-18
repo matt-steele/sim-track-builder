@@ -13,6 +13,9 @@ same list here and in the group Blender builds, checked by `contract_problems`.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
+
+from stb_plus.compat import PROFILES_DIR, load_profile
 
 GROUP_PREFIX = "stb_slots_"
 """What every slots node group's name starts with, before its shader's name."""
@@ -22,8 +25,8 @@ FLAT_NORMAL = (0.5, 0.5, 1.0)
 """A tangent-space normal map's colour where the surface is not tilted."""
 WHITE = (1.0, 1.0, 1.0)
 BLACK = (0.0, 0.0, 0.0)
-AC1_MAX_SIDE = 4096
-"""Largest texture side this tool bakes for AC1, texels."""
+BAKE_PROFILE = "ac1"
+"""The loader profile whose `maxTextureSide` caps every bake."""
 MIN_SIDE = 4
 """Smallest baked side, texels: one DXT block."""
 
@@ -131,10 +134,19 @@ def contract_problems(shader: str, found: tuple[GroupInput, ...]) -> list[str]:
     return problems
 
 
-def capped_side(side: int, limit: int = AC1_MAX_SIDE) -> int:
-    """The largest power of two no larger than `side` and `limit`, at least `MIN_SIDE`.
+@lru_cache(maxsize=1)
+def max_side() -> int:
+    """The largest texture side the bake's loader profile allows, texels."""
+    profile = load_profile(PROFILES_DIR / f"{BAKE_PROFILE}.json")
+    return profile.max_texture_side.value
 
-    A preset's texture size is the `limit`, so one scene bakes smaller for Low.
+
+def capped_side(side: int, limit: int | None = None) -> int:
+    """The largest power of two no larger than `side`, `limit` and the loader's largest side.
+
+    At least `MIN_SIDE`. A preset's texture size is the `limit`, so one scene bakes
+    smaller for Low.
     """
-    wanted = max(MIN_SIDE, min(side, limit))
+    ceiling = max_side() if limit is None else min(limit, max_side())
+    wanted = max(MIN_SIDE, min(side, ceiling))
     return 1 << (wanted.bit_length() - 1)

@@ -1,8 +1,8 @@
 """Loader compatibility profiles: one small JSON file per loader, loaded and checked (FR-14).
 
 A profile says what one loader (vanilla AC1, Formula Libre) reads: kn5 versions,
-shaders, UV sets, vertex colours, LOD distances, more than one model, and files
-under `extension/`. Every capability carries `confirmed`: a value nobody has
+shaders, UV sets, the largest texture side, vertex colours, LOD distances, more than
+one model, and files under `extension/`. Every capability carries `confirmed`: a value nobody has
 checked against the real loader yet is a guess, and the package check reports a
 mismatch with it as a warning rather than an error. Profile files are untrusted
 input: unknown or missing fields and wrong types are refused with a clear error.
@@ -51,6 +51,7 @@ class Profile:
     kn5_versions: Capability[frozenset[int]]
     shaders: Capability[frozenset[str]]
     uv_sets: Capability[int]
+    max_texture_side: Capability[int]
     vertex_colours: Capability[bool]
     lods: Capability[bool]
     multiple_models: Capability[bool]
@@ -100,6 +101,7 @@ CAPABILITIES: dict[str, tuple[str, Callable[[object], Any]]] = {
     "kn5Versions": ("kn5_versions", _ints),
     "shaders": ("shaders", _names),
     "uvSets": ("uv_sets", _count),
+    "maxTextureSide": ("max_texture_side", _count),
     "vertexColours": ("vertex_colours", _flag),
     "lods": ("lods", _flag),
     "multipleModels": ("multiple_models", _flag),

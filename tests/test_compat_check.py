@@ -25,6 +25,7 @@ from stb_plus.compat.check import (
     lod_messages,
     model_messages,
     shader_messages,
+    texture_messages,
     uv_messages,
 )
 from stb_plus.core import TrackPackage, load_package, open_source
@@ -39,6 +40,7 @@ def usage(**changes):
         kn5_versions={"t.kn5": 6},
         shaders={"ksPerPixel": ("t.kn5/road",)},
         uv_sets=1,
+        texture_sides={"t.kn5/road.dds": 2048},
         vertex_colours=False,
         lod_meshes=(),
         models=("t.kn5",),
@@ -81,6 +83,13 @@ def test_package_usage_reads_the_cholla_export(cholla):
     }
     assert all(name.startswith("cholla_ridge.kn5/") for name in found.shaders["ksTree"])
     assert found.uv_sets == 1
+    # Every DDS has its longer side; a texture that is not a DDS is left out.
+    assert found.texture_sides
+    assert all(4 <= side <= 4096 for side in found.texture_sides.values())
+    png = dataclasses.replace(cholla.models[0].kn5.textures[0], data=b"\x89PNG")
+    kn5 = dataclasses.replace(cholla.models[0].kn5, textures=(png,))
+    model = dataclasses.replace(cholla.models[0], kn5=kn5)
+    assert package_usage(dataclasses.replace(cholla, models=(model,))).texture_sides == {}
     assert not found.vertex_colours
     assert found.lod_meshes == ()
     assert found.models == ("cholla_ridge.kn5",)
@@ -116,6 +125,7 @@ def test_check_usage_flags_every_capability_for_formula_libre(profiles):
         usage(
             kn5_versions={"t.kn5": 7},
             uv_sets=2,
+            texture_sides={"t.kn5/big.dds": 8192},
             vertex_colours=True,
             lod_meshes=("t.kn5/far",),
             models=("t.kn5", "u.kn5"),
@@ -126,6 +136,7 @@ def test_check_usage_flags_every_capability_for_formula_libre(profiles):
     assert [f.capability for f in findings] == [
         "kn5Versions",
         "uvSets",
+        "maxTextureSide",
         "vertexColours",
         "lods",
         "multipleModels",
@@ -162,6 +173,8 @@ def test_each_capability_check_passes_and_fails():
     ]
     assert uv_messages(usage(uv_sets=2), 2) == []
     assert uv_messages(usage(uv_sets=2), 1) == ["shaders need 2 UV sets, at most 1"]
+    assert texture_messages(usage(), 2048) == []
+    assert texture_messages(usage(), 1024) == ["t.kn5/road.dds is 2048 texels a side, at most 1024"]
     assert colour_messages(usage(vertex_colours=True), True) == []
     assert colour_messages(usage(), False) == []
     assert colour_messages(usage(vertex_colours=True), False) == ["meshes carry vertex colours"]
