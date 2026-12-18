@@ -11,3 +11,5 @@ contract/** -text
 assets/packs/** -text
 # Reference images are pinned by sha256 in manifest.json.
 assets/reference/** -text
+# The .blend libraries are pinned by sha256 in library.json.
+assets/library/blend/** -text

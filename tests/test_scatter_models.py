@@ -137,10 +137,17 @@ def test_looks_read_shaders_normal_maps_and_alpha():
                     "alphaRef": 0.4,
                     "castShadows": False,
                 },
+                {
+                    "texture": "tree",
+                    "shader": "ksPerPixelAT_NM",
+                    "normal": "treeNormal",
+                    "alphaRef": 0.5,
+                },
             ]
         }
     }
     looks = looks_from(manifest)
+    assert looks["tree"] == ScatterLook("tree", "ksPerPixelAT_NM", "treeNormal", 0.5)
     assert looks["rock"] == ScatterLook("rock", "ksPerPixelNM", "rockNormal")
     assert looks["leaf"] == ScatterLook("leaf", "ksPerPixelAT", None, 0.4, False)
     assert look_of(looks, "sand") == ScatterLook("sand")
@@ -157,6 +164,8 @@ def test_looks_read_shaders_normal_maps_and_alpha():
         ([{"texture": "r", "shader": "ksPerPixel", "normal": "n"}], "normal map"),
         ([{"texture": "r", "shader": "ksPerPixelAT"}], "alphaRef"),
         ([{"texture": "r", "shader": "ksPerPixelAT", "alphaRef": 1.5}], "alphaRef"),
+        ([{"texture": "r", "shader": "ksPerPixelAT_NM", "alphaRef": 0.5}], "normal map"),
+        ([{"texture": "r", "shader": "ksPerPixelAT_NM", "normal": "n"}], "alphaRef"),
         ([{"texture": "r", "shader": "ksPerPixel", "castShadows": 1}], "castShadows"),
         ([{"texture": "r", "shader": "ksPerPixel"}] * 2, "repeat"),
     ],

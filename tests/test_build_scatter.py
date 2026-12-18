@@ -121,11 +121,13 @@ def test_export_adds_one_group_per_kind_with_stock_materials_and_the_licence(tmp
     assert names.index(ROAD_GROUP) < names.index(f"polish_scatter_{kinds[0]}")
     scatter_materials = [m for m in kn5.materials if m.name.startswith("polish_scatter_")]
     shaders = {m.name: m.shader for m in scatter_materials}
-    assert set(shaders.values()) <= {"ksPerPixel", "ksPerPixelNM", "ksPerPixelAT"}
+    stock = {"ksPerPixel", "ksPerPixelNM", "ksPerPixelAT", "ksPerPixelAT_NM"}
+    assert set(shaders.values()) <= stock
     textures = {t.name for t in kn5.textures}
     for material in scatter_materials:
         assert set(material.samplers.values()) <= textures
-        assert material.alpha_tested == (material.shader == "ksPerPixelAT")
+        assert material.alpha_tested == material.shader.startswith("ksPerPixelAT")
+        assert ("txNormal" in material.samplers) == material.shader.endswith("NM")
     # An untagged track with no land cover gets the registry's default pack.
     assert report.scatter_pack == {
         "pack": "tier2_scatter_temperate",
@@ -167,6 +169,8 @@ def test_scatter_materials_follow_their_looks():
     leaf = scatter_material(ScatterLook("shrub", "ksPerPixelAT", alpha_ref=0.5))
     assert leaf.alpha_tested is True
     assert leaf.properties["ksAlphaRef"] == 0.5
+    card = scatter_material(ScatterLook("tree", "ksPerPixelAT_NM", "treeNormal", 0.5))
+    assert (card.alpha_tested, card.samplers["txNormal"]) == (True, "polish_scatter_treeNormal.dds")
 
 
 def test_scatter_nodes_keep_their_own_normals_and_shadow_setting(tmp_path):

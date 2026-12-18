@@ -4,26 +4,62 @@ import numpy as np
 import pytest
 
 from stb_plus.build import road_grid
-from stb_plus.build.wear_loads import smooth
+from stb_plus.build.wear_curvature import GRIP_G
+from stb_plus.build.wear_loads import LoadField, smooth
 from stb_plus.build.wear_track import (
     GRAVITY,
     LapHint,
     _central,
+    drives,
+    estimated_track,
+    line_across,
     line_loads,
     nearest_points,
+    row_middles,
     wear_track,
 )
 from stb_plus.core import AiLine
 from wear_builders import HALF_WIDTH, RADIUS, circle_grid, circle_line
 
 
-def test_without_a_line_the_wear_runs_down_the_middle_with_no_load():
+def test_without_a_line_or_loads_the_wear_follows_the_roads_curvature():
+    # FR-35: racingLine, else the AI line, else the road's curvature.
     track = wear_track(circle_grid(), None)
     assert track.lap_m == pytest.approx(2 * np.pi * RADIUS, rel=1e-3)
     assert track.s[-1] == pytest.approx(track.lap_m)
-    assert np.allclose(track.line, track.width / 2)
-    assert not track.cornering_g.any()
-    assert not track.speed.any()
+    assert np.allclose(track.line, track.width / 2, atol=1e-6)
+    assert np.median(track.cornering_g) == pytest.approx(GRIP_G, rel=0.03)
+    assert np.all(track.turn == 1.0)
+    assert track.speed.min() > 0.0
+    # The bare estimate (no line at all) is still the middle with no load.
+    bare = estimated_track(circle_grid(), None)
+    assert not bare.cornering_g.any()
+    assert not bare.speed.any()
+
+
+def test_drives_needs_three_points_and_a_speed():
+    assert drives(circle_line(speed=20.0))
+    assert not drives(None)
+    assert not drives(circle_line(speed=0.0))
+    line = circle_line(speed=20.0)
+    assert not drives(AiLine(line.positions[:2], line.distances[:2], line.detail[:2]))
+
+
+def test_measured_loads_with_positions_place_the_line_without_an_ai_line():
+    # The racing line's own points place the rubber when the package has no AI line.
+    grid = circle_grid()
+    outward = circle_line(speed=20.0, offset=3.0)
+    count = len(outward.positions)
+    field = LoadField(
+        outward.distances, np.full(count, 0.5), np.zeros(count), np.full(count, 20.0),
+        outward.positions,
+    )  # fmt: skip
+    track = wear_track(grid, None, field)
+    middle = HALF_WIDTH
+    # The circle turns left, so outward is towards the right edge (smaller x).
+    assert np.median(track.line) == pytest.approx(middle - 3.0, abs=0.1)
+    assert np.allclose(track.cornering_g, 0.5)
+    assert np.allclose(line_across(grid, row_middles(grid)), track.width / 2)
 
 
 def test_a_line_at_constant_speed_round_a_circle_pulls_v2_over_r():

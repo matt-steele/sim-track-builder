@@ -1,7 +1,8 @@
 """The scatter in the polished kn5: one group per kind, one material per pack texture.
 
 Every material is a stock shader the pack's look names for its diffuse texture
-(`ksPerPixel`, `ksPerPixelNM` with its normal map, or `ksPerPixelAT` alpha tested),
+(`ksPerPixel`, `ksPerPixelNM` with its normal map, `ksPerPixelAT` alpha tested, or
+`ksPerPixelAT_NM` alpha tested with its normal map),
 so vanilla AC1 and Formula Libre draw it. Meshes whose shapes carry their own
 normals (scanned rocks, foliage cards) keep them. Textures and materials are
 appended after the kn5's own (every existing record keeps its index), and each

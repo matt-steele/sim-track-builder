@@ -81,6 +81,24 @@
       }
     },
     {
+      "role": "shrubNormal",
+      "file": "scatter_shrub_nm.dds",
+      "format": "BC1",
+      "tileM": 1.0,
+      "sha256": "5b6bafa8c96d19a53f29a13ab8110111166ced842815cfc7a9a0f49227fb636c",
+      "source": {
+        "asset": "fern_02, shrub_02",
+        "author": "Rico Cilliers, Rob Tuytel",
+        "page": "https://polyhaven.com/a/fern_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fern_02/fern_02_1k.gltf",
+        "built": "baked or rendered from these scans by scripts/assets/build_scatter_pack.sh",
+        "scans": [
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fern_02/fern_02_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/shrub_02/shrub_02_1k.gltf"
+        ]
+      }
+    },
+    {
       "role": "grass",
       "file": "scatter_grass_diff.dds",
       "format": "BC3",
@@ -98,11 +116,47 @@
       }
     },
     {
+      "role": "grassNormal",
+      "file": "scatter_grass_nm.dds",
+      "format": "BC1",
+      "tileM": 1.0,
+      "sha256": "4a992f73db8923158a8a1059fc5f3e6c1baf180ac2c29ca9b4576853e9dc667b",
+      "source": {
+        "asset": "grass_medium_02",
+        "author": "Rico Cilliers",
+        "page": "https://polyhaven.com/a/grass_medium_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf",
+        "built": "baked or rendered from these scans by scripts/assets/build_scatter_pack.sh",
+        "scans": [
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf"
+        ]
+      }
+    },
+    {
       "role": "tree",
       "file": "scatter_tree_diff.dds",
       "format": "BC3",
       "tileM": 1.0,
       "sha256": "e6fcdb6e3a497e23c6f0f69217dcd7a7f3aecc126c8953173fad2e6d065da167",
+      "source": {
+        "asset": "fir_tree_01, island_tree_01, pine_tree_01",
+        "author": "Rico Cilliers, Rob Tuytel",
+        "page": "https://polyhaven.com/a/fir_tree_01",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fir_tree_01/fir_tree_01_1k.gltf",
+        "built": "baked or rendered from these scans by scripts/assets/build_scatter_pack.sh",
+        "scans": [
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fir_tree_01/fir_tree_01_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/island_tree_01/island_tree_01_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/pine_tree_01/pine_tree_01_1k.gltf"
+        ]
+      }
+    },
+    {
+      "role": "treeNormal",
+      "file": "scatter_tree_nm.dds",
+      "format": "BC1",
+      "tileM": 1.0,
+      "sha256": "cbe9ee3c93ac69999430516d53e765fa4b833e37fa83a016ef2c1af5856563c2",
       "source": {
         "asset": "fir_tree_01, island_tree_01, pine_tree_01",
         "author": "Rico Cilliers, Rob Tuytel",
@@ -565,7 +619,8 @@
               }
             ]
           }
-        ]
+        ],
+        "normal": "shrubNormal"
       },
       {
         "texture": "grass",
@@ -960,7 +1015,8 @@
               }
             ]
           }
-        ]
+        ],
+        "normal": "grassNormal"
       },
       {
         "texture": "tree",
@@ -1043,7 +1099,8 @@
               }
             ]
           }
-        ]
+        ],
+        "normal": "treeNormal"
       }
     ]
   },
@@ -1289,18 +1346,21 @@
       },
       {
         "texture": "shrub",
-        "shader": "ksPerPixelAT",
+        "shader": "ksPerPixelAT_NM",
+        "normal": "shrubNormal",
         "alphaRef": 0.5
       },
       {
         "texture": "grass",
-        "shader": "ksPerPixelAT",
+        "shader": "ksPerPixelAT_NM",
+        "normal": "grassNormal",
         "alphaRef": 0.5,
         "castShadows": false
       },
       {
         "texture": "tree",
-        "shader": "ksPerPixelAT",
+        "shader": "ksPerPixelAT_NM",
+        "normal": "treeNormal",
         "alphaRef": 0.5
       }
     ]

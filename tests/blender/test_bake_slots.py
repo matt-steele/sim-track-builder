@@ -28,11 +28,11 @@ from stb_plus.blender.bake_slots import (
     add_slots_node,
     bake_slots,
     kept_slots,
-    read_contract,
     slots_group,
     slots_material,
     slots_node,
 )
+from stb_plus.blender.slots_library import read_contract
 
 ROAD = "ksPerPixelMultiMap_NMDetail"
 TERRAIN = "ksMultilayer_fresnel_nm"

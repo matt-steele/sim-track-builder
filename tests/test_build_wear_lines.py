@@ -4,17 +4,7 @@ import numpy as np
 import pytest
 
 from stb_plus.build.markings import Launch, Markings, Stripe
-from stb_plus.build.wear_lines import (
-    DETAIL_MEAN,
-    PAINT_ALPHA,
-    PAINT_RGB,
-    paint_stripes,
-    paint_texels,
-    paint_wear,
-    shifts,
-    stripe_coverage,
-    with_paint,
-)
+from stb_plus.build.wear_lines import paint_stripes, paint_wear, shifts, stripe_coverage
 from test_build_wear_paint import TEXEL, block
 
 
@@ -87,26 +77,3 @@ def test_paint_wear_keeps_fresh_paint_and_removes_it_under_heavy_traffic():
     out["sealant"][:, :20] = 1.0
     sealed = paint_wear(b, out)
     assert np.all(sealed[:, :20] == 0.0)
-
-
-def test_paint_texels_draw_off_white_and_darken_under_rubber():
-    b = block()
-    out = layers(b)
-    clean = paint_texels(b, out)
-    blend = (1.0 - PAINT_ALPHA) * DETAIL_MEAN + PAINT_ALPHA
-    # Through the shader's blend, clean paint draws close to PAINT_RGB.
-    assert np.mean(clean[..., 0]) * blend == pytest.approx(PAINT_RGB[0], rel=0.03)
-    out["rubber"][:] = 1.0
-    assert np.mean(paint_texels(b, out)) < 0.5 * np.mean(clean)
-    out["rubber"][:] = 0.0
-    out["dust"][:] = 1.0
-    assert np.mean(paint_texels(b, out)) < np.mean(clean)
-
-
-def test_with_paint_mixes_by_the_paint_left_and_sets_the_alpha():
-    texels = np.full((1, 3, 3), 0.5)
-    paint = np.full((1, 3, 3), 0.9)
-    out = {"painted": np.array([[0.0, 0.5, 1.0]])}
-    mixed, alpha = with_paint(texels, paint, out)
-    assert mixed[0, :, 0].tolist() == pytest.approx([0.5, 0.7, 0.9])
-    assert alpha[0].tolist() == pytest.approx([0.0, 0.5 * PAINT_ALPHA, PAINT_ALPHA])

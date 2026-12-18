@@ -28,6 +28,7 @@ from stb_plus.build.road_look import (
     road_material,
     upsample,
     wear_diffuse,
+    wear_report,
 )
 from stb_plus.build.wear_loads import LoadField
 from stb_plus.core import decode_dds
@@ -140,6 +141,10 @@ def test_worn_look_reads_the_racing_line_when_the_package_has_one():
     assert with_line.wear is not None
     assert without.wear is not None
     assert not np.array_equal(with_line.wear.colour, without.wear.colour)
+    # The report says what drove the rubber; no line at all falls back to the curvature.
+    assert wear_report(with_line) == {"loads": "aiLine"}
+    assert wear_report(without) == {"loads": "curvature"}
+    assert wear_report(default_look()) == {}
 
 
 def test_worn_look_uses_measured_loads_instead_of_the_estimate():
