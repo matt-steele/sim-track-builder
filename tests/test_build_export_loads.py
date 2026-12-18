@@ -23,6 +23,6 @@ def test_export_gives_the_wear_the_plans_measured_loads(tmp_path, monkeypatch):
         seen.append(extras)
         return look
 
-    monkeypatch.setattr("stb_plus.build.export.worn_look", spy)
+    monkeypatch.setattr("stb_plus.build.package_compose.worn_look", spy)
     export_package(replace(plan, loads=field), package, source, tmp_path / "out")
     assert [extras.loads for extras in seen] == [field]
