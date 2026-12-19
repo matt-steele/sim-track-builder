@@ -38,3 +38,4 @@ Slice 3 of the Decor design: the person's own FBX meshes and sign pictures.
 - More loaders (OBJ, glTF) are one file each behind `MeshLoader`.
 - Blender: read `asset` and `face.image` to weather these items (T-273 and STBG-4 own that code).
 - Run Auto-place with custom items present: it only touches `auto` items, so they are left alone.
+- Track file size: the 64 MiB cap is on the source FBX, not what is stored. A stored mesh is at most 200 000 triangles, about 20 MB of packed vertices (about 27 MB in base64), so 32 assets could reach roughly 0.9 GB in theory; a real prop is well under 1 MB. Follow-up if it matters: a total cap on `customAssets` (for example 256 MB).
