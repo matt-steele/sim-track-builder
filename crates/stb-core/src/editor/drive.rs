@@ -1,29 +1,11 @@
-//! The driver's-eye camera pose along the racing line (T-045): where an eye a little above
-//! the road is, which way it looks and which way is up, at any distance along the line.
-//! There is no vehicle simulation: the pose is read straight off the road surface (elevation,
-//! profile and banking), so the camera climbs, crests and leans with the road.
-//! Positions are AC1 world metres (Y up), as the export and the preview use.
+//! The racing line as a camera path (T-045, STBG-24): the road surface under the line,
+//! sampled every [`PATH_STEP_M`] with its up, so the eyes follow elevation, profile and
+//! banking. There is no vehicle simulation. Positions are AC1 world metres (Y up).
 
 use super::state::Editor;
+use crate::camera_path::{CameraPath, Marker, MarkerKind, PATH_STEP_M, PathKind, PathSample};
 use crate::line::{LinePoint, RacingLine};
-use crate::math::Vec3;
-
-/// Height of the driver's eyes above the road surface, metres: a low race-car seat.
-pub const DRIVER_EYE_HEIGHT_M: f64 = 0.95;
-/// Half the span of line the heading is measured over, metres: long enough to smooth the
-/// line's sample spacing, short enough to turn with each corner.
-pub const HEADING_SPAN_M: f64 = 3.0;
-
-/// Where the driver's eyes are and how they are oriented.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct DrivePose {
-    /// The eyes' position, world metres.
-    pub eye: Vec3,
-    /// Unit direction of travel, including the road's climb.
-    pub forward: Vec3,
-    /// Unit vector up from the road surface (leaning with banking and camber).
-    pub up: Vec3,
-}
+use crate::surface::lift_frames;
 
 /// The `(track distance, offset)` of the line `s` metres along `line`, blended between the two
 /// samples either side. A circuit wraps; an open line holds its ends. `lap_m` is the track's length, used to
@@ -63,41 +45,75 @@ fn blend_distance(a: &LinePoint, b: &LinePoint, t: f64, closed: bool, lap_m: f64
 }
 
 impl Editor {
-    /// Length of the racing line, metres: the distance the driver's camera can travel.
+    /// The racing line as a camera path, with its start line marked. `None` when the line
+    /// has no points or the road is degenerate.
     #[must_use]
-    pub fn drive_length(&self) -> f64 {
-        self.racing_line().length_m
-    }
-
-    /// The road surface point under the racing line `s` metres along it, and the surface's up
-    /// there. `None` for a line with no points or a degenerate road.
-    fn line_surface(&self, s: f64) -> Option<(Vec3, Vec3)> {
-        // Find where the line is on the road, then read the surface at that offset.
+    pub fn racing_line_path(&self) -> Option<CameraPath> {
+        // Step 1: the places along the line to sample, as track distance and offset.
         let layout = self.layout();
-        let (track_s, offset) = point_on(self.racing_line(), s, layout.closed, layout.length_m)?;
-        let frame = self.road_frame_at(track_s).ok()?;
-        Some((frame.point_at(offset), frame.normal_at(offset)))
+        let line = self.racing_line();
+        let places: Vec<(f64, f64, f64)> = sample_distances(line.length_m)
+            .into_iter()
+            .map(|s| Some((s, point_on(line, s, layout.closed, layout.length_m)?)))
+            .collect::<Option<Vec<_>>>()?
+            .into_iter()
+            .map(|(s, (track_s, offset))| (s, track_s, offset))
+            .collect();
+        // Step 2: raise the road's frames at those places onto the surface in one go.
+        let flats: Vec<_> = places
+            .iter()
+            .map(|(_, track_s, _)| layout.track_at(*track_s).frame())
+            .collect();
+        let frames = lift_frames(&flats, &self.road_surface().ok()?);
+        // Step 3: read the surface under the line off each frame.
+        let samples = places
+            .iter()
+            .zip(&frames)
+            .map(|((s, _, offset), frame)| PathSample {
+                s: *s,
+                surface: frame.point_at(*offset),
+                up: frame.normal_at(*offset),
+            })
+            .collect();
+        let start = Marker {
+            s: 0.0,
+            kind: MarkerKind::StartFinish,
+            label: START_LABEL.to_owned(),
+        };
+        CameraPath::new(PathKind::RacingLine, layout.closed, samples, vec![start])
     }
 
-    /// The driver's eye pose `s` metres along the racing line, with the eyes `eye_height_m`
-    /// above the road. A circuit wraps past its end; an open track holds its ends.
-    /// `None` when the line has no points.
+    /// The distance along the racing line of track distance `track_s`: that of the nearest
+    /// line point, going the short way across the start line of a circuit.
     #[must_use]
-    pub fn drive_pose(&self, s: f64, eye_height_m: f64) -> Option<DrivePose> {
-        // Step 1: the point on the road and its up.
-        let (surface, up) = self.line_surface(s)?;
-        // Step 2: face along the line, measured over a short span either side.
-        let (behind, _) = self.line_surface(s - HEADING_SPAN_M)?;
-        let (ahead, _) = self.line_surface(s + HEADING_SPAN_M)?;
-        let forward = (ahead - behind).normalized();
-        // Step 3: lift the eyes off the surface along its up.
-        Some(DrivePose {
-            eye: surface + up * eye_height_m,
-            forward,
-            up,
-        })
+    pub fn line_distance_at(&self, track_s: f64) -> Option<f64> {
+        let layout = self.layout();
+        let gap = |p: &LinePoint| {
+            let d = (p.track_s - track_s).abs();
+            if layout.closed {
+                d.min(layout.length_m - d)
+            } else {
+                d
+            }
+        };
+        self.racing_line()
+            .points
+            .iter()
+            .min_by(|a, b| gap(a).total_cmp(&gap(b)))
+            .map(|p| p.s)
     }
 }
+
+/// Distances from 0 to `length_m` about [`PATH_STEP_M`] apart, ending exactly at the length.
+fn sample_distances(length_m: f64) -> Vec<f64> {
+    let count = (length_m / PATH_STEP_M).ceil().max(1.0) as usize;
+    (0..=count)
+        .map(|i| length_m * i as f64 / count as f64)
+        .collect()
+}
+
+/// The label of the start line marker.
+const START_LABEL: &str = "S/F";
 
 #[cfg(test)]
 mod tests;

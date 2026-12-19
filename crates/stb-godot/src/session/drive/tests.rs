@@ -1,19 +1,28 @@
-//! Unit tests for the session's driver's-eye camera.
+//! Unit tests for the session's camera paths.
 
 use super::*;
 
 #[test]
-fn the_camera_travels_the_racing_line() {
+fn a_track_without_a_pit_lane_offers_the_racing_line() {
     let s = Session::default();
-    assert!(s.drive_length() > 100.0);
-    assert_eq!(s.drive_length(), s.editor().racing_line().length_m);
+    assert_eq!(s.camera_path_kinds(), vec![("race", "Racing line")]);
 }
 
 #[test]
-fn the_pose_sits_above_the_road_at_the_asked_height() {
+fn the_racing_line_path_is_the_racing_lines_length() {
     let s = Session::default();
-    let low = s.drive_pose(10.0, 1.0).expect("a pose");
-    let high = s.drive_pose(10.0, 2.0).expect("a pose");
-    assert!(((high.eye - low.eye).length() - 1.0).abs() < 1e-9);
+    let path = s.camera_path("race").expect("a path");
+    assert!((path.length_m() - s.editor().racing_line().length_m).abs() < 1e-9);
+}
+
+#[test]
+fn unknown_ids_and_missing_routes_give_no_path() {
+    let s = Session::default();
+    assert!(s.camera_path("nope").is_none());
+    assert!(s.camera_path("pit").is_none());
+}
+
+#[test]
+fn the_eyes_start_at_the_cores_height() {
     assert!((Session::drive_eye_height() - DRIVER_EYE_HEIGHT_M).abs() < f64::EPSILON);
 }
