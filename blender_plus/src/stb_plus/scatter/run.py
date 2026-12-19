@@ -11,6 +11,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
 from stb_plus.scatter.check import scatter_problems
+from stb_plus.scatter.grass_maps import build_grass_maps
+from stb_plus.scatter.layer import PlacementLayer, layer_of
 from stb_plus.scatter.lods import FAR_SUFFIX, far_card
 from stb_plus.scatter.merge import ScatterMesh, merge
 from stb_plus.scatter.pack import ScatterPack, load_scatter_pack
@@ -31,6 +33,8 @@ class ScatterBuild:
         choice: which pack the track's region picked and why; None when the pack
             was given directly.
         placed: False while the pack is chosen but nothing is placed yet (no meshes).
+        layer: the placement layer the meshes were merged from, which the `.stbg` handoff
+            writes from too; None while nothing is placed.
 
     """
 
@@ -40,6 +44,7 @@ class ScatterBuild:
     site: Site = field(repr=False)
     choice: PackChoice | None = None
     placed: bool = True
+    layer: PlacementLayer | None = None
 
     def shapes(self, kind: str) -> list[Shape]:
         """The variants of `kind`'s meshes: its rule's shapes, or their far cards for `<kind>_lod1`.
@@ -66,13 +71,23 @@ def build_scatter(
     `choice` records how the pack was picked (`choose_pack`), for the export report;
     `density_scale` is the share of each rule's placements kept (a preset's density).
     """
+    # Step 1: place once; the layer is what every writer reads.
+    layer = layer_of(
+        place(pack.settings, site, density_scale),
+        build_grass_maps(pack.settings, site, density_scale),
+    )
+    # Step 2: the kn5's merged meshes, from the layer.
+    meshes = kn5_meshes(layer, pack)
+    return ScatterBuild(pack, meshes, layer.counts, site, choice, layer=layer)
+
+
+def kn5_meshes(layer: PlacementLayer, pack: ScatterPack) -> list[ScatterMesh]:
+    """The merged meshes of every instance set of `layer`, kind by kind in rule order."""
     meshes: list[ScatterMesh] = []
-    counts = {}
-    for placement in place(pack.settings, site, density_scale):
-        shapes = pack.shapes(placement.rule)
-        meshes += merge(placement, shapes) + far_meshes(placement, shapes)
-        counts[placement.rule.kind] = len(placement.positions)
-    return ScatterBuild(pack, meshes, counts, site, choice)
+    for instances in layer.sets:
+        shapes = pack.shapes(instances.placement.rule)
+        meshes += merge(instances.placement, shapes) + far_meshes(instances.placement, shapes)
+    return meshes
 
 
 def far_meshes(placement: Placement, shapes: list[Shape]) -> list[ScatterMesh]:

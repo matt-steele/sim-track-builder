@@ -1,0 +1,3 @@
+# Scenery: grass maps from the grass rules
+
+- **2026-12-19: Grass density, height and colour maps are derived from the same grass rules and site as the clumps, on the road's bounding box grid (2 m cells, at most 1M cells) until STBG-10 supplies the terrain grid.** Alternatives: sample the terrain colour map for tint (needs STBG-10, unbuilt); one value per rule without a grid (cannot vary by land cover). Why: the manifest needs maps now, the rule weights (distance band, land cover, landforms) already say where grass grows, and MapGrid lets STBG-10 pass the real grid. Density is a share of the thickest grass rule, height a share of the tallest, tint dry to lush by land-cover weight.

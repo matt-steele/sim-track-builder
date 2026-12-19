@@ -24,9 +24,8 @@ from pathlib import Path
 
 import numpy as np
 
-from stb_plus.core import read_png
+from stb_plus.core import encode_png, read_png
 from stb_plus.visual.compare import Tolerance, compare_images, diff_image
-from stb_plus.visual.png_write import encode_png
 from stb_plus.visual.views import CONTROL_PREFIX
 
 EXIT_OK, EXIT_FAILED, EXIT_ERROR = 0, 1, 2

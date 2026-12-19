@@ -30,6 +30,7 @@ from stb_plus.core.packs import (
 )
 from stb_plus.core.paint import TextureRecipe, recipe_from, renormalise, shrink
 from stb_plus.core.png import read_png
+from stb_plus.core.png_write import encode_png
 from stb_plus.core.source import PackageSource, SourceError, open_source
 from stb_plus.core.surface_index import Hit, Hits, SurfaceIndex, triangles_of
 from stb_plus.core.surface_layers import LayeredSurface
@@ -72,6 +73,7 @@ __all__ = [
     "classify_mesh",
     "decode_dds",
     "encode_dds",
+    "encode_png",
     "load_pack",
     "load_package",
     "open_source",

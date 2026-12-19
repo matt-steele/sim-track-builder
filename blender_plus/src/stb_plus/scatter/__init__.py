@@ -4,12 +4,19 @@ Public entry point of the `scatter` category; no Blender dependency, and nothing
 from `build`, so the build can call it. Placement probes the meshes the build made,
 is the same for the same seed and inputs, and is merged into one mesh per kind per
 centreline chunk.
+
+Placement runs once into a `PlacementLayer` (`layer`): per-kind instance transforms and the
+grass maps. The kn5 meshes are merged from it and the `.stbg` handoff parts are written from
+it (`handoff`), so both outputs agree on where everything stands.
 """
 
 from stb_plus.scatter.bands import SPECIES, BandMix, MixLookup
 from stb_plus.scatter.cards import CardView, atlas_rect, card_shape, fit_uvs, view_axes
 from stb_plus.scatter.check import scatter_problems
+from stb_plus.scatter.grass_maps import GrassMaps, MapGrid, build_grass_maps, grass_rules
+from stb_plus.scatter.handoff import HandoffParts, handoff_parts, stbp_bytes
 from stb_plus.scatter.landforms import LANDFORMS, LandformLookup
+from stb_plus.scatter.layer import InstanceSet, PlacementLayer, layer_of
 from stb_plus.scatter.lods import FAR_SUFFIX, far_card
 from stb_plus.scatter.looks import ScatterLook, look_of, looks_from
 from stb_plus.scatter.merge import Layout, ScatterMesh, group_name, merge
@@ -45,7 +52,13 @@ from stb_plus.scatter.region import (
     track_tags,
 )
 from stb_plus.scatter.rules import RuleError, ScatterRule, ScatterSettings, settings_from
-from stb_plus.scatter.run import ScatterBuild, build_scatter, placed, regional_scatter
+from stb_plus.scatter.run import (
+    ScatterBuild,
+    build_scatter,
+    kn5_meshes,
+    placed,
+    regional_scatter,
+)
 from stb_plus.scatter.shapes import Shape, make_shape
 
 __all__ = [
@@ -67,14 +80,19 @@ __all__ = [
     "BandMix",
     "CardView",
     "ClassLookup",
+    "GrassMaps",
     "GroundProbe",
+    "HandoffParts",
+    "InstanceSet",
     "LandformLookup",
     "Layout",
+    "MapGrid",
     "MixLookup",
     "ModelError",
     "NodeInput",
     "PackChoice",
     "Placement",
+    "PlacementLayer",
     "Probe",
     "ReadMesh",
     "Region",
@@ -89,13 +107,18 @@ __all__ = [
     "Shape",
     "Site",
     "atlas_rect",
+    "build_grass_maps",
     "build_scatter",
     "card_shape",
     "choose_pack",
     "far_card",
     "fit_uvs",
+    "grass_rules",
     "group_name",
+    "handoff_parts",
     "keep_numbers",
+    "kn5_meshes",
+    "layer_of",
     "load_regions",
     "load_scatter_pack",
     "look_of",
@@ -112,6 +135,7 @@ __all__ = [
     "scatter_problems",
     "scene_mesh",
     "settings_from",
+    "stbp_bytes",
     "track_tags",
     "view_axes",
     "write_obj",
