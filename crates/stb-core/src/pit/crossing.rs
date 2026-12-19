@@ -15,6 +15,9 @@ use crate::layout::Layout;
 use crate::terrain::SPAN_SHOULDER_M;
 
 mod advice;
+mod steer;
+
+pub use steer::steer_shallow;
 
 /// Steepest grade of a crossing's ramps (rise over run).
 pub const MAX_RAMP_GRADE: f64 = 0.10;
@@ -212,6 +215,7 @@ pub fn crossing_warnings(
                 end: c.end,
                 angle_deg: place.angle_deg,
                 track_s: place.track_s,
+                steer_leave_deg: None,
             });
         }
     }

@@ -107,6 +107,7 @@ fn messages_read_as_one_line() {
                 end: PitEnd::Exit,
                 angle_deg: 15.2,
                 track_s: 300.0,
+                steer_leave_deg: Some(12.0),
             }
             .to_string(),
             "pit exit crosses the track at only 15 degrees about 300 m round the lap",
