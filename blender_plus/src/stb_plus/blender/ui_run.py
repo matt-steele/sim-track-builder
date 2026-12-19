@@ -11,14 +11,22 @@ its reason is shown in the panel.
 from __future__ import annotations
 
 import threading
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import bpy
 
+from stb_plus.blender.edited import options_from_scene
 from stb_plus.blender.pipeline import COLLECTIONS, BuildOptions
 from stb_plus.blender.steps import BuildState, build_runner
 from stb_plus.build import BuildChoices
-from stb_plus.panel import BuildInputs, StepRunner, command_line, plan_lines, report_lines
+from stb_plus.panel import (
+    BuildInputs,
+    StepRunner,
+    command_line,
+    export_command,
+    plan_lines,
+    report_lines,
+)
 
 TICK_S = 0.05
 """Seconds between steps: enough for the viewport to redraw."""
@@ -85,6 +93,22 @@ def start(inputs: BuildInputs, choices: BuildChoices, bake: bool) -> PanelRun:
         terrain=inputs.terrain, choices=choices, keep_ui=True,
     )  # fmt: skip
     run = PanelRun(build_runner(options), command_line(inputs, choices, bake))
+    CURRENT[:] = [run]
+    _schedule()
+    return run
+
+
+def start_edited() -> PanelRun:
+    """Starts Bake and export on the open scene as it was edited; returns the run.
+
+    It runs on through the export (no pause: the person has looked already). Raises
+    RuntimeError while a build is running, `RecordError` when the file was never built.
+    """
+    earlier = current()
+    if earlier is not None and earlier.active:
+        raise RuntimeError("a build is still running; stop it or wait for it to end")
+    options = replace(options_from_scene(), keep_ui=True)
+    run = PanelRun(build_runner(options), export_command(options.output), exporting=True)
     CURRENT[:] = [run]
     _schedule()
     return run

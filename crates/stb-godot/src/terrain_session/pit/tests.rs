@@ -23,6 +23,7 @@ fn scene() -> PitScene {
         paint: stb_core::pit::PitPaint::default(),
         decks: Vec::new(),
         structure: Vec::new(),
+        limiter: None,
     }
 }
 

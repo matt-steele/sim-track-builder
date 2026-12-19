@@ -24,7 +24,16 @@ from typing import Any
 import bpy
 
 from stb_plus.bake import document_sun, models_with_normals
-from stb_plus.blender import edge_step, props, runoff, scatter, terrain, terrain_inputs
+from stb_plus.blender import (
+    edge_step,
+    edited,
+    overrides,
+    props,
+    runoff,
+    scatter,
+    terrain,
+    terrain_inputs,
+)
 from stb_plus.blender.bake_scene import add_sun
 from stb_plus.blender.bake_stage import bake_all
 from stb_plus.blender.game import GAME, realise_game
@@ -50,11 +59,13 @@ from stb_plus.build import (
     road_look,
     scene_terrain_sources,
     shown_visuals,
+    surface_keys,
     terrain_report,
     write_package,
 )
 from stb_plus.core import load_package, open_source
 from stb_plus.ingest import read_artefact
+from stb_plus.overrides import apply_overrides, overridden_nodes
 from stb_plus.panel import Step, StepRunner
 from stb_plus.presets import load_presets
 from stb_plus.source import source_scene
@@ -110,14 +121,27 @@ def _plan(state: BuildState) -> None:
 
 
 def _scene(state: BuildState) -> None:
-    """An empty scene: factory settings headless, or the open file emptied in the panel."""
-    if not state.options.keep_ui:
+    """An empty scene: factory settings headless, or the open file emptied in the panel.
+
+    The person's hand edits (the protected collection) are read first, from the open
+    file or from the `.blend` an earlier run left, and put back once the scene is empty.
+    """
+    options, values = state.options, state.values
+    # Step 1: the hand edits, before anything is emptied.
+    if options.keep_ui:
+        kept, problems = overrides.capture()
+    else:
+        kept, problems = overrides.capture_from(options.output)
+    values |= {"overrides": kept, "override_problems": problems}
+    # Step 2: the empty scene.
+    if not options.keep_ui:
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        return
-    # why: factory settings would also reset the person's UI and unload the add-on.
-    for name in CLEARED:
-        blocks = getattr(bpy.data, name)
-        bpy.data.batch_remove(list(blocks))
+    else:
+        # why: factory settings would also reset the person's UI and unload the add-on.
+        for name in CLEARED:
+            bpy.data.batch_remove(list(getattr(bpy.data, name)))
+    # Step 3: the edits back in the protected collection.
+    overrides.restore(kept)
 
 
 def _source(state: BuildState) -> None:
@@ -174,14 +198,26 @@ def _compose(state: BuildState) -> None:
 
 
 def _game(state: BuildState) -> None:
-    """The finished models realised in the Game collection, which the package is written from."""
-    realise_game([(model.file, model.kn5) for model in state.values["composed"].models])
+    """The finished models, with the hand edits applied, realised in the Game collection.
+
+    The package is written from Game, so an override reaches the kn5 here: it replaces
+    its node's generated mesh before the models become scene objects.
+    """
+    values = state.values
+    models = [(model.file, model.kn5) for model in values["composed"].models]
+    applied = apply_overrides(models, values.get("overrides", []), surface_keys(values["package"]))
+    values["override_report"] = applied.as_dict()
+    values["override_problems"] = [*values.get("override_problems", []), *applied.problems]
+    realise_game(applied.models)
 
 
 def _save(state: BuildState) -> None:
     """Saves the `.blend`."""
-    output = state.options.output
+    options = state.options
+    output = options.output
     output.parent.mkdir(parents=True, exist_ok=True)
+    # why: Bake and export finds the build's inputs again from the saved scene.
+    edited.write_record(options)
     bpy.ops.wm.save_as_mainfile(filepath=str(output))
 
 
@@ -201,7 +237,10 @@ def _export(state: BuildState) -> None:
     remove_earlier_export(options.output.parent, package.track_id, options.package)
     # The kn5 files are the reopened .blend's Game collection, not the composed models.
     composed = values["composed"].with_models(values["scene_models"])
+    # why: a hand-edited node differs from the source on purpose; the check must allow it.
+    composed = replace(composed, overridden=overridden_nodes(values.get("override_report", {})))
     export = write_package(composed, options.output.parent)
+    problems = [*state.problems, *values.get("override_problems", [])]
     state.report = {
         "output": options.output.name,
         "aoAtlas": atlas_report(values["atlas"], values["look"]),
@@ -218,8 +257,9 @@ def _export(state: BuildState) -> None:
         "export": export.as_dict(),
         "terrain": terrain_report(plan.terrain, export.problems),
         "source": values["source_summary"],
-        "problems": state.problems,
-        "passed": plan.conform.passed and not state.problems and export.passed,
+        "overrides": values.get("override_report", {}),
+        "problems": problems,
+        "passed": plan.conform.passed and not problems and export.passed,
         "seconds": round(time.monotonic() - state.started, 1),
     }
     report_path = options.output.with_suffix(".report.json")
@@ -253,10 +293,38 @@ worker.
 """
 
 
+PHASES_4_AND_5 = (
+    "bake", "tiles", "scatter_read", "compose", "game", "save", "check", "export",
+)  # fmt: skip
+"""The build steps Bake and export runs: the bakes, then composing, writing and checking."""
+
+
+def edited_steps() -> tuple[Step[BuildState], ...]:
+    """Bake and export: phases 4 and 5 on the scene as the person left it (TP-FR-37).
+
+    The scene's own inputs are read and the plan made again (it is deterministic), the
+    kerbs and barriers read back from their objects, then the bakes, the composing,
+    Game (with the overrides applied), the save, the check and the export run as in a
+    full build. Nothing is generated again, so the person's edits to the scene stay.
+    """
+    by_id = {step.id: step for step in BUILD_STEPS}
+    return (
+        by_id["read"],
+        Step("source", "Reading the scene's inputs", edited.read_inputs),
+        by_id["plan"],
+        Step("adopt", "Reading the edits back into the plan", edited.adopt),
+        *(by_id[step] for step in PHASES_4_AND_5),
+    )
+
+
 def build_runner(options: BuildOptions) -> StepRunner[BuildState]:
-    """A runner of `BUILD_STEPS` for `options` (the bake is left out when not wanted)."""
+    """A runner of `BUILD_STEPS` for `options` (the bake is left out when not wanted).
+
+    `options.from_blend` runs `edited_steps` instead: Bake and export on the open scene.
+    """
     skip = options.choices.skip | ({"bake"} if not options.bake else set())
-    return StepRunner(BUILD_STEPS, BuildState(options), skip=frozenset(skip))
+    steps = edited_steps() if options.from_blend else BUILD_STEPS
+    return StepRunner(steps, BuildState(options), skip=frozenset(skip))
 
 
 def run(options: BuildOptions) -> dict[str, Any]:

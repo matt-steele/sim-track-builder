@@ -12,6 +12,7 @@ from stb_plus.core.kn5 import NODE_DUMMY, NODE_MESH, Kn5, Material, Mesh, Node, 
 from stb_plus.core.kn5_writer import MAX_MESH_VERTICES, write_kn5
 from stb_plus.core.naming import (
     BUILTIN_SURFACES,
+    ROLE_PHYSICS,
     MarkerName,
     MeshName,
     classify_marker,
@@ -39,6 +40,7 @@ __all__ = [
     "MAX_MESH_VERTICES",
     "NODE_DUMMY",
     "NODE_MESH",
+    "ROLE_PHYSICS",
     "AiLine",
     "DdsInfo",
     "FormatError",

@@ -250,3 +250,17 @@ fn a_merge_can_ask_for_a_plain_deck() {
     let export = pit_export(&spec, &shape, &racing_line(), &road).unwrap();
     assert!(export.scene.structure.is_empty());
 }
+
+#[test]
+fn only_the_limiters_zone_is_marked_for_pit_road() {
+    // The default zone runs from before the body to past it, so it sits inside the lane.
+    let spec = lane();
+    let shape = build_pit(&spec, &ids(), &stadium()).unwrap();
+    let export = pit_export(&spec, &shape, &racing_line(), &flat).unwrap();
+    let (first, last) = export.scene.limiter.expect("a limiter zone");
+    assert!(shape.samples[first].s >= shape.limiter.0);
+    assert!(shape.samples[last].s <= shape.limiter.1);
+    // The zone ends before the lane does: the exit merge is outside it.
+    assert!(last < shape.samples.len() - 1);
+    assert!(first > 0);
+}

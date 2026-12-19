@@ -3,7 +3,8 @@
 
 use super::{GRASS_STRIPS, MESH_VERTEX_LIMIT, SceneError, SceneSpec, road_strips};
 use crate::kn5::{Mesh, Node};
-use crate::mesh::{PlanFrame, RibbonSpec, RibbonUv, open_ribbon_meshes, ribbon_meshes};
+use crate::mesh::{AtlasRun, PlanFrame, RibbonSpec, RibbonUv, open_ribbon_meshes, ribbon_meshes};
+use crate::scene::PitScene;
 use crate::scene::Surface;
 use crate::scene::area::area_and_land_nodes;
 use crate::scene::kerb::kerb_nodes;
@@ -60,6 +61,25 @@ fn named_ribbons(
 /// A lateral range at a frame, as [`RibbonSpec::lateral_range`] takes.
 type Range<'a> = &'a dyn Fn(&Frame) -> (f64, f64);
 
+/// The pit lane's stretches, `PIT` only inside the limiter's zone, each with its run in
+/// the atlas carrying on from where the stretch before it ended.
+fn pit_stretches<'a>(
+    spec: &SceneSpec,
+    pit_run: &AtlasRun<'a>,
+) -> Vec<(Surface, Centreline, AtlasRun<'a>)> {
+    spec.pit
+        .iter()
+        .flat_map(PitScene::stretches)
+        .map(|(surface, lane, from_m)| {
+            let run = AtlasRun {
+                offset_m: pit_run.offset_m + from_m,
+                ..*pit_run
+            };
+            (surface, lane, run)
+        })
+        .collect()
+}
+
 /// The ground meshes: the road, a grass band beyond each edge (unless there is land),
 /// the pit lane's road on its own open line if there is one, then the areas, the
 /// land and the kerbs, numbered in that order, with UVs from `layout`.
@@ -100,11 +120,14 @@ pub(super) fn ground_nodes(
         ribbons.push((line, Surface::Grass, &left, grass_look));
         ribbons.push((line, Surface::Grass, &right, grass_look));
     }
-    ribbons.extend(
-        spec.pit
-            .iter()
-            .map(|p| (&p.lane, Surface::Pit, &pit_road as Range, pit_look(&p.lane))),
-    );
+    let stretches = pit_stretches(spec, &pit_run);
+    for (surface, lane, run) in &stretches {
+        let look = RibbonLook {
+            uv: run,
+            ..pit_look(lane)
+        };
+        ribbons.push((lane, *surface, &pit_road as Range, look));
+    }
     let mut count = 0;
     let mut nodes = Vec::new();
     for (on, surface, range, look) in ribbons {

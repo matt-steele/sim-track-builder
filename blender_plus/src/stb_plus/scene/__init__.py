@@ -9,6 +9,7 @@ lists; float32 vertex attributes) and back, so `stb_plus.blender.game` only move
 
 from stb_plus.scene.records import (
     RECORD_KEY,
+    VERTEX_WIDTH,
     joined_vertices,
     material_from_record,
     material_record,
@@ -23,6 +24,7 @@ from stb_plus.scene.tree import FlatNode, flat_nodes, node_from_record, node_rec
 
 __all__ = [
     "RECORD_KEY",
+    "VERTEX_WIDTH",
     "FlatNode",
     "flat_nodes",
     "joined_vertices",

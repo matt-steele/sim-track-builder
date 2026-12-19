@@ -49,13 +49,19 @@ from stb_plus.core import (
 from stb_plus.runoff import style_for
 
 
-def output_problems(
-    before: TrackPackage, after: TrackPackage, replaced: frozenset[str], added: dict[str, bytes]
+def output_problems(  # noqa: PLR0913 - the source, output and three exemptions
+    before: TrackPackage,
+    after: TrackPackage,
+    replaced: frozenset[str],
+    added: dict[str, bytes],
+    *,
+    overridden: frozenset[str] = frozenset(),
 ) -> list[str]:
     """Every problem found comparing the written package `after` with the source `before`.
 
     `replaced` names the physics meshes the export hid under the polished road;
     `added` holds the files the export adds (path and bytes), such as pack licences.
+    `overridden` names the graphics nodes a hand edit deliberately replaced; they may differ.
     """
     # Step 1: physics passthrough (render flags masked) and the flags themselves.
     meshes = physics_meshes(after)
@@ -66,7 +72,7 @@ def output_problems(
     nodes = [node for model in after.models for node, _ in model.kn5.root.walk()]
     problems += hidden_drawn_problems(nodes, replaced)
     # Step 2: everything else in the kn5 files, the new road, and the other files.
-    problems += unchanged_node_problems(before, after, replaced)
+    problems += unchanged_node_problems(before, after, replaced, overridden=overridden)
     hidden = [m for m in meshes if m.node.name in replaced]
     runoff = [m for m in hidden if style_for(m.surface) is not None]
     road = [m for m in hidden if m.surface not in EDGE_SURFACES and style_for(m.surface) is None]
@@ -93,14 +99,21 @@ def flag_problems(meshes: list[PhysicsMesh], replaced: frozenset[str]) -> list[s
 
 
 def unchanged_node_problems(
-    before: TrackPackage, after: TrackPackage, replaced: frozenset[str]
+    before: TrackPackage,
+    after: TrackPackage,
+    replaced: frozenset[str],
+    overridden: frozenset[str] = frozenset(),
 ) -> list[str]:
-    """Nodes of the source (other than replaced meshes) missing from the output or changed.
+    """Nodes of the source (other than replaced or overridden meshes) missing or changed.
+
+    An overridden node is a hand edit's replacement mesh, so it is expected to differ.
+    Physics meshes are never exempt: they are refused as overrides and checked by passthrough.
 
     Nodes are compared as (name, SHA-256 of the record) counts, so duplicate names
     (marker meshes under their dummies) are counted rather than collapsed.
     """
-    old, new = _record_counts(before, replaced), _record_counts(after, replaced)
+    skipped = replaced | overridden
+    old, new = _record_counts(before, skipped), _record_counts(after, skipped)
     missing = old - new
     return [f"node {name} changed or missing" for name, _ in sorted(missing)]
 

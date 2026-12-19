@@ -23,6 +23,37 @@ class StubPacket:
 		return true
 
 
+## Stands in for the Blender downloader.
+class StubInstaller:
+	extends RefCounted
+	signal progress(text: String, fraction: float)
+	signal finished(ok: bool, message: String)
+	var running := false
+	var asked := ""
+	var cancelled := 0
+
+	func is_running() -> bool:
+		return running
+
+	func install(plus: String) -> bool:
+		asked = plus
+		running = true
+		return true
+
+	func cancel() -> void:
+		cancelled += 1
+		running = false
+		finished.emit(false, "cancelled")
+
+
+## Stands in for the tool finder of the Blender stage.
+class StubTools:
+	extends RefCounted
+
+	func find_plus() -> String:
+		return "/plus"
+
+
 ## Stands in for the Blender stage.
 class StubBlender:
 	extends RefCounted
@@ -33,9 +64,14 @@ class StubBlender:
 	var running := false
 	var asked: Array = []
 	var cancelled := 0
+	var install_needed := false
+	var tools := StubTools.new()
 
 	func unavailable_reason() -> String:
 		return reason
+
+	func needs_install() -> bool:
+		return install_needed
 
 	func is_running() -> bool:
 		return running
@@ -56,6 +92,9 @@ func _pipeline(packet: StubPacket, blender: StubBlender) -> RefCounted:
 	var runner: RefCounted = PipelineRunner.new()
 	runner.packet_runner = packet
 	runner.blender_runner = blender
+	runner.installer = StubInstaller.new()
+	runner.installer.progress.connect(runner._on_install_progress)
+	runner.installer.finished.connect(runner._on_install_finished)
 	packet.finished.connect(runner._on_packet_finished)
 	blender.progress.connect(runner._on_blender_progress)
 	blender.finished.connect(runner._on_blender_finished)
@@ -183,3 +222,56 @@ func test_the_log_carries_the_editors_steps_and_the_builds_lines() -> void:
 	blender.progress.emit("step", 0.5)
 	blender.finished.emit(false, "boom")
 	check(seen == [[PipelineRunner.PACKET_TEXT, false], ["12:00:00 out hi", true], ["step", false], ["boom", false]], "log %s" % [seen])
+
+
+func test_a_missing_blender_that_can_be_downloaded_is_not_a_blocker() -> void:
+	var blender := StubBlender.new()
+	blender.reason = "no blender"
+	blender.install_needed = true
+	var runner := _pipeline(StubPacket.new(), blender)
+	check(runner.unavailable_reason().is_empty(), "download allowed")
+
+
+func test_blender_is_downloaded_before_the_build_and_progress_is_split() -> void:
+	var packet := StubPacket.new()
+	var blender := StubBlender.new()
+	blender.install_needed = true
+	var runner := _pipeline(packet, blender)
+	var seen := _watch(runner)
+	runner.run(_request())
+	packet.finished.emit(true, "wrote")
+	check(runner.installer.asked == "/plus" and blender.asked.is_empty(), "download first")
+	runner.installer.progress.emit("Downloading", 0.5)
+	check_near(seen["progress"][1][1], PipelineRunner.PACKET_SHARE + 0.5 * PipelineRunner.INSTALL_SHARE, "install share")
+	runner.installer.finished.emit(true, "ready")
+	check(blender.asked == ["/out/my_track_blender", "my_track", "/out"], "build started")
+	blender.progress.emit("step", 0.0)
+	check_near(seen["progress"][2][1], PipelineRunner.PACKET_SHARE + PipelineRunner.INSTALL_SHARE, "build after download")
+
+
+func test_a_failed_download_ends_the_export() -> void:
+	var packet := StubPacket.new()
+	var blender := StubBlender.new()
+	blender.install_needed = true
+	var runner := _pipeline(packet, blender)
+	var seen := _watch(runner)
+	runner.run(_request())
+	packet.finished.emit(true, "wrote")
+	runner.installer.finished.emit(false, "offline")
+	check(seen["finished"] == [[false, "offline"]], "failure passed on")
+	check(blender.asked.is_empty() and not runner.is_running(), "no build")
+	runner._on_install_finished(true, "late")
+	check(blender.asked.is_empty(), "ignored when idle")
+
+
+func test_cancel_stops_a_running_download() -> void:
+	var packet := StubPacket.new()
+	var blender := StubBlender.new()
+	blender.install_needed = true
+	var runner := _pipeline(packet, blender)
+	var seen := _watch(runner)
+	runner.run(_request())
+	packet.finished.emit(true, "wrote")
+	runner.cancel()
+	check(runner.installer.cancelled == 1 and blender.cancelled == 0, "download cancelled")
+	check(seen["finished"] == [[false, "cancelled"]], "ended cancelled")

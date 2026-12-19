@@ -80,6 +80,11 @@ func unavailable_reason() -> String:
 	return tools.unavailable_reason()
 
 
+## Whether Blender is missing but can be downloaded first (TP-144).
+func needs_install() -> bool:
+	return tools.needs_install()
+
+
 ## The command line arguments for the build of the packet in `packet_folder` named `track_id`,
 ## writing into `out_dir`; also remembers where the results will be.
 func build_arguments(packet_folder: String, track_id: String, out_dir: String) -> PackedStringArray:

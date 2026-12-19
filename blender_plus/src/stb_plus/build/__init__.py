@@ -67,7 +67,7 @@ from stb_plus.build.kn5_export import (
     with_road,
 )
 from stb_plus.build.kn5_props import with_props
-from stb_plus.build.kn5_road import ROAD_GROUP, chunk_node_name, road_group
+from stb_plus.build.kn5_road import ROAD_GROUP, bounding_sphere, chunk_node_name, road_group
 from stb_plus.build.kn5_scatter import scatter_licences, with_scatter
 from stb_plus.build.kn5_terrain import TERRAIN_GROUP, with_terrain
 from stb_plus.build.output_check import output_problems
@@ -83,6 +83,7 @@ from stb_plus.build.physics import (
     passthrough_problems,
     physics_manifest,
     physics_meshes,
+    surface_keys,
 )
 from stb_plus.build.plan import (
     KN5_NAME_TAG,
@@ -170,6 +171,7 @@ __all__ = [
     "SweptRead",
     "WearExtras",
     "blended",
+    "bounding_sphere",
     "build_edges",
     "check_choices",
     "choice_lists",
@@ -220,6 +222,7 @@ __all__ = [
     "scatter_site",
     "scene_terrain_sources",
     "shown_visuals",
+    "surface_keys",
     "terrain_and_scatter",
     "terrain_extras",
     "terrain_licences",

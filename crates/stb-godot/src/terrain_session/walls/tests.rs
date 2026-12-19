@@ -157,6 +157,7 @@ fn a_pit_bridge_is_drawn_as_concrete_beside_the_walls() {
             part: Part::Parapet,
             sections: vec![section(0.0), section(4.0)],
         }],
+        limiter: None,
     };
     s.set_pit(Some(lane.clone()));
     let arrays = s.wall_arrays();
