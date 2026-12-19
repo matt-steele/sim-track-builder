@@ -30,4 +30,5 @@ Order of work: Rust Auto-place first (nothing breaks), then the Blender reader, 
 ## Follow-ups
 
 - **T-273, Blender cut-over (next slice, Python only):** `props/decor.py` turns the contract's `decor` entries into `PlacedProp`s (library model by kind, yaw is minus the item's `rotationDeg`, origin set so the model's box centre lands on the item centre); `build_props` uses them instead of the rules; delete `props/{place,slots,track,config}.py`, `props/placement.json`, the placement half of `fit.py`, `check.board_problems`, their tests; marshal spurs read posts from decor. Sign drawing (`library/{glyphs,signs,hoardings}.py`) leaves once the editor renders each face to a texture for the contract. Open: model scaling to the item's size.
+- Timing: Auto-place with every category on Larkspur Downs (release build) takes about 125 ms and adds 92 items (the start gantry found no room).
 - Ground slope is not checked by Auto-place (see its decision).
