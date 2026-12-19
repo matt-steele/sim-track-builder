@@ -24,3 +24,9 @@ Rules for changing it:
   an output format, read by the Formula Libre runtime and checked by `stbg-check`.
 - The code that reads and checks it is `crates/stb-stbg`; its tests check the schema file,
   the example and the material class list against the code.
+
+## Handoff folder
+
+[`handoff/`](handoff/HANDOFF.md) specifies the folder headless Blender writes for the packager
+(`stbg-pack`, the headless Godot tool): the package before chunking, with world-space f64
+placement and object-space meshes. It is versioned on its own (`handoff_version`).
