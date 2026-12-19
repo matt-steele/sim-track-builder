@@ -2,7 +2,7 @@
 
 **Done when:** an override survives a rebuild and reaches the kn5, and a moved physics vertex fails the export check
 
-**Status:** merged (PR #474)
+**Status:** in progress (PR #474; checkpoint below)
 
 ## What exists now
 
@@ -33,3 +33,16 @@
 - Edits to generated road chunks reach the kn5 only through an override (the plan composes the road); edits to
   kerbs and barriers objects, scatter and terrain are read back as before.
 - An editor-side button for Protect (and listing orphaned overrides to delete) is the panel's only UI so far.
+
+## Checkpoint (after 3 CI fix loops)
+
+- Host gates and the Windows test are green. The Blender job runs `tests/blender/test_hand_edits.py`: 5 of 7 pass
+  (protect, capture, physics move fails, physics override refused, no record).
+- Failing: `test_an_override_survives_a_rebuild_and_reaches_the_kn5` and `test_bake_and_export_runs_on_the_edited_scene`.
+  The override applies (`applied: [cholla_ridge.kn5/BRIDGE1]`) but the export check says
+  `node BRIDGE1 changed or missing`: `output_check.unchanged_node_problems` compares every non-replaced node with the
+  source package, so a deliberately overridden node fails it.
+- Next step: pass the applied override keys from `_export` (`values["override_report"]`) through `write_package` /
+  `export_package` to `output_problems` and skip those nodes in `unchanged_node_problems` (a pure-Python change with a
+  host test: overridden node passes, a different changed node still fails). Log it with `slice.sh decision`. Keep
+  physics meshes out of that exemption (they are refused earlier). Then re-run the two Blender tests.
