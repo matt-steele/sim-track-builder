@@ -27,6 +27,8 @@ const ZIP_SUFFIX := "_ac.zip"
 const PROGRESS_NAME := "blender-progress.txt"
 ## Name of the log file, written inside the packet folder: everything the build prints.
 const LOG_NAME := "blender-log.txt"
+## The byte that ends a log line.
+const NEWLINE_BYTE := 10
 ## Extension of the ground-truth file the build writes.
 const BLEND_SUFFIX := ".blend"
 ## Progress line kinds (the build script's `progress_file.py`).
@@ -60,7 +62,7 @@ var _progress_path := ""
 var _log_path := ""
 ## How many bytes of the log were read, and the unfinished last line.
 var _log_offset := 0
-var _log_partial := ""
+var _log_partial := PackedByteArray()
 var _lines_seen := 0
 var _blend_path := ""
 var _package_folder := ""
@@ -108,7 +110,7 @@ func run(packet_folder: String, track_id: String, out_dir: String) -> bool:
 		DirAccess.remove_absolute(_progress_path)
 		DirAccess.remove_absolute(_log_path)
 		_log_offset = 0
-		_log_partial = ""
+		_log_partial = PackedByteArray()
 		_pid = launcher.start(tools.find_blender(), args)
 		if _pid == ProcessLauncher.NO_PROCESS:
 			reason = NOT_STARTED_TEXT % tools.find_blender()
@@ -167,6 +169,8 @@ static func parse_line(line: String) -> Dictionary:
 
 
 ## Sends `log_line` for each complete line the build has added to its log since the last look.
+## Bytes are cut at a newline before decoding, so a multi-byte character split across two
+## looks is never garbled.
 func _read_log() -> void:
 	if not FileAccess.file_exists(_log_path):
 		return
@@ -176,11 +180,16 @@ func _read_log() -> void:
 	file.seek(_log_offset)
 	var bytes := file.get_buffer(file.get_length() - _log_offset)
 	_log_offset += bytes.size()
-	var lines := (_log_partial + bytes.get_string_from_utf8()).split("\n")
-	# The last piece is a line still being written (or "" after a full line).
-	_log_partial = lines[lines.size() - 1]
-	for i in lines.size() - 1:
-		log_line.emit(lines[i].trim_suffix("\r"))
+	_log_partial.append_array(bytes)
+	var last_newline := _log_partial.size() - 1
+	while last_newline >= 0 and _log_partial[last_newline] != NEWLINE_BYTE:
+		last_newline -= 1
+	if last_newline < 0:
+		return
+	var complete := _log_partial.slice(0, last_newline).get_string_from_utf8()
+	_log_partial = _log_partial.slice(last_newline + 1)
+	for line in complete.split("\n"):
+		log_line.emit(line.trim_suffix("\r"))
 
 
 ## Sends progress for the lines added since the last look. Returns `[kind, text]` of the
@@ -217,8 +226,8 @@ func _finish(ok: bool, message: String) -> void:
 	_active = false
 	# A last line written without a newline (a crash) is still shown.
 	if not _log_partial.is_empty():
-		log_line.emit(_log_partial)
-		_log_partial = ""
+		log_line.emit(_log_partial.get_string_from_utf8())
+		_log_partial = PackedByteArray()
 	launcher.stop(_pid)
 	finished.emit(ok, message)
 

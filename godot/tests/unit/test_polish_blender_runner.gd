@@ -193,6 +193,28 @@ func test_poll_streams_the_builds_log_line_by_line() -> void:
 	check(lines[2] == "12:00:02 err three", "unfinished last line shown at the end: %s" % [lines])
 
 
+func test_a_character_split_across_two_looks_is_not_garbled() -> void:
+	var runner := _runner(StubTools.new(), StubLauncher.new())
+	var lines: Array = []
+	runner.log_line.connect(func(line: String) -> void: lines.append(line))
+	runner.run(WORK, TRACK, "/out")
+	var path := WORK.path_join(BlenderRunner.LOG_NAME)
+	var bytes := "caf\u00e9\n".to_utf8_buffer()
+	# Cut inside the two-byte "e acute".
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(bytes.slice(0, 4))
+	file.close()
+	runner.poll()
+	check(lines.is_empty(), "nothing until the line is complete")
+	file = FileAccess.open(path, FileAccess.READ_WRITE)
+	file.seek_end()
+	file.store_buffer(bytes.slice(4))
+	file.close()
+	runner.poll()
+	check(lines == ["caf\u00e9"], "joined whole: %s" % [lines])
+	runner.cancel()
+
+
 func test_parse_line_splits_kind_from_text() -> void:
 	check(BlenderRunner.parse_line("STEP 1/2 A b") == {"kind": "STEP", "text": "1/2 A b"}, "split")
 	check(BlenderRunner.parse_line("junk") == {"kind": "", "text": "junk"}, "no kind")

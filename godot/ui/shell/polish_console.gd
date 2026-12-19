@@ -18,6 +18,8 @@ const SAVE_NAME := "export-log.txt"
 ## Window size and margin, pixels.
 const SIZE := Vector2i(900, 520)
 const MARGIN := 8
+## Largest share of the screen the window may take.
+const MAX_WINDOW_SHARE := 0.9
 
 ## The text being shown.
 var log: RefCounted = PolishConsoleLog.new()
@@ -74,7 +76,7 @@ func add_raw(line: String) -> void:
 
 ## Shows the window, centred, with the newest line in view.
 func open() -> void:
-	popup_centered(SIZE)
+	popup_centered_clamped(SIZE, MAX_WINDOW_SHARE)
 	view.scroll_vertical = view.get_line_count()
 
 

@@ -26,10 +26,13 @@ def test_install_replaces_the_standard_streams_and_writes_the_file(tmp_path, mon
     monkeypatch.setattr(sys, "stdout", io.StringIO())
     monkeypatch.setattr(sys, "stderr", io.StringIO())
     path = tmp_path / "sub" / "build.log"
-    log = log_tee.install(path)
+    original_out, original_err = sys.stdout, sys.stderr
+    installed = log_tee.install(path)
     print("hello")
     print("oops", file=sys.stderr)
-    log.close()
+    installed.close()
+    assert sys.stdout is original_out
+    assert sys.stderr is original_err
     text = path.read_text(encoding="utf-8")
     assert " out hello\n" in text
     assert " err oops\n" in text

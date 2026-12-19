@@ -59,7 +59,7 @@ func _pipeline(packet: StubPacket, blender: StubBlender) -> RefCounted:
 	packet.finished.connect(runner._on_packet_finished)
 	blender.progress.connect(runner._on_blender_progress)
 	blender.finished.connect(runner._on_blender_finished)
-	blender.log_line.connect(func(line: String) -> void: runner.log.emit(line, true))
+	blender.log_line.connect(runner._on_blender_log_line)
 	packet.track_id_source = func() -> String: return "my_track"
 	return runner
 

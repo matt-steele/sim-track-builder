@@ -42,7 +42,7 @@ func _init() -> void:
 	packet_runner.finished.connect(_on_packet_finished)
 	blender_runner.progress.connect(_on_blender_progress)
 	blender_runner.finished.connect(_on_blender_finished)
-	blender_runner.log_line.connect(func(line: String) -> void: log.emit(line, true))
+	blender_runner.log_line.connect(_on_blender_log_line)
 
 
 ## The editor's track session, handed to the packet stage.
@@ -106,6 +106,11 @@ func _on_packet_finished(ok: bool, message: String) -> void:
 	else:
 		# A refused start sends `finished` through the Blender runner, which ends the export.
 		blender_runner.run(packet_runner.packet_folder, packet_runner.track_id_source.call(), _request.folder)
+
+
+## Blender printed a line: passes it on to the log as it is.
+func _on_blender_log_line(line: String) -> void:
+	log.emit(line, true)
 
 
 ## Blender moved on one step: map it onto the share after the packet.

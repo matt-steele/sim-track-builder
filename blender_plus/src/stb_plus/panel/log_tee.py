@@ -51,13 +51,26 @@ class TeeStream:
         self.log.flush()
 
 
-def install(path: Path) -> TextIO:
-    """Starts logging this process's standard output and error to `path` (replacing it).
+class Installed:
+    """The log a running build writes; `close` puts the real streams back, then closes it."""
 
-    Returns the open log file; the caller closes it when the build ends.
-    """
+    def __init__(self, log: TextIO, stdout: TextIO, stderr: TextIO) -> None:
+        """Remembers the open `log` and the streams to restore."""
+        self.log = log
+        self.stdout = stdout
+        self.stderr = stderr
+
+    def close(self) -> None:
+        """Restores standard output and error first, so nothing writes to a closed log."""
+        sys.stdout, sys.stderr = self.stdout, self.stderr
+        self.log.close()
+
+
+def install(path: Path) -> Installed:
+    """Starts logging this process's standard output and error to `path` (replacing it)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     log = path.open("w", encoding="utf-8")
+    installed = Installed(log, sys.stdout, sys.stderr)
     sys.stdout = TeeStream(sys.stdout, log, "out")
     sys.stderr = TeeStream(sys.stderr, log, "err")
-    return log
+    return installed
