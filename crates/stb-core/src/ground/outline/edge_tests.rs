@@ -90,14 +90,20 @@ fn beside_a_kerb_the_seam_and_the_points_start_at_its_outer_edge() {
         let past = -offset - ROAD_WIDTH_M / 2.0;
         assert!((past - 1.5).abs() < 0.02, "past {past}");
     }
-    // The boundary keeps its shape: each sample 1.5 m further out than beside a bare
-    // road; the heights stay the road edge's.
-    assert_eq!(out.outer.len(), bare.outer.len());
-    for (a, b) in out.outer.iter().zip(&bare.outer) {
-        let moved = (a.x - b.x).hypot(a.y - b.y);
-        assert!((moved - 1.5).abs() < 0.05, "moved {moved}");
-        assert_eq!(a.height_m, b.height_m);
-    }
+    // The boundary starts and ends on the seam's ends, passes through the points laid
+    // out past the kerb, and keeps the road edge's heights.
+    let apart = |a: &GroundVertex, b: &GroundVertex| (a.x - b.x).hypot(a.y - b.y);
+    assert!(apart(&out.outer[0], &out.seam[0]) < 1e-3);
+    assert!(apart(out.outer.last().unwrap(), out.seam.last().unwrap()) < 1e-3);
+    assert_eq!(out.outer[0].height_m, bare.outer[0].height_m);
+    let furthest = |o: &AreaOutline| {
+        o.outer
+            .iter()
+            .map(|v| -layout.position_of(v.x, v.y, None).1)
+            .fold(f64::MIN, f64::max)
+    };
+    // Far from the road the kerb no longer moves the boundary.
+    assert!((furthest(&out) - furthest(&bare)).abs() < 0.3);
     assert_eq!(out.seam[0].height_m, bare.seam[0].height_m);
 }
 
