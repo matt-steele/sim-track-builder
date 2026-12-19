@@ -2,13 +2,13 @@
 
 **Done when:** A track with a hand-edited (custom) kerb gets through the Blender build's planning step
 
-**Status:** <in progress | merged (PRs #N, #N)>: write "merged" in the slice's last PR, so no docs PR follows the merge
+**Status:** merged (PR #483)
 
 ## What exists now
 
-<A few lines a later thread needs: what the feature does, where the code lives
-(modules, scripts, tests), and how it is saved or exported.>
+`blender_plus/src/stb_plus/build/kerb_frames.py` accepts the `custom` kerb profile and builds it with the flat group preset, so the physics meshes give the shape.
+Test: `blender_plus/tests/test_build_kerbs.py` (`test_a_custom_kerb_is_planned_and_built_with_the_flat_preset`).
 
 ## Follow-ups
 
-- <Anything left open, or "None".>
+- None.
