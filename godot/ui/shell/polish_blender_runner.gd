@@ -43,7 +43,7 @@ const STEP_TEXT := "Blender, step %d of %d: %s"
 ## Status text before the first step arrives.
 const STARTING_TEXT := "Starting Blender..."
 ## Success text. `%s` is the .blend, then the kn5 package folder.
-const DONE_TEXT := "Polished export done. Ground truth: %s. AC package (kn5): %s"
+const DONE_TEXT := "Polished export done. Blender package: %s. AC package (kn5): %s"
 ## Failure texts.
 const MISSING_PACKET_TEXT := "The Blender packet is incomplete (missing %s)."
 const NOT_STARTED_TEXT := "Blender could not be started (%s)."
