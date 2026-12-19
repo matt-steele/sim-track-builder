@@ -13,6 +13,11 @@ Start the app
   "More info" then "Run anyway" if SmartScreen warns you. The setup .exe, .dmg and
   AppImage downloads are easier: see docs/TESTING-THE-APP.md in the repository.
 
+Polished export (File > Polished export...)
+  Needs Blender 5.2 (free, blender.org). The app finds it in the usual install folder
+  (C:\Program Files\Blender Foundation\Blender 5.2\blender.exe). If yours is elsewhere, set
+  the STB_BLENDER environment variable to the full path of blender.exe before starting the app.
+
 Command-line tools (in tools/)
   stb-export     exports a track without the app, e.g.
                    tools/stb-export layout --file my.stbtrack --out tracks --id my_track
@@ -23,6 +28,7 @@ Command-line tools (in tools/)
 Folders
   godot-app/   the Godot @GODOT@ runtime the app runs on
   project/     the app itself, with its Rust extension in project/bin
+  blender_plus/ the Blender scripts the polished export runs
   tools/       the command-line exporter and validator
   LICENSES/    licences of the software included here
 

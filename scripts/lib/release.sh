@@ -141,6 +141,22 @@ STB_EXTENSION_LIST=".godot/extension_list.cfg"
 # Name of the checksum file attached to a release.
 STB_CHECKSUM_FILE="SHA256SUMS.txt"
 
+# Folders of blender_plus/ a bundle leaves out: its tests, docs, process log and sample exports.
+STB_PLUS_SKIP_DIRS="tests docs log contract/fixtures .pytest_cache .mypy_cache .ruff_cache .blender .cache"
+
+# Copies the Track Polish code (blender_plus/) for a bundle, so the app's polished export finds
+# the Blender build script next to the project folder.
+# Usage: copy_blender_plus <blender_plus_dir> <dest_dir>
+copy_blender_plus() {
+  local src="$1" dest="$2" dir
+  [ -f "$src/scripts/blender/build_blend.py" ] || { echo "no blender_plus in $src" >&2; return 1; }
+  mkdir -p "$dest"
+  cp -R "$src/." "$dest/"
+  for dir in $STB_PLUS_SKIP_DIRS; do
+    rm -rf "${dest:?}/$dir"
+  done
+}
+
 # Copies the Godot project for a bundle, leaving out tests, visual checks and the
 # editor cache (except the extension list, which Godot needs to load the extension).
 # Usage: copy_project <godot_project_dir> <dest_dir>
