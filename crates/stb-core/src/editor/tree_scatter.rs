@@ -127,7 +127,25 @@ impl Editor {
     ///
     /// # Errors
     /// [`CurveError`] only for a layout too degenerate to hold distinct points.
-    fn tree_keepout(&self, kerbs: &KerbBands) -> Result<Keepout, CurveError> {
+    pub(super) fn tree_keepout(&self, kerbs: &KerbBands) -> Result<Keepout, CurveError> {
+        let mut keepout = self.ground_keepout(kerbs, true)?;
+        // Step 5: the decor items (T-274): trees keep clear of every footprint.
+        for item in self.document().structures() {
+            keepout.add_ring(item.footprint().iter().map(|&(x, z)| (x, -z)).collect());
+        }
+        Ok(keepout)
+    }
+
+    /// The road past its `kerbs`, the pit lane and the walls, plus the drivable areas when
+    /// `areas` is set (run-off is ground, not keep-out, for braking boards).
+    ///
+    /// # Errors
+    /// [`CurveError`] only for a layout too degenerate to hold distinct points.
+    pub(super) fn ground_keepout(
+        &self,
+        kerbs: &KerbBands,
+        areas: bool,
+    ) -> Result<Keepout, CurveError> {
         let layout = self.layout();
         let mut keepout = Keepout::new(layout.length_m, layout.closed);
         // Step 1: the road in short segments, as wide as its wider kerbed side.
@@ -156,7 +174,8 @@ impl Editor {
             }
         }
         // Step 3: the drivable areas that build, whole.
-        for outline in self.runoff_outlines()?.into_iter().flatten() {
+        let outlines = if areas { self.runoff_outlines()? } else { Vec::new() };
+        for outline in outlines.into_iter().flatten() {
             keepout.add_ring(outline.ring().iter().map(|v| (v.x, v.y)).collect());
         }
         // Step 4: the walls, along the middle of their footprint.

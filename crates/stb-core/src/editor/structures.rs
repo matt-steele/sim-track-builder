@@ -139,7 +139,7 @@ impl Document {
     }
 
     /// A fresh structure id: one past the largest `s<number>` in use.
-    fn next_structure_id(&self) -> String {
+    pub(super) fn next_structure_id(&self) -> String {
         let used = self
             .structures
             .iter()

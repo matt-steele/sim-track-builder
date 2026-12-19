@@ -79,6 +79,7 @@ mod start_marks;
 mod start_pit;
 mod start_run;
 mod state;
+mod auto_place;
 mod structure_state;
 mod structures;
 mod terrain;
