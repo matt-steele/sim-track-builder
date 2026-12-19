@@ -1,0 +1,26 @@
+## Builds every manifest material (materials as intent, STBG-FR-10) into an engine material.
+## Features layer: decides what to build; the adapter does the engine calls.
+extends RefCounted
+
+const Adapter := preload("res://addons/stbg_runtime/adapter/engine_adapter.gd")
+
+
+## Returns material id to `Material` for every entry of `manifest["materials"]`. Textures
+## are read from `folder`; a missing or unreadable one is added to `errors` and that slot
+## is left empty so the rest of the track still loads.
+static func build(manifest: Dictionary, folder: String, errors: Array[String]) -> Dictionary:
+	var built := {}
+	for entry: Dictionary in manifest["materials"]:
+		var maps := _load_maps(entry.get("maps", {}), folder, errors)
+		built[entry["id"]] = Adapter.make_material(entry["class"], maps, entry.get("params", {}))
+	return built
+
+
+## Loads each texture a material's `maps` names; returns slot to texture.
+static func _load_maps(maps: Dictionary, folder: String, errors: Array[String]) -> Dictionary:
+	var loaded := {}
+	for slot: String in maps:
+		var texture := Adapter.load_texture(folder.path_join(maps[slot]), errors)
+		if texture != null:
+			loaded[slot] = texture
+	return loaded
