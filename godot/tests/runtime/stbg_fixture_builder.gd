@@ -22,6 +22,9 @@ const TERRAIN_BASE_HEIGHT := 10.0
 const TERRAIN_HOLE_CELL := 5
 const TERRAIN_BLEND := 128
 const TERRAIN_CLASSES: Array[String] = ["terrain", "grass"]
+## Grass fixture: a full density and height byte, and the colour of every cell.
+const GRASS_FULL_BYTE := 255
+const GRASS_GREEN_RGBA := [60, 160, 50, 255]
 ## Header bytes shared by both binary files, and their magics.
 const HEADER_BYTES := 16
 const FLOATS_PER_INSTANCE := 12
@@ -57,6 +60,7 @@ static func build_all(docs_root: String, out_dir: String) -> Array[String]:
 		if str(manifest["format_version"]) >= "0.2.0":
 			folders.append(write_package(with_instances(manifest), out_dir.path_join("instances_%s.stbg" % version)))
 			folders.append(write_package(with_terrain(manifest), out_dir.path_join("terrain_%s.stbg" % version)))
+			folders.append(write_package(with_grass(manifest), out_dir.path_join("grass_%s.stbg" % version)))
 	return folders
 
 
@@ -93,6 +97,29 @@ static func with_terrain(manifest: Dictionary) -> Dictionary:
 		"hole_map": "maps/terrain_holes.png",
 	}
 	return variant
+
+
+## `manifest` plus its terrain and grass maps on the terrain's grid (STBG-15).
+static func with_grass(manifest: Dictionary) -> Dictionary:
+	var variant := with_terrain(manifest)
+	variant["vegetation"] = {"grass": {
+		"density_map": "maps/grass_density.png", "height_map": "maps/grass_height.png", "color_map": "maps/grass_color.png",
+	}}
+	return variant
+
+
+## Writes the grass maps `grass` names into `folder`: every cell full, mid-height and green.
+static func write_grass(grass: Dictionary, folder: String) -> void:
+	var cells := TERRAIN_COLUMNS * TERRAIN_ROWS
+	var full := PackedByteArray()
+	full.resize(cells)
+	full.fill(GRASS_FULL_BYTE)
+	var green := PackedByteArray()
+	for cell in range(cells):
+		green.append_array(GRASS_GREEN_RGBA)
+	_write_image(folder.path_join(grass["density_map"]), Image.create_from_data(TERRAIN_COLUMNS, TERRAIN_ROWS, false, Image.FORMAT_R8, full))
+	_write_image(folder.path_join(grass["height_map"]), Image.create_from_data(TERRAIN_COLUMNS, TERRAIN_ROWS, false, Image.FORMAT_R8, full))
+	_write_image(folder.path_join(grass["color_map"]), Image.create_from_data(TERRAIN_COLUMNS, TERRAIN_ROWS, false, Image.FORMAT_RGBA8, green))
 
 
 ## Writes the terrain maps `terrain` names into `folder`.
@@ -138,6 +165,8 @@ static func write_package(manifest: Dictionary, folder: String) -> String:
 		_write_bytes(folder.path_join(set["file"]), instance_buffer(int(set["count"])))
 	if manifest.get("terrain") != null:
 		write_terrain(manifest["terrain"], folder)
+	if manifest.get("vegetation") != null:
+		write_grass(manifest["vegetation"]["grass"], folder)
 	if manifest.has("road_surface"):
 		var grid: Dictionary = manifest["road_surface"]
 		var bytes := road_buffer(int(grid["columns"]), int(grid["rows"]))

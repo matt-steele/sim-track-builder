@@ -5,6 +5,7 @@
 extends SceneTree
 
 const Builder := preload("res://tests/runtime/stbg_fixture_builder.gd")
+const Grass := preload("res://addons/stbg_runtime/loader/grass_tiers.gd")
 const Runtime := preload("res://addons/stbg_runtime/stbg_runtime.gd")
 
 ## Exit codes: all loaded, a package failed, bad command line.
@@ -67,4 +68,6 @@ static func expected_stats(manifest: Dictionary) -> Dictionary:
 	var samples := 0
 	if manifest.get("terrain") != null:
 		samples = int(manifest["terrain"]["size"][0]) * int(manifest["terrain"]["size"][1])
-	return {"chunks": manifest["chunks"].size(), "meshes": meshes, "bodies": bodies, "instances": instances, "terrain": samples}
+	# Grass draws one node per tier when the manifest has grass maps.
+	var tiers := Grass.tier_names().size() if manifest.get("vegetation") != null else 0
+	return {"chunks": manifest["chunks"].size(), "meshes": meshes, "bodies": bodies, "instances": instances, "terrain": samples, "grass_tiers": tiers}
