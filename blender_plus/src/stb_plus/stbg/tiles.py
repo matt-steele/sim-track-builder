@@ -33,7 +33,7 @@ class Tile(MeshArrays):
 
 def _cell(x: np.ndarray, size: float) -> np.ndarray:
     """The grid square number holding each coordinate."""
-    return np.floor(x / size).astype(np.int64)
+    return np.asarray(np.floor(x / size), dtype=np.int64)
 
 
 def _fits(world: np.ndarray, size: float) -> bool:
