@@ -67,7 +67,7 @@ Numbered so code and tests can cite them ("hard rule 3"); `docs/SCOPE-RULES.md` 
 6. No secrets, tokens, private links, thread URLs, machine names or paths in the repo.
 7. One repository now: changes outside `blender_plus/` (the editor, its CI, `claude_log/`) are allowed when the slice needs them, in their own commits and with the editor's rules (root `CLAUDE.md`). Reworded at the merge; was "sim-track-builder is read only".
 8. Matt's machines and accounts: never without asking. AC and Formula Libre tests happen on Matt's PC, supervised and agreed in advance.
-9. The simulator is "Formula Libre". Build to the AC1 spec; Formula Libre stays provisional.
+9. The simulator is "Formula Libre". For AC1 exports (`.kn5` and the AC files), build to the AC1 spec; Formula Libre stays provisional there. For `.stbg` exports (the Godot-native package, spec in `docs/stbg/`) the rule does not apply: the spec is `docs/stbg/0.1.0/FORMAT.md`, `stbg-check` is the gate, and no AC1 limit (shaders, UV sets, texture sides, LODs) is assumed.
 
 ## Architecture (Matt, 17 Dec 2026)
 
