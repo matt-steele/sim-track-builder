@@ -2,7 +2,7 @@
 
 **Done when:** In the editor's 3D preview, Drive the line runs on camera paths from stb-core::camera_path (behaviour unchanged), and a Path menu offers Racing line, Pit lane and Pit stop run, with box, entry, exit and limit markers on the scrub bar, Box jumps (B, Shift+B) and a reversed track working too; every new function has a unit test.
 
-**Status:** in progress (PR for P1 and P2 of the design note "Preview player: camera and pit lane UX")
+**Status:** merged (PR #482)
 
 ## What exists now
 
