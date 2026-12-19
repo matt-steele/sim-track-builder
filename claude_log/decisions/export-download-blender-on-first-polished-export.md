@@ -1,0 +1,4 @@
+# Export: download Blender on first polished export
+
+- **2026-12-19: Blender is downloaded by the editor on first use, per user, from the pins file.** Alternatives: ask people to install Blender by hand; bundle Blender in the release (about 300 MB). Why: Matt (19 Dec) wants no manual setup; the pins file already holds the version and checksum, so the editor reads blender_plus/scripts/blender/pins.env and CI, fetch.sh and the editor never drift.
+- **2026-12-19: Unpack with tar (zip and tar.xz) and hdiutil plus ditto (macOS dmg), into a .partial folder renamed on success.** Alternatives: Godot ZIPReader (holds big files in memory, no tar.xz); a bundled 7-zip. Why: tar ships with Windows 10+, macOS and Linux, keeps file permissions, and the rename means a failed or cancelled install never leaves a half Blender. Only macOS arm64 is supported because Blender 5.2 has no Intel Mac build.

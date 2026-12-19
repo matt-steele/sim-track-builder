@@ -14,9 +14,13 @@ const TRACK := "my_track"
 class StubTools:
 	extends RefCounted
 	var reason := ""
+	var install_needed := false
 
 	func unavailable_reason() -> String:
 		return reason
+
+	func needs_install() -> bool:
+		return install_needed
 
 	func find_blender() -> String:
 		return "/fake/blender"
@@ -182,3 +186,11 @@ func test_unreadable_step_lines_are_ignored() -> void:
 	for text in ["nonsense", "x/y Label", "1/0 Label", "1/2"]:
 		runner._report_step(text)
 	check(seen["progress"].is_empty(), "nothing sent")
+
+
+func test_needs_install_asks_the_tools() -> void:
+	var stub_tools := StubTools.new()
+	var runner := _runner(stub_tools, StubLauncher.new())
+	check(not runner.needs_install(), "not needed")
+	stub_tools.install_needed = true
+	check(runner.needs_install(), "needed")

@@ -60,3 +60,41 @@ func test_default_parents_are_the_repository_and_the_program_folder() -> void:
 	check(parents == ["/repo", "/apps/stb"], "parents %s" % [parents])
 	var fresh: RefCounted = PolishTools.new()
 	check(not fresh.plus_parents.is_empty(), "set at construction")
+
+
+## Stands in for the installer: knows one installed program and whether a pin exists.
+class StubInstaller:
+	extends RefCounted
+	var binary := ""
+	var reason := ""
+
+	func installed_binary(_plus: String) -> String:
+		return binary
+
+	func unavailable_reason(_plus: String) -> String:
+		return reason
+
+
+func test_the_downloaded_blender_is_found_last() -> void:
+	var tools := _tools({}, [])
+	tools.installer = StubInstaller.new()
+	tools.installer.binary = "/data/blender"
+	check(tools.find_blender() == "/data/blender", "downloaded")
+	var env_tools := _tools({PolishTools.ENV_BLENDER: "/mine"}, [])
+	env_tools.installer = tools.installer
+	check(env_tools.find_blender() == "/mine", "env still wins")
+
+
+func test_a_download_is_needed_only_when_blender_is_missing_and_can_be_fetched() -> void:
+	var script: String = "/app/" + PolishTools.PLUS_FOLDER + "/" + PolishTools.BUILD_SCRIPT
+	var tools := _tools({}, [script])
+	tools.installer = StubInstaller.new()
+	check(tools.needs_install(), "missing and fetchable")
+	tools.installer.reason = "no build for this computer"
+	check(not tools.needs_install(), "no pin")
+	tools.installer.reason = ""
+	tools.installer.binary = "/data/blender"
+	check(not tools.needs_install(), "already installed")
+	var no_plus := _tools({}, [])
+	no_plus.installer = StubInstaller.new()
+	check(not no_plus.needs_install(), "no scripts")

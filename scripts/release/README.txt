@@ -14,7 +14,9 @@ Start the app
   AppImage downloads are easier: see docs/TESTING-THE-APP.md in the repository.
 
 Polished export (File > Polished export...)
-  Needs Blender 5.2 (free, blender.org). The app finds it in the usual install folder
+  Needs Blender 5.2 (free, blender.org). If none is found, the first polished export downloads
+  and sets up the pinned Blender itself (about 300 MB, one time, internet needed; Intel Macs
+  must install Blender and set STB_BLENDER). Otherwise the app finds it in the usual install folder
   (C:\Program Files\Blender Foundation\Blender 5.2\blender.exe). If yours is elsewhere, set
   the STB_BLENDER environment variable to the full path of blender.exe before starting the app.
 
