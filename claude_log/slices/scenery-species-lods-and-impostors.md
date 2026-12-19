@@ -2,7 +2,7 @@
 
 **Done when:** every vegetation species of the scatter packs has a LOD chain and a headless-baked impostor atlas, written as .glb and .png files by 'stb-plus species', plus the grass blade asset with cylinder normals (STBG-14)
 
-**Status:** in review (one PR)
+**Status:** merged (PR #499)
 
 ## What exists now
 
