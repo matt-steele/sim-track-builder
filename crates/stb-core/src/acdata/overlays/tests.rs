@@ -32,3 +32,8 @@ fn numbers_checkpoints_in_order() {
 fn vectors_are_comma_spaced_like_mugello_without_negative_zero() {
     assert_eq!(vector([0.25, -1.0, -0.0]), "0.25 ,-1 ,0");
 }
+
+#[test]
+fn rounding_noise_is_written_as_zero() {
+    assert_eq!(vector([2.8e-16, -3e-9, 0.5]), "0 ,0 ,0.5");
+}

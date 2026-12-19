@@ -26,10 +26,14 @@ pub struct Checkpoint {
     pub forward: Vec3,
 }
 
-/// A vector as Mugello writes it: `x ,y ,z`. Adding zero turns a negative zero into
-/// a plain one, so a flat road never reads `-0`.
+/// Components smaller than this are written as 0, so rounding noise (a heading of
+/// 2.8e-16) never prints as a 20-digit decimal AC's reader may not expect.
+const NOISE: f32 = 1e-6;
+
+/// A vector as Mugello writes it: `x ,y ,z`. Noise snaps to zero, which also turns a
+/// negative zero into a plain one, so a flat road never reads `-0`.
 fn vector(v: [f32; 3]) -> String {
-    let [x, y, z] = v.map(|c| c + 0.0);
+    let [x, y, z] = v.map(|c| if c.abs() < NOISE { 0.0 } else { c });
     format!("{x} ,{y} ,{z}")
 }
 
