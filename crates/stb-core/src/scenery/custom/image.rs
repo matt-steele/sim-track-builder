@@ -28,8 +28,13 @@ pub fn to_png(bytes: &[u8]) -> Result<Vec<u8>, String> {
         return Err("only PNG and JPEG images are supported".to_owned());
     };
     // Step 2: decode and encode again.
-    let image = decode_image(media, bytes).map_err(|e| e.to_string())?;
-    encode_png(&image).map_err(|e| e.to_string())
+    let image = decode_image(media, bytes).map_err(text)?;
+    encode_png(&image).map_err(text)
+}
+
+/// An error as the text the caller shows.
+fn text(error: impl std::fmt::Display) -> String {
+    error.to_string()
 }
 
 #[cfg(test)]

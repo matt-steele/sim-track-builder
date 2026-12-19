@@ -74,11 +74,11 @@ impl Session {
     pub fn load_custom_mesh(&mut self, path: &str) -> Result<LoadedMesh, String> {
         let path = Path::new(path);
         let (name, bytes) = read_file(path, MAX_MESH_FILE_BYTES)?;
-        let loader = loader_for(&name).map_err(|e| e.to_string())?;
+        let loader = loader_for(&name).map_err(describe_error)?;
         let dir = path.parent().unwrap_or_else(|| Path::new(""));
         let imported = loader
             .load(&name, &bytes, &|texture| sibling(dir, texture))
-            .map_err(|e| e.to_string())?;
+            .map_err(describe_error)?;
         let size = imported.mesh.bounds().map_or([0.0; 3], |b| b.size());
         let summary = LoadedMesh {
             file_name: name,

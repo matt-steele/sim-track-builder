@@ -55,9 +55,19 @@ fn material_index(kn5: &mut Kn5, asset: &CustomAsset, index: usize) -> i32 {
     image_material(kn5, &material_name(&asset.id, index), &image)
 }
 
+/// One colour channel from 0 to 1 as a byte, clamped.
+fn channel(c: f32) -> u8 {
+    (c.clamp(0.0, 1.0) * 255.0).round() as u8
+}
+
+/// Whether a piece holding `have` vertices has no room for `new` more under `limit`.
+fn is_full(have: usize, new: usize, limit: usize) -> bool {
+    have + new > limit
+}
+
 /// A square patch of `colour`.
 fn flat(colour: [f32; 3]) -> Image {
-    let [r, g, b] = colour.map(|c| (c.clamp(0.0, 1.0) * 255.0).round() as u8);
+    let [r, g, b] = colour.map(channel);
     let rgba = [r, g, b, u8::MAX].repeat((FLAT_SIDE * FLAT_SIDE) as usize);
     // The side and the pixel count agree, so this cannot fail.
     Image::new(FLAT_SIDE, FLAT_SIDE, rgba).unwrap_or_else(|_| unreachable!())
@@ -70,7 +80,11 @@ fn chunks(part: &PlacedPart, limit: usize) -> Vec<(Vec<Vertex>, Vec<u16>)> {
     for triangle in part.indices.chunks_exact(3) {
         // A triangle that would overflow the piece starts the next one.
         let new = triangle.iter().filter(|i| !seen.contains_key(i)).count();
-        if out.is_empty() || out.last().is_some_and(|(v, _)| v.len() + new > limit) {
+        if out.is_empty()
+            || out
+                .last()
+                .is_some_and(|(v, _)| is_full(v.len(), new, limit))
+        {
             out.push((Vec::new(), Vec::new()));
             seen.clear();
         }

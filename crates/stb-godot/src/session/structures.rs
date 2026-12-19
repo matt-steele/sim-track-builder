@@ -4,6 +4,7 @@
 //! stored, so a click on the map is the structure's centre.
 
 use stb_core::editor::StructureField;
+use stb_core::scenery::custom::DecorImage;
 use stb_core::scenery::{DecorOrigin, Structure, StructureKind};
 
 use super::{Session, describe_error};
@@ -126,7 +127,7 @@ impl Session {
             .enumerate()
             .map(|(i, s)| {
                 let picture = self.editor.document().structure_image(&s.id);
-                view_of(i + 1, s, picture.map(|p| p.name.as_str()))
+                view_of(i + 1, s, picture.map(image_name))
             })
             .collect()
     }
@@ -232,6 +233,11 @@ impl Session {
             .remove_structure(id, now)
             .map_err(describe_error)
     }
+}
+
+/// The file name a picture goes by in the inspector.
+fn image_name(image: &DecorImage) -> &str {
+    &image.name
 }
 
 #[cfg(test)]

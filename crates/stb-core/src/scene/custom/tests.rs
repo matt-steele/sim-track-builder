@@ -171,3 +171,10 @@ fn names_and_flat_patches() {
     let patch = flat([1.0, 0.5, 2.0]);
     assert_eq!(patch.rgba()[..4], [255, 128, 255, 255]);
 }
+
+#[test]
+fn channels_are_clamped_bytes_and_pieces_fill_up_to_the_limit() {
+    assert_eq!([channel(-1.0), channel(0.5), channel(2.0)], [0, 128, 255]);
+    assert!(!is_full(2, 2, 4));
+    assert!(is_full(3, 2, 4));
+}

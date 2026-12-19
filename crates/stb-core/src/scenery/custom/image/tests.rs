@@ -26,3 +26,8 @@ fn other_types_and_damaged_bytes_are_refused() {
     assert!(to_png(&damaged).is_err());
     assert!(to_png(&[0xFF, 0xD8, 0, 0]).is_err());
 }
+
+#[test]
+fn an_error_becomes_its_text() {
+    assert_eq!(text("bad bytes"), "bad bytes");
+}

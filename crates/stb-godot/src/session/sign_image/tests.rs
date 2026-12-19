@@ -25,8 +25,11 @@ fn a_picture_goes_on_a_hoarding_and_comes_off_again() {
             .sign_image_png(&id)
             .starts_with(&[0x89, b'P', b'N', b'G'])
     );
+    // The inspector's list names the picture, until it comes off.
+    assert_eq!(session.structures()[0].image.as_deref(), Some("logo.png"));
     session.clear_sign_image(&id).unwrap();
     assert!(session.sign_image_png(&id).is_empty());
+    assert_eq!(session.structures()[0].image, None);
 }
 
 #[test]
