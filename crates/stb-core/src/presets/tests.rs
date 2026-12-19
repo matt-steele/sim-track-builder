@@ -137,7 +137,7 @@ fn json_round_trips_both_kinds() {
     library
         .save_kerb(KerbPreset::from_kerb("B", &kerb()))
         .unwrap();
-    let again = PresetLibrary::from_json(&library.to_json()).unwrap();
+    let again = PresetLibrary::from_json(&library.to_json()).unwrap().0;
     assert_eq!(again, library);
 }
 
@@ -154,7 +154,8 @@ fn from_json_rejects_junk_and_newer_versions_and_tidies() {
     let mut broken = KerbPreset::from_kerb("Broken", &kerb());
     broken.width_m = 99.0;
     library.kerbs.push(broken);
-    let read = PresetLibrary::from_json(&library.to_json()).unwrap();
+    let (read, dropped) = PresetLibrary::from_json(&library.to_json()).unwrap();
+    assert_eq!(dropped, 2);
     assert_eq!(read.profile_names(), vec!["Keep"]);
     assert!(read.kerbs.is_empty());
 }
@@ -168,7 +169,7 @@ fn tidy_cuts_a_list_to_the_limit() {
             shape: shape(),
         });
     }
-    library.tidy();
+    assert_eq!(library.tidy(), 1);
     assert_eq!(library.profiles.len(), MAX_PRESETS);
 }
 
@@ -185,15 +186,18 @@ fn save_then_load_round_trips_through_a_file_and_makes_the_folder() {
         !with_suffix(&path, TEMP_SUFFIX).exists(),
         "scratch file left behind"
     );
-    let (read, note) = PresetLibrary::load(&path);
-    assert_eq!((read, note), (library, None));
+    let loaded = PresetLibrary::load(&path);
+    assert_eq!(
+        (loaded.library, loaded.note, loaded.locked),
+        (library, None, false)
+    );
 }
 
 #[test]
 fn load_of_a_missing_file_is_an_empty_library() {
     let dir = folder();
-    let (library, note) = PresetLibrary::load(&dir.path().join("nothing.json"));
-    assert_eq!((library, note), (PresetLibrary::default(), None));
+    let loaded = PresetLibrary::load(&dir.path().join("nothing.json"));
+    assert_eq!(loaded, Loaded::default());
 }
 
 #[test]
@@ -201,9 +205,10 @@ fn load_of_a_broken_file_sets_it_aside() {
     let dir = folder();
     let path = dir.path().join("presets.json");
     fs::write(&path, "not json").unwrap();
-    let (library, note) = PresetLibrary::load(&path);
-    assert_eq!(library, PresetLibrary::default());
-    assert!(note.expect("a reason").contains("kept as"));
+    let loaded = PresetLibrary::load(&path);
+    assert_eq!(loaded.library, PresetLibrary::default());
+    assert!(!loaded.locked);
+    assert!(loaded.note.expect("a reason").contains("kept as"));
     assert!(!path.exists());
     assert_eq!(
         fs::read_to_string(with_suffix(&path, BAD_SUFFIX)).unwrap(),
@@ -232,18 +237,6 @@ fn with_suffix_appends_after_the_whole_name() {
 }
 
 #[test]
-fn load_reports_when_a_broken_file_cannot_be_moved() {
-    let dir = folder();
-    let path = dir.path().join("presets.json");
-    fs::write(&path, "not json").unwrap();
-    // A folder already sits where the `.bad` copy would go, so the rename fails.
-    fs::create_dir(with_suffix(&path, BAD_SUFFIX)).unwrap();
-    fs::write(with_suffix(&path, BAD_SUFFIX).join("x"), "x").unwrap();
-    let (_, note) = PresetLibrary::load(&path);
-    assert!(note.expect("a reason").contains("could not be set aside"));
-}
-
-#[test]
 fn save_reports_a_file_it_cannot_replace() {
     let dir = folder();
     // A folder sits where the file should go, so the final rename fails.
@@ -260,4 +253,62 @@ fn save_reports_a_file_it_cannot_replace() {
     fs::remove_file(with_suffix(&path, TEMP_SUFFIX)).unwrap();
     fs::create_dir(with_suffix(&path, TEMP_SUFFIX)).unwrap();
     assert!(PresetLibrary::default().save(&path).is_err());
+}
+
+#[test]
+fn a_file_that_is_not_text_is_set_aside_not_treated_as_missing() {
+    let dir = folder();
+    let path = dir.path().join("presets.json");
+    fs::write(&path, [0xff, 0xfe, 0x00, 0x9f]).unwrap();
+    let loaded = PresetLibrary::load(&path);
+    assert!(loaded.note.expect("a reason").contains("kept as"));
+    assert!(!path.exists());
+    assert_eq!(
+        fs::read(with_suffix(&path, BAD_SUFFIX)).unwrap(),
+        [0xff, 0xfe, 0x00, 0x9f]
+    );
+}
+
+#[test]
+fn a_file_that_cannot_be_read_locks_the_store_and_stays_put() {
+    let dir = folder();
+    // A folder where the file should be: reading it fails with something other than not-found.
+    let path = dir.path().join("presets.json");
+    fs::create_dir(&path).unwrap();
+    let loaded = PresetLibrary::load(&path);
+    assert!(loaded.locked);
+    assert!(loaded.note.expect("a reason").contains("will not be saved"));
+    assert!(path.is_dir());
+}
+
+#[test]
+fn an_earlier_bad_file_is_never_replaced() {
+    let dir = folder();
+    let path = dir.path().join("presets.json");
+    fs::write(&path, "first").unwrap();
+    let _ = PresetLibrary::load(&path);
+    fs::write(&path, "second").unwrap();
+    let _ = PresetLibrary::load(&path);
+    assert_eq!(
+        fs::read_to_string(with_suffix(&path, BAD_SUFFIX)).unwrap(),
+        "first"
+    );
+    let second = with_suffix(&with_suffix(&path, BAD_SUFFIX), "1");
+    assert_eq!(fs::read_to_string(second).unwrap(), "second");
+}
+
+#[test]
+fn dropped_entries_are_mentioned_in_the_load_note() {
+    let dir = folder();
+    let path = dir.path().join("presets.json");
+    let mut library = PresetLibrary::default();
+    library.save_profile("Keep", shape()).unwrap();
+    library.profiles.push(ProfileEntry {
+        name: String::new(),
+        shape: shape(),
+    });
+    fs::write(&path, library.to_json()).unwrap();
+    let loaded = PresetLibrary::load(&path);
+    assert_eq!(loaded.library.profile_names(), vec!["Keep"]);
+    assert!(loaded.note.expect("a note").contains("1 saved preset"));
 }

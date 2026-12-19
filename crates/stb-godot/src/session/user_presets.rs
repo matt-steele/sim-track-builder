@@ -16,6 +16,8 @@ pub struct PresetStore {
     path: Option<PathBuf>,
     /// The presets.
     library: PresetLibrary,
+    /// Why saving is off: the file could not be read and must not be overwritten.
+    locked: Option<String>,
 }
 
 impl PresetStore {
@@ -25,6 +27,9 @@ impl PresetStore {
         &mut self,
         change: impl FnOnce(&mut PresetLibrary) -> Result<(), String>,
     ) -> Result<(), String> {
+        if let Some(reason) = &self.locked {
+            return Err(reason.clone());
+        }
         let mut library = self.library.clone();
         change(&mut library)?;
         if let Some(path) = &self.path {
@@ -40,12 +45,15 @@ impl Session {
     /// unreadable file was set aside, or an empty string.
     pub fn open_preset_file(&mut self, path: &str) -> String {
         let path = PathBuf::from(path);
-        let (library, note) = PresetLibrary::load(&path);
+        let loaded = PresetLibrary::load(&path);
         self.presets = PresetStore {
             path: Some(path),
-            library,
+            library: loaded.library,
+            locked: loaded
+                .locked
+                .then(|| loaded.note.clone().unwrap_or_default()),
         };
-        note.unwrap_or_default()
+        loaded.note.unwrap_or_default()
     }
 
     /// The road profile presets' names, in the order saved.

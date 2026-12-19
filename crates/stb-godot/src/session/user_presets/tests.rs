@@ -103,3 +103,18 @@ fn an_unreadable_file_is_reported_and_set_aside() {
     assert!(s.open_preset_file(&path).contains("kept as"));
     assert!(s.user_profile_presets().is_empty());
 }
+
+#[test]
+fn an_unreadable_file_locks_saving_and_is_not_overwritten() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("presets.json");
+    // A folder where the file should be cannot be read as a file.
+    std::fs::create_dir(&path).unwrap();
+    let (mut s, slice, _) = with_both();
+    assert!(
+        s.open_preset_file(&path.display().to_string())
+            .contains("will not be saved")
+    );
+    assert!(s.save_user_profile_preset(&slice, "P").is_err());
+    assert!(path.is_dir());
+}

@@ -7,6 +7,7 @@
 //! to repair by hand.
 
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -229,14 +230,17 @@ impl PresetLibrary {
         remove_named(&mut self.kerbs, name)
     }
 
-    /// Drops entries that would not apply (a hand edit gone wrong) and any past the limit.
-    fn tidy(&mut self) {
+    /// Drops entries that would not apply (a hand edit gone wrong) and any past the
+    /// limit; returns how many were dropped.
+    fn tidy(&mut self) -> usize {
+        let before = self.profiles.len() + self.kerbs.len();
         self.profiles
             .retain(|e| clean_name(&e.name).is_ok() && e.shape.is_valid());
         self.kerbs
             .retain(|e| clean_name(&e.name).is_ok() && e.check().is_ok());
         self.profiles.truncate(MAX_PRESETS);
         self.kerbs.truncate(MAX_PRESETS);
+        before - self.profiles.len() - self.kerbs.len()
     }
 
     /// The library as pretty JSON text. These types always serialize, so the empty text
@@ -246,11 +250,12 @@ impl PresetLibrary {
         serde_json::to_string_pretty(self).unwrap_or_default()
     }
 
-    /// Reads a library from JSON text and tidies it.
+    /// Reads a library from JSON text and tidies it; also returns how many entries
+    /// were dropped.
     ///
     /// # Errors
     /// A sentence for the user when the text is not a library of a version we know.
-    pub fn from_json(text: &str) -> Result<Self, String> {
+    pub fn from_json(text: &str) -> Result<(Self, usize), String> {
         let mut library: Self =
             serde_json::from_str(text).map_err(|e| format!("not a preset file: {e}"))?;
         if library.version > LIBRARY_VERSION {
@@ -259,28 +264,46 @@ impl PresetLibrary {
                 library.version
             ));
         }
-        library.tidy();
-        Ok(library)
+        let dropped = library.tidy();
+        Ok((library, dropped))
     }
 
-    /// Reads the library at `path`. A missing file is an empty library. A file that does
-    /// not read is renamed to `<name>.bad` and an empty library returned with the reason,
-    /// so the next save does not overwrite it.
+    /// Reads the library at `path`. A missing file is an empty library. A file whose
+    /// contents do not read is moved to a free `<name>.bad` name and an empty library
+    /// returned with the reason. A file that cannot be read at all (permissions, a lock)
+    /// is left alone and the result is `locked`, so nothing is saved over it.
     #[must_use]
-    pub fn load(path: &Path) -> (Self, Option<String>) {
-        let Ok(text) = fs::read_to_string(path) else {
-            return (Self::default(), None);
+    pub fn load(path: &Path) -> Loaded {
+        let text = match fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(e) if e.kind() == ErrorKind::NotFound => return Loaded::fresh(None),
+            // Not text (or not UTF-8): the contents are the problem, so set it aside.
+            Err(e) if e.kind() == ErrorKind::InvalidData => {
+                return Loaded::set_aside(path, &format!("not a preset file: {e}"));
+            }
+            Err(e) => {
+                let note = format!(
+                    "the preset file could not be read ({e}); it is left as it is and new presets will not be saved"
+                );
+                return Loaded {
+                    note: Some(note),
+                    locked: true,
+                    ..Loaded::fresh(None)
+                };
+            }
         };
         match Self::from_json(&text) {
-            Ok(library) => (library, None),
-            Err(reason) => {
-                let aside = with_suffix(path, BAD_SUFFIX);
-                let note = match fs::rename(path, &aside) {
-                    Ok(()) => format!("{reason}; the file was kept as {}", aside.display()),
-                    Err(e) => format!("{reason}; it could not be set aside ({e})"),
-                };
-                (Self::default(), Some(note))
-            }
+            Ok((library, 0)) => Loaded {
+                library,
+                ..Loaded::fresh(None)
+            },
+            Ok((library, dropped)) => Loaded {
+                library,
+                ..Loaded::fresh(Some(format!(
+                    "{dropped} saved preset(s) could not be used and were left out; they are gone once you save again"
+                )))
+            },
+            Err(reason) => Loaded::set_aside(path, &reason),
         }
     }
 
@@ -298,6 +321,51 @@ impl PresetLibrary {
         fs::write(&scratch, text).map_err(|e| save_error(&e))?;
         fs::rename(&scratch, path).map_err(|e| save_error(&e))
     }
+}
+
+/// What reading the preset file gave.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Loaded {
+    /// The presets read (empty when there were none or the file could not be used).
+    pub library: PresetLibrary,
+    /// Something the user should be told, if anything.
+    pub note: Option<String>,
+    /// The file could not be read and is untouched: saving would overwrite it.
+    pub locked: bool,
+}
+
+impl Loaded {
+    /// An empty library with `note`.
+    fn fresh(note: Option<String>) -> Self {
+        Self {
+            library: PresetLibrary::default(),
+            note,
+            locked: false,
+        }
+    }
+
+    /// Moves the unusable file at `path` to a free `.bad` name and starts empty.
+    fn set_aside(path: &Path, reason: &str) -> Self {
+        let aside = free_bad_name(path);
+        let note = match fs::rename(path, &aside) {
+            Ok(()) => format!("{reason}; the file was kept as {}", aside.display()),
+            Err(e) => format!("{reason}; it could not be set aside ({e})"),
+        };
+        Self::fresh(Some(note))
+    }
+}
+
+/// `<path>.bad`, or `<path>.bad.1`, `.bad.2`, ... for the first that is free, so an
+/// earlier bad file is never replaced.
+fn free_bad_name(path: &Path) -> PathBuf {
+    let first = with_suffix(path, BAD_SUFFIX);
+    let mut candidate = first.clone();
+    let mut n = 0_u32;
+    while candidate.exists() {
+        n += 1;
+        candidate = with_suffix(&first, &n.to_string());
+    }
+    candidate
 }
 
 /// A file error as the sentence shown when the presets cannot be saved.
