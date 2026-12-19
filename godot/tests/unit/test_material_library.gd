@@ -1,0 +1,35 @@
+## Unit tests for addons/stbg_runtime/features/material_library.gd.
+extends "res://tests/unit_test.gd"
+
+const Library := preload("res://addons/stbg_runtime/features/material_library.gd")
+const Builder := preload("res://tests/runtime/stbg_fixture_builder.gd")
+
+const SCRATCH := "user://stbg_materials_test"
+
+
+## The 0.2.0 example, written out under SCRATCH.
+func _package() -> Dictionary:
+	var path := Builder.docs_root().path_join("0.2.0").path_join(Builder.EXAMPLE_FILE)
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	Builder.write_package(manifest, SCRATCH)
+	return manifest
+
+
+func test_build_makes_a_material_per_entry_with_its_textures() -> void:
+	var manifest := _package()
+	var errors: Array[String] = []
+	var built := Library.build(manifest, SCRATCH, errors)
+	check(errors.is_empty(), "errors %s" % [errors])
+	check(built.size() == manifest["materials"].size(), "count")
+	check(built["asphalt_main"].albedo_texture != null, "albedo loaded")
+	Builder.remove_tree(SCRATCH)
+
+
+func test_missing_textures_are_reported_and_skipped() -> void:
+	var manifest := _package()
+	Builder.remove_tree(SCRATCH.path_join("textures"))
+	var errors: Array[String] = []
+	var built := Library.build(manifest, SCRATCH, errors)
+	check(errors.size() == 2, "expected 2 errors, got %s" % [errors])
+	check(built["asphalt_main"].albedo_texture == null, "no texture")
+	Builder.remove_tree(SCRATCH)
