@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{self, Read};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 /// Read access to the files of one package, by package-relative path (`meshes/a.glb`).
 pub trait PackageFiles {
@@ -35,11 +35,15 @@ impl DirFiles {
 
     /// The disk path of a package-relative path, or `None` if it tries to leave the package.
     fn resolve(&self, path: &str) -> Option<PathBuf> {
-        // Refuse absolute paths and any `..` so a manifest cannot reach outside its folder.
-        let escapes = path.starts_with('/')
-            || path.contains('\\')
-            || path.split('/').any(|p| p == ".." || p.is_empty());
-        (!escapes).then(|| self.root.join(path))
+        // Refuse absolute paths, drive prefixes (`C:`), `..`, `.` and empty parts, so a
+        // manifest cannot reach outside its folder on any platform; every component must be
+        // a plain name, or `join` could replace the root.
+        let plain_text =
+            !path.contains(['\\', ':']) && path.split('/').all(|p| !matches!(p, "" | "." | ".."));
+        let plain_parts = Path::new(path)
+            .components()
+            .all(|c| matches!(c, Component::Normal(_)));
+        (plain_text && plain_parts).then(|| self.root.join(path))
     }
 }
 
@@ -115,7 +119,17 @@ mod tests {
             files.resolve("maps/h.exr"),
             Some(PathBuf::from("pkg/maps/h.exr"))
         );
-        for bad in ["/maps/h.exr", "maps\\h.exr", "../x", "maps//h.exr"] {
+        for bad in [
+            "/maps/h.exr",
+            "maps\\h.exr",
+            "../x",
+            "maps//h.exr",
+            "C:/Windows/x",
+            "C:x",
+            "./maps/h.exr",
+            "maps/./h.exr",
+            "",
+        ] {
             assert_eq!(files.resolve(bad), None, "{bad}");
         }
     }

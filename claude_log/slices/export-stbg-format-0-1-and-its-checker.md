@@ -2,7 +2,7 @@
 
 **Done when:** docs/stbg/ specifies .stbg 0.1.0 with a manifest JSON Schema, and the stbg-check command reads a .stbg folder and rejects a broken one (layout, schema, chunk origins, instance buffers, Godot files) with the field named
 
-**Status:** in progress
+**Status:** merged (PR #481)
 
 ## What exists now
 
