@@ -37,21 +37,18 @@ pub fn place_of(samples: &[PitSample], crossing: &Crossing, track: &Layout) -> P
     }
 }
 
-/// The lowest bridge height the editor's slider can be set to that still lets ramps
-/// fit `room_m` metres (rounded up to the slider's step), capped at the tallest bridge,
-/// or `None` when even the lowest allowed bridge needs more
-/// room than there is (the lane has to move instead).
+/// The tallest bridge height the editor's slider can be set to whose ramps still fit
+/// `room_m` metres (rounded down to the slider's step, capped at the tallest allowed),
+/// or `None` when even the lowest allowed bridge needs more room than there is (the
+/// lane has to move instead).
 #[must_use]
 pub fn fitting_clearance_m(room_m: f64) -> Option<f64> {
-    // Step 1: the clearance whose ramps are exactly `room_m` long.
+    // Step 1: the clearance whose ramps are exactly `room_m` long (taller needs more room).
     let fits = room_m / ramp_length_m(1.0);
-    // Step 2: only offer it when the allowed range reaches it.
-    if fits < *CLEARANCE_RANGE_M.start() {
-        return None;
-    }
-    // Step 3: round up to a slider step (rounding down would not fit), within the range.
-    let stepped = (fits / CLEARANCE_STEP_M).ceil() * CLEARANCE_STEP_M;
-    Some(stepped.min(*CLEARANCE_RANGE_M.end()))
+    // Step 2: round down to a slider step, since rounding up would not fit.
+    let stepped = (fits / CLEARANCE_STEP_M).floor() * CLEARANCE_STEP_M;
+    // Step 3: only offer it when the allowed range reaches it, and never above the range.
+    (stepped >= *CLEARANCE_RANGE_M.start()).then(|| stepped.min(*CLEARANCE_RANGE_M.end()))
 }
 
 #[cfg(test)]

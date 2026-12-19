@@ -2,6 +2,7 @@
 
 use super::super::crossing_warnings;
 use super::*;
+use crate::pit::CLEARANCE_STEP_M;
 use crate::pit::PitEnd;
 use crate::pit::test_support::{crossing_lane, ids, stadium};
 use crate::pit::{PitShape, PitWarning, build_pit};
@@ -39,10 +40,18 @@ fn room_for_ramps_gives_the_bridge_that_fits_it() {
     // 90 m of room needs 6 m: already a slider step.
     assert!((fits - 90.0 / ramp_length_m(1.0)).abs() < 1e-12);
     assert!(CLEARANCE_RANGE_M.contains(&fits));
-    // A height between steps rounds up to the next one, so the slider reaches a fit.
-    let between = fitting_clearance_m(5.3 * ramp_length_m(1.0)).unwrap();
-    assert!((between - 5.5).abs() < 1e-9, "{between}");
-    assert!(between * ramp_length_m(1.0) >= 5.3 * ramp_length_m(1.0));
+    // A height between steps rounds down to the step below, so its ramps still fit.
+    let room = 5.8 * ramp_length_m(1.0);
+    let offered = fitting_clearance_m(room).unwrap();
+    assert!((offered - 5.5).abs() < 1e-9, "{offered}");
+    assert!(offered * ramp_length_m(1.0) <= room);
+    // The lowest allowed height is itself a slider step, so it can be offered and set.
+    let lowest = *CLEARANCE_RANGE_M.start();
+    assert!((lowest / CLEARANCE_STEP_M).fract().abs() < 1e-9);
+    assert_eq!(
+        fitting_clearance_m(lowest * ramp_length_m(1.0)),
+        Some(lowest)
+    );
     // Plenty of room never offers more than the tallest bridge.
     assert_eq!(fitting_clearance_m(1.0e6), Some(*CLEARANCE_RANGE_M.end()));
 }
