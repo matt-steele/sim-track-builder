@@ -169,3 +169,9 @@ fn a_track_with_no_chosen_start_straight_gets_poles_on_the_start_element() {
     assert!(!plan.add.is_empty());
     assert!(plan.add.iter().all(|s| s.kind == StructureKind::LightPole));
 }
+
+#[test]
+fn a_degenerate_layout_is_reported_as_an_edit_error() {
+    let error = curve_error(crate::surface::CurveError::Empty);
+    assert!(matches!(error, EditError::BadField(text) if !text.is_empty()));
+}

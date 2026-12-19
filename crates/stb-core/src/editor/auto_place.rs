@@ -13,6 +13,14 @@ use crate::scenery::autoplace::{
 use crate::scenery::{BandWall, DecorCategory, Keepout, MAX_STRUCTURES};
 use crate::wall::WallSpan;
 
+/// Why a layout with fewer than two samples cannot be placed on.
+const TOO_SHORT_TEXT: &str = "the layout is too short to place decor on";
+
+/// A degenerate layout as the edit error the card shows.
+fn curve_error(error: crate::surface::CurveError) -> EditError {
+    EditError::BadField(error.to_string())
+}
+
 /// What the editor's ground allows: the keep-out, and the walls' reach on each side.
 struct EditorSite<'a> {
     /// Everything items keep off, drivable areas included.
@@ -85,7 +93,6 @@ impl Editor {
 
     /// The ground Auto-place places on: kerbs, pit lane, areas and walls as they stand.
     fn placement_site(&self) -> Result<EditorSite<'_>, EditError> {
-        let bad = |e: crate::surface::CurveError| EditError::BadField(e.to_string());
         let kerbs = self.fitting_kerb_bands();
         let walls = self
             .wall_spans()
@@ -97,8 +104,8 @@ impl Editor {
             })
             .collect();
         Ok(EditorSite {
-            main: self.ground_keepout(&kerbs, true).map_err(bad)?,
-            verge: self.ground_keepout(&kerbs, false).map_err(bad)?,
+            main: self.ground_keepout(&kerbs, true).map_err(curve_error)?,
+            verge: self.ground_keepout(&kerbs, false).map_err(curve_error)?,
             walls,
             layout: self.layout(),
         })
@@ -122,7 +129,7 @@ impl Editor {
             self.main_straight(),
             rules.kink_deg,
         )
-        .ok_or_else(|| EditError::BadField("the layout is too short to place decor on".into()))?;
+        .ok_or(EditError::BadField(TOO_SHORT_TEXT.to_owned()))?;
         let site = self.placement_site()?;
         Ok(make_plan(
             &rules,
