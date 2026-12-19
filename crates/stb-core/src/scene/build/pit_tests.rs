@@ -22,6 +22,7 @@ fn with_pit(line: &Centreline, boxes: usize) -> SceneSpec {
             paint: crate::pit::PitPaint::default(),
             decks: Vec::new(),
             structure: Vec::new(),
+            limiter: None,
         }),
         ..SceneSpec::new("oval")
     }

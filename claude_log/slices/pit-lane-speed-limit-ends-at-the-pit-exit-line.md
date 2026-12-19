@@ -2,7 +2,7 @@
 
 **Done when:** In AC the pit limiter switches off where the limiter zone ends (the pit exit line), not at the exit merge point.
 
-**Status:** in progress (one PR)
+**Status:** merged (PR #479)
 
 ## What exists now
 

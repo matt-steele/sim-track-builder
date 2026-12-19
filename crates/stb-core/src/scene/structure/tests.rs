@@ -40,6 +40,7 @@ fn pit(structure: PitStructure) -> PitScene {
         paint: crate::pit::PitPaint::default(),
         decks: Vec::new(),
         structure,
+        limiter: None,
     }
 }
 
