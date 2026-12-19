@@ -31,13 +31,18 @@ static func add(manifest: Dictionary, folder: String, root: Node3D, world_origin
 	var origin: Vector3 = world_origin.to_local([terrain["origin"][0], world_origin.origin[1], terrain["origin"][1]])
 	# Terrain3D when it is there (placed by its import), the collision stand-in when it is not.
 	var node := EngineAdapter.make_terrain3d(maps["heights"], maps["control"], maps["colours"], width, rows, cell, origin)
+	var holes := TerrainMaps.hole_count(maps["holes"])
 	var mode := MODE_TERRAIN3D
 	if node == null:
-		node = EngineAdapter.make_heightmap_body(maps["heights"], width, rows, cell, maps["holes"])
+		# A heightmap shape cannot have gaps, so a terrain with holes gets a triangle mesh instead.
+		if holes > 0:
+			node = EngineAdapter.make_faces_body(TerrainMaps.solid_faces(maps["heights"], maps["holes"], width, rows, cell))
+		else:
+			node = EngineAdapter.make_heightmap_body(maps["heights"], width, rows, cell)
 		node.position = origin
 		mode = MODE_HEIGHTMAP
 	root.add_child(node)
-	return {"mode": mode, "samples": width * rows, "holes": TerrainMaps.hole_count(maps["holes"])}
+	return {"mode": mode, "samples": width * rows, "holes": holes}
 
 
 ## Reads and checks the terrain's files. Returns `{"heights", "control", "colours"}`, or an

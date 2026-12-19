@@ -112,10 +112,12 @@ func test_make_terrain3d_is_null_without_the_extension() -> void:
 	check(Adapter.make_terrain3d(PackedFloat32Array(), PackedByteArray(), PackedByteArray(), 0, 0, 1.0, Vector3.ZERO) == null, "null")
 
 
-func test_heightmap_body_with_holes_is_a_triangle_mesh() -> void:
-	var body := Adapter.make_heightmap_body(PackedFloat32Array([1, 2, 3, 4, 5, 6]), 3, 2, 2.0, PackedByteArray([0, 0, 0, 0, 0, 1]))
+func test_faces_body_is_a_triangle_mesh() -> void:
+	var faces := PackedVector3Array([Vector3.ZERO, Vector3.BACK, Vector3.RIGHT])
+	var body := Adapter.make_faces_body(faces)
 	var shape: ConcavePolygonShape3D = (body.get_child(0) as CollisionShape3D).shape
-	check(shape != null and shape.get_faces().size() == 6, "one solid square")
+	check(shape != null and shape.get_faces().size() == 3, "one triangle")
+	check(body.name == "Terrain", "named like the terrain")
 	body.free()
 
 
@@ -124,5 +126,8 @@ func test_add_reports_the_holes() -> void:
 	var errors: Array[String] = []
 	var result := Feature.add(_manifest(), SCRATCH, root, WorldOrigin.at([0.0, 0.0, 0.0]), errors)
 	check(result["holes"] == 1, "one hole cell")
+	# Without Terrain3D the fixture's hole cell turns the collision into a triangle mesh.
+	if result["mode"] == Feature.MODE_HEIGHTMAP:
+		check((root.get_node("Terrain").get_child(0) as CollisionShape3D).shape is ConcavePolygonShape3D, "mesh shape")
 	root.free()
 	Builder.remove_tree(SCRATCH)

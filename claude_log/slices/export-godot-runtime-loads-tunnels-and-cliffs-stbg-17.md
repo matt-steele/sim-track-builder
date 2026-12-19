@@ -6,7 +6,7 @@
 
 ## What exists now
 
-- The hole map (tunnel mouths, cliffs) was already encoded into Terrain3D control words (STBG-12). New: the collision-only fallback now cuts the holes too (`TerrainMaps.solid_faces`, a triangle mesh of the squares with no hole corner; `make_heightmap_body` takes the hole bytes). Load stats gain `holes`.
+- The hole map (tunnel mouths, cliffs) was already encoded into Terrain3D control words (STBG-12). New: the collision-only fallback now cuts the holes too (`TerrainMaps.solid_faces`, a triangle mesh of the squares with no hole corner; the feature then builds it with the adapter's `make_faces_body`). Load stats gain `holes`.
 - CI: the runtime check (`tests/runtime_check.gd`) reads the fixture's hole map and requires the loaded `holes` count to match; the fixture already has one hole cell.
 
 ## Follow-ups
