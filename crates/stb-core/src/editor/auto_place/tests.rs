@@ -119,3 +119,45 @@ fn the_pit_side_defaults_to_the_right_and_the_main_straight_to_the_start_line() 
     let (from, to) = ed.main_straight();
     assert!(to >= from);
 }
+
+/// An editor on the stadium with a concrete wall on the left of the first straight.
+fn walled_editor() -> Editor {
+    use crate::layout::Station;
+    use crate::wall::{Wall, WallKind};
+    let wall = Wall::new(
+        "w1",
+        WallKind::Concrete,
+        Side::Left,
+        Station::new("e1", 0.1),
+        Station::new("e1", 0.9),
+    );
+    let mut doc = Document::from_track(stadium_spec(), ids(), FileMeta::default());
+    doc.set_walls(vec![wall]).unwrap();
+    let mut ed = Editor::default();
+    ed.open(doc, 0).unwrap();
+    ed
+}
+
+#[test]
+fn the_site_knows_how_far_out_a_wall_reaches_on_its_side_only() {
+    let ed = walled_editor();
+    let site = ed.placement_site().unwrap();
+    let middle = ed.layout().element_starts[0] + 50.0;
+    assert!(site.barrier_m(middle, Side::Left) > 0.0);
+    assert!(site.barrier_m(middle, Side::Right).abs() < 1e-12);
+    let past = ed.layout().length_m - 1.0;
+    assert!(site.barrier_m(past, Side::Left).abs() < 1e-12);
+    assert!(!site.blocked((1.0e6, 1.0e6), 0.0, false));
+    assert!(!site.blocked((1.0e6, 1.0e6), 0.0, true));
+}
+
+#[test]
+fn a_chosen_start_straight_is_the_main_straight_and_a_pit_lane_sets_the_pit_side() {
+    let mut ed = editor();
+    ed.set_start_element(Some(0), 1).unwrap();
+    let (from, to) = ed.main_straight();
+    assert!(to - from > 1.0, "{from} {to}");
+    ed.add_pit_lane(0, 2).unwrap();
+    let side = ed.document().pit_lane().unwrap().anchor.at.side;
+    assert_eq!(ed.pit_side(), side);
+}

@@ -75,6 +75,11 @@ fn marshals_alternate_sides_on_a_straight_and_stand_outside_the_corner_ahead() {
     // A left corner starting 100 m after the first post pulls it to the outside (right).
     road.corners = vec![corner(225.0, 50.0, 90.0, 300.0)];
     assert_eq!(marshal_slots(&rules, &road, 0)[0].side, Side::Right);
+    // With two corners ahead the nearer one decides, here a right turn after the left one.
+    let mut right = corner(180.0, 40.0, 90.0, 300.0);
+    right.left = false;
+    road.corners = vec![corner(225.0, 50.0, 90.0, 300.0), right];
+    assert_eq!(marshal_slots(&rules, &road, 0)[0].side, Side::Left);
 }
 
 #[test]
