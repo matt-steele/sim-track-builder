@@ -7,9 +7,9 @@
 use stb_core::layout::{offset_point, station_s};
 use stb_core::wall::MAX_OFFSET_M;
 
-use super::wall::{WALL_HANDLE_SEPARATOR, segment_distance};
-use super::wall_edit::DRAG_REACH_M;
-use super::{Session, describe_error};
+use super::{WALL_HANDLE_SEPARATOR, segment_distance};
+use crate::session::wall_edit::DRAG_REACH_M;
+use crate::session::{Session, describe_error};
 
 /// What a curve point's handle id has after the separator, before its index.
 pub const WALL_POINT_PREFIX: char = 'p';

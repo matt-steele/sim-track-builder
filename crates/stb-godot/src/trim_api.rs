@@ -9,7 +9,7 @@ use stb_core::trim::MAX_TRIM_M;
 
 use crate::TrackSession;
 use crate::glue::outcome;
-use crate::session::EdgeTrimView;
+use crate::session::edge_trim::EdgeTrimView;
 
 /// One trim point as `{index, side, trim, at}`.
 fn trim_dict(v: &EdgeTrimView) -> VarDictionary {

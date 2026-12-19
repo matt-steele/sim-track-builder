@@ -14,7 +14,7 @@ mod details;
 mod direction;
 mod drive;
 mod edge_lines;
-mod edge_trim;
+pub(crate) mod edge_trim;
 mod elevation;
 mod elevation_drag;
 mod elevation_section;
@@ -57,7 +57,6 @@ mod user_presets;
 mod wall;
 mod wall_edit;
 mod wall_follow;
-mod wall_point;
 
 use std::time::Instant;
 
@@ -68,7 +67,6 @@ use stb_core::editor::{
 };
 
 pub use details::DetailRow;
-pub use edge_trim::EdgeTrimView;
 pub use elevation::{EDGE_BOTH, EDGE_LEFT_NAME, EDGE_RIGHT_NAME, ElevationView, ROAD_GRACE_M};
 pub use elevation_drag::PART_SLIDE;
 pub use elevation_section::{ElementSpan, SectionSample};
