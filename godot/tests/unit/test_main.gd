@@ -762,12 +762,38 @@ func test_the_polished_export_opens_and_says_when_it_cannot_run() -> void:
 	check(main.status_card.visible and main.status_card.label.text == PolishRequest.NO_FORMAT_TEXT, "no reason shown")
 
 
+func test_a_polished_export_that_cannot_run_is_explained_in_the_console() -> void:
+	var main := _main()
+	var tools: RefCounted = main.polish_runner.blender_runner.tools
+	tools.env = func(_name: String) -> String: return ""
+	tools.file_exists = func(_path: String) -> bool: return false
+	main.on_polish_requested(PolishRequest.new())
+	check(main.polish_console.visible, "console opened")
+	check(main.polish_console.log.text().contains("Blender was not found"), "reason logged")
+	main.polish_console.hide()
+
+
 func test_the_polished_export_reports_how_the_packet_stage_ended() -> void:
 	var main := _main()
 	main.on_polish_finished(true, "Wrote it")
 	check(main.status_card.label.text == "Wrote it", "success shown")
+	check(not main.polish_console.visible, "console stays closed on success")
 	main.on_polish_finished(false, "No layout")
 	check(main.status_card.label.text == "No layout", "failure shown")
+	check(main.polish_console.visible, "console opens on failure")
+	main.polish_console.hide()
+
+
+func test_the_export_console_shows_the_polished_exports_log() -> void:
+	var main := _main()
+	main.on_polish_log("12:00:00 out from blender", true)
+	main.on_polish_log("started", false)
+	check(main.polish_console.log.lines.size() == 2, "two lines")
+	check(main.polish_console.log.lines[0] == "12:00:00 out from blender", "raw kept as is")
+	check(main.commands.find("export_console") != null, "menu item")
+	main.show_export_console()
+	check(main.polish_console.visible, "console shown")
+	main.polish_console.hide()
 
 
 func test_dialogs_open() -> void:

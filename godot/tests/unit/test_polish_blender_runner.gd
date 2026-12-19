@@ -77,6 +77,7 @@ func test_the_build_arguments_name_the_packet_and_the_outputs() -> void:
 	check(args[args.find("--package") + 1] == "/p/my_track_ac.zip", "package")
 	check(args[args.find("--output") + 1] == "/out/my_track.blend", "output")
 	check(args[args.find("--progress") + 1] == "/p/blender-progress.txt", "progress")
+	check(args[args.find("--log") + 1] == "/p/blender-log.txt", "log")
 	check(args.find("--python") < args.find("--"), "blender options come first")
 
 
@@ -169,6 +170,27 @@ func test_cancel_stops_blender_and_reports_it_once() -> void:
 	runner.cancel()
 	check(seen["finished"] == [[false, BlenderRunner.CANCELLED_TEXT]], "cancelled once")
 	check(stub_launcher.stopped == 1, "blender stopped")
+
+
+func test_poll_streams_the_builds_log_line_by_line() -> void:
+	var stub_launcher := StubLauncher.new()
+	var runner := _runner(StubTools.new(), stub_launcher)
+	var lines: Array = []
+	runner.log_line.connect(func(line: String) -> void: lines.append(line))
+	runner.run(WORK, TRACK, "/out")
+	var path := WORK.path_join(BlenderRunner.LOG_NAME)
+	FileAccess.open(path, FileAccess.WRITE).store_string("12:00:00 out one\r\n12:00:01 out tw")
+	runner.poll()
+	check(lines == ["12:00:00 out one"], "only the complete line: %s" % [lines])
+	var file := FileAccess.open(path, FileAccess.READ_WRITE)
+	file.seek_end()
+	file.store_string("o\n12:00:02 err three")
+	file.close()
+	runner.poll()
+	check(lines == ["12:00:00 out one", "12:00:01 out two"], "continued line joined: %s" % [lines])
+	stub_launcher.alive = false
+	runner.poll()
+	check(lines[2] == "12:00:02 err three", "unfinished last line shown at the end: %s" % [lines])
 
 
 func test_parse_line_splits_kind_from_text() -> void:

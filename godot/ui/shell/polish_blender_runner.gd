@@ -13,6 +13,8 @@ const ProcessLauncher := preload("res://ui/shell/process_launcher.gd")
 
 ## Sent as the build moves on: a line for the status card and the share of steps done, 0 to 1.
 signal progress(text: String, fraction: float)
+## Sent for each line Blender's build printed, as it prints (timestamped by the build).
+signal log_line(text: String)
 ## Sent once when the stage ends: whether it worked, and what was written or why it failed.
 signal finished(ok: bool, message: String)
 
@@ -23,6 +25,8 @@ const DOCUMENT_SUFFIX := ".stb-intermediate.json"
 const ZIP_SUFFIX := "_ac.zip"
 ## Name of the progress file, written inside the packet folder.
 const PROGRESS_NAME := "blender-progress.txt"
+## Name of the log file, written inside the packet folder: everything the build prints.
+const LOG_NAME := "blender-log.txt"
 ## Extension of the ground-truth file the build writes.
 const BLEND_SUFFIX := ".blend"
 ## Progress line kinds (the build script's `progress_file.py`).
@@ -53,6 +57,10 @@ var launcher: RefCounted = ProcessLauncher.new()
 var _pid := ProcessLauncher.NO_PROCESS
 var _active := false
 var _progress_path := ""
+var _log_path := ""
+## How many bytes of the log were read, and the unfinished last line.
+var _log_offset := 0
+var _log_partial := ""
 var _lines_seen := 0
 var _blend_path := ""
 var _package_folder := ""
@@ -76,12 +84,14 @@ func build_arguments(packet_folder: String, track_id: String, out_dir: String) -
 	_blend_path = out_dir.path_join(track_id + BLEND_SUFFIX)
 	_package_folder = out_dir.path_join(track_id)
 	_progress_path = packet_folder.path_join(PROGRESS_NAME)
+	_log_path = packet_folder.path_join(LOG_NAME)
 	var args := PackedStringArray(BLENDER_OPTIONS)
 	args.append(tools.find_plus().path_join(PolishTools.BUILD_SCRIPT))
 	args.append(SCRIPT_SEPARATOR)
 	args.append_array(["--document", packet_folder.path_join(track_id + DOCUMENT_SUFFIX)])
 	args.append_array(["--package", packet_folder.path_join(track_id + ZIP_SUFFIX)])
 	args.append_array(["--output", _blend_path, "--progress", _progress_path])
+	args.append_array(["--log", _log_path])
 	return args
 
 
@@ -96,6 +106,9 @@ func run(packet_folder: String, track_id: String, out_dir: String) -> bool:
 	# Step 2: clear an old progress file so its ending is not mistaken for this run's, then start.
 	if reason.is_empty():
 		DirAccess.remove_absolute(_progress_path)
+		DirAccess.remove_absolute(_log_path)
+		_log_offset = 0
+		_log_partial = ""
 		_pid = launcher.start(tools.find_blender(), args)
 		if _pid == ProcessLauncher.NO_PROCESS:
 			reason = NOT_STARTED_TEXT % tools.find_blender()
@@ -130,6 +143,7 @@ func poll() -> bool:
 	# it exited is still seen.
 	var alive: bool = launcher.is_running(_pid)
 	var ending := _read_new_lines()
+	_read_log()
 	# Step 2: an ending line decides the result; a dead program without one has crashed.
 	if not ending.is_empty():
 		if ending[0] == KIND_DONE:
@@ -150,6 +164,23 @@ static func parse_line(line: String) -> Dictionary:
 	if space < 0:
 		return {"kind": "", "text": line}
 	return {"kind": line.substr(0, space), "text": line.substr(space + 1)}
+
+
+## Sends `log_line` for each complete line the build has added to its log since the last look.
+func _read_log() -> void:
+	if not FileAccess.file_exists(_log_path):
+		return
+	var file := FileAccess.open(_log_path, FileAccess.READ)
+	if file == null:
+		return
+	file.seek(_log_offset)
+	var bytes := file.get_buffer(file.get_length() - _log_offset)
+	_log_offset += bytes.size()
+	var lines := (_log_partial + bytes.get_string_from_utf8()).split("\n")
+	# The last piece is a line still being written (or "" after a full line).
+	_log_partial = lines[lines.size() - 1]
+	for i in lines.size() - 1:
+		log_line.emit(lines[i].trim_suffix("\r"))
 
 
 ## Sends progress for the lines added since the last look. Returns `[kind, text]` of the
@@ -184,6 +215,10 @@ func _report_step(text: String) -> void:
 ## Ends the stage with `message`, stopping Blender if it is somehow still running.
 func _finish(ok: bool, message: String) -> void:
 	_active = false
+	# A last line written without a newline (a crash) is still shown.
+	if not _log_partial.is_empty():
+		log_line.emit(_log_partial)
+		_log_partial = ""
 	launcher.stop(_pid)
 	finished.emit(ok, message)
 

@@ -50,6 +50,7 @@ const EditorCommands := preload("res://ui/shell/editor_commands.gd")
 const ExportTargets := preload("res://ui/shell/export_targets.gd")
 const PolishExportDialog := preload("res://ui/shell/polish_export_dialog.gd")
 const PolishPipelineRunner := preload("res://ui/shell/polish_pipeline_runner.gd")
+const PolishConsole := preload("res://ui/shell/polish_console.gd")
 const HelpDialogs := preload("res://ui/shell/help_dialogs.gd")
 const GlobalDialog := preload("res://ui/shell/global_dialog.gd")
 const ToolDock := preload("res://ui/shell/tool_dock.gd")
@@ -151,6 +152,8 @@ var export_place: RefCounted
 var polish_dialog: ConfirmationDialog = PolishExportDialog.new()
 ## Runs a polished export: the Blender packet, then headless Blender (ground truth and kn5).
 var polish_runner: RefCounted = PolishPipelineRunner.new()
+## The export console: the polished export's log, live.
+var polish_console: Window = PolishConsole.new()
 ## Every command (menus, shortcuts); built in _ready.
 var commands: RefCounted
 ## Ends the app after File > Quit; tests swap it so the test run keeps going.
@@ -349,6 +352,8 @@ func _build_ui() -> void:
 	polish_runner.set_session(session, func() -> String: return export_panel.track_id.text)
 	polish_runner.progress.connect(on_polish_progress)
 	polish_runner.finished.connect(on_polish_finished)
+	polish_runner.log.connect(on_polish_log)
+	add_child(polish_console)
 	polish_dialog.quick_export_requested.connect(export_track)
 	add_child(polish_dialog)
 
@@ -556,14 +561,31 @@ func on_polish_requested(request: RefCounted) -> void:
 	var reason: String = polish_runner.unavailable_reason()
 	if not reason.is_empty():
 		show_status(reason, true)
+		on_polish_log(reason, false)
+		polish_console.open()
 		return
-	# A start failure is reported through the runner's `finished` signal.
+	# The console opens with the export so a stall can be watched. A start failure is reported
+	# through the runner's `finished` signal.
+	polish_console.open()
 	polish_runner.run(request)
 
 
 ## The polished export moved on: shows the step it is on.
 func on_polish_progress(text: String, _fraction: float) -> void:
 	show_status(text, false)
+
+
+## A line of the polished export's log arrived: adds it to the console.
+func on_polish_log(text: String, raw: bool) -> void:
+	if raw:
+		polish_console.add_raw(text)
+	else:
+		polish_console.add(text)
+
+
+## File > Export console: shows the polished export's log.
+func show_export_console() -> void:
+	polish_console.open()
 
 
 ## File > Cancel polished export: stops the running export.
@@ -574,6 +596,9 @@ func cancel_polished_export() -> void:
 ## The polished export ended: shows what it wrote, or why it failed.
 func on_polish_finished(ok: bool, message: String) -> void:
 	show_status(message, not ok)
+	# The status card clears itself in seconds; a failure stays readable in the console.
+	if not ok:
+		polish_console.open()
 
 
 ## File > Export settings...

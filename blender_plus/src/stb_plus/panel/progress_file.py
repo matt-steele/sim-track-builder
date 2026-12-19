@@ -8,6 +8,7 @@ process that stops without one is known to have crashed.
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 from typing import TypeVar
 
@@ -67,7 +68,12 @@ def run_with_progress(runner: StepRunner[S], progress: ProgressFile | None) -> S
         if upcoming is not None and progress is not None:
             number = runner.steps.index(upcoming) + 1
             progress.step(number, total, upcoming.label)
+        started = time.monotonic()
+        if upcoming is not None:
+            print(f"[{runner.steps.index(upcoming) + 1}/{total}] {upcoming.label} ...", flush=True)
         runner.advance()
+        if upcoming is not None:
+            print(f"    took {time.monotonic() - started:.1f} s", flush=True)
     # Step 2: a failed step is reported, then raised for the caller's exit code.
     failure = runner.failure()
     if failure is not None and progress is not None:

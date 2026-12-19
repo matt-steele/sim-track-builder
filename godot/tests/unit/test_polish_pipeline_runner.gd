@@ -27,6 +27,7 @@ class StubPacket:
 class StubBlender:
 	extends RefCounted
 	signal progress(text: String, fraction: float)
+	signal log_line(line: String)
 	signal finished(ok: bool, message: String)
 	var reason := ""
 	var running := false
@@ -58,6 +59,7 @@ func _pipeline(packet: StubPacket, blender: StubBlender) -> RefCounted:
 	packet.finished.connect(runner._on_packet_finished)
 	blender.progress.connect(runner._on_blender_progress)
 	blender.finished.connect(runner._on_blender_finished)
+	blender.log_line.connect(func(line: String) -> void: runner.log.emit(line, true))
 	packet.track_id_source = func() -> String: return "my_track"
 	return runner
 
@@ -167,3 +169,17 @@ func test_cancel_stops_blender_or_prevents_it_starting() -> void:
 	check(seen["finished"][1] == [false, "cancelled"], "ended once")
 	packet.finished.emit(true, "late")
 	check(seen["finished"].size() == 2, "late packet result ignored")
+
+
+func test_the_log_carries_the_editors_steps_and_the_builds_lines() -> void:
+	var packet := StubPacket.new()
+	var blender := StubBlender.new()
+	var runner := _pipeline(packet, blender)
+	var seen: Array = []
+	runner.log.connect(func(text: String, raw: bool) -> void: seen.append([text, raw]))
+	runner.run(_request())
+	packet.finished.emit(true, "wrote")
+	blender.log_line.emit("12:00:00 out hi")
+	blender.progress.emit("step", 0.5)
+	blender.finished.emit(false, "boom")
+	check(seen == [[PipelineRunner.PACKET_TEXT, false], ["12:00:00 out hi", true], ["step", false], ["boom", false]], "log %s" % [seen])
