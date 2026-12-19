@@ -9,27 +9,6 @@ texel it crosses, as a mip level would, and the normal map is renormalised after
 
 from __future__ import annotations
 
-import numpy as np
+from stb_plus.bake.ac_textures import NORMAL_SLOT, shrunk_slots
 
-from stb_plus.core import renormalise, shrink
-
-NORMAL_SLOT = "txNormal"
-"""The slot that holds a tangent-space normal map."""
-
-
-def shrunk_slots(baked: dict[str, np.ndarray], side: int) -> dict[str, np.ndarray]:
-    """Every slot of `baked` (square uint8 images) box-averaged to `side`, normals unit.
-
-    Slots already at `side` are returned as they are. Raises ValueError unless
-    `side` divides a slot's side.
-    """
-    shrunk = {}
-    for name, pixels in baked.items():
-        if pixels.shape[0] == side:
-            shrunk[name] = pixels
-            continue
-        small = shrink(pixels, side)
-        if name == NORMAL_SLOT:
-            small[:, :, :3] = renormalise(small)
-        shrunk[name] = small
-    return shrunk
+__all__ = ["NORMAL_SLOT", "shrunk_slots"]

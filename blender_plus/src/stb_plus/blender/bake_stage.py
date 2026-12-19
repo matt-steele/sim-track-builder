@@ -9,9 +9,10 @@ Three bakes, each a no-op when the scene has nothing for it:
   (`tag_low`) gets their surface as a tangent-space normal map, handed to the
   `txNormal` of the low object's kn5 material when the models are composed.
 
-Every bake's side is capped by the chosen preset's `bakeSidePx` (`capped_side`), so a
-cheaper preset ships smaller textures from the same scene. `values` is the build's
-shared results (`steps.BuildState.values`).
+Every bake keeps the scene's full resolution (`scene_side`): the chosen preset's
+`bakeSidePx` and the loader's largest side are applied only when the kn5's textures are
+written (`ac_slots`), so a cheaper preset ships smaller textures from the same scene.
+`values` is the build's shared results (`steps.BuildState.values`).
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from typing import Any
 import bpy
 import numpy as np
 
-from stb_plus.bake import capped_side, max_side
+from stb_plus.bake import ac_side, capped_side, max_side, scene_side
 from stb_plus.blender.bake import AO_SAMPLES, ATLAS_UV, bake_ao
 from stb_plus.blender.bake_normals import bake_high_to_low
 from stb_plus.blender.bake_scene import baking
@@ -34,7 +35,6 @@ from stb_plus.blender.objects import UV_LAYER
 from stb_plus.blender.pipeline import HIDDEN_IN_BAKE
 from stb_plus.blender.terrain import HORIZON_ROLE
 from stb_plus.build import ATLAS_PX
-from stb_plus.surface import shrunk_slots
 from stb_plus.terrain import TERRAIN_SHADER, baked_textures
 
 HIGH_TAG = "stb_bake_high"
@@ -70,8 +70,9 @@ def bake_road(values: dict[str, Any]) -> None:
     """Bakes AO into the road atlas, then the road material's graph to the kn5's slots.
 
     The physics road and kerbs are out of the way for the AO. The slots are baked at
-    the wear maps' side (the AO's for an unworn road), then shrunk by area to the
-    preset's cap (`shrunk_slots`), so painted lines survive a cheaper preset.
+    the wear maps' side (the AO's for an unworn road) and kept there in the scene; the
+    kn5 writer shrinks them by area to the preset's cap (`ac_slots`), so painted lines
+    survive a cheaper preset.
     """
     look = values["look"]
     hidden = [o for o in values["physics"] if o.get("stb_surface") in HIDDEN_IN_BAKE]
@@ -80,9 +81,12 @@ def bake_road(values: dict[str, Any]) -> None:
     side = ATLAS_PX if look.wear is None else look.wear.colour.shape[0]
     # why: baked straight at a smaller preset side, lines thinner than a texel are lost.
     baked = bake_slots(BakeTarget(values["road"], ATLAS_UV, side), ROAD_SHADER)
-    baked = shrunk_slots(baked, capped_side(side, bake_limit(values)))
-    values["look"] = replace(look, ao=ao, baked=baked)
-    values["bake"]["road"] = {"shader": ROAD_SHADER, "side": baked["txDiffuse"].shape[0]}
+    values["look"] = replace(look, ao=ao, baked=baked, texture_px=bake_limit(values))
+    values["bake"]["road"] = {
+        "shader": ROAD_SHADER,
+        "side": ac_side(side, bake_limit(values)),
+        "sceneSide": baked["txDiffuse"].shape[0],
+    }
 
 
 def bake_terrain_part(values: dict[str, Any]) -> None:
@@ -94,27 +98,29 @@ def bake_terrain_part(values: dict[str, Any]) -> None:
     objects = [o for o in values.get("terrain", []) if o.get("stb_role") != HORIZON_ROLE]
     if plan.terrain is None or not objects:
         return
-    # Step 1: the material's graph, baked at the mask and macro's side within the preset's cap.
+    # Step 1: the material's graph, baked at the mask and macro's full side.
     part = plan.terrain
     paint = part.paint
-    side = capped_side(part.paint_px, bake_limit(values))
+    side = scene_side(part.paint_px)
     baked = bake_terrain(objects, paint.material.samplers, side)
-    # Step 2: the baked mask and macro take the painted ones' place in the kn5's textures.
+    # Step 2: the baked mask and macro take the painted ones' place in the kn5's textures,
+    # reduced to the preset's cap.
     relief = paint.relief is not None
-    paint = replace(paint, textures=baked_textures(paint.textures, baked))
+    paint = replace(paint, textures=baked_textures(paint.textures, baked, bake_limit(values)))
     values["plan"] = replace(plan, terrain=replace(part, paint=paint))
     values["bake"]["terrain"] = {
         "shader": TERRAIN_SHADER,
-        "side": baked["txDiffuse"].shape[0],
+        "side": ac_side(baked["txDiffuse"].shape[0], bake_limit(values)),
+        "sceneSide": baked["txDiffuse"].shape[0],
         "reliefPx": part.relief_px if relief else None,
         "relief": RELIEF_AS_SHADE if relief else RELIEF_NONE,
     }
 
 
-def bake_tagged(limit: int | None = None) -> tuple[dict[str, np.ndarray], list[dict[str, Any]]]:
+def bake_tagged() -> tuple[dict[str, np.ndarray], list[dict[str, Any]]]:
     """Bakes every tagged low object's normal map; the maps by kn5 material, and a report.
 
-    Each map's side is its tag's, within `limit` (the preset's cap). A low object whose
+    Each map's side is its tag's, at the scene's full resolution. A low object whose
     high objects are gone, or whose kn5 material already has a map from another object,
     is reported with its `problem` and not baked.
     """
@@ -130,7 +136,7 @@ def bake_tagged(limit: int | None = None) -> tuple[dict[str, np.ndarray], list[d
             entry["problem"] = MATERIAL_TAKEN
         else:
             # why: one map per kn5 material; LODs drawn with it share this object's map.
-            target = BakeTarget([low], UV_LAYER, capped_side(int(low[SIDE_TAG]), limit))
+            target = BakeTarget([low], UV_LAYER, scene_side(int(low[SIDE_TAG])))
             baked = bake_high_to_low(high, target, float(low[REACH_TAG]))
             maps[material] = baked.normal
             entry |= {"side": baked.normal.shape[0], "coverage": round(baked.coverage, 4)}
@@ -144,4 +150,4 @@ def bake_all(values: dict[str, Any]) -> None:
     values["bake"] = {"limitPx": capped_side(max_side(), limit)}
     bake_road(values)
     bake_terrain_part(values)
-    values["normals"], values["bake"]["normals"] = bake_tagged(limit)
+    values["normals"], values["bake"]["normals"] = bake_tagged()

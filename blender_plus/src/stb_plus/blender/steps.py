@@ -36,7 +36,7 @@ from stb_plus.blender import (
     track_space,
 )
 from stb_plus.blender.bake_scene import add_sun
-from stb_plus.blender.bake_stage import bake_all
+from stb_plus.blender.bake_stage import bake_all, bake_limit
 from stb_plus.blender.game import GAME, realise_game
 from stb_plus.blender.game_read import game_models
 from stb_plus.blender.pipeline import (
@@ -204,7 +204,8 @@ def _compose(state: BuildState) -> None:
     maps = values.get("normals", {})
     if maps:
         pairs = [(model.file, model.kn5) for model in composed.models]
-        models, values["bake"]["normalsInKn5"] = models_with_normals(pairs, maps)
+        limit = bake_limit(values)
+        models, values["bake"]["normalsInKn5"] = models_with_normals(pairs, maps, limit)
         composed = composed.with_models(models)
     values["composed"] = composed
 

@@ -24,6 +24,7 @@ from typing import Any
 
 import numpy as np
 
+from stb_plus.bake.ac_textures import ac_slots
 from stb_plus.build.markings import Markings
 from stb_plus.build.road import RoadGrid
 from stb_plus.build.road_atlas import ATLAS_PX, RoadAtlas, road_atlas
@@ -106,12 +107,15 @@ class RoadLook:
     unworn road (flat normal and maps). `baked` holds the road material's node graph
     baked to its slots (uint8 images by sampler, first row v = 0; `txDiffuse` with
     its alpha): when present the textures are these, not composed from `ao` and `wear`.
+    `baked` is at the scene's full resolution; `texture_px` is the preset's largest
+    side for the kn5 (None: only the loader's), applied when the textures are written.
     """
 
     pack: StylePack
     ao: np.ndarray | None = None
     wear: WearMaps | None = None
     baked: dict[str, np.ndarray] | None = None
+    texture_px: int | None = None
 
 
 def default_look() -> RoadLook:
@@ -228,7 +232,8 @@ def _composed_textures(look: RoadLook) -> dict[str, bytes]:
 
 def _baked_textures(look: RoadLook) -> dict[str, bytes]:
     """The three atlas textures from the baked slots; an unworn road keeps one-block maps."""
-    baked = look.baked or {}
+    # Step 1: the scene's full-resolution slots, reduced to what the kn5 may hold.
+    baked = ac_slots(look.baked, look.texture_px) if look.baked else {}
     diffuse = encode_dds(baked["txDiffuse"], "BC3")
     if look.wear is None:
         return {
