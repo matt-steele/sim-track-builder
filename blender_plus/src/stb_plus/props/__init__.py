@@ -1,42 +1,30 @@
-"""Trackside props: library models placed by real-track rules on the built ground (T-57).
+"""Trackside props: library models standing where the editor's Decor list puts them (T-57, T-273).
 
 Public entry point of the `props` category; no Blender dependency, and nothing
-from `build`, so the build can call it. Rules come from `props/placement.json`
-(docs/reference/TRACKSIDE.md section 5): a start gantry over the start line,
-braking boards counting down to slow corners, marshal posts round the lap with cones,
-grandstands and light poles on the main straight, Tecpro and hoardings on the
-outside of corners. Every prop is fitted by probing the built meshes with the
-scatter's probe, behind the barriers and never over a drivable or run-off surface.
+from `build`, so the build can call it. The contract's `decor` array is the only
+source of placement: each item whose kind has library art (grandstand, start gantry,
+marshal post, cone, light pole) is drawn with its model, turned and sized to the item,
+and the editor's drawn box for it is hidden. Kinds with no library art, and every sign,
+stay as the editor drew them.
 """
 
-from stb_plus.props.check import props_problems
-from stb_plus.props.config import PLACEMENT_FILE, PropsConfigError, PropSettings, load_settings
+from stb_plus.props.decor import KIND_MODELS, decor_placement
 from stb_plus.props.fit import Footprint
 from stb_plus.props.meshes import PropsMesh, UvLayout, merge_props
-from stb_plus.props.place import PlacedProp, Placement, Sites, place_props
-from stb_plus.props.run import PropsBuild, build_props, footprints
-from stb_plus.props.track import LEFT, RIGHT, Corner, Track, track_from
+from stb_plus.props.placed import GANTRY_RULE, MARSHAL_RULE, PlacedProp, Placement
+from stb_plus.props.run import PropsBuild, build_props
 
 __all__ = [
-    "LEFT",
-    "PLACEMENT_FILE",
-    "RIGHT",
-    "Corner",
+    "GANTRY_RULE",
+    "KIND_MODELS",
+    "MARSHAL_RULE",
     "Footprint",
     "PlacedProp",
     "Placement",
-    "PropSettings",
     "PropsBuild",
-    "PropsConfigError",
     "PropsMesh",
-    "Sites",
-    "Track",
     "UvLayout",
     "build_props",
-    "footprints",
-    "load_settings",
+    "decor_placement",
     "merge_props",
-    "place_props",
-    "props_problems",
-    "track_from",
 ]

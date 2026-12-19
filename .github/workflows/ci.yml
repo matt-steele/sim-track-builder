@@ -10,8 +10,8 @@ on:
     branches: [main]
 
 # A new push to a pull request replaces that PR's run. Runs on main are never cancelled
-# or queued behind each other (each gets its own group): they produce the macOS builds
-# and the caches every branch starts from, and merges land faster than a run finishes.
+# or queued behind each other (each gets its own group): they produce
+# the caches every branch starts from, and merges land faster than a run finishes.
 concurrency:
   group: ci-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true

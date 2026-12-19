@@ -1,6 +1,4 @@
-"""Placed props merged into kn5-ready meshes, and the overhead output check (T-57; FR-25, FR-13)."""
-
-from dataclasses import replace
+"""Placed props merged into kn5-ready meshes, and the overhead output check (T-57, T-273)."""
 
 import numpy as np
 import pytest
@@ -8,16 +6,8 @@ import pytest
 from props_oval import document as oval_document
 from props_oval import oval_site, rows
 from stb_plus.library import LOW_SUFFIX, PROPS_GROUP, STRUCTURES_GROUP, build_model
-from stb_plus.props import (
-    PlacedProp,
-    UvLayout,
-    build_props,
-    footprints,
-    merge_props,
-    props_problems,
-)
-from stb_plus.props.check import inside_boards, surface_points
-from stb_plus.props.fit import Footprint
+from stb_plus.props import PlacedProp, UvLayout, build_props, merge_props
+from stb_plus.props.check import props_problems, props_warnings, surface_points
 from stb_plus.props.meshes import batches, in_cell, joined, placed_mesh, variants
 
 
@@ -28,7 +18,13 @@ def oval_props():
 
 def test_build_props_places_merges_and_passes_its_check():
     built = oval_props()
-    assert built.placement.counts()["marshal_post"] == 6
+    assert built.placement.counts() == {
+        "gantry": 1,
+        "marshalPost": 3,
+        "cone": 1,
+        "lightPole": 1,
+        "grandstand": 1,
+    }
     groups = {m.group for m in built.meshes}
     assert groups == {
         PROPS_GROUP,
@@ -39,14 +35,6 @@ def test_build_props_places_merges_and_passes_its_check():
     assert len({m.name for m in built.meshes}) == len(built.meshes)
     assert built.problems() == []
     assert all(m.material in built.catalogue.materials for m in built.meshes)
-
-
-def test_footprints_are_the_models_plan_bounds():
-    found = footprints()
-    post = found["marshal_post"]
-    low, high = build_model("marshal_post").bounds()
-    assert (post.min_x, post.max_z) == (pytest.approx(low[0]), pytest.approx(high[2]))
-    assert found["grandstand"].max_z > 5.0  # rows rise backwards, away from the road
 
 
 def test_a_placed_mesh_turns_like_the_footprint_and_tiles_its_uvs():
@@ -66,10 +54,10 @@ def test_a_placed_mesh_turns_like_the_footprint_and_tiles_its_uvs():
 
 def test_merging_keys_by_group_chunk_and_material_and_builds_the_gantry_to_span():
     props = [
-        PlacedProp("marshal_post", "marshal_post", np.zeros(3), 0.0, 10.0),
-        PlacedProp("marshal_post", "marshal_post", np.array([5.0, 0.0, 0.0]), 0.0, 20.0),
-        PlacedProp("marshal_post", "marshal_post", np.zeros(3), 0.0, 900.0),
-        PlacedProp("start_gantry", "start_gantry", np.zeros(3), 0.0, 0.0, 30.0),
+        PlacedProp("marshalPost", "marshal_post", np.zeros(3), 0.0, 10.0),
+        PlacedProp("marshalPost", "marshal_post", np.array([5.0, 0.0, 0.0]), 0.0, 20.0),
+        PlacedProp("marshalPost", "marshal_post", np.zeros(3), 0.0, 900.0),
+        PlacedProp("gantry", "start_gantry", np.zeros(3), 0.0, 0.0, 30.0),
     ]
     meshes = merge_props(props, 400.0, UvLayout(lambda _: 1.0))
     names = [m.name for m in meshes]
@@ -101,7 +89,7 @@ def test_big_merges_split_between_meshes():
     assert max(len(m.positions) for m in split) <= 0xFFFF
 
 
-def test_the_check_fails_props_low_over_keep_out_but_not_high_ones():
+def test_the_check_warns_of_props_low_over_keep_out_but_not_high_ones():
     site = oval_site()
     cone = build_model("cone").meshes[0]
     on_road = PlacedProp("cone", "cone", np.array([100.0, 0.0, -100.0]), 0.0, 0.0)
@@ -111,12 +99,22 @@ def test_the_check_fails_props_low_over_keep_out_but_not_high_ones():
         joined(n, "g", "m", [placed_mesh(cone, p, UvLayout(lambda _: 1.0))])
         for n, p in (("road", on_road), ("high", high), ("clear", clear))
     ]
-    problems = props_problems(meshes, site.keepout, 4.5)
-    assert len(problems) == 1
-    assert problems[0].startswith("props mesh road:")
+    warnings = props_warnings(meshes, site.keepout)
+    assert len(warnings) == 1
+    assert warnings[0].startswith("props mesh road:")
+    assert props_problems(meshes) == []
     big = joined("big", "g", "m", [cone] * (0xFFFF // len(cone.positions) + 1))
-    assert "vertices" in props_problems([big], site.keepout, 4.5)[-1]
+    assert "vertices" in props_problems([big])[-1]
     assert len(surface_points(meshes[0])) == len(cone.positions) + 4 * len(cone.triangles)
+
+
+def test_a_stretched_prop_is_scaled_before_it_is_turned_and_moved():
+    mesh = build_model("cone").meshes[0]
+    prop = PlacedProp("cone", "cone", np.array([1.0, 0.0, 0.0]), 0.0, 0.0, scale=(2.0, 3.0, 4.0))
+    moved = placed_mesh(mesh, prop, UvLayout(lambda _: 1.0))
+    assert np.ptp(moved.positions[:, 0]) == pytest.approx(2.0 * np.ptp(mesh.positions[:, 0]))
+    assert np.ptp(moved.positions[:, 1]) == pytest.approx(3.0 * np.ptp(mesh.positions[:, 1]))
+    assert np.ptp(moved.positions[:, 2]) == pytest.approx(4.0 * np.ptp(mesh.positions[:, 2]))
 
 
 def test_panel_uvs_go_into_the_props_atlas_cell_and_wrap():
@@ -128,39 +126,11 @@ def test_panel_uvs_go_into_the_props_atlas_cell_and_wrap():
     assert cell[1] == pytest.approx([(2 - 0.01) / 4, (2 - 0.01) / 8])
     np.testing.assert_allclose(in_cell(uvs, (4, 8), 37), cell)
     sign = next(m for m in build_model("marshal_post").meshes if m.uv_space == "panel")
-    prop = PlacedProp("marshal_post", "marshal_post", np.zeros(3), 0.0, 0.0, variant=2)
+    prop = PlacedProp("marshalPost", "marshal_post", np.zeros(3), 0.0, 0.0, variant=2)
     moved = placed_mesh(sign, prop, UvLayout(lambda _: 1.0, lambda _: (4, 8)))
     assert moved.uvs[:, 0].min() > 0.5
     assert moved.uvs[:, 0].max() < 0.75
     assert moved.uvs[:, 1].max() < 1 / 8
-
-
-def test_only_a_board_may_stand_low_over_run_off():
-    # T-107: run-off is keep-out, but boards (and only they) may stand on it.
-    full, verge = oval_site().keepout, oval_site(verge=True).keepout
-    cone = build_model("cone").meshes[0]
-    board = build_model("distance_board_100").meshes[0]
-    on_runoff = np.array([200.0, 0.0, -110.0])
-    pieces = [
-        ("cone", PlacedProp("cone", "cone", np.array([250.0, 0.0, -110.0]), 0.0, 0.0), cone),
-        ("board", PlacedProp("braking_board", "distance_board_100", on_runoff, 0.0, 0.0), board),
-        (
-            "road",
-            PlacedProp("braking_board", "distance_board_100", np.array([200.0, 0, -100]), 0.0, 0.0),
-            board,
-        ),
-    ]
-    props = [replace(p, feet=(Footprint(-0.9, 0.9, -0.25, 0.25),)) for _, p, _ in pieces]
-    layout = UvLayout(lambda _: 1.0)
-    meshes = [
-        joined(n, "g", "m", [placed_mesh(m, p, layout)])
-        for (n, _, m), p in zip(pieces, props, strict=True)
-    ]
-    problems = props_problems(meshes, full, 4.5, (verge, props))
-    assert [p.split(":")[0] for p in problems] == ["props mesh cone", "props mesh road"]
-    assert inside_boards(
-        np.array([[200.0, 0.5, -110.0], [210.0, 0.5, -110.0]]), props
-    ).tolist() == [True, False]
 
 
 def _near_sign_plane(model, sign):
