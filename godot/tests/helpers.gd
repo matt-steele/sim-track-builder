@@ -82,9 +82,11 @@ static func placed_stadium() -> TrackSession:
 	return s
 
 
-## Presses or releases a toggle button the way a click would. Godot 4.8 no longer emits `toggled`
-## when `button_pressed` is set on a disabled button, so a button a panel has not yet enabled is
-## enabled first; the panels' own refresh puts it back as it should be.
-static func press(button: Button, on: bool) -> void:
-	button.disabled = false
+## Presses or releases a toggle button the way a click would and returns whether it could. A
+## disabled button is left alone and false is returned, because a user could not press it either
+## (Godot 4.8 also stopped emitting `toggled` for a disabled button); callers `check` the result.
+static func press(button: Button, on: bool) -> bool:
+	if button.disabled:
+		return false
 	button.button_pressed = on
+	return true

@@ -2,21 +2,16 @@
 
 **Done when:** the editor runs on Godot 4.8 with full unit, smoke and visual gates green, and the viewer shares the editor's Godot download
 
-**Status:** <in progress | merged (PRs #N, #N)>: write "merged" in the slice's last PR, so no docs PR follows the merge
+**Status:** merged (PR #534)
 
 ## What exists now
 
-<A few lines a later thread needs: what the feature does, where the code lives
-(modules, scripts, tests), and how it is saved or exported.>
+- `scripts/godot/pins.env` pins Godot 4.8 once. The editor, the runtime add-on (`stbg_runtime`) and the viewer all use it; the `GODOT_RUNTIME_*` pins are gone, and the `runtime` track name in `scripts/lib/release.sh` and `fetch-godot.sh` now means the same Godot.
+- The extension stays on the `api-4-7` feature: godot-rust 0.5.6 has no `api-4-8`, and a 4.7-API extension loads on 4.8.
+- Godot 4.8 does not emit `toggled` when `button_pressed` is set on a disabled button. Six panel tests relied on that. `Helpers.press` (`godot/tests/helpers.gd`) now presses a button only if it is enabled and returns whether it could; the panel tests call `refresh()` first and `check` the result.
+- Matt's PC launcher `launch_editor.ps1` (project files, `machine/dev-launchers/`) reads the pin and downloads 4.8 on first run; `scripts/windows/launch-viewer.ps1` does the same from the repository.
 
 ## Follow-ups
 
-- <Anything left open, or "None".>
-
-## Result (PR #534)
-
-- Editor pin moved 4.7.2 to 4.8 in `scripts/godot/pins.env`; one pin now serves the editor, the runtime add-on and the viewer (`GODOT_RUNTIME_*` removed; `runtime` stays as a track name that means the same Godot).
-- Godot 4.8 no longer emits `toggled` when `button_pressed` is set on a disabled button; six panel tests relied on it. They now use `Helpers.press`.
-- The extension stays on `api-4-7`: godot-rust 0.5.6 has no `api-4-8`. Revisit when it does.
-- Matt's PC launchers (`launch_editor.ps1`, in the project files) now read the pin and download 4.8 on first run.
-- Status: merged after review; no follow-ups.
+- macOS: 4.8 ships separate arm64 and Intel zips instead of one universal zip, so the pin is now Apple silicon only and an Intel Mac cannot run the editor release. macOS jobs do not run on pull requests, so check the first run on main. See `decisions/dev-tooling-macos-pin-is-apple-silicon-only.md`.
+- Move the extension to `api-4-8` when godot-rust offers it.
