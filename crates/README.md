@@ -9,6 +9,7 @@ The Rust side lives here, as a Cargo workspace rooted at the repository's `Cargo
 | `stb-core` | Engine-free core: track geometry, meshes and the AC1 writers (`.kn5`, `.ai`, `.ini`, DDS). No Godot dependency. |
 | `stb-cli` | The `stb-export` command-line exporter, for tests and batch rebuilds. |
 | `stb-validate` | The `stb-validate` checker: re-reads an exported track folder and reports what AC and Formula Libre would reject. Runs in CI on every PR. |
+| `stb-stbg` | The `.stbg` format (Godot-native output for Formula Libre, spec in `docs/stbg/`): manifest types, chunk grid and `WorldOrigin`, instance buffers, and the `stbg-check` checker (exit codes 0, 1, 2). Engine-free; the Godot plus tool (STBG-22) builds on it. |
 | `stb-godot` | The thin godot-rust (gdext) extension the Godot app loads. `session/` is the engine-free, unit-tested editing session; `lib.rs` and `glue.rs` only convert types and are covered by the GDScript tests. |
 
 In `stb-core`, `layout` builds element layouts and `editor` is the top-down editor's model (edits, undo, field descriptions, `.stbtrack` files, presets), so the Godot UI holds no editing logic or limits of its own.
