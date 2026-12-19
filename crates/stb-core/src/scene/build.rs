@@ -218,6 +218,20 @@ fn road_markers(line: &Centreline, spec: &SceneSpec) -> Vec<Node> {
     }
 }
 
+/// The timing gates: a point-to-point road is timed from its start gate to its finish gate
+/// (T-071), a lap by its timing line and sector lines.
+fn timing_markers(line: &Centreline, spec: &SceneSpec, sector_m: &[f64]) -> Vec<Node> {
+    match spec.ends {
+        Some(ends) => ab_gates(line, ends, MARKER_MATERIAL_INDEX),
+        None => timing_gates(
+            line,
+            spec.timing_start * line.length(),
+            sector_m,
+            MARKER_MATERIAL_INDEX,
+        ),
+    }
+}
+
 /// Builds the `.kn5` for a track: road, grass and pit lane meshes named for AC's
 /// surface lookup, the grid, pit, hotlap and timing dummies, then the walls and trees.
 ///
@@ -247,16 +261,7 @@ pub fn build_scene(
     root.children.extend(ground_nodes(line, spec, &layout)?);
     // The markers go after the ground, with the boxes on the pit lane if there is one.
     let mut markers = road_markers(line, spec);
-    // A point-to-point road is timed from its start gate to its finish gate (T-071).
-    markers.extend(match spec.ends {
-        Some(ends) => ab_gates(line, ends, MARKER_MATERIAL_INDEX),
-        None => timing_gates(
-            line,
-            spec.timing_start * line.length(),
-            &sector_m,
-            MARKER_MATERIAL_INDEX,
-        ),
-    });
+    markers.extend(timing_markers(line, spec, &sector_m));
     // Spawns stand a set height above the ground just built, not on the centreline's idea of it.
     let ground = ground_probe(&root.children);
     stand_spawns(&mut markers, &ground, SPAWN_CLEARANCE_M);

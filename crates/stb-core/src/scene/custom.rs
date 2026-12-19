@@ -39,7 +39,7 @@ pub(super) fn image_material(kn5: &mut Kn5, name: &str, image: &Image) -> i32 {
         data: encode_dds(image),
     });
     let mut m = material(&GRASS_LOOK, Some(&texture));
-    m.name = name.to_owned();
+    name.clone_into(&mut m.name);
     kn5.materials.push(m);
     (kn5.materials.len() - 1) as i32
 }

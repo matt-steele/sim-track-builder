@@ -10,6 +10,7 @@ use super::{Session, describe_error};
 
 /// One decor item for the map and the inspector.
 #[derive(Debug, Clone, PartialEq)]
+#[allow(clippy::struct_excessive_bools)] // A plain view of flags the inspector shows; the bridge copies each.
 pub struct StructureView {
     /// The structure's id.
     pub id: String,
