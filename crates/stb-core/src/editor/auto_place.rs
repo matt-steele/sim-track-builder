@@ -72,12 +72,15 @@ impl Editor {
     }
 
     /// The straight holding the start line as (start, end) distances: the chosen start
-    /// straight, else the start line alone.
+    /// straight, else the element the start line lies on (automatic placement).
     fn main_straight(&self) -> (f64, f64) {
-        self.start_straight().map_or_else(
-            || (self.start_line_s(), self.start_line_s()),
-            |(start, length)| (start, start + length),
-        )
+        if let Some((start, length)) = self.start_straight() {
+            return (start, start + length);
+        }
+        let layout = self.layout();
+        let element = layout.track_at(self.start_line_s()).element;
+        let start = layout.element_starts.get(element).copied().unwrap_or(0.0);
+        (start, start + layout.element_length_m(element))
     }
 
     /// The ground Auto-place places on: kerbs, pit lane, areas and walls as they stand.

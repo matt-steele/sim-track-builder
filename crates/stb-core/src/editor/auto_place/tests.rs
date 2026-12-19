@@ -161,3 +161,11 @@ fn a_chosen_start_straight_is_the_main_straight_and_a_pit_lane_sets_the_pit_side
     let side = ed.document().pit_lane().unwrap().anchor.at.side;
     assert_eq!(ed.pit_side(), side);
 }
+
+#[test]
+fn a_track_with_no_chosen_start_straight_gets_poles_on_the_start_element() {
+    let ed = editor();
+    let plan = ed.auto_place_plan(&[DecorCategory::Lighting], 0).unwrap();
+    assert!(!plan.add.is_empty());
+    assert!(plan.add.iter().all(|s| s.kind == StructureKind::LightPole));
+}
