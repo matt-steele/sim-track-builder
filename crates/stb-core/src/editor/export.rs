@@ -13,7 +13,7 @@ use crate::export::{ExportError, ExportSpec, build_track_files_with_macro, road_
 use crate::ground::{AreaOutline, clearance, ground_mesh_around, outline};
 use crate::kerb::KerbBands;
 use crate::pit::Side;
-use crate::pit::{PitExportError, pit_export, pit_lane_scene};
+use crate::pit::{PitExportError, PitShape, pit_export, pit_lane_scene};
 use crate::scene::{GroundScene, MarkerLayout, PitScene, outer_edges, tree_atlas_dds};
 use crate::surface::RoadSurface;
 use crate::track::{Centreline, Frame, ThinSpec};
@@ -190,6 +190,13 @@ impl Editor {
     /// the lane does not build or cannot be exported (the map says why).
     #[must_use]
     pub fn pit_scene(&self) -> Option<PitScene> {
+        self.pit_scene_and_shape().map(|(scene, _)| scene)
+    }
+
+    /// [`Self::pit_scene`] with the built lane it was made from (its box distances and
+    /// speed limit), for the camera's pit paths (STBG-24).
+    #[must_use]
+    pub(super) fn pit_scene_and_shape(&self) -> Option<(PitScene, PitShape)> {
         let spec = self.document().pit_lane()?;
         let shape = self.pit_shape()?.ok()?;
         let surface = self.road_surface().ok()?;
@@ -197,7 +204,8 @@ impl Editor {
             layout: self.layout(),
             surface: &surface,
         };
-        pit_lane_scene(spec, &shape, &ground).ok()
+        let scene = pit_lane_scene(spec, &shape, &ground).ok()?;
+        Some((scene, shape))
     }
 
     /// `spec` with the track's drivable off-track areas, if it has any: their solved

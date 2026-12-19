@@ -140,3 +140,69 @@ func test_refresh_follows_an_edited_track() -> void:
 	s.set_closed(false)
 	mode.refresh(s)
 	check(mode.active and not mode.camera.looping, "an open track does not wrap")
+
+
+## The stadium with 1 km straights and a pit lane beside the first.
+func _pit_session() -> TrackSession:
+	var s := Helpers.stadium()
+	s.set_field(0, "lengthM", 1000.0)
+	s.set_field(2, "lengthM", 1000.0)
+	s.add_pit_lane(0)
+	return s
+
+
+func test_the_pit_routes_are_offered_and_reachable() -> void:
+	var mode: RefCounted = DriveMode.new()
+	add(mode.bar)
+	var s := _pit_session()
+	check(mode.start(s) and mode.path_id == "race", "starts on the racing line")
+	check(mode.bar.path_menu.visible and mode.bar.path_menu.item_count == 3, "three routes in the menu")
+	check(not mode.bar.next_box.visible, "no box buttons on the line")
+	var line_length: float = mode.camera.length
+	check(mode.set_path("pit") and mode.path_id == "pit", "the pit lane")
+	check(mode.camera.length < line_length and not mode.camera.looping and mode.camera.s == 0.0, "an open, shorter route")
+	check(mode.bar.next_box.visible and mode.bar.prev_box.visible, "box buttons show")
+	check(mode.camera.speed_kmh == mode.PIT_SPEED_KMH, "the lane is driven slower")
+	check(not mode.set_path("nope") and mode.path_id == "pit", "an unknown route is refused")
+	check(mode.next_path() == "run", "P goes on to the run")
+	check(mode.next_path() == "race", "and round to the line")
+	check(mode.camera.speed_kmh == DriveCamera.DEFAULT_SPEED_KMH, "the line keeps its own speed")
+
+
+func test_box_jumps_move_between_boxes() -> void:
+	var mode: RefCounted = DriveMode.new()
+	add(mode.bar)
+	mode.start(_pit_session())
+	check(not mode.jump_box(true), "no boxes on the racing line")
+	mode.set_path("pit")
+	check(mode.jump_box(true), "to the first box")
+	var first: float = mode.camera.s
+	check(mode.jump_box(true) and mode.camera.s > first, "to the next")
+	check(mode.jump_box(false) and is_equal_approx(mode.camera.s, first), "and back")
+	check(not mode.jump_box(false), "none before the first")
+	mode.camera.s = 0.0
+	check(mode.handle_input(_key(KEY_B)) and mode.camera.s > 0.0, "B jumps forward")
+	var at: float = mode.camera.s
+	check(mode.handle_input(_key(KEY_B, true)) and mode.camera.s <= at, "Shift+B jumps back, or stays at the first box")
+	check(mode.handle_input(_key(KEY_P)) and mode.path_id == "run", "P picks the next route")
+	mode.bar.box_jumped.emit(true)
+	mode.bar.path_selected.emit("race")
+	check(mode.path_id == "race", "the menu picks a route")
+
+
+func test_a_pit_route_that_goes_falls_back_to_the_line() -> void:
+	var mode: RefCounted = DriveMode.new()
+	add(mode.bar)
+	var s := _pit_session()
+	mode.start(s)
+	mode.set_path("pit")
+	s.remove_pit_lane()
+	mode.refresh(s)
+	check(mode.active and mode.path_id == "race" and not mode.bar.path_menu.visible, "back on the line")
+	var again: RefCounted = DriveMode.new()
+	add(again.bar)
+	again.start(_pit_session())
+	again.set_path("run")
+	again.stop()
+	again.start(_pit_session())
+	check(again.path_id == "race" and again.camera.s == 0.0, "a new drive starts on the line")

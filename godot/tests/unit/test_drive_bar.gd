@@ -62,3 +62,42 @@ func test_speed_is_shown_in_the_chosen_units() -> void:
 	bar.speed_box.value = 62.0
 	check_near(seen[0], 62.0 / Units.MPH_PER_KMH, "reported in km/h")
 	Units.current = before
+
+
+## Two routes' menu entries, as the session lists them.
+const KINDS := [{"id": "race", "label": "Racing line"}, {"id": "pit", "label": "Pit lane"}]
+## A pit lane's markers: its entry, two boxes and its exit.
+const MARKERS := [
+	{"s": 0.0, "kind": "pit_entry", "label": "Entry", "pit": true},
+	{"s": 100.0, "kind": "box", "label": "1", "pit": true},
+	{"s": 200.0, "kind": "box", "label": "2", "pit": true},
+	{"s": 300.0, "kind": "pit_exit", "label": "Exit", "pit": true},
+]
+
+
+func test_the_route_menu_lists_routes_and_reports_a_choice() -> void:
+	var bar: PanelContainer = add(DriveBar.new())
+	check(not bar.path_menu.visible, "hidden until routes are shown")
+	bar.show_paths([KINDS[0]], "race")
+	check(not bar.path_menu.visible, "one route needs no menu")
+	bar.show_paths(KINDS, "pit")
+	check(bar.path_menu.visible and bar.path_title.visible and bar.path_menu.item_count == 2, "two routes")
+	check(bar.path_menu.selected == 1, "the current route is selected")
+	var seen := []
+	bar.path_selected.connect(func(id: String) -> void: seen.append(id))
+	bar.path_menu.item_selected.emit(0)
+	check(seen == ["race"], "reported by id: %s" % [seen])
+
+
+func test_markers_show_on_the_bar_and_boxes_enable_the_jump_buttons() -> void:
+	var bar: PanelContainer = add(DriveBar.new())
+	bar.show_markers(MARKERS, 300.0)
+	check(bar.ticks.markers.size() == 4 and bar.ticks.length == 300.0, "ticks take the markers")
+	check(bar.prev_box.visible and bar.next_box.visible, "box buttons show")
+	var seen := []
+	bar.box_jumped.connect(func(forward: bool) -> void: seen.append(forward))
+	bar.next_box.pressed.emit()
+	bar.prev_box.pressed.emit()
+	check(seen == [true, false], "box jumps reported: %s" % [seen])
+	bar.show_markers([MARKERS[0]], 300.0)
+	check(not bar.next_box.visible, "no boxes, no buttons")
