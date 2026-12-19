@@ -27,3 +27,11 @@ const COMPATIBILITY_RENDERER := "gl_compatibility"
 func test_2d_msaa_is_off_on_the_compatibility_renderer() -> void:
 	check(ProjectSettings.get_setting("rendering/renderer/rendering_method") == COMPATIBILITY_RENDERER, "renderer")
 	check(int(ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_2d")) == MSAA_OFF, "msaa on")
+
+
+## The branded boot splash replaces the default Godot logo on launch.
+func test_boot_splash_is_branded_and_shown() -> void:
+	check(ProjectSettings.get_setting("application/boot_splash/show_image"), "splash hidden")
+	var path := str(ProjectSettings.get_setting("application/boot_splash/image"))
+	check(path != "", "splash image unset")
+	check(FileAccess.file_exists(path), "splash image missing: %s" % path)
