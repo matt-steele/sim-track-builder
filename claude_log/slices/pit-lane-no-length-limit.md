@@ -2,13 +2,14 @@
 
 **Done when:** A pit lane of any length on any straight shows no length warning
 
-**Status:** <in progress | merged (PRs #N, #N)>: write "merged" in the slice's last PR, so no docs PR follows the merge
+**Status:** merged (PR #486)
 
 ## What exists now
 
-<A few lines a later thread needs: what the feature does, where the code lives
-(modules, scripts, tests), and how it is saved or exported.>
+The `ShortStraight` pit warning and `pit/short_straight.rs` are removed, so a pit lane
+may be any length whatever the straight it starts on. A new lane is still fitted to its
+straight when added (`pit::fitted`, the squeeze). Test: `editor/pit_state/tests.rs`.
 
 ## Follow-ups
 
-- <Anything left open, or "None".>
+- None.
