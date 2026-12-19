@@ -266,6 +266,8 @@ def record(pack: Path, shapes: dict[str, Shape], work: Path) -> None:
     used |= {c["texture"]: sorted({m["asset"] for m in c["models"]}) for c in recipe["cards"]}
     used |= {c["normal"]: used[c["texture"]] for c in recipe["cards"] if c.get("normal")}
     for texture in manifest["textures"]:
+        if texture["role"] not in used:
+            continue  # why: the decal atlas is drawn by build_decal_atlas.py, not from scans.
         texture["sha256"] = sha256((pack / texture["file"]).read_bytes())
         texture["source"] = texture_source([sources[a] for a in used[texture["role"]]])
     (pack / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
