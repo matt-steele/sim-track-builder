@@ -242,3 +242,22 @@ fn load_reports_when_a_broken_file_cannot_be_moved() {
     let (_, note) = PresetLibrary::load(&path);
     assert!(note.expect("a reason").contains("could not be set aside"));
 }
+
+#[test]
+fn save_reports_a_file_it_cannot_replace() {
+    let dir = folder();
+    // A folder sits where the file should go, so the final rename fails.
+    let path = dir.path().join("presets.json");
+    fs::create_dir(&path).unwrap();
+    fs::write(path.join("x"), "x").unwrap();
+    assert!(
+        PresetLibrary::default()
+            .save(&path)
+            .unwrap_err()
+            .contains("could not save")
+    );
+    // And a scratch file that cannot be written.
+    fs::remove_file(with_suffix(&path, TEMP_SUFFIX)).unwrap();
+    fs::create_dir(with_suffix(&path, TEMP_SUFFIX)).unwrap();
+    assert!(PresetLibrary::default().save(&path).is_err());
+}

@@ -277,14 +277,18 @@ impl PresetLibrary {
     /// A sentence for the user when the file cannot be written.
     pub fn save(&self, path: &Path) -> Result<(), String> {
         let text = self.to_json()?;
-        let failed = |e: std::io::Error| format!("could not save the presets: {e}");
         if let Some(folder) = path.parent() {
-            fs::create_dir_all(folder).map_err(failed)?;
+            fs::create_dir_all(folder).map_err(save_error)?;
         }
         let scratch = with_suffix(path, TEMP_SUFFIX);
-        fs::write(&scratch, text).map_err(failed)?;
-        fs::rename(&scratch, path).map_err(failed)
+        fs::write(&scratch, text).map_err(save_error)?;
+        fs::rename(&scratch, path).map_err(save_error)
     }
+}
+
+/// A file error as the sentence shown when the presets cannot be saved.
+fn save_error(error: std::io::Error) -> String {
+    format!("could not save the presets: {error}")
 }
 
 /// `path` with `suffix` added after its whole name (`presets.json.bad`).
