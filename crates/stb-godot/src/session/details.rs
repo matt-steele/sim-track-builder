@@ -5,6 +5,8 @@ use stb_core::details::{
     BOUNDARY_WALL_KEY, DETAIL_FIELDS, EXPORT_FOLDER_KEY, EXPORT_ID_KEY, SWITCH_OFF, SWITCH_ON,
 };
 
+use stb_core::performance::{PERFORMANCE_PRESET_KEY, PRESET_NAMES};
+
 use super::{Session, describe_error};
 
 /// One text field of the details group, with its value now.
@@ -64,6 +66,27 @@ impl Session {
     pub fn set_boundary_wall(&mut self, on: bool) -> Result<(), String> {
         let text = if on { SWITCH_ON } else { SWITCH_OFF };
         self.set_track_detail(BOUNDARY_WALL_KEY, text)
+    }
+
+    /// The performance preset names the export can be built for, lightest first.
+    #[must_use]
+    pub fn performance_presets(&self) -> Vec<&'static str> {
+        PRESET_NAMES.to_vec()
+    }
+
+    /// The performance preset the export is built for now.
+    #[must_use]
+    pub fn performance_preset(&self) -> String {
+        let details = self.editor.document().details();
+        details.get(PERFORMANCE_PRESET_KEY).unwrap_or_default()
+    }
+
+    /// Picks the performance preset; one undo step.
+    ///
+    /// # Errors
+    /// The reason, as text for the UI.
+    pub fn set_performance_preset(&mut self, name: &str) -> Result<(), String> {
+        self.set_track_detail(PERFORMANCE_PRESET_KEY, name)
     }
 
     /// The track id and folder the track's last export used, saved with the track

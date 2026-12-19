@@ -55,6 +55,28 @@ impl TrackSession {
         outcome(self.session.set_boundary_wall(on))
     }
 
+    /// The performance preset names, lightest first.
+    #[func]
+    fn performance_presets(&self) -> PackedStringArray {
+        self.session
+            .performance_presets()
+            .into_iter()
+            .map(GString::from)
+            .collect()
+    }
+
+    /// The performance preset the export is built for.
+    #[func]
+    fn performance_preset(&self) -> GString {
+        GString::from(&self.session.performance_preset())
+    }
+
+    /// Picks the performance preset. Returns an empty string, or the reason it was refused.
+    #[func]
+    fn set_performance_preset(&mut self, name: GString) -> GString {
+        outcome(self.session.set_performance_preset(&name.to_string()))
+    }
+
     /// The track id and folder the last export used, as `{id, folder}`; each is
     /// empty before the first export.
     #[func]

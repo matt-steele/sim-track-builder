@@ -85,3 +85,17 @@ fn the_boundary_wall_is_on_until_switched_off_and_undoes() {
     assert!(s.undo());
     assert!(s.boundary_wall());
 }
+
+#[test]
+fn the_performance_preset_is_high_until_picked_and_undoes() {
+    let mut s = stadium();
+    assert_eq!(s.performance_presets(), ["low", "medium", "high"]);
+    assert_eq!(s.performance_preset(), "high");
+    s.set_performance_preset("low").unwrap();
+    assert_eq!(s.performance_preset(), "low");
+    assert!(s.undo());
+    assert_eq!(s.performance_preset(), "high");
+    // A name that is not a preset is refused and changes nothing.
+    assert!(s.set_performance_preset("ultra").is_err());
+    assert_eq!(s.performance_preset(), "high");
+}

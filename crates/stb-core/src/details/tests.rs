@@ -157,3 +157,24 @@ fn the_boundary_wall_switch_reads_and_writes_on_and_off() {
     );
     assert!(DetailError::BadSwitch.to_string().contains("on"));
 }
+
+#[test]
+fn the_performance_preset_defaults_to_high_and_saves_only_a_change() {
+    let mut details = TrackDetails::default();
+    // High by default, and an untouched track saves nothing.
+    assert_eq!(details.get(PERFORMANCE_PRESET_KEY).unwrap(), "high");
+    details.set(PERFORMANCE_PRESET_KEY, " Low ").unwrap();
+    assert_eq!(details.get(PERFORMANCE_PRESET_KEY).unwrap(), "low");
+    assert!(!details.is_empty());
+    // Picking the default again leaves nothing to save.
+    details.set(PERFORMANCE_PRESET_KEY, "high").unwrap();
+    assert!(details.is_empty());
+    // Anything else is refused and changes nothing.
+    details.set(PERFORMANCE_PRESET_KEY, "medium").unwrap();
+    assert_eq!(
+        details.set(PERFORMANCE_PRESET_KEY, "ultra"),
+        Err(DetailError::BadPreset)
+    );
+    assert_eq!(details.preset_name(), "medium");
+    assert!(DetailError::BadPreset.to_string().contains("medium"));
+}
