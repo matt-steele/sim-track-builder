@@ -1,0 +1,83 @@
+# macOS test builds (T-265). macOS is a test target, not a release target, and its runners
+# are often cancelled for capacity. In rust.yml a cancelled macOS job made a green run look
+# failed, so the builds live here: they run on pushes to main and by hand on any branch
+# (Actions > macOS > Run workflow), never on pull requests. Nothing here is a required check.
+name: macOS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+# Runs on main are never cancelled or queued behind each other (each gets its own group):
+# they produce the macOS builds, and merges land faster than a run finishes. A manual run
+# of the same branch replaces the previous one.
+concurrency:
+  group: macos-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: Test (macos-latest)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --workspace
+      # Smoke test: the exporter binary starts and reports its version.
+      - run: cargo run --quiet --bin stb-export
+      - run: cargo build --release --bin stb-export
+      - uses: actions/upload-artifact@v7
+        with:
+          name: stb-export-${{ runner.os }}
+          path: target/release/stb-export
+          if-no-files-found: error
+          retention-days: 14
+
+  godot:
+    name: Godot app (macos-latest)
+    runs-on: macos-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the Rust extension
+        run: scripts/build-godot.sh release
+      - name: Download Godot
+        id: godot
+        # Version and checksums are pinned in scripts/godot/pins.env; an empty platform
+        # means this runner's.
+        run: |
+          bin="$(scripts/fetch-godot.sh "" godot-app)"
+          echo "bin=$bin" >> "$GITHUB_OUTPUT"
+      - name: Smoke test (load the extension, edit, export, check files)
+        timeout-minutes: 5
+        run: |
+          mkdir smoke-out
+          scripts/run-godot-tests.sh "${{ steps.godot.outputs.bin }}" smoke "$PWD/smoke-out"
+      - name: GDScript unit tests (every script function, NFR-10)
+        timeout-minutes: 5
+        run: |
+          scripts/run-godot-tests.sh "${{ steps.godot.outputs.bin }}" unit
+      - name: Assemble a runnable bundle
+        run: |
+          mkdir -p bundle/godot-app
+          cp -r godot bundle/project
+          cp -r godot-app/. bundle/godot-app/
+          # A tarball keeps file modes through the artifact upload.
+          cp scripts/launchers/run.sh bundle/
+          chmod +x bundle/run.sh
+          tar -czf bundle.tar.gz bundle
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sim-track-builder-${{ runner.os }}
+          path: bundle.tar.gz
+          if-no-files-found: error
+          retention-days: 14
