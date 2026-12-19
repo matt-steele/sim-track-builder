@@ -58,3 +58,31 @@ func test_make_collision_body_carries_the_surface() -> void:
 	check(body.get_meta("surface") == "road", "surface")
 	check(body.get_child(0).shape is ConcavePolygonShape3D, "trimesh")
 	body.free()
+
+
+func test_make_environment_sets_sky_fog_exposure_and_gi() -> void:
+	var environment := Adapter.make_environment(null, 0.02, Color(0.1, 0.2, 0.3), -1.0, false)
+	check(environment.sky.sky_material is ProceduralSkyMaterial, "procedural")
+	check(environment.fog_enabled and is_equal_approx(environment.fog_density, 0.02), "fog")
+	check_near(environment.tonemap_exposure, 0.5, "minus one stop")
+	check(not environment.sdfgi_enabled, "gi off")
+	var panorama := Adapter.make_environment(ImageTexture.new(), 0.0, Color.WHITE, 0.0, true)
+	check(panorama.sky.sky_material is PanoramaSkyMaterial, "panorama")
+	check(panorama.sdfgi_enabled == Adapter.supports_sdfgi() and not panorama.fog_enabled, "sdfgi, no fog")
+
+
+func test_make_sun_casts_shadows() -> void:
+	var sun := Adapter.make_sun()
+	check(sun.shadow_enabled and sun.name == "Sun", "sun")
+	sun.free()
+
+
+func test_make_voxel_gi_doubles_the_half_extent() -> void:
+	var gi := Adapter.make_voxel_gi(Vector3(10.0, 20.0, 30.0))
+	check(gi.size == Vector3(20.0, 40.0, 60.0), "size")
+	gi.free()
+
+
+func test_supports_sdfgi_matches_the_renderer() -> void:
+	var forward_plus := RenderingServer.get_current_rendering_method() == "forward_plus"
+	check(Adapter.supports_sdfgi() == forward_plus, "renderer check")
