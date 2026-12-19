@@ -3,6 +3,7 @@ extends "res://tests/unit_test.gd"
 
 const ExportDialog := preload("res://ui/shell/export_dialog.gd")
 const ExportPanel := preload("res://ui/export_panel.gd")
+const BlenderStatus := preload("res://ui/shell/blender_status.gd")
 const ExportPresets := preload("res://ui/shell/export_presets.gd")
 const PolishRequest := preload("res://ui/shell/polish_request.gd")
 
@@ -155,3 +156,87 @@ func test_the_dialog_is_sized_to_its_content_so_its_buttons_stay_in_view() -> vo
 	var dialog: ConfirmationDialog = add(ExportDialog.new())
 	check(dialog.hint.custom_minimum_size.x == ExportDialog.TEXT_WIDTH, "hint wraps at a width")
 	check(dialog.get_contents_minimum_size().y < 700.0, "content is not tall: %s" % dialog.get_contents_minimum_size())
+
+
+## Stands in for the status reader: one status, and counts of what was asked.
+class StubReader:
+	extends RefCounted
+	signal changed
+	var status: RefCounted
+	var installs := 0
+	var cancels := 0
+
+	func read() -> RefCounted:
+		return status
+
+	func install() -> bool:
+		installs += 1
+		return true
+
+	func cancel() -> void:
+		cancels += 1
+
+
+## A Blender status in `state`, downloadable.
+func _blender(state: int) -> RefCounted:
+	var status: RefCounted = BlenderStatus.new()
+	status.state = state
+	status.pinned_version = "5.2.6"
+	status.series = "5.2"
+	status.downloadable = true
+	return status
+
+
+## A ready-to-export AC polished dialog whose Blender is in `state`.
+func _with_blender(state: int) -> Array:
+	var dialog := _dialog()
+	var reader := StubReader.new()
+	reader.status = _blender(state)
+	dialog.bind_blender(reader)
+	dialog.select_preset(ExportPresets.AC_POLISHED)
+	return [dialog, reader]
+
+
+func test_the_strip_shows_for_polished_presets_only() -> void:
+	var made := _with_blender(BlenderStatus.State.READY)
+	var dialog: ConfirmationDialog = made[0]
+	check(dialog.strip.visible, "polished shows it")
+	dialog.select_preset(ExportPresets.QUICK_AC)
+	check(not dialog.strip.visible and not dialog.quick_instead.visible, "quick hides it")
+
+
+func test_export_is_off_until_blender_is_ready() -> void:
+	var made := _with_blender(BlenderStatus.State.NOT_INSTALLED)
+	var dialog: ConfirmationDialog = made[0]
+	check(dialog.get_ok_button().disabled and not dialog.blender_ok, "missing blender")
+	check(dialog.strip.button.visible and dialog.quick_instead.visible, "fix and fallback offered")
+	var catcher := Catcher.new()
+	dialog.requested.connect(catcher.on_request)
+	dialog._on_confirmed()
+	check(catcher.requests.is_empty(), "nothing sent")
+	made[1].status = _blender(BlenderStatus.State.READY)
+	made[1].changed.emit()
+	check(not dialog.get_ok_button().disabled and not dialog.quick_instead.visible, "ready now")
+
+
+func test_a_wrong_series_also_stops_the_run() -> void:
+	var made := _with_blender(BlenderStatus.State.WRONG_SERIES)
+	check(made[0].get_ok_button().disabled, "wrong series refused before starting")
+
+
+func test_the_strip_button_downloads_or_cancels() -> void:
+	var made := _with_blender(BlenderStatus.State.NOT_INSTALLED)
+	made[0].strip.button.pressed.emit()
+	check(made[1].installs == 1, "download")
+	made[1].status = _blender(BlenderStatus.State.DOWNLOADING)
+	made[1].changed.emit()
+	made[0].strip.button.pressed.emit()
+	check(made[1].cancels == 1, "cancel")
+
+
+func test_quick_instead_chooses_the_quick_preset() -> void:
+	var made := _with_blender(BlenderStatus.State.NOT_INSTALLED)
+	made[0].quick_instead.pressed.emit()
+	check(made[0].preset_id() == ExportPresets.QUICK_AC and not made[0].get_ok_button().disabled, "quick chosen")
+	made[0]._on_custom_action("other")
+	check(made[0].preset_id() == ExportPresets.QUICK_AC, "other actions ignored")

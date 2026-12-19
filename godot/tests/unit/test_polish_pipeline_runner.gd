@@ -257,6 +257,13 @@ func test_blender_is_downloaded_before_the_build_and_progress_is_split() -> void
 	check_near(seen["progress"][2][1], PipelineRunner.PACKET_SHARE + PipelineRunner.INSTALL_SHARE, "build after download")
 
 
+func test_a_download_outside_an_export_does_not_move_the_progress() -> void:
+	var runner := _pipeline(StubPacket.new(), StubBlender.new())
+	var seen := _watch(runner)
+	runner.installer.progress.emit("Downloading", 0.5)
+	check(seen["progress"].is_empty(), "idle runner stays quiet")
+
+
 func test_a_failed_download_ends_the_export() -> void:
 	var packet := StubPacket.new()
 	var blender := StubBlender.new()

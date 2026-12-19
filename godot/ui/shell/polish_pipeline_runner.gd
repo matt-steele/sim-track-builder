@@ -133,6 +133,9 @@ func _start_blender() -> void:
 
 ## The download moved on: map it onto the share after the packet.
 func _on_install_progress(text: String, fraction: float) -> void:
+	# A download started from the Export dialog's strip is not part of an export.
+	if not _running:
+		return
 	progress.emit(text, PACKET_SHARE + fraction * INSTALL_SHARE)
 
 

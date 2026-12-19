@@ -71,11 +71,16 @@ func find_blender() -> String:
 	var chosen: String = env.call(ENV_BLENDER)
 	if not chosen.is_empty():
 		return chosen
-	# Step 2: the fixed install places.
+	# Step 2: the Blender the editor downloaded itself is the pinned, known-good one, so it
+	# beats any system install (the status strip's "install beside it" relies on this).
+	var own: String = installer.installed_binary(find_plus())
+	if not own.is_empty():
+		return own
+	# Step 3: the fixed install places.
 	for path in FIXED_BLENDERS:
 		if file_exists.call(path):
 			return path
-	# Step 3: the newest versioned install folder (names sort as text, so 5.10 may lose to 5.9;
+	# Step 4: the newest versioned install folder (names sort as text, so 5.10 may lose to 5.9;
 	# acceptable because the pinned series is fixed).
 	for root in VERSIONED_ROOTS:
 		var names: Array = Array(list_dirs.call(root))
@@ -85,8 +90,7 @@ func find_blender() -> String:
 			var binary := root.path_join(name).path_join(VERSIONED_BINARY)
 			if name.begins_with(VERSIONED_PREFIX) and file_exists.call(binary):
 				return binary
-	# Step 4: the Blender the editor downloaded itself.
-	return installer.installed_binary(find_plus())
+	return ""
 
 
 ## Whether Blender is missing but the editor can download it (the scripts and a pin for this

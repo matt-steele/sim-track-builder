@@ -14,12 +14,17 @@ const Units := preload("res://ui/units.gd")
 const Tools := preload("res://ui/shell/tools.gd")
 const ToolViews := preload("res://ui/shell/tool_views.gd")
 const MapArea := preload("res://ui/map_area.gd")
+const BlenderStrip := preload("res://ui/shell/blender_strip.gd")
 
 ## Page names, in list order.
-const PAGES := ["General", "Editor"]
+const PAGES := ["General", "Editor", "Export"]
 ## Index of the page with the units, and of the page with the tool views.
 const GENERAL_PAGE := 0
 const EDITOR_PAGE := 1
+const EXPORT_PAGE := 2
+## Heading and help of the Export page (TP-141 phase 2).
+const EXPORT_HEADING := "Blender"
+const EXPORT_HELP := "Polished exports run Blender in the background. This is the same status the Export dialog shows."
 ## Heading, help and row label of the tool views choice (U-35).
 const VIEWS_HEADING := "Preferred views"
 const VIEWS_HELP := "A tool changes the view only when it cannot work in the one showing, and then takes the view chosen here. Choosing a view while the tool is open sets it too."
@@ -45,6 +50,10 @@ var unit_buttons: Array[Button] = []
 ## The view choice of each tool that works in more than one view: tool id to its drop-down.
 var view_choices := {}
 var example := Label.new()
+## The Blender status on the Export page.
+var blender_strip: PanelContainer = BlenderStrip.new()
+## Reads Blender's state and runs its download (null until `bind_blender`).
+var blender_reader: RefCounted
 
 
 func _init() -> void:
@@ -63,7 +72,7 @@ func _init() -> void:
 	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	split.add_child(stack)
 	for name: String in PAGES:
-		var page: VBoxContainer = _general_page() if pages.size() == GENERAL_PAGE else _editor_page()
+		var page: VBoxContainer = _page_at(pages.size())
 		page.set_anchors_preset(Control.PRESET_FULL_RECT)
 		stack.add_child(page)
 		pages.append(page)
@@ -77,6 +86,56 @@ func setup(preferences: RefCounted) -> void:
 		units = Units.system_from_name(prefs.get_text(Preferences.KEY_UNITS))
 	_show_units()
 	_show_views()
+
+
+## The page built for index `index` of PAGES.
+func _page_at(index: int) -> VBoxContainer:
+	match index:
+		GENERAL_PAGE:
+			return _general_page()
+		EDITOR_PAGE:
+			return _editor_page()
+	return _export_page()
+
+
+## The Export page: Blender's status with its one-click fix.
+func _export_page() -> VBoxContainer:
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", EditorTheme.SPACING_FIELD)
+	var heading := Label.new()
+	heading.text = EXPORT_HEADING
+	heading.theme_type_variation = EditorTheme.TITLE_VARIATION
+	page.add_child(heading)
+	var help := Label.new()
+	help.text = EXPORT_HELP
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
+	page.add_child(help)
+	blender_strip.action_pressed.connect(_on_blender_action)
+	page.add_child(blender_strip)
+	return page
+
+
+## Shows Blender's state from `reader` (blender_status_reader.gd) and keeps it current.
+func bind_blender(reader: RefCounted) -> void:
+	blender_reader = reader
+	reader.changed.connect(refresh_blender)
+	refresh_blender()
+
+
+## Redraws the Blender strip from a fresh read.
+func refresh_blender() -> void:
+	if blender_reader != null:
+		blender_strip.show_status(blender_reader.read())
+
+
+## The strip's button: starts the download, or cancels the one running.
+func _on_blender_action(downloading: bool) -> void:
+	if downloading:
+		blender_reader.cancel()
+	else:
+		blender_reader.install()
+	refresh_blender()
 
 
 ## The General page: the units choice, its help and a live example.
@@ -142,6 +201,8 @@ func _editor_page() -> VBoxContainer:
 ## Shows page `index` and selects it in the list.
 func show_page(index: int) -> void:
 	page_list.select(index)
+	if index == EXPORT_PAGE:
+		refresh_blender()
 	for k in pages.size():
 		pages[k].visible = k == index
 

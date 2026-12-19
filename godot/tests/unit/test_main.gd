@@ -757,6 +757,7 @@ func test_the_polished_export_opens_and_says_when_it_cannot_run() -> void:
 	var tools: RefCounted = main.polish_runner.blender_runner.tools
 	tools.env = func(_name: String) -> String: return "/fake"
 	tools.file_exists = func(_path: String) -> bool: return true
+	main.blender_reader.version_probe = func(_path: String) -> String: return "Blender 5.2.6"
 	main.on_polish_requested(PolishRequest.new())
 	check(main.status_card.visible and main.status_card.label.text == PolishRequest.NO_FORMAT_TEXT, "no reason shown")
 
@@ -789,19 +790,19 @@ func test_export_again_repeats_the_last_preset_without_a_dialog() -> void:
 	tools.env = func(_name: String) -> String: return ""
 	tools.file_exists = func(_path: String) -> bool: return false
 	check(not main.export_again(), "polished export started")
-	check(main.status_card.label.text.contains(main.QUICK_HINT_TEXT), "quick hint")
-	main.polish_console.hide()
+	check(main.export_dialog.visible, "the dialog opens to explain what Blender needs")
+	main.export_dialog.hide()
 
 
-func test_a_polished_export_that_cannot_run_is_explained_in_the_console() -> void:
+func test_a_polished_export_without_blender_opens_the_dialog_instead_of_starting() -> void:
 	var main := _main()
 	var tools: RefCounted = main.polish_runner.blender_runner.tools
 	tools.env = func(_name: String) -> String: return ""
 	tools.file_exists = func(_path: String) -> bool: return false
-	main.on_polish_requested(PolishRequest.new())
-	check(main.polish_console.visible, "console opened")
-	check(main.polish_console.log.text().contains("Blender was not found"), "reason logged")
-	main.polish_console.hide()
+	check(not main.on_polish_requested(PolishRequest.new()), "not started")
+	check(main.export_dialog.visible and main.export_dialog.strip.visible, "dialog shows the Blender strip")
+	check(not main.polish_console.visible, "no console for a run that never started")
+	main.export_dialog.hide()
 
 
 func test_the_polished_export_reports_how_the_packet_stage_ended() -> void:
