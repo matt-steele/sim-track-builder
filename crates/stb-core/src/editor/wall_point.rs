@@ -56,6 +56,22 @@ impl Document {
         self.point_edit(id, index, layout, |p| p.station = at)
     }
 
+    /// Puts curve point `index` of wall `id` at `at` with gap `offset_m`, in one edit.
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] for an unknown id or index, or a point that would not fit.
+    pub fn place_wall_point(
+        &mut self,
+        id: &str,
+        index: usize,
+        (at, offset_m): (Station, f64),
+        layout: &Layout,
+    ) -> Result<(), EditError> {
+        self.point_edit(id, index, layout, |p| {
+            (p.station, p.offset_m) = (at, offset_m);
+        })
+    }
+
     /// Sets curve point `index` of wall `id` to gap `offset_m`.
     ///
     /// # Errors
@@ -151,6 +167,25 @@ impl Editor {
         let key = format!("{POINT_KEY}:{id}:{index}:s");
         self.apply_surface(Some(&key), now_ms, |d, layout| {
             d.move_wall_point(id, index, at, layout)
+        })
+    }
+
+    /// Puts curve point `index` of wall `id` at centreline distance `s` with gap
+    /// `offset_m`. One drag is one undo step.
+    ///
+    /// # Errors
+    /// See [`Document::place_wall_point`].
+    pub fn place_wall_point(
+        &mut self,
+        id: &str,
+        index: usize,
+        (s, offset_m): (f64, f64),
+        now_ms: u64,
+    ) -> Result<(), EditError> {
+        let at = self.station_at_s(s)?;
+        let key = format!("{POINT_KEY}:{id}:{index}:place");
+        self.apply_surface(Some(&key), now_ms, |d, layout| {
+            d.place_wall_point(id, index, (at, offset_m), layout)
         })
     }
 

@@ -167,7 +167,8 @@ fn a_fit_reports_the_gap_along_the_wall() {
 fn a_point_too_far_out_inside_a_turn_is_refused() {
     let layout = stadium();
     let mut w = wall(Side::Left, Station::new("e2", 0.0), Station::new("e2", 1.0));
-    w.points.push(WallPoint::new(Station::new("e2", 0.5), MAX_OFFSET_M));
+    w.points
+        .push(WallPoint::new(Station::new("e2", 0.5), MAX_OFFSET_M));
     assert_eq!(
         wall_fit(&w, &ids(), &layout).unwrap_err(),
         WallError::TooFarInside

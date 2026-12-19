@@ -36,6 +36,8 @@ pub struct WallView {
     pub thickness_m: f64,
     /// Length along its road-facing face, metres (0 when it does not fit).
     pub length_m: f64,
+    /// Where its curve points stand on the map, in the order saved.
+    pub curve_points: Vec<[f32; 2]>,
     /// Its road-facing face along the map, metres; empty when it does not fit.
     pub points: Vec<[f32; 2]>,
     /// Why it does not fit the layout, or empty.
@@ -69,7 +71,7 @@ fn map_point(section: &WallSection) -> [f32; 2] {
 }
 
 /// The distance from `p` to the segment `a`-`b`, metres.
-fn segment_distance(p: [f64; 2], a: [f32; 2], b: [f32; 2]) -> f64 {
+pub(super) fn segment_distance(p: [f64; 2], a: [f32; 2], b: [f32; 2]) -> f64 {
     let (a, b) = (a.map(f64::from), b.map(f64::from));
     let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
     let length2 = dx * dx + dy * dy;
@@ -126,6 +128,7 @@ impl Session {
                     height_m: wall.height_m,
                     thickness_m: wall.kind.thickness_m(),
                     length_m,
+                    curve_points: self.wall_point_positions(&wall.id),
                     points,
                     error,
                 }
@@ -165,11 +168,18 @@ impl Session {
                 ends.push((*last, format!("{}{WALL_HANDLE_SEPARATOR}{WALL_END}", w.id)));
             }
         }
-        ends.into_iter()
+        let nearest_end = ends
+            .into_iter()
             .map(|(p, id)| (segment_distance(at, p, p), id))
             .filter(|(d, _)| *d <= radius_m)
-            .min_by(|a, b| a.0.total_cmp(&b.0))
-            .map(|(_, id)| id)
+            .min_by(|a, b| a.0.total_cmp(&b.0));
+        // A curve point beats an end only when it is nearer to the pointer.
+        let point = self.wall_point_handle_at(at, radius_m);
+        match (nearest_end, point) {
+            (Some(e), Some(p)) => Some(if p.0 < e.0 { p.1 } else { e.1 }),
+            (Some(e), None) => Some(e.1),
+            (None, p) => p.map(|p| p.1),
+        }
     }
 }
 

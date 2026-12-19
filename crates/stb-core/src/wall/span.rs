@@ -99,11 +99,7 @@ pub fn wall_span(wall: &Wall, ids: &[String], layout: &Layout) -> Result<WallSpa
 /// # Errors
 /// As [`wall_span`], and [`WallError::BadPoint`] for curve points off the wall or too
 /// close together.
-pub fn wall_fit(
-    wall: &Wall,
-    ids: &[String],
-    layout: &Layout,
-) -> Result<WallFit, WallError> {
+pub fn wall_fit(wall: &Wall, ids: &[String], layout: &Layout) -> Result<WallFit, WallError> {
     wall.check()?;
     // Step 1: the stretch, then the gap curve through the curve points.
     let span = end_span(wall, ids, layout)?;
@@ -138,8 +134,7 @@ pub fn wall_fit(
 
 /// The centreline distance of `station`, or the error for an element not on the track.
 fn station_distance(station: &Station, ids: &[String], layout: &Layout) -> Result<f64, WallError> {
-    station_s(station, ids, layout)
-        .ok_or_else(|| WallError::NoSuchElement(station.element.clone()))
+    station_s(station, ids, layout).ok_or_else(|| WallError::NoSuchElement(station.element.clone()))
 }
 
 /// The stretch between the wall's two ends.

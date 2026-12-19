@@ -100,3 +100,17 @@ fn removing_an_element_drops_only_the_points_on_it() {
     assert_eq!(doc.walls().len(), 1);
     assert!(doc.walls()[0].points.is_empty());
 }
+
+#[test]
+fn placing_a_point_moves_it_and_sets_its_gap_in_one_undo_step() {
+    let (mut ed, id) = editor();
+    ed.add_wall_point(&id, (150.0, 8.0), 2_000).unwrap();
+    ed.place_wall_point(&id, 0, (160.0, 5.0), 10_000).unwrap();
+    ed.place_wall_point(&id, 0, (170.0, 6.0), 10_100).unwrap();
+    let p = ed.document().walls()[0].points[0].clone();
+    assert_eq!(p.offset_m, 6.0);
+    assert!(ed.undo());
+    let p = ed.document().walls()[0].points[0].clone();
+    assert_eq!(p.offset_m, 8.0);
+    assert!(ed.place_wall_point(&id, 4, (170.0, 6.0), 20_000).is_err());
+}
