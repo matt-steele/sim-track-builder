@@ -14,9 +14,13 @@ func test_build_lists_the_menus_in_order() -> void:
 	var main := _main()
 	var menus: PackedStringArray = main.commands.menus()
 	check(menus[0] == EditorCommands.FILE and menus[1] == EditorCommands.EDIT and menus[menus.size() - 1] == EditorCommands.HELP, "menus %s" % menus)
-	for id in ["new", "open", "save", "save_as", "export", "export_to", "preferences", "quit", "undo", "redo", "delete", "fit", "about", "getting_started"]:
+	for id in ["new", "open", "save", "save_as", "export", "export_again", "export_console", "track_details", "preferences", "quit", "undo", "redo", "delete", "fit", "about", "getting_started"]:
 		check(main.commands.find(id) != null, "missing " + id)
-	check(main.commands.find("export").label == "Export to Assetto Corsa", main.commands.find("export").label)
+	check(main.commands.find("export").label == "Export..." and main.commands.find("export").key == KEY_E, "export entry")
+	var again: RefCounted = main.commands.find("export_again")
+	check(again.key == KEY_E and again.shift and again.command, "export again key")
+	check(again.label == "Export again (Quick AC)", again.label)
+	check(main.commands.find("export_to") == null and main.commands.find("polished_export") == null, "old entries")
 
 
 func test_key_sets_the_key_and_modifiers() -> void:
@@ -46,12 +50,9 @@ func test_preset_entries_list_every_preset() -> void:
 	check(main.session.track_name() == TrackSession.preset_names()[0], "preset not opened")
 
 
-func test_target_entries_check_the_current_target_and_add_a_note() -> void:
-	var main := _main()
-	var entries := EditorCommands.target_entries(main)
-	check(entries[0]["checked"] and entries[0]["label"].contains("Assetto Corsa"), "current target")
-	check(entries[1]["label"].contains("Blender Toolkit") and not entries[1]["checked"], "blender target")
-	check(entries[entries.size() - 1]["disabled"], "more simulators note")
+func test_again_label_names_the_preset() -> void:
+	check(EditorCommands.again_label("ac_polished") == "Export again (AC polished)", "label")
+	check(EditorCommands.again_label("nonsense") == "Export again (Custom)", "custom")
 
 
 func test_view_commands_switch_views() -> void:

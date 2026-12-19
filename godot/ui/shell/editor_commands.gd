@@ -4,10 +4,10 @@
 extends RefCounted
 
 const Commands := preload("res://ui/shell/commands.gd")
-const ExportTargets := preload("res://ui/shell/export_targets.gd")
 const MapArea := preload("res://ui/map_area.gd")
 const MapLayers := preload("res://ui/map_layers.gd")
 const Tools := preload("res://ui/shell/tools.gd")
+const ExportPresets := preload("res://ui/shell/export_presets.gd")
 
 ## Menu titles, in menu bar order.
 const FILE := "File"
@@ -17,12 +17,10 @@ const TOOLS := "Tools"
 const HELP := "Help"
 ## Ids of the view commands, in MapArea.View order.
 const VIEW_IDS := ["view_map", "view_elevation", "view_preview"]
-## Label of the export command; %s is the current target's name.
-const EXPORT_TO_TEXT := "Export to %s"
+## Label of File > Export again; %s is the name of the preset it repeats.
+const EXPORT_AGAIN_TEXT := "Export again (%s)"
 ## Shown in Open recent while there are no recent files.
 const NO_RECENT_TEXT := "No recent files"
-## Shown under Export to for simulators still to come.
-const MORE_TARGETS_TEXT := "More simulators with new export modules"
 
 
 ## The full command list for `editor` (main.gd).
@@ -44,6 +42,11 @@ static func _key(entry: RefCounted, key: Key, command := false, shift := false) 
 	return entry
 
 
+## The label of Export again while `preset_id` is the one it repeats.
+static func again_label(preset_id: String) -> String:
+	return EXPORT_AGAIN_TEXT % ExportPresets.label_of(preset_id)
+
+
 static func _add_file(commands: RefCounted, editor: Control) -> void:
 	var files: Node = editor.file_actions
 	_key(commands.add("new", "New track", FILE, files.new_track), KEY_N, true)
@@ -52,15 +55,13 @@ static func _add_file(commands: RefCounted, editor: Control) -> void:
 	commands.add("open_preset", "Open preset", FILE).items = preset_entries.bind(files)
 	_key(commands.add("save", "Save", FILE, files.save), KEY_S, true).separator_before = true
 	_key(commands.add("save_as", "Save as...", FILE, files.show_save_as), KEY_S, true, true)
-	var export: RefCounted = _key(commands.add("export", "", FILE, editor.export_track), KEY_E, true)
-	export.separator_before = true
-	export.label = EXPORT_TO_TEXT % editor.export_target.label()
-	commands.add("export_to", "Export to", FILE).items = target_entries.bind(editor)
-	commands.add("polished_export", "Polished export...", FILE, editor.show_polished_export)
+	_key(commands.add("export", "Export...", FILE, editor.show_export), KEY_E, true).separator_before = true
+	var again: RefCounted = _key(commands.add("export_again", "", FILE, editor.export_again), KEY_E, true, true)
+	again.label = again_label(editor.last_preset)
 	commands.add("export_console", "Export console", FILE, editor.show_export_console)
-	var cancel_polish: RefCounted = commands.add("cancel_polished_export", "Cancel polished export", FILE, editor.cancel_polished_export)
-	cancel_polish.enabled = editor.polish_runner.is_running
-	commands.add("export_settings", "Export settings...", FILE, editor.show_export_settings)
+	var cancel_export: RefCounted = commands.add("cancel_polished_export", "Cancel export", FILE, editor.cancel_polished_export)
+	cancel_export.enabled = editor.polish_runner.is_running
+	commands.add("track_details", "Track details...", FILE, editor.show_track_details)
 	_key(commands.add("preferences", "Preferences...", FILE, editor.show_preferences), KEY_COMMA, true).separator_before = true
 	_key(commands.add("quit", "Quit", FILE, editor.quit), KEY_Q, true).separator_before = true
 
@@ -138,15 +139,4 @@ static func layer_entries(layers: RefCounted) -> Array:
 	for i in MapLayers.IDS.size():
 		var id: String = MapLayers.IDS[i]
 		entries.append({"label": MapLayers.LABELS[i], "checked": layers.is_on(id), "action": func() -> void: layers.set_on(id, not layers.is_on(id))})
-	return entries
-
-
-## Export to's entries: every export module, the current one checked, then a note.
-static func target_entries(editor: Control) -> Array:
-	var entries := []
-	for target: RefCounted in ExportTargets.all():
-		var text := "%s  (%s)" % [target.label(), target.note()]
-		var current: bool = target.id() == editor.export_target.id()
-		entries.append({"label": text, "checked": current, "action": editor.export_with.bind(target.id())})
-	entries.append({"label": MORE_TARGETS_TEXT, "disabled": true})
 	return entries
