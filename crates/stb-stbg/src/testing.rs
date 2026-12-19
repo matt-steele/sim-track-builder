@@ -98,3 +98,93 @@ pub fn example_with_road() -> (Manifest, MemFiles) {
     files.files.insert(road.file.clone(), grid.encode());
     (manifest, files)
 }
+
+/// The handoff counterpart of the example manifest: its road mesh placed at the chunk
+/// origin, one rock mesh, and one rock instance set of `count` transforms (none are in
+/// `placements`; see [`example_placements`]).
+pub fn example_handoff(count: u32) -> crate::handoff::Handoff {
+    use crate::handoff::{HANDOFF_FORMAT, HANDOFF_VERSION, Handoff, PlacedInstances, PlacedMesh};
+    let m = example();
+    let road = &m.meshes[0];
+    let chunk = &m.chunks[0];
+    let placed = |mesh: &crate::manifest::Mesh, id: &str, lo: f32, hi: f32| PlacedMesh {
+        id: id.into(),
+        file: mesh.file.clone(),
+        position: chunk.origin,
+        bounds_min: [lo, lo, lo],
+        bounds_max: [hi, hi, hi],
+        role: mesh.role,
+        render: mesh.render,
+        collision: mesh.collision,
+        surface: mesh.surface.clone(),
+        materials: mesh.materials.clone(),
+        lod_group: None,
+        lod: 0,
+    };
+    let mut road_mesh = placed(road, &road.id, 0.0, 0.0);
+    road_mesh.bounds_min = chunk.bounds_min;
+    road_mesh.bounds_max = chunk.bounds_max;
+    let mut rock = placed(road, "rock_lod0", -1.0, 1.0);
+    rock.file = "meshes/rock_lod0.glb".into();
+    rock.role = crate::manifest::MeshRole::Prop;
+    rock.collision = false;
+    rock.surface = None;
+    Handoff {
+        handoff_format: HANDOFF_FORMAT.into(),
+        handoff_version: HANDOFF_VERSION.into(),
+        generator: m.generator.clone(),
+        track: m.track.clone(),
+        world: m.world.clone(),
+        surfaces: m.surfaces.clone(),
+        materials: m.materials.clone(),
+        lod_groups: m.lod_groups.clone(),
+        meshes: vec![road_mesh, rock],
+        instances: vec![PlacedInstances {
+            id: "rock".into(),
+            species: "rock".into(),
+            file: "placements/rock.bin".into(),
+            count,
+            mesh_lods: vec!["rock_lod0".into()],
+            impostor: None,
+        }],
+        racing_line: m.racing_line.clone(),
+        timing: m.timing.clone(),
+        spawns: m.spawns.clone(),
+        cameras: m.cameras.clone(),
+        lighting: m.lighting.clone(),
+        terrain: m.terrain.clone(),
+        road_surface: m.road_surface.clone(),
+        vegetation: m.vegetation.clone(),
+    }
+}
+
+/// World transforms for the example rock set: `count` unrotated rocks spread along X from
+/// x = 450 (chunk `x0_z0`) in 300 m steps, so later ones fall in chunk `x1_z0`.
+pub fn example_placements(count: u32) -> Vec<crate::handoff::WorldTransform> {
+    (0..count)
+        .map(|n| {
+            let x = 450.0 + f64::from(n) * 300.0;
+            [1.0, 0.0, 0.0, x, 0.0, 1.0, 0.0, 14.0, 0.0, 0.0, 1.0, 500.0]
+        })
+        .collect()
+}
+
+/// Writes the example handoff folder (document, placements, files) into a new temporary folder.
+pub fn write_example_handoff(count: u32) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let root = dir.path();
+    let doc = serde_json::to_string_pretty(&example_handoff(count)).expect("serialises");
+    std::fs::write(root.join(crate::handoff::HANDOFF_FILE), doc).expect("write");
+    let mut files = example_files().files;
+    files.insert("meshes/rock_lod0.glb".into(), glb_bytes());
+    files.insert(
+        "placements/rock.bin".into(),
+        crate::handoff::encode_world_transforms(&example_placements(count)),
+    );
+    for (path, bytes) in files {
+        let disk = root.join(&path);
+        std::fs::create_dir_all(disk.parent().expect("parent")).expect("mkdir");
+        std::fs::write(disk, bytes).expect("write");
+    }
+    dir
+}

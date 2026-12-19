@@ -20,11 +20,17 @@ pub mod check;
 pub mod cli;
 pub mod files;
 pub mod finding;
+pub mod handoff;
 pub mod instances;
 pub mod layout;
 pub mod manifest;
+pub mod pack;
+pub mod pack_cli;
+pub mod pack_io;
 pub mod package;
+pub mod progress;
 pub mod road_surface;
+pub mod tool;
 pub mod version;
 pub mod world;
 
