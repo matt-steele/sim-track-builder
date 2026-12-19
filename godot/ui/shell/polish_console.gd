@@ -18,6 +18,11 @@ const COPY_TEXT := "Copy"
 const SAVE_TEXT := "Save..."
 const CLEAR_TEXT := "Clear"
 const CANCEL_TEXT := "Cancel export"
+## Frames of the spinner shown while an export runs, and how long each stays, seconds.
+const SPINNER_FRAMES: PackedStringArray = ["|", "/", "-", "\\"]
+const SPINNER_STEP_S := 0.15
+## Text beside the spinner while an export runs.
+const WORKING_TEXT := "Working..."
 const CLOSE_TEXT := "Close"
 ## Short line above the log saying what it shows.
 const CAPTION_TEXT := "What the editor and Blender printed during the export, newest last."
@@ -42,6 +47,12 @@ var view := TextEdit.new()
 var copy_button := Button.new()
 var save_button := Button.new()
 var clear_button := Button.new()
+## The spinner and its caption: visible only while an export runs.
+var spinner := Label.new()
+## Advances the spinner a frame at a time.
+var spinner_timer := Timer.new()
+## Index of the spinner frame shown.
+var spinner_frame := 0
 ## Stops the running export; off while none runs.
 var cancel_button := Button.new()
 ## Chooses where to save the log.
@@ -73,6 +84,12 @@ func _init() -> void:
 	_add_button(row, save_button, SAVE_TEXT, save_dialog.popup_centered_ratio)
 	_add_button(row, clear_button, CLEAR_TEXT, clear)
 	_add_button(row, cancel_button, CANCEL_TEXT, cancel_requested.emit)
+	spinner.visible = false
+	spinner.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
+	row.add_child(spinner)
+	spinner_timer.wait_time = SPINNER_STEP_S
+	spinner_timer.timeout.connect(advance_spinner)
+	add_child(spinner_timer)
 	cancel_button.disabled = true
 	column.add_child(row)
 	add_child(column)
@@ -88,6 +105,18 @@ func _init() -> void:
 ## Turns the Cancel export button on while an export runs, off otherwise.
 func set_running(running: bool) -> void:
 	cancel_button.disabled = not running
+	spinner.visible = running
+	if running:
+		advance_spinner()
+		spinner_timer.start()
+	else:
+		spinner_timer.stop()
+
+
+## Shows the next spinner frame beside the working caption.
+func advance_spinner() -> void:
+	spinner_frame = (spinner_frame + 1) % SPINNER_FRAMES.size()
+	spinner.text = "%s %s" % [SPINNER_FRAMES[spinner_frame], WORKING_TEXT]
 
 
 ## Adds a line the editor wrote.

@@ -40,8 +40,12 @@ func test_cancel_export_is_on_only_while_an_export_runs() -> void:
 	check(not console.cancel_button.disabled, "on while running")
 	console.cancel_button.pressed.emit()
 	check(presses.size() == 1, "cancel sent")
+	check(console.spinner.visible and console.spinner.text.ends_with(PolishConsole.WORKING_TEXT), "spinner shown")
+	var before: String = console.spinner.text
+	console.advance_spinner()
+	check(console.spinner.text != before, "spinner moves")
 	console.set_running(false)
-	check(console.cancel_button.disabled, "off again")
+	check(console.cancel_button.disabled and not console.spinner.visible and console.spinner_timer.is_stopped(), "off again")
 
 
 func test_copy_puts_the_log_on_the_clipboard() -> void:
