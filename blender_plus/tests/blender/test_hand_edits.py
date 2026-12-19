@@ -68,6 +68,18 @@ def _protected_and_moved(role: str = "visual") -> tuple[bpy.types.Object, str, n
     return copy, node, original
 
 
+def _why(report: dict) -> str:
+    """Everything that can fail a report, for an assertion message."""
+    return str(
+        {
+            "problems": report["problems"],
+            "export": report["export"].get("problems"),
+            "conform": report["conform"]["problems"],
+            "overrides": report["overrides"],
+        }
+    )
+
+
 def _save(options: BuildOptions) -> None:
     """Saves the open scene where the build wrote it, as a person would."""
     bpy.ops.wm.save_as_mainfile(filepath=str(options.output))
@@ -98,11 +110,12 @@ def test_capture_reads_a_moved_vertex_in_the_kn5_frame(built) -> None:
 
 def test_an_override_survives_a_rebuild_and_reaches_the_kn5(built) -> None:
     """Done when: the edit is in the rebuilt Game, in the report and in the written kn5."""
-    options, _ = built
+    options, first = built
+    assert first["passed"], _why(first)  # the plain build is the baseline
     _, node, original = _protected_and_moved()
     _save(options)
     report = run(options)
-    assert report["passed"], report["problems"]
+    assert report["passed"], _why(report)
     assert [key.rsplit("/", 1)[1] for key in report["overrides"]["applied"]] == [node]
     assert np.linalg.norm(_first_vertex(node) - original) == pytest.approx(MOVE_M, abs=1e-4)
     # The edit is still in the protected collection, ready for the next rebuild.
@@ -123,7 +136,7 @@ def test_bake_and_export_runs_on_the_edited_scene(built) -> None:
     assert edited.from_blend
     assert edited.output == options.output
     report = run(replace(edited, keep_ui=False))
-    assert report["passed"], report["problems"]
+    assert report["passed"], _why(report)
     assert len(report["overrides"]["applied"]) == 1
     assert np.linalg.norm(_first_vertex(node) - original) == pytest.approx(MOVE_M, abs=1e-4)
 
