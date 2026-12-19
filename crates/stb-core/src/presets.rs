@@ -129,12 +129,29 @@ fn same_name(a: &str, b: &str) -> bool {
     a.to_lowercase() == b.to_lowercase()
 }
 
-/// Puts `item` in `list` over any entry with the same name, or at the end if there is
-/// room. `name_of` reads an entry's name.
-fn upsert<T>(list: &mut Vec<T>, item: T, name_of: impl Fn(&T) -> &str) -> Result<(), String> {
-    let found = list
-        .iter()
-        .position(|e| same_name(name_of(e), name_of(&item)));
+/// Something saved under a name.
+trait Named {
+    /// The name it is listed and found by.
+    fn name(&self) -> &str;
+}
+
+impl Named for ProfileEntry {
+    /// The preset's name.
+    fn name(&self) -> &str {
+        &self.name
+    }
+}
+
+impl Named for KerbPreset {
+    /// The preset's name.
+    fn name(&self) -> &str {
+        &self.name
+    }
+}
+
+/// Puts `item` in `list` over any entry with the same name, or at the end if there is room.
+fn upsert<T: Named>(list: &mut Vec<T>, item: T) -> Result<(), String> {
+    let found = list.iter().position(|e| same_name(e.name(), item.name()));
     match found {
         Some(index) => list[index] = item,
         None if list.len() >= MAX_PRESETS => {
@@ -148,9 +165,9 @@ fn upsert<T>(list: &mut Vec<T>, item: T, name_of: impl Fn(&T) -> &str) -> Result
 }
 
 /// Removes the entry named `name` from `list`; whether there was one.
-fn remove_named<T>(list: &mut Vec<T>, name: &str, name_of: impl Fn(&T) -> &str) -> bool {
+fn remove_named<T: Named>(list: &mut Vec<T>, name: &str) -> bool {
     let before = list.len();
-    list.retain(|e| !same_name(name_of(e), name));
+    list.retain(|e| !same_name(e.name(), name));
     list.len() != before
 }
 
@@ -189,9 +206,7 @@ impl PresetLibrary {
         if !shape.is_valid() {
             return Err("that profile shape is not valid".to_owned());
         }
-        upsert(&mut self.profiles, ProfileEntry { name, shape }, |e| {
-            &e.name
-        })
+        upsert(&mut self.profiles, ProfileEntry { name, shape })
     }
 
     /// Saves `preset` under its own name, replacing one of that name.
@@ -201,17 +216,17 @@ impl PresetLibrary {
     pub fn save_kerb(&mut self, mut preset: KerbPreset) -> Result<(), String> {
         preset.name = clean_name(&preset.name)?;
         preset.check()?;
-        upsert(&mut self.kerbs, preset, |e| &e.name)
+        upsert(&mut self.kerbs, preset)
     }
 
     /// Deletes the road profile preset called `name`; whether there was one.
     pub fn delete_profile(&mut self, name: &str) -> bool {
-        remove_named(&mut self.profiles, name, |e| &e.name)
+        remove_named(&mut self.profiles, name)
     }
 
     /// Deletes the kerb preset called `name`; whether there was one.
     pub fn delete_kerb(&mut self, name: &str) -> bool {
-        remove_named(&mut self.kerbs, name, |e| &e.name)
+        remove_named(&mut self.kerbs, name)
     }
 
     /// Drops entries that would not apply (a hand edit gone wrong) and any past the limit.
@@ -224,12 +239,11 @@ impl PresetLibrary {
         self.kerbs.truncate(MAX_PRESETS);
     }
 
-    /// The library as pretty JSON text.
-    ///
-    /// # Errors
-    /// The serializer's message (it cannot fail for these types).
-    pub fn to_json(&self) -> Result<String, String> {
-        serde_json::to_string_pretty(self).map_err(|e| e.to_string())
+    /// The library as pretty JSON text. These types always serialize, so the empty text
+    /// a failure would give is never seen.
+    #[must_use]
+    pub fn to_json(&self) -> String {
+        serde_json::to_string_pretty(self).unwrap_or_default()
     }
 
     /// Reads a library from JSON text and tidies it.
@@ -276,18 +290,18 @@ impl PresetLibrary {
     /// # Errors
     /// A sentence for the user when the file cannot be written.
     pub fn save(&self, path: &Path) -> Result<(), String> {
-        let text = self.to_json()?;
+        let text = self.to_json();
         if let Some(folder) = path.parent() {
-            fs::create_dir_all(folder).map_err(save_error)?;
+            fs::create_dir_all(folder).map_err(|e| save_error(&e))?;
         }
         let scratch = with_suffix(path, TEMP_SUFFIX);
-        fs::write(&scratch, text).map_err(save_error)?;
-        fs::rename(&scratch, path).map_err(save_error)
+        fs::write(&scratch, text).map_err(|e| save_error(&e))?;
+        fs::rename(&scratch, path).map_err(|e| save_error(&e))
     }
 }
 
 /// A file error as the sentence shown when the presets cannot be saved.
-fn save_error(error: std::io::Error) -> String {
+fn save_error(error: &std::io::Error) -> String {
     format!("could not save the presets: {error}")
 }
 

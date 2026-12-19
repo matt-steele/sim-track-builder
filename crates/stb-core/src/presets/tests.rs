@@ -85,7 +85,7 @@ fn kerbs_save_find_replace_and_delete() {
     let found = library.kerb("sausage").expect("saved");
     assert_eq!((found.width_m, found.profile), (1.5, KerbProfile::Custom));
     // The place on the track is not saved.
-    let json = library.to_json().unwrap();
+    let json = library.to_json();
     assert!(!json.contains("start") && !json.contains("\"side\""));
     library
         .save_kerb(KerbPreset::from_kerb("SAUSAGE", &kerb()))
@@ -137,7 +137,7 @@ fn json_round_trips_both_kinds() {
     library
         .save_kerb(KerbPreset::from_kerb("B", &kerb()))
         .unwrap();
-    let again = PresetLibrary::from_json(&library.to_json().unwrap()).unwrap();
+    let again = PresetLibrary::from_json(&library.to_json()).unwrap();
     assert_eq!(again, library);
 }
 
@@ -154,7 +154,7 @@ fn from_json_rejects_junk_and_newer_versions_and_tidies() {
     let mut broken = KerbPreset::from_kerb("Broken", &kerb());
     broken.width_m = 99.0;
     library.kerbs.push(broken);
-    let read = PresetLibrary::from_json(&library.to_json().unwrap()).unwrap();
+    let read = PresetLibrary::from_json(&library.to_json()).unwrap();
     assert_eq!(read.profile_names(), vec!["Keep"]);
     assert!(read.kerbs.is_empty());
 }
