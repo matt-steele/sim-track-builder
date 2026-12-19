@@ -211,7 +211,7 @@ fn content_files(manifest: &Manifest) -> Vec<NamedFile<'_>> {
     named
 }
 
-/// Files named by the terrain and the grass maps (all in `maps/`).
+/// Files named by the terrain and the grass maps (in `maps/`) and the road surface grid.
 fn ground_files(manifest: &Manifest) -> Vec<NamedFile<'_>> {
     // Optional parts add nothing when absent.
     let mut fields: Vec<(&str, &String)> = Vec::new();
@@ -230,10 +230,15 @@ fn ground_files(manifest: &Manifest) -> Vec<NamedFile<'_>> {
             ("vegetation.grass.color_map", &g.color_map),
         ]);
     }
-    fields
+    let mut named: Vec<NamedFile<'_>> = fields
         .into_iter()
         .map(|(at, path)| (at.to_string(), path.as_str(), "maps"))
-        .collect()
+        .collect();
+    // The road surface grid is the one file that lives in physics/.
+    if let Some(road) = &manifest.road_surface {
+        named.push(("road_surface.file".into(), road.file.as_str(), "physics"));
+    }
+    named
 }
 
 /// The set of package paths the manifest names, for spotting files nobody uses.

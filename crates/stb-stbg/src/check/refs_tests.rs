@@ -121,9 +121,10 @@ fn named_files_and_referenced_paths_cover_every_part() {
     manifest.vegetation = Some(Vegetation { grass: Some(grass) });
     let named = named_files(&manifest);
     assert_eq!(named[0].0, "materials[asphalt_main].maps.albedo");
-    assert_eq!(named.len(), 2 + 1 + 2 + 1 + 4 + 3);
+    assert_eq!(named.len(), 2 + 1 + 2 + 1 + 4 + 3 + 1);
     let paths = referenced_paths(&manifest);
     assert!(paths.contains("maps/holes.png") && paths.contains("impostors/rock.png"));
+    assert!(paths.contains("physics/road_surface.bin"));
     let findings = check(&manifest, &MemFiles::default());
     assert_eq!(findings.len(), named.len());
 }

@@ -1,10 +1,11 @@
-//! The rules a JSON Schema cannot express (docs/stbg/0.1.0/FORMAT.md): versions,
+//! The rules a JSON Schema cannot express (docs/stbg/0.2.0/FORMAT.md): versions,
 //! cross-references, files, chunk origins and bounds, the extent limit, lap distances and
 //! binary headers. Each part returns findings; none stops at the first problem.
 
 mod data;
 mod lap;
 mod refs;
+mod road;
 mod space;
 
 pub use refs::referenced_paths;
@@ -27,6 +28,7 @@ pub fn check_manifest(manifest: &Manifest, files: &dyn PackageFiles) -> Vec<Find
     findings.extend(space::check(manifest));
     findings.extend(lap::check(manifest));
     findings.extend(data::check(manifest, files));
+    findings.extend(road::check(manifest, files));
     findings
 }
 

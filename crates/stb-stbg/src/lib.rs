@@ -24,6 +24,7 @@ pub mod instances;
 pub mod layout;
 pub mod manifest;
 pub mod package;
+pub mod road_surface;
 pub mod version;
 pub mod world;
 
@@ -33,9 +34,9 @@ mod testing;
 /// The manifest's `format` value.
 pub const FORMAT_NAME: &str = "stbg";
 /// The newest format version this crate reads and writes.
-pub const FORMAT_VERSION: &str = "0.1.0";
+pub const FORMAT_VERSION: &str = "0.2.0";
 /// The runtime version this reader stands for, compared with `min_runtime_version`.
-pub const READER_VERSION: &str = "0.1.0";
+pub const READER_VERSION: &str = "0.2.0";
 /// The manifest's file name, at the package root.
 pub const MANIFEST_FILE: &str = "manifest.json";
 /// The extent limit in metres on X and Z (STBG-3: 25 km); the only value 0.1.0 allows.

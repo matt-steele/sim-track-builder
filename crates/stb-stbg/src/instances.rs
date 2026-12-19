@@ -1,6 +1,6 @@
 //! Instance buffers (`instances/*.bin`, STBG-FR-12): a 16-byte header, then float32 3x4
 //! transforms in Godot `MultiMesh` order, little-endian, so the runtime hands the float data to
-//! the engine without conversion. Layout: docs/stbg/0.1.0/FORMAT.md, Instance buffers.
+//! the engine without conversion. Layout: docs/stbg/0.2.0/FORMAT.md, Instance buffers.
 
 /// The first four bytes of every instance buffer.
 pub const MAGIC: [u8; 4] = *b"STBI";

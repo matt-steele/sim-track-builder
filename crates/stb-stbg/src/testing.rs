@@ -3,10 +3,11 @@
 use crate::files::MemFiles;
 use crate::instances;
 use crate::manifest::Manifest;
+use crate::road_surface::RoadGrid;
 
 /// The example manifest from the published spec, as text.
 pub fn example_json() -> String {
-    include_str!("../../../docs/stbg/0.1.0/examples/minimal.manifest.json").to_string()
+    include_str!("../../../docs/stbg/0.2.0/examples/minimal.manifest.json").to_string()
 }
 
 /// The example manifest, parsed.
@@ -31,6 +32,16 @@ pub fn example_files() -> MemFiles {
     files
         .files
         .insert("meshes/road_x0_z0.glb".into(), glb_bytes());
+    files.files.insert(
+        "physics/road_surface.bin".into(),
+        RoadGrid {
+            columns: 4,
+            rows: 3,
+            heights: vec![0.0; 12],
+            surfaces: vec![0; 12],
+        }
+        .encode(),
+    );
     files
 }
 
@@ -68,4 +79,22 @@ pub fn write_example_package() -> tempfile::TempDir {
         std::fs::write(disk, bytes).expect("write");
     }
     dir
+}
+
+/// The example with a 4 x 3 road surface grid (a flat 12 m road, surface 0), and its file.
+pub fn example_with_road() -> (Manifest, MemFiles) {
+    let manifest = example();
+    let road = manifest
+        .road_surface
+        .as_ref()
+        .expect("example has a road surface");
+    let grid = RoadGrid {
+        columns: road.columns,
+        rows: road.rows,
+        heights: vec![0.0; road.cells() as usize],
+        surfaces: vec![0; road.cells() as usize],
+    };
+    let mut files = example_files();
+    files.files.insert(road.file.clone(), grid.encode());
+    (manifest, files)
 }

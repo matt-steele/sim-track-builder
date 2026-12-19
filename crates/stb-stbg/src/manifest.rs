@@ -1,4 +1,4 @@
-//! The `.stbg` manifest as typed data, mirroring `docs/stbg/0.1.0/manifest.schema.json`.
+//! The `.stbg` manifest as typed data, mirroring `docs/stbg/0.2.0/manifest.schema.json`.
 //!
 //! Every struct refuses unknown fields, so a misspelt key fails to parse with the key named
 //! (STBG-FR-8). Rules a schema cannot express live in [`crate::check`].
@@ -6,6 +6,7 @@
 mod content;
 mod lap;
 mod look;
+mod road;
 mod world;
 
 pub use content::{
@@ -13,6 +14,7 @@ pub use content::{
 };
 pub use lap::{Camera, Gate, GateKind, LineSample, RacingLine, Spawn, SpawnKind, Timing};
 pub use look::{Fog, GiMode, Grass, Lighting, Sky, SkyKind, Terrain, Vegetation};
+pub use road::RoadSurface;
 pub use world::{Chunk, Generator, Track, World};
 
 use serde::{Deserialize, Serialize};
@@ -63,6 +65,9 @@ pub struct Manifest {
     /// Heightfield terrain, when the track has one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub terrain: Option<Terrain>,
+    /// The road heightfield and surface map in track space, when the track has them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub road_surface: Option<RoadSurface>,
     /// Grass maps, when the track has them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vegetation: Option<Vegetation>,
