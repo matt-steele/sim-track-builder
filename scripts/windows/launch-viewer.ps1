@@ -25,12 +25,12 @@ function Pin($key) {
 }
 
 # Downloads and verifies the pinned runtime Godot once.
-$zipName = Pin 'GODOT_RUNTIME_WINDOWS_ZIP'
+$zipName = Pin 'GODOT_WINDOWS_ZIP'
 $exeName = $zipName -replace '\.zip$', ''
 $godot = Join-Path $Tools $(if ($Console) { $exeName -replace '\.exe$', '_console.exe' } else { $exeName })
 if (-not (Test-Path $godot)) {
   New-Item -ItemType Directory -Force $Tools | Out-Null
-  $url = "$(Pin 'GODOT_RUNTIME_DOWNLOAD_BASE')/$(Pin 'GODOT_RUNTIME_VERSION')/$zipName"
+  $url = "$(Pin 'GODOT_DOWNLOAD_BASE')/$(Pin 'GODOT_VERSION')/$zipName"
   $zip = Join-Path $Tools $zipName
   Write-Host "Downloading $url"
   # curl.exe ships with Windows 10+; it follows redirects, shows progress and does not hit the
@@ -40,7 +40,7 @@ if (-not (Test-Path $godot)) {
   & curl.exe -L --fail --retry 3 -o $part $url
   if ($LASTEXITCODE -ne 0) { Remove-Item $part -ErrorAction SilentlyContinue; throw 'Godot download failed.' }
   Move-Item -Force $part $zip
-  $want = (Pin 'GODOT_RUNTIME_WINDOWS_SHA512').ToLower()
+  $want = (Pin 'GODOT_WINDOWS_SHA512').ToLower()
   $got = (Get-FileHash -Algorithm SHA512 $zip).Hash.ToLower()
   if ($got -ne $want) { Remove-Item $zip; throw 'Godot download failed its SHA-512 check.' }
   Expand-Archive -Path $zip -DestinationPath $Tools -Force

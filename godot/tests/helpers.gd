@@ -80,3 +80,13 @@ static func placed_stadium() -> TrackSession:
 	var error := s.set_sky_json(JSON.stringify(sky))
 	assert(error == "", error)
 	return s
+
+
+## Presses or releases a toggle button the way a click would and returns whether it could. A
+## disabled button is left alone and false is returned, because a user could not press it either
+## (Godot 4.8 also stopped emitting `toggled` for a disabled button); callers `check` the result.
+static func press(button: Button, on: bool) -> bool:
+	if button.disabled:
+		return false
+	button.button_pressed = on
+	return true
