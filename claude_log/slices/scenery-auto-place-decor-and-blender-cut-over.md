@@ -2,7 +2,7 @@
 
 **Done when:** Auto-place on Cholla Ridge makes the same kinds and similar positions as the Blender props step did (differences logged), a moved item survives a second Auto-place, scatter keeps clear of decor, and Blender no longer contains placement code or tests for it.
 
-**Status:** in progress
+**Status:** merged (this PR: T-271, T-272, T-274); T-273 (Blender cut-over) follows in its own slice
 
 ## What exists now
 
@@ -19,6 +19,15 @@
 
 Order of work: Rust Auto-place first (nothing breaks), then the Blender reader, then deletion.
 
+### What this PR built
+
+- **Auto-place core** (`crates/stb-core/src/scenery/autoplace/`): `rules` (every spacing and threshold, defaults from the old `placement.json`), `road` (edges, corners, start line, pit side), `slots` (boards, marshals, grandstands, poles, tyre runs, hoardings), `fit` (first allowed spot out from the edge, behind walls, clear of items), `place` (priority order, cones, gantry), `plan` (keep, replace, add counts).
+- **Editor** (`editor/auto_place.rs`): `auto_place_plan` changes nothing; `apply_auto_place` is one undo step. Only `origin` auto, unlocked items in the chosen categories are replaced; moved, edited or locked items stay and new items keep clear of them.
+- **UI**: the Decor card has Auto-place for the chosen category and for all, a plan row (keeps, replaces, adds, what found no room), Apply, Another layout (next seed) and Cancel (`ui/structure_panel.gd`, bridge `structure_api.rs`, `session/auto_place.rs`).
+- **Keep-out (T-274)**: editor trees keep clear of every decor footprint; Blender scatter reads the contract's `decor` footprints (`blender_plus/src/stb_plus/build/decor_keepout.py`).
+- Logic is checked on the stadium test layout; the Cholla Ridge comparison against Blender's old output is part of the cut-over slice, since both sides must run for it.
+
 ## Follow-ups
 
-- <Anything left open, or "None".>
+- **T-273, Blender cut-over (next slice, Python only):** `props/decor.py` turns the contract's `decor` entries into `PlacedProp`s (library model by kind, yaw is minus the item's `rotationDeg`, origin set so the model's box centre lands on the item centre); `build_props` uses them instead of the rules; delete `props/{place,slots,track,config}.py`, `props/placement.json`, the placement half of `fit.py`, `check.board_problems`, their tests; marshal spurs read posts from decor. Sign drawing (`library/{glyphs,signs,hoardings}.py`) leaves once the editor renders each face to a texture for the contract. Open: model scaling to the item's size.
+- Ground slope is not checked by Auto-place (see its decision).

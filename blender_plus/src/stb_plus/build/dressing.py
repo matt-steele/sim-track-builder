@@ -20,6 +20,7 @@ from typing import Any
 import numpy as np
 
 from stb_plus.build.barriers import keepout_points
+from stb_plus.build.decor_keepout import decor_points
 from stb_plus.build.edges import EdgeBuild
 from stb_plus.build.editor_trees import band_lookup, band_mix_lookup
 from stb_plus.build.physics import PhysicsMesh
@@ -63,7 +64,8 @@ def track_dressing(
     service = with_spurs(service, marshal_posts(props), spur_site)
     site = with_keepout(bare, service.triangles)
     # Step 3: scatter, from the pack the track's region picks, keeps clear of the props too.
-    walls = np.concatenate([site.walls, props.placement.occupied])
+    # The editor's decor items (T-274) are kept clear of the same way.
+    walls = np.concatenate([site.walls, props.placement.occupied, decor_points(document)])
     # The document's tree bands, for a pack whose trees stand where the editor's did.
     site = replace(
         site,
