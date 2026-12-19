@@ -2,7 +2,7 @@
 
 **Done when:** Export settings has a Low, Medium or High picker saved with the track, and the Blender Toolkit packet's save carries it
 
-**Status:** in progress (PR 1 of the Export performance presets stack; Matt confirmed the design note on 19 Dec)
+**Status:** merged (PR #527)
 
 ## What exists now
 
@@ -10,7 +10,7 @@ Export settings has a Performance group (`godot/ui/performance_panel.gd`) with a
 The names come from `stb-core::performance` (a test keeps them equal to `blender_plus/presets/presets.json`,
 which stays the one place holding preset values). The choice is the track detail `performancePreset`
 (`TrackDetails::preset_name`, empty means the default, High), so it is saved in the `.stbtrack` that the Blender
-Toolkit packet already carries; the Blender stage reads it and passes it as `--preset`. Session functions:
+Toolkit packet already carries. The Blender stage does not read it yet, so the picker has no effect on the output until the follow-up below lands. Session functions:
 `performance_presets`, `performance_preset`, `set_performance_preset` (one undo step).
 
 ## Follow-ups
