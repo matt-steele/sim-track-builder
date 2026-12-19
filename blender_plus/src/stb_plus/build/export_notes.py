@@ -29,7 +29,7 @@ def build_problems(plan: BuildPlan, meshes: list[PhysicsMesh]) -> list[str]:
 
 def build_warnings(plan: BuildPlan, meshes: list[PhysicsMesh], hidden: frozenset[str]) -> list[str]:
     """What the export left as the editor drew it: road no polished road covers, kerbs kept."""
-    warnings = kept_road_notes(meshes, hidden)
+    warnings = kept_road_notes(meshes, hidden) + (plan.props.warnings() if plan.props else [])
     return warnings + (plan.edges.warnings() if plan.edges else [])
 
 

@@ -17,10 +17,10 @@ from __future__ import annotations
 import numpy as np
 
 from stb_plus.library import CONTACT_SHADOW_PX, UV_PANEL, Model, PropMesh
-from stb_plus.props.config import ShadowRule
 from stb_plus.props.fit import Footprint
 from stb_plus.props.meshes import UvLayout, placed_mesh, variants
-from stb_plus.props.place import PlacedProp
+from stb_plus.props.placed import PlacedProp
+from stb_plus.props.settings import ShadowRule
 from stb_plus.scatter import Site
 
 EDGE_UV = 0.5 / CONTACT_SHADOW_PX
@@ -55,7 +55,7 @@ def contacts(prop: PlacedProp, model: Model, rule: ShadowRule) -> list[Footprint
     if box is None:
         return []
     out = []
-    for foot in prop.feet or (box,):
+    for foot in tuple(unstretched(f, prop.scale) for f in prop.feet) or (box,):
         clipped = Footprint(
             max(foot.min_x, box.min_x),
             min(foot.max_x, box.max_x),
@@ -65,6 +65,12 @@ def contacts(prop: PlacedProp, model: Model, rule: ShadowRule) -> list[Footprint
         if clipped.min_x < clipped.max_x and clipped.min_z < clipped.max_z:
             out.append(clipped)
     return out
+
+
+def unstretched(foot: Footprint, scale: tuple[float, float, float]) -> Footprint:
+    """`foot` (in the stretched prop's frame) back in the library model's own frame."""
+    sx, _, sz = scale
+    return Footprint(foot.min_x / sx, foot.max_x / sx, foot.min_z / sz, foot.max_z / sz)
 
 
 def axis(low: float, high: float, margin: float, step_m: float) -> tuple[np.ndarray, np.ndarray]:

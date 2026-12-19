@@ -1,4 +1,4 @@
-"""Props in the build plan, the kn5 and the written package (T-57; FR-25, FR-13, NFR-7)."""
+"""Props in the build plan, the kn5 and the written package (T-57, T-273; FR-25, FR-13, NFR-7)."""
 
 from dataclasses import replace
 
@@ -7,6 +7,7 @@ import pytest
 
 from stb_plus.build import (
     ROAD_GROUP,
+    export_package,
     physics_meshes,
     prepare,
     props_look,
@@ -15,26 +16,53 @@ from stb_plus.build import (
     track_dressing,
     with_props,
 )
-from stb_plus.build.dressing import verge_site
 from stb_plus.build.kn5_export import PolishedModel
 from stb_plus.build.kn5_props import props_kn5, props_node
+from stb_plus.build.package_compose import hidden_meshes
 from stb_plus.build.props_look import FLAT_TEXTURE, blended, pack_texture, resolve
-from stb_plus.build.scatter_site import scatter_site
 from stb_plus.core import load_package, open_source
+from stb_plus.core.source import FolderSource
 from stb_plus.library import LOW_SUFFIX, SamplerSource
 from stb_plus.scatter import placed
 from test_build_kn5_export import _document
-from test_build_scatter import _package, _written
+from test_build_scatter import _package
 
 
-def _plan(tmp_path):
-    return prepare(_document(), _package(tmp_path))
+def _item(kind, at, size, turn=0.0):
+    """A decor item with a base centre `at` (x, z), a size (w, d, h) and a drawn box."""
+    return {
+        "id": f"{kind}-1", "kind": kind, "position": [at[0], 0.3, at[1]], "rotationDeg": turn,
+        "widthM": size[0], "depthM": size[1], "heightM": size[2], "meshes": [f"STRUCT_{kind}"],
+    }  # fmt: skip
+
+
+def _decor_document(extra=()):
+    """The demo road with a gantry over it, a post beside it and a building that has no art."""
+    decor = [
+        _item("gantry", (4.0, 5.0), (16.0, 1.0, 6.0), 90.0),
+        _item("marshalPost", (4.0, 20.0), (3.0, 3.0, 3.0)),
+        _item("building", (4.0, -20.0), (4.0, 4.0, 4.0)),
+    ]
+    return _document() | {"decor": [*decor, *extra]}
+
+
+def _plan(tmp_path, extra=()):
+    return prepare(_decor_document(extra), _package(tmp_path))
+
+
+def _written(tmp_path):
+    """The decor demo exported: (plan, report, the package read back)."""
+    package = _package(tmp_path)
+    plan = prepare(_decor_document(), package)
+    report = export_package(plan, package, FolderSource(tmp_path / "demo"), tmp_path / "out")
+    return plan, report, load_package(open_source(report.folder))
 
 
 def test_the_plan_places_props_and_keeps_scatter_off_them(tmp_path):
     plan = _plan(tmp_path)
-    assert plan.props.placement.counts()["start_gantry"] == 1
+    assert plan.props.placement.counts() == {"gantry": 1, "marshalPost": 1}
     assert plan.props.problems() == []
+    assert plan.props.placement.skipped == {"building": 1}
     occupied = plan.props.placement.occupied
     for mesh in plan.scatter.meshes:
         gaps = np.linalg.norm(mesh.positions[:, None, [0, 2]] - occupied[None], axis=2)
@@ -51,7 +79,7 @@ def test_dressing_and_road_edges(tmp_path):
     assert edges.shape == (len(plan.grid.s), 2, 2)
     np.testing.assert_array_equal(edges[:, 1], plan.grid.positions[:, -1, [0, 2]])
     props, scatter, service = track_dressing(
-        _document(), plan.grid, physics_meshes(_package(tmp_path)), None
+        _decor_document(), plan.grid, physics_meshes(_package(tmp_path)), None
     )
     assert props.placement.counts() == plan.props.placement.counts()
     # The dressing chooses the scatter; the build places it once, on its final ground.
@@ -108,8 +136,15 @@ def test_with_props_adds_one_group_per_library_group(tmp_path):
         ),
     )
     out = with_props([road], plan.props, look)[0].kn5
-    groups = [c.name for c in out.root.children][-2:]
-    assert groups == ["polish_structures", "polish_structures" + LOW_SUFFIX]
+    groups = [c.name for c in out.root.children][-4:]
+    assert sorted(groups) == sorted(
+        [
+            "polish_structures",
+            "polish_structures" + LOW_SUFFIX,
+            "polish_props",
+            "polish_props" + LOW_SUFFIX,
+        ]
+    )
     assert with_props([road], None, look) == [road]
     with pytest.raises(ValueError, match="already has"):
         props_kn5(out, plan.props.meshes, look)
@@ -146,16 +181,18 @@ def test_the_export_carries_the_props_and_their_licences(tmp_path):
     assert any(m.name.startswith("polish_props_") for m in reread.models[0].kn5.materials)
 
 
-def test_the_boards_site_counts_run_off_as_ground(tmp_path):
-    # T-107: a road mesh relabelled run-off is ground for boards and not keep-out.
+def test_the_placed_props_hide_the_editors_drawn_boxes_and_leave_the_rest(tmp_path):
     plan = _plan(tmp_path)
-    meshes = physics_meshes(_package(tmp_path))
-    road = next(m for m in meshes if m.surface == "ROAD")
-    relabelled = [replace(m, surface="RUNOFF") if m is road else m for m in meshes]
-    bare = scatter_site(plan.grid, relabelled, None, None)
-    verge = verge_site(plan.grid, relabelled, bare, None)
-    middle = plan.grid.positions[len(plan.grid.s) // 2, 0]
-    x, z = np.array([middle[0]]), np.array([middle[2]])
-    assert bare.keepout.probe(x, z).hit.all()
-    assert not verge.keepout.probe(x, z).hit.any()
-    assert np.isfinite(verge.ground.probe(x, z).height).all()
+    assert plan.props.replaced_meshes() == ["STRUCT_gantry", "STRUCT_marshalPost"]
+    assert set(hidden_meshes(plan, physics_meshes(_package(tmp_path)), _package(tmp_path))) >= {
+        "STRUCT_gantry",
+        "STRUCT_marshalPost",
+    }
+    assert "STRUCT_building" not in plan.props.replaced_meshes()
+
+
+def test_a_prop_over_the_road_is_a_warning_not_a_problem(tmp_path):
+    assert _plan(tmp_path).props.warnings() == []
+    plan = _plan(tmp_path, [_item("cone", (4.0, 5.0), (0.4, 0.4, 0.7))])
+    assert plan.props.problems() == []
+    assert any("keep-out" in w for w in plan.props.warnings())
