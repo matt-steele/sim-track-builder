@@ -3,6 +3,8 @@
 ## environment and file checks as callables, so tests can fake a computer.
 extends RefCounted
 
+const BlenderInstaller := preload("res://ui/shell/blender_installer.gd")
+
 ## Environment variable that names the Blender program (wins over the usual install places).
 const ENV_BLENDER := "STB_BLENDER"
 ## Environment variable that names the `blender_plus/` folder.
@@ -27,7 +29,7 @@ const VERSIONED_ROOTS: Array[String] = [
 const VERSIONED_BINARY := "blender.exe"
 ## Sub-folder prefix of an installed Blender version.
 const VERSIONED_PREFIX := "Blender"
-## Shown when no Blender was found; names the variable that points at one.
+## Shown when no Blender was found and none can be downloaded; names the variable that points at one.
 const NO_BLENDER_TEXT := "Blender was not found. Install Blender 5.2 or set %s to its program."
 ## Shown when the `blender_plus` folder was not found.
 const NO_PLUS_TEXT := "The Track Polish scripts (blender_plus/) were not found next to the editor. Set %s."
@@ -38,6 +40,8 @@ var env: Callable = func(name: String) -> String: return OS.get_environment(name
 var file_exists: Callable = func(path: String) -> bool: return FileAccess.file_exists(path)
 ## Lists the sub-folder names of a folder: `func(path: String) -> PackedStringArray`.
 var list_dirs: Callable = func(path: String) -> PackedStringArray: return DirAccess.get_directories_at(path)
+## Downloads and finds the Blender the editor installs itself.
+var installer: RefCounted = BlenderInstaller.new()
 ## Folders that may hold `blender_plus/` (the repository root, the editor program's folder).
 var plus_parents: Array[String] = []
 
@@ -73,7 +77,15 @@ func find_blender() -> String:
 			var binary := root.path_join(name).path_join(VERSIONED_BINARY)
 			if name.begins_with(VERSIONED_PREFIX) and file_exists.call(binary):
 				return binary
-	return ""
+	# Step 4: the Blender the editor downloaded itself.
+	return installer.installed_binary(find_plus())
+
+
+## Whether Blender is missing but the editor can download it (the scripts and a pin for this
+## computer exist), so the export may start and fetch it first.
+func needs_install() -> bool:
+	var plus := find_plus()
+	return find_blender().is_empty() and not plus.is_empty() and installer.unavailable_reason(plus).is_empty()
 
 
 ## Returns the `blender_plus/` folder, or "" when none holds the build script.

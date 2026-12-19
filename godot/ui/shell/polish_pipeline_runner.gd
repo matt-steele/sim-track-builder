@@ -8,6 +8,7 @@ extends "res://ui/shell/polish_runner.gd"
 const PolishPacketRunner := preload("res://ui/shell/polish_packet_runner.gd")
 const PolishBlenderRunner := preload("res://ui/shell/polish_blender_runner.gd")
 const PolishRequest := preload("res://ui/shell/polish_request.gd")
+const BlenderInstaller := preload("res://ui/shell/blender_installer.gd")
 
 ## Sent as the export moves on: a line for the status card and the share done, 0 to 1.
 signal progress(text: String, fraction: float)
@@ -16,6 +17,9 @@ signal finished(ok: bool, message: String)
 
 ## Share of the whole export the packet stage takes (the Blender build is the rest).
 const PACKET_SHARE := 0.1
+## Share of the export taken by the one-time Blender download, when it is needed; the Blender
+## build then takes the rest.
+const INSTALL_SHARE := 0.5
 ## Status text while the packet is written.
 const PACKET_TEXT := "Writing the Blender packet..."
 ## Shown when only .stbg was asked for.
@@ -30,7 +34,11 @@ var packet_runner: RefCounted = PolishPacketRunner.new()
 ## Runs headless Blender on the packet.
 var blender_runner: RefCounted = PolishBlenderRunner.new()
 
+## Downloads Blender on first use (TP-144).
+var installer: RefCounted = BlenderInstaller.new()
+
 var _request: RefCounted
+var _blender_base := PACKET_SHARE
 var _running := false
 var _cancelled := false
 
@@ -39,6 +47,8 @@ func _init() -> void:
 	packet_runner.finished.connect(_on_packet_finished)
 	blender_runner.progress.connect(_on_blender_progress)
 	blender_runner.finished.connect(_on_blender_finished)
+	installer.progress.connect(_on_install_progress)
+	installer.finished.connect(_on_install_finished)
 
 
 ## The editor's track session, handed to the packet stage.
@@ -55,7 +65,7 @@ func is_running() -> bool:
 ## Why the export cannot run now, or "" when it can.
 func unavailable_reason() -> String:
 	var reason: String = packet_runner.unavailable_reason()
-	if reason.is_empty():
+	if reason.is_empty() and not blender_runner.needs_install():
 		reason = blender_runner.unavailable_reason()
 	return reason
 
@@ -76,6 +86,7 @@ func run(request: RefCounted) -> bool:
 	_request = request
 	_running = true
 	_cancelled = false
+	_blender_base = PACKET_SHARE
 	progress.emit(PACKET_TEXT, 0.0)
 	return packet_runner.run(request)
 
@@ -86,7 +97,9 @@ func cancel() -> void:
 	if not _running:
 		return
 	_cancelled = true
-	if blender_runner.is_running():
+	if installer.is_running():
+		installer.cancel()
+	elif blender_runner.is_running():
 		blender_runner.cancel()
 
 
@@ -98,14 +111,38 @@ func _on_packet_finished(ok: bool, message: String) -> void:
 		_end(false, PolishBlenderRunner.CANCELLED_TEXT)
 	elif not ok:
 		_end(false, message)
+	elif blender_runner.needs_install():
+		# Blender is downloaded once; its result starts the build.
+		_blender_base = PACKET_SHARE + INSTALL_SHARE
+		installer.install(blender_runner.tools.find_plus())
 	else:
-		# A refused start sends `finished` through the Blender runner, which ends the export.
-		blender_runner.run(packet_runner.packet_folder, packet_runner.track_id_source.call(), _request.folder)
+		_start_blender()
+
+
+## Starts the Blender build. A refused start sends `finished` through the Blender runner,
+## which ends the export.
+func _start_blender() -> void:
+	blender_runner.run(packet_runner.packet_folder, packet_runner.track_id_source.call(), _request.folder)
+
+
+## The download moved on: map it onto the share after the packet.
+func _on_install_progress(text: String, fraction: float) -> void:
+	progress.emit(text, PACKET_SHARE + fraction * INSTALL_SHARE)
+
+
+## The download ended: build with the new Blender, or end the export with the failure.
+func _on_install_finished(ok: bool, message: String) -> void:
+	if not _running:
+		return
+	if ok:
+		_start_blender()
+	else:
+		_end(false, message)
 
 
 ## Blender moved on one step: map it onto the share after the packet.
 func _on_blender_progress(text: String, fraction: float) -> void:
-	progress.emit(text, PACKET_SHARE + fraction * (1.0 - PACKET_SHARE))
+	progress.emit(text, _blender_base + fraction * (1.0 - _blender_base))
 
 
 ## The Blender stage ended: that is the end of the export.
