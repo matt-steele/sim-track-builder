@@ -9,6 +9,8 @@ const BlenderInstaller := preload("res://ui/shell/blender_installer.gd")
 const ENV_BLENDER := "STB_BLENDER"
 ## Environment variable that names the `blender_plus/` folder.
 const ENV_PLUS := "STB_BLENDER_PLUS"
+## Environment variable that names the Godot program that runs the .stbg tool (TP-145).
+const ENV_GODOT := "STB_GODOT"
 ## The build script, relative to the `blender_plus/` folder (also how that folder is recognised).
 const BUILD_SCRIPT := "scripts/blender/build_blend.py"
 ## Folder name of the Track Polish code, beside the editor program or the repository's `godot/`.
@@ -40,6 +42,10 @@ var env: Callable = func(name: String) -> String: return OS.get_environment(name
 var file_exists: Callable = func(path: String) -> bool: return FileAccess.file_exists(path)
 ## Lists the sub-folder names of a folder: `func(path: String) -> PackedStringArray`.
 var list_dirs: Callable = _real_list_dirs
+## The running program's path: `func() -> String`.
+var executable: Callable = func() -> String: return OS.get_executable_path()
+## The project's folder on disk: `func() -> String`.
+var project_dir: Callable = func() -> String: return ProjectSettings.globalize_path("res://")
 ## Downloads and finds the Blender the editor installs itself.
 var installer: RefCounted = BlenderInstaller.new()
 ## Folders that may hold `blender_plus/` (the repository root, the editor program's folder).
@@ -123,3 +129,15 @@ func unavailable_reason() -> String:
 	if find_plus().is_empty():
 		return NO_PLUS_TEXT % ENV_PLUS
 	return ""
+
+
+## The Godot program that packs the .stbg: the editor itself (it carries the Rust library the
+## tool needs), unless `STB_GODOT` names another.
+func find_godot() -> String:
+	var chosen: String = env.call(ENV_GODOT)
+	return chosen if not chosen.is_empty() else executable.call()
+
+
+## The project folder the .stbg tool runs in.
+func godot_project() -> String:
+	return project_dir.call()

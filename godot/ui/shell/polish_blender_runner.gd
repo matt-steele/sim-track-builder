@@ -56,6 +56,9 @@ var tools: RefCounted = PolishTools.new()
 ## Starts and stops the Blender process.
 var launcher: RefCounted = ProcessLauncher.new()
 
+## Whether the build also writes the .stbg handoff folder (TP-145).
+var write_stbg := false
+
 var _pid := ProcessLauncher.NO_PROCESS
 var _active := false
 var _progress_path := ""
@@ -99,6 +102,8 @@ func build_arguments(packet_folder: String, track_id: String, out_dir: String) -
 	args.append_array(["--package", packet_folder.path_join(track_id + ZIP_SUFFIX)])
 	args.append_array(["--output", _blend_path, "--progress", _progress_path])
 	args.append_array(["--log", _log_path])
+	if write_stbg:
+		args.append("--stbg")
 	return args
 
 

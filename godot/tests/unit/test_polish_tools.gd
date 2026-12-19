@@ -112,3 +112,17 @@ func test_a_download_is_needed_only_when_blender_is_missing_and_can_be_fetched()
 	var no_plus := _tools({}, [])
 	no_plus.installer = StubInstaller.new()
 	check(not no_plus.needs_install(), "no scripts")
+
+
+func test_godot_is_the_editor_itself_unless_the_environment_names_one() -> void:
+	var tools := _tools({}, [])
+	tools.executable = func() -> String: return "/app/godot"
+	check(tools.find_godot() == "/app/godot", "the running program")
+	tools = _tools({PolishTools.ENV_GODOT: "/my/godot"}, [])
+	check(tools.find_godot() == "/my/godot", "the environment wins")
+
+
+func test_the_godot_project_comes_from_the_project_folder() -> void:
+	var tools := _tools({}, [])
+	tools.project_dir = func() -> String: return "/repo/godot"
+	check(tools.godot_project() == "/repo/godot", "project folder")
