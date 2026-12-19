@@ -61,6 +61,10 @@ pub enum MarkerKind {
     PitBox,
     /// The start (or end) of the pit speed limit.
     SpeedLimit,
+    /// A sector line: where one timing sector ends and the next begins.
+    Sector,
+    /// The start of a named corner.
+    Corner,
 }
 
 impl MarkerKind {
@@ -73,16 +77,20 @@ impl MarkerKind {
             Self::PitExit => "pit_exit",
             Self::PitBox => "box",
             Self::SpeedLimit => "limit",
+            Self::Sector => "sector",
+            Self::Corner => "corner",
         }
     }
 
     /// Every kind of marker.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 7] = [
         Self::StartFinish,
         Self::PitEntry,
         Self::PitExit,
         Self::PitBox,
         Self::SpeedLimit,
+        Self::Sector,
+        Self::Corner,
     ];
 
     /// The kind with `id`, if any.
@@ -94,7 +102,7 @@ impl MarkerKind {
     /// Whether the marker belongs to the pit lane (the bar draws these in yellow).
     #[must_use]
     pub fn is_pit(self) -> bool {
-        self != Self::StartFinish
+        !matches!(self, Self::StartFinish | Self::Sector | Self::Corner)
     }
 }
 
@@ -105,6 +113,6 @@ pub struct Marker {
     pub s: f64,
     /// What it marks.
     pub kind: MarkerKind,
-    /// The short text beside it: a box's number, "Entry", "Exit".
+    /// The short text beside it: a box's number, "Entry", "S1", a corner's name.
     pub label: String,
 }

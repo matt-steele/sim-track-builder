@@ -1,10 +1,12 @@
 ## The markers above the camera's scrub bar (STBG-24): a tick for each place worth jumping
-## to along the route (start line, pit entry, numbered boxes, speed limit, pit exit), pit
-## ones in yellow. Only drawing and the maths for where a tick sits; `drive_bar.gd` owns it.
+## to along the route (start line, sector lines, corner starts, pit entry, numbered boxes, speed limit, pit
+## exit), pit ones in yellow, sectors red and corners blue. Only drawing and the maths for where a tick sits; `drive_bar.gd` owns it.
 extends Control
 
-## Colour of a pit marker and of any other marker.
+## Colour of a pit marker, a sector line, a corner start and any other marker.
 const PIT_COLOUR := Color("f2c230")
+const SECTOR_COLOUR := Color("e0664f")
+const CORNER_COLOUR := Color("5fb0e8")
 const OTHER_COLOUR := Color("9aa4b2")
 ## Height of the strip, a tick's length and its width, pixels.
 const STRIP_HEIGHT_PX := 22.0
@@ -55,13 +57,25 @@ func labelled(width: float) -> Array[int]:
 	return shown
 
 
+## The colour a marker `m` is drawn in, by what it marks.
+func colour_for(m: Dictionary) -> Color:
+	if m["pit"]:
+		return PIT_COLOUR
+	match m["kind"]:
+		"sector":
+			return SECTOR_COLOUR
+		"corner":
+			return CORNER_COLOUR
+	return OTHER_COLOUR
+
+
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	var labels := labelled(size.x)
 	for i in markers.size():
 		var m: Dictionary = markers[i]
 		var x := x_for(float(m["s"]), size.x)
-		var colour := PIT_COLOUR if m["pit"] else OTHER_COLOUR
+		var colour := colour_for(m)
 		draw_line(Vector2(x, size.y - TICK_LENGTH_PX), Vector2(x, size.y), colour, TICK_WIDTH_PX)
 		if i in labels:
 			draw_string(font, Vector2(x - LABEL_SIZE_PX, size.y - TICK_LENGTH_PX - LABEL_RISE_PX + LABEL_SIZE_PX),

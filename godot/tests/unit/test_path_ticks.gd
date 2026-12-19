@@ -35,3 +35,11 @@ func test_the_strip_has_a_height_and_ignores_the_mouse() -> void:
 	var ticks := _ticks([0.0, 500.0])
 	check(ticks.custom_minimum_size.y == PathTicks.STRIP_HEIGHT_PX, "height")
 	check(ticks.mouse_filter == Control.MOUSE_FILTER_IGNORE, "clicks pass to the scrub bar")
+
+
+func test_markers_are_coloured_by_what_they_mark() -> void:
+	var ticks := _ticks([])
+	check(ticks.colour_for({"kind": "box", "pit": true}) == PathTicks.PIT_COLOUR, "pit")
+	check(ticks.colour_for({"kind": "sector", "pit": false}) == PathTicks.SECTOR_COLOUR, "sector")
+	check(ticks.colour_for({"kind": "corner", "pit": false}) == PathTicks.CORNER_COLOUR, "corner")
+	check(ticks.colour_for({"kind": "start", "pit": false}) == PathTicks.OTHER_COLOUR, "start")

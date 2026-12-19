@@ -1,6 +1,7 @@
 //! Unit tests for the parent module.
 use super::*;
 use crate::camera_path::DRIVER_EYE_HEIGHT_M;
+use crate::camera_path::MarkerKind;
 use crate::editor::{Document, FileMeta};
 use crate::layout::Station;
 use crate::line::LinePoint;

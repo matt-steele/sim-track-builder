@@ -3,7 +3,7 @@
 //! banking. There is no vehicle simulation. Positions are AC1 world metres (Y up).
 
 use super::state::Editor;
-use crate::camera_path::{CameraPath, Marker, MarkerKind, PATH_STEP_M, PathKind, PathSample};
+use crate::camera_path::{CameraPath, PATH_STEP_M, PathKind, PathSample};
 use crate::line::{LinePoint, RacingLine};
 use crate::surface::lift_frames;
 
@@ -75,12 +75,12 @@ impl Editor {
                 up: frame.normal_at(*offset),
             })
             .collect();
-        let start = Marker {
-            s: 0.0,
-            kind: MarkerKind::StartFinish,
-            label: START_LABEL.to_owned(),
-        };
-        CameraPath::new(PathKind::RacingLine, layout.closed, samples, vec![start])
+        CameraPath::new(
+            PathKind::RacingLine,
+            layout.closed,
+            samples,
+            self.racing_line_markers(),
+        )
     }
 
     /// The distance along the racing line of track distance `track_s`: that of the nearest
@@ -111,9 +111,6 @@ fn sample_distances(length_m: f64) -> Vec<f64> {
         .map(|i| length_m * i as f64 / count as f64)
         .collect()
 }
-
-/// The label of the start line marker.
-const START_LABEL: &str = "S/F";
 
 #[cfg(test)]
 mod tests;
