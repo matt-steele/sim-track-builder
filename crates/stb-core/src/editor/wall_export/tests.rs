@@ -197,6 +197,41 @@ fn a_wall_stands_at_the_height_of_the_trimmed_road_edge() {
     let w = wall("w1", WallKind::Concrete, Side::Left, ("e1", 0.0, 1.0));
     let build = ed.wall_build(&w, &LateralSurface).unwrap();
     let half = ed.layout().track_at(20.0).half_width;
-    let top = build.sections.iter().map(|s| s.near.y).fold(f64::MIN, f64::max);
-    assert!(top > half + 1.0, "{top} should reach the trimmed edge, past {half}");
+    let top = build
+        .sections
+        .iter()
+        .map(|s| s.near.y)
+        .fold(f64::MIN, f64::max);
+    assert!(
+        top > half + 1.0,
+        "{top} should reach the trimmed edge, past {half}"
+    );
+}
+
+#[test]
+fn walls_drawn_by_map_points_export_and_preview_after_the_road_walls() {
+    use crate::wall::MapPoint;
+    let mut ed = editor(vec![wall(
+        "w1",
+        WallKind::Concrete,
+        Side::Left,
+        ("e1", 0.1, 0.6),
+    )]);
+    let line = vec![MapPoint::new(500.0, 500.0), MapPoint::new(540.0, 500.0)];
+    ed.add_free_wall(WallKind::Armco, line, 1).unwrap();
+    // The preview lists the road wall, then the free one, which has sections to stand.
+    let builds = ed.wall_builds().unwrap();
+    assert_eq!(builds.len(), 2);
+    assert_eq!(builds[1].kind, WallKind::Armco);
+    assert!(builds[1].sections.len() > 2);
+    // The export holds both, as numbered wall meshes before the boundary wall.
+    let kn5 = export(&ed);
+    let walls: Vec<_> = kn5
+        .root
+        .walk()
+        .into_iter()
+        .filter(|n| n.name.contains("WALL"))
+        .collect();
+    assert_eq!(walls.len(), 2 + BOUNDARY_SIDES);
+    assert!(walls[1].name.starts_with("02WALL"));
 }

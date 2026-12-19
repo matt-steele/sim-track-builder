@@ -5,7 +5,7 @@ use super::state::Editor;
 use crate::export::{ExportError, ExportSpec};
 use crate::scene::WallBuild;
 use crate::surface::{CurveError, RoadSurface};
-use crate::wall::{Wall, WallError, wall_fit, wall_sections};
+use crate::wall::{FreeWall, Wall, WallError, wall_fit, wall_sections};
 
 impl Editor {
     /// `spec` with the document's walls, measured on the layout with road heights
@@ -24,6 +24,10 @@ impl Editor {
                 .map_err(|e| ExportError::Wall(wall.id.clone(), e))?;
             spec.scene.walls.push(build);
         }
+        // Walls drawn by map points follow the road ones (T-278); they cannot fail to fit.
+        spec.scene
+            .walls
+            .extend(self.document().free_walls().iter().map(free_wall_build));
         Ok(spec)
     }
 
@@ -41,6 +45,7 @@ impl Editor {
             .walls()
             .iter()
             .filter_map(|wall| self.wall_build(wall, &surface).ok())
+            .chain(self.document().free_walls().iter().map(free_wall_build))
             .collect())
     }
 
@@ -65,6 +70,16 @@ impl Editor {
             }),
             hidden: false,
         })
+    }
+}
+
+/// A wall drawn by map points, ready to stand on the ground the scene builds.
+fn free_wall_build(wall: &FreeWall) -> WallBuild {
+    WallBuild {
+        kind: wall.kind,
+        height_m: wall.height_m,
+        sections: wall.sections(),
+        hidden: false,
     }
 }
 

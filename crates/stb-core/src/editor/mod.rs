@@ -27,6 +27,8 @@ mod elevation_state;
 mod export;
 mod fields;
 mod file;
+mod free_wall;
+mod free_wall_state;
 mod generated;
 mod grid;
 mod grid_edit;
@@ -120,6 +122,7 @@ pub use fields::{
     length_is_auto,
 };
 pub use file::{OpenError, open_file};
+pub use free_wall::FREE_WALL_FIELD;
 pub use grid::{GRID_FIELD, GRID_SETTINGS};
 pub use grid_fields::{GridFieldGroup, grid_fields};
 pub use ground_material::{GROUND_COLOUR_FIELD, GROUND_MATERIAL_FIELD};

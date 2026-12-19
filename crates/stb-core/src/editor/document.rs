@@ -28,7 +28,7 @@ use crate::terrain::SeamShape;
 use crate::texture::GroundLook;
 use crate::timing::SectorLine;
 use crate::trim::EdgeTrim;
-use crate::wall::Wall;
+use crate::wall::{FreeWall, Wall};
 
 /// Fewest elements a layout may have (TRK-1); the web app refuses files with fewer.
 pub const MIN_ELEMENTS: usize = 2;
@@ -100,6 +100,8 @@ pub struct Document {
     pub(super) photo: Option<BackgroundPhoto>,
     /// Walls, barriers and fences (T-022); see `editor::wall`.
     pub(super) walls: Vec<Wall>,
+    /// Walls drawn by map points (T-278); see `editor::free_wall`.
+    pub(super) free_walls: Vec<FreeWall>,
     /// Edge trim points on the road's two edges; see `editor::trim`.
     pub(super) edge_trims: Vec<EdgeTrim>,
     /// Tree bands (T-043); see `editor::trees`.
@@ -192,6 +194,7 @@ impl Document {
             kerbs: Vec::new(),
             photo: None,
             walls: Vec::new(),
+            free_walls: Vec::new(),
             edge_trims: Vec::new(),
             trees: Vec::new(),
             structures: Vec::new(),
