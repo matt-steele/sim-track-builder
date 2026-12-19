@@ -24,9 +24,12 @@ func test_add_builds_three_tiers_over_the_terrain() -> void:
 	check(result["tiers"] == {"near": 48, "mid": 8, "far": 1}, "counts %s" % [result["tiers"]])
 	check(result["instances"] == 57, "total")
 	var grass: Node3D = root.get_node(Feature.GRASS_NODE_NAME)
-	check(grass.get_child_count() == 3, "a node per tier")
-	# Nearest first, each switching in where the one before it ends.
-	check((grass.get_child(0) as MultiMeshInstance3D).visibility_range_end > (grass.get_child(1) as MultiMeshInstance3D).visibility_range_begin, "tiers overlap")
+	# The small fixture fits one tile per tier; each tile's bounds are its own.
+	check(grass.get_child_count() == 3, "a node per tier tile")
+	var near := grass.get_child(0) as MultiMeshInstance3D
+	var mid := grass.get_child(1) as MultiMeshInstance3D
+	check(near.visibility_range_end > mid.visibility_range_begin, "tiers overlap")
+	check(near.multimesh.get_aabb().size.x < 8.0, "local bounds")
 	root.free()
 	Builder.remove_tree(SCRATCH)
 

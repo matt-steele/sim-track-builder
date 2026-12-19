@@ -55,7 +55,11 @@ static func _add_tiers(node: Node3D, maps: Dictionary, terrain: Dictionary, orig
 		if planned["count"] == 0:
 			continue
 		var mesh := GrassAdapter.make_grass_mesh(BLADES_PER_MESH[name])
-		node.add_child(GrassAdapter.make_grass_node(name, mesh, material, planned["count"], planned["buffer"], tier[GrassTiers.KEY_BEGIN_M], tier[GrassTiers.KEY_END_M]))
+		# One node per tile: a node's visibility range is measured to its own bounds.
+		for key: Vector2i in planned["tiles"]:
+			var buffer: PackedFloat32Array = planned["tiles"][key]
+			var tile_name := "%s_%d_%d" % [name, key.x, key.y]
+			node.add_child(GrassAdapter.make_grass_node(tile_name, mesh, material, buffer.size() / GrassTiers.FLOATS_PER_INSTANCE, buffer, tier[GrassTiers.KEY_BEGIN_M], tier[GrassTiers.KEY_END_M]))
 	return counts
 
 
