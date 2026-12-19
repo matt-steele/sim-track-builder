@@ -130,6 +130,19 @@ test_copy_project() {
   assert_fails "copy_project no project" $?
 }
 
+test_copy_blender_plus() {
+  local src="$work/plus"
+  mkdir -p "$src/scripts/blender" "$src/src" "$src/tests" "$src/docs" "$src/contract/fixtures" "$src/contract/examples"
+  touch "$src/scripts/blender/build_blend.py" "$src/src/a.py" "$src/tests/t.py" "$src/docs/d.md" \
+    "$src/contract/fixtures/f.json" "$src/contract/examples/e.json"
+  copy_blender_plus "$src" "$work/plus-out"
+  local listing
+  listing="$(cd "$work/plus-out" && find . -type f | sort | tr '\n' ' ')"
+  assert_eq "copy_blender_plus files" "./contract/examples/e.json ./scripts/blender/build_blend.py ./src/a.py " "$listing"
+  copy_blender_plus "$work/not-plus" "$work/none" 2>/dev/null
+  assert_fails "copy_blender_plus no scripts" $?
+}
+
 test_make_archive() {
   mkdir -p "$work/arch/bundle-x"
   printf 'hi' >"$work/arch/bundle-x/file.txt"

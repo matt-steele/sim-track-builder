@@ -36,6 +36,9 @@ if [ "$platform" = macos ]; then
   brand_macos_app "$bundle/godot-app/Godot.app"
 fi
 
+# 1b. The Track Polish scripts the app's polished export runs in Blender.
+copy_blender_plus "$STB_ROOT/blender_plus" "$bundle/blender_plus"
+
 # 2. The command-line tools.
 for tool in stb-export stb-validate; do
   cp "$STB_ROOT/target/release/$tool$exe" "$bundle/tools/"
