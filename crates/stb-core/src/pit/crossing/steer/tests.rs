@@ -19,17 +19,56 @@ fn lane_with_swing(swing: f64) -> PitLaneSpec {
 fn the_crossing_angle_grows_with_the_leave_angle() {
     let track = stadium();
     let mut spec = lane_with_swing(0.3);
-    let flat = crossing_angle_deg(&spec, &ids(), &track, PitEnd::Exit).unwrap();
+    let flat = angle_of(&spec, &track);
     spec.exit.leave_deg = 20.0;
-    let turned = crossing_angle_deg(&spec, &ids(), &track, PitEnd::Exit).unwrap();
+    let turned = angle_of(&spec, &track);
     assert!(turned > flat, "{flat} {turned}");
 }
 
+/// The exit crossing's angle in `spec`.
+fn angle_of(spec: &PitLaneSpec, track: &Layout) -> f64 {
+    match trial(spec, &ids(), track, PitEnd::Exit) {
+        Trial::Angle(a) => a,
+        other => panic!("{other:?}"),
+    }
+}
+
 #[test]
-fn no_crossing_at_an_end_gives_no_angle() {
+fn a_trial_is_unbuildable_with_no_crossing_or_has_an_angle() {
+    let track = stadium();
     // The entry of the fixture stays on its own side of the track.
-    let angle = crossing_angle_deg(&crossing_lane(), &ids(), &stadium(), PitEnd::Entry);
-    assert_eq!(angle, None);
+    assert_eq!(
+        trial(&crossing_lane(), &ids(), &track, PitEnd::Entry),
+        Trial::NoCrossing
+    );
+    // A place that names a missing element cannot be built.
+    let mut broken = crossing_lane();
+    broken.anchor.at.station.element = "missing".to_owned();
+    assert_eq!(
+        trial(&broken, &ids(), &track, PitEnd::Exit),
+        Trial::Unbuildable
+    );
+    assert!(matches!(
+        trial(&crossing_lane(), &ids(), &track, PitEnd::Exit),
+        Trial::Angle(_)
+    ));
+}
+
+#[test]
+fn only_a_missing_or_steep_crossing_is_square() {
+    assert!(Trial::NoCrossing.is_square());
+    assert!(Trial::Angle(MIN_CROSSING_ANGLE_DEG).is_square());
+    assert!(!Trial::Angle(MIN_CROSSING_ANGLE_DEG - 1.0).is_square());
+    assert!(!Trial::Unbuildable.is_square());
+}
+
+#[test]
+fn no_crossing_at_the_end_needs_no_steering() {
+    let spec = crossing_lane();
+    assert_eq!(
+        steering_leave_deg(&spec, &ids(), &stadium(), PitEnd::Entry),
+        Some(0.0)
+    );
 }
 
 #[test]
@@ -40,10 +79,10 @@ fn the_steering_angle_is_the_smallest_that_reaches_the_minimum() {
     assert!(LEAVE_RANGE_DEG.contains(&leave) && leave > 0.0, "{leave}");
     // At that angle the crossing is steep enough; one step lower it is not.
     spec.exit.leave_deg = leave;
-    let angle = crossing_angle_deg(&spec, &ids(), &track, PitEnd::Exit).unwrap();
+    let angle = angle_of(&spec, &track);
     assert!(angle >= MIN_CROSSING_ANGLE_DEG, "{angle}");
     spec.exit.leave_deg = leave - LEAVE_STEP_DEG;
-    let below = crossing_angle_deg(&spec, &ids(), &track, PitEnd::Exit).unwrap();
+    let below = angle_of(&spec, &track);
     assert!(below < MIN_CROSSING_ANGLE_DEG, "{below}");
 }
 
@@ -95,4 +134,14 @@ fn steering_leaves_other_warnings_alone() {
     let before = shape.warnings.clone();
     steer_shallow(&mut shape, &spec, &ids(), &track);
     assert_eq!(shape.warnings, before);
+}
+
+#[test]
+fn a_lane_that_cannot_be_built_is_not_steered() {
+    let mut broken = crossing_lane();
+    broken.anchor.at.station.element = "missing".to_owned();
+    assert_eq!(
+        steering_leave_deg(&broken, &ids(), &stadium(), PitEnd::Exit),
+        None
+    );
 }
