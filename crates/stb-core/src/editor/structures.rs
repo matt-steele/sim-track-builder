@@ -9,12 +9,16 @@ use super::document::{Document, EditError};
 use super::state::Editor;
 use crate::export::ExportSpec;
 use crate::scenery::{
-    MAX_STRUCTURE_FOOTPRINT_M, MAX_STRUCTURE_HEIGHT_M, MAX_STRUCTURES, MIN_STRUCTURE_SIZE_M,
-    STRUCTURE_ID_PREFIX, Structure, StructureKind,
+    DecorOrigin, MAX_STRUCTURE_FOOTPRINT_M, MAX_STRUCTURE_HEIGHT_M, MAX_STRUCTURES,
+    MIN_STRUCTURE_SIZE_M, STRUCTURE_ID_PREFIX, SignFace, Structure, StructureKind,
 };
 
-/// Save field holding the structures. The web app keeps it as an unknown field.
-pub const STRUCTURES_FIELD: &str = "structures";
+/// Save field holding the decor items (structures, signs, marshal furniture, lights).
+/// The web app keeps it as an unknown field.
+pub const DECOR_FIELD: &str = "decor";
+/// The field older saves held the structures in; read when there is no [`DECOR_FIELD`], and
+/// never written, so saving an old track migrates it (T-267).
+pub const LEGACY_STRUCTURES_FIELD: &str = "structures";
 /// Degrees in a full turn, which rotations wrap at.
 const FULL_TURN_DEG: f64 = 360.0;
 
@@ -89,10 +93,15 @@ impl StructureField {
 /// distinct ids. Otherwise the field stays in the extras untouched, so saving writes
 /// it back as read.
 pub(super) fn take_structures(extras: &mut Map<String, Value>) -> Vec<Structure> {
-    // Read the field; any problem leaves it as an extra.
-    let Some(value) = extras.get(STRUCTURES_FIELD) else {
+    // Read the field (the current one, else the one older saves used); any problem
+    // leaves it as an extra.
+    let Some(field) = [DECOR_FIELD, LEGACY_STRUCTURES_FIELD]
+        .into_iter()
+        .find(|f| extras.contains_key(*f))
+    else {
         return Vec::new();
     };
+    let value = &extras[field];
     let Ok(list) = serde_json::from_value::<Vec<Structure>>(value.clone()) else {
         return Vec::new();
     };
@@ -105,7 +114,7 @@ pub(super) fn take_structures(extras: &mut Map<String, Value>) -> Vec<Structure>
     {
         return Vec::new();
     }
-    extras.remove(STRUCTURES_FIELD);
+    extras.remove(field);
     list
 }
 
@@ -125,7 +134,7 @@ impl Document {
     pub(super) fn write_structures(&self, save: &mut Map<String, Value>) {
         // Leave the field out entirely when there are none, as for the terrain points.
         if !self.structures.is_empty() {
-            save.insert(STRUCTURES_FIELD.to_owned(), json!(self.structures));
+            save.insert(DECOR_FIELD.to_owned(), json!(self.structures));
         }
     }
 
@@ -168,6 +177,17 @@ impl Document {
         id: &str,
         change: impl FnOnce(&mut Structure),
     ) -> Result<(), EditError> {
+        self.edit_structure_as(id, true, change)
+    }
+
+    /// As [`Self::edit_structure`]; `by_hand` says whether the edit makes the item the
+    /// person's (locking it does not, so Auto-place still knows where it came from).
+    fn edit_structure_as(
+        &mut self,
+        id: &str,
+        by_hand: bool,
+        change: impl FnOnce(&mut Structure),
+    ) -> Result<(), EditError> {
         let at = self
             .structures
             .iter()
@@ -175,6 +195,10 @@ impl Document {
             .ok_or_else(|| no_structure(id))?;
         let mut edited = self.structures[at].clone();
         change(&mut edited);
+        // Any edit by hand takes the item out of Auto-place's hands.
+        if by_hand {
+            edited.origin = DecorOrigin::Hand;
+        }
         edited
             .check()
             .map_err(|e| EditError::BadField(e.to_string()))?;
@@ -208,7 +232,32 @@ impl Document {
     /// # Errors
     /// [`EditError::BadField`] for an unknown id.
     pub fn set_structure_kind(&mut self, id: &str, kind: StructureKind) -> Result<(), EditError> {
-        self.edit_structure(id, |s| s.kind = kind)
+        self.edit_structure(id, |s| {
+            s.kind = kind;
+            // The face follows the kind: a sign keeps its words, others have none.
+            s.face = match (kind.has_face(), s.face.take()) {
+                (true, Some(face)) => Some(face),
+                (true, None) => SignFace::default_for(kind),
+                (false, _) => None,
+            };
+        })
+    }
+
+    /// Sets what sign `id` says and its colours.
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] for an unknown id, an item that is not a sign, or a face
+    /// that cannot be drawn.
+    pub fn set_structure_face(&mut self, id: &str, face: SignFace) -> Result<(), EditError> {
+        self.edit_structure(id, |s| s.face = Some(face))
+    }
+
+    /// Locks or unlocks item `id`, which Auto-place never replaces while locked.
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] for an unknown id.
+    pub fn set_structure_locked(&mut self, id: &str, locked: bool) -> Result<(), EditError> {
+        self.edit_structure_as(id, false, |s| s.locked = locked)
     }
 
     /// Sets whether cars collide with structure `id`.

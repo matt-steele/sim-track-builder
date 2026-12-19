@@ -6,12 +6,14 @@
 use super::document::EditError;
 use super::state::Editor;
 use super::structures::StructureField;
-use crate::scenery::StructureKind;
+use crate::scenery::{SignFace, StructureKind};
 
 /// Merge key prefix for moves of one structure.
 const MOVE_KEY: &str = "structure-move";
 /// Merge key prefix for changes to one number of one structure.
 const FIELD_KEY: &str = "structure-field";
+/// Merge key prefix for edits to one sign's face.
+const FACE_KEY: &str = "structure-face";
 
 impl Editor {
     /// Adds a structure of `kind` at world (`x`, `z`); returns its id.
@@ -69,6 +71,33 @@ impl Editor {
         now_ms: u64,
     ) -> Result<(), EditError> {
         self.apply_surface(None, now_ms, |d, _| d.set_structure_kind(id, kind))
+    }
+
+    /// Sets what sign `id` says and its colours. Typing is merged into one undo step.
+    ///
+    /// # Errors
+    /// See [`super::Document::set_structure_face`].
+    pub fn set_structure_face(
+        &mut self,
+        id: &str,
+        face: SignFace,
+        now_ms: u64,
+    ) -> Result<(), EditError> {
+        let key = format!("{FACE_KEY}:{id}");
+        self.apply_surface(Some(&key), now_ms, |d, _| d.set_structure_face(id, face))
+    }
+
+    /// Locks or unlocks item `id` against Auto-place.
+    ///
+    /// # Errors
+    /// See [`super::Document::set_structure_locked`].
+    pub fn set_structure_locked(
+        &mut self,
+        id: &str,
+        locked: bool,
+        now_ms: u64,
+    ) -> Result<(), EditError> {
+        self.apply_surface(None, now_ms, |d, _| d.set_structure_locked(id, locked))
     }
 
     /// Sets whether cars collide with structure `id`.

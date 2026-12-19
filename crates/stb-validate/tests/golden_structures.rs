@@ -18,7 +18,7 @@ use common::{TEXTURE_SIDE, validate};
 /// How far beside the start the structures stand, metres.
 const BESIDE_M: f64 = 40.0;
 /// How far apart along the road the structures stand, metres.
-const APART_M: f64 = 80.0;
+const APART_M: f64 = 30.0;
 
 #[test]
 #[allow(clippy::too_many_lines, reason = "one export, read step by step")]

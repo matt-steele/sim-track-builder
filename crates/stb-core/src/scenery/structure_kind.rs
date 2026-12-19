@@ -1,10 +1,70 @@
-//! The kinds of simple structure the editor can place (T-047): blocky stand-ins for
-//! things the Blender polish stage later replaces with detailed art. The kind's saved
-//! name is the tag that stage reads to choose what to build in its place.
+//! The kinds of decor the editor can place (T-047, T-267): blocky stand-ins for things
+//! the Blender polish stage later replaces with detailed art, grouped in categories
+//! ([`DecorCategory`]). The kind's saved name is the tag that stage reads to choose what
+//! to build in its place.
 
 use serde::{Deserialize, Serialize};
 
-/// What a placed structure stands in for.
+/// The groups the Decor card lists kinds under.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum DecorCategory {
+    /// Grandstands, buildings, gantries and walls.
+    Structures,
+    /// Braking boards, hoardings and banners, which carry editable text.
+    Signs,
+    /// Marshal posts, cones and tyre stacks.
+    Marshals,
+    /// Light poles.
+    Lighting,
+    /// The person's own meshes (loaded in a later slice, so no kinds yet).
+    Custom,
+}
+
+impl DecorCategory {
+    /// Every category, in the order the card lists them.
+    pub const ALL: [Self; 5] = [
+        Self::Structures,
+        Self::Signs,
+        Self::Marshals,
+        Self::Lighting,
+        Self::Custom,
+    ];
+
+    /// The name it is saved and passed around as.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Structures => "structures",
+            Self::Signs => "signs",
+            Self::Marshals => "marshals",
+            Self::Lighting => "lighting",
+            Self::Custom => "custom",
+        }
+    }
+
+    /// The words the editor shows for it.
+    #[must_use]
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Structures => "Structures",
+            Self::Signs => "Signs and boards",
+            Self::Marshals => "Marshals and safety",
+            Self::Lighting => "Lighting",
+            Self::Custom => "Custom (FBX)",
+        }
+    }
+
+    /// The kinds in this category, in listing order.
+    #[must_use]
+    pub fn kinds(self) -> Vec<StructureKind> {
+        StructureKind::ALL
+            .into_iter()
+            .filter(|k| k.category() == self)
+            .collect()
+    }
+}
+
+/// What a placed item stands in for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum StructureKind {
@@ -16,6 +76,20 @@ pub enum StructureKind {
     Gantry,
     /// A free-standing wall: one long, thin box.
     Wall,
+    /// A distance board on a post, such as the 100 m board before a corner.
+    BrakingBoard,
+    /// An advertising hoarding: one wide, thin panel.
+    Hoarding,
+    /// A banner hung high, such as one over the start line.
+    Banner,
+    /// A marshal post: a small box.
+    MarshalPost,
+    /// A traffic cone.
+    Cone,
+    /// A stack of tyres, as a barrier in front of a wall.
+    TyreStack,
+    /// A light pole: a thin post with an arm.
+    LightPole,
 }
 
 /// A kind's default size when it is first placed, metres.
@@ -31,7 +105,38 @@ pub struct DefaultSize {
 
 impl StructureKind {
     /// Every kind, in the order the editor lists them.
-    pub const ALL: [Self; 4] = [Self::Grandstand, Self::Building, Self::Gantry, Self::Wall];
+    pub const ALL: [Self; 11] = [
+        Self::Grandstand,
+        Self::Building,
+        Self::Gantry,
+        Self::Wall,
+        Self::BrakingBoard,
+        Self::Hoarding,
+        Self::Banner,
+        Self::MarshalPost,
+        Self::Cone,
+        Self::TyreStack,
+        Self::LightPole,
+    ];
+
+    /// The category the card lists it under.
+    #[must_use]
+    pub fn category(self) -> DecorCategory {
+        match self {
+            Self::Grandstand | Self::Building | Self::Gantry | Self::Wall => {
+                DecorCategory::Structures
+            }
+            Self::BrakingBoard | Self::Hoarding | Self::Banner => DecorCategory::Signs,
+            Self::MarshalPost | Self::Cone | Self::TyreStack => DecorCategory::Marshals,
+            Self::LightPole => DecorCategory::Lighting,
+        }
+    }
+
+    /// Whether it carries a face with text on it (see `SignFace`).
+    #[must_use]
+    pub fn has_face(self) -> bool {
+        self.category() == DecorCategory::Signs
+    }
 
     /// The name it saves as, and the tag the Blender stage reads.
     #[must_use]
@@ -41,6 +146,13 @@ impl StructureKind {
             Self::Building => "building",
             Self::Gantry => "gantry",
             Self::Wall => "wall",
+            Self::BrakingBoard => "brakingBoard",
+            Self::Hoarding => "hoarding",
+            Self::Banner => "banner",
+            Self::MarshalPost => "marshalPost",
+            Self::Cone => "cone",
+            Self::TyreStack => "tyreStack",
+            Self::LightPole => "lightPole",
         }
     }
 
@@ -52,6 +164,13 @@ impl StructureKind {
             Self::Building => "Building",
             Self::Gantry => "Gantry",
             Self::Wall => "Wall",
+            Self::BrakingBoard => "Braking board",
+            Self::Hoarding => "Hoarding",
+            Self::Banner => "Banner",
+            Self::MarshalPost => "Marshal post",
+            Self::Cone => "Cone",
+            Self::TyreStack => "Tyre stack",
+            Self::LightPole => "Light pole",
         }
     }
 
@@ -69,6 +188,13 @@ impl StructureKind {
             Self::Building => (20.0, 12.0, 8.0),
             Self::Gantry => (16.0, 1.5, 6.0),
             Self::Wall => (30.0, 0.6, 3.0),
+            Self::BrakingBoard => (1.5, 0.15, 2.0),
+            Self::Hoarding => (12.0, 0.3, 3.0),
+            Self::Banner => (12.0, 0.2, 6.0),
+            Self::MarshalPost => (2.5, 2.5, 2.8),
+            Self::Cone => (0.4, 0.4, 0.7),
+            Self::TyreStack => (4.0, 1.0, 1.2),
+            Self::LightPole => (1.5, 0.4, 12.0),
         };
         DefaultSize {
             width_m,

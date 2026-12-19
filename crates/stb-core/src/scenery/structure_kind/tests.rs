@@ -28,3 +28,26 @@ fn every_default_size_is_positive() {
         assert!(s.width_m > 0.0 && s.depth_m > 0.0 && s.height_m > 0.0);
     }
 }
+
+#[test]
+fn every_kind_has_a_category_that_lists_it() {
+    for kind in StructureKind::ALL {
+        assert!(kind.category().kinds().contains(&kind));
+    }
+}
+
+#[test]
+fn categories_name_themselves_and_custom_has_no_kinds_yet() {
+    for category in DecorCategory::ALL {
+        assert!(!category.name().is_empty() && !category.label().is_empty());
+    }
+    assert!(DecorCategory::Custom.kinds().is_empty());
+    assert_eq!(DecorCategory::Structures.kinds().len(), 4);
+}
+
+#[test]
+fn only_signs_have_a_face() {
+    assert!(StructureKind::BrakingBoard.has_face());
+    assert!(!StructureKind::Grandstand.has_face());
+    assert!(!StructureKind::Cone.has_face());
+}
