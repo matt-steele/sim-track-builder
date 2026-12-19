@@ -33,6 +33,7 @@ from stb_plus.blender import (
     scatter,
     terrain,
     terrain_inputs,
+    track_space,
 )
 from stb_plus.blender.bake_scene import add_sun
 from stb_plus.blender.bake_stage import bake_all
@@ -50,9 +51,12 @@ from stb_plus.blender.scatter_read import read_scatter
 from stb_plus.blender.source import add_source
 from stb_plus.blender.wear_inputs import read_racing_line
 from stb_plus.build import (
+    BuildPlan,
+    LineFrames,
     check_choices,
     compose_package,
     planned,
+    racing_line_frames,
     racing_loads,
     remove_earlier_export,
     road_atlas,
@@ -115,9 +119,17 @@ def _plan(state: BuildState) -> None:
         sources = scene_terrain_sources(values["scene_terrain"], values["artefact"])
     plan = planned(document, package, options.choices, sources)
     plan = replace(plan, loads=racing_loads({"racingLine": values["scene_racing"]}))
+    plan = replace(plan, frames=_line_frames(plan, values["scene_racing"]))
     look = road_look(plan, values["source"])
     atlas = road_atlas(plan.grid, look.pack.textures["detail"].tile_m)
     values |= {"plan": plan, "look": look, "atlas": atlas}
+
+
+def _line_frames(plan: BuildPlan, racing: dict[str, Any] | None) -> LineFrames:
+    """The racing line's frames on the finished road (the centreline when there is none)."""
+    points = None if plan.loads is None else plan.loads.positions
+    closed = bool((racing or {}).get("closed", True))
+    return racing_line_frames(points, closed, plan.grid)
 
 
 def _scene(state: BuildState) -> None:
@@ -272,6 +284,7 @@ BUILD_STEPS: tuple[Step[BuildState], ...] = (
     Step("source", "Importing the editor's inputs", _source),
     Step("plan", "Planning road, kerbs, run-off, scatter and props", _plan, background=True),
     Step("road", "Road and the editor's meshes", _road),
+    Step("track_space", "Racing line frames", lambda s: track_space.add_frames(s.values["plan"])),
     Step("edges", "Kerbs and barriers", lambda s: edge_step.edges_step(s.values), "edges"),
     Step("terrain", "Terrain", _terrain, "terrain"),
     Step("runoff", "Run-off and service roads", _runoff, "runoff"),

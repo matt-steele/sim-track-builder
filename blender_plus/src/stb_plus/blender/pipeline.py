@@ -15,16 +15,18 @@ from typing import Any
 import bpy
 import numpy as np
 
-from stb_plus.blender import edges, materials, props, runoff, scatter, terrain
+from stb_plus.blender import edges, materials, props, runoff, scatter, terrain, track_space
 from stb_plus.blender.bake import AO_IMAGE, ATLAS_UV, add_uv_layer, ao_image
 from stb_plus.blender.objects import collection, mesh_object, mesh_vertices
 from stb_plus.blender.road_layers import MASK_IMAGE
 from stb_plus.build import (
     ATLAS_PX,
+    TRACK_SPACE_UV,
     BuildChoices,
     BuildPlan,
     RoadAtlas,
     RoadLook,
+    chunk_track_uvs,
     passthrough_problems,
     shown_visuals,
 )
@@ -101,9 +103,11 @@ def populate(
     asphalt = materials.asphalt(ao_image(ATLAS_PX), look, atlas.detail_multiplier)
     road_collection = collection(COLLECTIONS["road"])
     road = []
-    for data, uvs in zip(plan.road, atlas.uvs, strict=True):
+    track_uvs = chunk_track_uvs(plan.grid)
+    for index, (data, uvs) in enumerate(zip(plan.road, atlas.uvs, strict=True)):
         obj = mesh_object(data, road_collection)
         add_uv_layer(obj, ATLAS_UV, uvs, data.faces)
+        add_uv_layer(obj, TRACK_SPACE_UV, track_uvs[index], data.faces)
         obj.data.materials.append(asphalt)
         road.append(obj)
     physics_collection = collection(COLLECTIONS["physics"])
@@ -138,6 +142,8 @@ def verify(path: Path, plan: BuildPlan, baked: bool) -> list[str]:
             problems.append(f"road chunk {data.name} missing")
         elif ATLAS_UV not in obj.data.uv_layers:
             problems.append(f"road chunk {data.name} has no atlas UVs")
+        elif TRACK_SPACE_UV not in obj.data.uv_layers:
+            problems.append(f"road chunk {data.name} has no track-space UVs")
     problems += edges.missing(plan)
     for name in MASK_IMAGES:
         title = MASK_IMAGE.format(name)
@@ -146,7 +152,7 @@ def verify(path: Path, plan: BuildPlan, baked: bool) -> list[str]:
             problems.append(f"wear mask {title} is not in the saved file")
     problems += terrain.missing(plan) + runoff.missing(plan)
     problems += scatter.missing(plan)
-    problems += props.missing(plan)
+    problems += props.missing(plan) + track_space.missing(plan)
     image = bpy.data.images.get(AO_IMAGE)
     if baked and (image is None or image.packed_file is None):
         problems.append(f"baked AO image {AO_IMAGE} is not in the saved file")
