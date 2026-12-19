@@ -2,7 +2,7 @@
 
 **Done when:** Loading any .stbg fixture with the runtime add-on adds a Lighting node whose sun, sky, fog, exposure and GI mode come from the manifest's lighting block, the sun moves with time of day, and every new function has a unit test (STBG-13)
 
-**Status:** merged (PR #N)
+**Status:** merged (PR #516)
 
 ## What exists now
 
