@@ -1011,6 +1011,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "stb-stbg"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "jsonschema",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "stb-validate"
 version = "0.1.0"
 dependencies = [
