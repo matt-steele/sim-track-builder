@@ -135,3 +135,22 @@ func test_duplicate_ahead_copies_the_curve_and_selects_the_copy() -> void:
 	check(slices[1]["preset"] == "camberRight", "shape not copied")
 	inspector.profile_panel.selected_slice = "v9"
 	check(not inspector.duplicate_ahead(), "unknown slice duplicated")
+
+
+func test_my_presets_save_apply_and_delete_the_slices_cross_section() -> void:
+	var inspector := _inspector()
+	var s: TrackSession = inspector.session
+	var id: String = inspector.slice_id()
+	check(inspector.set_preset("camberLeft"), "preset refused")
+	var banked: PackedVector2Array = s.profile_points(id)
+	inspector.presets_row.name_edit.text = "My banking"
+	inspector.presets_row.save_button.pressed.emit()
+	check(s.user_profile_presets() == PackedStringArray(["My banking"]), "not saved")
+	check(inspector.presets_row.menu.item_count == 2, "menu not refreshed")
+	check(inspector.set_preset("flat"), "flat refused")
+	check(inspector.apply_user_preset("My banking") == "", "apply refused")
+	check(s.profile_points(id) == banked, "points not restored")
+	check(inspector.apply_user_preset("nothing") != "", "unknown preset applied")
+	inspector.presets_row.chosen = "My banking"
+	inspector.presets_row.delete_button.pressed.emit()
+	check(s.user_profile_presets().is_empty(), "not deleted")

@@ -5,6 +5,7 @@ extends "res://ui/panel.gd"
 
 const UnitSpin := preload("res://ui/unit_spin.gd")
 const ProfileEditor := preload("res://ui/kerb_profile_editor.gd")
+const UserPresetsRow := preload("res://ui/user_presets_row.gd")
 
 ## Words shown in the card.
 const TITLE_TEXT := "Kerb %d"
@@ -43,6 +44,8 @@ var add_colour_button := Button.new()
 var remove_colour_button := Button.new()
 var default_colours_button := Button.new()
 var band_spin: SpinBox = UnitSpin.new()
+## The user's saved kerb looks: pick one to apply it, or save this kerb's.
+var presets_row: VBoxContainer = UserPresetsRow.new()
 var remove_button := Button.new()
 var hint := Label.new()
 ## The Kerbs card that holds the selection; set before `setup`.
@@ -64,6 +67,7 @@ func _build() -> void:
 	add_child(profile_editor)
 	_build_ribs(limits)
 	_build_colours(limits)
+	_build_user_presets()
 	remove_button.text = "Remove kerb"
 	remove_button.pressed.connect(func() -> void: kerb_panel.remove_selected())
 	add_child(remove_button)
@@ -71,6 +75,17 @@ func _build() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
 	add_child(hint)
+
+
+## The "My presets" control: saved kerb looks kept in the user's preset file.
+func _build_user_presets() -> void:
+	presets_row.names_fn = func() -> PackedStringArray: return session.user_kerb_presets()
+	presets_row.save_fn = func(preset_name: String) -> String: return session.save_user_kerb_preset(kerb_id(), preset_name)
+	presets_row.apply_fn = func(preset_name: String) -> String: return session.apply_user_kerb_preset(kerb_id(), preset_name)
+	presets_row.delete_fn = func(preset_name: String) -> String: return session.delete_user_kerb_preset(preset_name)
+	presets_row.finished.connect(func(error: String) -> void: report(error))
+	presets_row.build()
+	add_child(presets_row)
 
 
 ## The ribs controls: a tick box and the height, width and spacing of a rib.
@@ -220,6 +235,7 @@ func refresh() -> void:
 	visible = not kerb.is_empty()
 	if kerb.is_empty():
 		return
+	presets_row.refresh()
 	title.text = TITLE_TEXT % kerb["number"]
 	length_label.text = LENGTH_TEXT % Units.length(kerb["length"])
 	side_menu.select(SIDES.find(kerb["side"]))

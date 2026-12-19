@@ -1,0 +1,3 @@
+# Files and preferences: user profile and kerb presets
+
+- **2026-12-19: Presets live in one JSON file (user://user_presets.json), read and written by stb-core::presets, one library for road profile slices and kerbs.** Alternatives: ConfigFile entries in preferences.cfg; presets saved inside each .stbtrack. Why: they must outlive any one track and serve all of them; a core module keeps the logic engine-free and unit tested; a corrupt file is set aside as .bad rather than overwritten. A kerb preset keeps profile, width, height, points, ribs and colours but not side or ends, and applying is one undo step.

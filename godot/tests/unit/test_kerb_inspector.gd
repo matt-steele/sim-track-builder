@@ -104,3 +104,18 @@ func test_colour_controls_add_remove_and_reset_the_pattern() -> void:
 		inspector.add_colour()
 		inspector.refresh()
 	check(not inspector.add_colour(), "added past the most")
+
+
+func test_my_presets_save_apply_and_delete_the_kerbs_look() -> void:
+	var inspector := _inspector()
+	var s: TrackSession = inspector.session
+	check(inspector.set_width(2.5) and inspector.set_height(0.1), "size refused")
+	inspector.presets_row.name_edit.text = "Big"
+	inspector.presets_row.save_button.pressed.emit()
+	check(s.user_kerb_presets() == PackedStringArray(["Big"]), "not saved")
+	check(inspector.set_width(1.0), "width refused")
+	inspector.presets_row.menu.item_selected.emit(1)
+	check_near(s.kerbs()[0]["width"], 2.5, "width not restored")
+	check_near(s.kerbs()[0]["height"], 0.1, "height not restored")
+	inspector.presets_row.delete_button.pressed.emit()
+	check(s.user_kerb_presets().is_empty(), "not deleted")

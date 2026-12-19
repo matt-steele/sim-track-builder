@@ -34,7 +34,7 @@ impl Session {
     }
 
     /// The shape of slice `id`, or `None` for an unknown id.
-    fn slice_shape(&self, id: &str) -> Option<&ProfileShape> {
+    pub(super) fn slice_shape(&self, id: &str) -> Option<&ProfileShape> {
         self.editor
             .document()
             .profile_slices()

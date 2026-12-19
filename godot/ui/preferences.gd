@@ -7,6 +7,8 @@ extends RefCounted
 
 ## Where the preferences live unless a path is given.
 const DEFAULT_PATH := "user://preferences.cfg"
+## Where the user's saved profile and kerb presets live (a JSON file the core reads and writes).
+const PRESETS_PATH := "user://user_presets.json"
 ## The config section holding every value.
 const SECTION := "remembered"
 ## Keys of the remembered values.

@@ -6,6 +6,7 @@ extends "res://ui/panel.gd"
 
 const ProfileCurve := preload("res://ui/profile_curve.gd")
 const UnitSpin := preload("res://ui/unit_spin.gd")
+const UserPresetsRow := preload("res://ui/user_presets_row.gd")
 
 ## Words shown in the card.
 const TITLE_TEXT := "Slice %d"
@@ -44,6 +45,8 @@ var distance_row := HBoxContainer.new()
 var distance_spin: SpinBox = UnitSpin.new()
 var duplicate_button := Button.new()
 var copy_button := Button.new()
+## The user's saved cross-sections: pick one to apply it, or save this slice's.
+var presets_row: VBoxContainer = UserPresetsRow.new()
 var paste_button := Button.new()
 var remove_slice_button := Button.new()
 var hint := Label.new()
@@ -94,6 +97,7 @@ func _build() -> void:
 	duplicate_button.pressed.connect(duplicate_ahead)
 	copy_row.add_child(duplicate_button)
 	add_child(copy_row)
+	_build_user_presets()
 	add_child(point_label)
 	remove_point_button.text = "Remove point"
 	remove_point_button.pressed.connect(remove_point)
@@ -105,6 +109,23 @@ func _build() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
 	add_child(hint)
+
+
+## The "My presets" control: saved cross-sections kept in the user's preset file.
+func _build_user_presets() -> void:
+	presets_row.names_fn = func() -> PackedStringArray: return session.user_profile_presets()
+	presets_row.save_fn = func(preset_name: String) -> String: return session.save_user_profile_preset(slice_id(), preset_name)
+	presets_row.apply_fn = apply_user_preset
+	presets_row.delete_fn = func(preset_name: String) -> String: return session.delete_user_profile_preset(preset_name)
+	presets_row.finished.connect(func(error: String) -> void: report(error))
+	presets_row.build()
+	add_child(presets_row)
+
+
+## Gives the selected slice the user's saved cross-section `preset_name`; "" or the reason.
+func apply_user_preset(preset_name: String) -> String:
+	selected_point = -1
+	return session.apply_user_profile_preset(slice_id(), preset_name)
 
 
 ## The numeric box that places the selected slice exactly (T-150).
@@ -221,6 +242,7 @@ func refresh() -> void:
 	position_slider.set_value_no_signal(slice["s"])
 	distance_spin.set_metric_range(0.0, profile_panel.lap_length(), DISTANCE_STEP_M)
 	distance_spin.show_metric(slice["s"])
+	presets_row.refresh()
 	paste_button.disabled = not session.has_profile_clipboard()
 	paste_button.tooltip_text = "" if session.has_profile_clipboard() else NOTHING_COPIED_TEXT
 	var points: PackedVector2Array = session.profile_points(slice["id"])
