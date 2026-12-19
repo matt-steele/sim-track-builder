@@ -77,7 +77,8 @@ def line_directions(points: np.ndarray, closed: bool) -> np.ndarray:
     """Unit direction of travel (n, 3) at each point: the central difference of its neighbours.
 
     Ends of an open line use the one neighbour they have; a closed line wraps. Points
-    that coincide with their neighbours take the previous direction.
+    that coincide with their neighbours take the previous direction (the first real one
+    for leading points).
     """
     # Step 1: the difference between the next and previous point.
     if closed:
@@ -86,7 +87,12 @@ def line_directions(points: np.ndarray, closed: bool) -> np.ndarray:
         step = np.gradient(points, axis=0)
     # Step 2: unit length; a zero step repeats the one before it.
     units = _unit(step, np.zeros(3))
-    for index in range(1, len(units)):
+    moving = np.flatnonzero(np.any(units, axis=1))
+    if not len(moving):
+        return np.asarray(units)
+    # why: leading zero steps take the first real direction, later ones the previous.
+    units[: moving[0]] = units[moving[0]]
+    for index in range(moving[0] + 1, len(units)):
         if not np.any(units[index]):
             units[index] = units[index - 1]
     return np.asarray(units)

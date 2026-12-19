@@ -2,7 +2,7 @@
 
 **Done when:** the Blender build gives every road chunk a track-space UV set (along and across in metres) and writes the racing line as samples with position, forward and up taken from the finished road, with tests for both
 
-**Status:** in review (one PR)
+**Status:** merged (PR #494)
 
 ## What exists now
 

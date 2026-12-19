@@ -91,3 +91,13 @@ def test_surface_and_frames_work_on_a_closed_grid():
     frames = frames_on_road(line, True, surface, SOURCE_LINE)
     assert frames.closed
     assert frames.missed == 0
+
+
+def test_leading_coincident_points_take_the_first_real_direction():
+    points = np.array([[0.0, 0, 0], [0, 0, 0], [0, 0, 0], [1, 0, 0], [2, 0, 0]])
+    units = line_directions(points, closed=False)
+    assert np.allclose(units[:, 0], 1.0)
+
+
+def test_a_line_that_never_moves_has_zero_directions():
+    assert not line_directions(np.zeros((3, 3)), closed=False).any()
