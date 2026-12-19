@@ -3,7 +3,7 @@ use super::*;
 use crate::layout::{Station, build_layout};
 use crate::pit::Side;
 use crate::pit::test_support::{ROAD_WIDTH_M, STRAIGHT_M, ids, stadium, stadium_spec};
-use crate::wall::{MAX_OFFSET_M, WallKind};
+use crate::wall::{MAX_OFFSET_M, WallKind, WallPoint};
 
 /// A concrete wall on `side` from `start` to `end`.
 fn wall(side: Side, start: Station, end: Station) -> Wall {
@@ -120,4 +120,56 @@ fn a_wall_too_far_inside_a_turn_is_refused() {
     let mut outside = inside.clone();
     outside.side = Side::Right;
     assert!(wall_span(&outside, &ids(), &layout).is_ok());
+}
+
+#[test]
+fn curve_points_must_be_on_the_wall_and_apart() {
+    let layout = stadium();
+    let mut w = wall(
+        Side::Left,
+        Station::new("e1", 0.25),
+        Station::new("e1", 0.75),
+    );
+    let with = |w: &Wall, at: f64| {
+        let mut w = w.clone();
+        w.points.push(WallPoint::new(Station::new("e1", at), 6.0));
+        w
+    };
+    assert!(wall_fit(&with(&w, 0.5), &ids(), &layout).is_ok());
+    // Before the start, on the end, and a second point beside the first.
+    for at in [0.1, 0.25, 0.75, 0.9] {
+        let bad = wall_fit(&with(&w, at), &ids(), &layout);
+        assert_eq!(bad.unwrap_err(), WallError::BadPoint, "at {at}");
+    }
+    w = with(&w, 0.5);
+    let close = with(&w, 0.5 + 0.5 / STRAIGHT_M);
+    assert_eq!(
+        wall_fit(&close, &ids(), &layout).unwrap_err(),
+        WallError::BadPoint
+    );
+    // A point on an element the track lacks.
+    let mut off = w.clone();
+    off.points[0].station = Station::new("zz", 0.5);
+    assert!(wall_fit(&off, &ids(), &layout).is_err());
+}
+
+#[test]
+fn a_fit_reports_the_gap_along_the_wall() {
+    let layout = stadium();
+    let mut w = wall(Side::Left, Station::new("e1", 0.0), Station::new("e1", 1.0));
+    w.points.push(WallPoint::new(Station::new("e1", 0.5), 8.0));
+    let fit = wall_fit(&w, &ids(), &layout).unwrap();
+    assert!((fit.gap_at(STRAIGHT_M / 2.0) - 8.0).abs() < 1e-6);
+    assert!((fit.gap_at(0.0) - w.offset_m).abs() < 1e-9);
+}
+
+#[test]
+fn a_point_too_far_out_inside_a_turn_is_refused() {
+    let layout = stadium();
+    let mut w = wall(Side::Left, Station::new("e2", 0.0), Station::new("e2", 1.0));
+    w.points.push(WallPoint::new(Station::new("e2", 0.5), MAX_OFFSET_M));
+    assert_eq!(
+        wall_fit(&w, &ids(), &layout).unwrap_err(),
+        WallError::TooFarInside
+    );
 }

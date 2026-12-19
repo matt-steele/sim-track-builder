@@ -61,7 +61,7 @@ fn fits(walls: &[Wall], ids: &[String]) -> bool {
 }
 
 /// The error for an id that names no wall.
-fn no_wall(id: &str) -> EditError {
+pub(super) fn no_wall(id: &str) -> EditError {
     EditError::BadField(format!("there is no wall {id}"))
 }
 
@@ -98,6 +98,10 @@ impl Document {
     /// removed. Undo brings them back with the element.
     pub(super) fn drop_walls_on(&mut self, index: usize) {
         let gone = &self.ids[index];
+        // A curve point on the element goes; the wall stays unless an end was on it.
+        for wall in &mut self.walls {
+            wall.points.retain(|p| &p.station.element != gone);
+        }
         self.walls
             .retain(|w| w.stations().all(|s| &s.element != gone));
     }
@@ -145,7 +149,7 @@ impl Document {
 
     /// Runs `change` on a copy of wall `id` and keeps it if it still checks, and still
     /// fits `layout` when it fitted before.
-    fn edit_wall(
+    pub(super) fn edit_wall(
         &mut self,
         id: &str,
         layout: &Layout,

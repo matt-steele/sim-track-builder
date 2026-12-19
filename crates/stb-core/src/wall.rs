@@ -9,12 +9,14 @@
 
 mod mesh;
 mod path;
+mod point;
 mod span;
 mod spec;
 
 pub use mesh::{WALL_SINK_M, WALL_TILE_M, wall_meshes};
+pub use point::{MAX_WALL_POINTS, MIN_POINT_GAP_M, OffsetCurve, WallPoint};
 pub use path::{WALL_STEP_M, WallSection, wall_sections};
-pub use span::{MIN_WALL_LENGTH_M, WallSpan, on_lap, wall_span};
+pub use span::{MIN_WALL_LENGTH_M, WallFit, WallSpan, on_lap, wall_fit, wall_span};
 pub use spec::{
     DEFAULT_OFFSET_M, MAX_HEIGHT_M, MAX_OFFSET_M, MAX_WALLS, MIN_HEIGHT_M, WALL_ID_PREFIX, Wall,
     WallError, WallKind,

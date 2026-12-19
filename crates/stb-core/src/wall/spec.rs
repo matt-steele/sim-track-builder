@@ -6,6 +6,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
+use super::point::{MAX_WALL_POINTS, MIN_POINT_GAP_M, WallPoint};
 use crate::layout::Station;
 use crate::pit::Side;
 
@@ -114,6 +115,10 @@ pub enum WallError {
     TooShort(f64),
     /// The wall is so far inside a turn that it would fold back on itself.
     TooFarInside,
+    /// Curve points off the wall or too close together.
+    BadPoint,
+    /// More curve points than a wall may have.
+    TooManyPoints,
 }
 
 impl fmt::Display for WallError {
@@ -136,6 +141,13 @@ impl fmt::Display for WallError {
                 "a wall must be at least {} m long, not {m:.2} m",
                 super::MIN_WALL_LENGTH_M
             ),
+            Self::BadPoint => write!(
+                f,
+                "curve points must be on the wall, at least {MIN_POINT_GAP_M} m apart and from its ends"
+            ),
+            Self::TooManyPoints => {
+                write!(f, "a wall can have at most {MAX_WALL_POINTS} curve points")
+            }
             Self::TooFarInside => write!(
                 f,
                 "the wall is too far inside a turn; move it closer to the road"
@@ -165,6 +177,9 @@ pub struct Wall {
     pub offset_m: f64,
     /// Height above the ground, metres.
     pub height_m: f64,
+    /// Curve points that set the gap by hand along the wall; none by default.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub points: Vec<WallPoint>,
 }
 
 impl Wall {
@@ -180,6 +195,7 @@ impl Wall {
             end,
             offset_m: DEFAULT_OFFSET_M,
             height_m: kind.default_height_m(),
+            points: Vec::new(),
         }
     }
 
@@ -195,6 +211,16 @@ impl Wall {
         if !(0.0..=MAX_OFFSET_M).contains(&self.offset_m) {
             return Err(WallError::BadOffset(self.offset_m));
         }
+        if self.points.len() > MAX_WALL_POINTS {
+            return Err(WallError::TooManyPoints);
+        }
+        if self
+            .points
+            .iter()
+            .any(|p| !(0.0..=MAX_OFFSET_M).contains(&p.offset_m))
+        {
+            return Err(WallError::BadOffset(self.offset_m));
+        }
         for station in self.stations() {
             if !(0.0..=1.0).contains(&station.fraction) {
                 return Err(WallError::BadFraction(station.fraction));
@@ -203,9 +229,20 @@ impl Wall {
         Ok(())
     }
 
-    /// Both of the wall's stations: its start, then its end.
+    /// The widest gap the wall keeps from the road edge: its own, or a curve point's.
+    #[must_use]
+    pub fn widest_offset_m(&self) -> f64 {
+        self.points
+            .iter()
+            .map(|p| p.offset_m)
+            .fold(self.offset_m, f64::max)
+    }
+
+    /// All of the wall's stations: its start, its end, then its curve points.
     pub fn stations(&self) -> impl Iterator<Item = &Station> {
-        [&self.start, &self.end].into_iter()
+        [&self.start, &self.end]
+            .into_iter()
+            .chain(self.points.iter().map(|p| &p.station))
     }
 
     /// The same wall seen driving the other way: start and end swap, each is
@@ -219,6 +256,11 @@ impl Wall {
             side: self.side.opposite(),
             start: flip(&self.end),
             end: flip(&self.start),
+            points: self
+                .points
+                .iter()
+                .map(|p| WallPoint::new(flip(&p.station), p.offset_m))
+                .collect(),
             ..self.clone()
         }
     }

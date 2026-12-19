@@ -7,7 +7,7 @@ use super::state::Editor;
 use super::wall::WallEnd;
 use crate::layout::{Station, station_at};
 use crate::pit::Side;
-use crate::wall::{Wall, WallError, WallKind, WallSpan, wall_span};
+use crate::wall::{Wall, WallError, WallFit, WallKind, WallSpan, wall_fit, wall_span};
 
 /// Why a distance has no station: the layout has no elements.
 const NO_ELEMENTS: &str = "the layout has no elements";
@@ -39,6 +39,16 @@ impl Editor {
         doc.walls()
             .iter()
             .map(|w| (w, wall_span(w, doc.ids(), self.layout())))
+            .collect()
+    }
+
+    /// Every wall with where it lies and its gap along it, or why it does not fit.
+    #[must_use]
+    pub fn wall_fits(&self) -> Vec<(&Wall, Result<WallFit, WallError>)> {
+        let doc = self.document();
+        doc.walls()
+            .iter()
+            .map(|w| (w, wall_fit(w, doc.ids(), self.layout())))
             .collect()
     }
 
