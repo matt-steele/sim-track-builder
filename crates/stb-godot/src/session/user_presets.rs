@@ -16,6 +16,8 @@ pub struct PresetStore {
     path: Option<PathBuf>,
     /// The presets.
     library: PresetLibrary,
+    /// The cross-section last copied from a profile slice, ready to paste onto another.
+    pub(super) clipboard: Option<stb_core::editor::ProfileShape>,
     /// Why saving is off: the file could not be read and must not be overwritten.
     locked: Option<String>,
 }
@@ -49,6 +51,8 @@ impl Session {
         self.presets = PresetStore {
             path: Some(path),
             library: loaded.library,
+            // Opening the file does not forget what was copied.
+            clipboard: self.presets.clipboard.take(),
             locked: loaded
                 .locked
                 .then(|| loaded.note.clone().unwrap_or_default()),

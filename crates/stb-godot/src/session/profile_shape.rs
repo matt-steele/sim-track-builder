@@ -104,14 +104,14 @@ impl Session {
             .slice_shape(id)
             .cloned()
             .ok_or_else(|| format!("there is no profile slice {id}"))?;
-        self.profile_clipboard = Some(shape);
+        self.presets.clipboard = Some(shape);
         Ok(())
     }
 
     /// Whether a cross-section has been copied and can be pasted.
     #[must_use]
     pub fn has_profile_clipboard(&self) -> bool {
-        self.profile_clipboard.is_some()
+        self.presets.clipboard.is_some()
     }
 
     /// Gives slice `id` the copied cross-section, as one undo step.
@@ -120,7 +120,8 @@ impl Session {
     /// Nothing copied yet, an unknown slice, or a refused edit, as text.
     pub fn paste_profile_shape(&mut self, id: &str) -> Result<(), String> {
         let shape = self
-            .profile_clipboard
+            .presets
+            .clipboard
             .clone()
             .ok_or("copy a slice's curve first")?;
         let now = self.now();
