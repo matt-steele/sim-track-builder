@@ -20,6 +20,14 @@ const BESIDE_M: f64 = 40.0;
 /// How far apart along the road the structures stand, metres.
 const APART_M: f64 = 30.0;
 
+/// The kinds drawn as plain boxes; a custom item needs a loaded mesh, tested on its own.
+fn plain_kinds() -> Vec<StructureKind> {
+    StructureKind::ALL
+        .into_iter()
+        .filter(|k| *k != StructureKind::Custom)
+        .collect()
+}
+
 #[test]
 #[allow(clippy::too_many_lines, reason = "one export, read step by step")]
 fn placed_structures_export_as_visual_meshes_and_validate() {
@@ -36,7 +44,7 @@ fn placed_structures_export_as_visual_meshes_and_validate() {
         )
         .unwrap();
     let start = editor.layout().samples[0].pose;
-    for (n, kind) in StructureKind::ALL.into_iter().enumerate() {
+    for (n, kind) in plain_kinds().into_iter().enumerate() {
         let along = APART_M * n as f64;
         editor
             .add_structure(kind, (start.x + along, -start.y + BESIDE_M), 1 + n as u64)
@@ -60,7 +68,7 @@ fn placed_structures_export_as_visual_meshes_and_validate() {
         .into_iter()
         .filter(|n| n.name.starts_with(STRUCTURE_MESH_PREFIX))
         .collect();
-    for kind in StructureKind::ALL {
+    for kind in plain_kinds() {
         let tag = format!("{STRUCTURE_MESH_PREFIX}{}_", kind.name());
         assert!(nodes.iter().any(|n| n.name.starts_with(&tag)), "{tag}");
     }
@@ -75,7 +83,7 @@ fn placed_structures_export_as_visual_meshes_and_validate() {
         .into_iter()
         .filter(|n| n.name.contains("WALL") && matches!(&n.kind, NodeKind::Mesh(m) if !m.visible))
         .count();
-    assert!(hidden >= StructureKind::ALL.len(), "{hidden}");
+    assert!(hidden >= plain_kinds().len(), "{hidden}");
     // Step 4: the validator is happy with it.
     let dir = tempfile::tempdir().unwrap();
     let folder = write_files(dir.path(), &built.files).unwrap();
