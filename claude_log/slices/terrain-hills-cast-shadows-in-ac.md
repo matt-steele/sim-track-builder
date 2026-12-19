@@ -2,7 +2,7 @@
 
 **Done when:** Exported terrain meshes are flagged to cast shadows, so at low sun a hill blocks the sun from objects behind it (Matt confirms in AC).
 
-**Status:** merged (PR #519); awaiting Matt's AC check
+**Status:** merged (PRs #519, this one); awaiting Matt's AC check
 
 ## What exists now
 
@@ -12,3 +12,7 @@ AC only shadows from meshes flagged to cast. The `polish_terrain` sectors were f
 
 - Matt to check in AC at low sun (also for shadow acne on the terrain; if seen, tune or flag only hill sectors).
 - The Rust `make_mesh` ground (no Blender stage) still casts nothing; change if that path needs it.
+
+## Second fix
+
+PR #519 only flagged `polish_terrain`, which covers ground beyond the editor's areas. Matt's retest still showed shadows through the hill: the hill is the land and grass-area meshes from the Rust scene (`stb-core/src/scene/area.rs`), still flagged off. They now cast (`LAND_CASTS_SHADOWS`); asphalt, gravel and sand areas, grass bands, road and kerbs are unchanged.
