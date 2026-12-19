@@ -125,3 +125,44 @@ func test_a_point_click_off_the_wall_reports_why_and_turning_editing_off_stops_a
 	panel.point_button.button_pressed = true
 	panel.set_editing(false)
 	check(not panel.adding_point(), "adding survives editing off")
+
+
+## A panel on the stadium with drawing on, nothing drawn yet.
+func _draw_panel() -> VBoxContainer:
+	var panel := _panel(false)
+	panel.add_button.button_pressed = false
+	panel.draw_button.button_pressed = true
+	return panel
+
+
+func test_drawing_takes_a_click_per_point_and_finish_adds_the_wall() -> void:
+	var panel := _draw_panel()
+	check(panel.drawing() and not panel.adding(), "drawing mode")
+	panel.refresh()
+	check(panel.finish_button.disabled, "finish enabled with no points")
+	check(panel.tapped(Vector2(500, 500)) and panel.tapped(Vector2(530, 500)), "points refused")
+	panel.refresh()
+	check(panel.draw_button.text == WallPanel.DRAW_PICK_TEXT % 2, "prompt: " + panel.draw_button.text)
+	check(not panel.finish_button.disabled, "finish disabled with two points")
+	check(panel.finish_drawing(), "wall not added")
+	var wall: Dictionary = panel.session.walls()[0]
+	check(wall["free"] and panel.selected_wall == wall["id"], "not a selected map wall")
+	check(not panel.drawing() and panel.draft.is_empty(), "drawing continues")
+	panel.refresh()
+	var row: Button = panel.wall_list.get_child(0)
+	check(row.text.begins_with("1 · Concrete wall · on the map"), "row: " + row.text)
+
+
+func test_a_bad_line_is_reported_and_kept_and_the_modes_exclude_each_other() -> void:
+	var panel := _draw_panel()
+	var errors: Array[String] = []
+	panel.failed.connect(func(m: String) -> void: errors.append(m))
+	panel.tapped(Vector2(500, 500))
+	check(not panel.finish_drawing() and errors.size() == 1, "one point accepted")
+	check(panel.draft.size() == 1, "draft lost")
+	# Turning on the other way to add forgets the drawing; turning editing off does too.
+	panel.add_button.button_pressed = true
+	check(not panel.draw_button.button_pressed and panel.draft.is_empty(), "modes overlap")
+	panel.draw_button.button_pressed = true
+	panel.set_editing(false)
+	check(not panel.drawing(), "drawing survives editing off")

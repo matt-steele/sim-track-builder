@@ -835,6 +835,8 @@ func sync_wall_view() -> void:
 	view.wall_selected = wall_panel.selected_wall
 	view.wall_adding = wall_panel.adding()
 	view.wall_point_adding = wall_panel.adding_point()
+	view.wall_drawing = wall_panel.drawing()
+	view.wall_draft = wall_panel.draft
 	view.wall_first = wall_panel.first_point
 	view.wall_has_first = wall_panel.has_first_point
 

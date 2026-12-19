@@ -162,3 +162,18 @@ func test_a_curve_point_is_picked_and_right_click_removes_it() -> void:
 	e.position = _wall_pixel(view, 0)
 	view._gui_input(e)
 	check(removed.size() == 1, "an end handle was removed")
+
+
+func test_clicks_while_drawing_report_and_the_draft_is_drawn() -> void:
+	var view := _view()
+	var taps: Array = []
+	view.wall_tapped.connect(func(at: Vector2) -> void: taps.append(at))
+	view.wall_drawing = true
+	view.wall_draft = PackedVector2Array([Vector2(0, 0), Vector2(20, 0)])
+	view.click(Vector2(10, 10), view.session)
+	check(taps.size() == 1, "tap while drawing")
+	# A press on a handle does not start a drag while drawing.
+	check(not view._handle_wall_drag(_left(true, _wall_pixel(view, 0))), "press claimed while drawing")
+	check(view.draft_pixels().size() == 2, "draft pixels")
+	view.wall_drawing = false
+	check(view.draft_pixels().is_empty(), "draft drawn while not drawing")

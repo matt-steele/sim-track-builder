@@ -119,6 +119,8 @@ pub enum WallError {
     BadPoint,
     /// More curve points than a wall may have.
     TooManyPoints,
+    /// A wall drawn on the map has a bad line (T-278).
+    Free(super::free::FreeWallError),
 }
 
 impl fmt::Display for WallError {
@@ -148,6 +150,7 @@ impl fmt::Display for WallError {
             Self::TooManyPoints => {
                 write!(f, "a wall can have at most {MAX_WALL_POINTS} curve points")
             }
+            Self::Free(e) => e.fmt(f),
             Self::TooFarInside => write!(
                 f,
                 "the wall is too far inside a turn; move it closer to the road"

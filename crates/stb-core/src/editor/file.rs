@@ -76,6 +76,8 @@ fn take_placed_things(doc: &mut Document) {
     doc.kerbs = super::kerbs::take_kerbs(extras, &doc.ids);
     // Walls, only when every one is good and sits on this track.
     doc.walls = super::wall::take_walls(extras, &doc.ids);
+    // Walls drawn by map points, when they read and check (T-278).
+    doc.free_walls = super::free_wall::take_free_walls(extras);
     // Edge trims, only when they are good and sit on this track.
     doc.edge_trims = super::trim::take_edge_trims(extras, &doc.ids);
     // Tree bands likewise (T-043).
@@ -225,6 +227,7 @@ impl Document {
         self.write_imported_ground(&mut save);
         self.write_kerbs(&mut save);
         self.write_walls(&mut save);
+        self.write_free_walls(&mut save);
         self.write_edge_trims(&mut save);
         self.write_tree_bands(&mut save);
         self.write_structures(&mut save);
