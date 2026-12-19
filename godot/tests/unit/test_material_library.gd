@@ -33,3 +33,12 @@ func test_missing_textures_are_reported_and_skipped() -> void:
 	check(errors.size() == 2, "expected 2 errors, got %s" % [errors])
 	check(built["asphalt_main"].albedo_texture == null, "no texture")
 	Builder.remove_tree(SCRATCH)
+
+
+func test_a_texture_name_leaving_the_package_is_refused() -> void:
+	var manifest := _package()
+	manifest["materials"][0]["maps"]["albedo"] = "../../x.png"
+	var errors: Array[String] = []
+	var built := Library.build(manifest, SCRATCH, errors)
+	check(errors.size() == 1 and built["asphalt_main"].albedo_texture == null, "errors %s" % [errors])
+	Builder.remove_tree(SCRATCH)

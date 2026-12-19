@@ -5,6 +5,7 @@ extends RefCounted
 const Adapter := preload("res://addons/stbg_runtime/adapter/engine_adapter.gd")
 const BinaryBuffers := preload("res://addons/stbg_runtime/loader/binary_buffers.gd")
 const MeshFeature := preload("res://addons/stbg_runtime/features/mesh_feature.gd")
+const PackagePath := preload("res://addons/stbg_runtime/loader/package_path.gd")
 
 
 ## Adds a `MultiMeshInstance3D` per instance set to its chunk in `chunks`. Sets whose buffer
@@ -24,14 +25,17 @@ static func add_all(manifest: Dictionary, folder: String, chunks: Dictionary, er
 ## One instance set as a node, or null when its buffer or mesh failed (reason in `errors`).
 static func _build(entry: Dictionary, folder: String, files: Dictionary, errors: Array[String]) -> MultiMeshInstance3D:
 	# The buffer file first: a wrong header or size is an error naming the file.
-	var path: String = folder.path_join(entry["file"])
+	var path := PackagePath.join(folder, entry["file"], errors)
+	if path.is_empty():
+		return null
 	var decoded := BinaryBuffers.decode_instances(FileAccess.get_file_as_bytes(path), int(entry["count"]))
 	if decoded.is_empty():
 		errors.append("%s: not a valid instance buffer for %d instances" % [path, entry["count"]])
 		return null
 	# The best level of detail (first in mesh_lods) is the one drawn.
 	var mesh_id: String = entry["mesh_lods"][0]
-	var mesh := MeshFeature.load_first_mesh(folder.path_join(files.get(mesh_id, "")), errors)
+	var mesh_path := PackagePath.join(folder, files.get(mesh_id, ""), errors)
+	var mesh := MeshFeature.load_first_mesh(mesh_path, errors) if not mesh_path.is_empty() else null
 	if mesh == null:
 		return null
 	var node := MultiMeshInstance3D.new()

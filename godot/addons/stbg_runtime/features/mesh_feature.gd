@@ -4,6 +4,7 @@
 extends RefCounted
 
 const Adapter := preload("res://addons/stbg_runtime/adapter/engine_adapter.gd")
+const PackagePath := preload("res://addons/stbg_runtime/loader/package_path.gd")
 
 ## Name of the group node that holds a mesh's collision body.
 const COLLISION_SUFFIX := "_collision"
@@ -15,7 +16,8 @@ static func add_all(manifest: Dictionary, folder: String, chunks: Dictionary, ma
 	var counts := {"meshes": 0, "bodies": 0}
 	var groups := _lod_groups(manifest)
 	for entry: Dictionary in manifest["meshes"]:
-		var scene := Adapter.load_glb(folder.path_join(entry["file"]), errors)
+		var path := PackagePath.join(folder, entry["file"], errors)
+		var scene := Adapter.load_glb(path, errors) if not path.is_empty() else null
 		if scene == null:
 			continue
 		# Build the visible parts and the collision body, then free the imported scene.

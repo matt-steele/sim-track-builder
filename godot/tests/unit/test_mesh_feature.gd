@@ -74,3 +74,11 @@ func test_load_first_mesh_and_first_mesh() -> void:
 	check(Feature.first_mesh(node) == instance.mesh, "found in child")
 	node.free()
 	Builder.remove_tree(SCRATCH)
+
+
+func test_a_name_leaving_the_package_is_refused() -> void:
+	var setup := _setup()
+	setup["manifest"]["meshes"][0]["file"] = "../../outside.glb"
+	var counts := Feature.add_all(setup["manifest"], SCRATCH, setup["chunks"], setup["materials"], setup["errors"])
+	check(setup["errors"].size() == 1 and counts["meshes"] == 1, "errors %s" % [setup["errors"]])
+	_teardown(setup)

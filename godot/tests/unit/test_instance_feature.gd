@@ -37,3 +37,16 @@ func test_a_bad_buffer_or_missing_mesh_is_reported() -> void:
 	check(Feature.add_all(setup["manifest"], SCRATCH, setup["chunks"], errors) == 0 and errors.size() >= 1, "missing mesh %s" % [errors])
 	setup["chunks"]["x0_z0"].free()
 	Builder.remove_tree(SCRATCH)
+
+
+func test_names_leaving_the_package_are_refused() -> void:
+	var setup := _setup()
+	var errors: Array[String] = []
+	setup["manifest"]["instances"][0]["file"] = "/etc/passwd"
+	check(Feature.add_all(setup["manifest"], SCRATCH, setup["chunks"], errors) == 0 and errors.size() == 1, "buffer name %s" % [errors])
+	setup["manifest"]["instances"][0]["file"] = "instances/rock_x0_z0.bin"
+	setup["manifest"]["meshes"][0]["file"] = "../x.glb"
+	errors.clear()
+	check(Feature.add_all(setup["manifest"], SCRATCH, setup["chunks"], errors) == 0 and errors.size() == 1, "mesh name %s" % [errors])
+	setup["chunks"]["x0_z0"].free()
+	Builder.remove_tree(SCRATCH)

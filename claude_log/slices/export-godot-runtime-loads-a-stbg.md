@@ -2,12 +2,12 @@
 
 **Done when:** A .stbg package loads in Godot 4.8 through the runtime add-on (loader, features and adapter layers, layer check enforced); CI loads every fixture package on the pinned 4.8 build, and every new function has a unit test
 
-**Status:** merged (one PR; see the PR for its number)
+**Status:** merged (PR #514)
 
 ## What exists now
 
 - Add-on `godot/addons/stbg_runtime/`, entry `stbg_runtime.gd` (`load_track(folder, world_origin)` returns ok, root node, manifest, errors, stats; the caller frees the root). Pure GDScript, no extension needed.
-  - `loader/`: `semver`, `package_reader` (manifest read, format and `min_runtime_version` checks: another major or a newer minor is refused, older minors read), `binary_buffers` (`STBI` instance buffers, `STBR` road grid), `world_origin` (f64 subtraction, then float32).
+  - `loader/`: `package_path` (every manifest file name is checked: no absolute, `..` or backslash names), `semver`, `package_reader` (manifest read, format and `min_runtime_version` checks: another major or a newer minor is refused, older minors read), `binary_buffers` (`STBI` instance buffers, `STBR` road grid), `world_origin` (f64 subtraction, then float32).
   - `adapter/engine_adapter.gd`: every engine call that can change between releases (glTF import, images, materials as intent, multimesh, trimesh collision).
   - `features/`: `material_library`, `mesh_feature` (render meshes, LOD visibility ranges, collision bodies tagged with their surface), `instance_feature` (one multimesh per set), `track_builder` (chunk nodes placed from f64 origins).
 - Layer rules (loader and adapter use no other layer; features use both) enforced by `scripts/check-addon-layers.sh` (`scripts/lib/addon-layers.sh`, tested).
