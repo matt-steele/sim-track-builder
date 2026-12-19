@@ -103,3 +103,61 @@ func test_a_category_with_no_kinds_cannot_add() -> void:
 	panel._fill_kinds()
 	check(panel.chosen_kind() == "" and panel.kind_picker.disabled, "kinds in custom")
 	check(panel.add_button.disabled, "add enabled with nothing to add")
+
+
+func test_auto_place_shows_the_plan_first_and_changes_nothing() -> void:
+	var panel := _panel(false)
+	check(panel.propose_auto_place(TrackSession.auto_place_all_name()), "no plan")
+	check(panel.auto_plan_label.visible and panel.auto_apply_button.visible, "plan row hidden")
+	check(panel.auto_plan_label.text.begins_with("Keeps 0, replaces 0, adds "), "counts: " + panel.auto_plan_label.text)
+	check(panel.session.structures().is_empty(), "the plan changed the track")
+
+
+func test_applying_adds_the_items_as_one_undo_step_and_shows_them() -> void:
+	var panel := _panel(false)
+	panel.propose_auto_place("lighting")
+	check(panel.apply_auto_place(), "not applied")
+	var made: Array = panel.session.structures()
+	check(not made.is_empty() and made[0]["kind"] == "lightPole", "wrong items: %s" % made)
+	check(not panel.auto_plan_label.visible and panel.auto_category == "", "plan row stays")
+	check(panel.editing(), "items not shown")
+	check(panel.session.undo(), "no undo step")
+	check(panel.session.structures().is_empty(), "undo left items")
+
+
+func test_another_layout_counts_up_and_cancel_forgets_the_plan() -> void:
+	var panel := _panel(false)
+	panel.propose_auto_place("lighting")
+	panel.auto_another_button.pressed.emit()
+	check(panel.auto_seed == 1 and panel.auto_category == "lighting", "seed not counted")
+	panel.cancel_auto_place()
+	check(panel.auto_seed == 0 and panel.auto_category == "" and not panel.auto_plan_label.visible, "not cancelled")
+
+
+func test_a_second_run_reports_what_it_would_replace() -> void:
+	var panel := _panel(false)
+	panel.propose_auto_place("lighting")
+	panel.apply_auto_place()
+	panel.propose_auto_place("lighting")
+	check(panel.auto_plan_label.text.begins_with("Keeps 0, replaces "), "replaces: " + panel.auto_plan_label.text)
+	check(not panel.auto_plan_label.text.contains("replaces 0"), "nothing to replace")
+
+
+func test_the_plan_words_name_what_found_no_room() -> void:
+	var plan := {"kept": 1, "replaced": 2, "added": 3, "skipped": "4 braking boards"}
+	check(StructurePanel.auto_plan_text(plan) == "Keeps 1, replaces 2, adds 3. No room for: 4 braking boards.", "text")
+	plan["skipped"] = ""
+	check(StructurePanel.auto_plan_text(plan) == "Keeps 1, replaces 2, adds 3.", "text without skipped")
+
+
+func test_a_bad_category_is_refused_and_leaves_no_plan() -> void:
+	var panel := _panel(false)
+	check(not panel.propose_auto_place("castles"), "accepted")
+	check(panel.auto_category == "" and not panel.auto_plan_label.visible, "plan shown")
+
+
+func test_the_auto_place_button_names_the_chosen_category() -> void:
+	var panel := _panel(false)
+	panel.category_picker.select(1)
+	panel.refresh()
+	check(panel.auto_button.text == "Auto-place Signs and boards", "label: " + panel.auto_button.text)
