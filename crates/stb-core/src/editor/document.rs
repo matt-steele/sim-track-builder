@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value};
 
+use super::document_ids::usable_ids;
 pub use super::edit_error::EditError;
 use super::element::{DEFAULT_WIDTH_M, ElementKind, kind_of, new_element};
 use super::elevation::ElevationPoint;
@@ -26,12 +27,13 @@ use crate::sky::SkySettings;
 use crate::terrain::SeamShape;
 use crate::texture::GroundLook;
 use crate::timing::SectorLine;
+use crate::trim::EdgeTrim;
 use crate::wall::Wall;
 
 /// Fewest elements a layout may have (TRK-1); the web app refuses files with fewer.
 pub const MIN_ELEMENTS: usize = 2;
 /// Prefix of generated element ids, as in the web app (`e1`, `e2`, ...).
-const ID_PREFIX: &str = "e";
+pub(super) const ID_PREFIX: &str = "e";
 
 /// What a file holds besides the layout, kept so saving does not lose it.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -98,6 +100,8 @@ pub struct Document {
     pub(super) photo: Option<BackgroundPhoto>,
     /// Walls, barriers and fences (T-022); see `editor::wall`.
     pub(super) walls: Vec<Wall>,
+    /// Edge trim points on the road's two edges; see `editor::trim`.
+    pub(super) edge_trims: Vec<EdgeTrim>,
     /// Tree bands (T-043); see `editor::trees`.
     pub(super) trees: Vec<TreeBand>,
     /// Simple placed structures (T-047); see `editor::structures`.
@@ -153,18 +157,6 @@ impl Default for Document {
     }
 }
 
-/// `ids` when there is one unique, non-empty id per element (`n` of them); otherwise new ids.
-fn usable_ids(ids: Vec<String>, n: usize) -> Vec<String> {
-    let mut unique: Vec<&String> = ids.iter().collect();
-    unique.sort();
-    unique.dedup();
-    if ids.len() == n && unique.len() == n && ids.iter().all(|id| !id.is_empty()) {
-        ids
-    } else {
-        (1..=n).map(|i| format!("{ID_PREFIX}{i}")).collect()
-    }
-}
-
 impl Document {
     /// A document for `track`. `ids` are used when there is one unique, non-empty id per element; otherwise new ids are made.
     #[must_use]
@@ -200,6 +192,7 @@ impl Document {
             kerbs: Vec::new(),
             photo: None,
             walls: Vec::new(),
+            edge_trims: Vec::new(),
             trees: Vec::new(),
             structures: Vec::new(),
             grid: GridDesign::default(),

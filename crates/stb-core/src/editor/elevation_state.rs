@@ -30,6 +30,7 @@ impl Editor {
         if next != self.doc {
             let before = std::mem::replace(&mut self.doc, next);
             self.history.record(before, key, now_ms);
+            self.refresh_edge_trims();
             // Automatic sector lines move with the timing line, in the same step (T-157).
             self.follow_timing_line(follow);
         }

@@ -97,6 +97,7 @@ impl Document {
         self.reverse_kerbs();
         // And walls, tree bands and sector lines.
         self.reverse_walls();
+        self.reverse_edge_trims();
         self.reverse_tree_bands();
         self.reverse_sector_lines();
         self.reverse_timing_line();

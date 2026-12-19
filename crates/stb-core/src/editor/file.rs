@@ -76,6 +76,8 @@ fn take_placed_things(doc: &mut Document) {
     doc.kerbs = super::kerbs::take_kerbs(extras, &doc.ids);
     // Walls, only when every one is good and sits on this track.
     doc.walls = super::wall::take_walls(extras, &doc.ids);
+    // Edge trims, only when they are good and sit on this track.
+    doc.edge_trims = super::trim::take_edge_trims(extras, &doc.ids);
     // Tree bands likewise (T-043).
     doc.trees = super::trees::take_tree_bands(extras, &doc.ids);
     // Placed structures, when they read and are within their limits (T-047).
@@ -180,13 +182,9 @@ fn take_naming_sky_and_kind(doc: &mut Document) {
 }
 
 impl Document {
-    /// The document as a `.stbtrack` app file. `name` replaces the file's name when not
-    /// empty; `now` (ISO 8601) is the creation time for a file that has none.
-    #[must_use]
-    pub fn to_file_text(&self, name: &str, now: &str) -> String {
-        // Each element is written with its id first, as the web app does.
-        let elements: Vec<Value> = self
-            .track
+    /// The elements as save values, each with its id first, as the web app does.
+    fn elements_json(&self) -> Vec<Value> {
+        self.track
             .elements
             .iter()
             .zip(&self.ids)
@@ -198,7 +196,14 @@ impl Document {
                 }
                 Value::Object(fields)
             })
-            .collect();
+            .collect()
+    }
+
+    /// The document as a `.stbtrack` app file. `name` replaces the file's name when not
+    /// empty; `now` (ISO 8601) is the creation time for a file that has none.
+    #[must_use]
+    pub fn to_file_text(&self, name: &str, now: &str) -> String {
+        let elements = self.elements_json();
         let mut track = serde_json::to_value(&self.track).unwrap_or_default();
         track["elements"] = Value::Array(elements);
         let mut save = Map::new();
@@ -220,6 +225,7 @@ impl Document {
         self.write_imported_ground(&mut save);
         self.write_kerbs(&mut save);
         self.write_walls(&mut save);
+        self.write_edge_trims(&mut save);
         self.write_tree_bands(&mut save);
         self.write_structures(&mut save);
         self.write_grid(&mut save);

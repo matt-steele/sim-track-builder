@@ -104,6 +104,7 @@ impl Document {
         self.drop_runoff_on(index);
         self.drop_kerbs_on(index);
         self.drop_walls_on(index);
+        self.drop_edge_trims_on(index);
         self.drop_tree_bands_on(index);
         self.drop_sector_lines_on(index);
         self.drop_timing_line_on(index);
