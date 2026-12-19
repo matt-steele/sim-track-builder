@@ -13,7 +13,7 @@ A standalone **track authoring tool for Formula Libre**.
 
 ## Architecture (decided)
 
-- Standalone **Godot 4.7** app with a **Rust core** via godot-rust (gdext). Rust crates in `crates/`: `stb-core` (engine-free geometry, meshes, AC1 writers for `.kn5`, `.ai`, `.ini`, DDS), `stb-cli` (`stb-export`). `stb-godot` is the thin gdext bridge: engine-free logic in plain Rust modules (unit tested), with `lib.rs` only converting types. The Godot project is in `godot/`.
+- Standalone **Godot 4.7** app with a **Rust core** via godot-rust (gdext). Rust crates in `crates/`: `stb-core` (engine-free geometry, meshes, AC1 writers for `.kn5`, `.ai`, `.ini`, DDS), `stb-cli` (`stb-export`), `stb-validate` (AC1 checker), `stb-stbg` (the `.stbg` Godot-native format and `stbg-check`, spec in `docs/stbg/`). `stb-godot` is the thin gdext bridge: engine-free logic in plain Rust modules (unit tested), with `lib.rs` only converting types. The Godot project is in `godot/`.
 - No browser build, no ksEditor or other external tools. LLM use is entirely optional. Procedural generation works offline.
 - Workflow Matt wants: start in the **top-down element editor** ported from the legacy web app (VIZ-12), **elevation mode second**, and every edit goes **live through the pipeline**.
 - We author our own **track and environment shaders** for Formula Libre to adopt.
