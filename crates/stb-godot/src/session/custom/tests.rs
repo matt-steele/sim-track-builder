@@ -113,3 +113,34 @@ fn only_a_bare_file_name_is_read_beside_the_model() {
 fn the_chooser_lists_the_loaders_extensions() {
     assert_eq!(Session::custom_mesh_extensions(), ["fbx"]);
 }
+
+#[test]
+fn a_texture_beside_the_model_is_found_and_kept() {
+    // The crate with a red material whose picture sits next to the file.
+    let text = std::fs::read_to_string(CRATE).unwrap();
+    let text = text
+        .replace(
+            "  GeometryVersion: 124\n",
+            "  GeometryVersion: 124\n  LayerElementMaterial: 0 {\n   Version: 101\n   Name: \"\"\n   MappingInformationType: \"AllSame\"\n   ReferenceInformationType: \"IndexToDirect\"\n   Materials: *1 {\n    a: 0\n   }\n  }\n  Layer: 0 {\n   Version: 100\n   LayerElement:  {\n    Type: \"LayerElementMaterial\"\n    TypedIndex: 0\n   }\n  }\n",
+        )
+        .replace(
+            "}\nConnections:",
+            " Material: 3000, \"Material::Red\", \"\" {\n  Version: 102\n  ShadingModel: \"phong\"\n  Properties70:  {\n  }\n }\n Texture: 4000, \"Texture::t\", \"\" {\n  Type: \"TextureVideoClip\"\n  FileName: \"C:\\\\art\\\\red.png\"\n  RelativeFilename: \"..\\\\art\\\\red.png\"\n }\n}\nConnections:",
+        )
+        .replace(
+            " C: \"OO\",1000,2000\n",
+            " C: \"OO\",1000,2000\n C: \"OO\",3000,2000\n C: \"OP\",4000,3000, \"DiffuseColor\"\n",
+        );
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("box.fbx"), text).unwrap();
+    let png =
+        stb_core::texture::encode_png(&stb_core::texture::Image::new(2, 2, vec![90; 16]).unwrap())
+            .unwrap();
+    std::fs::write(dir.path().join("red.png"), png).unwrap();
+    let mut session = Session::default();
+    let loaded = session
+        .load_custom_mesh(dir.path().join("box.fbx").to_str().unwrap())
+        .unwrap();
+    // The picture was found, so there is no "missing texture" warning.
+    assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
+}

@@ -54,9 +54,7 @@ fn read_file(path: &Path, limit: usize) -> Result<(String, Vec<u8>), String> {
 /// read, so a model cannot make the editor read anywhere else.
 fn sibling(dir: &Path, name: &str) -> Option<Vec<u8>> {
     let bare = Path::new(name).file_name()?;
-    read_file(&dir.join(bare), MAX_MESH_FILE_BYTES)
-        .ok()
-        .map(|(_, bytes)| bytes)
+    Some(read_file(&dir.join(bare), MAX_MESH_FILE_BYTES).ok()?.1)
 }
 
 impl Session {
@@ -75,7 +73,7 @@ impl Session {
         let path = Path::new(path);
         let (name, bytes) = read_file(path, MAX_MESH_FILE_BYTES)?;
         let loader = loader_for(&name).map_err(describe_error)?;
-        let dir = path.parent().unwrap_or_else(|| Path::new(""));
+        let dir = path.parent().unwrap_or(Path::new(""));
         let imported = loader
             .load(&name, &bytes, &|texture| sibling(dir, texture))
             .map_err(describe_error)?;

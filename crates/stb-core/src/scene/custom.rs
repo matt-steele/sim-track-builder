@@ -70,7 +70,10 @@ fn flat(colour: [f32; 3]) -> Image {
     let [r, g, b] = colour.map(channel);
     let rgba = [r, g, b, u8::MAX].repeat((FLAT_SIDE * FLAT_SIDE) as usize);
     // The side and the pixel count agree, so this cannot fail.
-    Image::new(FLAT_SIDE, FLAT_SIDE, rgba).unwrap_or_else(|_| unreachable!())
+    let Ok(image) = Image::new(FLAT_SIDE, FLAT_SIDE, rgba) else {
+        unreachable!()
+    };
+    image
 }
 
 /// `part` cut into pieces of at most `limit` vertices, as vertices and 16-bit indices.
@@ -88,7 +91,9 @@ fn chunks(part: &PlacedPart, limit: usize) -> Vec<(Vec<Vertex>, Vec<u16>)> {
             out.push((Vec::new(), Vec::new()));
             seen.clear();
         }
-        let (vertices, indices) = out.last_mut().unwrap_or_else(|| unreachable!());
+        let Some((vertices, indices)) = out.last_mut() else {
+            unreachable!()
+        };
         for &i in triangle {
             let at = *seen.entry(i).or_insert_with(|| {
                 let i = i as usize;
