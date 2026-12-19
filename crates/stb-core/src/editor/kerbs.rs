@@ -140,7 +140,11 @@ impl Document {
     }
 
     /// Runs `change` on a copy of kerb `id` and keeps it if the list still fits.
-    fn edit_kerb(&mut self, id: &str, change: impl FnOnce(&mut Kerb)) -> Result<(), EditError> {
+    pub(super) fn edit_kerb(
+        &mut self,
+        id: &str,
+        change: impl FnOnce(&mut Kerb),
+    ) -> Result<(), EditError> {
         let index = self
             .kerbs
             .iter()

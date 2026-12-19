@@ -52,6 +52,7 @@ mod timing_line;
 mod trace;
 mod tree_edit;
 mod trees;
+mod user_presets;
 mod wall;
 mod wall_edit;
 mod wall_follow;
@@ -125,8 +126,9 @@ pub struct Session {
     runoff_drag_id: String,
     /// The background photo handle being dragged on the map, if any.
     photo_drag: Option<photo::PhotoDrag>,
-    /// The cross-section last copied from a profile slice, ready to paste onto another.
-    profile_clipboard: Option<stb_core::editor::ProfileShape>,
+    /// The cross-section clipboard and the user's saved profile and kerb presets with their
+    /// file; see `session::user_presets`.
+    presets: user_presets::PresetStore,
     /// The document as it was last opened or saved, to tell whether there are unsaved
     /// edits (U-28); see `session::saved`.
     saved: stb_core::editor::Document,
@@ -151,7 +153,7 @@ impl Default for Session {
             runoff_drag: None,
             runoff_drag_id: String::new(),
             photo_drag: None,
-            profile_clipboard: None,
+            presets: user_presets::PresetStore::default(),
             saved: stb_core::editor::Document::default(),
             area_ground: runoff_3d::AreaGround::default(),
             pit_scene: crate::memo::Memo::default(),

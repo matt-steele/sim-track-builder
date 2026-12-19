@@ -32,6 +32,7 @@ mod grid_edit;
 mod grid_fields;
 mod ground_material;
 mod history;
+mod kerb_preset;
 mod kerb_state;
 mod kerbs;
 mod land_blend;

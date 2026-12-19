@@ -29,6 +29,7 @@ pub mod mesh;
 pub mod naming;
 pub mod photo;
 pub mod pit;
+pub mod presets;
 pub mod scene;
 pub mod scenery;
 pub mod shading;

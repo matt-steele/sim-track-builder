@@ -83,6 +83,8 @@ const STATUS_TEXT := "%s"
 const UNSAVED_MARK := "● "
 ## The notice after a save; %s is the file name.
 const SAVED_TEXT := "Saved %s"
+## The notice when the saved presets file could not be read; %s says what happened.
+const PRESET_NOTE_TEXT := "Saved presets: %s"
 const STATUS_EXPORT_TEXT := "%s  ·  %s to %s"
 ## Added to the status while live re-export is on.
 const STATUS_LIVE_TEXT := "  ·  live re-export"
@@ -180,6 +182,10 @@ func _ready() -> void:
 	if AppState.enabled:
 		prefs = Preferences.new()
 		prefs.load_file()
+		var preset_note := session.open_preset_file(ProjectSettings.globalize_path(Preferences.PRESETS_PATH))
+		if preset_note != "":
+			# Deferred: the status line is built later in this function.
+			show_error.call_deferred(PRESET_NOTE_TEXT % preset_note)
 		file_actions.prefs = prefs
 		export_target = ExportTargets.by_id(prefs.get_text(Preferences.KEY_EXPORT_TARGET))
 		export_panel.prefs = prefs

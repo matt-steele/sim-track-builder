@@ -78,3 +78,7 @@ func test_recent_files_put_the_newest_first_once_and_cap_the_list() -> void:
 	check(files[0] == "/t/%d.stbtrack" % (Preferences.RECENT_LIMIT + 1), "newest first")
 	prefs.add_recent_file(files[3])
 	check(prefs.recent_files()[0] == files[3] and prefs.recent_files().size() == Preferences.RECENT_LIMIT, "moved, not duplicated")
+
+
+func test_the_presets_file_is_beside_the_preferences() -> void:
+	check(Preferences.PRESETS_PATH.begins_with("user://") and Preferences.PRESETS_PATH.ends_with(".json"), "presets path")

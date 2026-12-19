@@ -16,6 +16,7 @@ mod details_api;
 mod edge_lines_api;
 mod elevation_api;
 mod elevation_section_api;
+mod entry;
 mod export_api;
 mod glue;
 mod ground_material_api;
@@ -27,6 +28,7 @@ pub mod memo_set;
 mod naming_api;
 mod photo_api;
 mod pit_api;
+mod preset_api;
 mod profile_api;
 mod render_api;
 pub mod render_scene;
@@ -51,20 +53,6 @@ use std::path::Path;
 use glue::{end_dict, field_dict, index, outcome, points, to_gd_index, to_json};
 use godot::prelude::*;
 use session::{Edge, Session};
-
-/// The extension's entry point, registered with Godot through `stb.gdextension`.
-/// Kept in its own module so the `unsafe impl` that gdext requires is the only
-/// code where unsafe is allowed (the macro drops attributes on the impl itself).
-mod entry {
-    #![allow(unsafe_code)]
-    use godot::prelude::*;
-
-    /// The extension library type Godot initialises.
-    struct StbExtension;
-
-    #[gdextension]
-    unsafe impl ExtensionLibrary for StbExtension {}
-}
 
 /// The track being edited, as seen from `GDScript`. Edit calls return an empty
 /// string on success, else the reason; indexes are element positions, -1 for none.
