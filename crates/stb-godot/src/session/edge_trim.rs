@@ -100,17 +100,16 @@ impl Session {
             .cloned()
             .ok_or_else(|| format!("there is no edge trim point {index}"))?;
         // Step 1: the road beside the pointer, near the point's own stretch.
+        // A point whose element is gone cannot be edited, so the station is always found.
         let here = station_s(
             &trim.station,
             self.editor.document().ids(),
             self.editor.layout(),
-        );
+        )
+        .unwrap_or_default();
         let (x, y) = super::line::to_plan(at);
         let layout = self.editor.layout();
-        let (s, offset) = match here {
-            Some(s) => layout.position_near(x, y, s, DRAG_REACH_M),
-            None => layout.position_of(x, y, None),
-        };
+        let (s, offset) = layout.position_near(x, y, here, DRAG_REACH_M);
         // Step 2: how far past the untrimmed edge the pointer is, on the point's own side.
         let moved = offset * trim.side.sign() - layout.track_at(s).half_width;
         let now = self.now();

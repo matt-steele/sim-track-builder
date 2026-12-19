@@ -59,3 +59,17 @@ fn the_right_edge_has_its_own_points() {
     assert_eq!(v.side, "right");
     assert!((v.trim_m - 1.0).abs() < 0.05);
 }
+
+#[test]
+fn the_nearest_of_several_points_is_found() {
+    let mut s = stadium();
+    let half = s.editor().layout().track_at(10.0).half_width;
+    s.add_edge_trim_at(road_point(&s, 100.0, half + 2.0))
+        .unwrap();
+    s.add_edge_trim_at(road_point(&s, 104.0, half + 2.0))
+        .unwrap();
+    let near_second = road_point(&s, 104.0, half);
+    assert_eq!(s.edge_trim_at(near_second, 6.0), Some(1));
+    let near_first = road_point(&s, 100.0, half);
+    assert_eq!(s.edge_trim_at(near_first, 6.0), Some(0));
+}
