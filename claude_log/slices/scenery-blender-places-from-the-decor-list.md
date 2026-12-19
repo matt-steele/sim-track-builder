@@ -2,7 +2,7 @@
 
 **Done when:** Blender places every trackside prop from the contract's decor list with no placement rules of its own, the old placement code and its tests are gone, and signs stay as the editor drew them.
 
-**Status:** in review (one PR, a commit for each step); write "merged (PR #N)" in this PR before it merges.
+**Status:** merged (PR #508)
 
 ## What exists now
 
