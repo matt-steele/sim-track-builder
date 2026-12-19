@@ -2,7 +2,7 @@
 
 **Done when:** The first File > Polished export on a computer without Blender downloads the pinned Blender 5.2.6, checks its checksum, installs it in the per-user data folder with progress and cancel, then runs the export; later exports reuse it; STB_BLENDER still overrides; offline gives a clear error
 
-**Status:** merged (PR pending)
+**Status:** merged (PR #478)
 
 ## What exists now
 
