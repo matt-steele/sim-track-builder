@@ -31,6 +31,19 @@ func test_open_shows_the_window_and_close_hides_it() -> void:
 	check(console.log.lines.is_empty(), "the log is kept, not cleared by closing")
 
 
+func test_cancel_export_is_on_only_while_an_export_runs() -> void:
+	var console := _console()
+	var presses := []
+	console.cancel_requested.connect(func() -> void: presses.append(1))
+	check(console.cancel_button.disabled, "off at start")
+	console.set_running(true)
+	check(not console.cancel_button.disabled, "on while running")
+	console.cancel_button.pressed.emit()
+	check(presses.size() == 1, "cancel sent")
+	console.set_running(false)
+	check(console.cancel_button.disabled, "off again")
+
+
 func test_copy_puts_the_log_on_the_clipboard() -> void:
 	var console := _console()
 	console.add_raw("line one")

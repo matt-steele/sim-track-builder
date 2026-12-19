@@ -42,6 +42,14 @@ func test_on_edited_starts_the_timer_only_when_live() -> void:
 	panel.timer.stop()
 
 
+func test_set_folder_fills_the_field_and_says_so() -> void:
+	var panel := _panel(TrackSession.new(), [])
+	var seen := []
+	panel.folder_changed.connect(func() -> void: seen.append(panel.out_dir.text))
+	panel.set_folder("/tmp/chosen")
+	check(panel.out_dir.text == "/tmp/chosen" and seen == ["/tmp/chosen"], "set_folder %s" % [seen])
+
+
 func test_export_and_wait_reports_success_and_failure() -> void:
 	var seen := []
 	var open := _panel(TrackSession.new(), seen)

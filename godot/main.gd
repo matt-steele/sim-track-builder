@@ -384,6 +384,7 @@ func _build_ui() -> void:
 	blender_reader.use_installer(polish_runner.installer)
 	export_dialog.bind_blender(blender_reader)
 	preferences_dialog.bind_blender(blender_reader)
+	polish_console.cancel_requested.connect(cancel_polished_export)
 	add_child(polish_console)
 	add_child(export_dialog)
 
@@ -589,13 +590,6 @@ func export_with(target_id: String) -> bool:
 	return export_track()
 
 
-## File > Quick AC export (no Blender): writes the Assetto Corsa track folder directly, the way
-## the editor always did. It is the fallback when Blender is missing or a polished export
-## fails (TP-146). It does not change the preset File > Export again repeats.
-func quick_export() -> bool:
-	return export_with(ExportPresets.find(ExportPresets.QUICK_AC)["target"])
-
-
 ## File > Export... (Ctrl+E): opens the export dialog on the last preset used.
 func show_export() -> void:
 	export_dialog.open_with(last_preset, last_formats)
@@ -608,11 +602,10 @@ func on_export_requested(request: PolishRequest) -> void:
 	if prefs != null:
 		prefs.set_text(Preferences.KEY_EXPORT_PRESET, last_preset)
 		prefs.set_text(Preferences.KEY_EXPORT_FORMATS, ExportPresets.formats_to_text(last_formats))
-	commands.find("export_again").label = EditorCommands.again_label(last_preset)
 	run_request(request)
 
 
-## File > Export again (Ctrl+Shift+E): repeats the last preset with no dialog, into the
+## Ctrl+Shift+E (Export again, no menu entry): repeats the last preset with no dialog, into the
 ## folder and track id the dialog holds. Returns false when it could not start.
 func export_again() -> bool:
 	var request := PolishRequest.new()
@@ -655,7 +648,9 @@ func on_polish_requested(request: RefCounted) -> bool:
 	# The console opens with the export so a stall can be watched. A start failure is reported
 	# through the runner's `finished` signal.
 	polish_console.open()
-	return polish_runner.run(request)
+	var started: bool = polish_runner.run(request)
+	polish_console.set_running(polish_runner.is_running())
+	return started
 
 
 ## The polished export moved on: shows the step it is on.
@@ -676,13 +671,14 @@ func show_export_console() -> void:
 	polish_console.open()
 
 
-## File > Cancel polished export: stops the running export.
+## The export console's Cancel export button: stops the running export.
 func cancel_polished_export() -> void:
 	polish_runner.cancel()
 
 
 ## The polished export ended: shows what it wrote, or why it failed.
 func on_polish_finished(ok: bool, message: String) -> void:
+	polish_console.set_running(false)
 	show_status_line(message, not ok)
 	# The status card clears itself in seconds; a failure stays readable in the console,
 	# with the way out: the quick export needs no Blender.

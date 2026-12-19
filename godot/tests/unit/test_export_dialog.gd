@@ -74,6 +74,17 @@ func test_export_is_off_until_something_to_write_and_a_folder_exist() -> void:
 	check(dialog.get_ok_button().disabled and dialog.hint.text == PolishRequest.NO_FOLDER_TEXT, "no folder")
 
 
+func test_choosing_a_folder_turns_export_back_on_without_touching_a_tick_box() -> void:
+	var dialog := _dialog()
+	dialog.select_preset(ExportPresets.AC_POLISHED)
+	dialog.panel.set_folder("")
+	check(dialog.get_ok_button().disabled, "no folder, Export off")
+	dialog.panel.dialog.dir_selected.emit("/tmp/out")
+	check(not dialog.get_ok_button().disabled, "Export stayed grey after choosing a folder")
+	dialog.panel.out_dir.text_changed.emit("")
+	check(dialog.get_ok_button().disabled == dialog.current_request().folder.is_empty(), "typing refreshes too")
+
+
 func test_a_quick_preset_needs_no_format() -> void:
 	var dialog := _dialog()
 	dialog.select_preset(ExportPresets.QUICK_AC)

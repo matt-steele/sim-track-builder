@@ -13,6 +13,8 @@ extends "res://ui/panel.gd"
 signal exported(ok: bool, message: String)
 ## Sent each time the typed track id is checked, with whether it follows AC's rule.
 signal id_checked(ok: bool)
+## Sent when the export folder changes, typed or chosen, so the export dialog can re-check it.
+signal folder_changed
 
 const Preferences := preload("res://ui/preferences.gd")
 const GlobalDialog := preload("res://ui/shell/global_dialog.gd")
@@ -109,7 +111,8 @@ func _build() -> void:
 	destination.add_child(browse)
 	dialog.file_mode = FileDialog.FILE_MODE_OPEN_DIR
 	dialog.access = FileDialog.ACCESS_FILESYSTEM
-	dialog.dir_selected.connect(func(path: String) -> void: out_dir.text = path)
+	dialog.dir_selected.connect(set_folder)
+	out_dir.text_changed.connect(func(_text: String) -> void: folder_changed.emit())
 	destination.add_child(dialog)
 	export_status.visible = false
 	add_child(export_status)
@@ -130,6 +133,13 @@ func _build() -> void:
 	poll_timer.timeout.connect(poll_export)
 	add_child(poll_timer)
 	check_id()
+
+
+## Puts `path` in the folder field and says so: setting a field's text in code sends no
+## `text_changed`, which left the export dialog's Export button grey after Choose folder.
+func set_folder(path: String) -> void:
+	out_dir.text = path
+	folder_changed.emit()
 
 
 ## Adds the track details group on top, and passes its edits and refusals on.
@@ -158,7 +168,7 @@ func _sync_target() -> void:
 		if target != _synced_target:
 			track_id.text = saved["id"]
 			if DirAccess.dir_exists_absolute(saved["folder"]):
-				out_dir.text = saved["folder"]
+				set_folder(saved["folder"])
 			_synced_target = target
 			check_id()
 		return

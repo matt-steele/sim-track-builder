@@ -739,17 +739,6 @@ func test_export_commands_report_an_export_that_cannot_start() -> void:
 	check(main.export_target.id() == "assetto_corsa", "target")
 
 
-func test_the_quick_export_command_exports_directly_without_changing_the_repeat_preset() -> void:
-	var main := _main()
-	main.export_panel.out_dir.text = ""
-	var before: String = main.last_preset
-	# With no folder the export cannot start, but the quick target is still chosen.
-	check(not main.quick_export(), "quick export started")
-	check(main.export_target.id() == "assetto_corsa", "target")
-	check(main.last_preset == before, "repeat preset kept")
-	check(main.commands.find("quick_export").label == EditorCommands.QUICK_EXPORT_TEXT, "menu entry")
-
-
 func test_choosing_the_blender_toolkit_makes_it_the_current_target() -> void:
 	var main := _main()
 	main.export_panel.out_dir.text = ""
@@ -774,14 +763,13 @@ func test_the_polished_export_opens_and_says_when_it_cannot_run() -> void:
 	check(main.status_card.visible and main.status_card.label.text == PolishRequest.NO_FORMAT_TEXT, "no reason shown")
 
 
-func test_a_confirmed_request_is_remembered_and_names_export_again() -> void:
+func test_a_confirmed_request_is_remembered() -> void:
 	var main := _main()
 	var request := PolishRequest.new()
 	request.preset = ExportPresets.AC_POLISHED
 	request.set_format(PolishRequest.FORMAT_KN5, true)
 	main.on_export_requested(request)
 	check(main.last_preset == ExportPresets.AC_POLISHED and main.last_formats == ["kn5"], "not remembered")
-	check(main.commands.find("export_again").label == "Export again (AC polished)", main.commands.find("export_again").label)
 	main.polish_console.hide()
 
 
