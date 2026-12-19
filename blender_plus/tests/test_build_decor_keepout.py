@@ -18,8 +18,10 @@ def _item(**changes):
 
 def test_an_unturned_footprint_covers_its_rectangle_edges_included():
     points = footprint_points(_item())
-    assert points[:, 0].min() == 8.0 and points[:, 0].max() == 12.0
-    assert points[:, 1].min() == 4.0 and points[:, 1].max() == 6.0
+    assert points[:, 0].min() == 8.0
+    assert points[:, 0].max() == 12.0
+    assert points[:, 1].min() == 4.0
+    assert points[:, 1].max() == 6.0
     assert len(points) == 5 * 3
 
 
