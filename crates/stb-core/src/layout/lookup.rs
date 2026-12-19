@@ -23,6 +23,17 @@ impl LayoutSample {
     }
 }
 
+impl LayoutSample {
+    /// The trim of the edge on `side` here, metres.
+    #[must_use]
+    pub fn trim_for(&self, side: crate::pit::Side) -> f64 {
+        match side {
+            crate::pit::Side::Left => self.trim_left,
+            crate::pit::Side::Right => self.trim_right,
+        }
+    }
+}
+
 impl Layout {
     /// Spacing of the layout's samples, metres: the length divided evenly.
     #[must_use]

@@ -45,6 +45,7 @@ mod terrain_api;
 mod terrain_fit_api;
 pub mod terrain_session;
 mod tree_api;
+mod trim_api;
 mod wall_api;
 pub mod worker;
 

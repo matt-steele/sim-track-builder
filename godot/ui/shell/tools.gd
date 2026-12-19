@@ -18,6 +18,7 @@ const TOOLS := [
 	{"id": "photo", "title": "Background photo", "group": "Layout", "key": KEY_B, "icon": "photo", "panel": "photo_panel"},
 	{"id": "elevation", "title": "Elevation", "group": "Shape", "key": KEY_H, "icon": "elevation_tool", "panel": "elevation_panel"},
 	{"id": "profile", "title": "Road profile", "group": "Shape", "key": KEY_C, "icon": "profile", "panel": "profile_panel"},
+	{"id": "edges", "title": "Road edges", "group": "Shape", "key": KEY_N, "icon": "edges", "panel": "edge_panel"},
 	{"id": "kerbs", "title": "Kerbs", "group": "Surfaces", "key": KEY_K, "icon": "kerbs", "panel": "kerb_panel"},
 	{"id": "areas", "title": "Drivable areas", "group": "Surfaces", "key": KEY_A, "icon": "areas", "panel": "runoff_panel"},
 	{"id": "terrain", "title": "Land terrain", "group": "Surfaces", "key": KEY_T, "icon": "terrain", "panel": "terrain_panel"},
