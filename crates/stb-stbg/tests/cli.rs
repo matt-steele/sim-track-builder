@@ -29,3 +29,22 @@ fn stbg_check_needs_a_package_argument() {
     let output = Command::new(BIN).output().expect("runs");
     assert_eq!(output.status.code(), Some(2));
 }
+
+/// The path of the built `stbg-pack` binary.
+const PACK_BIN: &str = env!("CARGO_BIN_EXE_stbg-pack");
+
+#[test]
+fn stbg_pack_exits_2_when_the_handoff_is_missing_and_needs_two_arguments() {
+    let work = tempfile::tempdir().expect("temp dir");
+    let out = work.path().join("t.stbg");
+    let output = Command::new(PACK_BIN)
+        .arg(work.path().join("none"))
+        .arg(&out)
+        .output()
+        .expect("runs");
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(
+        Command::new(PACK_BIN).output().expect("runs").status.code(),
+        Some(2)
+    );
+}

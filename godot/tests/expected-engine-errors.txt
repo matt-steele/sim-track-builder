@@ -14,3 +14,9 @@ Parameter "t" is null\.
 
 # No exit-time leak lines are allowed: an orphaned node, a viewport or a cached texture left
 # behind by a test now fails the unit run (T-111, see DECISIONS.md).
+
+# test_stbg_asset_check hands the glTF loader a truncated file on purpose (STBG-22).
+Condition "err != OK" is true\. Returning: err
+Error loading image: '.*/stbg_asset_check_test/junk\.png'
+Failed to load image\. Error 16
+Can't open file at path ".*/stbg_asset_check_test/none\.glb"

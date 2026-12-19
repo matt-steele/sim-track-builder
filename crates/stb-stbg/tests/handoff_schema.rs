@@ -17,7 +17,10 @@ fn schema_is_valid_and_the_example_passes_it_and_parses() {
     assert!(jsonschema::meta::is_valid(&schema));
     let validator = jsonschema::validator_for(&schema).expect("compiles");
     let example = spec_json("examples/minimal.handoff.json");
-    let errors: Vec<String> = validator.iter_errors(&example).map(|e| e.to_string()).collect();
+    let errors: Vec<String> = validator
+        .iter_errors(&example)
+        .map(|e| e.to_string())
+        .collect();
     assert!(errors.is_empty(), "{errors:?}");
     let handoff = Handoff::parse(&example.to_string()).expect("example parses");
     // What the code writes passes the schema too.

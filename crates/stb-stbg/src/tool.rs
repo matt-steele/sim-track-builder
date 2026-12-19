@@ -5,7 +5,6 @@
 
 use std::ffi::OsString;
 use std::fs;
-use std::io;
 use std::path::{Path, PathBuf};
 
 use serde_json::json;
@@ -38,6 +37,20 @@ impl AssetLoader for NoEngine {
     /// Accepts the file without opening it.
     fn load(&self, _path: &Path) -> Result<(), String> {
         Ok(())
+    }
+}
+
+/// Turns a loader's answer into a result: an engine-side loader reports success as empty text
+/// and failure as the reason, because that is the one shape a script callback can return.
+///
+/// # Errors
+/// The reason, when `answer` is not blank.
+pub fn answer_to_result(answer: &str) -> Result<(), String> {
+    // Blank means loaded; anything else is the engine's complaint.
+    if answer.trim().is_empty() {
+        Ok(())
+    } else {
+        Err(answer.trim().to_string())
     }
 }
 
@@ -94,6 +107,13 @@ fn verdict(out: &Path, findings: &[Finding]) -> (u8, Result<String, String>) {
     }
 }
 
+/// Tells the progress file step `n` is starting; a write that fails is not worth stopping for.
+fn announce(progress: Option<&ProgressFile>, n: usize, label: &str) {
+    if let Some(file) = progress {
+        let _ = file.step(n, STEPS, label);
+    }
+}
+
 /// The three steps; returns every finding, or why the run could not happen at all.
 fn job(
     handoff: &Path,
@@ -101,16 +121,11 @@ fn job(
     progress: Option<&ProgressFile>,
     loader: &dyn AssetLoader,
 ) -> Result<Vec<Finding>, String> {
-    let announce = |n: usize, label: &str| -> Result<(), String> {
-        progress
-            .map_or(Ok(()), |p| p.step(n, STEPS, label))
-            .map_err(|e: io::Error| e.to_string())
-    };
-    announce(1, "Pack the handoff")?;
+    announce(progress, 1, "Pack the handoff");
     let report = write_package(handoff, out)?;
-    announce(2, "Check the package")?;
+    announce(progress, 2, "Check the package");
     let mut findings = report.findings;
-    announce(3, "Load every mesh and image")?;
+    announce(progress, 3, "Load every mesh and image");
     findings.extend(load_all(out, loader));
     Ok(findings)
 }
@@ -210,6 +225,13 @@ mod tests {
         fs::create_dir_all(&out).expect("mkdir");
         fs::write(out.join("old.txt"), "x").expect("write");
         assert_eq!(run(handoff.path(), &out, None, &NoEngine), EXIT_ERROR);
+    }
+
+    #[test]
+    fn answer_to_result_treats_blank_text_as_success() {
+        assert_eq!(answer_to_result(""), Ok(()));
+        assert_eq!(answer_to_result("  \n"), Ok(()));
+        assert_eq!(answer_to_result(" bad mesh "), Err("bad mesh".to_string()));
     }
 
     #[test]

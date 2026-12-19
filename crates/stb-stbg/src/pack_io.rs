@@ -3,6 +3,7 @@
 //! package that would not load is never reported as written.
 
 use std::collections::BTreeMap;
+use std::fmt::Display;
 use std::fs;
 use std::path::Path;
 
@@ -28,6 +29,12 @@ pub struct HandoffFolder {
     pub placements: BTreeMap<String, Vec<WorldTransform>>,
 }
 
+/// Names the file or field in an error, so every message says where it came from.
+fn ctx<T, E: Display>(result: Result<T, E>, what: impl Display) -> Result<T, String> {
+    // One helper, not a closure at every call, so each error path is one tested function.
+    result.map_err(|e| format!("{what}: {e}"))
+}
+
 /// Reads `handoff.json` and every placements file it names.
 ///
 /// # Errors
@@ -36,22 +43,22 @@ pub struct HandoffFolder {
 pub fn read_handoff(dir: &Path) -> Result<HandoffFolder, String> {
     // The document first; its size is capped before it is read.
     let doc = dir.join(HANDOFF_FILE);
-    let meta = fs::metadata(&doc).map_err(|e| format!("{HANDOFF_FILE}: {e}"))?;
-    if meta.len() > MAX_HANDOFF_BYTES {
+    if ctx(fs::metadata(&doc), HANDOFF_FILE)?.len() > MAX_HANDOFF_BYTES {
         return Err(format!(
             "{HANDOFF_FILE} is larger than {MAX_HANDOFF_BYTES} bytes"
         ));
     }
-    let text = fs::read_to_string(&doc).map_err(|e| format!("{HANDOFF_FILE}: {e}"))?;
-    let handoff = Handoff::parse(&text).map_err(|e| format!("{HANDOFF_FILE}: {e}"))?;
+    let text = ctx(fs::read_to_string(&doc), HANDOFF_FILE)?;
+    let handoff = ctx(Handoff::parse(&text), HANDOFF_FILE)?;
     // Then each set's world transforms.
     let mut placements = BTreeMap::new();
     for set in &handoff.instances {
-        let relative =
-            placements_path(&set.file).map_err(|e| format!("instances[{}].file {e}", set.id))?;
-        let bytes = fs::read(dir.join(&relative)).map_err(|e| format!("{}: {e}", set.file))?;
-        let transforms =
-            decode_world_transforms(&bytes, set.count).map_err(|e| format!("{} {e}", set.file))?;
+        let relative = ctx(
+            placements_path(&set.file),
+            format!("instances[{}].file", set.id),
+        )?;
+        let bytes = ctx(fs::read(dir.join(&relative)), &set.file)?;
+        let transforms = ctx(decode_world_transforms(&bytes, set.count), &set.file)?;
         placements.insert(set.id.clone(), transforms);
     }
     Ok(HandoffFolder {
@@ -79,26 +86,22 @@ fn placements_path(file: &str) -> Result<String, String> {
 
 /// Copies the regular files of `from/<folder>` into `to/<folder>`; a missing folder is fine.
 fn copy_folder(from: &Path, to: &Path, folder: &str) -> Result<(), String> {
-    let source = from.join(folder);
-    let Ok(entries) = fs::read_dir(&source) else {
+    let Ok(entries) = fs::read_dir(from.join(folder)) else {
         return Ok(());
     };
-    fs::create_dir_all(to.join(folder)).map_err(|e| format!("{folder}: {e}"))?;
+    ctx(fs::create_dir_all(to.join(folder)), folder)?;
     for entry in entries {
-        let entry = entry.map_err(|e| format!("{folder}: {e}"))?;
+        let entry = ctx(entry, folder)?;
         let path = entry.path();
         // Links and subfolders are not handoff files; refuse rather than follow them.
-        let kind = entry
-            .file_type()
-            .map_err(|e| format!("{}: {e}", path.display()))?;
-        if !kind.is_file() {
+        if !ctx(entry.file_type(), path.display())?.is_file() {
             return Err(format!(
                 "{}: only plain files are allowed here",
                 path.display()
             ));
         }
-        fs::copy(&path, to.join(folder).join(entry.file_name()))
-            .map_err(|e| format!("{}: {e}", path.display()))?;
+        let target = to.join(folder).join(entry.file_name());
+        ctx(fs::copy(&path, target), path.display())?;
     }
     Ok(())
 }
@@ -110,28 +113,24 @@ fn copy_folder(from: &Path, to: &Path, folder: &str) -> Result<(), String> {
 /// copied or written. The checker's findings come back in the report, not as an error.
 pub fn write_package(handoff_dir: &Path, out: &Path) -> Result<Report, String> {
     // Refuse to mix with an earlier package.
-    if out.exists()
-        && fs::read_dir(out)
-            .map_err(|e| format!("{}: {e}", out.display()))?
-            .next()
-            .is_some()
-    {
+    if out.exists() && ctx(fs::read_dir(out), out.display())?.next().is_some() {
         return Err(format!("{} already holds files", out.display()));
     }
     let folder = read_handoff(handoff_dir)?;
     let plan = plan(&folder.handoff, &folder.placements)?;
     // Copy the files Blender wrote, then write the ones made here.
-    fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
+    ctx(fs::create_dir_all(out), out.display())?;
     for (name, _) in CONTENT_DIRS.iter().filter(|(n, _)| *n != GENERATED_DIR) {
         copy_folder(handoff_dir, out, name)?;
     }
     for (path, bytes) in &plan.buffers {
-        let disk = out.join(path);
-        fs::create_dir_all(out.join(GENERATED_DIR)).map_err(|e| format!("{path}: {e}"))?;
-        fs::write(&disk, bytes).map_err(|e| format!("{path}: {e}"))?;
+        ctx(fs::create_dir_all(out.join(GENERATED_DIR)), path)?;
+        ctx(fs::write(out.join(path), bytes), path)?;
     }
-    fs::write(out.join(MANIFEST_FILE), plan.manifest.to_json())
-        .map_err(|e| format!("{MANIFEST_FILE}: {e}"))?;
+    ctx(
+        fs::write(out.join(MANIFEST_FILE), plan.manifest.to_json()),
+        MANIFEST_FILE,
+    )?;
     check_package(out)
 }
 
@@ -195,6 +194,26 @@ mod tests {
                 .unwrap_err()
                 .contains("handoff.json")
         );
+    }
+
+    #[test]
+    fn ctx_prefixes_an_error_with_where_it_came_from() {
+        assert_eq!(ctx::<u8, &str>(Ok(1), "a"), Ok(1));
+        assert_eq!(
+            ctx::<u8, &str>(Err("bad"), "a.json"),
+            Err("a.json: bad".into())
+        );
+    }
+
+    #[test]
+    fn write_package_reports_an_output_that_cannot_be_made() {
+        let handoff = write_example_handoff(1);
+        let work = tempfile::tempdir().expect("temp dir");
+        let blocker = work.path().join("file");
+        std::fs::write(&blocker, "x").expect("write");
+        // `out` sits below a plain file, so its folder cannot be created.
+        let err = write_package(handoff.path(), &blocker.join("t.stbg")).unwrap_err();
+        assert!(err.contains("t.stbg"), "{err}");
     }
 
     #[test]
