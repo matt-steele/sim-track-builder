@@ -57,7 +57,7 @@ fn at_or_past(points: &[AiPoint], from: usize, gate: Vec3) -> usize {
 
 /// The stretch of the racing line `points` the ideal line covers: from the first point at
 /// or past `start` to the one nearest `finish` on an open road, or once round the lap from the
-/// point nearest `start` when `finish` is `None`.
+/// first point at or past `start` when `finish` is `None`.
 ///
 /// # Errors
 /// [`AiError::BadParams`] when the stretch would have fewer than two points.
