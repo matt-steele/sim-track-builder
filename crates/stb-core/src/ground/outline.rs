@@ -18,7 +18,7 @@
 use super::area::RunoffArea;
 use super::check::{AreaError, check_gaps, check_numbers, check_off_road, check_simple};
 use super::curve::{BOUNDARY_STEP_M, smooth_curve};
-use super::past_kerbs::shift_past_kerbs;
+use super::past_kerbs::{distance_from_edge, shift_past_kerbs};
 use crate::kerb::KerbBands;
 use crate::layout::{Layout, PlanPoint, Station, offset_point, station_s};
 use crate::pit::Side;
@@ -132,10 +132,11 @@ impl Edge<'_> {
     }
 
     /// The plan point `out_m` metres outward from the edge at `s`, measured from the
-    /// outer edge of any kerb there.
+    /// outer edge of any kerb there. Far from the road the kerb no longer counts
+    /// ([`distance_from_edge`]), so its taper puts no step in a distant boundary.
     pub(super) fn point(&self, s: f64, out_m: f64) -> PlanPoint {
         let kerb = self.kerbs.width_at(self.side, self.lap(s));
-        self.road_point(s, kerb + out_m)
+        self.road_point(s, distance_from_edge(kerb, out_m))
     }
 
     /// The plan point `out_m` metres outward from the road edge itself at `s`.
@@ -345,6 +346,8 @@ pub fn outline(
     Ok(outline)
 }
 
+#[cfg(test)]
+mod bend_tests;
 #[cfg(test)]
 mod cutout_tests;
 #[cfg(test)]
