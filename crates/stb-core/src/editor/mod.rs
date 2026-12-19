@@ -12,6 +12,7 @@ mod arrange;
 mod auto_close;
 mod auto_place;
 mod blender;
+mod camera_markers;
 mod camera_paths;
 mod corner_names;
 mod custom_assets;

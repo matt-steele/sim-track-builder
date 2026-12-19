@@ -41,7 +41,7 @@ impl CameraPathView {
     }
 
     /// The route's markers in order, each `{s, kind, label, pit}`: `kind` is a marker id
-    /// (`start`, `pit_entry`, `pit_exit`, `box`, `limit`) and `pit` is true for the pit lane's.
+    /// (`start`, `sector`, `corner`, `pit_entry`, `pit_exit`, `box`, `limit`) and `pit` is true for the pit lane's.
     #[func]
     fn markers(&self) -> VarArray {
         let mut list = VarArray::new();

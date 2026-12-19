@@ -142,7 +142,15 @@ fn kinds_round_trip_through_their_ids() {
 
 #[test]
 fn marker_kinds_have_ids_and_say_whether_they_are_pit() {
-    assert!(!MarkerKind::StartFinish.is_pit());
+    for kind in [
+        MarkerKind::StartFinish,
+        MarkerKind::Sector,
+        MarkerKind::Corner,
+    ] {
+        assert!(!kind.is_pit());
+    }
+    assert_eq!(MarkerKind::Sector.id(), "sector");
+    assert_eq!(MarkerKind::Corner.id(), "corner");
     for kind in [
         MarkerKind::PitEntry,
         MarkerKind::PitExit,
