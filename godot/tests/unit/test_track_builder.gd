@@ -19,7 +19,7 @@ func _manifest() -> Dictionary:
 func test_build_makes_the_scene_and_counts_it() -> void:
 	var built := TrackBuilder.build(_manifest(), SCRATCH, WorldOrigin.at([0, 0, 0]))
 	check(built["errors"].is_empty(), "errors %s" % [built["errors"]])
-	check(built["stats"] == {"chunks": 1, "meshes": 2, "bodies": 1, "instances": 3}, "stats %s" % [built["stats"]])
+	check(built["stats"] == {"chunks": 1, "meshes": 2, "bodies": 1, "instances": 3, "terrain": 0}, "stats %s" % [built["stats"]])
 	check(built["root"].has_node("x0_z0/rock"), "instances under their chunk")
 	built["root"].free()
 	Builder.remove_tree(SCRATCH)

@@ -64,4 +64,7 @@ static func expected_stats(manifest: Dictionary) -> Dictionary:
 	var instances := 0
 	for set: Dictionary in manifest["instances"]:
 		instances += int(set["count"])
-	return {"chunks": manifest["chunks"].size(), "meshes": meshes, "bodies": bodies, "instances": instances}
+	var samples := 0
+	if manifest.get("terrain") != null:
+		samples = int(manifest["terrain"]["size"][0]) * int(manifest["terrain"]["size"][1])
+	return {"chunks": manifest["chunks"].size(), "meshes": meshes, "bodies": bodies, "instances": instances, "terrain": samples}
