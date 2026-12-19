@@ -32,9 +32,9 @@ const PREVIEW_TEXT := "Preview exe (planned, needs .stbg)"
 ## Tooltip of the preview exe tick box, which is off until STBG-23 lands.
 const PREVIEW_TIP := "Planned (STBG-23); not available yet."
 ## Explains a quick preset.
-const QUICK_NOTE := "Writes the track folder directly, with no Blender."
+const QUICK_NOTE := "Writes the kn5 location files straight from the editor with no Blender step."
 ## Explains the polished presets.
-const POLISHED_NOTE := "Writes the Blender ground-truth files first, then the chosen packages."
+const POLISHED_NOTE := "Uses Blender to improve visual fidelity, then writes-out files for the chosen platform."
 ## Explains the Blender packet preset.
 const PACKET_NOTE := "Writes the work packet (contract JSON, height data, AC zip) for a Blender project."
 ## Footer button that falls back to the no-Blender export while Blender is not ready, and the
