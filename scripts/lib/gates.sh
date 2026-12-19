@@ -54,7 +54,8 @@ gate_command() {
         "&& scripts/time-edit.sh \"\$bin\"" \
         "&& scripts/check-addon-layers.sh" \
         "&& runtime=\$(scripts/fetch-godot.sh \"\" $work/godot-runtime runtime)" \
-        "&& scripts/run-godot-tests.sh \"\$runtime\" runtime $work/runtime-check"
+        "&& scripts/run-godot-tests.sh \"\$runtime\" runtime $work/runtime-check" \
+        "&& scripts/run-godot-tests.sh \"\$runtime\" viewer $work/runtime-check"
       ;;
     # Track Polish's own gates (lint, types, limits, tests, Blender tests); its CI jobs add the
     # Windows, oldest-Python, byte-identity and visual-check jobs.
