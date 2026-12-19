@@ -228,7 +228,7 @@ fn a_tunnel_under_the_bridge_adds_concrete_walls_and_a_roof() {
 }
 
 /// A session whose ground is the level test road, with `structures` placed.
-fn session_with(structures: Vec<Structure>) -> TerrainSession {
+pub(super) fn session_with(structures: Vec<Structure>) -> TerrainSession {
     let mut s = TerrainSession::default();
     let frames: Vec<_> = (0..=20)
         .map(|i| {

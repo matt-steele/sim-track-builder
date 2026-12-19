@@ -4,12 +4,14 @@
 //! stored, so a click on the map is the structure's centre.
 
 use stb_core::editor::StructureField;
+use stb_core::scenery::custom::DecorImage;
 use stb_core::scenery::{DecorOrigin, Structure, StructureKind};
 
 use super::{Session, describe_error};
 
 /// One decor item for the map and the inspector.
 #[derive(Debug, Clone, PartialEq)]
+#[allow(clippy::struct_excessive_bools)] // A plain view of flags the inspector shows; the bridge copies each.
 pub struct StructureView {
     /// The structure's id.
     pub id: String,
@@ -41,10 +43,16 @@ pub struct StructureView {
     pub origin: &'static str,
     /// A sign's text, ink and paper colours; `None` for an item with no face (T-269).
     pub face: Option<[String; 3]>,
+    /// The id of the mesh a custom item draws (T-276); `None` for other items.
+    pub asset: Option<String>,
+    /// The file name of the picture a sign shows (T-277); `None` for lettering or no face.
+    pub image: Option<String>,
+    /// Whether the item can show a picture: a hoarding or banner.
+    pub can_show_image: bool,
 }
 
 /// The view of `s`, numbered `number`.
-fn view_of(number: usize, s: &Structure) -> StructureView {
+fn view_of(number: usize, s: &Structure, image: Option<&str>) -> StructureView {
     StructureView {
         id: s.id.clone(),
         number,
@@ -68,6 +76,9 @@ fn view_of(number: usize, s: &Structure) -> StructureView {
             .face
             .as_ref()
             .map(|f| [f.text.clone(), f.ink.clone(), f.paper.clone()]),
+        asset: s.asset.clone(),
+        image: image.map(str::to_owned),
+        can_show_image: s.kind.shows_image(),
     }
 }
 
@@ -114,7 +125,10 @@ impl Session {
             .structures()
             .iter()
             .enumerate()
-            .map(|(i, s)| view_of(i + 1, s))
+            .map(|(i, s)| {
+                let picture = self.editor.document().structure_image(&s.id);
+                view_of(i + 1, s, picture.map(image_name))
+            })
             .collect()
     }
 
@@ -219,6 +233,11 @@ impl Session {
             .remove_structure(id, now)
             .map_err(describe_error)
     }
+}
+
+/// The file name a picture goes by in the inspector.
+fn image_name(image: &DecorImage) -> &str {
+    &image.name
 }
 
 #[cfg(test)]

@@ -96,15 +96,6 @@ func test_choosing_a_category_lists_its_kinds_and_places_one() -> void:
 	check(item["kind"] == "brakingBoard" and item["category"] == "signs" and item["face"]["text"] == "100", "wrong item: %s" % item)
 
 
-func test_a_category_with_no_kinds_cannot_add() -> void:
-	var panel := _panel(false)
-	var custom := TrackSession.decor_category_names().find("custom")
-	panel.category_picker.select(custom)
-	panel._fill_kinds()
-	check(panel.chosen_kind() == "" and panel.kind_picker.disabled, "kinds in custom")
-	check(panel.add_button.disabled, "add enabled with nothing to add")
-
-
 func test_auto_place_shows_the_plan_first_and_changes_nothing() -> void:
 	var panel := _panel(false)
 	check(panel.propose_auto_place(TrackSession.auto_place_all_name()), "no plan")
@@ -161,3 +152,21 @@ func test_the_auto_place_button_names_the_chosen_category() -> void:
 	panel.category_picker.select(1)
 	panel.refresh()
 	check(panel.auto_button.text == "Auto-place Signs and boards", "label: " + panel.auto_button.text)
+
+
+func test_the_custom_category_loads_models_instead_of_choosing_a_kind() -> void:
+	var panel := _panel(false)
+	check(not panel.custom.visible and panel.kind_picker.visible, "plain category shows the kinds")
+	panel.category_picker.select(TrackSession.decor_category_names().find("custom"))
+	panel._fill_kinds()
+	check(panel.custom.visible and not panel.kind_picker.visible, "custom shows the loader")
+	panel.refresh()
+	check(panel.add_button.disabled and panel.auto_button.disabled, "nothing to place, and no Auto-place")
+	check(panel.custom.load_file(Helpers.crate_model()), "model not loaded")
+	panel.refresh()
+	check(not panel.add_button.disabled, "a loaded model can be placed")
+	panel.add_button.button_pressed = true
+	check(panel.add_structure(Vector2(50, 60)), "not placed")
+	var structure: Dictionary = panel.session.structures()[0]
+	check(structure["kind"] == "custom" and structure["asset"] == "a1" and panel.selected_structure == structure["id"], "item: %s" % structure)
+	check(panel.session.custom_assets().size() == 1, "mesh kept")

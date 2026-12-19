@@ -14,8 +14,8 @@ fn categories_and_their_kinds_list_in_step() {
         Session::decor_kind_names("signs").len(),
         Session::decor_kind_labels("signs").len()
     );
-    // Custom has no kinds yet and an unknown name has none either.
-    assert!(Session::decor_kind_names("custom").is_empty());
+    // Custom has its one kind, which places the person's own meshes; an unknown name has none.
+    assert_eq!(Session::decor_kind_names("custom"), ["custom"]);
     assert!(Session::decor_kind_labels("castles").is_empty());
 }
 

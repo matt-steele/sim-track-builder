@@ -5,12 +5,16 @@
 ## (NFR-18). It is a floating card, not a modal dialog, so the map stays clickable.
 extends "res://ui/panel.gd"
 
+const CustomMeshPicker := preload("res://ui/custom_mesh_picker.gd")
+
+## The saved name of the category that holds the person's own meshes.
+const CUSTOM_CATEGORY := "custom"
+
 ## Words shown in the card.
 const ADD_TEXT := "Add item"
 const ADDING_TEXT := "Click the map to place it"
 const NONE_TEXT := "No decor"
 const COUNT_TEXT := "%d items"
-const NO_KINDS_TEXT := "Your own meshes can be loaded here in a later update."
 const ROW_TEXT := "%d · %s · %.0f × %.0f m"
 const AUTO_TEXT := "Auto-place %s"
 const AUTO_ALL_TEXT := "Auto-place all"
@@ -20,7 +24,7 @@ const AUTO_APPLY_TEXT := "Apply"
 const AUTO_CANCEL_TEXT := "Cancel"
 const AUTO_ANOTHER_TEXT := "Another layout"
 const AUTO_HINT_TEXT := "Auto-place fills the track by real-circuit rules. It only replaces items it made that you have not touched; anything you moved, edited or locked stays."
-const HINT_TEXT := "Everything that stands beside the track is placed here: structures, signs, marshal furniture and lights. Items show in the 3D preview and export as simple boxes tagged with their kind, which the Blender polish stage dresses in detailed art; it does not move them. Cars collide with them unless you switch that off in the inspector. Drag one to move it; the inspector turns and resizes it, and edits a sign's text."
+const HINT_TEXT := "Everything that stands beside the track is placed here: structures, signs, marshal furniture and lights. Items show in the 3D preview and export as simple boxes tagged with their kind, which the Blender polish stage dresses in detailed art; it does not move them. Cars collide with them unless you switch that off in the inspector (your own FBX models are drawn only). Load your own FBX models under Custom (FBX). Drag one to move it; the inspector turns and resizes it, and edits a sign's text."
 
 var state_label := Label.new()
 var edit_toggle := CheckButton.new()
@@ -28,6 +32,8 @@ var edit_toggle := CheckButton.new()
 var category_picker := OptionButton.new()
 ## Which kind the next click places, from the chosen category.
 var kind_picker := OptionButton.new()
+## The Custom category's controls: load a model, and choose one from the track.
+var custom := CustomMeshPicker.new()
 ## The save names of the kinds the picker lists, in its order.
 var kind_names := PackedStringArray()
 var add_button := Button.new()
@@ -60,6 +66,11 @@ func _build() -> void:
 	category_picker.item_selected.connect(func(_index: int) -> void: _fill_kinds())
 	add_child(category_picker)
 	add_child(kind_picker)
+	custom.build(session)
+	custom.edit_done.connect(func(error: String) -> void:
+		report(error)
+		refresh())
+	add_child(custom)
 	_fill_kinds()
 	add_button.toggle_mode = true
 	add_button.text = ADD_TEXT
@@ -165,6 +176,9 @@ func _fill_kinds() -> void:
 		kind_picker.add_item(label)
 	if kind_picker.item_count > 0:
 		kind_picker.select(0)
+	# The Custom category loads models instead of choosing a kind.
+	kind_picker.visible = chosen_category() != CUSTOM_CATEGORY
+	custom.visible = chosen_category() == CUSTOM_CATEGORY
 	# Once the card is built, show what the new list allows (the add button).
 	if add_button.get_parent() != null:
 		refresh()
@@ -192,7 +206,11 @@ func clear_selection() -> void:
 
 ## Adds a structure of the chosen kind at map position `at`, selects it and ends adding.
 func add_structure(at: Vector2) -> bool:
-	var result: Dictionary = session.add_structure_at(chosen_kind(), at)
+	var result: Dictionary
+	if chosen_category() == CUSTOM_CATEGORY:
+		result = custom.place(at)
+	else:
+		result = session.add_structure_at(chosen_kind(), at)
 	if result["id"] == "":
 		return report(result["error"])
 	selected_structure = result["id"]
@@ -226,13 +244,22 @@ func refresh() -> void:
 	if selected_view(structures).is_empty():
 		selected_structure = ""
 	state_label.text = NONE_TEXT if structures.is_empty() else COUNT_TEXT % structures.size()
-	add_button.disabled = not editing() or chosen_kind() == ""
+	custom.refresh()
+	add_button.disabled = not editing() or not _can_add()
 	add_button.text = ADDING_TEXT if adding() else ADD_TEXT
 	kind_picker.disabled = kind_names.is_empty()
 	auto_button.text = AUTO_TEXT % TrackSession.decor_category_labels()[category_picker.selected]
-	auto_button.disabled = kind_names.is_empty()
+	# Auto-place never makes the person's own meshes.
+	auto_button.disabled = kind_names.is_empty() or chosen_category() == CUSTOM_CATEGORY
 	_refresh_auto_plan()
 	_show_list(structures)
+
+
+## Whether a click on the map could place something from the chosen category.
+func _can_add() -> bool:
+	if chosen_category() == CUSTOM_CATEGORY:
+		return custom.can_place()
+	return chosen_kind() != ""
 
 
 ## Works the pending plan out again on the track as it is now (an edit or undo may have changed it).

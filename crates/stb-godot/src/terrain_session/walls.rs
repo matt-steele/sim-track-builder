@@ -6,7 +6,8 @@ use stb_core::kn5::MAX_MESH_VERTICES;
 use stb_core::math::Vec3;
 use stb_core::pit::{Bridge, Tunnel, beam_meshes, road_beams};
 use stb_core::scene::WallBuild;
-use stb_core::scenery::{Structure, road_heights, structure_beams};
+use stb_core::scenery::custom::{CustomAsset, place};
+use stb_core::scenery::{Structure, StructureKind, road_heights, structure_beams};
 use stb_core::wall::{WallKind, wall_meshes};
 
 use super::{MeshArrays, TerrainSession};
@@ -50,6 +51,11 @@ impl TerrainSession {
         self.structures = structures;
     }
 
+    /// Sets the meshes custom items draw (T-276); like the structures they change no ground.
+    pub fn set_assets(&mut self, assets: Vec<CustomAsset>) {
+        self.assets = assets;
+    }
+
     /// Sets the bridge built where the road passes over itself (T-220) and the tunnel
     /// under its decks (T-192). They change no ground, so no tiles need redrawing; redraw
     /// the walls.
@@ -91,12 +97,30 @@ impl TerrainSession {
                 let layers = |x: f64, z: f64| self.layers_at(ground.sample(x, z), s.on_road, x, z);
                 Some((s, s.base_height(&layers)?))
             })
-            .flat_map(|(s, base_m)| structure_beams(s, base_m))
-            .flat_map(|beam| beam_meshes(&beam, WALL_MATERIAL, MAX_MESH_VERTICES))
-            .map(|mesh| WallArrays {
-                kind: WallKind::Concrete,
-                arrays: MeshArrays::from_mesh(&mesh),
-            })
+            .flat_map(|(s, base_m)| self.item_arrays(s, base_m))
+            .collect()
+    }
+
+    /// The arrays `s` is drawn with, its base at `base_m`: a custom item's own triangles
+    /// (their shape only; the export carries the textures), else its boxes.
+    fn item_arrays(&self, s: &Structure, base_m: f64) -> Vec<WallArrays> {
+        let wall = |arrays| WallArrays {
+            kind: WallKind::Concrete,
+            arrays,
+        };
+        if s.kind == StructureKind::Custom {
+            let asset = self.assets.iter().find(|a| Some(&a.id) == s.asset.as_ref());
+            return asset
+                .map(|a| place(&a.mesh, s, base_m))
+                .unwrap_or_default()
+                .iter()
+                .map(|part| wall(MeshArrays::from_placed(part)))
+                .collect();
+        }
+        structure_beams(s, base_m)
+            .iter()
+            .flat_map(|beam| beam_meshes(beam, WALL_MATERIAL, MAX_MESH_VERTICES))
+            .map(|mesh| wall(MeshArrays::from_mesh(&mesh)))
             .collect()
     }
 
@@ -140,6 +164,8 @@ impl TerrainSession {
     }
 }
 
+#[cfg(test)]
+mod custom_tests;
 #[cfg(test)]
 mod tests;
 

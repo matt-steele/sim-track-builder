@@ -46,6 +46,10 @@ pub struct SignFace {
     pub ink: String,
     /// Background colour, `#rrggbb`.
     pub paper: String,
+    /// The id of the picture a hoarding or banner shows instead of lettering (T-277);
+    /// `None` for a drawn face.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image: Option<String>,
 }
 
 impl SignFace {
@@ -62,6 +66,7 @@ impl SignFace {
             text: text.to_owned(),
             ink: DEFAULT_INK.to_owned(),
             paper: DEFAULT_PAPER.to_owned(),
+            image: None,
         })
     }
 

@@ -7,12 +7,15 @@
 //! walls (`NNWALLn`), which carry the physics. A structure with no ground under it is
 //! left out.
 
+use super::custom::{image_material, part_meshes};
 use super::structure::{concrete_material, walls_in};
 use super::wall::WALL_KEY;
 use crate::kn5::probe::SurfaceProbe;
-use crate::kn5::{Kn5, Node};
+use crate::kn5::{Kn5, Mesh, Node};
 use crate::pit::beam_meshes;
-use crate::scenery::{Structure, structure_beams, structure_mesh_names};
+use crate::scenery::custom::DecorImage;
+use crate::scenery::{Structure, sign_panel, structure_beams, structure_mesh_names};
+use crate::texture::decode_png;
 
 /// Adds `structures`, standing on `ground`, to `kn5`: one mesh per box under its root,
 /// each under `limit` vertices, with the concrete material if the scene lacks it. With
@@ -20,6 +23,7 @@ use crate::scenery::{Structure, structure_beams, structure_mesh_names};
 pub(super) fn add_placed(
     kn5: &mut Kn5,
     structures: &[Structure],
+    images: &[DecorImage],
     ground: &SurfaceProbe,
     limit: usize,
 ) {
@@ -37,11 +41,8 @@ pub(super) fn add_placed(
     let mut walls = walls_in(kn5);
     for (structure, base_m) in standing {
         let names = structure_mesh_names(structure);
-        for (name, beam) in names.iter().zip(structure_beams(structure, base_m)) {
-            // A box is far under the vertex limit, so it is always one mesh.
-            let Some(mesh) = beam_meshes(&beam, material, limit).into_iter().next() else {
-                continue;
-            };
+        let boxes = boxes_of(kn5, structure, images, base_m, (material, limit));
+        for (name, mesh) in names.iter().zip(boxes) {
             // A solid structure also gets a hidden copy named as a wall, which is what
             // stops a car; the drawn box keeps its tag name and no physics number.
             if structure.collides {
@@ -54,6 +55,39 @@ pub(super) fn add_placed(
             kn5.root.children.push(Node::mesh(name, mesh));
         }
     }
+}
+
+/// The one mesh per box `s` is drawn with, standing with its base at `base_m`: plain
+/// boxes of the concrete material `material`, or, for a sign showing a picture, its
+/// panel textured with the picture (its one box). Each is under `limit` vertices.
+fn boxes_of(
+    kn5: &mut Kn5,
+    s: &Structure,
+    images: &[DecorImage],
+    base_m: f64,
+    (material, limit): (i32, usize),
+) -> Vec<Mesh> {
+    // Step 1: a picture the track holds and that decodes.
+    let picture = s
+        .face
+        .as_ref()
+        .and_then(|f| f.image.as_ref())
+        .and_then(|id| images.iter().find(|i| &i.id == id))
+        .and_then(|i| Some((i, decode_png(&i.png).ok()?)));
+    if let (Some((image, pixels)), Some(panel)) = (picture, sign_panel(s, base_m)) {
+        let name = format!("sign_{}", image.id);
+        let textured = image_material(kn5, &name, &pixels);
+        return part_meshes(&panel, textured, limit)
+            .into_iter()
+            .take(1)
+            .collect();
+    }
+    // Step 2: otherwise the plain boxes. A box is far under the vertex limit, so it is
+    // always one mesh.
+    structure_beams(s, base_m)
+        .iter()
+        .filter_map(|beam| beam_meshes(beam, material, limit).into_iter().next())
+        .collect()
 }
 
 #[cfg(test)]

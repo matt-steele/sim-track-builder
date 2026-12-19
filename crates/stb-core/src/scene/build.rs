@@ -4,6 +4,7 @@ use super::PitScene;
 use super::Surface;
 use super::area::GroundScene;
 // Re-exported here too, where the scene modules have always found it.
+use super::custom::add_custom;
 use super::edge_line::scene_paint;
 pub use super::error::SceneError;
 use super::layout::TextureLayout;
@@ -24,6 +25,7 @@ use crate::ground::GroundMesh;
 use crate::kerb::KerbBands;
 use crate::kn5::{Kn5, Node};
 use crate::pit::PitStructure;
+use crate::scenery::custom::{CustomAsset, DecorImage};
 use crate::scenery::{Structure, Tree};
 use crate::timing::{AUTOMATIC_SECTOR_FRACTIONS, TimingError, sector_distances};
 use crate::track::{Centreline, Frame};
@@ -94,6 +96,10 @@ pub struct SceneSpec {
     pub trees: Vec<Tree>,
     /// Simple placed structures (T-047), stood on the ground once it is built.
     pub structures: Vec<Structure>,
+    /// The meshes custom items draw (T-276).
+    pub assets: Vec<CustomAsset>,
+    /// The pictures hoardings and banners show (T-277).
+    pub images: Vec<DecorImage>,
     /// The kerbs (T-020), measured along the exported lap; empty for none. They lie
     /// outside the road's edges, built as their own meshes, and the grass starts past them.
     pub kerbs: KerbBands,
@@ -135,6 +141,8 @@ impl SceneSpec {
             walls: Vec::new(),
             trees: Vec::new(),
             structures: Vec::new(),
+            assets: Vec::new(),
+            images: Vec::new(),
             kerbs: KerbBands::default(),
             edge_lines: false,
             road_structure: Vec::new(),
@@ -210,6 +218,20 @@ fn road_markers(line: &Centreline, spec: &SceneSpec) -> Vec<Node> {
     }
 }
 
+/// The timing gates: a point-to-point road is timed from its start gate to its finish gate
+/// (T-071), a lap by its timing line and sector lines.
+fn timing_markers(line: &Centreline, spec: &SceneSpec, sector_m: &[f64]) -> Vec<Node> {
+    match spec.ends {
+        Some(ends) => ab_gates(line, ends, MARKER_MATERIAL_INDEX),
+        None => timing_gates(
+            line,
+            spec.timing_start * line.length(),
+            sector_m,
+            MARKER_MATERIAL_INDEX,
+        ),
+    }
+}
+
 /// Builds the `.kn5` for a track: road, grass and pit lane meshes named for AC's
 /// surface lookup, the grid, pit, hotlap and timing dummies, then the walls and trees.
 ///
@@ -239,16 +261,7 @@ pub fn build_scene(
     root.children.extend(ground_nodes(line, spec, &layout)?);
     // The markers go after the ground, with the boxes on the pit lane if there is one.
     let mut markers = road_markers(line, spec);
-    // A point-to-point road is timed from its start gate to its finish gate (T-071).
-    markers.extend(match spec.ends {
-        Some(ends) => ab_gates(line, ends, MARKER_MATERIAL_INDEX),
-        None => timing_gates(
-            line,
-            spec.timing_start * line.length(),
-            &sector_m,
-            MARKER_MATERIAL_INDEX,
-        ),
-    });
+    markers.extend(timing_markers(line, spec, &sector_m));
     // Spawns stand a set height above the ground just built, not on the centreline's idea of it.
     let ground = ground_probe(&root.children);
     stand_spawns(&mut markers, &ground, SPAWN_CLEARANCE_M);
@@ -266,7 +279,21 @@ pub fn build_scene(
     // So do the trees, merged by chunk of ground with one material (T-043).
     add_trees(&mut kn5, &spec.trees, &ground, MESH_VERTEX_LIMIT);
     // And the placed structures: plain visual boxes tagged with their kind (T-047).
-    add_placed(&mut kn5, &spec.structures, &ground, MESH_VERTEX_LIMIT);
+    add_placed(
+        &mut kn5,
+        &spec.structures,
+        &spec.images,
+        &ground,
+        MESH_VERTEX_LIMIT,
+    );
+    // Custom meshes are graphics only, so they join the visual meshes (T-276).
+    add_custom(
+        &mut kn5,
+        &spec.structures,
+        &spec.assets,
+        &ground,
+        MESH_VERTEX_LIMIT,
+    );
     // The pit lane's paint and the edge line are visual only, after everything else.
     add_paint(&mut kn5, &scene_paint(line, spec), MESH_VERTEX_LIMIT);
     Ok(kn5)

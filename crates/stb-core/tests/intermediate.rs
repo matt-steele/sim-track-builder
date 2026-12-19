@@ -97,3 +97,49 @@ fn every_fixture_track_writes_a_document_that_passes_the_schema() {
     });
     assert!(failures.is_empty(), "{failures:?}");
 }
+
+#[test]
+fn a_custom_mesh_and_a_picture_sign_pass_the_schema() {
+    use stb_core::scenery::StructureKind;
+    use stb_core::scenery::custom::{CustomMaterial, CustomMesh, MeshPart};
+    use stb_core::texture::{Image, encode_png};
+    let mut editor = editor_for("band-circuit");
+    let at = editor.layout().samples[0].pose;
+    let wedge = CustomMesh {
+        name: "wedge.fbx".into(),
+        positions: vec![[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [0.0, 3.0, 1.0]],
+        normals: vec![[0.0, 0.0, 1.0]; 3],
+        uvs: vec![[0.0, 0.0]; 3],
+        parts: vec![MeshPart {
+            material: 0,
+            indices: vec![0, 1, 2],
+        }],
+        materials: vec![CustomMaterial {
+            name: "m".into(),
+            colour: [0.5; 3],
+            image: None,
+        }],
+        images: Vec::new(),
+    };
+    editor
+        .add_custom_mesh(wedge, (at.x + 40.0, -at.y + 40.0), 1)
+        .expect("custom placed");
+    let sign = editor
+        .add_structure(StructureKind::Banner, (at.x + 70.0, -at.y + 70.0), 2)
+        .expect("banner placed");
+    let png = encode_png(&Image::new(2, 2, vec![150; 16]).expect("image")).expect("png");
+    editor
+        .set_sign_image(&sign, "logo.png", &png, 3)
+        .expect("picture set");
+    let (_, packet) = editor
+        .build_intermediate(&ExportSpec::new("custom"))
+        .expect("builds");
+    let complaints: Vec<String> = validator()
+        .iter_errors(&packet.document)
+        .take(5)
+        .map(|e| format!("{e} at {}", e.instance_path()))
+        .collect();
+    assert!(complaints.is_empty(), "{complaints:?}");
+    let decor = packet.document["decor"].as_array().expect("decor list");
+    assert_eq!(decor.len(), 2);
+}

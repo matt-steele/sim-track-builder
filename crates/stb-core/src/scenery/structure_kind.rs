@@ -16,7 +16,7 @@ pub enum DecorCategory {
     Marshals,
     /// Light poles.
     Lighting,
-    /// The person's own meshes (loaded in a later slice, so no kinds yet).
+    /// The person's own meshes, loaded from files (T-275, T-276).
     Custom,
 }
 
@@ -90,6 +90,8 @@ pub enum StructureKind {
     TyreStack,
     /// A light pole: a thin post with an arm.
     LightPole,
+    /// A mesh the person loaded; the item's `asset` says which (T-276).
+    Custom,
 }
 
 /// A kind's default size when it is first placed, metres.
@@ -105,7 +107,7 @@ pub struct DefaultSize {
 
 impl StructureKind {
     /// Every kind, in the order the editor lists them.
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::Grandstand,
         Self::Building,
         Self::Gantry,
@@ -117,6 +119,7 @@ impl StructureKind {
         Self::Cone,
         Self::TyreStack,
         Self::LightPole,
+        Self::Custom,
     ];
 
     /// The category the card lists it under.
@@ -129,6 +132,7 @@ impl StructureKind {
             Self::BrakingBoard | Self::Hoarding | Self::Banner => DecorCategory::Signs,
             Self::MarshalPost | Self::Cone | Self::TyreStack => DecorCategory::Marshals,
             Self::LightPole => DecorCategory::Lighting,
+            Self::Custom => DecorCategory::Custom,
         }
     }
 
@@ -136,6 +140,12 @@ impl StructureKind {
     #[must_use]
     pub fn has_face(self) -> bool {
         self.category() == DecorCategory::Signs
+    }
+
+    /// Whether its face can show a picture of the person's own (T-277): the wide signs.
+    #[must_use]
+    pub fn shows_image(self) -> bool {
+        matches!(self, Self::Hoarding | Self::Banner)
     }
 
     /// The name it saves as, and the tag the Blender stage reads.
@@ -153,6 +163,7 @@ impl StructureKind {
             Self::Cone => "cone",
             Self::TyreStack => "tyreStack",
             Self::LightPole => "lightPole",
+            Self::Custom => "custom",
         }
     }
 
@@ -171,6 +182,7 @@ impl StructureKind {
             Self::Cone => "Cone",
             Self::TyreStack => "Tyre stack",
             Self::LightPole => "Light pole",
+            Self::Custom => "Custom mesh",
         }
     }
 
@@ -195,6 +207,8 @@ impl StructureKind {
             Self::Cone => (0.4, 0.4, 0.7),
             Self::TyreStack => (4.0, 1.0, 1.2),
             Self::LightPole => (1.5, 0.4, 12.0),
+            // Replaced by the mesh's own size when it is placed.
+            Self::Custom => (2.0, 2.0, 2.0),
         };
         DefaultSize {
             width_m,

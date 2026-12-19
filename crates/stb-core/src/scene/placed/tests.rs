@@ -67,7 +67,7 @@ fn each_box_becomes_a_visual_mesh_named_for_its_kind_and_id() {
         Structure::new("s1", StructureKind::Grandstand, 0.0, 0.0),
         Structure::new("s2", StructureKind::Building, 50.0, 0.0),
     ];
-    add_placed(&mut kn5, &list, &ground(), 65_000);
+    add_placed(&mut kn5, &list, &[], &ground(), 65_000);
     let mut tagged = mesh_names(&kn5);
     tagged.retain(|n| n.starts_with("STRUCT_"));
     assert_eq!(
@@ -90,6 +90,7 @@ fn a_structure_stands_on_the_ground_less_the_sink() {
     add_placed(
         &mut kn5,
         &[Structure::new("s1", StructureKind::Building, 0.0, 0.0)],
+        &[],
         &ground(),
         65_000,
     );
@@ -108,10 +109,10 @@ fn a_structure_stands_on_the_ground_less_the_sink() {
 fn a_structure_off_the_ground_adds_nothing() {
     let mut kn5 = Kn5::default();
     let far = Structure::new("s1", StructureKind::Wall, 5_000.0, 5_000.0);
-    add_placed(&mut kn5, &[far], &ground(), 65_000);
+    add_placed(&mut kn5, &[far], &[], &ground(), 65_000);
     assert!(kn5.root.children.is_empty());
     assert!(kn5.materials.is_empty());
-    add_placed(&mut kn5, &[], &ground(), 65_000);
+    add_placed(&mut kn5, &[], &[], &ground(), 65_000);
     assert!(kn5.root.children.is_empty());
 }
 
@@ -121,7 +122,7 @@ fn a_solid_structure_gets_hidden_wall_copies_and_a_ghost_does_not() {
     let solid = Structure::new("s1", StructureKind::Grandstand, 0.0, 0.0);
     let mut ghost = Structure::new("s2", StructureKind::Building, 50.0, 0.0);
     ghost.collides = false;
-    add_placed(&mut kn5, &[solid, ghost], &ground(), 65_000);
+    add_placed(&mut kn5, &[solid, ghost], &[], &ground(), 65_000);
     let walls: Vec<&Node> = kn5
         .root
         .children
@@ -158,7 +159,62 @@ fn a_structure_on_the_road_stands_on_the_deck_over_the_ground() {
     let sink = crate::scenery::STRUCTURE_SINK_M;
     for (structure, want) in [(on_deck, DECK_Y), (on_ground, GROUND_Y)] {
         let mut kn5 = Kn5::default();
-        add_placed(&mut kn5, &[structure], &both, 65_000);
+        add_placed(&mut kn5, &[structure], &[], &both, 65_000);
         assert!((lowest_of_first(&kn5) - (f64::from(want) - sink)).abs() < 1e-4);
     }
+}
+
+/// A picture called `id` of a flat grey.
+fn picture(id: &str) -> DecorImage {
+    use crate::scenery::custom::to_png;
+    use crate::texture::{Image, encode_png};
+    let png = encode_png(&Image::new(2, 2, vec![150; 16]).unwrap()).unwrap();
+    DecorImage::from_file(id, "logo.png", &to_png(&png).unwrap()).unwrap()
+}
+
+/// A hoarding at the origin showing picture `id`.
+fn shows(id: &str) -> Structure {
+    let mut s = Structure::new("s1", StructureKind::Hoarding, 0.0, 0.0);
+    s.face.as_mut().unwrap().image = Some(id.to_owned());
+    s
+}
+
+#[test]
+fn a_hoarding_with_a_picture_is_one_textured_mesh_with_the_same_name() {
+    let mut kn5 = Kn5::default();
+    add_placed(
+        &mut kn5,
+        &[shows("i1")],
+        &[picture("i1")],
+        &ground(),
+        65_000,
+    );
+    // The drawn mesh keeps its tag name; a solid one also has its hidden wall copy.
+    let tagged: Vec<&str> = mesh_names(&kn5)
+        .into_iter()
+        .filter(|n| n.starts_with("STRUCT_"))
+        .collect();
+    assert_eq!(tagged, ["STRUCT_hoarding_s1_1"]);
+    let material = kn5.materials.iter().find(|m| m.name == "sign_i1").unwrap();
+    assert_eq!(material.samplers[0].texture, "sign_i1.dds");
+    assert!(kn5.textures.iter().any(|t| t.name == "sign_i1.dds"));
+    let NodeKind::Mesh(mesh) = &kn5.root.children.last().unwrap().kind else {
+        panic!("a mesh");
+    };
+    assert_eq!(mesh.vertices.len(), 24);
+}
+
+#[test]
+fn a_missing_picture_leaves_the_plain_box() {
+    let mut kn5 = Kn5::default();
+    add_placed(
+        &mut kn5,
+        &[shows("i9")],
+        &[picture("i1")],
+        &ground(),
+        65_000,
+    );
+    // Only the concrete material the plain boxes use: no picture material was made.
+    assert_eq!(kn5.materials.len(), 1);
+    assert!(kn5.materials[0].name.starts_with("wall_"));
 }

@@ -1,0 +1,3 @@
+# Scenery: FBX parser is ufbx
+
+- **2026-12-19: Use the ufbx crate (C library with safe Rust bindings, MIT or Unlicense) behind a MeshLoader trait.** Alternatives: fbxcel (pure Rust but binary FBX only and a low-level tree, so units, axes, triangulation and materials would be ours to write and test); Godot's own FBX importer (not engine-free, so no unit tests and no use in stb-cli export). Why: ufbx reads ASCII and binary FBX, converts units and axes to metres and +Y up while reading, triangulates and gives materials and embedded textures, and the trait keeps a pure-Rust or other-format loader a one-file swap. Cost: a C build step (cc) on every platform, already needed by the toolchain on CI.
