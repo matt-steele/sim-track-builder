@@ -71,6 +71,10 @@ impl WallFit {
 /// Sorts `points` along the wall and checks each is inside it, `MIN_POINT_GAP_M` clear of
 /// the ends and of its neighbours.
 fn check_points(points: &mut [(f64, f64)], length_m: f64) -> Result<(), WallError> {
+    // A wall with no points has nothing to space out, however short it is.
+    if points.is_empty() {
+        return Ok(());
+    }
     points.sort_by(|a, b| a.0.total_cmp(&b.0));
     // Step 1: the places along the wall, with both ends as neighbours.
     let places = std::iter::once(0.0)

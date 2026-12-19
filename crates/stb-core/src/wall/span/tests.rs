@@ -174,3 +174,14 @@ fn a_point_too_far_out_inside_a_turn_is_refused() {
         WallError::TooFarInside
     );
 }
+
+#[test]
+fn a_short_wall_without_points_still_fits() {
+    let layout = stadium();
+    let w = wall(
+        Side::Left,
+        Station::new("e1", 0.0),
+        Station::new("e1", 1.2 / STRAIGHT_M),
+    );
+    assert!(wall_fit(&w, &ids(), &layout).is_ok());
+}
