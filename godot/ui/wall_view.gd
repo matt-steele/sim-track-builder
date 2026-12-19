@@ -11,6 +11,10 @@ signal wall_picked(id: String)
 signal wall_handle_moved(handle: String, at: Vector2)
 ## The map was clicked at map position `at` while a wall is being added.
 signal wall_tapped(at: Vector2)
+## The map was clicked at map position `at` while a curve point is being added.
+signal wall_point_tapped(at: Vector2)
+## Curve point `handle` (`w1/p0`) was right-clicked, to remove it.
+signal wall_point_removed(handle: String)
 
 ## Colours per kind, in TrackSession.wall_kind_names() order, and for the selection.
 const WALL_COLOURS := {
@@ -35,6 +39,8 @@ const WALL_PICK_PX := 10.0
 const WALL_FOLLOW_COLOUR := Color(1.0, 0.8, 0.2, 0.55)
 const WALL_FOLLOW_PX := 8.0
 const WALL_FOLLOW_RING_PX := 11.0
+## Half the size of a curve point's diamond, pixels.
+const WALL_POINT_PX := 6.0
 ## Where a half-placed wall starts is marked with a ring this big, pixels.
 const WALL_FIRST_RING_PX := 9.0
 
@@ -45,6 +51,8 @@ var wall_editing := false
 ## The selected wall's id, and whether map clicks add a wall.
 var wall_selected := ""
 var wall_adding := false
+## Whether map clicks add a curve point to the selected wall.
+var wall_point_adding := false
 ## Where a half-placed wall starts, when there is one (map metres).
 var wall_first := Vector2.ZERO
 var wall_has_first := false
@@ -76,6 +84,8 @@ func wall_under(pixel: Vector2) -> String:
 func click(pixel: Vector2, track_session: TrackSession) -> void:
 	if wall_adding:
 		wall_tapped.emit(camera.to_map(pixel))
+	elif wall_point_adding:
+		wall_point_tapped.emit(camera.to_map(pixel))
 	else:
 		super.click(pixel, track_session)
 
@@ -88,7 +98,13 @@ func _gui_input(event: InputEvent) -> void:
 ## Handles a press on a handle or a wall, a handle's drag and its release. Returns true if used.
 func _handle_wall_drag(event: InputEvent) -> bool:
 	var button := event as InputEventMouseButton
-	if button != null and button.button_index == MOUSE_BUTTON_LEFT and not wall_adding:
+	if button != null and button.button_index == MOUSE_BUTTON_RIGHT and button.pressed:
+		var handle := wall_handle_under(button.position)
+		if parse_point_handle(handle).is_empty():
+			return false
+		wall_point_removed.emit(handle)
+		return true
+	if button != null and button.button_index == MOUSE_BUTTON_LEFT and not wall_adding and not wall_point_adding:
 		if button.pressed:
 			_wall_drag = wall_handle_under(button.position)
 			queue_redraw()
@@ -105,6 +121,15 @@ func _handle_wall_drag(event: InputEvent) -> bool:
 		wall_handle_moved.emit(_wall_drag, camera.to_map(motion.position))
 		return true
 	return false
+
+
+## The wall id and point index (`{id, index}`) a handle id such as `w1/p2` names, or an empty
+## dictionary for an end handle (`w1/start`) or no handle.
+static func parse_point_handle(handle: String) -> Dictionary:
+	var tail := handle.get_slice("/", 1)
+	if handle.get_slice_count("/") != 2 or not tail.begins_with("p") or not tail.substr(1).is_valid_int():
+		return {}
+	return {"id": handle.get_slice("/", 0), "index": tail.substr(1).to_int()}
 
 
 ## The colour a wall of save name `kind` is drawn in.
@@ -136,9 +161,19 @@ func _draw_wall(wall: Dictionary) -> void:
 	draw_polyline(pixels, wall_colour(wall["kind"]), width, ANTIALIAS)
 	if not wall_editing:
 		return
+	for point: Vector2 in wall["curve_points"]:
+		_draw_wall_point(camera.to_view(point), selected)
 	for end in [pixels[0], pixels[pixels.size() - 1]]:
 		draw_circle(end, WALL_HANDLE_PX, WALL_SELECTED if selected else WALL_HANDLE_FILL, true, -1.0, ANTIALIAS)
 		draw_arc(end, WALL_HANDLE_PX, 0.0, TAU, 24, wall_colour(wall["kind"]), RING_PX, ANTIALIAS)
+
+
+## Draws one curve point as a diamond in the wall's colour, filled when its wall is selected.
+func _draw_wall_point(at: Vector2, selected: bool) -> void:
+	var diamond := PackedVector2Array([at + Vector2(0, -WALL_POINT_PX), at + Vector2(WALL_POINT_PX, 0), at + Vector2(0, WALL_POINT_PX), at + Vector2(-WALL_POINT_PX, 0)])
+	draw_colored_polygon(diamond, WALL_SELECTED if selected else WALL_HANDLE_FILL)
+	diamond.append(diamond[0])
+	draw_polyline(diamond, Color.WHITE, RING_PX, ANTIALIAS)
 
 
 ## The followed road as view pixels, with the end's place on it as the last point, while an

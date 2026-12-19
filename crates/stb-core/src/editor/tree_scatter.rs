@@ -70,7 +70,7 @@ impl Editor {
                 .iter()
                 .filter(|(w, _)| w.side == band.side)
                 .filter_map(|(w, s)| {
-                    let far_m = w.offset_m + w.kind.thickness_m();
+                    let far_m = w.widest_offset_m() + w.kind.thickness_m();
                     s.as_ref().ok().map(|span| BandWall { span: *span, far_m })
                 })
                 .collect();

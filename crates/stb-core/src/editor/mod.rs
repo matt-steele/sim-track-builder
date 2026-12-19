@@ -95,6 +95,7 @@ mod tree_state;
 mod trees;
 mod wall;
 mod wall_export;
+mod wall_point;
 mod wall_state;
 mod wear;
 

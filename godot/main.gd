@@ -268,6 +268,8 @@ func _ready() -> void:
 	view.wall_picked.connect(pick_wall)
 	view.wall_handle_moved.connect(wall_panel.move_handle)
 	view.wall_tapped.connect(wall_panel.tapped)
+	view.wall_point_tapped.connect(wall_panel.point_tapped)
+	view.wall_point_removed.connect(wall_panel.remove_point)
 	view.tree_band_picked.connect(pick_tree_band)
 	view.tree_handle_moved.connect(tree_panel.move_handle)
 	view.tree_tapped.connect(tree_panel.tapped)
@@ -802,6 +804,7 @@ func sync_wall_view() -> void:
 	view.wall_editing = wall_panel.editing()
 	view.wall_selected = wall_panel.selected_wall
 	view.wall_adding = wall_panel.adding()
+	view.wall_point_adding = wall_panel.adding_point()
 	view.wall_first = wall_panel.first_point
 	view.wall_has_first = wall_panel.has_first_point
 

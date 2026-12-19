@@ -5,7 +5,7 @@ use super::state::Editor;
 use crate::export::{ExportError, ExportSpec};
 use crate::scene::WallBuild;
 use crate::surface::{CurveError, RoadSurface};
-use crate::wall::{Wall, WallError, wall_sections, wall_span};
+use crate::wall::{Wall, WallError, wall_fit, wall_sections};
 
 impl Editor {
     /// `spec` with the document's walls, measured on the layout with road heights
@@ -49,7 +49,7 @@ impl Editor {
         let (doc, layout) = (self.document(), self.layout());
         // Kerbs lie outside the road edge; a wall stands past them (T-176).
         let kerbs = self.fitting_kerb_bands();
-        let span = wall_span(wall, doc.ids(), layout)?;
+        let fit = wall_fit(wall, doc.ids(), layout)?;
         // The wall's road edge: its side of the road at full half width.
         let edge_height = |s: f64| {
             let half = layout.track_at(s).half_width;
@@ -58,7 +58,7 @@ impl Editor {
         Ok(WallBuild {
             kind: wall.kind,
             height_m: wall.height_m,
-            sections: wall_sections(wall, span, layout, &edge_height, &|s| {
+            sections: wall_sections(wall, &fit, layout, &edge_height, &|s| {
                 kerbs.width_at(wall.side, s)
             }),
             hidden: false,
