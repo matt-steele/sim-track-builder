@@ -114,3 +114,12 @@ fn placing_a_point_moves_it_and_sets_its_gap_in_one_undo_step() {
     assert_eq!(p.offset_m, 8.0);
     assert!(ed.place_wall_point(&id, 4, (170.0, 6.0), 20_000).is_err());
 }
+
+#[test]
+fn point_edits_on_an_unknown_wall_are_refused() {
+    let (mut ed, _) = editor();
+    assert!(ed.remove_wall_point("nope", 0, 2_000).is_err());
+    assert!(ed.set_wall_point_offset("nope", 0, 5.0, 2_000).is_err());
+    assert!(ed.move_wall_point("nope", 0, 150.0, 2_000).is_err());
+    assert!(ed.place_wall_point("nope", 0, (150.0, 5.0), 2_000).is_err());
+}

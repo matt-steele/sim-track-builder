@@ -83,3 +83,12 @@ fn a_point_can_be_removed() {
     assert!(s.remove_wall_point(&id, 0).is_err());
     assert!(s.wall_point_positions("nope").is_empty());
 }
+
+#[test]
+fn nothing_is_found_or_moved_where_there_is_no_point() {
+    let (mut s, id) = with_wall();
+    assert!(s.wall_point_handle_at([1.0e9, 1.0e9], 1.0).is_none());
+    assert!(s.move_wall_point("nope", 0, [0.0, 0.0]).is_err());
+    assert!(s.move_wall_point(&id, 0, [0.0, 0.0]).is_err());
+    assert!(s.remove_wall_point("nope", 0).is_err());
+}
