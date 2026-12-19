@@ -50,10 +50,12 @@ impl Editor {
         // Kerbs lie outside the road edge; a wall stands past them (T-176).
         let kerbs = self.fitting_kerb_bands();
         let fit = wall_fit(wall, doc.ids(), layout)?;
-        // The wall's road edge: its side of the road at full half width.
+        // The wall's road edge: its side of the road, where the edge actually is (a
+        // trimmed edge, T-279, not the full half width).
         let edge_height = |s: f64| {
-            let half = layout.track_at(s).half_width;
-            surface.height(s, wall.side.sign() * half, half, half)
+            let sample = layout.track_at(s);
+            let half = sample.half_width;
+            surface.height(s, wall.side.sign() * sample.edge_m(wall.side), half, half)
         };
         Ok(WallBuild {
             kind: wall.kind,
