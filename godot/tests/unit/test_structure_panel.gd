@@ -20,7 +20,8 @@ func test_a_plain_track_shows_no_structures() -> void:
 	var panel := _panel(false)
 	check(panel.state_label.text == StructurePanel.NONE_TEXT, "summary")
 	check(panel.structure_list.get_child_count() == 0, "list")
-	check(panel.kind_picker.item_count == TrackSession.structure_kind_labels().size(), "kinds from the core")
+	check(panel.category_picker.item_count == TrackSession.decor_category_labels().size(), "categories from the core")
+	check(panel.kind_picker.item_count == TrackSession.decor_kind_labels("structures").size(), "kinds from the core")
 
 
 func test_adding_places_the_chosen_kind_selects_and_ends_adding() -> void:
@@ -80,3 +81,25 @@ func test_row_text_names_the_kind_and_size() -> void:
 	var row := StructurePanel.row_text({"number": 2, "kind": "wall", "widthM": 30.0, "depthM": 0.6})
 	check(row == "2 · Wall · 30 × 1 m", "row: " + row)
 	check(StructurePanel.row_text({"number": 1, "kind": "castle", "widthM": 1.0, "depthM": 1.0}).contains("castle"), "unknown kind")
+
+
+func test_choosing_a_category_lists_its_kinds_and_places_one() -> void:
+	var panel := _panel(false)
+	var signs := TrackSession.decor_category_names().find("signs")
+	panel.category_picker.select(signs)
+	panel._fill_kinds()
+	check(panel.chosen_category() == "signs", "category")
+	check(panel.kind_picker.item_count == TrackSession.decor_kind_names("signs").size(), "kinds not refilled")
+	check(panel.chosen_kind() == "brakingBoard", "first sign kind: " + panel.chosen_kind())
+	check(panel.add_structure(Vector2(40, 40)), "sign not added")
+	var item: Dictionary = panel.session.structures()[0]
+	check(item["kind"] == "brakingBoard" and item["category"] == "signs" and item["face"]["text"] == "100", "wrong item: %s" % item)
+
+
+func test_a_category_with_no_kinds_cannot_add() -> void:
+	var panel := _panel(false)
+	var custom := TrackSession.decor_category_names().find("custom")
+	panel.category_picker.select(custom)
+	panel._fill_kinds()
+	check(panel.chosen_kind() == "" and panel.kind_picker.disabled, "kinds in custom")
+	check(panel.add_button.disabled, "add enabled with nothing to add")

@@ -1,12 +1,22 @@
-## The selected structure's card in the inspector (T-047): what it stands in for, where
-## it is, and its turn and size. The selection itself lives in the Structures card.
+## The selected decor item's card in the inspector (T-047, T-267, T-269): what it stands in
+## for, where it is, its turn and size, whether Auto-place may replace it, and for a sign
+## its text and colours with a live preview. The selection itself lives in the Decor card.
 ## Names and ranges come from the core (NFR-18).
 extends "res://ui/panel.gd"
 
 const UnitSpin := preload("res://ui/unit_spin.gd")
+const SignPreview := preload("res://ui/sign_preview.gd")
 
 ## Words shown in the card.
-const TITLE_TEXT := "Structure %d"
+const TITLE_TEXT := "Item %d"
+const LOCK_TEXT := "Locked (Auto-place leaves it alone)"
+const ORIGIN_AUTO_TEXT := "Made by Auto-place"
+const ORIGIN_HAND_TEXT := "Placed by hand"
+## Width of a colour button, pixels.
+const SWATCH_WIDTH := 48.0
+const SIGN_TEXT_LABEL := "Sign text"
+const SIGN_INK_LABEL := "Lettering"
+const SIGN_PAPER_LABEL := "Background"
 const WHERE_TEXT := "At %.0f m %s, %.0f m %s"
 const HINT_TEXT := "A plain stand-in. Its kind is the tag the Blender polish stage reads to build a detailed model in its place. Turn is clockwise on the map; width runs along the front. Cars collide with it unless you switch that off. Drag it on the map to move it. Delete removes it."
 ## Each number's label, whether it is a length (shown in the user's units) and its step,
@@ -27,6 +37,15 @@ var spins := {}
 var collides_box := CheckBox.new()
 ## Whether the structure stands on the road surface (a bridge deck, the pit road).
 var on_road_box := CheckBox.new()
+## Whether Auto-place must leave the item alone.
+var locked_box := CheckBox.new()
+var origin_label := Label.new()
+## The sign section: its text, colours and live preview. Shown only for a sign.
+var sign_box := VBoxContainer.new()
+var sign_text := LineEdit.new()
+var ink_button := ColorPickerButton.new()
+var paper_button := ColorPickerButton.new()
+var sign_preview: Control = SignPreview.new()
 var remove_button := Button.new()
 var hint := Label.new()
 ## The Structures card that holds the selection; set before `setup`.
@@ -49,13 +68,42 @@ func _build() -> void:
 	on_road_box.text = "Stands on the road or bridge deck"
 	on_road_box.toggled.connect(set_on_road)
 	add_child(on_road_box)
-	remove_button.text = "Remove structure"
+	locked_box.text = LOCK_TEXT
+	locked_box.toggled.connect(set_locked)
+	add_child(locked_box)
+	add_child(origin_label)
+	_build_sign_box()
+	add_child(sign_box)
+	remove_button.text = "Remove item"
 	remove_button.pressed.connect(func() -> void: structure_panel.remove_selected())
 	add_child(remove_button)
 	hint.text = HINT_TEXT
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
 	add_child(hint)
+
+
+## Builds the sign section: text box, the two colours and the preview.
+func _build_sign_box() -> void:
+	var label := Label.new()
+	label.text = SIGN_TEXT_LABEL
+	sign_box.add_child(label)
+	sign_text.max_length = TrackSession.sign_max_chars()
+	sign_text.text_changed.connect(func(_text: String) -> void: set_face())
+	sign_box.add_child(sign_text)
+	for pair: Array in [[SIGN_INK_LABEL, ink_button], [SIGN_PAPER_LABEL, paper_button]]:
+		var row := HBoxContainer.new()
+		var name_label := Label.new()
+		name_label.text = pair[0]
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(name_label)
+		var button: ColorPickerButton = pair[1]
+		button.custom_minimum_size = Vector2(SWATCH_WIDTH, 0.0)
+		button.edit_alpha = false
+		button.color_changed.connect(func(_c: Color) -> void: set_face())
+		row.add_child(button)
+		sign_box.add_child(row)
+	sign_box.add_child(sign_preview)
 
 
 ## The number box row for `field`, with the core's range.
@@ -98,6 +146,24 @@ func set_kind(index: int) -> bool:
 	return report(session.set_structure_kind(structure_id(), TrackSession.structure_kind_names()[index]))
 
 
+## Sets the selected sign's text and colours from the boxes. Text that cannot be drawn
+## is refused with the reason, and the sign keeps what it said.
+func set_face() -> bool:
+	if not TrackSession.sign_text_ok(sign_text.text):
+		return report("Sign text may use only letters, digits, space, - . and /")
+	return report(session.set_structure_face(structure_id(), sign_text.text, _hex(ink_button.color), _hex(paper_button.color)))
+
+
+## Locks or unlocks the selected item against Auto-place.
+func set_locked(on: bool) -> bool:
+	return report(session.set_structure_locked(structure_id(), on))
+
+
+## `colour` as `#rrggbb`.
+static func _hex(colour: Color) -> String:
+	return "#" + colour.to_html(false)
+
+
 ## Sets whether cars collide with the selected structure.
 func set_collides(on: bool) -> bool:
 	return report(session.set_structure_collides(structure_id(), on))
@@ -120,12 +186,28 @@ func refresh() -> void:
 	kind_picker.select(TrackSession.structure_kind_names().find(structure["kind"]))
 	collides_box.set_pressed_no_signal(structure["collides"])
 	on_road_box.set_pressed_no_signal(structure["onRoad"])
+	locked_box.set_pressed_no_signal(structure["locked"])
+	origin_label.text = ORIGIN_AUTO_TEXT if structure["origin"] == "auto" else ORIGIN_HAND_TEXT
+	_show_face(structure.get("face", {}))
 	for field: String in spins:
 		var spin: SpinBox = spins[field]
 		if spin.has_method("show_metric"):
 			spin.show_metric(structure[field])
 		else:
 			spin.set_value_no_signal(structure[field])
+
+
+## Shows the sign section for `face` ({text, ink, paper}), or hides it for an item with none.
+## The text box is only rewritten when it differs, so typing keeps its caret.
+func _show_face(face: Dictionary) -> void:
+	sign_box.visible = not face.is_empty()
+	if face.is_empty():
+		return
+	if sign_text.text != face["text"]:
+		sign_text.text = face["text"]
+	ink_button.color = Color.html(face["ink"])
+	paper_button.color = Color.html(face["paper"])
+	sign_preview.show_face(face["text"], face["ink"], face["paper"])
 
 
 ## Where map position `at` is, in words: metres east or west, and south or north (map Y is south).

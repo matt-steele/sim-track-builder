@@ -1,21 +1,27 @@
-## The Structures card (T-047): turn structure editing on (structures show on the map
-## and can be dragged), pick a kind, add one where the map is next clicked, and pick
-## one from the list. The selected structure's kind, turn and size are edited in the
-## inspector (structure_inspector.gd). Names and ranges come from the core (NFR-18).
+## The Decor card (T-047, T-267): turn decor editing on (items show on the map and can be
+## dragged), pick a category and a kind, add one where the map is next clicked, and pick
+## one from the list. The selected item's kind, turn, size and sign text are edited in the
+## inspector (structure_inspector.gd). Categories, kinds and ranges come from the core
+## (NFR-18). It is a floating card, not a modal dialog, so the map stays clickable.
 extends "res://ui/panel.gd"
 
 ## Words shown in the card.
-const ADD_TEXT := "Add structure"
+const ADD_TEXT := "Add item"
 const ADDING_TEXT := "Click the map to place it"
-const NONE_TEXT := "No structures"
-const COUNT_TEXT := "%d structures"
+const NONE_TEXT := "No decor"
+const COUNT_TEXT := "%d items"
+const NO_KINDS_TEXT := "Your own meshes can be loaded here in a later update."
 const ROW_TEXT := "%d · %s · %.0f × %.0f m"
-const HINT_TEXT := "Plain stand-ins for a grandstand, building, gantry or wall, placed anywhere. They show in the 3D preview and export as simple boxes tagged with their kind, which the Blender polish stage replaces with detailed models. Cars collide with them unless you switch that off in the inspector. Drag one to move it; the inspector turns and resizes it."
+const HINT_TEXT := "Everything that stands beside the track is placed here: structures, signs, marshal furniture and lights. Items show in the 3D preview and export as simple boxes tagged with their kind, which the Blender polish stage dresses in detailed art; it does not move them. Cars collide with them unless you switch that off in the inspector. Drag one to move it; the inspector turns and resizes it, and edits a sign's text."
 
 var state_label := Label.new()
 var edit_toggle := CheckButton.new()
-## Which kind the next click places.
+## Which category's kinds the kind picker lists.
+var category_picker := OptionButton.new()
+## Which kind the next click places, from the chosen category.
 var kind_picker := OptionButton.new()
+## The save names of the kinds the picker lists, in its order.
+var kind_names := PackedStringArray()
 var add_button := Button.new()
 var structure_list := VBoxContainer.new()
 var hint := Label.new()
@@ -24,15 +30,18 @@ var selected_structure := ""
 
 
 func _build() -> void:
-	add_child(heading("Structures"))
+	add_child(heading("Decor"))
 	reserve_lines(state_label)
 	add_child(state_label)
-	edit_toggle.text = "Edit structures"
+	edit_toggle.text = "Edit decor"
 	edit_toggle.toggled.connect(func(on: bool) -> void: set_editing(on))
 	add_child(edit_toggle)
-	for label: String in TrackSession.structure_kind_labels():
-		kind_picker.add_item(label)
+	for label: String in TrackSession.decor_category_labels():
+		category_picker.add_item(label)
+	category_picker.item_selected.connect(func(_index: int) -> void: _fill_kinds())
+	add_child(category_picker)
 	add_child(kind_picker)
+	_fill_kinds()
 	add_button.toggle_mode = true
 	add_button.text = ADD_TEXT
 	add_button.toggled.connect(func(_on: bool) -> void: selection_changed.emit())
@@ -54,9 +63,29 @@ func adding() -> bool:
 	return editing() and add_button.button_pressed
 
 
-## The save name of the kind chosen for the next structure.
+## The save name of the kind chosen for the next item, or "" when the category has none.
 func chosen_kind() -> String:
-	return TrackSession.structure_kind_names()[kind_picker.selected]
+	if kind_picker.selected < 0 or kind_picker.selected >= kind_names.size():
+		return ""
+	return kind_names[kind_picker.selected]
+
+
+## The save name of the chosen category.
+func chosen_category() -> String:
+	return TrackSession.decor_category_names()[category_picker.selected]
+
+
+## Lists the kinds of the chosen category in the kind picker.
+func _fill_kinds() -> void:
+	kind_picker.clear()
+	kind_names = TrackSession.decor_kind_names(chosen_category())
+	for label: String in TrackSession.decor_kind_labels(chosen_category()):
+		kind_picker.add_item(label)
+	if kind_picker.item_count > 0:
+		kind_picker.select(0)
+	# Once the card is built, show what the new list allows (the add button).
+	if add_button.get_parent() != null:
+		refresh()
 
 
 ## Turns structure editing on or off; turning it off drops the selection and any pending add.
@@ -115,8 +144,9 @@ func refresh() -> void:
 	if selected_view(structures).is_empty():
 		selected_structure = ""
 	state_label.text = NONE_TEXT if structures.is_empty() else COUNT_TEXT % structures.size()
-	add_button.disabled = not editing()
+	add_button.disabled = not editing() or chosen_kind() == ""
 	add_button.text = ADDING_TEXT if adding() else ADD_TEXT
+	kind_picker.disabled = kind_names.is_empty()
 	_show_list(structures)
 
 

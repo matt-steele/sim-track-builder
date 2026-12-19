@@ -9,6 +9,7 @@
 //! same trees and they follow every layout edit.
 
 mod band;
+mod glyphs;
 mod keepout;
 mod mesh;
 mod rng;
@@ -25,6 +26,9 @@ pub use band::{
     MIN_DEPTH_M, MIN_HEIGHT_SCALE, MIN_MIN_SPACING_M, SpeciesMix, TREE_BAND_ID_PREFIX, TreeBand,
     TreeError,
 };
+pub use glyphs::{
+    GLYPH_GAP, GLYPH_WIDTH, MAX_FACE_CHARS, can_draw, glyph, text_strokes, text_width,
+};
 pub use keepout::{Keepout, ROAD_CLEAR_M, WALL_CLEAR_M};
 pub use mesh::{
     CARDS_PER_TREE, Chunk, TREE_CHUNK_M, TREE_SINK_M, TREE_VERTICES, add_tree, chunk_of,
@@ -38,8 +42,9 @@ pub use scatter::{
 };
 pub use species::TreeSpecies;
 pub use structure::{
-    DEFAULT_COLLIDES, DEFAULT_ON_ROAD, DefaultSize, GANTRY_BEAM_M, GANTRY_POST_M, GRANDSTAND_TIERS,
-    MAX_STRUCTURE_FOOTPRINT_M, MAX_STRUCTURE_HEIGHT_M, MAX_STRUCTURES, MIN_STRUCTURE_SIZE_M,
-    STRUCTURE_ID_PREFIX, STRUCTURE_MESH_PREFIX, STRUCTURE_SINK_M, Structure, StructureError,
-    StructureKind, structure_beams, structure_mesh_names,
+    DEFAULT_BANNER_TEXT, DEFAULT_BOARD_TEXT, DEFAULT_COLLIDES, DEFAULT_INK, DEFAULT_ON_ROAD,
+    DEFAULT_PAPER, DecorCategory, DecorOrigin, DefaultSize, GANTRY_BEAM_M, GANTRY_POST_M,
+    GRANDSTAND_TIERS, MAX_STRUCTURE_FOOTPRINT_M, MAX_STRUCTURE_HEIGHT_M, MAX_STRUCTURES,
+    MIN_STRUCTURE_SIZE_M, STRUCTURE_ID_PREFIX, STRUCTURE_MESH_PREFIX, STRUCTURE_SINK_M, SignFace,
+    Structure, StructureError, StructureKind, is_colour, structure_beams, structure_mesh_names,
 };

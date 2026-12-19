@@ -8,6 +8,7 @@ mod arrange;
 mod auto_close;
 mod check;
 mod corner_names;
+mod decor;
 mod describe;
 mod details;
 mod direction;

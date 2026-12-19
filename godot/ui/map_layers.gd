@@ -23,7 +23,7 @@ const PIT_LANE := "pit_lane"
 const SECTOR_LINES := "sector_lines"
 const IDS := [KERBS, WALLS, TREES, STRUCTURES, TERRAIN, AREAS, RACING_LINE, PIT_LANE, SECTOR_LINES]
 ## What the popover and the View menu call each layer, in IDS order.
-const LABELS := ["Kerbs", "Walls", "Trees", "Structures", "Land terrain", "Drivable areas", "Racing line", "Pit lane", "Sector lines"]
+const LABELS := ["Kerbs", "Walls", "Trees", "Decor", "Land terrain", "Drivable areas", "Racing line", "Pit lane", "Sector lines"]
 ## Whether a layer is drawn when nothing was chosen: all of them.
 const DEFAULT_VISIBLE := true
 
