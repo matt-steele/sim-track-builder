@@ -21,6 +21,7 @@ from stb_plus import __version__
 from stb_plus.build import LineFrames
 from stb_plus.core import Kn5, PlacedModel, Section, TrackPackage
 from stb_plus.core.naming import ROLE_MARKER
+from stb_plus.scatter import ScatterBuild
 from stb_plus.stbg import lap
 from stb_plus.stbg.constants import (
     CHUNK_SIZE_M,
@@ -36,6 +37,7 @@ from stb_plus.stbg.constants import (
 )
 from stb_plus.stbg.materials import MaterialTable
 from stb_plus.stbg.meshes import Placement, mesh_files, mesh_nodes, mesh_tags
+from stb_plus.stbg.scatter import ScatterParts, scatter_groups, scatter_parts
 from stb_plus.stbg.textures import TextureFiles
 
 VALID_TRACK_KEY = "IS_VALID_TRACK"
@@ -107,6 +109,17 @@ def _world() -> dict[str, Any]:
     }
 
 
+def _lap(document: dict[str, Any], line: LineFrames) -> dict[str, Any]:
+    """The manifest's lap parts: racing line, timing, spawns, cameras and lighting."""
+    return {
+        "racing_line": lap.racing_line(line),
+        "timing": lap.timing(document, line),
+        "spawns": lap.spawns(document),
+        "cameras": [],
+        "lighting": lap.lighting(document),
+    }
+
+
 class _Parts:
     """What the models contribute: meshes, their GLB files, materials and textures."""
 
@@ -116,11 +129,14 @@ class _Parts:
         self.materials = MaterialTable(self.textures)
         self.meshes: list[dict[str, Any]] = []
         self.blobs: dict[str, bytes] = {}
-        self._taken: set[str] = set()
+        self.taken: set[str] = set()
 
-    def add_model(self, model: PlacedModel, kn5: Kn5, keys: tuple[str, ...]) -> None:
+    def add_model(
+        self, model: PlacedModel, kn5: Kn5, keys: tuple[str, ...], skip: frozenset[str]
+    ) -> None:
         """Adds every mesh of one placed kn5.
 
+        Nodes named in `skip` (with what hangs under them) are not exported.
         Raises ValueError when the model is placed with a rotation, a mesh sits under a
         moved node or a material names a texture the kn5 lacks.
         """
@@ -129,7 +145,7 @@ class _Parts:
         textures = {texture.name: texture for texture in kn5.textures}
         offset = np.asarray(model.position, dtype=np.float64)
         ids: dict[int, str] = {}
-        for node, unmoved in mesh_nodes(kn5):
+        for node, unmoved in mesh_nodes(kn5, skip):
             mesh = node.mesh
             tags = mesh_tags(node, keys)
             # why: a marker's box is only a gizmo; its place comes from the document's spawns.
@@ -140,17 +156,27 @@ class _Parts:
             source = kn5.materials[mesh.material_id]
             if mesh.material_id not in ids:
                 ids[mesh.material_id] = self.materials.resolve(source, textures)
-            placement = Placement(offset, (source.name, ids[mesh.material_id]), self._taken)
+            placement = Placement(offset, (source.name, ids[mesh.material_id]), self.taken)
             for built in mesh_files(node, tags, placement):
                 self.meshes.append(built.entry)
                 self.blobs[built.path] = built.data
+
+
+@dataclass(frozen=True)
+class Extras:
+    """What the build adds to the document's own data: the road's frames and the scatter."""
+
+    frames: LineFrames | None = None
+    """The racing line laid on the finished road (None: level frames from the document)."""
+    scatter: ScatterBuild | None = None
+    """The placed scatter, whose instance sets and grass maps the handoff carries."""
 
 
 def build_handoff(
     package: TrackPackage,
     models: list[tuple[str, Kn5]],
     document: dict[str, Any],
-    frames: LineFrames | None = None,
+    extras: Extras | None = None,
 ) -> Handoff:
     """The handoff folder for `models` (the kn5 files the package is written from).
 
@@ -163,12 +189,19 @@ def build_handoff(
     keys = tuple(section.values.get("KEY", "") for section in package.surfaces)
     placed = {model.file: model for model in package.models}
     parts = _Parts()
+    extras = extras or Extras()
+    skipped = scatter_groups(extras.scatter)
     for file, kn5 in models:
         if file not in placed:
             raise ValueError(f"model {file!r} is not in the package")
-        parts.add_model(placed[file], kn5, keys)
+        parts.add_model(placed[file], kn5, keys, skipped)
     # Step 2: the manifest parts, the document's lap data after them.
-    line = frames if frames is not None else lap.level_frames(document)
+    line = extras.frames if extras.frames is not None else lap.level_frames(document)
+    scattered = (
+        scatter_parts(extras.scatter, parts.materials, parts.taken)
+        if extras.scatter is not None
+        else ScatterParts()
+    )
     handoff = {
         "handoff_format": HANDOFF_FORMAT,
         "handoff_version": HANDOFF_VERSION,
@@ -178,12 +211,11 @@ def build_handoff(
         "surfaces": surfaces(package.surfaces),
         "materials": list(parts.materials.items.values()),
         "lod_groups": [],
-        "meshes": parts.meshes,
-        "instances": [],
-        "racing_line": lap.racing_line(line),
-        "timing": lap.timing(document, line),
-        "spawns": lap.spawns(document),
-        "cameras": [],
-        "lighting": lap.lighting(document),
+        "meshes": [*parts.meshes, *scattered.meshes],
+        "instances": scattered.instances,
+        **_lap(document, line),
     }
-    return Handoff(handoff, {**parts.textures.files, **parts.blobs})
+    if scattered.vegetation is not None:
+        handoff["vegetation"] = scattered.vegetation
+    files = {**parts.textures.files, **parts.blobs, **scattered.files}
+    return Handoff(handoff, files)

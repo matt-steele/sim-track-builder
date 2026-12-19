@@ -1,0 +1,3 @@
+# Export: scatter instances in the .stbg handoff (STBG-9)
+
+- **2026-12-19: One species per used shape variant, near shape only, with a local look-to-material.** Alternatives: one species per kind with all variants as mesh_lods; export the far cards as LOD 1; reuse build.kn5_scatter.scatter_material. Why: mesh_lods is a best-first LOD chain, not a variant list, so variants need their own sets; far cards need lod_groups, which wait for LOD chains; build/__init__ is at its line limit and no category imports another's internals, so the two numbers (matte specular, alpha cutoff) are repeated in stbg/constants.py. Reverse: add far cards as lod 1 when lod_groups exist, or export scatter_material from build.

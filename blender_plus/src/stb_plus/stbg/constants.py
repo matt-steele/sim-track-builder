@@ -114,3 +114,11 @@ FOG_COLOR = [0.8, 0.85, 0.9]
 """Fog colour written (the runtime's default sky haze)."""
 HAZE_TO_FOG_DENSITY = 0.001
 """Fog density per unit of the document's haze (0 to 1)."""
+SCATTER_ROLES = {"rock": "prop"}
+"""Mesh role of a scatter shape; any other shape (shrub, grass, pack models) is vegetation."""
+VEGETATION_ROLE = "vegetation"
+"""Mesh role of foliage."""
+SCATTER_TEXTURE_KIND = 1
+"""kn5 texture kind the pack's textures are wrapped in to reuse the material path."""
+SCATTER_SPECULAR = 0.02
+"""Specular of scatter materials, matching the kn5 scatter's matte look (`ksSpecular`)."""
