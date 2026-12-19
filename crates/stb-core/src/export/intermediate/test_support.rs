@@ -58,7 +58,7 @@ pub fn rich() -> &'static Fixture {
     BUILT.get_or_init(|| build(RICH))
 }
 
-/// The rich circuit with a grandstand and a gantry placed beside it, built once.
+/// The rich circuit with a grandstand, a gantry and a braking board placed beside it, built once.
 pub fn with_structures() -> &'static Fixture {
     static BUILT: OnceLock<Fixture> = OnceLock::new();
     BUILT.get_or_init(|| {
@@ -74,6 +74,10 @@ pub fn with_structures() -> &'static Fixture {
             .expect("placed");
         editor
             .add_structure(StructureKind::Gantry, (40_000.0, 40_000.0), 2)
+            .expect("placed");
+        // A sign beside it, which only the decor list carries.
+        editor
+            .add_structure(StructureKind::BrakingBoard, (at.x + 70.0, -at.y + 70.0), 3)
             .expect("placed");
         built_from(editor)
     })

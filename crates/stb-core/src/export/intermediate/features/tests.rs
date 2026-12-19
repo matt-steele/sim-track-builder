@@ -79,3 +79,30 @@ fn a_track_without_structures_lists_none() {
     let kn5 = crate::export::intermediate::markers::read_track_kn5(&b.built).expect("kn5");
     assert!(structures(&b.editor, &kn5).is_empty());
 }
+
+#[test]
+fn the_decor_list_adds_signs_and_the_fields_that_describe_every_item() {
+    let b = crate::export::intermediate::test_support::with_structures();
+    let kn5 = crate::export::intermediate::markers::read_track_kn5(&b.built).expect("kn5");
+    // The structures list is as before; the decor list also holds the board.
+    assert_eq!(structures(&b.editor, &kn5).len(), 1);
+    let out = decor(&b.editor, &kn5);
+    assert_eq!(out.len(), 2);
+    let stand = &out[0];
+    assert_eq!(stand["category"], "structures");
+    assert_eq!(stand["origin"], "hand");
+    assert_eq!(stand["locked"], false);
+    assert!(stand.get("face").is_none());
+    let board = &out[1];
+    assert_eq!(board["kind"], "brakingBoard");
+    assert_eq!(board["category"], "signs");
+    assert_eq!(board["face"]["text"], "100");
+    assert_eq!(board["meshes"].as_array().unwrap().len(), 2);
+}
+
+#[test]
+fn a_track_without_decor_lists_none() {
+    let b = rich();
+    let kn5 = crate::export::intermediate::markers::read_track_kn5(&b.built).expect("kn5");
+    assert!(decor(&b.editor, &kn5).is_empty());
+}

@@ -8,7 +8,7 @@ use super::numbers::{DISTANCE_DIGITS, name_of, round};
 use crate::editor::Editor;
 use crate::export::{ExportError, ExportSpec};
 use crate::kn5::{Kn5, NodeKind};
-use crate::scenery::structure_mesh_names;
+use crate::scenery::{DecorCategory, DecorOrigin, Structure, structure_mesh_names};
 
 /// The kerbs, with the lap range the exporter built each over. `spec` holds the built
 /// kerb spans, in the document's order.
@@ -93,8 +93,24 @@ pub fn scenery(editor: &Editor, laps: &Laps) -> Result<Vec<Value>, ExportError> 
 /// The placed structures the export stood on ground, with the `.kn5` meshes standing in
 /// for each (the structures the exporter left out, with no ground under them, are not
 /// listed). The base height is read back from the meshes, so it is what the sim loads.
+/// Only the structures category: the other decor is in [`decor`].
 #[must_use]
 pub fn structures(editor: &Editor, kn5: &Kn5) -> Vec<Value> {
+    placed(editor, kn5, false)
+}
+
+/// Every decor item the export stood on ground (T-270): the structures as in
+/// [`structures`], plus signs, marshal furniture and lights, each with its category, who
+/// placed it, whether it is locked and, for a sign, its face. The Blender stage places
+/// strictly by this list.
+#[must_use]
+pub fn decor(editor: &Editor, kn5: &Kn5) -> Vec<Value> {
+    placed(editor, kn5, true)
+}
+
+/// The items on the ground, as contract entries; `all` adds the decor categories and the
+/// fields that describe them.
+fn placed(editor: &Editor, kn5: &Kn5, all: bool) -> Vec<Value> {
     // Step 1: every mesh's lowest vertex, by name.
     let lows: Vec<(&str, f64)> = kn5
         .root
@@ -105,11 +121,12 @@ pub fn structures(editor: &Editor, kn5: &Kn5) -> Vec<Value> {
             NodeKind::Dummy { .. } => None,
         })
         .collect();
-    // Step 2: one entry per structure whose meshes are all there.
+    // Step 2: one entry per item whose meshes are all there.
     editor
         .document()
         .structures()
         .iter()
+        .filter(|s| all || s.kind.category() == DecorCategory::Structures)
         .filter_map(|s| {
             let names = structure_mesh_names(s);
             let bases: Vec<f64> = names
@@ -118,7 +135,7 @@ pub fn structures(editor: &Editor, kn5: &Kn5) -> Vec<Value> {
                 .collect::<Option<_>>()?;
             // The boxes all start at the base, so the lowest of them is it.
             let base = bases.into_iter().fold(f64::MAX, f64::min);
-            Some(json!({
+            let mut entry = json!({
                 "id": s.id,
                 "kind": s.kind.name(),
                 "position": [round(s.x, DISTANCE_DIGITS), round(base, DISTANCE_DIGITS), round(s.z, DISTANCE_DIGITS)],
@@ -128,9 +145,27 @@ pub fn structures(editor: &Editor, kn5: &Kn5) -> Vec<Value> {
                 "heightM": s.height_m,
                 "collides": s.collides,
                 "meshes": names,
-            }))
+            });
+            if all {
+                describe(s, &mut entry);
+            }
+            Some(entry)
         })
         .collect()
+}
+
+/// Adds the decor-only fields of `s` to its contract `entry`.
+fn describe(s: &Structure, entry: &mut Value) {
+    entry["category"] = json!(s.kind.category().name());
+    entry["origin"] = json!(if s.origin == DecorOrigin::Auto {
+        "auto"
+    } else {
+        "hand"
+    });
+    entry["locked"] = json!(s.locked);
+    if let Some(face) = &s.face {
+        entry["face"] = json!(face);
+    }
 }
 
 /// The lowest height among `vertices`.
