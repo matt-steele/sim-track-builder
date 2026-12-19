@@ -268,9 +268,7 @@ func test_a_failed_move_is_an_error_not_ready() -> void:
 	var installer := _installer()
 	var seen := _watch(installer)
 	installer.install(_plus())
-	# Make the final path a file so the folder cannot be moved onto it.
-	DirAccess.remove_absolute(installer._final)
-	FileAccess.open(installer._final, FileAccess.WRITE).close()
+	installer.move_folder = func(_from: String, _to: String) -> int: return ERR_FILE_CANT_WRITE
 	installer.downloader.finished.emit(true, "")
 	check(not seen["finished"][0][0], "failed %s" % [seen["finished"]])
 	_remove(_root)

@@ -47,6 +47,8 @@ var arch_name: Callable = func() -> String: return Engine.get_architecture_name(
 var downloader: RefCounted = BlenderDownloader.new()
 ## Unpacks the download; replaced in tests.
 var extractor: RefCounted = BlenderExtractor.new()
+## Moves a folder into place: `func(from: String, to: String) -> int` (an `Error`); replaced in tests.
+var move_folder: Callable = func(from: String, to: String) -> int: return DirAccess.rename_absolute(from, to)
 ## Unpack on a worker thread so the editor stays responsive; tests turn it off.
 var use_thread := true
 
@@ -203,7 +205,7 @@ func _finish_unpack() -> void:
 	else:
 		# A stale folder from an earlier broken install would block the move; clear it first.
 		_remove_tree(_final)
-		if DirAccess.rename_absolute(_partial, _final) != OK:
+		if move_folder.call(_partial, _final) != OK:
 			_end(false, MOVE_FAILED_TEXT % _final)
 		else:
 			_end(true, READY_TEXT % _asset["version"])
