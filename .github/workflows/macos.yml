@@ -16,6 +16,10 @@ concurrency:
   group: macos-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 
+# These jobs only check out code and upload artifacts.
+permissions:
+  contents: read
+
 env:
   CARGO_TERM_COLOR: always
 

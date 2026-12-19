@@ -2,13 +2,15 @@
 
 **Done when:** macOS jobs no longer appear in rust.yml; a macos.yml workflow builds them on main pushes and manual runs
 
-**Status:** <in progress | merged (PRs #N, #N)>: write "merged" in the slice's last PR, so no docs PR follows the merge
+**Status:** merged (PR #507)
 
 ## What exists now
 
-<A few lines a later thread needs: what the feature does, where the code lives
-(modules, scripts, tests), and how it is saved or exported.>
+`.github/workflows/macos.yml` holds the macOS Test and Godot app jobs. It runs on pushes to
+main and by hand (Actions > macOS > Run workflow), never on pull requests, and has
+`permissions: contents: read`. `rust.yml` now builds Linux and Windows only, so a
+capacity-cancelled macOS runner cannot make a Rust run look failed. Artifact names are unchanged.
 
 ## Follow-ups
 
-- <Anything left open, or "None".>
+- None. Nothing requires the macOS workflow; if it ever should, add its check names to branch protection.
