@@ -23,8 +23,11 @@ pub const DEFAULT_BOX_WIDTH_M: f64 = 3.5;
 pub const LINE_WIDTH_RANGE_M: RangeInclusive<f64> = 0.0..=0.5;
 /// Allowed width of the hot pit and secondary lanes, metres; zero leaves that line out.
 pub const MARKING_LANE_RANGE_M: RangeInclusive<f64> = 0.0..=30.0;
-/// Allowed size of a pit box's outline, metres; zero leaves the outlines out.
-pub const BOX_OUTLINE_RANGE_M: RangeInclusive<f64> = 0.0..=20.0;
+/// Allowed length of a pit box along the lane, metres. The box is drawn at this size and
+/// the layout checks keep boxes from overlapping (T-280).
+pub const BOX_LENGTH_RANGE_M: RangeInclusive<f64> = 3.0..=15.0;
+/// Allowed width of a pit box across the lane, metres.
+pub const BOX_WIDTH_RANGE_M: RangeInclusive<f64> = 2.0..=8.0;
 
 /// The painted markings of a pit lane.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -38,9 +41,10 @@ pub struct PitMarkings {
     /// Width of the secondary lane next to the hot pit lane, metres. The white line goes
     /// where it ends. Zero: no line.
     pub secondary_lane_m: f64,
-    /// Length of each pit box's outline along the lane, metres. Zero: no outlines.
+    /// Length of each pit box along the lane, metres: its outline, and the size the
+    /// overlap check uses.
     pub box_length_m: f64,
-    /// Width of each pit box's outline across the lane, metres. Zero: no outlines.
+    /// Width of each pit box across the lane, metres.
     pub box_width_m: f64,
 }
 

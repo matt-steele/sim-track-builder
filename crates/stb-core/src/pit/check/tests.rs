@@ -150,7 +150,7 @@ fn boxes_must_be_in_range() {
     assert_eq!(what(spec.check(&ids())), "the first box's place");
     let mut spec = lane();
     spec.boxes.spacing_m = 1.0;
-    assert_eq!(what(spec.check(&ids())), "the box spacing");
+    assert_eq!(what(spec.check(&ids())), "the row spacing");
 }
 
 #[test]
@@ -178,12 +178,12 @@ fn errors_read_as_one_line_each() {
         ),
         (
             PitError::OutOfRange {
-                what: "the box spacing",
+                what: "the row spacing",
                 value: 1.0,
                 min: 4.0,
                 max: 50.0,
             },
-            "the box spacing must be 4 to 50, not 1",
+            "the row spacing must be 4 to 50, not 1",
         ),
     ];
     for (error, text) in cases {
@@ -239,4 +239,31 @@ fn long_merge_tapers_up_to_the_limit_are_valid() {
         merge.area_taper_m = MAX_MERGE_TAPER_M;
     }
     assert!(spec.check(&ids()).is_ok());
+}
+
+#[test]
+fn boxes_whose_rows_would_touch_are_refused_with_a_sentence() {
+    // The spacing is front to front, so it must exceed the box length by the least gap.
+    let mut spec = lane();
+    spec.markings.box_length_m = 8.0;
+    spec.boxes.spacing_m = 8.0 + MIN_BOX_GAP_M - 0.5;
+    let err = spec.check(&ids()).unwrap_err();
+    assert!(matches!(err, PitError::BoxesOverlap { .. }));
+    assert_eq!(
+        err.to_string(),
+        "the pit boxes would overlap: a 8 m box needs at least 9 m between fronts (row spacing), not 8.5 m"
+    );
+    // Exactly the least gap is accepted.
+    spec.boxes.spacing_m = 8.0 + MIN_BOX_GAP_M;
+    assert_eq!(spec.check(&ids()), Ok(()));
+}
+
+#[test]
+fn box_size_must_be_inside_its_ranges() {
+    let mut spec = lane();
+    spec.markings.box_length_m = 2.0;
+    assert_eq!(what(spec.check(&ids())), "the pit box length");
+    spec.markings.box_length_m = 6.0;
+    spec.markings.box_width_m = 9.0;
+    assert_eq!(what(spec.check(&ids())), "the pit box width");
 }

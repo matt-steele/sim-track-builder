@@ -4,6 +4,7 @@
 
 use std::f64::consts::PI;
 
+use super::box_layout::{ACTIVE_COLUMNS, boxes_in_rows, column_of, column_share, row_of};
 use super::place::{beside_track, station_of};
 use super::shape::{PitBox, PitPart, PitSample, PitShape, PitShapeError};
 use super::spec::{Merge, PitLaneSpec, Side};
@@ -13,8 +14,6 @@ use crate::layout::{Layout, PlanPoint, Pose, TrackSpec, build_layout, offset_poi
 pub const PIT_STEP_M: f64 = 1.0;
 /// Blends tighter than this radius are flagged, metres.
 pub const MIN_BLEND_RADIUS_M: f64 = 12.0;
-/// How far from the lane's centre a parked car sits, as a share of the half width.
-pub(super) const BOX_OFFSET_SHARE: f64 = 0.5;
 /// Slack when fitting boxes, metres: the sampled body can read a hair shorter than its elements.
 const FIT_TOLERANCE_M: f64 = 0.05;
 /// Half the width of a flared merge's tip, metres: the lane never closes to a
@@ -270,20 +269,27 @@ pub(super) fn resample(raw: &[Raw]) -> Vec<PitSample> {
         .collect()
 }
 
-/// The boxes that fit on the body, at most the number asked for.
+/// The boxes that fit on the body, at most the number asked for. Box `i` sits in the row
+/// and column [`box_layout`](super::box_layout) gives it; a row is `spacing_m` (front to
+/// front) after the one before.
 pub(super) fn place_boxes(spec: &PitLaneSpec, shape: &PitShape) -> Vec<PitBox> {
     let body_m = shape.body_end_s - shape.body_start_s;
     let room = body_m + FIT_TOLERANCE_M - spec.boxes.first_m;
-    let fit = if room < 0.0 {
+    // How many rows the body holds, then how many boxes those rows hold.
+    let rows_fit = if room < 0.0 {
         0
     } else {
         (room / spec.boxes.spacing_m).floor() as usize + 1
     };
+    let fit = boxes_in_rows(rows_fit, ACTIVE_COLUMNS);
     (0..fit.min(spec.boxes.count))
         .map(|i| {
-            let s = shape.body_start_s + spec.boxes.first_m + i as f64 * spec.boxes.spacing_m;
+            let row = row_of(i, ACTIVE_COLUMNS);
+            let s = shape.body_start_s + spec.boxes.first_m + row as f64 * spec.boxes.spacing_m;
             let at = shape.sample_at(s);
-            let offset = spec.boxes.side.sign() * at.half_width * BOX_OFFSET_SHARE;
+            // The column's share of the half width, towards the garage side.
+            let column_at = column_share(column_of(i, ACTIVE_COLUMNS));
+            let offset = spec.boxes.side.sign() * at.half_width * column_at;
             let (x, y) = offset_point(&at.pose, offset);
             PitBox {
                 s,
