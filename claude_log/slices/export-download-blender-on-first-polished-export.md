@@ -26,3 +26,4 @@ Polished export no longer needs Blender installed (TP-144, Matt 19 Dec).
 
 - Matt to try File > Polished export on a machine without Blender (Windows first).
 - Intel Macs have no Blender 5.2 build; they must set `STB_BLENDER`.
+- The SHA-256 of the ~300 MB archive runs on the main thread and may freeze the editor for a few seconds; move it into the unpack thread.

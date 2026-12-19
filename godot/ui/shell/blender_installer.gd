@@ -35,6 +35,7 @@ const NO_PINS_TEXT := "The Blender version file was not found (set STB_BLENDER_P
 const CHECKSUM_TEXT := "The Blender download failed its checksum check and was deleted. Try again."
 const CANCELLED_TEXT := "The Blender download was cancelled."
 const NO_FOLDER_TEXT := "Could not create the Blender folder %s."
+const MOVE_FAILED_TEXT := "Blender was unpacked but could not be moved into %s."
 const NOT_FOUND_TEXT := "Blender was unpacked but its program was not found at %s."
 
 ## The per-user data folder (`func() -> String`); replaced in tests.
@@ -200,8 +201,12 @@ func _finish_unpack() -> void:
 	elif not FileAccess.file_exists(binary):
 		_end(false, NOT_FOUND_TEXT % binary)
 	else:
-		DirAccess.rename_absolute(_partial, _final)
-		_end(true, READY_TEXT % _asset["version"])
+		# A stale folder from an earlier broken install would block the move; clear it first.
+		_remove_tree(_final)
+		if DirAccess.rename_absolute(_partial, _final) != OK:
+			_end(false, MOVE_FAILED_TEXT % _final)
+		else:
+			_end(true, READY_TEXT % _asset["version"])
 
 
 ## Ends the install: deletes the download and any partial folder, then reports.

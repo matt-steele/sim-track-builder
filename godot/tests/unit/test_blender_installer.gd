@@ -250,3 +250,27 @@ func test_cancel_during_a_threaded_unpack_waits_for_the_thread() -> void:
 	check(seen["finished"] == [[false, BlenderInstaller.CANCELLED_TEXT]], "cancelled %s" % [seen["finished"]])
 	check(installer.installed_binary(_plus()).is_empty(), "not installed")
 	_remove(_root)
+
+
+func test_a_stale_install_folder_without_the_program_is_replaced() -> void:
+	var installer := _installer()
+	var stale: String = installer.install_folder("5.2.6")
+	DirAccess.make_dir_recursive_absolute(stale.path_join("junk"))
+	var seen := _watch(installer)
+	installer.install(_plus())
+	installer.downloader.finished.emit(true, "")
+	check(seen["finished"] == [[true, BlenderInstaller.READY_TEXT % "5.2.6"]], "finished %s" % [seen["finished"]])
+	check(not installer.installed_binary(_plus()).is_empty(), "installed over the stale folder")
+	_remove(_root)
+
+
+func test_a_failed_move_is_an_error_not_ready() -> void:
+	var installer := _installer()
+	var seen := _watch(installer)
+	installer.install(_plus())
+	# Make the final path a file so the folder cannot be moved onto it.
+	DirAccess.remove_absolute(installer._final)
+	FileAccess.open(installer._final, FileAccess.WRITE).close()
+	installer.downloader.finished.emit(true, "")
+	check(not seen["finished"][0][0], "failed %s" % [seen["finished"]])
+	_remove(_root)
