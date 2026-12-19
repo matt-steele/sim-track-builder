@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from stb_plus.core import MANIFEST, StylePack, load_pack
+from stb_plus.scatter.decal_rules import DecalSettings, decals_from
 from stb_plus.scatter.looks import ScatterLook, looks_from
 from stb_plus.scatter.models import read_obj
 from stb_plus.scatter.region import REGION_KEY, region_from
@@ -35,12 +36,15 @@ class ScatterPack:
     """A loaded scatter pack: its textures, models and licence, its rules and its looks.
 
     `replaces_trees` says the editor's tree cards are hidden for the pack's band trees.
+    `decals` are the rules for the flat ground dressing round stamped objects; None
+    when the pack has none.
     """
 
     style: StylePack
     settings: ScatterSettings
     looks: dict[str, ScatterLook] = field(default_factory=dict)
     replaces_trees: bool = False
+    decals: DecalSettings | None = None
 
     def tile_m(self, texture: str) -> float:
         """Metres per repeat of the texture with role `texture`."""
@@ -62,7 +66,12 @@ def load_scatter_pack(folder: Path = DEFAULT_PACK) -> ScatterPack:
     style = load_pack(folder)
     manifest = json.loads((folder / MANIFEST).read_text(encoding="utf-8"))
     settings, looks = settings_from(manifest), looks_from(manifest)
+    decals = decals_from(manifest)
     wanted = {r.texture for r in settings.rules} | {k.normal for k in looks.values() if k.normal}
+    if decals is not None:
+        wanted.add(decals.texture)
+        if decals.texture not in looks:
+            raise RuleError(f"decals draw with {decals.texture!r}, which has no look")
     missing = sorted(wanted - set(style.textures))
     if missing:
         raise RuleError(f"rules name textures the pack lacks: {missing}")
@@ -70,7 +79,7 @@ def load_scatter_pack(folder: Path = DEFAULT_PACK) -> ScatterPack:
     if absent:
         raise RuleError(f"rules name models the pack lacks: {absent}")
     trees = REGION_KEY in manifest and region_from(manifest).replaces_trees
-    pack = ScatterPack(style, settings, looks, trees)
+    pack = ScatterPack(style, settings, looks, trees, decals)
     rules = tuple(_with_radii(rule, pack.shapes(rule)) for rule in settings.rules)
     return replace(pack, settings=replace(settings, rules=rules))
 
