@@ -19,6 +19,7 @@ signal folder_changed
 const Preferences := preload("res://ui/preferences.gd")
 const GlobalDialog := preload("res://ui/shell/global_dialog.gd")
 const DetailsPanel := preload("res://ui/details_panel.gd")
+const PerformancePanel := preload("res://ui/performance_panel.gd")
 
 ## Text of the button that puts in the suggested id; %s is that id.
 const FIX_TEXT := "Use \"%s\""
@@ -70,6 +71,8 @@ var timer := Timer.new()
 var export_status := Label.new()
 ## The track details group (B-09); its edits count as this panel's edits.
 var details: VBoxContainer = DetailsPanel.new()
+## The performance preset group; its edits count as this panel's edits.
+var performance: VBoxContainer = PerformancePanel.new()
 ## Checks a running export for its result.
 var poll_timer := Timer.new()
 ## Whether the last reported export succeeded.
@@ -149,12 +152,19 @@ func _build_details() -> void:
 	details.edited.connect(edited.emit)
 	details.failed.connect(failed.emit)
 	add_child(details)
+	performance.prefs = prefs
+	performance.setup(session)
+	performance.edited.connect(edited.emit)
+	performance.failed.connect(failed.emit)
+	add_child(performance)
 
 
 ## Shows the session's current track details.
 func refresh() -> void:
 	if details.session != null:
 		details.refresh()
+	if performance.session != null:
+		performance.refresh()
 	if session != null:
 		_sync_target()
 

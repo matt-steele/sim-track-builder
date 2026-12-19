@@ -9,6 +9,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::export::ExportSpec;
+use crate::performance::{DEFAULT_PRESET, PERFORMANCE_PRESET_KEY, parse_preset};
 
 /// Longest any one text may be, in characters (keeps `ui_track.json` readable in the picker).
 pub const MAX_TEXT_CHARS: usize = 500;
@@ -105,6 +106,8 @@ pub enum DetailError {
     BadTags,
     /// A switch was set to something other than [`SWITCH_ON`] or [`SWITCH_OFF`].
     BadSwitch,
+    /// A performance preset that is not one of [`crate::performance::PRESET_NAMES`].
+    BadPreset,
 }
 
 impl std::fmt::Display for DetailError {
@@ -112,6 +115,7 @@ impl std::fmt::Display for DetailError {
         match self {
             Self::Unknown(name) => write!(f, "the track has no detail `{name}`"),
             Self::TooLong(label) => write!(f, "{label} is longer than {MAX_TEXT_CHARS} characters"),
+            Self::BadPreset => write!(f, "the preset is low, medium or high"),
             Self::BadSwitch => write!(f, "a switch is either {SWITCH_ON} or {SWITCH_OFF}"),
             Self::BadTags => write!(
                 f,
@@ -147,6 +151,8 @@ pub struct TrackDetails {
     pub export_folder: String,
     /// Whether the export leaves out the boundary wall round the land (T-091); it has one by default.
     pub no_boundary_wall: bool,
+    /// The export performance preset; empty means [`DEFAULT_PRESET`].
+    pub performance_preset: String,
 }
 
 /// The label of the detail called `name`, for messages.
@@ -207,6 +213,7 @@ impl TrackDetails {
             EXPORT_ID_KEY => self.export_id.clone(),
             EXPORT_FOLDER_KEY => self.export_folder.clone(),
             BOUNDARY_WALL_KEY => switch_text(!self.no_boundary_wall).to_owned(),
+            PERFORMANCE_PRESET_KEY => self.preset_name().to_owned(),
             other => return Err(DetailError::Unknown(other.to_owned())),
         })
     }
@@ -237,9 +244,35 @@ impl TrackDetails {
                 self.no_boundary_wall = !parse_switch(text)?;
                 return Ok(());
             }
+            PERFORMANCE_PRESET_KEY => {
+                self.set_preset(text)?;
+                return Ok(());
+            }
             other => return Err(DetailError::Unknown(other.to_owned())),
         };
         text.clone_into(slot);
+        Ok(())
+    }
+
+    /// The performance preset the export is built for.
+    #[must_use]
+    pub fn preset_name(&self) -> &str {
+        if self.performance_preset.is_empty() {
+            DEFAULT_PRESET
+        } else {
+            &self.performance_preset
+        }
+    }
+
+    /// Picks the performance preset `text` names. The default is kept as empty, so a
+    /// track that never chose one saves nothing.
+    fn set_preset(&mut self, text: &str) -> Result<(), DetailError> {
+        let name = parse_preset(text).ok_or(DetailError::BadPreset)?;
+        self.performance_preset = if name == DEFAULT_PRESET {
+            String::new()
+        } else {
+            name.to_owned()
+        };
         Ok(())
     }
 
