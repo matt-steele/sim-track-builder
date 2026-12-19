@@ -23,7 +23,7 @@ const TOOLS := [
 	{"id": "terrain", "title": "Land terrain", "group": "Surfaces", "key": KEY_T, "icon": "terrain", "panel": "terrain_panel"},
 	{"id": "walls", "title": "Walls", "group": "Surfaces", "key": KEY_W, "icon": "walls", "panel": "wall_panel"},
 	{"id": "trees", "title": "Trees", "group": "Surfaces", "key": KEY_V, "icon": "trees", "panel": "tree_panel"},
-	{"id": "structures", "title": "Structures", "group": "Surfaces", "key": KEY_D, "icon": "structures", "panel": "structure_panel"},
+	{"id": "structures", "title": "Decor", "group": "Surfaces", "key": KEY_D, "icon": "structures", "panel": "structure_panel"},
 	{"id": "line", "title": "Racing line", "group": "Race", "key": KEY_L, "icon": "line", "panel": "line_panel"},
 	{"id": "pit", "title": "Pit lane", "group": "Race", "key": KEY_P, "icon": "pit", "panel": "pit_panel"},
 	{"id": "grid", "title": "Grid and pits", "group": "Race", "key": KEY_G, "icon": "grid", "panel": "grid_panel"},

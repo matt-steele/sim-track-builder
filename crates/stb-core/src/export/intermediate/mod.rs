@@ -86,6 +86,7 @@ pub fn intermediate(
         "sky": ground::sky(editor),
         "scenery": features::scenery(editor, &laps)?,
         "structures": features::structures(editor, &kn5),
+        "decor": features::decor(editor, &kn5),
         "physics": physics(built, &kn5),
     });
     // Step 4: the aerial photo only when the track has one.

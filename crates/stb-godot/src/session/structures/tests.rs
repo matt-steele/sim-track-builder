@@ -102,11 +102,10 @@ fn refused_edits_say_why_and_change_nothing() {
 
 #[test]
 fn the_choosers_and_ranges_come_from_the_core() {
-    assert_eq!(
-        Session::structure_kind_names(),
-        ["grandstand", "building", "gantry", "wall"]
-    );
-    assert_eq!(Session::structure_kind_labels().len(), 4);
+    let names = Session::structure_kind_names();
+    assert_eq!(names.len(), StructureKind::ALL.len());
+    assert_eq!(names[..4], ["grandstand", "building", "gantry", "wall"]);
+    assert_eq!(Session::structure_kind_labels().len(), names.len());
     assert_eq!(Session::structure_field_names().len(), 4);
     assert_eq!(
         Session::structure_field_range("rotationDeg"),

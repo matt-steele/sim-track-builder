@@ -34,12 +34,99 @@ fn structure_dict(v: &StructureView) -> VarDictionary {
     d.set("onRoad", v.on_road);
     let corners: PackedVector2Array = v.corners.iter().map(|c| Vector2::new(c[0], c[1])).collect();
     d.set("corners", &corners);
+    d.set("category", &GString::from(v.category));
+    d.set("locked", v.locked);
+    d.set("origin", &GString::from(v.origin));
+    // A sign's face as {text, ink, paper}; items with no face leave the key out.
+    if let Some([text, ink, paper]) = &v.face {
+        let mut face = VarDictionary::new();
+        face.set("text", &GString::from(text));
+        face.set("ink", &GString::from(ink));
+        face.set("paper", &GString::from(paper));
+        d.set("face", &face);
+    }
     d
 }
 
 /// Placed structure queries and edits.
 #[godot_api(secondary)]
 impl TrackSession {
+    /// The Decor categories' save names, in listing order.
+    #[func]
+    fn decor_category_names() -> PackedStringArray {
+        names(Session::decor_category_names())
+    }
+
+    /// The Decor categories' words, in listing order.
+    #[func]
+    fn decor_category_labels() -> PackedStringArray {
+        names(Session::decor_category_labels())
+    }
+
+    /// The save names of the kinds in category `category`, in listing order.
+    #[func]
+    fn decor_kind_names(category: GString) -> PackedStringArray {
+        names(Session::decor_kind_names(&category.to_string()))
+    }
+
+    /// The words for the kinds in category `category`, in listing order.
+    #[func]
+    fn decor_kind_labels(category: GString) -> PackedStringArray {
+        names(Session::decor_kind_labels(&category.to_string()))
+    }
+
+    /// The most characters a sign's text may have.
+    #[func]
+    fn sign_max_chars() -> i64 {
+        Session::sign_max_chars() as i64
+    }
+
+    /// Whether `text` can be put on a sign: short enough and every character drawable.
+    #[func]
+    fn sign_text_ok(text: GString) -> bool {
+        Session::sign_text_ok(&text.to_string())
+    }
+
+    /// The lettering of `text` as `{lines, width}`: each line a `PackedVector2Array` in
+    /// glyph heights (x right, y down, 0 to 1 tall), and the whole text's width.
+    #[func]
+    fn sign_strokes(text: GString) -> VarDictionary {
+        let strokes = Session::sign_strokes(&text.to_string());
+        let mut lines = VarArray::new();
+        for line in &strokes.lines {
+            let points: PackedVector2Array =
+                line.iter().map(|p| Vector2::new(p[0], p[1])).collect();
+            lines.push(&points.to_variant());
+        }
+        let mut d = VarDictionary::new();
+        d.set("lines", &lines);
+        d.set("width", strokes.width);
+        d
+    }
+
+    /// Sets what sign `id` says and its colours. Returns "" or the reason.
+    #[func]
+    fn set_structure_face(
+        &mut self,
+        id: GString,
+        text: GString,
+        ink: GString,
+        paper: GString,
+    ) -> GString {
+        outcome(self.session.set_structure_face(
+            &id.to_string(),
+            &text.to_string(),
+            &ink.to_string(),
+            &paper.to_string(),
+        ))
+    }
+
+    /// Locks or unlocks item `id` against Auto-place. Returns "" or the reason.
+    #[func]
+    fn set_structure_locked(&mut self, id: GString, locked: bool) -> GString {
+        outcome(self.session.set_structure_locked(&id.to_string(), locked))
+    }
+
     /// The structure kinds' save names, in chooser order.
     #[func]
     fn structure_kind_names() -> PackedStringArray {

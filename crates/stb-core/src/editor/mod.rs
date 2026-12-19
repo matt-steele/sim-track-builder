@@ -154,7 +154,7 @@ pub use start::{START_FIELD, START_LINE_FIELD};
 pub use start_marks::StartMarks;
 pub use start_pit::PIT_FAR_M;
 pub use state::Editor;
-pub use structures::{STRUCTURES_FIELD, StructureField};
+pub use structures::{DECOR_FIELD, LEGACY_STRUCTURES_FIELD, StructureField};
 pub use terrain::TERRAIN_FIELD;
 pub use terrain_curves::TERRAIN_CURVES_FIELD;
 pub use terrain_import::IMPORT_FIELD;

@@ -93,6 +93,13 @@
         "$ref": "#/$defs/structure"
       }
     },
+    "decor": {
+      "description": "Every placed decor item (structures, signs and boards, marshal and safety furniture, lights), by id. The editor is the only source of truth for where each stands; the Blender stage places strictly by this list and only beautifies. A superset of `structures`, which is kept for readers that know only the four structure kinds.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/structure"
+      }
+    },
     "aerialPhoto": {
       "$ref": "#/$defs/aerialPhoto"
     },
@@ -1044,6 +1051,54 @@
         "collides": {
           "description": "Whether cars collide with it. The solid copy is a hidden, wall-named physics mesh in the .kn5 (see physics.meshes); never modify it. The meshes in `meshes` are the drawn boxes to replace.",
           "type": "boolean"
+        },
+        "category": {
+          "description": "The Decor category the item belongs to (decor list only).",
+          "type": "string",
+          "examples": [
+            "structures",
+            "signs",
+            "marshals",
+            "lighting"
+          ]
+        },
+        "origin": {
+          "description": "Who placed it (decor list only): `hand` is the person's, `auto` was made by Auto-place and not touched since. The editor owns placement; Blender places strictly by the list.",
+          "type": "string",
+          "enum": [
+            "hand",
+            "auto"
+          ]
+        },
+        "locked": {
+          "description": "Whether Auto-place must leave it alone (decor list only).",
+          "type": "boolean"
+        },
+        "face": {
+          "description": "What a sign says and its colours (decor list only, signs only): the editor draws this face; Blender only weathers it.",
+          "type": "object",
+          "required": [
+            "text",
+            "ink",
+            "paper"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "description": "Digits, capitals, space, - . and /; may be empty.",
+              "type": "string"
+            },
+            "ink": {
+              "description": "Lettering colour, #rrggbb.",
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "paper": {
+              "description": "Background colour, #rrggbb.",
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          }
         }
       }
     },

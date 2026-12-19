@@ -100,20 +100,20 @@ fn structures_save_and_load_and_a_bad_field_is_kept_as_read() {
     d.write_structures(&mut save);
     let mut extras = save.clone();
     assert_eq!(take_structures(&mut extras), d.structures());
-    assert!(!extras.contains_key(STRUCTURES_FIELD));
+    assert!(!extras.contains_key(DECOR_FIELD));
     // None means no field at all.
     let mut empty = Map::new();
     doc().write_structures(&mut empty);
     assert!(empty.is_empty());
     // Unreadable, out of range and duplicated lists stay in the extras.
-    let good = save[STRUCTURES_FIELD][0].clone();
+    let good = save[DECOR_FIELD][0].clone();
     let mut bad_range = good.clone();
     bad_range["widthM"] = json!(0.0);
     for bad in [json!("x"), json!([bad_range]), json!([good.clone(), good])] {
         let mut extras = Map::new();
-        extras.insert(STRUCTURES_FIELD.to_owned(), bad.clone());
+        extras.insert(DECOR_FIELD.to_owned(), bad.clone());
         assert!(take_structures(&mut extras).is_empty());
-        assert_eq!(extras[STRUCTURES_FIELD], bad);
+        assert_eq!(extras[DECOR_FIELD], bad);
     }
     assert!(take_structures(&mut Map::new()).is_empty());
 }
@@ -143,4 +143,64 @@ fn each_field_reads_back_what_it_sets() {
         d.set_structure_field(&id, field, value).unwrap();
         assert_eq!(field.get(&d.structures()[0]), value);
     }
+}
+
+#[test]
+fn an_old_save_with_a_structures_field_migrates_to_decor() {
+    let mut d = doc();
+    d.add_structure(StructureKind::Wall, 1.0, 2.0).unwrap();
+    let mut save = Map::new();
+    d.write_structures(&mut save);
+    // An older file holds the same list under the old field name.
+    let mut old = Map::new();
+    old.insert(
+        LEGACY_STRUCTURES_FIELD.to_owned(),
+        save[DECOR_FIELD].clone(),
+    );
+    assert_eq!(take_structures(&mut old), d.structures());
+    assert!(old.is_empty());
+    // Writing it again uses the new field only.
+    let mut again = Map::new();
+    d.write_structures(&mut again);
+    assert!(again.contains_key(DECOR_FIELD) && !again.contains_key(LEGACY_STRUCTURES_FIELD));
+}
+
+#[test]
+fn a_hand_edit_takes_an_auto_item_but_locking_does_not() {
+    let mut d = doc();
+    let id = d.add_structure(StructureKind::Cone, 0.0, 0.0).unwrap();
+    d.structures[0].origin = DecorOrigin::Auto;
+    d.set_structure_locked(&id, true).unwrap();
+    assert!(d.structures()[0].locked);
+    assert_eq!(d.structures()[0].origin, DecorOrigin::Auto);
+    d.move_structure(&id, 5.0, 5.0).unwrap();
+    assert_eq!(d.structures()[0].origin, DecorOrigin::Hand);
+    assert!(d.set_structure_locked("nope", true).is_err());
+}
+
+#[test]
+fn a_sign_face_is_edited_and_follows_the_kind() {
+    let mut d = doc();
+    let id = d
+        .add_structure(StructureKind::BrakingBoard, 0.0, 0.0)
+        .unwrap();
+    let mut face = d.structures()[0].face.clone().unwrap();
+    face.text = "50".into();
+    d.set_structure_face(&id, face.clone()).unwrap();
+    assert_eq!(d.structures()[0].face.as_ref().unwrap().text, "50");
+    // A face that cannot be drawn is refused and the sign is unchanged.
+    face.text = "5~".into();
+    assert!(d.set_structure_face(&id, face).is_err());
+    assert_eq!(d.structures()[0].face.as_ref().unwrap().text, "50");
+    // Another sign kind keeps the words; a non-sign kind drops the face; back again gets a new one.
+    d.set_structure_kind(&id, StructureKind::Hoarding).unwrap();
+    assert_eq!(d.structures()[0].face.as_ref().unwrap().text, "50");
+    d.set_structure_kind(&id, StructureKind::Cone).unwrap();
+    assert!(d.structures()[0].face.is_none());
+    d.set_structure_kind(&id, StructureKind::Banner).unwrap();
+    assert_eq!(d.structures()[0].face.as_ref().unwrap().text, "START");
+    // A non-sign cannot be given a face.
+    let cone = d.add_structure(StructureKind::Cone, 9.0, 9.0).unwrap();
+    let face = SignFace::default_for(StructureKind::Banner).unwrap();
+    assert!(d.set_structure_face(&cone, face).is_err());
 }

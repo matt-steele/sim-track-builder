@@ -6,14 +6,19 @@
 //! The detailed art comes later from the Blender polish stage, which reads the
 //! [`StructureKind`] tag; here a structure is only plain boxes ([`structure_beams`]).
 
+mod face;
 mod parts;
 
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-pub use super::structure_kind::{DefaultSize, StructureKind};
+pub use super::structure_kind::{DecorCategory, DefaultSize, StructureKind};
 use crate::ground::MAX_COORDINATE_M;
+pub use face::{
+    DEFAULT_BANNER_TEXT, DEFAULT_BOARD_TEXT, DEFAULT_INK, DEFAULT_PAPER, DecorOrigin, SignFace,
+    is_colour,
+};
 pub use parts::{
     GANTRY_BEAM_M, GANTRY_POST_M, GRANDSTAND_TIERS, STRUCTURE_MESH_PREFIX, structure_beams,
     structure_mesh_names,
@@ -24,7 +29,7 @@ pub const MAX_STRUCTURES: usize = 256;
 /// Prefix of structure ids (`s1`, `s2`, ...).
 pub const STRUCTURE_ID_PREFIX: &str = "s";
 /// Smallest width, depth or height a structure may have, metres.
-pub const MIN_STRUCTURE_SIZE_M: f64 = 0.5;
+pub const MIN_STRUCTURE_SIZE_M: f64 = 0.1;
 /// Largest width or depth a structure may have, metres.
 pub const MAX_STRUCTURE_FOOTPRINT_M: f64 = 300.0;
 /// Tallest a structure may be, metres.
@@ -66,6 +71,15 @@ pub struct Structure {
     /// turns it on; a file saved before the switch existed reads as off.
     #[serde(default)]
     pub on_road: bool,
+    /// Who put it here (T-267); an edit by hand makes it [`DecorOrigin::Hand`].
+    #[serde(default, skip_serializing_if = "DecorOrigin::is_default")]
+    pub origin: DecorOrigin,
+    /// Whether Auto-place must leave it alone even if it made it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub locked: bool,
+    /// What a sign says and its colours; `None` for items with no face.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub face: Option<SignFace>,
 }
 
 /// The saved default of [`Structure::collides`].
@@ -78,6 +92,8 @@ const fn default_collides() -> bool {
 pub enum StructureError {
     /// A number is not finite or is out of its range; holds the field's words.
     OutOfRange(&'static str),
+    /// A sign's face cannot be drawn; holds the reason.
+    BadFace(&'static str),
 }
 
 impl fmt::Display for StructureError {
@@ -85,6 +101,7 @@ impl fmt::Display for StructureError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::OutOfRange(what) => write!(f, "the structure's {what} is out of range"),
+            Self::BadFace(why) => f.write_str(why),
         }
     }
 }
@@ -108,6 +125,9 @@ impl Structure {
             height_m: size.height_m,
             collides: DEFAULT_COLLIDES,
             on_road: DEFAULT_ON_ROAD,
+            origin: DecorOrigin::Hand,
+            locked: false,
+            face: SignFace::default_for(kind),
         }
     }
 
@@ -132,8 +152,15 @@ impl Structure {
             ("depth", size(self.depth_m, MAX_STRUCTURE_FOOTPRINT_M)),
             ("height", size(self.height_m, MAX_STRUCTURE_HEIGHT_M)),
         ];
-        match checks.into_iter().find(|(_, ok)| !ok) {
-            Some((what, _)) => Err(StructureError::OutOfRange(what)),
+        if let Some((what, _)) = checks.into_iter().find(|(_, ok)| !ok) {
+            return Err(StructureError::OutOfRange(what));
+        }
+        // A face must be drawable, and only a kind with a face may hold one.
+        match &self.face {
+            Some(_) if !self.kind.has_face() => {
+                Err(StructureError::BadFace("only a sign has a face"))
+            }
+            Some(face) => face.check().map_err(StructureError::BadFace),
             None => Ok(()),
         }
     }

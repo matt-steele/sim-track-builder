@@ -28,7 +28,7 @@ fn check_refuses_each_bad_number() {
         (|s| s.x = 1.0e9, "x position"),
         (|s| s.z = -1.0e9, "z position"),
         (|s| s.rotation_deg = 400.0, "rotation"),
-        (|s| s.width_m = 0.1, "width"),
+        (|s| s.width_m = 0.05, "width"),
         (|s| s.depth_m = 1_000.0, "depth"),
         (|s| s.height_m = 0.0, "height"),
         (|s| s.height_m = f64::INFINITY, "height"),
@@ -100,4 +100,32 @@ fn structures_are_solid_by_default_and_old_saves_read_as_solid() {
     json.as_object_mut().unwrap().remove("collides");
     let read: Structure = serde_json::from_value(json).unwrap();
     assert!(read.collides);
+}
+
+#[test]
+fn only_signs_hold_a_face_and_it_must_check() {
+    let mut cone = Structure::new("s1", StructureKind::Cone, 0.0, 0.0);
+    assert!(cone.face.is_none() && cone.check().is_ok());
+    cone.face = SignFace::default_for(StructureKind::BrakingBoard);
+    assert!(matches!(cone.check(), Err(StructureError::BadFace(_))));
+    let mut board = Structure::new("s2", StructureKind::BrakingBoard, 0.0, 0.0);
+    assert!(board.check().is_ok());
+    board.face.as_mut().unwrap().text = "~".into();
+    let err = board.check().unwrap_err();
+    assert!(err.to_string().contains("sign text"));
+}
+
+#[test]
+fn the_new_fields_stay_out_of_a_save_until_used() {
+    let s = building();
+    let json = serde_json::to_value(&s).unwrap();
+    for field in ["origin", "locked", "face"] {
+        assert!(json.get(field).is_none(), "{field}");
+    }
+    let mut s = s;
+    s.origin = DecorOrigin::Auto;
+    s.locked = true;
+    let json = serde_json::to_value(&s).unwrap();
+    assert_eq!(json["origin"], "auto");
+    assert_eq!(json["locked"], true);
 }

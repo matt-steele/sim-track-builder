@@ -4,11 +4,11 @@
 //! stored, so a click on the map is the structure's centre.
 
 use stb_core::editor::StructureField;
-use stb_core::scenery::{Structure, StructureKind};
+use stb_core::scenery::{DecorOrigin, Structure, StructureKind};
 
 use super::{Session, describe_error};
 
-/// One structure for the map and the inspector.
+/// One decor item for the map and the inspector.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StructureView {
     /// The structure's id.
@@ -33,6 +33,14 @@ pub struct StructureView {
     pub on_road: bool,
     /// The footprint's four corners on the map, going round from the front-left.
     pub corners: [[f32; 2]; 4],
+    /// Its Decor category's saved name (T-267).
+    pub category: &'static str,
+    /// Whether Auto-place must leave it alone.
+    pub locked: bool,
+    /// Who placed it: `"hand"`, or `"auto"` when Auto-place made it and nothing touched it since.
+    pub origin: &'static str,
+    /// A sign's text, ink and paper colours; `None` for an item with no face (T-269).
+    pub face: Option<[String; 3]>,
 }
 
 /// The view of `s`, numbered `number`.
@@ -49,6 +57,17 @@ fn view_of(number: usize, s: &Structure) -> StructureView {
         collides: s.collides,
         on_road: s.on_road,
         corners: s.footprint().map(|(x, z)| [x as f32, z as f32]),
+        category: s.kind.category().name(),
+        locked: s.locked,
+        origin: if s.origin == DecorOrigin::Auto {
+            "auto"
+        } else {
+            "hand"
+        },
+        face: s
+            .face
+            .as_ref()
+            .map(|f| [f.text.clone(), f.ink.clone(), f.paper.clone()]),
     }
 }
 

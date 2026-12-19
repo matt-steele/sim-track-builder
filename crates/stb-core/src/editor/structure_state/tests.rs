@@ -80,3 +80,26 @@ fn a_refused_edit_records_nothing() {
     assert!(ed.undo());
     assert!(ed.document().structures().iter().all(|s| s.id != id));
 }
+
+#[test]
+fn typing_a_sign_face_is_one_undo_step_and_locking_is_its_own() {
+    let mut ed = editor();
+    let id = ed
+        .add_structure(StructureKind::BrakingBoard, (1.0, 2.0), 1_000)
+        .unwrap();
+    let mut face = ed.document().structures()[0].face.clone().unwrap();
+    for (n, text) in ["5", "50"].into_iter().enumerate() {
+        face.text = text.into();
+        ed.set_structure_face(&id, face.clone(), 2_000 + 100 * n as u64)
+            .unwrap();
+    }
+    ed.set_structure_locked(&id, true, 9_000).unwrap();
+    assert!(ed.document().structures()[0].locked);
+    assert!(ed.undo());
+    assert!(!ed.document().structures()[0].locked);
+    assert!(ed.undo());
+    assert_eq!(
+        ed.document().structures()[0].face.as_ref().unwrap().text,
+        "100"
+    );
+}

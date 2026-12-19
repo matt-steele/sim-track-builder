@@ -1,6 +1,8 @@
 //! The boxes a structure is drawn with: one to three plain boxes per kind, each a
 //! [`Beam`] so the 3D preview and the export draw exactly the same thing.
 
+mod small;
+
 use super::{Structure, StructureKind};
 use crate::math::Vec3;
 use crate::pit::{Beam, Part};
@@ -16,19 +18,26 @@ pub const STRUCTURE_MESH_PREFIX: &str = "STRUCT_";
 
 /// A box in the structure's own frame: `u` along the front, `v` back from the front,
 /// both from the middle, and heights from the base.
-struct LocalBox {
+pub(super) struct LocalBox {
     /// Least and most `u`.
-    u: (f64, f64),
+    pub u: (f64, f64),
     /// Least and most `v`.
-    v: (f64, f64),
+    pub v: (f64, f64),
     /// Bottom and top heights.
-    y: (f64, f64),
+    pub y: (f64, f64),
 }
 
 /// The boxes of `s` in its own frame.
 fn local_boxes(s: &Structure) -> Vec<LocalBox> {
     let (hw, hd, h) = (s.width_m / 2.0, s.depth_m / 2.0, s.height_m);
     match s.kind {
+        StructureKind::BrakingBoard
+        | StructureKind::Hoarding
+        | StructureKind::Banner
+        | StructureKind::MarshalPost
+        | StructureKind::Cone
+        | StructureKind::TyreStack
+        | StructureKind::LightPole => small::boxes(s),
         StructureKind::Building | StructureKind::Wall => vec![LocalBox {
             u: (-hw, hw),
             v: (-hd, hd),
@@ -71,13 +80,9 @@ fn local_boxes(s: &Structure) -> Vec<LocalBox> {
     }
 }
 
-/// How many meshes `s` exports as: one per box.
+/// How many meshes an item of `kind` exports as: one per box, whatever its size.
 fn box_count(kind: StructureKind) -> usize {
-    match kind {
-        StructureKind::Building | StructureKind::Wall => 1,
-        StructureKind::Grandstand => GRANDSTAND_TIERS,
-        StructureKind::Gantry => 3,
-    }
+    local_boxes(&Structure::new("", kind, 0.0, 0.0)).len()
 }
 
 /// The names of the meshes `s` exports as, in the order [`structure_beams`] gives its
