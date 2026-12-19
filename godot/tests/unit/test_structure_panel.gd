@@ -118,7 +118,7 @@ func test_applying_adds_the_items_as_one_undo_step_and_shows_them() -> void:
 	panel.propose_auto_place("lighting")
 	check(panel.apply_auto_place(), "not applied")
 	var made: Array = panel.session.structures()
-	check(not made.is_empty() and made[0]["kind"] == "lightPole", "wrong items: %s" % made)
+	check(not made.is_empty() and made[0]["kind"] == "lightPole", "wrong items: %s" % [made])
 	check(not panel.auto_plan_label.visible and panel.auto_category == "", "plan row stays")
 	check(panel.editing(), "items not shown")
 	check(panel.session.undo(), "no undo step")
