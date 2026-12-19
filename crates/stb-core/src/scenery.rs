@@ -10,6 +10,7 @@
 
 mod band;
 mod glyphs;
+pub mod autoplace;
 mod keepout;
 mod mesh;
 mod rng;
