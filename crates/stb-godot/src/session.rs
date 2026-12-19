@@ -46,6 +46,7 @@ mod runoff_draw;
 mod runoff_edit;
 mod saved;
 mod sector;
+mod sign_image;
 mod sky;
 mod start;
 mod structures;

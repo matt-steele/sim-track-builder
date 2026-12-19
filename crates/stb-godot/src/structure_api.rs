@@ -66,6 +66,11 @@ fn structure_dict(v: &StructureView) -> VarDictionary {
         face.set("paper", &GString::from(paper));
         d.set("face", &face);
     }
+    d.set("canShowImage", v.can_show_image);
+    // The picture a sign shows, by its file name; others leave the key out.
+    if let Some(image) = &v.image {
+        d.set("image", &GString::from(image));
+    }
     // A custom item's mesh id; other items leave the key out.
     if let Some(asset) = &v.asset {
         d.set("asset", &GString::from(asset));

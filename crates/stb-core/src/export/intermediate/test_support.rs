@@ -89,7 +89,7 @@ pub fn open_road() -> &'static Fixture {
     BUILT.get_or_init(|| build(OPEN))
 }
 
-/// The rich circuit with one custom mesh placed beside it, built once.
+/// The rich circuit with a custom mesh and a hoarding showing a picture beside it, built once.
 pub fn with_custom() -> &'static Fixture {
     use crate::scenery::custom::{CustomMaterial, CustomMesh, MeshPart};
     static BUILT: OnceLock<Fixture> = OnceLock::new();
@@ -119,6 +119,17 @@ pub fn with_custom() -> &'static Fixture {
         editor
             .add_custom_mesh(wedge, (at.x + 40.0, -at.y + 40.0), 1)
             .expect("placed");
+        // And a hoarding showing a picture.
+        let png = crate::texture::encode_png(
+            &crate::texture::Image::new(2, 2, vec![150; 16]).expect("image"),
+        )
+        .expect("png");
+        let sign = editor
+            .add_structure(StructureKind::Hoarding, (at.x + 70.0, -at.y + 70.0), 2)
+            .expect("placed");
+        editor
+            .set_sign_image(&sign, "logo.png", &png, 3)
+            .expect("picture");
         built_from(editor)
     })
 }

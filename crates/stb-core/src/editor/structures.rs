@@ -306,6 +306,7 @@ impl Editor {
     pub(super) fn with_structures(&self, mut spec: ExportSpec) -> ExportSpec {
         spec.scene.structures = self.document().structures().to_vec();
         spec.scene.assets = self.document().assets().to_vec();
+        spec.scene.images = self.document().images().to_vec();
         spec
     }
 }

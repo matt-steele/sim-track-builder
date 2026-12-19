@@ -1,0 +1,3 @@
+# Scenery: Sign pictures replace lettering on one mesh
+
+- **2026-12-19: A hoarding or banner with a picture exports one mesh, a six-sided panel whose every face carries the picture (front and back each the right way round), with the lettering kept in the save for when the picture is taken off.** Alternatives: a second textured quad over the existing box (two meshes breaks the one-name-per-box contract); only the front face (the back is bare concrete, and which side faces the track is the person's call). Why: the contract and Blender keep one mesh per box and the picture is visible from both sides.

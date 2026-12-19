@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use super::laps::Laps;
 use super::numbers::{DISTANCE_DIGITS, name_of, round};
-use crate::editor::Editor;
+use crate::editor::{Document, Editor};
 use crate::export::{ExportError, ExportSpec};
 use crate::kn5::{Kn5, NodeKind};
 use crate::scenery::custom::custom_mesh_prefix;
@@ -148,8 +148,7 @@ fn placed(editor: &Editor, kn5: &Kn5, all: bool) -> Vec<Value> {
                 "meshes": names,
             });
             if all {
-                let asset = s.asset.as_ref().and_then(|a| editor.document().asset(a));
-                describe(s, asset.map(|a| a.mesh.name.as_str()), &mut entry);
+                describe(s, editor.document(), &mut entry);
             }
             Some(entry)
         })
@@ -170,9 +169,9 @@ fn mesh_names(s: &Structure, lows: &[(&str, f64)]) -> Vec<String> {
         .collect()
 }
 
-/// Adds the decor-only fields of `s` to its contract `entry`; `asset_name` is the name
-/// of the mesh a custom item draws.
-fn describe(s: &Structure, asset_name: Option<&str>, entry: &mut Value) {
+/// Adds the decor-only fields of `s` to its contract `entry`; `doc` holds the meshes and
+/// pictures the person loaded, which are named here.
+fn describe(s: &Structure, doc: &Document, entry: &mut Value) {
     entry["category"] = json!(s.kind.category().name());
     entry["origin"] = json!(if s.origin == DecorOrigin::Auto {
         "auto"
@@ -182,10 +181,14 @@ fn describe(s: &Structure, asset_name: Option<&str>, entry: &mut Value) {
     entry["locked"] = json!(s.locked);
     if let Some(face) = &s.face {
         entry["face"] = json!(face);
+        // A picture is named, not embedded: the .kn5 already carries it as the texture.
+        if let Some(picture) = face.image.as_ref().and_then(|i| doc.image(i)) {
+            entry["face"]["image"] = json!({ "id": picture.id, "name": picture.name });
+        }
     }
     // A custom item names the mesh the person loaded; it is drawn as is.
-    if let Some(asset) = &s.asset {
-        entry["asset"] = json!({ "id": asset, "name": asset_name });
+    if let Some(asset) = s.asset.as_ref().and_then(|a| doc.asset(a)) {
+        entry["asset"] = json!({ "id": asset.id, "name": asset.mesh.name });
     }
 }
 

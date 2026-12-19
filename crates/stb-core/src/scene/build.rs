@@ -25,7 +25,7 @@ use crate::ground::GroundMesh;
 use crate::kerb::KerbBands;
 use crate::kn5::{Kn5, Node};
 use crate::pit::PitStructure;
-use crate::scenery::custom::CustomAsset;
+use crate::scenery::custom::{CustomAsset, DecorImage};
 use crate::scenery::{Structure, Tree};
 use crate::timing::{AUTOMATIC_SECTOR_FRACTIONS, TimingError, sector_distances};
 use crate::track::{Centreline, Frame};
@@ -98,6 +98,8 @@ pub struct SceneSpec {
     pub structures: Vec<Structure>,
     /// The meshes custom items draw (T-276).
     pub assets: Vec<CustomAsset>,
+    /// The pictures hoardings and banners show (T-277).
+    pub images: Vec<DecorImage>,
     /// The kerbs (T-020), measured along the exported lap; empty for none. They lie
     /// outside the road's edges, built as their own meshes, and the grass starts past them.
     pub kerbs: KerbBands,
@@ -140,6 +142,7 @@ impl SceneSpec {
             trees: Vec::new(),
             structures: Vec::new(),
             assets: Vec::new(),
+            images: Vec::new(),
             kerbs: KerbBands::default(),
             edge_lines: false,
             road_structure: Vec::new(),
@@ -271,7 +274,13 @@ pub fn build_scene(
     // So do the trees, merged by chunk of ground with one material (T-043).
     add_trees(&mut kn5, &spec.trees, &ground, MESH_VERTEX_LIMIT);
     // And the placed structures: plain visual boxes tagged with their kind (T-047).
-    add_placed(&mut kn5, &spec.structures, &ground, MESH_VERTEX_LIMIT);
+    add_placed(
+        &mut kn5,
+        &spec.structures,
+        &spec.images,
+        &ground,
+        MESH_VERTEX_LIMIT,
+    );
     // Custom meshes are graphics only, so they join the visual meshes (T-276).
     add_custom(
         &mut kn5,

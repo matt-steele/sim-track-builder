@@ -6,6 +6,7 @@ extends "res://ui/panel.gd"
 
 const UnitSpin := preload("res://ui/unit_spin.gd")
 const SignPreview := preload("res://ui/sign_preview.gd")
+const GlobalDialog := preload("res://ui/shell/global_dialog.gd")
 
 ## Words shown in the card.
 const TITLE_TEXT := "Item %d"
@@ -17,6 +18,11 @@ const SWATCH_WIDTH := 48.0
 const SIGN_TEXT_LABEL := "Sign text"
 const SIGN_INK_LABEL := "Lettering"
 const SIGN_PAPER_LABEL := "Background"
+const IMAGE_TEXT := "Use a picture..."
+const IMAGE_CLEAR_TEXT := "Use lettering"
+const IMAGE_SHOWN_TEXT := "Showing the picture %s. Its lettering below returns when you use lettering again."
+const IMAGE_FILTER_TEXT := "%s ; Pictures"
+const IMAGE_HEIGHT := 96.0
 const WHERE_TEXT := "At %.0f m %s, %.0f m %s"
 const HINT_TEXT := "A plain stand-in. Its kind is the tag the Blender polish stage reads to build a detailed model in its place. Turn is clockwise on the map; width runs along the front. Cars collide with it unless you switch that off. Drag it on the map to move it. Delete removes it."
 ## Each number's label, whether it is a length (shown in the user's units) and its step,
@@ -46,6 +52,14 @@ var sign_text := LineEdit.new()
 var ink_button := ColorPickerButton.new()
 var paper_button := ColorPickerButton.new()
 var sign_preview: Control = SignPreview.new()
+## The picture a hoarding or banner shows, its file name, and the buttons that set it.
+var image_label := Label.new()
+var image_rect := TextureRect.new()
+var image_button := Button.new()
+var image_clear_button := Button.new()
+var image_dialog := FileDialog.new()
+## The global look of the picture file dialog.
+var image_place: RefCounted = GlobalDialog.new(image_dialog, "sign_image_file", null)
 var remove_button := Button.new()
 var hint := Label.new()
 ## The Structures card that holds the selection; set before `setup`.
@@ -104,6 +118,61 @@ func _build_sign_box() -> void:
 		row.add_child(button)
 		sign_box.add_child(row)
 	sign_box.add_child(sign_preview)
+	_build_image_controls()
+
+
+## Builds the picture controls of the sign section: what is shown, and the buttons and
+## file dialog that set it. They show only for a hoarding or banner.
+func _build_image_controls() -> void:
+	image_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sign_box.add_child(image_label)
+	image_rect.custom_minimum_size = Vector2(0.0, IMAGE_HEIGHT)
+	image_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	sign_box.add_child(image_rect)
+	image_button.text = IMAGE_TEXT
+	image_button.pressed.connect(image_place.show)
+	sign_box.add_child(image_button)
+	image_clear_button.text = IMAGE_CLEAR_TEXT
+	image_clear_button.pressed.connect(clear_image)
+	sign_box.add_child(image_clear_button)
+	image_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	image_dialog.access = FileDialog.ACCESS_FILESYSTEM
+	var extensions := PackedStringArray()
+	for extension: String in TrackSession.sign_image_extensions():
+		extensions.append("*." + extension)
+	image_dialog.filters = PackedStringArray([IMAGE_FILTER_TEXT % ", ".join(extensions)])
+	image_dialog.file_selected.connect(set_image)
+	add_child(image_dialog)
+
+
+## Makes the selected sign show the picture file at `path`.
+func set_image(path: String) -> bool:
+	return report(session.set_sign_image_file(structure_id(), path))
+
+
+## Takes the picture off the selected sign, which shows its lettering again.
+func clear_image() -> bool:
+	return report(session.clear_sign_image(structure_id()))
+
+
+## Shows the picture controls for `structure` (a TrackSession.structures() entry): only a
+## hoarding or banner has them, and the picture replaces the lettering preview.
+func _show_image(structure: Dictionary) -> void:
+	var can: bool = structure.get("canShowImage", false)
+	var shown: String = structure.get("image", "")
+	image_button.visible = can
+	image_clear_button.visible = can and shown != ""
+	image_label.visible = shown != ""
+	image_rect.visible = shown != ""
+	sign_preview.visible = shown == ""
+	if shown == "":
+		image_rect.texture = null
+		return
+	image_label.text = IMAGE_SHOWN_TEXT % shown
+	var picture := Image.new()
+	if picture.load_png_from_buffer(session.sign_image_png(structure["id"])) == OK:
+		image_rect.texture = ImageTexture.create_from_image(picture)
 
 
 ## The number box row for `field`, with the core's range.
@@ -193,6 +262,7 @@ func refresh() -> void:
 	locked_box.set_pressed_no_signal(structure["locked"])
 	origin_label.text = ORIGIN_AUTO_TEXT if structure["origin"] == "auto" else ORIGIN_HAND_TEXT
 	_show_face(structure.get("face", {}))
+	_show_image(structure)
 	for field: String in spins:
 		var spin: SpinBox = spins[field]
 		if spin.has_method("show_metric"):

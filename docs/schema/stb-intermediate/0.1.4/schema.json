@@ -1098,6 +1098,24 @@
               "description": "Background colour, #rrggbb.",
               "type": "string",
               "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "image": {
+              "description": "The person's own picture, shown instead of lettering (hoardings and banners only). It is already the texture of the item's mesh in the .kn5; Blender must keep that texture as it is and may only weather and light it. `text`, `ink` and `paper` stay as the lettering the person can bring back.",
+              "type": "object",
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "The picture file's name."
+                }
+              }
             }
           }
         },

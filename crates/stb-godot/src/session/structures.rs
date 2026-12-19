@@ -43,10 +43,14 @@ pub struct StructureView {
     pub face: Option<[String; 3]>,
     /// The id of the mesh a custom item draws (T-276); `None` for other items.
     pub asset: Option<String>,
+    /// The file name of the picture a sign shows (T-277); `None` for lettering or no face.
+    pub image: Option<String>,
+    /// Whether the item can show a picture: a hoarding or banner.
+    pub can_show_image: bool,
 }
 
 /// The view of `s`, numbered `number`.
-fn view_of(number: usize, s: &Structure) -> StructureView {
+fn view_of(number: usize, s: &Structure, image: Option<&str>) -> StructureView {
     StructureView {
         id: s.id.clone(),
         number,
@@ -71,6 +75,8 @@ fn view_of(number: usize, s: &Structure) -> StructureView {
             .as_ref()
             .map(|f| [f.text.clone(), f.ink.clone(), f.paper.clone()]),
         asset: s.asset.clone(),
+        image: image.map(str::to_owned),
+        can_show_image: s.kind.shows_image(),
     }
 }
 
@@ -117,7 +123,10 @@ impl Session {
             .structures()
             .iter()
             .enumerate()
-            .map(|(i, s)| view_of(i + 1, s))
+            .map(|(i, s)| {
+                let picture = self.editor.document().structure_image(&s.id);
+                view_of(i + 1, s, picture.map(|p| p.name.as_str()))
+            })
             .collect()
     }
 

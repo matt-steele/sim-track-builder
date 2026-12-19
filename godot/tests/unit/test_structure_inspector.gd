@@ -110,3 +110,60 @@ func test_the_lock_box_locks_and_the_origin_is_shown() -> void:
 	check(inspector.session.structures()[0]["locked"], "not locked")
 	inspector.refresh()
 	check(inspector.locked_box.button_pressed, "box not refreshed")
+
+
+## An inspector with a hoarding selected, and a small PNG file to show on it.
+func _hoarding_inspector() -> Array:
+	var inspector := _inspector()
+	var panel: VBoxContainer = inspector.structure_panel
+	inspector.session.remove_structure(panel.selected_structure)
+	var added: Dictionary = inspector.session.add_structure_at("hoarding", Vector2(10, 10))
+	panel.select_structure(added["id"])
+	var folder := Helpers.temp_folder("sign-image")
+	var path := folder.path_join("logo.png")
+	var picture := Image.create(2, 2, false, Image.FORMAT_RGBA8)
+	picture.fill(Color.RED)
+	picture.save_png(path)
+	return [inspector, path, folder]
+
+
+func test_a_hoarding_takes_a_picture_and_gives_it_back() -> void:
+	var made := _hoarding_inspector()
+	var inspector: VBoxContainer = made[0]
+	inspector.refresh()
+	check(inspector.image_button.visible and not inspector.image_clear_button.visible, "picture buttons")
+	check(inspector.sign_preview.visible and not inspector.image_rect.visible, "lettering preview first")
+	check(inspector.set_image(made[1]), "picture refused")
+	inspector.refresh()
+	check(inspector.image_rect.visible and inspector.image_rect.texture != null, "picture not shown")
+	check(inspector.image_label.text.contains("logo.png"), "name: " + inspector.image_label.text)
+	check(not inspector.sign_preview.visible and inspector.image_clear_button.visible, "lettering preview still shown")
+	check(inspector.clear_image(), "not cleared")
+	inspector.refresh()
+	check(inspector.sign_preview.visible and not inspector.image_rect.visible, "lettering not back")
+	Helpers.remove_folder(made[2])
+
+
+func test_a_bad_picture_reports_why_and_a_plain_item_has_no_picture_controls() -> void:
+	var made := _hoarding_inspector()
+	var inspector: VBoxContainer = made[0]
+	var errors: Array[String] = []
+	inspector.failed.connect(func(m: String) -> void: errors.append(m))
+	check(not inspector.set_image("/no/such/picture.png") and errors.size() == 1, "bad file accepted")
+	inspector.session.set_structure_kind(inspector.structure_id(), "cone")
+	inspector.refresh()
+	check(not inspector.image_button.visible, "a cone offers a picture")
+	Helpers.remove_folder(made[2])
+
+
+func test_a_custom_item_has_no_kind_or_collision_to_set() -> void:
+	var inspector := _inspector()
+	check(inspector.session.has_loaded_mesh() == false, "nothing loaded")
+	check(inspector.session.load_custom_mesh(Helpers.crate_model())["error"] == "", "model")
+	var placed: Dictionary = inspector.session.place_loaded_mesh(Vector2(50, 50))
+	inspector.structure_panel.select_structure(placed["id"])
+	inspector.refresh()
+	check(not inspector.kind_picker.visible and not inspector.collides_box.visible, "custom shows kind or collision")
+	inspector.structure_panel.select_structure(inspector.session.structures()[0]["id"])
+	inspector.refresh()
+	check(inspector.kind_picker.visible and inspector.collides_box.visible, "plain item lost them")

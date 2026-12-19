@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use super::material::{GRASS_LOOK, material};
 use crate::kn5::probe::SurfaceProbe;
-use crate::kn5::{Kn5, Node, Texture, Vertex};
+use crate::kn5::{Kn5, Mesh, Node, Texture, Vertex};
 use crate::mesh::ground_mesh;
 use crate::scenery::custom::{CustomAsset, PlacedPart, custom_mesh_prefix, place};
 use crate::scenery::{Structure, StructureKind};
@@ -26,29 +26,33 @@ fn material_name(asset: &str, index: usize) -> String {
     format!("custom_{asset}_{index}")
 }
 
-/// The index in `kn5` of the material for material `index` of `asset`'s mesh, adding it
-/// and its texture the first time. The texture is the material's image, or a flat patch
-/// of its colour.
-fn material_index(kn5: &mut Kn5, asset: &CustomAsset, index: usize) -> i32 {
-    let name = material_name(&asset.id, index);
+/// The index in `kn5` of the material named `name` showing `image`, adding it and its
+/// texture (`<name>.dds`) the first time.
+pub(super) fn image_material(kn5: &mut Kn5, name: &str, image: &Image) -> i32 {
     if let Some(at) = kn5.materials.iter().position(|m| m.name == name) {
         return at as i32;
     }
+    let texture = format!("{name}.dds");
+    kn5.textures.push(Texture {
+        kind: TEXTURE_KIND,
+        name: texture.clone(),
+        data: encode_dds(image),
+    });
+    let mut m = material(&GRASS_LOOK, Some(&texture));
+    m.name = name.to_owned();
+    kn5.materials.push(m);
+    (kn5.materials.len() - 1) as i32
+}
+
+/// The index in `kn5` of the material for material `index` of `asset`'s mesh. The
+/// texture is the material's image, or a flat patch of its colour.
+fn material_index(kn5: &mut Kn5, asset: &CustomAsset, index: usize) -> i32 {
     let source = &asset.mesh.materials[index];
     let image = source
         .image
         .and_then(|i| decode_png(&asset.mesh.images[i].png).ok())
         .unwrap_or_else(|| flat(source.colour));
-    let texture = format!("{name}.dds");
-    kn5.textures.push(Texture {
-        kind: TEXTURE_KIND,
-        name: texture.clone(),
-        data: encode_dds(&image),
-    });
-    let mut m = material(&GRASS_LOOK, Some(&texture));
-    m.name = name;
-    kn5.materials.push(m);
-    (kn5.materials.len() - 1) as i32
+    image_material(kn5, &material_name(&asset.id, index), &image)
 }
 
 /// A square patch of `colour`.
@@ -88,6 +92,18 @@ fn chunks(part: &PlacedPart, limit: usize) -> Vec<(Vec<Vertex>, Vec<u16>)> {
     out
 }
 
+/// `part` as `.kn5` meshes with material `material`, each under `limit` vertices.
+pub(super) fn part_meshes(part: &PlacedPart, material: i32, limit: usize) -> Vec<Mesh> {
+    chunks(part, limit)
+        .into_iter()
+        .map(|(vertices, indices)| {
+            let mut mesh = ground_mesh(vertices, indices, material);
+            mesh.cast_shadows = true;
+            mesh
+        })
+        .collect()
+}
+
 /// The meshes of `s`, standing with its base at `base_m`, as nodes in `kn5`.
 fn item_nodes(
     kn5: &mut Kn5,
@@ -100,9 +116,7 @@ fn item_nodes(
     let mut nodes = Vec::new();
     for part in place(&asset.mesh, s, base_m) {
         let material = material_index(kn5, asset, part.material);
-        for (vertices, indices) in chunks(&part, limit) {
-            let mut mesh = ground_mesh(vertices, indices, material);
-            mesh.cast_shadows = true;
+        for mesh in part_meshes(&part, material, limit) {
             nodes.push(Node::mesh(&format!("{prefix}{}", nodes.len() + 1), mesh));
         }
     }

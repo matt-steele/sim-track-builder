@@ -114,7 +114,7 @@ fn a_custom_item_lists_its_meshes_its_mesh_name_and_never_collides() {
     // It is decor but not one of the four structure kinds.
     assert!(structures(&b.editor, &kn5).is_empty());
     let out = decor(&b.editor, &kn5);
-    assert_eq!(out.len(), 1);
+    assert_eq!(out.len(), 2);
     let item = &out[0];
     assert_eq!(item["kind"], "custom");
     assert_eq!(item["category"], "custom");
@@ -123,4 +123,18 @@ fn a_custom_item_lists_its_meshes_its_mesh_name_and_never_collides() {
     assert_eq!(item["collides"], false);
     assert_eq!(item["meshes"][0], "STRUCT_custom_s1_1");
     assert_eq!(item["heightM"], 3.0);
+}
+
+#[test]
+fn a_sign_with_a_picture_names_it_and_keeps_its_one_mesh() {
+    let b = crate::export::intermediate::test_support::with_custom();
+    let kn5 = crate::export::intermediate::markers::read_track_kn5(&b.built).expect("kn5");
+    let sign = &decor(&b.editor, &kn5)[1];
+    assert_eq!(sign["kind"], "hoarding");
+    assert_eq!(sign["face"]["image"]["name"], "logo.png");
+    assert_eq!(sign["face"]["image"]["id"], "i1");
+    assert_eq!(sign["meshes"].as_array().unwrap().len(), 1);
+    // The picture is the texture of that mesh in the .kn5.
+    assert!(kn5.textures.iter().any(|t| t.name == "sign_i1.dds"));
+    assert!(sign.get("asset").is_none());
 }

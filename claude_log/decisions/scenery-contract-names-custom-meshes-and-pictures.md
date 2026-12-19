@@ -1,0 +1,3 @@
+# Scenery: Contract names custom meshes and pictures
+
+- **2026-12-19: Schema 0.1.4 gains optional asset {id,name} on decor items and face.image {id,name}; the pin hash is updated and no Blender code changes: the meshes and pictures are already in the kn5, and the schema text tells Blender to pass them through (weather and light only).** Alternatives: schema 0.1.5 (touches the Blender pin and fixtures for an additive change; same call as the decor array); editing Blender placement code now (the T-273 cut-over and STBG-4 own it). Why: additive and optional, so every Blender fixture still validates.

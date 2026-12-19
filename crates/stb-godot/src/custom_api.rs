@@ -6,6 +6,7 @@
 use godot::prelude::*;
 
 use crate::TrackSession;
+use crate::glue::outcome;
 use crate::session::Session;
 
 /// A result as `{id, error}` (one of them empty).
@@ -96,5 +97,35 @@ impl TrackSession {
             self.session
                 .add_custom_at(&asset.to_string(), [f64::from(at.x), f64::from(at.y)]),
         )
+    }
+
+    /// The picture file extensions the card offers, lower case, without the dot.
+    #[func]
+    fn sign_image_extensions() -> PackedStringArray {
+        Session::sign_image_extensions()
+            .into_iter()
+            .map(GString::from)
+            .collect()
+    }
+
+    /// Makes sign `id` show the picture file at `path`. Returns "" or the reason.
+    #[func]
+    fn set_sign_image_file(&mut self, id: GString, path: GString) -> GString {
+        outcome(
+            self.session
+                .set_sign_image_file(&id.to_string(), &path.to_string()),
+        )
+    }
+
+    /// Takes the picture off sign `id`. Returns "" or the reason.
+    #[func]
+    fn clear_sign_image(&mut self, id: GString) -> GString {
+        outcome(self.session.clear_sign_image(&id.to_string()))
+    }
+
+    /// The PNG file of the picture sign `id` shows; empty when it shows none.
+    #[func]
+    fn sign_image_png(&self, id: GString) -> PackedByteArray {
+        PackedByteArray::from(self.session.sign_image_png(&id.to_string()).as_slice())
     }
 }
