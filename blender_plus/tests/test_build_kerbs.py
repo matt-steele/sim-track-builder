@@ -251,3 +251,11 @@ def test_an_empty_plan_fits_nothing():
     meshes, report = fit_kerbs(KerbPlan((), 0, 0.01), [], plane())
     assert meshes == []
     assert report.passed
+
+
+def test_a_custom_kerb_is_planned_and_built_with_the_flat_preset():
+    document = straight_document()
+    frame = frame_of(kerb(profile="custom"), track_of(document), road(document))
+    assert frame is not None
+    assert frame.profile == "custom"
+    assert group_values(frame, 1.0)["Profile"] == float(PROFILES.index("flat"))
