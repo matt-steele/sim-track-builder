@@ -62,3 +62,11 @@ func test_the_quick_button_closes_and_asks_for_the_quick_export() -> void:
 	dialog.quick_export_requested.connect(catcher.on_quick)
 	dialog.quick_button.pressed.emit()
 	check(catcher.quick == 1 and not dialog.visible, "quick")
+
+
+func test_the_dialog_is_sized_to_its_content_so_its_buttons_stay_in_view() -> void:
+	var dialog: ConfirmationDialog = add(PolishExportDialog.new())
+	check(dialog.hint.custom_minimum_size.x == PolishExportDialog.TEXT_WIDTH, "hint wraps at a width")
+	check(dialog.get_contents_minimum_size().y < 600.0, "content is not tall: %s" % dialog.get_contents_minimum_size())
+	dialog.open_with("", [])
+	check(dialog.size.y < 600, "dialog height %s" % dialog.size.y)
