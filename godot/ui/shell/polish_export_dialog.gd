@@ -33,6 +33,11 @@ const QUICK_TEXT := "Quick AC export instead"
 const NOTE_TEXT := "Both formats first write the Blender ground-truth files, then the chosen packages."
 ## Size of the dialog, pixels.
 const SIZE := Vector2i(460, 360)
+## Largest share of the window the dialog may take, so its buttons stay in view.
+const MAX_WINDOW_SHARE := 0.9
+## Width the wrapped texts wrap at, pixels. Without it the texts wrap one word per line, the
+## dialog grows very tall and its Export and Cancel buttons fall below the window.
+const TEXT_WIDTH := 420.0
 
 ## The tick box for each format, by format id.
 var format_boxes := {}
@@ -70,10 +75,12 @@ func _init() -> void:
 	browse.pressed.connect(folder_dialog.popup_centered_ratio)
 	box.add_child(browse)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.custom_minimum_size.x = TEXT_WIDTH
 	box.add_child(hint)
 	var note := Label.new()
 	note.text = NOTE_TEXT
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x = TEXT_WIDTH
 	box.add_child(note)
 	quick_button.text = QUICK_TEXT
 	quick_button.pressed.connect(_on_quick)
@@ -93,7 +100,10 @@ func open_with(folder: String, formats: Array) -> void:
 	for format: String in PolishRequest.FORMATS:
 		format_boxes[format].button_pressed = formats.has(format)
 	refresh()
-	popup_centered()
+	# Shrink to the content (a dialog reopened after a long hint keeps its old height), then
+	# centre it, keeping it inside the window.
+	reset_size()
+	popup_centered_clamped(SIZE, MAX_WINDOW_SHARE)
 
 
 ## Puts `path` in the folder field.
