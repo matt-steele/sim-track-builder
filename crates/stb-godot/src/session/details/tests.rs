@@ -99,3 +99,27 @@ fn the_performance_preset_is_high_until_picked_and_undoes() {
     assert!(s.set_performance_preset("ultra").is_err());
     assert_eq!(s.performance_preset(), "high");
 }
+
+#[test]
+fn performance_overrides_are_listed_set_undone_and_saved() {
+    let dir = tempfile::tempdir().expect("temp");
+    let mut s = stadium();
+    let rows = s.performance_override_rows();
+    assert_eq!(rows.len(), stb_core::performance::OVERRIDE_FIELDS.len());
+    assert!(rows.iter().all(|r| r.value.is_empty() && r.min < r.max));
+    // One set is one undo step, and clearing with empty text works.
+    s.set_track_detail("maxDrawCalls", "900").unwrap();
+    assert_eq!(s.performance_override_rows()[1].value, "900");
+    assert!(s.undo());
+    assert!(s.performance_override_rows()[1].value.is_empty());
+    // A value outside the range is refused with a reason, and kept off the track.
+    let reason = s.set_track_detail("lodScalePct", "5").unwrap_err();
+    assert!(reason.contains("LOD scale"));
+    // It survives a save and a reopen.
+    s.set_track_detail("scatterDensityPct", "40").unwrap();
+    let path = dir.path().join("t.stbtrack");
+    s.save_path(&path, "").unwrap();
+    let mut reopened = Session::default();
+    reopened.open_path(&path).unwrap();
+    assert_eq!(reopened.performance_override_rows()[3].value, "40");
+}

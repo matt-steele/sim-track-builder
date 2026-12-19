@@ -79,8 +79,33 @@ fn the_sky_has_its_light_settings_but_no_image_settings() {
 fn details_are_the_picker_fields_only() {
     let d = details(&rich().editor);
     let keys: Vec<&String> = d.as_object().unwrap().keys().collect();
-    assert!(keys.iter().all(|k| DETAIL_FIELDS.contains(&k.as_str())));
+    let own = ["performancePreset", "performanceOverrides"];
+    assert!(
+        keys.iter()
+            .all(|k| DETAIL_FIELDS.contains(&k.as_str()) || own.contains(&k.as_str()))
+    );
     assert!(d.get("author").is_some());
+}
+
+#[test]
+fn the_performance_choice_goes_to_the_blender_stage() {
+    // An owned editor of the rich track, since the shared one cannot be edited.
+    let mut editor = crate::editor::Editor::default();
+    let file = crate::editor::open_file(include_str!(
+        "../../../../../stb-validate/tests/fixtures/cholla-pit-circuit.stbtrack"
+    ))
+    .expect("fixture reads");
+    editor.open(file, 0).expect("fixture opens");
+    // Nothing chosen: the default preset, and no overrides key.
+    let plain = details(&editor);
+    assert_eq!(plain["performancePreset"], "high");
+    assert!(plain.get("performanceOverrides").is_none());
+    // A preset and an override are carried by name.
+    editor.set_detail("performancePreset", "low", 0).unwrap();
+    editor.set_detail("maxDrawCalls", "700", 0).unwrap();
+    let chosen = details(&editor);
+    assert_eq!(chosen["performancePreset"], "low");
+    assert_eq!(chosen["performanceOverrides"]["maxDrawCalls"], 700);
 }
 
 #[test]

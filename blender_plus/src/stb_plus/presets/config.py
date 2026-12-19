@@ -11,7 +11,7 @@ numbers are refused with a clear error.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -27,8 +27,22 @@ SIDE_PX_RANGE = (256, 8192)
 """Smallest and largest side a preset may give a baked texture (relief map, bake cap), texels."""
 TOP_KEYS = frozenset({"default", "budgetsConfirmed", "note", "presets"})
 PRESET_KEYS = frozenset(
-    {"lodOutM", "lodInM", "budgets", "terrainReliefPx", "bakeSidePx", "scatterDensity"}
+    {
+        "lodOutM",
+        "lodInM",
+        "budgets",
+        "carReserve",
+        "terrainReliefPx",
+        "bakeSidePx",
+        "scatterDensity",
+    }
 )
+RESERVE_KEYS = {
+    "drawnTriangles": "drawn_triangles",
+    "drawCalls": "draw_calls",
+    "materials": "materials",
+}
+"""Each car reserve's JSON name and its `CarReserve` field (the budgets it is taken from)."""
 BUDGET_KEYS = {
     "drawnTriangles": "drawn_triangles",
     "drawCalls": "draw_calls",
@@ -65,6 +79,15 @@ class Budgets:
 
 
 @dataclass(frozen=True)
+class CarReserve:
+    """What a preset holds back for the cars of a full grid, taken from the track's budget."""
+
+    drawn_triangles: int
+    draw_calls: int
+    materials: int
+
+
+@dataclass(frozen=True)
 class Preset:
     """One quality level: its LOD distances and its budgets."""
 
@@ -88,6 +111,20 @@ class Preset:
     every placement the pack's rules make): Low plants fewer grass tufts, shrubs, rocks and
     trees than High, so the three differ in what stands beside the road, not only in how far
     it draws."""
+    car_reserve: CarReserve = CarReserve(0, 0, 0)
+    """What the cars of a full grid take of `budgets`; the track may use the rest
+    (`track_budgets`). A preset made in code without one reserves nothing."""
+
+    @property
+    def track_budgets(self) -> Budgets:
+        """`budgets` less the car reserve: what the track's own package may cost."""
+        reserve = self.car_reserve
+        return replace(
+            self.budgets,
+            drawn_triangles=max(self.budgets.drawn_triangles - reserve.drawn_triangles, 0),
+            draw_calls=max(self.budgets.draw_calls - reserve.draw_calls, 0),
+            materials=max(self.budgets.materials - reserve.materials, 0),
+        )
 
 
 @dataclass(frozen=True)
@@ -149,7 +186,13 @@ def _preset(name: str, raw: object) -> Preset:
     _number(density, f"{name}: scatterDensity")
     if not 0 < density <= 1:
         raise PresetError(f"{name}: scatterDensity must be above 0 and at most 1")
-    return Preset(name, lod_out, Budgets(**fields), lod_in, relief_px, bake_px, float(density))
+    reserve = _exact_keys(entry["carReserve"], frozenset(RESERVE_KEYS), f"{name}: carReserve")
+    for key, value in reserve.items():
+        _number(value, f"{name}: carReserve {key}", whole=True)
+    held = CarReserve(**{RESERVE_KEYS[key]: value for key, value in reserve.items()})
+    return Preset(
+        name, lod_out, Budgets(**fields), lod_in, relief_px, bake_px, float(density), held
+    )
 
 
 def _side_px(entry: dict[str, Any], name: str, key: str) -> int:

@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from stb_plus.budgets import budget_problems, budget_report, package_cost
-from stb_plus.build.choices import BuildChoices, check_choices, planned
+from stb_plus.build.choices import BuildChoices, check_choices, planned, preset_for
 from stb_plus.build.export_notes import build_problems, build_warnings, service_note
 from stb_plus.build.kn5_marks import KEPT_PREFIX
 from stb_plus.build.kn5_road import ROAD_GROUP
@@ -27,7 +27,6 @@ from stb_plus.build.road_look import licence_files, wear_report
 from stb_plus.build.terrain_check import terrain_problems, terrain_report
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
 from stb_plus.csp import csp_files
-from stb_plus.presets import load_presets
 from stb_plus.runoff import LANE, SERVICE, STYLES
 from stb_plus.terrain import TerrainSources
 
@@ -247,7 +246,7 @@ def export_track(
     # Step 1: the choices, the source package and the build plan they ask for.
     options = options or ExportOptions()
     check_choices(options.choices)
-    load_presets().get(options.choices.preset)
+    preset_for(document, options.choices)
     source = open_source(package_path)
     package = load_package(source)
     plan = planned(document, package, options.choices, options.terrain)

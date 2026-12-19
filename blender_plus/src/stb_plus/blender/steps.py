@@ -57,6 +57,7 @@ from stb_plus.build import (
     check_choices,
     compose_package,
     planned,
+    preset_for,
     racing_line_frames,
     racing_loads,
     remove_earlier_export,
@@ -72,7 +73,6 @@ from stb_plus.core import load_package, open_source
 from stb_plus.ingest import read_artefact
 from stb_plus.overrides import apply_overrides, overridden_nodes
 from stb_plus.panel import Step, StepRunner
-from stb_plus.presets import load_presets
 from stb_plus.source import source_scene
 from stb_plus.stbg import Extras, build_handoff, write_handoff
 
@@ -99,7 +99,7 @@ def _read(state: BuildState) -> None:
     check_version(document)
     check_choices(options.choices)
     # why: a preset not on offer stops the build here, before the scene is emptied.
-    load_presets().get(options.choices.preset)
+    preset_for(document, options.choices)
     source = open_source(options.package)
     # why: a bad ingest artefact stops the build here too, before the scene is emptied.
     wanted = options.terrain is not None and "terrain" not in options.choices.skip

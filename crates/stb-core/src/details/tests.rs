@@ -178,3 +178,18 @@ fn the_performance_preset_defaults_to_high_and_saves_only_a_change() {
     assert_eq!(details.preset_name(), "medium");
     assert!(DetailError::BadPreset.to_string().contains("medium"));
 }
+
+#[test]
+fn performance_overrides_are_details_with_their_own_errors() {
+    let mut details = TrackDetails::default();
+    details.set("maxMaterials", "50").unwrap();
+    assert_eq!(details.get("maxMaterials").unwrap(), "50");
+    assert!(!details.is_empty());
+    let bad = details.set("maxMaterials", "2").unwrap_err();
+    assert!(matches!(bad, DetailError::BadOverride(_)));
+    assert!(bad.to_string().contains("Max materials"));
+    // The old value stands, and clearing returns the details to empty.
+    assert_eq!(details.get("maxMaterials").unwrap(), "50");
+    details.set("maxMaterials", "").unwrap();
+    assert!(details.is_empty());
+}

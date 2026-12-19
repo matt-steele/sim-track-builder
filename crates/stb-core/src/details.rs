@@ -9,7 +9,10 @@
 use serde::{Deserialize, Serialize};
 
 use crate::export::ExportSpec;
-use crate::performance::{DEFAULT_PRESET, PERFORMANCE_PRESET_KEY, parse_preset};
+use crate::performance::{
+    DEFAULT_PRESET, OverrideError, PERFORMANCE_PRESET_KEY, PerformanceOverrides, override_field,
+    parse_preset,
+};
 
 /// Longest any one text may be, in characters (keeps `ui_track.json` readable in the picker).
 pub const MAX_TEXT_CHARS: usize = 500;
@@ -108,6 +111,8 @@ pub enum DetailError {
     BadSwitch,
     /// A performance preset that is not one of [`crate::performance::PRESET_NAMES`].
     BadPreset,
+    /// A performance override that is not a whole number in its range.
+    BadOverride(OverrideError),
 }
 
 impl std::fmt::Display for DetailError {
@@ -116,6 +121,7 @@ impl std::fmt::Display for DetailError {
             Self::Unknown(name) => write!(f, "the track has no detail `{name}`"),
             Self::TooLong(label) => write!(f, "{label} is longer than {MAX_TEXT_CHARS} characters"),
             Self::BadPreset => write!(f, "the preset is low, medium or high"),
+            Self::BadOverride(error) => write!(f, "{error}"),
             Self::BadSwitch => write!(f, "a switch is either {SWITCH_ON} or {SWITCH_OFF}"),
             Self::BadTags => write!(
                 f,
@@ -153,6 +159,8 @@ pub struct TrackDetails {
     pub no_boundary_wall: bool,
     /// The export performance preset; empty means [`DEFAULT_PRESET`].
     pub performance_preset: String,
+    /// The custom overrides of the preset's numbers; none set means the preset's own.
+    pub performance_overrides: PerformanceOverrides,
 }
 
 /// The label of the detail called `name`, for messages.
@@ -214,6 +222,10 @@ impl TrackDetails {
             EXPORT_FOLDER_KEY => self.export_folder.clone(),
             BOUNDARY_WALL_KEY => switch_text(!self.no_boundary_wall).to_owned(),
             PERFORMANCE_PRESET_KEY => self.preset_name().to_owned(),
+            other if override_field(other).is_some() => self
+                .performance_overrides
+                .get(other)
+                .map_err(DetailError::BadOverride)?,
             other => return Err(DetailError::Unknown(other.to_owned())),
         })
     }
@@ -246,6 +258,12 @@ impl TrackDetails {
             }
             PERFORMANCE_PRESET_KEY => {
                 self.set_preset(text)?;
+                return Ok(());
+            }
+            other if override_field(other).is_some() => {
+                self.performance_overrides
+                    .set(other, text)
+                    .map_err(DetailError::BadOverride)?;
                 return Ok(());
             }
             other => return Err(DetailError::Unknown(other.to_owned())),
