@@ -827,7 +827,7 @@ func test_the_polished_exports_steps_reach_the_console_once() -> void:
 	main.polish_runner.finished.emit(false, "The build failed")
 	# Two steps, then the quick-export hint a failure adds.
 	check(main.polish_console.log.lines.size() == 3, "lines %s" % [main.polish_console.log.lines])
-	check(main.polish_console.log.lines[2].contains("Quick AC export"), "hint shown")
+	check(main.polish_console.log.lines[2].contains("Quick AC preset"), "hint shown")
 	check(main.status_card.label.text == "The build failed", "status shown")
 	main.polish_console.hide()
 

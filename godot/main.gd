@@ -78,7 +78,7 @@ const DOCK_LIFT := 34
 ## Size of the track details dialog, pixels.
 const DETAILS_DIALOG_SIZE := Vector2i(440, 720)
 ## Added to a polished export's refusal: the way to export without Blender.
-const QUICK_HINT_TEXT := " Use File > Quick AC export (no Blender) to write the track directly."
+const QUICK_HINT_TEXT := " Choose the Quick AC preset in File > Export... to write the track directly, with no Blender."
 ## The menu bar's status: the file, then the last export (when there was one).
 const STATUS_TEXT := "%s"
 ## Put before the file name while there are edits not saved yet (U-28).

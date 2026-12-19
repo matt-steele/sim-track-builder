@@ -2,7 +2,7 @@
 
 **Done when:** File holds Track Info..., Export..., Export Console only, Cancel export lives on the console, and choosing a folder enables Export
 
-**Status:** in review
+**Status:** merged (PR #517)
 
 ## What exists now
 

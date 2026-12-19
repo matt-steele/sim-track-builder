@@ -20,6 +20,11 @@ func test_build_lists_the_menus_in_order() -> void:
 	var again: RefCounted = main.commands.find("export_again")
 	check(again.key == KEY_E and again.shift and again.command, "export again key")
 	check(again.menu == "", "export again has no menu entry")
+	var press := InputEventKey.new()
+	press.keycode = KEY_E
+	press.ctrl_pressed = true
+	press.shift_pressed = true
+	check(main.commands.matching(press) == again, "Ctrl+Shift+E still finds export again")
 	for gone in ["quick_export", "cancel_polished_export"]:
 		check(main.commands.find(gone) == null, "removed " + gone)
 	var file_labels: Array = []
