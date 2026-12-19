@@ -46,6 +46,9 @@ pub const CLEARANCE_MARGIN_M: f64 = 0.5;
 /// minimum plus a margin, to a tall bridge.
 pub const CLEARANCE_RANGE_M: RangeInclusive<f64> =
     MIN_CROSSOVER_CLEARANCE_M + CLEARANCE_MARGIN_M..=20.0;
+/// Step of the editor's crossing-height slider, metres: a height offered to the user
+/// is a multiple of it so the slider can be set to exactly that value (T-195).
+pub const CLEARANCE_STEP_M: f64 = 0.5;
 /// Allowed merge flare, metres.
 pub const FLARE_RANGE_M: RangeInclusive<f64> = 0.0..=MAX_MERGE_TAPER_M;
 /// Allowed place of a blend point along its blend; the ends belong to the merge and the body.

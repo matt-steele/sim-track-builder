@@ -175,3 +175,18 @@ fn merge_distance_sliders_reach_the_long_taper_top() {
         );
     }
 }
+
+#[test]
+fn the_height_slider_steps_by_the_step_the_crossing_warning_rounds_to() {
+    // Step 1: the merge's height row.
+    let fields = pit_fields(&lane(), PitFieldGroup::Merge(PitEnd::Exit));
+    let row = fields
+        .iter()
+        .find(|f| f.name == "/exit/clearanceM")
+        .unwrap();
+    // Step 2: its slider moves in the warning's step, so a height it names can be set.
+    let Control::Slider { step, .. } = row.control else {
+        panic!("the height is a slider");
+    };
+    assert!((step - crate::pit::CLEARANCE_STEP_M).abs() < f64::EPSILON);
+}
