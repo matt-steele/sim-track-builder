@@ -1,0 +1,81 @@
+## Unit tests for addons/stbg_runtime/features/grass_feature.gd.
+extends "res://tests/unit_test.gd"
+
+const Feature := preload("res://addons/stbg_runtime/features/grass_feature.gd")
+const WorldOrigin := preload("res://addons/stbg_runtime/loader/world_origin.gd")
+const Builder := preload("res://tests/runtime/stbg_fixture_builder.gd")
+
+const SCRATCH := "user://stbg_grass_test"
+
+
+## The grass fixture's manifest, written to disk.
+func _manifest() -> Dictionary:
+	var path := Builder.docs_root().path_join("0.2.0").path_join(Builder.EXAMPLE_FILE)
+	var manifest := Builder.with_grass(JSON.parse_string(FileAccess.get_file_as_string(path)))
+	Builder.write_package(manifest, SCRATCH)
+	return manifest
+
+
+func test_add_builds_three_tiers_over_the_terrain() -> void:
+	var root := Node3D.new()
+	var errors: Array[String] = []
+	var result := Feature.add(_manifest(), SCRATCH, root, WorldOrigin.at([0, 0, 0]), errors)
+	check(errors.is_empty(), "errors %s" % [errors])
+	check(result["tiers"] == {"near": 48, "mid": 8, "far": 1}, "counts %s" % [result["tiers"]])
+	check(result["instances"] == 57, "total")
+	var grass: Node3D = root.get_node(Feature.GRASS_NODE_NAME)
+	# The small fixture fits one tile per tier; each tile's bounds are its own.
+	check(grass.get_child_count() == 3, "a node per tier tile")
+	var near := grass.get_child(0) as MultiMeshInstance3D
+	var mid := grass.get_child(1) as MultiMeshInstance3D
+	check(near.visibility_range_end > mid.visibility_range_begin, "tiers overlap")
+	check(near.multimesh.get_aabb().size.x < 8.0, "local bounds")
+	root.free()
+	Builder.remove_tree(SCRATCH)
+
+
+func test_add_leaves_out_a_tier_nothing_grows_in() -> void:
+	var manifest := _manifest()
+	var density := Image.create(4, 3, false, Image.FORMAT_R8)
+	density.save_png(SCRATCH.path_join(manifest["vegetation"]["grass"]["density_map"]))
+	var root := Node3D.new()
+	var errors: Array[String] = []
+	var result := Feature.add(manifest, SCRATCH, root, WorldOrigin.at([0, 0, 0]), errors)
+	check(result["instances"] == 0 and root.get_node(Feature.GRASS_NODE_NAME).get_child_count() == 0, "bare")
+	root.free()
+	Builder.remove_tree(SCRATCH)
+
+
+func test_add_without_grass_does_nothing() -> void:
+	var root := Node3D.new()
+	var errors: Array[String] = []
+	check(Feature.add({"vegetation": {"grass": null}}, SCRATCH, root, WorldOrigin.at([0, 0, 0]), errors)["instances"] == 0, "null grass")
+	check(Feature.add({}, SCRATCH, root, WorldOrigin.at([0, 0, 0]), errors)["tiers"].is_empty(), "no vegetation")
+	check(root.get_child_count() == 0 and errors.is_empty(), "nothing added")
+	root.free()
+
+
+func test_add_needs_the_terrain_grid() -> void:
+	var manifest := _manifest()
+	manifest["terrain"] = null
+	var root := Node3D.new()
+	var errors: Array[String] = []
+	check(Feature.add(manifest, SCRATCH, root, WorldOrigin.at([0, 0, 0]), errors)["instances"] == 0, "refused")
+	check(errors.size() == 1 and root.get_child_count() == 0, "named once")
+	root.free()
+	Builder.remove_tree(SCRATCH)
+
+
+func test_add_reports_missing_and_mismatched_maps() -> void:
+	var manifest := _manifest()
+	var root := Node3D.new()
+	var errors: Array[String] = []
+	DirAccess.remove_absolute(SCRATCH.path_join(manifest["vegetation"]["grass"]["color_map"]))
+	check(Feature.add(manifest, SCRATCH, root, WorldOrigin.at([0, 0, 0]), errors)["instances"] == 0, "missing map")
+	check(not errors.is_empty(), "missing named")
+	errors.clear()
+	manifest["terrain"]["size"] = [5, 3]
+	Feature.add(manifest, SCRATCH, root, WorldOrigin.at([0, 0, 0]), errors)
+	check(not errors.is_empty(), "size mismatch named")
+	root.free()
+	Builder.remove_tree(SCRATCH)

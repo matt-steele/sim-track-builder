@@ -56,3 +56,13 @@ func test_remove_tree_deletes_nested_folders() -> void:
 	Builder._write_bytes(SCRATCH.path_join("x/y/z.bin"), PackedByteArray([1]))
 	Builder.remove_tree(SCRATCH)
 	check(not DirAccess.dir_exists_absolute(SCRATCH), "still there")
+
+
+func test_with_grass_adds_terrain_and_grass_maps_that_write_out() -> void:
+	var path := Builder.docs_root().path_join("0.2.0").path_join(Builder.EXAMPLE_FILE)
+	var manifest := Builder.with_grass(JSON.parse_string(FileAccess.get_file_as_string(path)))
+	check(manifest["terrain"] != null and manifest["vegetation"]["grass"] != null, "blocks")
+	Builder.write_package(manifest, SCRATCH)
+	for name: String in manifest["vegetation"]["grass"].values():
+		check(FileAccess.file_exists(SCRATCH.path_join(name)), name)
+	Builder.remove_tree(SCRATCH)
