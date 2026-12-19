@@ -12,7 +12,6 @@ from typing import Any
 
 import numpy as np
 
-from stb_plus.props import Footprint, Track, track_from
 from stb_plus.scatter import GroundProbe, Site
 
 STRAIGHT_M = 400.0
@@ -52,7 +51,7 @@ def rows() -> tuple[np.ndarray, np.ndarray]:
 
 
 def document(pit: bool = True, gate: bool = True) -> dict[str, Any]:
-    """The oval's document: elements, start gate at s = 200 and a pit lane on the right."""
+    """The oval's document: elements, start gate at s = 200, a pit lane and its decor list."""
     arc = np.pi * RADIUS_M
     corner = {"kind": "corner", "turnDeg": 180.0, "direction": "right"}
     doc: dict[str, Any] = {
@@ -68,13 +67,39 @@ def document(pit: bool = True, gate: bool = True) -> dict[str, Any]:
         doc["timing"] = {"gates": [{"index": 0, "left": [200, 0, -106], "right": [200, 0, -94]}]}
     if pit:
         doc["pitLane"] = {"path": [{"p": [x, 0.0, -80.0]} for x in range(100, 300, 20)]}
+    doc["decor"] = decor()
     return doc
 
 
-def oval_track(**kwargs: bool) -> Track:
-    """The oval as placement sees it."""
-    s, edges = rows()
-    return track_from(document(**kwargs), s, edges, 15.0)
+def item(
+    kind: str, at: tuple[float, float], size: tuple[float, float, float], turn: float = 0.0
+) -> dict[str, Any]:
+    """One decor item as the contract lists it: base centre (x, 0, z), size (w, d, h)."""
+    x, z = at
+    width, depth, height = size
+    return {
+        "id": f"{kind}-{x:.0f}-{z:.0f}", "kind": kind, "position": [x, 0.0, z],
+        "rotationDeg": turn, "widthM": width, "depthM": depth, "heightM": height,
+        "meshes": [f"STRUCT_{kind}_{x:.0f}_{z:.0f}"],
+    }  # fmt: skip
+
+
+def decor() -> list[dict[str, Any]]:
+    """The oval's decor: a gantry over the start line, three posts, a cone, a pole, a stand.
+
+    A hoarding and a building have no library art and so stay as the editor drew them.
+    """
+    return [
+        item("gantry", (200.0, -100.0), (20.0, 1.2, 6.0), 90.0),
+        item("marshalPost", (30.0, -120.0), (3.0, 3.0, 3.0)),
+        item("marshalPost", (330.0, -120.0), (3.0, 3.0, 3.0), 10.0),
+        item("marshalPost", (-130.0, 0.0), (3.0, 3.0, 3.0), 90.0),
+        item("cone", (40.0, -118.0), (0.4, 0.4, 0.7)),
+        item("lightPole", (80.0, -121.0), (1.4, 1.0, 14.0)),
+        item("grandstand", (60.0, -130.0), (30.0, 10.0, 9.0)),
+        item("hoarding", (120.0, -118.0), (6.0, 0.6, 2.0)),
+        item("building", (250.0, -135.0), (12.0, 8.0, 5.0)),
+    ]
 
 
 def quads(a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -133,15 +158,3 @@ def _out(edges: np.ndarray, distance: float) -> np.ndarray:
     across = edges[:, 1] - edges[:, 0]
     unit = across / np.linalg.norm(across, axis=1)[:, None]
     return edges[:, 1] + unit * distance
-
-
-FOOTPRINTS = {
-    "marshal_post": Footprint(-1.5, 1.5, -1.52, 1.5),
-    "hoarding": Footprint(-3.0, 3.0, -0.03, 0.65),
-    "cone": Footprint(-0.19, 0.19, -0.19, 0.19),
-    "tecpro_run": Footprint(-6.1, 6.1, -0.5, 0.5),
-    "light_pole": Footprint(-0.7, 0.7, -0.5, 0.5),
-    "grandstand": Footprint(-10.5, 10.5, -1.35, 9.8),
-    **{f"distance_board_{d}": Footprint(-0.9, 0.9, -0.25, 0.25) for d in (300, 200, 100, 50)},
-}
-"""Plan rectangles of the library models (their bounds), as the build will pass them."""

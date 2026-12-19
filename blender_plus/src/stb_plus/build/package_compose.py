@@ -102,11 +102,14 @@ def hidden_meshes(plan: BuildPlan, meshes: list[PhysicsMesh], package: TrackPack
     """Names of the meshes the export hides.
 
     The road that polished road covers, the edges' and run-off's cover, the marks, and
-    the editor's trees when the scatter pack replaces them (`package` holds those).
+    the editor's trees when the scatter pack replaces them (`package` holds those) and the
+    decor boxes the library props replace.
     """
     covered = set(plan.edges.hidden) if plan.edges else set()
     covered |= set(plan.runoff.hidden) if plan.runoff else set()
     covered |= set(plan.marks.hidden) if plan.marks else set()
     covered |= set(hidden_trees(plan.scatter, package))
+    # The drawn boxes of decor items Blender draws with library art (T-273).
+    covered |= set(plan.props.replaced_meshes()) if plan.props else set()
     # The road only where polished road covers it: the lap road, or a copy (in `runoff`).
     return sorted(set(covered_road(meshes, grid_cover(plan.grid))) | covered)

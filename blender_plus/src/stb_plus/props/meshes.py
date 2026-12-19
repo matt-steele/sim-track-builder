@@ -18,7 +18,7 @@ import numpy as np
 
 from stb_plus.core import MAX_MESH_VERTICES
 from stb_plus.library import UV_METRES, Model, PropMesh, build_gantry, build_model
-from stb_plus.props.place import GANTRY_RULE, PlacedProp
+from stb_plus.props.placed import GANTRY_RULE, PlacedProp
 
 NAME_FORMAT = "{group}_{chunk:02d}_{material}"
 """Name of a merged mesh (also its `.blend` object name)."""
@@ -79,8 +79,11 @@ def variants(prop: PlacedProp, cache: dict[tuple[str, bool], Model]) -> list[Mod
 
 
 def placed_mesh(mesh: PropMesh, prop: PlacedProp, layout: UvLayout) -> PropMesh:
-    """`mesh` turned by the prop's yaw about +y, moved to its base, UVs in repeats or its cell."""
-    # why: the same turn as `stb_plus.props.fit.to_world` (model +z to (sin, cos)).
+    """`mesh` stretched to the prop's size, turned by its yaw about +y, moved to its base.
+
+    UVs are in repeats or in the prop's atlas cell.
+    """
+    # why: model +z goes to plan (sin, cos), the turn `stb_plus.props.decor` sets from the heading.
     c, s = np.cos(prop.yaw), np.sin(prop.yaw)
     rotation = np.array([[c, 0.0, -s], [0.0, 1.0, 0.0], [s, 0.0, c]])
     if mesh.uv_space == UV_METRES:
@@ -90,7 +93,7 @@ def placed_mesh(mesh: PropMesh, prop: PlacedProp, layout: UvLayout) -> PropMesh:
     return PropMesh(
         mesh.material,
         mesh.uv_space,
-        mesh.positions @ rotation + prop.position,
+        (mesh.positions * np.asarray(prop.scale)) @ rotation + prop.position,
         mesh.normals @ rotation,
         uvs,
         mesh.triangles,
