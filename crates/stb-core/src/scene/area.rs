@@ -133,6 +133,11 @@ fn groups(mesh: &GroundMesh) -> BTreeMap<(Surface, i64, i64), Vec<usize>> {
     out
 }
 
+/// Whether grass land and grass areas cast shadows. AC's shadow map only holds meshes
+/// flagged to cast, so a hill that does not cast lets the sun shine through it onto
+/// whatever stands behind it. Asphalt areas stay off: flat, they only risk shadow acne.
+pub(crate) const LAND_CASTS_SHADOWS: bool = true;
+
 /// Meshes for the triangles `list` of `mesh`, each holding at most `limit` vertices.
 fn chunk_meshes(
     mesh: &GroundMesh,
@@ -198,6 +203,8 @@ pub(super) fn mesh_nodes(
         for mut chunk in chunk_meshes(mesh, &list, (&world, &normal), limit, material(surface)) {
             if kind_surface == Surface::Grass {
                 plan.apply(&mut chunk);
+                // Land and grass areas shade what lies behind them (hills block the sun).
+                chunk.cast_shadows = LAND_CASTS_SHADOWS;
             }
             // Sectors count within each surface; the number runs across every ground mesh.
             let n = sectors.entry(surface).or_default();
