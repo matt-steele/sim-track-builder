@@ -2,6 +2,10 @@
 
 The rules themselves are the numbered hard rules in `CLAUDE.md`; this file only lists access and the don't-touch areas. Code and tests cite them as "hard rule N".
 
+## Two outputs
+
+Hard rule 9 covers AC1 exports only. `.stbg` packages follow `docs/stbg/` and are checked by `stbg-check`, not by a loader profile. `profiles/formula_libre.json` stays as the provisional check for the `.kn5` Formula Libre loads (AC1 content); it is not a `.stbg` profile, and nothing in `.stbg` work reads it.
+
 ## Access
 
 | Resource | Access |
