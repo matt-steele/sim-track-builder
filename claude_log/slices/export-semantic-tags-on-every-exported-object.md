@@ -2,7 +2,7 @@
 
 **Done when:** Every object in the Game collection carries semantic tags (role, physics surface id, static or dynamic, mass, LOD group), and the AC node name written to the kn5 is rebuilt from them, with unchanged exports byte-identical.
 
-**Status:** in review (one PR)
+**Status:** merged (PR #506)
 
 ## What exists now
 
