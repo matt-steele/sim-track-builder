@@ -40,6 +40,8 @@ jobs:
           REQUESTED: ${{ inputs.tag }}
         run: |
           tag="${REQUESTED:-$(scripts/godot-canary-tag.sh)}"
+          # A hand-typed tag must look like a pre-release tag before it reaches a URL.
+          if [ -n "$tag" ]; then (. scripts/lib/canary.sh && canary_check_tag "$tag"); fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Canary Godot: ${tag:-none newer than the pinned runtime}" >> "$GITHUB_STEP_SUMMARY"
       - if: steps.tag.outputs.tag != ''

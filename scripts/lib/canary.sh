@@ -21,6 +21,17 @@ canary_minor() {
   fi
 }
 
+# Succeeds when the text is a Godot pre-release tag such as 4.9-beta2, so a typo fails early.
+# Usage: canary_check_tag <tag>
+canary_check_tag() {
+  local tag="$1"
+  if canary_minor "$tag" >/dev/null 2>&1 && [[ "$tag" =~ -(${STB_CANARY_KINDS})[0-9]*$ ]]; then
+    return 0
+  fi
+  echo "'$tag' is not a Godot beta, rc or dev tag (for example 4.9-beta1)" >&2
+  return 1
+}
+
 # Prints the tag to run the canary on, or nothing when there is none: the first
 # beta/rc/dev tag (the list is newest first) whose major.minor is above the pinned runtime's.
 # Usage: canary_pick <pinned runtime tag> <tag>...

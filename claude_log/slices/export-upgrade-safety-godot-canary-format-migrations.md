@@ -2,7 +2,7 @@
 
 **Done when:** a non-blocking weekly CI canary runs the runtime add-on on the newest Godot beta or rc, and the runtime upgrades any older minor .stbg manifest to the current one through a tested migration chain
 
-**Status:** in review (one PR)
+**Status:** merged (PR #515)
 
 ## What exists now
 

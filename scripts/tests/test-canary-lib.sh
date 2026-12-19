@@ -33,6 +33,17 @@ test_canary_minor() {
   assert_fails "canary_minor junk" $?
 }
 
+test_canary_check_tag() {
+  canary_check_tag 4.9-beta1
+  assert_eq "canary_check_tag beta" 0 $?
+  canary_check_tag 4.9-rc2
+  assert_eq "canary_check_tag rc" 0 $?
+  canary_check_tag 4.8-stable 2>/dev/null
+  assert_fails "canary_check_tag stable" $?
+  canary_check_tag "4.9-beta1/../x" 2>/dev/null
+  assert_fails "canary_check_tag junk" $?
+}
+
 test_canary_pick() {
   # Newest first, as the releases API lists them.
   assert_eq "canary_pick newer beta" 4.9-rc1 "$(canary_pick 4.8-stable 4.9-rc1 4.9-beta2 4.8-stable)"
