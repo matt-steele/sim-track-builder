@@ -19,6 +19,7 @@ mod elevation;
 mod elevation_drag;
 mod elevation_section;
 mod files;
+mod free_wall;
 mod grid;
 mod grid_edit;
 mod ground_import;
@@ -71,6 +72,7 @@ pub use elevation::{EDGE_BOTH, EDGE_LEFT_NAME, EDGE_RIGHT_NAME, ElevationView, R
 pub use elevation_drag::PART_SLIDE;
 pub use elevation_section::{ElementSpan, SectionSample};
 pub use files::{ExportJob, ExportKind, ExportReport};
+pub use free_wall::{FREE_HANDLE_SEPARATOR, FreeWallView};
 pub use grid::{GRID_GROUP, PITS_GROUP};
 pub use ground_import::{GroundShade, GroundView, ground_rect, ground_shade, ground_view};
 pub use kerb::{KerbView, NEW_KERB_HALF_M, OUTLINE_STEP_M, side_name};
