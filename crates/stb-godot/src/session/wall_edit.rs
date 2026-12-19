@@ -135,6 +135,12 @@ impl Session {
     /// # Errors
     /// A bad handle id or a refused edit, as text.
     pub fn move_wall_handle(&mut self, handle: &str, at: [f64; 2]) -> Result<(), String> {
+        // A wall drawn by map points moves its point to the pointer, wherever that is.
+        if let Some((id, tail)) = handle.split_once(WALL_HANDLE_SEPARATOR)
+            && self.is_free_wall(id)
+        {
+            return self.move_free_wall_handle(id, tail, at);
+        }
         // A curve point's handle drags the point, not an end.
         if let Some((id, index)) = super::wall::point::parse_point_handle(handle) {
             return self.move_wall_point(id, index, at);
@@ -161,6 +167,9 @@ impl Session {
     /// # Errors
     /// An unknown kind or a refused edit, as text.
     pub fn set_wall_kind(&mut self, id: &str, kind: &str) -> Result<(), String> {
+        if self.is_free_wall(id) {
+            return self.set_free_wall_kind(id, kind);
+        }
         let kind = kind_named(kind)?;
         let now = self.now();
         self.editor
@@ -173,6 +182,9 @@ impl Session {
     /// # Errors
     /// An unknown side or a refused edit, as text.
     pub fn set_wall_side(&mut self, id: &str, side: &str) -> Result<(), String> {
+        if self.is_free_wall(id) {
+            return Self::refuse_road_setting();
+        }
         let side = side_named(side)?;
         let now = self.now();
         self.editor
@@ -185,6 +197,9 @@ impl Session {
     /// # Errors
     /// A refused edit, as text.
     pub fn set_wall_height(&mut self, id: &str, height_m: f64) -> Result<(), String> {
+        if self.is_free_wall(id) {
+            return self.set_free_wall_height(id, height_m);
+        }
         let now = self.now();
         self.editor
             .set_wall_height(id, height_m, now)
@@ -196,6 +211,9 @@ impl Session {
     /// # Errors
     /// A refused edit, as text.
     pub fn set_wall_offset(&mut self, id: &str, offset_m: f64) -> Result<(), String> {
+        if self.is_free_wall(id) {
+            return Self::refuse_road_setting();
+        }
         let now = self.now();
         self.editor
             .set_wall_offset(id, offset_m, now)
@@ -207,6 +225,9 @@ impl Session {
     /// # Errors
     /// An unknown id, as text.
     pub fn remove_wall(&mut self, id: &str) -> Result<(), String> {
+        if self.is_free_wall(id) {
+            return self.remove_free_wall(id);
+        }
         let now = self.now();
         self.editor.remove_wall(id, now).map_err(describe_error)
     }

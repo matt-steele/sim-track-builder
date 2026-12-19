@@ -8,6 +8,7 @@ use stb_core::wall::{WallKind, WallSection, wall_sections};
 
 use super::Session;
 
+pub(super) mod free;
 pub(super) mod point;
 
 /// Separates a wall's id from the end in a handle id (`w1/start`).
@@ -44,6 +45,9 @@ pub struct WallView {
     pub points: Vec<[f32; 2]>,
     /// Why it does not fit the layout, or empty.
     pub error: String,
+    /// Whether it is drawn by map points (T-278) rather than beside the road; such a
+    /// wall has no side or gap, and its curve points are the ones between its ends.
+    pub free: bool,
 }
 
 /// The save name of `side`.
@@ -99,9 +103,8 @@ impl Session {
         WallKind::ALL.iter().map(|k| k.label()).collect()
     }
 
-    /// Every wall, in the order added, as the map draws it.
-    #[must_use]
-    pub fn walls(&self) -> Vec<WallView> {
+    /// Every wall beside the road, in the order added, as the map draws it.
+    fn road_walls(&self) -> Vec<WallView> {
         let layout = self.editor.layout();
         // Kerbs lie outside the road edge; a wall is drawn past them (T-176).
         let kerbs = self.editor.fitting_kerb_bands();
@@ -133,9 +136,19 @@ impl Session {
                     curve_points: self.wall_point_positions(&wall.id),
                     points,
                     error,
+                    free: false,
                 }
             })
-            .collect()
+            .collect::<Vec<_>>()
+    }
+
+    /// Every wall, road walls first, then those drawn by map points (T-278).
+    #[must_use]
+    pub fn walls(&self) -> Vec<WallView> {
+        let mut all = self.road_walls();
+        let free = self.free_wall_views(all.len());
+        all.extend(free);
+        all
     }
 
     /// The id of the wall whose face passes within `radius_m` of map position `at`,
@@ -177,6 +190,11 @@ impl Session {
             .min_by(|a, b| a.0.total_cmp(&b.0));
         // A curve point beats an end only when it is nearer to the pointer.
         let point = self.wall_point_handle_at(at, radius_m);
+        // Walls drawn by map points have handles of their own, which compete the same way.
+        let point = [point, self.free_wall_handle_at(at, radius_m)]
+            .into_iter()
+            .flatten()
+            .min_by(|a, b| a.0.total_cmp(&b.0));
         match (nearest_end, point) {
             (Some(e), Some(p)) => Some(if p.0 < e.0 { p.1 } else { e.1 }),
             (Some(e), None) => Some(e.1),

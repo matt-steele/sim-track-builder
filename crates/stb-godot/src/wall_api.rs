@@ -17,7 +17,7 @@ fn map(at: Vector2) -> [f64; 2] {
 }
 
 /// One wall as `{id, number, kind, label, side, offset, height, thickness, length,
-/// curve_points, points, error}`.
+/// curve_points, points, error, free}`; `free` marks a wall drawn by map points.
 fn wall_dict(v: WallView) -> VarDictionary {
     let mut d = VarDictionary::new();
     d.set("id", &GString::from(&v.id));
@@ -32,6 +32,7 @@ fn wall_dict(v: WallView) -> VarDictionary {
     d.set("curve_points", &points(v.curve_points));
     d.set("points", &points(v.points));
     d.set("error", &GString::from(&v.error));
+    d.set("free", v.free);
     d
 }
 
@@ -115,6 +116,14 @@ impl TrackSession {
             self.session
                 .add_wall_between(&kind.to_string(), map(from), map(to), free_gap),
         )
+    }
+
+    /// Adds a `kind` wall along the map `line`, anywhere (not beside the road), as map
+    /// points; returns `{id, error}`.
+    #[func]
+    fn add_free_wall(&mut self, kind: GString, line: PackedVector2Array) -> VarDictionary {
+        let line: Vec<[f64; 2]> = line.as_slice().iter().map(|p| map(*p)).collect();
+        made(self.session.add_free_wall(&kind.to_string(), &line))
     }
 
     /// Drags wall end `handle` to the road beside `at`. Returns "" or the reason.

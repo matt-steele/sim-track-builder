@@ -76,6 +76,10 @@ impl Session {
     /// # Errors
     /// An unknown wall, a click off the wall, or a refused edit, as text.
     pub fn add_wall_point_at(&mut self, id: &str, at: [f64; 2]) -> Result<(), String> {
+        // A wall drawn by map points takes the point wherever it is clicked.
+        if self.is_free_wall(id) {
+            return self.add_free_wall_point_at(id, at);
+        }
         // Step 1: the wall's stretch, and the road under the click within it.
         let fit = self
             .editor
@@ -132,11 +136,14 @@ impl Session {
             .map_err(describe_error)
     }
 
-    /// Removes curve point `index` of wall `id`.
+    /// Removes curve point `index` of wall `id` (a wall drawn by map points: point `index`).
     ///
     /// # Errors
     /// An unknown wall or point, as text.
     pub fn remove_wall_point(&mut self, id: &str, index: usize) -> Result<(), String> {
+        if self.is_free_wall(id) {
+            return self.remove_free_wall_point(id, index);
+        }
         let now = self.now();
         self.editor
             .remove_wall_point(id, index, now)

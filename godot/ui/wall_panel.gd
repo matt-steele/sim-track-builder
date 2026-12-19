@@ -10,18 +10,24 @@ const WallViewScript := preload("res://ui/wall_view.gd")
 const ADD_TEXT := "Add wall"
 const FIRST_TEXT := "Click beside the road where it starts"
 const SECOND_TEXT := "Click where it ends"
+const DRAW_TEXT := "Draw wall on the map"
+const DRAW_PICK_TEXT := "Click each point (%d so far)"
+const FINISH_TEXT := "Finish wall"
 const POINT_TEXT := "Add curve point"
 const POINT_PICK_TEXT := "Click the wall where the point goes"
 const NONE_TEXT := "No walls"
 const COUNT_TEXT := "%d walls"
 const ROW_TEXT := "%d · %s · %s · %.0f m"
+const FREE_ROW_TEXT := "%d · %s · on the map · %.0f m"
 const BROKEN_ROW_TEXT := "%d · %s · does not fit"
-const HINT_TEXT := "A wall stands 3 m from the road on the side of your first click; hold Shift to put it as far out as that click. Drag its end handles along the road. Add curve points to fine-tune its line: click a wall, press Add curve point, click on the wall, then drag the diamond in or out; right-click a diamond to remove it. Walls export as solid barriers cars stop against."
+const HINT_TEXT := "A wall stands 3 m from the road on the side of your first click; hold Shift to put it as far out as that click. Drag its end handles along the road. Add curve points to fine-tune its line: click a wall, press Add curve point, click on the wall, then drag the diamond in or out; right-click a diamond to remove it. Draw wall on the map puts a wall anywhere, not beside the road: click each point, then Finish wall; drag its points, add points the same way and right-click a point to remove it. Walls export as solid barriers cars stop against."
 
 var state_label := Label.new()
 var edit_toggle := CheckButton.new()
 var kind_picker := OptionButton.new()
 var add_button := Button.new()
+var draw_button := Button.new()
+var finish_button := Button.new()
 var point_button := Button.new()
 var wall_list := VBoxContainer.new()
 var hint := Label.new()
@@ -30,6 +36,8 @@ var selected_wall := ""
 ## Where the wall being added starts (map metres), once the first click is in.
 var first_point := Vector2.ZERO
 var has_first_point := false
+## The points clicked so far for a wall drawn on the map (map metres).
+var draft := PackedVector2Array()
 
 
 func _build() -> void:
@@ -44,8 +52,15 @@ func _build() -> void:
 	add_child(kind_picker)
 	add_button.toggle_mode = true
 	add_button.text = ADD_TEXT
-	add_button.toggled.connect(func(_on: bool) -> void: _cancel_add_point())
+	add_button.toggled.connect(func(on: bool) -> void: _switch_mode(on, draw_button))
 	add_child(add_button)
+	draw_button.toggle_mode = true
+	draw_button.text = DRAW_TEXT
+	draw_button.toggled.connect(func(on: bool) -> void: _switch_mode(on, add_button))
+	add_child(draw_button)
+	finish_button.text = FINISH_TEXT
+	finish_button.pressed.connect(finish_drawing)
+	add_child(finish_button)
 	point_button.toggle_mode = true
 	point_button.text = POINT_TEXT
 	point_button.toggled.connect(func(_on: bool) -> void: selection_changed.emit())
@@ -67,6 +82,11 @@ func adding() -> bool:
 	return editing() and add_button.button_pressed
 
 
+## Whether the next map clicks are the points of a wall drawn on the map.
+func drawing() -> bool:
+	return editing() and draw_button.button_pressed
+
+
 ## Whether the next map click adds a curve point to the selected wall.
 func adding_point() -> bool:
 	return editing() and selected_wall != "" and point_button.button_pressed
@@ -83,14 +103,24 @@ func set_editing(on: bool) -> void:
 	if not on:
 		selected_wall = ""
 		add_button.set_pressed_no_signal(false)
+		draw_button.set_pressed_no_signal(false)
 		point_button.set_pressed_no_signal(false)
 	_cancel_add_point()
 
 
-## Forgets a half-placed wall and refreshes.
+## Forgets a half-placed wall (and a half-drawn one) and refreshes.
 func _cancel_add_point() -> void:
 	has_first_point = false
+	draft = PackedVector2Array()
 	selection_changed.emit()
+
+
+## One of the two ways to place a wall was switched: the other one is turned off, and
+## anything half-placed is forgotten.
+func _switch_mode(on: bool, other: Button) -> void:
+	if on:
+		other.set_pressed_no_signal(false)
+	_cancel_add_point()
 
 
 ## Selects wall `id`.
@@ -108,6 +138,11 @@ func clear_selection() -> void:
 ## selects it and ends adding. The wall stands DEFAULT gap from the road, or as far as
 ## the first click with `free_gap` (Shift held), U-17.
 func tapped(at: Vector2, free_gap := Input.is_key_pressed(KEY_SHIFT)) -> bool:
+	# Drawing on the map: each click is one more point of the line.
+	if drawing():
+		draft.append(at)
+		selection_changed.emit()
+		return true
 	if not has_first_point:
 		first_point = at
 		has_first_point = true
@@ -119,6 +154,19 @@ func tapped(at: Vector2, free_gap := Input.is_key_pressed(KEY_SHIFT)) -> bool:
 		return report(result["error"])
 	selected_wall = result["id"]
 	add_button.set_pressed_no_signal(false)
+	return report("")
+
+
+## Adds the wall drawn so far on the map, selects it and ends drawing. A refused line
+## (too few points, two too close) is reported and kept, so it can be mended.
+func finish_drawing() -> bool:
+	var result: Dictionary = session.add_free_wall(chosen_kind(), draft)
+	if result["id"] == "":
+		return report(result["error"])
+	selected_wall = result["id"]
+	draft = PackedVector2Array()
+	draw_button.set_pressed_no_signal(false)
+	selection_changed.emit()
 	return report("")
 
 
@@ -166,6 +214,9 @@ func refresh() -> void:
 		selected_wall = ""
 	state_label.text = NONE_TEXT if walls.is_empty() else COUNT_TEXT % walls.size()
 	add_button.disabled = not editing()
+	draw_button.disabled = not editing()
+	draw_button.text = DRAW_PICK_TEXT % draft.size() if drawing() else DRAW_TEXT
+	finish_button.disabled = not drawing() or draft.size() < 2
 	point_button.disabled = not editing() or selected_wall == ""
 	point_button.text = POINT_PICK_TEXT if adding_point() else POINT_TEXT
 	if not adding():
@@ -179,6 +230,8 @@ func refresh() -> void:
 static func row_text(wall: Dictionary) -> String:
 	if wall["error"] != "":
 		return BROKEN_ROW_TEXT % [wall["number"], wall["label"]]
+	if wall.get("free", false):
+		return Units.convert_text(FREE_ROW_TEXT % [wall["number"], wall["label"], wall["length"]])
 	return Units.convert_text(ROW_TEXT % [wall["number"], wall["label"], wall["side"], wall["length"]])
 
 

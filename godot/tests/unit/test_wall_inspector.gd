@@ -48,3 +48,15 @@ func test_every_control_edits_the_wall() -> void:
 	check(not inspector.set_height(99.0), "a bad height was accepted")
 	inspector.remove_button.pressed.emit()
 	check(inspector.session.walls().is_empty(), "not removed")
+
+
+func test_a_map_wall_has_no_side_or_gap() -> void:
+	var inspector := _inspector()
+	var id: String = inspector.session.add_free_wall("armco", PackedVector2Array([Vector2(500, 500), Vector2(530, 500)]))["id"]
+	inspector.wall_panel.select_wall(id)
+	inspector.refresh()
+	check(inspector.visible and not inspector.side_picker.visible and not inspector.offset_row.visible, "road rows shown")
+	check(inspector.set_kind(3) and inspector.set_height(2.0), "kind or height refused")
+	inspector.wall_panel.select_wall(inspector.session.walls()[0]["id"])
+	inspector.refresh()
+	check(inspector.side_picker.visible and inspector.offset_row.visible, "road rows hidden for a road wall")

@@ -18,7 +18,6 @@ mod elevation_api;
 mod elevation_section_api;
 mod entry;
 mod export_api;
-mod free_wall_api;
 mod glue;
 mod ground_material_api;
 mod kerb_api;

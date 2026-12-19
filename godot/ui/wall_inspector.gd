@@ -24,6 +24,8 @@ var kind_picker := OptionButton.new()
 var side_picker := OptionButton.new()
 var height_spin: SpinBox = UnitSpin.new()
 var offset_spin: SpinBox = UnitSpin.new()
+## The gap's row, which a wall drawn on the map hides (it is not beside the road).
+var offset_row: HBoxContainer
 var remove_button := Button.new()
 var hint := Label.new()
 ## The Walls card that holds the selection; set before `setup`.
@@ -46,7 +48,8 @@ func _build() -> void:
 	side_picker.item_selected.connect(set_side)
 	add_child(side_picker)
 	add_child(_row("Height", height_spin, TrackSession.wall_min_height(), TrackSession.wall_max_height(), HEIGHT_STEP_M, set_height))
-	add_child(_row("Gap from road", offset_spin, 0.0, TrackSession.wall_max_offset(), OFFSET_STEP_M, set_gap))
+	offset_row = _row("Gap from road", offset_spin, 0.0, TrackSession.wall_max_offset(), OFFSET_STEP_M, set_gap)
+	add_child(offset_row)
 	remove_button.text = "Remove wall"
 	remove_button.pressed.connect(func() -> void: wall_panel.remove_selected())
 	add_child(remove_button)
@@ -105,6 +108,10 @@ func refresh() -> void:
 	error_label.text = wall["error"]
 	error_label.visible = wall["error"] != ""
 	kind_picker.select(Array(TrackSession.wall_kind_names()).find(wall["kind"]))
+	# A wall drawn on the map is not beside the road, so it has no side or gap.
+	var free: bool = wall.get("free", false)
+	side_picker.visible = not free
+	offset_row.visible = not free
 	side_picker.select(SIDES.find(wall["side"]))
 	height_spin.show_metric(wall["height"])
 	offset_spin.show_metric(wall["offset"])

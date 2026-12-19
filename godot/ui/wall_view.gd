@@ -41,6 +41,8 @@ const WALL_FOLLOW_PX := 8.0
 const WALL_FOLLOW_RING_PX := 11.0
 ## Half the size of a curve point's diamond, pixels.
 const WALL_POINT_PX := 6.0
+## Radius of the dots marking a wall's points while it is drawn on the map, pixels.
+const WALL_DRAFT_DOT_PX := 4.0
 ## Where a half-placed wall starts is marked with a ring this big, pixels.
 const WALL_FIRST_RING_PX := 9.0
 
@@ -53,6 +55,9 @@ var wall_selected := ""
 var wall_adding := false
 ## Whether map clicks add a curve point to the selected wall.
 var wall_point_adding := false
+## Whether map clicks are the points of a wall drawn on the map, and the points so far.
+var wall_drawing := false
+var wall_draft := PackedVector2Array()
 ## Where a half-placed wall starts, when there is one (map metres).
 var wall_first := Vector2.ZERO
 var wall_has_first := false
@@ -82,7 +87,7 @@ func wall_under(pixel: Vector2) -> String:
 
 ## A click adds a wall's end while adding; otherwise as the terrain view does.
 func click(pixel: Vector2, track_session: TrackSession) -> void:
-	if wall_adding:
+	if wall_adding or wall_drawing:
 		wall_tapped.emit(camera.to_map(pixel))
 	elif wall_point_adding:
 		wall_point_tapped.emit(camera.to_map(pixel))
@@ -104,7 +109,7 @@ func _handle_wall_drag(event: InputEvent) -> bool:
 			return false
 		wall_point_removed.emit(handle)
 		return true
-	if button != null and button.button_index == MOUSE_BUTTON_LEFT and not wall_adding and not wall_point_adding:
+	if button != null and button.button_index == MOUSE_BUTTON_LEFT and not wall_adding and not wall_drawing and not wall_point_adding:
 		if button.pressed:
 			_wall_drag = wall_handle_under(button.position)
 			queue_redraw()
@@ -143,8 +148,28 @@ func _draw_overlays() -> void:
 		for wall: Dictionary in _walls:
 			_draw_wall(wall)
 	_draw_follow()
+	_draw_draft()
 	if wall_adding and wall_has_first:
 		draw_arc(camera.to_view(wall_first), WALL_FIRST_RING_PX, 0.0, TAU, 24, WALL_SELECTED, RING_SELECTED_PX, ANTIALIAS)
+
+
+## The wall being drawn on the map as view pixels, one per point so far; empty when none is.
+func draft_pixels() -> PackedVector2Array:
+	var pixels := PackedVector2Array()
+	if not wall_drawing:
+		return pixels
+	for p in wall_draft:
+		pixels.append(camera.to_view(p))
+	return pixels
+
+
+## Draws the wall being drawn on the map: its line so far, with a dot at every point.
+func _draw_draft() -> void:
+	var pixels := draft_pixels()
+	if pixels.size() > 1:
+		draw_polyline(pixels, WALL_SELECTED, WALL_SELECTED_PX, ANTIALIAS)
+	for dot in pixels:
+		draw_circle(dot, WALL_DRAFT_DOT_PX, WALL_SELECTED, true, -1.0, ANTIALIAS)
 
 
 ## Draws one wall: its face as a thick outlined line, then its end handles while editing.
