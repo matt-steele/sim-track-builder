@@ -124,3 +124,20 @@ fn an_unknown_wall_takes_no_point_and_a_road_curve_point_competes_for_the_pick()
     let picked = s.wall_handle_at(middle, 3.0).unwrap();
     assert!(picked.starts_with(&road_id), "{picked}");
 }
+
+#[test]
+fn the_nearer_of_two_close_map_wall_points_is_picked() {
+    let mut s = stadium();
+    let id = s
+        .add_free_wall("armco", &[[500.0, 500.0], [502.0, 500.0]])
+        .unwrap();
+    // Both ends are within reach of the pointer; the nearer one wins either way round.
+    assert_eq!(
+        s.free_wall_handle_at([501.5, 500.0], 3.0).map(|h| h.1),
+        Some(format!("{id}/end"))
+    );
+    assert_eq!(
+        s.free_wall_handle_at([500.5, 500.0], 3.0).map(|h| h.1),
+        Some(format!("{id}/start"))
+    );
+}
