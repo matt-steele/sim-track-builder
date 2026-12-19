@@ -296,6 +296,8 @@ jobs:
           scripts/check-addon-layers.sh
           runtime=$(scripts/fetch-godot.sh "" godot-runtime runtime)
           scripts/run-godot-tests.sh "$runtime" runtime "$PWD/runtime-check"
+          # The .stbg viewer (STBG-23) opens one of those fixtures.
+          scripts/run-godot-tests.sh "$runtime" viewer "$PWD/runtime-check"
       - if: needs.changes.outputs.rust == 'true'
         name: Assemble a runnable bundle
         run: |

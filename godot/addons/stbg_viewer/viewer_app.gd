@@ -1,0 +1,133 @@
+## The .stbg viewer's main node (STBG-23): opens a package folder with the Formula Libre runtime
+## add-on and lets the user fly around it. Runs on the runtime Godot (4.8), not the editor's.
+extends Node3D
+
+const Runtime := preload("res://addons/stbg_runtime/stbg_runtime.gd")
+const ViewerCamera := preload("res://addons/stbg_viewer/viewer_camera.gd")
+const ViewerInput := preload("res://addons/stbg_viewer/viewer_input.gd")
+
+## Texts shown to the user.
+const TITLE := "Sim Track Builder .stbg viewer"
+const HELP := "Open a .stbg folder (button, or drop it on the window).  Hold right mouse to look, WASD to move, Q/E down/up, Shift fast, Ctrl slow, wheel changes speed."
+const OPEN_LABEL := "Open .stbg folder..."
+const DIALOG_TITLE := "Choose a .stbg package folder"
+## Folder suffix of a package.
+const PACKAGE_SUFFIX := ".stbg"
+## Ambient light for a package whose manifest carries no lighting of its own.
+const FALLBACK_AMBIENT := Color(0.75, 0.78, 0.85)
+const FALLBACK_AMBIENT_ENERGY := 1.0
+## Status lines are cut at this many errors so a broken package cannot fill the screen.
+const MAX_ERRORS_SHOWN := 5
+
+var _camera: ViewerCamera
+var _status: Label
+var _dialog: FileDialog
+## The loaded package's root, or null.
+var _track: Node3D = null
+
+
+func _ready() -> void:
+	# Build the scene in code: keys, camera, interface, then open a folder given on the command line.
+	get_window().title = TITLE
+	ViewerInput.register()
+	_camera = ViewerCamera.new()
+	_camera.current = true
+	add_child(_camera)
+	_build_ui()
+	get_window().files_dropped.connect(_on_files_dropped)
+	var args := OS.get_cmdline_user_args()
+	if not args.is_empty():
+		open_package(args[0])
+
+
+## The package folder in `paths` (a dropped list), or "" when none ends in `.stbg`.
+static func first_package(paths: PackedStringArray) -> String:
+	for path in paths:
+		if path.trim_suffix("/").trim_suffix("\\").ends_with(PACKAGE_SUFFIX):
+			return path
+	return ""
+
+
+## One status line for a load `result` (from the add-on's `load_track`).
+static func summarize(result: Dictionary) -> String:
+	# Failure first: list a few errors, then say how many more there are.
+	var errors: Array = result.get("errors", [])
+	if not result.get("ok", false) and result.get("root") == null:
+		return "Could not open: " + "; ".join(errors.slice(0, MAX_ERRORS_SHOWN))
+	var stats: Dictionary = result.get("stats", {})
+	var text := "Loaded. " + ", ".join(PackedStringArray(stats.keys().map(func(k): return "%s %s" % [k, stats[k]])))
+	if not errors.is_empty():
+		text += "  (%d problems: %s)" % [errors.size(), "; ".join(errors.slice(0, MAX_ERRORS_SHOWN))]
+	return text
+
+
+## The box around every visible mesh under `root` (an empty box when there are none).
+static func bounds_of(root: Node) -> AABB:
+	var box := AABB()
+	var first := true
+	for node in root.find_children("*", "VisualInstance3D", true, false):
+		# Transform each mesh box into the root's space before merging.
+		var visual := node as VisualInstance3D
+		var local := visual.global_transform * visual.get_aabb()
+		box = local if first else box.merge(local)
+		first = false
+	return box
+
+
+## Replaces the shown package with the one in `folder`; returns true when it loaded cleanly.
+func open_package(folder: String) -> bool:
+	# Drop the old package first so two never share the scene or its memory.
+	if _track != null:
+		_track.queue_free()
+		_track = null
+	var result := Runtime.load_track(folder)
+	_status.text = summarize(result)
+	_track = result["root"]
+	if _track != null:
+		add_child(_track)
+		_add_fallback_light(_track)
+		_camera.frame(bounds_of(_track))
+	return result["ok"]
+
+
+## Adds a plain environment when the package brought none, so it is never pitch black.
+func _add_fallback_light(root: Node) -> void:
+	if not root.find_children("*", "WorldEnvironment", true, false).is_empty():
+		return
+	var env := Environment.new()
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = FALLBACK_AMBIENT
+	env.ambient_light_energy = FALLBACK_AMBIENT_ENERGY
+	var holder := WorldEnvironment.new()
+	holder.environment = env
+	root.add_child(holder)
+
+
+## The button, help text, status line and folder dialog.
+func _build_ui() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var box := VBoxContainer.new()
+	layer.add_child(box)
+	var open := Button.new()
+	open.text = OPEN_LABEL
+	open.pressed.connect(func() -> void: _dialog.popup_centered_ratio())
+	box.add_child(open)
+	# Help text, then the status line the loads report to.
+	var help := Label.new()
+	help.text = HELP
+	box.add_child(help)
+	_status = Label.new()
+	box.add_child(_status)
+	_dialog = FileDialog.new()
+	_dialog.file_mode = FileDialog.FILE_MODE_OPEN_DIR
+	_dialog.access = FileDialog.ACCESS_FILESYSTEM
+	_dialog.title = DIALOG_TITLE
+	_dialog.dir_selected.connect(open_package)
+	layer.add_child(_dialog)
+
+
+func _on_files_dropped(paths: PackedStringArray) -> void:
+	var folder := first_package(paths)
+	if folder != "":
+		open_package(folder)
