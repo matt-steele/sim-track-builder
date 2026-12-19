@@ -2,7 +2,7 @@
 
 **Done when:** A Blender build run with --stbg writes a <track id>.stbg-handoff folder (GLB meshes, PNG textures, material intent, surfaces, racing line, timing, spawns, lighting) from the same Game-collection kn5 models as the kn5 package, and stbg-pack plus stbg-check pass it with no findings for every fixture; every new function has a unit test (STBG-9)
 
-**Status:** in review (one PR)
+**Status:** merged (PR #509)
 
 ## What exists now
 
