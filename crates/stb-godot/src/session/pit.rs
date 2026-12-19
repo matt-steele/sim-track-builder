@@ -5,7 +5,7 @@
 use stb_core::layout::{Pose, offset_point};
 use stb_core::pit::{
     ALONG_RANGE, BLEND_OFFSET_RANGE_M, BlendEnds, PitEnd, PitLaneSpec, PitShape, Side,
-    beside_track, blend_ends, locate_on_blend, merge_tip_half_m, pushed, station_of,
+    beside_track, blend_ends, box_corners, locate_on_blend, merge_tip_half_m, pushed, station_of,
 };
 
 use super::line::{to_map, to_plan};
@@ -41,6 +41,8 @@ pub struct PitView {
     pub right: Vec<[f32; 2]>,
     /// Where each box's car parks.
     pub boxes: Vec<[f32; 2]>,
+    /// The rectangle each box covers, at the box length and width (T-280): four corners round.
+    pub box_rects: Vec<[[f32; 2]; 4]>,
     /// The limiter's start and end, each as a line across the lane `[left, right]`.
     pub limiter: [[[f32; 2]; 2]; 2],
     /// A line across the lane at the start of each body element.
@@ -108,8 +110,8 @@ fn across(shape: &PitShape, s: f64) -> [[f32; 2]; 2] {
     })
 }
 
-/// The map view of a built lane asking for `wanted` boxes.
-fn view_of(shape: &PitShape, wanted: usize) -> PitView {
+/// The map view of a built lane asking for `wanted` boxes of `(length_m, width_m)`.
+fn view_of(shape: &PitShape, wanted: usize, (length_m, width_m): (f64, f64)) -> PitView {
     let edge = |sign: f64| -> Vec<[f32; 2]> {
         shape
             .samples
@@ -132,6 +134,11 @@ fn view_of(shape: &PitShape, wanted: usize) -> PitView {
             .boxes
             .iter()
             .map(|b| to_map(b.pose.x, b.pose.y))
+            .collect(),
+        box_rects: shape
+            .boxes
+            .iter()
+            .map(|b| box_corners(&b.pose, length_m, width_m).map(|(x, y)| to_map(x, y)))
             .collect(),
         limiter: [
             across(shape, shape.limiter.0),
@@ -173,9 +180,15 @@ impl Session {
     /// The pit lane as the map draws it, `None` without one, or the reason it does not build.
     #[must_use]
     pub fn pit_view(&self) -> Option<Result<PitView, String>> {
-        let wanted = self.pit_spec()?.boxes.count;
+        let spec = self.pit_spec()?;
+        let wanted = spec.boxes.count;
+        let size = (spec.markings.box_length_m, spec.markings.box_width_m);
         let shape = self.editor.pit_shape()?;
-        Some(shape.map(|s| view_of(&s, wanted)).map_err(describe_error))
+        Some(
+            shape
+                .map(|s| view_of(&s, wanted, size))
+                .map_err(describe_error),
+        )
     }
 
     /// Both blends' ends, when the track has a pit lane that builds.

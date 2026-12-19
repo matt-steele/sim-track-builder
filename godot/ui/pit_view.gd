@@ -39,6 +39,10 @@ const PIT_LIMITER_PX := 3.0
 const PIT_TICK_PX := 1.0
 ## Radius of a box marker, pixels.
 const PIT_BOX_RADIUS_PX := 2.5
+## Outline width of a box's rectangle (the box at its real size), pixels.
+const PIT_BOX_OUTLINE_PX := 1.0
+## Fill of a box's rectangle: the box colour, mostly transparent.
+const PIT_BOX_FILL_ALPHA := 0.18
 ## Radius of a merge or body handle, of a blend point, the outline width and the ring gap, pixels.
 const PIT_HANDLE_RADIUS_PX := 7.0
 const PIT_BLEND_RADIUS_PX := 5.0
@@ -147,6 +151,14 @@ func _draw_lane() -> void:
 		draw_line(camera.to_view(line[0]), camera.to_view(line[1]), PIT_ELEMENT_TICK, PIT_TICK_PX, ANTIALIAS)
 	for line: PackedVector2Array in _pit["limiter"]:
 		draw_line(camera.to_view(line[0]), camera.to_view(line[1]), PIT_LIMITER, PIT_LIMITER_PX, ANTIALIAS)
+	# Each box as its real rectangle (T-280), so a size or spacing change shows overlap.
+	for rect: PackedVector2Array in _pit["box_rects"]:
+		var corners := PackedVector2Array()
+		for corner: Vector2 in rect:
+			corners.append(camera.to_view(corner))
+		draw_colored_polygon(corners, Color(PIT_BOX, PIT_BOX_FILL_ALPHA))
+		corners.append(corners[0])
+		draw_polyline(corners, PIT_BOX, PIT_BOX_OUTLINE_PX, ANTIALIAS)
 	for spot: Vector2 in _pit["boxes"]:
 		draw_circle(camera.to_view(spot), PIT_BOX_RADIUS_PX, PIT_BOX, true, -1.0, ANTIALIAS)
 

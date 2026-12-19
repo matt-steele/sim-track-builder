@@ -8,6 +8,7 @@
 
 mod assemble;
 mod blend;
+mod box_layout;
 mod bridge;
 mod build;
 mod check;
@@ -32,6 +33,10 @@ mod tunnel;
 
 pub use assemble::build_pit;
 pub use blend::{BLEND_STEP_M, blend_curve, locate_on_blend, min_radius_m, pushed};
+pub use box_layout::{
+    ACTIVE_COLUMNS, COLUMN_SHARES, MAX_COLUMNS, MIN_BOX_GAP_M, box_corners, boxes_in_rows,
+    column_of, column_share, row_of,
+};
 pub use bridge::{
     ABUTMENT_RANGE_M, Bridge, DECK_THICKNESS_RANGE_M, DEFAULT_ABUTMENT_M, DEFAULT_DECK_THICKNESS_M,
     DEFAULT_PARAPET_HEIGHT_M, DEFAULT_PIER_SPACING_M, DEFAULT_PIER_WIDTH_M, PARAPET_HEIGHT_RANGE_M,
@@ -45,9 +50,9 @@ pub use export::{
 };
 pub use fitted::{BLEND_RADIUS_M, MAX_KINK_DEG, mirrored, straight_run};
 pub use markings::{
-    BOX_OUTLINE_RANGE_M, DEFAULT_BOX_LENGTH_M, DEFAULT_BOX_WIDTH_M, DEFAULT_HOT_LANE_M,
-    DEFAULT_LINE_WIDTH_M, DEFAULT_SECONDARY_LANE_M, LINE_WIDTH_RANGE_M, MARKING_LANE_RANGE_M,
-    PitMarkings,
+    BOX_LENGTH_RANGE_M, BOX_WIDTH_RANGE_M, DEFAULT_BOX_LENGTH_M, DEFAULT_BOX_WIDTH_M,
+    DEFAULT_HOT_LANE_M, DEFAULT_LINE_WIDTH_M, DEFAULT_SECONDARY_LANE_M, LINE_WIDTH_RANGE_M,
+    MARKING_LANE_RANGE_M, PitMarkings,
 };
 pub use paint::{PAINT_LIFT_M, Paint, PaintQuad, PitPaint, pit_paint};
 pub use place::{beside_track, station_of, track_at_wrapped};

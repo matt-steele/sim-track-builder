@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::session::tests::stadium;
+use stb_core::pit::{DEFAULT_BOX_LENGTH_M, DEFAULT_BOX_WIDTH_M};
 
 /// The stadium with a pit lane beside its first straight.
 fn with_pit() -> Session {
@@ -41,6 +42,12 @@ fn the_view_has_the_lane_boxes_and_limiter() {
         (view.centre.len(), view.centre.len())
     );
     assert_eq!(view.boxes.len(), view.boxes_wanted);
+    // Each box has a rectangle round its spot at the box length by width.
+    assert_eq!(view.box_rects.len(), view.boxes.len());
+    let rect = view.box_rects[0];
+    let side = |a: [f32; 2], b: [f32; 2]| (a[0] - b[0]).hypot(a[1] - b[1]);
+    assert!((side(rect[0], rect[1]) - DEFAULT_BOX_LENGTH_M as f32).abs() < 0.01);
+    assert!((side(rect[1], rect[2]) - DEFAULT_BOX_WIDTH_M as f32).abs() < 0.01);
     assert!(view.warnings.is_empty() && view.can_export);
     assert_eq!(view.element_starts.len(), 1);
     // The limiter lines go across the lane: their ends are a lane width apart.

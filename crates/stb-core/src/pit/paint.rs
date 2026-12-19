@@ -2,7 +2,7 @@
 //! for the hot pit lane line, the secondary lane line and each pit box's outline. The
 //! export turns them into visual-only meshes and the 3D preview draws the same quads.
 
-use super::build::BOX_OFFSET_SHARE;
+use super::box_layout::column_share;
 use super::markings::PitMarkings;
 use super::shape::{PitPart, PitShape};
 use super::spec::PitLaneSpec;
@@ -169,7 +169,7 @@ pub fn pit_paint(spec: &PitLaneSpec, shape: &PitShape, lane: &Centreline) -> Pit
     if m.has_box_outlines() {
         for b in &shape.boxes {
             let half = shape.sample_at(b.s).half_width;
-            let across = garage * half * BOX_OFFSET_SHARE;
+            let across = garage * half * column_share(0);
             paint.white.extend(box_outline(
                 lane,
                 b.s,

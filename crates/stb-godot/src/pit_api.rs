@@ -19,7 +19,7 @@ fn across(line: [[f32; 2]; 2]) -> PackedVector2Array {
     points(line.to_vec())
 }
 
-/// The built lane as `{centre, left, right, boxes, limiter, element_starts, warnings,
+/// The built lane as `{centre, left, right, boxes, box_rects, limiter, element_starts, warnings,
 /// boxes_wanted, can_export, error}`; `limiter` and `element_starts` are arrays of
 /// two-point lines across the lane.
 fn view_dict(view: PitView) -> VarDictionary {
@@ -28,6 +28,11 @@ fn view_dict(view: PitView) -> VarDictionary {
     d.set("left", &points(view.left));
     d.set("right", &points(view.right));
     d.set("boxes", &points(view.boxes));
+    let mut rects = VarArray::new();
+    for rect in view.box_rects {
+        rects.push(&points(rect.to_vec()).to_variant());
+    }
+    d.set("box_rects", &rects);
     let mut limiter = VarArray::new();
     for line in view.limiter {
         limiter.push(&across(line).to_variant());

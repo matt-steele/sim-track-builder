@@ -246,3 +246,22 @@ fn settled_into_area_with_no_offset_or_one_point_changes_nothing() {
     let step = settled_into_area(&points, 1.0, EaseOn::Last(0.0));
     assert!((step[4].1 - 1.0).abs() < 1e-12 && (step[5].1 - 0.0).abs() < 1e-12);
 }
+
+#[test]
+fn boxes_sit_one_row_spacing_apart_in_the_first_column() {
+    let mut spec = PitLaneSpec::beside("e1", STRAIGHT_M, Side::Left);
+    spec.boxes.count = 3;
+    spec.boxes.spacing_m = 12.0;
+    let shape = crate::pit::build_pit(&spec, &ids(), &stadium()).unwrap();
+    let boxes = place_boxes(&spec, &shape);
+    assert_eq!(boxes.len(), 3);
+    // Front to front: neighbouring rows are the row spacing apart along the lane.
+    for pair in boxes.windows(2) {
+        assert!((pair[1].s - pair[0].s - 12.0).abs() < 1e-9);
+    }
+    // Every box sits at the first column's share of the half width, whatever its size.
+    let at = shape.sample_at(boxes[0].s);
+    let (cx, cy) = (at.pose.x, at.pose.y);
+    let across = (boxes[0].pose.x - cx).hypot(boxes[0].pose.y - cy);
+    assert!((across - at.half_width * crate::pit::column_share(0)).abs() < 1e-6);
+}

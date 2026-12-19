@@ -33,7 +33,9 @@ pub(super) fn take_pit_lane(
     main_ids: &[String],
 ) -> Option<PitLaneSpec> {
     let value = extras.get(PIT_LANE_FIELD)?;
-    let spec: PitLaneSpec = serde_json::from_value(value.clone()).ok()?;
+    let mut spec: PitLaneSpec = serde_json::from_value(value.clone()).ok()?;
+    // Saves from before box size was checked still load, with the size fitted to today's rules.
+    spec.migrate_box_size();
     spec.check(main_ids).ok()?;
     extras.remove(PIT_LANE_FIELD);
     Some(spec)
