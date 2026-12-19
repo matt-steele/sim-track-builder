@@ -23,9 +23,9 @@ const HINT_TEXT := "A plain stand-in. Its kind is the tag the Blender polish sta
 ## by the core's name (TrackSession.structure_field_names()).
 const FIELDS := {
 	"rotationDeg": {"label": "Turn (°)", "length": false, "step": 1.0},
-	"widthM": {"label": "Width", "length": true, "step": 0.5},
-	"depthM": {"label": "Depth", "length": true, "step": 0.5},
-	"heightM": {"label": "Height", "length": true, "step": 0.5},
+	"widthM": {"label": "Width", "length": true, "step": 0.1},
+	"depthM": {"label": "Depth", "length": true, "step": 0.1},
+	"heightM": {"label": "Height", "length": true, "step": 0.1},
 }
 
 var title := Label.new()

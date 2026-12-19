@@ -25,7 +25,7 @@ func test_shows_the_selected_structure_and_hides_without_one() -> void:
 	check(inspector.where_label.text == "At 100 m east, 80 m south", "where: " + inspector.where_label.text)
 	check(StructureInspector.where_text(Vector2(-3, -40)) == "At 3 m west, 40 m north", "west and north")
 	check(inspector.kind_picker.selected == 0, "kind")
-	check(inspector.spins["widthM"].value == 60.0, "width")
+	check(is_equal_approx(inspector.spins["widthM"].value, 60.0), "width")
 	check(inspector.spins["heightM"].max_value == TrackSession.structure_field_range("heightM").y, "range from the core")
 	check(inspector.spins["rotationDeg"].max_value == 360.0, "turn range from the core")
 	inspector.structure_panel.clear_selection()
@@ -38,7 +38,7 @@ func test_boxes_edit_the_structure_and_remove_removes_it() -> void:
 	inspector.spins["widthM"].value = 40.0
 	inspector.spins["rotationDeg"].value = 90.0
 	var structure: Dictionary = inspector.session.structures()[0]
-	check(structure["widthM"] == 40.0 and structure["rotationDeg"] == 90.0, "not edited: %s" % structure)
+	check(is_equal_approx(structure["widthM"], 40.0) and structure["rotationDeg"] == 90.0, "not edited: %s" % structure)
 	check(not inspector.set_number("widthM", 0.0), "bad width accepted")
 	check(inspector.structure_id() == structure["id"], "id")
 	inspector.remove_button.pressed.emit()
