@@ -9,6 +9,8 @@ checked against the SHA-512 pinned in scripts\godot\pins.env. Pure GDScript: no 
 #>
 param([string]$Package = '', [switch]$Console)
 $ErrorActionPreference = 'Stop'
+# Progress bars make Windows PowerShell 5.1 file work very slow.
+$ProgressPreference = 'SilentlyContinue'
 # The repo is two folders above this script (scripts\windows).
 $Repo   = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $Tools  = Join-Path $Repo '.tools\godot-runtime'
@@ -31,7 +33,13 @@ if (-not (Test-Path $godot)) {
   $url = "$(Pin 'GODOT_RUNTIME_DOWNLOAD_BASE')/$(Pin 'GODOT_RUNTIME_VERSION')/$zipName"
   $zip = Join-Path $Tools $zipName
   Write-Host "Downloading $url"
-  Invoke-WebRequest -Uri $url -OutFile $zip
+  # curl.exe ships with Windows 10+; it follows redirects, shows progress and does not hit the
+  # Windows PowerShell 5.1 Invoke-WebRequest slowdown. Download to .part, then rename, so a
+  # stopped download is never mistaken for a finished one.
+  $part = "$zip.part"
+  & curl.exe -L --fail --retry 3 -o $part $url
+  if ($LASTEXITCODE -ne 0) { Remove-Item $part -ErrorAction SilentlyContinue; throw 'Godot download failed.' }
+  Move-Item -Force $part $zip
   $want = (Pin 'GODOT_RUNTIME_WINDOWS_SHA512').ToLower()
   $got = (Get-FileHash -Algorithm SHA512 $zip).Hash.ToLower()
   if ($got -ne $want) { Remove-Item $zip; throw 'Godot download failed its SHA-512 check.' }
@@ -51,4 +59,6 @@ foreach ($addon in 'stbg_runtime', 'stbg_viewer') {
 
 $argList = @('--path', $Viewer)
 if ($Package) { $argList += @('--', $Package) }
-if ($Console) { & $godot @argList } else { Start-Process -FilePath $godot -ArgumentList $argList }
+if ($Console) { & $godot @argList; return }
+# Start-Process does not quote array items in Windows PowerShell 5.1, so quote each one.
+Start-Process -FilePath $godot -ArgumentList ($argList | ForEach-Object { "`"$_`"" })
