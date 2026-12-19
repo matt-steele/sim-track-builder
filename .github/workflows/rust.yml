@@ -287,6 +287,15 @@ jobs:
         timeout-minutes: 5
         run: |
           scripts/time-edit.sh "${{ steps.godot.outputs.bin }}"
+      # The Formula Libre runtime add-on (STBG-11) runs on its own pinned Godot (4.8) while the
+      # editor stays on 4.7: check its layers, then build every .stbg fixture and load each.
+      - if: needs.changes.outputs.rust == 'true'
+        name: Runtime add-on (layer check, load every fixture on the runtime Godot)
+        timeout-minutes: 5
+        run: |
+          scripts/check-addon-layers.sh
+          runtime=$(scripts/fetch-godot.sh "" godot-runtime runtime)
+          scripts/run-godot-tests.sh "$runtime" runtime "$PWD/runtime-check"
       - if: needs.changes.outputs.rust == 'true'
         name: Assemble a runnable bundle
         run: |
