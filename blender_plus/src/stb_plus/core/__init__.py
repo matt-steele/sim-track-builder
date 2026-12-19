@@ -31,7 +31,8 @@ from stb_plus.core.packs import (
 from stb_plus.core.paint import TextureRecipe, recipe_from, renormalise, shrink
 from stb_plus.core.png import read_png
 from stb_plus.core.source import PackageSource, SourceError, open_source
-from stb_plus.core.surface_index import Hit, SurfaceIndex, triangles_of
+from stb_plus.core.surface_index import Hit, Hits, SurfaceIndex, triangles_of
+from stb_plus.core.surface_layers import LayeredSurface
 
 __all__ = [
     "ALLOWED_LICENCES",
@@ -45,8 +46,10 @@ __all__ = [
     "DdsInfo",
     "FormatError",
     "Hit",
+    "Hits",
     "IniError",
     "Kn5",
+    "LayeredSurface",
     "MarkerName",
     "Material",
     "Mesh",

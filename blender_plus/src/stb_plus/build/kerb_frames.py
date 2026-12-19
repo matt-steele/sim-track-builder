@@ -34,6 +34,10 @@ KERB_SKIRT_M = 0.05
 """How far the skirt under the outer edge reaches below it."""
 PROFILES = ("flat", "ramp", "rounded")
 """Kerb profiles the schema allows, in the order of the group's `Profile` input."""
+CUSTOM_PROFILE = "custom"
+"""The profile of a kerb edited by hand: its shape is in the physics meshes, not a preset."""
+GROUP_CUSTOM_PROFILE = "flat"
+"""The group preset a custom kerb is built with: it adds no rise of its own (the physics lay it)."""
 SIDES = ("left", "right")
 DEFAULT_HEIGHT_M = 0.05
 """The group's `Height` when nothing sets it (a typical kerb's rise)."""
@@ -120,8 +124,9 @@ def kerb_plan(
 
 def frame_of(kerb: dict[str, Any], track: Track, road: RoadGrid) -> KerbFrame | None:
     """One kerb's frame; None when its stretch is empty."""
-    if kerb["profile"] not in PROFILES:
-        raise ValueError(f"unknown kerb profile {kerb['profile']!r}; expected one of {PROFILES}")
+    allowed = (*PROFILES, CUSTOM_PROFILE)
+    if kerb["profile"] not in allowed:
+        raise ValueError(f"unknown kerb profile {kerb['profile']!r}; expected one of {allowed}")
     # Step 1: stations on the road's rows, and the road edge at each, shared exactly.
     where = stations(track, (kerb["sRange"][0], kerb["sRange"][1]))
     if len(where) < 2:
@@ -144,8 +149,10 @@ def frame_of(kerb: dict[str, Any], track: Track, road: RoadGrid) -> KerbFrame | 
 
 def group_values(frame: KerbFrame, tile_m: float) -> dict[str, float]:
     """The kerb group's input values for `frame`, drawn with a texture of `tile_m` a repeat."""
+    # A hand-edited kerb takes its shape from the physics, so the group adds no preset rise.
+    preset = GROUP_CUSTOM_PROFILE if frame.profile == CUSTOM_PROFILE else frame.profile
     return {
-        "Profile": float(PROFILES.index(frame.profile)),
+        "Profile": float(PROFILES.index(preset)),
         "Side": float(SIDES.index(frame.side)),
         "Height": frame.height_m,
         "Tile": tile_m,

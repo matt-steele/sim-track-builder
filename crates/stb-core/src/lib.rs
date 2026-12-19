@@ -12,6 +12,7 @@
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub mod acdata;
+pub mod camera_path;
 pub mod dem;
 pub mod details;
 pub mod editor;

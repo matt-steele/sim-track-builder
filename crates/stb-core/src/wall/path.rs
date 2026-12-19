@@ -3,7 +3,7 @@
 //! world (Y up). The heights here are the road edge's, a first guess the scene
 //! replaces with the ground actually built under each point.
 
-use super::span::{WallSpan, on_lap};
+use super::span::{WallFit, on_lap};
 use super::spec::Wall;
 use crate::layout::{Layout, offset_point, to_world};
 use crate::math::Vec3;
@@ -23,7 +23,7 @@ pub struct WallSection {
     pub along_m: f64,
 }
 
-/// The cross-sections of `wall`, which covers `span` of `layout`. `edge_height(s)`
+/// The cross-sections of `wall`, which lies as `fit` on `layout`. `edge_height(s)`
 /// is the height of the wall's road edge at centreline distance `s` (on the lap).
 /// `clear_m(s)` is how far beyond the road edge the wall's side is already taken up
 /// at `s` (by a kerb, T-176): the wall never stands closer than that, whatever its
@@ -31,18 +31,18 @@ pub struct WallSection {
 #[must_use]
 pub fn wall_sections(
     wall: &Wall,
-    span: WallSpan,
+    fit: &WallFit,
     layout: &Layout,
     edge_height: &dyn Fn(f64) -> f64,
     clear_m: &dyn Fn(f64) -> f64,
 ) -> Vec<WallSection> {
     let sign = wall.side.sign();
     let mut sections: Vec<WallSection> = Vec::new();
-    for s in span.distances(WALL_STEP_M.min(span.length_m())) {
+    for s in fit.span.distances(WALL_STEP_M.min(fit.span.length_m())) {
         // Step 1: the road edge here, and the wall's two faces beyond it.
         let s = on_lap(s, layout);
         let sample = layout.track_at(s);
-        let near_m = sample.half_width + wall.offset_m.max(clear_m(s));
+        let near_m = sample.half_width + fit.gap_at(s).max(clear_m(s));
         let far_m = near_m + wall.kind.thickness_m();
         let height = edge_height(s);
         let point = |lateral: f64| {

@@ -122,3 +122,29 @@ fn walls_save_as_camel_case_json() {
     let back: Wall = serde_json::from_value(json).unwrap();
     assert_eq!(back, wall());
 }
+
+#[test]
+fn curve_points_are_checked_and_counted_among_the_stations() {
+    let mut w = wall();
+    w.points.push(WallPoint::new(Station::new("e2", 0.5), 6.0));
+    assert!(w.check().is_ok());
+    assert_eq!(w.stations().count(), 3);
+    assert_eq!(w.widest_offset_m(), 6.0);
+    // A point out of range, off its element, or one too many.
+    w.points[0].offset_m = MAX_OFFSET_M + 1.0;
+    assert_eq!(w.check(), Err(WallError::BadOffset(MAX_OFFSET_M + 1.0)));
+    w.points[0] = WallPoint::new(Station::new("e2", 1.5), 6.0);
+    assert!(matches!(w.check(), Err(WallError::BadFraction(_))));
+    w.points = vec![WallPoint::new(Station::new("e1", 0.5), 6.0); MAX_WALL_POINTS + 1];
+    assert_eq!(w.check(), Err(WallError::TooManyPoints));
+    assert!(WallError::TooManyPoints.to_string().contains("at most"));
+    assert!(WallError::BadPoint.to_string().contains("curve points"));
+}
+
+#[test]
+fn a_wall_without_points_saves_without_the_field() {
+    let json = serde_json::to_value(wall()).unwrap();
+    assert!(json.get("points").is_none());
+    let back: Wall = serde_json::from_value(json).unwrap();
+    assert!(back.points.is_empty());
+}

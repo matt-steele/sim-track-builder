@@ -33,6 +33,9 @@ const KEY_MAP_LAYERS := "map_layers"
 const KEY_RECENT_FILES := "recent_files"
 ## The export target picked under File > Export to (ui/shell/export_targets.gd).
 const KEY_EXPORT_TARGET := "export_target"
+## The last preset exported with (ui/shell/export_presets.gd) and, for Custom, its formats.
+const KEY_EXPORT_PRESET := "export_preset"
+const KEY_EXPORT_FORMATS := "export_formats"
 ## The track file being edited, so the title shows it again after a restart; empty when untitled.
 const KEY_CURRENT_FILE := "current_file"
 ## How many recent files are kept.

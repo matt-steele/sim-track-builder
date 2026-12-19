@@ -91,3 +91,37 @@ func test_the_gap_snaps_unless_shift_frees_it() -> void:
 	var walls: Array = panel.session.walls()
 	check(walls.size() == 2, "walls: %d" % walls.size())
 	check(walls[1]["offset"] > walls[0]["offset"] + 1.0, "offsets %s %s" % [walls[0]["offset"], walls[1]["offset"]])
+
+
+## A panel with one wall about 40 m long, selected, long enough to hold curve points.
+func _long_wall_panel() -> VBoxContainer:
+	var panel := _panel(false)
+	var centre: PackedVector2Array = panel.session.edge(0)
+	panel.add_button.button_pressed = true
+	check(panel.tapped(centre[2]) and panel.tapped(centre[40]), "long wall not added")
+	return panel
+
+
+func test_a_curve_point_is_added_by_a_click_on_the_wall_and_removed_by_handle() -> void:
+	var panel := _long_wall_panel()
+	var wall: Dictionary = panel.session.walls()[0]
+	check(not panel.adding_point(), "adding a point before the button")
+	panel.point_button.button_pressed = true
+	check(panel.adding_point(), "button does not start adding")
+	var line: PackedVector2Array = wall["points"]
+	check(panel.point_tapped(line[line.size() / 2]), "point refused (length %s)" % wall["length"])
+	check(not panel.adding_point(), "still adding after the click")
+	var points: Array = panel.session.walls()[0]["curve_points"]
+	check(points.size() == 1, "points: %d" % points.size())
+	check(panel.remove_point(wall["id"] + "/p0"), "point not removed")
+	check(panel.session.walls()[0]["curve_points"].is_empty(), "point still there")
+	check(not panel.remove_point(wall["id"] + "/start"), "an end handle removed")
+
+
+func test_a_point_click_off_the_wall_reports_why_and_turning_editing_off_stops_adding() -> void:
+	var panel := _long_wall_panel()
+	panel.point_button.button_pressed = true
+	check(not panel.point_tapped(Vector2(-5000, -5000)), "a far click added a point")
+	panel.point_button.button_pressed = true
+	panel.set_editing(false)
+	check(not panel.adding_point(), "adding survives editing off")

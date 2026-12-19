@@ -141,13 +141,17 @@ fn knots_and_locate_are_measured_past_the_kerbs() {
     let layout = stadium();
     let kerbs = left_kerb();
     let half = ROAD_WIDTH_M / 2.0;
-    // The point 10 m out sits 10 m past the kerb's outer edge.
+    // The anchor sits on the kerb's outer edge; the point 10 m out, beyond the kerb's
+    // reach, sits 10 m from the road edge.
     let k = knots(&runoff(), &ids(), &layout, &FlatSurface, &kerbs).unwrap();
     assert!((k[0].1 - half - 1.5).abs() < 1e-6);
-    assert!((k[1].1 - half - 1.5 - 10.0).abs() < 1e-6);
-    // The reverse: 7 m past the kerb is 7 m out.
+    assert!((k[1].1 - half - 10.0).abs() < 1e-6);
+    // The reverse: 8.5 m from the road edge is 8.5 m out, past the kerb's reach.
     let place = locate_past_kerbs(&layout, &kerbs, Side::Left, (150.0, half + 8.5), None);
-    assert!((place.s - 150.0).abs() < 1e-6 && (place.out_m - 7.0).abs() < 1e-6);
+    assert!((place.s - 150.0).abs() < 1e-6 && (place.out_m - 8.5).abs() < 1e-6);
+    // Close to the road the kerb's width still counts: on its edge is 0 m out.
+    let beside = locate_past_kerbs(&layout, &kerbs, Side::Left, (150.0, half + 1.5), None);
+    assert!(beside.out_m.abs() < 1e-6);
     // The right edge has no kerb: measured from the road edge.
     let right = locate_past_kerbs(&layout, &kerbs, Side::Right, (150.0, -half - 3.0), None);
     assert!((right.out_m - 3.0).abs() < 1e-6);

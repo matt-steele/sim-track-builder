@@ -7,6 +7,7 @@
 use super::area::RunoffArea;
 use super::check::AreaError;
 use super::outline::{Edge, resolve_s};
+use super::past_kerbs::out_from_distance;
 use crate::kerb::KerbBands;
 use crate::layout::{Layout, PlanPoint};
 use crate::pit::Side;
@@ -171,7 +172,7 @@ pub fn locate_past_kerbs(
 ) -> EdgePlace {
     let place = locate(layout, side, at, near);
     EdgePlace {
-        out_m: place.out_m - kerbs.width_at(side, place.s),
+        out_m: out_from_distance(kerbs.width_at(side, place.s), place.out_m),
         ..place
     }
 }

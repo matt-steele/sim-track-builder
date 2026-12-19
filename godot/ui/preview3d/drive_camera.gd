@@ -1,7 +1,7 @@
 ## The driver's-eye camera's state and maths (T-045): how far along the racing line the
 ## eyes are, whether they are moving, how fast, and where the user has turned their head.
 ## No vehicle is simulated; the pose of the eyes for a distance comes from the Rust core
-## (`TrackSession.drive_pose`), and this turns it into a camera transform. Only maths
+## (`CameraPathView.pose`), and this turns it into a camera transform. Only maths
 ## here; `drive_mode.gd` owns the bar and the keys and the preview view applies `transform_for`.
 extends RefCounted
 

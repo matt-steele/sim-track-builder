@@ -4,20 +4,25 @@
 ## wall's kind, side, height and gap are edited in the inspector (wall_inspector.gd).
 extends "res://ui/panel.gd"
 
+const WallViewScript := preload("res://ui/wall_view.gd")
+
 ## Words shown in the card.
 const ADD_TEXT := "Add wall"
 const FIRST_TEXT := "Click beside the road where it starts"
 const SECOND_TEXT := "Click where it ends"
+const POINT_TEXT := "Add curve point"
+const POINT_PICK_TEXT := "Click the wall where the point goes"
 const NONE_TEXT := "No walls"
 const COUNT_TEXT := "%d walls"
 const ROW_TEXT := "%d · %s · %s · %.0f m"
 const BROKEN_ROW_TEXT := "%d · %s · does not fit"
-const HINT_TEXT := "A wall stands 3 m from the road on the side of your first click; hold Shift to put it as far out as that click. Drag its end handles along the road. Walls export as solid barriers cars stop against."
+const HINT_TEXT := "A wall stands 3 m from the road on the side of your first click; hold Shift to put it as far out as that click. Drag its end handles along the road. Add curve points to fine-tune its line: click a wall, press Add curve point, click on the wall, then drag the diamond in or out; right-click a diamond to remove it. Walls export as solid barriers cars stop against."
 
 var state_label := Label.new()
 var edit_toggle := CheckButton.new()
 var kind_picker := OptionButton.new()
 var add_button := Button.new()
+var point_button := Button.new()
 var wall_list := VBoxContainer.new()
 var hint := Label.new()
 ## The selected wall's id, or empty.
@@ -41,6 +46,10 @@ func _build() -> void:
 	add_button.text = ADD_TEXT
 	add_button.toggled.connect(func(_on: bool) -> void: _cancel_add_point())
 	add_child(add_button)
+	point_button.toggle_mode = true
+	point_button.text = POINT_TEXT
+	point_button.toggled.connect(func(_on: bool) -> void: selection_changed.emit())
+	add_child(point_button)
 	add_child(wall_list)
 	hint.text = HINT_TEXT
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -58,6 +67,11 @@ func adding() -> bool:
 	return editing() and add_button.button_pressed
 
 
+## Whether the next map click adds a curve point to the selected wall.
+func adding_point() -> bool:
+	return editing() and selected_wall != "" and point_button.button_pressed
+
+
 ## The save name of the kind chosen for new walls.
 func chosen_kind() -> String:
 	return TrackSession.wall_kind_names()[maxi(kind_picker.selected, 0)]
@@ -69,6 +83,7 @@ func set_editing(on: bool) -> void:
 	if not on:
 		selected_wall = ""
 		add_button.set_pressed_no_signal(false)
+		point_button.set_pressed_no_signal(false)
 	_cancel_add_point()
 
 
@@ -107,6 +122,23 @@ func tapped(at: Vector2, free_gap := Input.is_key_pressed(KEY_SHIFT)) -> bool:
 	return report("")
 
 
+## A map click while adding a curve point: adds it to the selected wall where `at` lies
+## on it, and ends adding.
+func point_tapped(at: Vector2) -> bool:
+	point_button.set_pressed_no_signal(false)
+	var error: String = session.add_wall_point_at(selected_wall, at)
+	selection_changed.emit()
+	return report(error)
+
+
+## Removes the curve point named by `handle` (`w1/p0`).
+func remove_point(handle: String) -> bool:
+	var parsed := WallViewScript.parse_point_handle(handle)
+	if parsed.is_empty():
+		return false
+	return report(session.remove_wall_point(parsed["id"], parsed["index"]))
+
+
 ## Drags wall end `handle` (`w1/start`) to the road beside map position `at`.
 func move_handle(handle: String, at: Vector2) -> bool:
 	return report(session.move_wall_handle(handle, at))
@@ -134,6 +166,8 @@ func refresh() -> void:
 		selected_wall = ""
 	state_label.text = NONE_TEXT if walls.is_empty() else COUNT_TEXT % walls.size()
 	add_button.disabled = not editing()
+	point_button.disabled = not editing() or selected_wall == ""
+	point_button.text = POINT_PICK_TEXT if adding_point() else POINT_TEXT
 	if not adding():
 		add_button.text = ADD_TEXT
 	else:

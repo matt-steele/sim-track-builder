@@ -129,14 +129,6 @@ fn messages_read_as_one_line() {
             "pit entry taper was shortened from 400 m to 80 m: it cannot run past the pit body",
         ),
         (
-            PitWarning::ShortStraight {
-                straight_m: 48.0,
-                lane_m: 180.0,
-            }
-            .to_string(),
-            "pit lane is 180 m long on a straight of only 48 m",
-        ),
-        (
             PitWarning::BoxesDontFit { fit: 3, wanted: 5 }.to_string(),
             "3 of 5 pit boxes fit",
         ),

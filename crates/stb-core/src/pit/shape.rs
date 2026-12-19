@@ -77,14 +77,6 @@ pub enum PitWarning {
         /// The taper that was built, metres.
         used_m: f64,
     },
-    /// The lane is much longer than the straight it sits beside (T-261), so it is drawn
-    /// far larger than the straight and its blends run past it.
-    ShortStraight {
-        /// Length of the straight round the lane's element, metres.
-        straight_m: f64,
-        /// Length of the whole lane, metres.
-        lane_m: f64,
-    },
     /// Not every box fits on the body.
     BoxesDontFit {
         /// Boxes that fit.
@@ -165,11 +157,6 @@ impl fmt::Display for PitWarning {
                 "the pit {} taper was shortened from {asked_m:.0} m to {used_m:.0} m: it cannot run \
                  past the pit body, so the run to the body limits it",
                 end_word(*end)
-            ),
-            Self::ShortStraight { straight_m, lane_m } => write!(
-                f,
-                "the pit lane is {lane_m:.0} m long on a straight of only {straight_m:.0} m; \
-                 move it to a longer straight, or shorten its body, entry and exit"
             ),
             Self::BoxesDontFit { fit, wanted } => {
                 write!(

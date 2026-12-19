@@ -1,7 +1,8 @@
-//! The driver's-eye camera along the racing line (T-045) as the session offers it: how far
-//! the camera can travel and where the eyes are at any distance. World metres, Y up.
+//! The preview camera's paths (T-045, STBG-24) as the session offers them: which routes the
+//! track has (racing line, pit lane, pit stop run) and each as a self-contained path.
+//! World metres, Y up.
 
-use stb_core::editor::{DRIVER_EYE_HEIGHT_M, DrivePose};
+use stb_core::camera_path::{CameraPath, DRIVER_EYE_HEIGHT_M, PathKind};
 
 use super::Session;
 
@@ -12,16 +13,21 @@ impl Session {
         DRIVER_EYE_HEIGHT_M
     }
 
-    /// How far the driver's camera can travel, metres: the racing line's length.
+    /// The routes this track offers, as `(id, label)` in menu order: the racing line, and
+    /// the pit lane and a pit stop run when the track has a pit lane that builds.
     #[must_use]
-    pub fn drive_length(&self) -> f64 {
-        self.editor.drive_length()
+    pub fn camera_path_kinds(&self) -> Vec<(&'static str, &'static str)> {
+        self.editor
+            .camera_path_kinds()
+            .into_iter()
+            .map(|k| (k.id(), k.label()))
+            .collect()
     }
 
-    /// The driver's eyes `s` metres along the racing line, `eye_height_m` above the road.
+    /// The camera path with `id`, or `None` for an unknown id or a route the track lacks.
     #[must_use]
-    pub fn drive_pose(&self, s: f64, eye_height_m: f64) -> Option<DrivePose> {
-        self.editor.drive_pose(s, eye_height_m)
+    pub fn camera_path(&self, id: &str) -> Option<CameraPath> {
+        self.editor.camera_path(PathKind::from_id(id)?)
     }
 }
 

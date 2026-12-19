@@ -72,6 +72,10 @@ class EdgeBuild:
             problems.append(f"barriers do not fit the physics walls: {self.barriers}")
         return problems
 
+    def warnings(self) -> list[str]:
+        """What the edges left to the editor's own meshes (kerbs they could not follow)."""
+        return self.kerbs.warnings() if self.kerbs is not None else []
+
     def licence_files(self) -> dict[str, bytes]:
         """The licence files the edges' pack needs in the package; none without meshes."""
         if not self.meshes or self.look is None:

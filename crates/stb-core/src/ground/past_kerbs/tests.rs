@@ -48,10 +48,20 @@ fn samples_move_out_by_the_kerb_beside_them() {
         &[50.0, 200.0, 350.0],
     );
     assert_eq!(shared, moved);
-    // Before and after the kerb nothing moves; mid-kerb the sample is 1.5 m further out.
+    // Before and after the kerb nothing moves; mid-kerb the sample is further out by the
+    // kerb's width, less its fade with the 5 m distance from the road.
     assert_eq!(moved[0], samples[0]);
     assert!((moved[1].0 - 200.0).abs() < 1e-6);
-    assert!((moved[1].1 - (half + 6.5)).abs() < 1e-6);
+    let share = kerb_share(5.0);
+    assert!((moved[1].1 - (half + 5.0 + 1.5 * share)).abs() < 1e-6);
+    // Beside the road itself the whole width counts.
+    let beside = shift_past_kerbs(
+        &edge(&layout, &k),
+        vec![(200.0, half)],
+        &[0, 0],
+        &[200.0, 200.0],
+    );
+    assert!((beside[0].1 - (half + 1.5)).abs() < 1e-6);
     assert_eq!(moved[2], samples[2]);
 }
 
@@ -85,4 +95,26 @@ fn a_sample_before_the_kerb_starts_stays_put() {
     let k = kerbs(&layout, Side::Left);
     let at = (90.0, ROAD_WIDTH_M / 2.0 + 3.0);
     assert_eq!(moved(&edge(&layout, &k), at, 90.0), at);
+}
+
+#[test]
+fn a_kerbs_hold_fades_with_distance_from_the_road() {
+    // Full beside the edge, gone from the fade distance on, easing between.
+    assert_eq!(kerb_share(0.0), 1.0);
+    assert_eq!(kerb_share(KERB_FADE_M), 0.0);
+    assert_eq!(kerb_share(3.0 * KERB_FADE_M), 0.0);
+    assert!((kerb_share(KERB_FADE_M / 2.0) - 0.5).abs() < 1e-12);
+}
+
+#[test]
+fn distance_from_the_edge_and_out_past_the_kerb_are_inverses() {
+    for kerb in [0.0, 1.5, 2.5] {
+        for out in [0.0, 0.5, 3.0, 5.9, 6.0, 20.0] {
+            let distance = distance_from_edge(kerb, out);
+            assert!((out_from_distance(kerb, distance) - out).abs() < 1e-9);
+        }
+    }
+    // Beside the edge the kerb's whole width counts; far out none of it does.
+    assert_eq!(distance_from_edge(1.5, 0.0), 1.5);
+    assert_eq!(distance_from_edge(1.5, 20.0), 20.0);
 }

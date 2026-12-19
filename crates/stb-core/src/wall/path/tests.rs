@@ -3,15 +3,15 @@ use super::*;
 use crate::layout::Station;
 use crate::pit::Side;
 use crate::pit::test_support::{ROAD_WIDTH_M, STRAIGHT_M, ids, stadium};
-use crate::wall::{WallKind, wall_span};
+use crate::wall::{WallKind, WallPoint, wall_fit};
 
 /// The sections of a `kind` wall on `side` from `start` to `end`, on a road whose
 /// edge rises 1 m per 100 m along the lap.
 fn sections(kind: WallKind, side: Side, start: Station, end: Station) -> Vec<WallSection> {
     let layout = stadium();
     let wall = Wall::new("w1", kind, side, start, end);
-    let span = wall_span(&wall, &ids(), &layout).unwrap();
-    wall_sections(&wall, span, &layout, &|s| s / 100.0, &|_| 0.0)
+    let span = wall_fit(&wall, &ids(), &layout).unwrap();
+    wall_sections(&wall, &span, &layout, &|s| s / 100.0, &|_| 0.0)
 }
 
 #[test]
@@ -86,12 +86,33 @@ fn a_wall_stands_beyond_a_kerb_that_is_wider_than_its_gap() {
         Station::new("e1", 0.0),
         Station::new("e1", 0.5),
     );
-    let span = wall_span(&wall, &ids(), &layout).unwrap();
+    let span = wall_fit(&wall, &ids(), &layout).unwrap();
     // A 5 m kerb is wider than the 3 m default gap, so the wall stands past it...
-    let past = wall_sections(&wall, span, &layout, &|_| 0.0, &|_| 5.0);
+    let past = wall_sections(&wall, &span, &layout, &|_| 0.0, &|_| 5.0);
     assert!((past[0].near.z + ROAD_WIDTH_M / 2.0 + 5.0).abs() < 1e-6);
     // ...and a narrow one leaves the gap as set.
-    let narrow = wall_sections(&wall, span, &layout, &|_| 0.0, &|_| 1.0);
+    let narrow = wall_sections(&wall, &span, &layout, &|_| 0.0, &|_| 1.0);
     let gap = ROAD_WIDTH_M / 2.0 + crate::wall::DEFAULT_OFFSET_M;
     assert!((narrow[0].near.z + gap).abs() < 1e-6);
+}
+
+#[test]
+fn curve_points_pull_the_wall_to_their_gap() {
+    let layout = stadium();
+    let mut wall = Wall::new(
+        "w1",
+        WallKind::Concrete,
+        Side::Left,
+        Station::new("e1", 0.0),
+        Station::new("e1", 0.5),
+    );
+    wall.points
+        .push(WallPoint::new(Station::new("e1", 0.25), 9.0));
+    let fit = wall_fit(&wall, &ids(), &layout).unwrap();
+    let sections = wall_sections(&wall, &fit, &layout, &|_| 0.0, &|_| 0.0);
+    // The ends keep the wall's own gap; the section nearest the point is 9 m out.
+    let out = |s: &WallSection| -s.near.z - ROAD_WIDTH_M / 2.0;
+    assert!((out(&sections[0]) - 3.0).abs() < 1e-6);
+    let mid = &sections[sections.len() / 2];
+    assert!((out(mid) - 9.0).abs() < 0.2);
 }

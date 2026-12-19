@@ -48,7 +48,9 @@ const ViewColumn := preload("res://ui/shell/view_column.gd")
 const PreferencesDialog := preload("res://ui/shell/preferences_dialog.gd")
 const EditorCommands := preload("res://ui/shell/editor_commands.gd")
 const ExportTargets := preload("res://ui/shell/export_targets.gd")
-const PolishExportDialog := preload("res://ui/shell/polish_export_dialog.gd")
+const ExportDialog := preload("res://ui/shell/export_dialog.gd")
+const ExportPresets := preload("res://ui/shell/export_presets.gd")
+const PolishRequest := preload("res://ui/shell/polish_request.gd")
 const PolishPipelineRunner := preload("res://ui/shell/polish_pipeline_runner.gd")
 const PolishConsole := preload("res://ui/shell/polish_console.gd")
 const HelpDialogs := preload("res://ui/shell/help_dialogs.gd")
@@ -71,8 +73,10 @@ const PROBLEMS_TOP_OFFSET := 56
 const NO_LINE_TEXT := "Drive mode needs a racing line: the track has none yet."
 ## The dock sits this far above the canvas bottom, clear of the map's controls hint, pixels.
 const DOCK_LIFT := 34
-## Size of the export settings dialog, pixels.
-const EXPORT_DIALOG_SIZE := Vector2i(440, 720)
+## Size of the track details dialog, pixels.
+const DETAILS_DIALOG_SIZE := Vector2i(440, 720)
+## Added to a polished export's refusal: the way to export without Blender.
+const QUICK_HINT_TEXT := " Choose the Quick AC preset in File > Export to write the track without Blender."
 ## The menu bar's status: the file, then the last export (when there was one).
 const STATUS_TEXT := "%s"
 ## Put before the file name while there are edits not saved yet (U-28).
@@ -146,12 +150,16 @@ var tools: RefCounted
 var menu_bar: PanelContainer = MenuBarScript.new()
 var view_column: PanelContainer = ViewColumn.new()
 var preferences_dialog: AcceptDialog = PreferencesDialog.new()
-var export_dialog := AcceptDialog.new()
+var details_dialog := AcceptDialog.new()
 ## The global look and remembered places of the two dialogs above; built in _ready.
 var preferences_place: RefCounted
-var export_place: RefCounted
-## File > Export > Polished export: the kn5 / stbg chooser (TP-141).
-var polish_dialog: ConfirmationDialog = PolishExportDialog.new()
+var details_place: RefCounted
+## File > Export (Ctrl+E): presets, outputs and destination in one dialog (TP-141).
+var export_dialog: ConfirmationDialog = ExportDialog.new()
+## The preset File > Export again repeats (ui/shell/export_presets.gd).
+var last_preset := ExportPresets.DEFAULT
+## The formats of the last export, kept for the Custom preset.
+var last_formats: Array = []
 ## Runs a polished export: the Blender packet, then headless Blender (ground truth and kn5).
 var polish_runner: RefCounted = PolishPipelineRunner.new()
 ## The export console: the polished export's log, live.
@@ -181,6 +189,8 @@ func _ready() -> void:
 		file_actions.prefs = prefs
 		export_target = ExportTargets.by_id(prefs.get_text(Preferences.KEY_EXPORT_TARGET))
 		export_panel.prefs = prefs
+		last_preset = prefs.get_text(Preferences.KEY_EXPORT_PRESET, ExportPresets.DEFAULT)
+		last_formats = ExportPresets.formats_from_text(prefs.get_text(Preferences.KEY_EXPORT_FORMATS))
 		photo_panel.prefs = prefs
 	pit_inspector.pit_panel = pit_panel
 	runoff_inspector.runoff_panel = runoff_panel
@@ -204,7 +214,7 @@ func _ready() -> void:
 		card.restore_position()
 	preferences_dialog.setup(prefs)
 	preferences_place = GlobalDialog.new(preferences_dialog, "preferences", prefs)
-	export_place = GlobalDialog.new(export_dialog, "export_settings", prefs)
+	details_place = GlobalDialog.new(details_dialog, "export_settings", prefs)
 	for panel in panels():
 		panel.setup(session)
 		panel.edited.connect(on_edited)
@@ -217,6 +227,8 @@ func _ready() -> void:
 	file_actions.saved.connect(on_saved)
 	elevation_panel.fit_requested.connect(fit_view)
 	export_panel.exported.connect(on_exported)
+	export_dialog.bind_panel(export_panel)
+	export_dialog.requested.connect(on_export_requested)
 	for panel in [element_list, element_panel]:
 		panel.edited.connect(follow_edit)
 	commands = EditorCommands.build(self)
@@ -262,6 +274,8 @@ func _ready() -> void:
 	view.wall_picked.connect(pick_wall)
 	view.wall_handle_moved.connect(wall_panel.move_handle)
 	view.wall_tapped.connect(wall_panel.tapped)
+	view.wall_point_tapped.connect(wall_panel.point_tapped)
+	view.wall_point_removed.connect(wall_panel.remove_point)
 	view.tree_band_picked.connect(pick_tree_band)
 	view.tree_handle_moved.connect(tree_panel.move_handle)
 	view.tree_tapped.connect(tree_panel.tapped)
@@ -353,15 +367,13 @@ func _build_ui() -> void:
 	add_child(preferences_dialog)
 	add_child(palette)
 	add_child(layers_popover)
-	_build_export_dialog()
-	polish_dialog.requested.connect(on_polish_requested)
+	_build_details_dialog()
 	polish_runner.set_session(session, func() -> String: return export_panel.track_id.text)
 	polish_runner.progress.connect(on_polish_progress)
 	polish_runner.finished.connect(on_polish_finished)
 	polish_runner.log.connect(on_polish_log)
 	add_child(polish_console)
-	polish_dialog.quick_export_requested.connect(export_track)
-	add_child(polish_dialog)
+	add_child(export_dialog)
 
 
 ## The canvas: the map area filling it, with the floating parts over it.
@@ -419,18 +431,18 @@ func _build_problems() -> void:
 	problems_card.visible = false
 
 
-## File > Export settings: the export card (track id, folder, live re-export) in a dialog.
-func _build_export_dialog() -> void:
-	export_dialog.title = "Export settings"
-	export_dialog.ok_button_text = "Done"
-	export_dialog.size = EXPORT_DIALOG_SIZE
+## File > Track details: the track's name, place and author, and how the last export went.
+func _build_details_dialog() -> void:
+	details_dialog.title = "Track details"
+	details_dialog.ok_button_text = "Done"
+	details_dialog.size = DETAILS_DIALOG_SIZE
 	# The details group makes the card taller than a small window, so it scrolls.
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	export_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(export_panel)
-	export_dialog.add_child(scroll)
-	add_child(export_dialog)
+	details_dialog.add_child(scroll)
+	add_child(details_dialog)
 
 
 ## Shows the inspector only while something is selected. It never changes the open tool.
@@ -492,11 +504,17 @@ func show_notice(message: String) -> void:
 
 ## Shows a message in the status line; errors are coloured.
 func show_status(message: String, is_error: bool) -> void:
-	# Messages from the core are metric; show them in the user's units.
-	status_card.show_message(Units.convert_text(message), is_error)
+	show_status_line(message, is_error)
 	# Every status message also goes to the console, so it shows the status at all times.
 	if not message.is_empty():
 		polish_console.add(message)
+
+
+## Shows a message in the status line only: for the polished export, whose runner sends
+## the same message to the console through its log (adding it here too printed it twice).
+func show_status_line(message: String, is_error: bool) -> void:
+	# Messages from the core are metric; show them in the user's units.
+	status_card.show_message(Units.convert_text(message), is_error)
 
 
 ## Refreshes every panel and the view from the session.
@@ -542,7 +560,7 @@ func on_exported(ok: bool, message: String) -> void:
 	refresh_menu_status()
 
 
-## File > Export to <target> (Ctrl+E): exports with the current target. Returns
+## Exports with the current quick target. Returns
 ## false, with the reason shown, when the export could not start.
 func export_track() -> bool:
 	var started: bool = export_target.start_export(export_panel)
@@ -550,38 +568,74 @@ func export_track() -> bool:
 	return started
 
 
-## File > Export to > `target_id`: makes it the current target, remembers it and exports.
+## Makes `target_id` the current quick target, remembers it and exports.
 func export_with(target_id: String) -> bool:
 	export_target = ExportTargets.by_id(target_id)
 	if prefs != null:
 		prefs.set_text(Preferences.KEY_EXPORT_TARGET, export_target.id())
-	commands.find("export").label = EditorCommands.EXPORT_TO_TEXT % export_target.label()
 	return export_track()
 
 
-## File > Polished export...: opens the kn5 / stbg chooser at the export folder.
-func show_polished_export() -> void:
-	var folder: String = export_panel.out_dir.text
-	polish_dialog.open_with(folder, [])
+## File > Export... (Ctrl+E): opens the export dialog on the last preset used.
+func show_export() -> void:
+	export_dialog.open_with(last_preset, last_formats)
+
+
+## The export dialog was confirmed: remembers the preset, then runs the request.
+func on_export_requested(request: PolishRequest) -> void:
+	last_preset = request.preset
+	last_formats = request.formats.duplicate()
+	if prefs != null:
+		prefs.set_text(Preferences.KEY_EXPORT_PRESET, last_preset)
+		prefs.set_text(Preferences.KEY_EXPORT_FORMATS, ExportPresets.formats_to_text(last_formats))
+	commands.find("export_again").label = EditorCommands.again_label(last_preset)
+	run_request(request)
+
+
+## File > Export again (Ctrl+Shift+E): repeats the last preset with no dialog, into the
+## folder and track id the dialog holds. Returns false when it could not start.
+func export_again() -> bool:
+	var request := PolishRequest.new()
+	request.preset = last_preset
+	request.quick = ExportPresets.is_quick(last_preset)
+	for format: String in last_formats:
+		request.set_format(format, true)
+	for format: String in ExportPresets.find(last_preset).get("formats", []):
+		request.set_format(format, true)
+	request.folder = export_panel.out_dir.text
+	return run_request(request)
+
+
+## Runs `request`: a quick preset through its export module, anything else as a polished
+## export. Returns false, with the reason shown, when it could not start.
+func run_request(request: PolishRequest) -> bool:
+	if request.quick:
+		return export_with(ExportPresets.find(request.preset)["target"])
+	var problem := request.problem()
+	if not problem.is_empty():
+		show_status(problem, true)
+		return false
+	return on_polish_requested(request)
 
 
 ## A polished export was confirmed: runs it, or says why it cannot and offers the quick export.
-func on_polish_requested(request: RefCounted) -> void:
+func on_polish_requested(request: RefCounted) -> bool:
 	var reason: String = polish_runner.unavailable_reason()
 	if not reason.is_empty():
-		show_status(reason, true)
+		# The hint is for the status line; the console gets the reason once.
+		show_status_line(reason + QUICK_HINT_TEXT, true)
 		on_polish_log(reason, false)
 		polish_console.open()
-		return
+		return false
 	# The console opens with the export so a stall can be watched. A start failure is reported
 	# through the runner's `finished` signal.
 	polish_console.open()
-	polish_runner.run(request)
+	return polish_runner.run(request)
 
 
 ## The polished export moved on: shows the step it is on.
 func on_polish_progress(text: String, _fraction: float) -> void:
-	show_status(text, false)
+	show_status_line(text, false)
 
 
 ## A line of the polished export's log arrived: adds it to the console.
@@ -604,15 +658,15 @@ func cancel_polished_export() -> void:
 
 ## The polished export ended: shows what it wrote, or why it failed.
 func on_polish_finished(ok: bool, message: String) -> void:
-	show_status(message, not ok)
+	show_status_line(message, not ok)
 	# The status card clears itself in seconds; a failure stays readable in the console.
 	if not ok:
 		polish_console.open()
 
 
-## File > Export settings...
-func show_export_settings() -> void:
-	export_place.show()
+## File > Track details...
+func show_track_details() -> void:
+	details_place.show()
 
 
 ## File > Preferences... (Ctrl+,)
@@ -756,6 +810,7 @@ func sync_wall_view() -> void:
 	view.wall_editing = wall_panel.editing()
 	view.wall_selected = wall_panel.selected_wall
 	view.wall_adding = wall_panel.adding()
+	view.wall_point_adding = wall_panel.adding_point()
 	view.wall_first = wall_panel.first_point
 	view.wall_has_first = wall_panel.has_first_point
 

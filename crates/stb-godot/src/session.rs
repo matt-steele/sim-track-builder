@@ -55,6 +55,7 @@ mod user_presets;
 mod wall;
 mod wall_edit;
 mod wall_follow;
+mod wall_point;
 
 use std::time::Instant;
 

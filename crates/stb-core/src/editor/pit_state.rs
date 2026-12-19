@@ -8,7 +8,7 @@ use super::document::EditError;
 use super::element::ElementKind;
 use super::pit_points::PitPlace;
 use super::state::{Editor, Placement};
-use crate::pit::{PitEnd, PitShape, PitShapeError, Side, build_pit, short_straight_warning};
+use crate::pit::{PitEnd, PitShape, PitShapeError, Side, build_pit};
 
 /// The name of a pit end in merge keys.
 fn end_name(end: PitEnd) -> &'static str {
@@ -28,21 +28,14 @@ fn place_name(place: PitPlace) -> &'static str {
 
 impl Editor {
     /// The pit lane built on the current layout, or `None` when the track has none.
-    /// Built on demand: it takes well under a millisecond for a typical lane. A lane far
-    /// longer than its straight carries a [`PitWarning::ShortStraight`] (T-261).
+    /// Built on demand: it takes well under a millisecond for a typical lane. A lane may be any length: the
+    /// straight it starts on does not limit it.
     #[must_use]
     pub fn pit_shape(&self) -> Option<Result<PitShape, PitShapeError>> {
         // Step 1: build the lane.
         let doc = self.document();
         let spec = doc.pit_lane()?;
-        let mut built = build_pit(spec, doc.ids(), self.layout());
-        // Step 2: flag a lane that does not fit its straight.
-        if let Ok(shape) = &mut built {
-            let warning =
-                short_straight_warning(spec, doc.track(), doc.ids(), self.layout(), shape.length_m);
-            shape.warnings.extend(warning);
-        }
-        Some(built)
+        Some(build_pit(spec, doc.ids(), self.layout()))
     }
 
     /// Where the merge at `end` joins the track: the main element's index and how far

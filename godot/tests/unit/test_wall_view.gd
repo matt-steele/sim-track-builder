@@ -125,3 +125,40 @@ func test_a_dragged_end_lights_the_road_it_follows() -> void:
 	var wall_end: Vector2 = view.camera.to_view(view._walls[0]["points"][-1])
 	check(lit[lit.size() - 1].distance_to(wall_end) < 20.0, "ring not at the end")
 	view.queue_redraw()
+
+
+func test_point_handles_parse_and_end_handles_do_not() -> void:
+	check(WallView.parse_point_handle("w1/p3") == {"id": "w1", "index": 3}, "point handle")
+	check(WallView.parse_point_handle("w1/start").is_empty(), "start handle")
+	check(WallView.parse_point_handle("w1/px").is_empty(), "junk index")
+	check(WallView.parse_point_handle("").is_empty(), "empty")
+
+
+func test_a_click_adds_a_curve_point_while_adding_one() -> void:
+	var view := _view()
+	var taps: Array = []
+	view.wall_point_tapped.connect(func(at: Vector2) -> void: taps.append(at))
+	view.wall_point_adding = true
+	view.click(Vector2(100, 100), view.session)
+	check(taps.size() == 1, "taps: %d" % taps.size())
+
+
+func test_a_curve_point_is_picked_and_right_click_removes_it() -> void:
+	var view := _view()
+	var id: String = view._walls[0]["id"]
+	var line: PackedVector2Array = view._walls[0]["points"]
+	view.session.add_wall_point_at(id, line[line.size() / 2])
+	view.show_session(view.session)
+	var point: Vector2 = view.camera.to_view(view._walls[0]["curve_points"][0])
+	check(view.wall_handle_under(point) == id + "/p0", "point handle")
+	var removed: Array = []
+	view.wall_point_removed.connect(func(handle: String) -> void: removed.append(handle))
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_RIGHT
+	e.pressed = true
+	e.position = point
+	view._gui_input(e)
+	check(removed == [id + "/p0"], "removed: %s" % [removed])
+	e.position = _wall_pixel(view, 0)
+	view._gui_input(e)
+	check(removed.size() == 1, "an end handle was removed")

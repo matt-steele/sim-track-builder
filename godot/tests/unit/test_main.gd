@@ -3,6 +3,7 @@ extends "res://tests/unit_test.gd"
 
 const Tools := preload("res://ui/shell/tools.gd")
 const PolishRequest := preload("res://ui/shell/polish_request.gd")
+const ExportPresets := preload("res://ui/shell/export_presets.gd")
 const EditorTheme := preload("res://ui/editor_theme.gd")
 const MainScene := preload("res://main.tscn")
 const Main := preload("res://main.gd")
@@ -709,7 +710,7 @@ func test_menu_bar_and_view_column_are_built_and_linked() -> void:
 	var main := _main()
 	check(main.menu_bar.is_inside_tree() and main.view_column.is_inside_tree(), "shell parts")
 	check(main.menu_bar.popups.has("File") and main.menu_bar.popups.has("Help"), "menus")
-	check(main.export_dialog.is_ancestor_of(main.export_panel), "export panel in its dialog")
+	check(main.details_dialog.is_ancestor_of(main.export_panel), "export panel in its dialog")
 	main.view_column.buttons[MapArea.View.ELEVATION].pressed.emit()
 	check(main.map_area.current == MapArea.View.ELEVATION, "column does not switch")
 	main.map_area.show_view(MapArea.View.PREVIEW)
@@ -735,24 +736,22 @@ func test_export_commands_report_an_export_that_cannot_start() -> void:
 	check(not main.export_track(), "export with no folder started")
 	check(not main.export_with("assetto_corsa"), "export_with started")
 	check(main.export_target.id() == "assetto_corsa", "target")
-	check(main.commands.find("export").label == "Export to Assetto Corsa", "label")
 
 
-func test_choosing_the_blender_toolkit_names_the_export_command_after_it() -> void:
+func test_choosing_the_blender_toolkit_makes_it_the_current_target() -> void:
 	var main := _main()
 	main.export_panel.out_dir.text = ""
 	# With no folder the export cannot start, but the target is still chosen.
 	check(not main.export_with("blender_toolkit"), "export_with started")
 	check(main.export_target.id() == "blender_toolkit", "target")
-	check(main.commands.find("export").label == "Export to Blender Toolkit", main.commands.find("export").label)
 
 
 func test_the_polished_export_opens_and_says_when_it_cannot_run() -> void:
 	var main := _main()
-	check(main.commands.find("polished_export") != null, "menu item")
-	main.show_polished_export()
-	check(main.polish_dialog.visible, "dialog")
-	main.polish_dialog.hide()
+	check(main.commands.find("export").label == "Export...", "menu item")
+	main.show_export()
+	check(main.export_dialog.visible, "dialog")
+	main.export_dialog.hide()
 	# A request with nothing ticked fails before any stage and says why (a faked computer
 	# that has Blender, so the test does not depend on this one).
 	var tools: RefCounted = main.polish_runner.blender_runner.tools
@@ -760,6 +759,38 @@ func test_the_polished_export_opens_and_says_when_it_cannot_run() -> void:
 	tools.file_exists = func(_path: String) -> bool: return true
 	main.on_polish_requested(PolishRequest.new())
 	check(main.status_card.visible and main.status_card.label.text == PolishRequest.NO_FORMAT_TEXT, "no reason shown")
+
+
+func test_a_confirmed_request_is_remembered_and_names_export_again() -> void:
+	var main := _main()
+	var request := PolishRequest.new()
+	request.preset = ExportPresets.AC_POLISHED
+	request.set_format(PolishRequest.FORMAT_KN5, true)
+	main.on_export_requested(request)
+	check(main.last_preset == ExportPresets.AC_POLISHED and main.last_formats == ["kn5"], "not remembered")
+	check(main.commands.find("export_again").label == "Export again (AC polished)", main.commands.find("export_again").label)
+	main.polish_console.hide()
+
+
+func test_export_again_repeats_the_last_preset_without_a_dialog() -> void:
+	var main := _main()
+	main.export_panel.out_dir.text = ""
+	main.last_preset = ExportPresets.QUICK_AC
+	check(not main.export_again(), "quick export with no folder started")
+	check(not main.export_dialog.visible, "dialog opened")
+	main.last_preset = ExportPresets.CUSTOM
+	main.last_formats = []
+	check(not main.export_again(), "custom with nothing ticked started")
+	check(main.status_card.label.text == PolishRequest.NO_FORMAT_TEXT, main.status_card.label.text)
+	main.last_preset = ExportPresets.EVERYTHING
+	main.last_formats = []
+	main.export_panel.out_dir.text = "/tmp/x"
+	var tools: RefCounted = main.polish_runner.blender_runner.tools
+	tools.env = func(_name: String) -> String: return ""
+	tools.file_exists = func(_path: String) -> bool: return false
+	check(not main.export_again(), "polished export started")
+	check(main.status_card.label.text.contains(main.QUICK_HINT_TEXT), "quick hint")
+	main.polish_console.hide()
 
 
 func test_a_polished_export_that_cannot_run_is_explained_in_the_console() -> void:
@@ -781,6 +812,20 @@ func test_the_polished_export_reports_how_the_packet_stage_ended() -> void:
 	main.on_polish_finished(false, "No layout")
 	check(main.status_card.label.text == "No layout", "failure shown")
 	check(main.polish_console.visible, "console opens on failure")
+	main.polish_console.hide()
+
+
+func test_the_polished_exports_steps_reach_the_console_once() -> void:
+	var main := _main()
+	main.polish_console.clear()
+	# The runner sends each step as progress and as a log line, and the end as a log line
+	# and `finished`; the console must show each once.
+	main.polish_runner.progress.emit("Blender, step 1 of 18: Reading", 0.1)
+	main.polish_runner.log.emit("Blender, step 1 of 18: Reading", false)
+	main.polish_runner.log.emit("The build failed", false)
+	main.polish_runner.finished.emit(false, "The build failed")
+	check(main.polish_console.log.lines.size() == 2, "lines %s" % [main.polish_console.log.lines])
+	check(main.status_card.label.text == "The build failed", "status shown")
 	main.polish_console.hide()
 
 
@@ -807,9 +852,9 @@ func test_every_status_message_is_also_in_the_console() -> void:
 
 func test_dialogs_open() -> void:
 	var main := _main()
-	main.show_export_settings()
-	check(main.export_dialog.visible, "export settings")
-	main.export_dialog.hide()
+	main.show_track_details()
+	check(main.details_dialog.visible, "track details")
+	main.details_dialog.hide()
 	main.show_preferences()
 	check(main.preferences_dialog.visible, "preferences")
 	main.preferences_dialog.hide()
@@ -825,10 +870,10 @@ func test_dialogs_open() -> void:
 
 func test_global_dialogs_share_the_global_look() -> void:
 	var main := _main()
-	for dialog: AcceptDialog in [main.export_dialog, main.preferences_dialog]:
+	for dialog: AcceptDialog in [main.details_dialog, main.preferences_dialog]:
 		check(dialog.theme_type_variation == EditorTheme.GLOBAL_DIALOG_VARIATION, "look")
 	check(main.preferences_place.dialog == main.preferences_dialog, "preferences place")
-	check(main.export_place.dialog == main.export_dialog, "export place")
+	check(main.details_place.dialog == main.details_dialog, "details place")
 
 
 func test_quit_ends_the_app_through_end_app() -> void:

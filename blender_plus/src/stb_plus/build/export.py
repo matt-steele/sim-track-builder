@@ -17,7 +17,7 @@ from typing import Any
 
 from stb_plus.budgets import budget_problems, budget_report, package_cost
 from stb_plus.build.choices import BuildChoices, check_choices, planned
-from stb_plus.build.export_notes import build_problems, service_note
+from stb_plus.build.export_notes import build_problems, build_warnings, service_note
 from stb_plus.build.kn5_marks import KEPT_PREFIX
 from stb_plus.build.kn5_road import ROAD_GROUP
 from stb_plus.build.output_check import output_problems
@@ -28,7 +28,7 @@ from stb_plus.build.terrain_check import terrain_problems, terrain_report
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
 from stb_plus.csp import csp_files
 from stb_plus.presets import load_presets
-from stb_plus.runoff import SERVICE, STYLES
+from stb_plus.runoff import LANE, SERVICE, STYLES
 from stb_plus.terrain import TerrainSources
 
 MODELS_INI = "models.ini"
@@ -43,11 +43,12 @@ CSP_ALIASES = (
         KEPT_PREFIX: "MARKS",
     }
     | {style.prefix: style.surface for style in STYLES}
-    | {SERVICE.prefix: "RUNOFF"}
+    | {SERVICE.prefix: "RUNOFF", LANE.prefix: "ROAD"}
 )
 """For the CSP config: the polished road's chunks draw road, the edge meshes kerb and wall,
 each run-off copy the surface of the physics mesh it draws for, the service roads paved
-run-off (asphalt off the track), and the kept off-road marks are lines."""
+run-off (asphalt off the track), the lane copies (pit lane, joining roads) road, and the
+kept off-road marks are lines."""
 
 
 @dataclass(frozen=True)
@@ -91,6 +92,8 @@ class ExportReport:
     """The service roads: pieces, meshes and length in metres (empty: none built)."""
     wear: dict[str, Any] = field(default_factory=dict)
     """What drove the road's rubber (`wear_report`; empty for an unworn road)."""
+    warnings: list[str] = field(default_factory=list)
+    """What the export left as the editor drew it, and why; never a failure."""
 
     @property
     def passed(self) -> bool:
@@ -114,6 +117,7 @@ class ExportReport:
             "scatterPack": self.scatter_pack,
             "serviceRoads": self.service,
             "wear": self.wear,
+            "warnings": self.warnings,
             "problems": self.problems,
             "passed": self.passed,
         }
@@ -168,7 +172,8 @@ def write_package(composed: ComposedPackage, out_root: Path) -> ExportReport:
         folder, *sizes, hidden, problems, look.ao is not None, edges, preset.name, budget,
         *dressing_counts(plan),
     )  # fmt: skip
-    return replace(with_dressing_notes(report, plan), wear=wear_report(look))
+    warnings = build_warnings(plan, composed.meshes, frozenset(hidden))
+    return replace(with_dressing_notes(report, plan), wear=wear_report(look), warnings=warnings)
 
 
 def size_report(written: dict[str, bytes], trimmed: int) -> dict[str, Any]:

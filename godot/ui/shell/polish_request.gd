@@ -20,6 +20,10 @@ var formats: Array[String] = []
 var folder := ""
 ## Whether to also build the preview exe (placeholder for STBG-23; never acted on yet).
 var preview_exe := false
+## Id of the preset (export_presets.gd) the request came from, or "" when unknown.
+var preset := ""
+## Whether this is a quick export (an export module, no Blender), which needs no format.
+var quick := false
 
 
 ## Ticks or unticks `format`; unknown formats are ignored, and a format is never listed twice.
@@ -42,7 +46,7 @@ func wants(format: String) -> bool:
 
 ## What stops the request from running, or "" when it is ready.
 func problem() -> String:
-	if formats.is_empty():
+	if formats.is_empty() and not quick:
 		return NO_FORMAT_TEXT
 	if folder.strip_edges().is_empty():
 		return NO_FOLDER_TEXT

@@ -16,16 +16,16 @@ func _panel(s: TrackSession, seen: Array) -> VBoxContainer:
 func test_build_fills_defaults() -> void:
 	var panel := _panel(TrackSession.new(), [])
 	check(panel.track_id.text == TrackSession.default_track_id() and panel.out_dir.text != "", "defaults")
-	check(not panel.id_hint.visible and not panel.fix_button.visible and not panel.export_button.disabled, "default id flagged")
+	check(not panel.id_hint.visible and not panel.fix_button.visible, "default id flagged")
 	check(panel.timer.one_shot and panel.timer.wait_time == panel.LIVE_DELAY_S, "timer")
 	check(panel.dialog.is_inside_tree(), "dialog")
 
 
 func test_add_labelled_adds_label_and_field() -> void:
 	var panel := _panel(TrackSession.new(), [])
-	var count := panel.get_child_count()
+	var count: int = panel.destination.get_child_count()
 	panel._add_labelled("X", LineEdit.new())
-	check(panel.get_child_count() == count + 2, "not added")
+	check(panel.destination.get_child_count() == count + 2, "not added")
 
 
 func test_default_folder_is_never_empty() -> void:
@@ -86,15 +86,17 @@ func test_export_remembers_the_folder_and_id_and_the_next_panel_starts_there() -
 	Helpers.remove_folder(folder)
 
 
-func test_check_id_flags_a_bad_id_and_turns_export_off() -> void:
+func test_check_id_flags_a_bad_id_and_tells_the_dialog() -> void:
 	var panel := _panel(TrackSession.new(), [])
+	var seen_ok := []
+	panel.id_checked.connect(func(ok: bool) -> void: seen_ok.append(ok))
 	panel.track_id.text = "My Track"
 	check(not panel.check_id(), "bad id passed")
 	check(panel.id_hint.visible and panel.id_hint.text.contains("a-z, 0-9 and _"), "hint %s" % panel.id_hint.text)
 	check(panel.fix_button.visible and panel.fix_button.text == panel.FIX_TEXT % "my_track", "fix %s" % panel.fix_button.text)
-	check(panel.export_button.disabled, "export left on")
+	check(not seen_ok[-1], "bad id reported as fine")
 	panel.track_id.text = "my_track"
-	check(panel.check_id() and not panel.id_hint.visible and not panel.export_button.disabled, "good id flagged")
+	check(panel.check_id() and not panel.id_hint.visible and seen_ok[-1], "good id flagged")
 
 
 func test_typing_rechecks_the_id() -> void:
@@ -109,7 +111,7 @@ func test_use_suggested_id_fixes_the_id() -> void:
 	panel.track_id.text = "Mugello-GP v2"
 	panel.use_suggested_id()
 	check(panel.track_id.text == "mugello_gp_v2", "got %s" % panel.track_id.text)
-	check(not panel.fix_button.visible and not panel.export_button.disabled, "still flagged")
+	check(not panel.fix_button.visible, "still flagged")
 
 
 func test_a_remembered_bad_id_is_shown_with_its_fix() -> void:

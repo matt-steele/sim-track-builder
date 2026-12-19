@@ -36,17 +36,26 @@ TANGENT_COLUMNS = slice(8, 11)
 
 def runoff_areas(meshes: list[PhysicsMesh]) -> list[AreaMesh]:
     """The physics meshes of run-off surfaces, as world-space vertices for the run-off build."""
-    areas = []
-    for mesh in meshes:
-        if mesh.node.mesh is None or style_for(mesh.surface) is None:
-            continue
-        vertices = mesh.node.mesh.vertices.astype(np.float64)
-        rotation = mesh.world[:3, :3]
-        vertices[:, 0:3] = mesh.world_positions()
-        vertices[:, NORMAL_COLUMNS] = vertices[:, NORMAL_COLUMNS] @ rotation
-        vertices[:, TANGENT_COLUMNS] = vertices[:, TANGENT_COLUMNS] @ rotation
-        areas.append(AreaMesh(mesh.node.name, mesh.surface, vertices, mesh.node.mesh.indices))
-    return areas
+    return [
+        area_mesh(mesh)
+        for mesh in meshes
+        if mesh.node.mesh is not None and style_for(mesh.surface) is not None
+    ]
+
+
+def area_mesh(mesh: PhysicsMesh, indices: np.ndarray | None = None) -> AreaMesh:
+    """`mesh` as world-space kn5 vertices for a visual copy; `indices` keeps only those triangles.
+
+    Every vertex is kept (the copy's triangles index the same vertices as the physics).
+    """
+    assert mesh.node.mesh is not None  # why: physics meshes are mesh nodes
+    vertices = mesh.node.mesh.vertices.astype(np.float64)
+    rotation = mesh.world[:3, :3]
+    vertices[:, 0:3] = mesh.world_positions()
+    vertices[:, NORMAL_COLUMNS] = vertices[:, NORMAL_COLUMNS] @ rotation
+    vertices[:, TANGENT_COLUMNS] = vertices[:, TANGENT_COLUMNS] @ rotation
+    kept = mesh.node.mesh.indices if indices is None else indices
+    return AreaMesh(mesh.node.name, mesh.surface, vertices, kept)
 
 
 def with_runoff(models: list[PolishedModel], runoff: RunoffBuild | None) -> list[PolishedModel]:

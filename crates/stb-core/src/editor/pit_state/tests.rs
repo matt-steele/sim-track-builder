@@ -3,7 +3,6 @@
 use serde_json::json;
 
 use super::*;
-use crate::pit::PitWarning;
 
 /// A first straight long enough for a new lane's default boxes and blends, metres.
 const ROOMY_STRAIGHT_M: f64 = 400.0;
@@ -169,33 +168,16 @@ fn a_merge_place_is_its_element_and_metres_along() {
 }
 
 #[test]
-fn a_pit_lane_on_a_very_short_straight_warns() {
-    // A first straight too short even to squeeze a lane onto: it runs far past it (T-261).
+fn a_pit_lane_far_longer_than_its_straight_does_not_warn() {
     let mut editor = Editor::default();
     editor.set_field(0, "lengthM", json!(20.0), 0).unwrap();
-    editor.add_pit_lane(0, 1).unwrap();
-    let shape = editor.pit_shape().unwrap().unwrap();
-    assert!(
-        shape
-            .warnings
-            .iter()
-            .any(|w| matches!(w, PitWarning::ShortStraight { .. })),
-        "{:?}",
-        shape.warnings
-    );
-}
-
-#[test]
-fn a_pit_lane_on_a_long_straight_does_not_warn() {
-    let mut editor = Editor::default();
-    editor.set_field(0, "lengthM", json!(400.0), 0).unwrap();
     editor.add_pit_lane(0, 1).unwrap();
     let long = editor.pit_shape().unwrap().unwrap();
     assert!(
         !long
             .warnings
             .iter()
-            .any(|w| matches!(w, PitWarning::ShortStraight { .. })),
+            .any(|w| w.to_string().contains("long on a straight of only")),
         "{:?}",
         long.warnings
     );

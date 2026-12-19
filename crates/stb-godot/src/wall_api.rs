@@ -17,7 +17,7 @@ fn map(at: Vector2) -> [f64; 2] {
 }
 
 /// One wall as `{id, number, kind, label, side, offset, height, thickness, length,
-/// points, error}`.
+/// curve_points, points, error}`.
 fn wall_dict(v: WallView) -> VarDictionary {
     let mut d = VarDictionary::new();
     d.set("id", &GString::from(&v.id));
@@ -29,6 +29,7 @@ fn wall_dict(v: WallView) -> VarDictionary {
     d.set("height", v.height_m);
     d.set("thickness", v.thickness_m);
     d.set("length", v.length_m);
+    d.set("curve_points", &points(v.curve_points));
     d.set("points", &points(v.points));
     d.set("error", &GString::from(&v.error));
     d
@@ -133,6 +134,19 @@ impl TrackSession {
             d.set("anchor", Vector2::new(follow.anchor[0], follow.anchor[1]));
         }
         d
+    }
+
+    /// Adds a curve point to wall `id` where `at` lies on it. Returns "" or the reason.
+    #[func]
+    fn add_wall_point_at(&mut self, id: GString, at: Vector2) -> GString {
+        outcome(self.session.add_wall_point_at(&id.to_string(), map(at)))
+    }
+
+    /// Removes curve point `index` of wall `id`. Returns "" or the reason.
+    #[func]
+    fn remove_wall_point(&mut self, id: GString, index: i64) -> GString {
+        let index = usize::try_from(index).unwrap_or(usize::MAX);
+        outcome(self.session.remove_wall_point(&id.to_string(), index))
     }
 
     /// Changes wall `id`'s kind. Returns "" or the reason.
