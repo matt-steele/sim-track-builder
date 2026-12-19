@@ -14,6 +14,9 @@ pub struct RoadPoint {
 }
 
 /// A grid with the manifest values and lap facts needed to read it.
+///
+/// Build it only from a package that passed `check::road` (columns, rows and the file size
+/// agree, spacings and `length_m` are positive); on unchecked input it can panic.
 #[derive(Debug, Clone, Copy)]
 pub struct RoadSampler<'a> {
     /// The cells.

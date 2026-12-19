@@ -2,7 +2,7 @@
 
 **Done when:** docs/stbg/0.2.0 specifies the road heightfield and surface-id grid in track space (s along the racing line, t across it); stbg-check rejects a broken one (header, size, columns, coverage of the racing line, surface ids) with the field named; a grid built from a RoadSource reads back through the sampler (STBG-18)
 
-**Status:** in review (one PR)
+**Status:** merged (PR #500)
 
 ## What exists now
 

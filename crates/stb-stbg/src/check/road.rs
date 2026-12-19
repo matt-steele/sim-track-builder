@@ -24,10 +24,11 @@ pub fn check(manifest: &Manifest, files: &dyn PackageFiles) -> Vec<Finding> {
 /// Problems with the grid description itself.
 fn grid_problems(manifest: &Manifest, road: &RoadSurface) -> Vec<Finding> {
     // Spacings first: the other rules divide by them.
-    if road.along_spacing_m <= 0.0 || road.across_spacing_m <= 0.0 {
+    if road.along_spacing_m <= 0.0 || road.across_spacing_m <= 0.0 || manifest.track.length_m <= 0.0
+    {
         return vec![Finding::error(
             "road_surface",
-            "along_spacing_m and across_spacing_m must be positive",
+            "along_spacing_m, across_spacing_m and track.length_m must be positive",
         )];
     }
     let mut findings = Vec::new();
@@ -148,6 +149,10 @@ mod tests {
         let (mut manifest, files) = example_with_road();
         let road = manifest.road_surface.as_mut().expect("road");
         road.along_spacing_m = 0.0;
+        assert_eq!(check(&manifest, &files)[0].at, "road_surface");
+
+        let (mut manifest, files) = example_with_road();
+        manifest.track.length_m = 0.0;
         assert_eq!(check(&manifest, &files)[0].at, "road_surface");
 
         let (mut manifest, files) = example_with_road();
