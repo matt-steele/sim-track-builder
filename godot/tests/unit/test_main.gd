@@ -757,6 +757,7 @@ func test_the_polished_export_opens_and_says_when_it_cannot_run() -> void:
 	var tools: RefCounted = main.polish_runner.blender_runner.tools
 	tools.env = func(_name: String) -> String: return "/fake"
 	tools.file_exists = func(_path: String) -> bool: return true
+	main.blender_reader.version_probe = func(_path: String) -> String: return "Blender 5.2.6"
 	main.on_polish_requested(PolishRequest.new())
 	check(main.status_card.visible and main.status_card.label.text == PolishRequest.NO_FORMAT_TEXT, "no reason shown")
 

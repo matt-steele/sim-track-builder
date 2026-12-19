@@ -144,6 +144,16 @@ func test_changes_are_announced() -> void:
 	check(count[0] == 2, "two changes")
 
 
+func test_using_an_installer_twice_connects_it_once() -> void:
+	var reader := _reader()
+	reader.use_installer(reader.tools.installer)
+	reader.use_installer(reader.tools.installer)
+	var count := [0]
+	reader.changed.connect(func() -> void: count[0] += 1)
+	reader.tools.installer.progress.emit("x", 0.1)
+	check(count[0] == 1, "one connection")
+
+
 func test_install_and_cancel_go_to_the_installer() -> void:
 	var reader := _reader()
 	check(reader.install(), "started")

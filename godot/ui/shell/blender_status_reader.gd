@@ -26,12 +26,17 @@ var _fraction := 0.0
 ## Shares `installer` (the export pipeline's) so one download serves the strip and the run.
 func use_installer(installer: RefCounted) -> void:
 	tools.installer = installer
-	installer.progress.connect(_on_progress)
-	installer.finished.connect(_on_finished)
+	if not installer.progress.is_connected(_on_progress):
+		installer.progress.connect(_on_progress)
+	if not installer.finished.is_connected(_on_finished):
+		installer.finished.connect(_on_finished)
 
 
 ## Runs `path --version` and returns what it printed, or "" when it could not run.
 static func _real_probe(path: String) -> String:
+	# A program that is not there would make the engine print an error.
+	if not FileAccess.file_exists(path):
+		return ""
 	var output := []
 	var code := OS.execute(path, PackedStringArray(["--version"]), output, true)
 	return "" if code != OK or output.is_empty() else str(output[0])
