@@ -169,3 +169,90 @@ static func make_voxel_gi(half_extent: Vector3) -> VoxelGI:
 	gi.name = "VoxelGI"
 	gi.size = half_extent * 2.0
 	return gi
+
+
+## Terrain3D's class name, import slot order and node name.
+const TERRAIN3D_CLASS := "Terrain3D"
+const TERRAIN3D_SLOT_HEIGHT := 0
+const TERRAIN3D_SLOT_CONTROL := 1
+const TERRAIN3D_SLOT_COLOR := 2
+## Name given to terrain nodes.
+const TERRAIN_NODE_NAME := "Terrain"
+
+
+## Loads the image at `path` (PNG or EXR) unchanged, or returns null with the reason in `errors`.
+static func load_image(path: String, errors: Array[String]) -> Image:
+	if not FileAccess.file_exists(path):
+		errors.append("%s: file not found" % path)
+		return null
+	var image := Image.load_from_file(path)
+	if image == null or image.is_empty():
+		errors.append("%s: image could not be loaded" % path)
+		return null
+	return image
+
+
+## The first channel of `image` as float32 samples, row by row.
+static func image_floats(image: Image) -> PackedFloat32Array:
+	var copy := image.duplicate() as Image
+	copy.convert(Image.FORMAT_RF)
+	return copy.get_data().to_float32_array()
+
+
+## The image's pixels as RGBA8 bytes.
+static func image_rgba8(image: Image) -> PackedByteArray:
+	var copy := image.duplicate() as Image
+	copy.convert(Image.FORMAT_RGBA8)
+	return copy.get_data()
+
+
+## The image's first channel as one byte per pixel.
+static func image_bytes(image: Image) -> PackedByteArray:
+	var copy := image.duplicate() as Image
+	copy.convert(Image.FORMAT_R8)
+	return copy.get_data()
+
+
+## True when the Terrain3D extension is loaded in this engine.
+static func has_terrain3d() -> bool:
+	return ClassDB.class_exists(TERRAIN3D_CLASS)
+
+
+## A `Terrain3D` node filled from the maps, or null when the extension is missing. `heights`
+## are float32 samples, `control` the control words as bytes, `colours` RGBA8 bytes (empty
+## for none), all `width` x `rows`; `cell_size_m` is the vertex spacing and `origin` the scene
+## position of the first sample. Terrain3D keeps its data in world space and ignores its node's
+## transform, so the origin goes to the import and the node stays at zero.
+static func make_terrain3d(heights: PackedFloat32Array, control: PackedByteArray, colours: PackedByteArray, width: int, rows: int, cell_size_m: float, origin: Vector3) -> Node3D:
+	if not has_terrain3d():
+		return null
+	var terrain := ClassDB.instantiate(TERRAIN3D_CLASS) as Node3D
+	terrain.name = TERRAIN_NODE_NAME
+	terrain.set("vertex_spacing", cell_size_m)
+	# Terrain3D imports an array of images in height, control, colour order.
+	var images: Array[Image] = [null, null, null]
+	images[TERRAIN3D_SLOT_HEIGHT] = Image.create_from_data(width, rows, false, Image.FORMAT_RF, heights.to_byte_array())
+	images[TERRAIN3D_SLOT_CONTROL] = Image.create_from_data(width, rows, false, Image.FORMAT_RF, control)
+	if not colours.is_empty():
+		images[TERRAIN3D_SLOT_COLOR] = Image.create_from_data(width, rows, false, Image.FORMAT_RGBA8, colours)
+	terrain.get("data").call("import_images", images, origin, 0.0, 1.0)
+	return terrain
+
+
+## A collision-only stand-in for the terrain: a heightmap body whose first sample is at the
+## body's origin. Used when the Terrain3D extension is missing.
+static func make_heightmap_body(heights: PackedFloat32Array, width: int, rows: int, cell_size_m: float) -> StaticBody3D:
+	var shape := HeightMapShape3D.new()
+	shape.map_width = width
+	shape.map_depth = rows
+	shape.map_data = heights
+	var owner_shape := CollisionShape3D.new()
+	owner_shape.shape = shape
+	# The shape is centred on its body and one unit per sample; scale it to the cell size and
+	# shift it so sample (0, 0) lands on the body's origin.
+	owner_shape.scale = Vector3(cell_size_m, 1.0, cell_size_m)
+	owner_shape.position = Vector3((width - 1) * 0.5 * cell_size_m, 0.0, (rows - 1) * 0.5 * cell_size_m)
+	var body := StaticBody3D.new()
+	body.name = TERRAIN_NODE_NAME
+	body.add_child(owner_shape)
+	return body

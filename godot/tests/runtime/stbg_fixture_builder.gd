@@ -13,6 +13,15 @@ const VARIANT_SPECIES := "rock"
 const TEXTURE_SIZE := 4
 ## Half the side of the generated quad, in metres.
 const QUAD_HALF := 5.0
+## Terrain fixture: grid columns and rows, cell size, and the heights written (metres).
+const TERRAIN_COLUMNS := 4
+const TERRAIN_ROWS := 3
+const TERRAIN_CELL_M := 2.0
+const TERRAIN_BASE_HEIGHT := 10.0
+## Terrain fixture: the cell that is a hole, the blend written and the second slot's class.
+const TERRAIN_HOLE_CELL := 5
+const TERRAIN_BLEND := 128
+const TERRAIN_CLASSES: Array[String] = ["terrain", "grass"]
 ## Header bytes shared by both binary files, and their magics.
 const HEADER_BYTES := 16
 const FLOATS_PER_INSTANCE := 12
@@ -47,6 +56,7 @@ static func build_all(docs_root: String, out_dir: String) -> Array[String]:
 		# From 0.2.0 on, also exercise instances and level of detail.
 		if str(manifest["format_version"]) >= "0.2.0":
 			folders.append(write_package(with_instances(manifest), out_dir.path_join("instances_%s.stbg" % version)))
+			folders.append(write_package(with_terrain(manifest), out_dir.path_join("terrain_%s.stbg" % version)))
 	return folders
 
 
@@ -72,6 +82,46 @@ static func with_instances(manifest: Dictionary) -> Dictionary:
 	return variant
 
 
+## `manifest` plus a small terrain: a sloping height map, two material classes, a colour map
+## and a hole map, all `TERRAIN_COLUMNS` x `TERRAIN_ROWS`.
+static func with_terrain(manifest: Dictionary) -> Dictionary:
+	var variant: Dictionary = manifest.duplicate(true)
+	variant["terrain"] = {
+		"origin": [0.0, 0.0], "cell_size_m": TERRAIN_CELL_M, "size": [TERRAIN_COLUMNS, TERRAIN_ROWS],
+		"height": "maps/terrain_height.exr", "materials": TERRAIN_CLASSES.duplicate(),
+		"material_map": "maps/terrain_material.png", "color_map": "maps/terrain_color.png",
+		"hole_map": "maps/terrain_holes.png",
+	}
+	return variant
+
+
+## Writes the terrain maps `terrain` names into `folder`.
+static func write_terrain(terrain: Dictionary, folder: String) -> void:
+	var cells := TERRAIN_COLUMNS * TERRAIN_ROWS
+	# Heights rise one metre per column; slots alternate by column; one cell is a hole.
+	var heights := PackedFloat32Array()
+	var material := PackedByteArray()
+	var holes := PackedByteArray()
+	holes.resize(cells)
+	holes[TERRAIN_HOLE_CELL] = 255
+	for cell in range(cells):
+		heights.append(TERRAIN_BASE_HEIGHT + float(cell % TERRAIN_COLUMNS))
+		material.append_array(PackedByteArray([cell % 2, 1 - cell % 2, TERRAIN_BLEND, 255]))
+	_write_image(folder.path_join(terrain["height"]), Image.create_from_data(TERRAIN_COLUMNS, TERRAIN_ROWS, false, Image.FORMAT_RF, heights.to_byte_array()))
+	_write_image(folder.path_join(terrain["material_map"]), Image.create_from_data(TERRAIN_COLUMNS, TERRAIN_ROWS, false, Image.FORMAT_RGBA8, material))
+	_write_image(folder.path_join(terrain["color_map"]), Image.create_from_data(TERRAIN_COLUMNS, TERRAIN_ROWS, false, Image.FORMAT_RGBA8, material))
+	_write_image(folder.path_join(terrain["hole_map"]), Image.create_from_data(TERRAIN_COLUMNS, TERRAIN_ROWS, false, Image.FORMAT_R8, holes))
+
+
+## Saves `image` as PNG or EXR by `path`'s extension, making the folder first.
+static func _write_image(path: String, image: Image) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if path.ends_with(".exr"):
+		image.save_exr(path, false)
+	else:
+		image.save_png(path)
+
+
 ## Writes `manifest.json` and every file it names into the new folder `folder`; returns it.
 static func write_package(manifest: Dictionary, folder: String) -> String:
 	DirAccess.make_dir_recursive_absolute(folder)
@@ -86,6 +136,8 @@ static func write_package(manifest: Dictionary, folder: String) -> String:
 		_write_glb(folder.path_join(mesh["file"]), mesh["materials"].keys())
 	for set: Dictionary in manifest["instances"]:
 		_write_bytes(folder.path_join(set["file"]), instance_buffer(int(set["count"])))
+	if manifest.get("terrain") != null:
+		write_terrain(manifest["terrain"], folder)
 	if manifest.has("road_surface"):
 		var grid: Dictionary = manifest["road_surface"]
 		var bytes := road_buffer(int(grid["columns"]), int(grid["rows"]))
