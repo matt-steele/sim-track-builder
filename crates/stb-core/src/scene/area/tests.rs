@@ -190,3 +190,34 @@ fn grass_triangles_take_the_land_surface_they_are_asked_for() {
     assert!(!nodes.is_empty());
     assert!(nodes.iter().all(|n| n.name.contains("TARMAC")));
 }
+
+#[test]
+fn only_grass_land_casts_shadows() {
+    // Grass land blocks the sun behind a hill; flat gravel stays off to avoid acne.
+    for (kind, expected) in [
+        (SurfaceKind::Grass, LAND_CASTS_SHADOWS),
+        (SurfaceKind::Gravel, false),
+    ] {
+        let mesh = ground(20.0, 20.0, kind);
+        let nodes = mesh_nodes(
+            &mesh,
+            &|_| 0,
+            &crate::mesh::PlanFrame {
+                min_x: 0.0,
+                min_z: 0.0,
+                size_m: 100.0,
+            },
+            60_000,
+            &mut 0,
+            &mut HashMap::new(),
+            Surface::Grass,
+        );
+        assert!(!nodes.is_empty());
+        for node in &nodes {
+            let NodeKind::Mesh(m) = &node.kind else {
+                panic!("not a mesh")
+            };
+            assert_eq!(m.cast_shadows, expected);
+        }
+    }
+}
