@@ -110,3 +110,17 @@ fn a_wall_is_one_undo_step_and_handle_ids_name_ends_then_points() {
     assert_eq!(free_handle("f1", 2, 3), "f1/p2");
     assert_eq!(id, "f1");
 }
+
+#[test]
+fn an_unknown_wall_takes_no_point_and_a_road_curve_point_competes_for_the_pick() {
+    let (mut s, id) = with_walls();
+    assert!(s.add_free_wall_point_at("f9", [0.0, 0.0]).is_err());
+    // A road wall's curve point and a map wall's point on the same spot: the nearer wins.
+    let road_id = s.walls()[0].id.clone();
+    let middle = road_point(&s, 100.0, 12.0);
+    s.add_wall_point_at(&road_id, middle).unwrap();
+    s.move_wall_handle(&format!("{id}/start"), [middle[0] + 1.5, middle[1]])
+        .unwrap();
+    let picked = s.wall_handle_at(middle, 3.0).unwrap();
+    assert!(picked.starts_with(&road_id), "{picked}");
+}
