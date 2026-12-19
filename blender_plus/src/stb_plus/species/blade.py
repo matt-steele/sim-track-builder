@@ -27,6 +27,8 @@ BLADE_SEGMENTS = (5, 2)
 """Segments of the blade's LOD chain, best first."""
 CYLINDER_BEHIND = 1.0
 """How far behind the strip the cylinder's axis runs, in half widths."""
+ACROSS = np.array([1.0, 0.0, 0.0])
+"""The direction across the blade (its width runs along x)."""
 MIN_SEGMENTS = 1
 """A blade needs at least one segment (a triangle strip of two triangles)."""
 
@@ -62,12 +64,12 @@ def grass_blade(segments: int, tile_u: float = 1.0) -> Shape:
     centre = np.stack([np.zeros_like(heights), heights * BLADE_HEIGHT_M,
                        heights**2 * BLADE_LEAN_M], axis=1)  # fmt: skip
     half = BLADE_HALF_WIDTH_M * (1.0 - heights)
-    left, right = centre - [1, 0, 0] * half[:, None], centre + [1, 0, 0] * half[:, None]
+    left, right = centre - ACROSS * half[:, None], centre + ACROSS * half[:, None]
     front = np.concatenate([left, right])
     # Step 2: the cylinder's axis runs along the centre line, set behind the strip.
     tangent = np.gradient(centre, axis=0)
     tangent /= np.linalg.norm(tangent, axis=1, keepdims=True)
-    behind = np.cross(tangent, [1.0, 0.0, 0.0])
+    behind = np.cross(tangent, ACROSS)
     behind /= np.linalg.norm(behind, axis=1, keepdims=True)
     axis = np.tile(centre - behind * CYLINDER_BEHIND * BLADE_HALF_WIDTH_M, (2, 1))
     normals = cylinder_normals(front, axis, np.tile(tangent, (2, 1)))
