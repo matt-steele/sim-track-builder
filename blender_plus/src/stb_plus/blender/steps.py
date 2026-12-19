@@ -221,7 +221,7 @@ def _game(state: BuildState) -> None:
     applied = apply_overrides(models, values.get("overrides", []), surface_keys(values["package"]))
     values["override_report"] = applied.as_dict()
     values["override_problems"] = [*values.get("override_problems", []), *applied.problems]
-    realise_game(applied.models)
+    realise_game(applied.models, surface_keys(values["package"]))
 
 
 def _save(state: BuildState) -> None:
