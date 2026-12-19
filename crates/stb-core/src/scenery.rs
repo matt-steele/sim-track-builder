@@ -10,6 +10,7 @@
 
 pub mod autoplace;
 mod band;
+pub mod custom;
 mod glyphs;
 mod keepout;
 mod mesh;
