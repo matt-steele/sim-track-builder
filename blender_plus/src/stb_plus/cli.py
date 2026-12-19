@@ -7,6 +7,7 @@
         [--terrain ARTEFACT_DIR | --no-terrain]
     stb-plus ingest DOCUMENT.json [--cache DIR] [--spacing M] [--margin M]
     stb-plus compat TRACK_FOLDER_OR_ZIP [--profile ID ...] [--profiles DIR]
+    stb-plus species OUT_DIR [--grid N] [--cell-px N]
 
 Exit codes: 0 pass, 1 the input failed a check, 2 the command could not run.
 """
@@ -37,6 +38,7 @@ from stb_plus.ingest import (
     run_ingest,
     summary,
 )
+from stb_plus.species import DEFAULT_CELL_PX, DEFAULT_GRID, AtlasSpec, build_library
 
 EXIT_OK, EXIT_FAILED, EXIT_ERROR = 0, 1, 2
 """Process exit codes."""
@@ -77,6 +79,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     compat.add_argument("--profiles", type=Path, default=PROFILES_DIR)
     add_ingest(commands)
+    add_species(commands)
     return parser
 
 
@@ -89,6 +92,14 @@ def add_ingest(commands: argparse._SubParsersAction) -> None:  # type: ignore[ty
     ingest.add_argument("--margin", type=float, default=DEFAULT_MARGIN_M, help="metres")
 
 
+def add_species(commands: argparse._SubParsersAction) -> None:  # type: ignore[type-arg]
+    """Adds the `species` subcommand to `commands`."""
+    species = commands.add_parser("species", help="bake vegetation LOD chains and impostor atlases")
+    species.add_argument("out", type=Path, help="new folder for the library")
+    species.add_argument("--grid", type=int, default=DEFAULT_GRID, help="atlas cells per side")
+    species.add_argument("--cell-px", type=int, default=DEFAULT_CELL_PX, help="pixels per cell")
+
+
 def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
     """Runs the command in `argv` (default: the process arguments), writing to `out`."""
     args = build_parser().parse_args(argv)
@@ -99,8 +110,8 @@ def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
             return run_export(args, out)
         if args.command == "ingest":
             return run_ingest_command(args, out, HttpFetcher())
-        if args.command == "compat":
-            return run_compat(args, out)
+        if args.command in SIMPLE_COMMANDS:
+            return SIMPLE_COMMANDS[args.command](args, out)
         return run_inspect(args.package, out)
     except (OSError, ValueError) as error:
         # PinError, FormatError, PackageError, SourceError and IniError are ValueErrors.
@@ -183,6 +194,16 @@ def run_compat(args: argparse.Namespace, out: TextIO) -> int:
     return EXIT_FAILED if any(f.severity == ERROR for f in findings) else EXIT_OK
 
 
+def run_species(args: argparse.Namespace, out: TextIO) -> int:
+    """Bakes the species library into `args.out`; prints one line per species."""
+    spec = AtlasSpec(grid=args.grid, cell_px=args.cell_px)
+    for item in build_library(args.out, spec):
+        out.write(
+            f"{item.id}: {len(item.lods)} meshes, impostor {item.impostor_from_m is not None}\n"
+        )
+    return EXIT_OK
+
+
 def run_ingest_command(args: argparse.Namespace, out: TextIO, fetcher: Fetcher) -> int:
     """Runs the ingest stage for `args.document` through `fetcher`; prints its summary.
 
@@ -194,3 +215,7 @@ def run_ingest_command(args: argparse.Namespace, out: TextIO, fetcher: Fetcher) 
     result = run_ingest(document, ArtefactCache(args.cache), fetcher, options)
     out.write("".join(f"{line}\n" for line in summary(result)))
     return EXIT_OK
+
+
+SIMPLE_COMMANDS = {"compat": run_compat, "species": run_species}
+"""Commands that take only the parsed arguments and the output stream, by name."""
