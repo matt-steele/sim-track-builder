@@ -103,3 +103,69 @@ static func make_collision_body(mesh: Mesh, surface_id: String) -> StaticBody3D:
 	body.add_child(shape)
 	body.set_meta("surface", surface_id)
 	return body
+
+
+## Sky colours for the procedural sky (linear RGB), tuned to read as a clear day.
+const SKY_TOP := Color(0.25, 0.45, 0.8)
+const SKY_HORIZON := Color(0.65, 0.75, 0.85)
+const GROUND_HORIZON := Color(0.55, 0.55, 0.5)
+## Ambient light taken from the sky, at full strength.
+const AMBIENT_ENERGY := 1.0
+## Name `RenderingServer` gives the Forward+ renderer.
+const RENDERER_FORWARD_PLUS := "forward_plus"
+
+
+## An `Environment` for the manifest's look: a procedural sky or the HDR panorama
+## `hdri` (null for procedural), exponential fog of `fog_density` in `fog_colour` (0 for
+## none), tone mapping scaled by `exposure_ev` stops, and SDFGI when `use_sdfgi`.
+static func make_environment(hdri: Texture2D, fog_density: float, fog_colour: Color, exposure_ev: float, use_sdfgi: bool) -> Environment:
+	var environment := Environment.new()
+	# The sky: a panorama when one was given, otherwise computed from the sun light.
+	var sky := Sky.new()
+	if hdri != null:
+		var panorama := PanoramaSkyMaterial.new()
+		panorama.panorama = hdri
+		sky.sky_material = panorama
+	else:
+		var procedural := ProceduralSkyMaterial.new()
+		procedural.sky_top_color = SKY_TOP
+		procedural.sky_horizon_color = SKY_HORIZON
+		procedural.ground_horizon_color = GROUND_HORIZON
+		procedural.ground_bottom_color = GROUND_HORIZON
+		sky.sky_material = procedural
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	# Light the scene from the sky.
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_energy = AMBIENT_ENERGY
+	# Filmic tone mapping; exposure compensation of N stops multiplies the scene by 2^N.
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_exposure = pow(2.0, exposure_ev)
+	# Fog, only when the package asks for some.
+	environment.fog_enabled = fog_density > 0.0
+	environment.fog_density = fog_density
+	environment.fog_light_color = fog_colour
+	# SDFGI exists only in the Forward+ renderer; elsewhere the scene is lit without it.
+	environment.sdfgi_enabled = use_sdfgi and supports_sdfgi()
+	return environment
+
+
+## True when the running renderer can draw SDFGI (Forward+ only).
+static func supports_sdfgi() -> bool:
+	return RenderingServer.get_current_rendering_method() == RENDERER_FORWARD_PLUS
+
+
+## A shadow-casting sun light named `Sun`.
+static func make_sun() -> DirectionalLight3D:
+	var sun := DirectionalLight3D.new()
+	sun.name = "Sun"
+	sun.shadow_enabled = true
+	return sun
+
+
+## A `VoxelGI` covering the box of half-size `half_extent` metres, for voxel GI mode.
+static func make_voxel_gi(half_extent: Vector3) -> VoxelGI:
+	var gi := VoxelGI.new()
+	gi.name = "VoxelGI"
+	gi.size = half_extent * 2.0
+	return gi

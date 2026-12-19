@@ -3,6 +3,7 @@
 ## (STBG-FR-15). Features layer.
 extends RefCounted
 
+const LightingFeature := preload("res://addons/stbg_runtime/features/lighting_feature.gd")
 const InstanceFeature := preload("res://addons/stbg_runtime/features/instance_feature.gd")
 const MaterialLibrary := preload("res://addons/stbg_runtime/features/material_library.gd")
 const MeshFeature := preload("res://addons/stbg_runtime/features/mesh_feature.gd")
@@ -20,6 +21,7 @@ static func build(manifest: Dictionary, folder: String, world_origin: RefCounted
 	var materials := MaterialLibrary.build(manifest, folder, errors)
 	var counts := MeshFeature.add_all(manifest, folder, chunks, materials, errors)
 	var drawn := InstanceFeature.add_all(manifest, folder, chunks, errors)
+	LightingFeature.add(manifest, folder, root, errors)
 	var stats := {"chunks": chunks.size(), "meshes": counts["meshes"], "bodies": counts["bodies"], "instances": drawn}
 	return {"root": root, "errors": errors, "stats": stats}
 
