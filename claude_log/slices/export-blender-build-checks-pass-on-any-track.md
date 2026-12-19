@@ -2,7 +2,7 @@
 
 **Done when:** The Blender build of a track with a pit lane, a spur and ribbed kerbs passes its road-fit, coverage and kerb checks, keeping the editor's surface with a warning wherever polished road or kerbs cannot cover it
 
-**Status:** merged (PR #N)
+**Status:** merged (PR #490)
 
 ## What exists now
 
