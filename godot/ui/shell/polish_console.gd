@@ -1,9 +1,12 @@
 ## The export console: a window that shows the polished export's log live (the editor's own
 ## steps and everything Blender prints), with Copy, Save and Clear. It is opened by File >
-## Export console and when an export starts, and stays open after a failure.
-extends Window
+## Export console and when an export starts, and stays open after a failure. It is an
+## AcceptDialog so it takes the app's dialog look (TP-152); it is not modal, so the editor
+## (and File > Cancel export) stays usable while the log is open.
+extends AcceptDialog
 
 const PolishConsoleLog := preload("res://ui/shell/polish_console_log.gd")
+const EditorTheme := preload("res://ui/editor_theme.gd")
 
 ## Window title.
 const TITLE_TEXT := "Export console"
@@ -12,12 +15,18 @@ const COPY_TEXT := "Copy"
 const SAVE_TEXT := "Save..."
 const CLEAR_TEXT := "Clear"
 const CLOSE_TEXT := "Close"
+## Short line above the log saying what it shows.
+const CAPTION_TEXT := "What the editor and Blender printed during the export, newest last."
+## Font names tried for the log text, in order, then the engine's own monospace.
+const LOG_FONTS: PackedStringArray = ["Cascadia Mono", "Menlo", "Consolas", "DejaVu Sans Mono", "monospace"]
+## Log text size, pixels.
+const LOG_FONT_SIZE := 13
 ## File dialog filter and the suggested file name.
 const SAVE_FILTER := "*.txt ; Text file"
 const SAVE_NAME := "export-log.txt"
-## Window size and margin, pixels.
+## Window size and the smallest the log area may shrink to, pixels.
 const SIZE := Vector2i(900, 520)
-const MARGIN := 8
+const VIEW_MIN := Vector2(600, 300)
 ## Largest share of the screen the window may take.
 const MAX_WINDOW_SHARE := 0.9
 
@@ -29,32 +38,36 @@ var view := TextEdit.new()
 var copy_button := Button.new()
 var save_button := Button.new()
 var clear_button := Button.new()
-var close_button := Button.new()
 ## Chooses where to save the log.
 var save_dialog := FileDialog.new()
 
 
 func _init() -> void:
+	# Step 1: the window takes the app's dialog look and stays out of the editor's way.
 	title = TITLE_TEXT
 	size = SIZE
 	visible = false
+	exclusive = false
+	theme_type_variation = EditorTheme.GLOBAL_DIALOG_VARIATION
+	ok_button_text = CLOSE_TEXT
 	close_requested.connect(hide)
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, MARGIN)
+	# Step 2: caption, log and the action row, spaced like the other dialogs.
 	var column := VBoxContainer.new()
-	view.editable = false
-	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", EditorTheme.SPACING_FIELD)
+	var caption := Label.new()
+	caption.text = CAPTION_TEXT
+	caption.add_theme_color_override("font_color", EditorTheme.COLOUR_TEXT_MUTED)
+	column.add_child(caption)
+	_style_view()
 	column.add_child(view)
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", EditorTheme.LIST_SEPARATION)
 	_add_button(row, copy_button, COPY_TEXT, copy_all)
+	copy_button.theme_type_variation = EditorTheme.PRIMARY_VARIATION
 	_add_button(row, save_button, SAVE_TEXT, save_dialog.popup_centered_ratio)
 	_add_button(row, clear_button, CLEAR_TEXT, clear)
-	_add_button(row, close_button, CLOSE_TEXT, hide)
 	column.add_child(row)
-	margin.add_child(column)
-	add_child(margin)
+	add_child(column)
 	save_dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE
 	save_dialog.access = FileDialog.ACCESS_FILESYSTEM
 	save_dialog.add_filter(SAVE_FILTER)
@@ -98,6 +111,19 @@ func save_to(path: String) -> bool:
 func clear() -> void:
 	log.clear()
 	view.text = ""
+
+
+## Makes the log read as a log: read-only, monospace, wrapped, on the control colour.
+func _style_view() -> void:
+	view.editable = false
+	view.custom_minimum_size = VIEW_MIN
+	view.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var font := SystemFont.new()
+	font.font_names = LOG_FONTS
+	view.add_theme_font_override("font", font)
+	view.add_theme_font_size_override("font_size", LOG_FONT_SIZE)
+	view.add_theme_color_override("font_readonly_color", EditorTheme.COLOUR_TEXT)
 
 
 ## Adds one button to `row`.

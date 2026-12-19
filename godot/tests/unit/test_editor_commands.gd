@@ -14,7 +14,7 @@ func test_build_lists_the_menus_in_order() -> void:
 	var main := _main()
 	var menus: PackedStringArray = main.commands.menus()
 	check(menus[0] == EditorCommands.FILE and menus[1] == EditorCommands.EDIT and menus[menus.size() - 1] == EditorCommands.HELP, "menus %s" % menus)
-	for id in ["new", "open", "save", "save_as", "export", "export_again", "export_console", "track_details", "preferences", "quit", "undo", "redo", "delete", "fit", "about", "getting_started"]:
+	for id in ["new", "open", "save", "save_as", "export", "export_again", "quick_export", "export_console", "track_details", "preferences", "quit", "undo", "redo", "delete", "fit", "about", "getting_started"]:
 		check(main.commands.find(id) != null, "missing " + id)
 	check(main.commands.find("export").label == "Export..." and main.commands.find("export").key == KEY_E, "export entry")
 	var again: RefCounted = main.commands.find("export_again")
