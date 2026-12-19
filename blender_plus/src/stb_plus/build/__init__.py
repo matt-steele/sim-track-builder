@@ -70,6 +70,7 @@ from stb_plus.build.kn5_props import with_props
 from stb_plus.build.kn5_road import ROAD_GROUP, bounding_sphere, chunk_node_name, road_group
 from stb_plus.build.kn5_scatter import scatter_licences, with_scatter
 from stb_plus.build.kn5_terrain import TERRAIN_GROUP, with_terrain
+from stb_plus.build.line_frames import LineFrames, racing_line_frames
 from stb_plus.build.output_check import output_problems
 from stb_plus.build.package_compose import (
     ComposedPackage,
@@ -121,6 +122,7 @@ from stb_plus.build.terrain_plan import (
     terrain_objects,
     terrain_sources,
 )
+from stb_plus.build.track_uvs import TRACK_SPACE_UV, chunk_track_uvs
 from stb_plus.build.wear_loads import racing_loads
 
 __all__ = [
@@ -145,6 +147,7 @@ __all__ = [
     "SWEPT_CONTRACT",
     "SWEPT_OUTPUTS",
     "TERRAIN_GROUP",
+    "TRACK_SPACE_UV",
     "BarrierFrame",
     "BuildChoices",
     "BuildPlan",
@@ -159,6 +162,7 @@ __all__ = [
     "GroundExtras",
     "KerbFrame",
     "KerbRead",
+    "LineFrames",
     "MeshData",
     "PhysicsMesh",
     "PlacedRead",
@@ -178,6 +182,7 @@ __all__ = [
     "chosen_document",
     "chunk_node_name",
     "chunk_rows",
+    "chunk_track_uvs",
     "compose_package",
     "conform",
     "contract_differences",
@@ -206,6 +211,7 @@ __all__ = [
     "prepare_terrain",
     "props_look",
     "props_objects",
+    "racing_line_frames",
     "racing_loads",
     "remove_earlier_export",
     "replaced_meshes",

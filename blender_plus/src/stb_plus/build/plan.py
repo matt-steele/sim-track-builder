@@ -22,6 +22,7 @@ from stb_plus.build.kerb_composite import with_editor_kerbs
 from stb_plus.build.kn5_marks import MarksSplit, marks_split
 from stb_plus.build.kn5_road import chunk_node_name
 from stb_plus.build.kn5_runoff import runoff_areas
+from stb_plus.build.line_frames import LineFrames
 from stb_plus.build.markings import Markings, road_markings
 from stb_plus.build.physics import (
     PhysicsMesh,
@@ -84,7 +85,8 @@ class BuildPlan:
     `markings` are the road's painted lines; `marks` the editor's MARKS meshes they
     replace (hidden) and those meshes' off-road parts (kept). `service` holds the
     service roads, which `runoff` draws as one more surface. `loads` are the editor's
-    measured g-loads along the racing line (None: the wear estimates them).
+    measured g-loads along the racing line (None: the wear estimates them). `frames` are the
+    racing line's frames on the finished road (None until the build step lays them).
     """
 
     road: list[MeshData]
@@ -103,6 +105,7 @@ class BuildPlan:
     markings: Markings | None = None
     marks: MarksSplit | None = None
     loads: LoadField | None = None
+    frames: LineFrames | None = None
     service: ServiceBuild | None = None
 
 
