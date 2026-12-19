@@ -2,7 +2,7 @@
 
 **Done when:** the polished export lays flat cut-out pebbles, twigs, flakes and dry tufts on the ground round every stamped rock, plant, prop and barrier (ksPerPixelAT_NM, one atlas and baked normal, fading at the preset's distance), within AC1 stock shaders and the preset budgets
 
-**Status:** in progress (PR open): write "merged" in the slice's last PR, so no docs PR follows the merge
+**Status:** merged (PR #521): write "merged" in the slice's last PR, so no docs PR follows the merge
 
 ## What exists now
 
