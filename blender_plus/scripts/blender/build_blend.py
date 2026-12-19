@@ -57,6 +57,7 @@ def build(args: argparse.Namespace, progress: "ProgressFile | None") -> int:  # 
     from stb_plus.blender import BuildOptions, build_runner  # noqa: PLC0415  why: SRC on path
     from stb_plus.cli_choices import choices_from  # noqa: PLC0415  why: needs SRC on the path
     from stb_plus.panel.progress_file import run_with_progress  # noqa: PLC0415  why: SRC
+    from stb_plus.panel.report_summary import failure_summary  # noqa: PLC0415  why: SRC
 
     try:
         from stb_plus.blender.runtime import running_version  # noqa: PLC0415  why: SRC on path
@@ -86,7 +87,7 @@ def build(args: argparse.Namespace, progress: "ProgressFile | None") -> int:  # 
         if report["passed"]:
             progress.done(f"{args.output.stem}.report.json")
         else:
-            progress.failed("the build's checks failed; see the report")
+            progress.failed(failure_summary(report, f"{args.output.stem}.report.json"))
     return EXIT_OK if report["passed"] else EXIT_FAILED
 
 
