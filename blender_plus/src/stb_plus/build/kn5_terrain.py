@@ -32,6 +32,11 @@ SECTORS = 8
 TANGENT_COLUMNS = slice(8, 11)
 """Columns of a kn5 vertex holding its tangent."""
 
+TERRAIN_CASTS_SHADOWS = True
+"""Whether terrain meshes cast shadows. AC's shadow map only holds meshes flagged to cast,
+so a hill that does not cast lets the sun shine through it onto whatever stands behind it
+(trees on a ridge throw shadows across the ground in front of the hill at low sun)."""
+
 
 def terrain_vertices(part: TerrainPart) -> np.ndarray:
     """Full kn5 vertices (n, 11) of the whole terrain, seam normals from the physics."""
@@ -54,11 +59,6 @@ def sector_of(part: TerrainPart) -> np.ndarray:
     middle = build.positions[build.triangles].mean(axis=1)
     angle = np.arctan2(-middle[:, 2] - centre[1], middle[:, 0] - centre[0])
     return np.asarray(((angle + np.pi) / (2.0 * np.pi) * SECTORS).astype(np.int64) % SECTORS)
-
-TERRAIN_CASTS_SHADOWS = True
-"""Whether terrain meshes cast shadows. AC's shadow map only holds meshes flagged to cast,
-so a hill that does not cast lets the sun shine through it onto whatever stands behind it
-(trees on a ridge throw shadows across the ground in front of the hill at low sun)."""
 
 
 def terrain_group(part: TerrainPart, material_id: int, name: str = TERRAIN_GROUP) -> Node:

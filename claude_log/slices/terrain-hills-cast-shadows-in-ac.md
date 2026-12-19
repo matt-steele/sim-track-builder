@@ -2,7 +2,7 @@
 
 **Done when:** Exported terrain meshes are flagged to cast shadows, so at low sun a hill blocks the sun from objects behind it (Matt confirms in AC).
 
-**Status:** merged (PR pending number); awaiting Matt's AC check
+**Status:** merged (PR #519); awaiting Matt's AC check
 
 ## What exists now
 
