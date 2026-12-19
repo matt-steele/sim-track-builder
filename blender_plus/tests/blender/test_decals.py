@@ -8,9 +8,9 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import bpy
+
 from decal_builders import footprints
 from scatter_site import site
-
 from stb_plus.blender import decals
 from stb_plus.decals import decal_dressing
 from stb_plus.scatter import ScatterBuild, load_scatter_pack

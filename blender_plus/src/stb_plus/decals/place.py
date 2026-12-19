@@ -65,7 +65,7 @@ def footprint_cells(points: np.ndarray, cell_m: float) -> np.ndarray:
     if not len(points):
         return np.zeros((0, 2))
     cells = np.unique(np.floor(np.asarray(points) / cell_m).astype(np.int64), axis=0)
-    return (cells + 0.5) * cell_m
+    return np.asarray((cells + 0.5) * cell_m)
 
 
 def kind_decals(
