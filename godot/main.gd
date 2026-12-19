@@ -488,6 +488,9 @@ func show_notice(message: String) -> void:
 func show_status(message: String, is_error: bool) -> void:
 	# Messages from the core are metric; show them in the user's units.
 	status_card.show_message(Units.convert_text(message), is_error)
+	# Every status message also goes to the console, so it shows the status at all times.
+	if not message.is_empty():
+		polish_console.add(message)
 
 
 ## Refreshes every panel and the view from the session.

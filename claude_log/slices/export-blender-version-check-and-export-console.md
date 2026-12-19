@@ -2,7 +2,7 @@
 
 **Done when:** A polished export on the wrong Blender series is refused with a clear message, and every failure and Blender's live log are readable in an Export console that stays open
 
-**Status:** merged (this PR)
+**Status:** merged (PR #480)
 
 ## What exists now
 
@@ -12,4 +12,4 @@
 
 ## Follow-ups
 
-- <Anything left open, or "None".>
+- Follow-up: a Preferences option for the console font size and a filter for errors only.

@@ -796,6 +796,15 @@ func test_the_export_console_shows_the_polished_exports_log() -> void:
 	main.polish_console.hide()
 
 
+func test_every_status_message_is_also_in_the_console() -> void:
+	var main := _main()
+	main.show_status("Saved it", false)
+	check(main.polish_console.log.text().contains("Saved it"), "status in console")
+	var before: int = main.polish_console.log.lines.size()
+	main.show_status("", false)
+	check(main.polish_console.log.lines.size() == before, "clearing adds nothing")
+
+
 func test_dialogs_open() -> void:
 	var main := _main()
 	main.show_export_settings()
