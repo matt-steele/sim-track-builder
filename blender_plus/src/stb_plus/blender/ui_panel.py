@@ -1,8 +1,9 @@
 """The Track Polish panel (3D view sidebar, N key) and its buttons.
 
-Three parts, top to bottom: the editor export (pick the document; the package and
-output fill in), the choices (region, preset, stages), and the build
-(Build, the steps with their state, the failure or the report, Export to AC).
+Four parts, top to bottom: the editor export (pick the document; the package and
+output fill in), the choices (region, preset, stages), the build (Build, the steps with
+their state, the failure or the report, Export to AC), and the hand edits (Protect an
+edit so a rebuild keeps it, Bake and export the scene as edited).
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ from pathlib import Path
 
 import bpy
 
-from stb_plus.blender import ui_run
+from stb_plus.blender import overrides, ui_run
 from stb_plus.blender.ui_props import (
     BAKE_STAGE,
     PROPERTY,
@@ -19,7 +20,7 @@ from stb_plus.blender.ui_props import (
     build_inputs,
     stage_ids,
 )
-from stb_plus.panel import DONE, FAILED, RUNNING, SKIPPED, missing_inputs, wrapped
+from stb_plus.panel import DONE, FAILED, RUNNING, SKIPPED, RecordError, missing_inputs, wrapped
 
 CATEGORY = "Track Polish"
 """The sidebar tab."""
@@ -75,6 +76,54 @@ class ExportOperator(bpy.types.Operator):
         """Runs the export step."""
         ui_run.resume_export()
         return {"FINISHED"}
+
+
+class BakeExportOperator(bpy.types.Operator):
+    """Bake and export the scene as edited (the hand edits applied), without building it again."""
+
+    bl_idname = "track_polish.bake_export"
+    bl_label = "Bake and export"
+
+    @classmethod
+    def poll(cls, _context: bpy.types.Context) -> bool:
+        """Only when no build is running."""
+        run = ui_run.current()
+        return run is None or not run.active
+
+    def execute(self, _context: bpy.types.Context) -> set[str]:
+        """Starts phases 4 and 5 on the open scene, or reports why it cannot."""
+        try:
+            ui_run.start_edited()
+        except (RecordError, RuntimeError) as error:
+            self.report({"ERROR"}, str(error))
+            return {"CANCELLED"}
+        return {"FINISHED"}
+
+
+class ProtectOperator(bpy.types.Operator):
+    """Copy the selected Game objects into the protected collection, to edit there."""
+
+    bl_idname = "track_polish.protect"
+    bl_label = "Protect selected for editing"
+
+    @classmethod
+    def poll(cls, context: bpy.types.Context) -> bool:
+        """Only with something selected."""
+        return bool(context.selected_objects)
+
+    def execute(self, context: bpy.types.Context) -> set[str]:
+        """Makes a protected copy of each selected object that can have one."""
+        made, refused = 0, []
+        for obj in list(context.selected_objects):
+            try:
+                overrides.protect(obj)
+                made += 1
+            except ValueError as error:
+                refused.append(str(error))
+        if refused:
+            self.report({"WARNING"}, " ".join(refused))
+        self.report({"INFO"}, f"{made} protected: edit the copies, then Bake and export")
+        return {"FINISHED" if made else "CANCELLED"}
 
 
 class StopOperator(bpy.types.Operator):
@@ -179,6 +228,28 @@ class BuildPanel(bpy.types.Panel):
         _draw_steps(layout.box(), run)
 
 
+class EditsPanel(bpy.types.Panel):
+    """4. Hand edits that a rebuild keeps."""
+
+    bl_idname = "TRACKPOLISH_PT_edits"
+    bl_label = "4. Hand edits"
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = CATEGORY
+
+    def draw(self, _context: bpy.types.Context) -> None:
+        """The two buttons, and the protected edits the file holds."""
+        layout = self.layout
+        layout.operator(ProtectOperator.bl_idname, icon="LOCKED")
+        layout.operator(BakeExportOperator.bl_idname, icon="EXPORT")
+        found = bpy.data.collections.get(overrides.COLLECTION)
+        edits = [o for o in found.objects if overrides.FILE_KEY in o] if found else []
+        box = layout.box()
+        box.label(text=f"{len(edits)} protected edit(s)" if edits else "No protected edits yet")
+        for obj in edits:
+            box.label(text=f"{obj[overrides.NODE_KEY]}", icon="MESH_DATA")
+
+
 def _headline(run: ui_run.PanelRun) -> str:
     """One line on where the build stands."""
     upcoming = run.runner.upcoming
@@ -226,11 +297,14 @@ def _draw_outcome(layout: bpy.types.UILayout, run: ui_run.PanelRun) -> None:
 CLASSES = (
     BuildOperator,
     ExportOperator,
+    BakeExportOperator,
+    ProtectOperator,
     StopOperator,
     OpenOutputOperator,
     CopyCommandOperator,
     ExportPanel,
     ChoicesPanel,
     BuildPanel,
+    EditsPanel,
 )
 """Every operator and panel, in registration order."""

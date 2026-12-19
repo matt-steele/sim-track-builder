@@ -41,6 +41,8 @@ class ComposedPackage:
     """Texture bytes the trim saved."""
     meshes: list[PhysicsMesh]
     """The source package's physics meshes."""
+    overridden: frozenset[str] = frozenset()
+    """Names of the graphics nodes a hand edit replaced (exempt from the unchanged check)."""
 
     def with_models(self, models: list[tuple[str, Kn5]]) -> ComposedPackage:
         """The package with its models replaced by (file, kn5) pairs, such as the scene's.

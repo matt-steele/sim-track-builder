@@ -52,6 +52,8 @@ class BuildOptions:
     """Region, preset and stages left out (`build.BuildChoices`)."""
     keep_ui: bool = False
     """Empty the open file instead of loading factory settings (the panel keeps its UI)."""
+    from_blend: bool = False
+    """Bake and export the open scene as edited, instead of building it again."""
 
 
 def dressing_meshes(plan: BuildPlan) -> dict[str, int]:
