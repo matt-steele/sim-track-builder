@@ -12,6 +12,8 @@ const NOON_H := 12.0
 const HOURS_PER_DAY := 24.0
 ## Full turn, for the afternoon azimuth.
 const FULL_TURN_DEG := 360.0
+## Below this the sun is at the zenith or nadir and has no azimuth.
+const MIN_DENOMINATOR := 0.000001
 
 
 ## Returns `{"elevation_deg": float, "azimuth_deg": float}` for `hour` (hours from midnight,
@@ -26,7 +28,7 @@ static func at(hour: float, latitude_deg: float) -> Dictionary:
 	# Azimuth from the angle at the pole: cos(az) = -sin(elevation) sin(lat) / (cos(el) cos(lat)).
 	var denominator := cos(elevation) * cos(latitude)
 	var azimuth := PI
-	if absf(denominator) > 0.000001:
+	if absf(denominator) > MIN_DENOMINATOR:
 		azimuth = acos(clampf(-sin_elevation * sin(latitude) / denominator, -1.0, 1.0))
 	var azimuth_deg := rad_to_deg(azimuth)
 	# Afternoon: the sun is west of south, so mirror the angle.

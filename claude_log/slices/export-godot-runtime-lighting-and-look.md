@@ -14,4 +14,5 @@
 ## Follow-ups
 
 - Material-class shaders for the runtime (second half of STBG-13), with the Godot visual check in CI.
+- Voxel GI mode adds an unbaked `VoxelGI` box; baking at load is not done yet, so it lights nothing until it is.
 - A date field in the format for a true sun path (needs a format change).

@@ -60,6 +60,14 @@ func test_missing_hdri_is_reported_and_the_procedural_sky_is_used() -> void:
 	built["root"].free()
 
 
+func test_an_hdri_path_leaving_the_package_is_refused() -> void:
+	var built := _rig({"sky": {"kind": "hdri", "hdri": "../outside.exr"}})
+	var environment: Environment = built["rig"].get_node("Environment").environment
+	check(built["errors"].size() == 1 and ".." in built["errors"][0], "one path error %s" % [built["errors"]])
+	check(environment.sky.sky_material is ProceduralSkyMaterial, "procedural fallback")
+	built["root"].free()
+
+
 func test_set_time_of_day_points_the_sun_and_fades_it_at_night() -> void:
 	var built := _rig({"start_time_h": 12.0})
 	var sun: DirectionalLight3D = built["rig"].get_node("Sun")

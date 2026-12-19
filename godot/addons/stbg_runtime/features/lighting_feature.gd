@@ -4,6 +4,7 @@
 extends RefCounted
 
 const EngineAdapter := preload("res://addons/stbg_runtime/adapter/engine_adapter.gd")
+const PackagePath := preload("res://addons/stbg_runtime/loader/package_path.gd")
 const SunPosition := preload("res://addons/stbg_runtime/loader/sun_position.gd")
 
 ## Name of the node that holds the sun and environment.
@@ -33,7 +34,10 @@ static func add(manifest: Dictionary, folder: String, root: Node3D, errors: Arra
 	var hdri: Texture2D = null
 	var sky: Dictionary = look["sky"]
 	if sky["kind"] == "hdri" and sky["hdri"] != null:
-		hdri = EngineAdapter.load_texture(folder.path_join(sky["hdri"]), errors)
+		# The name is untrusted package content, so it goes through the path guard.
+		var path := PackagePath.join(folder, sky["hdri"], errors)
+		if path != "":
+			hdri = EngineAdapter.load_texture(path, errors)
 	# The environment: sky, fog, exposure and SDFGI.
 	var fog: Dictionary = look["fog"]
 	var colour: Array = fog["color"]
