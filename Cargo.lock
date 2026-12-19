@@ -1006,6 +1006,7 @@ dependencies = [
  "godot",
  "serde_json",
  "stb-core",
+ "stb-stbg",
  "stb-validate",
  "tempfile",
 ]

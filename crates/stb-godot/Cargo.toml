@@ -17,6 +17,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 stb-core = { path = "../stb-core" }
 stb-validate = { path = "../stb-validate" }
+stb-stbg = { path = "../stb-stbg" }
 godot = { version = "0.5", features = ["api-4-7"] }
 serde_json = "1"
 
