@@ -8,7 +8,7 @@
 
 - `viewer/` is a small Godot 4.8 project (runtime Godot pin). Its two add-ons are links to `godot/addons/stbg_runtime` (the loader) and `godot/addons/stbg_viewer` (`viewer_app.gd` UI and loading, `viewer_camera.gd` fly camera, `viewer_input.gd` keys). Links come from `scripts/lib/viewer.sh` (Linux, CI) or junctions (Windows).
 - Open a package: button (folder dialog), drop a `.stbg` folder on the window, or `-- <folder>` on the command line. Right mouse look, WASD, Q/E, Shift/Ctrl, wheel for speed.
-- Windows: `C:\dev\launch_viewer.bat` (copies in the project files, `machine/dev-launchers/`) fetches the pinned 4.8 into `C:\dev\tools\godot48` and runs the viewer from the repo checkout; `launch_editor.bat` replaces `launch.bat`.
+- Windows: `scripts/windows/launch-viewer.ps1` fetches the pinned 4.8 into `.tools/` (ignored), links the add-ons with junctions and runs the viewer; a machine's own launcher can simply call it.
 - CI: unit tests `test_viewer_*.gd`, `scripts/tests/test-viewer.sh`, and the `viewer` suite of `run-godot-tests.sh` opening a fixture.
 
 ## Follow-ups

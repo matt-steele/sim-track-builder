@@ -1,5 +1,5 @@
 ; Engine configuration for the .stbg viewer (STBG-23). Runs on the runtime Godot (4.8).
-; The two add-ons are linked in by scripts/viewer/link-addons (a junction or symlink), so the
+; The two add-ons are linked in by scripts/lib/viewer.sh (symlinks) or scripts/windows/launch-viewer.ps1 (junctions), so the
 ; code lives once, under godot/addons/.
 config_version=5
 

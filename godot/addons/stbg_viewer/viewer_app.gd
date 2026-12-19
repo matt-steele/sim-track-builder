@@ -9,6 +9,7 @@ const ViewerInput := preload("res://addons/stbg_viewer/viewer_input.gd")
 ## Texts shown to the user.
 const TITLE := "Sim Track Builder .stbg viewer"
 const HELP := "Open a .stbg folder (button, or drop it on the window).  Hold right mouse to look, WASD to move, Q/E down/up, Shift fast, Ctrl slow, wheel changes speed."
+const NO_PACKAGE_DROPPED := "Drop a folder whose name ends in .stbg"
 const OPEN_LABEL := "Open .stbg folder..."
 const DIALOG_TITLE := "Choose a .stbg package folder"
 ## Folder suffix of a package.
@@ -129,5 +130,8 @@ func _build_ui() -> void:
 
 func _on_files_dropped(paths: PackedStringArray) -> void:
 	var folder := first_package(paths)
-	if folder != "":
-		open_package(folder)
+	# Say so when nothing dropped is a package, rather than doing nothing.
+	if folder == "":
+		_status.text = NO_PACKAGE_DROPPED
+		return
+	open_package(folder)

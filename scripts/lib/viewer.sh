@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Helpers for the .stbg viewer project in viewer/ (STBG-23). The viewer shares the add-ons in
 # godot/addons through links, so the code lives once. Sourced by scripts/run-godot-tests.sh and
-# scripts/tests/test-viewer.sh. Windows links the same folders with junctions (launch_viewer.ps1).
+# scripts/tests/test-viewer.sh. Windows links the same folders with junctions (scripts/windows/launch-viewer.ps1).
 
 # The add-ons the viewer links in, one folder name per word.
 VIEWER_ADDONS="stbg_runtime stbg_viewer"

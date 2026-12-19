@@ -50,3 +50,9 @@ func test_fallback_light_is_added_once() -> void:
 	app._add_fallback_light(root)
 	check(root.find_children("*", "WorldEnvironment", true, false).size() == 1, "one environment")
 	root.free()
+
+
+func test_dropping_a_non_package_says_what_to_drop() -> void:
+	var app: Node3D = add(ViewerApp.new())
+	app._on_files_dropped(PackedStringArray(["notes.txt"]))
+	check(app._status.text == ViewerApp.NO_PACKAGE_DROPPED, app._status.text)

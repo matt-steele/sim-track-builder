@@ -37,3 +37,4 @@ godot/.godot/
 # The .stbg viewer links its add-ons in (scripts/lib/viewer.sh); the links and Godot cache are local.
 viewer/addons/
 viewer/.godot/
+.tools/
