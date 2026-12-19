@@ -82,7 +82,7 @@ class StubInstaller:
 		return reason
 
 
-func test_the_downloaded_blender_is_found_last() -> void:
+func test_the_downloaded_blender_is_found_when_nothing_else_is() -> void:
 	var tools := _tools({}, [])
 	tools.installer = StubInstaller.new()
 	tools.installer.binary = "/data/blender"
@@ -90,6 +90,13 @@ func test_the_downloaded_blender_is_found_last() -> void:
 	var env_tools := _tools({PolishTools.ENV_BLENDER: "/mine"}, [])
 	env_tools.installer = tools.installer
 	check(env_tools.find_blender() == "/mine", "env still wins")
+
+
+func test_the_downloaded_blender_beats_a_system_install() -> void:
+	var tools := _tools({}, ["/usr/bin/blender"], {})
+	tools.installer = StubInstaller.new()
+	tools.installer.binary = "/data/blender"
+	check(tools.find_blender() == "/data/blender", "own install first")
 
 
 func test_a_download_is_needed_only_when_blender_is_missing_and_can_be_fetched() -> void:

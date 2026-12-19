@@ -52,6 +52,7 @@ const ExportDialog := preload("res://ui/shell/export_dialog.gd")
 const ExportPresets := preload("res://ui/shell/export_presets.gd")
 const PolishRequest := preload("res://ui/shell/polish_request.gd")
 const PolishPipelineRunner := preload("res://ui/shell/polish_pipeline_runner.gd")
+const BlenderStatusReader := preload("res://ui/shell/blender_status_reader.gd")
 const PolishConsole := preload("res://ui/shell/polish_console.gd")
 const HelpDialogs := preload("res://ui/shell/help_dialogs.gd")
 const GlobalDialog := preload("res://ui/shell/global_dialog.gd")
@@ -162,6 +163,8 @@ var last_preset := ExportPresets.DEFAULT
 var last_formats: Array = []
 ## Runs a polished export: the Blender packet, then headless Blender (ground truth and kn5).
 var polish_runner: RefCounted = PolishPipelineRunner.new()
+## Reads Blender's state for the Export dialog and Preferences, sharing the runner's installer.
+var blender_reader: RefCounted = BlenderStatusReader.new()
 ## The export console: the polished export's log, live.
 var polish_console: Window = PolishConsole.new()
 ## Every command (menus, shortcuts); built in _ready.
@@ -372,6 +375,10 @@ func _build_ui() -> void:
 	polish_runner.progress.connect(on_polish_progress)
 	polish_runner.finished.connect(on_polish_finished)
 	polish_runner.log.connect(on_polish_log)
+	blender_reader.tools = polish_runner.blender_runner.tools
+	blender_reader.use_installer(polish_runner.installer)
+	export_dialog.bind_blender(blender_reader)
+	preferences_dialog.bind_blender(blender_reader)
 	add_child(polish_console)
 	add_child(export_dialog)
 
@@ -620,6 +627,11 @@ func run_request(request: PolishRequest) -> bool:
 
 ## A polished export was confirmed: runs it, or says why it cannot and offers the quick export.
 func on_polish_requested(request: RefCounted) -> bool:
+	# Blender is checked before anything starts: a missing or wrong one opens the Export
+	# dialog, whose strip says why and offers the fix (TP-141 phase 2).
+	if not blender_reader.read().is_ready():
+		export_dialog.open_with(request.preset, request.formats)
+		return false
 	var reason: String = polish_runner.unavailable_reason()
 	if not reason.is_empty():
 		# The hint is for the status line; the console gets the reason once.

@@ -8,6 +8,7 @@ extends ConfirmationDialog
 
 const ExportPresets := preload("res://ui/shell/export_presets.gd")
 const PolishRequest := preload("res://ui/shell/polish_request.gd")
+const BlenderStrip := preload("res://ui/shell/blender_strip.gd")
 
 ## Sent when the user confirms a request that is ready to run.
 signal requested(request: RefCounted)
@@ -36,6 +37,10 @@ const QUICK_NOTE := "Writes the track folder directly, with no Blender."
 const POLISHED_NOTE := "Writes the Blender ground-truth files first, then the chosen packages."
 ## Explains the Blender packet preset.
 const PACKET_NOTE := "Writes the work packet (contract JSON, height data, AC zip) for a Blender project."
+## Footer button that falls back to the no-Blender export while Blender is not ready, and the
+## action id it sends.
+const QUICK_INSTEAD_TEXT := "Quick AC export instead"
+const QUICK_INSTEAD_ACTION := "quick_instead"
 ## Size of the dialog, pixels.
 const SIZE := Vector2i(480, 520)
 ## Largest share of the window the dialog may take, so its buttons stay in view.
@@ -54,6 +59,14 @@ var preset_choice := OptionButton.new()
 var destination_slot := VBoxContainer.new()
 ## Says what the chosen preset does.
 var note := Label.new()
+## Blender's state, shown when the request needs Blender (hidden for quick presets).
+var strip: PanelContainer = BlenderStrip.new()
+## Reads Blender's state and runs its download (null until `bind_blender`).
+var blender_reader: RefCounted
+## Whether Blender is ready, or not needed by the request.
+var blender_ok := true
+## The footer fallback button.
+var quick_instead: Button
 ## Says why Export is off; hidden while the request is ready.
 var hint := Label.new()
 ## The export panel whose destination this dialog shows (null until `bind_panel`).
@@ -82,9 +95,13 @@ func _init() -> void:
 	box.add_child(note)
 	_add_label(box, DESTINATION_TEXT)
 	box.add_child(destination_slot)
+	strip.action_pressed.connect(_on_strip_action)
+	box.add_child(strip)
 	_wrap(hint)
 	box.add_child(hint)
 	add_child(box)
+	quick_instead = add_button(QUICK_INSTEAD_TEXT, false, QUICK_INSTEAD_ACTION)
+	custom_action.connect(_on_custom_action)
 	confirmed.connect(_on_confirmed)
 	refresh()
 
@@ -96,6 +113,13 @@ func bind_panel(export_panel: Node) -> void:
 	export_panel.destination.reparent(destination_slot, false)
 	export_panel.id_checked.connect(_on_id_checked)
 	id_ok = export_panel.check_id()
+	refresh()
+
+
+## Shows Blender's state from `reader` (blender_status_reader.gd) and follows its download.
+func bind_blender(reader: RefCounted) -> void:
+	blender_reader = reader
+	reader.changed.connect(refresh)
 	refresh()
 
 
@@ -143,13 +167,43 @@ func refresh() -> void:
 	var problem: String = request.problem()
 	hint.text = problem
 	hint.visible = not problem.is_empty()
-	get_ok_button().disabled = not (problem.is_empty() and id_ok)
+	_refresh_blender(request)
+	get_ok_button().disabled = not (problem.is_empty() and id_ok and blender_ok)
 	note.text = _note_for(request.preset)
 	# The live switch only makes sense where no Blender runs on every edit.
 	if panel != null:
 		panel.live.visible = request.preset == ExportPresets.QUICK_AC
 		if not panel.live.visible:
 			panel.live.button_pressed = false
+
+
+## Shows the strip when `request` needs Blender, and notes whether Export may go ahead.
+func _refresh_blender(request: RefCounted) -> void:
+	var needed: bool = blender_reader != null and not request.quick
+	strip.visible = needed
+	quick_instead.visible = false
+	blender_ok = true
+	if not needed:
+		return
+	var status: RefCounted = blender_reader.read()
+	strip.show_status(status)
+	blender_ok = status.is_ready()
+	quick_instead.visible = not blender_ok
+
+
+## The strip's button: starts the download, or cancels the one running.
+func _on_strip_action(downloading: bool) -> void:
+	if downloading:
+		blender_reader.cancel()
+	else:
+		blender_reader.install()
+	refresh()
+
+
+## The footer fallback: chooses the Quick AC preset.
+func _on_custom_action(action: String) -> void:
+	if action == QUICK_INSTEAD_ACTION:
+		select_preset(ExportPresets.QUICK_AC)
 
 
 ## What the preset `id` does, in one line.
@@ -235,5 +289,5 @@ func _on_id_checked(ok: bool) -> void:
 ## Sends the request when it is ready.
 func _on_confirmed() -> void:
 	var request := current_request()
-	if request.problem().is_empty() and id_ok:
+	if request.problem().is_empty() and id_ok and blender_ok:
 		requested.emit(request)
