@@ -1,0 +1,4 @@
+# Export: .stbg terrain and road grid (STBG-10)
+
+- **2026-12-19: Terrain and road grid are sampled from the collision meshes, not the scene.** Alternatives: read the terrain mesh and the plan's ground probe (needs a full Blender build, fixtures could not test it); sample the visual meshes (no classes). Why: the handoff already reads the same kn5 models as the kn5 package, the collision meshes are the ground the sim drives on and carry the surface keys, and fixtures exercise it without Blender.
+- **2026-12-19: Material map is one class per sample (base slot, no overlay or blend), height is the highest drivable surface, gaps grown in from neighbours; no hole map yet.** Alternatives: blend slots at class borders; a hole map for tunnels and cliffs. Why: the first version needs a loadable heightfield with classes; blends and holes come with the tunnel and cliff slices.
