@@ -1,0 +1,54 @@
+# Godot canary (STBG-20, STBG-NFR-1): runs the runtime add-on's tests on the newest Godot beta or
+# release candidate, so an engine change that would break the runtime shows up before it ships.
+# It is never a required check and never fails a pull request: it runs weekly and by hand, and
+# every step is allowed to fail (the result is the job's summary). With no pre-release newer than
+# the pinned runtime Godot (scripts/godot/pins.env), it does nothing.
+name: Godot canary
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Godot tag to test (default: the newest beta or release candidate)"
+        required: false
+  schedule:
+    # Mondays at 06:00 UTC.
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-canary
+  cancel-in-progress: true
+
+jobs:
+  canary:
+    name: Runtime add-on on the Godot canary
+    runs-on: ubuntu-latest
+    # Non-blocking: a red canary is a warning to read, not a failed build.
+    continue-on-error: true
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Find the canary tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED: ${{ inputs.tag }}
+        run: |
+          tag="${REQUESTED:-$(scripts/godot-canary-tag.sh)}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Canary Godot: ${tag:-none newer than the pinned runtime}" >> "$GITHUB_STEP_SUMMARY"
+      - if: steps.tag.outputs.tag != ''
+        name: Build the Rust extension
+        run: scripts/build-godot.sh release
+      - if: steps.tag.outputs.tag != ''
+        name: Run the runtime add-on on the canary Godot
+        env:
+          CANARY_TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          bin="$(scripts/fetch-godot-canary.sh "$CANARY_TAG" linux godot-canary)"
+          scripts/run-godot-tests.sh "$bin" runtime "$PWD/canary-check"

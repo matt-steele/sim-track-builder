@@ -4,6 +4,7 @@
 extends RefCounted
 
 const Semver := preload("res://addons/stbg_runtime/loader/semver.gd")
+const Migrations := preload("res://addons/stbg_runtime/loader/manifest_migrations.gd")
 
 ## Name of the manifest file at the top of every package.
 const MANIFEST_FILE := "manifest.json"
@@ -39,7 +40,8 @@ static func read(folder: String) -> Dictionary:
 	var errors := check_compatibility(manifest)
 	if not errors.is_empty():
 		return _failed(errors)
-	return {"manifest": manifest, "errors": errors}
+	# An older minor version is upgraded here, so the rest of the runtime reads one shape.
+	return {"manifest": Migrations.to_version(manifest, SUPPORTED_FORMAT), "errors": errors}
 
 
 ## Returns the reasons this runtime cannot load `manifest`; empty when it can.

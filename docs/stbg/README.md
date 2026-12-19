@@ -17,7 +17,9 @@ Each version folder holds `FORMAT.md` (the layout and every rule a schema cannot
 Rules for changing it:
 
 - Semver in the manifest's `format_version`. The runtime refuses another major version and
-  reads every older minor version of its own major through migrations (STBG-NFR-3). Adding
+  reads every older minor version of its own major through migrations (STBG-NFR-3): the
+  runtime's `loader/manifest_migrations.gd` has one step per minor version and upgrades a
+  manifest to the current shape on load, so adding a minor version means adding its step. Adding
   an optional field or a new material class is a minor change.
 - A published version folder is never edited. Change the format by adding the next folder.
 - The format is defined here, not in `docs/schema/` (the editor-to-Blender contract): it is
