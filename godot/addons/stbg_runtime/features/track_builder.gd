@@ -26,7 +26,7 @@ static func build(manifest: Dictionary, folder: String, world_origin: RefCounted
 	var ground := TerrainFeature.add(manifest, folder, root, world_origin, errors)
 	var grass := GrassFeature.add(manifest, folder, root, world_origin, errors)
 	LightingFeature.add(manifest, folder, root, errors)
-	var stats := {"chunks": chunks.size(), "meshes": counts["meshes"], "bodies": counts["bodies"], "instances": drawn, "terrain": ground["samples"], "grass": grass["instances"], "grass_tiers": grass["tiers"].size()}
+	var stats := {"chunks": chunks.size(), "meshes": counts["meshes"], "bodies": counts["bodies"], "instances": drawn, "terrain": ground["samples"], "holes": ground["holes"], "grass": grass["instances"], "grass_tiers": grass["tiers"].size()}
 	return {"root": root, "errors": errors, "stats": stats}
 
 

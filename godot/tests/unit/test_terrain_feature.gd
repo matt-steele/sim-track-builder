@@ -110,3 +110,19 @@ func test_make_terrain3d_is_null_without_the_extension() -> void:
 	if Adapter.has_terrain3d():
 		return
 	check(Adapter.make_terrain3d(PackedFloat32Array(), PackedByteArray(), PackedByteArray(), 0, 0, 1.0, Vector3.ZERO) == null, "null")
+
+
+func test_heightmap_body_with_holes_is_a_triangle_mesh() -> void:
+	var body := Adapter.make_heightmap_body(PackedFloat32Array([1, 2, 3, 4, 5, 6]), 3, 2, 2.0, PackedByteArray([0, 0, 0, 0, 0, 1]))
+	var shape: ConcavePolygonShape3D = (body.get_child(0) as CollisionShape3D).shape
+	check(shape != null and shape.get_faces().size() == 6, "one solid square")
+	body.free()
+
+
+func test_add_reports_the_holes() -> void:
+	var root := Node3D.new()
+	var errors: Array[String] = []
+	var result := Feature.add(_manifest(), SCRATCH, root, WorldOrigin.at([0.0, 0.0, 0.0]), errors)
+	check(result["holes"] == 1, "one hole cell")
+	root.free()
+	Builder.remove_tree(SCRATCH)

@@ -4,6 +4,8 @@
 ## Adapter layer: depends on no other add-on layer.
 extends RefCounted
 
+const TerrainMaps := preload("res://addons/stbg_runtime/loader/terrain_maps.gd")
+
 ## Material map slots a manifest names, and the `StandardMaterial3D` slot each fills.
 const SLOT_ALBEDO := "albedo"
 const SLOT_NORMAL := "normal"
@@ -239,20 +241,28 @@ static func make_terrain3d(heights: PackedFloat32Array, control: PackedByteArray
 	return terrain
 
 
-## A collision-only stand-in for the terrain: a heightmap body whose first sample is at the
-## body's origin. Used when the Terrain3D extension is missing.
-static func make_heightmap_body(heights: PackedFloat32Array, width: int, rows: int, cell_size_m: float) -> StaticBody3D:
+## A collision-only stand-in for the terrain: a body whose first sample is at the body's
+## origin. Used when the Terrain3D extension is missing. Without holes it is a heightmap
+## shape; with holes (`holes` is the hole map, one byte per sample, or empty for none) it is a
+## triangle mesh of the solid squares, since a heightmap shape cannot have gaps.
+static func make_heightmap_body(heights: PackedFloat32Array, width: int, rows: int, cell_size_m: float, holes: PackedByteArray = PackedByteArray()) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = TERRAIN_NODE_NAME
+	var owner_shape := CollisionShape3D.new()
+	if TerrainMaps.hole_count(holes) > 0:
+		var solid := ConcavePolygonShape3D.new()
+		solid.set_faces(TerrainMaps.solid_faces(heights, holes, width, rows, cell_size_m))
+		owner_shape.shape = solid
+		body.add_child(owner_shape)
+		return body
 	var shape := HeightMapShape3D.new()
 	shape.map_width = width
 	shape.map_depth = rows
 	shape.map_data = heights
-	var owner_shape := CollisionShape3D.new()
 	owner_shape.shape = shape
 	# The shape is centred on its body and one unit per sample; scale it to the cell size and
 	# shift it so sample (0, 0) lands on the body's origin.
 	owner_shape.scale = Vector3(cell_size_m, 1.0, cell_size_m)
 	owner_shape.position = Vector3((width - 1) * 0.5 * cell_size_m, 0.0, (rows - 1) * 0.5 * cell_size_m)
-	var body := StaticBody3D.new()
-	body.name = TERRAIN_NODE_NAME
 	body.add_child(owner_shape)
 	return body

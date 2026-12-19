@@ -6,6 +6,8 @@ extends SceneTree
 
 const Builder := preload("res://tests/runtime/stbg_fixture_builder.gd")
 const Grass := preload("res://addons/stbg_runtime/loader/grass_tiers.gd")
+const TerrainMaps := preload("res://addons/stbg_runtime/loader/terrain_maps.gd")
+const Adapter := preload("res://addons/stbg_runtime/adapter/engine_adapter.gd")
 const Runtime := preload("res://addons/stbg_runtime/stbg_runtime.gd")
 
 ## Exit codes: all loaded, a package failed, bad command line.
@@ -47,7 +49,7 @@ static func check_package(folder: String) -> Array[String]:
 		return problems
 	# Counts the manifest promises.
 	var manifest: Dictionary = loaded["manifest"]
-	var want := expected_stats(manifest)
+	var want := expected_stats(manifest, folder)
 	for key: String in want:
 		if loaded["stats"].get(key) != want[key]:
 			problems.append("%s: loaded %s, manifest says %s" % [key, loaded["stats"].get(key), want[key]])
@@ -56,7 +58,7 @@ static func check_package(folder: String) -> Array[String]:
 
 
 ## The counts a manifest promises: chunks, rendered meshes, collision bodies, instances.
-static func expected_stats(manifest: Dictionary) -> Dictionary:
+static func expected_stats(manifest: Dictionary, folder: String = "") -> Dictionary:
 	var meshes := 0
 	var bodies := 0
 	for mesh: Dictionary in manifest["meshes"]:
@@ -68,6 +70,10 @@ static func expected_stats(manifest: Dictionary) -> Dictionary:
 	var samples := 0
 	if manifest.get("terrain") != null:
 		samples = int(manifest["terrain"]["size"][0]) * int(manifest["terrain"]["size"][1])
+	# Holes (tunnel mouths, cliffs) are the non-zero cells of the hole map in the package.
+	var holes := 0
+	if manifest.get("terrain") != null and manifest["terrain"].get("hole_map") != null and not folder.is_empty():
+		holes = TerrainMaps.hole_count(Adapter.image_bytes(Image.load_from_file(folder.path_join(manifest["terrain"]["hole_map"]))))
 	# Grass draws one node per tier when the manifest has grass maps.
 	var tiers := Grass.tier_names().size() if manifest.get("vegetation") != null else 0
-	return {"chunks": manifest["chunks"].size(), "meshes": meshes, "bodies": bodies, "instances": instances, "terrain": samples, "grass_tiers": tiers}
+	return {"chunks": manifest["chunks"].size(), "meshes": meshes, "bodies": bodies, "instances": instances, "terrain": samples, "holes": holes, "grass_tiers": tiers}
