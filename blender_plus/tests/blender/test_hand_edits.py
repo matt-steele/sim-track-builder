@@ -41,6 +41,9 @@ def _game_object(role: str) -> bpy.types.Object:
         for obj in part.objects:
             name = str(obj[RECORD_KEY]["name"])
             found = classify_mesh(name, BUILTIN_SURFACES).role
+            # why: names that start with digits are physics by the track's own surface keys.
+            if found == "visual" and name[:1].isdigit():
+                found = "physics?"
             if obj.type == "MESH" and found == role and len(obj.data.vertices) >= 3:
                 return obj
     raise AssertionError(f"no {role} mesh in {GAME}")
