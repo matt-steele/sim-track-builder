@@ -74,6 +74,32 @@ jobs:
         # and check-all leaves it out unless STB_PLUS_SCENE_EXPORT is set.
         run: scripts/check-all.sh
 
+  stbg-pack:
+    name: Fixture handoffs pack (stbg-pack)
+    needs: changes
+    if: needs.changes.outputs.blender == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: blender_plus/.python-version
+          cache: pip
+          cache-dependency-path: blender_plus/pyproject.toml
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      # With no arguments, rustup installs the version and components pinned in rust-toolchain.toml.
+      - run: rustup toolchain install
+        working-directory: .
+      - uses: Swatinem/rust-cache@v2
+      - name: Build stbg-pack
+        run: cargo build --locked -p stb-stbg --bin stbg-pack
+        working-directory: .
+      # why: the Python gates have no Rust build, so this is the one place a handoff the
+      # Blender stage writes meets the real checker (stbg-check runs inside stbg-pack).
+      - name: Pack a handoff written from every fixture
+        run: python scripts/checks/stbg_pack.py ../target/debug/stbg-pack "$RUNNER_TEMP/stbg-fixtures"
+
   scene-export:
     name: Scene export byte-identity (${{ matrix.fixture }})
     needs: changes
