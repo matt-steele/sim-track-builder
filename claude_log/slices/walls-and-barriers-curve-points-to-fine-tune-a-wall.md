@@ -2,7 +2,7 @@
 
 **Done when:** a wall can have curve points that set its distance from the road edge at chosen places, edited on the map, saved, undone and exported
 
-**Status:** in progress (PR 1: wall curve points)
+**Status:** merged (PR #488)
 
 ## What exists now
 
@@ -10,4 +10,4 @@ A wall has optional `points` (saved under the wall as `points: [{station, offset
 
 ## Follow-ups
 
-- Free-placed walls (not tied to the road edge), road edge curve points, tree bands beside a pulled-out wall use the widest gap (`Wall::widest_offset_m`).
+- New slices: free-placed walls (not tied to the road edge) and road edge curve points. Also: tree bands beside a pulled-out wall use the widest gap (`Wall::widest_offset_m`).

@@ -214,12 +214,13 @@ impl Wall {
         if self.points.len() > MAX_WALL_POINTS {
             return Err(WallError::TooManyPoints);
         }
-        if self
+        // A curve point's gap is held to the same range as the wall's own.
+        if let Some(bad) = self
             .points
             .iter()
-            .any(|p| !(0.0..=MAX_OFFSET_M).contains(&p.offset_m))
+            .find(|p| !(0.0..=MAX_OFFSET_M).contains(&p.offset_m))
         {
-            return Err(WallError::BadOffset(self.offset_m));
+            return Err(WallError::BadOffset(bad.offset_m));
         }
         for station in self.stations() {
             if !(0.0..=1.0).contains(&station.fraction) {

@@ -132,7 +132,7 @@ fn curve_points_are_checked_and_counted_among_the_stations() {
     assert_eq!(w.widest_offset_m(), 6.0);
     // A point out of range, off its element, or one too many.
     w.points[0].offset_m = MAX_OFFSET_M + 1.0;
-    assert!(matches!(w.check(), Err(WallError::BadOffset(_))));
+    assert_eq!(w.check(), Err(WallError::BadOffset(MAX_OFFSET_M + 1.0)));
     w.points[0] = WallPoint::new(Station::new("e2", 1.5), 6.0);
     assert!(matches!(w.check(), Err(WallError::BadFraction(_))));
     w.points = vec![WallPoint::new(Station::new("e1", 0.5), 6.0); MAX_WALL_POINTS + 1];
