@@ -165,6 +165,8 @@ impl TerrainSession {
 }
 
 #[cfg(test)]
+mod custom_tests;
+#[cfg(test)]
 mod tests;
 
 #[cfg(test)]
