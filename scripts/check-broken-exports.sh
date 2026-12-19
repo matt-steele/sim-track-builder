@@ -32,7 +32,7 @@ for case in "${cases[@]}"; do
   break_it=${case#*|}
   copy="$work/$id"
   rm -rf "$copy"
-  cp -r "$good" "$copy"
+  cp -R "$good" "$copy"
   (cd "$copy" && eval "$break_it")
   # Exit 1 is the only right answer: 0 missed the problem, 2 means the tool could not run.
   set +e

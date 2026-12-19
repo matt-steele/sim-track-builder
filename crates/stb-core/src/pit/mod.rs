@@ -22,7 +22,6 @@ mod paint;
 mod place;
 mod reverse;
 mod shape;
-mod short_straight;
 mod side;
 mod spec;
 mod structure;
@@ -54,7 +53,6 @@ pub use paint::{PAINT_LIFT_M, Paint, PaintQuad, PitPaint, pit_paint};
 pub use place::{beside_track, station_of, track_at_wrapped};
 pub use reverse::{PitReverseError, reversed_pit};
 pub use shape::{PitBox, PitPart, PitSample, PitShape, PitShapeError, PitWarning};
-pub use short_straight::{SHORT_STRAIGHT_RATIO, short_straight_warning};
 pub use structure::{
     BEAM_TILE_M, Beam, MIN_HEADROOM_M, Part, PitStructure, Section, StructureLane, beam_meshes,
     bridge_beams, road_beams, span_beams, tunnel_beams, tunnel_spec,
