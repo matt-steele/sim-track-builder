@@ -37,7 +37,7 @@ var env: Callable = func(name: String) -> String: return OS.get_environment(name
 ## Tells whether a file exists: `func(path: String) -> bool`.
 var file_exists: Callable = func(path: String) -> bool: return FileAccess.file_exists(path)
 ## Lists the sub-folder names of a folder: `func(path: String) -> PackedStringArray`.
-var list_dirs: Callable = func(path: String) -> PackedStringArray: return DirAccess.get_directories_at(path)
+var list_dirs: Callable = _real_list_dirs
 ## Folders that may hold `blender_plus/` (the repository root, the editor program's folder).
 var plus_parents: Array[String] = []
 
@@ -51,6 +51,14 @@ func _init() -> void:
 ## The folders to look in for `blender_plus/`, given the project folder and the editor program.
 static func default_parents(project_dir: String, executable: String) -> Array[String]:
 	return [project_dir.path_join("..").simplify_path(), executable.get_base_dir()]
+
+
+## Lists the sub-folders of `path`, or none when it does not exist (the Windows install folders
+## are absent on other systems, and the engine prints an error for a missing folder).
+static func _real_list_dirs(path: String) -> PackedStringArray:
+	if not DirAccess.dir_exists_absolute(path):
+		return PackedStringArray()
+	return DirAccess.get_directories_at(path)
 
 
 ## Returns the Blender program to run, or "" when none was found.

@@ -60,3 +60,10 @@ func test_default_parents_are_the_repository_and_the_program_folder() -> void:
 	check(parents == ["/repo", "/apps/stb"], "parents %s" % [parents])
 	var fresh: RefCounted = PolishTools.new()
 	check(not fresh.plus_parents.is_empty(), "set at construction")
+
+
+func test_the_real_folder_lister_is_quiet_about_a_missing_folder_and_lists_a_real_one() -> void:
+	check(PolishTools._real_list_dirs("/no/such/folder/stb").is_empty(), "missing folder is empty")
+	check(PolishTools._real_list_dirs(ProjectSettings.globalize_path("res://")).has("ui"), "real folder listed")
+	var fresh: RefCounted = PolishTools.new()
+	check(fresh.list_dirs.call("/no/such/folder/stb").is_empty(), "default callable uses it")
