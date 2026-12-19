@@ -35,7 +35,7 @@ func test_editing_enables_adding_and_turning_off_clears() -> void:
 	panel.set_editing(true)
 	panel.refresh()
 	check(panel.editing() and not panel.add_button.disabled, "editing")
-	panel.add_button.button_pressed = true
+	Helpers.press(panel.add_button, true)
 	check(panel.adding(), "adding")
 	panel.refresh()
 	check(panel.add_button.text == SectorPanel.ADDING_TEXT, "adding text")
@@ -124,7 +124,7 @@ func test_the_start_finish_is_placed_by_a_click_and_goes_back_to_automatic() -> 
 	check(panel.start_label.text == SectorPanel.START_AUTOMATIC_TEXT, "start label: " + panel.start_label.text)
 	check(panel.automatic_start_button.disabled and panel.place_start_button.disabled, "buttons before editing")
 	panel.set_editing(true)
-	panel.place_start_button.button_pressed = true
+	Helpers.press(panel.place_start_button, true)
 	panel.refresh()
 	check(panel.placing_start() and panel.place_start_button.text == SectorPanel.PLACING_START_TEXT, "placing")
 	# The stadium's start straight is element 2; its middle is a good click.
@@ -158,10 +158,10 @@ func test_the_separate_timing_line_is_added_moved_and_removed() -> void:
 func test_only_one_placing_mode_is_on_at_a_time() -> void:
 	var panel := _panel(false)
 	panel.set_editing(true)
-	panel.add_button.button_pressed = true
-	panel.place_timing_button.button_pressed = true
+	Helpers.press(panel.add_button, true)
+	Helpers.press(panel.place_timing_button, true)
 	check(panel.placing_timing() and not panel.adding(), "timing should have replaced adding")
-	panel.place_start_button.button_pressed = true
+	Helpers.press(panel.place_start_button, true)
 	check(panel.placing_start() and not panel.placing_timing(), "start should have replaced timing")
 	panel.set_editing(false)
 	check(not panel.placing_start() and not panel.placing_timing(), "not cleared")

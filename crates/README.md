@@ -1,6 +1,6 @@
 # Rust crates
 
-The desktop track builder is a Godot 4.7 app with a Rust core (see the
+The desktop track builder is a Godot 4.8 app with a Rust core (see the
 [architecture decision](https://claude.ai/artifact/GhYvyHgL9fhnHxEeHowwj4)).
 The Rust side lives here, as a Cargo workspace rooted at the repository's `Cargo.toml`.
 
@@ -85,7 +85,7 @@ Mugello golden test: `STB_MUGELLO_DIR=/path/to/mugello cargo test --release -p s
 
 ## The editor app (Godot)
 
-`godot/` is the Godot 4.7 project: a window with the oval's settings, a live top-down preview
+`godot/` is the Godot 4.8 project: a window with the oval's settings, a live top-down preview
 and an Export button. `crates/stb-godot` is the Rust extension it loads; all the logic is in
 `stb-core`, the extension only forwards calls.
 
@@ -96,7 +96,7 @@ scripts/run-godot-tests.sh godot smoke /tmp/out   # headless smoke test; also fa
 scripts/run-godot-tests.sh godot unit             # GDScript unit tests, same error check
 ```
 
-The extension builds against the Godot 4.7 API (`api-4-7` feature), matching the pinned runtime. With it, `godot --headless --import` exits cleanly (checked on Mac and Linux), and the build script still registers the extension directly so no import step is needed.
+The extension builds against the Godot 4.7 API (`api-4-7` feature), the newest API godot-rust 0.5 offers (it has no `api-4-8` yet); a 4.7-API extension loads on the pinned 4.8 runtime. With it, `godot --headless --import` exits cleanly (checked on Mac and Linux), and the build script still registers the extension directly so no import step is needed.
 
 Each pull request's CI run also uploads a ready-to-run bundle per OS (`sim-track-builder-Windows`,
 `-Linux`, `-macOS`): unzip it and run `run.bat` (Windows) or `run.sh` (Linux, macOS). On macOS you

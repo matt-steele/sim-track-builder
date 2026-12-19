@@ -1,6 +1,6 @@
 # Working in this repository
 
-Sim Track Builder: a Godot 4.7 app with a Rust core that authors tracks for Formula Libre
+Sim Track Builder: a Godot 4.8 app with a Rust core that authors tracks for Formula Libre
 and Assetto Corsa. The repository is public: never commit secrets, private links, thread
 URLs or machine details.
 

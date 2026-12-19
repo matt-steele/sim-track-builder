@@ -49,7 +49,7 @@ func test_editing_and_adding() -> void:
 	var changes := [0]
 	panel.selection_changed.connect(func() -> void: changes[0] += 1)
 	panel.set_editing(true)
-	panel.blend_button.button_pressed = true
+	Helpers.press(panel.blend_button, true)
 	panel.refresh()
 	check(panel.editing() and panel.adding() and panel.blend_button.text == PitPanel.ADDING_BLEND_TEXT, "adding")
 	panel.select_handle("entry")
@@ -88,7 +88,7 @@ func test_move_handles_and_failures() -> void:
 func test_add_and_remove_blend_points() -> void:
 	var panel := _panel()
 	panel.set_editing(true)
-	panel.blend_button.button_pressed = true
+	Helpers.press(panel.blend_button, true)
 	panel.session.select(1)
 	var entry := _at(panel, "entry")
 	var body := _at(panel, "body")

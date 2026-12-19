@@ -13,7 +13,7 @@ It is a static React + Vite + TypeScript app with no backend. It installs as a P
 
 ## Desktop app (in progress)
 
-The tool is moving to a standalone Godot 4.7 app with a Rust core. The Rust crates live in [`crates/`](crates/README.md); this web app stays as the reference until milestone M3 reaches parity.
+The tool is moving to a standalone Godot 4.8 app with a Rust core. The Rust crates live in [`crates/`](crates/README.md); this web app stays as the reference until milestone M3 reaches parity.
 
 ## Where it came from
 

@@ -80,3 +80,11 @@ static func placed_stadium() -> TrackSession:
 	var error := s.set_sky_json(JSON.stringify(sky))
 	assert(error == "", error)
 	return s
+
+
+## Presses or releases a toggle button the way a click would. Godot 4.8 no longer emits `toggled`
+## when `button_pressed` is set on a disabled button, so a button a panel has not yet enabled is
+## enabled first; the panels' own refresh puts it back as it should be.
+static func press(button: Button, on: bool) -> void:
+	button.disabled = false
+	button.button_pressed = on

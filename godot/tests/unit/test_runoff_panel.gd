@@ -54,7 +54,7 @@ func test_editing_and_adding_states() -> void:
 	check(not panel.adding() and panel.adding_kind == panel.Adding.NOTHING, "off drops the add")
 	panel.set_editing(true)
 	panel.select_area("a1")
-	panel.point_button.button_pressed = true
+	Helpers.press(panel.point_button, true)
 	check(panel.adding_kind == panel.Adding.POINT, "point toggle")
 	panel.refresh()
 	check(panel.point_button.text == panel.ADDING_POINT_TEXT, "adding point text")
@@ -82,10 +82,10 @@ func test_tapped_adds_an_area_or_a_point() -> void:
 	check(panel.tapped(Helpers.beside_left(panel.session, 450.0, 10.0)), "area not added")
 	check(panel.selected_area == "a2" and panel.adding_kind == panel.Adding.NOTHING, "new area selected")
 	panel.select_area("a1")
-	panel.point_button.button_pressed = true
+	Helpers.press(panel.point_button, true)
 	check(panel.tapped(Helpers.beside_left(panel.session, 150.0, 20.0)), "point not added")
 	check(panel.selected_handle == "a1/1", "new point selected: %s" % panel.selected_handle)
-	panel.point_button.button_pressed = true
+	Helpers.press(panel.point_button, true)
 	check(not panel.tapped(Vector2(9000, 9000)), "far click accepted")
 	check(counts["edited"] == 2 and counts["failed"] == 1, "reports")
 

@@ -30,7 +30,7 @@ func test_set_editing_and_adding() -> void:
 	var changes := [0]
 	panel.selection_changed.connect(func() -> void: changes[0] += 1)
 	panel.set_editing(true)
-	panel.add_button.button_pressed = true
+	Helpers.press(panel.add_button, true)
 	panel.refresh()
 	check(panel.editing() and panel.adding() and panel.add_button.text == LinePanel.ADDING_TEXT, "adding")
 	panel.select_point(_first(panel)["id"])
@@ -54,7 +54,7 @@ func test_move_reset_and_failures() -> void:
 func test_add_and_remove_points() -> void:
 	var panel := _panel(Helpers.stadium())
 	panel.set_editing(true)
-	panel.add_button.button_pressed = true
+	Helpers.press(panel.add_button, true)
 	panel.kind_choice.selected = 1
 	check(panel.add_point(_first(panel)["at"]) and panel.selected_point != "", "add")
 	check(not panel.adding(), "still adding after a point was placed")

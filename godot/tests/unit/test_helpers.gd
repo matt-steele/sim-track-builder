@@ -26,3 +26,16 @@ func test_beside_left_and_add_area_place_a_gravel_trap() -> void:
 	check_near(at.distance_to(edge), 20.0, "out from the edge")
 	check(Helpers.add_area(s) == "a1", "area not added")
 	check(s.runoff_views().size() == 1, "no area view")
+
+
+func test_press_toggles_a_disabled_button_and_emits() -> void:
+	var button := Button.new()
+	button.toggle_mode = true
+	button.disabled = true
+	var seen := [0]
+	button.toggled.connect(func(_on: bool) -> void: seen[0] += 1)
+	Helpers.press(button, true)
+	check(button.button_pressed and seen[0] == 1, "press emits")
+	Helpers.press(button, false)
+	check(not button.button_pressed and seen[0] == 2, "release emits")
+	button.free()

@@ -26,7 +26,7 @@ func test_editing_enables_adding_and_turning_off_clears() -> void:
 	panel.set_editing(true)
 	panel.refresh()
 	check(panel.editing() and not panel.add_button.disabled, "editing")
-	panel.add_button.button_pressed = true
+	Helpers.press(panel.add_button, true)
 	check(panel.adding(), "adding")
 	panel.refresh()
 	check(panel.add_button.text == TerrainPanel.ADDING_TEXT, "adding text")
@@ -106,12 +106,12 @@ func test_falloff_ranges_come_from_the_core() -> void:
 func test_adding_and_drawing_take_turns_and_curves_share_the_selection() -> void:
 	var panel := _panel()
 	panel.set_editing(true)
-	panel.curves.draw_button.button_pressed = true
+	Helpers.press(panel.curves.draw_button, true)
 	check(panel.drawing() and not panel.adding() and panel.selected_point == "", "drawing")
-	panel.add_button.button_pressed = true
+	Helpers.press(panel.add_button, true)
 	check(panel.adding() and not panel.drawing(), "adding did not end drawing")
-	panel.add_button.button_pressed = false
-	panel.curves.draw_button.button_pressed = true
+	Helpers.press(panel.add_button, false)
+	Helpers.press(panel.curves.draw_button, true)
 	check(panel.curves.tap(Vector2(0, -100)), "tap")
 	var id: String = panel.curves.selected_curve
 	check(panel.has_selection(), "curve selection")
@@ -121,7 +121,7 @@ func test_adding_and_drawing_take_turns_and_curves_share_the_selection() -> void
 	panel.select_curve(id, 0)
 	check(panel.selected_point == "" and panel.curves.selected_curve == id, "curve pick kept the point")
 	check(panel.remove_selected() and panel.session.land_curves().is_empty(), "remove curve")
-	panel.curves.draw_button.button_pressed = true
+	Helpers.press(panel.curves.draw_button, true)
 	panel.set_editing(false)
 	check(not panel.curves.drawing() and not panel.has_selection(), "editing off kept drawing")
 

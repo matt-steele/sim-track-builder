@@ -10,7 +10,7 @@ func _panel(with_wall := true) -> VBoxContainer:
 	var panel: VBoxContainer = add(WallPanel.new())
 	panel.setup(Helpers.stadium())
 	panel.set_editing(true)
-	panel.add_button.button_pressed = true
+	Helpers.press(panel.add_button, true)
 	if with_wall:
 		var centre: PackedVector2Array = panel.session.edge(0)
 		check(panel.tapped(centre[2]), "first tap refused")
@@ -34,7 +34,7 @@ func test_adding_takes_two_clicks_and_says_which() -> void:
 	panel.refresh()
 	check(panel.add_button.text == WallPanel.SECOND_TEXT, "second prompt")
 	# Toggling add off forgets the half-placed wall.
-	panel.add_button.button_pressed = false
+	Helpers.press(panel.add_button, false)
 	check(not panel.has_first_point, "first point kept")
 	panel.refresh()
 	check(panel.add_button.text == WallPanel.ADD_TEXT, "idle text")
@@ -86,7 +86,7 @@ func test_the_gap_snaps_unless_shift_frees_it() -> void:
 	var edge: PackedVector2Array = panel.session.edge(0)
 	var out := Vector2(0, -10)
 	check(panel.tapped(edge[2] + out, false) and panel.tapped(edge[10] + out, false), "snapped wall")
-	panel.add_button.button_pressed = true
+	Helpers.press(panel.add_button, true)
 	check(panel.tapped(edge[2] + out, true) and panel.tapped(edge[10] + out, true), "free wall")
 	var walls: Array = panel.session.walls()
 	check(walls.size() == 2, "walls: %d" % walls.size())
@@ -97,7 +97,7 @@ func test_the_gap_snaps_unless_shift_frees_it() -> void:
 func _long_wall_panel() -> VBoxContainer:
 	var panel := _panel(false)
 	var centre: PackedVector2Array = panel.session.edge(0)
-	panel.add_button.button_pressed = true
+	Helpers.press(panel.add_button, true)
 	check(panel.tapped(centre[2]) and panel.tapped(centre[40]), "long wall not added")
 	return panel
 
@@ -106,7 +106,7 @@ func test_a_curve_point_is_added_by_a_click_on_the_wall_and_removed_by_handle() 
 	var panel := _long_wall_panel()
 	var wall: Dictionary = panel.session.walls()[0]
 	check(not panel.adding_point(), "adding a point before the button")
-	panel.point_button.button_pressed = true
+	Helpers.press(panel.point_button, true)
 	check(panel.adding_point(), "button does not start adding")
 	var line: PackedVector2Array = wall["points"]
 	check(panel.point_tapped(line[line.size() / 2]), "point refused (length %s)" % wall["length"])
@@ -120,9 +120,9 @@ func test_a_curve_point_is_added_by_a_click_on_the_wall_and_removed_by_handle() 
 
 func test_a_point_click_off_the_wall_reports_why_and_turning_editing_off_stops_adding() -> void:
 	var panel := _long_wall_panel()
-	panel.point_button.button_pressed = true
+	Helpers.press(panel.point_button, true)
 	check(not panel.point_tapped(Vector2(-5000, -5000)), "a far click added a point")
-	panel.point_button.button_pressed = true
+	Helpers.press(panel.point_button, true)
 	panel.set_editing(false)
 	check(not panel.adding_point(), "adding survives editing off")
 
@@ -130,8 +130,8 @@ func test_a_point_click_off_the_wall_reports_why_and_turning_editing_off_stops_a
 ## A panel on the stadium with drawing on, nothing drawn yet.
 func _draw_panel() -> VBoxContainer:
 	var panel := _panel(false)
-	panel.add_button.button_pressed = false
-	panel.draw_button.button_pressed = true
+	Helpers.press(panel.add_button, false)
+	Helpers.press(panel.draw_button, true)
 	return panel
 
 
@@ -161,8 +161,8 @@ func test_a_bad_line_is_reported_and_kept_and_the_modes_exclude_each_other() -> 
 	check(not panel.finish_drawing() and errors.size() == 1, "one point accepted")
 	check(panel.draft.size() == 1, "draft lost")
 	# Turning on the other way to add forgets the drawing; turning editing off does too.
-	panel.add_button.button_pressed = true
+	Helpers.press(panel.add_button, true)
 	check(not panel.draw_button.button_pressed and panel.draft.is_empty(), "modes overlap")
-	panel.draw_button.button_pressed = true
+	Helpers.press(panel.draw_button, true)
 	panel.set_editing(false)
 	check(not panel.drawing(), "drawing survives editing off")
