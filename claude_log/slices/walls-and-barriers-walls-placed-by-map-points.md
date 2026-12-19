@@ -2,7 +2,7 @@
 
 **Done when:** a wall can be drawn on the map by clicking points anywhere (not tied to the road edge), edited, saved, undone and exported
 
-**Status:** merged (PR to be numbered by the reviewer; one PR, one commit per step)
+**Status:** merged (PR for this branch; one PR, one commit per step)
 
 ## What exists now
 
