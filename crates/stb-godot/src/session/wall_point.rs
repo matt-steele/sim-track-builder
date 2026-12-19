@@ -84,7 +84,7 @@ impl Session {
             .find(|(w, _)| w.id == id)
             .ok_or_else(|| format!("there is no wall {id}"))?
             .1
-            .map_err(|e| e.to_string())?;
+            .map_err(describe_error)?;
         let middle = f64::midpoint(fit.span.from_s, fit.span.to_s);
         let reach = fit.span.length_m() / 2.0;
         let s = self.wall_spot(at, Some((middle, reach))).s;

@@ -92,3 +92,23 @@ fn nothing_is_found_or_moved_where_there_is_no_point() {
     assert!(s.move_wall_point(&id, 0, [0.0, 0.0]).is_err());
     assert!(s.remove_wall_point("nope", 0).is_err());
 }
+
+#[test]
+fn the_nearest_of_several_points_is_the_handle_found() {
+    let (mut s, id) = with_wall();
+    let half = s.editor().layout().track_at(10.0).half_width;
+    s.add_wall_point_at(&id, road_point(&s, 100.0, half + 3.0))
+        .unwrap();
+    s.add_wall_point_at(&id, road_point(&s, 104.0, half + 3.0))
+        .unwrap();
+    let near_second = road_point(&s, 104.0, half + 3.0);
+    assert_eq!(
+        s.wall_handle_at(near_second, 6.0),
+        Some(point_handle(&id, 1))
+    );
+    let near_first = road_point(&s, 100.0, half + 3.0);
+    assert_eq!(
+        s.wall_handle_at(near_first, 6.0),
+        Some(point_handle(&id, 0))
+    );
+}
