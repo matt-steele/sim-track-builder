@@ -145,7 +145,7 @@ def test_sectors_cover_every_triangle_once(cholla):
     )
     meshes = [n for n in group.root.children[-1].children]
     assert sum(len(m.mesh.indices) for m in meshes) == part.build.triangles.size
-    assert all(not m.mesh.cast_shadows and m.mesh.renderable for m in meshes)
+    assert all(m.mesh.cast_shadows and m.mesh.renderable for m in meshes)
 
 
 def test_demo_ground_has_no_editor_material_and_falls_back(demo):
