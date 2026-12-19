@@ -2,7 +2,7 @@
 
 **Done when:** The .stbg handoff written by a Blender build carries the scatter as instance sets (one species per used shape variant, with GLB, material and STBP placements) and the grass maps, and the kn5's merged scatter meshes are left out of its meshes; every new function has a unit test (STBG-9, STBG-6 follow-up)
 
-**Status:** merged (PR, see the PR for its number)
+**Status:** merged (PR #512)
 
 ## What exists now
 
