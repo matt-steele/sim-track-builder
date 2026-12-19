@@ -48,7 +48,7 @@ impl Session {
         } else {
             Side::Right
         };
-        let gap_m = offset.abs() - layout.track_at(s).half_width;
+        let gap_m = offset.abs() - layout.track_at(s).edge_m(side);
         RoadSpot {
             s,
             side,
@@ -136,7 +136,7 @@ impl Session {
     /// A bad handle id or a refused edit, as text.
     pub fn move_wall_handle(&mut self, handle: &str, at: [f64; 2]) -> Result<(), String> {
         // A curve point's handle drags the point, not an end.
-        if let Some((id, index)) = super::wall_point::parse_point_handle(handle) {
+        if let Some((id, index)) = super::wall::point::parse_point_handle(handle) {
             return self.move_wall_point(id, index, at);
         }
         let (id, end) = handle

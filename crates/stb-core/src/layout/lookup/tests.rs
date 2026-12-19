@@ -62,6 +62,8 @@ fn samples_turn_into_level_world_frames() {
         },
         curvature: 0.0,
         half_width: 5.0,
+        trim_left: 0.0,
+        trim_right: 0.0,
         element: 0,
     };
     let f = sample.frame();

@@ -4,6 +4,7 @@
 //! add buttons, the seams for insert buttons, and picking an element by position.
 
 use stb_core::layout::{LayoutSample, Pose};
+use stb_core::pit::Side;
 
 use super::Session;
 
@@ -40,15 +41,6 @@ impl Edge {
             other => Err(format!("unknown edge {other}")),
         }
     }
-
-    /// The signed offset from the centre toward the left, as a multiple of the half width.
-    fn side(self) -> f64 {
-        match self {
-            Self::Centre => 0.0,
-            Self::Left => 1.0,
-            Self::Right => -1.0,
-        }
-    }
 }
 
 /// An open end of the layout, where an add button sits.
@@ -69,7 +61,11 @@ fn map_point(x: f64, y: f64) -> [f32; 2] {
 fn edge_point(sample: &LayoutSample, edge: Edge) -> [f32; 2] {
     // The left normal of heading h (counter-clockwise from east, y north) is (-sin h, cos h).
     let (sin, cos) = sample.pose.heading.sin_cos();
-    let offset = edge.side() * sample.half_width;
+    let offset = match edge {
+        Edge::Centre => 0.0,
+        Edge::Left => sample.edge_m(Side::Left),
+        Edge::Right => -sample.edge_m(Side::Right),
+    };
     map_point(sample.pose.x - sin * offset, sample.pose.y + cos * offset)
 }
 

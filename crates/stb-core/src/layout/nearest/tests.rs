@@ -22,6 +22,8 @@ fn at(x: f64, y: f64) -> LayoutSample {
         pose: Pose { x, y, heading: 0.0 },
         curvature: 0.0,
         half_width: 5.0,
+        trim_left: 0.0,
+        trim_right: 0.0,
         element: 0,
     }
 }

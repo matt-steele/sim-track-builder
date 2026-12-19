@@ -22,6 +22,7 @@ const SHAPES := {
 	"photo": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"M21 16l-5-5-8 8\"/>",
 	"elevation_tool": "<path d=\"M3 17l5-6 4 3 4-7 5 10\"/>",
 	"profile": "<path d=\"M3 15c3-5 15-5 18 0\"/><path d=\"M3 18h18\"/>",
+	"edges": "<path d=\"M3 7c6-3 12 3 18 0M3 17c6-3 12 3 18 0\"/><path d=\"M12 9v6\"/>",
 	"kerbs": "<path d=\"M3 16h18M5 16l2-5M10 16l2-5M15 16l2-5M20 16l1-2.5\"/>",
 	"areas": "<path d=\"M5 8c3-5 12-4 14 1s-3 10-8 9-9-5-6-10z\"/>",
 	"terrain": "<circle cx=\"12\" cy=\"12\" r=\"8\" stroke-dasharray=\"3 2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>",

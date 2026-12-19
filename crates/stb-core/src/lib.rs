@@ -41,6 +41,7 @@ pub mod terrain_fit;
 pub mod texture;
 pub mod timing;
 pub mod track;
+pub mod trim;
 pub mod wall;
 pub mod wear;
 

@@ -12,6 +12,7 @@ use super::element::ElementKind;
 use super::history::History;
 use super::line_state::racing_line;
 use crate::layout::{Layout, build_layout};
+use crate::trim::apply_edge_trims;
 
 /// Merge key for rotate drags.
 const ROTATE_KEY: &str = "rotate";
@@ -131,7 +132,8 @@ impl Editor {
         } else {
             self.anchor = None;
         }
-        // The line is built on the final, placed layout.
+        // Edge trims go on the final layout; the line is built on it (it ignores them).
+        apply_edge_trims(&mut layout, next.ids(), next.edge_trims());
         self.line = racing_line(&next, &layout);
         self.layout = layout;
         self.history
@@ -324,7 +326,8 @@ impl Editor {
     fn restore(&mut self, mut snapshot: Document) {
         // Where the track exports to is not an edit, so undo and redo leave it alone.
         snapshot.keep_export_target(&self.doc);
-        if let Ok(layout) = build_layout(snapshot.track()) {
+        if let Ok(mut layout) = build_layout(snapshot.track()) {
+            apply_edge_trims(&mut layout, snapshot.ids(), snapshot.edge_trims());
             self.layout = layout;
         }
         self.line = racing_line(&snapshot, &self.layout);

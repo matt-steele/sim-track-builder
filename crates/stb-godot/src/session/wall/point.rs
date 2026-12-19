@@ -7,9 +7,9 @@
 use stb_core::layout::{offset_point, station_s};
 use stb_core::wall::MAX_OFFSET_M;
 
-use super::wall::{WALL_HANDLE_SEPARATOR, segment_distance};
-use super::wall_edit::DRAG_REACH_M;
-use super::{Session, describe_error};
+use super::{WALL_HANDLE_SEPARATOR, segment_distance};
+use crate::session::wall_edit::DRAG_REACH_M;
+use crate::session::{Session, describe_error};
 
 /// What a curve point's handle id has after the separator, before its index.
 pub const WALL_POINT_PREFIX: char = 'p';
@@ -48,7 +48,7 @@ impl Session {
                 // The point's place on the road, then out from its edge by its gap.
                 let s = station_s(&p.station, doc.ids(), layout)?;
                 let sample = layout.track_at(s);
-                let out = sample.half_width + p.offset_m.max(kerbs.width_at(wall.side, s));
+                let out = sample.edge_m(wall.side) + p.offset_m.max(kerbs.width_at(wall.side, s));
                 let (x, y) = offset_point(&sample.pose, wall.side.sign() * out);
                 Some([x as f32, -y as f32])
             })

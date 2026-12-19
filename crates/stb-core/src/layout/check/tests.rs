@@ -104,6 +104,8 @@ fn sample(s: f64, w: f64) -> LayoutSample {
         pose: Pose::default(),
         curvature: 0.0,
         half_width: w,
+        trim_left: 0.0,
+        trim_right: 0.0,
         element: 0,
     }
 }

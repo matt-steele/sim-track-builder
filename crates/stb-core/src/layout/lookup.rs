@@ -8,7 +8,7 @@ use crate::track::Frame;
 
 impl LayoutSample {
     /// The sample as a level centreline frame in the AC1 world (Y up): its centre,
-    /// heading, distance `s` and half-width either side.
+    /// heading, distance `s` and half-width either side, each edge with its trim.
     #[must_use]
     pub fn frame(&self) -> Frame {
         // The plan heading turns into a world direction the way positions do.
@@ -17,9 +17,27 @@ impl LayoutSample {
             to_world(self.pose.x, self.pose.y),
             Vec3::new(cos, 0.0, -sin),
             self.s,
-            self.half_width,
-            self.half_width,
+            self.half_width + self.trim_left,
+            self.half_width + self.trim_right,
         )
+    }
+}
+
+impl LayoutSample {
+    /// How far the road's edge on `side` is from the centreline here, metres: the half
+    /// width with that edge's trim.
+    #[must_use]
+    pub fn edge_m(&self, side: crate::pit::Side) -> f64 {
+        self.half_width + self.trim_for(side)
+    }
+
+    /// The trim of the edge on `side` here, metres.
+    #[must_use]
+    pub fn trim_for(&self, side: crate::pit::Side) -> f64 {
+        match side {
+            crate::pit::Side::Left => self.trim_left,
+            crate::pit::Side::Right => self.trim_right,
+        }
     }
 }
 
@@ -54,6 +72,8 @@ impl Layout {
             },
             curvature: mix(a.curvature, b.curvature),
             half_width: mix(a.half_width, b.half_width),
+            trim_left: mix(a.trim_left, b.trim_left),
+            trim_right: mix(a.trim_right, b.trim_right),
             element: if t < 1.0 { a.element } else { b.element },
         }
     }

@@ -66,7 +66,7 @@ fn band_outline(band: &TreeBand, span: WallSpan, layout: &Layout) -> Vec<[f32; 2
             .into_iter()
             .map(|s| {
                 let sample = layout.track_at(on_lap(s, layout));
-                let (x, y) = offset_point(&sample.pose, sign * (sample.half_width + gap_m));
+                let (x, y) = offset_point(&sample.pose, sign * (sample.edge_m(band.side) + gap_m));
                 to_map(x, y)
             })
             .collect()

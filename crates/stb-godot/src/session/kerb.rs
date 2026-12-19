@@ -113,8 +113,8 @@ fn outline(span: &KerbSpan, bands: &KerbBands, layout: &Layout) -> (Vec<[f32; 2]
         let sample = layout.track_at(at);
         let width = span.width_at(at, bands.lap_m, bands.closed);
         let sign = span.side.sign();
-        let (ix, iy) = offset_point(&sample.pose, sign * sample.half_width);
-        let (ox, oy) = offset_point(&sample.pose, sign * (sample.half_width + width));
+        let (ix, iy) = offset_point(&sample.pose, sign * sample.edge_m(span.side));
+        let (ox, oy) = offset_point(&sample.pose, sign * (sample.edge_m(span.side) + width));
         inner.push(to_map(ix, iy));
         outer.push(to_map(ox, oy));
     }

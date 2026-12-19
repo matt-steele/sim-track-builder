@@ -37,6 +37,11 @@ pub struct LayoutSample {
     pub curvature: f64,
     /// Half track width, metres.
     pub half_width: f64,
+    /// Metres the left edge is trimmed in (negative) or out (positive) from the half
+    /// width; zero unless the track has edge trims (see `crate::trim`).
+    pub trim_left: f64,
+    /// The same for the right edge.
+    pub trim_right: f64,
     /// Index of the element the sample lies in.
     pub element: usize,
 }
@@ -128,6 +133,8 @@ fn sample_table(placed: &Placed, s: f64, element: usize) -> LayoutSample {
         },
         curvature: lerp(&table.curvature),
         half_width: lerp(&table.half_width),
+        trim_left: 0.0,
+        trim_right: 0.0,
         element,
     }
 }

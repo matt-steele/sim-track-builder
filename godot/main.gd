@@ -27,6 +27,7 @@ const TerrainInspector := preload("res://ui/terrain_inspector.gd")
 const CurveInspector := preload("res://ui/curve_inspector.gd")
 const WallPanel := preload("res://ui/wall_panel.gd")
 const WallInspector := preload("res://ui/wall_inspector.gd")
+const EdgePanel := preload("res://ui/edge_panel.gd")
 const TreePanel := preload("res://ui/tree_panel.gd")
 const TreeInspector := preload("res://ui/tree_inspector.gd")
 const StructurePanel := preload("res://ui/structure_panel.gd")
@@ -119,6 +120,7 @@ var terrain_inspector: VBoxContainer = TerrainInspector.new()
 var curve_inspector: VBoxContainer = CurveInspector.new()
 var wall_panel: VBoxContainer = WallPanel.new()
 var wall_inspector: VBoxContainer = WallInspector.new()
+var edge_panel: VBoxContainer = EdgePanel.new()
 var tree_panel: VBoxContainer = TreePanel.new()
 var tree_inspector: VBoxContainer = TreeInspector.new()
 var structure_panel: VBoxContainer = StructurePanel.new()
@@ -279,6 +281,9 @@ func _ready() -> void:
 	view.wall_tapped.connect(wall_panel.tapped)
 	view.wall_point_tapped.connect(wall_panel.point_tapped)
 	view.wall_point_removed.connect(wall_panel.remove_point)
+	view.edge_tapped.connect(edge_panel.tapped)
+	view.edge_point_moved.connect(edge_panel.move_point)
+	view.edge_point_removed.connect(edge_panel.remove_point)
 	view.tree_band_picked.connect(pick_tree_band)
 	view.tree_handle_moved.connect(tree_panel.move_handle)
 	view.tree_tapped.connect(tree_panel.tapped)
@@ -342,7 +347,7 @@ func _restore_state() -> void:
 
 ## The side panels, top to bottom.
 func panels() -> Array:
-	return [problems_panel, file_actions, element_list, element_panel, layout_panel, photo_panel, line_panel, grid_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, runoff_panel, runoff_inspector, elevation_panel, terrain_panel, terrain_inspector, curve_inspector, kerb_panel, kerb_inspector, wall_panel, wall_inspector, tree_panel, tree_inspector, structure_panel, structure_inspector, sector_panel, export_panel]
+	return [problems_panel, file_actions, element_list, element_panel, layout_panel, photo_panel, line_panel, grid_panel, pit_panel, pit_inspector, profile_panel, profile_inspector, runoff_panel, runoff_inspector, elevation_panel, terrain_panel, terrain_inspector, curve_inspector, kerb_panel, kerb_inspector, wall_panel, wall_inspector, edge_panel, tree_panel, tree_inspector, structure_panel, structure_inspector, sector_panel, export_panel]
 
 
 func _build_ui() -> void:
@@ -535,6 +540,7 @@ func refresh() -> void:
 	sync_profile_view()
 	sync_terrain_view()
 	sync_wall_view()
+	sync_edge_view()
 	sync_tree_view()
 	sync_structure_view()
 	sync_kerb_view()
@@ -815,6 +821,12 @@ func sync_terrain_view() -> void:
 	map_area.preview.terrain_editing = terrain_panel.editing()
 	map_area.preview.terrain_adding = terrain_panel.adding()
 	map_area.preview.terrain_selected = terrain_panel.selected_point
+
+
+## Tells the map whether road edge points show and whether clicks add one.
+func sync_edge_view() -> void:
+	view.edge_editing = edge_panel.editing()
+	view.edge_adding = edge_panel.adding()
 
 
 ## Passes the Walls card's editing state (handles shown, selection, adding) to the view.

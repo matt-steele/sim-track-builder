@@ -8,6 +8,8 @@ use stb_core::wall::{WallKind, WallSection, wall_sections};
 
 use super::Session;
 
+pub(super) mod point;
+
 /// Separates a wall's id from the end in a handle id (`w1/start`).
 pub const WALL_HANDLE_SEPARATOR: char = '/';
 /// The name of a wall's start in handle ids.

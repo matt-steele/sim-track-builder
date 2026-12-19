@@ -5,7 +5,7 @@
 ## selects it, and clicks while adding report where. The trees are only fetched while
 ## editing, so a map edit on a wooded track never waits for the scatter. The view only
 ## reports what the user did; the Trees card edits.
-extends "res://ui/wall_view.gd"
+extends "res://ui/edge_view.gd"
 
 ## Band `id` was pressed (to select it).
 signal tree_band_picked(id: String)
