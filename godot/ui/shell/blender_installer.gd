@@ -27,6 +27,7 @@ const DOWNLOAD_SHARE := 0.8
 const POLL_S := 0.25
 ## Status texts. `%d` is a percentage, `%s` the Blender version.
 const DOWNLOAD_TEXT := "Downloading Blender %s (first use only): %d%%"
+const MIRROR_TEXT := "Trying Blender download mirror %d..."
 const CHECKING_TEXT := "Checking the Blender download..."
 const UNPACKING_TEXT := "Unpacking Blender (first use only)..."
 const READY_TEXT := "Blender %s is ready."
@@ -61,6 +62,8 @@ var _cancelled := false
 var _generation := 0
 var _thread: Thread
 var _unpack_error := ""
+var _url_index := 0
+var _first_error := ""
 
 
 func _init() -> void:
@@ -124,11 +127,11 @@ func install(plus_folder: String) -> bool:
 	_active = true
 	_cancelled = false
 	_generation += 1
+	_url_index = 0
+	_first_error = ""
 	progress.emit(DOWNLOAD_TEXT % [_asset["version"], 0], 0.0)
-	if not downloader.start(_asset["url"], _archive):
-		return false
-	_schedule_poll()
-	return true
+	_try_download()
+	return _active
 
 
 ## Stops the install now and deletes what it made. Sends `finished` as cancelled.
@@ -152,12 +155,27 @@ func poll_download() -> void:
 		_schedule_poll()
 
 
-## The download ended: check it, then unpack it.
+## Starts the download from the current address; a refusal is handled like a failed download.
+func _try_download() -> void:
+	if downloader.start(_asset["urls"][_url_index], _archive):
+		_schedule_poll()
+
+
+## The download ended: on failure try the next mirror, else check it and unpack it.
 func _on_download_finished(ok: bool, error: String) -> void:
 	if not _active:
 		return
 	if not ok:
-		_end(false, error)
+		if _first_error.is_empty():
+			_first_error = error
+		DirAccess.remove_absolute(_archive)
+		_url_index += 1
+		if _url_index < _asset["urls"].size():
+			progress.emit(MIRROR_TEXT % _url_index, 0.0)
+			_generation += 1
+			_try_download()
+		else:
+			_end(false, _first_error)
 		return
 	progress.emit(CHECKING_TEXT, DOWNLOAD_SHARE)
 	if FileAccess.get_sha256(_archive) != _asset["sha256"]:

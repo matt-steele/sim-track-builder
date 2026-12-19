@@ -52,3 +52,11 @@ func test_the_real_pins_file_covers_every_platform() -> void:
 	for entry: Array in [["Windows", "x86_64"], ["Linux", "x86_64"], ["macOS", "arm64"]]:
 		var found := BlenderPins.asset_for(pins, entry[0], entry[1])
 		check(not found.has("error") and found["sha256"].length() == 64, "%s: %s" % [entry[0], found])
+
+
+func test_mirrors_follow_the_main_address_in_order() -> void:
+	var pins := BlenderPins.parse(PINS_TEXT + "BLENDER_MIRROR_URLS=\"https://m1.test/r/ https://m2.test/r\"\n")
+	var asset := BlenderPins.asset_for(pins, "Linux", "x86_64")
+	check(asset["urls"].size() == 3 and asset["urls"][0] == asset["url"], "three addresses")
+	check(asset["urls"][1] == "https://m1.test/r/Blender5.2/blender-5.2.6-linux-x64.tar.xz", "trailing slash trimmed")
+	check(BlenderPins.asset_for(BlenderPins.parse(PINS_TEXT), "Linux", "x86_64")["urls"].size() == 1, "no mirrors is fine")

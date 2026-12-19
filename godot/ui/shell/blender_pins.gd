@@ -9,6 +9,8 @@ const PINS_FILE := "scripts/blender/pins.env"
 const KEY_SERIES := "BLENDER_SERIES"
 const KEY_VERSION := "BLENDER_VERSION"
 const KEY_BASE_URL := "BLENDER_BASE_URL"
+## Optional pin: extra base URLs (space separated), tried after the main one.
+const KEY_MIRRORS := "BLENDER_MIRROR_URLS"
 ## How each operating system's download is named and unpacked. `suffix` ends the file name,
 ## `sha_key` is the pin holding its SHA-256, `kind` picks the unpack commands
 ## (blender_extractor.gd) and `binary` is the program inside the install folder (`%s` is the version).
@@ -40,13 +42,13 @@ static func parse(text: String) -> Dictionary:
 		var equals := clean.find("=")
 		if clean.begins_with("#") or equals <= 0:
 			continue
-		pins[clean.substr(0, equals).strip_edges()] = clean.substr(equals + 1).strip_edges()
+		pins[clean.substr(0, equals).strip_edges()] = clean.substr(equals + 1).strip_edges().trim_prefix('"').trim_suffix('"')
 	return pins
 
 
 ## What to download for `os_name` and `arch` (as `OS.get_name()` and
 ## `Engine.get_architecture_name()` give them), from the parsed `pins`. The result has
-## `name`, `url`, `sha256`, `kind`, `binary` (relative to the install folder) and `version`; on
+## `name`, `url` (the first), `urls` (all, in the order to try), `sha256`, `kind`, `binary` (relative to the install folder) and `version`; on
 ## failure it has only `error`.
 static func asset_for(pins: Dictionary, os_name: String, arch: String) -> Dictionary:
 	# Step 1: a build must exist for this system and processor.
@@ -60,9 +62,15 @@ static func asset_for(pins: Dictionary, os_name: String, arch: String) -> Dictio
 	# Step 3: name, address and where the program ends up.
 	var version: String = pins[KEY_VERSION]
 	var file_name := "blender-%s-%s" % [version, platform["suffix"]]
+	var urls: Array[String] = []
+	var bases := PackedStringArray([pins[KEY_BASE_URL]])
+	bases.append_array(str(pins.get(KEY_MIRRORS, "")).strip_edges().split(" ", false))
+	for base in bases:
+		urls.append("%s/Blender%s/%s" % [base.trim_suffix("/"), pins[KEY_SERIES], file_name])
 	return {
 		"name": file_name,
-		"url": "%s/Blender%s/%s" % [pins[KEY_BASE_URL], pins[KEY_SERIES], file_name],
+		"url": urls[0],
+		"urls": urls,
 		"sha256": str(pins[platform["sha_key"]]).to_lower(),
 		"kind": platform["kind"],
 		"binary": platform["binary"] % version if "%s" in platform["binary"] else platform["binary"],

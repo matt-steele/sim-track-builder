@@ -18,9 +18,14 @@ class StubDownloader:
 	var cancelled := 0
 	var accept := true
 	var content := ARCHIVE_BYTES
+	var tried: Array = []
 
 	func start(url: String, path: String) -> bool:
 		started = [url, path]
+		tried.append(url)
+		if not accept:
+			finished.emit(false, "refused")
+			return false
 		var file := FileAccess.open(path, FileAccess.WRITE)
 		file.store_string(content)
 		file.close()
@@ -63,6 +68,7 @@ func _installer() -> RefCounted:
 	DirAccess.make_dir_recursive_absolute(plus.path_join("scripts/blender"))
 	var pins := FileAccess.open(plus.path_join(BlenderPins.PINS_FILE), FileAccess.WRITE)
 	pins.store_string("BLENDER_SERIES=5.2\nBLENDER_VERSION=5.2.6\nBLENDER_BASE_URL=https://example.test\n")
+	pins.store_string("BLENDER_MIRROR_URLS=\"https://mirror-a.test/r https://mirror-b.test/r\"\n")
 	pins.store_string("BLENDER_LINUX_SHA256=%s\n" % ARCHIVE_BYTES.sha256_text())
 	pins.close()
 	var installer: RefCounted = BlenderInstaller.new()
@@ -160,7 +166,8 @@ func test_an_offline_download_reports_its_reason() -> void:
 	var installer := _installer()
 	var seen := _watch(installer)
 	installer.install(_plus())
-	installer.downloader.finished.emit(false, "offline")
+	for _i in 3:
+		installer.downloader.finished.emit(false, "offline")
 	check(seen["finished"] == [[false, "offline"]], "reason passed on")
 	_remove(_root)
 
@@ -271,4 +278,28 @@ func test_a_failed_move_is_an_error_not_ready() -> void:
 	installer.move_folder = func(_from: String, _to: String) -> int: return ERR_FILE_CANT_WRITE
 	installer.downloader.finished.emit(true, "")
 	check(not seen["finished"][0][0], "failed %s" % [seen["finished"]])
+	_remove(_root)
+
+
+func test_a_refused_download_falls_back_to_the_next_mirror() -> void:
+	var installer := _installer()
+	var seen := _watch(installer)
+	installer.install(_plus())
+	installer.downloader.finished.emit(false, "HTTP 403")
+	check(installer.downloader.tried.size() == 2, "second address tried %s" % [installer.downloader.tried])
+	check(installer.downloader.tried[1] == "https://mirror-a.test/r/Blender5.2/blender-5.2.6-linux-x64.tar.xz", "mirror url")
+	installer.downloader.finished.emit(true, "")
+	check(seen["finished"] == [[true, BlenderInstaller.READY_TEXT % "5.2.6"]], "mirror result used")
+	_remove(_root)
+
+
+func test_when_every_address_fails_the_first_error_is_reported() -> void:
+	var installer := _installer()
+	var seen := _watch(installer)
+	installer.install(_plus())
+	installer.downloader.finished.emit(false, "HTTP 403")
+	installer.downloader.finished.emit(false, "HTTP 500")
+	installer.downloader.finished.emit(false, "HTTP 502")
+	check(installer.downloader.tried.size() == 3, "all three tried")
+	check(seen["finished"] == [[false, "HTTP 403"]], "first error %s" % [seen["finished"]])
 	_remove(_root)
