@@ -81,6 +81,6 @@ static func solid_faces(heights: PackedFloat32Array, holes: PackedByteArray, wid
 			var points: Array[Vector3] = []
 			for index: int in corners:
 				points.append(Vector3((index % width) * cell_size_m, heights[index], (index / width) * cell_size_m))
-			# Two triangles per square, wound so the top face points up.
-			faces.append_array(PackedVector3Array([points[0], points[2], points[1], points[1], points[2], points[3]]))
+			# Two triangles per square, wound clockwise seen from above: Godot's front face, whose Plane normal points up.
+			faces.append_array(PackedVector3Array([points[0], points[1], points[2], points[1], points[3], points[2]]))
 	return faces

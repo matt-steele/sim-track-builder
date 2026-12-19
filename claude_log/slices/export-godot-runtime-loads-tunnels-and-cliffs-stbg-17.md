@@ -2,7 +2,7 @@
 
 **Done when:** A .stbg track's tunnels and cliffs (hole map) load in Godot, with solid collision around the holes, checked in CI on the runtime Godot.
 
-**Status:** in review
+**Status:** merged (PR #529)
 
 ## What exists now
 
