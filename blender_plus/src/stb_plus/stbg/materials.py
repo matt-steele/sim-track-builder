@@ -1,0 +1,100 @@
+"""kn5 materials as material intent: a class, map slots and a few numbers.
+
+The runtime owns the shaders, so a material ships what it is for (`class`), the pictures
+it uses by slot (`maps`) and the numbers that tune them (`params`). Multilayer road and
+terrain samplers (masks, per-channel details) have no intent slot yet and are left out;
+the diffuse picture, roughness, emission and alpha cutoff carry over.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from stb_plus.core import Material, Texture
+from stb_plus.stbg.constants import (
+    DEFAULT_ROUGHNESS,
+    GENERIC_CLASS,
+    MATERIAL_CLASS_WORDS,
+    SAMPLER_SLOTS,
+)
+from stb_plus.stbg.names import safe_name, unique
+from stb_plus.stbg.textures import TextureFiles
+
+SPECULAR = "ksSpecular"
+"""kn5 property that gives the roughness."""
+EMISSIVE = "ksEmissive"
+"""kn5 property that gives the emission strength."""
+ALPHA_REF = "ksAlphaRef"
+"""kn5 property that gives the alpha cutoff of an alpha-tested material."""
+
+
+def material_class(name: str) -> str:
+    """The material class a kn5 material's name suggests, `generic` when it suggests none."""
+    lowered = name.lower()
+    for word, kind in MATERIAL_CLASS_WORDS:
+        if word in lowered:
+            return kind
+    return GENERIC_CLASS
+
+
+def material_params(material: Material) -> dict[str, float]:
+    """The numbers that carry over: roughness, and emission and alpha cutoff when used."""
+    specular = float(material.properties.get(SPECULAR, 0.0))
+    params = {"roughness": round(min(max(DEFAULT_ROUGHNESS - specular, 0.0), 1.0), 6)}
+    emission = float(material.properties.get(EMISSIVE, 0.0))
+    if emission > 0.0:
+        params["emission"] = round(emission, 6)
+    if material.alpha_tested:
+        params["alpha_cutoff"] = round(float(material.properties.get(ALPHA_REF, 0.5)), 6)
+    return params
+
+
+def material_intent(
+    material: Material, textures: dict[str, Texture], files: TextureFiles, ident: str
+) -> dict[str, Any]:
+    """The manifest material for a kn5 material, its textures added to `files`.
+
+    `textures` maps a texture name to the kn5's texture. A sampler naming a texture the
+    kn5 does not hold raises ValueError (a broken kn5 would otherwise lose a map silently).
+    """
+    maps: dict[str, str] = {}
+    for sampler, slot in SAMPLER_SLOTS.items():
+        name = material.samplers.get(sampler)
+        if name is None:
+            continue
+        if name not in textures:
+            raise ValueError(f"material {material.name!r} uses missing texture {name!r}")
+        maps[slot] = files.add(textures[name])
+    return {
+        "id": ident,
+        "class": material_class(material.name),
+        "maps": maps,
+        "params": material_params(material),
+    }
+
+
+class MaterialTable:
+    """The handoff's materials: one entry per distinct intent, ids unique and package safe."""
+
+    def __init__(self, files: TextureFiles) -> None:
+        """An empty table whose textures go to `files`."""
+        self.files = files
+        self.items: dict[str, dict[str, Any]] = {}
+        self._by_content: dict[tuple[str, str], str] = {}
+
+    def resolve(self, material: Material, textures: dict[str, Texture]) -> str:
+        """The manifest id of a kn5 material, adding it the first time its intent is seen.
+
+        Two kn5 materials of the same name and the same intent share one id; the same
+        name with a different intent gets a numbered id.
+        """
+        intent = material_intent(material, textures, self.files, "")
+        content = (safe_name(material.name), json.dumps(intent, sort_keys=True))
+        known = self._by_content.get(content)
+        if known is not None:
+            return known
+        ident = unique(content[0], self.items)
+        self.items[ident] = intent | {"id": ident}
+        self._by_content[content] = ident
+        return ident

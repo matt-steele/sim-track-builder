@@ -56,6 +56,8 @@ class BuildOptions:
     """Empty the open file instead of loading factory settings (the panel keeps its UI)."""
     from_blend: bool = False
     """Bake and export the open scene as edited, instead of building it again."""
+    stbg: bool = False
+    """Also write the `.stbg` handoff folder (`stb_plus.stbg`) beside the package."""
 
 
 def dressing_meshes(plan: BuildPlan) -> dict[str, int]:
