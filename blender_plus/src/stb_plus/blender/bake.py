@@ -8,6 +8,9 @@ the diffuse of the road material in the kn5 (KN5-GAPS item 5).
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+
 import bpy
 import numpy as np
 
@@ -67,10 +70,12 @@ def bake_ao(targets: list[bpy.types.Object], hidden: list[bpy.types.Object]) -> 
     scene.render.bake.use_clear = False
     scene.world = scene.world or bpy.data.worlds.new("stb_world")
     scene.world.light_settings.distance = AO_DISTANCE_M
+    ao_nodes = []
     for obj in targets:
         obj.data.uv_layers.active = obj.data.uv_layers[ATLAS_UV]
         nodes = obj.active_material.node_tree.nodes
         nodes.active = nodes[AO_NODE]
+        ao_nodes.append(nodes[AO_NODE])
     # Step 2: hide coinciding geometry, lift the road clear of flush ground, bake.
     was_hidden = [obj.hide_render for obj in hidden]
     for obj in hidden:
@@ -82,7 +87,8 @@ def bake_ao(targets: list[bpy.types.Object], hidden: list[bpy.types.Object]) -> 
         for obj in targets:
             obj.select_set(True)
         bpy.context.view_layer.objects.active = targets[0]
-        bpy.ops.object.bake(type="AO", target="IMAGE_TEXTURES")
+        with detached_outputs(ao_nodes):
+            bpy.ops.object.bake(type="AO", target="IMAGE_TEXTURES")
     finally:
         for obj in targets:
             obj.location.z -= BAKE_LIFT_M
@@ -92,6 +98,34 @@ def bake_ao(targets: list[bpy.types.Object], hidden: list[bpy.types.Object]) -> 
     image = bpy.data.images[AO_IMAGE]
     image.pack()
     return image_grey(image)
+
+
+@contextmanager
+def detached_outputs(nodes: list[bpy.types.Node]) -> Iterator[None]:
+    """Unlinks the outputs of `nodes` for the duration, then links them back as they were.
+
+    The bake writes into the image the AO node reads, so while the node feeds the
+    material Blender reports a "Circular dependency" for every road chunk. AO does not
+    depend on the material, so the bake result is the same without the links.
+    """
+    # Step 1: note every link leaving the nodes (a material is shared by many chunks).
+    trees = {node.id_data for node in nodes}
+    names = {node.name for node in nodes}
+    saved = [
+        (tree, link.from_socket, link.to_socket)
+        for tree in trees
+        for link in tree.links
+        if link.from_node.name in names
+    ]
+    # Step 2: remove them for the bake, and restore them however it ends.
+    for tree, *_ in saved:
+        for link in [link for link in tree.links if link.from_node.name in names]:
+            tree.links.remove(link)
+    try:
+        yield
+    finally:
+        for tree, from_socket, to_socket in saved:
+            tree.links.new(from_socket, to_socket)
 
 
 def image_grey(image: bpy.types.Image) -> np.ndarray:

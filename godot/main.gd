@@ -486,11 +486,17 @@ func show_notice(message: String) -> void:
 
 ## Shows a message in the status line; errors are coloured.
 func show_status(message: String, is_error: bool) -> void:
-	# Messages from the core are metric; show them in the user's units.
-	status_card.show_message(Units.convert_text(message), is_error)
+	show_status_line(message, is_error)
 	# Every status message also goes to the console, so it shows the status at all times.
 	if not message.is_empty():
 		polish_console.add(message)
+
+
+## Shows a message in the status line only: for the polished export, whose runner sends
+## the same message to the console through its log (adding it here too printed it twice).
+func show_status_line(message: String, is_error: bool) -> void:
+	# Messages from the core are metric; show them in the user's units.
+	status_card.show_message(Units.convert_text(message), is_error)
 
 
 ## Refreshes every panel and the view from the session.
@@ -564,7 +570,6 @@ func on_polish_requested(request: RefCounted) -> void:
 	var reason: String = polish_runner.unavailable_reason()
 	if not reason.is_empty():
 		show_status(reason, true)
-		on_polish_log(reason, false)
 		polish_console.open()
 		return
 	# The console opens with the export so a stall can be watched. A start failure is reported
@@ -575,7 +580,7 @@ func on_polish_requested(request: RefCounted) -> void:
 
 ## The polished export moved on: shows the step it is on.
 func on_polish_progress(text: String, _fraction: float) -> void:
-	show_status(text, false)
+	show_status_line(text, false)
 
 
 ## A line of the polished export's log arrived: adds it to the console.
@@ -598,7 +603,7 @@ func cancel_polished_export() -> void:
 
 ## The polished export ended: shows what it wrote, or why it failed.
 func on_polish_finished(ok: bool, message: String) -> void:
-	show_status(message, not ok)
+	show_status_line(message, not ok)
 	# The status card clears itself in seconds; a failure stays readable in the console.
 	if not ok:
 		polish_console.open()

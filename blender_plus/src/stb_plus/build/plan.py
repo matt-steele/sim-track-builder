@@ -25,12 +25,12 @@ from stb_plus.build.kn5_runoff import runoff_areas
 from stb_plus.build.markings import Markings, road_markings
 from stb_plus.build.physics import (
     PhysicsMesh,
-    driving_surface,
     physics_manifest,
     physics_meshes,
     require_origin,
 )
 from stb_plus.build.road import RoadGrid, chunk_rows, grid_faces, road_grid
+from stb_plus.build.road_cover import grid_cover, road_surfaces, with_lanes
 from stb_plus.build.road_look import RoadLook
 from stb_plus.build.wear_loads import LoadField, racing_loads
 from stb_plus.core import BUILTIN_SURFACES, TrackPackage, classify_mesh
@@ -117,7 +117,11 @@ def prepare(
     # Step 1: physics meshes, their hashes and the surface the road is laid on.
     meshes = physics_meshes(package)
     tolerance = float(document.get("physics", {}).get("heightToleranceM", DEFAULT_TOLERANCE_M))
-    grid, report = conform(road_grid(document), driving_surface(meshes), tolerance)
+    # why: the lap road is laid on the lap's own physics first (`road_cover`), so a pit
+    # lane or kerb rib 2 cm above it never pulls its edge up into a step.
+    design = road_grid(document)
+    road_physics, other_physics = road_surfaces(meshes, grid_cover(design))
+    grid, report = conform(design, road_physics, tolerance, other_physics)
     # Step 2: the road, cut into chunks that share their seam rows.
     _, columns = grid.shape
     road = []
@@ -138,7 +142,8 @@ def prepare(
     visual = painted_visuals(visual_meshes(package), marks)
     edges = with_editor_kerbs(build_edges(document, grid, meshes, tolerance), package)
     manifest = physics_manifest(meshes)
-    runoff = build_runoff(runoff_areas(meshes), track_edges(grid.positions, grid.s))
+    edge_field = track_edges(grid.positions, grid.s)
+    runoff = with_lanes(build_runoff(runoff_areas(meshes), edge_field), meshes, grid, edge_field)
     props, scatter, service = track_dressing(document, grid, meshes, edges)
     markings = road_markings(document, grid)
     if place_scatter:

@@ -19,7 +19,7 @@ from stb_plus.library import Catalogue, LibraryMaterial, load_catalogue
 from stb_plus.runoff.charts import ChartAtlas, chart_atlas
 from stb_plus.runoff.field import TrackEdges
 from stb_plus.runoff.macro import MacroJob, macro_image
-from stb_plus.runoff.style import STYLES, SurfaceStyle
+from stb_plus.runoff.style import LANE, STYLES, SurfaceStyle
 
 UV_COLUMNS = slice(6, 8)
 """Columns of a kn5 vertex (position, normal, uv, tangent) that hold its UV."""
@@ -113,6 +113,19 @@ def build_runoff(
             job = MacroJob(style.macro, edges, index * SEED_STEP)
             surfaces.append(_surface(style, mine, job, library))
     return RunoffBuild(tuple(surfaces))
+
+
+def lane_surface(
+    areas: list[AreaMesh], edges: TrackEdges, catalogue: Catalogue | None = None
+) -> RunoffSurface | None:
+    """The road meshes (or parts) the lap road leaves uncovered as one `LANE` surface.
+
+    None without any. Seeded after every run-off style, so its noise lines up with none.
+    """
+    if not areas:
+        return None
+    job = MacroJob(LANE.macro, edges, len(STYLES) * SEED_STEP)
+    return _surface(LANE, areas, job, catalogue or load_catalogue())
 
 
 def _surface(

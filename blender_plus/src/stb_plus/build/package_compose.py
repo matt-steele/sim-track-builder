@@ -12,10 +12,11 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from stb_plus.build.editor_trees import hidden_trees
-from stb_plus.build.kn5_export import PolishedModel, polished_models, replaced_meshes
+from stb_plus.build.kn5_export import PolishedModel, polished_models
 from stb_plus.build.kn5_trim import trim_undrawn
 from stb_plus.build.physics import PhysicsMesh, physics_meshes
 from stb_plus.build.plan import BuildPlan
+from stb_plus.build.road_cover import covered_road, grid_cover
 from stb_plus.build.road_look import RoadLook, WearExtras, default_look, worn_look
 from stb_plus.build.stages import StageContext, run_stages
 from stb_plus.core import Kn5, PackageSource, TrackPackage
@@ -100,11 +101,12 @@ def road_look(plan: BuildPlan, source: PackageSource) -> RoadLook:
 def hidden_meshes(plan: BuildPlan, meshes: list[PhysicsMesh], package: TrackPackage) -> list[str]:
     """Names of the meshes the export hides.
 
-    The road, the edges' and run-off's cover, the marks, and the editor's trees when
-    the scatter pack replaces them (`package` holds those).
+    The road that polished road covers, the edges' and run-off's cover, the marks, and
+    the editor's trees when the scatter pack replaces them (`package` holds those).
     """
     covered = set(plan.edges.hidden) if plan.edges else set()
     covered |= set(plan.runoff.hidden) if plan.runoff else set()
     covered |= set(plan.marks.hidden) if plan.marks else set()
     covered |= set(hidden_trees(plan.scatter, package))
-    return sorted({m.node.name for m in replaced_meshes(meshes)} | covered)
+    # The road only where polished road covers it: the lap road, or a copy (in `runoff`).
+    return sorted(set(covered_road(meshes, grid_cover(plan.grid))) | covered)

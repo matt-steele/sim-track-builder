@@ -15,7 +15,7 @@ from typing import Any
 
 import numpy as np
 
-from stb_plus.core import SurfaceIndex
+from stb_plus.core import LayeredSurface, SurfaceIndex
 
 NO_SURFACE = "no_surface"
 """Cause: nothing at all lies under the vertex."""
@@ -52,7 +52,7 @@ class MissStretch:
     at: tuple[float, float, float]
 
 
-def nearest_gaps(surface: SurfaceIndex, points: np.ndarray) -> np.ndarray:
+def nearest_gaps(surface: SurfaceIndex | LayeredSurface, points: np.ndarray) -> np.ndarray:
     """Height gap from each point (n, 3) to the surface under it nearest its height.
 
     No level reach applies here, so a gap above `LEVEL_REACH_M` shows a drifted

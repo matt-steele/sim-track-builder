@@ -21,10 +21,16 @@ from stb_plus.build.conform_misses import (
     stretch_dict,
 )
 from stb_plus.build.road import RoadGrid
-from stb_plus.core import SurfaceIndex
+from stb_plus.core import LayeredSurface, SurfaceIndex
 
+Surface = SurfaceIndex | LayeredSurface
+"""What the conform lays the road on: one surface, or several in order of preference."""
 DEFAULT_TOLERANCE_M = 0.01
 """Largest allowed height gap between the visual and physics road (brief: 1 cm)."""
+MEASURE_SLACK_M = 1e-4
+"""Slack on every tolerance test (0.1 mm): kn5 positions are 32-bit floats, which round
+by up to about 0.06 mm a kilometre from the origin, so a gap measured at the
+tolerance must not fail on rounding."""
 EDGE_STEP_M = 0.005
 """Step inward, along the row, when an edge vertex finds no road under it."""
 EDGE_REACH_M = 0.10
@@ -61,7 +67,7 @@ class ConformReport:
     @property
     def passed(self) -> bool:
         """True when every vertex found road and the remaining gap is within tolerance."""
-        return self.misses == 0 and self.after_max_m <= self.tolerance_m
+        return self.misses == 0 and within_tolerance(self.after_max_m, self.tolerance_m)
 
     @property
     def problems(self) -> list[str]:
@@ -69,7 +75,7 @@ class ConformReport:
         problems = [describe(stretch, LEVEL_REACH_M) for stretch in self.stretches]
         if self.misses > sum(stretch.vertices for stretch in self.stretches):
             problems.append(f"{self.misses} missed vertices in all; only the first are listed")
-        if self.after_max_m > self.tolerance_m:
+        if not within_tolerance(self.after_max_m, self.tolerance_m):
             problems.append(
                 f"road sits {self.after_max_m:.3f} m off the physics at a quad centre, "
                 f"over the {self.tolerance_m:g} m tolerance"
@@ -89,25 +95,45 @@ class ConformReport:
         }
 
 
+def within_tolerance(gap_m: float, tolerance_m: float) -> bool:
+    """True when `gap_m` is within `tolerance_m`, give or take `MEASURE_SLACK_M` of rounding."""
+    return gap_m <= tolerance_m + MEASURE_SLACK_M
+
+
 def conform(
-    grid: RoadGrid, surface: SurfaceIndex, tolerance_m: float = DEFAULT_TOLERANCE_M
+    grid: RoadGrid,
+    surface: SurfaceIndex,
+    tolerance_m: float = DEFAULT_TOLERANCE_M,
+    fallback: SurfaceIndex | None = None,
 ) -> tuple[RoadGrid, ConformReport]:
-    """The grid with every vertex on the surface, and the report of how well it fits."""
+    """The grid with every vertex on the surface, and the report of how well it fits.
+
+    `surface` is the road's own physics; `fallback` (kerbs, joining roads) is used only
+    where a vertex finds none of it, even after stepping in from the edge. So a road
+    edge that a 2 cm higher pit lane or kerb rib overlaps stays on the road it belongs
+    to instead of straddling the step, which no quad can follow.
+    """
     # Step 1: the physics height under every vertex (NaN where nothing is there).
     flat = grid.positions.reshape(-1, 3)
     heights = heights_under(surface, flat)
     design_gap = np.abs(flat[:, 1] - heights)[~np.isnan(heights)]
-    # Step 2: edge vertices with no road under them move inward until they find it.
+    # Step 2: edge vertices with no road under them move inward until they find it; then
+    # the same on the fallback for what is still missed.
     conformed = flat.copy()
     pulled = _pull_in_edges(grid, surface, conformed, heights)
+    if fallback is not None:
+        pulled += _onto_fallback(grid, fallback, conformed, heights)
+    both: Surface = (
+        surface if fallback is None else LayeredSurface((surface, fallback), LEVEL_REACH_M)
+    )
     missed = np.isnan(heights)
     # Step 3: move found vertices onto the surface; misses keep their design height.
     conformed[~missed, 1] = heights[~missed]
     result = replace(grid, positions=conformed.reshape(grid.positions.shape))
     # Step 4: what is left, at quad centres (vertices now sit exactly on the surface).
-    after = centre_gaps(result, surface)
+    after = centre_gaps(result, both)
     # Step 5: why each miss missed, and where (T-78); probed only for the misses.
-    gaps = miss_gaps(grid, surface, missed)
+    gaps = miss_gaps(grid, both, missed)
     shape = grid.shape
     stretches = miss_stretches(grid.positions, grid.s, missed.reshape(shape), gaps.reshape(shape))
     report = ConformReport(
@@ -124,9 +150,19 @@ def conform(
     return result, report
 
 
-def _pull_in_edges(
-    grid: RoadGrid, surface: SurfaceIndex, flat: np.ndarray, heights: np.ndarray
+def _onto_fallback(
+    grid: RoadGrid, fallback: SurfaceIndex, flat: np.ndarray, heights: np.ndarray
 ) -> int:
+    """Vertices (in place) still missed on the road, laid on `fallback`; returns how many pulled in.
+
+    A missed vertex takes the fallback under it, then missed edge vertices step in on it.
+    """
+    missed = np.isnan(heights)
+    heights[missed] = heights_under(fallback, flat[missed])
+    return _pull_in_edges(grid, fallback, flat, heights)
+
+
+def _pull_in_edges(grid: RoadGrid, surface: Surface, flat: np.ndarray, heights: np.ndarray) -> int:
     """Moves missed edge vertices inward (in place) until they find road; returns how many.
 
     `flat` and `heights` are the grid's vertices and heights, row by row; both change.
@@ -154,7 +190,7 @@ def _pull_in_edges(
     return int(found.sum())
 
 
-def miss_gaps(grid: RoadGrid, surface: SurfaceIndex, missed: np.ndarray) -> np.ndarray:
+def miss_gaps(grid: RoadGrid, surface: Surface, missed: np.ndarray) -> np.ndarray:
     """Each missed vertex's height gap to the nearest surface, NaN elsewhere (T-78).
 
     `missed` is flat, row by row. A missed edge vertex with nothing under it is probed
@@ -199,7 +235,7 @@ def _plan_direction(point: np.ndarray, towards: np.ndarray) -> np.ndarray:
 
 
 def first_hits(
-    surface: SurfaceIndex, candidates: np.ndarray, allowed: np.ndarray
+    surface: Surface, candidates: np.ndarray, allowed: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray]:
     """For each row of `candidates` (n, m, 3), the first allowed one with surface under it.
 
@@ -222,7 +258,7 @@ def first_hits(
     return step, position
 
 
-def heights_under(surface: SurfaceIndex, points: np.ndarray) -> np.ndarray:
+def heights_under(surface: Surface, points: np.ndarray) -> np.ndarray:
     """The surface height under each point's x, z; NaN where there is none.
 
     Where surfaces overlap (a bridge) it is the one at the point's own level.
@@ -231,7 +267,7 @@ def heights_under(surface: SurfaceIndex, points: np.ndarray) -> np.ndarray:
     return np.asarray(level_positions(surface, points)[:, 1])
 
 
-def level_positions(surface: SurfaceIndex, points: np.ndarray) -> np.ndarray:
+def level_positions(surface: Surface, points: np.ndarray) -> np.ndarray:
     """The surface point (n, 3) under each of `points` (n, 3) at its own level.
 
     The surface nearest each point's height, NaN where nothing is under it or the
@@ -244,7 +280,7 @@ def level_positions(surface: SurfaceIndex, points: np.ndarray) -> np.ndarray:
     return position
 
 
-def centre_gaps(grid: RoadGrid, surface: SurfaceIndex) -> np.ndarray:
+def centre_gaps(grid: RoadGrid, surface: Surface) -> np.ndarray:
     """Height gap between each quad's centre and the surface under it (misses skipped)."""
     p = grid.positions
     rows = np.vstack([p[1:], p[:1]]) if grid.closed else p[1:]

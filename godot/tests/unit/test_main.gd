@@ -784,6 +784,20 @@ func test_the_polished_export_reports_how_the_packet_stage_ended() -> void:
 	main.polish_console.hide()
 
 
+func test_the_polished_exports_steps_reach_the_console_once() -> void:
+	var main := _main()
+	main.polish_console.clear()
+	# The runner sends each step as progress and as a log line, and the end as a log line
+	# and `finished`; the console must show each once.
+	main.polish_runner.progress.emit("Blender, step 1 of 18: Reading", 0.1)
+	main.polish_runner.log.emit("Blender, step 1 of 18: Reading", false)
+	main.polish_runner.log.emit("The build failed", false)
+	main.polish_runner.finished.emit(false, "The build failed")
+	check(main.polish_console.log.lines.size() == 2, "lines %s" % [main.polish_console.log.lines])
+	check(main.status_card.label.text == "The build failed", "status shown")
+	main.polish_console.hide()
+
+
 func test_the_export_console_shows_the_polished_exports_log() -> void:
 	var main := _main()
 	main.on_polish_log("12:00:00 out from blender", true)

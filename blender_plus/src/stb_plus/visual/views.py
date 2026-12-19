@@ -77,9 +77,11 @@ RUNOFF_COLOURS: Mapping[str, Colour] = {
     "GRAVEL": (0.8, 0.75, 0.6),
     "SAND": (0.95, 0.85, 0.6),
     "SERVICE": (0.3, 0.28, 0.26),
+    "ROAD": (0.24, 0.24, 0.27),
 }
 """Run-off copy colour by `stb_surface` (lighter than the physics they cover); the service
-roads, which cover no physics, are a warm dark grey."""
+roads, which cover no physics, are a warm dark grey; the lane copies (pit lane, joining
+roads) a little lighter than the road physics."""
 SCATTER_COLOURS: Mapping[str, Colour] = {
     "grass": (0.6, 0.6, 0.2),
     "shrub": (0.25, 0.4, 0.15),

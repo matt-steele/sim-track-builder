@@ -1,11 +1,11 @@
 """The polished track kn5: the editor's kn5 with the new road added and the old one hidden.
 
 Matt's decision (docs/decisions/): a physics mesh may be hidden by clearing its
-`visible` and `renderable` flags and nothing else. Only the physics meshes the new
-road replaces are hidden (the `ROAD` surface); kerbs, grass and walls still draw
-until later tiers rebuild them. The new road brings its own material and textures
-(`road_look`), appended after the editor's, so every existing record keeps its
-index. Everything else in the editor's kn5 is kept as read.
+`visible` and `renderable` flags and nothing else. Only road that polished road
+covers is hidden (`road_cover`, by the `hidden` stage); the rest keeps drawing.
+The new road brings its own material and textures (`road_look`), appended after
+the editor's, so every existing record keeps its index. Everything else in the
+editor's kn5 is kept as read.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from stb_plus.build.road_look import RoadLook, road_material, road_textures
 from stb_plus.core import Kn5, Node
 
 REPLACED_SURFACES = ("ROAD",)
-"""Surfaces whose physics meshes the polished road replaces visually (they get hidden)."""
+"""Surfaces of the physics meshes the polished road is laid over (hidden where it covers them)."""
 
 
 @dataclass(frozen=True)
@@ -62,24 +62,19 @@ def hide_meshes(node: Node, names: frozenset[str]) -> Node:
 def polished_models(
     models: dict[str, Kn5], meshes: list[PhysicsMesh], grid: RoadGrid, look: RoadLook
 ) -> list[PolishedModel]:
-    """Every model of the package with the replaced road hidden and the new road added.
+    """Every model of the package, the one holding the road with the new road added.
 
     `models` maps each models.ini file to its kn5, `meshes` are the package's physics
-    meshes, `grid` is the conformed road and `look` its pack and baked AO. Raises
-    ValueError if the target kn5 already has a texture of the road's names.
+    meshes, `grid` is the conformed road and `look` its pack and baked AO. Nothing is
+    hidden here: the `hidden` stage hides what the export hides, which is only the road
+    that polished road covers (`road_cover`). Raises ValueError if the target kn5
+    already has a texture of the road's names.
     """
-    # Step 1: what to hide, and which model the new road joins.
-    replaced = replaced_meshes(meshes)
-    target = road_model(replaced)
-    names = frozenset(mesh.node.name for mesh in replaced)
-    # Step 2: hide in every model; the target gains the road, its material and textures.
-    out = []
-    for file, kn5 in models.items():
-        polished = replace(kn5, root=hide_meshes(kn5.root, names))
-        if file == target:
-            polished = with_road(polished, grid, look)
-        out.append(PolishedModel(file, polished))
-    return out
+    target = road_model(replaced_meshes(meshes))
+    return [
+        PolishedModel(file, with_road(kn5, grid, look) if file == target else kn5)
+        for file, kn5 in models.items()
+    ]
 
 
 def with_road(kn5: Kn5, grid: RoadGrid, look: RoadLook) -> Kn5:
