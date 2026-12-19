@@ -7,12 +7,13 @@ use crate::MANIFEST_FILE;
 use crate::finding::Finding;
 
 /// Each content folder and the file extensions it may hold.
-pub const CONTENT_DIRS: [(&str, &[&str]); 5] = [
+pub const CONTENT_DIRS: [(&str, &[&str]); 6] = [
     ("meshes", &["glb"]),
     ("textures", &["png", "exr"]),
     ("maps", &["png", "exr"]),
     ("instances", &["bin"]),
     ("impostors", &["png"]),
+    ("physics", &["bin"]),
 ];
 
 /// Extensions of Godot resource and script files, never allowed in a package.

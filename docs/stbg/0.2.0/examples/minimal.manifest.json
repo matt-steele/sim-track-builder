@@ -1,0 +1,80 @@
+{
+  "format": "stbg",
+  "format_version": "0.2.0",
+  "min_runtime_version": "0.2.0",
+  "generator": { "name": "stb-stbg example", "version": "0.1.0" },
+  "track": { "id": "minimal_oval", "name": "Minimal oval", "closed": true, "length_m": 400.0 },
+  "world": {
+    "units": "metres",
+    "up_axis": "+y",
+    "extent_limit_m": 25000,
+    "chunk_size_m": 1000.0,
+    "max_local_height_m": 2000.0
+  },
+  "chunks": [
+    { "id": "x0_z0", "origin": [500.0, 12.5, 500.0], "bounds_min": [-80.0, -2.0, -40.0], "bounds_max": [80.0, 3.0, 40.0] }
+  ],
+  "surfaces": [
+    { "id": "road", "class": "asphalt", "friction": 0.98, "rolling_resistance": 0.0, "is_valid_track": true }
+  ],
+  "materials": [
+    {
+      "id": "asphalt_main",
+      "class": "asphalt",
+      "maps": { "albedo": "textures/asphalt_albedo.png", "normal": "textures/asphalt_normal.png" },
+      "params": { "roughness": 0.85, "tint": [1.0, 1.0, 1.0] }
+    }
+  ],
+  "meshes": [
+    {
+      "id": "road_x0_z0",
+      "file": "meshes/road_x0_z0.glb",
+      "chunk": "x0_z0",
+      "offset": [0.0, 0.0, 0.0],
+      "role": "road",
+      "render": true,
+      "collision": true,
+      "surface": "road",
+      "materials": { "asphalt": "asphalt_main" },
+      "lod_group": null,
+      "lod": 0
+    }
+  ],
+  "lod_groups": [],
+  "instances": [],
+  "racing_line": {
+    "spacing_m": 100.0,
+    "samples": [
+      { "distance_m": 0.0, "position": [500.0, 12.5, 540.0], "forward": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0] },
+      { "distance_m": 100.0, "position": [580.0, 12.5, 500.0], "forward": [0.0, 0.0, -1.0], "up": [0.0, 1.0, 0.0] },
+      { "distance_m": 200.0, "position": [500.0, 12.5, 460.0], "forward": [-1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0] },
+      { "distance_m": 300.0, "position": [420.0, 12.5, 500.0], "forward": [0.0, 0.0, 1.0], "up": [0.0, 1.0, 0.0] }
+    ]
+  },
+  "timing": {
+    "gates": [
+      { "id": "start_finish", "kind": "start_finish", "distance_m": 0.0, "left": [500.0, 12.5, 534.0], "right": [500.0, 12.5, 546.0] }
+    ]
+  },
+  "spawns": [
+    { "kind": "grid", "index": 0, "position": [490.0, 12.5, 540.0], "forward": [1.0, 0.0, 0.0] }
+  ],
+  "cameras": [],
+  "lighting": {
+    "time_of_day": "dynamic",
+    "start_time_h": 14.0,
+    "latitude_deg": 36.5,
+    "sky": { "kind": "procedural", "hdri": null },
+    "fog": { "density": 0.0, "color": [0.8, 0.85, 0.9] },
+    "exposure_ev": 0.0,
+    "gi_mode": "sdfgi"
+  },
+  "road_surface": {
+    "file": "physics/road_surface.bin",
+    "columns": 4,
+    "rows": 3,
+    "along_spacing_m": 100.0,
+    "across_min_m": -6.0,
+    "across_spacing_m": 6.0
+  }
+}

@@ -4,9 +4,9 @@
 use serde_json::Value;
 use stb_stbg::manifest::{Manifest, MaterialClass};
 
-/// Reads a JSON file from the published 0.1.0 spec folder.
+/// Reads a JSON file from the published 0.2.0 spec folder.
 fn spec_json(name: &str) -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/stbg/0.1.0/");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/stbg/0.2.0/");
     let text = std::fs::read_to_string(format!("{path}{name}")).expect("spec file");
     serde_json::from_str(&text).expect("spec file is JSON")
 }
@@ -60,4 +60,15 @@ fn schema_material_classes_match_the_code() {
         .map(|c| serde_json::to_value(c).expect("serialises"))
         .collect();
     assert_eq!(listed, code);
+}
+
+#[test]
+fn schema_and_code_refuse_an_unknown_road_surface_field() {
+    let schema = spec_json("manifest.schema.json");
+    let validator = jsonschema::validator_for(&schema).expect("compiles");
+    let mut example = spec_json("examples/minimal.manifest.json");
+    assert!(validator.is_valid(&example));
+    example["road_surface"]["acros_min_m"] = serde_json::json!(1.0);
+    assert!(!validator.is_valid(&example));
+    assert!(Manifest::parse(&example.to_string()).is_err());
 }
