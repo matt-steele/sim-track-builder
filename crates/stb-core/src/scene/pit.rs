@@ -2,6 +2,7 @@
 //! lane, and where each pit box's car parks. The pit lane module builds it from the
 //! editor's lane; the scene only meshes and places it.
 
+use super::Surface;
 use super::build::road_strips;
 use crate::ground::{GroundVertex, open_road_rings, open_road_seams};
 use crate::pit::{PitPaint, PitStructure};
@@ -22,9 +23,47 @@ pub struct PitScene {
     /// The bridges' slab, parapets, abutments and piers (T-220); empty when the lane
     /// crosses nothing.
     pub structure: PitStructure,
+    /// The first and last lane frame (indices) of the speed-limited stretch. Only that
+    /// stretch is `PIT` road, which is what AC's pit limiter follows, so the limit ends at
+    /// the pit exit line rather than where the lane merges back. `None` limits the
+    /// whole lane.
+    pub limiter: Option<(usize, usize)>,
 }
 
 impl PitScene {
+    /// The lane cut into its stretches, each with the surface it is built from, and how
+    /// far along the lane it starts, metres. Neighbouring stretches share a frame,
+    /// so the road has no gap; the stretch between the limiter's ends is `PIT`, the rest
+    /// ordinary road. Each stretch's frames count their distance from its own start.
+    #[must_use]
+    pub fn stretches(&self) -> Vec<(Surface, Centreline, f64)> {
+        let frames = self.lane.frames();
+        let last = frames.len().saturating_sub(1);
+        // Step 1: the limiter's ends, held to the lane; no limiter limits it all.
+        let (from, to) = self
+            .limiter
+            .map_or((0, last), |(a, b)| (a.min(last), b.min(last)));
+        // Step 2: the three cuts, each keeping the frames from its start to its end inclusive.
+        [
+            (Surface::Road, 0, from),
+            (Surface::Pit, from, to.max(from)),
+            (Surface::Road, to.max(from), last),
+        ]
+        .into_iter()
+        .filter_map(|(surface, a, b)| {
+            let base = frames[a].distance;
+            let cut: Vec<Frame> = frames[a..=b]
+                .iter()
+                .map(|f| Frame {
+                    distance: f.distance - base,
+                    ..*f
+                })
+                .collect();
+            Centreline::open(cut).ok().map(|line| (surface, line, base))
+        })
+        .collect()
+    }
+
     /// The rings round the lane's stretches on the ground, as the land holds them: what
     /// the drivable areas are cut out of (T-212).
     #[must_use]

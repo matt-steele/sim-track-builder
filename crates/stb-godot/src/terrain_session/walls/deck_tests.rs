@@ -27,6 +27,7 @@ fn session_with_raised_pit(structures: Vec<Structure>) -> TerrainSession {
         paint: stb_core::pit::PitPaint::default(),
         decks: Vec::new(),
         structure: Vec::new(),
+        limiter: None,
     }));
     s
 }

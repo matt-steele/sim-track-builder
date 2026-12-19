@@ -283,8 +283,28 @@ fn raised_scene(
         paint,
         decks,
         structure,
+        limiter: Some(limiter_frames(shape)),
     };
     Ok((scene, raised))
+}
+
+/// The first and last lane sample inside the limiter's zone: the stretch built as `PIT`
+/// road, so AC's limiter starts and ends where the zone does.
+fn limiter_frames(shape: &PitShape) -> (usize, usize) {
+    let (from_s, to_s) = shape.limiter;
+    // Step 1: the first sample at or past the zone's start.
+    let first = shape
+        .samples
+        .iter()
+        .position(|p| p.s >= from_s)
+        .unwrap_or(0);
+    // Step 2: the last sample at or before its end, never before the first.
+    let last = shape
+        .samples
+        .iter()
+        .rposition(|p| p.s <= to_s)
+        .unwrap_or(first);
+    (first, last.max(first))
 }
 
 /// `shape` (built from `spec`) ready to export beside the racing line `ai_line`, on
