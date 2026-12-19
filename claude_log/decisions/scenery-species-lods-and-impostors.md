@@ -1,0 +1,6 @@
+# Scenery: species LODs and impostors
+
+- **2026-12-19: Impostors are baked by a numpy software renderer, not Blender.** Alternatives: Cycles or Workbench in headless Blender. Why: no GPU or driver needed, identical bytes on every machine, runs in the Python test gate with function coverage, and cards are alpha-tested textured planes, so a z-buffered rasteriser is enough.
+- **2026-12-19: The atlas is hemi-octahedral, 8 x 8 cells of 128 px, colour plus a packed-normal atlas.** Alternatives: ring of side views (like the kn5 cards), full octahedral. Why: one formula maps a view direction to a cell at runtime, only the upper hemisphere is ever seen, and 64 views is about 11 degrees apart.
+- **2026-12-19: The species library is its own folder (meshes/, impostors/, species.json) in .stbg path names, not yet in a manifest.** Alternatives: write manifest entries now. Why: the manifest needs chunks and the handoff (STBG-22, not merged); the record gives STBG-15/16 and the packager what they need to copy and reference.
+- **2026-12-19: LOD1 exists only where the rule has far cards; the impostor takes over at far_lod_out_m, else lod_out_m; impostors cull at 2500 m.** Alternatives: always generate three meshes. Why: matches what the kn5 already draws, so Godot and AC agree on distances.
