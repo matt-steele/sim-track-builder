@@ -112,6 +112,7 @@ func bind_panel(export_panel: Node) -> void:
 	panel = export_panel
 	export_panel.destination.reparent(destination_slot, false)
 	export_panel.id_checked.connect(_on_id_checked)
+	export_panel.folder_changed.connect(refresh)
 	id_ok = export_panel.check_id()
 	refresh()
 

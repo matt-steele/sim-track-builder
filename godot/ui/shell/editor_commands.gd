@@ -7,7 +7,6 @@ const Commands := preload("res://ui/shell/commands.gd")
 const MapArea := preload("res://ui/map_area.gd")
 const MapLayers := preload("res://ui/map_layers.gd")
 const Tools := preload("res://ui/shell/tools.gd")
-const ExportPresets := preload("res://ui/shell/export_presets.gd")
 
 ## Menu titles, in menu bar order.
 const FILE := "File"
@@ -17,10 +16,8 @@ const TOOLS := "Tools"
 const HELP := "Help"
 ## Ids of the view commands, in MapArea.View order.
 const VIEW_IDS := ["view_map", "view_elevation", "view_preview"]
-## Label of File > Export again; %s is the name of the preset it repeats.
-const EXPORT_AGAIN_TEXT := "Export again (%s)"
-## Label of File > Quick AC export: the direct export that needs no Blender (TP-146).
-const QUICK_EXPORT_TEXT := "Quick AC export (no Blender)"
+## Label of File > Track Info..., the track's details window.
+const TRACK_INFO_TEXT := "Track Info..."
 ## Shown in Open recent while there are no recent files.
 const NO_RECENT_TEXT := "No recent files"
 
@@ -44,11 +41,6 @@ static func _key(entry: RefCounted, key: Key, command := false, shift := false) 
 	return entry
 
 
-## The label of Export again while `preset_id` is the one it repeats.
-static func again_label(preset_id: String) -> String:
-	return EXPORT_AGAIN_TEXT % ExportPresets.label_of(preset_id)
-
-
 static func _add_file(commands: RefCounted, editor: Control) -> void:
 	var files: Node = editor.file_actions
 	_key(commands.add("new", "New track", FILE, files.new_track), KEY_N, true)
@@ -57,14 +49,12 @@ static func _add_file(commands: RefCounted, editor: Control) -> void:
 	commands.add("open_preset", "Open preset", FILE).items = preset_entries.bind(files)
 	_key(commands.add("save", "Save", FILE, files.save), KEY_S, true).separator_before = true
 	_key(commands.add("save_as", "Save as...", FILE, files.show_save_as), KEY_S, true, true)
-	_key(commands.add("export", "Export...", FILE, editor.show_export), KEY_E, true).separator_before = true
-	var again: RefCounted = _key(commands.add("export_again", "", FILE, editor.export_again), KEY_E, true, true)
-	again.label = again_label(editor.last_preset)
-	commands.add("quick_export", QUICK_EXPORT_TEXT, FILE, editor.quick_export)
-	commands.add("export_console", "Export console", FILE, editor.show_export_console)
-	var cancel_export: RefCounted = commands.add("cancel_polished_export", "Cancel export", FILE, editor.cancel_polished_export)
-	cancel_export.enabled = editor.polish_runner.is_running
-	commands.add("track_details", "Track details...", FILE, editor.show_track_details)
+	commands.add("track_details", TRACK_INFO_TEXT, FILE, editor.show_track_details).separator_before = true
+	_key(commands.add("export", "Export...", FILE, editor.show_export), KEY_E, true)
+	commands.add("export_console", "Export Console", FILE, editor.show_export_console)
+	# Ctrl+Shift+E still repeats the last export; listed for the key only, so it is not in the
+	# menu (Export... holds the presets, including Quick AC export).
+	_key(commands.add("export_again", "", "", editor.export_again), KEY_E, true, true)
 	_key(commands.add("preferences", "Preferences...", FILE, editor.show_preferences), KEY_COMMA, true).separator_before = true
 	_key(commands.add("quit", "Quit", FILE, editor.quit), KEY_Q, true).separator_before = true
 
