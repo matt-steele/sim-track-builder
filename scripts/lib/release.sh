@@ -48,11 +48,25 @@ pin() {
 }
 
 # Prints a per-platform Godot pin, such as the zip name or binary path.
-# Usage: godot_pin <platform> <ZIP|SHA512|BIN>
+# Usage: godot_pin <platform> <ZIP|SHA512|BIN> [prefix]
+#   prefix: GODOT (the editor's release, default) or GODOT_RUNTIME (the runtime add-on's)
 godot_pin() {
-  local platform="$1" field="$2"
+  local platform="$1" field="$2" prefix="${3:-GODOT}"
   # Upper-case the platform to build the key, e.g. linux + ZIP -> GODOT_LINUX_ZIP.
-  pin "GODOT_$(printf '%s' "$platform" | tr '[:lower:]' '[:upper:]')_${field}"
+  pin "${prefix}_$(printf '%s' "$platform" | tr '[:lower:]' '[:upper:]')_${field}"
+}
+
+# Prints the pin-key prefix for a Godot track: "editor" (default) or "runtime".
+# Usage: godot_track_prefix [editor|runtime]
+godot_track_prefix() {
+  case "${1:-editor}" in
+    editor) echo GODOT ;;
+    runtime) echo GODOT_RUNTIME ;;
+    *)
+      echo "unknown Godot track '$1' (editor or runtime)" >&2
+      return 1
+      ;;
+  esac
 }
 
 # Prints the checksum command for a SHA size: sha256sum/sha512sum where they exist
