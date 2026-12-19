@@ -28,5 +28,9 @@ func test_showing_a_face_takes_the_core_strokes_and_colours() -> void:
 	preview.show_face("50", "#ff0000", "#00ff00")
 	check(preview.strokes["lines"].size() > 0 and preview.strokes["width"] > 1.0, "strokes")
 	check(preview.ink == Color.html("#ff0000") and preview.paper == Color.html("#00ff00"), "colours")
-	preview.size = Vector2(120.0, 60.0)
-	preview._draw()
+	var lines: Array = preview.drawn_lines(Vector2(120.0, 60.0))
+	check(lines.size() == preview.strokes["lines"].size(), "one drawn line per stroke")
+	for line: Dictionary in lines:
+		for p: Vector2 in line["points"]:
+			check(Rect2(Vector2.ZERO, Vector2(120.0, 60.0)).has_point(p), "stroke outside the face")
+		check(line["width"] >= 1.0, "hairline")

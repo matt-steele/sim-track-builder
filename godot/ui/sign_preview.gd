@@ -41,12 +41,20 @@ static func fit(text_width: float, area: Vector2) -> Dictionary:
 	return {"scale": scale_px, "origin": origin}
 
 
-func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), paper)
-	var place := fit(strokes["width"], size)
+## The polylines to draw in an area of `area` pixels: each `{points, width}` in pixels.
+func drawn_lines(area: Vector2) -> Array:
+	var place := fit(strokes["width"], area)
 	var scale_px: float = place["scale"]
+	var lines := []
 	for line: PackedVector2Array in strokes["lines"]:
 		var points := PackedVector2Array()
 		for p in line:
 			points.append(place["origin"] + p * scale_px)
-		draw_polyline(points, ink, maxf(1.0, scale_px * STROKE_SHARE), true)
+		lines.append({"points": points, "width": maxf(1.0, scale_px * STROKE_SHARE)})
+	return lines
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), paper)
+	for line: Dictionary in drawn_lines(size):
+		draw_polyline(line["points"], ink, line["width"], true)
