@@ -2,7 +2,7 @@
 
 **Done when:** A Blender build run with --stbg writes terrain (height EXR, material, colour maps) and the road surface grid (physics/road_surface.bin) into the handoff, grass maps share the terrain grid, stbg-pack plus stbg-check pass every fixture with no findings, and CI packs a fixture-written handoff; every new function has a unit test (STBG-10)
 
-**Status:** in review (one PR; the reviewer writes the number on merge)
+**Status:** merged (PR #518)
 
 ## What exists now
 
