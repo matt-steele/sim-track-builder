@@ -1,20 +1,19 @@
 # Rust core, command-line exporter and Godot app: runs on every pull request, on pushes
 # to main, and by hand on any branch (Actions > Rust > Run workflow).
-# macOS jobs do not run on pull requests: macOS is a test target, its runners are often
-# cancelled for capacity, and a cancelled job made a green run look failed. They run on
-# main and on a manual run, which is how to get a macOS build of a branch.
+# macOS builds live in their own workflow (macos.yml), so a capacity-cancelled macOS job
+# can no longer make this run look failed. Run that workflow by hand for a macOS build of a branch.
 name: Rust
 
 on:
   pull_request:
-  # A manual run on any branch, which is also how to get macOS builds of a branch.
+  # A manual run on any branch.
   workflow_dispatch:
   push:
     branches: [main]
 
 # A new push to a pull request replaces that PR's run. Runs on main are never cancelled
-# or queued behind each other (each gets its own group): they produce the macOS builds
-# and the caches every branch starts from, and merges land faster than a run finishes.
+# or queued behind each other (each gets its own group): they produce the caches every branch
+# starts from, and merges land faster than a run finishes.
 concurrency:
   group: rust-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
@@ -207,16 +206,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Windows and Linux are the release targets; macOS is used for testing builds.
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        # No macOS on pull requests (see the top of this file).
-        exclude:
-          - os: ${{ github.event_name == 'pull_request' && 'macos-latest' || 'none' }}
+        # Windows and Linux are the release targets; macOS is built in macos.yml.
+        os: [ubuntu-latest, windows-latest]
     needs: changes
     runs-on: ${{ matrix.os }}
-    # macOS is for Matt's test builds, not a release target, and GitHub's macOS
-    # runners are often short of capacity, so a macOS failure must not block a PR.
-    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     steps:
       - if: needs.changes.outputs.rust == 'true'
         uses: actions/checkout@v7
@@ -248,14 +241,9 @@ jobs:
       fail-fast: false
       matrix:
         # Godot download names and checksums are pinned per platform in scripts/godot/pins.env.
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        # No macOS on pull requests (see the top of this file).
-        exclude:
-          - os: ${{ github.event_name == 'pull_request' && 'macos-latest' || 'none' }}
+        os: [ubuntu-latest, windows-latest]
     needs: changes
     runs-on: ${{ matrix.os }}
-    # macOS is for test builds only, as above.
-    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     defaults:
       run:
         shell: bash
