@@ -6,6 +6,10 @@ use stb_core::scenery::{
     DecorCategory, MAX_FACE_CHARS, SignFace, StructureKind, can_draw, text_strokes, text_width,
 };
 
+mod auto_place;
+
+pub use auto_place::{ALL_CATEGORIES, AutoPlaceSummary};
+
 use super::{Session, describe_error};
 
 /// One sign's lettering for the preview: every polyline as map-free (x, y) points in

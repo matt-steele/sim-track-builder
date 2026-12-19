@@ -7,11 +7,32 @@ use godot::prelude::*;
 
 use crate::TrackSession;
 use crate::glue::outcome;
+use crate::session::decor::{ALL_CATEGORIES, AutoPlaceSummary};
 use crate::session::{Session, StructureView};
 
 /// A list of saved names as Godot strings.
 fn names(list: Vec<&'static str>) -> PackedStringArray {
     list.into_iter().map(GString::from).collect()
+}
+
+/// A seed from `GDScript`'s signed integer: a negative one counts as 0.
+fn seed_of(seed: i64) -> u64 {
+    u64::try_from(seed).unwrap_or(0)
+}
+
+/// An Auto-place result as `{error, kept, replaced, added, skipped}` (`skipped` is words).
+fn summary_dict(result: Result<AutoPlaceSummary, String>) -> VarDictionary {
+    let mut d = VarDictionary::new();
+    let (error, summary) = match result {
+        Ok(summary) => (String::new(), summary),
+        Err(error) => (error, AutoPlaceSummary::default()),
+    };
+    d.set("error", &GString::from(&error));
+    d.set("kept", summary.kept as i64);
+    d.set("replaced", summary.replaced as i64);
+    d.set("added", summary.added as i64);
+    d.set("skipped", &GString::from(&summary.skipped.join(", ")));
+    d
 }
 
 /// A map position as the session takes it.
@@ -125,6 +146,31 @@ impl TrackSession {
     #[func]
     fn set_structure_locked(&mut self, id: GString, locked: bool) -> GString {
         outcome(self.session.set_structure_locked(&id.to_string(), locked))
+    }
+
+    /// What Auto-place would do for `category` (a category name, or `all`) with `seed`:
+    /// `{error, kept, replaced, added, skipped}`. Changes nothing.
+    #[func]
+    fn auto_place_plan(&self, category: GString, seed: i64) -> VarDictionary {
+        summary_dict(
+            self.session
+                .auto_place_plan(&category.to_string(), seed_of(seed)),
+        )
+    }
+
+    /// Runs Auto-place as one undo step; returns what it did, as `auto_place_plan` does.
+    #[func]
+    fn auto_place_apply(&mut self, category: GString, seed: i64) -> VarDictionary {
+        summary_dict(
+            self.session
+                .auto_place_apply(&category.to_string(), seed_of(seed)),
+        )
+    }
+
+    /// The category name that stands for every category in the Auto-place calls.
+    #[func]
+    fn auto_place_all_name() -> GString {
+        GString::from(ALL_CATEGORIES)
     }
 
     /// The structure kinds' save names, in chooser order.

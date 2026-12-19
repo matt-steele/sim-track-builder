@@ -10,6 +10,7 @@
 mod anchor;
 mod arrange;
 mod auto_close;
+mod auto_place;
 mod blender;
 mod camera_paths;
 mod corner_names;

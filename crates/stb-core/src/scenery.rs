@@ -8,6 +8,7 @@
 //! the drivable areas and the walls ([`Keepout`]), so the same file always gives the
 //! same trees and they follow every layout edit.
 
+pub mod autoplace;
 mod band;
 mod glyphs;
 mod keepout;
