@@ -73,7 +73,7 @@ from stb_plus.overrides import apply_overrides, overridden_nodes
 from stb_plus.panel import Step, StepRunner
 from stb_plus.presets import load_presets
 from stb_plus.source import source_scene
-from stb_plus.stbg import build_handoff, write_handoff
+from stb_plus.stbg import Extras, build_handoff, write_handoff
 
 CLEARED = ("objects", "meshes", "materials", "images", "collections", "node_groups")
 """`bpy.data` collections emptied when the panel starts a build in the open file."""
@@ -258,7 +258,10 @@ def _export(state: BuildState) -> None:
     stbg = None
     if options.stbg:
         handoff = build_handoff(
-            composed.package, values["scene_models"], values["document"], plan.frames
+            composed.package,
+            values["scene_models"],
+            values["document"],
+            Extras(plan.frames, plan.scatter),
         )
         stbg = write_handoff(handoff, package.track_id, options.output.parent)
     problems = [*state.problems, *values.get("override_problems", [])]

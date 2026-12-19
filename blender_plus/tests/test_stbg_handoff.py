@@ -16,7 +16,7 @@ import pytest
 from stb_plus.build import LineFrames
 from stb_plus.core import Kn5, Mesh, Node, PlacedModel, load_package, open_source
 from stb_plus.scene import SemanticTags
-from stb_plus.stbg import Handoff, build_handoff, lap, surfaces, write_handoff
+from stb_plus.stbg import Extras, Handoff, build_handoff, lap, surfaces, write_handoff
 from stb_plus.stbg.meshes import Placement, mesh_files, mesh_nodes, mesh_role, mesh_tags
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -131,7 +131,7 @@ def test_frames_from_the_build_replace_the_documents_level_ones() -> None:
         True,
     )
     models = [(m.file, m.kn5) for m in loaded.models]
-    handoff = build_handoff(loaded, models, _document(path), frames)
+    handoff = build_handoff(loaded, models, _document(path), Extras(frames))
     assert [s["distance_m"] for s in handoff.document["racing_line"]["samples"]] == [0.0, 10.0]
 
 

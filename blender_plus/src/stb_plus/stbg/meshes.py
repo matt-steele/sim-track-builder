@@ -66,15 +66,19 @@ def _is_identity(node: Node) -> bool:
     return node.matrix is None or bool(np.allclose(node.matrix, np.eye(4), atol=IDENTITY_TOLERANCE))
 
 
-def mesh_nodes(kn5: Kn5) -> Iterator[tuple[Node, bool]]:
+def mesh_nodes(kn5: Kn5, skip: frozenset[str] = frozenset()) -> Iterator[tuple[Node, bool]]:
     """Every node holding a mesh, depth first, with whether no node above it moves it.
 
-    A kn5 mesh is in model space; a transform above it (a gameplay marker's placement,
-    say) would need baking in, which the caller refuses for any mesh it exports.
+    Nodes named in `skip` and everything under them are left out (the kn5's merged scatter
+    groups, which the handoff carries as instance sets instead). A kn5 mesh is in model
+    space; a transform above it (a gameplay marker's placement, say) would need baking in,
+    which the caller refuses for any mesh it exports.
     """
     pending = [(kn5.root, True)]
     while pending:
         node, unmoved = pending.pop()
+        if node.name in skip:
+            continue
         unmoved = unmoved and _is_identity(node)
         if node.mesh is not None:
             yield node, unmoved

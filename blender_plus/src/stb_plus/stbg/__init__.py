@@ -7,6 +7,6 @@ textures, material intent and the manifest parts. `stbg-pack` then packs it.
 """
 
 from stb_plus.stbg.export import write_handoff
-from stb_plus.stbg.handoff import Handoff, build_handoff, surfaces
+from stb_plus.stbg.handoff import Extras, Handoff, build_handoff, surfaces
 
-__all__ = ["Handoff", "build_handoff", "surfaces", "write_handoff"]
+__all__ = ["Extras", "Handoff", "build_handoff", "surfaces", "write_handoff"]

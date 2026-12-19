@@ -20,8 +20,6 @@ from stb_plus.stbg.export import FOLDER_SUFFIX
 FIXTURES = Path(__file__).resolve().parents[2] / "contract/fixtures"
 DOCUMENTS = sorted(FIXTURES.glob("*/*.stb-intermediate.json"))
 """Fixture documents, each beside its AC package."""
-SAME_PARTS = ("surfaces", "materials", "meshes")
-"""Manifest parts that depend only on the kn5 files."""
 
 
 @pytest.mark.parametrize("document", DOCUMENTS, ids=lambda p: p.parent.name)
@@ -40,10 +38,27 @@ def test_the_handoff_matches_the_kn5_package_of_the_same_build(
     written = load_package(open_source(blend.parent / track))
     expected = build_handoff(written, [(m.file, m.kn5) for m in written.models], _read(document))
     actual = _read(folder / "handoff.json")
-    for part in SAME_PARTS:
-        assert actual[part] == expected.document[part], part
+    assert actual["surfaces"] == expected.document["surfaces"]
+    # The kn5's merged scatter is dropped (instance sets carry it); the rest matches exactly.
+    scatter_ids = {mesh_id for entry in actual["instances"] for mesh_id in entry["mesh_lods"]}
+    mine = {m["id"]: m for m in actual["meshes"] if m["id"] not in scatter_ids}
+    theirs = {m["id"]: m for m in expected.document["meshes"]}
+    assert actual["instances"]
+    assert set(mine) < set(theirs)
+    assert all(mine[key] == theirs[key] for key in mine)
+    assert all(not theirs[key]["collision"] for key in set(theirs) - set(mine))
+    by_id = {item["id"]: item for item in actual["materials"]}
+    for item in expected.document["materials"]:
+        if item["id"] in by_id:
+            assert by_id[item["id"]] == item
     for relative, data in expected.files.items():
+        if relative.startswith("meshes/") and Path(relative).stem not in mine:
+            continue
+        if relative.startswith("textures/") and not (folder / relative).exists():
+            continue  # a texture only the dropped kn5 scatter used
         assert (folder / relative).read_bytes() == data, relative
+    for entry in actual["instances"]:
+        assert (folder / entry["file"]).is_file()
 
 
 def _read(path: Path) -> dict:  # type: ignore[type-arg]

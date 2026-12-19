@@ -104,6 +104,7 @@ def instance_entry(
         "file": f"{PLACEMENTS_DIR}/{unique}.bin",
         "count": instances.count,
         "mesh_lods": list(mesh_lods),
+        "impostor": None,
     }
 
 
