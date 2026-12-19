@@ -87,6 +87,8 @@ class BuildPlan:
     service roads, which `runoff` draws as one more surface. `loads` are the editor's
     measured g-loads along the racing line (None: the wear estimates them). `frames` are the
     racing line's frames on the finished road (None until the build step lays them).
+    `decals` is the flat ground dressing near the road (`stb_plus.decals`): a scatter build of
+    decal meshes only, sharing the scatter's pack and site; None when there is none.
     """
 
     road: list[MeshData]
@@ -107,6 +109,7 @@ class BuildPlan:
     loads: LoadField | None = None
     frames: LineFrames | None = None
     service: ServiceBuild | None = None
+    decals: ScatterBuild | None = None
 
 
 def prepare(
@@ -266,4 +269,20 @@ def physics_data(package: TrackPackage, meshes: list[PhysicsMesh]) -> list[MeshD
         )
         for m in meshes
         if m.node.mesh is not None
+    ]
+
+
+def decals_objects(plan: BuildPlan) -> list[MeshData]:
+    """The plan's merged decal meshes as meshes to create, in Blender space."""
+    if plan.decals is None:
+        return []
+    return [
+        MeshData(
+            mesh.name,
+            to_blender(mesh.positions),
+            mesh.triangles,
+            mesh.uvs,
+            {"stb_role": "decals", "stb_kind": mesh.kind, "stb_texture": mesh.texture},
+        )
+        for mesh in plan.decals.meshes
     ]

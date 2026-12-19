@@ -19,6 +19,7 @@ from dataclasses import replace
 import numpy as np
 
 from stb_plus.build.plan import BuildPlan
+from stb_plus.decals import decal_dressing
 from stb_plus.scatter import GroundProbe
 from stb_plus.terrain import stamped_paint
 
@@ -74,8 +75,12 @@ def stamp_sources(plan: BuildPlan, kinds: Iterable[str]) -> list[tuple[str, np.n
     return sources
 
 
-def grounded(plan: BuildPlan) -> BuildPlan:
-    """`plan` with its dressing stamped into the terrain's and the editor's ground paint."""
+def grounded(plan: BuildPlan, *, decals: bool = True) -> BuildPlan:
+    """`plan` with its dressing stamped into the terrain's and the editor's ground paint.
+
+    With `decals` the pack's decals (`stb_plus.decals`) are also laid on the same
+    footprints, at the preset's density, and kept in `plan.decals`.
+    """
     terrain, scatter = plan.terrain, plan.scatter
     if terrain is None or scatter is None or not terrain.paint.stamps:
         return plan
@@ -84,4 +89,7 @@ def grounded(plan: BuildPlan) -> BuildPlan:
     footprints = gathered(scatter.site.ground, sources)
     # Step 2: the stamps written into both frames' masks and macros.
     paint = stamped_paint(terrain.paint, footprints)
-    return replace(plan, terrain=replace(terrain, paint=paint))
+    # Step 3: the decals on the same footprints (the debris the stamps' rings suggest).
+    density = plan.preset.scatter_density if plan.preset is not None else 1.0
+    dressed = decal_dressing(scatter, footprints, density) if decals else None
+    return replace(plan, terrain=replace(terrain, paint=paint), decals=dressed)
