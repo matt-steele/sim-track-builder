@@ -74,8 +74,9 @@ def test_polished_model_passes_the_passthrough_check_after_writing(tmp_path):
     written = read_kn5(write_kn5(model.kn5))
     names = [c.name for c in written.root.children]
     assert names == ["1ROAD0", "AC_START_0", "TREES_0", "1KERB0", ROAD_GROUP]
+    # Nothing is hidden here: the `hidden` stage hides the road the polished road covers.
     road, kerb = written.root.children[0], written.root.children[3]
-    assert (road.mesh.visible, road.mesh.renderable) == (False, False)
+    assert (road.mesh.visible, road.mesh.renderable) == (True, True)
     assert (kerb.mesh.visible, kerb.mesh.renderable) == (True, True)
     group = written.root.children[-1]
     # The road's own material comes after the editor's two, with its five textures.

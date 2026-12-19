@@ -24,6 +24,7 @@ from stb_plus.build.edges import EDGE_SURFACES
 from stb_plus.build.editor_trees import hidden_drawn_problems
 from stb_plus.build.kn5_edges import EDGE_GROUP
 from stb_plus.build.kn5_road import ROAD_GROUP
+from stb_plus.build.kn5_runoff import RUNOFF_GROUP
 from stb_plus.build.marks_check import marks_problems
 from stb_plus.build.physics import (
     PhysicsMesh,
@@ -46,7 +47,7 @@ from stb_plus.core import (
     classify_mesh,
     triangles_of,
 )
-from stb_plus.runoff import style_for
+from stb_plus.runoff import LANE, style_for
 
 
 def output_problems(  # noqa: PLR0913 - the source, output and three exemptions
@@ -121,7 +122,7 @@ def unchanged_node_problems(
 def road_problems(after: TrackPackage, hidden: list[PhysicsMesh]) -> list[str]:
     """Problems with the polished road: absent, too big, physical, or leaving gaps.
 
-    A gap is a triangle of a hidden physics mesh that no road chunk covers.
+    A gap is a triangle of a hidden physics mesh that no road chunk or lane copy covers.
     """
     # Step 1: find the road group in the output.
     chunks = [
@@ -148,7 +149,24 @@ def road_problems(after: TrackPackage, hidden: list[PhysicsMesh]) -> list[str]:
         for c in chunks
         if classify_mesh(c.name, keys).role == "physics"
     ]
-    return problems + material_problems(kn5, chunks) + coverage_problems(chunks, hidden)
+    # Step 3: materials, and every hidden road triangle under the road or a lane copy.
+    lanes = [(model.kn5, lane_copies(model.kn5)) for model in after.models]
+    problems += [
+        p for lane_kn5, nodes in lanes if nodes for p in material_problems(lane_kn5, nodes, "lane")
+    ]
+    cover = chunks + [node for _, nodes in lanes for node in nodes]
+    return problems + material_problems(kn5, chunks) + coverage_problems(cover, hidden)
+
+
+def lane_copies(kn5: Kn5) -> list[Node]:
+    """The copies in `kn5` drawing the road the lap road leaves (pit lane, joining roads)."""
+    return [
+        node
+        for group in kn5.root.children
+        if group.name == RUNOFF_GROUP
+        for node in group.children
+        if node.name.startswith(LANE.prefix)
+    ]
 
 
 def material_problems(kn5: Kn5, chunks: list[Node], label: str = "road") -> list[str]:

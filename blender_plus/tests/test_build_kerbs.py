@@ -11,7 +11,7 @@ from stb_plus.build import edge_mesh as edge_mesh_module
 from stb_plus.build.conform import heights_under
 from stb_plus.build.edge_frames import track_of
 from stb_plus.build.edge_mesh import EDGE_CHUNK_M, MeshName, grid_triangles, strip_meshes
-from stb_plus.build.edges import world_triangles
+from stb_plus.build.edges import EdgeBuild, world_triangles
 from stb_plus.build.kerb_frames import (
     KERB_COLUMNS,
     KERB_CONTRACT,
@@ -259,3 +259,31 @@ def test_a_custom_kerb_is_planned_and_built_with_the_flat_preset():
     assert frame is not None
     assert frame.profile == "custom"
     assert group_values(frame, 1.0)["Profile"] == float(PROFILES.index("flat"))
+
+
+def test_a_kerb_that_cannot_follow_ribbed_physics_is_left_to_the_editors_kerb():
+    # Ribs (2 cm bands) finer than the kerb's stations: the top cannot follow them, so
+    # the kerb is not shipped and the editor's ribbed kerb keeps drawing (a warning).
+    document = straight_document()
+    plan = kerb_plan(
+        [kerb(), kerb(id="k2", side="right")], track_of(document), road(document), 0.01
+    )
+    # why: ribs on the left (-z) only, so the right kerb k2 still fits.
+    ribs = lambda x, z: 1.0 + 0.02 * (np.floor(x / 0.15) % 2) * (z < 0)  # noqa: E731
+    ribbed = plane(ribs, (-20.0, 40.0), 0.15)
+    reads = [built(plan.frames[0], ribbed), built(plan.frames[1], ribbed)]
+    meshes, report = fit_kerbs(plan, reads, ribbed)
+    assert {m.element for m in meshes} == {"k2"}
+    assert [element for element, _ in report.kept] == ["k1"]
+    assert report.kept[0][1] > 0.01
+    assert report.passed
+    (warning,) = report.warnings()
+    assert warning.startswith("kerb k1 keeps the editor's kerb: the polished kerb would sit 0.0")
+    edges = EdgeBuild([], report, None, ())
+    assert edges.warnings() == report.warnings()
+    assert EdgeBuild([], None, None, ()).warnings() == []
+
+
+def test_a_kerb_gap_at_the_tolerance_passes_despite_float_rounding():
+    assert KerbReport(1, 0, 0.0100001, 0, 0, 0, 0.01).passed
+    assert not KerbReport(1, 0, 0.0102, 0, 0, 0, 0.01).passed

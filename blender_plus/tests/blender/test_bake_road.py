@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 from stb_plus.bake import image_difference
-from stb_plus.blender.bake import ATLAS_UV, ao_image
+from stb_plus.blender.bake import AO_NODE, ATLAS_UV, ao_image, detached_outputs
 from stb_plus.blender.bake_slots import BakeTarget, bake_slots, slots_node
 from stb_plus.blender.materials import ROAD_SHADER, asphalt
 from stb_plus.blender.road_layers import MASK_IMAGE
@@ -136,3 +136,27 @@ def test_an_unworn_roads_diffuse_is_its_ao() -> None:
     expected = np.repeat(grey[:, :, None], 3, axis=2)
     assert image_difference(baked["txDiffuse"][:, :, :3], expected, 4).bad_share == 0.0
     assert not baked["txDiffuse"][:, :, 3].any()
+
+
+def test_the_ao_node_is_unlinked_for_the_bake_and_linked_back_after() -> None:
+    # The bake writes the image the AO node reads; linked, Blender logs a "Circular
+    # dependency" per chunk. Unlinked for the bake, every link comes back as it was.
+    road = _road()
+    image, _ = _ao()
+    road.data.materials.append(asphalt(image, default_look(), 4.0))
+    tree = road.active_material.node_tree
+    node = tree.nodes[AO_NODE]
+
+    def links() -> list[tuple[str, str]]:
+        return sorted(
+            (link.to_node.name, link.to_socket.identifier) for link in node.outputs[0].links
+        )
+
+    before = links()
+    assert before
+    with detached_outputs([node, node]):
+        assert links() == []
+    assert links() == before
+    with pytest.raises(RuntimeError), detached_outputs([node]):
+        raise RuntimeError("the bake failed")
+    assert links() == before

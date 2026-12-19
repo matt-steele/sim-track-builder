@@ -84,6 +84,7 @@ func run(request: RefCounted) -> bool:
 	if reason.is_empty() and not request.wants(PolishRequest.FORMAT_KN5):
 		reason = STBG_ONLY_TEXT
 	if not reason.is_empty():
+		log.emit(reason, false)
 		finished.emit(false, reason)
 		return false
 	# Step 2: the packet stage goes first; its result starts Blender.

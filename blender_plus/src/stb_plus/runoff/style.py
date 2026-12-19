@@ -158,3 +158,28 @@ the middle (the "edge" band, here round the centre), tyre polish near it, and de
 dust blown in toward both edges from 0.9 m out (the road is 4 m wide). Not in
 `STYLES`: no physics surface is restyled by it.
 """
+
+
+LANE = SurfaceStyle(
+    "ROAD",
+    "asphalt_pit",
+    "polish_lane_",
+    MacroStyle(
+        level=0.8,
+        tint=NO_TINT,
+        variation=0.08,
+        patch_m=8.0,
+        hue=0.02,
+        edge_m=1.0,
+        edge_shade=0.95,
+        dust=(1.08, 1.04, 0.98),
+        dust_m=30.0,
+        streaks=Streaks(shade=0.7, length_m=20.0, width_m=0.3, cover=0.2, reach_m=3.0),
+    ),
+)
+"""Road the polished lap road does not cover: the pit lane (its ROAD and PIT meshes),
+joining roads and spurs, drawn over copies of their own physics meshes (Matt's rule of
+19 Dec 2026: polished road from every road physics mesh). Pit-lane asphalt, a little
+rubber where cars leave the lap, and dust far from it. Not in `STYLES`: the lap road's
+ROAD meshes are not run-off, and the copies take only what the lap road leaves.
+"""

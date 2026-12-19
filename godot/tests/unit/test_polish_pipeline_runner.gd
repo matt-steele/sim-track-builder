@@ -178,6 +178,14 @@ func test_requests_are_refused_for_a_bad_request_a_busy_runner_and_stbg_only() -
 	check(seen["finished"][2][1] == PipelineRunner.RUNNING_TEXT, "busy text")
 
 
+func test_a_refused_request_is_logged_as_well_as_reported() -> void:
+	var runner := _pipeline(StubPacket.new(), StubBlender.new())
+	var logged: Array = []
+	runner.log.connect(func(text: String, _raw: bool) -> void: logged.append(text))
+	runner.run(PolishRequest.new())
+	check(logged == [PolishRequest.NO_FORMAT_TEXT], "logged %s" % [logged])
+
+
 func test_asking_for_stbg_too_says_it_was_skipped() -> void:
 	var packet := StubPacket.new()
 	var blender := StubBlender.new()

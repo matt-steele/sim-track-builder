@@ -7,10 +7,12 @@ from stb_plus.build import conform
 from stb_plus.build.conform import (
     EDGE_REACH_M,
     LEVEL_REACH_M,
+    ConformReport,
     centre_gaps,
     first_hits,
     heights_under,
     level_positions,
+    within_tolerance,
 )
 from stb_plus.build.road import RoadGrid
 from stb_plus.core import SurfaceIndex
@@ -132,3 +134,33 @@ def test_first_hits_takes_the_first_allowed_candidate_with_surface_under_it():
     assert step.tolist() == [1, 1, -1]
     assert position[0].tolist() == pytest.approx([0.5, 2.0, 0.0])
     assert np.isnan(position[2]).all()
+
+
+def test_tolerance_tests_allow_for_float_rounding():
+    assert within_tolerance(0.01000014664779414, 0.01)
+    assert not within_tolerance(0.0102, 0.01)
+    report = ConformReport(0.4, 0.05, 0.01000014664779414, 0, 0, 0.01)
+    assert report.passed
+    assert report.problems == []
+
+
+def test_the_road_stays_on_its_own_surface_and_falls_back_only_where_it_has_none():
+    # A lane 2 cm up overlaps the road's right edge, and the left edge runs past the road
+    # onto a kerb: the overlap keeps the road; only the kerb edge takes the fallback.
+    road = plane(0.0, half=5.0)
+    lane = SurfaceIndex(np.array([[[3, 0.02, -5], [9, 0.02, -5], [9, 0.02, 5]]], float))
+    kerb = SurfaceIndex(
+        np.array(
+            [
+                [[-9, 0.0, -9], [-5, 0.0, -9], [-5, 0.0, 9]],
+                [[-9, 0.0, -9], [-5, 0.0, 9], [-9, 0.0, 9]],
+            ],
+            float,
+        )
+    )
+    fallback = SurfaceIndex(np.concatenate([lane.triangles, kerb.triangles]))
+    xs = [-6.0, 0.0, 4.5]
+    result, report = conform(grid(xs, [0, 2]), road, 0.01, fallback)
+    assert report.misses == 0
+    assert np.allclose(result.positions[:, :, 1], 0.0)
+    assert report.passed
