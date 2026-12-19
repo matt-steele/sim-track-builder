@@ -170,6 +170,32 @@
           "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/searsia_burchellii/searsia_burchellii_1k.gltf"
         ]
       }
+    },
+    {
+      "role": "decal",
+      "file": "scatter_decal_diff.dds",
+      "format": "BC3",
+      "tileM": 1.0,
+      "sha256": "19d719cce50528d48e25af598fc3b1e864e5ee98f738ed7ff47877efb7a2358e",
+      "source": {
+        "asset": "decal atlas",
+        "author": "Sim Track Builder",
+        "url": "https://github.com/matt-steele/sim-track-builder/blob/main/blender_plus/scripts/assets/build_decal_atlas.py",
+        "built": "drawn from the pack's decalAtlas recipe by scripts/assets/build_decal_atlas.py"
+      }
+    },
+    {
+      "role": "decalNormal",
+      "file": "scatter_decal_nm.dds",
+      "format": "BC1",
+      "tileM": 1.0,
+      "sha256": "dfce6f36a757e8cf7986fd9337f71b2a94ad0f33329c75c201c42ee00b4bf2ab",
+      "source": {
+        "asset": "decal atlas",
+        "author": "Sim Track Builder",
+        "url": "https://github.com/matt-steele/sim-track-builder/blob/main/blender_plus/scripts/assets/build_decal_atlas.py",
+        "built": "drawn from the pack's decalAtlas recipe by scripts/assets/build_decal_atlas.py"
+      }
     }
   ],
   "models": [
@@ -1335,6 +1361,613 @@
         "shader": "ksPerPixelAT_NM",
         "normal": "treeNormal",
         "alphaRef": 0.5
+      },
+      {
+        "texture": "decal",
+        "shader": "ksPerPixelAT_NM",
+        "normal": "decalNormal",
+        "alphaRef": 0.4,
+        "castShadows": false
+      }
+    ],
+    "decals": {
+      "texture": "decal",
+      "columns": 4,
+      "rows": 4,
+      "seed": 20261219,
+      "chunkM": 60.0,
+      "lodOutM": 200.0,
+      "cellM": 0.5,
+      "liftM": 0.012,
+      "maxSlopeDeg": 35.0,
+      "segments": 2,
+      "inset": 0.03,
+      "maxCount": 150000,
+      "kinds": [
+        {
+          "stamp": "rock",
+          "cells": [
+            0,
+            1,
+            2,
+            3,
+            8,
+            9
+          ],
+          "perCell": 0.5,
+          "reachM": 1.4,
+          "sizeM": [
+            0.3,
+            0.7
+          ]
+        },
+        {
+          "stamp": "boulder",
+          "cells": [
+            0,
+            1,
+            2,
+            3,
+            10,
+            11
+          ],
+          "perCell": 0.5,
+          "reachM": 2.5,
+          "sizeM": [
+            0.4,
+            0.9
+          ]
+        },
+        {
+          "stamp": "shrub",
+          "cells": [
+            4,
+            5,
+            6,
+            7,
+            12,
+            13,
+            14,
+            15
+          ],
+          "perCell": 0.6,
+          "reachM": 1.0,
+          "sizeM": [
+            0.3,
+            0.7
+          ]
+        },
+        {
+          "stamp": "tree",
+          "cells": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "perCell": 0.5,
+          "reachM": 2.0,
+          "sizeM": [
+            0.35,
+            0.8
+          ]
+        },
+        {
+          "stamp": "built",
+          "cells": [
+            0,
+            1,
+            8,
+            9,
+            10
+          ],
+          "perCell": 0.35,
+          "reachM": 1.0,
+          "sizeM": [
+            0.25,
+            0.55
+          ]
+        }
+      ]
+    }
+  },
+  "decalAtlas": {
+    "cellPx": 256,
+    "supersample": 2,
+    "seed": 20261219,
+    "light": [
+      -0.5,
+      -0.5,
+      0.7
+    ],
+    "ambient": 0.78,
+    "cavity": 0.35,
+    "cavityHeight": 0.03,
+    "normalStrength": 2.0,
+    "cells": [
+      {
+        "count": 14,
+        "size": [
+          0.07,
+          0.17
+        ],
+        "width": [
+          0.0,
+          0.0
+        ],
+        "height": 0.05,
+        "piece": "pebble",
+        "colours": [
+          [
+            150,
+            128,
+            104
+          ],
+          [
+            128,
+            108,
+            88
+          ],
+          [
+            170,
+            150,
+            124
+          ]
+        ]
+      },
+      {
+        "count": 13,
+        "size": [
+          0.07,
+          0.17
+        ],
+        "width": [
+          0.0,
+          0.0
+        ],
+        "height": 0.05,
+        "piece": "pebble",
+        "colours": [
+          [
+            128,
+            108,
+            88
+          ],
+          [
+            170,
+            150,
+            124
+          ],
+          [
+            112,
+            98,
+            84
+          ]
+        ]
+      },
+      {
+        "count": 12,
+        "size": [
+          0.07,
+          0.17
+        ],
+        "width": [
+          0.0,
+          0.0
+        ],
+        "height": 0.05,
+        "piece": "pebble",
+        "colours": [
+          [
+            170,
+            150,
+            124
+          ],
+          [
+            112,
+            98,
+            84
+          ],
+          [
+            150,
+            128,
+            104
+          ]
+        ]
+      },
+      {
+        "count": 11,
+        "size": [
+          0.07,
+          0.17
+        ],
+        "width": [
+          0.0,
+          0.0
+        ],
+        "height": 0.05,
+        "piece": "pebble",
+        "colours": [
+          [
+            112,
+            98,
+            84
+          ],
+          [
+            150,
+            128,
+            104
+          ],
+          [
+            128,
+            108,
+            88
+          ]
+        ]
+      },
+      {
+        "count": 5,
+        "size": [
+          0.35,
+          0.6
+        ],
+        "width": [
+          0.02,
+          0.035
+        ],
+        "height": 0.025,
+        "piece": "twig",
+        "colours": [
+          [
+            96,
+            74,
+            52
+          ],
+          [
+            120,
+            96,
+            70
+          ],
+          [
+            84,
+            66,
+            50
+          ]
+        ]
+      },
+      {
+        "count": 5,
+        "size": [
+          0.35,
+          0.6
+        ],
+        "width": [
+          0.02,
+          0.035
+        ],
+        "height": 0.025,
+        "piece": "twig",
+        "colours": [
+          [
+            120,
+            96,
+            70
+          ],
+          [
+            84,
+            66,
+            50
+          ],
+          [
+            110,
+            88,
+            62
+          ]
+        ]
+      },
+      {
+        "count": 4,
+        "size": [
+          0.35,
+          0.6
+        ],
+        "width": [
+          0.02,
+          0.035
+        ],
+        "height": 0.025,
+        "piece": "twig",
+        "colours": [
+          [
+            84,
+            66,
+            50
+          ],
+          [
+            110,
+            88,
+            62
+          ],
+          [
+            96,
+            74,
+            52
+          ]
+        ]
+      },
+      {
+        "count": 4,
+        "size": [
+          0.35,
+          0.6
+        ],
+        "width": [
+          0.02,
+          0.035
+        ],
+        "height": 0.025,
+        "piece": "twig",
+        "colours": [
+          [
+            110,
+            88,
+            62
+          ],
+          [
+            96,
+            74,
+            52
+          ],
+          [
+            120,
+            96,
+            70
+          ]
+        ]
+      },
+      {
+        "count": 12,
+        "size": [
+          0.08,
+          0.2
+        ],
+        "width": [
+          0.0,
+          0.0
+        ],
+        "height": 0.02,
+        "piece": "flake",
+        "colours": [
+          [
+            132,
+            98,
+            70
+          ],
+          [
+            150,
+            118,
+            88
+          ],
+          [
+            88,
+            70,
+            56
+          ]
+        ]
+      },
+      {
+        "count": 11,
+        "size": [
+          0.08,
+          0.2
+        ],
+        "width": [
+          0.0,
+          0.0
+        ],
+        "height": 0.02,
+        "piece": "flake",
+        "colours": [
+          [
+            150,
+            118,
+            88
+          ],
+          [
+            88,
+            70,
+            56
+          ],
+          [
+            120,
+            90,
+            64
+          ]
+        ]
+      },
+      {
+        "count": 10,
+        "size": [
+          0.08,
+          0.2
+        ],
+        "width": [
+          0.0,
+          0.0
+        ],
+        "height": 0.02,
+        "piece": "flake",
+        "colours": [
+          [
+            88,
+            70,
+            56
+          ],
+          [
+            120,
+            90,
+            64
+          ],
+          [
+            132,
+            98,
+            70
+          ]
+        ]
+      },
+      {
+        "count": 9,
+        "size": [
+          0.08,
+          0.2
+        ],
+        "width": [
+          0.0,
+          0.0
+        ],
+        "height": 0.02,
+        "piece": "flake",
+        "colours": [
+          [
+            120,
+            90,
+            64
+          ],
+          [
+            132,
+            98,
+            70
+          ],
+          [
+            150,
+            118,
+            88
+          ]
+        ]
+      },
+      {
+        "count": 6,
+        "size": [
+          0.3,
+          0.5
+        ],
+        "width": [
+          0.03,
+          0.05
+        ],
+        "height": 0.02,
+        "piece": "blade",
+        "colours": [
+          [
+            170,
+            150,
+            96
+          ],
+          [
+            148,
+            128,
+            80
+          ],
+          [
+            190,
+            170,
+            118
+          ]
+        ]
+      },
+      {
+        "count": 5,
+        "size": [
+          0.3,
+          0.5
+        ],
+        "width": [
+          0.03,
+          0.05
+        ],
+        "height": 0.02,
+        "piece": "blade",
+        "colours": [
+          [
+            148,
+            128,
+            80
+          ],
+          [
+            190,
+            170,
+            118
+          ],
+          [
+            160,
+            138,
+            88
+          ]
+        ]
+      },
+      {
+        "count": 4,
+        "size": [
+          0.3,
+          0.5
+        ],
+        "width": [
+          0.03,
+          0.05
+        ],
+        "height": 0.02,
+        "piece": "blade",
+        "colours": [
+          [
+            190,
+            170,
+            118
+          ],
+          [
+            160,
+            138,
+            88
+          ],
+          [
+            170,
+            150,
+            96
+          ]
+        ]
+      },
+      {
+        "count": 3,
+        "size": [
+          0.3,
+          0.5
+        ],
+        "width": [
+          0.03,
+          0.05
+        ],
+        "height": 0.02,
+        "piece": "blade",
+        "colours": [
+          [
+            160,
+            138,
+            88
+          ],
+          [
+            170,
+            150,
+            96
+          ],
+          [
+            148,
+            128,
+            80
+          ]
+        ]
       }
     ]
   }

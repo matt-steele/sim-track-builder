@@ -25,6 +25,7 @@ import bpy
 
 from stb_plus.bake import document_sun, models_with_normals
 from stb_plus.blender import (
+    decals,
     edge_step,
     edited,
     overrides,
@@ -303,6 +304,7 @@ BUILD_STEPS: tuple[Step[BuildState], ...] = (
     Step("runoff", "Run-off and service roads", _runoff, "runoff"),
     Step("scatter", "Scatter", lambda s: scatter.add_scatter(s.values["plan"]), "scatter"),
     Step("props", "Trackside props", lambda s: props.add_props(s.values["plan"]), "props"),
+    Step("decals", "Ground decals", lambda s: decals.add_decals(s.values["plan"]), "decals"),
     Step("bake", "Baking the road, terrain and normal maps", lambda s: bake_all(s.values), "bake"),
     Step("tiles", "Hiding the edges' bake tiles", lambda _: edge_step.hide_tiles(), "edges"),
     Step("scatter_read", "Reading the scatter back from the scene", _scatter_read, "scatter"),

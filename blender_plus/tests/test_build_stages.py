@@ -7,7 +7,16 @@ from stb_plus.build.stages import StageContext, model_stage, run_stages, stage_n
 
 
 def test_every_stage_module_is_found_and_ordered():
-    assert stage_names() == ["edges", "marks", "hidden", "scatter", "terrain", "runoff", "props"]
+    assert stage_names() == [
+        "edges",
+        "marks",
+        "hidden",
+        "scatter",
+        "terrain",
+        "runoff",
+        "props",
+        "decals",
+    ]
 
 
 def test_a_taken_name_or_order_is_refused():

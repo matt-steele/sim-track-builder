@@ -36,6 +36,7 @@ STAGES = {
     "runoff": "Run-off and service roads",
     "scatter": "Rocks, plants and trees",
     "props": "Trackside props",
+    "decals": "Ground decals",
 }
 """Dressing stages a build can leave out, by id, with a short name for each."""
 MAX_EROSION = 3.0
@@ -191,4 +192,4 @@ def planned(
     if plan.scatter is not None:
         plan = replace(plan, scatter=placed(plan.scatter, preset.scatter_density))
     # Step 4: everything that now stands on the ground stamps it (`ground_stamps`).
-    return grounded(plan)
+    return grounded(plan, decals="decals" not in choices.skip)

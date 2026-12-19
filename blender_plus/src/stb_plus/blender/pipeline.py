@@ -15,7 +15,16 @@ from typing import Any
 import bpy
 import numpy as np
 
-from stb_plus.blender import edges, materials, props, runoff, scatter, terrain, track_space
+from stb_plus.blender import (
+    decals,
+    edges,
+    materials,
+    props,
+    runoff,
+    scatter,
+    terrain,
+    track_space,
+)
 from stb_plus.blender.bake import AO_IMAGE, ATLAS_UV, add_uv_layer, ao_image
 from stb_plus.blender.objects import collection, mesh_object, mesh_vertices
 from stb_plus.blender.road_layers import MASK_IMAGE
@@ -66,6 +75,7 @@ def dressing_meshes(plan: BuildPlan) -> dict[str, int]:
         "edgeMeshes": len(plan.edges.meshes) if plan.edges else 0,
         "scatterMeshes": len(plan.scatter.meshes) if plan.scatter else 0,
         "propsMeshes": len(plan.props.meshes) if plan.props else 0,
+        "decalMeshes": len(plan.decals.meshes) if plan.decals else 0,
         "runoffMeshes": len(plan.runoff.meshes) if plan.runoff else 0,
     }
 
@@ -154,7 +164,7 @@ def verify(path: Path, plan: BuildPlan, baked: bool) -> list[str]:
             problems.append(f"wear mask {title} is not in the saved file")
     problems += terrain.missing(plan) + runoff.missing(plan)
     problems += scatter.missing(plan)
-    problems += props.missing(plan) + track_space.missing(plan)
+    problems += props.missing(plan) + decals.missing(plan) + track_space.missing(plan)
     image = bpy.data.images.get(AO_IMAGE)
     if baked and (image is None or image.packed_file is None):
         problems.append(f"baked AO image {AO_IMAGE} is not in the saved file")
