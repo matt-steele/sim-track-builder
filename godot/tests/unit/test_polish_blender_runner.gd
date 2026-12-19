@@ -85,6 +85,13 @@ func test_the_build_arguments_name_the_packet_and_the_outputs() -> void:
 	check(args.find("--python") < args.find("--"), "blender options come first")
 
 
+func test_the_stbg_handoff_is_asked_for_only_when_wanted() -> void:
+	var runner := _runner(StubTools.new(), StubLauncher.new())
+	check(not runner.build_arguments("/p", TRACK, "/out").has("--stbg"), "off by default")
+	runner.write_stbg = true
+	check(runner.build_arguments("/p", TRACK, "/out").has("--stbg"), "asked for")
+
+
 func test_run_refuses_when_blender_is_missing() -> void:
 	var stub_tools := StubTools.new()
 	stub_tools.reason = "no blender"

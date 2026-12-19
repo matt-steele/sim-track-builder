@@ -66,6 +66,7 @@ class StubBlender:
 	var cancelled := 0
 	var install_needed := false
 	var tools := StubTools.new()
+	var write_stbg := false
 
 	func unavailable_reason() -> String:
 		return reason
@@ -87,12 +88,38 @@ class StubBlender:
 		finished.emit(false, "cancelled")
 
 
+## Stands in for the .stbg stage.
+class StubStbg:
+	extends RefCounted
+	signal progress(text: String, fraction: float)
+	signal finished(ok: bool, message: String)
+	var running := false
+	var asked: Array = []
+	var cancelled := 0
+
+	func is_running() -> bool:
+		return running
+
+	func run(out: String, id: String) -> bool:
+		asked = [out, id]
+		running = true
+		return true
+
+	func cancel() -> void:
+		cancelled += 1
+		running = false
+		finished.emit(false, "cancelled")
+
+
 ## A pipeline over stubs, with a track id source.
 func _pipeline(packet: StubPacket, blender: StubBlender) -> RefCounted:
 	var runner: RefCounted = PipelineRunner.new()
 	runner.packet_runner = packet
 	runner.blender_runner = blender
 	runner.installer = StubInstaller.new()
+	runner.stbg_runner = StubStbg.new()
+	runner.stbg_runner.progress.connect(runner._on_stbg_progress)
+	runner.stbg_runner.finished.connect(runner._on_stbg_finished)
 	runner.installer.progress.connect(runner._on_install_progress)
 	runner.installer.finished.connect(runner._on_install_finished)
 	packet.finished.connect(runner._on_packet_finished)
@@ -103,9 +130,9 @@ func _pipeline(packet: StubPacket, blender: StubBlender) -> RefCounted:
 	return runner
 
 
-func _request(stbg := false) -> RefCounted:
+func _request(stbg := false, kn5 := true) -> RefCounted:
 	var request: RefCounted = PolishRequest.new()
-	request.set_format(PolishRequest.FORMAT_KN5, true)
+	request.set_format(PolishRequest.FORMAT_KN5, kn5)
 	request.set_format(PolishRequest.FORMAT_STBG, stbg)
 	request.folder = "/out"
 	return request
@@ -164,18 +191,13 @@ func test_a_failed_packet_ends_the_export_without_blender() -> void:
 	check(blender.asked.is_empty(), "blender not started")
 
 
-func test_requests_are_refused_for_a_bad_request_a_busy_runner_and_stbg_only() -> void:
+func test_requests_are_refused_for_a_bad_request_and_a_busy_runner() -> void:
 	var runner := _pipeline(StubPacket.new(), StubBlender.new())
 	var seen := _watch(runner)
 	check(not runner.run(PolishRequest.new()), "empty request")
-	var stbg_only: RefCounted = PolishRequest.new()
-	stbg_only.set_format(PolishRequest.FORMAT_STBG, true)
-	stbg_only.folder = "/out"
-	check(not runner.run(stbg_only), ".stbg only")
-	check(seen["finished"][1][1] == PipelineRunner.STBG_ONLY_TEXT, "stbg text")
 	runner.run(_request())
 	check(not runner.run(_request()), "second run")
-	check(seen["finished"][2][1] == PipelineRunner.RUNNING_TEXT, "busy text")
+	check(seen["finished"][1][1] == PipelineRunner.RUNNING_TEXT, "busy text")
 
 
 func test_a_refused_request_is_logged_as_well_as_reported() -> void:
@@ -186,15 +208,54 @@ func test_a_refused_request_is_logged_as_well_as_reported() -> void:
 	check(logged == [PolishRequest.NO_FORMAT_TEXT], "logged %s" % [logged])
 
 
-func test_asking_for_stbg_too_says_it_was_skipped() -> void:
+func test_asking_for_stbg_packs_it_after_blender_and_reports_both() -> void:
+	var packet := StubPacket.new()
+	var blender := StubBlender.new()
+	var runner := _pipeline(packet, blender)
+	var seen := _watch(runner)
+	runner.run(_request(true))
+	check(blender.write_stbg, "blender asked for the handoff")
+	packet.finished.emit(true, "wrote")
+	blender.progress.emit("step", 1.0)
+	check_near(seen["progress"][1][1], 1.0 - PipelineRunner.STBG_SHARE, "blender stops short of the .stbg share")
+	blender.finished.emit(true, "all done")
+	check(runner.stbg_runner.asked == ["/out", "my_track"] and runner.is_running(), "packing started")
+	runner.stbg_runner.progress.emit("pack", 0.5)
+	check_near(seen["progress"][2][1], 1.0 - PipelineRunner.STBG_SHARE / 2.0, "stbg share")
+	runner.stbg_runner.finished.emit(true, "packed")
+	check(seen["finished"] == [[true, "all done. packed"]], "both results %s" % [seen["finished"]])
+	check(not runner.is_running(), "idle again")
+
+
+func test_stbg_only_runs_the_same_build_and_the_packer() -> void:
+	var packet := StubPacket.new()
+	var blender := StubBlender.new()
+	var runner := _pipeline(packet, blender)
+	var seen := _watch(runner)
+	check(runner.run(_request(true, false)), "stbg only is accepted")
+	packet.finished.emit(true, "wrote")
+	blender.finished.emit(true, "built")
+	runner.stbg_runner.finished.emit(false, "pack failed")
+	check(seen["finished"] == [[false, "pack failed"]], "failure shown alone")
+
+
+func test_a_failed_blender_build_skips_the_packer_and_cancel_stops_it() -> void:
 	var packet := StubPacket.new()
 	var blender := StubBlender.new()
 	var runner := _pipeline(packet, blender)
 	var seen := _watch(runner)
 	runner.run(_request(true))
 	packet.finished.emit(true, "wrote")
-	blender.finished.emit(true, "all done")
-	check(seen["finished"] == [[true, "all done" + PipelineRunner.STBG_SKIPPED_TEXT]], "note added")
+	blender.finished.emit(false, "boom")
+	check(runner.stbg_runner.asked.is_empty() and seen["finished"] == [[false, "boom"]], "no packing")
+	runner.run(_request(true))
+	packet.finished.emit(true, "wrote")
+	blender.finished.emit(true, "built")
+	blender.running = false
+	runner.cancel()
+	check(runner.stbg_runner.cancelled == 1 and seen["finished"][1] == [false, "cancelled"], "packer cancelled")
+	runner.stbg_runner.finished.emit(true, "late")
+	check(seen["finished"].size() == 2, "late result ignored")
 
 
 func test_cancel_stops_blender_or_prevents_it_starting() -> void:
