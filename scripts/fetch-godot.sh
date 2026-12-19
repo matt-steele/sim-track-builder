@@ -5,7 +5,7 @@
 # Usage: scripts/fetch-godot.sh [platform] [dest_dir] [editor|runtime]
 #   platform: linux, windows or macos (defaults to this machine's)
 #   dest_dir: where to unpack (default: godot-app)
-#   editor|runtime: which pinned release (default editor, 4.7; runtime is the add-on's 4.8)
+#   editor|runtime: which pinned release (both name the same pinned Godot since 4.8)
 # Pins (version, file names, checksums) are in scripts/godot/pins.env.
 set -euo pipefail
 # shellcheck source=scripts/lib/release.sh

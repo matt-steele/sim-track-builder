@@ -23,16 +23,16 @@ function Pin($key) {
 }
 
 # Downloads and verifies the pinned runtime Godot once.
-$zipName = Pin 'GODOT_RUNTIME_WINDOWS_ZIP'
+$zipName = Pin 'GODOT_WINDOWS_ZIP'
 $exeName = $zipName -replace '\.zip$', ''
 $godot = Join-Path $Tools $(if ($Console) { $exeName -replace '\.exe$', '_console.exe' } else { $exeName })
 if (-not (Test-Path $godot)) {
   New-Item -ItemType Directory -Force $Tools | Out-Null
-  $url = "$(Pin 'GODOT_RUNTIME_DOWNLOAD_BASE')/$(Pin 'GODOT_RUNTIME_VERSION')/$zipName"
+  $url = "$(Pin 'GODOT_DOWNLOAD_BASE')/$(Pin 'GODOT_VERSION')/$zipName"
   $zip = Join-Path $Tools $zipName
   Write-Host "Downloading $url"
   Invoke-WebRequest -Uri $url -OutFile $zip
-  $want = (Pin 'GODOT_RUNTIME_WINDOWS_SHA512').ToLower()
+  $want = (Pin 'GODOT_WINDOWS_SHA512').ToLower()
   $got = (Get-FileHash -Algorithm SHA512 $zip).Hash.ToLower()
   if ($got -ne $want) { Remove-Item $zip; throw 'Godot download failed its SHA-512 check.' }
   Expand-Archive -Path $zip -DestinationPath $Tools -Force

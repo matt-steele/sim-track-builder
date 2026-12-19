@@ -12,4 +12,4 @@ here="$(cd "$(dirname "$0")" && pwd)"
 # Releases come newest first; read the tag names of the latest page.
 repo="${GODOT_CANARY_REPO:-godotengine/godot-builds}"
 mapfile -t tags < <(gh api "repos/$repo/releases?per_page=30" --jq '.[].tag_name')
-canary_pick "$(pin GODOT_RUNTIME_VERSION)" "${tags[@]}"
+canary_pick "$(pin GODOT_VERSION)" "${tags[@]}"

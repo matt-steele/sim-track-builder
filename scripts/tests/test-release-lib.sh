@@ -13,7 +13,6 @@ cat >"$work/pins.env" <<'PINS'
 GODOT_VERSION=9.9.9-test
 GODOT_LINUX_ZIP=godot-linux.zip
 GODOT_MACOS_BIN=Godot.app/Contents/MacOS/Godot
-GODOT_RUNTIME_LINUX_ZIP=godot-runtime-linux.zip
 PINS
 export STB_PINS_FILE="$work/pins.env"
 # shellcheck source=scripts/lib/release.sh
@@ -57,7 +56,6 @@ test_pin() {
 test_godot_pin() {
   assert_eq "godot_pin linux ZIP" godot-linux.zip "$(godot_pin linux ZIP)"
   assert_eq "godot_pin macos BIN" Godot.app/Contents/MacOS/Godot "$(godot_pin macos BIN)"
-  assert_eq "godot_pin runtime prefix" godot-runtime-linux.zip "$(godot_pin linux ZIP GODOT_RUNTIME)"
   godot_pin windows ZIP 2>/dev/null
   assert_fails "godot_pin missing" $?
 }
@@ -65,7 +63,7 @@ test_godot_pin() {
 test_godot_track_prefix() {
   assert_eq "godot_track_prefix default" GODOT "$(godot_track_prefix)"
   assert_eq "godot_track_prefix editor" GODOT "$(godot_track_prefix editor)"
-  assert_eq "godot_track_prefix runtime" GODOT_RUNTIME "$(godot_track_prefix runtime)"
+  assert_eq "godot_track_prefix runtime" GODOT "$(godot_track_prefix runtime)"
   godot_track_prefix nonsense 2>/dev/null
   assert_fails "godot_track_prefix unknown" $?
 }
