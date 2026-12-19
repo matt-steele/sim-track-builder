@@ -183,3 +183,21 @@ fn next_pit_id_skips_used_numbers() {
     spec.elements[0].id = "odd".to_owned();
     assert_eq!(next_pit_id(&spec), "p1");
 }
+
+#[test]
+fn an_old_save_with_tight_spacing_and_no_box_size_keeps_its_pit_lane() {
+    // Saved before box size was checked: spacing 5 m, box length and width 0 (no outline).
+    let mut doc = with_pit();
+    let spec = doc.pit.as_mut().unwrap();
+    spec.boxes.spacing_m = 5.0;
+    spec.markings.box_length_m = 0.0;
+    spec.markings.box_width_m = 0.0;
+    let text = doc.to_file_text("Old", "NOW");
+    let again = open_file(&text).unwrap();
+    let loaded = again.pit_lane().expect("the pit lane loads");
+    // Boxes stay where they were; the box is fitted to the spacing.
+    assert_eq!(loaded.boxes.spacing_m, 5.0);
+    assert_eq!(loaded.markings.box_length_m, 4.0);
+    assert!(loaded.markings.box_width_m > 0.0);
+    assert!(!again.meta().scenario_extras.contains_key(PIT_LANE_FIELD));
+}

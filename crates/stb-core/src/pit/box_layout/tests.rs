@@ -1,4 +1,5 @@
 use super::*;
+use crate::pit::PitLaneSpec;
 
 #[test]
 fn boxes_map_to_rows_and_columns() {
@@ -56,4 +57,37 @@ fn corners_follow_the_box_size_and_heading() {
         (lo.min(p.1), hi.max(p.1))
     });
     assert!((max_y - min_y - 6.0).abs() < 1e-9);
+}
+
+/// A lane with these row spacing and box size.
+fn lane(spacing_m: f64, length_m: f64, width_m: f64) -> PitLaneSpec {
+    let mut spec = PitLaneSpec::beside("e1", 300.0, crate::pit::Side::Right);
+    spec.boxes.spacing_m = spacing_m;
+    spec.markings.box_length_m = length_m;
+    spec.markings.box_width_m = width_m;
+    spec
+}
+
+#[test]
+fn an_old_box_size_is_fitted_not_refused() {
+    let ids = vec!["e1".to_owned()];
+    // Zero reads as the default; the box is shortened to leave the least gap at 5 m spacing.
+    let mut old = lane(5.0, 0.0, 0.0);
+    old.migrate_box_size();
+    assert_eq!(old.markings.box_width_m, DEFAULT_BOX_WIDTH_M);
+    assert_eq!(old.markings.box_length_m, 5.0 - MIN_BOX_GAP_M);
+    assert_eq!(old.boxes.spacing_m, 5.0);
+    assert_eq!(old.check(&ids), Ok(()));
+    // Out-of-range sizes are clamped.
+    let mut big = lane(40.0, 30.0, 20.0);
+    big.migrate_box_size();
+    assert_eq!(big.markings.box_length_m, *BOX_LENGTH_RANGE_M.end());
+    assert_eq!(big.markings.box_width_m, *BOX_WIDTH_RANGE_M.end());
+    // A size already fine is left alone.
+    let mut fine = lane(10.0, 6.0, 3.5);
+    fine.migrate_box_size();
+    assert_eq!(
+        (fine.markings.box_length_m, fine.markings.box_width_m),
+        (6.0, 3.5)
+    );
 }

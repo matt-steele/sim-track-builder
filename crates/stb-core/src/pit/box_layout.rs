@@ -4,7 +4,12 @@
 //! second column, the P1 column and stagger build on [`column_of`], [`row_of`] and
 //! [`COLUMN_SHARES`] without changing the callers.
 
+use super::markings::{
+    BOX_LENGTH_RANGE_M, BOX_WIDTH_RANGE_M, DEFAULT_BOX_LENGTH_M, DEFAULT_BOX_WIDTH_M,
+};
+use super::spec::PitLaneSpec;
 use crate::layout::{Pose, offset_point};
+use std::ops::RangeInclusive;
 
 /// Most columns of boxes a lane can hold. Raising it needs one more [`COLUMN_SHARES`] entry.
 pub const MAX_COLUMNS: usize = 2;
@@ -61,6 +66,29 @@ pub fn box_corners(pose: &Pose, length_m: f64, width_m: f64) -> [(f64, f64); 4] 
         };
         offset_point(&ahead, across)
     })
+}
+
+/// `size_m` kept inside `range`; zero (the old "no outline"), a negative or NaN reads as `default_m`.
+fn fitted_size(size_m: f64, range: &RangeInclusive<f64>, default_m: f64) -> f64 {
+    if size_m > 0.0 {
+        size_m.clamp(*range.start(), *range.end())
+    } else {
+        default_m
+    }
+}
+
+impl PitLaneSpec {
+    /// Brings a saved lane's box size inside today's rules (T-280): a size out of range
+    /// is clamped (zero reads as the default), and a box too long for its row spacing is
+    /// shortened to fit. Boxes never move, so an old save keeps its pit lane.
+    pub fn migrate_box_size(&mut self) {
+        let m = &mut self.markings;
+        m.box_width_m = fitted_size(m.box_width_m, &BOX_WIDTH_RANGE_M, DEFAULT_BOX_WIDTH_M);
+        let length = fitted_size(m.box_length_m, &BOX_LENGTH_RANGE_M, DEFAULT_BOX_LENGTH_M);
+        // Leave the least gap before the next row, but never go under the shortest box.
+        let longest = (self.boxes.spacing_m - MIN_BOX_GAP_M).max(*BOX_LENGTH_RANGE_M.start());
+        m.box_length_m = length.min(longest);
+    }
 }
 
 #[cfg(test)]
