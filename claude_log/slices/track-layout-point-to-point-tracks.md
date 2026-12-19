@@ -59,3 +59,10 @@
 - Pit lanes and roads that cross themselves (overpasses) on point-to-point tracks.
 - Sectors on point-to-point tracks (cleared for now) and the CLI's lap and "longest
   straight" wording for open roads.
+
+## Checkpoint (19 Dec): hotlap challenge crash, second cause (T-193)
+
+- Practice on the 19 Dec hillclimb export loads and times. Hotlap challenge crashed at acs.exe +0x1bba0b (read at index -1), the same spot as the 17 Dec whole-road ideal line, right after "Initialize straights for 'ideal_line'". AC's `log.txt` is overwritten by the next launch; the failed run's copy is in `crash_report_*.zip` beside it.
+- Cause (hypothesis, from comparing with the Aurelia files that loaded): our ideal line began 0.14 m behind checkpoint 0; loading files begin just past it. Fix: `ideal_stretch` starts at the first point at or past the gate. Retest zip: `ac-test-2026-12-19/hillclimb_ac_v2.zip`.
+- **Confirmed (19 Dec, Matt): hotlap challenge on the v2 hillclimb export works.**
+- Still open: `ui_track.json` has no "rally" tag; A-to-B live timer unconfirmed.

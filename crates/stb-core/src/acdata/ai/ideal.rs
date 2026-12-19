@@ -41,9 +41,23 @@ fn nearest(points: &[AiPoint], at: Vec3) -> usize {
         .unwrap_or(0)
 }
 
-/// The stretch of the racing line `points` the ideal line covers: from the point nearest
-/// `start` to the one nearest `finish` on an open road, or once round the lap from the
-/// point nearest `start` when `finish` is `None`.
+/// The index of the first point at or past `gate` along the line, searching from `from`
+/// (the point nearest the gate): `from` itself, or the next point when the gate lies
+/// ahead of `from`. AC's Time Attack crashed (`timeattack.cpp` line 174, 19 Dec) when the
+/// first checkpoint sat ahead of the line's first point; the loading file has it behind.
+fn at_or_past(points: &[AiPoint], from: usize, gate: Vec3) -> usize {
+    // The last point has no next point to step to.
+    let Some(next) = points.get(from + 1) else {
+        return from;
+    };
+    // Step on when the gate is ahead of `from` along the direction of travel.
+    let ahead = (gate - points[from].position).dot(next.position - points[from].position);
+    if ahead > 0.0 { from + 1 } else { from }
+}
+
+/// The stretch of the racing line `points` the ideal line covers: from the first point at
+/// or past `start` to the one nearest `finish` on an open road, or once round the lap from the
+/// first point at or past `start` when `finish` is `None`.
 ///
 /// # Errors
 /// [`AiError::BadParams`] when the stretch would have fewer than two points.
@@ -56,7 +70,8 @@ pub fn ideal_stretch(
     if points.is_empty() {
         return Err(AiError::BadParams);
     }
-    let from = nearest(points, start);
+    // The first checkpoint must not lie ahead of the line's first point.
+    let from = at_or_past(points, nearest(points, start), start);
     let stretch: Vec<AiPoint> = match finish {
         // An open road: start gate to finish gate. The finish is looked for only past the
         // start, so a switchback passing near the finish earlier cannot cut the run short.

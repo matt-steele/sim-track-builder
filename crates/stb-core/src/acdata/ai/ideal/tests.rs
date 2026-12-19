@@ -48,6 +48,23 @@ fn an_open_stretch_runs_from_start_to_finish() {
 }
 
 #[test]
+fn a_start_gate_ahead_of_a_point_begins_the_line_at_the_next_point() {
+    // The gate at x = 21 is nearest the point at 20 but ahead of it.
+    let s = ideal_stretch(&line(), Vec3::new(21.0, 0.0, 0.0), None).unwrap();
+    assert_eq!(s[0].position.x, 30.0);
+    // A gate behind its nearest point keeps that point.
+    let s = ideal_stretch(&line(), Vec3::new(29.0, 0.0, 0.0), None).unwrap();
+    assert_eq!(s[0].position.x, 30.0);
+}
+
+#[test]
+fn at_or_past_keeps_the_last_point() {
+    let pts = line();
+    let last = pts.len() - 1;
+    assert_eq!(at_or_past(&pts, last, Vec3::new(1e6, 0.0, 0.0)), last);
+}
+
+#[test]
 fn a_lap_is_turned_round_to_start_on_the_timing_line() {
     let s = ideal_stretch(&line(), Vec3::new(30.0, 0.0, 0.0), None).unwrap();
     assert_eq!(s.len(), 10);
