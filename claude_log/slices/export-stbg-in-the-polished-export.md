@@ -2,7 +2,7 @@
 
 **Done when:** File > Polished export with .stbg ticked (alone or with .kn5) runs Blender with --stbg, then the headless Godot tool, and leaves <id>.stbg in the chosen folder, with progress, cancel and a clear failure reason
 
-**Status:** merged (PR to be numbered at merge)
+**Status:** merged (PR #520)
 
 ## What exists now
 
