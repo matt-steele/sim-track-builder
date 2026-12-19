@@ -7,7 +7,8 @@ use godot::prelude::*;
 
 use crate::TrackSession;
 use crate::glue::outcome;
-use crate::session::{AutoPlaceSummary, Session, StructureView};
+use crate::session::decor::{ALL_CATEGORIES, AutoPlaceSummary};
+use crate::session::{Session, StructureView};
 
 /// A list of saved names as Godot strings.
 fn names(list: Vec<&'static str>) -> PackedStringArray {
@@ -151,19 +152,25 @@ impl TrackSession {
     /// `{error, kept, replaced, added, skipped}`. Changes nothing.
     #[func]
     fn auto_place_plan(&self, category: GString, seed: i64) -> VarDictionary {
-        summary_dict(self.session.auto_place_plan(&category.to_string(), seed_of(seed)))
+        summary_dict(
+            self.session
+                .auto_place_plan(&category.to_string(), seed_of(seed)),
+        )
     }
 
     /// Runs Auto-place as one undo step; returns what it did, as `auto_place_plan` does.
     #[func]
     fn auto_place_apply(&mut self, category: GString, seed: i64) -> VarDictionary {
-        summary_dict(self.session.auto_place_apply(&category.to_string(), seed_of(seed)))
+        summary_dict(
+            self.session
+                .auto_place_apply(&category.to_string(), seed_of(seed)),
+        )
     }
 
     /// The category name that stands for every category in the Auto-place calls.
     #[func]
     fn auto_place_all_name() -> GString {
-        GString::from(crate::session::ALL_CATEGORIES)
+        GString::from(ALL_CATEGORIES)
     }
 
     /// The structure kinds' save names, in chooser order.

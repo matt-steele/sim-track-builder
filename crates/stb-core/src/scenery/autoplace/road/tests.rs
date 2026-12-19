@@ -88,7 +88,8 @@ fn a_layout_gives_a_road_with_edges_and_corners_with_approaches() {
     assert!(road.closed);
     let first = road.stations[0];
     let half = layout.samples[0].half_width;
-    let across = ((first.left.0 - first.right.0).hypot(first.left.1 - first.right.1) - 2.0 * half).abs();
+    let across =
+        ((first.left.0 - first.right.0).hypot(first.left.1 - first.right.1) - 2.0 * half).abs();
     assert!(across < 1e-9);
     assert!(road.corners.iter().all(|c| c.approach_m > 0.0));
 }

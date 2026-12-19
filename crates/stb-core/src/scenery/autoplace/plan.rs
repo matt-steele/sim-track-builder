@@ -49,7 +49,12 @@ pub fn structure_of(placed: &Placed) -> Structure {
     let (x, y): Point = placed.centre;
     let mut item = Structure::new("", placed.rule.kind(), x, -y);
     // The front faces (sin turn, cos turn) in the plan, so the turn is its bearing.
-    item.rotation_deg = placed.front.0.atan2(placed.front.1).to_degrees().rem_euclid(360.0);
+    item.rotation_deg = placed
+        .front
+        .0
+        .atan2(placed.front.1)
+        .to_degrees()
+        .rem_euclid(360.0);
     (item.width_m, item.depth_m, item.height_m) = (placed.width_m, placed.depth_m, placed.height_m);
     item.origin = DecorOrigin::Auto;
     if let (Some(text), Some(face)) = (&placed.text, item.face.as_mut()) {
@@ -78,7 +83,12 @@ pub fn make_plan(
     let placement = place_all(rules, road, site, &kept, categories, seed);
     // Step 3: add as many as the track has room for, in placement order.
     let room = limit.saturating_sub(stay.len());
-    let add = placement.items.iter().take(room).map(structure_of).collect();
+    let add = placement
+        .items
+        .iter()
+        .take(room)
+        .map(structure_of)
+        .collect();
     AutoPlacePlan {
         replace: replace.iter().map(|item| item.id.clone()).collect(),
         add,

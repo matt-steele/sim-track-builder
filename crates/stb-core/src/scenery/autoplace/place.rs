@@ -166,7 +166,10 @@ impl Placer<'_> {
         item.width_m = width;
         // Both legs must stand on ground the site allows, and the span must be one a gantry can make.
         let reach = scale(left_of(frame.forward), width / 2.0);
-        let legs = [add(item.centre, reach), add(item.centre, scale(reach, -1.0))];
+        let legs = [
+            add(item.centre, reach),
+            add(item.centre, scale(reach, -1.0)),
+        ];
         let blocked = legs
             .iter()
             .any(|p| self.site.blocked(*p, road.start_s, true));
@@ -205,11 +208,12 @@ pub fn place_all(
         placer.gantry();
     }
     // Step 2: every slot in priority order, with cones beside each marshal post.
-    for slot in all_slots(rules, road, seed).iter().filter(|s| wanted(s.rule)) {
-        if let Some(post) = placer.slot(slot) {
-            if slot.rule == Rule::MarshalPost {
-                placer.cones(&post, slot.s);
-            }
+    for slot in all_slots(rules, road, seed)
+        .iter()
+        .filter(|s| wanted(s.rule))
+    {
+        if let (Some(post), Rule::MarshalPost) = (placer.slot(slot), slot.rule) {
+            placer.cones(&post, slot.s);
         }
     }
     placer.out

@@ -28,11 +28,12 @@ fn a_plan_changes_nothing_until_it_is_applied() {
     assert!(ed.document().structures().is_empty());
     ed.apply_auto_place(&plan, 1).unwrap();
     assert_eq!(ed.document().structures().len(), plan.add.len());
-    assert!(ed
-        .document()
-        .structures()
-        .iter()
-        .all(|s| s.origin == DecorOrigin::Auto && !s.id.is_empty()));
+    assert!(
+        ed.document()
+            .structures()
+            .iter()
+            .all(|s| s.origin == DecorOrigin::Auto && !s.id.is_empty())
+    );
 }
 
 #[test]
@@ -78,11 +79,17 @@ fn nothing_is_placed_on_the_road_or_inside_a_wall_of_it() {
 #[test]
 fn trees_keep_clear_of_decor_footprints() {
     let mut ed = editor();
-    let id = ed.add_structure(StructureKind::Building, (0.0, -300.0), 1).unwrap();
+    let id = ed
+        .add_structure(StructureKind::Building, (0.0, -300.0), 1)
+        .unwrap();
     let kerbs = ed.fitting_kerb_bands();
     let keepout = ed.tree_keepout(&kerbs).unwrap();
     assert!(keepout.blocks((0.0, 300.0), 0.0, 0.0), "{id}");
-    assert!(!ed.ground_keepout(&kerbs, true).unwrap().blocks((0.0, 300.0), 0.0, 0.0));
+    assert!(
+        !ed.ground_keepout(&kerbs, true)
+            .unwrap()
+            .blocks((0.0, 300.0), 0.0, 0.0)
+    );
 }
 
 #[test]
@@ -93,7 +100,12 @@ fn passing_the_structure_limit_is_refused() {
     }
     let plan = AutoPlacePlan {
         replace: Vec::new(),
-        add: vec![crate::scenery::Structure::new("", StructureKind::Cone, 1.0, 1.0)],
+        add: vec![crate::scenery::Structure::new(
+            "",
+            StructureKind::Cone,
+            1.0,
+            1.0,
+        )],
         kept: 0,
         skipped: std::collections::BTreeMap::new(),
     };

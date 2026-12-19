@@ -76,7 +76,11 @@ pub fn board_distances(rule: &BoardRules, corner: &Corner, lap_m: f64) -> Vec<f6
         .into_iter()
         .filter(|d| d + rule.margin_m <= corner.approach_m)
         .collect();
-    if fits.len() >= rule.min_boards { fits } else { Vec::new() }
+    if fits.len() >= rule.min_boards {
+        fits
+    } else {
+        Vec::new()
+    }
 }
 
 /// Braking boards before every braking corner, each its distance before the turn-in.
@@ -131,7 +135,11 @@ pub fn marshal_slots(rules: &PlacementRules, road: &RoadView, seed: u64) -> Vec<
             .filter(|(gap, _)| (0.0..=rule.corner_look_m).contains(gap))
             .min_by(|a, b| a.0.total_cmp(&b.0));
         let side = ahead.map_or(
-            if index % 2 == 0 { Side::Left } else { Side::Right },
+            if index % 2 == 0 {
+                Side::Left
+            } else {
+                Side::Right
+            },
             |(_, corner)| corner.outside(),
         );
         slots.push(Slot::new(Rule::MarshalPost, s, side));
@@ -181,7 +189,11 @@ pub fn tecpro_slots(rules: &PlacementRules, road: &RoadView) -> Vec<Slot> {
 pub fn hoarding_slots(rules: &PlacementRules, road: &RoadView) -> Vec<Slot> {
     let rule = &rules.hoarding;
     let mut slots = Vec::new();
-    for corner in road.corners.iter().filter(|c| c.turn_deg >= rule.min_turn_deg) {
+    for corner in road
+        .corners
+        .iter()
+        .filter(|c| c.turn_deg >= rule.min_turn_deg)
+    {
         let middle = corner.start_s + road.gap(corner.start_s, corner.end_s) / 2.0;
         for index in 0..rule.count {
             let s = road.wrap(middle + index as f64 * rule.spacing_m);

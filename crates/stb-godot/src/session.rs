@@ -5,11 +5,10 @@
 //! Every edit rebuilds the layout at once, so the preview and export are always live.
 
 mod arrange;
-mod auto_place;
 mod auto_close;
 mod check;
 mod corner_names;
-mod decor;
+pub mod decor;
 mod describe;
 mod details;
 mod direction;
@@ -67,7 +66,6 @@ use stb_core::editor::{
     length_is_auto,
 };
 
-pub use auto_place::{ALL_CATEGORIES, AutoPlaceSummary};
 pub use details::DetailRow;
 pub use elevation::{EDGE_BOTH, EDGE_LEFT_NAME, EDGE_RIGHT_NAME, ElevationView, ROAD_GRACE_M};
 pub use elevation_drag::PART_SLIDE;

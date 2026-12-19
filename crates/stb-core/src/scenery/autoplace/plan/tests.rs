@@ -104,5 +104,12 @@ fn a_braking_board_carries_its_distance_as_text() {
     assert_eq!(face_text(&item), Some("200"));
     assert!((item.z + 20.0).abs() < 1e-9);
     assert!((item.rotation_deg - 180.0).abs() < 1e-9);
-    assert_eq!(face_text(&structure_of(&Placed { text: None, rule: Rule::LightPole, ..placed })), None);
+    assert_eq!(
+        face_text(&structure_of(&Placed {
+            text: None,
+            rule: Rule::LightPole,
+            ..placed
+        })),
+        None
+    );
 }

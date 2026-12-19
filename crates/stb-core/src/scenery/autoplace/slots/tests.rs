@@ -129,7 +129,10 @@ fn hoardings_run_from_the_middle_of_each_sharp_corner() {
     let mut road = straight_road();
     road.lap_m = 1_000.0;
     road.closed = true;
-    road.corners = vec![corner(100.0, 80.0, 90.0, 400.0), corner(500.0, 80.0, 10.0, 400.0)];
+    road.corners = vec![
+        corner(100.0, 80.0, 90.0, 400.0),
+        corner(500.0, 80.0, 10.0, 400.0),
+    ];
     let slots = hoarding_slots(&rules, &road);
     assert_eq!(slots.len(), rules.hoarding.count);
     assert!((slots[0].s - 140.0).abs() < 1e-9);

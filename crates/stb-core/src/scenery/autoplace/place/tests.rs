@@ -78,8 +78,15 @@ fn kept_items_are_obstacles_new_ones_keep_clear_of() {
         width_m: first.width_m,
         depth_m: first.depth_m,
     };
-    let again = place_all(&rules, &road(), &site, &[kept], &[DecorCategory::Lighting], 0);
-    assert!(again.items[0].centre != first.centre);
+    let again = place_all(
+        &rules,
+        &road(),
+        &site,
+        &[kept],
+        &[DecorCategory::Lighting],
+        0,
+    );
+    assert_ne!(again.items[0].centre, first.centre);
 }
 
 #[test]

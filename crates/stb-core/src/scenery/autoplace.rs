@@ -23,11 +23,13 @@ mod vec2;
 
 pub use fit::{Fitted, PlacementSite, Rect, fit_along, fit_at};
 pub use place::{Placed, Placement, place_all};
-pub use plan::{AutoPlacePlan, face_text, footprint_of, make_plan, plan_counts, replaceable, structure_of};
+pub use plan::{
+    AutoPlacePlan, face_text, footprint_of, make_plan, plan_counts, replaceable, structure_of,
+};
 pub use road::{Corner, Frame, RoadView, Station};
 pub use rules::{
-    BoardRules, ConeRules, GantryRules, GrandstandRules, HoardingRules, MarshalRules, PlacementRules,
-    PoleRules, Rule, TecproRules,
+    BoardRules, ConeRules, GantryRules, GrandstandRules, HoardingRules, MarshalRules,
+    PlacementRules, PoleRules, Rule, TecproRules,
 };
 pub use slots::{Facing, Slot, all_slots};
 pub use vec2::Point;

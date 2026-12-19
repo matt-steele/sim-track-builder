@@ -148,33 +148,40 @@ impl RoadView {
 
     /// The station pair around `s` and how far between them `s` lies (0 to 1).
     fn between(&self, s: f64) -> (&Station, &Station, f64) {
-        let at = self.wrap(s);
+        let along = self.wrap(s);
         let last = self.stations.len() - 1;
-        let i = self
+        let index = self
             .stations
-            .partition_point(|st| st.s <= at)
+            .partition_point(|station| station.s <= along)
             .saturating_sub(1)
             .min(last - 1);
-        let (a, b) = (&self.stations[i], &self.stations[i + 1]);
-        let span = b.s - a.s;
-        let t = if span > 0.0 { (at - a.s) / span } else { 0.0 };
-        (a, b, t.clamp(0.0, 1.0))
+        let (lower, upper) = (&self.stations[index], &self.stations[index + 1]);
+        let span = upper.s - lower.s;
+        let share = if span > 0.0 {
+            (along - lower.s) / span
+        } else {
+            0.0
+        };
+        (lower, upper, share.clamp(0.0, 1.0))
     }
 
     /// The edge point on `side` at distance `s`.
     #[must_use]
     pub fn edge(&self, s: f64, side: Side) -> Point {
-        let (a, b, t) = self.between(s);
+        let (lower, upper, share) = self.between(s);
         match side {
-            Side::Left => lerp(a.left, b.left, t),
-            Side::Right => lerp(a.right, b.right, t),
+            Side::Left => lerp(lower.left, upper.left, share),
+            Side::Right => lerp(lower.right, upper.right, share),
         }
     }
 
     /// The road's middle at distance `s`.
     #[must_use]
     pub fn middle(&self, s: f64) -> Point {
-        scale(add(self.edge(s, Side::Left), self.edge(s, Side::Right)), 0.5)
+        scale(
+            add(self.edge(s, Side::Left), self.edge(s, Side::Right)),
+            0.5,
+        )
     }
 
     /// The road's width at distance `s`, metres.
@@ -212,17 +219,19 @@ fn corners_of(layout: &Layout, kink_deg: f64) -> Vec<Corner> {
     let real: Vec<_> = layout
         .corners
         .iter()
-        .filter(|c| c.turn_deg >= kink_deg)
+        .enumerate()
+        .filter(|(_, c)| c.turn_deg >= kink_deg)
         .collect();
     layout
         .corners
         .iter()
-        .map(|c| {
+        .enumerate()
+        .map(|(own, c)| {
             // The nearest end of another real corner behind this one (wrapping the lap).
             let approach = real
                 .iter()
-                .filter(|r| r.start_s != c.start_s)
-                .map(|r| (c.start_s - r.end_s).rem_euclid(layout.length_m))
+                .filter(|(index, _)| *index != own)
+                .map(|(_, r)| (c.start_s - r.end_s).rem_euclid(layout.length_m))
                 .fold(layout.length_m, f64::min);
             Corner {
                 start_s: c.start_s,

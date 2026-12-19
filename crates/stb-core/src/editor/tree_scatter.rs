@@ -174,7 +174,11 @@ impl Editor {
             }
         }
         // Step 3: the drivable areas that build, whole.
-        let outlines = if areas { self.runoff_outlines()? } else { Vec::new() };
+        let outlines = if areas {
+            self.runoff_outlines()?
+        } else {
+            Vec::new()
+        };
         for outline in outlines.into_iter().flatten() {
             keepout.add_ring(outline.ring().iter().map(|v| (v.x, v.y)).collect());
         }

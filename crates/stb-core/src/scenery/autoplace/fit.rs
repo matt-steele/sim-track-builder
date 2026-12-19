@@ -82,8 +82,13 @@ impl Rect {
     /// Whether this rectangle comes within `margin` of `other`.
     #[must_use]
     pub fn touches(&self, other: &Rect, margin: f64, step_m: f64) -> bool {
-        self.samples(step_m).iter().any(|p| other.contains(*p, margin))
-            || other.samples(step_m).iter().any(|p| self.contains(*p, margin))
+        self.samples(step_m)
+            .iter()
+            .any(|p| other.contains(*p, margin))
+            || other
+                .samples(step_m)
+                .iter()
+                .any(|p| self.contains(*p, margin))
     }
 }
 
@@ -114,7 +119,13 @@ pub struct Ask {
 }
 
 /// Whether `shape` at its centre is allowed on `site` and clear of `obstacles`.
-fn allowed(shape: &Rect, ask: &Ask, site: &dyn PlacementSite, obstacles: &[Rect], rules: &PlacementRules) -> bool {
+fn allowed(
+    shape: &Rect,
+    ask: &Ask,
+    site: &dyn PlacementSite,
+    obstacles: &[Rect],
+    rules: &PlacementRules,
+) -> bool {
     // Step 1: no point of the footprint on something it must keep off.
     if shape
         .samples(rules.sample_m)
@@ -133,7 +144,9 @@ fn allowed(shape: &Rect, ask: &Ask, site: &dyn PlacementSite, obstacles: &[Rect]
 fn near(obstacles: &[Rect], centre: Point, reach_m: f64, own_m: f64, margin: f64) -> Vec<Rect> {
     obstacles
         .iter()
-        .filter(|o| super::vec2::length(sub(o.centre, centre)) <= reach_m + o.reach_m() + own_m + margin)
+        .filter(|o| {
+            super::vec2::length(sub(o.centre, centre)) <= reach_m + o.reach_m() + own_m + margin
+        })
         .copied()
         .collect()
 }
@@ -141,15 +154,28 @@ fn near(obstacles: &[Rect], centre: Point, reach_m: f64, own_m: f64, margin: f64
 /// The first spot out from the road edge along its normal that `ask`'s shape is allowed
 /// at, or `None` when there is none within `search_max_m`.
 #[must_use]
-pub fn fit_along(ask: &Ask, site: &dyn PlacementSite, obstacles: &[Rect], rules: &PlacementRules) -> Option<Fitted> {
+pub fn fit_along(
+    ask: &Ask,
+    site: &dyn PlacementSite,
+    obstacles: &[Rect],
+    rules: &PlacementRules,
+) -> Option<Fitted> {
     // Step 1: where the search starts: past the edge gap and the farthest wall, with the
     // footprint's own half extent so no part of it is nearer than that.
     let half = ask.shape.extent_along(ask.frame.normal);
-    let gap = ask.edge_gap_m.max(site.barrier_m(ask.s, ask.side) + rules.clearance_m);
+    let gap = ask
+        .edge_gap_m
+        .max(site.barrier_m(ask.s, ask.side) + rules.clearance_m);
     let start = gap + half;
     // Step 2: only the obstacles the search can reach.
     let reach = rules.search_max_m.max(start) + half;
-    let close = near(obstacles, ask.frame.edge, reach, ask.shape.reach_m(), rules.clearance_m);
+    let close = near(
+        obstacles,
+        ask.frame.edge,
+        reach,
+        ask.shape.reach_m(),
+        rules.clearance_m,
+    );
     // Step 3: march outward, taking the first spot that is allowed.
     let mut offset = start;
     while offset <= rules.search_max_m.max(start) {
@@ -168,7 +194,13 @@ pub fn fit_along(ask: &Ask, site: &dyn PlacementSite, obstacles: &[Rect], rules:
 
 /// `shape` where it stands, if that spot is allowed (cones beside a post).
 #[must_use]
-pub fn fit_at(shape: &Rect, s: f64, site: &dyn PlacementSite, obstacles: &[Rect], rules: &PlacementRules) -> Option<Fitted> {
+pub fn fit_at(
+    shape: &Rect,
+    s: f64,
+    site: &dyn PlacementSite,
+    obstacles: &[Rect],
+    rules: &PlacementRules,
+) -> Option<Fitted> {
     let ask = Ask {
         frame: Frame {
             edge: shape.centre,
@@ -181,7 +213,13 @@ pub fn fit_at(shape: &Rect, s: f64, site: &dyn PlacementSite, obstacles: &[Rect]
         verge: false,
         edge_gap_m: 0.0,
     };
-    let close = near(obstacles, shape.centre, 0.0, shape.reach_m(), rules.clearance_m);
+    let close = near(
+        obstacles,
+        shape.centre,
+        0.0,
+        shape.reach_m(),
+        rules.clearance_m,
+    );
     allowed(shape, &ask, site, &close, rules).then_some(Fitted {
         centre: shape.centre,
         front: shape.front,

@@ -3,8 +3,14 @@ use super::*;
 
 #[test]
 fn categories_resolve_by_name_and_all_means_every_one() {
-    assert_eq!(categories_of(ALL_CATEGORIES).unwrap().len(), DecorCategory::ALL.len());
-    assert_eq!(categories_of("lighting").unwrap(), vec![DecorCategory::Lighting]);
+    assert_eq!(
+        categories_of(ALL_CATEGORIES).unwrap().len(),
+        DecorCategory::ALL.len()
+    );
+    assert_eq!(
+        categories_of("lighting").unwrap(),
+        vec![DecorCategory::Lighting]
+    );
     assert!(categories_of("castles").is_err());
 }
 

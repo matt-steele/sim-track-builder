@@ -37,7 +37,11 @@ pub fn length(a: Point) -> f64 {
 #[must_use]
 pub fn unit(a: Point) -> Point {
     let n = length(a);
-    if n > 0.0 { scale(a, 1.0 / n) } else { (0.0, 0.0) }
+    if n > 0.0 {
+        scale(a, 1.0 / n)
+    } else {
+        (0.0, 0.0)
+    }
 }
 
 /// `a` turned a quarter turn to the left (counter-clockwise).

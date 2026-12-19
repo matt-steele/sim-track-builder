@@ -10,6 +10,7 @@
 mod anchor;
 mod arrange;
 mod auto_close;
+mod auto_place;
 mod blender;
 mod camera_paths;
 mod corner_names;
@@ -79,7 +80,6 @@ mod start_marks;
 mod start_pit;
 mod start_run;
 mod state;
-mod auto_place;
 mod structure_state;
 mod structures;
 mod terrain;

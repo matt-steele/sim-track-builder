@@ -5,7 +5,7 @@
 use stb_core::scenery::DecorCategory;
 use stb_core::scenery::autoplace::{AutoPlacePlan, plan_counts};
 
-use super::{Session, describe_error};
+use super::super::{Session, describe_error};
 
 /// The category name that stands for every category.
 pub const ALL_CATEGORIES: &str = "all";
@@ -68,7 +68,11 @@ impl Session {
     ///
     /// # Errors
     /// As [`Session::auto_place_plan`], or when the result would pass the structure limit.
-    pub fn auto_place_apply(&mut self, category: &str, seed: u64) -> Result<AutoPlaceSummary, String> {
+    pub fn auto_place_apply(
+        &mut self,
+        category: &str,
+        seed: u64,
+    ) -> Result<AutoPlaceSummary, String> {
         let plan = self
             .editor
             .auto_place_plan(&categories_of(category)?, seed)
