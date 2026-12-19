@@ -1,14 +1,14 @@
 # Export: Godot runtime loads Terrain3D terrain (STBG-12)
 
-**Done when:** A .stbg track loads with its terrain (height, material, colour and hole maps) as a Terrain3D node in Godot 4.8, with a collision-only heightmap fallback when the Terrain3D extension is absent, checked by the runtime CI job on a fixture; every new function has a unit test (STBG-12)
+**Done when:** A .stbg track loads with its terrain (height, material, colour and hole maps) in Godot 4.8: a Terrain3D node when the extension is loaded, otherwise a collision-only heightmap body; CI loads a terrain fixture on the pinned 4.8 build and checks the heightmap fallback (the Terrain3D node is built when present but not yet tested in CI, see follow-ups); every new function has a unit test (STBG-12)
 
-**Status:** merged (PR to be numbered by the reviewer)
+**Status:** merged (PR #524)
 
 ## What exists now
 
 - `loader/terrain_maps.gd` (engine-free): Terrain3D control words (base, overlay, blend, hole bits) from the material and hole maps, and height checks.
 - `features/terrain_feature.gd`: reads the manifest `terrain` maps (size checked against the grid, slots checked against the class list), builds a `Terrain` node under the track root placed from the f64 origin. Stats gain `terrain` (sample count).
-- `adapter/engine_adapter.gd`: `make_terrain3d` (only when `ClassDB` has `Terrain3D`; imports height, control and colour images, vertex spacing = cell size) and `make_heightmap_body` (collision-only `HeightMapShape3D` stand-in).
+- `adapter/engine_adapter.gd`: `make_terrain3d` (only when `ClassDB` has `Terrain3D`; imports height, control and colour images at the terrain origin, since Terrain3D ignores its node transform; vertex spacing = cell size) and `make_heightmap_body` (collision-only `HeightMapShape3D` stand-in).
 - Tests: `test_terrain_maps.gd`, `test_terrain_feature.gd`; the runtime CI job now loads a `terrain_0.2.0.stbg` fixture (`with_terrain` in the fixture builder) and compares the sample count.
 - Decision: Terrain3D is optional at runtime (`claude_log/decisions/export-godot-runtime-loads-terrain3d-terrain.md`).
 

@@ -22,5 +22,4 @@ Failed to load image\. Error 16
 Can't open file at path ".*/stbg_asset_check_test/none\.glb"
 
 # test_terrain_feature hands the image loader a text file named .png on purpose (STBG-12).
-Failed to load image\. Error 16
 Error loading image: '.*/stbg_terrain_test/bad\.png'

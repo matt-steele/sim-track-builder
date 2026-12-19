@@ -220,8 +220,10 @@ static func has_terrain3d() -> bool:
 
 ## A `Terrain3D` node filled from the maps, or null when the extension is missing. `heights`
 ## are float32 samples, `control` the control words as bytes, `colours` RGBA8 bytes (empty
-## for none), all `width` x `rows`; `cell_size_m` is the vertex spacing.
-static func make_terrain3d(heights: PackedFloat32Array, control: PackedByteArray, colours: PackedByteArray, width: int, rows: int, cell_size_m: float) -> Node3D:
+## for none), all `width` x `rows`; `cell_size_m` is the vertex spacing and `origin` the scene
+## position of the first sample. Terrain3D keeps its data in world space and ignores its node's
+## transform, so the origin goes to the import and the node stays at zero.
+static func make_terrain3d(heights: PackedFloat32Array, control: PackedByteArray, colours: PackedByteArray, width: int, rows: int, cell_size_m: float, origin: Vector3) -> Node3D:
 	if not has_terrain3d():
 		return null
 	var terrain := ClassDB.instantiate(TERRAIN3D_CLASS) as Node3D
@@ -233,7 +235,7 @@ static func make_terrain3d(heights: PackedFloat32Array, control: PackedByteArray
 	images[TERRAIN3D_SLOT_CONTROL] = Image.create_from_data(width, rows, false, Image.FORMAT_RF, control)
 	if not colours.is_empty():
 		images[TERRAIN3D_SLOT_COLOR] = Image.create_from_data(width, rows, false, Image.FORMAT_RGBA8, colours)
-	terrain.get("data").call("import_images", images, Vector3.ZERO, 0.0, 1.0)
+	terrain.get("data").call("import_images", images, origin, 0.0, 1.0)
 	return terrain
 
 

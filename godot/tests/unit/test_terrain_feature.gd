@@ -26,7 +26,9 @@ func test_add_builds_the_terrain_and_places_it() -> void:
 	var expected := Feature.MODE_TERRAIN3D if Adapter.has_terrain3d() else Feature.MODE_HEIGHTMAP
 	check(result["mode"] == expected, "mode %s" % result["mode"])
 	var node: Node3D = root.get_node("Terrain")
-	check(node.position.is_equal_approx(Vector3(-10.0, 0.0, -20.0)), "placed at %s" % node.position)
+	# Only the fallback body is moved; Terrain3D is placed by its import and stays at zero.
+	var want := Vector3.ZERO if result["mode"] == Feature.MODE_TERRAIN3D else Vector3(-10.0, 0.0, -20.0)
+	check(node.position.is_equal_approx(want), "placed at %s" % node.position)
 	root.free()
 	Builder.remove_tree(SCRATCH)
 
@@ -107,4 +109,4 @@ func test_load_image_reports_unreadable_files() -> void:
 func test_make_terrain3d_is_null_without_the_extension() -> void:
 	if Adapter.has_terrain3d():
 		return
-	check(Adapter.make_terrain3d(PackedFloat32Array(), PackedByteArray(), PackedByteArray(), 0, 0, 1.0) == null, "null")
+	check(Adapter.make_terrain3d(PackedFloat32Array(), PackedByteArray(), PackedByteArray(), 0, 0, 1.0, Vector3.ZERO) == null, "null")

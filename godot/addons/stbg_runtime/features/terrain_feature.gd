@@ -27,14 +27,15 @@ static func add(manifest: Dictionary, folder: String, root: Node3D, world_origin
 	var width := int(terrain["size"][0])
 	var rows := int(terrain["size"][1])
 	var cell: float = terrain["cell_size_m"]
-	# Terrain3D when it is there, the collision stand-in when it is not.
-	var node := EngineAdapter.make_terrain3d(maps["heights"], maps["control"], maps["colours"], width, rows, cell)
+	# Heights are world Y already, so only X and Z come from the terrain's origin.
+	var origin := world_origin.to_local([terrain["origin"][0], world_origin.origin[1], terrain["origin"][1]])
+	# Terrain3D when it is there (placed by its import), the collision stand-in when it is not.
+	var node := EngineAdapter.make_terrain3d(maps["heights"], maps["control"], maps["colours"], width, rows, cell, origin)
 	var mode := MODE_TERRAIN3D
 	if node == null:
 		node = EngineAdapter.make_heightmap_body(maps["heights"], width, rows, cell)
+		node.position = origin
 		mode = MODE_HEIGHTMAP
-	# Heights are world Y already, so only X and Z come from the terrain's origin.
-	node.position = world_origin.to_local([terrain["origin"][0], world_origin.origin[1], terrain["origin"][1]])
 	root.add_child(node)
 	return {"mode": mode, "samples": width * rows}
 
