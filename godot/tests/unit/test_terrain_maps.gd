@@ -33,3 +33,24 @@ func test_height_problem_names_the_fault() -> void:
 	check(Maps.height_problem(PackedFloat32Array([1, 2, 3]), 2, 2).contains("3 samples"), "short")
 	check(Maps.height_problem(PackedFloat32Array([1, NAN, 3, 4]), 2, 2).contains("finite"), "nan")
 	check(Maps.height_problem(PackedFloat32Array([1, INF, 3, 4]), 2, 2).contains("finite"), "inf")
+
+
+func test_hole_count_counts_non_zero_cells() -> void:
+	check(Maps.hole_count(PackedByteArray()) == 0, "none")
+	check(Maps.hole_count(PackedByteArray([0, 255, 1, 0])) == 2, "two")
+
+
+func test_solid_faces_drops_squares_touching_a_hole() -> void:
+	var heights := PackedFloat32Array([1, 2, 3, 4, 5, 6])
+	# No holes: both squares of a 3 x 2 grid, two triangles each.
+	check(Maps.solid_faces(heights, PackedByteArray([0, 0, 0, 0, 0, 0]), 3, 2, 2.0).size() == 12, "all solid")
+	# A hole at the middle top sample touches both squares.
+	check(Maps.solid_faces(heights, PackedByteArray([0, 1, 0, 0, 0, 0]), 3, 2, 2.0).is_empty(), "both dropped")
+	# A hole at the far corner touches only the second square.
+	var faces := Maps.solid_faces(heights, PackedByteArray([0, 0, 0, 0, 0, 1]), 3, 2, 2.0)
+	check(faces.size() == 6, "one square left")
+	check(faces[0] == Vector3(0.0, 1.0, 0.0) and faces[1] == Vector3(2.0, 2.0, 0.0), "first corner and the one beside it")
+	# Godot's own convention: every triangle's plane normal points up.
+	var all := Maps.solid_faces(heights, PackedByteArray([0, 0, 0, 0, 0, 0]), 3, 2, 2.0)
+	for at in range(0, all.size(), 3):
+		check(Plane(all[at], all[at + 1], all[at + 2]).normal.y > 0.0, "triangle %d faces up" % (at / 3))

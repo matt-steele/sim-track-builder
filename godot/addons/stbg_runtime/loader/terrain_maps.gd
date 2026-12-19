@@ -56,3 +56,31 @@ static func height_problem(heights: PackedFloat32Array, width: int, rows: int) -
 		if is_nan(value) or is_inf(value):
 			return "terrain height holds a sample that is not a finite number"
 	return ""
+
+
+## How many cells of the hole map are holes (tunnel mouths, cliffs): the non-zero bytes.
+static func hole_count(holes: PackedByteArray) -> int:
+	var count := 0
+	for value in holes:
+		count += int(value != 0)
+	return count
+
+
+## The collision triangles of the terrain with its holes cut out, as a flat list of vertices
+## (three per triangle, local to the first sample). A grid square is dropped when any of its four
+## corners is a hole, the same square Terrain3D stops drawing, so a tunnel mouth or cliff face
+## can be driven into or under. `heights` and `holes` are `width` x `rows` samples, `cell_size_m`
+## the spacing between them.
+static func solid_faces(heights: PackedFloat32Array, holes: PackedByteArray, width: int, rows: int, cell_size_m: float) -> PackedVector3Array:
+	var faces := PackedVector3Array()
+	for row in range(rows - 1):
+		for column in range(width - 1):
+			var corners := [row * width + column, row * width + column + 1, (row + 1) * width + column, (row + 1) * width + column + 1]
+			if corners.any(func(index: int) -> bool: return holes[index] != 0):
+				continue
+			var points: Array[Vector3] = []
+			for index: int in corners:
+				points.append(Vector3((index % width) * cell_size_m, heights[index], (index / width) * cell_size_m))
+			# Two triangles per square, wound clockwise seen from above: Godot's front face, whose Plane normal points up.
+			faces.append_array(PackedVector3Array([points[0], points[1], points[2], points[1], points[3], points[2]]))
+	return faces

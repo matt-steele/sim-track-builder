@@ -13,11 +13,11 @@ const MODE_TERRAIN3D := "terrain3d"
 const MODE_HEIGHTMAP := "heightmap"
 
 
-## Adds the terrain under `root` and returns `{"mode": String, "samples": int}`. A manifest
+## Adds the terrain under `root` and returns `{"mode": String, "samples": int, "holes": int}`. A manifest
 ## with no terrain gives mode none. Unreadable or mismatched maps are added to `errors` and
 ## no terrain is built. `world_origin` places the terrain's first sample; `folder` is the package.
 static func add(manifest: Dictionary, folder: String, root: Node3D, world_origin: RefCounted, errors: Array[String]) -> Dictionary:
-	var none := {"mode": MODE_NONE, "samples": 0}
+	var none := {"mode": MODE_NONE, "samples": 0, "holes": 0}
 	if manifest.get("terrain") == null:
 		return none
 	var terrain: Dictionary = manifest["terrain"]
@@ -31,13 +31,18 @@ static func add(manifest: Dictionary, folder: String, root: Node3D, world_origin
 	var origin: Vector3 = world_origin.to_local([terrain["origin"][0], world_origin.origin[1], terrain["origin"][1]])
 	# Terrain3D when it is there (placed by its import), the collision stand-in when it is not.
 	var node := EngineAdapter.make_terrain3d(maps["heights"], maps["control"], maps["colours"], width, rows, cell, origin)
+	var holes := TerrainMaps.hole_count(maps["holes"])
 	var mode := MODE_TERRAIN3D
 	if node == null:
-		node = EngineAdapter.make_heightmap_body(maps["heights"], width, rows, cell)
+		# A heightmap shape cannot have gaps, so a terrain with holes gets a triangle mesh instead.
+		if holes > 0:
+			node = EngineAdapter.make_faces_body(TerrainMaps.solid_faces(maps["heights"], maps["holes"], width, rows, cell))
+		else:
+			node = EngineAdapter.make_heightmap_body(maps["heights"], width, rows, cell)
 		node.position = origin
 		mode = MODE_HEIGHTMAP
 	root.add_child(node)
-	return {"mode": mode, "samples": width * rows}
+	return {"mode": mode, "samples": width * rows, "holes": holes}
 
 
 ## Reads and checks the terrain's files. Returns `{"heights", "control", "colours"}`, or an
@@ -63,7 +68,7 @@ static func _read_maps(terrain: Dictionary, folder: String, errors: Array[String
 		errors.append(problem)
 		return {}
 	var colours := EngineAdapter.image_rgba8(colour_image) if colour_image != null else PackedByteArray()
-	return {"heights": heights, "control": control, "colours": colours}
+	return {"heights": heights, "control": control, "colours": colours, "holes": holes}
 
 
 ## Loads the image `name` from the package and checks it is `width` x `rows`; null on any problem.

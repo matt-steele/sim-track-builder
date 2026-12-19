@@ -26,7 +26,7 @@ func test_check_package_names_what_is_wrong() -> void:
 
 func test_expected_stats_counts_the_manifest() -> void:
 	var manifest := {"chunks": [1, 2], "meshes": [{"render": true, "collision": true}, {"render": false, "collision": true}], "instances": [{"count": 4}]}
-	check(Check.expected_stats(manifest) == {"chunks": 2, "meshes": 1, "bodies": 2, "instances": 4, "terrain": 0, "grass_tiers": 0}, "stats")
+	check(Check.expected_stats(manifest) == {"chunks": 2, "meshes": 1, "bodies": 2, "instances": 4, "terrain": 0, "holes": 0, "grass_tiers": 0}, "stats")
 
 
 func test_expected_stats_counts_terrain_samples() -> void:
@@ -37,3 +37,11 @@ func test_expected_stats_counts_terrain_samples() -> void:
 func test_expected_stats_counts_grass_tiers() -> void:
 	var manifest := {"chunks": [], "meshes": [], "instances": [], "vegetation": {"grass": {}}}
 	check(Check.expected_stats(manifest)["grass_tiers"] == 3, "three tiers")
+
+
+func test_expected_stats_counts_holes_in_the_package() -> void:
+	var manifest := Builder.with_terrain({"chunks": [], "meshes": [], "instances": []})
+	Builder.write_terrain(manifest["terrain"], SCRATCH)
+	check(Check.expected_stats(manifest, SCRATCH)["holes"] == 1, "one hole cell in the fixture")
+	check(Check.expected_stats(manifest)["holes"] == 0, "no folder, no count")
+	Builder.remove_tree(SCRATCH)

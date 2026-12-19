@@ -240,7 +240,7 @@ static func make_terrain3d(heights: PackedFloat32Array, control: PackedByteArray
 
 
 ## A collision-only stand-in for the terrain: a heightmap body whose first sample is at the
-## body's origin. Used when the Terrain3D extension is missing.
+## body's origin. Used when the Terrain3D extension is missing and the terrain has no holes.
 static func make_heightmap_body(heights: PackedFloat32Array, width: int, rows: int, cell_size_m: float) -> StaticBody3D:
 	var shape := HeightMapShape3D.new()
 	shape.map_width = width
@@ -252,6 +252,19 @@ static func make_heightmap_body(heights: PackedFloat32Array, width: int, rows: i
 	# shift it so sample (0, 0) lands on the body's origin.
 	owner_shape.scale = Vector3(cell_size_m, 1.0, cell_size_m)
 	owner_shape.position = Vector3((width - 1) * 0.5 * cell_size_m, 0.0, (rows - 1) * 0.5 * cell_size_m)
+	var body := StaticBody3D.new()
+	body.name = TERRAIN_NODE_NAME
+	body.add_child(owner_shape)
+	return body
+
+
+## A collision-only terrain with holes: a triangle-mesh body of `faces` (three vertices per
+## triangle), since a heightmap shape cannot have gaps.
+static func make_faces_body(faces: PackedVector3Array) -> StaticBody3D:
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(faces)
+	var owner_shape := CollisionShape3D.new()
+	owner_shape.shape = shape
 	var body := StaticBody3D.new()
 	body.name = TERRAIN_NODE_NAME
 	body.add_child(owner_shape)
