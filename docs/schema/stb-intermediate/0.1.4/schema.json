@@ -1049,7 +1049,7 @@
           "minItems": 1
         },
         "collides": {
-          "description": "Whether cars collide with it. The solid copy is a hidden, wall-named physics mesh in the .kn5 (see physics.meshes); never modify it. The meshes in `meshes` are the drawn boxes to replace.",
+          "description": "Whether cars collide with it. The solid copy is a hidden, wall-named physics mesh in the .kn5 (see physics.meshes); never modify it. The meshes in `meshes` are the drawn boxes to replace. A `custom` item never collides: its meshes are graphics only.",
           "type": "boolean"
         },
         "category": {
@@ -1059,7 +1059,8 @@
             "structures",
             "signs",
             "marshals",
-            "lighting"
+            "lighting",
+            "custom"
           ]
         },
         "origin": {
@@ -1097,6 +1098,25 @@
               "description": "Background colour, #rrggbb.",
               "type": "string",
               "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          }
+        },
+        "asset": {
+          "description": "The mesh a `custom` item draws (decor list only): the person's own FBX, kept in the track and exported as the listed meshes. Blender must leave their geometry as supplied; it may weather and light them like any prop.",
+          "type": "object",
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "The mesh's id in the track."
+            },
+            "name": {
+              "type": "string",
+              "description": "The source file's name."
             }
           }
         }

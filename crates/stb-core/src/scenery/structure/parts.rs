@@ -38,7 +38,8 @@ fn local_boxes(s: &Structure) -> Vec<LocalBox> {
         | StructureKind::Cone
         | StructureKind::TyreStack
         | StructureKind::LightPole => small::boxes(s),
-        StructureKind::Building | StructureKind::Wall => vec![LocalBox {
+        // A custom mesh is drawn from its own triangles; this box is only its outline.
+        StructureKind::Building | StructureKind::Wall | StructureKind::Custom => vec![LocalBox {
             u: (-hw, hw),
             v: (-hd, hd),
             y: (0.0, h),
@@ -78,6 +79,11 @@ fn local_boxes(s: &Structure) -> Vec<LocalBox> {
             ]
         }
     }
+}
+
+/// The box of `s` a picture is shown on: the wide sign's one box, in its own frame.
+pub(super) fn panel_box(s: &Structure) -> Option<LocalBox> {
+    local_boxes(s).into_iter().next()
 }
 
 /// How many meshes an item of `kind` exports as: one per box, whatever its size.

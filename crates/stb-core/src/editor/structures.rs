@@ -172,7 +172,7 @@ impl Document {
     }
 
     /// Runs `change` on a copy of structure `id` and keeps it if it still checks.
-    fn edit_structure(
+    pub(super) fn edit_structure(
         &mut self,
         id: &str,
         change: impl FnOnce(&mut Structure),
@@ -234,6 +234,10 @@ impl Document {
     pub fn set_structure_kind(&mut self, id: &str, kind: StructureKind) -> Result<(), EditError> {
         self.edit_structure(id, |s| {
             s.kind = kind;
+            // Only a custom item names a mesh.
+            if kind != StructureKind::Custom {
+                s.asset = None;
+            }
             // The face follows the kind: a sign keeps its words, others have none.
             s.face = match (kind.has_face(), s.face.take()) {
                 (true, Some(face)) => Some(face),
@@ -249,6 +253,12 @@ impl Document {
     /// [`EditError::BadField`] for an unknown id, an item that is not a sign, or a face
     /// that cannot be drawn.
     pub fn set_structure_face(&mut self, id: &str, face: SignFace) -> Result<(), EditError> {
+        // A picture the track does not hold cannot be shown.
+        if face.image.as_ref().is_some_and(|i| self.image(i).is_none()) {
+            return Err(EditError::BadField(
+                "the sign's picture is not in the track".into(),
+            ));
+        }
         self.edit_structure(id, |s| s.face = Some(face))
     }
 
@@ -295,6 +305,7 @@ impl Editor {
     /// `spec` with the placed structures, to stand on the ground the scene builds.
     pub(super) fn with_structures(&self, mut spec: ExportSpec) -> ExportSpec {
         spec.scene.structures = self.document().structures().to_vec();
+        spec.scene.assets = self.document().assets().to_vec();
         spec
     }
 }

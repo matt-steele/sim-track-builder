@@ -88,3 +88,37 @@ pub fn open_road() -> &'static Fixture {
     static BUILT: OnceLock<Fixture> = OnceLock::new();
     BUILT.get_or_init(|| build(OPEN))
 }
+
+/// The rich circuit with one custom mesh placed beside it, built once.
+pub fn with_custom() -> &'static Fixture {
+    use crate::scenery::custom::{CustomMaterial, CustomMesh, MeshPart};
+    static BUILT: OnceLock<Fixture> = OnceLock::new();
+    BUILT.get_or_init(|| {
+        let mut editor = Editor::default();
+        editor
+            .open(open_file(RICH).expect("fixture reads"), 0)
+            .expect("fixture opens");
+        let at = editor.layout().samples[0].pose;
+        // A wedge three metres high, two wide and one deep.
+        let wedge = CustomMesh {
+            name: "wedge.fbx".into(),
+            positions: vec![[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [0.0, 3.0, 1.0]],
+            normals: vec![[0.0, 0.0, 1.0]; 3],
+            uvs: vec![[0.0, 0.0]; 3],
+            parts: vec![MeshPart {
+                material: 0,
+                indices: vec![0, 1, 2],
+            }],
+            materials: vec![CustomMaterial {
+                name: "m".into(),
+                colour: [0.5; 3],
+                image: None,
+            }],
+            images: Vec::new(),
+        };
+        editor
+            .add_custom_mesh(wedge, (at.x + 40.0, -at.y + 40.0), 1)
+            .expect("placed");
+        built_from(editor)
+    })
+}

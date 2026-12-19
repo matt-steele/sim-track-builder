@@ -3,7 +3,6 @@
 //! Godot's own importer (not engine-free, so not unit testable); the choice is logged in
 //! `claude_log/decisions/`. `ufbx` converts units and axes for us and triangulates.
 
-pub(super) mod image;
 mod material;
 
 use std::collections::HashMap;

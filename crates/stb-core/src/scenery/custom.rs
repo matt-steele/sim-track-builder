@@ -8,13 +8,24 @@
 //! the checks found is in the [`ImportReport`] so the editor can show it before the mesh
 //! is placed.
 
+mod asset;
+mod decor_image;
 mod fbx;
+mod image;
 mod loader;
 mod mesh;
+mod pack;
+mod place;
 
+pub use asset::{ASSET_ID_PREFIX, CustomAsset, MAX_ASSETS};
+pub use decor_image::{DECOR_IMAGE_ID_PREFIX, DecorImage, MAX_DECOR_IMAGES};
 pub use fbx::FbxLoader;
-pub use loader::{ImportReport, Imported, LoadError, MeshLoader, SiblingFiles, loader_for};
+pub use image::to_png;
+pub use loader::{
+    EXTENSIONS, ImportReport, Imported, LoadError, MeshLoader, SiblingFiles, loader_for,
+};
 pub use mesh::{
     Bounds, CustomImage, CustomMaterial, CustomMesh, MAX_IMAGE_COUNT, MAX_MESH_EXTENT_M,
     MAX_MESH_FILE_BYTES, MAX_MESH_TRIANGLES, MIN_MESH_EXTENT_M, MeshPart,
 };
+pub use place::{PlacedPart, custom_mesh_prefix, natural_size, place};

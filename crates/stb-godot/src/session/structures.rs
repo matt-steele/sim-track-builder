@@ -41,6 +41,8 @@ pub struct StructureView {
     pub origin: &'static str,
     /// A sign's text, ink and paper colours; `None` for an item with no face (T-269).
     pub face: Option<[String; 3]>,
+    /// The id of the mesh a custom item draws (T-276); `None` for other items.
+    pub asset: Option<String>,
 }
 
 /// The view of `s`, numbered `number`.
@@ -68,6 +70,7 @@ fn view_of(number: usize, s: &Structure) -> StructureView {
             .face
             .as_ref()
             .map(|f| [f.text.clone(), f.ink.clone(), f.paper.clone()]),
+        asset: s.asset.clone(),
     }
 }
 

@@ -37,11 +37,11 @@ fn every_kind_has_a_category_that_lists_it() {
 }
 
 #[test]
-fn categories_name_themselves_and_custom_has_no_kinds_yet() {
+fn categories_name_themselves_and_custom_holds_the_custom_kind() {
     for category in DecorCategory::ALL {
         assert!(!category.name().is_empty() && !category.label().is_empty());
     }
-    assert!(DecorCategory::Custom.kinds().is_empty());
+    assert_eq!(DecorCategory::Custom.kinds(), [StructureKind::Custom]);
     assert_eq!(DecorCategory::Structures.kinds().len(), 4);
 }
 

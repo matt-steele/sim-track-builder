@@ -8,6 +8,7 @@ mod arrange;
 mod auto_close;
 mod check;
 mod corner_names;
+mod custom;
 pub mod decor;
 mod describe;
 mod details;
@@ -141,6 +142,9 @@ pub struct Session {
     band_trees: crate::memo::Memo<stb_core::editor::Document, Vec<stb_core::editor::BandTrees>>,
     /// Each terrain curve's smooth line, kept while its points stay the same.
     curve_lines: land_curve::CurveLines,
+    /// A custom mesh loaded from a file and waiting to be placed (T-276); not part of
+    /// the track until placed.
+    loaded_mesh: Option<stb_core::scenery::custom::CustomMesh>,
 }
 
 impl Default for Session {
@@ -159,6 +163,7 @@ impl Default for Session {
             pit_scene: crate::memo::Memo::default(),
             band_trees: crate::memo::Memo::default(),
             curve_lines: land_curve::CurveLines::default(),
+            loaded_mesh: None,
         }
     }
 }
@@ -263,18 +268,6 @@ impl Session {
     pub fn set_closed(&mut self, closed: bool) -> Result<(), String> {
         let now = self.now();
         self.editor.set_closed(closed, now).map_err(describe_error)
-    }
-
-    /// Marks the layout point-to-point (an A-to-B track, T-071) or back to a lap layout.
-    /// Turning it on opens a closed circuit first, in the same undo step.
-    ///
-    /// # Errors
-    /// The reason, as text for the UI.
-    pub fn set_point_to_point(&mut self, on: bool) -> Result<(), String> {
-        let now = self.now();
-        self.editor
-            .set_point_to_point(on, now)
-            .map_err(describe_error)
     }
 
     /// Turns the layout to `degrees` counter-clockwise about its centre.

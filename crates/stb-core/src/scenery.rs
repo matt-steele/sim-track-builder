@@ -48,5 +48,6 @@ pub use structure::{
     DEFAULT_PAPER, DecorCategory, DecorOrigin, DefaultSize, GANTRY_BEAM_M, GANTRY_POST_M,
     GRANDSTAND_TIERS, MAX_STRUCTURE_FOOTPRINT_M, MAX_STRUCTURE_HEIGHT_M, MAX_STRUCTURES,
     MIN_STRUCTURE_SIZE_M, STRUCTURE_ID_PREFIX, STRUCTURE_MESH_PREFIX, STRUCTURE_SINK_M, SignFace,
-    Structure, StructureError, StructureKind, is_colour, structure_beams, structure_mesh_names,
+    Structure, StructureError, StructureKind, is_colour, sign_panel, structure_beams,
+    structure_mesh_names,
 };

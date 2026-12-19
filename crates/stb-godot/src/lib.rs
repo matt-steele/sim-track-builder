@@ -12,6 +12,7 @@
 mod arrange_api;
 pub mod background_export;
 mod corner_names_api;
+mod custom_api;
 mod details_api;
 mod edge_lines_api;
 mod elevation_api;

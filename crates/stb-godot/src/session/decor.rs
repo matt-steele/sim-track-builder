@@ -59,10 +59,19 @@ impl Session {
         ink: &str,
         paper: &str,
     ) -> Result<(), String> {
+        // Typing keeps the picture the sign shows, if any.
+        let image = self
+            .editor
+            .document()
+            .structures()
+            .iter()
+            .find(|s| s.id == id)
+            .and_then(|s| s.face.as_ref()?.image.clone());
         let face = SignFace {
             text: text.to_owned(),
             ink: ink.to_owned(),
             paper: paper.to_owned(),
+            image,
         };
         let now = self.now();
         self.editor

@@ -81,6 +81,9 @@ pub trait MeshLoader: Sync {
 /// Every loader there is, in the order they are tried.
 static LOADERS: [&dyn MeshLoader; 1] = [&FbxLoader];
 
+/// The extensions every loader reads, lower case and without the dot, for a file chooser.
+pub const EXTENSIONS: [&str; 1] = ["fbx"];
+
 /// The loader for a file called `file_name`, chosen by its extension, ignoring case.
 ///
 /// # Errors

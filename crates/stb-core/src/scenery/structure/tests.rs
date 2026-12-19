@@ -14,8 +14,23 @@ fn a_new_structure_has_the_kinds_default_size_and_checks() {
         let s = Structure::new("s1", kind, 5.0, -7.0);
         assert_eq!((s.x, s.z, s.rotation_deg), (5.0, -7.0, 0.0));
         assert_eq!(s.width_m, kind.default_size().width_m);
-        assert!(s.check().is_ok());
+        // A custom item is whole only once it names its mesh.
+        assert_eq!(s.check().is_ok(), kind != StructureKind::Custom);
     }
+}
+
+#[test]
+fn only_a_custom_item_has_a_mesh_and_it_must() {
+    let mut custom = Structure::new("s1", StructureKind::Custom, 0.0, 0.0);
+    assert!(matches!(custom.check(), Err(StructureError::BadAsset(_))));
+    custom.asset = Some("a1".into());
+    assert_eq!(custom.check(), Ok(()));
+    custom.asset = Some(String::new());
+    assert!(custom.check().is_err());
+    let mut cone = Structure::new("s2", StructureKind::Cone, 0.0, 0.0);
+    cone.asset = Some("a1".into());
+    let error = cone.check().unwrap_err();
+    assert!(error.to_string().contains("custom item"));
 }
 
 /// An edit to a structure and the field words its error names.

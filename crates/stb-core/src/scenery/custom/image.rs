@@ -1,4 +1,5 @@
-//! Turns the image bytes a model carries into PNG, whatever they were.
+//! Turns the image bytes a model or a sign carries into PNG, whatever they were, so
+//! what the track keeps is always a checked 8-bit RGBA PNG.
 
 use crate::photo::decode_image;
 use crate::texture::encode_png;
@@ -17,7 +18,7 @@ const JPEG_TYPE: &str = "image/jpeg";
 ///
 /// # Errors
 /// The words for why it could not be done: an unknown type, or damaged bytes.
-pub(super) fn to_png(bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub fn to_png(bytes: &[u8]) -> Result<Vec<u8>, String> {
     // Step 1: the type is told by the first bytes, never by the file name.
     let media = if bytes.starts_with(PNG_MAGIC) {
         PNG_TYPE

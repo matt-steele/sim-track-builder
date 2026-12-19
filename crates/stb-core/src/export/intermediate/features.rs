@@ -8,7 +8,8 @@ use super::numbers::{DISTANCE_DIGITS, name_of, round};
 use crate::editor::Editor;
 use crate::export::{ExportError, ExportSpec};
 use crate::kn5::{Kn5, NodeKind};
-use crate::scenery::{DecorCategory, DecorOrigin, Structure, structure_mesh_names};
+use crate::scenery::custom::custom_mesh_prefix;
+use crate::scenery::{DecorCategory, DecorOrigin, Structure, StructureKind, structure_mesh_names};
 
 /// The kerbs, with the lap range the exporter built each over. `spec` holds the built
 /// kerb spans, in the document's order.
@@ -128,7 +129,7 @@ fn placed(editor: &Editor, kn5: &Kn5, all: bool) -> Vec<Value> {
         .iter()
         .filter(|s| all || s.kind.category() == DecorCategory::Structures)
         .filter_map(|s| {
-            let names = structure_mesh_names(s);
+            let names = mesh_names(s, &lows);
             let bases: Vec<f64> = names
                 .iter()
                 .map(|n| lows.iter().find(|(m, _)| m == n).map(|(_, y)| *y))
@@ -143,19 +144,35 @@ fn placed(editor: &Editor, kn5: &Kn5, all: bool) -> Vec<Value> {
                 "widthM": s.width_m,
                 "depthM": s.depth_m,
                 "heightM": s.height_m,
-                "collides": s.collides,
+                "collides": s.collides && s.kind != StructureKind::Custom,
                 "meshes": names,
             });
             if all {
-                describe(s, &mut entry);
+                let asset = s.asset.as_ref().and_then(|a| editor.document().asset(a));
+                describe(s, asset.map(|a| a.mesh.name.as_str()), &mut entry);
             }
             Some(entry)
         })
         .collect()
 }
 
-/// Adds the decor-only fields of `s` to its contract `entry`.
-fn describe(s: &Structure, entry: &mut Value) {
+/// The names of the `.kn5` meshes standing in for `s`, from the `lows` that hold every
+/// mesh's name. A box item's are fixed by its kind; a custom item's are all those under
+/// its prefix, as how many its mesh was cut into is only known to the exporter.
+fn mesh_names(s: &Structure, lows: &[(&str, f64)]) -> Vec<String> {
+    if s.kind != StructureKind::Custom {
+        return structure_mesh_names(s);
+    }
+    let prefix = custom_mesh_prefix(s);
+    lows.iter()
+        .filter(|(name, _)| name.starts_with(&prefix))
+        .map(|(name, _)| (*name).to_owned())
+        .collect()
+}
+
+/// Adds the decor-only fields of `s` to its contract `entry`; `asset_name` is the name
+/// of the mesh a custom item draws.
+fn describe(s: &Structure, asset_name: Option<&str>, entry: &mut Value) {
     entry["category"] = json!(s.kind.category().name());
     entry["origin"] = json!(if s.origin == DecorOrigin::Auto {
         "auto"
@@ -165,6 +182,10 @@ fn describe(s: &Structure, entry: &mut Value) {
     entry["locked"] = json!(s.locked);
     if let Some(face) = &s.face {
         entry["face"] = json!(face);
+    }
+    // A custom item names the mesh the person loaded; it is drawn as is.
+    if let Some(asset) = &s.asset {
+        entry["asset"] = json!({ "id": asset, "name": asset_name });
     }
 }
 

@@ -64,6 +64,11 @@ static func hills_tiff() -> String:
 	return ProjectSettings.globalize_path("res://").path_join("../crates/stb-core/tests/fixtures/hills-45n-7e.tif").simplify_path()
 
 
+## The small FBX model shared with the core's tests (T-275): 2 m wide, 1 m high, 3 m deep.
+static func crate_model() -> String:
+	return ProjectSettings.globalize_path("res://").path_join("../crates/stb-core/tests/fixtures/crate.fbx").simplify_path()
+
+
 ## The stadium placed at 45 N, 7 E (the Sky card's place), ready to import `hills_tiff()`.
 static func placed_stadium() -> TrackSession:
 	var s := stadium()

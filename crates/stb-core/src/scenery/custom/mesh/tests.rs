@@ -2,7 +2,7 @@
 use super::*;
 
 /// One triangle with one material.
-fn triangle() -> CustomMesh {
+pub(in crate::scenery::custom) fn triangle() -> CustomMesh {
     CustomMesh {
         name: "t".into(),
         positions: vec![[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [0.0, 3.0, 1.0]],

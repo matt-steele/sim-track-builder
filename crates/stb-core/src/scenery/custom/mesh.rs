@@ -1,6 +1,8 @@
 //! The loaded mesh: positions, normals, texture coordinates, parts by material, and the
 //! images they use, all in the editor's own units.
 
+use serde::{Deserialize, Serialize};
+
 use super::loader::LoadError;
 
 /// Most triangles a custom mesh may have, which bounds memory and export time.
@@ -47,7 +49,7 @@ pub struct MeshPart {
 }
 
 /// A surface look: a flat colour and perhaps an image over it.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CustomMaterial {
     /// The name in the source file.
     pub name: String,
@@ -159,4 +161,4 @@ impl CustomMesh {
 }
 
 #[cfg(test)]
-mod tests;
+pub(in crate::scenery::custom) mod tests;

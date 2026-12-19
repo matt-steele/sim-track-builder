@@ -7,6 +7,7 @@ use stb_core::kn5::{MAX_MESH_VERTICES, Mesh};
 use stb_core::math::UP;
 use stb_core::mesh::{PlanFrame, RibbonUv, UvPoint};
 use stb_core::scene::{kerb_meshes, road_strips};
+use stb_core::scenery::custom::PlacedPart;
 use stb_core::track::{Centreline, Frame};
 
 /// How far the road strip is drawn above its true height, metres. Zero: the
@@ -43,6 +44,20 @@ impl MeshArrays {
             normals: mesh.vertices.iter().map(|v| v.normal).collect(),
             uvs: mesh.vertices.iter().map(|v| v.uv).collect(),
             indices: godot_winding(mesh.indices.iter().map(|i| i32::from(*i))),
+        }
+    }
+}
+
+impl MeshArrays {
+    /// The arrays of one part of a placed custom mesh, with each triangle's winding
+    /// reversed for Godot.
+    #[must_use]
+    pub fn from_placed(part: &PlacedPart) -> Self {
+        Self {
+            positions: part.positions.clone(),
+            normals: part.normals.clone(),
+            uvs: part.uvs.clone(),
+            indices: godot_winding(part.indices.iter().map(|&i| i as i32)),
         }
     }
 }

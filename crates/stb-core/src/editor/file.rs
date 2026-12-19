@@ -81,7 +81,11 @@ fn take_placed_things(doc: &mut Document) {
     // Tree bands likewise (T-043).
     doc.trees = super::trees::take_tree_bands(extras, &doc.ids);
     // Placed structures, when they read and are within their limits (T-047).
+    doc.assets = super::custom_assets::take_assets(extras);
+    doc.images = super::decor_images::take_images(extras);
     doc.structures = super::structures::take_structures(extras);
+    // A custom item whose mesh did not read has nothing to draw, so it is left out.
+    doc.drop_orphans();
 }
 
 /// Opens an app file or bare save as a document.
@@ -228,6 +232,8 @@ impl Document {
         self.write_edge_trims(&mut save);
         self.write_tree_bands(&mut save);
         self.write_structures(&mut save);
+        self.write_assets(&mut save);
+        self.write_images(&mut save);
         self.write_grid(&mut save);
         self.write_details(&mut save);
         self.write_sector_lines(&mut save);

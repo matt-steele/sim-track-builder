@@ -185,6 +185,10 @@ func refresh() -> void:
 	where_label.text = where_text(structure["at"])
 	kind_picker.select(TrackSession.structure_kind_names().find(structure["kind"]))
 	collides_box.set_pressed_no_signal(structure["collides"])
+	# A custom model keeps its mesh and is drawn only, so it has no kind or collision to set.
+	var custom: bool = structure["kind"] == "custom"
+	kind_picker.visible = not custom
+	collides_box.visible = not custom
 	on_road_box.set_pressed_no_signal(structure["onRoad"])
 	locked_box.set_pressed_no_signal(structure["locked"])
 	origin_label.text = ORIGIN_AUTO_TEXT if structure["origin"] == "auto" else ORIGIN_HAND_TEXT

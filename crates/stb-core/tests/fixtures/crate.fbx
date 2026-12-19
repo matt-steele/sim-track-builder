@@ -1,0 +1,38 @@
+; FBX 7.3.0 project file
+; A one-metre cube, 2 m wide, 1 m high and 3 m deep, in centimetres with Y up. Test fixture.
+FBXHeaderExtension:  {
+ FBXHeaderVersion: 1003
+ FBXVersion: 7300
+}
+GlobalSettings:  {
+ Version: 1000
+ Properties70:  {
+  P: "UpAxis", "int", "Integer", "",1
+  P: "UpAxisSign", "int", "Integer", "",1
+  P: "FrontAxis", "int", "Integer", "",2
+  P: "FrontAxisSign", "int", "Integer", "",1
+  P: "CoordAxis", "int", "Integer", "",0
+  P: "CoordAxisSign", "int", "Integer", "",1
+  P: "UnitScaleFactor", "double", "Number", "",1
+ }
+}
+Objects:  {
+ Geometry: 1000, "Geometry::Crate", "Mesh" {
+  Vertices: *24 {
+   a: 0,0,0,200,0,0,200,100,0,0,100,0,0,0,300,200,0,300,200,100,300,0,100,300
+  }
+  PolygonVertexIndex: *24 {
+   a: 0,3,2,-2, 4,5,6,-8, 0,1,5,-5, 1,2,6,-6, 2,3,7,-7, 3,0,4,-8
+  }
+  GeometryVersion: 124
+ }
+ Model: 2000, "Model::Crate", "Mesh" {
+  Version: 232
+  Properties70:  {
+  }
+ }
+}
+Connections:  {
+ C: "OO",2000,0
+ C: "OO",1000,2000
+}

@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use ufbx::{Material, Texture};
 
-use super::image::to_png;
+use crate::scenery::custom::image::to_png;
 use crate::scenery::custom::loader::SiblingFiles;
 use crate::scenery::custom::mesh::{CustomImage, CustomMaterial, MAX_IMAGE_COUNT};
 

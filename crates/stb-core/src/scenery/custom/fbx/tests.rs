@@ -194,7 +194,7 @@ fn a_texture_beside_the_file_is_kept_as_png() {
         texture: Some("red.png"),
         ..Model::default()
     };
-    let png = crate::scenery::custom::fbx::image::tests::sample_png();
+    let png = crate::scenery::custom::image::tests::sample_png();
     let beside = |name: &str| (name == "red.png").then(|| png.clone());
     let got = FbxLoader
         .load("cube.fbx", model.ascii().as_bytes(), &beside)

@@ -250,6 +250,7 @@ impl TerrainPreview {
         self.terrain.set_trees(trees.collect());
         // The simple structures placed anywhere (T-047).
         self.terrain.set_structures(doc.structures().to_vec());
+        self.terrain.set_assets(doc.assets().to_vec());
         // The pit lane, if it builds, as the export lays it.
         self.terrain.set_pit(track.session.pit_scene());
         // The white edge line, if the track has it (T-231).

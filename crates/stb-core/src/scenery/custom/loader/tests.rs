@@ -38,3 +38,16 @@ fn every_error_has_words() {
             .contains(".obj")
     );
 }
+
+#[test]
+fn the_extension_list_is_every_loaders_extensions() {
+    let mut all: Vec<&str> = LOADERS
+        .iter()
+        .flat_map(|l| l.extensions())
+        .copied()
+        .collect();
+    all.sort_unstable();
+    let mut listed = EXTENSIONS.to_vec();
+    listed.sort_unstable();
+    assert_eq!(all, listed);
+}

@@ -5,6 +5,7 @@ mod area;
 mod boundary;
 mod build;
 mod checkpoints;
+mod custom;
 mod edge_line;
 mod error;
 mod fit;

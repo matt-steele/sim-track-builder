@@ -7,6 +7,7 @@
 //! [`StructureKind`] tag; here a structure is only plain boxes ([`structure_beams`]).
 
 mod face;
+mod panel;
 mod parts;
 
 use std::fmt;
@@ -19,6 +20,7 @@ pub use face::{
     DEFAULT_BANNER_TEXT, DEFAULT_BOARD_TEXT, DEFAULT_INK, DEFAULT_PAPER, DecorOrigin, SignFace,
     is_colour,
 };
+pub use panel::sign_panel;
 pub use parts::{
     GANTRY_BEAM_M, GANTRY_POST_M, GRANDSTAND_TIERS, STRUCTURE_MESH_PREFIX, structure_beams,
     structure_mesh_names,
@@ -80,6 +82,10 @@ pub struct Structure {
     /// What a sign says and its colours; `None` for items with no face.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub face: Option<SignFace>,
+    /// The id of the loaded mesh a [`StructureKind::Custom`] item draws; `None` for
+    /// every other kind (T-276).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub asset: Option<String>,
 }
 
 /// The saved default of [`Structure::collides`].
@@ -94,6 +100,8 @@ pub enum StructureError {
     OutOfRange(&'static str),
     /// A sign's face cannot be drawn; holds the reason.
     BadFace(&'static str),
+    /// The mesh a custom item draws is missing, or a plain item names one.
+    BadAsset(&'static str),
 }
 
 impl fmt::Display for StructureError {
@@ -101,7 +109,7 @@ impl fmt::Display for StructureError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::OutOfRange(what) => write!(f, "the structure's {what} is out of range"),
-            Self::BadFace(why) => f.write_str(why),
+            Self::BadFace(why) | Self::BadAsset(why) => f.write_str(why),
         }
     }
 }
@@ -128,6 +136,7 @@ impl Structure {
             origin: DecorOrigin::Hand,
             locked: false,
             face: SignFace::default_for(kind),
+            asset: None,
         }
     }
 
@@ -155,11 +164,23 @@ impl Structure {
         if let Some((what, _)) = checks.into_iter().find(|(_, ok)| !ok) {
             return Err(StructureError::OutOfRange(what));
         }
+        // A custom item names its mesh and no other kind does.
+        if (self.kind == StructureKind::Custom)
+            != self.asset.as_ref().is_some_and(|a| !a.is_empty())
+        {
+            return Err(StructureError::BadAsset(
+                "only a custom item has a mesh, and it must have one",
+            ));
+        }
         // A face must be drawable, and only a kind with a face may hold one.
         match &self.face {
             Some(_) if !self.kind.has_face() => {
                 Err(StructureError::BadFace("only a sign has a face"))
             }
+            // Only the wide signs can show a picture; a board is lettering only.
+            Some(face) if face.image.is_some() && !self.kind.shows_image() => Err(
+                StructureError::BadFace("only a hoarding or banner can show a picture"),
+            ),
             Some(face) => face.check().map_err(StructureError::BadFace),
             None => Ok(()),
         }

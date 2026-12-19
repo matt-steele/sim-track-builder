@@ -22,6 +22,7 @@ use crate::layout::{
     start_for_rotation,
 };
 use crate::pit::PitLaneSpec;
+use crate::scenery::custom::{CustomAsset, DecorImage};
 use crate::scenery::{Structure, TreeBand};
 use crate::sky::SkySettings;
 use crate::terrain::SeamShape;
@@ -106,6 +107,10 @@ pub struct Document {
     pub(super) trees: Vec<TreeBand>,
     /// Simple placed structures (T-047); see `editor::structures`.
     pub(super) structures: Vec<Structure>,
+    /// The meshes custom items draw (T-276); see `editor::custom_assets`.
+    pub(super) assets: Vec<CustomAsset>,
+    /// The pictures hoardings and banners show (T-277); see `editor::decor_images`.
+    pub(super) images: Vec<DecorImage>,
     /// The grid and pit box design (T-023); see `editor::grid`.
     pub(super) grid: GridDesign,
     /// The track's picker details (B-09); see `editor::details`.
@@ -195,6 +200,8 @@ impl Document {
             edge_trims: Vec::new(),
             trees: Vec::new(),
             structures: Vec::new(),
+            assets: Vec::new(),
+            images: Vec::new(),
             grid: GridDesign::default(),
             details: TrackDetails::default(),
             sectors: None,
