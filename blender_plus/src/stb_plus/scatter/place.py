@@ -126,7 +126,7 @@ def place_rule(
         keep &= site.in_band(nearest_edge, distance) if site.in_band else False
     # why: candidates were drawn at the densest class and landform's rate; thin each to its own.
     # why: the preset's density thins the same candidates, so Low is a subset of High.
-    keep &= draws[:, 5] < _weight(rule, site, draws[:, 0], draws[:, 1]) * density_scale / boost
+    keep &= draws[:, 5] < rule_weight(rule, site, draws[:, 0], draws[:, 1]) * density_scale / boost
     mix = site.band_mix(nearest_edge, distance) if rule.species and site.band_mix else None
     if mix is not None:
         # why: a rule that follows the bands thins to each band's density and mix.
@@ -159,7 +159,7 @@ def _boost(rule: ScatterRule, site: Site) -> float:
     )
 
 
-def _weight(rule: ScatterRule, site: Site, x: np.ndarray, z: np.ndarray) -> np.ndarray:
+def rule_weight(rule: ScatterRule, site: Site, x: np.ndarray, z: np.ndarray) -> np.ndarray:
     """(n,) density weight of `rule` at kn5 points (x, z): its class's times its landforms'."""
     weight = np.ones(len(x))
     if site.classes_at is not None and (rule.classes or rule.class_weights):

@@ -1,0 +1,150 @@
+"""Grass density, height and colour maps: what the `.stbg` runtime grows its blades from.
+
+The kn5 draws grass as placed clumps; a runtime that grows blades itself wants maps
+instead (`vegetation.grass` in the manifest, STBG-FR-4). They come from the same grass
+rules and the same site as the clumps, so the two agree on where grass grows and how
+thick it is: density is the rules' own weights (distance band, land cover, landforms)
+as a share of the thickest grass rule, height is the rule's scale as a share of the tallest, and
+the colour tints from dry where the land is poor for grass to lush where it is best.
+The grid is the road's bounding box until the terrain grid exists (STBG-10), which
+passes its own as `MapGrid`.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from stb_plus.scatter.nearest_points import nearest
+from stb_plus.scatter.place import Site, rule_weight
+from stb_plus.scatter.rules import ScatterRule, ScatterSettings
+
+GRASS_SHAPE = "grass"
+"""The rule shape whose rules feed the maps."""
+CELL_M = 2.0
+"""Side of a map cell, metres, unless the area would need too many cells."""
+MAX_CELLS = 1 << 20
+"""Most cells a map may have (a 1024 x 1024 grid); the cell grows to fit."""
+DRY_RGB = (150, 140, 80)
+"""Tint where grass is poorest (weight near 0): straw."""
+LUSH_RGB = (70, 120, 45)
+"""Tint where grass is best (weight at the rule's peak): green."""
+FULL = 255
+"""Largest 8-bit sample."""
+
+
+@dataclass(frozen=True)
+class MapGrid:
+    """A regular grid of cell centres on the plan.
+
+    Attributes:
+        origin: (x, z) of the first cell's centre, kn5 frame, metres.
+        cell_m: side of a cell.
+        columns: cells along x.
+        rows: cells along z.
+
+    """
+
+    origin: tuple[float, float]
+    cell_m: float
+    columns: int
+    rows: int
+
+    def centres(self) -> np.ndarray:
+        """(rows * columns, 2) cell centres as x, z, row by row."""
+        xs = self.origin[0] + np.arange(self.columns) * self.cell_m
+        zs = self.origin[1] + np.arange(self.rows) * self.cell_m
+        grid_x, grid_z = np.meshgrid(xs, zs)
+        return np.asarray(np.c_[grid_x.ravel(), grid_z.ravel()])
+
+
+@dataclass(frozen=True)
+class GrassMaps:
+    """The three maps on one grid.
+
+    Attributes:
+        grid: where the cells are.
+        density: (rows, columns) float32, 0 to 1: how thick the grass grows.
+        height: (rows, columns) float32, 0 to 1: blade height as a share of the tallest rule's.
+        colour: (rows, columns, 3) uint8: tint, dry to lush.
+
+    """
+
+    grid: MapGrid
+    density: np.ndarray
+    height: np.ndarray
+    colour: np.ndarray
+
+
+def grid_for(edges: np.ndarray, reach_m: float) -> MapGrid:
+    """The grid covering road edge points `edges` (m, 2) and `reach_m` beyond them.
+
+    The cell is `CELL_M` unless that needs more than `MAX_CELLS` cells; then it grows.
+    """
+    low, high = edges.min(axis=0) - reach_m, edges.max(axis=0) + reach_m
+    span = np.maximum(high - low, CELL_M)
+    cell = max(CELL_M, float(np.sqrt(span[0] * span[1] / MAX_CELLS)))
+    columns, rows = (int(np.ceil(extent / cell)) + 1 for extent in span)
+    return MapGrid((float(low[0]), float(low[1])), cell, columns, rows)
+
+
+def grass_rules(settings: ScatterSettings) -> list[ScatterRule]:
+    """The rules that grow grass, in rule order."""
+    return [rule for rule in settings.rules if rule.shape == GRASS_SHAPE]
+
+
+def build_grass_maps(
+    settings: ScatterSettings,
+    site: Site,
+    density_scale: float = 1.0,
+    grid: MapGrid | None = None,
+) -> GrassMaps | None:
+    """The grass maps of `settings`' grass rules on `site`; None when it has no grass rule.
+
+    `density_scale` is the preset's share of the density (the clumps are thinned the same
+    way); `grid` is the terrain's grid, or None for the road's bounding box.
+    """
+    rules = grass_rules(settings)
+    if not rules or not len(site.edges):
+        return None
+    # Step 1: the grid, and each cell's distance from the road edge.
+    grid = grid or grid_for(site.edges, max(rule.edge_m[1] for rule in rules))
+    centres = grid.centres()
+    distance, nearest_edge = nearest(centres, site.edges)
+    # Step 2: each rule's thickness, height and tint per cell, summed by thickness.
+    thickest = max(rule.density_per_ha for rule in rules)
+    tallest = max(sum(rule.scale) / 2.0 for rule in rules)
+    thick = np.zeros(len(centres))
+    tall = np.zeros(len(centres))
+    tint = np.zeros((len(centres), 3))
+    for rule in rules:
+        weight = rule_weight(rule, site, centres[:, 0], centres[:, 1])
+        share = weight * _window(rule, site, distance, nearest_edge)
+        part = share * rule.density_per_ha / thickest * density_scale
+        thick += part
+        tall += part * (sum(rule.scale) / 2.0 / tallest)
+        lush = np.clip(weight / rule.peak_weight(), 0.0, 1.0)[:, None]
+        tint += part[:, None] * (np.array(DRY_RGB) * (1 - lush) + np.array(LUSH_RGB) * lush)
+    # Step 3: the means over the rules, and 8-bit colour; bare cells take the dry tint.
+    covered = thick > 0
+    height = np.where(covered, tall / np.where(covered, thick, 1.0), 0.0)
+    colour = np.where(covered[:, None], tint / np.where(covered, thick, 1.0)[:, None], DRY_RGB)
+    shape = (grid.rows, grid.columns)
+    return GrassMaps(
+        grid,
+        np.clip(thick, 0.0, 1.0).astype(np.float32).reshape(shape),
+        height.astype(np.float32).reshape(shape),
+        np.clip(np.rint(colour), 0, FULL).astype(np.uint8).reshape(*shape, 3),
+    )
+
+
+def _window(
+    rule: ScatterRule, site: Site, distance: np.ndarray, nearest_edge: np.ndarray
+) -> np.ndarray:
+    """1 where a cell is in the rule's distance band (and in a tree band, if asked)."""
+    inside = (distance >= rule.edge_m[0]) & (distance <= rule.edge_m[1])
+    if rule.in_bands:
+        # why: placement keeps band rules to the document's bands, nowhere without them.
+        inside &= site.in_band(nearest_edge, distance) if site.in_band else False
+    return inside.astype(np.float64)
