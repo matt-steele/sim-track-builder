@@ -2,7 +2,7 @@
 
 **Done when:** blender_plus/CLAUDE.md hard rule 9 and docs/SCOPE-RULES.md say rule 9 covers AC1 exports only and .stbg follows docs/stbg, with the Formula Libre profile left as the kn5 check
 
-**Status:** merged (this PR)
+**Status:** merged (PR #493)
 
 ## What exists now
 
