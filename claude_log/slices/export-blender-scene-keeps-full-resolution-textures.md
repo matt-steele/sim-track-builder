@@ -16,6 +16,17 @@ byte for byte. This is the first step of STBG-4. Not done: high-poly sources kep
 mapping moving into the kn5 writer (the slots node groups still name the AC shader's samplers).
 Decisions: `claude_log/decisions/export-blender-scene-keeps-full-resolution-textures.md`.
 
+## Cost check (Cholla Ridge polished build, default preset, 4 cores, no GPU)
+
+| | wall time | peak RSS | largest scene side |
+| --- | --- | --- | --- |
+| before (main) | 433 s | 6773 MB | 4096 (road) |
+| after | 453 s | 6743 MB | 4096 (road) |
+
+The road is baked at its wear maps' side and the terrain at its paint side, which already matched the default
+preset's cap, so a default build is unchanged. The scene grows only for a preset below the wear side (kept
+full, then reduced when written) and for a normal-map tag above the old cap, bounded by `SCENE_MAX_SIDE` (8192).
+
 ## Follow-ups
 
 - STBG-4 remainder: full-resolution PBR materials and high-poly sources in the scene, AC shader mapping in the kn5 writer. The .stbg export (STBG-9) will read the scene's full-size images.
