@@ -27,6 +27,7 @@ READERS: Mapping[str, str] = {
     "pitLane.path": "markings",
     "racingLine": "wear",
     "scenery": "scatter",
+    "decor": "scatter",
     "physics.meshes": "road",
     "physics.heightToleranceM": "road",
     "terrain.heightmap": "terrain",
