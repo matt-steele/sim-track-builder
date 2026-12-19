@@ -10,8 +10,8 @@ use super::fields::{Control, FieldInfo};
 use super::pit_points::{BODY_WIDTH_SETTING, PROFILE_SETTING};
 use crate::layout::{MAX_WIDTH_M, MIN_WIDTH_M};
 use crate::pit::{
-    AREA_OFFSET_RANGE_M, AREA_TAPER_RANGE_M, BOX_OUTLINE_RANGE_M, BOX_SPACING_RANGE_M,
-    CLEARANCE_RANGE_M, HEADING_RANGE_DEG, LEAVE_RANGE_DEG, LINE_WIDTH_RANGE_M,
+    AREA_OFFSET_RANGE_M, AREA_TAPER_RANGE_M, BOX_LENGTH_RANGE_M, BOX_SPACING_RANGE_M,
+    BOX_WIDTH_RANGE_M, CLEARANCE_RANGE_M, HEADING_RANGE_DEG, LEAVE_RANGE_DEG, LINE_WIDTH_RANGE_M,
     MARKING_LANE_RANGE_M, PitEnd, PitLaneSpec, SPEED_RANGE_KMH,
 };
 use crate::scene::MAX_SLOTS;
@@ -120,7 +120,11 @@ fn place_rows() -> Vec<Row> {
 
 /// The pit boxes, in card order.
 fn box_rows() -> Vec<Row> {
-    let spacing = &BOX_SPACING_RANGE_M;
+    let (spacing, length, width) = (
+        &BOX_SPACING_RANGE_M,
+        &BOX_LENGTH_RANGE_M,
+        &BOX_WIDTH_RANGE_M,
+    );
     vec![
         (
             "/boxes/count",
@@ -134,8 +138,18 @@ fn box_rows() -> Vec<Row> {
         ),
         (
             "/boxes/spacingM",
-            "Box spacing",
+            "Row spacing (front to front)",
             slider(*spacing.start(), *spacing.end(), HALF_METRE, METRES),
+        ),
+        (
+            "/markings/boxLengthM",
+            "Box length",
+            slider(*length.start(), *length.end(), HALF_METRE, METRES),
+        ),
+        (
+            "/markings/boxWidthM",
+            "Box width",
+            slider(*width.start(), *width.end(), HALF_METRE, METRES),
         ),
         ("/boxes/side", "Garage side", Control::Choice(SIDES)),
     ]
@@ -143,11 +157,7 @@ fn box_rows() -> Vec<Row> {
 
 /// The painted markings, in card order (T-136). A width of zero leaves that marking out.
 fn marking_rows() -> Vec<Row> {
-    let (width_range, lane_range, box_range) = (
-        &LINE_WIDTH_RANGE_M,
-        &MARKING_LANE_RANGE_M,
-        &BOX_OUTLINE_RANGE_M,
-    );
+    let (width_range, lane_range) = (&LINE_WIDTH_RANGE_M, &MARKING_LANE_RANGE_M);
     vec![
         (
             "/markings/lineWidthM",
@@ -168,16 +178,6 @@ fn marking_rows() -> Vec<Row> {
             "/markings/secondaryLaneM",
             "Secondary lane width (0 = no line)",
             slider(*lane_range.start(), *lane_range.end(), HALF_METRE, METRES),
-        ),
-        (
-            "/markings/boxLengthM",
-            "Box marking length (0 = none)",
-            slider(*box_range.start(), *box_range.end(), HALF_METRE, METRES),
-        ),
-        (
-            "/markings/boxWidthM",
-            "Box marking width (0 = none)",
-            slider(*box_range.start(), *box_range.end(), HALF_METRE, METRES),
         ),
     ]
 }

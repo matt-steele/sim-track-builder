@@ -96,7 +96,10 @@ fn merge_fields_follow_their_end() {
 fn slider_values_set_back_through_the_document() {
     let mut doc = Document::default();
     doc.add_pit_lane(0).unwrap();
-    for field in pit_fields(doc.pit_lane().unwrap(), PitFieldGroup::Lane) {
+    // Last card row first: the box length's low end must be set before the row spacing's,
+    // since the spacing may not leave the boxes overlapping.
+    let fields = pit_fields(doc.pit_lane().unwrap(), PitFieldGroup::Lane);
+    for field in fields.into_iter().rev() {
         let value = match field.control {
             Control::Slider { min, .. } => Value::from(min),
             Control::Choice(options) => Value::from(options[0].0),
