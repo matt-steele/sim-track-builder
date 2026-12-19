@@ -21,15 +21,18 @@ from stb_plus.blender.game_images import ImageShare, clear_images, texture_image
 from stb_plus.blender.game_meshes import TURN_BACK, scene_meshes, shared_mesh, unshare
 from stb_plus.blender.objects import collection
 from stb_plus.build import to_blender
-from stb_plus.core import Kn5, Mesh, Node
+from stb_plus.core import BUILTIN_SURFACES, Kn5, Mesh, Node
 from stb_plus.scene import (
     RECORD_KEY,
+    TAGS_KEY,
     flat_nodes,
     material_record,
     mesh_record,
     model_record,
     node_record,
     split_vertices,
+    tags_from_node,
+    tags_record,
 )
 
 GAME = "Game"
@@ -44,8 +47,12 @@ TRIANGLE = 3
 """Corners per kn5 face."""
 
 
-def realise_game(models: Sequence[tuple[str, Kn5]]) -> bpy.types.Collection:
+def realise_game(
+    models: Sequence[tuple[str, Kn5]], surface_keys: tuple[str, ...] = BUILTIN_SURFACES
+) -> bpy.types.Collection:
     """Replaces the Game collection with `models` ((models.ini file, kn5) pairs, in order).
+
+    Every object is tagged (`stb_plus.scene.tags`); `surface_keys` are the track's.
 
     Raises ValueError for a mesh whose index count is not a whole number of triangles.
     """
@@ -70,7 +77,8 @@ def realise_game(models: Sequence[tuple[str, Kn5]]) -> bpy.types.Collection:
             block[RECORD_KEY] = material_record(material, file, index)
             block.use_fake_user = True
             materials.append(block)
-        _nodes(kn5.root, materials, part, lenders)
+        for obj, node in _nodes(kn5.root, materials, part, lenders):
+            obj[TAGS_KEY] = tags_record(tags_from_node(node, surface_keys))
     return game
 
 
@@ -97,12 +105,14 @@ def _nodes(
     materials: list[bpy.types.Material],
     part: bpy.types.Collection,
     lenders: dict[str, bpy.types.Object],
-) -> None:
+) -> list[tuple[bpy.types.Object, Node]]:
     """Every node of the tree as an object in `part`, parented as in the kn5.
 
     A mesh node uses the scene mesh in `lenders` that holds it exactly (`game_meshes`).
+    Returns each object with its node, for tagging.
     """
     made: list[bpy.types.Object] = []
+    pairs: list[tuple[bpy.types.Object, Node]] = []
     for flat in flat_nodes(root):
         node = flat.node
         data, shared = (None, False) if node.mesh is None else _mesh(node, materials, lenders)
@@ -115,6 +125,8 @@ def _nodes(
         if shared:
             _lent(obj, materials[node.mesh.material_id])  # type: ignore[union-attr]
         made.append(obj)
+        pairs.append((obj, node))
+    return pairs
 
 
 def _lent(obj: bpy.types.Object, material: bpy.types.Material) -> None:

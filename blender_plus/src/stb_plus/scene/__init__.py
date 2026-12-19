@@ -20,12 +20,24 @@ from stb_plus.scene.records import (
     texture_from_record,
     texture_record,
 )
+from stb_plus.scene.tags import (
+    TAGS_KEY,
+    SemanticTags,
+    ac_name,
+    tags_from_node,
+    tags_from_record,
+    tags_record,
+    validate,
+)
 from stb_plus.scene.tree import FlatNode, flat_nodes, node_from_record, node_record, tree
 
 __all__ = [
     "RECORD_KEY",
+    "TAGS_KEY",
     "VERTEX_WIDTH",
     "FlatNode",
+    "SemanticTags",
+    "ac_name",
     "flat_nodes",
     "joined_vertices",
     "material_from_record",
@@ -36,7 +48,11 @@ __all__ = [
     "node_from_record",
     "node_record",
     "split_vertices",
+    "tags_from_node",
+    "tags_from_record",
+    "tags_record",
     "texture_from_record",
     "texture_record",
     "tree",
+    "validate",
 ]

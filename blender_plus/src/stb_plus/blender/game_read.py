@@ -11,6 +11,7 @@ fans, `game_meshes`), its material from the object's slot.
 from __future__ import annotations
 
 from collections.abc import Hashable
+from dataclasses import replace
 
 import bpy
 import numpy as np
@@ -27,10 +28,13 @@ from stb_plus.blender.game_meshes import (
 from stb_plus.core import Kn5, Mesh, Node
 from stb_plus.scene import (
     RECORD_KEY,
+    TAGS_KEY,
+    ac_name,
     joined_vertices,
     material_from_record,
     mesh_from_record,
     node_from_record,
+    tags_from_record,
     texture_from_record,
     tree,
 )
@@ -82,10 +86,19 @@ def _model(part: bpy.types.Collection) -> tuple[str, Kn5]:
         head = obj[RECORD_KEY].to_dict()
         mesh = _mesh(obj, head, index) if obj.type == "MESH" else None
         parent = obj.parent.name if obj.parent is not None else None
-        entries.append((obj.name, parent, int(head["order"]), node_from_record(head, mesh)))
+        entries.append((obj.name, parent, int(head["order"]), _named(obj, head, mesh)))
     extra = record.get("extra")
     root = tree(entries)
     return file, Kn5(int(record["version"]), extra, textures, materials, root)
+
+
+def _named(obj: bpy.types.Object, head: dict[str, object], mesh: Mesh | None) -> Node:
+    """The kn5 node of an object, named from its tags (its record's name when it has none)."""
+    node = node_from_record(head, mesh)
+    if TAGS_KEY not in obj:
+        return node
+    # why: the AC name derives from the tags, so retagging an object renames its node.
+    return replace(node, name=ac_name(tags_from_record(obj[TAGS_KEY].to_dict())))
 
 
 def _mesh(obj: bpy.types.Object, head: dict[str, object], index: dict[str, int]) -> Mesh:
