@@ -29,6 +29,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--package", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--no-bake", action="store_true")
+    parser.add_argument("--stbg", action="store_true", help="also write the .stbg handoff folder")
     parser.add_argument("--terrain", type=Path, help="ingest artefact folder for the terrain")
     parser.add_argument("--progress", type=Path, help="file that receives one line per step")
     parser.add_argument("--log", type=Path, help="file that receives everything the build prints")
@@ -73,6 +74,7 @@ def build(args: argparse.Namespace, progress: "ProgressFile | None") -> int:  # 
             args.package,
             args.output,
             bake=not args.no_bake,
+            stbg=args.stbg,
             terrain=args.terrain,
             choices=choices_from(args),
         )
