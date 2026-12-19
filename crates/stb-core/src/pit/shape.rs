@@ -59,6 +59,9 @@ pub enum PitWarning {
         angle_deg: f64,
         /// Distance round the lap to the crossing, metres.
         track_s: f64,
+        /// The smallest Leave angle that makes the crossing steep enough, degrees,
+        /// when one within the allowed range does (filled in after the build).
+        steer_leave_deg: Option<f64>,
     },
     /// A blend bends tighter than [`super::MIN_BLEND_RADIUS_M`].
     TightBlend {
@@ -135,14 +138,21 @@ impl fmt::Display for PitWarning {
                 end,
                 angle_deg,
                 track_s,
-            } => write!(
-                f,
-                "the pit {} crosses the track at only {angle_deg:.0} degrees about {track_s:.0} m \
-                 round the lap; steer it to at least {:.0} degrees by moving its blend points to meet \
-                 the track more squarely, or by raising the merge's Leave angle",
-                end_word(*end),
-                super::crossing::MIN_CROSSING_ANGLE_DEG
-            ),
+                steer_leave_deg,
+            } => {
+                write!(
+                    f,
+                    "the pit {} crosses the track at only {angle_deg:.0} degrees about {track_s:.0} m \
+                     round the lap; steer it to at least {:.0} degrees by moving its blend points to meet \
+                     the track more squarely, or by raising the merge's Leave angle",
+                    end_word(*end),
+                    super::crossing::MIN_CROSSING_ANGLE_DEG
+                )?;
+                match steer_leave_deg {
+                    Some(leave) => write!(f, " to {leave:.0} degrees"),
+                    None => write!(f, " (no Leave angle is enough on its own)"),
+                }
+            }
             Self::TightBlend { end, radius_m } => write!(
                 f,
                 "the pit {} bends as tight as {radius_m:.0} m; move its merge or blend points",

@@ -6,7 +6,7 @@ use super::build::{
     EaseOn, MIN_BLEND_RADIUS_M, Raw, flared_taper, place_boxes, push, push_eased, push_flared,
     resample, running, settled_into_area,
 };
-use super::crossing::{crossing_warnings, find_crossings};
+use super::crossing::{crossing_warnings, find_crossings, steer_shallow};
 use super::ends::{Parts, parts};
 use std::ops::Range;
 
@@ -129,11 +129,29 @@ fn shape_warnings(blends: &Blends) -> Vec<PitWarning> {
     warnings
 }
 
-/// Builds `spec` on the main track `track`, whose element ids are `ids`.
+/// Builds `spec` on the main track `track`, whose element ids are `ids`, and works
+/// out for each shallow crossing the Leave angle that would steer it square (T-214).
 ///
 /// # Errors
 /// [`PitShapeError`] when a place names a missing element or the body cannot be built.
 pub fn build_pit(
+    spec: &PitLaneSpec,
+    ids: &[String],
+    track: &Layout,
+) -> Result<PitShape, PitShapeError> {
+    // Step 1: the lane as asked, with its plain warnings.
+    let mut shape = build_plain(spec, ids, track)?;
+    // Step 2: fill in the steering advice on each shallow-crossing warning.
+    steer_shallow(&mut shape, spec, ids, track);
+    Ok(shape)
+}
+
+/// Builds `spec` on `track` without the steering advice, so the steering itself can
+/// rebuild the lane with other Leave angles.
+///
+/// # Errors
+/// [`PitShapeError`] when a place names a missing element or the body cannot be built.
+pub(super) fn build_plain(
     spec: &PitLaneSpec,
     ids: &[String],
     track: &Layout,
