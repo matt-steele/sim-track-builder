@@ -122,3 +122,54 @@ SCATTER_TEXTURE_KIND = 1
 """kn5 texture kind the pack's textures are wrapped in to reuse the material path."""
 SCATTER_SPECULAR = 0.02
 """Specular of scatter materials, matching the kn5 scatter's matte look (`ksSpecular`)."""
+
+MAPS_DIR = "maps"
+"""Folder of the terrain and grass maps."""
+PHYSICS_DIR = "physics"
+"""Folder of the road surface grid."""
+TERRAIN_HEIGHT_FILE = "maps/terrain_height.exr"
+"""Handoff path of the terrain height map."""
+TERRAIN_MATERIAL_FILE = "maps/terrain_material.png"
+"""Handoff path of the terrain material map."""
+TERRAIN_COLOR_FILE = "maps/terrain_color.png"
+"""Handoff path of the terrain colour map."""
+ROAD_GRID_FILE = "physics/road_surface.bin"
+"""Handoff path of the road surface grid."""
+GROUND_ROLES = frozenset({"road", "pit", "kerb", "verge", "runoff"})
+"""Collision mesh roles that make up the terrain heightfield: all the ground a car drives on."""
+ROAD_ROLES = frozenset({"road", "pit", "kerb", "runoff"})
+"""Collision mesh roles that make up the road surface grid (road, pit lane, kerbs, run-off)."""
+TERRAIN_CELL_M = 4.0
+"""Metres between terrain samples, unless the area would need too many cells."""
+TERRAIN_MAX_CELLS = 1 << 22
+"""Most samples a terrain map may have (2048 x 2048); the cell grows to fit."""
+TERRAIN_MAX_CLASSES = 32
+"""Most material classes a terrain may name (the format's limit)."""
+TERRAIN_FILL_PASSES = 64
+"""Most one-cell growth passes that fill samples no ground mesh covers."""
+CLASS_TINT = {
+    "grass": (96, 120, 60),
+    "dirt": (130, 105, 75),
+    "sand": (200, 180, 130),
+    "gravel": (140, 135, 130),
+    "rock": (120, 115, 110),
+    "terrain": (125, 110, 85),
+    "asphalt": (60, 60, 62),
+}
+"""Colour map tint of each material class; any other class takes `DEFAULT_TINT`."""
+DEFAULT_TINT = (128, 128, 128)
+"""Colour map tint of a class `CLASS_TINT` lacks."""
+ROAD_ALONG_M = 1.0
+"""Metres between road grid columns (along the racing line)."""
+ROAD_ACROSS_M = 0.5
+"""Metres between road grid rows (across the racing line)."""
+ROAD_MAX_ACROSS_M = 120.0
+"""Furthest the road grid reaches either side of the racing line."""
+ROAD_MAX_CELLS = 1 << 24
+"""Most cells a road grid may have (the format's limit, 16 million)."""
+ROAD_NO_SURFACE = 255
+"""Surface id of a cell off the road."""
+ROAD_MAGIC = b"STBR"
+"""First four bytes of a road surface grid file."""
+ROAD_LAYOUT = (0, 1)
+"""Layout major and minor version of the road surface grid file."""

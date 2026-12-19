@@ -17,10 +17,12 @@ from stb_plus.core import Material, Texture
 from stb_plus.scatter import (
     FAR_SUFFIX,
     InstanceSet,
+    MapGrid,
     PlacementLayer,
     ScatterBuild,
     ScatterLook,
     Shape,
+    build_grass_maps,
     group_name,
     handoff_parts,
     look_of,
@@ -121,11 +123,38 @@ def _material(scatter: ScatterBuild, role: str, table: MaterialTable) -> tuple[s
     return material.name, table.resolve(material, textures)
 
 
-def scatter_parts(scatter: ScatterBuild, materials: MaterialTable, taken: set[str]) -> ScatterParts:
+def _mesh_entry(
+    mesh_id: str, arrays: MeshArrays, first: np.ndarray, kind: tuple[str, dict[str, str]]
+) -> dict[str, Any]:
+    """The handoff entry of a species mesh placed at `first`; `kind` is its role and materials."""
+    low, high = arrays.positions.min(axis=0), arrays.positions.max(axis=0)
+    return {
+        "id": mesh_id,
+        "file": f"{MESH_DIR}/{mesh_id}.glb",
+        "position": [float(v) for v in first],
+        "bounds_min": [float(v) for v in low],
+        "bounds_max": [float(v) for v in high],
+        "role": kind[0],
+        "render": True,
+        "collision": False,
+        "surface": None,
+        "materials": kind[1],
+        "lod_group": None,
+        "lod": 0,
+    }
+
+
+def scatter_parts(
+    scatter: ScatterBuild,
+    materials: MaterialTable,
+    taken: set[str],
+    grid: MapGrid | None = None,
+) -> ScatterParts:
     """The scatter's meshes, instance sets, placements files, grass maps and GLB files.
 
     Its textures are added through `materials`; `taken` holds the mesh ids already used
-    and gains the new ones. A scatter with no placed layer gives nothing.
+    and gains the new ones. With a terrain `grid` the grass maps are drawn again on it, so
+    they share the terrain's samples. A scatter with no placed layer gives nothing.
     """
     layer = scatter.layer
     if layer is None:
@@ -145,24 +174,12 @@ def scatter_parts(scatter: ScatterBuild, materials: MaterialTable, taken: set[st
             lods[name] = [mesh_id]
             arrays = shape_arrays(shapes[variant % len(shapes)])
             first = mine.placement.positions[0]
-            low, high = arrays.positions.min(axis=0), arrays.positions.max(axis=0)
-            meshes.append(
-                {
-                    "id": mesh_id,
-                    "file": f"{MESH_DIR}/{mesh_id}.glb",
-                    "position": [float(v) for v in first],
-                    "bounds_min": [float(v) for v in low],
-                    "bounds_max": [float(v) for v in high],
-                    "role": SCATTER_ROLES.get(rule.shape, VEGETATION_ROLE),
-                    "render": True,
-                    "collision": False,
-                    "surface": None,
-                    "materials": {gltf: ident},
-                    "lod_group": None,
-                    "lod": 0,
-                }
-            )
+            role = SCATTER_ROLES.get(rule.shape, VEGETATION_ROLE)
+            meshes.append(_mesh_entry(mesh_id, arrays, first, (role, {gltf: ident})))
             blobs[f"{MESH_DIR}/{mesh_id}.glb"] = glb_bytes(arrays, gltf)
     # Step 2: the placements files, entries and grass maps from the shared layer.
-    parts = handoff_parts(PlacementLayer(tuple(sets), layer.grass), lods)
+    grass = layer.grass
+    if grid is not None and grass is not None:
+        grass = build_grass_maps(scatter.pack.settings, scatter.site, scatter.density_scale, grid)
+    parts = handoff_parts(PlacementLayer(tuple(sets), grass), lods)
     return ScatterParts(meshes, {**parts.files, **blobs}, parts.instances, parts.vegetation)

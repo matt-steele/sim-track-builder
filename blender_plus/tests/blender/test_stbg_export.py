@@ -20,6 +20,8 @@ from stb_plus.stbg.export import FOLDER_SUFFIX
 FIXTURES = Path(__file__).resolve().parents[2] / "contract/fixtures"
 DOCUMENTS = sorted(FIXTURES.glob("*/*.stb-intermediate.json"))
 """Fixture documents, each beside its AC package."""
+ROAD_HEADER_BYTES = 16
+"""Bytes of the road grid header: magic, layout version, columns, rows."""
 
 
 @pytest.mark.parametrize("document", DOCUMENTS, ids=lambda p: p.parent.name)
@@ -56,6 +58,13 @@ def test_the_handoff_matches_the_kn5_package_of_the_same_build(
             continue
         if relative.startswith("textures/") and not (folder / relative).exists():
             continue  # a texture only the dropped kn5 scatter used
+        if relative.startswith("physics/"):
+            # why: the build lays the racing line on the finished road, so its heights above
+            # the line differ from the plain handoff's level frames; header and size are equal.
+            written_grid = (folder / relative).read_bytes()
+            assert written_grid[:ROAD_HEADER_BYTES] == data[:ROAD_HEADER_BYTES], relative
+            assert len(written_grid) == len(data), relative
+            continue
         assert (folder / relative).read_bytes() == data, relative
     for entry in actual["instances"]:
         assert (folder / entry["file"]).is_file()
