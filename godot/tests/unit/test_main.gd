@@ -4,6 +4,7 @@ extends "res://tests/unit_test.gd"
 const Tools := preload("res://ui/shell/tools.gd")
 const PolishRequest := preload("res://ui/shell/polish_request.gd")
 const ExportPresets := preload("res://ui/shell/export_presets.gd")
+const EditorCommands := preload("res://ui/shell/editor_commands.gd")
 const EditorTheme := preload("res://ui/editor_theme.gd")
 const MainScene := preload("res://main.tscn")
 const Main := preload("res://main.gd")
@@ -738,6 +739,17 @@ func test_export_commands_report_an_export_that_cannot_start() -> void:
 	check(main.export_target.id() == "assetto_corsa", "target")
 
 
+func test_the_quick_export_command_exports_directly_without_changing_the_repeat_preset() -> void:
+	var main := _main()
+	main.export_panel.out_dir.text = ""
+	var before: String = main.last_preset
+	# With no folder the export cannot start, but the quick target is still chosen.
+	check(not main.quick_export(), "quick export started")
+	check(main.export_target.id() == "assetto_corsa", "target")
+	check(main.last_preset == before, "repeat preset kept")
+	check(main.commands.find("quick_export").label == EditorCommands.QUICK_EXPORT_TEXT, "menu entry")
+
+
 func test_choosing_the_blender_toolkit_makes_it_the_current_target() -> void:
 	var main := _main()
 	main.export_panel.out_dir.text = ""
@@ -825,7 +837,9 @@ func test_the_polished_exports_steps_reach_the_console_once() -> void:
 	main.polish_runner.log.emit("Blender, step 1 of 18: Reading", false)
 	main.polish_runner.log.emit("The build failed", false)
 	main.polish_runner.finished.emit(false, "The build failed")
-	check(main.polish_console.log.lines.size() == 2, "lines %s" % [main.polish_console.log.lines])
+	# Two steps, then the quick-export hint a failure adds.
+	check(main.polish_console.log.lines.size() == 3, "lines %s" % [main.polish_console.log.lines])
+	check(main.polish_console.log.lines[2].contains("Quick AC export"), "hint shown")
 	check(main.status_card.label.text == "The build failed", "status shown")
 	main.polish_console.hide()
 

@@ -19,6 +19,8 @@ const HELP := "Help"
 const VIEW_IDS := ["view_map", "view_elevation", "view_preview"]
 ## Label of File > Export again; %s is the name of the preset it repeats.
 const EXPORT_AGAIN_TEXT := "Export again (%s)"
+## Label of File > Quick AC export: the direct export that needs no Blender (TP-146).
+const QUICK_EXPORT_TEXT := "Quick AC export (no Blender)"
 ## Shown in Open recent while there are no recent files.
 const NO_RECENT_TEXT := "No recent files"
 
@@ -58,6 +60,7 @@ static func _add_file(commands: RefCounted, editor: Control) -> void:
 	_key(commands.add("export", "Export...", FILE, editor.show_export), KEY_E, true).separator_before = true
 	var again: RefCounted = _key(commands.add("export_again", "", FILE, editor.export_again), KEY_E, true, true)
 	again.label = again_label(editor.last_preset)
+	commands.add("quick_export", QUICK_EXPORT_TEXT, FILE, editor.quick_export)
 	commands.add("export_console", "Export console", FILE, editor.show_export_console)
 	var cancel_export: RefCounted = commands.add("cancel_polished_export", "Cancel export", FILE, editor.cancel_polished_export)
 	cancel_export.enabled = editor.polish_runner.is_running

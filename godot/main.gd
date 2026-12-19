@@ -78,7 +78,7 @@ const DOCK_LIFT := 34
 ## Size of the track details dialog, pixels.
 const DETAILS_DIALOG_SIZE := Vector2i(440, 720)
 ## Added to a polished export's refusal: the way to export without Blender.
-const QUICK_HINT_TEXT := " Choose the Quick AC preset in File > Export to write the track without Blender."
+const QUICK_HINT_TEXT := " Use File > Quick AC export (no Blender) to write the track directly."
 ## The menu bar's status: the file, then the last export (when there was one).
 const STATUS_TEXT := "%s"
 ## Put before the file name while there are edits not saved yet (U-28).
@@ -589,6 +589,13 @@ func export_with(target_id: String) -> bool:
 	return export_track()
 
 
+## File > Quick AC export (no Blender): writes the Assetto Corsa track folder directly, the way
+## the editor always did. It is the fallback when Blender is missing or a polished export
+## fails (TP-146). It does not change the preset File > Export again repeats.
+func quick_export() -> bool:
+	return export_with(ExportPresets.find(ExportPresets.QUICK_AC)["target"])
+
+
 ## File > Export... (Ctrl+E): opens the export dialog on the last preset used.
 func show_export() -> void:
 	export_dialog.open_with(last_preset, last_formats)
@@ -677,8 +684,10 @@ func cancel_polished_export() -> void:
 ## The polished export ended: shows what it wrote, or why it failed.
 func on_polish_finished(ok: bool, message: String) -> void:
 	show_status_line(message, not ok)
-	# The status card clears itself in seconds; a failure stays readable in the console.
+	# The status card clears itself in seconds; a failure stays readable in the console,
+	# with the way out: the quick export needs no Blender.
 	if not ok:
+		on_polish_log(QUICK_HINT_TEXT.strip_edges(), false)
 		polish_console.open()
 
 

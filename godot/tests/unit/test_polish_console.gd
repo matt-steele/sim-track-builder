@@ -2,6 +2,7 @@
 extends "res://tests/unit_test.gd"
 
 const PolishConsole := preload("res://ui/shell/polish_console.gd")
+const EditorTheme := preload("res://ui/editor_theme.gd")
 
 ## Where the save test writes.
 const SAVE_PATH := "user://polish_console_test.txt"
@@ -51,3 +52,18 @@ func test_clear_empties_the_view_and_the_log() -> void:
 	console.add_raw("x")
 	console.clear()
 	check(console.view.text.is_empty() and console.log.lines.is_empty(), "empty")
+
+
+func test_the_console_takes_the_app_dialog_look_and_does_not_block_the_editor() -> void:
+	var console := _console()
+	check(console.theme_type_variation == EditorTheme.GLOBAL_DIALOG_VARIATION, "dialog look")
+	check(not console.exclusive, "not modal")
+	check(console.get_ok_button().text == PolishConsole.CLOSE_TEXT, "close button")
+	check(console.copy_button.theme_type_variation == EditorTheme.PRIMARY_VARIATION, "primary copy")
+
+
+func test_the_log_is_read_only_monospace_text() -> void:
+	var console := _console()
+	check(not console.view.editable, "read only")
+	check(console.view.has_theme_font_override("font"), "monospace font")
+	check(console.view.get_theme_font_size("font_size") == PolishConsole.LOG_FONT_SIZE, "size")
