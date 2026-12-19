@@ -65,7 +65,7 @@ from stb_plus.build import (
 )
 from stb_plus.core import load_package, open_source
 from stb_plus.ingest import read_artefact
-from stb_plus.overrides import apply_overrides
+from stb_plus.overrides import apply_overrides, overridden_nodes
 from stb_plus.panel import Step, StepRunner
 from stb_plus.presets import load_presets
 from stb_plus.source import source_scene
@@ -237,6 +237,8 @@ def _export(state: BuildState) -> None:
     remove_earlier_export(options.output.parent, package.track_id, options.package)
     # The kn5 files are the reopened .blend's Game collection, not the composed models.
     composed = values["composed"].with_models(values["scene_models"])
+    # why: a hand-edited node differs from the source on purpose; the check must allow it.
+    composed = replace(composed, overridden=overridden_nodes(values.get("override_report", {})))
     export = write_package(composed, options.output.parent)
     problems = [*state.problems, *values.get("override_problems", [])]
     state.report = {

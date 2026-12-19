@@ -120,3 +120,10 @@ def _replaced(node: Node, override: Override) -> Node:
         sphere=bounding_sphere(override.vertices[:, 0:3]),
     )
     return replace(node, mesh=mesh, children=children)
+
+
+def overridden_nodes(report: dict[str, object]) -> frozenset[str]:
+    """The node names an `AppliedOverrides.as_dict()` report applied (exempt from the check)."""
+    # Step 1: each applied entry is "<file>/<node>"; the node is what follows the last slash.
+    applied = report.get("applied", [])
+    return frozenset(str(entry).rsplit("/", 1)[-1] for entry in applied)  # type: ignore[attr-defined]

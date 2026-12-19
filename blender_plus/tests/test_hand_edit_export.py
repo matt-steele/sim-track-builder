@@ -37,3 +37,16 @@ def test_an_unmoved_physics_mesh_passes_the_same_path(exported):  # noqa: F811
     before, after, _ = exported
     written = _written(after, lambda node: node)
     assert "physics mesh 1ROAD0 changed" not in output_problems(before, written, HIDDEN, ADDED)
+
+
+def test_an_overridden_node_may_differ_but_another_may_not(exported):  # noqa: F811
+    """A hand-edited graphics node is exempt from the unchanged check; others are not."""
+    before, after, _ = exported
+    marker = _with_root(after, _swap_child("TREES_0", lambda n: replace(n, raw=b"other")))
+    problem = "node TREES_0 changed or missing"
+    assert problem in output_problems(before, marker, HIDDEN, ADDED)
+    assert problem not in output_problems(
+        before, marker, HIDDEN, ADDED, overridden=frozenset({"TREES_0"})
+    )
+    exempt = output_problems(before, marker, HIDDEN, ADDED, overridden=frozenset({"OTHER"}))
+    assert problem in exempt

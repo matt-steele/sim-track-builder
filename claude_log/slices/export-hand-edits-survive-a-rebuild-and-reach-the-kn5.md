@@ -46,3 +46,11 @@
   `export_package` to `output_problems` and skip those nodes in `unchanged_node_problems` (a pure-Python change with a
   host test: overridden node passes, a different changed node still fails). Log it with `slice.sh decision`. Keep
   physics meshes out of that exemption (they are refused earlier). Then re-run the two Blender tests.
+
+## Fix after the checkpoint
+
+- The applied override node names (`overridden_nodes(report)`) ride on `ComposedPackage.overridden` into
+  `output_problems(..., overridden=)`, and `unchanged_node_problems` skips them. Only graphics nodes can be applied
+  (physics and dummies are refused earlier), so other changed nodes and every physics mesh stay checked.
+  Host test: `test_an_overridden_node_may_differ_but_another_may_not`. Decision: exempt only the overridden nodes
+  (not the whole file). The two Blender tests need CI to confirm.

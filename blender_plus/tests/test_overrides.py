@@ -13,6 +13,7 @@ from stb_plus.overrides import (
     OverrideKey,
     apply_overrides,
     element_of,
+    overridden_nodes,
     override_from_arrays,
 )
 
@@ -157,3 +158,10 @@ def test_element_of_prefers_the_longest_id() -> None:
     assert element_of(name, ["k1", "k10", ""]) == "k10"
     assert element_of(name, ["k1"]) == ""
     assert element_of("TREES_0", ["k1"]) == ""
+
+
+def test_overridden_nodes_are_the_applied_names() -> None:
+    """The export check's exemption holds the node of each applied key, not orphans or refusals."""
+    applied = apply_overrides([(FILE, sample_kn5())], [edit("TREES_0"), edit("1ROAD0")])
+    assert overridden_nodes(applied.as_dict()) == frozenset({"TREES_0"})
+    assert overridden_nodes({}) == frozenset()

@@ -154,7 +154,9 @@ def write_package(composed: ComposedPackage, out_root: Path) -> ExportReport:
     # Step 3: read the folder back from disk and check it against the source.
     after = load_package(open_source(folder))
     hidden = composed.hidden
-    problems = output_problems(package, after, frozenset(hidden), added)
+    problems = output_problems(
+        package, after, frozenset(hidden), added, overridden=composed.overridden
+    )
     problems += build_problems(plan, composed.meshes)
     problems += terrain_problems(after, plan.terrain is not None)
     cost = package_cost(after)

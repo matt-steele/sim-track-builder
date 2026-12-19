@@ -8,7 +8,7 @@ are realised in Game, so the edit reaches the kn5. Physics meshes are never over
 (hard rule 3).
 """
 
-from stb_plus.overrides.apply import AppliedOverrides, apply_overrides, element_of
+from stb_plus.overrides.apply import AppliedOverrides, apply_overrides, element_of, overridden_nodes
 from stb_plus.overrides.records import Override, OverrideKey, override_from_arrays
 
 __all__ = [
@@ -17,5 +17,6 @@ __all__ = [
     "OverrideKey",
     "apply_overrides",
     "element_of",
+    "overridden_nodes",
     "override_from_arrays",
 ]
