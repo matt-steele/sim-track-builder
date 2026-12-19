@@ -24,6 +24,13 @@ impl LayoutSample {
 }
 
 impl LayoutSample {
+    /// How far the road's edge on `side` is from the centreline here, metres: the half
+    /// width with that edge's trim.
+    #[must_use]
+    pub fn edge_m(&self, side: crate::pit::Side) -> f64 {
+        self.half_width + self.trim_for(side)
+    }
+
     /// The trim of the edge on `side` here, metres.
     #[must_use]
     pub fn trim_for(&self, side: crate::pit::Side) -> f64 {

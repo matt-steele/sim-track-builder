@@ -48,7 +48,7 @@ impl Session {
                 // The point's place on the road, then out from its edge by its gap.
                 let s = station_s(&p.station, doc.ids(), layout)?;
                 let sample = layout.track_at(s);
-                let out = sample.half_width + p.offset_m.max(kerbs.width_at(wall.side, s));
+                let out = sample.edge_m(wall.side) + p.offset_m.max(kerbs.width_at(wall.side, s));
                 let (x, y) = offset_point(&sample.pose, wall.side.sign() * out);
                 Some([x as f32, -y as f32])
             })

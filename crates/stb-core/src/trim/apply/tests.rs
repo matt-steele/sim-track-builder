@@ -74,3 +74,33 @@ fn the_exported_centreline_carries_the_trims() {
             .all(|(t, p)| { t.position == p.position && t.half_width_left == p.half_width_left })
     );
 }
+
+#[test]
+fn walls_and_the_map_edge_follow_the_trimmed_edge() {
+    use crate::wall::{Wall, WallKind, wall_fit, wall_sections};
+    let mut layout = stadium();
+    let wall = Wall::new(
+        "w1",
+        WallKind::Concrete,
+        Side::Left,
+        Station::new("e1", 0.2),
+        Station::new("e1", 0.8),
+    );
+    let sections = |layout: &crate::layout::Layout| {
+        let fit = wall_fit(&wall, &ids(), layout).unwrap();
+        wall_sections(&wall, &fit, layout, &|_| 0.0, &|_| 0.0)
+    };
+    let before = sections(&layout)[10].near;
+    let trims = [EdgeTrim::new(Side::Left, Station::new("e1", 0.5), 2.0)];
+    apply_edge_trims(&mut layout, &ids(), &trims);
+    let after = sections(&layout);
+    // Somewhere along the wall it now stands up to 2 m further out; none stands closer.
+    let moved = after
+        .iter()
+        .map(|s| (s.near - before).length())
+        .fold(0.0, f64::max);
+    assert!(moved > 1.0, "{moved}");
+    let s = layout.track_at(layout.element_starts[0] + layout.element_length_m(0) * 0.5);
+    assert!((s.edge_m(Side::Left) - (s.half_width + 2.0)).abs() < 0.05);
+    assert_eq!(s.edge_m(Side::Right), s.half_width);
+}

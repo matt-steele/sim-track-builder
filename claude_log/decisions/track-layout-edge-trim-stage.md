@@ -1,0 +1,3 @@
+# Track layout: edge trim stage
+
+- **2026-12-19: Edge trims are per-edge points that offset the road edge between the centreline layout and the road mesh, stored as extra per-sample channels and carried by LayoutSample::frame(); the centreline, half_width and racing line stay untouched.** Alternatives: one symmetric width point list; changing half_width itself; per-side widths in the layout tables. Why: Matt asked for subtle edge trims that leave the centreline and racing line alone; frames already carry left and right half widths so the export follows without changes, and consumers on the map adopt edge_m(side) one at a time.

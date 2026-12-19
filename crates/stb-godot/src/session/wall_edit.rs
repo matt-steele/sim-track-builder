@@ -48,7 +48,7 @@ impl Session {
         } else {
             Side::Right
         };
-        let gap_m = offset.abs() - layout.track_at(s).half_width;
+        let gap_m = offset.abs() - layout.track_at(s).edge_m(side);
         RoadSpot {
             s,
             side,

@@ -42,7 +42,7 @@ pub fn wall_sections(
         // Step 1: the road edge here, and the wall's two faces beyond it.
         let s = on_lap(s, layout);
         let sample = layout.track_at(s);
-        let near_m = sample.half_width + fit.gap_at(s).max(clear_m(s));
+        let near_m = sample.edge_m(wall.side) + fit.gap_at(s).max(clear_m(s));
         let far_m = near_m + wall.kind.thickness_m();
         let height = edge_height(s);
         let point = |lateral: f64| {
