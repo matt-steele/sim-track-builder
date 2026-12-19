@@ -29,3 +29,8 @@ module_name_repetitions = "allow"
 
 [profile.release]
 lto = "thin"
+
+# Tests build whole tracks and exports; unoptimised code makes them many times slower
+# (T-266). Level 1 keeps compile time low while cutting test time sharply.
+[profile.dev]
+opt-level = 1
