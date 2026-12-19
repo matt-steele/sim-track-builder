@@ -9,6 +9,7 @@ textured previews of a package (`stb_plus.blender.preview`) take their meshes an
 materials from `kn5_preview`.
 """
 
+from stb_plus.core import encode_png
 from stb_plus.visual.check import (
     CheckOptions,
     CheckReport,
@@ -28,7 +29,6 @@ from stb_plus.visual.kn5_preview import (
     preview_material,
     preview_meshes,
 )
-from stb_plus.visual.png_write import encode_png
 from stb_plus.visual.views import (
     BACKGROUND,
     CONTROL_HIDDEN_ROLES,
