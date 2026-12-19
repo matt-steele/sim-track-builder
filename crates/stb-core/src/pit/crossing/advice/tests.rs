@@ -36,8 +36,13 @@ fn room_for_ramps_gives_the_bridge_that_fits_it() {
     // A ramp is 15 m long per metre of rise: 30 m of room lifts 2 m, under the least bridge.
     assert_eq!(fitting_clearance_m(30.0), None);
     let fits = fitting_clearance_m(90.0).unwrap();
+    // 90 m of room needs 6 m: already a slider step.
     assert!((fits - 90.0 / ramp_length_m(1.0)).abs() < 1e-12);
     assert!(CLEARANCE_RANGE_M.contains(&fits));
+    // A height between steps rounds up to the next one, so the slider reaches a fit.
+    let between = fitting_clearance_m(5.3 * ramp_length_m(1.0)).unwrap();
+    assert!((between - 5.5).abs() < 1e-9, "{between}");
+    assert!(between * ramp_length_m(1.0) >= 5.3 * ramp_length_m(1.0));
     // Plenty of room never offers more than the tallest bridge.
     assert_eq!(fitting_clearance_m(1.0e6), Some(*CLEARANCE_RANGE_M.end()));
 }

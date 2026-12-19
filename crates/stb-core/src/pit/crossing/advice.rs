@@ -4,7 +4,7 @@
 
 use super::{Crossing, ramp_length_m};
 use crate::layout::Layout;
-use crate::pit::check::CLEARANCE_RANGE_M;
+use crate::pit::check::{CLEARANCE_RANGE_M, CLEARANCE_STEP_M};
 use crate::pit::shape::PitSample;
 
 /// Crossing angles under this many degrees are warned about: the bridge is long, the
@@ -37,15 +37,21 @@ pub fn place_of(samples: &[PitSample], crossing: &Crossing, track: &Layout) -> P
     }
 }
 
-/// The lowest bridge height that still lets ramps fit `room_m` metres, and the
-/// highest it may be set to, or `None` when even the lowest allowed bridge needs more
+/// The lowest bridge height the editor's slider can be set to that still lets ramps
+/// fit `room_m` metres (rounded up to the slider's step), capped at the tallest bridge,
+/// or `None` when even the lowest allowed bridge needs more
 /// room than there is (the lane has to move instead).
 #[must_use]
 pub fn fitting_clearance_m(room_m: f64) -> Option<f64> {
     // Step 1: the clearance whose ramps are exactly `room_m` long.
     let fits = room_m / ramp_length_m(1.0);
     // Step 2: only offer it when the allowed range reaches it.
-    (fits >= *CLEARANCE_RANGE_M.start()).then(|| fits.min(*CLEARANCE_RANGE_M.end()))
+    if fits < *CLEARANCE_RANGE_M.start() {
+        return None;
+    }
+    // Step 3: round up to a slider step (rounding down would not fit), within the range.
+    let stepped = (fits / CLEARANCE_STEP_M).ceil() * CLEARANCE_STEP_M;
+    Some(stepped.min(*CLEARANCE_RANGE_M.end()))
 }
 
 #[cfg(test)]
