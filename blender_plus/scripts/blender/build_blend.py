@@ -2,7 +2,7 @@
 
     blender -b --factory-startup --python scripts/blender/build_blend.py -- \
         --document DOC.json --package TRACK.zip --output OUT.blend [--no-bake] [--terrain DIR] \
-        [--region R] [--preset P] [--skip STAGE,...] [--progress FILE]
+        [--region R] [--preset P] [--skip STAGE,...] [--progress FILE] [--log FILE]
 
 Exits 0 when the build passed its checks, 1 when a check failed, 2 on an error.
 """
@@ -31,6 +31,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--no-bake", action="store_true")
     parser.add_argument("--terrain", type=Path, help="ingest artefact folder for the terrain")
     parser.add_argument("--progress", type=Path, help="file that receives one line per step")
+    parser.add_argument("--log", type=Path, help="file that receives everything the build prints")
     add_choice_arguments(parser)
     return parser.parse_args(argv[argv.index("--") + 1 :] if "--" in argv else [])
 
@@ -39,19 +40,34 @@ def main() -> int:
     """Runs the build and prints its report."""
     sys.path.insert(0, str(SRC))
     args = parse(sys.argv)
-    from stb_plus.blender import (  # noqa: PLC0415  why: needs SRC on the path
-        BuildOptions,
-        build_runner,
-    )
-    from stb_plus.cli_choices import choices_from  # noqa: PLC0415  why: needs SRC on the path
-    from stb_plus.panel.progress_file import (  # noqa: PLC0415  why: SRC
-        ProgressFile,
-        run_with_progress,
-    )
+    from stb_plus.panel import log_tee  # noqa: PLC0415  why: needs SRC on the path
+    from stb_plus.panel.progress_file import ProgressFile  # noqa: PLC0415  why: needs SRC
 
     progress = ProgressFile(args.progress) if args.progress else None
+    log = log_tee.install(args.log) if args.log else None
+    try:
+        return build(args, progress)
+    finally:
+        if log is not None:
+            log.close()
+
+
+def build(args: argparse.Namespace, progress: "ProgressFile | None") -> int:  # noqa: F821, UP037
+    """Runs the build for the parsed `args`, reporting to `progress`; returns the exit code."""
+    from stb_plus.blender import BuildOptions, build_runner  # noqa: PLC0415  why: SRC on path
+    from stb_plus.cli_choices import choices_from  # noqa: PLC0415  why: needs SRC on the path
+    from stb_plus.panel.progress_file import run_with_progress  # noqa: PLC0415  why: SRC
+    from stb_plus.panel.report_summary import failure_summary  # noqa: PLC0415  why: SRC
 
     try:
+        from stb_plus.blender.runtime import running_version  # noqa: PLC0415  why: SRC on path
+        from stb_plus.panel.blender_version import series_problem  # noqa: PLC0415  why: SRC on path
+
+        # Step 1: refuse a Blender of another series before any work (clearer than the
+        # attribute error it would hit deep in the build).
+        wrong = series_problem(running_version())
+        if wrong is not None:
+            raise RuntimeError(wrong)
         options = BuildOptions(
             args.document,
             args.package,
@@ -71,7 +87,7 @@ def main() -> int:
         if report["passed"]:
             progress.done(f"{args.output.stem}.report.json")
         else:
-            progress.failed("the build's checks failed; see the report")
+            progress.failed(failure_summary(report, f"{args.output.stem}.report.json"))
     return EXIT_OK if report["passed"] else EXIT_FAILED
 
 

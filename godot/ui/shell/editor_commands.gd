@@ -57,6 +57,7 @@ static func _add_file(commands: RefCounted, editor: Control) -> void:
 	export.label = EXPORT_TO_TEXT % editor.export_target.label()
 	commands.add("export_to", "Export to", FILE).items = target_entries.bind(editor)
 	commands.add("polished_export", "Polished export...", FILE, editor.show_polished_export)
+	commands.add("export_console", "Export console", FILE, editor.show_export_console)
 	var cancel_polish: RefCounted = commands.add("cancel_polished_export", "Cancel polished export", FILE, editor.cancel_polished_export)
 	cancel_polish.enabled = editor.polish_runner.is_running
 	commands.add("export_settings", "Export settings...", FILE, editor.show_export_settings)

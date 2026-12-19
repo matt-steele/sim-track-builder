@@ -62,3 +62,10 @@ def test_a_failing_step_is_written_and_raised(tmp_path):
     assert lines(progress) == ["STEP 1/1 Road", "FAILED Road: bad road"]
     with pytest.raises(ValueError, match="bad road"):
         run_with_progress(runner(Step("a", "Road", boom)), None)
+
+
+def test_steps_are_printed_with_their_time(tmp_path, capsys):
+    run_with_progress(runner(Step("a", "First", lambda s: s.append(1))), None)
+    out = capsys.readouterr().out
+    assert "[1/1] First ..." in out
+    assert "took " in out

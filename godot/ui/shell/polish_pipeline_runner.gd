@@ -12,6 +12,9 @@ const BlenderInstaller := preload("res://ui/shell/blender_installer.gd")
 
 ## Sent as the export moves on: a line for the status card and the share done, 0 to 1.
 signal progress(text: String, fraction: float)
+## Sent for each line of the export's log: what the editor did (`raw` false, no time yet) or a
+## line Blender's build printed (`raw` true, already timed).
+signal log(text: String, raw: bool)
 ## Sent once when the export ends: whether it worked, and what was written or why it failed.
 signal finished(ok: bool, message: String)
 
@@ -47,6 +50,7 @@ func _init() -> void:
 	packet_runner.finished.connect(_on_packet_finished)
 	blender_runner.progress.connect(_on_blender_progress)
 	blender_runner.finished.connect(_on_blender_finished)
+	blender_runner.log_line.connect(_on_blender_log_line)
 	installer.progress.connect(_on_install_progress)
 	installer.finished.connect(_on_install_finished)
 
@@ -88,6 +92,7 @@ func run(request: RefCounted) -> bool:
 	_cancelled = false
 	_blender_base = PACKET_SHARE
 	progress.emit(PACKET_TEXT, 0.0)
+	log.emit(PACKET_TEXT, false)
 	return packet_runner.run(request)
 
 
@@ -140,9 +145,15 @@ func _on_install_finished(ok: bool, message: String) -> void:
 		_end(false, message)
 
 
+## Blender printed a line: passes it on to the log as it is.
+func _on_blender_log_line(line: String) -> void:
+	log.emit(line, true)
+
+
 ## Blender moved on one step: map it onto the share after the packet.
 func _on_blender_progress(text: String, fraction: float) -> void:
 	progress.emit(text, _blender_base + fraction * (1.0 - _blender_base))
+	log.emit(text, false)
 
 
 ## The Blender stage ended: that is the end of the export.
@@ -155,4 +166,5 @@ func _on_blender_finished(ok: bool, message: String) -> void:
 ## Ends the export with `message`.
 func _end(ok: bool, message: String) -> void:
 	_running = false
+	log.emit(message, false)
 	finished.emit(ok, message)
