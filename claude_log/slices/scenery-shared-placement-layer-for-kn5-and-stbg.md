@@ -2,7 +2,7 @@
 
 **Done when:** One placement layer (per-species instance transforms plus grass density, height and colour maps) is built once from the scatter placement, the kn5 scatter meshes are made from it with unchanged exports byte-identical, and it writes the .stbg handoff's placements/*.bin and grass maps.
 
-**Status:** in review (one PR)
+**Status:** merged (PR #511)
 
 ## What exists now
 
