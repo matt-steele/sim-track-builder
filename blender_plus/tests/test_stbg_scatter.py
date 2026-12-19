@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import struct
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -14,6 +15,7 @@ import pytest
 from scatter_site import rule, settings, site
 from stb_plus.core import Mesh, Node, encode_dds, load_package, open_source
 from stb_plus.scatter import (
+    MapGrid,
     ScatterLook,
     Shape,
     build_scatter,
@@ -88,6 +90,17 @@ def test_grass_maps_and_vegetation_come_with_the_instances() -> None:
     assert parts.meshes[0]["role"] == "vegetation"
     assert parts.vegetation is not None
     assert all(path in parts.files for path in parts.vegetation["grass"].values())
+
+
+def test_grass_maps_are_drawn_again_on_the_terrain_grid() -> None:
+    """With a terrain grid the grass maps have that grid's size, not the road box's."""
+    scatter = build_scatter(_grass_pack(), site(), density_scale=0.5)
+    assert scatter.density_scale == 0.5
+    grid = MapGrid((-20.0, -20.0), 5.0, 6, 7)
+    parts = scatter_parts(scatter, MaterialTable(TextureFiles()), set(), grid)
+    assert parts.vegetation is not None
+    density = parts.files[parts.vegetation["grass"]["density_map"]]
+    assert struct.unpack(">II", density[16:24]) == (6, 7)
 
 
 def test_shape_arrays_work_out_normals_a_shape_lacks() -> None:

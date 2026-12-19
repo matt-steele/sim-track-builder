@@ -62,7 +62,10 @@ def test_every_fixture_gives_a_handoff_that_follows_the_schema(package: Path) ->
     named = {mesh["file"] for mesh in document["meshes"]}
     named |= {path for item in document["materials"] for path in item["maps"].values()}
     assert named <= set(handoff.files)
-    assert set(handoff.files) == named
+    assert set(handoff.files) - named <= {
+        *(handoff.document["terrain"][key] for key in ("height", "material_map", "color_map")),
+        handoff.document["road_surface"]["file"],
+    }
     surface_ids = {item["id"] for item in document["surfaces"]}
     material_ids = {item["id"] for item in document["materials"]}
     for mesh in document["meshes"]:

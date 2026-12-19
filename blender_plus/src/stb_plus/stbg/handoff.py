@@ -3,8 +3,8 @@
 `build_handoff` takes what the kn5 export is written from (the finished models, in the
 Blender build the scene's Game collection), the package's surfaces and the editor's
 document, and returns every file of the folder (spec: `docs/stbg/handoff/HANDOFF.md`).
-Terrain, the road surface grid, vegetation and instance sets are other tickets
-(STBG-10, STBG-6) and are left out; `stbg-check` and `stbg-pack` accept the result.
+The terrain and the road surface grid are sampled from the collision meshes (STBG-10);
+`stbg-check` and `stbg-pack` accept the result.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import numpy as np
 
 from stb_plus import __version__
 from stb_plus.build import LineFrames
-from stb_plus.core import Kn5, PlacedModel, Section, TrackPackage
+from stb_plus.core import ROLE_PHYSICS, Kn5, PlacedModel, Section, TrackPackage
 from stb_plus.core.naming import ROLE_MARKER
 from stb_plus.scatter import ScatterBuild
 from stb_plus.stbg import lap
@@ -35,9 +35,12 @@ from stb_plus.stbg.constants import (
     MAX_LOCAL_HEIGHT_M,
     SURFACE_CLASSES,
 )
+from stb_plus.stbg.ground import Geometry
 from stb_plus.stbg.materials import MaterialTable
-from stb_plus.stbg.meshes import Placement, mesh_files, mesh_nodes, mesh_tags
+from stb_plus.stbg.meshes import Placement, mesh_files, mesh_nodes, mesh_role, mesh_tags
+from stb_plus.stbg.road_grid import road_parts
 from stb_plus.stbg.scatter import ScatterParts, scatter_groups, scatter_parts
+from stb_plus.stbg.terrain import terrain_parts
 from stb_plus.stbg.textures import TextureFiles
 
 VALID_TRACK_KEY = "IS_VALID_TRACK"
@@ -130,6 +133,7 @@ class _Parts:
         self.meshes: list[dict[str, Any]] = []
         self.blobs: dict[str, bytes] = {}
         self.taken: set[str] = set()
+        self.geometry = Geometry()
 
     def add_model(
         self, model: PlacedModel, kn5: Kn5, keys: tuple[str, ...], skip: frozenset[str]
@@ -160,6 +164,15 @@ class _Parts:
             for built in mesh_files(node, tags, placement):
                 self.meshes.append(built.entry)
                 self.blobs[built.path] = built.data
+            self._collect(mesh, tags, offset)
+
+    def _collect(self, mesh: Any, tags: Any, offset: np.ndarray) -> None:
+        """Keeps a collision mesh's world triangles for the terrain and road grids."""
+        if tags.role != ROLE_PHYSICS or tags.surface is None:
+            return
+        vertices = np.asarray(mesh.vertices, dtype=np.float32).reshape(-1, 11)[:, 0:3]
+        triangles = (vertices.astype(np.float64) + offset)[np.asarray(mesh.indices)]
+        self.geometry.add(tags.surface.lower(), mesh_role(tags), triangles.reshape(-1, 3, 3))
 
 
 @dataclass(frozen=True)
@@ -170,6 +183,39 @@ class Extras:
     """The racing line laid on the finished road (None: level frames from the document)."""
     scatter: ScatterBuild | None = None
     """The placed scatter, whose instance sets and grass maps the handoff carries."""
+
+
+@dataclass(frozen=True)
+class _Ground:
+    """What the ground and the scatter on it add: manifest blocks, files and instance sets."""
+
+    scattered: ScatterParts
+    entries: dict[str, Any]
+    files: dict[str, bytes]
+
+
+def _ground(
+    parts: _Parts,
+    table: list[dict[str, Any]],
+    extras: Extras,
+    document: dict[str, Any],
+) -> _Ground:
+    """The terrain, the scatter drawn on its grid, and the road grid (STBG-10)."""
+    ids = [surface["id"] for surface in table]
+    terrain = terrain_parts(parts.geometry, ids)
+    grid = terrain.grid if terrain is not None else None
+    scattered = ScatterParts()
+    if extras.scatter is not None:
+        scattered = scatter_parts(extras.scatter, parts.materials, parts.taken, grid)
+    line = extras.frames if extras.frames is not None else lap.level_frames(document)
+    road = road_parts(parts.geometry, ids, line, float(document["meta"]["lapLengthM"]))
+    entries: dict[str, Any] = {}
+    files: dict[str, bytes] = {}
+    for key, made in (("terrain", terrain), ("road_surface", road)):
+        if made is not None:
+            entries[key] = made.entry
+            files.update(made.files)
+    return _Ground(scattered, entries, files)
 
 
 def build_handoff(
@@ -197,18 +243,16 @@ def build_handoff(
         parts.add_model(placed[file], kn5, keys, skipped)
     # Step 2: the manifest parts, the document's lap data after them.
     line = extras.frames if extras.frames is not None else lap.level_frames(document)
-    scattered = (
-        scatter_parts(extras.scatter, parts.materials, parts.taken)
-        if extras.scatter is not None
-        else ScatterParts()
-    )
+    table = surfaces(package.surfaces)
+    ground = _ground(parts, table, extras, document)
+    scattered = ground.scattered
     handoff = {
         "handoff_format": HANDOFF_FORMAT,
         "handoff_version": HANDOFF_VERSION,
         "generator": {"name": GENERATOR_NAME, "version": __version__},
         "track": _track(document, package),
         "world": _world(),
-        "surfaces": surfaces(package.surfaces),
+        "surfaces": table,
         "materials": list(parts.materials.items.values()),
         "lod_groups": [],
         "meshes": [*parts.meshes, *scattered.meshes],
@@ -217,5 +261,5 @@ def build_handoff(
     }
     if scattered.vegetation is not None:
         handoff["vegetation"] = scattered.vegetation
-    files = {**parts.textures.files, **parts.blobs, **scattered.files}
-    return Handoff(handoff, files)
+    files = {**parts.textures.files, **parts.blobs, **scattered.files, **ground.files}
+    return Handoff({**handoff, **ground.entries}, files)

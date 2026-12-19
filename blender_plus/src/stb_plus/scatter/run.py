@@ -35,6 +35,8 @@ class ScatterBuild:
         placed: False while the pack is chosen but nothing is placed yet (no meshes).
         layer: the placement layer the meshes were merged from, which the `.stbg` handoff
             writes from too; None while nothing is placed.
+        density_scale: the preset's share of each rule's density, kept so the handoff can
+            draw the grass maps again on the terrain's grid.
 
     """
 
@@ -45,6 +47,7 @@ class ScatterBuild:
     choice: PackChoice | None = None
     placed: bool = True
     layer: PlacementLayer | None = None
+    density_scale: float = 1.0
 
     def shapes(self, kind: str) -> list[Shape]:
         """The variants of `kind`'s meshes: its rule's shapes, or their far cards for `<kind>_lod1`.
@@ -78,7 +81,9 @@ def build_scatter(
     )
     # Step 2: the kn5's merged meshes, from the layer.
     meshes = kn5_meshes(layer, pack)
-    return ScatterBuild(pack, meshes, layer.counts, site, choice, layer=layer)
+    return ScatterBuild(
+        pack, meshes, layer.counts, site, choice, layer=layer, density_scale=density_scale
+    )
 
 
 def kn5_meshes(layer: PlacementLayer, pack: ScatterPack) -> list[ScatterMesh]:

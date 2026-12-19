@@ -6,8 +6,8 @@ rules and the same site as the clumps, so the two agree on where grass grows and
 thick it is: density is the rules' own weights (distance band, land cover, landforms)
 as a share of the thickest grass rule, height is the rule's scale as a share of the tallest, and
 the colour tints from dry where the land is poor for grass to lush where it is best.
-The grid is the road's bounding box until the terrain grid exists (STBG-10), which
-passes its own as `MapGrid`.
+The grid is the road's bounding box when a build has no terrain; the `.stbg` handoff
+passes the terrain's own as `MapGrid` (STBG-10), so the maps share its samples.
 """
 
 from __future__ import annotations
