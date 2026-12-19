@@ -18,7 +18,7 @@ import bpy
 import numpy as np
 import pytest
 
-from stb_plus.bake import group_name, image_difference, uv_islands, with_normals
+from stb_plus.bake import ac_side, group_name, image_difference, uv_islands, with_normals
 from stb_plus.blender import BuildOptions, run
 from stb_plus.blender.bake import AO_IMAGE, ATLAS_UV, image_grey
 from stb_plus.blender.bake_normals import NORMAL_IMAGE
@@ -170,30 +170,38 @@ def test_the_baked_scene_package_is_byte_identical_to_the_plan_package(
     plan = _scene_edges(planned(data, package, BuildChoices(), sources), package)
     # The road's textures are its material's graph baked to slots, as the .blend holds them.
     baked = kept_slots(ROAD_SHADER)
-    assert report["bake"]["road"] == {"shader": ROAD_SHADER, "side": baked["txDiffuse"].shape[0]}
+    # The scene keeps the full resolution; the kn5 gets the preset's and the loader's cap.
+    limit = None if plan.preset is None else plan.preset.bake_px
+    scene = baked["txDiffuse"].shape[0]
+    assert report["bake"]["road"] == {
+        "shader": ROAD_SHADER,
+        "side": ac_side(scene, limit),
+        "sceneSide": scene,
+    }
     assert report["sun"]["source"] in ("sky", "sky time, meta.geo place", "default")
     # Not circular: the baked slots match the numpy composition inside the islands.
     look = road_look(plan, source)
     _road_matches_its_composition(look, ao, baked)
-    plan = replace(plan, look=replace(look, ao=ao, baked=baked))
+    plan = replace(plan, look=replace(look, ao=ao, baked=baked, texture_px=limit))
     # So are the terrain's mask and macro, with the lost relief's shade in the macro.
     if plan.terrain is not None:
         part = plan.terrain
         slots = kept_slots(TERRAIN_SHADER, TERRAIN_SCOPE)
-        assert report["bake"]["terrain"]["side"] == slots["txMask"].shape[0]
+        assert report["bake"]["terrain"]["sceneSide"] == slots["txMask"].shape[0]
+        assert report["bake"]["terrain"]["side"] == ac_side(slots["txMask"].shape[0], limit)
         assert report["bake"]["terrain"]["reliefPx"] in (None, part.relief_px)
         # The baked mask is the painted one the scene's material reads (its DDS, as
         # the kn5 had it) inside the terrain's islands.
         where = _islands(TERRAIN_SHADER, UV_LAYER, slots["txMask"].shape[0])
         painted = next(t for t in part.paint.textures if t.name == MASK_NAME)
         _close(slots["txMask"], decode_dds(painted.data)[0], where)
-        paint = replace(part.paint, textures=baked_textures(part.paint.textures, slots))
+        paint = replace(part.paint, textures=baked_textures(part.paint.textures, slots, limit))
         plan = replace(plan, terrain=replace(part, paint=paint))
     # The edges' relief tiles' normal maps, as the .blend holds them, in their materials.
     maps = _baked_normals()
     assert report["bake"]["normalsInKn5"] == sorted(maps)
     composed = compose_package(plan, package, source)
-    models = [(model.file, with_normals(model.kn5, maps)[0]) for model in composed.models]
+    models = [(model.file, with_normals(model.kn5, maps, limit)[0]) for model in composed.models]
     assert write_package(composed.with_models(models), tmp_path / "plan").passed
     track = report["trackId"]
     _same_package(blend.parent / track, tmp_path / "plan" / track, blend)

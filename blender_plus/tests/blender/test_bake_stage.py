@@ -52,7 +52,5 @@ def test_tagged_low_objects_get_their_maps_by_kn5_material() -> None:
     assert by_object["stb_test_wall"]["coverage"] > 0.9
     assert by_object["stb_test_wall_twin"]["problem"] == MATERIAL_TAKEN
     assert by_object["stb_test_orphan"]["problem"] == HIGH_MISSING
-    # FR-16: the preset's cap shrinks a map whose tag asks for more.
-    capped, report = bake_tagged(SIDE // 2)
-    assert capped["wall"].shape == (SIDE // 2, SIDE // 2, 3)
-    assert {entry["object"]: entry for entry in report}["stb_test_wall"]["side"] == SIDE // 2
+    # The scene's map is not reduced by a preset: that happens when the kn5 is written.
+    assert maps["wall"].shape == (SIDE, SIDE, 3)

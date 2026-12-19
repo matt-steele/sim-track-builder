@@ -19,6 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
+from stb_plus.bake.ac_textures import ac_slots
 from stb_plus.core import MANIFEST, Material, StylePack, Texture, encode_dds, load_pack
 from stb_plus.terrain.cover import LAYERS
 from stb_plus.terrain.flora import FloraLook, flora_look
@@ -214,12 +215,17 @@ def painted_textures(names: tuple[str, str], mask: np.ndarray, macro: np.ndarray
     ]
 
 
-def baked_textures(textures: list[Texture], baked: dict[str, np.ndarray]) -> list[Texture]:
+def baked_textures(
+    textures: list[Texture], baked: dict[str, np.ndarray], limit: int | None = None
+) -> list[Texture]:
     """`textures` with the terrain's mask and macro replaced by their baked slots.
 
     `baked` holds the terrain material's graph baked to its shader's slots
-    (`txMask` with its alpha, `txDiffuse`), uint8, first row at v = 0.
+    (`txMask` with its alpha, `txDiffuse`), uint8, first row at v = 0, at the scene's
+    full resolution; they are reduced to the kn5's side (the loader's and the preset's
+    `limit`) here.
     """
-    fresh = painted_textures((MASK_NAME, MACRO_NAME), baked["txMask"], baked["txDiffuse"])
+    ac = ac_slots(baked, limit)
+    fresh = painted_textures((MASK_NAME, MACRO_NAME), ac["txMask"], ac["txDiffuse"])
     by_name = {texture.name: texture for texture in fresh}
     return [by_name.get(texture.name, texture) for texture in textures]

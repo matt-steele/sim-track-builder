@@ -17,7 +17,7 @@ from dataclasses import dataclass
 import bpy
 import numpy as np
 
-from stb_plus.bake import FLAT_NORMAL, capped_side
+from stb_plus.bake import FLAT_NORMAL, scene_side
 from stb_plus.blender.bake_scene import bake_materials, baking, select_only
 from stb_plus.blender.bake_slots import BakeTarget, filled_bytes, keep_pixels
 
@@ -51,14 +51,14 @@ def bake_high_to_low(high: list[bpy.types.Object], low: BakeTarget, reach_m: flo
 
     `reach_m` is how far from the low surface, out and in, the detail is looked for;
     detail further away is left out and that texel stays flat. The map's side is
-    `capped_side(low.side)`. The low object needs the target's UV layer; a low object
+    `scene_side(low.side)`. The low object needs the target's UV layer; a low object
     with no material is lent one for the bake and is handed back bare. Raises
     ValueError when there is nothing to bake from or more than one low object.
     """
     if not high or len(low.objects) != 1:
         raise ValueError("a normal bake needs high meshes and exactly one low mesh")
     obj = low.objects[0]
-    image = _normal_image(obj, capped_side(low.side))
+    image = _normal_image(obj, scene_side(low.side))
     undo = _bake_node(obj, image)
     obj.data.uv_layers.active = obj.data.uv_layers[low.uv]
     # Tangent space, rays from a cage `reach_m` off the low mesh; high selected, low active.

@@ -20,9 +20,9 @@ import numpy as np
 from stb_plus.bake import (
     ALPHA_SUFFIX,
     Slot,
-    capped_side,
     fill_uncovered,
     group_name,
+    scene_side,
     stock_slots,
 )
 from stb_plus.blender.bake_scene import as_one, bake_materials, baking, select_only
@@ -42,7 +42,8 @@ CHANNELS = 4
 class BakeTarget:
     """Where a bake lands: the objects, their UV layer and the image's side in texels.
 
-    A bake uses `capped_side(side)`: a power of two inside the loader's largest side.
+    A bake uses `scene_side(side)`: a power of two, at the scene's full resolution (the
+    loader's cap is applied only when the kn5's textures are written, `ac_slots`).
     `scope` sets one bake's images apart from another's of the same slot (the road's
     has none, the terrain's is `terrain_`).
     """
@@ -99,11 +100,11 @@ def bake_slots(target: BakeTarget, shader: str) -> dict[str, np.ndarray]:
     """Bakes every slot of `shader` from the target's materials; uint8 arrays by slot name.
 
     Every material in every slot of the objects is baked. Each array is (side, side, 3)
-    or, for a slot with an alpha, (side, side, 4), with side `capped_side(target.side)`,
+    or, for a slot with an alpha, (side, side, 4), with side `scene_side(target.side)`,
     its first row at v = 0 (the kn5's top row). The images stay packed in the .blend.
     Raises ValueError for an object without a material or a material without the group.
     """
-    side = capped_side(target.side)
+    side = scene_side(target.side)
     baked = {}
     with baking(SLOT_SAMPLES), as_one(target.objects) as one:
         target = BakeTarget([one], target.uv, side, target.scope)

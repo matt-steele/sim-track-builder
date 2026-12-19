@@ -12,6 +12,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from stb_plus.bake.ac_textures import ac_map
 from stb_plus.core import Kn5, Texture, encode_dds
 
 NORMAL_SAMPLER = "txNormal"
@@ -22,11 +23,14 @@ TEXTURE_KIND = 1
 """The kn5's kind of an embedded texture."""
 
 
-def with_normals(kn5: Kn5, maps: dict[str, np.ndarray]) -> tuple[Kn5, list[str]]:
+def with_normals(
+    kn5: Kn5, maps: dict[str, np.ndarray], limit: int | None = None
+) -> tuple[Kn5, list[str]]:
     """`kn5` with each baked map as its material's `txNormal`; also the materials served.
 
     `maps` holds uint8 (side, side, 3) tangent-space maps by kn5 material name, first
-    row at v = 0. A material not in this kn5, or without a `txNormal` sampler, is
+    row at v = 0, at the scene's resolution: each is reduced to the kn5's side (the loader's
+    and the preset's `limit`). A material not in this kn5, or without a `txNormal` sampler, is
     passed over. A normal map they pointed at that no material reads any more is left out.
     """
     served = [m.name for m in kn5.materials if m.name in maps and NORMAL_SAMPLER in m.samplers]
@@ -40,7 +44,9 @@ def with_normals(kn5: Kn5, maps: dict[str, np.ndarray]) -> tuple[Kn5, list[str]]
         for m in kn5.materials
     )
     baked = {
-        NORMAL_TEXTURE.format(name): encode_dds(np.ascontiguousarray(maps[name]), "BC1")
+        NORMAL_TEXTURE.format(name): encode_dds(
+            np.ascontiguousarray(ac_map(maps[name], limit)), "BC1"
+        )
         for name in served
     }
     # Step 3: a map they pointed at before goes, unless another material still reads it.
@@ -53,7 +59,7 @@ def with_normals(kn5: Kn5, maps: dict[str, np.ndarray]) -> tuple[Kn5, list[str]]
 
 
 def models_with_normals(
-    models: list[tuple[str, Kn5]], maps: dict[str, np.ndarray]
+    models: list[tuple[str, Kn5]], maps: dict[str, np.ndarray], limit: int | None = None
 ) -> tuple[list[tuple[str, Kn5]], list[str]]:
     """Every (file, kn5) of a package `with_normals`; also the materials served, sorted.
 
@@ -63,7 +69,7 @@ def models_with_normals(
         return models, []
     done, served = [], set()
     for file, kn5 in models:
-        served_kn5, names = with_normals(kn5, maps)
+        served_kn5, names = with_normals(kn5, maps, limit)
         done.append((file, served_kn5))
         served.update(names)
     return done, sorted(served)

@@ -1,0 +1,3 @@
+# Export: Blender scene keeps full-resolution textures
+
+- **2026-12-19: The kn5 writer path reduces textures with a new pure module (bake/ac_textures.py); the preset's bakeSidePx travels on RoadLook.texture_px and as a limit argument to baked_textures and with_normals.** Alternatives: apply the cap inside bake stage on a copy; reduce the already-encoded DDS. Why: the scene must keep the full-resolution images for the .stbg export, and downsampling raw uint8 slots before DDS encode keeps the existing byte-identity comparison simple. A SCENE_MAX_SIDE of 8192 is a memory guard, not a loader limit.

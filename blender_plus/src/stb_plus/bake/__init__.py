@@ -4,6 +4,7 @@ Public entry point of the `bake` category; no Blender dependency. `stb_plus.blen
 runs the bakes these plans describe.
 """
 
+from stb_plus.bake.ac_textures import ac_map, ac_side, ac_slots, scene_side, shrunk_slots
 from stb_plus.bake.compare import ImageDifference, image_difference, uv_islands
 from stb_plus.bake.fill import fill_uncovered
 from stb_plus.bake.kn5_normals import NORMAL_SAMPLER, models_with_normals, with_normals
@@ -47,6 +48,9 @@ __all__ = [
     "ImageDifference",
     "Slot",
     "Sun",
+    "ac_map",
+    "ac_side",
+    "ac_slots",
     "capped_side",
     "contract_problems",
     "document_sun",
@@ -61,6 +65,8 @@ __all__ = [
     "max_side",
     "models_with_normals",
     "output_problems",
+    "scene_side",
+    "shrunk_slots",
     "solar_position",
     "stock_slots",
     "template_name",

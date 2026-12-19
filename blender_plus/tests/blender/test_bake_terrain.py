@@ -162,6 +162,7 @@ def test_the_bake_step_puts_the_baked_slots_in_the_plans_paint() -> None:
     assert values["bake"]["terrain"] == {
         "shader": TERRAIN_SHADER,
         "side": SIDE,
+        "sceneSide": SIDE,
         "reliefPx": SIDE // 2,
         "relief": "shade in txDiffuse",
     }
@@ -181,10 +182,11 @@ def test_the_bake_step_puts_the_baked_slots_in_the_plans_paint() -> None:
     bake_terrain_part(unshaded)
     assert unshaded["bake"]["terrain"]["relief"] == "none"
     assert unshaded["bake"]["terrain"]["reliefPx"] is None
-    # FR-16: a cheaper preset's cap bakes the same scene smaller.
+    # FR-16: a cheaper preset's cap writes the same scene's bake smaller; the scene keeps it.
     capped: dict[str, Any] = {**unshaded, "plan": replace(flat, preset=_Preset(SIDE // 4))}
     bake_terrain_part(capped)
     assert capped["bake"]["terrain"]["side"] == SIDE // 4
+    assert capped["bake"]["terrain"]["sceneSide"] == SIDE
     mask = decode_dds(capped["plan"].terrain.paint.textures[0].data)[0]
     assert mask.shape[0] == SIDE // 4
 
