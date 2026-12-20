@@ -5,6 +5,10 @@
 extends RefCounted
 
 const EngineAdapter := preload("res://addons/stbg_runtime/adapter/engine_adapter.gd")
+## The runtime sky shader and the manifest keys that name its uniforms.
+const SKY_SHADER_PATH := "res://addons/stbg_runtime/adapter/sky.gdshader"
+const SKY_COLOUR_KEYS := {"sky_top_color": "sky_top_colour", "sky_horizon_color": "sky_horizon_colour", "ground_horizon_color": "ground_colour"}
+const SKY_NUMBER_KEYS := {"sky_cloud_cover": "cloud_cover", "sun_disc_deg": "sun_disc_deg"}
 
 ## Tone mappers by the manifest's names.
 const TONEMAPS := {
@@ -23,6 +27,9 @@ const DEFAULT_SHADOW_DISTANCE_M := 100.0
 const DEFAULT_SSAO_RADIUS_M := 1.0
 const DEFAULT_GLOW_THRESHOLD := 1.0
 const DEFAULT_ADJUSTMENT := 1.0
+## How much the distance fog tints the sky. Godot treats the sky as infinitely far, so at its own
+## default (1.0) any fog paints the whole sky in the fog colour; a little keeps a haze at the horizon.
+const DEFAULT_FOG_SKY_AFFECT := 0.2
 ## Cheap defaults for the costly passes (the reviewer measured SSAO and volumetric fog at full
 ## cost cutting 1% lows from 233 to 85 fps).
 const DEFAULT_FOG_RANGE_M := 80.0
@@ -84,6 +91,7 @@ static func apply_passes(environment: Environment, post: Dictionary) -> void:
 	environment.glow_hdr_threshold = float(value(post, "glow_threshold", DEFAULT_GLOW_THRESHOLD))
 	# Fog passes: sky-tinted distance and froxel volumetric fog.
 	environment.fog_aerial_perspective = float(value(post, "fog_aerial_perspective", 0.0))
+	environment.fog_sky_affect = float(value(post, "fog_sky_affect", DEFAULT_FOG_SKY_AFFECT))
 	var volumetric := float(value(post, "volumetric_fog_density", 0.0))
 	environment.volumetric_fog_enabled = volumetric > 0.0 and forward_plus
 	environment.volumetric_fog_density = volumetric
@@ -106,20 +114,43 @@ static func apply_sun(sun: DirectionalLight3D, post: Dictionary) -> void:
 	sun.directional_shadow_max_distance = float(value(post, "shadow_distance_m", DEFAULT_SHADOW_DISTANCE_M))
 
 
-## Sets the procedural sky colours and the sun colour from `post` where it gives them; keys it leaves
-## out keep the runtime's own colours. A panorama sky is left alone.
+## Sets the sky colours and the sun colour from `post` where it gives them; keys it leaves out keep
+## the runtime's own colours. Giving any sky colour or cloud key switches the sky to the sky shader
+## (gradient, clouds, sun disc), replacing a panorama sky, which cannot take colours.
 static func apply_colours(environment: Environment, sun: DirectionalLight3D, post: Dictionary) -> void:
-	var material := environment.sky.sky_material if environment.sky != null else null
-	if material is ProceduralSkyMaterial:
-		if post.has("sky_top_color"):
-			material.sky_top_color = colour(post["sky_top_color"])
-		if post.has("sky_horizon_color"):
-			material.sky_horizon_color = colour(post["sky_horizon_color"])
-		if post.has("ground_horizon_color"):
-			material.ground_horizon_color = colour(post["ground_horizon_color"])
-			material.ground_bottom_color = colour(post["ground_horizon_color"])
+	if environment.sky != null and _wants_sky_shader(post):
+		environment.sky.sky_material = make_sky_material(environment.sky.sky_material, post)
 	if post.has("sun_color"):
 		sun.light_color = colour(post["sun_color"])
+
+
+## True when `post` names a sky colour or a cloud setting.
+static func _wants_sky_shader(post: Dictionary) -> bool:
+	for key: String in SKY_COLOUR_KEYS:
+		if post.has(key):
+			return true
+	for key: String in SKY_NUMBER_KEYS:
+		if post.has(key):
+			return true
+	return false
+
+
+## A sky `ShaderMaterial` seeded from the colours of a procedural `previous` sky (if it is one) and
+## then set from `post`.
+static func make_sky_material(previous: Material, post: Dictionary) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = load(SKY_SHADER_PATH) as Shader
+	if previous is ProceduralSkyMaterial:
+		material.set_shader_parameter("sky_top_colour", previous.sky_top_color)
+		material.set_shader_parameter("sky_horizon_colour", previous.sky_horizon_color)
+		material.set_shader_parameter("ground_colour", previous.ground_horizon_color)
+	for key: String in SKY_COLOUR_KEYS:
+		if post.has(key):
+			material.set_shader_parameter(SKY_COLOUR_KEYS[key], colour(post[key]))
+	for key: String in SKY_NUMBER_KEYS:
+		if post.has(key):
+			material.set_shader_parameter(SKY_NUMBER_KEYS[key], float(post[key]))
+	return material
 
 
 ## A `Color` from a manifest RGB triple.
