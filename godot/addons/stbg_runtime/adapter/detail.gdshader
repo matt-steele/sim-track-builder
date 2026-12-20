@@ -36,7 +36,7 @@ uniform float asphalt_desaturate : hint_range(0.0, 1.0) = 0.85;
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.8;
 // Roughness kept at a grazing view, as a fraction: a worn road seen low along its length turns
 // glossy (its grit hides in its own shadow), so a low sun glares off the tarmac ahead.
-uniform float grazing_roughness : hint_range(0.0, 1.0) = 0.35;
+uniform float grazing_roughness : hint_range(0.0, 1.0) = 0.55;
 
 varying vec3 world_position;
 
