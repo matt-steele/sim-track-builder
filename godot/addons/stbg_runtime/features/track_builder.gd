@@ -6,6 +6,7 @@ extends RefCounted
 const LightingFeature := preload("res://addons/stbg_runtime/features/lighting_feature.gd")
 const InstanceFeature := preload("res://addons/stbg_runtime/features/instance_feature.gd")
 const MaterialLibrary := preload("res://addons/stbg_runtime/features/material_library.gd")
+const GroundLookFeature := preload("res://addons/stbg_runtime/features/ground_look_feature.gd")
 const WaterFeature := preload("res://addons/stbg_runtime/features/water_feature.gd")
 const GrassFeature := preload("res://addons/stbg_runtime/features/grass_feature.gd")
 const TerrainFeature := preload("res://addons/stbg_runtime/features/terrain_feature.gd")
@@ -30,6 +31,7 @@ static func build(manifest: Dictionary, folder: String, world_origin: RefCounted
 	var grass := GrassFeature.add(manifest, folder, root, world_origin, errors)
 	LightingFeature.add(manifest, folder, root, errors)
 	WaterFeature.add(manifest, root, materials)
+	GroundLookFeature.add(manifest, materials)
 	var stats := {"chunks": chunks.size(), "meshes": counts["meshes"], "bodies": counts["bodies"], "instances": drawn, "terrain": ground["samples"], "holes": ground["holes"], "grass": grass["instances"], "grass_tiers": grass["tiers"].size()}
 	return {"root": root, "errors": errors, "stats": stats}
 
