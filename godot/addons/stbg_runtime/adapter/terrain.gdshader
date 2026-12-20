@@ -25,8 +25,8 @@ uniform vec4 rock_colour_b : source_color = vec4(0.72, 0.52, 0.36, 1.0);
 uniform float macro_scale_m = 140.0;
 uniform float macro_strength = 0.25;
 // Horizon fade: distance range and colour it blends toward, and how much at most.
-uniform float horizon_start_m = 600.0;
-uniform float horizon_end_m = 2500.0;
+uniform float horizon_start_m = 200.0;
+uniform float horizon_end_m = 1200.0;
 uniform vec4 horizon_colour : source_color = vec4(0.78, 0.66, 0.52, 1.0);
 uniform float horizon_strength = 0.5;
 uniform float roughness_value = 0.92;
