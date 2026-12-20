@@ -68,6 +68,10 @@ static func _add_tiers(node: Node3D, maps: Dictionary, terrain: Dictionary, orig
 static func _read_maps(grass: Dictionary, terrain: Dictionary, folder: String, errors: Array[String]) -> Dictionary:
 	var width := int(terrain["size"][0])
 	var rows := int(terrain["size"][1])
+	# A manifest that names no grass maps has no grass: nothing to read, nothing wrong.
+	for key: String in ["density_map", "height_map", "color_map"]:
+		if not grass.has(key) or not terrain.has("height"):
+			return {}
 	var density := _load(grass["density_map"], folder, width, rows, errors)
 	var heights := _load(grass["height_map"], folder, width, rows, errors)
 	var colours := _load(grass["color_map"], folder, width, rows, errors)
