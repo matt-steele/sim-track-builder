@@ -119,3 +119,21 @@ fn whole_numbers_only_replace_counts() {
     assert_eq!(whole_if_counted(&json!(3.5), json!(4.0)), json!(4.0));
     assert_eq!(whole_if_counted(&json!(3), json!(-1.0)), json!(-1.0));
 }
+
+#[test]
+fn an_old_save_with_tight_spacings_and_no_box_sizes_keeps_its_grid() {
+    // A save from before box sizes: pit spacing at its 4 m minimum, row gap at 5 m.
+    let mut extras = Map::new();
+    extras.insert(
+        GRID_FIELD.to_owned(),
+        json!({"slots": 6, "pitSpacingM": 4.0, "rowGapM": 5.0, "columnGapM": 2.0}),
+    );
+    let design = take_grid(&mut extras);
+    assert_eq!(design.slots, 6);
+    assert_eq!(design.shape.pit_spacing_m, 4.0);
+    assert_eq!(design.shape.row_gap_m, 5.0);
+    // Sizes shrank to fit; the grid was not replaced by the default.
+    assert_eq!(design.shape.box_length_m, 4.0);
+    assert_eq!(design.shape.slot_width_m, 2.0);
+    assert!(extras.is_empty());
+}

@@ -1,5 +1,6 @@
 //! Unit tests for the parent module.
 use super::*;
+use crate::grid::{MAX_BOX_LENGTH_M, MAX_BOX_WIDTH_M, MAX_SLOT_LENGTH_M, MAX_SLOT_WIDTH_M};
 
 #[test]
 fn the_default_design_checks_and_matches_the_old_grid() {
@@ -120,4 +121,46 @@ fn a_nudge_out_of_its_limits_fails_the_design() {
         design.check(),
         Err(GridError::BadDistance("alongM", 1000.0))
     );
+}
+
+#[test]
+fn every_box_size_is_checked_against_its_limits() {
+    // Sizes at their limits fit when the spacings are at their widest.
+    type Set = fn(&mut GridShape, f64);
+    let fields: [(&str, Set, f64); 4] = [
+        ("slotLengthM", |s, v| s.slot_length_m = v, MAX_SLOT_LENGTH_M),
+        ("slotWidthM", |s, v| s.slot_width_m = v, MAX_SLOT_WIDTH_M),
+        ("boxLengthM", |s, v| s.box_length_m = v, MAX_BOX_LENGTH_M),
+        ("boxWidthM", |s, v| s.box_width_m = v, MAX_BOX_WIDTH_M),
+    ];
+    for (name, set, max) in fields {
+        let mut shape = GridShape {
+            row_gap_m: MAX_ROW_GAP_M,
+            column_gap_m: MAX_COLUMN_GAP_M,
+            pit_spacing_m: MAX_PIT_SPACING_M,
+            ..GridShape::default()
+        };
+        set(&mut shape, max);
+        assert_eq!(shape.check(), Ok(()), "{name} at its limit");
+        set(&mut shape, max + 1.0);
+        assert_eq!(shape.check(), Err(GridError::BadDistance(name, max + 1.0)));
+        set(&mut shape, f64::NAN);
+        assert!(shape.check().is_err(), "{name} NaN");
+    }
+}
+
+#[test]
+fn an_overlap_fails_the_design_with_a_sentence() {
+    let mut design = GridDesign::default();
+    design.shape.slot_length_m = MAX_SLOT_LENGTH_M;
+    design.shape.row_gap_m = MIN_ROW_GAP_M;
+    let text = design.check().unwrap_err().to_string();
+    assert!(text.contains("slot length") && text.ends_with("would overlap."));
+}
+
+#[test]
+fn a_save_without_box_sizes_reads_with_the_default_sizes() {
+    let read: GridDesign = serde_json::from_str(r#"{"slots": 6}"#).unwrap();
+    assert_eq!(read.shape.slot_length_m, DEFAULT_SLOT_LENGTH_M);
+    assert_eq!(read.shape.box_width_m, DEFAULT_BOX_WIDTH_M);
 }

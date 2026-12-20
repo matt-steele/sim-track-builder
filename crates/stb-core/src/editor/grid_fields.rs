@@ -8,9 +8,11 @@ use serde_json::Value;
 
 use super::fields::{Control, FieldInfo};
 use crate::grid::{
-    GridDesign, MAX_COLUMN_GAP_M, MAX_COLUMNS, MAX_PIT_FIRST_M, MAX_PIT_OFFSET_M,
-    MAX_PIT_SPACING_M, MAX_ROW_GAP_M, MAX_SETBACK_M, MAX_SLOTS, MIN_COLUMN_GAP_M, MIN_COLUMNS,
-    MIN_PIT_FIRST_M, MIN_PIT_OFFSET_M, MIN_PIT_SPACING_M, MIN_ROW_GAP_M, MIN_SETBACK_M, MIN_SLOTS,
+    GridDesign, MAX_BOX_LENGTH_M, MAX_BOX_WIDTH_M, MAX_COLUMN_GAP_M, MAX_COLUMNS, MAX_PIT_FIRST_M,
+    MAX_PIT_OFFSET_M, MAX_PIT_SPACING_M, MAX_ROW_GAP_M, MAX_SETBACK_M, MAX_SLOT_LENGTH_M,
+    MAX_SLOT_WIDTH_M, MAX_SLOTS, MIN_BOX_LENGTH_M, MIN_BOX_WIDTH_M, MIN_COLUMN_GAP_M, MIN_COLUMNS,
+    MIN_PIT_FIRST_M, MIN_PIT_OFFSET_M, MIN_PIT_SPACING_M, MIN_ROW_GAP_M, MIN_SETBACK_M,
+    MIN_SLOT_LENGTH_M, MIN_SLOT_WIDTH_M, MIN_SLOTS,
 };
 
 /// Which group of settings: the grid's, or the pit boxes beside the road.
@@ -63,10 +65,10 @@ fn grid_rows() -> Vec<Row> {
             slider(MIN_COLUMNS as f64, MAX_COLUMNS as f64, ONE, NO_UNIT),
         ),
         ("rowStyle", "Rows", Control::Choice(ROW_STYLES)),
-        ("poleSide", "Pole side", Control::Choice(SIDES)),
+        ("poleSide", "P1 column", Control::Choice(SIDES)),
         (
             "rowGapM",
-            "Gap in a column",
+            "Row spacing (front to front)",
             slider(MIN_ROW_GAP_M, MAX_ROW_GAP_M, HALF_METRE, METRES),
         ),
         (
@@ -79,6 +81,16 @@ fn grid_rows() -> Vec<Row> {
             "Pole behind the line",
             slider(MIN_SETBACK_M, MAX_SETBACK_M, HALF_METRE, METRES),
         ),
+        (
+            "slotLengthM",
+            "Slot length",
+            slider(MIN_SLOT_LENGTH_M, MAX_SLOT_LENGTH_M, HALF_METRE, METRES),
+        ),
+        (
+            "slotWidthM",
+            "Slot width",
+            slider(MIN_SLOT_WIDTH_M, MAX_SLOT_WIDTH_M, HALF_METRE, METRES),
+        ),
     ]
 }
 
@@ -89,6 +101,16 @@ fn pit_rows() -> Vec<Row> {
             "boxes",
             "Pit boxes",
             slider(MIN_SLOTS as f64, MAX_SLOTS as f64, ONE, NO_UNIT),
+        ),
+        (
+            "boxLengthM",
+            "Box length",
+            slider(MIN_BOX_LENGTH_M, MAX_BOX_LENGTH_M, HALF_METRE, METRES),
+        ),
+        (
+            "boxWidthM",
+            "Box width",
+            slider(MIN_BOX_WIDTH_M, MAX_BOX_WIDTH_M, HALF_METRE, METRES),
         ),
         ("pitSide", "Side of the road", Control::Choice(SIDES)),
         (
