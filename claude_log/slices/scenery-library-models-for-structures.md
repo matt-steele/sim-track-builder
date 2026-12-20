@@ -2,7 +2,7 @@
 
 **Done when:** A structure can pick a library model by id, snap to the surface, and use the model's LOD in the 3D preview and the AC export
 
-**Status:** in review (one PR, a commit for each step)
+**Status:** merged (PR #548)
 
 ## What exists now
 

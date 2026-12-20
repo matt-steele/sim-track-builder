@@ -82,7 +82,10 @@ fn add_low_lod(kn5: &mut Kn5, s: &Structure, base_m: f64, (material, limit): (i3
     let names = structure_mesh_names_lod(s, Lod::Low);
     let boxes = structure_beams_lod(s, base_m, Lod::Low);
     for (name, beam) in names.iter().zip(&boxes) {
-        for mut mesh in beam_meshes(beam, material, limit).into_iter().take(1) {
+        // One box is far under the vertex limit, so it is always exactly one mesh.
+        let meshes = beam_meshes(beam, material, limit);
+        debug_assert_eq!(meshes.len(), 1, "a low box is one mesh");
+        for mut mesh in meshes {
             mesh.lod_in = swap_m(model);
             kn5.root.children.push(Node::mesh(name, mesh));
         }
