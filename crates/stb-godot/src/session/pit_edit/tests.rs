@@ -193,7 +193,7 @@ fn body_elements_list_and_edit() {
 #[test]
 fn settings_list_by_group_and_set_by_path() {
     let mut s = with_pit();
-    assert_eq!(s.pit_settings("lane").len(), 17);
+    assert_eq!(s.pit_settings("lane").len(), 18);
     assert_eq!(s.pit_settings("entry")[3].name, "/entry/flareM");
     assert!(s.pit_settings("lane").iter().any(|f| f.name == "/profile"));
     s.set_pit_setting("/bodyWidthM", json!(13.0)).unwrap();

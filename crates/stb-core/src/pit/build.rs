@@ -4,7 +4,7 @@
 
 use std::f64::consts::PI;
 
-use super::box_layout::{ACTIVE_COLUMNS, boxes_in_rows, column_of, column_share, row_of};
+use super::box_layout::{boxes_in_rows, column_of, column_share, row_of, rows_used};
 use super::place::{beside_track, station_of};
 use super::shape::{PitBox, PitPart, PitSample, PitShape, PitShapeError};
 use super::spec::{Merge, PitLaneSpec, Side};
@@ -271,7 +271,8 @@ pub(super) fn resample(raw: &[Raw]) -> Vec<PitSample> {
 
 /// The boxes that fit on the body, at most the number asked for. Box `i` sits in the row
 /// and column [`box_layout`](super::box_layout) gives it; a row is `spacing_m` (front to
-/// front) after the one before.
+/// front) after the one before. P1 is the row nearest the pit exit, so the numbers run
+/// from the far end of the body back towards its start.
 pub(super) fn place_boxes(spec: &PitLaneSpec, shape: &PitShape) -> Vec<PitBox> {
     let body_m = shape.body_end_s - shape.body_start_s;
     let room = body_m + FIT_TOLERANCE_M - spec.boxes.first_m;
@@ -281,14 +282,19 @@ pub(super) fn place_boxes(spec: &PitLaneSpec, shape: &PitShape) -> Vec<PitBox> {
     } else {
         (room / spec.boxes.spacing_m).floor() as usize + 1
     };
-    let fit = boxes_in_rows(rows_fit, ACTIVE_COLUMNS);
-    (0..fit.min(spec.boxes.count))
+    let columns = spec.boxes.effective_columns();
+    let fit = boxes_in_rows(rows_fit, columns).min(spec.boxes.count);
+    let rows = rows_used(fit, columns);
+    (0..fit)
         .map(|i| {
-            let row = row_of(i, ACTIVE_COLUMNS);
-            let s = shape.body_start_s + spec.boxes.first_m + row as f64 * spec.boxes.spacing_m;
+            // Row 0 is the last one along the body, the one nearest the exit.
+            let row_from_start = rows - 1 - row_of(i, columns);
+            let s = shape.body_start_s
+                + spec.boxes.first_m
+                + row_from_start as f64 * spec.boxes.spacing_m;
             let at = shape.sample_at(s);
             // The column's share of the half width, towards the garage side.
-            let column_at = column_share(column_of(i, ACTIVE_COLUMNS));
+            let column_at = column_share(column_of(i, columns));
             let offset = spec.boxes.side.sign() * at.half_width * column_at;
             let (x, y) = offset_point(&at.pose, offset);
             PitBox {
@@ -303,5 +309,7 @@ pub(super) fn place_boxes(spec: &PitLaneSpec, shape: &PitShape) -> Vec<PitBox> {
         .collect()
 }
 
+#[cfg(test)]
+mod column_tests;
 #[cfg(test)]
 mod tests;

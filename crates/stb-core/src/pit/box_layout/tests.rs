@@ -91,3 +91,11 @@ fn an_old_box_size_is_fitted_not_refused() {
         (6.0, 3.5)
     );
 }
+
+#[test]
+fn rows_used_rounds_up_to_whole_rows() {
+    assert_eq!(rows_used(5, 2), 3);
+    assert_eq!(rows_used(4, 2), 2);
+    assert_eq!(rows_used(0, 2), 0);
+    assert_eq!(rows_used(3, 0), 3);
+}

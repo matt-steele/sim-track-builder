@@ -249,7 +249,7 @@ func test_camera_paths_follow_the_racing_line_and_the_pit_lane() -> void:
 	var lane := CameraPathView.new()
 	check(lane.load(s, "pit") and not lane.closed(), "the lane is an open path")
 	var boxes: Array = lane.markers().filter(func(m: Dictionary) -> bool: return m["kind"] == "box")
-	check(boxes.size() > 1 and boxes[0]["pit"] and boxes[0]["label"] == "1", "numbered boxes")
+	check(boxes.size() > 1 and boxes[0]["pit"] and boxes[-1]["label"] == "1", "numbered boxes")
 	var first: float = lane.next_marker(0.0, true, "box")
 	check_near(first, boxes[0]["s"], "the first box")
 	check_near(lane.next_marker(first, true, "box"), boxes[1]["s"], "the next box")

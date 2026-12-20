@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use std::fmt;
 use std::ops::RangeInclusive;
 
-use super::box_layout::MIN_BOX_GAP_M;
+use super::box_layout::{ACTIVE_COLUMNS, MIN_BOX_GAP_M};
 use super::bridge::{
     ABUTMENT_RANGE_M, Bridge, DECK_THICKNESS_RANGE_M, PARAPET_HEIGHT_RANGE_M, PIER_SPACING_RANGE_M,
     PIER_WIDTH_RANGE_M,
@@ -280,6 +280,11 @@ impl PitLaneSpec {
     fn check_boxes_and_limiter(&self) -> Result<(), PitError> {
         let count = self.boxes.count as f64;
         in_range(
+            "the number of pit box columns",
+            self.boxes.columns as f64,
+            &(1.0..=ACTIVE_COLUMNS as f64),
+        )?;
+        in_range(
             "the number of pit boxes",
             count,
             &(MIN_BOXES as f64..=MAX_SLOTS as f64),
@@ -312,5 +317,7 @@ impl PitLaneSpec {
     }
 }
 
+#[cfg(test)]
+mod column_tests;
 #[cfg(test)]
 mod tests;

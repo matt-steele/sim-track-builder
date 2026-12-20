@@ -1,8 +1,8 @@
 //! How pit boxes are laid out (T-280): which row and column each box number holds, where
 //! each column sits across the lane, and the rectangle a box covers. Rows run along the
-//! lane and columns across it, as on the start grid. Only one column is in use today; a
-//! second column, the P1 column and stagger build on [`column_of`], [`row_of`] and
-//! [`COLUMN_SHARES`] without changing the callers.
+//! lane and columns across it, as on the start grid. Boxes are numbered from the pit exit (P1
+//! is the box nearest it), a row at a time, P1 in the first column; stagger (T-282) builds on
+//! [`column_of`], [`row_of`] and [`COLUMN_SHARES`] without changing the callers.
 
 use super::markings::{
     BOX_LENGTH_RANGE_M, BOX_WIDTH_RANGE_M, DEFAULT_BOX_LENGTH_M, DEFAULT_BOX_WIDTH_M,
@@ -13,8 +13,8 @@ use std::ops::RangeInclusive;
 
 /// Most columns of boxes a lane can hold. Raising it needs one more [`COLUMN_SHARES`] entry.
 pub const MAX_COLUMNS: usize = 2;
-/// Columns of boxes a lane holds now (one line, as before this layout existed).
-pub const ACTIVE_COLUMNS: usize = 1;
+/// Most columns a lane may be set to now (T-281); a new lane starts with one.
+pub const ACTIVE_COLUMNS: usize = 2;
 /// Where each column's centre line sits across the lane, as a share of the lane's half
 /// width from the centre line towards the garage side. The first entry is the P1 column.
 pub const COLUMN_SHARES: [f64; MAX_COLUMNS] = [0.5, -0.5];
@@ -37,6 +37,12 @@ pub fn column_of(index: usize, columns: usize) -> usize {
 #[must_use]
 pub fn boxes_in_rows(rows_fit: usize, columns: usize) -> usize {
     rows_fit.saturating_mul(columns.max(1))
+}
+
+/// How many rows `fit` boxes fill with `columns` columns (the last row may be part full).
+#[must_use]
+pub fn rows_used(fit: usize, columns: usize) -> usize {
+    fit.div_ceil(columns.max(1))
 }
 
 /// The share of the half width where `column` sits across the lane (see [`COLUMN_SHARES`]).

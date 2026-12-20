@@ -10,7 +10,7 @@ use crate::pit::{BlendPoint, PitEnd, PitLaneSpec, Side, TrackPoint};
 
 /// The pit lane settings [`Document::set_pit_setting`] accepts, as JSON pointers into
 /// the pit lane's save form. Places, elements and blend points have their own edits.
-pub const PIT_SETTINGS: [&str; 43] = [
+pub const PIT_SETTINGS: [&str; 44] = [
     BODY_SIDE_SETTING,
     "/anchor/gapM",
     "/anchor/headingDeg",
@@ -44,6 +44,7 @@ pub const PIT_SETTINGS: [&str; 43] = [
     "/boxes/firstM",
     "/boxes/spacingM",
     "/boxes/side",
+    COLUMNS_SETTING,
     "/limiter/speedKmh",
     "/limiter/startM",
     "/limiter/endM",
@@ -55,6 +56,8 @@ pub const PIT_SETTINGS: [&str; 43] = [
     "/markings/boxLengthM",
     "/markings/boxWidthM",
 ];
+/// The number of columns of pit boxes, which a save leaves out at its default of one.
+const COLUMNS_SETTING: &str = "/boxes/columns";
 /// The side of the track the body is on; its merges and boxes on that side go with it.
 pub const BODY_SIDE_SETTING: &str = "/anchor/at/side";
 /// The pit lane's cross-section setting (a [`ProfilePreset`](crate::surface::ProfilePreset) id).
@@ -90,6 +93,10 @@ fn with_setting(spec: &PitLaneSpec, path: &str, value: Value) -> Result<PitLaneS
     }
     // The pit lane always writes as JSON, and every listed setting is present in it.
     let mut form = serde_json::to_value(spec).unwrap_or_default();
+    // A setting at its default may be left out of the save (a single column of boxes): put it back.
+    if let (Some(boxes), true) = (form.pointer_mut("/boxes"), path == COLUMNS_SETTING) {
+        boxes[COLUMNS_SETTING.trim_start_matches("/boxes/")] = Value::from(1);
+    }
     if let Some(slot) = form.pointer_mut(path) {
         *slot = whole_if_counted(slot, value);
     }

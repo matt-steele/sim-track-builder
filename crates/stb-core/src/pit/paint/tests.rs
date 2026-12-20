@@ -132,3 +132,23 @@ fn box_outlines_are_left_out_without_a_box_size() {
 fn colours_are_named_in_lower_case() {
     assert_eq!(Paint::ALL.map(Paint::name), ["yellow", "white"]);
 }
+
+#[test]
+fn a_second_column_is_outlined_where_its_boxes_park() {
+    let (spec, paint) = paint_of(|s| {
+        s.markings.hot_lane_m = 0.0;
+        s.markings.secondary_lane_m = 0.0;
+        s.boxes.columns = 2;
+    });
+    let shape = build_pit(&spec, &ids(), &stadium()).unwrap();
+    // Four stripes a box, in box order: P2 (the second box) is across the lane from P1.
+    let half_w = spec.markings.box_width_m / 2.0;
+    for (i, b) in shape.boxes.iter().take(2).enumerate() {
+        for quad in &paint.white[i * 4..i * 4 + 4] {
+            for p in quad {
+                assert!((-p.z - b.pose.y).abs() <= half_w + 0.2, "box {i}: {p:?}");
+            }
+        }
+    }
+    assert!((shape.boxes[0].pose.y - shape.boxes[1].pose.y).abs() > 1.0);
+}

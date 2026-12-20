@@ -87,9 +87,10 @@ fn samples_are_even_and_in_part_order() {
 fn boxes_and_limiter_follow_the_body() {
     let spec = lane();
     let shape = built(&spec);
-    // 200 m of body: the first box at 20 m, then every 10 m, so all 12 fit.
+    // 200 m of body: boxes from 20 m, every 10 m, so all 12 fit. P1 is the last row, nearest
+    // the exit, so the box at the first-box distance is the highest number.
     assert_eq!(shape.boxes.len(), spec.boxes.count);
-    let first = shape.boxes[0];
+    let first = shape.boxes[shape.boxes.len() - 1];
     assert!((first.s - shape.body_start_s - spec.boxes.first_m).abs() < 1e-9);
     // Garages are on the left, away from the track: boxes sit left of the lane's centre.
     let centre = shape.sample_at(first.s);

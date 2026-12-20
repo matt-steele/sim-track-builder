@@ -120,6 +120,7 @@ impl PitLaneSpec {
                 first_m: DEFAULT_FIRST_BOX_M,
                 spacing_m: DEFAULT_BOX_SPACING_M,
                 side,
+                columns: 1,
             },
             limiter: Limiter {
                 speed_kmh: DEFAULT_SPEED_KMH,

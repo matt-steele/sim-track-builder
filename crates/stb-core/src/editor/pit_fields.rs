@@ -4,17 +4,17 @@
 
 use serde_json::Value;
 
+mod boxes;
 mod bridge;
 
 use super::fields::{Control, FieldInfo};
 use super::pit_points::{BODY_WIDTH_SETTING, PROFILE_SETTING};
 use crate::layout::{MAX_WIDTH_M, MIN_WIDTH_M};
 use crate::pit::{
-    AREA_OFFSET_RANGE_M, AREA_TAPER_RANGE_M, BOX_LENGTH_RANGE_M, BOX_SPACING_RANGE_M,
-    BOX_WIDTH_RANGE_M, CLEARANCE_RANGE_M, HEADING_RANGE_DEG, LEAVE_RANGE_DEG, LINE_WIDTH_RANGE_M,
-    MARKING_LANE_RANGE_M, PitEnd, PitLaneSpec, SPEED_RANGE_KMH,
+    ACTIVE_COLUMNS, AREA_OFFSET_RANGE_M, AREA_TAPER_RANGE_M, BOX_LENGTH_RANGE_M,
+    BOX_SPACING_RANGE_M, BOX_WIDTH_RANGE_M, CLEARANCE_RANGE_M, HEADING_RANGE_DEG, LEAVE_RANGE_DEG,
+    LINE_WIDTH_RANGE_M, MARKING_LANE_RANGE_M, PitEnd, PitLaneSpec, SPEED_RANGE_KMH,
 };
-use crate::scene::MAX_SLOTS;
 use crate::surface::ProfilePreset;
 
 /// Which group of pit lane settings: the whole lane, or one merge's attributes.
@@ -118,43 +118,6 @@ fn place_rows() -> Vec<Row> {
     ]
 }
 
-/// The pit boxes, in card order.
-fn box_rows() -> Vec<Row> {
-    let (spacing, length, width) = (
-        &BOX_SPACING_RANGE_M,
-        &BOX_LENGTH_RANGE_M,
-        &BOX_WIDTH_RANGE_M,
-    );
-    vec![
-        (
-            "/boxes/count",
-            "Pit boxes",
-            slider(1.0, MAX_SLOTS as f64, WHOLE, NO_UNIT),
-        ),
-        (
-            "/boxes/firstM",
-            "First box (from body start)",
-            slider(0.0, DISTANCE_SLIDER_MAX_M, WHOLE, METRES),
-        ),
-        (
-            "/boxes/spacingM",
-            "Row spacing (front to front)",
-            slider(*spacing.start(), *spacing.end(), HALF_METRE, METRES),
-        ),
-        (
-            "/markings/boxLengthM",
-            "Box length",
-            slider(*length.start(), *length.end(), HALF_METRE, METRES),
-        ),
-        (
-            "/markings/boxWidthM",
-            "Box width",
-            slider(*width.start(), *width.end(), HALF_METRE, METRES),
-        ),
-        ("/boxes/side", "Garage side", Control::Choice(SIDES)),
-    ]
-}
-
 /// The painted markings, in card order (T-136). A width of zero leaves that marking out.
 fn marking_rows() -> Vec<Row> {
     let (width_range, lane_range) = (&LINE_WIDTH_RANGE_M, &MARKING_LANE_RANGE_M);
@@ -186,7 +149,7 @@ fn marking_rows() -> Vec<Row> {
 fn lane_table() -> Vec<Row> {
     place_rows()
         .into_iter()
-        .chain(box_rows())
+        .chain(boxes::box_rows())
         .chain(marking_rows())
         .collect()
 }
@@ -288,6 +251,13 @@ pub fn pit_fields(spec: &PitLaneSpec, group: PitFieldGroup) -> Vec<FieldInfo> {
     };
     // Values come from the save form, so paths and values always match what set_pit_setting takes.
     let mut form = serde_json::to_value(spec).unwrap_or(Value::Null);
+    // A single column is left out of the save, so show the columns in use instead.
+    if let Some(boxes) = form.pointer_mut("/boxes").and_then(Value::as_object_mut) {
+        boxes.insert(
+            "columns".to_owned(),
+            Value::from(spec.boxes.effective_columns()),
+        );
+    }
     // The area width is not saved as one number: show the first element's.
     if let (Some(first), Some(map)) = (spec.elements.first(), form.as_object_mut()) {
         map.insert(

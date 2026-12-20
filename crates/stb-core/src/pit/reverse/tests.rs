@@ -65,13 +65,14 @@ fn boxes_are_counted_from_the_other_end() {
     let back = reversed_boxes(&spec.boxes, &shape);
     assert_eq!(back.side, Side::Right);
     assert_eq!(back.count, shape.boxes.len());
-    // The old last box is the new first, and the old first is the new last.
+    // P1 sat nearest the old exit, so its row is where the new first box row starts, and
+    // the old last number's row is where the new rows end.
     let rel = |s: f64| s - shape.body_start_s;
     let body = shape.body_end_s - shape.body_start_s;
     let (first, last) = (rel(shape.boxes[0].s), rel(shape.boxes[back.count - 1].s));
-    assert!((back.first_m - (body - last)).abs() < 1e-9);
+    assert!((back.first_m - (body - first)).abs() < 1e-9);
     let new_last = back.first_m + (back.count - 1) as f64 * back.spacing_m;
-    assert!((new_last - (body - first)).abs() < 1e-9);
+    assert!((new_last - (body - last)).abs() < 1e-9);
 }
 
 #[test]
@@ -144,4 +145,21 @@ fn a_body_that_ends_too_far_from_the_track_names_the_limit_it_breaks() {
 fn the_no_station_message_says_what_is_wrong() {
     let text = PitReverseError::NoStation.to_string();
     assert!(text.contains("beside the track"));
+}
+
+#[test]
+fn two_columns_keep_their_rows_and_swap_sides_in_reverse() {
+    let mut spec = lane();
+    spec.boxes.columns = 2;
+    spec.boxes.count = 6;
+    let shape = build_pit(&spec, &ids(), &stadium()).unwrap();
+    let back = reversed_boxes(&spec.boxes, &shape);
+    // The column count carries over and P1's column is now on the other side.
+    assert_eq!(back.columns, 2);
+    assert_eq!(back.side, spec.boxes.side.opposite());
+    // The three rows span the same stretch of body from the other end.
+    let body = shape.body_end_s - shape.body_start_s;
+    let last_row = shape.boxes[5].s - shape.body_start_s;
+    let new_end = back.first_m + 2.0 * back.spacing_m;
+    assert!((new_end - (body - last_row)).abs() < 1e-9);
 }

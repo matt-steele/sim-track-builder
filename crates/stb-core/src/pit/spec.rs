@@ -176,8 +176,35 @@ pub struct PitBoxes {
     pub first_m: f64,
     /// Distance between neighbouring boxes, metres.
     pub spacing_m: f64,
-    /// Which side of the pit lane the garages are on.
+    /// Which side of the pit lane the garages are on. With two or more columns it is the
+    /// side of the P1 column (the first column, see [`box_layout`](super::box_layout)).
     pub side: Side,
+    /// Columns of boxes across the lane (T-281); 1 is a single line. Boxes are numbered
+    /// from the pit exit, one row at a time, P1 in the column on `side`.
+    #[serde(default = "one_column", skip_serializing_if = "is_one_column")]
+    pub columns: usize,
+}
+
+/// A saved lane with no `columns` holds one line of boxes.
+fn one_column() -> usize {
+    1
+}
+
+/// True for a single line of boxes, which a save leaves out so old files stay identical.
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's skip_serializing_if passes a reference"
+)]
+fn is_one_column(columns: &usize) -> bool {
+    *columns == 1
+}
+
+impl PitBoxes {
+    /// The columns actually laid out: `columns` kept from one to the most a lane holds now.
+    #[must_use]
+    pub fn effective_columns(&self) -> usize {
+        self.columns.clamp(1, super::box_layout::ACTIVE_COLUMNS)
+    }
 }
 
 /// The speed-limited part of the pit lane.

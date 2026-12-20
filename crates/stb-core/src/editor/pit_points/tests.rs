@@ -83,6 +83,7 @@ fn every_listed_setting_can_be_set() {
         json!(15.0),
         json!(10.0),
         json!("left"),
+        json!(2),
         json!(80.0),
         json!(-20.0),
         json!(25.0),

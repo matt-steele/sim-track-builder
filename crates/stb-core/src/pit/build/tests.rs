@@ -255,9 +255,10 @@ fn boxes_sit_one_row_spacing_apart_in_the_first_column() {
     let shape = crate::pit::build_pit(&spec, &ids(), &stadium()).unwrap();
     let boxes = place_boxes(&spec, &shape);
     assert_eq!(boxes.len(), 3);
-    // Front to front: neighbouring rows are the row spacing apart along the lane.
+    // Front to front: neighbouring rows are the row spacing apart along the lane, and the
+    // numbers run back from the exit, so each box is one spacing before the one ahead of it.
     for pair in boxes.windows(2) {
-        assert!((pair[1].s - pair[0].s - 12.0).abs() < 1e-9);
+        assert!((pair[0].s - pair[1].s - 12.0).abs() < 1e-9);
     }
     // Every box sits at the first column's share of the half width, whatever its size.
     let at = shape.sample_at(boxes[0].s);

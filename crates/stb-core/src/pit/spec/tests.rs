@@ -133,3 +133,36 @@ fn a_file_without_a_crossing_clearance_gets_the_default() {
         crate::pit::DEFAULT_CROSSING_CLEARANCE_M
     );
 }
+
+#[test]
+fn a_single_column_is_not_saved_and_an_old_save_reads_as_one() {
+    let spec = lane(Side::Right, Side::Right);
+    let saved = serde_json::to_value(&spec).unwrap();
+    assert!(saved["boxes"].get("columns").is_none());
+    assert_eq!(
+        serde_json::from_value::<PitLaneSpec>(saved)
+            .unwrap()
+            .boxes
+            .columns,
+        1
+    );
+    // Two columns are saved and read back.
+    let mut two = spec;
+    two.boxes.columns = 2;
+    let back: PitLaneSpec = serde_json::from_value(serde_json::to_value(&two).unwrap()).unwrap();
+    assert_eq!(back.boxes.columns, 2);
+}
+
+#[test]
+fn effective_columns_stay_from_one_to_the_most_a_lane_holds() {
+    let mut boxes = lane(Side::Right, Side::Right).boxes;
+    for (asked, laid) in [
+        (0, 1),
+        (1, 1),
+        (crate::pit::ACTIVE_COLUMNS, crate::pit::ACTIVE_COLUMNS),
+        (99, crate::pit::ACTIVE_COLUMNS),
+    ] {
+        boxes.columns = asked;
+        assert_eq!(boxes.effective_columns(), laid);
+    }
+}

@@ -99,7 +99,8 @@ fn reversed_limiter(limiter: &Limiter) -> Limiter {
 /// fit are kept, so the reversed lane has the same ones in the same places.
 fn reversed_boxes(boxes: &PitBoxes, shape: &PitShape) -> PitBoxes {
     let side = boxes.side.opposite();
-    let Some(last) = shape.boxes.last() else {
+    // P1 is the box nearest the old exit, so its row is the body's far end.
+    let Some(last) = shape.boxes.first() else {
         return PitBoxes {
             side,
             ..boxes.clone()

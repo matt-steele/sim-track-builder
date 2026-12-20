@@ -2,7 +2,7 @@
 //! for the hot pit lane line, the secondary lane line and each pit box's outline. The
 //! export turns them into visual-only meshes and the 3D preview draws the same quads.
 
-use super::box_layout::column_share;
+use super::box_layout::{column_of, column_share};
 use super::markings::PitMarkings;
 use super::shape::{PitPart, PitShape};
 use super::spec::PitLaneSpec;
@@ -156,6 +156,7 @@ pub fn pit_paint(spec: &PitLaneSpec, shape: &PitShape, lane: &Centreline) -> Pit
         return paint;
     }
     let garage = spec.boxes.side.sign();
+    let columns = spec.boxes.effective_columns();
     // The hot pit lane ends where its yellow line is; the secondary lane's white line follows.
     if m.hot_lane_m > 0.0 {
         paint.yellow = lane_line(shape, lane, garage, (m.hot_lane_m, m.line_width_m));
@@ -167,9 +168,10 @@ pub fn pit_paint(spec: &PitLaneSpec, shape: &PitShape, lane: &Centreline) -> Pit
             .extend(lane_line(shape, lane, garage, (from_edge, m.line_width_m)));
     }
     if m.has_box_outlines() {
-        for b in &shape.boxes {
+        for (i, b) in shape.boxes.iter().enumerate() {
             let half = shape.sample_at(b.s).half_width;
-            let across = garage * half * column_share(0);
+            // Each box's own column, so a second column is outlined where it parks.
+            let across = garage * half * column_share(column_of(i, columns));
             paint.white.extend(box_outline(
                 lane,
                 b.s,

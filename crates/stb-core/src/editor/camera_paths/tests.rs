@@ -57,13 +57,14 @@ fn the_lane_path_marks_entry_boxes_limit_and_exit() {
     assert_eq!(kinds(MarkerKind::PitExit), 1);
     assert_eq!(kinds(MarkerKind::SpeedLimit), 2);
     assert!(kinds(MarkerKind::PitBox) >= 1);
-    // Boxes are numbered from 1, inside the lane, and the last marker is the exit.
-    let first_box = path
+    // Boxes are numbered from 1, P1 is the one nearest the exit, and the last marker is the exit.
+    let boxes: Vec<_> = path
         .markers()
         .iter()
-        .find(|m| m.kind == MarkerKind::PitBox)
-        .unwrap();
-    assert_eq!(first_box.label, "1");
+        .filter(|m| m.kind == MarkerKind::PitBox)
+        .collect();
+    let nearest_exit = boxes.iter().max_by(|a, b| a.s.total_cmp(&b.s)).unwrap();
+    assert_eq!(nearest_exit.label, "1");
     assert!(path.markers().iter().all(|m| m.s <= path.length_m()));
     assert_eq!(path.markers().last().unwrap().kind, MarkerKind::PitExit);
 }

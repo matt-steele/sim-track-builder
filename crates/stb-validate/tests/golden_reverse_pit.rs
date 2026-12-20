@@ -79,3 +79,30 @@ fn a_reversed_pit_lane_exports_and_validates_with_its_boxes_in_the_same_places()
         assert!(gap < SAME_BOX_M, "{gap} m apart");
     }
 }
+
+/// The distance between two plan positions.
+fn apart(a: (f64, f64), b: (f64, f64)) -> f64 {
+    (a.0 - b.0).hypot(a.1 - b.1)
+}
+
+#[test]
+fn a_two_column_lane_exports_and_validates_with_boxes_numbered_by_row() {
+    let mut editor = Editor::default();
+    editor.open(open_file(STADIUM).unwrap(), 0).unwrap();
+    editor.add_pit_lane(0, 0).unwrap();
+    for (path, value) in [
+        ("/boxes/count", serde_json::json!(BOXES)),
+        ("/boxes/columns", serde_json::json!(2)),
+        ("/boxes/side", serde_json::json!("right")),
+    ] {
+        editor.set_pit_setting(path, value, 0).unwrap();
+    }
+    let boxes = export_and_check(&editor, "pit_two_columns");
+    assert_eq!(boxes.len(), BOXES);
+    // P1 and P2 share a row (across the lane from each other), P3 and P4 the next row back.
+    let across = apart(boxes[0], boxes[1]);
+    assert!(across > 1.0 && across < 12.0, "{across} m across");
+    let row_spacing = apart(boxes[0], boxes[2]);
+    assert!((apart(boxes[1], boxes[3]) - row_spacing).abs() < SAME_BOX_M);
+    assert!(row_spacing > across);
+}

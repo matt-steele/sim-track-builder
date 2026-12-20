@@ -3,6 +3,7 @@
 use super::*;
 use crate::editor::{Document, PIT_SETTINGS};
 use crate::pit::Side;
+use crate::scene::MAX_SLOTS;
 use crate::surface::ProfilePreset;
 
 /// A pit lane beside `e1`.
