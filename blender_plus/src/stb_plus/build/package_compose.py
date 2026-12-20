@@ -16,6 +16,7 @@ from stb_plus.build.kn5_export import PolishedModel, polished_models
 from stb_plus.build.kn5_trim import trim_undrawn
 from stb_plus.build.physics import PhysicsMesh, physics_meshes
 from stb_plus.build.plan import BuildPlan
+from stb_plus.build.reduce import Reduction, reduce_to_fit
 from stb_plus.build.road_cover import covered_road, grid_cover
 from stb_plus.build.road_look import RoadLook, WearExtras, default_look, worn_look
 from stb_plus.build.stages import StageContext, run_stages
@@ -44,6 +45,8 @@ class ComposedPackage:
     """The source package's physics meshes."""
     overridden: frozenset[str] = frozenset()
     """Names of the graphics nodes a hand edit replaced (exempt from the unchanged check)."""
+    reductions: tuple[Reduction, ...] = ()
+    """The cuts made to bring the models within the preset's track budget (none when it fit)."""
 
     def with_models(self, models: list[tuple[str, Kn5]]) -> ComposedPackage:
         """The package with its models replaced by (file, kn5) pairs, such as the scene's.
@@ -75,19 +78,30 @@ def compose_package(
     # why: the stages register themselves (`stages`), so a new one never edits this file.
     models, dressing = run_stages(polished, StageContext(plan, look, frozenset(hidden)))
     preset = plan.preset or default_preset()
-    models, trimmed = finished_models(models, preset)
+    models, trimmed, reductions = finished_models(models, preset)
     return ComposedPackage(
-        plan, package, source, models, dressing, hidden, look, preset, trimmed, meshes
-    )
+        plan, package, source, models, dressing, hidden, look, preset, trimmed, meshes,
+        reductions=reductions,
+    )  # fmt: skip
 
 
-def finished_models(models: list[PolishedModel], preset: Preset) -> tuple[list[PolishedModel], int]:
-    """`models` with the preset's LODs and unused textures shrunk, and the bytes saved.
+def finished_models(
+    models: list[PolishedModel], preset: Preset
+) -> tuple[list[PolishedModel], int, tuple[Reduction, ...]]:
+    """`models` with the preset's LODs, cut to fit its track budget, textures trimmed.
 
-    The textures no drawn mesh samples become one-block stand-ins (`trim_undrawn`).
+    Returns the models, the texture bytes saved and the cuts made. A package over its
+    budget is reduced (`reduce_to_fit`) before its textures are trimmed, so the textures
+    of whatever was removed shrink too. The textures no drawn mesh samples become
+    one-block stand-ins (`trim_undrawn`).
     """
-    trimmed = [(model, *trim_undrawn(with_lods(model.kn5, preset))) for model in models]
-    return [replace(m, kn5=kn5) for m, kn5, _ in trimmed], sum(saved for *_, saved in trimmed)
+    # Step 1: the preset's LOD distances, then the cuts that fit the budget.
+    lodded = [replace(m, kn5=with_lods(m.kn5, preset)) for m in models]
+    reduced, reductions = reduce_to_fit(lodded, preset)
+    # Step 2: shrink what nothing draws.
+    trimmed = [(model, *trim_undrawn(model.kn5)) for model in reduced]
+    finished = [replace(m, kn5=kn5) for m, kn5, _ in trimmed]
+    return finished, sum(saved for *_, saved in trimmed), reductions
 
 
 def road_look(plan: BuildPlan, source: PackageSource) -> RoadLook:

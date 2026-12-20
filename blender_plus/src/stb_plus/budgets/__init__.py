@@ -4,7 +4,7 @@ Public entry point of the `budgets` category; no Blender dependency.
 """
 
 from stb_plus.budgets.check import budget_problems, budget_report, budget_rows
-from stb_plus.budgets.measure import PackageCost, draws, package_cost
+from stb_plus.budgets.measure import PackageCost, draws, kn5_cost, package_cost
 
 __all__ = [
     "PackageCost",
@@ -12,5 +12,6 @@ __all__ = [
     "budget_report",
     "budget_rows",
     "draws",
+    "kn5_cost",
     "package_cost",
 ]

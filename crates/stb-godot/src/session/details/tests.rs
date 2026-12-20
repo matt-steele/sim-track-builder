@@ -123,3 +123,22 @@ fn performance_overrides_are_listed_set_undone_and_saved() {
     reopened.open_path(&path).unwrap();
     assert_eq!(reopened.performance_override_rows()[3].value, "40");
 }
+
+#[test]
+fn the_budget_summary_follows_the_preset_and_the_overrides() {
+    let mut s = stadium();
+    // Before a pick the default preset speaks, with the cars' reserve already taken off.
+    let before = s.performance_budget_summary();
+    assert!(before.contains("The track may use"));
+    // A different preset and a cap the reserve swallows both show.
+    s.set_performance_preset("low").unwrap();
+    assert_ne!(s.performance_budget_summary(), before);
+    s.set_track_detail("maxDrawCalls", "50").unwrap();
+    assert!(
+        s.performance_budget_summary()
+            .contains("all taken by the cars")
+    );
+    // Clearing the cap puts the plain summary back.
+    s.set_track_detail("maxDrawCalls", "").unwrap();
+    assert!(!s.performance_budget_summary().contains("all taken"));
+}

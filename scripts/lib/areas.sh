@@ -20,9 +20,10 @@ AREAS="godot web blender"
 # docs and Track Polish (its own workflow checks it). A change made only of these skips the
 # Rust jobs, which cost about an hour of runner time per PR.
 RUST_UNREAD='^(claude_log/.+\.md$|[^/]+\.md$|blender_plus/|\.github/workflows/blender-plus\.yml$)'
-# Exceptions to RUST_UNREAD: notes that a script unit test reads, so they still need the
-# Rust workflow's scripts gate.
-RUST_UNREAD_EXCEPT='^claude_log/slices/TEMPLATE\.md$'
+# Exceptions to RUST_UNREAD: notes that a script unit test reads, and the preset file the
+# Rust core embeds at build time (`stb-core::performance::reserve`), so they still need the
+# Rust workflow.
+RUST_UNREAD_EXCEPT='^(claude_log/slices/TEMPLATE\.md|blender_plus/presets/presets\.json)$'
 
 # Reads paths on stdin (one per line) and prints the areas they touch, one per line.
 areas_for_paths() {
