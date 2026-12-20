@@ -2,7 +2,7 @@
 
 **Done when:** The starting grid has a stagger distance setting (0 up to half the row spacing) that drops the even-numbered column back by that distance; fit check, map and AC export agree; a default grid exports and draws unchanged
 
-**Status:** in review (one PR)
+**Status:** merged (PR #540)
 
 ## What exists now
 

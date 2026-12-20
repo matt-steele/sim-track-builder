@@ -42,7 +42,7 @@ pub const MIN_STAGGER_M: f64 = 0.0;
 /// slot never passes the midpoint between two slots of the other column.
 pub const MAX_STAGGER_SHARE: f64 = 0.5;
 /// Stagger on a new grid, metres: half of [`DEFAULT_ROW_GAP_M`], as on a real grid.
-pub const DEFAULT_STAGGER_M: f64 = 4.0;
+pub const DEFAULT_STAGGER_M: f64 = DEFAULT_ROW_GAP_M * MAX_STAGGER_SHARE;
 
 /// Narrowest gap between neighbouring grid columns, metres: one car width and a bit.
 pub const MIN_COLUMN_GAP_M: f64 = 2.0;
