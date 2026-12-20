@@ -4,19 +4,42 @@
 ## Adapter layer: depends on no other add-on layer.
 extends RefCounted
 
+const ClassDefaults := preload("res://addons/stbg_runtime/adapter/class_defaults.gd")
+const TerrainMaterial := preload("res://addons/stbg_runtime/adapter/terrain_material.gd")
+
 ## Material map slots a manifest names, and the `StandardMaterial3D` slot each fills.
 const SLOT_ALBEDO := "albedo"
 const SLOT_NORMAL := "normal"
+## Materials whose id holds this word are decals, and the order they draw in after the road.
+## Material class whose base colour carries paint in its alpha.
+const CLASS_ASPHALT := "asphalt"
+const DECAL_ID_WORD := "decal"
+const DECAL_RENDER_PRIORITY := 1
 const SLOT_EMISSION := "emission"
+const SLOT_DETAIL_ALBEDO := "detail_albedo"
+const SLOT_DETAIL_NORMAL := "detail_normal"
 ## Material parameter names a manifest may carry.
 const PARAM_ROUGHNESS := "roughness"
 const PARAM_METALLIC := "metallic"
 const PARAM_TINT := "tint"
+const PARAM_DETAIL_SCALE := "detail_scale"
+const PARAM_DETAIL_MAGIC := "detail_magic"
+const PARAM_DETAIL_NORMAL_SCALE := "detail_normal_scale"
+## Manifest param for the brightest colour a detail-shader surface may show.
+const PARAM_ALBEDO_CEILING := "albedo_ceiling"
+## The detail shader, and the roughness used when a material gives none.
+const DETAIL_SHADER_PATH := "res://addons/stbg_runtime/adapter/detail.gdshader"
+const DETAIL_DEFAULT_ROUGHNESS := 0.9
 ## Number of numbers in a colour parameter without alpha.
 const COLOUR_RGB := 3
 ## Alpha-cutoff used for foliage-like classes.
 const ALPHA_CUTOFF := 0.5
 ## Material classes drawn with alpha scissor (leaves, grass blades).
+## The material class drawn by the foliage shader, and its adapter.
+const CLASS_FOLIAGE := "foliage"
+## The param that marks a material as an alpha-cut card.
+const PARAM_ALPHA_CUTOFF := "alpha_cutoff"
+const FoliageAdapter := preload("res://addons/stbg_runtime/adapter/foliage_adapter.gd")
 const CUTOUT_CLASSES: Array[String] = ["foliage", "grass_blade", "fence"]
 
 
@@ -61,6 +84,16 @@ static func load_texture(path: String, errors: Array[String]) -> Texture2D:
 ## A material for a manifest material's intent: its `class`, texture `maps` (slot to
 ## loaded texture) and numeric `params`. The add-on owns the shading, never the package.
 static func make_material(material_class: String, maps: Dictionary, params: Dictionary) -> Material:
+	# Materials that carry a ground tile size use the terrain shader (strata, de-tiling, haze).
+	if TerrainMaterial.handles(params):
+		return TerrainMaterial.make(maps, params)
+	# A material with a detail map and a detail tiling gets the detail shader.
+	if maps.has(SLOT_DETAIL_ALBEDO) and params.has(PARAM_DETAIL_SCALE):
+		return make_detail_material(maps, params, material_class == CLASS_ASPHALT)
+	# Leaf cards with a colour map get the foliage shader (wind, tone variation, translucency): the
+	# foliage class, and any alpha-cut material (shrubs and plants name an `alpha_cutoff`).
+	if maps.has(SLOT_ALBEDO) and (material_class == CLASS_FOLIAGE or params.has(PARAM_ALPHA_CUTOFF)):
+		return FoliageAdapter.make_foliage_material(maps[SLOT_ALBEDO], params)
 	var material := StandardMaterial3D.new()
 	# Texture slots.
 	if maps.has(SLOT_ALBEDO):
@@ -71,6 +104,15 @@ static func make_material(material_class: String, maps: Dictionary, params: Dict
 	if maps.has(SLOT_EMISSION):
 		material.emission_enabled = true
 		material.emission_texture = maps[SLOT_EMISSION]
+	# A material with no texture and no tint takes its class's fallback look, not plain white.
+	var has_colour := maps.has(SLOT_ALBEDO) or params.has(PARAM_TINT)
+	if not has_colour and ClassDefaults.colour_for(material_class) != null:
+		material.albedo_color = ClassDefaults.colour_for(material_class)
+		material.roughness = ClassDefaults.roughness_for(material_class, material.roughness)
+	# A textured material of a class with a texture gain (asphalt) is darkened to a believable value.
+	if maps.has(SLOT_ALBEDO):
+		var gain := ClassDefaults.texture_gain_for(material_class)
+		material.albedo_color = Color(gain, gain, gain)
 	# Numbers and the tint colour.
 	material.roughness = float(params.get(PARAM_ROUGHNESS, material.roughness))
 	material.metallic = float(params.get(PARAM_METALLIC, material.metallic))
@@ -81,6 +123,47 @@ static func make_material(material_class: String, maps: Dictionary, params: Dict
 	if material_class in CUTOUT_CLASSES:
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		material.alpha_scissor_threshold = ALPHA_CUTOFF
+	return material
+
+
+## A decal (tyre marks, stains) laid flat on the road: blended by its alpha, never written to
+## the depth buffer and drawn after the road, so it shows no quad edge. Not a leaf card.
+static func make_decal_material(maps: Dictionary, params: Dictionary) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	# Step 1: blend by alpha and leave the depth buffer to the road underneath.
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	material.render_priority = DECAL_RENDER_PRIORITY
+	# Step 2: the textures and roughness.
+	if maps.has(SLOT_ALBEDO):
+		material.albedo_texture = maps[SLOT_ALBEDO]
+	if maps.has(SLOT_NORMAL):
+		material.normal_enabled = true
+		material.normal_texture = maps[SLOT_NORMAL]
+	material.roughness = float(params.get(PARAM_ROUGHNESS, DETAIL_DEFAULT_ROUGHNESS))
+	return material
+
+
+## A material of the detail shader: the base colour at the UV times the detail map at world
+## X and Z (`detail_scale` repeats per metre), plus an optional detail normal map.
+static func make_detail_material(maps: Dictionary, params: Dictionary, alpha_is_paint: bool = false) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = load(DETAIL_SHADER_PATH)
+	if maps.has(SLOT_ALBEDO):
+		material.set_shader_parameter("albedo_map", maps[SLOT_ALBEDO])
+	material.set_shader_parameter("detail_map", maps[SLOT_DETAIL_ALBEDO])
+	if maps.has(SLOT_DETAIL_NORMAL):
+		material.set_shader_parameter("detail_normal_map", maps[SLOT_DETAIL_NORMAL])
+		material.set_shader_parameter("use_detail_normal", 1.0)
+	material.set_shader_parameter("detail_scale", float(params[PARAM_DETAIL_SCALE]))
+	material.set_shader_parameter("detail_magic", float(params.get(PARAM_DETAIL_MAGIC, 1.0)))
+	material.set_shader_parameter("detail_normal_scale", float(params.get(PARAM_DETAIL_NORMAL_SCALE, 1.0)))
+	material.set_shader_parameter("roughness_value", float(params.get(PARAM_ROUGHNESS, DETAIL_DEFAULT_ROUGHNESS)))
+	# The road keeps its painted lines in the base colour's alpha.
+	material.set_shader_parameter("alpha_is_paint", 1.0 if alpha_is_paint else 0.0)
+	# A manifest may override the shader's default ceiling.
+	if params.has(PARAM_ALBEDO_CEILING):
+		material.set_shader_parameter("albedo_ceiling", float(params[PARAM_ALBEDO_CEILING]))
 	return material
 
 

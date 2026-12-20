@@ -25,6 +25,8 @@ from stb_plus.stbg.constants import (
     SPAWN_PIT,
 )
 
+DEFAULT_EXPOSURE_EV = 0.0
+"""Exposure compensation in stops when the look settings do not set one."""
 LEVEL = np.array([0.0, 1.0, 0.0])
 """Up vector of a frame with no road under it."""
 MIN_STEP_M = 1e-9
@@ -132,12 +134,29 @@ def spawns(document: dict[str, Any]) -> list[dict[str, Any]]:
 def lighting(document: dict[str, Any]) -> dict[str, Any]:
     """The sky the document asks for: time of day, latitude and haze."""
     sky = document.get("sky", {})
-    return {
+    # The environment's look settings (`look.post`): exposure is a top-level field of the
+    # manifest's lighting block, the rest passes through as `post`.
+    post = dict(document.get("look", {}).get("post", {}))
+    exposure_ev = float(post.pop("exposure_ev", DEFAULT_EXPOSURE_EV))
+    lit: dict[str, Any] = {
         "time_of_day": "dynamic",
         "start_time_h": float(sky.get("timeH", DEFAULT_START_TIME_H)),
         "latitude_deg": float(sky.get("location", {}).get("latitudeDeg", DEFAULT_LATITUDE_DEG)),
         "sky": {"kind": "procedural", "hdri": None},
         "fog": {"density": float(sky.get("haze", 0.0)) * HAZE_TO_FOG_DENSITY, "color": FOG_COLOR},
-        "exposure_ev": 0.0,
+        "exposure_ev": exposure_ev,
         "gi_mode": "sdfgi",
     }
+    if post:
+        lit["post"] = post
+    # `look.fog` overrides the haze-derived fog colour and density (a sandy desert horizon).
+    lit["fog"].update(document.get("look", {}).get("fog", {}))
+    water = document.get("look", {}).get("water")
+    if water:
+        lit["water"] = dict(water)
+    # `look.ground` tunes the ground shader for the whole environment (tint, horizon colour,
+    # strata).
+    ground = document.get("look", {}).get("ground")
+    if ground:
+        lit["ground"] = dict(ground)
+    return lit

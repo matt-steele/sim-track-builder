@@ -1,0 +1,1164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/matt-steele/sim-track-builder/docs/stbg/0.1.0/manifest.schema.json",
+  "title": ".stbg manifest 0.1.0",
+  "description": "The manifest of a .stbg track package (docs/stbg/0.1.0/FORMAT.md). Metres, right-handed, Y up, +X east, +Z south. World positions are f64; mesh and instance geometry is float32 relative to its chunk origin.",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.-]{1,64}$",
+      "description": "Identifier: lower-case letters, digits, '_', '.', '-'."
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^(meshes|textures|maps|instances|impostors|physics)/[a-z0-9_.-]+\\.(glb|png|exr|bin)$",
+      "description": "Package-relative file path in one of the content folders."
+    },
+    "vec3": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "vec2": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "material_class": {
+      "enum": [
+        "asphalt",
+        "concrete",
+        "kerb_paint",
+        "line_paint",
+        "grass",
+        "grass_blade",
+        "gravel",
+        "sand",
+        "dirt",
+        "rock",
+        "terrain",
+        "barrier",
+        "fence",
+        "foliage",
+        "bark",
+        "building",
+        "glass",
+        "metal",
+        "decal",
+        "generic"
+      ],
+      "description": "A material class the runtime knows (FORMAT.md, Material classes)."
+    },
+    "param": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 4
+        }
+      ]
+    },
+    "chunk": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^x-?[0-9]+_z-?[0-9]+$"
+        },
+        "origin": {
+          "$ref": "#/$defs/vec3",
+          "description": "f64 world position of the chunk origin."
+        },
+        "bounds_min": {
+          "$ref": "#/$defs/vec3",
+          "description": "Chunk-local minimum of everything in the chunk."
+        },
+        "bounds_max": {
+          "$ref": "#/$defs/vec3",
+          "description": "Chunk-local maximum of everything in the chunk."
+        }
+      },
+      "required": [
+        "id",
+        "origin",
+        "bounds_min",
+        "bounds_max"
+      ]
+    },
+    "surface": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "class": {
+          "$ref": "#/$defs/material_class"
+        },
+        "friction": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "rolling_resistance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "is_valid_track": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "class",
+        "friction",
+        "rolling_resistance",
+        "is_valid_track"
+      ]
+    },
+    "material": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "class": {
+          "$ref": "#/$defs/material_class"
+        },
+        "maps": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "albedo",
+              "normal",
+              "orm",
+              "emission",
+              "opacity",
+              "detail_albedo",
+              "detail_normal"
+            ]
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "params": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9_]{1,64}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/param"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "class",
+        "maps",
+        "params"
+      ]
+    },
+    "mesh": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "file": {
+          "$ref": "#/$defs/path"
+        },
+        "chunk": {
+          "type": "string"
+        },
+        "offset": {
+          "$ref": "#/$defs/vec3",
+          "description": "Chunk-local float32 offset of the mesh's own origin."
+        },
+        "role": {
+          "enum": [
+            "road",
+            "kerb",
+            "verge",
+            "runoff",
+            "terrain",
+            "barrier",
+            "fence",
+            "wall",
+            "building",
+            "prop",
+            "vegetation",
+            "decal",
+            "pit",
+            "collision_only"
+          ]
+        },
+        "render": {
+          "type": "boolean"
+        },
+        "collision": {
+          "type": "boolean"
+        },
+        "surface": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Surface id; required when collision is true."
+        },
+        "materials": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/id"
+          },
+          "description": "glTF material name to manifest material id."
+        },
+        "lod_group": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lod": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "file",
+        "chunk",
+        "offset",
+        "role",
+        "render",
+        "collision",
+        "surface",
+        "materials",
+        "lod_group",
+        "lod"
+      ]
+    },
+    "lod_group": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "distances_m": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      },
+      "required": [
+        "id",
+        "distances_m"
+      ]
+    },
+    "instance_set": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "species": {
+          "$ref": "#/$defs/id"
+        },
+        "file": {
+          "$ref": "#/$defs/path"
+        },
+        "chunk": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mesh_lods": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 1
+        },
+        "impostor": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/path"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "species",
+        "file",
+        "chunk",
+        "count",
+        "mesh_lods",
+        "impostor"
+      ]
+    },
+    "line_sample": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "distance_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "position": {
+          "$ref": "#/$defs/vec3"
+        },
+        "forward": {
+          "$ref": "#/$defs/vec3"
+        },
+        "up": {
+          "$ref": "#/$defs/vec3"
+        }
+      },
+      "required": [
+        "distance_m",
+        "position",
+        "forward",
+        "up"
+      ]
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "enum": [
+            "start_finish",
+            "sector",
+            "pit_in",
+            "pit_out",
+            "finish"
+          ]
+        },
+        "distance_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "left": {
+          "$ref": "#/$defs/vec3"
+        },
+        "right": {
+          "$ref": "#/$defs/vec3"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "distance_m",
+        "left",
+        "right"
+      ]
+    },
+    "spawn": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "grid",
+            "pit",
+            "hotlap"
+          ]
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "position": {
+          "$ref": "#/$defs/vec3"
+        },
+        "forward": {
+          "$ref": "#/$defs/vec3"
+        }
+      },
+      "required": [
+        "kind",
+        "index",
+        "position",
+        "forward"
+      ]
+    },
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "position": {
+          "$ref": "#/$defs/vec3"
+        },
+        "forward": {
+          "$ref": "#/$defs/vec3"
+        },
+        "fov_deg": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 180
+        }
+      },
+      "required": [
+        "id",
+        "position",
+        "forward",
+        "fov_deg"
+      ]
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "format_version",
+    "min_runtime_version",
+    "generator",
+    "track",
+    "world",
+    "chunks",
+    "surfaces",
+    "materials",
+    "meshes",
+    "lod_groups",
+    "instances",
+    "racing_line",
+    "timing",
+    "spawns",
+    "cameras",
+    "lighting"
+  ],
+  "properties": {
+    "format": {
+      "const": "stbg"
+    },
+    "format_version": {
+      "$ref": "#/$defs/semver"
+    },
+    "min_runtime_version": {
+      "$ref": "#/$defs/semver"
+    },
+    "generator": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ]
+    },
+    "track": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]{1,64}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "closed": {
+          "type": "boolean"
+        },
+        "length_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "closed",
+        "length_m"
+      ]
+    },
+    "world": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "units": {
+          "const": "metres"
+        },
+        "up_axis": {
+          "const": "+y"
+        },
+        "extent_limit_m": {
+          "const": 25000
+        },
+        "chunk_size_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "max_local_height_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "units",
+        "up_axis",
+        "extent_limit_m",
+        "chunk_size_m",
+        "max_local_height_m"
+      ]
+    },
+    "chunks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/chunk"
+      },
+      "minItems": 1
+    },
+    "surfaces": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/surface"
+      }
+    },
+    "materials": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/material"
+      }
+    },
+    "meshes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/mesh"
+      }
+    },
+    "lod_groups": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/lod_group"
+      }
+    },
+    "instances": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/instance_set"
+      }
+    },
+    "racing_line": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "spacing_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "samples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/line_sample"
+          },
+          "minItems": 2
+        }
+      },
+      "required": [
+        "spacing_m",
+        "samples"
+      ]
+    },
+    "timing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "gates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/gate"
+          }
+        }
+      },
+      "required": [
+        "gates"
+      ]
+    },
+    "spawns": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/spawn"
+      }
+    },
+    "cameras": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/camera"
+      }
+    },
+    "lighting": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "time_of_day": {
+          "const": "dynamic"
+        },
+        "start_time_h": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 24
+        },
+        "latitude_deg": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "sky": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "procedural",
+                "hdri"
+              ]
+            },
+            "hdri": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/path"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "hdri"
+          ]
+        },
+        "fog": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "density": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "density",
+            "color"
+          ]
+        },
+        "exposure_ev": {
+          "type": "number"
+        },
+        "gi_mode": {
+          "enum": [
+            "none",
+            "sdfgi",
+            "voxelgi"
+          ]
+        },
+        "post": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "tonemap": {
+              "enum": [
+                "linear",
+                "reinhard",
+                "filmic",
+                "aces",
+                "agx"
+              ]
+            },
+            "tonemap_white": {
+              "type": "number"
+            },
+            "sun_energy": {
+              "type": "number"
+            },
+            "ambient_energy": {
+              "type": "number"
+            },
+            "shadow_distance_m": {
+              "type": "number"
+            },
+            "ssao_intensity": {
+              "type": "number"
+            },
+            "ssao_radius_m": {
+              "type": "number"
+            },
+            "glow_intensity": {
+              "type": "number"
+            },
+            "glow_threshold": {
+              "type": "number"
+            },
+            "ssr": {
+              "type": "boolean"
+            },
+            "volumetric_fog_density": {
+              "type": "number"
+            },
+            "fog_aerial_perspective": {
+              "type": "number"
+            },
+            "brightness": {
+              "type": "number"
+            },
+            "contrast": {
+              "type": "number"
+            },
+            "saturation": {
+              "type": "number"
+            },
+            "instance_cell_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "instance_cull_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ssao_quality": {
+              "enum": [
+                "very_low",
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "ssao_half_res": {
+              "type": "boolean"
+            },
+            "volumetric_fog_range_m": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "volumetric_fog_grid": {
+              "type": "integer",
+              "minimum": 8,
+              "maximum": 256
+            },
+            "sky_top_color": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "sky_horizon_color": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "ground_horizon_color": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "sun_color": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "sky_cloud_cover": {
+              "type": "number"
+            },
+            "sun_disc_deg": {
+              "type": "number"
+            },
+            "ambient_color": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "ambient_sky_contribution": {
+              "type": "number"
+            }
+          }
+        },
+        "ground": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "tint": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "horizon_colour": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "shader_classes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "rock_colour_a": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "rock_colour_b": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "horizon_strength": {
+              "type": "number"
+            },
+            "macro_strength": {
+              "type": "number"
+            },
+            "strata_strength": {
+              "type": "number"
+            }
+          }
+        },
+        "foliage": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Leaf-card overrides for the trees (optional).",
+          "properties": {
+            "albedo_tint": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3,
+              "description": "Linear RGB multiplier on every tree's colour."
+            },
+            "translucency": {
+              "type": "number"
+            },
+            "tone_variation": {
+              "type": "number"
+            },
+            "hue_variation": {
+              "type": "number"
+            },
+            "lower_crown_shade": {
+              "type": "number"
+            },
+            "leaf_gain": {
+              "type": "number",
+              "description": "Brightness multiplier on the leaf colour."
+            },
+            "leaf_greening": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "How far the leaf colour is pushed towards green."
+            }
+          }
+        },
+        "water": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "level_m"
+          ],
+          "properties": {
+            "level_m": {
+              "type": "number"
+            },
+            "size_m": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "centre": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "shallow_color": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "deep_color": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "depth_fade_m": {
+              "type": "number"
+            },
+            "wave_height_m": {
+              "type": "number"
+            },
+            "wave_length_m": {
+              "type": "number"
+            },
+            "wave_speed": {
+              "type": "number"
+            },
+            "foam_width_m": {
+              "type": "number"
+            },
+            "shore_band_m": {
+              "type": "number"
+            },
+            "shore_colour": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "wet_colour": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "normal_strength": {
+              "type": "number"
+            },
+            "sun_glitter": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "required": [
+        "time_of_day",
+        "start_time_h",
+        "latitude_deg",
+        "sky",
+        "fog",
+        "exposure_ev",
+        "gi_mode"
+      ]
+    },
+    "terrain": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "origin": {
+          "$ref": "#/$defs/vec2"
+        },
+        "cell_size_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 2
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "height": {
+          "$ref": "#/$defs/path"
+        },
+        "materials": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/material_class"
+          },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "material_map": {
+          "$ref": "#/$defs/path"
+        },
+        "color_map": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/path"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hole_map": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/path"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "origin",
+        "cell_size_m",
+        "size",
+        "height",
+        "materials",
+        "material_map",
+        "color_map",
+        "hole_map"
+      ]
+    },
+    "vegetation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "grass": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "density_map": {
+                  "$ref": "#/$defs/path"
+                },
+                "height_map": {
+                  "$ref": "#/$defs/path"
+                },
+                "color_map": {
+                  "$ref": "#/$defs/path"
+                }
+              },
+              "required": [
+                "density_map",
+                "height_map",
+                "color_map"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "grass"
+      ]
+    },
+    "road_surface": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "$ref": "#/$defs/path"
+        },
+        "columns": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "along_spacing_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "across_min_m": {
+          "type": "number"
+        },
+        "across_spacing_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "file",
+        "columns",
+        "rows",
+        "along_spacing_m",
+        "across_min_m",
+        "across_spacing_m"
+      ]
+    }
+  }
+}

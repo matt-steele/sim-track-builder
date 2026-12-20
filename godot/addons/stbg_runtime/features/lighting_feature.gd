@@ -4,6 +4,7 @@
 extends RefCounted
 
 const EngineAdapter := preload("res://addons/stbg_runtime/adapter/engine_adapter.gd")
+const PostLook := preload("res://addons/stbg_runtime/adapter/post_look.gd")
 const PackagePath := preload("res://addons/stbg_runtime/loader/package_path.gd")
 const SunPosition := preload("res://addons/stbg_runtime/loader/sun_position.gd")
 
@@ -11,11 +12,13 @@ const SunPosition := preload("res://addons/stbg_runtime/loader/sun_position.gd")
 const RIG_NAME := "Lighting"
 ## Meta key on the rig holding the latitude, so a later time change needs no manifest.
 const META_LATITUDE := "latitude_deg"
+## Meta key on the rig holding the sun's full-strength energy, so a later time change keeps it.
+const META_SUN_ENERGY := "sun_energy"
 ## Sun elevations (degrees) between which its light fades from none to full.
 const FADE_START_DEG := -2.0
 const FADE_END_DEG := 8.0
 ## Sun light energy at full strength.
-const SUN_ENERGY := 0.9
+const SUN_ENERGY := PostLook.DEFAULT_SUN_ENERGY
 ## Vertical half-size of a voxel GI box, in metres.
 const VOXEL_GI_HEIGHT_M := 100.0
 ## Dot product above which the sun is treated as straight overhead (look-at needs another up).
@@ -47,7 +50,12 @@ static func add(manifest: Dictionary, folder: String, root: Node3D, errors: Arra
 	world.environment = environment
 	rig.add_child(world)
 	# The sun, placed for the session's start time.
-	rig.add_child(EngineAdapter.make_sun())
+	var sun := EngineAdapter.make_sun()
+	rig.add_child(sun)
+	# The optional post-processing block (tone mapper, occlusion, glow, fog passes, light strength).
+	var post: Dictionary = look.get("post", {})
+	rig.set_meta(META_SUN_ENERGY, PostLook.sun_energy(post))
+	PostLook.apply(environment, sun, post)
 	root.add_child(rig)
 	set_time_of_day(rig, float(look["start_time_h"]))
 	if look["gi_mode"] == "voxelgi":
@@ -67,7 +75,7 @@ static func set_time_of_day(rig: Node3D, hour: float) -> void:
 	var up := Vector3.BACK if absf(to_sun.y) > OVERHEAD_DOT else Vector3.UP
 	sun.basis = Basis.looking_at(-to_sun, up)
 	var fade := smoothstep(FADE_START_DEG, FADE_END_DEG, position["elevation_deg"])
-	sun.light_energy = SUN_ENERGY * fade
+	sun.light_energy = float(rig.get_meta(META_SUN_ENERGY, SUN_ENERGY)) * fade
 	sun.visible = fade > 0.0
 
 

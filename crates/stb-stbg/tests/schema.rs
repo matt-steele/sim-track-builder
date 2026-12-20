@@ -4,9 +4,9 @@
 use serde_json::Value;
 use stb_stbg::manifest::{Manifest, MaterialClass};
 
-/// Reads a JSON file from the published 0.2.0 spec folder.
+/// Reads a JSON file from the published 0.3.0 spec folder.
 fn spec_json(name: &str) -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/stbg/0.2.0/");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/stbg/0.3.0/");
     let text = std::fs::read_to_string(format!("{path}{name}")).expect("spec file");
     serde_json::from_str(&text).expect("spec file is JSON")
 }

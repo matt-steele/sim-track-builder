@@ -26,6 +26,11 @@ const FRAME_HEIGHT_FACTOR := 0.5
 ## Driver eye height above the road, in metres, for the start view.
 const DRIVER_EYE_HEIGHT_M := 1.2
 
+## Warm-up turn on opening a package: the camera turns once round in this many steps, holding each
+## for the given frames, so every direction's instances, shadows and shaders are built before
+## anyone measures or looks (the start spot hitched on the first look round).
+const WARM_UP_STEPS := 8
+const WARM_UP_FRAMES_PER_STEP := 3
 ## Current fly speed in metres per second.
 var speed := START_SPEED
 ## Heading and tilt in radians, kept apart so look never accumulates roll.
@@ -105,6 +110,30 @@ func place_at_driver(road_point: Vector3, forward: Vector3) -> void:
 		yaw = atan2(-flat.x, -flat.z)
 	pitch = 0.0
 	basis = Basis.from_euler(Vector3(pitch, yaw, 0.0))
+
+
+## The headings (radians) of a warm-up turn: `steps` evenly spaced round from `start_yaw`.
+static func warm_up_headings(start_yaw: float, steps: int) -> PackedFloat32Array:
+	var headings := PackedFloat32Array()
+	for i in steps:
+		headings.append(start_yaw + TAU * float(i) / float(steps))
+	return headings
+
+
+## Turns once round on the spot, holding each heading for a few frames, then restores the view.
+## Call it with `await` once a package is placed. Does nothing outside the scene tree.
+func warm_up() -> void:
+	if not is_inside_tree():
+		return
+	var start_yaw := yaw
+	var start_basis := basis
+	# One heading per step; the frames in between let the renderer build what that view needs.
+	for heading in warm_up_headings(start_yaw, WARM_UP_STEPS):
+		basis = Basis.from_euler(Vector3(pitch, heading, 0.0))
+		for _frame in WARM_UP_FRAMES_PER_STEP:
+			await get_tree().process_frame
+	yaw = start_yaw
+	basis = start_basis
 
 
 ## Held keys as a move vector: x right, y up, z back.

@@ -1,4 +1,4 @@
-//! The rules a JSON Schema cannot express (docs/stbg/0.2.0/FORMAT.md): versions,
+//! The rules a JSON Schema cannot express (docs/stbg/0.3.0/FORMAT.md): versions,
 //! cross-references, files, chunk origins and bounds, the extent limit, lap distances and
 //! binary headers. Each part returns findings; none stops at the first problem.
 

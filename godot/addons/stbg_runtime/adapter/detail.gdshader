@@ -1,0 +1,57 @@
+// Detail shader for a manifest material with a detail map (env-1): the road and the land.
+// As AC's multilayer shader does, the base colour is sampled at the mesh UV and multiplied by
+// a detail colour sampled at world X and Z, `detail_scale` repeats per metre, so asphalt
+// grain stays the same size however long the road is. The detail normal map tiles over the UV.
+shader_type spatial;
+render_mode diffuse_burley;
+
+uniform sampler2D albedo_map : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D detail_map : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D detail_normal_map : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 tint : source_color = vec4(1.0);
+uniform float detail_scale = 0.1;
+uniform float detail_magic = 1.0;
+uniform float detail_normal_scale = 1.0;
+uniform float use_detail_normal = 0.0;
+// Brightest believable surface colour (luminance, linear): asphalt reflects 5 to 20 %, so a
+// bleached road is scaled down to this and darker pixels are left alone.
+uniform float albedo_ceiling : hint_range(0.05, 1.0) = 0.3;
+// The polished road keeps its painted lines in the base colour's alpha (1 = paint drawn as it
+// is, 0 = asphalt colour times the detail), as AC's multilayer road shader reads it.
+uniform float alpha_is_paint = 0.0;
+// Brightest paint (linear): fresh white line paint reflects about 70 %.
+uniform float paint_ceiling : hint_range(0.05, 1.0) = 0.7;
+// How far the detail colour is pulled to grey: the road's asphalt map is pinkish and would tint the lines and the road.
+uniform float detail_desaturate : hint_range(0.0, 1.0) = 0.8;
+// Warm bias on the unpainted road: blue sky ambient on neutral dark asphalt reads purple, so the
+// albedo leans a little warm to land on grey. Also a low specular, so the sky does not reflect
+// as a blue strip along the road edge at a grazing angle.
+uniform vec3 warm_bias = vec3(1.05, 1.0, 0.92);
+uniform float specular_value : hint_range(0.0, 1.0) = 0.08;
+uniform float roughness_value : hint_range(0.0, 1.0) = 0.9;
+
+varying vec3 world_position;
+
+void vertex() {
+	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec4 sampled = texture(albedo_map, UV);
+	vec3 base = sampled.rgb * tint.rgb;
+	vec3 detail = texture(detail_map, world_position.xz * detail_scale).rgb;
+	detail = mix(detail, vec3(dot(detail, vec3(0.2126, 0.7152, 0.0722))), detail_desaturate);
+	vec3 colour = base * detail * detail_magic;
+	float luminance = dot(colour, vec3(0.2126, 0.7152, 0.0722));
+	vec3 asphalt = colour * min(1.0, albedo_ceiling / max(luminance, 0.0001));
+	// Paint, where the alpha says so, shows its own colour with the asphalt grain through it.
+	float paint_luminance = dot(base, vec3(0.2126, 0.7152, 0.0722));
+	vec3 paint = base * min(1.0, paint_ceiling / max(paint_luminance, 0.0001)) * mix(1.0, detail.g * 2.0, 0.3);
+	vec3 warmed = mix(vec3(1.0), warm_bias, alpha_is_paint);
+	ALBEDO = mix(asphalt * warmed, paint, sampled.a * alpha_is_paint);
+	SPECULAR = specular_value;
+	ROUGHNESS = roughness_value;
+	if (use_detail_normal > 0.5) {
+		NORMAL_MAP = texture(detail_normal_map, UV * detail_normal_scale).rgb;
+	}
+}

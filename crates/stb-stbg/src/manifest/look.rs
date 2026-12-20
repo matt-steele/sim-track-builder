@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::MaterialClass;
+use super::{Foliage, Ground, MaterialClass, PostLook, Water};
 
 /// Lighting and look (STBG-FR-18). Time of day is dynamic (STBG-3 item 1).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -22,6 +22,18 @@ pub struct Lighting {
     pub exposure_ev: f64,
     /// Global illumination method.
     pub gi_mode: GiMode,
+    /// Post-processing and light strength, when the package sets them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub post: Option<PostLook>,
+    /// Open water (a coast or lagoon), when the package has some.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub water: Option<Water>,
+    /// Ground-shader overrides (tint, horizon colour, strata), when the package sets them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ground: Option<Ground>,
+    /// Leaf-card shader overrides (tint, translucency), when the package sets them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub foliage: Option<Foliage>,
 }
 
 /// How the sky is drawn.

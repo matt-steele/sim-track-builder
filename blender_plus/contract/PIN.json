@@ -1,9 +1,9 @@
 {
   "schema": "stb-intermediate",
-  "version": "0.1.4",
-  "path": "../../docs/schema/stb-intermediate/0.1.4/schema.json",
-  "sha256": "64491d3e7d5648e413cc47f7737a340e8aab10cf983a168101f7507dcf2849f8",
+  "version": "0.1.5",
+  "path": "../../docs/schema/stb-intermediate/0.1.5/schema.json",
+  "sha256": "5e53d7a13fe50673616b2eb92eabef962595780a63c8f8d598d6fc231a27b661",
   "status": "published",
-  "origin": "The single copy at docs/schema/stb-intermediate/0.1.4/schema.json in this repository (path is relative to this folder); the byte copy that lived here was removed in TP-140.",
+  "origin": "The single copy at docs/schema/stb-intermediate/0.1.5/schema.json in this repository (path is relative to this folder).",
   "fixturesBuiltFrom": "c99bce9 (the .stbtrack sources and AC export zips); b20bb1b (the intermediate JSONs, re-exported with racingLine)"
 }

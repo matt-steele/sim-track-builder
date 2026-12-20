@@ -145,3 +145,55 @@ func test_add_instances_to_terrain3d_declines_without_the_extension() -> void:
 	var plain := Node3D.new()
 	check(not Adapter.add_instances_to_terrain3d(plain, "s", meshes, ends, none), "no extension")
 	plain.free()
+
+
+func test_make_material_draws_alpha_cut_cards_with_the_foliage_shader() -> void:
+	var texture := PlaceholderTexture2D.new()
+	for material_class in ["foliage", "generic"]:
+		var params := {"alpha_cutoff": 0.5} if material_class == "generic" else {}
+		var material := Adapter.make_material(material_class, {"albedo": texture}, params)
+		check(material is ShaderMaterial, "%s card uses the foliage shader" % material_class)
+	check(Adapter.make_material("generic", {"albedo": texture}, {}) is StandardMaterial3D, "plain material stays standard")
+	check(Adapter.make_material("foliage", {}, {}) is StandardMaterial3D, "no colour map stays standard")
+
+
+func test_make_material_with_detail_uses_the_detail_shader() -> void:
+	var texture := ImageTexture.create_from_image(Image.create(2, 2, false, Image.FORMAT_RGBA8))
+	var maps := {"albedo": texture, "detail_albedo": texture, "detail_normal": texture}
+	var params := {"detail_scale": 0.1, "detail_magic": 1.2, "detail_normal_scale": 256.0, "roughness": 0.8}
+	var material := Adapter.make_material("asphalt", maps, params) as ShaderMaterial
+	check(material != null and material.shader.resource_path == Adapter.DETAIL_SHADER_PATH, "detail shader")
+	check(is_equal_approx(material.get_shader_parameter("detail_scale"), 0.1), "scale")
+	check(is_equal_approx(material.get_shader_parameter("detail_normal_scale"), 256.0), "normal scale")
+	check(is_equal_approx(material.get_shader_parameter("use_detail_normal"), 1.0), "normal on")
+	check(Adapter.make_material("asphalt", {"detail_albedo": texture}, {}) is StandardMaterial3D, "no scale keeps the standard material")
+	check(material.get_shader_parameter("albedo_ceiling") == null, "ceiling keeps the shader default")
+	params["albedo_ceiling"] = 0.2
+	var capped := Adapter.make_material("asphalt", maps, params) as ShaderMaterial
+	check(is_equal_approx(capped.get_shader_parameter("albedo_ceiling"), 0.2), "ceiling override")
+
+
+func test_asphalt_texture_is_darkened_by_its_class_gain() -> void:
+	var texture := ImageTexture.create_from_image(Image.create(2, 2, false, Image.FORMAT_RGB8))
+	var road := Adapter.make_material("asphalt", {"albedo": texture}, {}) as StandardMaterial3D
+	check(road.albedo_color.r < 1.0, "asphalt darkened")
+	var grass := Adapter.make_material("grass", {"albedo": texture}, {}) as StandardMaterial3D
+	check(is_equal_approx(grass.albedo_color.r, 1.0), "grass untouched")
+
+
+func test_decal_material_blends_and_does_not_write_depth() -> void:
+	var texture := ImageTexture.create_from_image(Image.create(2, 2, false, Image.FORMAT_RGBA8))
+	var decal := Adapter.make_decal_material({"albedo": texture, "normal": texture}, {"roughness": 0.5})
+	check(decal.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA, "blended")
+	check(decal.depth_draw_mode == BaseMaterial3D.DEPTH_DRAW_DISABLED, "no depth write")
+	check(decal.render_priority == Adapter.DECAL_RENDER_PRIORITY and decal.normal_enabled, "priority and normal")
+
+
+func test_asphalt_detail_material_reads_paint_from_alpha_other_classes_do_not() -> void:
+	var texture := ImageTexture.create_from_image(Image.create(2, 2, false, Image.FORMAT_RGBA8))
+	var maps := {"albedo": texture, "detail_albedo": texture}
+	var params := {"detail_scale": 0.25}
+	var road := Adapter.make_material("asphalt", maps, params) as ShaderMaterial
+	var land := Adapter.make_material("terrain", maps, params) as ShaderMaterial
+	check(is_equal_approx(road.get_shader_parameter("alpha_is_paint"), 1.0), "road paints")
+	check(is_equal_approx(land.get_shader_parameter("alpha_is_paint"), 0.0), "land does not")

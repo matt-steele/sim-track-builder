@@ -28,7 +28,7 @@ use numbers::{DISTANCE_DIGITS, round};
 /// The schema's name, written in `schema.name`.
 pub const SCHEMA_NAME: &str = "stb-intermediate";
 /// The schema version the document follows, `schema.version`.
-pub const SCHEMA_VERSION: &str = "0.1.4";
+pub const SCHEMA_VERSION: &str = "0.1.5";
 /// What the document calls its generator.
 pub const GENERATOR_NAME: &str = "sim-track-builder stb-core";
 /// Where the surfaces file is inside the AC folder.
@@ -101,6 +101,10 @@ pub fn intermediate(
     // Step 6: the pit lane only when the track has one.
     if let Some(pit) = ground::pit_lane(editor, detail, &markers::pit_boxes(&kn5)) {
         document["pitLane"] = pit;
+    }
+    // Step 7: the environment's look settings only when the track file carries them.
+    if let Some(look) = ground::look(editor) {
+        document["look"] = look;
     }
     Ok(Intermediate {
         document,

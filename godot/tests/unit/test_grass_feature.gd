@@ -10,7 +10,7 @@ const SCRATCH := "user://stbg_grass_test"
 
 ## The grass fixture's manifest, written to disk.
 func _manifest() -> Dictionary:
-	var path := Builder.docs_root().path_join("0.2.0").path_join(Builder.EXAMPLE_FILE)
+	var path := Builder.docs_root().path_join("0.3.0").path_join(Builder.EXAMPLE_FILE)
 	var manifest := Builder.with_grass(JSON.parse_string(FileAccess.get_file_as_string(path)))
 	Builder.write_package(manifest, SCRATCH)
 	return manifest
@@ -79,3 +79,13 @@ func test_add_reports_missing_and_mismatched_maps() -> void:
 	check(not errors.is_empty(), "size mismatch named")
 	root.free()
 	Builder.remove_tree(SCRATCH)
+
+
+func test_add_with_a_grass_block_missing_its_maps_does_nothing_quietly() -> void:
+	var manifest := _manifest()
+	manifest["vegetation"]["grass"].erase("density_map")
+	var root := Node3D.new()
+	var errors: Array[String] = []
+	check(Feature.add(manifest, SCRATCH, root, WorldOrigin.at([0, 0, 0]), errors)["instances"] == 0, "no instances")
+	check(errors.is_empty() and root.get_child_count() == 0, "no errors, nothing added")
+	root.free()

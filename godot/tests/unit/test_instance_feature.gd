@@ -9,7 +9,7 @@ const SCRATCH := "user://stbg_instances_test"
 
 ## The richer fixture on disk and a chunk node map.
 func _setup() -> Dictionary:
-	var path := Builder.docs_root().path_join("0.2.0").path_join(Builder.EXAMPLE_FILE)
+	var path := Builder.docs_root().path_join("0.3.0").path_join(Builder.EXAMPLE_FILE)
 	var manifest := Builder.with_instances(JSON.parse_string(FileAccess.get_file_as_string(path)))
 	Builder.write_package(manifest, SCRATCH)
 	return {"manifest": manifest, "chunks": {"x0_z0": Node3D.new()}}
@@ -22,11 +22,11 @@ func test_add_all_draws_each_set_with_a_multimesh() -> void:
 	check(errors.is_empty() and drawn == 3, "drawn %d errors %s" % [drawn, errors])
 	var node: MultiMeshInstance3D = setup["chunks"]["x0_z0"].get_node("rock")
 	check(node.multimesh.instance_count == 3, "instance count")
-	# The fixture set has two levels: the best ends where the second begins, both cast shadows.
+	# The fixture set has two levels: the best ends where the second begins; its rock is small, so neither casts shadows.
 	var lower: MultiMeshInstance3D = setup["chunks"]["x0_z0"].get_node("rock_lod1")
 	check_near(node.visibility_range_end, 50.0, "best ends at the group distance")
 	check_near(lower.visibility_range_begin, 50.0, "lower begins there")
-	check(lower.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "lower level casts shadows")
+	check(lower.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "a small plant casts no shadow")
 	setup["chunks"]["x0_z0"].free()
 	Builder.remove_tree(SCRATCH)
 
@@ -67,3 +67,34 @@ func test_terrain3d_is_not_used_without_the_extension() -> void:
 	terrain.free()
 	setup["chunks"]["x0_z0"].free()
 	Builder.remove_tree(SCRATCH)
+
+
+func test_far_cull_distance_ends_the_last_level() -> void:
+	var setup := _setup()
+	setup["manifest"]["lighting"]["post"] = {"instance_cull_m": 250.0}
+	var errors: Array[String] = []
+	Feature.add_all(setup["manifest"], SCRATCH, setup["chunks"], errors)
+	var lower: MultiMeshInstance3D = setup["chunks"]["x0_z0"].get_node("rock_lod1")
+	check(is_equal_approx(lower.visibility_range_end, 250.0), "last level culled at the distance")
+	setup["chunks"]["x0_z0"].free()
+
+
+func test_apply_materials_puts_the_named_material_on_each_surface() -> void:
+	var mesh := BoxMesh.new()
+	var source := StandardMaterial3D.new()
+	source.resource_name = "scatter_tree"
+	mesh.material = source
+	var built := StandardMaterial3D.new()
+	Feature.apply_materials(mesh, {"scatter_tree": "trees"}, {"trees": built})
+	check(mesh.surface_get_material(0) == built, "built material applied")
+	Feature.apply_materials(mesh, {"scatter_tree": "missing"}, {"trees": StandardMaterial3D.new()})
+	check(mesh.surface_get_material(0) == built, "unknown id keeps the material")
+
+
+func test_casts_shadow_only_for_tall_meshes() -> void:
+	var tall := BoxMesh.new()
+	tall.size = Vector3(1, Feature.SHADOW_MIN_HEIGHT_M, 1)
+	var small := BoxMesh.new()
+	small.size = Vector3(1, Feature.SHADOW_MIN_HEIGHT_M * 0.5, 1)
+	check(Feature.casts_shadow(tall), "a tall mesh casts shadows")
+	check(not Feature.casts_shadow(small), "a small plant does not")

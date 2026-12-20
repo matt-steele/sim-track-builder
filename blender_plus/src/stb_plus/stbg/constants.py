@@ -83,12 +83,19 @@ MATERIAL_CLASS_WORDS = (
 )
 """(word in a material's name, material class), first match wins."""
 GENERIC_CLASS = "generic"
+GROUND_NAME_WORDS = ("horizon",)
+"""Material names that draw with the runtime's ground shader (strata, de-tiling, haze fade)."""
+GROUND_SHADER_PARAMS = {"tile_m": 8.0, "far_tile_m": 70.0}
+"""Parameters that switch the ground shader on: metres one texture tile covers, near and far."""
 """Material class when no word matches."""
 SAMPLER_SLOTS = {
     "txDiffuse": "albedo",
     "txNormal": "normal",
     "txDetail": "detail_albedo",
     "txNormalDetail": "detail_normal",
+    # Multilayer road and land materials keep their grain in the R layer and its normal map.
+    "txDetailR": "detail_albedo",
+    "txDetailNM": "detail_normal",
 }
 """kn5 sampler name to manifest map slot; other samplers have no intent slot yet."""
 DEFAULT_ROUGHNESS = 1.0
