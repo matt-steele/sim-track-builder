@@ -167,3 +167,7 @@ func test_make_material_with_detail_uses_the_detail_shader() -> void:
 	check(is_equal_approx(material.get_shader_parameter("detail_normal_scale"), 256.0), "normal scale")
 	check(is_equal_approx(material.get_shader_parameter("use_detail_normal"), 1.0), "normal on")
 	check(Adapter.make_material("asphalt", {"detail_albedo": texture}, {}) is StandardMaterial3D, "no scale keeps the standard material")
+	check(material.get_shader_parameter("albedo_ceiling") == null, "ceiling keeps the shader default")
+	params["albedo_ceiling"] = 0.2
+	var capped := Adapter.make_material("asphalt", maps, params) as ShaderMaterial
+	check(is_equal_approx(capped.get_shader_parameter("albedo_ceiling"), 0.2), "ceiling override")
