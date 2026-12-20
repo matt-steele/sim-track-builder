@@ -124,6 +124,13 @@ def test_material_class_follows_the_name() -> None:
     assert material_class("mystery") == "generic"
 
 
+def test_horizon_materials_carry_the_ground_shader_tiling() -> None:
+    """A far-hill material gets the tile sizes that select the runtime's ground shader."""
+    far = Material("polish_horizon", "ksPerPixel", 0, False, 0, {}, {})
+    assert material_params(far)["tile_m"] > 0.0
+    assert "tile_m" not in material_params(_material(ksSpecular=0.1))
+
+
 def test_material_params_carry_roughness_emission_and_cutoff() -> None:
     """Roughness is 1 minus specular; emission and cutoff appear only when used."""
     assert material_params(_material(ksSpecular=0.25)) == {"roughness": 0.75}
