@@ -1,5 +1,5 @@
 """Layers one version's hand-authored content onto the editor-saved base layout.
-Usage: build_version.py <base.stbtrack> <out.stbtrack> [version]"""
+Usage: build_version.py <base.stbtrack> <out.stbtrack> [look.json]"""
 import json, sys
 
 base, out = sys.argv[1], sys.argv[2]
@@ -23,5 +23,9 @@ sc["sectorLines"] = [{"id": "s1", "at": {"element": els[5]["id"], "fraction": 0.
 NAMES = ["Palm Bend", "Mangrove Esses", "Monsoon Hairpin", "Lagoon Sweep", "Hornbill Turn", "Rain Tree Chicane",
          "Frangipani Corner", "Last Light"]
 sc["cornerNames"] = {cid: NAMES[i % len(NAMES)] for i, cid in enumerate(corners)}
+# The look settings (post-processing, light strength) travel as scenario.look to the .stbg.
+LOOK = json.load(open(sys.argv[3])) if len(sys.argv) > 3 else None
+if LOOK:
+    sc["look"] = LOOK
 json.dump(doc, open(out, "w"), indent=1)
 print("wrote", out, len(sc["runoffAreas"]), "areas", len(sc["kerbs"]), "kerbs")
