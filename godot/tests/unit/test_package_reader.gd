@@ -7,9 +7,9 @@ const Builder := preload("res://tests/runtime/stbg_fixture_builder.gd")
 const SCRATCH := "user://stbg_reader_test"
 
 
-## The published 0.2.0 example manifest.
+## The published 0.3.0 example manifest.
 func _example() -> Dictionary:
-	var path := Builder.docs_root().path_join("0.2.0").path_join(Builder.EXAMPLE_FILE)
+	var path := Builder.docs_root().path_join("0.3.0").path_join(Builder.EXAMPLE_FILE)
 	return JSON.parse_string(FileAccess.get_file_as_string(path))
 
 

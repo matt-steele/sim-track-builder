@@ -10,7 +10,7 @@ const Semver := preload("res://addons/stbg_runtime/loader/semver.gd")
 const MINOR := 1
 
 
-## Returns `manifest` upgraded to `target` (a version text such as "0.2.0"), or `manifest`
+## Returns `manifest` upgraded to `target` (a version text such as "0.3.0"), or `manifest`
 ## unchanged when it is already there. The caller has checked that the major version matches
 ## and the minor version is not newer; the original dictionary is never modified.
 static func to_version(manifest: Dictionary, target: String) -> Dictionary:
@@ -31,6 +31,8 @@ static func _step_from(minor: int, manifest: Dictionary) -> Dictionary:
 	match minor:
 		1:
 			return _from_0_1(manifest)
+		2:
+			return _from_0_2(manifest)
 		_:
 			return manifest
 
@@ -38,4 +40,11 @@ static func _step_from(minor: int, manifest: Dictionary) -> Dictionary:
 ## 0.1 to 0.2 adds only the optional `road_surface` (STBG-18); a package without one keeps
 ## meaning "no road surface grid", so nothing in the manifest changes but its version.
 static func _from_0_1(manifest: Dictionary) -> Dictionary:
+	return manifest
+
+
+## 0.2 to 0.3 adds only the optional `lighting.post`, `lighting.post.water` and
+## `lighting.ground` blocks (the environment look); a package without them keeps meaning
+## "the look before the blocks existed", so nothing in the manifest changes but its version.
+static func _from_0_2(manifest: Dictionary) -> Dictionary:
 	return manifest

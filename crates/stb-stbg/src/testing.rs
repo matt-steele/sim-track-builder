@@ -7,7 +7,7 @@ use crate::road_surface::RoadGrid;
 
 /// The example manifest from the published spec, as text.
 pub fn example_json() -> String {
-    include_str!("../../../docs/stbg/0.2.0/examples/minimal.manifest.json").to_string()
+    include_str!("../../../docs/stbg/0.3.0/examples/minimal.manifest.json").to_string()
 }
 
 /// The example manifest, parsed.

@@ -9,7 +9,7 @@ const SCRATCH := "user://stbg_lighting_test"
 
 ## The example manifest with its lighting block changed by `changes`.
 func _manifest(changes: Dictionary) -> Dictionary:
-	var path := Builder.docs_root().path_join("0.2.0").path_join(Builder.EXAMPLE_FILE)
+	var path := Builder.docs_root().path_join("0.3.0").path_join(Builder.EXAMPLE_FILE)
 	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	manifest["lighting"].merge(changes, true)
 	return manifest
