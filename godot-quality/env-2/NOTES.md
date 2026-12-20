@@ -1,5 +1,13 @@
-# godot-env-2 handoff
-Preset = Dry dirt (GroundMaterial dry_dirt), per Matt. Branch overnight/env-2. Target AAA photoreal, 144fps @5120x1440 RTX5070.
-Loop: write godot-quality/env-2/vNNN/, message reviewer cmsg_012UuTZcWJZ8Ekj6SpU5ZueVAnevVjaf7AjrhxfRWHLWJF, read review/ back.
-Done: v001 baseline; v002 data tweaks (relief, sun, haze, shrub bands). Review v001: overexposed, white boxes (fixed on common), flat grey road, smeared far terrain; kerbs good; ~240 fps avg, 1% lows ~100.
-Next: v004 terrain shader needs reviewer compile check; then wire per-preset shader params through the exporter (look.* or material params); road wear builds on env-1 textures.
+# godot-env-2 handoff (Desert = GroundMaterial dry_dirt, per Matt)
+Branch overnight/env-2 (merge overnight/common often). Versions: godot-quality/env-2/vNNN/ (project files + repo). Reviewer feedback arrives via coordinator relay (reviewer can't message threads).
+Target: AAA photoreal, 144 fps @5120x1440 RTX 5070.
+## Done
+v001 Cholla Ridge dry_dirt baseline; v002 relief/sun/haze/shrub bands; v003 look.post (exposure/agx); v004 stbg_terrain.gdshader (triplanar de-tiled, strata, horizon fade; adapter/terrain_material.gd; classes terrain/dirt/sand/rock); v005 warmer grade; v006 relief 40/300/0.45 (env-4: steeper values get dropped); v007 look.fog override (lap.py+schema+test) sandy fog, aerial 0.12, ambient 1.2.
+## Findings
+- Horizon hills (345 meshes polish_horizon_*, class generic) render dark brown in software render; near-white in viewer = fog (fixed blue-grey [0.8,0.85,0.9], density haze*0.001, aerial 0.5). v007 addresses.
+- Tile edge: textured polish_terrain tile (295x276 cells) vs untextured relief: not yet fixed; horizon material is class generic (not handled by terrain shader). Idea: route class generic on role terrain/prop horizon meshes to stbg_terrain shader, or give polish_horizon class terrain in blender_plus.
+- Road near-white with speckle (env-1 owns textures), scrub/rock navy boxes (env-3), line_00 grid fps 1% low ~107 (investigate), kerbs are the best surface.
+## Cloud tooling (this box)
+Godot 4.8 /tmp/godot_dl, Blender 5.2.6 /tmp/bl, stb-export built (cargo build --release -p stb-cli). Package: stb-export blender --file X.stbtrack --out D --id N; then blender -b --factory-startup --python blender_plus/scripts/blender/build_blend.py -- --document D/N_blender/N.stb-intermediate.json --package D/N_blender/N_ac.zip --output out/x.blend --stbg (~8 min). Software render: xvfb-run godot --rendering-driver opengl3 --script (see godot-quality/SELF-CHECK-RENDER.md).
+## Next
+Wait for v007 review; fix tile-edge/generic horizon ground; terrain shader params via preset; grass/scrub shaders; fps at grid.
