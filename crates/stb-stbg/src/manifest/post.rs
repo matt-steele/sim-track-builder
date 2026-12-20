@@ -79,6 +79,9 @@ pub struct PostLook {
     /// Sun light colour, linear RGB.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sun_color: Option<[f64; 3]>,
+    /// Multiplier on the terrain ground colour, linear RGB (1,1,1 when absent).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ground_tint: Option<[f64; 3]>,
     /// Cloud cover of the runtime sky shader, 0 clear to 1 overcast (the shader's own when absent).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sky_cloud_cover: Option<f64>,
@@ -130,6 +133,7 @@ impl Default for PostLook {
             sky_horizon_color: None,
             ground_horizon_color: None,
             sun_color: None,
+            ground_tint: None,
             sky_cloud_cover: None,
             sun_disc_deg: None,
             ssao_quality: SsaoQuality::Low,

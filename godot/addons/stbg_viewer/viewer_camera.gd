@@ -30,7 +30,7 @@ const DRIVER_EYE_HEIGHT_M := 1.2
 ## for the given frames, so every direction's instances, shadows and shaders are built before
 ## anyone measures or looks (the start spot hitched on the first look round).
 const WARM_UP_STEPS := 8
-const WARM_UP_FRAMES_PER_STEP := 2
+const WARM_UP_FRAMES_PER_STEP := 3
 ## Current fly speed in metres per second.
 var speed := START_SPEED
 ## Heading and tilt in radians, kept apart so look never accumulates roll.

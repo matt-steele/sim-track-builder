@@ -53,6 +53,17 @@ static func set_waterline(material: ShaderMaterial, level_m: float) -> void:
 	material.set_shader_parameter(UNIFORM_WATER_LEVEL, level_m)
 
 
+## Multiplies the ground colour of every ground-shader material in `materials` by `tint`
+## (the preset's `lighting.post.ground_tint`), so a preset recolours terrain without new textures.
+static func apply_tint(materials: Dictionary, tint: Color) -> void:
+	for id: Variant in materials:
+		var material: Variant = materials[id]
+		if material is ShaderMaterial and material.shader != null and material.shader.resource_path == SHADER_PATH:
+			var current: Variant = material.get_shader_parameter(UNIFORM_TINT)
+			var base: Color = current if current is Color else Color.WHITE
+			material.set_shader_parameter(UNIFORM_TINT, base * tint)
+
+
 ## Names of the shader's uniforms.
 static func _uniform_names() -> Dictionary:
 	var names := {}
