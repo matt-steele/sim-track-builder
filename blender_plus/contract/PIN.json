@@ -2,7 +2,7 @@
   "schema": "stb-intermediate",
   "version": "0.1.5",
   "path": "../../docs/schema/stb-intermediate/0.1.5/schema.json",
-  "sha256": "501862f19fbaf1a60a26daaf73156f9a8765dc10e1fd077badc59593029ae17a",
+  "sha256": "2565a1633d369858c083a94a3eb7cc6092d74f7b55f4d77b91ed0f04049af0ee",
   "status": "published",
   "origin": "The single copy at docs/schema/stb-intermediate/0.1.5/schema.json in this repository (path is relative to this folder).",
   "fixturesBuiltFrom": "c99bce9 (the .stbtrack sources and AC export zips); b20bb1b (the intermediate JSONs, re-exported with racingLine)"
