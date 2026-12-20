@@ -71,6 +71,7 @@ const TrackMaterials := preload("res://ui/preview3d/track_materials.gd")
 const Relief := preload("res://ui/preview3d/relief.gd")
 const PreviewOptions := preload("res://ui/preview3d/preview_options.gd")
 const LandMarkers := preload("res://ui/preview3d/land_markers.gd")
+const FieldOverlay := preload("res://ui/preview3d/field_overlay.gd")
 const StructureTool := preload("res://ui/preview3d/structure_tool.gd")
 const TreeLayer := preload("res://ui/preview3d/tree_layer.gd")
 const DriveMode := preload("res://ui/preview3d/drive_mode.gd")
@@ -104,6 +105,8 @@ var controls: RefCounted = OrbitControls.new(orbit)
 var knobs: Node3D = ElevationKnobs.new()
 var areas: Node3D = AreaLayer.new()
 var land_markers: Node3D = LandMarkers.new()
+## The terrain field overlay (wetness or sun), hidden until chosen in the options row.
+var field_overlay: MeshInstance3D = FieldOverlay.new()
 var viewport := SubViewport.new()
 var camera := Camera3D.new()
 ## One MeshInstance3D per terrain tile, row by row, and the road strip.
@@ -205,6 +208,7 @@ func _init() -> void:
 	knobs.visible = false
 	world.add_child(knobs)
 	world.add_child(areas)
+	world.add_child(field_overlay)
 	world.add_child(land_markers)
 	structure_tool.picked.connect(structure_picked.emit)
 	structure_tool.moved.connect(structure_moved.emit)
@@ -221,6 +225,7 @@ func _init() -> void:
 	add_child(_hint)
 	options.relief_changed.connect(set_relief)
 	options.exaggeration_changed.connect(set_exaggeration)
+	options.field_overlay_changed.connect(set_field_overlay)
 	controls.ground_at = _ground_under
 	add_child(options)
 	_add_sky_card()
@@ -297,6 +302,7 @@ func rebuild() -> String:
 	trees.sync(preview)
 	_sync_knobs()
 	_sync_areas()
+	field_overlay.show_kind(_session, field_overlay.kind)
 	_sync_land_markers()
 	_refresh_drive()
 	if first:
@@ -419,6 +425,12 @@ func _refresh_ground_material() -> void:
 	_land_material = null
 	for tile in tiles:
 		tile.material_override = _ground_material()
+
+
+## Shows terrain field overlay `kind` (a name from TrackSession.terrain_field_kinds(), or "" for
+## none) over the ground. Returns "" or the reason it could not be drawn.
+func set_field_overlay(kind: String) -> String:
+	return field_overlay.show_kind(_session, kind)
 
 
 ## Stretches heights by `factor` (1 is true height) for a clearer look at hills; the

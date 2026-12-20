@@ -38,6 +38,7 @@ pub mod site_photo;
 pub mod sky;
 pub mod surface;
 pub mod terrain;
+pub mod terrain_fields;
 pub mod terrain_fit;
 pub mod texture;
 pub mod timing;
