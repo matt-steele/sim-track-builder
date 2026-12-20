@@ -5,6 +5,7 @@
 
 mod content;
 mod foliage;
+mod ground;
 mod lap;
 mod look;
 mod post;
@@ -15,9 +16,10 @@ pub use content::{
     InstanceSet, LodGroup, MapSlot, Material, MaterialClass, Mesh, MeshRole, Param, Surface,
 };
 pub use foliage::{Foliage, FoliageMaterial};
+pub use ground::Ground;
 pub use lap::{Camera, Gate, GateKind, LineSample, RacingLine, Spawn, SpawnKind, Timing};
 pub use look::{Fog, GiMode, Grass, Lighting, Sky, SkyKind, Terrain, Vegetation};
-pub use post::{Ground, PostLook, SsaoQuality, Tonemap, Water};
+pub use post::{PostLook, SsaoQuality, Tonemap, Water};
 pub use road::RoadSurface;
 pub use world::{Chunk, Generator, Track, World};
 

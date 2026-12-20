@@ -1,8 +1,11 @@
-// Terrain shader for the .stbg runtime (env-2 Desert): world-space triplanar ground texture
-// with no repeating tiles (a near and a far scale blended by distance), rock strata on steep
-// ground, and a soft fade to the haze colour at the horizon. No UVs or tangents needed.
+// Terrain shader for the .stbg runtime: world-space triplanar ground texture with no repeating
+// tiles (a near and a far scale blended by distance), rock strata on steep ground, procedural
+// relief that bends the normal (bumps, gullies, strata ledges), scrub speckle for far hills, and
+// a soft fade to the haze colour at the horizon. No UVs or tangents needed.
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+
+#include "res://addons/stbg_runtime/adapter/terrain_relief.gdshaderinc"
 
 // Ground texture (the manifest's albedo for the class) and its tint.
 uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -16,6 +19,10 @@ uniform float detail_fade_end_m = 160.0;
 // Rock on steep ground: slope (1 - normal.y) where it starts and is complete.
 uniform float rock_slope_start = 0.22;
 uniform float rock_slope_end = 0.5;
+// How much noise moves the rock edge (in slope units), and the noise cell in metres: more breakup
+// brings rock outcrops onto moderate slopes and grounds them into soil on steep ones.
+uniform float rock_breakup = 0.12;
+uniform float rock_breakup_m = 9.0;
 // Strata: vertical period of one band in metres, how strongly bands tint, and the two rock colours.
 uniform float strata_period_m = 1.8;
 uniform float strata_strength = 0.6;
@@ -54,6 +61,27 @@ uniform float grain_cell_m = 0.012;
 uniform float grain_contrast = 0.7;
 uniform float patch_m = 0.8;
 uniform float patch_contrast = 0.45;
+
+// Tile repeat breaker: 1 samples each tile twice at noise-picked offsets so no repeat shows from
+// altitude (one more texture read per plane); 0 keeps the single read.
+uniform float untile = 0.0;
+// Relief (0 leaves the normal as it was): how far the procedural bumps lean the normal, the finest
+// bump cell in metres (three coarser octaves at 4x steps), the share of downhill gullies on slopes,
+// and how much the relief darkens hollows and lightens crests in the colour.
+uniform float relief_strength : hint_range(0.0, 2.0) = 0.0;
+uniform float relief_cell_m = 0.5;
+uniform float relief_gully : hint_range(0.0, 2.0) = 0.6;
+uniform float relief_shade : hint_range(0.0, 1.0) = 0.25;
+// Strata ledges on rock (0 off): how far the ledges lean the normal. Bands show at the strata
+// period and two coarser periods, so far cliffs keep their layering.
+uniform float strata_relief : hint_range(0.0, 3.0) = 0.0;
+// Scrub speckle for far hills (0 off): share of cells with a dark plant dot, cell size in metres,
+// the dot colour, and the distance over which the dots fade in (where scattered plants thin out).
+uniform float speckle_density : hint_range(0.0, 1.0) = 0.0;
+uniform float speckle_cell_m = 4.0;
+uniform vec4 speckle_colour : source_color = vec4(0.22, 0.2, 0.12, 1.0);
+uniform float speckle_start_m = 40.0;
+uniform float speckle_full_m = 90.0;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -97,6 +125,14 @@ const float WARP_SCALE = 0.37;
 const float REPEAT_BREAK_TILES = 2.3;
 const float REPEAT_BREAK_STRENGTH = 0.3;
 
+// Triplanar planes under this weight are not sampled.
+const float PLANE_MIN_WEIGHT = 0.02;
+
+// One read of the ground texture at `uv`, with the repeat breaker when it is on.
+vec3 plane_sample(vec2 uv) {
+	return untile > 0.5 ? untiled_sample(albedo_tex, uv) : texture(albedo_tex, uv).rgb;
+}
+
 // Triplanar sample of the ground texture at a tile size, blended by the normal. The texture
 // coordinates are rotated by `angle` and warped by low-frequency noise so no grid shows from altitude.
 vec3 triplanar(vec3 p, vec3 n, float size_m, float angle, float warp_tiles) {
@@ -109,10 +145,76 @@ vec3 triplanar(vec3 p, vec3 n, float size_m, float angle, float warp_tiles) {
 		vec2 warp = vec2(value_noise(p.xz * WARP_SCALE / size_m), value_noise(p.xz * WARP_SCALE / size_m + 17.3)) - 0.5;
 		off = warp * warp_tiles * 2.0;
 	}
-	vec3 x = texture(albedo_tex, rot * (p.zy / size_m) + off).rgb;
-	vec3 y = texture(albedo_tex, rot * (p.xz / size_m) + off).rgb;
-	vec3 z = texture(albedo_tex, rot * (p.xy / size_m) + off).rgb;
-	return x * w.x + y * w.y + z * w.z;
+	// Planes with a negligible weight are skipped: on open ground only the top plane is read.
+	vec3 sum = vec3(0.0);
+	float total = 0.0;
+	if (w.x > PLANE_MIN_WEIGHT) { sum += plane_sample(rot * (p.zy / size_m) + off) * w.x; total += w.x; }
+	if (w.y > PLANE_MIN_WEIGHT) { sum += plane_sample(rot * (p.xz / size_m) + off) * w.y; total += w.y; }
+	if (w.z > PLANE_MIN_WEIGHT) { sum += plane_sample(rot * (p.xy / size_m) + off) * w.z; total += w.z; }
+	return sum / max(total, 0.0001);
+}
+
+// Strata band periods: the base period and two coarser ones (in base periods), and each one's weight
+// in the band colour. Coarse bands carry the layering on far cliffs once fine ones are sub-pixel.
+const float STRATA_COARSE_1 = 4.0;
+const float STRATA_COARSE_2 = 14.0;
+const vec3 STRATA_WEIGHTS = vec3(0.5, 0.3, 0.2);
+// Height warp of the bands, in base periods, and its horizontal cell in metres.
+const float STRATA_WARP_PERIODS = 1.0;
+const float STRATA_WARP_CELL_M = 23.0;
+
+// Rock strata at `p`: returns (band colour mix in [0, 1], world gradient of the ledge relief).
+// `footprint` is the pixel size in metres; bands finer than a pixel fade to their mean.
+vec4 rock_strata(vec3 p, float footprint) {
+	// Bands follow height, warped by a slow noise so they bend and dip like real beds.
+	vec3 warp = relief_noised(p.xz / STRATA_WARP_CELL_M);
+	float warp_m = (warp.x - 0.5) * 2.0 * STRATA_WARP_PERIODS * strata_period_m;
+	vec3 dwarp = vec3(warp.y, 0.0, warp.z) * 2.0 * STRATA_WARP_PERIODS * strata_period_m / STRATA_WARP_CELL_M;
+	float y = p.y + warp_m;
+	vec3 dy = vec3(0.0, 1.0, 0.0) + dwarp;
+	vec3 periods = strata_period_m * vec3(1.0, STRATA_COARSE_1, STRATA_COARSE_2);
+	float band = 0.5;
+	vec3 grad = vec3(0.0);
+	for (int k = 0; k < 3; k++) {
+		float fade = relief_octave_fade(footprint, periods[k] * 0.5);
+		if (fade <= 0.0) {
+			continue;
+		}
+		float t = y / periods[k];
+		// Colour: each layer its own shade, smooth across layer boundaries.
+		band += (value_noise(vec2(t, 0.5 + float(k) * 9.1)) - 0.5) * 2.0 * STRATA_WEIGHTS[k] * fade;
+		grad += strata_ledge(t, dy / periods[k], periods[k]).yzw * fade;
+	}
+	return vec4(clamp(band, 0.0, 1.0), grad);
+}
+
+// The second scrub layer: its cell against the first, and its rotation (about 37 degrees).
+const float SPECKLE_LAYER_SCALE = 1.43;
+const mat2 SPECKLE_ROTATION = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+
+// Relief shading: the height (in finest cells) at which hollows and crests take the full shade. The
+// averaged relief height is dominated by its coarsest octaves, so this is a few coarse cells' worth.
+const float RELIEF_SHADE_RANGE = 8.0;
+
+// Ground relief at `p` with normal `n`: bumps on the top plane, bumps and downhill gullies on the
+// side planes, blended like the triplanar texture. Returns (height in metres, world gradient).
+vec4 ground_relief(vec3 p, vec3 n, float footprint) {
+	vec3 w = pow(abs(n), vec3(3.0));
+	w /= (w.x + w.y + w.z + 0.0001);
+	vec4 sum = vec4(0.0);
+	if (w.y > PLANE_MIN_WEIGHT) {
+		vec3 r = relief_plane(p.xz, relief_cell_m, footprint, 0.0);
+		sum += vec4(r.x, r.y, 0.0, r.z) * w.y;
+	}
+	if (w.x > PLANE_MIN_WEIGHT) {
+		vec3 r = relief_plane(p.zy, relief_cell_m, footprint, relief_gully);
+		sum += vec4(r.x, 0.0, r.z, r.y) * w.x;
+	}
+	if (w.z > PLANE_MIN_WEIGHT) {
+		vec3 r = relief_plane(p.xy, relief_cell_m, footprint, relief_gully);
+		sum += vec4(r.x, r.y, r.z, 0.0) * w.z;
+	}
+	return sum;
 }
 
 void vertex() {
@@ -143,17 +245,46 @@ void fragment() {
 	}
 	// Rock strata on steep ground: bands in height, warped by noise so they are not ruler-straight.
 	float slope = 1.0 - n.y;
-	float rock = smoothstep(rock_slope_start, rock_slope_end, slope + (value_noise(world_pos.xz / 9.0) - 0.5) * 0.12);
+	float breakup = value_noise(world_pos.xz / rock_breakup_m) * 0.7 + value_noise(world_pos.xz / (rock_breakup_m * 0.27)) * 0.3;
+	float rock = smoothstep(rock_slope_start, rock_slope_end, slope + (breakup - 0.5) * 2.0 * rock_breakup);
 	// Strata detail (banding and fine grain) only where rock shows and the ground is near enough to see it;
 	// far rock takes the mean colour, which saves four noise calls per pixel over most of the aerial view.
 	vec3 rock_col = mix(rock_colour_a.rgb, rock_colour_b.rgb, 0.5);
-	if (rock > 0.001 && far_mix < 1.0) {
-		float warp = (value_noise(world_pos.xz / 23.0) - 0.5) * 2.0 * strata_period_m;
-		float band = value_noise(vec2((world_pos.y + warp) / strata_period_m, 0.5 + floor(world_pos.y / (strata_period_m * 4.0))));
-		float fine = value_noise(world_pos.xz * 1.7 + world_pos.y * 3.1);
-		rock_col = mix(rock_colour_a.rgb, rock_colour_b.rgb, band) * mix(1.0, 0.8 + 0.4 * fine, strata_strength);
+	float footprint = length(fwidth(world_pos));
+	vec3 relief_grad = vec3(0.0);
+	float relief_h = 0.0;
+	if (rock > 0.001) {
+		vec4 strata = rock_strata(world_pos, footprint);
+		rock_col = mix(rock_colour_a.rgb, rock_colour_b.rgb, strata.x);
+		// Fine grain only where it is larger than a pixel.
+		if (far_mix < 1.0) {
+			float fine = value_noise(world_pos.xz * 1.7 + world_pos.y * 3.1);
+			rock_col *= mix(1.0, 0.8 + 0.4 * fine, strata_strength * (1.0 - far_mix));
+		}
+		relief_grad += vec3(strata.yzw) * rock * strata_relief;
 	}
 	vec3 col = mix(ground, rock_col, rock);
+	// Relief: bumps everywhere, gullies on slopes, plus the strata ledges gathered above.
+	if (relief_strength > 0.0) {
+		vec4 relief = ground_relief(world_pos, n, footprint);
+		relief_h = relief.x;
+		relief_grad += relief.yzw * relief_strength;
+		// Hollows a little darker and crests a little lighter, so relief still reads in flat light.
+		col *= 1.0 + clamp(relief_h / (relief_cell_m * RELIEF_SHADE_RANGE), -1.0, 1.0) * relief_shade;
+	}
+	// Scrub dots where the scattered plants are no longer drawn, thinner on bare rock.
+	if (speckle_density > 0.0) {
+		float fade_in = smoothstep(speckle_start_m, speckle_full_m, dist);
+		if (fade_in > 0.0) {
+			// Two layers at unrelated cell sizes and angles, so no grid of dots lines up.
+			float cover = scrub_speckle(world_pos.xz, speckle_cell_m, speckle_density * 0.5, footprint);
+			cover = max(cover, scrub_speckle(SPECKLE_ROTATION * world_pos.xz + 31.7, speckle_cell_m * SPECKLE_LAYER_SCALE, speckle_density * 0.5, footprint));
+			col = mix(col, speckle_colour.rgb, cover * fade_in * (1.0 - 0.7 * rock));
+		}
+	}
+	if (dot(relief_grad, relief_grad) > 0.0) {
+		NORMAL = (VIEW_MATRIX * vec4(relief_normal(n, relief_grad, 1.0), 0.0)).xyz;
+	}
 	// Waterline: sand just above the water, wet dark ground at and below it.
 	float above = world_pos.y - water_level_m;
 	float shore = 1.0 - smoothstep(0.0, shore_band_m, above);

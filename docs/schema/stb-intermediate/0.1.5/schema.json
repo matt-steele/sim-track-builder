@@ -386,6 +386,56 @@
             },
             "patch_contrast": {
               "type": "number"
+            },
+            "rock_slope_start": {
+              "type": "number"
+            },
+            "rock_slope_end": {
+              "type": "number"
+            },
+            "rock_breakup": {
+              "type": "number"
+            },
+            "rock_breakup_m": {
+              "type": "number"
+            },
+            "untile": {
+              "type": "number"
+            },
+            "relief_strength": {
+              "type": "number"
+            },
+            "relief_cell_m": {
+              "type": "number"
+            },
+            "relief_gully": {
+              "type": "number"
+            },
+            "relief_shade": {
+              "type": "number"
+            },
+            "strata_relief": {
+              "type": "number"
+            },
+            "speckle_density": {
+              "type": "number"
+            },
+            "speckle_cell_m": {
+              "type": "number"
+            },
+            "speckle_start_m": {
+              "type": "number"
+            },
+            "speckle_full_m": {
+              "type": "number"
+            },
+            "speckle_colour": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
             }
           }
         },

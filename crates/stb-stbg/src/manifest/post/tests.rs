@@ -29,20 +29,6 @@ fn a_partial_block_keeps_the_other_defaults() {
 }
 
 #[test]
-fn ground_block_is_all_optional_and_strict() {
-    let ground: Ground = serde_json::from_str(r#"{"tint":[1.0,0.9,0.7]}"#).unwrap();
-    assert_eq!(ground.tint, Some([1.0, 0.9, 0.7]));
-    assert!(ground.horizon_colour.is_none());
-    assert!(serde_json::from_str::<Ground>(r#"{"sparkle":1}"#).is_err());
-    let gravel: Ground = serde_json::from_str(
-        r#"{"grain_strength":1.0,"grain_hue":[0.56,0.52,0.47],"patch_m":1.5}"#,
-    )
-    .unwrap();
-    assert_eq!(gravel.grain_hue, Some([0.56, 0.52, 0.47]));
-    assert_eq!(gravel.patch_m, Some(1.5));
-}
-
-#[test]
 fn water_needs_only_a_level() {
     let water: Water = serde_json::from_str(r#"{"level_m":1.5}"#).unwrap();
     assert!((water.level_m - 1.5).abs() < f64::EPSILON);

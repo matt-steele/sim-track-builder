@@ -54,3 +54,18 @@ func test_add_counts_turf_with_the_ground_overrides() -> void:
 	var grass := _ground_material()
 	var manifest := {"materials": [{"id": "g", "class": "grass"}], "lighting": {"ground": {"macro_strength": 0.4}}}
 	check(Feature.add(manifest, {"g": grass}) == 2, "ground override and turf both counted")
+
+
+func test_far_detail_keys_reach_the_ground_shader() -> void:
+	# The relief, rock breakup, repeat breaker and scrub keys are shader uniforms, so a biome
+	# pack's values arrive; a key the shader lacks would read back as null.
+	var ground := _ground_material()
+	var detail := {"untile": 1.0, "relief_strength": 0.6, "relief_cell_m": 0.5, "relief_gully": 0.8,
+			"relief_shade": 0.35, "strata_relief": 1.0, "rock_slope_start": 0.16, "rock_slope_end": 0.62,
+			"rock_breakup": 0.3, "rock_breakup_m": 30.0, "speckle_density": 0.4, "speckle_cell_m": 1.6,
+			"speckle_start_m": 40.0, "speckle_full_m": 90.0}
+	var manifest := {"lighting": {"ground": detail.merged({"speckle_colour": [0.27, 0.24, 0.14]})}}
+	check(Feature.add(manifest, {"g": ground}) == 1, "ground material changed")
+	for key: String in detail:
+		check(is_equal_approx(ground.get_shader_parameter(key), detail[key]), "%s reaches the shader" % key)
+	check(ground.get_shader_parameter("speckle_colour").is_equal_approx(Color(0.27, 0.24, 0.14)), "scrub colour is a colour")
