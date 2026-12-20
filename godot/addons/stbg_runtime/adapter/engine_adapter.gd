@@ -4,6 +4,8 @@
 ## Adapter layer: depends on no other add-on layer.
 extends RefCounted
 
+const TerrainMaterial := preload("res://addons/stbg_runtime/adapter/terrain_material.gd")
+
 ## Material map slots a manifest names, and the `StandardMaterial3D` slot each fills.
 const SLOT_ALBEDO := "albedo"
 const SLOT_NORMAL := "normal"
@@ -61,6 +63,9 @@ static func load_texture(path: String, errors: Array[String]) -> Texture2D:
 ## A material for a manifest material's intent: its `class`, texture `maps` (slot to
 ## loaded texture) and numeric `params`. The add-on owns the shading, never the package.
 static func make_material(material_class: String, maps: Dictionary, params: Dictionary) -> Material:
+	# Ground classes use the terrain shader (strata, de-tiling, horizon fade).
+	if TerrainMaterial.handles(material_class):
+		return TerrainMaterial.make(maps, params)
 	var material := StandardMaterial3D.new()
 	# Texture slots.
 	if maps.has(SLOT_ALBEDO):
