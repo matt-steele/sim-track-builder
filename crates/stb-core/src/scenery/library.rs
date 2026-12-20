@@ -46,12 +46,12 @@ pub struct LibraryModel {
 }
 
 /// Builds one catalogue row.
-const fn row(id: &'static str, kind: StructureKind, snap: Snap, swap: f64) -> LibraryModel {
+const fn row(id: &'static str, kind: StructureKind, snap: Snap, far_m: f64) -> LibraryModel {
     LibraryModel {
         id,
         kind,
         snap,
-        swap_distance_m: swap,
+        swap_distance_m: far_m,
     }
 }
 

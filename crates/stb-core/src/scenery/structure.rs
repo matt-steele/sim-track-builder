@@ -182,12 +182,12 @@ impl Structure {
             ));
         }
         // A model must be one of the library's and suit the kind.
-        if let Some(id) = &self.model {
-            if library::model(id).is_none_or(|m| m.kind != self.kind) {
-                return Err(StructureError::BadModel(
-                    "the model does not suit this kind",
-                ));
-            }
+        if let Some(id) = &self.model
+            && library::model(id).is_none_or(|m| m.kind != self.kind)
+        {
+            return Err(StructureError::BadModel(
+                "the model does not suit this kind",
+            ));
         }
         // A face must be drawable, and only a kind with a face may hold one.
         match &self.face {
