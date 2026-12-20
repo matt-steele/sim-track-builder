@@ -123,17 +123,34 @@ pub fn sky(editor: &Editor) -> Value {
 /// strength), kept by the editor as an extra it does not edit.
 pub const LOOK_FIELD: &str = "look";
 
-/// The look settings the track file carries, when it has some, for the Blender stage and the
-/// `.stbg` export to pass on. Anything that is not an object is ignored.
-#[must_use]
-pub fn look(editor: &Editor) -> Option<Value> {
+/// Scenario field holding the terrain colour-patch settings (`groundLook` in the intermediate
+/// document), kept by the editor as an extra it does not edit.
+pub const GROUND_LOOK_FIELD: &str = "groundLook";
+
+/// The scenario extra called `field`, when it is an object. Anything else is ignored.
+fn object_extra(editor: &Editor, field: &str) -> Option<Value> {
+    // Step 1: read the extra the track file carries, step 2: keep objects only.
     editor
         .document()
         .meta()
         .scenario_extras
-        .get(LOOK_FIELD)
+        .get(field)
         .filter(|value| value.is_object())
         .cloned()
+}
+
+/// The look settings the track file carries, when it has some, for the Blender stage and the
+/// `.stbg` export to pass on. Anything that is not an object is ignored.
+#[must_use]
+pub fn look(editor: &Editor) -> Option<Value> {
+    object_extra(editor, LOOK_FIELD)
+}
+
+/// The terrain colour-patch settings the track file carries, when it has some, for the Blender
+/// stage's ground colour map. Anything that is not an object is ignored.
+#[must_use]
+pub fn ground_look(editor: &Editor) -> Option<Value> {
+    object_extra(editor, GROUND_LOOK_FIELD)
 }
 
 /// The track's details for the picker, with the ones the contract carries.

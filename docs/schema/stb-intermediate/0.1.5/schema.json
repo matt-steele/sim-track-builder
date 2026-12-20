@@ -469,6 +469,47 @@
           }
         }
       }
+    },
+    "groundLook": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Macro variation for the terrain colour map (optional): broad patches and a finer mottle scale each grass sample's tint, so a lawn is not one flat green. Seeded, so one document always gives the same map. Every key defaults to no change.",
+      "properties": {
+        "seed": {
+          "type": "integer"
+        },
+        "patchM": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Size of the broad patches, metres."
+        },
+        "patchAmount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mottleM": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Size of the fine mottle, metres."
+        },
+        "mottleAmount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "gain": {
+          "type": "number",
+          "description": "Brightness multiplier."
+        },
+        "tint": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "Red, green and blue multipliers."
+        }
+      }
     }
   },
   "$defs": {

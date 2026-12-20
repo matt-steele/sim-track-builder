@@ -38,6 +38,7 @@ from stb_plus.stbg.constants import (
 )
 from stb_plus.stbg.fit import budget_entry, fit_scatter
 from stb_plus.stbg.ground import Geometry
+from stb_plus.stbg.ground_look import parse_look
 from stb_plus.stbg.materials import MaterialTable
 from stb_plus.stbg.meshes import Placement, mesh_files, mesh_nodes, mesh_role, mesh_tags
 from stb_plus.stbg.road_grid import road_parts
@@ -208,7 +209,7 @@ def _ground(
 ) -> _Ground:
     """The terrain, the scatter drawn on its grid, and the road grid (STBG-10)."""
     ids = [surface["id"] for surface in table]
-    terrain = terrain_parts(parts.geometry, ids)
+    terrain = terrain_parts(parts.geometry, ids, parse_look(document))
     grid = terrain.grid if terrain is not None else None
     scattered = ScatterParts()
     if extras.scatter is not None:
