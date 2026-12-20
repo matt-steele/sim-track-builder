@@ -140,3 +140,22 @@ fn look_settings_come_from_the_track_file_extras_only_when_an_object() {
         .unwrap();
     assert!(look(&editor).is_none());
 }
+
+#[test]
+fn ground_look_settings_come_from_the_track_file_extras_only_when_an_object() {
+    // A track without colour-patch settings has none to pass on.
+    assert!(ground_look(&rich().editor).is_none());
+    // One with an object passes it through; any other value is ignored.
+    let mut editor = crate::editor::Editor::default();
+    let text = include_str!("../../../../../../presets/tracks/03-medium-90.stbtrack");
+    let mut save: serde_json::Value = serde_json::from_str(text).unwrap();
+    save["scenario"]["groundLook"] = json!({"seed": 11});
+    let doc = crate::editor::open_file(&save.to_string()).unwrap();
+    editor.open(doc, 0).unwrap();
+    assert_eq!(ground_look(&editor), Some(json!({"seed": 11})));
+    save["scenario"]["groundLook"] = json!(3);
+    editor
+        .open(crate::editor::open_file(&save.to_string()).unwrap(), 0)
+        .unwrap();
+    assert!(ground_look(&editor).is_none());
+}

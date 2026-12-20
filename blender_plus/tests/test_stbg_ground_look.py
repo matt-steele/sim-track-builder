@@ -46,3 +46,15 @@ def test_shade_changes_only_masked_samples() -> None:
     out = gl.shade(colours, mask, 4.0, gl.GroundLook(patch_amount=0.4, mottle_amount=0.2))
     assert np.all(out[:, :10] == 100)
     assert len(np.unique(out[:, 10:, 0])) > 5
+
+
+def test_gain_and_tint_brighten_and_recolour_only_the_masked_samples() -> None:
+    """A gain and a tint change the lawn samples and leave the rest alone."""
+    look = gl.parse_look({"groundLook": {"gain": 2.0, "tint": [1.0, 1.0, 0.5]}})
+    colours = np.full((1, 2, 3), 50, dtype=np.uint8)
+    mask = np.array([[True, False]])
+    out = gl.shade(colours, mask, 1.0, look)
+    assert out[0, 0].tolist() == [100, 100, 50]
+    assert out[0, 1].tolist() == [50, 50, 50]
+    with pytest.raises(ValueError, match="gain"):
+        gl.parse_look({"groundLook": {"gain": 0}})
