@@ -2,7 +2,7 @@
 
 **Done when:** An export over its preset or override track budget (cap less car reserve) is cut to fit automatically, draw calls, materials and LOD first, the export report lists the cuts, and Export settings shows the track budget
 
-**Status:** in progress (PR pending; set to merged in the last PR)
+**Status:** in review (PR pending; set to merged in the last PR)
 
 ## What exists now
 
