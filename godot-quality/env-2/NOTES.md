@@ -9,5 +9,13 @@ v001 Cholla Ridge dry_dirt baseline; v002 relief/sun/haze/shrub bands; v003 look
 - Road near-white with speckle (env-1 owns textures), scrub/rock navy boxes (env-3), line_00 grid fps 1% low ~107 (investigate), kerbs are the best surface.
 ## Cloud tooling (this box)
 Godot 4.8 /tmp/godot_dl, Blender 5.2.6 /tmp/bl, stb-export built (cargo build --release -p stb-cli). Package: stb-export blender --file X.stbtrack --out D --id N; then blender -b --factory-startup --python blender_plus/scripts/blender/build_blend.py -- --document D/N_blender/N.stb-intermediate.json --package D/N_blender/N_ac.zip --output out/x.blend --stbg (~8 min). Software render: xvfb-run godot --rendering-driver opengl3 --script (see godot-quality/SELF-CHECK-RENDER.md).
+## Later versions
+v008 neutral fog, denser scrub; v009 blue sky colours (not visible: fog_sky_affect default 1 painted the whole sky); v010 runtime fix lighting.post fog_sky_affect default 0.2 (on common); v011 sky_cloud_cover 0.22 + sun_disc_deg 0.7 (Tropical's sky shader).
+Also on common from me: stbg terrain ground shader (adapter/terrain.gdshader, terrain_material.gd; selected by material param tile_m, set for polish_horizon materials in blender_plus constants GROUND_*), waterline band (set_waterline), look.fog override.
+Reviewer view of v008/v009: tile/relief mismatch fixed, dunes great, road fixed by env-1, fps lows 187-216 (aerial 108-129, line_00 start hitch 69-99).
+## Rules from coordinator
+Before every push: headless load check of add-on scripts (LOAD_OK; script at /tmp/chk3.gd loads all stbg_runtime/stbg_viewer .gd/.gdshader). On merge conflicts in shared godot files take common's version. Never `git checkout godot/` with uncommitted work.
+## Open (priority order)
+1 verify v011 sky after re-export; 2 sand more yellow (needs per-env ground tint param through look into horizon/terrain material params); 3 scrub reads as dark blobs and no rocks (scatter packs, env-3 owns foliage; request rock scatter on arid pack); 4 hard tile band on aerial horizon (blend polish_terrain tile into horizon via vertex colour/distance); 5 aerial fps 108-129 (distant terrain/relief cost; LOD the horizon meshes: 345 meshes no LODs -> merge/chunk them); 6 line_00 start hitch.
 ## Next
-Wait for v007 review; fix tile-edge/generic horizon ground; terrain shader params via preset; grass/scrub shaders; fps at grid.
+Fresh thread: read this note, check reviewer feedback on v011, continue with the open list.
