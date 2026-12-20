@@ -72,7 +72,7 @@ func test_set_time_of_day_points_the_sun_and_fades_it_at_night() -> void:
 	var built := _rig({"start_time_h": 12.0})
 	var sun: DirectionalLight3D = built["rig"].get_node("Sun")
 	# Noon: the light travels downwards (the rig is unrotated, so the local basis is the world's).
-	check(sun.visible and sun.light_energy > 0.99, "full light at noon")
+	check(sun.visible and is_equal_approx(sun.light_energy, Feature.SUN_ENERGY), "full light at noon")
 	check((-sun.basis.z).y < 0.0, "light points downwards")
 	Feature.set_time_of_day(built["rig"], 0.0)
 	check(not sun.visible and is_zero_approx(sun.light_energy), "dark at midnight")

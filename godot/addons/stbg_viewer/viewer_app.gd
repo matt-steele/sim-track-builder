@@ -75,6 +75,23 @@ static func bounds_of(root: Node) -> AABB:
 	return box
 
 
+## The start of the driving line as `{"position": Vector3, "forward": Vector3}`: the first
+## racing-line sample, else the first spawn. Empty when the manifest has neither.
+static func start_pose(manifest: Dictionary) -> Dictionary:
+	# Prefer the racing line; fall back to the first spawn point.
+	var samples: Array = manifest.get("racing_line", {}).get("samples", [])
+	var spawns: Array = manifest.get("spawns", [])
+	var first = samples[0] if not samples.is_empty() else (spawns[0] if not spawns.is_empty() else null)
+	if first == null:
+		return {}
+	var at: Array = first.get("position", [])
+	var ahead: Array = first.get("forward", [])
+	# A short or missing vector means no usable start.
+	if at.size() < 3 or ahead.size() < 3:
+		return {}
+	return {"position": Vector3(at[0], at[1], at[2]), "forward": Vector3(ahead[0], ahead[1], ahead[2])}
+
+
 ## Replaces the shown package with the one in `folder`; returns true when it loaded cleanly.
 func open_package(folder: String) -> bool:
 	# Drop the old package first so two never share the scene or its memory.
@@ -87,7 +104,12 @@ func open_package(folder: String) -> bool:
 	if _track != null:
 		add_child(_track)
 		_add_fallback_light(_track)
-		_camera.frame(bounds_of(_track))
+		# Start at the driving line when the package has one, else frame the whole package.
+		var start := start_pose(result["manifest"])
+		if start.is_empty():
+			_camera.frame(bounds_of(_track))
+		else:
+			_camera.place_at_driver(start["position"], start["forward"])
 	return result["ok"]
 
 

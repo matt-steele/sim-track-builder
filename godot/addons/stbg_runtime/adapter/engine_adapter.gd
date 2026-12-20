@@ -109,8 +109,9 @@ static func make_collision_body(mesh: Mesh, surface_id: String) -> StaticBody3D:
 const SKY_TOP := Color(0.25, 0.45, 0.8)
 const SKY_HORIZON := Color(0.65, 0.75, 0.85)
 const GROUND_HORIZON := Color(0.55, 0.55, 0.5)
-## Ambient light taken from the sky, at full strength.
-const AMBIENT_ENERGY := 1.0
+## Ambient light taken from the sky. Below 1 because sun plus full sky ambient blew pale ground
+## out to white in the viewer (Cholla, STBG-23 feedback).
+const AMBIENT_ENERGY := 0.4
 ## Name `RenderingServer` gives the Forward+ renderer.
 const RENDERER_FORWARD_PLUS := "forward_plus"
 

@@ -23,6 +23,9 @@ const FRAME_DISTANCE_FACTOR := 0.8
 ## Height of the framing view above the package's centre, as a fraction of its size.
 const FRAME_HEIGHT_FACTOR := 0.5
 
+## Driver eye height above the road, in metres, for the start view.
+const DRIVER_EYE_HEIGHT_M := 1.2
+
 ## Current fly speed in metres per second.
 var speed := START_SPEED
 ## Heading and tilt in radians, kept apart so look never accumulates roll.
@@ -89,6 +92,18 @@ func frame(bounds: AABB) -> void:
 	look_at(centre, Vector3.UP)
 	yaw = rotation.y
 	pitch = clamp_pitch(rotation.x)
+	basis = Basis.from_euler(Vector3(pitch, yaw, 0.0))
+
+
+## Puts the camera at driver height over `road_point`, looking along `forward` (both world
+## space). A zero `forward` leaves the heading unchanged.
+func place_at_driver(road_point: Vector3, forward: Vector3) -> void:
+	position = road_point + Vector3.UP * DRIVER_EYE_HEIGHT_M
+	# Look horizontally along the line; mouse look carries on from this heading.
+	var flat := Vector3(forward.x, 0.0, forward.z)
+	if flat.length_squared() > 0.0:
+		yaw = atan2(-flat.x, -flat.z)
+	pitch = 0.0
 	basis = Basis.from_euler(Vector3(pitch, yaw, 0.0))
 
 
