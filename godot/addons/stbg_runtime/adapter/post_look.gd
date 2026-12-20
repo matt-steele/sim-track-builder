@@ -106,8 +106,30 @@ static func apply_sun(sun: DirectionalLight3D, post: Dictionary) -> void:
 	sun.directional_shadow_max_distance = float(value(post, "shadow_distance_m", DEFAULT_SHADOW_DISTANCE_M))
 
 
+## Sets the procedural sky colours and the sun colour from `post` where it gives them; keys it leaves
+## out keep the runtime's own colours. A panorama sky is left alone.
+static func apply_colours(environment: Environment, sun: DirectionalLight3D, post: Dictionary) -> void:
+	var material := environment.sky.sky_material if environment.sky != null else null
+	if material is ProceduralSkyMaterial:
+		if post.has("sky_top_color"):
+			material.sky_top_color = colour(post["sky_top_color"])
+		if post.has("sky_horizon_color"):
+			material.sky_horizon_color = colour(post["sky_horizon_color"])
+		if post.has("ground_horizon_color"):
+			material.ground_horizon_color = colour(post["ground_horizon_color"])
+			material.ground_bottom_color = colour(post["ground_horizon_color"])
+	if post.has("sun_color"):
+		sun.light_color = colour(post["sun_color"])
+
+
+## A `Color` from a manifest RGB triple.
+static func colour(rgb: Array) -> Color:
+	return Color(rgb[0], rgb[1], rgb[2])
+
+
 ## Applies every part of `post` to `environment` and `sun`.
 static func apply(environment: Environment, sun: DirectionalLight3D, post: Dictionary) -> void:
 	apply_tonemap(environment, post)
 	apply_passes(environment, post)
 	apply_sun(sun, post)
+	apply_colours(environment, sun, post)

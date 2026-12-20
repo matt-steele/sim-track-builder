@@ -72,3 +72,23 @@ func test_apply_server_quality_accepts_every_quality_name() -> void:
 		PostLook.apply_server_quality({"ssao_quality": name, "ssao_half_res": false, "volumetric_fog_grid": 32})
 	PostLook.apply_server_quality({"ssao_quality": "nonsense"})
 	check(true, "no error from the rendering server")
+
+
+func test_apply_colours_sets_the_procedural_sky_and_sun_colours() -> void:
+	var environment := Environment.new()
+	environment.sky = Sky.new()
+	environment.sky.sky_material = ProceduralSkyMaterial.new()
+	var sun := DirectionalLight3D.new()
+	PostLook.apply_colours(environment, sun, {"sky_top_color": [0.1, 0.5, 0.9], "sun_color": [1.0, 0.8, 0.6], "ground_horizon_color": [0.2, 0.4, 0.5]})
+	var sky: ProceduralSkyMaterial = environment.sky.sky_material
+	check(sky.sky_top_color.is_equal_approx(Color(0.1, 0.5, 0.9)), "sky top")
+	check(sky.ground_bottom_color.is_equal_approx(Color(0.2, 0.4, 0.5)), "ground colours")
+	check(sun.light_color.is_equal_approx(Color(1.0, 0.8, 0.6)), "sun colour")
+	# Without keys nothing changes, and a panorama sky is left alone.
+	var before := sky.sky_horizon_color
+	PostLook.apply_colours(environment, sun, {})
+	check(sky.sky_horizon_color == before, "unset keys keep the colours")
+	environment.sky.sky_material = PanoramaSkyMaterial.new()
+	PostLook.apply_colours(environment, sun, {"sky_top_color": [1, 0, 0]})
+	check(environment.sky.sky_material is PanoramaSkyMaterial, "panorama untouched")
+	sun.free()
