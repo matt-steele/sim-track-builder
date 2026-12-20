@@ -99,6 +99,7 @@ def static_cost(models: list[tuple[str, Kn5]], scatter: ScatterBuild | None) -> 
         for group in skipped:
             trimmed = drop_group(trimmed, group)
         kept.append((file, compact_materials(trimmed)))
+    # The handoff writes no kn5, so there is no kn5 size to count.
     return kn5_cost(kept)
 
 

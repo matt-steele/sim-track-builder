@@ -25,6 +25,7 @@ from typing import Any
 import numpy as np
 
 from stb_plus.bake.ac_textures import ac_slots
+from stb_plus.budgets.measure import ROAD_AO_TEXTURE, ROAD_MACRO_NORMAL_TEXTURE, ROAD_MAPS_TEXTURE
 from stb_plus.build.markings import Markings
 from stb_plus.build.road import RoadGrid
 from stb_plus.build.road_atlas import ATLAS_PX, RoadAtlas, road_atlas
@@ -60,9 +61,9 @@ MATERIAL_NAME = "polish_road"
 TEXTURE_KIND = 1
 """Texture record type the editor writes for every DDS."""
 TEXTURE_NAMES = {
-    "txDiffuse": "polish_road_ao.dds",
-    "txNormal": "polish_flat_nm.dds",
-    "txMaps": "polish_road_maps.dds",
+    "txDiffuse": ROAD_AO_TEXTURE,
+    "txNormal": ROAD_MACRO_NORMAL_TEXTURE,
+    "txMaps": ROAD_MAPS_TEXTURE,
     "txDetail": "polish_asphalt.dds",
     "txNormalDetail": "polish_asphalt_nm.dds",
 }

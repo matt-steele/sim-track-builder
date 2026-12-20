@@ -47,7 +47,7 @@ def _loaded():  # type: ignore[no-untyped-def]
 
 def _preset(calls: int = HUGE):  # type: ignore[no-untyped-def]
     """The default preset with no car reserve and `calls` draw calls."""
-    budgets = Budgets(HUGE, calls, HUGE, HUGE, HUGE)
+    budgets = Budgets(HUGE, calls, HUGE, HUGE, HUGE, HUGE, HUGE)
     return replace(default_preset(), budgets=budgets, car_reserve=CarReserve(0, 0, 0))
 
 
