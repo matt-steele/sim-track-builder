@@ -292,3 +292,11 @@ def test_a_detail_map_without_multr_gets_the_default_tiling_and_no_detail_normal
     assert "detail_normal" not in intent["maps"]
     # The dropped detail normal map is never written: only the two kept pictures are.
     assert sorted(files.files) == ["textures/d.png", "textures/det.png"]
+
+
+def test_material_params_ignore_float32_noise_in_the_multilayer_numbers() -> None:
+    """The scene's number and the kn5's 32-bit copy of it give one manifest value."""
+    scene = material_params(_material(multR=0.5, magicMult=1.176471, detailNMMult=2047.999712))
+    kn5 = material_params(_material(multR=0.5, magicMult=1.176471, detailNMMult=2047.999756))
+    assert scene == kn5
+    assert scene["detail_normal_scale"] == 2048.0
