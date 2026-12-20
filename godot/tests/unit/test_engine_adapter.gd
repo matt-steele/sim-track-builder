@@ -26,7 +26,9 @@ func test_load_glb_wraps_the_scene_and_reports_bad_files() -> void:
 func test_load_texture_reads_png_and_reports_bad_files() -> void:
 	var errors: Array[String] = []
 	Builder._write_texture(SCRATCH.path_join("t.png"))
-	check(Adapter.load_texture(SCRATCH.path_join("t.png"), errors) != null, "png")
+	var texture := Adapter.load_texture(SCRATCH.path_join("t.png"), errors)
+	check(texture != null, "png")
+	check(texture.get_image().has_mipmaps(), "mipmaps generated so samplers filter")
 	check(Adapter.load_texture(SCRATCH.path_join("none.png"), errors) == null and errors.size() == 1, "missing")
 	Builder.remove_tree(SCRATCH)
 
@@ -94,7 +96,12 @@ func test_make_multimesh_node_sets_range_and_shadows() -> void:
 	check_near(node.visibility_range_begin, 10.0, "begin")
 	check_near(node.visibility_range_end, 40.0, "end")
 	check(node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "shadows off")
+	check(node.visibility_range_fade_mode == GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF, "fades")
+	check_near(node.visibility_range_end_margin, 40.0 * Adapter.VISIBILITY_FADE_FRACTION, "end margin")
 	node.free()
+	var always: MultiMeshInstance3D = Adapter.make_multimesh_node("a", _quad(), 1, PackedFloat32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), 0.0, 0.0, true)
+	check(always.visibility_range_fade_mode == GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED, "no range, no fade")
+	always.free()
 
 
 ## A stand-in with some of Terrain3D's methods and properties.
@@ -187,6 +194,7 @@ func test_decal_material_blends_and_does_not_write_depth() -> void:
 	check(decal.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA, "blended")
 	check(decal.depth_draw_mode == BaseMaterial3D.DEPTH_DRAW_DISABLED, "no depth write")
 	check(decal.render_priority == Adapter.DECAL_RENDER_PRIORITY and decal.normal_enabled, "priority and normal")
+	check(not decal.texture_repeat, "clamped, so the quad shows no outline")
 
 
 func test_asphalt_detail_material_reads_paint_from_alpha_other_classes_do_not() -> void:

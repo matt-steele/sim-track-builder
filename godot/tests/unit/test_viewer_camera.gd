@@ -128,3 +128,12 @@ func test_warm_up_outside_the_tree_does_nothing() -> void:
 	camera.warm_up()
 	check(is_equal_approx(camera.yaw, 0.5), "heading untouched")
 	camera.free()
+
+
+func test_overview_points_ring_the_box() -> void:
+	var box := AABB(Vector3(-50, 0, -50), Vector3(100, 10, 100))
+	var points := ViewerCamera.overview_points(box, 4)
+	check(points.size() == 4, "one per step")
+	check(points[0].y > box.get_center().y, "above the centre")
+	check(is_equal_approx(points[0].distance_to(box.get_center()), points[2].distance_to(box.get_center())), "same distance")
+	check(ViewerCamera.overview_points(AABB(), 4).is_empty(), "empty box")

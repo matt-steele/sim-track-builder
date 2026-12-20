@@ -31,6 +31,10 @@ const DRIVER_EYE_HEIGHT_M := 1.2
 ## anyone measures or looks (the start spot hitched on the first look round).
 const WARM_UP_STEPS := 8
 const WARM_UP_FRAMES_PER_STEP := 3
+## Overview part of the warm-up: views from this many points round the package, each held for
+## WARM_UP_FRAMES_PER_STEP frames, so every instance, shadow caster and material is drawn once
+## before the drive starts (first draws of distant trees hitched mid-lap).
+const OVERVIEW_STEPS := 8
 ## Current fly speed in metres per second.
 var speed := START_SPEED
 ## Heading and tilt in radians, kept apart so look never accumulates roll.
@@ -120,13 +124,36 @@ static func warm_up_headings(start_yaw: float, steps: int) -> PackedFloat32Array
 	return headings
 
 
-## Turns once round on the spot, holding each heading for a few frames, then restores the view.
-## Call it with `await` once a package is placed. Does nothing outside the scene tree.
-func warm_up() -> void:
+## The camera positions of the overview warm-up: `steps` points round `bounds` from the
+## framing direction's height and distance. Empty for an empty box.
+static func overview_points(bounds: AABB, steps: int) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	var size := bounds.size.length()
+	if size <= 0.0:
+		return points
+	for i in steps:
+		var angle := TAU * float(i) / float(steps)
+		var offset := Vector3(cos(angle), FRAME_HEIGHT_FACTOR, sin(angle)).normalized() * size * FRAME_DISTANCE_FACTOR
+		points.append(bounds.get_center() + offset)
+	return points
+
+
+## Looks at `bounds` from round about, then turns once round on the spot, holding each view for
+## a few frames, then restores the view. Call it with `await` once a package is placed. Does
+## nothing outside the scene tree.
+func warm_up(bounds: AABB = AABB()) -> void:
 	if not is_inside_tree():
 		return
 	var start_yaw := yaw
 	var start_basis := basis
+	var start_position := position
+	# Overview first: every part of the package in view once.
+	for point in overview_points(bounds, OVERVIEW_STEPS):
+		position = point
+		look_at(bounds.get_center(), Vector3.UP)
+		for _frame in WARM_UP_FRAMES_PER_STEP:
+			await get_tree().process_frame
+	position = start_position
 	# One heading per step; the frames in between let the renderer build what that view needs.
 	for heading in warm_up_headings(start_yaw, WARM_UP_STEPS):
 		basis = Basis.from_euler(Vector3(pitch, heading, 0.0))

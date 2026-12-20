@@ -28,6 +28,12 @@ uniform float lower_crown_shade : hint_range(0.0, 1.0) = 0.35;
 uniform float shade_height_m = 12.0;
 // Light that shines through leaves when the sun is behind them, 0 to 1.
 uniform float translucency : hint_range(0.0, 1.0) = 0.55;
+// How far leaf normals lean to straight up (0 card normal, 1 up): a cloud of leaves is lit like a
+// rounded crown, not like flat cards turned away from the sun.
+uniform float normal_up_bias : hint_range(0.0, 1.0) = 0.55;
+// Brightness gain and greening of the colour map (library leaf maps are dark olive).
+uniform float leaf_gain : hint_range(0.25, 4.0) = 1.0;
+uniform float leaf_greening : hint_range(0.0, 1.0) = 0.0;
 // Overall roughness of the leaves.
 uniform float roughness : hint_range(0.0, 1.0) = 0.95;
 
@@ -65,9 +71,11 @@ void fragment() {
 	float alpha = card.a * (1.0 + 0.25 * lod);
 	ALPHA = alpha;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cutoff;
-	ALPHA_ANTIALIASING_EDGE = 0.25;
+	// No alpha-to-coverage edge: it needs MSAA, and with it the cards went to the transparent pass.
+
 	// Tone and hue differ per tree; the lower crown sits in shade.
-	vec3 colour = card.rgb * (1.0 + tone * tone_variation);
+	vec3 colour = card.rgb * leaf_gain * (1.0 + tone * tone_variation);
+	colour = mix(colour, colour * vec3(0.8, 1.15, 0.6), leaf_greening);
 	colour = mix(colour, colour * vec3(1.12, 1.0, 0.82), max(hue, 0.0) * hue_variation * 2.0);
 	colour = mix(colour, colour * vec3(0.9, 1.0, 0.96), max(-hue, 0.0) * hue_variation * 2.0);
 	float shade = 1.0 - lower_crown_shade * (1.0 - smoothstep(0.0, shade_height_m, crown_height));
@@ -77,4 +85,7 @@ void fragment() {
 	SPECULAR = 0.0;
 	// Backlight: leaves are thin, so the sun shows through them.
 	BACKLIGHT = ALBEDO * translucency;
+	// Lean the normal toward world up (in view space) so the crown is lit as a volume.
+	vec3 up_view = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	NORMAL = normalize(mix(NORMAL, up_view, normal_up_bias));
 }
