@@ -1,0 +1,114 @@
+//! The optional `lighting.post` block: post-processing and light strength per environment.
+//!
+//! Every field has a default equal to the runtime's look before this block existed, so a
+//! package without it, or with a partial one, renders as it always did. Which fields a
+//! renderer honours depends on it (the Compatibility renderer ignores SSAO, SSR and
+//! volumetric fog).
+
+use serde::{Deserialize, Serialize};
+
+/// Default sun light energy, as the runtime's fixed value before this block.
+pub const DEFAULT_SUN_ENERGY: f64 = 0.9;
+/// Default ambient light energy.
+pub const DEFAULT_AMBIENT_ENERGY: f64 = 0.4;
+/// Default tonemap white point.
+pub const DEFAULT_TONEMAP_WHITE: f64 = 1.0;
+/// Default adjustment multiplier (brightness, contrast, saturation: 1 changes nothing).
+pub const DEFAULT_ADJUSTMENT: f64 = 1.0;
+/// Default distance beyond which the sun casts no shadow, metres.
+pub const DEFAULT_SHADOW_DISTANCE_M: f64 = 100.0;
+
+/// The tone mapper.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[allow(missing_docs)] // The names are the documentation; FORMAT.md lists them.
+pub enum Tonemap {
+    Linear,
+    Reinhard,
+    Filmic,
+    Aces,
+    Agx,
+}
+
+/// Post-processing and light strength (STBG-FR-18).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct PostLook {
+    /// The tone mapper.
+    pub tonemap: Tonemap,
+    /// Tonemap white point.
+    pub tonemap_white: f64,
+    /// Sun light energy.
+    pub sun_energy: f64,
+    /// Ambient (sky) light energy.
+    pub ambient_energy: f64,
+    /// Sun shadow distance in metres.
+    pub shadow_distance_m: f64,
+    /// Screen-space ambient occlusion intensity, 0 for off.
+    pub ssao_intensity: f64,
+    /// Screen-space ambient occlusion radius in metres.
+    pub ssao_radius_m: f64,
+    /// Glow (bloom) intensity, 0 for off.
+    pub glow_intensity: f64,
+    /// Luminance above which pixels glow.
+    pub glow_threshold: f64,
+    /// Screen-space reflections on or off.
+    pub ssr: bool,
+    /// Volumetric fog density, 0 for off.
+    pub volumetric_fog_density: f64,
+    /// How far fog tints the distance with the sky colour, 0 to 1.
+    pub fog_aerial_perspective: f64,
+    /// Brightness multiplier.
+    pub brightness: f64,
+    /// Contrast multiplier.
+    pub contrast: f64,
+    /// Saturation multiplier.
+    pub saturation: f64,
+}
+
+impl Default for PostLook {
+    /// The look before this block existed: filmic, no extra passes.
+    fn default() -> Self {
+        Self {
+            tonemap: Tonemap::Filmic,
+            tonemap_white: DEFAULT_TONEMAP_WHITE,
+            sun_energy: DEFAULT_SUN_ENERGY,
+            ambient_energy: DEFAULT_AMBIENT_ENERGY,
+            shadow_distance_m: DEFAULT_SHADOW_DISTANCE_M,
+            ssao_intensity: 0.0,
+            ssao_radius_m: 1.0,
+            glow_intensity: 0.0,
+            glow_threshold: 1.0,
+            ssr: false,
+            volumetric_fog_density: 0.0,
+            fog_aerial_perspective: 0.0,
+            brightness: DEFAULT_ADJUSTMENT,
+            contrast: DEFAULT_ADJUSTMENT,
+            saturation: DEFAULT_ADJUSTMENT,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_empty_block_is_the_default_look() {
+        let post: PostLook = serde_json::from_str("{}").unwrap();
+        assert_eq!(post, PostLook::default());
+    }
+
+    #[test]
+    fn a_partial_block_keeps_the_other_defaults() {
+        let post: PostLook = serde_json::from_str(r#"{"tonemap":"agx","ssao_intensity":2.0}"#).unwrap();
+        assert_eq!(post.tonemap, Tonemap::Agx);
+        assert!((post.ssao_intensity - 2.0).abs() < f64::EPSILON);
+        assert!((post.sun_energy - DEFAULT_SUN_ENERGY).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn a_misspelt_key_is_refused() {
+        assert!(serde_json::from_str::<PostLook>(r#"{"ssao":1}"#).is_err());
+    }
+}
