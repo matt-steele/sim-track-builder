@@ -144,3 +144,30 @@ fn the_new_fields_stay_out_of_a_save_until_used() {
     assert_eq!(json["origin"], "auto");
     assert_eq!(json["locked"], true);
 }
+
+#[test]
+fn a_model_must_exist_and_suit_the_kind() {
+    let mut s = Structure::new("s1", StructureKind::Grandstand, 0.0, 0.0);
+    s.model = Some("grandstand".into());
+    assert_eq!(s.check(), Ok(()));
+    s.model = Some("cone".into());
+    assert!(matches!(s.check(), Err(StructureError::BadModel(_))));
+    s.model = Some("nope".into());
+    assert!(s.check().is_err());
+    assert!(s.check().unwrap_err().to_string().contains("model"));
+}
+
+#[test]
+fn a_file_without_a_model_reads_as_none_and_a_model_round_trips() {
+    let s = Structure::new("s1", StructureKind::Gantry, 0.0, 0.0);
+    let text = serde_json::to_string(&s).unwrap();
+    assert!(!text.contains("model"));
+    let mut with = s.clone();
+    with.model = Some("start_gantry".into());
+    let back: Structure = serde_json::from_str(&serde_json::to_string(&with).unwrap()).unwrap();
+    assert_eq!(back, with);
+    assert_eq!(
+        serde_json::from_str::<Structure>(&text).unwrap().model,
+        None
+    );
+}

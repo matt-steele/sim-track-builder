@@ -15,6 +15,6 @@ The editor passes `--preset low|medium|high` (already on `stb-plus export` and `
 
 ## Follow-ups
 
-- A kn5 size row in the budget report and a road-texture budget (rest of TP-112).
+- Done in the kn5 size slice: see `export-kn5-size-and-road-texture-budgets.md`.
 - Re-measure budgets with terrain and the Blender bake once Blender can run in CI.
 - NFR-8: confirm budgets on a mid-range GPU, then set `budgetsConfirmed`.
