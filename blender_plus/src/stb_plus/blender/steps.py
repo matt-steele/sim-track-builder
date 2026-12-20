@@ -262,10 +262,11 @@ def _export(state: BuildState) -> None:
             composed.package,
             values["scene_models"],
             values["document"],
-            Extras(plan.frames, plan.scatter),
+            Extras(plan.frames, plan.scatter, composed.preset),
         )
         stbg = write_handoff(handoff, package.track_id, options.output.parent)
     problems = [*state.problems, *values.get("override_problems", [])]
+    problems += stbg["budget"].get("problems", []) if stbg else []
     state.report = {
         "output": options.output.name,
         "aoAtlas": atlas_report(values["atlas"], values["look"]),

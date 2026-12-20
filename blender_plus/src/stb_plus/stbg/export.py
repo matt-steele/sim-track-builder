@@ -24,4 +24,5 @@ def write_handoff(handoff: Handoff, track_id: str, out_root: Path) -> dict[str, 
         "meshes": len(handoff.document["meshes"]),
         "materials": len(handoff.document["materials"]),
         "textures": sum(1 for path in handoff.files if path.startswith("textures/")),
+        "budget": handoff.report,
     }
