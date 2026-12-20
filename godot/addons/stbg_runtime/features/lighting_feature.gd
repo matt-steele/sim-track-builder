@@ -4,6 +4,7 @@
 extends RefCounted
 
 const EngineAdapter := preload("res://addons/stbg_runtime/adapter/engine_adapter.gd")
+const SunFlare := preload("res://addons/stbg_runtime/adapter/sun_flare.gd")
 const PostLook := preload("res://addons/stbg_runtime/adapter/post_look.gd")
 const AtmosphereLook := preload("res://addons/stbg_runtime/features/atmosphere_look.gd")
 const PackagePath := preload("res://addons/stbg_runtime/loader/package_path.gd")
@@ -64,6 +65,8 @@ static func add(manifest: Dictionary, folder: String, root: Node3D, errors: Arra
 	if AtmosphereLook.wanted(post):
 		AtmosphereLook.apply_environment(environment, post)
 		AtmosphereLook.apply_shadows(sun, post)
+		# A faint lens-flare ghost off the sun, as a camera shot into a low sun shows.
+		rig.add_child(SunFlare.make(sun))
 		rig.set_meta(META_ATMOSPHERE, post)
 	root.add_child(rig)
 	set_time_of_day(rig, float(look["start_time_h"]))
