@@ -1,2 +1,0 @@
-# env-1 Temperate v005
-Merged overnight/common (env-4 look.post). The stbtrack now carries scenario.look.post: exposure -1.7 EV, AgX tonemap, SSAO 1.6, soft glow, light volumetric fog and aerial perspective, 120 m shadows (fps), slight saturation/contrast. The preset.json grass look and groundLook still need pasting (grass look into manifest, groundLook into the intermediate). Reviewer: judge exposure first; tune exposure_ev in the stbtrack if still hot or dull, and say by how much.

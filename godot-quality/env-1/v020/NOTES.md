@@ -1,2 +1,0 @@
-# env-1 Temperate v020: far-plane depth fade
-Common: terrain.gdshader horizon fade now starts at 200 m and ends at 1200 m (was 600 to 2500), so the terrain, its edge and the horizon ring all fade to the haze colour before the seam. v020 data: horizon_colour (0.5,0.6,0.55) strength 0.85, nearer the sky horizon so the far ground meets the sky. Cloud render shows a smooth fade; a flat haze band remains at the very horizon.

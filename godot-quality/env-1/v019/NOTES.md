@@ -1,2 +1,0 @@
-# env-1 Temperate v019: warmer green, green far plane
-From the v018 review (best frame so far, all bookmarks 144+): lawn was minty in shade and the tile edge a slate-grey band. Ground tint (1,1.2,0.72), horizon colour (0.45,0.58,0.42) at 0.75 so the far plane fades to a hazy green, sky horizon (0.7,0.78,0.88) warmer, sun colour warmer. Sun disc smear and the line_40 quad are common issues, not changed here.

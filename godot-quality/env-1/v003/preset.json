@@ -1,9 +1,0 @@
-{
-  "preset": "temperate",
-  "version": 2,
-  "note": "Values for vegetation.grass.look in the stbg manifest (not yet written by the exporter; the reviewer can paste this block into the manifest to try it).",
-  "vegetation": { "grass": { "look": {
-    "wind_strength_m": 0.10, "wind_speed": 1.6, "wind_wavelength_m": 18.0,
-    "base_darken": 0.35, "tip_lighten": 0.30, "translucency": 0.25
-  } } }
-}

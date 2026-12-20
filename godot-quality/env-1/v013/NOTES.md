@@ -1,3 +1,0 @@
-# env-1 Temperate v013: road detail tiling, livelier ground
-Cause of the bleached road: polish_road has a detail map but no multR, so the manifest carried no detail_scale and the runtime used the plain path with the AO map (near white) as the road colour. The exporter (blender_plus stbg/materials.py) now adds detail_scale 0.25 (one 4 m tile) and drops the detail normal (its tiling over the UV is unknown). The runtime detail shader then multiplies AO by asphalt in world space and caps luminance at 0.3.
-Look data: groundLook patchAmount 0.35, mottleAmount 0.2 (ground was too dark and uniform), saturation 1.2, ambient 1.3, aerial perspective 0.2 (orange haze). Re-export from this branch. Not looked at on a GPU.
