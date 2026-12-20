@@ -17,3 +17,9 @@ func test_make_passes_texture_and_known_params() -> void:
 	check(material.get_shader_parameter("rock_colour_a").is_equal_approx(Color(0.1, 0.2, 0.3, 1.0)), "colour")
 	check_near(material.get_shader_parameter("roughness_value"), 0.5, "roughness maps to its uniform")
 	check(material.get_shader_parameter("unknown") == null, "unknown ignored")
+
+
+func test_set_waterline_sets_the_level_uniform() -> void:
+	var material := TerrainMaterial.make({}, {})
+	TerrainMaterial.set_waterline(material, 3.5)
+	check_near(material.get_shader_parameter("water_level_m"), 3.5, "level")
