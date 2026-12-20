@@ -5,15 +5,24 @@
 extends RefCounted
 
 const TerrainMaterial := preload("res://addons/stbg_runtime/adapter/terrain_material.gd")
+const ClassDefaults := preload("res://addons/stbg_runtime/adapter/class_defaults.gd")
 
 ## Material map slots a manifest names, and the `StandardMaterial3D` slot each fills.
 const SLOT_ALBEDO := "albedo"
 const SLOT_NORMAL := "normal"
 const SLOT_EMISSION := "emission"
+const SLOT_DETAIL_ALBEDO := "detail_albedo"
+const SLOT_DETAIL_NORMAL := "detail_normal"
 ## Material parameter names a manifest may carry.
 const PARAM_ROUGHNESS := "roughness"
 const PARAM_METALLIC := "metallic"
 const PARAM_TINT := "tint"
+const PARAM_DETAIL_SCALE := "detail_scale"
+const PARAM_DETAIL_MAGIC := "detail_magic"
+const PARAM_DETAIL_NORMAL_SCALE := "detail_normal_scale"
+## The detail shader, and the roughness used when a material gives none.
+const DETAIL_SHADER_PATH := "res://addons/stbg_runtime/adapter/detail.gdshader"
+const DETAIL_DEFAULT_ROUGHNESS := 0.9
 ## Number of numbers in a colour parameter without alpha.
 const COLOUR_RGB := 3
 ## Alpha-cutoff used for foliage-like classes.
@@ -71,6 +80,9 @@ static func make_material(material_class: String, maps: Dictionary, params: Dict
 	# Ground classes use the terrain shader (strata, de-tiling, horizon fade).
 	if TerrainMaterial.handles(material_class):
 		return TerrainMaterial.make(maps, params)
+	# A material with a detail map and a detail tiling gets the detail shader.
+	if maps.has(SLOT_DETAIL_ALBEDO) and params.has(PARAM_DETAIL_SCALE):
+		return make_detail_material(maps, params)
 	# Leaf cards with a colour map get the foliage shader (wind, tone variation, translucency): the
 	# foliage class, and any alpha-cut material (shrubs and plants name an `alpha_cutoff`).
 	if maps.has(SLOT_ALBEDO) and (material_class == CLASS_FOLIAGE or params.has(PARAM_ALPHA_CUTOFF)):
@@ -85,6 +97,11 @@ static func make_material(material_class: String, maps: Dictionary, params: Dict
 	if maps.has(SLOT_EMISSION):
 		material.emission_enabled = true
 		material.emission_texture = maps[SLOT_EMISSION]
+	# A material with no texture and no tint takes its class's fallback look, not plain white.
+	var has_colour := maps.has(SLOT_ALBEDO) or params.has(PARAM_TINT)
+	if not has_colour and ClassDefaults.colour_for(material_class) != null:
+		material.albedo_color = ClassDefaults.colour_for(material_class)
+		material.roughness = ClassDefaults.roughness_for(material_class, material.roughness)
 	# Numbers and the tint colour.
 	material.roughness = float(params.get(PARAM_ROUGHNESS, material.roughness))
 	material.metallic = float(params.get(PARAM_METALLIC, material.metallic))
@@ -95,6 +112,24 @@ static func make_material(material_class: String, maps: Dictionary, params: Dict
 	if material_class in CUTOUT_CLASSES:
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		material.alpha_scissor_threshold = ALPHA_CUTOFF
+	return material
+
+
+## A material of the detail shader: the base colour at the UV times the detail map at world
+## X and Z (`detail_scale` repeats per metre), plus an optional detail normal map.
+static func make_detail_material(maps: Dictionary, params: Dictionary) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = load(DETAIL_SHADER_PATH)
+	if maps.has(SLOT_ALBEDO):
+		material.set_shader_parameter("albedo_map", maps[SLOT_ALBEDO])
+	material.set_shader_parameter("detail_map", maps[SLOT_DETAIL_ALBEDO])
+	if maps.has(SLOT_DETAIL_NORMAL):
+		material.set_shader_parameter("detail_normal_map", maps[SLOT_DETAIL_NORMAL])
+		material.set_shader_parameter("use_detail_normal", 1.0)
+	material.set_shader_parameter("detail_scale", float(params[PARAM_DETAIL_SCALE]))
+	material.set_shader_parameter("detail_magic", float(params.get(PARAM_DETAIL_MAGIC, 1.0)))
+	material.set_shader_parameter("detail_normal_scale", float(params.get(PARAM_DETAIL_NORMAL_SCALE, 1.0)))
+	material.set_shader_parameter("roughness_value", float(params.get(PARAM_ROUGHNESS, DETAIL_DEFAULT_ROUGHNESS)))
 	return material
 
 

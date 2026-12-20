@@ -155,3 +155,15 @@ func test_make_material_draws_alpha_cut_cards_with_the_foliage_shader() -> void:
 		check(material is ShaderMaterial, "%s card uses the foliage shader" % material_class)
 	check(Adapter.make_material("generic", {"albedo": texture}, {}) is StandardMaterial3D, "plain material stays standard")
 	check(Adapter.make_material("foliage", {}, {}) is StandardMaterial3D, "no colour map stays standard")
+
+
+func test_make_material_with_detail_uses_the_detail_shader() -> void:
+	var texture := ImageTexture.create_from_image(Image.create(2, 2, false, Image.FORMAT_RGBA8))
+	var maps := {"albedo": texture, "detail_albedo": texture, "detail_normal": texture}
+	var params := {"detail_scale": 0.1, "detail_magic": 1.2, "detail_normal_scale": 256.0, "roughness": 0.8}
+	var material := Adapter.make_material("asphalt", maps, params) as ShaderMaterial
+	check(material != null and material.shader.resource_path == Adapter.DETAIL_SHADER_PATH, "detail shader")
+	check(is_equal_approx(material.get_shader_parameter("detail_scale"), 0.1), "scale")
+	check(is_equal_approx(material.get_shader_parameter("detail_normal_scale"), 256.0), "normal scale")
+	check(is_equal_approx(material.get_shader_parameter("use_detail_normal"), 1.0), "normal on")
+	check(Adapter.make_material("asphalt", {"detail_albedo": texture}, {}) is StandardMaterial3D, "no scale keeps the standard material")
