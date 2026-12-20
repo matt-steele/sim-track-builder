@@ -199,6 +199,26 @@
             }
           }
         },
+        "fog": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "color": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "density": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
         "water": {
           "type": "object",
           "additionalProperties": false,
