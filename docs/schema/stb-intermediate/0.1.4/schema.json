@@ -304,6 +304,25 @@
             "foam_width_m": {
               "type": "number"
             },
+            "shore_band_m": {
+              "type": "number"
+            },
+            "shore_colour": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "wet_colour": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
             "normal_strength": {
               "type": "number"
             },

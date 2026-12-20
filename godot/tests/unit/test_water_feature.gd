@@ -39,3 +39,11 @@ func test_apply_waterline_sets_only_ground_shader_materials() -> void:
 	Feature.apply_waterline({"g": ground, "o": other, "s": StandardMaterial3D.new()}, -4.0)
 	check(is_equal_approx(ground.get_shader_parameter("water_level_m"), -4.0), "ground gets the level")
 	check(other.get_shader_parameter("water_level_m") == null, "other shader untouched")
+
+
+func test_shore_keys_reach_the_ground_material() -> void:
+	var ground := ShaderMaterial.new()
+	ground.shader = load(Feature.TerrainMaterial.SHADER_PATH)
+	Feature.apply_waterline({"g": ground}, 0.0, Feature._shore_params({"shore_band_m": 5, "shore_colour": [1, 0.9, 0.7]}))
+	check(is_equal_approx(ground.get_shader_parameter("shore_band_m"), 5.0), "band width")
+	check(ground.get_shader_parameter("shore_colour") is Color, "colour")
