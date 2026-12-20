@@ -30,8 +30,8 @@ from stb_plus.stbg.constants import (
     TERRAIN_MAX_CLASSES,
 )
 from stb_plus.stbg.exr import exr_bytes
-from stb_plus.stbg.ground_look import GroundLook, shade
 from stb_plus.stbg.ground import Geometry, LayeredProbe, stacked
+from stb_plus.stbg.ground_look import GroundLook, shade
 from stb_plus.visual import encode_png
 
 FULL = 255

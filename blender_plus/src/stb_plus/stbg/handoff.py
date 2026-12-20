@@ -24,7 +24,6 @@ from stb_plus.core.naming import ROLE_MARKER
 from stb_plus.presets import Preset
 from stb_plus.scatter import ScatterBuild
 from stb_plus.stbg import lap
-from stb_plus.stbg.ground_look import parse_look
 from stb_plus.stbg.constants import (
     CHUNK_SIZE_M,
     EXTENT_LIMIT_M,
@@ -39,6 +38,7 @@ from stb_plus.stbg.constants import (
 )
 from stb_plus.stbg.fit import budget_entry, fit_scatter
 from stb_plus.stbg.ground import Geometry
+from stb_plus.stbg.ground_look import parse_look
 from stb_plus.stbg.materials import MaterialTable
 from stb_plus.stbg.meshes import Placement, mesh_files, mesh_nodes, mesh_role, mesh_tags
 from stb_plus.stbg.road_grid import road_parts
