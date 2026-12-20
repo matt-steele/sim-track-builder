@@ -21,6 +21,22 @@ pub const DEFAULT_SHADOW_DISTANCE_M: f64 = 100.0;
 /// Default side of the ground cells instance sets are split into, metres.
 pub const DEFAULT_INSTANCE_CELL_M: f64 = 64.0;
 
+/// Default volumetric fog reach, metres (Godot's own is 64).
+pub const DEFAULT_FOG_RANGE_M: f64 = 80.0;
+/// Default volumetric fog grid width in cells; depth uses the same (Godot's own is 64).
+pub const DEFAULT_FOG_GRID: u32 = 48;
+
+/// Quality of screen-space ambient occlusion; lower is cheaper.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[allow(missing_docs)] // The names are the documentation; FORMAT.md lists them.
+pub enum SsaoQuality {
+    VeryLow,
+    Low,
+    Medium,
+    High,
+}
+
 /// The tone mapper.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -51,6 +67,10 @@ pub struct PostLook {
     pub ssao_intensity: f64,
     /// Screen-space ambient occlusion radius in metres.
     pub ssao_radius_m: f64,
+    /// Occlusion quality.
+    pub ssao_quality: SsaoQuality,
+    /// Draw occlusion at half resolution, which is much cheaper.
+    pub ssao_half_res: bool,
     /// Glow (bloom) intensity, 0 for off.
     pub glow_intensity: f64,
     /// Luminance above which pixels glow.
@@ -59,6 +79,10 @@ pub struct PostLook {
     pub ssr: bool,
     /// Volumetric fog density, 0 for off.
     pub volumetric_fog_density: f64,
+    /// How far volumetric fog reaches, metres (shorter is cheaper).
+    pub volumetric_fog_range_m: f64,
+    /// Volumetric fog grid cells across and deep (smaller is cheaper).
+    pub volumetric_fog_grid: u32,
     /// How far fog tints the distance with the sky colour, 0 to 1.
     pub fog_aerial_perspective: f64,
     /// Brightness multiplier.
@@ -84,10 +108,14 @@ impl Default for PostLook {
             shadow_distance_m: DEFAULT_SHADOW_DISTANCE_M,
             ssao_intensity: 0.0,
             ssao_radius_m: 1.0,
+            ssao_quality: SsaoQuality::Low,
+            ssao_half_res: true,
             glow_intensity: 0.0,
             glow_threshold: 1.0,
             ssr: false,
             volumetric_fog_density: 0.0,
+            volumetric_fog_range_m: DEFAULT_FOG_RANGE_M,
+            volumetric_fog_grid: DEFAULT_FOG_GRID,
             fog_aerial_perspective: 0.0,
             brightness: DEFAULT_ADJUSTMENT,
             contrast: DEFAULT_ADJUSTMENT,

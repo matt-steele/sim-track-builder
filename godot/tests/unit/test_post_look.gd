@@ -57,3 +57,18 @@ func test_apply_sun_and_apply_set_the_shadow_reach() -> void:
 	check(environment.tonemap_mode == Environment.TONE_MAPPER_ACES, "apply runs every part")
 	check(is_equal_approx(sun.directional_shadow_max_distance, PostLook.DEFAULT_SHADOW_DISTANCE_M), "shadow default")
 	sun.free()
+
+
+func test_the_costly_passes_default_to_cheap_settings() -> void:
+	var environment := Environment.new()
+	PostLook.apply_passes(environment, {"volumetric_fog_density": 0.02})
+	check(is_equal_approx(environment.volumetric_fog_length, PostLook.DEFAULT_FOG_RANGE_M), "short fog range")
+	PostLook.apply_passes(environment, {"volumetric_fog_density": 0.02, "volumetric_fog_range_m": 150.0})
+	check(is_equal_approx(environment.volumetric_fog_length, 150.0), "range override")
+
+
+func test_apply_server_quality_accepts_every_quality_name() -> void:
+	for name: String in PostLook.SSAO_QUALITIES:
+		PostLook.apply_server_quality({"ssao_quality": name, "ssao_half_res": false, "volumetric_fog_grid": 32})
+	PostLook.apply_server_quality({"ssao_quality": "nonsense"})
+	check(true, "no error from the rendering server")
