@@ -138,6 +138,9 @@ func _scratch(buffers: RenderSceneBuffersRD, size: Vector2i) -> RID:
 
 ## A shader built from the RDShaderFile at `path`, or an empty RID when it cannot load.
 func _compile(path: String) -> RID:
+	# Check first: load() prints an engine error for a missing file, which fails the test job.
+	if not ResourceLoader.exists(path):
+		return RID()
 	var file := load(path) as RDShaderFile
 	if file == null:
 		return RID()
