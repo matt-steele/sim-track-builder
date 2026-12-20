@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import shutil
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +21,7 @@ from stb_plus import __version__
 from stb_plus.build import LineFrames
 from stb_plus.core import ROLE_PHYSICS, Kn5, PlacedModel, Section, TrackPackage
 from stb_plus.core.naming import ROLE_MARKER
+from stb_plus.presets import Preset
 from stb_plus.scatter import ScatterBuild
 from stb_plus.stbg import lap
 from stb_plus.stbg.constants import (
@@ -35,6 +36,7 @@ from stb_plus.stbg.constants import (
     MAX_LOCAL_HEIGHT_M,
     SURFACE_CLASSES,
 )
+from stb_plus.stbg.fit import budget_entry, fit_scatter
 from stb_plus.stbg.ground import Geometry
 from stb_plus.stbg.materials import MaterialTable
 from stb_plus.stbg.meshes import Placement, mesh_files, mesh_nodes, mesh_role, mesh_tags
@@ -53,6 +55,8 @@ class Handoff:
 
     document: dict[str, Any]
     files: dict[str, bytes]
+    report: dict[str, Any] = field(default_factory=dict)
+    """The handoff's cost against the preset's track budget and the cuts made (`stbg.fit`)."""
 
     def write(self, folder: Path, *, replace: bool = False) -> None:
         """Writes the folder.
@@ -183,6 +187,8 @@ class Extras:
     """The racing line laid on the finished road (None: level frames from the document)."""
     scatter: ScatterBuild | None = None
     """The placed scatter, whose instance sets and grass maps the handoff carries."""
+    preset: Preset | None = None
+    """The preset whose track budget the handoff is held to (None: no budget check)."""
 
 
 @dataclass(frozen=True)
@@ -218,6 +224,20 @@ def _ground(
     return _Ground(scattered, entries, files)
 
 
+def _model_parts(
+    package: TrackPackage, models: list[tuple[str, Kn5]], skipped: frozenset[str]
+) -> _Parts:
+    """The meshes and materials of `models`; raises ValueError for a file the package lacks."""
+    keys = tuple(section.values.get("KEY", "") for section in package.surfaces)
+    placed = {model.file: model for model in package.models}
+    parts = _Parts()
+    for file, kn5 in models:
+        if file not in placed:
+            raise ValueError(f"model {file!r} is not in the package")
+        parts.add_model(placed[file], kn5, keys, skipped)
+    return parts
+
+
 def build_handoff(
     package: TrackPackage,
     models: list[tuple[str, Kn5]],
@@ -232,15 +252,13 @@ def build_handoff(
     file the package does not list, or a document with no racing line to take frames from.
     """
     # Step 1: the models' meshes and materials.
-    keys = tuple(section.values.get("KEY", "") for section in package.surfaces)
-    placed = {model.file: model for model in package.models}
-    parts = _Parts()
     extras = extras or Extras()
-    skipped = scatter_groups(extras.scatter)
-    for file, kn5 in models:
-        if file not in placed:
-            raise ValueError(f"model {file!r} is not in the package")
-        parts.add_model(placed[file], kn5, keys, skipped)
+    parts = _model_parts(package, models, scatter_groups(extras.scatter))
+    # why: the instances must follow the kn5's auto-reduce cuts, and fit the budget themselves.
+    reduced: tuple[Any, ...] = ()
+    if extras.preset is not None:
+        fitted, reduced = fit_scatter(extras.scatter, models, extras.preset)
+        extras = replace(extras, scatter=fitted)
     # Step 2: the manifest parts, the document's lap data after them.
     line = extras.frames if extras.frames is not None else lap.level_frames(document)
     table = surfaces(package.surfaces)
@@ -262,4 +280,6 @@ def build_handoff(
     if scattered.vegetation is not None:
         handoff["vegetation"] = scattered.vegetation
     files = {**parts.textures.files, **parts.blobs, **scattered.files, **ground.files}
-    return Handoff({**handoff, **ground.entries}, files)
+    document_out = {**handoff, **ground.entries}
+    report = budget_entry(document_out, files, (models, extras.scatter, extras.preset), reduced)
+    return Handoff(document_out, files, report)
