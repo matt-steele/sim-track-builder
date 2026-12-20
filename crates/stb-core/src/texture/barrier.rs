@@ -1,8 +1,8 @@
 //! Procedural wall, barrier and fence textures (T-022), so walls need no art assets.
 //!
 //! Each texture covers [`crate::wall::WALL_TILE_M`] of wall along and up, and tiles
-//! both ways. The Armco and catch fence textures are mostly see-through (alpha 0)
-//! and are drawn with an alpha-tested material. Output is deterministic.
+//! both ways. The catch fence texture is mostly see-through (alpha 0)
+//! and is drawn with an alpha-tested material. Output is deterministic.
 
 use super::Image;
 use super::procedural::fractal;
@@ -13,19 +13,28 @@ const CONCRETE_BASE: f32 = 168.0;
 const CONCRETE_RANGE: f32 = 26.0;
 /// Noise seed of the concrete texture (past the surface textures' seeds).
 const CONCRETE_SEED: u32 = 11;
-/// Rows of tyres up one texture repeat (2 m of wall: tyres about 0.25 m high).
-const TYRE_ROWS: f32 = 8.0;
-/// Darkest and lightest rubber grey across one tyre row.
+/// Tyres across one texture repeat (2 m of wall: tyres about 0.6 m across, 0.67 m apart).
+const TYRE_COLUMNS: f32 = 3.0;
+/// Staggered rows of tyres down one texture repeat (0.5 m apart, so each row nests
+/// between the tyres of the row beside it). Must be even so the stagger tiles.
+const TYRE_ROWS: f32 = 4.0;
+/// A tyre's radius as a share of the texture repeat (0.3 m of 2 m).
+const TYRE_RADIUS: f32 = 0.15;
+/// Share of a tyre's radius that is its hole, dark and deep.
+const TYRE_HOLE_SHARE: f32 = 0.45;
+/// Darkest and lightest rubber grey across one tyre's tread.
 const TYRE_GREYS: (f32, f32) = (14.0, 46.0);
+/// Grey in the hole and in the gaps between tyres.
+const TYRE_SHADOW: f32 = 5.0;
 /// Noise seed of the tyre texture.
 const TYRE_SEED: u32 = 12;
-/// Share of the texture's height, from the top, that the Armco rail covers (0.32 m of 2 m).
-const RAIL_SHARE: f32 = 0.16;
-/// Number of W-profile ridges along the rail's height.
+/// Armco rails down one texture repeat (0.25 m each; the default 0.75 m barrier is three).
+const RAIL_COUNT: f32 = 8.0;
+/// Number of W-profile ridges across one rail's height.
 const RAIL_RIDGES: f32 = 3.0;
 /// Rail steel's darkest and lightest grey.
 const RAIL_GREYS: (f32, f32) = (130.0, 205.0);
-/// Share of the texture's width a post covers (one post per repeat, 0.1 m of 2 m).
+/// Share of the texture's width a post covers (a fence post, one per repeat, 0.1 m of 2 m).
 const POST_SHARE: f32 = 0.05;
 /// Post colour (R, G, B): dark galvanised steel.
 const POST_COLOUR: [f32; 3] = [88.0, 92.0, 96.0];
@@ -71,37 +80,44 @@ pub fn concrete(size: u32) -> Image {
     })
 }
 
-/// A tileable tyre wall texture: rows of black tyres, rounded top to bottom.
+/// A tileable tyre wall texture: staggered rows of round tyres, each with a dark
+/// hole, so the top of a deep wall and its face both read as stacked tyres.
 #[must_use]
 pub fn tyres(size: u32) -> Image {
     pattern(size, |u, v| {
-        // Each row is lightest in the middle (the tread's curve) and dark at the seams.
-        let row = (v * TYRE_ROWS).fract();
-        let round = (row * std::f32::consts::PI).sin();
+        // Which row this pixel is nearest, and that row's half-tyre stagger.
+        let row = (v * TYRE_ROWS).floor();
+        let stagger = if row % 2.0 == 0.0 { 0.0 } else { 0.5 };
+        // Position inside the tyre cell, in repeat units, measured from its centre.
+        let cell_u = ((u * TYRE_COLUMNS - stagger).fract() - 0.5) / TYRE_COLUMNS;
+        let cell_v = ((v * TYRE_ROWS).fract() - 0.5) / TYRE_ROWS;
+        let radius = cell_u.hypot(cell_v) / TYRE_RADIUS;
         let grain = fractal(u, v, TYRE_SEED) * 0.3;
-        let grey = mix(TYRE_GREYS.0, TYRE_GREYS.1, round * (0.7 + grain));
+        let grey = if (TYRE_HOLE_SHARE..1.0).contains(&radius) {
+            // The tread is lightest halfway between hole and rim.
+            let across = (radius - TYRE_HOLE_SHARE) / (1.0 - TYRE_HOLE_SHARE);
+            let round = (across * std::f32::consts::PI).sin();
+            mix(TYRE_GREYS.0, TYRE_GREYS.1, round * (0.7 + grain))
+        } else {
+            // Gap between tyres, or the hole through one.
+            TYRE_SHADOW
+        };
         [grey, grey, grey, OPAQUE]
     })
 }
 
-/// A tileable Armco texture: a ridged steel rail along the top and one post per
-/// repeat below it, clear elsewhere.
+/// A tileable Armco texture: racing barrier, a stack of ridged steel rails that
+/// meet edge to edge down the whole height, with no gap and no posts showing.
 #[must_use]
 pub fn armco(size: u32) -> Image {
-    pattern(size, |u, v| {
-        if v < RAIL_SHARE {
-            // The W profile: light ridges and darker grooves along the rail.
-            let ridge = (v / RAIL_SHARE * RAIL_RIDGES * std::f32::consts::PI)
-                .sin()
-                .abs();
-            let grey = mix(RAIL_GREYS.0, RAIL_GREYS.1, ridge);
-            [grey, grey, grey, OPAQUE]
-        } else if u < POST_SHARE {
-            let [r, g, b] = POST_COLOUR;
-            [r, g, b, OPAQUE]
-        } else {
-            [0.0, 0.0, 0.0, CLEAR]
-        }
+    pattern(size, |_, v| {
+        // The W profile: light ridges and darker grooves, repeating on every rail.
+        let along_rail = (v * RAIL_COUNT).fract();
+        let ridge = (along_rail * RAIL_RIDGES * std::f32::consts::PI)
+            .sin()
+            .abs();
+        let grey = mix(RAIL_GREYS.0, RAIL_GREYS.1, ridge);
+        [grey, grey, grey, OPAQUE]
     })
 }
 

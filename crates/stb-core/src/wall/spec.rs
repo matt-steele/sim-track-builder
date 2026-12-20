@@ -30,7 +30,7 @@ pub const WALL_ID_PREFIX: &str = "w";
 pub enum WallKind {
     /// A concrete wall: smooth, solid and grey.
     Concrete,
-    /// Stacked tyres bolted together.
+    /// Four staggered rows of tyres, stacked and bolted together.
     TyreWall,
     /// A steel guard rail on posts.
     Armco,
@@ -91,7 +91,7 @@ impl WallKind {
     pub fn thickness_m(self) -> f64 {
         match self {
             Self::Concrete => 0.6,
-            Self::TyreWall => 0.8,
+            Self::TyreWall => 2.1,
             Self::Armco => 0.3,
             Self::CatchFence => 0.1,
         }

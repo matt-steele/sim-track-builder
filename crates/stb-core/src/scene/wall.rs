@@ -3,8 +3,8 @@
 //!
 //! Every wall mesh is both drawn and a collision mesh named with the `WALL` key
 //! (`01WALL1`), which AC knows built in: a car that hits it stops as at a wall,
-//! and its wheels never treat it as ground. The Armco and catch fence materials are
-//! alpha-tested, so the gaps under the rail and between the wires show through.
+//! and its wheels never treat it as ground. The catch fence material is
+//! alpha-tested, so the gaps between its wires show through; Armco is solid rails.
 
 use super::material::{GRASS_LOOK, MaterialLook, material};
 use crate::kn5::probe::SurfaceProbe;
@@ -60,7 +60,7 @@ pub fn wall_image(kind: WallKind, side: u32) -> Image {
 /// Whether `kind`'s texture has see-through parts, so its material is alpha-tested.
 #[must_use]
 pub fn is_cut_out(kind: WallKind) -> bool {
-    matches!(kind, WallKind::Armco | WallKind::CatchFence)
+    matches!(kind, WallKind::CatchFence)
 }
 
 /// The `.kn5` material for `kind`'s walls, sampling its texture. The 3D preview can
@@ -68,13 +68,10 @@ pub fn is_cut_out(kind: WallKind) -> bool {
 #[must_use]
 pub fn wall_material(kind: WallKind) -> Material {
     // Concrete and tyres are matte, like the grass; steel shines a little.
+    let steel = matches!(kind, WallKind::Armco | WallKind::CatchFence);
     let look = MaterialLook {
         name: "wall",
-        specular: if is_cut_out(kind) {
-            STEEL_SPECULAR
-        } else {
-            0.0
-        },
+        specular: if steel { STEEL_SPECULAR } else { 0.0 },
         ..GRASS_LOOK
     };
     let mut m = material(&look, Some(&wall_texture_name(kind)));
