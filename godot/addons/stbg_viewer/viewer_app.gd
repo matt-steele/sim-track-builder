@@ -84,8 +84,11 @@ static func start_pose(manifest: Dictionary) -> Dictionary:
 	var first = samples[0] if not samples.is_empty() else (spawns[0] if not spawns.is_empty() else null)
 	if first == null:
 		return {}
-	var at: Array = first["position"]
-	var ahead: Array = first["forward"]
+	var at: Array = first.get("position", [])
+	var ahead: Array = first.get("forward", [])
+	# A short or missing vector means no usable start.
+	if at.size() < 3 or ahead.size() < 3:
+		return {}
 	return {"position": Vector3(at[0], at[1], at[2]), "forward": Vector3(ahead[0], ahead[1], ahead[2])}
 
 

@@ -66,3 +66,8 @@ func test_start_pose_prefers_the_racing_line_then_spawns() -> void:
 	var only_spawn := ViewerApp.start_pose({"spawns": [spawn]})
 	check(only_spawn["position"] == Vector3(9.0, 9.0, 9.0), "spawn fallback")
 	check(ViewerApp.start_pose({}).is_empty(), "nothing to start from")
+
+
+func test_start_pose_ignores_a_malformed_start() -> void:
+	var bad := {"position": [1.0], "forward": [0.0, 0.0, -1.0]}
+	check(ViewerApp.start_pose({"racing_line": {"samples": [bad]}}).is_empty(), "short vector")

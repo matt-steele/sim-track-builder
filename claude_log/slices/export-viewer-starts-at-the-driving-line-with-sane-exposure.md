@@ -2,13 +2,12 @@
 
 **Done when:** The viewer opens at driver height at the start of the driving line looking along the track, and a Cholla .stbg is not blown out under the default time of day.
 
-**Status:** <in progress | merged (PRs #N, #N)>: write "merged" in the slice's last PR, so no docs PR follows the merge
+**Status:** merged (PR #542)
 
 ## What exists now
 
-<A few lines a later thread needs: what the feature does, where the code lives
-(modules, scripts, tests), and how it is saved or exported.>
+The .stbg viewer opens at driver height (1.2 m) on the first racing-line sample, else the first spawn, looking along the line (`ViewerApp.start_pose`, `ViewerCamera.place_at_driver` in `godot/addons/stbg_viewer/`); with neither it frames the package as before. Runtime lighting defaults were lowered for every .stbg load: ambient sky 0.4 (`engine_adapter.gd`) and sun 0.9 (`lighting_feature.gd`).
 
 ## Follow-ups
 
-- <Anything left open, or "None".>
+- Matt confirms the exposure on Cholla; the two constants are the knobs.
