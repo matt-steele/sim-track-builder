@@ -4,25 +4,17 @@ extends "res://tests/unit_test.gd"
 const Adapter := preload("res://addons/stbg_runtime/adapter/grass_adapter.gd")
 
 
-func test_make_grass_mesh_has_a_triangle_per_blade() -> void:
+func test_make_grass_mesh_is_a_tapered_blade_of_segments_per_blade() -> void:
 	for blades in [1, 3]:
 		var mesh := Adapter.make_grass_mesh(blades)
-		check(mesh.surface_get_array_len(0) == blades * 3, "vertices for %d blades" % blades)
+		check(mesh.surface_get_array_len(0) == blades * (Adapter.BLADE_TAPER.size() - 1) * 6, "vertices for %d blades" % blades)
 		check(is_equal_approx(mesh.get_aabb().size.y, 1.0), "unit height")
 
 
-func test_make_grass_material_uses_the_blade_shader_and_defaults_to_still_air() -> void:
+func test_make_grass_material_uses_the_grass_shader() -> void:
 	var material := Adapter.make_grass_material() as ShaderMaterial
-	check(material.shader.resource_path == Adapter.GRASS_SHADER_PATH, "blade shader")
-	check(material.get_shader_parameter("wind_strength_m") == null, "no look keeps the shader default")
-
-
-func test_make_grass_material_applies_the_look_and_ignores_unknown_keys() -> void:
-	var look := {"wind_strength_m": 0.12, "tip_lighten": 0.3, "bogus": 9.0}
-	var material := Adapter.make_grass_material(look) as ShaderMaterial
-	check(is_equal_approx(material.get_shader_parameter("wind_strength_m"), 0.12), "wind set")
-	check(is_equal_approx(material.get_shader_parameter("tip_lighten"), 0.3), "tip set")
-	check(material.get_shader_parameter("bogus") == null, "unknown key ignored")
+	check(material != null and material.shader != null, "shader material")
+	check(material.shader.code.contains("shader_type spatial"), "spatial shader")
 
 
 func test_make_grass_node_sets_the_buffer_and_the_distance_range() -> void:

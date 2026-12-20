@@ -67,6 +67,18 @@ pub struct PostLook {
     pub ssao_intensity: f64,
     /// Screen-space ambient occlusion radius in metres.
     pub ssao_radius_m: f64,
+    /// Procedural sky colour at the top, linear RGB (the runtime's own when absent).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sky_top_color: Option<[f64; 3]>,
+    /// Procedural sky colour at the horizon, linear RGB.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sky_horizon_color: Option<[f64; 3]>,
+    /// Colour below the horizon, linear RGB (what shows past the edge of the ground or water).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ground_horizon_color: Option<[f64; 3]>,
+    /// Sun light colour, linear RGB.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sun_color: Option<[f64; 3]>,
     /// Occlusion quality.
     pub ssao_quality: SsaoQuality,
     /// Draw occlusion at half resolution, which is much cheaper.
@@ -108,6 +120,10 @@ impl Default for PostLook {
             shadow_distance_m: DEFAULT_SHADOW_DISTANCE_M,
             ssao_intensity: 0.0,
             ssao_radius_m: 1.0,
+            sky_top_color: None,
+            sky_horizon_color: None,
+            ground_horizon_color: None,
+            sun_color: None,
             ssao_quality: SsaoQuality::Low,
             ssao_half_res: true,
             glow_intensity: 0.0,

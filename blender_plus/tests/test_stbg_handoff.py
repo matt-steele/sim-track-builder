@@ -314,3 +314,11 @@ def test_lighting_passes_water_from_the_look_settings() -> None:
     """`look.water` becomes the lighting block's `water`; none means no key."""
     assert lap.lighting({"look": {"water": {"level_m": 1.0}}})["water"] == {"level_m": 1.0}
     assert "water" not in lap.lighting({"look": {}})
+
+
+def test_lighting_fog_takes_the_look_override() -> None:
+    """`look.fog` replaces the colour and density the haze gives; none keeps them."""
+    fog = lap.lighting({"sky": {"haze": 0.2}, "look": {"fog": {"color": [0.9, 0.7, 0.5]}}})["fog"]
+    assert fog["color"] == [0.9, 0.7, 0.5]
+    assert fog["density"] == pytest.approx(0.2 * lap.HAZE_TO_FOG_DENSITY)
+    assert lap.lighting({"look": {}})["fog"]["color"] == lap.FOG_COLOR
