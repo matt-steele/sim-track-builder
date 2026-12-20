@@ -26,6 +26,7 @@ from stb_plus.visual.kn5_preview import (
     PLAIN,
     PreviewMaterial,
     PreviewMesh,
+    is_colour_sampler,
     preview_material,
     preview_meshes,
 )
@@ -64,6 +65,7 @@ __all__ = [
     "diff_image",
     "drawn",
     "encode_png",
+    "is_colour_sampler",
     "main",
     "preview_material",
     "preview_meshes",

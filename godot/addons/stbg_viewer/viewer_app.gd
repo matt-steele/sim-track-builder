@@ -104,6 +104,7 @@ func open_package(folder: String) -> bool:
 	if _track != null:
 		add_child(_track)
 		_add_fallback_light(_track)
+		turn_off_sdfgi(_track)
 		# Start at the driving line when the package has one, else frame the whole package.
 		var start := start_pose(result["manifest"])
 		if start.is_empty():
@@ -111,6 +112,16 @@ func open_package(folder: String) -> bool:
 		else:
 			_camera.place_at_driver(start["position"], start["forward"])
 	return result["ok"]
+
+
+## Switches SDFGI off in every environment under `root`. The viewer lights from the sun and
+## sky alone: SDFGI added a second, much brighter bounce over open terrain that whited out
+## Cholla in Forward+ (STBG-23 feedback), and it is slow to build for a flying camera.
+static func turn_off_sdfgi(root: Node) -> void:
+	for node in root.find_children("*", "WorldEnvironment", true, false):
+		var holder := node as WorldEnvironment
+		if holder.environment != null:
+			holder.environment.sdfgi_enabled = false
 
 
 ## Adds a plain environment when the package brought none, so it is never pitch black.

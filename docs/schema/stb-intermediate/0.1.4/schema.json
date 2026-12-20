@@ -105,6 +105,73 @@
     },
     "racingLine": {
       "$ref": "#/$defs/racingLine"
+    },
+    "look": {
+      "type": "object",
+      "description": "Environment look settings carried from the track file: post-processing and light strength for the .stbg export (optional).",
+      "properties": {
+        "post": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "tonemap": {
+              "enum": [
+                "linear",
+                "reinhard",
+                "filmic",
+                "aces",
+                "agx"
+              ]
+            },
+            "tonemap_white": {
+              "type": "number"
+            },
+            "sun_energy": {
+              "type": "number"
+            },
+            "ambient_energy": {
+              "type": "number"
+            },
+            "shadow_distance_m": {
+              "type": "number"
+            },
+            "ssao_intensity": {
+              "type": "number"
+            },
+            "ssao_radius_m": {
+              "type": "number"
+            },
+            "glow_intensity": {
+              "type": "number"
+            },
+            "glow_threshold": {
+              "type": "number"
+            },
+            "ssr": {
+              "type": "boolean"
+            },
+            "volumetric_fog_density": {
+              "type": "number"
+            },
+            "fog_aerial_perspective": {
+              "type": "number"
+            },
+            "brightness": {
+              "type": "number"
+            },
+            "contrast": {
+              "type": "number"
+            },
+            "saturation": {
+              "type": "number"
+            },
+            "exposure_ev": {
+              "type": "number",
+              "description": "Exposure compensation in stops (about -1.5 to -2 stops tames a bright sky); becomes the manifest's lighting.exposure_ev."
+            }
+          }
+        }
+      }
     }
   },
   "$defs": {
