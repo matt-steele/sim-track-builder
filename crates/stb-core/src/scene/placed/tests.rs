@@ -218,3 +218,38 @@ fn a_missing_picture_leaves_the_plain_box() {
     assert_eq!(kn5.materials.len(), 1);
     assert!(kn5.materials[0].name.starts_with("wall_"));
 }
+
+#[test]
+fn a_library_model_adds_a_low_variant_and_swaps_by_distance() {
+    let mut kn5 = Kn5::default();
+    let mut s = Structure::new("s1", StructureKind::Grandstand, 0.0, 0.0);
+    s.model = Some("grandstand".into());
+    add_placed(&mut kn5, &[s], &[], &ground(), 65_000);
+    let lods: Vec<(String, f32, f32)> = kn5
+        .root
+        .children
+        .iter()
+        .filter_map(|n| match &n.kind {
+            NodeKind::Mesh(m) if n.name.starts_with("STRUCT_") => {
+                Some((n.name.clone(), m.lod_in, m.lod_out))
+            }
+            _ => None,
+        })
+        .collect();
+    let swap = crate::scenery::library::FAR_SWAP_M as f32;
+    assert_eq!(lods.len(), 4);
+    // The three tiers show up close; the one outline box shows past the swap distance.
+    assert!(lods[..3].iter().all(|l| l.1 == 0.0 && l.2 == swap));
+    assert_eq!(
+        lods[3],
+        ("STRUCT_grandstand_s1_lod1_1".to_owned(), swap, 0.0)
+    );
+}
+
+#[test]
+fn a_structure_without_a_model_has_no_lod() {
+    let mut kn5 = Kn5::default();
+    let s = Structure::new("s1", StructureKind::Building, 0.0, 0.0);
+    add_placed(&mut kn5, &[s], &[], &ground(), 65_000);
+    assert!(mesh_names(&kn5).iter().all(|n| !n.contains("lod1")));
+}

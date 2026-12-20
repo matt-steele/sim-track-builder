@@ -64,6 +64,25 @@ fn structures_are_added_listed_picked_and_edited() {
 }
 
 #[test]
+fn a_library_model_is_picked_by_id_and_shown_in_the_view() {
+    let mut session = Session::default();
+    let id = session.add_structure_at("cone", [0.0, 0.0]).unwrap();
+    assert_eq!(session.structures()[0].model, None);
+    session.set_structure_model(&id, Some("cone")).unwrap();
+    let view = &session.structures()[0];
+    assert_eq!(view.model.as_deref(), Some("cone"));
+    assert!(view.on_road, "the model snaps it to its surface");
+    assert!(
+        session
+            .set_structure_model(&id, Some("grandstand"))
+            .is_err()
+    );
+    assert!(session.set_structure_model("nope", None).is_err());
+    session.set_structure_model(&id, None).unwrap();
+    assert_eq!(session.structures()[0].model, None);
+}
+
+#[test]
 fn a_turned_structure_is_picked_where_it_stands() {
     let mut session = Session::default();
     let id = session.add_structure_at("wall", [0.0, 0.0]).unwrap();

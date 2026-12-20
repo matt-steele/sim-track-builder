@@ -91,3 +91,28 @@ fn the_box_count_matches_the_boxes_every_kind_is_built_from() {
         assert_eq!(box_count(kind), local_boxes(&of(kind)).len(), "{kind:?}");
     }
 }
+
+#[test]
+fn the_low_variant_is_one_box_round_the_whole_structure() {
+    let s = of(StructureKind::Grandstand);
+    let low = structure_beams_lod(&s, 0.0, Lod::Low);
+    assert_eq!(low.len(), 1);
+    assert!((top(&low) - 8.0).abs() < 1e-9);
+    assert_eq!(
+        structure_beams_lod(&s, 0.0, Lod::High),
+        structure_beams(&s, 0.0)
+    );
+}
+
+#[test]
+fn the_low_variant_has_its_own_mesh_name() {
+    let s = of(StructureKind::Grandstand);
+    assert_eq!(
+        structure_mesh_names_lod(&s, Lod::Low),
+        ["STRUCT_grandstand_s7_lod1_1"]
+    );
+    assert_eq!(
+        structure_mesh_names_lod(&s, Lod::High).len(),
+        GRANDSTAND_TIERS
+    );
+}
