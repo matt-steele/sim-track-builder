@@ -30,10 +30,19 @@ uniform float sun_disc_deg = 0.53;
 uniform float sun_disc_gain = 40.0;
 // Glare round the sun: a bright core that hides the disc's edge and a faint wide halo, as light
 // scatters in a lens or an eye. Widths in degrees; gains relative to the disc's.
-uniform float sun_glare_deg = 0.8;
-uniform float sun_glare_gain = 0.015;
-uniform float sun_halo_deg = 7.0;
-uniform float sun_halo_gain = 0.0003;
+uniform float sun_core_deg = 1.4;
+uniform float sun_core_gain = 0.35;
+uniform float sun_glare_deg = 3.0;
+uniform float sun_glare_gain = 0.08;
+uniform float sun_halo_deg = 6.0;
+uniform float sun_halo_gain = 0.0015;
+// A wide warm aureole, the haze lit up round the sun that tints clouds near it; and the warm tint
+// the glare takes (the disc itself keeps the air's colour).
+uniform float sun_aureole_deg = 10.0;
+uniform float sun_aureole_gain = 0.005;
+uniform vec3 sun_glare_tint : source_color = vec3(1.0, 0.66, 0.3);
+// The tint of the hot core round the disc: a yellow white, so the blown-out middle reads warm.
+uniform vec3 sun_core_tint : source_color = vec3(1.0, 0.86, 0.62);
 // Clouds: cover 0 to 1, scale of the pattern, and their brightness relative to the sunlight.
 uniform float cloud_cover : hint_range(0.0, 1.0) = 0.3;
 uniform float cloud_scale = 1.6;
@@ -175,8 +184,14 @@ void sky() {
 		float angle = degrees(acos(clamp(dot(dir, sun), -1.0, 1.0)));
 		float r = clamp(angle / (sun_disc_deg * 0.5), 0.0, 1.0);
 		float disc = (1.0 - smoothstep(0.6, 1.0, r)) * (0.6 + 0.4 * sqrt(max(1.0 - r * r, 0.0)));
-		float glare = sun_glare_gain * exp(-pow(angle / sun_glare_deg, 2.0)) + sun_halo_gain * exp(-angle / sun_halo_deg);
-		col += (disc + glare) * sun_t * sun_irradiance * sun_disc_gain * step(0.0, dir.y + 0.01);
+		float core = sun_core_gain * exp(-pow(angle / sun_core_deg, 2.0));
+		float glare = sun_glare_gain * exp(-pow(angle / sun_glare_deg, 2.0));
+		float haze = sun_halo_gain * exp(-angle / sun_halo_deg) + sun_aureole_gain * exp(-angle / sun_aureole_deg);
+		// The disc is never brighter than the core round it, so the bloom hides it entirely (it
+		// reads as one blown-out glow, as through a camera, not as a hard white ball).
+		float hidden_disc = max(disc * sun_core_gain * step(0.0, dir.y + 0.01) - core, 0.0);
+		vec3 around = core * sun_core_tint + hidden_disc * sun_core_tint + (glare + haze) * sun_glare_tint;
+		col += around * sun_t * sun_irradiance * sun_disc_gain;
 		COLOR = col;
 	}
 }

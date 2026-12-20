@@ -34,6 +34,9 @@ uniform float asphalt_gain : hint_range(0.5, 4.0) = 1.5;
 // warm low sun that read as a tan road. Worn asphalt is a near-neutral grey.
 uniform float asphalt_desaturate : hint_range(0.0, 1.0) = 0.85;
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.8;
+// Roughness kept at a grazing view, as a fraction: a worn road seen low along its length turns
+// glossy (its grit hides in its own shadow), so a low sun glares off the tarmac ahead.
+uniform float grazing_roughness : hint_range(0.0, 1.0) = 0.35;
 
 varying vec3 world_position;
 
@@ -56,7 +59,8 @@ void fragment() {
 	vec3 warmed = mix(vec3(1.0), warm_bias, alpha_is_paint);
 	ALBEDO = mix(asphalt * warmed, paint, sampled.a * alpha_is_paint);
 	SPECULAR = specular_value;
-	ROUGHNESS = roughness_value;
+	float grazing = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
+	ROUGHNESS = roughness_value * mix(1.0, grazing_roughness, grazing);
 	if (use_detail_normal > 0.5) {
 		NORMAL_MAP = texture(detail_normal_map, UV * detail_normal_scale).rgb;
 	}

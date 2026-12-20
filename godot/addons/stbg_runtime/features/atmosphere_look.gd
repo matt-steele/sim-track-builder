@@ -33,7 +33,7 @@ const AMBIENT_SKY_CONTRIBUTION := 1.0
 ## Haze takes its colour from the sky in the direction looked (aerial perspective), glows toward
 ## the sun, and leaves the sky itself to the scattering shader.
 const FOG_AERIAL_PERSPECTIVE := 1.0
-const FOG_SUN_SCATTER := 0.25
+const FOG_SUN_SCATTER := 0.8
 const FOG_SKY_AFFECT := 0.0
 ## Sun shadows: reach for a driver at speed, four cascades blended at their seams.
 const DEFAULT_SHADOW_DISTANCE_M := 250.0
@@ -44,11 +44,11 @@ const SHADOW_NORMAL_BIAS := 1.5
 ## the disc's hard edge melts into a halo as it does through a camera lens or an eye.
 const KEY_BLOOM := "sun_bloom"
 const KEY_BLOOM_THRESHOLD := "sun_bloom_threshold"
-const DEFAULT_BLOOM := 0.6
-const DEFAULT_BLOOM_THRESHOLD := 3.0
+const DEFAULT_BLOOM := 1.0
+const DEFAULT_BLOOM_THRESHOLD := 2.0
 const BLOOM_HDR_SCALE := 2.0
 ## Weight of each of the seven glow levels, smallest blur first: the wide levels make the halo.
-const BLOOM_LEVELS := [0.0, 0.0, 0.5, 0.8, 1.0, 1.0, 0.7]
+const BLOOM_LEVELS := [0.0, 0.0, 0.3, 0.6, 1.0, 1.4, 1.8]
 
 
 ## True when `post` asks for the physically based sky (it does unless it names the gradient).
@@ -114,6 +114,7 @@ static func apply_bloom(environment: Environment, post: Dictionary) -> void:
 	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	environment.glow_hdr_threshold = float(post.get(KEY_BLOOM_THRESHOLD, DEFAULT_BLOOM_THRESHOLD))
 	environment.glow_hdr_scale = BLOOM_HDR_SCALE
+	RenderingServer.environment_glow_set_use_bicubic_upscale(false)
 	for level in range(BLOOM_LEVELS.size()):
 		environment.set_glow_level(level, BLOOM_LEVELS[level])
 

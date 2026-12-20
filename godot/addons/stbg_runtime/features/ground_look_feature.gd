@@ -13,6 +13,11 @@ const AtmosphereLook := preload("res://addons/stbg_runtime/features/atmosphere_l
 const HORIZON_STRENGTH_DEFAULT := 0.92
 const KEY_HORIZON_COLOUR := "horizon_colour"
 const KEY_HORIZON_STRENGTH := "horizon_strength"
+## Grass ground drawn with the ground shader turns to turf (the carpet under the blade field):
+## the material class that asks for it, and the grain uniform and its strength.
+const TURF_CLASS := "grass"
+const UNIFORM_GRAIN := "grain_strength"
+const TURF_STRENGTH := 1.0
 
 
 ## The block with the horizon defaults filled in for keys it leaves out.
@@ -48,5 +53,19 @@ static func add(manifest: Dictionary, materials: Dictionary) -> int:
 			if key == "shader_classes":
 				continue
 			material.set_shader_parameter(key, TerrainMaterial.shader_value(ground[key]))
+		changed += 1
+	return changed + add_turf(manifest, materials)
+
+
+## Turns every grass-class material drawn with the ground shader in `materials` (id to material)
+## to turf, by the manifest's material classes. Returns the number of materials changed.
+static func add_turf(manifest: Dictionary, materials: Dictionary) -> int:
+	var changed := 0
+	for entry: Dictionary in manifest.get("materials", []):
+		var material: Variant = materials.get(entry.get("id"))
+		# Only grass drawn with the ground shader; grass cards and blades have shaders of their own.
+		if entry.get("class") != TURF_CLASS or not (material is ShaderMaterial and material.shader != null and material.shader.resource_path == TerrainMaterial.SHADER_PATH):
+			continue
+		material.set_shader_parameter(UNIFORM_GRAIN, TURF_STRENGTH)
 		changed += 1
 	return changed

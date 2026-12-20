@@ -38,3 +38,19 @@ func test_horizon_defaults_fall_back_to_fog_and_yield_to_the_block() -> void:
 func test_the_scattering_sky_turns_the_painted_horizon_off() -> void:
 	var ground: Dictionary = Feature.with_horizon_defaults({"lighting": {"ground": {"horizon_strength": 0.8}}})
 	check(is_equal_approx(ground["horizon_strength"], 0.0), "aerial perspective does the haze")
+
+
+func test_add_turf_grains_grass_on_the_ground_shader_only() -> void:
+	var grass := _ground_material()
+	var sand := _ground_material()
+	var card := ShaderMaterial.new()
+	var manifest := {"materials": [{"id": "g", "class": "grass"}, {"id": "s", "class": "terrain"}, {"id": "c", "class": "grass"}]}
+	check(Feature.add_turf(manifest, {"g": grass, "s": sand, "c": card}) == 1, "one material turned to turf")
+	check(is_equal_approx(grass.get_shader_parameter(Feature.UNIFORM_GRAIN), Feature.TURF_STRENGTH), "grass grained")
+	check(sand.get_shader_parameter(Feature.UNIFORM_GRAIN) == null, "other ground left alone")
+
+
+func test_add_counts_turf_with_the_ground_overrides() -> void:
+	var grass := _ground_material()
+	var manifest := {"materials": [{"id": "g", "class": "grass"}], "lighting": {"ground": {"macro_strength": 0.4}}}
+	check(Feature.add(manifest, {"g": grass}) == 2, "ground override and turf both counted")

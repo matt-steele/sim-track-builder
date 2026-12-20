@@ -1,7 +1,7 @@
 ## Unit tests for tests/runtime_check.gd.
 extends "res://tests/unit_test.gd"
 
-const Grass := preload("res://addons/stbg_runtime/loader/grass_tiers.gd")
+const Grass := preload("res://addons/stbg_runtime/loader/grass_field.gd")
 
 const Check := preload("res://tests/runtime_check.gd")
 const Builder := preload("res://tests/runtime/stbg_fixture_builder.gd")
@@ -38,7 +38,7 @@ func test_expected_stats_counts_terrain_samples() -> void:
 
 func test_expected_stats_counts_grass_tiers() -> void:
 	var manifest := {"chunks": [], "meshes": [], "instances": [], "vegetation": {"grass": {}}}
-	check(Check.expected_stats(manifest)["grass_tiers"] == Grass.TIERS.size(), "every tier")
+	check(Check.expected_stats(manifest)["grass_tiers"] == Grass.RINGS.size(), "every tier")
 
 
 func test_expected_stats_counts_holes_in_the_package() -> void:
