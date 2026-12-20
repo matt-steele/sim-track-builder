@@ -195,7 +195,7 @@ def test_merging_alone_fixes_a_draw_call_overrun_and_lods_are_not_touched():
     out, cuts = reduce_to_fit(models, _preset(calls=8))
     assert [c.step for c in cuts] == ["merge meshes"]
     assert cuts[0].before["drawCalls"] == 41
-    assert cuts[0].after["drawCalls"] == 6
+    assert cuts[0].after["drawCalls"] == 5  # 4 tiles of grass and the road
     assert fits(kn5_cost([("t.kn5", out[0].kn5)]), _preset(calls=8).track_budgets)
 
 
