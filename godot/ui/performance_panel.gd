@@ -69,7 +69,7 @@ func preset_at(index: int) -> String:
 ## Selects the item for the session's preset and fills the override boxes from the
 ## session, without sending anything.
 func _show_current() -> void:
-	budget_label.text = session.performance_budget_summary()
+	_show_budget()
 	for row: Dictionary in session.performance_overrides():
 		var edit: LineEdit = override_edits.get(row["name"])
 		if edit != null:
@@ -80,6 +80,11 @@ func _show_current() -> void:
 			picker.select(index)
 
 
+## Shows what the track may use after the cars' reserve, for the preset and caps now held.
+func _show_budget() -> void:
+	budget_label.text = session.performance_budget_summary()
+
+
 ## Shows what the session holds, for example after an undo.
 func refresh() -> void:
 	_show_current()
@@ -88,6 +93,7 @@ func refresh() -> void:
 ## Sends the picked preset to the session and passes on the edit or the refusal.
 func _on_picked(index: int) -> void:
 	if report(session.set_performance_preset(preset_at(index))):
+		_show_budget()
 		return
 	_show_current()
 
@@ -102,5 +108,6 @@ func _on_override(key: String, text: String) -> void:
 	if text.strip_edges() == held:
 		return
 	if report(session.set_track_detail(key, text)):
+		_show_budget()
 		return
 	_show_current()
