@@ -13,18 +13,19 @@ const PackagePath := preload("res://addons/stbg_runtime/loader/package_path.gd")
 ## when there is one (`terrain` may be null); otherwise it becomes one multimesh node per level
 ## of detail in its chunk in `chunks`, each with its own visibility range. Sets whose buffer or
 ## mesh cannot be read are added to `errors`. Returns the number of instances drawn.
-static func add_all(manifest: Dictionary, folder: String, chunks: Dictionary, errors: Array[String], terrain: Node3D = null) -> int:
+static func add_all(manifest: Dictionary, folder: String, chunks: Dictionary, errors: Array[String], terrain: Node3D = null, materials: Dictionary = {}) -> int:
 	var drawn := 0
 	var files := _mesh_files(manifest)
+	var names := _mesh_material_names(manifest)
 	var groups := _group_distances(manifest)
 	for entry: Dictionary in manifest["instances"]:
-		if _draw(entry, folder, files, groups, chunks[entry["chunk"]], terrain, errors):
+		if _draw(entry, folder, files, groups, chunks[entry["chunk"]], terrain, errors, names, materials):
 			drawn += int(entry["count"])
 	return drawn
 
 
 ## Draws one instance set; false when its buffer or a mesh failed (reason in `errors`).
-static func _draw(entry: Dictionary, folder: String, files: Dictionary, groups: Dictionary, chunk: Node3D, terrain: Node3D, errors: Array[String]) -> bool:
+static func _draw(entry: Dictionary, folder: String, files: Dictionary, groups: Dictionary, chunk: Node3D, terrain: Node3D, errors: Array[String], names: Dictionary = {}, materials: Dictionary = {}) -> bool:
 	# The buffer file first: a wrong header or size is an error naming the file.
 	var path := PackagePath.join(folder, entry["file"], errors)
 	if path.is_empty():
@@ -38,6 +39,9 @@ static func _draw(entry: Dictionary, folder: String, files: Dictionary, groups: 
 	var meshes := _load_meshes(plan["mesh_ids"], files, folder, errors)
 	if meshes.size() != plan["mesh_ids"].size():
 		return false
+	# The manifest's materials go on the meshes, or the cards would draw with the glTF's plain white.
+	for level in meshes.size():
+		apply_materials(meshes[level], names.get(plan["mesh_ids"][level], {}), materials)
 	var ends: Array[float] = plan["switch_m"]
 	var transforms := InstanceLods.to_transforms(decoded["transforms"], decoded["count"], chunk.position)
 	if Adapter.add_instances_to_terrain3d(terrain, entry["id"], meshes, ends, transforms):
@@ -83,3 +87,21 @@ static func _mesh_files(manifest: Dictionary) -> Dictionary:
 	for mesh: Dictionary in manifest["meshes"]:
 		files[mesh["id"]] = mesh["file"]
 	return files
+
+
+## Mesh id to its glTF-material-name map (glTF name to manifest material id).
+static func _mesh_material_names(manifest: Dictionary) -> Dictionary:
+	var names := {}
+	for mesh: Dictionary in manifest["meshes"]:
+		names[mesh["id"]] = mesh.get("materials", {})
+	return names
+
+
+## Puts the built material named by `names` on each surface of `mesh`, keyed by the surface's
+## glTF material name; a surface with no match keeps what it has.
+static func apply_materials(mesh: Mesh, names: Dictionary, materials: Dictionary) -> void:
+	for surface in range(mesh.get_surface_count()):
+		var source := mesh.surface_get_material(surface)
+		var wanted: String = names.get(source.resource_name if source else "", "")
+		if materials.has(wanted):
+			mesh.surface_set_material(surface, materials[wanted])
