@@ -98,6 +98,41 @@ impl Default for PostLook {
     }
 }
 
+/// Open water at a fixed height: a large wavy surface around the track.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Water {
+    /// World height of the surface, metres.
+    pub level_m: f64,
+    /// Side of the square surface, metres.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size_m: Option<f64>,
+    /// World X and Z of the surface's centre; the middle of the chunks when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub centre: Option<[f64; 2]>,
+    /// Linear RGB of shallow water.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shallow_color: Option<[f64; 3]>,
+    /// Linear RGB of deep water.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deep_color: Option<[f64; 3]>,
+    /// Depth over which water turns from shallow to deep colour, metres.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub depth_fade_m: Option<f64>,
+    /// Wave height, metres.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wave_height_m: Option<f64>,
+    /// Longest wavelength, metres.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wave_length_m: Option<f64>,
+    /// Wave travel speed multiplier.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wave_speed: Option<f64>,
+    /// Width of the shore foam, metres.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub foam_width_m: Option<f64>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -114,6 +149,14 @@ mod tests {
         assert_eq!(post.tonemap, Tonemap::Agx);
         assert!((post.ssao_intensity - 2.0).abs() < f64::EPSILON);
         assert!((post.sun_energy - DEFAULT_SUN_ENERGY).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn water_needs_only_a_level() {
+        let water: Water = serde_json::from_str(r#"{"level_m":1.5}"#).unwrap();
+        assert!((water.level_m - 1.5).abs() < f64::EPSILON);
+        assert!(water.size_m.is_none() && water.centre.is_none());
+        assert!(serde_json::from_str::<Water>(r#"{"depth":2}"#).is_err());
     }
 
     #[test]

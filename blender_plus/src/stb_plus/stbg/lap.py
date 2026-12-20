@@ -149,4 +149,7 @@ def lighting(document: dict[str, Any]) -> dict[str, Any]:
     }
     if post:
         lit["post"] = post
+    water = document.get("look", {}).get("water")
+    if water:
+        lit["water"] = dict(water)
     return lit
