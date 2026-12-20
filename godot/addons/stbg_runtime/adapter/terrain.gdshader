@@ -75,7 +75,11 @@ void fragment() {
 	float dist = length(world_pos - CAMERA_POSITION_WORLD);
 	// Ground colour: near and far tile scales hide the repeat; the far one takes over with distance.
 	float far_mix = smoothstep(detail_fade_start_m, detail_fade_end_m, dist);
-	vec3 ground = mix(triplanar(world_pos, n, tile_m), triplanar(world_pos, n, far_tile_m), far_mix) * tint.rgb;
+	// Each triplanar is three texture reads, so only the scales that show are sampled (distance is smooth,
+	// so neighbouring pixels branch together).
+	vec3 near_col = far_mix < 1.0 ? triplanar(world_pos, n, tile_m) : vec3(0.0);
+	vec3 far_col = far_mix > 0.0 ? triplanar(world_pos, n, far_tile_m) : vec3(0.0);
+	vec3 ground = mix(near_col, far_col, far_mix) * tint.rgb;
 	// Large patches of lighter and darker ground break up the whole.
 	float macro = value_noise(world_pos.xz / macro_scale_m) * 0.65 + value_noise(world_pos.xz / (macro_scale_m * 0.31)) * 0.35;
 	ground *= 1.0 + (macro - 0.5) * 2.0 * macro_strength;
