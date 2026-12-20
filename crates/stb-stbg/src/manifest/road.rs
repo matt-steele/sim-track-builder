@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Where the road heightfield and surface map are, and how their cells map to track space:
-/// `s` metres along the racing line, `t` metres to its right (docs/stbg/0.2.0/FORMAT.md).
+/// `s` metres along the racing line, `t` metres to its right (docs/stbg/0.3.0/FORMAT.md).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RoadSurface {

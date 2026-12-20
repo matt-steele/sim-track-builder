@@ -13,6 +13,7 @@ mod band;
 pub mod custom;
 mod glyphs;
 mod keepout;
+pub mod library;
 mod mesh;
 mod rng;
 mod road_height;
@@ -49,5 +50,5 @@ pub use structure::{
     GRANDSTAND_TIERS, MAX_STRUCTURE_FOOTPRINT_M, MAX_STRUCTURE_HEIGHT_M, MAX_STRUCTURES,
     MIN_STRUCTURE_SIZE_M, STRUCTURE_ID_PREFIX, STRUCTURE_MESH_PREFIX, STRUCTURE_SINK_M, SignFace,
     Structure, StructureError, StructureKind, is_colour, sign_panel, structure_beams,
-    structure_mesh_names,
+    structure_beams_lod, structure_mesh_names, structure_mesh_names_lod,
 };

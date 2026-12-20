@@ -256,7 +256,8 @@ mod tests {
 
     #[test]
     fn a_partial_block_keeps_the_other_defaults() {
-        let post: PostLook = serde_json::from_str(r#"{"tonemap":"agx","ssao_intensity":2.0}"#).unwrap();
+        let post: PostLook =
+            serde_json::from_str(r#"{"tonemap":"agx","ssao_intensity":2.0}"#).unwrap();
         assert_eq!(post.tonemap, Tonemap::Agx);
         assert!((post.ssao_intensity - 2.0).abs() < f64::EPSILON);
         assert!((post.sun_energy - DEFAULT_SUN_ENERGY).abs() < f64::EPSILON);

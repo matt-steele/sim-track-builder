@@ -1,6 +1,6 @@
 //! The road surface grid (STBG-18, STBG-FR-25): the road's height and surface id on a grid
 //! in track space, `s` along the racing line and `t` across it. This module is the binary
-//! layout (docs/stbg/0.2.0/FORMAT.md, Road surface); [`sample`] reads it at a point and
+//! layout (docs/stbg/0.3.0/FORMAT.md, Road surface); [`sample`] reads it at a point and
 //! [`build`] fills it from the finished road.
 
 pub mod build;

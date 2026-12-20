@@ -5,6 +5,9 @@
 
 use godot::prelude::*;
 
+use stb_core::scenery::StructureKind;
+use stb_core::scenery::library;
+
 use crate::TrackSession;
 use crate::glue::outcome;
 use crate::session::decor::{ALL_CATEGORIES, AutoPlaceSummary};
@@ -53,6 +56,7 @@ fn structure_dict(v: &StructureView) -> VarDictionary {
     d.set("heightM", v.height_m);
     d.set("collides", v.collides);
     d.set("onRoad", v.on_road);
+    d.set("model", &GString::from(v.model.as_deref().unwrap_or("")));
     let corners: PackedVector2Array = v.corners.iter().map(|c| Vector2::new(c[0], c[1])).collect();
     d.set("corners", &corners);
     d.set("category", &GString::from(v.category));
@@ -277,6 +281,28 @@ impl TrackSession {
     #[func]
     fn set_structure_on_road(&mut self, id: GString, on_road: bool) -> GString {
         outcome(self.session.set_structure_on_road(&id.to_string(), on_road))
+    }
+
+    /// Sets structure `id`'s library model, or with "" clears it, and snaps it to the
+    /// model's surface (T-252). Returns "" or the reason.
+    #[func]
+    fn set_structure_model(&mut self, id: GString, model: GString) -> GString {
+        let model = model.to_string();
+        let model = (!model.is_empty()).then_some(model.as_str());
+        outcome(self.session.set_structure_model(&id.to_string(), model))
+    }
+
+    /// The library's model ids that suit a structure of `kind`, in listing order.
+    #[func]
+    fn models_for_kind(kind: GString) -> PackedStringArray {
+        StructureKind::from_name(&kind.to_string())
+            .map(|k| {
+                library::models_of(k)
+                    .iter()
+                    .map(|m| GString::from(m.id))
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     /// Removes structure `id`. Returns "" or the reason.

@@ -204,3 +204,19 @@ fn a_sign_face_is_edited_and_follows_the_kind() {
     let face = SignFace::default_for(StructureKind::Banner).unwrap();
     assert!(d.set_structure_face(&cone, face).is_err());
 }
+
+#[test]
+fn changing_the_kind_drops_a_model_that_no_longer_fits_and_keeps_one_that_does() {
+    let mut d = doc();
+    let id = d
+        .add_structure(StructureKind::Grandstand, 0.0, 0.0)
+        .unwrap();
+    d.set_structure_model(&id, Some("grandstand")).unwrap();
+    // The same kind keeps its model.
+    d.set_structure_kind(&id, StructureKind::Grandstand)
+        .unwrap();
+    assert_eq!(d.structures()[0].model.as_deref(), Some("grandstand"));
+    // Another kind cannot use it.
+    d.set_structure_kind(&id, StructureKind::Wall).unwrap();
+    assert_eq!(d.structures()[0].model, None);
+}

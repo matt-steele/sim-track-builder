@@ -12,6 +12,7 @@ frames the exporter builds meshes from). JSON Schema 2020-12.
 | 0.1.2 | [`0.1.2/`](0.1.2/schema.json) | Additive only: a top-level `structures` array of simple placed structures (grandstand, building, gantry, wall), each with its tag (`kind`), position, rotation, size and the `.kn5` meshes standing in for it. A 0.1.2 document always carries the `structures` key (an empty list for none), which the 0.1.1 root does not allow, so readers pinned to 0.1.1 must move to 0.1.2. |
 | 0.1.3 | [`0.1.3/`](0.1.3/schema.json) | Additive only: an optional top-level `aerialPhoto` naming the aerial photo's image file in the packet, with its plan centre, size and turn so it can be draped over the terrain. A 0.1.3 document passes the 0.1.2 schema only when it has no `aerialPhoto`. |
 | 0.1.4 | [`0.1.4/`](0.1.4/schema.json) | Additive only: an optional top-level `racingLine` with the racing line's speed, lateral g and longitudinal g as parallel arrays (one entry per evenly spaced point, plus positions). A 0.1.4 document passes the 0.1.3 schema only when it has no `racingLine`. |
+| 0.1.5 | [`0.1.5/`](0.1.5/schema.json) | Additive only: optional top-level `look` (post-processing, light strength and ground look settings) carried from the track file for the .stbg export. A 0.1.5 document passes the 0.1.4 schema only when it has no `look`. |
 
 Rules for changing it:
 

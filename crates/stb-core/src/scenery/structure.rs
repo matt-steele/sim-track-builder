@@ -14,6 +14,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
+use super::library;
 pub use super::structure_kind::{DecorCategory, DefaultSize, StructureKind};
 use crate::ground::MAX_COORDINATE_M;
 pub use face::{
@@ -23,7 +24,7 @@ pub use face::{
 pub use panel::sign_panel;
 pub use parts::{
     GANTRY_BEAM_M, GANTRY_POST_M, GRANDSTAND_TIERS, STRUCTURE_MESH_PREFIX, structure_beams,
-    structure_mesh_names,
+    structure_beams_lod, structure_mesh_names, structure_mesh_names_lod,
 };
 
 /// Most structures one track may have, which bounds memory and export time.
@@ -86,6 +87,11 @@ pub struct Structure {
     /// every other kind (T-276).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub asset: Option<String>,
+    /// The id of the library model it is drawn with (T-252), which must suit its kind;
+    /// `None` draws the kind's plain boxes. A file saved before models existed reads as
+    /// `None`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
 }
 
 /// The saved default of [`Structure::collides`].
@@ -102,6 +108,8 @@ pub enum StructureError {
     BadFace(&'static str),
     /// The mesh a custom item draws is missing, or a plain item names one.
     BadAsset(&'static str),
+    /// The library model is unknown or is not one for the structure's kind.
+    BadModel(&'static str),
 }
 
 impl fmt::Display for StructureError {
@@ -109,7 +117,7 @@ impl fmt::Display for StructureError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::OutOfRange(what) => write!(f, "the structure's {what} is out of range"),
-            Self::BadFace(why) | Self::BadAsset(why) => f.write_str(why),
+            Self::BadFace(why) | Self::BadAsset(why) | Self::BadModel(why) => f.write_str(why),
         }
     }
 }
@@ -137,6 +145,7 @@ impl Structure {
             locked: false,
             face: SignFace::default_for(kind),
             asset: None,
+            model: None,
         }
     }
 
@@ -170,6 +179,14 @@ impl Structure {
         {
             return Err(StructureError::BadAsset(
                 "only a custom item has a mesh, and it must have one",
+            ));
+        }
+        // A model must be one of the library's and suit the kind.
+        if let Some(id) = &self.model
+            && library::model(id).is_none_or(|m| m.kind != self.kind)
+        {
+            return Err(StructureError::BadModel(
+                "the model does not suit this kind",
             ));
         }
         // A face must be drawable, and only a kind with a face may hold one.
