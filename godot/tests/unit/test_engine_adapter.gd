@@ -187,3 +187,13 @@ func test_decal_material_blends_and_does_not_write_depth() -> void:
 	check(decal.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA, "blended")
 	check(decal.depth_draw_mode == BaseMaterial3D.DEPTH_DRAW_DISABLED, "no depth write")
 	check(decal.render_priority == Adapter.DECAL_RENDER_PRIORITY and decal.normal_enabled, "priority and normal")
+
+
+func test_asphalt_detail_material_reads_paint_from_alpha_other_classes_do_not() -> void:
+	var texture := ImageTexture.create_from_image(Image.create(2, 2, false, Image.FORMAT_RGBA8))
+	var maps := {"albedo": texture, "detail_albedo": texture}
+	var params := {"detail_scale": 0.25}
+	var road := Adapter.make_material("asphalt", maps, params) as ShaderMaterial
+	var land := Adapter.make_material("terrain", maps, params) as ShaderMaterial
+	check(is_equal_approx(road.get_shader_parameter("alpha_is_paint"), 1.0), "road paints")
+	check(is_equal_approx(land.get_shader_parameter("alpha_is_paint"), 0.0), "land does not")
