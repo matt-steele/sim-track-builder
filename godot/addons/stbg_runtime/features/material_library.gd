@@ -13,7 +13,12 @@ static func build(manifest: Dictionary, folder: String, errors: Array[String]) -
 	var built := {}
 	for entry: Dictionary in manifest["materials"]:
 		var maps := _load_maps(entry.get("maps", {}), folder, errors)
-		built[entry["id"]] = Adapter.make_material(entry["class"], maps, entry.get("params", {}))
+		var params: Dictionary = entry.get("params", {})
+		# A decal is blended over the road; every other material follows its class.
+		if String(entry["id"]).contains(Adapter.DECAL_ID_WORD):
+			built[entry["id"]] = Adapter.make_decal_material(maps, params)
+		else:
+			built[entry["id"]] = Adapter.make_material(entry["class"], maps, params)
 	return built
 
 

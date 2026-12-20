@@ -42,3 +42,13 @@ func test_a_texture_name_leaving_the_package_is_refused() -> void:
 	var built := Library.build(manifest, SCRATCH, errors)
 	check(errors.size() == 1 and built["asphalt_main"].albedo_texture == null, "errors %s" % [errors])
 	Builder.remove_tree(SCRATCH)
+
+
+func test_build_gives_a_decal_id_the_blended_decal_material() -> void:
+	var manifest := _package()
+	manifest["materials"].append({"id": "road_decal", "class": "generic", "maps": {}, "params": {"alpha_cutoff": 0.4}})
+	var errors: Array[String] = []
+	var built := Library.build(manifest, SCRATCH, errors)
+	check(built["road_decal"] is StandardMaterial3D, "decal is a standard material")
+	check(built["road_decal"].transparency == BaseMaterial3D.TRANSPARENCY_ALPHA, "blended")
+	Builder.remove_tree(SCRATCH)

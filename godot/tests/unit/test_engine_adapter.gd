@@ -179,3 +179,11 @@ func test_asphalt_texture_is_darkened_by_its_class_gain() -> void:
 	check(road.albedo_color.r < 1.0, "asphalt darkened")
 	var grass := Adapter.make_material("grass", {"albedo": texture}, {}) as StandardMaterial3D
 	check(is_equal_approx(grass.albedo_color.r, 1.0), "grass untouched")
+
+
+func test_decal_material_blends_and_does_not_write_depth() -> void:
+	var texture := ImageTexture.create_from_image(Image.create(2, 2, false, Image.FORMAT_RGBA8))
+	var decal := Adapter.make_decal_material({"albedo": texture, "normal": texture}, {"roughness": 0.5})
+	check(decal.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA, "blended")
+	check(decal.depth_draw_mode == BaseMaterial3D.DEPTH_DRAW_DISABLED, "no depth write")
+	check(decal.render_priority == Adapter.DECAL_RENDER_PRIORITY and decal.normal_enabled, "priority and normal")
